@@ -2449,6 +2449,11 @@
   "tp": -2.07,
   "sha256": "467ffe8640da90da803769850a54d99e70b3aa655e4aac8b9790b42a4bfb4703"
  },
+ "public/voice/hub/hub_cauldron_call.mp3": {
+  "lufs": -18.04,
+  "tp": -1.69,
+  "sha256": "711d91e294a1fc5888c1c40e9730798febda1a43527aa9a0219c0d542234b669"
+ },
  "public/voice/hub/hub_doze_fairy.mp3": {
   "lufs": -18.07,
   "tp": -2.29,

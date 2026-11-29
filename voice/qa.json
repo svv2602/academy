@@ -9257,5 +9257,13 @@
   "style": "warm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "hub/hub_cauldron_call": {
+  "text": "У котлі вистачає на зілля! Зваримо?",
+  "heard": "У котлі вистачає на зілля. Зваримо?",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }
