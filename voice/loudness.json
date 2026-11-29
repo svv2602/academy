@@ -2494,6 +2494,21 @@
   "tp": -3.29,
   "sha256": "547e62b0f5fba7d59032f8c78a2f2182af9ba5912c398c94dc5c09e4646cd709"
  },
+ "public/voice/hub/hub_garden_all.mp3": {
+  "lufs": -18.1,
+  "tp": -2.25,
+  "sha256": "1f3cabaa288fdaed7319b8c4d34358455780ebb44585df9049cc135e692bf0ab"
+ },
+ "public/voice/hub/hub_garden_planted.mp3": {
+  "lufs": -18.13,
+  "tp": -2.5,
+  "sha256": "8a1c5b652afd1b78b903091cb04df068ba6eea56cad85ef4fe362d208f3d83c2"
+ },
+ "public/voice/hub/hub_garden_ripe.mp3": {
+  "lufs": -17.99,
+  "tp": -3.79,
+  "sha256": "99742ff3047fda2381b2dfb54f45b2baa8397592528135ef8cdf563a74c028f1"
+ },
  "public/voice/hub/hub_sea_after.mp3": {
   "lufs": -18.15,
   "tp": -2.76,

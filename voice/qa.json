@@ -9425,5 +9425,29 @@
   "style": "joy",
   "voice": "Sulafat",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "hub/hub_garden_ripe": {
+  "text": "У саду щось достигло! Ходімо зберемо.",
+  "heard": "У саду щось достигло, ходімо зберемо!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "hub/hub_garden_planted": {
+  "text": "Посадили! Завтра проросте.",
+  "heard": "Посадили, завтра проросте.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "hub/hub_garden_all": {
+  "text": "Усе зібрала! Грядка посіється знову сама.",
+  "heard": "Усе зібрала, грядка посіється знову сама.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }
