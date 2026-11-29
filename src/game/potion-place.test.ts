@@ -67,6 +67,22 @@ describe('a place of a world\'s potion', () => {
     expect(open).toHaveBeenCalled();
   });
 
+  it('a place at the end of a way: the cat at its foot (hint), taken only up there', () => {
+    const { g, save, said } = host(['fairy', 'hub', 'forest']), open = vi.fn();
+    const place = createPotionPlace(g as never, { potion: 'firefly', at: new THREE.Vector3(0, 3, 0), r: 1, high: 0.8, hint: 5, open });
+    g.hero.root.position.set(4, 0, 0);
+    expect(place.around()).toBe(true);
+    expect(place.near()).toBe(false);
+    place.update(0.1, true);
+    expect(said).toEqual(['potion_place']);
+    save.effects = { firefly: 30 };
+    place.update(0.1, true);
+    expect(open).not.toHaveBeenCalled();               // at the foot: not yet
+    g.hero.root.position.set(0.5, 2.6, 0);
+    place.update(0.1, true);
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
   it('while the potions wait (WORLD_POTIONS off): never opens, the cat says nothing, no point', () => {
     WORLD_POTIONS.on = false;
     const { g, save, said } = host(['fairy', 'hub', 'forest']), open = vi.fn();

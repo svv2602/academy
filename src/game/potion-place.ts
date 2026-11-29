@@ -29,6 +29,11 @@ export interface PotionPlaceDef {
   readonly r: number;
   /** m: up and down she must be within this of `at.y` too (a place she is lifted or jumps to); absent - x and z only. */
   readonly high?: number;
+  /**
+   * m: the reach of its foot, in x and z only - a place up high or at the end of a way is looked at from below: the cat's
+   * word without the potion, and `around()` (the world starts its effect there: the bubble, the jump, the path). Absent - `r`.
+   */
+  readonly hint?: number;
   /** The place taken now (not on a reload of a taken place): the world's picture of it and what it gives. */
   open(): void;
 }
@@ -40,8 +45,10 @@ export interface PotionPlace {
   taken(): boolean;
   /** The potion acts now - the world shows its effect (only while the places are on). */
   acting(): boolean;
-  /** She is within its reach now. */
+  /** She is within its reach now (taken there). */
   near(): boolean;
+  /** She is at its foot (PotionPlaceDef.hint, x and z only): the cat's word, the world's effect. */
+  around(): boolean;
   /** Where it is (the sparkles of the walkthrough lead there; ?debug). */
   readonly at: THREE.Vector3;
 }
@@ -60,19 +67,22 @@ export function createPotionPlace(g: Pick<Game, 'save' | 'ws' | 'worldId' | 'her
     const p = g.hero.root.position;
     return Math.hypot(p.x - def.at.x, p.z - def.at.z) <= def.r && (def.high === undefined || Math.abs(p.y - def.at.y) <= def.high);
   };
+  const around = () => { const p = g.hero.root.position; return Math.hypot(p.x - def.at.x, p.z - def.at.z) <= (def.hint ?? def.r); };
   const taken = () => g.ws.flags[flag] === true;
   const acting = () => WORLD_POTIONS.on && left(g.save, def.potion) > 0;
   const place: PotionPlace = {
     at: def.at,
-    taken, acting, near,
+    taken, acting, near, around,
     update(_dt, canMove) {
-      if (!WORLD_POTIONS.on || taken() || !canMove || g.busy || !g.started() || !near()) return;
+      if (!WORLD_POTIONS.on || taken() || !canMove || g.busy || !g.started()) return;
       if (acting()) {
+        if (!near()) return;
         g.ws.flags[flag] = true;
         def.open();
         g.persist();
         return;
       }
+      if (!around()) return;
       if (!told && shownRecipes(g.save).some((r) => r.gives === def.potion)) { told = true; void g.speech.line('potion_place', 'hint', 5000); }
     },
   };
