@@ -12,7 +12,15 @@ import { STOCK_MAX, WORLD_POTION_IDS, stock, type PotionId } from './shop';
 import { canSpend, inStash, spend, type Need } from './stash';
 
 /** A recipe: what it gives and how many finds of each kind it asks. */
-export interface Recipe { readonly id: string; readonly gives: PotionId; readonly need: Readonly<Partial<Record<CollectKind, number>>> }
+export interface Recipe {
+  readonly id: string; readonly gives: PotionId; readonly need: Readonly<Partial<Record<CollectKind, number>>>;
+  /**
+   * The fruits of the garden by the Tree that may stand in for a find of their world (src/game/garden.ts; the customer's
+   * word of 2026-11-28, README §6: the harvest is the cauldron's mixed recipes'): `{ butterfly: 'fairyflower' }` - a
+   * fairy flower counts as a butterfly. Only the mixed recipes, only for the find of another world than the potion's.
+   */
+  readonly alt?: Readonly<Partial<Record<CollectKind, CollectKind>>>;
+}
 
 /**
  * The recipes: each potion of the shop from the finds of the fairy world, 3 or 4 finds (the shop asks 20-30 stars;
@@ -26,13 +34,13 @@ export const RECIPES: readonly Recipe[] = [
   { id: 'funny', gives: 'funny', need: { mushroom: 1, acorn: 1, butterfly: 1 } },
   { id: 'compass', gives: 'compass', need: { feather: 2, butterfly: 2 } },
   // the first recipe of two worlds (the customer's word of 2026-11-21): a potion the shop has not - the rainbow
-  { id: 'rainbow', gives: 'rainbow', need: { butterfly: 1, acorn: 1, treefeather: 1 } },
+  { id: 'rainbow', gives: 'rainbow', need: { butterfly: 1, acorn: 1, treefeather: 1 }, alt: { butterfly: 'fairyflower' } },
   // the potions of the worlds (part C2 of the cauldron, the customer's word of 2026-11-28): two finds of its own world,
   // one of the world before it and a star dust (src/game/mystery-stars.ts); each opens a place of its world
-  { id: 'firefly', gives: 'firefly', need: { berry: 2, butterfly: 1, stardust: 1 } },
-  { id: 'bubbles', gives: 'bubbles', need: { shell: 2, cone: 1, stardust: 1 } },
-  { id: 'light', gives: 'light', need: { marmalade: 2, coral: 1, stardust: 1 } },
-  { id: 'cloud', gives: 'cloud', need: { cloudlet: 2, lollipop: 1, stardust: 1 } },
+  { id: 'firefly', gives: 'firefly', need: { berry: 2, butterfly: 1, stardust: 1 }, alt: { butterfly: 'fairyflower' } },
+  { id: 'bubbles', gives: 'bubbles', need: { shell: 2, cone: 1, stardust: 1 }, alt: { cone: 'wildberry' } },
+  { id: 'light', gives: 'light', need: { marmalade: 2, coral: 1, stardust: 1 }, alt: { coral: 'seaberry' } },
+  { id: 'cloud', gives: 'cloud', need: { cloudlet: 2, lollipop: 1, stardust: 1 }, alt: { lollipop: 'sugarflower' } },
 ];
 
 /**
@@ -52,33 +60,46 @@ export function shownRecipes(s: Pick<Save, 'worlds'>, recipes: readonly Recipe[]
   return recipes.filter((r) => !hidden(r) && kindsOfRecipe(r).every((k) => open.has(COLLECT_KINDS[k].world)));
 }
 
-/** A potion being brewed: the recipe and how many of each kind are in the cauldron so far. */
-export interface Brew { readonly recipe: Recipe; readonly put: Partial<Record<CollectKind, number>> }
-export const startBrew = (recipe: Recipe): Brew => ({ recipe, put: {} });
+/**
+ * A potion being brewed: the recipe, how many are in for each of its kinds (`put`, a fruit standing in counted for the
+ * kind it stands for) and of which finds of the stash they are (`from`: what is spent when it is done).
+ */
+export interface Brew { readonly recipe: Recipe; readonly put: Partial<Record<CollectKind, number>>; readonly from?: Partial<Record<CollectKind, number>> }
+export const startBrew = (recipe: Recipe): Brew => ({ recipe, put: {}, from: {} });
 const need = (b: Brew): Need => b.recipe.need as Need;
 
 /** How many of `kind` are still to put in. */
 export const stillToPut = (b: Brew, kind: CollectKind) => (b.recipe.need[kind] ?? 0) - (b.put[kind] ?? 0);
 /** Whether every find of the recipe is in. */
 export const brewReady = (b: Brew) => kindsOfRecipe(b.recipe).every((k) => stillToPut(b, k) <= 0);
+/** The kind of the recipe a find of `kind` goes for: itself, or the kind a fruit stands in for; null - not asked. */
+export const forKind = (r: Recipe, kind: CollectKind): CollectKind | null =>
+  r.need[kind] !== undefined ? kind : (Object.entries(r.alt ?? {}).find(([, f]) => f === kind)?.[0] as CollectKind | undefined) ?? null;
+/** How many of the recipe's kind `k` the stash can give: of it, and of the fruit standing in for it. */
+export const haveFor = (s: Pick<Save, 'stash'>, r: Recipe, k: CollectKind) => inStash(s, k) + (r.alt?.[k] ? inStash(s, r.alt[k]!) : 0);
+/** Whether the stash holds the recipe whole (fruits standing in counted). */
+export const canBrew = (s: Pick<Save, 'stash'>, r: Recipe) => kindsOfRecipe(r).every((k) => haveFor(s, r, k) >= (r.need[k] ?? 0));
 
 /**
- * One find of `kind` put in: 'put' - in; 'refused' - the recipe does not ask it (or no more of it), or the stash has
- * no more of it than is in already, or the stock of the potion is full; nothing is spent either way.
+ * One find of `kind` put in: 'put' - in; 'refused' - the recipe does not ask it nor a kind it stands in for (or no more
+ * of it), or the stash has no more of it than is in already, or the stock of the potion is full; nothing is spent.
  */
 export function putIn(s: Pick<Save, 'stash' | 'supplies'>, b: Brew, kind: CollectKind): 'put' | 'refused' {
-  if (stillToPut(b, kind) <= 0 || inStash(s, kind) <= (b.put[kind] ?? 0) || stock(s as Save, b.recipe.gives) >= STOCK_MAX) return 'refused';
-  (b.put as Record<string, number>)[kind] = (b.put[kind] ?? 0) + 1;
+  const k = forKind(b.recipe, kind), from = (b.from ?? b.put) as Record<string, number>;
+  if (k === null || stillToPut(b, k) <= 0 || inStash(s, kind) <= (from[kind] ?? 0) || stock(s as Save, b.recipe.gives) >= STOCK_MAX) return 'refused';
+  (b.put as Record<string, number>)[k] = (b.put[k] ?? 0) + 1;
+  if (b.from) (b.from as Record<string, number>)[kind] = (b.from[kind] ?? 0) + 1;
   return 'put';
 }
 
 /**
- * The potion done: the recipe's finds taken from the stash, one potion into the stock and the recipe marked brewed (the
+ * The potion done: the finds put in taken from the stash, one potion into the stock and the recipe marked brewed (the
  * book's page «Рецепти»); false - not ready, nothing done.
  */
 export function finishBrew(s: Pick<Save, 'stash' | 'supplies' | 'brewed'>, b: Brew): boolean {
-  if (!brewReady(b) || !canSpend(s, need(b)) || stock(s as Save, b.recipe.gives) >= STOCK_MAX) return false;
-  spend(s, need(b));
+  const took = (b.from ?? need(b)) as Need;
+  if (!brewReady(b) || !canSpend(s, took) || stock(s as Save, b.recipe.gives) >= STOCK_MAX) return false;
+  spend(s, took);
   const st = (s.supplies ??= {});
   st[b.recipe.gives] = stock(s as Save, b.recipe.gives) + 1;
   const done = (s.brewed ??= []);
@@ -96,5 +117,5 @@ export const wasBrewed = (s: Pick<Save, 'brewed'>, r: Recipe): boolean => s.brew
  * null - nothing to brew.
  */
 export function brewable(s: Pick<Save, 'worlds' | 'stash' | 'supplies'>, recipes: readonly Recipe[] = RECIPES): Recipe | null {
-  return shownRecipes(s, recipes).find((r) => canSpend(s, r.need as Need) && stock(s as Save, r.gives) < STOCK_MAX) ?? null;
+  return shownRecipes(s, recipes).find((r) => canBrew(s, r) && stock(s as Save, r.gives) < STOCK_MAX) ?? null;
 }

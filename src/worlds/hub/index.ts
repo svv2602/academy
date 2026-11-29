@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GARDEN_BEDS, anyRipe, fruitsLeft, pick, shownBeds, stageOf } from '../../game/garden';
+import { GARDEN_BEDS, GARDEN_FRUITS, anyRipe, fruitsLeft, pick, shownBeds, stageOf } from '../../game/garden';
 import { bedAt, bedGeometry, paintBed, type BedLook } from './garden-look';
 import { dailyDay } from '../../game/daily-find';
 import { COLLECT_KINDS } from '../../game/collections';
@@ -41,7 +41,7 @@ import { ringPlay } from './ring-play';
 import { stumpAt } from './tree-look';
 import { note, sfx, speaking } from '../../core/audio';
 import { WAKE_S, buildArches, buildNestLook, loadArchLook, type ArchLoads } from './arch-look';
-import type { SpokenKey } from '../../ui/strings';
+import { tf, type SpokenKey } from '../../ui/strings';
 import { buildGladeLook, loadGladeLook, type GladeLoads } from './glade-look';
 import { hubPip } from './pip-meet';
 import { meetsPip } from '../../game/pip';
@@ -366,6 +366,16 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
     repaintBeds();
     if (r === 'all') void g.speech.line('hub_garden_all', 'hint');
   };
+  /** The count of a ripe bed she stands by, in the bubble (the README's «на кущі 5 ягід, зібрала 2 — ще 3»): a picture, no task. */
+  const BED_COUNT = '🌱';
+  const bedCount = (canMove: boolean) => {
+    const hp = g.hero.root.position, i = bedsAt.findIndex((p) => Math.hypot(hp.x - p.x, hp.z - p.z) < 2.2);
+    const look = i >= 0 ? bedLook(i) : null, shown = g.speech.shown;
+    if (look && look.shown && look.stage === 'ripe' && look.fruits > 0 && canMove && !g.busy) {
+      const text = tf('garden_count', { fruit: COLLECT_KINDS[GARDEN_BEDS[i].fruit].icon, of: GARDEN_FRUITS, n: GARDEN_FRUITS - look.fruits, left: look.fruits });
+      if (!shown || (shown.speaker === BED_COUNT && shown.text !== text)) g.speech.caption({ key: 'hub_garden_ripe', pri: 'hint', hold: 0, speaker: BED_COUNT, text });
+    } else if (shown?.speaker === BED_COUNT) g.speech.caption(null);
+  };
   const ripeBed = () => { const i = GARDEN_BEDS.findIndex((b) => save.worlds[b.world] !== undefined && fruitsLeft(save, b.world, dailyDay()) > 0); return i < 0 ? null : bedsAt[i]; };
   // the glade dressed (./glade-look.ts): paths to the tree from the open arches, bushes, rocks, ferns, the motes
   const dressed = buildGladeLook(scene, L.glade, portals.filter((p) => p.world !== null), ground.block);
@@ -411,6 +421,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
         watchFeathers();
         // the call read again twice a second (a potion brewed, a feather taken): its vertices written again as it changes
         if ((callSince += dt) >= 0.5) { callSince = 0; const c = callColour(); if (c !== calling) { calling = c; paintCall(nestMesh.geometry, extraAt[1], c); } repaintBeds(); }
+        bedCount(canMove);
         pip?.update(dt, time, canMove && !g.busy && !waking.on && !(wake && waking.t === 0) && !flyoverOf(g)?.active);
         // once the cat is silent: after the tour's word, or the word she came in to
         if (wake && !waking.on && waking.t === 0 && canMove && !g.busy && !flyoverOf(g)?.active && !speaking()) wakeUp();

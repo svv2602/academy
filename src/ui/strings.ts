@@ -218,6 +218,8 @@ const S = sameKeys({
     // the second page of the tab of the collections: the recipes of the cauldron, brewed in colour (the customer's word of 2026-11-28)
     book_recipes_t: 'Рецепти', book_recipes: 'Зварено зілля: {n} з {of}', book_promise: 'Обіцянка: {who} чекає',
     potion_give: 'Віддати',
+    // the garden by the Tree (part C3): the count of a ripe bed she stands by, a picture with its count - no task
+    garden_count: '{fruit} На кущі {of}, зібрала {n} — ще {left}',
     // --- the picture of a world from its pieces (PLAY-29, src/ui/picture.ts)
     book_pic_t: 'Картинки', book_pic: 'Шматочки картинки: {n} з {of}', book_pic_done: 'Картинку складено! Торкнись, щоб вона ожила.',
     book_pic_none: 'У цьому світі картинки немає.', piece_first: 'Ой, шматочок картинки! Знайдемо решту?', picture_done: 'Картинку складено! Дивись, вона ожила!',
@@ -429,6 +431,7 @@ const S = sameKeys({
     book_collect_t: 'Коллекции', book_collect: 'Коллекции этого мира: {n} из {of}', book_collect_none: 'В этом мире коллекций нет.',
     book_recipes_t: 'Рецепты', book_recipes: 'Сварено зелий: {n} из {of}', book_promise: 'Обещание: {who} ждёт',
     potion_give: 'Отдать',
+    garden_count: '{fruit} На кусте {of}, собрала {n} — ещё {left}',
     book_pic_t: 'Картинки', book_pic: 'Кусочки картинки: {n} из {of}', book_pic_done: 'Картинка собрана! Коснись, чтобы она ожила.',
     book_pic_none: 'В этом мире картинки нет.', piece_first: 'Ой, кусочек картинки! Найдём остальные?', picture_done: 'Картинка собрана! Смотри, она ожила!',
     easel_hi: 'Тут картинка без кусочков. Поищем их в мире?', easel_some: 'Ты нашла кусочки! Поставь их на место.',

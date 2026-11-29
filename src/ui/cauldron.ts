@@ -7,8 +7,8 @@
  */
 import type { Save } from '../core/save';
 import { COLLECT_KINDS, type CollectKind } from '../game/collections';
-import { brewReady, finishBrew, kindsOfRecipe, putIn, shownRecipes, startBrew, type Brew, type Recipe } from '../game/cauldron';
-import { canSpend, inStash, type Need } from '../game/stash';
+import { brewReady, canBrew, finishBrew, haveFor, kindsOfRecipe, putIn, shownRecipes, startBrew, type Brew, type Recipe } from '../game/cauldron';
+import { inStash } from '../game/stash';
 import { SUPPLY_LOOK } from './supplies';
 import { findIcon } from './finds';
 import './cauldron.css';
@@ -43,10 +43,11 @@ export function openCauldron(h: CauldronHooks): void {
       const b = make('button', 'cd-recipe' + (brew?.recipe === r ? ' sel' : ''));
       b.dataset.recipe = r.id;
       for (const k of kindsOfRecipe(r)) {
-        const need = r.need[k] ?? 0, have = Math.min(need, inStash(h.save, k));
+        const need = r.need[k] ?? 0, have = Math.min(need, haveFor(h.save, r, k));
         // the number is always how many the recipe asks; the dots: gold - put in the cauldron already, green - in the stash
         const n = make('span', 'need'), put = brew?.recipe === r ? (brew.put[k] ?? 0) : 0;
-        const label = make('span'); label.innerHTML = `${findIcon(k)}${need}`;
+        // a fruit of the garden that may stand in for it (src/game/garden.ts): «🦋/🌸1»
+        const label = make('span'); label.innerHTML = `${findIcon(k)}${r.alt?.[k] ? `/${findIcon(r.alt[k]!)}` : ''}${need}`;
         n.append(label);
         const dots = make('span', 'dots');
         for (let i = 0; i < need; i++) dots.appendChild(make('i', i < put ? 'put' : i < have ? 'have' : ''));
@@ -56,7 +57,7 @@ export function openCauldron(h: CauldronHooks): void {
       b.appendChild(make('span', 'gives', SUPPLY_LOOK[r.gives].icon));
       b.addEventListener('pointerdown', (e) => {
         e.preventDefault(); brew = startBrew(r); cauldronState.brew = brew; pot.className = 'cd-pot'; pot.textContent = '';
-        if (!canSpend(h.save, r.need as Need)) h.say?.('cauldron_more');
+        if (!canBrew(h.save, r)) h.say?.('cauldron_more');
         draw();
       });
       list.appendChild(b);
@@ -66,7 +67,7 @@ export function openCauldron(h: CauldronHooks): void {
       const n = inStash(h.save, k);
       if (!n) continue;
       const b = make('button');
-      b.innerHTML = `${findIcon(k)} ${n - (brew?.put[k] ?? 0)}`;
+      b.innerHTML = `${findIcon(k)} ${n - ((brew?.from ?? brew?.put)?.[k] ?? 0)}`;
       b.dataset.kind = k;
       b.addEventListener('pointerdown', (e) => {
         e.preventDefault();

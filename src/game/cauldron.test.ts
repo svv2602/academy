@@ -1,7 +1,7 @@
 /** The cauldron (./cauldron.ts, PLAY-26): recipes of open worlds only, nothing spent till the potion is done. */
 import { describe, expect, it } from 'vitest';
 import { defaultSave, type Save } from '../core/save';
-import { RECIPES, WORLD_POTIONS, brewable, brewReady, finishBrew, putIn, shownRecipes, startBrew, stillToPut, wasBrewed, type Recipe } from './cauldron';
+import { RECIPES, WORLD_POTIONS, brewable, canBrew, brewReady, finishBrew, putIn, shownRecipes, startBrew, stillToPut, wasBrewed, type Recipe } from './cauldron';
 import { STOCK_MAX, SUPPLIES, SUPPLY_IDS, WORLD_OF_POTION, WORLD_POTION_IDS } from './shop';
 import { COLLECT_KINDS, type CollectKind } from './collections';
 import { setLang, t, type Key } from '../ui/strings';
@@ -147,5 +147,37 @@ describe('the cauldron calls (brewable)', () => {
     expect(brewable(save(['fairy', 'hub']), RECIPES)).toBeNull();
     const both = save(['fairy', 'hub']); both.stash = { ...s.stash }; both.supplies = { ...s.supplies };
     expect(brewable(both)?.id).toBe('rainbow');
+  });
+});
+
+describe('the fruits of the garden in the mixed recipes (src/game/garden.ts, README §6)', () => {
+  it('a fruit of a world stands in for that world\'s find of another world than the potion\'s; only there', () => {
+    const RAINBOW = RECIPES.find((r) => r.id === 'rainbow')!;
+    for (const r of RECIPES) for (const [k, f] of Object.entries(r.alt ?? {})) {
+      expect(COLLECT_KINDS[f as CollectKind].world).toBe(COLLECT_KINDS[k as CollectKind].world);
+      expect('grown' in COLLECT_KINDS[f as CollectKind]).toBe(true);
+      expect(r.need[k as CollectKind]).toBe(1);
+    }
+    const s = save(['fairy', 'hub']);
+    addToStash(s, 'fairyflower'); addToStash(s, 'acorn'); addToStash(s, 'treefeather');
+    expect(canBrew(s, RAINBOW)).toBe(true);
+    expect(brewable(s)?.id).toBe('rainbow');
+    const b = startBrew(RAINBOW);
+    expect(putIn(s, b, 'wildberry')).toBe('refused');          // not a fruit of this recipe
+    for (const k of ['fairyflower', 'acorn', 'treefeather'] as const) expect(putIn(s, b, k)).toBe('put');
+    expect(putIn(s, b, 'fairyflower')).toBe('refused');        // the butterfly's place is taken
+    expect(finishBrew(s, b)).toBe(true);
+    expect(s.stash).toEqual({});                               // the flower spent, not a butterfly
+    expect(s.supplies).toEqual({ rainbow: 1 });
+  });
+
+  it('a butterfly and a flower both in the stash: what is put in is what is spent', () => {
+    const RAINBOW = RECIPES.find((r) => r.id === 'rainbow')!;
+    const s = save(['fairy', 'hub']);
+    addToStash(s, 'butterfly'); addToStash(s, 'fairyflower'); addToStash(s, 'acorn'); addToStash(s, 'treefeather');
+    const b = startBrew(RAINBOW);
+    for (const k of ['butterfly', 'acorn', 'treefeather'] as const) putIn(s, b, k);
+    expect(finishBrew(s, b)).toBe(true);
+    expect(s.stash).toEqual({ fairyflower: 1 });
   });
 });
