@@ -202,13 +202,20 @@ function bulchikCoralNecklace(): THREE.Group {
  */
 export const GARDEN_GIFT = { petal: '#ff9ed2', heart: '#ffd24d', berry: '#8a6bff', stick: '#fff4e2', sugar: '#ffd24d', speck: '#ffffff', cloud: '#f4f8ff', peach: '#ffb38a', beret: '#ff4f5e', leaf: '#5fbf4a' } as const;
 
-/** The fairy-flower clip, the fairy world's resident's gift: a pink five-petal flower with a yellow heart, over her right ear (+x), facing out. */
+/**
+ * The fairy-flower clip, the fairy world's resident's gift: a pink five-petal flower with a yellow heart, in her hair at
+ * the side of her brow (+x, her left), turned half to the front (-y) so that it is seen as she faces the camera.
+ */
 function fairyFlowerClip(): THREE.Group {
-  const at = [0.315, 0.0, 1.12], petal = mat.glow(GARDEN_GIFT.petal, 0.15);
-  const parts: Part[] = [{ geo: egg(6, at, [0.014, 0.024, 0.024]), mat: mat.glow(GARDEN_GIFT.heart, 0.2) }];
+  const at = new THREE.Vector3(0.24, -0.17, 1.08), petal = mat.glow(GARDEN_GIFT.petal, 0.15);
+  // the flower's plane: across its normal, which points out to the front and her left
+  const n = new THREE.Vector3(0.6, -0.8, 0.15).normalize(), u = new THREE.Vector3(0, 0, 1).cross(n).normalize(), v = n.clone().cross(u);
+  const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+  const flat = (c: THREE.Vector3, r: number) => new THREE.SphereGeometry(1, 6, 3).scale(r, r, r * 0.35).applyQuaternion(turn).translate(c.x, c.y, c.z);
+  const parts: Part[] = [{ geo: flat(at.clone().addScaledVector(n, 0.012), 0.022), mat: mat.glow(GARDEN_GIFT.heart, 0.2) }];
   for (let i = 0; i < 5; i++) {
     const a = THREE.MathUtils.degToRad(i * 72 + 90);
-    parts.push({ geo: egg(6, [at[0] - 0.004, at[1] + Math.cos(a) * 0.045, at[2] + Math.sin(a) * 0.045], [0.012, 0.034, 0.034]), mat: petal });
+    parts.push({ geo: flat(at.clone().addScaledVector(u, Math.cos(a) * 0.042).addScaledVector(v, Math.sin(a) * 0.042), 0.032), mat: petal });
   }
   return assemble('fairy_flower_clip', parts);
 }
