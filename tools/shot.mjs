@@ -603,6 +603,21 @@ try {
       await endAchievement(where);
     }
   };
+  // «А складніше зможеш?» (LEARN-28, src/game/dare.ts): after a game of a character solved cleanly the card comes when
+  // that solve was no step up (her skill settled, not the second clean solve in a row, below its top level, the level
+  // not fixed) - on the sizes of an adaptive level it depends on the game the sequence gives. Where a block does not
+  // play the card itself (the block `dare` does), «Іншим разом» puts it off: nothing is given, nothing recorded.
+  const dareUp = () => g(() => !!document.querySelector('#trade:not(.hidden) .dare-card'));
+  const putOffDare = async (where) => {
+    await tapOn('#dare_no').catch((e) => { throw new Error(`${where}: «Іншим разом» of the card «А складніше зможеш?» cannot be pressed: ${why(e)}`); });
+    console.log(`dare: ${where}: the card came after a clean solve - put off`);
+  };
+  // After a game of a character solved: the card put off if it comes, then the controls back (controlsBack).
+  const solvedBack = async (seconds, where) => {
+    await gameFor(() => !!document.querySelector('#trade:not(.hidden) .dare-card') || __game.ach.scene !== null || !__game.busy, null, seconds);
+    if (await dareUp()) await putOffDare(where);
+    await controlsBack(seconds, where);
+  };
   // Closes the book: its button is a stop point (src/ui/ui.ts), whose scene - if one waits - is closed right away (the
   // point runs inside the click, so the scene is up by the time the tap returns).
   const closeBook = async () => { await tapOn('#bookClose'); await fanfareUp('the closed book'); };
@@ -1937,6 +1952,8 @@ try {
             await framesDrawn(1); continue;   // the loop reads the game again: a frame is its pace
           }
           { const wrong = await unplanned(); if (wrong) errors.push(wrong); }
+          // the harder example after a step of the chain solved cleanly (src/game/dialogue.ts): put off
+          if (await dareUp()) { await putOffDare(`the quest "${q.id}"`); continue; }
           {
             const st = await g(() => window.__game.worldTask?.state ?? null);
             if (st && (st.phase === 'input' || st.phase === 'mistake')) { await worldStep(q, st); continue; }
@@ -2833,7 +2850,7 @@ try {
       }
       if (has('finale')) {
         // replay one finished quest
-        await g(() => __game.talk('fox')); await gameFor(() => !!document.querySelector('#task:not(.hidden)'), null, 20); await g(() => __game.cheat()); await controlsBack(30, 'a finished quest replayed');
+        await g(() => __game.talk('fox')); await gameFor(() => !!document.querySelector('#task:not(.hidden)'), null, 20); await g(() => __game.cheat()); await solvedBack(30, 'a finished quest replayed');
         // finale
         await g(() => __game.teleport(21.2, -6.4)); await framesDrawn(3); await calm(); await shot('20-shrine');
         // The finale is broken once on purpose, right after it has taken the controls and started to merge the shards.
