@@ -1716,10 +1716,12 @@ async function travelScenarios({ url, shots, asked, list, fail: report, block, r
         const how = await g(() => __game.cheat());
         if (how !== 'panel') fail(`${name}: the task of "${id}" was not a panel task to solve (__game.cheat() returned "${how}")`);
         await until(([w, c, n]) => (__game.save.worlds[w]?.quests?.[c] ?? 0) === n + 1, [world, id, before], `the solved task of "${id}" was not written to the part "${world}" of the save`);
-        // What follows the task - the next task of the chain, or the card of the part - is closed; then she is free.
+        // What follows the task - the next task of the chain, the card of the part, or «А складніше зможеш?» after a clean
+        // solve (LEARN-28: it comes by her level and run) - is closed or put off; then she is free.
         await until(() => {
           const shown = (i) => !document.getElementById(i).classList.contains('hidden');
           if (shown('fanfare')) document.getElementById('fanfareOk').click();
+          else if (document.querySelector('#trade:not(.hidden) .dare-card')) document.getElementById('dare_no').click();
           else if (shown('task') && !document.getElementById('task').classList.contains('won')) document.getElementById('taskClose').click();
           return !__game.busy && !shown('task') && !shown('fanfare');
         }, null, `the conversation with "${id}" did not end after its task`);

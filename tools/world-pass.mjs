@@ -562,12 +562,14 @@ const LOOK = (need) => ({
  * a panel task that waits for its answer; 'won' - one that is solved and on its way out; 'on' - the item is on (for
  * null: any item); 'busy' - the game holds the controls; 'over' - the item is done and nothing is going on, or what
  * goes on is another item that has come on (for null: nothing is going on); 'idle' - nothing is going on and the item
- * is not done; 'world' - a task played in the world is open (src/game/worldtasks/core.ts).
+ * is not done; 'world' - a task played in the world is open (src/game/worldtasks/core.ts); 'dare' - the card «А складніше
+ * зможеш?» after a step solved cleanly (LEARN-28, src/game/dare.ts).
  */
 const STATE = (id) => {
   const shown = (e) => !document.getElementById(e).classList.contains('hidden');
   const items = window.__game.items ?? [], it = items.find((x) => x.id === id);
   if (shown('fanfare')) return 'card';
+  if (document.querySelector('#trade:not(.hidden) .dare-card')) return 'dare';
   if (shown('task')) return document.getElementById('task').classList.contains('won') ? 'won' : 'task';
   if (window.__game.worldTask?.state) return 'world';
   if (it ? it.active : items.some((x) => x.active)) return 'on';
@@ -848,6 +850,11 @@ export async function playWorld(h, o = {}) {
       if (s === 'card') {
         if (++cards > 20) fail(`${where}: the card of the fanfare does not close`);
         await closeCard(where, () => picture(`card-${id}`));
+      } else if (s === 'dare') {
+        // whether it comes depends on her level and run (adaptive sizes): put off - nothing given, nothing recorded
+        await tapOn('#dare_no').catch((e) => fail(`${where}: «Іншим разом» of the card «А складніше зможеш?» cannot be pressed: ${why(e)}`));
+        if (!(await leaves(id, 'dare', REACTS))) fail(`${where}: the card «А складніше зможеш?» stays after «Іншим разом»`);
+        console.log(`dare: ${where}: the card came after a clean solve - put off`);
       } else if (s === 'world') {
         await playWorldTask(item, where, again);
       } else if (s === 'task') {
