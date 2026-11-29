@@ -59,14 +59,22 @@ export function putIn(s: Pick<Save, 'stash' | 'supplies'>, b: Brew, kind: Collec
   return 'put';
 }
 
-/** The potion done: the recipe's finds taken from the stash and one potion into the stock; false - not ready, nothing done. */
-export function finishBrew(s: Pick<Save, 'stash' | 'supplies'>, b: Brew): boolean {
+/**
+ * The potion done: the recipe's finds taken from the stash, one potion into the stock and the recipe marked brewed (the
+ * book's page «Рецепти»); false - not ready, nothing done.
+ */
+export function finishBrew(s: Pick<Save, 'stash' | 'supplies' | 'brewed'>, b: Brew): boolean {
   if (!brewReady(b) || !canSpend(s, need(b)) || stock(s as Save, b.recipe.gives) >= STOCK_MAX) return false;
   spend(s, need(b));
   const st = (s.supplies ??= {});
   st[b.recipe.gives] = stock(s as Save, b.recipe.gives) + 1;
+  const done = (s.brewed ??= []);
+  if (!done.includes(b.recipe.id)) done.push(b.recipe.id);
   return true;
 }
+
+/** Has she brewed this recipe at least once (the book's page «Рецепти»: in colour; else a silhouette)? */
+export const wasBrewed = (s: Pick<Save, 'brewed'>, r: Recipe): boolean => s.brewed?.includes(r.id) ?? false;
 
 /**
  * The cauldron calls (the cauldron made more seen, the customer's word of 2026-11-28): the first recipe she may see

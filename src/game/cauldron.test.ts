@@ -1,7 +1,7 @@
 /** The cauldron (./cauldron.ts, PLAY-26): recipes of open worlds only, nothing spent till the potion is done. */
 import { describe, expect, it } from 'vitest';
 import { defaultSave, type Save } from '../core/save';
-import { RECIPES, brewable, brewReady, finishBrew, putIn, shownRecipes, startBrew, stillToPut, type Recipe } from './cauldron';
+import { RECIPES, brewable, brewReady, finishBrew, putIn, shownRecipes, startBrew, stillToPut, wasBrewed, type Recipe } from './cauldron';
 import { STOCK_MAX, SUPPLIES, SUPPLY_IDS } from './shop';
 import { setLang, t, type Key } from '../ui/strings';
 import { acting, drink } from './supplies';
@@ -57,6 +57,22 @@ describe('brewing', () => {
     expect(s.stash).toEqual({ acorn: 1 });
     expect(s.supplies).toEqual({ jump: 1 });
     expect(s.worlds.fairy.found).toEqual([6, 7, 12]);
+    expect(s.brewed).toEqual(['jump']);                      // the book's «Рецепти»: in colour from now on
+    expect(wasBrewed(s, JUMP)).toBe(true);
+    addToStash(s, 'acorn', 1); addToStash(s, 'feather', 1);
+    const again = startBrew(JUMP);
+    putIn(s, again, 'acorn'); putIn(s, again, 'acorn'); putIn(s, again, 'feather');
+    expect(finishBrew(s, again)).toBe(true);
+    expect(s.brewed).toEqual(['jump']);                      // once, however often brewed
+  });
+
+  it('a brew not finished marks nothing brewed', () => {
+    const s = save(['fairy']);
+    addToStash(s, 'acorn', 1);
+    const b = startBrew(JUMP); putIn(s, b, 'acorn');
+    expect(finishBrew(s, b)).toBe(false);
+    expect(s.brewed).toBeUndefined();
+    expect(wasBrewed(s, JUMP)).toBe(false);
   });
 
   it('a full stock of the potion brews nothing and spends nothing', () => {
