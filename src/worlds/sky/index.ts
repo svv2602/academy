@@ -26,7 +26,8 @@ import { createSkyCreatures } from './creatures';
 import { createSkyMagic } from './magic';
 import { loadSkyProps, type SkyProps } from './props';
 import { CHEST_FLAG, SECRET_HOW, SKY_SECRETS, createSkySecrets } from './secrets';
-import { createSkyPotion } from './potion';
+import { createSkyPotion, pathFoot } from './potion';
+import { potionItems } from '../../game/potion-item';
 import { SKY_FLYOVER } from './flyover-path';
 import { SKY_STORIES } from './story';
 import { tellWhenQuiet, wordsAfter } from './task-words';
@@ -345,7 +346,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   const sceneOn = (id: string) => () => story.active && story.id === id;
   const introItem = marked(ws, { kind: 'scene', id: 'story_intro', how: 'tap', active: sceneOn('story_intro') });
   const starStoryItem = marked(ws, { kind: 'scene', id: 'story_star', how: 'tap', after: [FINALE], active: sceneOn('story_star') });
-  const own: readonly WorldItem[] = [introItem, tourItem, ...rayItems, ...secretItems, finaleItem, starStoryItem];
+  const own: readonly WorldItem[] = [introItem, tourItem, ...rayItems, ...secretItems, finaleItem, starStoryItem, ...potionItems(ws, 'sky', pathFoot())];
   const restore = () => playScene(stage, 'sky finale', async () => {
     finaleOn = true;
     g.cam.focus = g.above(shrine, 8);

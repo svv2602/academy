@@ -10,7 +10,7 @@ import { WORLD_POTIONS } from '../../game/cauldron';
 import { placeFlag, potionPlaces } from '../../game/potion-place';
 import { createWorldScope, type WorldScope } from '../../game/scope';
 import { LANDMARKS } from './layout';
-import { DEEP_LIFT_S, DEEP_UNDER, createSeaPotion, deepLiftAt, deepOf } from './potion';
+import { DEEP_LIFT_S, DEEP_UNDER, createSeaPotion, deepFoot, deepLiftAt, deepOf } from './potion';
 import { SWIM } from './secrets';
 import { height, support, tops } from './terrain';
 
@@ -97,6 +97,12 @@ describe('the deep chest on the trench\'s arch', () => {
     g.hero.root.position.x -= 0.8;
     p.update(0.05, 0, true);
     expect(g.cam.focus).not.toBeNull();
+  });
+
+  it('its foot (the walkthrough\'s item): under the arch, within its reach, clear of the arch\'s legs', () => {
+    const d = deepOf(), f = deepFoot(), r = Math.hypot(f.x - d.x, f.z - d.z);
+    expect(r).toBeLessThan(DEEP_UNDER - 1);
+    expect(r).toBeGreaterThan(1.5);
   });
 
   it('far from the arch the potion lifts nothing; with the places off nothing happens at all', () => {

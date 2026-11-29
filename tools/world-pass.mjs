@@ -65,11 +65,12 @@ import { writeFileSync } from 'node:fs';
 /** The kinds of the items of a description (src/game/world.ts `WorldItemKind`). */
 export const ITEM_KINDS = ['chain', 'secret', 'part', 'scene', 'flyover', 'pet', 'finale'];
 /**
- * The kinds no point of the template asks for (src/game/describe.ts OPTIONAL_KINDS): the easel (PLAY-29). Its picture
+ * The kinds no point of the template asks for (src/game/describe.ts OPTIONAL_KINDS): the easel (PLAY-29) and the place
+ * of the world's potion (part C2b of the cauldron, only while the places are on: 4b' below). The easel's picture
  * is whole only once the pieces found in the world are set on it, and this pass looks for no find: it comes to the
  * easel once every other item is done, sees its card open and closes it.
  */
-export const OPTIONAL_KINDS = ['easel'];
+export const OPTIONAL_KINDS = ['easel', 'potion'];
 /** Every kind a description may hold (src/game/world.ts `WorldItemKind`): the template's and the optional ones. */
 export const ALL_KINDS = [...ITEM_KINDS, ...OPTIONAL_KINDS];
 /** What moves an item on (src/game/world.ts `WorldItem.how`). */
@@ -1006,6 +1007,53 @@ export async function playWorld(h, o = {}) {
       console.log(`the cat's sparkles: ${JSON.stringify(s0)} before, the whole trail once asked`);
       await g(([w, b]) => { const ws = window.__game.save.worlds[w]; ws.found = b.found; if (b.led === null) delete ws.flags.easel_led; else ws.flags.easel_led = b.led; }, [worldId, before]);
       console.log(`easel hints: the sign steady, the first of ${pieces.length} pieces led to it and made it flicker, all of them made it the cat's goal`);
+    }
+  }
+
+  // ---- 4b'. the place of the world's potion (part C2b of the cauldron, src/game/potion-place.ts), while the places are on
+  // (its item: src/game/potion-item.ts): at its foot, without the potion, nothing is taken; the cat tells of it when
+  // the potion can be brewed (its recipe shown) - or has, on the way here this visit (said once a visit) - and is silent
+  // when it cannot; the potion put into her stock is drunk by its own button there,
+  // and it acts; the place is hers by the world's own effect within a while (the sea's bubble lifts her), else she is
+  // put at its goal (the light jump and the cloud path take her there; the pass stands at an item's place, as for every
+  // item): taken, its stars given, its item done.
+  {
+    const item = (await itemsNow()).find((i) => i.kind === 'potion');
+    if (item) {
+      const where = itemName(item), place = () => g((w) => window.__game.potions.place(w), worldId);
+      const said = () => g(() => window.__game.line === 'potion_place' || Object.keys(window.__starts ?? {}).some((k) => k.includes('potion_place')));
+      await gameUntil(() => !window.__game.busy && !window.__game.speaking, null, 30);
+      await stand(item.at);
+      const p0 = await place();
+      if (!p0) fail(`${where}: the world made no place of its potion (__game.potions.place)`);
+      if (!p0.around) fail(`${where}: its place (at) is not at the foot of the place ${JSON.stringify(p0)}`);
+      if (p0.taken) fail(`${where}: taken before the pass came to it`);
+      const told = (await said()) || await gameUntil(() => window.__game.line === 'potion_place', null, REACTS);
+      if (!p0.brewable && told) fail(`${where}: the cat told of a potion whose recipe is not shown`);
+      const away = await g(() => (window.__game.dropped ?? []).some((d) => JSON.stringify(d).includes('potion_place')));
+      if (away) fail(`${where}: the cat's word of the potion (potion_place) was turned away by the planner of spoken lines`);
+      await gameSeconds(1);
+      if ((await place()).taken) fail(`${where}: taken at its foot without the potion`);
+      const stars0 = await g(() => window.__game.save.stars);
+      await g((id) => { const s = window.__game.save; s.supplies = { ...(s.supplies ?? {}), [id]: 1 }; }, p0.potion);
+      const button = `#supplies .sup[data-id="${p0.potion}"]`;
+      if (!(await gameUntil((sel) => !!document.querySelector(sel), button, REACTS))) fail(`${where}: the row of potions has no button of ${p0.potion}`);
+      await tapOn(button).catch((e) => fail(`${where}: the button of its potion cannot be pressed: ${why(e)}`));
+      if (!(await gameUntil((w) => window.__game.potions.place(w).acting, worldId, REACTS))) fail(`${where}: its potion drunk by its button does not act ${JSON.stringify(await place())}`);
+      let by = 'by its effect';
+      if (!(await gameUntil((w) => window.__game.potions.place(w).taken, worldId, 6))) {
+        by = 'at its goal';
+        await g((a) => window.__game.hero.root.position.set(a.x, a.y, a.z), p0.at);
+        if (!(await gameUntil((w) => window.__game.potions.place(w).taken, worldId, REACTS))) fail(`${where}: with its potion acting, at its goal, it was not taken ${JSON.stringify(await place())}`);
+      }
+      const stars = (await g(() => window.__game.save.stars)) - stars0;
+      if (!(stars > 0)) fail(`${where}: taken, but no stars given`);
+      if (!(await itemsNow()).find((i) => i.id === item.id)?.done) fail(`${where}: taken, but its item is not done`);
+      await shot('item-potion');
+      // its lines end before the next block (the cat's word of the potion, of the place found): none turned away there
+      await gameUntil(() => !window.__game.busy && !window.__game.speaking, null, 30);
+      const word = !p0.brewable ? 'none (its recipe not shown yet)' : told ? 'heard' : 'said before on the way (once a visit)';
+      console.log(`potion: the place of ${p0.potion} - at its foot not taken, the cat's word ${word}; drunk by its button, taken ${by}, ${stars} stars`);
     }
   }
 

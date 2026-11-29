@@ -292,11 +292,11 @@ describe('the description against the world template (docs/13-worlds.md)', () =>
   });
 
   it('every kind answers a row of the table, once; the numbers are the template\'s', () => {
-    const kinds: Record<WorldItemKind, true> = { chain: true, secret: true, part: true, scene: true, flyover: true, pet: true, finale: true, easel: true };
+    const kinds: Record<WorldItemKind, true> = { chain: true, secret: true, part: true, scene: true, flyover: true, pet: true, finale: true, easel: true, potion: true };
     expect([...KINDS].sort()).toEqual(Object.keys(kinds).sort());
     // every kind but the optional ones (the easel) is a point of the template
     expect(TEMPLATE.map((t) => t.kind)).toEqual(KINDS.filter((k) => !OPTIONAL_KINDS.includes(k)));
-    expect(OPTIONAL_KINDS).toEqual(['easel']);
+    expect(OPTIONAL_KINDS).toEqual(['easel', 'potion']);
     for (const t of TEMPLATE) for (const n of t.rows) expect(TEMPLATE_ROWS[n], `${t.kind}: row ${n}`).toBeTruthy();
     const point = (kind: WorldItemKind) => TEMPLATE.find((t) => t.kind === kind)!;
     expect(TABLE.get(2)!.measure).toBe(String(point('chain').need));

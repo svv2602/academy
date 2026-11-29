@@ -17,9 +17,12 @@ import type { CharacterDef, WorldDef, WorldItem, WorldItemKind } from './world';
  */
 
 /** Every kind of item, in the order of the template table. */
-export const KINDS: readonly WorldItemKind[] = ['chain', 'part', 'scene', 'finale', 'secret', 'pet', 'flyover', 'easel'];
-/** The kinds no row of the template asks for: a world may have one or none (the easel, PLAY-29). */
-export const OPTIONAL_KINDS: readonly WorldItemKind[] = ['easel'];
+export const KINDS: readonly WorldItemKind[] = ['chain', 'part', 'scene', 'finale', 'secret', 'pet', 'flyover', 'easel', 'potion'];
+/**
+ * The kinds no row of the template asks for: a world may have one or none (the easel, PLAY-29; the place of its potion,
+ * part C2b of the cauldron - only while the places are on, src/game/potion-item.ts).
+ */
+export const OPTIONAL_KINDS: readonly WorldItemKind[] = ['easel', 'potion'];
 /**
  * Whether a world's finale waits for the item: not for the pet (the child's own) nor an optional one (the easel: its
  * pieces are looked for over the world, before or after the finale as she likes).
@@ -182,8 +185,8 @@ export const TEMPLATE: readonly TemplatePoint[] = [
 /** How many items of each kind a world must have; a kind left out keeps the number of the template. */
 export type Need = Partial<Record<WorldItemKind, number>>;
 /** One item of every kind: enough for a test world. */
-// the easel (PLAY-29) is no point of the template: a world may have none, so a test world needs none either
-export const ONE_EACH: Readonly<Record<WorldItemKind, number>> = { chain: 1, part: 1, scene: 1, finale: 1, secret: 1, pet: 1, flyover: 1, easel: 0 };
+// the easel (PLAY-29) and the place of the potion are no points of the template: a world may have none, so a test world needs none either
+export const ONE_EACH: Readonly<Record<WorldItemKind, number>> = { chain: 1, part: 1, scene: 1, finale: 1, secret: 1, pet: 1, flyover: 1, easel: 0, potion: 0 };
 
 /**
  * What a description lacks of the world template, one line a kind, in the words of the template: the number and the

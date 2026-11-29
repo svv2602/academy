@@ -123,7 +123,7 @@ export type { WorldStrings } from '../ui/strings';
  * artifact that lie in it, its cutscenes, its tour, its finale). An item describes what is in the game anyway: a world
  * does nothing "for the walkthrough". A world that hands in no `items` has no description: a scenario of its own plays it.
  */
-export type WorldItemKind = 'chain' | 'secret' | 'part' | 'scene' | 'flyover' | 'pet' | 'finale' | 'easel';
+export type WorldItemKind = 'chain' | 'secret' | 'part' | 'scene' | 'flyover' | 'pet' | 'finale' | 'easel' | 'potion';
 
 export interface WorldItem {
   kind: WorldItemKind;

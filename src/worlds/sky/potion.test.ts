@@ -11,7 +11,7 @@ import { WORLD_POTIONS } from '../../game/cauldron';
 import { placeFlag, potionPlaces } from '../../game/potion-place';
 import { createWorldScope, type WorldScope } from '../../game/scope';
 import { CASTLE, ISLANDS, MILLS, NOOKS, POTION_NOOK, POTION_WAY, ZONES } from './layout';
-import { PATH_NEAR, createSkyPotion } from './potion';
+import { PATH_NEAR, createSkyPotion, pathFoot } from './potion';
 import { CLOUD_SEA, height, keepOn, onGround, potionPath } from './terrain';
 
 vi.mock('../../core/audio', () => ({ sfx: () => {} }));
@@ -110,6 +110,12 @@ describe('the islet of the sky\'s potion', () => {
     hp.set(ISLANDS.observatory.x, 0, ISLANDS.observatory.z);
     run(p, 0.2);
     expect(potionPath.open).toBe(false);
+  });
+
+  it('its foot (the walkthrough\'s item): on the stargazer\'s island inside its rail, within reach of the islet', () => {
+    const f = pathFoot();
+    expect(Math.hypot(f.x - ISLANDS.observatory.x, f.z - ISLANDS.observatory.z)).toBeLessThan(ISLANDS.observatory.r - 1.2);
+    expect(Math.hypot(f.x - POTION_NOOK.x, f.z - POTION_NOOK.z)).toBeLessThan(PATH_NEAR - 1);
   });
 
   it('with the places off: no path whatever acts, nothing drawn', () => {

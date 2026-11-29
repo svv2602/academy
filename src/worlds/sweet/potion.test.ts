@@ -12,7 +12,7 @@ import { WORLD_POTIONS } from '../../game/cauldron';
 import { placeFlag, potionPlaces } from '../../game/potion-place';
 import { createWorldScope, type WorldScope } from '../../game/scope';
 import { CAKE } from './layout';
-import { CAKE_NEAR, LIGHT_JUMP, cakeTops, createSweetPotion } from './potion';
+import { CAKE_NEAR, LIGHT_JUMP, cakeFoot, cakeTops, createSweetPotion } from './potion';
 import { colliders, ground, jump, resolve, support, tops } from './terrain';
 
 vi.mock('../../core/audio', () => ({ sfx: () => {} }));
@@ -92,6 +92,12 @@ describe('the lollipop on the cake', () => {
     expect(stars).toHaveBeenCalledTimes(1);
     run(p, 1);
     expect(stars).toHaveBeenCalledTimes(1);
+  });
+
+  it('its foot (the walkthrough\'s item): before the cake, out of its wall, within reach of the lollipop', () => {
+    const f = cakeFoot(), l = cakeTops().lolly;
+    expect(Math.hypot(f.x - CAKE.x, f.z - CAKE.z)).toBeGreaterThan(CAKE.tiers[0].r + 0.7);
+    expect(Math.hypot(f.x - l.x, f.z - l.z)).toBeLessThan(CAKE_NEAR - 1);
   });
 
   it('with the places off: no light jump, nothing said, the lollipop not drawn', () => {
