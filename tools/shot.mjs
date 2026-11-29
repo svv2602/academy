@@ -3673,6 +3673,20 @@ try {
       if (has('diff')) {
         const fail = (what) => { throw new Error(`diff: ${what}`); };
         const mem = () => g(() => ({ ...__game.renderer.info.memory }));
+        // the meshes of the scene by geometry: where they hang and whether they are drawn (every parent visible), for the
+        // message of a failure: the renderer counts a geometry once it is first drawn, so a mesh drawn for the first time
+        // during the tasks is named there as well as a new one
+        const meshes = () => g(() => {
+          const o = {};
+          __game.scene.traverse((x) => {
+            if (!x.geometry) return;
+            let n = x, shown = true; const path = [];
+            while (n) { shown &&= n.visible; path.unshift(n.name || n.type); n = n.parent; }
+            o[x.geometry.uuid] = { at: path.slice(-3).join('/'), shown };
+          });
+          return o;
+        });
+        const meshesBefore = await meshes();
         const before = await mem();
         const SLOT = (col, row) => ({ x: col / 4, y: (row + 0.4) / 3.4, w: 1 / 4, h: 1 / 3.4 });   // src/game/tasks/diff.ts slotRect
         const press = async (x, y) => { if (touch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); await framesDrawn(2); };
@@ -3724,7 +3738,12 @@ try {
           await calm();
         }
         const after = await mem();
-        if (after.geometries > before.geometries || after.textures > before.textures) fail(`the renderer holds more after the tasks: ${JSON.stringify(before)} -> ${JSON.stringify(after)}`);
+        if (after.geometries > before.geometries || after.textures > before.textures) {
+          const now = await meshes(), list = (xs) => xs.map(([, m]) => m.at).join(', ') || 'none';
+          const added = Object.entries(now).filter(([k]) => !(k in meshesBefore));
+          const firstShown = Object.entries(now).filter(([k, m]) => k in meshesBefore && m.shown && !meshesBefore[k].shown);
+          fail(`the renderer holds more after the tasks: ${JSON.stringify(before)} -> ${JSON.stringify(after)}; new in the scene: ${list(added)}; shown now, hidden before: ${list(firstShown)}`);
+        }
         console.log(`diff: two pictures drawn, a touch on the sky counted nothing, every difference found by a real ${touch ? 'tap' : 'click'} and ringed on both (${told.join('; ')}); the renderer holds ${after.geometries} geometries and ${after.textures} textures, as before`);
       }
       // ---- the puzzle (LEARN-19, src/game/taskviews/puzzle.ts) ----
