@@ -2903,10 +2903,15 @@ try {
             // Pip's meeting (Season 2, G): the first world done, English on - it plays as soon as the tour is over; with the
             // explorer's key (PLAY-36) no arch wakes now to hold it off. A scene holds her controls, so a child cannot leave
             // in the middle of it: what follows waits for its end, as hers would (his model not come - no meeting, no wait)
+            // Waited for only when it can be: his model come (offline it is not in the cache - no Pip, no meeting; online
+            // it comes in a moment), then the meeting begun; then its end, whether it finished or not. Waiting for "met"
+            // instead ran a run of slow frames into the ceiling of the clock (CI 46236424945, desktop offline).
             if (await g(() => { const p = __game.hub.pip?.(); return !!p && !p.met; })) {
-              if (await gameUntil(() => { const p = __game.hub.pip(); return p.meeting || p.met; }, null, 20)) {
-                if (!(await gameUntil(() => { const p = __game.hub.pip(); return !p.meeting && p.met && !__game.busy; }, null, 120))) fail('Pip\'s meeting in the hub did not end (in 120 s of game time)');
+              if (await gameUntil(() => __game.hub.pip()?.shown === true, null, 5)
+                && await gameUntil(() => { const p = __game.hub.pip(); return p.meeting || p.met; }, null, 20)) {
+                if (!(await gameUntil(() => !__game.hub.pip().meeting, null, 120))) fail('Pip\'s meeting in the hub did not end (in 120 s of game time)');
               }
+              console.log(`after the finale, Pip in the hub: ${JSON.stringify(await g(() => __game.hub.pip()))}`);
             }
             if (!(await gameUntil(() => !__game.busy, null, 20))) fail('the heroine is not given back after the tour of the hub');
             // she appears at the arch of the fairies, 6 m into the glade (src/worlds/hub/layout.ts arrivalAt(0): 0, 6.5)
