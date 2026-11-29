@@ -9265,5 +9265,165 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "stardust_first": {
+  "text": "Зоряний пил! Він знадобиться в котлі.",
+  "heard": "Зоряний пил, він знадобиться в котлі.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sup_bubbles": {
+  "text": "Ти в бульбашці! Тепер можна спливти вгору.",
+  "heard": "Ти в бульбашці, тепер можна спливти вгору!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sup_firefly": {
+  "text": "Світлячки з тобою! Тепер видно навіть у темній норі.",
+  "heard": "Світлячки з тобою. Тепер видно навіть у темній норі.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sup_light": {
+  "text": "Ти легенька, як пір'їнка! Стрибни якнайвище!",
+  "heard": "Ти легенька як пір'їнка, стрибне якнайвище!",
+  "score": 0.976,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sup_cloud": {
+  "text": "Хмаринки стеляться доріжкою! Іди по них.",
+  "heard": "Хмаринки стеляться доріжечкою, іди по них.",
+  "score": 0.974,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "potion_place": {
+  "text": "Тут допоможе чарівне зілля з котла.",
+  "heard": "Тут допоможе чарівне зілля з котла.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/veterok_potion_ask@Leda": {
+  "text": "Мій повітряний змій ніяк не злітає! Звариш зілля легкості?",
+  "heard": "Мій повітряний змій ніяк не злітає. Звариш зілля легкості?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/veterok_potion_thanks@Leda": {
+  "text": "Ура, летить! Дякую! Це тобі!",
+  "heard": "Ура! Летить! Дякую, це тобі!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "remember_mudrena": {
+  "text": "Пам'ятаєш, Мудрена казала про зілля бульбашок? Тепер можна зварити!",
+  "heard": "Пам'ятаєш, Мудрена казала про зілля бульбашок? Тепер можна зварити.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "remember_kleshnya": {
+  "text": "Пам'ятаєш, Клішня казав про зілля легкості? Тепер можна зварити!",
+  "heard": "Пам'ятаєш, Клишня казав про зілля легкості? Тепер можна зварити.",
+  "score": 0.984,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "remember_pastila": {
+  "text": "Пам'ятаєш, Пастила казала про хмаринкове зілля? Тепер можна зварити!",
+  "heard": "Пам'ятаєш, пастила казала про хмаринкове зілля? Тепер можна зварити.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/mudrena_potion_hint@Charon": {
+  "text": "У-ху. Кажуть, у морі варять зілля бульбашок. От би мені таке…",
+  "heard": "У-у-у, кажуть, у морі варять зілля-бульбашок. От би мені таке!",
+  "score": 0.974,
+  "style": "warm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/mudrena_potion_ask@Charon": {
+  "text": "У-ху. Хочу політати в бульбашці над лісом. Звариш мені зілля бульбашок?",
+  "heard": "Ого! Хочу політати в бульбашці над лісом. Звариш мені зілля, Бульбашок?",
+  "score": 0.948,
+  "style": "warm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/mudrena_potion_thanks@Charon": {
+  "text": "Яка чудова бульбашка! Дякую, люба. У-ху.",
+  "heard": "Якая чудоўна бульбашка! Дзякую, Люба.",
+  "score": 0.857,
+  "style": "joy",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/kleshnya_potion_hint@Orus": {
+  "text": "Кажуть, у Солодкій країні є зілля легкості. А мої пиріжки такі важкі!",
+  "heard": "Кажуть, у солодкій країні є зілля легкості, а мої пиріжки такі важкі?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/kleshnya_potion_ask@Orus": {
+  "text": "Мої пиріжки важкі, як каміння! Звариш зілля легкості?",
+  "heard": "Мае пірожкі важкі як камення. Зварыш зелля лёгкасці?",
+  "score": 0.78,
+  "style": "joy",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/kleshnya_potion_thanks@Orus": {
+  "text": "Клац-клац! Пиріжки легенькі, як піна. Тримай!",
+  "heard": "Колаць, колаць! Піріжки легенькі, як піна! Тримай!",
+  "score": 0.93,
+  "style": "joy",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/pastila_potion_hint@Sulafat": {
+  "text": "Кажуть, на Небесних островах є хмаринкове зілля. От би з нього крем!",
+  "heard": "Кажуть, на небесних островах є хмаринкове зілля. От би з нього крем!",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/pastila_potion_ask@Sulafat": {
+  "text": "Хочу зробити крем, легкий, як хмаринка! Звариш хмаринкове зілля?",
+  "heard": "Хочеш зробити крем легкий, як хмаринка? Звариш хмаринкове зілля.",
+  "score": 0.975,
+  "style": "warm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/pastila_potion_thanks@Sulafat": {
+  "text": "Ох, який повітряний крем! Дякую, сонечко!",
+  "heard": "Ох, який повітряний крем! Дякую, сонечко!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }
