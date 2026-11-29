@@ -4,7 +4,7 @@ import { typeOf } from './tasks';
 import { SKILL, answerOf } from './taskviews/panel';
 import { mixWide } from './wide';
 import { countMystery } from './explore';
-import { addToStash } from './stash';
+import { giveStardust } from './stardust';
 import type { Game } from './context';
 import type { Spot } from './player';
 import { playScene, type Stage } from './stage';
@@ -124,12 +124,14 @@ export function createMystery(g: MysteryHost, geo: THREE.BufferGeometry | null, 
         recordTask(g.save, skill, res.wrong, false, answerOf(res));
         const state = mysteryOf(g.ws, shownDay);
         // counted once per star and day: a solved star opened again the same day (the flowers moved when English goes off) adds nothing
-        if (!state.solved.includes(s.id)) { countMystery(g.ws); addToStash(g.save, 'stardust'); state.solved.push(s.id); }
+        let dust = false;
+        if (!state.solved.includes(s.id)) { countMystery(g.ws); dust = giveStardust(g.save, g.ws); state.solved.push(s.id); }
         s.solved = true;
         refreshUnsolved();
         g.sparks.burst(g.above(s.pos, 0), MYSTERY_COLOR[s.kind], 36, 4);
         g.addStars(3, g.above(g.hero.root.position, 1.4));     // MYSTERY_REWARD, a literal as src/game/no-penalties.test.ts reads it
         await g.speech.line('mystery_won', 'story');
+        if (dust) await g.speech.line('stardust_first', 'story');      // the first star dust of the game (./stardust.ts)
         await g.praise();
       });
     } finally { opening = false; }

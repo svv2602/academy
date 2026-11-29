@@ -21,6 +21,7 @@ import { PETS, choosePet, foundPets } from '../game/pets';
 import { foundOf, itemsOf, piecesOf, pictureDone, pictureSet, setCells, setDone, setKindsOf } from '../game/collections';
 import { achGame } from './achieve';
 import { kindsOfRecipe, shownRecipes, wasBrewed } from '../game/cauldron';
+import { promises } from '../game/potion-ask';
 import { SUPPLY_LOOK } from './supplies';
 import { showPicture } from './picture';
 import { heroCloseup } from './shop';
@@ -254,6 +255,16 @@ function renderRecipes(save: Save) {
     d.dataset.recipe = r.id;
     d.title = t(`supn_${r.gives}` as Key);
     d.innerHTML = `<span class="need">${kindsOfRecipe(r).map((k) => `${findIcon(k)}${r.need[k]}`).join(' ')}</span><span class="ic">${SUPPLY_LOOK[r.gives].icon}</span>`;
+    box.appendChild(d);
+  }
+  // the promises (src/game/potion-ask.ts): a resident hinted at a potion of a world not open yet - its picture over the
+  // potion's silhouette, the recipe unknown
+  for (const a of promises(save)) {
+    const d = document.createElement('div');
+    d.className = 'recipe promise sil';
+    d.dataset.promise = a.who;
+    d.title = tf('book_promise', { who: a.emoji });
+    d.innerHTML = `<span class="need">${a.emoji} ?</span><span class="ic">${SUPPLY_LOOK[a.potion].icon}</span>`;
     box.appendChild(d);
   }
   $('collectSay').textContent = tf('book_recipes', { n: list.filter((r) => wasBrewed(save, r)).length, of: list.length });

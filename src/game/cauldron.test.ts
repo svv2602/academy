@@ -1,8 +1,9 @@
 /** The cauldron (./cauldron.ts, PLAY-26): recipes of open worlds only, nothing spent till the potion is done. */
 import { describe, expect, it } from 'vitest';
 import { defaultSave, type Save } from '../core/save';
-import { RECIPES, brewable, brewReady, finishBrew, putIn, shownRecipes, startBrew, stillToPut, wasBrewed, type Recipe } from './cauldron';
-import { STOCK_MAX, SUPPLIES, SUPPLY_IDS } from './shop';
+import { RECIPES, WORLD_POTIONS, brewable, brewReady, finishBrew, putIn, shownRecipes, startBrew, stillToPut, wasBrewed, type Recipe } from './cauldron';
+import { STOCK_MAX, SUPPLIES, SUPPLY_IDS, WORLD_OF_POTION, WORLD_POTION_IDS } from './shop';
+import { COLLECT_KINDS, type CollectKind } from './collections';
 import { setLang, t, type Key } from '../ui/strings';
 import { acting, drink } from './supplies';
 import { addToStash } from './stash';
@@ -13,7 +14,7 @@ const JUMP = RECIPES.find((r) => r.id === 'jump')!;
 
 describe('which recipes she sees', () => {
   it('every potion of the shop from the finds of the fairy world, and the rainbow from two worlds; 3 or 4 finds each', () => {
-    expect(RECIPES.map((r) => r.gives).sort()).toEqual(['compass', 'funny', 'glow', 'jump', 'rainbow', 'speed']);
+    expect(RECIPES.map((r) => r.gives).sort()).toEqual(['bubbles', 'cloud', 'compass', 'firefly', 'funny', 'glow', 'jump', 'light', 'rainbow', 'speed']);
     const RAINBOW = RECIPES.find((r) => r.gives === 'rainbow')!;
     expect(Object.keys(RAINBOW.need)).toContain('treefeather');      // the feather of the Great Tree: the hub
     for (const r of RECIPES) { const n = Object.values(r.need).reduce((a, b) => a + (b ?? 0), 0); expect(n).toBeGreaterThanOrEqual(3); expect(n).toBeLessThanOrEqual(4); }
@@ -26,7 +27,27 @@ describe('which recipes she sees', () => {
     expect(shownRecipes(save(['fairy', 'hub']), [mixed, JUMP])).toEqual([mixed, JUMP]);
     // the fairy world alone: the five of the shop; the hub open too - the rainbow as well
     expect(shownRecipes(save(['fairy'])).map((r) => r.id)).toEqual(['speed', 'jump', 'glow', 'funny', 'compass']);
-    expect(shownRecipes(save(['fairy', 'hub']))).toEqual([...RECIPES]);
+    expect(shownRecipes(save(['fairy', 'hub']))).toEqual(RECIPES.slice(0, 6));
+  });
+
+  it('the potions of the worlds (part C2): hidden until their places are in; then each once its worlds are open', () => {
+    const all = ['fairy', 'hub', 'forest', 'sea', 'sweet', 'sky'];
+    expect(WORLD_POTIONS.on).toBe(false);
+    expect(shownRecipes(save(all)).map((r) => r.id)).toEqual(['speed', 'jump', 'glow', 'funny', 'compass', 'rainbow']);
+    WORLD_POTIONS.on = true;
+    try {
+      expect(shownRecipes(save(['fairy', 'hub', 'forest'])).map((r) => r.id)).toContain('firefly');
+      expect(shownRecipes(save(['fairy', 'hub', 'forest'])).map((r) => r.id)).not.toContain('bubbles');   // the sea not open
+      expect(shownRecipes(save(all))).toEqual([...RECIPES]);
+      // two finds of its own world, one of the world before it, a star dust; none sold in the shop
+      for (const id of WORLD_POTION_IDS) {
+        const r = RECIPES.find((x) => x.gives === id)!;
+        const own = Object.entries(r.need).filter(([k]) => COLLECT_KINDS[k as CollectKind].world === WORLD_OF_POTION[id]);
+        expect(own.reduce((a, [, n]) => a + (n ?? 0), 0)).toBe(2);
+        expect(r.need.stardust).toBe(1);
+        expect(SUPPLIES.map((x) => x.id)).not.toContain(id);
+      }
+    } finally { WORLD_POTIONS.on = false; }
   });
 });
 

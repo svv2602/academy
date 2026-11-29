@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { WORLD_POTIONS } from './cauldron';
+import { askBy, askStage } from './potion-ask';
 import { clipFor, dropped, inTask, musicPlaying, speaking, voiceLog } from '../core/audio';
 import { shardsSettled } from './dialogue';
 import { tuning } from '../core/tuning';
@@ -287,6 +289,17 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       offer: (who: string, day?: string) => tradeHooks.offer?.(who, day ?? dailyDay()) ?? null,
       day(d: string | null) { dailyState.day = d; },
       get card() { return { open: tradeState.open, offer: tradeState.offer }; },
+    },
+    /**
+     * The potions of the worlds and the residents' asks (part C2 of the cauldron, src/game/potion-ask.ts): `on(v)` - shown
+     * or not (WORLD_POTIONS, off until every place is in); `stage(who)` - off, hint, ask or given; `flags(who)` - its
+     * marks in the save of its world (hint, told, asked, given).
+     */
+    potions: {
+      on(v: boolean) { WORLD_POTIONS.on = v; },
+      get isOn() { return WORLD_POTIONS.on; },
+      stage: (who: string) => { const a = askBy(who); return a ? askStage(g.save, a) : null; },
+      flags: (who: string) => { const a = askBy(who), f = (a && g.save.worlds[a.world]?.flags) || {}; return Object.fromEntries(['hint', 'told', 'asked', 'given'].map((k) => [k, f[`potion_${k}_${who}`] === true])); },
     },
     /**
      * The task played in the world now (src/game/worldtasks/core.ts), whatever its kind: `solve()`, `wrong()` (one wrong

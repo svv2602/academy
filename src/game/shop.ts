@@ -74,8 +74,13 @@ export const item = (id: string): Item | undefined => CATALOG.find((i) => i.id =
 /**
  * The potions and the compass: drunk in the game, from the row of their buttons (src/game/supplies.ts). The rainbow is
  * not sold (it is not in SUPPLIES): only brewed in the cauldron from finds of two worlds (PLAY-26, src/game/cauldron.ts).
+ * So are the four potions of the worlds (part C2 of the cauldron, WORLD_POTION_IDS): each opens a place of its world.
  */
-export const POTION_IDS = ['speed', 'jump', 'glow', 'funny', 'compass', 'rainbow'] as const;
+export const POTION_IDS = ['speed', 'jump', 'glow', 'funny', 'compass', 'rainbow', 'bubbles', 'firefly', 'light', 'cloud'] as const;
+/** The potions of the worlds (part C2), by the world whose place each opens: brewed only, never sold. */
+export const WORLD_POTION_IDS = ['firefly', 'bubbles', 'light', 'cloud'] as const;
+export type WorldPotionId = (typeof WORLD_POTION_IDS)[number];
+export const WORLD_OF_POTION: Readonly<Record<WorldPotionId, string>> = { firefly: 'forest', bubbles: 'sea', light: 'sweet', cloud: 'sky' };
 export type PotionId = (typeof POTION_IDS)[number];
 /** The helpers of a task: taken in the task itself, from its panel (src/game/helpers.ts). */
 export const HELPER_IDS = ['owl', 'abacus'] as const;

@@ -8,7 +8,7 @@
  */
 import type { Save } from '../core/save';
 import { COLLECT_KINDS, type CollectKind } from './collections';
-import { STOCK_MAX, stock, type PotionId } from './shop';
+import { STOCK_MAX, WORLD_POTION_IDS, stock, type PotionId } from './shop';
 import { canSpend, inStash, spend, type Need } from './stash';
 
 /** A recipe: what it gives and how many finds of each kind it asks. */
@@ -27,7 +27,20 @@ export const RECIPES: readonly Recipe[] = [
   { id: 'compass', gives: 'compass', need: { feather: 2, butterfly: 2 } },
   // the first recipe of two worlds (the customer's word of 2026-11-21): a potion the shop has not - the rainbow
   { id: 'rainbow', gives: 'rainbow', need: { butterfly: 1, acorn: 1, treefeather: 1 } },
+  // the potions of the worlds (part C2 of the cauldron, the customer's word of 2026-11-28): two finds of its own world,
+  // one of the world before it and a star dust (src/game/mystery-stars.ts); each opens a place of its world
+  { id: 'firefly', gives: 'firefly', need: { berry: 2, butterfly: 1, stardust: 1 } },
+  { id: 'bubbles', gives: 'bubbles', need: { shell: 2, cone: 1, stardust: 1 } },
+  { id: 'light', gives: 'light', need: { marmalade: 2, coral: 1, stardust: 1 } },
+  { id: 'cloud', gives: 'cloud', need: { cloudlet: 2, lollipop: 1, stardust: 1 } },
 ];
+
+/**
+ * The potions of the worlds wait for their places (the lead, 2026-11-29: a potion that promises a place the world has
+ * not yet must not show): off - their recipes are never shown, the residents never ask them. On once every place is in.
+ */
+export const WORLD_POTIONS = { on: false };
+const hidden = (r: Recipe) => !WORLD_POTIONS.on && (WORLD_POTION_IDS as readonly string[]).includes(r.gives);
 
 /** The kinds a recipe asks, in its order. */
 export const kindsOfRecipe = (r: Recipe) => Object.keys(r.need) as CollectKind[];
@@ -36,7 +49,7 @@ export const openWorlds = (s: Pick<Save, 'worlds'>): ReadonlySet<string> => new 
 /** The recipes she may see: every kind of each from an open world. */
 export function shownRecipes(s: Pick<Save, 'worlds'>, recipes: readonly Recipe[] = RECIPES): Recipe[] {
   const open = openWorlds(s);
-  return recipes.filter((r) => kindsOfRecipe(r).every((k) => open.has(COLLECT_KINDS[k].world)));
+  return recipes.filter((r) => !hidden(r) && kindsOfRecipe(r).every((k) => open.has(COLLECT_KINDS[k].world)));
 }
 
 /** A potion being brewed: the recipe and how many of each kind are in the cauldron so far. */

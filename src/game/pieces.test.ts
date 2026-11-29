@@ -4,6 +4,7 @@
  * in the stash, never the find of the day, never asked by a recipe or a trade; as many pieces as the cells of its
  * picture, each a cell in their order; the last one makes the picture come alive.
  */
+import { WORLD_POTION_IDS } from './shop';
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { defaultSave, worldState, type Save } from '../core/save';
@@ -70,7 +71,7 @@ describe('the kind of the pieces', () => {
     s.worlds = { fairy: worldState(defaultSave(), 'fairy'), hub: worldState(defaultSave(), 'hub'), any: worldState(defaultSave(), 'any') };
     for (const r of RECIPES) expect(Object.keys(r.need)).not.toContain('piece');
     for (const o of Object.values(TRADES).flat()) expect(Object.keys(o.need)).not.toContain('piece');
-    expect(shownRecipes(s).length).toBe(RECIPES.length);
+    expect(shownRecipes(s).length).toBe(RECIPES.filter((r) => !(WORLD_POTION_IDS as readonly string[]).includes(r.gives)).length);   // the worlds' potions wait (WORLD_POTIONS)
   });
 
   it('is never the find of the day', () => {

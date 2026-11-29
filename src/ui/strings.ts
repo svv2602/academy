@@ -126,7 +126,7 @@ const S = sameKeys({
     sup_speed: 'Ух, які швидкі ніжки! Біжімо!', sup_jump: 'Тепер ти стрибаєш вище за грибочки!',
     sup_glow: 'Ти сяєш! Поглянь, що мерехтить поруч.', sup_tiny: 'Ой, яка ти крихітна!', sup_giant: 'Ого, яка ти велика!',
     sup_compass: 'Стрілка покаже, де загадкова зірка.', sup_all_found: 'Усі загадкові зірки вже знайдені!',
-    supn_speed: 'Зілля швидкості', supn_jump: 'Зілля стрибучості', supn_glow: 'Зілля сяйва', supn_funny: 'Смішне зілля', supn_compass: 'Компас', supn_rainbow: 'Зілля веселки', supn_owl: 'Совеня-підказник', supn_abacus: 'Чарівна рахівниця',
+    supn_speed: 'Зілля швидкості', supn_jump: 'Зілля стрибучості', supn_glow: 'Зілля сяйва', supn_funny: 'Смішне зілля', supn_compass: 'Компас', supn_rainbow: 'Зілля веселки', supn_bubbles: 'Зілля бульбашок', supn_firefly: 'Зілля світлячків', supn_light: 'Зілля легкості', supn_cloud: 'Хмаринкове зілля', supn_owl: 'Совеня-підказник', supn_abacus: 'Чарівна рахівниця',
     shop_stock: 'є {n}',
     // --- the device cannot run the game / the game could not load (TECH-07, TECH-08): for the grown-ups, text only
     no_webgl: 'Цей браузер не вміє показувати тривимірний світ гри. Оновіть браузер до нової версії або відкрийте гру в іншому браузері.',
@@ -216,7 +216,8 @@ const S = sameKeys({
     collect_all: 'І остання знахідка! Усі колекції світу зібрано!',
     book_collect_t: 'Колекції', book_collect: 'Колекції цього світу: {n} з {of}', book_collect_none: 'У цьому світі колекцій немає.',
     // the second page of the tab of the collections: the recipes of the cauldron, brewed in colour (the customer's word of 2026-11-28)
-    book_recipes_t: 'Рецепти', book_recipes: 'Зварено зілля: {n} з {of}',
+    book_recipes_t: 'Рецепти', book_recipes: 'Зварено зілля: {n} з {of}', book_promise: 'Обіцянка: {who} чекає',
+    potion_give: 'Віддати',
     // --- the picture of a world from its pieces (PLAY-29, src/ui/picture.ts)
     book_pic_t: 'Картинки', book_pic: 'Шматочки картинки: {n} з {of}', book_pic_done: 'Картинку складено! Торкнись, щоб вона ожила.',
     book_pic_none: 'У цьому світі картинки немає.', piece_first: 'Ой, шматочок картинки! Знайдемо решту?', picture_done: 'Картинку складено! Дивись, вона ожила!',
@@ -346,7 +347,7 @@ const S = sameKeys({
     sup_speed: 'Ух, какие быстрые ножки! Бежим!', sup_jump: 'Теперь ты прыгаешь выше грибочков!',
     sup_glow: 'Ты сияешь! Посмотри, что мерцает рядом.', sup_tiny: 'Ой, какая ты крошечная!', sup_giant: 'Ого, какая ты большая!',
     sup_compass: 'Стрелка покажет, где загадочная звезда.', sup_all_found: 'Все загадочные звёзды уже найдены!',
-    supn_speed: 'Зелье быстроты', supn_jump: 'Зелье прыгучести', supn_glow: 'Зелье сияния', supn_funny: 'Смешное зелье', supn_compass: 'Компас', supn_rainbow: 'Зелье радуги', supn_owl: 'Совёнок-подсказчик', supn_abacus: 'Волшебные счёты',
+    supn_speed: 'Зелье быстроты', supn_jump: 'Зелье прыгучести', supn_glow: 'Зелье сияния', supn_funny: 'Смешное зелье', supn_compass: 'Компас', supn_rainbow: 'Зелье радуги', supn_bubbles: 'Зелье пузырьков', supn_firefly: 'Зелье светлячков', supn_light: 'Зелье лёгкости', supn_cloud: 'Облачное зелье', supn_owl: 'Совёнок-подсказчик', supn_abacus: 'Волшебные счёты',
     shop_stock: 'есть {n}',
     no_webgl: 'Этот браузер не умеет показывать трёхмерный мир игры. Обновите браузер до новой версии или откройте игру в другом браузере.',
     load_failed: 'Не удалось загрузить игру. Проверьте интернет и попробуйте ещё раз.', retry: 'Попробовать ещё раз',
@@ -426,7 +427,8 @@ const S = sameKeys({
     remember_pastila: 'Помнишь, Пастила говорила об облачном зелье? Теперь можно сварить!',
     collect_all: 'И последняя находка! Все коллекции мира собраны!',
     book_collect_t: 'Коллекции', book_collect: 'Коллекции этого мира: {n} из {of}', book_collect_none: 'В этом мире коллекций нет.',
-    book_recipes_t: 'Рецепты', book_recipes: 'Сварено зелий: {n} из {of}',
+    book_recipes_t: 'Рецепты', book_recipes: 'Сварено зелий: {n} из {of}', book_promise: 'Обещание: {who} ждёт',
+    potion_give: 'Отдать',
     book_pic_t: 'Картинки', book_pic: 'Кусочки картинки: {n} из {of}', book_pic_done: 'Картинка собрана! Коснись, чтобы она ожила.',
     book_pic_none: 'В этом мире картинки нет.', piece_first: 'Ой, кусочек картинки! Найдём остальные?', picture_done: 'Картинка собрана! Смотри, она ожила!',
     easel_hi: 'Тут картинка без кусочков. Поищем их в мире?', easel_some: 'Ты нашла кусочки! Поставь их на место.',

@@ -25,7 +25,8 @@ import type { TaskResult } from './taskviews/panel';
 import type { CharacterDef, Npc, WorldLines, WorldTask } from './world';
 import { todayOffer, trade, tradeHold, tradeHooks, type Offer, type Trades } from './trade';
 import { dailyDay } from './daily-find';
-import { chooseTalk, openTrade } from '../ui/trade';
+import { chooseTalk, openPotionAsk, openTrade } from '../ui/trade';
+import { askBy, askStage, givePotion, markHint, type PotionAsk } from './potion-ask';
 import type { SpokenKey } from '../ui/strings';
 
 export interface Dialogue {
@@ -153,13 +154,20 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         // its own request owed (turned away by a task open when it was due): said now, in place of its words of a meeting again
         const mine = owed.get(q.id);
         if (mine) { owed.delete(q.id); await mine(); return; }
+        // a resident's ask of a potion (src/game/potion-ask.ts): while its world is not open, the hint once (a promise in
+        // the book); once it can be brewed, the ask - in the choice, before a trade of today
+        const pa = !tradeHold.held ? askBy(q.id) : undefined, stage = pa && pa.world === g.world.id ? askStage(save, pa) : 'off';
+        if (pa && stage === 'hint' && ws.flags[`potion_hint_${q.id}`] !== true) { markHint(ws, pa); persist(); await line(`${q.id}_potion_hint` as SpokenKey, 'story', 0, q.emoji); }
         // a trade asked today (PLAY-28): the choice first - play, trade or goodbye; without an ask, as it always was
         const offer = trades?.[q.id] && !tradeHold.held ? todayOffer(save, ws, q.id, trades[q.id], dailyDay()) : null;
-        if (offer) {
-          if (!tradeTold) { tradeTold = true; await line('trade_hi', 'story'); }
+        if (offer || stage === 'ask') {
+          if (stage === 'ask') {
+            // its ask said once (the sparkles after the cat's reminder lead here until then, src/game/explore-lead.ts)
+            if (ws.flags[`potion_asked_${q.id}`] !== true) { ws.flags[`potion_asked_${q.id}`] = true; persist(); await line(`${q.id}_potion_ask` as SpokenKey, 'story', 0, q.emoji); }
+          } else if (!tradeTold) { tradeTold = true; await line('trade_hi', 'story'); }
           const pick = await chooseTalk(q.emoji);
           if (pick === 'bye') return;
-          if (pick === 'trade') { await tradeWith(n, offer); return; }
+          if (pick === 'trade') { if (stage === 'ask') await potionWith(n, pa!); else await tradeWith(n, offer!); return; }
         }
         // its own words of a meeting again, in turn (CharacterDef.again), or the shared one
         const again = q.again?.length ? q.again[(metAgain.get(q.id) ?? 0) % q.again.length] : 'npc_again';
@@ -233,6 +241,23 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
     hero.play('Dance');
     if (n.actor.has('Yes')) n.actor.once('Yes', 'Idle');
     await line(`${q.id}_trade_thanks` as SpokenKey, 'story', 0, q.emoji);
+    await line('trade_done', 'story');
+    hero.play('Idle');
+  }
+
+  /**
+   * A resident's ask of a potion (src/game/potion-ask.ts): the card shows the potion that goes and the stars that come;
+   * on «Віддати» the potion leaves her stock, 15 stars, its thanks, the cat says it is done.
+   */
+  async function potionWith(n: Npc, a: PotionAsk) {
+    const q = n.def;
+    if (!await openPotionAsk(save, q.emoji, a.potion)) return;
+    if (!givePotion(save, ws, a)) return;
+    addStars(15, above(hero.root.position, 1.4));      // POTION_ASK_STARS, a literal as src/game/no-penalties.test.ts reads it
+    persist();
+    hero.play('Dance');
+    if (n.actor.has('Yes')) n.actor.once('Yes', 'Idle');
+    await line(`${q.id}_potion_thanks` as SpokenKey, 'story', 0, q.emoji);
     await line('trade_done', 'story');
     hero.play('Idle');
   }

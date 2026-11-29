@@ -16,7 +16,10 @@ import { RAINBOW_COLOURS, createRainbowTrail, ribbonAllowed } from './rainbow-tr
 import { applyEffects } from '../core/tuning';
 import type { Game } from './context';
 import { swimming } from './player';
-import { POTION_IDS, stock, type PotionId } from './shop';
+import { POTION_IDS, WORLD_POTION_IDS, stock, type PotionId, type WorldPotionId } from './shop';
+
+/** The colour of the sparkles of a potion of a world while it acts (as its button, src/ui/supplies.ts). */
+const WORLD_POTION_SPARK: Readonly<Record<WorldPotionId, string>> = { bubbles: '#9fe8ff', firefly: '#ffd166', light: '#ffc8f0', cloud: '#ffffff' };
 import { acting, drink, left, mysteriesLeft, refusal, sizeOf, tick, tuningOf, type EffectId, type Refusal } from './supplies';
 
 /** m: how near a mysterious star or a find twinkles under the glow. */
@@ -110,6 +113,7 @@ export function installSupplies(g: Game, world: SupplyWorld): Supplies {
   const frames: ((canMove: boolean) => void)[] = [];
   let applied = '';
   let sinceTrail = 0, sinceGlow = 0, sinceGlimmer = 0, n = 0;
+  const sinceWorld: Partial<Record<WorldPotionId, number>> = {};
   const lastAt = hero.root.position.clone();
   const at = new THREE.Vector3();
 
@@ -177,6 +181,14 @@ export function installSupplies(g: Game, world: SupplyWorld): Supplies {
         sinceRainbow = 0;
         at.set(hp.x + (Math.random() - 0.5) * 0.3, hp.y + 0.15 + (n % 7) * 0.05, hp.z + (Math.random() - 0.5) * 0.3);
         sparks.burst(at, RAINBOW_COLOURS[n++ % RAINBOW_COLOURS.length], 3, 0.7);
+      }
+      // a potion of a world (part C2 of the cauldron): sparkles of its colour round her while it acts; what it opens is
+      // its world's place (src/game/potion-place.ts)
+      for (const id of WORLD_POTION_IDS) {
+        if (!now.includes(id) || (sinceWorld[id] = (sinceWorld[id] ?? 0) + dt) < 0.3) continue;
+        sinceWorld[id] = 0;
+        at.set(hp.x + (Math.random() - 0.5) * 0.8, hp.y + 0.3 + Math.random() * 1.2, hp.z + (Math.random() - 0.5) * 0.8);
+        sparks.burst(at, WORLD_POTION_SPARK[id], 3, 0.6);
       }
       // glow: the halo, sparkles rising off her, the places near her twinkle
       const glow = now.includes('glow');

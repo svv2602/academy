@@ -447,15 +447,17 @@ button.it { min-width: 44px; min-height: 44px; }
 #book .collect-body > .crows, #book .collect-body > .recipes { flex: 0 1 auto; min-width: 0; }
 #book .shop-tabs.book-pages { flex-direction: column; flex-wrap: nowrap; flex: none; }
 /* «Рецепти»: a recipe a tile - the finds it asks over the potion; brewed once in colour, not yet the potion a silhouette */
-#book .recipes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+/* up to ten tiles with the potions of the worlds (part C2): two rows of five on a phone held flat */
+#book .recipes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 #book .recipe { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 8px; border-radius: 14px;
   background: #f6eefc; box-shadow: 0 3px 0 #e2d2f1; font-size: 14px; font-weight: 800; color: #8a6bb0; }
 #book .recipe .ic { font-size: 28px; line-height: 1.1; }
 #book .recipe.got { background: #fff7d6; box-shadow: 0 0 0 3px #ffd95e; }
 #book .recipe.sil .ic { filter: brightness(0); opacity: .28; }
+#book .recipe.promise { background: #f1ecfb; box-shadow: 0 0 0 2px #d9c8f2 inset; }
 @media (max-aspect-ratio: 5/4) {
   #book .collect-body { flex-direction: column; } #book .shop-tabs.book-pages { flex-direction: row; }
-  #book .recipes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #book .recipes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 #book .crow .cname { width: 78px; font-size: 12px; font-weight: 800; color: #8a6bb0; text-align: left; }
 #book .crow .cell { width: 30px; height: 30px; display: grid; place-items: center; font-size: 22px; line-height: 1; }
@@ -562,6 +564,6 @@ body:not(.touch) #supplies { right: max(22px, env(safe-area-inset-right)); botto
   /* «Рецепти»: three tiles a row in 300 px too (667x375), each its finds on one line */
   #book .recipe { padding: 2px 4px; font-size: 12px; white-space: nowrap; } #book .recipe .ic { font-size: 22px; }
 }
-@media (max-height: 480px) and (min-aspect-ratio: 5/4) and (max-width: 720px) { #book .book-pane { overflow-y: auto; } }
+@media (max-height: 480px) and (min-aspect-ratio: 5/4) and (max-width: 720px) { #book .book-pane { overflow-y: auto; } #book .recipes { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 /* whatever does not fit goes down, never up over the row of the tabs */
 #book .book-pane { justify-content: safe center; }

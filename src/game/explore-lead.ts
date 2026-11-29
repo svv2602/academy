@@ -4,6 +4,8 @@ import type { Game } from './context';
 import { knownWorlds } from './artifacts';
 import { exploreOf, fullyExplored, gatesArch, halfExplored, type Explored } from './explore';
 import { setExploreRow } from '../ui/explore';
+import { askOf, askStage, remindNow } from './potion-ask';
+import type { SpokenKey } from '../ui/strings';
 
 /**
  * The explorer's key in the world played (PLAY-36, ./explore.ts): once its final is played and too little of it is
@@ -11,6 +13,9 @@ import { setExploreRow } from '../ui/explore';
  * doze) and its sparkles lead to the nearest thing not found (a secret, a find, a mysterious star); the half got after
  * that word - `explore_half`; every point - `explore_full`. Each word once, marked by its flag in the world's part of
  * the save. With the parents' free pass, or in the last world (no arch after it), only the last.
+ *
+ * A resident's ask of a potion (./potion-ask.ts): as she comes into its world once the potion can be brewed, after a
+ * hint, the cat reminds her (`remember_<who>`, once) and the sparkles lead to the resident until it has asked.
  */
 
 /** The flags of the three words (the world's own part of the save) - also the keys of the lines. */
@@ -28,7 +33,11 @@ export interface ExploreLead {
 }
 
 /** What the world gives that the game does not hold: where its secrets not found yet are (BuiltWorld.glimmer). */
-export interface ExploreWorld { glimmer(): readonly THREE.Vector3[] }
+export interface ExploreWorld {
+  glimmer(): readonly THREE.Vector3[];
+  /** The world's characters where they stand (BuiltWorld.npcs): the sparkles lead to a resident with an ask. */
+  npcs?(): readonly { def: { id: string }; pos: THREE.Vector3 }[];
+}
 
 const installed = new WeakMap<Game, ExploreLead>();
 /** The key's part in the world, once installed (src/main.ts); the loop updates it (src/game/loop.ts). */
@@ -56,6 +65,9 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
       const w = meta();
       if (!w || !now || !canMove || g.busy || !g.started() || speaking()) return;
       const f = g.ws.flags;
+      // a hint remembered: the potion its resident wanted can be brewed now
+      const a = askOf(g.worldId);
+      if (a && remindNow(g.save, g.ws, a)) { g.persist(); void g.speech.line(`remember_${a.who}` as SpokenKey, 'hint', 6000); return; }
       if (fullyExplored(now)) { if (f[EXPLORE_WORDS.full] !== true) say(EXPLORE_WORDS.full); return; }
       if (g.save.freeArches === true || !gatesArch(w) || !g.ws.final) return;
       if (!halfExplored(now)) { if (f[EXPLORE_WORDS.more] !== true) say(EXPLORE_WORDS.more); }
@@ -63,6 +75,12 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
       else if (f[EXPLORE_WORDS.more] === true && f[EXPLORE_WORDS.half] !== true) say(EXPLORE_WORDS.half);
     },
     leading() {
+      // after the cat's reminder, to the resident until it has asked (./potion-ask.ts)
+      const a = askOf(g.worldId), f = g.ws.flags;
+      if (a && f[`potion_told_${a.who}`] === true && f[`potion_asked_${a.who}`] !== true && askStage(g.save, a) === 'ask') {
+        const n = world.npcs?.().find((x) => x.def.id === a.who);
+        if (n) return near.copy(n.pos);
+      }
       if (!dozing()) return null;
       const hp = g.hero.root.position;
       let best: THREE.Vector3 | null = null, d = Infinity;

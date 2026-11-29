@@ -6,7 +6,8 @@
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultSave, type Save } from '../core/save';
-import { shownRecipes } from '../game/cauldron';
+import { WORLD_POTIONS, shownRecipes } from '../game/cauldron';
+import { askBy, markHint } from '../game/potion-ask';
 import { strings as bookStrings } from '../s2/strings-book';
 
 vi.mock('../core/audio', async (orig) => ({ ...(await orig<typeof import('../core/audio')>()), say: vi.fn(() => Promise.resolve()) }));
@@ -60,5 +61,37 @@ describe('the page «Рецепти» of the book', () => {
     expect(tiles().map((d) => d.dataset.recipe)).toContain('rainbow');
     expect(tiles().every((d) => d.classList.contains('sil'))).toBe(true);
     expect($('collectSay').textContent).toBe(`Зварено зілля: 0 з ${tiles().length}`);
+  });
+});
+
+describe('the promises and the ask of a potion (part C2 of the cauldron)', () => {
+  afterEach(() => { WORLD_POTIONS.on = false; });
+
+  it('a resident that hinted at a potion of a world not open: its picture over the potion\'s silhouette, after the recipes', () => {
+    WORLD_POTIONS.on = true;
+    const s = inWorlds('fairy', 'hub', 'forest');
+    markHint(s.worlds.forest, askBy('mudrena')!);
+    open(s); q('#collectPages [data-page=recipes]').click();
+    const promise = q('#recipes [data-promise=mudrena]');
+    expect(promise.classList.contains('sil')).toBe(true);
+    expect(promise.textContent).toContain('🦉');
+    expect(tiles().at(-1)).toBe(promise);
+    expect(tiles().map((d) => d.dataset.recipe)).toContain('firefly');      // the forest's own potion: a recipe
+  });
+
+  it('the card of the ask: the potion that goes, the stars that come; «Віддати» off with none in the stock', async () => {
+    const { openPotionAsk } = await import('./trade');
+    const s = inWorlds('fairy'); s.supplies = {};
+    const none = openPotionAsk(s, '🦉', 'bubbles');
+    expect(q('#tradeGo').hasAttribute('disabled')).toBe(true);
+    expect(q('#trade .tr-gives').textContent).toBe('+15 ⭐');
+    q('#tradeLater').click();
+    expect(await none).toBe(false);
+    s.supplies = { bubbles: 2 };
+    const some = openPotionAsk(s, '🦉', 'bubbles');
+    expect(q('#tradeGo').hasAttribute('disabled')).toBe(false);
+    expect(q('#trade [data-potion=bubbles]').textContent).toContain('🫧');
+    q('#tradeGo').click();
+    expect(await some).toBe(true);
   });
 });

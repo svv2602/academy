@@ -9,6 +9,9 @@ import type { Save } from '../core/save';
 import { canSpend, type Need } from '../game/stash';
 import { TRADE_STARS, tradeSums, type Offer } from '../game/trade';
 import { findIcon } from './finds';
+import { SUPPLY_LOOK } from './supplies';
+import { stock, type WorldPotionId } from '../game/shop';
+import { POTION_ASK_STARS } from '../game/potion-ask';
 import { ICON } from './shop';
 import { t, tf } from './strings';
 import './trade.css';
@@ -16,7 +19,7 @@ import './trade.css';
 const make = (tag: string, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 
 /** What the walkthrough reads of an open card (?debug): 'choice' or 'trade', and the ask shown. */
-export const tradeState: { open: 'choice' | 'trade' | null; offer: Offer | null } = { open: null, offer: null };
+export const tradeState: { open: 'choice' | 'trade' | 'potion' | null; offer: Offer | null } = { open: null, offer: null };
 
 function card(): HTMLElement {
   let root = document.getElementById('trade');
@@ -74,6 +77,37 @@ export function openTrade(save: Save, emoji: string, o: Offer): Promise<boolean>
     const go = make('button', 'big tr-go', t('trade_go')), later = make('button', 'big tr-later', t('trade_later'));
     go.id = 'tradeGo'; later.id = 'tradeLater';
     go.toggleAttribute('disabled', !canSpend(save, o.need as Need));
+    go.addEventListener('click', () => { shut(root); done(true); });
+    later.addEventListener('click', () => { shut(root); done(false); });
+    row.append(go, later);
+  });
+}
+
+/**
+ * A resident's ask of a potion (src/game/potion-ask.ts): the potion of her stock that goes (how many she has, or "ще 1"
+ * - brewed in the cauldron), the stars that come; «Віддати» off while she has none. Resolves true on «Віддати».
+ */
+export function openPotionAsk(save: Save, emoji: string, potion: WorldPotionId): Promise<boolean> {
+  const root = card(), box = make('div', 'tr-card');
+  const deal = make('div', 'tr-deal'), take = make('div', 'tr-take'), gift = make('div', 'tr-gift');
+  gift.innerHTML = `<span class="tr-arrow">→</span><span class="tr-gives">+${POTION_ASK_STARS} ⭐</span>`;
+  const have = stock(save, potion), k = make('div', 'tr-kind');
+  k.dataset.potion = potion;
+  k.innerHTML = `<span class="tr-need">${SUPPLY_LOOK[potion].icon}1</span>`;
+  const dots = make('span', 'dots');
+  dots.appendChild(make('i', have > 0 ? 'have' : ''));
+  k.appendChild(dots);
+  k.appendChild(make('span', 'tr-sum', have > 0 ? `${tf('trade_have', { n: have })} → ${tf('trade_left', { n: have - 1 })}` : tf('trade_short', { n: 1 })));
+  take.appendChild(k);
+  deal.append(make('div', 'tr-who', emoji), take, gift);
+  const row = make('div', 'tr-row');
+  box.append(deal, row);
+  root.appendChild(box);
+  tradeState.open = 'potion'; tradeState.offer = null;
+  return new Promise((done) => {
+    const go = make('button', 'big tr-go', t('potion_give')), later = make('button', 'big tr-later', t('trade_later'));
+    go.id = 'tradeGo'; later.id = 'tradeLater';
+    go.toggleAttribute('disabled', have === 0);
     go.addEventListener('click', () => { shut(root); done(true); });
     later.addEventListener('click', () => { shut(root); done(false); });
     row.append(go, later);

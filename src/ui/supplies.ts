@@ -18,6 +18,11 @@ export const SUPPLY_LOOK: Record<SupplyId, { icon: string; color: string }> = {
   funny: { icon: '🍄', color: '#ff9ed2' },
   compass: { icon: '🧭', color: '#ffc46b' },
   rainbow: { icon: '🌈', color: '#ffb3e6' },
+  // the potions of the worlds (part C2 of the cauldron): brewed only, each opens a place of its world
+  bubbles: { icon: '🫧', color: '#9fe8ff' },
+  firefly: { icon: '🏮', color: '#ffd166' },
+  light: { icon: '🪶', color: '#ffc8f0' },
+  cloud: { icon: '☁️', color: '#dfe9ff' },
   owl: { icon: '🦉', color: '#d9b98c' },
   abacus: { icon: '🧮', color: '#b8e0ff' },
 };
@@ -26,6 +31,7 @@ export const SUPPLY_LOOK: Record<SupplyId, { icon: string; color: string }> = {
 /** The cat's line when an effect starts. */
 const SAID: Partial<Record<EffectId, SpokenKey>> = {
   speed: 'sup_speed', jump: 'sup_jump', glow: 'sup_glow', tiny: 'sup_tiny', giant: 'sup_giant', compass: 'sup_compass', rainbow: 'sup_rainbow',
+  bubbles: 'sup_bubbles', firefly: 'sup_firefly', light: 'sup_light', cloud: 'sup_cloud',
 };
 
 /** What the row needs of the game. */

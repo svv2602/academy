@@ -196,7 +196,9 @@ async function boot() {
 
   // ---------- the explorer's key in the world (src/game/explore-lead.ts): the cat's word and lead after the final ----------
   // nothing in the scene: not made inside shared() (src/game/scope.test.ts counts those)
-  installExploreLead(g, { glimmer: () => travel.built?.glimmer?.() ?? [] });
+  installExploreLead(g, { glimmer: () => travel.built?.glimmer?.() ?? [], 
+    // the characters where they stand (each world gives them to window.__game as `debug.npcs`, def.id and pos)
+    npcs: () => (travel.built?.debug.npcs as readonly { def: { id: string }; pos: import("three").Vector3 }[] | undefined) ?? [] });
 
   // ---------- loop ----------
   // The parts of the loop every world shares are made inside shared(); the first frame is played outside it.
