@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { fbm, smoothstep } from '../../core/util';
 import type { WorldGround } from '../../game/world';
-import { BRIDGES, BRIDGE_W, CLOUD_GAP, HALF, ISLANDS, NOOKS, NOOK_RAIL, NOOK_WAYS, PATHS, RAIL, type Island, type Nook, type NookWay, type Place, type ZoneId } from './layout';
+import { BRIDGES, BRIDGE_W, CLOUD_GAP, HALF, ISLANDS, NOOKS, NOOK_RAIL, NOOK_WAYS, PATHS, POTION_NOOK, POTION_WAY, RAIL, type Island, type Nook, type NookWay, type Place, type ZoneId } from './layout';
 
 /**
  * The ground of the Sky Islands, the grey build (WORLD-12): the flat tops of the six islands with a gentle relief, the
@@ -46,6 +46,17 @@ export function nookAt(x: number, z: number): keyof typeof NOOKS | null {
   return null;
 }
 
+/** Whether the cloud path of the sky's potion and its islet are ground now (./potion.ts sets it every frame). */
+export const potionPath = { open: false };
+/** On the potion's islet (layout.ts POTION_NOOK), while its path is open. */
+export const onPotionNook = (x: number, z: number) => potionPath.open && Math.hypot(x - POTION_NOOK.x, z - POTION_NOOK.z) <= POTION_NOOK.r;
+/** On the potion's path (layout.ts POTION_WAY), while it is open: its `along` from the stargazer's island's middle, else null. */
+export function potionWayAlong(x: number, z: number): number | null {
+  if (!potionPath.open) return null;
+  const f = bridgeFrame(POTION_WAY.from, POTION_WAY.to, x, z);
+  return f.along >= 0 && f.along <= f.len && Math.abs(f.across) <= POTION_WAY.w / 2 ? f.along : null;
+}
+
 /** A bridge in its own frame: (along, across) of (x, z) from the middle of island `a` toward `b`, its length between the middles. */
 function bridgeFrame(a: Island, b: Island, x: number, z: number) {
   const len = Math.hypot(b.x - a.x, b.z - a.z), ax = (b.x - a.x) / len, az = (b.z - a.z) / len, dx = x - a.x, dz = z - a.z;
@@ -88,7 +99,8 @@ export function inCloudGap(x: number, z: number): boolean {
 const deckY = (a: Island, c: Island, along: number, len: number) => { const u = along / len; return a.top + (c.top - a.top) * u - Math.sin(u * Math.PI) * 0.3; };
 
 /** What she can stand on: an island or a bridge. */
-export const onGround = (x: number, z: number) => islandAt(x, z) !== null || bridgeAt(x, z) !== null || nookAt(x, z) !== null || nookWayAt(x, z) !== null;
+export const onGround = (x: number, z: number) => islandAt(x, z) !== null || bridgeAt(x, z) !== null || nookAt(x, z) !== null || nookWayAt(x, z) !== null
+  || onPotionNook(x, z) || potionWayAlong(x, z) !== null;
 
 /** m: the top of an island at (x, z): its height and a gentle relief, flat toward its middle and its bridges. */
 function islandTop(i: Island, x: number, z: number): number {
@@ -104,6 +116,10 @@ export function height(x: number, z: number): number {
   if (nook) return NOOKS[nook].top;
   const way = nookWayAt(x, z);
   if (way) { const w = NOOK_WAYS[way]; return nookWayY(w, bridgeFrame(w.from, w.to, x, z).along); }
+  // the potion's islet and its cloud path, while open
+  if (onPotionNook(x, z)) return POTION_NOOK.top;
+  const pw = potionWayAlong(x, z);
+  if (pw !== null) return nookWayY(POTION_WAY, pw);
   // over the gap the deck's height holds, built or not: a hop onto a cloud of the bridge never drops her
   if (inCloudGap(x, z)) { const f = bridgeFrame(GAP_A, GAP_B, x, z); return deckY(GAP_A, GAP_B, f.along, f.len); }
   const b = bridgeAt(x, z);
@@ -175,6 +191,20 @@ export function keepOn(p: { x: number; z: number }, radius: number): void {
     const q = { x: w.from.x + f.ax * along - f.az * across, z: w.from.z + f.az * along + f.ax * across };
     const e = Math.hypot(q.x - p.x, q.z - p.z);
     if (e < bestD) { bestD = e; best = q; }
+  }
+  // the potion's islet and its path, while open: as a nook and its way
+  if (potionPath.open) {
+    const n = POTION_NOOK, max = n.r - NOOK_RAIL - radius, dx = p.x - n.x, dz = p.z - n.z, d = Math.hypot(dx, dz);
+    if (d <= max) return;
+    const q = d > 1e-9 ? { x: n.x + (dx / d) * max, z: n.z + (dz / d) * max } : { x: n.x, z: n.z };
+    const e = Math.hypot(q.x - p.x, q.z - p.z);
+    if (e < bestD) { bestD = e; best = q; }
+    const w = POTION_WAY, f = bridgeFrame(w.from, w.to, p.x, p.z), half = w.w / 2 - radius;
+    const along = Math.max(0, Math.min(f.len, f.along)), across = Math.max(-half, Math.min(half, f.across));
+    if (along === f.along && across === f.across) return;
+    const r = { x: w.from.x + f.ax * along - f.az * across, z: w.from.z + f.az * along + f.ax * across };
+    const er = Math.hypot(r.x - p.x, r.z - p.z);
+    if (er < bestD) { bestD = er; best = r; }
   }
   if (best) { p.x = best.x; p.z = best.z; }
 }

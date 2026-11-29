@@ -38,6 +38,7 @@ import { SEA_STORIES } from './story';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { TRADES } from './trade';
 import { CHEST_FLAG, SEA_SECRETS, SECRET_HOW, createSeaSecrets } from './secrets';
+import { createSeaPotion } from './potion';
 
 /**
  * The Underwater Kingdom (WORLD-03), its grey build (WORLD-12): the map of docs/worlds/world-3.md in simple shapes at
@@ -243,6 +244,8 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   // the hold behind the cabin's door, open once Pantsyr's pearl is back (./hold.ts); the chest in it with it
   const holdOpen = () => ws.flags.pearl_ship === true;
   const secrets = createSeaSecrets(g, scope, { chest, open: holdOpen });
+  // the place of the sea's potion (part C2b of the cauldron, ./potion.ts): the deep chest on the trench's arch
+  const potion = createSeaPotion(g, scope);
   const hold = createSeaHold(g, scope, { door: new THREE.Vector3(CABIN.x, groundY(CABIN.x, CABIN.z), CABIN.z), facing: Math.atan2(CABIN.x - SHIP.x, CABIN.z - SHIP.z), open: holdOpen });
   // the creatures of no task (PLAY-11, PLAY-12): schools of fish, jellyfish, crabs, starfish; the columns of bubbles
   const creatures = createSeaCreatures(g);
@@ -407,6 +410,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         lock.update(dt, canMove);
         corals.update(dt, time, canMove);
         secrets.update(dt, time, canMove);
+        potion.update(dt, time, canMove);
         hold.update(dt, time);
         // the cat's words of the first visit (ONCE): only while she is free and nobody speaks, so no line is cut
         // and never while a task in the world is open: closing one must leave the save as it was

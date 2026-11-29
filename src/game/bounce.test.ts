@@ -15,7 +15,7 @@ const clip = (name: string) => new THREE.AnimationClip(name, 1, [new THREE.Numbe
 const SPRING = 10, CAP = 0.7;
 
 /** A flat ground with a cap of CAP m round (0, 0), r 1 m: a support, and springy unless `springy` is false. */
-function makeGame(springy = true) {
+function makeGame(springy = true, jumpScale?: number) {
   const model = new THREE.Object3D(), root = new THREE.Group();
   root.add(model);
   const hero = new Actor({ root, model, clips: new Map(['Idle', 'Walk', 'Run', 'Jump'].map((n) => [n, clip(n)] as const)) });
@@ -28,6 +28,7 @@ function makeGame(springy = true) {
       resolve() {}, raycast: () => false,
       support: (x: number, z: number, feet: number) => (on(x, z) && feet >= CAP - 0.9 ? CAP : null),
       ...(springy ? { bounce: (x: number, z: number) => (on(x, z) ? SPRING : null) } : {}),
+      ...(jumpScale !== undefined ? { jumpScale: () => jumpScale } : {}),
     },
     world: { id: 'w' },
   } as unknown as Game;
@@ -55,6 +56,13 @@ describe('a springy top (WorldGround.bounce)', () => {
     expect(Math.max(...ys)).toBeLessThanOrEqual(top + 0.05);
     expect(Math.max(...ys.slice(-150))).toBeGreaterThan(top - 0.3);
     expect(BOUNCE_FROM).toBeGreaterThan(0);
+  });
+
+  it('a world\'s jump scale (WorldGround.jumpScale, the Sweet Land\'s lightness): her jump that much faster up', () => {
+    const p = makeGame(false, 1.8);
+    input.jump = true;
+    const top = Math.max(...heights(p, 200)) - CAP, plain = (tuning.jump * tuning.jump) / (2 * GRAVITY);
+    expect(top).toBeCloseTo(plain * 1.8 * 1.8, 1);
   });
 
   it('a top that is not springy: she lands and stands', () => {

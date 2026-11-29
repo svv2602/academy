@@ -134,7 +134,7 @@ export function drakeAt(k: number, t: number, nest: THREE.Vector3, hero: THREE.V
 
 /** A box of `w` × `h` × `d` with its foot at y = `y`. */
 const box = (w: number, h: number, d: number, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z);
-const puff = (r: number, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) => new THREE.IcosahedronGeometry(r, 0).scale(sx, sy, sz).translate(x, y, z);
+export const puff = (r: number, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) => new THREE.IcosahedronGeometry(r, 0).scale(sx, sy, sz).translate(x, y, z);
 
 /** The chest's body: sky-blue wood with golden bands, little gold stars under its lid. Origin: its foot's middle, its front to +z. */
 export function chestBodyParts(): Part[] {
@@ -209,7 +209,7 @@ export function drakeGeometry(): THREE.BufferGeometry {
 }
 
 /** The ground of a nook: an upside-down rock under a grassy disc whose top is the nook's top, and a ring of cloud puffs on its edge. */
-function nookParts(n: { x: number; z: number; r: number; top: number }, grass: string, gapAt: Place): Part[] {
+export function nookParts(n: { x: number; z: number; r: number; top: number }, grass: string, gapAt: Place): Part[] {
   const deep = n.r * 1.3, parts: Part[] = [
     [new THREE.ConeGeometry(n.r * 0.98, deep, 10, 1).rotateX(Math.PI).translate(n.x, n.top - 0.3 - deep / 2, n.z), '#b9aecb'],
     [new THREE.CylinderGeometry(n.r, n.r * 0.96, 0.4, 18).translate(n.x, n.top - 0.2, n.z), grass],

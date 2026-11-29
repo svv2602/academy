@@ -35,6 +35,7 @@ import { buildGround, colliders, ground } from './terrain';
 import { createSweetCreatures } from './creatures';
 import { createSweetMagic } from './magic';
 import { CAVE_FLAG, CHEST_FLAG, ROOM_FLAG, SECRET_HOW, SWEET_SECRETS, createSweetSecrets } from './secrets';
+import { createSweetPotion } from './potion';
 import { caveOf, createChocoCave } from './cave';
 import { createSweetRoom, roomOf } from './room';
 
@@ -227,6 +228,8 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
   // the secrets (PLAY-07, ./secrets.ts): the candy box, the cotton cloud, the lemonade fountain, the gum machine; after the
   // creatures, whose places they keep as they were, before the magic, whose paint they take
   const secrets = createSweetSecrets(g, scope);
+  // the place of the Sweet Land's potion (part C2b of the cauldron, ./potion.ts): the lollipop on the cake's top tier
+  const potion = createSweetPotion(g, scope);
   // the secret places (plan sweet-secrets-2026-11-27): the cave behind the chocolate waterfall at the river's end, and
   // Imbir's room behind his house's door once ruby 2 is taken from its doorway (as the sea's hold behind the cabin)
   const cave = createChocoCave(g, scope, (at) => secrets.take(CAVE_FLAG, at));
@@ -373,6 +376,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         scales.update(dt, time);
         bridge.update(dt, time, canMove);
         secrets.update(dt, time, canMove);
+        potion.update(dt, time, canMove);
         cave.update(time);
         room.update();
         // Imbir asks her in once his door leads into the room: the first time she comes near it free
