@@ -1500,6 +1500,28 @@ async function hubScenarios({ url, shots, fail: report }) {
         if (quiet !== null) fail(`keepsakes: nothing more to brew, the cauldron still calls (${quiet})`);
         told.push(`the cauldron by the roots: called (${pot.calling}) with finds enough, ${shown.length} recipes of the open worlds, a mushroom not asked refused, the jumping potion brewed by touches (the stash ${JSON.stringify(before.stash)} -> ${JSON.stringify(after.stash)}), the call gone after`);
       }
+      // the garden behind the Tree (part C3 of the cauldron, src/game/garden.ts): a ripe bed of the fairies with two fruits
+      // left, picked by the action button into the stash; the last one sows it again that day
+      {
+        await p.g(() => { __game.trade.day('2026-12-01'); __game.save.garden = { fairy: { planted: '2026-11-29', picked: 3 } }; });
+        await p.gameSeconds(1);
+        const bed = (await p.g(() => __game.hub.garden()))[0];
+        if (!bed.shown || bed.stage !== 'ripe' || bed.fruits !== 2) fail(`garden: the fairies' bed ripe with two fruits left shows ${JSON.stringify(bed)}`);
+        await p.g(([x, z]) => { const g = __game; g.teleport(x, z + 1.6); g.hero.heading = Math.PI; g.hero.root.rotation.y = Math.PI; g.cam.yaw = 0; }, [bed.x, bed.z]);
+        await p.gameSeconds(1);
+        await p.shot('hub-garden.png');
+        const had = await p.g(() => __game.save.stash?.fairyflower ?? 0);
+        for (let i = 0; i < 2; i++) {
+          await p.page.locator('#btnAct').waitFor({ state: 'visible', timeout: 10000 }).catch(() => fail('garden: no action button by a ripe bed'));
+          await p.page.locator('#btnAct').click({ force: true });
+          await p.gameSeconds(0.5);
+        }
+        const after = await p.g(() => ({ got: __game.save.stash?.fairyflower ?? 0, bed: __game.hub.garden()[0], stored: __game.save.garden.fairy }));
+        if (after.got !== had + 2 || after.bed.stage !== 'seed' || after.stored.planted !== '2026-12-01') fail(`garden: two fruits picked: ${had} -> ${after.got}, the bed ${JSON.stringify(after.bed)}, stored ${JSON.stringify(after.stored)}`);
+        await p.shot('hub-garden-sown.png');
+        await p.g(() => { __game.trade.day(null); delete __game.save.garden; delete __game.save.stash.fairyflower; });
+        told.push(`the garden behind the Tree: the fairies' bed ripe with 2 fruits, both picked by the action button into the stash (${had} -> ${after.got}), the bed sown again that day`);
+      }
       // the magic board by the roots (src/game/trainer.ts): reached by walking up to it, its button "board"; the card
       // lists the skills the parents' section shows; addition picked - six tasks on the panel, each recorded in the
       // skill, one star at the end; a run of two days shows on the card
