@@ -20,6 +20,8 @@ export const TRADES: Trades = {
     { id: 'far', need: { treefeather: 1 }, gives: 'stars', far: true },
   ],
   shustrik: [
+    // its favourite: a wild strawberry of the garden by the Tree, for the owlet's beret (part C3 of the cauldron)
+    { id: 'strawberry', need: { wildberry: 1 }, gives: { item: 'owlet_berry_beret' }, fruit: true },
     { id: 'winter', need: { cone: 4 }, gives: 'stars' },
     { id: 'hoard', need: { cone: 2, berry: 1 }, gives: 'stars' },
     { id: 'far', need: { acorn: 2 }, gives: 'stars', far: true },

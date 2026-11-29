@@ -13,8 +13,11 @@ const tris = (o: THREE.Object3D) => {
 };
 
 describe('the things built by code (the gifts of a trade, PLAY-28)', () => {
-  it('are the seven gifts, each a thing of the heroine or of a pet hung under a bone of the head (the owlet\'s and Bulchik\'s of the body)', () => {
-    expect(Object.keys(BUILT).sort()).toEqual(['acorn_cap', 'bulchik_coral_necklace', 'fawn_leaf_bow', 'feather_crown', 'mushroom_hat', 'owlet_leaf_scarf', 'shell_tiara']);
+  it('are the seven gifts and the five of the garden, each a thing of the heroine or of a pet hung under a bone (the head, her right hand; the owlet\'s scarf and Bulchik\'s of the body)', () => {
+    expect(Object.keys(BUILT).sort()).toEqual(['acorn_cap', 'bulchik_coral_necklace', 'fairy_flower_clip', 'fawn_leaf_bow', 'feather_crown', 'mushroom_hat', 'owlet_berry_beret', 'owlet_leaf_scarf', 'shell_tiara', 'sugar_wreath', 'wand_cloudpeach', 'wand_seaberry']);
+    for (const id of ['fairy_flower_clip', 'sugar_wreath'] as const) { expect(GEAR[id]).toEqual({ slot: 'head', bone: 'Head' }); expect(MODEL_IDS).toContain(id); }
+    for (const id of ['wand_seaberry', 'wand_cloudpeach'] as const) { expect(GEAR[id]).toEqual({ slot: 'wand', bone: 'hand_r' }); expect(MODEL_IDS).toContain(id); }
+    expect(PET_GEAR.owlet_berry_beret).toEqual({ pet: 'owlet', bone: 'Head' });
     for (const id of ['acorn_cap', 'feather_crown', 'mushroom_hat', 'shell_tiara'] as const) { expect(GEAR[id]).toEqual({ slot: 'head', bone: 'Head' }); expect(MODEL_IDS).toContain(id); }
     expect(PET_GEAR.fawn_leaf_bow).toEqual({ pet: 'fawn', bone: 'Head' });
     expect(PET_GEAR.owlet_leaf_scarf).toEqual({ pet: 'owlet', bone: 'Body' });
@@ -23,7 +26,7 @@ describe('the things built by code (the gifts of a trade, PLAY-28)', () => {
   });
 
   it('have no file: nothing for the budget of the core models (TECH-09)', () => {
-    for (const id of ['acorn_cap', 'feather_crown', 'mushroom_hat', 'shell_tiara']) expect(existsSync(`public/models/items/${id}.glb`), id).toBe(false);
+    for (const id of ['acorn_cap', 'feather_crown', 'mushroom_hat', 'shell_tiara', 'fairy_flower_clip', 'sugar_wreath', 'wand_seaberry', 'wand_cloudpeach']) expect(existsSync(`public/models/items/${id}.glb`), id).toBe(false);
     for (const id of ['fawn_leaf_bow', 'owlet_leaf_scarf', 'bulchik_coral_necklace']) expect(existsSync(`public/models/pet_items/${id}.glb`), id).toBe(false);
   });
 

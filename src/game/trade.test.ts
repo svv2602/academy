@@ -101,7 +101,7 @@ describe('the asks of the fairy world', () => {
     expect(tradeProblems(TRADES, 'fairy')).toEqual([]);
     expect(Object.keys(TRADES).sort()).toEqual(FRIENDS.map((f) => f.id).sort());
     for (const offers of Object.values(TRADES)) {
-      expect(offers.filter((o) => !o.far)).toHaveLength(2);
+      expect(offers.filter((o) => !o.far && !o.fruit)).toHaveLength(2);   // (a favourite fruit of the garden, part C3, apart)
       expect(offers.filter((o) => o.far)).toHaveLength(1);
     }
   });
@@ -112,7 +112,7 @@ describe('the asks of the fairy world', () => {
 
   it('the things given are the three gifts: never sold, modelled, shown "від жителя" until hers', () => {
     const things = Object.values(TRADES).flat().flatMap((o) => (o.gives === 'stars' ? [] : [o.gives.item])).sort();
-    expect(things).toEqual(['acorn_cap', 'fawn_leaf_bow', 'feather_crown']);
+    expect(things).toEqual(['acorn_cap', 'fairy_flower_clip', 'fawn_leaf_bow', 'feather_crown']);   // and the Unicorn's for a fairy flower (part C3)
     const s = save(['fairy'], ['fawn']);
     for (const id of ['acorn_cap', 'feather_crown']) {
       expect(item(id)).toMatchObject({ reward: 'trade' });
@@ -132,5 +132,31 @@ describe('the asks of the fairy world', () => {
       const table = fairyStrings.table[lang] as Record<string, string>;
       for (const who of Object.keys(TRADES)) for (const k of ['ask', 'far', 'thanks']) expect(table[`${who}_trade_${k}`], `${lang} ${who}_trade_${k}`).toBeTruthy();
     }
+  });
+});
+
+describe('a resident\'s favourite fruit of the garden (part C3 of the cauldron)', () => {
+  it('one a world 1-5, a fruit of its own world for a thing; asked first once she has the fruit; given once', async () => {
+    const { TRADES: SWEET } = await import('../worlds/sweet/trade');
+    const { TRADES: SKY } = await import('../worlds/sky/trade');
+    const { TRADES: FOREST } = await import('../worlds/forest/trade');
+    const { TRADES: SEA } = await import('../worlds/sea/trade');
+    const favs = [TRADES, FOREST, SEA, SWEET, SKY].map((t) => Object.entries(t).flatMap(([who, os]) => os.filter((o) => o.fruit).map((o) => ({ who, kind: Object.keys(o.need)[0], item: (o.gives as { item: string }).item }))));
+    expect(favs).toEqual([
+      [{ who: 'unicorn', kind: 'fairyflower', item: 'fairy_flower_clip' }], [{ who: 'shustrik', kind: 'wildberry', item: 'owlet_berry_beret' }],
+      [{ who: 'iskorka', kind: 'seaberry', item: 'wand_seaberry' }], [{ who: 'imbir', kind: 'sugarflower', item: 'sugar_wreath' }],
+      [{ who: 'chirika', kind: 'cloudpeach', item: 'wand_cloudpeach' }],
+    ]);
+    expect(tradeProblems(SWEET, 'sweet')).toEqual([]); expect(tradeProblems(SKY, 'sky')).toEqual([]);
+    const s = defaultSave(); s.worlds = { fairy: { quests: {}, final: true, starsTaken: [], flags: {}, pos: null } } as never;
+    const ws = s.worlds.fairy;
+    expect(todayOffer(s, ws, 'unicorn', TRADES.unicorn, '2026-11-29')?.fruit).toBeUndefined();   // no flower: the day's ask
+    s.stash = { fairyflower: 1 };
+    const fav = todayOffer(s, ws, 'unicorn', TRADES.unicorn, '2026-11-29')!;
+    expect(fav.id).toBe('flower');
+    expect(trade(s, ws, 'unicorn', fav, '2026-11-29')).toEqual({ item: 'fairy_flower_clip' });
+    expect(s.owned).toContain('fairy_flower_clip');
+    s.stash = { fairyflower: 1 };
+    expect(todayOffer(s, ws, 'unicorn', TRADES.unicorn, '2026-11-30')?.id).not.toBe('flower');    // given once
   });
 });

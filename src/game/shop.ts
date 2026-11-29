@@ -57,6 +57,11 @@ export const CATALOG: readonly Item[] = [
   { id: 'acorn_cap', slot: 'head', reward: 'trade' },
   { id: 'mushroom_hat', slot: 'head', reward: 'trade' },
   { id: 'shell_tiara', slot: 'head', reward: 'trade' },
+  // the residents' gifts for a fruit of the garden by the Tree (part C3 of the cauldron, src/game/garden.ts)
+  { id: 'fairy_flower_clip', slot: 'head', reward: 'trade' },
+  { id: 'sugar_wreath', slot: 'head', reward: 'trade' },
+  { id: 'wand_seaberry', slot: 'wand', reward: 'trade' },
+  { id: 'wand_cloudpeach', slot: 'wand', reward: 'trade' },
   { id: 'wings_petals', slot: 'wings', free: true },
   // The things of the four looks (PLAY-06, decision 3 of 2026-11-15): simple versions, free, never sold; the full ones
   // (the crown, the hat with stars, the star and crystal wands) stay in the shop and the rewards.
@@ -138,6 +143,7 @@ export const PET_ITEMS: readonly PetItem[] = [
   { id: 'fawn_star_crown', pet: 'fawn', price: 30, rare: true },
   { id: 'fawn_leaf_bow', pet: 'fawn', reward: 'trade' },
   { id: 'owlet_leaf_scarf', pet: 'owlet', reward: 'trade' },
+  { id: 'owlet_berry_beret', pet: 'owlet', reward: 'trade' },
   { id: 'bulchik_coral_necklace', pet: 'bulchik', reward: 'trade' },
 ];
 export const petItem = (id: string): PetItem | undefined => PET_ITEMS.find((x) => x.id === id);

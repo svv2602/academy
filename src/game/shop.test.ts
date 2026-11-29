@@ -34,6 +34,8 @@ describe('the catalog of the first shop (PLAY-04, decisions of 2026-11-15)', () 
       mushroom_hat: ['head', 'trade'],
       // the sea's (the customer's word of 2026-11-23)
       shell_tiara: ['head', 'trade'],
+      // the residents' gifts for a fruit of the garden by the Tree (part C3 of the cauldron): never sold
+      fairy_flower_clip: ['head', 'trade'], sugar_wreath: ['head', 'trade'], wand_seaberry: ['wand', 'trade'], wand_cloudpeach: ['wand', 'trade'],
     });
   });
 

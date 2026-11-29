@@ -8,6 +8,8 @@ import type { Trades } from '../../game/trade';
  */
 export const TRADES: Trades = {
   unicorn: [
+    // its favourite: a fairy flower of the garden by the Tree, for the flower clip (part C3 of the cauldron)
+    { id: 'flower', need: { fairyflower: 1 }, gives: { item: 'fairy_flower_clip' }, fruit: true },
     { id: 'butterflies', need: { butterfly: 3 }, gives: 'stars' },
     { id: 'meadow', need: { butterfly: 2, mushroom: 1 }, gives: 'stars' },
     { id: 'far', need: { treefeather: 1 }, gives: 'stars', far: true },

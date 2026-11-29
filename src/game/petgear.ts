@@ -25,6 +25,8 @@ export const PET_GEAR = {
   fawn_leaf_bow: { pet: 'fawn', bone: 'Head' },
   // the owlet's (a model of the forest's files): round its neck, on its body - the head turns inside it
   owlet_leaf_scarf: { pet: 'owlet', bone: 'Body' },
+  // Shustrik's gift for a strawberry of the garden (part C3 of the cauldron): on the top of its head - turning with it
+  owlet_berry_beret: { pet: 'owlet', bone: 'Head' },
   // Bulchik's (a model of the sea's files, Bulk's): round his neck, on his body - the head turns over it
   bulchik_coral_necklace: { pet: 'bulchik', bone: 'Body' },
 } as const satisfies Record<string, { pet: PetWearer; bone: string }>;

@@ -38,6 +38,7 @@ import { buildScenery } from './scenery';
 import { strings } from './strings';
 import CLIPS from './clips.json';
 import { buildGround, colliders, ground, islandAt, pathDist } from './terrain';
+import { TRADES } from './trade';
 
 /**
  * The Sky Islands (WORLD-05), the grey build (WORLD-12), step 1: the six islands of docs/worlds/world-5.md in simple
@@ -314,7 +315,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   const tasks: Record<string, WorldTask> = { part, [CLOUD_STEP]: bridge, [CLOCK_STEP]: clock, [WINDS_STEP]: winds };
   const wrongTasks = worldTaskProblems(WORLD_TASKS, tasks);
   if (wrongTasks.length) throw new Error(`the Sky Islands: ${wrongTasks.join('; ')}`);
-  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks });
+  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES });
   stepDone = dialogue.stepDone;
 
   // ----- the cut-scenes, the tour, the finale -----

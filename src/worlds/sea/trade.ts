@@ -30,6 +30,8 @@ export const TRADES: Trades = {
     { id: 'far', need: { mushroom: 2 }, gives: 'stars', far: true },
   ],
   iskorka: [
+    // its favourite: a sea grape of the garden by the Tree, for the sea-berry wand (part C3 of the cauldron)
+    { id: 'seaberry', need: { seaberry: 1 }, gives: { item: 'wand_seaberry' }, fruit: true },
     { id: 'glow', need: { coral: 3 }, gives: 'stars' },
     { id: 'shine', need: { shell: 2, coral: 1 }, gives: 'stars' },
     { id: 'far', need: { butterfly: 1 }, gives: 'stars', far: true },

@@ -25,7 +25,8 @@ describe('the asks of the sea', () => {
     expect(tradeProblems(TRADES, 'sea')).toEqual([]);
     expect(Object.keys(TRADES).sort()).toEqual(FRIENDS.map((f) => f.id).sort());
     for (const offers of Object.values(TRADES)) {
-      const own = offers.filter((o) => !o.far), far = offers.filter((o) => o.far);
+      // (a resident's favourite fruit of the garden, part C3, is its own: one, ./trade.ts `fruit`)
+      const own = offers.filter((o) => !o.far && !o.fruit), far = offers.filter((o) => o.far);
       expect(own).toHaveLength(2);
       expect(far).toHaveLength(1);
       for (const o of own) for (const k of Object.keys(o.need)) expect(worldOf(k)).toBe('sea');
@@ -45,7 +46,7 @@ describe('the asks of the sea', () => {
 
   it('the things: Khvylia\'s shell tiara for her, a thing of the head, given once', () => {
     const things = Object.values(TRADES).flat().flatMap((o) => (o.gives === 'stars' ? [] : [o.gives.item])).sort();
-    expect(things).toEqual(['bulchik_coral_necklace', 'shell_tiara']);
+    expect(things).toEqual(['bulchik_coral_necklace', 'shell_tiara', 'wand_seaberry']);   // and the favourite's gift (part C3 of the cauldron)
     expect(item('shell_tiara')).toMatchObject({ slot: 'head', reward: 'trade' });
     expect(GEAR.shell_tiara).toEqual({ slot: 'head', bone: 'Head' });
     const tiara = (s: Save) => shownOffers(s, TRADES.khvylia).some((o) => o.id === 'tiara');

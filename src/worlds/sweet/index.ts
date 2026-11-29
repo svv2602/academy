@@ -37,6 +37,7 @@ import { createSweetMagic } from './magic';
 import { CAVE_FLAG, CHEST_FLAG, ROOM_FLAG, SECRET_HOW, SWEET_SECRETS, createSweetSecrets } from './secrets';
 import { caveOf, createChocoCave } from './cave';
 import { createSweetRoom, roomOf } from './room';
+import { TRADES } from './trade';
 
 /**
  * The Sweet Land (WORLD-04), its grey build (WORLD-12), step 1: the map of docs/worlds/world-4.md in simple shapes at
@@ -290,7 +291,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
   const tasks: Record<string, WorldTask> = { part, [HOUSE_STEP]: house, [SCALES_STEP]: scales, [BRIDGE_STEP]: bridge };
   const wrongTasks = worldTaskProblems(sweet.worldTasks, tasks);
   if (wrongTasks.length) throw new Error(`the Sweet Land: ${wrongTasks.join('; ')}`);
-  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks });
+  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES });
   stepDone = dialogue.stepDone;
 
   // ----- the cut-scenes, the tour, the finale -----

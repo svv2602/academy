@@ -26,7 +26,8 @@ describe('the asks of the forest', () => {
     expect(tradeProblems(TRADES, 'forest')).toEqual([]);
     expect(Object.keys(TRADES).sort()).toEqual(FRIENDS.map((f) => f.id).sort());
     for (const offers of Object.values(TRADES)) {
-      const own = offers.filter((o) => !o.far), far = offers.filter((o) => o.far);
+      // (a resident's favourite fruit of the garden, part C3, is its own: one, ./trade.ts `fruit`)
+      const own = offers.filter((o) => !o.far && !o.fruit), far = offers.filter((o) => o.far);
       expect(own).toHaveLength(2);
       expect(far).toHaveLength(1);
       for (const o of own) for (const k of Object.keys(o.need)) expect(COLLECT_KINDS[k as keyof typeof COLLECT_KINDS].world).toBe('forest');
@@ -43,7 +44,7 @@ describe('the asks of the forest', () => {
 
   it('the things: Borovik\'s fly-agaric hat for her, Mudrena\'s leaf scarf for the owlet - asked only once it is found', () => {
     const things = Object.values(TRADES).flat().flatMap((o) => (o.gives === 'stars' ? [] : [o.gives.item])).sort();
-    expect(things).toEqual(['mushroom_hat', 'owlet_leaf_scarf']);
+    expect(things).toEqual(['mushroom_hat', 'owlet_berry_beret', 'owlet_leaf_scarf']);   // and the favourite's gift (part C3 of the cauldron)
     expect(item('mushroom_hat')).toMatchObject({ reward: 'trade' });
     expect('mushroom_hat' in GEAR).toBe(true);
     expect(petItem('owlet_leaf_scarf')).toMatchObject({ pet: 'owlet', reward: 'trade' });

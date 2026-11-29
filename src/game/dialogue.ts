@@ -233,7 +233,8 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
    */
   async function tradeWith(n: Npc, offer: Offer) {
     const q = n.def;
-    void line(`${q.id}_trade_${offer.far ? 'far' : 'ask'}` as SpokenKey, 'story', 0, q.emoji);
+    // a favourite fruit (part C3): the shared words only - its residents have no line of their own for it
+    if (!offer.fruit) void line(`${q.id}_trade_${offer.far ? 'far' : 'ask'}` as SpokenKey, 'story', 0, q.emoji);
     if (!await openTrade(save, q.emoji, offer)) return;
     const gift = trade(save, ws, q.id, offer, dailyDay());
     if (!gift) return;
@@ -242,7 +243,7 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
     else { sfx('chime'); sparks.burst(above(hero.root.position, 1.6), '#ffd36b', 40, 4); refreshHud(); persist(); }
     hero.play('Dance');
     if (n.actor.has('Yes')) n.actor.once('Yes', 'Idle');
-    await line(`${q.id}_trade_thanks` as SpokenKey, 'story', 0, q.emoji);
+    if (!offer.fruit) await line(`${q.id}_trade_thanks` as SpokenKey, 'story', 0, q.emoji);
     await line('trade_done', 'story');
     hero.play('Idle');
   }

@@ -37,6 +37,11 @@ export interface Offer {
   readonly need: Readonly<Partial<Record<CollectKind, number>>>;
   readonly gives: TradeGift;
   readonly far?: true;
+  /**
+   * A resident's favourite: one fruit of the garden by the Tree of its own world for its gift (part C3 of the cauldron,
+   * src/game/garden.ts). Asked first when she has the fruit; said with the shared words only (no line of its own).
+   */
+  readonly fruit?: true;
 }
 
 /** A world's asks, by the id of the character that makes them. */
@@ -78,7 +83,11 @@ function hash(text: string): number {
 export function todayOffer(s: Save, ws: Pick<WorldState, 'trade'>, who: string, offers: readonly Offer[], day: string): Offer | null {
   if (tradedToday(ws, who, day)) return null;
   const list = shownOffers(s, offers);
-  return list.length ? list[hash(`${day}|${who}`) % list.length] : null;
+  // its favourite fruit in her stash: asked before anything else (else the day's choice might never come to it)
+  const fruit = list.find((o) => o.fruit && canSpend(s, o.need as Need));
+  if (fruit) return fruit;
+  const rest = list.filter((o) => !o.fruit);
+  return rest.length ? rest[hash(`${day}|${who}`) % rest.length] : null;
 }
 
 /** For the picture of an ask: of each kind, how many she has, how many it takes, how many will be left (none when short). */
@@ -114,6 +123,11 @@ export function tradeProblems(trades: Trades, world: string): string[] {
       for (const k of kinds) if (!(k in COLLECT_KINDS)) out.push(`${who}/${o.id}: the kind "${k}" is unknown`);
       const far = kinds.some((k) => COLLECT_KINDS[k]?.world !== world);
       if (far !== !!o.far) out.push(`${who}/${o.id}: ${far ? 'finds of another world, not marked far' : 'marked far, but its finds are of its own world'}`);
+      if (o.fruit) {
+        // a favourite: one fruit of the garden of its own world, for a thing
+        if (n !== 1 || kinds.some((k) => !('grown' in (COLLECT_KINDS[k] ?? {}))) || o.gives === 'stars') out.push(`${who}/${o.id}: a favourite is one fruit of the garden for a thing`);
+        continue;
+      }
       if (o.far ? n < 1 || n > 2 : n < 2 || n > 5) out.push(`${who}/${o.id}: ${n} finds (${o.far ? '1-2 far' : '2-5 own'})`);
     }
   }

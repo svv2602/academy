@@ -196,7 +196,82 @@ function bulchikCoralNecklace(): THREE.Group {
   return assemble('bulchik_coral_necklace', parts);
 }
 
+/*
+ * The gifts of the residents for a fruit of the garden by the Tree (part C3 of the cauldron, src/game/garden.ts; the
+ * customer's word of 2026-11-29 «вещи годятся, делаем»): one a world, given once for a fruit of its world.
+ */
+export const GARDEN_GIFT = { petal: '#ff9ed2', heart: '#ffd24d', berry: '#8a6bff', stick: '#fff4e2', sugar: '#ffd24d', speck: '#ffffff', cloud: '#f4f8ff', peach: '#ffb38a', beret: '#ff4f5e', leaf: '#5fbf4a' } as const;
+
+/** The fairy-flower clip, the fairy world's resident's gift: a pink five-petal flower with a yellow heart, over her right ear (+x), facing out. */
+function fairyFlowerClip(): THREE.Group {
+  const at = [0.315, 0.0, 1.12], petal = mat.glow(GARDEN_GIFT.petal, 0.15);
+  const parts: Part[] = [{ geo: egg(6, at, [0.014, 0.024, 0.024]), mat: mat.glow(GARDEN_GIFT.heart, 0.2) }];
+  for (let i = 0; i < 5; i++) {
+    const a = THREE.MathUtils.degToRad(i * 72 + 90);
+    parts.push({ geo: egg(6, [at[0] - 0.004, at[1] + Math.cos(a) * 0.045, at[2] + Math.sin(a) * 0.045], [0.012, 0.034, 0.034]), mat: petal });
+  }
+  return assemble('fairy_flower_clip', parts);
+}
+
+/** The sugar-flower wreath, Imbir's gift: a cream band round her head with ten yellow sugar flowers, a white speck on each (as the shop's wreath sits). */
+function sugarWreath(): THREE.Group {
+  const R = 0.235, flower = mat.glow(GARDEN_GIFT.sugar, 0.15), speck = mat.cloth(GARDEN_GIFT.speck);
+  const parts: Part[] = [{ geo: new THREE.TorusGeometry(R, 0.016, 5, 22).rotateX(THREE.MathUtils.degToRad(-12)).translate(0, 0.02, 1.07), mat: mat.cloth(GARDEN_GIFT.stick) }];
+  for (let i = 0; i < 10; i++) {
+    const a = THREE.MathUtils.degToRad(i * 36), x = R * Math.cos(a), y = 0.02 + R * Math.sin(a), z = 1.07 - 0.05 * Math.sin(a);
+    parts.push({ geo: egg(6, [x, y, z], [0.032, 0.032, 0.026]), mat: flower });
+    parts.push({ geo: egg(4, [x, y, z + 0.024], [0.011, 0.011, 0.008]), mat: speck });
+  }
+  return assemble('sugar_wreath', parts);
+}
+
+/** The wand's grip and tip in her right hand (as tools/items/items.py has the shop's wands: 60 degrees up, a touch in). */
+const WAND_GRIP = new THREE.Vector3(-0.41, 0.02, 0.63);
+const WAND_DIR = new THREE.Vector3(Math.cos(Math.PI / 3) * Math.sin(THREE.MathUtils.degToRad(80)), Math.cos(Math.PI / 3) * Math.cos(THREE.MathUtils.degToRad(80)), Math.sin(Math.PI / 3));
+const WAND_TIP = WAND_GRIP.clone().addScaledVector(WAND_DIR, 0.34);
+function wandStick(colour: `#${string}`): Part {
+  const mid = WAND_GRIP.clone().add(WAND_TIP).multiplyScalar(0.5);
+  const geo = new THREE.CylinderGeometry(0.008, 0.008, 0.34, 8).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), WAND_DIR)).translate(mid.x, mid.y, mid.z);
+  return { geo, mat: mat.cloth(colour) };
+}
+const overTip = (d: number, side = new THREE.Vector3()) => WAND_TIP.clone().addScaledVector(WAND_DIR, d).add(side).toArray();
+
+/** The sea-berry wand, Iskorka's gift: a pale wand, a bunch of five violet sea berries at its tip, glowing a little. */
+function wandSeaberry(): THREE.Group {
+  const berry = mat.glow(GARDEN_GIFT.berry, 0.35), parts: Part[] = [wandStick(GARDEN_GIFT.stick)];
+  parts.push({ geo: egg(6, overTip(0.05), [0.03, 0.03, 0.03]), mat: berry });
+  for (let i = 0; i < 4; i++) {
+    const a = THREE.MathUtils.degToRad(i * 90 + 45);
+    parts.push({ geo: egg(6, overTip(0.025, new THREE.Vector3(Math.cos(a) * 0.03, Math.sin(a) * 0.03, 0)), [0.026, 0.026, 0.026]), mat: berry });
+  }
+  return assemble('wand_seaberry', parts);
+}
+
+/** The cloud wand with a peach, Chirika's gift: a white wand, a little white cloud at its tip and a peach on it. */
+function wandCloudpeach(): THREE.Group {
+  const cloud = mat.glow(GARDEN_GIFT.cloud, 0.2), parts: Part[] = [wandStick(GARDEN_GIFT.stick)];
+  for (const [dx, dy, d, r] of [[0, 0, 0.05, 0.045], [0.04, 0.01, 0.035, 0.035], [-0.04, -0.01, 0.035, 0.035]] as const) {
+    parts.push({ geo: egg(7, overTip(d, new THREE.Vector3(dx, dy, 0)), [r, r * 0.9, r * 0.8]), mat: cloud });
+  }
+  parts.push({ geo: egg(7, overTip(0.075, new THREE.Vector3(0, -0.02, 0)), [0.03, 0.03, 0.032]), mat: mat.glow(GARDEN_GIFT.peach, 0.15) });
+  return assemble('wand_cloudpeach', parts);
+}
+
+/**
+ * The owlet's strawberry beret, Shustrik's gift: a little red beret with a green stalk, on the top of the owlet's head
+ * (its Head bone 0.18 over the model's middle, the top of the head 0.95: 0.77 over the bone; the face to -y).
+ */
+function owletBerryBeret(): THREE.Group {
+  const Z = 0.74;
+  return assemble('owlet_berry_beret', [
+    { geo: egg(10, [0.03, 0.04, Z], [0.32, 0.3, 0.1], [0, 0.18, 0]), mat: mat.cloth(GARDEN_GIFT.beret) },
+    { geo: new THREE.CylinderGeometry(0.022, 0.03, 0.1, 6).rotateX(Math.PI / 2).translate(0.05, 0.04, Z + 0.12), mat: mat.cloth(GARDEN_GIFT.leaf) },
+    { geo: egg(5, [0.1, 0.04, Z + 0.15], [0.07, 0.025, 0.035], [0, -0.4, 0]), mat: mat.cloth(GARDEN_GIFT.leaf) },
+  ]);
+}
+
 export const BUILT: Readonly<Record<string, () => THREE.Group>> = {
+  fairy_flower_clip: fairyFlowerClip, sugar_wreath: sugarWreath, wand_seaberry: wandSeaberry, wand_cloudpeach: wandCloudpeach, owlet_berry_beret: owletBerryBeret,
   feather_crown: featherCrown, acorn_cap: acornCap, mushroom_hat: mushroomHat, shell_tiara: shellTiara, fawn_leaf_bow: fawnLeafBow, owlet_leaf_scarf: owletLeafScarf,
   bulchik_coral_necklace: bulchikCoralNecklace,
 };

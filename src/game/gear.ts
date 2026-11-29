@@ -19,6 +19,11 @@ export const GEAR = {
   acorn_cap: { slot: 'head', bone: 'Head' },
   mushroom_hat: { slot: 'head', bone: 'Head' },
   shell_tiara: { slot: 'head', bone: 'Head' },
+  // the gifts of the residents for a fruit of the garden (part C3 of the cauldron, ./garden.ts)
+  fairy_flower_clip: { slot: 'head', bone: 'Head' },
+  sugar_wreath: { slot: 'head', bone: 'Head' },
+  wand_seaberry: { slot: 'wand', bone: 'hand_r' },
+  wand_cloudpeach: { slot: 'wand', bone: 'hand_r' },
   // The things of the four looks (PLAY-06, src/game/looks.ts): simple, free versions, never sold.
   tiara: { slot: 'head', bone: 'Head' },
   wizard_cap: { slot: 'head', bone: 'Head' },

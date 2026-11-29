@@ -545,6 +545,7 @@ describe('the owlet of the forest (PLAY-09): a pet whose model is a file of its 
   it('its things (the leaf scarf, a trade\'s gift) hang on its model as a world loads it, the one it wears shown; gone with the world', async () => {
     const model = new THREE.Group(), root = new THREE.Bone(), body = new THREE.Bone();
     root.name = 'Root'; body.name = 'Body'; body.position.y = 0.19; root.add(body); model.add(root);
+    const head = new THREE.Bone(); head.name = 'Head'; head.position.y = 0.96; body.add(head);   // the strawberry beret's (part C3)
     const rig: Rig = { root: new THREE.Group().add(model), model, clips: new Map() };
     wearPetGear({}, 'owlet', 'owlet_leaf_scarf');
     const scope = scopeOf();

@@ -26,6 +26,7 @@ describe('the catalog of the pets', () => {
       // a character's gift for a trade (PLAY-28): never sold, no price
       fawn_leaf_bow: ['fawn', undefined, false],
       owlet_leaf_scarf: ['owlet', undefined, false],
+      owlet_berry_beret: ['owlet', undefined, false],   // a resident's gift for a fruit of the garden (part C3)
       bulchik_coral_necklace: ['bulchik', undefined, false],
     });
   });
