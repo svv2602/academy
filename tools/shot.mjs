@@ -3315,6 +3315,9 @@ try {
           const p0 = await g(() => __game.explore.points('fairy'));
           if (!p0 || p0.of !== 12 || p0.need !== 6 || p0.got >= p0.need) fail(`the fairies' points ${JSON.stringify(p0)}: 12, the half 6, fewer got expected`);
           await until(() => __game.line === 'explore_more', null, 'the cat did not say "explore_more" after the final');
+          // the row is counted twice a second, the word at once: from a save with the free pass (the shop's) the mark of
+          // the half comes with the next count
+          await gameUntil(() => document.querySelectorAll('#explore i.half').length === 1, null, 2);
           const row = await g(() => { const r = document.querySelector('#explore'); return r && { shown: !r.classList.contains('hidden'), got: +r.dataset.got, of: +r.dataset.of, dots: r.querySelectorAll('i').length, half: r.querySelectorAll('i.half').length }; });
           if (!row?.shown || row.of !== 12 || row.dots !== 12 || row.half !== 1) fail(`the row of the points under the counters ${JSON.stringify(row)}`);
           if (!(await g(() => __game.explore.lead().leading))) fail('the sparkles lead nowhere while the next arch dozes');
