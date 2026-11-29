@@ -4475,9 +4475,9 @@
   "sha256": "5cf4280ec6c022f696a188cff7d647a62361c3ce0e22ca6d3947ead4e891eb19"
  },
  "worlds-data/sea/voice/sea/kleshnya_potion_ask@Orus.mp3": {
-  "lufs": -18.24,
-  "tp": -2.19,
-  "sha256": "57db20e29c6132e9d2fd1b155d4ff25c27a15c9dfa45fec475cd65dadfded924"
+  "lufs": -18.02,
+  "tp": -3.54,
+  "sha256": "ab5845184edf0296cccbb3d9763d2cd451458439749bf80f8d7c90aab2a1954e"
  },
  "worlds-data/sea/voice/sea/kleshnya_potion_hint@Orus.mp3": {
   "lufs": -18.05,
