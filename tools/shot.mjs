@@ -2898,6 +2898,14 @@ try {
             // the hub's tour on the first entry, ended by a tap as a player ends it
             if (await gameUntil(() => __game.flyoverPlayer?.active === true, null, 10)) await g(() => __game.flyoverPlayer.skip());
             else fail('no tour of the hub on its first entry');
+            // Pip's meeting (Season 2, G): the first world done, English on - it plays as soon as the tour is over; with the
+            // explorer's key (PLAY-36) no arch wakes now to hold it off. A scene holds her controls, so a child cannot leave
+            // in the middle of it: what follows waits for its end, as hers would (his model not come - no meeting, no wait)
+            if (await g(() => { const p = __game.hub.pip?.(); return !!p && !p.met; })) {
+              if (await gameUntil(() => { const p = __game.hub.pip(); return p.meeting || p.met; }, null, 20)) {
+                if (!(await gameUntil(() => { const p = __game.hub.pip(); return !p.meeting && p.met && !__game.busy; }, null, 120))) fail('Pip\'s meeting in the hub did not end (in 120 s of game time)');
+              }
+            }
             if (!(await gameUntil(() => !__game.busy, null, 20))) fail('the heroine is not given back after the tour of the hub');
             // she appears at the arch of the fairies, 6 m into the glade (src/worlds/hub/layout.ts arrivalAt(0): 0, 6.5)
             const at = await g(() => [__game.hero.root.position.x, __game.hero.root.position.z]);
@@ -2907,14 +2915,6 @@ try {
             const nests = await g(() => __game.hub.nests());
             if (JSON.stringify(nests) !== JSON.stringify([true, false, false, false, false])) fail(`the nests ${JSON.stringify(nests)}: the crystal's alone should glow`);
             await shot('23-hub');
-            // Pip's meeting (Season 2, G): the first world done, English on - it plays as soon as she is free here; with the
-            // explorer's key (PLAY-36) no arch wakes now to hold it off. A scene holds her controls, so a child cannot leave
-            // in the middle of it: the way back waits for its end, as hers would (his model not come - no meeting, no wait)
-            if (await g(() => { const p = __game.hub.pip?.(); return !!p && !p.met; })) {
-              if (await gameUntil(() => { const p = __game.hub.pip(); return p.meeting || p.met; }, null, 20)) {
-                if (!(await gameUntil(() => { const p = __game.hub.pip(); return !p.meeting && p.met && !__game.busy; }, null, 120))) fail('Pip\'s meeting in the hub did not end (in 120 s of game time)');
-              }
-            }
             // back through the arch of the fairies: out of the arch to the tree, facing the valley (tree-way.ts FROM_HUB: 0, 14.5)
             if ((await g(() => __game.travel('fairy'))) !== true) fail('the way back to the Fairy Kingdom was refused');
             if (!(await gameUntil(() => __game.world === 'fairy' && !__game.transitioning && !__game.busy, null, 60))) fail('she is not back in the Fairy Kingdom');
@@ -4520,6 +4520,11 @@ try {
           // without a service worker: every request of the page is the page's own, and the route refuses it
           const ctx2 = await browser.newContext({ ...ctxOptions, serviceWorkers: 'block' });
           const said = [], refused = [];
+          // The game's page is frozen meanwhile (Chromium's lifecycle, as a tab put away): on the CPU renderer of CI its
+          // frames took the machine, and this cold page did not show "Play" in 90 s (CI 46232553827, desktop and
+          // desktop-tall). Its clock stands frozen, so nothing of its own waits is spent; it goes on after.
+          const freezer = await page.context().newCDPSession(page);
+          await freezer.send('Page.setWebLifecycleState', { state: 'frozen' });
           try {
             await ctx2.route((u) => !own(u.href), (route) => route.abort());
             await ctx2.route((u) => /\/models\/pip\//.test(u.pathname), (route) => { refused.push(route.request().url()); return route.abort(); });
@@ -4541,7 +4546,9 @@ try {
             // a cold page with no worker and nothing cached: its "load" on the slow runner of CI passed the default 30 s
             // (CI 46227069890, desktop-tall) - the button of the start is what is waited for, by the clock of a page load
             await p2.goto(url + '?debug' + (process.env.Q ? `&q=${process.env.Q}` : ''), { waitUntil: 'domcontentloaded', timeout: T(90000) }); /* clock: page-load */
+            const shown0 = Date.now(); /* clock: log-time */
             await p2.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+            const shownIn = ((Date.now() - shown0) / 1000).toFixed(0); /* clock: log-time */
             await p2.click('#play');
             await w2.gameFor(() => !!window.__game && __game.world === 'fairy' && !__game.transitioning, null, 60).catch(() => fail('the page without his model did not start in the fairies'));
             await p2.evaluate(() => __game.ach.hold());
@@ -4559,8 +4566,12 @@ try {
             if (h.pip?.shown || h.pip?.meeting || h.met) fail(`the page without his model: in the hub ${JSON.stringify(h)}`);
             if (h.busy) fail('the page without his model: the controls are held in the hub');
             if (said.length) fail(`the page without his model: ${[...new Set(said)].join('; ')}`);
-            told.push(`his model refused (${refused.length} request(s)): the hub without him and without a meeting, the controls hers, nothing in the console`);
-          } finally { await ctx2.close().catch(() => {}); }
+            told.push(`his model refused (${refused.length} request(s)): "Play" in ${shownIn} s, the hub without him and without a meeting, the controls hers, nothing in the console`);
+          } finally {
+            await ctx2.close().catch(() => {});
+            await freezer.send('Page.setWebLifecycleState', { state: 'active' }).catch(() => {});
+            await freezer.detach().catch(() => {});
+          }
         }
         console.log(`pip: ${told.join('; ')}`);
       }
