@@ -2902,6 +2902,14 @@ try {
             const nests = await g(() => __game.hub.nests());
             if (JSON.stringify(nests) !== JSON.stringify([true, false, false, false, false])) fail(`the nests ${JSON.stringify(nests)}: the crystal's alone should glow`);
             await shot('23-hub');
+            // Pip's meeting (Season 2, G): the first world done, English on - it plays as soon as she is free here; with the
+            // explorer's key (PLAY-36) no arch wakes now to hold it off. A scene holds her controls, so a child cannot leave
+            // in the middle of it: the way back waits for its end, as hers would (his model not come - no meeting, no wait)
+            if (await g(() => { const p = __game.hub.pip?.(); return !!p && !p.met; })) {
+              if (await gameUntil(() => { const p = __game.hub.pip(); return p.meeting || p.met; }, null, 20)) {
+                if (!(await gameUntil(() => { const p = __game.hub.pip(); return !p.meeting && p.met && !__game.busy; }, null, 120))) fail('Pip\'s meeting in the hub did not end (in 120 s of game time)');
+              }
+            }
             // back through the arch of the fairies: out of the arch to the tree, facing the valley (tree-way.ts FROM_HUB: 0, 14.5)
             if ((await g(() => __game.travel('fairy'))) !== true) fail('the way back to the Fairy Kingdom was refused');
             if (!(await gameUntil(() => __game.world === 'fairy' && !__game.transitioning && !__game.busy, null, 60))) fail('she is not back in the Fairy Kingdom');
@@ -3293,10 +3301,12 @@ try {
         };
         const bookOpen = await visible('#book');
         if (bookOpen) await closeBook().catch((e) => fail(`the book cannot be closed: ${why(e)}`));
-        const kept = await g(() => JSON.stringify({ fairy: __game.save.worlds.fairy, hub: __game.save.worlds.hub ?? null, free: __game.save.freeArches ?? null, ach: __game.save.achievements, shown: __game.save.achShown ?? null }));
+        const kept = await g(() => JSON.stringify({ fairy: __game.save.worlds.fairy, hub: __game.save.worlds.hub ?? null, free: __game.save.freeArches ?? null, ach: __game.save.achievements, shown: __game.save.achShown ?? null, pip: __game.save.pip, words: __game.save.words }));
         await holdAchDuring(async () => {
           // the fairies done, the free pass off: little explored - the cat's word, the row of the points, the lead
-          await g(() => { __game.save.worlds.fairy.final = true; delete __game.save.freeArches; localStorage.setItem('amw-save', JSON.stringify(__game.save)); });
+          // Pip taken as met (Season 2, G): the fairies done would bring his meeting into the hub here, over the cat's
+          // words of the key - the block is about the arches; the save gets its Pip back below
+          await g(() => { __game.save.worlds.fairy.final = true; delete __game.save.freeArches; __game.save.pip = { ...__game.save.pip, met: true }; localStorage.setItem('amw-save', JSON.stringify(__game.save)); });
           const p0 = await g(() => __game.explore.points('fairy'));
           if (!p0 || p0.of !== 12 || p0.need !== 6 || p0.got >= p0.need) fail(`the fairies' points ${JSON.stringify(p0)}: 12, the half 6, fewer got expected`);
           await until(() => __game.line === 'explore_more', null, 'the cat did not say "explore_more" after the final');
@@ -3345,6 +3355,9 @@ try {
           Object.assign(s.worlds.fairy, was.fairy);
           if (was.hub) s.worlds.hub = was.hub; else delete s.worlds.hub;
           if (was.free) s.freeArches = true; else delete s.freeArches;
+          // Pip and the book's words as the piece had them: met in the block only (the blocks after it - wide - give
+          // the usual example while English is not open, src/s2/subjects.ts)
+          s.pip = was.pip; s.words = was.words;
           // the achievements the block earned (the artifact, the secrets, «Дослідниця») are not the piece's
           s.achievements = was.ach; if (was.shown) s.achShown = was.shown; else delete s.achShown;
           localStorage.setItem('amw-save', JSON.stringify(s));
@@ -4520,7 +4533,9 @@ try {
             ctx2.on('requestfailed', (r) => { if (own(r.url()) && !/\/models\/pip\//.test(r.url()) && r.failure()?.errorText !== 'net::ERR_ABORTED') said.push(`request failed: ${r.url()} (${r.failure()?.errorText})`); });
             ctx2.on('response', (r) => { if (r.status() >= 400) said.push(`request failed: ${r.url()} (HTTP ${r.status()})`); });
             const w2 = gameWaits(p2, { ceiling: T(600000) }); /* clock: ceiling */
-            await p2.goto(url + '?debug' + (process.env.Q ? `&q=${process.env.Q}` : ''));
+            // a cold page with no worker and nothing cached: its "load" on the slow runner of CI passed the default 30 s
+            // (CI 46227069890, desktop-tall) - the button of the start is what is waited for, by the clock of a page load
+            await p2.goto(url + '?debug' + (process.env.Q ? `&q=${process.env.Q}` : ''), { waitUntil: 'domcontentloaded', timeout: T(90000) }); /* clock: page-load */
             await p2.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
             await p2.click('#play');
             await w2.gameFor(() => !!window.__game && __game.world === 'fairy' && !__game.transitioning, null, 60).catch(() => fail('the page without his model did not start in the fairies'));
