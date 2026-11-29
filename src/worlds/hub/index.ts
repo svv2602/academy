@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import { GARDEN_BEDS, anyRipe, fruitsLeft, pick, shownBeds, stageOf } from '../../game/garden';
+import { bedAt, bedGeometry, paintBed, type BedLook } from './garden-look';
+import { dailyDay } from '../../game/daily-find';
+import { COLLECT_KINDS } from '../../game/collections';
 import type { Save, WorldState } from '../../core/save';
 import { worldClips } from '../../core/voice';
 import { artifactBack, artifactCount, knownWorlds } from '../../game/artifacts';
@@ -85,7 +89,12 @@ export function hubLeft(save: Save, why: 'tap' | 'entry', leadHome = LEAD_HOME):
   if (doze) return doze;
   // the cauldron calls (finds enough for a potion): after a new world, Pip's meeting (he is new too: he speaks first)
   // and a dozing arch - the way first
-  if (brewable(save) && !meetsPip(save, doneIn(save)('fairy'))) return 'hub_cauldron_call';
+  if (meetsPip(save, doneIn(save)('fairy'))) return why === 'tap' || leadHome ? 'hub_asleep' : null;
+  // the garden (src/game/garden.ts): ripe - to pick; sown today - planted; before the cauldron
+  const day = dailyDay();
+  if (anyRipe(save, day)) return 'hub_garden_ripe';
+  if (shownBeds(save).some((b) => stageOf(save, b.world, day) === 'seed')) return 'hub_garden_planted';
+  if (brewable(save)) return 'hub_cauldron_call';
   return why === 'tap' || leadHome ? 'hub_asleep' : null;
 }
 /**
@@ -339,7 +348,25 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   // the cauldron calling (src/game/cauldron.ts `brewable`): its brew the potion's colour, written again as it changes
   const callColour = () => { const r = brewable(save); return r ? SUPPLY_LOOK[r.gives].color : null; };
   let calling = callColour(), callSince = 0;
-  const { nests, nestMesh, extraAt, update: glow } = buildNestLook(scene, L.arch, [cauldronGeometry(), callGeometry(calling), boardGeometry(), ...(keepsakes.geometry ? [keepsakes.geometry] : []), ...(frames ? [frames] : [])]);
+  // the garden by the Tree (src/game/garden.ts, ./garden-look.ts): a bed a world, each written again in place as it grows
+  const bedLook = (i: number): BedLook => { const w = GARDEN_BEDS[i].world, day = dailyDay(); return { shown: save.worlds[w] !== undefined, stage: stageOf(save, w, day), fruits: fruitsLeft(save, w, day) }; };
+  const bedKey = (i: number) => { const b = bedLook(i); return `${b.shown}:${b.stage}:${b.fruits}`; };
+  const beds = GARDEN_BEDS.map((_, i) => bedKey(i));
+  const { nests, nestMesh, extraAt, update: glow } = buildNestLook(scene, L.arch, [cauldronGeometry(), callGeometry(calling), boardGeometry(), ...GARDEN_BEDS.map((_, i) => bedGeometry(i, bedLook(i))), ...(keepsakes.geometry ? [keepsakes.geometry] : []), ...(frames ? [frames] : [])]);
+  const BED_AT = 3;     // the first bed's place among the extras (after the cauldron, its call and the board)
+  const bedsAt = GARDEN_BEDS.map((_, i) => { const p = bedAt(i); return new THREE.Vector3(p.x, 0, p.z); });
+  const repaintBeds = () => GARDEN_BEDS.forEach((_, i) => { const k = bedKey(i); if (k !== beds[i]) { beds[i] = k; paintBed(nestMesh.geometry, extraAt[BED_AT + i], i, bedLook(i)); } });
+  /** A fruit picked from bed `i`: into the stash, the bed drawn again; the last - "all gathered", the bed sown again. */
+  const pickBed = (i: number) => {
+    const r = pick(save, GARDEN_BEDS[i].world, dailyDay());
+    if (!r) return;
+    sfx('good');
+    g.sparks.burst(g.above(bedsAt[i], 0.6), COLLECT_KINDS[GARDEN_BEDS[i].fruit].color, 18, 2.5);
+    g.persist();
+    repaintBeds();
+    if (r === 'all') void g.speech.line('hub_garden_all', 'hint');
+  };
+  const ripeBed = () => { const i = GARDEN_BEDS.findIndex((b) => save.worlds[b.world] !== undefined && fruitsLeft(save, b.world, dailyDay()) > 0); return i < 0 ? null : bedsAt[i]; };
   // the glade dressed (./glade-look.ts): paths to the tree from the open arches, bushes, rocks, ferns, the motes
   const dressed = buildGladeLook(scene, L.glade, portals.filter((p) => p.world !== null), ground.block);
   buildRing(scene);
@@ -362,12 +389,14 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   // With an arch dozing (the explorer's key) - to the arch of the world to explore more, before going home.
   const dozeGoal = dozing.length > 0 ? open.find((p) => p.world === dozing[0].before)?.at ?? null : null;
   // ... then, while the cauldron calls, to it
-  const frameGoal = () => open.find((p) => !done(p.world!))?.at ?? dozeGoal ?? (calling !== null ? cauldronAt : null) ?? (LEAD_HOME && home.world !== null ? home.at : null);
+  // ... then to a ripe bed of the garden, then, while the cauldron calls, to it (the order of the cat's word, hubLeft)
+  const frameGoal = () => open.find((p) => !done(p.world!))?.at ?? dozeGoal ?? ripeBed() ?? (calling !== null ? cauldronAt : null) ?? (LEAD_HOME && home.world !== null ? home.at : null);
   return {
     frame: {
       spots: [...open.map((p): Spot => ({ pos: p.at, r: PORTAL_SPOT, label: 'open', on: () => true, run: () => { void travel(p.world!); } })),
         { pos: cauldronAt, r: 2.2, label: 'brew', on: () => shownRecipes(save).length > 0, run: openPot },
-        { pos: boardAt, r: 2.2, label: 'board', on: () => training.skill === null, run: openTrainer }],
+        { pos: boardAt, r: 2.2, label: 'board', on: () => training.skill === null, run: openTrainer },
+        ...bedsAt.map((pos, i): Spot => ({ pos, r: 1.3, label: 'take', on: () => fruitsLeft(save, GARDEN_BEDS[i].world, dailyDay()) > 0, run: () => pickBed(i) }))],
       // a tap on a mushroom of the ring round the stump: its note and its flash (./ring-notes.ts); only while she is free
       tap: (screenDist) => {
         if (g.busy || !g.started()) return false;
@@ -381,7 +410,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
       update: (dt, time, canMove) => {
         watchFeathers();
         // the call read again twice a second (a potion brewed, a feather taken): its vertices written again as it changes
-        if ((callSince += dt) >= 0.5) { callSince = 0; const c = callColour(); if (c !== calling) { calling = c; paintCall(nestMesh.geometry, extraAt[1], c); } }
+        if ((callSince += dt) >= 0.5) { callSince = 0; const c = callColour(); if (c !== calling) { calling = c; paintCall(nestMesh.geometry, extraAt[1], c); } repaintBeds(); }
         pip?.update(dt, time, canMove && !g.busy && !waking.on && !(wake && waking.t === 0) && !flyoverOf(g)?.active);
         // once the cat is silent: after the tour's word, or the word she came in to
         if (wake && !waking.on && waking.t === 0 && canMove && !g.busy && !flyoverOf(g)?.active && !speaking()) wakeUp();
