@@ -533,3 +533,17 @@ body:not(.touch) #supplies { right: max(22px, env(safe-area-inset-right)); botto
 #book .shop-tabs button { width: 44px; height: 44px; font-size: 24px; border-radius: 14px; }
 #book .book-row { gap: 6px 10px; flex: none; }
 #book .story-row button.story-again { padding: 4px 9px; }
+/* A phone lying (844x390) with all seven tabs - the talking book's too - and the scenes again: the row again on one line
+   (narrower gaps and scenes' buttons, still 44 px), and the shelf's pane lower - its places and shards - so that the
+   line under the shelf on two lines (the explorer's key, PLAY-36) fits too; else the row went onto two lines and the
+   centred pane rode up over it (the full session's layout check, 2026-11-29). Narrower (667x375) the row needs two
+   lines anyway: there the places share the card's width and the pane scrolls rather than ride over the row. */
+@media (max-height: 480px) and (min-aspect-ratio: 5/4) {
+  #book .book-row { gap: 6px; } #book .shop-tabs { gap: 3px; }
+  #book .story-row { gap: 4px; } #book .story-row button.story-again { min-width: 44px; padding: 4px 6px; }
+  #book .shelf { width: 100%; } #book .place { flex: 0 1 84px; min-width: 0; min-height: 64px; } #book .place .ic { font-size: 28px; }
+  #book .shard { padding: 1px 0; font-size: 18px; } #book .shard .gem { width: 16px; height: 16px; margin: 3px auto; }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 5/4) and (max-width: 720px) { #book .book-pane { overflow-y: auto; } }
+/* whatever does not fit goes down, never up over the row of the tabs */
+#book .book-pane { justify-content: safe center; }
