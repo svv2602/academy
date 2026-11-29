@@ -503,6 +503,26 @@ try {
   };
   const wait = (ms) => page.waitForTimeout(T(ms)); /* clock: helper */
   const g = (fn, ...a) => page.evaluate(fn, ...a);
+  // The meshes of the scene by geometry: where they hang and whether they are drawn (every parent visible), for the
+  // message of a leak (the differences, the puzzle): the renderer counts a geometry once it is first drawn, so a mesh drawn
+  // for the first time during the tasks is named there as well as a new one.
+  const meshes = () => g(() => {
+    const o = {};
+    __game.scene.traverse((x) => {
+      if (!x.geometry) return;
+      let n = x, shown = true; const path = [];
+      while (n) { shown &&= n.visible; path.unshift(n.name || n.type); n = n.parent; }
+      o[x.geometry.uuid] = { at: path.slice(-3).join('/'), shown };
+    });
+    return o;
+  });
+  /** The renderer holds more after the tasks: its counts, the meshes new in the scene and those shown now, hidden at `was`. */
+  const grown = async (before, after, was) => {
+    const now = await meshes(), list = (xs) => xs.map(([, m]) => m.at).join(', ') || 'none';
+    const added = Object.entries(now).filter(([k]) => !(k in was));
+    const firstShown = Object.entries(now).filter(([k, m]) => k in was && m.shown && !was[k].shown);
+    return `the renderer holds more after the tasks: ${JSON.stringify(before)} -> ${JSON.stringify(after)}; new in the scene: ${list(added)}; shown now, hidden before: ${list(firstShown)}`;
+  };
   const visible = (sel) => g((s) => { const e = document.querySelector(s); return !!e && !e.classList.contains('hidden'); }, sel);
   const press = (sel) => page.locator(sel).dispatchEvent(touch ? 'pointerdown' : 'click').catch(() => {});
   const act = () => (touch ? press('#btnAct') : page.keyboard.press('KeyE'));
@@ -3656,19 +3676,6 @@ try {
       if (has('diff')) {
         const fail = (what) => { throw new Error(`diff: ${what}`); };
         const mem = () => g(() => ({ ...__game.renderer.info.memory }));
-        // the meshes of the scene by geometry: where they hang and whether they are drawn (every parent visible), for the
-        // message of a failure: the renderer counts a geometry once it is first drawn, so a mesh drawn for the first time
-        // during the tasks is named there as well as a new one
-        const meshes = () => g(() => {
-          const o = {};
-          __game.scene.traverse((x) => {
-            if (!x.geometry) return;
-            let n = x, shown = true; const path = [];
-            while (n) { shown &&= n.visible; path.unshift(n.name || n.type); n = n.parent; }
-            o[x.geometry.uuid] = { at: path.slice(-3).join('/'), shown };
-          });
-          return o;
-        });
         const meshesBefore = await meshes();
         const before = await mem();
         const SLOT = (col, row) => ({ x: col / 4, y: (row + 0.4) / 3.4, w: 1 / 4, h: 1 / 3.4 });   // src/game/tasks/diff.ts slotRect
@@ -3721,12 +3728,7 @@ try {
           await calm();
         }
         const after = await mem();
-        if (after.geometries > before.geometries || after.textures > before.textures) {
-          const now = await meshes(), list = (xs) => xs.map(([, m]) => m.at).join(', ') || 'none';
-          const added = Object.entries(now).filter(([k]) => !(k in meshesBefore));
-          const firstShown = Object.entries(now).filter(([k, m]) => k in meshesBefore && m.shown && !meshesBefore[k].shown);
-          fail(`the renderer holds more after the tasks: ${JSON.stringify(before)} -> ${JSON.stringify(after)}; new in the scene: ${list(added)}; shown now, hidden before: ${list(firstShown)}`);
-        }
+        if (after.geometries > before.geometries || after.textures > before.textures) fail(await grown(before, after, meshesBefore));
         console.log(`diff: two pictures drawn, a touch on the sky counted nothing, every difference found by a real ${touch ? 'tap' : 'click'} and ringed on both (${told.join('; ')}); the renderer holds ${after.geometries} geometries and ${after.textures} textures, as before`);
       }
       // ---- the puzzle (LEARN-19, src/game/taskviews/puzzle.ts) ----
@@ -3737,6 +3739,7 @@ try {
       if (has('puzzle')) {
         const fail = (what) => { throw new Error(`puzzle: ${what}`); };
         const mem = () => g(() => ({ ...__game.renderer.info.memory }));
+        const meshesBefore = await meshes();
         const before = await mem();
         const rectOf = (sel) => g((sel) => { const r = document.querySelector(sel)?.getBoundingClientRect(); return r && { x: r.left, y: r.top, w: r.width, h: r.height }; }, sel);
         const drag = async (from, to) => {
@@ -3815,7 +3818,7 @@ try {
         }
         if (group && !twins) fail('level 4: four calm frames and no two cells alike');
         const after = await mem();
-        if (after.geometries > before.geometries || after.textures > before.textures) fail(`the renderer holds more after the tasks: ${JSON.stringify(before)} -> ${JSON.stringify(after)}`);
+        if (after.geometries > before.geometries || after.textures > before.textures) fail(await grown(before, after, meshesBefore));
         console.log(`puzzle: the pieces show the picture, one dropped on a cell not its own went back, every piece turned right by ${touch ? 'taps' : 'clicks'} and dragged for real onto its cell (${told.join('; ')}), ${twins ? `a piece taken by its twin's cell ${twins}` : 'the twins of level 4 left to the piece tasks2'}; the renderer holds ${after.geometries} geometries and ${after.textures} textures, as before`);
       }
       // ---- the tasks in breadth (LEARN-27; src/game/wide.ts, src/game/taskviews/sum3.ts and gap.ts) ----
