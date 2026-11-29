@@ -1419,8 +1419,9 @@ try {
           for (const [id, part] of Object.entries(gear.parts)) if (part.object.visible) out.errors.push(`${id} is worn by default`);
           // the seven of the shop, the six of the looks (PLAY-06, src/game/looks.ts) and the four gifts of a trade (PLAY-28):
           // the fairies' feather crown and acorn cap, Borovik's fly-agaric hat (src/worlds/forest/trade.ts), Khvylia's shell
-          // tiara (src/worlds/sea/trade.ts)
-          const want = ['acorn_cap', 'crown', 'earrings_star', 'elf_ears', 'feather_crown', 'mushroom_hat', 'shell_tiara', 'tiara', 'wand_crystal', 'wand_flower', 'wand_leaf', 'wand_moon', 'wand_star', 'wings_butterfly', 'wizard_cap', 'wizard_hat', 'wreath'];
+          // tiara (src/worlds/sea/trade.ts); and the residents' gifts for a fruit of the garden (part C3 of the cauldron): the
+          // fairy-flower clip, the sugar-flower wreath, the sea-berry wand, the cloud wand
+          const want = ['acorn_cap', 'crown', 'earrings_star', 'elf_ears', 'fairy_flower_clip', 'feather_crown', 'mushroom_hat', 'shell_tiara', 'sugar_wreath', 'tiara', 'wand_cloudpeach', 'wand_crystal', 'wand_flower', 'wand_leaf', 'wand_moon', 'wand_seaberry', 'wand_star', 'wings_butterfly', 'wizard_cap', 'wizard_hat', 'wreath'];
           if (Object.keys(gear.parts).sort().join() !== want.join()) out.errors.push(`the items on her: ${Object.keys(gear.parts).sort().join(', ')}, not ${want.join(', ')}`);
           let mesh; const B = {};
           model.traverse((o) => { if (o.isSkinnedMesh) mesh = o; if (o.isBone) B[o.name] = o; });
