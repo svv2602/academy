@@ -26,6 +26,7 @@ import type { CharacterDef, Npc, WorldLines, WorldTask } from './world';
 import { todayOffer, trade, tradeHold, tradeHooks, type Offer, type Trades } from './trade';
 import { dailyDay } from './daily-find';
 import { chooseTalk, openPotionAsk, openTrade } from '../ui/trade';
+import { sowFirst } from './garden';
 import { askBy, askStage, givePotion, markHint, type PotionAsk } from './potion-ask';
 import type { SpokenKey } from '../ui/strings';
 
@@ -236,6 +237,7 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
     if (!await openTrade(save, q.emoji, offer)) return;
     const gift = trade(save, ws, q.id, offer, dailyDay());
     if (!gift) return;
+    sowFirst(save, g.world.id, dailyDay());      // a resident's gift: the first seed of its world's bed by the Tree (./garden.ts)
     if (gift === 'stars') addStars(offer.far ? 15 : 5, above(hero.root.position, 1.4));
     else { sfx('chime'); sparks.burst(above(hero.root.position, 1.6), '#ffd36b', 40, 4); refreshHud(); persist(); }
     hero.play('Dance');
@@ -253,6 +255,7 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
     const q = n.def;
     if (!await openPotionAsk(save, q.emoji, a.potion)) return;
     if (!givePotion(save, ws, a)) return;
+    sowFirst(save, g.world.id, dailyDay());
     addStars(15, above(hero.root.position, 1.4));      // POTION_ASK_STARS, a literal as src/game/no-penalties.test.ts reads it
     persist();
     hero.play('Dance');

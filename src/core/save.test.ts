@@ -235,6 +235,17 @@ describe('loadSave', () => {
     expect(loadSave().brewed).toEqual([]);
   });
 
+  it('the garden by the Tree (src/game/garden.ts) is an optional field: a bed kept with its day, a damaged one dropped or mended', () => {
+    const before = defaultSave();
+    storage.setItem(KEY, JSON.stringify(before));
+    expect(loadSave()).not.toHaveProperty('garden');
+    storage.setItem(KEY, JSON.stringify({ ...before, garden: { fairy: { planted: '2026-11-29', picked: 2 }, forest: { planted: 'yesterday', picked: 1 }, sea: { planted: '2026-11-28', picked: 9 }, sky: 3 } }));
+    const loaded = loadSave();
+    expect(loaded.garden).toEqual({ fairy: { planted: '2026-11-29', picked: 2 }, sea: { planted: '2026-11-28', picked: 0 } });
+    storeSave(loaded);
+    expect(loadSave().garden).toEqual(loaded.garden);
+  });
+
   it('opens a version 2 save in version 5 with all its progress: the shared part on top, the world in worlds.fairy', () => {
     const raw = v2Save();
     storage.setItem(KEY, JSON.stringify(raw));

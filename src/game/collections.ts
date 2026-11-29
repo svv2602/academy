@@ -51,6 +51,15 @@ export const COLLECT_KINDS = {
    */
   stardust: { icon: '✨', color: '#ffe066', world: 'hub' },
   /**
+   * the fruits of the garden by the Tree (part C3 of the cauldron, src/game/garden.ts): a bed a world by the roots, its
+   * fruit of that world (open with it). They lie nowhere either - grown, not found (`grown`): no set, never the find of a day
+   */
+  fairyflower: { icon: '🌸', color: '#ff9ed2', world: 'fairy', grown: true },
+  wildberry: { icon: '🍓', color: '#ff4f5e', world: 'forest', grown: true },
+  seaberry: { icon: '🍇', color: '#8a6bff', world: 'sea', grown: true },
+  sugarflower: { icon: '🌼', color: '#ffd24d', world: 'sweet', grown: true },
+  cloudpeach: { icon: '🍑', color: '#ffb38a', world: 'sky', grown: true },
+  /**
    * a piece of the picture of a world (PLAY-29): not a set (`set: false` - no row of the book's sets, no stars of a set,
    * no «Збирачка»), of every world that has a picture (`world: 'any'`, never an open world: no recipe, no trade asks it),
    * never in the stash and never the find of the day; its number among the world's pieces is its cell in the frame

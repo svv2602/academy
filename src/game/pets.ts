@@ -30,6 +30,7 @@ import { inStash, spend } from './stash';
 export interface PetSpecies {
   readonly id: string; readonly world: string; readonly model: string; readonly height: number;
   /** The kinds of finds it likes as a treat (PLAY-27, from the stash), in the order they are given. */
+  /** What it eats, in turn: the finds first, then the fruit of its world's bed by the Tree (src/game/garden.ts). */
   readonly treats?: readonly string[];
   readonly walk: number; readonly run?: { readonly clip: string; readonly ground: number };
   /**
@@ -61,26 +62,26 @@ export const PET_FLAG = 'pet';
 export const PETS: readonly PetSpecies[] = [
   // R57 (Q1): the fawn of the first world: the model of its grown-up made small. A model file of the core, not a world's name:
   // src/game/shared-code.test.ts allows this one exact string in this file only.
-  { id: 'fawn', world: 'fairy', model: 'animals_pack/Deer', height: 0.85, walk: GROUND.fawnWalk, run: { clip: 'Gallop', ground: GROUND.fawnGallop }, treats: ['acorn', 'mushroom'] },
+  { id: 'fawn', world: 'fairy', model: 'animals_pack/Deer', height: 0.85, walk: GROUND.fawnWalk, run: { clip: 'Gallop', ground: GROUND.fawnGallop }, treats: ['acorn', 'mushroom', 'fairyflower'] },
   // The owlet of the forest (world-2.md, PLAY-09): Mudrena's little one, the Meshy model of the forest (CREDITS.md), a
   // file of that world (`own`). It has no walking clip: it flies after her flapping its wings (the lead, 2026-11-22).
   // 0.55 m and flying at her shoulder: at 0.38 m and 0.4 m over the grass a child did not see it in the frame (the
   // lead, 2026-11-22, by the pictures of the grey build)
-  { id: 'owlet', world: 'forest', model: 'forest/owlet', height: 0.55, own: true, walk: 1, fly: { clip: 'Flap', height: 0.75 }, treats: ['acorn', 'feather'] },
+  { id: 'owlet', world: 'forest', model: 'forest/owlet', height: 0.55, own: true, walk: 1, fly: { clip: 'Flap', height: 0.75 }, treats: ['acorn', 'feather', 'wildberry'] },
   // Bulchik of the sea (world-3.md, PLAY-09): the baby dragon, Bulk's little brother - his brother's Meshy model of the
   // sea's files (`own`, no file of its own), 0.7 m tall (the customer, 2026-11-24, by the heroine's 1.53 m) and lighter
   // (the lead, 2026-11-23). Its Swim clip is
   // its "flying": it swims after her at her swimming height (0.6 m, src/worlds/sea/index.ts SWIM_HEIGHT) and stays
   // there when it stops (`rest`), as Bulk floats over the corals.
-  { id: 'bulchik', world: 'sea', model: 'sea/bulk', height: 0.7, own: true, walk: 1, fly: { clip: 'Swim', height: 0.6, rest: 0.6 }, lighter: 0.3, treats: ['feather', 'butterfly'] },
+  { id: 'bulchik', world: 'sea', model: 'sea/bulk', height: 0.7, own: true, walk: 1, fly: { clip: 'Swim', height: 0.6, rest: 0.6 }, lighter: 0.3, treats: ['feather', 'butterfly', 'seaberry'] },
   // Zheleyka of the Sweet Land (world-4.md, PLAY-09): the little marmalade bear, Tyanuchka's little one - his model of
   // the Sweet Land's files (`own`), 0.7 m tall and lighter, as Bulchik is his brother's. It hops after her: its Hop
   // clip is its "flying", on the ground (height 0), as the owlet flaps and Bulchik swims.
-  { id: 'zheleyka', world: 'sweet', model: 'sweet/tyanuchka', height: 0.7, own: true, walk: 1, fly: { clip: 'Hop', height: 0 }, lighter: 0.3, treats: ['acorn', 'shell'] },
+  { id: 'zheleyka', world: 'sweet', model: 'sweet/tyanuchka', height: 0.7, own: true, walk: 1, fly: { clip: 'Hop', height: 0 }, lighter: 0.3, treats: ['acorn', 'shell', 'sugarflower'] },
   // Pushok of the Sky Islands (world-5.md, PLAY-09): the smallest cloud lamb, a file of that world (`own`), made whole in
   // Blender by code (CREDITS.md), 0.5 m. He trots and gallops: the ground speeds of his Walk and Run at a pace of 1 are
   // his clips' own (a standing leg sweeps 2 x 0.17 m x sin 22 deg in half of the 0.8 s trot; the gallop's about 1 m/s).
-  { id: 'pushok', world: 'sky', model: 'sky/pushok', height: 0.5, own: true, walk: 0.34, run: { clip: 'Run', ground: 1.05 }, treats: ['berry', 'feather'] },
+  { id: 'pushok', world: 'sky', model: 'sky/pushok', height: 0.5, own: true, walk: 0.34, run: { clip: 'Run', ground: 1.05 }, treats: ['berry', 'feather', 'cloudpeach'] },
 ];
 
 export const petSpecies = (id: string | null | undefined): PetSpecies | undefined => PETS.find((p) => p.id === id);

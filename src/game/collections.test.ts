@@ -106,7 +106,8 @@ describe('the rule of the collections (src/game/collections.ts)', () => {
     const fairy = WORLDS.find((w) => w.id === 'fairy')!.collect!;
     // a world lays out the kinds of its own and the pieces of its picture: the fairy world four kinds, the hub its feathers
     // of the Great Tree (src/worlds/hub/feathers.ts), the forest its cones and bilberries (src/worlds/forest/collect.ts)
-    const own = (world: string) => Object.entries(COLLECT_KINDS).filter(([, k]) => k.world === world).map(([id]) => id);
+    // (the fruits of the garden by the Tree are of their worlds too, but grown, never laid out: src/game/garden.ts)
+    const own = (world: string) => Object.entries(COLLECT_KINDS).filter(([, k]) => k.world === world && !('grown' in k)).map(([id]) => id);
     expect(kindsOf(fairy).sort()).toEqual([...own('fairy'), 'piece'].sort());
     expect(kindsOf(HUB_COLLECT)).toEqual(['treefeather']);
     const forest = WORLDS.find((w) => w.id === 'forest')?.collect;

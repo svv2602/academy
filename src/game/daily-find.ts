@@ -11,6 +11,7 @@ import type { WorldState } from '../core/save';
 import { floorOf, reaches, setKindsOf, type CollectDef, type CollectKind } from './collections';
 import { dayKey } from './playtime';
 import { addToStash } from './stash';
+import { sowFirst } from './garden';
 import type { Game } from './context';
 
 /** A world's places for its find of the day (the map's metres). */
@@ -64,6 +65,7 @@ export function createDaily(g: DailyHost, shapeOf: (kind: CollectKind) => THREE.
       const hp = g.hero.root.position;
       if (canMove && reaches('run', pos, hp, g.hero.root.scale.x, floorOf(g, hp.x, hp.z))) {
         addToStash(g.save, kind);
+        sowFirst(g.save, g.world.id, day);      // the first seed of the world's bed by the Tree, if none yet (./garden.ts)
         g.ws.daily = day;
         sfx('good');
         g.sparks.burst(pos.clone(), '#fff6c8', 26, 3);

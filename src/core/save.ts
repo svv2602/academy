@@ -165,6 +165,11 @@ export interface Save {
    * it is brewed again. Progress: carried by the code.
    */
   brewed?: string[];
+  /**
+   * The garden by the Tree (src/game/garden.ts, part C3 of the cauldron): a bed a world - the day it was sown and the
+   * fruits picked of that sowing. Absent: no bed sown yet. Progress: carried by the code.
+   */
+  garden?: Record<string, { planted: string; picked: number }>;
   /** The treats each pet has had (src/game/pets.ts, PLAY-27), by its id: its tricks follow from it. Progress: carried by the code. */
   treats?: Record<string, number>;
   /**
@@ -593,6 +598,11 @@ function fromStored(s: Stored, d: Save): Save | null {
   if (s.supplies !== undefined) out.supplies = countsOf(s.supplies, (n) => Number.isInteger(n) && n > 0);
   if (s.stash !== undefined) out.stash = countsOf(s.stash, (n) => Number.isInteger(n) && n > 0);
   if (s.brewed !== undefined) out.brewed = idsOf(s.brewed);
+  // a bed kept only with a day it was sown and a whole count picked (0-5); anything else dropped
+  if (s.garden !== undefined) {
+    out.garden = Object.fromEntries(Object.entries(isObject(s.garden) ? s.garden : {}).filter(([, b]) => isObject(b) && typeof b.planted === 'string' && DAY.test(b.planted))
+      .map(([w, b]) => { const p = (b as { picked?: unknown }).picked; return [w, { planted: (b as { planted: string }).planted, picked: Number.isInteger(p) && (p as number) >= 0 && (p as number) <= 5 ? p as number : 0 }]; }));
+  }
   if (s.treats !== undefined) out.treats = countsOf(s.treats, (n) => Number.isInteger(n) && n > 0);
   if (s.effects !== undefined) out.effects = countsOf(s.effects, (n) => n > 0);
   // The deal of the day: its two dates, each kept only when it is a date.
