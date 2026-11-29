@@ -70,7 +70,8 @@ export function buildLandmarks(scene: THREE.Scene): Landmarks {
   const wick = y + candleH;
   parts.push([new THREE.CylinderGeometry(0.06, 0.06, 0.4, 5).translate(0, wick + 0.2, 0), '#4a3020']);
   const cake = paintedAt(scene, 'landmark-palace', CAKE.x, CAKE.z, parts);
-  for (const t of CAKE.tiers.slice(0, 1)) colliders.push({ x: CAKE.x, z: CAKE.z, r: t.r + 0.3 });
+  // its first tier: a wall - over its top only the potion of lightness carries her (./potion.ts), whose tiers stand up there
+  for (const t of CAKE.tiers.slice(0, 1)) colliders.push({ x: CAKE.x, z: CAKE.z, r: t.r + 0.3, under: cake.position.y + t.h });
   // the flame: dark until the finale lights it (./index.ts)
   const flame = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.9, 8).translate(0, 0.45, 0),
     new THREE.MeshStandardMaterial({ color: '#ffd27a', emissive: '#ff9d2e', emissiveIntensity: 1.4, roughness: 0.4 }));

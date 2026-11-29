@@ -245,6 +245,16 @@ export const NOOK_WAYS = {
   islet: { from: ISLANDS.dragon, to: NOOKS.islet, w: BRIDGE_W, slide: false },
   slide: { from: ISLANDS.mills, to: NOOKS.ledge, w: 2.2, slide: true },
 } as const satisfies Record<string, NookWay>;
+/**
+ * The place of the sky's potion (part C2b of the cauldron, ./potion.ts): a little islet off the stargazer's island to
+ * the north-east, away from the castle's views to the dragon and the windmills (the heaviest of the sky); the cloud path
+ * to it (POTION_WAY, a nook's way) is ground only while the potion of clouds lays it - or while she is on it. Not in
+ * NOOKS: its ground is the potion's (./terrain.ts `potionPath`), and with the places off nothing of it is there.
+ */
+export const POTION_DIR = -Math.PI / 4;
+const POTION_R = 3.4, POTION_GAP = 9;
+export const POTION_NOOK = { ...toward(ISLANDS.observatory, POTION_DIR, ISLANDS.observatory.r + POTION_GAP + POTION_R), r: POTION_R, top: ISLANDS.observatory.top + 1.2 } as const satisfies Nook;
+export const POTION_WAY = { from: ISLANDS.observatory, to: POTION_NOOK, w: 2.4, slide: false } as const satisfies NookWay;
 /** Where the ways to the nooks cross the edges of their islands (the cloud rails leave them a gap, ./scenery.ts). */
 export const NOOK_ENDS: readonly Place[] = Object.values(NOOK_WAYS).map((w) => {
   const d = Math.hypot(w.to.x - w.from.x, w.to.z - w.from.z);

@@ -26,6 +26,7 @@ import { createSkyCreatures } from './creatures';
 import { createSkyMagic } from './magic';
 import { loadSkyProps, type SkyProps } from './props';
 import { CHEST_FLAG, SECRET_HOW, SKY_SECRETS, createSkySecrets } from './secrets';
+import { createSkyPotion } from './potion';
 import { SKY_FLYOVER } from './flyover-path';
 import { SKY_STORIES } from './story';
 import { tellWhenQuiet, wordsAfter } from './task-words';
@@ -289,6 +290,8 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   // the secrets (PLAY-07, ./secrets.ts): the chest on the nook behind the dragon island, the rainbow slide, the clouds
   // that turn into animals, the little dragons' nest
   const secrets = createSkySecrets(g, scope);
+  // the place of the sky's potion (part C2b of the cauldron, ./potion.ts): the islet the cloud path leads to
+  const potion = createSkyPotion(g, scope);
   // the islands come alive with the rays (WORLD-09, ./magic.ts): it turns the windmills' sails too
   const magic = createSkyMagic(g, scope, { sky, scenery, characters: FRIENDS });
   const stage = createStage(g, () => g.speech.caption(null));
@@ -433,6 +436,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
         star.rotation.y = time;
         if (ws.final) scenery.hands.rotation.z -= dt * HANDS_TURN;
         secrets.update(dt, time, canMove);
+        potion.update(dt, time, canMove);
         creatures.update(dt);
         // the magic: the sky, the light, the clouds' drift, the sails, the glow (WORLD-09)
         magic.update(dt);

@@ -223,7 +223,7 @@ export function createPlayer(g: Game): Player {
       hero.rename(swim ? SWIM_NAMES : null);
       if (swim) { vy = 0; grounded = true; hp.y = ground + g.world.move!.height; }
       else {
-        if (input.jump && grounded && canMove) { vy = tuning.jump; grounded = false; sfx('jump'); }
+        if (input.jump && grounded && canMove) { vy = tuning.jump * (g.ground.jumpScale?.() ?? 1); grounded = false; sfx('jump'); }
         [hp.y, vy] = jumpStep(hp.y, vy, dt);
         if (hp.y <= ground) {
           // landing on a springy top (WorldGround.bounce) from a jump or a fall throws her up again

@@ -41,6 +41,11 @@ export interface WorldGround {
    * speed, m/s; null where there is none. Absent: the world has none.
    */
   bounce?(x: number, z: number): number | null;
+  /**
+   * Her jump's speed times this now (the Sweet Land's potion of lightness by the cake, src/worlds/sweet/potion.ts).
+   * Absent: 1.
+   */
+  jumpScale?(): number;
 }
 
 /** What the renderer needs of a world's sky: the sun follows the heroine (and the quality tier sets its shadows). */

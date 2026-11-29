@@ -79,7 +79,7 @@ export const colliders: Collider[] = [];
  * A flat top she can stand on (./secrets.ts: the roof of Imbir's house, where the cotton cloud tosses her): a rectangle
  * `w` by `d` round (x, z), axis-aligned, its top at `top`. Emptied as the world is left.
  */
-export interface Top { x: number; z: number; w: number; d: number; top: number }
+export interface Top { x: number; z: number; w: number; d: number; top: number; /** m: round instead, of this radius (a tier of the cake, ./potion.ts). */ r?: number }
 export const tops: Top[] = [];
 /** m: how far under a top her feet may be and still land on it (she comes down onto it; walking she is far below). */
 export const TOP_FROM = 0.5;
@@ -88,7 +88,7 @@ export const TOP_FROM = 0.5;
 export function support(x: number, z: number, feet: number): number | null {
   let best: number | null = null;
   for (const t of tops) {
-    if (Math.abs(x - t.x) > t.w / 2 || Math.abs(z - t.z) > t.d / 2) continue;
+    if (t.r !== undefined ? Math.hypot(x - t.x, z - t.z) > t.r : Math.abs(x - t.x) > t.w / 2 || Math.abs(z - t.z) > t.d / 2) continue;
     if (feet >= t.top - TOP_FROM && (best === null || t.top > best)) best = t.top;
   }
   return best;
@@ -152,8 +152,12 @@ export function raycast(origin: THREE.Vector3, dir: THREE.Vector3, out: THREE.Ve
   return false;
 }
 
+/** Her jump's speed times this now (WorldGround.jumpScale): the potion of lightness by the cake sets it (./potion.ts). */
+export const jump = { scale: 1 };
+
 export const ground: WorldGround = {
   height, resolve, raycast, support,
+  jumpScale: () => jump.scale,
   block: (x, z, r) => { colliders.push({ x, z, r }); },
 };
 
