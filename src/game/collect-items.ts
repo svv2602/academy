@@ -35,7 +35,7 @@ export type CollectHost = Pick<Game, 'scene' | 'save' | 'ws' | 'world' | 'ground
 /** px: how near on the screen a touch has to land to touch a find. */
 const TAP_PX = 70;
 /** The size of the finds over their shapes below: on the grass of the valley, from the camera's 6 m, they must be seen. */
-const SIZE: Record<CollectKind, number> = { mushroom: 1.6, acorn: 1.8, feather: 1.8, treefeather: 3.2, butterfly: 2.2, piece: 1.8, cone: 2.0, berry: 2.2, shell: 3.0, coral: 2.8, lollipop: 2.6, marmalade: 2.6, cloudlet: 2.8, balloon: 3.0 };
+const SIZE: Record<CollectKind, number> = { mushroom: 1.6, acorn: 1.8, feather: 1.8, treefeather: 3.2, butterfly: 2.2, piece: 1.8, cone: 2.0, berry: 2.2, shell: 3.0, coral: 2.8, lollipop: 2.6, marmalade: 2.6, cloudlet: 2.8, balloon: 3.0, stardust: 2.4 };
 /** A find not found yet within this many metres of her twinkles every TWINKLE seconds: the eye is led to it. */
 const NEAR = 16, TWINKLE = 1.6;
 /** m: nearer than this to her a find moves (bobs, flaps, flies off); farther it stands still at rest. */
@@ -146,8 +146,10 @@ function shapes(): Record<CollectKind, THREE.BufferGeometry> {
   }
   bunch.push(paint(new THREE.CylinderGeometry(0.0025, 0.0025, 0.24, 3).translate(0, -0.22, 0), '#ffffff'));
   const balloon = mergeGeometries(bunch)!;
+  // star dust lies nowhere (COLLECT_KINDS.stardust); its shape only for the record of every kind: a little twinkle
+  const stardust = paint(new THREE.OctahedronGeometry(0.1, 0), COLLECT_KINDS.stardust.color);
   return {
-    shell, coral, lollipop, marmalade, cloudlet, balloon,
+    shell, stardust, coral, lollipop, marmalade, cloudlet, balloon,
     mushroom: mergeGeometries([stem, cap])!, acorn: mergeGeometries([acorn, cup, stalk])!, feather, treefeather, butterfly,
     piece: mergeGeometries([tile, knob, knob2])!, cone, berry: mergeGeometries([...berries, ...leaves])!,
   };

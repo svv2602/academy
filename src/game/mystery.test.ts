@@ -209,11 +209,13 @@ describe('the stars in the world (src/game/mystery-stars.ts)', () => {
     const s = m.today.find((x) => !x.solved)!, i = m.today.indexOf(s);
     m.spots.find((p) => p.pos === s.pos)!.run(); await vi.waitFor(() => expect(h.lines).toContain('mystery_won'));
     expect(h.g.ws.mysteryTotal).toBe(2);
+    expect(h.g.save.stash).toEqual({ stardust: 1 });       // star dust for the cauldron, one a star solved
     // the same star opened again the same day by a view that placed it before it was solved (the flowers moved when
     // English goes off): its task is played, but nothing is counted twice
     h.lines.length = 0;
     late.spots.find((p) => p.pos === late.today[i].pos)!.run(); await vi.waitFor(() => expect(h.lines).toContain('mystery_won'));
     expect(h.g.ws.mysteryTotal).toBe(2);
+    expect(h.g.save.stash).toEqual({ stardust: 1 });
     expect(h.g.ws.mystery!.solved.filter((id) => id === s.id)).toHaveLength(1);
     m.dispose(); late.dispose();
   });

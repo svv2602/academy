@@ -873,6 +873,10 @@ export function buildNestLook(scene: THREE.Scene, loads: ArchLoads, extra: reado
       },
     };
   });
+  // where each extra begins among the vertices of the merged geometry (the cauldron's call is written there again, ./cauldron-look.ts)
+  const extraAt: number[] = [];
+  let at = twigs.reduce((n, g) => n + g.getAttribute('position').count, 0);
+  for (const g of extra) { extraAt.push(at); at += g.getAttribute('position').count; }
   twigs.push(...extra);
   // what glows by its own colour (the keepsakes) brings its `glow`; the rest glows not
   if (twigs.some((g) => g.getAttribute('glow'))) {
@@ -887,6 +891,8 @@ export function buildNestLook(scene: THREE.Scene, loads: ArchLoads, extra: reado
   return {
     nests,
     nestMesh,
+    /** The first vertex of each `extra` in `nestMesh.geometry`, in their order. */
+    extraAt,
     /** Turns the lit artifacts slowly round, each from where it faced the glade. */
     update(time: number) {
       for (const n of nests) if (n.lit) n.artifact.rotation.y = NESTS[n.shelf].a + Math.sin(time * 0.7 + n.shelf) * 0.6;

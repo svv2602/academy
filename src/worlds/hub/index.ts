@@ -19,9 +19,10 @@ import CLIPS from './clips.json';
 import { strings } from './strings';
 import { buildTreeLook, loadTreeLook, treeStage, type TreeLoads, type TreeStage } from './tree-look';
 import { buildKeepsakes } from './keepsakes';
-import { CAULDRON, cauldronGeometry } from './cauldron-look';
+import { CAULDRON, callGeometry, cauldronGeometry, paintCall } from './cauldron-look';
 import { openCauldron } from '../../ui/cauldron';
-import { shownRecipes } from '../../game/cauldron';
+import { brewable, shownRecipes } from '../../game/cauldron';
+import { SUPPLY_LOOK } from '../../ui/supplies';
 import { BOARD, boardGeometry } from './board-look';
 import { boardState, openBoard } from '../../ui/trainer';
 import { runTraining, trainDays } from '../../game/trainer';
@@ -39,6 +40,7 @@ import { WAKE_S, buildArches, buildNestLook, loadArchLook, type ArchLoads } from
 import type { SpokenKey } from '../../ui/strings';
 import { buildGladeLook, loadGladeLook, type GladeLoads } from './glade-look';
 import { hubPip } from './pip-meet';
+import { meetsPip } from '../../game/pip';
 
 /**
  * The hub, the Great Tree (WORLD-01, docs/worlds/hub.md): the home between the worlds the heroine comes back to after
@@ -81,6 +83,9 @@ export function hubLeft(save: Save, why: 'tap' | 'entry', leadHome = LEAD_HOME):
   // an arch dozing: the world before it to explore more (the explorer's key), on a tap and as she comes in
   const doze = dozing.length > 0 ? dozeKey(dozing[0].before) : null;
   if (doze) return doze;
+  // the cauldron calls (finds enough for a potion): after a new world, Pip's meeting (he is new too: he speaks first)
+  // and a dozing arch - the way first
+  if (brewable(save) && !meetsPip(save, doneIn(save)('fairy'))) return 'hub_cauldron_call';
   return why === 'tap' || leadHome ? 'hub_asleep' : null;
 }
 /**
@@ -331,7 +336,10 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   };
   // the gold frames of the worlds explored whole (the explorer's key, ./gold-frame.ts): in the nests' call too
   const gold = goldShelves(save), frames = goldFrames(gold);
-  const { nests, update: glow } = buildNestLook(scene, L.arch, [cauldronGeometry(), boardGeometry(), ...(keepsakes.geometry ? [keepsakes.geometry] : []), ...(frames ? [frames] : [])]);
+  // the cauldron calling (src/game/cauldron.ts `brewable`): its brew the potion's colour, written again as it changes
+  const callColour = () => { const r = brewable(save); return r ? SUPPLY_LOOK[r.gives].color : null; };
+  let calling = callColour(), callSince = 0;
+  const { nests, nestMesh, extraAt, update: glow } = buildNestLook(scene, L.arch, [cauldronGeometry(), callGeometry(calling), boardGeometry(), ...(keepsakes.geometry ? [keepsakes.geometry] : []), ...(frames ? [frames] : [])]);
   // the glade dressed (./glade-look.ts): paths to the tree from the open arches, bushes, rocks, ferns, the motes
   const dressed = buildGladeLook(scene, L.glade, portals.filter((p) => p.world !== null), ground.block);
   buildRing(scene);
@@ -353,7 +361,8 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   // The cat leads to the next open arch whose world is not done yet (R10); none - back to the fairies' (LEAD_HOME).
   // With an arch dozing (the explorer's key) - to the arch of the world to explore more, before going home.
   const dozeGoal = dozing.length > 0 ? open.find((p) => p.world === dozing[0].before)?.at ?? null : null;
-  const frameGoal = () => open.find((p) => !done(p.world!))?.at ?? dozeGoal ?? (LEAD_HOME && home.world !== null ? home.at : null);
+  // ... then, while the cauldron calls, to it
+  const frameGoal = () => open.find((p) => !done(p.world!))?.at ?? dozeGoal ?? (calling !== null ? cauldronAt : null) ?? (LEAD_HOME && home.world !== null ? home.at : null);
   return {
     frame: {
       spots: [...open.map((p): Spot => ({ pos: p.at, r: PORTAL_SPOT, label: 'open', on: () => true, run: () => { void travel(p.world!); } })),
@@ -371,6 +380,8 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
       // By a sleeping arch the cat says its world sleeps (D) - once as she comes near, not while something else is said.
       update: (dt, time, canMove) => {
         watchFeathers();
+        // the call read again twice a second (a potion brewed, a feather taken): its vertices written again as it changes
+        if ((callSince += dt) >= 0.5) { callSince = 0; const c = callColour(); if (c !== calling) { calling = c; paintCall(nestMesh.geometry, extraAt[1], c); } }
         pip?.update(dt, time, canMove && !g.busy && !waking.on && !(wake && waking.t === 0) && !flyoverOf(g)?.active);
         // once the cat is silent: after the tour's word, or the word she came in to
         if (wake && !waking.on && waking.t === 0 && canMove && !g.busy && !flyoverOf(g)?.active && !speaking()) wakeUp();
@@ -395,7 +406,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
     },
     debug: {
       npcs: [],
-      more: { flyoverPlayer: tour, hub: { portals: () => portals.map((p) => ({ shelf: p.shelf, world: p.world, x: p.x, z: p.z })), nests: lit, keepsakes: () => keepsakes.list.map((k) => `${k.world}/${k.id}`), gold: () => [...gold], dozing: () => dozing.map((d) => ({ ...d })), feathers: (day?: string | null) => { if (day !== undefined) { featherState.day = day; sleep(); } return { day: featherDay(), lying: featherOfDay(ws, featherDay()), bird: tree.bird.at() && { ...tree.bird.at()! } }; }, cauldron: () => ({ x: CAULDRON.x, z: CAULDRON.z, recipes: shownRecipes(save).map((r) => r.id), open: () => openPot() }), board: () => ({ x: BOARD.x, z: BOARD.z, open: () => openTrainer(), card: { ...boardState }, skill: training.skill, end: training.end, days: trainDays(save), train: save.train ? { ...save.train } : null }), petShadow: () => ({ stage, cast: petCastsShadow(stage), blob: blob?.mesh.visible ?? false }), ring: () => ({ tops: tree.ring.tops.map((p) => ({ x: p.x, y: p.y, z: p.z })), notes: [...notes] }), goal: () => { const v = frameGoal(); return v && { x: v.x, z: v.z }; }, left: (why: 'tap' | 'entry') => hubLeft(save, why),
+      more: { flyoverPlayer: tour, hub: { portals: () => portals.map((p) => ({ shelf: p.shelf, world: p.world, x: p.x, z: p.z })), nests: lit, keepsakes: () => keepsakes.list.map((k) => `${k.world}/${k.id}`), gold: () => [...gold], dozing: () => dozing.map((d) => ({ ...d })), feathers: (day?: string | null) => { if (day !== undefined) { featherState.day = day; sleep(); } return { day: featherDay(), lying: featherOfDay(ws, featherDay()), bird: tree.bird.at() && { ...tree.bird.at()! } }; }, cauldron: () => ({ x: CAULDRON.x, z: CAULDRON.z, recipes: shownRecipes(save).map((r) => r.id), calling, open: () => openPot() }), board: () => ({ x: BOARD.x, z: BOARD.z, open: () => openTrainer(), card: { ...boardState }, skill: training.skill, end: training.end, days: trainDays(save), train: save.train ? { ...save.train } : null }), petShadow: () => ({ stage, cast: petCastsShadow(stage), blob: blob?.mesh.visible ?? false }), ring: () => ({ tops: tree.ring.tops.map((p) => ({ x: p.x, y: p.y, z: p.z })), notes: [...notes] }), goal: () => { const v = frameGoal(); return v && { x: v.x, z: v.z }; }, left: (why: 'tap' | 'entry') => hubLeft(save, why),
         // the arches waking (or woken) in this entry: how far, whether it plays; `hold(t)` keeps it at t, null lets it go
         wake: (hold?: number | null) => { if (hold !== undefined) waking.hold = hold; return { shelves: wake?.shelves ?? [], t: waking.t, on: waking.on }; },
         // Pip on his root (Season 2): where he is, whether he is met, whether his meeting plays now

@@ -67,3 +67,13 @@ export function finishBrew(s: Pick<Save, 'stash' | 'supplies'>, b: Brew): boolea
   st[b.recipe.gives] = stock(s as Save, b.recipe.gives) + 1;
   return true;
 }
+
+/**
+ * The cauldron calls (the cauldron made more seen, the customer's word of 2026-11-28): the first recipe she may see
+ * whose finds the stash holds and whose potion is not at STOCK_MAX - its brew glows the potion's colour in the hub, the
+ * cat says so as she comes in and its sparkles lead there (after a new world and a dozing arch, src/worlds/hub/index.ts);
+ * null - nothing to brew.
+ */
+export function brewable(s: Pick<Save, 'worlds' | 'stash' | 'supplies'>, recipes: readonly Recipe[] = RECIPES): Recipe | null {
+  return shownRecipes(s, recipes).find((r) => canSpend(s, r.need as Need) && stock(s as Save, r.gives) < STOCK_MAX) ?? null;
+}

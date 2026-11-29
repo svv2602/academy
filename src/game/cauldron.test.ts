@@ -1,7 +1,7 @@
 /** The cauldron (./cauldron.ts, PLAY-26): recipes of open worlds only, nothing spent till the potion is done. */
 import { describe, expect, it } from 'vitest';
 import { defaultSave, type Save } from '../core/save';
-import { RECIPES, brewReady, finishBrew, putIn, shownRecipes, startBrew, stillToPut, type Recipe } from './cauldron';
+import { RECIPES, brewable, brewReady, finishBrew, putIn, shownRecipes, startBrew, stillToPut, type Recipe } from './cauldron';
 import { STOCK_MAX, SUPPLIES, SUPPLY_IDS } from './shop';
 import { setLang, t, type Key } from '../ui/strings';
 import { acting, drink } from './supplies';
@@ -92,5 +92,23 @@ describe('the names of the potions', () => {
       for (const id of SUPPLY_IDS) expect(t(`supn_${id}` as Key).length, `${lang} supn_${id}`).toBeGreaterThan(2);
     }
     setLang('uk');
+  });
+});
+
+describe('the cauldron calls (brewable)', () => {
+  it('the first recipe shown whose finds the stash holds and whose potion is not full; none - null', () => {
+    const s = save(['fairy']);
+    expect(brewable(s)).toBeNull();
+    addToStash(s, 'acorn', 2);
+    expect(brewable(s)).toBeNull();                        // a feather short
+    addToStash(s, 'feather', 1);
+    expect(brewable(s)?.id).toBe('jump');
+    s.supplies = { jump: STOCK_MAX };
+    expect(brewable(s)).toBeNull();                        // its potion full: nothing to call for
+    addToStash(s, 'butterfly', 1); addToStash(s, 'treefeather', 1);
+    expect(brewable(s)).toBeNull();                        // the rainbow's hub not open
+    expect(brewable(save(['fairy', 'hub']), RECIPES)).toBeNull();
+    const both = save(['fairy', 'hub']); both.stash = { ...s.stash }; both.supplies = { ...s.supplies };
+    expect(brewable(both)?.id).toBe('rainbow');
   });
 });

@@ -1475,6 +1475,9 @@ async function hubScenarios({ url, shots, fail: report }) {
         const pot = await p.g(() => __game.hub.cauldron());
         await p.g(([x, z]) => { const g = __game; g.teleport(x, z + 1.6); g.hero.heading = Math.PI; g.hero.root.rotation.y = Math.PI; g.cam.yaw = 0; }, [pot.x, pot.z]);
         await p.gameSeconds(1);
+        // the call (PLAY-37): finds enough for the jumping potion - the brew glows its colour
+        if (!pot.calling) fail(`keepsakes: finds enough for a potion, the cauldron does not call (${JSON.stringify(pot)})`);
+        await p.shot('hub-cauldron-call.png');
         await p.page.locator('#btnAct').waitFor({ state: 'visible', timeout: 10000 }).catch(() => fail('keepsakes: no action button by the cauldron'));
         await p.page.locator('#btnAct').click({ force: true });   // the action button pulses: never "stable"
         await p.page.locator('#cauldron .cd-recipe').first().waitFor({ timeout: 10000 }).catch(() => fail('keepsakes: the cauldron did not open'));
@@ -1491,7 +1494,11 @@ async function hubScenarios({ url, shots, fail: report }) {
         await p.shot('hub-cauldron-done.png');
         await press('#cauldronClose');
         if (await p.g(() => __game.paused === true || !document.getElementById('cauldron').classList.contains('hidden'))) fail('keepsakes: the cauldron closed, the game still stands');
-        told.push(`the cauldron by the roots: ${shown.length} recipes of the open worlds, a mushroom not asked refused, the jumping potion brewed by touches (the stash ${JSON.stringify(before.stash)} -> ${JSON.stringify(after.stash)})`);
+        // nothing more to brew: the call is gone in the same visit
+        await p.gameSeconds(1);
+        const quiet = await p.g(() => __game.hub.cauldron().calling);
+        if (quiet !== null) fail(`keepsakes: nothing more to brew, the cauldron still calls (${quiet})`);
+        told.push(`the cauldron by the roots: called (${pot.calling}) with finds enough, ${shown.length} recipes of the open worlds, a mushroom not asked refused, the jumping potion brewed by touches (the stash ${JSON.stringify(before.stash)} -> ${JSON.stringify(after.stash)}), the call gone after`);
       }
       // the magic board by the roots (src/game/trainer.ts): reached by walking up to it, its button "board"; the card
       // lists the skills the parents' section shows; addition picked - six tasks on the panel, each recorded in the
