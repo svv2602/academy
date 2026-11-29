@@ -1,4 +1,8 @@
 import { TRADES } from './trade';
+import { BURROW, GATHER_R, LIT, SHOW_R, TAKE_R as BURROW_R, createBurrow } from './burrow';
+import { createPotionPlace } from '../../game/potion-place';
+import { WORLD_POTIONS } from '../../game/cauldron';
+import { addToStash } from '../../game/stash';
 import { COLLECT, DAILY_PLACES } from './collect';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -260,6 +264,33 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   const secrets = createForestSecrets(g, scope, L.chest, { hollowOpen: () => { const n = npcs.find((x) => x.def.id === 'shustrik'); return !!n && finished(n); } });
   const npc = (id: string) => npcs.find((n) => n.def.id === id)!;
 
+  // ----- the place of the forest's potion (part C2b of the cauldron, ./burrow.ts): the fireflies light the burrow -----
+  const burrow = createBurrow(groundY);
+  scene.add(burrow.group);
+  scope.own(() => { scene.remove(burrow.group); });
+  const burrowPlace = createPotionPlace(g, {
+    potion: 'firefly', at: burrow.mouth, r: BURROW_R,
+    open: () => {
+      burrow.light(true);
+      g.sparks.burst(g.above(burrow.mouth, 0.4), LIT, 50, 4);
+      addToStash(save, 'berry', 2);
+      g.addStars(5, g.above(hero.root.position, 1.4));
+      sfx('chime');
+    },
+  });
+  burrow.light(burrowPlace.taken());
+  let burrowFly = 0;
+  /** From the frame: drawn near her while the places are on; with the potion acting, its fireflies gather into it. */
+  function burrowUpdate(dt: number, canMove: boolean) {
+    const hp = hero.root.position, d = Math.hypot(hp.x - BURROW.x, hp.z - BURROW.z);
+    burrow.show(WORLD_POTIONS.on && d < SHOW_R);
+    burrowPlace.update(dt, canMove);
+    if (!burrowPlace.taken() && burrowPlace.acting() && d < GATHER_R && (burrowFly += dt) > 0.15) {
+      burrowFly = 0;
+      g.sparks.burst(g.above(burrow.mouth, 0.3 + Math.random() * 0.6), '#ffd166', 2, 0.5);
+    }
+  }
+
   // ----- the leaves that lie in the world (WORLD-08): the step `part` of the owl's and the hedgehog's chains -----
   const leafGeo = new THREE.OctahedronGeometry(0.3, 0).scale(0.7, 1.3, 0.4);
   const leaves = LEAVES.map((l) => {
@@ -372,6 +403,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt, time, canMove) => {
         pip.update(dt, time, canMove);
+        burrowUpdate(dt, canMove);
         notes.update(dt, time, canMove);
         const hp = hero.root.position;
         for (const n of npcs) {
@@ -421,7 +453,8 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
       npcs,
       // the tour as the first world's: played without a mark, its points with the moment each is passed, its player
       // gear: the heroine's items (src/game/gear.ts), put on by the pictures of the trade's gifts as in the first world
-      more: { gear, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: FOREST_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      // burrow: the place of the forest's potion (./burrow.ts, part C2b of the cauldron) - where, its mouth's heading
+      more: { gear, burrow: { ...BURROW, shown: () => burrow.group.visible, colour: () => burrow.colour() }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: FOREST_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // Pip (Season 2, src/game/pip-world.ts): shown, his mark, the step of his request, the pieces; start() taps him
         pip: pip.debug,
         // Pip's notes (src/game/notes-world.ts): shown, found (save.notes), the bookmark waiting, their places; read(id) taps
