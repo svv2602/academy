@@ -60,6 +60,10 @@ const uk = {
   sweet_flyover: 'Ось і Солодка країна! Бачиш торт-палац? Його видно звідусіль.',
   // the characters, each in its own voice (./voices.ts)
   pastila_hi: 'Ой, гостя! Я Пастила, фея-кондитерка. Пригощайся, мила!',
+  // the cauldron made more seen, part C2 (the customer's word of 2026-11-28): a world's potion asked by its character
+  pastila_potion_hint: 'Кажуть, на Небесних островах є хмаринкове зілля. От би з нього крем!',
+  pastila_potion_ask: 'Хочу зробити крем, легкий, як хмаринка! Звариш хмаринкове зілля?',
+  pastila_potion_thanks: 'Ох, який повітряний крем! Дякую, сонечко!',
   pastila_t1: 'Я спекла тістечка на двох тацях. Скільки їх разом?',
   pastila_t2: 'У коробці бракує цукерок. Скільки треба докласти?',
   pastila_t3: 'Де більше печива? Ой, я знову все переплутала!',
@@ -191,6 +195,9 @@ const ru: Record<keyof typeof uk, string> = {
   sweet_story_back_3: 'Отнесём свет Рубина домой, к Великому Древу.',
   sweet_flyover: 'Вот и Сладкая страна! Видишь торт-дворец? Его видно отовсюду.',
   pastila_hi: 'Ой, гостья! Я Пастила, фея-кондитер. Угощайся, милая!',
+  pastila_potion_hint: 'Говорят, на Небесных островах есть облачное зелье. Вот бы из него крем!',
+  pastila_potion_ask: 'Хочу сделать крем, лёгкий, как облачко! Сваришь облачное зелье?',
+  pastila_potion_thanks: 'Ох, какой воздушный крем! Спасибо, солнышко!',
   pastila_t1: 'Я испекла пирожные на двух подносах. Сколько их вместе?',
   pastila_t2: 'В коробке не хватает конфет. Сколько нужно доложить?',
   pastila_t3: 'Где больше печенья? Ой, я опять всё перепутала!',
@@ -296,6 +303,7 @@ const spoken = {
   sweet_story_back_3: 'warm',
   sweet_flyover: 'joy',
   pastila_hi: 'warm',
+  pastila_potion_hint: 'warm', pastila_potion_ask: 'warm', pastila_potion_thanks: 'joy',
   pastila_t1: 'warm',
   pastila_t2: 'warm',
   pastila_t3: 'joy',

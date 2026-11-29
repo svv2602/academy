@@ -205,6 +205,14 @@ const S = sameKeys({
     trade_have: 'у тебе {n}', trade_left: 'залишиться {n}', trade_short: 'ще {n}', shop_trade: 'від жителя', shop_trade_get: 'Подарунок жителя — за обмін знахідками',
     // PLAY-27: the pet's treat and its trick learnt; PLAY-26: the rainbow drunk
     pet_treat: 'Ням-ням! Як смачно!', pet_trick: 'Дивись, твій улюбленець навчився новому!', sup_rainbow: 'Ого, за тобою біжить веселка!',
+    // part C2 of the cauldron: the star dust's first, the four potions of the worlds drunk, a place a potion opens
+    stardust_first: 'Зоряний пил! Він знадобиться в котлі.', sup_bubbles: 'Ти в бульбашці! Тепер можна спливти вгору.',
+    sup_firefly: 'Світлячки з тобою! Тепер видно навіть у темній норі.', sup_light: 'Ти легенька, як пір\'їнка! Стрибни якнайвище!',
+    sup_cloud: 'Хмаринки стеляться доріжкою! Іди по них.', potion_place: 'Тут допоможе чарівне зілля з котла.',
+    // the hint remembered as the world of its potion opens (the customer, 2026-11-29: «Оставить намёки»)
+    remember_mudrena: 'Пам\'ятаєш, Мудрена казала про зілля бульбашок? Тепер можна зварити!',
+    remember_kleshnya: 'Пам\'ятаєш, Клішня казав про зілля легкості? Тепер можна зварити!',
+    remember_pastila: 'Пам\'ятаєш, Пастила казала про хмаринкове зілля? Тепер можна зварити!',
     collect_all: 'І остання знахідка! Усі колекції світу зібрано!',
     book_collect_t: 'Колекції', book_collect: 'Колекції цього світу: {n} з {of}', book_collect_none: 'У цьому світі колекцій немає.',
     // the second page of the tab of the collections: the recipes of the cauldron, brewed in colour (the customer's word of 2026-11-28)
@@ -410,6 +418,12 @@ const S = sameKeys({
     talk_play: 'Играть', talk_trade: 'Обмен', talk_bye: 'Пока', trade_go: 'Обменять', trade_later: 'Не сейчас',
     trade_have: 'у тебя {n}', trade_left: 'останется {n}', trade_short: 'ещё {n}', shop_trade: 'от жителя', shop_trade_get: 'Подарок жителя — за обмен находками',
     pet_treat: 'Ням-ням! Как вкусно!', pet_trick: 'Смотри, твой любимец научился новому!', sup_rainbow: 'Ого, за тобой бежит радуга!',
+    stardust_first: 'Звёздная пыль! Она пригодится в котле.', sup_bubbles: 'Ты в пузыре! Теперь можно всплыть наверх.',
+    sup_firefly: 'Светлячки с тобой! Теперь видно даже в тёмной норе.', sup_light: 'Ты лёгкая, как пёрышко! Прыгни повыше!',
+    sup_cloud: 'Облачка стелются дорожкой! Иди по ним.', potion_place: 'Здесь поможет волшебное зелье из котла.',
+    remember_mudrena: 'Помнишь, Мудрена говорила о зелье пузырьков? Теперь можно сварить!',
+    remember_kleshnya: 'Помнишь, Клешня говорил о зелье лёгкости? Теперь можно сварить!',
+    remember_pastila: 'Помнишь, Пастила говорила об облачном зелье? Теперь можно сварить!',
     collect_all: 'И последняя находка! Все коллекции мира собраны!',
     book_collect_t: 'Коллекции', book_collect: 'Коллекции этого мира: {n} из {of}', book_collect_none: 'В этом мире коллекций нет.',
     book_recipes_t: 'Рецепты', book_recipes: 'Сварено зелий: {n} из {of}',
@@ -498,7 +512,7 @@ const SPOKEN = {
   hello_1: 'joy', hello_2: 'joy', hello_3: 'warm', hello_4: 'joy', hello_5: 'joy', gift_star_1: 'joy', gift_star_2: 'joy', left_new_world: 'warm', left_mid_chain: 'warm', left_between: 'warm', left_before_final: 'joy', left_after_artifact: 'joy',
   npc_next: 'joy', npc_again: 'warm', npc_harder: 'warm', go_next: 'warm', need_net: 'warm',
   mystery_found: 'joy', mystery_won: 'joy', mystery_wait: 'warm', mystery_day: 'joy', explore_more: 'warm', explore_half: 'joy', explore_full: 'joy',
-  collect_first: 'joy', cauldron_hi: 'warm', board_hi: 'warm', board_done: 'joy', board_again: 'joy', cauldron_more: 'warm', cauldron_done: 'joy', daily_find: 'joy', trade_hi: 'warm', trade_done: 'joy', pet_treat: 'joy', pet_trick: 'joy', sup_rainbow: 'joy', collect_set: 'joy', collect_all: 'joy', piece_first: 'joy', picture_done: 'joy', easel_hi: 'warm', easel_some: 'joy',
+  collect_first: 'joy', cauldron_hi: 'warm', board_hi: 'warm', board_done: 'joy', board_again: 'joy', cauldron_more: 'warm', cauldron_done: 'joy', daily_find: 'joy', trade_hi: 'warm', trade_done: 'joy', pet_treat: 'joy', pet_trick: 'joy', sup_rainbow: 'joy', stardust_first: 'joy', sup_bubbles: 'joy', sup_firefly: 'joy', sup_light: 'joy', sup_cloud: 'joy', potion_place: 'warm', remember_mudrena: 'warm', remember_kleshnya: 'warm', remember_pastila: 'warm', collect_set: 'joy', collect_all: 'joy', piece_first: 'joy', picture_done: 'joy', easel_hi: 'warm', easel_some: 'joy',
   t_count: 'warm', t_add: 'warm', t_sub: 'warm', t_compare_more: 'warm', t_compare_less: 'warm', t_pattern: 'warm', t_odd: 'warm',
   t_pairs: 'warm', t_order: 'warm', t_sort: 'warm', t_simon_watch: 'calm', t_simon_repeat: 'warm',
   h_count: 'warm', h_left: 'warm', h_compare: 'warm', h_pattern: 'warm', h_odd: 'warm', h_order: 'warm', h_sort: 'warm', h_simon: 'warm',
