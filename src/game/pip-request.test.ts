@@ -2,7 +2,8 @@
 /**
  * Pip's request in the worlds 1-2 (Season 2, part G2, ./pip-request.ts): its four tasks in their order, each recorded
  * to its skill with its stars; the piece of the world only after the fourth; a closed task ends it, the next tap starts
- * it again from the first; the replay of the weaker skill once the piece is taken; what is said on the first and the
+ * it again from the first; the replay once the piece is taken - its subject by the shares over the last tasks, then the
+ * weaker skill (part I); his command counted among the last subjects; what is said on the first and the
  * second piece; the mark over him. The game is a stand-in (`PipRequestEnv`): no scene, panel or voice of the page.
  */
 import { describe, expect, it } from 'vitest';
@@ -183,6 +184,21 @@ describe('his command (en_go)', () => {
     }
   });
 
+  it('solved, it is counted among the last subjects as English (part I: a task of the world passes by the planner)', async () => {
+    const r = rig();
+    r.save.recent = ['math'];
+    await tapped(r);
+    // the panel steps are counted by the planner (its done), the stand-in panel counts nothing: the command alone here
+    expect(r.save.recent).toEqual(['math', 'en']);
+  });
+
+  it('closed, it is not counted', async () => {
+    const r = rig();
+    r.results.en_go = [CLOSED];
+    await tapped(r);
+    expect(r.save.recent).toEqual([]);
+  });
+
   it('the cat says "go by yourself" before the first command only', async () => {
     const r = rig();
     await tapped(r);
@@ -252,27 +268,57 @@ describe('the piece', () => {
 });
 
 describe('once the piece is taken', () => {
-  it('a tap plays one task of the weaker skill for a star, no request, no piece again', async () => {
+  it('a tap plays one task for a star, no request, no piece again', async () => {
     const save = met();
     save.pip.pieces = [1];
-    // reading the weaker: the note
-    save.skills.en_words = { ...save.skills.en_words, tasks: 10, first: 9 };
-    save.skills.read = { ...save.skills.read, tasks: 10, first: 2 };
-    const r = rig('fairy', save);
+    save.recent = ['en'];
+    const r = rig('fairy', save), read = save.skills.read.tasks;
     expect(requestWaits(save, 'fairy')).toBe(false);
     await tapped(r);
     expect(tasks(r.log)).toEqual(['note']);
     expect(r.stars()).toBe(AGAIN_STARS);
     expect(r.log).not.toContain('pip pip_look');
     expect(r.save.pip.pieces).toEqual([1]);
-    expect(save.skills.read.tasks).toBe(11);
+    expect(save.skills.read.tasks).toBe(read + 1);
+  });
 
-    // the words the weaker: one of the tasks of words
+  it('the subject first (part I): after English a note, after reading English - however weak the skill of the other', async () => {
+    const save = met();
+    save.pip.pieces = [1];
+    // the words the weaker by far: after a task of English still the note
+    save.skills.en_words = { ...save.skills.en_words, tasks: 10, first: 1 };
     save.skills.read = { ...save.skills.read, tasks: 10, first: 10 };
+    save.recent = ['math', 'en'];
+    const r = rig('fairy', save);
+    await tapped(r);
+    expect(tasks(r.log)).toEqual(['note']);
+    // reading the weaker by far: after a note still English, one of the tasks of words
+    save.skills.en_words = { ...save.skills.en_words, tasks: 10, first: 10 };
+    save.skills.read = { ...save.skills.read, tasks: 10, first: 1 };
+    save.recent = ['math', 'read'];
     r.log.length = 0;
     await tapped(r);
     expect(tasks(r.log)).toHaveLength(1);
     expect(['en_tap', 'en_count']).toContain(tasks(r.log)[0]);
+  });
+
+  it('the subject furthest behind its share: English behind reading over the last tasks - a task of words', async () => {
+    const save = met();
+    save.pip.pieces = [1];
+    save.recent = ['read', 'math', 'read', 'math'];
+    const r = rig('fairy', save);
+    await tapped(r);
+    expect(['en_tap', 'en_count']).toContain(tasks(r.log)[0]);
+  });
+
+  it('English turned off by the parent: the replay is a note, however often', async () => {
+    const save = met();
+    save.pip.pieces = [1];
+    save.english = false;
+    save.recent = ['read'];
+    const r = rig('fairy', save);
+    for (let i = 0; i < 4; i++) await tapped(r);
+    expect(tasks(r.log)).toEqual(['note', 'note', 'note', 'note']);
   });
 
   it('the replay closed: no star, nothing recorded', async () => {

@@ -8,8 +8,9 @@
  *
  * - A task closed ends the request where it is: nothing of it is kept (the save is version 5 and keeps its shape), the
  *   next tap starts again from the first task. Stars and skills of the steps solved before stay hers - nothing is taken.
- * - The piece taken, a tap plays one task of his request again, of its weaker skill (LEARN-16, the rule of a resident's
- *   finished chain: `weakest` over the panel steps), for 1 star.
+ * - The piece taken, a tap plays one task of his request again, for 1 star, chosen as a resident's finished chain
+ *   chooses (src/game/planner.ts `replayStep`): the subject first - English or reading, by their shares over the last
+ *   tasks (Season 2, part I) - then the weaker skill within it (LEARN-16).
  * - No resident (R10): no step of his is a step of a chain, no chain's step is his, he is not among the world's
  *   characters. His command never names a place at a resident (the world's own test of its places).
  * - The command is played outside a scene: she walks there by herself, no sparkles until its last rung. The world feeds
@@ -23,10 +24,11 @@ import type { Rng } from '../core/rng';
 import { pick } from '../core/util';
 import type { SpokenKey } from '../ui/strings';
 import { MAP_PLACES } from '../ui/wordbook';
-import { weakest } from './planner';
+import { replayStep } from './planner';
 import { levelFor, recordTask, type SkillId } from './skills';
 import { answerOf, type TaskResult } from './taskviews/panel';
 import type { TaskType } from './tasks/types';
+import { SUBJECT_OF, noteSubject } from '../s2/subjects';
 import { kindsAt, type EnGoShow, type EnPlace, type EnPlaceKind } from './worldtasks/en-go';
 
 /** The four tasks of his request, in their order (layout §2). */
@@ -160,7 +162,7 @@ export function createPipRequest(env: PipRequestEnv): PipRequest {
     try { res = await show.done; } finally { going = null; env.closer(null); }
     if (!res.solved) return false;
     await reward('en_go', res, 'step');
-    // part I: noteSubject(save, 'en') here - a task of the world passes by the planner, so the ring of subjects is told
+    noteSubject(save, 'en');     // a task of the world passes by the planner: the ring of the last subjects is told here
     await env.stop();
     return true;
   }
@@ -193,12 +195,12 @@ export function createPipRequest(env: PipRequestEnv): PipRequest {
     });
   }
 
-  /** The piece taken: one task of his of the weaker skill, for a star (LEARN-16). */
+  /** The piece taken: one task of his - its subject by the shares, then the weaker skill (part I, LEARN-16) - for a star. */
   async function again() {
     await env.scene('pip again', async () => {
       await env.pip('pip_hi_world');
-      // part I: replayStep (src/game/planner.ts) takes this place - the subjects' shares, then the weakest skill
-      const s = weakest(PANEL_STEPS, (x) => STEP_SKILL[x], save, env.rng);
+      // the subject by the shares over the last tasks, then the weakest skill within it (as a finished chain's replay)
+      const s = replayStep(PANEL_STEPS, { skill: (x) => STEP_SKILL[x], subject: (x) => SUBJECT_OF[x] }, save, env.rng);
       step = s;
       const res = await env.panel(s, levelFor(save, STEP_SKILL[s]));
       if (res.solved) { await reward(s, res, 'again'); await env.stop(); }
