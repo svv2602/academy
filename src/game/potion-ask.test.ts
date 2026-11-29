@@ -82,8 +82,8 @@ describe('the point of the ask (the explorer\'s key)', () => {
     const s = open('fairy', 'hub', 'forest', 'sea'), w = { id: 'forest', shelf: 1, secrets: ['a', 'b', 'c', 'd'] } as ArtifactWorld;
     const before = exploreOf(s, w);
     expect(before.ask).toEqual({ got: 0, of: 1 });
-    expect(before.of).toBe(4 + 4 + 1);                   // the secrets, the steps of the stars, the ask
-    expect(before.need).toBe(4);                         // half of the 8 without the ask
+    expect(before.of).toBe(4 + 4 + 1 + 1);               // the secrets, the steps of the stars, the ask, the potion's place
+    expect(before.need).toBe(4);                         // half of the 8 without the ask and the place
     s.worlds.forest.flags.a = true; s.worlds.forest.flags.b = true; s.worlds.forest.flags.c = true; s.worlds.forest.flags.d = true;
     expect(halfExplored(exploreOf(s, w))).toBe(true);
     s.supplies = { bubbles: 1 };

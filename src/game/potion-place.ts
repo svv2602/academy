@@ -1,0 +1,81 @@
+/**
+ * The place of a world's potion (part C2b of the cauldron, the customer's word of 2026-11-28; README of
+ * idea/proposal/cauldron-role-2026-11-28): one place a world, near where its potion is drunk, that only the potion
+ * opens - the sea's bubble lifts her to the deep chest, the forest's fireflies light the burrow, the Sweet Land's
+ * lightness carries her up to the lollipop on the cake, the sky's cloud lays a path to its hidden place. Taken once:
+ * `ws.flags.potion_<world>`, and a point of the world (src/game/explore.ts `potion`: of the whole only, the half that
+ * wakes the next arch is counted without it).
+ *
+ * The world makes its place (`createPotionPlace`) and calls its `update` from its own frame (WorldFrame.update); the
+ * world draws it and its potion's effect itself, from what the place says: `acting()` - the potion acts now (the lift,
+ * the light, the jump, the path), `near()` - she is within its reach. The place does what every world's place does:
+ * - near it without the potion, and the potion can be brewed (its recipe shown): the cat once a visit - `potion_place`;
+ * - near it with the potion acting: taken - the flag, the world's `open` (its picture, its find or stars), the save stored.
+ * While WORLD_POTIONS is off (src/game/cauldron.ts) a place never opens and the cat says nothing: the world keeps it
+ * as it was (a chest still shut, a burrow still dark).
+ */
+import * as THREE from 'three';
+import type { Game } from './context';
+import { WORLD_POTIONS, shownRecipes } from './cauldron';
+import { WORLD_OF_POTION, type WorldPotionId } from './shop';
+import { left } from './supplies';
+
+export interface PotionPlaceDef {
+  /** The world's potion: WORLD_OF_POTION[potion] is the world played. */
+  readonly potion: WorldPotionId;
+  /** Where it is (the ground at x, z; y for a place up high - the lollipop on the cake, the chest deep down). */
+  readonly at: THREE.Vector3;
+  /** m: how near she must be to take it (in x and z; with `high`, in height too). */
+  readonly r: number;
+  /** m: up and down she must be within this of `at.y` too (a place she is lifted or jumps to); absent - x and z only. */
+  readonly high?: number;
+  /** The place taken now (not on a reload of a taken place): the world's picture of it and what it gives. */
+  open(): void;
+}
+
+export interface PotionPlace {
+  /** From the world's frame: the cat's word near it, and the place taken with the potion acting. */
+  update(dt: number, canMove: boolean): void;
+  /** Taken (in this save, ever). */
+  taken(): boolean;
+  /** The potion acts now - the world shows its effect (only while the places are on). */
+  acting(): boolean;
+  /** She is within its reach now. */
+  near(): boolean;
+  /** Where it is (the sparkles of the walkthrough lead there; ?debug). */
+  readonly at: THREE.Vector3;
+}
+
+/** The flag of a world's place taken (also its point in src/game/explore.ts). */
+export const placeFlag = (world: string) => `potion_${world}`;
+
+/** The places of the world played, by world (?debug `__game.potions.place(world)`): the last one made. */
+export const potionPlaces = new Map<string, PotionPlace>();
+
+export function createPotionPlace(g: Pick<Game, 'save' | 'ws' | 'worldId' | 'hero' | 'speech' | 'persist' | 'busy' | 'started'>, def: PotionPlaceDef): PotionPlace {
+  const world = g.worldId, flag = placeFlag(world);
+  if (WORLD_OF_POTION[def.potion] !== world) throw new Error(`the potion ${def.potion} opens a place of ${WORLD_OF_POTION[def.potion]}, not of ${world}`);
+  let told = false;      // the cat's word near it: once a visit
+  const near = () => {
+    const p = g.hero.root.position;
+    return Math.hypot(p.x - def.at.x, p.z - def.at.z) <= def.r && (def.high === undefined || Math.abs(p.y - def.at.y) <= def.high);
+  };
+  const taken = () => g.ws.flags[flag] === true;
+  const acting = () => WORLD_POTIONS.on && left(g.save, def.potion) > 0;
+  const place: PotionPlace = {
+    at: def.at,
+    taken, acting, near,
+    update(_dt, canMove) {
+      if (!WORLD_POTIONS.on || taken() || !canMove || g.busy || !g.started() || !near()) return;
+      if (acting()) {
+        g.ws.flags[flag] = true;
+        def.open();
+        g.persist();
+        return;
+      }
+      if (!told && shownRecipes(g.save).some((r) => r.gives === def.potion)) { told = true; void g.speech.line('potion_place', 'hint', 5000); }
+    },
+  };
+  potionPlaces.set(world, place);
+  return place;
+}

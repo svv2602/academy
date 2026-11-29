@@ -3,6 +3,7 @@ import { itemsOf, kindsOf, setDone, setKindsOf, EASEL_ITEM } from './collections
 import { knownWorlds, type ArtifactWorld } from './artifacts';
 import { askGiven, askOf } from './potion-ask';
 import { WORLD_POTIONS } from './cauldron';
+import { WORLD_OF_POTION } from './shop';
 
 /**
  * The explorer's key (docs/12-gameplay.md PLAY-36, the customer's word of 2026-11-28 «ключ исследователя целиком,
@@ -12,7 +13,8 @@ import { WORLD_POTIONS } from './cauldron';
  * - the picture set on the easel (`ws.flags.easel`; a world whose finds have pieces has an easel),
  * - a step of the mysterious stars solved in the world over every day: STAR_STEPS (the lead's word of 2026-11-28),
  * - the potion its resident asked given (src/game/potion-ask.ts, part C2 of the cauldron): of the whole only - the half
- *   that wakes the next arch is counted without it (the lead's word of 2026-11-28).
+ *   that wakes the next arch is counted without it (the lead's word of 2026-11-28),
+ * - the place of the world's potion taken (`ws.flags.potion_<world>`, src/game/potion-place.ts): of the whole only too.
  * The next world's arch wakes once the world is done and EXPLORE_SHARE of its points are got (src/worlds/hub/portals.ts);
  * every point there is is the gold frame by its nest on the Great Tree and the achievement «Дослідниця».
  *
@@ -28,7 +30,7 @@ export const EXPLORE_SHARE = 0.5;
 
 /** A world's points: got and of each kind (`mystery` - the steps of the stars), their sums, and how many wake the next arch. */
 export interface Explored {
-  readonly secrets: Part; readonly sets: Part; readonly easel: Part; readonly mystery: Part; readonly ask: Part;
+  readonly secrets: Part; readonly sets: Part; readonly easel: Part; readonly mystery: Part; readonly ask: Part; readonly potion: Part;
   readonly got: number; readonly of: number; readonly need: number;
 }
 interface Part { readonly got: number; readonly of: number }
@@ -60,8 +62,10 @@ export function exploreOf(save: Save, w: ArtifactWorld): Explored {
   const easel = hasEasel(w) ? { got: flags[EASEL_ITEM] === true ? 1 : 0, of: 1 } : { got: 0, of: 0 };
   const total = mysteryTotalOf(ws), mystery = { got: STAR_STEPS.filter((n) => total >= n).length, of: STAR_STEPS.length };
   const a = WORLD_POTIONS.on ? askOf(w.id) : undefined, ask = a ? { got: askGiven(flags, a) ? 1 : 0, of: 1 } : { got: 0, of: 0 };
-  const got = secrets.got + sets.got + easel.got + mystery.got + ask.got, of = secrets.of + sets.of + easel.of + mystery.of + ask.of;
-  return { secrets, sets, easel, mystery, ask, got, of, need: Math.ceil((of - ask.of) * EXPLORE_SHARE) };
+  const placed = WORLD_POTIONS.on && Object.values(WORLD_OF_POTION).includes(w.id);
+  const potion = placed ? { got: flags[`potion_${w.id}`] === true ? 1 : 0, of: 1 } : { got: 0, of: 0 };
+  const got = secrets.got + sets.got + easel.got + mystery.got + ask.got + potion.got, of = secrets.of + sets.of + easel.of + mystery.of + ask.of + potion.of;
+  return { secrets, sets, easel, mystery, ask, potion, got, of, need: Math.ceil((of - ask.of - potion.of) * EXPLORE_SHARE) };
 }
 
 /** Whether the world is explored enough to wake the next arch (with no points at all - a world with nothing - it is). */

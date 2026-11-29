@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { WORLD_POTIONS } from './cauldron';
 import { askBy, askStage } from './potion-ask';
+import { potionPlaces } from './potion-place';
 import { clipFor, dropped, inTask, musicPlaying, speaking, voiceLog } from '../core/audio';
 import { shardsSettled } from './dialogue';
 import { tuning } from '../core/tuning';
@@ -299,6 +300,7 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       on(v: boolean) { WORLD_POTIONS.on = v; },
       get isOn() { return WORLD_POTIONS.on; },
       stage: (who: string) => { const a = askBy(who); return a ? askStage(g.save, a) : null; },
+      place: (world: string) => { const p = potionPlaces.get(world); return p ? { taken: p.taken(), acting: p.acting(), near: p.near(), at: { x: p.at.x, y: p.at.y, z: p.at.z } } : null; },
       flags: (who: string) => { const a = askBy(who), f = (a && g.save.worlds[a.world]?.flags) || {}; return Object.fromEntries(['hint', 'told', 'asked', 'given'].map((k) => [k, f[`potion_${k}_${who}`] === true])); },
     },
     /**
