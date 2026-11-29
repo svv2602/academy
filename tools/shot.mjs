@@ -202,7 +202,8 @@ const MAGIC_SETTLE = 20;
 const MAGIC_SHARD = 0.16, MAGIC_POINT = 2;
 
 mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({
+/** The browser's start: shared with the second browser of the block pip (his model missing, see there). */
+const launchOptions = {
   executablePath: '/usr/bin/google-chrome', headless: true,
   args: [
     ...GL_ARGS[gl], '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--mute-audio',
@@ -210,7 +211,8 @@ const browser = await chromium.launch({
     // test do not resolve at all (covers what request routing cannot see, e.g. service worker or WebSocket traffic).
     `--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE ${host}`,
   ],
-});
+};
+const browser = await chromium.launch(launchOptions);
 const errors = [];
 let nRequests = 0;
 const cancelled = [];
@@ -4520,15 +4522,18 @@ try {
         // refused, from the piece's save. The hub stands, without him and without his meeting, the controls hers; the game
         // writes nothing to the console - the browser's own line for each refused request is all there is. ----
         {
-          // without a service worker: every request of the page is the page's own, and the route refuses it
-          const ctx2 = await browser.newContext({ ...ctxOptions, serviceWorkers: 'block' });
+          // A browser of its own: the pages of one browser share its GPU process, and on the CPU renderer of CI (swiftshader)
+          // this cold page's world queued behind the game's forest - "Play" in 116 s, one look at the page hung 110 s
+          // (desktop-tall, 2026-11-29; the same page alone: 6 s). The game's page is frozen meanwhile (Chromium's
+          // lifecycle, as a tab put away), so its frames take no CPU either; its clock stands, it goes on after.
           const said = [], refused = [];
-          // The game's page is frozen meanwhile (Chromium's lifecycle, as a tab put away): on the CPU renderer of CI its
-          // frames took the machine, and this cold page did not show "Play" in 90 s (CI 46232553827, desktop and
-          // desktop-tall). Its clock stands frozen, so nothing of its own waits is spent; it goes on after.
           const freezer = await page.context().newCDPSession(page);
           await freezer.send('Page.setWebLifecycleState', { state: 'frozen' });
+          let browser2 = null;
           try {
+            browser2 = await chromium.launch(launchOptions);
+            // without a service worker: every request of the page is the page's own, and the route refuses it
+            const ctx2 = await browser2.newContext({ ...ctxOptions, serviceWorkers: 'block' });
             await ctx2.route((u) => !own(u.href), (route) => route.abort());
             await ctx2.route((u) => /\/models\/pip\//.test(u.pathname), (route) => { refused.push(route.request().url()); return route.abort(); });
             await ctx2.addInitScript((save) => {
@@ -4571,7 +4576,7 @@ try {
             if (said.length) fail(`the page without his model: ${[...new Set(said)].join('; ')}`);
             told.push(`his model refused (${refused.length} request(s)): "Play" in ${shownIn} s, the hub without him and without a meeting, the controls hers, nothing in the console`);
           } finally {
-            await ctx2.close().catch(() => {});
+            await browser2?.close().catch(() => {});
             await freezer.send('Page.setWebLifecycleState', { state: 'active' }).catch(() => {});
             await freezer.detach().catch(() => {});
           }
