@@ -154,10 +154,13 @@ export const GROUPS = {
   },
   // the world done, the crystal restored, the 52 stars the whole walkthrough comes to the shop with: the star wand and
   // the hat, then too few for the sparkles. The heroine and her items go here (her look is still a new player's): the
-  // pieces take about the same time.
+  // pieces take about the same time. The explorer's key (PLAY-36, block "doze") plays first, from this save of the
+  // fairies done: in collect it took the desktop-tall run to its 1350 s under swiftshader (2026-11-29, doze 362 s);
+  // here is the most room in every size. It sets up its own save and puts it back (the fairies, the hub, Pip, the
+  // free pass, the achievements), so no block after it reads what it did.
   shop: {
     save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
-    friends: [], blocks: ['heroine', 'book', 'shop', 'potions', 'deal', 'pet-gear', 'shop-sign', 'achievements', 'break', 'welcome', 'leave', 'looks'], ach: [...ACH_BASE, 'first_artifact'],
+    friends: [], blocks: ['doze', 'heroine', 'book', 'shop', 'potions', 'deal', 'pet-gear', 'shop-sign', 'achievements', 'break', 'welcome', 'leave', 'looks'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // the helpers of a task, the differences, the puzzle and the trades of the characters: a piece of their own from the
   // shop's save (2026-11-21: with them the shop's piece on desktop was killed at its 1350 s - the puzzle alone took 560 s
@@ -176,7 +179,7 @@ export const GROUPS = {
   // The tasks in breadth (LEARN-27) and the harder example she may ask for (LEARN-28) are played here too, before the
   // finds: the piece is the shortest one, and both blocks need a finished chain with addition in it (the unicorn's)
   // and put the skills back as they were.
-  collect: { save: () => played({ done: ['unicorn'], stars: 8, tasks: { count: 1, add: 1, compare: 1 } }), friends: [], blocks: ['wide', 'dare', 'collect', 'doze', 'context-loss'], ach: ['first_shard', 'first_task'] },
+  collect: { save: () => played({ done: ['unicorn'], stars: 8, tasks: { count: 1, add: 1, compare: 1 } }), friends: [], blocks: ['wide', 'dare', 'collect', 'context-loss'], ach: ['first_shard', 'first_task'] },
   // every friend from no save, nothing else: every kind of task once (not a piece of the world: the pieces have it all)
   tasks: { save: null, friends: FRIENDS, blocks: [] },
 };
