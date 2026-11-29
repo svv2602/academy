@@ -874,10 +874,15 @@ try {
         const pip = await g(async () => {
           const files = ['models/pip/pip.glb', 'models/pip/tex/pip.webp'].map((f) => new URL(f, location.href).href);
           for (const f of files) { const r = await fetch(f); if (!r.ok) return `${f}: HTTP ${r.status}`; await r.arrayBuffer(); }
-          for (const name of await caches.keys()) {
-            if (!name.startsWith('pip-')) continue;
-            const c = await caches.open(name);
-            if ((await Promise.all(files.map((f) => c.match(f)))).every(Boolean)) return '';
+          // the worker answers first and writes its cache after (workbox puts the copy once the page has the response):
+          // looked for again a while, up to 5 s (a cache "pip-…" without his files yet, 2026-11-29 desktop offline)
+          for (let i = 0; i < 50; i++) {
+            for (const name of await caches.keys()) {
+              if (!name.startsWith('pip-')) continue;
+              const c = await caches.open(name);
+              if ((await Promise.all(files.map((f) => c.match(f)))).every(Boolean)) return '';
+            }
+            await new Promise((r) => setTimeout(r, 100)); /* clock: page-load */
           }
           return `his files are in no cache "pip-…" (${(await caches.keys()).join(', ')})`;
         }).catch((e) => why(e));
