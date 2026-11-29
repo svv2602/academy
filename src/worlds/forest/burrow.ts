@@ -6,8 +6,9 @@
  * bilberries for the stash and five stars. Taken, it stays lit. While the worlds' potions wait (WORLD_POTIONS off) the
  * burrow is not there at all: the forest as it was, its draw calls as they were.
  *
- * Two meshes, drawn only within SHOW_R of her (the mound lit by the sun, the mouth unlit): the forest is near its
- * budget of draw calls (TECH-06, 112), so they cost nothing elsewhere.
+ * One mesh - the mound and its mouth, the mouth's colours written again in place as it lights - drawn only within SHOW_R
+ * of her: the forest is at its budget of draw calls (TECH-06, 112, its owl's glade looking at the village), so one call
+ * there and none elsewhere.
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -42,11 +43,15 @@ export function moundGeometry(): THREE.BufferGeometry {
   return g;
 }
 
-/** Its mouth: a dark oval at the front of the mound, a little sunk into it, facing +z (turned to `face` by the group). */
-export function mouthGeometry(): THREE.BufferGeometry {
+/** Its mouth: an oval at the front of the mound, facing +z (turned to `face` by the group), in the colour `c`. */
+export function mouthGeometry(c: string = DARK): THREE.BufferGeometry {
   const rim = new THREE.CircleGeometry(0.32, 14).scale(1.2, 0.8, 1).translate(0, 0.27, 1.07);
   const inner = new THREE.CircleGeometry(0.2, 10).scale(1.1, 0.8, 1).translate(0, 0.26, 0.94);
-  return mergeGeometries([rim, inner], false)!;
+  const g = mergeGeometries([rim, inner], false)!;
+  const col = new THREE.Color(c), n = g.getAttribute('position').count;
+  g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [col.r, col.g, col.b]).flat(), 3));
+  g.deleteAttribute('uv');
+  return g;
 }
 
 export interface Burrow {
@@ -66,19 +71,27 @@ export function createBurrow(groundY: (x: number, z: number) => number): Burrow 
   group.name = 'potion-burrow';
   group.position.set(BURROW.x, groundY(BURROW.x, BURROW.z) - 0.05, BURROW.z);
   group.rotation.y = BURROW.face;
-  const mound = new THREE.Mesh(moundGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }));
+  const body = moundGeometry();
+  body.deleteAttribute('uv');
+  const merged = mergeGeometries([body, mouthGeometry()], false)!, from = body.getAttribute('position').count;
+  const mound = new THREE.Mesh(merged, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }));
   mound.castShadow = false; mound.receiveShadow = true;
-  const mouthMat = new THREE.MeshBasicMaterial({ color: DARK });
-  const mouth = new THREE.Mesh(mouthGeometry(), mouthMat);
-  group.add(mound, mouth);
+  group.add(mound);
+  const colours = merged.getAttribute('color') as THREE.BufferAttribute;
+  let now = DARK;
   group.visible = false;
   const at = new THREE.Vector3(Math.sin(BURROW.face), 0, Math.cos(BURROW.face)).multiplyScalar(1.5).add(group.position);
   return {
     group,
-    // the material drawn now: the quality pass may have put a copy in its place (src/core/quality)
-    light(on) { (mouth.material as THREE.MeshBasicMaterial).color.set(on ? LIT : DARK); },
+    // the mouth's vertices written again in place (no new mesh, no new call)
+    light(on) {
+      now = on ? LIT : DARK;
+      const c = new THREE.Color(now);
+      for (let i = from; i < colours.count; i++) colours.setXYZ(i, c.r, c.g, c.b);
+      colours.needsUpdate = true;
+    },
     show(on) { group.visible = on; },
     mouth: at,
-    colour: () => `#${(mouth.material as THREE.MeshBasicMaterial).color.getHexString()}`,
+    colour: () => now,
   };
 }
