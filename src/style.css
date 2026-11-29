@@ -441,6 +441,22 @@ button.it { min-width: 44px; min-height: 44px; }
 #book .pic-frame .pcell { display: grid; place-items: center; border-radius: 6px; font-size: 26px; background: #efe4fa no-repeat; }
 #book .pic-frame .pcell.sil { opacity: .55; filter: grayscale(1); }
 #book .pic-frame.whole .pcell { border-radius: 0; }
+/* The tab of the collections: its two pages (the collections, «Рецепти») by two buttons at the side of the page - in a
+   column, so that the page keeps the pane's height on a phone held flat; above it when the phone stands. */
+#book .collect-body { display: flex; align-items: safe center; justify-content: center; gap: 10px; width: 100%; min-height: 0; }
+#book .collect-body > .crows, #book .collect-body > .recipes { flex: 0 1 auto; min-width: 0; }
+#book .shop-tabs.book-pages { flex-direction: column; flex-wrap: nowrap; flex: none; }
+/* «Рецепти»: a recipe a tile - the finds it asks over the potion; brewed once in colour, not yet the potion a silhouette */
+#book .recipes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+#book .recipe { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 8px; border-radius: 14px;
+  background: #f6eefc; box-shadow: 0 3px 0 #e2d2f1; font-size: 14px; font-weight: 800; color: #8a6bb0; }
+#book .recipe .ic { font-size: 28px; line-height: 1.1; }
+#book .recipe.got { background: #fff7d6; box-shadow: 0 0 0 3px #ffd95e; }
+#book .recipe.sil .ic { filter: brightness(0); opacity: .28; }
+@media (max-aspect-ratio: 5/4) {
+  #book .collect-body { flex-direction: column; } #book .shop-tabs.book-pages { flex-direction: row; }
+  #book .recipes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 #book .crow .cname { width: 78px; font-size: 12px; font-weight: 800; color: #8a6bb0; text-align: left; }
 #book .crow .cell { width: 30px; height: 30px; display: grid; place-items: center; font-size: 22px; line-height: 1; }
 #book .crow .cell.sil { filter: brightness(0); opacity: .25; }
@@ -543,6 +559,8 @@ body:not(.touch) #supplies { right: max(22px, env(safe-area-inset-right)); botto
   #book .story-row { gap: 4px; } #book .story-row button.story-again { min-width: 44px; padding: 4px 6px; }
   #book .shelf { width: 100%; } #book .place { flex: 0 1 84px; min-width: 0; min-height: 64px; } #book .place .ic { font-size: 28px; }
   #book .shard { padding: 1px 0; font-size: 18px; } #book .shard .gem { width: 16px; height: 16px; margin: 3px auto; }
+  /* «Рецепти»: three tiles a row in 300 px too (667x375), each its finds on one line */
+  #book .recipe { padding: 2px 4px; font-size: 12px; white-space: nowrap; } #book .recipe .ic { font-size: 22px; }
 }
 @media (max-height: 480px) and (min-aspect-ratio: 5/4) and (max-width: 720px) { #book .book-pane { overflow-y: auto; } }
 /* whatever does not fit goes down, never up over the row of the tabs */

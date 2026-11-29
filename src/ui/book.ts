@@ -20,6 +20,8 @@ import type { WorldEntry } from '../game/context';
 import { PETS, choosePet, foundPets } from '../game/pets';
 import { foundOf, itemsOf, piecesOf, pictureDone, pictureSet, setCells, setDone, setKindsOf } from '../game/collections';
 import { achGame } from './achieve';
+import { kindsOfRecipe, shownRecipes, wasBrewed } from '../game/cauldron';
+import { SUPPLY_LOOK } from './supplies';
 import { showPicture } from './picture';
 import { heroCloseup } from './shop';
 import { say } from '../core/audio';
@@ -218,6 +220,46 @@ function renderCollect(world: WorldEntry | null, ws: WorldState | null) {
 }
 
 /**
+ * The pages of the tab of the collections: the collections of the world played, and «Рецепти» - the recipes of the
+ * cauldron (the customer's word of 2026-11-28: a page of the book), two buttons by the page. A second page and not an
+ * eighth tab: seven tabs and the scenes again fill the row of a phone held flat (844x390).
+ */
+let collectPage: 'sets' | 'recipes' = 'sets';
+/** What the walkthrough reads of the tab of the collections (?debug). */
+export const collectState = { page: () => collectPage };
+
+function renderCollectPages(save: Save) {
+  const box = $('collectPages');
+  box.innerHTML = '';
+  for (const [id, icon, label] of [['sets', '🦋', 'book_collect_t'], ['recipes', '📜', 'book_recipes_t']] as const) {
+    const b = button(id === collectPage ? 'sel' : '', icon, () => { collectPage = id; renderProfile(save); });
+    b.dataset.page = id; b.setAttribute('aria-label', t(label)); b.title = t(label);
+    box.appendChild(b);
+  }
+  $('collect').classList.toggle('hidden', collectPage !== 'sets');
+  $('recipes').classList.toggle('hidden', collectPage !== 'recipes');
+  if (collectPage === 'recipes') renderRecipes(save);
+}
+
+/**
+ * «Рецепти»: the recipes she may see (those of the open worlds, PLAY-26 - never one of a world not open), each with the
+ * finds it asks and the potion it gives: brewed once - in colour, not yet - the potion a silhouette.
+ */
+function renderRecipes(save: Save) {
+  const box = $('recipes'), list = shownRecipes(save);
+  box.innerHTML = '';
+  for (const r of list) {
+    const done = wasBrewed(save, r), d = document.createElement('div');
+    d.className = 'recipe' + (done ? ' got' : ' sil');
+    d.dataset.recipe = r.id;
+    d.title = t(`supn_${r.gives}` as Key);
+    d.innerHTML = `<span class="need">${kindsOfRecipe(r).map((k) => `${findIcon(k)}${r.need[k]}`).join(' ')}</span><span class="ic">${SUPPLY_LOOK[r.gives].icon}</span>`;
+    box.appendChild(d);
+  }
+  $('collectSay').textContent = tf('book_recipes', { n: list.filter((r) => wasBrewed(save, r)).length, of: list.length });
+}
+
+/**
  * The picture of the world played (PLAY-29): its frame cut into cells; a piece found lies in its cell (the part of the
  * frame that is its), one not found is a silhouette (R14). Whole, a tap on it plays its scene again: it comes alive.
  */
@@ -318,6 +360,7 @@ export function renderProfile(save: Save, persist: () => void = () => achGame?.p
   renderShelf(save, world);
   renderSecrets(world, ws);
   renderCollect(world, ws);
+  renderCollectPages(save);
   renderPicture(world, ws);
   renderPets(save, persist);
   renderAch(save);

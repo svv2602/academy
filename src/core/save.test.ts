@@ -222,6 +222,19 @@ describe('loadSave', () => {
     expect(loadSave().stash).toEqual({ acorn: 3 });
   });
 
+  it('the recipes brewed (the page «Рецепти» of the book) are an optional field: absent in an old save, a damaged list mended', () => {
+    const before = defaultSave();
+    storage.setItem(KEY, JSON.stringify(before));
+    expect(loadSave()).not.toHaveProperty('brewed');
+    storage.setItem(KEY, JSON.stringify({ ...before, brewed: ['jump', 3, '', 'jump', 'rainbow'] }));
+    const loaded = loadSave();
+    expect(loaded.brewed).toEqual(['jump', 'rainbow']);
+    storeSave(loaded);
+    expect(loadSave().brewed).toEqual(['jump', 'rainbow']);
+    storage.setItem(KEY, JSON.stringify({ ...before, brewed: 'jump' }));
+    expect(loadSave().brewed).toEqual([]);
+  });
+
   it('opens a version 2 save in version 5 with all its progress: the shared part on top, the world in worlds.fairy', () => {
     const raw = v2Save();
     storage.setItem(KEY, JSON.stringify(raw));

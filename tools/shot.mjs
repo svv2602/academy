@@ -2987,6 +2987,18 @@ try {
           await until((id) => !document.querySelector(`#book${{ secrets: 'Secrets', pets: 'Pets', ach: 'Ach' }[id]}`).classList.contains('hidden'), tb, `the tab ${tb} does not open`);
           await shot(`30-book-${when}-${tb}`);
         }
+        // «Рецепти» (the second page of the tab of the collections): a recipe a tile, in colour once brewed (save.brewed), the
+        // potion a silhouette until then, the line counting the brewed; then the collections again
+        await tap('#bookTabs [data-tab=collect]');
+        await tap('#collectPages [data-page=recipes]');
+        await until(() => !document.querySelector('#recipes').classList.contains('hidden') && document.querySelector('#collect').classList.contains('hidden'), null, 'the page of the recipes does not open');
+        const rc = await g(() => ({ tiles: [...document.querySelectorAll('#recipes .recipe')].map((d) => ({ id: d.dataset.recipe, got: d.classList.contains('got'), sil: d.classList.contains('sil') })),
+          brewed: __game.save.brewed ?? [], line: document.querySelector('#collectSay').textContent }));
+        if (!rc.tiles.length) fail('the page of the recipes shows no recipe');
+        for (const x of rc.tiles) if (x.got !== rc.brewed.includes(x.id) || x.got === x.sil) fail(`the recipe ${x.id}: ${x.got ? 'in colour' : 'a silhouette'}, the save ${rc.brewed.includes(x.id) ? 'has' : 'has not'} it brewed`);
+        if (!rc.line.includes(`${rc.tiles.filter((x) => x.got).length}`)) fail(`the line of the recipes "${rc.line}" does not count the brewed`);
+        await shot(`30-book-${when}-recipes`);
+        await tap('#collectPages [data-page=sets]');
         // the choice of a pet (R20): a pet is marked found for the check (the block does not walk to the fawn), chosen by a tap -
         // save.pet and the stored save -, then left at home again and the mark taken back
         await g(() => { __game.save.worlds.fairy.flags.pet = true; });

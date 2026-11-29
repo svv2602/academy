@@ -207,6 +207,8 @@ const S = sameKeys({
     pet_treat: 'Ням-ням! Як смачно!', pet_trick: 'Дивись, твій улюбленець навчився новому!', sup_rainbow: 'Ого, за тобою біжить веселка!',
     collect_all: 'І остання знахідка! Усі колекції світу зібрано!',
     book_collect_t: 'Колекції', book_collect: 'Колекції цього світу: {n} з {of}', book_collect_none: 'У цьому світі колекцій немає.',
+    // the second page of the tab of the collections: the recipes of the cauldron, brewed in colour (the customer's word of 2026-11-28)
+    book_recipes_t: 'Рецепти', book_recipes: 'Зварено зілля: {n} з {of}',
     // --- the picture of a world from its pieces (PLAY-29, src/ui/picture.ts)
     book_pic_t: 'Картинки', book_pic: 'Шматочки картинки: {n} з {of}', book_pic_done: 'Картинку складено! Торкнись, щоб вона ожила.',
     book_pic_none: 'У цьому світі картинки немає.', piece_first: 'Ой, шматочок картинки! Знайдемо решту?', picture_done: 'Картинку складено! Дивись, вона ожила!',
@@ -410,6 +412,7 @@ const S = sameKeys({
     pet_treat: 'Ням-ням! Как вкусно!', pet_trick: 'Смотри, твой любимец научился новому!', sup_rainbow: 'Ого, за тобой бежит радуга!',
     collect_all: 'И последняя находка! Все коллекции мира собраны!',
     book_collect_t: 'Коллекции', book_collect: 'Коллекции этого мира: {n} из {of}', book_collect_none: 'В этом мире коллекций нет.',
+    book_recipes_t: 'Рецепты', book_recipes: 'Сварено зелий: {n} из {of}',
     book_pic_t: 'Картинки', book_pic: 'Кусочки картинки: {n} из {of}', book_pic_done: 'Картинка собрана! Коснись, чтобы она ожила.',
     book_pic_none: 'В этом мире картинки нет.', piece_first: 'Ой, кусочек картинки! Найдём остальные?', picture_done: 'Картинка собрана! Смотри, она ожила!',
     easel_hi: 'Тут картинка без кусочков. Поищем их в мире?', easel_some: 'Ты нашла кусочки! Поставь их на место.',
