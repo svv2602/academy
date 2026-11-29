@@ -1507,7 +1507,8 @@ async function hubScenarios({ url, shots, fail: report }) {
         await p.gameSeconds(1);
         const bed = (await p.g(() => __game.hub.garden()))[0];
         if (!bed.shown || bed.stage !== 'ripe' || bed.fruits !== 2) fail(`garden: the fairies' bed ripe with two fruits left shows ${JSON.stringify(bed)}`);
-        await p.g(([x, z]) => { const g = __game; g.teleport(x, z + 1.6); g.hero.heading = Math.PI; g.hero.root.rotation.y = Math.PI; g.cam.yaw = 0; }, [bed.x, bed.z]);
+        // within the reach of its spot (1.3 m): the action button is the bed's
+        await p.g(([x, z]) => { const g = __game; g.teleport(x, z + 1.0); g.hero.heading = Math.PI; g.hero.root.rotation.y = Math.PI; g.cam.yaw = 0; }, [bed.x, bed.z]);
         await p.gameSeconds(1);
         await p.shot('hub-garden.png');
         const had = await p.g(() => __game.save.stash?.fairyflower ?? 0);
