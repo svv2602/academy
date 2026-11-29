@@ -743,7 +743,7 @@
 - **Приёмка:** unit — `src/game/explore.test.ts` (таблица точек миров, половина без звёзд, ступени, счётчик, `fillExplore`),
   `src/game/explore-lead.test.ts` (слова кота и искорки), `src/worlds/hub/doze.test.ts` (дремлет / открыта / не
   закрывается / свободный переход / рамка), `src/game/mystery.test.ts` (повторное открытие решённой звезды в тот же день
-  не считается), `achievements.test.ts`, `save.test.ts`. Проход — блок `doze` (`tools/shot.mjs`, кусок `collect`):
+  не считается), `achievements.test.ts`, `save.test.ts`. Проход — блок `doze` (`tools/shot.mjs`, кусок `shop`, первым):
   феи пройдены, мало точек — слово, строка, искорки; в хабе арка леса дремлет, `hub_doze_fairy`, искорки к феям;
   половина — `explore_half`; всё — `explore_full`, рамка в книге; арка леса проснулась, рамка у гнезда, достижение.
   Блок `parents` — переключатель в «Керуванні». Шаг 4d прохода мира (`tools/world-pass.mjs`) — строка под счётчиками
