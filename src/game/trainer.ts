@@ -4,7 +4,8 @@
  * answer recorded in that skill (src/game/skills.ts `recordTask`, so the parents' report sees it). A session played to
  * its end pays a star, the first one of a day that goes on from yesterday two (`trainReward`); at most TRAIN_PAID paid
  * sessions a day - after them a session is played for the cat's praise alone, so the board is no farm of stars. Closing
- * a task ends the session: what she solved is recorded, nothing is paid, nothing taken (LEARN-14).
+ * a task ends the session: what she solved is recorded, nothing is paid, nothing taken (LEARN-14). A paid session pays
+ * a find of her choice and a stroke of the chalk picture too (LEARN-32, ./board-finds.ts).
  *
  * The days in a row (`save.train`, ./trainer.ts `trainDays`): a day missed starts them again quietly - nowhere does the
  * game say a run was lost; the board shows "N days in a row" from two on.
@@ -17,11 +18,13 @@ import { answerOf } from './taskviews/panel';
 import type { Game } from './context';
 import type { Rng } from '../core/rng';
 import { dayKey } from './playtime';
+import type { CollectKind } from './collections';
+import { drawStroke, giveFind } from './board-finds';
 
-/** Tasks in one session (the plan of 2026-11-26: about 2-3 minutes). */
-export const TRAIN_TASKS = 6;
-/** Sessions a day that pay their stars. */
-export const TRAIN_PAID = 3;
+/** Tasks in one session (LEARN-32, the customer's word of 2026-11-30: shorter, 4 instead of 6 - about 1-2 minutes). */
+export const TRAIN_TASKS = 4;
+/** Sessions a day that pay their stars, finds and strokes (LEARN-32: 4 sessions of 4, about the 18 tasks of before). */
+export const TRAIN_PAID = 4;
 
 /**
  * The task types of each skill the board can give: a skill whose type follows its level (compare, series, compose) is
@@ -66,31 +69,62 @@ export function trainReward(s: Pick<Save, 'train'>, today = dayKey(new Date())):
     return { pay: 1, again: false, days: t.days };
   }
   const on = !!t && t.last === yesterday(today);
-  s.train = { days: on ? t!.days + 1 : 1, last: today, paid: 1 };
+  // a new day: the strokes of the pictures (src/game/board-finds.ts) go on
+  s.train = { days: on ? t!.days + 1 : 1, last: today, paid: 1, ...(t?.drawn !== undefined ? { drawn: t.drawn } : {}) };
   return { pay: on ? 2 : 1, again: on, days: s.train.days };
 }
 
 /** What of the game a session uses; read live through it. */
 export type TrainHost = Pick<Game, 'save' | 'task' | 'plan' | 'hooksFor' | 'rng' | 'addStars' | 'above' | 'hero' | 'praise' | 'persist'>;
 
+/** Whether a session started now would pay (stars, a find, a stroke): fewer than TRAIN_PAID paid today. */
+export const trainPays = (s: Pick<Save, 'train'>, today = dayKey(new Date())): boolean => !s.train || s.train.last !== today || s.train.paid < TRAIN_PAID;
+
+/**
+ * What the board's scene does round a session (src/worlds/hub/index.ts): every hook may be left out.
+ * `progress` - the tasks done of TRAIN_TASKS, before each task and at the end (the dots over the task); `said` - the cat's
+ * word at the end of a session that pays no find: of a day going on from yesterday or of any other; `pick` - a paid
+ * session: the kinds of `offer` to take one of (resolves the kind taken); `drawn` - the stroke drawn, `whole` - the
+ * picture whole (the star dust paid).
+ */
+export interface TrainSay {
+  offer?: readonly CollectKind[];
+  progress?(done: number, of: number): void;
+  said?(again: boolean): Promise<unknown> | void;
+  pick?(kinds: readonly CollectKind[]): Promise<CollectKind>;
+  drawn?(whole: boolean): Promise<unknown> | void;
+}
+
 /**
  * A session of `skill`: TRAIN_TASKS tasks, each at the skill's level as it is then, each answer recorded. Played to its
- * end - the stars of `trainReward` and the cat's praise; a task closed - the session ends there, nothing paid.
- * `said`: the cat's word at its end, of a day going on from yesterday or of any other (the board's lines).
+ * end - the stars of `trainReward`, and when it pays, a find of `offer` taken and a stroke of the picture
+ * (src/game/board-finds.ts), then the cat's praise; a task closed - the session ends there, nothing paid, nothing drawn.
  */
-export async function runTraining(g: TrainHost, skill: SkillId, said?: (again: boolean) => Promise<unknown> | void): Promise<'done' | 'closed'> {
+export async function runTraining(g: TrainHost, skill: SkillId, h: TrainSay = {}): Promise<'done' | 'closed'> {
   for (let i = 0; i < TRAIN_TASKS; i++) {
+    h.progress?.(i, TRAIN_TASKS);
     const level = levelFor(g.save, skill), type = trainType(skill, level, i, g.rng);
     const res = await g.task(() => g.plan.runTask(type, level, g.hooksFor('🐱'), g.rng));
     if (!res.solved) return 'closed';
     recordTask(g.save, skill, res.wrong, res.helped === true, answerOf(res));
     g.persist();
   }
+  h.progress?.(TRAIN_TASKS, TRAIN_TASKS);
   const r = trainReward(g.save);
   // the reward does not depend on mistakes (src/game/no-penalties.test.ts reads the literals)
   if (r.pay > 0) g.addStars(r.pay === 2 ? 2 : 1, g.above(g.hero.root.position, 1.4));
   else g.persist();
-  await said?.(r.again);
+  const offer = h.offer ?? [];
+  if (r.pay > 0 && offer.length > 0 && h.pick) {
+    if (r.again) await h.said?.(true);
+    giveFind(g.save, await h.pick(offer));
+    g.persist();
+  } else await h.said?.(r.again);
+  if (r.pay > 0) {
+    const { whole } = drawStroke(g.save);
+    g.persist();
+    await h.drawn?.(whole);
+  }
   await g.praise();
   return 'done';
 }

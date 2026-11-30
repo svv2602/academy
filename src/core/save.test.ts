@@ -1306,6 +1306,10 @@ describe('the counters of the achievements (PLAY-08): fields of version 4 withou
     expect(load({ train: { days: 4, last: 'yesterday', paid: 2 } }).train).toEqual({ days: 0, last: '', paid: 0 });
     expect(load({ train: { days: -1, last: '2026-11-26', paid: 'x' } }).train).toEqual({ days: 1, last: '2026-11-26', paid: 0 });
     expect(load({}).train).toBeUndefined();
+    // the strokes of the chalk pictures (LEARN-32): kept, a damaged count none, kept with a damaged date too
+    expect(load({ train: { days: 2, last: '2026-11-26', paid: 1, drawn: 13 } }).train).toEqual({ days: 2, last: '2026-11-26', paid: 1, drawn: 13 });
+    for (const bad of [-1, 1.5, 'x', null]) expect(load({ train: { days: 2, last: '2026-11-26', paid: 1, drawn: bad } }).train?.drawn).toBe(0);
+    expect(load({ train: { last: 'x', drawn: 7 } }).train).toEqual({ days: 0, last: '', paid: 0, drawn: 7 });
   });
 
   it('a damaged list of shown scenes keeps only its ids', () => {

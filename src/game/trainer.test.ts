@@ -7,7 +7,9 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { defaultSave, type Save } from '../core/save';
-import { TRAIN_PAID, TRAIN_TASKS, runTraining, trainDays, trainReward, trainSkills, trainType, type TrainHost } from './trainer';
+import { TRAIN_PAID, TRAIN_TASKS, runTraining, trainDays, trainPays, trainReward, trainSkills, trainType, type TrainHost } from './trainer';
+import { BOARD_GIVES, PICTURE_DUST, STROKES } from './board-finds';
+import type { CollectKind } from './collections';
 import type { TaskResult } from './taskviews/panel';
 import type { TaskType } from './tasks/types';
 
@@ -112,14 +114,14 @@ describe('a session', () => {
     h.save.skills.add.level = 1;
     h.save.skills.add.settled = true;              // the rule of the card (LEARN-15): a level for two clean solves in a row
     await runTraining(h.g, 'add');
-    expect(h.asked.map((a) => a.level)).toEqual([1, 1, 2, 2, 3, 3]);
+    expect(h.asked.map((a) => a.level)).toEqual([1, 1, 2, 2]);
   });
 
-  it('every task at the level the skill has then: in the fast climb each clean solve steps it up, to the top in one session', async () => {
+  it('every task at the level the skill has then: in the fast climb each clean solve steps it up', async () => {
     const h = host([]);
     h.save.skills.add.level = 1;
     await runTraining(h.g, 'add');
-    expect(h.asked.map((a) => a.level)).toEqual([1, 2, 3, 4, 5, 5]);
+    expect(h.asked.map((a) => a.level)).toEqual([1, 2, 3, 4]);
     expect(h.save.skills.add).not.toHaveProperty('settled');
   });
 
@@ -127,7 +129,7 @@ describe('a session', () => {
     const h = host([{ solved: true, wrong: 0 }, { solved: true, wrong: 2 }]);
     h.save.skills.add.level = 1;
     await runTraining(h.g, 'add');
-    expect(h.asked.map((a) => a.level)).toEqual([1, 2, 2, 2, 3, 3]);
+    expect(h.asked.map((a) => a.level)).toEqual([1, 2, 2, 2]);
     expect(h.save.skills.add.settled).toBe(true);
   });
 
@@ -152,5 +154,86 @@ describe('a session', () => {
     for (let i = 0; i < TRAIN_PAID + 1; i++) await runTraining(h.g, 'count');
     expect(h.stars).toEqual(Array(TRAIN_PAID).fill(1));
     expect(h.praised).toBe(TRAIN_PAID + 1);
+  });
+});
+
+describe('what a paid session pays besides its star (LEARN-32)', () => {
+  it('the customer\'s numbers: 4 tasks a session, 4 paid sessions a day', () => {
+    expect(TRAIN_TASKS).toBe(4);
+    expect(TRAIN_PAID).toBe(4);
+  });
+
+  it('the dots: before each task its number done, at the end all', async () => {
+    const h = host([]), seen: string[] = [];
+    await runTraining(h.g, 'add', { progress: (d, of) => seen.push(`${d}/${of}`) });
+    expect(seen).toEqual(['0/4', '1/4', '2/4', '3/4', '4/4']);
+  });
+
+  it('played to its end: the find she took, BOARD_GIVES of it, one stroke drawn; the cat\'s word of the end left to the choice', async () => {
+    const h = host([]), asked: (readonly CollectKind[])[] = [], said: boolean[] = [], drawn: boolean[] = [];
+    await runTraining(h.g, 'add', { offer: ['acorn', 'feather', 'mushroom'], pick: async (k) => { asked.push(k); return 'feather'; }, said: (a) => { said.push(a); }, drawn: (w) => { drawn.push(w); } });
+    expect(asked).toEqual([['acorn', 'feather', 'mushroom']]);
+    expect(h.save.stash?.feather).toBe(BOARD_GIVES);
+    expect(h.save.stash?.acorn).toBeUndefined();
+    expect(h.save.train?.drawn).toBe(1);
+    expect(drawn).toEqual([false]);
+    expect(said).toEqual([]);
+    expect(h.stars).toEqual([1]);
+  });
+
+  it('a day going on from yesterday: its word, then the choice', async () => {
+    const h = host([]), said: boolean[] = [];
+    h.save.train = { days: 1, last: '2000-01-01', paid: 1 };
+    const t = new Date(); t.setDate(t.getDate() - 1);
+    h.save.train.last = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+    await runTraining(h.g, 'add', { offer: ['acorn'], pick: async () => 'acorn', said: (a) => { said.push(a); } });
+    expect(said).toEqual([true]);
+    expect(h.save.stash?.acorn).toBe(BOARD_GIVES);
+  });
+
+  it('the last stroke of a picture: whole, the star dust paid', async () => {
+    const h = host([]), drawn: boolean[] = [];
+    h.save.train = { days: 0, last: '', paid: 0, drawn: STROKES - 1 };
+    await runTraining(h.g, 'add', { drawn: (w) => { drawn.push(w); } });
+    expect(drawn).toEqual([true]);
+    expect(h.save.stash?.stardust).toBe(PICTURE_DUST);
+    expect(h.save.train?.drawn).toBe(STROKES);
+  });
+
+  it('closed half way: no find, no stroke, nothing asked', async () => {
+    const h = host([{ solved: true, wrong: 0 }, { solved: false, wrong: 0 }]);
+    let asked = 0;
+    await runTraining(h.g, 'add', { offer: ['acorn'], pick: async () => { asked++; return 'acorn'; } });
+    expect(asked).toBe(0);
+    expect(h.save.stash).toBeUndefined();
+    expect(h.save.train?.drawn).toBeUndefined();
+  });
+
+  it('mistakes take nothing: a session of wrong answers gives the find and the stroke as a clean one', async () => {
+    const h = host(Array.from({ length: TRAIN_TASKS }, () => ({ solved: true, wrong: 3 })));
+    await runTraining(h.g, 'add', { offer: ['acorn'], pick: async () => 'acorn' });
+    expect(h.save.stash?.acorn).toBe(BOARD_GIVES);
+    expect(h.save.train?.drawn).toBe(1);
+  });
+
+  it('past the paid sessions: no choice, no stroke, the word of the end; the card knows before (trainPays)', async () => {
+    const h = host([]);
+    let asked = 0;
+    const said: boolean[] = [];
+    for (let i = 0; i < TRAIN_PAID; i++) await runTraining(h.g, 'add', { offer: ['acorn'], pick: async () => { asked++; return 'acorn'; } });
+    expect(trainPays(h.save)).toBe(false);
+    await runTraining(h.g, 'add', { offer: ['acorn'], pick: async () => { asked++; return 'acorn'; }, said: (a) => { said.push(a); } });
+    expect(asked).toBe(TRAIN_PAID);
+    expect(said).toEqual([false]);
+    expect(h.save.stash?.acorn).toBe(BOARD_GIVES * TRAIN_PAID);
+    expect(h.save.train?.drawn).toBe(TRAIN_PAID);
+  });
+
+  it('a new day keeps the strokes', () => {
+    const s: Pick<Save, 'train'> = { train: { days: 1, last: '2026-11-26', paid: 4, drawn: 7 } };
+    trainReward(s, '2026-11-27');
+    expect(s.train).toEqual({ days: 2, last: '2026-11-27', paid: 1, drawn: 7 });
+    trainReward(s, '2026-11-30');
+    expect(s.train?.drawn).toBe(7);
   });
 });

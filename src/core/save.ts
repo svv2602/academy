@@ -114,8 +114,10 @@ export interface Save {
   /**
    * The trainer of the hub (src/game/trainer.ts): `days` the days in a row she played a session to its end, `last` the
    * local date of the last one, `paid` the sessions of that day that paid their stars. Absent until the first session.
+   * `drawn` (LEARN-32, src/game/board-finds.ts): the strokes of the chalk pictures drawn so far; an optional field, no
+   * new version - absent is none drawn.
    */
-  train?: { days: number; last: string; paid: number };
+  train?: { days: number; last: string; paid: number; drawn?: number };
   /**
    * The pet walking after the heroine (PLAY-09): an id of src/game/pets.ts, null or absent = none. Which pets are found
    * is `pets` below (and, for a save written before it, the flag `pet` of each pet's own world).
@@ -492,8 +494,10 @@ function cleanOf(x: unknown): NonNullable<Save['clean']> {
 function trainOf(x: unknown): NonNullable<Save['train']> {
   const t = part(x);
   const last = typeof t.last === 'string' && DAY.test(t.last) ? t.last : '';
-  if (!last) return { days: 0, last: '', paid: 0 };
-  return { days: count(t.days) && t.days > 0 ? t.days : 1, last, paid: count(t.paid) ? t.paid : 0 };
+  // the strokes of the pictures (LEARN-32) stay whatever the date: a damaged count is none, absent stays absent
+  const drawn = t.drawn === undefined ? {} : { drawn: count(t.drawn) ? t.drawn : 0 };
+  if (!last) return { days: 0, last: '', paid: 0, ...drawn };
+  return { days: count(t.days) && t.days > 0 ? t.days : 1, last, paid: count(t.paid) ? t.paid : 0, ...drawn };
 }
 /** The days played as stored: a damaged count is 0 (1 when a last day is known), a damaged date is none. */
 function daysOf(x: unknown): NonNullable<Save['days']> {
