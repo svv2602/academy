@@ -774,9 +774,14 @@ export async function playWorld(h, o = {}) {
       } else if (st === 'again') {
         await again();
         // a task that opens where she goes (the sea's shell lock at the gate, WorldTask.endsInWorld): the action asks for
-        // it again, and the world's move (__game.cheat) brings her there
-        for (let i = 0; i < 3 && !(await gameUntil(() => !!window.__game.worldTask.state, null, REACTS)); i++) {
-          if (!(await g(() => window.__game.cheat()))) break;
+        // it again, and the world's move (__game.cheat) brings her there. Not while a talk holds her: the character says
+        // its words first (the owl's steps: a clip of 8 s), and the task opens after them - a move of the world then
+        // would solve it the moment it opened (CI 46450802478, d) "solved"). The look and the move are one call in the
+        // page: no frame between them in which the task could open.
+        for (let i = 0; i < 3 && !(await gameUntil(() => !!window.__game.worldTask.state, null, REACTS));) {
+          const how = await g(() => (window.__game.worldTask.state ? 'open' : window.__game.busy ? 'busy' : window.__game.cheat()));
+          if (how === 'open' || !how) break;
+          if (how === 'busy') await gameUntil(() => !!window.__game.worldTask.state || !window.__game.busy, null, PLAYS); else i++;
         }
         if (!(await gameUntil(() => !!window.__game.worldTask.state, null, STARTS))) fail(`world task: ${mode} ${name}: d) the action again did not open the task in ${STARTS} s of game time`);
         bad('d) opened again', openProblems(await worldState(), first.kind, middle));
