@@ -12,6 +12,10 @@ import { WORLD_OF_POTION } from './shop';
 import { exploreOf, halfExplored } from './explore';
 import { giveStardust } from './stardust';
 import type { ArtifactWorld } from './artifacts';
+import { strings as forestStrings } from '../worlds/forest/strings';
+import { strings as seaStrings } from '../worlds/sea/strings';
+import { strings as sweetStrings } from '../worlds/sweet/strings';
+import { strings as skyStrings } from '../worlds/sky/strings';
 
 const part = () => ({ quests: {}, final: false, starsTaken: [], flags: {} as Record<string, boolean>, pos: null });
 const open = (...ids: string[]): Save => { const s = defaultSave(); s.worlds = Object.fromEntries(ids.map((w) => [w, part()])) as never; return s; };
@@ -29,6 +33,16 @@ describe('who asks what', () => {
     }
     expect(askOf('forest')?.who).toBe('mudrena');
     expect(askBy('veterok')?.potion).toBe('light');
+  });
+
+  it('a hint exactly where its line is: the sky\'s has none (with the free pass she may come there before the Sweet Land)', () => {
+    const tables: Record<string, { table: { uk: object; ru: object } }> = { forest: forestStrings, sea: seaStrings, sweet: sweetStrings, sky: skyStrings };
+    for (const a of POTION_ASKS) {
+      const t = tables[a.world].table, key = `${a.who}_potion_hint`;
+      expect(key in t.uk, a.who).toBe(a.hint !== false);
+      expect(key in t.ru, a.who).toBe(a.hint !== false);
+    }
+    expect(askBy('veterok')?.hint).toBe(false);
   });
 
   it('off while the worlds\' potions wait for their places: no hint, no ask, no point', () => {

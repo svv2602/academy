@@ -1087,8 +1087,10 @@ export async function playWorld(h, o = {}) {
         if (a.stage === 'hint') {
           if ((await flags()).hint) fail(`${where}: hinted before she talked to it`);
           await g((w) => window.__game.talk(w), a.who);
-          if (!(await gameUntil((w) => window.__game.potions.flags(w).hint, a.who, REACTS))) fail(`${where}: its hint did not come in a talk after its chain`);
+          if (a.hints && !(await gameUntil((w) => window.__game.potions.flags(w).hint, a.who, REACTS))) fail(`${where}: its hint did not come in a talk after its chain`);
           await talkOn();
+          // one with no hint of its own (the sky's) says nothing of it, its talk as always
+          if (!a.hints && (await flags()).hint) fail(`${where}: it has no hint, but its hint is marked`);
           if ((await stage()) !== 'hint') fail(`${where}: a hint, then the stage moved on`);
           hinted = true;
           opened = await g((w) => window.__game.potions.openFor(w), worldId);
@@ -1112,7 +1114,7 @@ export async function playWorld(h, o = {}) {
           if (left !== 0) fail(`${where}: given, but the potion is still in her stock (${left})`);
           if (stars < 15) fail(`${where}: given, ${stars} stars (15 at least)`);
           if ((await stage()) !== 'given') fail(`${where}: given, the stage is not "given"`);
-          console.log(`ask: ${a.who}${hinted ? ` hinted at ${a.potion} (its world not open), then with ${opened.join(', ') || 'nothing'} open` : ''} asked it, «Обмін» -> «Віддати»: given, ${stars} stars`);
+          console.log(`ask: ${a.who}${hinted ? ` ${a.hints ? 'hinted at' : 'silent of (no hint of its own)'} ${a.potion} (its world not open), then with ${opened.join(', ') || 'nothing'} open` : ''} asked it, «Обмін» -> «Віддати»: given, ${stars} stars`);
         }
       } finally {
         if (opened.length) await g((ids) => window.__game.potions.close(ids), opened);

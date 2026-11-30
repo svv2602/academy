@@ -297,7 +297,7 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
      * or not (WORLD_POTIONS, on since every place is in); `stage(who)` - off, hint, ask or given; `flags(who)` - its
      * marks in the save of its world (hint, told, asked, given); `place(world)` - the place of its potion (its potion,
      * whether its recipe is shown, taken, acting, near, at its foot, where it is), null - none made; `ask(world)` - its
-     * resident's ask (who, the potion, the stage), null - none.
+     * resident's ask (who, the potion, whether it hints, the stage), null - none.
      */
     potions: {
       on(v: boolean) { WORLD_POTIONS.on = v; },
@@ -310,7 +310,7 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
         return p ? { potion, brewable, taken: p.taken(), acting: p.acting(), near: p.near(), around: p.around(), at: { x: p.at.x, y: p.at.y, z: p.at.z } } : null;
       },
       /** The ask of `world`'s resident: who asks, the potion, its stage - null, none there. */
-      ask: (world: string) => { const a = askOf(world); return a ? { who: a.who, potion: a.potion, stage: askStage(g.save, a) } : null; },
+      ask: (world: string) => { const a = askOf(world); return a ? { who: a.who, potion: a.potion, hints: a.hint !== false, stage: askStage(g.save, a) } : null; },
       /**
        * The walkthrough's lever for the ask (never the game's): `openFor(world)` gives the save an empty part of every
        * world its resident's potion needs and has not (its recipe shown: the ask instead of the hint), returns their ids;

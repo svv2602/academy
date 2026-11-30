@@ -157,7 +157,7 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         // a resident's ask of a potion (src/game/potion-ask.ts): while its world is not open, the hint once (a promise in
         // the book); once it can be brewed, the ask - in the choice, before a trade of today
         const pa = !tradeHold.held ? askBy(q.id) : undefined, stage = pa && pa.world === g.world.id ? askStage(save, pa) : 'off';
-        if (pa && stage === 'hint' && ws.flags[`potion_hint_${q.id}`] !== true) { markHint(ws, pa); persist(); await line(`${q.id}_potion_hint` as SpokenKey, 'story', 0, q.emoji); }
+        if (pa && stage === 'hint' && pa.hint !== false && ws.flags[`potion_hint_${q.id}`] !== true) { markHint(ws, pa); persist(); await line(`${q.id}_potion_hint` as SpokenKey, 'story', 0, q.emoji); }
         // a trade asked today (PLAY-28): the choice first - play, trade or goodbye; without an ask, as it always was
         const offer = trades?.[q.id] && !tradeHold.held ? todayOffer(save, ws, q.id, trades[q.id], dailyDay()) : null;
         if (offer || stage === 'ask') {
