@@ -184,3 +184,52 @@ describe('a character\'s own lines (CharacterDef asks, thanks, again)', () => {
     expect(said.filter((s) => s.startsWith('crab_again') || s.startsWith('npc_again'))).toEqual(['crab_again_1 🦀', 'crab_again_2 🦀', 'crab_again_1 🦀']);
   });
 });
+
+/** A resident's finds for a game again (PLAY-40): one of its world's kinds, the one she has fewest of, into the stash. */
+describe('a resident pays with finds for a game again (PLAY-40)', () => {
+  const CRAB = { id: 'crab', emoji: '🦀', x: 0, z: 0, heading: 0, steps: ['compare'], shard: '#fff' } as unknown as CharacterDef;
+  const SEA = {
+    id: 'sea', daily: { places: [{ x: 0, z: 0 }] },
+    collect: { items: [...Array(6).fill({ kind: 'shell' }), ...Array(6).fill({ kind: 'coral' })] },
+  };
+  function talker(world: unknown, wrong = 0) {
+    const save = defaultSave(), ws = defaultWorld(), said: string[] = [], stars: number[] = [];
+    ws.quests.crab = 1;                                    // its chain done: a game again
+    const g = {
+      save, ws, world, plan: {}, rng: () => 0.5,
+      hero: { root: new THREE.Object3D(), play: () => {} }, cat: { play: () => {} }, cam: {}, sparks: { burst: () => {} },
+      persist: () => {}, refreshHud: () => {}, addStars: (n: number) => { stars.push(n); }, above: () => new THREE.Vector3(),
+      fault: () => {}, praise: () => Promise.resolve(), task: () => Promise.resolve({ solved: true, wrong }), hooksFor: () => ({}),
+      speech: { line: (k: string) => { said.push(k); return Promise.resolve(); } },
+    } as unknown as Game;
+    const d = createDialogue(g, {} as never, { characters: [CRAB], lines: { partGiven: 'npc_next', allParts: 'all_parts', partTitle: 'go_next', partText: 'go_next' } as never, tasks: {} });
+    const npc = { def: CRAB, actor: { has: () => false }, pos: new THREE.Vector3() } as unknown as Npc;
+    return { save, said, stars, talk: () => d.talk(npc) };
+  }
+
+  it('the game solved: its star and a find of its world she has fewest of, the cat says so; the same with mistakes', async () => {
+    const t = talker(SEA);
+    t.save.stash = { shell: 2 };
+    await t.talk();
+    expect(t.stars).toEqual([1]);
+    expect(t.save.stash).toEqual({ shell: 2, coral: 1 });
+    expect(t.said.filter((k) => k === 'npc_finds')).toHaveLength(1);
+    await t.talk();
+    expect(t.save.stash).toEqual({ shell: 2, coral: 2 });
+    await t.talk();
+    expect(t.save.stash).toEqual({ shell: 3, coral: 2 });          // a tie keeps the order of the world's kinds
+    const wrong = talker(SEA, 3);
+    await wrong.talk();
+    expect(wrong.save.stash).toEqual({ shell: 1 });
+  });
+
+  it('none in a world that lays no finds out by the day (the hub), none in a world without finds', async () => {
+    const hub = talker({ id: 'hub', collect: { items: Array(6).fill({ kind: 'treefeather' }) } });
+    await hub.talk();
+    expect(hub.save.stash).toBeUndefined();
+    expect(hub.said).not.toContain('npc_finds');
+    const none = talker({ id: 'x' });
+    await none.talk();
+    expect(none.save.stash).toBeUndefined();
+  });
+});
