@@ -42,6 +42,12 @@ export function pathPuffs(): THREE.Vector3[] {
   return out;
 }
 
+/** Where she stands at its foot (the walkthrough's item, src/game/potion-item.ts): on the stargazer's island, at its edge toward the islet. */
+export function pathFoot() {
+  const w = POTION_WAY, len = Math.hypot(w.to.x - w.from.x, w.to.z - w.from.z), t = w.from.r - 2.4;
+  return { x: w.from.x + ((w.to.x - w.from.x) / len) * t, z: w.from.z + ((w.to.z - w.from.z) / len) * t };
+}
+
 export interface SkyPotion {
   readonly place: PotionPlace;
   update(dt: number, time: number, canMove: boolean): void;

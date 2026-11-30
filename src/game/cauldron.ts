@@ -45,9 +45,10 @@ export const RECIPES: readonly Recipe[] = [
 
 /**
  * The potions of the worlds wait for their places (the lead, 2026-11-29: a potion that promises a place the world has
- * not yet must not show): off - their recipes are never shown, the residents never ask them. On once every place is in.
+ * not yet must not show): off - their recipes are never shown, the residents never ask them. On since every place is
+ * in (forest, sea, Sweet Land, sky: 2026-11-30); off again only for a check of the game without them.
  */
-export const WORLD_POTIONS = { on: false };
+export const WORLD_POTIONS = { on: true };
 const hidden = (r: Recipe) => !WORLD_POTIONS.on && (WORLD_POTION_IDS as readonly string[]).includes(r.gives);
 
 /** The kinds a recipe asks, in its order. */

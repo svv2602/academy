@@ -36,7 +36,7 @@ describe('the description of a world as the pass reads it (ARCH-16)', () => {
     const union = (re) => re.exec(src)[1].split('|').map((k) => k.trim().replace(/'/g, ''));
     expect([...ALL_KINDS].sort()).toEqual(union(/export type WorldItemKind = ([^;]+);/).sort());
     expect(ALL_KINDS).toEqual([...ITEM_KINDS, ...OPTIONAL_KINDS]);
-    expect(OPTIONAL_KINDS).toEqual(['easel']);
+    expect(OPTIONAL_KINDS).toEqual(['easel', 'potion']);
     expect([...HOWS].sort()).toEqual(union(/\n {2}how: ([^;]+);/).sort());
     expect(ONE_OF_EACH).toEqual({ chain: 1, secret: 1, part: 1, scene: 1, flyover: 1, pet: 1, finale: 1 });
   });

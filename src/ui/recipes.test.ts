@@ -65,7 +65,7 @@ describe('the page «Рецепти» of the book', () => {
 });
 
 describe('the promises and the ask of a potion (part C2 of the cauldron)', () => {
-  afterEach(() => { WORLD_POTIONS.on = false; });
+  afterEach(() => { WORLD_POTIONS.on = true; });
 
   it('a resident that hinted at a potion of a world not open: its picture over the potion\'s silhouette, after the recipes', () => {
     WORLD_POTIONS.on = true;

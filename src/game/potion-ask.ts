@@ -24,13 +24,18 @@ export interface PotionAsk {
   readonly potion: WorldPotionId;
   /** Its picture (its world's voices.ts): the book's promise shows it, the world's code not loaded. */
   readonly emoji: string;
+  /**
+   * false - no hint of its own (the sky's: its potion's world comes before it, open on the way - but not with the free
+   * pass of the arches, «Керування»): while it cannot be brewed it says nothing of it, no promise.
+   */
+  readonly hint?: false;
 }
 
 export const POTION_ASKS: readonly PotionAsk[] = [
   { who: 'mudrena', world: 'forest', potion: 'bubbles', emoji: '🦉' },
   { who: 'kleshnya', world: 'sea', potion: 'light', emoji: '🦀' },
   { who: 'pastila', world: 'sweet', potion: 'cloud', emoji: '🧁' },
-  { who: 'veterok', world: 'sky', potion: 'light', emoji: '🧭' },
+  { who: 'veterok', world: 'sky', potion: 'light', emoji: '🧭', hint: false },
 ];
 
 /** Stars of a potion given (a literal at `addStars`, as src/game/no-penalties.test.ts reads the rewards). */

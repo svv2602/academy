@@ -38,7 +38,8 @@ import { SEA_STORIES } from './story';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { TRADES } from './trade';
 import { CHEST_FLAG, SEA_SECRETS, SECRET_HOW, createSeaSecrets } from './secrets';
-import { createSeaPotion } from './potion';
+import { createSeaPotion, deepFoot } from './potion';
+import { potionItems } from '../../game/potion-item';
 
 /**
  * The Underwater Kingdom (WORLD-03), its grey build (WORLD-12): the map of docs/worlds/world-3.md in simple shapes at
@@ -352,7 +353,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   const sceneOn = (id: string) => () => story.active && story.id === id;
   const introItem = marked(ws, { kind: 'scene', id: 'story_intro', how: 'tap', active: sceneOn('story_intro') });
   const pearlStoryItem = marked(ws, { kind: 'scene', id: 'story_pearl', how: 'tap', after: [FINALE], active: sceneOn('story_pearl') });
-  const own: readonly WorldItem[] = [introItem, tourItem, ...pearlItems, ...secretItems, finaleItem, pearlStoryItem];
+  const own: readonly WorldItem[] = [introItem, tourItem, ...pearlItems, ...secretItems, finaleItem, pearlStoryItem, ...potionItems(ws, 'sea', deepFoot())];
   const restore = () => playScene(stage, 'sea finale', async () => {
     finaleOn = true;
     g.cam.focus = g.above(throne, 2);

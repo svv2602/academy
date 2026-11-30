@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { WORLD_POTIONS } from './cauldron';
-import { askBy, askStage } from './potion-ask';
+import { RECIPES, WORLD_POTIONS, kindsOfRecipe, shownRecipes } from './cauldron';
+import { COLLECT_KINDS } from './collections';
+import { askBy, askOf, askStage } from './potion-ask';
 import { potionPlaces } from './potion-place';
 import { clipFor, dropped, inTask, musicPlaying, speaking, voiceLog } from '../core/audio';
 import { shardsSettled } from './dialogue';
@@ -10,7 +11,7 @@ import { uTime } from '../core/materials';
 import { cheatTask, runTask, type TaskResult } from './taskviews/panel';
 import { dealState } from './deal';
 import { PET_GEAR, wearPetGear, type PetGearId, type PetWearer } from './petgear';
-import { dealOf } from './shop';
+import { WORLD_OF_POTION, dealOf } from './shop';
 import type { TaskType } from './tasks/types';
 import { worldTaskDoor, worldTaskOf } from './worldtasks/core';
 import { blockersOf } from './worldtasks/blockers';
@@ -293,14 +294,37 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
     },
     /**
      * The potions of the worlds and the residents' asks (part C2 of the cauldron, src/game/potion-ask.ts): `on(v)` - shown
-     * or not (WORLD_POTIONS, off until every place is in); `stage(who)` - off, hint, ask or given; `flags(who)` - its
-     * marks in the save of its world (hint, told, asked, given).
+     * or not (WORLD_POTIONS, on since every place is in); `stage(who)` - off, hint, ask or given; `flags(who)` - its
+     * marks in the save of its world (hint, told, asked, given); `place(world)` - the place of its potion (its potion,
+     * whether its recipe is shown, taken, acting, near, at its foot, where it is), null - none made; `ask(world)` - its
+     * resident's ask (who, the potion, whether it hints, the stage), null - none.
      */
     potions: {
       on(v: boolean) { WORLD_POTIONS.on = v; },
       get isOn() { return WORLD_POTIONS.on; },
       stage: (who: string) => { const a = askBy(who); return a ? askStage(g.save, a) : null; },
-      place: (world: string) => { const p = potionPlaces.get(world); return p ? { taken: p.taken(), acting: p.acting(), near: p.near(), at: { x: p.at.x, y: p.at.y, z: p.at.z } } : null; },
+      place: (world: string) => {
+        const p = potionPlaces.get(world), potion = Object.entries(WORLD_OF_POTION).find(([, w]) => w === world)?.[0] ?? null;
+        // brewable: its recipe shown (every kind of it from a world open) - only then the cat tells of it
+        const brewable = shownRecipes(g.save).some((r) => r.gives === potion);
+        return p ? { potion, brewable, taken: p.taken(), acting: p.acting(), near: p.near(), around: p.around(), at: { x: p.at.x, y: p.at.y, z: p.at.z } } : null;
+      },
+      /** The ask of `world`'s resident: who asks, the potion, its stage - null, none there. */
+      ask: (world: string) => { const a = askOf(world); return a ? { who: a.who, potion: a.potion, hints: a.hint !== false, stage: askStage(g.save, a) } : null; },
+      /**
+       * The walkthrough's lever for the ask (never the game's): `openFor(world)` gives the save an empty part of every
+       * world its resident's potion needs and has not (its recipe shown: the ask instead of the hint), returns their ids;
+       * `close(ids)` takes those parts away again. Both store the save.
+       */
+      openFor: (world: string) => {
+        const a = askOf(world), r = a && RECIPES.find((x) => x.gives === a.potion);
+        if (!r) return [];
+        const ids = [...new Set(kindsOfRecipe(r).map((k) => COLLECT_KINDS[k].world))].filter((id) => id !== 'any' && !g.save.worlds[id]);
+        for (const id of ids) g.save.worlds[id] = { quests: {}, final: false, starsTaken: [], flags: {}, pos: null };
+        g.persist();
+        return ids;
+      },
+      close: (ids: string[]) => { for (const id of ids) delete g.save.worlds[id]; g.persist(); },
       flags: (who: string) => { const a = askBy(who), f = (a && g.save.worlds[a.world]?.flags) || {}; return Object.fromEntries(['hint', 'told', 'asked', 'given'].map((k) => [k, f[`potion_${k}_${who}`] === true])); },
     },
     /**

@@ -35,7 +35,8 @@ import { buildGround, colliders, ground } from './terrain';
 import { createSweetCreatures } from './creatures';
 import { createSweetMagic } from './magic';
 import { CAVE_FLAG, CHEST_FLAG, ROOM_FLAG, SECRET_HOW, SWEET_SECRETS, createSweetSecrets } from './secrets';
-import { createSweetPotion } from './potion';
+import { createSweetPotion, cakeFoot } from './potion';
+import { potionItems } from '../../game/potion-item';
 import { caveOf, createChocoCave } from './cave';
 import { createSweetRoom, roomOf } from './room';
 import { TRADES } from './trade';
@@ -323,7 +324,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
   const sceneOn = (id: string) => () => story.active && story.id === id;
   const introItem = marked(ws, { kind: 'scene', id: 'story_intro', how: 'tap', active: sceneOn('story_intro') });
   const rubyStoryItem = marked(ws, { kind: 'scene', id: 'story_ruby', how: 'tap', after: [FINALE], active: sceneOn('story_ruby') });
-  const own: readonly WorldItem[] = [introItem, tourItem, ...rubyItems, ...secretItems, finaleItem, rubyStoryItem];
+  const own: readonly WorldItem[] = [introItem, tourItem, ...rubyItems, ...secretItems, finaleItem, rubyStoryItem, ...potionItems(ws, 'sweet', cakeFoot())];
   const CONFETTI = ['#ff8fb1', '#ffd84a', '#7bd36a', '#a8e4ff', '#ffffff'];
   const restore = () => playScene(stage, 'sweet finale', async () => {
     finaleOn = true;

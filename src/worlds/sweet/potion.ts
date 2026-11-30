@@ -52,6 +52,12 @@ function lollipopGeometry(): THREE.BufferGeometry {
   return mergeGeometries(parts.map((p) => { for (const k of Object.keys(p.attributes)) if (!['position', 'normal', 'color'].includes(k)) p.deleteAttribute(k); return p; }))!;
 }
 
+/** Where she stands at its foot (the walkthrough's item, src/game/potion-item.ts): before the cake on the lollipop's side. */
+export function cakeFoot() {
+  const l = cakeTops().lolly, dx = l.x - CAKE.x, dz = l.z - CAKE.z, d = Math.hypot(dx, dz) || 1, out = CAKE.tiers[0].r + 1.6;
+  return { x: CAKE.x + (dx / d) * out + 1.5, z: CAKE.z + (dz / d) * out };
+}
+
 export interface SweetPotion {
   readonly place: PotionPlace;
   update(dt: number, time: number, canMove: boolean): void;

@@ -1,5 +1,6 @@
 import { TRADES } from './trade';
-import { BURROW, GATHER_R, LIT, SHOW_R, TAKE_R as BURROW_R, createBurrow } from './burrow';
+import { BURROW, GATHER_R, LIT, SHOW_R, TAKE_R as BURROW_R, burrowFoot, createBurrow } from './burrow';
+import { potionItems } from '../../game/potion-item';
 import { createPotionPlace } from '../../game/potion-place';
 import { WORLD_POTIONS } from '../../game/cauldron';
 import { addToStash } from '../../game/stash';
@@ -372,7 +373,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   const sceneOn = (id: string) => () => story.active && story.id === id;
   const introItem = marked(ws, { kind: 'scene', id: 'story_intro', how: 'tap', active: sceneOn('story_intro') });
   const emeraldItem = marked(ws, { kind: 'scene', id: 'story_emerald', how: 'tap', after: [FINALE], active: sceneOn('story_emerald') });
-  const own: readonly WorldItem[] = [introItem, tourItem, ...leafItems, ...secretItems, finaleItem, emeraldItem];
+  const own: readonly WorldItem[] = [introItem, tourItem, ...leafItems, ...secretItems, finaleItem, emeraldItem, ...potionItems(ws, 'forest', burrowFoot())];
   const restore = () => playScene(stage, 'forest finale', async () => {
     finaleOn = true;
     g.cam.focus = g.above(altar, 2);

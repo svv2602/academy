@@ -60,6 +60,12 @@ export function deepLiftAt(t: number, from: THREE.Vector3, out = new THREE.Vecto
   return out.set(from.x + (lx - from.x) * over, from.y + (d.top + SWIM - from.y) * up, from.z + (lz - from.z) * over);
 }
 
+/** Where she stands at its foot (the walkthrough's item, src/game/potion-item.ts): under the arch, off its legs. */
+export function deepFoot() {
+  const d = deepOf(), yaw = 0.6;     // the arch's legs lie along (cos yaw, -sin yaw) (./landmarks.ts trenchArch)
+  return { x: d.x + Math.sin(yaw) * 2.5, z: d.z + Math.cos(yaw) * 2.5 };
+}
+
 export interface SeaPotion {
   readonly place: PotionPlace;
   /** Whether the bubble is carrying her now. */

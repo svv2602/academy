@@ -32,9 +32,10 @@ describe('which recipes she sees', () => {
 
   it('the potions of the worlds (part C2): hidden until their places are in; then each once its worlds are open', () => {
     const all = ['fairy', 'hub', 'forest', 'sea', 'sweet', 'sky'];
-    expect(WORLD_POTIONS.on).toBe(false);
-    expect(shownRecipes(save(all)).map((r) => r.id)).toEqual(['speed', 'jump', 'glow', 'funny', 'compass', 'rainbow']);
-    WORLD_POTIONS.on = true;
+    // on since every place is in (2026-11-30); off - the game as before them
+    expect(WORLD_POTIONS.on).toBe(true);
+    WORLD_POTIONS.on = false;
+    try { expect(shownRecipes(save(all)).map((r) => r.id)).toEqual(['speed', 'jump', 'glow', 'funny', 'compass', 'rainbow']); } finally { WORLD_POTIONS.on = true; }
     try {
       expect(shownRecipes(save(['fairy', 'hub', 'forest'])).map((r) => r.id)).toContain('firefly');
       expect(shownRecipes(save(['fairy', 'hub', 'forest'])).map((r) => r.id)).not.toContain('bubbles');   // the sea not open
@@ -47,7 +48,7 @@ describe('which recipes she sees', () => {
         expect(r.need.stardust).toBe(1);
         expect(SUPPLIES.map((x) => x.id)).not.toContain(id);
       }
-    } finally { WORLD_POTIONS.on = false; }
+    } finally { WORLD_POTIONS.on = true; }
   });
 });
 
