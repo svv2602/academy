@@ -4,6 +4,7 @@ import { applyControls } from '../core/tuning';
 import { clearSave } from '../core/save';
 import '../ui/session';   // PLAY-20: the cat's offer of a break joins the stop points (its card and the sleeping cat)
 import { initShop } from '../ui/shop';
+import { WORLDS } from '../worlds';
 import { wearPetGear, type PetGearId } from './petgear';
 import { achState } from '../ui/achieve';
 import { el, initBook } from '../ui/ui';
@@ -116,6 +117,7 @@ export function initStartScreen(g: Game, o: {
   // The shop and the fitting room (PLAY-04, PLAY-05): what she wears is the save's from the first frame on.
   const openShop = initShop(save, o.gear, {
     persist, refreshHud, applyLook: o.applyLook,
+    findWorlds: WORLDS,      // which finds she found once: the shop's tab of the finds (PLAY-40)
     // the things of the cat and the fawn (src/game/petgear.ts), hung under their bones
     wearPet: (pet, id) => wearPetGear(g.petGear, pet, id as PetGearId | null),
     // The cat's line of the game gives way to the shop's own (the card would cover its bubble).

@@ -1516,9 +1516,11 @@ try {
         const look = () => {
           const n = __game.save.stars;
           // The one way down: a purchase the walkthrough announced (window.__stars.buy), exactly its price, the thing in
-          // the save's purchases (a potion: its stock as announced), stored at once (PLAY-04). Any other drop is an error.
+          // the save's purchases (a potion: its stock as announced; a find, PLAY-40: the stash as announced), stored at once
+          // (PLAY-04). Any other drop is an error.
           const b = w.buy, kept = n !== w.last ? JSON.parse(localStorage.getItem('amw-save') || '{}') : null;
-          const got = b && (b.stock === undefined ? __game.save.owned.includes(b.id) && kept.owned?.includes(b.id)
+          const got = b && (b.stash !== undefined ? __game.save.stash?.[b.id] === b.stash && kept.stash?.[b.id] === b.stash
+            : b.stock === undefined ? __game.save.owned.includes(b.id) && kept.owned?.includes(b.id)
             : __game.save.supplies?.[b.id] === b.stock && kept.supplies?.[b.id] === b.stock);
           if (n < w.last && b && w.last - n === b.price && got && kept.stars === n) { w.bought.push(`${b.id} ${w.last} -> ${n}`); w.buy = null; }
           else if (n < w.last) w.drops.push(`${w.last} -> ${n}`);
@@ -3654,6 +3656,61 @@ try {
         const off = await st();
         if (Object.keys(off.effects).length || off.speed !== base.speed || off.jump !== base.jump || off.camDist !== base.camDist || Math.abs(off.scale - 1) > 0.001 || off.halo !== false) fail(`after the end: ${JSON.stringify(off)}, before: speed ${base.speed}, jump ${base.jump}, camera ${base.camDist}`);
         console.log(`potions: bought ${buys.length} for ${base.stars - bought.stars} stars, drunk four by one tap each (speed x1.5, jump x1.41, the halo, ${size === 0.5 ? 'tiny' : 'a giant'}), the time stood while the shop was open, stored, ended as before; the compass dimmed and kept`);
+      }
+
+      // ---- the shop's finds (PLAY-40): the tab once she has found one, the cat's word once a day, 3 ⭐ each, 5 a day ----
+      if (has('finds-shop')) {
+        const fail = (what) => { throw new Error(`finds-shop: ${what}`); };
+        const tap = (sel) => tapOn(sel).catch((e) => fail(`${sel} cannot be pressed: ${why(e)}`));
+        const press1 = async (sel) => { if (!(await g((s) => { const e = document.querySelector(s); e?.click(); return !!e; }, sel))) fail(`no ${sel} to press`); await framesDrawn(1); };
+        const st = () => g(() => ({ stars: __game.save.stars, stash: { ...(__game.save.stash ?? {}) }, buy: __game.save.findBuy ?? null, found: [...(__game.save.worlds.fairy?.found ?? [])],
+          tabs: [...document.querySelectorAll('#shopTabs [data-tab]')].map((b) => b.dataset.tab), say: document.querySelector('#shopSay')?.dataset.key ?? null,
+          act: document.querySelector('#shopAct')?.textContent ?? '' }));
+        // a day of its own; one mushroom found (the first find of the fairies' list) and the stars for five
+        const day = '2031-03-03';
+        await g((d) => {
+          __game.trade.day(d);
+          const ws = __game.save.worlds.fairy;
+          if (!(ws.found ?? []).length) ws.found = [0];
+          __game.save.stars += 20;
+          localStorage.setItem('amw-save', JSON.stringify(__game.save));
+        }, day);
+        await calm();
+        const kind = await g(() => __game.collect.items.find((i) => i.id === __game.save.worlds.fairy.found[0])?.kind);
+        if (!kind) fail('no find of the fairies found to sell');
+        await page.click('#btnBook'); await calm(); await tap('#btnShop'); await calm();
+        if (!(await st()).tabs.includes('finds')) fail(`no tab of the finds with a find found: ${(await st()).tabs.join(', ')}`);
+        await tap('#shopTabs [data-tab=finds]'); await calm();
+        const opened = await st();
+        if (opened.say !== 'shop_finds_hi') fail(`the cat did not tell of the tab (it says ${opened.say})`);
+        const tiles = await g(() => [...document.querySelectorAll('#shopItems [data-id]')].map((b) => b.dataset.id));
+        if (!tiles.includes(kind) || tiles.includes('piece')) fail(`the tiles ${tiles.join(', ')}: expected ${kind}, never a piece`);
+        await tap(`#shopItems [data-id=${kind}]`); await calm();
+        for (let n = 0; n < 5; n++) {
+          const before = await st();
+          const label = await page.textContent('#shopBuy').catch(() => '');
+          if (!label.includes('3 ⭐')) fail(`the button under ${kind} with ${before.stars} stars: "${label}"`);
+          const have = before.stash[kind] ?? 0;
+          await g((it) => { window.__stars.buy = it; }, { id: kind, price: 3, stash: have + 1 });
+          if (n === 0) { await tap('#shopBuy'); await calm(); } else await press1('#shopBuy');
+          const after = await st();
+          if (after.stars !== before.stars - 3 || (after.stash[kind] ?? 0) !== have + 1) fail(`buying ${kind}: ${before.stars} -> ${after.stars} stars, the stash ${have} -> ${after.stash[kind]}`);
+          if (after.buy?.day !== day || after.buy?.n !== n + 1) fail(`the day's count after ${n + 1}: ${JSON.stringify(after.buy)}`);
+          if (after.found.join() !== before.found.join()) fail('a find bought went into the book');
+          await gameFor(() => !window.__stars.buy, null, 10).catch(() => fail(`the watch of the stars did not see the purchase of ${kind}`));
+        }
+        const done = await st();
+        if (done.say !== 'shop_finds_limit') fail(`after the fifth the cat says ${done.say}`);
+        if (await g(() => !!document.querySelector('#shopBuy'))) fail('a sixth may be bought the same day');
+        await shot('shop-finds');
+        await tap('#shopDone'); await calm();
+        // the tab again the same day: the cat says nothing new of it
+        await page.click('#btnBook'); await calm(); await tap('#btnShop'); await calm();
+        await tap('#shopTabs [data-tab=finds]'); await calm();
+        if ((await st()).say === 'shop_finds_hi') fail('the cat told of the tab twice a day');
+        await tap('#shopDone'); await calm();
+        await g(() => { __game.trade.day(null); });
+        await calm();
       }
       // ---- the helpers of a task (decision of 2026-11-19, src/game/helpers.ts) ----
       // Bought on the tab of the potions; in a task of counting on level 2 (opened by __game.task) the owl says the

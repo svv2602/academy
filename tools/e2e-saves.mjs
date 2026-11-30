@@ -40,6 +40,7 @@ export const BLOCKS = [
   'context-loss',   // the picture lost: the game stands and goes on when it is back; not back in 10 s - saved, then "reload"
   'shop',           // the shop and the fitting room (PLAY-04, PLAY-05)
   'potions',        // the potions and the compass: bought, drunk by one tap, the time stands with the game, the end
+  'finds-shop',     // the shop's finds (PLAY-40): the tab once a find is found, the cat's word once a day, 3 ⭐ each, 5 a day
   'helpers',        // the helpers of a task: the owl's first rung at once, the abacus's ten frames, spent and counted
   'diff',           // find the differences (LEARN-18): two pictures drawn, a miss counts nothing, every difference found by a real touch, no leak
   'puzzle',         // the puzzle (LEARN-19): the pieces show the picture, a wrong drop goes back, turned by touches, every piece dragged for real onto its cell, no leak
@@ -160,7 +161,7 @@ export const GROUPS = {
   // free pass, the achievements), so no block after it reads what it did.
   shop: {
     save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
-    friends: [], blocks: ['doze', 'heroine', 'book', 'shop', 'potions', 'deal', 'pet-gear', 'shop-sign', 'achievements', 'break', 'welcome', 'leave', 'looks'], ach: [...ACH_BASE, 'first_artifact'],
+    friends: [], blocks: ['doze', 'heroine', 'book', 'shop', 'potions', 'finds-shop', 'deal', 'pet-gear', 'shop-sign', 'achievements', 'break', 'welcome', 'leave', 'looks'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // the helpers of a task, the differences, the puzzle and the trades of the characters: a piece of their own from the
   // shop's save (2026-11-21: with them the shop's piece on desktop was killed at its 1350 s - the puzzle alone took 560 s

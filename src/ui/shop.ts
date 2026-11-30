@@ -19,6 +19,11 @@ import { GEAR, type Gear, type GearId } from '../game/gear';
 import { LOOKS, applyLook as putOnLook, lookOf } from '../game/looks';
 import { CATALOG, PET_ITEMS, PET_WEARERS, STOCK_MAX, SUPPLIES, buy, canBuy, dealOf, equip, equipPet, has, item, itemState, petItem, petItemState, petOpen, petWorn, priceOf, stock, type PetWearer, type Slot, type SupplyId } from '../game/shop';
 import { dealDay } from '../game/deal';
+import { dailyDay } from '../game/daily-find';
+import { FIND_PRICE, buyFind, cannotBuyFind, findsForSale, leftToday, markFindsSaid, findsSaid, type FindWorlds } from '../game/findshop';
+import { inStash } from '../game/stash';
+import type { CollectKind } from '../game/collections';
+import { findIcon } from './finds';
 import { SUPPLY_LOOK } from './supplies';
 import { t, tf, voiceText, type Key, type SpokenKey } from './strings';
 import { DRESS, HAIR } from './ui';
@@ -28,11 +33,13 @@ const $ = (id: string) => document.getElementById(id) as HTMLElement;
 /** The free colours of the wings; the first is the one the petals always had (save.ts WING_COLOR). */
 export const WING_COLORS = ['#d8f6ff', '#ffd1ec', '#e6d4ff', '#fff3b8', '#c9ffe0'];
 const SLOTS: readonly Slot[] = ['head', 'wand', 'wings', 'trail'];
-type Tab = 'dress' | 'hair' | Slot | PetWearer | 'potions';
+type Tab = 'dress' | 'hair' | Slot | PetWearer | 'potions' | 'finds';
 const TABS: readonly { id: Tab; icon: string }[] = [
   { id: 'dress', icon: '👗' }, { id: 'hair', icon: '💇' }, { id: 'wings', icon: '🪽' },
   { id: 'head', icon: '👑' }, { id: 'wand', icon: '🪄' }, { id: 'trail', icon: '✨' },
   { id: 'cat', icon: '🐱' }, { id: 'fawn', icon: '🦌' }, { id: 'owlet', icon: '🦉' }, { id: 'bulchik', icon: '🐲' }, { id: 'potions', icon: '🧪' },
+  // the finds she found once (PLAY-40, src/game/findshop.ts): shown once she has found one
+  { id: 'finds', icon: '🧺' },
 ];
 /** The picture of each thing on its tile; `none` is the empty slot (no hat, no wand, no wings, no sparkles). */
 export const ICON: Record<string, string> = {
@@ -62,6 +69,8 @@ export interface ShopHooks {
   closeup(dist: number | null): void;
   /** Shows a thing on a pet (null: none; src/game/petgear.ts wearPetGear). */
   wearPet?(pet: PetWearer, id: string | null): void;
+  /** The worlds as the registry knows them (src/worlds/index.ts WORLDS): which finds she found once (PLAY-40). */
+  findWorlds?: FindWorlds;
 }
 
 let opener: (() => void) | null = null;
@@ -106,6 +115,9 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): () => void {
   let peek: string | null = null;
   /** The potion picked on its tab: its button buys one. */
   let potion: SupplyId | null = null;
+  /** The find picked on its tab (PLAY-40): its button buys one. */
+  let find: CollectKind | null = null;
+  const forSale = () => findsForSale(save, hooks.findWorlds ?? []);
   /** What each pet tries on and is not bought (undefined: the save's own). */
   let petTrial: Partial<Record<PetWearer, string>> = {};
 
@@ -168,6 +180,43 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): () => void {
     b.id = 'shopBuy'; b.dataset.id = id;
     b.textContent = st.short > 0 ? tf('shop_short', { n: st.short }) : tf('shop_buy', { n: st.price });
     act.appendChild(b);
+  }
+
+  /**
+   * The tab of the finds (PLAY-40): a tile per kind she found once (its price, how many she has); the one picked has its
+   * "buy" button and how many more may be bought today. The cat tells of the tab once a day, and of the day's end.
+   */
+  function renderFinds() {
+    const day = dailyDay(), kinds = forSale();
+    const row = document.createElement('div');
+    row.className = 'tiles';
+    for (const k of kinds) {
+      const n = inStash(save, k);
+      const b = button('tile' + (find === k ? ' sel' : ''), `<span class="ic">${findIcon(k)}</span><span class="cap">${FIND_PRICE} ⭐${n > 0 ? ` · ${tf('shop_stock', { n })}` : ''}</span>`, () => { find = k; render(); });
+      b.dataset.id = k;
+      row.appendChild(b);
+    }
+    items.appendChild(row);
+    act.innerHTML = '';
+    const left = leftToday(save, day);
+    if (left <= 0) { act.textContent = t('shop_finds_limit'); return; }
+    if (!find) { act.textContent = tf('shop_finds_left', { n: left }); return; }
+    const kind = find, why = cannotBuyFind(save, kind, day);
+    if (why === 'full') { act.textContent = tf('shop_stock', { n: inStash(save, kind) }); return; }
+    const short = Math.max(0, FIND_PRICE - save.stars);
+    const b = button('big small' + (short > 0 ? ' short' : ''), '', () => {
+      if (!buyFind(save, hooks.findWorlds ?? [], kind, dailyDay())) speak(cannotBuyFind(save, kind, dailyDay()) === 'day' ? 'shop_finds_limit' : 'shop_more');
+      else {
+        hooks.persist(); hooks.refreshHud(); sfx('chime');
+        if (leftToday(save, dailyDay()) <= 0) speak('shop_finds_limit');
+      }
+      render();
+    });
+    b.id = 'shopBuy'; b.dataset.id = kind;
+    b.textContent = short > 0 ? tf('shop_short', { n: short }) : tf('shop_buy', { n: FIND_PRICE });
+    const note = document.createElement('span');
+    note.className = 'finds-left'; note.textContent = tf('shop_finds_left', { n: left });
+    act.append(b, note);
   }
 
   /** The tab of the potions: a tile per kind (its price, how many she has); the one picked has its "buy" button. */
@@ -259,13 +308,19 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): () => void {
     tabs.innerHTML = '';
     for (const tb of TABS) {
       if (isWearer(tb.id) && !petOpen(save, tb.id)) continue;   // a pet's tab once it is found
+      if (tb.id === 'finds' && !forSale().length) continue;       // the finds' once one is found (PLAY-40)
       if (tb.id === 'cat') { const br = document.createElement('span'); br.className = 'tab-break'; tabs.appendChild(br); }
-      const b = button(tb.id === tab ? 'sel' : '', tb.icon, () => { tab = tb.id; peek = null; potion = null; render(); });
+      const b = button(tb.id === tab ? 'sel' : '', tb.icon, () => {
+        tab = tb.id; peek = null; potion = null; find = null; render();
+        // the finds' tab: the cat tells of it the first time a day (PLAY-40)
+        if (tab === 'finds' && !findsSaid(save, dailyDay())) { markFindsSaid(save, dailyDay()); hooks.persist(); speak('shop_finds_hi'); }
+      });
       b.dataset.tab = tb.id;
       tabs.appendChild(b);
     }
     items.innerHTML = '';
     if (tab === 'potions') { renderPotions(); return; }
+    if (tab === 'finds') { renderFinds(); return; }
     if (isWearer(tab)) { renderPet(tab); return; }
     if (tab === 'dress' || tab === 'hair') {
       const key = tab;
@@ -292,7 +347,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): () => void {
 
   const open = () => {
     if (!root.classList.contains('hidden')) return;
-    trial = {}; petTrial = {}; peek = null; potion = null; tab = 'dress'; drawn = null;
+    trial = {}; petTrial = {}; peek = null; potion = null; find = null; tab = 'dress'; drawn = null;
     // The deal of the day (src/game/deal.ts): the shop opens on its tab, and the cat tells of it once a day.
     const deal = dealOf(save), day = dealDay();
     if (deal) tab = item(deal.id)?.slot ?? petItem(deal.id)?.pet ?? 'potions';

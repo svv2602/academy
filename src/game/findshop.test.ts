@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultSave, worldState } from '../core/save';
 import type { CollectKinds } from './collections';
-import { FIND_DAY_MAX, FIND_PRICE, boughtToday, buyFind, cannotBuyFind, findsForSale, leftToday, type FindWorlds } from './findshop';
+import { FIND_DAY_MAX, FIND_PRICE, boughtToday, buyFind, cannotBuyFind, findsForSale, findsSaid, leftToday, markFindsSaid, type FindWorlds } from './findshop';
 import { STASH_MAX } from './stash';
 
 const kinds = (...k: string[]): CollectKinds => ({ items: k.map((kind) => ({ kind: kind as never })) });
@@ -79,5 +79,19 @@ describe('a purchase', () => {
     expect(boughtToday(s, DAY)).toBe(0);
     s.findBuy = { day: DAY, n: 40 };
     expect(boughtToday(s, DAY)).toBe(FIND_DAY_MAX);
+  });
+});
+
+describe('the cat\'s word of the tab', () => {
+  it('once a day: kept over the purchases of the day, anew the next day', () => {
+    const s = save();
+    expect(findsSaid(s, DAY)).toBe(false);
+    markFindsSaid(s, DAY);
+    buyFind(s, WORLDS, 'mushroom', DAY);
+    expect(s.findBuy).toEqual({ day: DAY, n: 1, said: true });
+    expect(findsSaid(s, DAY)).toBe(true);
+    expect(findsSaid(s, '2026-12-01')).toBe(false);
+    buyFind(s, WORLDS, 'mushroom', '2026-12-01');
+    expect(s.findBuy).toEqual({ day: '2026-12-01', n: 1 });
   });
 });

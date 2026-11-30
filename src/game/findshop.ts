@@ -3,7 +3,7 @@
  * short, so the cat's shop sells, on a tab of its own («Знахідки»), one of any kind of a set she has found at least once
  * in the book (`ws.found` of any world: never a piece of the picture, the star dust or a fruit of the garden - they
  * have their own ways), FIND_PRICE stars each, FIND_DAY_MAX a day in all. A find bought goes to the stash (./stash.ts),
- * never into the book. What was bought today is the save's `findBuy` (an optional field, no new version, mended where read).
+ * never into the book. What was bought today, and whether the cat told of the tab, is the save's `findBuy` (an optional field, no new version, mended where read).
  */
 import type { Save } from '../core/save';
 import { isSet, type CollectKind, type CollectKinds } from './collections';
@@ -56,6 +56,14 @@ export function buyFind(s: Save, worlds: FindWorlds, kind: CollectKind, day: str
   if (!findsForSale(s, worlds).includes(kind) || cannotBuyFind(s, kind, day) !== null) return false;
   s.stars -= FIND_PRICE;
   addToStash(s, kind);
-  s.findBuy = { day, n: boughtToday(s, day) + 1 };
+  s.findBuy = { day, n: boughtToday(s, day) + 1, ...(findsSaid(s, day) ? { said: true as const } : {}) };
   return true;
+}
+
+/** Whether the cat told of the tab of the finds on `day` (once a day, PLAY-40). */
+export const findsSaid = (s: Pick<Save, 'findBuy'>, day: string): boolean => s.findBuy?.day === day && s.findBuy.said === true;
+
+/** The cat told of it on `day`: kept with the day's count. */
+export function markFindsSaid(s: Pick<Save, 'findBuy'>, day: string): void {
+  s.findBuy = { day, n: boughtToday(s, day), said: true };
 }
