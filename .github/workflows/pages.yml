@@ -154,7 +154,7 @@ jobs:
     name: walkthrough mobile, the whole session
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -174,7 +174,8 @@ jobs:
         env:
           E2E_GL: swiftshader
           Q: '0'
-          E2E_RUN_TIMEOUT_MS: '3600000'
+          # 5400 s (2026-11-30): a slow runner takes about 1.45 times as long (Pages 46359871247, Nightly 46396075194, the trial 46405314974 on c38d896f/246099d1).
+          E2E_RUN_TIMEOUT_MS: '5400000'
           E2E_WORLDS: '0'
         run: |
           set -o pipefail
