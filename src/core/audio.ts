@@ -49,6 +49,8 @@ if (typeof document !== 'undefined') document.addEventListener('visibilitychange
  * from where it stopped when the picture is back (and the page is shown).
  */
 export function holdSound(on: boolean) { held = on; sync(); }
+/** Why the sound is held, for the walkthrough (`__game.voiceNow`): the page hidden, the picture lost, and the two together. */
+export const soundHeld = () => ({ pageHidden, pictureLost: held, holding: hidden });
 
 export function unlockAudio() {
   if (ctx) { void ctx.resume(); return; }

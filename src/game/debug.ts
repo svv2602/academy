@@ -3,7 +3,8 @@ import { RECIPES, WORLD_POTIONS, kindsOfRecipe, shownRecipes } from './cauldron'
 import { COLLECT_KINDS } from './collections';
 import { askBy, askOf, askStage } from './potion-ask';
 import { potionPlaces } from './potion-place';
-import { clipFor, dropped, inTask, musicPlaying, speaking, voiceLog } from '../core/audio';
+import { clipFor, dropped, inTask, musicPlaying, soundHeld, speaking, voiceLog } from '../core/audio';
+import { voiceNow } from '../core/voice';
 import { shardsSettled } from './dialogue';
 import { tuning } from '../core/tuning';
 import { CAT_TAP_Y } from './companion';
@@ -117,6 +118,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
     /** The sound for the walkthrough: the notes of the music that plays (null in silence), is a line sounding, which clip a speaker says a line with. */
     get music() { return musicPlaying(); },
     get speaking() { return speaking(); },
+    /** What holds the voice (src/core/voice.ts voiceNow, src/core/audio.ts soundHeld) and whether the picture is lost: for a report of a chain that stands. */
+    get voiceNow() { return { ...voiceNow(), ...soundHeld(), dark: g.dark }; },
     clipFor,
     /** The shards whose "go on" was decided (src/game/dialogue.ts): said, or not, once their thanks ended. */
     get shardsSettled() { return shardsSettled.n; },

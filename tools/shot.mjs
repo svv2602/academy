@@ -1991,7 +1991,7 @@ try {
             const held = await g(() => ({ task: !document.querySelector('#task').classList.contains('hidden') ? document.querySelector('#taskStage').className : null,
               shown: document.querySelector('#taskStage').dataset.shown ?? null, pulse: document.querySelectorAll('#task .pulse').length,
               world: __game.worldTask.state, bf: { active: __game.bf.active, demo: __game.bf.demo }, search: __game.search.active,
-              busy: __game.busy, inTask: __game.inTask, line: __game.line, speaking: __game.speaking, ach: __game.ach.scene })).catch((e) => String(e));
+              busy: __game.busy, inTask: __game.inTask, line: __game.line, speaking: __game.speaking, voice: __game.voiceNow, ach: __game.ach.scene })).catch((e) => String(e));
             throw new Error(`quest stuck: ${q.id} (no step for ${Math.round(T(stuckMs) / 1000)} s at step ${step + 1}): ${JSON.stringify(held)}`); /* clock: stuck-guard */
           }
           await starsKept(`in the quest "${q.id}"`);

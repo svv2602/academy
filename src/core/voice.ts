@@ -334,6 +334,19 @@ function withVoice(use: (voice: SpeechSynthesisVoice | null) => void) {
   void listWait.then(() => use(ukVoice));
 }
 
+/**
+ * What holds the voice now, for the walkthrough's report of a chain that stands still (`__game.voiceNow`, ?debug only):
+ * the priority that sounds, whether the page counts as hidden and what waits for it, whether the line has its end
+ * still to come, and the clip that plays (its name, where it is, how far it has loaded).
+ */
+export function voiceNow() {
+  const a = current;
+  return {
+    sounding, hidden, waiting: held.length, ending: endLine !== null, synth: utter !== null,
+    clip: a && { name: decodeURIComponent((a.src.match(/(?:voice|bank)\/(.+)\.mp3/) ?? [])[1] ?? a.src), paused: a.paused, ended: a.ended, at: Math.round(a.currentTime * 100) / 100, ready: a.readyState, net: a.networkState, error: a.error?.code ?? null },
+  };
+}
+
 export function stopVoice() {
   const end = endLine; endLine = null; sounding = null; utter = null;
   if (current) { current.onplaying = null; current.onended = null; current.onerror = null; current.pause(); current = null; }

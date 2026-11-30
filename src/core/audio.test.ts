@@ -872,6 +872,26 @@ describe('a hidden page pauses the sound and the lines (TECH-05)', () => {
     expect(ctx.resume).toHaveBeenCalledTimes(1);
   });
 
+  it('tells the walkthrough what holds a line (voiceNow, soundHeld): the clip, the page hidden, the picture lost', async () => {
+    const { page, say, holdSound, soundHeld } = await loadPage(fakeSynth([UK]));
+    const { voiceNow } = await import('./voice');
+    expect(voiceNow()).toMatchObject({ sounding: null, hidden: false, ending: false, clip: null });
+    void say(CLIP_A, 'один', 'task');
+    FakeAudio.made[0].start();
+    expect(voiceNow()).toMatchObject({ sounding: 'task', hidden: false, ending: true, synth: false, clip: { name: CLIP_A, paused: false, error: null } });
+    expect(soundHeld()).toEqual({ pageHidden: false, pictureLost: false, holding: false });
+    page.set(true);
+    expect(voiceNow()).toMatchObject({ sounding: 'task', hidden: true, clip: { name: CLIP_A, paused: true } });
+    expect(soundHeld()).toEqual({ pageHidden: true, pictureLost: false, holding: true });
+    page.set(false); holdSound(true);
+    expect(soundHeld()).toEqual({ pageHidden: false, pictureLost: true, holding: true });
+    holdSound(false);
+    expect(soundHeld().holding).toBe(false);
+    FakeAudio.made[0].end();
+    await tick(0);
+    expect(voiceNow()).toMatchObject({ sounding: null, ending: false });
+  });
+
   it('a safety timer due in the background counts its whole time again after the return', async () => {
     const { page, say } = await loadPage(fakeSynth([UK]));
     const a = track(say(CLIP_A, 'один', 'task'));
