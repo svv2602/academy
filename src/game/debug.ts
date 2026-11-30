@@ -235,6 +235,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
         return g.collect.items.map((i) => ({ id: i.id, kind: i.kind, way: i.way, flock: i.flock, x: i.pos.x, y: i.pos.y, z: i.pos.z,
           home: { x: i.home.x, z: i.home.z }, ground: g.groundY(i.pos.x, i.pos.z), taken: i.taken }));
       },
+      /** The finds grown again today (src/game/regrow.ts, PLAY-40): number of the day, kind, place, whether taken. */
+      get regrown() { return g.collect.regrown(); },
       /** The top of a support at (x, z) for feet that high (WorldGround.support), null where there is none. */
       support: (x: number, z: number, feet: number) => g.ground.support?.(x, z, feet) ?? null,
       /** The relief at (x, z), without the supports. */

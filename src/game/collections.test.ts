@@ -5,6 +5,8 @@ import { defaultSave, worldState } from '../core/save';
 import { GRAVITY, tuning } from '../core/tuning';
 import { loadWorlds } from '../worlds';
 import { createCollections, type CollectHost } from './collect-items';
+import { dailyState } from './daily-find';
+import { REGROW_MAX } from './regrow';
 import {
   CHASE, COLLECT_KINDS, COLLECT_WAYS, HANDS, HOP_LIFT, SET_SIZE, STAND, TAKE_R, collectProblems, foundOf, handsAt, itemsOf,
   floorOf, jumpApex, kindsOf, reaches, setDone, type CollectDef, type CollectItem,
@@ -283,5 +285,67 @@ describe('the finds in the world (src/game/collect-items.ts)', () => {
     expect(b.pos.y).toBeGreaterThan(y0 + 0.5);
     for (let i = 0; i < 10; i++) c.update(0.5, 0, true);
     expect(b.pos.y).toBeLessThan(y0 + 0.1);
+  });
+});
+
+describe('the finds grown again in the world (src/game/regrow.ts, PLAY-40)', () => {
+  const def: CollectDef = { items: [
+    ...Array.from({ length: SET_SIZE }, (_, i): CollectItem => ({ kind: 'mushroom', way: 'run', x: i * 10, z: 0, y: 0.12 })),
+    ...Array.from({ length: SET_SIZE }, (_, i): CollectItem => ({ kind: 'acorn', way: 'run', x: i * 10, z: 30, y: 0.1 })),
+  ] };
+  const places = Array.from({ length: 8 }, (_, i) => ({ x: -60 + i * 20, z: -50 }));
+  const grownHost = () => {
+    const h = host(def);
+    (h.g.world as { daily?: unknown }).daily = { places };
+    return h;
+  };
+  const meshes = (s: THREE.Scene) => s.children.filter((o) => (o as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh[];
+
+  it('no mesh more: each kind\'s mesh keeps REGROW_MAX places more and draws only those the day uses', () => {
+    dailyState.day = '2026-11-30';
+    const h = grownHost(), c = createCollections(h.g), list = c.regrown();
+    expect(list.length).toBeGreaterThanOrEqual(3);
+    expect(meshes(h.g.scene).map((m) => m.name).sort()).toEqual(['collect-acorn', 'collect-mushroom']);
+    for (const m of meshes(h.g.scene)) {
+      expect(m.instanceMatrix.count).toBe(SET_SIZE + REGROW_MAX);
+      const kind = m.name.slice('collect-'.length);
+      expect(m.count).toBe(SET_SIZE + list.filter((r) => r.kind === kind).length);
+    }
+    expect(c.unfound()).toHaveLength(2 * SET_SIZE + list.length);
+    // a world without places of the find of the day grows nothing and keeps its meshes as they were
+    const plain = host(def), p = createCollections(plain.g);
+    expect(p.regrown()).toEqual([]);
+    expect(meshes(plain.g.scene).map((m) => m.instanceMatrix.count)).toEqual([SET_SIZE, SET_SIZE]);
+    c.dispose(); p.dispose();
+    dailyState.day = null;
+  });
+
+  it('walked into: to the stash alone - no star, not in the book; the cat tells once a day; kept over a new entry', () => {
+    dailyState.day = '2026-11-30';
+    const h = grownHost(), c = createCollections(h.g), r = c.regrown()[0];
+    h.g.hero.root.position.set(r.x + 10, 0, r.z);        // near, not at it
+    c.update(0.016, 0, true);
+    expect(h.lines).toEqual(['regrow_hi']);
+    h.g.hero.root.position.set(r.x, 0, r.z);
+    c.update(0.016, 0, false);
+    expect(h.save.stash).toBeUndefined();                 // not while she cannot move
+    c.update(0.016, 0, true);
+    expect(h.save.stash).toEqual({ [r.kind]: 1 });
+    expect(h.g.addStars).not.toHaveBeenCalled();
+    expect(h.ws.found ?? []).toEqual([]);
+    expect(h.ws.regrow).toEqual({ day: '2026-11-30', taken: [r.n], told: true });
+    c.update(0.016, 0, true);
+    expect(h.save.stash).toEqual({ [r.kind]: 1 });        // once
+    c.dispose();
+    const again = createCollections(h.g);
+    expect(again.regrown().find((x) => x.n === r.n)!.taken).toBe(true);
+    again.update(0.016, 0, true);
+    expect(h.lines).toEqual(['regrow_hi']);                // told already today
+    // the next day: new ones, nothing taken
+    dailyState.day = '2026-12-01';
+    again.update(0.016, 0, true);
+    expect(again.regrown().every((x) => !x.taken)).toBe(true);
+    again.dispose();
+    dailyState.day = null;
   });
 });
