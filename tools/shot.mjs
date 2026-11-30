@@ -5164,7 +5164,9 @@ try {
         if (after.stars !== before.stars) fail(`a find grown again gave stars: ${before.stars} -> ${after.stars}`);
         if (after.found.join() !== before.found.join()) fail('a find grown again went into the book');
         if (after.kept?.day !== day || !after.kept?.taken?.includes(r.n)) fail(`the find taken is not stored: ${JSON.stringify(after.kept)}`);
-        // the next day: others, none taken
+        // the next day: others, none taken (she goes home first: another may grow where she stands and be taken at once)
+        await g((h) => { __game.teleport(h.x, h.z); }, home);
+        await gameSeconds(0.5);
         await g((d) => { __game.trade.day(d); }, next);
         await framesDrawn(2);
         const other = await g(() => __game.collect.regrown);

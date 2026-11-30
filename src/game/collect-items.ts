@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sfx } from '../core/audio';
+import { willSay } from '../core/voice';
 import type { Game } from './context';
 import { addToStash } from './stash';
 import { showPicture } from '../ui/picture';
@@ -372,7 +373,8 @@ export function createCollections(g: CollectHost): CollectInWorld {
         mesh.setMatrixAt(r.slot, m4.compose(r.pos, q.setFromEuler(e), s.setScalar(k)));
         if (d < NEAR) {
           if (sparkle) g.sparks.burst(r.pos.clone(), '#fff6c8', 3, 0.8);
-          if (!regrowTold(g.ws, grownDay)) { markRegrowTold(g.ws, grownDay); g.persist(); void g.speech.line('regrow_hi', 'hint', 4000); }
+          // told only once the planner takes it: while another line sounds she is told when it is over, not never today
+          if (!regrowTold(g.ws, grownDay) && willSay('hint')) { markRegrowTold(g.ws, grownDay); g.persist(); void g.speech.line('regrow_hi', 'hint', 4000); }
         }
         if (canMove && reaches('run', r.pos, hp, scale, floor)) takeGrown(r);
       }

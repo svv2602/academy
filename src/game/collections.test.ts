@@ -21,6 +21,8 @@ const WORLDS = await loadWorlds();
 
 vi.mock('../core/audio', async (orig) => ({ ...(await orig<object>()), sfx: vi.fn() }));
 vi.mock('./fx', () => ({ glowTex: null, Sparks: class {} }));
+const voiceFree = vi.hoisted(() => ({ now: true }));
+vi.mock('../core/voice', async (orig) => ({ ...(await orig<object>()), willSay: () => voiceFree.now }));
 
 /** Her reach in a jump: the top of the jump, her size and the speed upwards she jumps with. */
 const top = (v: number, scale = 1) => handsAt(jumpApex(v, GRAVITY), scale);
@@ -324,6 +326,11 @@ describe('the finds grown again in the world (src/game/regrow.ts, PLAY-40)', () 
     dailyState.day = '2026-11-30';
     const h = grownHost(), c = createCollections(h.g), r = c.regrown()[0];
     h.g.hero.root.position.set(r.x + 10, 0, r.z);        // near, not at it
+    voiceFree.now = false;                                // another line sounds: not now, and not lost for the day
+    c.update(0.016, 0, true);
+    expect(h.lines).toEqual([]);
+    expect(h.ws.regrow).toBeUndefined();
+    voiceFree.now = true;
     c.update(0.016, 0, true);
     expect(h.lines).toEqual(['regrow_hi']);
     h.g.hero.root.position.set(r.x, 0, r.z);
