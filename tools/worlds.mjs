@@ -1524,8 +1524,10 @@ async function hubScenarios({ url, shots, fail: report }) {
         told.push(`the garden behind the Tree: the fairies' bed ripe with 2 fruits, both picked by the action button into the stash (${had} -> ${after.got}), the bed sown again that day`);
       }
       // the magic board by the roots (src/game/trainer.ts): reached by walking up to it, its button "board"; the card
-      // lists the skills the parents' section shows; addition picked - six tasks on the panel, each recorded in the
-      // skill, one star at the end; a run of two days shows on the card
+      // lists the skills the parents' section shows and what a session may earn (LEARN-32: three finds); addition
+      // picked - four tasks on the panel under the dots ●●○○, each recorded in the skill, one star at the end, the card
+      // of the finds (one taken: two of it in the stash), a stroke of the chalk picture; the tenth stroke - the picture
+      // whole, two star dust; a run of two days shows on the card
       {
         const b = await p.g(() => __game.hub.board());
         await p.g(([x, z]) => { const g = __game; g.teleport(x, z + 1.6); g.hero.heading = Math.PI; g.hero.root.rotation.y = Math.PI; g.cam.yaw = 0; }, [b.x, b.z]);
@@ -1535,26 +1537,50 @@ async function hubScenarios({ url, shots, fail: report }) {
         await p.page.locator('#btnAct').click({ force: true });
         await p.page.locator('#board .bd-skill').first().waitFor({ timeout: 10000 }).catch(() => fail('keepsakes: the board did not open'));
         const card = await p.g(() => ({ skills: [...document.querySelectorAll('#board .bd-skill')].map((e) => e.dataset.skill), shown: __game.hub.board().card.skills }));
+        const earn = await p.g(() => ({ row: [...document.querySelectorAll('#board .bd-earn .bd-find')].map((e) => e.dataset.kind), offer: __game.hub.board().card.offer }));
         if (JSON.stringify(card.skills) !== JSON.stringify(card.shown) || !card.skills.includes('add')) fail(`keepsakes: the board's card ${JSON.stringify(card)}`);
+        if (earn.row.length !== 3 || JSON.stringify(earn.row) !== JSON.stringify(earn.offer)) fail(`keepsakes: the board's line of earnings ${JSON.stringify(earn)}`);
         await p.shot('hub-board.png');
-        const before = await p.g(() => ({ stars: __game.save.stars, tasks: __game.save.skills.add?.tasks ?? 0, answers: __game.save.answers?.add?.length ?? 0 }));
-        await p.page.locator('#board [data-skill=add]').click({ force: true });
-        await p.until(() => {
-          const shown = (i) => !document.getElementById(i).classList.contains('hidden');
-          if (shown('fanfare')) document.getElementById('fanfareOk').click();
-          else if (shown('task') && !document.getElementById('task').classList.contains('won')) __game.cheat();
-          return __game.hub.board().end === 'done' && !__game.busy && !shown('task');
-        }, null, 'keepsakes: the session of addition on the board did not end', 180000);
-        const after = await p.g(() => ({ stars: __game.save.stars, tasks: __game.save.skills.add.tasks, answers: __game.save.answers?.add?.length ?? 0, train: __game.hub.board().train }));
-        if (after.tasks !== before.tasks + 6 || after.answers !== Math.min(20, before.answers + 6) || after.stars !== before.stars + 1 || after.train?.paid !== 1 || after.train?.days !== 1)
+        /** A session of addition played to its end: the dots seen over each task, the find `take` chosen on its card. */
+        const session = async (take, what) => {
+          const before = await p.g(() => ({ stars: __game.save.stars, tasks: __game.save.skills.add?.tasks ?? 0, answers: __game.save.answers?.add?.length ?? 0, stash: { ...__game.save.stash } }));
+          await p.g(() => { window.__boardDots = []; });
+          await p.page.locator('#board [data-skill=add]').click({ force: true });
+          await p.until((take) => {
+            const shown = (i) => !document.getElementById(i).classList.contains('hidden');
+            const d = document.getElementById('boardDots');
+            if (d && window.__boardDots.at(-1) !== d.dataset.done) window.__boardDots.push(d.dataset.done);
+            if (shown('fanfare')) document.getElementById('fanfareOk').click();
+            else if (shown('task') && !document.getElementById('task').classList.contains('won')) __game.cheat();
+            else if (__game.hub.board().card.choosing.length) document.querySelector(`#board .bd-take[data-kind=${take}]`)?.click();
+            return __game.hub.board().end === 'done' && !__game.busy && !shown('task') && __game.hub.board().chalk === 1;
+          }, take, `keepsakes: the session of addition on the board (${what}) did not end`, 180000);
+          const after = await p.g(() => ({ stars: __game.save.stars, tasks: __game.save.skills.add.tasks, answers: __game.save.answers?.add?.length ?? 0, stash: { ...__game.save.stash }, train: __game.hub.board().train, picture: __game.hub.board().picture, dots: window.__boardDots }));
+          return { before, after, dots };
+        };
+        const take = earn.offer[0];
+        const { before, after } = await session(take, 'the first');
+        if (after.tasks !== before.tasks + 4 || after.answers !== Math.min(20, before.answers + 4) || after.stars !== before.stars + 1 || after.train?.paid !== 1 || after.train?.days !== 1)
           fail(`keepsakes: the session on the board: ${JSON.stringify(before)} -> ${JSON.stringify(after)}`);
+        if (JSON.stringify(after.dots.slice(0, 4)) !== JSON.stringify(['0', '1', '2', '3'])) fail(`keepsakes: the dots over the board's tasks ${JSON.stringify(after.dots)}`);
+        if ((after.stash[take] ?? 0) !== (before.stash[take] ?? 0) + 2) fail(`keepsakes: the find taken on the board (${take}): ${JSON.stringify(before.stash)} -> ${JSON.stringify(after.stash)}`);
+        if (after.train?.drawn !== 1 || after.picture.picture !== 'cat' || after.picture.strokes !== 1) fail(`keepsakes: the board's first stroke ${JSON.stringify(after)}`);
+        await p.shot('hub-board-stroke.png');
+        // the tenth stroke: the picture whole, two star dust
+        await p.g(() => { __game.save.train.drawn = 9; });
+        const dust = await p.g(() => __game.save.stash?.stardust ?? 0);
+        await p.g(() => __game.hub.board().open());
+        await p.page.locator('#board .bd-skill').first().waitFor({ timeout: 10000 }).catch(() => fail('keepsakes: the board did not open again'));
+        const whole = await session(take, 'the tenth stroke');
+        if (whole.after.train?.drawn !== 10 || whole.after.picture.strokes !== 10 || (whole.after.stash.stardust ?? 0) !== dust + 2) fail(`keepsakes: the board's picture whole ${JSON.stringify(whole.after)}`);
+        await p.shot('hub-board-whole.png');
         // two days in a row: yesterday's run goes on, the card says so
         await p.g(() => { const t = __game.save.train; t.days = 2; __game.hub.board().open(); });
         await p.page.locator('#board .bd-days').waitFor({ timeout: 10000 }).catch(() => fail('keepsakes: the board does not show two days in a row'));
         await p.shot('hub-board-days.png');
         await p.page.locator('#boardClose').click({ force: true });
         if (await p.g(() => __game.busy || !document.getElementById('board').classList.contains('hidden'))) fail('keepsakes: the board closed, the game still stands');
-        told.push(`the magic board: ${card.skills.length} skills, addition - six tasks recorded (${before.tasks} -> ${after.tasks}), a star (${before.stars} -> ${after.stars}), two days in a row shown`);
+        told.push(`the magic board: ${card.skills.length} skills, earns ${earn.offer.join('/')}; addition - four tasks under the dots recorded (${before.tasks} -> ${after.tasks}), a star (${before.stars} -> ${after.stars}), ${take} +2, a stroke; the tenth - the cat whole, star dust +2; two days in a row shown`);
       }
       await p.close();
     }

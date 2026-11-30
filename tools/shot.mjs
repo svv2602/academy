@@ -737,7 +737,7 @@ try {
       if (scrollX || scrollY) out.push(`the window is scrolled to ${px(scrollX)},${px(scrollY)}`);
 
       // 2. panels: inside the window, no scrolling inside
-      const panels = [...document.querySelectorAll('#start .panel, #task .t-card, #book .card, #parents .card, #fanfare .card, #shop .shop-card, #shopSay, #bubble, #hud, #answers, #storySub')].filter(shown);
+      const panels = [...document.querySelectorAll('#start .panel, #task .t-card, #book .card, #parents .card, #fanfare .card, #shop .shop-card, #shopSay, #bubble, #hud, #answers, #storySub, #board .bd-card')].filter(shown);
       for (const p of panels) {
         const b = box(p), cs = getComputedStyle(p);
         if (outside(b, win)) out.push(`${label(p)} is outside the ${vw}x${vh} window: ${at(b)}`);
@@ -4639,6 +4639,60 @@ try {
           }
         }
         console.log(`pip: ${told.join('; ')}`);
+      }
+      // ---- the magic board in the hub (LEARN-32, src/game/trainer.ts, src/game/board-finds.ts, src/ui/trainer.ts) ----
+      // A save whose fairy recipes lack a feather: the card shows three finds to earn, the feather first, with room to
+      // spare (24 px) in every size; addition picked - the dots over the task; its four tasks solved - the card of the
+      // finds, one taken by a real tap (two of it in the stash), a stroke on the slate. The save put back after.
+      if (has('board')) {
+        const fail = (what) => { throw new Error(`board: ${what}`); };
+        const until = async (pred, arg, what, seconds = 20) => { if (!(await gameUntil(pred, arg, seconds))) fail(`${what} (in ${seconds} s of game time)`); };
+        const go = async (id) => {
+          if ((await g((w) => __game.travel(w), id)) !== true) fail(`the way to "${id}" was refused`);
+          await until((w) => __game.world === w && !__game.transitioning && !__game.busy, id, `she is not in "${id}"`, 90);
+          if (await gameUntil(() => __game.flyoverPlayer?.active === true, null, 3)) { await g(() => __game.flyoverPlayer.skip()); await until(() => !__game.busy, null, 'not given back after the tour'); }
+        };
+        const kept = await g(() => JSON.stringify({ world: __game.world, stash: __game.save.stash ?? null, train: __game.save.train ?? null, add: __game.save.skills.add, answers: __game.save.answers?.add ?? null, stars: __game.save.stars, pip: __game.save.pip }));
+        let told = '';
+        await holdAchDuring(async () => {
+          // Pip met (no meeting over the board), a stash whose speed potion lacks a feather, no session yet today
+          await g(() => { const s = __game.save; s.pip = { ...s.pip, met: true }; s.stash = { mushroom: 2 }; delete s.train; });
+          await go('hub');
+          await g(() => __game.hub.board().open());
+          await until(() => document.querySelectorAll('#board .bd-earn .bd-find').length === 3, null, 'the card does not show three finds to earn');
+          const card = await g(() => { const c = document.querySelector('#board .bd-card'); return { offer: __game.hub.board().card.offer, h: c.scrollHeight, room: innerHeight - c.getBoundingClientRect().height, scrolls: c.scrollHeight > c.clientHeight + 1 }; });
+          if (card.offer[0] !== 'feather') fail(`the finds to earn ${JSON.stringify(card.offer)}: the feather the speed potion lacks first`);
+          if (card.scrolls || card.room < 24 + 16) fail(`the board's card leaves too little room in ${mode}: ${JSON.stringify(card)} (24 px to spare expected)`);
+          await shot('board-card');
+          await tapOn('#board .bd-skill[data-skill=add]').catch((e) => fail(`addition cannot be picked: ${why(e)}`));
+          await until(() => !document.getElementById('task').classList.contains('hidden') && document.querySelector('#task .t-card #boardDots') !== null, null, 'no task with the dots over it', 30);
+          const dots = await g(() => [...document.querySelectorAll('#boardDots i')].map((i) => i.className || 'off'));
+          if (JSON.stringify(dots) !== JSON.stringify(['off', 'off', 'off', 'off'])) fail(`the dots over the first task ${JSON.stringify(dots)}`);
+          await shot('board-dots');
+          await until(() => {
+            const shown = (i) => !document.getElementById(i).classList.contains('hidden');
+            if (shown('task') && !document.getElementById('task').classList.contains('won')) __game.cheat();
+            return __game.hub.board().card.choosing.length === 3 && !shown('task');
+          }, null, 'the four tasks did not end in the card of the finds', 180);
+          await shot('board-choose');
+          const take = (await g(() => __game.hub.board().card.choosing))[1];
+          const had = await g((k) => __game.save.stash?.[k] ?? 0, take);
+          await tapOn(`#board .bd-take[data-kind=${take}]`).catch((e) => fail(`the find "${take}" cannot be taken: ${why(e)}`));
+          await until(() => __game.hub.board().end === 'done' && !__game.busy && __game.hub.board().chalk === 1, null, 'the session did not end after the find taken', 60);
+          const after = await g((k) => ({ got: __game.save.stash?.[k] ?? 0, drawn: __game.save.train?.drawn, picture: __game.hub.board().picture, dots: document.getElementById('boardDots') !== null }), take);
+          if (after.got !== had + 2 || after.drawn !== 1 || after.picture.strokes !== 1 || after.dots) fail(`after the find "${take}" taken: ${had} -> ${JSON.stringify(after)}`);
+          told = `the card shows ${card.offer.join('/')} (${Math.round(card.room)} px to spare), the dots over the task, the card of the finds - ${take} taken by a tap (${had} -> ${after.got}), a stroke drawn`;
+        });
+        await g((k) => {
+          const was = JSON.parse(k), s = __game.save;
+          if (was.stash) s.stash = was.stash; else delete s.stash;
+          if (was.train) s.train = was.train; else delete s.train;
+          s.skills.add = was.add; s.stars = was.stars; s.pip = was.pip;
+          if (was.answers) s.answers.add = was.answers; else if (s.answers) delete s.answers.add;
+          localStorage.setItem('amw-save', JSON.stringify(s));
+        }, kept);
+        await go(JSON.parse(kept).world);
+        console.log(`board: ${told}`);
       }
       // ---- the deal of the day (decision of 2026-11-20, src/game/deal.ts) ----
       // The lever let go and a day set: the book's shop button has its mark, the shop opens on the deal's tab and the
