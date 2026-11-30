@@ -1591,9 +1591,11 @@ try {
         const look = () => {
           const n = __game.save.stars;
           // The one way down: a purchase the walkthrough announced (window.__stars.buy), exactly its price, the thing in
-          // the save's purchases (a potion: its stock as announced), stored at once (PLAY-04). Any other drop is an error.
+          // the save's purchases (a potion: its stock as announced; a find, PLAY-40: the stash as announced), stored at once
+          // (PLAY-04). Any other drop is an error.
           const b = w.buy, kept = n !== w.last ? JSON.parse(localStorage.getItem('amw-save') || '{}') : null;
-          const got = b && (b.stock === undefined ? __game.save.owned.includes(b.id) && kept.owned?.includes(b.id)
+          const got = b && (b.stash !== undefined ? __game.save.stash?.[b.id] === b.stash && kept.stash?.[b.id] === b.stash
+            : b.stock === undefined ? __game.save.owned.includes(b.id) && kept.owned?.includes(b.id)
             : __game.save.supplies?.[b.id] === b.stock && kept.supplies?.[b.id] === b.stock);
           if (n < w.last && b && w.last - n === b.price && got && kept.stars === n) { w.bought.push(`${b.id} ${w.last} -> ${n}`); w.buy = null; }
           else if (n < w.last) w.drops.push(`${w.last} -> ${n}`);
@@ -3730,6 +3732,61 @@ try {
         if (Object.keys(off.effects).length || off.speed !== base.speed || off.jump !== base.jump || off.camDist !== base.camDist || Math.abs(off.scale - 1) > 0.001 || off.halo !== false) fail(`after the end: ${JSON.stringify(off)}, before: speed ${base.speed}, jump ${base.jump}, camera ${base.camDist}`);
         console.log(`potions: bought ${buys.length} for ${base.stars - bought.stars} stars, drunk four by one tap each (speed x1.5, jump x1.41, the halo, ${size === 0.5 ? 'tiny' : 'a giant'}), the time stood while the shop was open, stored, ended as before; the compass dimmed and kept`);
       }
+
+      // ---- the shop's finds (PLAY-40): the tab once she has found one, the cat's word once a day, 3 ⭐ each, 5 a day ----
+      if (has('finds-shop')) {
+        const fail = (what) => { throw new Error(`finds-shop: ${what}`); };
+        const tap = (sel) => tapOn(sel).catch((e) => fail(`${sel} cannot be pressed: ${why(e)}`));
+        const press1 = async (sel) => { if (!(await g((s) => { const e = document.querySelector(s); e?.click(); return !!e; }, sel))) fail(`no ${sel} to press`); await framesDrawn(1); };
+        const st = () => g(() => ({ stars: __game.save.stars, stash: { ...(__game.save.stash ?? {}) }, buy: __game.save.findBuy ?? null, found: [...(__game.save.worlds.fairy?.found ?? [])],
+          tabs: [...document.querySelectorAll('#shopTabs [data-tab]')].map((b) => b.dataset.tab), say: document.querySelector('#shopSay')?.dataset.key ?? null,
+          act: document.querySelector('#shopAct')?.textContent ?? '' }));
+        // a day of its own; one mushroom found (the first find of the fairies' list) and the stars for five
+        const day = '2031-03-03';
+        await g((d) => {
+          __game.trade.day(d);
+          const ws = __game.save.worlds.fairy;
+          if (!(ws.found ?? []).length) ws.found = [0];
+          __game.save.stars += 20;
+          localStorage.setItem('amw-save', JSON.stringify(__game.save));
+        }, day);
+        await calm();
+        const kind = await g(() => __game.collect.items.find((i) => i.id === __game.save.worlds.fairy.found[0])?.kind);
+        if (!kind) fail('no find of the fairies found to sell');
+        await page.click('#btnBook'); await calm(); await tap('#btnShop'); await calm();
+        if (!(await st()).tabs.includes('finds')) fail(`no tab of the finds with a find found: ${(await st()).tabs.join(', ')}`);
+        await tap('#shopTabs [data-tab=finds]'); await calm();
+        const opened = await st();
+        if (opened.say !== 'shop_finds_hi') fail(`the cat did not tell of the tab (it says ${opened.say})`);
+        const tiles = await g(() => [...document.querySelectorAll('#shopItems [data-id]')].map((b) => b.dataset.id));
+        if (!tiles.includes(kind) || tiles.includes('piece')) fail(`the tiles ${tiles.join(', ')}: expected ${kind}, never a piece`);
+        await tap(`#shopItems [data-id=${kind}]`); await calm();
+        for (let n = 0; n < 5; n++) {
+          const before = await st();
+          const label = await page.textContent('#shopBuy').catch(() => '');
+          if (!label.includes('3 ⭐')) fail(`the button under ${kind} with ${before.stars} stars: "${label}"`);
+          const have = before.stash[kind] ?? 0;
+          await g((it) => { window.__stars.buy = it; }, { id: kind, price: 3, stash: have + 1 });
+          if (n === 0) { await tap('#shopBuy'); await calm(); } else await press1('#shopBuy');
+          const after = await st();
+          if (after.stars !== before.stars - 3 || (after.stash[kind] ?? 0) !== have + 1) fail(`buying ${kind}: ${before.stars} -> ${after.stars} stars, the stash ${have} -> ${after.stash[kind]}`);
+          if (after.buy?.day !== day || after.buy?.n !== n + 1) fail(`the day's count after ${n + 1}: ${JSON.stringify(after.buy)}`);
+          if (after.found.join() !== before.found.join()) fail('a find bought went into the book');
+          await gameFor(() => !window.__stars.buy, null, 10).catch(() => fail(`the watch of the stars did not see the purchase of ${kind}`));
+        }
+        const done = await st();
+        if (done.say !== 'shop_finds_limit') fail(`after the fifth the cat says ${done.say}`);
+        if (await g(() => !!document.querySelector('#shopBuy'))) fail('a sixth may be bought the same day');
+        await shot('shop-finds');
+        await tap('#shopDone'); await calm();
+        // the tab again the same day: the cat says nothing new of it
+        await page.click('#btnBook'); await calm(); await tap('#btnShop'); await calm();
+        await tap('#shopTabs [data-tab=finds]'); await calm();
+        if ((await st()).say === 'shop_finds_hi') fail('the cat told of the tab twice a day');
+        await tap('#shopDone'); await calm();
+        await g(() => { __game.trade.day(null); });
+        await calm();
+      }
       // ---- the helpers of a task (decision of 2026-11-19, src/game/helpers.ts) ----
       // Bought on the tab of the potions; in a task of counting on level 2 (opened by __game.task) the owl says the
       // first rung at once - the way, no answer lit - and is spent once; the abacus lays the things out in ten frames;
@@ -4181,6 +4238,8 @@ try {
         }, [add, fixed]);
         const add = () => g(() => ({ ...__game.save.skills.add }));
         const stars = () => g(() => __game.save.stars);
+        // the finds of the fairies in the stash: the unicorn pays one for its game, one more for a harder example solved (PLAY-40)
+        const finds = () => g(() => ['butterfly', 'acorn', 'mushroom', 'feather'].reduce((a, k) => a + (__game.save.stash?.[k] ?? 0), 0));
         const cardUp = () => g(() => !!document.querySelector('#trade:not(.hidden) .dare-card'));
         const framed = () => g(() => !!document.querySelector('#taskStage .tens'));
         const taskOf = async (what) => {
@@ -4203,7 +4262,7 @@ try {
 
         // 1: the card; put off
         await set({ level: 3, streak: 0, settled: true });
-        let had = await stars();
+        let had = await stars(), found = await finds();
         if (!(await game('the first game'))) fail('addition on level 3, the climb over, solved cleanly: the card did not come');
         await calm();
         const card = await g(() => {
@@ -4220,10 +4279,11 @@ try {
         if (await cardUp()) fail('«Іншим разом»: the card is still up');
         let k = await add();
         if (k.level !== 3 || k.streak !== 1 || k.tasks !== 5 || (await stars()) !== had + 1) fail(`put off: addition is ${JSON.stringify(k)}, the stars ${had} -> ${await stars()} - level 3, run 1, one task and one star more expected`);
+        if ((await finds()) !== found + 1) fail(`put off: the finds of the fairies in the stash ${found} -> ${await finds()}, one more expected (PLAY-40)`);
 
         // 2: taken; a mistake in it
         await set({ level: 3, streak: 0, settled: true });
-        had = await stars();
+        had = await stars(); found = await finds();
         if (!(await game('the second game'))) fail('the second game: the card did not come');
         const keptBefore = await g(() => JSON.stringify(__game.save.hard.list));
         await press('dare_yes');
@@ -4245,6 +4305,7 @@ try {
         await controlsBack(30, 'dare: taken, a mistake');
         k = await add();
         if (k.level !== 3 || k.streak !== 1 || k.tasks !== 6 || k.errors !== 3 || k.settled !== true || (await stars()) !== had + 2) fail(`taken, solved after a mistake: addition is ${JSON.stringify(k)}, the stars ${had} -> ${await stars()} - level 3, run 1, two tasks, one wrong answer and two stars more expected`);
+        if ((await finds()) !== found + 2) fail(`taken, solved after a mistake: the finds ${found} -> ${await finds()}, two more expected - the same with mistakes (PLAY-40)`);
         // the example with the mistake is not kept (src/game/planner.ts): kept, it came back two tasks later by itself, as
         // her usual task a level above her own - the fourth game of this block was then of level 4 (found here, 2026-11-27)
         const keptAfter = await g(() => JSON.stringify(__game.save.hard.list));
@@ -5156,6 +5217,43 @@ try {
         await g((h) => { __game.teleport(h.x, h.z); __game.cam.yaw = h.yaw; __game.hero.heading = h.heading; }, home);
         await gameSeconds(0.5);
         console.log('collect: the picture - 6 pieces walked into or jumped for, a star each, none to the stash; 3 found - none in the book, the easel showed them, set and closed by its cross - half of the frame in the book; every one found - the cat sent her to the easel, the last three set - it came alive, one star, a tap closed it; the whole frame in the book comes alive again');
+      }
+
+      // ---- the finds grown again (PLAY-40): 5-6 a day at the places of the find of the day, the cat's word once when she
+      // comes near, one walked into goes to the stash alone (no star, not the book); the next day others ----
+      if (has('regrow')) {
+        const fail = (what) => { throw new Error(`regrow: ${what}`); };
+        const home = await g(() => ({ x: __game.hero.root.position.x, z: __game.hero.root.position.z }));
+        const day = '2031-04-04', next = '2031-04-05';
+        await g((d) => { __game.trade.day(d); }, day);
+        await framesDrawn(2);
+        const list = await g(() => __game.collect.regrown);
+        if (list.length < 5 || list.length > 6) fail(`${list.length} finds grown again, not 5-6`);
+        if (list.some((r) => r.taken)) fail('a find of a new day is taken already');
+        const r = list[0];
+        const before = await g((k) => ({ stars: __game.save.stars, stash: __game.save.stash?.[k] ?? 0, found: [...(__game.save.worlds.fairy.found ?? [])], line: __game.line }), r.kind);
+        // near it (10 m off): the cat tells of them
+        await g(([x, z]) => { __game.teleport(x + 10, z); }, [r.x, r.z]);
+        if (!(await gameUntil(() => __game.line === 'regrow_hi', null, 5))) fail(`near a find grown again the cat says "${await g(() => __game.line)}", not regrow_hi`);
+        await shot('regrow');
+        // on it: taken
+        await g(([x, z]) => { __game.teleport(x, z); }, [r.x, r.z]);
+        if (!(await gameUntil((n) => __game.collect.regrown.find((x) => x.n === n)?.taken, r.n, 5))) fail(`walked onto the ${r.kind} grown again, it was not taken`);
+        const after = await g((k) => ({ stars: __game.save.stars, stash: __game.save.stash?.[k] ?? 0, found: [...(__game.save.worlds.fairy.found ?? [])], kept: JSON.parse(localStorage.getItem('amw-save') || '{}').worlds?.fairy?.regrow }), r.kind);
+        if (after.stash !== before.stash + 1) fail(`the stash of ${r.kind} ${before.stash} -> ${after.stash}, one more expected`);
+        if (after.stars !== before.stars) fail(`a find grown again gave stars: ${before.stars} -> ${after.stars}`);
+        if (after.found.join() !== before.found.join()) fail('a find grown again went into the book');
+        if (after.kept?.day !== day || !after.kept?.taken?.includes(r.n)) fail(`the find taken is not stored: ${JSON.stringify(after.kept)}`);
+        // the next day: others, none taken (she goes home first: another may grow where she stands and be taken at once)
+        await g((h) => { __game.teleport(h.x, h.z); }, home);
+        await gameSeconds(0.5);
+        await g((d) => { __game.trade.day(d); }, next);
+        await framesDrawn(2);
+        const other = await g(() => __game.collect.regrown);
+        if (other.some((x) => x.taken) || JSON.stringify(other.map((x) => [x.kind, x.x, x.z])) === JSON.stringify(list.map((x) => [x.kind, x.x, x.z]))) fail('the next day the same finds lie, or taken');
+        await g((h) => { __game.trade.day(null); __game.teleport(h.x, h.z); }, home);
+        await calm();
+        console.log(`regrow: ${list.length} grown again on ${day} (${list.map((x) => x.kind).join(', ')}), the cat's word near one, a ${r.kind} taken into the stash without a star; ${other.length} others the next day`);
       }
       // ---- the picture lost (src/core/contextloss.ts, decision of 2026-11-21): the WebGL context taken away by the
       // browser's own extension. Meanwhile the game stands (its clock, the heroine); given back, it goes on by itself and

@@ -2684,6 +2684,11 @@
   "tp": -2.85,
   "sha256": "1f538a3ee737c5e3674255fc2a1082108769322c18c2be63c740680e3e1043a4"
  },
+ "public/voice/npc_finds.mp3": {
+  "lufs": -17.96,
+  "tp": -3.48,
+  "sha256": "17ce4457a41c60d424150dfb5d703d91c2df013d0f4b5951bfdab407c1a505af"
+ },
  "public/voice/npc_harder.mp3": {
   "lufs": -18.04,
   "tp": -3.47,
@@ -2894,6 +2899,11 @@
   "tp": -2.87,
   "sha256": "8881c22fe4565322c2f1ee83cd4cc1d18a608e764e3899f249d6238d946abd2a"
  },
+ "public/voice/regrow_hi.mp3": {
+  "lufs": -18.1,
+  "tp": -2.02,
+  "sha256": "b7c503aa1edd15145472a0751947ffc1b6edfeda8d08e64e1ecee9aad22a4ec5"
+ },
  "public/voice/remember_kleshnya.mp3": {
   "lufs": -17.97,
   "tp": -1.91,
@@ -2933,6 +2943,16 @@
   "lufs": -18.01,
   "tp": -4.08,
   "sha256": "f618052b5d9036e245e5b850ecfeae2aefa237d8ab05748da2b6fe3b9cf3340a"
+ },
+ "public/voice/shop_finds_hi.mp3": {
+  "lufs": -18.15,
+  "tp": -2.86,
+  "sha256": "d6cdbda38e0b9dfd8a0e0d167b0e232fab220fb173fcc8dac0640f2d7600bed1"
+ },
+ "public/voice/shop_finds_limit.mp3": {
+  "lufs": -18.08,
+  "tp": -2.35,
+  "sha256": "80b0d95022d77538c9dfc1698a6d0811deee826a450e9b0ced20555276b6b9e7"
  },
  "public/voice/shop_hi.mp3": {
   "lufs": -18.23,

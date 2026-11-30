@@ -370,6 +370,9 @@ button.it { min-width: 44px; min-height: 44px; }
 .shop-act { min-height: 52px; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; color: #8a6bb0; font-size: 18px; }
 .shop-act .big, #shopDone { margin-top: 0; }
 #shopBuy.short { background: #efe4fb; color: #8a6bb0; box-shadow: 0 5px 0 #dccbf0; }
+/* The finds' tab (PLAY-40): how many more may be bought today, beside the button. */
+.shop-act { gap: 12px; flex-wrap: wrap; }
+.shop-act .finds-left { font-size: 15px; font-weight: 700; color: #8a6bb0; white-space: nowrap; }
 #shopSay, #bookSay { position: absolute; left: max(12px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + 54px);
   width: min(calc(50vw - 40px), 420px); display: flex; gap: 8px; align-items: center; padding: 8px 14px; border-radius: 22px;
   background: rgba(255,255,255,.92); box-shadow: 0 6px 18px rgba(90,60,130,.2); }

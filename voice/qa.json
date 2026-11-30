@@ -9449,5 +9449,37 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "regrow_hi": {
+  "text": "Дивись, тут знову дещо виросло! Пошукаймо?",
+  "heard": "Дивись, тут знову дещо виросла! Пошукаймо?",
+  "score": 0.974,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "npc_finds": {
+  "text": "А ще ось тобі знахідка!",
+  "heard": "А ще ось тобі знахідка!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "shop_finds_hi": {
+  "text": "Тут можна купити знахідки, які ти вже колись знаходила!",
+  "heard": "Тут можна купити знахідки, які ти вже колись знаходила.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "shop_finds_limit": {
+  "text": "На сьогодні досить! Завтра будуть ще.",
+  "heard": "На сьогодні досить. Завтра будуть ще.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

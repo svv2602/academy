@@ -47,6 +47,11 @@ export interface WorldState {
   found?: number[];
   /** The day (dayKey) the find of the day was taken (src/game/daily-find.ts, PLAY-26): absent until then. */
   daily?: string;
+  /**
+   * The finds grown again taken today (src/game/regrow.ts, PLAY-40): the day (dayKey), their numbers in the day's list,
+   * whether the cat told of them; absent until the first, mended where read.
+   */
+  regrow?: { day: string; taken: number[]; told?: true };
   /** Who traded today (src/game/trade.ts, PLAY-28): the day (dayKey) and the characters' ids; absent until the first trade, mended where read. */
   trade?: { day: string; done: string[] };
   /**
@@ -159,6 +164,8 @@ export interface Save {
   supplies?: Record<string, number>;
   /** The finds she may spend, by kind (src/game/stash.ts, PLAY-26): apart from the book's `ws.found`. Progress: carried by the code. */
   stash?: Record<string, number>;
+  /** The finds bought in the shop today (src/game/findshop.ts, PLAY-40): the day (dayKey), how many, whether the cat told of the tab; absent until the first, mended where read. */
+  findBuy?: { day: string; n: number; said?: true };
   /**
    * The recipes of the cauldron she has brewed at least once (src/game/cauldron.ts, the page «Рецепти» of the book), by id,
    * in the order brewed. Absent in a save from before it: none yet - what was brewed before shows as a silhouette until

@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sfx } from '../core/audio';
+import { willSay } from '../core/voice';
 import type { Game } from './context';
 import { addToStash } from './stash';
 import { showPicture } from '../ui/picture';
-import { createDaily } from './daily-find';
+import { createDaily, dailyDay } from './daily-find';
+import { REGROW_MAX, markRegrowTold, regrowOf, regrowTold, regrownTaken, takeRegrown } from './regrow';
 import {
   CHASE, COLLECT_KINDS, TAP_R, floorOf, foundOf, isSet, kindsOf, pictureDone, reaches, setDone, setKindsOf, type CollectDef, type CollectItem, type CollectKind,
 } from './collections';
@@ -28,6 +30,8 @@ export interface CollectInWorld {
   dispose(): void;
   /** The find of the day (src/game/daily-find.ts): where it lies and its kind, null - none today. */
   daily(): { kind: CollectKind; x: number; y: number; z: number } | null;
+  /** The finds grown again today (src/game/regrow.ts, PLAY-40): each with its number of the day, kind, place and whether taken. */
+  regrown(): { n: number; kind: CollectKind; x: number; y: number; z: number; taken: boolean }[];
 }
 
 export type CollectHost = Pick<Game, 'scene' | 'save' | 'ws' | 'world' | 'ground' | 'groundY' | 'hero' | 'speech' | 'sparks' | 'addStars' | 'above' | 'persist'>;
@@ -42,6 +46,8 @@ const NEAR = 16, TWINKLE = 1.6;
 const LIVE = 30;
 /** m: a kind of find is drawn while one of it not taken lies nearer than this to her (a mesh of a kind spans the world). */
 const SHOWN = 45;
+/** m: how high over the ground a find grown again floats (as the find of the day, ./daily-find.ts). */
+const REGROW_Y = 0.3;
 
 /** The shapes of the kinds, a few dozen triangles each, coloured by vertex; their middle at the origin. */
 function shapes(): Record<CollectKind, THREE.BufferGeometry> {
@@ -182,10 +188,16 @@ export function createCollections(g: CollectHost): CollectInWorld {
     if (it.way === 'chase') p.set(it.x + Math.cos(angle) * CHASE.ring, 0, it.z + Math.sin(angle) * CHASE.ring).setY(g.groundY(p.x, p.z) + it.y);
     return { ...it, id, pos: p, home, taken: found.includes(id), slot: 0, angle, fly: 0, posed: '' as '' | 'rest' | 'live' | 'gone' };
   });
+  // the kinds a world may grow again (PLAY-40): each of their meshes keeps REGROW_MAX more places after its own finds,
+  // drawn only while used (`count`) - the same meshes, no draw call more
+  const regrowable = new Set<CollectKind>(def && g.world.daily?.places.length ? setKindsOf(def) : []);
+  const ownCount = new Map<CollectKind, number>();
   if (def) for (const kind of kindsOf(def)) {
     const own = items.filter((it) => it.kind === kind);
     own.forEach((it, i) => { it.slot = i; });
-    const mesh = new THREE.InstancedMesh(geos[kind], material(), own.length);
+    ownCount.set(kind, own.length);
+    const mesh = new THREE.InstancedMesh(geos[kind], material(), own.length + (regrowable.has(kind) ? REGROW_MAX : 0));
+    mesh.count = own.length;
     mesh.name = `collect-${kind}`;
     // culled by the sphere of its finds near her (`update`): one sphere over the valley would draw it from anywhere
     mesh.boundingSphere = new THREE.Sphere();
@@ -207,8 +219,33 @@ export function createCollections(g: CollectHost): CollectInWorld {
     return true;
   };
   readOut();
+  /** The finds grown again of the day (PLAY-40): read anew when the day changes (`grownDay`). */
+  let grown: { n: number; kind: CollectKind; pos: THREE.Vector3; slot: number; taken: boolean; posed: '' | 'rest' | 'live' | 'gone' }[] = [];
+  let grownDay = '';
   const unfound: THREE.Vector3[] = [];
-  const refresh = () => { unfound.length = 0; for (const it of items) if (!it.taken && isOut(it)) unfound.push(it.pos); };
+  const refresh = () => {
+    unfound.length = 0;
+    for (const it of items) if (!it.taken && isOut(it)) unfound.push(it.pos);
+    for (const r of grown) if (!r.taken) unfound.push(r.pos);
+  };
+  const readGrown = () => {
+    const day = dailyDay();
+    if (day === grownDay) return false;
+    grownDay = day;
+    const taken = regrownTaken(g.ws, day), used = new Map<CollectKind, number>();
+    grown = regrowOf(g.world, day).filter((r) => meshes.has(r.kind)).map((r) => {
+      const k = used.get(r.kind) ?? 0;
+      used.set(r.kind, k + 1);
+      return { n: r.n, kind: r.kind, pos: new THREE.Vector3(r.x, g.groundY(r.x, r.z) + REGROW_Y, r.z), slot: ownCount.get(r.kind)! + k, taken: taken.includes(r.n), posed: '' as const };
+    });
+    // a mesh draws its own finds and the day's grown of its kind (the unused places are not drawn at all)
+    for (const [kind, mesh] of meshes) {
+      mesh.count = ownCount.get(kind)! + (used.get(kind) ?? 0);
+      if (mesh.count > mesh.instanceMatrix.count) mesh.count = mesh.instanceMatrix.count;
+    }
+    return true;
+  };
+  readGrown();
   refresh();
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3();
   let gone = false, twinkle = 0;
@@ -242,6 +279,18 @@ export function createCollections(g: CollectHost): CollectInWorld {
     g.persist();
   }
 
+  /** A find grown again taken (PLAY-40): to the stash alone - no star, not in the book. */
+  function takeGrown(r: (typeof grown)[number]) {
+    if (r.taken) return;
+    r.taken = true;
+    takeRegrown(g.ws, grownDay, r.n);
+    addToStash(g.save, r.kind);
+    refresh();
+    sfx('good');
+    g.sparks.burst(r.pos.clone(), COLLECT_KINDS[r.kind].color, 26, 3);
+    g.persist();
+  }
+
   return {
     items,
     unfound: () => unfound,
@@ -257,6 +306,7 @@ export function createCollections(g: CollectHost): CollectInWorld {
       return best !== null;
     },
     daily: () => daily.at(),
+    regrown: () => grown.map((r) => ({ n: r.n, kind: r.kind, x: r.pos.x, y: r.pos.y, z: r.pos.z, taken: r.taken })),
     update: (dt, time, canMove) => {
       if (gone) return;
       daily.update(dt, time, canMove);
@@ -264,13 +314,15 @@ export function createCollections(g: CollectHost): CollectInWorld {
       const sparkle = (twinkle += dt) > TWINKLE;
       if (sparkle) twinkle = 0;
       dirty.clear();
-      if (readOut()) refresh();
+      const outMoved = readOut(), dayMoved = readGrown();
+      if (outMoved || dayMoved) refresh();
       // a kind is drawn by its finds near her: their sphere is what the camera culls by; none near - not drawn at all
       // (the far ones stand still and small in the haze: a mesh of a kind spans the valley)
       for (const [kind, mesh] of meshes) {
-        const near = items.filter((it) => it.kind === kind && !it.taken && isOut(it) && Math.hypot(it.pos.x - hp.x, it.pos.z - hp.z) < SHOWN);
+        const near = items.filter((it) => it.kind === kind && !it.taken && isOut(it) && Math.hypot(it.pos.x - hp.x, it.pos.z - hp.z) < SHOWN).map((it) => it.pos);
+        for (const r of grown) if (r.kind === kind && !r.taken && Math.hypot(r.pos.x - hp.x, r.pos.z - hp.z) < SHOWN) near.push(r.pos);
         mesh.visible = near.length > 0;
-        if (near.length) mesh.boundingSphere!.setFromPoints(near.map((it) => it.pos)).radius += 1 + (kind === 'butterfly' ? CHASE.ring : 0);
+        if (near.length) mesh.boundingSphere!.setFromPoints(near).radius += 1 + (kind === 'butterfly' ? CHASE.ring : 0);
       }
       for (const it of items) {
         const mesh = meshes.get(it.kind)!;
@@ -304,6 +356,27 @@ export function createCollections(g: CollectHost): CollectInWorld {
         mesh.setMatrixAt(it.slot, m4.compose(it.pos, q.setFromEuler(e), s.set(k * open, k, k)));
         if (sparkle && Math.hypot(it.pos.x - hp.x, it.pos.z - hp.z) < NEAR) g.sparks.burst(it.pos.clone(), '#fff6c8', 3, 0.8);
         if (canMove && reaches(it.way, it.pos, hp, scale, floor)) take(it);
+      }
+      // the finds grown again (PLAY-40): lying low like the find of the day, walked into; the cat tells of them once a
+      // day a world, when she first comes near one
+      for (const r of grown) {
+        const mesh = meshes.get(r.kind)!;
+        if (r.taken) { if (r.posed !== 'gone') { mesh.setMatrixAt(r.slot, m4.makeScale(0, 0, 0)); r.posed = 'gone'; dirty.add(mesh); } continue; }
+        const d = Math.hypot(r.pos.x - hp.x, r.pos.z - hp.z), k = SIZE[r.kind];
+        if (d > LIVE) {
+          if (r.posed !== 'rest') { mesh.setMatrixAt(r.slot, m4.compose(r.pos, q.identity(), s.setScalar(k))); r.posed = 'rest'; dirty.add(mesh); }
+          continue;
+        }
+        r.posed = 'live'; dirty.add(mesh);
+        r.pos.y = g.groundY(r.pos.x, r.pos.z) + REGROW_Y + Math.sin(time * 1.6 + r.n) * 0.05;
+        e.set(0, time * 0.8 + r.n, 0);
+        mesh.setMatrixAt(r.slot, m4.compose(r.pos, q.setFromEuler(e), s.setScalar(k)));
+        if (d < NEAR) {
+          if (sparkle) g.sparks.burst(r.pos.clone(), '#fff6c8', 3, 0.8);
+          // told only once the planner takes it: while another line sounds she is told when it is over, not never today
+          if (!regrowTold(g.ws, grownDay) && willSay('hint')) { markRegrowTold(g.ws, grownDay); g.persist(); void g.speech.line('regrow_hi', 'hint', 4000); }
+        }
+        if (canMove && reaches('run', r.pos, hp, scale, floor)) takeGrown(r);
       }
       for (const mesh of dirty) mesh.instanceMatrix.needsUpdate = true;
     },

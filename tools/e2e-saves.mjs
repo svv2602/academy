@@ -37,9 +37,11 @@ export const BLOCKS = [
   'doze',           // the explorer's key (PLAY-36): the fairies done, little explored - the cat's word, the row, the lead; the forest's arch dozing in the hub; half - it wakes; all - the gold frame, the book, «Дослідниця»
   'mystery',        // the mysterious stars: the line of the day, a star's task - a mistake, closed and it stays, solved for 3 stars; the next day other places
   'collect',        // the collections: each of the six ways to take a find once, a whole set for 5 more, the page of the book
+  'regrow',         // the finds grown again (PLAY-40): 5-6 a day, the cat's word near one, taken into the stash alone, others the next day
   'context-loss',   // the picture lost: the game stands and goes on when it is back; not back in 10 s - saved, then "reload"
   'shop',           // the shop and the fitting room (PLAY-04, PLAY-05)
   'potions',        // the potions and the compass: bought, drunk by one tap, the time stands with the game, the end
+  'finds-shop',     // the shop's finds (PLAY-40): the tab once a find is found, the cat's word once a day, 3 ⭐ each, 5 a day
   'helpers',        // the helpers of a task: the owl's first rung at once, the abacus's ten frames, spent and counted
   'diff',           // find the differences (LEARN-18): two pictures drawn, a miss counts nothing, every difference found by a real touch, no leak
   'puzzle',         // the puzzle (LEARN-19): the pieces show the picture, a wrong drop goes back, turned by touches, every piece dragged for real onto its cell, no leak
@@ -160,7 +162,7 @@ export const GROUPS = {
   // free pass, the achievements), so no block after it reads what it did.
   shop: {
     save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
-    friends: [], blocks: ['doze', 'heroine', 'book', 'shop', 'potions', 'deal', 'pet-gear', 'shop-sign', 'achievements', 'break', 'welcome', 'leave', 'looks'], ach: [...ACH_BASE, 'first_artifact'],
+    friends: [], blocks: ['doze', 'heroine', 'book', 'shop', 'potions', 'finds-shop', 'deal', 'pet-gear', 'shop-sign', 'achievements', 'break', 'welcome', 'leave', 'looks'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // the helpers of a task, the differences, the puzzle and the trades of the characters: a piece of their own from the
   // shop's save (2026-11-21: with them the shop's piece on desktop was killed at its 1350 s - the puzzle alone took 560 s
@@ -179,7 +181,7 @@ export const GROUPS = {
   // The tasks in breadth (LEARN-27) and the harder example she may ask for (LEARN-28) are played here too, before the
   // finds: the piece is the shortest one, and both blocks need a finished chain with addition in it (the unicorn's)
   // and put the skills back as they were.
-  collect: { save: () => played({ done: ['unicorn'], stars: 8, tasks: { count: 1, add: 1, compare: 1 } }), friends: [], blocks: ['wide', 'dare', 'collect', 'context-loss'], ach: ['first_shard', 'first_task'] },
+  collect: { save: () => played({ done: ['unicorn'], stars: 8, tasks: { count: 1, add: 1, compare: 1 } }), friends: [], blocks: ['wide', 'dare', 'collect', 'regrow', 'context-loss'], ach: ['first_shard', 'first_task'] },
   // every friend from no save, nothing else: every kind of task once (not a piece of the world: the pieces have it all)
   tasks: { save: null, friends: FRIENDS, blocks: [] },
 };
