@@ -1556,7 +1556,7 @@ async function hubScenarios({ url, shots, fail: report }) {
             return __game.hub.board().end === 'done' && !__game.busy && !shown('task') && __game.hub.board().chalk === 1;
           }, take, `keepsakes: the session of addition on the board (${what}) did not end`, 180000);
           const after = await p.g(() => ({ stars: __game.save.stars, tasks: __game.save.skills.add.tasks, answers: __game.save.answers?.add?.length ?? 0, stash: { ...__game.save.stash }, train: __game.hub.board().train, picture: __game.hub.board().picture, dots: window.__boardDots }));
-          return { before, after, dots };
+          return { before, after };
         };
         const take = earn.offer[0];
         const { before, after } = await session(take, 'the first');
