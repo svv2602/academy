@@ -184,6 +184,7 @@ async function boot() {
   initStartScreen(g, {
     applyVolume, applyPin: () => quality.applyPin(), applyLook, lines: w.lines, ...worldView(() => travel.built ?? w),
     launched: { world: world.id, refused: refusedAtLaunch, refuse: () => refuse() },
+    findWorlds: WORLDS,
   });
 
   // ---------- the potions and the compass (src/game/supplyfx.ts): the game's own, through every world ----------
