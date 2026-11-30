@@ -542,25 +542,30 @@ try {
   // The geometries the renderer takes up from now on (three.js listens for the 'dispose' of a geometry once it first
   // uploads it - src of WebGLGeometries): each with its type, name and where it was made, until it is disposed of. A
   // leak outside the scene (a mesh dropped without dispose, a cache) is named by this, the scene's lists cannot.
+  // The wrap stands only between trackUploads and uploadsLeft (the window of a task), the rest of the walk runs on the
+  // plain three.js; the place of each upload is kept as an Error and read only for the ones left at the end (a whole
+  // session under swiftshader on CI is slow enough without it).
   const trackUploads = () => g(() => {
-    const T = __game.THREE, proto = T.EventDispatcher.prototype;
-    if (!window.__uploads) {
-      const add = proto.addEventListener;
-      window.__uploads = { on: false, live: new Map() };
-      proto.addEventListener = function (type, fn) {
-        const u = window.__uploads;
-        if (type === 'dispose' && (this.isBufferGeometry || this.isTexture) && u.on && !u.live.has(this)) {
-          const size = this.isTexture ? `${this.image?.width ?? '?'}x${this.image?.height ?? '?'} px` : `${this.attributes?.position?.count ?? 0} vertices`;
-          u.live.set(this, { uuid: this.uuid, texture: !!this.isTexture, type: this.type ?? 'Texture', name: this.name || '', size, t: +(__game.time ?? 0).toFixed(1), stack: (new Error().stack ?? '').split('\n').slice(2, 10).map((l) => l.trim()).join(' < ') });
-          const self = this;
-          add.call(this, 'dispose', () => u.live.delete(self));
-        }
-        return add.call(this, type, fn);
-      };
-    }
-    window.__uploads.live.clear(); window.__uploads.on = true;
+    const proto = __game.THREE.EventDispatcher.prototype, add = proto.addEventListener;
+    const u = { add, live: new Map() };
+    window.__uploads = u;
+    proto.addEventListener = function (type, fn) {
+      if (type === 'dispose' && (this.isBufferGeometry || this.isTexture) && !u.live.has(this)) {
+        const size = this.isTexture ? `${this.image?.width ?? '?'}x${this.image?.height ?? '?'} px` : `${this.attributes?.position?.count ?? 0} vertices`;
+        u.live.set(this, { uuid: this.uuid, texture: !!this.isTexture, type: this.type ?? 'Texture', name: this.name || '', size, t: +(__game.time ?? 0).toFixed(1), at: new Error() });
+        const self = this;
+        add.call(this, 'dispose', () => u.live.delete(self));
+      }
+      return add.call(this, type, fn);
+    };
   });
-  const uploadsLeft = () => g(() => { const u = window.__uploads; if (!u) return []; u.on = false; return [...u.live.values()]; });
+  const uploadsLeft = () => g(() => {
+    const u = window.__uploads;
+    if (!u) return [];
+    __game.THREE.EventDispatcher.prototype.addEventListener = u.add;
+    window.__uploads = null;
+    return [...u.live.values()].map(({ at, ...x }) => ({ ...x, stack: (at.stack ?? '').split('\n').slice(2, 10).map((l) => l.trim()).join(' < ') }));
+  });
   /**
    * What the renderer holds after the tasks against `before`, with the meshes of the scene at `was`. A geometry the
    * renderer took up in between for an object the scene keeps - hidden or shown now - is that object's first draw (a
