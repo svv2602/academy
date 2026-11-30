@@ -30,10 +30,15 @@ export function dayNumber(day: string): number {
 export function dailyOf(world: { daily?: DailyDef; collect?: CollectDef }, ws: Partial<WorldState>, day: string): { kind: CollectKind; x: number; z: number } | null {
   const places = world.daily?.places ?? [], kinds = world.collect ? setKindsOf(world.collect) : [];   // never a piece of the picture (PLAY-29)
   if (!places.length || !kinds.length || ws.daily === day) return null;
-  const n = ((dayNumber(day) % 1e6) + 1e6) % 1e6;
-  const at = places[(n * 5 + 3) % places.length];
+  const n = dayIndex(day);
+  const at = places[dailyPlace(places.length, day)];
   return { kind: kinds[n % kinds.length], x: at.x, z: at.z };
 }
+
+/** The day's number kept non-negative (a clock set before 2026 too). */
+const dayIndex = (day: string) => ((dayNumber(day) % 1e6) + 1e6) % 1e6;
+/** Which of `count` places the find of the day lies at on `day`, taken or not (the finds grown again keep off it, ./regrow.ts). */
+export const dailyPlace = (count: number, day: string): number => (dayIndex(day) * 5 + 3) % count;
 
 export type DailyHost = Pick<Game, 'scene' | 'save' | 'ws' | 'world' | 'groundY' | 'hero' | 'sparks' | 'persist' | 'speech'>;
 

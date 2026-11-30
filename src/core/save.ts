@@ -47,6 +47,11 @@ export interface WorldState {
   found?: number[];
   /** The day (dayKey) the find of the day was taken (src/game/daily-find.ts, PLAY-26): absent until then. */
   daily?: string;
+  /**
+   * The finds grown again taken today (src/game/regrow.ts, PLAY-40): the day (dayKey), their numbers in the day's list,
+   * whether the cat told of them; absent until the first, mended where read.
+   */
+  regrow?: { day: string; taken: number[]; told?: true };
   /** Who traded today (src/game/trade.ts, PLAY-28): the day (dayKey) and the characters' ids; absent until the first trade, mended where read. */
   trade?: { day: string; done: string[] };
   /**
