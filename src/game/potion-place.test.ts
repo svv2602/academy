@@ -25,7 +25,7 @@ function host(worlds: string[], worldId = 'forest') {
 }
 
 beforeEach(() => { WORLD_POTIONS.on = true; });
-afterEach(() => { WORLD_POTIONS.on = false; potionPlaces.clear(); });
+afterEach(() => { WORLD_POTIONS.on = true; potionPlaces.clear(); });
 
 describe('a place of a world\'s potion', () => {
   it('the potion must be its world\'s', () => {

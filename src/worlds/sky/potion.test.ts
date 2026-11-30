@@ -39,7 +39,7 @@ const out = Math.hypot(POTION_NOOK.x - ISLANDS.observatory.x, POTION_NOOK.z - IS
 
 let scope: WorldScope;
 beforeEach(() => { WORLD_POTIONS.on = true; scope = createWorldScope(new THREE.Scene()); });
-afterEach(() => { scope.dispose(); WORLD_POTIONS.on = false; potionPlaces.clear(); potionPath.open = false; });
+afterEach(() => { scope.dispose(); WORLD_POTIONS.on = true; potionPlaces.clear(); potionPath.open = false; });
 
 describe('the islet of the sky\'s potion', () => {
   it('off the stargazer\'s island over the clouds, clear of the other ground; far from the castle\'s views of the dragon and the windmills', () => {

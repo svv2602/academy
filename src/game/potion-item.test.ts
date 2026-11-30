@@ -8,10 +8,11 @@ import { OPTIONAL_KINDS, finaleWaits } from './describe';
 import { potionItems } from './potion-item';
 import { placeFlag } from './potion-place';
 
-afterEach(() => { WORLD_POTIONS.on = false; });
+afterEach(() => { WORLD_POTIONS.on = true; });
 
 describe('the item of a potion\'s place', () => {
   it('none while the places are off: the walkthrough as before', () => {
+    WORLD_POTIONS.on = false;
     expect(potionItems({ quests: {}, flags: {}, final: false }, 'sea', { x: 1, z: 2 })).toEqual([]);
   });
 

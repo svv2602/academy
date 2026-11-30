@@ -36,7 +36,7 @@ const run = (p: ReturnType<typeof createSeaPotion>, s: number) => { for (let t =
 
 let scope: WorldScope;
 beforeEach(() => { WORLD_POTIONS.on = true; scope = createWorldScope(new THREE.Scene()); });
-afterEach(() => { scope.dispose(); WORLD_POTIONS.on = false; potionPlaces.clear(); tops.length = 0; });
+afterEach(() => { scope.dispose(); WORLD_POTIONS.on = true; potionPlaces.clear(); tops.length = 0; });
 
 describe('the deep chest on the trench\'s arch', () => {
   it('stands on the arch\'s middle stone, high over the trench; the bubble ends on its top, set down off the middle', () => {

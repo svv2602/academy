@@ -23,8 +23,18 @@ export const BURROW = (() => {
   const x = OWL_TREE.x - uz * 3.4 + ux, z = OWL_TREE.z + ux * 3.4 + uz;
   return { x, z, face: Math.atan2(ZONES.owl.x - x, ZONES.owl.z - z) };
 })();
+/**
+ * Where she stands at its foot (the walkthrough's item, src/game/potion-item.ts): before its mouth on the glade's side,
+ * 1 m out from the mouth (within TAKE_R of it).
+ */
+export function burrowFoot() {
+  const out = MOUTH_OUT + 1;
+  return { x: BURROW.x + Math.sin(BURROW.face) * out, z: BURROW.z + Math.cos(BURROW.face) * out };
+}
 /** m: she takes it this near its mouth; the fireflies gather from this far; it is drawn from this far. */
 export const TAKE_R = 1.4, GATHER_R = 7, SHOW_R = 32;
+/** m: its `mouth` (the place's `at`) this far out from the mound's middle, along `face`. */
+export const MOUTH_OUT = 1.5;
 /** The mouth dark, and lit. */
 export const DARK = '#170d07', LIT = '#ffcf5a';
 
@@ -80,7 +90,7 @@ export function createBurrow(groundY: (x: number, z: number) => number): Burrow 
   const colours = merged.getAttribute('color') as THREE.BufferAttribute;
   let now = DARK;
   group.visible = false;
-  const at = new THREE.Vector3(Math.sin(BURROW.face), 0, Math.cos(BURROW.face)).multiplyScalar(1.5).add(group.position);
+  const at = new THREE.Vector3(Math.sin(BURROW.face), 0, Math.cos(BURROW.face)).multiplyScalar(MOUTH_OUT).add(group.position);
   return {
     group,
     // the mouth's vertices written again in place (no new mesh, no new call)

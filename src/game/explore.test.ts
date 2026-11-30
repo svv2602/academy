@@ -18,7 +18,8 @@ const W: ArtifactWorld = { id: 'w', shelf: 0, secrets: ['a', 'b'], collect: { it
 describe('the points of a world', () => {
   it('every world of the shelf: its points, the half, and the half reachable without the stars of a next day', () => {
     // the plan of 2026-11-28 (idea/proposal/explorer-key-2026-11-28/plan-B.md): secrets + sets + easel + 4 steps
-    const want: Record<string, [number, number]> = { fairy: [12, 6], forest: [13, 7], sea: [12, 6], sweet: [13, 7], sky: [11, 6] };
+    // + the potion asked and the place of the world's potion (part C2 of the cauldron, of the whole only: the half as it was)
+    const want: Record<string, [number, number]> = { fairy: [12, 6], forest: [15, 7], sea: [14, 6], sweet: [15, 7], sky: [13, 6] };
     expect(shelf.map((w) => w.id).sort()).toEqual(Object.keys(want).sort());
     for (const w of shelf) {
       const e = exploreOf(defaultSave(), w);

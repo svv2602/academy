@@ -96,5 +96,9 @@ export function fillExplore(save: Save, w: ArtifactWorld, share: number): Explor
   }
   if (more() && hasEasel(w)) ws.flags[EASEL_ITEM] = true;
   for (const n of STAR_STEPS) { if (!more()) break; ws.mysteryTotal = Math.max(mysteryTotalOf(ws), n); }
+  // the two points of the whole only (the potion asked, the place of the world's potion): last, as she comes to them last
+  const e = exploreOf(save, w), a = askOf(w.id);
+  if (more() && e.ask.of && a) ws.flags[`potion_given_${a.who}`] = true;
+  if (more() && e.potion.of) ws.flags[`potion_${w.id}`] = true;
   return exploreOf(save, w);
 }

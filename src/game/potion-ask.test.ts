@@ -18,7 +18,7 @@ const open = (...ids: string[]): Save => { const s = defaultSave(); s.worlds = O
 const ORDER = ['fairy', 'hub', 'forest', 'sea', 'sweet', 'sky'];
 
 beforeEach(() => { WORLD_POTIONS.on = true; });
-afterEach(() => { WORLD_POTIONS.on = false; });
+afterEach(() => { WORLD_POTIONS.on = true; });
 
 describe('who asks what', () => {
   it('one resident of each world 2-5; a potion of the next world, the sky (the last) one of the world before it', () => {

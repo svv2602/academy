@@ -34,7 +34,7 @@ const run = (p: ReturnType<typeof createSweetPotion>, s: number) => { for (let t
 
 let scope: WorldScope;
 beforeEach(() => { WORLD_POTIONS.on = true; scope = createWorldScope(new THREE.Scene()); });
-afterEach(() => { scope.dispose(); WORLD_POTIONS.on = false; potionPlaces.clear(); tops.length = 0; colliders.length = 0; });
+afterEach(() => { scope.dispose(); WORLD_POTIONS.on = true; potionPlaces.clear(); tops.length = 0; colliders.length = 0; });
 
 describe('the lollipop on the cake', () => {
   it('lies on the top tier, off the candle; a light jump clears a tier, her own does not', () => {

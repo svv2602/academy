@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { WORLD_POTIONS, shownRecipes } from './cauldron';
-import { askBy, askStage } from './potion-ask';
+import { askBy, askOf, askStage } from './potion-ask';
 import { potionPlaces } from './potion-place';
 import { clipFor, dropped, inTask, musicPlaying, speaking, voiceLog } from '../core/audio';
 import { shardsSettled } from './dialogue';
@@ -293,9 +293,10 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
     },
     /**
      * The potions of the worlds and the residents' asks (part C2 of the cauldron, src/game/potion-ask.ts): `on(v)` - shown
-     * or not (WORLD_POTIONS, off until every place is in); `stage(who)` - off, hint, ask or given; `flags(who)` - its
+     * or not (WORLD_POTIONS, on since every place is in); `stage(who)` - off, hint, ask or given; `flags(who)` - its
      * marks in the save of its world (hint, told, asked, given); `place(world)` - the place of its potion (its potion,
-     * whether its recipe is shown, taken, acting, near, at its foot, where it is), null - none made.
+     * whether its recipe is shown, taken, acting, near, at its foot, where it is), null - none made; `ask(world)` - its
+     * resident's ask (who, the potion, the stage), null - none.
      */
     potions: {
       on(v: boolean) { WORLD_POTIONS.on = v; },
@@ -307,6 +308,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
         const brewable = shownRecipes(g.save).some((r) => r.gives === potion);
         return p ? { potion, brewable, taken: p.taken(), acting: p.acting(), near: p.near(), around: p.around(), at: { x: p.at.x, y: p.at.y, z: p.at.z } } : null;
       },
+      /** The ask of `world`'s resident: who asks, the potion, its stage - null, none there. */
+      ask: (world: string) => { const a = askOf(world); return a ? { who: a.who, potion: a.potion, stage: askStage(g.save, a) } : null; },
       flags: (who: string) => { const a = askBy(who), f = (a && g.save.worlds[a.world]?.flags) || {}; return Object.fromEntries(['hint', 'told', 'asked', 'given'].map((k) => [k, f[`potion_${k}_${who}`] === true])); },
     },
     /**
