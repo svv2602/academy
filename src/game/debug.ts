@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { WORLD_POTIONS, shownRecipes } from './cauldron';
+import { RECIPES, WORLD_POTIONS, kindsOfRecipe, shownRecipes } from './cauldron';
+import { COLLECT_KINDS } from './collections';
 import { askBy, askOf, askStage } from './potion-ask';
 import { potionPlaces } from './potion-place';
 import { clipFor, dropped, inTask, musicPlaying, speaking, voiceLog } from '../core/audio';
@@ -310,6 +311,20 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       },
       /** The ask of `world`'s resident: who asks, the potion, its stage - null, none there. */
       ask: (world: string) => { const a = askOf(world); return a ? { who: a.who, potion: a.potion, stage: askStage(g.save, a) } : null; },
+      /**
+       * The walkthrough's lever for the ask (never the game's): `openFor(world)` gives the save an empty part of every
+       * world its resident's potion needs and has not (its recipe shown: the ask instead of the hint), returns their ids;
+       * `close(ids)` takes those parts away again. Both store the save.
+       */
+      openFor: (world: string) => {
+        const a = askOf(world), r = a && RECIPES.find((x) => x.gives === a.potion);
+        if (!r) return [];
+        const ids = [...new Set(kindsOfRecipe(r).map((k) => COLLECT_KINDS[k].world))].filter((id) => id !== 'any' && !g.save.worlds[id]);
+        for (const id of ids) g.save.worlds[id] = { quests: {}, final: false, starsTaken: [], flags: {}, pos: null };
+        g.persist();
+        return ids;
+      },
+      close: (ids: string[]) => { for (const id of ids) delete g.save.worlds[id]; g.persist(); },
       flags: (who: string) => { const a = askBy(who), f = (a && g.save.worlds[a.world]?.flags) || {}; return Object.fromEntries(['hint', 'told', 'asked', 'given'].map((k) => [k, f[`potion_${k}_${who}`] === true])); },
     },
     /**

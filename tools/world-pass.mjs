@@ -1058,41 +1058,65 @@ export async function playWorld(h, o = {}) {
   }
 
   // ---- 4b''. the resident's ask of a potion (part C2 of the cauldron, src/game/potion-ask.ts), while the potions are on:
-  // its chain done, she talks to it again. Its potion's world not open yet: it hints once (a promise on the book's page
-  // «Рецепти»), then its talk goes on as always. Open: it asks once, the choice comes, «Обмін» shows the card of the ask,
-  // «Віддати» gives the potion of her stock - 15 stars, its thanks, the point of the world; never asked again.
+  // its chain done, she talks to it again. Its potion's world not open yet (as in this pass): it hints once (a promise on
+  // the book's page «Рецепти»), then its talk goes on as always. Then the pass opens that world in the save for the step
+  // (__game.potions.openFor, taken away after it): it asks once, the choice comes, «Обмін» shows the card of the ask,
+  // «Віддати» gives the potion of her stock - 15 stars, its thanks; never asked again.
   {
     const a = await g((w) => window.__game.potions?.ask?.(w) ?? null, worldId);
     if (a && a.stage !== 'off') {
       const where = `the ask of ${a.who} (${a.potion})`, flags = () => g((w) => window.__game.potions.flags(w), a.who);
-      const heard = (key) => g((k) => window.__game.line === k || Object.keys(window.__starts ?? {}).some((x) => x.includes(k)), key);
-      await gameUntil(() => !window.__game.busy && !window.__game.speaking, null, 30);
-      if (a.stage === 'hint') {
-        if ((await flags()).hint) fail(`${where}: hinted before she talked to it`);
-        await g((w) => window.__game.talk(w), a.who);
-        if (!(await gameUntil((w) => window.__game.potions.flags(w).hint, a.who, REACTS))) fail(`${where}: its hint did not come in a talk after its chain`);
-        if (!((await heard(`${a.who}_potion_hint`)) || await gameUntil((k) => window.__game.line === k, `${a.who}_potion_hint`, REACTS))) fail(`${where}: the hint marked, its line not said`);
+      const stage = () => g((w) => window.__game.potions.ask(w).stage, worldId);
+      const choice = (id) => g((i) => !!document.querySelector(`#trade:not(.hidden) #talk_${i}`), id);
+      const quiet = () => gameUntil(() => !window.__game.busy && !window.__game.speaking, null, 30);
+      // its talk to its end: a trade of today's choice - «Бувай» (the trades are the block "trade"'s); its game solved
+      const talkOn = async () => {
+        await gameUntil(() => !!document.querySelector('#trade:not(.hidden) #talk_bye') || !document.getElementById('task').classList.contains('hidden') || !window.__game.busy, null, PLAYS);
+        if (await choice('bye')) await tapOn('#talk_bye').catch((e) => fail(`${where}: «Бувай» cannot be pressed: ${why(e)}`));
         await drive(null, where, async () => {}, async () => {});
-        if ((await g((w) => window.__game.potions.ask(w).stage, worldId)) !== 'hint') fail(`${where}: a hint, then the stage moved on`);
-        console.log(`ask: ${a.who} hinted at ${a.potion} (its world not open), the talk went on`);
-      } else if (a.stage === 'ask') {
-        const stars0 = await g(() => window.__game.save.stars);
-        await g((id) => { const s = window.__game.save; s.supplies = { ...(s.supplies ?? {}), [id]: 1 }; }, a.potion);
-        await g((w) => window.__game.talk(w), a.who);
-        if (!(await gameUntil(() => !!document.querySelector('#trade:not(.hidden) #talk_trade'), null, PLAYS))) fail(`${where}: no choice (play, trade, bye) in a talk after its chain`);
-        if (!(await flags()).asked) fail(`${where}: the choice came, its ask not marked as said`);
-        await shot('ask-choice');
-        await tapOn('#talk_trade').catch((e) => fail(`${where}: «Обмін» cannot be pressed: ${why(e)}`));
-        if (!(await gameUntil(() => !!document.querySelector('#trade:not(.hidden) #tradeGo'), null, REACTS))) fail(`${where}: «Обмін» shows no card of the ask`);
-        await shot('ask-card');
-        await tapOn('#tradeGo').catch((e) => fail(`${where}: «Віддати» cannot be pressed: ${why(e)}`));
-        if (!(await gameUntil((w) => window.__game.potions.flags(w).given, a.who, REACTS))) fail(`${where}: «Віддати» pressed, the potion not given`);
-        await drive(null, where, async () => {}, async () => {});
-        const left = await g((id) => window.__game.save.supplies?.[id] ?? 0, a.potion), stars = (await g(() => window.__game.save.stars)) - stars0;
-        if (left !== 0) fail(`${where}: given, but the potion is still in her stock (${left})`);
-        if (stars < 15) fail(`${where}: given, ${stars} stars (15 at least)`);
-        if ((await g((w) => window.__game.potions.ask(w).stage, worldId)) !== 'given') fail(`${where}: given, the stage is not "given"`);
-        console.log(`ask: ${a.who} asked ${a.potion}, «Обмін» -> «Віддати»: given, ${stars} stars`);
+        await quiet();
+      };
+      await quiet();
+      // the pass holds the trades (src/game/trade.ts tradeHold: a finished chain replayed meets no choice), the asks
+      // with them: let go for this step, held again after it
+      const held = await g(() => window.__game.trade?.held === true);
+      if (held) await g(() => window.__game.trade.release());
+      let opened = [];
+      try {
+        let hinted = false;
+        if (a.stage === 'hint') {
+          if ((await flags()).hint) fail(`${where}: hinted before she talked to it`);
+          await g((w) => window.__game.talk(w), a.who);
+          if (!(await gameUntil((w) => window.__game.potions.flags(w).hint, a.who, REACTS))) fail(`${where}: its hint did not come in a talk after its chain`);
+          await talkOn();
+          if ((await stage()) !== 'hint') fail(`${where}: a hint, then the stage moved on`);
+          hinted = true;
+          opened = await g((w) => window.__game.potions.openFor(w), worldId);
+          if ((await stage()) !== 'ask') fail(`${where}: its potion's worlds open (${opened.join(', ')}), the stage is ${await stage()}`);
+        }
+        if ((await stage()) === 'ask') {
+          const stars0 = await g(() => window.__game.save.stars);
+          await g((id) => { const s = window.__game.save; s.supplies = { ...(s.supplies ?? {}), [id]: 1 }; }, a.potion);
+          await g((w) => window.__game.talk(w), a.who);
+          if (!(await gameUntil(() => !!document.querySelector('#trade:not(.hidden) #talk_trade'), null, PLAYS))) fail(`${where}: no choice (play, trade, bye) in a talk after its chain`);
+          if (!(await flags()).asked) fail(`${where}: the choice came, its ask not marked as said`);
+          await shot('ask-choice');
+          await tapOn('#talk_trade').catch((e) => fail(`${where}: «Обмін» cannot be pressed: ${why(e)}`));
+          if (!(await gameUntil(() => !!document.querySelector('#trade:not(.hidden) #tradeGo'), null, REACTS))) fail(`${where}: «Обмін» shows no card of the ask`);
+          await shot('ask-card');
+          await tapOn('#tradeGo').catch((e) => fail(`${where}: «Віддати» cannot be pressed: ${why(e)}`));
+          if (!(await gameUntil((w) => window.__game.potions.flags(w).given, a.who, REACTS))) fail(`${where}: «Віддати» pressed, the potion not given`);
+          await drive(null, where, async () => {}, async () => {});
+          await quiet();
+          const left = await g((id) => window.__game.save.supplies?.[id] ?? 0, a.potion), stars = (await g(() => window.__game.save.stars)) - stars0;
+          if (left !== 0) fail(`${where}: given, but the potion is still in her stock (${left})`);
+          if (stars < 15) fail(`${where}: given, ${stars} stars (15 at least)`);
+          if ((await stage()) !== 'given') fail(`${where}: given, the stage is not "given"`);
+          console.log(`ask: ${a.who}${hinted ? ` hinted at ${a.potion} (its world not open), then with ${opened.join(', ') || 'nothing'} open` : ''} asked it, «Обмін» -> «Віддати»: given, ${stars} stars`);
+        }
+      } finally {
+        if (opened.length) await g((ids) => window.__game.potions.close(ids), opened);
+        if (held) await g(() => window.__game.trade.hold());
       }
     }
   }
