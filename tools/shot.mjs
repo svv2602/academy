@@ -304,6 +304,29 @@ try {
       return play.call(this);
     };
   });
+  // E2E_UPLOADS=1 (a search for a leak of the renderer, not a check): every geometry the renderer takes up and every one
+  // it lets go, printed as it happens with the seconds of the walkthrough - its type, name, uuid and where it was made.
+  if (process.env.E2E_UPLOADS) {
+    await page.exposeFunction('__upload', (u) => { console.log(`upload: ${((Date.now() - t00) / 1000).toFixed(0)}s ${u}`); }); /* clock: log-time */
+    await page.addInitScript(() => {
+      const hook = () => {
+        const T = window.__game?.THREE;
+        if (!T) { setTimeout(hook, 300); return; }
+        const proto = T.EventDispatcher.prototype, add = proto.addEventListener, seen = new WeakSet();
+        proto.addEventListener = function (type, fn) {
+          if (type === 'dispose' && this.isBufferGeometry && !seen.has(this)) {
+            seen.add(this);
+            const self = this, stack = (new Error().stack ?? '').split('\n').slice(2, 9).map((l) => l.trim()).join(' < ');
+            const where = () => { let at = 'not in the scene'; __game.scene.traverse((x) => { if (x.geometry === self) { const path = []; let o = x; while (o) { path.unshift(`${o.name || o.type}${o.visible ? '' : '(hidden)'}`); o = o.parent; } at = path.join('/'); } }); return at; };
+            setTimeout(() => window.__upload(`+ ${self.type} "${self.name || ''}" ${self.uuid.slice(0, 8)} v${self.attributes?.position?.count ?? 0} mem ${__game.renderer.info.memory.geometries} at ${where()} ${stack}`), 0);
+            add.call(this, 'dispose', () => window.__upload(`- ${self.type} "${self.name || ''}" ${self.uuid.slice(0, 8)}`));
+          }
+          return add.call(this, type, fn);
+        };
+      };
+      hook();
+    });
+  }
   // The tasks of the walkthrough, in the order they open (ARCH-08): the kind and what is on the panel, read in the frame
   // after the panel shows. With E2E_SEED the game draws its tasks from that seed, and two walkthroughs with one seed must
   // print the same fingerprint. The list lives in node: the reloads of the scenario do not lose it.
@@ -516,12 +539,59 @@ try {
     });
     return o;
   });
-  /** The renderer holds more after the tasks: its counts, the meshes new in the scene and those shown now, hidden at `was`. */
-  const grown = async (before, after, was) => {
-    const now = await meshes(), list = (xs) => xs.map(([, m]) => m.at).join(', ') || 'none';
+  // The geometries the renderer takes up from now on (three.js listens for the 'dispose' of a geometry once it first
+  // uploads it - src of WebGLGeometries): each with its type, name and where it was made, until it is disposed of. A
+  // leak outside the scene (a mesh dropped without dispose, a cache) is named by this, the scene's lists cannot.
+  const trackUploads = () => g(() => {
+    const T = __game.THREE, proto = T.EventDispatcher.prototype;
+    if (!window.__uploads) {
+      const add = proto.addEventListener;
+      window.__uploads = { on: false, live: new Map() };
+      proto.addEventListener = function (type, fn) {
+        const u = window.__uploads;
+        if (type === 'dispose' && (this.isBufferGeometry || this.isTexture) && u.on && !u.live.has(this)) {
+          const size = this.isTexture ? `${this.image?.width ?? '?'}x${this.image?.height ?? '?'} px` : `${this.attributes?.position?.count ?? 0} vertices`;
+          u.live.set(this, { uuid: this.uuid, texture: !!this.isTexture, type: this.type ?? 'Texture', name: this.name || '', size, t: +(__game.time ?? 0).toFixed(1), stack: (new Error().stack ?? '').split('\n').slice(2, 10).map((l) => l.trim()).join(' < ') });
+          const self = this;
+          add.call(this, 'dispose', () => u.live.delete(self));
+        }
+        return add.call(this, type, fn);
+      };
+    }
+    window.__uploads.live.clear(); window.__uploads.on = true;
+  });
+  const uploadsLeft = () => g(() => { const u = window.__uploads; if (!u) return []; u.on = false; return [...u.live.values()]; });
+  /**
+   * What the renderer holds after the tasks against `before`, with the meshes of the scene at `was`. A geometry the
+   * renderer took up in between for an object the scene keeps - hidden or shown now - is that object's first draw (a
+   * texture: one its material uses), not a
+   * leak: it is taken up once and stays as long as its object (the butterflies of the collections, drawn only while one
+   * is near her, src/game/collect-items.ts: one flying its ring came near during the tasks on CI at 1 fps, 2026-11-30).
+   * Whatever more it holds is a leak: `problem` names it (the meshes new in the
+   * scene, those shown now and hidden at `was`, every geometry taken up since and not disposed of), null - none;
+   * `lasting` - the first draws, for the log.
+   */
+  /** The textures the materials of the scene use (their maps and uniforms): { uuid: where }. */
+  const sceneTextures = () => g(() => {
+    const o = {};
+    __game.scene.traverse((x) => {
+      for (const m of [x.material ?? []].flat()) {
+        const vals = [...Object.values(m), ...Object.values(m.uniforms ?? {}).map((u) => u?.value)];
+        for (const v of vals) if (v?.isTexture) o[v.uuid] ??= `${x.name || x.type}.${m.type}`;
+      }
+    });
+    return o;
+  });
+  const heldAfter = async (before, after, was) => {
+    const now = await meshes(), maps = await sceneTextures(), left = await uploadsLeft(), list = (xs) => xs.map(([, m]) => m.at).join(', ') || 'none';
+    const whereOf = (u) => (u.texture ? maps[u.uuid] : now[u.uuid]?.at);
+    const lasting = left.filter((u) => whereOf(u) !== undefined), kept = (us) => us.map((u) => `${u.type}${u.name ? ` "${u.name}"` : ''} (${u.size}, at ${u.t} s${whereOf(u) ? `, ${whereOf(u)}` : ''}): ${u.stack}`);
+    const firstDraws = lasting.length ? `; drawn for the first time and kept by the scene: ${lasting.map((u) => `${whereOf(u)} (${u.type}, ${u.size})`).join(', ')}` : '';
+    const geos = lasting.filter((u) => !u.texture).length, texs = lasting.length - geos;
+    if (after.geometries - geos <= before.geometries && after.textures - texs <= before.textures) return { problem: null, firstDraws };
     const added = Object.entries(now).filter(([k]) => !(k in was));
     const firstShown = Object.entries(now).filter(([k, m]) => k in was && m.shown && !was[k].shown);
-    return `the renderer holds more after the tasks: ${JSON.stringify(before)} -> ${JSON.stringify(after)}; new in the scene: ${list(added)}; shown now, hidden before: ${list(firstShown)}`;
+    return { problem: `the renderer holds more after the tasks: ${JSON.stringify(before)} -> ${JSON.stringify(after)}; new in the scene: ${list(added)}; shown now, hidden before: ${list(firstShown)}; taken up since and not disposed of: ${kept(left).join(' || ') || 'none'}`, firstDraws };
   };
   const visible = (sel) => g((s) => { const e = document.querySelector(s); return !!e && !e.classList.contains('hidden'); }, sel);
   const press = (sel) => page.locator(sel).dispatchEvent(touch ? 'pointerdown' : 'click').catch(() => {});
@@ -3702,11 +3772,13 @@ try {
       // Opened by __game.task on levels 1, 3 and 5: both pictures drawn (not blank), the zones of the differences at
       // least 44 px, a touch on the sky counts nothing, every difference touched for real - by turns on the left picture
       // and the right one - is ringed on both, the task ends solved with no mistake; after three openings the renderer
-      // holds no more geometries and textures than before (the target and the glade are disposed of).
+      // holds no more geometries and textures than before (the target and the glade are disposed of; an object of the scene drawn for the
+      // first time meanwhile is not counted as more, see heldAfter).
       if (has('diff')) {
         const fail = (what) => { throw new Error(`diff: ${what}`); };
         const mem = () => g(() => ({ ...__game.renderer.info.memory }));
         const meshesBefore = await meshes();
+        await trackUploads();
         const before = await mem();
         const SLOT = (col, row) => ({ x: col / 4, y: (row + 0.4) / 3.4, w: 1 / 4, h: 1 / 3.4 });   // src/game/tasks/diff.ts slotRect
         const press = async (x, y) => { if (touch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); await framesDrawn(2); };
@@ -3758,8 +3830,9 @@ try {
           await calm();
         }
         const after = await mem();
-        if (after.geometries > before.geometries || after.textures > before.textures) fail(await grown(before, after, meshesBefore));
-        console.log(`diff: two pictures drawn, a touch on the sky counted nothing, every difference found by a real ${touch ? 'tap' : 'click'} and ringed on both (${told.join('; ')}); the renderer holds ${after.geometries} geometries and ${after.textures} textures, as before`);
+        const held = await heldAfter(before, after, meshesBefore);
+        if (held.problem) fail(held.problem);
+        console.log(`diff: two pictures drawn, a touch on the sky counted nothing, every difference found by a real ${touch ? 'tap' : 'click'} and ringed on both (${told.join('; ')}); the renderer holds ${after.geometries} geometries and ${after.textures} textures, ${held.firstDraws ? `more than before (${before.geometries} and ${before.textures}) only by first draws${held.firstDraws}` : 'as before'}`);
       }
       // ---- the puzzle (LEARN-19, src/game/taskviews/puzzle.ts) ----
       // Opened by __game.task on levels 1, 3 and 5: the pieces show the picture (not blank), a piece and a cell at least
@@ -3770,6 +3843,7 @@ try {
         const fail = (what) => { throw new Error(`puzzle: ${what}`); };
         const mem = () => g(() => ({ ...__game.renderer.info.memory }));
         const meshesBefore = await meshes();
+        await trackUploads();
         const before = await mem();
         const rectOf = (sel) => g((sel) => { const r = document.querySelector(sel)?.getBoundingClientRect(); return r && { x: r.left, y: r.top, w: r.width, h: r.height }; }, sel);
         const drag = async (from, to) => {
@@ -3848,8 +3922,9 @@ try {
         }
         if (group && !twins) fail('level 4: four calm frames and no two cells alike');
         const after = await mem();
-        if (after.geometries > before.geometries || after.textures > before.textures) fail(await grown(before, after, meshesBefore));
-        console.log(`puzzle: the pieces show the picture, one dropped on a cell not its own went back, every piece turned right by ${touch ? 'taps' : 'clicks'} and dragged for real onto its cell (${told.join('; ')}), ${twins ? `a piece taken by its twin's cell ${twins}` : 'the twins of level 4 left to the piece tasks2'}; the renderer holds ${after.geometries} geometries and ${after.textures} textures, as before`);
+        const held = await heldAfter(before, after, meshesBefore);
+        if (held.problem) fail(held.problem);
+        console.log(`puzzle: the pieces show the picture, one dropped on a cell not its own went back, every piece turned right by ${touch ? 'taps' : 'clicks'} and dragged for real onto its cell (${told.join('; ')}), ${twins ? `a piece taken by its twin's cell ${twins}` : 'the twins of level 4 left to the piece tasks2'}; the renderer holds ${after.geometries} geometries and ${after.textures} textures, ${held.firstDraws ? `more than before (${before.geometries} and ${before.textures}) only by first draws${held.firstDraws}` : 'as before'}`);
       }
       // ---- the tasks in breadth (LEARN-27; src/game/wide.ts, src/game/taskviews/sum3.ts and gap.ts) ----
       // Each of the five kinds opened by __game.task: closed with its button first (PLAY-02, OWN_CLOSE) - unsolved,
