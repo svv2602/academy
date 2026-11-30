@@ -300,7 +300,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
           // the stroke shows on the slate; a whole picture: the cat's word of its star dust
           drawn: async (whole) => {
             chalk.t = 0;
-            await new Promise((r) => setTimeout(r, CHALK_S * 1000));
+            await scope.wait(CHALK_S * 1000);
             if (whole) await g.speech.line('board_picture', 'story');
           },
         });
