@@ -37,6 +37,7 @@ export const BLOCKS = [
   'doze',           // the explorer's key (PLAY-36): the fairies done, little explored - the cat's word, the row, the lead; the forest's arch dozing in the hub; half - it wakes; all - the gold frame, the book, «Дослідниця»
   'mystery',        // the mysterious stars: the line of the day, a star's task - a mistake, closed and it stays, solved for 3 stars; the next day other places
   'collect',        // the collections: each of the six ways to take a find once, a whole set for 5 more, the page of the book
+  'regrow',         // the finds grown again (PLAY-40): 5-6 a day, the cat's word near one, taken into the stash alone, others the next day
   'context-loss',   // the picture lost: the game stands and goes on when it is back; not back in 10 s - saved, then "reload"
   'shop',           // the shop and the fitting room (PLAY-04, PLAY-05)
   'potions',        // the potions and the compass: bought, drunk by one tap, the time stands with the game, the end
@@ -180,7 +181,7 @@ export const GROUPS = {
   // The tasks in breadth (LEARN-27) and the harder example she may ask for (LEARN-28) are played here too, before the
   // finds: the piece is the shortest one, and both blocks need a finished chain with addition in it (the unicorn's)
   // and put the skills back as they were.
-  collect: { save: () => played({ done: ['unicorn'], stars: 8, tasks: { count: 1, add: 1, compare: 1 } }), friends: [], blocks: ['wide', 'dare', 'collect', 'context-loss'], ach: ['first_shard', 'first_task'] },
+  collect: { save: () => played({ done: ['unicorn'], stars: 8, tasks: { count: 1, add: 1, compare: 1 } }), friends: [], blocks: ['wide', 'dare', 'collect', 'regrow', 'context-loss'], ach: ['first_shard', 'first_task'] },
   // every friend from no save, nothing else: every kind of task once (not a piece of the world: the pieces have it all)
   tasks: { save: null, friends: FRIENDS, blocks: [] },
 };
