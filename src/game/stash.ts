@@ -36,3 +36,12 @@ export function spend(s: Pick<Save, 'stash'>, need: Need): boolean {
   }
   return true;
 }
+
+/**
+ * The `n` of `kinds` she has fewest of in the stash, fewest first; a tie keeps the order of `kinds` (shared: a
+ * resident's finds for a game again, PLAY-40; the board's finds to choose from, LEARN-32 - each passes its own kinds).
+ */
+export function leastInStash<K extends string>(s: Pick<Save, 'stash'>, kinds: readonly K[], n = 1): K[] {
+  return [...new Set(kinds)].map((k, i) => ({ k, i, have: inStash(s, k) }))
+    .sort((a, b) => a.have - b.have || a.i - b.i).slice(0, Math.max(0, n)).map((x) => x.k);
+}

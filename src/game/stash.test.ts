@@ -1,7 +1,7 @@
 /** The stash of finds to spend (./stash.ts, PLAY-26): apart from the book, all or nothing, kept by the save. */
 import { describe, expect, it } from 'vitest';
 import { defaultSave } from '../core/save';
-import { STASH_MAX, addToStash, canSpend, inStash, spend } from './stash';
+import { STASH_MAX, addToStash, canSpend, inStash, leastInStash, spend } from './stash';
 
 describe('the stash', () => {
   it('a fresh save has none, and asking creates nothing', () => {
@@ -35,5 +35,16 @@ describe('the stash', () => {
     addToStash(s, 'mushroom', 2);
     spend(s, { mushroom: 2 });
     expect(s.worlds.fairy).toMatchObject({ found: [0, 1] });
+  });
+});
+
+describe('the kinds she has fewest of (leastInStash)', () => {
+  it('fewest first, a tie in the order given, at most n, each kind once', () => {
+    const s = { stash: { acorn: 3, mushroom: 1 } as Record<string, number> };
+    expect(leastInStash(s, ['acorn', 'mushroom', 'feather', 'butterfly'])).toEqual(['feather']);
+    expect(leastInStash(s, ['acorn', 'mushroom', 'feather', 'butterfly'], 3)).toEqual(['feather', 'butterfly', 'mushroom']);
+    expect(leastInStash(s, ['acorn', 'acorn', 'mushroom'], 5)).toEqual(['mushroom', 'acorn']);
+    expect(leastInStash({}, ['cone', 'berry'], 0)).toEqual([]);
+    expect(leastInStash(s, [] as string[], 2)).toEqual([]);
   });
 });
