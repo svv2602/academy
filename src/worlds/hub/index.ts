@@ -27,8 +27,9 @@ import { CAULDRON, callGeometry, cauldronGeometry, paintCall } from './cauldron-
 import { openCauldron } from '../../ui/cauldron';
 import { brewable, shownRecipes } from '../../game/cauldron';
 import { SUPPLY_LOOK } from '../../ui/supplies';
-import { BOARD, boardGeometry } from './board-look';
-import { boardState, openBoard } from '../../ui/trainer';
+import { BOARD, boardGeometry, paintBoard } from './board-look';
+import { boardDots, boardState, chooseFind, openBoard } from '../../ui/trainer';
+import { pictureOf } from '../../game/board-finds';
 import { runTraining, trainDays } from '../../game/trainer';
 import { playScene } from '../../game/stage';
 import { ringNote, ringTapped } from './ring-notes';
@@ -274,21 +275,36 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   // the cauldron by the roots (PLAY-26, ./cauldron-look.ts): drawn in the nests' call (below), walked round, brewed at
   ground.block(CAULDRON.x, CAULDRON.z, CAULDRON.r);
   const cauldronAt = new THREE.Vector3(CAULDRON.x, 0, CAULDRON.z);
-  const openPot = () => openCauldron({ save, persist: () => g.persist(), pause: (v) => { g.paused = v; if (v) g.speech.caption(null); }, say: (k) => { void g.speech.line(k, 'hint', 5000); } });
+  const openPot = () => openCauldron({ save, persist: () => g.persist(), pause: (v) => { g.paused = v; if (v) g.speech.caption(null); }, say: (k, text) => { void g.speech.line(k, 'hint', 5000, undefined, text); } });
   // the magic board by the roots (src/game/trainer.ts, ./board-look.ts): drawn in the nests' call too; its card picks a
   // skill, the session plays as a scene of the hub (the controls held, the task panel over it)
   ground.block(BOARD.x, BOARD.z, BOARD.r);
   const boardAt = new THREE.Vector3(BOARD.x, 0, BOARD.z);
   const training = { skill: null as string | null, end: null as 'done' | 'closed' | null };
-  const openTrainer = () => openBoard({ save, pause: (v) => { g.paused = v; if (v) g.speech.caption(null); }, say: () => { void g.speech.line('board_hi', 'hint', 5000); },
-    pick: (skill) => {
+  const boardPause = (v: boolean) => { g.paused = v; if (v) g.speech.caption(null); };
+  // the chalk picture (LEARN-32): its stroke of a paid session shows from its trace to the chalk over CHALK_S
+  const CHALK_S = 1.2;
+  const chalk = { t: 1, shown: pictureOf(save) };
+  const openTrainer = () => openBoard({ save, pause: boardPause, say: () => { void g.speech.line('board_hi', 'hint', 5000); },
+    pick: (skill, offer) => {
       training.skill = skill; training.end = null;
       // the stage of src/game/context.ts taken when wanted: the hub's tests read this file without the game's canvas
       void import('../../game/context').then(({ createStage }) => playScene(createStage(g, () => {}), `board ${skill}`, async () => {
         g.cam.focus = g.above(boardAt, 0.6);
-        // the cat's word at the end: of a day going on from yesterday, or of any other
-        training.end = await runTraining(g, skill, (again) => g.speech.line(again ? 'board_again' : 'board_done', 'story'));
-      })).finally(() => { g.cam.focus = null; training.skill = null; });
+        training.end = await runTraining(g, skill, {
+          offer,
+          progress: (done, of) => boardDots(done, of),
+          // the cat's word at the end: of a day going on from yesterday, or of any other
+          said: (again) => { boardDots(null); return g.speech.line(again ? 'board_again' : 'board_done', 'story'); },
+          pick: (kinds) => { boardDots(null); void g.speech.line('board_pick', 'hint', 5000); return chooseFind(kinds, boardPause); },
+          // the stroke shows on the slate; a whole picture: the cat's word of its star dust
+          drawn: async (whole) => {
+            chalk.t = 0;
+            await new Promise((r) => setTimeout(r, CHALK_S * 1000));
+            if (whole) await g.speech.line('board_picture', 'story');
+          },
+        });
+      })).finally(() => { boardDots(null); g.cam.focus = null; training.skill = null; });
     } });
   // the pet that walks after her plays round the ring of mushrooms while she stands by the stump (./ring-play.ts)
   scope.own(steerPet(ringPlay(stumpAt(), () => g.hero.root.position, () => g.busy)));
@@ -352,7 +368,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   const bedLook = (i: number): BedLook => { const w = GARDEN_BEDS[i].world, day = dailyDay(); return { shown: save.worlds[w] !== undefined, stage: stageOf(save, w, day), fruits: fruitsLeft(save, w, day) }; };
   const bedKey = (i: number) => { const b = bedLook(i); return `${b.shown}:${b.stage}:${b.fruits}`; };
   const beds = GARDEN_BEDS.map((_, i) => bedKey(i));
-  const { nests, nestMesh, extraAt, update: glow } = buildNestLook(scene, L.arch, [cauldronGeometry(), callGeometry(calling), boardGeometry(), ...GARDEN_BEDS.map((_, i) => bedGeometry(i, bedLook(i))), ...(keepsakes.geometry ? [keepsakes.geometry] : []), ...(frames ? [frames] : [])]);
+  const { nests, nestMesh, extraAt, update: glow } = buildNestLook(scene, L.arch, [cauldronGeometry(), callGeometry(calling), boardGeometry(chalk.shown.picture, chalk.shown.strokes), ...GARDEN_BEDS.map((_, i) => bedGeometry(i, bedLook(i))), ...(keepsakes.geometry ? [keepsakes.geometry] : []), ...(frames ? [frames] : [])]);
   const BED_AT = 3;     // the first bed's place among the extras (after the cauldron, its call and the board)
   const bedsAt = GARDEN_BEDS.map((_, i) => { const p = bedAt(i); return new THREE.Vector3(p.x, 0, p.z); });
   const repaintBeds = () => GARDEN_BEDS.forEach((_, i) => { const k = bedKey(i); if (k !== beds[i]) { beds[i] = k; paintBed(nestMesh.geometry, extraAt[BED_AT + i], i, bedLook(i)); } });
@@ -421,6 +437,13 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
         watchFeathers();
         // the call read again twice a second (a potion brewed, a feather taken): its vertices written again as it changes
         if ((callSince += dt) >= 0.5) { callSince = 0; const c = callColour(); if (c !== calling) { calling = c; paintCall(nestMesh.geometry, extraAt[1], c); } repaintBeds(); }
+        // the board's stroke coming (LEARN-32): the picture as the save has it, its last stroke from trace to chalk
+        if (chalk.t < 1) {
+          chalk.t = Math.min(1, chalk.t + dt / CHALK_S);
+          const p = pictureOf(save);
+          paintBoard(nestMesh.geometry, extraAt[2], p.picture, p.strokes - 1, chalk.t);
+          if (chalk.t === 1) chalk.shown = p;
+        }
         bedCount(canMove);
         pip?.update(dt, time, canMove && !g.busy && !waking.on && !(wake && waking.t === 0) && !flyoverOf(g)?.active);
         // once the cat is silent: after the tour's word, or the word she came in to
@@ -446,7 +469,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
     },
     debug: {
       npcs: [],
-      more: { flyoverPlayer: tour, hub: { portals: () => portals.map((p) => ({ shelf: p.shelf, world: p.world, x: p.x, z: p.z })), nests: lit, keepsakes: () => keepsakes.list.map((k) => `${k.world}/${k.id}`), gold: () => [...gold], dozing: () => dozing.map((d) => ({ ...d })), feathers: (day?: string | null) => { if (day !== undefined) { featherState.day = day; sleep(); } return { day: featherDay(), lying: featherOfDay(ws, featherDay()), bird: tree.bird.at() && { ...tree.bird.at()! } }; }, garden: () => GARDEN_BEDS.map((b, i) => ({ world: b.world, x: bedsAt[i].x, z: bedsAt[i].z, ...bedLook(i) })), cauldron: () => ({ x: CAULDRON.x, z: CAULDRON.z, recipes: shownRecipes(save).map((r) => r.id), calling, open: () => openPot() }), board: () => ({ x: BOARD.x, z: BOARD.z, open: () => openTrainer(), card: { ...boardState }, skill: training.skill, end: training.end, days: trainDays(save), train: save.train ? { ...save.train } : null }), petShadow: () => ({ stage, cast: petCastsShadow(stage), blob: blob?.mesh.visible ?? false }), ring: () => ({ tops: tree.ring.tops.map((p) => ({ x: p.x, y: p.y, z: p.z })), notes: [...notes] }), goal: () => { const v = frameGoal(); return v && { x: v.x, z: v.z }; }, left: (why: 'tap' | 'entry') => hubLeft(save, why),
+      more: { flyoverPlayer: tour, hub: { portals: () => portals.map((p) => ({ shelf: p.shelf, world: p.world, x: p.x, z: p.z })), nests: lit, keepsakes: () => keepsakes.list.map((k) => `${k.world}/${k.id}`), gold: () => [...gold], dozing: () => dozing.map((d) => ({ ...d })), feathers: (day?: string | null) => { if (day !== undefined) { featherState.day = day; sleep(); } return { day: featherDay(), lying: featherOfDay(ws, featherDay()), bird: tree.bird.at() && { ...tree.bird.at()! } }; }, garden: () => GARDEN_BEDS.map((b, i) => ({ world: b.world, x: bedsAt[i].x, z: bedsAt[i].z, ...bedLook(i) })), cauldron: () => ({ x: CAULDRON.x, z: CAULDRON.z, recipes: shownRecipes(save).map((r) => r.id), calling, open: () => openPot() }), board: () => ({ x: BOARD.x, z: BOARD.z, open: () => openTrainer(), card: { ...boardState }, skill: training.skill, end: training.end, days: trainDays(save), train: save.train ? { ...save.train } : null, picture: { ...pictureOf(save) }, chalk: chalk.t }), petShadow: () => ({ stage, cast: petCastsShadow(stage), blob: blob?.mesh.visible ?? false }), ring: () => ({ tops: tree.ring.tops.map((p) => ({ x: p.x, y: p.y, z: p.z })), notes: [...notes] }), goal: () => { const v = frameGoal(); return v && { x: v.x, z: v.z }; }, left: (why: 'tap' | 'entry') => hubLeft(save, why),
         // the arches waking (or woken) in this entry: how far, whether it plays; `hold(t)` keeps it at t, null lets it go
         wake: (hold?: number | null) => { if (hold !== undefined) waking.hold = hold; return { shelves: wake?.shelves ?? [], t: waking.t, on: waking.on }; },
         // Pip on his root (Season 2): where he is, whether he is met, whether his meeting plays now
