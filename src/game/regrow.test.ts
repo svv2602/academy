@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-/** The finds grown again (./regrow.ts, PLAY-40): 3-4 a day a world, off today's find of the day, into the stash alone. */
+/** The finds grown again (./regrow.ts, PLAY-40): 5-6 a day a world, off today's find of the day, into the stash alone. */
 import { describe, expect, it, vi } from 'vitest';
 import { loadWorlds } from '../worlds';
 import { COLLECT, DAILY_PLACES } from '../worlds/fairy/collect';
@@ -18,7 +18,7 @@ describe('what grows again on a day', () => {
     expect(regrowOf({ id: 'x', daily: { places: DAILY_PLACES } }, '2026-11-30')).toEqual([]);
   });
 
-  it('3 or 4 of its kinds of sets, each at its own place of the find of the day, never at today\'s one', () => {
+  it('5 or 6 of its kinds of sets, each at its own place of the find of the day, never at today\'s one', () => {
     const kinds = setKindsOf(COLLECT);
     for (const day of days(40)) {
       const list = regrowOf(FAIRY, day);
@@ -36,7 +36,7 @@ describe('what grows again on a day', () => {
 
   it('over days both counts, every kind and every place come out; days differ', () => {
     const all = days(30).map((d) => regrowOf(FAIRY, d));
-    expect(new Set(all.map((l) => l.length))).toEqual(new Set([3, 4]));
+    expect(new Set(all.map((l) => l.length))).toEqual(new Set([5, 6]));
     expect(new Set(all.flat().map((r) => r.kind)).size).toBe(setKindsOf(COLLECT).length);
     expect(new Set(all.flat().map((r) => `${r.x},${r.z}`)).size).toBe(DAILY_PLACES.length);
     expect(JSON.stringify(all[0])).not.toBe(JSON.stringify(all[1]));
@@ -47,6 +47,8 @@ describe('what grows again on a day', () => {
     for (const def of await loadWorlds()) {
       const list = regrowOf(def, '2026-11-30');
       if (list.length) grow.push(def.id);
+      // 5 a day at least everywhere (the sky has 6 places: 5 free beside the find of the day's, no room for more)
+      for (const day of days(14)) if (list.length) expect(regrowOf(def, day).length, `${def.id} ${day}`).toBeGreaterThanOrEqual(REGROW_MIN);
       const kinds = def.collect ? setKindsOf(def.collect) : [];
       for (const r of list) expect(kinds).toContain(r.kind);
     }

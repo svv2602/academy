@@ -1,7 +1,7 @@
 /**
- * The finds grown again (PLAY-40, the customer's word of 2026-11-30: «предмети відростають»): the finds of a world's
- * collections lie once (PLAY-25), so each new day a world with places of the find of the day (PLAY-26) lays out 3 or 4
- * more of its kinds there - at the places other than today's find of the day, which are checked off the path and the
+ * The finds grown again (PLAY-40, the customer's word of 2026-11-30: «предмети відростають», and «більше предметів у світах»: 5-6, not
+ * 3-4): the finds of a world's collections lie once (PLAY-25), so each new day a world with places of the find of the day
+ * (PLAY-26) lays out 5 or 6 more of its kinds there (as many as it has places free: the sky's 5) - at the places other than today's find of the day, which are checked off the path and the
  * other finds by the world's own test. Taken, one goes to the stash alone (./stash.ts): no star, not into `ws.found`,
  * not into the book. The search stays a game; nothing piles up - a day not played lays out nothing more the next.
  *
@@ -13,9 +13,9 @@ import { setKindsOf, type CollectDef, type CollectKind } from './collections';
 import { dailyPlace, dayNumber, type DailyDef } from './daily-find';
 
 /** The most finds a world grows again on a day: each kind's mesh keeps this many more places for them (./collect-items.ts). */
-export const REGROW_MAX = 4;
+export const REGROW_MAX = 6;
 /** And the fewest. */
-export const REGROW_MIN = 3;
+export const REGROW_MIN = 5;
 
 /** A find grown again today: its number in the day's list, its kind and place (the map's metres). */
 export interface Regrown { readonly n: number; readonly kind: CollectKind; readonly x: number; readonly z: number }
@@ -24,7 +24,7 @@ export interface Regrown { readonly n: number; readonly kind: CollectKind; reado
 const seedOf = (id: string) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7);
 
 /**
- * What a world grows again on `day`: 3 or 4 finds of its kinds of sets (never a piece of the picture) at as many of its
+ * What a world grows again on `day`: 5 or 6 finds (fewer where fewer places are free) of its kinds of sets (never a piece of the picture) at as many of its
  * places of the find of the day, never at today's find of the day's place. None for a world without such places or sets.
  * The same world and day give the same list; asking changes nothing.
  */
