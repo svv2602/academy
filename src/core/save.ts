@@ -164,6 +164,8 @@ export interface Save {
   supplies?: Record<string, number>;
   /** The finds she may spend, by kind (src/game/stash.ts, PLAY-26): apart from the book's `ws.found`. Progress: carried by the code. */
   stash?: Record<string, number>;
+  /** The finds bought in the shop today (src/game/findshop.ts, PLAY-40): the day (dayKey) and how many; absent until the first, mended where read. */
+  findBuy?: { day: string; n: number };
   /**
    * The recipes of the cauldron she has brewed at least once (src/game/cauldron.ts, the page «Рецепти» of the book), by id,
    * in the order brewed. Absent in a save from before it: none yet - what was brewed before shows as a silhouette until
