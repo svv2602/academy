@@ -10,11 +10,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { DOCS, GH_TIMEOUT_MS, MAX_LISTED, PLAYING_JOBS, RESULTS, SHARED, TRY_ALL, TRY_ALL_MAX, TRY_LIMITS, TRY_TURN, attemptName, lastAttempts, TRY_MAX, changedFiles, outputs, ownerOf, pick, report, rested, rests, tryPlan, tryResult, turnError, verdict, walkJobName, worldsJobName } from './ci-pieces.mjs';
+import { RUNNERS, MEASURED, PART_MINUTES, PARTS_KIND, WALK_MINUTES, WORLDS_JOBS, longestFirst, partsOf, partsResult, playParts, readParts, worldsJobParts, DOCS, GH_TIMEOUT_MS, MAX_LISTED, PLAYING_JOBS, RESULTS, SHARED, TRY_ALL, TRY_ALL_MAX, TRY_LIMITS, TRY_TURN, attemptName, lastAttempts, TRY_MAX, changedFiles, outputs, ownerOf, pick, report, rested, rests, tryPlan, tryResult, turnError, verdict, walkJobName, worldsJobName } from './ci-pieces.mjs';
 import { GROUPS, PIECES } from './e2e-saves.mjs';
 import { PACK_IDS } from './world-files.mjs';
 import { SIZES, WORLDS, worldFiles } from './world-pieces.mjs';
-import { PART_TIMEOUT_MS, PARTS, PUBLISH_PARTS } from './worlds.mjs';
+import { BUDGET_WORLDS, PART_TIMEOUT_MS, PARTS, PUBLISH_PARTS, publishedWithoutPart } from './worlds.mjs';
 import { PASS_TIMEOUT_MS as FOREST_PASS_MS } from './forest-pass.mjs';
 import { PASS_TIMEOUT_MS as SEA_PASS_MS } from './sea-pass.mjs';
 import { PASS_TIMEOUT_MS as SWEET_PASS_MS } from './sweet-grey.mjs';
@@ -25,7 +25,8 @@ const dirs = [];
 afterAll(() => { for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
 const tmp = () => { const d = mkdtempSync(join(tmpdir(), 'ci-pieces-')); dirs.push(d); return d; };
 
-const ALL_WALKS = SIZES.flatMap((size) => PIECES.map((group) => ({ size, group })));
+// every walkthrough, in the order the plan gives them: the longest first (WALK_MINUTES)
+const ALL_WALKS = longestFirst(SIZES.flatMap((size) => PIECES.map((group) => ({ size, group }))));
 const ids = (plan) => plan.walk.map((j) => `${j.size}:${j.group}`);
 const EVERYTHING = { walk: ALL_WALKS, worlds: true, all: true };
 const NOTHING = { walk: [], worlds: false, all: false };
@@ -34,7 +35,9 @@ const PROBE_ONLY = { walk: [], worlds: true, all: false };
 
 describe('tools/world-pieces.mjs: what CI plays for each world', () => {
   it('the first world is the thirty-two walkthroughs - four sizes, eight pieces - and not the job "worlds"', () => {
-    expect(WORLDS.fairy.walk).toEqual(ALL_WALKS);
+    // the table lists them size by size; the plan gives them the longest first
+    expect(WORLDS.fairy.walk).toEqual(SIZES.flatMap((size) => PIECES.map((group) => ({ size, group }))));
+    expect(pick(['src/worlds/fairy/index.ts']).walk).toEqual(ALL_WALKS);
     expect(new Set(ids(WORLDS.fairy)).size).toBe(32);
     expect(WORLDS.fairy.worlds).toBe(false);
     expect(WORLDS.fairy.files).toEqual(['src/worlds/fairy/']);
@@ -161,7 +164,8 @@ describe('tools/ci-pieces.mjs pick: the changed files choose the jobs (R30)', ()
       expect(plan.all, file).toBe(false);
     }
     const both = pick(['src/worlds/forest/index.ts', 'src/worlds/fairy/index.ts'], worlds);
-    expect(ids(both)).toEqual([...ALL_WALKS.map((j) => `${j.size}:${j.group}`), 'mobile:forest1']);
+    // a piece with no minutes measured yet (forest1) goes first: unknown is taken as long, it never waits for a runner
+    expect(ids(both)).toEqual(['mobile:forest1', ...ALL_WALKS.map((j) => `${j.size}:${j.group}`)]);
     expect(both.all).toBe(false);
     expect(pick(['src/main.ts'], worlds)).toMatchObject({ all: true, worlds: true, play: ['fairy', 'forest', 'probe'] });
   });
@@ -315,7 +319,7 @@ describe('tools/ci-pieces.mjs outputs and report: what the job "plan" hands on',
     expect(text).toContain('probe world (the job "worlds"): skipped by the plan');
     expect(text).toContain('changed files (2):\n  docs/a.md [document]\n  CLAUDE.md [document]');
     const probe = report(pick(['src/worlds/probe/index.ts', 'src/main.ts'])).join('\n');
-    expect(probe).toContain('walkthroughs: planned, 32 jobs (mobile world1, ');
+    expect(probe).toContain('walkthroughs: planned, 32 jobs (desktop shop, ');
     expect(probe).toContain('probe world (the job "worlds"): planned');
     expect(probe).toContain('  src/worlds/probe/index.ts [world probe]\n  src/main.ts [shared]');
   });
@@ -686,7 +690,7 @@ describe('.github/workflows/ci.yml: the jobs follow the plan, "check" compares t
     const worlds = ci.jobs.worlds;
     expect(key(worlds, 'needs')).toBe('[plan, build]');
     expect(key(worlds, 'if')).toBe("${{ needs.plan.outputs.worlds == 'true' }}");
-    expect(worlds).toContain('node tools/worlds.mjs dist --only ${{ matrix.part }} ');
+    expect(worlds).toContain('node tools/ci-pieces.mjs worlds "${{ matrix.parts }}" ');
     expect(worlds).toContain('set -o pipefail');
     expect(worlds).toContain("          E2E_GL: swiftshader\n          Q: '0'\n");
     expect(worlds).toContain('- run: npm ci');
@@ -756,7 +760,7 @@ describe('.github/workflows/pages.yml: before a publication everything is played
     expect(walk).not.toContain('continue-on-error');
     // the same thirty-two jobs the plan of ci.yml gives for everything
     const written = SIZES.flatMap((size) => PIECES.map((group) => `${size}:${group}`));
-    expect(written).toEqual(outputs(pick(null)).jobs.split(','));
+    expect([...written].sort()).toEqual(outputs(pick(null)).jobs.split(',').sort());
   });
 
   it('a pack (tools/world-files.mjs PACKS) is played before a publication by the piece of its id, in every size: it is no world, and no part of tools/worlds.mjs plays it', () => {
@@ -852,15 +856,35 @@ describe('.github/workflows/pages.yml: before a publication everything is played
     expect(deploy).toContain('url: ${{ steps.first.outputs.page_url || steps.second.outputs.page_url }}');
   });
 
-  it('the steps of the job "worlds" are the same in both workflows', () => {
-    const steps = (job) => job.slice(job.indexOf('    steps:'));
-    expect(steps(pages.jobs.worlds)).toBe(steps(workflow('ci.yml').jobs.worlds));
+  it('the job "worlds" sets up and plays a part the same way in both workflows: pages.yml a part a job, ci.yml its parts one after another', () => {
+    const setup = (job) => job.slice(job.indexOf('    steps:'), job.indexOf('      - name: Probe world'));
+    const ci = workflow('ci.yml').jobs.worlds;
+    expect(setup(pages.jobs.worlds)).toBe(setup(ci));
+    for (const job of [pages.jobs.worlds, ci]) expect(job).toContain("        env:\n          E2E_GL: swiftshader\n          Q: '0'\n");
+    expect(pages.jobs.worlds).toContain('node tools/worlds.mjs dist --only ${{ matrix.part }} 2>&1 | tee worlds.log');
+    // ci.yml: tools/ci-pieces.mjs runs that very command for each part (`runPart`)
+    expect(ci).toContain('node tools/ci-pieces.mjs worlds "${{ matrix.parts }}" 2>&1 | tee worlds.log');
+    const src = readFileSync(join(root, 'tools/ci-pieces.mjs'), 'utf8');
+    expect(src).toContain("[join(root, 'tools', 'worlds.mjs'), 'dist', '--only', part]");
   });
 
-  it.each(['ci.yml', 'pages.yml'])('%s: the job "worlds" is a job for each part of tools/worlds.mjs (before a publication: but the grey build\'s, hub-grey and sweet-grey), none left out, and one failed part does not stop the others', (name) => {
+  it('ci.yml: the job "worlds" is a job for each of WORLDS_JOBS, every part of tools/worlds.mjs in one of them, and one failed job does not stop the others', () => {
+    const worlds = workflow('ci.yml').jobs.worlds;
+    expect(yamlList(/^ {8}parts: (\[.*\])$/m.exec(worlds)[1]).map((x) => x.replace(/^'(.*)'$/, '$1'))).toEqual(WORLDS_JOBS.map(worldsJobParts));
+    expect(worlds).toContain('    strategy:\n      fail-fast: false\n      matrix:\n        parts: [');
+    expect(key(worlds, 'name')).toBe('worlds (probe world, ${{ matrix.parts }})');
+    // what a job leaves is named by its place in the matrix: two jobs never upload under one name
+    expect(worlds).toContain('          name: parts-${{ strategy.job-index }}-a${{ github.run_attempt }}\n          path: worlds-parts/\n');
+    expect(worlds).toContain('          name: worlds-failure-${{ strategy.job-index }}-a${{ github.run_attempt }}\n');
+    // the results of the parts are uploaded whatever happened - "check" counts them; the pictures on a failure
+    expect(worlds).toMatch(/- name: Results of the parts\n {8}if: \$\{\{ !cancelled\(\) \}\}\n/);
+    expect(worlds).not.toContain('node tools/worlds.mjs');   // the parts are run by tools/ci-pieces.mjs
+  });
+
+  it.each(['pages.yml'])('%s: the job "worlds" is a job for each part of tools/worlds.mjs (before a publication: but the grey build\'s, hub-grey and sweet-grey), none left out, and one failed part does not stop the others', (name) => {
     const worlds = workflow(name).jobs.worlds;
     // before a publication all but the grey build's parts (tools/worlds.mjs PUBLISH_PARTS)
-    expect(yamlList(/^ {8}part: (\[.*\])$/m.exec(worlds)[1])).toEqual(name === 'pages.yml' ? PUBLISH_PARTS : PARTS);
+    expect(yamlList(/^ {8}part: (\[.*\])$/m.exec(worlds)[1])).toEqual(PUBLISH_PARTS);
     expect(worlds).toContain('    strategy:\n      fail-fast: false\n      matrix:\n        part: [');
     expect(key(worlds, 'name')).toBe('worlds (probe world, ${{ matrix.part }})');
     // a failed part keeps its own pictures: two parts must not upload under one name
@@ -873,8 +897,13 @@ describe('.github/workflows/pages.yml: before a publication everything is played
     expect(minutes * 60000).toBeGreaterThanOrEqual(Math.max(FOREST_PASS_MS, SEA_PASS_MS, SWEET_PASS_MS, SKY_PASS_MS) + 4 * 60000);
   });
 
-  it.each(['ci.yml', 'pages.yml'])('%s: a part of tools/worlds.mjs has the same limit here as in the local npm run e2e (PART_TIMEOUT_MS: tools/e2e.mjs plays each part alone with it)', (name) => {
-    expect(Number(key(workflow(name).jobs.worlds, 'timeout-minutes')) * 60000).toBe(PART_TIMEOUT_MS);
+  it('pages.yml: a part of tools/worlds.mjs has the same limit here as in the local npm run e2e (PART_TIMEOUT_MS: tools/e2e.mjs plays each part alone with it)', () => {
+    expect(Number(key(workflow('pages.yml').jobs.worlds, 'timeout-minutes')) * 60000).toBe(PART_TIMEOUT_MS);
+  });
+
+  it('ci.yml: each part keeps that limit of its own (PART_TIMEOUT_MS, `runPart`), and the job holds more than one part at it', () => {
+    expect(Number(key(workflow('ci.yml').jobs.worlds, 'timeout-minutes')) * 60000).toBeGreaterThan(PART_TIMEOUT_MS);
+    expect(readFileSync(join(root, 'tools/ci-pieces.mjs'), 'utf8')).toContain("setTimeout(() => cp.kill('SIGKILL'), PART_TIMEOUT_MS)");
   });
 });
 
@@ -899,12 +928,13 @@ const THIS = { sha: A, runId: 100, before: B };
 
 describe('tools/ci-pieces.mjs rests: may a push to dev rest on a run of its commit', () => {
   it('the jobs that play the game are the thirty-two walkthroughs and every part of the probe world, under the names ci.yml gives them', () => {
-    expect(PLAYING_JOBS).toHaveLength(SIZES.length * PIECES.length + PARTS.length);
+    expect(PLAYING_JOBS).toHaveLength(SIZES.length * PIECES.length + WORLDS_JOBS.length);
     expect(PLAYING_JOBS).toContain('walkthrough mobile world1');
-    expect(PLAYING_JOBS).toContain('worlds (probe world, travel)');
+    expect(PLAYING_JOBS).toContain('worlds (probe world, walk + travel + hub-grey)');
+    expect(PLAYING_JOBS).toContain('worlds (probe world, forest)');
     const ci = workflow('ci.yml');
     expect(key(ci.jobs.walk, 'name')).toBe(walkJobName('${{ matrix.size }}', '${{ matrix.group }}'));
-    expect(key(ci.jobs.worlds, 'name')).toBe(worldsJobName('${{ matrix.part }}'));
+    expect(key(ci.jobs.worlds, 'name')).toBe(worldsJobName('${{ matrix.parts }}'));
   });
 
   it('(a) a completed, successful run by a push on this commit that played everything: rests on it, and the head before is not even asked', () => {
@@ -940,7 +970,7 @@ describe('tools/ci-pieces.mjs rests: may a push to dev rest on a run of its comm
   it('(a) needs every playing job once and green: one skipped, missing, red or doubled is not "everything"', () => {
     const drop = (name) => allPlayed().filter((j) => j.name !== name);
     const set = (name, conclusion) => allPlayed().map((j) => (j.name === name ? { ...j, conclusion } : j));
-    for (const jobs of [drop('walkthrough desktop shop'), set('worlds (probe world, cache)', 'skipped'), [...allPlayed(), { name: 'walkthrough mobile world1', conclusion: 'success' }]]) {
+    for (const jobs of [drop('walkthrough desktop shop'), set('worlds (probe world, sky-grey + cache)', 'skipped'), [...allPlayed(), { name: 'walkthrough mobile world1', conclusion: 'success' }]]) {
       const r = rests(THIS, ask({ runs: [run(7)], jobs: { 7: jobs }, before: [devRun(3, { conclusion: 'failure' })] }).api);
       expect(r.ok, JSON.stringify(jobs.slice(-2))).toBe(false);
       expect(r.why).toContain('played less, by its plan');
@@ -1241,7 +1271,8 @@ describe('.github/workflows/try.yml: a trial is not the gate', () => {
     expect(t.jobs.build).toContain('run: npm run build');
     const turn = t.jobs.try;
     expect(key(turn, 'needs')).toBe('[plan, build]');
-    expect(turn).toContain('      fail-fast: false\n      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}\n');
+    // at most 6 turns at once: a trial does not take the runners the gate needs
+    expect(turn).toMatch(/ {6}fail-fast: false[^\n]*\n(?: {6}#[^\n]*\n)* {6}max-parallel: 6\n {6}matrix: \$\{\{ fromJSON\(needs\.plan\.outputs\.matrix\) \}\}\n/);
     expect(turn).toContain("          E2E_GL: swiftshader\n          Q: '0'\n");
     expect(turn).toContain("          E2E_NET: ${{ needs.plan.outputs.offline == 'true' && 'offline' || 'net' }}\n");
     expect(turn).toContain('npm run e2e -- --skip-build --mode "$TRY_SIZE" --only "$TRY_PIECE" 2>&1 | tee try.log');
@@ -1421,5 +1452,110 @@ describe('the job "plan" runs without `npm ci`', () => {
     walk(join(root, 'tools', 'ci-pieces.mjs'));
     expect(seen.has(join(root, 'tools', 'worlds.mjs'))).toBe(true);
     expect(bare).toEqual([]);
+  });
+});
+
+// ---- the speed of the gate (2026-12-02): the longest first, and the probe world in the runners left ----
+describe('tools/ci-pieces.mjs: the jobs fit the runners, the longest start first, and nothing is played less', () => {
+  const flat = WORLDS_JOBS.flat();
+
+  it('every part of tools/worlds.mjs is in exactly one job of the probe world: the same 14 parts as a job each', () => {
+    expect([...flat].sort()).toEqual([...PARTS].sort());
+    expect(new Set(flat).size).toBe(flat.length);
+    expect(flat).toHaveLength(14);
+    for (const job of WORLDS_JOBS) expect(job.length, worldsJobParts(job)).toBeGreaterThan(0);
+  });
+
+  it('the guard of a publication sees the same parts: every published world has its part in some job, as in PARTS', () => {
+    for (const p of PUBLISH_PARTS) expect(flat, p).toContain(p);
+    const published = ['fairy', 'hub', ...BUDGET_WORLDS];
+    expect(publishedWithoutPart(published, flat.filter((p) => PUBLISH_PARTS.includes(p)))).toEqual(publishedWithoutPart(published));
+  });
+
+  it('the walkthroughs and the jobs of the probe world are no more than the runners the account has at once', () => {
+    expect(RUNNERS).toBe(40);
+    expect(SIZES.length * PIECES.length + WORLDS_JOBS.length).toBeLessThanOrEqual(RUNNERS);
+  });
+
+  it('no job of the probe world takes longer than the longest walkthrough (by the minutes measured)', () => {
+    expect(MEASURED).toMatch(/^2026-12-01/);
+    for (const p of PARTS) expect(PART_MINUTES[p], p).toBeGreaterThan(0);
+    const longest = Math.max(...Object.values(WALK_MINUTES));
+    for (const job of WORLDS_JOBS) expect(job.reduce((a, p) => a + PART_MINUTES[p], 0), worldsJobParts(job)).toBeLessThanOrEqual(longest);
+  });
+
+  it('the minutes are of real jobs: no line of a size or a piece that is not played', () => {
+    const real = new Set(SIZES.flatMap((size) => PIECES.map((group) => `${size} ${group}`)));
+    for (const k of Object.keys(WALK_MINUTES)) expect(real.has(k), k).toBe(true);
+    for (const k of Object.keys(PART_MINUTES)) expect(PARTS, k).toContain(k);
+  });
+
+  it('the walkthroughs of a plan start the longest first; one with no minutes yet is first of all; ties keep their order', () => {
+    const plan = pick(null).walk;
+    const m = plan.map((j) => WALK_MINUTES[`${j.size} ${j.group}`] ?? Infinity);
+    for (let i = 1; i < m.length; i++) expect(m[i], `${plan[i].size} ${plan[i].group}`).toBeLessThanOrEqual(m[i - 1]);
+    expect(plan[0]).toEqual({ size: 'desktop', group: 'shop' });
+    const unknown = [{ size: 'mobile', group: 'pip' }, { size: 'desktop', group: 'new1' }, { size: 'desktop', group: 'shop' }, { size: 'mobile', group: 'new2' }];
+    expect(longestFirst(unknown)).toEqual([unknown[1], unknown[3], unknown[2], unknown[0]]);
+    // nothing is lost or doubled by the order: the same jobs, the same list for --combine --jobs
+    expect([...outputs(pick(null)).jobs.split(',')].sort()).toEqual(SIZES.flatMap((size) => PIECES.map((group) => `${size}:${group}`)).sort());
+  });
+
+  it('a job of the probe world is named by its parts; a name that is not parts is refused', () => {
+    expect(partsOf('sky-grey + cache')).toEqual(['sky-grey', 'cache']);
+    expect(partsOf('walk,travel')).toEqual(['walk', 'travel']);
+    expect(partsOf('forest')).toEqual(['forest']);
+    for (const bad of ['', ' + ', 'forest + forest', 'forest + nowhere', null, undefined]) expect(partsOf(bad), String(bad)).toBeNull();
+    for (const job of WORLDS_JOBS) expect(partsOf(worldsJobParts(job))).toEqual(job);
+  });
+
+  it('a job plays its parts one after another; a failed part does not stop the next, each leaves its result', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'parts-'));
+    const ran = [];
+    const run = async (part) => { ran.push(part); return part === 'cache' ? { code: 1, why: 'exit 1' } : { code: 0 }; };
+    const log = console.log, err = console.error; const said = [];
+    console.log = (l) => said.push(String(l)); console.error = (l) => said.push(String(l));
+    try {
+      expect(await playParts('cache + sky-grey', {}, run, dir)).toBe(1);
+      expect(await playParts('sky + transition', {}, run, dir)).toBe(0);
+      expect(await playParts('sky + nowhere', {}, run, dir)).toBe(2);
+    } finally { console.log = log; console.error = err; }
+    expect(ran).toEqual(['cache', 'sky-grey', 'sky', 'transition']);
+    expect(readdirSync(dir).sort()).toEqual(['cache.json', 'sky-grey.json', 'sky.json', 'transition.json']);
+    expect(JSON.parse(readFileSync(join(dir, 'cache.json'), 'utf8'))).toMatchObject({ part: 'cache', ok: false, why: 'exit 1' });
+    expect(said).toContain('[ci] worlds: 1 of 2 parts passed; FAILED: cache');
+    expect(said.some((l) => /^\[ci\] worlds part sky-grey: passed in [\d.]+ min$/.test(l))).toBe(true);
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('"check" counts the parts: 14 of 14, a line each; one missing, failed or played twice fails it; not planned, none may be there', () => {
+    const all = PARTS.map((part) => ({ part, ok: true, minutes: 1, job: 'x: attempt 1' }));
+    const ok = partsResult(all, 'true');
+    expect(ok.ok).toBe(true);
+    expect(ok.lines[0]).toBe(`parts of the probe world: 14 of 14 passed`);
+    expect(ok.lines).toHaveLength(15);
+    expect(partsResult(all.slice(1), 'true')).toMatchObject({ ok: false, bad: 'no result of walk' });
+    expect(partsResult(all.map((r) => (r.part === 'sea' ? { ...r, ok: false, why: 'exit 1' } : r)), 'true')).toMatchObject({ ok: false, bad: 'failed: sea' });
+    expect(partsResult([...all, all[0]], 'true').bad).toBe('played by two jobs: walk');
+    expect(partsResult([...all, { part: 'nowhere', ok: true }], 'true').bad).toContain('not parts of tools/worlds.mjs: nowhere');
+    expect(partsResult([], 'false')).toMatchObject({ ok: true });
+    expect(partsResult(all, 'false').ok).toBe(false);
+  });
+
+  it('"check" reads the last attempt of every job of the probe world, as of the walkthroughs', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'parts-all-'));
+    const put = (name, part, ok) => { mkdirSync(join(dir, name), { recursive: true }); writeFileSync(join(dir, name, `${part}.json`), JSON.stringify({ part, ok, minutes: 2 })); };
+    put('parts-3-a1', 'sky-grey', false); put('parts-3-a2', 'sky-grey', true); put('parts-0-a1', 'forest', true);
+    const found = readParts(dir);
+    expect(found.map((r) => [r.part, r.ok]).sort()).toEqual([['forest', true], ['sky-grey', true]]);
+    expect(PARTS_KIND).toBe('parts');
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('ci.yml "check" downloads the results of the parts and counts them, and says how many walkthroughs left results', () => {
+    const check = workflow('ci.yml').jobs.check;
+    expect(check).toContain('          pattern: parts-*\n          path: worlds-parts-all');
+    expect(check).toContain('          PLAN_WORLDS: ${{ needs.plan.outputs.worlds }}\n        run: node tools/ci-pieces.mjs parts worlds-parts-all\n');
+    expect(check).toContain('          PLAN_JOBS: ${{ needs.plan.outputs.jobs }}\n        run: node tools/ci-pieces.mjs results e2e-results-all e2e-results\n');
   });
 });

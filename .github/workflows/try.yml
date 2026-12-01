@@ -81,6 +81,9 @@ jobs:
     timeout-minutes: ${{ fromJSON(needs.plan.outputs.minutes) }}
     strategy:
       fail-fast: false        # every turn is played to its end: the answer is "k of N"
+      # at most 6 turns at once: the account runs 40 jobs at a time, and a run of ci.yml (the gate) needs 40 of them - a
+      # trial of 10 turns that took 10 made the gate wait 11-16 minutes for runners (46740917047, 2026-12-01)
+      max-parallel: 6
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4

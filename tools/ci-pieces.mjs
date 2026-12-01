@@ -31,14 +31,14 @@
 //   node tools/ci-pieces.mjs try <branch> <commit>   the job "plan" of try.yml: reads what to try from the name of the
 //                                            branch (`tryPlan` below) and writes it to $GITHUB_OUTPUT
 // Exit code: 0 - done (check: every job ended as planned); 1 - check failed; 2 - bad arguments.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PIECES } from './e2e-saves.mjs';
 import { SIZES, WORLDS } from './world-pieces.mjs';
-import { PARTS } from './worlds.mjs';
+import { PART_TIMEOUT_MS, PARTS } from './worlds.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /** The branch the work is merged into: the other branches are compared with it; a push to it plays everything or rests on a run of its commit (`rests`). */
@@ -68,7 +68,7 @@ export function pick(files, worlds = WORLDS) {
   const plan = (play, reason, list = []) => {
     const walk = [];
     for (const id of play) for (const j of worlds[id].walk) if (!walk.some((x) => x.size === j.size && x.group === j.group)) walk.push({ size: j.size, group: j.group });
-    return { all: play.length === ids.length, play, walk, worlds: play.some((id) => worlds[id].worlds), reason, files: list };
+    return { all: play.length === ids.length, play, walk: longestFirst(walk), worlds: play.some((id) => worlds[id].worlds), reason, files: list };
   };
   if (!Array.isArray(files) || files.some((f) => typeof f !== 'string' || !f)) return plan(ids, 'the changed files are not known: everything is played');
   const list = files.map((path) => ({ path, owner: ownerOf(path, worlds) }));
@@ -175,12 +175,58 @@ export function verdict({ plan = '', build = '', walk = '', worlds = '' } = {}, 
   return { ok: !bad.length, lines, bad, combine: expected.walk === 'true' };
 }
 
+// ---- how long the jobs take: the longest start first, and the probe world fits the runners left ----
+// The account runs at most 40 jobs at once (seen 2026-12-01: 40 at a time in one run, the rest waiting). A run alone
+// takes as long as its longest job, plus what waits for a runner: with 32 walkthroughs and the 14 parts of the probe
+// world a job each (46), six waited, and a long one among them became the end of the run (46765193304: 31.5 min, not
+// 25). So the walkthroughs start the longest first - when something waits, it is a short one - and the 14 parts are
+// played in 8 jobs (32 + 8 = 40): each part alone in a process of its own, one after another, each its own line.
+/** How many jobs the account runs at once (seen 2026-12-01); the walkthroughs and the jobs of the probe world fit them. */
+export const RUNNERS = 40;
+/** Where the minutes below come from. */
+export const MEASURED = '2026-12-01, the green runs 46730165170, 46739657326, 46740917047 and 46765193304 of ci.yml: the mean minutes of a job, its setup with it';
+/** The minutes of a walkthrough job ("<size> <group>"); a piece not here is put first (unknown is taken as long). */
+export const WALK_MINUTES = {
+  'desktop shop': 20.2, 'desktop-tall world2': 18.4, 'desktop-tall finale': 17.7, 'desktop world2': 17.5, 'desktop-tall tasks2': 17.3,
+  'desktop collect': 17.1, 'desktop tasks2': 16.8, 'desktop-tall shop': 16.4, 'desktop finale': 15.7, 'desktop-tall collect': 15.6,
+  'mobile shop': 14.9, 'desktop-tall pip': 14.6, 'mobile finale': 13.9, 'desktop-tall world1': 13.4, 'desktop world1': 12.0,
+  'mobile-portrait finale': 12.0, 'mobile world1': 11.9, 'mobile tasks2': 11.9, 'mobile world2': 11.3, 'mobile collect': 11.2,
+  'desktop-tall logic': 11.1, 'desktop pip': 11.1, 'mobile-portrait world2': 10.3, 'desktop logic': 10.3, 'mobile-portrait world1': 10.3,
+  'mobile-portrait shop': 9.1, 'mobile-portrait tasks2': 9.1, 'mobile logic': 9.0, 'mobile-portrait collect': 9.0, 'mobile-portrait logic': 8.8,
+  'mobile pip': 8.6, 'mobile-portrait pip': 7.1,
+};
+/** The minutes of a part of the probe world played alone (tools/worlds.mjs --only <part>), its setup with it. */
+export const PART_MINUTES = {
+  forest: 15.0, sweet: 14.1, 'sweet-grey': 14.1, 'sky-grey': 12.9, sky: 12.9, sea: 11.7, hub: 8.2, 'hub-forest': 7.1,
+  travel: 6.7, 'hub-grey': 5.6, walk: 5.6, budget: 4.4, transition: 3.2, cache: 0.8,
+};
+/** The walkthroughs, the longest first (WALK_MINUTES); one with no minutes yet first of all; ties keep their order. */
+export function longestFirst(walk) {
+  const m = (j) => WALK_MINUTES[`${j.size} ${j.group}`] ?? Infinity;
+  return walk.map((j, i) => ({ j, i, m: m(j) })).sort((a, b) => (a.m === b.m ? a.i - b.i : b.m > a.m ? 1 : -1)).map((x) => x.j);
+}
+/**
+ * The jobs of the probe world: every part of tools/worlds.mjs in exactly one. A long part alone, the short ones beside
+ * it, so that no job is longer than the long walkthroughs (PART_MINUTES: at most ~17 min against 17-20). The parts do
+ * not hang on one another: each builds what it plays anew (dist-probe/, dist-grey/) as it did alone, so a job plays
+ * them in the order written here, its longest first.
+ */
+export const WORLDS_JOBS = [['forest'], ['sweet'], ['sweet-grey'], ['sky-grey', 'cache'], ['sky', 'transition'], ['sea', 'budget'], ['hub', 'hub-forest'], ['walk', 'travel', 'hub-grey']];
+/** A job of the probe world as ci.yml names it in its matrix: its parts joined by " + " (tools/ci-pieces.test.mjs holds the two together). */
+export const worldsJobParts = (parts) => [].concat(parts).join(' + ');
+/** The parts of a matrix entry of the job "worlds" ("sky-grey + cache", or one part), or null when one is not a part. */
+export function partsOf(spec) {
+  const parts = String(spec ?? '').split(/\s*[+,]\s*/).map((p) => p.trim()).filter(Boolean);
+  return parts.length && parts.every((p) => PARTS.includes(p)) && new Set(parts).size === parts.length ? parts : null;
+}
+
 // ---- a push to dev does not play its commit a second time ----
 /** The names ci.yml gives the jobs that play the game (tools/ci-pieces.test.mjs holds them to the workflow). */
 export const walkJobName = (size, group) => `walkthrough ${size} ${group}`;
-export const worldsJobName = (part) => `worlds (probe world, ${part})`;
+/** The name of a job of the probe world: its part, or its parts joined by " + " (pages.yml still plays a part a job). */
+export const worldsJobName = (parts) => `worlds (probe world, ${worldsJobParts(parts)})`;
 /** Every job that plays the game, by the name GitHub lists it under: what "everything was played" means. */
-export const PLAYING_JOBS = [...SIZES.flatMap((size) => PIECES.map((group) => walkJobName(size, group))), ...PARTS.map(worldsJobName)];
+export const PLAYING_JOBS = [...SIZES.flatMap((size) => PIECES.map((group) => walkJobName(size, group))), ...WORLDS_JOBS.map(worldsJobName)];
 const NO_COMMIT = /^0+$/;
 const short = (sha) => String(sha ?? '').slice(0, 7);
 
@@ -386,6 +432,97 @@ export function turnError(log) {
   return out.slice(0, 30).join('\n');
 }
 
+// ---- a job of the probe world plays its parts one after another, each its own result ----
+/** What a job of the probe world leaves for "check": parts-<job>-a<attempt>/<part>.json. */
+export const PARTS_KIND = 'parts';
+/** The folder the job writes a result a part into (uploaded whatever happened). */
+export const PARTS_DIR = 'worlds-parts';
+
+/**
+ * The parts of one job of the probe world (`spec`: "sky-grey + cache"), each alone, as a job of its own played it:
+ * `node tools/worlds.mjs dist --only <part>`, a process of its own, its log in worlds-<part>.log and on the screen,
+ * within PART_TIMEOUT_MS. A part that fails does not stop the next: every part ends with its line and its result
+ * (PARTS_DIR/<part>.json: { part, ok, minutes, why }). Exit 1 when any of them failed, 2 for a part that is no part.
+ * `run(part)` - the play of one part (a stand-in in the unit tests): resolves { code, why }.
+ */
+export async function playParts(spec, env = process.env, run = (part) => runPart(part, env), dir = PARTS_DIR) {
+  const parts = partsOf(spec);
+  if (!parts) { console.error(`[ci] worlds: "${shown(String(spec ?? ''))}" is not parts of tools/worlds.mjs joined by " + " (${PARTS.join(', ')})`); return 2; }
+  mkdirSync(dir, { recursive: true });
+  const out = [];
+  for (const part of parts) {
+    console.log(`[ci] worlds part ${part}: start`);
+    const t0 = Date.now(); /* clock: log-time */
+    let r;
+    try { r = await run(part); } catch (e) { r = { code: 1, why: lastLine(e?.message ?? e) }; }
+    const ok = r.code === 0, minutes = Math.round((Date.now() - t0) / 6000) / 10; /* clock: log-time */
+    const res = { part, ok, minutes, why: ok ? '' : r.why || `exit ${r.code}` };
+    writeFileSync(join(dir, `${part}.json`), JSON.stringify(res));
+    console.log(`[ci] worlds part ${part}: ${ok ? 'passed' : `FAILED (${res.why})`} in ${minutes} min`);
+    out.push(res);
+  }
+  const bad = out.filter((r) => !r.ok);
+  console.log(`[ci] worlds: ${out.length - bad.length} of ${out.length} parts passed${bad.length ? `; FAILED: ${bad.map((r) => r.part).join(', ')}` : ''}`);
+  return bad.length ? 1 : 0;
+}
+
+/** One part, as the job of a part played it: tools/worlds.mjs on dist/ with --only, its output on the screen and in worlds-<part>.log. */
+function runPart(part, env) {
+  return new Promise((done) => {
+    const log = createWriteStream(join(root, `worlds-${part}.log`));
+    const cp = spawn(process.execPath, [join(root, 'tools', 'worlds.mjs'), 'dist', '--only', part], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    const timer = setTimeout(() => cp.kill('SIGKILL'), PART_TIMEOUT_MS); /* clock: stuck-guard */
+    for (const s of [cp.stdout, cp.stderr]) s.on('data', (d) => { process.stdout.write(d); log.write(d); });
+    cp.on('error', (e) => { clearTimeout(timer); log.end(); done({ code: 1, why: `did not start: ${e.message}` }); });
+    cp.on('close', (code, signal) => {
+      clearTimeout(timer); log.end();
+      done({ code: code ?? 1, why: signal ? `stopped by ${signal}${signal === 'SIGKILL' ? ` (the limit of a part, ${PART_TIMEOUT_MS / 60000} min)` : ''}` : `exit ${code}` });
+    });
+  });
+}
+
+/** The results the jobs of the probe world left in `from` (a folder an artifact): the last attempt of every job, its parts. */
+export function readParts(from) {
+  const { chosen } = lastAttempts(foldersOf(from), PARTS_KIND), found = [];
+  for (const c of chosen) {
+    for (const e of readdirSync(join(from, c.name))) {
+      if (!e.endsWith('.json')) continue;
+      try { found.push({ ...JSON.parse(readFileSync(join(from, c.name, e), 'utf8')), job: attemptLine(c) }); } catch { /* an unreadable result is no result */ }
+    }
+  }
+  return found;
+}
+
+/**
+ * The parts of the probe world in the log of "check": a line a part in the order of PARTS, and the count. Planned
+ * (`planned` 'true'), every part must have passed - exactly the parts of PARTS, each once; not planned, none was played.
+ * Returns { ok, lines, bad }.
+ */
+export function partsResult(found, planned) {
+  const lines = [], list = Array.isArray(found) ? found : [];
+  const by = new Map();
+  for (const r of list) if (r && typeof r.part === 'string') by.set(r.part, [...(by.get(r.part) ?? []), r]);
+  if (planned !== 'true') {
+    lines.push(`probe world: not planned - ${list.length ? `yet ${list.length} part(s) left a result` : 'no part played'}`);
+    return { ok: !list.length, lines, bad: list.length ? 'parts of the probe world played, though not planned' : '' };
+  }
+  const missing = [], failed = [], twice = [];
+  for (const part of PARTS) {
+    const rs = by.get(part) ?? [];
+    if (rs.length > 1) twice.push(part);
+    const r = rs[0];
+    if (!r) { missing.push(part); lines.push(`  ${part}: NO RESULT`); continue; }
+    if (!r.ok) failed.push(part);
+    lines.push(`  ${part}: ${r.ok ? 'passed' : `FAILED (${r.why || 'no reason given'})`} in ${r.minutes} min - ${r.job}`);
+  }
+  const other = [...by.keys()].filter((p) => !PARTS.includes(p));
+  const passed = PARTS.length - missing.length - failed.length;
+  lines.unshift(`parts of the probe world: ${passed} of ${PARTS.length} passed${missing.length ? `, ${missing.length} without a result` : ''}${failed.length ? `, ${failed.length} failed` : ''}`);
+  const bad = [missing.length && `no result of ${missing.join(', ')}`, failed.length && `failed: ${failed.join(', ')}`,
+    twice.length && `played by two jobs: ${twice.join(', ')}`, other.length && `not parts of tools/worlds.mjs: ${other.map(shown).join(', ')}`].filter(Boolean).join('; ');
+  return { ok: !bad, lines, bad };
+}
+
 // ---- command line ----
 function main(argv, env) {
   const [cmd, ...rest] = argv;
@@ -434,6 +571,18 @@ function main(argv, env) {
     for (const c of chosen) { cpSync(join(from, c.name), to, { recursive: true }); console.log(`[ci] results of ${attemptLine(c)}`); }
     for (const name of ignored) console.log(`[ci] not the results of a walkthrough, left out: ${shown(name)}`);
     if (!chosen.length) console.log(`[ci] no results of a walkthrough in ${shown(rest[0])}: the checks over all sizes will say what is missing`);
+    // how many walkthroughs left results against how many were planned (PLAN_JOBS, "<size>:<group>,..."): the count of a run
+    const planned = String(env.PLAN_JOBS ?? '').split(',').filter(Boolean).length;
+    if (planned) console.log(`[ci] walkthroughs that left results: ${chosen.length} of ${planned} planned`);
+    return 0;
+  }
+  if (cmd === 'worlds' && rest.length === 1) return playParts(rest[0], env);
+  if (cmd === 'parts' && rest.length === 1) {
+    // rest[0]: the folder the results of the jobs of the probe world were downloaded into, a folder an artifact
+    // (parts-<job>-a<attempt>, each with <part>.json for the parts it played); PLAN_WORLDS: whether they were planned
+    const p = partsResult(readParts(resolve(rest[0])), env.PLAN_WORLDS);
+    for (const l of p.lines) console.log(`[ci] ${l}`);
+    if (!p.ok) { console.error(`[ci] FAILED: ${p.bad}`); return 1; }
     return 0;
   }
   if (cmd === 'try' && rest.length === 2) {
@@ -475,7 +624,7 @@ function main(argv, env) {
     if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, `### ${r.lines[0]}\n\n\`\`\`\n${r.lines.slice(1).join('\n') || 'every turn passed'}\n\`\`\`\n`);
     return r.ok ? 0 : 1;
   }
-  console.error('[ci] usage: node tools/ci-pieces.mjs plan | pick <file>... | check | results <from> <to> | try <branch> <commit> | try-turn <turn> <outcome> <log> | try-result <folder> <n>');
+  console.error('[ci] usage: node tools/ci-pieces.mjs plan | pick <file>... | check | results <from> <to> | worlds <part>[ + <part>...] | parts <folder> | try <branch> <commit> | try-turn <turn> <outcome> <log> | try-result <folder> <n>');
   return 2;
 }
 
@@ -509,4 +658,4 @@ function restsOnGitHub(env) {
   });
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = main(process.argv.slice(2), process.env);
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = await main(process.argv.slice(2), process.env);
