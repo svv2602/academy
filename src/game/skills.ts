@@ -113,12 +113,6 @@ export const SLOW_RUN = 3;
  * many each time she is taken down from that very level again, HOLD_MAX at most.
  */
 export const HOLD_FIRST = 4, HOLD_MAX = 16;
-/**
- * The long answers that take her down again from that level, once she is back on it and has not yet answered there in
- * time: one, not SLOW_RUN - she was given the level back to see whether she holds it now, and a first answer that took
- * long says she does not yet. (SLOW_RUN here would make the rule exactly "three in a row" everywhere.)
- */
-export const SLOW_RUN_BACK = 1;
 
 /** The level long answers took her down from, when the counters hold a sound one; 0 - none. */
 const heldLevel = (skill: SkillId, k: SkillStat) => (Number.isInteger(k.held) && k.held! > LEVELS[skill][0] && k.held! <= LEVELS[skill][1] ? k.held! : 0);
@@ -151,7 +145,8 @@ const isFixed = (s: Save, skill: SkillId) => { const f = s.fixed[skill]; return 
  * clean solve for the parents and for the run of the achievement - and raises no level: the run towards the next one
  * starts again. SLOW_RUN of them in a row step the level down, and the way back up to that level asks for HOLD_FIRST
  * clean solves in a row (not two, not the one of the fast climb), twice as many after each new step down from it; back
- * on that level, the first clean solve in time ends this, and SLOW_RUN_BACK long ones take her down again. Only a clean solve in time ends a run of long ones. An answer out of
+ * on that level, the first clean solve in time ends this. Three in a row everywhere, back on that level too (the
+ * customer's word of 2026-12-01: «три везде»). Only a clean solve in time ends a run of long ones. An answer out of
  * the measure (the page was hidden, the time ran to its ceiling) raises no level either and is no long answer: the doubt
  * is the child's. Not judged by the time, so counted as before: a task in the world, a type long by its nature, a task
  * with a wrong answer or a helper, a task in breadth, and every task of a skill whose level the parent fixed.
@@ -188,7 +183,7 @@ export function recordTask(s: Save, skill: SkillId, wrong: number, helped = fals
     countClean(s, 0); k.first++; k.streak = 0;
     if (paced === 'slow') {
       const run = (Number.isInteger(k.slow) && k.slow! > 0 ? k.slow! : 0) + 1;
-      if (run < (heldLevel(skill, k) === k.level ? SLOW_RUN_BACK : SLOW_RUN)) k.slow = run;
+      if (run < SLOW_RUN) k.slow = run;
       else {
         delete k.slow;
         if (k.level > min) {

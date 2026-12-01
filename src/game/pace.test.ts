@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultSave, type Save } from '../core/save';
 import { MS_MAX, SLOW_BOUND, SLOW_CAP, SLOW_SAMPLES, SLOW_TIMES, UNTIMED, noteAnswer, paceOf, skillReport, slowAfter } from './answers';
-import { HOLD_FIRST, HOLD_MAX, SLOW_RUN, SLOW_RUN_BACK, recordDare, recordTask, statOf, type SkillId } from './skills';
+import { HOLD_FIRST, HOLD_MAX, SLOW_RUN, recordDare, recordTask, statOf, type SkillId } from './skills';
 import { SKILL } from './taskviews/panel';
 
 const QUICK = { type: 'add', ms: 5000 }, LONG = { type: 'add', ms: 31_000 };
@@ -125,7 +125,7 @@ describe('recordTask: a clean solve that took long (LEARN-15, the amendment of 2
   });
 
   it('three in a row step the level down; the way back asks for four clean solves in a row, not two and not the one of the climb', () => {
-    expect([SLOW_RUN, HOLD_FIRST, HOLD_MAX, SLOW_RUN_BACK]).toEqual([3, 4, 16, 1]);
+    expect([SLOW_RUN, HOLD_FIRST, HOLD_MAX]).toEqual([3, 4, 16]);
     for (const settled of [true, false]) {
       const s = at('add', 3, settled);
       recordTask(s, 'add', 0, false, LONG); recordTask(s, 'add', 0, false, LONG);
@@ -171,10 +171,12 @@ describe('recordTask: a clean solve that took long (LEARN-15, the amendment of 2
     }
   });
 
-  it('back on that level and long at once: one long answer takes her down again, and the way back is twice as long - 8, 16, never more', () => {
+  it('back on that level and long again: three in a row there too («три везде»), and then the way back is twice as long - 8, 16, never more', () => {
     const s = at('add', 3);
     Object.assign(s.skills.add, { held: 3, need: 4 });
     for (const need of [8, 16, 16, 16]) {
+      recordTask(s, 'add', 0, false, LONG); recordTask(s, 'add', 0, false, LONG);
+      expect(s.skills.add, `${need}`).toMatchObject({ level: 3, slow: 2, held: 3 });   // one, two: she stays
       recordTask(s, 'add', 0, false, LONG);
       expect(s.skills.add, `${need}`).toMatchObject({ level: 2, streak: 0, held: 3, need });
       expect(s.skills.add).not.toHaveProperty('slow');
@@ -200,7 +202,7 @@ describe('recordTask: a clean solve that took long (LEARN-15, the amendment of 2
     const o = at('add', 4);
     Object.assign(o.skills.add, { held: 3, need: 16 });
     recordTask(o, 'add', 0, false, LONG);
-    expect(o.skills.add).toMatchObject({ level: 4, slow: 1, held: 3, need: 16 });            // not "back on that level": three are needed
+    expect(o.skills.add).toMatchObject({ level: 4, slow: 1, held: 3, need: 16 });
     recordTask(o, 'add', 0, false, LONG); recordTask(o, 'add', 0, false, LONG);
     expect(o.skills.add).toMatchObject({ level: 3, held: 4, need: 4 });
   });
@@ -314,7 +316,7 @@ describe('recordTask: a clean solve that took long (LEARN-15, the amendment of 2
     }
     const s = at('add', 3);
     Object.assign(s.skills.add, { held: 3, need: 1000 });
-    recordTask(s, 'add', 0, false, LONG);
+    recordTask(s, 'add', 0, false, LONG); recordTask(s, 'add', 0, false, LONG); recordTask(s, 'add', 0, false, LONG);
     expect(s.skills.add).toMatchObject({ level: 2, need: 16 });
   });
 });

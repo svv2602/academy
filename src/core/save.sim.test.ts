@@ -374,10 +374,12 @@ describe('level rule over 200 tasks: the time of an answer (LEARN-15, the amendm
     const runs = timedRuns('asks', true);
     for (const r of runs) {
       expect(r.settledLevel, 'asks: settled level').toBe(OWN);                        // 3 · 3 · 3 · 3 · 3
-      within(r.settledAbove, [1, 13], 'asks: tasks above her own level in tasks 101…200');   // 8 · 10 · 8 · 9 · 4 of 87 (87 of 87 without the time)
-      within(r.settledChanges, [8, 16], 'asks: settledChanges');                      // 14 · 14 · 12 · 11 · 10
+      // three long answers in a row everywhere (the customer's word of 2026-12-01, «три везде»): every try of the level
+      // above costs three asked tasks. With one long answer enough on a level given back it was 8 · 10 · 8 · 9 · 4.
+      within(r.settledAbove, [15, 27], 'asks: tasks above her own level in tasks 101…200');  // 21 · 21 · 21 · 24 · 18 of 87 (87 of 87 without the time)
+      within(r.settledChanges, [9, 15], 'asks: settledChanges');                      // 12 · 12 · 12 · 11 · 13
       // no seesaw by the definition above: a try of the level above and the step back, some six of them in 100 tasks
-      expect(r.settledChanges > SEESAW_CHANGES && r.settledCalm < SEESAW_CALM, `asks: ${r.settledChanges} changes, calm ${r.settledCalm}`).toBe(false);   // calm 25 · 26 · 41 · 37 · 47
+      expect(r.settledChanges > SEESAW_CHANGES && r.settledCalm < SEESAW_CALM, `asks: ${r.settledChanges} changes, calm ${r.settledCalm}`).toBe(false);   // calm 22 · 17 · 40 · 21 · 46
     }
   });
 
