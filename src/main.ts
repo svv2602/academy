@@ -30,7 +30,7 @@ import { strings as parentStrings } from './s2/strings-parents';
 import { strings as pipStrings } from './s2/strings-pip';
 import { strings as taskStrings } from './s2/strings-tasks';
 import { strings as cpaStrings } from './game/tasks/strings-cpa';
-import { el, hideNotice, initStart, showNotice, showUpdate } from './ui/ui';
+import { el, hideNotice, initStart, showNotice, showPack, showUpdate } from './ui/ui';
 import { initSupplyRow } from './ui/supplies';
 import { initTuningPanel } from './ui/tuning';
 import { DEFAULT_WORLD, INSTALLED, WORLDS, nextWorlds } from './worlds';
@@ -57,6 +57,7 @@ const packs = createPackLoader({
   online: () => navigator.onLine !== false, mayDownload: () => mayDownload(),
 });
 stagesFrom((type) => stageOf(save, type));
+showPack(packs.state);     // the parents' section says whether the pack is on the device
 let refuse = () => {};
 const gate = createGate({
   worlds: WORLDS.map((w) => w.id), installed: INSTALLED, status: (id) => worlds.status(id),

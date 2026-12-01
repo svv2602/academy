@@ -3,6 +3,7 @@ import { CONTROL_IDS, CONTROL_STEPS, type ControlId, type ControlStep, type Cont
 import type { UpdateState } from '../core/update';
 import { fromCode, hasBefore, loadCode, restoreBefore, toCode, type Refusal } from '../core/savecode';
 import { HINT, helpsOfWeek } from '../game/helpers';
+import type { PackState } from '../game/pack-load';
 import { lastDays } from '../game/playtime';
 import { HELPER_IDS, dealOf } from '../game/shop';
 import { breakMinutes } from '../game/session';
@@ -170,6 +171,13 @@ export function showUpdate(s: UpdateState) {
   if (e) { e.dataset.state = s; e.textContent = s === 'none' ? '' : ` · ${t(s === 'ready' ? 'p_upd_ready' : 'p_upd_loading')}`; }
 }
 
+/**
+ * LEARN-33: the pack of the logic tasks, brought apart from the installation (src/game/pack-load.ts) - whether it is
+ * on the device, for the parents' section. Read when the section is drawn; before the game hands it in, no line.
+ */
+let packState: (() => PackState) | null = null;
+export function showPack(read: () => PackState) { packState = read; }
+
 export const DRESS = ['#ff7eb6', '#b388ff', '#5cc8ff', '#ffd54f', '#6ee7a8'];
 export const HAIR = ['#8a5a3a', '#f5d16b', '#3b2a3a', '#ff8a5c', '#ff9ed2'];
 
@@ -272,6 +280,12 @@ export function initBook(save: Save, book: BookInfo, on: {
     const n = helpsOfWeek(save);
     return `<div id="pHelps" title="${[t('p_hint'), ...HELPER_IDS.map((id) => t(`supn_${id}` as Key))].join(', ')}">${t('p_helps')}: 💡 ${n[HINT]} · ${HELPER_IDS.map((id) => `${SUPPLY_LOOK[id].icon} ${n[id]}`).join(' · ')}</div>`;
   };
+  // The logic tasks of the pack (LEARN-33): here, being brought, or not yet - under the helpers, in the same corner.
+  const packLine = () => {
+    if (!packState) return '';
+    const s = packState();
+    return `<div id="pPack" data-state="${s}">${t('p_pack')}: ${t(`p_pack_${s}`)}</div>`;
+  };
   // The minutes of the last seven days (R33), today last; for the grown-ups only, nothing of it reaches the child.
   const timeBlock = () => {
     const days = lastDays(save), total = days.reduce((n, d) => n + d.minutes, 0);
@@ -296,7 +310,7 @@ export function initBook(save: Save, book: BookInfo, on: {
       <div class="prow pbreak" title="${t('p_break_hint')}"><span>${t('p_break')}</span><button id="pBreak" class="${breakMinutes(save) === 0 ? '' : 'sel'}">${t(breakLabel(breakMinutes(save)))}</button></div>
       <div class="prow pvol">${(['music', 'sfx', 'voice'] as const).map((v) => `<label><span>${t(('p_' + v) as Key)}</span><input type="range" min="0" max="1" step="0.05" value="${save.vol[v]}" data-v="${v}"></label>`).join('')}</div>
       <div class="prow preset"><button id="pRepUp" class="prepbtn">${t('p_rep')}</button><button id="pCodeUp" class="pcodebtn">${t('p_code')}</button><button id="pCtlUp" class="pctlbtn">${t('p_ctl')}</button><button id="pSubjUp" class="psubjbtn">${t('p2_subj')}</button><button id="pReset">${t('p_reset')}</button></div>
-      <div id="pVersion"><span class="pvl">${t('p_version')}: </span><span id="pBuilt">${__BUILD_DATE__}</span> · <span id="pCommit">${__BUILD_COMMIT__}</span>${updateLine()}${helpsLine()}</div></div></div>`;
+      <div id="pVersion"><span class="pvl">${t('p_version')}: </span><span id="pBuilt">${__BUILD_DATE__}</span> · <span id="pCommit">${__BUILD_COMMIT__}</span>${updateLine()}${helpsLine()}${packLine()}</div></div></div>`;
     $('pBody').querySelectorAll<HTMLElement>('[data-fix]').forEach((b) => b.addEventListener('click', () => {
       const k = b.dataset.fix as SkillId;
       save.fixed[k] = nextFixed(k, save.fixed[k] ?? 0); on.change(); renderParents();

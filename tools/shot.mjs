@@ -5647,6 +5647,13 @@ try {
           if (!/^([0-9a-f]{4,40}|no-git)$/.test(ver.commit ?? '')) errors.push(`version: the commit number is "${ver.commit}"`);
           if (commit && ver.commit !== commit) errors.push(`version: the parents' section shows commit "${ver.commit}", but the sources are at "${commit}" (git rev-parse --short HEAD): the build is not of this commit`);
           console.log(`version: "${ver.text}"${commit ? `, the commit is that of the sources (${commit})` : ', E2E_COMMIT is not set: the commit was not compared'}`);
+          // the pack of the logic tasks (LEARN-33): its line under the version says the state the loader is in
+          {
+            const pk = await g(() => { const e = document.querySelector('#pPack'); return { shown: e ? [e.dataset.state, e.textContent.trim()] : null, state: __game.pack?.state() ?? null, why: __game.pack?.why() ?? null }; });
+            if (!pk.shown) errors.push(`pack: ${mode}: the parents' section has no line of the logic tasks (#pPack)`);
+            else if (pk.shown[0] !== pk.state || !/: \S/.test(pk.shown[1])) errors.push(`pack: ${mode}: the parents' section says "${pk.shown[1]}" (${pk.shown[0]}), the pack is "${pk.state}"`);
+            else console.log(`pack: the parents' section says "${pk.shown[1]}" (${pk.state}${pk.why ? `, ${pk.why}` : ''})`);
+          }
           // the five hardest examples (PLAY-15, LEARN-11): those of the save, the most mistakes first (of two alike the one given
           // last), written in numbers; none - the line that says so
           {
