@@ -9505,5 +9505,13 @@
   "style": "warm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "trade_rare": {
+  "text": "Три звичайні знахідки — на одну рідкісну!",
+  "heard": "Три звичайні знахідки на одну рідкісну.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

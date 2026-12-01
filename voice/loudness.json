@@ -3849,6 +3849,11 @@
   "tp": -2.93,
   "sha256": "6a2c7114ad22c3cf32ed1d458805bc363f9a983e6559043941aff68c1de65997"
  },
+ "public/voice/trade_rare.mp3": {
+  "lufs": -18.21,
+  "tp": -1.57,
+  "sha256": "3eed1c953bed8c38232d691ba723ee8fcb67270f7d0409cc3275a61538575cb0"
+ },
  "public/voice/tree_calls.mp3": {
   "lufs": -18.08,
   "tp": -2.96,
