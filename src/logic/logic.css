@@ -1,0 +1,19 @@
+/* The shows of the logic tasks (LEARN-33; src/logic/*.show.ts). As in hints.css: only `scale` and `opacity` move, and
+   nothing grows past its own box. Everything touched is 44 x 44 at least. */
+
+/* A row of numbers: tiles in a row; held upright the row wraps. A number is no button, but a row with a wrong number is
+   touched itself - there every tile is one. The step of the hint stands over its tile, off the tile before it. */
+.lg-seq { gap: clamp(4px, 1vw, 10px); padding-top: 26px; }
+.lg-n { position: relative; box-sizing: border-box; min-width: clamp(44px, 8vw, 72px); height: clamp(44px, 8vw, 72px); padding: 0 6px;
+  border-radius: 16px; background: #f6eefc; color: #5a3d7a; font: 800 clamp(22px, 4vw, 36px)/1 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums; display: grid; place-items: center; }
+button.lg-n { background: linear-gradient(#fff, #ffe9f6); box-shadow: 0 5px 0 #e59ccb; color: #b0428a; }
+.lg-n.q { background: #fff; box-shadow: inset 0 0 0 3px #d9c4ee; color: #b07ad6; }
+.lg-n .arc { position: absolute; left: 0; top: -24px; translate: -50% 0; min-width: 34px; height: 22px; padding: 0 4px; box-sizing: border-box;
+  border-radius: 11px; background: #e4f3ff; color: #2f86c9; font: 800 15px/22px system-ui, sans-serif; font-style: normal; text-align: center;
+  animation: pop2 .3s; }
+/* two rows through one: the step is from the number two before, so it stands over its own tile */
+.lg-seq.units .lg-n .arc { left: 50%; }
+
+/* A row of figures: as the row of "pattern" on its top level; a figure touched is a button of the same size. */
+.lg-row button.it.fig { min-width: 44px; min-height: 44px; border-radius: 12px; }
