@@ -45,6 +45,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { chromePath, GL_ARGS } from './chrome.mjs';
 import { checkDistSize, sizeSummary } from './dist-size.mjs';
 import { MAGIC_DIFF, pictureDiffs } from './picture-diff.mjs';
 import { greyWorldFiles } from './vite-worlds.mjs';
@@ -134,8 +135,8 @@ async function main() {
     console.log(`[grey] the forest's own models: ${own.length - never.length} of ${own.length} asked for by the page${never.length ? `; never: ${never.join(', ')}` : ''}`);
     if (!own.length || never.length) failed = true;
   }
-  const gl = process.env.E2E_GL === 'swiftshader' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-angle=gl', '--enable-gpu'];
-  const launch = () => chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: [...gl, '--ignore-gpu-blocklist', '--mute-audio'] });
+  const gl = process.env.E2E_GL === 'swiftshader' ? GL_ARGS.swiftshader : GL_ARGS.gl;
+  const launch = () => chromium.launch({ executablePath: chromePath(), headless: true, args: [...gl, '--ignore-gpu-blocklist', '--mute-audio'] });
   // ---- 3b. the way between the hub and the forest ----
   if (args.way) {
     const b = await launch();

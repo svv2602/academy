@@ -26,16 +26,13 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { chromium } from 'playwright-core';
+import { chromePath, GL_ARGS } from './chrome.mjs';
 import { gameWaits } from './game-wait.mjs';
 
 const [distArg = 'dist'] = process.argv.slice(2);
 const usage = (msg) => { console.error(`[update] ${msg}\nUsage: node tools/update.mjs [distDir]`); process.exit(2); };
 const dist = resolve(distArg);
 if (!existsSync(join(dist, 'index.html')) || !existsSync(join(dist, 'sw.js'))) usage(`${dist} has no index.html and sw.js: build the game first (npm run build)`);
-const GL_ARGS = {
-  gl: ['--use-angle=gl', '--enable-gpu'],
-  swiftshader: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-};
 const gl = process.env.E2E_GL || 'gl';
 if (!GL_ARGS[gl]) usage(`unknown E2E_GL="${gl}": use "gl" or "swiftshader"`);
 const slow = Number(process.env.E2E_SLOW || 1);
@@ -89,7 +86,7 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 const gameUrl = `${origin}/?debug${process.env.Q ? `&q=${process.env.Q}` : ''}`;
 
 const browser = await chromium.launch({
-  executablePath: '/usr/bin/google-chrome', headless: true,
+  executablePath: chromePath(), headless: true,
   args: [...GL_ARGS[gl], '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
 });
 

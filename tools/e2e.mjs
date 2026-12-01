@@ -20,6 +20,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { createServer } from 'node:net';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { awakeCommand } from './chrome.mjs';
 import { checkDistSize, sizeSummary } from './dist-size.mjs';
 import { splitRequested } from './models-split.mjs';
 import { GROUPS, PIECES } from './e2e-saves.mjs';
@@ -110,6 +111,7 @@ Flags:
 Environment (passed on to tools/shot.mjs unchanged):
   Q=<0|1|2>               fixed graphics tier; default: the game picks and lowers it itself
   E2E_GL=gl|swiftshader   gl (default): real GPU; swiftshader: software rendering, for machines without a GPU
+  CHROME=<path>           the browser to start; default: the Chrome of this platform (tools/chrome.mjs)
   E2E_SLOW=<n>            multiplier for the scenario timeouts and pauses (default 1)
   E2E_STUCK_MS=<ms>       how long one quest may take before it is reported as stuck (default 240000)
   E2E_LEVEL=<1..5>        the level fixed for every skill, in every size, each within its own levels (default:
@@ -263,6 +265,11 @@ for (const [sig, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) 
   process.on(sig, () => { console.error(`\n[e2e] ${sig}: stopping the preview server and exiting`); process.exit(code); });
 }
 process.on('uncaughtException', (e) => { console.error('[e2e] internal error:', e); process.exit(1); });
+
+// A machine that falls asleep in the middle fails every wait of the scenario (tools/chrome.mjs): it is kept awake for as
+// long as this process lives. The helper leaves by itself; without it the run goes on as before.
+const awake = awakeCommand();
+if (awake) spawn(awake[0], awake[1], { stdio: 'ignore' }).on('error', () => {}).unref();
 
 // ---- steps ----
 const results = [];

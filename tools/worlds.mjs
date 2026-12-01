@@ -163,6 +163,7 @@ import { createServer } from 'node:http';
 import { createServer as createSocket } from 'node:net';
 import { dirname, extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { chromePath, GL_ARGS } from './chrome.mjs';
 import { checkDistSize, installedWorlds, sizeSummary } from './dist-size.mjs';
 import { WORLDS_LIST } from './vite-worlds.mjs';
 import { isVoice, worldOf } from './world-files.mjs';
@@ -896,11 +897,10 @@ async function main() {
   const greyDist = join(root, GREY_DIST);
   /** The browser of the parts of the way to the forest: nothing but this machine is reached (the refusal without network rests on it too). */
   const wayBrowser = async () => {
-    const GL_ARGS = { gl: ['--use-angle=gl', '--enable-gpu'], swiftshader: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] };
     const gl = process.env.E2E_GL || 'gl';
     if (!GL_ARGS[gl]) throw new Error(`unknown E2E_GL="${gl}": use "gl" or "swiftshader"`);
     const { chromium } = await import('playwright-core');
-    return chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true,
+    return chromium.launch({ executablePath: chromePath(), headless: true,
       args: [...GL_ARGS[gl], '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
   };
   const greyBuild = async () => {
@@ -1160,7 +1160,6 @@ async function hubScenarios({ url, shots, fail: report }) {
   let failures = 0;
   const fail = (msg) => { failures++; report(`the hub: ${msg}`); };
   const { chromium } = await import('playwright-core');
-  const GL_ARGS = { gl: ['--use-angle=gl', '--enable-gpu'], swiftshader: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] };
   const gl = process.env.E2E_GL || 'gl';
   if (!GL_ARGS[gl]) throw new Error(`unknown E2E_GL="${gl}": use "gl" or "swiftshader"`);
   const slow = Number(process.env.E2E_SLOW || 1);
@@ -1171,7 +1170,7 @@ async function hubScenarios({ url, shots, fail: report }) {
   const started = Date.now(); /* clock: log-time */
   const told = [];
   const browser = await chromium.launch({
-    executablePath: '/usr/bin/google-chrome', headless: true,
+    executablePath: chromePath(), headless: true,
     args: [...GL_ARGS[gl], '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
   });
   try {
@@ -1662,7 +1661,6 @@ async function travelScenarios({ url, shots, asked, list, fail: report, block, r
   let failures = 0;
   const fail = (msg) => { failures++; report(`the change of world: ${msg}`); };
   const { chromium } = await import('playwright-core');
-  const GL_ARGS = { gl: ['--use-angle=gl', '--enable-gpu'], swiftshader: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] };
   const gl = process.env.E2E_GL || 'gl';
   if (!GL_ARGS[gl]) throw new Error(`unknown E2E_GL="${gl}": use "gl" or "swiftshader"`);
   const slow = Number(process.env.E2E_SLOW || 1);
@@ -1682,7 +1680,7 @@ async function travelScenarios({ url, shots, asked, list, fail: report, block, r
   const started = Date.now();
 
   const browser = await chromium.launch({
-    executablePath: '/usr/bin/google-chrome', headless: true,
+    executablePath: chromePath(), headless: true,
     args: [...GL_ARGS[gl], '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
   });
   try {
@@ -2296,7 +2294,6 @@ async function transitionScenarios({ url, shots, fail: report }) {
   const fail = (msg) => { failures++; report(`the transition: ${msg}`); };
   const { chromium } = await import('playwright-core');
   const { default: sharp } = await import('sharp');
-  const GL_ARGS = { gl: ['--use-angle=gl', '--enable-gpu'], swiftshader: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] };
   const gl = process.env.E2E_GL || 'gl';
   if (!GL_ARGS[gl]) throw new Error(`unknown E2E_GL="${gl}": use "gl" or "swiftshader"`);
   const slow = Number(process.env.E2E_SLOW || 1);
@@ -2305,7 +2302,7 @@ async function transitionScenarios({ url, shots, fail: report }) {
   const origin = new URL(url).origin;
   const own = (u) => { try { const x = new URL(u); return x.protocol === 'data:' || x.protocol === 'blob:' || x.origin === origin; } catch { return false; } };
   const browser = await chromium.launch({
-    executablePath: '/usr/bin/google-chrome', headless: true,
+    executablePath: chromePath(), headless: true,
     args: [...GL_ARGS[gl], '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
   });
   try {
@@ -2438,7 +2435,6 @@ async function cacheScenarios({ url, asked, list, fail: report }) {
   let failures = 0;
   const fail = (msg) => { failures++; report(msg); };
   const { chromium } = await import('playwright-core');
-  const GL_ARGS = { gl: ['--use-angle=gl', '--enable-gpu'], swiftshader: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] };
   const gl = process.env.E2E_GL || 'gl';
   if (!GL_ARGS[gl]) throw new Error(`unknown E2E_GL="${gl}": use "gl" or "swiftshader"`);
   const slow = Number(process.env.E2E_SLOW || 1);
@@ -2456,7 +2452,7 @@ async function cacheScenarios({ url, asked, list, fail: report }) {
 
   // Chrome as in tools/update.mjs; a context of its own, so the cache starts empty.
   const browser = await chromium.launch({
-    executablePath: '/usr/bin/google-chrome', headless: true,
+    executablePath: chromePath(), headless: true,
     args: [...GL_ARGS[gl], '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
   });
   try {

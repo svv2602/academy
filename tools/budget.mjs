@@ -1,6 +1,7 @@
 // node tools/budget.mjs [query] : where the triangles go at the spawn point (in view / shadow casters / total)
 import { chromium } from 'playwright-core';
-const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--use-angle=gl', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] });
+import { chromePath, GL_ARGS } from './chrome.mjs';
+const browser = await chromium.launch({ executablePath: chromePath(), headless: true, args: [...GL_ARGS.gl, '--ignore-gpu-blocklist', '--mute-audio'] });
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
 await page.goto('http://localhost:5173/?debug&' + (process.argv[2] || 'q=2'), { waitUntil: 'networkidle' });   // ?debug: __game
 await page.waitForSelector('#play', { state: 'visible' }); await page.click('#play');

@@ -4,11 +4,12 @@
 //   and the mean frame rate along the path. --url: the game's address (default the development server), e.g. a built
 //   game served by `npx vite preview --port <port> --strictPort`.
 import { chromium } from 'playwright-core';
+import { chromePath, GL_ARGS } from './chrome.mjs';
 const args = process.argv.slice(2);
 const url = (args.find((a) => a.startsWith('--url='))?.slice(6) ?? 'http://localhost:5173/').replace(/\/?$/, '/');
 const flyover = args.includes('--flyover');
 const tiers = args.filter((a) => !a.startsWith('--'));
-const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--use-angle=gl', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] });
+const browser = await chromium.launch({ executablePath: chromePath(), headless: true, args: [...GL_ARGS.gl, '--ignore-gpu-blocklist', '--mute-audio'] });
 for (const q of tiers) {
   // A new context per tier: a new save, so the tour of a first entry plays after "play".
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });

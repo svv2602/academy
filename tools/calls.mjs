@@ -11,6 +11,7 @@
 // already drawn in one call for many (InstancedMesh, `instances`), and the single meshes that share a geometry and a
 // material with another single mesh in the same pass - what could be one instanced call.
 import { chromium } from 'playwright-core';
+import { chromePath, GL_ARGS } from './chrome.mjs';
 import { spawn } from 'node:child_process';
 import { GROUPS } from './e2e-saves.mjs';
 
@@ -21,7 +22,7 @@ const server = spawn(process.execPath, ['tools/e2e.mjs', '--serve', String(port)
 const stopServer = () => { try { process.kill(-server.pid); } catch { /* gone */ } };
 process.on('exit', stopServer);
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { stopServer(); process.exit(130); });
-const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--use-angle=gl', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] });
+const browser = await chromium.launch({ executablePath: chromePath(), headless: true, args: [...GL_ARGS.gl, '--ignore-gpu-blocklist', '--mute-audio'] });
 // the S22's save: the five tasks of the chains done, the finale not played (the shrine waits for the shards)
 const save = GROUPS.shop.save();
 save.worlds.fairy.final = false;

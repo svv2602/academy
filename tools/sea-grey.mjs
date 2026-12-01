@@ -29,6 +29,7 @@ import { createServer } from 'node:http';
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { chromePath, GL_ARGS } from './chrome.mjs';
 import { BUDGET, BUDGET_WARM_S, budgetSettle, lengthOf, overBudget, pathBetween, routeLegs } from './grey-route.mjs';
 import { passEnv, passProblems } from './sea-pass.mjs';
 
@@ -111,8 +112,8 @@ async function main() {
   // ---- 4. the measurements ----
   if (!args.measure && !args.water) { server.close(); process.exit(failed ? 1 : 0); }
   mkdirSync(args.out, { recursive: true });
-  const gl = process.env.E2E_GL === 'swiftshader' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-angle=gl', '--enable-gpu'];
-  const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: [...gl, '--ignore-gpu-blocklist', '--mute-audio'] });
+  const gl = process.env.E2E_GL === 'swiftshader' ? GL_ARGS.swiftshader : GL_ARGS.gl;
+  const browser = await chromium.launch({ executablePath: chromePath(), headless: true, args: [...gl, '--ignore-gpu-blocklist', '--mute-audio'] });
   const all = [], water = [];
   try {
     if (args.measure) for (const scale of args.scales) { const m = await measure(browser, url, scale, args.out, args.q, args.budget); all.push(m); if (budgetFails(m)) failed = true; }

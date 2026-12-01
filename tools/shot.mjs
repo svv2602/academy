@@ -71,6 +71,7 @@
 //                           group's friends and its blocks are played; the checks at the end count only what was played.
 //                           Pictures are named <outDir>/<size>-<group>-<screen>.png. Default: the whole world
 import { chromium } from 'playwright-core';
+import { chromePath, GL_ARGS } from './chrome.mjs';
 import { gameWaits } from './game-wait.mjs';
 import { createHash } from 'crypto';
 import { appendFileSync, mkdirSync, writeFileSync } from 'fs';
@@ -82,10 +83,6 @@ import { MAGIC_DIFF, pictureDiffs } from './picture-diff.mjs';
 import { storySheets } from './story-sheet.mjs';
 
 const [url = 'http://localhost:5173/', out = 'shots', mode = 'desktop'] = process.argv.slice(2);
-const GL_ARGS = {
-  gl: ['--use-angle=gl', '--enable-gpu'],
-  swiftshader: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-};
 const gl = process.env.E2E_GL || 'gl';
 const slow = Number(process.env.E2E_SLOW || 1);
 const stuckMs = Number(process.env.E2E_STUCK_MS || 240000);
@@ -204,7 +201,7 @@ const MAGIC_SHARD = 0.16, MAGIC_POINT = 2;
 mkdirSync(out, { recursive: true });
 /** The browser's start: shared with the second browser of the block pip (his model missing, see there). */
 const launchOptions = {
-  executablePath: '/usr/bin/google-chrome', headless: true,
+  executablePath: chromePath(), headless: true,
   args: [
     ...GL_ARGS[gl], '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--mute-audio',
     // Second line of defence for "the check itself never goes to the internet": names other than the host under

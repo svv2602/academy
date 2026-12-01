@@ -15,6 +15,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { chromePath, GL_ARGS } from './chrome.mjs';
 import { GROUPS } from './e2e-saves.mjs';
 import { GREY_DIST, serveDir } from './hub-grey.mjs';
 
@@ -42,8 +43,8 @@ async function serve(dist) {
   return `http://127.0.0.1:${servers[dist].port}/`;
 }
 
-const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true,
-  args: ['--use-angle=gl', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
+const browser = await chromium.launch({ executablePath: chromePath(), headless: true,
+  args: [...GL_ARGS.gl, '--ignore-gpu-blocklist', '--mute-audio', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
 const all = [];
 try {
   if (!process.argv.includes('--skip-build') && worlds.some((w) => w !== 'forest')) {

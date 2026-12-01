@@ -15,16 +15,13 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
+import { chromePath, GL_ARGS } from './chrome.mjs';
 
 const [url, out = 'shots-e2e'] = process.argv.slice(2);
 const usage = (msg) => { console.error(`[failures] ${msg}\nUsage: node tools/failures.mjs <url> [outDir]`); process.exit(2); };
 if (!url) usage('the url of the served build is missing');
 let origin, host;
 try { ({ origin, hostname: host } = new URL(url)); } catch { usage(`bad url "${url}"`); }
-const GL_ARGS = {
-  gl: ['--use-angle=gl', '--enable-gpu'],
-  swiftshader: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-};
 const gl = process.env.E2E_GL || 'gl';
 if (!GL_ARGS[gl]) usage(`unknown E2E_GL="${gl}": use "gl" or "swiftshader"`);
 const slow = Number(process.env.E2E_SLOW || 1);
@@ -56,7 +53,7 @@ async function context(browser) {
   return ctx;
 }
 const launch = (extra = []) => chromium.launch({
-  executablePath: '/usr/bin/google-chrome', headless: true,
+  executablePath: chromePath(), headless: true,
   args: [...GL_ARGS[gl], '--ignore-gpu-blocklist', '--mute-audio', `--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE ${host}`, ...extra],
 });
 /** Console errors and warnings and uncaught errors of the page, each with the moment it came. */
