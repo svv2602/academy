@@ -145,6 +145,44 @@ describe('the stage of a kind', () => {
     expect([stageOf(s, 'latin'), s.stages]).toEqual([2, { latin: 2 }]);
   });
 
+  it('a clean solve that took long, or one out of the measure, raises no stage: it stands and the run starts again (LEARN-15)', () => {
+    joinPack(pack);
+    const QUICK = 8_000, LONG = 46_000;        // the bound of a row and of a table is 45 s (src/game/answers.ts)
+    for (const [skill, type] of [['pattern', 'matrix'], ['pattern', 'rowfix'], ['series', 'seq']] as const) {
+      const s = onTop(skill);
+      const clean = (ms: number, away = false) => recordTask(s, skill, 0, false, { type, ms, ...(away ? { away } : {}) });
+      clean(QUICK);
+      expect(s.stages, type).toEqual({ [type]: 1 });
+      // long: no step, and the step made before is gone - two clean solves in time for the next stage
+      clean(LONG);
+      expect([stageOf(s, type), s.stages], type).toEqual([1, {}]);
+      clean(QUICK); clean(QUICK);
+      expect([stageOf(s, type), s.stages], type).toEqual([2, { [type]: 2 }]);
+      // out of the measure (the page was hidden): the same; never a stage down, however many of them
+      clean(QUICK); clean(QUICK, true);
+      expect([stageOf(s, type), s.stages], type).toEqual([2, { [type]: 2 }]);
+      for (let i = 0; i < 5; i++) clean(LONG);
+      expect(stageOf(s, type), type).toBe(2);
+      // the parents' report marks the answer all the same, and it is a clean solve there
+      expect(s.answers?.[skill]?.at(-1), type).toMatchObject({ t: type, ok: 1, p: expect.anything() });
+    }
+  });
+
+  it('a kind long by its nature is not judged by the time, nor is a skill whose level the parent fixed', () => {
+    joinPack(pack);
+    for (const [skill, type] of [['classify', 'latin'], ['classify', 'figcount'], ['pattern', 'sticks']] as const) {
+      const s = onTop(skill);
+      recordTask(s, skill, 0, false, { type, ms: 200_000 });
+      recordTask(s, skill, 0, false, { type, ms: 200_000 });
+      expect(stageOf(s, type), type).toBe(2);
+    }
+    const s = onTop('pattern');
+    s.fixed.pattern = 5;
+    recordTask(s, 'pattern', 0, false, { type: 'matrix', ms: 46_000 });
+    recordTask(s, 'pattern', 0, false, { type: 'matrix', ms: 46_000 });
+    expect(stageOf(s, 'matrix')).toBe(2);
+  });
+
   it('each kind has its own; the sticks have one whichever skill gave them', () => {
     joinPack(pack);
     const s = onTop('pattern', 'assemble');

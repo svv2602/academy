@@ -101,8 +101,9 @@ const stepsOf = (s: Pick<Save, 'stages'>, kind: string) => { const n = s.stages?
 export const stageOf = (s: Pick<Save, 'stages'>, kind: string): number => Math.floor(stepsOf(s, kind) / STAGE_STEPS) + 1;
 /**
  * A task of a kind of the pack solved: a clean solve is a step up - two in a row a stage, the top stage the last; one
- * wrong answer, or a helper taken, ends the run and keeps the stage; two wrong answers or more (the second rung of the
- * hint) take her a stage down, never below the first. `stages`: how many the kind has (0 - not known: no top).
+ * wrong answer, or a helper taken (`helped`; `recordTask` counts a clean solve that took long as one too), ends the run
+ * and keeps the stage; two wrong answers or more (the second rung of the hint) take her a stage down, never below the
+ * first. `stages`: how many the kind has (0 - not known: no top).
  */
 function moveStage(s: Pick<Save, 'stages'>, kind: string, wrong: number, helped: boolean, stages: number) {
   const now = stepsOf(s, kind), stage = Math.floor(now / STAGE_STEPS) * STAGE_STEPS;
@@ -174,7 +175,8 @@ const isFixed = (s: Save, skill: SkillId) => { const f = s.fixed[skill]; return 
  * customer's word of 2026-12-01: «три везде»). Only a clean solve in time ends a run of long ones. An answer out of
  * the measure (the page was hidden, the time ran to its ceiling) raises no level either and is no long answer: the doubt
  * is the child's. Not judged by the time, so counted as before: a task in the world, a type long by its nature, a task
- * with a wrong answer or a helper, a task in breadth, and every task of a skill whose level the parent fixed.
+ * with a wrong answer or a helper, a task in breadth (but for a kind of the pack of the logic tasks: its own stage does
+ * not grow for a long answer, see there), and every task of a skill whose level the parent fixed.
  */
 export function recordTask(s: Save, skill: SkillId, wrong: number, helped = false, note?: TaskNote) {
   // read before the answer is written down: her usual time must not have this very answer in it
@@ -196,8 +198,15 @@ export function recordTask(s: Save, skill: SkillId, wrong: number, helped = fals
     else if (missed < WIDE_MISSES) k.wideMiss = missed;
     // the run of clean solves ends; a run towards a step down (below 0) is not this task's to touch
     else { delete k.wideMiss; k.streak = Math.min(k.streak, 0); }
-    // a kind of the pack has a stage of its own, and that alone moves
-    if (note?.type && isLogicType(note.type)) moveStage(s, note.type, wrong, helped, packStages(note.type));
+    // A kind of the pack has a stage of its own, and that alone moves. The stage is the kind's level, so the time of
+    // the answer counts for it as for a level (the customer's «долгий ответ не повышает уровень»; the lead's decision of
+    // 2026-12-01): a clean solve that took long, or one out of the measure, raises no stage - it stands, the run
+    // towards the next one starts again, as after a helper. No step down for long answers. Not judged by the time, as
+    // everywhere: the kinds long by their nature (`UNTIMED`) and a skill whose level the parent fixed.
+    if (note?.type && isLogicType(note.type)) {
+      const late = !isFixed(s, skill) && (pace === 'slow' || pace === 'away');
+      moveStage(s, note.type, wrong, helped || late, packStages(note.type));
+    }
     return;
   }
   // Solved with help (the free hint, the owl, the abacus, src/game/helpers.ts) and no mistake: no error, but no clean
