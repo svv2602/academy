@@ -7,6 +7,10 @@
 //      "try again" button are shown, the loading bar is gone; the block is lifted, the button is pressed - the start
 //      screen with "Play" appears.
 //   3. The same with one texture of a model blocked instead (shorter: the message, the button, the game after it).
+//   4. The pack of the logic tasks (LEARN-33) is blocked - every request for its code fails: there is no screen of a
+//      failure, the game is played as it is. "Play" is pressed, the pack stays "absent" for the reason "network", the
+//      fox's game with the patterns on their top level gives the usual row both times, the console has nothing but
+//      the failed requests. The block is lifted: the next ask brings the pack, and the fox's game gives one of its kinds.
 // Both screens are measured in the two phone sizes (844x390 and 390x844): nothing scrolls, the panel and every button
 // are inside the window, buttons are at least 44x44 and do not overlap. Pictures: <outDir>/failure-<screen>-<size>.png.
 // Both run in contexts of their own without the service worker, so that no cache stands in for a blocked request.
@@ -16,6 +20,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { chromePath, GL_ARGS } from './chrome.mjs';
+import { startSave } from './e2e-saves.mjs';
 
 const [url, out = 'shots-e2e'] = process.argv.slice(2);
 const usage = (msg) => { console.error(`[failures] ${msg}\nUsage: node tools/failures.mjs <url> [outDir]`); process.exit(2); };
@@ -199,10 +204,78 @@ async function blockedModel(target = BLOCKED, full = true) {
   } finally { await browser.close(); }
 }
 
+/** The kinds of the pack the patterns give in breadth (src/game/skills.ts WIDE_PACK). */
+const PACK_KINDS = ['rowfix', 'matrix', 'sticks'];
+async function blockedPack() {
+  const what = 'blocked pack';
+  const browser = await launch();
+  try {
+    const ctx = await context(browser);
+    // The save of the piece "logic" (the fox's chain done), the patterns on their top level with a run of two and the
+    // weakest of the fox's skills: its game played again is theirs, and with the pack would be a kind of the pack.
+    const save = JSON.parse(startSave('logic'));
+    save.skills.pattern = { level: 5, streak: 2, tasks: 4, first: 2, errors: 2, settled: true };
+    for (const k of ['classify', 'memory']) Object.assign(save.skills[k], { level: 3, streak: 0, tasks: 4, first: 4, errors: 0 });
+    // The walkthrough's levers (?debug only, tools/shot.mjs): no gift, deal, break, mysterious star or trade of the day
+    // comes between "Play" and the fox's game.
+    await ctx.addInitScript((text) => {
+      if (!localStorage.getItem('amw-save')) localStorage.setItem('amw-save', text);
+      for (const k of ['amw-gift-hold', 'amw-deal-hold', 'amw-break-hold', 'amw-mystery-hold', 'amw-trade-hold']) sessionStorage.setItem(k, '1');
+    }, JSON.stringify(save));
+    const page = await ctx.newPage();
+    const log = [];
+    listen(page, log);
+    let asked = 0, served = 0;
+    const blocked = (u) => u.pathname.includes('/code/logic/');
+    page.on('response', (r) => { if (blocked(new URL(r.url())) && r.status() === 200) served++; });
+    const block = (route) => { asked++; return route.abort(); };
+    await page.route(blocked, block);
+    await page.goto(`${url}?debug`);
+    await page.locator('#play').waitFor({ state: 'visible', timeout: T(90000) }); /* clock: page-load */
+    // the scenes of the achievements are held (the walkthrough's lever): this is about the tasks
+    await page.evaluate(() => window.__game.ach.hold());
+    await page.locator('#play').click();
+    const until = (fn, arg, ms = 60000) => page.waitForFunction(fn, arg, { timeout: T(ms) }).then(() => true, () => false); /* clock: page-load */
+    if (!(await until(() => window.__game.pack.state() === 'absent' && !window.__game.busy))) {
+      fail(`${what}: after "Play" the pack is "${await page.evaluate(() => window.__game.pack.state())}" and the game is ${await page.evaluate(() => (window.__game.busy ? 'busy' : 'free'))}, expected "absent" and a game to play`);
+    }
+    const why = await page.evaluate(() => window.__game.pack.why());
+    if (why !== 'network') fail(`${what}: the reason is "${why}", not "network"`);
+    if (!asked) fail(`${what}: the game never asked for the code of the pack`);
+    /** The fox's game played again: the type of its task, solved through its own handlers. */
+    const foxGame = async (when) => {
+      await page.evaluate(() => { void window.__game.talk('fox'); });
+      if (!(await until(() => !!document.querySelector('#task:not(.hidden)')))) { fail(`${what}: ${when}: the fox's game opened no task`); return ''; }
+      const type = await page.evaluate(() => [...document.querySelector('#taskStage').classList].find((c) => c.startsWith('t-') && c !== 't-stage')?.slice(2) ?? '');
+      await page.evaluate(() => window.__game.cheat());
+      if (!(await until(() => !!document.querySelector('#task.hidden') && !window.__game.busy))) fail(`${what}: ${when}: the task "${type}" was solved, the game did not go on`);
+      return type;
+    };
+    const usual = [await foxGame('the pack blocked, the first game'), await foxGame('the pack blocked, the second game')];
+    if (usual.join() !== 'pattern,pattern') fail(`${what}: without the pack the fox's game gave ${usual.join(', ')}, the usual row expected both times`);
+    // only the requests that failed may be in the console: the game says nothing of a pack it can do without
+    for (const l of log.filter((l) => !l.includes('net::ERR_FAILED'))) fail(`${what}: console ${l}`);
+    log.length = 0;
+
+    await page.unroute(blocked, block);
+    const state = await page.evaluate(() => window.__game.pack.ensure());
+    if (state !== 'ready') fail(`${what}: the block lifted, the next ask left the pack "${state}" (${await page.evaluate(() => window.__game.pack.why())})`);
+    else {
+      if (!served) fail(`${what}: the pack is here, but its code was never served`);
+      const kind = await foxGame('the pack here');
+      if (!PACK_KINDS.includes(kind)) fail(`${what}: with the pack here the fox's game gave "${kind}", none of ${PACK_KINDS.join(', ')}`);
+      console.log(`[failures] ${what}: asked ${asked} time(s) and refused, the pack absent (${why}), the fox's game gave ${usual.join(', ')}; the block lifted - the pack is here, the game gave "${kind}"`);
+    }
+    for (const l of log) fail(`${what}, after the block was lifted: console ${l}`);
+    await ctx.close();
+  } finally { await browser.close(); }
+}
+
 try {
   await noWebGL();
   await blockedModel();
   await blockedModel(BLOCKED_TEXTURE, false);
+  await blockedPack();
 } catch (e) {
   fail(`internal error: ${e.stack ?? e}`);
 }
