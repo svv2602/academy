@@ -1355,6 +1355,13 @@ describe('the counters of the achievements (PLAY-08): fields of version 4 withou
     expect(load({ train: { days: 2, last: '2026-11-26', paid: 1, drawn: 13 } }).train).toEqual({ days: 2, last: '2026-11-26', paid: 1, drawn: 13 });
     for (const bad of [-1, 1.5, 'x', null]) expect(load({ train: { days: 2, last: '2026-11-26', paid: 1, drawn: bad } }).train?.drawn).toBe(0);
     expect(load({ train: { last: 'x', drawn: 7 } }).train).toEqual({ days: 0, last: '', paid: 0, drawn: 7 });
+    // the day's topics and its dew drop (PLAY-41): kept whole, read and written back; damaged - dropped; absent stays absent
+    const topics = { day: '2026-12-02', skills: ['add', 'sub', 'pattern'], dew: true as const };
+    expect(load({ train: { days: 1, last: '2026-12-02', paid: 3, topics } }).train?.topics).toEqual(topics);
+    expect(load(JSON.parse(JSON.stringify(load({ train: { days: 1, last: '2026-12-02', paid: 3, topics } })))).train?.topics).toEqual(topics);
+    expect(load({ train: { days: 1, last: '2026-12-02', paid: 1, topics: { day: '2026-12-02', skills: ['add'] } } }).train?.topics).toEqual({ day: '2026-12-02', skills: ['add'] });
+    for (const bad of [null, 'x', { day: 'x', skills: [] }, { day: '2026-12-02', skills: 'add' }, { day: '2026-12-02', skills: [1] }]) expect(load({ train: { days: 1, last: '2026-12-02', paid: 1, topics: bad } }).train).not.toHaveProperty('topics');
+    expect(load({ train: { days: 1, last: '2026-12-02', paid: 1 } }).train).not.toHaveProperty('topics');
   });
 
   it('a damaged list of shown scenes keeps only its ids', () => {

@@ -124,9 +124,10 @@ export interface Save {
    * The trainer of the hub (src/game/trainer.ts): `days` the days in a row she played a session to its end, `last` the
    * local date of the last one, `paid` the sessions of that day that paid their stars. Absent until the first session.
    * `drawn` (LEARN-32, src/game/board-finds.ts): the strokes of the chalk pictures drawn so far; an optional field, no
-   * new version - absent is none drawn.
+   * new version - absent is none drawn. `topics` (PLAY-41, src/game/board-finds.ts): the skills of the day's paid sessions
+   * and whether the day's dew drop was given; an optional field, no new version - absent or damaged is none today.
    */
-  train?: { days: number; last: string; paid: number; drawn?: number };
+  train?: { days: number; last: string; paid: number; drawn?: number; topics?: { day: string; skills: string[]; dew?: true } };
   /**
    * The pet walking after the heroine (PLAY-09): an id of src/game/pets.ts, null or absent = none. Which pets are found
    * is `pets` below (and, for a save written before it, the flag `pet` of each pet's own world).
@@ -513,8 +514,11 @@ function trainOf(x: unknown): NonNullable<Save['train']> {
   const last = typeof t.last === 'string' && DAY.test(t.last) ? t.last : '';
   // the strokes of the pictures (LEARN-32) stay whatever the date: a damaged count is none, absent stays absent
   const drawn = t.drawn === undefined ? {} : { drawn: count(t.drawn) ? t.drawn : 0 };
-  if (!last) return { days: 0, last: '', paid: 0, ...drawn };
-  return { days: count(t.days) && t.days > 0 ? t.days : 1, last, paid: count(t.paid) ? t.paid : 0, ...drawn };
+  // the day's topics (PLAY-41): kept when whole (a day, a list of skills), else dropped - none played today
+  const tp = part(t.topics), whole = typeof tp.day === 'string' && DAY.test(tp.day) && Array.isArray(tp.skills) && tp.skills.every((k) => typeof k === 'string');
+  const topics = whole ? { topics: { day: tp.day as string, skills: [...tp.skills as string[]], ...(tp.dew === true ? { dew: true as const } : {}) } } : {};
+  if (!last) return { days: 0, last: '', paid: 0, ...drawn, ...topics };
+  return { days: count(t.days) && t.days > 0 ? t.days : 1, last, paid: count(t.paid) ? t.paid : 0, ...drawn, ...topics };
 }
 /** The days played as stored: a damaged count is 0 (1 when a last day is known), a damaged date is none. */
 function daysOf(x: unknown): NonNullable<Save['days']> {

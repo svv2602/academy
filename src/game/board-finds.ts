@@ -66,7 +66,7 @@ export function offerKinds(s: Pick<Save, 'worlds' | 'stash' | 'supplies'>, n = B
  */
 export const DEW_TOPICS = 3;
 export interface Topics { day: string; skills: string[]; dew?: true }
-type TrainOf = { train?: (NonNullable<Save['train']> & { topics?: Topics }) | undefined };
+type TrainOf = Pick<Save, 'train'>;
 /** The topics of `day` (another day or a broken field - none). */
 export function topicsOf(s: TrainOf, day: string): Topics {
   const t = s.train?.topics;
