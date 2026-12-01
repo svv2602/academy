@@ -201,6 +201,12 @@ const S = sameKeys({
     cauldron_done: 'Зілля готове! Воно вже серед твоїх зілль унизу.', daily_find: 'Ой, нова знахідка дня!',
     // PLAY-40: the finds grown again, the shop's finds, a resident's finds for a game again
     regrow_hi: 'Дивись, тут знову дещо виросло! Пошукаймо?', npc_finds: 'А ще ось тобі знахідка!',
+    // PLAY-41: the rarity of the finds - the special find of the day, a rare find for a harder example, the strong recipes, the dew drop
+    special_hi: 'Ого, тут особлива знахідка — вона сяє! Візьмімо її!', special_got: 'Особлива знахідка! Таку не щодня знайдеш!',
+    special_where: 'Сьогодні в одному зі світів сяє особлива знахідка. Бачиш, яка арка іскриться?', npc_rare: 'А за складне — рідкісна знахідка!',
+    cauldron_three: 'Сильне зілля — аж три пляшечки одразу!', cauldron_dew: 'Краплинка роси замінить будь-яку знахідку, крім особливої!',
+    board_dew: 'Три різні теми! Ось тобі краплинка роси з Дерева!',
+    collect_clover: 'Конюшина-четвірка', collect_fernflower: 'Цвіт папороті', collect_pearl: 'Перлина', collect_goldcandy: 'Золота цукерка', collect_kite: 'Повітряний змій', collect_dew: 'Краплинка роси', collect_specials: 'Особливі знахідки',
     shop_finds_hi: 'Тут можна купити знахідки, які ти вже колись знаходила!', shop_finds_limit: 'На сьогодні досить! Завтра будуть ще.',
     shop_finds: 'Знахідки', shop_finds_left: 'сьогодні ще {n}',
     // --- the trades of the characters (PLAY-28, src/ui/trade.ts)
@@ -424,6 +430,11 @@ const S = sameKeys({
     cauldron_hi: 'Это волшебный котёл! Положи в него находки по рецепту.', board_hi: 'Это волшебная доска! Выбери, что потренируем.', board_done: 'Отличная тренировка! Так держать!', board_again: 'Ты снова здесь! Тренируемся каждый день — это сила!', board_pick: 'Молодец! Выбери находку себе!', board_picture: 'Рисунок на доске готов! Вот тебе звёздная пыль!', cauldron_board: 'Не хватает находки? На волшебной доске можно её заработать!', cauldron_more: 'Ещё немного находок — и получится зелье.',
     cauldron_done: 'Зелье готово! Оно уже среди твоих зелий внизу.', daily_find: 'Ой, новая находка дня!',
     regrow_hi: 'Смотри, тут снова кое-что выросло! Поищем?', npc_finds: 'А ещё вот тебе находка!',
+    special_hi: 'Ого, тут особая находка — она сияет! Возьмём её!', special_got: 'Особая находка! Такую не каждый день найдёшь!',
+    special_where: 'Сегодня в одном из миров сияет особая находка. Видишь, какая арка искрится?', npc_rare: 'А за сложное — редкая находка!',
+    cauldron_three: 'Сильное зелье — целых три бутылочки сразу!', cauldron_dew: 'Капелька росы заменит любую находку, кроме особой!',
+    board_dew: 'Три разные темы! Вот тебе капелька росы с Дерева!',
+    collect_clover: 'Клевер-четвёрка', collect_fernflower: 'Цветок папоротника', collect_pearl: 'Жемчужина', collect_goldcandy: 'Золотая конфета', collect_kite: 'Воздушный змей', collect_dew: 'Капелька росы', collect_specials: 'Особые находки',
     shop_finds_hi: 'Тут можно купить находки, которые ты уже когда-то находила!', shop_finds_limit: 'На сегодня хватит! Завтра будут ещё.',
     shop_finds: 'Находки', shop_finds_left: 'сегодня ещё {n}',
     trade_hi: 'Можно обменять находки на подарок!', trade_done: 'Обмен удался! Подарок твой.',
@@ -528,7 +539,7 @@ const SPOKEN = {
   hello_1: 'joy', hello_2: 'joy', hello_3: 'warm', hello_4: 'joy', hello_5: 'joy', gift_star_1: 'joy', gift_star_2: 'joy', left_new_world: 'warm', left_mid_chain: 'warm', left_between: 'warm', left_before_final: 'joy', left_after_artifact: 'joy',
   npc_next: 'joy', npc_again: 'warm', npc_harder: 'warm', go_next: 'warm', need_net: 'warm',
   mystery_found: 'joy', mystery_won: 'joy', mystery_wait: 'warm', mystery_day: 'joy', explore_more: 'warm', explore_half: 'joy', explore_full: 'joy',
-  collect_first: 'joy', cauldron_hi: 'warm', board_hi: 'warm', board_done: 'joy', board_again: 'joy', board_pick: 'joy', board_picture: 'joy', cauldron_board: 'warm', cauldron_more: 'warm', cauldron_done: 'joy', daily_find: 'joy', regrow_hi: 'joy', npc_finds: 'joy', shop_finds_hi: 'warm', shop_finds_limit: 'warm', trade_hi: 'warm', trade_rare: 'warm', trade_done: 'joy', pet_treat: 'joy', pet_trick: 'joy', sup_rainbow: 'joy', stardust_first: 'joy', sup_bubbles: 'joy', sup_firefly: 'joy', sup_light: 'joy', sup_cloud: 'joy', potion_place: 'warm', remember_mudrena: 'warm', remember_kleshnya: 'warm', remember_pastila: 'warm', collect_set: 'joy', collect_all: 'joy', piece_first: 'joy', picture_done: 'joy', easel_hi: 'warm', easel_some: 'joy',
+  collect_first: 'joy', cauldron_hi: 'warm', board_hi: 'warm', board_done: 'joy', board_again: 'joy', board_pick: 'joy', board_picture: 'joy', cauldron_board: 'warm', cauldron_more: 'warm', cauldron_done: 'joy', daily_find: 'joy', regrow_hi: 'joy', npc_finds: 'joy', special_hi: 'joy', special_got: 'joy', special_where: 'warm', npc_rare: 'joy', cauldron_three: 'joy', cauldron_dew: 'warm', board_dew: 'joy', shop_finds_hi: 'warm', shop_finds_limit: 'warm', trade_hi: 'warm', trade_rare: 'warm', trade_done: 'joy', pet_treat: 'joy', pet_trick: 'joy', sup_rainbow: 'joy', stardust_first: 'joy', sup_bubbles: 'joy', sup_firefly: 'joy', sup_light: 'joy', sup_cloud: 'joy', potion_place: 'warm', remember_mudrena: 'warm', remember_kleshnya: 'warm', remember_pastila: 'warm', collect_set: 'joy', collect_all: 'joy', piece_first: 'joy', picture_done: 'joy', easel_hi: 'warm', easel_some: 'joy',
   t_count: 'warm', t_add: 'warm', t_sub: 'warm', t_compare_more: 'warm', t_compare_less: 'warm', t_pattern: 'warm', t_odd: 'warm',
   t_pairs: 'warm', t_order: 'warm', t_sort: 'warm', t_simon_watch: 'calm', t_simon_repeat: 'warm',
   h_count: 'warm', h_left: 'warm', h_compare: 'warm', h_pattern: 'warm', h_odd: 'warm', h_order: 'warm', h_sort: 'warm', h_simon: 'warm',

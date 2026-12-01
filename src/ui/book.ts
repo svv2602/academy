@@ -225,8 +225,8 @@ function renderCollect(world: WorldEntry | null, ws: WorldState | null, save: Sa
     row.className = 'crow specials';
     const got = specials.filter((k) => save.worlds[COLLECT_KINDS[k].world]?.flags?.[gotFlag(k)] === true);
     row.dataset.got = String(got.length);
-    row.innerHTML = `<span class="cname">✨</span>` + specials.map((k) => got.includes(k)
-      ? `<span class="cell got" data-kind="${k}">${findIcon(k)}<b class="xn">×${inStash(save, k)}</b></span>`
+    row.innerHTML = `<span class="cname" title="${t('collect_specials')}">✨</span>` + specials.map((k) => got.includes(k)
+      ? `<span class="cell got" data-kind="${k}" title="${t(`collect_${k}` as Key)}">${findIcon(k)}<b class="xn">×${inStash(save, k)}</b></span>`
       : `<span class="cell sil" data-kind="${k}">${findIcon(k)}</span>`).join('');
     box.appendChild(row);
   }

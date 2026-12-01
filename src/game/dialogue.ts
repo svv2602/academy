@@ -153,7 +153,8 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
     sfx('chime');
     sparks.burst(above(hero.root.position, 1.6), COLLECT_KINDS[kind].color, 30, 3);
     persist();
-    if (!told) await line('npc_finds', 'story');
+    if (rare && tierOf(kind) === 'rare') await line('npc_rare', 'story');   // a rare one is told every time (PLAY-41)
+    else if (!told) await line('npc_finds', 'story');
     return true;
   }
 

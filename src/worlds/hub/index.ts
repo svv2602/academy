@@ -4,7 +4,7 @@ import { bedAt, bedGeometry, paintBed, type BedLook } from './garden-look';
 import { dailyDay, specialDay } from '../../game/daily-find';
 import { COLLECT_KINDS, specialOf } from '../../game/collections';
 import type { Save, WorldState } from '../../core/save';
-import { worldClips } from '../../core/voice';
+import { willSay, worldClips } from '../../core/voice';
 import { artifactBack, artifactCount, knownWorlds } from '../../game/artifacts';
 import type { Game } from '../../game/context';
 import { marked } from '../../game/describe';
@@ -303,6 +303,8 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
             await scope.wait(CHALK_S * 1000);
             if (whole) await g.speech.line('board_picture', 'story');
           },
+          // the day's dew drop (PLAY-41): three different skills played today
+          dew: () => g.speech.line('board_dew', 'story'),
         });
       })).finally(() => { boardDots(null); g.cam.focus = null; training.skill = null; });
     } });
@@ -321,7 +323,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   const sleep = () => tree.bird.show(birdAsleep(ws, featherDay()));
   /** The open arches whose world has its special find out today, not taken yet (PLAY-41, src/game/daily-find.ts). */
   const specialArches = () => { const day = dailyDay(); return portals.filter((p) => p.world !== null && !!specialOf(p.world) && specialDay(p.world, day) && save.worlds[p.world]?.daily !== day); };
-  let specialSince = 0;
+  let specialSince = 0, whereSaid = false;
   sleep();
   const watchFeathers = () => {
     const n = foundOf(ws).length;
@@ -449,7 +451,13 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
         }
         bedCount(canMove);
         // where a special find lies today (PLAY-41): the arch of that world sparkles gold, once a second (the shared sparks)
-        if ((specialSince += dt) >= 1) { specialSince = 0; for (const p of specialArches()) g.sparks.burst(new THREE.Vector3(p.x, 2.6, p.z), '#ffd95e', 14, 1.6); }
+        if ((specialSince += dt) >= 1) {
+          specialSince = 0;
+          const arches = specialArches();
+          for (const p of arches) g.sparks.burst(new THREE.Vector3(p.x, 2.6, p.z), '#ffd95e', 14, 1.6);
+          // the cat tells of it once a visit, when she is free and nothing else is said
+          if (arches.length && !whereSaid && canMove && !g.busy && !flyoverOf(g)?.active && willSay('hint')) { whereSaid = true; void g.speech.line('special_where', 'hint', 5000); }
+        }
         pip?.update(dt, time, canMove && !g.busy && !waking.on && !(wake && waking.t === 0) && !flyoverOf(g)?.active);
         // once the cat is silent: after the tour's word, or the word she came in to
         if (wake && !waking.on && waking.t === 0 && canMove && !g.busy && !flyoverOf(g)?.active && !speaking()) wakeUp();

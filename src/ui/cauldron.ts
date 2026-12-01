@@ -20,7 +20,7 @@ import './cauldron.css';
  * `say`: the cat's line (g.speech): on opening, on a recipe she has not finds enough for, on a potion done; `text` - the
  * caption, when it is not the line's own (cauldron_board: the line and the pictures of the finds the board offers).
  */
-export interface CauldronHooks { save: Save; persist(): void; pause(on: boolean): void; say?(key: 'cauldron_hi' | 'cauldron_more' | 'cauldron_board' | 'cauldron_done', text?: string): void; done?(recipe: Recipe): void }
+export interface CauldronHooks { save: Save; persist(): void; pause(on: boolean): void; say?(key: 'cauldron_hi' | 'cauldron_more' | 'cauldron_board' | 'cauldron_done' | 'cauldron_three' | 'cauldron_dew', text?: string): void; done?(recipe: Recipe): void }
 
 /**
  * The finds recipe `r` lacks that the magic board offers now (LEARN-32: the cat at the cauldron sends her to the board,
@@ -116,7 +116,7 @@ export function openCauldron(h: CauldronHooks): void {
         if (brewReady(brew) && finishBrew(h.save, brew)) {
           const r = brew.recipe;
           pot.classList.add('done'); pot.textContent = SUPPLY_LOOK[r.gives].icon;
-          h.persist(); h.say?.('cauldron_done'); h.done?.(r);
+          h.persist(); h.say?.(r.makes ? 'cauldron_three' : 'cauldron_done'); h.done?.(r);
           brew = startBrew(r); cauldronState.brew = brew;
         }
         draw();
@@ -125,7 +125,8 @@ export function openCauldron(h: CauldronHooks): void {
     }
   };
   draw();
-  h.say?.('cauldron_hi');
+  // a dew drop in the stash (PLAY-41): the cat tells what it stands in for, in place of its greeting
+  h.say?.(inStash(h.save, 'dew') > 0 ? 'cauldron_dew' : 'cauldron_hi');
   close.addEventListener('click', () => {
     root!.className = 'hidden'; root!.innerHTML = '';
     cauldronState.open = false; cauldronState.brew = null;
