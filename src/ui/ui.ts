@@ -274,17 +274,18 @@ export function initBook(save: Save, book: BookInfo, on: {
   };
   // Two tables of the same columns (five skills and four): side by side on a phone held sideways, one under the other upright.
   const skillTable = (ks: readonly SkillId[]) => `<table class="ptab"><tr><th>${t('p_skill')}</th><th>${t('p_level')}</th><th>${t('p_tasks')}</th><th>${t('p_first')}</th></tr>${ks.map(skillRow).join('')}</table>`;
+  // The logic tasks of the pack (LEARN-33): here, being brought, or not yet - a few words at the end of the helpers'
+  // line: a line of its own made the section scroll on a computer's screen (1280x720, by 10 px).
+  const packLine = () => {
+    if (!packState) return '';
+    const s = packState();
+    return `<span id="pPack" data-state="${s}"> · ${t('p_pack')}: ${t(`p_pack_${s}`)}</span>`;
+  };
   // The free hints and the helpers of a task taken in the last seven days (src/game/helpers.ts): the parents see how
   // often she leans on them. Under the version, in the corner it stands in: a line of the section's own would push it past a phone's window.
   const helpsLine = () => {
     const n = helpsOfWeek(save);
-    return `<div id="pHelps" title="${[t('p_hint'), ...HELPER_IDS.map((id) => t(`supn_${id}` as Key))].join(', ')}">${t('p_helps')}: 💡 ${n[HINT]} · ${HELPER_IDS.map((id) => `${SUPPLY_LOOK[id].icon} ${n[id]}`).join(' · ')}</div>`;
-  };
-  // The logic tasks of the pack (LEARN-33): here, being brought, or not yet - under the helpers, in the same corner.
-  const packLine = () => {
-    if (!packState) return '';
-    const s = packState();
-    return `<div id="pPack" data-state="${s}">${t('p_pack')}: ${t(`p_pack_${s}`)}</div>`;
+    return `<div id="pHelps" title="${[t('p_hint'), ...HELPER_IDS.map((id) => t(`supn_${id}` as Key))].join(', ')}">${t('p_helps')}: 💡 ${n[HINT]} · ${HELPER_IDS.map((id) => `${SUPPLY_LOOK[id].icon} ${n[id]}`).join(' · ')}${packLine()}</div>`;
   };
   // The minutes of the last seven days (R33), today last; for the grown-ups only, nothing of it reaches the child.
   const timeBlock = () => {
@@ -310,7 +311,7 @@ export function initBook(save: Save, book: BookInfo, on: {
       <div class="prow pbreak" title="${t('p_break_hint')}"><span>${t('p_break')}</span><button id="pBreak" class="${breakMinutes(save) === 0 ? '' : 'sel'}">${t(breakLabel(breakMinutes(save)))}</button></div>
       <div class="prow pvol">${(['music', 'sfx', 'voice'] as const).map((v) => `<label><span>${t(('p_' + v) as Key)}</span><input type="range" min="0" max="1" step="0.05" value="${save.vol[v]}" data-v="${v}"></label>`).join('')}</div>
       <div class="prow preset"><button id="pRepUp" class="prepbtn">${t('p_rep')}</button><button id="pCodeUp" class="pcodebtn">${t('p_code')}</button><button id="pCtlUp" class="pctlbtn">${t('p_ctl')}</button><button id="pSubjUp" class="psubjbtn">${t('p2_subj')}</button><button id="pReset">${t('p_reset')}</button></div>
-      <div id="pVersion"><span class="pvl">${t('p_version')}: </span><span id="pBuilt">${__BUILD_DATE__}</span> · <span id="pCommit">${__BUILD_COMMIT__}</span>${updateLine()}${helpsLine()}${packLine()}</div></div></div>`;
+      <div id="pVersion"><span class="pvl">${t('p_version')}: </span><span id="pBuilt">${__BUILD_DATE__}</span> · <span id="pCommit">${__BUILD_COMMIT__}</span>${updateLine()}${helpsLine()}</div></div></div>`;
     $('pBody').querySelectorAll<HTMLElement>('[data-fix]').forEach((b) => b.addEventListener('click', () => {
       const k = b.dataset.fix as SkillId;
       save.fixed[k] = nextFixed(k, save.fixed[k] ?? 0); on.change(); renderParents();

@@ -539,7 +539,7 @@ body:not(.touch) #supplies { right: max(22px, env(safe-area-inset-right)); botto
 @media (max-height: 480px) { .t-helps { bottom: calc(100% - 8px); } }
 
 /* The helpers of a task taken in the week (src/ui/ui.ts helpsLine): a line of the version's corner, a little darker. */
-#pHelps, #pPack { color: #8a7aa0; margin-top: 2px; }
+#pHelps { color: #8a7aa0; margin-top: 2px; }
 
 /* The deal of the day (src/game/deal.ts): its tile has a ribbon, its old price is crossed out; a mark on the shop's button. */
 #shopItems .tile.deal { position: relative; box-shadow: 0 0 0 3px #ff8fc4, 0 4px 0 rgba(160,110,200,.25); }
