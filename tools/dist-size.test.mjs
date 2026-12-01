@@ -1,10 +1,10 @@
 // Runs in `npm test`: the size budget of the build (tools/dist-size.mjs), checked on prepared folders.
 // The real dist/ is measured by `npm run e2e` (step "dist size") after every build it plays.
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { MAX_DIST, MAX_DIST_FILE, MAX_EN, MAX_PACK, MAX_PACK_VOICE, MAX_PIP, MAX_VOICE, MAX_WORLD, MAX_WORLD_VOICE, checkDistSize, installedWorlds, sizeSummary, sourceWorlds } from './dist-size.mjs';
+import { MAX_DIST, MAX_DIST_FILE, MAX_EN, MAX_PACK, MAX_PACK_VOICE, MAX_PIP, MAX_VOICE, MAX_WORLD, MAX_WORLD_VOICE, checkDistSize, installedWorlds, packListProblems, sizeSummary, sourceWorlds } from './dist-size.mjs';
 
 const dirs = [];
 afterAll(() => { for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
@@ -18,6 +18,17 @@ function folder(files) {
   }
   return dir;
 }
+/**
+ * The same with the build's list of the packs `ids` (packs.json: every file of code/<id>/ and voice/<id>/, in the cache
+ * `cache`). The list is a file of the core, as in the build: `LIST(dir)` is its size.
+ */
+function withPacks(files, ids, cache = 'packs') {
+  const dir = folder(files);
+  const of = (id) => Object.keys(files).filter((f) => f.startsWith(`code/${id}/`) || f.startsWith(`voice/${id}/`)).map((url) => ({ url, size: files[url], revision: 'x' }));
+  writeFileSync(join(dir, 'packs.json'), JSON.stringify({ cache, packs: Object.fromEntries(ids.filter((id) => of(id).length).map((id) => [id, { revision: 'x', size: 0, files: of(id) }])) }));
+  return dir;
+}
+const LIST = (dir) => statSync(join(dir, 'packs.json')).size;
 
 describe('the size budget of the build', () => {
   it('is the one of docs/15-tech.md: 12 MB for the game (back from 12.5 once the worlds\' code left the installation), 8 MB for the voice, 1 MB per file', () => {
@@ -71,24 +82,51 @@ describe('the size budget of the build', () => {
   it('leaves a pack (the logic tasks, LEARN-33) out of the first load, with limits of its own - 0.2 MB of code, 1 MB of voice - never precached', () => {
     expect([MAX_PACK, MAX_PACK_VOICE]).toEqual([200_000, 1_000_000]);
     const layout = { worlds: [], first: null, packs: ['riddles'], maxPack: 1000, maxPackVoice: 500 };
-    // within its limits: neither the game nor the voice of the core counts it
-    const r = checkDistSize(folder({ 'assets/a.js': 900, 'voice/hi.mp3': 800, 'code/riddles/riddles-1.js': 1000, 'voice/riddles/q.mp3': 300, 'voice/riddles/h.mp3': 200 }), 1000, 1000, 1000, layout);
+    // within its limits: neither the game nor the voice of the core counts it (the list of the packs is the core's)
+    const within = withPacks({ 'assets/a.js': 900, 'voice/hi.mp3': 800, 'code/riddles/riddles-1.js': 1000, 'voice/riddles/q.mp3': 300, 'voice/riddles/h.mp3': 200 }, ['riddles']);
+    const r = checkDistSize(within, 2000, 1000, 1000, layout);
     expect(r.problems).toEqual([]);
-    expect([r.total, r.voice, r.packs]).toEqual([900, 800, [{ id: 'riddles', total: 1000, voice: 500, files: 3 }]]);
+    expect([r.total, r.voice, r.packs]).toEqual([900 + LIST(within), 800, [{ id: 'riddles', total: 1000, voice: 500, files: 3 }]]);
     expect(sizeSummary(r)).toContain('the pack riddles: 0.00 MB of code and 0.00 MB of voice');
     // above each limit, named apart
-    const over = checkDistSize(folder({ 'assets/a.js': 900, 'code/riddles/riddles-1.js': 1001, 'voice/riddles/q.mp3': 501 }), 1000, 2000, 1000, layout);
+    const over = checkDistSize(withPacks({ 'assets/a.js': 900, 'code/riddles/riddles-1.js': 1001, 'voice/riddles/q.mp3': 501 }, ['riddles']), 2000, 2000, 1000, layout);
     expect(over.problems).toEqual(['the pack riddles (code/riddles/): 1001 bytes in 1 files, the limit is 1000', 'the voice of the pack riddles (voice/riddles/): 501 bytes in 1 files, the limit is 500']);
     // precached by the service worker: it would be part of the installation after all
-    const dir = folder({ 'assets/a.js': 900, 'code/riddles/riddles-1.js': 800, 'voice/riddles/q.mp3': 100 });
+    const dir = withPacks({ 'assets/a.js': 900, 'code/riddles/riddles-1.js': 800, 'voice/riddles/q.mp3': 100 }, ['riddles']);
     writeFileSync(join(dir, 'sw.js'), 'define(["./workbox-1"],(function(e){e.precacheAndRoute([{url:"assets/a.js",revision:"1"},{url:"code/riddles/riddles-1.js",revision:"2"},{url:"voice/riddles/q.mp3",revision:"3"}])}));');
     expect(checkDistSize(dir, 2000, 1000, 1000, layout).problems).toEqual(['sw.js precaches 2 files of the pack riddles: a pack is not part of the first load (vite.config.ts globIgnores)']);
     // a build without the pack's files: nothing of it in the line of the step, no problem
     const none = checkDistSize(folder({ 'assets/a.js': 900 }), 1000, 1000, 1000, layout);
     expect([none.problems, none.packs, sizeSummary(none).includes('the pack')]).toEqual([[], [{ id: 'riddles', total: 0, voice: 0, files: 0 }], false]);
     // with no packs named, the ones the tools name: a file of code/logic/ is the pack's, not the core's
-    const real = checkDistSize(folder({ 'assets/a.js': 900, 'code/logic/logic-1.js': 500 }), 1000, 1000, 1000, { worlds: [], first: null });
-    expect([real.total, real.packs]).toEqual([900, [{ id: 'logic', total: 500, voice: 0, files: 1 }]]);
+    const named = withPacks({ 'assets/a.js': 900, 'code/logic/logic-1.js': 500 }, ['logic']);
+    const real = checkDistSize(named, 2000, 1000, 1000, { worlds: [], first: null });
+    expect([real.problems, real.total, real.packs]).toEqual([[], 900 + LIST(named), [{ id: 'logic', total: 500, voice: 0, files: 1 }]]);
+  });
+
+  it('a pack is no world: the list of the worlds never names it, the list of the packs names its files exactly, in a cache of its own', () => {
+    const files = { 'assets/a.js': 900, 'code/riddles/riddles-1.js': 800, 'voice/riddles/q.mp3': 100 };
+    const pack = [{ id: 'riddles', files: ['code/riddles/riddles-1.js', 'voice/riddles/q.mp3'] }];
+    const world = (id, urls) => ({ [id]: { revision: 'x', size: 0, files: urls.map((url) => ({ url, size: 1, revision: 'x' })) } });
+    expect(packListProblems(withPacks(files, ['riddles']), pack)).toEqual([]);
+    // the pack listed as a next world (as it was at first: the arches of the hub and the checks of the worlds took it for one)
+    const asWorld = withPacks(files, ['riddles']);
+    writeFileSync(join(asWorld, 'worlds.json'), JSON.stringify({ cache: 'worlds', worlds: { ...world('ocean', ['models/ocean/a.glb']), ...world('riddles', pack[0].files) } }));
+    expect(packListProblems(asWorld, pack)).toEqual(['worlds.json lists the pack riddles among the next worlds: a pack has a list of its own (packs.json) and a cache of its own']);
+    // no list of the packs at all; a file the list leaves out; a file listed that the build does not hold
+    expect(packListProblems(folder(files), pack)).toEqual([
+      'packs.json lists 0 file(s) of the pack riddles, the build holds 2 (not listed: code/riddles/riddles-1.js, voice/riddles/q.mp3; listed and not there: none): the game brings the pack by that list']);
+    expect(packListProblems(withPacks(files, ['riddles']), [{ id: 'riddles', files: [...pack[0].files, 'voice/riddles/new.mp3'] }])).toEqual([
+      'packs.json lists 2 file(s) of the pack riddles, the build holds 3 (not listed: voice/riddles/new.mp3; listed and not there: none): the game brings the pack by that list']);
+    expect(packListProblems(withPacks(files, ['riddles']), [{ id: 'riddles', files: ['code/riddles/riddles-1.js'] }])).toEqual([
+      'packs.json lists 2 file(s) of the pack riddles, the build holds 1 (not listed: none; listed and not there: voice/riddles/q.mp3): the game brings the pack by that list']);
+    // the packs kept in the cache of the worlds: the check of that cache would find files of no world in it
+    expect(packListProblems(withPacks(files, ['riddles'], 'worlds'), pack)).toEqual(['packs.json names the cache "worlds", the cache of the worlds: the packs are kept in a cache of their own']);
+    // the size check says all of it too
+    expect(checkDistSize(asWorld, 3000, 1000, 1000, { worlds: ['ocean'], first: null, packs: ['riddles'] }).problems).toEqual([
+      'worlds.json lists the pack riddles among the next worlds: a pack has a list of its own (packs.json) and a cache of its own']);
+    // a build without packs: nothing to say
+    expect(packListProblems(folder({ 'assets/a.js': 900 }), [{ id: 'riddles', files: [] }])).toEqual([]);
   });
 
   it('leaves the bank of the old game out of both limits (R37), but holds each of its files to the limit for one', () => {

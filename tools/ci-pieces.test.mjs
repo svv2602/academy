@@ -11,7 +11,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { DOCS, GH_TIMEOUT_MS, MAX_LISTED, PLAYING_JOBS, RESULTS, SHARED, TRY_ALL, TRY_ALL_MAX, TRY_LIMITS, TRY_TURN, attemptName, lastAttempts, TRY_MAX, changedFiles, outputs, ownerOf, pick, report, rested, rests, tryPlan, tryResult, turnError, verdict, walkJobName, worldsJobName } from './ci-pieces.mjs';
-import { PIECES } from './e2e-saves.mjs';
+import { GROUPS, PIECES } from './e2e-saves.mjs';
+import { PACK_IDS } from './world-files.mjs';
 import { SIZES, WORLDS, worldFiles } from './world-pieces.mjs';
 import { PART_TIMEOUT_MS, PARTS, PUBLISH_PARTS } from './worlds.mjs';
 import { PASS_TIMEOUT_MS as FOREST_PASS_MS } from './forest-pass.mjs';
@@ -756,6 +757,17 @@ describe('.github/workflows/pages.yml: before a publication everything is played
     // the same thirty-two jobs the plan of ci.yml gives for everything
     const written = SIZES.flatMap((size) => PIECES.map((group) => `${size}:${group}`));
     expect(written).toEqual(outputs(pick(null)).jobs.split(','));
+  });
+
+  it('a pack (tools/world-files.mjs PACKS) is played before a publication by the piece of its id, in every size: it is no world, and no part of tools/worlds.mjs plays it', () => {
+    const groups = yamlList(/^ {8}group: (\[.*\])$/m.exec(pages.jobs.walk)[1]);
+    expect(PACK_IDS.length).toBeGreaterThan(0);
+    for (const id of PACK_IDS) {
+      expect(PIECES, id).toContain(id);
+      expect(groups, id).toContain(id);
+      expect(GROUPS[id]?.blocks, id).toContain(id);      // the piece plays the block that brings the pack and plays its kinds
+      expect(PARTS, id).not.toContain(id);
+    }
   });
 
   it('worlds: the probe world is played always', () => {

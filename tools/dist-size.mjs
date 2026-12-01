@@ -153,9 +153,32 @@ export function checkDistSize(dir, maxTotal = MAX_DIST, maxFile = MAX_DIST_FILE,
     const own = precached.filter((url) => worldOf(url, [id]) === id).length;
     if (own) problems.push(`sw.js precaches ${own} files of the pack ${id}: a pack is not part of the first load (vite.config.ts globIgnores)`);
   }
+  for (const p of packListProblems(dir, packParts.map((x) => ({ id: x.id, files: [...x.game, ...x.clips].map((f) => f.path) })))) problems.push(p);
   const worlds = parts.map((w) => ({ id: w.id, total: sum(w.game), voice: sum(w.clips), files: w.files }));
   return { total, voice, bank, en, pip, files: files.length, heaviest: files[0] ?? null, problems, first, worlds,
     packs: packParts.map((p) => ({ id: p.id, total: sum(p.game), voice: sum(p.clips), files: p.files })) };
+}
+
+/**
+ * A pack is no world (tools/world-files.mjs PACKS): the build's list of the worlds (worlds.json) never names one - what
+ * reads that list (the arches of the hub, the checks of tools/worlds.mjs, the game's download of the next world) takes
+ * every entry for a world - and the list of the packs (packs.json, tools/vite-worlds.mjs) names every file the build
+ * holds of a pack and nothing else, in a cache that is not the worlds': the game brings a pack by that list alone.
+ * `packs`: [{ id, files: <its paths in the build> }]. Returns the problems.
+ */
+export function packListProblems(dir, packs) {
+  const read = (name) => { try { return JSON.parse(readFileSync(join(dir, name), 'utf8')); } catch { return null; } };
+  const worlds = read('worlds.json'), list = read('packs.json'), out = [];
+  for (const { id, files } of packs) {
+    if (worlds?.worlds?.[id]) out.push(`worlds.json lists the pack ${id} among the next worlds: a pack has a list of its own (packs.json) and a cache of its own`);
+    const have = [...files].sort(), listed = (list?.packs?.[id]?.files ?? []).map((f) => f.url).sort();
+    if (JSON.stringify(have) !== JSON.stringify(listed)) {
+      const only = (a, b) => a.filter((f) => !b.includes(f)).join(', ') || 'none';
+      out.push(`packs.json lists ${listed.length} file(s) of the pack ${id}, the build holds ${have.length} (not listed: ${only(have, listed)}; listed and not there: ${only(listed, have)}): the game brings the pack by that list`);
+    }
+  }
+  if (list && list.cache === (worlds?.cache ?? 'worlds')) out.push(`packs.json names the cache "${list.cache}", the cache of the worlds: the packs are kept in a cache of their own`);
+  return out;
 }
 
 const mb = (bytes) => (bytes / 1e6).toFixed(2);
