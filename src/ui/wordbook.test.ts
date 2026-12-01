@@ -66,9 +66,9 @@ const open = async (s: Save, tab?: string) => { book.bookView(true, s); if (tab)
 const openPip = async (s: Save) => { await open(s, 'words'); await tap('#wordPages [data-page=pip]'); said = []; };
 
 describe('the words of the book (wordbook §1, R22)', () => {
-  it('six pages, a world each, the forty words once each in their order: the hub 5, the fairies 10, the forest 9, then 6, 5, 5', () => {
+  it('six pages, a world each, the 45 words once each in their order: the hub 5, the fairies 11, the forest 10, then 7, 6, 6', () => {
     expect(wb.PAGES.flatMap((p) => p.words)).toEqual([...WORDS]);
-    expect(wb.PAGES.map((p) => [p.world, p.words.length])).toEqual([['hub', 5], ['fairy', 10], ['forest', 9], ['sea', 6], ['sweet', 5], ['sky', 5]]);
+    expect(wb.PAGES.map((p) => [p.world, p.words.length])).toEqual([['hub', 5], ['fairy', 11], ['forest', 10], ['sea', 7], ['sweet', 6], ['sky', 6]]);
   });
 
   it('every word has its picture, its clip and its phrase, and its caption in both languages', () => {

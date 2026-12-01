@@ -18,12 +18,12 @@ import type { WordId } from './types';
 export const SYLLABLES = {
   hello: 'при-віт', goodbye: 'бу-вай', cat: 'кіт', bird: 'птах', tree: 'де-ре-во',
   flower: 'квіт-ка', butterfly: 'ме-те-лик', bee: 'бджо-ла', house: 'бу-ди-но-чок', red: 'чер-во-ний', yellow: 'жов-тий',
-  pink: 'ро-же-вий', one: 'о-дин', two: 'два', three: 'три',
+  pink: 'ро-же-вий', one: 'о-дин', two: 'два', three: 'три', clover: 'ко-ню-ши-на',
   owl: 'со-ва', fox: 'ли-си-ця', hedgehog: 'ї-жак', rabbit: 'кро-лик', frog: 'жа-ба', mushroom: 'гриб', green: 'зе-ле-ний',
-  four: 'чо-ти-ри', five: 'пʼять',
-  fish: 'ри-ба', crab: 'краб', shell: 'муш-ля', boat: 'ко-раб-лик', blue: 'си-ній', sun: 'сон-це',
-  cake: 'торт', sweet: 'цу-кер-ка', ice_cream: 'мо-ро-зи-во', biscuit: 'пе-чи-во', apple: 'яб-лу-ко',
-  cloud: 'хма-рин-ка', rainbow: 'ве-сел-ка', star: 'зір-ка', balloon: 'по-віт-ря-на куль-ка', sheep: 'вів-ця',
+  four: 'чо-ти-ри', five: 'пʼять', fern_flower: 'цвіт па-по-ро-ті',
+  fish: 'ри-ба', crab: 'краб', shell: 'муш-ля', boat: 'ко-раб-лик', blue: 'си-ній', sun: 'сон-це', pearl: 'пер-ли-на',
+  cake: 'торт', sweet: 'цу-кер-ка', ice_cream: 'мо-ро-зи-во', biscuit: 'пе-чи-во', apple: 'яб-лу-ко', candy: 'цу-ке-роч-ка',
+  cloud: 'хма-рин-ка', rainbow: 'ве-сел-ка', star: 'зір-ка', balloon: 'по-віт-ря-на куль-ка', sheep: 'вів-ця', kite: 'по-віт-ря-ний змій',
 } as const satisfies Record<WordId, string>;
 
 /** The notes for reading of step 2 (layout §3): their ids in `save.notes`, numbered as in the layout. */
@@ -64,6 +64,7 @@ const uk = {
   book_w_mushroom: 'гриб', book_w_green: 'зелений', book_w_four: 'чотири', book_w_five: 'пʼять',
   book_w_fish: 'риба', book_w_crab: 'краб', book_w_shell: 'мушля', book_w_boat: 'кораблик', book_w_blue: 'синій', book_w_sun: 'сонце',
   book_w_cake: 'торт', book_w_sweet: 'цукерка', book_w_ice_cream: 'морозиво', book_w_biscuit: 'печиво', book_w_apple: 'яблуко',
+  book_w_clover: 'конюшина', book_w_fern_flower: 'цвіт папороті', book_w_pearl: 'перлина', book_w_candy: 'цукерочка', book_w_kite: 'повітряний змій',
   book_w_cloud: 'хмаринка', book_w_rainbow: 'веселка', book_w_star: 'зірка', book_w_balloon: 'повітряна кулька', book_w_sheep: 'вівця',
 } satisfies Record<string, string>;
 
@@ -84,6 +85,7 @@ const ru: Record<keyof typeof uk, string> = {
   book_w_mushroom: 'гриб', book_w_green: 'зелёный', book_w_four: 'четыре', book_w_five: 'пять',
   book_w_fish: 'рыба', book_w_crab: 'краб', book_w_shell: 'ракушка', book_w_boat: 'кораблик', book_w_blue: 'синий', book_w_sun: 'солнце',
   book_w_cake: 'торт', book_w_sweet: 'конфета', book_w_ice_cream: 'мороженое', book_w_biscuit: 'печенье', book_w_apple: 'яблоко',
+  book_w_clover: 'клевер', book_w_fern_flower: 'цветок папоротника', book_w_pearl: 'жемчужина', book_w_candy: 'конфетка', book_w_kite: 'воздушный змей',
   book_w_cloud: 'облачко', book_w_rainbow: 'радуга', book_w_star: 'звезда', book_w_balloon: 'воздушный шарик', book_w_sheep: 'овечка',
 };
 

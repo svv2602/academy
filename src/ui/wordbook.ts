@@ -26,11 +26,11 @@ export interface WordPage { world: string; icon: string; words: readonly WordId[
 const cut = (from: WordId, to: WordId) => WORDS.slice(WORDS.indexOf(from), WORDS.indexOf(to) + 1);
 export const PAGES: readonly WordPage[] = [
   { world: 'hub', icon: '🌳', words: cut('hello', 'tree') },
-  { world: 'fairy', icon: '🧚', words: cut('flower', 'three') },
-  { world: 'forest', icon: '🌲', words: cut('owl', 'five') },
-  { world: 'sea', icon: '🌊', words: cut('fish', 'sun') },
-  { world: 'sweet', icon: '🍭', words: cut('cake', 'apple') },
-  { world: 'sky', icon: '☁️', words: cut('cloud', 'sheep') },
+  { world: 'fairy', icon: '🧚', words: cut('flower', 'clover') },
+  { world: 'forest', icon: '🌲', words: cut('owl', 'fern_flower') },
+  { world: 'sea', icon: '🌊', words: cut('fish', 'pearl') },
+  { world: 'sweet', icon: '🍭', words: cut('cake', 'candy') },
+  { world: 'sky', icon: '☁️', words: cut('cloud', 'kite') },
 ];
 /** A page opens its games with this many words met on it (wordbook §3). */
 export const GAME_FROM = 3;

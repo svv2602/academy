@@ -18,12 +18,12 @@ describe('the contract of Season 2, step 2 (src/s2/types.ts)', () => {
     expect([isShare(1.5), isShare(2), isShare('1')]).toEqual([true, false, false]);
   });
 
-  it('the 40 words of the book (wordbook §1): 24 of step 2 (the hub 5, the fairies 10, the forest 9), each once', () => {
-    expect(WORDS).toHaveLength(40);
-    expect(new Set(WORDS).size).toBe(40);
+  it('the 45 words of the book (wordbook §1 and the special finds, PLAY-41): the hub 5, the fairies 11, the forest 10, each once', () => {
+    expect(WORDS).toHaveLength(45);
+    expect(new Set(WORDS).size).toBe(45);
     expect(WORDS.slice(0, 5)).toEqual(['hello', 'goodbye', 'cat', 'bird', 'tree']);
-    expect(WORDS.slice(5, 15)).toEqual(['flower', 'butterfly', 'bee', 'house', 'red', 'yellow', 'pink', 'one', 'two', 'three']);
-    expect(WORDS.slice(15, 24)).toEqual(['owl', 'fox', 'hedgehog', 'rabbit', 'frog', 'mushroom', 'green', 'four', 'five']);
+    expect(WORDS.slice(5, 16)).toEqual(['flower', 'butterfly', 'bee', 'house', 'red', 'yellow', 'pink', 'one', 'two', 'three', 'clover']);
+    expect(WORDS.slice(16, 26)).toEqual(['owl', 'fox', 'hedgehog', 'rabbit', 'frog', 'mushroom', 'green', 'four', 'five', 'fern_flower']);
     for (const w of WORDS) expect(w, w).toMatch(/^[a-z]+(_[a-z]+)*$/);
     expect([isWord('ice_cream'), isWord('ice cream'), isWord('whale')]).toEqual([true, false, false]);
   });

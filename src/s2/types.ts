@@ -33,16 +33,17 @@ export interface PipState { met: boolean; pieces: number[]; cap: PipCap }
 
 /**
  * The words of the talking book (idea/proposal/season2-wordbook-2026-11-26/wordbook.md §1), by world: the hub 5, the
- * fairies 10, the forest 9 (step 2: 24 words), the sea 6, the Sweet Land 5, the sky 5 (step 3). The id is the word
+ * fairies 10, the forest 9 (step 2: 24 words), the sea 6, the Sweet Land 5, the sky 5 (step 3); and the special find of
+ * each world last on its page (PLAY-41, the customer's word of 2026-12-01: Pip names the five new kinds) - 45 words. The id is the word
  * itself, a space as `_`. A word lies in the book (`save.words`) once she has met it at Pip's.
  */
 export const WORDS = [
   'hello', 'goodbye', 'cat', 'bird', 'tree',
-  'flower', 'butterfly', 'bee', 'house', 'red', 'yellow', 'pink', 'one', 'two', 'three',
-  'owl', 'fox', 'hedgehog', 'rabbit', 'frog', 'mushroom', 'green', 'four', 'five',
-  'fish', 'crab', 'shell', 'boat', 'blue', 'sun',
-  'cake', 'sweet', 'ice_cream', 'biscuit', 'apple',
-  'cloud', 'rainbow', 'star', 'balloon', 'sheep',
+  'flower', 'butterfly', 'bee', 'house', 'red', 'yellow', 'pink', 'one', 'two', 'three', 'clover',
+  'owl', 'fox', 'hedgehog', 'rabbit', 'frog', 'mushroom', 'green', 'four', 'five', 'fern_flower',
+  'fish', 'crab', 'shell', 'boat', 'blue', 'sun', 'pearl',
+  'cake', 'sweet', 'ice_cream', 'biscuit', 'apple', 'candy',
+  'cloud', 'rainbow', 'star', 'balloon', 'sheep', 'kite',
 ] as const;
 export type WordId = (typeof WORDS)[number];
 export const isWord = (x: unknown): x is WordId => (WORDS as readonly unknown[]).includes(x);

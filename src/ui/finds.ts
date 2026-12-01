@@ -5,6 +5,7 @@
  */
 import { COLLECT_KINDS, type CollectKind } from '../game/collections';
 import type { WordId } from '../s2/types';
+import { WORD_FIND } from '../s2/pictures';
 import { PEBBLE, WORD_COLOUR, WORD_COUNT, WORD_EMOJI } from '../s2/word-pictures';
 import './finds.css';
 
@@ -46,6 +47,8 @@ export function findIcon(kind: CollectKind): string {
 
 /** The markup of the picture of the word `id` of the book. */
 export function wordIcon(id: WordId): string {
+  const find = (WORD_FIND as Partial<Record<WordId, CollectKind>>)[id];
+  if (find) return `<span class="word-ic">${findIcon(find)}</span>`;     // a special find (PLAY-41): its own picture
   if (id === 'apple') return `<span class="word-ic">${DRAWN.apple}</span>`;
   const colour = WORD_COLOUR[id];
   if (colour) return `<span class="word-ic patch" style="--c:${colour}"></span>`;

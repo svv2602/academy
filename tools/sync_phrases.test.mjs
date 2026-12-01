@@ -225,12 +225,12 @@ describe('the English lines (src/s2/strings-en.ts, voice/phrases-en.json)', { ti
     expect(files.filter((k) => !lines.includes(k)), 'clips of public/en that are no line of src/s2/strings-en.ts').toEqual([]);
   });
 
-  it('the 40 words of the book (R22): each its word and its phrase (or a set of phrases), in the world of its page', async () => {
+  it('the 45 words of the book (R22; the special finds, PLAY-41): each its word and its phrase (or a set of phrases), in the world of its page', async () => {
     const { WORDS } = await import('../src/s2/types.ts');
     const { VARIANTS } = await import('../src/s2/strings-en.ts');
     const rows = file();
     const page = ['hub', 'fairy', 'forest', 'sea', 'sweet', 'sky'];
-    const sizes = [5, 10, 9, 6, 5, 5];
+    const sizes = [5, 11, 10, 7, 6, 6];
     const worldOf = (i) => { let n = i; for (const [j, s] of sizes.entries()) { if (n < s) return page[j]; n -= s; } return null; };
     for (const [i, w] of WORDS.entries()) {
       expect(rows[`wb_w_${w}`]?.[3], w).toBe(worldOf(i));
