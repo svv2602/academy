@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultSave, worldState } from '../core/save';
 import type { CollectKinds } from './collections';
-import { FIND_DAY_MAX, FIND_PRICE, boughtToday, buyFind, cannotBuyFind, findsForSale, findsSaid, leftToday, markFindsSaid, type FindWorlds } from './findshop';
+import { FIND_DAY_MAX, FIND_PRICES, boughtToday, buyFind, cannotBuyFind, findsForSale, findsSaid, leftToday, markFindsSaid, type FindWorlds } from './findshop';
 import { STASH_MAX } from './stash';
 
 const kinds = (...k: string[]): CollectKinds => ({ items: k.map((kind) => ({ kind: kind as never })) });
@@ -39,10 +39,10 @@ describe('what is for sale', () => {
 });
 
 describe('a purchase', () => {
-  it('3 stars, one more in the stash, the day counted; nothing in the book', () => {
+  it('the price of its tier, one more in the stash, the day counted; nothing in the book', () => {
     const s = save(10);
     expect(buyFind(s, WORLDS, 'mushroom', DAY)).toBe(true);
-    expect(s.stars).toBe(10 - FIND_PRICE);
+    expect(s.stars).toBe(10 - FIND_PRICES.rare);      // a mushroom is rare (PLAY-41)
     expect(s.stash).toEqual({ mushroom: 1 });
     expect(s.findBuy).toEqual({ day: DAY, n: 1 });
     expect(s.worlds.fairy.found).toEqual([1, 3]);
@@ -54,7 +54,7 @@ describe('a purchase', () => {
     expect(leftToday(s, DAY)).toBe(0);
     expect(cannotBuyFind(s, 'berry', DAY)).toBe('day');
     expect(buyFind(s, WORLDS, 'berry', DAY)).toBe(false);
-    expect(s.stars).toBe(100 - FIND_DAY_MAX * FIND_PRICE);
+    expect(s.stars).toBe(100 - FIND_DAY_MAX * FIND_PRICES.rare);   // mushrooms and bilberries: both rare
     expect(leftToday(s, '2026-12-01')).toBe(FIND_DAY_MAX);
     expect(buyFind(s, WORLDS, 'berry', '2026-12-01')).toBe(true);
     expect(s.findBuy).toEqual({ day: '2026-12-01', n: 1 });

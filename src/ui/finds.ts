@@ -25,6 +25,11 @@ const DRAWN: Record<string, string> = {
     + '<path d="M4 20 Q4.5 8 10 7" fill="none" stroke="#c8f2bd" stroke-width="1.6" stroke-linecap="round"/>'
     + [[8, 12], [13, 9], [15, 15], [9, 18], [17, 19]].map(([x, y]) => `<rect x="${x}" y="${y}" width="1.4" height="1.4" fill="#ffffff" opacity="0.9"/>`).join('')
     + '</svg>',
+  // the fern flower (PLAY-41, the forest's special find): five pink petals round a golden heart over two green fronds
+  fernflower: '<svg viewBox="0 0 28 28" width="1em" height="1em" aria-hidden="true">'
+    + '<path d="M14 27 Q4 24 2 15 Q9 19 14 27 Z" fill="#3f9a4a"/><path d="M14 27 Q24 24 26 15 Q19 19 14 27 Z" fill="#3f9a4a"/>'
+    + [0, 72, 144, 216, 288].map((a) => `<ellipse cx="14" cy="6.5" rx="3.6" ry="5.5" fill="#ff6fd0" transform="rotate(${a} 14 12)"/>`).join('')
+    + '<circle cx="14" cy="12" r="3" fill="#ffe066"/></svg>',
   // the apple of the Sweet Land's page (wordbook §1, the one word with no picture in the game): red, a leaf, a stalk
   apple: '<svg viewBox="0 0 24 26" width="0.92em" height="1em" aria-hidden="true">'
     + '<path d="M12 7 Q6 3 3 8 Q0 14 4 20 Q7 25 12 23 Q17 25 20 20 Q24 14 21 8 Q18 3 12 7 Z" fill="#e8413a"/>'

@@ -20,7 +20,7 @@ import { LOOKS, applyLook as putOnLook, lookOf } from '../game/looks';
 import { CATALOG, PET_ITEMS, PET_WEARERS, STOCK_MAX, SUPPLIES, buy, canBuy, dealOf, equip, equipPet, has, item, itemState, petItem, petItemState, petOpen, petWorn, priceOf, stock, type PetWearer, type Slot, type SupplyId } from '../game/shop';
 import { dealDay } from '../game/deal';
 import { dailyDay } from '../game/daily-find';
-import { FIND_PRICE, buyFind, cannotBuyFind, findsForSale, leftToday, markFindsSaid, findsSaid, type FindWorlds } from '../game/findshop';
+import { buyFind, findPrice, cannotBuyFind, findsForSale, leftToday, markFindsSaid, findsSaid, type FindWorlds } from '../game/findshop';
 import { inStash } from '../game/stash';
 import type { CollectKind } from '../game/collections';
 import { findIcon } from './finds';
@@ -192,7 +192,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): () => void {
     row.className = 'tiles';
     for (const k of kinds) {
       const n = inStash(save, k);
-      const b = button('tile' + (find === k ? ' sel' : ''), `<span class="ic">${findIcon(k)}</span><span class="cap">${FIND_PRICE} ⭐${n > 0 ? ` · ${tf('shop_stock', { n })}` : ''}</span>`, () => { find = k; render(); });
+      const b = button('tile' + (find === k ? ' sel' : ''), `<span class="ic">${findIcon(k)}</span><span class="cap">${findPrice(k)} ⭐${n > 0 ? ` · ${tf('shop_stock', { n })}` : ''}</span>`, () => { find = k; render(); });
       b.dataset.id = k;
       row.appendChild(b);
     }
@@ -203,7 +203,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): () => void {
     if (!find) { act.textContent = tf('shop_finds_left', { n: left }); return; }
     const kind = find, why = cannotBuyFind(save, kind, day);
     if (why === 'full') { act.textContent = tf('shop_stock', { n: inStash(save, kind) }); return; }
-    const short = Math.max(0, FIND_PRICE - save.stars);
+    const short = Math.max(0, findPrice(kind) - save.stars);
     const b = button('big small' + (short > 0 ? ' short' : ''), '', () => {
       if (!buyFind(save, hooks.findWorlds ?? [], kind, dailyDay())) speak(cannotBuyFind(save, kind, dailyDay()) === 'day' ? 'shop_finds_limit' : 'shop_more');
       else {
@@ -213,7 +213,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): () => void {
       render();
     });
     b.id = 'shopBuy'; b.dataset.id = kind;
-    b.textContent = short > 0 ? tf('shop_short', { n: short }) : tf('shop_buy', { n: FIND_PRICE });
+    b.textContent = short > 0 ? tf('shop_short', { n: short }) : tf('shop_buy', { n: findPrice(kind) });
     const note = document.createElement('span');
     note.className = 'finds-left'; note.textContent = tf('shop_finds_left', { n: left });
     act.append(b, note);

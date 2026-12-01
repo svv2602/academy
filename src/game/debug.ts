@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RECIPES, WORLD_POTIONS, kindsOfRecipe, shownRecipes } from './cauldron';
-import { COLLECT_KINDS } from './collections';
+import { COLLECT_KINDS, type CollectKind } from './collections';
+import { findPrice } from './findshop';
 import { askBy, askOf, askStage } from './potion-ask';
 import { potionPlaces } from './potion-place';
 import { clipFor, dropped, inTask, musicPlaying, soundHeld, speaking, voiceLog } from '../core/audio';
@@ -240,6 +241,10 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       },
       /** The finds grown again today (src/game/regrow.ts, PLAY-40): number of the day, kind, place, whether taken. */
       get regrown() { return g.collect.regrown(); },
+      /** The find of the day lying out now (src/game/daily-find.ts; a special find on its world's special day, PLAY-41), null - none. */
+      get daily() { return g.collect.daily(); },
+      /** The shop's price of a kind of find by its tier (src/game/findshop.ts, PLAY-41): the walkthrough reads it here, not a number of its own. */
+      price: (kind: CollectKind) => findPrice(kind),
       /** The top of a support at (x, z) for feet that high (WorldGround.support), null where there is none. */
       support: (x: number, z: number, feet: number) => g.ground.support?.(x, z, feet) ?? null,
       /** The relief at (x, z), without the supports. */

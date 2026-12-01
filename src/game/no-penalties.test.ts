@@ -50,11 +50,11 @@ const ADD_STARS = /const addStars = \(n: number\b[^)]*\) => \{ save\.stars \+= n
 /** The second allowed writer: buy in src/game/shop.ts, which refuses first unless canBuy says yes, then takes the price. */
 const BUY = /export function buy\(s: Save, id: string\): boolean \{\n\s*if \(!canBuy\(s, id\)\) return false;\n\s*const it = goods\(id\)!, day = dealDay\(\), deal = dealOf\(s, day\), price = priceOf\(s, id, day\)!;\n\s*s\.stars -= price;\n/;
 /** The third (PLAY-40): buyFind in src/game/findshop.ts, which refuses first unless the find is for sale and may be bought, then takes its price. */
-const BUY_FIND = /export function buyFind\(s: Save, worlds: FindWorlds, kind: CollectKind, day: string\): boolean \{\n\s*if \(!findsForSale\(s, worlds\)\.includes\(kind\) \|\| cannotBuyFind\(s, kind, day\) !== null\) return false;\n\s*s\.stars -= FIND_PRICE;\n/;
+const BUY_FIND = /export function buyFind\(s: Save, worlds: FindWorlds, kind: CollectKind, day: string\): boolean \{\n\s*if \(!findsForSale\(s, worlds\)\.includes\(kind\) \|\| cannotBuyFind\(s, kind, day\) !== null\) return false;\n\s*s\.stars -= findPrice\(kind\);\n/;
 const ALLOWED = [
   { file: 'src/game/context.ts', text: 'save.stars += n' },
   { file: 'src/game/shop.ts', text: 's.stars -= price' },
-  { file: 'src/game/findshop.ts', text: 's.stars -= FIND_PRICE' },
+  { file: 'src/game/findshop.ts', text: 's.stars -= findPrice(kind)' },
 ];
 
 describe('stars are only ever added (LEARN-14, R13)', () => {
@@ -77,7 +77,7 @@ describe('stars are only ever added (LEARN-14, R13)', () => {
     const shop = SOURCES.find((s) => s.path === 'src/game/shop.ts')?.text ?? '';
     expect(BUY.test(shop), 'buy in src/game/shop.ts does not take the price canBuy checked right after it ("s.stars -= price", price = priceOf)').toBe(true);
     const findshop = SOURCES.find((s) => s.path === 'src/game/findshop.ts')?.text ?? '';
-    expect(BUY_FIND.test(findshop), 'buyFind in src/game/findshop.ts does not refuse first and then take FIND_PRICE').toBe(true);
+    expect(BUY_FIND.test(findshop), 'buyFind in src/game/findshop.ts does not refuse first and then take the price of the kind (findPrice)').toBe(true);
     expect(writes.length, `addStars, buy and buyFind must be the only writers of the stars, found: ${where(writes)}`).toBe(3);
   });
 

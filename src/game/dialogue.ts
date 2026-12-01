@@ -27,7 +27,7 @@ import { todayOffer, trade, tradeHold, tradeHooks, type Offer, type Trades } fro
 import { dailyDay } from './daily-find';
 import { chooseTalk, openPotionAsk, openTrade } from '../ui/trade';
 import { sowFirst } from './garden';
-import { COLLECT_KINDS, setKindsOf } from './collections';
+import { COLLECT_KINDS, setKindsOf, tierOf } from './collections';
 import { addToStash, leastInStash } from './stash';
 import { askBy, askStage, givePotion, markHint, type PotionAsk } from './potion-ask';
 import type { SpokenKey } from '../ui/strings';
@@ -140,11 +140,13 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
   /**
    * A resident's find for a game again (PLAY-40, the customer's word of 2026-11-30: «жителі платять знахідками»): one of
    * its world's kinds, the one she has fewest of, into the stash - for the game, and one more for a harder example
-   * solved; the same with or without mistakes. Only in a world that lays finds out by the day (not the hub). The cat says
-   * so once a conversation (`told`). False - none given.
+   * solved: a rare one of its world (`rare`, PLAY-41, the customer's word of 2026-12-01), the one she has fewest of; the
+   * same with or without mistakes. Never a special find. Only in a world that lays finds out by the day (not the hub).
+   * The cat says so once a conversation (`told`). False - none given.
    */
-  async function residentFind(told: boolean): Promise<boolean> {
-    const w = g.world, kinds = w?.collect && w.daily?.places.length ? setKindsOf(w.collect) : [];
+  async function residentFind(told: boolean, rare = false): Promise<boolean> {
+    const w = g.world, all = w?.collect && w.daily?.places.length ? setKindsOf(w.collect) : [];
+    const rares = all.filter((k) => tierOf(k) === 'rare'), kinds = rare && rares.length ? rares : all;
     const [kind] = leastInStash(save, kinds);
     if (!kind) return false;
     addToStash(save, kind);
@@ -204,7 +206,7 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
           const told = await residentFind(false);        // and a find of its world (PLAY-40)
           // a harder example, if she wishes (LEARN-28): a star and the praise for it as for the game itself. Only after
           // a game of the character's own: a level up of English words or of reading is not a harder example of the same
-          if (own.includes(step) && mayDare(save, skill, level, res) && await dare(n, step, skill, level)) { addStars(1, above(hero.root.position, 1.4)); await praise(); await residentFind(told); }
+          if (own.includes(step) && mayDare(save, skill, level, res) && await dare(n, step, skill, level)) { addStars(1, above(hero.root.position, 1.4)); await praise(); await residentFind(told, true); }
           await stopPoint('task');
         }
         return;

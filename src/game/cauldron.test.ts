@@ -14,7 +14,8 @@ const JUMP = RECIPES.find((r) => r.id === 'jump')!;
 
 describe('which recipes she sees', () => {
   it('every potion of the shop from the finds of the fairy world, and the rainbow from two worlds; 3 or 4 finds each', () => {
-    expect(RECIPES.map((r) => r.gives).sort()).toEqual(['bubbles', 'cloud', 'compass', 'firefly', 'funny', 'glow', 'jump', 'light', 'rainbow', 'speed']);
+    const plain = RECIPES.filter((r) => !r.makes);
+    expect(plain.map((r) => r.gives).sort()).toEqual(['bubbles', 'cloud', 'compass', 'firefly', 'funny', 'glow', 'jump', 'light', 'rainbow', 'speed']);
     const RAINBOW = RECIPES.find((r) => r.gives === 'rainbow')!;
     expect(Object.keys(RAINBOW.need)).toContain('treefeather');      // the feather of the Great Tree: the hub
     for (const r of RECIPES) { const n = Object.values(r.need).reduce((a, b) => a + (b ?? 0), 0); expect(n).toBeGreaterThanOrEqual(3); expect(n).toBeLessThanOrEqual(4); }
@@ -26,8 +27,9 @@ describe('which recipes she sees', () => {
     expect(shownRecipes(save(['fairy']), [mixed, JUMP])).toEqual([JUMP]);
     expect(shownRecipes(save(['fairy', 'hub']), [mixed, JUMP])).toEqual([mixed, JUMP]);
     // the fairy world alone: the five of the shop; the hub open too - the rainbow as well
-    expect(shownRecipes(save(['fairy'])).map((r) => r.id)).toEqual(['speed', 'jump', 'glow', 'funny', 'compass']);
-    expect(shownRecipes(save(['fairy', 'hub']))).toEqual(RECIPES.slice(0, 6));
+    // (and the fairies' strong rainbow, PLAY-41: its finds are all of the fairy world)
+    expect(shownRecipes(save(['fairy'])).map((r) => r.id)).toEqual(['speed', 'jump', 'glow', 'funny', 'compass', 'rainbow3']);
+    expect(shownRecipes(save(['fairy', 'hub']))).toEqual([...RECIPES.slice(0, 6), RECIPES.find((r) => r.id === 'rainbow3')]);
   });
 
   it('the potions of the worlds (part C2): hidden until their places are in; then each once its worlds are open', () => {
@@ -35,7 +37,7 @@ describe('which recipes she sees', () => {
     // on since every place is in (2026-11-30); off - the game as before them
     expect(WORLD_POTIONS.on).toBe(true);
     WORLD_POTIONS.on = false;
-    try { expect(shownRecipes(save(all)).map((r) => r.id)).toEqual(['speed', 'jump', 'glow', 'funny', 'compass', 'rainbow']); } finally { WORLD_POTIONS.on = true; }
+    try { expect(shownRecipes(save(all)).map((r) => r.id)).toEqual(['speed', 'jump', 'glow', 'funny', 'compass', 'rainbow', 'rainbow3']); } finally { WORLD_POTIONS.on = true; }
     try {
       expect(shownRecipes(save(['fairy', 'hub', 'forest'])).map((r) => r.id)).toContain('firefly');
       expect(shownRecipes(save(['fairy', 'hub', 'forest'])).map((r) => r.id)).not.toContain('bubbles');   // the sea not open

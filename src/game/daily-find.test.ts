@@ -18,7 +18,7 @@ describe('what lies out on a day', () => {
   it('one of its kinds at one of its places; another the next day; none once taken that day', () => {
     const a = dailyOf(WORLD, {}, '2026-11-21')!, b = dailyOf(WORLD, {}, '2026-11-22')!;
     expect(DAILY_PLACES).toContainEqual({ x: a.x, z: a.z });
-    expect(['butterfly', 'acorn', 'mushroom', 'feather']).toContain(a.kind);
+    expect(['butterfly', 'acorn', 'mushroom', 'feather', 'clover']).toContain(a.kind);
     expect(a.kind === b.kind && a.x === b.x && a.z === b.z).toBe(false);
     expect(dailyOf(WORLD, { daily: '2026-11-21' }, '2026-11-21')).toBeNull();
     expect(dailyOf(WORLD, { daily: '2026-11-21' }, '2026-11-22')).toEqual(b);
@@ -27,7 +27,7 @@ describe('what lies out on a day', () => {
   it('over a fortnight every place and every kind comes out', () => {
     const days = Array.from({ length: 16 }, (_, i) => dailyOf(WORLD, {}, new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10))!);
     expect(new Set(days.map((d) => `${d.x},${d.z}`)).size).toBe(DAILY_PLACES.length);
-    expect(new Set(days.map((d) => d.kind)).size).toBe(4);
+    expect(new Set(days.map((d) => d.kind)).size).toBe(5);       // the four of its sets and its clover (PLAY-41)
     expect(dayNumber('2026-01-02')).toBe(1);
   });
 });

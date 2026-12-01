@@ -3751,7 +3751,8 @@ try {
         console.log(`potions: bought ${buys.length} for ${base.stars - bought.stars} stars, drunk four by one tap each (speed x1.5, jump x1.41, the halo, ${size === 0.5 ? 'tiny' : 'a giant'}), the time stood while the shop was open, stored, ended as before; the compass dimmed and kept`);
       }
 
-      // ---- the shop's finds (PLAY-40): the tab once she has found one, the cat's word once a day, 3 ⭐ each, 5 a day ----
+      // ---- the shop's finds (PLAY-40): the tab once she has found one, the cat's word once a day, the price of its tier
+      // (PLAY-41, read from the game: __game.collect.price), 5 a day ----
       if (has('finds-shop')) {
         const fail = (what) => { throw new Error(`finds-shop: ${what}`); };
         const tap = (sel) => tapOn(sel).catch((e) => fail(`${sel} cannot be pressed: ${why(e)}`));
@@ -3759,7 +3760,7 @@ try {
         const st = () => g(() => ({ stars: __game.save.stars, stash: { ...(__game.save.stash ?? {}) }, buy: __game.save.findBuy ?? null, found: [...(__game.save.worlds.fairy?.found ?? [])],
           tabs: [...document.querySelectorAll('#shopTabs [data-tab]')].map((b) => b.dataset.tab), say: document.querySelector('#shopSay')?.dataset.key ?? null,
           act: document.querySelector('#shopAct')?.textContent ?? '' }));
-        // a day of its own; one mushroom found (the first find of the fairies' list) and the stars for five
+        // a day of its own; one find of the fairies found (the first of their list) and the stars for five at its price
         const day = '2031-03-03';
         // in place, and taken back after: the scene of the world holds this very array (src/game/collect-items.ts), a new
         // one would leave the sets of a later block unpaid (the full session's collect, 2026-12-01)
@@ -3769,13 +3770,14 @@ try {
           if (!Array.isArray(ws.found)) ws.found = [];
           const add = !ws.found.length;
           if (add) ws.found.push(0);
-          __game.save.stars += 20;
+          __game.save.stars += 5 * __game.collect.price(__game.collect.items.find((i) => i.id === ws.found[0]).kind);
           localStorage.setItem('amw-save', JSON.stringify(__game.save));
           return add;
         }, day);
         await calm();
         const kind = await g(() => __game.collect.items.find((i) => i.id === __game.save.worlds.fairy.found[0])?.kind);
         if (!kind) fail('no find of the fairies found to sell');
+        const price = await g((k) => __game.collect.price(k), kind);
         await page.click('#btnBook'); await calm(); await tap('#btnShop'); await calm();
         if (!(await st()).tabs.includes('finds')) fail(`no tab of the finds with a find found: ${(await st()).tabs.join(', ')}`);
         await tap('#shopTabs [data-tab=finds]'); await calm();
@@ -3787,12 +3789,12 @@ try {
         for (let n = 0; n < 5; n++) {
           const before = await st();
           const label = await page.textContent('#shopBuy').catch(() => '');
-          if (!label.includes('3 ⭐')) fail(`the button under ${kind} with ${before.stars} stars: "${label}"`);
+          if (!label.includes(`${price} ⭐`)) fail(`the button under ${kind} (${price} ⭐) with ${before.stars} stars: "${label}"`);
           const have = before.stash[kind] ?? 0;
-          await g((it) => { window.__stars.buy = it; }, { id: kind, price: 3, stash: have + 1 });
+          await g((it) => { window.__stars.buy = it; }, { id: kind, price, stash: have + 1 });
           if (n === 0) { await tap('#shopBuy'); await calm(); } else await press1('#shopBuy');
           const after = await st();
-          if (after.stars !== before.stars - 3 || (after.stash[kind] ?? 0) !== have + 1) fail(`buying ${kind}: ${before.stars} -> ${after.stars} stars, the stash ${have} -> ${after.stash[kind]}`);
+          if (after.stars !== before.stars - price || (after.stash[kind] ?? 0) !== have + 1) fail(`buying ${kind}: ${before.stars} -> ${after.stars} stars, the stash ${have} -> ${after.stash[kind]}`);
           if (after.buy?.day !== day || after.buy?.n !== n + 1) fail(`the day's count after ${n + 1}: ${JSON.stringify(after.buy)}`);
           if (after.found.join() !== before.found.join()) fail('a find bought went into the book');
           await gameFor(() => !window.__stars.buy, null, 10).catch(() => fail(`the watch of the stars did not see the purchase of ${kind}`));

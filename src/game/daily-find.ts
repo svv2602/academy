@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { sfx } from '../core/audio';
 import type { WorldState } from '../core/save';
-import { floorOf, reaches, setKindsOf, type CollectDef, type CollectKind } from './collections';
+import { COLLECT_KINDS, floorOf, gotFlag, reaches, setKindsOf, specialOf, type CollectDef, type CollectKind } from './collections';
 import { dayKey } from './playtime';
 import { addToStash } from './stash';
 import { sowFirst } from './garden';
@@ -26,13 +26,25 @@ export function dayNumber(day: string): number {
   return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(2026, 0, 1)) / 86_400_000);
 }
 
-/** What lies out today: its kind and place, or null - the world has none, or it was taken today. Asking changes nothing. */
-export function dailyOf(world: { daily?: DailyDef; collect?: CollectDef }, ws: Partial<WorldState>, day: string): { kind: CollectKind; x: number; z: number } | null {
+/** A small hash of a world's id, so that the worlds do not do the same on the same day (the finds grown again too, ./regrow.ts). */
+export const seedOf = (id: string) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7);
+
+/** A world's special find (PLAY-41) is its find of the day one day in SPECIAL_EVERY. */
+export const SPECIAL_EVERY = 3;
+/** Whether `day` is a special day of the world `id`: the days of the worlds are set apart by their ids, so most days one world has it. */
+export const specialDay = (id: string, day: string): boolean => (dayIndex(day) + seedOf(id)) % SPECIAL_EVERY === 0;
+
+/**
+ * What lies out today: its kind and place, or null - the world has none, or it was taken today. On a special day of a
+ * world with a special find (PLAY-41) it is that find, at the same place. Asking changes nothing.
+ */
+export function dailyOf(world: { id?: string; daily?: DailyDef; collect?: CollectDef }, ws: Partial<WorldState>, day: string): { kind: CollectKind; x: number; z: number } | null {
   const places = world.daily?.places ?? [], kinds = world.collect ? setKindsOf(world.collect) : [];   // never a piece of the picture (PLAY-29)
   if (!places.length || !kinds.length || ws.daily === day) return null;
   const n = dayIndex(day);
   const at = places[dailyPlace(places.length, day)];
-  return { kind: kinds[n % kinds.length], x: at.x, z: at.z };
+  const special = world.id && specialDay(world.id, day) ? specialOf(world.id) : undefined;
+  return { kind: special ?? kinds[n % kinds.length], x: at.x, z: at.z };
 }
 
 /** The day's number kept non-negative (a clock set before 2026 too). */
@@ -70,6 +82,7 @@ export function createDaily(g: DailyHost, shapeOf: (kind: CollectKind) => THREE.
       const hp = g.hero.root.position;
       if (canMove && reaches('run', pos, hp, g.hero.root.scale.x, floorOf(g, hp.x, hp.z))) {
         addToStash(g.save, kind);
+        if (COLLECT_KINDS[kind].world === g.world.id && specialOf(g.world.id) === kind) g.ws.flags[gotFlag(kind)] = true;   // the shop sells it from now on (PLAY-41)
         sowFirst(g.save, g.world.id, day);      // the first seed of the world's bed by the Tree, if none yet (./garden.ts)
         g.ws.daily = day;
         sfx('good');

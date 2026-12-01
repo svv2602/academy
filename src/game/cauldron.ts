@@ -20,6 +20,8 @@ export interface Recipe {
    * fairy flower counts as a butterfly. Only the mixed recipes, only for the find of another world than the potion's.
    */
   readonly alt?: Readonly<Partial<Record<CollectKind, CollectKind>>>;
+  /** How many potions it makes (a strong recipe, PLAY-41: 3); unset - one. */
+  readonly makes?: number;
 }
 
 /**
@@ -41,7 +43,18 @@ export const RECIPES: readonly Recipe[] = [
   { id: 'bubbles', gives: 'bubbles', need: { shell: 2, cone: 1, stardust: 1 }, alt: { cone: 'wildberry' } },
   { id: 'light', gives: 'light', need: { marmalade: 2, coral: 1, stardust: 1 }, alt: { coral: 'seaberry' } },
   { id: 'cloud', gives: 'cloud', need: { cloudlet: 2, lollipop: 1, stardust: 1 }, alt: { lollipop: 'sugarflower' } },
+  // the strong recipes (PLAY-41, the customer's word of 2026-12-01): two common finds of a world, one rare and its special
+  // find make three of its potion (the fairies' - the rainbow); after the plain ones, so the cat calls to a plain one first
+  { id: 'rainbow3', gives: 'rainbow', makes: 3, need: { acorn: 2, feather: 1, clover: 1 } },
+  { id: 'firefly3', gives: 'firefly', makes: 3, need: { cone: 2, berry: 1, fernflower: 1 } },
+  { id: 'bubbles3', gives: 'bubbles', makes: 3, need: { shell: 2, coral: 1, pearl: 1 } },
+  { id: 'light3', gives: 'light', makes: 3, need: { lollipop: 2, marmalade: 1, goldcandy: 1 } },
+  { id: 'cloud3', gives: 'cloud', makes: 3, need: { cloudlet: 2, balloon: 1, kite: 1 } },
 ];
+/** How many potions a recipe makes. */
+export const makesOf = (r: Recipe): number => r.makes ?? 1;
+/** Whether the stock of its potion has room for what a recipe makes (no more than STOCK_MAX: else it is refused, nothing spent). */
+const roomFor = (s: Pick<Save, 'supplies'>, r: Recipe): boolean => stock(s as Save, r.gives) + makesOf(r) <= STOCK_MAX;
 
 /**
  * The potions of the worlds wait for their places (the lead, 2026-11-29: a potion that promises a place the world has
@@ -73,13 +86,30 @@ const need = (b: Brew): Need => b.recipe.need as Need;
 export const stillToPut = (b: Brew, kind: CollectKind) => (b.recipe.need[kind] ?? 0) - (b.put[kind] ?? 0);
 /** Whether every find of the recipe is in. */
 export const brewReady = (b: Brew) => kindsOfRecipe(b.recipe).every((k) => stillToPut(b, k) <= 0);
-/** The kind of the recipe a find of `kind` goes for: itself, or the kind a fruit stands in for; null - not asked. */
-export const forKind = (r: Recipe, kind: CollectKind): CollectKind | null =>
-  r.need[kind] !== undefined ? kind : (Object.entries(r.alt ?? {}).find(([, f]) => f === kind)?.[0] as CollectKind | undefined) ?? null;
-/** How many of the recipe's kind `k` the stash can give: of it, and of the fruit standing in for it. */
-export const haveFor = (s: Pick<Save, 'stash'>, r: Recipe, k: CollectKind) => inStash(s, k) + (r.alt?.[k] ? inStash(s, r.alt[k]!) : 0);
-/** Whether the stash holds the recipe whole (fruits standing in counted). */
-export const canBrew = (s: Pick<Save, 'stash'>, r: Recipe) => kindsOfRecipe(r).every((k) => haveFor(s, r, k) >= (r.need[k] ?? 0));
+/**
+ * What may go into a recipe for its kind `k`, the closest first: the kind itself, then the fruit standing in for it.
+ * The one place that says what fills a recipe's kind (a find standing in for any kind would come last here, PLAY-41).
+ */
+export const sourcesFor = (r: Recipe, k: CollectKind): CollectKind[] => (r.alt?.[k] ? [k, r.alt[k]!] : [k]);
+/** The kind of the recipe a find of `kind` goes for (its first kind it is a source of); null - not asked. */
+export const forKind = (r: Recipe, kind: CollectKind): CollectKind | null => kindsOfRecipe(r).find((k) => sourcesFor(r, k).includes(kind)) ?? null;
+/** How many of the recipe's kind `k` the stash can give: of its sources. */
+export const haveFor = (s: Pick<Save, 'stash'>, r: Recipe, k: CollectKind) => sourcesFor(r, k).reduce((a, x) => a + inStash(s, x), 0);
+/**
+ * Whether the stash holds the recipe whole: each kind filled from its sources, the closest first, a find of the stash
+ * counted for one kind only (a source shared by several kinds is not counted twice).
+ */
+export function canBrew(s: Pick<Save, 'stash'>, r: Recipe): boolean {
+  const used: Record<string, number> = {};
+  return kindsOfRecipe(r).every((k) => {
+    let want = r.need[k] ?? 0;
+    for (const x of sourcesFor(r, k)) {
+      const take = Math.min(want, inStash(s, x) - (used[x] ?? 0));
+      if (take > 0) { used[x] = (used[x] ?? 0) + take; want -= take; }
+    }
+    return want <= 0;
+  });
+}
 
 /**
  * One find of `kind` put in: 'put' - in; 'refused' - the recipe does not ask it nor a kind it stands in for (or no more
@@ -87,22 +117,22 @@ export const canBrew = (s: Pick<Save, 'stash'>, r: Recipe) => kindsOfRecipe(r).e
  */
 export function putIn(s: Pick<Save, 'stash' | 'supplies'>, b: Brew, kind: CollectKind): 'put' | 'refused' {
   const k = forKind(b.recipe, kind), from = (b.from ?? b.put) as Record<string, number>;
-  if (k === null || stillToPut(b, k) <= 0 || inStash(s, kind) <= (from[kind] ?? 0) || stock(s as Save, b.recipe.gives) >= STOCK_MAX) return 'refused';
+  if (k === null || stillToPut(b, k) <= 0 || inStash(s, kind) <= (from[kind] ?? 0) || !roomFor(s, b.recipe)) return 'refused';
   (b.put as Record<string, number>)[k] = (b.put[k] ?? 0) + 1;
   if (b.from) (b.from as Record<string, number>)[kind] = (b.from[kind] ?? 0) + 1;
   return 'put';
 }
 
 /**
- * The potion done: the finds put in taken from the stash, one potion into the stock and the recipe marked brewed (the
+ * The potion done: the finds put in taken from the stash, its potions (one, three of a strong recipe) into the stock and the recipe marked brewed (the
  * book's page «Рецепти»); false - not ready, nothing done.
  */
 export function finishBrew(s: Pick<Save, 'stash' | 'supplies' | 'brewed'>, b: Brew): boolean {
   const took = (b.from ?? need(b)) as Need;
-  if (!brewReady(b) || !canSpend(s, took) || stock(s as Save, b.recipe.gives) >= STOCK_MAX) return false;
+  if (!brewReady(b) || !canSpend(s, took) || !roomFor(s, b.recipe)) return false;
   spend(s, took);
   const st = (s.supplies ??= {});
-  st[b.recipe.gives] = stock(s as Save, b.recipe.gives) + 1;
+  st[b.recipe.gives] = stock(s as Save, b.recipe.gives) + makesOf(b.recipe);
   const done = (s.brewed ??= []);
   if (!done.includes(b.recipe.id)) done.push(b.recipe.id);
   return true;
@@ -118,5 +148,5 @@ export const wasBrewed = (s: Pick<Save, 'brewed'>, r: Recipe): boolean => s.brew
  * null - nothing to brew.
  */
 export function brewable(s: Pick<Save, 'worlds' | 'stash' | 'supplies'>, recipes: readonly Recipe[] = RECIPES): Recipe | null {
-  return shownRecipes(s, recipes).find((r) => canBrew(s, r) && stock(s as Save, r.gives) < STOCK_MAX) ?? null;
+  return shownRecipes(s, recipes).find((r) => canBrew(s, r) && roomFor(s, r)) ?? null;
 }

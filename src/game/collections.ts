@@ -16,49 +16,60 @@ import { HERO_TOP } from './hero';
  * lies in (`world`: the cauldron shows a recipe only once every world of its kinds is open, PLAY-26).
  */
 export const COLLECT_KINDS = {
-  butterfly: { icon: '🦋', color: '#c77dff', world: 'fairy' },
-  acorn: { icon: '🌰', color: '#d8953f', world: 'fairy' },
-  mushroom: { icon: '🍄', color: '#ff5f7e', world: 'fairy' },
-  feather: { icon: '🪶', color: '#7fb8ff', world: 'fairy' },
+  butterfly: { icon: '🦋', color: '#c77dff', world: 'fairy', tier: 'common' },
+  acorn: { icon: '🌰', color: '#d8953f', world: 'fairy', tier: 'common' },
+  mushroom: { icon: '🍄', color: '#ff5f7e', world: 'fairy', tier: 'rare' },
+  feather: { icon: '🪶', color: '#7fb8ff', world: 'fairy', tier: 'rare' },
   /**
    * the Enchanted Forest's (the customer's word of 2026-11-22, «А»): spruce cones and bilberries. There is no emoji of a
    * cone: its picture is drawn (`svg`, src/ui/finds.ts)
    */
-  cone: { icon: '', svg: 'cone', color: '#a8683a', world: 'forest' },
-  berry: { icon: '🫐', color: '#5b6fd6', world: 'forest' },
+  cone: { icon: '', svg: 'cone', color: '#a8683a', world: 'forest', tier: 'common' },
+  berry: { icon: '🫐', color: '#5b6fd6', world: 'forest', tier: 'rare' },
   /** the sea's (the customer's word of 2026-11-23): spiral shells and coral twigs, lying on the sand by its ways */
-  shell: { icon: '🐚', color: '#ff9fc4', world: 'sea' },
-  coral: { icon: '🪸', color: '#ff6f61', world: 'sea' },
+  shell: { icon: '🐚', color: '#ff9fc4', world: 'sea', tier: 'common' },
+  coral: { icon: '🪸', color: '#ff6f61', world: 'sea', tier: 'rare' },
   /**
    * the Sweet Land's (the lead's word of 2026-11-25): swirl lollipops and jelly sweets, lying on the pink ground by its
    * ways. There is no emoji of a jelly sweet: its picture is drawn (`svg`, src/ui/finds.ts)
    */
-  lollipop: { icon: '🍭', color: '#ff5fa2', world: 'sweet' },
-  marmalade: { icon: '', svg: 'marmalade', color: '#7bd36a', world: 'sweet' },
+  lollipop: { icon: '🍭', color: '#ff5fa2', world: 'sweet', tier: 'common' },
+  marmalade: { icon: '', svg: 'marmalade', color: '#7bd36a', world: 'sweet', tier: 'rare' },
   /**
    * the Sky Islands' (the lead's word of 2026-11-26): little clouds hanging low and bunches of balloons on their strings,
    * by the islands' ways ("stars" are not taken - a child mixes them up with the stars of the rewards)
    */
-  cloudlet: { icon: '☁️', color: '#8ec5ff', world: 'sky' },
-  balloon: { icon: '🎈', color: '#ff4d5e', world: 'sky' },
+  cloudlet: { icon: '☁️', color: '#8ec5ff', world: 'sky', tier: 'common' },
+  balloon: { icon: '🎈', color: '#ff4d5e', world: 'sky', tier: 'rare' },
   /** the feathers of the Great Tree's bird, the hub's find of the day (src/worlds/hub/feathers.ts): the feather, golden
    * (`gold`: drawn gilded wherever its picture is shown, src/ui/finds.ts) - a child knows it for a feather */
-  treefeather: { icon: '🪶', color: '#ffa31a', world: 'hub', gold: true },
+  treefeather: { icon: '🪶', color: '#ffa31a', world: 'hub', gold: true, tier: 'rare' },
   /**
    * star dust (the cauldron made more seen, the customer's word of 2026-11-28): one into the stash for each mysterious
    * star solved (src/game/mystery-stars.ts), of the hub (`world: 'hub'`: every recipe asking it is seen from the first
    * world on); it lies nowhere - no world lays it out, so it makes no set and is never the find of a day
    */
-  stardust: { icon: '✨', color: '#ffe066', world: 'hub' },
+  stardust: { icon: '✨', color: '#ffe066', world: 'hub', tier: 'special' },
   /**
    * the fruits of the garden by the Tree (part C3 of the cauldron, src/game/garden.ts): a bed a world by the roots, its
    * fruit of that world (open with it). They lie nowhere either - grown, not found (`grown`): no set, never the find of a day
    */
-  fairyflower: { icon: '🌸', color: '#ff9ed2', world: 'fairy', grown: true },
-  wildberry: { icon: '🍓', color: '#ff4f5e', world: 'forest', grown: true },
-  seaberry: { icon: '🍇', color: '#8a6bff', world: 'sea', grown: true },
-  sugarflower: { icon: '🌼', color: '#ffd24d', world: 'sweet', grown: true },
-  cloudpeach: { icon: '🍑', color: '#ffb38a', world: 'sky', grown: true },
+  fairyflower: { icon: '🌸', color: '#ff9ed2', world: 'fairy', grown: true, tier: 'common' },
+  wildberry: { icon: '🍓', color: '#ff4f5e', world: 'forest', grown: true, tier: 'common' },
+  seaberry: { icon: '🍇', color: '#8a6bff', world: 'sea', grown: true, tier: 'common' },
+  sugarflower: { icon: '🌼', color: '#ffd24d', world: 'sweet', grown: true, tier: 'common' },
+  cloudpeach: { icon: '🍑', color: '#ffb38a', world: 'sky', grown: true, tier: 'common' },
+  /**
+   * the special finds (PLAY-41, the customer's word of 2026-12-01): one a world, laid out by no world - each is the
+   * world's find of the day on its special days (`special`, src/game/daily-find.ts), drawn by the same mesh as any find
+   * of the day: no draw call more. Never a set, never grown again, never offered by the board, never paid by a resident.
+   * The fern flower has no emoji: its picture is drawn (`svg`, src/ui/finds.ts)
+   */
+  clover: { icon: '🍀', color: '#3fbf5a', world: 'fairy', tier: 'special', special: true },
+  fernflower: { icon: '', svg: 'fernflower', color: '#ff6fd0', world: 'forest', tier: 'special', special: true },
+  pearl: { icon: '🦪', color: '#f3eefc', world: 'sea', tier: 'special', special: true },
+  goldcandy: { icon: '🍬', color: '#ffc93a', world: 'sweet', gold: true, tier: 'special', special: true },
+  kite: { icon: '🪁', color: '#ff7a3d', world: 'sky', tier: 'special', special: true },
   /**
    * a piece of the picture of a world (PLAY-29): not a set (`set: false` - no row of the book's sets, no stars of a set,
    * no «Збирачка»), of every world that has a picture (`world: 'any'`, never an open world: no recipe, no trade asks it),
@@ -67,6 +78,21 @@ export const COLLECT_KINDS = {
   piece: { icon: '🧩', color: '#ffb84d', world: 'any', set: false },
 } as const;
 export type CollectKind = keyof typeof COLLECT_KINDS;
+
+/**
+ * How rare a kind is (PLAY-41, the customer's word of 2026-12-01): its price in the shop's finds (src/game/findshop.ts),
+ * how often it grows again (src/game/regrow.ts), what pays it, and its frame wherever its picture is shown. A kind
+ * without one (the pieces of a picture) is common.
+ */
+export type Tier = 'common' | 'rare' | 'special';
+export const tierOf = (k: CollectKind): Tier => (COLLECT_KINDS[k] as { tier?: Tier } | undefined)?.tier ?? 'common';
+/** Whether a kind is a world's special find: never laid out, the find of the day on its special days. */
+export const isSpecial = (k: CollectKind): boolean => (COLLECT_KINDS[k] as { special?: boolean } | undefined)?.special === true;
+/** The special find of a world, undefined - none (the hub). */
+export const specialOf = (world: string): CollectKind | undefined =>
+  (Object.keys(COLLECT_KINDS) as CollectKind[]).find((k) => isSpecial(k) && COLLECT_KINDS[k].world === world);
+/** The world's flag that its special find was taken at least once (no new version of the save): the shop sells it then. */
+export const gotFlag = (k: CollectKind) => `got_${k}`;
 /** The picture of a world's pieces (PLAY-29, CollectDef.picture). */
 export interface Picture { readonly image: string; readonly cols: number; readonly rows: number }
 /** Whether a kind makes a set (PLAY-25): every kind but the pieces of a picture. */
@@ -229,6 +255,7 @@ export function collectProblems(def: CollectDef): string[] {
   for (const [i, it] of def.items.entries()) {
     if (!(it.kind in COLLECT_KINDS)) out.push(`find ${i}: the kind "${it.kind}" is not in COLLECT_KINDS`);
     if (!COLLECT_WAYS.includes(it.way)) out.push(`find ${i}: the way "${it.way}" is not one of the six`);
+    if (isSpecial(it.kind)) out.push(`find ${i}: "${it.kind}" is a special find - the find of the day, never laid out`);
   }
   for (const k of setKindsOf(def)) {
     const n = itemsOf(def, k).length;

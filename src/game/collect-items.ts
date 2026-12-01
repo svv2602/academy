@@ -39,7 +39,9 @@ export type CollectHost = Pick<Game, 'scene' | 'save' | 'ws' | 'world' | 'ground
 /** px: how near on the screen a touch has to land to touch a find. */
 const TAP_PX = 70;
 /** The size of the finds over their shapes below: on the grass of the valley, from the camera's 6 m, they must be seen. */
-const SIZE: Record<CollectKind, number> = { mushroom: 1.6, acorn: 1.8, feather: 1.8, treefeather: 3.2, butterfly: 2.2, piece: 1.8, cone: 2.0, berry: 2.2, shell: 3.0, coral: 2.8, lollipop: 2.6, marmalade: 2.6, cloudlet: 2.8, balloon: 3.0, stardust: 2.4, fairyflower: 2.4, wildberry: 2.4, seaberry: 2.4, sugarflower: 2.4, cloudpeach: 2.4 };
+const SIZE: Record<CollectKind, number> = { mushroom: 1.6, acorn: 1.8, feather: 1.8, treefeather: 3.2, butterfly: 2.2, piece: 1.8, cone: 2.0, berry: 2.2, shell: 3.0, coral: 2.8, lollipop: 2.6, marmalade: 2.6, cloudlet: 2.8, balloon: 3.0, stardust: 2.4, fairyflower: 2.4, wildberry: 2.4, seaberry: 2.4, sugarflower: 2.4, cloudpeach: 2.4,
+  // the special finds (PLAY-41): the find of the day on a special day, a little bigger than the finds it stands among
+  clover: 3.2, fernflower: 3.2, pearl: 3.4, goldcandy: 3.2, kite: 3.0 };
 /** A find not found yet within this many metres of her twinkles every TWINKLE seconds: the eye is led to it. */
 const NEAR = 16, TWINKLE = 1.6;
 /** m: nearer than this to her a find moves (bobs, flaps, flies off); farther it stands still at rest. */
@@ -156,7 +158,50 @@ function shapes(): Record<CollectKind, THREE.BufferGeometry> {
   const stardust = paint(new THREE.OctahedronGeometry(0.1, 0), COLLECT_KINDS.stardust.color);
   // the garden's fruits lie nowhere either (src/game/garden.ts): a round fruit of each colour, for the record
   const fruit = (k: CollectKind) => paint(new THREE.IcosahedronGeometry(0.09, 0), COLLECT_KINDS[k].color);
+  // the special finds (PLAY-41, the customer's word of 2026-12-01), each its world's find of the day on a special day:
+  // a four-leaf clover - four leaves of two lobes each round a short stem, tipped toward her;
+  const clover: THREE.BufferGeometry[] = [paint(new THREE.CylinderGeometry(0.012, 0.016, 0.16, 4, 1, true).translate(0, -0.1, 0), '#2f8f3f')];
+  for (let k = 0; k < 4; k++) {
+    const a = k * Math.PI / 2 + Math.PI / 4;
+    for (const side of [-1, 1]) {
+      const lobe = new THREE.SphereGeometry(0.055, 7, 4).scale(1, 0.22, 0.8).translate(0.07, 0, side * 0.03).rotateY(a);
+      clover.push(paint(lobe, k % 2 ? COLLECT_KINDS.clover.color : '#4fd06a'));
+    }
+  }
+  const cloverGeo = mergeGeometries(clover)!.rotateX(-1.0);
+  // the fern flower of the forest's tales: five glowing petals round a golden heart over two fronds of fern
+  const fern: THREE.BufferGeometry[] = [paint(new THREE.SphereGeometry(0.04, 7, 5).translate(0, 0.02, 0), '#ffe066')];
+  for (let k = 0; k < 5; k++) {
+    const a = k * Math.PI * 2 / 5;
+    fern.push(paint(new THREE.SphereGeometry(0.07, 7, 4).scale(1, 0.3, 0.55).translate(0.075, 0.03, 0).rotateZ(0.35).rotateY(a), COLLECT_KINDS.fernflower.color));
+  }
+  for (const a of [0.6, 3.6]) fern.push(paint(new THREE.ConeGeometry(0.05, 0.26, 4).scale(1, 1, 0.25).rotateZ(-1.2).translate(0.11, -0.07, 0).rotateY(a), '#3f9a4a'));
+  const fernflower = mergeGeometries(fern)!;
+  // a pearl in its open shell: a shallow dish, its lid tipped open behind, a white pearl in it
+  const pearl = mergeGeometries([
+    paint(new THREE.SphereGeometry(0.13, 10, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(1, 0.4, 1).translate(0, -0.03, 0), '#b9a7d9'),
+    paint(new THREE.SphereGeometry(0.13, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.4, 1).rotateX(-1.1).translate(0, 0.04, -0.09), '#cbbbe8'),
+    paint(new THREE.SphereGeometry(0.06, 10, 8).translate(0, 0.02, 0.01), COLLECT_KINDS.pearl.color),
+  ])!;
+  // a golden sweet in its wrapper: a round middle and the twisted wrapper's two ends
+  const goldcandy = mergeGeometries([
+    paint(new THREE.SphereGeometry(0.08, 9, 6).scale(1.35, 1, 1), COLLECT_KINDS.goldcandy.color),
+    paint(new THREE.ConeGeometry(0.06, 0.09, 6).rotateZ(Math.PI / 2).translate(0.14, 0, 0), '#ffe08a'),
+    paint(new THREE.ConeGeometry(0.06, 0.09, 6).rotateZ(-Math.PI / 2).translate(-0.14, 0, 0), '#ffe08a'),
+  ])!;
+  // a kite: a diamond of two colours (both faces) and its tail of three little bows
+  const kd = new THREE.BufferGeometry();
+  kd.setAttribute('position', new THREE.Float32BufferAttribute([
+    0, 0.18, 0, -0.12, 0.04, 0, 0, -0.16, 0, 0, 0.18, 0, 0, -0.16, 0, -0.12, 0.04, 0,
+  ], 3));
+  kd.computeVertexNormals();
+  const kd2 = kd.clone().scale(-1, 1, 1);
+  const tail: THREE.BufferGeometry[] = [paint(kd, COLLECT_KINDS.kite.color), paint(kd2, '#4fa8ff'),
+    paint(new THREE.CylinderGeometry(0.004, 0.004, 0.2, 3).translate(0, -0.26, 0), '#ffffff')];
+  for (const [y, c] of [[-0.21, '#ffd23f'], [-0.28, '#ff4d5e'], [-0.35, '#ffd23f']] as const) tail.push(paint(new THREE.BoxGeometry(0.05, 0.02, 0.01).translate(0, y, 0), c));
+  const kite = mergeGeometries(tail)!.translate(0, 0.08, 0);
   return {
+    clover: cloverGeo, fernflower, pearl, goldcandy, kite,
     fairyflower: fruit('fairyflower'), wildberry: fruit('wildberry'), seaberry: fruit('seaberry'), sugarflower: fruit('sugarflower'), cloudpeach: fruit('cloudpeach'),
     shell, stardust, coral, lollipop, marmalade, cloudlet, balloon,
     mushroom: mergeGeometries([stem, cap])!, acorn: mergeGeometries([acorn, cup, stalk])!, feather, treefeather, butterfly,
