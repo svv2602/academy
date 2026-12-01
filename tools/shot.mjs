@@ -3131,6 +3131,7 @@ try {
         for (const x of rc.tiles) if (x.got !== rc.brewed.includes(x.id) || x.got === x.sil) fail(`the recipe ${x.id}: ${x.got ? 'in colour' : 'a silhouette'}, the save ${rc.brewed.includes(x.id) ? 'has' : 'has not'} it brewed`);
         if (!rc.line.includes(`${rc.tiles.filter((x) => x.got).length}`)) fail(`the line of the recipes "${rc.line}" does not count the brewed`);
         await shot(`30-book-${when}-recipes`);
+        await bookAllWorlds(when, { tap, until });
         await tap('#collectPages [data-page=sets]');
         // the choice of a pet (R20): a pet is marked found for the check (the block does not walk to the fawn), chosen by a tap -
         // save.pet and the stored save -, then left at home again and the mark taken back
@@ -3145,6 +3146,43 @@ try {
         await g(() => { delete __game.save.worlds.fairy.flags.pet; });
         await tap('#bookTabs [data-tab=shelf]');
         console.log(`profile (${when}): ${lit} of 5 places lit, ${b.ach.filter((a) => a.got).length} of 13 achievements, ${b.secrets.filter((x) => x.got).length} of ${b.secrets.length} secrets, the pet chosen and left home`);
+      };
+      /**
+       * The book with every world open (PLAY-41, the customer's save: the pieces open the fairies and the hub alone, so 15
+       * recipes and the row of the special finds were never seen): the worlds' parts added for the moment, the plain recipes,
+       * the strong ones on their page («×3») and the collections with the row of five special finds - each with the layout
+       * check, and nothing running into the line under it; the parts taken back after.
+       */
+      const bookAllWorlds = async (when, { tap, until }) => {
+        const fail = (what) => { throw new Error(`book with every world (${when}): ${what}`); };
+        const added = await g(() => { const add = ['hub', 'forest', 'sea', 'sweet', 'sky'].filter((w) => !__game.save.worlds[w]); for (const w of add) __game.save.worlds[w] = { quests: {}, final: false, starsTaken: [], flags: {}, pos: null }; return add; });
+        try {
+          const clash = () => g(() => {
+            const say = document.querySelector('#collectSay').getBoundingClientRect();
+            const boxes = [...document.querySelectorAll('#recipes:not(.hidden) .recipe, #collect:not(.hidden) .crow')].map((d) => d.getBoundingClientRect());
+            return boxes.length ? Math.round(Math.max(...boxes.map((r) => r.bottom)) - say.top) : null;
+          });
+          for (const pg of ['recipes', 'strong']) {
+            await tap(`#collectPages [data-page=${pg}]`);
+            await until((x) => document.querySelector(`#collectPages [data-page=${x}]`)?.classList.contains('sel') && !document.querySelector('#recipes').classList.contains('hidden'), pg, `the page ${pg} does not open with every world`);
+            const n = await g((x) => ({ tiles: document.querySelectorAll('#recipes .recipe').length, want: __game.collect.recipes().filter((r) => (r.makes > 1) === (x === 'strong')).length, x3: document.querySelectorAll('#recipes .recipe .x3').length }), pg);
+            if (n.tiles !== n.want) fail(`the page ${pg} shows ${n.tiles} recipes, ${n.want} expected`);
+            if ((pg === 'strong') !== (n.x3 === n.tiles)) fail(`the page ${pg}: ${n.x3} of ${n.tiles} recipes marked ×3`);
+            const over = await clash();
+            if (over === null || over > 1) fail(`the page ${pg}: the recipes run ${over} px into the line under them`);
+            await shot(`30-book-${when}-${pg}-all`);
+          }
+          await tap('#collectPages [data-page=sets]');
+          await until(() => !document.querySelector('#collect').classList.contains('hidden'), null, 'the collections do not open again');
+          const row = await g(() => { const r = document.querySelector('#collect .crow.specials'); return r && { cells: r.querySelectorAll('.cell').length, got: r.querySelectorAll('.cell.got').length }; });
+          if (!row || row.cells !== 5) fail(`the row of the special finds: ${JSON.stringify(row)}, five cells expected`);
+          const over = await clash();
+          if (over === null || over > 1) fail(`the collections and the special finds run ${over} px into the line under them`);
+          await shot(`30-book-${when}-sets-all`);
+          console.log(`book with every world (${when}): the recipes and the strong ones («×3») on their pages, the row of ${row.cells} special finds (${row.got} taken), none into its line`);
+        } finally {
+          await g((add) => { for (const w of add) delete __game.save.worlds[w]; }, added);
+        }
       };
       // collection + parents
       if (has('book')) {

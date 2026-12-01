@@ -1499,6 +1499,57 @@ async function hubScenarios({ url, shots, fail: report }) {
         if (quiet !== null) fail(`keepsakes: nothing more to brew, the cauldron still calls (${quiet})`);
         told.push(`the cauldron by the roots: called (${pot.calling}) with finds enough, ${shown.length} recipes of the open worlds, a mushroom not asked refused, the jumping potion brewed by touches (the stash ${JSON.stringify(before.stash)} -> ${JSON.stringify(after.stash)}), the call gone after`);
       }
+      // the cauldron with every world open (PLAY-41, the customer's save: the part opens the fairies and the hub alone, so
+      // its fifteen recipes were never measured) and every kind of find in the stash: in each of the four sizes, both tabs
+      // (the plain recipes, the strong ones «×3»), the card does not scroll and every button is whole in the window and
+      // 44 px at least; the worlds, the stash and the size put back after
+      {
+        const failAll = (what) => fail(`the cauldron with every world: ${what}`);
+        const was = await p.g(() => ({ stash: { ...(__game.save.stash ?? {}) }, worlds: Object.keys(__game.save.worlds) }));
+        const size = p.page.viewportSize();
+        await p.g(() => {
+          for (const w of ['forest', 'sea', 'sweet', 'sky']) __game.save.worlds[w] ??= { quests: {}, final: false, starsTaken: [], flags: {}, pos: null };
+          __game.save.stash = Object.fromEntries(['acorn', 'feather', 'mushroom', 'butterfly', 'cone', 'berry', 'shell', 'coral', 'lollipop', 'marmalade', 'cloudlet', 'balloon', 'stardust', 'treefeather',
+            'fairyflower', 'wildberry', 'seaberry', 'sugarflower', 'cloudpeach', 'clover', 'fernflower', 'pearl', 'goldcandy', 'kite', 'dew'].map((k) => [k, 9]));
+        });
+        const pot = await p.g(() => __game.hub.cauldron());
+        await p.g(([x, z]) => { const g = __game; g.teleport(x, z + 1.6); g.hero.heading = Math.PI; g.hero.root.rotation.y = Math.PI; g.cam.yaw = 0; }, [pot.x, pot.z]);
+        await p.gameSeconds(1);
+        await p.page.locator('#btnAct').waitFor({ state: 'visible', timeout: 10000 }).catch(() => failAll('no action button by the cauldron'));
+        await p.page.locator('#btnAct').click({ force: true });
+        await p.page.locator('#cauldron .cd-recipe').first().waitFor({ timeout: 10000 }).catch(() => failAll('the cauldron did not open'));
+        const seen = [];
+        try {
+          for (const [name, w, h] of [['mobile', 844, 390], ['desktop', 1280, 720], ['desktop-tall', 1280, 800], ['mobile-portrait', 390, 844]]) {
+            await p.page.setViewportSize({ width: w, height: h });
+            for (const tab of ['plain', 'strong']) {
+              await p.page.locator(`#cauldron .cd-tab[data-page=${tab}]`).click({ force: true }).catch(() => failAll(`${name}: no tab ${tab}`));
+              await p.gameSeconds(0.3);
+              // after the card's own animations (the pot's boil, a refused find's shake): by the page, not by the clock
+              await p.page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.target?.closest?.('#cauldron')).map((a) => a.finished.catch(() => {}))));
+              const m = await p.g(() => {
+                const card = document.querySelector('#cauldron .cd-card');
+                const bad = [...document.querySelectorAll('#cauldron button')].map((b) => ({ b, r: b.getBoundingClientRect() }))
+                  .filter(({ r }) => r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.width < 44 || r.height < 44)
+                  .map(({ b, r }) => `${b.dataset.recipe ?? b.dataset.kind ?? b.dataset.page ?? b.id ?? b.className} ${Math.round(r.width)}x${Math.round(r.height)} at ${Math.round(r.left)},${Math.round(r.top)}`);
+                return { recipes: document.querySelectorAll('#cauldron .cd-recipe').length, scroll: card.scrollHeight - card.clientHeight, sh: card.scrollHeight, ch: card.clientHeight, bad };
+              });
+              const want = await p.g((t) => __game.collect.recipes().filter((r) => (r.makes > 1) === (t === 'strong')).length, tab);
+              if (m.recipes !== want) failAll(`${name} ${tab}: ${m.recipes} recipes, ${want} expected`);
+              if (m.scroll > 1) failAll(`${name} ${tab}: the card scrolls (${m.sh} px in ${m.ch})`);
+              if (m.bad.length) failAll(`${name} ${tab}: buttons out of the window or under 44 px: ${m.bad.join('; ')}`);
+              seen.push(`${name} ${tab} ${m.recipes} (${m.sh}/${m.ch})`);
+              await p.shot(`hub-cauldron-all-${name}-${tab}.png`);
+            }
+          }
+        } finally {
+          await p.page.setViewportSize(size);
+          await p.page.locator('#cauldronClose').click({ force: true }).catch(() => {});
+          await p.g((x) => { __game.save.stash = x.stash; for (const w of Object.keys(__game.save.worlds)) if (!x.worlds.includes(w)) delete __game.save.worlds[w]; }, was);
+          await p.gameSeconds(0.5);
+        }
+        told.push(`the cauldron with every world and every find: no scrolling, every button whole - ${seen.join(', ')}`);
+      }
       // the garden behind the Tree (part C3 of the cauldron, src/game/garden.ts): a ripe bed of the fairies with two fruits
       // left, picked by the action button into the stash; the last one sows it again that day
       {

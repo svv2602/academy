@@ -33,7 +33,7 @@ import { over, played, stopPoint, type StopWhere } from './stops';
 import { describeWorld, look, missing, problems, type Need } from './describe';
 import type { WorldItem } from './world';
 import { tradeHold, tradeHooks } from './trade';
-import { dailyDay, dailyState } from './daily-find';
+import { dailyDay, dailyState, specialHold } from './daily-find';
 import { tradeState } from '../ui/trade';
 
 /** The key of the tab's storage that keeps the walkthrough's lever of the gift (`__game.gift`) over a reload. */
@@ -50,6 +50,8 @@ export const MYSTERY_HOLD = 'amw-mystery-hold';
 export const MYSTERY_ALL = 'amw-mystery-all';
 /** The same for the walkthrough's lever of the trades of the characters (`__game.trade`). */
 export const TRADE_HOLD = 'amw-trade-hold';
+/** The special days of the finds let go (PLAY-41): under ?debug they are held unless this is set (src/game/daily-find.ts specialHold). */
+export const SPECIAL_LET = 'amw-special-let';
 
 /** What only the world has: its characters and tasks, and the right move for a task of its own on screen. */
 export interface DebugExtras {
@@ -85,6 +87,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
   try { mysteryHold.held = sessionStorage.getItem(MYSTERY_HOLD) === '1'; } catch { /* ignore */ }
   try { mysteryHold.all = sessionStorage.getItem(MYSTERY_ALL) === '1'; } catch { /* ignore */ }
   try { tradeHold.held = sessionStorage.getItem(TRADE_HOLD) === '1'; } catch { /* ignore */ }
+  specialHold.held = true;
+  try { specialHold.held = sessionStorage.getItem(SPECIAL_LET) !== '1'; } catch { /* ignore */ }
   const { hero, cat, cam, save, flies, scene, camera, renderer } = g;
   let world = extras;
   // The description of the world played at the moment of the question (ARCH-16): null for a world that hands in no items.
@@ -245,6 +249,14 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       get daily() { return g.collect.daily(); },
       /** The shop's price of a kind of find by its tier (src/game/findshop.ts, PLAY-41): the walkthrough reads it here, not a number of its own. */
       price: (kind: CollectKind) => findPrice(kind),
+      /** The recipes she sees now (src/game/cauldron.ts shownRecipes): id and how many potions each makes (PLAY-41). */
+      recipes: () => shownRecipes(g.save).map((r) => ({ id: r.id, makes: r.makes ?? 1 })),
+      /** The special days (PLAY-41): held under ?debug - no day is special - until `release()`; `hold()` again after. */
+      special: {
+        get held() { return specialHold.held; },
+        hold() { specialHold.held = true; try { sessionStorage.removeItem(SPECIAL_LET); } catch { /* ignore */ } },
+        release() { specialHold.held = false; try { sessionStorage.setItem(SPECIAL_LET, '1'); } catch { /* ignore */ } },
+      },
       /** The top of a support at (x, z) for feet that high (WorldGround.support), null where there is none. */
       support: (x: number, z: number, feet: number) => g.ground.support?.(x, z, feet) ?? null,
       /** The relief at (x, z), without the supports. */

@@ -34,8 +34,13 @@ export const seedOf = (id: string) => [...id].reduce((h, c) => (h * 31 + c.charC
 export const SPECIAL_NEAR = 14;
 /** A world's special find (PLAY-41) is its find of the day one day in SPECIAL_EVERY. */
 export const SPECIAL_EVERY = 3;
+/**
+ * The walkthrough's lever (?debug only, src/game/debug.ts `__game.collect.special`): held, no day is special - a pass
+ * plays the same whatever the date (the lead's rule for PLAY-41). Under ?debug it is held unless let go; never in the game.
+ */
+export const specialHold = { held: false };
 /** Whether `day` is a special day of the world `id`: the days of the worlds are set apart by their ids, so most days one world has it. */
-export const specialDay = (id: string, day: string): boolean => (dayIndex(day) + seedOf(id)) % SPECIAL_EVERY === 0;
+export const specialDay = (id: string, day: string): boolean => !specialHold.held && (dayIndex(day) + seedOf(id)) % SPECIAL_EVERY === 0;
 
 /**
  * What lies out today: its kind and place, or null - the world has none, or it was taken today. On a special day of a
