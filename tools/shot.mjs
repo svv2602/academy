@@ -5537,17 +5537,20 @@ try {
                 pace: r.querySelector('.prep-ms')?.textContent ?? '' }));
               const ans = __game.save.answers ?? {};
               return { rows, want: Object.fromEntries(Object.entries(ans).map(([k, l]) => [k, { n: l.length, ok: l.filter((a) => a.ok === 1).length,
-                slow: l.filter((a) => a.p === 1).length, away: l.filter((a) => a.p === 2).length }])) };
+                timed: l.some((a) => a.ms !== undefined), slow: l.filter((a) => a.p === 1).length, away: l.filter((a) => a.p === 2).length }])) };
             });
             const bad = rep.rows.filter((r) => { const w = rep.want[r.skill]; return w ? r.none || r.dots !== w.n || r.ok !== w.ok : !r.none; });
             if (!rep.rows.length) errors.push('report: no row of a skill');
             if (bad.length) errors.push(`report: rows that are not the save's last answers: ${JSON.stringify(bad)} (the save: ${JSON.stringify(rep.want)})`);
             if (!Object.keys(rep.want).length) errors.push('report: no answer was kept by the tasks of the walkthrough');
-            // a count is shown by its number in the line of the time, and only when there is one
+            // the line of the time: the mean when an answer was timed, then the long ones, then the ones out of the
+            // measure - a part each, shown only when there is one, with its number
             const pace = rep.rows.filter((r) => {
               const w = rep.want[r.skill]; if (!w) return false;
-              const shown = (r.pace.match(/\d+/g) ?? []).map(Number);
-              return r.slow !== w.slow || r.away !== w.away || (w.slow > 0 && !shown.includes(w.slow)) || (w.away > 0 && !shown.includes(w.away)) || r.pace.split(' · ').length < (w.slow ? 1 : 0) + (w.away ? 1 : 0);
+              const parts = r.pace === '' ? [] : r.pace.split(' · ');
+              const want = [w.timed ? null : undefined, w.slow || undefined, w.away || undefined].filter((x) => x !== undefined);
+              return r.slow !== w.slow || r.away !== w.away || parts.length !== want.length
+                || want.some((n, i) => n !== null && !(parts[i].match(/\d+/g) ?? []).map(Number).includes(n));
             });
             if (pace.length) errors.push(`report: the long answers of the rows are not the save's: ${JSON.stringify(pace)} (the save: ${JSON.stringify(rep.want)})`);
             if (!marked || !rep.rows.some((r) => r.slow > 0)) errors.push(`report: no row shows a long answer (${marked} answers were marked)`);
