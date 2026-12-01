@@ -70,7 +70,7 @@ export const SKILL: Record<TaskType, SkillId> = {
 export interface TaskResult { solved: boolean; wrong: number; helped?: boolean }
 /**
  * Of a task solved on the panel: its type, the ms it was seen from its showing to the right answer (src/core/seen.ts: the
- * time the page was hidden left out, a slow frame counted short) and `away` when the page was hidden at some moment of
+ * time the page was hidden left out, a slow device counted short) and `away` when the page was hidden at some moment of
  * it - for the parents' report and the level rule (src/game/answers.ts). Kept by the result object, not in it: a result
  * is what every task gives back, of the panel or of the world (a task in the world has none of this).
  */
