@@ -14,6 +14,9 @@ world (one with a folder worlds-test/<world>/) worlds-test/<world>/voice/<world>
 core, named by its key and kept in public/voice/ as ever. After a recording the lists the game reads are written:
 src/core/clips.json (public/voice/*.mp3) and src/worlds/<world>/clips.json for every world that has a folder of clips
 (the names without the folder).
+A pack brought apart from the installation (LEARN-33: the logic tasks, `PACKS` of tools/world-files.mjs) is recorded as a
+next world: its rows carry its id, its clips lie in worlds-data/<id>/voice/<id>/, and its list is written next to its
+entry module (src/logic/clips.json).
 
 Two models (R33): `--model old` (default) is gemini-2.5-flash-preview-tts, the style prompt goes in front of the text,
 as every clip so far was recorded; `--model new` is gemini-3.8-flash-tts, which reads such a prompt aloud: the style
@@ -145,6 +148,16 @@ def installed(root):
     p = root / 'src' / 'worlds' / 'index.ts'
     m = re.search(r'\bINSTALLED\b[^=\n]*=\s*\[([^\]]*)\]', p.read_text()) if p.exists() else None
     return re.findall(r'''['"]([^'"]+)['"]''', m.group(1)) if m else []
+
+
+def packs(root):
+    """The packs brought apart from the installation (LEARN-33: the logic tasks) and the folder of the sources of each:
+    `PACKS = { logic: 'src/logic/index.ts' }` of tools/world-files.mjs, read as text -> {'logic': root/src/logic}. A
+    pack's lines carry its id as a world's do (the fourth field), its clips lie in worlds-data/<id>/voice/<id>/ as a next
+    world's, and the list the game reads is written next to its entry module. {} without the file or the table."""
+    p = root / 'tools' / 'world-files.mjs'
+    m = re.search(r'\bPACKS\b\s*=\s*\{([^}]*)\}', p.read_text()) if p.exists() else None
+    return {i: (root / entry).parent for i, entry in re.findall(r'''(\w+)\s*:\s*['"]([^'"]+)['"]''', m.group(1))} if m else {}
 
 
 def world_audio(audio, world):
@@ -668,8 +681,10 @@ def main():
     # The core's list is public/voice/ itself, without the folders of the worlds inside it.
     (ROOT / 'src' / 'core' / 'clips.json').write_text(json.dumps(recorded(audio)))
     # A next world's own list (R80): the names without the folder; the world hands it to the voice while it plays.
+    # A pack's own list (LEARN-33): next to its entry module (src/logic/clips.json), handed to the voice when it is brought.
+    pack_src = packs(ROOT)
     for world, folder in world_folders(audio).items():
-        src = ROOT / 'src' / 'worlds' / world
+        src = pack_src.get(world, ROOT / 'src' / 'worlds' / world)
         if not src.is_dir():
             print(f'SKIP  {folder.relative_to(ROOT)}: there is no world src/worlds/{world}, its list of clips is not written', flush=True)
             continue

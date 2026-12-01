@@ -621,6 +621,9 @@ export function recordable(key: string, text: string): string {
  * field, and so does each `<key>@<voice>` of it: its clips lie in `voice/<id>/` and tools/gen_voice.py names them
  * `<id>/<key>`. Every other row has three fields, as it always had, and its clip is the core's: the shared lines (also
  * in the voice of a character of any world, `npc_next@<voice>`), the parts', the first world's and the bank's.
+ * A line of a pack brought apart from the installation (`packs`: the pack of the logic tasks, src/logic/strings-logic.ts,
+ * LEARN-33) is listed after the worlds' and carries the id of its pack the same way: its clips lie in `voice/<id>/` and
+ * come with the pack. It is the narrator's only - never listed again in the voice of a character.
  * The keys are one set for the whole game (R82): a key two tables share is an error, whichever worlds they are of.
  */
 export type RecordingRow = [text: string, style: VoiceStyle, speaker: string] | [text: string, style: VoiceStyle, speaker: string, world: string];
@@ -629,6 +632,7 @@ export function recordingList(
   casts: readonly { id: string; narrator: string; cast: Record<string, { emoji: string; voice: string }>; voiced: readonly string[]; only?: readonly string[] }[],
   first: string,
   parts: readonly PartStrings[] = [],
+  packs: readonly PartStrings[] = [],
 ): Record<string, RecordingRow> {
   const list: Record<string, RecordingRow> = {};
   const keys = new Set(Object.keys(S.uk));
@@ -665,6 +669,16 @@ export function recordingList(
     if (twice.length) throw new Error(`world "${w.id}": these strings already exist (one key, one clip): ${twice.join(', ')}`);
     for (const k of Object.keys(w.table.uk)) if (!own(k)) keys.add(k);
     add(`world "${w.id}"`, w.table.uk, w.spoken, w.id === first ? undefined : w.id);
+  }
+  // The packs brought apart from the installation (LEARN-33): a pack's lines are its own voice, as a next world's.
+  const ofPack = new Map<string, string>();
+  for (const p of packs) {
+    if (worlds.some((w) => w.id === p.id)) throw new Error(`pack "${p.id}": a world has this name, and with it the folder of its clips (voice/${p.id}/)`);
+    const twice = Object.keys(p.table.uk).filter((k) => keys.has(k));
+    if (twice.length) throw new Error(`pack "${p.id}": these strings already exist (one key, one clip): ${twice.join(', ')}`);
+    for (const k of Object.keys(p.table.uk)) keys.add(k);
+    add(`pack "${p.id}"`, p.table.uk, p.spoken, p.id);
+    for (const k of Object.keys(p.spoken)) ofPack.set(k, p.id);
   }
   const twice = Object.keys(bank.table.uk).filter((k) => keys.has(k));
   if (twice.length) throw new Error(`the bank: these strings already exist (one key, one clip): ${twice.join(', ')}`);
@@ -710,6 +724,11 @@ export function recordingList(
     if (!alone.has(k)) out[k] = row;
     // A line in the voice of a character belongs where the line itself does: the world's voice, or the core's.
     const world = row[3];
+    // a pack's lines are the narrator's whoever gives the task (src/core/voice.ts `packClips`): a rule of a table
+    // "character - voice" that takes one of them would record a clip the game never asks for
+    if (ofPack.has(k) && [...(voiced.get(k)?.keys() ?? [])].some((v) => v !== narratorVoice)) {
+      throw new Error(`pack "${ofPack.get(k)}": "${k}" is said in a voice of a character by a table "character - voice"; a pack's lines are the narrator's`);
+    }
     for (const [voice, who] of voiced.get(k) ?? []) if (voice !== narratorVoice) out[`${k}@${voice}`] = world === undefined ? [row[0], row[1], who] : [row[0], row[1], who, world];
   }
   return out;

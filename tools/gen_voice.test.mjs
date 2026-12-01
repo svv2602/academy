@@ -11,6 +11,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { installedWorlds, sourceWorlds } from './dist-size.mjs';
+import { PACKS } from './world-files.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const tmp = mkdtempSync(join(tmpdir(), 'gen-voice-'));
@@ -561,6 +562,35 @@ finally:
     expect(json(dir, 'src/core/clips.json')).toEqual(['hello']);
   });
 
+  it('a pack is recorded as a next world, and its list is written next to its entry module (LEARN-33)', () => {
+    const dir = tree({ hello: ['Привіт!', 'joy', 'cat'], lq_read: ['Прочитай і зроби.', 'warm', 'cat', 'riddles'] });
+    mkdirSync(join(dir, 'tools'), { recursive: true });
+    mkdirSync(join(dir, 'src/riddles'), { recursive: true });
+    writeFileSync(join(dir, 'tools/world-files.mjs'), "export const PACKS = { riddles: 'src/riddles/index.ts' };\n");
+    const r = run(dir);
+    expect(r.code, r.err).toBe(0);
+    expect(r.lines[0]).toBe('2 of 2 lines to record, model gemini-2.5-flash-preview-tts: hello riddles/lq_read');
+    expect(under(dir, 'worlds-data')).toEqual(['riddles/voice/riddles/lq_read.mp3']);
+    expect(under(dir, 'public/voice')).toEqual(['hello.mp3']);
+    expect(readFileSync(join(dir, 'src/riddles/clips.json'), 'utf8')).toBe('["lq_read"]');
+    expect(existsSync(join(dir, 'src/worlds/riddles'))).toBe(false);
+    expect(r.out).not.toContain('SKIP');
+    expect(Object.keys(json(dir, 'voice/qa.json'))).toEqual(['hello', 'riddles/lq_read']);
+    // without the table of the packs the folder is no world of the sources: no list, and the run says so
+    rmSync(join(dir, 'tools/world-files.mjs'));
+    rmSync(join(dir, 'src/riddles/clips.json'));
+    const again = run(dir);
+    expect(again.out).toContain('SKIP  worlds-data/riddles/voice/riddles: there is no world src/worlds/riddles');
+    expect(existsSync(join(dir, 'src/riddles/clips.json'))).toBe(false);
+  });
+
+  it('the table of the packs is read as the build reads it: the logic tasks, src/logic', () => {
+    const r = py(`print(json.dumps({k: str(p.relative_to(v.ROOT)) for k, p in v.packs(v.ROOT).items()}))`);
+    expect(r.code, r.err).toBe(0);
+    expect(JSON.parse(r.out)).toEqual(Object.fromEntries(Object.entries(PACKS).map(([id, entry]) => [id, dirname(entry)])));
+    expect(JSON.parse(r.out)).toEqual({ logic: 'src/logic' });
+  });
+
   it('a clip of a world that does not sound like its text is reported by its name, like a clip of the core', () => {
     const dir = tree();
     const r = runDeaf(['озеро', 'Привіт'], dir);
@@ -758,7 +788,10 @@ describe('recorded clips', () => {
   const installed = installedWorlds();
   const worldDir = (id) => (existsSync(join(root, 'worlds-test', id)) ? join(root, 'worlds-test', id, 'voice', id)
     : installed.includes(id) ? join(root, 'public/voice', id) : join(root, 'worlds-data', id, 'voice', id));
-  const worldList = (id) => (existsSync(join(root, 'src/worlds', id, 'clips.json')) ? JSON.parse(readFileSync(join(root, 'src/worlds', id, 'clips.json'), 'utf8')) : null);
+  // A pack brought apart from the installation (LEARN-33, tools/world-files.mjs PACKS) keeps its voice as a next world
+  // does; its list lies next to its entry module (src/logic/clips.json).
+  const listFile = (id) => join(root, PACKS[id] ? dirname(PACKS[id]) : join('src/worlds', id), 'clips.json');
+  const worldList = (id) => (existsSync(listFile(id)) ? JSON.parse(readFileSync(listFile(id), 'utf8')) : null);
   const inWorld = (key) => existsSync(join(worldDir(worldOf(key)), `${key}.mp3`)) && (worldList(worldOf(key)) ?? []).includes(key);
   // A line's clip is in public/voice (the first load, listed in clips.json) or in public/bank (the bank of the old game,
   // VOICE-07: imported, marked `from` in voice/qa.json, never listed in clips.json - the game does not ask for it yet).
@@ -876,7 +909,7 @@ describe('recorded clips', () => {
 
   it('every line of a next world has its clip in the folder of its world, and no line of the core or the first world has a world', () => {
     const withWorld = Object.keys(phrases).filter((k) => worldOf(k));
-    expect(withWorld.filter((k) => !next.includes(worldOf(k))), 'lines of a world that is no next world of src/worlds').toEqual([]);
+    expect(withWorld.filter((k) => !next.includes(worldOf(k)) && !PACKS[worldOf(k)]), 'lines of a world that is no next world of src/worlds, nor a pack').toEqual([]);
     expect(withWorld.filter((k) => worldOf(k) === first)).toEqual([]);
     expect(withWorld.filter((k) => !existsSync(join(worldDir(worldOf(k)), `${k}.mp3`))), `lines of a world without a clip in its folder. ${HOW}`).toEqual([]);
     // a clip of a world is no clip of the core: the installation does not bring it
@@ -887,7 +920,7 @@ describe('recorded clips', () => {
 
   it('src/worlds/<id>/clips.json lists exactly the files of the folder of that world\'s clips', () => {
     let lists = 0;
-    for (const id of next) {
+    for (const id of [...next, ...Object.keys(PACKS)]) {
       const dir = worldDir(id), list = worldList(id);
       const here = existsSync(dir) ? readdirSync(dir, { withFileTypes: true }) : [];
       if (list === null && !here.length) continue;          // a world with no voice of its own

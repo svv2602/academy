@@ -4,7 +4,9 @@
  * The list is built by `recordingList()` in src/ui/strings.ts from the shared strings, the strings of every part
  * (the modules of `PartStrings`, src/s2/strings-<part>.ts; tools/parts.mjs finds them) and of every world
  * (src/worlds/<id>/strings.ts, in the order of the folder names), then the bank of the old game's clips
- * (src/ui/strings-bank.ts): one entry per key marked as spoken, Ukrainian text
+ * (src/ui/strings-bank.ts) - and, after the worlds', the lines of every pack brought apart from the installation (the
+ * modules of `PackStrings`: src/logic/strings-logic.ts, with the id of the pack as the fourth field, as a next world's):
+ * one entry per key marked as spoken, Ukrainian text
  * with the name placeholder cut out, plus the intonation and the speaker. The speakers and their voices come from each
  * world's table "character - voice" (src/worlds/<id>/voices.ts, VOICE-10): a line a character says in its own voice
  * is listed again as `<key>@<voice>`. A line of a world other than the first one (DEFAULT_WORLD of
@@ -15,7 +17,7 @@
  *   npm run voice:sync              rewrite voice/phrases.json
  *   npm run voice:sync -- --check   change nothing; exit 1 and list the differences if the file is out of date
  *   --out=<file>                    the list to write or to check instead of voice/phrases.json (the tests)
- *   --parts=<folder>                the folder searched for the modules of the parts instead of src/ (the tests)
+ *   --parts=<folder>                the folder searched for the modules of the parts and of the packs instead of src/ (the tests)
  *
  * The English lines (Season 2, part B) are a list of their own: src/s2/strings-en.ts `englishRows` writes
  * voice/phrases-en.json, `key: [text, "en", voice, world]` (Isabella - the book, Zephyr - Pip). --check checks both.
@@ -26,7 +28,7 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { sourceWorlds } from './dist-size.mjs';
-import { partStrings } from './parts.mjs';
+import { packStrings, partStrings } from './parts.mjs';
 
 const WORLDS = fileURLToPath(new URL('../src/worlds/', import.meta.url));
 
@@ -91,8 +93,8 @@ try {
   const { bank } = await import('../src/ui/strings-bank.ts');
   // The first world, read as text (tools/dist-size.mjs): the registry itself is not imported - it brings Three.js.
   const { first } = sourceWorlds();
-  // The parts' modules (PartStrings): from src/, or from the folder a test names.
-  list = recordingList(await worldStrings(), bank, await worldVoices(), first, await partStrings(givenParts[0]));
+  // The parts' modules (PartStrings) and the packs' (PackStrings): from src/, or from the folder a test names.
+  list = recordingList(await worldStrings(), bank, await worldVoices(), first, await partStrings(givenParts[0]), await packStrings(givenParts[0]));
   const { englishRows } = await import('../src/s2/strings-en.ts');
   listEn = englishRows();
 } catch (e) {

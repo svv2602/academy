@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { sourceWorlds } from './dist-size.mjs';
-import { MARK, partFiles } from './parts.mjs';
+import { MARK, PACK_MARK, partFiles } from './parts.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const sync = (...args) => spawnSync(process.execPath, [join(root, 'tools/sync_phrases.mjs'), ...args], { cwd: root, encoding: 'utf8' });
@@ -359,6 +359,71 @@ export const strings = { id: 'made', table: { uk, ru }, spoken: { t_made_up: 'wa
     for (const bad of [['--parts='], [`--parts=${empty}`, `--parts=${empty}`]]) {
       const refused = sync('--check', ...bad);
       expect([refused.status, /unknown argument: --parts=/.test(refused.stderr)], bad.join(' ')).toEqual([2, true]);
+    }
+  });
+});
+
+// A pack brought apart from the installation (LEARN-33: the logic tasks, src/logic/) keeps its texts in a module that
+// says `satisfies PackStrings`. Its spoken lines are the pack's own voice: listed with the id of the pack as the fourth
+// field (their clips lie in voice/<id>/ and come with the pack), in the narrator's voice only.
+describe('the spoken lines of a pack (PackStrings)', { timeout: 60_000 }, () => {
+  const rel = (file) => file.slice(join(root, 'src').length + 1).replaceAll('\\', '/');
+  const made = (name, body) => {
+    const dir = join(tmp, name);
+    mkdirSync(join(dir, 'deep'), { recursive: true });
+    writeFileSync(join(dir, 'deep', 'strings-riddles.ts'), body);
+    return dir;
+  };
+  const TEXTS = { lq_made_up: 'Прочитай і зроби.', lh_made_up: 'Ось підказка.', lg_label: 'Крок' };
+  const pack = (uk, spoken = { lq_made_up: 'warm', lh_made_up: 'calm' }) => `const uk = ${JSON.stringify(uk)};
+const ru = ${JSON.stringify(Object.fromEntries(Object.keys(uk).map((k) => [k, `ru ${k}`])))};
+export const strings = { id: 'riddles', table: { uk, ru }, spoken: ${JSON.stringify(spoken)} } satisfies PackStrings;
+`;
+  const refusals = (run) => run.stderr.split('\n').filter((line) => line.startsWith('[voice:sync]'));
+
+  it('the pack of the game is found by its mark, and is no part: src/main.ts does not add its texts', () => {
+    expect(partFiles(undefined, PACK_MARK).map(rel)).toEqual(['logic/strings-logic.ts']);
+    expect(partFiles().map(rel)).not.toContain('logic/strings-logic.ts');
+    expect(readFileSync(join(root, 'src/main.ts'), 'utf8')).not.toContain('strings-logic');
+  });
+
+  it('a spoken line of a pack is listed once, in the narrator\'s voice, with the id of the pack; a label is not', () => {
+    const out = join(tmp, 'with-pack.json');
+    const run = sync(`--out=${out}`, `--parts=${made('pack-ok', pack(TEXTS))}`);
+    expect({ status: run.status, err: run.stderr }).toEqual({ status: 0, err: '' });
+    const file = JSON.parse(readFileSync(out, 'utf8'));
+    expect(file.lq_made_up).toEqual([TEXTS.lq_made_up, 'warm', 'cat', 'riddles']);
+    expect(file.lh_made_up).toEqual([TEXTS.lh_made_up, 'calm', 'cat', 'riddles']);
+    expect(Object.keys(file).filter((k) => k.includes('made_up@') || k.startsWith('lg_label'))).toEqual([]);
+    // after the lines of the worlds, before the bank's
+    const keys = Object.keys(file), worldLines = keys.filter((k) => file[k].length === 4 && file[k][3] !== 'riddles');
+    expect(keys.indexOf('lq_made_up')).toBe(keys.indexOf(worldLines.at(-1)) + 1);
+    expect(file[keys[keys.indexOf('lh_made_up') + 1]]).toHaveLength(3);
+    expect(readFileSync(join(root, 'voice/phrases.json'), 'utf8')).not.toContain('lq_made_up');
+  });
+
+  it('--check names every line of a pack the list lacks, and writes nothing', () => {
+    const before = readFileSync(join(root, 'voice/phrases.json'), 'utf8');
+    const run = sync('--check', `--parts=${made('pack-check', pack(TEXTS))}`);
+    expect(run.status).toBe(1);
+    // (the folder stands for src/: the lines of the game's own parts are named too, as no longer spoken)
+    expect(run.stderr.split('\n').filter((line) => line.startsWith('  missing: '))).toEqual(['  missing: lq_made_up', '  missing: lh_made_up']);
+    expect(readFileSync(join(root, 'voice/phrases.json'), 'utf8')).toBe(before);
+  });
+
+  it('refuses a pack that takes a key of the shared strings, a line the characters\' voices would take, and a module that is no pack; nothing is written', () => {
+    const cases = [
+      ['pack-clash', pack({ ...TEXTS, play: 'Грати ще' }), /pack "riddles": these strings already exist \(one key, one clip\): play/],
+      // `t_*` of the first world's table: the questions the characters say in their own voices
+      ['pack-voiced', pack({ t_made_up: 'Що далі?' }, { t_made_up: 'warm' }), /pack "riddles": "t_made_up" is said in a voice of a character/],
+      ['pack-none', `// ${PACK_MARK}\nexport const other = 1;\n`, /strings-riddles\.ts says it holds a pack's strings \(PackStrings\) and exports no `strings` of that form/],
+    ];
+    for (const [name, body, why] of cases) {
+      const out = join(tmp, `${name}.json`);
+      const run = sync(`--out=${out}`, `--parts=${made(name, body)}`);
+      expect(run.status, name).toBe(1);
+      expect(refusals(run)[0], name).toMatch(why);
+      expect(existsSync(out), name).toBe(false);
     }
   });
 });

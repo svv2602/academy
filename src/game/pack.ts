@@ -6,6 +6,7 @@
  * and nothing gives such a task (src/game/wide.ts).
  */
 import type { Rng } from '../core/rng';
+import { packClips } from '../core/voice';
 import { addStrings, type PartStrings } from '../ui/strings';
 import { isLogicType, type LogicType } from './tasks/types';
 import type { PanelCtx } from './taskviews/panel';
@@ -21,8 +22,12 @@ export interface PackKind {
  * the words that name that type and must be added in src/main.ts (tools/parts.mjs); the pack's texts come with the pack.
  */
 export type PackStrings = PartStrings;
-/** The pack: its kinds (a kind not written yet is left out and is never given), its styles as text, its texts. */
-export interface Pack { kinds: Partial<Record<LogicType, PackKind>>; css: string; strings: PackStrings }
+/**
+ * The pack: its kinds (a kind not written yet is left out and is never given), its styles as text, its texts, and the
+ * names of its recorded clips (src/logic/clips.json, written by tools/gen_voice.py; the clips lie in voice/<id>/, `id`
+ * being the id of its texts, and come with the pack).
+ */
+export interface Pack { kinds: Partial<Record<LogicType, PackKind>>; css: string; strings: PackStrings; clips: readonly string[] }
 
 const kinds = new Map<string, PackKind>();
 let joined = false;
@@ -33,13 +38,15 @@ export const packHas = (type: string): boolean => kinds.has(type);
 export const packStages = (type: string): number => kinds.get(type)?.stages ?? 0;
 
 /**
- * The pack hands itself in: its kinds, its styles (one <style> in the page), its texts (the shared table). A second
- * call changes nothing. Returns what takes the kinds back - for the tests; the game never does.
+ * The pack hands itself in: its kinds, its styles (one <style> in the page), its texts (the shared table), the list
+ * of its clips (the voice). A second call changes nothing. Returns what takes the kinds back - for the tests; the game
+ * never does.
  */
 export function joinPack(pack: Pack): () => void {
   if (!joined) {
     joined = true;
     addStrings(pack.strings, false);
+    packClips(pack.strings.id, pack.clips);
     if (typeof document !== 'undefined' && pack.css) { const s = document.createElement('style'); s.id = 'pack-logic'; s.textContent = pack.css; document.head.appendChild(s); }
   }
   for (const [type, kind] of Object.entries(pack.kinds)) if (isLogicType(type) && kind) kinds.set(type, kind);

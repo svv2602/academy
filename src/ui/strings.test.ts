@@ -30,6 +30,12 @@ const underSrc = (path: string) => (path.startsWith('./') ? `ui/${path.slice(2)}
 const partPaths = Object.keys(partText).filter((p) => !p.endsWith('.test.ts') && partText[p].includes('satisfies PartStrings'))
   .sort((a, b) => (underSrc(a) < underSrc(b) ? -1 : 1));
 const parts = partPaths.map((p) => partModules[p].strings);
+/**
+ * The texts of the packs brought apart from the installation (LEARN-33: the pack of the logic tasks): the modules that
+ * say `satisfies PackStrings`, as tools/parts.mjs `packStrings` finds them. Their spoken lines are the pack's own voice.
+ */
+const packs = Object.keys(partText).filter((p) => !p.endsWith('.test.ts') && partText[p].includes('satisfies PackStrings'))
+  .sort((a, b) => (underSrc(a) < underSrc(b) ? -1 : 1)).map((p) => partModules[p].strings);
 /** The first world - the one the installation brings - read from the registry as text, as tools/sync_phrases.mjs reads it. */
 const registry = import.meta.glob<string>('../worlds/index.ts', { query: '?raw', import: 'default', eager: true });
 const FIRST = /\bDEFAULT_WORLD\b[^=\n]*=\s*['"]([^'"]+)['"]/.exec(registry['../worlds/index.ts'])?.[1] ?? '';
@@ -38,9 +44,10 @@ const FIRST = /\bDEFAULT_WORLD\b[^=\n]*=\s*['"]([^'"]+)['"]/.exec(registry['../w
 const played = worlds[0];
 for (const w of worlds) addStrings(w, w === played);
 for (const p of parts) addStrings(p, false);
+for (const p of packs) addStrings(p, false);      // the pack's code does it when it is brought (src/game/pack.ts)
 /** The shared table and every world's, merged, as plain records. */
 const all: Record<string, Record<string, unknown>> = Object.fromEntries(
-  langs.map((l) => [l, Object.assign({}, tables[l], ...[...parts, ...worlds].map((w) => (w.table as Record<string, Record<string, string>>)[l]))]),
+  langs.map((l) => [l, Object.assign({}, tables[l], ...[...parts, ...worlds, ...packs].map((w) => (w.table as Record<string, Record<string, string>>)[l]))]),
 );
 
 describe('string table parity', () => {
@@ -252,10 +259,11 @@ describe('lines to record (voice/phrases.json)', () => {
 
   /** The committed file as plain data, so a stale or hand-edited file is reported instead of breaking the test itself. */
   const file: Record<string, unknown> = phrases;
-  const spoken = [...Object.keys(SPOKEN), ...parts.flatMap((p) => Object.keys(p.spoken)), ...worlds.flatMap((w) => Object.keys(w.spoken)), ...Object.keys(bank.spoken)] as SpokenKey[];
+  const spoken = [...Object.keys(SPOKEN), ...parts.flatMap((p) => Object.keys(p.spoken)), ...worlds.flatMap((w) => Object.keys(w.spoken)),
+    ...packs.flatMap((p) => Object.keys(p.spoken)), ...Object.keys(bank.spoken)] as SpokenKey[];
   const texts = () => Object.entries(file).map(([k, v]) => ({ key: k, text: Array.isArray(v) ? String(v[0]) : String(v) }));
 
-  it('lists exactly the lines marked as spoken (shared, then each part, then each world), in the order of the marks', () => {
+  it('lists exactly the lines marked as spoken (shared, then each part, each world, each pack, the bank), in the order of the marks', () => {
     // A line a character says in its own voice is listed again as `<key>@<voice>` (VOICE-10): its key is the line's. A
     // line only the characters say (`only` of src/worlds/<id>/voices.ts) is there in their voices alone.
     const keys = [...new Set(Object.keys(file).map((k) => k.split('@')[0]))];
@@ -269,9 +277,9 @@ describe('lines to record (voice/phrases.json)', () => {
   });
 
   it('is what `npm run voice:sync` builds from the game texts', () => {
-    expect(file).toEqual(recordingList(worlds, bank, casts, FIRST, parts));
+    expect(file).toEqual(recordingList(worlds, bank, casts, FIRST, parts, packs));
     // The order too: the file is written in the order of the list.
-    expect(Object.keys(file)).toEqual(Object.keys(recordingList(worlds, bank, casts, FIRST, parts)));
+    expect(Object.keys(file)).toEqual(Object.keys(recordingList(worlds, bank, casts, FIRST, parts, packs)));
   });
 
   it('has a subtitle in every language for each spoken line', () => {
@@ -321,8 +329,8 @@ describe('lines to record (voice/phrases.json)', () => {
     expect(t('intro')).toContain('Зоряна');
     expect(voiceText('intro')).toContain('Зоряна');
     // …the list for recording is built the same and matches the committed file.
-    expect(JSON.stringify(recordingList(worlds, bank, casts, FIRST, parts))).not.toContain('Зоряна');
-    expect(recordingList(worlds, bank, casts, FIRST, parts)).toEqual(file);
+    expect(JSON.stringify(recordingList(worlds, bank, casts, FIRST, parts, packs))).not.toContain('Зоряна');
+    expect(recordingList(worlds, bank, casts, FIRST, parts, packs)).toEqual(file);
     expect(JSON.stringify(file)).not.toContain('Зоряна');
   });
 
@@ -381,8 +389,8 @@ describe('the world of a line to record (the voice of a next world)', () => {
     expect(list['npc_next@Leda']).toHaveLength(3);
   });
 
-  it('the committed list: only the lines a next world marks as spoken have a world, and it is their own', () => {
-    const next = worlds.filter((w) => w.id !== FIRST);
+  it('the committed list: only the lines a next world or a pack marks as spoken have a world, and it is their own', () => {
+    const next = [...worlds.filter((w) => w.id !== FIRST), ...packs];
     const expected = Object.fromEntries(next.flatMap((w) => Object.keys(w.spoken).map((k) => [k, w.id])));
     const got = Object.fromEntries(Object.entries(file).filter(([, row]) => row.length > 3).map(([k, row]) => [k.split('@')[0], row[3]]));
     expect(got).toEqual(expected);
@@ -396,7 +404,7 @@ describe('the world of a line to record (the voice of a next world)', () => {
 
   it('no shared line has a world, in the narrator\'s voice or in a character\'s: its clip is the core\'s (R78)', () => {
     // the committed list, the list built from the game's texts, and a list with a made-up next world that has voices
-    for (const list of [file, recordingList(worlds, bank, casts, FIRST, parts), recordingList([home, lake], bank, [lakeCast], 'home')]) {
+    for (const list of [file, recordingList(worlds, bank, casts, FIRST, parts, packs), recordingList([home, lake], bank, [lakeCast], 'home')]) {
       const shared = Object.keys(list).filter((k) => Object.hasOwn(SPOKEN, k.split('@')[0]));
       expect(shared.length).toBeGreaterThan(Object.keys(SPOKEN).length);   // the voices of the characters are among them
       expect(shared.filter((k) => list[k].length !== 3)).toEqual([]);
@@ -445,6 +453,58 @@ describe('the world of a line to record (the voice of a next world)', () => {
   });
 });
 
+// LEARN-33: a pack brought apart from the installation (the logic tasks, src/logic/) keeps its texts in a module of its
+// own (`PackStrings`); its spoken lines are its own voice - listed with the id of the pack as the fourth field, as a
+// next world's, and in the narrator's voice only (the customer's word of 2026-12-01: only the cat asks).
+describe('the spoken lines of a pack (PackStrings)', () => {
+  const home: WorldStrings = { id: 'home', table: { uk: { subtitle: 'Дім', home_hi: 'Ми вдома!' }, ru: { subtitle: 'Дом', home_hi: 'Мы дома!' } }, spoken: { home_hi: 'joy' } };
+  const cast = (voiced: string[]) => ({ id: 'home', narrator: 'cat', cast: { cat: { emoji: '🐱', voice: 'Puck' }, fox: { emoji: '🦊', voice: 'Leda' } }, voiced });
+  const made: PartStrings = {
+    id: 'riddles', table: { uk: { lq_made_up: 'Що далі?', lh1_made_up: 'Подивись на крок.', lg_label: 'Крок' }, ru: { lq_made_up: 'Что дальше?', lh1_made_up: 'Посмотри на шаг.', lg_label: 'Шаг' } },
+    spoken: { lq_made_up: 'warm', lh1_made_up: 'calm' },
+  };
+
+  it('the game has its pack of the logic tasks, with both languages and the keys the same in both', () => {
+    expect(packs.map((p) => p.id)).toEqual(['logic']);
+    for (const p of packs) {
+      expect(Object.keys(p.table.ru).sort()).toEqual(Object.keys(p.table.uk).sort());
+      expect(Object.keys(p.spoken).filter((k) => typeof p.table.uk[k] !== 'string')).toEqual([]);
+      expect(worlds.map((w) => w.id)).not.toContain(p.id);
+    }
+  });
+
+  it('a spoken line of a pack has the id of the pack as the fourth field and the narrator as its speaker; a label is not listed', () => {
+    const list = recordingList([home], bank, [cast([])], 'home', [], [made]);
+    expect(list.lq_made_up).toEqual(['Що далі?', 'warm', 'cat', 'riddles']);
+    expect(list.lh1_made_up).toEqual(['Подивись на крок.', 'calm', 'cat', 'riddles']);
+    expect(Object.keys(list).filter((k) => k.startsWith('lg_'))).toEqual([]);
+    expect(Object.keys(list).filter((k) => list[k].length > 3)).toEqual(['lq_made_up', 'lh1_made_up']);
+  });
+
+  it('its lines stand after the worlds\' and before the bank\'s', () => {
+    const keys = Object.keys(recordingList([home], bank, [cast([])], 'home', [], [made]));
+    expect(keys.indexOf('lq_made_up')).toBe(keys.indexOf('home_hi') + 1);
+    expect(keys.indexOf(Object.keys(bank.spoken)[0])).toBe(keys.indexOf('lh1_made_up') + 1);
+  });
+
+  it('a pack with no spoken line yet adds nothing to the list', () => {
+    const silent = { ...made, spoken: {} };
+    expect(recordingList([home], bank, [cast([])], 'home', [], [silent])).toEqual(recordingList([home], bank, [cast([])], 'home'));
+  });
+
+  it('refused: a key another table has, a spoken line with no text, a pack named as a world, a line a table gives to the characters', () => {
+    const pack = (over: Partial<PartStrings>): PartStrings => ({ ...made, ...over });
+    expect(() => recordingList([home], bank, [cast([])], 'home', [], [pack({ table: { uk: { npc_next: 'а' }, ru: { npc_next: 'б' } }, spoken: {} })])).toThrow(/pack "riddles".*npc_next/);
+    expect(() => recordingList([home], bank, [cast([])], 'home', [], [pack({ table: { uk: { home_hi: 'а' }, ru: { home_hi: 'б' } }, spoken: {} })])).toThrow(/pack "riddles".*home_hi/);
+    expect(() => recordingList([home], bank, [cast([])], 'home', [], [made, pack({ id: 'more' })])).toThrow(/pack "more".*lq_made_up/);
+    expect(() => recordingList([home], bank, [cast([])], 'home', [], [pack({ spoken: { lq_none: 'warm' } })])).toThrow(/"lq_none" of pack "riddles" has no Ukrainian text/);
+    expect(() => recordingList([home], bank, [cast([])], 'home', [], [pack({ id: 'home' })])).toThrow(/pack "home": a world has this name/);
+    // a rule of a table "character - voice" that reaches a line of the pack: the clip would never be asked for
+    expect(() => recordingList([home], bank, [cast(['lq_*'])], 'home', [], [made])).toThrow(/pack "riddles": "lq_made_up" is said in a voice of a character/);
+    expect(() => recordingList([home], bank, [cast(['npc_next'])], 'home', [], [made])).not.toThrow();
+  });
+});
+
 /**
  * A part of the game keeps its texts in a module of its own (PartStrings; src/main.ts adds it with `addStrings`).
  * Its spoken lines are sent for recording like the shared ones: until 2026-11-27 `recordingList` did not know the
@@ -471,7 +531,7 @@ describe('the spoken lines of the parts (PartStrings)', () => {
     expect(list.t_made_up).toEqual(['Скільки тут зірок?', 'warm', casts[0].narrator]);
     expect(Object.keys(list).filter((k) => k.startsWith('made_label'))).toEqual([]);
     // without the part nothing of it is listed, and the rest of the list is the same
-    const without = recordingList(worlds, bank, casts, FIRST, parts);
+    const without = recordingList(worlds, bank, casts, FIRST, parts, packs);
     expect(Object.keys(without).filter((k) => k.includes('made_up'))).toEqual([]);
     expect(Object.fromEntries(Object.entries(list).filter(([k]) => !k.includes('made_up')))).toEqual(without);
   });
@@ -515,7 +575,7 @@ describe('the spoken lines of the parts (PartStrings)', () => {
     const file: Record<string, unknown> = phrases;
     const lines = parts.flatMap((p) => Object.keys(p.spoken));
     expect({ notInFile: lines.filter((k) => !Object.hasOwn(file, k)) }).toEqual({ notInFile: [] });
-    expect(recordingList(worlds, bank, casts, FIRST, parts)).toEqual(file);
+    expect(recordingList(worlds, bank, casts, FIRST, parts, packs)).toEqual(file);
   });
 });
 

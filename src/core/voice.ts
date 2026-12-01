@@ -85,6 +85,15 @@ export function worldClips(id: string, names: readonly string[]): () => void {
   worldVoice = mine;
   return () => { if (worldVoice === mine) worldVoice = null; };
 }
+/** The recorded clips of the packs brought apart from the installation: the pack's id (its folder `voice/<id>/`) -> their names. */
+const packVoice = new Map<string, ReadonlySet<string>>();
+/**
+ * A pack hands in the list of its own recorded clips (LEARN-33: src/logic/clips.json, written by tools/gen_voice.py)
+ * once its code is here (src/game/pack.ts `joinPack`). Its clips lie in `voice/<id>/` and come with the pack. Its lines
+ * are said in the narrator's voice whoever gives the task (the customer's word of 2026-12-01), so the list holds plain
+ * keys and a character's own voice is not looked for. Kept for good: a pack is not left as a world is.
+ */
+export function packClips(id: string, names: readonly string[]): void { packVoice.set(id, new Set(names)); }
 /**
  * The clips a character said with the narrator's clip of the same key, its own (`<key>@<voice>`) not recorded yet:
  * the passage until the voices are recorded (VOICE-10), so that a line goes neither to the synthesizer nor unheard.
@@ -94,8 +103,9 @@ export const borrowed: string[] = [];
 /**
  * Which recorded clip says line `id` by `speaker`; null if none. The world that plays is asked first, then the core:
  * the world's clip in the speaker's own voice, the world's clip of the narrator, the core's clip in the speaker's
- * voice, the core's clip of the narrator. A clip of the world is named with its folder, `<id>/<name>` - the address
- * of every clip is `voice/<clip>.mp3`; a clip of the core is named as it always was.
+ * voice, the core's clip of the narrator, then a pack's clip (`packClips`). A clip of the world or of a pack is named
+ * with its folder, `<id>/<name>` - the address of every clip is `voice/<clip>.mp3`; a clip of the core is named as it
+ * always was.
  */
 export function clipFor(id: string, speaker?: string): string | null {
   const voice = speaker === undefined ? undefined : voiceOf.get(speaker);
@@ -112,7 +122,9 @@ export function clipFor(id: string, speaker?: string): string | null {
     if (recorded.has(mine)) return mine;
     if (recorded.has(id)) borrowed.push(mine);
   }
-  return recorded.has(id) ? id : null;
+  if (recorded.has(id)) return id;
+  for (const [pack, clips] of packVoice) if (clips.has(id)) return `${pack}/${id}`;
+  return null;
 }
 
 /** Runs `fn` now, or when the page is shown again if it is hidden. */
