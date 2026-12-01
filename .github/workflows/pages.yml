@@ -40,7 +40,7 @@ jobs:
     name: walkthrough ${{ matrix.size }} ${{ matrix.group }}
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -69,9 +69,9 @@ jobs:
         env:
           E2E_GL: swiftshader
           Q: '0'
-          # One piece of the world takes 2-15 minutes here; the limit is tools/ci-pieces.mjs TRY_LIMITS.piece (the numbers
+          # One piece of the world takes 10-22 minutes here; the limit is tools/ci-pieces.mjs TRY_LIMITS.piece (the numbers
           # are there).
-          E2E_RUN_TIMEOUT_MS: '1350000'
+          E2E_RUN_TIMEOUT_MS: '1800000'
           # The probe world is played by the job "worlds", not by the step of the same name in the phone's shop.
           E2E_WORLDS: '0'
         run: |

@@ -1037,7 +1037,7 @@ describe('tools/ci-pieces.mjs tryPlan: the name of a trial branch says what to t
   const C = `1a2b3c4${'d'.repeat(33)}`;
   it('a piece of the walkthrough in a size, N times, with the network or without', () => {
     expect(tryPlan('try/mobile/world2/x5/net/1a2b3c4', C)).toEqual({
-      size: 'mobile', piece: 'world2', n: 5, offline: false, probe: false, all: false, runMs: 1350000, minutes: 30, title: 'world2 mobile x5',
+      size: 'mobile', piece: 'world2', n: 5, offline: false, probe: false, all: false, runMs: 1800000, minutes: 40, title: 'world2 mobile x5',
       matrix: { include: [{ turn: 1 }, { turn: 2 }, { turn: 3 }, { turn: 4 }, { turn: 5 }] },
     });
     expect(tryPlan('try/desktop/shop/x1/offline/1a2b3c4dddd', C)).toMatchObject({ size: 'desktop', piece: 'shop', n: 1, offline: true, probe: false, title: 'shop desktop x1 offline' });
@@ -1125,7 +1125,7 @@ describe('tools/ci-pieces.mjs tryPlan: the whole walkthrough of a size as a tria
     for (const size of SIZES) expect(tryPlan(`try/${size}/all/x${TRY_ALL_MAX}/offline/1a2b3c4`, C)).toMatchObject({ size, all: true, offline: true, n: TRY_ALL_MAX, ...TRY_LIMITS.all });
     expect(TRY_ALL).toBe('all');
     // the limits are the piece's parameter: a piece and a part of the probe world keep the gate's, the whole walk is longer
-    expect(TRY_LIMITS.piece).toEqual({ runMs: 1350000, minutes: 30 });
+    expect(TRY_LIMITS.piece).toEqual({ runMs: 1800000, minutes: 40 });
     expect(TRY_LIMITS.all).toEqual({ runMs: 5400000, minutes: 110 });
     expect(TRY_LIMITS.all.runMs).toBeGreaterThan(TRY_LIMITS.piece.runMs);
     expect(TRY_LIMITS.all.minutes * 60000).toBeGreaterThan(TRY_LIMITS.all.runMs);
@@ -1149,8 +1149,8 @@ describe('tools/ci-pieces.mjs tryPlan: the whole walkthrough of a size as a tria
       const written = readFileSync(out, 'utf8');
       for (const line of ['size=desktop', 'piece=all', 'n=2', 'offline=true', 'probe=false', 'all=true', 'run_ms=5400000', 'minutes=110']) expect(written.split('\n'), line).toContain(line);
       const piece = spawnSync(process.execPath, [join(root, 'tools/ci-pieces.mjs'), 'try', 'try/mobile/shop/x1/net/1a2b3c4', C], { encoding: 'utf8', env: { ...process.env, GITHUB_OUTPUT: out } });
-      expect(piece.stdout).toContain('(the piece "shop" in the size mobile, with the network, 1 time(s); a walkthrough within 22.5 min, a turn within 30 min)');
-      expect(readFileSync(out, 'utf8')).toContain('all=false\nrun_ms=1350000\nminutes=30\n');
+      expect(piece.stdout).toContain('(the piece "shop" in the size mobile, with the network, 1 time(s); a walkthrough within 30 min, a turn within 40 min)');
+      expect(readFileSync(out, 'utf8')).toContain('all=false\nrun_ms=1800000\nminutes=40\n');
     } finally { rmSync(dir, { recursive: true, force: true }); }
   }, 60000);
 });

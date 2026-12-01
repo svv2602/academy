@@ -259,7 +259,10 @@ export const TRY_ALL_MAX = 3;
  * The numbers (2026-11-20; the slowest seen plus a quarter - one runner is up to 15 % slower than another with the same
  * commit, and each new block of a world adds 30-150 s):
  * - a piece: the slowest of the gate desktop world2, 899 s on one runner (run 44717663093) and at the limit of 1080 s on
- *   a slow one -> 1350 s, a job of 30 minutes;
+ *   a slow one -> 1350 s, a job of 30 minutes; then (2026-12-01) the blocks of the worlds 2-5, the shelf and the board
+ *   brought the three slowest pieces of the gate, desktop shop, world2 and tasks2, to 1200-1320 s of 1350 in every green
+ *   run (shop: 1260-1320 s in five runs of the day), and desktop shop was killed at the limit on 528f6d0 (run
+ *   46721809199) -> 1800 s, a job of 40 minutes. A piece that needs more than 1500 s is to be split, not given more;
  * - the whole walkthrough of the phone: 1817-2281 s in the trials of the day, a turn killed by a flaky block at 2350 s
  *   of its 2400 -> 3000 s, a job of 60 minutes; then, with the hub, the call to the Great Tree, the stars and the
  *   collections of the same day, 2716 s of 3000 on 620013e (91 %: the warning of tools/run-limit.mjs; 1780 s on
@@ -269,7 +272,7 @@ export const TRY_ALL_MAX = 3;
  *   110 minutes.
  * tools/run-limit.mjs warns in the summary of every run whose walkthrough leaves less than 15 % of its limit.
  */
-export const TRY_LIMITS = { piece: { runMs: 1_350_000, minutes: 30 }, all: { runMs: 5_400_000, minutes: 110 } };
+export const TRY_LIMITS = { piece: { runMs: 1_800_000, minutes: 40 }, all: { runMs: 5_400_000, minutes: 110 } };
 // pages.yml (the job "session") and nightly.yml play the whole walkthrough with these very limits - their tests hold them so.
 /** The kinds of what the jobs leave for the job that sums them up (the names: `attemptName`). */
 export const RESULTS = 'results', TRY_TURN = 'try-turn';
