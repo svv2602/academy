@@ -11,11 +11,16 @@
 //   3. A second page of the game is opened while the first is played: it stays on its start screen with build A, it
 //      does not take the waiting worker (the first page answers it: `__game.update.held()` is "other-page"), and the
 //      first page is not changed. The second page is closed.
-//   4. The parents' section of the played page says that the new version comes after a restart (#pUpdate "ready").
+//   4. The parents' section of the played page says that a new version is ready (#pUpdate "ready").
 //   5. Every page of the game is closed (only about:blank stays open): the waiting worker becomes the active one.
 //      A new page of the game is opened: it is build B (the mark is there), and its save has the stars of step 2.
 //   6. The start screen of build B, "Play" not pressed: build C is published and found - the page switches it on
 //      itself with exactly one reload, shows build C and the same stars.
+//   7. The grown-up's button (the parents' section, 2026-12-01). Build C is played. The view "update" asks the site
+//      as it opens: "the version is the latest", with the time; without network "check" says so and asks nobody; the
+//      network back, it asks again by itself. Build D is published: "check" finds it, it downloads and waits - the
+//      page is still build C, not navigated; the button turns to "update now". Pressed: exactly one reload, build D,
+//      the same stars, nothing waits.
 // Every wait is for an event or a state (the worker's state, a selector, the stars), with generous limits.
 // Environment: E2E_GL=gl|swiftshader (as tools/shot.mjs), E2E_SLOW=<n> (multiplier for the limits), Q=<0|1|2> (fixed
 // graphics tier, as tools/shot.mjs).
@@ -49,6 +54,7 @@ const limit = (what, ms, p) => Promise.race([p, new Promise((_, rej) => setTimeo
 // ---- builds B and C: copies of the build, index.html marked, its new revision in the precache list of sw.js ----
 const copy = mkdtempSync(join(tmpdir(), 'academy-update-'));
 const copyC = mkdtempSync(join(tmpdir(), 'academy-update-c-'));
+const copyD = mkdtempSync(join(tmpdir(), 'academy-update-d-'));
 /** A copy of the build at `to`, marked `name`. */
 function buildCopy(to = copy, name = 'B') {
   cpSync(dist, to, { recursive: true });
@@ -92,10 +98,25 @@ const browser = await chromium.launch({
 
 const own = (u) => { try { const x = new URL(u); return x.protocol === 'data:' || x.protocol === 'blob:' || x.origin === origin; } catch { return false; } };
 /** The game's page: console errors and warnings, failed requests and navigations of its main frame are counted. */
+/**
+ * Step 7 cuts the network on purpose, for a moment: a request the game had on its way then (the next world it downloads
+ * in the background) fails with exactly this error, and that is no fault of the game. Counted, told in the summary;
+ * any other failure, and this one before the network was ever cut, is a problem as before.
+ */
+const CUT = 'ERR_INTERNET_DISCONNECTED';
+const cut = { was: false, excused: 0 };
 function watch(page, name, log) {
-  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') fail(`${name}: console ${m.type()}: ${m.text()}`); });
+  page.on('console', (m) => {
+    if (m.type() !== 'error' && m.type() !== 'warning') return;
+    if (cut.was && m.text().includes(CUT)) { cut.excused++; return; }
+    fail(`${name}: console ${m.type()}: ${m.text()}`);
+  });
   page.on('pageerror', (e) => fail(`${name}: pageerror: ${e.message}`));
-  page.on('requestfailed', (r) => { if (own(r.url())) fail(`${name}: request failed: ${r.url()} (${r.failure()?.errorText})`); });
+  page.on('requestfailed', (r) => {
+    if (!own(r.url())) return;
+    if (cut.was && (r.failure()?.errorText ?? '').includes(CUT)) { cut.excused++; return; }
+    fail(`${name}: request failed: ${r.url()} (${r.failure()?.errorText})`);
+  });
   page.on('response', (r) => { if (r.status() >= 400) fail(`${name}: HTTP ${r.status()} for ${r.url()}`); });
   page.on('framenavigated', (f) => { if (f === page.mainFrame()) log.navigations++; });
 }
@@ -251,7 +272,7 @@ try {
       const e = document.querySelector('#pUpdate'), v = document.querySelector('#pVersion'), r = v?.getBoundingClientRect();
       return { state: e?.dataset.state ?? null, text: v?.textContent ?? '', inside: !!r && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight };
     });
-    if (line.state !== 'ready' || !line.text.includes('нова версія — після перезапуску')) fail(`the parents' section: the version line is "${line.text}" (${line.state}), it does not say the new version comes after a restart`);
+    if (line.state !== 'ready' || !line.text.includes('нова версія готова')) fail(`the parents' section: the version line is "${line.text}" (${line.state}), it does not say that a new version is ready`);
     if (!line.inside) fail(`the parents' section: the version line "${line.text}" is not inside the window`);
     await check('with the parents\' section open');
   }
@@ -298,9 +319,78 @@ try {
   });
   if (afterC.waiting || afterC.state !== 'none') fail(`build C: a worker still waits after the reload (${afterC.state})`);
   if (afterC.stars !== before.stars) fail(`build C opened the save with ${afterC.stars} star(s), build A left ${before.stars}`);
+
+  // ---- 7. the grown-up's button: "check" and "update now" in the parents' section of the played page ----
+  let button = '';
+  {
+    const { gameFor: playedFor } = gameWaits(blank, { ceiling: T(600000) }); /* clock: ceiling */
+    const say = () => blank.evaluate(() => { const e = document.querySelector('#pUpdSay'), b = document.querySelector('#pUpdDo');
+      return { text: e?.textContent ?? '', state: e?.dataset.state, result: e?.dataset.result, checking: e?.dataset.checking, action: b?.dataset.action, disabled: !!b?.disabled, label: b?.textContent ?? '' }; });
+    const until = (what, test, arg) => blank.waitForFunction(test, arg, { timeout: T(60000) }) /* clock: page-load */
+      .catch(async () => fail(`the button of the update: ${what} - the view says ${JSON.stringify(await say())}`));
+    await blank.evaluate(() => __game.ach.hold());
+    await blank.click('#play');
+    await blank.waitForFunction(() => !document.querySelector('#btnBook').classList.contains('hidden') && document.querySelector('#start').classList.contains('hidden'), null, { timeout: T(90000) }); /* clock: page-load */
+    if (await blank.evaluate(() => !!__game.story?.active)) await blank.evaluate(() => __game.story.skip());
+    if (await blank.evaluate(() => !!__game.flyoverPlayer?.active)) await blank.evaluate(() => __game.flyoverPlayer.skip());
+    await playedFor(() => !__game.busy, null, 60).catch(() => fail('build C: the game stayed busy after "Play"'));
+    await blank.click('#btnBook');
+    await blank.click('#btnParents');
+    const q = await blank.textContent('#gateQ'), m = /(\d+) × (\d+)/.exec(q ?? '');
+    if (!m) throw new Error(`the gate of the parents' section: no multiplication in "${q}"`);
+    await blank.type('#gateA', String(Number(m[1]) * Number(m[2])));
+    await blank.locator('#pUpd').waitFor({ state: 'visible', timeout: T(10000) }) /* clock: input-event */
+      .catch(() => { throw new Error('the parents\' section has no button of the update'); });
+    if (await blank.evaluate(() => document.querySelector('#pUpd').dataset.due) !== '0') fail('the button of the update is marked with nothing new published');
+    await blank.click('#pUpd');
+    // (a) nothing new: the view asked the site as it opened
+    await until('the view did not say what its own asking gave', () => document.querySelector('#pUpdSay')?.dataset.result === 'latest' && document.querySelector('#pUpdSay').dataset.checking === '0');
+    let v = await say();
+    if (!v.text.includes('версія остання') || !/\d\d:\d\d/.test(v.text)) fail(`nothing new published: the view says "${v.text}", not "the version is the latest" with the time`);
+    if (v.action !== 'check' || v.disabled) fail(`nothing new published: the button is "${v.label}" (${v.action}${v.disabled ? ', disabled' : ''}), not a free "check"`);
+    // (b) no network: said, nobody asked
+    cut.was = true;
+    await ctx.setOffline(true);
+    await blank.click('#pUpdDo');
+    await until('"check" without network did not say so', () => document.querySelector('#pUpdSay')?.dataset.result === 'offline');
+    v = await say();
+    if (!v.text.includes('немає мережі')) fail(`without network the view says "${v.text}"`);
+    await ctx.setOffline(false);
+    // the network is back: asked again by itself
+    await until('the network came back and the site was not asked again', () => document.querySelector('#pUpdSay')?.dataset.result === 'latest' && document.querySelector('#pUpdSay').dataset.checking === '0');
+    // (c) build D is published: "check" finds it, it downloads and waits; nothing is switched on by itself
+    buildCopy(copyD, 'D');
+    serving = copyD;
+    logB.navigations = 0;
+    const changes = await blank.evaluate(() => window.__controllerChanges);
+    await blank.click('#pUpdDo');
+    await until('"check" did not find build D ready to be switched on', () => document.querySelector('#pUpdDo')?.dataset.action === 'apply' && document.querySelector('#pUpdSay').dataset.state === 'ready');
+    v = await say();
+    if (!v.text.includes('нова версія готова') || !v.label.includes('Оновити зараз') || v.disabled) fail(`build D waits: the view says "${v.text}", the button "${v.label}"${v.disabled ? ' (disabled)' : ''}`);
+    if (await mark(blank) !== 'C' || logB.navigations || (await blank.evaluate(() => window.__controllerChanges)) !== changes) fail('build D was switched on before "update now" was pressed');
+    const starsC = await blank.evaluate(() => __game.save.stars);
+    // (d) "update now": one reload into build D, the same stars
+    await blank.click('#pUpdDo');
+    await blank.waitForFunction((n) => document.querySelector(`meta[name="${n}"]`)?.getAttribute('content') === 'D', MARK, { timeout: T(60000) }) /* clock: page-load */
+      .catch(() => {});
+    await blank.locator('#play').waitFor({ state: 'visible', timeout: T(90000) }) /* clock: page-load */
+      .catch(() => fail('build D: no "Play" after "update now"'));
+    if (await mark(blank) !== 'D') fail(`"update now" did not switch build D on: the page shows build ${await mark(blank)}`);
+    await blank.waitForFunction(() => !!window.__game?.update && !!navigator.serviceWorker.controller, null, { timeout: T(30000) }); /* clock: page-load */
+    await blank.waitForTimeout(T(3000)); /* clock: quiet-window */
+    if (logB.navigations !== 1) fail(`"update now" switched build D on with ${logB.navigations} navigation(s), not exactly one reload`);
+    const afterD = await blank.evaluate(async () => {
+      const reg = await navigator.serviceWorker.getRegistration();
+      return { stars: __game.save.stars, waiting: !!reg?.waiting, state: __game.update.state() };
+    });
+    if (afterD.waiting || afterD.state !== 'none') fail(`build D: a worker still waits after "update now" (${afterD.state})`);
+    if (afterD.stars !== starsC) fail(`build D opened the save with ${afterD.stars} star(s), build C left ${starsC}`);
+    button = `; the button of the parents' section: "the version is the latest", "no network", build D found and switched on with one reload, ${afterD.stars} star(s) kept`
+      + (cut.excused ? ` (${cut.excused} request(s) of the game cut off with the network, as meant)` : '');
+  }
   summary = `the new worker waited through a solved task (stars ${stars0} -> ${before.stars}), no controllerchange, no navigation; `
-    + `a second page kept build A for the played one; the parents' section said "after a restart"; `
-    + `after closing every page: build B with ${after.stars} star(s); on its start screen build C came in with one reload`;
+    + `a second page kept build A for the played one; the parents' section said "a new version is ready"; `
+    + `after closing every page: build B with ${after.stars} star(s); on its start screen build C came in with one reload${button}`;
   await ctx.close();
 } catch (e) {
   fail(`${e.stack ?? e}`);
@@ -309,6 +399,7 @@ try {
   server.close();
   rmSync(copy, { recursive: true, force: true });
   rmSync(copyC, { recursive: true, force: true });
+  rmSync(copyD, { recursive: true, force: true });
 }
 if (summary) console.log(`[update] ${summary}`);
 console.log(problems.length ? `[update] FAILED: ${problems.length} problem(s)` : '[update] PASSED');

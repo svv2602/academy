@@ -10,10 +10,39 @@
 // loaded; a file it has not asked for yet is the new build's, just as without the service worker (the hosting keeps the
 // last build only).
 //
-// The state is shown to the grown-ups in the version line of the parents' section (`onState`), not spoken: "none",
-// "downloading" (a new worker installs), "ready" (it waits for the next launch).
+// The state is shown to the grown-ups in the parents' section (`onState`, `onInfo`), not spoken: "none", "downloading"
+// (a new worker installs), "ready" (it waits for the next launch), "differs" (the worker of this page is already of
+// another build than the page itself: another page of the game took the update, or the new worker took this page too
+// late for its reload - nothing waits, nothing installs, and the page is old all the same; without this state such a
+// page showed its old version with no word of it, the customer's report of 2026-12-01).
+//
+// The grown-up's button (the parents' section, the customer's word of 2026-12-01): `check` asks the site for a new
+// version and says what came of it - and when; `apply` switches a new version on now, by the grown-up's own hand,
+// behind the gate of the section. That is no part of the automaton above: by itself the page still never changes its
+// version in the middle of a game.
+//
+// The site is asked by itself too, only to find and download: when the page comes back into view (not more often than
+// CHECK_EVERY_MS), once in CHECK_SEEN_MS while it stays in view, and again after a check or a download that failed.
 
-export type UpdateState = 'none' | 'downloading' | 'ready';
+export type UpdateState = 'none' | 'downloading' | 'ready' | 'differs';
+/**
+ * What the last asking of the site gave: nothing newer than this page's worker; a new version found (it downloads, or
+ * waits); no network; or it could not be done - the site did not answer in time, or the new version did not download.
+ */
+export type CheckResult = 'latest' | 'found' | 'offline' | 'failed';
+/** All the grown-ups are shown, and what the line of diagnosis says. */
+export interface UpdateInfo {
+  /** There are service workers: a new version can be asked for and switched on. */
+  can: boolean;
+  state: UpdateState;
+  /** The site is being asked now. */
+  checking: boolean;
+  /** The last asking: when (ms of the device's clock) and what it gave; null - not asked since this page was loaded. */
+  last: { at: number; result: CheckResult } | null;
+  /** The main script this page runs, and the one its worker serves now (null - not known). */
+  own: string | null; served: string | null;
+  waiting: boolean; installing: boolean;
+}
 /** Why the waiting worker was not asked to take over (for the walkthrough, `__game.update`). */
 export type UpdateHeld = null | 'playing' | 'other-page' | 'tried';
 
@@ -57,6 +86,28 @@ export interface UpdateDeps {
   onVisible: (f: (hiddenMs: number) => void) => void;
   /** The page goes away (pagehide). */
   onLeave: (f: () => void) => void;
+  /** The device's clock, ms (Date.now). */
+  now?: () => number;
+  /** The file name of the main script this page runs; null - not known (the development server). */
+  own?: () => string | null;
+  /**
+   * The file name of the main script in the page this page's worker serves now - read from the worker's own store, no
+   * network; null - no worker holds this page, or it cannot be read.
+   */
+  served?: () => Promise<string | null>;
+  /** The page is in view now (absent: it is). */
+  seen?: () => boolean;
+  /** The device says it has a network (navigator.onLine; absent: it has). */
+  online?: () => boolean;
+  /** The network came back (window "online"). */
+  onOnline?: (f: () => void) => void;
+  /**
+   * NOT SWITCHED ON (a question to the customer of 2026-12-01): a page that comes back after this long in the
+   * background, with a new version ready and nothing on screen to break (`idle`), takes the version as a launch would.
+   * Absent or null - never: the decision of 2026-11-19 stands.
+   */
+  relaunchAfterMs?: number | null;
+  idle?: () => boolean;
 }
 
 export const CHANNEL = 'amw-pages';
@@ -69,8 +120,14 @@ export const CHANNEL = 'amw-pages';
 export const ASK_MS = 3000;
 /** How long the new worker gets to take the page after SKIP_WAITING; nothing happens if it does not. */
 export const TAKE_MS = 5000;
-/** A page hidden at least this long asks for a new version when it comes back (it may have been open for days). */
-export const CHECK_AFTER_HIDDEN_MS = 60_000;
+/** A page that comes back into view asks for a new version, but not more often than this (it may have been open for days). */
+export const CHECK_EVERY_MS = 5 * 60_000;
+/** A page that stays in view asks once in this long. */
+export const CHECK_SEEN_MS = 60 * 60_000;
+/** How long the site gets to answer a check. */
+export const CHECK_MS = 15_000;
+/** After a check that failed, or a new version that did not download, the site is asked again after these, then no more by itself. */
+export const RETRY_MS: readonly number[] = [60_000, 5 * 60_000, 15 * 60_000];
 const TRIED = 'amw-update-tried';
 /** How long `renew` waits for the new worker to install before it reloads without it. */
 export const RENEW_MS = 15_000;
@@ -89,6 +146,20 @@ export interface Updater {
    * the page reloads all the same - the files the old worker does not hold come from the site.
    */
   renew(): void;
+  /**
+   * Asks the site for a new version now and tells what came of it (the grown-up's button; the page does it by itself
+   * too). One asking at a time: a second call gets the answer of the one going on. Nothing is switched on.
+   */
+  check(): Promise<CheckResult>;
+  /**
+   * The grown-up's own "update now" (the parents' section): the waiting version is switched on and the page reloads
+   * into it, once - in the middle of a game too, other pages or not (it is an adult's command, and the caller has
+   * stored the game). A page that only differs from its worker has nothing to wait for and reloads at once.
+   */
+  apply(): void;
+  info(): UpdateInfo;
+  /** Told at once and after every change of anything of `info`. */
+  onInfo(f: (i: UpdateInfo) => void): void;
 }
 
 export function createUpdater(d: UpdateDeps): Updater {
@@ -102,7 +173,24 @@ export function createUpdater(d: UpdateDeps): Updater {
   /** The one reload of `renew`, whichever comes first: the new worker took the page, or the wait for it is over. */
   const renewReload = () => { if (!reloaded) { reloaded = true; d.reload(); } };
   const listeners: ((s: UpdateState) => void)[] = [];
-  const set = (s: UpdateState) => { if (s === st) return; st = s; for (const f of listeners) f(s); };
+  const watchers: ((i: UpdateInfo) => void)[] = [];
+  const now = () => d.now?.() ?? Date.now();
+  /** SKIP_WAITING was sent from the start screen and the new worker has not taken the page yet (however late it does). */
+  let took = false;
+  /** The worker of this page serves another build than the page runs. */
+  let differs = false;
+  let servedName: string | null = null;
+  let checking: Promise<CheckResult> | null = null;
+  let last: UpdateInfo['last'] = null;
+  /** The launch of the page asked the site itself (the browser does at every navigation). */
+  let asked = now();
+  let retries = 0;
+  const info = (): UpdateInfo => ({
+    can: !!d.sw, state: st, checking: checking !== null, last, own: d.own?.() ?? null, served: servedName,
+    waiting: !!reg?.waiting, installing: !!reg?.installing,
+  });
+  const tell = () => { const i = info(); for (const f of watchers) f(i); };
+  const set = (s: UpdateState) => { if (s !== st) { st = s; for (const f of listeners) f(s); } tell(); };
   const channel = d.channel();
   let answers = 0;
 
@@ -119,15 +207,67 @@ export function createUpdater(d: UpdateDeps): Updater {
 
   const watch = (w: WorkerLike | null) => {
     if (!w) return;
-    w.addEventListener('statechange', () => { look(); });
+    // a worker that is gone before it was installed did not download: the page must not take that for "nothing new"
+    let installed = w.state !== 'installing';
+    w.addEventListener('statechange', () => {
+      if (w.state === 'installed') installed = true;
+      if (w.state === 'redundant' && !installed) { last = { at: now(), result: 'failed' }; again(); }
+      look();
+    });
   };
   function look() {
     if (!reg) return;
     if (reg.waiting) set('ready');
     else if (reg.installing) set('downloading');
+    else if (differs) set('differs');
     else set('none');
     if (reg.waiting) consider();
     else d.session?.removeItem(TRIED);
+  }
+  /** Whose build the worker of this page serves: the page's own, or another (`differs`). */
+  async function compare() {
+    const own = d.own?.() ?? null;
+    if (!own || !d.served) return;
+    const name = await d.served().catch(() => null);
+    servedName = name;
+    differs = name !== null && name !== own;
+    if (reg) look(); else tell();
+  }
+  /** After a failure the site is asked again by itself: RETRY_MS one after another, then no more until something else asks. */
+  function again() {
+    const ms = RETRY_MS[retries];
+    if (ms === undefined) return;
+    retries++;
+    d.setTimeout(() => { if (last && (last.result === 'offline' || last.result === 'failed')) void check(); }, ms);
+  }
+  function check(): Promise<CheckResult> {
+    if (!d.sw) return Promise.resolve('failed');
+    if (checking) return checking;
+    asked = now();
+    const sw = d.sw;
+    checking = (async (): Promise<CheckResult> => {
+      let result: CheckResult;
+      if (d.online && !d.online()) result = 'offline';
+      else {
+        try {
+          const r = reg ?? await sw.ready;
+          reg = r;
+          const answer = await Promise.race([
+            r.update().then(() => 'answered' as const, () => 'offline' as const),
+            new Promise<'late'>((late) => { d.setTimeout(() => late('late'), CHECK_MS); }),
+          ]);
+          result = answer === 'offline' ? 'offline' : answer === 'late' ? 'failed' : r.installing || r.waiting ? 'found' : 'latest';
+        } catch { result = 'failed'; }
+      }
+      await compare();
+      last = { at: now(), result };
+      checking = null;
+      if (result === 'offline' || result === 'failed') again(); else retries = 0;
+      if (reg) look(); else tell();
+      return result;
+    })();
+    tell();
+    return checking;
   }
 
   function consider() {
@@ -147,7 +287,7 @@ export function createUpdater(d: UpdateDeps): Updater {
   }
 
   function take(w: WorkerLike) {
-    taking = true; why = null;
+    taking = true; took = true; why = null;
     d.hold(true);
     d.session?.setItem(TRIED, '1');
     d.setTimeout(() => { if (taking) { taking = false; d.hold(false); } }, TAKE_MS);
@@ -158,9 +298,15 @@ export function createUpdater(d: UpdateDeps): Updater {
     // Only the change asked for here reloads: the very first worker takes the page too (clientsClaim), and that is no update.
     d.sw.addEventListener('controllerchange', () => {
       if (renewing) { renewReload(); return; }
-      if (!taking) return;
+      // Not asked for here: the very first worker (no update), or another page of the game took the update - then
+      // this page is old under a new worker, and says so (`differs`); it is not reloaded by itself.
+      if (!took) { void compare(); return; }
+      // Asked for here, from the start screen - in time or late (a worker that took longer than TAKE_MS left the page
+      // old under itself, with no word of it and no second try in the tab).
+      took = false;
+      const held = taking;
       taking = false;
-      if (d.playing()) { d.hold(false); return; }
+      if (d.playing()) { if (held) d.hold(false); void compare(); return; }
       d.reload();
     });
     void d.sw.ready.then((r) => {
@@ -171,9 +317,25 @@ export function createUpdater(d: UpdateDeps): Updater {
     });
     d.onVisible((hiddenMs) => {
       if (!reg) return;
-      if (hiddenMs >= CHECK_AFTER_HIDDEN_MS) void reg.update().catch(() => {});
+      // not switched on (see `relaunchAfterMs`): a long absence taken for a launch
+      if (d.relaunchAfterMs != null && hiddenMs >= d.relaunchAfterMs && (st === 'ready' || st === 'differs') && d.idle?.()) { apply(); return; }
+      if (now() - asked >= CHECK_EVERY_MS) void check(); else void compare();
       consider();
     });
+    d.onOnline?.(() => { if (last?.result === 'offline') { retries = 0; void check(); } });
+    // while the page stays in view: once in CHECK_SEEN_MS
+    const hourly = () => {
+      d.setTimeout(hourly, CHECK_SEEN_MS);
+      if ((d.seen?.() ?? true) && now() - asked >= CHECK_EVERY_MS) void check();
+    };
+    d.setTimeout(hourly, CHECK_SEEN_MS);
+    void compare();
+  }
+
+  function apply() {
+    // old under a new worker and nothing newer on its way: there is nothing to wait for
+    if (differs && !reg?.waiting && !reg?.installing) { renewing = true; renewReload(); return; }
+    renew();
   }
 
   function renew() {
@@ -208,8 +370,15 @@ export function createUpdater(d: UpdateDeps): Updater {
     onState: (f) => { listeners.push(f); f(st); },
     consider,
     renew,
+    check,
+    apply,
+    info,
+    onInfo: (f) => { watchers.push(f); f(info()); },
   };
 }
+
+/** The file name of the game's main script named in `text` (a page, or the addresses of its scripts); null - none. */
+export const mainScript = (text: string): string | null => /assets\/(index-[\w-]+\.js)/.exec(text)?.[1] ?? null;
 
 /** The updater of the page: the browser's own service worker container, channel, session storage and events. */
 export function startUpdater(o: { playing: () => boolean; hold: (on: boolean) => void }): Updater {
@@ -229,5 +398,16 @@ export function startUpdater(o: { playing: () => boolean; hold: (on: boolean) =>
       });
     },
     onLeave: (f) => { addEventListener('pagehide', f); },
+    now: () => Date.now(),
+    own: () => mainScript([...document.scripts].map((x) => x.src).join(' ')),
+    // the page as this page's worker would give it: from the worker's store, never the network (no worker - not asked)
+    served: async () => {
+      if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return null;
+      const r = await fetch('./index.html');
+      return r.ok ? mainScript(await r.text()) : null;
+    },
+    seen: () => !document.hidden,
+    online: () => navigator.onLine,
+    onOnline: (f) => { addEventListener('online', f); },
   });
 }

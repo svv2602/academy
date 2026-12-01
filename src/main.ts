@@ -5,7 +5,7 @@ import { dropStaleDeletes, watchContext } from './core/contextloss';
 import { createRng } from './core/rng';
 import { loadSave } from './core/save';
 import { applyControls } from './core/tuning';
-import { startUpdater } from './core/update';
+import { startUpdater, type UpdateInfo } from './core/update';
 import { createWorldCache, mayDownload } from './core/worldcache';
 import { createQuality, createRenderer } from './core/renderer';
 import { setTaskRenderer } from './game/taskviews/diff-scene';
@@ -30,7 +30,7 @@ import { strings as parentStrings } from './s2/strings-parents';
 import { strings as pipStrings } from './s2/strings-pip';
 import { strings as taskStrings } from './s2/strings-tasks';
 import { strings as cpaStrings } from './game/tasks/strings-cpa';
-import { el, hideNotice, initStart, showNotice, showPack, showUpdate } from './ui/ui';
+import { bindUpdate, el, hideNotice, initStart, showNotice, showPack, showUpdate, showUpdateInfo } from './ui/ui';
 import { initSupplyRow } from './ui/supplies';
 import { initTuningPanel } from './ui/tuning';
 import { DEFAULT_WORLD, INSTALLED, WORLDS, nextWorlds } from './worlds';
@@ -106,6 +106,10 @@ el.play.addEventListener('click', () => { played = true; }, { once: true, captur
 const RENEWED = 'amw-renewed';
 const updater = startUpdater({ playing: () => played, hold: (on) => { (el.play as HTMLButtonElement).disabled = on; } });
 updater.onState(showUpdate);
+// The grown-up's button of the parents' section (the customer's word of 2026-12-01): "check" asks the site now, "update
+// now" switches a new version on by the adult's own hand - the section stores the game before it calls.
+updater.onInfo(showUpdateInfo);
+bindUpdate({ check: () => updater.check(), apply: () => { updater.apply(); } });
 
 // ---------- TECH-07: no WebGL2, no game ----------
 // Three.js 0.170 draws with WebGL2 only: without it the renderer below throws, and the page would stay on the loading
@@ -247,5 +251,8 @@ async function boot() {
   // The walkthrough of the cache (tools/worlds.mjs) reads the download and the cache through these.
   // The pack of the logic tasks: its state and the reason it is not here, and `ensure` to bring it now; `packCache` -
   // its own cache (the walkthrough without network brings its files through it, as it brings a world's).
-  if (debug) Object.assign((window as unknown as { __game: object }).__game, { worlds, update: updater, pack: packs, packCache });
+  // `update.pretend`: the parents' section shown as in the state given, with no new build published (the walkthrough
+  // measures the button and the view of every state in every size).
+  const pretend = (i: Partial<UpdateInfo>) => { const all = { ...updater.info(), can: true, ...i }; showUpdate(all.state); showUpdateInfo(all); };
+  if (debug) Object.assign((window as unknown as { __game: object }).__game, { worlds, update: { ...updater, pretend }, pack: packs, packCache });
 }

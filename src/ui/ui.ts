@@ -1,6 +1,7 @@
 import { HINTS, type HintsChoice, type Save } from '../core/save';
 import { CONTROL_IDS, CONTROL_STEPS, type ControlId, type ControlStep, type Controls } from '../core/tuning';
-import type { UpdateState } from '../core/update';
+import type { UpdateInfo, UpdateState } from '../core/update';
+import { updateDiag, updateWords } from './update-view';
 import { fromCode, hasBefore, loadCode, restoreBefore, toCode, type Refusal } from '../core/savecode';
 import { HINT, helpsOfWeek } from '../game/helpers';
 import type { PackState } from '../game/pack-load';
@@ -165,10 +166,28 @@ export function fanfare(title: Key, text: string, gemColor = '#7fe3ff'): Promise
 /** The free colours of the dress and the hair (R15): the start screen and the shop's fitting room (src/ui/shop.ts) show them. */
 /** TECH-13: the state of a new version for the version line of the parents' section (src/core/update.ts). */
 let updateState: UpdateState = 'none';
+const UPDATE_WORD: Record<Exclude<UpdateState, 'none'>, Key> = { downloading: 'p_upd_loading', ready: 'p_upd_ready', differs: 'p_upd_differs' };
+const updateWord = (s: UpdateState) => (s === 'none' ? '' : ` · ${t(UPDATE_WORD[s])}`);
 export function showUpdate(s: UpdateState) {
   updateState = s;
   const e = document.getElementById('pUpdate');
-  if (e) { e.dataset.state = s; e.textContent = s === 'none' ? '' : ` · ${t(s === 'ready' ? 'p_upd_ready' : 'p_upd_loading')}`; }
+  if (e) { e.dataset.state = s; e.textContent = updateWord(s); }
+}
+/**
+ * The grown-up's button of the update (TECH-13, the customer's word of 2026-12-01): what the updater knows
+ * (src/core/update.ts `UpdateInfo`) and what the button does with it - both come from the launch (src/main.ts). The
+ * button that opens the view stands in the title's line of the section; the view itself is drawn by `initBook`.
+ */
+let updateInfo: UpdateInfo | null = null;
+let updateDo: { check(): unknown; apply(): void } | null = null;
+let drawUpdate: (() => void) | null = null;
+export function bindUpdate(h: { check(): unknown; apply(): void }) { updateDo = h; }
+export function showUpdateInfo(i: UpdateInfo) {
+  updateInfo = i;
+  const b = document.getElementById('pUpd');
+  if (b) b.dataset.due = updateWords(i).due ? '1' : '0';
+  // the view is open: its words follow what the updater learns
+  if (document.getElementById('pUpdSay')) drawUpdate?.();
 }
 
 /**
@@ -300,8 +319,42 @@ export function initBook(save: Save, book: BookInfo, on: {
   };
 
   // TECH-13: a new version that downloads or waits for the next launch (src/core/update.ts) - a word for the grown-ups.
-  const updateLine = () => `<span id="pUpdate" data-state="${updateState}">${updateState === 'none' ? '' : ` · ${t(updateState === 'ready' ? 'p_upd_ready' : 'p_upd_loading')}`}</span>`;
+  const updateLine = () => `<span id="pUpdate" data-state="${updateState}">${updateWord(updateState)}</span>`;
+  // The button that opens the view "update": in the title's line, where every layout of the section has room (the
+  // section itself has none: a phone fills it to the last line). Only in the section's first view, and only where a
+  // new version can be asked for at all (no service worker on the development server - no button).
+  const updateButton = () => {
+    document.getElementById('pUpd')?.remove();
+    if (!updateInfo?.can) return;
+    const b = document.createElement('button');
+    b.id = 'pUpd'; b.textContent = '↻'; b.title = t('p_upd_title'); b.setAttribute('aria-label', t('p_upd_title'));
+    b.dataset.due = updateWords(updateInfo).due ? '1' : '0';
+    b.addEventListener('click', () => { renderUpdate(); void updateDo?.check(); });
+    $('pTitle').appendChild(b);
+  };
+  // another view took the section's place: the button of the first view goes with it
+  new MutationObserver(() => { if (!$('pBody').querySelector(':scope > .pskills')) document.getElementById('pUpd')?.remove(); }).observe($('pBody'), { childList: true });
+  // The view "update": the version, what the game knows of a new one and when it last asked, one button - "check" or,
+  // when a new version can be switched on, "update now" (the game stored first) - and the line of diagnosis.
+  const renderUpdate = () => {
+    const i = updateInfo;
+    if (!i) return;
+    const w = updateWords(i);
+    $('pBody').innerHTML = `<div class="pupdv"><p class="pupd-ver"><b>${t('p_upd_title')}</b> · ${t('p_version')}: ${__BUILD_DATE__} · ${__BUILD_COMMIT__}</p>
+      <p id="pUpdSay" data-state="${i.state}" data-result="${i.last?.result ?? ''}" data-checking="${i.checking ? 1 : 0}">${w.say}</p>
+      <button id="pUpdDo" data-action="${w.action}"${w.enabled ? '' : ' disabled'}>${w.label}</button>
+      <p id="pUpdDiag" class="pnote">${updateDiag(i)}</p>
+      <div class="pcfoot"><p class="pnote">${t('p_upd_note')}</p><button id="pUpdBack">${t('p_code_back')}</button></div></div>`;
+    $('pUpdDo').addEventListener('click', () => {
+      if (w.action === 'check') { void updateDo?.check(); return; }
+      on.change();                                  // the game is stored before the page goes
+      updateDo?.apply();
+    });
+    $('pUpdBack').addEventListener('click', renderParents);
+  };
+  drawUpdate = renderUpdate;
   const renderParents = () => {
+    updateButton();
     // the skills of Season 2 have their rows in the view of the subjects (renderSubjects): a phone held sideways has no room
     const first = shownSkills(save).filter((k) => !SEASON2_SKILLS.includes(k));
     $('pBody').innerHTML = `<div class="pskills">${skillTable(first.slice(0, 5))}<div class="pcol">${skillTable(first.slice(5))}<div class="prow pcoderow"><button id="pRep" class="prepbtn">${t('p_rep')}</button><button id="pCode" class="pcodebtn">${t('p_code')}</button><button id="pCtl" class="pctlbtn">${t('p_ctl')}</button><button id="pSubj" class="psubjbtn">${t('p2_subj')}</button></div></div></div>

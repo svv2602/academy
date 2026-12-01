@@ -5663,6 +5663,50 @@ try {
           if (!/^([0-9a-f]{4,40}|no-git)$/.test(ver.commit ?? '')) errors.push(`version: the commit number is "${ver.commit}"`);
           if (commit && ver.commit !== commit) errors.push(`version: the parents' section shows commit "${ver.commit}", but the sources are at "${commit}" (git rev-parse --short HEAD): the build is not of this commit`);
           console.log(`version: "${ver.text}"${commit ? `, the commit is that of the sources (${commit})` : ', E2E_COMMIT is not set: the commit was not compared'}`);
+          // ---- the update (TECH-13, the grown-up's button of 2026-12-01): the round button in the title's line and its
+          // view, measured in every state the updater can be in - shown by the walkthrough's lever (__game.update.pretend,
+          // ?debug only), no new build is published here (tools/update.mjs does that, with real workers) ----
+          {
+            const upd = (what) => { throw new Error(`update button: ${what}`); };
+            const idle = () => page.waitForFunction(() => !__game.update.info().checking, null, { timeout: T(30000) }).catch(() => upd('a check of the site did not end')); /* clock: page-load */
+            if (!(await visible('#pUpd'))) upd('the parents\' section has no button of the update in the title\'s line');
+            await idle();
+            // a new version waits: the button is marked, the version line says so; the section measured with both
+            await g(() => __game.update.pretend({ state: 'ready', waiting: true }));
+            await calm();
+            const due = await g(() => ({ mark: document.querySelector('#pUpd')?.dataset.due, line: document.querySelector('#pUpdate')?.dataset.state }));
+            if (due.mark !== '1' || due.line !== 'ready') upd(`a new version waits: the button's mark is "${due.mark}", the version line "${due.line}"`);
+            await shot('31-parents-update');
+            await page.click('#pUpd'); await calm();
+            if (!(await visible('#pUpdSay')) || !(await visible('#pUpdDo'))) upd('the button did not open the view of the update');
+            if (await visible('#pUpd')) upd('the button of the first view is still in the title\'s line of the view of the update');
+            await idle();               // the view asked the site as it opened (without network: "no network", nobody asked)
+            // every state: [name, what the updater would know, what the button does, whether it is held]
+            const STATES = [
+              ['latest', { state: 'none', checking: false, waiting: false, installing: false, last: { result: 'latest' } }, 'check', false],
+              ['failed', { state: 'none', checking: false, waiting: false, installing: false, last: { result: 'failed' } }, 'check', false],
+              ['checking', { state: 'none', checking: true, waiting: false, installing: false }, 'check', true],
+              ['downloading', { state: 'downloading', checking: false, waiting: false, installing: true, last: { result: 'found' } }, 'check', true],
+              ['ready', { state: 'ready', checking: false, waiting: true, installing: false, last: { result: 'found' } }, 'apply', false],
+              ['differs', { state: 'differs', checking: false, waiting: false, installing: false, served: 'index-OTHERBUILD.js', last: { result: 'latest' } }, 'apply', false],
+            ];
+            const seen = [];
+            for (const [name, info, action, held] of STATES) {
+              await g((i) => __game.update.pretend({ ...i, ...(i.last ? { last: { ...i.last, at: Date.now() } } : {}) }), info);
+              await calm();
+              const v = await g(() => { const e = document.querySelector('#pUpdSay'), b = document.querySelector('#pUpdDo');
+                return { text: (e?.textContent ?? '').trim(), action: b?.dataset.action, held: !!b?.disabled, label: (b?.textContent ?? '').trim(), diag: (document.querySelector('#pUpdDiag')?.textContent ?? '').trim() }; });
+              if (!v.text || !v.label || !v.diag) upd(`"${name}": the view says "${v.text}", its button "${v.label}", the diagnosis "${v.diag}"`);
+              if (v.action !== action || v.held !== held) upd(`"${name}": the button is "${v.label}" (${v.action}${v.held ? ', held' : ''}), expected ${action}${held ? ', held' : ''}`);
+              await shot(`31-update-${name}`);
+              seen.push(`${name} "${v.text}" [${v.label}${v.held ? ', held' : ''}]`);
+            }
+            // back to the section, the updater's own state shown again
+            await page.click('#pUpdBack'); await calm();
+            await g(() => __game.update.pretend({}));
+            if (!(await visible('#pUpd')) || !(await visible('#pVersion'))) upd('"back" did not return to the section with its button of the update');
+            console.log(`update button: in the title's line, marked while a version waits; its view: ${seen.join('; ')}`);
+          }
           // the pack of the logic tasks (LEARN-33): its line under the version says the state the loader is in
           {
             const pk = await g(() => { const e = document.querySelector('#pPack'); return { shown: e ? [e.dataset.state, e.textContent.trim()] : null, state: __game.pack?.state() ?? null, why: __game.pack?.why() ?? null }; });
