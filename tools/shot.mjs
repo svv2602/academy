@@ -942,15 +942,36 @@ try {
         // Without ?q= whatever Q is: the published game has none, and the CI plays Q=0 on swiftshader - where a frame
         // is slower than 50 ms and the meter must count it by its real time (TECH-16 meterTime: handed the game's time,
         // cut to 0.05 s, the lowering took 28 s at 7 fps and missed the 30 s below; 2026-11-20).
-        await p.addInitScript(() => { const raf = requestAnimationFrame.bind(window); window.requestAnimationFrame = (cb) => setTimeout(() => raf(cb), 40); });
+        // The page counts the seconds of its game's meter itself (no window.__game here): each frame adds its real time cut to
+        // 1 s, as meterTime does (src/core/quality.ts METER_GAP_S); frames of one timestamp add it once.
+        await p.addInitScript(() => {
+          const raf = requestAnimationFrame.bind(window), m = { s: 0, frames: 0, last: null };
+          Object.defineProperty(window, '__meterSeconds', { value: m });
+          window.requestAnimationFrame = (cb) => setTimeout(() => raf((t) => {
+            if (m.last !== null && t > m.last) { m.s += Math.min((t - m.last) / 1000, 1); m.frames++; }
+            if (m.last === null || t > m.last) m.last = t;
+            cb(t);
+          }), 40);
+        });
         await p.goto(url);
         await p.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
         await p.waitForTimeout(T(1500)); /* clock: no-debug */
         if (touch) {
+          // The limit is in the seconds of the game's meter, not of the wall: the lowering needs WARM_S + DOWN_SECONDS of
+          // them (4 + 5), and a frame longer than a second counts as one - on a slow runner (a frame of 2 s and more on
+          // swiftshader) 30 s of the wall were 12-15 frames, too few (CI 46546863360: sweet, world1, sky). The wall
+          // bounds only a page whose frames stopped altogether.
           const w0 = await p.evaluate(() => document.querySelector('#c').width);
-          const lowered = await p.waitForFunction((w) => document.querySelector('#c').width < w, w0, { timeout: T(30000) }) /* clock: no-debug */
-            .then(async () => { const w1 = await p.evaluate(() => document.querySelector('#c').width); console.log(`without ?debug: slow frames lowered the quality by itself (canvas ${w0} -> ${w1} px wide)`); return true; })
-            .catch(() => { errors.push(`without ?debug: slow frames did not lower the quality (the canvas stayed ${w0} px wide)`); return false; });
+          const m0 = await p.evaluate(() => ({ s: window.__meterSeconds.s, frames: window.__meterSeconds.frames }));
+          const t0 = Date.now(); /* clock: log-time */
+          const METER_S = 30;
+          await p.waitForFunction(([w, s0, max]) => document.querySelector('#c').width < w || window.__meterSeconds.s - s0 >= max, [w0, m0.s, METER_S],
+            { timeout: T(600000), polling: 250 }).catch(() => {}); /* clock: ceiling */
+          const end = await p.evaluate(() => ({ w: document.querySelector('#c').width, s: window.__meterSeconds.s, frames: window.__meterSeconds.frames }));
+          const took = `${(end.s - m0.s).toFixed(1)} s of the meter, ${end.frames - m0.frames} frames, ${((Date.now() - t0) / 1000).toFixed(0)} s of the wall`; /* clock: log-time */
+          const lowered = end.w < w0;
+          if (lowered) console.log(`without ?debug: slow frames lowered the quality by itself (canvas ${w0} -> ${end.w} px wide; ${took})`);
+          else errors.push(`without ?debug: slow frames did not lower the quality (the canvas stayed ${w0} px wide; ${took})`);
           // TECH-04: the lowered tier is remembered, so the next launch starts with it, not with the top one again.
           // Read as soon as the start button shows: the game's own fallback needs seconds of frames before it acts.
           if (lowered) {
