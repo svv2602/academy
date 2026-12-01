@@ -1544,7 +1544,7 @@ async function hubScenarios({ url, shots, fail: report }) {
         /** A session of addition played to its end: the dots seen over each task, the find `take` chosen on its card. */
         const session = async (take, what) => {
           const before = await p.g(() => ({ stars: __game.save.stars, tasks: __game.save.skills.add?.tasks ?? 0, answers: __game.save.answers?.add?.length ?? 0, stash: { ...__game.save.stash } }));
-          await p.g(() => { window.__boardDots = []; });
+          await p.g(() => { window.__boardDots = []; window.__boardTook = null; });
           await p.page.locator('#board [data-skill=add]').click({ force: true });
           await p.until((take) => {
             const shown = (i) => !document.getElementById(i).classList.contains('hidden');
@@ -1552,10 +1552,15 @@ async function hubScenarios({ url, shots, fail: report }) {
             if (d && window.__boardDots.at(-1) !== d.dataset.done) window.__boardDots.push(d.dataset.done);
             if (shown('fanfare')) document.getElementById('fanfareOk').click();
             else if (shown('task') && !document.getElementById('task').classList.contains('won')) __game.cheat();
-            else if (__game.hub.board().card.choosing.length) document.querySelector(`#board .bd-take[data-kind=${take}]`)?.click();
+            else if (__game.hub.board().card.choosing.length) {
+              // the kind asked for if the card offers it, else its first (the stash taken before changes the offer)
+              const c = __game.hub.board().card.choosing, k = c.includes(take) ? take : c[0];
+              window.__boardTook = k;
+              document.querySelector(`#board .bd-take[data-kind=${k}]`)?.click();
+            }
             return __game.hub.board().end === 'done' && !__game.busy && !shown('task') && __game.hub.board().chalk === 1;
           }, take, `keepsakes: the session of addition on the board (${what}) did not end`, 180000);
-          const after = await p.g(() => ({ stars: __game.save.stars, tasks: __game.save.skills.add.tasks, answers: __game.save.answers?.add?.length ?? 0, stash: { ...__game.save.stash }, train: __game.hub.board().train, picture: __game.hub.board().picture, dots: window.__boardDots }));
+          const after = await p.g(() => ({ stars: __game.save.stars, tasks: __game.save.skills.add.tasks, answers: __game.save.answers?.add?.length ?? 0, stash: { ...__game.save.stash }, train: __game.hub.board().train, picture: __game.hub.board().picture, dots: window.__boardDots, took: window.__boardTook }));
           return { before, after };
         };
         const take = earn.offer[0];
@@ -1563,7 +1568,7 @@ async function hubScenarios({ url, shots, fail: report }) {
         if (after.tasks !== before.tasks + 4 || after.answers !== Math.min(20, before.answers + 4) || after.stars !== before.stars + 1 || after.train?.paid !== 1 || after.train?.days !== 1)
           fail(`keepsakes: the session on the board: ${JSON.stringify(before)} -> ${JSON.stringify(after)}`);
         if (JSON.stringify(after.dots.slice(0, 4)) !== JSON.stringify(['0', '1', '2', '3'])) fail(`keepsakes: the dots over the board's tasks ${JSON.stringify(after.dots)}`);
-        if ((after.stash[take] ?? 0) !== (before.stash[take] ?? 0) + 2) fail(`keepsakes: the find taken on the board (${take}): ${JSON.stringify(before.stash)} -> ${JSON.stringify(after.stash)}`);
+        if (after.took !== take || (after.stash[take] ?? 0) !== (before.stash[take] ?? 0) + 2) fail(`keepsakes: the find taken on the board (${take}): ${JSON.stringify(before.stash)} -> ${JSON.stringify(after.stash)}`);
         if (after.train?.drawn !== 1 || after.picture.picture !== 'cat' || after.picture.strokes !== 1) fail(`keepsakes: the board's first stroke ${JSON.stringify(after)}`);
         await p.shot('hub-board-stroke.png');
         // the tenth stroke: the picture whole, two star dust
@@ -1572,7 +1577,8 @@ async function hubScenarios({ url, shots, fail: report }) {
         await p.g(() => __game.hub.board().open());
         await p.page.locator('#board .bd-skill').first().waitFor({ timeout: 10000 }).catch(() => fail('keepsakes: the board did not open again'));
         const whole = await session(take, 'the tenth stroke');
-        if (whole.after.train?.drawn !== 10 || whole.after.picture.strokes !== 10 || (whole.after.stash.stardust ?? 0) !== dust + 2) fail(`keepsakes: the board's picture whole ${JSON.stringify(whole.after)}`);
+        const k2 = whole.after.took;
+        if (!k2 || (whole.after.stash[k2] ?? 0) !== (whole.before.stash[k2] ?? 0) + 2 || whole.after.train?.drawn !== 10 || whole.after.picture.strokes !== 10 || (whole.after.stash.stardust ?? 0) !== dust + 2) fail(`keepsakes: the board's picture whole ${JSON.stringify(whole.after)}`);
         await p.shot('hub-board-whole.png');
         // two days in a row: yesterday's run goes on, the card says so
         await p.g(() => { const t = __game.save.train; t.days = 2; __game.hub.board().open(); });
@@ -1580,7 +1586,7 @@ async function hubScenarios({ url, shots, fail: report }) {
         await p.shot('hub-board-days.png');
         await p.page.locator('#boardClose').click({ force: true });
         if (await p.g(() => __game.busy || !document.getElementById('board').classList.contains('hidden'))) fail('keepsakes: the board closed, the game still stands');
-        told.push(`the magic board: ${card.skills.length} skills, earns ${earn.offer.join('/')}; addition - four tasks under the dots recorded (${before.tasks} -> ${after.tasks}), a star (${before.stars} -> ${after.stars}), ${take} +2, a stroke; the tenth - the cat whole, star dust +2; two days in a row shown`);
+        told.push(`the magic board: ${card.skills.length} skills, earns ${earn.offer.join('/')}; addition - four tasks under the dots recorded (${before.tasks} -> ${after.tasks}), a star (${before.stars} -> ${after.stars}), ${take} +2, a stroke; the tenth - ${k2} +2, the cat whole, star dust +2; two days in a row shown`);
       }
       await p.close();
     }

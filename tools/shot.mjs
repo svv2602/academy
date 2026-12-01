@@ -4637,6 +4637,16 @@ try {
             await freezer.send('Page.setWebLifecycleState', { state: 'active' }).catch(() => {});
             await freezer.detach().catch(() => {});
           }
+          // the offline walkthrough: the page woken from its freeze may be online again (navigator.onLine true, 2026-12-01 -
+          // the board's tasks asked for clips of the bank), and context.setOffline(true) once more does not change it:
+          // the network is cut for the page by a session of its own, kept to the end
+          if (networkOff && (await g(() => navigator.onLine))) {
+            const net = await page.context().newCDPSession(page);
+            await net.send('Network.enable');
+            await net.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+            if (await g(() => navigator.onLine)) fail('the offline walkthrough: the page of the game is online after its freeze');
+            told.push('offline again after the freeze');
+          }
         }
         console.log(`pip: ${told.join('; ')}`);
       }
@@ -4652,7 +4662,7 @@ try {
           await until((w) => __game.world === w && !__game.transitioning && !__game.busy, id, `she is not in "${id}"`, 90);
           if (await gameUntil(() => __game.flyoverPlayer?.active === true, null, 3)) { await g(() => __game.flyoverPlayer.skip()); await until(() => !__game.busy, null, 'not given back after the tour'); }
         };
-        const kept = await g(() => JSON.stringify({ world: __game.world, stash: __game.save.stash ?? null, train: __game.save.train ?? null, add: __game.save.skills.add, answers: __game.save.answers?.add ?? null, stars: __game.save.stars, pip: __game.save.pip }));
+        const kept = await g(() => JSON.stringify({ world: __game.world, stash: __game.save.stash ?? null, train: __game.save.train ?? null, add: __game.save.skills.add, answers: __game.save.answers?.add ?? null, pip: __game.save.pip }));
         let told = '';
         await holdAchDuring(async () => {
           // Pip met (no meeting over the board), a stash whose speed potion lacks a feather, no session yet today
@@ -4687,7 +4697,8 @@ try {
           const was = JSON.parse(k), s = __game.save;
           if (was.stash) s.stash = was.stash; else delete s.stash;
           if (was.train) s.train = was.train; else delete s.train;
-          s.skills.add = was.add; s.stars = was.stars; s.pip = was.pip;
+          // the session's star stays: stars never go down (LEARN-14, the watch of the stars)
+          s.skills.add = was.add; s.pip = was.pip;
           if (was.answers) s.answers.add = was.answers; else if (s.answers) delete s.answers.add;
           localStorage.setItem('amw-save', JSON.stringify(s));
         }, kept);
