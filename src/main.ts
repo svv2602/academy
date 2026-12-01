@@ -253,6 +253,10 @@ async function boot() {
   // its own cache (the walkthrough without network brings its files through it, as it brings a world's).
   // `update.pretend`: the parents' section shown as in the state given, with no new build published (the walkthrough
   // measures the button and the view of every state in every size).
-  const pretend = (i: Partial<UpdateInfo>) => { const all = { ...updater.info(), can: true, ...i }; showUpdate(all.state); showUpdateInfo(all); };
+  // (an asking pretended without its time is stamped with this moment)
+  const pretend = (i: Partial<Omit<UpdateInfo, 'last'>> & { last?: { result: NonNullable<UpdateInfo['last']>['result']; at?: number } | null }) => {
+    const all: UpdateInfo = { ...updater.info(), can: true, ...i, last: i.last === undefined ? updater.info().last : i.last && { at: Date.now(), ...i.last } };
+    showUpdate(all.state); showUpdateInfo(all);
+  };
   if (debug) Object.assign((window as unknown as { __game: object }).__game, { worlds, update: { ...updater, pretend }, pack: packs, packCache });
 }

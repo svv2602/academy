@@ -5692,7 +5692,7 @@ try {
             ];
             const seen = [];
             for (const [name, info, action, held] of STATES) {
-              await g((i) => __game.update.pretend({ ...i, ...(i.last ? { last: { ...i.last, at: Date.now() } } : {}) }), info);
+              await g((i) => __game.update.pretend(i), info);
               await calm();
               const v = await g(() => { const e = document.querySelector('#pUpdSay'), b = document.querySelector('#pUpdDo');
                 return { text: (e?.textContent ?? '').trim(), action: b?.dataset.action, held: !!b?.disabled, label: (b?.textContent ?? '').trim(), diag: (document.querySelector('#pUpdDiag')?.textContent ?? '').trim() }; });

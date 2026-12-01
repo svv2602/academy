@@ -66,7 +66,9 @@ function page(o: { bus?: ReturnType<typeof bus>; waiting?: FakeWorker | null; in
     seen: () => s.seen,
     online: () => s.online,
     onOnline: (f) => { back.push(f); },
-    ...(o.relaunchAfterMs === undefined ? {} : { relaunchAfterMs: o.relaunchAfterMs, idle: () => s.idle }),
+    // the game always knows whether its screen is free; whether a long absence is a launch is the setting alone
+    idle: () => s.idle,
+    ...(o.relaunchAfterMs === undefined ? {} : { relaunchAfterMs: o.relaunchAfterMs }),
   };
   const u = createUpdater(deps);
   const flush = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
