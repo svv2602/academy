@@ -4317,7 +4317,7 @@ try {
         console.log(`wide: each kind closed with its button (nothing recorded), then its question, three mistakes (the way said, nothing shown; the solution counted to the answer, nothing lit; the answer lit alone) and solved: ${told.join('; ')}; at the unicorn with addition on level 5 and a run of two: a kind in breadth, three wrong answers left the level and the run, then the usual example, then another kind in breadth`);
       }
       // ---- the logic tasks of the pack (LEARN-33; src/logic/, src/game/pack.ts): tools/shot-logic.mjs ----
-      if (has('logic')) await logicBlock({ page, g, gameFor, hintRan, shot, calm, checkQuestion, checkHint, tapOn, visible, why, controlsBack, framesDrawn, errors, mode, T });
+      if (has('logic')) await logicBlock({ page, g, gameFor, hintRan, shot, calm, checkQuestion, checkHint, tapOn, visible, why, controlsBack, framesDrawn, errors, mode, mute, T });
       // ---- «А складніше зможеш?» (LEARN-28; src/game/dare.ts, src/ui/dare.ts, src/game/dialogue.ts) ----
       // Addition on level 3 with its fast climb over, the unicorn's game played again and solved cleanly: the unicorn
       // asks, with its line in the bubble, and a card comes with two buttons at least 44 px high. «Іншим разом»: the

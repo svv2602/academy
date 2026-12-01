@@ -3,21 +3,27 @@
  * (`lh1_*` the way, `lh2_*` the solution together); the third rung is the shared `h3_show`. They come with the pack
  * (src/logic/index.ts) and join the shared table when the pack does (src/game/pack.ts `joinPack`).
  *
- * The questions do not begin with `t_`: the rule `t_*` of src/worlds/fairy/voices.ts would have them recorded in the
- * voices of the characters too, and they are said in the cat's voice alone (the customer's word of 2026-12-01).
+ * She reads them herself: the cat says one of three lines of the pack in their place (`READ`), the text is in the bubble.
+ *
+ * No key begins with `t_`: the rule `t_*` of src/worlds/fairy/voices.ts would have a spoken line recorded in the voices
+ * of the characters too, and the pack's lines are said in the cat's voice alone (the customer's word of 2026-12-01).
  *
  * Only `import type` here, like a world's strings.ts (tools/sync_phrases.mjs loads this file in Node). Every line has
  * both texts, Ukrainian and Russian: `ru` has exactly the keys of `uk`.
  *
- * NOT RECORDED YET: `spoken` is empty until the lines are recorded (paid; by the lead's word within the customer's
- * limit) - a line listed there must have its clip (npm test). Until then the cat's voice has no clip of them, and the
- * list of lines to record (tools/sync_phrases.mjs, tools/parts.mjs) does not know this table: its clips are to lie in
- * the pack's own folder, which those tools learn together with the recording.
+ * NOT RECORDED YET: `spoken` is empty until the three lines are recorded (paid; by the lead's word within the
+ * customer's limit) - a line listed there must have its clip (npm test). Until then the cat's voice has no clip of
+ * them. Once listed, tools/sync_phrases.mjs finds this module by the words `satisfies PackStrings` (tools/parts.mjs) and
+ * tools/gen_voice.py records them into the pack's own folder, worlds-data/logic/voice/logic/.
  */
 import type { VoiceStyle } from '../ui/strings';
 import type { PackStrings } from '../game/pack';
 
 const uk = {
+  // what the cat says aloud (`READ` below): the task and its hints are read off the bubble
+  lq_read: 'Прочитай та виконай завдання.',
+  lh_read: 'Ось підказка. Прочитай її.',
+  lh_watch: 'Дивись, я покажу.',
   lq_row_gap: 'Чого бракує в ряду?',
   lq_row_err: 'У ряду є помилка. Знайди її!',
   lq_fig_tri: 'Скільки всього трикутників на малюнку?',
@@ -44,6 +50,9 @@ const uk = {
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
 const ru: Record<keyof typeof uk, string> = {
+  lq_read: 'Прочитай и выполни задание.',
+  lh_read: 'Вот подсказка. Прочитай её.',
+  lh_watch: 'Смотри, я покажу.',
   lq_row_gap: 'Чего не хватает в ряду?',
   lq_row_err: 'В ряду есть ошибка. Найди её!',
   lq_fig_tri: 'Сколько всего треугольников на рисунке?',
@@ -69,5 +78,18 @@ const ru: Record<keyof typeof uk, string> = {
 };
 
 const spoken = {} satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;
+
+/**
+ * The lines she reads herself (the customer's word of 2026-12-01: «может реплики свести к минимуму, например
+ * "прочитай та виконай завдання:"»): the bubble shows the line, and the cat says in its place the line it stands under
+ * here - one for every question, one for every way (rung 1), one for every solution shown together (rung 2). So the
+ * pack has three lines to record whatever its kinds ask, and a text here changes with no new recording. The lines of
+ * the kinds that the core already has a clip for (`t_pattern`, `h_pattern`, `h_count`, `h3_show`...) are said as they are.
+ */
+export const READ = {
+  lq_read: ['lq_row_gap', 'lq_row_err', 'lq_fig_tri', 'lq_fig_sq', 'lq_fig_rect', 'lq_matrix', 'lq_latin', 'lq_sticks_take', 'lq_sticks_add', 'lq_sticks_move', 'lq_sticks_eq'],
+  lh_read: ['lh1_seq', 'lh1_fig', 'lh1_matrix', 'lh1_latin', 'lh1_sticks_sq', 'lh1_sticks_eq'],
+  lh_watch: ['lh2_seq', 'lh2_matrix', 'lh2_latin', 'lh2_sticks_sq', 'lh2_sticks_eq'],
+} satisfies Partial<Record<keyof typeof uk, readonly (keyof typeof uk)[]>>;
 
 export const strings = { id: 'logic', table: { uk, ru }, spoken } satisfies PackStrings;

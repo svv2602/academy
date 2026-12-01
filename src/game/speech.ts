@@ -26,7 +26,8 @@ export interface Speech {
    */
   ask(key: BankKey, general: SpokenKey, pri: Priority, speaker?: string): Spoken;
   muted(): boolean;
-  hintLine(key: SpokenKey): Spoken;
+  /** A hint said with its subtitle; `text`: what the bubble shows in the place of the line's own text (a line read off it). */
+  hintLine(key: SpokenKey, text?: string): Spoken;
   /**
    * The question of a task asked in English (./tasks/types.ts `ScreenAsk`): its text in the bubble, its English clips
    * said by the voice of English; the cat's voice and the synthesizer never get its text (it has no clip). A tap on the
@@ -68,7 +69,7 @@ export function createSpeech(): Speech {
       caption(fromBank ? { key, general, pri, hold: 0, speaker, text: bank.table[lang][key] } : { key: general, pri, hold: 0, speaker });
     });
   const muted = () => volume.voice === 0;
-  const hintLine = (key: SpokenKey) => (muted() ? say(key, voiceText(key), 'task') : line(key, 'task'));
+  const hintLine = (key: SpokenKey, text?: string) => (muted() ? say(key, voiceText(key), 'task') : line(key, 'task', 0, undefined, text));
   const screen = (ask: ScreenAsk, speaker = '📖') => {
     shown = null;
     bubble(ask.key, 0, speaker);

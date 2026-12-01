@@ -27,9 +27,22 @@ export type PackStrings = PartStrings;
  * names of its recorded clips (src/logic/clips.json, written by tools/gen_voice.py; the clips lie in voice/<id>/, `id`
  * being the id of its texts, and come with the pack).
  */
-export interface Pack { kinds: Partial<Record<LogicType, PackKind>>; css: string; strings: PackStrings; clips: readonly string[] }
+export interface Pack {
+  kinds: Partial<Record<LogicType, PackKind>>; css: string; strings: PackStrings; clips: readonly string[];
+  /**
+   * The lines she reads off the bubble: a spoken line of the pack -> the lines it is said in the place of (the
+   * customer's word of 2026-12-01: one «Прочитай та виконай завдання» for every question). See `packReads`.
+   */
+  read: Readonly<Record<string, readonly string[]>>;
+}
 
 const kinds = new Map<string, PackKind>();
+const readBy = new Map<string, string>();
+/**
+ * The line the cat says in the place of line `key` of the pack, which she reads herself: the bubble shows `key`, the
+ * voice says this one (src/game/context.ts `hooksFor`). Undefined for every line that is said as it is.
+ */
+export const packReads = (key: string): string | undefined => readBy.get(key);
 let joined = false;
 
 /** Whether tasks of `type` can be given now: the pack is here and has the kind. */
@@ -47,6 +60,7 @@ export function joinPack(pack: Pack): () => void {
     joined = true;
     addStrings(pack.strings, false);
     packClips(pack.strings.id, pack.clips);
+    for (const [said, lines] of Object.entries(pack.read)) for (const k of lines) readBy.set(k, said);
     if (typeof document !== 'undefined' && pack.css) { const s = document.createElement('style'); s.id = 'pack-logic'; s.textContent = pack.css; document.head.appendChild(s); }
   }
   for (const [type, kind] of Object.entries(pack.kinds)) if (isLogicType(type) && kind) kinds.set(type, kind);

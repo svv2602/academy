@@ -6,19 +6,22 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const said: string[] = [];
 const bubbles: (string | null)[] = [];
+/** The text each bubble was given in the place of its line's own (undefined: the line's own text). */
+const texts: (string | undefined)[] = [];
+const voice = { voice: 1 };
 vi.mock('../core/audio', () => ({
   say: (key: string) => { said.push(key); return Promise.resolve(); },
-  speaking: () => false, willSay: () => true, volume: { voice: 1 },
+  speaking: () => false, willSay: () => true, volume: voice,
 }));
 vi.mock('../core/voice', () => ({ sayBank: () => Promise.resolve() }));
 const english: [string, string][] = [];
-vi.mock('../ui/ui', () => ({ bubble: (key: string | null) => { bubbles.push(key); }, bubbleEnglish: (text: string, sub: string) => { english.push([text, sub]); } }));
+vi.mock('../ui/ui', () => ({ bubble: (key: string | null, _hold?: number, _speaker?: string, text?: string) => { bubbles.push(key); texts.push(text); }, bubbleEnglish: (text: string, sub: string) => { english.push([text, sub]); } }));
 
 const { createSpeech } = await import('./speech');
 const { setEnVoice } = await import('../s2/types');
 const { strings } = await import('../s2/strings-tasks');
 
-afterEach(() => { said.length = 0; bubbles.length = 0; english.length = 0; setEnVoice(null); });
+afterEach(() => { said.length = 0; bubbles.length = 0; texts.length = 0; english.length = 0; voice.voice = 1; setEnVoice(null); });
 
 describe('a question on the screen only (ScreenAsk)', () => {
   it('shows its text, says its English clips, and gives the cat\'s voice nothing', async () => {
@@ -62,5 +65,37 @@ describe('a line of Pip (speech.english, Season 2 part G)', () => {
     heard.forEach((id, i) => { if (i) expect(id).not.toBe(heard[i - 1]); });
     const texts: Record<string, string> = { pip_yes_1: 'Yes! Well done!', pip_yes_2: 'Great!', pip_yes_3: "You're so clever!" };
     expect(english.map(([t]) => t)).toEqual(heard.map((id) => texts[id]));
+  });
+});
+
+// LEARN-33 (the customer's word of 2026-12-01): a question or a hint of the pack of the logic tasks is read off the
+// bubble - the voice says one short line of the pack, the bubble shows the text of the task (src/game/context.ts
+// `hooksFor` hands the text in).
+describe('a line read off the bubble (the text of another line under the voice of this one)', () => {
+  it('the voice says the line, the bubble shows the text given; a tap on the bubble says the same line under the same text', () => {
+    const sp = createSpeech();
+    void sp.line('npc_next', 'task', 0, '🦊', 'Яка картинка має стояти в порожній клітинці?');
+    expect(said).toEqual(['npc_next']);
+    expect([bubbles, texts]).toEqual([['npc_next'], ['Яка картинка має стояти в порожній клітинці?']]);
+    expect(sp.shown).toMatchObject({ key: 'npc_next', text: 'Яка картинка має стояти в порожній клітинці?', speaker: '🦊' });
+    sp.repeat();
+    expect(said).toEqual(['npc_next', 'npc_next']);
+    expect(texts).toEqual(['Яка картинка має стояти в порожній клітинці?', 'Яка картинка має стояти в порожній клітинці?']);
+  });
+
+  it('a hint with the voice on: said, its text in the bubble; a hint with no text given shows its own', () => {
+    const sp = createSpeech();
+    void sp.hintLine('h3_show', 'Подивись, на скільки змінюється число.');
+    void sp.hintLine('h3_show');
+    expect(said).toEqual(['h3_show', 'h3_show']);
+    expect([bubbles, texts]).toEqual([['h3_show', 'h3_show'], ['Подивись, на скільки змінюється число.', undefined]]);
+  });
+
+  it('with the voice turned off a hint leaves the bubble to the question, whatever text it has (VOICE-09)', () => {
+    voice.voice = 0;
+    const sp = createSpeech();
+    void sp.hintLine('h3_show', 'Подивись, на скільки змінюється число.');
+    expect(said).toEqual(['h3_show']);
+    expect(bubbles).toEqual([]);
   });
 });

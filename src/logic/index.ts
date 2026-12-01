@@ -16,7 +16,7 @@ import { latin } from './latin';
 import { latinShow } from './latin.show';
 import { sticks } from './sticks';
 import { sticksShow } from './sticks.show';
-import { strings } from './strings-logic';
+import { READ, strings } from './strings-logic';
 import css from './logic.css?inline';
 import CLIPS from './clips.json';
 
@@ -32,4 +32,5 @@ export const pack: Pack = {
   css,
   strings,
   clips: CLIPS,
+  read: READ,
 };

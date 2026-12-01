@@ -18,11 +18,18 @@
 //   the pack, then another kind, then the usual row (two times of three); a clean solve is a step of the kind's stage
 //   in the save, three wrong answers none; the level and the run of the skill stay.
 
-/** The questions of the kinds: what the bubble may hold while a task of the kind waits for its answer. */
-export const LOGIC_QUESTIONS = {
-  seq: ['t_pattern', 'lq_row_gap', 'lq_row_err'], rowfix: ['lq_row_gap', 'lq_row_err'], figcount: ['lq_fig_tri', 'lq_fig_sq', 'lq_fig_rect'],
-  matrix: ['lq_matrix'], latin: ['lq_latin'], sticks: ['lq_sticks_take', 'lq_sticks_add', 'lq_sticks_move', 'lq_sticks_eq'],
-};
+/**
+ * The questions of the kinds: the line the bubble holds while a task of the kind waits for its answer. She reads the
+ * tasks of the pack herself (the customer's word of 2026-12-01): the cat says `lq_read`, «Прочитай та виконай
+ * завдання», and the bubble shows the text of the task under it - which text, the block checks against the pack's own
+ * table (`asks` below). A number row to go on is asked by the installation's recorded question.
+ */
+export const LOGIC_QUESTIONS = { seq: ['t_pattern', 'lq_read'], rowfix: ['lq_read'], figcount: ['lq_read'], matrix: ['lq_read'], latin: ['lq_read'], sticks: ['lq_read'] };
+/** The lines of rungs 1 and 2 by the show, as the bubble shows them; null - a recorded line of the installation, said as it is. */
+const HINT_LINES = { seq: ['lh1_seq', 'lh2_seq'], rowfix: [null, null], figcount: ['lh1_fig', null], matrix: ['lh1_matrix', 'lh2_matrix'], latin: ['lh1_latin', 'lh2_latin'],
+  sq: ['lh1_sticks_sq', 'lh2_sticks_sq'], eq: ['lh1_sticks_eq', 'lh2_sticks_eq'] };
+/** The line the cat says in the place of a line she reads: by the rung. */
+const SAID = ['lh_read', 'lh_watch'];
 /** What gives an answer of these kinds away: after the first mistake none of it may be on screen. */
 export const LOGIC_GIVEAWAY = ['#taskStage .arc', '#taskStage.units', '#taskStage .lg-area.on', '#taskStage .lg-pic em', '#taskStage .lg-cell.line', '#taskStage .lg-lc.aim',
   '#taskStage .lg-lc.line', '#task .used', '#taskStage .lg-count', '#taskStage .lg-keep', '#taskStage .lg-aim', '#taskStage .lg-swap', '#taskStage .was', '#taskStage .will', '#task .pulse'].join(', ');
@@ -34,7 +41,10 @@ const QUICK = [['seq', 5], ['rowfix', 4], ['figcount', 5], ['matrix', 1], ['matr
 
 // ---------- run in the page: the task read off the screen and worked out again ----------
 
-/** What the panel shows: `out` - what is wrong with the task, `text` - the task in a line, `show` - which show it is. */
+/**
+ * What the panel shows: `out` - what is wrong with the task, `text` - the task in a line, `show` - which show it is,
+ * `ask` - the line that asks it (the text the bubble is to show).
+ */
 function readTask(type) {
   const all = (s) => [...document.querySelectorAll(s)], out = [];
   const TOP = 20, diffs = (r) => r.slice(1).map((v, i) => v - r[i]);
@@ -53,14 +63,14 @@ function readTask(type) {
       for (let at = 0; at < row.length; at++) for (let v = 0; v <= TOP; v++) { if (v === row[at]) continue; const r = [...row]; r[at] = v; if (constant(r) || growing(r)) ways.push(`${at}:${v}`); }
       if (ways.length !== 1) out.push(`the row ${row.join(' ')} can be mended ${ways.length} ways (${ways.join(', ')}), one expected`);
       if (options.length) out.push('a row with a wrong number shows answers to choose from');
-      return { out, text: `wrong number in ${row.join(' ')}`, show: 'seq', answer: ways[0] ?? '' };
+      return { out, text: `wrong number in ${row.join(' ')}`, show: 'seq', answer: ways[0] ?? '', ask: 'lq_row_err' };
     }
     const at = row.indexOf(null);
     if (row.filter((v) => v === null).length !== 1) out.push(`the row has ${row.filter((v) => v === null).length} empty places: ${row.join(' ')}`);
     const fit = options.filter((v) => { const r = [...row]; r[at] = v; return anyRule(r); });
     if (options.length !== 4 || new Set(options).size !== 4) out.push(`the answers are ${options.join(', ')}, four different ones expected`);
     if (fit.length !== 1) out.push(`of the answers ${options.join(', ')} ${fit.length} make a row of ${row.map((v) => v ?? '?').join(' ')} (${fit.join(', ')}), one expected`);
-    return { out, text: row.map((v) => v ?? '?').join(' '), show: 'seq', answer: String(fit[0] ?? '') };
+    return { out, text: row.map((v) => v ?? '?').join(' '), show: 'seq', answer: String(fit[0] ?? ''), ask: at === row.length - 1 ? 't_pattern' : 'lq_row_gap' };
   }
   const unitOf = (seq) => { for (let p = 1; p <= 4 && seq.length >= 2 * p + 1; p++) if (seq.every((v, i) => i < p || v === seq[i - p])) return p; return 0; };
   const regular = (row) => unitOf(row.map((k) => k.split(' ')[0])) > 0 && unitOf(row.map((k) => k.split(' ')[1])) > 0;
@@ -73,13 +83,13 @@ function readTask(type) {
       const ways = [];
       for (let at = 0; at < row.length; at++) for (const f of FIGS) if (f !== row[at] && regular(row.map((k, i) => (i === at ? f : k)))) ways.push(`${at}:${f}`);
       if (ways.length !== 1) out.push(`the row can be mended ${ways.length} ways (${ways.join(', ')}), one expected`);
-      return { out, text: `wrong figure in ${row.join(', ')}`, show: 'rowfix', answer: ways[0] ?? '' };
+      return { out, text: `wrong figure in ${row.join(', ')}`, show: 'rowfix', answer: ways[0] ?? '', ask: 'lq_row_err' };
     }
     const at = row.indexOf('');
     const fit = options.filter((f) => regular(row.map((k, i) => (i === at ? f : k))));
     if (options.length !== 3 || new Set(options).size !== 3) out.push(`the answers are ${options.join(', ')}, three different ones expected`);
     if (fit.length !== 1) out.push(`${fit.length} of the answers make the row repeat (${fit.join(', ')}), one expected`);
-    return { out, text: row.map((k) => k || '?').join(', '), show: 'rowfix', answer: fit[0] ?? '' };
+    return { out, text: row.map((k) => k || '?').join(', '), show: 'rowfix', answer: fit[0] ?? '', ask: 'lq_row_gap' };
   }
   if (type === 'figcount') {
     const svg = document.querySelector('#taskStage svg'), lines = JSON.parse(svg.dataset.lines), ask = svg.dataset.ask, EPS = 1e-9;
@@ -111,7 +121,7 @@ function readTask(type) {
     const options = all('#taskOpts .opt').map((b) => Number(b.textContent));
     if (options.length !== 4 || options.filter((v) => v === n).length !== 1) out.push(`the picture holds ${n} (${ask}), the answers are ${options.join(', ')}`);
     if (svg.querySelectorAll('polygon').length !== n) out.push(`the hint has ${svg.querySelectorAll('polygon').length} figures to fill, the picture holds ${n}`);
-    return { out, text: `${svg.dataset.family} ${ask}: ${n}`, show: 'figcount', answer: String(n) };
+    return { out, text: `${svg.dataset.family} ${ask}: ${n}`, show: 'figcount', answer: String(n), ask: `lq_fig_${ask}` };
   }
   if (type === 'matrix') {
     const cells = all('#taskStage .lg-cell').map((c) => c.dataset.cell ?? ''), size = Math.round(Math.sqrt(cells.length)), at = cells.indexOf('');
@@ -128,7 +138,7 @@ function readTask(type) {
     if (cells.filter((k) => k === '').length !== 1) out.push('the table has not one empty cell');
     if (options.length !== 4 || new Set(options).size !== 4) out.push(`the pictures to choose from: ${options.join(' | ')}`);
     if (fit.length !== 1) out.push(`${fit.length} of the pictures fit both rules (${fit.join(' | ')}), one expected`);
-    return { out, text: `${size}x${size}, the empty cell ${at}`, show: 'matrix', answer: fit[0] ?? '' };
+    return { out, text: `${size}x${size}, the empty cell ${at}`, show: 'matrix', answer: fit[0] ?? '', ask: 'lq_matrix' };
   }
   if (type === 'latin') {
     const cells = all('#taskStage .lg-lc').map((c) => c.textContent), n = Math.round(Math.sqrt(cells.length)), pics = all('#taskOpts .opt').map((b) => b.textContent);
@@ -140,7 +150,7 @@ function readTask(type) {
     if (!sound(given)) out.push('a picture comes twice in a row or a column of the given cells');
     const count = fillings(given);
     if (count !== 1) out.push(`the square has ${count >= 2 ? 'more than one solution' : 'no solution'}`);
-    return { out, text: `${n}x${n}, ${given.filter((v) => v === null).length} empty`, show: 'latin', answer: '' };
+    return { out, text: `${n}x${n}, ${given.filter((v) => v === null).length} empty`, show: 'latin', answer: '', ask: 'lq_latin' };
   }
   // the sticks
   const field = document.querySelector('#taskStage .lg-field'), d = field.dataset, on = new Set(all('#taskStage .lg-nest.on').map((x) => x.dataset.slot));
@@ -159,7 +169,7 @@ function readTask(type) {
     if (want !== Number(d.want) || want === squares || want < 1) out.push(`${want} squares are asked for (${squares} now)`);
     if (all('.lg-moves i').length !== Number(d.n)) out.push(`${all('.lg-moves i').length} marks for ${d.n} stick(s)`);
     if (all('#taskStage .lg-tint').length !== squares) out.push(`${all('#taskStage .lg-tint').length} squares are tinted of ${squares}`);
-    return { out, text: `${d.mode} ${d.n} on ${cols}x${rows}: ${squares} -> ${want}`, show: 'sq', answer: '' };
+    return { out, text: `${d.mode} ${d.n} on ${cols}x${rows}: ${squares} -> ${want}`, show: 'sq', answer: '', ask: `lq_sticks_${d.mode}` };
   }
   const SHAPES = { abcdef: 0, bc: 1, abdeg: 2, abcdg: 3, bcfg: 4, acdfg: 5, acdefg: 6, abc: 7, abcdefg: 8, abcdfg: 9 };
   const digits = [0, 1, 2].map((i) => SHAPES[[...'abcdefg'].filter((s) => on.has(`${i}${s}`)).join('')]), plus = on.has('op');
@@ -167,7 +177,7 @@ function readTask(type) {
   else if ((plus ? digits[0] + digits[1] : digits[0] - digits[1]) === digits[2]) out.push(`the equality ${digits[0]} ${plus ? '+' : '-'} ${digits[1]} = ${digits[2]} is true at the start`);
   if (all('#taskStage .lg-sample .lg-digit').length !== 10) out.push('the sample of the digits is not ten digits');
   if (all('#taskStage .lg-nest').length !== 22) out.push(`the equality has ${all('#taskStage .lg-nest').length} nests, 22 expected`);
-  return { out, text: `${digits[0]} ${plus ? '+' : '-'} ${digits[1]} = ${digits[2]}`, show: 'eq', answer: '' };
+  return { out, text: `${digits[0]} ${plus ? '+' : '-'} ${digits[1]} = ${digits[2]}`, show: 'eq', answer: '', ask: 'lq_sticks_eq' };
 }
 
 /** The touches `__game.cheat()` would make, learnt with every one of them swallowed: nothing of the task changes. */
@@ -199,25 +209,45 @@ function mistakeIn(show) {
     const d = document.querySelector('#taskStage .lg-field').dataset, nests = all('#taskStage .lg-nest'), id = (e) => e.dataset.slot;
     const way = seen.map((t) => nests.find((b) => b === t || b.contains(t))).filter(Boolean).map(id), on = nests.filter((b) => b.classList.contains('on')).map(id);
     const empty = nests.map(id).filter((s) => !on.includes(s));
-    // a layout as many moves away as the right one, but another: the last touch of the way goes elsewhere
-    if (d.mode === 'take') {
-      // sticks the right way keeps: taken instead, the layout has a loose stick or another number of squares
-      const keep = on.filter((s) => !way.includes(s));
-      const taps = [...way.slice(0, -1), keep[0]];
-      if (taps.some((s) => s === undefined)) return 'no other stick to take';
-      for (const s of taps) tap(nests.find((b) => id(b) === s));
-      return '';
+    // Whether a layout answers the task, worked out here: the squares asked for with no stick left over, or a true
+    // equality of three digits. Any such layout is taken as right, so a mistake is a layout this says no to.
+    const SHAPES = { abcdef: 0, bc: 1, abdeg: 2, abcdg: 3, bcfg: 4, acdfg: 5, acdefg: 6, abc: 7, abcdefg: 8, abcdfg: 9 };
+    const right = (set) => {
+      if (show === 'eq') {
+        const n = [0, 1, 2].map((i) => SHAPES[[...'abcdefg'].filter((g) => set.has(`${i}${g}`)).join('')]);
+        return n.every((v) => v !== undefined) && (set.has('op') ? n[0] + n[1] : n[0] - n[1]) === n[2];
+      }
+      const cols = Number(d.cols), rows = Number(d.rows), used = new Set();
+      let squares = 0;
+      for (let k = 1; k <= Math.min(cols, rows); k++) for (let y = 0; y + k <= rows; y++) for (let x = 0; x + k <= cols; x++) {
+        const sides = [];
+        for (let i = 0; i < k; i++) sides.push(`h${x + i}.${y}`, `h${x + i}.${y + k}`, `v${x}.${y + i}`, `v${x + k}.${y + i}`);
+        if (sides.every((q) => set.has(q))) { squares++; sides.forEach((q) => used.add(q)); }
+      }
+      return squares === Number(d.want) && [...set].every((q) => used.has(q));
+    };
+    // As many moves as the right way, the last of them another one: every such way is tried here until one ends in a
+    // layout that does not answer the task.
+    const ways = [];
+    if (d.mode === 'take') for (const o of on) { if (!way.includes(o)) ways.push([...way.slice(0, -1), o]); }
+    else if (d.mode === 'add') for (const e of empty) { if (!way.includes(e)) ways.push([...way.slice(0, -1), e]); }
+    else {
+      // "move": the touches go in pairs, a stick and the nest it goes to
+      const from = way.filter((_, i) => i % 2 === 0), to = way.filter((_, i) => i % 2 === 1);
+      for (const e of empty) if (!to.includes(e)) ways.push([...way.slice(0, -1), e]);                               // the last stick to another nest
+      for (const o of on) if (!from.includes(o)) ways.push([...way.slice(0, -2), o, way.at(-1)]);                    // another stick to the last nest
     }
-    if (d.mode === 'add') {
-      const other = empty.find((s) => !way.includes(s)), taps = [...way.slice(0, -1), other];
-      if (other === undefined) return 'no other nest to put a stick in';
-      for (const s of taps) tap(nests.find((b) => id(b) === s));
-      return '';
-    }
-    // "move": the last stick of the way goes to a nest the way does not use
-    const other = empty.find((s) => !way.includes(s)), taps = [...way.slice(0, -1), other];
-    if (other === undefined) return 'no other nest to move a stick to';
-    for (const s of taps) tap(nests.find((b) => id(b) === s));
+    const after = (taps) => {
+      const set = new Set(on);
+      if (d.mode === 'take') taps.forEach((q) => set.delete(q));
+      else if (d.mode === 'add') taps.forEach((q) => set.add(q));
+      else taps.forEach((q, i) => (i % 2 === 0 ? set.delete(q) : set.add(q)));
+      return set;
+    };
+    if (!right(after(way))) return `the way the game solves it (${way.join(' ')}) does not answer the task as this scenario counts it`;
+    const taps = ways.find((w) => !right(after(w)));
+    if (!taps) return `no wrong way of ${way.length} touch(es) to make (${ways.length} tried)`;
+    for (const q of taps) tap(nests.find((b) => id(b) === q));
     return '';
   }
   // one touch answers: an answer to choose from, or a place of the row itself
@@ -231,8 +261,28 @@ function mistakeIn(show) {
 // ---------- the block ----------
 
 export async function logicBlock(x) {
-  const { page, g, gameFor, hintRan, shot, calm, checkQuestion, checkHint, tapOn, visible, why, controlsBack, framesDrawn, errors, mode, T } = x;
+  const { page, g, gameFor, hintRan, shot, calm, checkQuestion, checkHint, tapOn, visible, why, controlsBack, framesDrawn, errors, mode, mute, T } = x;
   const fail = (what) => { throw new Error(`logic: ${what}`); };
+  // The pack's own texts (Node strips the types of the module, as for tools/sync_phrases.mjs): what the bubble is to show.
+  const { strings: { table: { uk: TEXTS } }, READ } = await import('../src/logic/strings-logic.ts');
+  const bubble = () => g(() => ({ shown: !document.querySelector('#bubble').classList.contains('hidden'), text: document.querySelector('#bubbleText').textContent.trim(), key: __game.line }));
+  /** The task is read off the bubble: under the cat's «Прочитай та виконай завдання» stands the text of this very task. */
+  const asks = async (name, read) => {
+    if (read.ask === 't_pattern') return;       // the installation's question, said as it is (checkQuestion)
+    const b = await bubble();
+    if (!READ.lq_read.includes(read.ask)) errors.push(`question: ${mode} task-${name}: "${read.ask}" is no line of the pack she reads`);
+    else if (b.key !== 'lq_read' || b.text !== TEXTS[read.ask]) errors.push(`question: ${mode} task-${name}: the bubble shows "${b.text}" under "${b.key}", not the text of the task "${TEXTS[read.ask]}" (${read.ask}) under lq_read`);
+  };
+  /**
+   * The hint of rung 1 or 2 is read off the bubble too: its text under the cat's line of the rung. Without the voice
+   * the bubble keeps the question (checkHint). A recorded line of the installation is said and shown as it is.
+   */
+  const hints = async (name, read, rung) => {
+    const line = HINT_LINES[read.show][rung - 1];
+    if (mute || !line) return;
+    const b = await bubble();
+    if (b.key !== SAID[rung - 1] || b.text !== TEXTS[line]) errors.push(`question: ${mode} hint${rung === 1 ? '1' : ''}-${name}: the bubble shows "${b.text}" under "${b.key}", not the hint "${TEXTS[line]}" (${line}) under ${SAID[rung - 1]}`);
+  };
   // the pack: brought by the game itself, as after "Play" (in the run without network it was brought before the network went off)
   const pack = await g(async () => (window.__game.pack ? [await window.__game.pack.ensure(), window.__game.pack.why()] : ['no __game.pack', null]));
   if (pack[0] !== 'ready') fail(`the pack of the logic tasks is not here: ${pack[0]}${pack[1] ? ` (${pack[1]})` : ''}`);
@@ -256,7 +306,7 @@ export async function logicBlock(x) {
     const drawn = await gameFor((sel) => !!document.querySelector(sel), SHOWS[read.show], 15).then(() => true, () => false);
     if (!drawn) errors.push(`hint: ${mode} hint-${name}: the solution was not shown after the second rung (no ${SHOWS[read.show]})`);
     if (await g(() => document.querySelectorAll('#task .pulse').length)) errors.push(`hint: ${mode} hint-${name}: the second rung already lights the answer (.pulse)`);
-    await shot(`hint-${name}`); await checkHint(type);
+    await shot(`hint-${name}`); await checkHint(type); await hints(name, read, 2);
     const worked = await gameFor(([show, answer]) => {
       const n = (s) => document.querySelectorAll(s).length;
       if (show === 'seq') return n('#taskStage .arc') >= n('#taskStage .lg-n') - 2;
@@ -296,16 +346,19 @@ export async function logicBlock(x) {
       if (await visible('#task')) fail(`${name}: closed with its button, the panel is still up`);
       await calm();
     }
+    const wayFirst = type === 'sticks' && stage === 4;
     await open(type, stage);
-    await calm(); await shot(`task-${name}`); await checkQuestion(type);
+    await calm(); await shot(`task-${name}`);
     const read = await g(readTask, type);
     if (read.out.length) fail(`${name}: ${read.out.join('; ')}`);
-    const wayFirst = type === 'sticks' && stage === 4;
+    // where the way is said beforehand it takes the bubble as soon as the question has been said: the question is
+    // checked there only without the voice (the bubble keeps it), and the way - below, once it has been said
+    if (!wayFirst || mute) { await checkQuestion(type); await asks(name, read); }
     if (wayFirst) {
       // her first equalities: the way is said after the question, with no mistake; it puts nothing on screen
       if (!(await hintRan('#taskStage[data-shown="1"]'))) fail(`${name}: the way was not said after the question`);
       await giveaway(name, 'after the way said beforehand');
-      await shot(`hint1-${name}`); await checkHint(type);
+      await shot(`hint1-${name}`); await checkHint(type); await hints(name, read, 1);
     }
     for (let k = 1; k <= 3; k++) {
       const wrong = await g(mistakeIn, read.show);
@@ -313,7 +366,7 @@ export async function logicBlock(x) {
       // the rung this mistake brings: its own, or the next one when the way was said beforehand
       const rung = Math.min(3, wayFirst ? k + 1 : k);
       if (!(await hintRan(`#taskStage[data-shown="${rung}"]`))) fail(`${name}: the hint of mistake ${k} (rung ${rung}) did not run its course`);
-      if (rung === 1) { await giveaway(name, 'after the first mistake'); await shot(`hint1-${name}`); await checkHint(type); }
+      if (rung === 1) { await giveaway(name, 'after the first mistake'); await shot(`hint1-${name}`); await checkHint(type); await hints(name, read, 1); }
       else if (rung === 2) await solutionShown(name, type, read);
       else await answerLit(name, read, k === (wayFirst ? 2 : 3));
     }
@@ -330,6 +383,7 @@ export async function logicBlock(x) {
     await calm(); await shot(`task-${name}`); await checkQuestion(type);
     const read = await g(readTask, type);
     if (read.out.length) fail(`${name}: ${read.out.join('; ')}`);
+    await asks(name, read);
     if (!(await g(rightTouches))) fail(`${name}: the game did not show which touch is right`);
     await g(() => __game.cheat());
     const r = await ended(name, 'solved');
@@ -388,5 +442,5 @@ export async function logicBlock(x) {
     // the skills and the stages as they were: the blocks after this one read the save of the piece
     await g(([was, fixed]) => { const [skills, stages] = JSON.parse(was); __game.save.skills = skills; if (stages) __game.save.stages = stages; else delete __game.save.stages; __game.save.fixed.pattern = fixed; }, [before, fixedBefore]);
   }
-  console.log(`logic: the pack is here; each kind closed with its button (nothing recorded), read off the page and worked out again, its question, three mistakes (the way said, nothing shown; the solution shown, nothing lit; the next right touch lit alone) and solved; the first equalities say their way beforehand; more stages opened and solved: ${told.join('; ')}`);
+  console.log(`logic: the pack is here; each kind closed with its button (nothing recorded), read off the page and worked out again, its question read off the bubble under the cat's one line, three mistakes (the way said, nothing shown; the solution shown, nothing lit; the next right touch lit alone) and solved; the first equalities say their way beforehand; more stages opened and solved: ${told.join('; ')}`);
 }
