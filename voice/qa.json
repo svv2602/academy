@@ -9481,5 +9481,29 @@
   "style": "warm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "board_pick": {
+  "text": "Молодець! Обери знахідку собі!",
+  "heard": "Молодець, обери знахідку собі.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "board_picture": {
+  "text": "Малюнок на дошці готовий! Ось тобі зоряний пил!",
+  "heard": "Малюнок на дошці готовий. Ось тобі зоряний пил.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "cauldron_board": {
+  "text": "Бракує знахідки? На чарівній дошці можна її заробити!",
+  "heard": "Бракує знахідки? На чарівній дошці можна її заробити.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

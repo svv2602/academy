@@ -13,3 +13,26 @@
 .bd-skill .ic { font-size: 28px; flex: 0 0 auto; }
 .bd-skill .nm { min-width: 0; overflow-wrap: anywhere; }
 @media (orientation: portrait) { .bd-skills { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* What a session may earn (LEARN-32): one line under the title, the finds as pictures with "+2". */
+.bd-earn { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; margin: 0 0 8px;
+  font: 700 18px/1.2 system-ui, sans-serif; color: #2f4a3c; }
+.bd-find { display: inline-flex; align-items: center; gap: 2px; font-size: 28px; line-height: 1; }
+.bd-find b { font: 800 16px/1 system-ui, sans-serif; color: #c07a12; }
+/* The card of the finds: three big buttons in a row, every size. */
+.bd-choose h2 { margin: 4px 8px 10px; }
+.bd-finds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.bd-take { display: grid; place-items: center; min-height: 88px; border-radius: 20px; background: #eef5ef; }
+.bd-take .bd-find { font-size: 44px; }
+.bd-take .bd-find b { font-size: 20px; }
+/* The dots of the session over the task card (●●○○): on its top edge, in the middle. */
+.bd-dots { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; padding: 5px 10px;
+  border-radius: 14px; background: #2f4a3c; box-shadow: 0 3px 0 #0002; pointer-events: none; }
+.bd-dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #f4f1e6; box-sizing: border-box; }
+.bd-dots i.on { background: #ffd447; border-color: #ffd447; }
+@media (max-height: 480px) {
+  .bd-card h2 { font-size: 22px; margin-bottom: 2px; } .bd-earn { margin-bottom: 4px; font-size: 16px; } .bd-find { font-size: 24px; }
+  .bd-take { min-height: 72px; } .bd-take .bd-find { font-size: 36px; }
+  .bd-dots { top: -10px; padding: 4px 8px; } .bd-dots i { width: 12px; height: 12px; }
+}
+/* A phone held sideways: the skills four in a row, so that the line of earnings leaves the card room (LEARN-32). */
+@media (max-height: 480px) and (orientation: landscape) { .bd-skills { grid-template-columns: repeat(4, minmax(0, 1fr)); } .bd-skill { min-height: 52px; } }

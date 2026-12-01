@@ -11,10 +11,26 @@ import { brewReady, canBrew, finishBrew, haveFor, kindsOfRecipe, putIn, shownRec
 import { inStash } from '../game/stash';
 import { SUPPLY_LOOK } from './supplies';
 import { findIcon } from './finds';
+import { trainPays } from '../game/trainer';
+import { offerKinds } from '../game/board-finds';
+import { t } from './strings';
 import './cauldron.css';
 
-/** `say`: the cat's line (g.speech): on opening, on a recipe she has not finds enough for, on a potion done. */
-export interface CauldronHooks { save: Save; persist(): void; pause(on: boolean): void; say?(key: 'cauldron_hi' | 'cauldron_more' | 'cauldron_done'): void; done?(recipe: Recipe): void }
+/**
+ * `say`: the cat's line (g.speech): on opening, on a recipe she has not finds enough for, on a potion done; `text` - the
+ * caption, when it is not the line's own (cauldron_board: the line and the pictures of the finds the board offers).
+ */
+export interface CauldronHooks { save: Save; persist(): void; pause(on: boolean): void; say?(key: 'cauldron_hi' | 'cauldron_more' | 'cauldron_board' | 'cauldron_done', text?: string): void; done?(recipe: Recipe): void }
+
+/**
+ * The finds recipe `r` lacks that the magic board offers now (LEARN-32: the cat at the cauldron sends her to the board,
+ * «На дошці можна заробити …!») - none while the day's sessions pay no more or the board offers other kinds.
+ */
+export function boardHas(s: Save, r: Recipe): CollectKind[] {
+  if (!trainPays(s)) return [];
+  const offer = offerKinds(s);
+  return kindsOfRecipe(r).filter((k) => haveFor(s, r, k) < (r.need[k] ?? 0) && offer.includes(k));
+}
 
 const make = (tag: string, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 
@@ -57,7 +73,12 @@ export function openCauldron(h: CauldronHooks): void {
       b.appendChild(make('span', 'gives', SUPPLY_LOOK[r.gives].icon));
       b.addEventListener('pointerdown', (e) => {
         e.preventDefault(); brew = startBrew(r); cauldronState.brew = brew; pot.className = 'cd-pot'; pot.textContent = '';
-        if (!canBrew(h.save, r)) h.say?.('cauldron_more');
+        if (!canBrew(h.save, r)) {
+          // a find the board can earn: the cat sends her there, the finds' pictures in the caption (those that have an emoji)
+          const board = boardHas(h.save, r);
+          if (board.length) h.say?.('cauldron_board', [t('cauldron_board'), ...board.map((k) => COLLECT_KINDS[k].icon).filter(Boolean)].join(' '));
+          else h.say?.('cauldron_more');
+        }
         draw();
       });
       list.appendChild(b);
