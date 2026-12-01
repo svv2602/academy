@@ -30,7 +30,12 @@ export interface LogicHint { rungs: readonly [LogicRung, LogicRung, LogicRung] }
 export const ladder = (way: string, together: LogicRung, lit: readonly LogicStep[] = [{ do: 'pulseAnswer' }]): LogicHint =>
   ({ rungs: [{ key: way, steps: [] }, together, { key: 'h3_show', steps: lit }] });
 
-export interface LogicSpec<T extends LogicType, B> { type: T; stage: number; prompt: string; hint: LogicHint; body: B }
+/**
+ * `wayFirst`: the way (the line of rung 1) is said right after the question, before any mistake - the stage where she
+ * meets something for the first time. The mistakes then go on from rung 2. Unlike a helper taken (the owl), it is the
+ * task's own doing: a solve with no mistake is a clean one all the same.
+ */
+export interface LogicSpec<T extends LogicType, B> { type: T; stage: number; prompt: string; hint: LogicHint; wayFirst?: true; body: B }
 export interface LogicModel<S, St, In> {
   /** How many stages the kind has. */
   stages: number;

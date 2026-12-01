@@ -2,15 +2,20 @@
  * The sticks (LEARN-33, the skills of patterns and of putting together): one field of nests, some of them holding a
  * stick, and sticks to take away, to add or to move. Two families on the same field and the same touches.
  *
- * Squares on a grid (`sq`, a grid of 3 x 2 cells at most): take, add or move `n` sticks so that `want` squares are
+ * Squares on a grid (`sq`, a grid of 3 x 2 cells at most, or a strip of up to 4 cells): take, add or move `n` sticks so that `want` squares are
  * left. A square of any size counts. A layout is taken when it has exactly `want` squares and every stick is a side of
  * some square (`squaresOf`, `looseOf`) - any such layout, not one in particular.
  * Equalities of stick digits (`eq`, seven nests a digit, one-digit numbers): move one stick so that "a + b = c" or
  * "a - b = c" comes true. Any true equality of real digits is taken (`readEq`).
  *
- * The stages, one ladder for both: 1 - take, from 2 x 2 or 3 x 1;  2 - take, from 3 x 2;  3 - an equality mended
- * inside one digit, no zero in it;  4 - add;  5 - an equality mended at its sign (+ and -);  6 - move two or three
- * sticks;  7 - an equality mended by a stick that goes from digit to digit.
+ * The stages, one ladder for both (set after the trial on the child of 2026-12-01: she knew the stick digits and read
+ * the equalities, did not find the stick of a false one by herself, and counted the four small squares of a grid 2 x 2
+ * without the large one):
+ *   1 - take, from a strip of 2, 3 or 4 cells: no square of several cells there;
+ *   2 - take, from a grid 2 x 2 or 3 x 2: the large squares come in;  3 - add;
+ *   4 - an easy equality: its last digit alone is wrong, mended inside itself, one way only, no zero;
+ *   5 - move two or three sticks;  6 - an equality mended inside one digit, any of the three;
+ *   7 - an equality mended at its sign (+ and -);  8 - by a stick that goes from digit to digit.
  *
  * The touches (`answer`): a touch of a stick takes it away ("take") or lifts it ("move"), a touch of an empty nest
  * puts a stick there ("add", or the lifted one). A stick put back where it was is no move and no mistake. After the
@@ -148,21 +153,33 @@ function answer(s: SticksSpec, st: SticksState, slot: string): Outcome {
   return 'wrong';
 }
 
-/**
- * The touches that lead from `st` to the goal with no mistake on the way: the lifted stick goes back first; then what
- * was moved amiss is undone before the moves of the goal are made, so `n` moves are reached at the goal and never before.
- */
-function solution(s: SticksSpec, st: SticksState): string[] {
-  const b = s.body, goal = new Set(b.goal), on = new Set(st.on), out: string[] = [];
-  if (st.held !== null) { out.push(st.held); on.add(st.held); }
-  const amiss = [...on].filter((x) => !goal.has(x)), missing = b.goal.filter((x) => !on.has(x));
-  if (b.mode === 'take') return [...out, ...missing, ...amiss];
-  if (b.mode === 'add') return [...out, ...amiss, ...missing];
+/** The touches from a layout with no stick lifted to the goal: what was moved amiss is undone before the moves of the goal. */
+function wayFrom(b: SticksBody, on: ReadonlySet<string>): string[] {
+  const goal = new Set(b.goal), amiss = [...on].filter((x) => !goal.has(x)), missing = b.goal.filter((x) => !on.has(x));
+  if (b.mode === 'take') return [...missing, ...amiss];
+  if (b.mode === 'add') return [...amiss, ...missing];
   // "move": each stick amiss goes to a nest of the goal - the ones put amiss first, and into the nests of the start first
   const from = [...amiss.filter((x) => !b.start.includes(x)), ...amiss.filter((x) => b.start.includes(x))];
   const to = [...missing.filter((x) => b.start.includes(x)), ...missing.filter((x) => !b.start.includes(x))];
-  from.forEach((x, i) => out.push(x, to[i]));
-  return out;
+  return from.flatMap((x, i) => [x, to[i]]);
+}
+/**
+ * The touches that lead from `st` to the goal with no mistake on the way, so that `n` moves are reached at the goal and
+ * never before. A stick lifted that the goal has elsewhere goes straight to a nest of the goal - when the way that
+ * follows is sound; else it goes back first, and the way starts from the layout as it was.
+ */
+function solution(s: SticksSpec, st: SticksState): string[] {
+  const b = s.body;
+  if (st.held === null) return wayFrom(b, st.on);
+  const back = [st.held, ...wayFrom(b, new Set([...st.on, st.held]))];
+  if (b.goal.includes(st.held)) return back;
+  // the nest the lifted stick would go to, were it lifted by this very way: the first one the goal lacks
+  const lacks = b.goal.filter((x) => !st.on.has(x)), to = lacks.find((x) => b.start.includes(x)) ?? lacks[0];
+  if (to === undefined) return back;
+  const on = new Set([...st.on, to]), straight = [to, ...wayFrom(b, on)];
+  // tried on a copy: a way that makes a mistake, or does not end the task, is not taken
+  const copy: SticksState = { on: new Set(st.on), held: st.held }, outs = straight.map((x) => answer(s, copy, x));
+  return outs.at(-1) === 'right' && !outs.includes('wrong') ? straight : back;
 }
 
 // ---------- the generators ----------
@@ -191,10 +208,12 @@ const whole = (g: Grid) => bitsOf(g, g.slots);
 const sqBody = (g: Grid, cols: number, rows: number, mode: StickMode, n: number, start: number, goal: number): SquaresBody =>
   ({ family: 'sq', mode, n, slots: g.slots, start: namesOf(g, start), goal: namesOf(g, goal), cols, rows, now: tally(g, start).squares, want: tally(g, goal).squares });
 
-/** "Take `n` so that `want` are left", from a full grid; null when the draw has no such task. */
+/** "Take `n` so that `want` are left", from a full grid: `n` is one of 1..`most` that leaves some tidy layout. */
 function takeTask(stage: number, cols: number, rows: number, most: number, rng: Rng): SticksSpec | null {
-  const g = gridOf(cols, rows), n = 1 + Math.floor(rng() * most), ways = lesser(g, whole(g), n);
-  return ways.length ? sqSpec(stage, sqBody(g, cols, rows, 'take', n, whole(g), pick(ways, rng))) : null;
+  const g = gridOf(cols, rows), ns = Array.from({ length: most }, (_, i) => i + 1).filter((k) => lesser(g, whole(g), k).length > 0);
+  if (!ns.length) return null;
+  const n = pick(ns, rng);
+  return sqSpec(stage, sqBody(g, cols, rows, 'take', n, whole(g), pick(lesser(g, whole(g), n), rng)));
 }
 /** "Add `n` so that there are `want`": a "take" told backwards - from what was left to what it was taken from. */
 function addTask(stage: number, cols: number, rows: number, rng: Rng): SticksSpec | null {
@@ -252,41 +271,61 @@ export function eqPuzzles(): EqPuzzle[] {
   }
   return puzzles = [...found.values()];
 }
+/** A stage of equalities: a kind of move, or "last" - the easy ones of "in". */
+export type EqStage = EqKind | 'last';
 /**
- * The equalities of a kind of move: every way to mend one of them is of that kind. Mended inside a digit - no zero in
- * the equality shown nor in what it becomes; the others - no zero among the numbers on the left as shown.
+ * The equalities of a stage: every way to mend one of them is of its kind. Mended inside a digit - no zero in the
+ * equality shown nor in what it becomes; the others - no zero among the numbers on the left as shown. "last": of the
+ * ones mended inside a digit, those with one way only, and that way changes the last digit - the answer - alone.
  */
-export function eqOf(kind: EqKind): EqPuzzle[] {
-  return eqPuzzles().filter((p) => p.goals.every((g) => g.kind === kind)
+export function eqOf(stage: EqStage): EqPuzzle[] {
+  const kind: EqKind = stage === 'last' ? 'in' : stage;
+  const list = eqPuzzles().filter((p) => p.goals.every((g) => g.kind === kind)
     && (kind === 'in' ? ![p.a, p.b, p.c].includes(0) && p.goals.every((g) => !g.zero) : p.a !== 0 && p.b !== 0));
+  if (stage !== 'last') return list;
+  return list.filter((p) => { const to = p.goals.length === 1 ? readEq(new Set(p.goals[0].on)) : null; return to !== null && to.a === p.a && to.b === p.b && to.c !== p.c; });
 }
-function eqTask(stage: number, kind: EqKind, rng: Rng): SticksSpec {
+function eqTask(stage: number, kind: EqStage, rng: Rng): SticksSpec {
   const p = pick(eqOf(kind), rng);
-  return eqSpec(stage, { family: 'eq', mode: 'move', n: 1, slots: eqSlots(), start: eqSticks(p.a, p.op, p.b, p.c), goal: pick(p.goals, rng).on, digits: [p.a, p.b, p.c], op: p.op });
+  // the first equalities she meets: the way is said before any mistake
+  return { ...(kind === 'last' ? { wayFirst: true as const } : {}), ...eqSpec(stage, { family: 'eq', mode: 'move', n: 1, slots: eqSlots(), start: eqSticks(p.a, p.op, p.b, p.c), goal: pick(p.goals, rng).on, digits: [p.a, p.b, p.c], op: p.op }) };
 }
 
-export const STAGE_COUNT = 7;
+/**
+ * Whether the equalities of stick digits are given at all. One switch: should a child not know the digits made of
+ * sticks (to be seen on the child before the shows are joined to the game), `false` leaves the ladder of the squares
+ * alone, four stages, and nothing else changes.
+ */
+export const EQUALITIES = true;
+type Draw = (stage: number, rng: Rng) => SticksSpec | null;
+/** The strips of the first stage, by their cells: a strip has no square of several cells. */
+export const STRIPS = [2, 3, 4];
+const SQUARES: readonly Draw[] = [
+  (stage, rng) => takeTask(stage, pick(STRIPS, rng), 1, 3, rng),
+  (stage, rng) => (pick([true, false], rng) ? takeTask(stage, 2, 2, 2, rng) : takeTask(stage, 3, 2, 3, rng)),
+  (stage, rng) => (pick([true, false], rng) ? addTask(stage, 2, 2, rng) : addTask(stage, 3, 2, rng)),
+  (stage, rng) => moveTask(stage, 3, 2, rng),
+];
+const EQUALS: readonly Draw[] = (['last', 'in', 'sign', 'between'] as const).map((kind): Draw => (stage, rng) => eqTask(stage, kind, rng));
+/** The ladder of the kind: the squares, and with the equalities - the easy one after "add", the rest after "move". */
+export const ladderOf = (equalities: boolean): readonly Draw[] =>
+  (equalities ? [SQUARES[0], SQUARES[1], SQUARES[2], EQUALS[0], SQUARES[3], EQUALS[1], EQUALS[2], EQUALS[3]] : SQUARES);
+/** The stage of the easy equalities on the game's ladder: the first equalities she meets (0 - none are given). */
+export const FIRST_EQUALITY = EQUALITIES ? 4 : 0;
+const LADDER = ladderOf(EQUALITIES);
+export const STAGE_COUNT = LADDER.length;
 /** Take one stick from a grid 2 x 2: three squares are left. Always passes. */
 function plainTask(stage: number): SticksSpec {
   const slots = gridSlots(2, 2);
   return sqSpec(stage, { family: 'sq', mode: 'take', n: 1, slots, start: slots, goal: slots.filter((s) => s !== 'h0.1'), cols: 2, rows: 2, now: 5, want: 3 });
 }
-function draw(stage: number, rng: Rng): SticksSpec | null {
-  switch (stage) {
-    case 1: return pick([true, false], rng) ? takeTask(stage, 2, 2, 2, rng) : takeTask(stage, 3, 1, 3, rng);
-    case 2: return takeTask(stage, 3, 2, 3, rng);
-    case 3: return eqTask(stage, 'in', rng);
-    case 4: return pick([true, false], rng) ? addTask(stage, 2, 2, rng) : addTask(stage, 3, 2, rng);
-    case 5: return eqTask(stage, 'sign', rng);
-    case 6: return moveTask(stage, 3, 2, rng);
-    default: return eqTask(stage, 'between', rng);
-  }
-}
 
-export function generate(stage: number, rng: Rng): SticksSpec {
-  const st = within(STAGE_COUNT, stage);
-  return drawn(() => draw(st, rng), () => plainTask(st));
+/** The task of `stage` on a ladder (the game's own, or the one a test names). */
+export function generateOn(ladder: readonly Draw[], stage: number, rng: Rng): SticksSpec {
+  const st = within(ladder.length, stage);
+  return drawn(() => ladder[st - 1](st, rng), () => plainTask(st));
 }
+export const generate = (stage: number, rng: Rng): SticksSpec => generateOn(LADDER, stage, rng);
 
 /** The input: the nest touched. */
 export const sticks: LogicModel<SticksSpec, SticksState, string> = {

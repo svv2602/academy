@@ -53,3 +53,60 @@ button.lg-lc.empty { background: #fff; box-shadow: inset 0 0 0 3px #d9c4ee; }
   .t-card:has(> .lg-side) > .t-stage { min-height: 0; padding: 2px; }
   .t-card:has(> .lg-side) > .t-opts { display: grid; grid-template-columns: repeat(2, auto); gap: 8px; margin-right: 34px; }
 }
+
+/* The sticks: a field of nests placed in whole pixels (./sticks.show.ts). A nest is a button; its stick is drawn over
+   it and may reach past it - the buttons themselves never meet. */
+.lg-sticks { gap: 10px clamp(12px, 3vw, 28px); }
+.lg-field { position: relative; flex: none; }
+.lg-under, .lg-over { position: absolute; inset: 0; pointer-events: none; }
+.lg-nest { position: absolute; padding: 0; background: none; border-radius: 10px; }
+.lg-nest i { position: absolute; border-radius: 6px; box-shadow: inset 0 0 0 2px #e2d5f2; }
+.lg-nest.flat i { left: -16px; right: -16px; top: calc(50% - 5px); height: 10px; }
+.lg-nest.tall i { top: -16px; bottom: -16px; left: calc(50% - 5px); width: 10px; }
+.lg-nest.on i { background: #f0a63a; box-shadow: 0 2px 0 #c97f1c; }
+/* a field of squares where sticks are only taken shows no empty nest but the ones she emptied */
+.lg-field[data-mode="take"] .lg-nest:not(.on) i { box-shadow: inset 0 0 0 2px #d9c4ee; }
+.lg-nest.loose.on i { background: #b9a3cc; box-shadow: 0 2px 0 #9a86ad; }
+.lg-nest.held i { background: #ffe0a3; box-shadow: inset 0 0 0 2px #f0a63a; }
+.lg-field.holding .lg-nest:not(.on):not(.held) i { box-shadow: inset 0 0 0 2px #ffa62b; }
+.lg-field.no { animation: shake .35s; }
+/* the digits: a flat stick stands at the edge of its nest that is the edge of the digit, an upright one in its middle */
+.lg-eq .lg-nest.flat i { left: -10px; right: -10px; }
+.lg-eq .lg-nest[data-slot$="a"] i { top: 6px; } .lg-eq .lg-nest[data-slot$="d"] i { top: auto; bottom: 6px; }
+.lg-eq .lg-nest.tall i { top: 10px; bottom: 10px; }
+.lg-eq .lg-nest[data-slot="op"] i { top: 14px; bottom: 14px; }
+.lg-fixed { position: absolute; width: 44px; height: 88px; pointer-events: none; }
+.lg-fixed::before, .lg-fixed.equals::after { content: ""; position: absolute; left: 2px; right: 2px; height: 10px; top: 39px; border-radius: 6px; background: #f0a63a; box-shadow: 0 2px 0 #c97f1c; }
+.lg-fixed.equals::before { top: 26px; } .lg-fixed.equals::after { top: 52px; }
+/* squares: a whole square is tinted, one of several cells framed; counted and framed by the hint */
+.lg-tint { position: absolute; border-radius: 8px; background: #fff0c2; scale: .8; }
+.lg-tint.big { background: none; box-shadow: inset 0 0 0 4px #5cb8ff; border-radius: 14px; scale: 1.08; }
+.lg-count { position: absolute; translate: -50% -50%; min-width: 34px; height: 34px; border-radius: 17px; background: #ff7eb6; color: #fff;
+  font: 800 20px/34px system-ui, sans-serif; text-align: center; box-shadow: 0 2px 0 #d4508f; }
+.lg-keep, .lg-aim { position: absolute; box-sizing: border-box; border-radius: 12px; box-shadow: inset 0 0 0 5px #7fd08c; }
+.lg-aim { box-shadow: inset 0 0 0 4px #5cb8ff; border-radius: 16px; }
+/* what is asked, in marks and numbers: the action and its sticks, the squares now and the squares wanted */
+.lg-ask { display: flex; flex-direction: column; gap: 12px; align-items: center; font: 800 30px/1 system-ui, sans-serif; color: #5a3d7a; font-variant-numeric: tabular-nums; }
+.lg-moves, .lg-want { display: flex; align-items: center; gap: 8px; }
+.lg-moves b { color: #b0428a; }
+.lg-moves i { width: 10px; height: 40px; border-radius: 6px; background: #f0a63a; box-shadow: 0 2px 0 #c97f1c; }
+.lg-moves i.done { opacity: .25; }
+.lg-box { width: 30px; height: 30px; border-radius: 6px; box-shadow: inset 0 0 0 4px #f0a63a; background: #fff0c2; }
+.lg-want .to { color: #b9a3cc; } .lg-want .want { color: #2d7a1f; }
+/* the sample of the digits: small, never touched; the hint frames what a place holds and what it is to become */
+.lg-sample { flex: 0 0 100%; display: flex; justify-content: center; gap: 8px; }
+.lg-digit { position: relative; width: 20px; height: 32px; padding: 2px 3px; border-radius: 6px; box-sizing: content-box; }
+.lg-digit i { position: absolute; background: #c9a56a; border-radius: 2px; }
+.lg-digit .s-a, .lg-digit .s-g, .lg-digit .s-d { left: 6px; width: 14px; height: 3px; } .lg-digit .s-a { top: 2px; } .lg-digit .s-g { top: 16.5px; } .lg-digit .s-d { top: 31px; }
+.lg-digit .s-f, .lg-digit .s-b, .lg-digit .s-e, .lg-digit .s-c { width: 3px; height: 12px; }
+.lg-digit .s-f, .lg-digit .s-e { left: 3px; } .lg-digit .s-b, .lg-digit .s-c { left: 20px; }
+.lg-digit .s-f, .lg-digit .s-b { top: 4px; } .lg-digit .s-e, .lg-digit .s-c { top: 19px; }
+.lg-digit.was { box-shadow: inset 0 0 0 3px #5cb8ff; } .lg-digit.will { box-shadow: inset 0 0 0 3px #7fd08c; background: #e8f9e4; }
+@media (max-aspect-ratio: 5/4) { .lg-ask { flex-direction: row; gap: 22px; } }
+/* an equality leaves room over itself for the tabs of the hint: by a place that changes, what it is and what it is to be */
+.lg-field.lg-eq { margin-top: 34px; }
+.lg-swap { position: absolute; translate: -50% -50%; display: flex; align-items: center; gap: 4px; height: 34px; padding: 0 6px; box-sizing: border-box; border-radius: 10px;
+  background: #fff; box-shadow: inset 0 0 0 3px #5cb8ff; font: 800 20px/1 system-ui, sans-serif; color: #5a3d7a; white-space: nowrap; }
+.lg-swap b { color: #2f86c9; }
+.lg-swap .lg-digit { scale: .78; margin: 0 -2px; }
+.lg-swap .lg-digit:last-child i { background: #3aa857; }

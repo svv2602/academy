@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../core/util';
-import { STAGE_COUNT, eqOf, eqPuzzles, sticks, type SticksBody, type SticksSpec } from './sticks';
+import { EQUALITIES, FIRST_EQUALITY, STAGE_COUNT, eqOf, eqPuzzles, generateOn, ladderOf, sticks, type SticksBody, type SticksSpec } from './sticks';
 
 const TASKS = 1000;
 const task = (stage: number, i: number) => sticks.generate(stage, mulberry32(stage * 100_000 + i));
@@ -50,22 +50,26 @@ const sorted = (x: Iterable<string>) => [...x].sort();
 
 describe('sticks generator', () => {
   it('runs without a page', () => { expect(typeof document).toBe('undefined'); });
-  it('has seven stages: squares on 1, 2, 4 and 6, equalities on 3, 5 and 7', () => {
-    expect([STAGE_COUNT, sticks.stages]).toEqual([7, 7]);
-    expect([1, 2, 3, 4, 5, 6, 7].map((st) => `${task(st, 0).body.family} ${task(st, 0).body.mode}`)).toEqual(['sq take', 'sq take', 'eq move', 'sq add', 'eq move', 'sq move', 'eq move']);
+  it('has eight stages: squares on 1, 2, 3 and 5, equalities on 4, 6, 7 and 8', () => {
+    expect([STAGE_COUNT, sticks.stages, FIRST_EQUALITY]).toEqual([8, 8, 4]);
+    expect([1, 2, 3, 4, 5, 6, 7, 8].map((st) => `${task(st, 0).body.family} ${task(st, 0).body.mode}`)).toEqual(['sq take', 'sq take', 'sq add', 'eq move', 'sq move', 'eq move', 'eq move', 'eq move']);
+    // the way is said beforehand on the stage of the first equalities alone
+    expect([1, 2, 3, 4, 5, 6, 7, 8].map((st) => task(st, 0).wayFirst === true)).toEqual([false, false, false, true, false, false, false, false]);
   });
 
-  it.each([1, 2, 4, 6])(`stage %i: ${TASKS} tasks of squares - the start tidy, the goal taken, n moves away`, (stage) => {
+  it.each([1, 2, 3, 5])(`stage %i: ${TASKS} tasks of squares - the start tidy, the goal taken, n moves away`, (stage) => {
     const fields = new Set<string>(), asks = new Set<string>();
     for (let i = 0; i < TASKS; i++) {
       const s = task(stage, i), b = s.body, why = `seed #${i}: ${JSON.stringify(b)}`;
       if (b.family !== 'sq') throw new Error(why);
-      const mode = { 1: 'take', 2: 'take', 4: 'add', 6: 'move' }[stage];
+      const mode = { 1: 'take', 2: 'take', 3: 'add', 5: 'move' }[stage];
       expect([s.type, s.stage, b.mode, s.prompt], why).toEqual(['sticks', stage, mode, `lq_sticks_${mode}`]);
       expect(s.hint.rungs.map((r) => [r.key, r.steps.map((x) => x.do)]), why).toEqual([['lh1_sticks_sq', []], ['lh2_sticks_sq', ['keepSquares']], ['h3_show', ['pulseNext']]]);
       fields.add(`${b.cols}x${b.rows}`); asks.add(`${b.cols}x${b.rows} ${b.n}: ${b.now} -> ${b.want}`);
-      // the field: at most 3 x 2 cells, its nests all there, every stick in a nest
-      expect(b.cols <= 3 && b.rows <= 2 && b.cols >= b.rows, why).toBe(true);
+      // the field: at most 3 x 2 cells or a strip of up to four, its nests all there, every stick in a nest
+      expect((b.cols <= 3 && b.rows <= 2 && b.cols >= b.rows) || (b.rows === 1 && b.cols <= 4), why).toBe(true);
+      // the first stage: strips - every square is one cell, none of several (she did not count the large one by herself)
+      if (stage === 1) expect([b.rows, b.now], why).toEqual([1, b.cols]);
       expect(b.slots.length, why).toBe(b.cols * (b.rows + 1) + b.rows * (b.cols + 1));
       expect(new Set(b.slots).size, why).toBe(b.slots.length);
       expect(b.start.every((x) => b.slots.includes(x)) && b.goal.every((x) => b.slots.includes(x)), why).toBe(true);
@@ -88,13 +92,13 @@ describe('sticks generator', () => {
       expect(sorted(st.on), why).toEqual(sorted(b.goal));
       expect(way.length, why).toBe(b.mode === 'move' ? 2 * b.n : b.n);
     }
-    expect([...fields].sort(), `fields of stage ${stage}`).toEqual({ 1: ['2x2', '3x1'], 2: ['3x2'], 4: ['2x2', '3x2'], 6: ['3x2'] }[stage]);
-    expect(asks.size, `different tasks of stage ${stage}: ${[...asks].sort().join('; ')}`).toBeGreaterThanOrEqual({ 1: 4, 2: 6, 4: 6, 6: 8 }[stage]!);
+    expect([...fields].sort(), `fields of stage ${stage}`).toEqual({ 1: ['2x1', '3x1', '4x1'], 2: ['2x2', '3x2'], 3: ['2x2', '3x2'], 5: ['3x2'] }[stage]);
+    expect(asks.size, `different tasks of stage ${stage}: ${[...asks].sort().join('; ')}`).toBeGreaterThanOrEqual({ 1: 4, 2: 6, 3: 6, 5: 6 }[stage]!);
     // moving: two sticks or three, never one
-    if (stage === 6) expect([...new Set([...asks].map((x) => x.split(' ')[1]))].sort()).toEqual(['2:', '3:']);
+    if (stage === 5) expect([...new Set([...asks].map((x) => x.split(' ')[1]))].sort()).toEqual(['2:', '3:']);
   });
 
-  it.each([1, 2, 4, 6])('stage %i: every layout n moves away is taken when it has the squares asked for and no loose stick, and only then', (stage) => {
+  it.each([1, 2, 3, 5])('stage %i: every layout n moves away is taken when it has the squares asked for and no loose stick, and only then', (stage) => {
     for (let i = 0; i < 40; i++) {
       const s = task(stage, i), b = s.body;
       let right = 0;
@@ -120,16 +124,21 @@ describe('sticks generator', () => {
     expect([1, 2, 3].map((n) => all.filter((p) => becomes(p) === n).length)).toEqual([483, 131, 11]);
     expect(all.every((p) => p.goals.length >= 1)).toBe(true);
     // the equalities of each stage: enough of them
-    expect([eqOf('in').length, eqOf('sign').length, eqOf('between').length].every((n) => n >= 40), `${eqOf('in').length}, ${eqOf('sign').length}, ${eqOf('between').length}`).toBe(true);
+    expect([eqOf('in').length, eqOf('sign').length, eqOf('between').length]).toEqual([122, 105, 152]);
+    // the easy ones: of those mended inside a digit, one way only and the last digit alone changes
+    const easy = eqOf('last');
+    expect(easy.length, `${easy.length} easy equalities`).toBeGreaterThanOrEqual(20);
+    expect(easy.every((p) => eqOf('in').includes(p))).toBe(true);
   });
 
-  it.each([[3, 'in'], [5, 'sign'], [7, 'between']] as const)(`stage %i: ${TASKS} equalities mended "%s" - false at the start, true at the goal, one stick moved`, (stage, kind) => {
+  it.each([[4, 'in'], [6, 'in'], [7, 'sign'], [8, 'between']] as const)(`stage %i: ${TASKS} equalities mended "%s" - false at the start, true at the goal, one stick moved`, (stage, kind) => {
     const seen = new Set<string>();
     for (let i = 0; i < TASKS; i++) {
       const s = task(stage, i), b = s.body, why = `seed #${i}: ${JSON.stringify(b)}`;
       if (b.family !== 'eq') throw new Error(why);
       expect([s.type, s.stage, b.mode, b.n, s.prompt], why).toEqual(['sticks', stage, 'move', 1, 'lq_sticks_eq']);
       expect(s.hint.rungs.map((r) => [r.key, r.steps.map((x) => x.do)]), why).toEqual([['lh1_sticks_eq', []], ['lh2_sticks_eq', ['showSwap']], ['h3_show', ['pulseNext']]]);
+      expect(s.wayFirst, why).toBe(stage === 4 ? true : undefined);
       expect(b.slots.length, why).toBe(22);
       const start = read(new Set(b.start)), goal = read(new Set(b.goal));
       // the start: three real digits, as `digits` and `op` say, and not true
@@ -140,6 +149,8 @@ describe('sticks generator', () => {
       // one stick moved: one nest left, one nest taken
       const from = b.start.filter((x) => !b.goal.includes(x)), to = b.goal.filter((x) => !b.start.includes(x));
       expect([from.length, to.length], why).toEqual([1, 1]);
+      // the easy ones: the stick stays in the last digit, the numbers on the left are right as they stand
+      if (stage === 4) expect([from[0][0], to[0][0], goal!.a, goal!.b], why).toEqual(['2', '2', b.digits[0], b.digits[1]]);
       // every way to mend it is of the kind of the stage; every layout one stick away is taken exactly when it is a true equality
       let right = 0;
       // (the first 150 tasks in full - some hundred layouts each; every task has its own way checked below)
@@ -154,12 +165,14 @@ describe('sticks generator', () => {
         if (kind === 'in') expect([e.a, e.b, e.c, ...b.digits].includes(0), why).toBe(false);
       }
       if (i < 150) expect(right, why).toBeGreaterThanOrEqual(1);
+      // one way only on the stage of the easy ones
+      if (i < 150 && stage === 4) expect(right, why).toBe(1);
       if (kind !== 'in') expect(b.digits[0] !== 0 && b.digits[1] !== 0, why).toBe(true);
       const way = sticks.solution(s, sticks.start(s));
       expect(way, why).toEqual([from[0], to[0]]);
       expect(play(s, way).out, why).toEqual(['ignored', 'right']);
     }
-    expect(seen.size, `different equalities of stage ${stage}`).toBeGreaterThanOrEqual(40);
+    expect(seen.size, `different equalities of stage ${stage}`).toBeGreaterThanOrEqual(stage === 4 ? 20 : 40);
   });
 
   it('taking: a stick taken is a step, taken back is no mistake, the last stick decides', () => {
@@ -182,7 +195,7 @@ describe('sticks generator', () => {
   });
 
   it('adding: a stick put is a step, a stick of the start stays, an added one comes off again', () => {
-    const s = Array.from({ length: 200 }, (_, i) => task(4, i)).find((t) => t.body.n === 2)!, b = s.body;
+    const s = Array.from({ length: 200 }, (_, i) => task(3, i)).find((t) => t.body.n === 2)!, b = s.body;
     const put = b.goal.filter((x) => !b.start.includes(x)), st = sticks.start(s);
     expect(sticks.answer(s, st, b.start[0])).toBe('ignored');
     expect(st.on.has(b.start[0])).toBe(true);
@@ -194,7 +207,7 @@ describe('sticks generator', () => {
   });
 
   it('moving: a stick lifted waits for an empty nest; put back where it was it is no move', () => {
-    const s = Array.from({ length: 300 }, (_, i) => task(6, i)).find((t) => t.body.n === 2)!, b = s.body;
+    const s = Array.from({ length: 300 }, (_, i) => task(5, i)).find((t) => t.body.n === 2)!, b = s.body;
     const st = sticks.start(s), [a, to1, c, to2] = sticks.solution(s, st);
     expect(sticks.answer(s, st, to1)).toBe('ignored');           // an empty nest, nothing lifted
     expect(sticks.answer(s, st, a)).toBe('ignored');             // lifted
@@ -210,7 +223,7 @@ describe('sticks generator', () => {
     expect(sorted(st.on)).toEqual(sorted(b.goal));
   });
 
-  it.each([1, 2, 3, 4, 5, 6, 7])('stage %i: from wherever she got to, the way of the model ends the task with no mistake', (stage) => {
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])('stage %i: from wherever she got to, the way of the model ends the task with no mistake', (stage) => {
     for (let i = 0; i < 150; i++) {
       const s = task(stage, i), b = s.body, st = sticks.start(s), rnd = mulberry32(900_000 + stage * 1000 + i);
       // some touches of her own, any nests; the task may not end by them
@@ -228,7 +241,7 @@ describe('sticks generator', () => {
     }
   });
 
-  it('one seed is one task, no task takes the fifty draws; a stage outside 1..7 is brought within', () => {
+  it('one seed is one task, no task takes the fifty draws; a stage outside 1..8 is brought within', () => {
     for (let stage = 1; stage <= STAGE_COUNT; stage++) {
       let most = 0;
       for (let i = 0; i < 300; i++) {
@@ -241,6 +254,38 @@ describe('sticks generator', () => {
       expect(most, `stage ${stage}: the most calls of the rng for one task`).toBeLessThan(60);
     }
     expect(sticks.generate(0, mulberry32(1)).stage).toBe(1);
-    expect(sticks.generate(12, mulberry32(1)).stage).toBe(7);
+    expect(sticks.generate(12, mulberry32(1)).stage).toBe(8);
+  });
+
+  it('the equalities are one switch: without them the ladder is the four stages of the squares', () => {
+    expect(EQUALITIES).toBe(true);
+    const squares = ladderOf(false);
+    expect([ladderOf(true).length, squares.length]).toEqual([8, 4]);
+    const modes = new Set<string>();
+    for (let stage = 1; stage <= 4; stage++) for (let i = 0; i < 200; i++) {
+      const s = generateOn(squares, stage, mulberry32(stage * 1000 + i));
+      expect([s.stage, s.body.family], `stage ${stage}, seed #${i}`).toEqual([stage, 'sq']);
+      modes.add(`${stage} ${s.body.mode}`);
+    }
+    expect([...modes].sort()).toEqual(['1 take', '2 take', '3 add', '4 move']);
+    // a stage past the shorter ladder is its last one
+    expect(generateOn(squares, 7, mulberry32(1)).stage).toBe(4);
+  });
+
+  it('a stick lifted that the goal has elsewhere goes straight to its nest; one the goal keeps goes back first', () => {
+    // an equality: the right stick lifted - the way is its nest alone; another stick lifted - back, then the way
+    const s = task(6, 5), b = s.body, [from, to] = sticks.solution(s, sticks.start(s));
+    const st = sticks.start(s);
+    sticks.answer(s, st, from);
+    expect(sticks.solution(s, st)).toEqual([to]);
+    sticks.answer(s, st, from);
+    const stay = b.start.find((x) => x !== from && b.goal.includes(x))!;
+    sticks.answer(s, st, stay);
+    expect(sticks.solution(s, st)).toEqual([stay, from, to]);
+    // squares, two sticks to move: after the first is lifted the way goes on with its nest, and ends with no mistake
+    const m = Array.from({ length: 300 }, (_, i) => task(5, i)).find((t) => t.body.n === 2)!, ms = sticks.start(m), way = sticks.solution(m, ms);
+    sticks.answer(m, ms, way[0]);
+    expect(sticks.solution(m, ms)).toEqual(way.slice(1));
+    expect(way.slice(1).map((x) => sticks.answer(m, ms, x)).at(-1)).toBe('right');
   });
 });
