@@ -408,3 +408,53 @@ describe('a world asked for by name goes before the background (the heroine at i
     expect([a.status, a.error, b.status]).toEqual(['ready', null, 'ready']);
   });
 });
+
+describe('the packs: the same download by a list and a cache of their own (packs.json, the logic tasks)', () => {
+  const RIDDLES: Files = { 'code/riddles/riddles-1.js': 'the code', 'voice/riddles/read.mp3': 'a clip' };
+  /** One site with both lists, one Cache Storage; the cache of the worlds and the cache of the packs over them. */
+  async function both() {
+    const store = fakeCaches();
+    const lists: Record<string, unknown> = {
+      'worlds.json': await listOf({ ocean: OCEAN }),
+      'packs.json': { cache: 'packs', packs: (await listOf({ riddles: RIDDLES })).worlds },
+    };
+    const files: Files = { ...OCEAN, ...RIDDLES }, asked: string[] = [];
+    const fetch = async (url: string): Promise<Response> => {
+      asked.push(url);
+      const plain = url.split('?')[0];
+      const list = Object.keys(lists).find((f) => at(f) === plain), rel = Object.keys(files).find((f) => at(f) === plain);
+      if (list) return new Response(JSON.stringify(lists[list]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      return rel ? new Response(files[rel], { status: 200 }) : new Response('', { status: 404 });
+    };
+    const env: WorldCacheEnv = { fetch, caches: store.caches, base: BASE, digest: sha256, mayDownload: () => true, online: () => true };
+    return { store, asked, worlds: createWorldCache(env), packs: createWorldCache(env, 'packs.json') };
+  }
+  const held = (store: ReturnType<typeof fakeCaches>, name: string) => [...(store.stores.get(name)?.keys() ?? [])].sort();
+
+  it('the cache of the packs reads packs.json and keeps a pack in the cache that list names; the worlds\' cache holds no file of it', async () => {
+    const { store, asked, worlds, packs } = await both();
+    expect([await packs.status('riddles'), await worlds.status('riddles')]).toEqual(['none', 'core']);
+    const d = await packs.download('riddles');
+    expect([d.status, d.done, d.total, d.error]).toEqual(['ready', 2, 2, null]);
+    expect(await packs.cached('riddles')).toEqual(Object.keys(RIDDLES).sort());
+    expect(held(store, 'packs')).toEqual(Object.keys(RIDDLES).map(at).sort());
+    expect(held(store, 'worlds')).toEqual([]);
+    expect(asked.filter((u) => u.endsWith('.json'))).toEqual([at('packs.json'), at('worlds.json')]);
+  });
+
+  it('a world is downloaded into the worlds\' cache alone, and is no pack', async () => {
+    const { store, worlds, packs } = await both();
+    await packs.download('riddles');
+    expect((await worlds.download('ocean')).status).toBe('ready');
+    expect(held(store, 'worlds')).toEqual(Object.keys(OCEAN).map(at).sort());
+    expect(held(store, 'packs')).toEqual(Object.keys(RIDDLES).map(at).sort());
+    expect([await packs.status('ocean'), await worlds.status('ocean'), await packs.status('riddles')]).toEqual(['core', 'ready', 'ready']);
+  });
+
+  it('the state of the worlds\' downloads never tells of a pack', async () => {
+    const { worlds, packs } = await both();
+    await packs.download('riddles');
+    expect(worlds.state()).toBeNull();
+    expect(packs.state()?.world).toBe('riddles');
+  });
+});

@@ -927,6 +927,22 @@ try {
     }
     return st.files;
   };
+  // The pack of the logic tasks (LEARN-33) is no part of the installation either, and no world: the build lists it in
+  // packs.json and the game keeps it in a cache of its own (window.__game.packCache, the cache "packs"). Brought the
+  // same way, by the game's own download and its end. A build that lists no file of the pack fails here: its kinds
+  // could not be played without network.
+  const cachePack = async (id) => {
+    const st = await g(async (p) => {
+      const cache = window.__game.packCache;
+      if (!cache) return { why: 'the game does not show its cache of packs with ?debug (no window.__game.packCache)' };
+      const d = await cache.download(p);
+      return { status: await cache.status(p), files: (await cache.cached(p)).length, why: d.error ? `its download ended with "${d.error}"` : `${d.done} of ${d.total} file(s) downloaded` };
+    }, id);
+    if (st.status !== 'ready') {
+      throw new Error(`pack "${id}": without network its kinds cannot be given - its files are not in the cache "packs" (${st.status === 'core' ? 'the build lists no file of it in packs.json' : `${st.status ? `status "${st.status}", ` : ''}${st.why}`})`);
+    }
+    return st.files;
+  };
 
   try {
     // ---- without ?debug (ARCH-11): the published game has no window.__game, no frame counter and no tuning panel ----
@@ -1024,7 +1040,7 @@ try {
       }
       // The pack of the logic tasks (LEARN-33) is no part of the installation either: the game brings it after "Play",
       // which is pressed here with the network off already - brought now, by the game's own download.
-      if (listed('logic')) await cacheWorld('logic');
+      if (listed('logic')) await cachePack('logic');
       // the last request of this page that may reach the server: what is asked for after it was asked without network
       if (offlineMark) await g((path) => fetch(path, { cache: 'no-store' }).then((r) => r.status), offlineMark).catch((e) => { throw new Error(`offline: the mark ${offlineMark} could not be asked for: ${why(e)}`); });
       await ctx.setOffline(true);

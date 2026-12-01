@@ -22,9 +22,13 @@ export const worldGroup = (id) => `world:${id}`;
 export const WORLD_FOLDERS = ['models', 'voice', 'story', 'code'];
 /**
  * The packs: pieces of the game that are no world and no part of the first load either (LEARN-33: the logic tasks).
- * A pack keeps its files as a next world does - code/<id>/ (the chunk of its entry module, named here) and voice/<id>/ -
- * so it is out of the service worker's list, listed in worlds.json, kept in the cache of the worlds and brought by the
- * same download (src/game/pack-load.ts). It has limits of its own (tools/dist-size.mjs).
+ * A pack keeps its files in folders of its own, as a next world does - code/<id>/ (the chunk of its entry module, named
+ * here) and voice/<id>/ - so it is out of the service worker's list. But a pack is no world: the build lists its files
+ * in a list of its own (packs.json, tools/vite-worlds.mjs PACKS_LIST) and the game keeps them in a cache of its own
+ * ("packs"), so the list and the cache of the worlds hold the worlds alone and nothing that reads them (the arches of
+ * the hub, the checks of tools/worlds.mjs) has to tell a pack from a world. The download is the worlds' own code
+ * (src/core/worldcache.ts, src/game/pack-load.ts). A pack has limits of its own (tools/dist-size.mjs), and no id of a
+ * pack may be the id of a world (tools/vite-worlds.test.mjs).
  */
 export const PACKS = { logic: 'src/logic/index.ts' };
 export const PACK_IDS = Object.keys(PACKS);

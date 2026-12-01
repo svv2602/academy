@@ -9,7 +9,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { PACKS, PACK_IDS } from './world-files.mjs';
-import { PIP_DIR, PIP_ROUTE, WORLDS_CACHE, WORLDS_LIST, pipCache, pipRevision, WORLD_EXTRA_FILES, buildWorlds, extraFiles, greyWorldFiles, listWorlds, publicWorldFiles, worldChunkFile, worldGlobs, worldList, worldRoute } from './vite-worlds.mjs';
+import { sourceWorlds } from './dist-size.mjs';
+import { PACKS_CACHE, PACKS_LIST, PIP_DIR, PIP_ROUTE, WORLDS_CACHE, WORLDS_LIST, packList, pipCache, pipRevision, WORLD_EXTRA_FILES, buildWorlds, extraFiles, greyWorldFiles, listWorlds, publicWorldFiles, worldChunkFile, worldGlobs, worldList, worldRoute } from './vite-worlds.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dirs = [];
@@ -93,11 +94,23 @@ describe('what the service worker leaves out and what its route takes', () => {
     expect(PACK_IDS).toEqual(['logic']);
     expect(worldChunkFile([])({ facadeModuleId: '/game/src/logic/index.ts' })).toBe('code/logic/[name]-[hash].js');
     expect(existsSync(join(root, PACKS.logic))).toBe(true);
-    // its folders are out of the service worker's list and have the route of the worlds' cache, as a next world's
+    // its folders are out of the service worker's list and have a route (into the packs' own cache), as a next world's
     expect(worldGlobs(PACK_IDS)).toEqual(['models/logic/**', 'voice/logic/**', 'story/logic/**', 'code/logic/**']);
     expect(worldRoute(PACK_IDS).test('https://x.test/academy/code/logic/index-abc.js')).toBe(true);
     expect(worldRoute(PACK_IDS).test('https://x.test/academy/voice/logic/lq_matrix.mp3')).toBe(true);
     expect(worldRoute(PACK_IDS).test('https://x.test/academy/assets/index-abc.js')).toBe(false);
+  });
+
+  it('a pack is no world: no pack is named as a world of the sources, and the next worlds of no build have one', () => {
+    const { first, worlds } = sourceWorlds();
+    for (const id of PACK_IDS) expect([first, ...worlds], id).not.toContain(id);
+    for (const mode of ['production', 'probe', 'grey']) {
+      expect(buildWorlds(mode, { probe: 'probe' }).filter((id) => PACK_IDS.includes(id)), mode).toEqual([]);
+    }
+    // the route of the worlds' cache does not take a pack's files: they are kept in the packs' own
+    const worldsRoute = worldRoute(buildWorlds('production', { probe: 'probe' }));
+    expect(worldsRoute.test('https://x.test/academy/code/logic/logic-abc.js')).toBe(false);
+    expect(worldsRoute.test('https://x.test/academy/voice/logic/lq_read.mp3')).toBe(false);
   });
 
   it('worldRoute: no route without next worlds', () => {
@@ -171,6 +184,9 @@ describe('listWorlds: worlds.json', () => {
   it('a world without a file of its own is not listed; without next worlds the list is empty', () => {
     expect(listWorlds(bytes(FILES), ['ocean', 'plain']).worlds).not.toHaveProperty('plain');
     expect(listWorlds(bytes(FILES), [])).toEqual({ cache: WORLDS_CACHE, worlds: {} });
+    // the list of the packs: another cache, its groups under another name
+    expect(listWorlds(bytes(FILES), [], 'packs', 'packs')).toEqual({ cache: 'packs', packs: {} });
+    expect(Object.keys(listWorlds(bytes(FILES), ['ocean'], 'packs', 'packs').packs)).toEqual(['ocean']);
   });
 });
 
@@ -188,8 +204,8 @@ describe('publicWorldFiles: the files of the next worlds under public/', () => {
 
 describe('worldList: the plugin that writes worlds.json into the build', () => {
   /** Runs the plugin's hooks as the bundler does; returns what it emitted and its entry for the service worker's list. */
-  function build(worlds, bundle, publicDir = '') {
-    const plugin = worldList(worlds);
+  function build(worlds, bundle, publicDir = '', make = worldList) {
+    const plugin = make(worlds);
     const emitted = [];
     plugin.configResolved({ publicDir });
     plugin.generateBundle.call({ emitFile: (f) => emitted.push(f) }, {}, bundle);
@@ -237,6 +253,36 @@ describe('worldList: the plugin that writes worlds.json into the build', () => {
     const pub = folder({ 'models/ocean/reef.glb': 'the static reef' });
     const { emitted } = build(['ocean'], { 'models/ocean/reef.glb': asset('models/ocean/reef.glb', 'the emitted reef') }, pub);
     expect(JSON.parse(emitted[0].source).worlds.ocean.files).toEqual([{ url: 'models/ocean/reef.glb', size: 16, revision: sha256('the emitted reef') }]);
+  });
+
+  it('packList: the packs have a list of their own (packs.json) naming a cache of their own; a world\'s list never holds a pack', () => {
+    expect([PACKS_LIST, PACKS_CACHE]).toEqual(['packs.json', 'packs']);
+    expect(PACKS_CACHE).not.toBe(WORLDS_CACHE);
+    expect(packList([])).toMatchObject({ name: 'pack-list', apply: 'build' });
+    const bundle = {
+      'code/riddles/riddles-AbCd.js': { type: 'chunk', fileName: 'code/riddles/riddles-AbCd.js', code: 'the code of the riddles' },
+      'voice/riddles/read.mp3': asset('voice/riddles/read.mp3', 'read'),
+      'models/ocean/reef.glb': asset('models/ocean/reef.glb', 'reef'), 'assets/index.css': asset('assets/index.css', 'css'),
+    };
+    const packs = build(['riddles'], bundle, '', packList);
+    expect(packs.emitted.length).toBe(1);
+    expect(packs.emitted[0]).toMatchObject({ type: 'asset', fileName: PACKS_LIST });
+    const list = JSON.parse(packs.emitted[0].source);
+    expect(Object.keys(list)).toEqual(['cache', 'packs']);
+    expect(list.cache).toBe(PACKS_CACHE);
+    expect(list.packs.riddles.files).toEqual([
+      { url: 'code/riddles/riddles-AbCd.js', size: 23, revision: sha256('the code of the riddles') },
+      { url: 'voice/riddles/read.mp3', size: 4, revision: sha256('read') },
+    ]);
+    expect(list.packs.riddles.size).toBe(27);
+    // its list joins the service worker's own too: the game reads it without network
+    const md5 = createHash('md5').update(packs.emitted[0].source).digest('hex');
+    expect(packs.precache([])).toEqual({ manifest: [{ url: PACKS_LIST, revision: md5, size: packs.emitted[0].source.length }], warnings: [] });
+    // the list of the worlds of the same build: the ocean alone, in the worlds' cache
+    const worlds = JSON.parse(build(['ocean'], bundle).emitted[0].source);
+    expect([worlds.cache, Object.keys(worlds.worlds), worlds.packs]).toEqual([WORLDS_CACHE, ['ocean'], undefined]);
+    // a build without a file of a pack writes no list of packs
+    expect(build(['riddles'], { 'models/ocean/reef.glb': asset('models/ocean/reef.glb', 'reef') }, '', packList).emitted).toEqual([]);
   });
 
   it('without a file of a next world nothing is written and the service worker\'s list stays as it is', () => {
@@ -311,15 +357,29 @@ describe('vite.config.ts uses all of it', () => {
   });
 
   it('the list is written after the plugin that emits the probe world\'s files, and joins the service worker\'s list', () => {
-    expect(config).toMatch(/const list = worldList\(apart\);/);
+    expect(config).toMatch(/^ {2}const list = worldList\(next\);$/m);
     expect(config.indexOf('[probeFiles()]')).toBeGreaterThan(0);
     expect(config.indexOf('\n      list,\n')).toBeGreaterThan(config.indexOf('[probeFiles()]'));
     expect(config.indexOf('VitePWA(')).toBeGreaterThan(config.indexOf('\n      list,\n'));
-    expect(config).toMatch(/manifestTransforms: \[list\.api\.precache\]/);
+    expect(config).toMatch(/manifestTransforms: \[list\.api\.precache, packs\.api\.precache\]/);
+  });
+
+  it('the packs have their own list, written next to the worlds\', and their own route into their own cache (a pack is no world)', () => {
+    expect(config).toMatch(/^ {2}const packs = packList\(PACK_IDS\);$/m);
+    expect(config).toMatch(/^ {2}const packRoute = worldRoute\(PACK_IDS\);$/m);
+    expect(config.indexOf('\n      packs,\n')).toBeGreaterThan(config.indexOf('\n      list,\n'));
+    expect(config.indexOf('VitePWA(')).toBeGreaterThan(config.indexOf('\n      packs,\n'));
+    expect(config).toMatch(/urlPattern: packRoute, handler: 'CacheFirst' as const,\s+options: \{ cacheName: PACKS_CACHE, cacheableResponse: \{ statuses: \[200\] \}, rangeRequests: true \}/);
+    // the game asks for that very list (src/game/pack-load.ts) with a cache of its own (src/main.ts)
+    expect(readFileSync(join(root, 'src/game/pack-load.ts'), 'utf8')).toMatch(new RegExp(`export const PACK_LIST = '${PACKS_LIST}';`));
+    const main = readFileSync(join(root, 'src/main.ts'), 'utf8');
+    expect(main).toMatch(/^const worlds = createWorldCache\(\);$/m);
+    expect(main).toMatch(/^const packCache = createWorldCache\(undefined, PACK_LIST\);$/m);
+    expect(main).toMatch(/^ {2}cache: packCache, load: /m);
   });
 
   it('the files of the next worlds have a route of their own into the cache the list names; the bank keeps its own', () => {
-    expect(config).toMatch(/const route = worldRoute\(apart\);/);
+    expect(config).toMatch(/^ {2}const route = worldRoute\(next\);$/m);
     expect(config).toMatch(/urlPattern: route, handler: 'CacheFirst' as const,\s+options: \{ cacheName: WORLDS_CACHE, cacheableResponse: \{ statuses: \[200\] \}, rangeRequests: true \}/);
     expect(config).toMatch(/urlPattern: \/\\\/bank\\\/\[\^\/\]\+\\\.mp3\$\/, handler: 'CacheFirst',\s+options: \{ cacheName: 'bank',/);
   });

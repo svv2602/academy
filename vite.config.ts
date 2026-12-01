@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { PIP_ROUTE, WORLDS_CACHE, buildWorlds, pipCache, pipRevision, extraFiles, greyWorldFiles, worldChunkFile, worldGlobs, worldList, worldRoute } from './tools/vite-worlds.mjs';
+import { PACKS_CACHE, PIP_ROUTE, WORLDS_CACHE, buildWorlds, packList, pipCache, pipRevision, extraFiles, greyWorldFiles, worldChunkFile, worldGlobs, worldList, worldRoute } from './tools/vite-worlds.mjs';
 import { PACK_IDS } from './tools/world-files.mjs';
 
 // The version shown in the parents' section (TECH-10): the day of the build and the short commit number, nothing
@@ -73,11 +73,14 @@ export default defineConfig(({ mode }) => {
   // the forest, the sea, the Sweet Land and the Sky Islands in every build (src/worlds/index.ts); the probe world in its own
   const next = buildWorlds(mode, { [PROBE_MODE]: PROBE_MODE });
   // The packs (tools/world-files.mjs PACKS: the logic tasks, LEARN-33) are kept apart from the installation the same
-  // way: their folders code/<id>/ and voice/<id>/ out of the service worker's list, their files in worlds.json and in
-  // the cache of the worlds, brought by the game in the background (src/game/pack-load.ts).
+  // way - their folders code/<id>/ and voice/<id>/ out of the service worker's list, brought by the game in the
+  // background (src/game/pack-load.ts) - but apart from the worlds too: a list of their own (packs.json) and a cache
+  // of their own, so worlds.json and the cache "worlds" hold the worlds alone.
   const apart = [...next, ...PACK_IDS];
-  const list = worldList(apart);
-  const route = worldRoute(apart);
+  const list = worldList(next);
+  const route = worldRoute(next);
+  const packs = packList(PACK_IDS);
+  const packRoute = worldRoute(PACK_IDS);
   const pipRev = pipRevision();
   return {
     base: './',
@@ -94,8 +97,9 @@ export default defineConfig(({ mode }) => {
     plugins: [
       ...(mode === PROBE_MODE ? [probeFiles()] : []),
       worldFiles(apart, extraFiles(next)),
-      // After the plugin above: the list is made of the files it emits and of the ones under public/.
+      // After the plugin above: the lists are made of the files it emits and of the ones under public/.
       list,
+      packs,
       VitePWA({
         // A new version is taken at the next launch, never in the middle of a game (TECH-13): the new worker installs and
         // waits (registerType 'prompt', skipWaiting: false). It takes over when every page of the game is closed, or
@@ -120,10 +124,11 @@ export default defineConfig(({ mode }) => {
         // A next world (TECH-09) is not part of the first load either: its folders are left out of the list, the list of
         // its files (worlds.json) is added to it, and its files are kept in the cache "worlds" - the first answer in
         // full, as for the bank; the game's download in the background fills the same cache under the same addresses.
+        // A pack (the logic tasks) the same way, with its own list (packs.json) and its own cache "packs".
         // Pip's model (models/pip/) is lazy too: out of the list, kept in the cache "pip-<revision>" (see above).
         workbox: { globPatterns: ['**/*.{js,css,html,glb,mp3,svg,png,webp}'], globIgnores: ['bank/**', 'en/**', 'models/pip/**', ...worldGlobs(apart)], maximumFileSizeToCacheInBytes: 4_000_000,
           clientsClaim: true, skipWaiting: false,
-          manifestTransforms: [list.api.precache],
+          manifestTransforms: [list.api.precache, packs.api.precache],
           runtimeCaching: [{
             urlPattern: /\/bank\/[^/]+\.mp3$/, handler: 'CacheFirst',
             options: { cacheName: 'bank', cacheableResponse: { statuses: [200] }, rangeRequests: true, expiration: { maxEntries: 400 } },
@@ -139,6 +144,11 @@ export default defineConfig(({ mode }) => {
           }, ...(route ? [{
             urlPattern: route, handler: 'CacheFirst' as const,
             options: { cacheName: WORLDS_CACHE, cacheableResponse: { statuses: [200] }, rangeRequests: true },
+          }] : []), ...(packRoute ? [{
+            // A pack's code and clips at their plain addresses, into the cache packs.json names (the game's download
+            // fills the same one): the chunk imported and a clip played are answered from it without network.
+            urlPattern: packRoute, handler: 'CacheFirst' as const,
+            options: { cacheName: PACKS_CACHE, cacheableResponse: { statuses: [200] }, rangeRequests: true },
           }] : [])] },
         manifest: {
           name: 'Академія чарівних світів',

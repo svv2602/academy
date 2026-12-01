@@ -15,6 +15,13 @@ import { PACKS, WORLD_FOLDERS, worldOf } from './world-files.mjs';
 export const WORLDS_LIST = 'worlds.json';
 /** The cache of the next worlds' files. The list names it, so the page and the service worker cannot disagree. */
 export const WORLDS_CACHE = 'worlds';
+/**
+ * The same for the packs (tools/world-files.mjs PACKS: the logic tasks, LEARN-33), apart from the worlds: a list of
+ * their own at the root of the build - { cache, packs: { <id>: … } }, a pack as a world of worlds.json - and a cache of
+ * their own. worlds.json and the cache "worlds" hold the worlds alone.
+ */
+export const PACKS_LIST = 'packs.json';
+export const PACKS_CACHE = 'packs';
 
 /** A next world's own files outside public/ (tools/assets.mjs WORLDS_DATA): worlds-data/<id>/ at their paths in the build. */
 export const WORLDS_DATA = 'worlds-data';
@@ -140,8 +147,9 @@ export function worldChunkFile(worlds, packs = PACKS) {
  * next worlds. Returns { cache, worlds: { <id>: { revision, size, files: [{ url, size, revision }] } } }: the files of
  * every world sorted by address, `revision` of a file the SHA-256 of its bytes, of a world the SHA-256 over the
  * addresses and fingerprints of its files. A world without a file of its own is not listed: it needs no download.
+ * The list of the packs is made the same way: `cache` its cache, `key` the name its groups are listed under ('packs').
  */
-export function listWorlds(files, worlds) {
+export function listWorlds(files, worlds, cache = WORLDS_CACHE, key = 'worlds') {
   const out = {};
   for (const id of [...new Set(worlds)].sort()) {
     const own = files.filter((f) => worldOf(f.path, [id]) === id).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
@@ -149,7 +157,7 @@ export function listWorlds(files, worlds) {
     if (!own.length) continue;
     out[id] = { revision: sha256(own.map((f) => `${f.url}\n${f.revision}\n`).join('')), size: own.reduce((s, f) => s + f.size, 0), files: own };
   }
-  return { cache: WORLDS_CACHE, worlds: out };
+  return { cache, [key]: out };
 }
 
 /** The files of the next `worlds` under the folder of static files `dir` (public/), as [{ path, bytes }]. */
@@ -174,12 +182,13 @@ export function publicWorldFiles(dir, worlds) {
  * and the build is the one it was before (the published game with one world).
  * `api.precache` is a `manifestTransforms` entry of Workbox: it adds the written list to the service worker's own
  * list (its type, json, is not among `globPatterns`, and a pattern that matches nothing is a build warning).
+ * `as`: which list this is - the worlds' by default; `packList` below is the packs'.
  */
-export function worldList(worlds) {
+export function worldList(worlds, as = { name: 'world-list', file: WORLDS_LIST, cache: WORLDS_CACHE, key: 'worlds' }) {
   let publicDir = '';
   let entry = null;
   return {
-    name: 'world-list',
+    name: as.name,
     apply: 'build',
     configResolved(config) { publicDir = config.publicDir || ''; },
     generateBundle(_, bundle) {
@@ -189,14 +198,17 @@ export function worldList(worlds) {
         .map((f) => ({ path: f.fileName, bytes: Buffer.from(f.type === 'chunk' ? f.code : f.source) }));
       const taken = new Set(emitted.map((f) => f.path));
       const fixed = publicDir ? publicWorldFiles(publicDir, worlds).filter((f) => !taken.has(f.path)) : [];
-      const list = listWorlds([...emitted, ...fixed], worlds);
-      if (!Object.keys(list.worlds).length) return;
+      const list = listWorlds([...emitted, ...fixed], worlds, as.cache, as.key);
+      if (!Object.keys(list[as.key]).length) return;
       const source = JSON.stringify(list);
-      this.emitFile({ type: 'asset', fileName: WORLDS_LIST, source });
-      entry = { url: WORLDS_LIST, revision: createHash('md5').update(source).digest('hex'), size: Buffer.byteLength(source) };
+      this.emitFile({ type: 'asset', fileName: as.file, source });
+      entry = { url: as.file, revision: createHash('md5').update(source).digest('hex'), size: Buffer.byteLength(source) };
     },
     api: {
       precache: (entries) => ({ manifest: entry ? [...entries, entry] : entries, warnings: [] }),
     },
   };
 }
+
+/** The same plugin for the packs `packs` (their ids): it writes packs.json, which names the cache of the packs. */
+export const packList = (packs) => worldList(packs, { name: 'pack-list', file: PACKS_LIST, cache: PACKS_CACHE, key: 'packs' });

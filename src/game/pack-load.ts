@@ -1,9 +1,10 @@
 /**
  * The pack of the logic tasks is brought apart from the installation (LEARN-33; the customer's word of 2026-12-01:
  * «ядро — подгружать отдельно»). Its code (code/logic/, the chunk of src/logic/index.ts with its styles and texts) and
- * its voice (voice/logic/) are out of the service worker's list and out of the limits of the first load; the build
- * lists them in worlds.json as it lists a next world, and they are kept in the same cache by the same download
- * (src/core/worldcache.ts): one file at a time, each checked by its fingerprint.
+ * its voice (voice/logic/) are out of the service worker's list and out of the limits of the first load. The pack is
+ * no world: the build lists its files in a list of its own (packs.json) that names a cache of its own, so the list and
+ * the cache of the worlds hold the worlds alone. The download is the worlds' code all the same
+ * (src/core/worldcache.ts, made for that list): one file at a time, each checked by its fingerprint.
  *
  * `ensure` brings what the cache lacks and then loads the code, which hands itself in (./pack.ts `joinPack`). It is
  * asked for in the background - at "Play", and when the network comes back. The pack is no part of the game she cannot
@@ -15,14 +16,17 @@
 import type { WorldCache, WorldError } from '../core/worldcache';
 import { joinPack, type Pack } from './pack';
 
-/** The pack's name in the build: its folders code/logic/ and voice/logic/, its entry in worlds.json (tools/world-files.mjs PACKS). */
+/** The pack's name in the build: its folders code/logic/ and voice/logic/, its entry in packs.json (tools/world-files.mjs PACKS). */
 export const PACK_ID = 'logic';
+/** The build's list of the packs (tools/vite-worlds.mjs PACKS_LIST): the cache handed to the loader is made for it. */
+export const PACK_LIST = 'packs.json';
 /** 'ready' - its kinds can be given; 'loading' - being brought; 'absent' - not here, `why` tells the last reason. */
 export type PackState = 'absent' | 'loading' | 'ready';
 /** Why the pack is not here: of the download (src/core/worldcache.ts), or 'code' - its code did not load. */
 export type PackWhy = WorldError | 'code' | null;
 /** What the loader needs of the page; the tests hand in stand-ins. */
 export interface PackEnv {
+  /** The cache of the packs: `createWorldCache(env, PACK_LIST)`, never the worlds' own. */
   cache: Pick<WorldCache, 'status' | 'download'>;
   /** The code of the pack: `import()` of src/logic/index.ts. */
   load: () => Promise<Pack>;

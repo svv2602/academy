@@ -10,6 +10,9 @@
 // and stays in its state. A download in the background (`downloadNext`) gives way to a world asked for by name
 // (`download`, the heroine at its portal): it stops after the file it is bringing, so she never waits for a whole other
 // world; the next `downloadNext` brings the rest.
+// A pack (the logic tasks, src/game/pack-load.ts) is downloaded by the same code but is no world: it has a list of its
+// own (packs.json, its groups under `packs`) naming a cache of its own - `createWorldCache(env, 'packs.json')`. The list
+// and the cache of the worlds hold the worlds alone.
 
 /** One file of a world: its address relative to the page, its size in bytes and the SHA-256 of its bytes. */
 export interface WorldFile { url: string; size: number; revision: string }
@@ -74,9 +77,11 @@ function pageEnv(): WorldCacheEnv {
   };
 }
 
-function isList(x: unknown): x is WorldList {
-  const l = x as WorldList | null;
-  return !!l && typeof l.cache === 'string' && !!l.worlds && typeof l.worlds === 'object';
+/** The list read from the build: worlds.json as it is; of packs.json the packs take the place of the worlds. null: not a list. */
+function asList(x: unknown): WorldList | null {
+  const l = x as { cache?: unknown; worlds?: unknown; packs?: unknown } | null;
+  const groups = l?.worlds ?? l?.packs;
+  return l && typeof l.cache === 'string' && groups && typeof groups === 'object' ? { cache: l.cache, worlds: groups as WorldList['worlds'] } : null;
 }
 
 export interface WorldCache {
@@ -101,7 +106,8 @@ export interface WorldCache {
 
 interface Running { world: string; promise: Promise<WorldDownload>; background: boolean; yield: boolean }
 
-export function createWorldCache(env: WorldCacheEnv = pageEnv()): WorldCache {
+/** `file`: the list of the build this cache follows - the worlds' by default; the packs' is 'packs.json'. */
+export function createWorldCache(env: WorldCacheEnv = pageEnv(), file = LIST): WorldCache {
   let list: Promise<WorldList | null | 'network'> | null = null;
   let last: WorldDownload | null = null;
   /** The download running or waiting last; `background` - from `downloadNext`, `yield` - asked to give way. */
@@ -114,9 +120,8 @@ export function createWorldCache(env: WorldCacheEnv = pageEnv()): WorldCache {
     if (list) return list;
     const mine = list = (async () => {
       try {
-        const res = await env.fetch(abs(LIST));
-        const body: unknown = res.ok ? await res.json() : null;
-        return isList(body) ? body : null;
+        const res = await env.fetch(abs(file));
+        return asList(res.ok ? await res.json() : null);
       } catch (e) {
         // Not a list (the development server answers every address with the page) is "no list"; no answer is not.
         return e instanceof SyntaxError ? null : 'network';

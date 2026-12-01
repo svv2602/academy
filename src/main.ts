@@ -15,7 +15,7 @@ import { exposeDebug } from './game/debug';
 import { createGate, probeNetwork } from './game/gate';
 import { prefetchPip } from './game/pip-load';
 import { stagesFrom } from './game/pack';
-import { createPackLoader } from './game/pack-load';
+import { PACK_LIST, createPackLoader } from './game/pack-load';
 import { stageOf } from './game/skills';
 import { startLoop } from './game/loop';
 import { installExploreLead } from './game/explore-lead';
@@ -49,11 +49,12 @@ const save = loadSave();
 // is not downloaded, without network, is refused and the cat says that the network is needed (its clip is in the core).
 // The gate is made before the world is chosen (the launch asks it too); what a refusal says is set once the game is.
 const worlds = createWorldCache();
-// The pack of the logic tasks (LEARN-33, src/game/pack-load.ts): brought apart from the installation into the same
-// cache, in the background from "Play" on; while it is not here the skills give their usual tasks. The stage of each of
-// its kinds is the save's (src/game/skills.ts `stageOf`).
+// The pack of the logic tasks (LEARN-33, src/game/pack-load.ts): brought apart from the installation, by its own list
+// into its own cache (no world: the worlds' list and cache know nothing of it), in the background from "Play" on; while
+// it is not here the skills give their usual tasks. The stage of each of its kinds is the save's (src/game/skills.ts `stageOf`).
+const packCache = createWorldCache(undefined, PACK_LIST);
 const packs = createPackLoader({
-  cache: worlds, load: async () => (await import('./logic')).pack,
+  cache: packCache, load: async () => (await import('./logic')).pack,
   online: () => navigator.onLine !== false, mayDownload: () => mayDownload(),
 });
 stagesFrom((type) => stageOf(save, type));
@@ -238,12 +239,13 @@ async function boot() {
   // another world), one file at a time, and not at all when the browser saves data (src/core/worldcache.ts). A build
   // with one world has no next one: nothing is asked for.
   // From there on every change of world starts it again from the world entered (`arrived` above).
-  // The pack of the logic tasks (LEARN-33) first: it is small, and a download asked for by name would stop the one of
-  // the next world half way (src/core/worldcache.ts) - so the next world starts once the pack has ended, however it did.
+  // The pack of the logic tasks (LEARN-33) first: it is small, and the downloads go one at a time, the caches of the
+  // worlds and of the packs alike - so the next world starts once the pack has ended, however it did.
   el.play.addEventListener('click', () => { void packs.ensure().finally(() => { void worlds.downloadNext(nextWorlds(world.id)); }); void prefetchPip(save); }, { once: true });
 
   const showDebug = debug ? exposeDebug(g, w.debug, travel) : null;
   // The walkthrough of the cache (tools/worlds.mjs) reads the download and the cache through these.
-  // The pack of the logic tasks: its state and the reason it is not here, and `ensure` to bring it now.
-  if (debug) Object.assign((window as unknown as { __game: object }).__game, { worlds, update: updater, pack: packs });
+  // The pack of the logic tasks: its state and the reason it is not here, and `ensure` to bring it now; `packCache` -
+  // its own cache (the walkthrough without network brings its files through it, as it brings a world's).
+  if (debug) Object.assign((window as unknown as { __game: object }).__game, { worlds, update: updater, pack: packs, packCache });
 }
