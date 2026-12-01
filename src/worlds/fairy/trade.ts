@@ -4,6 +4,7 @@ import type { Trades } from '../../game/trade';
  * The asks of the Fairy Kingdom's characters (PLAY-28, src/game/trade.ts): each two of its own finds - for stars or a
  * thing the shop has not - and one "far" ask, the golden feather of the Great Tree (the hub's find of the day), the only
  * finds of another world so far (the lead's word of 2026-11-21). A thing is given once: after that its ask is not made.
+ * The mushroom king and the queen also trade three common finds for a rare one (PLAY-41), said with the shared `trade_rare`.
  * The lines: `<id>_trade_ask`, `<id>_trade_far`, `<id>_trade_thanks` in ./strings.ts, said in the character's voice.
  */
 export const TRADES: Trades = {
@@ -23,6 +24,8 @@ export const TRADES: Trades = {
     { id: 'soup', need: { mushroom: 3 }, gives: 'stars' },
     { id: 'feast', need: { mushroom: 2, acorn: 2 }, gives: 'stars' },
     { id: 'far', need: { treefeather: 2 }, gives: 'stars', far: true },
+    // three common finds for a rare one of the fairies (PLAY-41): its butterflies for one of its mushrooms
+    { id: 'rare', need: { butterfly: 3 }, gives: { find: 'mushroom' } },
   ],
   deer: [
     { id: 'bow', need: { feather: 2, acorn: 1 }, gives: { item: 'fawn_leaf_bow' } },
@@ -33,5 +36,7 @@ export const TRADES: Trades = {
     { id: 'crown', need: { feather: 4, butterfly: 1 }, gives: { item: 'feather_crown' } },
     { id: 'ball', need: { feather: 2, butterfly: 2 }, gives: 'stars' },
     { id: 'far', need: { treefeather: 1 }, gives: 'stars', far: true },
+    // three common finds for a rare one (PLAY-41): acorns for a feather of her crown
+    { id: 'rare', need: { acorn: 3 }, gives: { find: 'feather' } },
   ],
 };

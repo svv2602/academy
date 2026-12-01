@@ -23,7 +23,7 @@ import type { TaskType } from './tasks/types';
 import { isSkillStep, typeOf, type SkillStep } from './tasks/index';
 import type { TaskResult } from './taskviews/panel';
 import type { CharacterDef, Npc, WorldLines, WorldTask } from './world';
-import { todayOffer, trade, tradeHold, tradeHooks, type Offer, type Trades } from './trade';
+import { isRareTrade, todayOffer, trade, tradeHold, tradeHooks, type Offer, type Trades } from './trade';
 import { dailyDay } from './daily-find';
 import { chooseTalk, openPotionAsk, openTrade } from '../ui/trade';
 import { sowFirst } from './garden';
@@ -256,17 +256,20 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
    */
   async function tradeWith(n: Npc, offer: Offer) {
     const q = n.def;
-    // a favourite fruit (part C3): the shared words only - its residents have no line of their own for it
-    if (!offer.fruit) void line(`${q.id}_trade_${offer.far ? 'far' : 'ask'}` as SpokenKey, 'story', 0, q.emoji);
+    // a favourite fruit (part C3) and three common finds for a rare one (PLAY-41): the shared words only - no line of their own
+    const own = !offer.fruit && !isRareTrade(offer);
+    if (isRareTrade(offer)) void line('trade_rare', 'story');
+    else if (own) void line(`${q.id}_trade_${offer.far ? 'far' : 'ask'}` as SpokenKey, 'story', 0, q.emoji);
     if (!await openTrade(save, q.emoji, offer)) return;
     const gift = trade(save, ws, q.id, offer, dailyDay());
     if (!gift) return;
     sowFirst(save, g.world.id, dailyDay());      // a resident's gift: the first seed of its world's bed by the Tree (./garden.ts)
     if (gift === 'stars') addStars(offer.far ? 15 : 5, above(hero.root.position, 1.4));
+    else if ('find' in gift) { sfx('chime'); sparks.burst(above(hero.root.position, 1.6), COLLECT_KINDS[gift.find].color, 40, 4); refreshHud(); persist(); }
     else { sfx('chime'); sparks.burst(above(hero.root.position, 1.6), '#ffd36b', 40, 4); refreshHud(); persist(); }
     hero.play('Dance');
     if (n.actor.has('Yes')) n.actor.once('Yes', 'Idle');
-    if (!offer.fruit) await line(`${q.id}_trade_thanks` as SpokenKey, 'story', 0, q.emoji);
+    if (own) await line(`${q.id}_trade_thanks` as SpokenKey, 'story', 0, q.emoji);
     await line('trade_done', 'story');
     hero.play('Idle');
   }

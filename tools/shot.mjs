@@ -5051,6 +5051,58 @@ try {
         await g(() => { __game.trade.day(null); __game.trade.hold(); });
         console.log(`trade: on ${day} the fox took 3 of 9 acorns for its cap (6 left), once a day; "not now" spent nothing and kept the ask; with no finds «Обміняти» off; "goodbye" did nothing; the cap hers in the shop, the crown of feathers "від жителя" with no "buy"${hub ? '' : '; no far ask with the hub closed'}`);
       }
+      // ---- three common finds for a rare one (PLAY-41, src/game/trade.ts): on a day the mushroom king asks it, the card
+      // shows the three butterflies that go and the rare mushroom that comes (its ring of the tier); the trade takes exactly
+      // three, gives one, no stars. The queen's on a day hers is asked, with a full stash of feathers: «Обміняти» off.
+      async function tradeRare() {
+        const fail = (what) => { throw new Error(`trade rare: ${what}`); };
+        const tap = (sel) => tapOn(sel).catch((e) => fail(`${sel} cannot be pressed: ${why(e)}`));
+        const dayOf = (who) => g((q) => {
+          for (let n = 0; n < 200; n++) {
+            const d = new Date(Date.UTC(2031, 0, 1 + n)).toISOString().slice(0, 10), o = __game.trade.offer(q, d);
+            if (o && o.id === 'rare') return d;
+          }
+          return null;
+        }, who);
+        const talkTo = async (id) => {
+          await g((q) => { const n = __game.npcs.find((x) => x.def.id === q); __game.teleport(n.pos.x + 1.4, n.pos.z + 1.4); __game.talk(q); }, id);
+          await gameFor(() => !!document.querySelector('#talk_trade'), null, 30).catch(() => fail(`no choice "Грати / Обмін / Бувай" in the talk with ${id}`));
+          await tap('#talk_trade');
+          await gameFor(() => !!document.querySelector('#tradeGo'), null, 20).catch(() => fail(`«Обмін» did not open the card of ${id}`));
+        };
+        const stash = () => g(() => ({ ...(__game.save.stash ?? {}) }));
+        // 1. the mushroom king: 3 of 9 butterflies for a mushroom
+        const day = await dayOf('mushking');
+        if (!day) fail('no day in 200 on which the mushroom king asks three butterflies for a mushroom');
+        await g((d) => { __game.trade.day(d); __game.trade.release(); __game.save.stash = { butterfly: 9, mushroom: 2 }; }, day);
+        const stars0 = await g(() => __game.save.stars);
+        await talkTo('mushking');
+        const card = await g(() => ({ gift: document.querySelector('#trade .tr-gift')?.dataset.find ?? null, icon: !!document.querySelector('#trade .tr-gives .find-ic'),
+          from: !!document.querySelector('#trade .tr-from'), sum: document.querySelector('#trade .tr-sum')?.textContent ?? '', off: document.querySelector('#tradeGo').disabled }));
+        if (card.gift !== 'mushroom' || !card.icon) fail(`the card does not show the mushroom that comes: ${JSON.stringify(card)}`);
+        if (card.from) fail('the card of a find says "від жителя", as of a thing');
+        if (!/9\D+6/.test(card.sum)) fail(`the card of 3 butterflies of 9 says "${card.sum}", not "у тебе 9 → залишиться 6"`);
+        if (card.off) fail('«Обміняти» is off with 9 butterflies');
+        await shot('trade-rare-card');
+        await tap('#tradeGo');
+        await controlsBack(60, 'the end of the trade for a rare find');
+        const after = await stash(), got = await g(() => ({ stars: __game.save.stars, again: __game.trade.offer('mushking') }));
+        if (after.butterfly !== 6 || after.mushroom !== 3) fail(`the stash after the trade: ${JSON.stringify(after)}, expected 6 butterflies and 3 mushrooms`);
+        if (got.stars !== stars0) fail(`a trade for a find changed the stars: ${stars0} -> ${got.stars}`);
+        if (got.again) fail(`the mushroom king asks again the same day: ${JSON.stringify(got.again)}`);
+        // 2. the queen, the feathers at the most the stash holds: «Обміняти» off, "not now" spends nothing
+        const qday = await dayOf('queen');
+        if (!qday) fail('no day in 200 on which the queen asks three acorns for a feather');
+        await g((d) => { __game.trade.day(d); __game.save.stash = { acorn: 9, feather: 99 }; }, qday);
+        await talkTo('queen');
+        if (!(await g(() => document.querySelector('#tradeGo').disabled))) fail('«Обміняти» is on with no room for a feather');
+        await tap('#tradeLater'); await controlsBack(30, 'the end of "not now" with no room');
+        const full = await stash();
+        if (full.acorn !== 9 || full.feather !== 99) fail(`the stash changed with no trade: ${JSON.stringify(full)}`);
+        await g(() => { __game.trade.day(null); __game.trade.hold(); });
+        console.log(`trade rare: on ${day} the mushroom king took 3 of 9 butterflies for a mushroom (2 → 3), no stars, once a day; on ${qday} the queen's trade with 99 feathers off, nothing spent`);
+      }
+      if (has('trade-rare')) await tradeRare();
       // ---- the shop's signboard in the first world (R10, R19): walk up to it, the action button "Shop" opens the same
       // screen as the book; "done" closes it and the heroine walks again. Seen from where she starts first.
       if (has('shop-sign')) {

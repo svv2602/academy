@@ -6,6 +6,7 @@ import type { Trades } from '../../game/trade';
  * finds of another open world: the forest's (open whenever the sea is), the Fairy Kingdom's or the golden feather of the
  * Great Tree. The things: Khvylia's shell tiara for her; Bulk's coral necklace for Bulchik, his little brother, asked only once
  * Bulchik is found (src/game/trade.ts `petOpen`). A thing is given once: after that its ask is not made.
+ * Pantsyr also trades three shells for a coral twig (PLAY-41), said with the shared `trade_rare`.
  * The lines: `<id>_trade_ask`, `<id>_trade_far`, `<id>_trade_thanks` in ./strings.ts, said in the character's voice.
  */
 export const TRADES: Trades = {
@@ -23,6 +24,8 @@ export const TRADES: Trades = {
     { id: 'hundred', need: { coral: 4 }, gives: 'stars' },
     { id: 'shelf', need: { coral: 2, shell: 1 }, gives: 'stars' },
     { id: 'far', need: { berry: 2 }, gives: 'stars', far: true },
+    // three common finds for a rare one (PLAY-41): shells for a coral twig of the old turtle's reef
+    { id: 'rare', need: { shell: 3 }, gives: { find: 'coral' } },
   ],
   kleshnya: [
     { id: 'soup', need: { shell: 4 }, gives: 'stars' },

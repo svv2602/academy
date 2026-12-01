@@ -54,6 +54,7 @@ export const BLOCKS = [
   'deal',           // the deal of the day: the mark, the cat, the ribbon, bought at its price once a day
   'pet-gear',       // the things of the cat and the fawn: the fawn's tab once found, the rare one a silhouette, tried on, bought, on the bone
   'trade',          // the trades of the characters (PLAY-28): the choice, a trade, "not now", too few finds, "goodbye", the gift in the shop
+  'trade-rare',     // three common finds for a rare one (PLAY-41): the card with the rare find, the trade, no room for the rare one
   'shop-sign',      // the signboard of the shop
   'parents',        // the gate, the version, the voice slider, the quality button
   'achievements',   // the set of achievements the piece earned; the scene of one at a stop point, ended by one tap (PLAY-08)
@@ -170,7 +171,7 @@ export const GROUPS = {
   // there). Each of them sets up what it needs itself (its stars, its day, its lever): none needs the shop's blocks.
   tasks2: {
     save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
-    friends: [], blocks: ['helpers', 'diff', 'puzzle', 'cpa', 'en-tasks', 'trade'], ach: [...ACH_BASE, 'first_artifact'],
+    friends: [], blocks: ['helpers', 'diff', 'puzzle', 'cpa', 'en-tasks', 'trade', 'trade-rare'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // Pip (Season 2, step 2, part G): the first world finished, Pip not met yet, English on - the shop's save. The block
   // goes to the hub (his meeting), back to the fairies (his request, note 2), to the forest (his place by the arch),

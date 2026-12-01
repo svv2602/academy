@@ -11,8 +11,8 @@
  */
 import type { Save, WorldState } from '../core/save';
 import { openWorlds } from './cauldron';
-import { COLLECT_KINDS, type CollectKind } from './collections';
-import { canSpend, inStash, spend, type Need } from './stash';
+import { COLLECT_KINDS, tierOf, type CollectKind } from './collections';
+import { addToStash, canSpend, inStash, spend, STASH_MAX, type Need } from './stash';
 import { has, petItem, petOpen } from './shop';
 
 /**
@@ -28,8 +28,17 @@ export const tradeHooks: { offer: ((who: string, day: string) => Offer | null) |
 /** Stars of a trade: an ask of its own world's finds, a far one (literals at `addStars`, as no-penalties.test reads them). */
 export const TRADE_STARS = { own: 5, far: 15 } as const;
 
-/** What an ask gives: a thing (of the heroine or of a pet, `reward: 'trade'` in the shop), or 'stars' (TRADE_STARS). */
-export type TradeGift = { readonly item: string } | 'stars';
+/**
+ * What an ask gives: a thing (of the heroine or of a pet, `reward: 'trade'` in the shop), 'stars' (TRADE_STARS), or one
+ * rare find of its own world for three common ones of it (PLAY-41, the customer's word of 2026-12-01: «три обычные → одна
+ * редкая»; said with the shared `trade_rare`, no line of the character's own).
+ */
+export type TradeGift = { readonly item: string } | { readonly find: CollectKind } | 'stars';
+
+/** Whether an ask is the trade «three common finds for a rare one». */
+export const isRareTrade = (o: Offer): o is Offer & { gives: { find: CollectKind } } => o.gives !== 'stars' && 'find' in o.gives;
+/** The thing an ask gives, or undefined (stars or a find). */
+export const giftItem = (o: Offer): string | undefined => (o.gives !== 'stars' && 'item' in o.gives ? o.gives.item : undefined);
 
 /** An ask: what it takes, what it gives; `far` - finds of another world (more stars, a line of its own). */
 export interface Offer {
@@ -52,8 +61,9 @@ export const kindsOfOffer = (o: Offer) => Object.keys(o.need) as CollectKind[];
 
 /** Whether the thing an ask gives cannot be given: hers already (the shop's `has`, a pet's thing owned), or of a pet not found yet. */
 function given(s: Save, o: Offer): boolean {
-  if (o.gives === 'stars') return false;
-  const id = o.gives.item, pet = petItem(id);
+  const id = giftItem(o);
+  if (id === undefined) return false;          // stars or a find: given again any day
+  const pet = petItem(id);
   return pet ? s.owned.includes(id) || !petOpen(s, pet.pet) : has(s, id);
 }
 
@@ -98,9 +108,12 @@ export function tradeSums(s: Pick<Save, 'stash'>, o: Offer): { kind: CollectKind
   });
 }
 
-/** Whether the trade can be made now: not traded today, and the stash holds what it takes. */
+/** Whether the find an ask gives has no room in the stash (STASH_MAX): then the trade is not made - nothing would be lost. */
+export const giftFull = (s: Pick<Save, 'stash'>, o: Offer) => isRareTrade(o) && inStash(s, o.gives.find) >= STASH_MAX;
+
+/** Whether the trade can be made now: not traded today, the stash holds what it takes and has room for a find it gives. */
 export const canTrade = (s: Save, ws: Pick<WorldState, 'trade'>, who: string, o: Offer, day: string) =>
-  !tradedToday(ws, who, day) && canSpend(s, o.need as Need);
+  !tradedToday(ws, who, day) && canSpend(s, o.need as Need) && !giftFull(s, o);
 
 /**
  * The trade, on the child's tap: the finds taken from the stash, the thing given (kept for ever in `owned`), the day
@@ -109,12 +122,17 @@ export const canTrade = (s: Save, ws: Pick<WorldState, 'trade'>, who: string, o:
  */
 export function trade(s: Save, ws: WorldState, who: string, o: Offer, day: string): TradeGift | null {
   if (!canTrade(s, ws, who, o, day) || !spend(s, o.need as Need)) return null;
-  if (o.gives !== 'stars' && !s.owned.includes(o.gives.item)) s.owned.push(o.gives.item);
+  const id = giftItem(o);
+  if (id !== undefined && !s.owned.includes(id)) s.owned.push(id);
+  if (isRareTrade(o)) addToStash(s, o.gives.find);
   ws.trade = ws.trade?.day === day && Array.isArray(ws.trade.done) ? { day, done: [...ws.trade.done, who] } : { day, done: [who] };
   return o.gives;
 }
 
-/** What is wrong with a world's asks: a kind not in COLLECT_KINDS, a number out of 1-5, 2-5 finds an own ask, 1-2 a far one. */
+/**
+ * What is wrong with a world's asks: a kind not in COLLECT_KINDS, a number out of 1-5, 2-5 finds an own ask, 1-2 a far one;
+ * a trade for a find - exactly three of one common kind of its own world for a rare one of it (PLAY-41).
+ */
 export function tradeProblems(trades: Trades, world: string): string[] {
   const out: string[] = [];
   for (const [who, offers] of Object.entries(trades)) {
@@ -123,6 +141,13 @@ export function tradeProblems(trades: Trades, world: string): string[] {
       for (const k of kinds) if (!(k in COLLECT_KINDS)) out.push(`${who}/${o.id}: the kind "${k}" is unknown`);
       const far = kinds.some((k) => COLLECT_KINDS[k]?.world !== world);
       if (far !== !!o.far) out.push(`${who}/${o.id}: ${far ? 'finds of another world, not marked far' : 'marked far, but its finds are of its own world'}`);
+      if (o.gives !== 'stars' && 'find' in o.gives) {
+        const g = o.gives.find;
+        if (o.far || o.fruit || kinds.length !== 1 || n !== 3 || tierOf(kinds[0]) !== 'common' || COLLECT_KINDS[kinds[0]]?.world !== world || 'grown' in (COLLECT_KINDS[kinds[0]] ?? {}))
+          out.push(`${who}/${o.id}: a trade for a find takes three of one common find of its own world`);
+        if (!(g in COLLECT_KINDS) || tierOf(g) !== 'rare' || COLLECT_KINDS[g].world !== world) out.push(`${who}/${o.id}: a trade for a find gives a rare find of its own world`);
+        continue;
+      }
       if (o.fruit) {
         // a favourite: one fruit of the garden of its own world, for a thing
         if (n !== 1 || kinds.some((k) => !('grown' in (COLLECT_KINDS[k] ?? {}))) || o.gives === 'stars') out.push(`${who}/${o.id}: a favourite is one fruit of the garden for a thing`);

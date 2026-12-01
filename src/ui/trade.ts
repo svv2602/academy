@@ -2,12 +2,13 @@
  * The cards of a trade (PLAY-28, src/game/trade.ts), over the conversation:
  * - the choice of a character whose chain is finished and who asks for something today: «Грати», «Обмін», «Бувай»;
  * - the trade itself in pictures: what it takes (each kind with its number and dots, "у тебе 5 → залишиться 2", or
- *   "ще 1" when short - no red, no error sound), what it gives (the thing, or the stars), «Обміняти» and «Не зараз».
- *   «Обміняти» is off while the finds are short: nothing can be lost by a tap.
+ *   "ще 1" when short - no red, no error sound), what it gives (the thing, the stars, or one rare find - PLAY-41),
+ *   «Обміняти» and «Не зараз». «Обміняти» is off while the finds are short, or the stash has no room for the find it
+ *   gives: nothing can be lost by a tap.
  */
 import type { Save } from '../core/save';
 import { canSpend, type Need } from '../game/stash';
-import { TRADE_STARS, tradeSums, type Offer } from '../game/trade';
+import { giftFull, giftItem, isRareTrade, TRADE_STARS, tradeSums, type Offer } from '../game/trade';
 import { findIcon } from './finds';
 import { SUPPLY_LOOK } from './supplies';
 import { stock, type WorldPotionId } from '../game/shop';
@@ -49,15 +50,17 @@ export function chooseTalk(emoji: string): Promise<TalkChoice> {
   });
 }
 
-/** The gift of an ask, in a picture: the thing's, or the stars (5 own, 15 far). */
-const giftIcon = (o: Offer) => (o.gives === 'stars' ? `+${o.far ? TRADE_STARS.far : TRADE_STARS.own} ⭐` : ICON[o.gives.item] ?? '🎁');
+/** The gift of an ask, in a picture: the thing's, the stars (5 own, 15 far), or one rare find (PLAY-41). */
+const giftIcon = (o: Offer) => (o.gives === 'stars' ? `+${o.far ? TRADE_STARS.far : TRADE_STARS.own} ⭐`
+  : isRareTrade(o) ? `${findIcon(o.gives.find)}1` : ICON[giftItem(o)!] ?? '🎁');
 
 /** The trade card; resolves true on «Обміняти» (the caller makes the trade), false on «Не зараз». */
 export function openTrade(save: Save, emoji: string, o: Offer): Promise<boolean> {
   const root = card(), box = make('div', 'tr-card');
   const deal = make('div', 'tr-deal'), take = make('div', 'tr-take'), gift = make('div', 'tr-gift');
   gift.innerHTML = `<span class="tr-arrow">→</span><span class="tr-gives">${giftIcon(o)}</span>`;
-  if (o.gives !== 'stars') gift.appendChild(make('span', 'tr-from', t('shop_trade')));
+  if (giftItem(o) !== undefined) gift.appendChild(make('span', 'tr-from', t('shop_trade')));
+  if (isRareTrade(o)) gift.dataset.find = o.gives.find;
   for (const s of tradeSums(save, o)) {
     const k = make('div', 'tr-kind');
     k.dataset.kind = s.kind;
@@ -76,7 +79,7 @@ export function openTrade(save: Save, emoji: string, o: Offer): Promise<boolean>
   return new Promise((done) => {
     const go = make('button', 'big tr-go', t('trade_go')), later = make('button', 'big tr-later', t('trade_later'));
     go.id = 'tradeGo'; later.id = 'tradeLater';
-    go.toggleAttribute('disabled', !canSpend(save, o.need as Need));
+    go.toggleAttribute('disabled', !canSpend(save, o.need as Need) || giftFull(save, o));
     go.addEventListener('click', () => { shut(root); done(true); });
     later.addEventListener('click', () => { shut(root); done(false); });
     row.append(go, later);

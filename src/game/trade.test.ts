@@ -1,7 +1,7 @@
 /** The trades of the characters (./trade.ts, PLAY-28): asks of open worlds only, nothing spent when short, once a day. */
 import { describe, expect, it } from 'vitest';
 import { defaultSave, type Save, type WorldState } from '../core/save';
-import { canTrade, shownOffers, todayOffer, trade, tradeProblems, tradeSums, tradedToday, type Offer } from './trade';
+import { canTrade, giftItem, isRareTrade, shownOffers, todayOffer, trade, tradeProblems, tradeSums, tradedToday, type Offer } from './trade';
 import { addToStash, inStash } from './stash';
 import { has, item, itemState, petItem, petItemState } from './shop';
 import { TRADES } from '../worlds/fairy/trade';
@@ -101,7 +101,7 @@ describe('the asks of the fairy world', () => {
     expect(tradeProblems(TRADES, 'fairy')).toEqual([]);
     expect(Object.keys(TRADES).sort()).toEqual(FRIENDS.map((f) => f.id).sort());
     for (const offers of Object.values(TRADES)) {
-      expect(offers.filter((o) => !o.far && !o.fruit)).toHaveLength(2);   // (a favourite fruit of the garden, part C3, apart)
+      expect(offers.filter((o) => !o.far && !o.fruit && !isRareTrade(o))).toHaveLength(2);   // (a favourite fruit of the garden, part C3, apart)
       expect(offers.filter((o) => o.far)).toHaveLength(1);
     }
   });
@@ -111,7 +111,7 @@ describe('the asks of the fairy world', () => {
   });
 
   it('the things given are the three gifts: never sold, modelled, shown "від жителя" until hers', () => {
-    const things = Object.values(TRADES).flat().flatMap((o) => (o.gives === 'stars' ? [] : [o.gives.item])).sort();
+    const things = Object.values(TRADES).flat().flatMap((o) => (giftItem(o) === undefined ? [] : [giftItem(o)!])).sort();
     expect(things).toEqual(['acorn_cap', 'fairy_flower_clip', 'fawn_leaf_bow', 'feather_crown']);   // and the Unicorn's for a fairy flower (part C3)
     const s = save(['fairy'], ['fawn']);
     for (const id of ['acorn_cap', 'feather_crown']) {
