@@ -7,6 +7,7 @@ import { defaultSave, type Save } from '../core/save';
 import { MS_MAX, SLOW_BOUND, SLOW_CAP, SLOW_SAMPLES, SLOW_TIMES, UNTIMED, noteAnswer, paceOf, skillReport, slowAfter } from './answers';
 import { HOLD_FIRST, HOLD_MAX, SLOW_RUN, recordDare, recordTask, statOf, type SkillId } from './skills';
 import { SKILL } from './taskviews/panel';
+import { LOGIC_TYPES } from './tasks/types';
 
 const QUICK = { type: 'add', ms: 5000 }, LONG = { type: 'add', ms: 31_000 };
 /** A save with `skill` at `level`; `settled` - its fast climb is over (the rule of the card from the first task on). */
@@ -20,13 +21,16 @@ const answers = (s: Pick<Save, 'answers'>, ms: number[], type = 'add', skill = '
 
 describe('what is long (answers.ts)', () => {
   it('every type of the panel has a bound or is named as not judged, never both; the numbers are the ones written down', () => {
-    for (const type of Object.keys(SKILL)) expect(Object.hasOwn(SLOW_BOUND, type) !== UNTIMED.includes(type), type).toBe(true);
-    for (const type of [...Object.keys(SLOW_BOUND), ...UNTIMED]) expect(Object.keys(SKILL), type).toContain(type);
-    expect(UNTIMED).toEqual(['pairs', 'simon', 'sort', 'puzzle', 'diff']);
+    // the types of the panel and of the pack of the logic tasks (LEARN-33: no type of SKILL, given by their names)
+    const types = [...Object.keys(SKILL), ...LOGIC_TYPES];
+    for (const type of types) expect(Object.hasOwn(SLOW_BOUND, type) !== UNTIMED.includes(type), type).toBe(true);
+    for (const type of [...Object.keys(SLOW_BOUND), ...UNTIMED]) expect(types, type).toContain(type);
+    expect(UNTIMED).toEqual(['pairs', 'simon', 'sort', 'puzzle', 'diff', 'figcount', 'latin', 'sticks']);
     expect(SLOW_BOUND).toEqual({
       count: 30_000, add: 30_000, sub: 30_000, compare: 30_000, pattern: 30_000, odd: 30_000, missing: 30_000, neighbors: 30_000, signs: 30_000,
       en_tap: 30_000, en_count: 30_000,
       order: 45_000, house: 45_000, note: 45_000, sum3: 45_000, gap: 45_000, chain: 45_000, exprs: 45_000, story: 45_000,
+      seq: 45_000, rowfix: 45_000, matrix: 45_000,
     });
     expect([SLOW_SAMPLES, SLOW_TIMES, SLOW_CAP]).toEqual([5, 3, 90_000]);
     expect(SLOW_CAP).toBeLessThan(MS_MAX);

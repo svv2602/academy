@@ -16,6 +16,19 @@ export type TaskType = 'count' | 'add' | 'sub' | 'compare' | 'pattern' | 'odd' |
   | 'neighbors' | 'signs' | 'diff' | 'puzzle' | 'en_tap' | 'en_count' | 'note'
   // the tasks in breadth (LEARN-27, src/game/wide.ts): given on the top level of addition and take away
   | 'sum3' | 'gap' | 'chain' | 'exprs' | 'story';
+/**
+ * The logic tasks of the pack (LEARN-33, src/logic/): harder rows of numbers and of figures, counting figures, a table
+ * of two rules, a square of pictures, sticks. Given in breadth on the top level of the logic skills (src/game/wide.ts).
+ * Their code is no part of the installation: the game brings it apart (src/game/pack.ts), and until it is there none
+ * of them is given. Here only their names are known. A task of the pack goes the way of every task - through the
+ * planner to the panel - under its name, as a `TaskType` (`packType`): the tables of the installation, which list the
+ * types above one by one, never meet it.
+ */
+export const LOGIC_TYPES = ['seq', 'rowfix', 'figcount', 'matrix', 'latin', 'sticks'] as const;
+export type LogicType = typeof LOGIC_TYPES[number];
+export const isLogicType = (type: string): type is LogicType => (LOGIC_TYPES as readonly string[]).includes(type);
+/** A type of the pack as the type of a task to give. */
+export const packType = (type: LogicType) => type as string as TaskType;
 
 /**
  * One step of a hint, carried out by the view in the order of the list once the cat has said the line of its rung.
@@ -36,7 +49,9 @@ export type HintStep =
   | { do: 'showNumbers' } | { do: 'grow' | 'shrink' } | { do: 'markUnits' } | { do: 'frameAlike' } | { do: 'track' }
   | { do: 'tryBaskets' } | { do: 'pulseNext' } | { do: 'replay' } | { do: 'pulseAnswer' } | { do: 'countUp' }
   | { do: 'countCells' } | { do: 'pairUp' } | { do: 'outline' } | { do: 'readAlong' } | { do: 'slowly' }
-  | { do: 'countGone' } | { do: 'showMid' } | { do: 'showExample' };
+  | { do: 'countGone' } | { do: 'showMid' } | { do: 'showExample' }
+  // the logic tasks of the pack: what each does is told in src/logic/types.ts
+  | { do: 'arcs' } | { do: 'countFigures' } | { do: 'frameLines' } | { do: 'dimUsed' } | { do: 'keepSquares' } | { do: 'showSwap' };
 /**
  * One rung of the hint: the line the cat says, and what is shown on screen once it has ended. `outline` (the English
  * words, Season 2): the right picture is outlined. `readAlong` (a note, Season 2): the words of the text light up one
@@ -58,7 +73,15 @@ export const rungOf = (hint: Hint, round: number): HintRung => hint.rungs[Math.m
  * `prompt`: the general question of the type (always recorded); `ask`: the clip of the bank of the old game's clips
  * that asks this very example ("Скільки буде вісім плюс п'ять?", R37), when the old game recorded one.
  */
-export interface Spec<T extends TaskType, B> { type: T; level: number; prompt: SpokenKey; ask?: BankKey; hint: Hint | null; body: B }
+export interface Spec<T extends TaskType, B> {
+  type: T; level: number; prompt: SpokenKey; ask?: BankKey; hint: Hint | null; body: B;
+  /**
+   * The way (the line of rung 1) is said right after the question, before any mistake: a stage where she meets
+   * something for the first time (LEARN-33: her first equalities of sticks). The mistakes then go on from rung 2.
+   * Unlike a helper taken (the owl) it is the task's own doing: a solve with no mistake is a clean one all the same.
+   */
+  wayFirst?: true;
+}
 /**
  * A question shown in the bubble and never said by the cat (the English tasks of Season 2): `key` - its text (a line of
  * no voice: no clip of it is recorded, the synthesizer never gets it), `en` - the English clips that ask it, said one

@@ -29,6 +29,7 @@ import { chain, type ChainSpec } from './chain';
 import { exprs, type ExprsSpec } from './exprs';
 import { story, type StorySpec } from './story';
 import type { SkillId } from '../skills';
+import { packGenerate } from '../pack';
 
 export type * from './types';
 /** The description of a task of any type; `type` tells which. */
@@ -65,7 +66,12 @@ export function typeOf(step: TaskType | SkillStep, level: number): TaskType {
   return skill ? BY_LEVEL[skill](level) : (step as TaskType);
 }
 
-/** The description of a task of `type` for `level`; every random choice comes from `rng`, so one seed is one task. */
+/**
+ * The description of a task of `type` for `level`; every random choice comes from `rng`, so one seed is one task.
+ * A type of the pack of the logic tasks (./types.ts LOGIC_TYPES) is no type of `MODELS`: the pack generates it
+ * (src/game/pack.ts), once it is here.
+ */
 export function generate<T extends TaskType>(type: T, level: number, rng: Rng): SpecOf<T> {
-  return MODELS[type].generate(level, rng) as SpecOf<T>;
+  const model = Object.hasOwn(MODELS, type) ? MODELS[type] : null;
+  return (model ? model.generate(level, rng) : packGenerate(type, level, rng)) as SpecOf<T>;
 }

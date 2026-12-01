@@ -29,13 +29,16 @@ export const SLOW_BOUND: Readonly<Record<string, number>> = {
   count: SHORT, add: SHORT, sub: SHORT, compare: SHORT, pattern: SHORT, odd: SHORT, missing: SHORT, neighbors: SHORT, signs: SHORT,
   en_tap: SHORT, en_count: SHORT,
   order: LONG, house: LONG, note: LONG, sum3: LONG, gap: LONG, chain: LONG, exprs: LONG, story: LONG,
+  // the logic tasks of the pack (LEARN-33) with one answer to work out: a row of numbers, a row of figures, a table
+  seq: LONG, rowfix: LONG, matrix: LONG,
 };
 /**
  * The types long by their nature, where the time says nothing of what she knows: the pairs, the sequence repeated, the
- * sorting, the puzzle, the differences. Never judged by the time (a test holds this list and `SLOW_BOUND` against the
- * types of the panel: a new type must be put into one of them).
+ * sorting, the puzzle, the differences - and of the pack of the logic tasks (LEARN-33) the figures to count, the square
+ * of pictures and the sticks. Never judged by the time (a test holds this list and `SLOW_BOUND` against the types of
+ * the panel and of the pack: a new type must be put into one of them).
  */
-export const UNTIMED: readonly string[] = ['pairs', 'simon', 'sort', 'puzzle', 'diff'];
+export const UNTIMED: readonly string[] = ['pairs', 'simon', 'sort', 'puzzle', 'diff', 'figcount', 'latin', 'sticks'];
 /** Her own usual time: the median of her last clean answers of the type given in time, once there are this many. */
 export const SLOW_SAMPLES = 5;
 /** An answer is long from this many of her usual times. */

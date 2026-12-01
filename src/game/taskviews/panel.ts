@@ -22,6 +22,7 @@ import type { BankKey } from '../../core/voice';
 import type { SpokenKey } from '../../ui/strings';
 import { generate, type SpecOf, type TaskSpec } from '../tasks/index';
 import type { ScreenAsk, TaskType } from '../tasks/types';
+import { packShow } from '../pack';
 import type { SkillId } from '../skills';
 import type { TaskHelpers } from '../helpers';
 import type { HelperId } from '../shop';
@@ -89,8 +90,11 @@ export const answerOf = (res: TaskResult): { type?: string; ms?: number; away?: 
  * and whoever waits must check for itself that its step is still wanted.
  */
 export interface TaskHooks {
-  /** Show + speak the question; `ask`: the clip of the bank that asks this very example (R37), `key` without it. */
-  prompt(key: SpokenKey, ask?: BankKey): void;
+  /**
+   * Show + speak the question; `ask`: the clip of the bank that asks this very example (R37), `key` without it.
+   * May return the end of the question: a task whose way is said beforehand (`wayFirst`) waits for it.
+   */
+  prompt(key: SpokenKey, ask?: BankKey): Spoken | void;
   /**
    * Show the question of a task asked in English (../tasks/types.ts `ScreenAsk`): its text in the bubble, never said by
    * the cat (no clip of it exists: it must never reach the synthesizer), and its English clips said. Absent: nothing.
@@ -206,7 +210,8 @@ export function cheatTask() { current?.cheat(); return !!current; }
 
 /** Shows the described task on the panel; ends when it is solved or closed. */
 export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> {
-  const view = viewOf(spec.type);
+  // a type of the pack of the logic tasks has its show there (src/game/pack.ts)
+  const view = viewOf(spec.type) ?? (packShow(spec.type) as PanelView<TaskType> | undefined);
   if (!view) throw new Error(`no panel show for the task type "${spec.type}"`);
   const root = document.getElementById('task')!, stage = document.getElementById('taskStage')!, opts = document.getElementById('taskOpts')!;
   const close = document.getElementById('taskClose')!;
@@ -285,7 +290,7 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
     if (hooks.helpers && c.hint) {
       const own: HTMLElement[] = [];
       // the free hint, where it has something to give (`hintFits`): the first rung; counted for the parents, nothing spent
-      const hint = hintFits(c) ? add('taskHint', '💡', () => true, () => { hooks.helpers?.hint?.(); give(1); }) : null;
+      const hint = hintFits(c, spec.wayFirst === true) ? add('taskHint', '💡', () => true, () => { hooks.helpers?.hint?.(); give(1); }) : null;
       if (hint) own.push(hint);
       // the owl: the second rung at once, whether the first was asked for or not; the free hint has nothing to add after it
       if (hooks.helpers.has('owl')) own.push(button('owl', '🦉', () => { hint?.remove(); give(2); }));
@@ -301,7 +306,11 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
       });
     }
     if (helps.children.length) card.appendChild(helps);
-    if (spec.prompt === null) hooks.screen?.(spec.screen); else hooks.prompt(spec.prompt, spec.ask);
+    const question = spec.prompt === null ? hooks.screen?.(spec.screen) : hooks.prompt(spec.prompt, spec.ask);
+    // The way said beforehand (LEARN-33, her first equalities of sticks): once the question has ended - if she has made
+    // no mistake and asked for no rung meanwhile (either brings its own). It is the task's own doing, no helper taken:
+    // the result carries no `helped`, and a solve with no mistake is a clean one.
+    if (spec.wayFirst && c.hint) void Promise.resolve(question).then(() => { if (c.alive && c.wrongs === 0 && given === 0) give(1); });
   });
 }
 

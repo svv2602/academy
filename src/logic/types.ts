@@ -10,9 +10,10 @@
  * keys of the lines are plain strings (the lines `lq_*`, `lh1_*`, `lh2_*` are not in the tables yet).
  */
 import type { Rng } from '../core/rng';
-import type { Outcome } from '../game/tasks/types';
+import type { LogicType, Outcome } from '../game/tasks/types';
 
-export type LogicType = 'seq' | 'rowfix' | 'figcount' | 'matrix' | 'latin' | 'sticks';
+export type { LogicType };
+
 
 /**
  * A step of a hint, carried out by the show once the cat has said the line of its rung. `arcs`: the differences between

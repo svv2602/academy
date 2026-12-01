@@ -275,7 +275,8 @@ export function createGame(o: {
   // The helpers of a task (the owl, the abacus, src/game/helpers.ts): her stock, stored after each one taken.
   const helpers = taskHelpers(save, () => persist());
   const hooksFor = (speaker: string): TaskHooks => ({
-    prompt: (key, ask) => { void (ask ? speech.ask(ask, key, 'task', speaker) : speech.line(key, 'task', 0, speaker)); },
+    // the end of the question is given back: a task whose way is said beforehand waits for it (./taskviews/panel.ts)
+    prompt: (key, ask) => (ask ? speech.ask(ask, key, 'task', speaker) : speech.line(key, 'task', 0, speaker)),
     number: (n) => { const k = tapKey(n); if (k) void say(k, voiceText(k), 'task'); },
     wrong: () => { sfx('soft'); const k = TRY[randInt(0, TRY.length - 1)]; return say(k, voiceText(k), 'task'); },
     hint: speech.hintLine,
