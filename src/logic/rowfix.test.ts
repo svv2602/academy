@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../core/util';
-import { STAGE_COUNT, rowfix, type RowfixSpec } from './rowfix';
+import { STAGE_COUNT, fits, mends, repeats, rowfix, type RowfixSpec } from './rowfix';
 
 const TASKS = 1000;
 const task = (stage: number, i: number) => rowfix.generate(stage, mulberry32(stage * 100_000 + i));
@@ -92,5 +92,24 @@ describe('rowfix generator', () => {
   it('a stage outside 1..4 is brought within', () => {
     expect(rowfix.generate(0, mulberry32(1)).stage).toBe(1);
     expect(rowfix.generate(7, mulberry32(1)).stage).toBe(4);
+  });
+
+  // The check a hole passes before it is given: in the seeds above it turns no draw away, so it is shown here.
+  it('the checks of the generator: what repeats, the one figure that fits, the one way to mend', () => {
+    const [r, b, g] = ['red circle', 'blue circle', 'green circle'];
+    expect(repeats([r, r, b, r, r, b, r])).toBe(true);
+    expect(repeats([r, r, b, r, b, b, r])).toBe(false);
+    // a unit must be shown twice and begun a third time: six figures of a unit of three are too few
+    expect(repeats([r, b, g, r, b, g])).toBe(false);
+    expect(repeats([r, b, g, r, b, g, r])).toBe(true);
+    expect(fits([r, r, b, r, r, '', r], 5)).toEqual([b]);
+    // every figure but one alike: the hole in a row of one colour is that colour
+    expect(fits([r, r, r, '', r, r, r], 3)).toEqual([r]);
+    expect(mends([r, r, b, r, r, b, r, g, b])).toEqual([[7, r]]);
+    // seven figures with one wrong may be mended two ways (red red blue, or red green blue) - such a draw is turned away
+    expect(mends([r, r, b, r, g, b, r])).toEqual([[1, g], [4, r]]);
+    expect(mends([r, r, b, r, r, b, r])).toEqual([]);
+    // the colour and the shape apart: a triangle among circles of the right colours is mended in its shape alone
+    expect(mends([r, b, r, 'blue triangle', r, b, r])).toEqual([[3, b]]);
   });
 });

@@ -138,9 +138,8 @@ function answer(s: SticksSpec, st: SticksState, slot: string): Outcome {
       return 'ignored';                       // lifted: half a move
     }
     if (has) return 'ignored';                // a stick lies here: the lifted one must go to an empty nest
-    const back = slot === st.held;
+    // (put back where it was lifted from: the moves are as before the lift, so the touch counts for nothing below)
     st.on.add(slot); st.held = null;
-    if (back) return 'ignored';
   }
   const moves = movesOf(b, st);
   if (moves < b.n) return moves > before ? 'step' : 'ignored';

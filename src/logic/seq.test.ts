@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../core/util';
-import { STAGE_COUNT, TOP, seq, type SeqSpec } from './seq';
+import { STAGE_COUNT, TOP, fills, goesBy, isConst, isGrow, isTurn, isTwo, mends, plain, seq, type SeqSpec } from './seq';
 
 const TASKS = 1000;
 const task = (stage: number, i: number) => seq.generate(stage, mulberry32(stage * 100_000 + i));
@@ -123,5 +123,29 @@ describe('seq generator', () => {
     }
     expect(up.size).toBe(2);
     expect([...ends].sort()).toEqual(['first', 'last']);
+  });
+
+  // The checks a task passes before it is given. In the seeds above none of them turns a draw away (take one out and
+  // those tests still pass), so each is shown here to tell a row of several answers from a row of one.
+  it('the checks of the generator: the rules', () => {
+    expect([isConst([2, 4, 6, 8]), isConst([5, 5, 5]), isConst([2, 4, 7])]).toEqual([true, false, false]);
+    expect([isGrow([2, 4, 7, 11, 16]), isGrow([20, 19, 17, 14, 10]), isGrow([1, 6, 10, 13, 15]), isGrow([2, 4, 6, 8]), isGrow([1, 2, 4, 5])]).toEqual([true, true, true, false, false]);
+    // a step that reaches zero or turns round is no growing step
+    expect([isGrow([5, 7, 8, 8, 7]), isGrow([3, 5, 6, 6])]).toEqual([false, false]);
+    expect([isTurn([1, 2, 5, 6, 9, 10]), isTurn([2, 4, 6, 8, 10, 12]), isTurn([1, 2, 5, 6, 9, 11])]).toEqual([true, false, false]);
+    expect([isTwo([1, 10, 2, 9, 3, 8, 4]), isTwo([1, 10, 2, 9, 3, 7, 4])]).toEqual([true, false]);
+    // a row of a later rule that also goes by an earlier one is not of the later rule
+    expect([goesBy('grow', [2, 4, 7, 11]), goesBy('two', [2, 4, 6, 8, 10, 12]), goesBy('two', [1, 10, 2, 9, 3, 8])]).toEqual([true, false, true]);
+  });
+
+  it('the checks of the generator: one number that fits, one way to mend', () => {
+    expect(fills([2, 4, 6, 8, 10], 5, isConst)).toEqual([12]);
+    expect(fills([3, 7, 0, 15, 19], 2, isConst)).toEqual([11]);
+    expect(fills([19, 20], 2, isConst)).toEqual([]);                  // the next number would leave 0..20
+    expect(mends([2, 4, 6, 9, 10, 12], plain)).toEqual([[3, 8]]);
+    expect(mends([3, 4, 6, 8, 10, 12], plain)).toEqual([[0, 2]]);
+    // a short row can be mended in several places - such a draw is turned away
+    expect(mends([1, 2, 4], plain).length).toBeGreaterThan(1);
+    expect(mends([2, 4, 6, 8], plain)).toEqual([]);                   // nothing to mend that keeps it a row
   });
 });
