@@ -3743,12 +3743,17 @@ try {
           act: document.querySelector('#shopAct')?.textContent ?? '' }));
         // a day of its own; one mushroom found (the first find of the fairies' list) and the stars for five
         const day = '2031-03-03';
-        await g((d) => {
+        // in place, and taken back after: the scene of the world holds this very array (src/game/collect-items.ts), a new
+        // one would leave the sets of a later block unpaid (the full session's collect, 2026-12-01)
+        const added = await g((d) => {
           __game.trade.day(d);
           const ws = __game.save.worlds.fairy;
-          if (!(ws.found ?? []).length) ws.found = [0];
+          if (!Array.isArray(ws.found)) ws.found = [];
+          const add = !ws.found.length;
+          if (add) ws.found.push(0);
           __game.save.stars += 20;
           localStorage.setItem('amw-save', JSON.stringify(__game.save));
+          return add;
         }, day);
         await calm();
         const kind = await g(() => __game.collect.items.find((i) => i.id === __game.save.worlds.fairy.found[0])?.kind);
@@ -3784,7 +3789,11 @@ try {
         await tap('#shopTabs [data-tab=finds]'); await calm();
         if ((await st()).say === 'shop_finds_hi') fail('the cat told of the tab twice a day');
         await tap('#shopDone'); await calm();
-        await g(() => { __game.trade.day(null); });
+        await g((add) => {
+          __game.trade.day(null);
+          const f = __game.save.worlds.fairy.found;
+          if (add && f[0] === 0) { f.splice(0, 1); localStorage.setItem('amw-save', JSON.stringify(__game.save)); }
+        }, added);
         await calm();
       }
       // ---- the helpers of a task (decision of 2026-11-19, src/game/helpers.ts) ----
