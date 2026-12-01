@@ -200,7 +200,11 @@ function mistakeIn(show) {
   const hit = (list) => list.find((b) => seen.some((t) => b === t || b.contains(t)));
   if (!seen.length) return 'the game did not show which touch is right';
   if (show === 'latin') {
-    const cell = hit(all('#taskStage button.lg-lc')), pic = hit(all('#taskOpts .opt')), other = all('#taskOpts .opt').find((b) => b !== pic);
+    // the first step of the solution, in its order: the cell touched first and the picture that goes into it. (The
+    // first picture of the palette that the solution uses anywhere is not it: another one put into this cell was the
+    // right one, and the "mistake" was a right step - 2026-12-01.)
+    const holds = (list, t) => list.find((b) => b === t || b.contains(t));
+    const cell = holds(all('#taskStage button.lg-lc'), seen[0]), pic = holds(all('#taskOpts .opt'), seen[1]), other = all('#taskOpts .opt').find((b) => b !== pic);
     if (!cell || !pic || !other) return 'no cell and picture to go by';
     tap(cell); tap(other);
     return '';
