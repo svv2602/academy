@@ -58,8 +58,8 @@ export type DailyHost = Pick<Game, 'scene' | 'save' | 'ws' | 'world' | 'groundY'
  * The find of the day in the scene: one mesh of the kind's shape (`shapeOf`, `size`, `material` - those of the finds,
  * src/game/collect-items.ts); walked into while she is free to move, it goes to the stash.
  */
-export function createDaily(g: DailyHost, shapeOf: (kind: CollectKind) => THREE.BufferGeometry, size: (kind: CollectKind) => number, material: () => THREE.Material) {
-  let mesh: THREE.Mesh | null = null, kind: CollectKind | null = null, gone = false;
+export function createDaily(g: DailyHost, shapeOf: (kind: CollectKind) => THREE.BufferGeometry, size: (kind: CollectKind) => number, material: (kind: CollectKind) => THREE.Material) {
+  let mesh: THREE.Mesh | null = null, kind: CollectKind | null = null, gone = false, twinkled = -1;
   const pos = new THREE.Vector3();
   const drop = () => { if (mesh) { g.scene.remove(mesh); mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); mesh = null; kind = null; } };
   return {
@@ -72,13 +72,15 @@ export function createDaily(g: DailyHost, shapeOf: (kind: CollectKind) => THREE.
       if (kind !== today.kind || !mesh) {
         drop();
         kind = today.kind;
-        mesh = new THREE.Mesh(shapeOf(kind), material());
+        mesh = new THREE.Mesh(shapeOf(kind), material(kind));
         mesh.name = 'daily-find'; mesh.castShadow = false;
         mesh.scale.setScalar(size(kind));
         g.scene.add(mesh);
       }
       pos.set(today.x, g.groundY(today.x, today.z) + 0.3 + Math.sin(time * 1.6) * 0.05, today.z);
       mesh.position.copy(pos); mesh.rotation.y = time * 0.8;
+      // a special find (PLAY-41) sparkles gold twice a second: the shared sparks, no draw call of its own
+      if (specialOf(g.world.id) === kind && Math.floor(time * 2) !== twinkled) { twinkled = Math.floor(time * 2); g.sparks.burst(pos.clone(), '#ffd95e', 4, 0.9); }
       const hp = g.hero.root.position;
       if (canMove && reaches('run', pos, hp, g.hero.root.scale.x, floorOf(g, hp.x, hp.z))) {
         addToStash(g.save, kind);

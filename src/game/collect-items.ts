@@ -8,7 +8,7 @@ import { showPicture } from '../ui/picture';
 import { createDaily, dailyDay } from './daily-find';
 import { REGROW_MAX, markRegrowTold, regrowOf, regrowTold, regrownTaken, takeRegrown } from './regrow';
 import {
-  CHASE, COLLECT_KINDS, TAP_R, floorOf, foundOf, isSet, kindsOf, pictureDone, reaches, setDone, setKindsOf, type CollectDef, type CollectItem, type CollectKind,
+  CHASE, COLLECT_KINDS, TAP_R, tierOf, floorOf, foundOf, isSet, kindsOf, pictureDone, reaches, setDone, setKindsOf, type CollectDef, type CollectItem, type CollectKind,
 } from './collections';
 
 /**
@@ -212,10 +212,15 @@ function shapes(): Record<CollectKind, THREE.BufferGeometry> {
   };
 }
 
-function material() {
+/** The glow of a find's own colour: a rare kind glows more (PLAY-41), the special find of the day most (./daily-find.ts). */
+export const GLOW = { common: 0.35, rare: 0.55, special: 0.8 } as const;
+/** The colour of a find's twinkle by its tier (PLAY-41): warm white, silvery blue, gold. */
+export const TWINKLE_OF = { common: '#fff6c8', rare: '#cfe8ff', special: '#ffd95e' } as const;
+
+function material(glow: number = GLOW.common) {
   // a little glow of their own, of their own colour (the vertex colour multiplies the emissive): on the grass of the
   // valley they are what the eye looks for (WORLD-10, the accents)
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: '#ffffff', emissiveIntensity: 0.35, side: THREE.DoubleSide });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: '#ffffff', emissiveIntensity: glow, side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\n  totalEmissiveRadiance *= vColor;\n#endif');
   };
@@ -244,7 +249,7 @@ export function createCollections(g: CollectHost): CollectInWorld {
     const own = items.filter((it) => it.kind === kind);
     own.forEach((it, i) => { it.slot = i; });
     ownCount.set(kind, own.length);
-    const mesh = new THREE.InstancedMesh(geos[kind], material(), own.length + (regrowable.has(kind) ? REGROW_MAX : 0));
+    const mesh = new THREE.InstancedMesh(geos[kind], material(GLOW[tierOf(kind)]), own.length + (regrowable.has(kind) ? REGROW_MAX : 0));
     mesh.count = own.length;
     mesh.name = `collect-${kind}`;
     // culled by the sphere of its finds near her (`update`): one sphere over the valley would draw it from anywhere
@@ -254,7 +259,7 @@ export function createCollections(g: CollectHost): CollectInWorld {
     meshes.set(kind, mesh);
   }
   // the find of the day draws its own copy of its kind's shape (a world without it builds nothing more)
-  const daily = createDaily(g, (k) => geos[k].clone(), (k) => SIZE[k], material);
+  const daily = createDaily(g, (k) => geos[k].clone(), (k) => SIZE[k], (k) => material(GLOW[tierOf(k)]));
   for (const k of Object.keys(geos) as CollectKind[]) if (!meshes.has(k)) geos[k].dispose();
   // the finds out now (CollectDef.shown): all, or those the world says; `outKey` - to see them change between frames
   let out: ReadonlySet<number> | null = null, outKey = '';
@@ -402,7 +407,7 @@ export function createCollections(g: CollectHost): CollectInWorld {
         e.set(it.kind === 'acorn' ? yaw * 0.3 : 0, it.kind === 'acorn' ? 0 : yaw, 0);
         const k = SIZE[it.kind];
         mesh.setMatrixAt(it.slot, m4.compose(it.pos, q.setFromEuler(e), s.set(k * open, k, k)));
-        if (sparkle && Math.hypot(it.pos.x - hp.x, it.pos.z - hp.z) < NEAR) g.sparks.burst(it.pos.clone(), '#fff6c8', 3, 0.8);
+        if (sparkle && Math.hypot(it.pos.x - hp.x, it.pos.z - hp.z) < NEAR) g.sparks.burst(it.pos.clone(), TWINKLE_OF[tierOf(it.kind)], 3, 0.8);
         if (canMove && reaches(it.way, it.pos, hp, scale, floor)) take(it);
       }
       // the finds grown again (PLAY-40): lying low like the find of the day, walked into; the cat tells of them once a
@@ -420,7 +425,7 @@ export function createCollections(g: CollectHost): CollectInWorld {
         e.set(0, time * 0.8 + r.n, 0);
         mesh.setMatrixAt(r.slot, m4.compose(r.pos, q.setFromEuler(e), s.setScalar(k)));
         if (d < NEAR) {
-          if (sparkle) g.sparks.burst(r.pos.clone(), '#fff6c8', 3, 0.8);
+          if (sparkle) g.sparks.burst(r.pos.clone(), TWINKLE_OF[tierOf(r.kind)], 3, 0.8);
           // told only once the planner takes it: while another line sounds she is told when it is over, not never today
           if (!regrowTold(g.ws, grownDay) && willSay('hint')) { markRegrowTold(g.ws, grownDay); g.persist(); void g.speech.line('regrow_hi', 'hint', 4000); }
         }

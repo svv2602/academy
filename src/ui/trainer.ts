@@ -11,7 +11,8 @@ import type { Save } from '../core/save';
 import type { SkillId } from '../game/skills';
 import type { CollectKind } from '../game/collections';
 import { trainDays, trainPays, trainSkills } from '../game/trainer';
-import { BOARD_GIVES, offerKinds } from '../game/board-finds';
+import { BOARD_GIVES, DEW_TOPICS, offerKinds, topicsToday } from '../game/board-finds';
+import { dayKey } from '../game/playtime';
 import { findIcon } from './finds';
 import { t, tf, type Key } from './strings';
 import './trainer.css';
@@ -55,6 +56,12 @@ export function openBoard(h: BoardHooks): void {
     earn.append(make('span', 'lb', t('board_earn')), ...offer.map(findMark));
     card.append(earn);
   }
+  // the dew drop of the day (PLAY-41): its picture and a dot for each different skill played today, DEW_TOPICS in all
+  const topics = make('p', 'bd-topics');
+  const n = topicsToday(h.save, dayKey(new Date()));
+  topics.innerHTML = `${findIcon('dew')}<span class="dots">${'●'.repeat(n)}${'○'.repeat(DEW_TOPICS - n)}</span>`;
+  topics.dataset.n = String(n);
+  card.append(topics);
   const shut = () => { root.className = 'hidden'; root.innerHTML = ''; boardState.open = false; boardState.skills = []; boardState.offer = []; h.pause(false); };
   const skills = trainSkills(h.save);
   for (const k of skills) {

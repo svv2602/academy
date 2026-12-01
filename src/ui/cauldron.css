@@ -27,3 +27,26 @@
 @keyframes cdboil { 30% { transform: scale(1.06); } }
 @keyframes cdno { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 @media (orientation: portrait) { .cd-card { grid-template-columns: 1fr; } }
+/* Every world open: fifteen recipes (PLAY-41). The plain and the strong ones on two tabs, the recipes in two columns, the
+   card wider on their side: no scrolling in any size (a panel never scrolls). Short screens draw them a little smaller. */
+.cd-card { grid-template-columns: 1.55fr 1fr; }
+.cd-tabs { display: flex; gap: 8px; }
+.cd-tab { min-width: 64px; height: 48px; border-radius: 16px; background: #f3ecfa; font: 700 22px/1 system-ui, sans-serif; color: #4a2f7a; }
+.cd-tab.sel { background: #ffe9b8; box-shadow: 0 0 0 3px #ffcf3a; }
+.cd-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cd-recipe { padding: 4px 8px; gap: 6px; min-width: 0; }
+@media (max-height: 480px) {
+  .cd-card { padding: 8px 10px; gap: 8px; }
+  .cd-recipe { min-height: 48px; font-size: 18px; padding: 2px 6px; }
+  .cd-recipe .gives { font-size: 24px; }
+  .cd-tab { height: 44px; min-width: 56px; font-size: 20px; }
+  .cd-pot { height: 64px; font-size: 28px; }
+  .cd-stash { gap: 6px; }
+  .cd-stash button { min-width: 52px; height: 46px; font-size: 18px; border-radius: 14px; }
+  .cd-recipes, .cd-side { gap: 6px; }
+}
+@media (orientation: portrait) {
+  .cd-card { grid-template-columns: 1fr; }
+  .cd-recipe { font-size: 18px; }
+  .cd-pot { height: 72px; }
+}

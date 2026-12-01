@@ -3,7 +3,7 @@
  * golden kind (the feather of the Great Tree is a feather like the fairy world's, but golden - one picture a child knows,
  * not a sparkle she cannot read).
  */
-import { COLLECT_KINDS, type CollectKind } from '../game/collections';
+import { COLLECT_KINDS, tierOf, type CollectKind } from '../game/collections';
 import type { WordId } from '../s2/types';
 import { WORD_FIND } from '../s2/pictures';
 import { PEBBLE, WORD_COLOUR, WORD_COUNT, WORD_EMOJI } from '../s2/word-pictures';
@@ -39,10 +39,14 @@ const DRAWN: Record<string, string> = {
     + '<path d="M13 4 Q17 0 21 3 Q17 6 13 4 Z" fill="#5cbf4a"/></svg>',
 };
 
-/** The markup of the picture of `kind`. */
+/**
+ * The markup of the picture of `kind`, framed by its tier (PLAY-41): a rare one with a silvery-blue ring, a special one
+ * with a golden ring and a glow - wherever a find is shown (the book, the cauldron, a trade, the board, the shop). The ring
+ * is a shadow: it takes no room, so no row grows; it does not move (a walkthrough waits for the animations to end).
+ */
 export function findIcon(kind: CollectKind): string {
-  const k = COLLECT_KINDS[kind] as { icon: string; svg?: string; gold?: boolean };
-  return `<span class="find-ic${k.gold ? ' gold' : ''}">${k.svg ? DRAWN[k.svg] ?? '' : k.icon}</span>`;
+  const k = COLLECT_KINDS[kind] as { icon: string; svg?: string; gold?: boolean }, tier = tierOf(kind);
+  return `<span class="find-ic${k.gold ? ' gold' : ''}${tier === 'common' ? '' : ` t-${tier}`}" data-tier="${tier}">${k.svg ? DRAWN[k.svg] ?? '' : k.icon}</span>`;
 }
 
 /** The markup of the picture of the word `id` of the book. */

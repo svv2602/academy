@@ -36,3 +36,7 @@
 }
 /* A phone held sideways: the skills four in a row, so that the line of earnings leaves the card room (LEARN-32). */
 @media (max-height: 480px) and (orientation: landscape) { .bd-skills { grid-template-columns: repeat(4, minmax(0, 1fr)); } .bd-skill { min-height: 52px; } }
+/* The dew drop of the day (PLAY-41): its picture and a dot for each different skill played today. */
+.bd-topics { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 6px; font-size: 22px; }
+.bd-topics .dots { font-size: 18px; letter-spacing: 3px; color: #5aa9d6; }
+@media (max-height: 480px) { .bd-topics { margin-bottom: 2px; font-size: 18px; } .bd-topics .dots { font-size: 15px; } }

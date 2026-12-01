@@ -18,7 +18,8 @@ import { exploreOf, fullyExplored, gatesArch } from '../game/explore';
 import { exploreDots } from './explore';
 import type { WorldEntry } from '../game/context';
 import { PETS, choosePet, foundPets } from '../game/pets';
-import { foundOf, itemsOf, piecesOf, pictureDone, pictureSet, setCells, setDone, setKindsOf } from '../game/collections';
+import { COLLECT_KINDS, foundOf, gotFlag, isSpecial, itemsOf, piecesOf, pictureDone, pictureSet, setCells, setDone, setKindsOf, type CollectKind } from '../game/collections';
+import { inStash } from '../game/stash';
 import { achGame } from './achieve';
 import { kindsOfRecipe, shownRecipes, wasBrewed } from '../game/cauldron';
 import { promises } from '../game/potion-ask';
@@ -200,7 +201,7 @@ function renderSecrets(world: WorldEntry | null, ws: { flags: Record<string, boo
  * The collections of the world played (PLAY-25): a row a kind - its picture, its six finds (in colour when found, a
  * silhouette until then, R14) and how many of them; the line under the rows counts the whole sets.
  */
-function renderCollect(world: WorldEntry | null, ws: WorldState | null) {
+function renderCollect(world: WorldEntry | null, ws: WorldState | null, save: Save) {
   const def = world?.collect, box = document.getElementById('collect');
   if (!box) return;
   box.innerHTML = '';
@@ -216,6 +217,19 @@ function renderCollect(world: WorldEntry | null, ws: WorldState | null) {
       + `<span class="cn">${tf('book_count', { n: got, of: ids.length })}</span>`;
     box.appendChild(row);
   }
+  // the special finds of the five worlds (PLAY-41, the customer's word of 2026-12-01): a row of five silhouettes - one
+  // taken at least once in its world in colour, with how many she has; the others grey
+  const specials = (Object.keys(COLLECT_KINDS) as CollectKind[]).filter(isSpecial);
+  if (specials.length) {
+    const row = document.createElement('div');
+    row.className = 'crow specials';
+    const got = specials.filter((k) => save.worlds[COLLECT_KINDS[k].world]?.flags?.[gotFlag(k)] === true);
+    row.dataset.got = String(got.length);
+    row.innerHTML = `<span class="cname">✨</span>` + specials.map((k) => got.includes(k)
+      ? `<span class="cell got" data-kind="${k}">${findIcon(k)}<b class="xn">×${inStash(save, k)}</b></span>`
+      : `<span class="cell sil" data-kind="${k}">${findIcon(k)}</span>`).join('');
+    box.appendChild(row);
+  }
   const whole = def ? kinds.filter((k) => setDone(def, k, found)).length : 0;
   $('collectSay').textContent = kinds.length ? tf('book_collect', { n: whole, of: kinds.length }) : t('book_collect_none');
 }
@@ -225,41 +239,46 @@ function renderCollect(world: WorldEntry | null, ws: WorldState | null) {
  * cauldron (the customer's word of 2026-11-28: a page of the book), two buttons by the page. A second page and not an
  * eighth tab: seven tabs and the scenes again fill the row of a phone held flat (844x390).
  */
-let collectPage: 'sets' | 'recipes' = 'sets';
+let collectPage: 'sets' | 'recipes' | 'strong' = 'sets';
 /** What the walkthrough reads of the tab of the collections (?debug). */
 export const collectState = { page: () => collectPage };
 
 function renderCollectPages(save: Save) {
   const box = $('collectPages');
   box.innerHTML = '';
-  for (const [id, icon, label] of [['sets', '🦋', 'book_collect_t'], ['recipes', '📜', 'book_recipes_t']] as const) {
+  // the strong recipes (PLAY-41) on a page of their own: fifteen recipes on one page ran into its line on a phone held flat
+  const strong = shownRecipes(save).some((r) => r.makes);
+  if (collectPage === 'strong' && !strong) collectPage = 'recipes';
+  type Page = typeof collectPage;
+  const pages: [Page, string, string][] = [['sets', '🦋', t('book_collect_t')], ['recipes', '📜', t('book_recipes_t')], ...(strong ? [['strong', '📜<sup class="x3">×3</sup>', `${t('book_recipes_t')} ×3`] as [Page, string, string]] : [])];
+  for (const [id, icon, label] of pages) {
     const b = button(id === collectPage ? 'sel' : '', icon, () => { collectPage = id; renderProfile(save); });
-    b.dataset.page = id; b.setAttribute('aria-label', t(label)); b.title = t(label);
+    b.dataset.page = id; b.setAttribute('aria-label', label); b.title = label;
     box.appendChild(b);
   }
   $('collect').classList.toggle('hidden', collectPage !== 'sets');
-  $('recipes').classList.toggle('hidden', collectPage !== 'recipes');
-  if (collectPage === 'recipes') renderRecipes(save);
+  $('recipes').classList.toggle('hidden', collectPage === 'sets');
+  if (collectPage !== 'sets') renderRecipes(save, collectPage === 'strong');
 }
 
 /**
  * «Рецепти»: the recipes she may see (those of the open worlds, PLAY-26 - never one of a world not open), each with the
  * finds it asks and the potion it gives: brewed once - in colour, not yet - the potion a silhouette.
  */
-function renderRecipes(save: Save) {
-  const box = $('recipes'), list = shownRecipes(save);
+function renderRecipes(save: Save, strong = false) {
+  const box = $('recipes'), list = shownRecipes(save).filter((r) => !!r.makes === strong);
   box.innerHTML = '';
   for (const r of list) {
     const done = wasBrewed(save, r), d = document.createElement('div');
     d.className = 'recipe' + (done ? ' got' : ' sil');
     d.dataset.recipe = r.id;
     d.title = t(`supn_${r.gives}` as Key);
-    d.innerHTML = `<span class="need">${kindsOfRecipe(r).map((k) => `${findIcon(k)}${r.alt?.[k] ? `/${findIcon(r.alt[k]!)}` : ''}${r.need[k]}`).join(' ')}</span><span class="ic">${SUPPLY_LOOK[r.gives].icon}</span>`;
+    d.innerHTML = `<span class="need">${kindsOfRecipe(r).map((k) => `${findIcon(k)}${r.alt?.[k] ? `/${findIcon(r.alt[k]!)}` : ''}${r.need[k]}`).join(' ')}</span><span class="ic">${SUPPLY_LOOK[r.gives].icon}${r.makes ? `<sup class="x3">×${r.makes}</sup>` : ''}</span>`;
     box.appendChild(d);
   }
   // the promises (src/game/potion-ask.ts): a resident hinted at a potion of a world not open yet - its picture over the
   // potion's silhouette, the recipe unknown
-  for (const a of promises(save)) {
+  for (const a of strong ? [] : promises(save)) {
     const d = document.createElement('div');
     d.className = 'recipe promise sil';
     d.dataset.promise = a.who;
@@ -370,7 +389,7 @@ export function renderProfile(save: Save, persist: () => void = () => achGame?.p
   renderTabs(save);
   renderShelf(save, world);
   renderSecrets(world, ws);
-  renderCollect(world, ws);
+  renderCollect(world, ws, save);
   renderCollectPages(save);
   renderPicture(world, ws);
   renderPets(save, persist);

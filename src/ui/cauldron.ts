@@ -35,7 +35,7 @@ export function boardHas(s: Save, r: Recipe): CollectKind[] {
 const make = (tag: string, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 
 /** What the walkthrough reads of an open card (?debug). */
-export const cauldronState: { open: boolean; brew: Brew | null } = { open: false, brew: null };
+export const cauldronState: { open: boolean; brew: Brew | null; page: 'plain' | 'strong' } = { open: false, brew: null, page: 'plain' };
 
 /** Opens the card; it closes by its cross. */
 export function openCauldron(h: CauldronHooks): void {
@@ -50,12 +50,28 @@ export function openCauldron(h: CauldronHooks): void {
   card.append(list, side, close);
   root.appendChild(card);
   h.pause(true);
-  cauldronState.open = true;
+  cauldronState.open = true; cauldronState.page = 'plain';
   let brew: Brew | null = null;
+  /** Which recipes the list shows (PLAY-41): the plain ones, or the strong ones on their own tab - all of them did not fit. */
+  let page: 'plain' | 'strong' = 'plain';
 
   const draw = () => {
     list.innerHTML = '';
-    for (const r of shownRecipes(h.save)) {
+    const all = shownRecipes(h.save);
+    if (all.some((r) => r.makes)) {
+      const tabs = make('div', 'cd-tabs');
+      for (const [id, html] of [['plain', '📜'], ['strong', '📜<sup class="x3">×3</sup>']] as const) {
+        const tb = make('button', 'cd-tab' + (page === id ? ' sel' : ''));
+        tb.innerHTML = html; tb.dataset.page = id;
+        tb.setAttribute('aria-label', id === 'strong' ? `${t('book_recipes_t')} ×3` : t('book_recipes_t'));
+        tb.addEventListener('pointerdown', (e) => { e.preventDefault(); page = id; cauldronState.page = id; draw(); });
+        tabs.appendChild(tb);
+      }
+      list.appendChild(tabs);
+    } else page = 'plain';
+    const grid = make('div', 'cd-list');
+    list.appendChild(grid);
+    for (const r of all.filter((x) => !!x.makes === (page === 'strong'))) {
       const b = make('button', 'cd-recipe' + (brew?.recipe === r ? ' sel' : ''));
       b.dataset.recipe = r.id;
       for (const k of kindsOfRecipe(r)) {
@@ -70,7 +86,9 @@ export function openCauldron(h: CauldronHooks): void {
         n.appendChild(dots);
         b.appendChild(n);
       }
-      b.appendChild(make('span', 'gives', SUPPLY_LOOK[r.gives].icon));
+      const gives = make('span', 'gives');
+      gives.innerHTML = `${SUPPLY_LOOK[r.gives].icon}${r.makes ? `<sup class="x3">×${r.makes}</sup>` : ''}`;
+      b.appendChild(gives);
       b.addEventListener('pointerdown', (e) => {
         e.preventDefault(); brew = startBrew(r); cauldronState.brew = brew; pot.className = 'cd-pot'; pot.textContent = '';
         if (!canBrew(h.save, r)) {
@@ -81,7 +99,7 @@ export function openCauldron(h: CauldronHooks): void {
         }
         draw();
       });
-      list.appendChild(b);
+      grid.appendChild(b);
     }
     stash.innerHTML = '';
     for (const k of Object.keys(COLLECT_KINDS) as CollectKind[]) {
