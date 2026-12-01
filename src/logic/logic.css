@@ -17,3 +17,39 @@ button.lg-n { background: linear-gradient(#fff, #ffe9f6); box-shadow: 0 5px 0 #e
 
 /* A row of figures: as the row of "pattern" on its top level; a figure touched is a button of the same size. */
 .lg-row button.it.fig { min-width: 44px; min-height: 44px; border-radius: 12px; }
+
+/* How many figures: the picture as lines, as high as the panel has room; held upright or drawn wide it gives way in
+   its width and stays whole. A figure is filled only while the hint counts it; the count stands at the corner. */
+.lg-pic { position: relative; display: grid; place-items: center; max-width: 100%; }
+.lg-pic svg { display: block; height: min(38vh, 200px); max-width: 100%; }
+.lg-line { stroke: #6d4a94; stroke-width: 4; stroke-linecap: round; }
+.lg-area { fill: #ffd95e; opacity: 0; transition: opacity .15s; }
+.lg-area.on { opacity: .85; }
+.lg-pic em { position: absolute; right: -14px; top: -10px; min-width: 34px; height: 34px; border-radius: 17px; background: #ff7eb6; color: #fff;
+  font: 800 20px/34px system-ui, sans-serif; text-align: center; font-style: normal; box-shadow: 0 2px 0 #d4508f; }
+
+/* A table of two rules, the square of pictures: a square of cells. On a phone held sideways the answers stand beside
+   the square, not under it - the panel has the width and not the height. */
+.lg-mx, .lg-sq { display: grid; grid-template-columns: repeat(var(--n), var(--c)); grid-auto-rows: var(--c); gap: 6px; }
+.lg-mx { --c: clamp(56px, min(13vw, 15vh), 92px); }
+.lg-cell { position: relative; box-sizing: border-box; border-radius: 14px; background: #f6eefc; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  align-content: center; gap: 2%; padding: 4%; }
+.lg-cell.q { background: #fff; box-shadow: inset 0 0 0 3px #d9c4ee; color: #b07ad6; font: 800 clamp(26px, 6vh, 40px)/1 system-ui, sans-serif; }
+.lg-cell.line { background: #e4f3ff; box-shadow: inset 0 0 0 4px #5cb8ff; }
+.lg-cell.q.line { background: #fff; }
+.opt.lg-pick { width: clamp(56px, min(13vw, 15vh), 92px); height: clamp(56px, min(13vw, 15vh), 92px); min-width: 0; padding: 4%; display: flex; flex-wrap: wrap;
+  align-items: center; justify-content: center; align-content: center; gap: 2%; }
+.lg-sq { --c: clamp(44px, min(15vw, (100vh - 176px) / var(--n)), 76px); gap: 4px; }
+.lg-lc { box-sizing: border-box; border-radius: 12px; background: #f6eefc; font-size: calc(var(--c) * .62); line-height: 1; display: grid; place-items: center; padding: 0; }
+button.lg-lc.empty { background: #fff; box-shadow: inset 0 0 0 3px #d9c4ee; }
+/* (the marks of a touch and of the hint come after the look of an empty cell and outweigh it) */
+.lg-sq .lg-lc.line { background: #e4f3ff; }
+.lg-sq .lg-lc.aim { box-shadow: inset 0 0 0 4px #5cb8ff; background: #fff; }
+.lg-sq .lg-lc.sel, .opt.lg-pic-b.sel { box-shadow: inset 0 0 0 4px #ffa62b; background: #fff3df; }
+.opt.lg-pic-b { min-width: 52px; width: clamp(52px, 8vw, 74px); padding: 0; font-size: clamp(26px, 4.4vw, 40px); }
+.opt.lg-pic-b.used { opacity: .3; }
+@media (max-height: 480px) and (orientation: landscape) {
+  .t-card:has(> .lg-side) { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 14px; }
+  .t-card:has(> .lg-side) > .t-stage { min-height: 0; padding: 2px; }
+  .t-card:has(> .lg-side) > .t-opts { display: grid; grid-template-columns: repeat(2, auto); gap: 8px; margin-right: 34px; }
+}
