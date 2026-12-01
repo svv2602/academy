@@ -180,4 +180,10 @@ service (collectively, "API Clients") that is directed towards or is likely to b
 age of 18". Decision of the customer, 2026-11-20: the game does not call the API, its clips are recorded beforehand;
 the service is kept, and the voice goes on being recorded with it.
 
+Voice of the talking book (`public/en/wb_*.mp3`, the English words, phrases and frames of the book - Season 2):
+synthesized locally, free, with Kokoro-82M (weights `kokoro-v1.0.onnx` and `voices-v1.0.bin`, hexgrad/Kokoro-82M,
+Apache-2.0) through the `kokoro-onnx` package, voice `bf_isabella`, British English, speed 0.9; 95 clips recorded from
+2026-11-26, and 10 more (the five special finds' words and phrases, PLAY-41) on 2026-12-01 - 105 clips. No service is
+called, and the game does not run the model: the clips are recorded beforehand.
+
 Code: Three.js (MIT).
