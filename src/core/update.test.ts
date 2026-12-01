@@ -1,7 +1,7 @@
 // TECH-13: a new version is switched on at the start screen before "Play" (one reload, no other page of the game
-// answers) or once every page is closed; never after "Play". The browser's parts are stand-ins here.
+// answers) or once every page is closed; after "Play" only at a return from a long absence. The browser's parts are stand-ins here.
 import { describe, expect, it } from 'vitest';
-import { ASK_MS, CHECK_EVERY_MS, CHECK_MS, CHECK_SEEN_MS, RENEW_MS, RETRY_MS, TAKE_MS, createUpdater, mainScript, type ChannelLike, type UpdateDeps, type UpdateInfo, type WorkerLike } from './update';
+import { ASK_MS, CHECK_EVERY_MS, CHECK_MS, CHECK_SEEN_MS, RELAUNCH_MS, RENEW_MS, RETRY_MS, TAKE_MS, createUpdater, mainScript, type ChannelLike, type UpdateDeps, type UpdateInfo, type WorkerLike } from './update';
 
 class FakeWorker implements WorkerLike {
   sent: unknown[] = [];
@@ -30,9 +30,9 @@ function bus() {
 
 /**
  * `own`, `served`: the main script the page runs and the one its worker serves (absent: the page does not look);
- * `relaunchAfterMs`: the branch that is not switched on in the game.
+ * `relaunchAfterMs`: how long hidden makes a return a launch (the game gives RELAUNCH_MS; absent: never).
  */
-function page(o: { bus?: ReturnType<typeof bus>; waiting?: FakeWorker | null; installing?: FakeWorker | null; own?: string; served?: string | null; relaunchAfterMs?: number } = {}) {
+function page(o: { bus?: ReturnType<typeof bus> | undefined; waiting?: FakeWorker | null; installing?: FakeWorker | null; own?: string; served?: string | null; relaunchAfterMs?: number } = {}) {
   const timers: { at: number; f: () => void }[] = [];
   let now = 0;
   const changes: (() => void)[] = [];
@@ -667,27 +667,238 @@ describe('"update now": the grown-up\'s own hand (the parents\' section)', () =>
   });
 });
 
-describe('a long absence taken for a launch: written, not switched on (a question to the customer)', () => {
+describe('a long absence is a launch (the decision of 2026-12-02): a played page back after half an hour takes the version that waited', () => {
+  /** A played page with a worker waiting, alone or with other pages on `b`. */
+  const played = async (o: Parameters<typeof page>[0] = {}) => {
+    const w = new FakeWorker('installed');
+    const p = page({ bus: bus(), waiting: w, relaunchAfterMs: RELAUNCH_MS, ...o });
+    p.s.playing = true;
+    await p.pass(0);
+    return { p, w };
+  };
+
+  it('the game gives half an hour', () => { expect(RELAUNCH_MS).toBe(30 * 60_000); });
+
   it('without the setting a page back after a day with a version ready is not reloaded', async () => {
     const w = new FakeWorker('installed');
     const p = page({ bus: bus(), waiting: w });
     p.s.playing = true;
     await p.pass(0);
     p.show(24 * 3600_000);
-    await p.pass(TAKE_MS);
-    expect([w.sent, p.s.reloads]).toEqual([[], 0]);
+    await p.pass(ASK_MS + TAKE_MS);
+    expect([w.sent, p.s.reloads, p.u.back()]).toEqual([[], 0, 'short']);
   });
 
-  it('with it: back after that long, a version ready, nothing on screen to break - taken; a task on screen, or a shorter absence - not', async () => {
-    const HALF_HOUR = 30 * 60_000;
-    for (const [hidden, idle, taken] of [[HALF_HOUR, true, true], [HALF_HOUR - 1, true, false], [HALF_HOUR, false, false]] as const) {
-      const w = new FakeWorker('installed');
-      const p = page({ bus: bus(), waiting: w, relaunchAfterMs: HALF_HOUR });
-      p.s.playing = true; p.s.idle = idle;
-      await p.pass(0);
+  it('the bound: half an hour hidden is a launch, a millisecond less is not', async () => {
+    for (const [hidden, taken] of [[RELAUNCH_MS, true], [RELAUNCH_MS - 1, false], [24 * 3600_000, true], [0, false]] as const) {
+      const { p, w } = await played();
       p.show(hidden);
-      await p.pass(0);
-      expect(w.sent, `${hidden} ${idle}`).toEqual(taken ? [SKIP] : []);
+      await p.pass(ASK_MS);
+      expect([w.sent, p.u.back()], `${hidden}`).toEqual(taken ? [[SKIP], 'taken'] : [[], 'short']);
     }
+  });
+
+  it('first it asks whether another page of the game is open, and only then the worker; one reload when the worker has taken the page, "Play" never held', async () => {
+    const { p, w } = await played();
+    p.show(RELAUNCH_MS);
+    await p.pass(ASK_MS - 1);
+    expect(w.sent).toEqual([]);
+    await p.pass(1);
+    expect(w.sent).toEqual([SKIP]);
+    expect(p.s.reloads).toBe(0);              // not before the new worker holds the page
+    p.controllerchange();
+    expect(p.s.reloads).toBe(1);
+    p.controllerchange();
+    await p.pass(RENEW_MS + TAKE_MS);
+    expect(p.s.reloads).toBe(1);
+    expect(p.s.held).toEqual([]);
+  });
+
+  it('a page with no channel asks nobody: the worker is asked at once', async () => {
+    const { p, w } = await played({ bus: undefined });
+    p.show(RELAUNCH_MS);
+    await p.pass(0);
+    expect(w.sent).toEqual([SKIP]);
+  });
+
+  it('something on screen at the return (a task, a scene, a card, a panel): nothing is taken, and no quiet moment later is waited for', async () => {
+    const { p, w } = await played();
+    p.s.idle = false;
+    p.show(RELAUNCH_MS);
+    await p.pass(ASK_MS);
+    expect([w.sent, p.u.back()]).toEqual([[], 'busy']);
+    p.s.idle = true;                           // the task is over a minute later: the page plays on as it is
+    await p.pass(CHECK_SEEN_MS);
+    expect([w.sent, p.s.reloads]).toEqual([[], 0]);
+    p.show(RELAUNCH_MS);                       // the next long return, the screen free: now
+    await p.pass(ASK_MS);
+    expect([w.sent, p.u.back()]).toEqual([[SKIP], 'taken']);
+  });
+
+  it('the screen is taken while the other pages are asked (a talk begun, the book opened): nothing is taken', async () => {
+    const { p, w } = await played();
+    p.show(RELAUNCH_MS);
+    await p.pass(ASK_MS - 1);
+    p.s.idle = false;
+    await p.pass(1);
+    expect([w.sent, p.u.back()]).toEqual([[], 'busy']);
+  });
+
+  it('the page is hidden again while the other pages are asked: nothing is taken', async () => {
+    const { p, w } = await played();
+    p.show(RELAUNCH_MS);
+    await p.pass(ASK_MS - 1);
+    p.s.seen = false;
+    await p.pass(1);
+    expect([w.sent, p.u.back()]).toEqual([[], 'busy']);
+  });
+
+  it('nothing waits (no new version, or it still downloads): nothing happens, whatever the absence', async () => {
+    for (const installing of [null, new FakeWorker('installing')]) {
+      const p = page({ bus: bus(), installing, relaunchAfterMs: RELAUNCH_MS });
+      p.s.playing = true;
+      await p.pass(0);
+      p.show(24 * 3600_000);
+      await p.pass(ASK_MS + TAKE_MS);
+      expect([p.s.reloads, p.u.back()], installing ? 'downloading' : 'none').toEqual([0, 'nothing']);
+    }
+  });
+
+  it('the start screen is not its business: before "Play" a version is taken the old way, with "Play" held', async () => {
+    const w = new FakeWorker('installed');
+    const p = page({ bus: bus(), waiting: w, relaunchAfterMs: RELAUNCH_MS });
+    await p.pass(ASK_MS);
+    expect([w.sent, p.s.held]).toEqual([[SKIP], [true]]);
+    p.show(RELAUNCH_MS);
+    await p.pass(ASK_MS);
+    expect([w.sent, p.u.back()]).toEqual([[SKIP], 'start']);
+  });
+
+  it('another page of the game answers: this page takes nothing from under it', async () => {
+    const b = bus();
+    const other = page({ bus: b });           // a second page of the game, open on its start screen or played
+    await other.pass(0);
+    const { p, w } = await played({ bus: b });
+    p.show(RELAUNCH_MS);
+    await p.pass(ASK_MS);
+    expect([w.sent, p.s.reloads, p.u.back()]).toEqual([[], 0, 'other-page']);
+    other.leave();                            // it is closed: the next long return takes the version
+    await p.pass(0);
+    p.show(RELAUNCH_MS);
+    await p.pass(ASK_MS);
+    expect([w.sent, p.u.back()]).toEqual([[SKIP], 'taken']);
+  });
+
+  it('every return is noted for the line of diagnosis: when, how long hidden, what it came to - and the watchers are told', async () => {
+    const { p } = await played();
+    expect([p.u.back(), p.u.info().back]).toEqual([null, null]);
+    const seen: string[] = [];
+    p.u.onInfo((i) => { if (i.back && seen[seen.length - 1] !== i.back.did) seen.push(i.back.did); });
+    await p.pass(1000);
+    p.show(90_000);
+    expect(p.u.info().back).toEqual({ at: 1000, hiddenMs: 90_000, did: 'short' });
+    p.show(RELAUNCH_MS);
+    expect(p.u.info().back).toEqual({ at: 1000, hiddenMs: RELAUNCH_MS, did: 'asking' });
+    await p.pass(ASK_MS);
+    expect(p.u.info().back).toEqual({ at: 1000, hiddenMs: RELAUNCH_MS, did: 'taken' });
+    expect(seen).toEqual(['short', 'asking', 'taken']);
+  });
+
+  it('two returns one after the other ask the worker once', async () => {
+    const { p, w } = await played();
+    p.show(RELAUNCH_MS);
+    p.show(RELAUNCH_MS);
+    await p.pass(ASK_MS);
+    expect(w.sent).toEqual([SKIP]);
+    p.controllerchange();
+    expect(p.s.reloads).toBe(1);
+  });
+
+  it('the worker does not take the page in time: no reload into the old version; taking it late, it leaves the page "differs" for the next return', async () => {
+    const { p, w } = await played({ own: 'index-old.js', served: 'index-old.js' });
+    p.show(RELAUNCH_MS);
+    await p.pass(ASK_MS);
+    expect(w.sent).toEqual([SKIP]);
+    await p.pass(TAKE_MS);
+    expect(p.s.reloads).toBe(0);
+    p.reg.waiting = null; p.s.served = 'index-new.js';
+    p.controllerchange();                     // late
+    await p.pass(0);
+    expect([p.s.reloads, p.u.state()]).toEqual([0, 'differs']);
+    p.show(RELAUNCH_MS);
+    await p.pass(0);
+    expect([p.s.reloads, p.u.back()]).toEqual([1, 'taken']);
+  });
+
+  it('a page old under a new worker ("differs"): reloaded at once, once, nobody asked - only this page changes', async () => {
+    const b = bus();
+    const other = page({ bus: b });
+    await other.pass(0);
+    const p = page({ bus: b, own: 'index-old.js', served: 'index-new.js', relaunchAfterMs: RELAUNCH_MS });
+    p.s.playing = true;
+    await p.pass(0);
+    expect(p.u.state()).toBe('differs');
+    p.s.idle = false;
+    p.show(RELAUNCH_MS);
+    await p.pass(0);
+    expect([p.s.reloads, p.u.back()]).toEqual([0, 'busy']);
+    p.s.idle = true;
+    p.show(RELAUNCH_MS - 1);
+    await p.pass(0);
+    expect(p.s.reloads).toBe(0);
+    p.show(RELAUNCH_MS);
+    await p.pass(0);
+    expect([p.s.reloads, p.u.back()]).toEqual([1, 'taken']);
+    p.show(RELAUNCH_MS);
+    await p.pass(ASK_MS);
+    expect(p.s.reloads).toBe(1);
+  });
+
+  it('the worker changed while the page was away (another page took the update): seen at the return, and taken', async () => {
+    const p = page({ bus: bus(), own: 'index-old.js', served: 'index-old.js', relaunchAfterMs: RELAUNCH_MS });
+    p.s.playing = true;
+    await p.pass(0);
+    expect(p.u.state()).toBe('none');
+    p.s.served = 'index-new.js';              // the page was frozen: it heard no controllerchange
+    p.show(RELAUNCH_MS);
+    await p.pass(0);
+    expect([p.s.reloads, p.u.back()]).toEqual([1, 'taken']);
+  });
+
+  it('two played pages: the one that comes back takes the version only when the other does not answer, and the other, old under the new worker, takes it at its own return', async () => {
+    const b = bus();
+    const first = await played({ bus: b, own: 'index-old.js', served: 'index-old.js' });
+    const second = page({ bus: b, own: 'index-old.js', served: 'index-old.js', relaunchAfterMs: RELAUNCH_MS });
+    second.s.playing = true;
+    await second.pass(0);
+    first.p.show(RELAUNCH_MS);
+    await first.p.pass(ASK_MS);
+    expect(first.p.u.back()).toBe('other-page');
+    second.leave();                           // frozen in the background: it no longer answers
+    first.p.show(RELAUNCH_MS);
+    await first.p.pass(ASK_MS);
+    expect(first.w.sent).toEqual([SKIP]);
+    first.p.controllerchange();
+    expect(first.p.s.reloads).toBe(1);
+    // the second page wakes under the new worker: it says so and stays, until its own long return
+    second.s.served = 'index-new.js';
+    second.controllerchange();
+    await second.pass(0);
+    expect([second.s.reloads, second.u.state()]).toEqual([0, 'differs']);
+    second.show(RELAUNCH_MS);
+    await second.pass(0);
+    expect(second.s.reloads).toBe(1);
+  });
+
+  it('the grown-up\'s "update now" during the asking wins: one reload', async () => {
+    const { p, w } = await played();
+    p.show(RELAUNCH_MS);
+    await p.pass(1);
+    p.u.apply();
+    await p.pass(ASK_MS);
+    expect(w.sent).toEqual([SKIP]);
+    p.controllerchange();
+    await p.pass(RENEW_MS + TAKE_MS);
+    expect(p.s.reloads).toBe(1);
   });
 });

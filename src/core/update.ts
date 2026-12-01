@@ -1,9 +1,19 @@
-// A new version of the game (TECH-13): it is switched on at the next launch, never in the middle of a game.
+// A new version of the game (TECH-13): it is switched on at a launch, never in the middle of a game.
 // The service worker of a new build installs while the game is played and waits (vite.config.ts: registerType
 // 'prompt', skipWaiting false). It becomes the active one either when every page of the game is closed (the browser
 // does that), or here: while the start screen is on ("Play" not pressed yet) and no other page of the game answers,
 // this page asks the waiting worker to take over (the message SKIP_WAITING, its listener is the one workbox writes into
-// sw.js) and reloads itself once, when the new worker has taken it. After "Play" this page never does it.
+// sw.js) and reloads itself once, when the new worker has taken it. After "Play" this page does it at one moment only:
+// when it comes back into view after RELAUNCH_MS or more in the background (below).
+//
+// A long absence is a launch (the customer's decision of 2026-12-02, which changes the one of 2026-11-19 "never in the
+// middle of a game" in this one point). The game installed on a phone comes back from the background straight into the
+// game: it is never "launched", so a version that waited never came. A played page that comes back into view after
+// RELAUNCH_MS or more hidden, with a new version ready ("ready" or "differs") and nothing on screen to break (`idle`:
+// no task, scene, card or open panel), takes the version as a launch would: the game is stored (the page's own leaving
+// does it), the page reloads once, and the start screen's "Play" puts the heroine where she stood. It is decided at the
+// moment of the return only: something on screen then, or another page of the game answering, and nothing happens
+// until the next such return - the page never waits for a quiet moment to reload under the child's hands.
 //
 // "Another page of the game" is one that answers on the channel below: a page frozen in the background by the browser
 // does not answer and does not hold the update back - it is not played, and when it wakes it has the files it already
@@ -18,8 +28,8 @@
 //
 // The grown-up's button (the parents' section, the customer's word of 2026-12-01): `check` asks the site for a new
 // version and says what came of it - and when; `apply` switches a new version on now, by the grown-up's own hand,
-// behind the gate of the section. That is no part of the automaton above: by itself the page still never changes its
-// version in the middle of a game.
+// behind the gate of the section. That is no part of the automaton above: by itself a played page changes its version
+// only as it comes back from a long absence.
 //
 // The site is asked by itself too, only to find and download: when the page comes back into view (not more often than
 // CHECK_EVERY_MS), once in CHECK_SEEN_MS while it stays in view, and again after a check or a download that failed.
@@ -42,9 +52,18 @@ export interface UpdateInfo {
   /** The main script this page runs, and the one its worker serves now (null - not known). */
   own: string | null; served: string | null;
   waiting: boolean; installing: boolean;
+  /** The last return from the background: when, how long the page was hidden, what it came to; null - none since the load. */
+  back: { at: number; hiddenMs: number; did: UpdateBack } | null;
 }
 /** Why the waiting worker was not asked to take over (for the walkthrough, `__game.update`). */
 export type UpdateHeld = null | 'playing' | 'other-page' | 'tried';
+/**
+ * What a return of the page from the background came to: too short an absence for a launch ("short"); the start screen,
+ * which takes a version its own way ("start"); the other pages are being asked ("asking"); no version to take
+ * ("nothing"); a task, scene, card or panel on screen ("busy"); another page of the game answered ("other-page"); or
+ * the version is being taken ("taken": the reload follows).
+ */
+export type UpdateBack = 'short' | 'start' | 'asking' | 'nothing' | 'busy' | 'other-page' | 'taken';
 
 /** The part of a worker and a registration this module uses (a stand-in in the unit test). */
 export interface WorkerLike {
@@ -102,11 +121,12 @@ export interface UpdateDeps {
   /** The network came back (window "online"). */
   onOnline?: (f: () => void) => void;
   /**
-   * NOT SWITCHED ON (a question to the customer of 2026-12-01): a page that comes back after this long in the
-   * background, with a new version ready and nothing on screen to break (`idle`), takes the version as a launch would.
-   * Absent or null - never: the decision of 2026-11-19 stands.
+   * A played page that comes back after this long in the background, with a new version ready and nothing on screen to
+   * break (`idle`), takes the version as a launch would (the customer's decision of 2026-12-02). Absent or null -
+   * never; the game gives RELAUNCH_MS.
    */
   relaunchAfterMs?: number | null;
+  /** Nothing on screen to break: no task, scene, card or open panel - the heroine stands free (absent: never so). */
   idle?: () => boolean;
 }
 
@@ -128,6 +148,8 @@ export const CHECK_SEEN_MS = 60 * 60_000;
 export const CHECK_MS = 15_000;
 /** After a check that failed, or a new version that did not download, the site is asked again after these, then no more by itself. */
 export const RETRY_MS: readonly number[] = [60_000, 5 * 60_000, 15 * 60_000];
+/** A played page that was hidden this long comes back as a launch (the customer's decision of 2026-12-02). */
+export const RELAUNCH_MS = 30 * 60_000;
 const TRIED = 'amw-update-tried';
 /** How long `renew` waits for the new worker to install before it reloads without it. */
 export const RENEW_MS = 15_000;
@@ -135,6 +157,8 @@ export const RENEW_MS = 15_000;
 export interface Updater {
   state(): UpdateState;
   held(): UpdateHeld;
+  /** What the last return from the background came to (`info().back.did`; null - none yet): for the walkthrough. */
+  back(): UpdateBack | null;
   onState(f: (s: UpdateState) => void): void;
   /** Look again whether the waiting worker can take over (the start screen, a page of the game gone). */
   consider(): void;
@@ -169,6 +193,9 @@ export function createUpdater(d: UpdateDeps): Updater {
   let asking = false;
   let taking = false;
   let renewing = false;
+  /** A return from a long absence asked the waiting worker to take over: its taking the page reloads it. */
+  let relaunching = false;
+  let returned: UpdateInfo['back'] = null;
   let reloaded = false;
   /** The one reload of `renew`, whichever comes first: the new worker took the page, or the wait for it is over. */
   const renewReload = () => { if (!reloaded) { reloaded = true; d.reload(); } };
@@ -187,7 +214,7 @@ export function createUpdater(d: UpdateDeps): Updater {
   let retries = 0;
   const info = (): UpdateInfo => ({
     can: !!d.sw, state: st, checking: checking !== null, last, own: d.own?.() ?? null, served: servedName,
-    waiting: !!reg?.waiting, installing: !!reg?.installing,
+    waiting: !!reg?.waiting, installing: !!reg?.installing, back: returned,
   });
   const tell = () => { const i = info(); for (const f of watchers) f(i); };
   const set = (s: UpdateState) => { if (s !== st) { st = s; for (const f of listeners) f(s); } tell(); };
@@ -297,7 +324,7 @@ export function createUpdater(d: UpdateDeps): Updater {
   if (d.sw) {
     // Only the change asked for here reloads: the very first worker takes the page too (clientsClaim), and that is no update.
     d.sw.addEventListener('controllerchange', () => {
-      if (renewing) { renewReload(); return; }
+      if (renewing || relaunching) { renewReload(); return; }
       // Not asked for here: the very first worker (no update), or another page of the game took the update - then
       // this page is old under a new worker, and says so (`differs`); it is not reloaded by itself.
       if (!took) { void compare(); return; }
@@ -317,10 +344,13 @@ export function createUpdater(d: UpdateDeps): Updater {
     });
     d.onVisible((hiddenMs) => {
       if (!reg) return;
-      // not switched on (see `relaunchAfterMs`): a long absence taken for a launch
-      if (d.relaunchAfterMs != null && hiddenMs >= d.relaunchAfterMs && (st === 'ready' || st === 'differs') && d.idle?.()) { apply(); return; }
       if (now() - asked >= CHECK_EVERY_MS) void check(); else void compare();
       consider();
+      // a long absence is a launch: only a played page (the start screen takes a version by `consider`)
+      const long = d.relaunchAfterMs != null && hiddenMs >= d.relaunchAfterMs;
+      returned = { at: now(), hiddenMs, did: !long ? 'short' : d.playing() ? 'asking' : 'start' };
+      tell();
+      if (returned.did === 'asking') void relaunch();
     });
     d.onOnline?.(() => { if (last?.result === 'offline') { retries = 0; void check(); } });
     // while the page stays in view: once in CHECK_SEEN_MS
@@ -330,6 +360,42 @@ export function createUpdater(d: UpdateDeps): Updater {
     };
     d.setTimeout(hourly, CHECK_SEEN_MS);
     void compare();
+  }
+
+  /** The page is played, in view, and nothing on its screen would break. */
+  const free = () => d.playing() && (d.seen?.() ?? true) && !!d.idle?.();
+  /**
+   * The return of a played page from a long absence, taken for a launch. Decided here and now: what is not ready, a
+   * screen that is not free and another page of the game each end it until the next such return.
+   */
+  const came = (did: UpdateBack) => { if (returned) returned = { ...returned, did }; tell(); };
+  async function relaunch() {
+    if (relaunching || renewing) return;
+    // the worker may have changed under the page while it was away (another page took the update): looked at first
+    await compare();
+    if (relaunching || renewing) return;
+    const w = reg?.waiting ?? null;
+    const old = differs && !w && !reg?.installing;
+    if (!w && !old) { came('nothing'); return; }
+    if (!free()) { came('busy'); return; }
+    // old under a new worker, nothing newer on its way: only this page changes, nobody is asked
+    if (!w) { came('taken'); relaunching = true; renewReload(); return; }
+    if (channel) {
+      // as on the start screen: a page of the game that answers is not left old under a new worker
+      answers = 0;
+      channel.postMessage({ t: 'who' });
+      await new Promise<void>((over) => { d.setTimeout(over, ASK_MS); });
+      if (relaunching || renewing) return;
+      if (answers > 0) { came('other-page'); return; }
+      // the child had these seconds: a talk begun, the book opened - the moment is gone
+      if (!free()) { came('busy'); return; }
+      if (reg?.waiting !== w) { came('nothing'); return; }
+    }
+    came('taken');
+    relaunching = true;
+    // a worker that does not take the page in time: no reload into the old version, the page plays on
+    d.setTimeout(() => { relaunching = false; }, TAKE_MS);
+    w.postMessage({ type: 'SKIP_WAITING' });
   }
 
   function apply() {
@@ -367,6 +433,7 @@ export function createUpdater(d: UpdateDeps): Updater {
   return {
     state: () => st,
     held: () => why,
+    back: () => returned?.did ?? null,
     onState: (f) => { listeners.push(f); f(st); },
     consider,
     renew,
@@ -381,7 +448,7 @@ export function createUpdater(d: UpdateDeps): Updater {
 export const mainScript = (text: string): string | null => /assets\/(index-[\w-]+\.js)/.exec(text)?.[1] ?? null;
 
 /** The updater of the page: the browser's own service worker container, channel, session storage and events. */
-export function startUpdater(o: { playing: () => boolean; hold: (on: boolean) => void }): Updater {
+export function startUpdater(o: { playing: () => boolean; hold: (on: boolean) => void; idle: () => boolean }): Updater {
   let hiddenAt = 0;
   return createUpdater({
     sw: 'serviceWorker' in navigator ? (navigator.serviceWorker as unknown as ContainerLike) : undefined,
@@ -409,5 +476,7 @@ export function startUpdater(o: { playing: () => boolean; hold: (on: boolean) =>
     seen: () => !document.hidden,
     online: () => navigator.onLine,
     onOnline: (f) => { addEventListener('online', f); },
+    relaunchAfterMs: RELAUNCH_MS,
+    idle: o.idle,
   });
 }

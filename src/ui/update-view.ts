@@ -35,5 +35,22 @@ export function updateWords(i: UpdateInfo, time: (ms: number) => string = clock)
   return { say, action: due ? 'apply' : 'check', label: t(due ? 'p_upd_now' : 'p_upd_check'), enabled: due || !(i.checking || i.state === 'downloading'), due };
 }
 
-/** The line of diagnosis for the grown-ups: what to read out when "it did not update". */
-export const updateDiag = (i: UpdateInfo) => tf('p_upd_diag', { own: i.own ?? '—', served: i.served ?? '—', w: i.waiting ? '+' : '−', i: i.installing ? '+' : '−' });
+/** The part of a main script's name that tells one build from another: "index-B3xK9a_Q.js" is read out as "B3xK9a_Q". */
+export const scriptMark = (name: string | null) => name === null ? '—' : /^index-(.+)\.js$/.exec(name)?.[1] ?? name;
+/** How long the page was hidden, for a person: minutes, from two hours on - hours. */
+const away = (ms: number) => ms < 120 * 60_000 ? tf('p_min', { n: Math.floor(ms / 60_000) }) : tf('p_upd_hours', { n: Math.floor(ms / 3600_000) });
+
+/**
+ * The lines of diagnosis for the grown-ups: what to read out when "it did not update" - enough to tell which way it
+ * went (docs/15-tech.md, TECH-13). The build of the page, the script it runs and the one its worker serves, whether a
+ * worker waits or installs; then the last asking of the site and the last return from the background, each with its
+ * time. Nothing of the player is in them: marks of the build, times of the device's clock, words of this list.
+ */
+export function updateDiag(i: UpdateInfo, commit: string, time: (ms: number) => string = clock): [string, string] {
+  const asked = i.last ? `${time(i.last.at)} ${t(`p_upd_d_${i.last.result}`)}` : '—';
+  const back = i.back ? `${time(i.back.at)}, ${away(i.back.hiddenMs)}, ${t(`p_upd_b_${i.back.did}`)}` : '—';
+  return [
+    tf('p_upd_diag', { c: commit, own: scriptMark(i.own), served: scriptMark(i.served), w: i.waiting ? '+' : '−', i: i.installing ? '+' : '−' }),
+    tf('p_upd_diag2', { asked, back }),
+  ];
+}

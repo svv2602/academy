@@ -21,6 +21,12 @@
 //      network back, it asks again by itself. Build D is published: "check" finds it, it downloads and waits - the
 //      page is still build C, not navigated; the button turns to "update now". Pressed: exactly one reload, build D,
 //      the same stars, nothing waits.
+//   8. A long absence is a launch (the customer's decision of 2026-12-02). Build D is played, build E is published and
+//      found: it waits. The page is hidden and shown again with the device's clock moved on (the page's own Date.now,
+//      nothing waits for half an hour): after 29 minutes nothing happens ("short"); after 31 minutes with a task on
+//      screen nothing happens ("busy"), and the task closed, the page plays on as it is - no reload at a quiet moment
+//      later; with a second page of the game open nothing happens ("other-page"); alone and free - exactly one reload
+//      into build E: its start screen, the same stars, the heroine's place stored, and "Play" puts her there.
 // Every wait is for an event or a state (the worker's state, a selector, the stars), with generous limits.
 // Environment: E2E_GL=gl|swiftshader (as tools/shot.mjs), E2E_SLOW=<n> (multiplier for the limits), Q=<0|1|2> (fixed
 // graphics tier, as tools/shot.mjs).
@@ -55,6 +61,7 @@ const limit = (what, ms, p) => Promise.race([p, new Promise((_, rej) => setTimeo
 const copy = mkdtempSync(join(tmpdir(), 'academy-update-'));
 const copyC = mkdtempSync(join(tmpdir(), 'academy-update-c-'));
 const copyD = mkdtempSync(join(tmpdir(), 'academy-update-d-'));
+const copyE = mkdtempSync(join(tmpdir(), 'academy-update-e-'));
 /** A copy of the build at `to`, marked `name`. */
 function buildCopy(to = copy, name = 'B') {
   cpSync(dist, to, { recursive: true });
@@ -388,9 +395,117 @@ try {
     button = `; the button of the parents' section: "the version is the latest", "no network", build D found and switched on with one reload, ${afterD.stars} star(s) kept`
       + (cut.excused ? ` (${cut.excused} request(s) of the game cut off with the network, as meant)` : '');
   }
+
+  // ---- 8. a long absence is a launch: the played page back after half an hour takes the version that waited ----
+  let absence = '';
+  {
+    const { gameFor: playedFor } = gameWaits(blank, { ceiling: T(600000) }); /* clock: ceiling */
+    const lost = (what) => fail(`a long absence: ${what}`);
+    /**
+     * What a phone does to the game put away and taken up again: the page is hidden, the device's clock goes on by `min`
+     * minutes, the page is shown. The clock is the page's own (its reading of the time is moved on, for good - time
+     * does not go back), so nothing here waits for half an hour.
+     */
+    const away = (min) => blank.evaluate((ms) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+      document.dispatchEvent(new Event('visibilitychange'));
+      const real = (window.__realNow ??= Date.now.bind(Date));
+      window.__ahead = (window.__ahead ?? 0) + ms;
+      Date.now = () => real() + window.__ahead;
+      delete document.hidden; delete document.visibilityState;
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, min * 60000);
+    /** What the return came to, once it is decided (the other pages are asked for ASK_MS first). */
+    const came = async (what) => {
+      await blank.waitForFunction(() => { const b = __game.update.info().back; return !!b && b.did !== 'asking'; }, null, { timeout: T(60000) }) /* clock: page-load */
+        .catch(() => lost(`${what}: the return was never decided`));
+      return blank.evaluate(() => __game.update.info().back);
+    };
+    const still = async (what) => {
+      if (await mark(blank) !== 'D' || logB.navigations) lost(`${what}: the page was reloaded (it shows build ${await mark(blank)}, ${logB.navigations} navigation(s))`);
+    };
+    buildCopy(copyE, 'E');
+    serving = copyE;
+    logB.navigations = 0;
+    await blank.evaluate(() => { __game.ach.hold(); __game.brk.hold(); });
+    await blank.click('#play');
+    await blank.waitForFunction(() => !document.querySelector('#btnBook').classList.contains('hidden') && document.querySelector('#start').classList.contains('hidden'), null, { timeout: T(90000) }); /* clock: page-load */
+    if (await blank.evaluate(() => !!__game.story?.active)) await blank.evaluate(() => __game.story.skip());
+    if (await blank.evaluate(() => !!__game.flyoverPlayer?.active)) await blank.evaluate(() => __game.flyoverPlayer.skip());
+    await playedFor(() => !__game.busy, null, 60).catch(() => lost('build D: the game stayed busy after "Play"'));
+    // build E is found by the game's own asking, downloads and waits
+    await blank.evaluate(() => __game.update.check());
+    await blank.waitForFunction(() => __game.update.state() === 'ready', null, { timeout: T(60000) }) /* clock: page-load */
+      .catch(() => { throw new Error('a long absence: build E was not found and did not wait'); });
+    // (a) 29 minutes: too short for a launch
+    await away(29);
+    let b = await came('29 minutes');
+    if (b?.did !== 'short' || Math.round(b.hiddenMs / 60000) !== 29) lost(`back after 29 minutes: the return is ${JSON.stringify(b)}, not "short" of 29 minutes`);
+    // (b) 31 minutes, a task on screen: nothing - and nothing later, when the task is closed
+    await blank.evaluate((id) => __game.talk(id), TALK_TO);
+    await playedFor(() => !!document.querySelector('#task:not(.hidden)'), null, 30).catch(() => { throw new Error(`a long absence: the talk with "${TALK_TO}" opened no task`); });
+    await away(31);
+    b = await came('31 minutes with a task open');
+    if (b?.did !== 'busy') lost(`back after 31 minutes with a task on screen: the return is ${JSON.stringify(b)}, not "busy"`);
+    await still('a task on screen');
+    await blank.locator('#task:not(.hidden):not(.won) #taskClose').click({ timeout: T(30000) }); /* clock: input-event */
+    await playedFor(() => !__game.busy, null, 60).catch(() => lost('the game stayed busy after the task was closed'));
+    // (c) 31 minutes, a second page of the game open: nothing is taken from under it
+    {
+      const log2 = { navigations: 0 };
+      const second = await ctx.newPage();
+      watch(second, 'second page (a long absence)', log2);
+      await second.goto(gameUrl);
+      await second.locator('#play').waitFor({ state: 'visible', timeout: T(90000) }); /* clock: page-load */
+      await second.waitForFunction(() => !!window.__game?.update && __game.update.held() === 'other-page', null, { timeout: T(30000) }) /* clock: page-load */
+        .catch(() => lost('the second page did not hold the update back for the played one'));
+      await away(31);
+      b = await came('31 minutes with a second page open');
+      if (b?.did !== 'other-page') lost(`back after 31 minutes with a second page of the game open: the return is ${JSON.stringify(b)}, not "other-page"`);
+      await still('a second page open');
+      if (await mark(second) !== 'D' || log2.navigations !== 1) lost(`the second page did not stay build D (it shows build ${await mark(second)}, ${log2.navigations} navigation(s))`);
+      await second.close();
+    }
+    // the task closed and the second page gone some time ago: the page did not take the quiet moment for a launch
+    await still('after the task was closed and the second page was gone');
+    // (d) 31 minutes, alone, the screen free: one reload into build E, the start screen, the same stars and place
+    const leftAt = [2.5, 12.5];
+    const starsD = await blank.evaluate((p) => { __game.teleport(p[0], p[1]); return __game.save.stars; }, leftAt);
+    await playedFor(() => !__game.busy && !__game.paused, null, 30).catch(() => lost('the game is not free before the last return'));
+    await away(31);
+    await blank.waitForFunction((n) => document.querySelector(`meta[name="${n}"]`)?.getAttribute('content') === 'E', MARK, { timeout: T(90000) }) /* clock: page-load */
+      .catch(() => {});
+    await blank.locator('#play').waitFor({ state: 'visible', timeout: T(90000) }) /* clock: page-load */
+      .catch(() => lost('build E: no "Play" after the return'));
+    if (await mark(blank) !== 'E') lost(`back after 31 minutes, alone and free: the page shows build ${await mark(blank)}, not build E (the return: ${JSON.stringify(await blank.evaluate(() => window.__game?.update?.info().back).catch(() => null))})`);
+    await blank.waitForFunction(() => !!window.__game?.update && !!navigator.serviceWorker.controller, null, { timeout: T(30000) }); /* clock: page-load */
+    await blank.waitForTimeout(T(3000)); /* clock: quiet-window */
+    if (logB.navigations !== 1) lost(`build E came in with ${logB.navigations} navigation(s), not exactly one reload`);
+    const afterE = await blank.evaluate(async () => {
+      const reg = await navigator.serviceWorker.getRegistration();
+      return {
+        stars: __game.save.stars, waiting: !!reg?.waiting, state: __game.update.state(), back: __game.update.info().back,
+        start: !document.querySelector('#start').classList.contains('hidden'), pos: JSON.parse(localStorage.getItem('amw-save') || '{}').worlds?.fairy?.pos,
+      };
+    });
+    const near = (q) => Array.isArray(q) && Math.hypot(q[0] - leftAt[0], q[1] - leftAt[1]) < 0.01;
+    if (afterE.waiting || afterE.state !== 'none') lost(`build E: a worker still waits after the reload (${afterE.state})`);
+    if (!afterE.start) lost('build E: the page is not on its start screen after the reload');
+    if (afterE.back !== null) lost(`build E: the new page remembers a return it never had (${JSON.stringify(afterE.back)})`);
+    if (afterE.stars !== starsD) lost(`build E opened the save with ${afterE.stars} star(s), build D left ${starsD}`);
+    if (!near(afterE.pos)) lost(`build E: the save keeps her at ${JSON.stringify(afterE.pos)}, not where she stood (${JSON.stringify(leftAt)})`);
+    // "Play": she stands where she stood
+    await blank.evaluate(() => { __game.ach.hold(); __game.brk.hold(); });
+    await blank.click('#play');
+    await blank.waitForFunction(() => document.querySelector('#start').classList.contains('hidden'), null, { timeout: T(90000) }); /* clock: page-load */
+    const stands = await blank.evaluate(() => [__game.hero.root.position.x, __game.hero.root.position.z]);
+    if (!(Math.hypot(stands[0] - leftAt[0], stands[1] - leftAt[1]) < 0.5)) lost(`build E: after "Play" she stands at ${JSON.stringify(stands)}, not where she stood (${JSON.stringify(leftAt)})`);
+    absence = `; a long absence: 29 minutes - nothing, 31 minutes with a task on screen or a second page open - nothing, alone and free - build E with one reload, its start screen, ${afterE.stars} star(s) and her place kept`;
+  }
   summary = `the new worker waited through a solved task (stars ${stars0} -> ${before.stars}), no controllerchange, no navigation; `
     + `a second page kept build A for the played one; the parents' section said "a new version is ready"; `
-    + `after closing every page: build B with ${after.stars} star(s); on its start screen build C came in with one reload${button}`;
+    + `after closing every page: build B with ${after.stars} star(s); on its start screen build C came in with one reload${button}${absence}`;
   await ctx.close();
 } catch (e) {
   fail(`${e.stack ?? e}`);
@@ -400,6 +515,7 @@ try {
   rmSync(copy, { recursive: true, force: true });
   rmSync(copyC, { recursive: true, force: true });
   rmSync(copyD, { recursive: true, force: true });
+  rmSync(copyE, { recursive: true, force: true });
 }
 if (summary) console.log(`[update] ${summary}`);
 console.log(problems.length ? `[update] FAILED: ${problems.length} problem(s)` : '[update] PASSED');

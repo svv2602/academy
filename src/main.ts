@@ -14,6 +14,7 @@ import { createGame, type WorldEntry } from './game/context';
 import { exposeDebug } from './game/debug';
 import { createGate, probeNetwork } from './game/gate';
 import { prefetchPip } from './game/pip-load';
+import { freeScreen } from './game/relaunch';
 import { stagesFrom } from './game/pack';
 import { PACK_LIST, createPackLoader } from './game/pack-load';
 import { stageOf } from './game/skills';
@@ -99,12 +100,16 @@ const applyVolume = () => { Object.assign(volume, save.vol); setVolumes(); };
 applyVolume();
 initStart(save, save.played, () => applyLook());
 // TECH-13: a new version is switched on here, on the start screen before "Play" (one reload, when no other page of the
-// game answers), or by the browser once every page of the game is closed; never after "Play" (src/core/update.ts).
+// game answers), or by the browser once every page of the game is closed; after "Play" only as the page comes back
+// from half an hour in the background (src/core/update.ts).
 let played = false;
 el.play.addEventListener('click', () => { played = true; }, { once: true, capture: true });
 /** The build this tab already reloaded from once because the site was updated under it (src/game/travel.ts `renew`). */
 const RENEWED = 'amw-renewed';
-const updater = startUpdater({ playing: () => played, hold: (on) => { (el.play as HTMLButtonElement).disabled = on; } });
+// A long absence is a launch (the customer's decision of 2026-12-02): a played page back after half an hour or more,
+// a new version ready and the screen free (src/game/relaunch.ts) reloads into it. Until the game is made, never free.
+let screenFree = () => false;
+const updater = startUpdater({ playing: () => played, hold: (on) => { (el.play as HTMLButtonElement).disabled = on; }, idle: () => screenFree() });
 updater.onState(showUpdate);
 // The grown-up's button of the parents' section (the customer's word of 2026-12-01): "check" asks the site now, "update
 // now" switches a new version on by the adult's own hand - the section stores the game before it calls.
@@ -161,6 +166,7 @@ async function boot() {
     world: entryOf(world),
   }));
   applyLook = () => shared.heroRig.setLook(save);
+  screenFree = () => freeScreen(g);
   // Season 2: Pip's model is not part of the installation (src/game/pip-load.ts). It is brought in the background the
   // moment it may be needed - the first world finished, English on - so that it is in the cache by his meeting in the
   // hub: the finale of the fairies writes the save through g.persist (src/worlds/fairy/shrine.ts), so every save a
@@ -253,9 +259,14 @@ async function boot() {
   // its own cache (the walkthrough without network brings its files through it, as it brings a world's).
   // `update.pretend`: the parents' section shown as in the state given, with no new build published (the walkthrough
   // measures the button and the view of every state in every size).
-  // (an asking pretended without its time is stamped with this moment)
-  const pretend = (i: Partial<Omit<UpdateInfo, 'last'>> & { last?: { result: NonNullable<UpdateInfo['last']>['result']; at?: number } | null }) => {
-    const all: UpdateInfo = { ...updater.info(), can: true, ...i, last: i.last === undefined ? updater.info().last : i.last && { at: Date.now(), ...i.last } };
+  // (an asking or a return pretended without its time is stamped with this moment)
+  type Back = NonNullable<UpdateInfo['back']>;
+  const pretend = (i: Partial<Omit<UpdateInfo, 'last' | 'back'>> & { last?: { result: NonNullable<UpdateInfo['last']>['result']; at?: number } | null; back?: Omit<Back, 'at'> & { at?: number } | null }) => {
+    const all: UpdateInfo = {
+      ...updater.info(), can: true, ...i,
+      last: i.last === undefined ? updater.info().last : i.last && { at: Date.now(), ...i.last },
+      back: i.back === undefined ? updater.info().back : i.back && { at: Date.now(), ...i.back },
+    };
     showUpdate(all.state); showUpdateInfo(all);
   };
   if (debug) Object.assign((window as unknown as { __game: object }).__game, { worlds, update: { ...updater, pretend }, pack: packs, packCache });

@@ -343,7 +343,7 @@ export function initBook(save: Save, book: BookInfo, on: {
     $('pBody').innerHTML = `<div class="pupdv"><p class="pupd-ver"><b>${t('p_upd_title')}</b> · ${t('p_version')}: ${__BUILD_DATE__} · ${__BUILD_COMMIT__}</p>
       <p id="pUpdSay" data-state="${i.state}" data-result="${i.last?.result ?? ''}" data-checking="${i.checking ? 1 : 0}">${w.say}</p>
       <button id="pUpdDo" data-action="${w.action}"${w.enabled ? '' : ' disabled'}>${w.label}</button>
-      <p id="pUpdDiag" class="pnote">${updateDiag(i)}</p>
+      <p id="pUpdDiag" class="pnote">${updateDiag(i, __BUILD_COMMIT__).join('<br>')}</p>
       <div class="pcfoot"><p class="pnote">${t('p_upd_note')}</p><button id="pUpdBack">${t('p_code_back')}</button></div></div>`;
     $('pUpdDo').addEventListener('click', () => {
       if (w.action === 'check') { void updateDo?.check(); return; }

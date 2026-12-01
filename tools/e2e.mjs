@@ -54,7 +54,11 @@ the button pressed, the start screen with "Play" appears. Both screens are measu
 build is published while the game is played - the new service worker installs and waits, the page keeps its worker
 (no controllerchange), is not navigated, and a task is still solved; a second page opened meanwhile keeps the old build;
 the parents' section says the new version comes after a restart; once every page of the game is closed, a new page
-opens the new build with the stars of the old one; on its start screen a third build is switched on with one reload.
+opens the new build with the stars of the old one; on its start screen a third build is switched on with one reload;
+the grown-up's button of the parents' section: "the version is the latest", "no network", a fourth build found by
+"check" and switched on by "update now" with one reload; a long absence is a launch (2026-12-02): with a fifth build
+waiting the played page is hidden and shown with its clock moved on - 29 minutes: nothing; 31 minutes with a task on
+screen, or with a second page open: nothing; alone and free: one reload, the start screen, the same stars and place.
 "worlds" (tools/worlds.mjs; once per run, with the mobile size, like "update"; a build and a server of its own): the
 probe world is a test world - dist/ must hold nothing of it (no file, no code); the build that lists it is made anew
 (vite build --mode probe --outDir dist-probe), must hold its files under models/probe/ and story/probe/ and the commit

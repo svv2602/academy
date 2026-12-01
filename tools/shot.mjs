@@ -5687,16 +5687,26 @@ try {
               ['failed', { state: 'none', checking: false, waiting: false, installing: false, last: { result: 'failed' } }, 'check', false],
               ['checking', { state: 'none', checking: true, waiting: false, installing: false }, 'check', true],
               ['downloading', { state: 'downloading', checking: false, waiting: false, installing: true, last: { result: 'found' } }, 'check', true],
-              ['ready', { state: 'ready', checking: false, waiting: true, installing: false, last: { result: 'found' } }, 'apply', false],
-              ['differs', { state: 'differs', checking: false, waiting: false, installing: false, served: 'index-OTHERBUILD.js', last: { result: 'latest' } }, 'apply', false],
+              // (the two with a return from the background: the lines of diagnosis at their longest)
+              ['ready', { state: 'ready', checking: false, waiting: true, installing: false, last: { result: 'found' }, back: { hiddenMs: 45 * 60000, did: 'busy' } }, 'apply', false],
+              ['differs', { state: 'differs', checking: false, waiting: true, installing: true, served: 'index-OTHERBUILD.js', last: { result: 'offline' }, back: { hiddenMs: 119 * 60000, did: 'other-page' } }, 'apply', false],
             ];
             const seen = [];
             for (const [name, info, action, held] of STATES) {
               await g((i) => __game.update.pretend(i), info);
               await calm();
               const v = await g(() => { const e = document.querySelector('#pUpdSay'), b = document.querySelector('#pUpdDo');
-                return { text: (e?.textContent ?? '').trim(), action: b?.dataset.action, held: !!b?.disabled, label: (b?.textContent ?? '').trim(), diag: (document.querySelector('#pUpdDiag')?.textContent ?? '').trim() }; });
+                // the lines of diagnosis are read out from the phone: whole inside the section and the window, nothing cut or scrolled away
+                const d = document.querySelector('#pUpdDiag'), r = d?.getBoundingClientRect(), box = document.querySelector('#pBody').getBoundingClientRect();
+                const diagIn = !!r && r.height > 0 && r.left >= Math.max(0, box.left) - 0.5 && r.right <= Math.min(innerWidth, box.right) + 0.5 && r.top >= Math.max(0, box.top) - 0.5 && r.bottom <= Math.min(innerHeight, box.bottom) + 0.5
+                  && d.scrollWidth <= d.clientWidth + 1 && d.scrollHeight <= d.clientHeight + 1;
+                return { text: (e?.textContent ?? '').trim(), action: b?.dataset.action, held: !!b?.disabled, label: (b?.textContent ?? '').trim(), diag: (d?.innerText ?? '').trim(), diagIn }; });
               if (!v.text || !v.label || !v.diag) upd(`"${name}": the view says "${v.text}", its button "${v.label}", the diagnosis "${v.diag}"`);
+              if (!v.diagIn) upd(`"${name}": the lines of diagnosis are not whole inside the section: "${v.diag}"`);
+              // the build, both scripts, both workers, the last asking and the last return - each named
+              if (v.diag.split('\n').length !== 2 || !/[0-9a-f]{4,40}|no-git/.test(v.diag) || (v.diag.match(/[+−]/g) ?? []).length !== 2) upd(`"${name}": the diagnosis does not name the build, the scripts and the workers in its two lines: "${v.diag}"`);
+              if (info.last && !/\d\d:\d\d/.test(v.diag.split('\n')[1])) upd(`"${name}": the diagnosis has no time of the last asking: "${v.diag}"`);
+              if (info.back && (v.diag.split('\n')[1].match(/\d\d:\d\d/g) ?? []).length !== 2) upd(`"${name}": the diagnosis has no time of the last return: "${v.diag}"`);
               if (v.action !== action || v.held !== held) upd(`"${name}": the button is "${v.label}" (${v.action}${v.held ? ', held' : ''}), expected ${action}${held ? ', held' : ''}`);
               await shot(`31-update-${name}`);
               seen.push(`${name} "${v.text}" [${v.label}${v.held ? ', held' : ''}]`);
@@ -5705,7 +5715,7 @@ try {
             await page.click('#pUpdBack'); await calm();
             await g(() => __game.update.pretend({}));
             if (!(await visible('#pUpd')) || !(await visible('#pVersion'))) upd('"back" did not return to the section with its button of the update');
-            console.log(`update button: in the title's line, marked while a version waits; its view: ${seen.join('; ')}`);
+            console.log(`update button: in the title's line, marked while a version waits; its view: ${seen.join('; ')}; the two lines of diagnosis whole in the section in every state`);
           }
           // the pack of the logic tasks (LEARN-33): its line under the version says the state the loader is in
           {
