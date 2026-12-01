@@ -4,6 +4,13 @@
 Medieval Village, Platformer Game Kit, Ultimate RPG, plus single models (castle, fantasy house, mushroom)
 fetched from https://poly.pizza.
 
+Four of these models ship fewer clips than their kits give (`tools/clips.mjs`; the game never plays the rest, and the
+first load has a budget): the horse, the fox and the deer of "Ultimate Animated Animals"
+(`models-src/animals_pack/Horse_White.glb`, `Fox.glb`, `Deer.glb`) keep the clips Eating, Gallop, Idle, Idle_2 and
+Walk; the mushroom king (`models-src/extra/mushking.glb`) keeps Idle, Jump, Jump_Land, Run, Walk, Wave and Yes. The
+other clips (the attacks, the deaths, the hit reactions, the jumps) were removed on 2026-12-02 - each model's
+`asset.extras.clips` names them; the full set of clips is in the kit's model on the kit's page.
+
 Textured trees, plants, flowers and rocks: Quaternius "Stylized Nature MegaKit" (CC0 1.0), converted from the
 OpenUSD copy at https://github.com/chibifire-stages/quaternius-stage with `tools/usd2glb.py`.
 
