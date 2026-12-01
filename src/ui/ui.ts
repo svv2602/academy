@@ -357,9 +357,13 @@ export function initBook(save: Save, book: BookInfo, on: {
     const dots = r.last.map((ok) => `<i class="${ok ? 'ok' : ''}"></i>`).join('');
     const trend = r.week.trend ? `<span class="prep-trend ${r.week.trend}">${t(`p_rep_${r.week.trend}` as Key)}</span>` : '';
     const hard = r.hard.length ? `<span class="prep-hard">${t('p_rep_hard')}: ${r.hard.map(typeName).join(', ')}</span>` : '';
+    // the time of the answers (LEARN-15, src/game/answers.ts): the mean, then how many of the last were right but long
+    // (no level for them) and how many out of the measure - so the rule can be checked by playing
+    const pace = [r.meanMs === null ? '' : tf('p_rep_sec', { n: Math.max(1, Math.round(r.meanMs / 1000)) }),
+      r.slow ? tf('p_rep_slow', { n: r.slow }) : '', r.away ? tf('p_rep_away', { n: r.away }) : ''].filter(Boolean).join(' · ');
     return `<div class="prep-row" data-skill="${k}"><b>${name}</b><span class="prep-dots">${dots}</span>`
       + `<span class="prep-n">${tf('p_rep_of', { n: r.right, of: r.last.length })}</span>`
-      + `<span class="prep-ms">${r.meanMs === null ? '' : tf('p_rep_sec', { n: Math.max(1, Math.round(r.meanMs / 1000)) })}</span>${trend}${hard}</div>`;
+      + `<span class="prep-ms" data-slow="${r.slow}" data-away="${r.away}">${pace}</span>${trend}${hard}</div>`;
   };
   const renderReport = () => {
     $('pBody').innerHTML = `<div class="prep"><div class="prep-list">${shownSkills(save).map(reportRow).join('')}</div>

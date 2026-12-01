@@ -4,7 +4,7 @@
  * in `save.fixed`); this file is the rule that reads and moves them. The child never sees a "level".
  */
 import type { Save } from '../core/save';
-import { noteAnswer } from './answers';
+import { noteAnswer, paceOf } from './answers';
 import type { TaskType } from './tasks/types';
 
 /**
@@ -94,6 +94,27 @@ export const WIDE_MISSES = 2;
  */
 export const climbs = (k: SkillStat) => k.settled !== true;
 
+/** The long answers in a row that step the level down (LEARN-15, the amendment of 2026-12-01). */
+export const SLOW_RUN = 3;
+/**
+ * The clean solves in a row the step back up asks for, to a level long answers took her down from: HOLD_FIRST, twice as
+ * many each time she is taken down from that very level again, HOLD_MAX at most.
+ */
+export const HOLD_FIRST = 4, HOLD_MAX = 16;
+/**
+ * The long answers that take her down again from that level, once she is back on it and has not yet answered there in
+ * time: one, not SLOW_RUN - she was given the level back to see whether she holds it now, and a first answer that took
+ * long says she does not yet. (SLOW_RUN here would make the rule exactly "three in a row" everywhere.)
+ */
+export const SLOW_RUN_BACK = 1;
+
+/** The level long answers took her down from, when the counters hold a sound one; 0 - none. */
+const heldLevel = (skill: SkillId, k: SkillStat) => (Number.isInteger(k.held) && k.held! > LEVELS[skill][0] && k.held! <= LEVELS[skill][1] ? k.held! : 0);
+/** The clean solves in a row the step back up to that level asks for (a damaged count asks for the first). */
+const heldNeed = (k: SkillStat) => (Number.isInteger(k.need) && k.need! >= HOLD_FIRST ? Math.min(HOLD_MAX, k.need!) : HOLD_FIRST);
+/** Whether the parent fixed the level of the skill: the time of an answer then moves nothing of it. */
+const isFixed = (s: Save, skill: SkillId) => { const f = s.fixed[skill]; return typeof f === 'number' && f > 0; };
+
 /**
  * Adaptive difficulty (LEARN-15). `wrong` is the number of wrong answers in the task, which is also the step of the hint
  * the child got to (HINTS.md): two clean solves in a row step the level up; a task that reached the third step, or two
@@ -111,11 +132,24 @@ export const climbs = (k: SkillStat) => k.settled !== true;
  * tasks in a row with two wrong answers or more end the run of clean solves (`streak` 0), so the usual tasks of the top
  * level come alone until two of them are solved cleanly again (src/game/wide.ts). `wideMiss` counts those tasks in a
  * row; a task in breadth that took fewer wrong answers starts the count again.
+ *
+ * The time of an answer (the amendment of 2026-12-01, the customer's word: «долгий ответ не повышает уровень, со спуском
+ * после трёх долгих подряд»; what is long: src/game/answers.ts `paceOf`). A child who goes to ask gives no wrong answer,
+ * so by the mistakes alone her level only grows. A clean solve that took long is paid and praised as any other, is a
+ * clean solve for the parents and for the run of the achievement - and raises no level: the run towards the next one
+ * starts again. SLOW_RUN of them in a row step the level down, and the way back up to that level asks for HOLD_FIRST
+ * clean solves in a row (not two, not the one of the fast climb), twice as many after each new step down from it; back
+ * on that level, the first clean solve in time ends this, and SLOW_RUN_BACK long ones take her down again. Only a clean solve in time ends a run of long ones. An answer out of
+ * the measure (the page was hidden, the time ran to its ceiling) raises no level either and is no long answer: the doubt
+ * is the child's. Not judged by the time, so counted as before: a task in the world, a type long by its nature, a task
+ * with a wrong answer or a helper, a task in breadth, and every task of a skill whose level the parent fixed.
  */
-export function recordTask(s: Save, skill: SkillId, wrong: number, helped = false, note?: { type?: string; ms?: number }) {
+export function recordTask(s: Save, skill: SkillId, wrong: number, helped = false, note?: { type?: string; ms?: number; away?: boolean }) {
+  // read before the answer is written down: her usual time must not have this very answer in it
+  const pace = wrong === 0 && !helped ? paceOf(s, skill, note) : null;
   // its answer for the parents' report (src/game/answers.ts): right when at the first try with no helper, as `first`;
   // `note` - the type of its task and its time (TaskResult of the panel; a task in the world names its step)
-  if (note?.type) noteAnswer(s, skill, { type: note.type, ok: wrong === 0 && !helped, ms: note.ms });
+  if (note?.type) noteAnswer(s, skill, { type: note.type, ok: wrong === 0 && !helped, ms: note.ms, pace });
   const k = (s.skills[skill] ??= statOf(s, skill));
   const [min, max] = LEVELS[skill];
   k.tasks++; k.errors += wrong;
@@ -135,11 +169,34 @@ export function recordTask(s: Save, skill: SkillId, wrong: number, helped = fals
   // Solved with a helper (the owl, the abacus, src/game/helpers.ts) and no mistake: no error, but no clean solve either -
   // the run of clean solves and the run towards the next level start again, the level stays.
   if (helped && wrong === 0) { countClean(s, 1); k.streak = 0; k.level = withinLevels(skill, k.level); return; }
+  const paced = isFixed(s, skill) ? null : pace;
+  if (paced === 'slow' || paced === 'away') {
+    // right at the first try: a clean solve for the parents and the achievement, but no step towards the next level
+    countClean(s, 0); k.first++; k.streak = 0;
+    if (paced === 'slow') {
+      const run = (Number.isInteger(k.slow) && k.slow! > 0 ? k.slow! : 0) + 1;
+      if (run < (heldLevel(skill, k) === k.level ? SLOW_RUN_BACK : SLOW_RUN)) k.slow = run;
+      else {
+        delete k.slow;
+        if (k.level > min) {
+          k.need = heldLevel(skill, k) === k.level ? Math.min(HOLD_MAX, heldNeed(k) * 2) : HOLD_FIRST;
+          k.held = k.level; k.level--;
+        }
+      }
+    }
+    k.level = withinLevels(skill, k.level);
+    return;
+  }
+  if (paced === 'quick') delete k.slow;
   countClean(s, wrong);
   if (wrong >= 2) k.settled = true;
   if (wrong === 0) {
     k.first++; k.streak = Math.max(1, k.streak + 1);
-    if ((k.streak >= 2 || climbs(k)) && k.level < max) { k.level++; k.streak = 0; }
+    const held = heldLevel(skill, k);
+    // in time, on the level long answers took her down from (or above it): she holds it now
+    if (held && k.level >= held && paced === 'quick') { delete k.held; delete k.need; }
+    const need = held && k.level + 1 === held ? heldNeed(k) : climbs(k) ? 1 : 2;
+    if (k.streak >= need && k.level < max) { k.level++; k.streak = 0; }
   } else if (wrong === 1) {
     k.streak = 0;
   } else {
@@ -155,18 +212,26 @@ export function recordTask(s: Save, skill: SkillId, wrong: number, helped = fals
  * `target`, a level above her own. It is counted as any task - the task, its wrong answers, a clean solve, its answer
  * for the parents' report. Solved cleanly and by herself it takes her to that level at once, the run starting anew.
  * Anything else moves nothing: a harder example she asked for is never a step down, never the end of a run of clean
- * solves, never the end of the fast climb.
+ * solves, never the end of the fast climb. A clean solve that took long, or out of the measure (`recordTask`), is one of
+ * "anything else": it does not take her up, and it is no long answer of the run that steps a level down.
  */
-export function recordDare(s: Save, skill: SkillId, target: number, wrong: number, helped = false, note?: { type?: string; ms?: number }) {
-  if (note?.type) noteAnswer(s, skill, { type: note.type, ok: wrong === 0 && !helped, ms: note.ms });
+export function recordDare(s: Save, skill: SkillId, target: number, wrong: number, helped = false, note?: { type?: string; ms?: number; away?: boolean }) {
+  const clean = wrong === 0 && !helped;
+  const pace = clean ? paceOf(s, skill, note) : null;
+  if (note?.type) noteAnswer(s, skill, { type: note.type, ok: clean, ms: note.ms, pace });
   const k = (s.skills[skill] ??= statOf(s, skill));
   k.tasks++; k.errors += wrong;
-  const clean = wrong === 0 && !helped;
   countClean(s, clean ? 0 : 1);
   if (!clean) return;
   k.first++;
+  const paced = isFixed(s, skill) ? null : pace;
+  if (paced === 'slow' || paced === 'away') return;
   const to = withinLevels(skill, target);
-  if (to > k.level) { k.level = to; k.streak = 0; }
+  if (to > k.level) {
+    k.level = to; k.streak = 0;
+    // taken in time to the level long answers took her down from, or above it: she holds it now
+    if (paced === 'quick' && to >= heldLevel(skill, k)) { delete k.held; delete k.need; }
+  }
 }
 
 /**

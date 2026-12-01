@@ -5516,20 +5516,44 @@ try {
           }
           // ---- the report (src/game/answers.ts): a row a skill shown; the dots and "n of m" are the save's last answers ----
           {
+            // The long answers (LEARN-15, 2026-12-01): no task of the walkthrough is left open for half a minute, so the
+            // marks are put in memory - the first clean answer of every skill long, the second out of the measure - and
+            // taken away after the picture: every row is then measured with its longest line, and must count them.
+            const marked = await g(() => {
+              let n = 0;
+              for (const list of Object.values(__game.save.answers ?? {})) {
+                const clean = list.filter((a) => a.ok === 1 && a.p === undefined);
+                if (clean[0]) { clean[0].p = 1; clean[0].e2e = 1; n++; }
+                if (clean[1]) { clean[1].p = 2; clean[1].e2e = 1; n++; }
+              }
+              return n;
+            });
             await page.locator('.prepbtn:visible').first().click(); await calm();
             await shot('31-report');
             const rep = await g(() => {
               const rows = [...document.querySelectorAll('.prep-row')].map((r) => ({ skill: r.dataset.skill, dots: r.querySelectorAll('.prep-dots i').length,
-                ok: r.querySelectorAll('.prep-dots i.ok').length, none: !!r.querySelector('.prep-none') }));
+                ok: r.querySelectorAll('.prep-dots i.ok').length, none: !!r.querySelector('.prep-none'),
+                slow: Number(r.querySelector('.prep-ms')?.dataset.slow ?? -1), away: Number(r.querySelector('.prep-ms')?.dataset.away ?? -1),
+                pace: r.querySelector('.prep-ms')?.textContent ?? '' }));
               const ans = __game.save.answers ?? {};
-              return { rows, want: Object.fromEntries(Object.entries(ans).map(([k, l]) => [k, { n: l.length, ok: l.filter((a) => a.ok === 1).length }])) };
+              return { rows, want: Object.fromEntries(Object.entries(ans).map(([k, l]) => [k, { n: l.length, ok: l.filter((a) => a.ok === 1).length,
+                slow: l.filter((a) => a.p === 1).length, away: l.filter((a) => a.p === 2).length }])) };
             });
             const bad = rep.rows.filter((r) => { const w = rep.want[r.skill]; return w ? r.none || r.dots !== w.n || r.ok !== w.ok : !r.none; });
             if (!rep.rows.length) errors.push('report: no row of a skill');
             if (bad.length) errors.push(`report: rows that are not the save's last answers: ${JSON.stringify(bad)} (the save: ${JSON.stringify(rep.want)})`);
             if (!Object.keys(rep.want).length) errors.push('report: no answer was kept by the tasks of the walkthrough');
-            console.log(`report: ${rep.rows.length} skills, ${rep.rows.filter((r) => !r.none).map((r) => `${r.skill} ${r.ok}/${r.dots}`).join(', ')}`);
+            // a count is shown by its number in the line of the time, and only when there is one
+            const pace = rep.rows.filter((r) => {
+              const w = rep.want[r.skill]; if (!w) return false;
+              const shown = (r.pace.match(/\d+/g) ?? []).map(Number);
+              return r.slow !== w.slow || r.away !== w.away || (w.slow > 0 && !shown.includes(w.slow)) || (w.away > 0 && !shown.includes(w.away)) || r.pace.split(' · ').length < (w.slow ? 1 : 0) + (w.away ? 1 : 0);
+            });
+            if (pace.length) errors.push(`report: the long answers of the rows are not the save's: ${JSON.stringify(pace)} (the save: ${JSON.stringify(rep.want)})`);
+            if (!marked || !rep.rows.some((r) => r.slow > 0)) errors.push(`report: no row shows a long answer (${marked} answers were marked)`);
+            console.log(`report: ${rep.rows.length} skills, ${rep.rows.filter((r) => !r.none).map((r) => `${r.skill} ${r.ok}/${r.dots}`).join(', ')}; long answers marked for the picture: ${marked}`);
             await page.click('#pRepBack'); await calm();
+            await g(() => { for (const list of Object.values(__game.save.answers ?? {})) for (const a of list) if (a.e2e) { delete a.p; delete a.e2e; } });
           }
           // ---- the subjects of Season 2 (part P): a row a subject, its step and its aim; "more" and English off are written,
           // then put back as they were - the rest of the walkthrough plays with the shares it had ----

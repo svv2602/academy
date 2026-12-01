@@ -210,6 +210,39 @@ describe('loadSave', () => {
     expect(again.v).toBe(SAVE_VERSION);
   });
 
+  it('the time of an answer in the level rule (LEARN-15, 2026-12-01) is optional fields only: an old save reads as it did, the marks and the counters are kept through a store and a load, a broken mark dropped', () => {
+    // a save written before the amendment: answers without a mark, counters without the new fields
+    const before = defaultSave();
+    recordTask(before, 'add', 0, false, { type: 'add', ms: 4000 });
+    const text = JSON.stringify(before);
+    expect(text).not.toMatch(/"p":|"slow":|"held":|"need":/);
+    storage.setItem(KEY, text);
+    const old = loadSave();
+    expect(old.answers).toEqual(before.answers);
+    expect(old.skills).toEqual(before.skills);
+    expect(old.v).toBe(SAVE_VERSION);
+    // three long answers at level 3: marks on the answers, the level kept in the counters
+    old.skills.add.level = 3;
+    recordTask(old, 'add', 0, false, { type: 'add', ms: 31_000 }); recordTask(old, 'add', 0, false, { type: 'add', ms: 31_000 });
+    storeSave(old);
+    const mid = loadSave();
+    expect(mid.skills.add.slow).toBe(2);
+    recordTask(mid, 'add', 0, false, { type: 'add', ms: 31_000 });
+    recordTask(mid, 'add', 0, false, { type: 'add', ms: 3000, away: true });
+    storeSave(mid);
+    const again = loadSave();
+    expect(again.skills.add).toMatchObject({ level: 2, held: 3, need: 4 });
+    expect(again.skills.add).not.toHaveProperty('slow');
+    expect(again.answers!.add.map((a) => a.p)).toEqual([undefined, 1, 1, 1, 2]);
+    expect(again.answers!.add[0]).not.toHaveProperty('p');
+    expect(again.v).toBe(SAVE_VERSION);
+    // a mark that is none of the two is dropped, the answer stays
+    const raw = JSON.parse(storage.getItem(KEY)!) as Save;
+    (raw.answers!.add[1] as { p?: unknown }).p = 3; (raw.answers!.add[2] as { p?: unknown }).p = 'slow';
+    storage.setItem(KEY, JSON.stringify(raw));
+    expect(loadSave().answers!.add.map((a) => a.p)).toEqual([undefined, undefined, undefined, 1, 2]);
+  });
+
   it('the stash (PLAY-26) is an optional field: absent in an old save, kept through a store and a load, a broken count dropped', () => {
     const before = defaultSave();
     storage.setItem(KEY, JSON.stringify(before));

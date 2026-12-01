@@ -302,6 +302,105 @@ describe('level rule over 200 tasks on five levels: share of clean solves once t
   });
 });
 
+/**
+ * The time of an answer (LEARN-15, the amendment of 2026-12-01): two more made-up children, played through the same
+ * recordTask with the type and the time of every task, as the panel gives them. Written down before the first run, not
+ * tuned to the table:
+ * - "asks": by herself she is sure up to level OWN and answers in some 8 s; above it she goes to ask every time - never
+ *   a wrong answer, 40 to 115 s, one answer in seven with the phone gone dark on the way (out of the measure). The pairs
+ *   (memory) nobody asks about: she plays them by herself on every level.
+ * - "slow": the average child of LEARN-17 who answers by herself and slowly - 12 s at level 1 to 34 s at level 5 by the
+ *   median (above the bound of the type at the top), spread by a third.
+ * Each is played twice from the same seed: without the times (the rule as it was) and with them.
+ */
+const OWN = 3;
+const TIMED_TYPE: Record<string, string> = { count: 'count', add: 'add', sub: 'sub', compare: 'compare', series: 'neighbors', pattern: 'pattern', memory: 'pairs', classify: 'odd' };
+const SLOW_MEDIAN = [12_000, 16_000, 22_000, 28_000, 34_000];
+type TimedKind = 'asks' | 'slow';
+interface TimedStats {
+  mainLevel: number; settledLevel: number; changes: number; settledChanges: number; settledCalm: number;
+  /** Tasks 101…200 of the skills judged by the time that were played above OWN. */
+  settledAbove: number;
+  /** Steps down after a task with no wrong answer: the ones the time of an answer made. */
+  downClean: number;
+}
+function simulateTimed(kind: TimedKind, timed: boolean, seed: number): TimedStats {
+  const rnd = mulberry32(seed), clock = mulberry32(seed + 7);       // the wrong answers and the times: a stream each
+  const bell = () => Math.sqrt(-2 * Math.log(1 - clock())) * Math.cos(2 * Math.PI * clock());
+  const save = defaultSave();
+  const atLevel = Array<number>(LEVEL_COUNT).fill(0), settledAtLevel = Array<number>(LEVEL_COUNT).fill(0);
+  let changes = 0, settledChanges = 0, calm = 0, settledCalm = 0, settledAbove = 0, downClean = 0;
+  for (let i = 0; i < TASKS; i++) {
+    const id = ROUND[i % ROUND.length], type = TIMED_TYPE[id], level = levelFor(save, id);
+    const roll = rnd();
+    let wrong = 0, ms: number, away = false;
+    if (kind === 'asks' && level > OWN && type !== 'pairs') { ms = 40_000 + clock() * 75_000; away = clock() < 1 / 7; }
+    else {
+      const [pClean, pOne, pTwo] = (kind === 'asks' ? CONFIDENT : AVERAGE)[level - 1];
+      wrong = roll < pClean ? 0 : roll < pClean + pOne ? 1 : roll < pClean + pOne + pTwo ? 2 : 3;
+      ms = (kind === 'asks' ? 8000 : SLOW_MEDIAN[level - 1]) * Math.exp(bell() / 3);
+    }
+    recordTask(save, id, wrong, false, timed ? { type, ms, away } : undefined);
+    const now = levelFor(save, id);
+    atLevel[level - 1]++;
+    if (now !== level) changes++;
+    if (now < level && wrong === 0) downClean++;
+    if (i >= SETTLED_FROM) {
+      settledAtLevel[level - 1]++;
+      if (level > OWN && type !== 'pairs') settledAbove++;
+      if (now !== level) { settledChanges++; calm = 0; } else { calm++; settledCalm = Math.max(settledCalm, calm); }
+    }
+  }
+  return { mainLevel: busiest(atLevel), settledLevel: busiest(settledAtLevel), changes, settledChanges, settledCalm, settledAbove, downClean };
+}
+const TIMED_SEEDS = [3000, 3100, 3200, 3300, 3400];
+const timedRuns = (kind: TimedKind, timed: boolean) => TIMED_SEEDS.map((seed) => simulateTimed(kind, timed, seed));
+const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
+
+describe('level rule over 200 tasks: the time of an answer (LEARN-15, the amendment of 2026-12-01)', () => {
+  /**
+   * Measured on 2026-12-01, five seeds each (3000 + 100·j). The corridors are made as the ones above: the lowest and
+   * the highest of the five, widened by half of their spread.
+   */
+  it('"asks", by the mistakes alone: the rule takes her to the top level and keeps her there, every task of it asked', () => {
+    for (const r of timedRuns('asks', false)) {
+      expect(r.mainLevel).toBe(5);                  // 5 · 5 · 5 · 5 · 5
+      expect(r.settledAbove).toBe(87);              // all 87 tasks of tasks 101…200 that are not the pairs
+      expect(r.downClean).toBe(0);
+    }
+  });
+
+  it('"asks", with the time of her answers: she comes down to the level she holds by herself and stays there', () => {
+    const runs = timedRuns('asks', true);
+    for (const r of runs) {
+      expect(r.settledLevel, 'asks: settled level').toBe(OWN);                        // 3 · 3 · 3 · 3 · 3
+      within(r.settledAbove, [1, 13], 'asks: tasks above her own level in tasks 101…200');   // 8 · 10 · 8 · 9 · 4 of 87 (87 of 87 without the time)
+      within(r.settledChanges, [8, 16], 'asks: settledChanges');                      // 14 · 14 · 12 · 11 · 10
+      // no seesaw by the definition above: a try of the level above and the step back, some six of them in 100 tasks
+      expect(r.settledChanges > SEESAW_CHANGES && r.settledCalm < SEESAW_CALM, `asks: ${r.settledChanges} changes, calm ${r.settledCalm}`).toBe(false);   // calm 25 · 26 · 41 · 37 · 47
+    }
+  });
+
+  it('"slow": a child who answers slowly by herself changes level no more often than without the time, and is hardly ever taken for one who asks', () => {
+    const before = timedRuns('slow', false), after = timedRuns('slow', true);
+    // changes over the 200 tasks: 60 · 61 · 58 · 58 · 50 without the time, 58 · 57 · 51 · 54 · 46 with it
+    expect(sum(after.map((r) => r.changes))).toBeLessThanOrEqual(sum(before.map((r) => r.changes)));
+    // in tasks 101…200: 23 · 26 · 19 · 18 · 16 without, 22 · 24 · 15 · 19 · 15 with
+    expect(sum(after.map((r) => r.settledChanges))).toBeLessThanOrEqual(sum(before.map((r) => r.settledChanges)));
+    for (const [j, r] of after.entries()) {
+      within(r.settledChanges, [10, 29], 'slow: settledChanges');
+      expect(r.settledLevel, 'slow: settled level, as without the time').toBe(before[j].settledLevel);   // 4 · 4 · 3 · 4 · 4
+      expect(r.downClean, 'slow: steps down made by the time of an answer').toBeLessThanOrEqual(2);      // 0 · 0 · 1 · 0 · 1
+    }
+  });
+
+  it('the five children of LEARN-17 are played without times: their table above is the rule as it was', () => {
+    const save = defaultSave();
+    recordTask(save, 'add', 0);
+    expect(save.answers).toBeUndefined();
+  });
+});
+
 describe('the run itself', () => {
   it('gives the same table twice and never asks Math.random', () => {
     const random = vi.spyOn(Math, 'random');

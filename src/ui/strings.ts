@@ -82,8 +82,9 @@ const S = sameKeys({
     // PLAY-22: the controls in the parents' section; read by the grown-ups only, never spoken
     p_ctl: 'Керування', p_ctl_note: 'Діє одразу і зберігається разом із грою.',
     // the parents' report (src/game/answers.ts): a view of the section of its own
-    p_rep: 'Звіт', p_rep_note: 'Останні 20 відповідей кожної навички: зелена — з першої спроби. Тиждень — проти попереднього.',
+    p_rep: 'Звіт', p_rep_note: 'Останні 20 відповідей кожної навички: зелена — з першої спроби. Тиждень — проти попереднього. Довга відповідь рівень не підвищує.',
     p_rep_none: 'ще не траплялася', p_rep_of: '{n} з {of}', p_rep_sec: '{n} с', p_rep_hard: 'важко',
+    p_rep_slow: 'довгих {n}', p_rep_away: 'з перервою {n}',
     p_rep_up: '▲ краще', p_rep_same: '● так само', p_rep_down: '▼ важче', p_rep_world: 'завдання у світі',
     ty_count: 'лічба', ty_add: 'додавання', ty_sub: 'віднімання', ty_compare: 'більше-менше', ty_signs: 'знаки порівняння',
     ty_order: 'числовий ряд', ty_neighbors: 'сусіди числа', ty_pattern: 'закономірність', ty_pairs: 'пари', ty_simon: 'повтори мелодію',
@@ -313,8 +314,9 @@ const S = sameKeys({
     gate_q: 'Раздел для взрослых. Сколько будет {a} × {b}?', p_title: 'Родительский раздел', p_version: 'Версия',
     // PLAY-22: the controls in the parents' section; read by the grown-ups only, never spoken
     p_ctl: 'Управление', p_ctl_note: 'Действует сразу и сохраняется вместе с игрой.',
-    p_rep: 'Отчёт', p_rep_note: 'Последние 20 ответов каждого навыка: зелёный — с первой попытки. Неделя — против предыдущей.',
+    p_rep: 'Отчёт', p_rep_note: 'Последние 20 ответов каждого навыка: зелёный — с первой попытки. Неделя — против предыдущей. Долгий ответ уровень не повышает.',
     p_rep_none: 'ещё не встречался', p_rep_of: '{n} из {of}', p_rep_sec: '{n} с', p_rep_hard: 'трудно',
+    p_rep_slow: 'долгих {n}', p_rep_away: 'с перерывом {n}',
     p_rep_up: '▲ лучше', p_rep_same: '● так же', p_rep_down: '▼ труднее', p_rep_world: 'задание в мире',
     ty_count: 'счёт', ty_add: 'сложение', ty_sub: 'вычитание', ty_compare: 'больше-меньше', ty_signs: 'знаки сравнения',
     ty_order: 'числовой ряд', ty_neighbors: 'соседи числа', ty_pattern: 'закономерность', ty_pairs: 'пары', ty_simon: 'повтори мелодию',

@@ -10,17 +10,85 @@ import { dayKey } from './playtime';
 
 /** ms: an answer timed longer than this (the child went away from the screen) is counted as this. */
 export const MS_MAX = 120_000;
+
+/**
+ * The time of an answer in the level rule (LEARN-15, the amendment of 2026-12-01; the rule itself: src/game/skills.ts
+ * `recordTask`). A right answer at the first try that took long was most likely not found by the child alone (she went
+ * to ask): it is paid as any other and raises no level. Nothing of this is ever shown to the child.
+ *
+ * PICKED WITHOUT THE PLAYER'S DATA (2026-12-01): the bounds below are a guess at what a child of six or seven needs to
+ * hear the question and answer by herself. To be checked against the times of a real save (`save.answers`) and mended.
+ */
+const SHORT = 30_000, LONG = 45_000;
+/**
+ * ms by the type of a task: an answer longer than this is long, unless her own usual time allows more (`slowAfter`).
+ * One answer to give - SHORT; several numbers to work through, or a text to read - LONG. A type not named here is not
+ * judged by the time at all (`UNTIMED` and the tasks in the world).
+ */
+export const SLOW_BOUND: Readonly<Record<string, number>> = {
+  count: SHORT, add: SHORT, sub: SHORT, compare: SHORT, pattern: SHORT, odd: SHORT, missing: SHORT, neighbors: SHORT, signs: SHORT,
+  en_tap: SHORT, en_count: SHORT,
+  order: LONG, house: LONG, note: LONG, sum3: LONG, gap: LONG, chain: LONG, exprs: LONG, story: LONG,
+};
+/**
+ * The types long by their nature, where the time says nothing of what she knows: the pairs, the sequence repeated, the
+ * sorting, the puzzle, the differences. Never judged by the time (a test holds this list and `SLOW_BOUND` against the
+ * types of the panel: a new type must be put into one of them).
+ */
+export const UNTIMED: readonly string[] = ['pairs', 'simon', 'sort', 'puzzle', 'diff'];
+/** Her own usual time: the median of her last clean answers of the type given in time, once there are this many. */
+export const SLOW_SAMPLES = 5;
+/** An answer is long from this many of her usual times. */
+export const SLOW_TIMES = 3;
+/** ms: the most the bound grows to by her own time - else a slow child's bound would pass MS_MAX and the rule end quietly. */
+export const SLOW_CAP = 90_000;
+
+/** How a right answer went by the clock: in time, long, or out of the measure (the doubt is the child's). */
+export type Pace = 'quick' | 'slow' | 'away';
+
+const median = (list: number[]) => { const a = [...list].sort((x, y) => x - y), m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+
+/**
+ * ms after which an answer of `type` is long for this child now; null - the type is not judged by the time. The bound of
+ * the type, or SLOW_TIMES of her own usual time when that is more (never above SLOW_CAP): a child who counts slowly by
+ * herself is not taken for one who asks. Her usual time is read off the clean answers of this type given in time - a long
+ * one never moves it, so asking again and again cannot buy a wider bound; the level is not looked at, so the first
+ * answers of a new level are judged by the bound of the type and what she needed a level below, never by less.
+ */
+export function slowAfter(s: Pick<Save, 'answers'>, skill: string, type: string): number | null {
+  const bound = Object.hasOwn(SLOW_BOUND, type) ? SLOW_BOUND[type] : null;
+  if (bound === null) return null;
+  const own = (s.answers?.[skill] ?? []).flatMap((a) => (a.t === type && a.ok === 1 && a.ms !== undefined && a.p === undefined ? [a.ms] : []));
+  return own.length < SLOW_SAMPLES ? bound : Math.min(SLOW_CAP, Math.max(bound, SLOW_TIMES * median(own)));
+}
+
+/**
+ * The pace of a right answer at the first try with no helper, before it is written down (`noteAnswer`); null - not
+ * judged: a task in the world (no time), a type of UNTIMED. Out of the measure - the page was hidden during the answer
+ * (`away`), or its time ran to MS_MAX: the level does not grow for it, and it is no long answer either.
+ */
+export function paceOf(s: Pick<Save, 'answers'>, skill: string, note?: { type?: string; ms?: number; away?: boolean }): Pace | null {
+  if (!note?.type || note.ms === undefined || !Number.isFinite(note.ms) || note.ms < 0) return null;
+  const after = slowAfter(s, skill, note.type);
+  if (after === null) return null;
+  if (note.away === true || note.ms >= MS_MAX) return 'away';
+  return note.ms > after ? 'slow' : 'quick';
+}
 /** The wrong answers of a kind among the last ones from which it is named hard. */
 export const HARD_WRONG = 3;
 
-/** One answer: the task's type, whether it was right at the first try with no helper, its ms (none for a task in the world). */
-export interface AnswerNote { type: string; ok: boolean; ms?: number }
+/**
+ * One answer: the task's type, whether it was right at the first try with no helper, its ms (none for a task in the
+ * world), its pace when it was judged (`paceOf`).
+ */
+export interface AnswerNote { type: string; ok: boolean; ms?: number; pace?: Pace | null }
 
 /** Writes the answer `a` of `skill` on the day `day`: into the last answers and the day's sums, the oldest dropped. */
 export function noteAnswer(s: Pick<Save, 'answers' | 'skillDays'>, skill: string, a: AnswerNote, day = dayKey(new Date())) {
   const ms = a.ms === undefined || !Number.isFinite(a.ms) || a.ms < 0 ? undefined : Math.round(Math.min(a.ms, MS_MAX));
   const list = ((s.answers ??= {})[skill] ??= []);
-  list.push({ t: a.type, ok: a.ok ? 1 : 0, d: day, ...(ms === undefined ? {} : { ms }) });
+  const p = a.pace === 'slow' ? 1 : a.pace === 'away' ? 2 : undefined;
+  list.push({ t: a.type, ok: a.ok ? 1 : 0, d: day, ...(ms === undefined ? {} : { ms }), ...(p === undefined ? {} : { p }) });
   if (list.length > ANSWERS_KEPT) list.splice(0, list.length - ANSWERS_KEPT);
   const days = (s.skillDays ??= {});
   const c = ((days[day] ??= {})[skill] ??= { n: 0, ok: 0, ms: 0, k: 0 });
@@ -36,6 +104,8 @@ export interface SkillReport {
   right: number;
   /** The mean ms of the last answers that were timed; null - none was. */
   meanMs: number | null;
+  /** Of the last answers: right but long (no level for them, three in a row step it down), and right but out of the measure. */
+  slow: number; away: number;
   /** The types with the most wrong answers among the last ones (HARD_WRONG at least), the hardest first, two at most. */
   hard: string[];
   /** This week (today and the 6 days before) against the 7 before it: answers and right ones; the trend when both have answers. */
@@ -66,6 +136,7 @@ export function skillReport(s: Pick<Save, 'answers' | 'skillDays'>, skill: strin
   return {
     last: list.map((a) => a.ok === 1), right: list.filter((a) => a.ok === 1).length,
     meanMs: timed.length ? timed.reduce((t, a) => t + (a.ms ?? 0), 0) / timed.length : null,
+    slow: list.filter((a) => a.p === 1).length, away: list.filter((a) => a.p === 2).length,
     hard, week: { now, before, trend },
   };
 }

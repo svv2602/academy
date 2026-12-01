@@ -117,6 +117,16 @@ describe('the time of an answer on the panel', () => {
     expect(a.type).toBe('add');
     expect(a.ms).toBeGreaterThanOrEqual(4900);
     expect(a.ms).toBeLessThan(5200);
+    expect(a.away).toBe(true);                       // the page was hidden at some moment of it (the level rule, ./pace.test.ts)
     expect(panel.answerOf({ solved: false, wrong: 0 })).toEqual({});
+    // a task answered with the page seen all along carries no such mark; its time stops at the right answer
+    const seen = panel.showTask(spec, hooks);
+    vi.advanceTimersByTime(4000);
+    panel.cheatTask();
+    vi.advanceTimersByTime(1200);
+    const b = panel.answerOf(await seen);
+    expect(b).not.toHaveProperty('away');
+    expect(b.ms).toBeGreaterThanOrEqual(3900);
+    expect(b.ms).toBeLessThan(4200);
   });
 });

@@ -77,8 +77,12 @@ export interface Save {
    * answers or more. An optional field, no new version: a save without it is still climbing.
    * `wideMiss` (LEARN-27): the tasks in breadth of the skill in a row that took two wrong answers or more, while there
    * are such. An optional field as well: a save without it has none.
+   * `slow`, `held`, `need` (LEARN-15, the amendment of 2026-12-01: the time of an answer): `slow` - the clean answers in a
+   * row that took long, while there are such; `held` - the level three of them took her down from, `need` - the clean
+   * solves in a row the step back up to it asks for. Optional fields as well: a save without them has none.
    */
-  skills: Record<string, { level: number; streak: number; tasks: number; first: number; errors: number; settled?: true; wideMiss?: number }>;
+  skills: Record<string, { level: number; streak: number; tasks: number; first: number; errors: number; settled?: true; wideMiss?: number;
+    slow?: number; held?: number; need?: number }>;
   /** The level the parent fixed for each skill, by its id (LEARN-15): 0 = adaptive, else 1 to 5 (levelFor keeps it within the skill's). */
   fixed: Record<string, number>;
   /**
@@ -194,7 +198,9 @@ export interface Save {
   /**
    * The last answers of every skill (src/game/answers.ts, the parents' report): per skill at most ANSWERS_KEPT, the
    * oldest first - the type of the task, whether it was right at the first try with no helper (`ok`), the ms from the
-   * task shown to the right answer (absent for a task in the world) and its day. Absent until the first one.
+   * task shown to the right answer (absent for a task in the world), its day, and `p` when the answer was right but took
+   * long (1) or was out of the measure (2: the page was hidden, or the time ran to its ceiling) - src/game/answers.ts
+   * `paceOf`. Absent until the first one.
    */
   answers?: Record<string, SkillAnswer[]>;
   /**
@@ -275,8 +281,11 @@ export interface Gear { head: string | null; wand: string | null; wings: string 
  * `e` the wrong answers in it so far, `c` the clean solves since its last mistake, `at` the number of the task it was
  * last given as (of `Hard.n`).
  */
-/** One answer of a skill (Save.answers): the type of its task, right at the first try (1) or not (0), its ms, its day. */
-export interface SkillAnswer { t: string; ok: 0 | 1; ms?: number; d: string }
+/**
+ * One answer of a skill (Save.answers): the type of its task, right at the first try (1) or not (0), its ms, its day;
+ * `p` - a right answer that took long (1) or was out of the measure (2); absent - in time, or not judged by the time.
+ */
+export interface SkillAnswer { t: string; ok: 0 | 1; ms?: number; d: string; p?: 1 | 2 }
 /** The answers of a skill on one day (Save.skillDays): how many, right at the first try, the ms of the `k` timed ones. */
 export interface SkillDay { n: number; ok: number; ms: number; k: number }
 /** Most answers kept per skill; most days kept (src/game/answers.ts). */
@@ -289,9 +298,9 @@ function answersOf(v: unknown): Record<string, SkillAnswer[]> {
   return Object.fromEntries(Object.entries(v as Record<string, unknown>).filter(([, list]) => Array.isArray(list)).map(([skill, list]) => [skill,
     (list as unknown[]).flatMap((a): SkillAnswer[] => {
       if (!a || typeof a !== 'object') return [];
-      const { t, ok, ms, d } = a as Record<string, unknown>;
+      const { t, ok, ms, d, p } = a as Record<string, unknown>;
       if (typeof t !== 'string' || (ok !== 0 && ok !== 1) || typeof d !== 'string' || !DAY.test(d)) return [];
-      return [{ t, ok, d, ...(whole(ms) ? { ms } : {}) }];
+      return [{ t, ok, d, ...(whole(ms) ? { ms } : {}), ...(p === 1 || p === 2 ? { p } : {}) }];
     }).slice(-ANSWERS_KEPT)]));
 }
 /** The days of the answers mended: a day keyed by its date, each skill's counts whole; the last SKILL_DAYS_KEPT days. */

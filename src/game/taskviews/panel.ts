@@ -13,6 +13,7 @@
  * the task drawn again with its things in ten frames (`PanelCtx.framed`). Neither gives the answer.
  */
 import { createRng, type Rng } from '../../core/rng';
+import { keepAwake } from '../../core/awake';
 import type { Spoken } from '../../core/audio';
 import type { BankKey } from '../../core/voice';
 import type { SpokenKey } from '../../ui/strings';
@@ -21,6 +22,8 @@ import type { ScreenAsk, TaskType } from '../tasks/types';
 import type { SkillId } from '../skills';
 import type { TaskHelpers } from '../helpers';
 import type { HelperId } from '../shop';
+import { MS_MAX } from '../answers';
+import { seenClock } from '../../core/seen';
 import { FRAMES_FROM } from './tenframe';
 import { afterMistake, type ShownHint } from './flow';
 import { WON_MS, clearFlights, flyRight, flyWrong, type Slot } from './fly';
@@ -66,13 +69,14 @@ export const SKILL: Record<TaskType, SkillId> = {
 /** `helped`: a helper was taken in this task (src/game/helpers.ts): the level does not grow for it. */
 export interface TaskResult { solved: boolean; wrong: number; helped?: boolean }
 /**
- * Of a task solved on the panel: its type and the ms from its showing to the right answer, the time the page was
- * hidden left out (the parents' report, src/game/answers.ts). Kept by the result object, not in it: a result is what
- * every task gives back, of the panel or of the world (a task in the world has neither).
+ * Of a task solved on the panel: its type, the ms it was seen from its showing to the right answer (src/core/seen.ts: the
+ * time the page was hidden left out, a slow frame counted short) and `away` when the page was hidden at some moment of
+ * it - for the parents' report and the level rule (src/game/answers.ts). Kept by the result object, not in it: a result
+ * is what every task gives back, of the panel or of the world (a task in the world has none of this).
  */
-const answered = new WeakMap<TaskResult, { type: string; ms?: number }>();
+const answered = new WeakMap<TaskResult, { type: string; ms?: number; away?: boolean }>();
 /** The type and the time of the task whose result is `res` (empty for a task closed or played in the world). */
-export const answerOf = (res: TaskResult): { type?: string; ms?: number } => answered.get(res) ?? {};
+export const answerOf = (res: TaskResult): { type?: string; ms?: number; away?: boolean } => answered.get(res) ?? {};
 /**
  * What the game asks the cat to say. `wrong` and `hint` return the end of their line, so the next step can wait for it.
  * A line that is cut off by a newer one settles at once as well: a settled promise does not mean "heard to the end",
@@ -203,19 +207,16 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
     /** The rungs the owl has given already: the mistakes go on from the next one. */
     let given = 0;
     const helps = el('div', 't-helps');
-    // the time of the answer: from now to the right answer, without the time the page was hidden (the child away)
-    const t0 = performance.now();
-    let hiddenMs = 0, hiddenAt = document.hidden ? t0 : -1, answeredMs: number | undefined;
-    const onVis = () => {
-      if (document.hidden && hiddenAt < 0) hiddenAt = performance.now();
-      else if (!document.hidden && hiddenAt >= 0) { hiddenMs += performance.now() - hiddenAt; hiddenAt = -1; }
-    };
-    document.addEventListener('visibilitychange', onVis);
+    // the time of the answer: what she saw of the task from now to the right answer (src/core/seen.ts), measured up to the
+    // ceiling of the report; the screen is kept on for as long (src/core/awake.ts), so that a child who thinks is not
+    // left with a dark phone and her time is measured whole
+    const seen = seenClock(MS_MAX), sleep = keepAwake(MS_MAX);
+    let answeredMs: number | undefined, away = false;
     const finish = (solved: boolean) => {
       c.alive = false; current = null; helps.remove(); root.classList.add('hidden'); clearFlights(root);
-      document.removeEventListener('visibilitychange', onVis);
+      seen.stop(); sleep();
       const r: TaskResult = helped ? { solved, wrong: c.wrongs, helped } : { solved, wrong: c.wrongs };
-      if (solved) answered.set(r, answeredMs === undefined ? { type: spec.type } : { type: spec.type, ms: answeredMs });
+      if (solved) answered.set(r, answeredMs === undefined ? { type: spec.type } : { type: spec.type, ms: answeredMs, ...(away ? { away } : {}) });
       resolve(r);
     };
     const c: PanelCtx = {
@@ -224,7 +225,7 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
       // with its answer taken and no end - the walkthrough's "quest stuck" - was the one way a chain could stand still).
       right(later = 0) {
         if (!c.alive) return;
-        answeredMs = Math.max(0, performance.now() - t0 - hiddenMs - (hiddenAt >= 0 ? performance.now() - hiddenAt : 0));
+        answeredMs = seen.ms(); away = seen.away(); seen.stop(); sleep();
         c.alive = false; root.classList.add('won'); setTimeout(() => finish(true), WON_MS + later); try { hooks.good(); } catch { /* no sound */ } },
       wrong(e) {
         if (!c.alive) return;
