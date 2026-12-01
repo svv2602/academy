@@ -110,6 +110,97 @@ print(json.dumps([v.stale('q_add_1_2', 'Скільки буде один плю�
     expect(r.out.trim().endsWith(join('.config', 'academy', 'gemini.env')), r.out).toBe(true);
     expect(py('print(v.KEY_FILE)', { ACADEMY_GEMINI_ENV: join(tmp, 'key.env') }).out.trim()).toBe(join(tmp, 'key.env'));
   });
+
+  // The clips are heard back by a second service. Its key is this project's own too: on the machine the game moved to
+  // (2026-12-01) neither the old game's tool nor the file it reads its keys from was where the script looked, and a run
+  // died on an import after the dry run had promised one line.
+  it('the key of the service that hears the clips back is this project\'s own file as well', () => {
+    const r = py('print(v.OPENAI_KEY_FILE)', { ACADEMY_OPENAI_ENV: '' });
+    expect(r.out.trim().endsWith(join('.config', 'academy', 'openai.env')), r.out).toBe(true);
+    expect(py('print(v.OPENAI_KEY_FILE)', { ACADEMY_OPENAI_ENV: join(tmp, 'hear.env') }).out.trim()).toBe(join(tmp, 'hear.env'));
+    writeFileSync(join(tmp, 'hear.env'), '# comment\nGEMINI_API_KEY=other\nexport OPENAI_API_KEY="abc"\n');
+    const of = (name) => py(`print(repr(v.env_value(pathlib.Path(${JSON.stringify(join(tmp, 'hear.env'))}), '${name}')))`).out.trim();
+    expect(of('OPENAI_API_KEY')).toBe("'abc'");
+    expect(of('GEMINI_API_KEY')).toBe("'other'");
+    expect(of('API_KEY')).toBe("''");   // the whole name, not its tail
+    expect(py(`print(repr(v.env_value(pathlib.Path(${JSON.stringify(join(tmp, 'no-such.env'))}), 'OPENAI_API_KEY')))`).out.trim()).toBe("''");
+  });
+
+  /** old_tools() on a tree with nothing beside it: `setup` runs first, `asked` collects the keys the service was asked about. */
+  const hearing = (setup, env = {}) => py(`
+v.ROOT = pathlib.Path(${JSON.stringify(join(tmp, 'tree-alone'))}); v.ROOT.mkdir(exist_ok=True)
+asked = []
+${setup}
+g = v.old_tools()
+print('GOT ' + json.dumps({'ok': getattr(g, 'OK', None), 'uk': callable(getattr(g, 'transcribe', None)), 'en': callable(getattr(g, 'transcribe_en', None)), 'asked': asked}))`, env);
+
+  it('hears the clips with that key once the service takes it, asked before anything paid is sent', () => {
+    writeFileSync(join(tmp, 'hear.env'), 'OPENAI_API_KEY=abc\n');
+    const r = hearing('v.openai_alive = lambda key: asked.append(key) or True', { ACADEMY_OPENAI_ENV: join(tmp, 'hear.env') });
+    expect(r.code, r.err).toBe(0);
+    expect(JSON.parse(r.out.split('GOT ')[1])).toEqual({ ok: 'abc', uk: true, en: true, asked: ['abc'] });
+  });
+
+  it('a key the service refuses stops the run with nothing sent', () => {
+    writeFileSync(join(tmp, 'hear.env'), 'OPENAI_API_KEY=abc\n');
+    const r = hearing('v.openai_alive = lambda key: False', { ACADEMY_OPENAI_ENV: join(tmp, 'hear.env') });
+    expect(r.code).not.toBe(0);
+    expect(r.err).toContain('nothing was sent');
+    expect(r.err).toContain('refused the OPENAI_API_KEY');
+    expect(r.out).not.toContain('GOT ');
+  });
+
+  it('without that key and without the old game\'s tool the run stops with nothing sent, and names the file', () => {
+    const r = hearing('', { ACADEMY_OPENAI_ENV: join(tmp, 'no-such.env') });
+    expect(r.code).not.toBe(0);
+    expect(r.err).toContain('nothing was sent');
+    expect(r.err).toContain(`no OPENAI_API_KEY in ${join(tmp, 'no-such.env')}`);
+  });
+
+  it('a stand-in already loaded as gen_audio is taken first: no key is read, the service is not asked', () => {
+    writeFileSync(join(tmp, 'hear.env'), 'OPENAI_API_KEY=abc\n');
+    const r = hearing(`
+import types
+stand_in = types.ModuleType('gen_audio'); stand_in.transcribe = lambda path: ''
+sys.modules['gen_audio'] = stand_in
+v.openai_alive = lambda key: asked.append(key) or True`, { ACADEMY_OPENAI_ENV: join(tmp, 'hear.env') });
+    expect(r.code, r.err).toBe(0);
+    expect(JSON.parse(r.out.split('GOT ')[1])).toEqual({ ok: null, uk: true, en: false, asked: [] });
+  });
+
+  it('the key goes to curl on its standard input, never on the command line', () => {
+    const r = py(`
+seen = {}
+def run(cmd, **kw):
+    seen['cmd'], seen['input'] = cmd, kw.get('input')
+    return types.SimpleNamespace(stdout='200')
+import types
+v.subprocess.run = run
+print('ALIVE ' + json.dumps([v.openai_alive('secret-key'), seen['cmd'], seen['input']]))`);
+    expect(r.code, r.err).toBe(0);
+    const [alive, cmd, input] = JSON.parse(r.out.split('ALIVE ')[1]);
+    expect(alive).toBe(true);
+    expect(cmd.join(' ')).not.toContain('secret-key');
+    expect(cmd.slice(0, 4)).toEqual(['curl', '-s', '-K', '-']);
+    expect(input).toBe('header = "Authorization: Bearer secret-key"\n');
+  });
+
+  it('a clip is heard by the same request as ever: gpt-4o-transcribe, the language of the line', () => {
+    const r = py(`
+calls = []
+def run(cmd, **kw):
+    calls.append(cmd)
+    return types.SimpleNamespace(stdout=json.dumps({'text': 'почуте'}))
+import types
+v.subprocess.run = run
+g = v.own_hearing('k')
+print('HEARD ' + json.dumps([g.transcribe('a.mp3'), g.transcribe_en('b.mp3'), calls], ensure_ascii=False))`);
+    expect(r.code, r.err).toBe(0);
+    const [uk, en, calls] = JSON.parse(r.out.split('HEARD ')[1]);
+    expect([uk, en]).toEqual(['почуте', 'почуте']);
+    expect(calls[0].slice(4)).toEqual(['https://api.openai.com/v1/audio/transcriptions', '-F', 'model=gpt-4o-transcribe', '-F', 'language=uk', '-F', 'file=@a.mp3']);
+    expect(calls[1].slice(4)).toEqual(['https://api.openai.com/v1/audio/transcriptions', '-F', 'model=gpt-4o-transcribe', '-F', 'language=en', '-F', 'file=@b.mp3']);
+  });
 });
 
 describe('tools/gen_voice.py: the voice and the model of a request (VOICE-10, R33)', { timeout: 60_000 }, () => {

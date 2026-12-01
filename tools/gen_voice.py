@@ -18,8 +18,10 @@ src/core/clips.json (public/voice/*.mp3) and src/worlds/<world>/clips.json for e
 Two models (R33): `--model old` (default) is gemini-2.5-flash-preview-tts, the style prompt goes in front of the text,
 as every clip so far was recorded; `--model new` is gemini-3.8-flash-tts, which reads such a prompt aloud: the style
 goes in a field of its own and the text of the request is only the line.
-Each clip is checked by transcribing it back (OpenAI, `transcribe` of the old game's ../tools/gen_audio.py, imported
-only when something is recorded).
+Each clip is checked by transcribing it back (OpenAI, gpt-4o-transcribe), only when something is recorded. Its key is
+read from ~/.config/academy/openai.env (a line `OPENAI_API_KEY=...`; ACADEMY_OPENAI_ENV names another file) and asked
+of the service before the first paid request: a key it refuses stops the run with nothing sent. Where that file is not
+there, the old game's ../tools/gen_audio.py is looked for as before (it reads the keys of its own place).
 A line may have a text for the model of its own (`SAY_AS`: the same words, other punctuation - a dash makes a pause);
 its clip is still checked against the line as the screen shows it.
 The Gemini key is read from ~/.config/academy/gemini.env (a line `GEMINI_API_KEY=...`; ACADEMY_GEMINI_ENV names
@@ -46,12 +48,16 @@ import re
 import subprocess
 import sys
 import time
+import types
 import urllib.error
 import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 KEY_FILE = Path(os.environ.get('ACADEMY_GEMINI_ENV') or '~/.config/academy/gemini.env').expanduser()
+# The key of the service that hears the clips back; like the other one, outside the repository.
+OPENAI_KEY_FILE = Path(os.environ.get('ACADEMY_OPENAI_ENV') or '~/.config/academy/openai.env').expanduser()
+OPENAI = 'https://api.openai.com/v1'
 
 # The two models and how each takes the style: the one place both are set (VOICE-14, R33). The old one reads a
 # style prompt put in front of the line, the new one would read it aloud and takes it in a field of the request.
@@ -113,14 +119,19 @@ DIGITS = {str(i): w for i, w in enumerate(['нуль', 'один', 'два', 'т
           'шістнадцять', 'сімнадцять', 'вісімнадцять', "дев'ятнадцять", 'двадцять'])}
 
 
-def gemini_key(path):
-    """The key lives outside the repository, apart from the keys of other projects."""
+def env_value(path, name):
+    """The value of the line `name=...` of the file `path`, or '' - no file, no such line, nothing after the sign."""
     if path.exists():
         for line in path.read_text().splitlines():
-            m = re.match(r'^(?:export )?GEMINI_API_KEY=(.*)$', line.strip())
+            m = re.match(r'^(?:export )?' + re.escape(name) + r'=(.*)$', line.strip())
             if m and m.group(1).strip().strip('"\''):
                 return m.group(1).strip().strip('"\'')
-    sys.exit(f'gen_voice: nothing was sent. No GEMINI_API_KEY in {path}.')
+    return ''
+
+
+def gemini_key(path):
+    """The key lives outside the repository, apart from the keys of other projects."""
+    return env_value(path, 'GEMINI_API_KEY') or sys.exit(f'gen_voice: nothing was sent. No GEMINI_API_KEY in {path}.')
 
 
 def clip_name(key, row):
@@ -458,16 +469,50 @@ def en_transcriber(g):
     return transcribe
 
 
+def openai(key, *args):
+    """One request to the service that hears the clips; the key goes in on the standard input, not on the command line."""
+    return subprocess.run(['curl', '-s', '-K', '-', *args], input=f'header = "Authorization: Bearer {key}"\n',
+                          capture_output=True, text=True, check=True).stdout
+
+
+def openai_alive(key):
+    """Whether the service takes this key: a question that costs nothing, asked before anything paid is sent."""
+    return openai(key, '-o', os.devnull, '-w', '%{http_code}', f'{OPENAI}/models').strip() == '200'
+
+
+def own_hearing(key):
+    """What hears a clip back with the key of this project: `transcribe` in Ukrainian, `transcribe_en` in English."""
+    def hear(language):
+        def transcribe(path):
+            return json.loads(openai(key, f'{OPENAI}/audio/transcriptions', '-F', 'model=gpt-4o-transcribe',
+                                     '-F', f'language={language}', '-F', f'file=@{path}')).get('text', '')
+        return transcribe
+    return types.SimpleNamespace(OK=key, transcribe=hear('uk'), transcribe_en=hear('en'))
+
+
 def old_tools():
-    """The old game's tools/gen_audio.py (the transcription), next to the main tree or found through git."""
+    """
+    What hears the clips back, found before the first paid request - or the run stops with nothing sent:
+    a stand-in already loaded as `gen_audio` (the tests); else the key of this project (OPENAI_KEY_FILE), which the
+    service must take; else the old game's tools/gen_audio.py, next to the main tree or found through git - it reads
+    the keys of its own place, as on the machine every clip so far was recorded on.
+    """
+    if 'gen_audio' in sys.modules:
+        return sys.modules['gen_audio']
+    key = env_value(OPENAI_KEY_FILE, 'OPENAI_API_KEY')
+    if key:
+        if not openai_alive(key):
+            sys.exit(f'gen_voice: nothing was sent. The service that hears the clips back refused the OPENAI_API_KEY of {OPENAI_KEY_FILE}.')
+        return own_hearing(key)
     common = subprocess.run(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'], cwd=ROOT,
                             capture_output=True, text=True).stdout.strip()
     for d in [ROOT.parent / 'tools'] + ([Path(common).parent.parent / 'tools'] if common else []):
         if (d / 'gen_audio.py').exists():
             sys.path.insert(0, str(d))
-            break
-    import gen_audio as g  # noqa: E402  (reads its own keys on import; only the transcription is used)
-    return g
+            import gen_audio as g  # noqa: E402  (reads its own keys on import; only the transcription is used)
+            return g
+    sys.exit(f'gen_voice: nothing was sent. The clips are checked by hearing them back, and there is no OPENAI_API_KEY in {OPENAI_KEY_FILE} '
+             '(a line `OPENAI_API_KEY=...`) and no tools/gen_audio.py of the old game beside this tree.')
 
 
 def main_en():
