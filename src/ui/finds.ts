@@ -43,16 +43,17 @@ const DRAWN: Record<string, string> = {
  * The markup of the picture of `kind`, framed by its tier (PLAY-41): a rare one with a silvery-blue ring, a special one
  * with a golden ring and a glow - wherever a find is shown (the book, the cauldron, a trade, the board, the shop). The ring
  * is a shadow: it takes no room, so no row grows; it does not move (a walkthrough waits for the animations to end).
+ * `framed` false: the picture alone (a word of the English book is a word, not a find to trade).
  */
-export function findIcon(kind: CollectKind): string {
-  const k = COLLECT_KINDS[kind] as { icon: string; svg?: string; gold?: boolean }, tier = tierOf(kind);
-  return `<span class="find-ic${k.gold ? ' gold' : ''}${tier === 'common' ? '' : ` t-${tier}`}" data-tier="${tier}">${k.svg ? DRAWN[k.svg] ?? '' : k.icon}</span>`;
+export function findIcon(kind: CollectKind, framed = true): string {
+  const k = COLLECT_KINDS[kind] as { icon: string; svg?: string; gold?: boolean }, tier = framed ? tierOf(kind) : 'common';
+  return `<span class="find-ic${k.gold ? ' gold' : ''}${tier === 'common' ? '' : ` t-${tier}`}"${framed ? ` data-tier="${tier}"` : ''}>${k.svg ? DRAWN[k.svg] ?? '' : k.icon}</span>`;
 }
 
 /** The markup of the picture of the word `id` of the book. */
 export function wordIcon(id: WordId): string {
   const find = (WORD_FIND as Partial<Record<WordId, CollectKind>>)[id];
-  if (find) return `<span class="word-ic">${findIcon(find)}</span>`;     // a special find (PLAY-41): its own picture
+  if (find) return `<span class="word-ic">${findIcon(find, false)}</span>`;     // a special find (PLAY-41): its own picture, a word unframed
   if (id === 'apple') return `<span class="word-ic">${DRAWN.apple}</span>`;
   const colour = WORD_COLOUR[id];
   if (colour) return `<span class="word-ic patch" style="--c:${colour}"></span>`;

@@ -20,7 +20,7 @@ function picture(w: WordId): HTMLElement {
   if (!p) throw new Error(`no picture of "${w}"`);
   if ('emoji' in p) b.textContent = p.emoji;
   else if ('colour' in p) { const s = el('span', 'en-colour'); s.style.background = p.colour; b.appendChild(s); }
-  else if ('find' in p) b.innerHTML = findIcon(p.find);
+  else if ('find' in p) b.innerHTML = findIcon(p.find, false);   // a word's picture, without the frame of its tier (PLAY-41)
   else b.textContent = String(p.digit);
   return b;
 }
