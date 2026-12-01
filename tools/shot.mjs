@@ -3848,6 +3848,15 @@ try {
         if (!(await visible('#taskHint'))) fail('no free hint on the panel of a task');
         await calm();
         await shot('helpers-hint');
+        // the three buttons end where the stage begins: none reaches into it, whatever the task has drawn there (a row of
+        // things that comes to the left edge lay under the free hint on a phone held upright - the gate of 2026-12-01)
+        {
+          const into = await g(() => {
+            const top = document.getElementById('taskStage').getBoundingClientRect().top;
+            return [...document.querySelectorAll('.t-helps > *')].map((b) => ({ id: b.id, bottom: b.getBoundingClientRect().bottom, top })).filter((b) => b.bottom > b.top + 0.5);
+          });
+          if (into.length) fail(`the buttons of help reach into the stage: ${JSON.stringify(into)}`);
+        }
         const asked = await st();
         await tap('#taskHint');
         await gameFor(() => document.getElementById('taskStage').dataset.shown === '1', null, 30).catch(() => fail('the free hint did not give the first rung'));

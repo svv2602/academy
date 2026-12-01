@@ -5,6 +5,7 @@
  * a task solved with help, and the buttons on the panel: the hint's first rung, the owl's second rung at once and the
  * abacus's ten frames, only where they give something.
  */
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Spoken } from '../core/audio';
 import { defaultSave, type Save } from '../core/save';
@@ -339,6 +340,21 @@ describe('the helper buttons of the panel', () => {
     tap([...document.querySelectorAll<HTMLElement>('.opt')].find((o) => o.textContent === String(n))!);
     await vi.advanceTimersByTimeAsync(1200);
     expect(await plain).toEqual({ solved: true, wrong: 0 });   // not helped: the result as it always was
+  });
+});
+
+describe('the place of the buttons of help (src/style.css)', () => {
+  // read from the disk: the test runner does not load style sheets
+  const CSS = readFileSync('src/style.css', 'utf8');
+
+  // The free hint stands on every task: a button that reached into the stage lay over the first thing of a row on a
+  // phone held upright (the gate of 2026-12-01). The buttons end where the stage begins - the panel's top padding.
+  it('they end at the top of the stage, whatever is drawn there: their bottom is the panel\'s top padding, on a low window too', () => {
+    expect(/\.t-card \{[^}]*padding: (\d+)px/.exec(CSS)?.[1]).toBe('14');
+    expect(/\.t-helps \{[^}]*bottom: calc\(100% - (\d+)px\)/.exec(CSS)?.[1]).toBe('14');
+    expect(/@media \(max-height: 480px\) \{\s*\.t-card \{ padding: (\d+)px/.exec(CSS)?.[1]).toBe('8');
+    expect(/@media \(max-height: 480px\) \{ \.t-helps \{ bottom: calc\(100% - (\d+)px\); \} \}/.exec(CSS)?.[1]).toBe('8');
+    expect(CSS).not.toMatch(/\.t-helps \{[^}]*\btop:/);
   });
 });
 

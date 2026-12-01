@@ -529,12 +529,14 @@ body:not(.touch) #supplies { right: max(22px, env(safe-area-inset-right)); botto
   background: #fff; color: #7a4fb0; font-size: 13px; line-height: 20px; box-shadow: 0 2px 0 rgba(120,80,160,.25); }
 #supplies .sup:active { transform: translateY(3px); }
 
-/* The helpers of a task (src/game/helpers.ts): their buttons in the top left corner of the panel, as the close button
-   in the right one; only those she has, where they give something. */
-.t-helps { position: absolute; top: -14px; left: -6px; display: flex; gap: 8px; }
+/* The help of a task (the free hint and the helpers, src/game/helpers.ts): its buttons at the top left corner of the
+   panel. They stand on the panel's edge and never reach into the stage: their bottom is the stage's top (the panel's
+   own top padding - 14 px, 8 px on a low window), whatever the task has drawn there. With the free hint on every task,
+   a row of things that reaches the left edge would lie under a button otherwise (a phone held upright, 2026-12-01). */
+.t-helps { position: absolute; bottom: calc(100% - 14px); left: -6px; display: flex; gap: 8px; }
 .t-help { width: 48px; height: 48px; border-radius: 50%; background: #fff; font-size: 26px; line-height: 1; box-shadow: 0 4px 0 rgba(160,110,200,.25),
   0 0 0 3px #ffe9a6; animation: pop .3s; }
-@media (max-aspect-ratio: 5/4) { .t-helps { top: -8px; } }
+@media (max-height: 480px) { .t-helps { bottom: calc(100% - 8px); } }
 
 /* The helpers of a task taken in the week (src/ui/ui.ts helpsLine): a line of the version's corner, a little darker. */
 #pHelps { color: #8a7aa0; margin-top: 2px; }
