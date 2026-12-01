@@ -5,7 +5,8 @@
 //
 // The world is cut into pieces that together are the whole walkthrough (PIECES): the first two friends, the next two
 // (the mushroom king and the queen: the deer's chain goes with its star search), the deer and the finale, the shop,
-// the tasks of the shop's world (the helpers, the differences, the puzzle, the trades), the collections.
+// the tasks of the shop's world (the helpers, the differences, the puzzle, the trades), the collections, Pip, the logic
+// tasks of the pack.
 // Every check of the whole walkthrough is in one of them. "tasks" is not a piece: it plays every friend from no save
 // (every kind of task once: closed with its cross, the picture, the question, the deliberate mistake, the hint).
 //
@@ -47,6 +48,7 @@ export const BLOCKS = [
   'diff',           // find the differences (LEARN-18): two pictures drawn, a miss counts nothing, every difference found by a real touch, no leak
   'puzzle',         // the puzzle (LEARN-19): the pieces show the picture, a wrong drop goes back, turned by touches, every piece dragged for real onto its cell, no leak
   'wide',           // the tasks in breadth (LEARN-27): each of the five kinds closed, then its question, three mistakes and their rungs, solved; given by a character every other time, the level unmoved
+  'logic',          // the logic tasks of the pack (LEARN-33): the pack brought, each kind closed, read off the page and worked out again, three mistakes and their rungs, solved; more stages; two times of three at the fox, the kind's own stage
   'dare',           // «А складніше зможеш?» (LEARN-28): the card after a clean solve, put off, taken with a mistake, taken and solved - her level; not in the climb, not with a level fixed
   'cpa',            // the steps «things → picture → numbers» of the number tasks: each task at each step pictured, solved
   'en-tasks',       // the English tasks (Season 2, D1): closed, asked on the screen, three mistakes on their rungs, solved
@@ -186,12 +188,15 @@ export const GROUPS = {
   // finds: the piece is the shortest one, and both blocks need a finished chain with addition in it (the unicorn's)
   // and put the skills back as they were.
   collect: { save: () => played({ done: ['unicorn'], stars: 8, tasks: { count: 1, add: 1, compare: 1 } }), friends: [], blocks: ['wide', 'dare', 'collect', 'regrow', 'special', 'context-loss'], ach: ['first_shard', 'first_task'] },
+  // The logic tasks of the pack (LEARN-33), a piece of their own: twenty stages of six kinds, eleven of them with three
+  // mistakes each. The fox's chain done (world2's save): its game played again gives the kinds of the patterns.
+  logic: { save: () => played({ done: ['unicorn', 'fox'], stars: 8, tasks: { count: 1, add: 1, compare: 1, series: 1, pattern: 1, classify: 1 } }), friends: [], blocks: ['logic'] },
   // every friend from no save, nothing else: every kind of task once (not a piece of the world: the pieces have it all)
   tasks: { save: null, friends: FRIENDS, blocks: [] },
 };
 
 /** The groups that together play the whole world: CI plays each of them in each size. */
-export const PIECES = ['world1', 'world2', 'finale', 'shop', 'tasks2', 'collect', 'pip'];
+export const PIECES = ['world1', 'world2', 'finale', 'shop', 'tasks2', 'collect', 'pip', 'logic'];
 
 /**
  * The blocks the whole walkthrough (no group: the nightly run and "try all") leaves to the pieces (2026-11-22: the
@@ -201,7 +206,7 @@ export const PIECES = ['world1', 'world2', 'finale', 'shop', 'tasks2', 'collect'
  * and 5 only; the pieces (tasks2) play 1, 3, 5 and the twins of level 4 (tools/shot.mjs). The rule for a next world:
  * one block of it in the whole run, the rest in its pieces (docs/14-architecture.md).
  */
-export const PIECES_ONLY = ['hidden-page', 'tuning', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'board'];
+export const PIECES_ONLY = ['hidden-page', 'tuning', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'board', 'logic'];
 
 /**
  * The save a group starts from, as the text to put into localStorage "amw-save", or '' for none. Without the voice

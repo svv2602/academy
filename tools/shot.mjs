@@ -81,6 +81,7 @@ import { playWorld } from './world-pass.mjs';
 import { blockerProblems } from './world-pass.mjs';   // the first world's tasks in the world seen whole, as every other world's
 import { MAGIC_DIFF, pictureDiffs } from './picture-diff.mjs';
 import { storySheets } from './story-sheet.mjs';
+import { LOGIC_QUESTIONS, logicBlock } from './shot-logic.mjs';
 
 const [url = 'http://localhost:5173/', out = 'shots', mode = 'desktop'] = process.argv.slice(2);
 const gl = process.env.E2E_GL || 'gl';
@@ -149,6 +150,8 @@ const QUESTIONS = {
   // the note (part D2): asked on the screen only
   note: ['q_note'],
   sum3: ['t_sum3'], gap: ['t_gap'], chain: ['t_chain'], exprs: ['t_exprs'], story: ['t_story'],
+  // the logic tasks of the pack (LEARN-33): tools/shot-logic.mjs
+  ...LOGIC_QUESTIONS,
 };
 // The tasks in breadth (LEARN-27, src/game/skills.ts WIDE): the kinds a step of addition or of take away may show in
 // the place of its usual example, once the skill is on its top level with a run of clean solves.
@@ -183,7 +186,8 @@ const SHOWS = {
 };
 // The kinds of task no chain of the first world asks (they belong to later worlds): each is closed with its button -
 // PLAY-02, nothing recorded - in the block that opens it, not in a chain; the block names itself here.
-const OWN_CLOSE = { diff: 'diff', en_tap: 'en-tasks', en_count: 'en-tasks', note: 'en-tasks', sum3: 'wide', gap: 'wide', chain: 'wide', exprs: 'wide', story: 'wide' };
+const OWN_CLOSE = { diff: 'diff', en_tap: 'en-tasks', en_count: 'en-tasks', note: 'en-tasks', sum3: 'wide', gap: 'wide', chain: 'wide', exprs: 'wide', story: 'wide',
+  ...Object.fromEntries(Object.keys(LOGIC_QUESTIONS).map((t) => [t, 'logic'])) };
 // What gives the answer away (HINTS.md, "Проверка ступени 1"): after the first mistake none of it may be on screen (R16).
 const GIVEAWAY = ['#taskStage .it i', '#taskStage .group em', '#taskStage .dots', '#task .grow', '#task .shrink', '#task .alike', '#taskStage.units',
   '#task .pulse', '#taskStage.watch', '#taskStage .track', '#task .try', '#task .own', '#task .glow', '#task .away', '#taskStage .it.hit',
@@ -430,7 +434,7 @@ try {
     if (mute) {
       if (!question) errors.push(`question: ${name}: without the voice the bubble shows "${b.key}" (${b.text}), not the question of the task (${QUESTIONS[type].join(' / ')})`);
       else if (was && b.key === was.key && b.text !== was.text) errors.push(`question: ${name}: the text of the question changed: "${was.text}" -> "${b.text}"`);
-    } else if (question ? type !== 'simon' && type !== 'butterflies' : !/^h\d?_/.test(b.key ?? '')) {
+    } else if (question ? type !== 'simon' && type !== 'butterflies' : !/^l?h\d?_/.test(b.key ?? '')) {
       errors.push(`question: ${name}: with the voice the bubble shows "${b.key}" (${b.text}), not the hint of the task`);
     }
   };
@@ -1018,6 +1022,9 @@ try {
         }).catch((e) => why(e));
         if (pip) throw new Error(`offline: Pip's model could not be brought into the cache: ${pip}`);
       }
+      // The pack of the logic tasks (LEARN-33) is no part of the installation either: the game brings it after "Play",
+      // which is pressed here with the network off already - brought now, by the game's own download.
+      if (listed('logic')) await cacheWorld('logic');
       // the last request of this page that may reach the server: what is asked for after it was asked without network
       if (offlineMark) await g((path) => fetch(path, { cache: 'no-store' }).then((r) => r.status), offlineMark).catch((e) => { throw new Error(`offline: the mark ${offlineMark} could not be asked for: ${why(e)}`); });
       await ctx.setOffline(true);
@@ -4309,6 +4316,8 @@ try {
         }
         console.log(`wide: each kind closed with its button (nothing recorded), then its question, three mistakes (the way said, nothing shown; the solution counted to the answer, nothing lit; the answer lit alone) and solved: ${told.join('; ')}; at the unicorn with addition on level 5 and a run of two: a kind in breadth, three wrong answers left the level and the run, then the usual example, then another kind in breadth`);
       }
+      // ---- the logic tasks of the pack (LEARN-33; src/logic/, src/game/pack.ts): tools/shot-logic.mjs ----
+      if (has('logic')) await logicBlock({ page, g, gameFor, hintRan, shot, calm, checkQuestion, checkHint, tapOn, visible, why, controlsBack, framesDrawn, errors, mode, T });
       // ---- «А складніше зможеш?» (LEARN-28; src/game/dare.ts, src/ui/dare.ts, src/game/dialogue.ts) ----
       // Addition on level 3 with its fast climb over, the unicorn's game played again and solved cleanly: the unicorn
       // asks, with its line in the bubble, and a card comes with two buttons at least 44 px high. «Іншим разом»: the
