@@ -22,7 +22,7 @@ import type { BankKey } from '../../core/voice';
 import type { SpokenKey } from '../../ui/strings';
 import { generate, type SpecOf, type TaskSpec } from '../tasks/index';
 import type { ScreenAsk, TaskType } from '../tasks/types';
-import { packShow } from '../pack';
+import { packShow, stageAsAsked } from '../pack';
 import type { SkillId } from '../skills';
 import type { TaskHelpers } from '../helpers';
 import type { HelperId } from '../shop';
@@ -319,5 +319,7 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
  * Without it the task is as random as before: the default is taken at each call.
  */
 export function runTask(type: TaskType, level: number, hooks: TaskHooks, rng: Rng = createRng(null)): Promise<TaskResult> {
+  // a type of the pack of the logic tasks: `level` is the very stage asked for (the debug door), not the save's
+  stageAsAsked(type);
   return showTask(generate(type, level, rng), hooks);
 }

@@ -5,7 +5,8 @@
  */
 import type { Save } from '../core/save';
 import { noteAnswer, paceOf } from './answers';
-import type { TaskType } from './tasks/types';
+import { isLogicType, type LogicType, type TaskType } from './tasks/types';
+import { packStages } from './pack';
 
 /**
  * The skills of the ladder (docs/11-learning.md); "logic" of version 3 saves is split into series, pattern, memory,
@@ -83,8 +84,32 @@ export function levelFor(s: Save, skill: SkillId) {
  * When they are given, and which of them: src/game/wide.ts. How they are counted: `recordTask`.
  */
 export const WIDE = { add: ['sum3', 'chain', 'exprs'], sub: ['gap', 'chain', 'story'] } as const satisfies Partial<Record<SkillId, readonly TaskType[]>>;
+/**
+ * The logic tasks of the pack (LEARN-33, src/logic/): the kinds each logic skill gives in breadth, by the same rule -
+ * on its top level, with a run of clean solves. They are given only while the pack is here (src/game/pack.ts), and the
+ * sticks by two skills. How hard a task of a kind is goes by the kind's own stage (`stageOf`), not by the skill's level.
+ */
+export const WIDE_PACK = { series: ['seq'], pattern: ['rowfix', 'matrix', 'sticks'], classify: ['figcount', 'latin'], assemble: ['sticks'] } as const satisfies Partial<Record<SkillId, readonly LogicType[]>>;
 /** Whether a task of this type is one in breadth, whatever skill gave it. */
-export const isWide = (type: string | undefined): boolean => Object.values(WIDE).some((kinds: readonly string[]) => type !== undefined && kinds.includes(type));
+export const isWide = (type: string | undefined): boolean => type !== undefined && (isLogicType(type) || Object.values(WIDE).some((kinds: readonly string[]) => kinds.includes(type)));
+
+/** The steps of a stage of a kind of the pack: two clean solves of the kind in a row are a stage. */
+export const STAGE_STEPS = 2;
+/** The steps she has climbed in a kind (a damaged count is none). */
+const stepsOf = (s: Pick<Save, 'stages'>, kind: string) => { const n = s.stages?.[kind]; return Number.isInteger(n) && n! > 0 ? n! : 0; };
+/** The stage of the next task of a kind of the pack: 1 at first; the kind's generator keeps it within its own stages. */
+export const stageOf = (s: Pick<Save, 'stages'>, kind: string): number => Math.floor(stepsOf(s, kind) / STAGE_STEPS) + 1;
+/**
+ * A task of a kind of the pack solved: a clean solve is a step up - two in a row a stage, the top stage the last; one
+ * wrong answer, or a helper taken, ends the run and keeps the stage; two wrong answers or more (the second rung of the
+ * hint) take her a stage down, never below the first. `stages`: how many the kind has (0 - not known: no top).
+ */
+function moveStage(s: Pick<Save, 'stages'>, kind: string, wrong: number, helped: boolean, stages: number) {
+  const now = stepsOf(s, kind), stage = Math.floor(now / STAGE_STEPS) * STAGE_STEPS;
+  const top = stages > 0 ? (stages - 1) * STAGE_STEPS + STAGE_STEPS - 1 : Infinity;
+  const next = wrong === 0 && !helped ? Math.min(top, now + 1) : wrong >= 2 ? Math.max(0, stage - STAGE_STEPS) : stage;
+  if (next > 0) (s.stages ??= {})[kind] = next; else if (s.stages) delete s.stages[kind];
+}
 /** How many tasks in breadth in a row with two wrong answers or more send the skill back to its usual tasks. */
 export const WIDE_MISSES = 2;
 
@@ -171,6 +196,8 @@ export function recordTask(s: Save, skill: SkillId, wrong: number, helped = fals
     else if (missed < WIDE_MISSES) k.wideMiss = missed;
     // the run of clean solves ends; a run towards a step down (below 0) is not this task's to touch
     else { delete k.wideMiss; k.streak = Math.min(k.streak, 0); }
+    // a kind of the pack has a stage of its own, and that alone moves
+    if (note?.type && isLogicType(note.type)) moveStage(s, note.type, wrong, helped, packStages(note.type));
     return;
   }
   // Solved with help (the free hint, the owl, the abacus, src/game/helpers.ts) and no mistake: no error, but no clean

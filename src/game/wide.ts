@@ -15,30 +15,47 @@
  *   by the save played, and is no part of the save.
  * - Which: one of the skill's kinds, by `rng`; not the kind given the last time, when the skill has another.
  *
+ * The logic skills (LEARN-33): the number series, the patterns, sorting and putting together give the kinds of the pack
+ * of the logic tasks (`WIDE_PACK` of src/game/skills.ts) by the same rule, while the pack is here (src/game/pack.ts) -
+ * without it they have no kinds and give their usual tasks, as before. The first three give them two times of three -
+ * two in breadth, then a usual one (`WIDE_ROW`; the customer's word of 2026-12-01: she solves the rows with no trouble).
+ * A skill with two usual types (sorting: the odd one out and the baskets) gives them in the place of either.
+ *
  * How a task in breadth is counted - it never moves the level - is the rule of `recordTask` (src/game/skills.ts).
  */
 import type { Rng } from '../core/rng';
 import { pick } from '../core/util';
 import type { Save } from '../core/save';
-import { LEVELS, WIDE, levelFor, statOf, type SkillId } from './skills';
-import type { TaskType } from './tasks/types';
+import { LEVELS, WIDE, WIDE_PACK, levelFor, statOf, type SkillId } from './skills';
+import { packType, type LogicType, type TaskType } from './tasks/types';
+import { packHas } from './pack';
 
 /** How many usual tasks of the top level solved cleanly in a row turn the tasks in breadth on. */
 export const WIDE_FROM = 2;
 
-/** The usual kind of task of each skill that has tasks in breadth: one in breadth takes the place of that kind only. */
-const USUAL: Readonly<Record<keyof typeof WIDE, TaskType>> = { add: 'add', sub: 'sub' };
-const usualOf = (skill: SkillId): TaskType | undefined => (USUAL as Partial<Record<SkillId, TaskType>>)[skill];
-/** The kinds in breadth of a skill; none for a skill without them. */
-export const wideKinds = (skill: SkillId): readonly TaskType[] => (WIDE as Partial<Record<SkillId, readonly TaskType[]>>)[skill] ?? [];
+/** The usual kinds of task of each skill that has tasks in breadth: one in breadth takes the place of those kinds only. */
+const USUAL: Readonly<Record<keyof typeof WIDE | keyof typeof WIDE_PACK, readonly TaskType[]>> = {
+  add: ['add'], sub: ['sub'], series: ['order'], pattern: ['pattern'], classify: ['odd', 'sort'], assemble: ['puzzle'],
+};
+const usualOf = (skill: SkillId): readonly TaskType[] => (USUAL as Partial<Record<SkillId, readonly TaskType[]>>)[skill] ?? [];
+/** How many tasks in breadth in a row a skill gives before a usual one; one where nothing is said. */
+export const WIDE_ROW: Readonly<Partial<Record<SkillId, number>>> = { series: 2, pattern: 2, classify: 2 };
+/** The kinds in breadth of a skill now: its own, and the kinds of the pack it gives that are here; none for a skill without them. */
+export const wideKinds = (skill: SkillId): readonly TaskType[] => [
+  ...((WIDE as Partial<Record<SkillId, readonly TaskType[]>>)[skill] ?? []),
+  ...((WIDE_PACK as Partial<Record<SkillId, readonly LogicType[]>>)[skill] ?? []).filter(packHas).map(packType),
+];
 
 /** Whether the tasks in breadth of `skill` are on for this save now. */
 export function wideOn(save: Save, skill: SkillId): boolean {
   return wideKinds(skill).length > 0 && levelFor(save, skill) === LEVELS[skill][1] && statOf(save, skill).streak >= WIDE_FROM;
 }
 
-/** The last task of a skill given through `mixWide`: whether it was one in breadth, and the last kind in breadth given. */
-interface Turn { wide: boolean; kind: TaskType | null }
+/**
+ * The last task of a skill given through `mixWide`: whether it was one in breadth - and then how many in a row it made
+ * (`row`) - and the last kind in breadth given.
+ */
+interface Turn { wide: boolean; kind: TaskType | null; row: number }
 const turns = new WeakMap<Save, Map<SkillId, Turn>>();
 
 /**
@@ -48,13 +65,13 @@ const turns = new WeakMap<Save, Map<SkillId, Turn>>();
  * is given, none otherwise.
  */
 export function mixWide(save: Save, skill: SkillId, type: TaskType, rng: Rng): TaskType {
-  if (usualOf(skill) !== type) return type;
+  if (!usualOf(skill).includes(type)) return type;
   let of = turns.get(save);
   if (!of) turns.set(save, of = new Map());
-  const last = of.get(skill);
-  if (!wideOn(save, skill) || last?.wide) { of.set(skill, { wide: false, kind: last?.kind ?? null }); return type; }
+  const last = of.get(skill), row = last?.wide ? last.row : 0;
+  if (!wideOn(save, skill) || row >= (WIDE_ROW[skill] ?? 1)) { of.set(skill, { wide: false, kind: last?.kind ?? null, row: 0 }); return type; }
   const kinds = wideKinds(skill), other = kinds.filter((k) => k !== last?.kind);
   const kind = pick(other.length ? other : kinds, rng);
-  of.set(skill, { wide: true, kind });
+  of.set(skill, { wide: true, kind, row: row + 1 });
   return kind;
 }

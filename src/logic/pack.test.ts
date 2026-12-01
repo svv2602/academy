@@ -8,7 +8,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mulberry32 } from '../core/util';
 import type { Spoken } from '../core/audio';
-import { aimStage, joinPack, packHas, packStages } from '../game/pack';
+import { joinPack, packHas, packStages, stagesFrom } from '../game/pack';
 import { generate } from '../game/tasks/index';
 import { LOGIC_TYPES, packType, rungOf, type Hint } from '../game/tasks/types';
 import { cheatTask, runTask, showTask, type TaskHooks, type TaskResult } from '../game/taskviews/panel';
@@ -73,17 +73,19 @@ describe('the pack of the logic tasks', () => {
     expect(Object.keys(strings.spoken)).toEqual([]);
   });
 
-  it('the stage aimed at is the stage of the next task of that type, once; with none aimed the level asked for is the stage', () => {
+  it('the stage comes from where the game says - the save - whatever level is asked for; the debug door asks for a stage itself', async () => {
     joinPack(pack);
-    aimStage('seq', 5);
-    expect(make('seq', 1, 1).stage).toBe(5);
-    expect(make('seq', 1, 1).stage).toBe(1);
-    // aimed at another type: it does not hold for this one, and is gone
-    aimStage('latin', 4);
-    expect(make('seq', 2, 1).stage).toBe(2);
-    expect(make('latin', 1, 1).stage).toBe(1);
-    // a stage past the ladder of the kind is its last one
-    expect(make('matrix', 5, 1).stage).toBe(4);
+    const at: Record<string, number> = { seq: 5, latin: 2 };
+    stagesFrom((type) => at[type] ?? 1);
+    try {
+      // through the planner's `generate`: the level of the skill says nothing, the source does
+      expect([make('seq', 1, 1).stage, make('seq', 5, 1).stage, make('latin', 5, 1).stage, make('matrix', 5, 1).stage]).toEqual([5, 5, 2, 1]);
+      // `runTask` of the panel (the debug door): the very stage asked for
+      void runTask(packType('latin'), 4, { prompt: () => {}, number: () => {}, good: () => {}, wrong: spoken, hint: spoken }, mulberry32(3));
+      expect(stage().querySelectorAll('.lg-lc').length).toBe(16);
+    } finally { stagesFrom(null); }
+    // no source (the tests): the level asked for is the stage, kept within the stages of the kind
+    expect([make('seq', 3, 1).stage, make('matrix', 5, 1).stage]).toEqual([3, 4]);
   });
 
   it('the styles of the pack are one <style> in the page, however often it is handed in', () => {

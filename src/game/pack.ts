@@ -47,21 +47,27 @@ export function joinPack(pack: Pack): () => void {
 }
 
 /**
- * The stage of the next task of a kind, set by whoever gives it (src/game/wide.ts reads it off the save) right before
- * the task is asked for: a task of the pack goes through the planner as any task, with the level of its skill, and the
- * level says nothing of the kind's own stage. Used once. With none set (the debug door `__game.task(type, n)`), the
- * level asked for is the stage.
+ * Where the stage of a kind is read from: the game names it once (src/main.ts: the save, src/game/skills.ts `stageOf`).
+ * A task of the pack goes through the planner as any task, with the level of its skill - and that level says nothing of
+ * the kind's own stage, so the stage is asked for here. With no source (the tests) the level asked for is the stage.
  */
-let aimed: { type: string; stage: number } | null = null;
-export function aimStage(type: string, stage: number) { aimed = { type, stage }; }
+let source: ((type: string) => number) | null = null;
+export function stagesFrom(fn: ((type: string) => number) | null) { source = fn; }
+
+/**
+ * The next task of `type` is of the very stage asked for as its level, whatever the save says: `runTask` of the panel
+ * (src/game/taskviews/panel.ts - the debug door `__game.task(type, n)`) says so right before it asks for the task.
+ */
+let asked: string | null = null;
+export function stageAsAsked(type: string) { asked = kinds.has(type) ? type : null; }
 
 /** The description of a task of a type of the pack, as `generate` of src/game/tasks/index.ts gives it. */
 export function packGenerate(type: string, level: number, rng: Rng): object {
   const kind = kinds.get(type);
   if (!kind) throw new Error(`no task of the type "${type}": the pack of the logic tasks is not here`);
-  const stage = aimed?.type === type ? aimed.stage : level;
-  aimed = null;
-  const spec = kind.generate(stage, rng) as { stage: number };
+  const exact = asked === type;
+  asked = null;
+  const spec = kind.generate(exact || !source ? level : source(type), rng) as { stage: number };
   // the level of a task of the pack is its stage
   return { ...spec, level: spec.stage };
 }

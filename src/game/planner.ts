@@ -26,7 +26,7 @@ import { isWord, type Subject } from '../s2/types';
 import { targetShares } from '../s2/shares';
 import { SUBJECT_OF, noteSubject, pickSubject } from '../s2/subjects';
 import { meetWord } from '../ui/wordbook';
-import type { TaskType } from './tasks/types';
+import { isLogicType, type TaskType } from './tasks/types';
 import { example as addExample } from './tasks/add';
 import { example as subExample } from './tasks/sub';
 import { example as missingExample } from './tasks/missing';
@@ -76,6 +76,8 @@ export function sameness(s: TaskSpec): string {
     case 'chain': return `chain:${s.body.first}${s.body.addsFirst ? '+' : '-'}${s.body.second}${s.body.addsFirst ? '-' : '+'}${s.body.third}`;
     case 'exprs': return `exprs:${s.body.sides.map((x) => `${x.a}${x.sign}${x.b}`).join(',')}`;
     case 'story': return `story:${s.body.first}${s.body.addsFirst ? '+' : '-'}${s.body.second}${s.body.addsFirst ? '-' : '+'}${s.body.third}`;
+    // a type that is none of the above - a task of the pack of the logic tasks (LEARN-33): it is all it shows
+    default: { const x = s as { type: string; body: unknown }; return `${x.type}:${JSON.stringify(x.body)}`; }
   }
 }
 
@@ -188,7 +190,8 @@ export function createPlanner(save: Save): Planner {
   }
 
   function done(spec: TaskSpec, res: TaskResult, asked = false) {
-    if (res.solved) noteSubject(save, SUBJECT_OF[spec.type]);     // the shares of the subjects count every task played
+    // the shares of the subjects count every task played; a task of the pack of the logic tasks (LEARN-33) is logic
+    if (res.solved) noteSubject(save, isLogicType(spec.type) ? 'logic' : SUBJECT_OF[spec.type]);
     // a word found in "listen and touch" lies in the book from now on, its button marked (part H); quiet: the cat praises
     // the answer at that moment, Isabella's "A new word!" would talk over it
     if (spec.type === 'en_tap' && res.solved) meetWord(save, spec.body.word, true);

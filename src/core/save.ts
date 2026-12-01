@@ -206,6 +206,13 @@ export interface Save {
    */
   answers?: Record<string, SkillAnswer[]>;
   /**
+   * The stages of the kinds of the pack of the logic tasks (LEARN-33, src/game/skills.ts `stageOf`): per kind, the
+   * steps she has climbed - two steps a stage. Kept by the kind, not by the skill: the sticks are given by two skills
+   * and have one ladder. Absent or without a kind: its first stage. An optional field, no new version; a kind this
+   * build does not know (a later version's) is kept.
+   */
+  stages?: Record<string, number>;
+  /**
    * The answers by local date and skill (src/game/answers.ts): how many (`n`), right at the first try (`ok`), the ms of
    * those timed (`ms`, over `k` of them). The last DAYS_KEPT days only. Absent until the first one.
    */
@@ -642,6 +649,8 @@ function fromStored(s: Stored, d: Save): Save | null {
   }
   // The answers of the skills and their days (src/game/answers.ts): what is not one of theirs is dropped.
   if (s.answers !== undefined) out.answers = answersOf(s.answers);
+  // The stages of the kinds of the pack: whole steps above zero (a damaged one is the first stage again).
+  if (s.stages !== undefined) out.stages = countsOf(s.stages, (n) => Number.isInteger(n) && n > 0);
   if (s.skillDays !== undefined) out.skillDays = skillDaysOf(s.skillDays);
   // The helpers taken by day: a day keyed by its date, its counts whole and above zero; anything else is dropped.
   if (s.helps !== undefined) {
