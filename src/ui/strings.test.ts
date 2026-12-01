@@ -526,7 +526,7 @@ describe('the spoken lines of the parts (PartStrings)', () => {
   });
 
   it('a spoken line of a part is listed as a line of the core: its text, its intonation, the narrator, no world', () => {
-    const list = recordingList(worlds, bank, casts, FIRST, [...parts, made]);
+    const list = recordingList(worlds, bank, casts, FIRST, [...parts, made], packs);
     expect(list.h1_made_up).toEqual(['Порахуй їх по одній.', 'calm', casts[0].narrator]);
     expect(list.t_made_up).toEqual(['Скільки тут зірок?', 'warm', casts[0].narrator]);
     expect(Object.keys(list).filter((k) => k.startsWith('made_label'))).toEqual([]);

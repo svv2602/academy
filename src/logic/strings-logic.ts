@@ -11,10 +11,9 @@
  * Only `import type` here, like a world's strings.ts (tools/sync_phrases.mjs loads this file in Node). Every line has
  * both texts, Ukrainian and Russian: `ru` has exactly the keys of `uk`.
  *
- * NOT RECORDED YET: `spoken` is empty until the three lines are recorded (paid; by the lead's word within the
- * customer's limit) - a line listed there must have its clip (npm test). Until then the cat's voice has no clip of
- * them. Once listed, tools/sync_phrases.mjs finds this module by the words `satisfies PackStrings` (tools/parts.mjs) and
- * tools/gen_voice.py records them into the pack's own folder, worlds-data/logic/voice/logic/.
+ * The three lines of `spoken` are the pack's voice: tools/sync_phrases.mjs finds this module by the words
+ * `satisfies PackStrings` (tools/parts.mjs) and lists them with the id of the pack, tools/gen_voice.py records them into
+ * the pack's own folder, worlds-data/logic/voice/logic/, and writes ./clips.json. A line listed must have its clip (npm test).
  */
 import type { VoiceStyle } from '../ui/strings';
 import type { PackStrings } from '../game/pack';
@@ -77,7 +76,7 @@ const ru: Record<keyof typeof uk, string> = {
   lh2_sticks_eq: 'Смотри: вот что здесь можно переделать.',
 };
 
-const spoken = {} satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;
+const spoken = { lq_read: 'warm', lh_read: 'warm', lh_watch: 'calm' } satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;
 
 /**
  * The lines she reads herself (the customer's word of 2026-12-01: «может реплики свести к минимуму, например

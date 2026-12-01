@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { sourceWorlds } from './dist-size.mjs';
-import { MARK, PACK_MARK, partFiles } from './parts.mjs';
+import { MARK, PACK_MARK, packStrings, partFiles } from './parts.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const sync = (...args) => spawnSync(process.execPath, [join(root, 'tools/sync_phrases.mjs'), ...args], { cwd: root, encoding: 'utf8' });
@@ -65,9 +65,11 @@ describe('the world of a line (the voice of a next world)', { timeout: 60_000 },
   const spokenOf = async (id) => (existsSync(join(root, 'src/worlds', id, 'strings.ts')) ? Object.keys((await import(`../src/worlds/${id}/strings.ts`)).strings.spoken) : []);
   const withWorld = Object.keys(file).filter((k) => file[k].length > 3);
 
-  it('a row with a world is a line of that next world\'s own strings.ts, and every such line has one', async () => {
+  it('a row with a world is a line of that next world\'s own strings.ts - or of a pack\'s own texts - and every such line has one', async () => {
     const expected = {};
     for (const id of next) for (const k of await spokenOf(id)) expected[k] = id;
+    // a pack brought apart from the installation (LEARN-33) keeps its voice the same way: its id in the fourth field
+    for (const p of await packStrings()) for (const k of Object.keys(p.spoken)) expected[k] = p.id;
     expect(Object.fromEntries(withWorld.map((k) => [k.split('@')[0], file[k][3]]))).toEqual(expected);
     expect(withWorld.length, 'no next world has a line of its own: the check is blind').toBeGreaterThan(0);
     expect(withWorld.filter((k) => file[k].length !== 4)).toEqual([]);

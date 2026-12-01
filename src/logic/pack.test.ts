@@ -78,8 +78,8 @@ describe('the pack of the logic tasks', () => {
     for (const k of keys) { expect(typeof t(k as never), k).toBe('string'); expect(t(k as never).length, k).toBeGreaterThan(5); }
     expect(Object.keys(strings.table.ru).sort()).toEqual([...own].sort());
     for (const k of own) { expect(strings.table.uk[k as keyof typeof strings.table.uk].length, k).toBeGreaterThan(5); expect(strings.table.ru[k as keyof typeof strings.table.ru].length, k).toBeGreaterThan(5); }
-    // not recorded yet: none of them is listed as spoken (a line listed must have its clip)
-    expect(Object.keys(strings.spoken)).toEqual([]);
+    // the pack's voice is the three lines the cat says, and nothing she reads herself (a line listed must have its clip)
+    expect(Object.keys(strings.spoken)).toEqual(said);
   });
 
   it('she reads the questions and the hints of the pack herself: each is said by one of the pack\'s three lines, by its rung', () => {
