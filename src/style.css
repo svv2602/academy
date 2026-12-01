@@ -341,7 +341,14 @@ button.it { min-width: 44px; min-height: 44px; }
   .preset .prepbtn { display: inline-block; } .prep-list { grid-template-columns: minmax(0, 1fr); }
   .pctl .prow { flex-wrap: wrap; justify-content: center; } .pctl .prow > span { flex: 1 0 100%; text-align: center; }
   /* the version: small, in the free bottom right corner of the card, beside "close" (a line of its own did not fit) */
-  #pVersion { position: absolute; right: 12px; bottom: 18px; max-width: 24%; font-size: 10px; line-height: 1.25; text-align: right; }
+  /* It is read, never pressed: it must not take a touch meant for the line of buttons above it. Without its own name
+     ("version": the date and the commit say it) and with tighter lines it ends under that line, not over "reset". */
+  #pVersion { position: absolute; right: 12px; bottom: 18px; max-width: 24%; font-size: 10px; line-height: 1.15; text-align: right; pointer-events: none; }
+  #pVersion .pvl { display: none; }
+  /* "reset" asked a second time takes the whole line: its question in a quarter of the line stood in four lines of text,
+     made the line taller, pushed "close" out of the card and itself under the version, which then took the second touch
+     (seen on macOS 2026-12-01; the runner's fonts kept it apart by a few pixels). */
+  .pset .preset.armed :is(.prepbtn, .pcodebtn, .pctlbtn) { display: none; }
   .ptab :is(th, td):first-child { width: 37%; } .ptab :is(th, td):nth-child(3) { width: 18%; }
 }
 /* ---------- the shop and the fitting room (PLAY-04, PLAY-05) ----------
