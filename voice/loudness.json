@@ -1894,6 +1894,11 @@
   "tp": -1.82,
   "sha256": "ed0e8cfe110d287a47aa136a379053b561c790c38b1b2c2ce323a310f7583814"
  },
+ "public/voice/board_dew.mp3": {
+  "lufs": -17.98,
+  "tp": -3.03,
+  "sha256": "08d2f87cad4820f3e15e75eb823fd9acb4d68e25933e155d94f32355d47e4075"
+ },
  "public/voice/board_done.mp3": {
   "lufs": -17.97,
   "tp": -2.7,
@@ -1969,6 +1974,11 @@
   "tp": -2.45,
   "sha256": "197c013c662f778878a7209512c90e0a2cccad6297dbdb3d56477508fdd73737"
  },
+ "public/voice/cauldron_dew.mp3": {
+  "lufs": -18.07,
+  "tp": -1.72,
+  "sha256": "5bc61d7ad79150813327b9c226dba3a9ba336d7625c1bf1f4a04310cee443620"
+ },
  "public/voice/cauldron_done.mp3": {
   "lufs": -17.96,
   "tp": -2.07,
@@ -1983,6 +1993,11 @@
   "lufs": -18.14,
   "tp": -1.93,
   "sha256": "8025a4127f50ca81f579a4ffaa8d5a90dd87623dd7b6c9f87e6d3fad58919b47"
+ },
+ "public/voice/cauldron_three.mp3": {
+  "lufs": -17.97,
+  "tp": -4.61,
+  "sha256": "4401af8d5a76da84f397fd412746aff27a58f8770cf6baf7f0d501268b662433"
  },
  "public/voice/chest.mp3": {
   "lufs": -18.05,
@@ -2754,6 +2769,11 @@
   "tp": -2.62,
   "sha256": "821e59d99e5a9bee3686d9cf8ced7e08ba133b424fc6c71376e0aa54f9423b61"
  },
+ "public/voice/npc_rare.mp3": {
+  "lufs": -18.17,
+  "tp": -1.86,
+  "sha256": "151f516bed09d8284d745cee1b4b1525ad1f105e5ae66d14d293ba90a3834bb7"
+ },
  "public/voice/pet_chosen.mp3": {
   "lufs": -18.03,
   "tp": -1.54,
@@ -2978,6 +2998,21 @@
   "lufs": -17.99,
   "tp": -2.51,
   "sha256": "6799c58d70474b58c160d3d1e160891f10912ca3ec3995f7e0ced7af5d22da1c"
+ },
+ "public/voice/special_got.mp3": {
+  "lufs": -18.01,
+  "tp": -4.48,
+  "sha256": "46d3eadb3d642a2026c43a90901d88714a84eb7cae56cb48ef1c6a6d99c9db91"
+ },
+ "public/voice/special_hi.mp3": {
+  "lufs": -18.02,
+  "tp": -3.53,
+  "sha256": "377dd484948fd1d1e81f85084f2b02b9024cba964abee3585d3e1125b2b520fb"
+ },
+ "public/voice/special_where.mp3": {
+  "lufs": -18.19,
+  "tp": -1.75,
+  "sha256": "94048c79536f8041ca7b1e69c61a1e09529511136559ac8dec9921b844aff763"
  },
  "public/voice/stardust_first.mp3": {
   "lufs": -18.0,

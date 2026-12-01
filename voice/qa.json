@@ -9513,5 +9513,61 @@
   "style": "warm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "special_hi": {
+  "text": "Ого, тут особлива знахідка — вона сяє! Візьмімо її!",
+  "heard": "Ого, тут особлива знахідка! Вона сяє, візьмімо її.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "special_got": {
+  "text": "Особлива знахідка! Таку не щодня знайдеш!",
+  "heard": "Особлива знахідка, таку не щодня знайдеш!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "special_where": {
+  "text": "Сьогодні в одному зі світів сяє особлива знахідка. Бачиш, яка арка іскриться?",
+  "heard": "Сьогодні в одному зі світів сяє особлива знахідка. Бачиш, яка арка іскриться?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "npc_rare": {
+  "text": "А за складне — рідкісна знахідка!",
+  "heard": "А заскладне - рідкісна знахідка.",
+  "score": 0.983,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "cauldron_three": {
+  "text": "Сильне зілля — аж три пляшечки одразу!",
+  "heard": "Сильне зілля, аж три пляшечки одразу!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "cauldron_dew": {
+  "text": "Краплинка роси замінить будь-яку знахідку, крім особливої!",
+  "heard": "Краплинка роси замінить будь-яку знахідку, крім особливої.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "board_dew": {
+  "text": "Три різні теми! Ось тобі краплинка роси з Дерева!",
+  "heard": "Три різні теми. Ось тобі краплинка роси з дерева.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }
