@@ -121,7 +121,7 @@ export function createMystery(g: MysteryHost, geo: THREE.BufferGeometry | null, 
         // the type is chosen as the task opens: a task turned away takes no turn
         const res = await g.task(() => { const type = mixWide(g.save, skill, typeOf(s.step, level), g.rng); return g.plan.runTask(type, level, g.hooksFor('🐱'), g.rng); });
         if (!res.solved) { void g.speech.line('mystery_wait', 'story'); return; }      // closed: it waits, nothing is taken
-        recordTask(g.save, skill, res.wrong, false, answerOf(res));
+        recordTask(g.save, skill, res.wrong, res.helped === true, answerOf(res));   // with the hint or a helper: no level up
         const state = mysteryOf(g.ws, shownDay);
         // counted once per star and day: a solved star opened again the same day (the flowers moved when English goes off) adds nothing
         let dust = false;

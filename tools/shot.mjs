@@ -3844,8 +3844,23 @@ try {
         await g(() => { window.__helped = null; void __game.task('count', 2).then((r) => { window.__helped = r; }); });
         await page.locator('#taskOwl').waitFor({ timeout: 20000 }).catch(() => fail('no owl on the panel of a task'));
         if (!(await visible('#taskAbacus'))) fail('no abacus on the panel of counting on level 2');
+        // the free hint «Підкажи» (2026-12-01): on the panel with the helpers, the three buttons measured in every size
+        if (!(await visible('#taskHint'))) fail('no free hint on the panel of a task');
+        await calm();
+        await shot('helpers-hint');
+        const asked = await st();
+        await tap('#taskHint');
+        await gameFor(() => document.getElementById('taskStage').dataset.shown === '1', null, 30).catch(() => fail('the free hint did not give the first rung'));
+        if (await g(() => !!document.querySelector('#taskStage .pulse, #taskOpts .pulse, #taskStage .hit, #taskStage .it i'))) fail('the free hint showed something of the answer');
+        if (await visible('#taskHint')) fail('the free hint is still on the panel after it was asked for');
+        if (!(await visible('#taskOwl'))) fail('the owl left the panel with the free hint');
+        {
+          const now = await st(), day = Object.values(now.helps).at(-1) ?? {};
+          if (JSON.stringify(now.supplies) !== JSON.stringify(asked.supplies) || now.stars !== asked.stars || day.hint !== 1) fail(`the free hint: the stock ${JSON.stringify(asked.supplies)} -> ${JSON.stringify(now.supplies)}, the stars ${asked.stars} -> ${now.stars}, today's count ${JSON.stringify(day)} - nothing spent and one hint counted expected`);
+        }
         await tap('#taskOwl');
-        await gameFor(() => document.getElementById('taskStage').dataset.shown === '1', null, 30).catch(() => fail('the owl did not give the first rung'));
+        await gameFor(() => document.getElementById('taskStage').dataset.shown === '2', null, 30).catch(() => fail('the owl did not give the second rung'));
+        await gameFor(() => !!document.querySelector('#taskStage .hit'), null, 10).catch(() => fail('the owl showed nothing of the solution'));
         if (await g(() => !!document.querySelector('#taskStage .pulse, #taskOpts .pulse'))) fail('the owl lit the answer');
         if (await visible('#taskOwl')) fail('the owl is still on the panel after it was taken');
         await tap('#taskAbacus');
@@ -3856,8 +3871,8 @@ try {
         const r = await g(() => window.__helped);
         const after = await st(), day = Object.values(after.helps).at(-1) ?? {};
         if (!(r.solved && r.helped === true)) fail(`the result of the task: ${JSON.stringify(r)}, expected solved and helped`);
-        if (after.supplies.owl || after.supplies.abacus || day.owl !== 1 || day.abacus !== 1) fail(`after the task: the stock ${JSON.stringify(after.supplies)}, today's count ${JSON.stringify(day)}`);
-        console.log('helpers: bought the owl (15) and the abacus (20); in counting on level 2 the owl said the first rung at once, nothing lit, the abacus laid out ten frames; both spent once, counted for the parents, the result "helped"');
+        if (after.supplies.owl || after.supplies.abacus || day.owl !== 1 || day.abacus !== 1 || day.hint !== 1) fail(`after the task: the stock ${JSON.stringify(after.supplies)}, today's count ${JSON.stringify(day)}`);
+        console.log('helpers: bought the owl (15) and the abacus (20); in counting on level 2 the free hint said the first rung (nothing shown, nothing spent), the owl then counted the things together, nothing lit, the abacus laid out ten frames; both spent once, all three counted for the parents, the result "helped"');
       }
       // ---- find the differences (LEARN-18, src/game/taskviews/diff.ts) ----
       // Opened by __game.task on levels 1, 3 and 5: both pictures drawn (not blank), the zones of the differences at

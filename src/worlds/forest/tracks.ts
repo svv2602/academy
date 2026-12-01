@@ -103,7 +103,7 @@ export function createNutsSearch(g: Game): NutsSearch {
     };
     const res = await g.task(() => showTask(spec, g.hooksFor('🐿️')));
     if (!res.solved) return;               // closed: the question waits, Shustrik asks it again
-    recordTask(g.save, 'count', res.wrong, false, answerOf(res));
+    recordTask(g.save, 'count', res.wrong, res.helped === true, answerOf(res));   // with the hint or a helper: no level up
     state.asking = false; state.active = false;
     g.persist();
     finished();

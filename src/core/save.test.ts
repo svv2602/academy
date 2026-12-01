@@ -243,6 +243,18 @@ describe('loadSave', () => {
     expect(loadSave().answers!.add.map((a) => a.p)).toEqual([undefined, undefined, undefined, 1, 2]);
   });
 
+  it('the free hints «Підкажи» are counted among the helpers of the day: kept through a store and a load, an old save has none', () => {
+    const before = defaultSave();
+    before.helps = { '2026-12-01': { owl: 1 } };
+    storage.setItem(KEY, JSON.stringify(before));
+    const old = loadSave();
+    expect(old.helps).toEqual({ '2026-12-01': { owl: 1 } });
+    old.helps!['2026-12-01'].hint = 3;
+    storeSave(old);
+    expect(loadSave().helps).toEqual({ '2026-12-01': { owl: 1, hint: 3 } });
+    expect(loadSave().v).toBe(SAVE_VERSION);
+  });
+
   it('the stash (PLAY-26) is an optional field: absent in an old save, kept through a store and a load, a broken count dropped', () => {
     const before = defaultSave();
     storage.setItem(KEY, JSON.stringify(before));

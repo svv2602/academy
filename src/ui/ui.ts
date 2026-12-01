@@ -2,7 +2,7 @@ import { HINTS, type HintsChoice, type Save } from '../core/save';
 import { CONTROL_IDS, CONTROL_STEPS, type ControlId, type ControlStep, type Controls } from '../core/tuning';
 import type { UpdateState } from '../core/update';
 import { fromCode, hasBefore, loadCode, restoreBefore, toCode, type Refusal } from '../core/savecode';
-import { helpsOfWeek } from '../game/helpers';
+import { HINT, helpsOfWeek } from '../game/helpers';
 import { lastDays } from '../game/playtime';
 import { HELPER_IDS, dealOf } from '../game/shop';
 import { breakMinutes } from '../game/session';
@@ -266,11 +266,11 @@ export function initBook(save: Save, book: BookInfo, on: {
   };
   // Two tables of the same columns (five skills and four): side by side on a phone held sideways, one under the other upright.
   const skillTable = (ks: readonly SkillId[]) => `<table class="ptab"><tr><th>${t('p_skill')}</th><th>${t('p_level')}</th><th>${t('p_tasks')}</th><th>${t('p_first')}</th></tr>${ks.map(skillRow).join('')}</table>`;
-  // The helpers of a task taken in the last seven days (src/game/helpers.ts): the parents see how often she leans on
-  // them. Under the version, in the corner it stands in: a line of the section's own would push it past a phone's window.
+  // The free hints and the helpers of a task taken in the last seven days (src/game/helpers.ts): the parents see how
+  // often she leans on them. Under the version, in the corner it stands in: a line of the section's own would push it past a phone's window.
   const helpsLine = () => {
     const n = helpsOfWeek(save);
-    return `<div id="pHelps" title="${HELPER_IDS.map((id) => t(`supn_${id}` as Key)).join(', ')}">${t('p_helps')}: ${HELPER_IDS.map((id) => `${SUPPLY_LOOK[id].icon} ${n[id]}`).join(' · ')}</div>`;
+    return `<div id="pHelps" title="${[t('p_hint'), ...HELPER_IDS.map((id) => t(`supn_${id}` as Key))].join(', ')}">${t('p_helps')}: 💡 ${n[HINT]} · ${HELPER_IDS.map((id) => `${SUPPLY_LOOK[id].icon} ${n[id]}`).join(' · ')}</div>`;
   };
   // The minutes of the last seven days (R33), today last; for the grown-ups only, nothing of it reaches the child.
   const timeBlock = () => {

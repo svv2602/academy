@@ -94,6 +94,18 @@ export const WIDE_MISSES = 2;
  */
 export const climbs = (k: SkillStat) => k.settled !== true;
 
+/**
+ * What the panel tells of a solved task (src/game/taskviews/panel.ts `answerOf`): its type, the ms it was seen, `away` -
+ * the page was hidden during it, `hint` - the only help taken was the free hint «Підкажи», no helper of the shop.
+ */
+export interface TaskNote { type?: string; ms?: number; away?: boolean; hint?: boolean }
+/**
+ * Whether a task with help and no mistake keeps the run of clean solves of the achievement going: with the free hint
+ * alone - yes (asking the game must not cost more than asking a grown-up, whose long answer keeps it too); with a
+ * helper of the shop - no, as before.
+ */
+const freeHint = (helped: boolean, wrong: number, note?: TaskNote) => helped && wrong === 0 && note?.hint === true;
+
 /** The long answers in a row that step the level down (LEARN-15, the amendment of 2026-12-01). */
 export const SLOW_RUN = 3;
 /**
@@ -144,7 +156,7 @@ const isFixed = (s: Save, skill: SkillId) => { const f = s.fixed[skill]; return 
  * is the child's. Not judged by the time, so counted as before: a task in the world, a type long by its nature, a task
  * with a wrong answer or a helper, a task in breadth, and every task of a skill whose level the parent fixed.
  */
-export function recordTask(s: Save, skill: SkillId, wrong: number, helped = false, note?: { type?: string; ms?: number; away?: boolean }) {
+export function recordTask(s: Save, skill: SkillId, wrong: number, helped = false, note?: TaskNote) {
   // read before the answer is written down: her usual time must not have this very answer in it
   const pace = wrong === 0 && !helped ? paceOf(s, skill, note) : null;
   // its answer for the parents' report (src/game/answers.ts): right when at the first try with no helper, as `first`;
@@ -156,7 +168,7 @@ export function recordTask(s: Save, skill: SkillId, wrong: number, helped = fals
   if (isWide(note?.type)) {
     // with a helper and no mistake: no clean solve, as for a usual task
     const clean = wrong === 0 && !helped;
-    countClean(s, clean ? 0 : 1);
+    countClean(s, clean || freeHint(helped, wrong, note) ? 0 : 1);
     if (clean) k.first++;
     // the tasks in breadth in a row that went badly, this one counted (a damaged count starts from none)
     const missed = (Number.isInteger(k.wideMiss) && k.wideMiss! > 0 ? k.wideMiss! : 0) + 1;
@@ -166,9 +178,10 @@ export function recordTask(s: Save, skill: SkillId, wrong: number, helped = fals
     else { delete k.wideMiss; k.streak = Math.min(k.streak, 0); }
     return;
   }
-  // Solved with a helper (the owl, the abacus, src/game/helpers.ts) and no mistake: no error, but no clean solve either -
-  // the run of clean solves and the run towards the next level start again, the level stays.
-  if (helped && wrong === 0) { countClean(s, 1); k.streak = 0; k.level = withinLevels(skill, k.level); return; }
+  // Solved with help (the free hint, the owl, the abacus, src/game/helpers.ts) and no mistake: no error, but no clean
+  // solve either - the run towards the next level starts again, the level stays. The run of the achievement ends with a
+  // helper of the shop and goes on with the free hint alone.
+  if (helped && wrong === 0) { countClean(s, freeHint(helped, wrong, note) ? 0 : 1); k.streak = 0; k.level = withinLevels(skill, k.level); return; }
   const paced = isFixed(s, skill) ? null : pace;
   if (paced === 'slow' || paced === 'away') {
     // right at the first try: a clean solve for the parents and the achievement, but no step towards the next level
@@ -215,13 +228,13 @@ export function recordTask(s: Save, skill: SkillId, wrong: number, helped = fals
  * solves, never the end of the fast climb. A clean solve that took long, or out of the measure (`recordTask`), is one of
  * "anything else": it does not take her up, and it is no long answer of the run that steps a level down.
  */
-export function recordDare(s: Save, skill: SkillId, target: number, wrong: number, helped = false, note?: { type?: string; ms?: number; away?: boolean }) {
+export function recordDare(s: Save, skill: SkillId, target: number, wrong: number, helped = false, note?: TaskNote) {
   const clean = wrong === 0 && !helped;
   const pace = clean ? paceOf(s, skill, note) : null;
   if (note?.type) noteAnswer(s, skill, { type: note.type, ok: clean, ms: note.ms, pace });
   const k = (s.skills[skill] ??= statOf(s, skill));
   k.tasks++; k.errors += wrong;
-  countClean(s, clean ? 0 : 1);
+  countClean(s, clean || freeHint(helped, wrong, note) ? 0 : 1);
   if (!clean) return;
   k.first++;
   const paced = isFixed(s, skill) ? null : pace;

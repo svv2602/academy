@@ -191,8 +191,9 @@ export interface Save {
    */
   effects?: Record<string, number>;
   /**
-   * The helpers of a task taken (src/game/helpers.ts), by local date (`YYYY-MM-DD`) and helper: how many. Only the last
-   * seven days are kept; the parents' section shows their sum. Absent until the first one taken.
+   * The helpers of a task taken (src/game/helpers.ts), by local date (`YYYY-MM-DD`) and helper: how many; under the key
+   * `hint` - the free hints «Підкажи» asked for (2026-12-01; a save without it has none). Only the last seven days are
+   * kept; the parents' section shows their sum. Absent until the first one taken.
    */
   helps?: Record<string, Record<string, number>>;
   /**

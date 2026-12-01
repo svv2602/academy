@@ -7,10 +7,13 @@
  * The shows are drawn by `hints.css` (the composition of a number by its own `compose.css`, the neighbours of a number
  * by `neighbors.css`, the signs by `signs.css`, the tasks in breadth by `wide.css`).
  *
- * The helpers of a task (src/game/helpers.ts) have their buttons in a corner of the panel, only when she has one and
- * where it gives something: the owl - before any mistake or hint, the first rung of the hint at once (and the first
- * mistake then goes on with the second rung); the abacus - in a task with a number on the levels without ten frames,
- * the task drawn again with its things in ten frames (`PanelCtx.framed`). Neither gives the answer.
+ * The help of a task has its buttons in a corner of the panel. «Підкажи» (the customer's word of 2026-12-01) is free
+ * and stands on every task with a hint, before any mistake: the first rung of the hint at once - the way said, nothing
+ * shown - and the first mistake then goes on with the second rung. The helpers (src/game/helpers.ts) stand there only
+ * when she has one and where it gives something: the owl - before any mistake, the second rung at once, the solution
+ * shown together (and the first mistake then goes on with the third); the abacus - in a task with a number on the
+ * levels without ten frames, the task drawn again with its things in ten frames (`PanelCtx.framed`). None gives the
+ * answer; a task solved with any of them raises no level (src/game/skills.ts `recordTask`).
  */
 import { createRng, type Rng } from '../../core/rng';
 import { keepAwake } from '../../core/awake';
@@ -66,7 +69,7 @@ export const SKILL: Record<TaskType, SkillId> = {
   sum3: 'add', gap: 'sub', chain: 'add', exprs: 'add', story: 'sub',
 };
 
-/** `helped`: a helper was taken in this task (src/game/helpers.ts): the level does not grow for it. */
+/** `helped`: the free hint or a helper (src/game/helpers.ts) was taken in this task: the level does not grow for it. */
 export interface TaskResult { solved: boolean; wrong: number; helped?: boolean }
 /**
  * Of a task solved on the panel: its type, the ms it was seen from its showing to the right answer (src/core/seen.ts: the
@@ -74,9 +77,12 @@ export interface TaskResult { solved: boolean; wrong: number; helped?: boolean }
  * it - for the parents' report and the level rule (src/game/answers.ts). Kept by the result object, not in it: a result
  * is what every task gives back, of the panel or of the world (a task in the world has none of this).
  */
-const answered = new WeakMap<TaskResult, { type: string; ms?: number; away?: boolean }>();
-/** The type and the time of the task whose result is `res` (empty for a task closed or played in the world). */
-export const answerOf = (res: TaskResult): { type?: string; ms?: number; away?: boolean } => answered.get(res) ?? {};
+const answered = new WeakMap<TaskResult, { type: string; ms?: number; away?: boolean; hint?: boolean }>();
+/**
+ * The type and the time of the task whose result is `res` (empty for a task closed or played in the world); `hint` -
+ * the only help taken in it was the free hint (no helper of the shop).
+ */
+export const answerOf = (res: TaskResult): { type?: string; ms?: number; away?: boolean; hint?: boolean } => answered.get(res) ?? {};
 /**
  * What the game asks the cat to say. `wrong` and `hint` return the end of their line, so the next step can wait for it.
  * A line that is cut off by a newer one settles at once as well: a settled promise does not mean "heard to the end",
@@ -94,7 +100,7 @@ export interface TaskHooks {
   wrong(): Spoken;                 // gentle "try again"
   hint(key: SpokenKey): Spoken;    // the cat says the hint aloud, with its subtitle
   good(): void;                    // right-answer chime
-  /** Her helpers (the owl, the abacus); absent - no helper buttons on the panel. */
+  /** Her helpers (the owl, the abacus) and the count of the free hints; absent - no button of help on the panel. */
   helpers?: TaskHelpers;
 }
 
@@ -188,6 +194,12 @@ export function abacusHelps(spec: TaskSpec): boolean {
   }
 }
 
+/**
+ * Whether the free hint has something to give in the task shown: it has a hint. (A task whose way is said at its start
+ * has its first rung said already - the place to say so is here.)
+ */
+export const hintFits = (c: Pick<PanelCtx, 'hint'>): boolean => c.hint !== null;
+
 let current: PanelCtx | null = null;
 /** Test hook: solves the task on screen the way a child would (through the same handlers). */
 export function cheatTask() { current?.cheat(); return !!current; }
@@ -203,8 +215,9 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
   const card = root.querySelector('.t-card') ?? root;
   card.querySelector('.t-helps')?.remove();
   return new Promise((resolve) => {
-    let helped = false;
-    /** The rungs the owl has given already: the mistakes go on from the next one. */
+    /** `helped`: any help was taken; `paid`: a helper of the shop among it. */
+    let helped = false, paid = false;
+    /** The rungs the free hint and the owl have given already: the mistakes go on from the next one. */
     let given = 0;
     const helps = el('div', 't-helps');
     // the time of the answer: what she saw of the task from now to the right answer (src/core/seen.ts), measured up to the
@@ -216,7 +229,8 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
       c.alive = false; current = null; helps.remove(); root.classList.add('hidden'); clearFlights(root);
       seen.stop(); sleep();
       const r: TaskResult = helped ? { solved, wrong: c.wrongs, helped } : { solved, wrong: c.wrongs };
-      if (solved) answered.set(r, answeredMs === undefined ? { type: spec.type } : { type: spec.type, ms: answeredMs, ...(away ? { away } : {}) });
+      const hint = helped && !paid ? { hint: true } : {};
+      if (solved) answered.set(r, answeredMs === undefined ? { type: spec.type, ...hint } : { type: spec.type, ms: answeredMs, ...(away ? { away } : {}), ...hint });
       resolve(r);
     };
     const c: PanelCtx = {
@@ -239,32 +253,45 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
     const draw = () => {
       (view as PanelView<TaskType>)(spec, c);
       // The rung whose line has ended and whose show has run is marked on the stage (no style): the walkthrough waits
-      // for it instead of a pause, and then checks what that rung put on screen (tools/shot.mjs, R16). After the owl a
-      // mistake goes on from the rung after the ones she was given.
+      // for it instead of a pause, and then checks what that rung put on screen (tools/shot.mjs, R16). After the free
+      // hint or the owl a mistake goes on from the rung after the ones she was given.
       const shown = c.hint;
       if (shown) c.hint = { key: (round) => shown.key(round + given), show: (round) => { stage.dataset.shown = String(round + given); shown.show(round + given); } };
     };
     draw();
-    // ---- the helpers: a button for each one she has, where it gives something ----
-    const button = (id: HelperId, icon: string, on: () => void) => {
+    // ---- the help: the free hint on every task with a hint, a button for each helper she has where it gives something ----
+    const add = (id: string, icon: string, take: () => boolean, on: () => void) => {
       const b = el('button', 't-help', icon);
-      b.id = id === 'owl' ? 'taskOwl' : 'taskAbacus'; b.dataset.id = id;
-      tap(b, () => { if (!c.alive || !hooks.helpers?.use(id)) return; helped = true; b.remove(); on(); if (!helps.children.length) helps.remove(); });
+      b.id = id;
+      tap(b, () => { if (!c.alive || !take()) return; helped = true; b.remove(); on(); if (!helps.children.length) helps.remove(); });
       helps.appendChild(b);
       return b;
     };
-    if (hooks.helpers?.has('owl') && c.hint) {
-      const owl = button('owl', '🦉', () => {
-        given = 1;
-        const shown = c.hint!, round = c.wrongs;
-        // the first rung as after a first mistake: its line, then what it shows (a rung of the way shows nothing)
-        // a rung of no line (the English tasks) shows its steps at once
-        const key = shown.key(1 - given);
-        void (key ? hooks.hint(key) : Promise.resolve()).then(() => { if (c.alive && c.wrongs === round) { if (key) stage.dataset.shown = '1'; else shown.show(1 - given); } });
-      });
-      // a mistake or a hint before the owl was asked: the hint is on its way already, the owl has nothing to add
+    const button = (id: HelperId, icon: string, on: () => void) => {
+      const b = add(id === 'owl' ? 'taskOwl' : 'taskAbacus', icon, () => hooks.helpers?.use(id) === true, () => { paid = true; on(); });
+      b.dataset.id = id;
+      return b;
+    };
+    // Rung `rung` of the hint now, as after a mistake: its line, then what it shows (the way shows nothing; a rung of no
+    // line - the English tasks - shows its steps at once). A mistake made meanwhile starts its own round.
+    // The owl asked while the line of the free hint still sounds cuts that line off: only the rung asked for last shows.
+    let asked = 0;
+    const give = (rung: number) => {
+      given = rung;
+      const shown = c.hint!, round = c.wrongs, turn = ++asked, key = shown.key(0);
+      void (key ? hooks.hint(key) : Promise.resolve()).then(() => { if (c.alive && c.wrongs === round && turn === asked) shown.show(0); });
+    };
+    // Where the free hint stands: a task with a hint whose first rung has not been said yet (`hintFits`).
+    if (hooks.helpers && hintFits(c)) {
+      const own: HTMLElement[] = [];
+      // the free hint: the first rung; counted for the parents, nothing spent
+      const hint = add('taskHint', '💡', () => true, () => { hooks.helpers?.hint?.(); give(1); });
+      own.push(hint);
+      // the owl: the second rung at once, whether the first was asked for or not; the free hint has nothing to add after it
+      if (hooks.helpers.has('owl')) own.push(button('owl', '🦉', () => { hint.remove(); give(2); }));
+      // a mistake before they were asked: the hint is on its way already, they have nothing to add
       const was = c.wrong.bind(c);
-      c.wrong = (e) => { owl.remove(); if (!helps.children.length) helps.remove(); was(e); };
+      c.wrong = (e) => { for (const b of own) b.remove(); if (!helps.children.length) helps.remove(); was(e); };
     }
     if (hooks.helpers?.has('abacus') && abacusHelps(spec)) {
       button('abacus', '🧮', () => {
