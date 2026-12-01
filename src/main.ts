@@ -6,7 +6,7 @@ import { createRng } from './core/rng';
 import { loadSave } from './core/save';
 import { applyControls } from './core/tuning';
 import { startUpdater } from './core/update';
-import { createWorldCache } from './core/worldcache';
+import { createWorldCache, mayDownload } from './core/worldcache';
 import { createQuality, createRenderer } from './core/renderer';
 import { setTaskRenderer } from './game/taskviews/diff-scene';
 import { loadShared } from './game/boot';
@@ -14,6 +14,9 @@ import { createGame, type WorldEntry } from './game/context';
 import { exposeDebug } from './game/debug';
 import { createGate, probeNetwork } from './game/gate';
 import { prefetchPip } from './game/pip-load';
+import { stagesFrom } from './game/pack';
+import { createPackLoader } from './game/pack-load';
+import { stageOf } from './game/skills';
 import { startLoop } from './game/loop';
 import { installExploreLead } from './game/explore-lead';
 import { createSpeech } from './game/speech';
@@ -46,6 +49,14 @@ const save = loadSave();
 // is not downloaded, without network, is refused and the cat says that the network is needed (its clip is in the core).
 // The gate is made before the world is chosen (the launch asks it too); what a refusal says is set once the game is.
 const worlds = createWorldCache();
+// The pack of the logic tasks (LEARN-33, src/game/pack-load.ts): brought apart from the installation into the same
+// cache, in the background from "Play" on; while it is not here the skills give their usual tasks. The stage of each of
+// its kinds is the save's (src/game/skills.ts `stageOf`).
+const packs = createPackLoader({
+  cache: worlds, load: async () => (await import('./logic')).pack,
+  online: () => navigator.onLine !== false, mayDownload: () => mayDownload(),
+});
+stagesFrom((type) => stageOf(save, type));
 let refuse = () => {};
 const gate = createGate({
   worlds: WORLDS.map((w) => w.id), installed: INSTALLED, status: (id) => worlds.status(id),
@@ -173,7 +184,7 @@ async function boot() {
     show: (built, sky) => { quality.setSun(sky.sun); showDebug?.(built.debug); },
     drawn: () => loop.drawn(),
     welcome: (first) => enterWorld(g, first, 'travel'),
-    arrived: (id) => { void worlds.downloadNext(nextWorlds(id)); void prefetchPip(save); },
+    arrived: (id) => { void packs.ensure().finally(() => { void worlds.downloadNext(nextWorlds(id)); }); void prefetchPip(save); },
     gate, cache: worlds, refuse, renew,
   });
   // The world: its objects, tasks, conversations and parts of the frame (src/worlds/<id>/index.ts).
@@ -226,9 +237,12 @@ async function boot() {
   // another world), one file at a time, and not at all when the browser saves data (src/core/worldcache.ts). A build
   // with one world has no next one: nothing is asked for.
   // From there on every change of world starts it again from the world entered (`arrived` above).
-  el.play.addEventListener('click', () => { void worlds.downloadNext(nextWorlds(world.id)); void prefetchPip(save); }, { once: true });
+  // The pack of the logic tasks (LEARN-33) first: it is small, and a download asked for by name would stop the one of
+  // the next world half way (src/core/worldcache.ts) - so the next world starts once the pack has ended, however it did.
+  el.play.addEventListener('click', () => { void packs.ensure().finally(() => { void worlds.downloadNext(nextWorlds(world.id)); }); void prefetchPip(save); }, { once: true });
 
   const showDebug = debug ? exposeDebug(g, w.debug, travel) : null;
   // The walkthrough of the cache (tools/worlds.mjs) reads the download and the cache through these.
-  if (debug) Object.assign((window as unknown as { __game: object }).__game, { worlds, update: updater });
+  // The pack of the logic tasks: its state and the reason it is not here, and `ensure` to bring it now.
+  if (debug) Object.assign((window as unknown as { __game: object }).__game, { worlds, update: updater, pack: packs });
 }

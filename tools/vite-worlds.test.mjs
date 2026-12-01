@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
+import { PACKS, PACK_IDS } from './world-files.mjs';
 import { PIP_DIR, PIP_ROUTE, WORLDS_CACHE, WORLDS_LIST, pipCache, pipRevision, WORLD_EXTRA_FILES, buildWorlds, extraFiles, greyWorldFiles, listWorlds, publicWorldFiles, worldChunkFile, worldGlobs, worldList, worldRoute } from './vite-worlds.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -76,6 +77,27 @@ describe('what the service worker leaves out and what its route takes', () => {
       expect([id, name({ facadeModuleId: id })]).toEqual([id, 'assets/[name]-[hash].js']);
     }
     expect(worldChunkFile([])({ facadeModuleId: '/src/src/worlds/ocean/index.ts' })).toBe('assets/[name]-[hash].js');
+  });
+
+  it('worldChunkFile: the chunk of a pack\'s entry module lies in code/<id>/ too; the pack of the logic tasks is src/logic/index.ts', () => {
+    const name = worldChunkFile(['ocean'], { riddles: 'src/riddles/index.ts' });
+    expect(name({ facadeModuleId: '/game/src/riddles/index.ts' })).toBe('code/riddles/[name]-[hash].js');
+    expect(name({ facadeModuleId: 'C:\\game\\src\\riddles\\index.ts' })).toBe('code/riddles/[name]-[hash].js');
+    // another module of the pack, a module that only ends alike, the entry of another folder of that name
+    for (const id of ['/game/src/riddles/rows.ts', '/game/src/riddles/index.test.ts', '/game/other/riddles/index.ts', '/game/src/worlds/riddles/index.ts']) {
+      expect([id, name({ facadeModuleId: id })]).toEqual([id, 'assets/[name]-[hash].js']);
+    }
+    expect(name({ facadeModuleId: '/game/src/worlds/ocean/index.ts' })).toBe('code/ocean/[name]-[hash].js');
+    // the packs the build has, when none are named
+    expect(PACKS).toEqual({ logic: 'src/logic/index.ts' });
+    expect(PACK_IDS).toEqual(['logic']);
+    expect(worldChunkFile([])({ facadeModuleId: '/game/src/logic/index.ts' })).toBe('code/logic/[name]-[hash].js');
+    expect(existsSync(join(root, PACKS.logic))).toBe(true);
+    // its folders are out of the service worker's list and have the route of the worlds' cache, as a next world's
+    expect(worldGlobs(PACK_IDS)).toEqual(['models/logic/**', 'voice/logic/**', 'story/logic/**', 'code/logic/**']);
+    expect(worldRoute(PACK_IDS).test('https://x.test/academy/code/logic/index-abc.js')).toBe(true);
+    expect(worldRoute(PACK_IDS).test('https://x.test/academy/voice/logic/lq_matrix.mp3')).toBe(true);
+    expect(worldRoute(PACK_IDS).test('https://x.test/academy/assets/index-abc.js')).toBe(false);
   });
 
   it('worldRoute: no route without next worlds', () => {
@@ -243,7 +265,9 @@ describe('vite.config.ts uses all of it', () => {
     // a build gets them with the world, and only then
     expect(extraFiles(['forest', 'sea'])).toEqual(WORLD_EXTRA_FILES.sea);
     expect(extraFiles(['forest', 'sweet'])).toEqual({});
-    expect(config).toMatch(/^ {6}worldFiles\(next, extraFiles\(next\)\),$/m);
+    // (`apart`: the next worlds and the packs - a pack keeps its files the way a next world does, LEARN-33)
+    expect(config).toMatch(/^ {2}const apart = \[\.\.\.next, \.\.\.PACK_IDS\];$/m);
+    expect(config).toMatch(/^ {6}worldFiles\(apart, extraFiles\(next\)\),$/m);
     expect(config).toMatch(/greyWorldFiles\(next, extra, root\)/);
   });
 
@@ -272,7 +296,7 @@ describe('vite.config.ts uses all of it', () => {
   });
 
   it('their folders are left out of the service worker\'s list, next to the bank, the English clips (en/) and Pip\'s model (Season 2)', () => {
-    expect(config).toMatch(/globIgnores: \['bank\/\*\*', 'en\/\*\*', 'models\/pip\/\*\*', \.\.\.worldGlobs\(next\)\]/);
+    expect(config).toMatch(/globIgnores: \['bank\/\*\*', 'en\/\*\*', 'models\/pip\/\*\*', \.\.\.worldGlobs\(apart\)\]/);
   });
 
   it('Pip\'s model has a route of its own into the cache of its revision, the name the page writes (src/game/pip-load.ts)', () => {
@@ -287,7 +311,7 @@ describe('vite.config.ts uses all of it', () => {
   });
 
   it('the list is written after the plugin that emits the probe world\'s files, and joins the service worker\'s list', () => {
-    expect(config).toMatch(/const list = worldList\(next\);/);
+    expect(config).toMatch(/const list = worldList\(apart\);/);
     expect(config.indexOf('[probeFiles()]')).toBeGreaterThan(0);
     expect(config.indexOf('\n      list,\n')).toBeGreaterThan(config.indexOf('[probeFiles()]'));
     expect(config.indexOf('VitePWA(')).toBeGreaterThan(config.indexOf('\n      list,\n'));
@@ -295,7 +319,7 @@ describe('vite.config.ts uses all of it', () => {
   });
 
   it('the files of the next worlds have a route of their own into the cache the list names; the bank keeps its own', () => {
-    expect(config).toMatch(/const route = worldRoute\(next\);/);
+    expect(config).toMatch(/const route = worldRoute\(apart\);/);
     expect(config).toMatch(/urlPattern: route, handler: 'CacheFirst' as const,\s+options: \{ cacheName: WORLDS_CACHE, cacheableResponse: \{ statuses: \[200\] \}, rangeRequests: true \}/);
     expect(config).toMatch(/urlPattern: \/\\\/bank\\\/\[\^\/\]\+\\\.mp3\$\/, handler: 'CacheFirst',\s+options: \{ cacheName: 'bank',/);
   });

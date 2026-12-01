@@ -4,6 +4,7 @@ import { join, relative, sep } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { PIP_ROUTE, WORLDS_CACHE, buildWorlds, pipCache, pipRevision, extraFiles, greyWorldFiles, worldChunkFile, worldGlobs, worldList, worldRoute } from './tools/vite-worlds.mjs';
+import { PACK_IDS } from './tools/world-files.mjs';
 
 // The version shown in the parents' section (TECH-10): the day of the build and the short commit number, nothing
 // else. Sources without git (an archive) still build: the number is then the placeholder. tools/e2e.mjs works the
@@ -71,8 +72,12 @@ function worldFiles(next: string[], extra: Record<string, string>): Plugin {
 export default defineConfig(({ mode }) => {
   // the forest, the sea, the Sweet Land and the Sky Islands in every build (src/worlds/index.ts); the probe world in its own
   const next = buildWorlds(mode, { [PROBE_MODE]: PROBE_MODE });
-  const list = worldList(next);
-  const route = worldRoute(next);
+  // The packs (tools/world-files.mjs PACKS: the logic tasks, LEARN-33) are kept apart from the installation the same
+  // way: their folders code/<id>/ and voice/<id>/ out of the service worker's list, their files in worlds.json and in
+  // the cache of the worlds, brought by the game in the background (src/game/pack-load.ts).
+  const apart = [...next, ...PACK_IDS];
+  const list = worldList(apart);
+  const route = worldRoute(apart);
   const pipRev = pipRevision();
   return {
     base: './',
@@ -88,7 +93,7 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       ...(mode === PROBE_MODE ? [probeFiles()] : []),
-      worldFiles(next, extraFiles(next)),
+      worldFiles(apart, extraFiles(next)),
       // After the plugin above: the list is made of the files it emits and of the ones under public/.
       list,
       VitePWA({
@@ -116,7 +121,7 @@ export default defineConfig(({ mode }) => {
         // its files (worlds.json) is added to it, and its files are kept in the cache "worlds" - the first answer in
         // full, as for the bank; the game's download in the background fills the same cache under the same addresses.
         // Pip's model (models/pip/) is lazy too: out of the list, kept in the cache "pip-<revision>" (see above).
-        workbox: { globPatterns: ['**/*.{js,css,html,glb,mp3,svg,png,webp}'], globIgnores: ['bank/**', 'en/**', 'models/pip/**', ...worldGlobs(next)], maximumFileSizeToCacheInBytes: 4_000_000,
+        workbox: { globPatterns: ['**/*.{js,css,html,glb,mp3,svg,png,webp}'], globIgnores: ['bank/**', 'en/**', 'models/pip/**', ...worldGlobs(apart)], maximumFileSizeToCacheInBytes: 4_000_000,
           clientsClaim: true, skipWaiting: false,
           manifestTransforms: [list.api.precache],
           runtimeCaching: [{

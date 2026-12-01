@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { installedWorlds, sourceWorlds } from './dist-size.mjs';
-import { WORLD_FOLDERS, worldOf } from './world-files.mjs';
+import { PACKS, WORLD_FOLDERS, worldOf } from './world-files.mjs';
 
 /** The list, at the root of the build. Precached: the game reads it without network too. */
 export const WORLDS_LIST = 'worlds.json';
@@ -121,11 +121,16 @@ export function worldRoute(worlds) {
  * src/worlds/<id>/index.ts, imported when she enters it (src/worlds/index.ts) - lies in code/<id>/, a folder of the
  * world (WORLD_FOLDERS): out of the service worker's list, in the world's list and in its budget, downloaded with its
  * files. Every other chunk - the core's, and one that more than one world shares - stays in assets/.
+ * The same for a pack (`packs`, tools/world-files.mjs PACKS: { <id>: <its entry module> }): the chunk of its entry lies
+ * in code/<id>/.
  */
-export function worldChunkFile(worlds) {
+export function worldChunkFile(worlds, packs = PACKS) {
   const own = new RegExp(`[\\\\/]src[\\\\/]worlds[\\\\/](${worlds.map(escape).join('|') || '(?!)'})[\\\\/]index\\.ts$`);
+  const entries = Object.entries(packs).map(([id, entry]) => [id, entry.split('/')]);
+  /** The pack whose entry module the path ends with (either kind of slash), if any. */
+  const packOf = (path) => { const parts = path.split(/[\\/]/); return entries.find(([, entry]) => entry.every((p, i) => parts[parts.length - entry.length + i] === p))?.[0]; };
   return (chunk) => {
-    const id = chunk.facadeModuleId ? own.exec(chunk.facadeModuleId)?.[1] : undefined;
+    const id = chunk.facadeModuleId ? own.exec(chunk.facadeModuleId)?.[1] ?? packOf(chunk.facadeModuleId) : undefined;
     return id ? `code/${id}/[name]-[hash].js` : 'assets/[name]-[hash].js';
   };
 }

@@ -20,6 +20,14 @@ export const PIP = 'pip';
 export const worldGroup = (id) => `world:${id}`;
 /** The folders of the build a next world keeps a folder of its own in. */
 export const WORLD_FOLDERS = ['models', 'voice', 'story', 'code'];
+/**
+ * The packs: pieces of the game that are no world and no part of the first load either (LEARN-33: the logic tasks).
+ * A pack keeps its files as a next world does - code/<id>/ (the chunk of its entry module, named here) and voice/<id>/ -
+ * so it is out of the service worker's list, listed in worlds.json, kept in the cache of the worlds and brought by the
+ * same download (src/game/pack-load.ts). It has limits of its own (tools/dist-size.mjs).
+ */
+export const PACKS = { logic: 'src/logic/index.ts' };
+export const PACK_IDS = Object.keys(PACKS);
 
 /** A recorded clip of the voice (of the core, the first world or a next one); only the folder voice/ is the voice. */
 export const isVoice = (path) => path.startsWith('voice/');

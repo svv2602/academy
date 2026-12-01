@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { MAX_DIST, MAX_DIST_FILE, MAX_EN, MAX_PIP, MAX_VOICE, MAX_WORLD, MAX_WORLD_VOICE, checkDistSize, installedWorlds, sizeSummary, sourceWorlds } from './dist-size.mjs';
+import { MAX_DIST, MAX_DIST_FILE, MAX_EN, MAX_PACK, MAX_PACK_VOICE, MAX_PIP, MAX_VOICE, MAX_WORLD, MAX_WORLD_VOICE, checkDistSize, installedWorlds, sizeSummary, sourceWorlds } from './dist-size.mjs';
 
 const dirs = [];
 afterAll(() => { for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
@@ -66,6 +66,29 @@ describe('the size budget of the build', () => {
     // the default limit is MAX_PIP
     const full = checkDistSize(folder({ 'a.glb': 900, 'models/pip/pip.glb': 900_000 }), 2000, 1_000_000, 1000, { worlds: [], first: null });
     expect(full.problems).toEqual([`Pip's model (models/pip/): 900000 bytes in 1 files, the limit is ${MAX_PIP}`]);
+  });
+
+  it('leaves a pack (the logic tasks, LEARN-33) out of the first load, with limits of its own - 0.2 MB of code, 1 MB of voice - never precached', () => {
+    expect([MAX_PACK, MAX_PACK_VOICE]).toEqual([200_000, 1_000_000]);
+    const layout = { worlds: [], first: null, packs: ['riddles'], maxPack: 1000, maxPackVoice: 500 };
+    // within its limits: neither the game nor the voice of the core counts it
+    const r = checkDistSize(folder({ 'assets/a.js': 900, 'voice/hi.mp3': 800, 'code/riddles/riddles-1.js': 1000, 'voice/riddles/q.mp3': 300, 'voice/riddles/h.mp3': 200 }), 1000, 1000, 1000, layout);
+    expect(r.problems).toEqual([]);
+    expect([r.total, r.voice, r.packs]).toEqual([900, 800, [{ id: 'riddles', total: 1000, voice: 500, files: 3 }]]);
+    expect(sizeSummary(r)).toContain('the pack riddles: 0.00 MB of code and 0.00 MB of voice');
+    // above each limit, named apart
+    const over = checkDistSize(folder({ 'assets/a.js': 900, 'code/riddles/riddles-1.js': 1001, 'voice/riddles/q.mp3': 501 }), 1000, 2000, 1000, layout);
+    expect(over.problems).toEqual(['the pack riddles (code/riddles/): 1001 bytes in 1 files, the limit is 1000', 'the voice of the pack riddles (voice/riddles/): 501 bytes in 1 files, the limit is 500']);
+    // precached by the service worker: it would be part of the installation after all
+    const dir = folder({ 'assets/a.js': 900, 'code/riddles/riddles-1.js': 800, 'voice/riddles/q.mp3': 100 });
+    writeFileSync(join(dir, 'sw.js'), 'define(["./workbox-1"],(function(e){e.precacheAndRoute([{url:"assets/a.js",revision:"1"},{url:"code/riddles/riddles-1.js",revision:"2"},{url:"voice/riddles/q.mp3",revision:"3"}])}));');
+    expect(checkDistSize(dir, 2000, 1000, 1000, layout).problems).toEqual(['sw.js precaches 2 files of the pack riddles: a pack is not part of the first load (vite.config.ts globIgnores)']);
+    // a build without the pack's files: nothing of it in the line of the step, no problem
+    const none = checkDistSize(folder({ 'assets/a.js': 900 }), 1000, 1000, 1000, layout);
+    expect([none.problems, none.packs, sizeSummary(none).includes('the pack')]).toEqual([[], [{ id: 'riddles', total: 0, voice: 0, files: 0 }], false]);
+    // with no packs named, the ones the tools name: a file of code/logic/ is the pack's, not the core's
+    const real = checkDistSize(folder({ 'assets/a.js': 900, 'code/logic/logic-1.js': 500 }), 1000, 1000, 1000, { worlds: [], first: null });
+    expect([real.total, real.packs]).toEqual([900, [{ id: 'logic', total: 500, voice: 0, files: 1 }]]);
   });
 
   it('leaves the bank of the old game out of both limits (R37), but holds each of its files to the limit for one', () => {
