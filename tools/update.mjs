@@ -3,7 +3,8 @@
 // tools/e2e.mjs runs it as the step "update", once per run (with the mobile size, like "failure screens").
 // It serves the build itself, from a folder that can be switched: build A is distDir as it is, builds B and C copies of
 // it with a mark in index.html (<meta name="e2e-build" content="B">) and so another revision of index.html in sw.js.
-//   1. Build A is opened with ?debug; its service worker is activated and controls the page; "Play" is pressed.
+//   1. Build A is opened with ?debug; its service worker is activated and controls the page; the page reads the name of
+//      the main script its worker serves (the worker's own store) - the same as the one it runs; "Play" is pressed.
 //   2. The game is played: the server is switched to build B and the page asks for an update (reg.update()): the new
 //      worker must be installed and wait (reg.waiting), the page must keep its old worker (no controllerchange), must
 //      not be navigated or reloaded (the mark of this session is still in window), and a task must still be solved -
@@ -179,6 +180,15 @@ try {
   });
   log.navigations = 0;
   if (await mark(page) !== 'A') fail('build A: the page is not build A');
+  // The line of diagnosis and the state "differs" stand on this: the page knows the main script it runs and reads the
+  // one its worker serves from the worker's own store (index.html of the precache; no other route of the worker - the
+  // worlds', the packs' - may answer for it). The same build: the same name.
+  await page.waitForFunction(() => !!window.__game?.update && !!__game.update.info().served, null, { timeout: T(30000) }) /* clock: page-load */
+    .catch(() => {});
+  {
+    const names = await page.evaluate(() => { const i = __game.update.info(); return { own: i.own, served: i.served, state: i.state }; });
+    if (!/^index-[\w-]+\.js$/.test(names.own ?? '') || names.served !== names.own || names.state !== 'none') fail(`build A: the page runs "${names.own}", its worker serves "${names.served}" (state "${names.state}") - the same script expected, and no word of a difference`);
+  }
   // This step measures the service worker, not the achievements (PLAY-08): their scenes wait in the queue for the whole
   // step - the walkthrough's own lever (__game.ach.hold, ?debug only), the game itself never holds them.
   await page.waitForFunction(() => !!window.__game, null, { timeout: T(30000) }); /* clock: page-load */
