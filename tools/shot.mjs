@@ -5322,7 +5322,8 @@ try {
         await until(() => !document.querySelector('#book').classList.contains('hidden'), null, 'the book did not open', 5);
         await tapOn('#bookTabs [data-tab=collect]').catch((e) => fail(`the tab of the collections cannot be pressed: ${why(e)}`));
         await until(() => !document.querySelector('#bookCollect').classList.contains('hidden'), null, 'the tab of the collections did not open', 5);
-        const page2 = await g(() => ({ rows: [...document.querySelectorAll('#collect .crow')].map((r) => ({ kind: r.dataset.kind, got: +r.dataset.got, cells: r.querySelectorAll('.cell').length, sil: r.querySelectorAll('.cell.sil').length, whole: r.classList.contains('whole') })),
+        // the sets' rows (the row of the special finds, PLAY-41, is checked by the block of the book with every world)
+        const page2 = await g(() => ({ rows: [...document.querySelectorAll('#collect .crow:not(.specials)')].map((r) => ({ kind: r.dataset.kind, got: +r.dataset.got, cells: r.querySelectorAll('.cell').length, sil: r.querySelectorAll('.cell.sil').length, whole: r.classList.contains('whole') })),
           found: (__game.save.worlds.fairy.found ?? []).length, say: document.querySelector('#collectSay').textContent }));
         const left = [];
         if (page2.rows.length !== 4) left.push(`${page2.rows.length} rows, not 4`);
