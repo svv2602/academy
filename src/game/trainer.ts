@@ -3,7 +3,8 @@
  * she picks a skill, plays TRAIN_TASKS tasks of it in a row at its level (adaptive, or the one the parent fixed), every
  * answer recorded in that skill (src/game/skills.ts `recordTask`, so the parents' report sees it). A session played to
  * its end pays a star, the first one of a day that goes on from yesterday two (`trainReward`); at most TRAIN_PAID paid
- * sessions a day - after them a session is played for the cat's praise alone, so the board is no farm of stars. Closing
+ * sessions a day - after them a session is played for the cat's praise alone, so the board is no farm of stars. On the
+ * top level of a skill the board gives its kinds in breadth too, as a character does (./wide.ts `mixWide`). Closing
  * a task ends the session: what she solved is recorded, nothing is paid, nothing taken (LEARN-14). A paid session pays
  * a find of her choice and a stroke of the chalk picture too (LEARN-32, ./board-finds.ts).
  *
@@ -15,6 +16,7 @@ import { BY_LEVEL } from './tasks';
 import type { TaskType } from './tasks/types';
 import { levelFor, recordTask, shownSkills, type SkillId } from './skills';
 import { answerOf } from './taskviews/panel';
+import { mixWide } from './wide';
 import type { Game } from './context';
 import type { Rng } from '../core/rng';
 import { dayKey } from './playtime';
@@ -105,8 +107,11 @@ export interface TrainSay {
 export async function runTraining(g: TrainHost, skill: SkillId, h: TrainSay = {}): Promise<'done' | 'closed'> {
   for (let i = 0; i < TRAIN_TASKS; i++) {
     h.progress?.(i, TRAIN_TASKS);
-    const level = levelFor(g.save, skill), type = trainType(skill, level, i, g.rng);
-    const res = await g.task(() => g.plan.runTask(type, level, g.hooksFor('🐱'), g.rng));
+    const level = levelFor(g.save, skill), usual = trainType(skill, level, i, g.rng);
+    // on the top level of a skill with a run of clean solves, a kind in breadth in the place of its usual task, by the
+    // rule of every place that gives tasks (LEARN-27, LEARN-33: the customer's «2 — да» of 2026-12-01; ./wide.ts). The
+    // kind is chosen as the task opens: a task turned away takes no turn.
+    const res = await g.task(() => g.plan.runTask(mixWide(g.save, skill, usual, g.rng), level, g.hooksFor('🐱'), g.rng));
     if (!res.solved) return 'closed';
     recordTask(g.save, skill, res.wrong, res.helped === true, answerOf(res));
     g.persist();
