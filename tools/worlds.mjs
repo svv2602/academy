@@ -1481,7 +1481,10 @@ async function hubScenarios({ url, shots, fail: report }) {
         await p.page.locator('#btnAct').click({ force: true });   // the action button pulses: never "stable"
         await p.page.locator('#cauldron .cd-recipe').first().waitFor({ timeout: 10000 }).catch(() => fail('keepsakes: the cauldron did not open'));
         const shown = await p.g(() => [...document.querySelectorAll('#cauldron .cd-recipe')].map((b) => b.dataset.recipe));
-        if (JSON.stringify(shown) !== JSON.stringify(pot.recipes)) fail(`keepsakes: the cauldron shows ${shown}, the open worlds give ${pot.recipes}`);
+        // the plain recipes on the first tab; the strong ones (PLAY-41) on the tab «×3»
+        const strong = await p.g(() => __game.collect.recipes().filter((r) => r.makes > 1).map((r) => r.id));
+        const plain = pot.recipes.filter((id) => !strong.includes(id));
+        if (JSON.stringify(shown) !== JSON.stringify(plain)) fail(`keepsakes: the cauldron shows ${shown}, the open worlds give ${plain} (and ${strong} on the tab ×3)`);
         const before = await p.g(() => ({ stash: { ...__game.save.stash }, jump: __game.save.supplies?.jump ?? 0 }));
         const press = (sel) => p.page.locator(sel).first().click({ force: true });
         await press('#cauldron [data-recipe=jump]');
