@@ -7,7 +7,7 @@
  * nothing. The potion goes to the stock of the shop's potions (PLAY-23, `supplies`, up to STOCK_MAX).
  */
 import type { Save } from '../core/save';
-import { COLLECT_KINDS, type CollectKind } from './collections';
+import { COLLECT_KINDS, tierOf, type CollectKind } from './collections';
 import { STOCK_MAX, WORLD_POTION_IDS, stock, type PotionId } from './shop';
 import { canSpend, inStash, spend, type Need } from './stash';
 
@@ -78,19 +78,26 @@ export function shownRecipes(s: Pick<Save, 'worlds'>, recipes: readonly Recipe[]
  * A potion being brewed: the recipe, how many are in for each of its kinds (`put`, a fruit standing in counted for the
  * kind it stands for) and of which finds of the stash they are (`from`: what is spent when it is done).
  */
-export interface Brew { readonly recipe: Recipe; readonly put: Partial<Record<CollectKind, number>>; readonly from?: Partial<Record<CollectKind, number>> }
-export const startBrew = (recipe: Recipe): Brew => ({ recipe, put: {}, from: {} });
+export interface Brew {
+  readonly recipe: Recipe; readonly put: Partial<Record<CollectKind, number>>; readonly from?: Partial<Record<CollectKind, number>>;
+  /** Of `put`, how many of each kind are dew drops standing in (PLAY-41): a drop gives its place up to the find itself. */
+  readonly wild?: Partial<Record<CollectKind, number>>;
+}
+export const startBrew = (recipe: Recipe): Brew => ({ recipe, put: {}, from: {}, wild: {} });
 const need = (b: Brew): Need => b.recipe.need as Need;
 
 /** How many of `kind` are still to put in. */
 export const stillToPut = (b: Brew, kind: CollectKind) => (b.recipe.need[kind] ?? 0) - (b.put[kind] ?? 0);
 /** Whether every find of the recipe is in. */
 export const brewReady = (b: Brew) => kindsOfRecipe(b.recipe).every((k) => stillToPut(b, k) <= 0);
+/** The find that stands in for any one common or rare find of a recipe (PLAY-41): the dew drop of the Great Tree. */
+export const WILD: CollectKind = 'dew';
 /**
- * What may go into a recipe for its kind `k`, the closest first: the kind itself, then the fruit standing in for it.
- * The one place that says what fills a recipe's kind (a find standing in for any kind would come last here, PLAY-41).
+ * What may go into a recipe for its kind `k`, the closest first: the kind itself, then the fruit standing in for it, then
+ * the dew drop - for a common or rare kind, never for a special one (PLAY-41). The one place that says what fills a kind.
  */
-export const sourcesFor = (r: Recipe, k: CollectKind): CollectKind[] => (r.alt?.[k] ? [k, r.alt[k]!] : [k]);
+export const sourcesFor = (r: Recipe, k: CollectKind): CollectKind[] =>
+  [k, ...(r.alt?.[k] ? [r.alt[k]!] : []), ...(tierOf(k) !== 'special' && k !== WILD ? [WILD] : [])];
 /** The kind of the recipe a find of `kind` goes for (its first kind it is a source of); null - not asked. */
 export const forKind = (r: Recipe, kind: CollectKind): CollectKind | null => kindsOfRecipe(r).find((k) => sourcesFor(r, k).includes(kind)) ?? null;
 /** How many of the recipe's kind `k` the stash can give: of its sources. */
@@ -116,9 +123,18 @@ export function canBrew(s: Pick<Save, 'stash'>, r: Recipe): boolean {
  * of it), or the stash has no more of it than is in already, or the stock of the potion is full; nothing is spent.
  */
 export function putIn(s: Pick<Save, 'stash' | 'supplies'>, b: Brew, kind: CollectKind): 'put' | 'refused' {
-  const k = forKind(b.recipe, kind), from = (b.from ?? b.put) as Record<string, number>;
-  if (k === null || stillToPut(b, k) <= 0 || inStash(s, kind) <= (from[kind] ?? 0) || !roomFor(s, b.recipe)) return 'refused';
-  (b.put as Record<string, number>)[k] = (b.put[k] ?? 0) + 1;
+  const r = b.recipe, from = (b.from ?? b.put) as Record<string, number>, put = b.put as Record<string, number>, wild = b.wild as Record<string, number> | undefined;
+  const kinds = kindsOfRecipe(r).filter((k) => sourcesFor(r, k).includes(kind));
+  if (!kinds.length || inStash(s, kind) <= (from[kind] ?? 0) || !roomFor(s, r)) return 'refused';
+  // the first of its kinds with room; else a kind of its own a dew drop holds, the drop moved to another kind with room
+  let k = kinds.find((x) => stillToPut(b, x) > 0);
+  if (!k && kind !== WILD && wild) {
+    const held = kinds.find((x) => (wild[x] ?? 0) > 0), to = kindsOfRecipe(r).find((x) => stillToPut(b, x) > 0 && sourcesFor(r, x).includes(WILD));
+    if (held && to) { wild[held]--; put[held]--; wild[to] = (wild[to] ?? 0) + 1; put[to] = (put[to] ?? 0) + 1; k = held; }
+  }
+  if (!k) return 'refused';
+  put[k] = (put[k] ?? 0) + 1;
+  if (kind === WILD && kind !== k && wild) wild[k] = (wild[k] ?? 0) + 1;
   if (b.from) (b.from as Record<string, number>)[kind] = (b.from[kind] ?? 0) + 1;
   return 'put';
 }

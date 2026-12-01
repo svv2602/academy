@@ -58,6 +58,36 @@ export function offerKinds(s: Pick<Save, 'worlds' | 'stash' | 'supplies'>, n = B
   return out.slice(0, n);
 }
 
+/**
+ * The dew drop of the Great Tree (PLAY-41, the customer's word of 2026-12-01): a day on which paid sessions played
+ * DEW_TOPICS different skills pays one dew drop (src/game/collections.ts `dew`), no more than one a day. What was played
+ * today is `save.train.topics` (an optional field, no new version, mended where read): the day, its skills, and whether
+ * the drop was given.
+ */
+export const DEW_TOPICS = 3;
+export interface Topics { day: string; skills: string[]; dew?: true }
+type TrainOf = { train?: (NonNullable<Save['train']> & { topics?: Topics }) | undefined };
+/** The topics of `day` (another day or a broken field - none). */
+export function topicsOf(s: TrainOf, day: string): Topics {
+  const t = s.train?.topics;
+  return t && t.day === day && Array.isArray(t.skills) && t.skills.every((k) => typeof k === 'string') ? t : { day, skills: [] };
+}
+/** How many different skills paid sessions played on `day` (the dots of the board's card, no more than DEW_TOPICS). */
+export const topicsToday = (s: TrainOf, day: string): number => Math.min(DEW_TOPICS, topicsOf(s, day).skills.length);
+/**
+ * A paid session of `skill` played to its end on `day` (after `trainReward` set the day's train): the skill counted
+ * once; the third different one pays the day's dew drop into the stash. True - the drop was given now.
+ */
+export function noteTopic(s: TrainOf & Pick<Save, 'stash'>, skill: string, day: string): boolean {
+  const t = s.train;
+  if (!t) return false;
+  const was = topicsOf(s, day), skills = was.skills.includes(skill) ? was.skills : [...was.skills, skill];
+  const give = !was.dew && skills.length >= DEW_TOPICS;
+  t.topics = { day, skills, ...(was.dew || give ? { dew: true as const } : {}) };
+  if (give) addToStash(s, 'dew');
+  return give;
+}
+
 /** The kind she took: BOARD_GIVES of it into the stash. */
 export const giveFind = (s: Pick<Save, 'stash'>, kind: CollectKind): void => addToStash(s, kind, BOARD_GIVES);
 

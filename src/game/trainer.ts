@@ -19,7 +19,7 @@ import type { Game } from './context';
 import type { Rng } from '../core/rng';
 import { dayKey } from './playtime';
 import type { CollectKind } from './collections';
-import { drawStroke, giveFind } from './board-finds';
+import { drawStroke, giveFind, noteTopic } from './board-finds';
 
 /** Tasks in one session (LEARN-32, the customer's word of 2026-11-30: shorter, 4 instead of 6 - about 1-2 minutes). */
 export const TRAIN_TASKS = 4;
@@ -93,6 +93,8 @@ export interface TrainSay {
   said?(again: boolean): Promise<unknown> | void;
   pick?(kinds: readonly CollectKind[]): Promise<CollectKind>;
   drawn?(whole: boolean): Promise<unknown> | void;
+  /** The day's dew drop given (PLAY-41): the third different skill of the day's paid sessions. */
+  dew?(): Promise<unknown> | void;
 }
 
 /**
@@ -124,6 +126,7 @@ export async function runTraining(g: TrainHost, skill: SkillId, h: TrainSay = {}
     const { whole } = drawStroke(g.save);
     g.persist();
     await h.drawn?.(whole);
+    if (noteTopic(g.save, skill, dayKey(new Date()))) { g.persist(); await h.dew?.(); }
   }
   await g.praise();
   return 'done';

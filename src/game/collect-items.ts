@@ -41,7 +41,7 @@ const TAP_PX = 70;
 /** The size of the finds over their shapes below: on the grass of the valley, from the camera's 6 m, they must be seen. */
 const SIZE: Record<CollectKind, number> = { mushroom: 1.6, acorn: 1.8, feather: 1.8, treefeather: 3.2, butterfly: 2.2, piece: 1.8, cone: 2.0, berry: 2.2, shell: 3.0, coral: 2.8, lollipop: 2.6, marmalade: 2.6, cloudlet: 2.8, balloon: 3.0, stardust: 2.4, fairyflower: 2.4, wildberry: 2.4, seaberry: 2.4, sugarflower: 2.4, cloudpeach: 2.4,
   // the special finds (PLAY-41): the find of the day on a special day, a little bigger than the finds it stands among
-  clover: 3.2, fernflower: 3.2, pearl: 3.4, goldcandy: 3.2, kite: 3.0 };
+  clover: 3.2, fernflower: 3.2, pearl: 3.4, goldcandy: 3.2, kite: 3.0, dew: 2.4 };
 /** A find not found yet within this many metres of her twinkles every TWINKLE seconds: the eye is led to it. */
 const NEAR = 16, TWINKLE = 1.6;
 /** m: nearer than this to her a find moves (bobs, flaps, flies off); farther it stands still at rest. */
@@ -200,8 +200,11 @@ function shapes(): Record<CollectKind, THREE.BufferGeometry> {
     paint(new THREE.CylinderGeometry(0.004, 0.004, 0.2, 3).translate(0, -0.26, 0), '#ffffff')];
   for (const [y, c] of [[-0.21, '#ffd23f'], [-0.28, '#ff4d5e'], [-0.35, '#ffd23f']] as const) tail.push(paint(new THREE.BoxGeometry(0.05, 0.02, 0.01).translate(0, y, 0), c));
   const kite = mergeGeometries(tail)!.translate(0, 0.08, 0);
+  // the dew drop lies nowhere either (COLLECT_KINDS.dew): its shape only for the record of every kind - a drop
+  const dew = mergeGeometries([paint(new THREE.SphereGeometry(0.08, 8, 6).translate(0, -0.03, 0), COLLECT_KINDS.dew.color),
+    paint(new THREE.ConeGeometry(0.068, 0.12, 8, 1, true).translate(0, 0.07, 0), COLLECT_KINDS.dew.color)])!;
   return {
-    clover: cloverGeo, fernflower, pearl, goldcandy, kite,
+    dew, clover: cloverGeo, fernflower, pearl, goldcandy, kite,
     fairyflower: fruit('fairyflower'), wildberry: fruit('wildberry'), seaberry: fruit('seaberry'), sugarflower: fruit('sugarflower'), cloudpeach: fruit('cloudpeach'),
     shell, stardust, coral, lollipop, marmalade, cloudlet, balloon,
     mushroom: mergeGeometries([stem, cap])!, acorn: mergeGeometries([acorn, cup, stalk])!, feather, treefeather, butterfly,

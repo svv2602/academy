@@ -71,6 +71,13 @@ export const COLLECT_KINDS = {
   goldcandy: { icon: '🍬', color: '#ffc93a', world: 'sweet', gold: true, tier: 'special', special: true },
   kite: { icon: '🪁', color: '#ff7a3d', world: 'sky', tier: 'special', special: true },
   /**
+   * the dew drop of the Great Tree (PLAY-41, the customer's word of 2026-12-01: «капля особую не заменяет»): one for a day
+   * on which the magic board's paid sessions played three different skills (src/game/board-finds.ts). It lies nowhere,
+   * the shop does not sell it, no resident gives it; in the cauldron it stands in for any one common or rare find of a
+   * recipe, never for a special one (`wild`, src/game/cauldron.ts `sourcesFor`)
+   */
+  dew: { icon: '💧', color: '#7fd8ff', world: 'hub', tier: 'rare', wild: true },
+  /**
    * a piece of the picture of a world (PLAY-29): not a set (`set: false` - no row of the book's sets, no stars of a set,
    * no «Збирачка»), of every world that has a picture (`world: 'any'`, never an open world: no recipe, no trade asks it),
    * never in the stash and never the find of the day; its number among the world's pieces is its cell in the frame
@@ -91,6 +98,8 @@ export const isSpecial = (k: CollectKind): boolean => (COLLECT_KINDS[k] as { spe
 /** The special find of a world, undefined - none (the hub). */
 export const specialOf = (world: string): CollectKind | undefined =>
   (Object.keys(COLLECT_KINDS) as CollectKind[]).find((k) => isSpecial(k) && COLLECT_KINDS[k].world === world);
+/** Whether a kind stands in for any common or rare find of a recipe (the dew drop): never a set laid out, never sold. */
+export const isWild = (k: CollectKind): boolean => (COLLECT_KINDS[k] as { wild?: boolean } | undefined)?.wild === true;
 /** The world's flag that its special find was taken at least once (no new version of the save): the shop sells it then. */
 export const gotFlag = (k: CollectKind) => `got_${k}`;
 /** The picture of a world's pieces (PLAY-29, CollectDef.picture). */
