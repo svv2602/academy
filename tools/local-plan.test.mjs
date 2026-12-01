@@ -1,0 +1,182 @@
+// tools/local-plan.mjs: what a run on the author's machine plays for the changed files (--changed) and which parts of
+// tools/worlds.mjs it plays (--worlds). The run itself needs a build and Chrome; its choice is checked here.
+import { describe, expect, it } from 'vitest';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { PIECES } from './e2e-saves.mjs';
+import { LOCAL_WORLDS, changedLocally, localOwner, localPlan, partsOf } from './local-plan.mjs';
+import { WORLDS } from './world-pieces.mjs';
+import { BUDGET_WORLDS, PARTS } from './worlds.mjs';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+describe('tools/local-plan.mjs: whose file it is', () => {
+  it('tells a document, a world and a shared file apart', () => {
+    expect(localOwner('docs/20-roadmap.md')).toBe('docs');
+    expect(localOwner('CLAUDE.md')).toBe('docs');
+    expect(localOwner('.claude/skills/lead/SKILL.md')).toBe('docs');
+    expect(localOwner('src/worlds/fairy/index.ts')).toBe('fairy');
+    expect(localOwner('src/worlds/sea/strings.ts')).toBe('sea');
+    expect(localOwner('worlds-data/forest/models/owl.glb')).toBe('forest');
+    expect(localOwner('worlds-test/probe/voice/probe/probe_hi.mp3')).toBe('probe');
+    expect(localOwner('src/game/context.ts')).toBe('shared');
+    expect(localOwner('src/worlds/index.ts')).toBe('shared');
+    expect(localOwner('tools/e2e.mjs')).toBe('shared');
+  });
+
+  it('counts a document inside a world\'s folder as a document', () => {
+    expect(localOwner('src/worlds/sky/NOTES.md')).toBe('docs');
+  });
+
+  it('knows every world of the game and of CI\'s table', () => {
+    const inGame = ['fairy', 'forest', 'hub', 'probe', 'sea', 'sky', 'sweet'];
+    expect(Object.keys(LOCAL_WORLDS).sort()).toEqual(inGame);
+    for (const id of inGame) expect(existsSync(join(root, 'src/worlds', id)), id).toBe(true);
+    for (const id of Object.keys(WORLDS)) expect(LOCAL_WORLDS[id], id).toBeTruthy();
+  });
+
+  it('names only pieces and parts that exist, and measures every world the part "budget" measures', () => {
+    for (const [id, w] of Object.entries(LOCAL_WORLDS)) {
+      for (const g of w.groups) expect(PIECES, `${id}: ${g}`).toContain(g);
+      for (const part of w.parts) expect(PARTS, `${id}: ${part}`).toContain(part);
+      expect(w.groups.length + w.parts.length, id).toBeGreaterThan(0);
+    }
+    for (const id of BUDGET_WORLDS) expect(LOCAL_WORLDS[id].parts, id).toContain('budget');
+  });
+
+  it('plays a world wherever tools/worlds.mjs has a part named after it', () => {
+    for (const [id, w] of Object.entries(LOCAL_WORLDS)) {
+      const named = PARTS.filter((part) => part === id || part.startsWith(`${id}-`) || part.endsWith(`-${id}`));
+      for (const part of named) expect(w.parts, `${id}: ${part}`).toContain(part);
+    }
+  });
+});
+
+describe('tools/local-plan.mjs: the plan', () => {
+  it('plays nothing for documents', () => {
+    const plan = localPlan(['docs/22-finds-next.md', 'README.md']);
+    expect(plan.groups).toEqual([]);
+    expect(plan.parts).toEqual([]);
+    expect(plan.nothing).toBe('only documents changed');
+  });
+
+  it('plays nothing when nothing differs, and says that', () => {
+    expect(localPlan([]).nothing).toBe('no file differs from origin/dev');
+  });
+
+  it('plays every piece of the first world for a file of the first world, and no part of the others', () => {
+    const plan = localPlan(['src/worlds/fairy/magic.ts']);
+    expect(plan.groups).toEqual(PIECES);
+    expect(plan.parts).toEqual([]);
+    expect(plan.nothing).toBe('');
+  });
+
+  it('plays the parts of a next world for its files, in the order of tools/worlds.mjs, and no piece of the first', () => {
+    const plan = localPlan(['src/worlds/sweet/index.ts', 'worlds-data/sweet/models/candy.glb']);
+    expect(plan.groups).toEqual([]);
+    expect(plan.parts).toEqual(['sweet-grey', 'sweet', 'budget']);
+    expect(plan.worlds).toEqual(['sweet']);
+  });
+
+  it('adds up the parts of several worlds without repeating one', () => {
+    const plan = localPlan(['src/worlds/forest/index.ts', 'src/worlds/hub/index.ts', 'src/worlds/probe/index.ts']);
+    expect(plan.parts).toEqual(['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'hub-forest', 'forest', 'budget']);
+  });
+
+  it('chooses nothing by a shared file: without a named piece it asks for one', () => {
+    const plan = localPlan(['src/game/shop.ts', 'src/ui/strings.ts']);
+    expect(plan.groups).toEqual([]);
+    expect(plan.parts).toEqual([]);
+    expect(plan.shared).toEqual(['src/game/shop.ts', 'src/ui/strings.ts']);
+    expect(plan.nothing).toContain('only shared files changed (2) and no piece is named: add --only <pieces>');
+  });
+
+  it('plays the named pieces for shared files and tells that the rest is CI\'s', () => {
+    const plan = localPlan(['src/game/shop.ts'], ['shop']);
+    expect(plan.groups).toEqual(['shop']);
+    expect(plan.parts).toEqual([]);
+    expect(plan.nothing).toBe('');
+    expect(plan.lines.join('\n')).toContain('everything else they can break is played by CI at the gate');
+  });
+
+  it('plays the named pieces and the parts of a changed world together', () => {
+    const plan = localPlan(['src/game/shop.ts', 'src/worlds/sea/index.ts'], ['shop', 'collect']);
+    expect(plan.groups).toEqual(['shop', 'collect']);
+    expect(plan.parts).toEqual(['sea', 'budget']);
+  });
+
+  it('keeps a named group that is no piece of the world', () => {
+    expect(localPlan(['src/game/shop.ts'], ['tasks']).groups).toEqual(['tasks']);
+    expect(localPlan(['src/worlds/fairy/index.ts'], ['tasks']).groups).toEqual([...PIECES, 'tasks']);
+  });
+
+  it('does not choose by a list it was not given', () => {
+    for (const files of [null, undefined, 'src/game/shop.ts', [''], [1]]) {
+      const plan = localPlan(files, ['shop']);
+      expect(plan.groups).toEqual([]);
+      expect(plan.nothing).toBe('the changed files are not known');
+    }
+  });
+});
+
+describe('tools/local-plan.mjs: --worlds', () => {
+  it('reads all, none and a list, the list in the order of tools/worlds.mjs', () => {
+    expect(partsOf('all')).toEqual(PARTS);
+    expect(partsOf('none')).toEqual([]);
+    expect(partsOf('sea, walk,sea')).toEqual(['walk', 'sea']);
+  });
+
+  it('refuses a name that is no part, and an empty list', () => {
+    expect(() => partsOf('ocean')).toThrow('bad --worlds part "ocean"');
+    expect(() => partsOf('all,sea')).toThrow('bad --worlds part "all"');
+    expect(() => partsOf(' , ')).toThrow('--worlds needs');
+  });
+});
+
+describe('tools/local-plan.mjs: the changed files', () => {
+  const base = 'a'.repeat(40);
+  const git = (answers) => (args) => {
+    const key = args[0];
+    if (!(key in answers)) throw new Error(`git ${key} failed`);
+    return answers[key];
+  };
+
+  it('adds up what is committed, what is not and the new files, each once', () => {
+    const r = changedLocally(git({ 'merge-base': `${base}\n`, diff: 'src/game/shop.ts\0docs/a.md\0', 'ls-files': 'tools/new.mjs\0src/game/shop.ts\0' }));
+    expect(r.files).toEqual(['docs/a.md', 'src/game/shop.ts', 'tools/new.mjs']);
+    expect(r.why).toContain('origin/dev (aaaaaaa)');
+  });
+
+  it('compares the files here with the ancestor, not one commit with another', () => {
+    const asked = [];
+    changedLocally((args) => { asked.push(args); return args[0] === 'merge-base' ? base : ''; });
+    expect(asked[0]).toEqual(['merge-base', 'origin/dev', 'HEAD']);
+    expect(asked[1]).toEqual(['diff', '--name-only', '--no-renames', '-z', base]);
+    expect(asked[2]).toEqual(['ls-files', '--others', '--exclude-standard', '-z']);
+  });
+
+  it('does not know the files when git fails or has no ancestor', () => {
+    expect(changedLocally(git({})).files).toBeNull();
+    expect(changedLocally(git({ 'merge-base': 'not a commit' })).files).toBeNull();
+    expect(changedLocally(git({ 'merge-base': base })).why).toContain('git failed');
+  });
+});
+
+// The run itself is not played in a unit test: how it reads the plan is pinned as text.
+describe('tools/e2e.mjs and the local plan', () => {
+  const src = readFileSync(join(root, 'tools/e2e.mjs'), 'utf8');
+
+  it('a piece asked for alone does not bring the parts of tools/worlds.mjs; the whole world does', () => {
+    expect(src).toContain("const worldsParts = opts.worlds ?? (plan ? plan.parts : opts.only.length ? [] : null);\n");
+    expect(src).toContain("    if (worldsParts ? worldsParts.length : jobs.some(playsFailures)) {\n");
+    expect(src).toContain("    } else if (worldsParts) skip('worlds', noWorlds);\n");
+    expect(src).toContain('  const played = [], bad = [], parts = worldsParts ?? PARTS;\n');
+  });
+
+  it('--changed plays the phone size unless a size is asked for, and ends at once when there is nothing to play', () => {
+    expect(src).toContain("  if (!opts.oneMode && !opts.allSizes) opts.modes = ['mobile'];\n");
+    expect(src).toContain('  if (plan.nothing) process.exit(changed.files && !plan.shared.length ? 0 : 2);\n');
+    expect(src).toContain("(opts.only.length ? opts.only : plan ? [] : [''])");
+  });
+});

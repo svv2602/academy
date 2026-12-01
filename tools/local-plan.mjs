@@ -1,0 +1,118 @@
+// What a run of tools/e2e.mjs on the author's own machine plays for the files that changed (`--changed`), and which
+// parts of tools/worlds.mjs its step "worlds" plays (`--worlds`).
+// The gate into dev is CI, and CI plays everything a shared file can break (tools/ci-pieces.mjs), on many runners at
+// once. One machine plays the same one after another - an hour for the parts of tools/worlds.mjs alone - so here the
+// choice is narrower: only what the files name by themselves.
+//   documents (docs/**, *.md, .claude/**)   nothing
+//   the own files of a world                the pieces or the parts that play that world (LOCAL_WORLDS)
+//   any other file - a shared one           nothing by itself: its pieces are named by hand (--only), the rest is CI's
+// A part left out here is not a part that passed: the summary of the run says what was left to CI.
+// Plain data and pure functions, the question to git apart (changedLocally).
+import { PIECES } from './e2e-saves.mjs';
+import { DOCS, GATE, SHARED } from './ci-pieces.mjs';
+import { PARTS } from './worlds.mjs';
+
+/** The folders that are a next world's own: its code and what the build takes for it (worlds-data/<id>/). */
+const nextWorld = (id) => [`src/worlds/${id}/`, `worlds-data/${id}/`, ...['models', 'voice', 'story'].map((f) => `public/${f}/${id}/`)];
+
+/**
+ * The worlds a local run tells by their files: `files` - the folders that are the world's own, `groups` - the pieces of
+ * the first world that play it (`--only`), `parts` - the parts of tools/worlds.mjs that play it.
+ * The parts are matched by what each one enters: a world's own walkthrough, its grey build, the way into it from the
+ * hub, and "budget", which measures the worlds 2-5.
+ */
+export const LOCAL_WORLDS = {
+  fairy: { files: ['src/worlds/fairy/'], groups: [...PIECES], parts: [] },
+  hub: { files: nextWorld('hub'), groups: [], parts: ['travel', 'hub', 'hub-grey', 'hub-forest'] },
+  probe: { files: ['src/worlds/probe/', 'worlds-test/probe/'], groups: [], parts: ['walk', 'cache', 'transition', 'travel'] },
+  forest: { files: nextWorld('forest'), groups: [], parts: ['hub-forest', 'forest', 'budget'] },
+  sea: { files: nextWorld('sea'), groups: [], parts: ['sea', 'budget'] },
+  sweet: { files: nextWorld('sweet'), groups: [], parts: ['sweet-grey', 'sweet', 'budget'] },
+  sky: { files: nextWorld('sky'), groups: [], parts: ['sky-grey', 'sky', 'budget'] },
+};
+
+/** Whose file `path` is for a local run: DOCS, the id of a world of `worlds`, or SHARED. A document inside a world's folder is a document. */
+export function localOwner(path, worlds = LOCAL_WORLDS) {
+  if (path.startsWith('docs/') || path.startsWith('.claude/') || path.endsWith('.md')) return DOCS;
+  for (const [id, w] of Object.entries(worlds)) if (w.files.some((dir) => path.startsWith(dir))) return id;
+  return SHARED;
+}
+
+const inOrder = (all, chosen) => all.filter((x) => chosen.includes(x));
+
+/**
+ * The plan of a local run for the changed `files` (paths from the root of the repository) and the pieces named by
+ * hand (`only`). Returns { groups, parts, worlds, shared, docs, nothing, lines }:
+ *   groups  - the pieces of the first world to play, in the order of PIECES: the named ones and, when a file of the
+ *             first world changed, all of them;
+ *   parts   - the parts of tools/worlds.mjs to play, in the order of PARTS;
+ *   worlds  - the ids of the worlds whose own files changed; shared, docs - the other changed files;
+ *   nothing - why nothing is played, when neither a piece nor a part is; '' otherwise;
+ *   lines   - the plan in words, for the log.
+ * A list that is not known (not an array) cannot be chosen by: `nothing` says so, and nothing is played.
+ */
+export function localPlan(files, only = [], worlds = LOCAL_WORLDS) {
+  const empty = (nothing) => ({ groups: [], parts: [], worlds: [], shared: [], docs: [], nothing, lines: [`nothing is played: ${nothing}`] });
+  if (!Array.isArray(files) || files.some((f) => typeof f !== 'string' || !f)) return empty('the changed files are not known');
+  const owned = files.map((path) => ({ path, owner: localOwner(path, worlds) }));
+  const shared = owned.filter((f) => f.owner === SHARED).map((f) => f.path);
+  const docs = owned.filter((f) => f.owner === DOCS).map((f) => f.path);
+  const ids = Object.keys(worlds).filter((id) => owned.some((f) => f.owner === id));
+  const groups = inOrder(PIECES, [...only, ...ids.flatMap((id) => worlds[id].groups)]);
+  const extra = only.filter((g) => !PIECES.includes(g));   // a group that is no piece (tasks): played as named
+  const parts = inOrder(PARTS, ids.flatMap((id) => worlds[id].parts));
+  const lines = [];
+  for (const id of ids) {
+    const w = worlds[id], n = owned.filter((f) => f.owner === id).length;
+    lines.push(`the world ${id}: ${n} file(s) changed - ${[w.groups.length ? `its pieces (${w.groups.join(', ')})` : '', w.parts.length ? `its parts of tools/worlds.mjs (${w.parts.join(', ')})` : ''].filter(Boolean).join(' and ')}`);
+  }
+  if (only.length) lines.push(`named by hand (--only): ${only.join(', ')}`);
+  if (shared.length) {
+    lines.push(`shared files: ${shared.length} changed (${shared.slice(0, 5).join(', ')}${shared.length > 5 ? `, ... ${shared.length - 5} more` : ''}) - they name no piece by themselves${only.length ? '' : ': name the pieces with --only'}; everything else they can break is played by CI at the gate`);
+  }
+  if (docs.length) lines.push(`documents: ${docs.length} changed - nothing is played for them`);
+  let nothing = '';
+  if (!groups.length && !extra.length && !parts.length) {
+    nothing = !files.length ? `no file differs from origin/${GATE}`
+      : shared.length ? `only shared files changed (${shared.length}) and no piece is named: add --only <pieces>, or run without --changed to play everything`
+        : 'only documents changed';
+    lines.push(`nothing is played: ${nothing}`);
+  }
+  return { groups: [...groups, ...extra], parts, worlds: ids, shared, docs, nothing, lines };
+}
+
+/**
+ * The parts of tools/worlds.mjs named by `--worlds <value>`: "all", "none", or parts separated by commas, returned in
+ * the order of PARTS. Throws with the words for the usage message when a name is not a part.
+ */
+export function partsOf(value, all = PARTS) {
+  const names = String(value ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+  if (!names.length) throw new Error(`--worlds needs "all", "none" or parts of tools/worlds.mjs: ${all.join(', ')}`);
+  if (names.length === 1 && names[0] === 'all') return [...all];
+  if (names.length === 1 && names[0] === 'none') return [];
+  const bad = names.filter((n) => !all.includes(n));
+  if (bad.length) throw new Error(`bad --worlds part "${bad[0]}": expected "all", "none" or parts of ${all.join(', ')}`);
+  return inOrder(all, names);
+}
+
+/**
+ * The files this copy of the repository changed against the branch the work is merged into: what is committed since
+ * the common ancestor with origin/dev, what is changed and not committed, and the new files git does not ignore.
+ * `git(args)` runs git in the repository and returns its output, or throws. Returns { files, why }; `files` is null
+ * when they cannot be told (no origin/dev, git failed) - and then nothing is chosen by them.
+ * A renamed file counts under both names, a deleted one under its own (--no-renames).
+ */
+export function changedLocally(git) {
+  try {
+    const base = git(['merge-base', `origin/${GATE}`, 'HEAD']).trim();
+    if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(base)) return { files: null, why: `no common ancestor with origin/${GATE}` };
+    const list = (out) => out.split('\0').filter(Boolean);
+    const files = new Set([
+      ...list(git(['diff', '--name-only', '--no-renames', '-z', base])),            // committed and not committed, against the ancestor
+      ...list(git(['ls-files', '--others', '--exclude-standard', '-z'])),           // new files not yet added
+    ]);
+    return { files: [...files].sort(), why: `the common ancestor with origin/${GATE} (${base.slice(0, 7)}) .. the files here, the uncommitted ones too` };
+  } catch (e) {
+    return { files: null, why: `git failed (${String(e?.message ?? e).trim().split('\n').pop().trim()})` };
+  }
+}

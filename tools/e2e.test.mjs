@@ -286,8 +286,9 @@ describe('tools/e2e.mjs and the plan of CI', () => {
   }, CHILD_MS + 5000);   // a child that hangs is killed first, and the test then names it
 
   // The step itself cannot be played in a unit test (it needs a build and Chrome), so its switch is pinned as text:
-  // off only with E2E_WORLDS=0, and then the summary names the step as skipped with the reason.
-  it('the step "worlds" is left out only with E2E_WORLDS=0, and is then listed as skipped', () => {
+  // E2E_WORLDS=0 switches it off whatever the flags ask for, and then the summary names the step as skipped with the
+  // reason. Which parts a run asks for by itself (--only, --changed, --worlds): tools/local-plan.test.mjs.
+  it('the step "worlds" is switched off with E2E_WORLDS=0, and is then listed as skipped', () => {
     const src = readFileSync(join(root, 'tools/e2e.mjs'), 'utf8');
     expect(src).toContain("\nconst switchedOff = process.env.E2E_WORLDS === '0' ? { worlds: 'E2E_WORLDS=0: the probe world is played elsewhere (in CI: by the job \"worlds\")' } : {};\n");
     expect(src).toContain("async function step(name, fn) {\n"
@@ -303,7 +304,7 @@ describe('tools/e2e.mjs and the plan of CI', () => {
     const src = readFileSync(join(root, 'tools/e2e.mjs'), 'utf8');
     expect(src).toContain("import { PART_TIMEOUT_MS, PARTS } from './worlds.mjs';\n");
     const fn = src.slice(src.indexOf('async function worlds() {'), src.indexOf('\n}\n', src.indexOf('async function worlds() {')));
-    expect(fn).toContain('  for (const part of PARTS) {\n');
+    expect(fn).toContain('  const played = [], bad = [], parts = worldsParts ?? PARTS;\n  for (const part of parts) {\n');
     expect(fn).toContain("await run(process.execPath, [join(root, 'tools/worlds.mjs'), join(root, 'dist'), '--only', part], PART_TIMEOUT_MS);");
     expect(fn).toContain('if (bad.length) throw new Error(');
     // tools/worlds.mjs is started from this one place, never as one run of every part

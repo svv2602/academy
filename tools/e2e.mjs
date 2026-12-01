@@ -24,6 +24,7 @@ import { awakeCommand } from './chrome.mjs';
 import { checkDistSize, sizeSummary } from './dist-size.mjs';
 import { splitRequested } from './models-split.mjs';
 import { GROUPS, PIECES } from './e2e-saves.mjs';
+import { changedLocally, localPlan, partsOf } from './local-plan.mjs';
 import { blocksOf, limitReport, reportToGitHub } from './run-limit.mjs';
 import { PART_TIMEOUT_MS, PARTS } from './worlds.mjs';
 
@@ -81,8 +82,17 @@ parents' section, leaving the page, "start again"), shop (the heroine and her it
 wears after a reload), tasks (every friend from no save: every kind of task). world1, world2, finale and shop together
 are the whole world.
 Files of a group: summary-, models-requested-, voice-<size>-<group>.json, pictures <size>-<group>-<screen>.png.
-"failure screens", "update" and "worlds" go with the mobile size of shop; "models used" needs both main sizes and the four
+"failure screens" and "update" go with the mobile size of shop; "models used" needs both main sizes and the four
 pieces. Without --only: the whole world, as always.
+The step "worlds" takes about an hour on one machine, so a piece asked for alone does not bring it: with --only it is
+played only when asked for (--worlds, --changed). Without --only every part is played, as always.
+
+--changed: play what the files of this copy name, in the mobile size (or the sizes asked for). The files are the ones
+that differ from origin/dev: committed on the branch, changed and not committed, new. tools/local-plan.mjs chooses by
+them: documents - nothing; the own files of a world - the pieces of the first world, or the parts of tools/worlds.mjs
+that play that world; a shared file names nothing by itself - its pieces are named with --only, and the rest it can
+break is played by CI at the gate. Nothing playable changed: the run says so and ends with 0; only shared files and no
+--only: it ends with 2 and asks for the pieces.
 
 --combine <folder>: build nothing, play nothing. The folder holds what walkthroughs of all four sizes left behind
 (summary-, models-requested- and voice-<size>.json; CI plays each size in a job of its own and collects them there).
@@ -101,6 +111,9 @@ Flags:
   --mode <size>           play one size only: mobile, desktop, desktop-tall or mobile-portrait;
                           "models used" is skipped then
   --only <groups>         play these groups instead of the whole world (see above): ${Object.keys(GROUPS).join(', ')}
+  --changed               choose the groups and the parts of "worlds" by the changed files (see above); --only adds groups
+  --worlds <parts>        the parts of tools/worlds.mjs the step "worlds" plays: all, none, or a list separated by
+                          commas (${PARTS.join(', ')})
   --bail                  stop at the first failed step (default: run every step to show everything broken)
   --update-models         rewrite tools/models-used.json from this run instead of comparing (needs both main sizes);
                           use it after adding or removing a model, then commit the file
@@ -134,7 +147,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MAIN_MODES = ['mobile', 'desktop'];
 const EXTRA_MODES = ['desktop-tall', 'mobile-portrait'];   // added by --all-sizes, played after the main ones
 const ALL_MODES = [...MAIN_MODES, ...EXTRA_MODES];
-const opts = { skipBuild: false, bail: false, updateModels: false, allSizes: false, oneMode: false, combine: '', modes: [...MAIN_MODES], only: [], jobs: '' };
+const opts = { skipBuild: false, bail: false, updateModels: false, allSizes: false, oneMode: false, combine: '', modes: [...MAIN_MODES], only: [], jobs: '', worlds: null, changed: false };
 // Sizes played without network after the first load. One of the two existing walkthroughs, not a third one.
 const OFFLINE_MODES = ['desktop'];
 // The scenario fails every task type once on purpose, so the adaptive difficulty never leaves level 1. To play and
@@ -189,6 +202,12 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === '--bail') opts.bail = true;
   else if (a === '--update-models') opts.updateModels = true;
   else if (a === '--all-sizes') opts.allSizes = true;
+  else if (a === '--changed') opts.changed = true;
+  else if (a === '--worlds' || a.startsWith('--worlds=')) {
+    const list = a === '--worlds' ? argv[++i] : a.slice('--worlds='.length);
+    if (!list || list.startsWith('--')) usage(`--worlds needs "all", "none" or parts of tools/worlds.mjs: ${PARTS.join(', ')}`);
+    try { opts.worlds = partsOf(list); } catch (e) { usage(e.message); }
+  }
   else if (a === '--combine' || a.startsWith('--combine=')) {
     const d = a === '--combine' ? argv[++i] : a.slice('--combine='.length);
     if (!d || d.startsWith('--')) usage('--combine needs the folder with the results of the walkthroughs');
@@ -212,14 +231,34 @@ for (let i = 0; i < argv.length; i++) {
 }
 if (opts.allSizes && opts.oneMode) usage('--all-sizes and --mode exclude each other');
 if (opts.allSizes) opts.modes = [...ALL_MODES];
-if (opts.combine && (opts.oneMode || opts.allSizes || opts.skipBuild || opts.updateModels || opts.bail)) {
+if (opts.combine && (opts.oneMode || opts.allSizes || opts.skipBuild || opts.updateModels || opts.bail || opts.changed || opts.worlds)) {
   usage('--combine takes no other flag but --only or --jobs: it only reads the results of walkthroughs played elsewhere');
 }
 if (opts.jobs && !opts.combine) usage('--jobs goes with --combine only (to play groups: --only)');
 if (opts.jobs && opts.only.length) usage('--jobs and --only exclude each other');
 if (opts.combine) opts.modes = [...ALL_MODES];
+if (opts.changed && opts.updateModels) usage('--update-models needs the whole world: it does not go with --changed');
+// --changed: the pieces and the parts are chosen by the files this copy changed against origin/dev (tools/local-plan.mjs),
+// in the phone size unless a size is asked for. What the files do not name is left to CI, and the plan says so.
+let plan = null;
+if (opts.changed) {
+  const changed = changedLocally((args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 }));
+  plan = localPlan(changed.files, opts.only);
+  console.log(`[e2e] --changed: compared with ${changed.why}`);
+  for (const line of plan.lines) console.log(`[e2e] --changed: ${line}`);
+  // Nothing to play is an answer when nothing playable changed, and a mistake when the choice is still to be made.
+  if (plan.nothing) process.exit(changed.files && !plan.shared.length ? 0 : 2);
+  if (!opts.oneMode && !opts.allSizes) opts.modes = ['mobile'];
+  opts.only = plan.groups;
+}
+// The parts of tools/worlds.mjs the step "worlds" plays, and why none when none: named (--worlds), chosen by the files
+// (--changed), none with --only - a piece asked for alone must not bring an hour of the worlds with it - and every
+// part in a run of the whole world that plays the phone size, as always.
+const worldsParts = opts.worlds ?? (plan ? plan.parts : opts.only.length ? [] : null);
+const noWorlds = opts.worlds ? '--worlds none' : plan ? '--changed: no changed file is of a world these parts play'
+  : '--only: the parts of tools/worlds.mjs are played when asked for (--worlds <parts>|all, or --changed); CI plays them all';
 // The walkthroughs of this run (or, with --combine, the ones to expect): a size and a group ('' = the whole world).
-let jobs = opts.modes.flatMap((mode) => (opts.only.length ? opts.only : ['']).map((group) => ({ mode, group })));
+let jobs = opts.modes.flatMap((mode) => (opts.only.length ? opts.only : plan ? [] : ['']).map((group) => ({ mode, group })));
 if (opts.jobs) {
   jobs = [];
   for (const item of opts.jobs.split(/[\s,]+/).filter(Boolean)) {
@@ -394,8 +433,8 @@ async function update() {
 // one limit, and a walkthrough of a whole world alone takes up to 20 minutes. Every part is played (with --bail, up to
 // the first failed one); the step fails once, naming each failed part.
 async function worlds() {
-  const played = [], bad = [];
-  for (const part of PARTS) {
+  const played = [], bad = [], parts = worldsParts ?? PARTS;
+  for (const part of parts) {
     if (opts.bail && bad.length) { played.push(`${part} skipped (--bail)`); continue; }
     console.log(`\n[e2e] worlds: the part "${part}" (limit ${PART_TIMEOUT_MS / 60000} min)`);
     const t0 = Date.now();
@@ -405,8 +444,8 @@ async function worlds() {
     else if (code !== 0) bad.push(`${part}: tools/worlds.mjs exited with ${signal ?? `code ${code}`}`);
     played.push(`${part} ${min} min${timedOut || code !== 0 ? ' FAILED' : ''}`);
   }
-  if (bad.length) throw new Error(`${bad.length} of ${PARTS.length} part(s) failed — ${bad.join('; ')} — see "worlds:" above (${played.join(', ')})`);
-  return `the ${PARTS.length} parts of tools/worlds.mjs passed, each alone with the limit of its CI job (${PART_TIMEOUT_MS / 60000} min): ${played.join(', ')}`;
+  if (bad.length) throw new Error(`${bad.length} of ${parts.length} part(s) failed — ${bad.join('; ')} — see "worlds:" above (${played.join(', ')})`);
+  return `${parts.length === PARTS.length ? `the ${PARTS.length} parts` : `${parts.length} of the ${PARTS.length} parts`} of tools/worlds.mjs passed, each alone with the limit of its CI job (${PART_TIMEOUT_MS / 60000} min): ${played.join(', ')}`;
 }
 // With all four sizes (the way CI runs) one size must have been played in silence, by the report of each of its
 // walkthroughs (with --only: of every group of it; checkPlayed makes sure the groups of a size are the whole world).
@@ -542,16 +581,19 @@ if (ready) {
       else await step('failure screens', () => failureScreens(url));
       if (opts.bail && failed()) skip('update', '--bail');
       else await step('update', update);
+    }
+    // The whole world brings every part with it when the phone size is played; a narrowed run - the parts chosen for it.
+    if (worldsParts ? worldsParts.length : jobs.some(playsFailures)) {
       if (opts.bail && failed()) skip('worlds', '--bail');
       else await step('worlds', worlds);
-    }
+    } else if (worldsParts) skip('worlds', noWorlds);
     const played = jobs.map((j) => results.find((r) => r.name === walkthroughName(j))?.result);
     if (opts.allSizes) {
       if (process.env.E2E_MUTE) skip('silent walkthrough', 'E2E_MUTE is set: the voice of every size was chosen by hand');
       else if (!played.every((r) => r === 'ok')) skip('silent walkthrough', 'a walkthrough did not pass');
       else await step('silent walkthrough', checkSilent);
     }
-    if (!bothMain) skip('models used', '--mode: one size does not request every model');
+    if (!bothMain) skip('models used', `${opts.changed && !opts.oneMode ? '--changed' : '--mode'}: one size does not request every model`);
     else if (!opts.modes.every(wholeWorld)) skip('models used', `--only: the groups are not the whole world (${PIECES.join(', ')})`);
     else if (!played.every((r) => r === 'ok')) skip('models used', 'a walkthrough did not pass: its list of requests is incomplete');
     else await step('models used', checkModels);
