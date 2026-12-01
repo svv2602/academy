@@ -9574,7 +9574,7 @@
   "text": "Прочитай та виконай завдання.",
   "heard": "Прочитай та виконай завдання.",
   "score": 1.0,
-  "style": "warm",
+  "style": "calm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
  },
@@ -9582,7 +9582,8 @@
   "text": "Ось підказка. Прочитай її.",
   "heard": "Ось підказка, прочитай її.",
   "score": 1.0,
-  "style": "warm",
+  "said": "Ось підказка, прочитай її.",
+  "style": "calm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
  },

@@ -113,7 +113,10 @@ SAY_AS = {'npc_harder': 'Оце так! А складніше — зможеш?'
           'hub_doze_fairy': 'А\u0301рка ще дрімає — давай ще трохи дослідимо Королівство фей!',
           'hub_doze_forest': 'А\u0301рка ще дрімає — давай ще трохи дослідимо Зачарований ліс!',
           'hub_doze_sea': 'А\u0301рка ще дрімає — давай ще трохи дослідимо Підводне королівство!',
-          'hub_doze_sweet': 'А\u0301рка ще дрімає — давай ще трохи дослідимо Солодку країну!'}
+          'hub_doze_sweet': 'А\u0301рка ще дрімає — давай ще трохи дослідимо Солодку країну!',
+          # «Ось підказка. Прочитай її.» (LEARN-33): read as two sentences it had long pauses between its words (the
+          # customer's ear, 2026-12-01: 0.8 s between the sentences, 4.3 s in all) - a comma keeps the two in one breath
+          'lh_read': 'Ось підказка, прочитай її.'}
 # A short imperative line («Тепер повтори!») is taken for an instruction: the model reads the style prompt aloud.
 # The second try says where the words to speak begin.
 STRICT = ' Скажи лише ці слова:'

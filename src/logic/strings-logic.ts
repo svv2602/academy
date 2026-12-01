@@ -76,7 +76,9 @@ const ru: Record<keyof typeof uk, string> = {
   lh2_sticks_eq: 'Смотри: вот что здесь можно переделать.',
 };
 
-const spoken = { lq_read: 'warm', lh_read: 'warm', lh_watch: 'calm' } satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;
+// (all three calmly: recorded warmly, «Прочитай…» began unclearly and «Ось підказка…» had long pauses between its
+// words - the customer's ear, 2026-12-01; the calm «Дивись, я покажу» was the one accepted)
+const spoken = { lq_read: 'calm', lh_read: 'calm', lh_watch: 'calm' } satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;
 
 /**
  * The lines she reads herself (the customer's word of 2026-12-01: «может реплики свести к минимуму, например

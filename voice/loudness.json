@@ -4360,9 +4360,9 @@
   "sha256": "ac874ef7bdd99da703b449c279326acec200ba673406fc8e136d0d19826144a6"
  },
  "worlds-data/logic/voice/logic/lh_read.mp3": {
-  "lufs": -18.08,
-  "tp": -1.58,
-  "sha256": "fa1e520baad35fde1b151e22f688985d2a7346e75e771b691747d6a53d8319f1"
+  "lufs": -18.16,
+  "tp": -2.16,
+  "sha256": "f12ee99c304150f8853a9ea7321bb3064afb70af4217cac59c6a34a4f84fc2d8"
  },
  "worlds-data/logic/voice/logic/lh_watch.mp3": {
   "lufs": -17.99,
@@ -4370,9 +4370,9 @@
   "sha256": "5f0e06853e0957b91e0c180be2d56f3f409109e8388c784de41ea34e25302b67"
  },
  "worlds-data/logic/voice/logic/lq_read.mp3": {
-  "lufs": -17.99,
-  "tp": -2.87,
-  "sha256": "9cb41d107db18ff4df338bf8bff2b2a0ec8f5fd188ed009e3df318991fcfbc50"
+  "lufs": -17.87,
+  "tp": -1.53,
+  "sha256": "af6716fcf0afcdf7497be9aab4e4d4398b2182099cb5df745db10b7ad3faadf3"
  },
  "worlds-data/sea/voice/sea/bulk_again_1@Leda.mp3": {
   "lufs": -18.02,
