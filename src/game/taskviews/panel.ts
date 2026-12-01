@@ -310,6 +310,9 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
     // The way said beforehand (LEARN-33, her first equalities of sticks): once the question has ended - if she has made
     // no mistake and asked for no rung meanwhile (either brings its own). It is the task's own doing, no helper taken:
     // the result carries no `helped`, and a solve with no mistake is a clean one.
+    // (The end of the question is what `hooks.prompt` gives back. Hooks whose `prompt` returns nothing - a world's
+    // wrappers that say their own words first, src/worlds/sky/task-words.ts and the like - would have the way said at
+    // once, over those words: the tasks of the pack are given through `g.hooksFor` alone, which returns it.)
     if (spec.wayFirst && c.hint) void Promise.resolve(question).then(() => { if (c.alive && c.wrongs === 0 && given === 0) give(1); });
   });
 }
