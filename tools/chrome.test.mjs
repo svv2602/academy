@@ -40,7 +40,7 @@ describe('tools/chrome.mjs', () => {
   });
 
   it('keeps a Mac awake for the life of the run and asks nothing of another machine', () => {
-    expect(awakeCommand(4242, 'darwin')).toEqual(['caffeinate', ['-di', '-w', '4242']]);
+    expect(awakeCommand(4242, 'darwin')).toEqual(['caffeinate', ['-i', '-w', '4242']]);
     expect(awakeCommand(4242, 'linux')).toBeNull();
   });
 

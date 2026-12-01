@@ -30,9 +30,10 @@ export const GL_ARGS = glArgs();
 
 /**
  * The command that keeps this machine awake while the process `pid` lives, or null where none is needed. On a Mac it is
- * `caffeinate`: no idle sleep, and the display stays on (a precaution: whether a dark display slows a headless Chrome was
- * not measured). A closed lid on battery puts a Mac to sleep whatever is asked - a run does not survive that.
+ * `caffeinate`: no idle sleep. The display is left to go dark on its own timer, which saves the battery (whether a dark
+ * display slows a headless Chrome was not measured). A closed lid on battery puts a Mac to sleep whatever is asked - a
+ * run does not survive that.
  */
 export function awakeCommand(pid = process.pid, platform = process.platform) {
-  return platform === 'darwin' ? ['caffeinate', ['-di', '-w', String(pid)]] : null;
+  return platform === 'darwin' ? ['caffeinate', ['-i', '-w', String(pid)]] : null;
 }
