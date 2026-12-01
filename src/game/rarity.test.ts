@@ -15,7 +15,7 @@ import { BOARD_OFFER, DEW_TOPICS, noteTopic, offerKinds, topicsToday } from './b
 import { RECIPES, brewReady, canBrew, finishBrew, forKind, makesOf, putIn, sourcesFor, startBrew, type Recipe } from './cauldron';
 import { createCollections, type CollectHost } from './collect-items';
 import { COLLECT_KINDS, collectProblems, gotFlag, isSpecial, isWild, setKindsOf, specialOf, tierOf, type CollectKind } from './collections';
-import { SPECIAL_EVERY, createDaily, dailyOf, dailyState, specialDay } from './daily-find';
+import { SPECIAL_EVERY, createDaily, dailyOf, dailyState, specialDay, specialHold } from './daily-find';
 import { FIND_PRICES, buyFind, findPrice, findsForSale, type FindWorlds } from './findshop';
 import { regrowOf } from './regrow';
 import { STOCK_MAX } from './shop';
@@ -266,5 +266,19 @@ describe('the dew drop of the Great Tree (the customer\'s word of 2026-12-01: «
     const b = defaultSave();
     for (const w of [...VALLEY, 'hub']) worldState(b, w);
     for (let i = 0; i < 20; i++) { const o = offerKinds(b); expect(o).not.toContain('dew'); for (const k of o) addToStash(b, k, 9); }
+  });
+});
+
+describe('the walkthrough\'s lever of the special days', () => {
+  it('held: no day is special, the find of the day is a kind of a set; let go: as the calendar says', () => {
+    const day = days(9).find((d) => specialDay('fairy', d))!;
+    const world = { id: 'fairy', collect: { items: Array(6).fill({ kind: 'acorn' }) }, daily: { places: [{ x: 5, z: 5 }] } } as never;
+    expect(dailyOf(world, {}, day)?.kind).toBe('clover');
+    specialHold.held = true;
+    try {
+      expect(days(30).some((d) => VALLEY.some((id) => specialDay(id, d)))).toBe(false);
+      expect(dailyOf(world, {}, day)?.kind).toBe('acorn');
+    } finally { specialHold.held = false; }
+    expect(specialDay('fairy', day)).toBe(true);
   });
 });

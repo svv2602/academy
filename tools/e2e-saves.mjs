@@ -184,7 +184,7 @@ export const GROUPS = {
   // The tasks in breadth (LEARN-27) and the harder example she may ask for (LEARN-28) are played here too, before the
   // finds: the piece is the shortest one, and both blocks need a finished chain with addition in it (the unicorn's)
   // and put the skills back as they were.
-  collect: { save: () => played({ done: ['unicorn'], stars: 8, tasks: { count: 1, add: 1, compare: 1 } }), friends: [], blocks: ['wide', 'dare', 'collect', 'regrow', 'context-loss'], ach: ['first_shard', 'first_task'] },
+  collect: { save: () => played({ done: ['unicorn'], stars: 8, tasks: { count: 1, add: 1, compare: 1 } }), friends: [], blocks: ['wide', 'dare', 'collect', 'regrow', 'special', 'context-loss'], ach: ['first_shard', 'first_task'] },
   // every friend from no save, nothing else: every kind of task once (not a piece of the world: the pieces have it all)
   tasks: { save: null, friends: FRIENDS, blocks: [] },
 };
