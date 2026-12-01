@@ -208,7 +208,9 @@ describe('the helper buttons of the panel', () => {
       void showTask(spec(t, 1), hooksWith({ owl: 1 }).hooks);
       expect($('.t-helps'), t).toBeNull();                              // no hint - no owl either, as before
     }
-    expect([hintFits({ hint: null }), hintFits({ hint: { key: () => null, show: () => {} } })]).toEqual([false, true]);
+    const some = { hint: { key: () => null, show: () => {} } };
+    expect([hintFits({ hint: null }), hintFits(some), hintFits(some, false)]).toEqual([false, true, true]);
+    expect([hintFits(some, true), hintFits({ hint: null }, true)]).toEqual([false, false]);   // the task says its way itself
     document.body.innerHTML = MARKUP;
     const { hooks } = hooksWith({});
     delete hooks.helpers;

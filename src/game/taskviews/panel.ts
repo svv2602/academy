@@ -195,10 +195,10 @@ export function abacusHelps(spec: TaskSpec): boolean {
 }
 
 /**
- * Whether the free hint has something to give in the task shown: it has a hint. (A task whose way is said at its start
- * has its first rung said already - the place to say so is here.)
+ * Whether the free hint has something to give in the task shown: it has a hint, and its first rung is not said by the
+ * task itself at its start (`wayFirst`: such a task has heard the way already; the owl still has its second rung to give).
  */
-export const hintFits = (c: Pick<PanelCtx, 'hint'>): boolean => c.hint !== null;
+export const hintFits = (c: Pick<PanelCtx, 'hint'>, wayFirst = false): boolean => c.hint !== null && !wayFirst;
 
 let current: PanelCtx | null = null;
 /** Test hook: solves the task on screen the way a child would (through the same handlers). */
@@ -273,7 +273,8 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
       return b;
     };
     // Rung `rung` of the hint now, as after a mistake: its line, then what it shows (the way shows nothing; a rung of no
-    // line - the English tasks - shows its steps at once). A mistake made meanwhile starts its own round.
+    // line - the English tasks - shows its steps at once). A mistake made meanwhile starts its own round. Giving a rung
+    // is no help by itself: the mark of help is the button's (`add`), so a task may say its own way with this.
     // The owl asked while the line of the free hint still sounds cuts that line off: only the rung asked for last shows.
     let asked = 0;
     const give = (rung: number) => {
@@ -281,14 +282,13 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
       const shown = c.hint!, round = c.wrongs, turn = ++asked, key = shown.key(0);
       void (key ? hooks.hint(key) : Promise.resolve()).then(() => { if (c.alive && c.wrongs === round && turn === asked) shown.show(0); });
     };
-    // Where the free hint stands: a task with a hint whose first rung has not been said yet (`hintFits`).
-    if (hooks.helpers && hintFits(c)) {
+    if (hooks.helpers && c.hint) {
       const own: HTMLElement[] = [];
-      // the free hint: the first rung; counted for the parents, nothing spent
-      const hint = add('taskHint', '💡', () => true, () => { hooks.helpers?.hint?.(); give(1); });
-      own.push(hint);
+      // the free hint, where it has something to give (`hintFits`): the first rung; counted for the parents, nothing spent
+      const hint = hintFits(c) ? add('taskHint', '💡', () => true, () => { hooks.helpers?.hint?.(); give(1); }) : null;
+      if (hint) own.push(hint);
       // the owl: the second rung at once, whether the first was asked for or not; the free hint has nothing to add after it
-      if (hooks.helpers.has('owl')) own.push(button('owl', '🦉', () => { hint.remove(); give(2); }));
+      if (hooks.helpers.has('owl')) own.push(button('owl', '🦉', () => { hint?.remove(); give(2); }));
       // a mistake before they were asked: the hint is on its way already, they have nothing to add
       const was = c.wrong.bind(c);
       c.wrong = (e) => { for (const b of own) b.remove(); if (!helps.children.length) helps.remove(); was(e); };
