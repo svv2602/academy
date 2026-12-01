@@ -16,7 +16,7 @@
 // Exit code: 0 — every step passed; 1 — at least one step failed; 2 — bad arguments;
 // 130 / 143 — interrupted (the server is stopped in that case too).
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,7 +24,7 @@ import { awakeCommand } from './chrome.mjs';
 import { checkDistSize, sizeSummary } from './dist-size.mjs';
 import { splitRequested } from './models-split.mjs';
 import { GROUPS, PIECES } from './e2e-saves.mjs';
-import { changedLocally, localPlan, partsOf } from './local-plan.mjs';
+import { changedLocally, lanesOf, localPlan, partsOf } from './local-plan.mjs';
 import { blocksOf, limitReport, reportToGitHub } from './run-limit.mjs';
 import { PART_TIMEOUT_MS, PARTS } from './worlds.mjs';
 
@@ -112,6 +112,8 @@ Flags:
                           "models used" is skipped then
   --only <groups>         play these groups instead of the whole world (see above): ${Object.keys(GROUPS).join(', ')}
   --changed               choose the groups and the parts of "worlds" by the changed files (see above); --only adds groups
+  --parallel <n>          play up to n parts of "worlds" at the same time (default 1: one after another); parts that
+                          make the same build anew still go in turn; each part writes to shots-e2e/worlds-<part>.log
   --worlds <parts>        the parts of tools/worlds.mjs the step "worlds" plays: all, none, or a list separated by
                           commas (${PARTS.join(', ')})
   --bail                  stop at the first failed step (default: run every step to show everything broken)
@@ -147,7 +149,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MAIN_MODES = ['mobile', 'desktop'];
 const EXTRA_MODES = ['desktop-tall', 'mobile-portrait'];   // added by --all-sizes, played after the main ones
 const ALL_MODES = [...MAIN_MODES, ...EXTRA_MODES];
-const opts = { skipBuild: false, bail: false, updateModels: false, allSizes: false, oneMode: false, combine: '', modes: [...MAIN_MODES], only: [], jobs: '', worlds: null, changed: false };
+const opts = { skipBuild: false, bail: false, updateModels: false, allSizes: false, oneMode: false, combine: '', modes: [...MAIN_MODES], only: [], jobs: '', worlds: null, changed: false, parallel: 1 };
 // Sizes played without network after the first load. One of the two existing walkthroughs, not a third one.
 const OFFLINE_MODES = ['desktop'];
 // The scenario fails every task type once on purpose, so the adaptive difficulty never leaves level 1. To play and
@@ -203,6 +205,11 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === '--update-models') opts.updateModels = true;
   else if (a === '--all-sizes') opts.allSizes = true;
   else if (a === '--changed') opts.changed = true;
+  else if (a === '--parallel' || a.startsWith('--parallel=')) {
+    const n = Number(a === '--parallel' ? argv[++i] : a.slice('--parallel='.length));
+    if (!Number.isInteger(n) || n < 1 || n > 16) usage('--parallel needs how many parts of tools/worlds.mjs to play at the same time: 1..16');
+    opts.parallel = n;
+  }
   else if (a === '--worlds' || a.startsWith('--worlds=')) {
     const list = a === '--worlds' ? argv[++i] : a.slice('--worlds='.length);
     if (!list || list.startsWith('--')) usage(`--worlds needs "all", "none" or parts of tools/worlds.mjs: ${PARTS.join(', ')}`);
@@ -231,7 +238,7 @@ for (let i = 0; i < argv.length; i++) {
 }
 if (opts.allSizes && opts.oneMode) usage('--all-sizes and --mode exclude each other');
 if (opts.allSizes) opts.modes = [...ALL_MODES];
-if (opts.combine && (opts.oneMode || opts.allSizes || opts.skipBuild || opts.updateModels || opts.bail || opts.changed || opts.worlds)) {
+if (opts.combine && (opts.oneMode || opts.allSizes || opts.skipBuild || opts.updateModels || opts.bail || opts.changed || opts.worlds || opts.parallel > 1)) {
   usage('--combine takes no other flag but --only or --jobs: it only reads the results of walkthroughs played elsewhere');
 }
 if (opts.jobs && !opts.combine) usage('--jobs goes with --combine only (to play groups: --only)');
@@ -289,17 +296,23 @@ const killTree = (cp, sig) => {
   if (!alive(cp)) return;
   try { process.kill(-cp.pid, sig); } catch { try { cp.kill(sig); } catch { /* already gone */ } }
 };
-const run = (cmd, args, timeoutMs = 0, env = process.env) => new Promise((res, rej) => {
-  const cp = job = spawn(cmd, args, { cwd: root, stdio: 'inherit', env, detached: true });
+// `log` - a file the child writes to instead of this terminal: children played side by side (--parallel) would mix
+// their lines. Every child is kept in `children` until it ends, so that all of them can be stopped at once.
+const children = new Set();
+const run = (cmd, args, timeoutMs = 0, env = process.env, log = '') => new Promise((res, rej) => {
+  const fd = log ? openSync(log, 'w') : null;
+  const cp = job = spawn(cmd, args, { cwd: root, stdio: fd === null ? 'inherit' : ['ignore', fd, fd], env, detached: true });
+  children.add(cp);
   let timedOut = false;
   const timer = timeoutMs ? setTimeout(() => { timedOut = true; killTree(cp, 'SIGKILL'); }, timeoutMs) : null;
-  cp.on('error', (e) => { clearTimeout(timer); job = null; rej(e); });
-  cp.on('exit', (code, signal) => { clearTimeout(timer); job = null; res({ code, signal, timedOut }); });
+  const done = () => { clearTimeout(timer); children.delete(cp); if (job === cp) job = null; if (fd !== null) closeSync(fd); };
+  cp.on('error', (e) => { done(); rej(e); });
+  cp.on('exit', (code, signal) => { done(); res({ code, signal, timedOut }); });
 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Whatever happens — a failed step, an exception, Ctrl+C — nothing started here is left running.
-process.on('exit', () => { killTree(job, 'SIGKILL'); killTree(server, 'SIGKILL'); });
+process.on('exit', () => { for (const cp of children) killTree(cp, 'SIGKILL'); killTree(server, 'SIGKILL'); });
 for (const [sig, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) {
   process.on(sig, () => { console.error(`\n[e2e] ${sig}: stopping the preview server and exiting`); process.exit(code); });
 }
@@ -433,19 +446,40 @@ async function update() {
 // one limit, and a walkthrough of a whole world alone takes up to 20 minutes. Every part is played (with --bail, up to
 // the first failed one); the step fails once, naming each failed part.
 async function worlds() {
-  const played = [], bad = [], parts = worldsParts ?? PARTS;
-  for (const part of parts) {
-    if (opts.bail && bad.length) { played.push(`${part} skipped (--bail)`); continue; }
-    console.log(`\n[e2e] worlds: the part "${part}" (limit ${PART_TIMEOUT_MS / 60000} min)`);
+  const parts = worldsParts ?? PARTS, took = new Map(), bad = [];
+  // One part: a run of tools/worlds.mjs of its own, with the limit of its CI job. Played side by side, each part
+  // writes to a file of its own and takes ports of its own (tools/worlds.mjs tries the free ones from E2E_PORT on).
+  const playPart = async (part) => {
+    if (opts.bail && bad.length) { took.set(part, `${part} skipped (--bail)`); return; }
+    const aside = opts.parallel > 1;
+    const log = aside ? join(resultsDir, `worlds-${part}.log`) : '';
+    const env = aside ? { ...process.env, E2E_PORT: String(firstPort + 10 * (1 + PARTS.indexOf(part))) } : process.env;
+    console.log(`\n[e2e] worlds: the part "${part}" (limit ${PART_TIMEOUT_MS / 60000} min)${aside ? ` - its lines: ${relative(root, log)}` : ''}`);
     const t0 = Date.now();
-    const { code, signal, timedOut } = await run(process.execPath, [join(root, 'tools/worlds.mjs'), join(root, 'dist'), '--only', part], PART_TIMEOUT_MS);
+    const { code, signal, timedOut } = await run(process.execPath, [join(root, 'tools/worlds.mjs'), join(root, 'dist'), '--only', part], PART_TIMEOUT_MS, env, log);
     const min = ((Date.now() - t0) / 60000).toFixed(1);
     if (timedOut) bad.push(`${part}: killed after ${PART_TIMEOUT_MS} ms`);
     else if (code !== 0) bad.push(`${part}: tools/worlds.mjs exited with ${signal ?? `code ${code}`}`);
-    played.push(`${part} ${min} min${timedOut || code !== 0 ? ' FAILED' : ''}`);
-  }
+    took.set(part, `${part} ${min} min${timedOut || code !== 0 ? ' FAILED' : ''}`);
+    if (aside) {
+      console.log(`[e2e] worlds: the part "${part}": ${timedOut || code !== 0 ? 'FAILED' : 'ok'}, ${min} min`);
+      // The lines of a failed part belong in this log: the last of them, the whole file stays beside the pictures.
+      if (timedOut || code !== 0) console.log(readFileSync(log, 'utf8').trimEnd().split('\n').slice(-60).map((l) => `  ${part} | ${l}`).join('\n'));
+    }
+  };
+  if (opts.parallel > 1) {
+    // Lanes side by side, the parts of a lane one after another (tools/local-plan.mjs lanesOf: parts that make the
+    // same build anew must not meet); as many lanes at a time as --parallel allows.
+    mkdirSync(resultsDir, { recursive: true });
+    const lanes = lanesOf(parts);
+    let next = 0;
+    const runner = async () => { while (next < lanes.length) for (const part of lanes[next++]) await playPart(part); };
+    await Promise.all(Array.from({ length: Math.min(opts.parallel, lanes.length) }, runner));
+  } else for (const part of parts) await playPart(part);
+  const played = parts.map((part) => took.get(part));
+  const how = opts.parallel > 1 ? `, up to ${opts.parallel} at the same time` : '';
   if (bad.length) throw new Error(`${bad.length} of ${parts.length} part(s) failed — ${bad.join('; ')} — see "worlds:" above (${played.join(', ')})`);
-  return `${parts.length === PARTS.length ? `the ${PARTS.length} parts` : `${parts.length} of the ${PARTS.length} parts`} of tools/worlds.mjs passed, each alone with the limit of its CI job (${PART_TIMEOUT_MS / 60000} min): ${played.join(', ')}`;
+  return `${parts.length === PARTS.length ? `the ${PARTS.length} parts` : `${parts.length} of the ${PARTS.length} parts`} of tools/worlds.mjs passed, each alone with the limit of its CI job (${PART_TIMEOUT_MS / 60000} min)${how}: ${played.join(', ')}`;
 }
 // With all four sizes (the way CI runs) one size must have been played in silence, by the report of each of its
 // walkthroughs (with --only: of every group of it; checkPlayed makes sure the groups of a size are the whole world).

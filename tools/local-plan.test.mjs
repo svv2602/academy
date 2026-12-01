@@ -5,9 +5,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PIECES } from './e2e-saves.mjs';
-import { LOCAL_WORLDS, changedLocally, localOwner, localPlan, partsOf } from './local-plan.mjs';
+import { LOCAL_WORLDS, changedLocally, lanesOf, localOwner, localPlan, partsOf } from './local-plan.mjs';
 import { WORLDS } from './world-pieces.mjs';
-import { BUDGET_WORLDS, PARTS } from './worlds.mjs';
+import { BUDGET_WORLDS, GREY_PARTS, NO_PROBE_PARTS, PARTS } from './worlds.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -163,6 +163,36 @@ describe('tools/local-plan.mjs: the changed files', () => {
   });
 });
 
+describe('tools/local-plan.mjs: the lanes of --parallel', () => {
+  it('keeps the parts that make the same build anew in one lane, in their order', () => {
+    const lanes = lanesOf(PARTS);
+    expect(lanes).toEqual([
+      ['hub-grey', 'sweet-grey', 'sky-grey', 'budget'],
+      ['hub-forest'], ['forest'], ['sea'], ['sweet'], ['sky'],
+      ['walk', 'cache', 'transition', 'travel', 'hub'],
+    ]);
+  });
+
+  it('puts every part into exactly one lane', () => {
+    expect(lanesOf(PARTS).flat().sort()).toEqual([...PARTS].sort());
+    expect(lanesOf(['sea', 'walk', 'sea']).flat()).toEqual(['sea', 'walk']);
+  });
+
+  it('never lets two parts of the probe build, or two of the grey one, run side by side', () => {
+    const laneOf = (part) => lanesOf(PARTS).findIndex((lane) => lane.includes(part));
+    const probe = PARTS.filter((p) => !NO_PROBE_PARTS.includes(p));
+    expect(probe.length).toBeGreaterThan(1);
+    expect(new Set(probe.map(laneOf)).size).toBe(1);
+    expect(new Set([...GREY_PARTS, 'budget'].map(laneOf)).size).toBe(1);
+    expect(laneOf(probe[0])).not.toBe(laneOf(GREY_PARTS[0]));
+  });
+
+  it('has no empty lane for the parts that are not asked for', () => {
+    expect(lanesOf(['sea', 'budget'])).toEqual([['budget'], ['sea']]);
+    expect(lanesOf([])).toEqual([]);
+  });
+});
+
 // The run itself is not played in a unit test: how it reads the plan is pinned as text.
 describe('tools/e2e.mjs and the local plan', () => {
   const src = readFileSync(join(root, 'tools/e2e.mjs'), 'utf8');
@@ -171,7 +201,17 @@ describe('tools/e2e.mjs and the local plan', () => {
     expect(src).toContain("const worldsParts = opts.worlds ?? (plan ? plan.parts : opts.only.length ? [] : null);\n");
     expect(src).toContain("    if (worldsParts ? worldsParts.length : jobs.some(playsFailures)) {\n");
     expect(src).toContain("    } else if (worldsParts) skip('worlds', noWorlds);\n");
-    expect(src).toContain('  const played = [], bad = [], parts = worldsParts ?? PARTS;\n');
+    expect(src).toContain('  const parts = worldsParts ?? PARTS, took = new Map(), bad = [];\n');
+  });
+
+  it('plays the parts one after another unless --parallel asks for more, and then by the lanes, each part with ports and a log of its own', () => {
+    expect(src).toContain('worlds: null, changed: false, parallel: 1 };');
+    expect(src).toContain('    const lanes = lanesOf(parts);\n');
+    expect(src).toContain('    await Promise.all(Array.from({ length: Math.min(opts.parallel, lanes.length) }, runner));\n');
+    expect(src).toContain("E2E_PORT: String(firstPort + 10 * (1 + PARTS.indexOf(part)))");
+    expect(src).toContain("const log = aside ? join(resultsDir, `worlds-${part}.log`) : '';");
+    // every child is stopped when the run ends, not only the last one started
+    expect(src).toContain("process.on('exit', () => { for (const cp of children) killTree(cp, 'SIGKILL'); killTree(server, 'SIGKILL'); });");
   });
 
   it('--changed plays the phone size unless a size is asked for, and ends at once when there is nothing to play', () => {

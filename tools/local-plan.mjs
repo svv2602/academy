@@ -10,7 +10,7 @@
 // Plain data and pure functions, the question to git apart (changedLocally).
 import { PIECES } from './e2e-saves.mjs';
 import { DOCS, GATE, SHARED } from './ci-pieces.mjs';
-import { PARTS } from './worlds.mjs';
+import { GREY_PARTS, NO_PROBE_PARTS, PARTS } from './worlds.mjs';
 
 /** The folders that are a next world's own: its code and what the build takes for it (worlds-data/<id>/). */
 const nextWorld = (id) => [`src/worlds/${id}/`, `worlds-data/${id}/`, ...['models', 'voice', 'story'].map((f) => `public/${f}/${id}/`)];
@@ -115,4 +115,19 @@ export function changedLocally(git) {
   } catch (e) {
     return { files: null, why: `git failed (${String(e?.message ?? e).trim().split('\n').pop().trim()})` };
   }
+}
+
+/**
+ * The parts of tools/worlds.mjs laid out in lanes for a run that plays several at the same time (`--parallel`): the
+ * parts of a lane go one after another, the lanes side by side. Two parts share a lane when they write the same
+ * folder: every part of the probe build makes dist-probe/ anew, every part of the grey build (and "budget", which is
+ * measured in it) makes dist-grey/ anew. A part that only reads the published dist/ is a lane of its own.
+ * The longest lane first: with fewer runners than lanes it must not be the one left for the end.
+ */
+export function lanesOf(parts, all = PARTS) {
+  const own = inOrder(all, parts);
+  const grey = own.filter((p) => GREY_PARTS.includes(p) || p === 'budget');
+  const probe = own.filter((p) => !NO_PROBE_PARTS.includes(p));
+  const alone = own.filter((p) => !grey.includes(p) && !probe.includes(p));
+  return [grey, ...alone.map((p) => [p]), probe].filter((lane) => lane.length);
 }

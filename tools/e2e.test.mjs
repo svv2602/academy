@@ -304,8 +304,9 @@ describe('tools/e2e.mjs and the plan of CI', () => {
     const src = readFileSync(join(root, 'tools/e2e.mjs'), 'utf8');
     expect(src).toContain("import { PART_TIMEOUT_MS, PARTS } from './worlds.mjs';\n");
     const fn = src.slice(src.indexOf('async function worlds() {'), src.indexOf('\n}\n', src.indexOf('async function worlds() {')));
-    expect(fn).toContain('  const played = [], bad = [], parts = worldsParts ?? PARTS;\n  for (const part of parts) {\n');
-    expect(fn).toContain("await run(process.execPath, [join(root, 'tools/worlds.mjs'), join(root, 'dist'), '--only', part], PART_TIMEOUT_MS);");
+    expect(fn).toContain('  const parts = worldsParts ?? PARTS, took = new Map(), bad = [];\n');
+    expect(fn).toContain('  } else for (const part of parts) await playPart(part);\n');
+    expect(fn).toContain("await run(process.execPath, [join(root, 'tools/worlds.mjs'), join(root, 'dist'), '--only', part], PART_TIMEOUT_MS, env, log);");
     expect(fn).toContain('if (bad.length) throw new Error(');
     // tools/worlds.mjs is started from this one place, never as one run of every part
     expect(src.split("join(root, 'tools/worlds.mjs')")).toHaveLength(2);
