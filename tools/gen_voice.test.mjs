@@ -19,7 +19,8 @@ afterAll(() => { rmSync(tmp, { recursive: true, force: true }); });
 
 /** Runs a few lines of Python with tools/gen_voice.py imported as a module; importing it sends nothing. */
 function py(code, env = {}) {
-  const prelude = `import sys, json, pathlib\nsys.path.insert(0, ${JSON.stringify(join(root, 'tools'))})\nimport gen_voice as v\n`;
+  // (the raw audio a run keeps goes to the folder of the tests, not to the system's temporary one)
+  const prelude = `import sys, json, pathlib\nsys.path.insert(0, ${JSON.stringify(join(root, 'tools'))})\nimport gen_voice as v\nv.RAW_DIR = pathlib.Path(${JSON.stringify(join(tmp, 'raw'))})\n`;
   try {
     return { code: 0, out: execFileSync('python3', ['-I', '-B', '-c', prelude + code], { encoding: 'utf8', env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] }) };
   } catch (e) {
@@ -563,19 +564,19 @@ finally:
   });
 
   it('a pack is recorded as a next world, and its list is written next to its entry module (LEARN-33)', () => {
-    const dir = tree({ hello: ['Привіт!', 'joy', 'cat'], lq_read: ['Прочитай і зроби.', 'warm', 'cat', 'riddles'] });
+    const dir = tree({ hello: ['Привіт!', 'joy', 'cat'], lq_made: ['Прочитай і зроби.', 'warm', 'cat', 'riddles'] });
     mkdirSync(join(dir, 'tools'), { recursive: true });
     mkdirSync(join(dir, 'src/riddles'), { recursive: true });
     writeFileSync(join(dir, 'tools/world-files.mjs'), "export const PACKS = { riddles: 'src/riddles/index.ts' };\n");
     const r = run(dir);
     expect(r.code, r.err).toBe(0);
-    expect(r.lines[0]).toBe('2 of 2 lines to record, model gemini-2.5-flash-preview-tts: hello riddles/lq_read');
-    expect(under(dir, 'worlds-data')).toEqual(['riddles/voice/riddles/lq_read.mp3']);
+    expect(r.lines[0]).toBe('2 of 2 lines to record, model gemini-2.5-flash-preview-tts: hello riddles/lq_made');
+    expect(under(dir, 'worlds-data')).toEqual(['riddles/voice/riddles/lq_made.mp3']);
     expect(under(dir, 'public/voice')).toEqual(['hello.mp3']);
-    expect(readFileSync(join(dir, 'src/riddles/clips.json'), 'utf8')).toBe('["lq_read"]');
+    expect(readFileSync(join(dir, 'src/riddles/clips.json'), 'utf8')).toBe('["lq_made"]');
     expect(existsSync(join(dir, 'src/worlds/riddles'))).toBe(false);
     expect(r.out).not.toContain('SKIP');
-    expect(Object.keys(json(dir, 'voice/qa.json'))).toEqual(['hello', 'riddles/lq_read']);
+    expect(Object.keys(json(dir, 'voice/qa.json'))).toEqual(['hello', 'riddles/lq_made']);
     // without the table of the packs the folder is no world of the sources: no list, and the run says so
     rmSync(join(dir, 'tools/world-files.mjs'));
     rmSync(join(dir, 'src/riddles/clips.json'));
@@ -772,6 +773,164 @@ print(json.dumps([str(v.clip_file(audio, n).relative_to(audio.parent.parent)) fo
   });
 });
 
+// LEARN-33, the customer's ear of 2026-12-01: the model may give the very first sound of its audio eaten («Прочитай…»
+// with no «П», «Ось…» with its «О» begun from the middle), and the transcription hears the word whole all the same. A
+// line of LEAD_IN is read to the model after a short word of no use; the word is cut off at the pause after it, and the
+// line begins after a real pause.
+describe('tools/gen_voice.py: a lead-in the model says before a line, cut out of the clip (LEAD_IN)', { timeout: 60_000 }, () => {
+  // Made-up audio, s16le 24 kHz mono: `tone(seconds)` a steady tone that rises over its first 40 ms, `sil(seconds)` silence.
+  const AUDIO = `
+import math, struct
+def tone(sec, amp=9000, rise=0.04):
+    n = int(sec * 24000)
+    return struct.pack(f'<{n}h', *[int(amp * min(1.0, i / (rise * 24000)) * math.sin(2 * math.pi * 220 * i / 24000)) for i in range(n)])
+def sil(sec):
+    return b'\\x00\\x00' * int(sec * 24000)
+`;
+  const cut = (parts) => {
+    const r = py(`${AUDIO}
+pcm = b''.join([${parts}])
+out, found = v.cut_lead(pcm)
+print(json.dumps({'whole': len(pcm) // 2 / 24000, 'kept': None if out is None else len(out) // 2 / 24000, 'found': found,
+                  'tail': None if out is None else out == pcm[len(pcm) - len(out):]}))`);
+    expect(r.code, r.err).toBe(0);
+    return JSON.parse(r.out);
+  };
+
+  it('the lead-in is the sound up to the first pause: the clip begins 0.1 s before the first sound of the line', () => {
+    const r = cut('sil(0.05), tone(0.30), sil(0.50), tone(1.00), sil(0.20)');
+    expect(r.found).toMatchObject({ lead: 0.3, pause: 0.5, cut: 0.75 });
+    expect(r.kept).toBeCloseTo(r.whole - 0.75, 2);
+    expect(r.tail).toBe(true);                       // the very samples of the audio from the cut on, nothing changed
+    // around the first sound of the line: silence before it, then the tone rising over its 40 ms
+    const [a, b, c, ...rise] = r.found.onset;
+    expect([a, b, c]).toEqual([-120, -120, -120]);
+    expect(rise).toHaveLength(5);
+    expect(rise[0]).toBeLessThan(rise[1]);
+    expect(rise[1]).toBeLessThan(rise[3]);
+  });
+
+  it('a short pause is kept whole but for its first 20 ms; the closure of a consonant inside the lead-in is no pause', () => {
+    const short = cut('tone(0.30), sil(0.18), tone(1.00)');
+    expect(short.found).toMatchObject({ lead: 0.3, pause: 0.18, cut: 0.38 });
+    // «Так»: a vowel, 0.1 s of closure, the burst of the «к» - then the pause
+    const closure = cut('tone(0.20), sil(0.10), tone(0.04, 9000, 0.005), sil(0.40), tone(1.00)');
+    expect(closure.found).toMatchObject({ lead: 0.34, pause: 0.4, cut: 0.64 });
+  });
+
+  it('no pause to cut at - the words run together, the pause comes too late, there is no sound - gives no clip and says why', () => {
+    expect(cut('tone(0.30), sil(0.08), tone(1.00), sil(0.30)')).toMatchObject({ kept: null, found: 'no pause after the lead-in' });
+    expect(cut('tone(1.50), sil(0.50), tone(1.00)')).toMatchObject({ kept: null, found: 'no pause after the lead-in: the first pause comes after 1.50 s of speech' });
+    expect(cut('sil(1.00)')).toMatchObject({ kept: null, found: 'silence' });
+    expect(cut("b''")).toMatchObject({ kept: null, found: 'no audio' });
+  });
+
+  // The recorder on stand-ins: the "audio" of the service is the text it was sent, the cut drops its first word, the
+  // clip is that text, the transcription reads it back. `cuts`: what the cut gives try by try - 'ok', 'none' (no pause),
+  // 'left' (the lead-in stays in the clip).
+  const record = (cuts, { old = null, tries = 2 } = {}) => {
+    const dir = join(tmp, `lead-${++n}`);
+    mkdirSync(dir, { recursive: true });
+    if (old) writeFileSync(join(dir, 'hello.mp3'), old);
+    const r = py(`
+sent, trims, cuts = [], [], json.loads(${JSON.stringify(JSON.stringify(cuts))})
+v.PACE = 0
+v.LEAD_IN = {'hello': 'Так…'}
+def post(url, b, key):
+    sent.append(b['contents'][0]['parts'][0]['text'].split('\\n')[-1])
+    import base64
+    return {'candidates': [{'content': {'parts': [{'inlineData': {'data': base64.b64encode(sent[-1].encode()).decode()}}]}}]}
+v.post = post
+def cut_lead(pcm):
+    how = cuts.pop(0)
+    if how == 'none':
+        return None, 'no pause after the lead-in'
+    return (pcm if how == 'left' else pcm.split(b' ', 1)[1]), {'lead': 0.3, 'pause': 0.5, 'cut': 0.7, 'onset': [-60, -60, -60, -40, -30, -20, -20, -20]}
+v.cut_lead = cut_lead
+def encode(pcm, out, trim=v.TRIM):
+    trims.append('end' if trim == v.TRIM_END else 'both' if trim == v.TRIM else trim)
+    pathlib.Path(out).write_bytes(pcm)
+v.encode = encode
+audio = pathlib.Path(${JSON.stringify(dir)})
+rec = v.Recorder(audio, 'k', v.MODELS['old'], lambda path: pathlib.Path(path).read_bytes().decode(), max_tries=${tries})
+out, err = [], None
+try:
+    out.append(rec.record('hello', 'Привіт!', 'warm', {}))
+    out.append(rec.record('bye', 'Бувай!', 'warm', {}))
+except Exception as e:
+    err = str(e)
+raw = sorted(p.name for p in v.RAW_DIR.glob('hello-*.pcm'))
+print(json.dumps({'sent': sent, 'trims': trims, 'out': out, 'err': err, 'requests': rec.sent,
+                  'clip': (audio / 'hello.mp3').read_bytes().decode() if (audio / 'hello.mp3').exists() else None,
+                  'raw': [(v.RAW_DIR / raw[0]).read_bytes().decode()] if raw else []}, ensure_ascii=False))`);
+    expect(r.code, r.err).toBe(0);
+    return { ...JSON.parse(r.out.trim().split('\n').pop()), log: r.out };
+  };
+  let n = 0;
+
+  it('the model reads the lead-in and the line; the clip is the line alone, its end trimmed and its start left as it was cut; the record keeps the lead-in', () => {
+    const r = record(['ok']);
+    expect(r.err).toBeNull();
+    expect(r.sent).toEqual(['Так… Привіт!', 'Бувай!']);
+    expect(r.clip).toBe('Привіт!');
+    expect(r.trims).toEqual(['end', 'both']);                    // a line with no lead-in is trimmed as ever
+    expect(r.out[0]).toEqual({ text: 'Привіт!', heard: 'Привіт!', score: 1, lead: 'Так…', style: 'warm', voice: 'Puck', model: 'gemini-2.5-flash-preview-tts' });
+    expect(Object.hasOwn(r.out[1], 'lead')).toBe(false);
+    // the audio as the model gave it, the lead-in in it, is kept outside the repository
+    expect(r.raw).toEqual(['Так… Привіт!']);
+    expect(r.log).toContain('the lead-in «Так…» 0.3 s, the pause after it 0.5 s, the clip begins at 0.7 s');
+  });
+
+  it('a try whose lead-in was not cut off, or is still heard in the clip, makes no clip; the next try may', () => {
+    for (const first of ['none', 'left']) {
+      const r = record([first, 'ok'], { old: 'the old clip' });
+      expect(r.err, first).toBeNull();
+      expect(r.requests, first).toBe(3);                         // two for the line with the lead-in, one for the other line
+      expect(r.clip, first).toBe('Привіт!');
+      expect(r.out[0], first).toMatchObject({ score: 1, lead: 'Так…' });
+    }
+  });
+
+  it('every try failed: no clip is written, the clip that was there stays, the line is reported as failed', () => {
+    for (const [cuts, why] of [[['none', 'none'], /the lead-in was not cut off: no pause after the lead-in/], [['left', 'left'], /the lead-in is still heard: Так… Привіт!/], [['none', 'left'], /the lead-in (was not cut off|is still heard)/]]) {
+      const r = record(cuts, { old: 'the old clip' });
+      expect(r.err, cuts.join()).toMatch(why);
+      expect(r.out, cuts.join()).toEqual([]);
+      expect(r.clip, cuts.join()).toBe('the old clip');
+      expect(r.requests, cuts.join()).toBe(2);
+    }
+    // with no clip there before, none is left behind either
+    expect(record(['none'], { tries: 1 })).toMatchObject({ clip: null, requests: 1 });
+  });
+
+  it('a clip is fresh only while it was recorded with the lead-in its line has now', () => {
+    const r = py(`
+import tempfile
+audio = pathlib.Path(tempfile.mkdtemp())
+for k in ('a', 'b'):
+    (audio / f'{k}.mp3').write_bytes(b'x')
+qa = {'a': {'text': 'Привіт!', 'style': 'warm', 'score': 1}, 'b': {'text': 'Привіт!', 'style': 'warm', 'score': 1, 'lead': 'Так…'}}
+out = [v.stale(k, 'Привіт!', 'warm', qa, audio) for k in ('a', 'b')]
+v.LEAD_IN = {'a': 'Так…', 'b': 'Так…'}
+out += [v.stale(k, 'Привіт!', 'warm', qa, audio) for k in ('a', 'b')]
+v.LEAD_IN = {'b': 'Отже…'}
+out += [v.stale('b', 'Привіт!', 'warm', qa, audio)]
+print(json.dumps(out))`);
+    expect(r.code, r.err).toBe(0);
+    // no lead-in in the table: the clip made without one is fresh, the one made with one is not; with the table: the
+    // other way round; another lead-in: recorded anew
+    expect(JSON.parse(r.out)).toEqual([false, true, true, false, true]);
+  });
+
+  it('a lead-in its own line begins with stops the run before anything is sent', () => {
+    const r = py(`
+v.LEAD_IN = {'hello': 'Привіт…', 'bye': 'Так…'}
+v.check_lead_in({'hello': ['Привіт! Як справи?', 'warm', 'cat'], 'bye': ['Бувай!', 'warm', 'cat']})`);
+    expect(r.code).not.toBe(0);
+    expect(r.err).toContain('nothing was sent. LEAD_IN has a lead-in that its own line begins with: hello.');
+  });
+});
+
 describe('recorded clips', () => {
   const phrases = JSON.parse(readFileSync(join(root, 'voice/phrases.json'), 'utf8'));
   const qa = JSON.parse(readFileSync(join(root, 'voice/qa.json'), 'utf8'));
@@ -843,6 +1002,16 @@ describe('recorded clips', () => {
     const waiting = Object.keys(phrases).filter(waits);
     expect(waiting, `lines not recorded in their voice yet: ${waiting.join(' ')}. ${HOW}`).toEqual([]);
   });
+
+  it('a line with a lead-in (LEAD_IN of tools/gen_voice.py) has every recorded clip made with it, and no other clip claims one', () => {
+    const lead = JSON.parse(py('print(json.dumps(v.LEAD_IN))').out);
+    expect(Object.keys(lead).filter((key) => !Object.hasOwn(phrases, key)), 'a lead-in of no line of the game').toEqual([]);
+    const keyOf = (name) => name.split('/').pop().split('@')[0];
+    const wrong = Object.keys(phrases).filter((key) => Object.hasOwn(lead, keyOf(key)) && hasClip(key) && qa[nameOf(key)]?.lead !== lead[keyOf(key)]);
+    expect(wrong, `clips not recorded with the lead-in of their line: ${wrong.join(' ')}. ${HOW}`).toEqual([]);
+    const stray = Object.keys(qa).filter((name) => qa[name].lead !== undefined && qa[name].lead !== lead[keyOf(name)]);
+    expect(stray, `records with a lead-in that LEAD_IN does not have: ${stray.join(' ')}`).toEqual([]);
+  }, 60_000);
 
   it('a line with a text for the model (SAY_AS of tools/gen_voice.py) has every recorded clip made from that text', () => {
     const say = JSON.parse(py('print(json.dumps(v.SAY_AS))').out);

@@ -9574,6 +9574,7 @@
   "text": "Прочитай та виконай завдання.",
   "heard": "Прочитай та виконай завдання.",
   "score": 1.0,
+  "lead": "Так…",
   "style": "calm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
@@ -9583,6 +9584,7 @@
   "heard": "Ось підказка, прочитай її.",
   "score": 1.0,
   "said": "Ось підказка, прочитай її.",
+  "lead": "Так…",
   "style": "calm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"

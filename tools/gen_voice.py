@@ -46,10 +46,13 @@ and takes its lines in the characters' voices with it (`<key>@<voice>`); `<key>@
 import base64
 import difflib
 import json
+import math
 import os
 import re
+import struct
 import subprocess
 import sys
+import tempfile
 import time
 import types
 import urllib.error
@@ -117,6 +120,13 @@ SAY_AS = {'npc_harder': 'Оце так! А складніше — зможеш?'
           # «Ось підказка. Прочитай її.» (LEARN-33): read as two sentences it had long pauses between its words (the
           # customer's ear, 2026-12-01: 0.8 s between the sentences, 4.3 s in all) - a comma keeps the two in one breath
           'lh_read': 'Ось підказка, прочитай її.'}
+# A word for the model to say before the line, cut out of the clip (LEARN-33). The model may give the very first sound
+# of its audio eaten: «Прочитай…» came with no «П», «Ось…» with its «О» begun from the middle (the customer's ear,
+# 2026-12-01, twice; the transcription heard both as their text - it fills a word in). So the first sound of the audio
+# is made one nobody needs: the model reads `<lead> <line>`, the lead-in is cut off at the pause after it (`cut_lead`),
+# and the line begins after a real pause, with its whole attack. By the key of the line, as SAY_AS; the record keeps it
+# as `lead`, so a clip made without it is recorded anew. The lead-in must make a pause («…») and is no word of the line.
+LEAD_IN = {'lq_read': 'Так…', 'lh_read': 'Так…'}
 # A short imperative line («Тепер повтори!») is taken for an instruction: the model reads the style prompt aloud.
 # The second try says where the words to speak begin.
 STRICT = ' Скажи лише ці слова:'
@@ -219,6 +229,19 @@ def to_say(cid, text):
     return SAY_AS.get(key_of(cid), text)
 
 
+def lead_of(cid):
+    """The word the model says before the line of the clip `cid` (LEAD_IN), or None."""
+    return LEAD_IN.get(key_of(cid))
+
+
+def check_lead_in(phrases):
+    """Stop the whole run, before anything is sent, if a lead-in is the first word of its own line: what is heard back
+    could not tell the lead-in cut off from the lead-in left in."""
+    bad = [key for key, lead in LEAD_IN.items() if key in phrases and norm(phrases[key][0]).startswith(norm(lead))]
+    if bad:
+        sys.exit('gen_voice: nothing was sent. LEAD_IN has a lead-in that its own line begins with: ' + ', '.join(bad) + '.')
+
+
 def check_say_as(phrases):
     """Stop the whole run, before anything is sent, if a text for the model has other words than its line: the clip
     is checked against the line on the screen, and it must say exactly its words. (That every text is of a line of
@@ -319,6 +342,79 @@ def synth(text, style, voice, model, key, strict=False):
 
 TRIM = ('silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.04,areverse,'
         'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.06,areverse')
+# The end alone: a clip whose start `cut_lead` has cut already keeps that start as it was cut.
+TRIM_END = 'areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.06,areverse'
+
+RATE = 24000          # the model's audio: s16le, mono
+STEP = 240            # 10 ms: the window the levels of `cut_lead` are measured by
+LEAD_BELOW = 35.0     # dB under the loudest window: quieter than that is a pause
+LEAD_PAUSE = 0.18     # s: a pause at least this long ends the lead-in (the closure of a consonant is under 0.12 s)
+LEAD_MAX = 0.7        # s: a lead-in longer than this is no single short word - the pause found is one inside the line
+LEAD_KEEP = 0.10      # s of the pause kept before the line: its first sound with the whole of its attack
+
+
+def levels_of(pcm):
+    """The level of each 10 ms of raw PCM (s16le, mono), dB of full scale; -120 for digital silence."""
+    n = len(pcm) // 2
+    samples = struct.unpack(f'<{n}h', pcm[:n * 2])
+    out = []
+    for i in range(0, n - STEP + 1, STEP):
+        e = sum(x * x for x in samples[i:i + STEP]) / STEP
+        out.append(10 * math.log10(e / 32768.0 ** 2) if e > 0 else -120.0)
+    return out
+
+
+def cut_lead(pcm):
+    """The audio of `<lead> <line>` without its lead-in, and what was found: (pcm of the line, facts) - or (None, why)
+    when the lead-in cannot be told from the line. The lead-in is the sound from the start to the first pause of
+    LEAD_PAUSE or longer; the cut leaves LEAD_KEEP of that pause before the line. `facts`: `lead` - how long the
+    lead-in sounded, `pause` - the pause after it, `cut` - where the clip begins (all in seconds), `onset` - the levels
+    of the 10 ms steps around the first sound of the line (three before it, five from it): a first sound with its
+    attack rises over several steps from the level of the pause."""
+    lv = levels_of(pcm)
+    if not lv:
+        return None, 'no audio'
+    floor = max(max(lv) - LEAD_BELOW, -70.0)
+    loud = [x >= floor for x in lv]
+    if True not in loud:
+        return None, 'silence'
+    start = loud.index(True)
+    need = round(LEAD_PAUSE * RATE / STEP)
+    i = start
+    while i < len(loud):
+        if loud[i]:
+            i += 1
+            continue
+        j = i
+        while j < len(loud) and not loud[j]:
+            j += 1
+        if j == len(loud):
+            break                                               # the silence at the end of the audio is no pause
+        if j - i >= need:
+            sec = STEP / RATE
+            lead, pause = (i - start) * sec, (j - i) * sec
+            if lead > LEAD_MAX:
+                return None, f'no pause after the lead-in: the first pause comes after {lead:.2f} s of speech'
+            begin = max(i + 2, j - round(LEAD_KEEP / sec))      # never into the lead-in itself
+            return pcm[begin * STEP * 2:], {'lead': round(lead, 2), 'pause': round(pause, 2), 'cut': round(begin * sec, 2),
+                                            'onset': [round(x) for x in lv[max(j - 3, 0):j + 5]]}
+        i = j
+    return None, 'no pause after the lead-in'
+
+
+# The raw audio of every request of a run, as the model gave it, before anything is cut or trimmed: outside the
+# repository (ACADEMY_VOICE_RAW names the folder; else the system's temporary one), `<clip>-<n>.pcm`, s16le 24 kHz mono
+# (ffmpeg -f s16le -ar 24000 -ac 1 -i <file>). What a clip lacks at its start is seen there - or is not there either.
+RAW_DIR = Path(os.environ.get('ACADEMY_VOICE_RAW') or Path(tempfile.gettempdir()) / 'academy-voice-raw')
+
+
+def keep_raw(cid, n, pcm):
+    """Keeps the raw audio of request `n` of the clip `cid`; a folder that cannot be written loses nothing but this copy."""
+    try:
+        RAW_DIR.mkdir(parents=True, exist_ok=True)
+        (RAW_DIR / f'{cid.replace("/", "-")}-{n}.pcm').write_bytes(pcm)
+    except OSError:
+        pass
 
 
 LEVELED = set()   # the files `encode` levelled in this run (a stand-in encode of the tests levels nothing)
@@ -333,11 +429,11 @@ def loudness():
     return voice_loudness
 
 
-def encode(pcm, out):
-    """The line's PCM, its silence trimmed, levelled to the loudness of every clip (tools/voice_loudness.py: -18 LUFS,
-    true peak at most -1.5 dBTP) and encoded once, MP3 of 32 kbit/s."""
+def encode(pcm, out, trim=TRIM):
+    """The line's PCM, its silence trimmed (`trim`), levelled to the loudness of every clip (tools/voice_loudness.py:
+    -18 LUFS, true peak at most -1.5 dBTP) and encoded once, MP3 of 32 kbit/s."""
     voice_loudness = loudness()
-    voice_loudness.level_pcm(pcm, out, TRIM, '32k')
+    voice_loudness.level_pcm(pcm, out, trim, '32k')
     LEVELED.add(Path(out).with_suffix('').with_suffix('').as_posix())
 
 
@@ -364,6 +460,8 @@ def stale(cid, text, style, qa, audio, bank=None, model=None):
     here = clip_file(audio, cid).exists() or (bank is not None and (bank / f'{cid}.mp3').exists())
     fresh = here and done and done.get('text') == text and done.get('style') == style
     fresh = fresh and done.get('said', text) == to_say(cid, text)
+    # a line with a lead-in (LEAD_IN) is kept while its clip was recorded with that lead-in: the record keeps it as `lead`
+    fresh = fresh and done.get('lead') == lead_of(cid)
     if fresh and model is not None:
         fresh = done.get('model') == model and done.get('voice') == voice_of(cid)
     return not fresh
@@ -406,22 +504,44 @@ class Recorder:
         out = clip_file(self.audio, cid)
         out.parent.mkdir(parents=True, exist_ok=True)
         tmp = out.with_suffix('.tmp.mp3')
-        best = None
+        best, made = None, False
+        lead = lead_of(cid)
         for _ in range(self.tries(strict)):
             self.sent += 1
-            # the model reads the line, or its text of SAY_AS; the clip is heard back against the line itself
-            encode(synth(to_say(cid, text), style, self.voice(cid), self.model, self.key, strict), tmp)
+            # the model reads the line, or its text of SAY_AS - after its lead-in, if it has one; the clip is heard back
+            # against the line itself
+            pcm = synth((lead + ' ' if lead else '') + to_say(cid, text), style, self.voice(cid), self.model, self.key, strict)
+            keep_raw(cid, self.sent, pcm)
+            if lead:
+                pcm, found = cut_lead(pcm)
+                if pcm is None:
+                    # nothing to make a clip of: the try is spent, the clip that was there stays
+                    print(f'      {cid}: the lead-in «{lead}» was not cut off: {found}', flush=True)
+                    best = best or (0.0, f'the lead-in was not cut off: {found}')
+                    continue
+                print(f"      {cid}: the lead-in «{lead}» {found['lead']} s, the pause after it {found['pause']} s, the clip begins at "
+                      f"{found['cut']} s; the first sound, by 10 ms from 30 ms before it: {' '.join(str(x) for x in found['onset'])} dB", flush=True)
+                encode(pcm, tmp, TRIM_END)
+            else:
+                encode(pcm, tmp)
             heard = self.transcribe(tmp)
             score = difflib.SequenceMatcher(None, norm(text), norm(heard)).ratio()
-            if best is None or score > best[0]:
-                best = (score, heard)
+            if lead and norm(heard).startswith(norm(lead)):
+                # the lead-in is still in the clip - close to the text by its letters, and wrong: no clip of this try
+                print(f'      {cid}: the lead-in «{lead}» is still heard in the clip: {heard}', flush=True)
+                tmp.unlink()
+                best = best or (0.0, f'the lead-in is still heard: {heard}')
+                continue
+            if not made or score > best[0]:
+                best, made = (score, heard), True
                 tmp.replace(out)
             else:
                 tmp.unlink()
             if score >= GOOD:
                 break
         print(f'{best[0]:.2f}  {cid}: {best[1]}', flush=True)
-        return {'text': text, 'heard': best[1], 'score': round(best[0], 3)}
+        # `made`: a clip was written by this job (a line with a lead-in may have none: every try failed its cut)
+        return {'text': text, 'heard': best[1], 'score': round(best[0], 3), 'made': made}
 
     def record(self, cid, text, style, qa):
         """Records one line and returns its check record. Never leaves a worse clip than the one it found."""
@@ -429,12 +549,19 @@ class Recorder:
         before = None if stale(cid, text, style, qa, self.audio) else (qa[cid], clip.read_bytes())
         res = self.job(cid, text, style)
         if res['score'] < GOOD and self.tries(True) > 0:
-            res = self.job(cid, text, style, strict=True)
+            again = self.job(cid, text, style, strict=True)
+            # a second job that wrote no clip (a lead-in not cut off) leaves the clip of the first, and its result
+            res = again if again.get('made', True) or not res.get('made', True) else res
+        if not res.pop('made', True):
+            # no clip was written at all: the clip and the record that were there stay as they were
+            raise RuntimeError(res['heard'])
         if before and before[0]['score'] >= res['score']:
             clip.write_bytes(before[1])
             return before[0]
         say = to_say(cid, text)
-        return {**res, **({'said': say} if say != text else {}), 'style': style, 'voice': self.voice(cid), 'model': self.model}
+        lead = lead_of(cid)
+        return {**res, **({'said': say} if say != text else {}), **({'lead': lead} if lead else {}),
+                'style': style, 'voice': self.voice(cid), 'model': self.model}
 
 
 FLAGS = ('--dry-run', '--force', '--en')
@@ -604,6 +731,7 @@ def main():
     phrases = json.loads((ROOT / 'voice' / 'phrases.json').read_text())
     check_no_placeholders(phrases)
     check_say_as(phrases)
+    check_lead_in(phrases)
     model = MODELS.get(arg('model', 'old')) or sys.exit('gen_voice: nothing was sent. --model is old or new.')
     for cid in phrases:
         voice_of(cid)
