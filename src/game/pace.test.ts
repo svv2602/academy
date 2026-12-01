@@ -99,7 +99,7 @@ describe('what is long (answers.ts)', () => {
 });
 
 describe('recordTask: a clean solve that took long (LEARN-15, the amendment of 2026-12-01)', () => {
-  it.each([[true, 'after the fast climb'], [false, 'in the fast climb']] as const)('raises no level and starts the run again, %s (%s); it stays a clean solve for the parents and the achievement', (settled) => {
+  it.each([[true, 'after the fast climb'], [false, 'in the fast climb']] as const)('raises no level and starts the run again, %s (%s); it stays a clean solve for the parents and the achievement', (settled, _when) => {
     const s = at('add', 3, settled);
     s.skills.add.streak = 1;
     recordTask(s, 'add', 0, false, LONG);
