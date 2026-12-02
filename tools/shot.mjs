@@ -603,7 +603,7 @@ try {
                 .map((e) => `${e.name.replace(location.origin, '')} ${Math.round(e.responseEnd)} ms${e.transferSize === 0 ? ' (cache or worker)' : ''}`),
             };
           }),
-          new Promise((ok) => setTimesay(() => ok('no answer from the page in 10 s'), 10000)), /* clock: log-time */
+          new Promise((ok) => setTimeout(() => ok('no answer from the page in 10 s'), 10000)), /* clock: log-time */
         ]).catch((e) => `cannot be read: ${e.message.split('\n')[0]}`);
         say(`the page: ${JSON.stringify(state)}`);
         await picture(`${name}-stuck`).catch((e) => say(`no picture: ${e.message.split('\n')[0]}`));
