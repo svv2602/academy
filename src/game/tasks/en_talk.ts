@@ -38,6 +38,12 @@ export const TALK: Readonly<Record<string, TalkPair>> = {
   fish_no: { asker: 'pip', q: 'talk_fish', about: { word: 'crab' }, right: a('ans_no_isnt', 'no'), wrong: [a('ans_yes_is', 'yes'), a('ans_cake')], level: 3 },
   sun: { asker: 'pip', q: 'talk_sun', about: { word: 'sun' }, right: a('wb_p_yellow'), wrong: [a('wb_p_blue'), a('wb_p_pink')], level: 4 },
   many_stars: { asker: 'pip', q: 'talk_stars', about: { word: 'star', n: 3 }, right: a('wb_w_three', { n: 3 }), wrong: [a('wb_w_five', { n: 5 }), a('wb_w_two', { n: 2 })], level: 4 },
+  // the grandfather's (part B, WORLD-28, plan §3.4): George asks
+  gp_how: { asker: 'grandpa', q: 'talk_how', about: null, right: a('ans_fine'), wrong: [a('ans_cake'), a('ans_five')], level: 1 },
+  gp_help: { asker: 'grandpa', q: 'talk_help', about: null, right: a('ans_yes_can', 'yes'), wrong: [a('ans_good_night'), a('ans_star')], level: 1 },
+  gp_sea: { asker: 'grandpa', q: 'talk_sea', about: { word: 'fish' }, right: a('ans_yes_do', 'yes'), wrong: [a('ans_five'), a('ans_cake')], level: 2 },
+  gp_ready: { asker: 'grandpa', q: 'talk_ready', about: null, right: a('ans_yes_am', 'yes'), wrong: [a('ans_blue'), a('ans_good_night')], level: 2 },
+  gp_cap: { asker: 'grandpa', q: 'talk_cap', about: null, right: a('ans_blue'), wrong: [a('ans_fish'), a('ans_star')], level: 3 },
 };
 export type TalkId = keyof typeof TALK;
 

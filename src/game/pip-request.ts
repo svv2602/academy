@@ -116,6 +116,8 @@ export interface PipRequestEnv {
   reward(kind: PipReward): void;
   /** The save stored. */
   persist(): void;
+  /** In the scene of the piece, after his thanks: what the world adds (his grandpa in the worlds 3-5, ./grandpa-world.ts). */
+  afterPiece?(): Promise<void>;
   /** The close button of his command while she walks; null takes it away. */
   closer(close: (() => void) | null): void;
   /** A stop point after a step (./stops.ts): the cat's break may come in here. */
@@ -219,6 +221,7 @@ export function createPipRequest(env: PipRequestEnv): PipRequest {
     if (count === 2) await env.pip('pip_mum');
     await env.pip('pip_more');
     await env.pip('pip_thanks');
+    await env.afterPiece?.();
   }
 
   async function request() {

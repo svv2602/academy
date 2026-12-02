@@ -38,6 +38,8 @@ import { CAVE_FLAG, CHEST_FLAG, ROOM_FLAG, SECRET_HOW, SWEET_SECRETS, createSwee
 import { createSweetPotion, cakeFoot } from './potion';
 import { potionItems } from '../../game/potion-item';
 import { worldPip } from '../../game/pip-world';
+import type { SpokenKey } from '../../ui/strings';
+import { worldGrandpa, type WorldGrandpa } from '../../game/grandpa-world';
 import { EN_GIVEN, EN_PLACES, PIP_PLACE, READ_PLACES, buildBigCakes } from './en-places';
 import { caveOf, createChocoCave } from './cave';
 import { createSweetRoom, roomOf } from './room';
@@ -236,7 +238,10 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
   const potion = createSweetPotion(g, scope);
   // Pip by the arch of the Great Tree (Season 2, step 3, WORLD-27, src/game/pip-world.ts): no resident, his model lazy; a
   // tap on him is his request, his commands given at EN_GIVEN; the big cakes of his command (./en-places.ts)
-  const pip = worldPip(g, PIP_PLACE, scope, EN_GIVEN);
+  // his grandpa beside him from the first piece of the worlds 3-5 (WORLD-28, src/game/grandpa-world.ts): met in the scene of that piece
+  let grandpa: WorldGrandpa | null = null;
+  const pip = worldPip(g, PIP_PLACE, scope, EN_GIVEN, undefined, { afterPiece: () => grandpa?.afterPiece() ?? Promise.resolve() });
+  grandpa = worldGrandpa(g, scope, PIP_PLACE, { pip: pip.say, cat: (key) => g.speech.line(key as SpokenKey, 'story') as Promise<void> });
   g.scene.add(buildBigCakes(g.groundY));
   // the secret places (plan sweet-secrets-2026-11-27): the cave behind the chocolate waterfall at the river's end, and
   // Imbir's room behind his house's door once ruby 2 is taken from its doorway (as the sea's hold behind the cabin)
@@ -362,6 +367,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         ...secrets.spots,
         ...npcs.map((n) => talkSpot(n, () => finished(n), () => { void dialogue.talk(n); })),
         pip.spot(),
+        grandpa.spot(),
         ...rubySpots,
         { pos: shrine, r: SHRINE_R, label: 'place', on: () => !finaleItem.done() && ready(finaleItem, all), run: () => { void restore(); } },
         hubWay.spot,
@@ -387,6 +393,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         secrets.update(dt, time, canMove);
         potion.update(dt, time, canMove);
         pip.update(dt, time, canMove);
+        grandpa.update(dt, time);
         cave.update(time);
         room.update();
         // Imbir asks her in once his door leads into the room: the first time she comes near it free
@@ -436,7 +443,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
       npcs,
       // the tour as the first world's: played without a mark, its points with the moment each is passed, its player
       // the cut-scenes' player (./story.ts): the tools skip a scene on the way (tools/sweet-grey.mjs)
-      more: { pip: pip.debug, story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SWEET_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { pip: pip.debug, grandpa: grandpa.debug, story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SWEET_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // the map as the measurements of the grey build read it (tools/sweet-grey.mjs): its stretch, zones, ways,
         // landmarks, the route, the river and its bridge
         sweetMap: { scale: SCALE, zones: ZONES, paths: PATHS, landmarks: LANDMARKS, route: ROUTE, river: RIVER, bridge: BRIDGE, ground: (x: number, z: number) => groundY(x, z) },

@@ -420,4 +420,13 @@ describe('his request in the worlds 3-5 (step 3, part B, plan §2)', () => {
     expect(panelStepsOf('sweet')).toContain(tasks(r.log)[0]);
     expect(tasks(r.log)).toHaveLength(1);
   });
+
+  it('the world adds its own after his thanks, in the scene of the piece (his grandpa in the worlds 3-5)', async () => {
+    const r = rig('sea');
+    r.env.afterPiece = async () => { r.log.push('after piece'); };
+    await tapped(r);
+    const i = r.log.indexOf('after piece');
+    expect(i).toBeGreaterThan(r.log.indexOf('pip pip_thanks'));
+    expect(r.log.filter((l) => l === 'after piece')).toHaveLength(1);
+  });
 });

@@ -41,6 +41,8 @@ import { CHEST_FLAG, SEA_SECRETS, SECRET_HOW, createSeaSecrets } from './secrets
 import { createSeaPotion, deepFoot } from './potion';
 import { potionItems } from '../../game/potion-item';
 import { worldPip } from '../../game/pip-world';
+import type { SpokenKey } from '../../ui/strings';
+import { worldGrandpa, type WorldGrandpa } from '../../game/grandpa-world';
 import { EN_GIVEN, EN_PLACES, PIP_PLACE, READ_PLACES, buildBigShells } from './en-places';
 
 /**
@@ -251,7 +253,10 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   const potion = createSeaPotion(g, scope);
   // Pip on his stone by the way in (Season 2, step 3, WORLD-27, src/game/pip-world.ts): no resident, his model lazy; a
   // tap on him is his request, his commands given at EN_GIVEN; the big shells of his command (./en-places.ts)
-  const pip = worldPip(g, PIP_PLACE, scope, EN_GIVEN);
+  // his grandpa beside him from the first piece of the worlds 3-5 (WORLD-28, src/game/grandpa-world.ts): met in the scene of that piece
+  let grandpa: WorldGrandpa | null = null;
+  const pip = worldPip(g, PIP_PLACE, scope, EN_GIVEN, undefined, { afterPiece: () => grandpa?.afterPiece() ?? Promise.resolve() });
+  grandpa = worldGrandpa(g, scope, PIP_PLACE, { pip: pip.say, cat: (key) => g.speech.line(key as SpokenKey, 'story') as Promise<void> });
   for (const shell of buildBigShells(g.groundY)) g.scene.add(shell);
   const hold = createSeaHold(g, scope, { door: new THREE.Vector3(CABIN.x, groundY(CABIN.x, CABIN.z), CABIN.z), facing: Math.atan2(CABIN.x - SHIP.x, CABIN.z - SHIP.z), open: holdOpen });
   // the creatures of no task (PLAY-11, PLAY-12): schools of fish, jellyfish, crabs, starfish; the columns of bubbles
@@ -389,6 +394,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         ...hold.spots,
         ...npcs.map((n) => talkSpot(n, () => finished(n), () => { void dialogue.talk(n); })),
         pip.spot(),
+        grandpa.spot(),
         { pos: cabin, r: CABIN_R, label: 'sea_cabin', on: () => waiting(cabinPearl), run: () => take(cabinPearl) },
         { pos: throne, r: THRONE_R, label: 'place', on: () => !finaleItem.done() && ready(finaleItem, all), run: () => { void restore(); } },
       ],
@@ -416,6 +422,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         if (canMove && !player.open && step < 1) swum += step;
         (swamFrom ??= new THREE.Vector3()).copy(hp);
         pip.update(dt, time, canMove);
+        grandpa.update(dt, time);
         lock.update(dt, canMove);
         corals.update(dt, time, canMove);
         secrets.update(dt, time, canMove);
@@ -471,6 +478,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         bubbles: () => ({ cat: waterOf(g)?.catBubble.visible === true }),
         // Pip (Season 2, src/game/pip-world.ts): shown, his mark, the step of his request, the pieces; start() taps him
         pip: pip.debug,
+        grandpa: grandpa.debug,
         // the gate as the solved shell lock leaves it - its doors sunk into the floor (tools/sea-grey.mjs looks at the throne so)
         openGate: () => lock.opened(true),
         // the throne's lid as the finale leaves it (the pictures of the landmarks)

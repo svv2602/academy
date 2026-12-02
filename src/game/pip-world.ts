@@ -38,6 +38,8 @@ export interface WorldPip {
   spot(run?: () => void, done?: () => boolean): Spot;
   /** He says hello in English, a wave of his wings (a tap on him while no request of his waits). */
   hello(): void;
+  /** He says a line of his in English (its bubble with the translation), a clip of his figure with it. */
+  say(id: string): Promise<void>;
   /**
    * Every frame: he turns to her, his clips go on, the mark of his request; English turned off meanwhile - he is gone.
    * `canMove`: she walks by herself (the frame's snapshot) - his command counts her walk only then.
@@ -62,7 +64,7 @@ export interface PipDebug {
 }
 
 export function worldPip(g: Game, place: PipPlace, scope: WorldScope, given?: { readonly x: number; readonly z: number },
-  post?: { readonly x: number; readonly z: number }): WorldPip {
+  post?: { readonly x: number; readonly z: number }, more: { afterPiece?: () => Promise<void> } = {}): WorldPip {
   let figure: PipFigure | null = null, gone = false;
   scope.own(() => { gone = true; figure?.dispose(); figure = null; });
   if (pipShown(g.save)) {
@@ -80,17 +82,22 @@ export function worldPip(g: Game, place: PipPlace, scope: WorldScope, given?: { 
   const places = g.world.enPlaces;
   // the close button of his command, given back if a scene meanwhile (a resident's task) took it away
   let closeGo: (() => void) | null = null;
-  const request = given && places?.length ? createPipRequest(pipRequestEnv(g, scope, () => figure, places, given, post, (c) => {
+  const request = given && places?.length ? createPipRequest(pipRequestEnv(g, scope, () => figure, places, given, post, more, (c) => {
     closeGo = c;
     if (c) showClose(c); else if (!g.busy) hideAnswers();
   })) : null;
   // a world left while she walks to his command: it is taken back, nothing of it stays
   scope.own(() => request?.drop());
   const run = () => { if (figure && !g.busy) request ? request.tap() : hello(); };
+  const say = async (id: string) => {
+    if (figure?.actor.has('Talk')) figure.actor.once('Talk', 'Idle');
+    await Promise.all([g.speech.english(id, PIP_FACE), scope.wait(readMs(EN.get(id)?.text ?? ''))]);
+  };
   const sparks = new THREE.Vector3();
   return {
     figure: () => figure,
     hello,
+    say,
     spot: (tap = run, done = () => !request || !requestWaits(g.save, g.worldId)) => ({
       pos, r: 2.4, label: 'talk', on: () => figure !== null && figure.actor.root.visible, run: tap,
       talker: { done, top: () => 1 },
@@ -130,7 +137,8 @@ export function worldPip(g: Game, place: PipPlace, scope: WorldScope, given?: { 
 
 /** His request's doings in the game: scenes on a stage of his own, the panel through the planner, his voice and the cat's. */
 function pipRequestEnv(g: Game, scope: WorldScope, figure: () => PipFigure | null, places: PipRequestEnv['places'],
-  given: PipRequestEnv['given'], post: { readonly x: number; readonly z: number } | undefined, closer: PipRequestEnv['closer']): PipRequestEnv {
+  given: PipRequestEnv['given'], post: { readonly x: number; readonly z: number } | undefined, more: { afterPiece?: () => Promise<void> },
+  closer: PipRequestEnv['closer']): PipRequestEnv {
   const stage = createStage(g, () => {});
   const at = () => g.above(g.hero.root.position, 1.4);
   /** His line in English for long enough to read it, a clip of his figure with it. */
@@ -175,6 +183,7 @@ function pipRequestEnv(g: Game, scope: WorldScope, figure: () => PipFigure | nul
     cat: (key) => g.speech.line(key, 'story') as Promise<void>,
     reward: (kind) => { if (kind === 'step') g.addStars(3, at()); else g.addStars(1, at()); },
     persist: () => g.persist(),
+    afterPiece: more.afterPiece,
     closer,
     stop: () => stopPoint('task'),
   };

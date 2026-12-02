@@ -16,7 +16,9 @@
  * a new model gets a new cache (tools/vite-worlds.mjs `pipRevision` tells why), and the older ones are dropped.
  */
 import { mayDownload } from '../core/worldcache';
-import { rig, type Rig } from '../core/assets';
+import type * as THREE from 'three';
+import { rig, staticGeo, type Rig } from '../core/assets';
+import { AIRSHIP, AIRSHIP_MODEL, GRANDPA_HEIGHT, GRANDPA_MODEL } from './grandpa-figure';
 import { PIP_HEIGHT, PIP_MODEL } from './pip';
 
 /**
@@ -69,8 +71,12 @@ export interface PipSave { english: boolean; worlds: Readonly<Record<string, { r
 export const pipPrefetchDue = (save: PipSave) => save.english !== false && save.worlds.fairy?.final === true;
 
 export interface PipLoader {
-  /** His model, or null - no network and not in the cache, a failure, longer than `loadMs`. Never rejects. */
+  /**
+   * His model, or null - no network and not in the cache, a failure, longer than `loadMs`. Never rejects. `make`: another
+   * thing of his folder made once its files are at hand (his grandpa and the airship) instead of his model.
+   */
   load(): Promise<Rig | null>;
+  load<T>(make: () => Promise<T>): Promise<T | null>;
   /**
    * Brings his files into the cache in the background when `pipPrefetchDue(save)`: once per page - a second call while
    * it runs, or after it brought them, does nothing new. A download that did not finish (no network, the data saver, a
@@ -128,7 +134,7 @@ export function createPipLoader(env: () => PipEnv = pageEnv): PipLoader {
     return mine;
   }
 
-  async function load(): Promise<Rig | null> {
+  async function load<T>(make?: () => Promise<T>): Promise<T | Rig | null> {
     let x: PipEnv;
     try { x = get(); } catch { return null; }
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -137,7 +143,7 @@ export function createPipLoader(env: () => PipEnv = pageEnv): PipLoader {
       // Without Cache Storage there is nothing to look in: online the load asks the network itself, offline not at all.
       const ready = x.caches ? await ensure() : x.online();
       if (!ready) return null;
-      try { return await x.rig(); } catch { return null; }
+      try { return await (make ? make() : x.rig()); } catch { return null; }
     })().catch(() => null);
     try { return await Promise.race([attempt, late]); } finally { clearTimeout(timer); }
   }
@@ -153,7 +159,7 @@ export function createPipLoader(env: () => PipEnv = pageEnv): PipLoader {
     } catch { return Promise.resolve(false); }
   }
 
-  return { load, prefetch };
+  return { load: load as PipLoader['load'], prefetch };
 }
 
 let page: PipLoader | null = null;
@@ -161,5 +167,11 @@ const loader = () => (page ??= createPipLoader());
 
 /** His model for the hub (src/worlds/hub/index.ts), or null: never rejects, never holds the hub past PIP_LOAD_MS. */
 export const loadPip = (): Promise<Rig | null> => loader().load();
+/**
+ * His grandpa's model and the airship's hull (Season 2, step 3, WORLD-28; ./grandpa-figure.ts), of the same lazy folder
+ * and cache as his own; null as for him.
+ */
+export const loadGrandpa = (): Promise<{ rig: Rig; hull: THREE.BufferGeometry } | null> =>
+  loader().load(async () => ({ rig: await rig(GRANDPA_MODEL, GRANDPA_HEIGHT, true), hull: await staticGeo(AIRSHIP_MODEL, AIRSHIP.hullH) }));
 /** His files into the cache in the background once they may be needed (src/main.ts); never rejects. */
 export const prefetchPip = (save: PipSave): Promise<boolean> => loader().prefetch(save);
