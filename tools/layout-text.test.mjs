@@ -28,9 +28,29 @@ afterAll(async () => { await browser?.close(); });
 async function findings(css, family, html) {
   await page.setContent(`<style>${css} body{margin:0;font-family:${family}} button{border:0;padding:0;box-sizing:border-box;display:block;
     position:absolute;left:100px;top:100px;overflow:visible;font:inherit} </style>${html}`);
-  await page.evaluate(() => document.fonts.ready);
+  // every face the page declares loaded first (fonts.ready alone can settle before a face is even asked for), and the
+  // text of every button drawable in its own font - else the measure would be of a fallback and prove nothing
+  const notDrawn = await page.evaluate(async () => {
+    await Promise.all([...document.fonts].map((f) => f.load().catch(() => {})));
+    await document.fonts.ready;
+    const bad = [...document.fonts].filter((f) => f.status !== 'loaded').map((f) => `${f.family} ${f.weight}: ${f.status}`);
+    for (const b of document.querySelectorAll('button')) {
+      const cs = getComputedStyle(b);
+      if (!document.fonts.check(`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, b.textContent)) bad.push(`"${b.textContent}" not in ${cs.fontFamily}`);
+    }
+    return bad;
+  });
+  if (notDrawn.length) throw new Error(`the font of the test did not load: ${notDrawn.join('; ')}`);
   return page.evaluate(textOverButtons, {});
 }
+
+/** The glyphs of a text against the line box, as the page measures them (for the message of a failed expectation). */
+const metrics = (text, size) => page.evaluate(([text, size]) => {
+  const b = document.querySelector('button'), c = document.createElement('canvas').getContext('2d'), cs = getComputedStyle(b);
+  c.font = `${cs.fontStyle} ${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+  const m = c.measureText(text);
+  return { text, font: c.font, fontAscent: m.fontBoundingBoxAscent, fontDescent: m.fontBoundingBoxDescent, ascent: m.actualBoundingBoxAscent, descent: m.actualBoundingBoxDescent };
+}, [text, size]);
 
 const fonts = [['Nunito', () => ({ css: face('Nunito', NUNITO, '200 1000', 'font/woff2'), family: '"Nunito"' })]];
 const linuxDejaVu = process.platform === 'linux';
@@ -73,12 +93,14 @@ describe.each(fonts)('labels and buttons in %s', (_, font) => {
     expect(breve).toHaveLength(1);
     expect(breve[0]).toMatch(/^#b: its label "ЙЇ" does not fit/);
     // a button exactly the font's size high, the line centred in it: the letters of a size fit, the tail and the breve
-    // go out by themselves (a window of the font's size around the line would let them pass)
-    const tight = await draw('<button id="b" style="width:200px;height:60px;font-size:60px;line-height:60px">у</button>');
-    expect(tight).toHaveLength(1);
-    const cap = await draw('<button id="b" style="width:200px;height:60px;font-size:60px;line-height:60px">Й</button>');
-    expect(cap).toHaveLength(1);
-    expect(await draw('<button id="b" style="width:200px;height:60px;font-size:60px;line-height:60px">ао</button>')).toEqual([]);
+    // go out by themselves (a window of the font's size around the line would let them pass). The tail of у in Nunito
+    // goes below that window by 0.016 of the size only (its glyph: 0.186 below the baseline, the window 0.171) - so a
+    // size of 300 px, for 4.8 px out, not one that the hinting of a machine might take back
+    const tight = await draw('<button id="b" style="width:400px;height:300px;font-size:300px;line-height:300px">у</button>');
+    expect(tight, JSON.stringify(await metrics('у', 300))).toHaveLength(1);
+    const cap = await draw('<button id="b" style="width:300px;height:120px;font-size:120px;line-height:120px">Й</button>');
+    expect(cap, JSON.stringify(await metrics('Й', 120))).toHaveLength(1);
+    expect(await draw('<button id="b" style="width:300px;height:120px;font-size:120px;line-height:120px">ао</button>')).toEqual([]);
     // the same words in their place fit
     expect(await draw('<button id="b" style="width:200px;height:60px;font-size:40px;line-height:60px">ау ЙЇ</button>')).toEqual([]);
   });
