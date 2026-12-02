@@ -985,3 +985,9 @@
 - **Пишет:** `src/game/{collections,daily-find,regrow,findshop,board-finds,cauldron,dialogue,collect-items}.ts`,
   `src/ui/{finds,shop,book,cauldron}.ts`, `src/ui/{finds,cauldron}.css`, `src/ui/strings.ts` (общий — по порядку
   ведущей), `tools/{shot,worlds}.mjs`, голос. **Зависит от:** PLAY-25, PLAY-26, PLAY-40, LEARN-32.
+- **Состояние на 2026-12-02:** выполнено, в `dev` с `2a4366b` (2026-12-01), в `main` ещё нет, на S22 не проверено. Уровни
+  видов, цены 5 / 10 / 20 ⭐, особые находки в особый день, пять сильных рецептов ×3 (вкладки котла, страница книги «📜×3»),
+  капля росы, искры арки и ряд силуэтов в книге; обмен 3 → 1 и слова Пипа — отдельные заявки (в `dev` 2026-12-01). Голос —
+  семь строк uk (`special_hi`, `special_got`, `special_where`, `npc_rare`, `cauldron_three`, `cauldron_dew`, `board_dew`),
+  приняты заказчиком на слух 2026-12-01. Под `?debug` особые дни придержаны, пока сценарий не отпустит их
+  (`__game.collect.special.release()`), — проход не зависит от даты.
