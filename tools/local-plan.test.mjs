@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PIECES } from './e2e-saves.mjs';
-import { LOCAL_WORLDS, changedLocally, lanesOf, localOwner, localPlan, partsOf } from './local-plan.mjs';
+import { HINTS, advise, isLayout, LOCAL_WORLDS, changedLocally, lanesOf, localOwner, localPlan, partsOf } from './local-plan.mjs';
 import { WORLDS } from './world-pieces.mjs';
 import { BUDGET_WORLDS, GREY_PARTS, NO_PROBE_PARTS, PARTS } from './worlds.mjs';
 
@@ -215,8 +215,62 @@ describe('tools/e2e.mjs and the local plan', () => {
   });
 
   it('--changed plays the phone size unless a size is asked for, and ends at once when there is nothing to play', () => {
-    expect(src).toContain("  if (!opts.oneMode && !opts.allSizes) opts.modes = ['mobile'];\n");
+    expect(src).toContain("  if (!opts.oneMode && !opts.allSizes) opts.modes = plan.allSizes ? [...ALL_MODES] : ['mobile'];\n");
     expect(src).toContain('  if (plan.nothing) process.exit(changed.files && !plan.shared.length ? 0 : 2);\n');
     expect(src).toContain("(opts.only.length ? opts.only : plan ? [] : [''])");
+  });
+});
+
+// ---- the layout in every size, and a command advised for a shared file (2026-12-02) ----
+describe('tools/local-plan.mjs: styles and markup in every size, and what to play before a claim for a shared file', () => {
+  const root2 = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+  it('styles and markup: the CSS of src/, index.html, the code of src/ui/ (not its unit tests)', () => {
+    for (const f of ['src/style.css', 'src/ui/trade.css', 'src/game/taskviews/cpa.css', 'index.html', 'src/ui/ui.ts', 'src/ui/finds.ts']) expect(isLayout(f), f).toBe(true);
+    for (const f of ['src/ui/ui.test.ts', 'src/game/trade.ts', 'tools/shot.mjs', 'public/style.css', 'docs/x.css']) expect(isLayout(f), f).toBe(false);
+  });
+
+  it('with styles or markup changed the plan says so and asks for every size; without, the phone size as before', () => {
+    const layout = localPlan(['src/style.css'], ['tasks2']);
+    expect(layout).toMatchObject({ groups: ['tasks2'], allSizes: true });
+    expect(layout.lines.join('\n')).toContain('styles or markup changed (src/style.css): the pieces are played in all four sizes');
+    expect(localPlan(['src/game/trade.ts'], ['tasks2']).allSizes).toBe(false);
+    // the pieces are still never made up: styles alone and no --only - nothing is played, and the run asks for them
+    expect(localPlan(['src/style.css']).groups).toEqual([]);
+  });
+
+  it('every row of HINTS names files that are there, pieces and parts that are played, and says why', () => {
+    for (const h of HINTS) {
+      expect(h.why, JSON.stringify(h.files)).toBeTruthy();
+      for (const f of h.files) expect(existsSync(join(root2, f)), f).toBe(true);
+      for (const p of h.only ?? []) expect(PIECES, p).toContain(p);
+      for (const p of h.parts ?? []) expect(PARTS, p).toContain(p);
+      expect((h.only ?? []).length + (h.parts ?? []).length, h.why).toBeGreaterThan(0);
+      // a file of a world is no shared file: it is played by its world, not advised
+      for (const f of h.files) expect(localOwner(f), f).toBe('shared');
+    }
+  });
+
+  it('the three red gates of 2026-12-01: each gets one command that would have caught it before the claim', () => {
+    // «Підкажи» on a phone held upright: the panel of a task and the shared style
+    const help = localPlan(['src/game/taskviews/panel.ts', 'src/style.css']);
+    expect(help.advice.command).toBe('npm run e2e -- --only tasks2 --all-sizes');
+    // the pack of the logic tasks in the cache of the worlds
+    const pack = localPlan(['tools/world-files.mjs', 'vite.config.ts', 'src/game/pack-load.ts']);
+    expect(pack.advice.command).toBe('npm run e2e -- --worlds walk,cache');
+    // «↻» over «Закрити» in the parents' section
+    const reset = localPlan(['src/ui/ui.ts', 'src/style.css', 'src/core/update.ts']);
+    expect(reset.advice.command).toBe('npm run e2e -- --only finale,shop --all-sizes --worlds cache,transition');
+    for (const p of [help, pack, reset]) expect(p.lines.join('\n')).toContain(`CI plays everything; before the claim I advise (`);
+  });
+
+  it('the advice is printed, not played; a model brings its own second command; no row - no advice', () => {
+    const models = localPlan(['public/models/nature/tree.glb'], ['shop']);
+    expect(models.groups).toEqual(['shop']);
+    expect(models.advice.command).toBe('npm run e2e -- --only world1,world2,finale,shop,collect');
+    expect(models.lines).toContain('and after a model was added or removed: npm run e2e -- --update-models');
+    expect(localPlan(['src/core/save.ts']).advice).toBeNull();
+    expect(advise(['src/core/save.ts'])).toBeNull();
+    expect(localPlan(['src/core/save.ts']).lines.join('\n')).not.toContain('I advise');
   });
 });

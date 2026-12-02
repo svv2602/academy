@@ -93,11 +93,14 @@ pieces. Without --only: the whole world, as always.
 The step "worlds" takes about an hour on one machine, so a piece asked for alone does not bring it: with --only it is
 played only when asked for (--worlds, --changed). Without --only every part is played, as always.
 
---changed: play what the files of this copy name, in the mobile size (or the sizes asked for). The files are the ones
+--changed: play what the files of this copy name, in the mobile size (or the sizes asked for; in all four when styles
+or markup changed - src/**/*.css, index.html, the code of src/ui/). The files are the ones
 that differ from origin/dev: committed on the branch, changed and not committed, new. tools/local-plan.mjs chooses by
 them: documents - nothing; the own files of a world - the pieces of the first world, or the parts of tools/worlds.mjs
 that play that world; a shared file names nothing by itself - its pieces are named with --only, and the rest it can
-break is played by CI at the gate. Nothing playable changed: the run says so and ends with 0; only shared files and no
+break is played by CI at the gate; for a shared file of tools/local-plan.mjs HINTS (the parents' section, the caches of
+the worlds and the packs, the update, the panels of the tasks, the models) it prints one command advised before the
+claim - printed, not played. Nothing playable changed: the run says so and ends with 0; only shared files and no
 --only: it ends with 2 and asks for the pieces.
 
 --combine <folder>: build nothing, play nothing. The folder holds what walkthroughs of all four sizes left behind
@@ -256,7 +259,9 @@ if (opts.changed) {
   for (const line of plan.lines) console.log(`[e2e] --changed: ${line}`);
   // Nothing to play is an answer when nothing playable changed, and a mistake when the choice is still to be made.
   if (plan.nothing) process.exit(changed.files && !plan.shared.length ? 0 : 2);
-  if (!opts.oneMode && !opts.allSizes) opts.modes = ['mobile'];
+  // styles or markup: every size (a size asked for with --mode stays, and is said to be one of four)
+  if (!opts.oneMode && !opts.allSizes) opts.modes = plan.allSizes ? [...ALL_MODES] : ['mobile'];
+  if (opts.oneMode && plan.allSizes) console.log(`[e2e] --changed: styles or markup changed, but --mode ${opts.modes[0]} plays one size of the four`);
   opts.only = plan.groups;
 }
 // The parts of tools/worlds.mjs the step "worlds" plays, and why none when none: named (--worlds), chosen by the files

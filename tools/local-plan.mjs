@@ -5,7 +5,9 @@
 // choice is narrower: only what the files name by themselves.
 //   documents (docs/**, *.md, .claude/**)   nothing
 //   the own files of a world                the pieces or the parts that play that world (LOCAL_WORLDS)
-//   any other file - a shared one           nothing by itself: its pieces are named by hand (--only), the rest is CI's
+//   any other file - a shared one           nothing by itself: its pieces are named by hand (--only), the rest is CI's;
+//                                           a shared file of HINTS has a command advised for it, printed, not played
+//   styles or markup (LAYOUT)               the pieces named are played in all four sizes, not the phone's alone
 // A part left out here is not a part that passed: the summary of the run says what was left to CI.
 // Plain data and pure functions, the question to git apart (changedLocally).
 import { PIECES } from './e2e-saves.mjs';
@@ -41,6 +43,47 @@ export function localOwner(path, worlds = LOCAL_WORLDS) {
 const inOrder = (all, chosen) => all.filter((x) => chosen.includes(x));
 
 /**
+ * Styles and markup: a change of them breaks the layout of one size and not of another (2026-12-01: «Підкажи» on a
+ * phone held upright, «↻» over «Закрити» in the parents' section), so the pieces of such a run are played in all
+ * four sizes. The markup is what the code of src/ui/ builds.
+ */
+export const isLayout = (path) => /^src\/.*\.css$/.test(path) || path === 'index.html' || /^src\/ui\/.*\.ts$/.test(path) && !/\.test\.ts$/.test(path);
+
+/**
+ * What to play before a claim for a shared file (the gate plays everything; this is the part of it a change of the
+ * file is known to break), learnt from the red gates and the claims of 2026-12-01..02. `files` - paths or folders
+ * (ending with "/"); `only` - pieces; `allSizes` - every size; `parts` - parts of tools/worlds.mjs; `note` - a command
+ * of its own (it cannot go with the others). Advice only: printed by --changed as one command, never played by itself.
+ */
+export const HINTS = [
+  { files: ['src/ui/ui.ts', 'src/ui/parents-s2.css', 'src/s2/strings-parents.ts'], why: 'the parents\' section', only: ['finale'], allSizes: true },
+  { files: ['vite.config.ts', 'tools/world-files.mjs', 'tools/vite-worlds.mjs', 'src/core/worldcache.ts', 'src/game/pack.ts', 'src/game/pack-load.ts'], why: 'the list and the caches of the worlds and the packs', parts: ['cache', 'walk'] },
+  { files: ['src/core/update.ts', 'tools/update.mjs', 'tools/failures.mjs'], why: 'the update of the game and its failure screens (the steps "update" and "failure screens" go with the mobile size of shop)', only: ['shop'], parts: ['cache', 'transition'] },
+  { files: ['src/game/taskviews/'], why: 'the panels of the tasks', only: ['tasks2'], allSizes: true },
+  { files: ['models-src/', 'public/models/'], why: 'the models', only: ['world1', 'world2', 'finale', 'collect'], note: 'after a model was added or removed: npm run e2e -- --update-models' },
+];
+/** The rows of HINTS a file falls under. */
+const hintsOf = (path) => HINTS.filter((h) => h.files.some((f) => (f.endsWith('/') ? path.startsWith(f) : path === f)));
+
+/**
+ * The command advised before a claim for the shared files `shared` (HINTS), with the pieces named by hand `only`:
+ * { command, notes, why } - or null when no row of HINTS names one of them.
+ */
+export function advise(shared, only = []) {
+  const rows = [...new Set(shared.flatMap(hintsOf))];
+  if (!rows.length) return null;
+  const pieces = inOrder(PIECES, [...only, ...rows.flatMap((h) => h.only ?? [])]);
+  const parts = inOrder(PARTS, rows.flatMap((h) => h.parts ?? []));
+  const all = rows.some((h) => h.allSizes) || shared.some(isLayout);
+  const args = [pieces.length && `--only ${pieces.join(',')}`, all && '--all-sizes', parts.length && `--worlds ${parts.join(',')}`].filter(Boolean);
+  return {
+    command: `npm run e2e -- ${args.join(' ')}`,
+    notes: [...new Set(rows.map((h) => h.note).filter(Boolean))],
+    why: rows.map((h) => h.why).join('; '),
+  };
+}
+
+/**
  * The plan of a local run for the changed `files` (paths from the root of the repository) and the pieces named by
  * hand (`only`). Returns { groups, parts, worlds, shared, docs, nothing, lines }:
  *   groups  - the pieces of the first world to play, in the order of PIECES: the named ones and, when a file of the
@@ -52,7 +95,7 @@ const inOrder = (all, chosen) => all.filter((x) => chosen.includes(x));
  * A list that is not known (not an array) cannot be chosen by: `nothing` says so, and nothing is played.
  */
 export function localPlan(files, only = [], worlds = LOCAL_WORLDS) {
-  const empty = (nothing) => ({ groups: [], parts: [], worlds: [], shared: [], docs: [], nothing, lines: [`nothing is played: ${nothing}`] });
+  const empty = (nothing) => ({ groups: [], parts: [], worlds: [], shared: [], docs: [], nothing, lines: [`nothing is played: ${nothing}`], allSizes: false, advice: null });
   if (!Array.isArray(files) || files.some((f) => typeof f !== 'string' || !f)) return empty('the changed files are not known');
   const owned = files.map((path) => ({ path, owner: localOwner(path, worlds) }));
   const shared = owned.filter((f) => f.owner === SHARED).map((f) => f.path);
@@ -67,8 +110,15 @@ export function localPlan(files, only = [], worlds = LOCAL_WORLDS) {
     lines.push(`the world ${id}: ${n} file(s) changed - ${[w.groups.length ? `its pieces (${w.groups.join(', ')})` : '', w.parts.length ? `its parts of tools/worlds.mjs (${w.parts.join(', ')})` : ''].filter(Boolean).join(' and ')}`);
   }
   if (only.length) lines.push(`named by hand (--only): ${only.join(', ')}`);
+  const layout = files.filter(isLayout);
+  if (layout.length) lines.push(`styles or markup changed (${layout.slice(0, 3).join(', ')}${layout.length > 3 ? `, ... ${layout.length - 3} more` : ''}): the pieces are played in all four sizes - the layout of one size breaks apart from the others`);
+  const advice = advise(shared, only);
   if (shared.length) {
     lines.push(`shared files: ${shared.length} changed (${shared.slice(0, 5).join(', ')}${shared.length > 5 ? `, ... ${shared.length - 5} more` : ''}) - they name no piece by themselves${only.length ? '' : ': name the pieces with --only'}; everything else they can break is played by CI at the gate`);
+    if (advice) {
+      lines.push(`CI plays everything; before the claim I advise (${advice.why}): ${advice.command}`);
+      for (const n of advice.notes) lines.push(`and ${n}`);
+    }
   }
   if (docs.length) lines.push(`documents: ${docs.length} changed - nothing is played for them`);
   let nothing = '';
@@ -78,7 +128,7 @@ export function localPlan(files, only = [], worlds = LOCAL_WORLDS) {
         : 'only documents changed';
     lines.push(`nothing is played: ${nothing}`);
   }
-  return { groups: [...groups, ...extra], parts, worlds: ids, shared, docs, nothing, lines };
+  return { groups: [...groups, ...extra], parts, worlds: ids, shared, docs, nothing, lines, allSizes: layout.length > 0, advice };
 }
 
 /**
