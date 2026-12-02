@@ -9655,9 +9655,9 @@
  },
  "goal_secret": {
   "text": "Знайдімо таємне місце!",
-  "heard": "Знайдзіма таемнае месца!",
-  "score": 0.773,
-  "style": "joy",
+  "heard": "Знайдімо таємне місце.",
+  "score": 1.0,
+  "style": "warm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
  },

@@ -2151,8 +2151,8 @@
  },
  "public/voice/goal_secret.mp3": {
   "lufs": -18.03,
-  "tp": -4.42,
-  "sha256": "362258c5874c2d968d4aab2cde44d54f447f736681e96d807a8c6180499847c4"
+  "tp": -2.34,
+  "sha256": "0a0601a2a50483fd8329b0e6a070ac4421b3cb2df5f6116c8564a234e43073ed"
  },
  "public/voice/goal_star.mp3": {
   "lufs": -18.05,
