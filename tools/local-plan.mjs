@@ -78,7 +78,7 @@ export function blockTexts(src) {
   return out;
 }
 /** A word of a file's name that names more blocks than this is too common to tell anything ("stars", "game"). */
-export const MAYBE_MOST = 3;
+export const MAYBE_MOST = 4;
 /**
  * A guess for a changed file of the game's code (src/game/**, not a test): the blocks of the walkthrough whose name
  * holds a word of the file's name, or whose text does (a word of 4 letters or more, naming at most MAYBE_MOST blocks),

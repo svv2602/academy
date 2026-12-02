@@ -1549,6 +1549,47 @@ async function hubScenarios({ url, shots, fail: report }) {
         }
         told.push(`the cauldron with every world and every find: no scrolling, every button whole - ${seen.join(', ')}`);
       }
+      // the recipe of the day (LEARN-39, src/game/recipe-day.ts): finds for the jumping potion in the stash - the card offers
+      // it by its button; the button closes the card and gives the recipe as a task to read, asked by the cat; solved, it is
+      // brewed for real - the stash loses exactly the recipe, the stock gains the potion, 3 stars, the day marked - and the
+      // card has no button any more that day. The stash, the day and the stock put back after.
+      {
+        const failDay = (what) => fail(`the recipe of the day: ${what}`);
+        const was = await p.g(() => ({ stash: { ...(__game.save.stash ?? {}) }, day: __game.save.recipeDay ?? null, jump: __game.save.supplies?.jump ?? 0 }));
+        await p.g(() => { __game.save.stash = { acorn: 2, feather: 1 }; delete __game.save.recipeDay; if (__game.save.supplies) __game.save.supplies.jump = 0; });
+        try {
+          const pot = await p.g(() => __game.hub.cauldron());
+          await p.g(([x, z]) => { const g = __game; g.teleport(x, z + 1.6); g.hero.heading = Math.PI; g.hero.root.rotation.y = Math.PI; g.cam.yaw = 0; }, [pot.x, pot.z]);
+          await p.gameSeconds(1);
+          await p.page.locator('#btnAct').click({ force: true });
+          await p.page.locator('#cauldron .cd-recipe').first().waitFor({ timeout: 10000 }).catch(() => failDay('the cauldron did not open'));
+          const offered = await p.g(() => document.querySelector('#cauldron .cd-day')?.dataset.day ?? null);
+          if (offered !== 'jump') failDay(`the card offers ${offered}, not the jumping potion`);
+          await p.shot('hub-cauldron-day.png');
+          const before = await p.g(() => __game.save.stars);
+          await p.page.locator('#cauldron .cd-day').click({ force: true });
+          await p.page.locator('#task:not(.hidden) .recipe-card').waitFor({ timeout: 15000 }).catch(() => failDay('the task did not open'));
+          const lines = await p.g(() => [...document.querySelectorAll('#taskStage .recipe-line')].map((l) => l.textContent));
+          if (lines.length !== 2 || !lines.every((l) => /^(Спочатку|Потім) — /.test(l))) failDay(`the recipe reads ${JSON.stringify(lines)}`);
+          await p.shot('hub-recipe.png');
+          await p.g(() => __game.cheat());
+          await p.gameSeconds(3);
+          const after = await p.g(() => ({ stash: { ...(__game.save.stash ?? {}) }, jump: __game.save.supplies?.jump ?? 0, stars: __game.save.stars, day: __game.save.recipeDay ?? null,
+            open: !document.getElementById('task').classList.contains('hidden') }));
+          if (after.open) failDay('solved, the panel stays open');
+          if ((after.stash.acorn ?? 0) !== 0 || (after.stash.feather ?? 0) !== 0) failDay(`the stash after brewing ${JSON.stringify(after.stash)}`);
+          if (after.jump !== 1 || after.stars < before + 3 || !after.day) failDay(`brewed: ${JSON.stringify(after)}, stars ${before} before`);
+          await p.page.locator('#btnAct').click({ force: true });
+          await p.page.locator('#cauldron .cd-recipe').first().waitFor({ timeout: 10000 }).catch(() => failDay('the cauldron did not open again'));
+          if (await p.g(() => !!document.querySelector('#cauldron .cd-day'))) failDay('brewed today, the card offers it again');
+          await p.page.locator('#cauldronClose').click({ force: true });
+          told.push(`the recipe of the day: offered (jump), read in two steps, solved - brewed for real (the stash spent, the potion in the stock, ${after.stars - before} stars), not offered again that day`);
+        } finally {
+          await p.page.locator('#cauldronClose').click({ force: true, timeout: 2000 }).catch(() => {});
+          await p.g((x) => { __game.save.stash = x.stash; if (x.day) __game.save.recipeDay = x.day; else delete __game.save.recipeDay; if (__game.save.supplies) __game.save.supplies.jump = x.jump; }, was);
+          await p.gameSeconds(0.5);
+        }
+      }
       // the garden behind the Tree (part C3 of the cauldron, src/game/garden.ts): a ripe bed of the fairies with two fruits
       // left, picked by the action button into the stash; the last one sows it again that day
       {

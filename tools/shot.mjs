@@ -5263,6 +5263,66 @@ try {
         });
         console.log(`signpost: ${told.join('; ')}`);
       }
+      // ---- the scrolls of the day (PLAY-42, src/game/scrolls.ts): in the forest, Pip met, the stars let go on a day of their
+      // own. A scroll lies where no star is; by it the action button says «Сувій». Read on level 2 - the panel of "read it
+      // to the guest" in the look of a scroll, asked by the scroll's question; solved - 3 stars, gone for the day. On level
+      // 4 (another day) - a signpost by the scroll, its card the scroll's words in place of the picture; closed with the
+      // cross - nothing given, the scroll waits. The stars held again, the day and the level put back after.
+      if (has('scroll')) {
+        const fail = (what) => { throw new Error(`scroll: ${what}`); };
+        const told = [];
+        const was = await g(() => ({ read: __game.save.fixed.read ?? 0 }));
+        await holdAchDuring(async () => {
+          try {
+            if (!(await g(() => __game.save.pip.met))) fail('Pip is not met: no scroll lies anywhere');
+            if ((await g(() => __game.world)) !== 'forest') fail(`not in the forest but in ${await g(() => __game.world)}`);
+            const near = async (sc) => {
+              await g(([x, z]) => { __game.teleport(x, z + 1.2); __game.hero.heading = Math.PI; __game.hero.root.rotation.y = Math.PI; __game.cam.yaw = 0; }, [sc.x, sc.z]);
+              await framesDrawn(2); await cameraRests(10);
+            };
+            await g(() => { __game.save.fixed.read = 2; __game.mystery.day('2030-02-01'); __game.mystery.release(); });
+            if (!(await gameUntil(() => __game.mystery.scrolls.length > 0, null, 5))) fail('no scroll of the day');
+            const day1 = await g(() => ({ scrolls: __game.mystery.scrolls, stars: __game.mystery.today.map((s) => [s.pos.x, s.pos.z]) }));
+            for (const sc of day1.scrolls) if (day1.stars.some(([x, z]) => Math.hypot(x - sc.x, z - sc.z) < 0.5)) fail(`a scroll lies at a star: ${JSON.stringify(sc)}`);
+            const sc = day1.scrolls[0];
+            await near(sc);
+            if (!(await gameUntil(() => document.getElementById('btnAct')?.textContent === 'Сувій', null, 5))) fail(`by the scroll the action button says "${await g(() => document.getElementById('btnAct')?.textContent)}"`);
+            const stars0 = await g(() => __game.save.stars);
+            await act();      // the action button pulses: never "stable" for a tap of its own
+            await page.locator('#task:not(.hidden) .tell-scroll').waitFor({ timeout: 20000 }).catch(() => fail('level 2: the panel of the scroll did not open'));
+            if (!(await gameUntil(() => __game.line === 'q_scroll', null, 15))) fail(`level 2: the cat did not ask the scroll's question (the line is ${await g(() => __game.line)})`);
+            await calm();
+            await shot('scroll-panel');
+            await g(() => __game.cheat());
+            if (!(await gameUntil(() => !__game.busy && document.getElementById('task').classList.contains('hidden'), null, 20))) fail('level 2: solved, the panel or the scene stays');
+            const after = await g(() => ({ stars: __game.save.stars, left: __game.mystery.scrolls.map((x) => x.id), found: __game.save.worlds.forest?.scrolls?.found ?? [] }));
+            if (after.stars < stars0 + 3 || after.left.includes(sc.id) || !after.found.includes(sc.id)) fail(`level 2: solved, ${JSON.stringify(after)}, ${stars0} stars before`);
+            told.push(`level 2: by the scroll «Сувій», read on the panel, asked q_scroll, found - ${after.stars - stars0} stars, gone for the day`);
+            // level 4, another day: a signpost by the scroll with its words
+            await g(() => { __game.save.fixed.read = 4; __game.mystery.day('2030-02-02'); });
+            if (!(await gameUntil(() => __game.mystery.scrolls.length > 0, null, 5))) fail('no scroll of the second day');
+            const sc2 = (await g(() => __game.mystery.scrolls))[0];
+            await near(sc2);
+            const stars1 = await g(() => __game.save.stars);
+            // the praise of the first scroll may still sound: the second opens once the first is all over
+            if (!(await gameUntil((id) => __game.mystery.openScroll(id), sc2.id, 15))) fail('level 4: the scroll did not open');
+            if (!(await gameUntil(() => __game.signpost.state()?.card === true, null, 15))) fail(`level 4: no signpost's card by the scroll (${JSON.stringify(await g(() => __game.signpost.state()))})`);
+            const card = await g(() => ({ goal: document.querySelector('#signCard .sign-goal')?.textContent ?? '', boards: document.querySelectorAll('#signCard [data-board]').length }));
+            if (!/^(Шукай|Подарунок|Іди|Спочатку) /.test(card.goal) || card.boards !== 3) fail(`level 4: the card ${JSON.stringify(card)}, not the scroll's words over three boards`);
+            if (!(await gameUntil(() => __game.line === 'q_scroll', null, 10))) fail(`level 4: the cat did not ask the scroll's question (the line is ${await g(() => __game.line)})`);
+            await calm();
+            await shot('scroll-post');
+            await tapOn('#answersClose').catch((e) => fail(`level 4: its cross cannot be pressed: ${why(e)}`));
+            if (!(await gameUntil(() => __game.signpost.state() === null && !document.getElementById('signCard'), null, 10))) fail('level 4: closed, the post or its card stays');
+            const after2 = await g(() => ({ stars: __game.save.stars, left: __game.mystery.scrolls.map((x) => x.id) }));
+            if (after2.stars !== stars1 || !after2.left.includes(sc2.id)) fail(`level 4: closed, ${JSON.stringify(after2)}, ${stars1} stars before`);
+            told.push(`level 4: a signpost by the scroll, its card "${card.goal}" over three boards, asked q_scroll; closed - nothing given, the scroll waits`);
+          } finally {
+            await g((r) => { __game.mystery.hold(); __game.mystery.day(null); __game.save.fixed.read = r; }, was.read).catch(() => {});
+          }
+        });
+        console.log(`scroll: ${told.join('; ')}`);
+      }
       // ---- the magic board in the hub (LEARN-32, src/game/trainer.ts, src/game/board-finds.ts, src/ui/trainer.ts) ----
       // A save whose fairy recipes lack a feather: the card shows three finds to earn, the feather first, with room to
       // spare (24 px) in every size; addition picked - the dots over the task; its four tasks solved - the card of the
