@@ -5399,6 +5399,8 @@ try {
             const bubble = () => g(() => ({ shown: !document.querySelector('#bubble').classList.contains('hidden'), text: document.querySelector('#bubbleText').textContent.trim(), key: __game.line }));
             // English on: a golden star
             await g(() => { __game.save.english = true; __game.persist?.(); __game.mystery.day('2030-03-01'); __game.mystery.release(); });
+            // the stars of the new day are placed by the next frames: the list read at once may be the last day's
+            await gameSeconds(1);
             if (!(await gameUntil(() => __game.mystery.today.some((s) => s.kind === 'gold'), null, 5))) fail('no golden star of the day with Pip met and English on');
             const gold = await g(() => { const s = __game.mystery.today.find((x) => x.kind === 'gold'); return { id: s.id, pos: { x: s.pos.x, z: s.pos.z } }; });
             await solve(gold);
@@ -5436,6 +5438,7 @@ try {
             if (!(await gameUntil(() => !__game.busy && !__game.speaking, null, 20))) fail('the scene of the gift does not end');
             // English off, another day: the first star of any colour, the cat names the place
             await g(() => { __game.save.english = false; __game.persist?.(); __game.mystery.day('2030-03-02'); });
+            await gameSeconds(1);
             if (!(await gameUntil(() => __game.mystery.today.length > 0 && __game.mystery.today.every((s) => s.kind !== 'gold'), null, 5))) fail('English off: golden stars stay');
             const first = await g(() => { const s = __game.mystery.today[0]; return { id: s.id, pos: { x: s.pos.x, z: s.pos.z } }; });
             await solve(first);
