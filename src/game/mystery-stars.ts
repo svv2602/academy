@@ -174,7 +174,8 @@ export function createMystery(g: MysteryHost, geo: THREE.BufferGeometry | null, 
       let solved = false;
       await playScene(stage(), `scroll ${sc.id}`, async () => {
         g.cam.focus = g.above(sc.pos, -0.3);
-        if (!s.scrollTold) { s.scrollTold = true; g.persist(); await g.speech.line('cat_scroll_first', 'story'); }
+        // told once a game, only when the planner would start it now: a word turned away would be lost and marked told
+        if (!s.scrollTold && willSay('story')) { s.scrollTold = true; g.persist(); await g.speech.line('cat_scroll_first', 'story'); }
         if (level > 2) return;
         const spec = scrollTask(level, sc, places, g.rng, READ_PICTURE);
         const res = await g.task(() => showTask(spec, g.hooksFor('🐱')));
