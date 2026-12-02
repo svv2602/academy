@@ -14,6 +14,7 @@ import type { WorldScope } from '../scope';
 import { order, type OrderSpec } from '../tasks/order';
 import { hintOf, type ShownHint } from '../taskviews/flow';
 import type { TaskHooks } from '../taskviews/panel';
+import { numberTexture } from '../../core/canvas-text';
 import { taskCore, type WorldTaskShow } from './core';
 
 /** Where the stream crosses: the middle of its near bank, and the direction the child looks across it, in radians. */
@@ -42,20 +43,6 @@ const STEP = 0.8;         // m between two places across the stream
 const BANK = 0.9;         // m from the middle of the bank to the stream
 const HOP = 0.45;         // s of game time a stone takes to hop onto its place
 const STREAM_W = 0.6;     // m: the stream is this much wider than the row of places, on each side
-
-/** A number drawn on a small canvas (no file, no font file); null where there is no canvas (a unit test). */
-export function numberTexture(n: number): THREE.Texture | null {
-  const c = typeof document !== 'undefined' ? document.createElement('canvas') : null;
-  const x = c?.getContext?.('2d');
-  if (!c || !x) return null;
-  c.width = c.height = 128;
-  x.fillStyle = '#fff8e8'; x.beginPath(); x.arc(64, 64, 56, 0, Math.PI * 2); x.fill();
-  x.fillStyle = '#5a3b8c'; x.font = 'bold 72px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillText(String(n), 64, 70);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
 
 export function showStonesInWorld(scene: THREE.Scene, spec: OrderSpec, at: StonesPlace, hooks: Pick<TaskHooks, 'prompt' | 'wrong' | 'hint' | 'good'>, o: WorldStonesOptions): WorldStones {
   const st = order.start(spec), { shown, sorted } = spec.body;

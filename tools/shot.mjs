@@ -84,6 +84,7 @@ import { appendFileSync, mkdirSync, writeFileSync } from 'fs';
 import { inflateRawSync } from 'zlib';
 import { ACH_WHOLE, GROUPS, PIECES_ONLY, startSave } from './e2e-saves.mjs';
 import { playWorld } from './world-pass.mjs';
+import { checkCanvasText } from './canvas-text.mjs';
 import { blockerProblems } from './world-pass.mjs';   // the first world's tasks in the world seen whole, as every other world's
 import { MAGIC_DIFF, pictureDiffs } from './picture-diff.mjs';
 import { storySheets } from './story-sheet.mjs';
@@ -6362,6 +6363,7 @@ try {
         if (!frames) errors.push(`stars: ${mode}: the watch of the stars saw no frame`);
         console.log(`stars: watched on ${frames} frames, ${starDrops ? `went down ${starDrops} times` : 'never went down'}`);
       }
+      await checkCanvasText(g, errors, `${mode} fairy`);   // the count of the butterflies on a canvas, in the game's font
       console.log('skills:', Object.entries(s.skills).map(([k, v]) => `${k} L${v.level} ${v.first}/${v.tasks}`).join(' | '));
       // Every line of the world is recorded: a line left to the device's synthesizer means a missing or broken clip.
       const voice = await g(() => ({ clips: __game.voice.clips, synth: [...new Set(__game.voice.synth)], trouble: (__game.voice.trouble ?? []).map((t) => `${t.clip} ${t.why} -> ${t.then}`), dropped: [...__game.dropped] }));

@@ -8,6 +8,7 @@ import { clipFor, dropped, inTask, laterLog, musicPlaying, soundHeld, speaking, 
 import { voiceNow } from '../core/voice';
 import { shardsSettled } from './dialogue';
 import { tuning } from '../core/tuning';
+import { canvasText } from '../core/canvas-text';
 import { CAT_TAP_Y } from './companion';
 import { uTime } from '../core/materials';
 import { cheatTask, runTask, type TaskResult } from './taskviews/panel';
@@ -390,6 +391,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       }
       return out;
     },
+    /** The labels drawn on a canvas in the world: how many, of them in a fallback font, of those drawn again in the game's (core/canvas-text.ts). */
+    canvasText,
     /** Does the right thing for whatever task is on screen; returns what it did. */
     cheat() {
       const done = world.cheatWorld();

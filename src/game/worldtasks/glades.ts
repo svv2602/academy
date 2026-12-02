@@ -16,7 +16,7 @@ import { compare, type CompareSpec } from '../tasks/compare';
 import { hintOf, type ShownHint } from '../taskviews/flow';
 import type { TaskHooks } from '../taskviews/panel';
 import { taskCore, type WorldTaskShow } from './core';
-import { numberTexture } from './stones';
+import { numberTexture } from '../../core/canvas-text';
 
 /** Where the glades lie: the middle between them, and the direction the child looks at them, in radians. */
 export interface GladesPlace { x: number; z: number; facing: number }

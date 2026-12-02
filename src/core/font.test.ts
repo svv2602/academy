@@ -7,6 +7,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
+import { CANVAS_SIGNS } from './canvas-text';
 
 const root = join(__dirname, '..', '..');
 const FONTS = join(root, 'public', 'fonts');
@@ -122,6 +123,10 @@ describe('the game\'s own font', () => {
     expect(literals("const a = 'x // ✓'; // '⌘'\n/* \"⌘\" */ const b = \"/* ✓ */\"; const c = `a ${'b'} ✓`;"))
       .toEqual(["'x // ✓'", '"/* ✓ */"', "`a ${'b'} ✓`"]);
     expect(literals("const s = 'it\\'s ✓';")).toEqual(["'it\\'s ✓'"]);
+  });
+
+  it('holds in Nunito itself every sign a canvas of the world draws (src/core/canvas-text.ts: no unicode-range there)', () => {
+    expect([...CANVAS_SIGNS].filter((ch) => !text.has(ch.codePointAt(0)!))).toEqual([]);
   });
 
   it('has the Ukrainian and Russian alphabets, Latin and the digits whole in Nunito', () => {

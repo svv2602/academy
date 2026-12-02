@@ -10,6 +10,7 @@
  * numbers over the columns, the right column pulsing).
  */
 import * as THREE from 'three';
+import { numberTexture } from '../../core/canvas-text';
 import type { Game } from '../../game/context';
 import type { WorldScope } from '../../game/scope';
 import { ladder, type Hint } from '../../game/tasks/types';
@@ -39,20 +40,6 @@ export interface TallyPlace { x: number; z: number; facing: number }
 export interface WorldTally extends WorldTaskShow {
   /** The columns, left to right as the child sees them; each holds its count in `userData.n`. */
   readonly columns: readonly THREE.Group[];
-}
-
-/** A number on a small canvas; null where there is no canvas (a unit test). */
-function numberTexture(n: number): THREE.Texture | null {
-  const c = typeof document !== 'undefined' ? document.createElement('canvas') : null;
-  const x = c?.getContext?.('2d');
-  if (!c || !x) return null;
-  c.width = c.height = 128;
-  x.fillStyle = '#fff8e8'; x.beginPath(); x.arc(64, 64, 56, 0, Math.PI * 2); x.fill();
-  x.fillStyle = '#5a3b8c'; x.font = 'bold 72px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillText(String(n), 64, 70);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
 }
 
 export function showTallyInWorld(scene: THREE.Scene, at: TallyPlace, hooks: Pick<TaskHooks, 'prompt' | 'wrong' | 'hint' | 'good'>, o: { reach: number; scope: WorldScope }): WorldTally {
