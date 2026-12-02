@@ -246,7 +246,9 @@ button.it { min-width: 44px; min-height: 44px; }
 .ptab th, .ptab td { padding: 0 3px; border-bottom: 1px solid #eadff3; text-align: center; line-height: 1.15; }
 .ptab th { font-size: 12px; color: #8a6bb0; padding-bottom: 2px; vertical-align: bottom; hyphens: auto; overflow-wrap: anywhere; }
 .ptab :is(th, td):first-child { text-align: left; width: 37%; hyphens: auto; overflow-wrap: anywhere; } .ptab :is(th, td):nth-child(2) { width: 22%; } .ptab :is(th, td):nth-child(3) { width: 17%; }
-.pfix { min-width: 44px; min-height: 44px; margin: 0; padding: 4px 8px; border-radius: 999px; background: #f1e6fa; color: #a07ac0; font-weight: 700; white-space: nowrap; }
+/* (the button of a level never leaves its cell: a word longer than the cell wraps inside it - kept on one line whatever
+   its width, it lay over the figure of the next column as soon as a font drew it a half wider) */
+.pfix { min-width: 44px; max-width: 100%; min-height: 44px; margin: 0; padding: 4px 8px; border-radius: 999px; background: #f1e6fa; color: #a07ac0; font-weight: 700; line-height: 1.1; overflow-wrap: break-word; }
 .pfix.sel { background: #a56bff; color: #fff; }
 .ptime { font-size: 14px; } .phead { margin-bottom: 3px; }
 .pdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; text-align: center; font-size: 13px; }
@@ -338,10 +340,11 @@ button.it { min-width: 44px; min-height: 44px; }
      lines of them are as high as the line itself, so nothing under it moves; narrower than its longest word and the
      button it does not get - then "close" gives way (words in it wrap). In that column the title's words stand in
      the middle of what the update's button leaves, the button at the right end, beside "close". A view without the update's button (the gate, the section's other views) has no version in the
-     corner either: its title stands in the middle of the whole line, as it always did. The gate and the section's
+     corner either: its title has the first two columns - all of the line but "close", which it cannot lie under
+     however long its words are drawn. The gate and the section's
      views take the rows under it, full width. */
   #parents .sheet { position: relative; padding-left: 12px; padding-right: 12px; display: grid; grid-template-columns: calc(30% + 14px) minmax(min-content, 1fr) minmax(0, auto); column-gap: 8px; align-items: center; }
-  #parents .sheet h2 { grid-area: 1 / 1 / 2 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; line-height: 23px; margin: 0; }
+  #parents .sheet h2 { grid-area: 1 / 1 / 2 / 3; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; line-height: 23px; margin: 0; }
   #parents .sheet h2.upd { grid-area: 1 / 2; }
   #pTitle.upd::before, #pTitle.upd::after { content: ''; flex: 1 1 0; } #pTitle.upd::after { order: 1; } #pTitle.upd #pUpd { order: 2; }
   #parents .sheet-btns { grid-area: 1 / 3; min-width: 0; } #parents .sheet-btns .big.small { margin-top: 0; max-width: 100%; }
@@ -414,7 +417,9 @@ button.it { min-width: 44px; min-height: 44px; }
   /* "reset" asked a second time takes the room of "subjects" too: its question in a quarter of the line stood in four
      lines of text and made the line taller (seen on macOS 2026-12-01). It stays where the finger is, at the right end. */
   #parents .sheet-btns.low.armed { grid-template-columns: fit-content(45%) minmax(0, 1fr); } #parents .sheet-btns.low.armed .psubjbtn { display: none; }
-  .ptab :is(th, td):first-child { width: 37%; } .ptab :is(th, td):nth-child(3) { width: 18%; }
+  /* (the column of the level a little wider and its button's sides thinner: "auto 1" stays on one line in the widest
+     of the fonts measured - in a narrower cell the button, which never leaves its cell now, put the figure under the word) */
+  .ptab :is(th, td):first-child { width: 37%; } .ptab :is(th, td):nth-child(2) { width: 24%; } .ptab :is(th, td):nth-child(3) { width: 18%; } .pfix { padding: 4px 4px; }
 }
 /* ---------- the shop and the fitting room (PLAY-04, PLAY-05) ----------
    A layer over the paused game: the card on the right (at the bottom when the screen stands upright), the heroine in

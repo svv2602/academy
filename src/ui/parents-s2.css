@@ -3,7 +3,12 @@
 /* "subjects" stands beside "reset" (the line under the tables has no room for a fourth button on a phone held sideways) */
 .pcoderow .psubjbtn { display: none; } .preset .psubjbtn { display: inline-block; }
 .psubj { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 14px; grid-column: 1 / -1; align-items: start; }
-.psubj .pshare { min-height: 44px; min-width: 88px; background: #f1e6fa; border-radius: 999px; padding: 4px 12px; font-weight: 700; color: #a07ac0; }
+/* The button of a subject's share fills its cell and never leaves it: it was 88 px at least in a column of 22 % - 75 px
+   of a phone held upright - and lay over the first figure of the aim beside it (2026-12-02; every font). The column
+   of the table of the subjects is the wider one now (its words - "as it is", "more" - are longer than a level), and
+   in whatever is left a long word wraps inside the button. */
+.psubj .pshare { min-height: 44px; min-width: 44px; width: 100%; max-width: 120px; background: #f1e6fa; border-radius: 999px; padding: 4px 4px; font-weight: 700; color: #a07ac0; line-height: 1.1; hyphens: auto; overflow-wrap: break-word; }
+.psubj .pcol .ptab :is(th, td):nth-child(2) { width: 30%; } .psubj .pcol .ptab :is(th, td):nth-child(3) { width: 16%; }
 .psubj .pshare.sel { background: #a56bff; color: #fff; }
 .psubj .pshare:disabled { opacity: .4; }
 .psubj .paim { font-weight: 800; color: #5a3a8a; }

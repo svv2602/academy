@@ -6118,25 +6118,25 @@ try {
           await page.type('#gateA', String(first.answer)); await calm();
           if (await open()) fail(`the answer of the previous example (${first.answer}) opened the section, the question was "${second.text}"`);
           console.log(`the gate: "${first.text}" was opened by ${first.answer} only; the next opening asked "${second.text}"`);
-          // ---- text over text (2026-12-02): the first view in both languages, and with longer words ----
-          // The frame's measure knows boxes: panels, buttons, the window. A line of small print lying over the label of a
+          // ---- text over text (2026-12-02): the first view and the subjects in both languages, and with longer words ----
+          // The frame's measure knew boxes: panels, buttons, the window. A line of small print lying over the label of a
           // button, or a label wider than its button, it did not see - and the section of a phone held upright had both
-          // (the version over "reset", "controls" cut by its button in the runner's font). Here every piece of text of
-          // the section is measured by its own lines:
-          //   - a label is whole inside its button;  - no text lies over a button that is not its own, nor over other text;
-          //   - every button is 44 px or more;       - the card does not scroll and no text leaves it.
-          // In Ukrainian and in Russian (the walkthrough plays Ukrainian only, and the Russian words are longer): all of
-          // it. Then the words of the lower part and of the title's line are made half as long again, as a wider font
-          // of another device would draw them: the first three still hold - the card may scroll then, that is how it
-          // gives way.
+          // (the version over "reset", "controls" cut by its button in the runner's font). Two of these are the frame's
+          // own now, on every picture (tools/layout-text.mjs `textOverButtons`: a label whole inside its button, no text
+          // over a button that is not its own). This block adds what that measure does not do:
+          //   - the other language: the walkthrough plays Ukrainian, the Russian words are longer - the first view and
+          //     the view of the subjects are drawn anew in Russian and go through the frame's measure like any picture;
+          //   - text over other text; every button 44 px or more; the card does not scroll and no text leaves it;
+          //   - the words half as long again, as a wider font of another device would draw them: the labels, the text
+          //     over buttons (`textOverButtons` on the section), the text over text and the 44 px still hold - the card
+          //     may scroll then, that is how it gives way.
           {
-            // (counted as the frame's own measure counts a label in its button and a text over a button: text is a node
-            // with a letter or a figure, by its lines, only the part its clipping ancestors show; a label may leave its
-            // button by 1 px; "over" is more than 2 px both ways - less is the touch of a neighbour; the same names of
-            // the elements and "WxH at X,Y". At plain words the frame's measure says those two itself, on every frame:
-            // this one adds text over other text, the other language and the longer words.)
-            const measure = (stretch) => g((k) => {
-              const sheet = document.querySelector('#parents .sheet');
+            const ROOT = '#parents .sheet';
+            // (counted as tools/layout-text.mjs counts: text is a node with a letter or a figure, by its lines, only the
+            // part its clipping ancestors show; "over" is more than 2 px both ways - less is the touch of a neighbour;
+            // the same names of the elements and "WxH at X,Y")
+            const own = () => g((root) => {
+              const sheet = document.querySelector(root);
               const px = (n) => Math.round(n * 10) / 10;
               const label = (e) => {
                 if (e.id) return '#' + e.id;
@@ -6150,7 +6150,6 @@ try {
               const at = (b) => `${px(b.w)}x${px(b.h)} at ${px(b.l)},${px(b.t)}`;
               const over = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 2 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 2;
               const shown = (e) => { for (let x = e; x && x !== sheet.parentElement; x = x.parentElement) { const st = getComputedStyle(x); if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) === 0) return false; } const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-              const nodes = (root) => { const it = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), all = []; while (it.nextNode()) if (/[\p{L}\p{N}]/u.test(it.currentNode.nodeValue)) all.push(it.currentNode); return all; };
               // the part of a line its clipping ancestors show (null: none of it)
               const seen = (line, from) => {
                 let b = { ...line };
@@ -6163,35 +6162,17 @@ try {
                 }
                 return { ...b, w: b.r - b.l, h: b.b - b.t };
               };
-              // the words of the lower part and of the title's line, k times as long (figures and signs stay)
-              const was = [];
-              if (k !== 1) for (const e of sheet.querySelectorAll('#pTitle, .sheet-btns button, .pset button, .pset .prow > span, .pset label > span, .pcoderow button, #pVersion')) {
-                if (!shown(e)) continue;
-                for (const n of nodes(e)) { const w = n.nodeValue.trim(); if (!/\p{L}/u.test(w)) continue; was.push([n, n.nodeValue]); n.nodeValue = `${w} `.repeat(3).slice(0, Math.round(w.length * k)); }
-              }
               const texts = [];
-              for (const n of nodes(sheet)) {
-                const own = n.parentElement;
-                if (!shown(own)) continue;
+              const it = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT);
+              while (it.nextNode()) {
+                const n = it.currentNode, e = n.parentElement;
+                if (!/[\p{L}\p{N}]/u.test(n.nodeValue) || !shown(e)) continue;
                 const range = document.createRange(); range.selectNodeContents(n);
                 const lines = [...range.getClientRects()].map(box).filter((r) => r.w > 0.5);
-                if (!lines.length) continue;
-                const btn = own.closest('button');
-                // a badge hung on a button by its own place is not the button's label
-                let badge = false; for (let x = own; btn && x !== btn; x = x.parentElement) if (getComputedStyle(x).position === 'absolute') badge = true;
-                texts.push({ own, btn: badge ? null : btn, lines, part: lines.map((l) => seen(l, own)).filter(Boolean), text: n.nodeValue.trim().slice(0, 24) });
+                if (lines.length) texts.push({ own: e, lines, part: lines.map((l) => seen(l, e)).filter(Boolean), text: n.nodeValue.trim().slice(0, 24) });
               }
-              const buttons = [...sheet.querySelectorAll('button, input')].filter(shown);
-              const hard = [], fit = [], said = new Set();
-              for (const t of texts) if (t.btn && !said.has(t.btn)) {
-                const b = box(t.btn.getBoundingClientRect()), out = t.lines.find((l) => l.l < b.l - 1 || l.r > b.r + 1 || l.t < b.t - 1 || l.b > b.b + 1);
-                if (out) { said.add(t.btn); hard.push(`${label(t.btn)}: its label "${t.text}" does not fit: the text ${at(out)} in ${at(b)}`); }
-              }
-              for (const t of texts) for (const b of buttons) {
-                if (t.btn === b || b.contains(t.own)) continue;
-                const r = box(b.getBoundingClientRect()), l = t.part.find((x) => over(x, r));
-                if (l) hard.push(`the text "${t.text}" of ${label(t.own)} lies over ${label(b)}: ${at(l)} and ${at(r)}`);
-              }
+              const buttons = [...sheet.querySelectorAll('button')].filter(shown);
+              const hard = [], fit = [];
               // (neighbours of one line - a part inside its own block, two parts of one block - are not "over" each other)
               for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) {
                 const a = texts[i], b = texts[j];
@@ -6199,14 +6180,25 @@ try {
                 let pair = null; for (const l of a.part) { const o = b.part.find((x) => over(l, x)); if (o) { pair = [l, o]; break; } }
                 if (pair) hard.push(`the text "${a.text}" of ${label(a.own)} lies over the text "${b.text}" of ${label(b.own)}: ${at(pair[0])} and ${at(pair[1])}`);
               }
-              for (const b of buttons) { const r = b.getBoundingClientRect(); if (b.tagName === 'BUTTON' && (r.width < 43.5 || r.height < 43.5)) hard.push(`${label(b)} is ${px(r.width)}x${px(r.height)}, smaller than 44x44`); }
+              for (const b of buttons) { const r = b.getBoundingClientRect(); if (r.width < 43.5 || r.height < 43.5) hard.push(`${label(b)} is ${px(r.width)}x${px(r.height)}, smaller than 44x44`); }
               for (let i = 0; i < buttons.length; i++) for (let j = i + 1; j < buttons.length; j++) { const a = box(buttons[i].getBoundingClientRect()), b = box(buttons[j].getBoundingClientRect()); if (over(a, b)) hard.push(`${label(buttons[i])} overlaps ${label(buttons[j])}: ${at(a)} and ${at(b)}`); }
               const card = box(sheet.getBoundingClientRect());
               if (sheet.scrollHeight - sheet.clientHeight > 1) fit.push(`the card scrolls by ${sheet.scrollHeight - sheet.clientHeight} px`);
               for (const t of texts) { const l = t.lines.find((x) => x.l < card.l - 1 || x.r > card.r + 1 || x.t < card.t - 1 || x.b > card.b + 1); if (l) fit.push(`the text "${t.text}" of ${label(t.own)} is not whole inside the card: ${at(l)} in ${at(card)}`); }
-              for (const [n, v] of was) n.nodeValue = v;
               return { hard: [...new Set(hard)], fit: [...new Set(fit)], texts: texts.length, buttons: buttons.length };
-            }, stretch);
+            }, ROOT);
+            // the words of the section's buttons, labels and small print, k times as long (a text without a letter stays);
+            // the tables' own words - a skill, a subject, a head of a column - stay too: they are words of the page, their
+            // cells wrap and hyphenate them
+            const longer = (k) => g(([root, k]) => {
+              const sheet = document.querySelector(root), was = window.__parentsWords = [];
+              for (const e of sheet.querySelectorAll('#pTitle, button, .prow > span, label > span, #pVersion, .pcfoot .pnote')) {
+                const it = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+                while (it.nextNode()) { const n = it.currentNode, w = n.nodeValue.trim(); if (!/\p{L}/u.test(w)) continue; was.push([n, n.nodeValue]); n.nodeValue = `${w} `.repeat(3).slice(0, Math.round(w.length * k)); }
+              }
+              return was.length;
+            }, [ROOT, k]);
+            const asWritten = () => g(() => { for (const [n, v] of window.__parentsWords ?? []) n.nodeValue = v; window.__parentsWords = null; });
             // the section drawn anew in a language: the language's own button of the start screen, then the gate again
             const openIn = async (lang) => {
               await g((l) => document.querySelector(`#langs button[data-lang="${l}"]`).click(), lang);
@@ -6215,24 +6207,37 @@ try {
               await page.type('#gateA', String(q.answer)); await calm();
               if (!(await open())) fail(`the section did not open in "${lang}" by ${q.answer} ("${q.text}")`);
             };
+            // one view, as it is and with the words longer: what it says of itself
+            const view = async (where, lang) => {
+              const plain = await own();
+              for (const p of [...plain.hard, ...plain.fit]) errors.push(`parents layout: ${mode} ${lang}, ${where}: ${p}`);
+              const made = await longer(1.5);
+              let more = [];
+              try { more = [...await g(textOverButtons, { root: ROOT }), ...(await own()).hard]; } finally { await asWritten(); }
+              if (!made) errors.push(`parents layout: ${mode} ${lang}, ${where}: no word was made longer - the measure of the longer words measured nothing`);
+              for (const p of more) errors.push(`parents layout: ${mode} ${lang}, ${where}, the words half as long again: ${p}`);
+              await calm();
+              return `${where} ${plain.texts} texts and ${plain.buttons} buttons${plain.hard.length + plain.fit.length + more.length ? ' - see "parents layout:"' : ''}`;
+            };
             const said = [];
             const was = await g(() => localStorage.getItem('amw-lang') ?? 'uk');
             try {
               for (const lang of [was, was === 'uk' ? 'ru' : 'uk']) {
                 await openIn(lang);
+                // (the pictures of the language the walkthrough plays in are taken above: "31-parents", "31-subjects")
                 if (lang !== was) await shot(`31-parents-${lang}`);
-                const plain = await measure(1);
-                for (const p of [...plain.hard, ...plain.fit]) errors.push(`parents layout: ${mode} ${lang}: ${p}`);
-                const longer = await measure(1.5);
-                for (const p of longer.hard) errors.push(`parents layout: ${mode} ${lang}, the words half as long again: ${p}`);
-                await calm();
-                said.push(`${lang}: ${plain.texts} texts and ${plain.buttons} buttons${plain.hard.length + plain.fit.length + longer.hard.length ? ' - see "parents layout:"' : ', nothing over anything, also with the words half as long again'}${longer.fit.length ? ' (the card scrolls then)' : ''}`);
+                const first = await view('the first view', lang);
+                await page.locator('.psubjbtn:visible').first().click(); await calm();
+                if (lang !== was) await shot(`31-subjects-${lang}`);
+                const subjects = await view('the subjects', lang);
+                await page.click('#pSubjBack'); await calm();
+                said.push(`${lang}: ${first}; ${subjects}`);
               }
             } finally {
-              // the language the walkthrough plays in, and the section shut as the lines below expect it open
+              // the language the walkthrough plays in, and the section open as the lines below expect it
               await openIn(was).catch((e) => { errors.push(`parents layout: the language "${was}" was not given back: ${why(e)}`); });
             }
-            console.log(`parents layout: ${said.join('; ')}`);
+            console.log(`parents layout: ${said.join(' | ')} - nothing over anything where no "parents layout:" line says so, also with the words half as long again`);
           }
         }
         await g(() => { Math.random = window.__random; });
