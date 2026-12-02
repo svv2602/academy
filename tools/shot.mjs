@@ -5242,6 +5242,9 @@ try {
         // 1. the mushroom king: 3 of 9 butterflies for a mushroom
         const day = await dayOf('mushking');
         if (!day) fail('no day in 200 on which the mushroom king asks three butterflies for a mushroom');
+        // the stash is the block's own while it plays and goes back after: in a whole session the fawn walks after her,
+        // and with the acorns of this block left in the stash the action button would offer it a treat wherever she stands
+        const stashWas = await g(() => (__game.save.stash ? { ...__game.save.stash } : null));
         await g((d) => { __game.trade.day(d); __game.trade.release(); __game.save.stash = { butterfly: 9, mushroom: 2 }; }, day);
         const stars0 = await g(() => __game.save.stars);
         await talkTo('mushking');
@@ -5267,7 +5270,7 @@ try {
         await tap('#tradeLater'); await controlsBack(30, 'the end of "not now" with no room');
         const full = await stash();
         if (full.acorn !== 9 || full.feather !== 99) fail(`the stash changed with no trade: ${JSON.stringify(full)}`);
-        await g(() => { __game.trade.day(null); __game.trade.hold(); });
+        await g((was) => { __game.trade.day(null); __game.trade.hold(); if (was) __game.save.stash = was; else delete __game.save.stash; }, stashWas);
         console.log(`trade rare: on ${day} the mushroom king took 3 of 9 butterflies for a mushroom (2 → 3), no stars, once a day; on ${qday} the queen's trade with 99 feathers off, nothing spent`);
       }
       if (has('trade-rare')) await tradeRare();
