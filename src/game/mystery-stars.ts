@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { speaking, willSay } from '../core/voice';
+import { clipFor, speaking, willSay } from '../core/voice';
 import { recordTask, levelFor } from './skills';
 import { typeOf } from './tasks';
 import { SKILL, answerOf, showTask } from './taskviews/panel';
@@ -13,11 +13,10 @@ import { MYSTERY_COLOR, MYSTERY_COUNT, MYSTERY_KINDS, MYSTERY_STAR, dailyStars, 
 import { dayKey } from './playtime';
 import { dailyScrolls, scrollScope, scrollTask, scrollsOf, scrollsOn, textOf, type Scroll, type ScrollSave } from './scrolls';
 import type { WorldScope } from './scope';
-import { TRAIL_FOUND, TRAIL_R, startTrail, trailLine, trailOf, trailPlaces } from './star-trail';
+import { TRAIL_FOUND, TRAIL_R, startTrail, trailHint, trailLine, trailOf, trailPlaces } from './star-trail';
 import { COLLECT_KINDS, setKindsOf } from './collections';
 import { addToStash, leastInStash } from './stash';
 import { EN } from '../s2/strings-en';
-import { strings as taskStrings } from '../s2/strings-tasks';
 import type { SpokenKey } from '../ui/strings';
 
 /**
@@ -145,6 +144,14 @@ export function createMystery(g: MysteryHost, geo: THREE.BufferGeometry | null, 
     giftMesh.castShadow = false;
     g.scene.add(giftMesh);
   }
+  // a tap on Pip while the gift waits: his hint again, in English (./star-trail.ts `trailHint`)
+  const hintAgain = () => {
+    const t = trailOf(g.ws, shownDay), id = t && !t.found && gift && g.save.english !== false ? trailLine(g.world.id, t.place, true) : null;
+    if (!id || !EN.has(id)) return false;
+    void g.speech.english(id, '🐦');
+    return true;
+  };
+  if (giftMesh) trailHint.again = hintAgain;
   if (g.onWorld && !watching.has(g)) {
     watching.add(g);
     g.onWorld((now) => { if (now === 'leave') scrollRun.get(g)?.dispose(); });
@@ -276,7 +283,8 @@ export function createMystery(g: MysteryHost, geo: THREE.BufferGeometry | null, 
     const two = trailPlaces(places, s.pos, g.world.id, shownDay);
     if (!two) return;
     const id = trailLine(g.world.id, two[0].id, english);
-    if (english ? !EN.has(id) : !Object.hasOwn(taskStrings.table.uk, id)) return;
+    // the cat's line of a place: the clip of the core (the valley) or of the world's voice (worlds 2-5), the world entered
+    if (english ? !EN.has(id) : clipFor(id) === null) return;
     startTrail(g.ws, shownDay, s.id, two[0].id, two[1].id);
     g.persist();
     placeGift();
@@ -362,6 +370,7 @@ export function createMystery(g: MysteryHost, geo: THREE.BufferGeometry | null, 
       gone = true;
       if (mesh) { g.scene.remove(mesh); (mesh.material as THREE.Material).dispose(); mesh.dispose(); mesh = null; }
       if (giftMesh) { g.scene.remove(giftMesh); (giftMesh.material as THREE.Material).dispose(); giftMesh.geometry.dispose(); giftMesh = null; }
+      if (trailHint.again === hintAgain) trailHint.again = null;
       if (scrollMesh) { g.scene.remove(scrollMesh); (scrollMesh.material as THREE.Material).dispose(); scrollMesh.geometry.dispose(); scrollMesh.dispose(); scrollMesh = null; }
       scrollRun.get(g)?.dispose();
       spots.length = 0; unsolvedPos.length = 0;

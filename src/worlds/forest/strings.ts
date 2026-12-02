@@ -104,6 +104,11 @@ const uk = { subtitle: 'Зачарований ліс', forest_to_tree: 'До Д
   yasen_chorus: 'Дякуємо, Хранителько! Ліс памʼятає тебе!',
   forest_final_text: 'Ти повернула мудрість Зачарованому лісу!',
   forest_free: 'Гуляй лісом! Тут ще багато таємниць.',
+  // the short adventure of a golden star with English off (src/game/star-trail.ts, PLAY-34): the cat names the place
+  // of Pip's gift by its form of ./read-places.ts
+  forest_trail_glade: 'Подивись біля галявини!',
+  forest_trail_mushroom: 'Подивись біля гриба!',
+  forest_trail_stream: 'Подивись біля струмка!',
 };
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
@@ -194,6 +199,9 @@ const ru: Record<keyof typeof uk, string> = { subtitle: 'Зачарованны�
   yasen_chorus: 'Спасибо, Хранительница! Лес помнит тебя!',
   forest_final_text: 'Ты вернула мудрость Зачарованному лесу!',
   forest_free: 'Гуляй по лесу! Здесь ещё много тайн.',
+  forest_trail_glade: 'Посмотри у поляны!',
+  forest_trail_mushroom: 'Посмотри у гриба!',
+  forest_trail_stream: 'Посмотри у ручья!',
 };
 
 /** The lines spoken, with the intonation of their recording. */
@@ -220,6 +228,7 @@ const spoken = {
   forest_secret_roots: 'joy', forest_secret_hollow: 'joy',
   forest_pet_found: 'joy', forest_pet_follow: 'warm',
   forest_all_leaves: 'joy', forest_emerald_whole: 'joy', yasen_chorus: 'joy', forest_final_text: 'joy', forest_free: 'warm',
+  forest_trail_glade: 'warm', forest_trail_mushroom: 'warm', forest_trail_stream: 'warm',
 } as const satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;
 
 export const strings = { id: 'forest', table: { uk, ru }, spoken } satisfies WorldStrings;

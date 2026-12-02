@@ -32,6 +32,11 @@ const uk = {
   q_signpost: 'Прочитай вказівники. Яка доріжка веде туди, куди треба?',
   q_scroll: 'Прочитай сувій. Де шукати?',
   cat_scroll_first: 'Дивись, сувій! Нові сувої зʼявляються щодня.',
+  // the short adventure of a golden star with English off (src/game/star-trail.ts, PLAY-34): the cat names the place of
+  // Pip's gift in the valley, by its form of src/worlds/fairy/read-places.ts; the other worlds' - in their strings.ts
+  fairy_trail_pond: 'Подивись біля ставка!',
+  fairy_trail_house: 'Подивись біля будиночка!',
+  fairy_trail_flowers: 'Подивись біля квітів!',
   // the questions of the English kinds of step 3 in the bubble: never said - the voice of English asks them (`ScreenAsk`)
   q_en_give: 'Дай Піпу те, що він просить',
   q_en_letter: 'Яка перша літера?',
@@ -63,6 +68,9 @@ const ru: Record<keyof typeof uk, string> = {
   q_signpost: 'Прочитай указатели. Какая дорожка ведёт туда, куда нужно?',
   q_scroll: 'Прочитай свиток. Где искать?',
   cat_scroll_first: 'Смотри, свиток! Новые свитки появляются каждый день.',
+  fairy_trail_pond: 'Посмотри у пруда!',
+  fairy_trail_house: 'Посмотри у домика!',
+  fairy_trail_flowers: 'Посмотри у цветов!',
   q_en_give: 'Дай Пипу то, что он просит',
   q_en_letter: 'Какая первая буква?',
   q_en_word_read: 'Прочитай слово и найди картинку',
@@ -84,6 +92,7 @@ const spoken = {
   h3_note_7: 'warm',
   h3_note_8: 'warm',
   q_tell: 'warm', q_recipe: 'warm', q_signpost: 'warm', q_scroll: 'warm', cat_scroll_first: 'joy',
+  fairy_trail_pond: 'warm', fairy_trail_house: 'warm', fairy_trail_flowers: 'warm',
 } as const satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;
 
 export const strings = { id: 's2-tasks', table: { uk, ru }, spoken } satisfies PartStrings;

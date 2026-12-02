@@ -108,6 +108,11 @@ const uk = { subtitle: 'Підводне королівство', sea_part: 'П�
   sea_magic_1: 'Дивись, корали знову кольорові! Море прокидається.',
   sea_magic_3: 'Медузи світяться, а рибки повертаються зграйками!',
   sea_magic_5: 'Яке сонце крізь воду! Море майже прокинулося.',
+  // the short adventure of a golden star with English off (src/game/star-trail.ts, PLAY-34): the cat names the place
+  // of Pip's gift by its form of ./en-places.ts
+  sea_trail_pink_shell: 'Подивись біля рожевої мушлі!',
+  sea_trail_white_shell: 'Подивись біля білої мушлі!',
+  sea_trail_gold_shell: 'Подивись біля золотої мушлі!',
 };
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
@@ -207,6 +212,9 @@ const ru: Record<keyof typeof uk, string> = { subtitle: 'Подводное ко
   sea_magic_1: 'Смотри, кораллы снова цветные! Море просыпается.',
   sea_magic_3: 'Медузы светятся, а рыбки возвращаются стайками!',
   sea_magic_5: 'Какое солнце сквозь воду! Море почти проснулось.',
+  sea_trail_pink_shell: 'Посмотри у розовой ракушки!',
+  sea_trail_white_shell: 'Посмотри у белой ракушки!',
+  sea_trail_gold_shell: 'Посмотри у золотой ракушки!',
 };
 
 /** The lines spoken, with the intonation of their recording. */
@@ -291,6 +299,7 @@ const spoken = {
   sea_magic_1: 'joy',
   sea_magic_3: 'joy',
   sea_magic_5: 'joy',
+  sea_trail_pink_shell: 'warm', sea_trail_white_shell: 'warm', sea_trail_gold_shell: 'warm',
 } as const satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;
 
 export const strings = { id: 'sea', table: { uk, ru }, spoken } satisfies WorldStrings;

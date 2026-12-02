@@ -135,6 +135,11 @@ const uk = {
   sky_fullname_lazur: 'Хмарна фея Лазур', sky_fullname_gromykhalo: 'Добрий дракон Громихало', sky_fullname_mertsal: 'Звіздар Мерехтій', sky_fullname_veterok: 'Юнга Вітерець', sky_fullname_chirika: 'Ластівка-листоноша Цвірінька', sky_fullname_pet: 'Хмарний баранчик Пушок',
   // the characters' short names (not spoken)
   sky_name_lazur: 'Лазур', sky_name_gromykhalo: 'Громихало', sky_name_mertsal: 'Мерехтій', sky_name_veterok: 'Вітерець', sky_name_chirika: 'Цвірінька',
+  // the short adventure of a golden star with English off (src/game/star-trail.ts, PLAY-34): the cat names the place
+  // of Pip's gift by its form of ./en-places.ts - a way to an island, run to
+  sky_trail_mills: 'Біжи до млинів!',
+  sky_trail_pier: 'Біжи до причалу!',
+  sky_trail_observatory: 'Біжи до обсерваторії!',
 };
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
@@ -234,6 +239,9 @@ const ru: Record<keyof typeof uk, string> = {
   sky_magic_5: 'Какое золотое небо! Уже видны первые звёзды.',
   sky_fullname_lazur: 'Облачная фея Лазурь', sky_fullname_gromykhalo: 'Добрый дракон Громыхало', sky_fullname_mertsal: 'Звездочёт Мерцал', sky_fullname_veterok: 'Юнга Ветерок', sky_fullname_chirika: 'Ласточка-почтальон Чирика', sky_fullname_pet: 'Облачный барашек Пушок',
   sky_name_lazur: 'Лазурь', sky_name_gromykhalo: 'Громыхало', sky_name_mertsal: 'Мерцал', sky_name_veterok: 'Ветерок', sky_name_chirika: 'Чирика',
+  sky_trail_mills: 'Беги к мельницам!',
+  sky_trail_pier: 'Беги к причалу!',
+  sky_trail_observatory: 'Беги к обсерватории!',
 };
 
 export const strings = { id: 'sky', table: { uk, ru }, spoken: {
@@ -317,6 +325,7 @@ export const strings = { id: 'sky', table: { uk, ru }, spoken: {
   sky_magic_1: 'joy',
   sky_magic_3: 'joy',
   sky_magic_5: 'joy',
+  sky_trail_mills: 'warm', sky_trail_pier: 'warm', sky_trail_observatory: 'warm',
 } } satisfies WorldStrings;
 
 declare module '../../ui/strings' {

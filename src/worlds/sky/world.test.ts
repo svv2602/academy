@@ -119,7 +119,8 @@ describe('the Sky Islands, the grey build (WORLD-12, step 1)', () => {
     // the world's own lines of the draft taken on 2026-11-18: 84 to record (docs/worlds/world-5.md); each is the cat's
     // (`sky_*`) or a character's (`<id>_*`, its own voice in ./voices.ts), and every one has its Russian subtitle
     const spoken = Object.keys(strings.spoken);
-    expect(spoken).toHaveLength(86);   // and Veterets' ask and thanks of the lightness (part C2 of the cauldron, 2026-11-29)
+    expect(spoken).toHaveLength(89);   // and Veterets' ask and thanks of the lightness (part C2 of the cauldron, 2026-11-29),
+    // and the cat's three ways to Pip's gift (the golden star's adventure, step 3)
     for (const k of spoken) {
       expect(k.startsWith('sky_') || FRIENDS.some((c) => k.startsWith(`${c.id}_`)), k).toBe(true);
       expect(Object.hasOwn(ru, k), k).toBe(true);

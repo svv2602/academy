@@ -3,7 +3,10 @@ import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaultSave, worldState, type Save } from '../core/save';
 import { mulberry32 } from '../core/util';
-import { trailOf } from './star-trail';
+import { trailHint, trailLine, trailOf } from './star-trail';
+import { EN } from '../s2/strings-en';
+import { strings as taskStrings } from '../s2/strings-tasks';
+import CORE_CLIPS from '../core/clips.json';
 import { READ_PLACES } from '../worlds/fairy/read-places';
 import { MYSTERY_COLOR, MYSTERY_COUNT, MYSTERY_GOLD_SET, MYSTERY_MIN_SPOTS, MYSTERY_REWARD, MYSTERY_STEPS, dailyStars, goldStars, goldStep, mysteryOf, mysteryProblems } from './mystery';
 import { createMystery, mysteryHold, type MysteryHost } from './mystery-stars';
@@ -535,6 +538,9 @@ describe('the short adventure of a golden star (step 3, ./star-trail.ts)', () =>
     const at = READ_PLACES.find((p) => p.id === trail.place)!;
     m.update(1, true);
     expect([gift.visible, Math.round(gift.position.x), Math.round(gift.position.z)]).toEqual([true, Math.round(at.x), Math.round(at.z)]);
+    // a tap on Pip while the gift waits (src/game/pip-world.ts): the way again
+    expect(trailHint.again!()).toBe(true);
+    expect(said).toEqual([`trail_fairy_${trail.place}`, `trail_fairy_${trail.place}`]);
     // the other place: nothing
     const other = READ_PLACES.find((p) => p.id === trail.other)!;
     h.g.hero.root.position.set(other.x, 0, other.z);
@@ -543,14 +549,34 @@ describe('the short adventure of a golden star (step 3, ./star-trail.ts)', () =>
     // the place of the gift
     h.g.hero.root.position.set(at.x + 1, 0, at.z);
     m.update(3, true);
-    await vi.waitFor(() => expect(said).toEqual([`trail_fairy_${trail.place}`, 'trail_found']));
+    await vi.waitFor(() => expect(said).toEqual([`trail_fairy_${trail.place}`, `trail_fairy_${trail.place}`, 'trail_found']));
     expect(trailOf(h.g.ws, '2026-11-20')!.found).toBe(true);
     expect(gift.visible).toBe(false);
+    expect(trailHint.again!()).toBe(false);                 // found: a tap on Pip is his as always
     expect(h.g.addStars).toHaveBeenCalledTimes(1);          // the star's three; the adventure gives none
     await vi.waitFor(() => expect(m.spots[golds[1].i].on()).toBe(true));      // the scene of the gift over
     m.spots[golds[1].i].run();
     await vi.waitFor(() => expect(h.lines.filter((k) => k === 'mystery_won')).toHaveLength(2));
-    expect(said).toHaveLength(2);
+    expect(said).toHaveLength(3);
+    m.dispose();
+    expect(trailHint.again).toBeNull();
+  });
+
+  it('English off: the first star of the day of any colour, and the cat names the place by its recorded line; no Pip to tap', async () => {
+    mysteryHold.day = '2026-11-20';
+    const save = defaultSave();
+    save.pip = { ...save.pip, met: true }; save.english = false;
+    const h = host(save);
+    Object.assign(h.g.world, { readPlaces: READ_PLACES });
+    const m = createMystery(h.g, geo, h.stage);
+    h.setAnswer({ solved: true, wrong: 0 });
+    const other = m.today.findIndex((s) => s.kind !== 'gold');
+    m.spots[other].run();
+    await vi.waitFor(() => expect(h.lines.some((k) => k.startsWith('fairy_trail_'))).toBe(true));
+    const trail = trailOf(h.g.ws, '2026-11-20')!;
+    expect([trail.star, h.lines.filter((k) => k.startsWith('fairy_trail_'))]).toEqual([m.today[other].id, [`fairy_trail_${trail.place}`]]);
+    expect(trailHint.again!()).toBe(false);
+    m.dispose();
   });
 
   it('none before Pip is met; with English on, none from a star of another colour', async () => {
@@ -563,6 +589,20 @@ describe('the short adventure of a golden star (step 3, ./star-trail.ts)', () =>
     m.spots[0].run();
     await vi.waitFor(() => expect(h.lines).toContain('mystery_won'));
     expect([trailOf(h.g.ws, '2026-11-20'), said]).toEqual([null, []]);
+  });
+
+  it('every place of reading of every world has both its lines: Pip\'s in English, the cat\'s recorded in the world\'s voice', () => {
+    const clips = import.meta.glob<string[]>('../worlds/*/clips.json', { eager: true, import: 'default' });
+    const worlds = WORLDS.filter((w) => w.readPlaces?.length);
+    expect(worlds.map((w) => w.id).sort()).toEqual(['fairy', 'forest', 'sea', 'sky', 'sweet']);
+    for (const w of worlds) for (const p of w.readPlaces!) {
+      const pip = trailLine(w.id, p.id, true), cat = trailLine(w.id, p.id, false);
+      expect(EN.has(pip), pip).toBe(true);
+      // the valley's are the core's (src/s2/strings-tasks.ts), a next world's are its own
+      const spoken: Record<string, string> = w.id === 'fairy' ? taskStrings.spoken : w.strings.spoken;
+      const recorded: readonly string[] = w.id === 'fairy' ? CORE_CLIPS : clips[`../worlds/${w.id}/clips.json`] ?? [];
+      expect([Object.hasOwn(spoken, cat), recorded.includes(cat)], cat).toEqual([true, true]);
+    }
   });
 });
 

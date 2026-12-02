@@ -9764,5 +9764,125 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "fairy_trail_pond": {
+  "text": "Подивись біля ставка!",
+  "heard": "Подивись біля ставка!",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "fairy_trail_house": {
+  "text": "Подивись біля будиночка!",
+  "heard": "Подивись біля будиночка.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "fairy_trail_flowers": {
+  "text": "Подивись біля квітів!",
+  "heard": "Подивись діля квітів.",
+  "score": 0.95,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/forest_trail_glade": {
+  "text": "Подивись біля галявини!",
+  "heard": "Подивись біля галявини.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/forest_trail_mushroom": {
+  "text": "Подивись біля гриба!",
+  "heard": "Подивись біля гриба.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/forest_trail_stream": {
+  "text": "Подивись біля струмка!",
+  "heard": "Подивись біля струмка.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/sea_trail_pink_shell": {
+  "text": "Подивись біля рожевої мушлі!",
+  "heard": "Подивись біля рожевої мушлі.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/sea_trail_white_shell": {
+  "text": "Подивись біля білої мушлі!",
+  "heard": "Подивись біля білої мушлі.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/sea_trail_gold_shell": {
+  "text": "Подивись біля золотої мушлі!",
+  "heard": "Подивись біля золотої мушлі.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/sky_trail_mills": {
+  "text": "Біжи до млинів!",
+  "heard": "Біжи, домленьів.",
+  "score": 0.857,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/sky_trail_pier": {
+  "text": "Біжи до причалу!",
+  "heard": "Бежи до причалу!",
+  "score": 0.933,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/sky_trail_observatory": {
+  "text": "Біжи до обсерваторії!",
+  "heard": "Біжи до обсерваторії.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/sweet_trail_pink_cake": {
+  "text": "Подивись біля рожевого торта!",
+  "heard": "Подивись біля рожевого торта.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/sweet_trail_chocolate_cake": {
+  "text": "Подивись біля шоколадного торта!",
+  "heard": "Подивись біля шоколадного торта.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/sweet_trail_yellow_cake": {
+  "text": "Подивись біля жовтого торта!",
+  "heard": "Подивись біля жовтого торта.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

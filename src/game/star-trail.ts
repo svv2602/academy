@@ -47,8 +47,16 @@ export function trailPlaces(places: readonly ReadPlace[], at: { x: number; z: nu
 
 /**
  * Who tells the way and by which line: Pip in English (`trail_<world>_<place>`, the book's voice until his own), the cat
- * in the language of the game with English off (`trail_cat_<world>_<place>`).
+ * in the language of the game with English off (`<world>_trail_<place>`: a line of the world's own, recorded in the
+ * world's voice - the valley's in the core, src/s2/strings-tasks.ts; a world's key starts with the world's id).
  */
-export const trailLine = (worldId: string, place: string, english: boolean) => (english ? `trail_${worldId}_${place}` : `trail_cat_${worldId}_${place}`);
+export const trailLine = (worldId: string, place: string, english: boolean) => (english ? `trail_${worldId}_${place}` : `${worldId}_trail_${place}`);
 /** Pip's word when she has found his gift. */
 export const TRAIL_FOUND = 'trail_found';
+
+/**
+ * A tap on Pip while the gift of today's adventure waits (src/game/pip-world.ts): he says the way again. The stars of the
+ * world entered (./mystery-stars.ts) hold it: `again()` says the hint and is true, or false - no gift waits, nothing said.
+ * With English off there is no Pip: a tap on the cat says its line again while the bubble shows it (VOICE-08).
+ */
+export const trailHint: { again: (() => boolean) | null } = { again: null };

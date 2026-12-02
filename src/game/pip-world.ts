@@ -25,6 +25,7 @@ import { playScene } from './stage';
 import { stopPoint } from './stops';
 import { enGo } from './worldtasks/en-go';
 import { worldStep } from './pip-steps';
+import { trailHint } from './star-trail';
 import { showTask } from './taskviews/panel';
 import { pickSignTarget } from './worldtasks/signpost';
 import { runSignpost } from './signpost-world';
@@ -90,7 +91,16 @@ export function worldPip(g: Game, place: PipPlace, scope: WorldScope, given?: { 
   })) : null;
   // a world left while she walks to his command: it is taken back, nothing of it stays
   scope.own(() => request?.drop());
-  const run = () => { if (figure && !g.busy) request ? request.tap() : hello(); };
+  const talk = () => { if (figure && !g.busy) request ? request.tap() : hello(); };
+  // while the gift of today's golden star waits (./star-trail.ts): a tap says its way again, the next one is his as
+  // always, and so on in turn; never while she walks to his command - a tap then says the command again
+  let hinted = false;
+  const run = () => {
+    if (!figure || g.busy) return;
+    if (!hinted && !request?.running() && trailHint.again?.()) { hinted = true; return; }
+    hinted = false;
+    talk();
+  };
   const say = async (id: string) => {
     if (figure?.actor.has('Talk')) figure.actor.once('Talk', 'Idle');
     await Promise.all([g.speech.english(id, PIP_FACE), scope.wait(readMs(EN.get(id)?.text ?? ''))]);
@@ -130,7 +140,7 @@ export function worldPip(g: Game, place: PipPlace, scope: WorldScope, given?: { 
         place: { x: place.x, z: place.z }, pieces: [...g.save.pip.pieces], waits: !!request && requestWaits(g.save, g.worldId),
         request: request?.step() ?? null,
         go: going && { kind: going.target.kind, target: { x: going.target.x, z: going.target.z }, state: going.state() },
-        start: run,
+        start: talk,
         solveGo: () => going?.solve(), wrongGo: () => going?.wrong() ?? false, closeGo: () => going?.close(),
       };
     },

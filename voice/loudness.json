@@ -2084,6 +2084,21 @@
   "tp": -3.78,
   "sha256": "988942f4f399443c998d4b30cc0a8da2ce08305ac7655ba8608cfff23f82e6e3"
  },
+ "public/voice/fairy_trail_flowers.mp3": {
+  "lufs": -18.08,
+  "tp": -2.62,
+  "sha256": "1f2a82911c1d1d4beeaf74cdf2d44fb8df268b7c03a078e236ef4b69bfe8a3d4"
+ },
+ "public/voice/fairy_trail_house.mp3": {
+  "lufs": -18.08,
+  "tp": -3.76,
+  "sha256": "22107fdc2eb94475bd9e84c7066dea17c69f12d8c6f4d6b0e3f717ab00f7212a"
+ },
+ "public/voice/fairy_trail_pond.mp3": {
+  "lufs": -18.01,
+  "tp": -3.7,
+  "sha256": "3dbeec1d761de144872e2c12410e2bad43cb673f0082f06d6bd06533aa02df40"
+ },
  "public/voice/final_text.mp3": {
   "lufs": -17.93,
   "tp": -4.24,
@@ -4199,6 +4214,21 @@
   "tp": -2.27,
   "sha256": "d61cc2dd82151e2fcc1923c49d6d5943b015a2041469df26e9e1a3c44662422f"
  },
+ "worlds-data/forest/voice/forest/forest_trail_glade.mp3": {
+  "lufs": -17.83,
+  "tp": -3.08,
+  "sha256": "d70271b91529643fe0c4f0837e58e5385d669d0f724a692c00898e8b1f1fe8df"
+ },
+ "worlds-data/forest/voice/forest/forest_trail_mushroom.mp3": {
+  "lufs": -17.99,
+  "tp": -4.26,
+  "sha256": "7e4627228424f6cd86cb00531dcc76c4722386f1df6073f1db5cbbefa0f97fd1"
+ },
+ "worlds-data/forest/voice/forest/forest_trail_stream.mp3": {
+  "lufs": -18.0,
+  "tp": -2.9,
+  "sha256": "b47c45eb7b9ce8115ac480308ddf81f2c728d23c1f4543485f8ccd6ed9586ad2"
+ },
  "worlds-data/forest/voice/forest/kolyuchka_again_1@Leda.mp3": {
   "lufs": -17.99,
   "tp": -6.02,
@@ -4944,6 +4974,21 @@
   "tp": -2.52,
   "sha256": "9ac5bc43a26365bc56dc6b1836089384355626f4ff09e7fd249a64bf6f2896a7"
  },
+ "worlds-data/sea/voice/sea/sea_trail_gold_shell.mp3": {
+  "lufs": -18.02,
+  "tp": -5.08,
+  "sha256": "4f0534b5fff5bd4a0b5f031a3887f08673c09df7e6888c8206da69569ede1aef"
+ },
+ "worlds-data/sea/voice/sea/sea_trail_pink_shell.mp3": {
+  "lufs": -17.96,
+  "tp": -2.63,
+  "sha256": "337c69849823b3b12dc431fe79abb8ffdb0bb5d81aef6f84527a8d95f7f34277"
+ },
+ "worlds-data/sea/voice/sea/sea_trail_white_shell.mp3": {
+  "lufs": -18.29,
+  "tp": -3.91,
+  "sha256": "f53b735225beb339ffc72b5dbf267b413b55bfd69b9cfdc2389508f8e5f73d1d"
+ },
  "worlds-data/sky/voice/sky/chirika_again_1@Leda.mp3": {
   "lufs": -18.05,
   "tp": -3.52,
@@ -5283,6 +5328,21 @@
   "lufs": -18.01,
   "tp": -6.32,
   "sha256": "9b2ab95e0074ddf08aa5316a6ceca28a57600117d17fc63ba2f58f4c579976c8"
+ },
+ "worlds-data/sky/voice/sky/sky_trail_mills.mp3": {
+  "lufs": -18.02,
+  "tp": -2.7,
+  "sha256": "6da398937b272935b6c7b5853bc3e2ecde6c02e90b67bfd7e22f9e584b1e9a02"
+ },
+ "worlds-data/sky/voice/sky/sky_trail_observatory.mp3": {
+  "lufs": -18.02,
+  "tp": -1.79,
+  "sha256": "2d4866edb7f51cd7507f61386b220b32cc1e57dae10117b4421913de6cfa99c1"
+ },
+ "worlds-data/sky/voice/sky/sky_trail_pier.mp3": {
+  "lufs": -18.06,
+  "tp": -3.2,
+  "sha256": "0474ba07b6676f1210fa2cd88a6cde1cac9b5bc8d155e9d0727d242014ff5c6c"
  },
  "worlds-data/sky/voice/sky/sky_tree_calls.mp3": {
   "lufs": -18.03,
@@ -5788,6 +5848,21 @@
   "lufs": -18.06,
   "tp": -1.86,
   "sha256": "231f94d8f398b49be1afb2a556017ff67e0fa299ea16dd6f2f4aeb8d3a6d4755"
+ },
+ "worlds-data/sweet/voice/sweet/sweet_trail_chocolate_cake.mp3": {
+  "lufs": -18.0,
+  "tp": -4.23,
+  "sha256": "655eb22a88e7f23bc90dff21a5d795223486a68bc079b6b93b2aa835161d14e8"
+ },
+ "worlds-data/sweet/voice/sweet/sweet_trail_pink_cake.mp3": {
+  "lufs": -18.0,
+  "tp": -2.58,
+  "sha256": "cfe29635fba9589ad14c7a1b3fd90cbcd098450738196cc3a27ac60dd12bda78"
+ },
+ "worlds-data/sweet/voice/sweet/sweet_trail_yellow_cake.mp3": {
+  "lufs": -18.11,
+  "tp": -2.92,
+  "sha256": "65d6b17757f08156c461b9953eb27c7982d7c2418af720aba41e59a3308102af"
  },
  "worlds-data/sweet/voice/sweet/tyanuchka_again_1@Orus.mp3": {
   "lufs": -18.24,

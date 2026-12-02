@@ -43,6 +43,6 @@ describe('the state of the day and its lines', () => {
   });
 
   it('Pip tells the way in English, the cat with English off', () => {
-    expect([trailLine('fairy', 'pond', true), trailLine('fairy', 'pond', false)]).toEqual(['trail_fairy_pond', 'trail_cat_fairy_pond']);
+    expect([trailLine('fairy', 'pond', true), trailLine('fairy', 'pond', false)]).toEqual(['trail_fairy_pond', 'fairy_trail_pond']);
   });
 });
