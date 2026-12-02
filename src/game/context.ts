@@ -191,6 +191,8 @@ export interface WorldEntry {
   mystery?: WorldDef['mystery'];
   /** The places a command of Pip can send her to (WorldDef.enPlaces, src/game/worldtasks/en-go.ts); absent: none. */
   enPlaces?: WorldDef['enPlaces'];
+  /** The places a signpost or a scroll of the day can name (WorldDef.readPlaces, src/game/worldtasks/signpost.ts); absent: none. */
+  readPlaces?: WorldDef['readPlaces'];
   /** Where its easel stands (WorldDef.easel, src/game/easel.ts); absent: none. */
   easel?: WorldDef['easel'];
   /** The finds of its collections (WorldDef.collect); absent: none. */

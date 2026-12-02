@@ -16,6 +16,7 @@ import { calmScreen } from './say-later';
 import { storyOf } from './story';
 import { suppliesOf } from './supplyfx';
 import { exploreLeadOf } from './explore-lead';
+import { signpostOf } from './signpost-world';
 
 /**
  * The seam between the frame and the world (ARCH-05): the world's own parts of a frame, called at fixed places in it.
@@ -106,6 +107,7 @@ export function startLoop(g: Game, q: Quality, world: WorldFrame): Loop {
     g.pets.update(dt);
     g.mystery.update(time, canMove);
     g.easel.update(time);
+    signpostOf(g)?.update(time, canMove);   // a signpost standing (LEARN-40, ./signpost-world.ts): she walks to its place
     g.collect.update(dt, time, canMove);
     world.update(dt, time, canMove);
     suppliesOf(g)?.update(dt, time, canMove);
@@ -115,7 +117,7 @@ export function startLoop(g: Game, q: Quality, world: WorldFrame): Loop {
     exploreLeadOf(g)?.update(dt, canMove);   // the explorer's key: the cat's word of the points (src/game/explore-lead.ts)   // the potions: their time runs while she can walk (src/game/supplyfx.ts)
     // the lead to the easel after the world's first piece goes over the world's own goal for a while (src/game/easel.ts);
     // the world's own done, while the next arch dozes - to the nearest thing not found (src/game/explore-lead.ts)
-    guide.update(time, g.started() && !g.busy ? g.easel.leading() ?? world.goal() ?? exploreLeadOf(g)?.leading() ?? null : null);
+    guide.update(time, g.started() && !g.busy ? signpostOf(g)?.goal() ?? g.easel.leading() ?? world.goal() ?? exploreLeadOf(g)?.leading() ?? null : null);
     player.fadeRing(dt);
 
     hero.update(dt); cat.update(dt);

@@ -15,6 +15,8 @@ import { Actor } from '../../game/actor';
 import { talkSpot } from '../../game/talk-spot';
 import { worldPip } from '../../game/pip-world';
 import { EN_GIVEN, EN_PLACES, PIP_PLACE } from './en-places';
+import { READ_PLACES, SIGN_POST } from './read-places';
+import { signpostDebug } from '../../game/signpost-world';
 import { worldNotes } from '../../game/notes-world';
 import { NOTE_CLEAR, NOTE_PLACES } from './notes';
 import { createStage, type Game } from '../../game/context';
@@ -458,6 +460,8 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
       more: { gear, burrow: { ...BURROW, shown: () => burrow.group.visible, colour: () => burrow.colour() }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: FOREST_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // Pip (Season 2, src/game/pip-world.ts): shown, his mark, the step of his request, the pieces; start() taps him
         pip: pip.debug,
+        // the signpost (LEARN-40, src/game/signpost-world.ts): start(level, id?) sets a post at SIGN_POST, state(), solve/wrong/close
+        signpost: signpostDebug(g, scope, SIGN_POST),
         // Pip's notes (src/game/notes-world.ts): shown, found (save.notes), the bookmark waiting, their places; read(id) taps
         // one, find(id) - she has come to its bookmark
         notes: notes.debug,
@@ -534,6 +538,7 @@ export const forest: WorldDef<ForestModels, WorldSky> = {
   mystery: { spots: MYSTERY_SPOTS, showR: MYSTERY_SHOW_R },   // the mysterious stars (PLAY-24, ./layout.ts, ./hiding.ts)
   daily: { places: DAILY_PLACES },   // the find of the day (PLAY-26)
   enPlaces: EN_PLACES,               // the places of Pip's commands (LEARN-23, ./en-places.ts)
+  readPlaces: READ_PLACES,           // the places a signpost or a scroll can name (LEARN-40, ./read-places.ts)
   secrets: FOREST_SECRETS,
   chest: CAVE_FLAG,
   // PLAY-09: the owlet, under its heap in the squirrel grove once Mudrena's chain is done

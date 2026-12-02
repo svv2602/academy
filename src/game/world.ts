@@ -9,6 +9,7 @@ import type { Gear } from './gear';
 import type { WorldFrame } from './loop';
 import type { MysteryDef } from './mystery';
 import type { EnPlace } from './worldtasks/en-go';
+import type { ReadPlace } from './worldtasks/signpost';
 import type { EaselDef } from './easel-place';
 import type { ArtifactWorld } from './artifacts';
 import type { CollectDef } from './collections';
@@ -245,6 +246,12 @@ export interface WorldDef<L = unknown, S extends WorldSky = WorldSky> {
    * world, clear of its residents (the world's own test holds it). Absent - the world has none.
    */
   readonly enPlaces?: readonly EnPlace[];
+  /**
+   * LEARN-40, PLAY-42: the places a signpost's board or a scroll of the day can name (src/game/worldtasks/signpost.ts):
+   * each with its id in the world, its kind (its picture) and its two forms in both languages ("біля ставка", "до
+   * ставка"); clear of the residents and of each other (`readPlacesProblems`, the world's own test). Absent - none.
+   */
+  readonly readPlaces?: readonly ReadPlace[];
   /**
    * PLAY-29: where its easel stands (src/game/easel.ts) - she sets on it the pieces of its picture found in the world
    * (CollectDef.picture). Absent, or no picture - none.

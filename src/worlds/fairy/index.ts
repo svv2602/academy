@@ -6,6 +6,7 @@ import { createStage, type Game } from '../../game/context';
 import { talkSpot } from '../../game/talk-spot';
 import { worldPip } from '../../game/pip-world';
 import { EN_GIVEN, EN_PLACES, PIP_PLACE } from './en-places';
+import { READ_PLACES } from './read-places';
 import { worldNotes } from '../../game/notes-world';
 import { NOTE_PLACES } from './notes';
 import { createDialogue } from '../../game/dialogue';
@@ -476,6 +477,7 @@ export const fairy: WorldDef<FairyOwnLoads, FairySky> = {
   easel: EASEL,
   daily: { places: DAILY_PLACES },   // the find of the day (PLAY-26)
   enPlaces: EN_PLACES,               // the places of Pip's commands (LEARN-23, ./en-places.ts)
+  readPlaces: READ_PLACES,           // the places a signpost or a scroll can name (LEARN-40, ./read-places.ts)
   pet: { species: 'fawn', at: { x: 26, z: 9.5 }, after: 'deer' },
   // Its texts (ARCH-12): src/main.ts adds them to the shared ones before the start screen.
   strings,
