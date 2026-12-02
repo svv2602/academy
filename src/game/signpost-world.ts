@@ -1,7 +1,8 @@
 /**
  * The signpost played in a world (LEARN-40; the rule is ./worldtasks/signpost.ts): the post with its boards stands where
- * it is set, each board turned toward its place, the picture of the place to go to over it; near the post (SIGN_CARD_NEAR)
- * a card repeats the boards top to bottom, as the post has them. She walks by herself - the heroine is not held, the camera
+ * it is set, each board turned toward its place, a golden ball on its top; near the post (SIGN_CARD_NEAR) a card shows
+ * the picture of the place to go to and repeats the boards top to bottom, as the post has them (at level 3 each with its
+ * picture: a canvas of the world draws the game's font, not the device's emoji). She walks by herself - the heroine is not held, the camera
  * is her own; the close button takes the task back. Solved or closed, the post and the card go.
  *
  * `runSignpost` is the one way in: a request (Pip's in the sky, WORLD-27), a scroll of the day (PLAY-42) or the debug door
@@ -13,6 +14,7 @@
  */
 import * as THREE from 'three';
 import { noteSubject } from '../s2/subjects';
+import { canvasFont, labelTexture } from '../core/canvas-text';
 import { lang } from '../ui/strings';
 import { el, hideAnswers, showClose } from '../ui/ui';
 import type { Game } from './context';
@@ -105,24 +107,17 @@ function lightCard(s: Standing, time: number) {
   s.card.dataset.rung = String(rung);
 }
 
-/** A board's texture: its words, and its picture at level 3. */
-function boardTexture(p: ReadPlace, picture: boolean): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 512; c.height = 128;
-  const x = c.getContext('2d')!;
-  x.fillStyle = '#c99a5b'; x.fillRect(0, 0, c.width, c.height);
-  x.fillStyle = '#4a2c12'; x.textBaseline = 'middle';
-  x.font = 'bold 64px "Baloo 2", "Comic Sans MS", "Trebuchet MS", system-ui, sans-serif';
+/** A board's texture: its words in the game's font (../core/canvas-text.ts), on the wood of the board. */
+function boardTexture(p: ReadPlace): THREE.Texture | null {
   const text = boardText(p, lang === 'ru' ? 'ru' : 'uk');
-  if (picture) { x.textAlign = 'left'; x.fillText(READ_PICTURE[p.kind], 18, 68); }
-  x.textAlign = 'center';
-  x.fillText(text, picture ? 300 : 256, 68, picture ? 400 : 490);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+  return labelTexture(512, 128, canvasFont(800, 60), text, (x) => {
+    x.fillStyle = '#c99a5b'; x.fillRect(0, 0, 512, 128);
+    x.fillStyle = '#4a2c12'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(text, 256, 68, 490);
+  });
 }
 
-/** The post at `at`: a pole, its boards top to bottom each turned toward its place, the picture of the goal on its top. */
+/** The post at `at`: a pole, its boards top to bottom each turned toward its place, a golden ball on its top. */
 function buildPost(g: Game, show: SignpostShow, at: { x: number; z: number }): THREE.Group {
   const post = new THREE.Group();
   post.name = 'signpost';
@@ -132,7 +127,7 @@ function buildPost(g: Game, show: SignpostShow, at: { x: number; z: number }): T
   pole.castShadow = true;
   post.add(pole);
   show.boards.forEach((p, i) => {
-    const face = new THREE.MeshStandardMaterial({ map: boardTexture(p, show.pictures), roughness: 0.9 });
+    const face = new THREE.MeshStandardMaterial({ map: boardTexture(p), roughness: 0.9 });
     const board = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.32, 0.05), [wood, wood, wood, wood, face, face]);
     // its pointed end toward its place: the board sticks out of the pole on that side
     const yaw = Math.atan2(p.x - at.x, p.z - at.z);
@@ -143,18 +138,10 @@ function buildPost(g: Game, show: SignpostShow, at: { x: number; z: number }): T
     arm.add(board);
     post.add(arm);
   });
-  // the picture of the place to go to, over the post: a sprite, always facing the camera
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const x = c.getContext('2d')!;
-  x.fillStyle = '#ffffff'; x.beginPath(); x.arc(64, 64, 60, 0, Math.PI * 2); x.fill();
-  x.font = '76px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillText(READ_PICTURE[show.target.kind], 64, 70);
-  const pic = new THREE.CanvasTexture(c);
-  pic.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: pic, depthWrite: false }));
-  sprite.scale.set(0.7, 0.7, 1); sprite.position.y = 3.0; sprite.name = 'signpost-goal';
-  post.add(sprite);
+  // the place to go to, over the post: a golden ball, as the marks over those who wait for her (its picture is the card's)
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 8), new THREE.MeshStandardMaterial({ color: '#ffd54a', emissive: '#a07800', roughness: 0.4 }));
+  ball.position.y = 2.75; ball.name = 'signpost-goal';
+  post.add(ball);
   g.scene.add(post);
   return post;
 }
@@ -168,7 +155,7 @@ function buildCard(show: SignpostShow): HTMLElement {
   Object.assign(card.style, {
     position: 'fixed', top: `${CARD_TOP}px`, left: '50%', transform: 'translateX(-50%)', zIndex: '6', pointerEvents: 'none',
     background: '#fff8ec', border: '3px solid #c99a5b', borderRadius: '14px', padding: '6px 14px', maxWidth: '60vw',
-    font: 'bold 20px "Baloo 2", "Comic Sans MS", "Trebuchet MS", system-ui, sans-serif', color: '#4a2c12', textAlign: 'center',
+    fontSize: '20px', fontWeight: '800', color: '#4a2c12', textAlign: 'center',
   } satisfies Partial<CSSStyleDeclaration>);
   const goal = document.createElement('div');
   goal.className = 'sign-goal';
@@ -179,7 +166,7 @@ function buildCard(show: SignpostShow): HTMLElement {
     const row = document.createElement('div');
     row.dataset.board = p.id;
     row.style.borderRadius = '8px'; row.style.padding = '2px 8px'; row.style.margin = '2px 0';
-    row.textContent = `${show.pictures ? `${READ_PICTURE[p.kind]} ` : ''}${boardText(p, lang === 'ru' ? 'ru' : 'uk')} ➜`;
+    row.textContent = `${show.pictures ? `${READ_PICTURE[p.kind]} ` : ''}${boardText(p, lang === 'ru' ? 'ru' : 'uk')}`;
     card.append(row);
   }
   document.body.append(card);
