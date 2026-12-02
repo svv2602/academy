@@ -5157,7 +5157,9 @@ try {
           for (let rung = 1; rung <= 3; rung++) {
             await teleport(wrongAt, post);
             if (!(await gameUntil((r) => __game.signpost.state()?.rung === r && __game.signpost.state()?.phase === 'input', rung, 20))) fail(`standing at ${wrongId}: rung ${rung} did not come (${JSON.stringify(await sp((s) => s.state()))})`);
-            if (rung === 2 && !(await gameUntil(() => __game.line === 'h2_note', null, 10))) fail(`rung 2: the cat did not say h2_note (${await g(() => __game.line)})`);
+            // without the voice the bubble keeps the task's question (the silent walkthrough's rule): h2_note is not shown there
+            if (rung === 2 && !mute && !(await gameUntil(() => __game.line === 'h2_note', null, 10))) fail(`rung 2: the cat did not say h2_note (${await g(() => __game.line)})`);
+            if (rung === 2 && mute && (await g(() => __game.line)) !== 'q_signpost') fail(`rung 2 without the voice: the bubble shows ${await g(() => __game.line)}, not the question q_signpost`);
             // back to the post: the card shows the rung
             await teleport({ x: post.x + 1.5, z: post.z + 1.5 }, post);
             await framesDrawn(2);

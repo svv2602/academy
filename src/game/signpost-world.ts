@@ -67,6 +67,7 @@ function frameOf(g: Game, s: Standing): SignpostFrame {
       s.show.update(hero, time, canMove && !g.busy);
       const near = Math.hypot(hero.x - s.at.x, hero.z - s.at.z) < SIGN_CARD_NEAR;
       s.card.classList.toggle('hidden', !near || g.busy);
+      if (near && !g.busy) placeCard(s.card);
       lightCard(s, time);
       if (!g.busy && el.answersClose.classList.contains('hidden')) showClose(() => s.show.close());
     },
@@ -75,6 +76,21 @@ function frameOf(g: Game, s: Standing): SignpostFrame {
       return p && sparks.set(p.x, g.groundY(p.x, p.z), p.z);
     },
   };
+}
+
+/** m of screen, px: the card's top when nothing is over it, and its gap below the cat's bubble. */
+const CARD_TOP = 64, CARD_GAP = 8;
+/**
+ * The card under the cat's bubble when the two would meet (a phone held upright: both are at the top), else at CARD_TOP:
+ * the bubble keeps its place, the card makes room.
+ */
+function placeCard(card: HTMLElement) {
+  const bubble = el.bubble.classList.contains('hidden') ? null : el.bubble.getBoundingClientRect();
+  card.style.top = `${CARD_TOP}px`;
+  if (!bubble) return;
+  const c = card.getBoundingClientRect();
+  const meet = c.left < bubble.right && bubble.left < c.right && c.top < bubble.bottom && bubble.top < c.bottom;
+  if (meet) card.style.top = `${Math.round(bubble.bottom + CARD_GAP)}px`;
 }
 
 /** The card's boards by the rung: 1 - lit one after the other, round and round; 2 - the goal's lit; else none. */
@@ -150,7 +166,7 @@ function buildCard(show: SignpostShow): HTMLElement {
   card.className = 'hidden';
   card.setAttribute('aria-live', 'polite');
   Object.assign(card.style, {
-    position: 'fixed', top: '64px', left: '50%', transform: 'translateX(-50%)', zIndex: '6', pointerEvents: 'none',
+    position: 'fixed', top: `${CARD_TOP}px`, left: '50%', transform: 'translateX(-50%)', zIndex: '6', pointerEvents: 'none',
     background: '#fff8ec', border: '3px solid #c99a5b', borderRadius: '14px', padding: '6px 14px', maxWidth: '60vw',
     font: 'bold 20px "Baloo 2", "Comic Sans MS", "Trebuchet MS", system-ui, sans-serif', color: '#4a2c12', textAlign: 'center',
   } satisfies Partial<CSSStyleDeclaration>);
