@@ -527,6 +527,79 @@ try {
   };
   const wait = (ms) => page.waitForTimeout(T(ms)); /* clock: helper */
   const g = (fn, ...a) => page.evaluate(fn, ...a);
+  // What a page did from a moment on (a tap that reloads it, a cold page opened), for a page that never shows "play":
+  // its navigations, loads, crashes, failed requests (whose - the page or the service worker), the console, whether
+  // the documents and scripts came from the service worker. `tell(what)` prints all of it with the state of the page
+  // and a picture (<size>-<piece>-<name>-stuck.png), only on that failure; `summary()` is one line for every time.
+  function watchPage(page, ctx, name) {
+    const g = (fn, ...a) => page.evaluate(fn, ...a);
+    const picture = (n) => page.screenshot({ path: `${out}/${tag}-${n}.png` });
+    const t0 = Date.now(), log = [], open = new Map(), graph = []; /* clock: log-time */
+    let navs = 0, loads = 0;
+    const at = () => `${((Date.now() - t0) / 1000).toFixed(1)} s`; /* clock: log-time */
+    const whose = (r) => { try { return r.serviceWorker() ? 'service worker' : 'page'; } catch { return '?'; } };
+    const short = (u) => u.replace(origin, '');
+    const on = {
+      framenavigated: (f) => { if (f === page.mainFrame()) { navs++; log.push(`${at()} navigated: ${short(f.url())}`); } },
+      load: () => { loads++; log.push(`${at()} load`); },
+      domcontentloaded: () => log.push(`${at()} domcontentloaded`),
+      crash: () => log.push(`${at()} the page CRASHED`),
+      console: (m) => log.push(`${at()} console ${m.type()}: ${m.text().split('\n')[0].slice(0, 300)}`),
+      pageerror: (e) => log.push(`${at()} pageerror: ${e.message.split('\n')[0]}`),
+    };
+    const ctxOn = {
+      request: (r) => {
+        open.set(r, at());
+        if (r.isNavigationRequest() && whose(r) === 'page') log.push(`${at()} navigation request (${r.resourceType()}): ${short(r.url())}`);
+      },
+      requestfinished: (r) => open.delete(r),
+      requestfailed: (r) => { open.delete(r); log.push(`${at()} FAILED ${r.failure()?.errorText ?? '?'} - ${whose(r)}, ${r.resourceType()}: ${short(r.url())}`); },
+      response: (resp) => {
+        const r = resp.request();
+        if (whose(r) === 'page' && (r.resourceType() === 'document' || r.resourceType() === 'script')) {
+          graph.push(`${at()} ${resp.status()} ${resp.fromServiceWorker() ? 'from the service worker' : 'from the network'}: ${short(r.url())}`);
+        }
+      },
+    };
+    for (const [k, f] of Object.entries(on)) page.on(k, f);
+    for (const [k, f] of Object.entries(ctxOn)) ctx.on(k, f);
+    return {
+      stop() { for (const [k, f] of Object.entries(on)) page.off(k, f); for (const [k, f] of Object.entries(ctxOn)) ctx.off(k, f); },
+      summary: () => `${navs} navigation(s), ${loads} load(s), ${graph.filter((l) => /from the service worker/.test(l)).length} of ${graph.length} documents and scripts from the service worker, ${log.filter((l) => / FAILED /.test(l)).length} failed requests`,
+      async tell(what) {
+        const say = (l) => console.log(`${name} stuck: ${what}: ${l}`);
+        say(`${navs} navigation(s) and ${loads} load(s) since the watch began (the tap, or the page opened)`);
+        for (const l of log) say(l);
+        for (const l of graph) say(`document or script ${l}`);
+        for (const [r, t] of open) say(`still open (asked at ${t}) - ${whose(r)}, ${r.resourceType()}: ${short(r.url())}`);
+        // the state of the page: it may have no game in it at all (its module graph never ran), so plain DOM only
+        const state = await Promise.race([
+          g(async () => {
+            const cls = (id) => { const e = document.getElementById(id); return e ? (e.className || '-') : 'none'; };
+            const sw = navigator.serviceWorker;
+            const reg = sw ? await sw.getRegistration().catch((e) => ({ err: String(e) })) : null;
+            const w = (x) => (x ? x.state : null);
+            const nav = performance.getEntriesByType('navigation')[0];
+            const ss = {};
+            for (let i = 0; i < sessionStorage.length; i++) { const k = sessionStorage.key(i); if (/^amw-/.test(k)) ss[k] = sessionStorage.getItem(k); }
+            return {
+              readyState: document.readyState, url: location.href, navigation: nav ? { type: nav.type, ms: Math.round(nav.duration) } : null,
+              loading: cls('loading'), setup: cls('setup'), notice: cls('notice'), noticeText: document.getElementById('noticeText')?.textContent ?? null,
+              bar: document.getElementById('bar')?.style.width ?? null, play: { text: document.getElementById('play')?.textContent ?? null, disabled: !!document.getElementById('play')?.disabled },
+              game: !!window.__game, update: window.__game?.update?.held?.() ?? null, session: ss,
+              controller: sw ? w(sw.controller) : 'no service workers',
+              registration: reg && !reg.err ? { active: w(reg.active), waiting: w(reg.waiting), installing: w(reg.installing) } : reg,
+              scripts: performance.getEntriesByType('resource').filter((e) => e.initiatorType === 'script' || /\.js$/.test(e.name))
+                .map((e) => `${e.name.replace(location.origin, '')} ${Math.round(e.responseEnd)} ms${e.transferSize === 0 ? ' (cache or worker)' : ''}`),
+            };
+          }),
+          new Promise((ok) => setTimesay(() => ok('no answer from the page in 10 s'), 10000)), /* clock: log-time */
+        ]).catch((e) => `cannot be read: ${e.message.split('\n')[0]}`);
+        say(`the page: ${JSON.stringify(state)}`);
+        await picture(`${name}-stuck`).catch((e) => say(`no picture: ${e.message.split('\n')[0]}`));
+      },
+    };
+  }
   // The meshes of the scene by geometry: where they hang and whether they are drawn (every parent visible), for the
   // message of a leak (the differences, the puzzle): the renderer counts a geometry once it is first drawn, so a mesh drawn
   // for the first time during the tasks is named there as well as a new one.
@@ -4867,9 +4940,16 @@ try {
             const w2 = gameWaits(p2, { ceiling: T(600000) }); /* clock: ceiling */
             // a cold page with no worker and nothing cached: its "load" on the slow runner of CI passed the default 30 s
             // (CI 46227069890, desktop-tall) - the button of the start is what is waited for, by the clock of a page load
-            await p2.goto(url + '?debug' + (process.env.Q ? `&q=${process.env.Q}` : ''), { waitUntil: 'domcontentloaded', timeout: T(90000) }); /* clock: page-load */
+            // what the cold page did until "play" (watchPage): printed only if "play" never comes (2026-11-29: it did not, twice)
+            const seen2 = watchPage(p2, ctx2, 'pip-cold');
+            try {
+              await p2.goto(url + '?debug' + (process.env.Q ? `&q=${process.env.Q}` : ''), { waitUntil: 'domcontentloaded', timeout: T(90000) }) /* clock: page-load */
+                .catch(async (e) => { await seen2.tell('the page without his model'); throw e; });
+            } catch (e) { seen2.stop(); throw e; }
             const shown0 = Date.now(); /* clock: log-time */
-            await p2.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+            await p2.waitForSelector('#play', { state: 'visible', timeout: T(90000) }) /* clock: page-load */
+              .catch(async (e) => { await seen2.tell('the page without his model'); fail(`the page without his model did not show "play" in 90 s (${e.message.split('\n')[0]}; see "pip-cold stuck" above)`); })
+              .finally(() => seen2.stop());
             const shownIn = ((Date.now() - shown0) / 1000).toFixed(0); /* clock: log-time */
             await p2.click('#play');
             await w2.gameFor(() => !!window.__game && __game.world === 'fairy' && !__game.transitioning, null, 60).catch(() => fail('the page without his model did not start in the fairies'));
@@ -6310,73 +6390,7 @@ try {
         // the entry and its modulepreload) were cancelled. Kept for every reload of this block: its navigations, loads,
         // crashes, failed requests (whose - the page or the service worker), the console, and whether the files of the
         // graph came from the worker. On the failure (only then) `tell` prints all of it with the state of the page.
-        const watchReload = () => {
-          const t0 = Date.now(), log = [], open = new Map(), graph = []; /* clock: log-time */
-          let navs = 0, loads = 0;
-          const at = () => `${((Date.now() - t0) / 1000).toFixed(1)} s`; /* clock: log-time */
-          const whose = (r) => { try { return r.serviceWorker() ? 'service worker' : 'page'; } catch { return '?'; } };
-          const short = (u) => u.replace(origin, '');
-          const on = {
-            framenavigated: (f) => { if (f === page.mainFrame()) { navs++; log.push(`${at()} navigated: ${short(f.url())}`); } },
-            load: () => { loads++; log.push(`${at()} load`); },
-            domcontentloaded: () => log.push(`${at()} domcontentloaded`),
-            crash: () => log.push(`${at()} the page CRASHED`),
-            console: (m) => log.push(`${at()} console ${m.type()}: ${m.text().split('\n')[0].slice(0, 300)}`),
-            pageerror: (e) => log.push(`${at()} pageerror: ${e.message.split('\n')[0]}`),
-          };
-          const ctxOn = {
-            request: (r) => {
-              open.set(r, at());
-              if (r.isNavigationRequest() && whose(r) === 'page') log.push(`${at()} navigation request (${r.resourceType()}): ${short(r.url())}`);
-            },
-            requestfinished: (r) => open.delete(r),
-            requestfailed: (r) => { open.delete(r); log.push(`${at()} FAILED ${r.failure()?.errorText ?? '?'} - ${whose(r)}, ${r.resourceType()}: ${short(r.url())}`); },
-            response: (resp) => {
-              const r = resp.request();
-              if (whose(r) === 'page' && (r.resourceType() === 'document' || r.resourceType() === 'script')) {
-                graph.push(`${at()} ${resp.status()} ${resp.fromServiceWorker() ? 'from the service worker' : 'from the network'}: ${short(r.url())}`);
-              }
-            },
-          };
-          for (const [k, f] of Object.entries(on)) page.on(k, f);
-          for (const [k, f] of Object.entries(ctxOn)) ctx.on(k, f);
-          return {
-            stop() { for (const [k, f] of Object.entries(on)) page.off(k, f); for (const [k, f] of Object.entries(ctxOn)) ctx.off(k, f); },
-            summary: () => `${navs} navigation(s), ${loads} load(s), ${graph.filter((l) => /from the service worker/.test(l)).length} of ${graph.length} documents and scripts from the service worker, ${log.filter((l) => / FAILED /.test(l)).length} failed requests`,
-            async tell(what) {
-              const out = (l) => console.log(`reload stuck: ${what}: ${l}`);
-              out(`${navs} navigation(s) and ${loads} load(s) since the tap`);
-              for (const l of log) out(l);
-              for (const l of graph) out(`document or script ${l}`);
-              for (const [r, t] of open) out(`still open (asked at ${t}) - ${whose(r)}, ${r.resourceType()}: ${short(r.url())}`);
-              // the state of the page: it may have no game in it at all (its module graph never ran), so plain DOM only
-              const state = await Promise.race([
-                g(async () => {
-                  const cls = (id) => { const e = document.getElementById(id); return e ? (e.className || '-') : 'none'; };
-                  const sw = navigator.serviceWorker;
-                  const reg = sw ? await sw.getRegistration().catch((e) => ({ err: String(e) })) : null;
-                  const w = (x) => (x ? x.state : null);
-                  const nav = performance.getEntriesByType('navigation')[0];
-                  const ss = {};
-                  for (let i = 0; i < sessionStorage.length; i++) { const k = sessionStorage.key(i); if (/^amw-/.test(k)) ss[k] = sessionStorage.getItem(k); }
-                  return {
-                    readyState: document.readyState, url: location.href, navigation: nav ? { type: nav.type, ms: Math.round(nav.duration) } : null,
-                    loading: cls('loading'), setup: cls('setup'), notice: cls('notice'), noticeText: document.getElementById('noticeText')?.textContent ?? null,
-                    bar: document.getElementById('bar')?.style.width ?? null, play: { text: document.getElementById('play')?.textContent ?? null, disabled: !!document.getElementById('play')?.disabled },
-                    game: !!window.__game, update: window.__game?.update?.held?.() ?? null, session: ss,
-                    controller: sw ? w(sw.controller) : 'no service workers',
-                    registration: reg && !reg.err ? { active: w(reg.active), waiting: w(reg.waiting), installing: w(reg.installing) } : reg,
-                    scripts: performance.getEntriesByType('resource').filter((e) => e.initiatorType === 'script' || /\.js$/.test(e.name))
-                      .map((e) => `${e.name.replace(location.origin, '')} ${Math.round(e.responseEnd)} ms${e.transferSize === 0 ? ' (cache or worker)' : ''}`),
-                  };
-                }),
-                new Promise((ok) => setTimeout(() => ok('no answer from the page in 10 s'), 10000)), /* clock: log-time */
-              ]).catch((e) => `cannot be read: ${e.message.split('\n')[0]}`);
-              out(`the page: ${JSON.stringify(state)}`);
-              await picture('reload-stuck').catch((e) => out(`no picture: ${e.message.split('\n')[0]}`));
-            },
-          };
-        };
+        const watchReload = () => watchPage(page, ctx, 'reload');
         // a tap that reloads the page (the game's own location.reload()), then the start screen of the page loaded again;
         // its scenes wait (a reloaded page starts free)
         const reloadBy = async (sel, what) => {
