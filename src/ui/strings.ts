@@ -206,6 +206,9 @@ const S = sameKeys({
     explore_more: 'Тут ще є таємниці! Дослідимо половину — і прокинеться нова арка.',
     explore_half: 'Половину досліджено! Нова арка прокидається.',
     explore_full: 'Ти дослідила весь світ! На Дереві засяє золота рамка.',
+    // the two goals after the final while the next arch dozes (src/game/explore-goals.ts; EXPLORE_GOALS off till recorded)
+    explore_where: 'Куди підемо далі?', explore_closer: 'Арка стала ближче!',
+    goal_secret: 'Знайдімо таємне місце!', goal_piece: 'Знайдімо шматочок картини!', goal_find: 'Пошукаймо ще одну знахідку!', goal_star: 'Пошукаймо загадкову зірку!',
     collect_first: 'Ой, знахідка для колекції! Шукай таких ще.', collect_set: 'Колекцію зібрано! Ще пʼять зірочок!',
     // PLAY-26: the cauldron by the Great Tree and the find of the day of a world
     cauldron_hi: 'Це чарівний казан! Поклади в нього знахідки за рецептом.', board_hi: 'Це чарівна дошка! Обери, що потренуємо.', board_done: 'Чудове тренування! Так тримати!', board_again: 'Ти знову тут! Тренуємося щодня — це сила!', board_pick: 'Молодець! Обери знахідку собі!', board_picture: 'Малюнок на дошці готовий! Ось тобі зоряний пил!', cauldron_board: 'Бракує знахідки? На чарівній дошці можна її заробити!', cauldron_more: 'Ще трішки знахідок — і вийде зілля.',
@@ -448,6 +451,8 @@ const S = sameKeys({
     explore_more: 'Здесь ещё есть тайны! Исследуем половину — и проснётся новая арка.',
     explore_half: 'Половина исследована! Новая арка просыпается.',
     explore_full: 'Ты исследовала весь мир! На Древе засияет золотая рамка.',
+    explore_where: 'Куда пойдём дальше?', explore_closer: 'Арка стала ближе!',
+    goal_secret: 'Найдём тайное место!', goal_piece: 'Найдём кусочек картины!', goal_find: 'Поищем ещё одну находку!', goal_star: 'Поищем загадочную звезду!',
     collect_first: 'Ой, находка для коллекции! Ищи такие ещё.', collect_set: 'Коллекция собрана! Ещё пять звёздочек!',
     cauldron_hi: 'Это волшебный котёл! Положи в него находки по рецепту.', board_hi: 'Это волшебная доска! Выбери, что потренируем.', board_done: 'Отличная тренировка! Так держать!', board_again: 'Ты снова здесь! Тренируемся каждый день — это сила!', board_pick: 'Молодец! Выбери находку себе!', board_picture: 'Рисунок на доске готов! Вот тебе звёздная пыль!', cauldron_board: 'Не хватает находки? На волшебной доске можно её заработать!', cauldron_more: 'Ещё немного находок — и получится зелье.',
     cauldron_done: 'Зелье готово! Оно уже среди твоих зелий внизу.', daily_find: 'Ой, новая находка дня!',
@@ -561,6 +566,7 @@ const SPOKEN = {
   hello_1: 'joy', hello_2: 'joy', hello_3: 'warm', hello_4: 'joy', hello_5: 'joy', gift_star_1: 'joy', gift_star_2: 'joy', left_new_world: 'warm', left_mid_chain: 'warm', left_between: 'warm', left_before_final: 'joy', left_after_artifact: 'joy',
   npc_next: 'joy', npc_again: 'warm', npc_harder: 'warm', go_next: 'warm', need_net: 'warm',
   mystery_found: 'joy', mystery_won: 'joy', mystery_wait: 'warm', mystery_day: 'joy', explore_more: 'warm', explore_half: 'joy', explore_full: 'joy',
+  explore_where: 'warm', explore_closer: 'joy', goal_secret: 'joy', goal_piece: 'joy', goal_find: 'joy', goal_star: 'joy',
   collect_first: 'joy', cauldron_hi: 'warm', board_hi: 'warm', board_done: 'joy', board_again: 'joy', board_pick: 'joy', board_picture: 'joy', cauldron_board: 'warm', cauldron_more: 'warm', cauldron_done: 'joy', daily_find: 'joy', regrow_hi: 'joy', npc_finds: 'joy', special_hi: 'joy', special_got: 'joy', special_where: 'warm', npc_rare: 'joy', cauldron_three: 'joy', cauldron_dew: 'warm', board_dew: 'joy', shop_finds_hi: 'warm', shop_finds_limit: 'warm', trade_hi: 'warm', trade_rare: 'warm', trade_done: 'joy', pet_treat: 'joy', pet_trick: 'joy', sup_rainbow: 'joy', stardust_first: 'joy', sup_bubbles: 'joy', sup_firefly: 'joy', sup_light: 'joy', sup_cloud: 'joy', potion_place: 'warm', remember_mudrena: 'warm', remember_kleshnya: 'warm', remember_pastila: 'warm', collect_set: 'joy', collect_all: 'joy', piece_first: 'joy', picture_done: 'joy', easel_hi: 'warm', easel_some: 'joy',
   t_count: 'warm', t_add: 'warm', t_sub: 'warm', t_compare_more: 'warm', t_compare_less: 'warm', t_pattern: 'warm', t_odd: 'warm',
   t_pairs: 'warm', t_order: 'warm', t_sort: 'warm', t_simon_watch: 'calm', t_simon_repeat: 'warm',

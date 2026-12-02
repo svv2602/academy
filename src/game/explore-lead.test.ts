@@ -10,7 +10,8 @@ vi.mock('../core/audio', () => ({ speaking: () => false }));
 import { defaultSave, worldState } from '../core/save';
 import { knowWorlds, knownWorlds, type ArtifactWorld } from './artifacts';
 import { fillExplore } from './explore';
-import { EXPLORE_WORDS, installExploreLead } from './explore-lead';
+import { EXPLORE_GOALS, EXPLORE_WORDS, installExploreLead } from './explore-lead';
+import { goalNow } from '../ui/explore-choice';
 import type { Game } from './context';
 import { STRINGS, SPOKEN } from '../ui/strings';
 
@@ -83,6 +84,86 @@ describe('the cat after the final (src/game/explore-lead.ts)', () => {
 
   it('the three words are spoken lines, in both languages', () => {
     for (const k of Object.values(EXPLORE_WORDS)) {
+      expect(k in SPOKEN, k).toBe(true);
+      expect((STRINGS.uk as Record<string, string>)[k], k).toBeTruthy();
+      expect((STRINGS.ru as Record<string, string>)[k], k).toBeTruthy();
+    }
+  });
+});
+
+describe('the two goals after the final, while the arch dozes (EXPLORE_GOALS)', () => {
+  afterEach(() => { EXPLORE_GOALS.on = false; document.body.innerHTML = ''; });
+  const flush = () => new Promise((r) => setTimeout(r, 0));
+  /** World "a" after its final: a secret's glimmer at (5, 5), the last cone of its set at (20, 0). */
+  function after() {
+    const secret = new THREE.Vector3(5, 0, 5), cone = new THREE.Vector3(20, 0, 0), glimmer = [secret];
+    const h = game('a', glimmer);
+    const item = { kind: 'cone', pos: cone, taken: false };
+    Object.assign(h.g.collect, { items: [item], unfound: () => (item.taken ? [] : [cone]) });
+    h.g.mystery.unsolved = () => [];
+    h.ws.final = true;
+    return { ...h, secret, cone, glimmer, item };
+  }
+
+  it('off (till the cat\'s lines are recorded): no card, the sparkles to the nearest as before', async () => {
+    const h = after();
+    for (let i = 0; i < 5; i++) h.tick();
+    await flush();
+    expect(document.getElementById('exploreChoice')).toBeNull();
+    expect(h.lines).toEqual([EXPLORE_WORDS.more]);
+    expect(h.lead.leading()).toMatchObject({ x: 5, z: 5 });
+  });
+
+  it('on: after "explore_more" two goals that bring a point; the one picked leads the sparkles, a tap on the cat says it again', async () => {
+    EXPLORE_GOALS.on = true;
+    const h = after();
+    h.tick(); h.tick();
+    expect(h.lines).toEqual([EXPLORE_WORDS.more, 'explore_where']);
+    const buttons = [...document.querySelectorAll<HTMLButtonElement>('#exploreChoice button')];
+    expect(buttons.map((b) => b.id)).toEqual(['goal_0', 'goal_1', 'goalClose']);
+    expect(buttons.slice(0, 2).map((b) => b.dataset.kind)).toEqual(['secret', 'find']);
+    expect(buttons[0].textContent).toContain(STRINGS.uk.goal_secret);
+    buttons[1].click(); await flush();
+    expect(document.getElementById('exploreChoice')).toBeNull();
+    expect(h.lines.at(-1)).toBe('goal_find');
+    expect(h.lead.leading()).toMatchObject({ x: 20, z: 0 });     // not the nearer secret: the goal picked
+    h.tick();
+    expect(h.lead.goalLine()).toBe('goal_find');
+    expect(goalNow.key).toBe('goal_find');
+  });
+
+  it('a goal got that brought a point: "explore_closer", then a new card; ✕ - the nearest again, no card till the next point', async () => {
+    EXPLORE_GOALS.on = true;
+    const h = after();
+    h.tick(); h.tick();
+    document.getElementById('goal_0')!.click(); await flush();   // the secret
+    h.ws.flags.s1 = true; h.glimmer.length = 0;                   // found: a point of 7, the half is 4
+    h.tick(); h.tick();
+    expect(h.lines.slice(-2)).toEqual(['goal_secret', 'explore_closer']);
+    expect(h.lead.goals.goal).toBeNull();
+    for (let i = 0; i < 4; i++) h.tick();
+    expect(document.getElementById('exploreChoice')).not.toBeNull();
+    document.getElementById('goalClose')!.click(); await flush();
+    expect(h.lead.goals.declined).toBe(true);
+    expect(h.lead.leading()).toMatchObject({ x: 20, z: 0 });      // the nearest not found, as before
+    for (let i = 0; i < 6; i++) h.tick();
+    expect(document.getElementById('exploreChoice')).toBeNull();
+  });
+
+  it('the half got: no card and no goal - the arch wakes', async () => {
+    EXPLORE_GOALS.on = true;
+    const h = after();
+    h.tick(); h.tick();
+    document.getElementById('goal_0')!.click(); await flush();
+    fillExplore(h.save, WORLDS[0], 0.5);
+    h.tick(); h.tick();
+    expect(h.lines).toContain(EXPLORE_WORDS.half);
+    expect(h.lead.leading()).toBeNull();
+    expect(h.lead.goalLine()).toBeNull();
+  });
+
+  it('its lines are spoken lines, in both languages', () => {
+    for (const k of ['explore_where', 'explore_closer', 'goal_secret', 'goal_piece', 'goal_find', 'goal_star']) {
       expect(k in SPOKEN, k).toBe(true);
       expect((STRINGS.uk as Record<string, string>)[k], k).toBeTruthy();
       expect((STRINGS.ru as Record<string, string>)[k], k).toBeTruthy();

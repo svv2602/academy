@@ -23,6 +23,7 @@ import { speaking } from '../core/audio';
 import type { Game } from '../game/context';
 import { dailyGift } from '../game/session';
 import type { WorldState } from '../core/save';
+import { goalNow } from './explore-choice';
 import { pickOther } from './session';
 import { t, type SpokenKey } from './strings';
 import { el } from './ui';
@@ -150,5 +151,6 @@ export function firstDay(g: Pick<Game, 'save' | 'persist'>, now = Date.now()): v
 export function catTap(g: Pick<Game, 'speech' | 'world' | 'ws' | 'save'>): void {
   if (!el.bubble.classList.contains('hidden')) { g.speech.repeat(); return; }
   if (speaking()) return;   // as a repeat: a line that sounds is not cut off
-  void g.speech.line(g.world.left?.(g.ws, g.save, 'tap') ?? leftKey(g.world, g.ws), 'hint', LEFT_HOLD_MS);
+  // after the final, a goal picked while the arch dozes: its words again (src/game/explore-lead.ts)
+  void g.speech.line(goalNow.key ?? g.world.left?.(g.ws, g.save, 'tap') ?? leftKey(g.world, g.ws), 'hint', LEFT_HOLD_MS);
 }

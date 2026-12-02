@@ -27,7 +27,8 @@ import { giftState } from '../ui/welcome';
 import { mysteryHold } from './mystery-stars';
 import { exploreOf, fillExplore } from './explore';
 import { knownWorlds } from './artifacts';
-import { EXPLORE_WORDS, exploreLeadOf } from './explore-lead';
+import { EXPLORE_GOALS, EXPLORE_WORDS, exploreLeadOf } from './explore-lead';
+import { choiceState } from '../ui/explore-choice';
 import { easelState } from '../ui/easel';
 import { guideState, type HintsChoice } from './guide-rule';
 import { cpaHold, cpaOf, type Cpa } from './tasks/cpa';
@@ -197,6 +198,10 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       points: (id: string = g.worldId) => { const w = knownWorlds().find((k) => k.id === id); return w ? exploreOf(g.save, w) : null; },
       fill: (id: string, share: number) => { const w = knownWorlds().find((k) => k.id === id); if (!w) return null; const e = fillExplore(g.save, w, share); g.persist(); return e; },
       lead: () => { const l = exploreLeadOf(g); const p = l?.leading(); return { leading: p ? { x: p.x, z: p.z } : null, words: Object.values(EXPLORE_WORDS).filter((k) => g.ws.flags[k] === true) }; },
+      // the two goals after the final (./explore-goals.ts): `on` - the flag (off till the cat's lines are recorded),
+      // the card up and its kinds, the goal picked with the words a tap on the cat says
+      goals: () => { const l = exploreLeadOf(g), x = l?.goals.goal; return { on: EXPLORE_GOALS.on, open: l?.goals.open ?? false, kinds: [...choiceState.kinds], declined: l?.goals.declined ?? false, goal: x ? { kind: x.kind, point: x.point, x: x.pos.x, z: x.pos.z } : null, line: l?.goalLine() ?? null }; },
+      goalsOn: (on: boolean) => { EXPLORE_GOALS.on = on; },
     },
     mystery: {
       get held() { return mysteryHold.held; },

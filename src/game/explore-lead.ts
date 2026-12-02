@@ -2,8 +2,11 @@ import * as THREE from 'three';
 import { speaking } from '../core/audio';
 import type { Game } from './context';
 import { knownWorlds } from './artifacts';
-import { exploreOf, fullyExplored, gatesArch, halfExplored, type Explored } from './explore';
+import { STAR_STEPS, exploreOf, fullyExplored, gatesArch, halfExplored, mysteryTotalOf, type Explored } from './explore';
+import { setKindsOf } from './collections';
+import { twoGoals, type Goal, type GoalPlaces } from './explore-goals';
 import { setExploreRow } from '../ui/explore';
+import { chooseGoal, goalKey, goalNow } from '../ui/explore-choice';
 import { askOf, askStage, remindNow } from './potion-ask';
 import type { SpokenKey } from '../ui/strings';
 
@@ -22,6 +25,14 @@ import type { SpokenKey } from '../ui/strings';
 export const EXPLORE_WORDS = { more: 'explore_more', half: 'explore_half', full: 'explore_full' } as const;
 /** s between two counts of the points (read from the save, nothing pushed). */
 const EVERY = 0.5;
+/**
+ * The two goals after the final while the next arch dozes (./explore-goals.ts, the recommendation of 2026-12-02 taken by
+ * the customer): after `explore_more` the cat offers two, the sparkles lead to the one picked, a tap on her says it
+ * again, and a goal got that brought a point says `explore_closer`. Off until her six lines are recorded.
+ */
+export const EXPLORE_GOALS = { on: false };
+/** s after a goal is got before the next card. */
+const NEXT_OFFER = 3;
 
 export interface ExploreLead {
   /** The count of the points and the cat's word of them, once she is free to move. */
@@ -30,6 +41,10 @@ export interface ExploreLead {
   leading(): THREE.Vector3 | null;
   /** The world played explored (null: a world off the shelf - the hub). */
   explored(): Explored | null;
+  /** The cat's words of the goal picked, while the arch dozes (a tap on her says them again); null: none picked. */
+  goalLine(): SpokenKey | null;
+  /** The goals (?debug): the card up, the goal picked, ✕ until the next point. */
+  readonly goals: { open: boolean; goal: Goal<THREE.Vector3> | null; declined: boolean };
 }
 
 /** What the world gives that the game does not hold: where its secrets not found yet are (BuiltWorld.glimmer). */
@@ -59,9 +74,48 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
   };
   const say = (key: (typeof EXPLORE_WORDS)[keyof typeof EXPLORE_WORDS]) => { g.ws.flags[key] = true; g.persist(); void g.speech.line(key, 'hint', 6000); };
   const near = new THREE.Vector3();
+  // ---- the two goals (EXPLORE_GOALS) ----
+  const goals: ExploreLead['goals'] = { open: false, goal: null, declined: false };
+  let gotAt = 0, declinedAt = -1, wait = 0;
+  /** What there is to go to in the world played now. */
+  const places = (): GoalPlaces<THREE.Vector3> => {
+    const out = g.collect.unfound(), w = meta(), total = mysteryTotalOf(g.ws);
+    return {
+      secrets: world.glimmer(),
+      finds: (g.collect.items ?? []).filter((i) => !i.taken && out.includes(i.pos)).map((i) => ({ kind: i.kind, pos: i.pos })),
+      setKinds: w?.collect ? setKindsOf(w.collect) : [],
+      mysteries: g.mystery.unsolved(),
+      starStep: (STAR_STEPS as readonly number[]).includes(total + 1),
+    };
+  };
+  const stillThere = (p: THREE.Vector3) => { const at = places(); return at.secrets.includes(p) || at.finds.some((f) => f.pos === p) || at.mysteries.includes(p); };
+  const goalStep = (dt: number) => {
+    if (!now) return;
+    if (goals.goal) {
+      if (stillThere(goals.goal.pos)) return;
+      // got: the arch nearer if it brought a point (the half says its own word, `explore_half`)
+      const grew = now.got > gotAt;
+      goals.goal = null; wait = NEXT_OFFER;
+      if (grew && !halfExplored(now)) void g.speech.line('explore_closer', 'hint', 6000);
+      return;
+    }
+    if (goals.open || (wait -= dt) > 0) return;
+    if (goals.declined && now.got <= declinedAt) return;
+    const two = twoGoals(g.hero.root.position, places());
+    if (!two.length) return;
+    goals.open = true; goals.declined = false;
+    void g.speech.line('explore_where', 'hint', 6000);
+    void chooseGoal(two.map((x) => x.kind)).then((i) => {
+      goals.open = false;
+      if (i < 0) { goals.declined = true; declinedAt = now?.got ?? 0; return; }
+      goals.goal = two[i]; gotAt = now?.got ?? 0;
+      void g.speech.line(goalKey(two[i].kind), 'hint', 6000);
+    });
+  };
   const api: ExploreLead = {
     update(dt, canMove) {
       if (of !== g.worldId || (since += dt) >= EVERY) { since = 0; count(); }
+      goalNow.key = api.goalLine();
       const w = meta();
       if (!w || !now || !canMove || g.busy || !g.started() || speaking()) return;
       const f = g.ws.flags;
@@ -70,7 +124,10 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
       if (a && remindNow(g.save, g.ws, a)) { g.persist(); void g.speech.line(`remember_${a.who}` as SpokenKey, 'hint', 6000); return; }
       if (fullyExplored(now)) { if (f[EXPLORE_WORDS.full] !== true) say(EXPLORE_WORDS.full); return; }
       if (g.save.freeArches === true || !gatesArch(w) || !g.ws.final) return;
-      if (!halfExplored(now)) { if (f[EXPLORE_WORDS.more] !== true) say(EXPLORE_WORDS.more); }
+      if (!halfExplored(now)) {
+        if (f[EXPLORE_WORDS.more] !== true) say(EXPLORE_WORDS.more);
+        else if (EXPLORE_GOALS.on) goalStep(dt);
+      }
       // the half reached after the word that asked for it (reached before the final, the arch just wakes)
       else if (f[EXPLORE_WORDS.more] === true && f[EXPLORE_WORDS.half] !== true) say(EXPLORE_WORDS.half);
     },
@@ -82,6 +139,7 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
         if (n) return near.copy(n.pos);
       }
       if (!dozing()) return null;
+      if (goals.goal) return near.copy(goals.goal.pos);
       const hp = g.hero.root.position;
       let best: THREE.Vector3 | null = null, d = Infinity;
       for (const list of [world.glimmer(), g.collect.unfound(), g.mystery.unsolved()]) {
@@ -90,6 +148,8 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
       return best ? near.copy(best) : null;
     },
     explored: () => { if (of !== g.worldId) count(); return now; },
+    goalLine: () => (goals.goal && dozing() ? goalKey(goals.goal.kind) : null),
+    goals,
   };
   installed.set(g, api);
   return api;
