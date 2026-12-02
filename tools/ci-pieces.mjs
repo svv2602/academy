@@ -36,7 +36,8 @@ import { randomUUID } from 'node:crypto';
 import { appendFileSync, cpSync, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PIECES } from './e2e-saves.mjs';
+import { GROUPS, PIECES } from './e2e-saves.mjs';
+import { changedBlocks } from './shot-blocks.mjs';
 import { SIZES, WORLDS } from './world-pieces.mjs';
 import { PART_TIMEOUT_MS, PARTS } from './worlds.mjs';
 
@@ -47,12 +48,20 @@ export const GATE = 'dev';
 export const SHARED = 'shared';
 /** A file that cannot change the game or its checks: nothing is played for it. */
 export const DOCS = 'docs';
+/** A file of the unit tests (*.test.ts, *.test.mjs, *.test.js): neither the game nor a walkthrough loads one, the unit tests play it. */
+export const TESTS = 'tests';
+/** The walkthrough itself: a change inside its blocks plays the pieces that hold them (tools/shot-blocks.mjs), any other everything. */
+export const SCENARIO = 'scenario';
+/** The file of the walkthrough. */
+export const SCENARIO_FILE = 'tools/shot.mjs';
 /** How many changed files the report lists by name; the rest are counted. */
 export const MAX_LISTED = 40;
 
 /** Whose file `path` is: DOCS, the id of one of `worlds`, or SHARED. A document inside a world's folder is a document. */
 export function ownerOf(path, worlds = WORLDS) {
   if (path.startsWith('docs/') || path.startsWith('.claude/') || path.endsWith('.md')) return DOCS;
+  if (/\.test\.(?:ts|mjs|js)$/.test(path)) return TESTS;
+  if (path === SCENARIO_FILE) return SCENARIO;
   for (const [id, w] of Object.entries(worlds)) if (w.files.some((dir) => path.startsWith(dir))) return id;
   return SHARED;
 }
@@ -63,7 +72,7 @@ export function ownerOf(path, worlds = WORLDS) {
  * walkthrough jobs ({ size, group }), `worlds` - whether the job "worlds" (the probe world) is played, `all` - true
  * when everything is played, `files` - each changed file with its owner.
  */
-export function pick(files, worlds = WORLDS) {
+export function pick(files, worlds = WORLDS, scenario = null) {
   const ids = Object.keys(worlds);
   const plan = (play, reason, list = []) => {
     const walk = [];
@@ -75,8 +84,26 @@ export function pick(files, worlds = WORLDS) {
   if (!list.length) return plan(ids, 'no changed file was found, there is nothing to choose by: everything is played');
   if (list.some((f) => f.owner === SHARED)) return plan(ids, 'shared files changed: everything is played', list);
   const play = ids.filter((id) => list.some((f) => f.owner === id));
-  if (!play.length) return plan([], 'only documents changed (docs/**, *.md, .claude/**): unit tests and build only', list);
-  return plan(play, `only files of ${play.length > 1 ? 'the worlds' : 'the world'} ${play.join(', ')} changed${list.some((f) => f.owner === DOCS) ? ' (and documents)' : ''}: only ${play.length > 1 ? 'their' : 'its'} jobs are played`, list);
+  const also = [list.some((f) => f.owner === DOCS) && 'documents', list.some((f) => f.owner === TESTS) && 'unit tests'].filter(Boolean);
+  const and = also.length ? ` (and ${also.join(' and ')})` : '';
+  if (list.some((f) => f.owner === SCENARIO)) {
+    // the walkthrough changed: only inside its blocks - the pieces of the first world that hold them, in every size
+    // (the checks over all sizes need each), and the probe world when a block may run with a world of the registry
+    if (!scenario || !Array.isArray(scenario.names)) return plan(ids, `${SCENARIO_FILE} changed - ${scenario?.why ?? 'its changed lines are not known'}: everything is played`, list);
+    const pieces = PIECES.filter((p) => GROUPS[p].blocks.some((b) => scenario.names.includes(b)));
+    if (!pieces.length) return plan(ids, `${SCENARIO_FILE} changed ${scenario.why}, which no piece plays: everything is played`, list);
+    const base = plan(play, '', list);
+    const walk = [...base.walk];
+    for (const j of worlds.fairy.walk) if (pieces.includes(j.group) && !walk.some((x) => x.size === j.size && x.group === j.group)) walk.push({ size: j.size, group: j.group });
+    const probe = base.worlds || !!scenario.world;
+    return { all: false, play: [...new Set([...play, 'fairy'])], walk: longestFirst(walk), worlds: probe, files: list,
+      reason: `${SCENARIO_FILE} changed ${scenario.why}${play.length ? ` and files of ${play.join(', ')}` : ''}${and}: the pieces ${pieces.join(', ')} in every size${probe ? ' and the probe world' : ''}` };
+  }
+  if (!play.length) {
+    if (!list.some((f) => f.owner === TESTS)) return plan([], 'only documents changed (docs/**, *.md, .claude/**): unit tests and build only', list);
+    return plan([], `only unit tests${list.some((f) => f.owner === DOCS) ? ' and documents' : ''} changed (*.test.ts, *.test.mjs, *.test.js; neither the game nor a walkthrough loads them): unit tests and build only`, list);
+  }
+  return plan(play, `only files of ${play.length > 1 ? 'the worlds' : 'the world'} ${play.join(', ')} changed${and}: only ${play.length > 1 ? 'their' : 'its'} jobs are played`, list);
 }
 
 const COMMIT = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
@@ -104,7 +131,7 @@ export function changedFiles({ event = '', ref = '', prBase = '' }, git) {
     } else return unknown(event === 'workflow_dispatch' ? 'the run was started by hand' : `the event "${event}" has no commit to compare with`);
     git(['cat-file', '-e', `${base}^{commit}`]);   // not in the clone (a rewritten branch): throws
     const files = git(['diff', '--name-only', '--no-renames', '-z', base, 'HEAD']).split('\0').filter(Boolean);
-    return { files, why: `${from}, ${base.slice(0, 7)}..HEAD` };
+    return { files, why: `${from}, ${base.slice(0, 7)}..HEAD`, base };
   } catch (e) {
     return unknown(`git failed (${lastLine(e?.message ?? e)})`);
   }
@@ -126,7 +153,7 @@ export function report(plan, changed = {}) {
   const n = plan.files.length;
   if (n) {
     lines.push(`changed files (${n}):`);
-    for (const f of plan.files.slice(0, MAX_LISTED)) lines.push(`  ${shown(f.path)} [${f.owner === DOCS ? 'document' : f.owner === SHARED ? 'shared' : `world ${f.owner}`}]`);
+    for (const f of plan.files.slice(0, MAX_LISTED)) lines.push(`  ${shown(f.path)} [${f.owner === DOCS ? 'document' : f.owner === SHARED ? 'shared' : f.owner === TESTS ? 'unit test' : f.owner === SCENARIO ? 'walkthrough' : `world ${f.owner}`}]`);
     if (n > MAX_LISTED) lines.push(`  ... and ${n - MAX_LISTED} more (${n} in all)`);
   } else lines.push('changed files: none to list');
   return lines;
@@ -533,7 +560,13 @@ function main(argv, env) {
       const git = (args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
       changed = changedFiles({ event: env.CI_EVENT, ref: env.CI_REF, prBase: env.CI_PR_BASE }, git);
     }
-    let plan = pick(changed.files);
+    // the walkthrough among them: which of its blocks the changed lines lie in (tools/shot-blocks.mjs), asked of git
+    let scenario = null;
+    if (Array.isArray(changed.files) && changed.files.includes(SCENARIO_FILE)) {
+      if (cmd === 'pick') scenario = { names: null, why: 'pick does not read the lines of a change' };
+      else scenario = scenarioOf(changed.base, (args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 }));
+    }
+    let plan = pick(changed.files, WORLDS, scenario);
     // A push to dev: this very commit may have been played already, green, on its branch (`rests`).
     if (cmd === 'plan' && env.CI_EVENT === 'push' && env.CI_REF === `refs/heads/${GATE}`) {
       const rest = restsOnGitHub(env);
@@ -626,6 +659,20 @@ function main(argv, env) {
   }
   console.error('[ci] usage: node tools/ci-pieces.mjs plan | pick <file>... | check | results <from> <to> | worlds <part>[ + <part>...] | parts <folder> | try <branch> <commit> | try-turn <turn> <outcome> <log> | try-result <folder> <n>');
   return 2;
+}
+
+/**
+ * The blocks of the walkthrough a branch changed (`changedBlocks`): the file at `base` and at HEAD and the lines that
+ * differ, asked of `git`. Anything git does not answer is { names: null, why } - everything is played.
+ */
+export function scenarioOf(base, git) {
+  try {
+    if (!COMMIT.test(String(base ?? ''))) return { names: null, why: 'the commit to compare with is not known' };
+    const before = git(['show', `${base}:${SCENARIO_FILE}`]), after = git(['show', `HEAD:${SCENARIO_FILE}`]);
+    return changedBlocks(before, after, git(['diff', '-U0', '--no-renames', base, 'HEAD', '--', SCENARIO_FILE]));
+  } catch (e) {
+    return { names: null, why: `git did not give the lines of ${SCENARIO_FILE} (${lastLine(e?.message ?? e)})` };
+  }
 }
 
 /** The plan of a push to dev that rests on a run of its commit: nothing is played again, and the report says on what. */

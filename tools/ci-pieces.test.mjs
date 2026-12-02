@@ -80,7 +80,7 @@ describe('tools/ci-pieces.mjs pick: the changed files choose the jobs (R30)', ()
     });
 
   it.each([
-    'src/main.ts', 'src/game/loop.ts', 'src/style.css', 'src/worlds/index.ts', 'src/worlds/registry.test.ts', 'index.html',
+    'src/main.ts', 'src/game/loop.ts', 'src/style.css', 'src/worlds/index.ts', 'index.html',
     'public/models/nature/tree.glb', 'public/voice/hello.mp3', 'public/bank/q_add_1_1.mp3', 'tools/e2e.mjs', 'tools/ci-pieces.mjs',
     '.github/workflows/ci.yml', 'voice/phrases.json', 'models-src/hero/hero.glb', 'package.json', 'package-lock.json',
     'vite.config.ts', 'tsconfig.json', '.gitignore',
@@ -108,7 +108,9 @@ describe('tools/ci-pieces.mjs pick: the changed files choose the jobs (R30)', ()
     expect(pick(['src/worlds/probe/index.ts', 'src/worlds/fairy/npcs.ts'])).toMatchObject({ walk: ALL_WALKS, worlds: true, all: false, play: ['fairy', 'probe'] });
     expect(pick(['src/worlds/probe/index.ts', 'docs/15-tech.md', 'src/core/save.ts'])).toMatchObject(EVERYTHING);
     expect(pick(['src/worlds/fairy/index.ts', 'src/core/save.ts'])).toMatchObject(EVERYTHING);
-    expect(pick(['docs/15-tech.md', 'tools/shot.mjs']).reason).toContain('shared files changed');
+    // the walkthrough with its changed lines not known: everything (tools/shot-blocks.mjs tells them in the job "plan")
+    expect(pick(['docs/15-tech.md', 'tools/shot.mjs'])).toMatchObject(EVERYTHING);
+    expect(pick(['docs/15-tech.md', 'tools/shot.mjs']).reason).toContain('tools/shot.mjs changed - its changed lines are not known: everything is played');
   });
 
   it.each(['docs/14-architecture.md', 'docs/worlds/hub.md', 'docs/pictures/map.png', 'CLAUDE.md', 'README.md', 'CREDITS.md',
