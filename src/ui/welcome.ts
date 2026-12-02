@@ -71,13 +71,28 @@ const rememberHello = (k: SpokenKey) => { try { localStorage.setItem(LAST_KEY, k
 /** The caption of the gift (not spoken). */
 const giftCaption = (): string => t('gift_caption');
 
-/** The caption "+1 ⭐" over the counter of the stars for a moment; made on first use. */
+/** Where the caption stands with no bubble on screen, and how far under the bubble it stands with one. */
+export const CAPTION_TOP = 'calc(env(safe-area-inset-top,0px) + 64px)', CAPTION_GAP = 10;
+
+/**
+ * The caption stands under the cat's bubble, wherever that ends: its place is read from the bubble as the page laid it
+ * out, again whenever the bubble's words or size change. It stood 64 px from the top - a number that fitted a bubble of
+ * one line on a wide screen - and lay over the second line of the cat's words on a phone held upright, and in the
+ * runner's font held sideways too (2026-12-02). With no bubble: where it always stood.
+ */
+function placeCaption(node: HTMLElement) {
+  const b = el.bubble, up = !b.classList.contains('hidden') && b.offsetHeight > 0;
+  // the layout box, not the drawn one: the bubble pops in by a scale, and its drawn bottom is higher for a moment
+  node.style.top = up ? `${b.offsetTop + b.offsetHeight + CAPTION_GAP}px` : CAPTION_TOP;
+}
+
+/** The caption "+1 ⭐" under the cat's words for a moment; made on first use. */
 function showCaption() {
   let node = document.getElementById('giftCaption');
   if (!node) {
     node = document.createElement('div');
     node.id = 'giftCaption';
-    node.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);'
+    node.style.cssText = `position:fixed;left:50%;top:${CAPTION_TOP};transform:translateX(-50%);`
       + 'z-index:30;padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.92);color:#5a3a7a;'
       + 'font:700 20px/1.2 system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.18);pointer-events:none;white-space:nowrap';
     document.body.appendChild(node);
@@ -85,8 +100,21 @@ function showCaption() {
   node.textContent = giftCaption();
   node.classList.remove('hidden');
   const shown = node, since = Date.now();
+  // it follows the bubble while it is shown: the line of the gift takes the place of the hello, one line or two
+  const follow = () => placeCaption(shown);
+  follow();
+  const words = new MutationObserver(follow);
+  words.observe(el.bubble, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true, characterData: true });
+  const size = typeof ResizeObserver === 'function' ? new ResizeObserver(follow) : null;
+  size?.observe(el.bubble);
+  addEventListener('resize', follow);
   // hidden once the line of the gift is over, and not before CAPTION_MS
-  return () => { setTimeout(() => shown.classList.add('hidden'), Math.max(0, CAPTION_MS - (Date.now() - since))); };
+  return () => {
+    setTimeout(() => {
+      shown.classList.add('hidden');
+      words.disconnect(); size?.disconnect(); removeEventListener('resize', follow);
+    }, Math.max(0, CAPTION_MS - (Date.now() - since)));
+  };
 }
 
 /** What the meeting needs of the game. */

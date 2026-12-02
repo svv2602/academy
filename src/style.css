@@ -562,7 +562,10 @@ button.it { min-width: 44px; min-height: 44px; }
 
 /* The cat's offer of a break (PLAY-20, src/ui/session.ts): the card over the game, two big buttons side by side - one
    under the other when they do not fit; "till tomorrow" calm, "play on" the game's own pink. */
-#breakCard { position: fixed; inset: 0; display: grid; place-items: center; padding: 8px max(16px, env(safe-area-inset-left));
+/* It lies over everything of the game's own screen - the row of the potions and the compass too: that row is added to
+   the page after this card, was drawn over it, lay on the last word of the cat's question and took a tap meant for the
+   card's side (2026-12-02; every font). Under the book, the shop and the parents' section, which never open with it. */
+#breakCard { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; padding: 8px max(16px, env(safe-area-inset-left));
   background: radial-gradient(rgba(255,255,255,.4), rgba(150,120,230,.45)); animation: fade .4s; }
 .break-card { max-width: min(92vw, 640px); }
 .break-cat { font-size: clamp(48px, 12vh, 96px); line-height: 1.2; animation: float 2.4s ease-in-out infinite; position: relative; }

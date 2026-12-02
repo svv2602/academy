@@ -70,6 +70,46 @@ describe('the meeting after "Play" (R37, R40, R44)', () => {
     expect($('giftCaption').classList.contains('hidden')).toBe(false);
   });
 
+  it('the caption stands under the cat\'s bubble, wherever the bubble ends - and follows it; with no bubble, where it always stood', async () => {
+    const bubble = $('bubble');
+    const box = (top: number, height: number) => {
+      Object.defineProperty(bubble, 'offsetTop', { configurable: true, get: () => top });
+      Object.defineProperty(bubble, 'offsetHeight', { configurable: true, get: () => height });
+    };
+    const tick = () => new Promise<void>((r) => { setTimeout(r, 0); });
+    try {
+      // no bubble on screen: its own place under the top of the window
+      const { g } = game(dayKey(new Date(NOW - DAY)));
+      await mod.meet(g, NOW);
+      const caption = $('giftCaption');
+      expect(caption.style.top).toBe(mod.CAPTION_TOP);
+      // the bubble comes up with a line of one row on a phone held upright (it starts 66 px down there): under it
+      box(66, 52);
+      bubble.classList.remove('hidden');
+      await tick();
+      expect(caption.style.top).toBe(`${66 + 52 + mod.CAPTION_GAP}px`);
+      // the line of the gift is two rows in a wider font: the caption moves down with the bubble's end, never over it
+      box(66, 84);
+      bubble.append('подарунок на сьогодні!');
+      await tick();
+      expect(caption.style.top).toBe(`${66 + 84 + mod.CAPTION_GAP}px`);
+      // the bubble goes: back to its own place
+      bubble.classList.add('hidden');
+      await tick();
+      expect(caption.style.top).toBe(mod.CAPTION_TOP);
+      // a bubble already up when the caption is shown: under it from the first moment
+      box(14, 60);
+      bubble.classList.remove('hidden');
+      const again = game(dayKey(new Date(NOW - DAY)));
+      await mod.meet(again.g, NOW);
+      expect($('giftCaption').style.top).toBe(`${14 + 60 + mod.CAPTION_GAP}px`);
+    } finally {
+      delete (bubble as unknown as Record<string, unknown>).offsetTop;
+      delete (bubble as unknown as Record<string, unknown>).offsetHeight;
+      bubble.textContent = '';
+    }
+  });
+
   it('a save that never had a gift gets one too', async () => {
     const { g, gifts } = game();
     await mod.meet(g, NOW);
