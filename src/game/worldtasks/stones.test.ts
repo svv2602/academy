@@ -12,7 +12,7 @@ import type { SpokenKey } from '../../ui/strings';
 import { createWorldScope } from '../scope';
 import { generate, type OrderSpec } from '../tasks/order';
 import type { TaskHooks } from '../taskviews/panel';
-import { showStonesInWorld, type WorldStones } from './stones';
+import { PLACED_GLOW, showStonesInWorld, type KeptCrossing, type WorldStones } from './stones';
 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); });
@@ -80,6 +80,37 @@ describe('"numbers in order" as stones across a stream', () => {
     w.close();
     expect(scene.children.length).toBe(0);
     await expect(w.done).resolves.toEqual({ solved: false, wrong: 0 });
+  });
+
+  it('a stone landed on its place lights up, its ring gold: a part of the crossing (PLAY-45)', () => {
+    const spec = generate(2, createRng('stones-lit')), { hooks } = listen();
+    const w = open(spec, hooks);
+    const first = w.stones.find((s) => s.userData.n === spec.body.sorted[0])!;
+    tapStone(w, spec.body.sorted[0]);
+    w.update(0); w.update(1);
+    expect((first.material as THREE.MeshStandardMaterial).emissiveIntensity).toBe(PLACED_GLOW);
+    const others = w.stones.filter((s) => s !== first);
+    expect(others.every((s) => (s.material as THREE.MeshStandardMaterial).emissiveIntensity === 0)).toBe(true);
+  });
+
+  it('solved with `keep`, the crossing is handed to the world lit and stays in the scene until it lets it go; closed, it goes as ever', async () => {
+    const scene = new THREE.Scene(), { hooks } = listen(), kept: KeptCrossing[] = [];
+    const spec = generate(2, createRng('stones-keep'));
+    const w = showStonesInWorld(scene, spec, { x: 2, z: 4, facing: 0.4 }, hooks, { groundY: () => 0, reach: 60, scope: createWorldScope(new THREE.Scene()), keep: (c) => kept.push(c) });
+    w.solve();
+    await vi.runAllTimersAsync();
+    await expect(w.done).resolves.toMatchObject({ solved: true });
+    expect(kept.length).toBe(1);
+    expect(kept[0].facing).toBe(0.4);
+    expect(kept[0].places).toEqual(w.places);
+    expect(kept[0].stones.every((s) => (s.userData.at as number) >= 0 && (s.material as THREE.MeshStandardMaterial).emissiveIntensity === PLACED_GLOW)).toBe(true);
+    expect(scene.children).toEqual([kept[0].group]);
+    kept[0].dispose(); kept[0].dispose();
+    expect(scene.children.length).toBe(0);
+    const again = showStonesInWorld(scene, spec, { x: 2, z: 4, facing: 0.4 }, hooks, { groundY: () => 0, reach: 60, scope: createWorldScope(new THREE.Scene()), keep: (c) => kept.push(c) });
+    again.close();
+    expect(kept.length).toBe(1);
+    expect(scene.children.length).toBe(0);
   });
 
   it('a world left while the last stone hops: the task does not end in the world taken away', async () => {

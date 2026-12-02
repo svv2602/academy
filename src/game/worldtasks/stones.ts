@@ -26,6 +26,23 @@ export interface WorldStonesOptions {
   reach: number;
   /** The world's scope: the task's timer goes with the world. */
   scope: WorldScope;
+  /**
+   * Solved, the crossing is handed to the world instead of taken away (the fairies' bridge, PLAY-45): the group stays in
+   * the scene, the stones lit on their places; the world calls `dispose` when it is done with it. Closed, it goes as ever.
+   */
+  keep?(bridge: KeptCrossing): void;
+}
+
+/** The crossing left after the last stone (WorldStonesOptions.keep). */
+export interface KeptCrossing {
+  readonly group: THREE.Group;
+  readonly stones: readonly THREE.Mesh[];
+  /** The places across the stream, from the near bank; the last one by the far bank. */
+  readonly places: readonly THREE.Vector3[];
+  /** The direction across the stream, away from the child, in radians. */
+  readonly facing: number;
+  /** Takes the crossing out of the scene and frees what it holds. */
+  dispose(): void;
 }
 
 export interface WorldStones extends WorldTaskShow {
@@ -43,6 +60,8 @@ const STEP = 0.8;         // m between two places across the stream
 const BANK = 0.9;         // m from the middle of the bank to the stream
 const HOP = 0.45;         // s of game time a stone takes to hop onto its place
 const STREAM_W = 0.6;     // m: the stream is this much wider than the row of places, on each side
+/** The glow of a stone on its place: a part of the crossing lit (PLAY-45). */
+export const PLACED_GLOW = 0.8;
 
 export function showStonesInWorld(scene: THREE.Scene, spec: OrderSpec, at: StonesPlace, hooks: Pick<TaskHooks, 'prompt' | 'wrong' | 'hint' | 'good'>, o: WorldStonesOptions): WorldStones {
   const st = order.start(spec), { shown, sorted } = spec.body;
@@ -78,12 +97,13 @@ export function showStonesInWorld(scene: THREE.Scene, spec: OrderSpec, at: Stone
   const water = new THREE.Mesh(waterGeo, new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.85, roughness: 0.15, metalness: 0.1, depthWrite: false }));
   group.add(water);
   const ringGeo = new THREE.RingGeometry(0.22, 0.3, 24);
-  const ringMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.6 });
-  for (const p of places) {
-    const ring = new THREE.Mesh(ringGeo, ringMat);
+  // a material each: a ring turns gold under the stone that took its place
+  const rings = places.map((p) => {
+    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.6 }));
     ring.rotation.x = -Math.PI / 2; ring.position.copy(p).y += 0.04;
     group.add(ring);
-  }
+    return ring;
+  });
 
   // The stones on the near bank, in the order of `shown`.
   const stoneGeo = new THREE.SphereGeometry(0.28, 16, 10);
@@ -126,11 +146,21 @@ export function showStonesInWorld(scene: THREE.Scene, spec: OrderSpec, at: Stone
     track: () => { tracking = { t: time }; },
     pulseNext: () => { pulse = stones.find((s) => s.userData.n === order.solution(spec, st)[0]) ?? null; },
   });
-  const core = taskCore(o.scope, hooks, hint, () => {
-    pulse = null; tracking = null;
+  const free = () => {
     scene.remove(group);
     stoneGeo.dispose(); ringGeo.dispose(); water.geometry.dispose();
+    (water.material as THREE.Material).dispose();
+    for (const s of stones) (s.material as THREE.Material).dispose();
+    for (const r of rings) (r.material as THREE.Material).dispose();
     for (const t of textures) t.dispose();
+  };
+  const core = taskCore(o.scope, hooks, hint, (solved) => {
+    pulse = null; tracking = null;
+    if (solved && o.keep) {
+      for (const s of stones) { s.scale.setScalar(1); (s.material as THREE.MeshStandardMaterial).emissiveIntensity = PLACED_GLOW; }
+      let freed = false;
+      o.keep({ group, stones, places, facing: at.facing, dispose: () => { if (!freed) { freed = true; free(); } } });
+    } else free();
   });
 
   function pick(s: THREE.Mesh) {
@@ -181,7 +211,7 @@ export function showStonesInWorld(scene: THREE.Scene, spec: OrderSpec, at: Stone
         if (h.t < 0) h.t = t;
         const k = Math.min(1, (t - h.t) / HOP);
         s.position.lerpVectors(h.from, h.to, k).y += Math.sin(k * Math.PI) * 0.5;
-        if (k >= 1) hops.delete(s);
+        if (k >= 1) { hops.delete(s); const m = rings[s.userData.at as number].material as THREE.MeshBasicMaterial; m.color.set('#ffd27a'); m.opacity = 0.95; }
       }
       for (const [s, r] of rock) {
         const t0 = r < 0 ? t : r;
@@ -195,7 +225,9 @@ export function showStonesInWorld(scene: THREE.Scene, spec: OrderSpec, at: Stone
       const lit = tracking ? rest[Math.floor((t - tracking.t) / 0.6)] : undefined;
       if (tracking && lit === undefined) tracking = null;
       for (const s of stones) {
-        (s.material as THREE.MeshStandardMaterial).emissiveIntensity = s.userData.n === lit ? 0.7 : 0;
+        // a stone landed on its place is a part of the crossing lit; on the bank, lit only by the hint
+        const placed = (s.userData.at as number) >= 0 && !hops.has(s);
+        (s.material as THREE.MeshStandardMaterial).emissiveIntensity = placed ? PLACED_GLOW : s.userData.n === lit ? 0.7 : 0;
         s.scale.setScalar(s === pulse ? 1 + 0.12 * (0.5 + 0.5 * Math.sin(t * 6)) : 1);
       }
     },

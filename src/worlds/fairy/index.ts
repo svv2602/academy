@@ -24,6 +24,7 @@ import { worldTaskDoor } from '../../game/worldtasks/core';
 import { worldTaskPlayer, worldTaskProblems } from '../../game/worldtasks/play';
 import { showSortInWorld } from '../../game/worldtasks/sort';
 import { showStonesInWorld } from '../../game/worldtasks/stones';
+import { createBridge } from './bridge';
 import type { WorldTaskShow } from '../../game/worldtasks/core';
 import { generate as generateOrder } from '../../game/tasks/order';
 import { DIGITS, generate as generateCompare } from '../../game/tasks/compare';
@@ -156,6 +157,9 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     skill: 'classify', inWorld: () => true,
     run: (n, level) => playInWorld(n, openSort(n, generateSort(level, g.rng))),
   };
+  // what the solved stones leave: the crossing and a trail of sparkles to a find (PLAY-45); the finds of the collections
+  // first, then the secrets and today's stars - in sight from where the task was solved, or no trail
+  const bridge = createBridge({ sparks: g.sparks, hero, groundY: g.groundY, targets: () => [g.collect.unfound(), glimmer(), g.mystery.unsolved()] }, scope);
   // "order" of the mushroom king's chain: the stones across a stream before him (its level 4, the neighbours of a
   // number, stays on the card: `typeOf`)
   const orderStep: WorldTask = {
@@ -164,7 +168,8 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
       const h = n.def.heading, d = STONES_AT;
       // the near bank before the character; the stream crosses towards it
       const at = { x: n.pos.x + Math.sin(h) * d, z: n.pos.z + Math.cos(h) * d, facing: h + Math.PI };
-      const show = showStonesInWorld(scene, generateOrder(level, g.rng), at, g.hooksFor(n.def.emoji), { groundY: g.groundY, reach: g.touch ? 70 : 46, scope });
+      // solved, the crossing stays lit and a trail runs on to a find in sight (./bridge.ts, PLAY-45)
+      const show = showStonesInWorld(scene, generateOrder(level, g.rng), at, g.hooksFor(n.def.emoji), { groundY: g.groundY, reach: g.touch ? 70 : 46, scope, keep: (c) => bridge.keep(c) });
       return playInWorld(n, show);
     },
   };
@@ -289,6 +294,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
       treeWay.update(time);
       creatures.update(dt);
       magic.update(dt);
+      bridge.update(dt, time);
     },
     goal,
     animate: (dt, time) => {
@@ -324,7 +330,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     // gear: the heroine's items (src/game/gear.ts), worn and taken off by the walkthrough and the shop; shopSign: where
     // the walkthrough walks up to the shop's signboard; creatures: the creatures of no task (kind, state, position, taps), holdCreature: one of them held still.
     // treeWayOpen: the way to the Great Tree is open (./tree-way.ts) - the walkthrough after the finale follows it or "free"
-    more: { treeWayOpen: TREE_WAY_OPEN, search, bf, sorting, gear: characters.gear, worldSort: () => { void worldSort(); }, shopSign: sign, creatures: creatures.herd.all,
+    more: { treeWayOpen: TREE_WAY_OPEN, bridge: bridge.state, search, bf, sorting, gear: characters.gear, worldSort: () => { void worldSort(); }, shopSign: sign, creatures: creatures.herd.all,
       // holds creature `i` calm at [x, y, z] until a tap (null lets it go): the walkthrough taps it there
       // creatureBody(i): m above creature i's position where its drawn body's middle is - the point a tap is measured from
       creatureBody: (i: number) => creatures.bodyOf(creatures.herd.all[i]),

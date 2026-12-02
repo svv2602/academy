@@ -2184,6 +2184,44 @@ try {
         if (Math.min(gaps.bad, gaps.good) <= t.reach) errors.push(`world task: ${mode}: "${kind}": the reach of a tap (${t.reach} px) is not less than the gap to the nearest other thing (${Math.round(Math.min(gaps.bad, gaps.good))} px): a tap may take the neighbour`);
         console.log(`world task "${kind}": real taps - a wrong one and a right one taken; the reach ${t.reach} px, the nearest other thing ${Math.round(gaps.bad)} / ${Math.round(gaps.good)} px away on the screen`);
       };
+      // The crossing the solved stones leave (PLAY-45, src/worlds/fairy/bridge.ts): every stone lit; a trail of sparkles
+      // from the far bank to a find, its way on the screen where she solved it, once she is free to go there (the camera
+      // of the task looks down at the stones; the one after it, from the same place, across the stream); a phone too. It
+      // goes once she is at the find, and takes its stream and stones out of the scene.
+      const bridgeSeen = async () => {
+        const fail = (what) => errors.push(`stones bridge: ${mode}: ${what}`);
+        if (!(await gameUntil(() => __game.bridge?.up === true, null, 5))) { fail(`no crossing after the stones were solved: ${JSON.stringify(await g(() => __game.bridge))}`); return; }
+        const b = await g(() => ({ ...__game.bridge }));
+        if (b.lit !== b.of) fail(`${b.lit} of ${b.of} stones lit on their places`);
+        // the king's words after the task, then the crossing as she sees it from where she solved it
+        await gameUntil(() => !__game.busy, null, 60);
+        await cameraRests();
+        // eight points of the trail's way, from the far bank to the find, on the screen now
+        const seen = b.target && await g(([from, to]) => {
+          const V = __game.THREE.Vector3, cam = __game.camera;
+          let on = 0;
+          for (let i = 1; i <= 8; i++) {
+            const k = i / 8, x = from.x + (to.x - from.x) * k, z = from.z + (to.z - from.z) * k;
+            const p = new V(x, __game.collect.ground(x, z) + 0.5, z).project(cam);
+            if (p.z < 1 && Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1) on++;
+          }
+          return on;
+        }, [b.bank, b.target]);
+        if (b.target && seen < 4) fail(`only ${seen} of 8 points of the trail's way on the screen from where she solved it`);
+        await shot('stones-bridge');
+        const scene0 = await g(() => __game.scene.children.length);
+        let gone = 'no find in sight';
+        if (b.target) {
+          // 1.5 m short of the find: the crossing's work is done there, and the find stays for the walkthrough's own
+          await g(([to, from]) => { const d = Math.hypot(to.x - from.x, to.z - from.z) || 1; __game.teleport(to.x - ((to.x - from.x) / d) * 1.5, to.z - ((to.z - from.z) / d) * 1.5); }, [b.target, b.bank]);
+          if (!(await gameUntil(() => __game.bridge.up === false, null, 3))) fail('the crossing stays once she is at the find');
+          gone = await g(() => __game.bridge.gone);
+          if (gone !== 'reached') fail(`the crossing went "${gone}", not as she reached the find`);
+          if ((await g(() => __game.scene.children.length)) !== scene0 - 1) fail('the stream and the stones are still in the scene');
+        }
+        const far = b.target ? Math.hypot(b.target.x - b.bank.x, b.target.z - b.bank.z).toFixed(1) : '-';
+        console.log(`stones bridge: ${mode}: ${b.lit} of ${b.of} stones lit; ${b.target ? `the trail to the find at (${b.target.x.toFixed(1)}, ${b.target.z.toFixed(1)}), ${far} m from the far bank, ${seen} of 8 points of its way on the screen from where she solved it; gone: ${gone}` : 'no find in sight - the lit crossing only'}`);
+      };
       const worldStep = async (q, st) => {
         const type = KIND_TYPE[st.kind] ?? st.kind;
         if (!closed.has(type)) { await closeTask(q, type, '#answersClose'); return; }
@@ -2214,6 +2252,7 @@ try {
         // what is left of it, solved through the door (none: a real right tap has ended it)
         if (await g(() => !!__game.worldTask.state && __game.worldTask.state.phase !== 'solved') && (await g(() => __game.cheat())) !== 'world task') errors.push(`world task: ${mode}: the cheat did not solve "${st.kind}" through the door`);
         await gameFor(() => !window.__game.worldTask.state, null, 15).catch(() => errors.push(`world task: ${mode}: "${st.kind}" did not end once solved`));
+        if (st.kind === 'stones') await bridgeSeen();
       };
       let crystalsWrong = false;
       for (const q of quests.filter((x) => plays(x.id))) {
