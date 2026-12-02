@@ -10,7 +10,7 @@ const bubbles: (string | null)[] = [];
 const texts: (string | undefined)[] = [];
 const voice = { voice: 1 };
 /** The lines handed to the queue of the words of events (src/core/voice.ts `sayLater`), as they came. */
-const later: { id: string; life?: number; start: () => void; then?: (said: boolean) => void }[] = [];
+const later: { id: string; life?: number; still?: () => boolean; start: () => void; then?: (said: boolean) => void }[] = [];
 vi.mock('../core/audio', () => ({
   say: (key: string) => { said.push(key); return Promise.resolve(); },
   sayLater: (l: (typeof later)[number]) => { later.push(l); },
@@ -109,6 +109,10 @@ describe('a word of an event (VOICE-17): `later`', () => {
     sp.later('collect_first', 4000);
     sp.later('forest_maze_glow' as never, 4000, { life: 6, then });
     expect(later.map((l) => [l.id, l.life, l.then])).toEqual([['collect_first', undefined, undefined], ['forest_maze_glow', 6, then]]);
+    // a word of a place: its life and its "still about something" go to the queue as given
+    const still = () => true;
+    sp.later('potion_place', 5000, { life: Infinity, still });
+    expect([later[0].still, later[2].life, later[2].still]).toEqual([undefined, Infinity, still]);
     expect([said, bubbles]).toEqual([[], []]);
   });
 

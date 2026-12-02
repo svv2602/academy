@@ -286,21 +286,36 @@ export function bookProblems(book, chains, chainsDone) {
  * The voice at the end (`voice`: { synth, dropped, later }): the lines left to the synthesizer, the ones the planner
  * turned away without a reason, and the words of events that were never said - they wait for a quiet moment (VOICE-17,
  * src/core/voice.ts `sayLater`), and one that waited its whole life (`later.expired`) or gave its place to a newer one
- * (`later.crowded`) was lost: the numbers of the queue are wrong, or something holds the heroine too long. A build
- * without the queue hands in no `later`.
+ * (`later.crowded`) was lost: the numbers of the queue are wrong, or something holds the heroine too long. A word of
+ * something that lasts whose subject ended while it waited (`later.stale`: she walked away from the place of a potion)
+ * is no loss - its owner asks for it again. A build without the queue hands in no `later`. `voice.laterBy` (`laterBy`
+ * below) names, for each lost word, the item of the world by whose end it was lost.
  */
 export function voiceProblems(voice, mayDrop = MAY_DROP) {
   const out = [];
   if (voice.synth.length) out.push(`no recorded clip for: ${voice.synth.join(' ')} (python3 tools/gen_voice.py)`);
   const lost = [...new Set(voice.dropped)].filter((id) => !mayDrop.includes(id));
   if (lost.length) out.push(`the planner turned away lines the scenario gives no reason for: ${lost.join(' ')}`);
-  const unsaid = [...(voice.later?.expired ?? []).map((id) => `${id} waited too long`), ...(voice.later?.crowded ?? []).map((id) => `${id} was crowded out`)];
+  const by = (list, i) => (voice.laterBy?.[list]?.[i] ? ` (by the end of ${voice.laterBy[list][i]})` : '');
+  const unsaid = [...(voice.later?.expired ?? []).map((id, i) => `${id} waited too long${by('expired', i)}`), ...(voice.later?.crowded ?? []).map((id, i) => `${id} was crowded out${by('crowded', i)}`)];
   if (unsaid.length) out.push(`words of events never said: ${unsaid.join('; ')}`);
   return out;
 }
 /** What the queue of the words of events did, as one line of the pass (`later` of window.__game; the measure of its numbers). */
+/**
+ * Which item each lost word was lost by the end of: `seen` - { expired: [names], crowded: [names] } so far, `later` -
+ * the queue's lists now (they only grow: the pass reads them before its reload), `where` - the item just ended.
+ */
+export function laterBy(seen, later, where) {
+  const out = {};
+  for (const list of ['expired', 'crowded']) {
+    const now = later?.[list] ?? [], was = (seen?.[list] ?? []).slice(0, now.length);
+    out[list] = [...was, ...now.slice(was.length).map(() => where)];
+  }
+  return out;
+}
 export const laterLine = (later) => (later
-  ? `words of events that waited for a quiet moment: ${later.waited.length}${later.waited.length ? ` (${later.waited.join(' ')})` : ''}; said after the wait: ${later.said.length}; waited too long: ${later.expired.join(' ') || 'none'}; crowded out: ${later.crowded.join(' ') || 'none'}; left in a world: ${later.cleared.join(' ') || 'none'}`
+  ? `words of events that waited for a quiet moment: ${later.waited.length}${later.waited.length ? ` (${later.waited.join(' ')})` : ''}; said after the wait: ${later.said.length}; waited too long: ${later.expired.join(' ') || 'none'}; crowded out: ${later.crowded.join(' ') || 'none'}; their subject over: ${(later.stale ?? []).join(' ') || 'none'}; left in a world: ${later.cleared.join(' ') || 'none'}`
   : 'words of events: the game shows no queue of them (window.__game.later)');
 
 /**
@@ -631,6 +646,11 @@ export async function playWorld(h, o = {}) {
   const started = Date.now(); /* clock: log-time */
   const seen = () => g(LOOK, asked.need);
   const itemsNow = () => g(() => window.__game.items);
+  // which item each word of an event was lost by the end of (VOICE-17, `laterBy`): read after every item
+  let lostBy = { expired: [], crowded: [] };
+  const laterNote = async (where) => {
+    lostBy = laterBy(lostBy, await g(() => (window.__game?.later ? { expired: [...window.__game.later.expired], crowded: [...window.__game.later.crowded] } : null)), where);
+  };
   const stored = () => g(STORED);
   /** The world's part of the save as the game holds it now (null before the world is entered). */
   const partNow = () => g((id) => window.__game.save.worlds[id] ?? null, worldId);
@@ -939,6 +959,7 @@ export async function playWorld(h, o = {}) {
     if (!pictured.size) await picture(`item-${item.id}`);
     await starsKept(`in ${where}`);
     const secs = ((Date.now() - t0) / 1000).toFixed(0); /* clock: log-time */
+    await laterNote(`${item.kind} ${item.id}`);
     await magicKept(item);
     if (item.kind !== 'chain') { console.log(`item done: ${item.kind} ${item.id} by "${item.how}", ${secs}s`); return; }
     // a chain: the counter of the parts and the stars it gave
@@ -1258,7 +1279,8 @@ export async function playWorld(h, o = {}) {
     await checkBank();
     console.log(`lines turned away by the planner: ${voice.dropped.join(' ') || 'none'}`);
     console.log(laterLine(voice.later));
-    errors.push(...voiceProblems(voice));
+    await laterNote('the checks after the last item');
+    errors.push(...voiceProblems({ ...voice, laterBy: lostBy }));
     // a character's own request after its chain (CharacterDef.after: Tyanuchka's ask for Zheleyka) is heard, even though
     // the walkthrough runs on at once as a quick child does: the game keeps it owed (src/game/dialogue.ts), never lost
     if (voice.clips > 0) {

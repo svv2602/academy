@@ -186,8 +186,9 @@ export const speaking = () => sounding !== null;
 // moment. A line that waits is neither said nor turned away; one that waited its whole life is dropped as never said.
 // Everything is counted in the time of the game (`tickLater` is the frame's): a slow machine waits as long as a fast one.
 /**
- * How many lines may wait. Three: more than two words of events at once is already a monologue nobody asked for - a
- * find that completes a set while a potion's place and a feather wait - and the oldest then gives its place up.
+ * How many words of moments may wait. Three: more than two words of events at once is already a monologue nobody
+ * asked for - a find that completes a set while a trick learned and a feather wait - and the oldest then gives its
+ * place up. A word of something that lasts (`Later.still`) is not counted.
  */
 export const LATER_MAX = 3;
 /**
@@ -201,17 +202,26 @@ export const LATER_LIFE = 20;
  */
 export const LATER_QUIET = 0.4;
 
-/** A line that may wait: `start` says it (voice and subtitle), `life` s of game time it may wait, `then` hears how it ended. */
-export interface Later { id: string; start: () => void; life?: number; then?: (said: boolean) => void }
+/**
+ * A line that may wait: `start` says it (voice and subtitle), `life` s of game time it may wait, `then` hears how it ended.
+ * `still` - the line is about something that lasts, not about a moment (the place of a potion she stands at): asked every
+ * frame, and once it says no the line leaves the queue unsaid. Such a line names its own life (`Infinity`: it waits
+ * through a task solved at the place, as long as she is there), and its owner asks for it again when it is true anew.
+ * It is not one of the LATER_MAX: it neither crowds a word of a moment out nor gives its place to one.
+ */
+export interface Later { id: string; start: () => void; life?: number; still?: () => boolean; then?: (said: boolean) => void }
 const laterQueue: (Later & { left: number })[] = [];
 /** s of game time the quiet has lasted (the heroine free, nothing sounding, a hint allowed), as of the last frame. */
 let quietFor = 0;
 /**
  * What the queue did since the page loaded, ids in order, for the walkthrough and the measure of its numbers: `waited` -
  * put in the queue; `said` - started after a wait; `expired` - waited its whole life; `crowded` - gave its place to a
- * newer line; `cleared` - still waiting when the queue was emptied (the world left).
+ * newer line; `stale` - what it was about ended while it waited (`Later.still`); `cleared` - still waiting when the
+ * queue was emptied (the world left).
  */
-export const laterLog = { waited: [] as string[], said: [] as string[], expired: [] as string[], crowded: [] as string[], cleared: [] as string[] };
+export const laterLog = {
+  waited: [] as string[], said: [] as string[], expired: [] as string[], crowded: [] as string[], stale: [] as string[], cleared: [] as string[],
+};
 /** The ids of the lines that wait now, the oldest first. */
 export const waitingLines = (): string[] => laterQueue.map((w) => w.id);
 
@@ -222,23 +232,27 @@ export const waitingLines = (): string[] => laterQueue.map((w) => w.id);
 export function sayLater(l: Later): void {
   if (!laterQueue.length && quietFor >= LATER_QUIET && sounding === null && willSay('hint')) { quietFor = 0; l.then?.(true); l.start(); return; }
   if (laterQueue.some((w) => w.id === l.id)) return;
-  if (laterQueue.length >= LATER_MAX) { const old = laterQueue.shift()!; laterLog.crowded.push(old.id); old.then?.(false); }
+  // the room is for the words of moments: a word of something that lasts (`still`) waits beside them - it takes no
+  // place of the three, crowds nobody out and is never crowded out (one a place at most: an id waits once)
+  const moments = laterQueue.filter((w) => !w.still);
+  if (!l.still && moments.length >= LATER_MAX) { laterQueue.splice(laterQueue.indexOf(moments[0]), 1); laterLog.crowded.push(moments[0].id); moments[0].then?.(false); }
   laterQueue.push({ ...l, left: l.life ?? LATER_LIFE });
   laterLog.waited.push(l.id);
 }
 
 /**
  * A frame of the game: `dt` s of game time passed; `free` - the heroine is free (the controls are hers: no scene, no
- * talk, no panel, no card, no break). The lives of the waiting lines run on, whatever is on screen; in a quiet moment
+ * talk, no panel, no card, no break). The lives of the waiting lines run on, whatever is on screen, and a line whose
+ * subject has ended (`still`) leaves; in a quiet moment
  * that has lasted LATER_QUIET the oldest of them starts - one a moment, the next after the quiet that follows it.
  */
 export function tickLater(dt: number, free: boolean): void {
   quietFor = free && sounding === null && willSay('hint') ? quietFor + dt : 0;
   if (!laterQueue.length) return;
   for (let i = laterQueue.length - 1; i >= 0; i--) {
-    const w = laterQueue[i];
-    if ((w.left -= dt) > 0) continue;
-    laterQueue.splice(i, 1); laterLog.expired.push(w.id); w.then?.(false);
+    const w = laterQueue[i], stale = !!w.still && !w.still();
+    if (!stale && (w.left -= dt) > 0) continue;
+    laterQueue.splice(i, 1); (stale ? laterLog.stale : laterLog.expired).push(w.id); w.then?.(false);
   }
   if (quietFor < LATER_QUIET || !laterQueue.length) return;
   const w = laterQueue.shift()!;

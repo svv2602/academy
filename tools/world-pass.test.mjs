@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import {
   PART_MAGIC,
-  ALL_KINDS, HOWS, ITEM_KINDS, OPTIONAL_KINDS, MAY_DROP, ONE_OF_EACH, OPENS, PLAYS, STARTS, STEP_STARS, TRIES, WORLD_TASK_STEPS, bookProblems, closeProblems, descriptionProblems, heldBack, itemName, laterLine, markOf,
+  ALL_KINDS, HOWS, ITEM_KINDS, OPTIONAL_KINDS, MAY_DROP, ONE_OF_EACH, OPENS, PLAYS, STARTS, STEP_STARS, TRIES, WORLD_TASK_STEPS, bookProblems, closeProblems, descriptionProblems, heldBack, itemName, laterBy, laterLine, markOf,
   GREY_BUILD, MIN_TAP_PX, tapSizeProblems, blockerProblems, SEEN_WHOLE, marksProblems, nextItem, nextStep, openProblems, planFor, planLine, playWorld, readNeed, reloadProblems, reportProblems, restartProblems, solveProblems, stageProblems, startProblems,
   unmetWorldSteps, voiceProblems, travelProblems, TRAVEL_ROUNDS, worldStepOf, wrongProblems, halfProblems, recordedSkill,
 } from './world-pass.mjs';
@@ -239,15 +239,27 @@ describe('the checks of the save, the book, the voice and the report (ARCH-06, A
   });
 
   it('the words of events (VOICE-17): one that waited too long or was crowded out was never said - a failure; waiting and being said is not', () => {
-    const later = (o) => ({ waited: [], said: [], expired: [], crowded: [], cleared: [], ...o });
+    const later = (o) => ({ waited: [], said: [], expired: [], crowded: [], stale: [], cleared: [], ...o });
     expect(voiceProblems({ synth: [], dropped: [], later: later({ waited: ['collect_first', 'hub_feather'], said: ['collect_first', 'hub_feather'] }) })).toEqual([]);
     expect(voiceProblems({ synth: [], dropped: [], later: later({ waited: ['collect_first'], cleared: ['collect_first'] }) })).toEqual([]);     // left in a world: by the game's own rule
     expect(voiceProblems({ synth: [], dropped: [], later: later({ waited: ['collect_first', 'collect_set'], expired: ['collect_first'], crowded: ['collect_set'] }) }))
       .toEqual(['words of events never said: collect_first waited too long; collect_set was crowded out']);
     expect(voiceProblems({ synth: [], dropped: [], later: null })).toEqual([]);          // a build without the queue
     expect(laterLine(later({ waited: ['collect_first', 'hub_feather'], said: ['collect_first'], expired: ['hub_feather'] })))
-      .toBe('words of events that waited for a quiet moment: 2 (collect_first hub_feather); said after the wait: 1; waited too long: hub_feather; crowded out: none; left in a world: none');
+      .toBe('words of events that waited for a quiet moment: 2 (collect_first hub_feather); said after the wait: 1; waited too long: hub_feather; crowded out: none; their subject over: none; left in a world: none');
+    // a word of a place she walked away from: named, and no failure - it is asked for again at the place
+    expect(voiceProblems({ synth: [], dropped: [], later: later({ waited: ['potion_place'], stale: ['potion_place'] }) })).toEqual([]);
+    expect(laterLine(later({ waited: ['potion_place'], stale: ['potion_place'] }))).toContain('their subject over: potion_place;');
+    expect(laterLine({ waited: [], said: [], expired: [], crowded: [], cleared: [] })).toContain('their subject over: none;');      // a build before `stale`
     expect(laterLine(null)).toBe('words of events: the game shows no queue of them (window.__game.later)');
+    // each lost word with the item by whose end it was lost; a reload starts the lists anew
+    let by = laterBy(null, later({ expired: ['potion_place'] }), 'chain mudrena');
+    by = laterBy(by, later({ expired: ['potion_place', 'potion_place'], crowded: ['collect_set'] }), 'secret cave');
+    expect(by).toEqual({ expired: ['chain mudrena', 'secret cave'], crowded: ['secret cave'] });
+    expect(voiceProblems({ synth: [], dropped: [], later: later({ expired: ['potion_place', 'potion_place'], crowded: ['collect_set'] }), laterBy: by }))
+      .toEqual(['words of events never said: potion_place waited too long (by the end of chain mudrena); potion_place waited too long (by the end of secret cave); collect_set was crowded out (by the end of secret cave)']);
+    expect(laterBy(by, later({ expired: ['potion_place', 'potion_place'], crowded: ['collect_set'] }), 'finale final')).toEqual(by);   // nothing new: nothing named anew
+    expect(laterBy(by, null, 'finale final')).toEqual({ expired: [], crowded: [] });                                              // a build without the queue
   });
 
   it('the rounds to the hub and back: a number that grows with every round after the first fails; one that swings, or grows in the first only, does not', () => {

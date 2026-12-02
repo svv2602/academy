@@ -361,7 +361,11 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
       g.busy = false; g.cam.focus = null; g.hero.play('Idle');
       // the word of the first of them that has one (the forest's and the sea's waking together: the forest's, else the sea's)
       const key = wake.shelves.map((shelf) => `hub_${portals[shelf].world}_wake`).find((k) => k in strings.spoken);
-      if (key) g.speech.later(key as SpokenKey, 6000);      // after the scene's own last words (VOICE-17)
+      // after the scene's own last words (VOICE-17). A word of something that lasts: the arch stays awake, and the flag
+      // of its waking is stored already - so it waits as long as she is in the hub (the queue is emptied when she
+      // leaves), through whatever begins by itself right after the scene (the meeting with Pip is longer than the
+      // life of a word of a moment: the walkthrough's piece "pip" lost it there, 2026-12-02)
+      if (key) g.speech.later(key as SpokenKey, 6000, { life: Infinity });
     };
   };
   // the gold frames of the worlds explored whole (the explorer's key, ./gold-frame.ts): in the nests' call too

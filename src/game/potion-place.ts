@@ -62,8 +62,10 @@ export const potionPlaces = new Map<string, PotionPlace>();
 export function createPotionPlace(g: Pick<Game, 'save' | 'ws' | 'worldId' | 'hero' | 'speech' | 'persist' | 'busy' | 'started'>, def: PotionPlaceDef): PotionPlace {
   const world = g.worldId, flag = placeFlag(world);
   if (WORLD_OF_POTION[def.potion] !== world) throw new Error(`the potion ${def.potion} opens a place of ${WORLD_OF_POTION[def.potion]}, not of ${world}`);
-  // the cat's word near it: once a visit. Told only when the word has started (VOICE-17: it waits for a quiet moment, and
-  // a word that waited too long is asked for again while she is around); `asked` - it waits now
+  // the cat's word near it: once a visit. Told only when the word has started (VOICE-17: it waits for a quiet moment).
+  // It is a word of the place, not of a moment: it waits as long as she is at its foot - through a task solved with a
+  // friend who lives by it - and leaves the queue when she walks away or drinks the potion (`still`); the next time she
+  // is around it is asked for again. `asked` - it waits now
   let told = false, asked = false;
   const near = () => {
     const p = g.hero.root.position;
@@ -85,7 +87,10 @@ export function createPotionPlace(g: Pick<Game, 'save' | 'ws' | 'worldId' | 'her
         return;
       }
       if (!around()) return;
-      if (!told && !asked && shownRecipes(g.save).some((r) => r.gives === def.potion)) { asked = true; g.speech.later('potion_place', 5000, { then: (said) => { told = said; asked = false; } }); }
+      if (!told && !asked && shownRecipes(g.save).some((r) => r.gives === def.potion)) {
+        asked = true;
+        g.speech.later('potion_place', 5000, { life: Infinity, still: () => around() && !acting() && !taken(), then: (said) => { told = said; asked = false; } });
+      }
     },
   };
   potionPlaces.set(world, place);

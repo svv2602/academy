@@ -56,16 +56,27 @@ describe('a place of a world\'s potion', () => {
     expect(e.need).toBe(Math.ceil((2 + 4) * 0.5));      // without the place and the ask
   });
 
-  it('the cat\'s word waits for a quiet moment: asked once while it waits, told only when said, asked again when it waited too long', () => {
+  it('the cat\'s word waits for a quiet moment as long as she is at the place: asked once while it waits, told only when said, asked again when it left unsaid', () => {
     const { g, save } = host(['fairy', 'hub', 'forest']);
-    const asked: ((said: boolean) => void)[] = [];
-    (g.speech as { later: unknown }).later = (_k: string, _hold?: number, o?: { then?: (said: boolean) => void }) => { asked.push(o!.then!); };
+    const asked: ((said: boolean) => void)[] = [], opts: { life?: number; still?: () => boolean }[] = [];
+    (g.speech as { later: unknown }).later = (_k: string, _hold?: number, o?: { life?: number; still?: () => boolean; then?: (said: boolean) => void }) => { asked.push(o!.then!); opts.push(o!); };
     save.stash = { feather: 9, acorn: 9, mushroom: 9, butterfly: 9, cone: 9, berry: 9 };
     const place = createPotionPlace(g as never, { potion: 'firefly', at: new THREE.Vector3(10, 0, 0), r: 2, open: () => {} });
     g.hero.root.position.set(10, 0, 0.5);
     place.update(0.1, true); place.update(0.1, true); place.update(0.1, true);
     expect(asked).toHaveLength(1);                       // it waits: not asked for every frame
-    asked[0](false);                                     // it waited too long (a long talk): never said
+    // a word of the place, not of a moment: no life of seconds (a task solved by the place is longer than any), it
+    // waits while she is at its foot without the potion and leaves the queue when she is not
+    expect(opts[0].life).toBe(Infinity);
+    expect(opts[0].still!()).toBe(true);
+    g.hero.root.position.set(30, 0, 0);
+    expect(opts[0].still!()).toBe(false);
+    g.hero.root.position.set(10, 0, 0.5);
+    save.effects = { firefly: 30 };                      // the potion drunk while the word waits: no longer its subject
+    expect(opts[0].still!()).toBe(false);
+    save.effects = {};
+    expect(opts[0].still!()).toBe(true);
+    asked[0](false);                                     // the queue let it go unsaid (she walked away, a newer line took its place)
     place.update(0.1, true);
     expect(asked).toHaveLength(2);                       // still around: asked again
     asked[1](true);                                      // said

@@ -22,7 +22,7 @@ class FakeAudio {
 
 /** A line of the test: `log` gets "start <id>" when it starts and "then <id> <said>" when its end is known. */
 const log: string[] = [];
-const later = (id: string, life?: number) => sayLater({ id, life, start: () => { log.push(`start ${id}`); }, then: (said) => { log.push(`then ${id} ${said}`); } });
+const later = (id: string, life?: number, still?: () => boolean) => sayLater({ id, life, still, start: () => { log.push(`start ${id}`); }, then: (said) => { log.push(`then ${id} ${said}`); } });
 /** `s` s of game time in frames of 0.1 s, the heroine free or not. */
 const frames = (s: number, free = true) => { for (let i = 0; i < Math.round(s * 10); i++) tickLater(0.1, free); };
 /** A quiet that has lasted: the state a game is in most of the time. */
@@ -36,7 +36,7 @@ beforeEach(() => {
 afterEach(() => { stopVoice(); endTask(); clearLater(); vi.unstubAllGlobals(); });
 
 describe('the numbers of the queue', () => {
-  it('three lines may wait, twenty seconds each, and the quiet lasts 0.4 s before one starts', () => {
+  it('three words of moments may wait, twenty seconds each, and the quiet lasts 0.4 s before one starts', () => {
     expect([LATER_MAX, LATER_LIFE, LATER_QUIET]).toEqual([3, 20, 0.4]);
   });
 });
@@ -152,6 +152,78 @@ describe('the life of a waiting line', () => {
     later('first_find');
     for (let i = 0; i < 1000; i++) tickLater(0, false);
     expect(waitingLines()).toEqual(['first_find']);
+  });
+});
+
+describe('a word of something that lasts (a place she stands at): `still`', () => {
+  it('waits longer than any word of a moment while it is still true - through a task solved at the place - and is said after', () => {
+    let around = true;
+    settle();
+    beginTask();
+    later('place', Infinity, () => around);
+    frames(LATER_LIFE * 3);
+    expect([waitingLines(), log, laterLog.expired]).toEqual([['place'], [], []]);
+    endTask();
+    frames(LATER_QUIET + 0.1);
+    expect(log).toEqual(['then place true', 'start place']);
+    expect([laterLog.said, laterLog.stale]).toEqual([['place'], []]);
+  });
+
+  it('leaves the queue the frame it is no longer true: never said, neither expired nor turned away, and its place is free', () => {
+    let around = true;
+    tickLater(0.1, false);
+    later('place', Infinity, () => around); later('first_find');
+    frames(2, false);
+    around = false;
+    tickLater(0.1, false);
+    expect([waitingLines(), log, laterLog.stale, laterLog.expired, dropped]).toEqual([['first_find'], ['then place false'], ['place'], [], []]);
+    // true anew: its owner asks again, and it is a new line of the queue
+    around = true;
+    later('place', Infinity, () => around);
+    expect(waitingLines()).toEqual(['first_find', 'place']);
+  });
+
+  it('is not said in the very quiet moment its subject ended in: the next line of the queue starts instead', () => {
+    let around = true;
+    tickLater(0.1, false);
+    later('place', Infinity, () => around); later('first_find');
+    around = false;
+    frames(LATER_QUIET + 0.1);
+    expect(log).toEqual(['then place false', 'then first_find true', 'start first_find']);
+  });
+
+  it('takes no place of the three: with three words of moments waiting it waits too, and nothing is crowded out', () => {
+    tickLater(0.1, false);
+    for (const id of ['a', 'b', 'c']) later(id);
+    later('place', Infinity, () => true);
+    expect([waitingLines(), laterLog.crowded, log]).toEqual([['a', 'b', 'c', 'place'], [], []]);
+  });
+
+  it('is never crowded out: a fourth word of a moment takes the place of the oldest word of a moment, not its', () => {
+    tickLater(0.1, false);
+    later('place', Infinity, () => true);
+    for (const id of ['a', 'b', 'c', 'd']) later(id);
+    expect([waitingLines(), laterLog.crowded, log]).toEqual([['place', 'b', 'c', 'd'], ['a'], ['then a false']]);
+    // and it is said in its turn, by the order they came in
+    while (!log.includes('start place')) tickLater(0.1, true);
+    expect(log).toEqual(['then a false', 'then place true', 'start place']);
+  });
+
+  it('a word with no life but no `still` (the arch that woke: never asked for again) is a word of a moment in the room', () => {
+    tickLater(0.1, false);
+    later('wake', Infinity);
+    for (const id of ['a', 'b']) later(id);
+    frames(LATER_LIFE * 2, false);                      // the two words of moments waited their lives; it did not
+    expect([waitingLines(), laterLog.expired]).toEqual([['wake'], ['b', 'a']]);
+    for (const id of ['c', 'd', 'e']) later(id);
+    expect([waitingLines(), laterLog.crowded]).toEqual([['c', 'd', 'e'], ['wake']]);
+  });
+
+  it('with a life of its own it still expires like any other line', () => {
+    tickLater(0.1, false);
+    later('place', 6, () => true);
+    frames(6.1, false);
+    expect([laterLog.expired, laterLog.stale]).toEqual([['place'], []]);
   });
 });
 

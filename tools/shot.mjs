@@ -6330,11 +6330,12 @@ try {
       const since = turnedAt.slice(turnedAt.reduce((at, [, n], i) => (i > 0 && n < turnedAt[i - 1][1] ? i : at), 0));
       const blockOf = (id) => { const i = voice.dropped.indexOf(id); return since.filter(([, n]) => n <= i).pop()?.[0] ?? 'before the first block'; };
       // What the queue of those words did (since the last reload): how many waited, were said after the wait, waited their
-      // whole life, were crowded out, were left in a world. A word that waited too long or was crowded out was never
+      // whole life, were crowded out, lost their subject (a word of a place she walked away from: asked for again there),
+      // were left in a world. A word that waited too long or was crowded out was never
       // said: a failure, with the block it happened in - the numbers of the queue are wrong, or a scene holds too long.
       const later = await g(() => Object.fromEntries(Object.entries(__game.later).map(([k, v]) => [k, [...v]])));
       const count = (ids) => { const n = {}; for (const id of ids) n[id] = (n[id] ?? 0) + 1; return Object.entries(n).map(([id, k]) => `${id} x${k}`).join(' ') || 'none'; };
-      console.log(`words of events that waited for a quiet moment: ${later.waited.length} (${count(later.waited)}); said after the wait: ${later.said.length}; waited too long: ${count(later.expired)}; crowded out: ${count(later.crowded)}; left in a world: ${count(later.cleared)}`);
+      console.log(`words of events that waited for a quiet moment: ${later.waited.length} (${count(later.waited)}); said after the wait: ${later.said.length}; waited too long: ${count(later.expired)}; crowded out: ${count(later.crowded)}; their subject over: ${count(later.stale ?? [])}; left in a world: ${count(later.cleared)}`);
       const blockAt = (i, col) => since.filter((m) => m[col] <= i).pop()?.[0] ?? 'before the first block';
       const unsaid = [...later.expired.map((id, i) => `${id} waited too long (in the block "${blockAt(i, 2)}")`), ...later.crowded.map((id, i) => `${id} was crowded out (in the block "${blockAt(i, 3)}")`)];
       if (unsaid.length) errors.push(`words of events never said: ${unsaid.join('; ')}`);
