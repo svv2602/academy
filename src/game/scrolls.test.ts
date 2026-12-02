@@ -18,6 +18,7 @@ import { dailyStars } from './mystery';
 import { READ_PICTURE } from './signpost-world';
 import { dailyScrolls, scrollScope, scrollTask, scrollsOf, scrollsOn, textOf } from './scrolls';
 import { picturesAt } from './tasks/tell';
+import type { ReadPlace } from './worldtasks/signpost';
 import { showTask, type TaskHooks } from './taskviews/panel';
 import { WON_MAX_MS } from './taskviews/fly';
 
@@ -76,6 +77,14 @@ describe('the texts of the scrolls (src/s2/scroll-texts.ts)', () => {
       expect(two.uk).toBe(`Спочатку йди ${p.to.uk}, потім шукай ${then.near.uk}.`);
       expect(two.key).toHaveLength(2);
     }
+  });
+
+  it('a place she is sent to (`go`: the sky\'s bridges) is named by its `to` form only, alone and second on level 5', () => {
+    const sky = (id: string, uk: string, ru: string) => ({ id, x: 0, z: 0, kind: 'mill', near: { uk: `біля ${uk}`, ru: `у ${ru}` }, to: { uk: `до ${uk}`, ru: `к ${ru}` }, go: true }) as unknown as ReadPlace;
+    const mills = sky('mills', 'млинів', 'мельницам'), pier = sky('pier', 'причалу', 'причалу');
+    for (let t = 0; t < SCROLL_TEMPLATES; t++) expect(scrollText(mills, t)).toEqual({ uk: 'Іди до млинів!', ru: 'Иди к мельницам!', key: ['млинів'] });
+    expect(scrollText(FAIRY_PLACES[0], 0, pier).uk).toBe(`Спочатку йди ${FAIRY_PLACES[0].to.uk}, потім йди до причалу.`);
+    expect(scrollText(FAIRY_PLACES[0], 0, pier).key).toEqual([FAIRY_PLACES[0].to.uk.split(' ').at(-1), 'причалу']);
   });
 
   it('a scroll read on levels 1-4 names one place; on level 5 two', () => {

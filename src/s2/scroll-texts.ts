@@ -16,9 +16,16 @@ const ONE: readonly ((p: ReadPlace) => { uk: string; ru: string })[] = [
   (p) => ({ uk: `Іди ${p.to.uk}!`, ru: `Иди ${p.to.ru}!` }),
 ];
 export const SCROLL_TEMPLATES = ONE.length;
+/** The template of the `to` form. */
+const TO = 2;
 
 /** The word of a place a text names it by: the last word of its form («біля ставка» - «ставка»). */
 const word = (form: string) => form.split(' ').at(-1)!;
+/**
+ * A place a scroll sends her TO, never to look by (`go` of the place: the beginnings of the sky's bridges - «шукай біля
+ * млинів» would leave her on the bridge): only its `to` form.
+ */
+const goes = (p: ReadPlace) => (p as { readonly go?: boolean }).go === true;
 
 /**
  * The text of a scroll leading to `place` (and on to `then`, given on level 5), by its template `t` (0..SCROLL_TEMPLATES-1,
@@ -26,12 +33,13 @@ const word = (form: string) => form.split(' ').at(-1)!;
  */
 export function scrollText(place: ReadPlace, t: number, then?: ReadPlace): ScrollText {
   if (then) {
+    const next = goes(then) ? { uk: `йди ${then.to.uk}`, ru: `иди ${then.to.ru}`, form: then.to.uk } : { uk: `шукай ${then.near.uk}`, ru: `ищи ${then.near.ru}`, form: then.near.uk };
     return {
-      uk: `Спочатку йди ${place.to.uk}, потім шукай ${then.near.uk}.`,
-      ru: `Сначала иди ${place.to.ru}, потом ищи ${then.near.ru}.`,
-      key: [word(place.to.uk), word(then.near.uk)],
+      uk: `Спочатку йди ${place.to.uk}, потім ${next.uk}.`,
+      ru: `Сначала иди ${place.to.ru}, потом ${next.ru}.`,
+      key: [word(place.to.uk), word(next.form)],
     };
   }
-  const one = ONE[((t % ONE.length) + ONE.length) % ONE.length](place);
-  return { ...one, key: [word(t % ONE.length === 2 ? place.to.uk : place.near.uk)] };
+  const i = goes(place) ? TO : ((t % ONE.length) + ONE.length) % ONE.length;
+  return { ...ONE[i](place), key: [word(i === TO ? place.to.uk : place.near.uk)] };
 }
