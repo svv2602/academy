@@ -543,6 +543,22 @@ try {
   // its navigations, loads, crashes, failed requests (whose - the page or the service worker), the console, whether
   // the documents and scripts came from the service worker. `tell(what)` prints all of it with the state of the page
   // and a picture (<size>-<piece>-<name>-stuck.png), only on that failure; `summary()` is one line for every time.
+  // One DevTools session a page, opened once and never closed nor its network domain turned off: closing it (detach) or
+  // Network.disable takes the context's offline state off the page - navigator.onLine is true again, for good, while
+  // the network stays cut (2026-12-02: the offline walkthrough asked for the pack, the forest and Pip after the block
+  // "code" and failed on them). The watches only add and remove their listeners.
+  const devtools = new WeakMap();
+  function devtoolsOf(page) {
+    if (!devtools.has(page)) {
+      devtools.set(page, page.context().newCDPSession(page).then(async (s) => {
+        await s.send('Network.enable');
+        // its own network domain on, the session must say "offline" too, as Playwright's says for the context
+        if (networkOff && page.context() === ctx) await s.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+        return s;
+      }));
+    }
+    return devtools.get(page);
+  }
   async function watchPage(page, ctx, name) {
     const g = (fn, ...a) => page.evaluate(fn, ...a);
     const picture = (n) => page.screenshot({ path: `${out}/${tag}-${n}.png` });
@@ -584,18 +600,22 @@ try {
       const f = i.stack?.callFrames?.[0] ?? i.stack?.parent?.callFrames?.[0];
       return `${i.type}${i.url ? ` ${short(i.url)}${i.lineNumber !== undefined ? `:${i.lineNumber + 1}` : ''}` : ''}${f ? ` (${f.functionName || 'anonymous'} ${short(f.url)}:${f.lineNumber + 1})` : ''}`;
     };
-    const cdp = await ctx.newCDPSession(page).then(async (s) => {
-      s.on('Network.requestWillBeSent', (e) => asked.set(e.requestId, { url: e.request.url, initiator: e.initiator }));
-      s.on('Network.loadingFailed', (e) => {
+    const cdpOn = {
+      'Network.requestWillBeSent': (e) => asked.set(e.requestId, { url: e.request.url, initiator: e.initiator }),
+      'Network.loadingFailed': (e) => {
         const r = asked.get(e.requestId);
         log.push(`${at()} Chrome: failed ${e.type ?? '?'} ${r ? short(r.url) : e.requestId}: ${e.errorText}${e.canceled ? ', canceled' : ''}${e.blockedReason ? `, blocked: ${e.blockedReason}` : ''}`
           + `${e.corsErrorStatus ? `, CORS: ${e.corsErrorStatus.corsError}` : ''}; asked by ${where(r?.initiator)}`);
-      });
-      await s.send('Network.enable');
-      return s;
-    }).catch((e) => { log.push(`${at()} no DevTools session: ${e.message.split('\n')[0]}`); return null; });
+      },
+    };
+    const cdp = await devtoolsOf(page).catch((e) => { log.push(`${at()} no DevTools session: ${e.message.split('\n')[0]}`); return null; });
+    for (const [k, f] of Object.entries(cdpOn)) cdp?.on(k, f);
     return {
-      stop() { for (const [k, f] of Object.entries(on)) page.off(k, f); for (const [k, f] of Object.entries(ctxOn)) ctx.off(k, f); cdp?.detach().catch(() => {}); },
+      stop() {
+        for (const [k, f] of Object.entries(on)) page.off(k, f);
+        for (const [k, f] of Object.entries(ctxOn)) ctx.off(k, f);
+        for (const [k, f] of Object.entries(cdpOn)) cdp?.off(k, f);
+      },
       summary: () => `${navs} navigation(s), ${loads} load(s), ${graph.filter((l) => /from the service worker/.test(l)).length} of ${graph.length} documents and scripts from the service worker, ${log.filter((l) => / FAILED /.test(l)).length} failed requests, ${cdp ? `${asked.size} requests seen by Chrome` : 'no DevTools session'}`,
       async tell(what) {
         const say = (l) => console.log(`${name} stuck: ${what}: ${l}`);
@@ -6588,7 +6608,10 @@ try {
                 fail(`${what}: the start screen did not show "play" in 90 s after the reload (${e.message.split('\n')[0]}; see "reload stuck" above); the start watchdog: ${told ? `its reloads ${told.log ?? '[]'}, its message ${told.notice ? 'shown' : 'NOT shown'}` : 'not read'}`);
               });
           } finally { seen.stop(); }
-          console.log(`reload: ${what}: ${seen.summary()}`);
+          // the offline walkthrough: the page after the reload knows it is offline (its downloads in the background ask it)
+          const onLine = await g(() => navigator.onLine);
+          if (networkOff && onLine) fail(`${what}: the offline walkthrough - the page is online (navigator.onLine true) after the reload`);
+          console.log(`reload: ${what}: ${seen.summary()}${networkOff ? `, navigator.onLine ${onLine}` : ''}`);
           await page.waitForFunction(() => !!window.__game?.ach, null, { timeout: T(30000) }).catch(() => fail(`no __game after ${what}`)); /* clock: page-load */
           await g(() => __game.ach.hold());
         };
