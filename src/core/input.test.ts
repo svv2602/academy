@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { initInput, input, joyRingSize } from './input';
+import { TAP_MS, initInput, input, joyRingSize } from './input';
 import { resetTuning, setTuning, tuning } from './tuning';
 
 // initInput puts its key listeners on the window, so it runs once; every test presses the same canvas.
@@ -99,4 +99,32 @@ describe('the joystick ring shows only once the finger steers, not on a tap to w
     up();
     expect(joy.classList.contains('on')).toBe(false);
   });
+});
+
+describe('a short press is a tap by the times of its events, not by when their handlers run', () => {
+  /** A pointer event that came at `at` ms (its timeStamp), whenever its handler runs. */
+  const at = (type: string, id: number, x: number, ms: number) => {
+    const e = new PointerEvent(type, { pointerId: id, clientX: x, clientY: 300 });
+    Object.defineProperty(e, 'timeStamp', { value: ms });
+    canvas.dispatchEvent(e);
+  };
+  afterEach(() => { input.tap = null; vi.restoreAllMocks(); });
+
+  it.each([['the joystick side', () => innerWidth * tuning.joyZone / 2], ['the side that looks around', () => innerWidth * 0.8]])(
+    'on %s: down at 0 and up at 80 ms is a tap even if the handler of the up runs 600 ms later (a long frame between)', (_, x) => {
+      pointer++;
+      const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+      at('pointerdown', pointer, x(), 0);
+      now.mockReturnValue(1600);                          // the clock when the up's handler runs: a frame of 600 ms between
+      at('pointerup', pointer, x(), 80);
+      expect(input.tap).toEqual({ x: x(), y: 300 });
+    });
+
+  it.each([['the joystick side', () => innerWidth * tuning.joyZone / 2], ['the side that looks around', () => innerWidth * 0.8]])(
+    'on %s: a press held from 0 to TAP_MS is no tap, however quick the handlers', (_, x) => {
+      pointer++;
+      at('pointerdown', pointer, x(), 0);
+      at('pointerup', pointer, x(), TAP_MS);
+      expect(input.tap).toBeNull();
+    });
 });

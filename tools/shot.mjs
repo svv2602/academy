@@ -6000,8 +6000,22 @@ try {
           const at = await g((id) => { const p = __game.collect.items[id], v = new __game.THREE.Vector3(p.x, p.y, p.z).project(__game.camera); return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight, z: v.z }; }, fl.id);
           if (!(at.z < 1 && at.x > 0 && at.y > 0 && at.x < 844 * 3 && at.y < 844 * 3)) fail(`the feather is off the screen: ${JSON.stringify(at)}`);
           const hp0 = await g(() => [__game.hero.root.position.x, __game.hero.root.position.z]);
+          // what the touch was, for a failure: the times of its events and of their handlers (a long frame between the two
+          // handlers once lost a tap, src/core/input.ts TAP_MS), heard on the canvas before the game hears them
+          await g(() => {
+            const c = document.querySelector('#c'), seen = window.__featherTouch = [];
+            for (const type of ['pointerdown', 'pointerup', 'pointercancel']) c.addEventListener(type, (e) => { seen.push({ type, at: Math.round(e.timeStamp), ran: Math.round(performance.now()) }); }, { capture: true });
+          });
           await (touch ? page.touchscreen.tap(at.x, at.y) : page.mouse.click(at.x, at.y));
-          await until((id) => __game.collect.items[id].taken, fl.id, 'a touch on the feather did not take it', 3);
+          if (!(await gameUntil((id) => __game.collect.items[id].taken, fl.id, 3))) {
+            const why = await g(([id, x, y]) => {
+              const it = __game.collect.items[id], hp = __game.hero.root.position, under = document.elementFromPoint(x, y);
+              return { fps: document.querySelector('#fps')?.textContent?.split('·')[0].trim() ?? null, started: __game.started?.() ?? null,
+                busy: __game.busy, paused: __game.paused ?? null, from: +Math.hypot(it.x - hp.x, it.z - hp.z).toFixed(2), taken: it.taken,
+                under: under ? under.id || under.localName : 'nothing', events: window.__featherTouch };
+            }, [fl.id, at.x, at.y]);
+            fail(`a touch on the feather did not take it (in 3 s of game time): ${JSON.stringify(why)}`);
+          }
           const hp1 = await g(() => [__game.hero.root.position.x, __game.hero.root.position.z]);
           if (Math.hypot(hp1[0] - hp0[0], hp1[1] - hp0[1]) > 0.5) fail('the touch on the feather sent her walking too');
           log.push('a touch');

@@ -23,6 +23,9 @@ export function dropHeld() {
   dropStick();
 }
 
+/** ms: a press shorter than this (between its pointerdown and pointerup, by their timeStamp) that never moved is a tap. */
+export const TAP_MS = 450;
+
 export function initInput(canvas: HTMLElement, joy: HTMLElement, knob: HTMLElement, btnJump: HTMLElement, btnAct: HTMLElement) {
   input.touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
   document.body.classList.toggle('touch', input.touch);
@@ -36,7 +39,9 @@ export function initInput(canvas: HTMLElement, joy: HTMLElement, knob: HTMLEleme
   addEventListener('keyup', (e) => keys.delete(e.code));
   addEventListener('blur', () => keys.clear());
 
-  // One pointer may steer (left half on touch), another may look around; a short press is a tap.
+  // One pointer may steer (left half on touch), another may look around; a short press is a tap. How short is told by the
+  // times of the two events (`timeStamp`: when each came), not by the clock when their handlers run: a long frame between
+  // the two handlers (a slow phone at a heavy moment, the CI runner at 2 fps) would else turn a tap into nothing.
   // The ring shows only once the finger steers: moved past 12 px, or held longer than `tuning.joyHoldMs` - a short tap
   // to walk ("go here") on the joystick side shows nothing.
   // `dead`: let go of by dropHeld while the finger stays down - it steers nothing until it lifts (a short press is
@@ -57,11 +62,11 @@ export function initInput(canvas: HTMLElement, joy: HTMLElement, knob: HTMLEleme
     // on the joystick side takes its place, or the joystick would stay dead until the page is reloaded
     if (stick?.dead) stick = null;
     if (input.touch && e.clientX < innerWidth * tuning.joyZone && !stick) {
-      stick = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false, hold: window.setTimeout(showRing, tuning.joyHoldMs) };
+      stick = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, moved: false, hold: window.setTimeout(showRing, tuning.joyHoldMs) };
       joy.style.left = `${e.clientX}px`; joy.style.top = `${e.clientY}px`; sizeRing(joy, tuning.joyRadius);
       knob.style.transform = 'translate(-50%,-50%)';
     } else if (!look) {
-      look = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: false };
+      look = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: e.timeStamp, moved: false };
     }
   });
   canvas.addEventListener('pointermove', (e) => {
@@ -82,12 +87,12 @@ export function initInput(canvas: HTMLElement, joy: HTMLElement, knob: HTMLEleme
   const end = (e: PointerEvent) => {
     if (stick && e.pointerId === stick.id) {
       // A short press on the joystick side that never became a drag is a tap-to-walk, same as anywhere else.
-      if (!stick.moved && performance.now() - stick.t < 450 && e.type === 'pointerup') input.tap = { x: e.clientX, y: e.clientY };
+      if (!stick.moved && e.timeStamp - stick.t < TAP_MS && e.type === 'pointerup') input.tap = { x: e.clientX, y: e.clientY };
       clearTimeout(stick.hold);
       stick = null; stickX = stickY = 0; joy.classList.remove('on');
     }
     else if (look && e.pointerId === look.id) {
-      if (!look.moved && performance.now() - look.t < 450 && e.type === 'pointerup') input.tap = { x: e.clientX, y: e.clientY };
+      if (!look.moved && e.timeStamp - look.t < TAP_MS && e.type === 'pointerup') input.tap = { x: e.clientX, y: e.clientY };
       look = null;
     }
   };
