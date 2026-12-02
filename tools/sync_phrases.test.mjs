@@ -205,16 +205,16 @@ describe('the English lines (src/s2/strings-en.ts, voice/phrases-en.json)', { ti
     for (const args of [['--out-en='], [`--out-en=${stale}`, `--out-en=${stale}`]]) expect(sync('--check', ...args).status).toBe(2);
   });
 
-  it('every row is [text, "en", Isabella or Zephyr, world] - a world of src/worlds or the book; the game\'s five voices stay Ukrainian', () => {
+  it('every row is [text, "en", Isabella, Zephyr or George, world] - a world of src/worlds or the book; the game\'s five voices stay Ukrainian', () => {
     const { first, worlds } = sourceWorlds();
     for (const [k, row] of Object.entries(file())) {
       expect(row, k).toHaveLength(4);
       expect(row[1], k).toBe('en');
-      expect(['Isabella', 'Zephyr'], k).toContain(row[2]);
+      expect(['Isabella', 'Zephyr', 'George'], k).toContain(row[2]);
       expect(['book', first, ...worlds], k).toContain(row[3]);
     }
     const uk = JSON.parse(readFileSync(join(root, 'voice/phrases.json'), 'utf8'));
-    expect(Object.values(uk).filter((r) => ['Isabella', 'Zephyr'].includes(r[2]))).toEqual([]);
+    expect(Object.values(uk).filter((r) => ['Isabella', 'Zephyr', 'George'].includes(r[2]))).toEqual([]);
     expect(Object.keys(uk).filter((k) => Object.hasOwn(file(), k)), 'one key, one clip: no key in both lists').toEqual([]);
   });
 
@@ -223,7 +223,7 @@ describe('the English lines (src/s2/strings-en.ts, voice/phrases-en.json)', { ti
     const files = here.map((f) => f.slice(0, -4));
     expect(clips, 'clips-en.json and the .mp3 files of public/en differ (python3 tools/gen_voice.py --en rewrites the list)').toEqual(files);
     const lines = Object.keys(file());
-    expect(lines.filter((k) => !files.includes(k)), 'English lines without a clip: record them (Isabella - record.py of the wordbook, Zephyr - gen_voice.py --en)').toEqual([]);
+    expect(lines.filter((k) => !files.includes(k)), 'English lines without a clip: record them (Isabella and George - Kokoro, record.py of the wordbook; Zephyr - gen_voice.py --en)').toEqual([]);
     expect(files.filter((k) => !lines.includes(k)), 'clips of public/en that are no line of src/s2/strings-en.ts').toEqual([]);
   });
 
@@ -251,7 +251,7 @@ describe('the English lines (src/s2/strings-en.ts, voice/phrases-en.json)', { ti
       [[{ ...ok, text: ' ' }], /has no text/],
       [[{ ...ok, ru: '' }], /has no ru/],
       [[{ ...ok, text: 'Hello{, name}!' }], /placeholder/],
-      [[{ ...ok, voice: 'Puck' }], /neither Isabella nor Zephyr/],
+      [[{ ...ok, voice: 'Puck' }], /none of Isabella, Zephyr, George/],
       [[{ ...ok, id: 'Cat' }], /lower case/],
       [[{ ...ok, variant_of: 'wb_w_cat' }], /is the id of a line/],
       [[{ ...ok, variant_of: 'wb_p_cat' }], /a set of 1 is no choice/],

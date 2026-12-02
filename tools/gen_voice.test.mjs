@@ -1172,10 +1172,10 @@ finally:
   }
   const json = (dir, path) => JSON.parse(readFileSync(join(dir, path), 'utf8'));
 
-  it('the five Ukrainian voices stay five; Zephyr is the sixth, for English only', () => {
+  it('the five Ukrainian voices stay five; Zephyr is the sixth, for English only; Isabella and George are recorded elsewhere', () => {
     const r = py('print(json.dumps([list(v.VOICES), list(v.EN_VOICES), list(v.EN_LOCAL), "British English" in v.EN_STYLE]))');
     expect(r.code, r.err).toBe(0);
-    expect(JSON.parse(r.out)).toEqual([['Puck', 'Charon', 'Sulafat', 'Leda', 'Orus'], ['Zephyr'], ['Isabella'], true]);
+    expect(JSON.parse(r.out)).toEqual([['Puck', 'Charon', 'Sulafat', 'Leda', 'Orus'], ['Zephyr'], ['Isabella', 'George'], true]);
   });
 
   it('--dry-run counts the lines by voice, sends nothing, reads no key and writes nothing', () => {
@@ -1184,7 +1184,7 @@ finally:
     const r = run(dir, '--en', '--dry-run');
     expect(r.code, r.err).toBe(0);
     expect(r.lines[0]).toBe('2 of 2 English lines of Zephyr to record, model gemini-2.5-flash-preview-tts: pip_hi pip_red');
-    expect(r.lines[1]).toBe("English lines by voice: Zephyr 2, Isabella 1 (Isabella is Kokoro's, never sent from here)");
+    expect(r.lines[1]).toBe("English lines by voice: Zephyr 2, Isabella 1, George 0 (Isabella and George are Kokoro's, never sent from here)");
     expect(r.sent).toEqual([]);
     expect(readdirSync(join(dir, 'public/en'))).toEqual(['wb_w_cat.mp3']);
     expect(existsSync(join(dir, 'voice/qa-en.json'))).toBe(false);
@@ -1232,6 +1232,6 @@ finally:
     const rows = Object.values(JSON.parse(readFileSync(join(root, 'voice/phrases-en.json'), 'utf8')));
     const of = (v) => rows.filter((r) => r[2] === v).length;
     expect(of('Isabella')).toBeGreaterThan(0);
-    expect(out.split('\n')[1]).toBe(`English lines by voice: Zephyr ${of('Zephyr')}, Isabella ${of('Isabella')} (Isabella is Kokoro's, never sent from here)`);
+    expect(out.split('\n')[1]).toBe(`English lines by voice: Zephyr ${of('Zephyr')}, Isabella ${of('Isabella')}, George ${of('George')} (Isabella and George are Kokoro's, never sent from here)`);
   });
 });

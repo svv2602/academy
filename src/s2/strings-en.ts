@@ -7,6 +7,8 @@
  * - `uk`, `ru`: its translation, the small caption under it;
  * - `voice`: Isabella - the talking book (Kokoro, recorded free, idea/proposal/season2-wordbook-2026-11-26/record.py);
  *   Zephyr - Pip, the sixth voice of the game (R12), recorded by tools/gen_voice.py `--en` on the customer's word only;
+ *   George - Pip's grandpa, the captain (WORLD-28; Kokoro, recorded free as Isabella is); Pip's lines of step 3 are
+ *   Isabella's until Zephyr records them (the customer's 8а of 2026-12-02);
  * - `world`: where it is met - a world of src/worlds/, or `book` for the book's own frames, met everywhere;
  * - `variant_of`: the lines that are variants of one (`wb_p_hello_1..4` of `wb_p_hello`): saying the one plays one of
  *   them at random, never the same twice in a row.
@@ -14,7 +16,7 @@
  * line without its clip (or a clip without its line) fails `npm test` (tools/sync_phrases.test.mjs).
  * Ids: `wb_w_<word>` the word, `wb_p_<word>` its phrase, `wb_<frame>` a frame of the book (wordbook §1, §2.1).
  */
-export type EnVoiceName = 'Isabella' | 'Zephyr';
+export type EnVoiceName = 'Isabella' | 'Zephyr' | 'George';
 export interface EnLine { id: string; text: string; uk: string; ru: string; voice: EnVoiceName; world: string; variant_of?: string }
 
 export const EN_LINES = [
@@ -230,6 +232,47 @@ export const EN_LINES = [
   { id: 'ans_welcome', text: "You're welcome!", uk: "Будь ласка!", ru: "Пожалуйста!", voice: 'Isabella', world: 'book' },
   { id: 'ans_yes_is', text: "Yes, it is.", uk: "Так.", ru: "Да.", voice: 'Isabella', world: 'book' },
   { id: 'ans_no_isnt', text: "No, it isn't.", uk: "Ні.", ru: "Нет.", voice: 'Isabella', world: 'book' },
+  // Pip's grandpa, the captain (Season 2, step 3, part B: WORLD-28, PLAY-43, PLAY-44; plan §6): George.
+  { id: 'gp_found', text: "Pip! There you are! I followed the pieces of your map!", uk: "Піпе! Ось ти де! Я летів за шматочками твоєї карти!", ru: "Пип! Вот ты где! Я летел за кусочками твоей карты!", voice: 'George', world: 'sea' },
+  { id: 'gp_hello', text: "Hello! I'm Pip's grandpa. I'm a captain!", uk: "Привіт! Я дідусь Піпа. Я капітан!", ru: "Привет! Я дедушка Пипа. Я капитан!", voice: 'George', world: 'sea' },
+  { id: 'gp_map', text: "We need the whole map to fly home.", uk: "Щоб полетіти додому, потрібна вся карта.", ru: "Чтобы полететь домой, нужна вся карта.", voice: 'George', world: 'sea' },
+  { id: 'gp_thanks', text: "Thank you for helping Pip!", uk: "Дякую, що допомагаєш Піпу!", ru: "Спасибо, что помогаешь Пипу!", voice: 'George', world: 'sea' },
+  { id: 'gp_listen', text: "Listen to my story!", uk: "Послухай мою історію!", ru: "Послушай мою историю!", voice: 'George', world: 'sea' },
+  { id: 'gp_find', text: "Can you find it?", uk: "Знайдеш?", ru: "Найдёшь?", voice: 'George', world: 'sea' },
+  { id: 'gp_yes_1', text: "Well done, sailor!", uk: "Молодець, морячко!", ru: "Молодец, морячка!", voice: 'George', world: 'sea', variant_of: 'gp_yes' },
+  { id: 'gp_yes_2', text: "Good job!", uk: "Чудова робота!", ru: "Отличная работа!", voice: 'George', world: 'sea', variant_of: 'gp_yes' },
+  { id: 'gp_story_sea_1', text: "In the sea, I saw a big crab!", uk: "У морі я бачив великого краба!", ru: "В море я видел большого краба!", voice: 'George', world: 'sea' },
+  { id: 'gp_story_sea_2', text: "In the sea, I saw a little fish!", uk: "У морі я бачив маленьку рибку!", ru: "В море я видел маленькую рыбку!", voice: 'George', world: 'sea' },
+  { id: 'gp_story_sea_3', text: "In the sea, I saw a pink shell!", uk: "У морі я бачив рожеву мушлю!", ru: "В море я видел розовую ракушку!", voice: 'George', world: 'sea' },
+  { id: 'gp_story_sweet_1', text: "In the Sweet Land, I saw a big cake!", uk: "У Солодкій країні я бачив великий торт!", ru: "В Сладкой стране я видел большой торт!", voice: 'George', world: 'sweet' },
+  { id: 'gp_story_sweet_2', text: "In the Sweet Land, I saw an ice cream!", uk: "У Солодкій країні я бачив морозиво!", ru: "В Сладкой стране я видел мороженое!", voice: 'George', world: 'sweet' },
+  { id: 'gp_story_sweet_3', text: "In the Sweet Land, I saw a red sweet!", uk: "У Солодкій країні я бачив червону цукерку!", ru: "В Сладкой стране я видел красную конфету!", voice: 'George', world: 'sweet' },
+  { id: 'gp_story_sky_1', text: "In the sky, I saw a rainbow!", uk: "На небі я бачив веселку!", ru: "На небе я видел радугу!", voice: 'George', world: 'sky' },
+  { id: 'gp_story_sky_2', text: "In the sky, I saw a white cloud!", uk: "На небі я бачив білу хмаринку!", ru: "На небе я видел белое облачко!", voice: 'George', world: 'sky' },
+  { id: 'gp_story_sky_3', text: "In the sky, I saw a little sheep!", uk: "На небі я бачив маленьку овечку!", ru: "На небе я видел маленькую овечку!", voice: 'George', world: 'sky' },
+  { id: 'gp_hi', text: "Ahoy! Hello again!", uk: "Агов! Знову привіт!", ru: "Эй! Снова привет!", voice: 'George', world: 'sea' },
+  { id: 'gp_ready', text: "The map is ready! Let's go home, Pip.", uk: "Карта готова! Летімо додому, Піпе.", ru: "Карта готова! Летим домой, Пип.", voice: 'George', world: 'sea' },
+  { id: 'gp_bye', text: "Goodbye! Thank you, little friend!", uk: "До побачення! Дякую, маленька подружко!", ru: "До свидания! Спасибо, маленькая подружка!", voice: 'George', world: 'hub' },
+  { id: 'gp_visit', text: "We came to visit you!", uk: "Ми прилетіли в гості!", ru: "Мы прилетели в гости!", voice: 'George', world: 'hub' },
+  { id: 'talk_how', text: "How are you?", uk: "Як справи?", ru: "Как дела?", voice: 'George', world: 'sea' },
+  { id: 'talk_help', text: "Can you help Pip?", uk: "Ти можеш допомогти Піпу?", ru: "Ты можешь помочь Пипу?", voice: 'George', world: 'sea' },
+  { id: 'talk_sea', text: "Do you like the sea?", uk: "Тобі подобається море?", ru: "Тебе нравится море?", voice: 'George', world: 'sea' },
+  { id: 'talk_ready', text: "Are you ready?", uk: "Ти готова?", ru: "Ты готова?", voice: 'George', world: 'sea' },
+  { id: 'talk_cap', text: "What colour is my cap?", uk: "Якого кольору моя кепка?", ru: "Какого цвета моя кепка?", voice: 'George', world: 'sea' },
+  // Pip's lines of step 3 (plan §6): Isabella's until Zephyr records them (the customer's 8а of 2026-12-02).
+  { id: 'pip_grandpa', text: "Grandpa! Grandpa!", uk: "Дідусю! Дідусю!", ru: "Дедушка! Дедушка!", voice: 'Isabella', world: 'sea' },
+  { id: 'pip_hello_gp', text: "Hello, Grandpa!", uk: "Привіт, дідусю!", ru: "Привет, дедушка!", voice: 'Isabella', world: 'sea' },
+  { id: 'pip_map_sea', text: "Look! The sea is on my map!", uk: "Дивись! Море є на моїй карті!", ru: "Смотри! Море есть на моей карте!", voice: 'Isabella', world: 'sea' },
+  { id: 'pip_sky', text: "I love the sky!", uk: "Я люблю небо!", ru: "Я люблю небо!", voice: 'Isabella', world: 'sky' },
+  { id: 'pip_ready', text: "My map is ready! I can fly home!", uk: "Моя карта готова! Я можу летіти додому!", ru: "Моя карта готова! Я могу полететь домой!", voice: 'Isabella', world: 'sea' },
+  { id: 'pip_bye', text: "Goodbye, my friend! I'll come back. I promise!", uk: "До побачення, подружко! Я повернуся. Обіцяю!", ru: "До свидания, подружка! Я вернусь. Обещаю!", voice: 'Isabella', world: 'hub' },
+  { id: 'pip_back', text: "I'm back! Did you miss me?", uk: "Я повернувся! Ти сумувала?", ru: "Я вернулся! Ты скучала?", voice: 'Isabella', world: 'hub' },
+  { id: 'en_go_shell', text: "Find a big shell!", uk: "Знайди велику мушлю!", ru: "Найди большую ракушку!", voice: 'Isabella', world: 'sea' },
+  { id: 'en_go_cake', text: "Go to the big cake!", uk: "Іди до великого торта!", ru: "Иди к большому торту!", voice: 'Isabella', world: 'sweet' },
+  { id: 'en_go_cloud', text: "Find a white cloud!", uk: "Знайди білу хмаринку!", ru: "Найди белое облачко!", voice: 'Isabella', world: 'sky' },
+  { id: 'talk_hungry', text: "Are you hungry?", uk: "Ти голодна?", ru: "Ты голодная?", voice: 'Isabella', world: 'sea' },
+  { id: 'talk_fly', text: "Can you fly?", uk: "Ти вмієш літати?", ru: "Ты умеешь летать?", voice: 'Isabella', world: 'sea' },
+  { id: 'talk_like', text: "Do you like sweets?", uk: "Тобі подобаються цукерки?", ru: "Тебе нравятся конфеты?", voice: 'Isabella', world: 'sweet' },
 ] as const satisfies readonly EnLine[];
 
 /** The id of a line of the list. */
@@ -263,7 +306,7 @@ export function englishRows(lines: readonly EnLine[] = EN_LINES): Record<string,
     if (!/^[a-z][a-z0-9_]*$/.test(l.id)) throw new Error(`English line "${l.id}": an id is lower case letters, digits and _`);
     for (const f of ['text', 'uk', 'ru'] as const) if (!l[f].trim()) throw new Error(`English line "${l.id}" has no ${f}`);
     if (/[{}]/.test(l.text)) throw new Error(`English line "${l.id}" has a placeholder: ${l.text}`);
-    if (l.voice !== 'Isabella' && l.voice !== 'Zephyr') throw new Error(`English line "${l.id}": the voice ${String(l.voice)} is neither Isabella nor Zephyr`);
+    if (l.voice !== 'Isabella' && l.voice !== 'Zephyr' && l.voice !== 'George') throw new Error(`English line "${l.id}": the voice ${String(l.voice)} is none of Isabella, Zephyr, George`);
     if (l.variant_of !== undefined) {
       if (ids.has(l.variant_of)) throw new Error(`English line "${l.id}": its set "${l.variant_of}" is the id of a line`);
       sets.set(l.variant_of, (sets.get(l.variant_of) ?? 0) + 1);

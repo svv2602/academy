@@ -73,9 +73,10 @@ NARRATOR = 'Puck'
 # The five voices of the whole game (VOICE-10, the customer's choice of 2026-11-15); a sixth only by a new decision.
 VOICES = ('Puck', 'Charon', 'Sulafat', 'Leda', 'Orus')
 # English (`--en`, Season 2): Pip's voice is the sixth, Zephyr (the customer, R12) - for voice/phrases-en.json only, never
-# for a Ukrainian line. The book's Isabella is Kokoro's (recorded free elsewhere): listed, counted, never sent.
+# for a Ukrainian line. The book's Isabella and Pip's grandpa George are Kokoro's (recorded free elsewhere): listed,
+# counted, never sent.
 EN_VOICES = ('Zephyr',)
-EN_LOCAL = ('Isabella',)
+EN_LOCAL = ('Isabella', 'George')
 # British English (R11): the style the probe of 2026-11-26 chose Zephyr with (probe_en.py STYLE).
 EN_STYLE = ('Speak in clear, friendly British English with a standard southern British accent. You are Pip, a small '
             'cheerful cartoon bird who travels the world, talking to a six-year-old girl who is learning English. '
@@ -688,7 +689,7 @@ def main_en():
           + ' '.join(cid for cid, *_ in todo), flush=True)
     counts = {v: sum(1 for x in voices.values() if x == v) for v in EN_VOICES + EN_LOCAL}
     print('English lines by voice: ' + ', '.join(f'{v} {counts[v]}' for v in EN_VOICES + EN_LOCAL)
-          + ' (Isabella is Kokoro\'s, never sent from here)', flush=True)
+          + ' (Isabella and George are Kokoro\'s, never sent from here)', flush=True)
     print_most(len(todo))
     if '--dry-run' in sys.argv:
         return
