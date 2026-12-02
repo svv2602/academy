@@ -1224,12 +1224,13 @@ try {
       if (worldId) worldFiles = await cacheWorld(worldId);
       // The piece "pip" goes to the forest and meets Pip, whose model is lazy (src/game/pip-load.ts: out of the precache,
       // brought in the background once "Play" is pressed - after the network is off here). A child who played online has
-      // both in the cache by then: the forest by the game's own download, Pip's two files by the service worker's route
+      // both in the cache by then: the forest by the game's own download, Pip's files by the service worker's route
       // (a plain request for them is kept in the cache "pip-<revision>", vite.config.ts) - the same cache the game fills.
       if (listed('pip')) {
         await cacheWorld('forest');
         const pip = await g(async () => {
-          const files = ['models/pip/pip.glb', 'models/pip/tex/pip.webp'].map((f) => new URL(f, location.href).href);
+          // his folder whole: the loader brings every file of it (src/game/pip-load.ts PIP_FILES - his grandpa and the airship too)
+          const files = ['models/pip/pip.glb', 'models/pip/tex/pip.webp', 'models/pip/grandpa.glb', 'models/pip/tex/grandpa.webp', 'models/pip/airship.glb'].map((f) => new URL(f, location.href).href);
           for (const f of files) { const r = await fetch(f); if (!r.ok) return `${f}: HTTP ${r.status}`; await r.arrayBuffer(); }
           // the worker answers first and writes its cache after (workbox puts the copy once the page has the response):
           // looked for again a while, up to 5 s (a cache "pip-…" without his files yet, 2026-11-29 desktop offline)
