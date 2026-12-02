@@ -126,7 +126,7 @@ export default defineConfig(({ mode }) => {
         // full, as for the bank; the game's download in the background fills the same cache under the same addresses.
         // A pack (the logic tasks) the same way, with its own list (packs.json) and its own cache "packs".
         // Pip's model (models/pip/) is lazy too: out of the list, kept in the cache "pip-<revision>" (see above).
-        workbox: { globPatterns: ['**/*.{js,css,html,glb,mp3,svg,png,webp}'], globIgnores: ['bank/**', 'en/**', 'models/pip/**', ...worldGlobs(apart)], maximumFileSizeToCacheInBytes: 4_000_000,
+        workbox: { globPatterns: ['**/*.{js,css,html,glb,mp3,svg,png,webp,woff2}'], globIgnores: ['bank/**', 'en/**', 'models/pip/**', ...worldGlobs(apart)], maximumFileSizeToCacheInBytes: 4_000_000,
           clientsClaim: true, skipWaiting: false,
           manifestTransforms: [list.api.precache, packs.api.precache],
           runtimeCaching: [{

@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#8fd0ff">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <!-- the game's font (src/style.css): asked for before the style sheet finds it, so the first frame draws in it -->
+  <link rel="preload" href="fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
   <title>Академія чарівних світів</title>
   <!-- The start watchdog (TECH-08): the code of the game that did not load or did not run leaves a dead start screen.
        Here, before it, and without it: one reload by itself, then the message and "try again". src/main.ts says that the

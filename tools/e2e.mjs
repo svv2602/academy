@@ -141,7 +141,7 @@ Environment (passed on to tools/shot.mjs unchanged):
   E2E_FONT=<none|path>    the font every text is drawn with while the layout is measured (tools/chrome.mjs): none
                           (default) - the machine's own; the path of a font file (.ttf, .otf, .woff, .woff2) - every
                           weight from it; the path of a folder - its upright .ttf / .otf files, each for its own weight
-                          (the runner's DejaVu Sans regular and bold on a Mac: the layout the runner measures)
+                          (a trial: the game carries its own font, Nunito, and draws alike on every machine)
   E2E_SLOW=<n>            multiplier for the scenario timeouts and pauses (default 1)
   E2E_STUCK_MS=<ms>       how long one quest may take before it is reported as stuck (default 240000)
   E2E_LEVEL=<1..5>        the level fixed for every skill, in every size, each within its own levels (default:

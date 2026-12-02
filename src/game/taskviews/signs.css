@@ -8,7 +8,7 @@
   white-space: nowrap; font-variant-numeric: tabular-nums; }
 .t-signs .slot { flex: none; align-self: flex-start; width: clamp(48px, 9vw, 72px); height: clamp(44px, min(11vw, 16vh), 88px); box-sizing: border-box;
   border-radius: 16px; border: 3px dashed #ffa62b; background: #fff7e8; display: grid; place-items: center; color: #b07ad6;
-  font: 800 clamp(28px, 5vw, 44px)/1 system-ui, sans-serif; }
+  font: 800 clamp(28px, 5vw, 44px)/1 var(--font); }
 .t-signs .slot.set { border-style: solid; color: #2f9b4a; background: #e8f9e4; border-color: #7fd08c; }
 .t-signs .tens { gap: 4px; }
 .t-signs .tf { grid-template-columns: repeat(5, var(--p)); grid-auto-rows: var(--p); gap: 2px; padding: 2px; border-width: 2px; border-radius: 8px;

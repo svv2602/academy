@@ -42,12 +42,11 @@ export function awakeCommand(pid = process.pid, platform = process.platform) {
 }
 
 // ---- E2E_FONT: the font every text of the page is drawn with while a tool measures the layout ----
-// The game names no font file of its own (src/style.css: "Baloo 2", "Comic Sans MS", "Trebuchet MS", system-ui,
-// sans-serif; many rules just system-ui), so each machine draws it with what it has: a Mac Comic Sans MS and SF, the CI
-// runner DejaVu Sans, a phone Roboto. A layout green on a Mac was red on the runner (57a74b1, 2026-12-01: a wider "close"
-// button in the parents' section), and the runner's DejaVu is the widest of the three (Roboto draws 0.82 of it, Comic
-// Sans 0.97 of Roboto; measured 2026-12-02 on 40 of the tightest lines, uk and ru). A Mac measures what the runner
-// measures when it is given the runner's font files; they are not kept in the repository.
+// The game carries its own font (Nunito and eight signs of Noto, public/fonts/, src/style.css - customer 2026-12-02), so
+// a Mac, the CI runner and a phone draw its text alike; only the colour emoji are the machine's. Before it, each drew
+// with what it had - a Mac Comic Sans MS and SF, the runner DejaVu Sans, a phone Roboto - and a layout green on a Mac
+// came back red from the runner (57a74b1). E2E_FONT is left for a trial: how the screens lay out in another font (the
+// runner's old DejaVu, the phone's Roboto, a font the game might take).
 //   E2E_FONT unset or none   the machine's own fonts
 //   E2E_FONT=<file>          one font file (.ttf, .otf, .woff, .woff2) for every weight - a variable font draws them all
 //   E2E_FONT=<folder>        the .ttf / .otf files of one family, each for the weight its OS/2 table names (an italic

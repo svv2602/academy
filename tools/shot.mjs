@@ -922,6 +922,11 @@ try {
   // in one go, so a panel that shows up right after the picture (the finale's card, timed in game time) is not caught
   // in its first frame of "pop2" and reported as cut off by its own frame.
   const checkLayout = async (screen, force = false) => {
+    // measured only in the game's own font: its text file loaded, and whatever face a text asked for (the signs, by
+    // their unicode-range - asked only where a sign is on the screen) done loading; a fallback would pass what Nunito breaks
+    // (E2E_FONT draws everything in another font on purpose: then only its loading is waited for)
+    const fontUp = await g((own) => document.fonts.ready.then(() => !own || document.fonts.check('800 16px Nunito', 'Аа')), !font.faces.length);
+    if (!fontUp) { errors.push(`layout: ${mode} ${screen}: the game's font Nunito is not loaded - nothing measured`); return true; }
     const found = await g(([min, names, force]) => {
       if (!force && document.getAnimations().some((a) => names.includes(a.animationName) && a.playState === 'running')) return null;
       const vw = innerWidth, vh = innerHeight, out = [];
@@ -1167,6 +1172,41 @@ try {
     await page.goto(url + '?debug' + (process.env.Q ? `&q=${process.env.Q}` : '') + (seed ? `&seed=${encodeURIComponent(seed)}` : '')
       + (worldId ? `&world=${encodeURIComponent(worldId)}` : ''));
     await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+    // The game's own font (src/style.css, public/fonts/): what Chrome really draws "Play" and a line with two of the
+    // signs from Noto with - the font files of the game, not a font of this machine; else every measure of the layout
+    // below would measure a fallback. Asked once, with the network still on (in the offline walkthrough too: before it
+    // goes off), in a DevTools session of its own without the network domain, closed at once - so it cannot touch the
+    // offline state of the page later on (devtoolsOf above).
+    if (font.faces.length) console.log(`font of the game: not asked - E2E_FONT draws everything in ${font.name}`);
+    else {
+      const s = await page.context().newCDPSession(page);
+      try {
+        // the faces of the signs load only when a text asks for them (their unicode-range): asked for here, then waited for
+        await g(async () => {
+          const e = document.createElement('div'); e.id = 'fontProbe'; e.textContent = 'Закрити ✕ →';
+          e.style.cssText = 'position:fixed;left:0;top:0;font:800 20px var(--font);opacity:.01;pointer-events:none';
+          document.body.append(e);
+          await document.fonts.load('800 20px Nunito', 'Закрити ✕ →');
+          await document.fonts.ready;
+        });
+        await s.send('DOM.enable'); await s.send('CSS.enable');
+        const { root } = await s.send('DOM.getDocument', { depth: 0 });
+        const drawn = {};
+        for (const sel of ['#play', '#fontProbe']) {
+          const { nodeId } = await s.send('DOM.querySelector', { nodeId: root.nodeId, selector: sel });
+          const { fonts } = await s.send('CSS.getPlatformFontsForNode', { nodeId });
+          drawn[sel] = fonts.map((f) => `${f.familyName}${f.isCustomFont ? '' : ' (of the machine)'}`);
+        }
+        // the family names the files give (the variable Nunito names its default instance, "Nunito ExtraLight")
+        const want = { '#play': [/^Nunito\b/], '#fontProbe': [/^Noto Sans Math$/, /^Noto Sans Symbols 2$/, /^Nunito\b/] };
+        const wrong = Object.keys(want).filter((k) => drawn[k].length !== want[k].length || !want[k].every((re) => drawn[k].some((f) => re.test(f))));
+        if (wrong.length) errors.push(`font: the game's own font is not what is drawn: ${wrong.map((k) => `${k} in ${drawn[k].join(', ') || 'nothing'}`).join('; ')}`);
+        console.log(`font of the game: "Play" in ${drawn['#play'].join(', ')}; a line with ✕ and → in ${drawn['#fontProbe'].join(', ')}`);
+      } finally {
+        await g(() => document.getElementById('fontProbe')?.remove()).catch(() => {});
+        await s.detach().catch(() => {});
+      }
+    }
     if (offline) {
       cachedFiles = await waitForOfflineCache();
       if (worldId) worldFiles = await cacheWorld(worldId);

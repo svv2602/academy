@@ -52,7 +52,7 @@
 /* Numbers in order, rung 2 (h2_order): a number track on its own row under the buttons. The cat walks it from 1, the
    number being said is lit, the numbers that are on the buttons stay marked. Small and quiet: nothing on it is a button. */
 .t-stage .track { flex: 0 0 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding-top: 6px; }
-.t-stage .track span { min-width: 26px; height: 26px; border-radius: 8px; background: #f6eefc; color: #9a7bb8; font: 800 16px/26px sans-serif;
+.t-stage .track span { min-width: 26px; height: 26px; border-radius: 8px; background: #f6eefc; color: #9a7bb8; font: 800 16px/26px var(--font);
   text-align: center; }
 .t-stage .track span.mark { background: #e4f3ff; color: #2f86c9; box-shadow: inset 0 0 0 2px #5cb8ff; }
 .t-stage .track span.on { background: #ffd95e; color: #6b4a00; scale: 1.15; }
