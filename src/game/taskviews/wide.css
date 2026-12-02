@@ -7,7 +7,7 @@
    670 px of the 796 the stage has). Held upright the groups go under one another, each with its sign. */
 /* `.group.framed`, as the view names it: the rules of hints.css for a framed group come later in the style sheet. */
 .t-sum3 .group.framed { flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 2px; max-width: none; padding: 4px 6px 6px; }
-.t-sum3 .group > .n { font: 800 clamp(26px, 6vh, 44px)/1 system-ui, sans-serif; color: #7a4fd0; font-variant-numeric: tabular-nums; }
+.t-sum3 .group > .n { font: 800 clamp(26px, 6vh, 44px)/1 var(--font); color: #7a4fd0; font-variant-numeric: tabular-nums; }
 /* The pictures of a story (below) are such small frames too. */
 .t-sum3 .tf, .t-story .tf { --p: clamp(26px, min(4vw, 7.4vh), 40px); grid-template-columns: repeat(5, var(--p)); grid-auto-rows: var(--p); gap: 4px; padding: 4px;
   border-width: 2px; border-radius: 10px; }
@@ -44,7 +44,7 @@
 /* Comparing two examples: the show of the signs (signs.css) with an example where it has a number - smaller, and on
    one line; under it, at rung 2, what the example comes to. */
 .t-exprs .side > .n { font-size: clamp(26px, min(6.4vw, 11vh), 56px); }
-.t-exprs .side > .val { font: 800 clamp(22px, min(5vw, 8vh), 40px)/1 system-ui, sans-serif; color: #2f86c9; font-variant-numeric: tabular-nums; }
+.t-exprs .side > .val { font: 800 clamp(22px, min(5vw, 8vh), 40px)/1 var(--font); color: #2f86c9; font-variant-numeric: tabular-nums; }
 
 /* A story in pictures: three pictures in a row with an arrow between them. The ones that came are lit, with a
    sparkle; the ones that went away are greyed out and crossed, as in take away. */
@@ -53,7 +53,7 @@
 .t-story .scene.came::before { content: "✨"; position: absolute; left: -8px; top: -12px; font-size: 22px; line-height: 1; }
 .t-story .scene.went { background: #f3f0f6; }
 .t-story .scene.done { opacity: .55; }
-.t-story .then { font: 800 clamp(22px, 5vh, 36px)/1 system-ui, sans-serif; color: #b9a3cc; }
+.t-story .then { font: 800 clamp(22px, 5vh, 36px)/1 var(--font); color: #b9a3cc; }
 /* A phone held upright: the pictures stand one under the other, and an arrow beside the first two pushed them off the
    middle the third stands on. There each arrow takes a row of its own - its margins fill the row - and points down, to
    the picture that follows; the box turned is the arrow alone, it lies over nothing. */

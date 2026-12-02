@@ -196,4 +196,18 @@ Apache-2.0) through the `kokoro-onnx` package, voice `bf_isabella`, British Engl
 2026-11-26, and 10 more (the five special finds' words and phrases, PLAY-41) on 2026-12-01 - 105 clips. No service is
 called, and the game does not run the model: the clips are recorded beforehand.
 
+Font of the game (customer's choice 2026-12-02; `public/fonts/`, made by `tools/font.py` with fonttools; licences next
+to the files, `public/fonts/OFL-*.txt`). All three are SIL Open Font License 1.1 (not CC0); none names a Reserved Font
+Name. Each file is a subset of its font - only the signs the game needs, nothing else changed:
+- `nunito.woff2` - Nunito (Copyright 2014 The Nunito Project Authors, https://github.com/googlefonts/nunito), the
+  variable `ofl/nunito/Nunito[wght].ttf` of https://github.com/google/fonts, SHA-256
+  bb55a5ca5c2042335b3991af27c4d0705d0ef41cac6164ac737fd8f2a1e85207: Latin, the Cyrillic of Ukrainian and Russian, signs;
+- `symbols-math.woff2` - Noto Sans Math (Copyright 2022 The Noto Project Authors, https://github.com/notofonts/math),
+  `ofl/notosansmath/NotoSansMath-Regular.ttf`, SHA-256 3f495fe933c06786e4d5f6d86b8ee70b6753a68ee3b9d87528726de0f6e2c47d:
+  ○ → ⇄ ▲ ● ▼ ↻, which Nunito lacks;
+- `symbols-2.woff2` - Noto Sans Symbols 2 (Copyright 2022 The Noto Project Authors, https://github.com/notofonts/symbols),
+  `ofl/notosanssymbols2/NotoSansSymbols2-Regular.ttf`, SHA-256
+  7d5fb73b7ca67a6798101741f5d280a3d016a56a197afcd4199dbb57b4b82a21: ✕ (customer 2026-12-02: the eight signs from Noto).
+The colour emoji and the digits drawn on the textures of the world (canvas) stay the device's.
+
 Code: Three.js (MIT).

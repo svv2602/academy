@@ -1,6 +1,16 @@
+/* The game's own font (customer 2026-12-02: Nunito, OFL; public/fonts/, made by tools/font.py): the text in Nunito, and
+   the eight signs Nunito lacks from two Noto fonts in the same family, each by its unicode-range - with the same weights
+   as Nunito's, or a bold text would leave them to the machine (faces join only with equal descriptors). "block": no frame
+   drawn in another font first (index.html preloads the text's file; the service worker keeps all three). Every rule
+   draws with var(--font) - one family on a Mac, the CI runner and a phone alike (src/core/font.test.ts). */
+@font-face { font-family: "Nunito"; font-weight: 200 1000; font-display: block; src: url("/fonts/nunito.woff2") format("woff2"); }
+@font-face { font-family: "Nunito"; font-weight: 200 1000; font-display: block; src: url("/fonts/symbols-math.woff2") format("woff2");
+  unicode-range: U+2192, U+21BB, U+21C4, U+25B2, U+25BC, U+25CB, U+25CF; }
+@font-face { font-family: "Nunito"; font-weight: 200 1000; font-display: block; src: url("/fonts/symbols-2.woff2") format("woff2"); unicode-range: U+2715; }
+:root { --font: "Nunito", system-ui, sans-serif; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe6ff; touch-action: none; user-select: none; -webkit-user-select: none;
-  font-family: "Baloo 2", "Comic Sans MS", "Trebuchet MS", system-ui, sans-serif; color: #5a3a70; }
+  font-family: var(--font); color: #5a3a70; }
 #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 .hidden { display: none !important; }
 button { font: inherit; color: inherit; border: 0; cursor: pointer; }
@@ -26,7 +36,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
   background: rgba(255,255,255,.7); color: #7a5ca0; font-size: 22px; line-height: 1; padding: 0; }
 #tune { position: fixed; top: max(28px, env(safe-area-inset-top)); right: max(120px, calc(env(safe-area-inset-right) + 100px)); width: min(280px, calc(100vw - 140px));
   max-height: calc(100% - 36px); overflow: auto; padding: 4px 10px 6px; border-radius: 14px; background: rgba(255,255,255,.92);
-  font: 12px system-ui, sans-serif; color: #4a3060; }
+  font: 12px var(--font); color: #4a3060; }
 .tune-row { display: grid; grid-template-columns: 92px 1fr 44px; white-space: nowrap; align-items: center; gap: 6px; height: 28px; }
 .tune-row input { width: 100%; margin: 0; accent-color: #a56bff; }
 .tune-row b { text-align: right; font-variant-numeric: tabular-nums; }
@@ -169,7 +179,7 @@ button.it { min-width: 44px; min-height: 44px; }
 .it.big { font-size: clamp(44px, min(11vw, 16vh), 88px); padding: 6px 10px; border-radius: 22px; background: #f6eefc; box-shadow: 0 5px 0 #e2d2f1; }
 .it.hit { transform: scale(1.12); filter: drop-shadow(0 0 8px #ffc94d); }
 .it i, .group em { position: absolute; right: -6px; top: -6px; min-width: 26px; height: 26px; border-radius: 13px; background: #ff7eb6; color: #fff;
-  font: 800 16px/26px system-ui, sans-serif; text-align: center; font-style: normal; box-shadow: 0 2px 0 #d4508f; }
+  font: 800 16px/26px var(--font); text-align: center; font-style: normal; box-shadow: 0 2px 0 #d4508f; }
 .it.gone { opacity: .28; filter: grayscale(1); }
 .it.gone::after { content: "✕"; position: absolute; inset: 0; color: #e0568e; font-size: .8em; display: grid; place-items: center; }
 .it.q, .sign.q { color: #b07ad6; font-weight: 800; }
@@ -234,7 +244,7 @@ button.it { min-width: 44px; min-height: 44px; }
 .stats div { background: #f6eefc; border-radius: 16px; padding: 8px 16px; }
 .sheet-btns { display: flex; flex-direction: column; align-items: center; }
 .big.small { font-size: 22px; padding: 8px 40px; }
-#gate p { font-size: 20px; font-weight: 600; } #gateA { font: 800 28px system-ui; width: 110px; text-align: center; border: 3px solid #e6d5f2; border-radius: 16px; padding: 6px; color: #7a4fd0; user-select: text; -webkit-user-select: text; }
+#gate p { font-size: 20px; font-weight: 600; } #gateA { font: 800 28px var(--font); width: 110px; text-align: center; border: 3px solid #e6d5f2; border-radius: 16px; padding: 6px; color: #7a4fd0; user-select: text; -webkit-user-select: text; }
 /* The parents' section (PLAY-15, LEARN-15): the nine skills in two tables of the same columns (five and four) side by
    side, under them the week's time with the note on the left and the settings on the right. A phone held sideways puts
    all that right of the tables, one held upright stacks everything. Nothing scrolls; every button is 44 px or more. */

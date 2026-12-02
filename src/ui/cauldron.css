@@ -8,7 +8,7 @@
 .cd-close { position: absolute; top: 6px; right: 6px; width: 48px; height: 48px; border-radius: 50%; font-size: 26px; background: #f3ecfa; }
 .cd-recipes, .cd-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .cd-recipe { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 4px 10px; border-radius: 16px;
-  background: #f6f0fb; font: 700 22px/1.1 system-ui, sans-serif; color: #4a2f7a; text-align: left; }
+  background: #f6f0fb; font: 700 22px/1.1 var(--font); color: #4a2f7a; text-align: left; }
 .cd-recipe.sel { background: #ffe9b8; box-shadow: 0 0 0 3px #ffcf3a; }
 .cd-recipe .need { display: inline-flex; flex-direction: column; align-items: center; }
 .cd-recipe .dots { display: flex; gap: 2px; }
@@ -21,7 +21,7 @@
 .cd-pot.boil { animation: cdboil .5s ease-out; }
 .cd-pot.done { box-shadow: 0 0 24px #ffe58a; }
 .cd-stash { display: flex; flex-wrap: wrap; gap: 8px; }
-.cd-stash button { min-width: 60px; height: 56px; border-radius: 16px; background: #eef7e8; font: 700 22px/1 system-ui, sans-serif; color: #2d6a2d; }
+.cd-stash button { min-width: 60px; height: 56px; border-radius: 16px; background: #eef7e8; font: 700 22px/1 var(--font); color: #2d6a2d; }
 .cd-stash button.no { animation: cdno .35s; }
 .cd-stash button:disabled { opacity: .4; }
 @keyframes cdboil { 30% { transform: scale(1.06); } }
@@ -31,7 +31,7 @@
    card wider on their side: no scrolling in any size (a panel never scrolls). Short screens draw them a little smaller. */
 .cd-card { grid-template-columns: 1.55fr 1fr; }
 .cd-tabs { display: flex; gap: 8px; }
-.cd-tab { min-width: 64px; height: 48px; border-radius: 16px; background: #f3ecfa; font: 700 22px/1 system-ui, sans-serif; color: #4a2f7a; }
+.cd-tab { min-width: 64px; height: 48px; border-radius: 16px; background: #f3ecfa; font: 700 22px/1 var(--font); color: #4a2f7a; }
 .cd-tab.sel { background: #ffe9b8; box-shadow: 0 0 0 3px #ffcf3a; }
 .cd-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .cd-recipe { padding: 4px 8px; gap: 6px; min-width: 0; }

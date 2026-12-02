@@ -94,7 +94,7 @@ function showCaption() {
     node.id = 'giftCaption';
     node.style.cssText = `position:fixed;left:50%;top:${CAPTION_TOP};transform:translateX(-50%);`
       + 'z-index:30;padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.92);color:#5a3a7a;'
-      + 'font:700 20px/1.2 system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.18);pointer-events:none;white-space:nowrap';
+      + 'font:700 20px/1.2 var(--font);box-shadow:0 4px 14px rgba(0,0,0,.18);pointer-events:none;white-space:nowrap';
     document.body.appendChild(node);
   }
   node.textContent = giftCaption();

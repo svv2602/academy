@@ -5,20 +5,20 @@
 #board.hidden { display: none; }
 .bd-card { position: relative; width: min(96vw, 760px); max-height: calc(100vh - 92px); overflow: auto; box-sizing: border-box;
   background: #fffdf8; border-radius: 26px; padding: 12px 14px 16px; box-shadow: 0 16px 50px #0004; border-top: 10px solid #2f4a3c; }
-.bd-card h2 { margin: 4px 56px 6px; text-align: center; font: 800 26px/1.15 system-ui, sans-serif; color: #2f4a3c; }
-.bd-days { margin: 0 0 8px; text-align: center; font: 700 17px/1.2 system-ui, sans-serif; color: #c07a12; }
+.bd-card h2 { margin: 4px 56px 6px; text-align: center; font: 800 26px/1.15 var(--font); color: #2f4a3c; }
+.bd-days { margin: 0 0 8px; text-align: center; font: 700 17px/1.2 var(--font); color: #c07a12; }
 .bd-close { position: absolute; top: 6px; right: 6px; width: 48px; height: 48px; border-radius: 50%; font-size: 26px; background: #f3ecfa; }
 .bd-skills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .bd-skill { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 10px; border-radius: 16px;
-  background: #eef5ef; font: 700 18px/1.15 system-ui, sans-serif; color: #2f4a3c; text-align: left; }
+  background: #eef5ef; font: 700 18px/1.15 var(--font); color: #2f4a3c; text-align: left; }
 .bd-skill .ic { font-size: 28px; flex: 0 0 auto; }
 .bd-skill .nm { min-width: 0; overflow-wrap: anywhere; }
 @media (orientation: portrait) { .bd-skills { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* What a session may earn (LEARN-32): one line under the title, the finds as pictures with "+2". */
 .bd-earn { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; margin: 0 0 8px;
-  font: 700 18px/1.2 system-ui, sans-serif; color: #2f4a3c; }
+  font: 700 18px/1.2 var(--font); color: #2f4a3c; }
 .bd-find { display: inline-flex; align-items: center; gap: 2px; font-size: 28px; line-height: 1; }
-.bd-find b { font: 800 16px/1 system-ui, sans-serif; color: #c07a12; }
+.bd-find b { font: 800 16px/1 var(--font); color: #c07a12; }
 /* The card of the finds: three big buttons in a row, every size. */
 .bd-choose h2 { margin: 4px 8px 10px; }
 .bd-finds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }

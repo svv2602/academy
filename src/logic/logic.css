@@ -5,12 +5,12 @@
    touched itself - there every tile is one. The step of the hint stands over its tile, off the tile before it. */
 .lg-seq { gap: clamp(4px, 1vw, 10px); padding-top: 26px; }
 .lg-n { position: relative; box-sizing: border-box; min-width: clamp(44px, 8vw, 72px); height: clamp(44px, 8vw, 72px); padding: 0 6px;
-  border-radius: 16px; background: #f6eefc; color: #5a3d7a; font: 800 clamp(22px, 4vw, 36px)/1 system-ui, sans-serif;
+  border-radius: 16px; background: #f6eefc; color: #5a3d7a; font: 800 clamp(22px, 4vw, 36px)/1 var(--font);
   font-variant-numeric: tabular-nums; display: grid; place-items: center; }
 button.lg-n { background: linear-gradient(#fff, #ffe9f6); box-shadow: 0 5px 0 #e59ccb; color: #b0428a; }
 .lg-n.q { background: #fff; box-shadow: inset 0 0 0 3px #d9c4ee; color: #b07ad6; }
 .lg-n .arc { position: absolute; left: 0; top: -24px; translate: -50% 0; min-width: 34px; height: 22px; padding: 0 4px; box-sizing: border-box;
-  border-radius: 11px; background: #e4f3ff; color: #2f86c9; font: 800 15px/22px system-ui, sans-serif; font-style: normal; text-align: center;
+  border-radius: 11px; background: #e4f3ff; color: #2f86c9; font: 800 15px/22px var(--font); font-style: normal; text-align: center;
   animation: pop2 .3s; }
 /* two rows through one: the step is from the number two before, so it stands over its own tile */
 .lg-seq.units .lg-n .arc { left: 50%; }
@@ -26,7 +26,7 @@ button.lg-n { background: linear-gradient(#fff, #ffe9f6); box-shadow: 0 5px 0 #e
 .lg-area { fill: #ffd95e; opacity: 0; transition: opacity .15s; }
 .lg-area.on { opacity: .85; }
 .lg-pic em { position: absolute; right: -14px; top: -10px; min-width: 34px; height: 34px; border-radius: 17px; background: #ff7eb6; color: #fff;
-  font: 800 20px/34px system-ui, sans-serif; text-align: center; font-style: normal; box-shadow: 0 2px 0 #d4508f; }
+  font: 800 20px/34px var(--font); text-align: center; font-style: normal; box-shadow: 0 2px 0 #d4508f; }
 
 /* A table of two rules, the square of pictures: a square of cells. On a phone held sideways the answers stand beside
    the square, not under it - the panel has the width and not the height. */
@@ -34,7 +34,7 @@ button.lg-n { background: linear-gradient(#fff, #ffe9f6); box-shadow: 0 5px 0 #e
 .lg-mx { --c: clamp(56px, min(13vw, 15vh), 92px); }
 .lg-cell { position: relative; box-sizing: border-box; border-radius: 14px; background: #f6eefc; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
   align-content: center; gap: 2%; padding: 4%; }
-.lg-cell.q { background: #fff; box-shadow: inset 0 0 0 3px #d9c4ee; color: #b07ad6; font: 800 clamp(26px, 6vh, 40px)/1 system-ui, sans-serif; }
+.lg-cell.q { background: #fff; box-shadow: inset 0 0 0 3px #d9c4ee; color: #b07ad6; font: 800 clamp(26px, 6vh, 40px)/1 var(--font); }
 .lg-cell.line { background: #e4f3ff; box-shadow: inset 0 0 0 4px #5cb8ff; }
 .lg-cell.q.line { background: #fff; }
 .opt.lg-pick { width: clamp(56px, min(13vw, 15vh), 92px); height: clamp(56px, min(13vw, 15vh), 92px); min-width: 0; padding: 4%; display: flex; flex-wrap: wrap;
@@ -82,11 +82,11 @@ button.lg-lc.empty { background: #fff; box-shadow: inset 0 0 0 3px #d9c4ee; }
 .lg-tint { position: absolute; border-radius: 8px; background: #fff0c2; scale: .8; }
 .lg-tint.big { background: none; box-shadow: inset 0 0 0 4px #5cb8ff; border-radius: 14px; scale: 1.08; }
 .lg-count { position: absolute; translate: -50% -50%; min-width: 34px; height: 34px; border-radius: 17px; background: #ff7eb6; color: #fff;
-  font: 800 20px/34px system-ui, sans-serif; text-align: center; box-shadow: 0 2px 0 #d4508f; }
+  font: 800 20px/34px var(--font); text-align: center; box-shadow: 0 2px 0 #d4508f; }
 .lg-keep, .lg-aim { position: absolute; box-sizing: border-box; border-radius: 12px; box-shadow: inset 0 0 0 5px #7fd08c; }
 .lg-aim { box-shadow: inset 0 0 0 4px #5cb8ff; border-radius: 16px; }
 /* what is asked, in marks and numbers: the action and its sticks, the squares now and the squares wanted */
-.lg-ask { display: flex; flex-direction: column; gap: 12px; align-items: center; font: 800 30px/1 system-ui, sans-serif; color: #5a3d7a; font-variant-numeric: tabular-nums; }
+.lg-ask { display: flex; flex-direction: column; gap: 12px; align-items: center; font: 800 30px/1 var(--font); color: #5a3d7a; font-variant-numeric: tabular-nums; }
 .lg-moves, .lg-want { display: flex; align-items: center; gap: 8px; }
 .lg-moves b { color: #b0428a; }
 .lg-moves i { width: 10px; height: 40px; border-radius: 6px; background: #f0a63a; box-shadow: 0 2px 0 #c97f1c; }
@@ -106,7 +106,7 @@ button.lg-lc.empty { background: #fff; box-shadow: inset 0 0 0 3px #d9c4ee; }
 /* an equality leaves room over itself for the tabs of the hint: by a place that changes, what it is and what it is to be */
 .lg-field.lg-eq { margin-top: 34px; }
 .lg-swap { position: absolute; translate: -50% -50%; display: flex; align-items: center; gap: 4px; height: 34px; padding: 0 6px; box-sizing: border-box; border-radius: 10px;
-  background: #fff; box-shadow: inset 0 0 0 3px #5cb8ff; font: 800 20px/1 system-ui, sans-serif; color: #5a3d7a; white-space: nowrap; }
+  background: #fff; box-shadow: inset 0 0 0 3px #5cb8ff; font: 800 20px/1 var(--font); color: #5a3d7a; white-space: nowrap; }
 .lg-swap b { color: #2f86c9; }
 .lg-swap .lg-digit { scale: .78; margin: 0 -2px; }
 .lg-swap .lg-digit:last-child i { background: #3aa857; }

@@ -4,7 +4,7 @@
 #trade.hidden { display: none; }
 .tr-card { pointer-events: auto; width: min(96vw, 720px); max-height: calc(100vh - 16px); overflow: auto; box-sizing: border-box;
   background: #fffdf8; border-radius: 26px; padding: 10px 14px; display: flex; flex-direction: column; gap: 10px;
-  box-shadow: 0 16px 50px #0004; font: 700 20px/1.2 system-ui, sans-serif; color: #4a2f7a; }
+  box-shadow: 0 16px 50px #0004; font: 700 20px/1.2 var(--font); color: #4a2f7a; }
 .tr-choice { flex-direction: row; align-items: center; width: auto; }
 .tr-who { font-size: 40px; }
 .tr-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }

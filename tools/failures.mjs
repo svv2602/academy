@@ -89,6 +89,7 @@ const text = (page, sel) => page.locator(sel).innerText();
 async function layout(page, screen, size) {
   await page.setViewportSize(SIZES[size]);
   await page.waitForTimeout(T(300)); /* clock: quiet-window */
+  await page.evaluate(() => document.fonts.ready);   // measured in the game's own font, not in a fallback still in place
   const found = await page.evaluate((min) => {
     const out = [], vw = innerWidth, vh = innerHeight, px = (v) => Math.round(v);
     const shown = (e) => e.offsetWidth > 0 && e.offsetHeight > 0 && getComputedStyle(e).visibility === 'visible';
