@@ -11,6 +11,8 @@ import { rungOf, type Hint, type HintStep } from '../tasks/types';
 
 /** The shake of a wrong answer must be seen before the hint, even when "try again" is silent and ends at once. */
 export const SHAKE_MS = 900;
+/** ms a wrong choice that may be tapped again stays faded after its shake (the numbers in order, the new kinds of step 3). */
+export const SHAKE_BACK_MS = 400;
 
 /** The hint of a shown task: the line the cat says after mistake `round`, and what is shown once that line has ended. */
 export interface ShownHint { key(round: number): SpokenKey | null; show(round: number): void }

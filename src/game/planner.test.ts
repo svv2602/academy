@@ -18,7 +18,7 @@ import { HARD_MAX, defaultSave, storeSave, worldState, type Save } from '../core
 import type { Spoken } from '../core/audio';
 import { LEVELS, levelFor, recordTask, type SkillId } from './skills';
 import { CLEAN, GAP, createPlanner, exampleText, hardest, replayStep, sameness, weakest } from './planner';
-import { generate, typeOf, type SkillStep, type TaskSpec } from './tasks/index';
+import { generate, isSkillStep, typeOf, type SkillStep, type TaskSpec } from './tasks/index';
 import { SUBJECT_OF, newSubjectKinds } from '../s2/subjects';
 import { RECENT_KEPT, SUBJECTS, type Subject } from '../s2/types';
 import type { TaskType } from './tasks/types';
@@ -368,7 +368,7 @@ describe('replaying a finished chain trains the weakest skill (LEARN-16, R23, R2
 
 describe('the subjects alternate (Season 2, step 2, part I; layout §4)', () => {
   type Step = TaskType | SkillStep;
-  const skillOf = (step: Step): SkillId => (step === 'compose' || step === 'series' || step === 'compare' ? step : SKILL[step]);
+  const skillOf = (step: Step): SkillId => (isSkillStep(step) ? step : SKILL[step]);
   const subjectOf = (step: Step): Subject => SUBJECT_OF[typeOf(step, 1)];
   const of = { skill: skillOf, subject: subjectOf };
   const met = (save: Save, english = true) => { save.pip.met = true; save.english = english; return save; };
@@ -486,7 +486,7 @@ describe('the subjects alternate (Season 2, step 2, part I; layout §4)', () => 
       const first = replayStep(steps, of, save, mulberry32(1));
       expect(subjectOf(first)).toBe('en');
       save.recent.push('en');
-      expect(replayStep(steps, of, save, mulberry32(1))).toBe('note');
+      expect(['note', 'tell']).toContain(replayStep(steps, of, save, mulberry32(1)));
     });
 
     it('before Pip is met a replay has no English and no reading; with English off - reading, never English', () => {
@@ -507,7 +507,7 @@ describe('the subjects alternate (Season 2, step 2, part I; layout §4)', () => 
       expect(new Set(off.map(subjectOf))).toEqual(new Set(['math', 'logic', 'read']));
       const on = play(met(defaultSave()));
       expect(new Set(on.map(subjectOf))).toEqual(new Set(SUBJECTS));
-      expect(new Set(on)).toEqual(new Set(['add', 'sub', 'pattern', 'en_tap', 'en_count', 'note']));
+      expect(new Set(on)).toEqual(new Set(['add', 'sub', 'pattern', 'en_tap', 'en_count', 'en_give', 'note', 'tell']));
     });
 
     it('400 replays through the planner with Pip met: never two of a subject in a row, the shares 9 / 5 / 3 / 3 of 20 give or take one', () => {

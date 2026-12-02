@@ -8,7 +8,7 @@
 import { en_letter, letterClip, type EnLetterSpec } from '../tasks/en_letter';
 import { enVoice } from '../../s2/types';
 import { el, pulseOf, tap, type PanelCtx } from './panel';
-import { hintOf } from './flow';
+import { SHAKE_BACK_MS, hintOf } from './flow';
 import { picture } from './en_tap';
 import './en_letter.css';
 
@@ -29,7 +29,8 @@ export function enLetterView(spec: EnLetterSpec, c: PanelCtx) {
     btn.lang = 'en';
     btn.dataset.letter = l;
     tap(btn, () => {
-      if (en_letter.answer(spec, st, i) !== 'right') { btn.classList.add('no'); c.wrong(btn); return; }
+      // a wrong letter shakes and comes back (two or three letters: rung 3 needs a third mistake)
+      if (en_letter.answer(spec, st, i) !== 'right') { btn.classList.add('no'); c.wrong(btn); setTimeout(() => btn.classList.remove('no'), SHAKE_BACK_MS); return; }
       if (!c.alive) return;
       btn.classList.add('yes');
       void enVoice().say(letterClip(b.word));

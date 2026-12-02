@@ -53,12 +53,14 @@ export const MODELS = { count, add, sub, compare, pattern, odd, pairs, order, so
  * level of the task. The composition of a number: the missing addend up to 10 on level 3, the number house on 4, the
  * missing addend up to 20 on 5 (the ladder of docs/11-learning.md). The number series: the neighbours of a number on
  * level 4 (LEARN-08), the numbers in order on the others. Comparing: the signs on level 5 (LEARN-09), the groups or
- * the digits on the others.
+ * the digits on the others. Reading English (Season 2, step 3): "the first letter" on levels 1-2, "a word under a
+ * picture" on 3-5 (LEARN-35, LEARN-36).
  */
 export const BY_LEVEL = {
   compose: (level: number): TaskType => (level === 4 ? 'house' : 'missing'),
   series: (level: number): TaskType => (level === 4 ? 'neighbors' : 'order'),
   compare: (level: number): TaskType => (level === 5 ? 'signs' : 'compare'),
+  en_read: (level: number): TaskType => (level <= 2 ? 'en_letter' : 'en_word'),
 } satisfies Partial<Record<SkillId, (level: number) => TaskType>>;
 export type SkillStep = keyof typeof BY_LEVEL;
 export const isSkillStep = (step: string): step is SkillStep => Object.hasOwn(BY_LEVEL, step);

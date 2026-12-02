@@ -12,7 +12,9 @@
  * the game's randomness: the tasks themselves are.
  */
 import type { Save, WorldState } from '../core/save';
-import { createRng } from '../core/rng';
+import { createRng, type Rng } from '../core/rng';
+import { pick } from '../core/util';
+import { isOpen, type SkillId } from './skills';
 
 /** Stars a day in a world. */
 export const MYSTERY_COUNT = 10;
@@ -42,6 +44,24 @@ export type MysteryStep = 'add' | 'sub' | 'pattern' | 'compare' | 'en_tap' | 'en
 export const MYSTERY_STEPS: Readonly<Record<MysteryKind, readonly MysteryStep[]>> = {
   blue: ['add'], red: ['sub'], green: ['pattern', 'compare'], gold: ['en_tap', 'en_count'],
 };
+
+/**
+ * What a golden star plays once it is opened (Season 2, step 3, docs/18 PLAY-34): the weakest of the open English skills
+ * - the lowest share of clean solves, of several such one by `rng` - and a step of it: the English words keep the step
+ * the day drew (`en_tap`, `en_count`); the phrases - "give me what I ask" or "answer the guest", Pip asking; reading
+ * English - its step by level (src/game/tasks/index.ts BY_LEVEL `en_read`), once that skill is open.
+ */
+export type GoldStep = 'en_tap' | 'en_count' | 'en_give' | 'en_talk' | 'en_read';
+export const GOLD_SKILLS: Readonly<Record<'en_words' | 'en_phrases' | 'en_read', readonly GoldStep[]>> = {
+  en_words: ['en_tap', 'en_count'], en_phrases: ['en_give', 'en_talk'], en_read: ['en_read'],
+};
+export function goldStep(save: Save, drawn: MysteryStep, rng: Rng): GoldStep {
+  const share = (k: SkillId) => { const st = save.skills[k]; return st && st.tasks > 0 ? st.first / st.tasks : 0; };
+  const open = (Object.keys(GOLD_SKILLS) as (keyof typeof GOLD_SKILLS)[]).filter((k) => isOpen(save, k));
+  const low = Math.min(...open.map(share));
+  const skill = pick(open.filter((k) => share(k) === low), rng);
+  return skill === 'en_words' && (GOLD_SKILLS.en_words as readonly string[]).includes(drawn) ? (drawn as GoldStep) : pick(GOLD_SKILLS[skill], rng);
+}
 
 /** A star of the day: the index of its place in the world's list, its kind and the step of its task. */
 export interface MysteryStar { id: number; spot: number; kind: MysteryKind; step: MysteryStep }

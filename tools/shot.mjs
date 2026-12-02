@@ -171,6 +171,10 @@ const QUESTIONS = {
   // the note (part D2): asked on the screen only
   note: ['q_note'],
   sum3: ['t_sum3'], gap: ['t_gap'], chain: ['t_chain'], exprs: ['t_exprs'], story: ['t_story'],
+  // the kinds of Season 2, step 3, part A (docs/18): the English ones asked on the screen, the reading ones by the cat
+  // (a scroll of the day read on the panel is "read it to the guest" asked by the scroll's question)
+  en_give: ['q_en_give'], en_letter: ['q_en_letter'], en_word: ['q_en_word_read', 'q_en_word_which', 'q_en_word_build'], en_talk: ['q_en_talk'],
+  tell: ['q_tell', 'q_scroll'], recipe: ['q_recipe'],
   // the logic tasks of the pack (LEARN-33): tools/shot-logic.mjs
   ...LOGIC_QUESTIONS,
 };
@@ -203,16 +207,23 @@ const SHOWS = {
   odd: '#taskStage .it.alike', order: '#taskStage .track', sort: '#taskOpts .basket.own', simon: '#taskStage.watch',
   missing: '#taskStage .up', house: '#taskStage .up', neighbors: '#taskStage .road .cell.said', signs: '#taskStage .side .tf > .pt',
   en_tap: '#taskStage .en-pic.outline', en_count: '#taskStage .it i', note: '#taskStage .note-w.key',
+  // step 3: the card of the ask, the key words of the sign, the word under the picture, its first letters (or the word
+  // faint in its places), what the guest asks about marked, the numbers of the recipe's steps
+  en_give: '#taskStage .give-card', tell: '#taskStage .tell-w.key', en_letter: '#taskStage .letter-word', en_word: '#taskStage .wl.first, #taskStage .word-slot[data-ghost]',
+  en_talk: '#taskStage .talk-mark', recipe: '#taskStage .recipe-n',
   sum3: '#taskStage .it i', gap: '#taskStage .it.gone i', chain: '#taskStage .group em', exprs: '#taskStage .side .tf > .pt', story: '#taskStage .group em',
 };
 // The kinds of task no chain of the first world asks (they belong to later worlds): each is closed with its button -
 // PLAY-02, nothing recorded - in the block that opens it, not in a chain; the block names itself here.
-const OWN_CLOSE = { diff: 'diff', en_tap: 'en-tasks', en_count: 'en-tasks', note: 'en-tasks', sum3: 'wide', gap: 'wide', chain: 'wide', exprs: 'wide', story: 'wide',
+const OWN_CLOSE = { diff: 'diff', en_tap: 'en-tasks', en_count: 'en-tasks', note: 'en-tasks',
+  en_give: 'en-tasks', tell: 'en-tasks', en_letter: 'en-tasks', en_word: 'en-tasks', en_talk: 'en-tasks', recipe: 'en-tasks', sum3: 'wide', gap: 'wide', chain: 'wide', exprs: 'wide', story: 'wide',
   ...Object.fromEntries(Object.keys(LOGIC_QUESTIONS).map((t) => [t, 'logic'])) };
 // What gives the answer away (HINTS.md, "Проверка ступени 1"): after the first mistake none of it may be on screen (R16).
 const GIVEAWAY = ['#taskStage .it i', '#taskStage .group em', '#taskStage .dots', '#task .grow', '#task .shrink', '#task .alike', '#taskStage.units',
   '#task .pulse', '#taskStage.watch', '#taskStage .track', '#task .try', '#task .own', '#task .glow', '#task .away', '#taskStage .it.hit',
-  '#taskStage .up', '#taskStage .dots-up', '#taskStage .cell.said', '#taskStage .side .tens', '#taskStage .en-pic.outline', '#taskStage .en-word', '#taskStage .note-w.key'].join(', ');
+  '#taskStage .up', '#taskStage .dots-up', '#taskStage .cell.said', '#taskStage .side .tens', '#taskStage .en-pic.outline', '#taskStage .en-word', '#taskStage .note-w.key',
+  '#taskStage .give-card', '#taskStage .tell-w.key', '#taskStage .letter-word', '#taskStage .wl.first', '#taskStage .word-slot[data-ghost]', '#taskStage .talk-mark',
+  '#taskStage .recipe-n', '#taskStage .recipe-find.outline'].join(', ');
 let origin, host, basePath;
 try { ({ origin, hostname: host, pathname: basePath } = new URL('.', url)); } catch { usage(`bad url "${url}"`); }
 const T = (ms) => Math.round(ms * slow);
@@ -4711,8 +4722,10 @@ try {
           await g((t) => { window.__en = null; void __game.task(t, 3).then((r) => { window.__en = r; }); }, type);
           await page.locator('#task:not(.hidden) #taskStage > *').first().waitFor({ timeout: 20000 }).catch(() => fail(`${type}: the panel did not open`));
         };
-        const SKILL_OF = { en_tap: 'en_words', en_count: 'en_words', note: 'read' };
-        for (const type of ['en_tap', 'en_count', 'note']) {
+        // with the kinds of step 3 (docs/18): each a skill of its own
+        const SKILL_OF = { en_tap: 'en_words', en_count: 'en_words', note: 'read', en_give: 'en_phrases', tell: 'read', en_letter: 'en_read', en_word: 'en_read', en_talk: 'en_phrases', recipe: 'read' };
+        const KINDS = Object.keys(SKILL_OF);
+        for (const type of KINDS) {
           const skill = await g((k) => JSON.stringify(__game.save.skills[k] ?? null), SKILL_OF[type]);
           await open(type);
           await tapOn('#taskClose').catch((e) => fail(`${type}: #taskClose cannot be pressed: ${why(e)}`));
@@ -4721,8 +4734,8 @@ try {
           if (r.solved || r.wrong !== 0 || after !== skill) fail(`${type}: closed with its button: the result ${JSON.stringify(r)}, ${SKILL_OF[type]} ${skill} -> ${after}`);
           await calm();
         }
-        told.push('all three closed with their button: unsolved, nothing recorded');
-        for (const type of ['en_tap', 'en_count', 'note']) {
+        told.push(`all ${KINDS.length} closed with their button: unsolved, nothing recorded`);
+        for (const type of KINDS) {
           await open(type);
           await calm();
           const b = await bubbleNow();
@@ -4755,8 +4768,10 @@ try {
               document.addEventListener('pointerdown', swallow, true);
               try { __game.cheat(); } finally { document.removeEventListener('pointerdown', swallow, true); }
               if (!right) return 'the game did not show which element is right';
+              // an element alike the right one in all its data is as right as it ("give me what I ask": two red sweets of three)
+              const data = (e) => JSON.stringify(Object.entries(e.dataset).sort()), alike = (e) => Object.keys(right.dataset).length > 0 && data(e) === data(right);
               const same = [...document.querySelectorAll(`#task ${right.tagName}.${[...right.classList][0]}`)]
-                .filter((e) => e !== right && !e.contains(right) && !right.contains(e) && !e.classList.contains('no') && !e.classList.contains('yes'));
+                .filter((e) => e !== right && !e.contains(right) && !right.contains(e) && !e.classList.contains('no') && !e.classList.contains('yes') && !alike(e));
               if (!same.length) return `no other element like the right one (${right.className})`;
               tap(same[0]); return '';
             });

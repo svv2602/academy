@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaultSave, worldState, type Save } from '../core/save';
-import { MYSTERY_COLOR, MYSTERY_COUNT, MYSTERY_GOLD_SET, MYSTERY_MIN_SPOTS, MYSTERY_REWARD, MYSTERY_STEPS, dailyStars, goldStars, mysteryOf, mysteryProblems } from './mystery';
+import { mulberry32 } from '../core/util';
+import { MYSTERY_COLOR, MYSTERY_COUNT, MYSTERY_GOLD_SET, MYSTERY_MIN_SPOTS, MYSTERY_REWARD, MYSTERY_STEPS, dailyStars, goldStars, goldStep, mysteryOf, mysteryProblems } from './mystery';
 import { createMystery, mysteryHold, type MysteryHost } from './mystery-stars';
 import type { Stage } from './stage';
 import { statOf } from './skills';
@@ -254,11 +255,13 @@ describe('the stars in the world (src/game/mystery-stars.ts)', () => {
       expect(MYSTERY_COLOR.gold).toBe('#ffd54a');
     });
 
-    it('a golden star: a task of English on the level of the English words, recorded to them and to nothing else', async () => {
+    it('a golden star, the English words the weakest: their task on their level, recorded to them and to nothing else', async () => {
       mysteryHold.day = DAY;
       const save = met();
-      // the English words on level 3, their fast climb over: two clean solves in a row are a step up
-      Object.assign((save.skills.en_words ??= statOf(save, 'en_words')), { level: 3, streak: 0, settled: true });
+      // the English words on level 3, their fast climb over: two clean solves in a row are a step up; the phrases and
+      // reading English all clean - the words are the weakest (step 3: a golden star plays the weakest, ./mystery.ts goldStep)
+      Object.assign((save.skills.en_words ??= statOf(save, 'en_words')), { level: 3, streak: 0, settled: true, tasks: 10, first: 5 });
+      for (const k of ['en_phrases', 'en_read'] as const) Object.assign((save.skills[k] ??= statOf(save, k)), { tasks: 5, first: 5 });
       const before = JSON.stringify([save.skills.add, save.skills.sub, save.skills.pattern, save.skills.compare]);
       const h = host(save), m = createMystery(h.g, geo, h.stage);
       h.setAnswer({ solved: true, wrong: 0 });
@@ -271,10 +274,24 @@ describe('the stars in the world (src/game/mystery-stars.ts)', () => {
         expect(h.asked[n]).toBe(s.step);
       }
       expect(h.levels).toEqual([3, 3, 4]);                    // each on the level of the moment
-      expect(save.skills.en_words.tasks).toBe(3);
+      expect(save.skills.en_words.tasks).toBe(13);
       expect(JSON.stringify([save.skills.add, save.skills.sub, save.skills.pattern, save.skills.compare])).toBe(before);
       expect(h.g.addStars).toHaveBeenCalledTimes(3);
       expect(h.g.addStars).toHaveBeenCalledWith(MYSTERY_REWARD, expect.any(THREE.Vector3));
+    });
+
+    it('a golden star, the phrases the weakest: "give me what I ask" or "answer the guest", recorded to the phrases', async () => {
+      mysteryHold.day = DAY;
+      const save = met();
+      Object.assign((save.skills.en_words ??= statOf(save, 'en_words')), { tasks: 5, first: 5 });
+      const h = host(save), m = createMystery(h.g, geo, h.stage);
+      h.setAnswer({ solved: true, wrong: 0 });
+      const i = m.today.findIndex((s) => s.kind === 'gold');
+      m.spots[i].run();
+      await vi.waitFor(() => expect(h.lines).toContain('mystery_won'));
+      expect(['en_give', 'en_talk']).toContain(h.asked[0]);
+      expect(save.skills.en_phrases.tasks).toBe(1);
+      expect(save.skills.en_words.tasks).toBe(5);
     });
 
     it('the parent turns English off in the middle of the day: at the next frame no star is golden, none has moved, a solved one stays solved; on again - golden again', async () => {
@@ -472,3 +489,25 @@ describe('the stars in the world (src/game/mystery-stars.ts)', () => {
     expect(meshOf((createMystery(few.g, geo, few.stage), few.g)).instanceMatrix.count).toBe(MYSTERY_COUNT);
   });
 });
+
+describe('what a golden star plays once opened (step 3, PLAY-34)', () => {
+  const played = (tasks: number, first: number) => ({ level: 2, streak: 0, tasks, first, errors: tasks - first });
+  const rngs = Array.from({ length: 60 }, (_, i) => mulberry32(i + 1));
+
+  it('the weakest open English skill: the words keep the step the day drew; the phrases "give" or "answer"; reading English its step', () => {
+    const s = defaultSave();
+    s.skills.en_words = played(10, 9); s.skills.en_phrases = played(10, 3);
+    expect(new Set(rngs.map((r) => goldStep(s, 'en_tap', r)))).toEqual(new Set(['en_give', 'en_talk']));
+    s.skills.en_phrases = played(10, 10);
+    expect(new Set(rngs.map((r) => goldStep(s, 'en_count', r)))).toEqual(new Set(['en_count']));
+    // reading English opens on level 3 of the words; never played - the weakest
+    s.skills.en_words = { ...played(10, 9), level: 3 };
+    expect(new Set(rngs.map((r) => goldStep(s, 'en_tap', r)))).toEqual(new Set(['en_read']));
+  });
+
+  it('reading English closed: never its step', () => {
+    const s = defaultSave();
+    expect(rngs.map((r) => goldStep(s, 'en_tap', r)).every((x) => x !== 'en_read')).toBe(true);
+  });
+});
+

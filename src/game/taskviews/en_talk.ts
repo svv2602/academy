@@ -13,7 +13,7 @@ import { enVoice } from '../../s2/types';
 import { EN } from '../../s2/strings-en';
 import { lang } from '../../ui/strings';
 import { el, pulseOf, tap, type PanelCtx } from './panel';
-import { hintOf } from './flow';
+import { SHAKE_BACK_MS, hintOf } from './flow';
 import { picture } from './en_tap';
 import './en_talk.css';
 
@@ -62,7 +62,8 @@ export function enTalkView(spec: EnTalkSpec, c: PanelCtx) {
     const one = el('div', 'talk-ans');
     const choice = card(a);
     tap(choice, () => {
-      if (en_talk.answer(spec, st, i) !== 'right') { choice.classList.add('no'); c.wrong(choice); return; }
+      // a wrong answer shakes and comes back (two answers on levels 1-3: rung 3 needs a third mistake)
+      if (en_talk.answer(spec, st, i) !== 'right') { choice.classList.add('no'); c.wrong(choice); setTimeout(() => choice.classList.remove('no'), SHAKE_BACK_MS); return; }
       if (!c.alive) return;
       choice.classList.add('yes');
       void enVoice().say(a.clip);

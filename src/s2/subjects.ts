@@ -12,6 +12,8 @@
  */
 import type { Save } from '../core/save';
 import type { TaskType } from '../game/tasks/types';
+import type { SkillStep } from '../game/tasks';
+import { isOpen } from '../game/skills';
 import { RECENT_KEPT, SUBJECTS, type Subject } from './types';
 
 /** The subject of each kind of task (layout §4); the tasks in breadth are examples of numbers, mathematics. */
@@ -26,11 +28,14 @@ export const SUBJECT_OF: Readonly<Record<TaskType, Subject>> = {
 /**
  * The kinds of the new subjects a place of replays may give beside its own (R33: a finished chain may be replayed in
  * English or as reading): none before Pip is met - the words are his, and the notes are "Pip's notes"; English only
- * while the parent has it on.
+ * while the parent has it on. Step 3 (docs/18, LEARN-25): "give me what I ask" and reading English as well - the first
+ * letter or a word under a picture by its level (`en_read`, a step of its skill), once that skill is open - and "read it
+ * to the guest"; never "answer the guest" (a resident speaks Ukrainian), nor the recipe or a signpost (their places).
  */
-export function newSubjectKinds(save: Pick<Save, 'pip' | 'english'>): TaskType[] {
+export function newSubjectKinds(save: Save): (TaskType | SkillStep)[] {
   if (!save.pip.met) return [];
-  return [...(save.english ? (['en_tap', 'en_count'] as const) : []), 'note'];
+  const en: (TaskType | SkillStep)[] = save.english ? ['en_tap', 'en_count', 'en_give', ...(isOpen(save, 'en_read') ? ['en_read' as const] : [])] : [];
+  return [...en, 'note', 'tell'];
 }
 
 /** Notes a solved task of `subject` among the last ones: the ring keeps RECENT_KEPT, the oldest first. */

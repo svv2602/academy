@@ -14,7 +14,7 @@
 import { en_word, type EnWordSpec } from '../tasks/en_word';
 import { enVoice } from '../../s2/types';
 import { el, pulseOf, tap, wait, type PanelCtx } from './panel';
-import { hintOf } from './flow';
+import { SHAKE_BACK_MS, hintOf } from './flow';
 import { picture } from './en_tap';
 import './en_word.css';
 
@@ -44,7 +44,8 @@ export function enWordView(spec: EnWordSpec, c: PanelCtx) {
   const lit: Element[] = [], firsts: Element[] = [], places: HTMLElement[] = [];
   const won = (e: HTMLElement | null) => { e?.classList.add('yes'); sayWord(); c.right(); };
   const choose = (e: HTMLElement, i: number) => {
-    if (en_word.answer(spec, st, i) !== 'right') { e.classList.add('no'); c.wrong(e); return; }
+    // a wrong choice shakes and comes back (three choices: rung 3 needs a third mistake)
+    if (en_word.answer(spec, st, i) !== 'right') { e.classList.add('no'); c.wrong(e); setTimeout(() => e.classList.remove('no'), SHAKE_BACK_MS); return; }
     if (!c.alive) return;
     won(e);
   };
@@ -81,7 +82,7 @@ export function enWordView(spec: EnWordSpec, c: PanelCtx) {
           if (!c.alive) return;
           const out = en_word.answer(spec, st, i);
           if (out === 'ignored') return;
-          if (out === 'wrong') { c.wrong(tile); setTimeout(() => tile.classList.remove('no'), 400); return; }
+          if (out === 'wrong') { c.wrong(tile); setTimeout(() => tile.classList.remove('no'), SHAKE_BACK_MS); return; }
           // the letter goes to its place; the tile leaves the row
           const place = places[st.next - 1];
           place.textContent = t;

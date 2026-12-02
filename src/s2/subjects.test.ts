@@ -4,6 +4,7 @@ import { BASE_SHARES, actualShares, targetShares } from './shares';
 import { RECENT_KEPT, SUBJECTS, type Share, type Subject } from './types';
 import { MODELS } from '../game/tasks/index';
 import { SKILL } from '../game/taskviews/panel';
+import { typeOf } from '../game/tasks';
 import { defaultSave } from '../core/save';
 
 const ALL: readonly Subject[] = SUBJECTS;
@@ -48,16 +49,23 @@ describe('the subject of every kind of task (layout §4)', () => {
 });
 
 describe('the kinds of the new subjects a place of replays may give (R33)', () => {
-  const save = (met: boolean, english: boolean) => ({ pip: { met, pieces: [], cap: 'purple' as const }, english });
+  const save = (met: boolean, english: boolean) => { const s = defaultSave(); s.pip = { ...s.pip, met }; s.english = english; return s; };
 
   it('none before Pip is met, with English on or off', () => {
     expect(newSubjectKinds(save(false, true))).toEqual([]);
     expect(newSubjectKinds(save(false, false))).toEqual([]);
   });
 
-  it('Pip met: the two English kinds of the panel and the note; English off - the note alone', () => {
-    expect(newSubjectKinds(save(true, true))).toEqual(['en_tap', 'en_count', 'note']);
-    expect(newSubjectKinds(save(true, false))).toEqual(['note']);
+  it('Pip met: the English kinds of a resident (never "answer the guest") and the reading ones; English off - reading alone', () => {
+    expect(newSubjectKinds(save(true, true))).toEqual(['en_tap', 'en_count', 'en_give', 'note', 'tell']);
+    expect(newSubjectKinds(save(true, false))).toEqual(['note', 'tell']);
+  });
+
+  it('reading English, by its level, once it is open (the English words on level 3)', () => {
+    const s = save(true, true);
+    s.skills.en_words = { ...s.skills.en_words, level: 3 };
+    expect(newSubjectKinds(s)).toEqual(['en_tap', 'en_count', 'en_give', 'en_read', 'note', 'tell']);
+    expect([typeOf('en_read', 1), typeOf('en_read', 2), typeOf('en_read', 3), typeOf('en_read', 5)]).toEqual(['en_letter', 'en_letter', 'en_word', 'en_word']);
   });
 
   it('a new save gives none: Pip is not met yet', () => {

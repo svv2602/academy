@@ -36,7 +36,8 @@ describe('tasks/index', () => {
     for (const t of ['count', 'add', 'sub', 'pattern', 'odd', 'pairs', 'sort', 'simon', 'missing', 'house', 'neighbors', 'signs', 'sum3', 'gap', 'chain', 'exprs', 'story'] as const) {
       expect(levels.map((l) => typeOf(t, l)), t).toEqual(levels.map(() => t));
     }
-    expect(Object.keys(BY_LEVEL).sort()).toEqual(['compare', 'compose', 'series']);
+    expect(levels.map((l) => typeOf('en_read', l))).toEqual(['en_letter', 'en_letter', 'en_word', 'en_word', 'en_word']);
+    expect(Object.keys(BY_LEVEL).sort()).toEqual(['compare', 'compose', 'en_read', 'series']);
     expect(isSkillStep('order')).toBe(false);
     expect(isSkillStep('series')).toBe(true);
   });

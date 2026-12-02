@@ -12,7 +12,7 @@ import { recipe, type RecipeSpec } from '../tasks/recipe';
 import { findIcon } from '../../ui/finds';
 import { lang } from '../../ui/strings';
 import { el, tap, wait, type PanelCtx } from './panel';
-import { hintOf } from './flow';
+import { SHAKE_BACK_MS, hintOf } from './flow';
 import './recipe.css';
 
 /** How long a sentence stays lit on rung 1. */
@@ -43,7 +43,7 @@ export function recipeView(spec: RecipeSpec, c: PanelCtx) {
       if (!c.alive) return;
       const out = recipe.answer(spec, st, i);
       // out of turn: a mistake, the find stays usable (its step may come later)
-      if (out === 'wrong') { c.wrong(btn); setTimeout(() => btn.classList.remove('no'), 400); return; }
+      if (out === 'wrong') { c.wrong(btn); setTimeout(() => btn.classList.remove('no'), SHAKE_BACK_MS); return; }
       const into = el('span', 'recipe-in');
       into.innerHTML = findIcon(k, false);
       pot.appendChild(into);

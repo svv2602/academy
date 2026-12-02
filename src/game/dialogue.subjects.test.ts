@@ -107,9 +107,10 @@ describe('the replay of a finished chain alternates the subjects (Season 2, part
     for (let i = 0; i < 4; i++) await talk();
     expect(subjects(given)).toEqual(['math', 'en', 'read', 'math']);
     const [, en, read] = given;
-    expect(['en_tap', 'en_count']).toContain(en[0]);
-    expect(read[0]).toBe('note');
-    expect(statOf(save, 'en_words').tasks).toBe(1);
+    // the English of a resident (step 3: "give me what I ask" too; never "answer the guest") and reading (the note, the sign)
+    expect(['en_tap', 'en_count', 'en_give']).toContain(en[0]);
+    expect(['note', 'tell']).toContain(read[0]);
+    expect(statOf(save, 'en_words').tasks + statOf(save, 'en_phrases').tasks).toBe(1);
     expect(statOf(save, 'read').tasks).toBe(1);
     expect(statOf(save, 'add').tasks + statOf(save, 'sub').tasks).toBe(2);
     expect(save.recent).toEqual(['math', 'en', 'read', 'math']);

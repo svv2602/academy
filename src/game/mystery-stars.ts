@@ -9,7 +9,7 @@ import { giveStardust } from './stardust';
 import type { Game } from './context';
 import type { Spot } from './player';
 import { playScene, type Stage } from './stage';
-import { MYSTERY_COLOR, MYSTERY_COUNT, MYSTERY_KINDS, MYSTERY_STAR, dailyStars, goldStars, mysteryOf, type MysteryStar } from './mystery';
+import { MYSTERY_COLOR, MYSTERY_COUNT, MYSTERY_KINDS, MYSTERY_STAR, dailyStars, goldStep, goldStars, mysteryOf, type MysteryStar } from './mystery';
 import { dayKey } from './playtime';
 import { dailyScrolls, scrollScope, scrollTask, scrollsOf, scrollsOn, textOf, type Scroll, type ScrollSave } from './scrolls';
 import type { WorldScope } from './scope';
@@ -214,10 +214,12 @@ export function createMystery(g: MysteryHost, geo: THREE.BufferGeometry | null, 
       await playScene(stage(), `mystery ${s.id}`, async () => {
         g.cam.focus = g.above(s.pos, -0.4);
         await g.speech.line('mystery_found', 'story');
-        const type0 = typeOf(s.step, 1), skill = SKILL[type0], level = levelFor(g.save, skill);
+        // a golden star plays the weakest of the open English skills (step 3, ./mystery.ts goldStep), chosen as it opens
+        const step = s.kind === 'gold' ? goldStep(g.save, s.step, g.rng) : s.step;
+        const type0 = typeOf(step, 1), skill = SKILL[type0], level = levelFor(g.save, skill);
         // on the top level of addition and take away, every other time an example in breadth (LEARN-27, ./wide.ts);
         // the type is chosen as the task opens: a task turned away takes no turn
-        const res = await g.task(() => { const type = mixWide(g.save, skill, typeOf(s.step, level), g.rng); return g.plan.runTask(type, level, g.hooksFor('🐱'), g.rng); });
+        const res = await g.task(() => { const type = mixWide(g.save, skill, typeOf(step, level), g.rng); return g.plan.runTask(type, level, g.hooksFor('🐱'), g.rng); });
         if (!res.solved) { void g.speech.line('mystery_wait', 'story'); return; }      // closed: it waits, nothing is taken
         recordTask(g.save, skill, res.wrong, res.helped === true, answerOf(res));   // with the hint or a helper: no level up
         const state = mysteryOf(g.ws, shownDay);

@@ -10,7 +10,7 @@ import { tell, type TellSpec } from '../tasks/tell';
 import { enVoice } from '../../s2/types';
 import { lang } from '../../ui/strings';
 import { el, pulseOf, tap, wait, type PanelCtx } from './panel';
-import { hintOf } from './flow';
+import { SHAKE_BACK_MS, hintOf } from './flow';
 import { WORD_MS } from './note';
 import './tell.css';
 
@@ -35,7 +35,8 @@ export function tellView(spec: TellSpec, c: PanelCtx) {
   const list = b.options.map((o, i) => {
     const p = el('button', 'it big tell-pic', o);
     tap(p, () => {
-      if (tell.answer(spec, st, i) !== 'right') { p.classList.add('no'); c.wrong(p); return; }
+      // a wrong picture shakes and comes back (three pictures on level 1: rung 3 needs a third mistake)
+      if (tell.answer(spec, st, i) !== 'right') { p.classList.add('no'); c.wrong(p); setTimeout(() => p.classList.remove('no'), SHAKE_BACK_MS); return; }
       if (!c.alive) return;
       p.classList.add('yes');
       if (b.pip) void enVoice().say(b.pip.after);

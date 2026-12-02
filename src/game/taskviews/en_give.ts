@@ -10,7 +10,7 @@ import { en_give, type EnGiveSpec, type GiveColour, type GiveItem } from '../tas
 import { enVoice } from '../../s2/types';
 import { PICTURE, type Picture } from '../../s2/pictures';
 import { el, tap, type PanelCtx } from './panel';
-import { hintOf } from './flow';
+import { SHAKE_BACK_MS, hintOf } from './flow';
 import './en_give.css';
 
 /** The colours of the things, as the book's spots of them (src/s2/pictures.ts). */
@@ -53,7 +53,8 @@ export function enGiveView(spec: EnGiveSpec, c: PanelCtx) {
       if (!c.alive) return;
       const out = en_give.answer(spec, st, i);
       if (out === 'ignored') return;
-      if (out === 'wrong') { c.wrong(e); return; }
+      // a thing not asked shakes and stays, and may be tapped again (two of another thing: rung 3 needs a third mistake)
+      if (out === 'wrong') { c.wrong(e); setTimeout(() => e.classList.remove('no'), SHAKE_BACK_MS); return; }
       // into the basket as a picture: the button leaves the row
       e.remove();
       basket.appendChild(thing(it, 'span'));
