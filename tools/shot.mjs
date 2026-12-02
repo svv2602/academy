@@ -5699,7 +5699,9 @@ try {
           const after = await g(() => ({ clover: __game.save.stash?.clover ?? 0, flag: __game.save.worlds.fairy.flags.got_clover, line: __game.line, kept: JSON.parse(localStorage.getItem('amw-save') || '{}').worlds?.fairy?.flags?.got_clover }));
           if (after.clover !== (was.stash.clover ?? 0) + 1) fail(`the clover in the stash: ${was.stash.clover ?? 0} -> ${after.clover}`);
           if (after.flag !== true || after.kept !== true) fail(`the world's flag got_clover: ${after.flag}, stored ${after.kept}`);
-          if (!(await gameUntil(() => __game.line === 'special_got', null, 5))) fail(`the clover taken, the cat says "${await g(() => __game.line)}", not special_got`);
+          // its word is a word of an event (VOICE-17): it no longer cuts off the cat's word near the clover, which may still
+          // sound - it waits for that line's end and is said then (within the life of a waiting line, 20 s of game time)
+          if (!(await gameUntil(() => __game.line === 'special_got', null, 25))) fail(`the clover taken, the cat says "${await g(() => __game.line)}", not special_got (waiting: ${await g(() => __game.waiting.join(' ') || 'none')}; waited too long: ${await g(() => __game.later.expired.join(' ') || 'none')})`);
           console.log(`special: ${day} the fairies' find of the day the clover (20 ⭐ in the shop); the cat's word near it, taken into the stash with the world's flag, its word`);
         } finally {
           await g((w) => {
