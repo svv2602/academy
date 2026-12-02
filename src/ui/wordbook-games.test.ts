@@ -51,7 +51,7 @@ describe('a round (wordbook §3)', () => {
       const r = games.makeRound(kind, pool, seeded(seed));
       expect(r.length).toBe(games.ROUND);
       r.forEach((x, i) => {
-        if (x.kind === 'yesno') throw new Error('a question of another game');
+        if (x.kind === 'yesno' || x.kind === 'letter') throw new Error('a question of another game');
         expect(new Set(x.options).size).toBe(3);
         expect(x.options).toContain(x.answer);
         for (const o of x.options) expect(pool).toContain(o);
@@ -206,3 +206,41 @@ describe('only for the fun of it (R21)', () => {
     expect(game.addStars).not.toHaveBeenCalled();
   });
 });
+
+describe('"the first letter" of the book (LEARN-35, PLAY-32)', () => {
+  it('only the words whose first letter is heard as written; three of them at least; three letters, the right one its first', () => {
+    expect(games.canPlay('letter', ['owl', 'fox', 'hedgehog'])).toBe(false);
+    expect(games.canPlay('letter', ['owl', 'fox', 'cat', 'hedgehog'])).toBe(true);
+    expect(() => games.makeRound('letter', ['owl', 'sheep', 'hedgehog'])).toThrow();
+    for (let seed = 1; seed <= 100; seed++) {
+      const r = games.makeRound('letter', ['owl', 'fox', 'cat', 'hedgehog', 'sheep'], seeded(seed));
+      expect(r).toHaveLength(games.ROUND);
+      for (const x of r) {
+        if (x.kind !== 'letter') throw new Error('a question of another game');
+        expect(['owl', 'fox', 'cat']).toContain(x.answer);
+        expect(x.letters).toHaveLength(3);
+        expect(x.letters[x.right]).toBe(x.answer[0].toUpperCase());
+      }
+    }
+  });
+
+  it('played: "What letter?" and the word; a mistake is "Let\'s look again."; the right one says "O — owl!", then the praise', async () => {
+    const said: string[][] = [];
+    setEnVoice({ say: (id) => { said.push(typeof id === 'string' ? [id] : [...id]); return Promise.resolve(); }, has: () => true });
+    const box = document.createElement('div');
+    document.body.appendChild(box);
+    const round = games.startGame('letter', ['owl', 'fox', 'cat'], { box, back: () => {} }, seeded(3));
+    const x = round[0] as Extract<import('./wordbook-games').Question, { kind: 'letter' }>;
+    expect(said[0]).toEqual(['wb_letter', `wb_w_${x.answer}`]);
+    const letters = () => [...box.querySelectorAll<HTMLElement>('.wg-letter')];
+    expect(letters().map((b) => b.textContent)).toEqual(x.letters.map((l) => `${l}${l.toLowerCase()}`));
+    letters().find((_, i) => i !== x.right)!.click();
+    expect(said.at(-1)).toEqual(['wb_again', `wb_w_${x.answer}`]);
+    letters()[x.right].click();
+    await vi.waitFor(() => expect(said.flat()).toContain(`wb_lw_${x.answer}`));
+    games.stopGame();
+    setEnVoice(null);
+    box.remove();
+  });
+});
+

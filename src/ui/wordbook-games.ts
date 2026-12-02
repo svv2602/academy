@@ -3,7 +3,8 @@
  * "listen and find", "yes or no?" and "read and match". Five questions a round, over the words she has met on this page
  * and the pages before it. They are only for the fun of it (R21): no star, no skill - this module has no save to write
  * to and never sees one. A mistake is "Let's look again." (`wb_again`), never "wrong" or "no" (R26); after the second
- * mistake of a question the right answer lights up. "First letter" waits for later (R23).
+ * mistake of a question the right answer lights up. "The first letter" (Season 2, step 3, LEARN-35, PLAY-32): the game of
+ * the panel's kind, with no star and no skill - its words those of the page whose first letter is heard as written.
  *
  * The English is Isabella's clips through the voice of src/s2/types.ts (`enVoice`): a word, 0.4 s, its phrase.
  */
@@ -11,6 +12,8 @@ import { enVoice } from '../s2/types';
 import { SYLLABLES } from '../s2/strings-book';
 import type { WordId } from '../s2/types';
 import { wordIcon } from './finds';
+import { LETTER_WORDS } from '../s2/read-words';
+import { enLetterExample, letterClip, type LetterWord } from '../game/tasks/en_letter';
 import { lang, t, tf } from './strings';
 import './wordbook.css';
 
@@ -19,15 +22,21 @@ export const ROUND = 5;
 /** The pause between a word and its phrase (wordbook §2.1: "Owl." ... "An owl."). */
 export const WORD_PAUSE_MS = 400;
 
-export type GameKind = 'listen' | 'yesno' | 'read';
+export type GameKind = 'listen' | 'yesno' | 'read' | 'letter';
 export const GAMES: readonly { id: GameKind; icon: string }[] = [
-  { id: 'listen', icon: '🎧' }, { id: 'yesno', icon: '👍' }, { id: 'read', icon: '📖' },
+  { id: 'listen', icon: '🎧' }, { id: 'yesno', icon: '👍' }, { id: 'read', icon: '📖' }, { id: 'letter', icon: '🔤' },
 ];
+/** The words of a pool "the first letter" may ask: those whose first letter is heard as written (src/s2/read-words.ts). */
+export const letterPool = (pool: readonly WordId[]): LetterWord[] => pool.filter((w): w is LetterWord => (LETTER_WORDS as readonly string[]).includes(w));
+/** Whether a pool has words enough for each game (three at least: "the first letter" counts only its own). */
+export const canPlay = (kind: GameKind, pool: readonly WordId[]) => new Set(kind === 'letter' ? letterPool(pool) : pool).size >= 3;
 /** "Listen and find" and "read and match": the right word among three pictures. */
 export interface PickQ { kind: 'listen' | 'read'; answer: WordId; options: WordId[] }
 /** "Yes or no?": a picture and a word said; `yes` - the word is the picture's. */
 export interface YesNoQ { kind: 'yesno'; picture: WordId; said: WordId; yes: boolean }
-export type Question = PickQ | YesNoQ;
+/** "The first letter": a picture and its word said; three letters, a capital and a small one, never two alike to the ear. */
+export interface LetterQ { kind: 'letter'; answer: LetterWord; letters: string[]; right: number }
+export type Question = PickQ | YesNoQ | LetterQ;
 
 /** The clip of a word, and of its phrase: "hello" has four, said by the name they share (R24). */
 export const wordClip = (id: WordId) => `wb_w_${id}`;
@@ -96,7 +105,14 @@ function answers(pool: readonly WordId[], rand: () => number): WordId[] {
  * questions; three pictures each - the right one and two others of the pool, in a random order.
  */
 export function makeRound(kind: GameKind, pool: readonly WordId[], rand: () => number = Math.random): Question[] {
-  if (new Set(pool).size < 3) throw new Error(`a game of the book needs three words at least, not ${pool.length}`);
+  if (!canPlay(kind, pool)) throw new Error(`the game "${kind}" of the book needs three of its words at least, not ${pool.length}`);
+  if (kind === 'letter') {
+    // the letters as the panel's kind draws them on its level 2: three
+    return answers([...new Set(letterPool(pool))], rand).map((w) => {
+      const b = enLetterExample(2, w as LetterWord, rand).body;
+      return { kind, answer: b.word, letters: b.letters, right: b.answer };
+    });
+  }
   const asked = answers([...new Set(pool)], rand);
   if (kind === 'yesno') {
     const yes = yesNoAnswers(ROUND, rand);
@@ -150,7 +166,7 @@ export function startGame(kind: GameKind, pool: readonly WordId[], host: GameHos
   const ask = (x: Question, first: boolean): string[] => {
     const word = wordClip(x.kind === 'yesno' ? x.said : x.answer);
     if (x.kind === 'read') return [];
-    return first ? [x.kind === 'yesno' ? 'wb_yesno' : 'wb_find', word] : [word];
+    return first ? [x.kind === 'yesno' ? 'wb_yesno' : x.kind === 'letter' ? 'wb_letter' : 'wb_find', word] : [word];
   };
 
   /** Asks the question aloud ("read and match" is read, not heard: nothing is said). */
@@ -180,7 +196,19 @@ export function startGame(kind: GameKind, pool: readonly WordId[], host: GameHos
       card.classList.toggle('first', wrong >= 2);
       box.appendChild(card);
     }
-    if (x.kind === 'yesno') {
+    if (x.kind === 'letter') {
+      const pic = document.createElement('div');
+      pic.className = 'wg-pic'; pic.dataset.word = x.answer; pic.innerHTML = wordIcon(x.answer);
+      box.appendChild(pic);
+      const row = document.createElement('div');
+      row.className = 'wg-row';
+      x.letters.forEach((l, i) => {
+        const b = btn('wg-opt wg-letter' + (wrong >= 2 && i === x.right ? ' hint' : ''), `${l}${l.toLowerCase()}`, () => answer(i === x.right, b));
+        b.dataset.letter = l; b.lang = 'en';
+        row.appendChild(b);
+      });
+      box.appendChild(row);
+    } else if (x.kind === 'yesno') {
       const pic = document.createElement('div');
       pic.className = 'wg-pic'; pic.dataset.word = x.picture; pic.innerHTML = wordIcon(x.picture);
       box.appendChild(pic);
@@ -218,7 +246,10 @@ export function startGame(kind: GameKind, pool: readonly WordId[], host: GameHos
     b.classList.add('right');
     const praise = praised++ % 2 ? 'wb_great' : 'wb_yes';
     // "read and match": after the right picture the English word is her reward - the word, then its phrase
-    if (x.kind === 'read') { await sayWord(x.answer); if (alive) await speak(praise); } else await speak(praise);
+    if (x.kind === 'read') { await sayWord(x.answer); if (alive) await speak(praise); }
+    // "the first letter": "O — owl!", then the praise
+    else if (x.kind === 'letter') { await speak(letterClip(x.answer)); if (alive) await speak(praise); }
+    else await speak(praise);
     busy = false;
     if (!alive) return;
     q++; wrong = 0;

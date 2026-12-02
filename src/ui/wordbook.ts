@@ -17,7 +17,7 @@ import { isWord, WORDS, type WordId } from '../s2/types';
 import { EN } from '../s2/strings-en';
 import { NOTE_IDS, NOTE_TEXTS } from '../s2/strings-book';
 import { wordIcon } from './finds';
-import { GAMES, hush, sayWord, speak, startGame, stopGame, gameState, type GameKind } from './wordbook-games';
+import { GAMES, canPlay, hush, sayWord, speak, startGame, stopGame, gameState, type GameKind } from './wordbook-games';
 import { lang, t, tf, type Key } from './strings';
 import './wordbook.css';
 
@@ -149,6 +149,7 @@ export function renderWords(save: Save, seen = true) {
   const pool = gamePool(save, page);
   if (page.words.filter((w) => save.words.includes(w)).length >= GAME_FROM) {
     for (const g of GAMES) {
+      if (!canPlay(g.id, pool)) continue;     // "the first letter" needs three words of its own on the page and before
       const b = button('wgame', g.icon, () => play(save, g.id, pool));
       b.dataset.game = g.id; b.setAttribute('aria-label', say(`book_g_${g.id}` as Key)); b.title = b.getAttribute('aria-label')!;
       games.appendChild(b);

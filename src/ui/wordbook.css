@@ -76,3 +76,5 @@
 @media (max-aspect-ratio: 5/4) {
   .word-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
+/* "the first letter" (LEARN-35): a capital and a small one on a button */
+.wg-opt.wg-letter { font: 800 28px/1 var(--font); color: #4a3a6a; min-width: 2.4em; }
