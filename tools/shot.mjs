@@ -5354,6 +5354,7 @@ try {
           }
         });
         console.log(`scroll: ${told.join('; ')}`);
+      }
       // ---- Pip in the worlds 3-5 and his grandpa (Season 2, step 3, part B: WORLD-27, WORLD-28): with the pieces 1 and 2 of his
       // map, his request in the sea (listen and touch, the bottle note, a big shell, things to give), its piece 3 and the
       // meeting with his grandpa in its scene - met and stored, he beside Pip, the airship gone up; a tap on him: his
