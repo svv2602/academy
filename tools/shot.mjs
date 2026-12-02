@@ -5677,6 +5677,47 @@ try {
             const due = await g(() => ({ mark: document.querySelector('#pUpd')?.dataset.due, line: document.querySelector('#pUpdate')?.dataset.state }));
             if (due.mark !== '1' || due.line !== 'ready') upd(`a new version waits: the button's mark is "${due.mark}", the version line "${due.line}"`);
             await shot('31-parents-update');
+            // Nothing in the title's line is placed by a width measured in one font: another device draws the words wider
+            // (the CI runner's font made "close" 12 px wider than macOS, and the button, placed then by a number of pixels,
+            // lay over it on a phone held sideways, 2026-12-02). The word of "close", then the title's words, are made
+            // half as long again, twice and three times as long, here, on the page: the button of the update never
+            // touches "close" nor the title's words, the gap of its row stays, it keeps its 44 px and stays in the
+            // window; with the words half as long again "close" is still whole in the window too.
+            {
+              const rows = await g(() => {
+                const c = document.querySelector('#parentsClose'), u = document.querySelector('#pUpd'), h = document.querySelector('#pTitle');
+                const words = [...h.childNodes].find((n) => n.nodeType === 3);
+                const box = (r) => ({ l: r.left, t: r.top, r: r.right, b: r.bottom });
+                const apart = (a, b) => a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t;
+                const inside = (a) => a.l >= 0 && a.t >= 0 && a.r <= innerWidth && a.b <= innerHeight;
+                const out = [];
+                for (const [what, get, set] of [['close', () => c.textContent, (v) => { c.textContent = v; }], ['title', () => words.nodeValue, (v) => { words.nodeValue = v; }]]) {
+                  const word = get();
+                  for (const k of [1.5, 2, 3]) {
+                    set(`${word} `.repeat(3).slice(0, Math.round(word.length * k)));
+                    const range = document.createRange(); range.selectNodeContents(words);
+                    const lines = [...range.getClientRects()].map(box);
+                    const a = box(u.getBoundingClientRect()), b = box(c.getBoundingClientRect());
+                    // the gap to the nearest thing of its own row (a line of the title, or "close"), each side
+                    const near = [...lines, b].filter((o) => o.b > a.t && a.b > o.t).map((o) => o.l >= a.r ? o.l - a.r : a.l >= o.r ? a.l - o.r : -1);
+                    out.push({
+                      what, k, gap: near.length ? Math.round(Math.min(...near) * 10) / 10 : null, size: [Math.round(a.r - a.l), Math.round(a.b - a.t)],
+                      apart: apart(a, b) && lines.every((o) => apart(a, o)) && lines.every((o) => apart(b, o)), updIn: inside(a), closeIn: inside(b),
+                    });
+                  }
+                  set(word);
+                }
+                return out;
+              });
+              for (const r of rows) {
+                const when = `the words of "${r.what}" ${r.k} times as long`;
+                if (!r.apart || (r.gap !== null && r.gap < 7.5)) upd(`${when}: the button of the update, "close" and the title's words do not keep apart (the nearest in the button's row is ${r.gap} px from it)`);
+                if (r.size[0] !== 44 || r.size[1] !== 44) upd(`${when}: the button of the update is ${r.size.join('x')}, not 44x44`);
+                if (!r.updIn) upd(`${when}: the button of the update is not whole in the window`);
+                if (r.k === 1.5 && !r.closeIn) upd(`${when}: "close" is not whole in the window`);
+              }
+              await calm();
+            }
             await page.click('#pUpd'); await calm();
             if (!(await visible('#pUpdSay')) || !(await visible('#pUpdDo'))) upd('the button did not open the view of the update');
             if (await visible('#pUpd')) upd('the button of the first view is still in the title\'s line of the view of the update');
@@ -5715,7 +5756,7 @@ try {
             await page.click('#pUpdBack'); await calm();
             await g(() => __game.update.pretend({}));
             if (!(await visible('#pUpd')) || !(await visible('#pVersion'))) upd('"back" did not return to the section with its button of the update');
-            console.log(`update button: in the title's line, marked while a version waits; its view: ${seen.join('; ')}; the two lines of diagnosis whole in the section in every state`);
+            console.log(`update button: in the title's line (apart from "close" and from the title's words with either up to three times as long), marked while a version waits; its view: ${seen.join('; ')}; the two lines of diagnosis whole in the section in every state`);
           }
           // the pack of the logic tasks (LEARN-33): its line under the version says the state the loader is in
           {

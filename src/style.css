@@ -297,10 +297,17 @@ button.it { min-width: 44px; min-height: 44px; }
 /* The version of the build: a line of small print under the settings. */
 #pVersion { font-size: 12px; font-weight: 600; color: #a79bb5; text-align: center; }
 /* The update (TECH-13, 2026-12-01): the round button that opens its view stands in the title's line - the one place
-   every layout of the section has room in (right of the title; left of "close" on a phone held sideways; left of the
-   title on a phone held upright, where the right end is over the two-line head of the table). Marked when a new
-   version can be switched on. The view itself has the whole section's room. */
-#pUpd { position: absolute; top: 50%; right: 0; translate: 0 -50%; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: #f1e6fa; color: #a07ac0;
+   every layout of the section has room in - right after the title's words (before them on a phone held upright, where
+   the right end is over the two-line head of the table). The words and the button are one row the browser lays out,
+   with a gap, in the middle of the line: they cannot lie over each other whatever the width of the words in the font
+   of the device; too little room - the words wrap, the button keeps its 44 px (it is taller than a line of the title:
+   its margins take that back, the line stays as high as it was). Marked when a new version can be switched on. The
+   view itself has the whole section's room.
+   2026-12-02: placed by a number of pixels from the right end of the line, the button lay 5 px over "close" on a
+   phone held sideways under the wider font of the CI runner, and not on macOS - nothing here is placed by a width
+   measured in one font. */
+#pTitle.upd { display: flex; align-items: center; justify-content: center; gap: 8px; }
+#pUpd { flex: 0 0 44px; width: 44px; height: 44px; margin: -8px 0; padding: 0; border-radius: 50%; background: #f1e6fa; color: #a07ac0;
   font-size: 24px; font-weight: 700; line-height: 1; }
 #pUpd[data-due="1"] { background: #ffe3ea; color: #d0496f; box-shadow: 0 0 0 3px #ffb3c8; }
 .pupdv { grid-column: 1 / -1; display: grid; gap: 8px; justify-items: center; } .pupdv p { margin: 0; }
@@ -315,8 +322,21 @@ button.it { min-width: 44px; min-height: 44px; }
   .sheet { padding: 10px 18px; } .sheet h2 { font-size: 22px; margin-bottom: 4px; } .stats { font-size: 16px; }
   /* A phone held sideways: the two tables side by side, the time, the note and the settings in a column right of them. */
   /* "close" goes up to the title's line, on the right: the height of a line more for the section. */
-  #parents .sheet { position: relative; padding-left: 12px; padding-right: 12px; } #parents .sheet h2 { min-height: 46px; line-height: 46px; margin: 0; }
-  #parents .sheet-btns { position: absolute; top: 10px; right: 12px; } #parents .sheet-btns .big.small { margin-top: 0; }
+  /* The title's line is the first row of a grid of three columns: the corner the version stands in (as wide as that
+     corner may be: its `max-width` and its place, below), the title with the update's button, and "close". Columns
+     never lie over each other, so "close" cannot lie over the update's button or the title whatever the font of the
+     device, nor the title over the version: with less room the title's column gets narrower and its words wrap - two
+     lines of them are as high as the line itself, so nothing under it moves; narrower than its longest word and the
+     button it does not get - then "close" gives way (words in it wrap). In that column the title's words stand in
+     the middle of what the update's button leaves, the button at the right end, beside "close". A view without the update's button (the gate, the section's other views) has no version in the
+     corner either: its title stands in the middle of the whole line, as it always did. The gate and the section's
+     views take the rows under it, full width. */
+  #parents .sheet { position: relative; padding-left: 12px; padding-right: 12px; display: grid; grid-template-columns: calc(30% + 14px) minmax(min-content, 1fr) minmax(0, auto); column-gap: 8px; align-items: center; }
+  #parents .sheet h2 { grid-area: 1 / 1 / 2 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; line-height: 23px; margin: 0; }
+  #parents .sheet h2.upd { grid-area: 1 / 2; }
+  #pTitle.upd::before, #pTitle.upd::after { content: ''; flex: 1 1 0; } #pTitle.upd::after { order: 1; } #pTitle.upd #pUpd { order: 2; }
+  #parents .sheet-btns { grid-area: 1 / 3; min-width: 0; } #parents .sheet-btns .big.small { margin-top: 0; max-width: 100%; }
+  #parents #gate, #parents #pBody { grid-column: 1 / -1; min-width: 0; }
   #pBody { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 0 14px; margin-top: 4px; }
   .pskills { gap: 0 10px; } .pside { grid-template-columns: minmax(0, 1fr); }
   .ptab { font-size: 12px; } .ptab th { font-size: 10px; } .ptab th, .ptab td { padding: 0 2px; } .pfix { padding: 2px 6px; }
@@ -330,9 +350,9 @@ button.it { min-width: 44px; min-height: 44px; }
   /* The version goes up to the free left end of the title's line ("close" holds the right one): the column of the settings
      has the height of a line more for the break (PLAY-20). */
   #pVersion { position: absolute; top: 18px; left: 18px; max-width: 30%; text-align: left; font-size: 11px; line-height: 1.3; }
-  /* "close" holds the right end of the title's line: the update's button stands left of it. The word of the update in
-     the version's corner is not shown here: the corner has no line for it, the button's mark says it. */
-  #pUpd { right: 180px; } #pUpdate { display: none; }
+  /* The word of the update in the version's corner is not shown here: the corner has no line for it, the button's
+     mark says it. */
+  #pUpdate { display: none; }
 }
 @media (max-aspect-ratio: 5/4) {
   .sheet { padding-left: 12px; padding-right: 12px; }
@@ -360,9 +380,10 @@ button.it { min-width: 44px; min-height: 44px; }
      ("version": the date and the commit say it) and with tighter lines it ends under that line, not over "reset". */
   #pVersion { position: absolute; right: 12px; bottom: 18px; max-width: 24%; font-size: 10px; line-height: 1.15; text-align: right; pointer-events: none; }
   #pVersion .pvl { display: none; }
-  /* the update's button: at the left end of the title's line; its word in the version's corner is not shown - a line
-     more there lay over "reset" (seen 2026-12-01 with "a new version is ready"), the button's mark says it */
-  #pUpd { right: auto; left: 0; } #pUpdate { display: none; }
+  /* the update's button: before the title's words (the right end of the line is over the two-line head of the table);
+     its word in the version's corner is not shown - a line more there lay over "reset" (seen 2026-12-01 with "a new
+     version is ready"), the button's mark says it */
+  #pTitle.upd { flex-direction: row-reverse; } #pUpdate { display: none; }
   /* "reset" asked a second time takes the whole line: its question in a quarter of the line stood in four lines of text,
      made the line taller, pushed "close" out of the card and itself under the version, which then took the second touch
      (seen on macOS 2026-12-01; the runner's fonts kept it apart by a few pixels). */

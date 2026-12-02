@@ -321,19 +321,23 @@ export function initBook(save: Save, book: BookInfo, on: {
   // TECH-13: a new version that downloads or waits for the next launch (src/core/update.ts) - a word for the grown-ups.
   const updateLine = () => `<span id="pUpdate" data-state="${updateState}">${updateWord(updateState)}</span>`;
   // The button that opens the view "update": in the title's line, where every layout of the section has room (the
-  // section itself has none: a phone fills it to the last line). Only in the section's first view, and only where a
-  // new version can be asked for at all (no service worker on the development server - no button).
+  // section itself has none: a phone fills it to the last line) - beside the title's words, in one row with them that
+  // the browser lays out (the mark `upd` on the title; src/style.css), so nothing in that line lies over it whatever
+  // the width of the words in the font of the device. Only in the section's first view, and only where a new version
+  // can be asked for at all (no service worker on the development server - no button).
+  const dropUpdateButton = () => { document.getElementById('pUpd')?.remove(); $('pTitle').classList.remove('upd'); };
   const updateButton = () => {
-    document.getElementById('pUpd')?.remove();
+    dropUpdateButton();
     if (!updateInfo?.can) return;
     const b = document.createElement('button');
     b.id = 'pUpd'; b.textContent = '↻'; b.title = t('p_upd_title'); b.setAttribute('aria-label', t('p_upd_title'));
     b.dataset.due = updateWords(updateInfo).due ? '1' : '0';
     b.addEventListener('click', () => { renderUpdate(); void updateDo?.check(); });
     $('pTitle').appendChild(b);
+    $('pTitle').classList.add('upd');
   };
   // another view took the section's place: the button of the first view goes with it
-  new MutationObserver(() => { if (!$('pBody').querySelector(':scope > .pskills')) document.getElementById('pUpd')?.remove(); }).observe($('pBody'), { childList: true });
+  new MutationObserver(() => { if (!$('pBody').querySelector(':scope > .pskills')) dropUpdateButton(); }).observe($('pBody'), { childList: true });
   // The view "update": the version, what the game knows of a new one and when it last asked, one button - "check" or,
   // when a new version can be switched on, "update now" (the game stored first) - and the line of diagnosis.
   const renderUpdate = () => {
@@ -512,7 +516,7 @@ export function initBook(save: Save, book: BookInfo, on: {
   $('btnParents').addEventListener('click', () => {
     bookView(false, save); bookCard.classList.add('hidden');
     gate = gateQuestion(gate);
-    $('pTitle').textContent = t('p_title'); $('gateQ').textContent = tf('gate_q', { a: gate.a, b: gate.b }); $('parentsClose').textContent = t('close');
+    $('pTitle').textContent = t('p_title'); $('pTitle').classList.remove('upd'); $('gateQ').textContent = tf('gate_q', { a: gate.a, b: gate.b }); $('parentsClose').textContent = t('close');
     gateA.value = ''; $('gate').classList.remove('hidden'); $('pBody').classList.add('hidden');
     show(parents, true);
   });
