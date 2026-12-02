@@ -150,6 +150,11 @@ const EXPECTED: Record<TaskType, [string, string, string]> = {
     '49c615e7 fc4f8e27 49c615e7 968de4f6 fc4f8e27 8c185be3 8c185be3 fc4f8e27 f2ecdd36 49c615e7',
     '49c615e7 26bb5b34 49c615e7 968de4f6 47368b5e 8c185be3 49c615e7 47368b5e 6b15dd30 49c615e7',
   ],
+  recipe: [
+    'a7204eed c68fefb5 69923e47 147bc9ad c4815c5b 5f195084 0c329a1e d50c767f b1f0a0fe eacc18cc',
+    'a7204eed c68fefb5 69923e47 147bc9ad c4815c5b 5f195084 0c329a1e d50c767f b1f0a0fe eacc18cc',
+    'a7204eed c68fefb5 69923e47 147bc9ad c4815c5b 5f195084 0c329a1e d50c767f b1f0a0fe eacc18cc',
+  ],
   note: [
     'b44e6214 67b359a5 de311027 8d49eb96 bfb6a875 aed643d6 0b2d5598 d26d3816 a95b00b8 b44e6214',
     'b11e5363 e6436251 cb318b79 e6321958 264f77d1 e6321958 586e9c0a d70eef2c 5702586a 2a0ceb85',

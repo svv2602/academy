@@ -25,6 +25,7 @@ import { buildTreeLook, loadTreeLook, treeStage, type TreeLoads, type TreeStage 
 import { buildKeepsakes } from './keepsakes';
 import { CAULDRON, callGeometry, cauldronGeometry, paintCall } from './cauldron-look';
 import { openCauldron } from '../../ui/cauldron';
+import { runRecipeTask } from '../../game/recipe-day';
 import { brewable, shownRecipes } from '../../game/cauldron';
 import { SUPPLY_LOOK } from '../../ui/supplies';
 import { BOARD, boardGeometry, paintBoard } from './board-look';
@@ -275,7 +276,9 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   // the cauldron by the roots (PLAY-26, ./cauldron-look.ts): drawn in the nests' call (below), walked round, brewed at
   ground.block(CAULDRON.x, CAULDRON.z, CAULDRON.r);
   const cauldronAt = new THREE.Vector3(CAULDRON.x, 0, CAULDRON.z);
-  const openPot = () => openCauldron({ save, persist: () => g.persist(), pause: (v) => { g.paused = v; if (v) g.speech.caption(null); }, say: (k, text) => { void g.speech.line(k, 'hint', 5000, undefined, text); } });
+  const openPot = () => openCauldron({ save, persist: () => g.persist(), pause: (v) => { g.paused = v; if (v) g.speech.caption(null); }, say: (k, text) => { void g.speech.line(k, 'hint', 5000, undefined, text); },
+    // the recipe of the day (LEARN-39): its button on the card gives it as a task to read
+    recipe: (r) => { void runRecipeTask(g, r); } });
   // the magic board by the roots (src/game/trainer.ts, ./board-look.ts): drawn in the nests' call too; its card picks a
   // skill, the session plays as a scene of the hub (the controls held, the task panel over it)
   ground.block(BOARD.x, BOARD.z, BOARD.r);

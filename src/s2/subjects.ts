@@ -20,7 +20,7 @@ export const SUBJECT_OF: Readonly<Record<TaskType, Subject>> = {
   sum3: 'math', gap: 'math', chain: 'math', exprs: 'math', story: 'math',
   pattern: 'logic', pairs: 'logic', simon: 'logic', sort: 'logic', odd: 'logic', diff: 'logic', puzzle: 'logic',
   en_tap: 'en', en_count: 'en', en_give: 'en', en_letter: 'en', en_word: 'en', en_talk: 'en',
-  note: 'read', tell: 'read',
+  note: 'read', tell: 'read', recipe: 'read',
 };
 
 /**

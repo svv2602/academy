@@ -15,7 +15,7 @@ import { bank } from '../../ui/strings-bank';
 export type TaskType = 'count' | 'add' | 'sub' | 'compare' | 'pattern' | 'odd' | 'pairs' | 'order' | 'sort' | 'simon' | 'missing' | 'house'
   | 'neighbors' | 'signs' | 'diff' | 'puzzle' | 'en_tap' | 'en_count' | 'note'
   // the kinds of Season 2, step 3, part A (docs/18-season-2-step3.md): English and reading
-  | 'en_give' | 'tell' | 'en_letter' | 'en_word' | 'en_talk'
+  | 'en_give' | 'tell' | 'en_letter' | 'en_word' | 'en_talk' | 'recipe'
   // the tasks in breadth (LEARN-27, src/game/wide.ts): given on the top level of addition and take away
   | 'sum3' | 'gap' | 'chain' | 'exprs' | 'story';
 /**
@@ -59,8 +59,9 @@ export type HintStep =
   // `spellOut` (a word to read) - the letters light one by one, nothing said; `sayWord` - the voice of the book says the
   // word; `firstLetters` - the first letter of the word and of every written choice outlined; `markAbout` (answer the
   // guest) - what the question is about outlined (no picture: its translation written), a yes / no answer gets 👍 / 👎,
-  // a number its dots
-  | { do: 'askCard' } | { do: 'showWord' } | { do: 'spellOut' } | { do: 'sayWord' } | { do: 'firstLetters' } | { do: 'markAbout' };
+  // a number its dots; `numberSteps` (the recipe of the day) - the number of each step stands by its sentence
+  | { do: 'askCard' } | { do: 'showWord' } | { do: 'spellOut' } | { do: 'sayWord' } | { do: 'firstLetters' } | { do: 'markAbout' }
+  | { do: 'numberSteps' };
 /**
  * One rung of the hint: the line the cat says, and what is shown on screen once it has ended. `outline` (the English
  * words, Season 2): the right picture is outlined. `readAlong` (a note, Season 2): the words of the text light up one

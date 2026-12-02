@@ -18,6 +18,7 @@ import { TELLS, type TellId } from '../../s2/tells';
 import { LETTER_WORDS, lettersAt } from '../tasks/en_letter';
 import { READ_3 } from '../tasks/en_word';
 import { TALK, answersAt, type TalkId } from '../tasks/en_talk';
+import { RECIPE_WORDS } from '../../s2/recipe-words';
 import { NOTES, PINK } from '../../s2/notes';
 import { NOTE_TEXTS, type NoteId } from '../../s2/strings-book';
 import type { WordId } from '../../s2/types';
@@ -418,6 +419,24 @@ const PLAY: Record<TaskType, (level: number, heard: Heard) => void | Promise<voi
     must(all(stage(), '.talk-hear').length === cards.length, 'an answer without its button to hear it');
     const right = accepted(cards).dataset.clip;
     must(pairs.some((id) => TALK[id].right.clip === right), 'the accepted answer is not the right one of the question');
+  },
+  recipe(level, heard) {
+    // read as she reads it: each sentence names a find and how many of it - put them in, in that order
+    must(heard.prompts.length === 1 && heard.prompts[0] === 'q_recipe' && heard.screens.length === 0, 'the cat asks the recipe');
+    const lines = all(stage(), '.recipe-line').map(text);
+    seen = lines.join(' ');
+    must(lines.length >= 2 && lines.length <= 4, `${lines.length} steps`);
+    const words = Object.entries(RECIPE_WORDS) as [string, { uk: Record<string, string> }][];
+    const finds = all(stage(), '.recipe-find');
+    distinct(finds.map((f) => f.dataset.kind!), 'finds');
+    for (const line of lines) {
+      const said = line.replace(/^[^—]+— /, '').replace(/\.$/, '');
+      const hit = words.flatMap(([kind, w]) => Object.entries(w.uk).filter(([, f]) => f === said).map(([form]) => ({ kind, n: form === '2' ? 2 : 1 })))[0];
+      must(!!hit, `"${line}" names no find`);
+      const button = finds.find((f) => f.dataset.kind === hit.kind);
+      must(!!button, `${hit.kind} is not on the panel`);
+      for (let i = 0; i < hit.n; i++) tap(button);
+    }
   },
   note(level, heard) {
     const paper = stage().querySelector<HTMLElement>('.note-paper')!, id = paper.dataset.note as NoteId, def = NOTES[id];

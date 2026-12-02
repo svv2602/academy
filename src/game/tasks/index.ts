@@ -28,6 +28,7 @@ import { tell, type TellSpec } from './tell';
 import { en_letter, type EnLetterSpec } from './en_letter';
 import { en_word, type EnWordSpec } from './en_word';
 import { en_talk, type EnTalkSpec } from './en_talk';
+import { recipe, type RecipeSpec } from './recipe';
 import { sum3, type Sum3Spec } from './sum3';
 import { gap, type GapSpec } from './gap';
 import { chain, type ChainSpec } from './chain';
@@ -41,11 +42,11 @@ export type * from './types';
 export type TaskSpec = CountSpec | AddSpec | SubSpec | CompareSpec | PatternSpec | OddSpec | PairsSpec | OrderSpec | SortSpec | SimonSpec
   | MissingSpec | HouseSpec | NeighborsSpec | SignsSpec | DiffSpec | PuzzleSpec | EnTapSpec | EnCountSpec | NoteSpec
   | Sum3Spec | GapSpec | ChainSpec | ExprsSpec | StorySpec
-  | EnGiveSpec | TellSpec | EnLetterSpec | EnWordSpec | EnTalkSpec;
+  | EnGiveSpec | TellSpec | EnLetterSpec | EnWordSpec | EnTalkSpec | RecipeSpec;
 export type SpecOf<T extends TaskType> = Extract<TaskSpec, { type: T }>;
 
 /** The model of every type: its generator, how it takes an input, its solution (and, for pairs, its result). */
-export const MODELS = { count, add, sub, compare, pattern, odd, pairs, order, sort, simon, missing, house, neighbors, signs, diff, puzzle, en_tap, en_count, note, sum3, gap, chain, exprs, story, en_give, tell, en_letter, en_word, en_talk } satisfies Record<TaskType, unknown>;
+export const MODELS = { count, add, sub, compare, pattern, odd, pairs, order, sort, simon, missing, house, neighbors, signs, diff, puzzle, en_tap, en_count, note, sum3, gap, chain, exprs, story, en_give, tell, en_letter, en_word, en_talk, recipe } satisfies Record<TaskType, unknown>;
 
 /**
  * A step of a chain may name a skill instead of a task type (R34): the type is then the one the skill plays on the

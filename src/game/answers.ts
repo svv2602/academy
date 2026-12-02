@@ -30,9 +30,10 @@ export const SLOW_BOUND: Readonly<Record<string, number>> = {
   en_tap: SHORT, en_count: SHORT,
   order: LONG, house: LONG, note: LONG, sum3: LONG, gap: LONG, chain: LONG, exprs: LONG, story: LONG,
   // step 3 of Season 2: the first letter of a word heard (LEARN-35); several things to give by number and colour
-  // (LEARN-34), a sign to read (LEARN-38), a word to read or put together (LEARN-36), answers to hear and choose (LEARN-37)
+  // (LEARN-34), a sign to read (LEARN-38), a word to read or put together (LEARN-36), answers to hear and choose (LEARN-37), a recipe to read and
+  // follow (LEARN-39)
   en_letter: SHORT,
-  en_give: LONG, tell: LONG, en_word: LONG, en_talk: LONG,
+  en_give: LONG, tell: LONG, en_word: LONG, en_talk: LONG, recipe: LONG,
   // the logic tasks of the pack (LEARN-33) with one answer to work out: a row of numbers, a row of figures, a table
   seq: LONG, rowfix: LONG, matrix: LONG,
 };

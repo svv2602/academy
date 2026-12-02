@@ -99,7 +99,7 @@ describe('the skills of the ladder (LEARN-03, R38)', () => {
       // the tasks in breadth (LEARN-27): recorded to the skill that asked for them, these are their own
       sum3: 'add', gap: 'sub', chain: 'add', exprs: 'add', story: 'sub',
       // the kinds of Season 2, step 3 (LEARN-34, LEARN-38): the second skill they note is not theirs (`alsoOf`)
-      en_give: 'en_phrases', tell: 'read', en_letter: 'en_read', en_word: 'en_read', en_talk: 'en_phrases',
+      en_give: 'en_phrases', tell: 'read', en_letter: 'en_read', en_word: 'en_read', en_talk: 'en_phrases', recipe: 'read',
     });
     for (const k of Object.values(SKILL)) expect(SKILLS).toContain(k);
     // every skill is trained by some kind of task (the composition of a number: the missing addend and the house), but

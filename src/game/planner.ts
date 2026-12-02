@@ -82,6 +82,7 @@ export function sameness(s: TaskSpec): string {
     case 'en_letter': return `en_letter:${s.body.word}`;
     case 'en_word': return `en_word:${s.body.mode}:${s.body.word}`;
     case 'en_talk': return `en_talk:${s.body.pair}`;
+    case 'recipe': return `recipe:${s.body.steps.map((p) => `${p.n}${p.kind}`).join('+')}`;
     // a type that is none of the above - a task of the pack of the logic tasks (LEARN-33): it is all it shows
     default: { const x = s as { type: string; body: unknown }; return `${x.type}:${JSON.stringify(x.body)}`; }
   }
@@ -166,7 +167,7 @@ export interface Planner {
 export function alsoOf(spec: TaskSpec): SkillId | null {
   switch (spec.type) {
     case 'note': return spec.body.also ?? null;
-    case 'en_give': case 'tell': return spec.body.also;
+    case 'en_give': case 'tell': case 'recipe': return spec.body.also;
     default: return null;
   }
 }

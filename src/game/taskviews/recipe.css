@@ -1,0 +1,15 @@
+/* the recipe of the day (./recipe.ts): the card of the recipe and the pot side by side, the finds under them */
+.t-recipe { flex-direction: column; gap: 12px; }
+.t-recipe .recipe-top { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
+.t-recipe .recipe-card { box-sizing: border-box; max-width: min(92%, 24em); flex: 0 1 auto; padding: 8px 14px; border-radius: 10px; background: #fffaf0;
+  box-shadow: 0 4px 0 #e9d6b0, inset 0 0 0 3px #f0dcb4; }
+.t-recipe .recipe-line { margin: 2px 0; font-size: 20px; line-height: 1.3; color: #4a2f14; border-radius: 6px; padding: 0 4px; transition: background-color .15s; }
+.t-recipe .recipe-line.lit { background: #ffe58a; }
+.t-recipe .recipe-n { display: inline-block; min-width: 1.3em; margin-right: 6px; border-radius: 50%; background: #5cb8ff; color: #fff; text-align: center; font-size: 16px; }
+.t-recipe .recipe-ru { display: block; margin-top: 4px; font-size: 14px; color: #6a5030; }
+.t-recipe .recipe-pot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px; min-width: 64px; max-width: 120px;
+  font-size: 22px; }
+.t-recipe .recipe-bowl { flex: 0 0 100%; text-align: center; font-size: 44px; line-height: 1; }
+.t-recipe .recipe-in svg, .t-recipe .recipe-find svg { width: 1em; height: 1em; }
+.t-recipe .recipe-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.t-recipe .recipe-find.outline { box-shadow: inset 0 0 0 5px #5cb8ff, 0 5px 0 #b9dcf7; }

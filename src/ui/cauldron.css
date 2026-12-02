@@ -50,3 +50,8 @@
   .cd-recipe { font-size: 18px; }
   .cd-pot { height: 72px; }
 }
+/* The recipe of the day (LEARN-39): a button in the row of the tabs, only on a day it has a recipe to read; held upright the
+   row runs under the cross of the card, so the button keeps clear of it */
+.cd-day { flex: 0 1 auto; min-height: 48px; padding: 4px 12px; border-radius: 16px; background: #ffe9b8; box-shadow: 0 3px 0 #f0c95a;
+  font: 700 18px/1.1 var(--font); color: #6b4a00; white-space: nowrap; }
+@media (orientation: portrait) { .cd-day { margin-right: 54px; } }
