@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * The cat's bubble under the book and the parents' section (src/ui/ui.ts coverBubble): out of sight while they are open,
+ * The cat's bubble under the book, the parents' section and the living picture (src/ui/bubble-cover.ts): out of sight while they are open,
  * its line going on - back in its bubble when the card closes while it is still said, gone if it ended meanwhile.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -9,6 +9,8 @@ import { defaultSave } from '../core/save';
 const IDS = ['book', 'parents', 'btnBook', 'bookClose', 'btnParents', 'btnShop', 'colTitle', 'shards', 'colStats', 'gate', 'pBody', 'pTitle', 'gateQ', 'parentsClose', 'speaker', 'bubbleText'];
 type Ui = typeof import('./ui');
 let ui: Ui;
+let picture: typeof import('./picture');
+let cover: typeof import('./bubble-cover');
 const g = globalThis as Record<string, unknown>;
 
 beforeAll(async () => {
@@ -17,9 +19,11 @@ beforeAll(async () => {
   document.body.innerHTML = '<div id="bubble" class="hidden"><div id="speaker"></div><p id="bubbleText"></p></div>'
     + IDS.filter((id) => id !== 'speaker' && id !== 'bubbleText').map((id) => `<div id="${id}" class="hidden"></div>`).join('') + '<input id="gateA">';
   ui = await import('./ui');
+  picture = await import('./picture');
+  cover = await import('./bubble-cover');
   ui.initBook(defaultSave(), { parts: () => [], stats: () => [] }, { change() {}, reset() {}, open() {}, shop() {} });
 });
-afterEach(() => { vi.useRealTimers(); ui.bubble(null); for (const id of ['book', 'parents']) document.getElementById(id)!.classList.add('hidden'); ui.coverBubble(false); });
+afterEach(() => { vi.useRealTimers(); ui.bubble(null); for (const id of ['book', 'parents']) document.getElementById(id)!.classList.add('hidden'); for (const w of ['card', 'picture']) cover.coverBubble(w, false); document.getElementById('pictureAlive')?.remove(); });
 
 const bubbleEl = () => document.getElementById('bubble')!;
 /** Seen: not hidden by its line, and not put out of sight under a card. */
@@ -64,6 +68,20 @@ describe('the cat\'s bubble under the book and the parents\' section', () => {
     click('btnBook');
     ui.bubble('npc_next');
     expect(seen()).toBe(false);
+    click('bookClose');
+    expect(seen()).toBe(true);
+  });
+
+  it('the living picture covers it too; opened from the book and closed, the book still covers it', () => {
+    ui.bubble('npc_next');
+    picture.showPicture({ image: 'pictures/x' } as Parameters<typeof picture.showPicture>[0]);
+    expect(seen()).toBe(false);
+    click('pictureAlive');
+    expect(seen()).toBe(true);
+    click('btnBook');
+    picture.showPicture({ image: 'pictures/x' } as Parameters<typeof picture.showPicture>[0]);
+    click('pictureAlive');
+    expect(seen()).toBe(false);                            // the book is still open over it
     click('bookClose');
     expect(seen()).toBe(true);
   });

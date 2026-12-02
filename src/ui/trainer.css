@@ -1,8 +1,9 @@
 /* The magic board (src/ui/trainer.ts): a card over the game, a slate-green title band, the skills as big buttons -
    three in a row on a wide screen, two held upright. Every button is 48 px at least. */
-#board { position: fixed; inset: 0; z-index: 6; display: grid; place-items: center; background: #0003; }
+/* The card stands low, under the cat's bubble, as the easel's does: the board's own words (board_hi) are said in it. */
+#board { position: fixed; inset: 0; z-index: 6; display: grid; place-items: end center; box-sizing: border-box; padding: 84px 8px 8px; background: #0003; }
 #board.hidden { display: none; }
-.bd-card { position: relative; width: min(96vw, 760px); max-height: calc(100vh - 16px); overflow: auto; box-sizing: border-box;
+.bd-card { position: relative; width: min(96vw, 760px); max-height: calc(100vh - 92px); overflow: auto; box-sizing: border-box;
   background: #fffdf8; border-radius: 26px; padding: 12px 14px 16px; box-shadow: 0 16px 50px #0004; border-top: 10px solid #2f4a3c; }
 .bd-card h2 { margin: 4px 56px 6px; text-align: center; font: 800 26px/1.15 system-ui, sans-serif; color: #2f4a3c; }
 .bd-days { margin: 0 0 8px; text-align: center; font: 700 17px/1.2 system-ui, sans-serif; color: #c07a12; }

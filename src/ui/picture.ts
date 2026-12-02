@@ -5,6 +5,7 @@
  * closes it. Shown when the last piece is taken, and again from the book (its tab "Картинки").
  */
 import type { Picture } from '../game/collections';
+import { coverBubble } from './bubble-cover';
 import './picture.css';
 
 /** What the walkthrough reads (?debug): whether the picture is shown, and which. */
@@ -28,5 +29,7 @@ export function showPicture(pic: Picture): void {
   }
   root.appendChild(frame);
   pictureView.open = true; pictureView.image = pic.image;
-  root.addEventListener('click', () => { root!.className = 'hidden'; root!.innerHTML = ''; pictureView.open = false; pictureView.image = null; }, { once: true });
+  // the cat's line said when the picture came alive waits out of sight, as under the book (./bubble-cover.ts)
+  coverBubble('picture', true);
+  root.addEventListener('click', () => { root!.className = 'hidden'; root!.innerHTML = ''; pictureView.open = false; pictureView.image = null; coverBubble('picture', false); }, { once: true });
 }

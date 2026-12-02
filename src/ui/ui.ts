@@ -1,6 +1,7 @@
 import { HINTS, type HintsChoice, type Save } from '../core/save';
 import { CONTROL_IDS, CONTROL_STEPS, type ControlId, type ControlStep, type Controls } from '../core/tuning';
 import type { UpdateInfo, UpdateState } from '../core/update';
+import { coverBubble } from './bubble-cover';
 import { updateDiag, updateWords } from './update-view';
 import { fromCode, hasBefore, loadCode, restoreBefore, toCode, type Refusal } from '../core/savecode';
 import { HINT, helpsOfWeek } from '../game/helpers';
@@ -67,15 +68,6 @@ export function hideNotice() {
 }
 
 let bubbleTimer = 0;
-/**
- * The cat's bubble under a card with words of its own (the book, the parents' section): put out of sight, not ended -
- * its line, its timer and its text go on as they would, so a line still said when the card closes is back in its
- * bubble, and one that ended meanwhile is not. Lying under the card it was half covered (2026-12-02, every size).
- */
-export function coverBubble(v: boolean) {
-  // a page without the bubble (a unit test of the parents' section builds only its own ids): nothing to cover
-  if (el.bubble) el.bubble.style.display = v ? 'none' : '';
-}
 /** The line the bubble shows now (its key and who says it): a new text of the same line does not pop it again. */
 let bubbleOf: { key: Key; speaker: string } | null = null;
 export function bubble(key: Key | null, holdMs = 0, speaker = '🐱', text?: string) {
@@ -269,7 +261,7 @@ export function initBook(save: Save, book: BookInfo, on: {
   change(): void; controls?(): void; reset(): void; open(isOpen: boolean): void; shop(): void; stories?(): readonly BookStory[];
 }) {
   const bookCard = $('book'), parents = $('parents');
-  const show = (node: HTMLElement, v: boolean) => { node.classList.toggle('hidden', !v); coverBubble(v); on.open(v); };
+  const show = (node: HTMLElement, v: boolean) => { node.classList.toggle('hidden', !v); coverBubble('card', v); on.open(v); };
   const renderBook = () => {
     $('colTitle').textContent = t('col_title'); $('bookClose').textContent = t('close'); $('btnParents').textContent = t('parents');
     // the deal of the day not taken yet: a mark on the button (src/game/deal.ts)
@@ -290,7 +282,7 @@ export function initBook(save: Save, book: BookInfo, on: {
   $('btnBook').addEventListener('click', () => { renderBook(); bookView(true, save); show(bookCard, true); });
   $('bookClose').addEventListener('click', () => { bookView(false, save); show(bookCard, false); void stopPoint('book'); });
   // The shop and the fitting room (PLAY-04, PLAY-05): a screen of its own over the game, which stays paused.
-  $('btnShop').addEventListener('click', () => { bookView(false, save); bookCard.classList.add('hidden'); coverBubble(false); on.shop(); });
+  $('btnShop').addEventListener('click', () => { bookView(false, save); bookCard.classList.add('hidden'); coverBubble('card', false); on.shop(); });
 
   const gateA = $<HTMLInputElement>('gateA');
   // A skill's row (PLAY-15): its level - the fixed one, or "auto" and the adaptive one -, its tasks, the share of clean

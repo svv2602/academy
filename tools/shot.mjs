@@ -1013,7 +1013,10 @@ try {
       //    nor lie half under a panel of a layer above it (2026-12-02: the cat's line under the start screen's panel, under
       //    the book's card next to the book's own bubble). Not the fanfare's: its layer dims the whole screen and holds its
       //    card over everything on purpose - what lies under it is seen as behind it, not as cut off.
-      if (bubble) for (const p of panels) {
+      //    The cards over the game that the panels above leave out (the cauldron, the easel, the trades, the break, the
+      //    living picture) are looked at for this rule only.
+      const covers = [...panels, ...[...document.querySelectorAll('#cauldron .cd-card, #easel .es-card, #trade .tr-card, #breakCard .card, #pictureAlive > *')].filter(shown)];
+      if (bubble) for (const p of covers) {
         if (p === bubble || p.contains(bubble) || bubble.contains(p) || top(p).id === 'fanfare') continue;
         if (above(top(p), top(bubble)) && cross(box(p), box(bubble))) out.push(`#bubble is under ${label(p)}: ${at(box(bubble))} and ${at(box(p))}`);
       }
