@@ -3790,6 +3790,38 @@ try {
           if (!(await g(() => __game.explore.lead().leading))) fail('the sparkles lead nowhere while the next arch dozes');
           await framesDrawn(10);
           await shot('doze-world-row');
+          // the two goals (PLAY-36, the addition of 2026-12-02; src/game/explore-goals.ts): after "explore_more" the cat asks
+          // where to go, a card of two goals of a different kind; the one picked leads the sparkles, and a tap on the cat
+          // with her bubble empty says it again
+          if (await g(() => __game.explore.goals().on)) {
+            await until(() => __game.explore.goals().open === true, null, 'no card of two goals after "explore_more"');
+            await until(() => __game.line === 'explore_where', null, 'the cat did not ask "explore_where" with the card');
+            const card = await g(() => __game.explore.goals());
+            if (card.kinds.length !== 2 || card.kinds[0] === card.kinds[1]) fail(`the card's goals ${JSON.stringify(card.kinds)}: two of a different kind expected`);
+            await framesDrawn(10); await calm();
+            await shot('doze-goals');
+            await tapOn('#goal_1');
+            await until(() => __game.explore.goals().goal !== null, null, 'the goal picked is not the goal');
+            const picked = await g(() => __game.explore.goals());
+            if (picked.goal.kind !== card.kinds[1]) fail(`picked "${card.kinds[1]}", the goal is ${JSON.stringify(picked.goal)}`);
+            await until((k) => __game.line === `goal_${k}`, picked.goal.kind, `the cat did not say "goal_${picked.goal.kind}"`);
+            const led = await g(() => __game.explore.lead().leading);
+            if (!led || Math.hypot(led.x - picked.goal.x, led.z - picked.goal.z) > 0.01) fail(`the sparkles lead to ${JSON.stringify(led)}, not to the goal ${JSON.stringify(picked.goal)}`);
+            // a tap on the cat once her bubble is empty: the words of the goal, the whole trail
+            await page.waitForFunction(() => document.querySelector('#bubble').classList.contains('hidden') && !window.__game.speaking, null, { timeout: T(20000) }) /* clock: audio */
+              .catch(() => fail('the bubble of the goal was not hidden by its timer'));
+            const cat = await g((key) => {
+              const p = __game.cat.root.position, s = new __game.THREE.Vector3(p.x, p.y + __game.catTapY, p.z).project(__game.camera);
+              const x = (s.x * 0.5 + 0.5) * innerWidth, y = (-s.y * 0.5 + 0.5) * innerHeight, under = s.z < 1 ? document.elementFromPoint(x, y) : null;
+              return { x, y, under: under ? under.id || under.localName : 'nothing', n: window.__starts[key] ?? 0 };
+            }, picked.line);
+            if (cat.under !== 'c') fail(`the cat cannot be tapped at ${Math.round(cat.x)},${Math.round(cat.y)}: there is "${cat.under}"`);
+            await (touch ? page.touchscreen.tap(cat.x, cat.y) : page.mouse.click(cat.x, cat.y));
+            await page.waitForFunction(([k, n]) => (window.__starts[k] ?? 0) === n + 1, [picked.line, cat.n], { timeout: T(5000) }) /* clock: audio */
+              .catch(async () => fail(`a tap on the cat did not say "${picked.line}" (the line: ${await g(() => __game.line)})`));
+            if ((await g(() => __game.guide.state.show)) !== 'trail') fail('a tap on the cat did not show the whole trail to the goal');
+            console.log(`doze goals: after "explore_more" "explore_where" and a card of ${card.kinds.join(' and ')}; "${picked.goal.kind}" picked${picked.goal.point ? ' (a point)' : ''} - the sparkles to it, "${picked.line}", said again on a tap on the cat`);
+          } else console.log('doze goals: off (EXPLORE_GOALS)');
           // the hub: the forest's arch dozes, the cat speaks of the fairies, the sparkles to the fairies' arch
           await go('hub');
           const h1 = await g(() => ({ portals: __game.hub.portals().map((p) => p.world), dozing: __game.hub.dozing(), goal: __game.hub.goal(), fairy: __game.hub.portals()[0] }));

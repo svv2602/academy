@@ -5,7 +5,7 @@
  * but the last, none in the last world but the last.
  */
 import * as THREE from 'three';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../core/audio', () => ({ speaking: () => false }));
 import { defaultSave, worldState } from '../core/save';
 import { knowWorlds, knownWorlds, type ArtifactWorld } from './artifacts';
@@ -34,6 +34,9 @@ function game(id: string, glimmer: THREE.Vector3[] = []) {
 }
 
 describe('the cat after the final (src/game/explore-lead.ts)', () => {
+  // the words and the lead as they were before the two goals (tested below)
+  beforeEach(() => { EXPLORE_GOALS.on = false; });
+  afterEach(() => { EXPLORE_GOALS.on = true; });
   it('before the final: nothing; after it, too little explored: "explore_more" once, the sparkles to the nearest not found', () => {
     const h = game('a', [new THREE.Vector3(5, 0, 5)]);
     h.tick();
@@ -92,7 +95,7 @@ describe('the cat after the final (src/game/explore-lead.ts)', () => {
 });
 
 describe('the two goals after the final, while the arch dozes (EXPLORE_GOALS)', () => {
-  afterEach(() => { EXPLORE_GOALS.on = false; document.body.innerHTML = ''; });
+  afterEach(() => { EXPLORE_GOALS.on = true; document.body.innerHTML = ''; });
   const flush = () => new Promise((r) => setTimeout(r, 0));
   /** World "a" after its final: a secret's glimmer at (5, 5), the last cone of its set at (20, 0). */
   function after() {
@@ -105,7 +108,8 @@ describe('the two goals after the final, while the arch dozes (EXPLORE_GOALS)', 
     return { ...h, secret, cone, glimmer, item };
   }
 
-  it('off (till the cat\'s lines are recorded): no card, the sparkles to the nearest as before', async () => {
+  it('off: no card, the sparkles to the nearest as before', async () => {
+    EXPLORE_GOALS.on = false;
     const h = after();
     for (let i = 0; i < 5; i++) h.tick();
     await flush();
@@ -115,7 +119,6 @@ describe('the two goals after the final, while the arch dozes (EXPLORE_GOALS)', 
   });
 
   it('on: after "explore_more" two goals that bring a point; the one picked leads the sparkles, a tap on the cat says it again', async () => {
-    EXPLORE_GOALS.on = true;
     const h = after();
     h.tick(); h.tick();
     expect(h.lines).toEqual([EXPLORE_WORDS.more, 'explore_where']);
@@ -133,7 +136,6 @@ describe('the two goals after the final, while the arch dozes (EXPLORE_GOALS)', 
   });
 
   it('a goal got that brought a point: "explore_closer", then a new card; ✕ - the nearest again, no card till the next point', async () => {
-    EXPLORE_GOALS.on = true;
     const h = after();
     h.tick(); h.tick();
     document.getElementById('goal_0')!.click(); await flush();   // the secret
@@ -151,7 +153,6 @@ describe('the two goals after the final, while the arch dozes (EXPLORE_GOALS)', 
   });
 
   it('the half got: no card and no goal - the arch wakes', async () => {
-    EXPLORE_GOALS.on = true;
     const h = after();
     h.tick(); h.tick();
     document.getElementById('goal_0')!.click(); await flush();

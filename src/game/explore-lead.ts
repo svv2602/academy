@@ -28,9 +28,10 @@ const EVERY = 0.5;
 /**
  * The two goals after the final while the next arch dozes (./explore-goals.ts, the recommendation of 2026-12-02 taken by
  * the customer): after `explore_more` the cat offers two, the sparkles lead to the one picked, a tap on her says it
- * again, and a goal got that brought a point says `explore_closer`. Off until her six lines are recorded.
+ * again, and a goal got that brought a point says `explore_closer`. Her six lines recorded 2026-12-02 (the customer's
+ * word «по двум вопросам - да»); off - the cat as before.
  */
-export const EXPLORE_GOALS = { on: false };
+export const EXPLORE_GOALS = { on: true };
 /** s after a goal is got before the next card. */
 const NEXT_OFFER = 3;
 

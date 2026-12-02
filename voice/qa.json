@@ -9636,5 +9636,53 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "explore_where": {
+  "text": "Куди підемо далі?",
+  "heard": "Куди підемо далі?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "explore_closer": {
+  "text": "Арка стала ближче!",
+  "heard": "Арка стала ближе.",
+  "score": 0.97,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "goal_secret": {
+  "text": "Знайдімо таємне місце!",
+  "heard": "Знайдзіма таемнае месца!",
+  "score": 0.773,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "goal_piece": {
+  "text": "Знайдімо шматочок картини!",
+  "heard": "Знайдімо шматочок картини!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "goal_find": {
+  "text": "Пошукаймо ще одну знахідку!",
+  "heard": "Пошукаємо ще одну знахідку.",
+  "score": 0.962,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "goal_star": {
+  "text": "Пошукаймо загадкову зірку!",
+  "heard": "Пошукаймо загадкову зірку!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }
