@@ -15,6 +15,9 @@ import { choicesAt } from '../tasks/note';
 import { MOST, MOST_OF_ONE } from '../tasks/en_give';
 import { picturesAt as tellPictures } from '../tasks/tell';
 import { TELLS, type TellId } from '../../s2/tells';
+import { LETTER_WORDS, lettersAt } from '../tasks/en_letter';
+import { READ_3 } from '../tasks/en_word';
+import { TALK, answersAt, type TalkId } from '../tasks/en_talk';
 import { NOTES, PINK } from '../../s2/notes';
 import { NOTE_TEXTS, type NoteId } from '../../s2/strings-book';
 import type { WordId } from '../../s2/types';
@@ -380,6 +383,41 @@ const PLAY: Record<TaskType, (level: number, heard: Heard) => void | Promise<voi
     const pics = all(stage(), '.tell-pic');
     must(pics.length === tellPictures(level), `${pics.length} pictures on level ${level}`);
     must(text(accepted(pics)) === d.right, 'the accepted picture is not the one of the sign');
+  },
+  en_letter(level, heard) {
+    must(heard.prompts.length === 0 && heard.screens.length === 1 && heard.screens[0].key === 'q_en_letter', 'asked on the screen only');
+    const [frame, said] = heard.screens[0].en, word = said.replace(/^wb_w_/, '');
+    seen = word;
+    must(frame === 'wb_letter', 'the frame "What letter?"');
+    must((LETTER_WORDS as readonly string[]).includes(word), `${word} is not a word whose first letter sounds as written`);
+    const letters = all(stage(), '.letter-it');
+    must(letters.length === lettersAt(level), `${letters.length} letters on level ${level}`);
+    distinct(letters.map(text), 'letters');
+    must(text(accepted(letters)) === `${word[0].toUpperCase()}${word[0]}`, 'the accepted letter is not the first of the word');
+  },
+  en_word(level, heard) {
+    // levels 1-3 of the panel: read the word, find its picture of three (./en_word.test.ts plays the other modes)
+    must(heard.prompts.length === 0 && heard.screens.length === 1 && heard.screens[0].key === 'q_en_word_read', 'asked on the screen only');
+    must(heard.screens[0].en.join() === 'wb_read', 'the frame "Read the word!", never the word');
+    const word = text(stage().querySelector<HTMLElement>('.word-written')!);
+    seen = word;
+    must((READ_3 as readonly string[]).includes(word), `${word} is not a word of level 3 of reading`);
+    const pics = all(stage(), '.en-pic'), words = pics.map((p) => p.dataset.word as WordId);
+    must(pics.length === 3 && new Set(words.map(kindOf)).size === 1, 'three pictures of one kind');
+    distinct(words, 'pictures');
+    must(accepted(pics).dataset.word === word, 'the accepted picture is not the word written');
+  },
+  en_talk(level, heard) {
+    must(heard.prompts.length === 0 && heard.screens.length === 1 && heard.screens[0].key === 'q_en_talk', 'asked on the screen only');
+    const q = heard.screens[0].en[0], pairs = (Object.keys(TALK) as TalkId[]).filter((id) => TALK[id].q === q);
+    seen = `${q}; ${all(stage(), '.talk-card').map(text).join(' / ')}`;
+    must(pairs.length > 0 && pairs.every((id) => TALK[id].asker === 'pip' && TALK[id].level <= Math.max(1, level)), `${q} is no question of Pip on level ${level}`);
+    const cards = all(stage(), '.talk-card'), clips = cards.map((c) => c.dataset.clip!);
+    must(cards.length === answersAt(level), `${cards.length} answers on level ${level}`);
+    distinct(clips, 'answers');
+    must(all(stage(), '.talk-hear').length === cards.length, 'an answer without its button to hear it');
+    const right = accepted(cards).dataset.clip;
+    must(pairs.some((id) => TALK[id].right.clip === right), 'the accepted answer is not the right one of the question');
   },
   note(level, heard) {
     const paper = stage().querySelector<HTMLElement>('.note-paper')!, id = paper.dataset.note as NoteId, def = NOTES[id];

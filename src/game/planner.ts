@@ -79,6 +79,9 @@ export function sameness(s: TaskSpec): string {
     // Season 2, step 3: what is asked is the task, wherever its things lie
     case 'en_give': return `en_give:${s.body.parts.map((p) => `${p.n}${p.colour ?? ''}`).join('+')}${s.body.word}`;
     case 'tell': return `tell:${s.body.id}`;
+    case 'en_letter': return `en_letter:${s.body.word}`;
+    case 'en_word': return `en_word:${s.body.mode}:${s.body.word}`;
+    case 'en_talk': return `en_talk:${s.body.pair}`;
     // a type that is none of the above - a task of the pack of the logic tasks (LEARN-33): it is all it shows
     default: { const x = s as { type: string; body: unknown }; return `${x.type}:${JSON.stringify(x.body)}`; }
   }

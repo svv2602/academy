@@ -14,8 +14,9 @@ import { hintOf } from './flow';
 import './en_tap.css';
 
 
-function picture(w: WordId): HTMLElement {
-  const p = (PICTURE as Readonly<Record<string, Picture>>)[w], b = el('button', 'it big en-pic');
+/** The picture of a word: a button to choose (`.it big en-pic`), or a picture shown (`.en-pic`: a span). */
+export function picture(w: WordId, tag: 'button' | 'span' = 'button'): HTMLElement {
+  const p = (PICTURE as Readonly<Record<string, Picture>>)[w], b = el(tag, tag === 'button' ? 'it big en-pic' : 'en-pic');
   b.dataset.word = w;
   if (!p) throw new Error(`no picture of "${w}"`);
   if ('emoji' in p) b.textContent = p.emoji;

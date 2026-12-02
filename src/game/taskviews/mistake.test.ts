@@ -47,8 +47,9 @@ const TYPES = Object.keys(SKILL) as TaskType[];
 describe('after a mistake: "try again", then the whole line of its rung, then what the rung shows', () => {
   // a miss in "find the differences" and in the puzzle is no mistake: their hints come with time (taskviews/diff.ts, puzzle.ts)
   // "listen and touch" and the note have rungs of no line yet (R25): ./en_tap.test.ts and ./note.test.ts check their course;
-  // so do "give me what I ask" and "read it to the guest" of step 3: ./en_give.test.ts and ./tell.test.ts
-  type Hinted = Exclude<TaskType, 'pairs' | 'diff' | 'puzzle' | 'en_tap' | 'note' | 'en_give' | 'tell'>;
+  // so do the kinds of step 3, each in its own test: ./en_give.test.ts, ./tell.test.ts, ./en_letter.test.ts, ./en_word.test.ts,
+  // ./en_talk.test.ts
+  type Hinted = Exclude<TaskType, 'pairs' | 'diff' | 'puzzle' | 'en_tap' | 'note' | 'en_give' | 'tell' | 'en_letter' | 'en_word' | 'en_talk'>;
   /** The line of rung 1 (the way, said only) of each type on level 1, as HINTS.md has it. */
   const HINT: Record<Hinted, Key> = {
     count: 'h1_count', add: 'h1_add', sub: 'h1_sub', compare: 'h_compare', pattern: 'h_pattern',
