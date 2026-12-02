@@ -5434,13 +5434,15 @@ try {
             told.push('a tap on Pip says it again');
             // she comes to the place of the gift: found, a find of the world, Pip's word
             if (!(await gameUntil(() => !__game.speaking, null, 20))) fail('Pip\'s line again does not end');
-            const before = sum(JSON.parse(was.stash));
+            // counted right before the gift: the golden star gives its star dust into the stash too (./stardust.ts)
+            const stash0 = await g(() => ({ ...(__game.save.stash ?? {}) })), before = sum(stash0);
             await stand(t.at.x, t.at.z + 1);
             if (!(await gameUntil(() => __game.mystery.trail?.found === true, null, 15))) fail(`at ${t.place} the gift was not found`);
             if (!(await gameUntil(() => document.querySelector('#bubbleText').textContent.startsWith('You found it!'), null, 20))) fail(`found, Pip did not say "You found it!": ${JSON.stringify(await bubble())}`);
             const stash = await g(() => __game.save.stash ?? {});
-            if (sum(stash) !== before + 1) fail(`found, the stash ${JSON.stringify(stash)}, ${before} finds before`);
-            told.push(`found at ${t.place}: one find more, "You found it!"`);
+            const more = Object.keys(stash).filter((k) => (stash[k] ?? 0) !== (stash0[k] ?? 0));
+            if (sum(stash) !== before + 1 || more.length !== 1) fail(`found, the stash ${JSON.stringify(stash)}, before ${JSON.stringify(stash0)}`);
+            told.push(`found at ${t.place}: one find more (${more[0]}), "You found it!"`);
             if (!(await gameUntil(() => !__game.busy && !__game.speaking, null, 20))) fail('the scene of the gift does not end');
             // English off, another day: the first star of any colour, the cat names the place
             await g(() => { __game.save.english = false; __game.persist?.(); __game.mystery.day('2030-03-02'); });
