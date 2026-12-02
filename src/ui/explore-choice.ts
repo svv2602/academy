@@ -21,7 +21,17 @@ export const goalNow: { key: SpokenKey | null } = { key: null };
 /** Whether the card is up, and its goals: what the walkthrough reads (?debug). */
 export const choiceState: { open: boolean; kinds: GoalKind[] } = { open: false, kinds: [] };
 
-/** Shows the card of the goals `kinds`; resolves the index of the one picked, -1 on ✕. */
+/** Whether another card holds the place of the cards (a trade, the dare): the goals do not cover it. */
+export function cardsBusy(): boolean {
+  const r = document.getElementById('trade');
+  return !!r && !choiceState.open && !r.classList.contains('hidden') && r.childElementCount > 0;
+}
+
+let withdraw: (() => void) | null = null;
+/** Takes the card away with nothing picked (the screen is no longer the heroine's): `chooseGoal` resolves -2. */
+export function withdrawGoal(): void { withdraw?.(); }
+
+/** Shows the card of the goals `kinds`; resolves the index of the one picked, -1 on ✕, -2 if withdrawn. */
 export function chooseGoal(kinds: readonly GoalKind[]): Promise<number> {
   let root = document.getElementById('trade');
   if (!root) { root = make('div'); root.id = 'trade'; document.body.appendChild(root); }
@@ -34,7 +44,8 @@ export function chooseGoal(kinds: readonly GoalKind[]): Promise<number> {
   place.appendChild(box);
   Object.assign(choiceState, { open: true, kinds: [...kinds] });
   return new Promise((done) => {
-    const end = (i: number) => { place.className = 'hidden'; place.innerHTML = ''; Object.assign(choiceState, { open: false, kinds: [] }); done(i); };
+    const end = (i: number) => { withdraw = null; place.className = 'hidden'; place.innerHTML = ''; Object.assign(choiceState, { open: false, kinds: [] }); done(i); };
+    withdraw = () => end(-2);
     kinds.forEach((kind, i) => {
       const b = make('button', 'big tr-play');
       b.id = `goal_${i}`; b.dataset.kind = kind;

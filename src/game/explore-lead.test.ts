@@ -11,7 +11,7 @@ import { defaultSave, worldState } from '../core/save';
 import { knowWorlds, knownWorlds, type ArtifactWorld } from './artifacts';
 import { fillExplore } from './explore';
 import { EXPLORE_GOALS, EXPLORE_WORDS, installExploreLead } from './explore-lead';
-import { goalNow } from '../ui/explore-choice';
+import { goalNow, withdrawGoal } from '../ui/explore-choice';
 import type { Game } from './context';
 import { STRINGS, SPOKEN } from '../ui/strings';
 
@@ -95,7 +95,7 @@ describe('the cat after the final (src/game/explore-lead.ts)', () => {
 });
 
 describe('the two goals after the final, while the arch dozes (EXPLORE_GOALS)', () => {
-  afterEach(() => { EXPLORE_GOALS.on = true; document.body.innerHTML = ''; });
+  afterEach(() => { withdrawGoal(); EXPLORE_GOALS.on = true; document.body.innerHTML = ''; });
   const flush = () => new Promise((r) => setTimeout(r, 0));
   /** World "a" after its final: a secret's glimmer at (5, 5), the last cone of its set at (20, 0). */
   function after() {
@@ -150,6 +150,35 @@ describe('the two goals after the final, while the arch dozes (EXPLORE_GOALS)', 
     expect(h.lead.leading()).toMatchObject({ x: 20, z: 0 });      // the nearest not found, as before
     for (let i = 0; i < 6; i++) h.tick();
     expect(document.getElementById('exploreChoice')).toBeNull();
+  });
+
+  it('only on a calm screen: a book or a shop opened over the card takes it away with nothing picked; it comes back once calm', async () => {
+    const h = after();
+    h.tick();                                                   // "explore_more"
+    (h.g as { paused?: boolean }).paused = true;                // the book is open
+    h.tick(false); h.tick(false);
+    expect(document.getElementById('exploreChoice')).toBeNull();
+    (h.g as { paused?: boolean }).paused = false;
+    h.tick();
+    expect(document.getElementById('exploreChoice')).not.toBeNull();
+    (h.g as { paused?: boolean }).paused = true;                // opened over the card
+    h.tick(false); await flush();
+    expect(document.getElementById('exploreChoice')).toBeNull();
+    expect(h.lead.goals).toMatchObject({ open: false, goal: null, declined: false });
+    (h.g as { paused?: boolean }).paused = false;
+    for (let i = 0; i < 4; i++) h.tick();
+    expect(document.getElementById('exploreChoice')).not.toBeNull();
+  });
+
+  it('never over another card in the place of the cards (a trade, the dare)', () => {
+    const other = document.createElement('div'); other.id = 'trade'; other.innerHTML = '<div class="tr-card"></div>';
+    document.body.appendChild(other);
+    const h = after();
+    for (let i = 0; i < 4; i++) h.tick();
+    expect(document.getElementById('exploreChoice')).toBeNull();
+    other.className = 'hidden'; other.innerHTML = '';
+    h.tick();
+    expect(document.getElementById('exploreChoice')).not.toBeNull();
   });
 
   it('the half got: no card and no goal - the arch wakes', async () => {

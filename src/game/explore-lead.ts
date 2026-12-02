@@ -6,7 +6,8 @@ import { STAR_STEPS, exploreOf, fullyExplored, gatesArch, halfExplored, mysteryT
 import { setKindsOf } from './collections';
 import { twoGoals, type Goal, type GoalPlaces } from './explore-goals';
 import { setExploreRow } from '../ui/explore';
-import { chooseGoal, goalKey, goalNow } from '../ui/explore-choice';
+import { cardsBusy, chooseGoal, goalKey, goalNow, withdrawGoal } from '../ui/explore-choice';
+import { calmScreen } from './say-later';
 import { askOf, askStage, remindNow } from './potion-ask';
 import type { SpokenKey } from '../ui/strings';
 
@@ -90,7 +91,7 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
     };
   };
   const stillThere = (p: THREE.Vector3) => { const at = places(); return at.secrets.includes(p) || at.finds.some((f) => f.pos === p) || at.mysteries.includes(p); };
-  const goalStep = (dt: number) => {
+  const goalStep = (dt: number, calm: boolean) => {
     if (!now) return;
     if (goals.goal) {
       if (stillThere(goals.goal.pos)) return;
@@ -101,6 +102,8 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
       return;
     }
     if (goals.open || (wait -= dt) > 0) return;
+    // a calm moment, the place of the cards free (a trade or the dare is not covered)
+    if (!calm || cardsBusy()) return;
     if (goals.declined && now.got <= declinedAt) return;
     const two = twoGoals(g.hero.root.position, places());
     if (!two.length) return;
@@ -108,6 +111,7 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
     void g.speech.line('explore_where', 'hint', 6000);
     void chooseGoal(two.map((x) => x.kind)).then((i) => {
       goals.open = false;
+      if (i === -2) { wait = NEXT_OFFER; return; }   // withdrawn: offered again once the screen is calm
       if (i < 0) { goals.declined = true; declinedAt = now?.got ?? 0; return; }
       goals.goal = two[i]; gotAt = now?.got ?? 0;
       void g.speech.line(goalKey(two[i].kind), 'hint', 6000);
@@ -117,6 +121,9 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
     update(dt, canMove) {
       if (of !== g.worldId || (since += dt) >= EVERY) { since = 0; count(); }
       goalNow.key = api.goalLine();
+      // the card of the goals only on a screen that is the heroine's: a book, a shop, a task or a scene opened over it
+      // (or the arch woken) takes it away with nothing picked - it comes again at the next calm moment
+      if (goals.open && (!calmScreen(g, canMove) || !dozing())) withdrawGoal();
       const w = meta();
       if (!w || !now || !canMove || g.busy || !g.started() || speaking()) return;
       const f = g.ws.flags;
@@ -127,7 +134,7 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
       if (g.save.freeArches === true || !gatesArch(w) || !g.ws.final) return;
       if (!halfExplored(now)) {
         if (f[EXPLORE_WORDS.more] !== true) say(EXPLORE_WORDS.more);
-        else if (EXPLORE_GOALS.on) goalStep(dt);
+        else if (EXPLORE_GOALS.on) goalStep(dt, calmScreen(g, canMove));
       }
       // the half reached after the word that asked for it (reached before the final, the arch just wakes)
       else if (f[EXPLORE_WORDS.more] === true && f[EXPLORE_WORDS.half] !== true) say(EXPLORE_WORDS.half);
