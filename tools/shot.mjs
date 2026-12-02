@@ -5354,6 +5354,94 @@ try {
           }
         });
         console.log(`scroll: ${told.join('; ')}`);
+      // ---- Pip in the worlds 3-5 and his grandpa (Season 2, step 3, part B: WORLD-27, WORLD-28): with the pieces 1 and 2 of his
+      // map, his request in the sea (listen and touch, the bottle note, a big shell, things to give), its piece 3 and the
+      // meeting with his grandpa in its scene - met and stored, he beside Pip, the airship gone up; a tap on him: his
+      // question of en_talk, a star. Then the Sweet Land (the menu board) and the sky (its signpost at the crossing of the
+      // bridges): their pieces, the grandpa beside Pip in each, the map whole. Online only: the worlds 3-5 are downloaded
+      // as she plays and the offline walkthrough has none of them in its cache.
+      if (has('pip3')) {
+        const fail = (what) => { throw new Error(`pip3: ${what}`); };
+        const told = [];
+        if (networkOff) told.push('offline: the worlds 3-5 are not in the cache, played by the online walkthroughs');
+        else await holdAchDuring(async () => {
+          await g(() => { const s = __game.save; s.english = true; s.pip.met = true; s.pip.pieces = [1, 2]; delete s.pip.grandpa; delete s.pip.home; __game.persist?.(); });
+          const enter = async (id) => {
+            if ((await g((w) => __game.travel(w), id)) !== true) fail(`the change of world to "${id}" was refused`);
+            const free = await gameUntil((w) => { const x = __game; if (x.story?.active) x.story.skip?.(); if (x.flyoverPlayer?.active) x.flyoverPlayer.skip();
+              if (!document.querySelector('#fanfare').classList.contains('hidden')) document.querySelector('#fanfareOk')?.click();
+              return x.world === w && !x.transitioning && !x.story?.active && !x.flyoverPlayer?.active && !x.busy; }, id, 120);
+            if (!free) fail(`not in "${id}", free, after 120 s of game time`);
+          };
+          const panelOpen = () => g(() => !!document.querySelector('#task:not(.hidden) #taskStage > *'));
+          const panelKind = () => g(() => (/\bt-(?!stage\b)(\w+)/.exec(document.getElementById('taskStage').className) ?? [])[1] ?? '');
+          const ORDER = { sea: ['en_tap', 'note', 'en_go', 'en_give'], sweet: ['en_tap', 'tell', 'en_go', 'en_give'], sky: ['en_tap', 'signpost', 'en_go', 'en_count'] };
+          const PIECE = { sea: 3, sweet: 4, sky: 5 };
+          for (const world of ['sea', 'sweet', 'sky']) {
+            await enter(world);
+            if (!(await gameUntil(() => __game.pip().shown, null, 90))) fail(`${world}: Pip did not come to his place in 90 s of game time`);
+            const at = await g(() => __game.pip().place);
+            await g((p) => { __game.teleport(p.x + 1.6, p.z + 1.6); }, at);
+            await framesDrawn(2); await cameraRests(10);
+            if (world === 'sea') { await calm(); await shot('pip3-sea'); }
+            const stars0 = await g(() => __game.save.stars);
+            await g(() => __game.pip().start());
+            const kinds = [];
+            for (let n = 0; n < 4; n++) {
+              const step = await gameUntil(() => !!document.querySelector('#task:not(.hidden) #taskStage > *') || !!__game.pip().go || !!__game.signpost?.state?.(), null, 120);
+              if (!step) fail(`${world}: step ${n + 1} of his request did not come (after ${kinds.join(', ') || 'none'}; ${JSON.stringify(await g(() => ({ step: __game.pip().request, busy: __game.busy, line: __game.line })))})`);
+              if (await g(() => !!__game.pip().go)) {
+                kinds.push('en_go');
+                await g(() => __game.pip().solveGo());
+                if (!(await gameUntil(() => !__game.pip().go, null, 20))) fail(`${world}: his command did not end`);
+                continue;
+              }
+              if (await g(() => !!__game.signpost?.state?.())) {
+                kinds.push('signpost');
+                const sp = await g(() => __game.signpost.state());
+                if (sp.boards.length < 2 || !sp.boards.includes(sp.target)) fail(`${world}: the signpost of his request: ${JSON.stringify(sp)}`);
+                await g(() => __game.signpost.solve());
+                if (!(await gameUntil(() => !__game.signpost.state(), null, 20))) fail(`${world}: the signpost did not end`);
+                continue;
+              }
+              const kind = await panelKind();
+              kinds.push(kind);
+              if (kind !== ORDER[world][n]) break;
+              if (n === 1 || n === 3) { await calm(); await shot(`pip3-${world}-${kind}`); }
+              await g(() => __game.cheat());
+              await gameFor(() => document.querySelector('#task').classList.contains('hidden'), null, 30).catch(() => fail(`${world}: the panel of ${kind} did not close`));
+            }
+            if (kinds.join() !== ORDER[world].join()) fail(`${world}: his request came as ${kinds.join(', ')}, not ${ORDER[world].join(', ')}`);
+            if (!(await gameUntil(() => __game.pip().request === null && !__game.busy, null, 300))) fail(`${world}: his request did not end after its fourth task (${JSON.stringify(await g(() => ({ pip: __game.pip(), gp: __game.grandpa?.() })))})`);
+            const done = await g(() => ({ pieces: [...__game.save.pip.pieces], stars: __game.save.stars, gp: __game.grandpa(), met: __game.save.pip.grandpa?.met === true, stored: JSON.parse(localStorage.getItem('amw-save') || '{}').pip }));
+            if (!done.pieces.includes(PIECE[world]) || !done.stored?.pieces?.includes(PIECE[world])) fail(`${world}: the pieces are ${JSON.stringify(done.pieces)}, without ${PIECE[world]}`);
+            if (!done.met || done.stored?.grandpa?.met !== true) fail(`${world}: his grandpa is not met (stored ${JSON.stringify(done.stored?.grandpa)})`);
+            if (!(await gameUntil(() => __game.grandpa().shown, null, 30))) fail(`${world}: his grandpa does not stand beside Pip (${JSON.stringify(await g(() => __game.grandpa()))})`);
+            if (world !== 'sky' && !(await gameUntil(() => !__game.grandpa().airship, null, 20))) fail(`${world}: the airship did not go up after the meeting`);
+            if (world === 'sky' && !(await g(() => __game.grandpa().airship))) fail('sky: the airship is not moored by the castle island');
+            const gp = await g(() => __game.grandpa().place);
+            await g((p) => { __game.teleport(p.x + 2, p.z + 2); }, gp);
+            await framesDrawn(2); await cameraRests(10); await calm();
+            await shot(`pip3-${world}-grandpa`);
+            told.push(`${world}: ${kinds.join(', ')}; the piece ${PIECE[world]}, +${done.stars - stars0} stars; the grandpa ${world === 'sea' ? 'met in the scene of the piece, ' : ''}beside Pip, the airship ${world === 'sky' ? 'moored' : 'gone up'}`);
+            if (world === 'sea') {
+              // a tap on him: his hello and one of his questions (en_talk) - solved, a star
+              const s0 = await g(() => __game.save.stars);
+              await g(() => __game.grandpa().tap());
+              if (!(await gameUntil(() => !!document.querySelector('#task:not(.hidden) #taskStage > *'), null, 30))) fail('a tap on the grandpa opened no question');
+              if ((await panelKind()) !== 'en_talk') fail(`a tap on the grandpa: the panel is "${await panelKind()}", not en_talk`);
+              await calm(); await shot('pip3-grandpa-talk');
+              await g(() => __game.cheat());
+              await gameFor(() => document.querySelector('#task').classList.contains('hidden'), null, 30).catch(() => fail('his question did not close'));
+              if (!(await gameUntil((s) => __game.save.stars > s && !__game.busy, s0, 30))) fail('his question solved: no star');
+              told.push('a tap on him: his question (en_talk) solved, a star');
+            }
+          }
+          const whole = await g(() => [...__game.save.pip.pieces].sort().join());
+          if (whole !== '1,2,3,4,5') fail(`the map is not whole after the sky: ${whole}`);
+          told.push('the map whole');
+        });
+        console.log(`pip3: ${told.join('; ')}`);
       }
       // ---- the magic board in the hub (LEARN-32, src/game/trainer.ts, src/game/board-finds.ts, src/ui/trainer.ts) ----
       // A save whose fairy recipes lack a feather: the card shows three finds to earn, the feather first, with room to
