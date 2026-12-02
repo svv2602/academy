@@ -5119,6 +5119,94 @@ try {
         }
         console.log(`pip: ${told.join('; ')}`);
       }
+      // ---- the signpost in the forest (LEARN-40, src/game/signpost-world.ts): a post at SIGN_POST of the forest
+      // (src/worlds/forest/read-places.ts) leading to the big mushroom at level 4 - three boards, words only; the card of
+      // the boards near the post, read in its picture; she stands at a wrong place three times: the three rungs (the
+      // boards lit one after the other, the goal's board lit with "read once more", the sparkles to the place); she comes
+      // to the mushroom: solved, read recorded, the post and the card gone. Then a post closed with the cross: unsolved,
+      // nothing recorded. On a computer she walks to the place for real; a phone has no key to walk her by.
+      if (has('signpost')) {
+        const fail = (what) => { throw new Error(`signpost: ${what}`); };
+        const told = [];
+        const sp = (fn, ...a) => g(([fn, a]) => new Function('s', 'a', `return (${fn})(s, ...a)`)(__game.signpost, a), [fn.toString(), a]);
+        await holdAchDuring(async () => {
+          if ((await g(() => __game.travel('forest'))) !== true) fail('the change of world to the forest was refused');
+          if (!(await gameUntil(() => { const x = __game; if (x.story?.active) x.story.skip?.(); if (x.flyoverPlayer?.active) x.flyoverPlayer.skip();
+            return x.world === 'forest' && !x.transitioning && !x.story?.active && !x.flyoverPlayer?.active && !x.busy; }, null, 60))) fail('not in the forest, free, after 60 s of game time');
+          const post = await sp((s) => s.post);
+          const places = await g(() => Object.fromEntries(__game.signpost.places.map((p) => [p.id, p])));
+          const teleport = (at, look) => g(([a, b]) => { __game.teleport(a.x, a.z); const yaw = Math.atan2(-(b.x - a.x), -(b.z - a.z)); __game.cam.yaw = yaw; __game.hero.heading = yaw + Math.PI; __game.hero.root.rotation.y = yaw + Math.PI; }, [at, look]);
+          // she stands a step from the post, the post before her
+          await teleport({ x: post.x + 1.5, z: post.z + 1.5 }, post);
+          await framesDrawn(2); await cameraRests(10);
+          const read0 = await g(() => JSON.stringify(__game.save.skills.read ?? null));
+          if (!(await sp((s) => s.start(4, 'mushroom')))) fail('the post was not set (start(4, "mushroom") refused)');
+          if (!(await gameUntil(() => __game.signpost.state()?.card === true, null, 10))) fail(`near the post its card is not shown (${JSON.stringify(await sp((s) => s.state()))})`);
+          const s0 = await sp((s) => s.state());
+          if (s0.target !== 'mushroom' || s0.boards.length !== 3 || !s0.boards.includes('mushroom') || s0.pictures) fail(`the post at level 4: ${JSON.stringify(s0)}`);
+          const card = await g(() => [...document.querySelectorAll('#signCard [data-board]')].map((r) => r.dataset.board));
+          if (card.join() !== s0.boards.join()) fail(`the card says ${card.join(', ')}, the post ${s0.boards.join(', ')}`);
+          if (!(await gameUntil(() => __game.line === 'q_signpost', null, 10))) fail(`the cat did not ask (the line is ${await g(() => __game.line)})`);
+          await calm();
+          await shot('signpost');
+          const posts = await g(() => { const o = __game.scene.getObjectByName('signpost'); return o && { boards: o.children.filter((c) => c.type === 'Group').length, goal: !!o.getObjectByName('signpost-goal') }; });
+          if (!posts || posts.boards !== 3 || !posts.goal) fail(`the post in the scene: ${JSON.stringify(posts)}`);
+          // three times at a wrong place: each rung in its turn
+          const wrongId = s0.boards.find((b) => b !== 'mushroom');
+          const wrongAt = places[wrongId];
+          for (let rung = 1; rung <= 3; rung++) {
+            await teleport(wrongAt, post);
+            if (!(await gameUntil((r) => __game.signpost.state()?.rung === r && __game.signpost.state()?.phase === 'input', rung, 20))) fail(`standing at ${wrongId}: rung ${rung} did not come (${JSON.stringify(await sp((s) => s.state()))})`);
+            if (rung === 2 && !(await gameUntil(() => __game.line === 'h2_note', null, 10))) fail(`rung 2: the cat did not say h2_note (${await g(() => __game.line)})`);
+            // back to the post: the card shows the rung
+            await teleport({ x: post.x + 1.5, z: post.z + 1.5 }, post);
+            await framesDrawn(2);
+            if (rung === 1 && !(await gameUntil(() => (__game.signpost.state()?.lit.length ?? 0) === 1, null, 5))) fail(`rung 1: the card lights no board (${JSON.stringify(await sp((s) => s.state()))})`);
+            if (rung === 2) { const lit = (await sp((s) => s.state())).lit; if (lit.join() !== 'mushroom') fail(`rung 2: the card lights ${lit.join(', ') || 'nothing'}, not the goal's board`); }
+            if (rung === 3) {
+              const lead = await g(() => { const gl = __game.guide?.target ?? null; return gl && { x: gl.x, z: gl.z }; }).catch(() => null);
+              told.push(`rung 3: the sparkles ${lead ? `lead to ${lead.x.toFixed(1)}, ${lead.z.toFixed(1)}` : '(their goal not read)'}`);
+            }
+            await calm();
+            await shot(`signpost-hint${rung}`);
+          }
+          const m = places.mushroom;
+          if (!touch) {
+            await page.keyboard.down('KeyW');
+            const came = await g((to) => new Promise((r) => {
+              const t0 = __game.time, hp = __game.hero.root.position;
+              const f = () => { __game.cam.yaw = Math.atan2(-(to.x - hp.x), -(to.z - hp.z)); if (!__game.signpost.state()) r(true); else if (__game.time - t0 > 30) r(false); else requestAnimationFrame(f); };
+              f();
+            }), m).finally(() => page.keyboard.up('KeyW'));
+            if (!came) fail(`she walked to the mushroom at ${m.x}, ${m.z} and the post did not end (${JSON.stringify(await sp((s) => s.state()))})`);
+            told.push('walked to the mushroom for real (W held)');
+          } else {
+            await teleport({ x: m.x + 1, z: m.z + 1 }, m);
+            told.push('stood at the mushroom (a phone has no key to walk her by)');
+          }
+          if (!(await gameUntil(() => __game.signpost.last !== null, null, 20))) fail('the post did not end at the mushroom');
+          const r1 = await sp((s) => s.last), read1 = await g(() => __game.save.skills.read ?? null);
+          if (!r1.solved || r1.wrong !== 3) fail(`at the mushroom: ${JSON.stringify(r1)}, not solved with 3 mistakes`);
+          if (!read1 || JSON.stringify(read1) === read0) fail(`solved: the skill read is not recorded (${read0} -> ${JSON.stringify(read1)})`);
+          if (await g(() => !!__game.scene.getObjectByName('signpost') || !!document.getElementById('signCard'))) fail('solved: the post or its card is still there');
+          told.push(`level 4: boards ${s0.boards.join(', ')}, the card in their order, three rungs at ${wrongId}, solved at the mushroom with 3 mistakes, read recorded`);
+          // closed with the cross: unsolved, nothing recorded
+          await teleport({ x: post.x + 1.5, z: post.z + 1.5 }, post);
+          await framesDrawn(2);
+          const read2 = await g(() => JSON.stringify(__game.save.skills.read ?? null));
+          if (!(await sp((s) => s.start(3)))) fail('the second post was not set');
+          const s3 = await sp((s) => s.state());
+          if (s3.boards.length !== 2 || !s3.pictures) fail(`the post at level 3: ${JSON.stringify(s3)}`);
+          await calm();
+          await tapOn('#answersClose').catch((e) => fail(`its cross cannot be pressed: ${why(e)}`));
+          if (!(await gameUntil(() => __game.signpost.last !== null, null, 10))) fail('closed with the cross, the post did not end');
+          const r2 = await sp((s) => s.last), read3 = await g(() => JSON.stringify(__game.save.skills.read ?? null));
+          if (r2.solved || r2.wrong !== 0 || read3 !== read2) fail(`closed: ${JSON.stringify(r2)}, read ${read2} -> ${read3}`);
+          if (!(await gameUntil(() => !__game.busy && document.getElementById('answersClose').classList.contains('hidden'), null, 10))) fail('closed: the cross is still shown or the controls held');
+          told.push(`level 3: two boards with pictures (${s3.boards.join(', ')}), closed with the cross: unsolved, nothing recorded`);
+        });
+        console.log(`signpost: ${told.join('; ')}`);
+      }
       // ---- the magic board in the hub (LEARN-32, src/game/trainer.ts, src/game/board-finds.ts, src/ui/trainer.ts) ----
       // A save whose fairy recipes lack a feather: the card shows three finds to earn, the feather first, with room to
       // spare (24 px) in every size; addition picked - the dots over the task; its four tasks solved - the card of the

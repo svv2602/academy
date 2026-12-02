@@ -222,6 +222,7 @@ export function signpostDebug(g: Game, scope: WorldScope, post: { readonly x: nu
   const now = () => standing.get(g);
   return {
     post: { x: post.x, z: post.z },
+    get places() { return (g.world.readPlaces ?? []).map((p) => ({ id: p.id, x: p.x, z: p.z, r: p.r ?? null })); },
     start(level = 3, id?: string): boolean {
       const places = g.world.readPlaces ?? [];
       const place = id ? places.find((p) => p.id === id) : pickSignTarget(places, post, g.rng);
@@ -236,7 +237,6 @@ export function signpostDebug(g: Game, scope: WorldScope, post: { readonly x: nu
       return {
         target: s.show.target.id, boards: s.show.boards.map((p) => p.id), pictures: s.show.pictures,
         card: !s.card.classList.contains('hidden'), lit: [...s.card.querySelectorAll<HTMLElement>('[data-lit="1"]')].map((r) => r.dataset.board),
-        places: (g.world.readPlaces ?? []).map((p) => ({ id: p.id, x: p.x, z: p.z, r: p.r ?? null })),
         ...s.show.state(),
       };
     },
