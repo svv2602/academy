@@ -16,14 +16,17 @@
 //      good - after its one reload the message of a failed load with "try again" (Ukrainian, Russian after RU), measured
 //      in all four sizes; the block lifted, "try again" brings "Play".
 // Both screens are measured in the two phone sizes (844x390 and 390x844): nothing scrolls, the panel and every button
-// are inside the window, buttons are at least 44x44 and do not overlap. Pictures: <outDir>/failure-<screen>-<size>.png.
+// are inside the window, buttons are at least 44x44 and do not overlap, every label is inside its button and no text lies
+// over a button not its own (tools/layout-text.mjs). Pictures: <outDir>/failure-<screen>-<size>.png.
 // Both run in contexts of their own without the service worker, so that no cache stands in for a blocked request.
-// Environment: E2E_GL=gl|swiftshader (as tools/shot.mjs), E2E_SLOW=<n> (multiplier for the waits).
+// Environment: E2E_GL=gl|swiftshader (as tools/shot.mjs), E2E_SLOW=<n> (multiplier for the waits), E2E_FONT (as
+// tools/shot.mjs: the font the screens are measured with).
 // Exit code: 0 — passed; 1 — a check failed (every failure is printed as "failures: …"); 2 — bad arguments.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
-import { chromePath, GL_ARGS } from './chrome.mjs';
+import { chromePath, fontLine, fontOf, GL_ARGS, useFont } from './chrome.mjs';
+import { textOverButtons } from './layout-text.mjs';
 import { startSave } from './e2e-saves.mjs';
 
 const [url, out = 'shots-e2e'] = process.argv.slice(2);
@@ -51,6 +54,9 @@ const TEXT = {
   retry: { uk: 'Спробувати ще раз', ru: 'Попробовать ещё раз' },
 };
 
+let font;
+try { font = fontOf(); } catch (e) { usage(e.message); }
+console.log(`[failures] ${fontLine(font)}`);
 const problems = [];
 const fail = (msg) => { problems.push(msg); console.error(`failures: ${msg}`); };
 mkdirSync(out, { recursive: true });
@@ -59,6 +65,7 @@ const own = (u) => { try { const x = new URL(u); return x.protocol === 'data:' |
 async function context(browser) {
   const ctx = await browser.newContext({ viewport: SIZES.mobile, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
   await ctx.route((u) => !own(u.href), (route) => route.abort());   // nothing leaves for the internet
+  await useFont(ctx, font);
   return ctx;
 }
 const launch = (extra = []) => chromium.launch({
@@ -106,6 +113,7 @@ async function layout(page, screen, size) {
     }
     return out;
   }, MIN_BUTTON);
+  found.push(...await page.evaluate(textOverButtons, { root: '#start' }));
   for (const f of found) fail(`layout: ${size} ${screen}: ${f}`);
   await page.screenshot({ path: join(out, `failure-${screen}-${size}.png`) });
 }

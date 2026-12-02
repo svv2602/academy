@@ -20,7 +20,7 @@ import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, 
 import { createServer } from 'node:net';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { awakeCommand } from './chrome.mjs';
+import { awakeCommand, fontLine, fontOf } from './chrome.mjs';
 import { sourceCommit as commitOf } from './commit.mjs';
 import { checkDistSize, sizeSummary } from './dist-size.mjs';
 import { splitRequested } from './models-split.mjs';
@@ -138,6 +138,10 @@ Environment (passed on to tools/shot.mjs unchanged):
   Q=<0|1|2>               fixed graphics tier; default: the game picks and lowers it itself
   E2E_GL=gl|swiftshader   gl (default): real GPU; swiftshader: software rendering, for machines without a GPU
   CHROME=<path>           the browser to start; default: the Chrome of this platform (tools/chrome.mjs)
+  E2E_FONT=<none|path>    the font every text is drawn with while the layout is measured (tools/chrome.mjs): none
+                          (default) - the machine's own; the path of a font file (.ttf, .otf, .woff, .woff2) - every
+                          weight from it; the path of a folder - its upright .ttf / .otf files, each for its own weight
+                          (the runner's DejaVu Sans regular and bold on a Mac: the layout the runner measures)
   E2E_SLOW=<n>            multiplier for the scenario timeouts and pauses (default 1)
   E2E_STUCK_MS=<ms>       how long one quest may take before it is reported as stuck (default 240000)
   E2E_LEVEL=<1..5>        the level fixed for every skill, in every size, each within its own levels (default:
@@ -182,6 +186,8 @@ const muted = (mode) => (process.env.E2E_MUTE ? process.env.E2E_MUTE === '1' : M
 // E2E_NET in the environment overrides the network of every size the same way (a trial of one piece, try.yml).
 if (!['', 'net', 'offline'].includes(process.env.E2E_NET ?? '')) { console.error(`[e2e] bad E2E_NET "${process.env.E2E_NET}": expected net or offline`); process.exit(2); }
 const offline = (mode) => (process.env.E2E_NET ? process.env.E2E_NET === 'offline' : OFFLINE_MODES.includes(mode));
+// The font the layout is measured with (tools/chrome.mjs): a value it does not know stops the run here, not in a walkthrough.
+try { console.log(`[e2e] ${fontLine(fontOf())}`); } catch (e) { console.error(`[e2e] ${e.message}`); process.exit(2); }
 // The step "worlds" is played unless it is switched off: in CI the probe world has a job of its own (ARCH-16), and the
 // walkthrough jobs must not play it a second time. Anything but 0 or 1 is a mistake, not a silent "off".
 if (!['', '0', '1'].includes(process.env.E2E_WORLDS ?? '')) { console.error(`[e2e] bad E2E_WORLDS "${process.env.E2E_WORLDS}": expected 0 or 1`); process.exit(2); }

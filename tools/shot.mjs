@@ -33,6 +33,9 @@
 // Environment:
 //   Q=<0|1|2>               fixed graphics tier (?q=…); default: the game picks and lowers it itself
 //   E2E_GL=gl|swiftshader   gl (default): real GPU; swiftshader: software rendering, for machines without a GPU
+//   E2E_FONT=none|<path>    the font every text is drawn with while the layout is measured (tools/chrome.mjs): none
+//                           (default) - the machine's own; a font file - for every weight; a folder - its upright
+//                           .ttf / .otf files, each for its own weight
 //   E2E_SLOW=<n>            multiplier for the scenario timeouts and pauses (default 1)
 //   E2E_STUCK_MS=<ms>       how long one quest may take before it is reported as stuck (default 240000)
 //   E2E_LEVEL=<1..5>        fix the level of every skill (the parents' setting, save.fixed) for the whole run, each
@@ -71,7 +74,8 @@
 //                           group's friends and its blocks are played; the checks at the end count only what was played.
 //                           Pictures are named <outDir>/<size>-<group>-<screen>.png. Default: the whole world
 import { chromium } from 'playwright-core';
-import { chromePath, GL_ARGS } from './chrome.mjs';
+import { chromePath, fontLine, fontOf, GL_ARGS, useFont } from './chrome.mjs';
+import { textOverButtons } from './layout-text.mjs';
 import { sameCommit } from './commit.mjs';
 import { gameWaits } from './game-wait.mjs';
 import { createHash } from 'crypto';
@@ -115,6 +119,9 @@ const voiceOut = process.env.E2E_VOICE_OUT || '';
 /** What the start watchdog of index.html did in the walkthrough's tab: { log, ran, load } or { log: [], error }. */
 let watchdog = null;
 const commit = process.env.E2E_COMMIT || '';
+let font;
+try { font = fontOf(); } catch (e) { usage(e.message); }
+console.log(fontLine(font));
 const offlineMark = process.env.E2E_OFFLINE_MARK || '';
 if (offlineMark && !/^\/[\w./-]+$/.test(offlineMark)) usage(`bad E2E_OFFLINE_MARK="${offlineMark}": expected a path of the server, like /offline-mark`);
 const worldId = process.env.E2E_WORLD || '';
@@ -239,6 +246,7 @@ try {
   const viewport = { width: size.width, height: size.height };
   const ctxOptions = touch ? { viewport, deviceScaleFactor: 2, hasTouch: true, isMobile: true } : { viewport };
   const ctx = await browser.newContext(ctxOptions);
+  await useFont(ctx, font);
   // What Chrome actually draws with: E2E_GL=gl must be the machine's GPU. Some flags (e.g. --use-gl=egl) fall back to
   // SwiftShader silently; the line makes such a fallback visible at the top of the log.
   {
@@ -1000,6 +1008,8 @@ try {
       return out;
     }, [MIN_BUTTON, [...ENTRANCES], force]);
     if (found === null) return false;
+    // 5 and 6: the text as drawn - a label inside its button, no text over a button not its own (tools/layout-text.mjs)
+    found.push(...await g(textOverButtons, {}));
     for (const f of found) errors.push(`layout: ${mode} ${screen}: ${f}`);
     return true;
   };
@@ -1075,6 +1085,7 @@ try {
     // A context of its own: its save and its service worker never reach the walkthrough. Its page must not report errors either.
     if (has('no-debug')) {
       const plain = await browser.newContext(ctxOptions);
+      await useFont(plain, font);
       try {
         await plain.route((u) => !own(u.href), (route) => route.abort());
         const p = await plain.newPage();
@@ -4982,6 +4993,7 @@ try {
             browser2 = await chromium.launch(launchOptions);
             // without a service worker: every request of the page is the page's own, and the route refuses it
             const ctx2 = await browser2.newContext({ ...ctxOptions, serviceWorkers: 'block' });
+            await useFont(ctx2, font);
             await ctx2.route((u) => !own(u.href), (route) => route.abort());
             await ctx2.route((u) => /\/models\/pip\//.test(u.pathname), (route) => { refused.push(route.request().url()); return route.abort(); });
             await ctx2.addInitScript((save) => {
