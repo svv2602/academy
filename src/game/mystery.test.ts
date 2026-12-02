@@ -338,6 +338,51 @@ describe('the stars in the world (src/game/mystery-stars.ts)', () => {
     expect(h.lines.filter((k) => k === 'mystery_day')).toHaveLength(2);
   });
 
+  it('the line of the day waits for a quiet moment: turned away it would be lost, so the day is not told until it is said', () => {
+    mysteryHold.day = '2026-11-20';
+    const h = host();
+    let quiet = false;
+    const m = createMystery(h.g, geo, h.stage, Date.now, () => quiet);
+    // the cat speaks (a talk, the words after a task): free to move, the stars wait, the line is not asked for
+    m.update(0, true); m.update(1, true);
+    expect(h.lines).not.toContain('mystery_day');
+    expect(mysteryOf(h.g.ws, '2026-11-20').told).toBeFalsy();
+    expect(h.g.persist).not.toHaveBeenCalled();
+    // the stars are there all the same, and can be opened
+    expect(m.unsolved()).toHaveLength(MYSTERY_COUNT);
+    // the next quiet moment of the day: said, once, and the day is told and stored
+    quiet = true;
+    m.update(2, true); m.update(3, true);
+    expect(h.lines.filter((k) => k === 'mystery_day')).toHaveLength(1);
+    expect(mysteryOf(h.g.ws, '2026-11-20').told).toBe(true);
+    expect(h.g.persist).toHaveBeenCalledTimes(1);
+    // a quiet moment is not enough while she cannot move (a scene): the next day waits for both
+    mysteryHold.day = '2026-11-21';
+    m.update(4, false);
+    expect(h.lines.filter((k) => k === 'mystery_day')).toHaveLength(1);
+    quiet = false; m.update(5, true);
+    expect(h.lines.filter((k) => k === 'mystery_day')).toHaveLength(1);
+    quiet = true; m.update(6, true);
+    expect(h.lines.filter((k) => k === 'mystery_day')).toHaveLength(2);
+  });
+
+  it('by default the quiet moment is the planner\'s own: nothing sounds and a hint may start (src/core/voice.ts)', async () => {
+    const voice = await import('../core/voice');
+    expect([voice.speaking(), voice.willSay('hint')]).toEqual([false, true]);      // silence, no task open: the tests above
+    voice.beginTask();
+    try {
+      mysteryHold.day = '2026-11-22';
+      const h = host(), m = createMystery(h.g, geo, h.stage);
+      m.update(0, true);
+      expect([voice.willSay('hint'), h.lines.includes('mystery_day'), !!mysteryOf(h.g.ws, '2026-11-22').told]).toEqual([false, false, false]);
+      voice.endTask();
+      m.update(1, true);
+      expect([h.lines.includes('mystery_day'), mysteryOf(h.g.ws, '2026-11-22').told]).toEqual([true, true]);
+    } finally { voice.endTask(); }
+    const source = (await import('./mystery-stars.ts?raw')).default as string;
+    expect(source).toContain("quiet: () => boolean = () => !speaking() && willSay('hint')");
+  });
+
   it('each star glows its own colour: the instance colour multiplies the glow, under the define three.js gives the fragment', () => {
     mysteryHold.day = '2026-11-20';
     const h = host(), m = createMystery(h.g, geo, h.stage);

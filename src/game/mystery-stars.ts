@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { speaking, willSay } from '../core/voice';
 import { recordTask, levelFor } from './skills';
 import { typeOf } from './tasks';
 import { SKILL, answerOf } from './taskviews/panel';
@@ -61,9 +62,11 @@ function starMaterial() {
 
 /**
  * The stars of the world `g.world` (none if it names no places, or while the lever holds them). `geo`: the star of the
- * shared load; `stage`: a stage of this entry into the world (src/game/context.ts `createStage`); `now`: the clock.
+ * shared load; `stage`: a stage of this entry into the world (src/game/context.ts `createStage`); `now`: the clock;
+ * `quiet`: can the cat say a hint now - nothing sounds and the planner would let one start (src/core/voice.ts).
  */
-export function createMystery(g: MysteryHost, geo: THREE.BufferGeometry | null, stage: () => Stage, now: () => number = Date.now): MysteryInWorld {
+export function createMystery(g: MysteryHost, geo: THREE.BufferGeometry | null, stage: () => Stage, now: () => number = Date.now,
+  quiet: () => boolean = () => !speaking() && willSay('hint')): MysteryInWorld {
   const def = g.world.mystery;
   const day = () => mysteryHold.day ?? dayKey(new Date(now()));
   const spots: Spot[] = [], unsolvedPos: THREE.Vector3[] = [];
@@ -168,9 +171,12 @@ export function createMystery(g: MysteryHost, geo: THREE.BufferGeometry | null, 
         mesh!.setMatrixAt(i, m4.compose(s.pos, q.setFromAxisAngle(up, time * 1.2 + i), sv.setScalar(SCALE * (1 + 0.08 * Math.sin(time * 4 + i)))));
       });
       mesh.instanceMatrix.needsUpdate = true;
-      // the line of the day: once a day per world, the first time she is free to move while some star waits
+      // the line of the day: once a day per world, the first time she is free to move while some star waits - and the
+      // cat can say it. The line is a hint: the planner turns away one that comes while another line sounds or a task
+      // is open, and a day marked as told then would never hear of its stars (seen in the whole session of the
+      // walkthrough, 2026-12-02). So the day is told only when the line starts; until then it waits for a quiet moment.
       const state = mysteryOf(g.ws, shownDay);
-      if (canMove && !state.told && unsolvedPos.length) { state.told = true; g.persist(); void g.speech.line('mystery_day', 'hint', 4000); }
+      if (canMove && !state.told && unsolvedPos.length && quiet()) { state.told = true; g.persist(); void g.speech.line('mystery_day', 'hint', 4000); }
     },
     dispose: () => {
       gone = true;
