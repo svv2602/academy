@@ -170,6 +170,24 @@ describe('the two goals after the final, while the arch dozes (EXPLORE_GOALS)', 
     expect(document.getElementById('exploreChoice')).not.toBeNull();
   });
 
+  it('never over the action button; a button she may press that comes under it (an action, a potion) takes it away', async () => {
+    const act = document.createElement('button'); act.id = 'btnAct'; act.textContent = 'Говорити';
+    const row = document.createElement('div'); row.id = 'supplies';
+    document.body.append(act, row);
+    const h = after();
+    for (let i = 0; i < 4; i++) h.tick();
+    expect(document.getElementById('exploreChoice')).toBeNull();     // the action button is shown
+    act.classList.add('hidden');
+    h.tick();
+    expect(document.getElementById('exploreChoice')).not.toBeNull();
+    row.innerHTML = '<button class="sup on" data-id="glow"><b>1</b></button>';   // a potion comes into the row
+    h.tick(); await flush();
+    expect(document.getElementById('exploreChoice')).toBeNull();
+    expect(h.lead.goals).toMatchObject({ open: false, goal: null, declined: false });
+    for (let i = 0; i < 4; i++) h.tick();
+    expect(document.getElementById('exploreChoice')).not.toBeNull();  // back, the row as it is now
+  });
+
   it('never over another card in the place of the cards (a trade, the dare)', () => {
     const other = document.createElement('div'); other.id = 'trade'; other.innerHTML = '<div class="tr-card"></div>';
     document.body.appendChild(other);

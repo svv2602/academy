@@ -6,7 +6,7 @@ import { STAR_STEPS, exploreOf, fullyExplored, gatesArch, halfExplored, mysteryT
 import { setKindsOf } from './collections';
 import { twoGoals, type Goal, type GoalPlaces } from './explore-goals';
 import { setExploreRow } from '../ui/explore';
-import { cardsBusy, chooseGoal, goalKey, goalNow, withdrawGoal } from '../ui/explore-choice';
+import { actionShown, actionsNow, cardsBusy, chooseGoal, goalKey, goalNow, withdrawGoal } from '../ui/explore-choice';
 import { calmScreen } from './say-later';
 import { askOf, askStage, remindNow } from './potion-ask';
 import type { SpokenKey } from '../ui/strings';
@@ -78,7 +78,7 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
   const near = new THREE.Vector3();
   // ---- the two goals (EXPLORE_GOALS) ----
   const goals: ExploreLead['goals'] = { open: false, goal: null, declined: false };
-  let gotAt = 0, declinedAt = -1, wait = 0;
+  let gotAt = 0, declinedAt = -1, wait = 0, actionsAt = '';
   /** What there is to go to in the world played now. */
   const places = (): GoalPlaces<THREE.Vector3> => {
     const out = g.collect.unfound(), w = meta(), total = mysteryTotalOf(g.ws);
@@ -103,11 +103,11 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
     }
     if (goals.open || (wait -= dt) > 0) return;
     // a calm moment, the place of the cards free (a trade or the dare is not covered)
-    if (!calm || cardsBusy()) return;
+    if (!calm || cardsBusy() || actionShown()) return;
     if (goals.declined && now.got <= declinedAt) return;
     const two = twoGoals(g.hero.root.position, places());
     if (!two.length) return;
-    goals.open = true; goals.declined = false;
+    goals.open = true; goals.declined = false; actionsAt = actionsNow();
     void g.speech.line('explore_where', 'hint', 6000);
     void chooseGoal(two.map((x) => x.kind)).then((i) => {
       goals.open = false;
@@ -123,7 +123,7 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
       goalNow.key = api.goalLine();
       // the card of the goals only on a screen that is the heroine's: a book, a shop, a task or a scene opened over it
       // (or the arch woken) takes it away with nothing picked - it comes again at the next calm moment
-      if (goals.open && (!calmScreen(g, canMove) || !dozing())) withdrawGoal();
+      if (goals.open && (!calmScreen(g, canMove) || !dozing() || actionsNow() !== actionsAt)) withdrawGoal();
       const w = meta();
       if (!w || !now || !canMove || g.busy || !g.started() || speaking()) return;
       const f = g.ws.flags;

@@ -27,6 +27,20 @@ export function cardsBusy(): boolean {
   return !!r && !choiceState.open && !r.classList.contains('hidden') && r.childElementCount > 0;
 }
 
+/**
+ * The buttons she may want to press now, as one text: the action button when shown (talk, take, potion's place...)
+ * and the row of the potions (each one's kind, count and state - not the time left of one drunk). The card covers the
+ * bottom of the screen where they are: it does not come while the action button is shown, and goes once this changes.
+ */
+export function actionsNow(): string {
+  const act = document.getElementById('btnAct');
+  const shown = !!act && !act.classList.contains('hidden');
+  const sups = [...document.querySelectorAll<HTMLElement>('#supplies:not(.hidden) .sup')].map((b) => `${b.dataset.id}:${b.className}:${b.textContent}`);
+  return `${shown ? `act:${act!.textContent}` : ''}|${sups.join(' ')}`;
+}
+/** Whether the action button is on the screen. */
+export const actionShown = (): boolean => actionsNow().startsWith('act:');
+
 let withdraw: (() => void) | null = null;
 /** Takes the card away with nothing picked (the screen is no longer the heroine's): `chooseGoal` resolves -2. */
 export function withdrawGoal(): void { withdraw?.(); }
