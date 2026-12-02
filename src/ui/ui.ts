@@ -302,10 +302,12 @@ export function initBook(save: Save, book: BookInfo, on: {
   };
   // The free hints and the helpers of a task taken in the last seven days (src/game/helpers.ts): the parents see how
   // often she leans on them. Under the version, in the corner it stands in: a line of the section's own would push it past a phone's window.
-  const helpsLine = () => {
+  const helpsWords = () => {
     const n = helpsOfWeek(save);
-    return `<div id="pHelps" title="${[t('p_hint'), ...HELPER_IDS.map((id) => t(`supn_${id}` as Key))].join(', ')}">${t('p_helps')}: 💡 ${n[HINT]} · ${HELPER_IDS.map((id) => `${SUPPLY_LOOK[id].icon} ${n[id]}`).join(' · ')}${packLine()}</div>`;
+    return `${t('p_helps')}: 💡 ${n[HINT]} · ${HELPER_IDS.map((id) => `${SUPPLY_LOOK[id].icon} ${n[id]}`).join(' · ')}`;
   };
+  const helpsTitle = () => [t('p_hint'), ...HELPER_IDS.map((id) => t(`supn_${id}` as Key))].join(', ');
+  const helpsLine = () => `<div id="pHelps" title="${helpsTitle()}">${helpsWords()}${packLine()}</div>`;
   // The minutes of the last seven days (R33), today last; for the grown-ups only, nothing of it reaches the child.
   // A week without play says its sum too ("0 min"), not a sentence: the sentence took a second line on a phone, in
   // Russian in every font, and the section of a phone has no line to spare (2026-12-02).
@@ -330,29 +332,52 @@ export function initBook(save: Save, book: BookInfo, on: {
   // the width of the words in the font of the device. Only in the section's first view, and only where a new version
   // can be asked for at all (no service worker on the development server - no button).
   const dropUpdateButton = () => { document.getElementById('pUpd')?.remove(); $('pTitle').classList.remove('upd'); };
+  // (Without service workers nothing can be asked for, but the button stays: on a phone held upright its view is
+  // where the version and the state of the logic tasks are read - the first view has no room for them there.)
   const updateButton = () => {
     dropUpdateButton();
-    if (!updateInfo?.can) return;
     const b = document.createElement('button');
     b.id = 'pUpd'; b.textContent = '↻'; b.title = t('p_upd_title'); b.setAttribute('aria-label', t('p_upd_title'));
-    b.dataset.due = updateWords(updateInfo).due ? '1' : '0';
-    b.addEventListener('click', () => { renderUpdate(); void updateDo?.check(); });
+    b.dataset.due = updateInfo?.can && updateWords(updateInfo).due ? '1' : '0';
+    b.addEventListener('click', () => { renderUpdate(); if (updateInfo?.can) void updateDo?.check(); });
     $('pTitle').appendChild(b);
     $('pTitle').classList.add('upd');
   };
   // another view took the section's place: the button of the first view goes with it
-  new MutationObserver(() => { if (!$('pBody').querySelector(':scope > .pskills')) dropUpdateButton(); }).observe($('pBody'), { childList: true });
+  new MutationObserver(() => { if (!$('pBody').querySelector(':scope > .pskills')) { dropUpdateButton(); dropLowButtons(); } }).observe($('pBody'), { childList: true });
+  // "Subjects" and "reset" once more, in the row of "close" - where a phone held upright shows them, one row the
+  // browser lays out: [subjects][close][reset] (style.css; every other layout shows the two of the section itself).
+  // The lower part of that phone's section stood on places given in pixels - "subjects" in a corner of the card, the
+  // version in the other, over the row of buttons - and text lay over text in every font (2026-12-02).
+  const closeRow = $('parentsClose').parentElement!;
+  const dropLowButtons = () => { closeRow.querySelectorAll('.plow').forEach((b) => b.remove()); closeRow.classList.remove('low', 'armed'); };
+  const lowButtons = () => {
+    dropLowButtons();
+    const make = (id: string, cls: string, key: Key) => { const b = document.createElement('button'); b.id = id; b.className = `plow ${cls}`; b.textContent = t(key); return b; };
+    const subj = make('pSubjLow', 'psubjbtn', 'p2_subj' as Key), reset = make('pResetLow', 'presetbtn', 'p_reset');
+    closeRow.insertBefore(subj, $('parentsClose')); closeRow.appendChild(reset); closeRow.classList.add('low');
+    subj.addEventListener('click', renderSubjects);
+    return reset;
+  };
   // The view "update": the version, what the game knows of a new one and when it last asked, one button - "check" or,
   // when a new version can be switched on, "update now" (the game stored first) - and the line of diagnosis.
+  // Its first line is the build - the day, the commit, whether the logic tasks are on the device: on a phone held
+  // upright this is where they are read (the corner of the first view lay over its buttons there, 2026-12-02).
   const renderUpdate = () => {
     const i = updateInfo;
-    if (!i) return;
+    const head = `<p class="pupd-ver"><b>${t('p_upd_title')}</b> · ${t('p_version')}: <span id="pUpdBuilt">${__BUILD_DATE__}</span> · <span id="pUpdCommit">${__BUILD_COMMIT__}</span>${packLine().replace('id="pPack"', 'id="pUpdPack"')}</p>`;
+    const foot = (note: string) => `<div class="pcfoot">${note}<button id="pUpdBack">${t('p_code_back')}</button></div>`;
+    if (!i?.can) {
+      $('pBody').innerHTML = `<div class="pupdv">${head}${foot('')}</div>`;
+      $('pUpdBack').addEventListener('click', renderParents);
+      return;
+    }
     const w = updateWords(i);
-    $('pBody').innerHTML = `<div class="pupdv"><p class="pupd-ver"><b>${t('p_upd_title')}</b> · ${t('p_version')}: ${__BUILD_DATE__} · ${__BUILD_COMMIT__}</p>
+    $('pBody').innerHTML = `<div class="pupdv">${head}
       <p id="pUpdSay" data-state="${i.state}" data-result="${i.last?.result ?? ''}" data-checking="${i.checking ? 1 : 0}">${w.say}</p>
       <button id="pUpdDo" data-action="${w.action}"${w.enabled ? '' : ' disabled'}>${w.label}</button>
       <p id="pUpdDiag" class="pnote">${updateDiag(i, __BUILD_COMMIT__).join('<br>')}</p>
-      <div class="pcfoot"><p class="pnote">${t('p_upd_note')}</p><button id="pUpdBack">${t('p_code_back')}</button></div></div>`;
+      ${foot(`<p class="pnote">${t('p_upd_note')}</p>`)}</div>`;
     $('pUpdDo').addEventListener('click', () => {
       if (w.action === 'check') { void updateDo?.check(); return; }
       on.change();                                  // the game is stored before the page goes
@@ -383,10 +408,15 @@ export function initBook(save: Save, book: BookInfo, on: {
     // The break (PLAY-20, R33): one button like the quality's - five buttons would not fit the phone held sideways.
     $('pBreak').addEventListener('click', () => { save.breakMin = nextBreak(breakMinutes(save)); on.change(); renderParents(); });
     $('pBody').querySelectorAll<HTMLInputElement>('[data-v]').forEach((r) => r.addEventListener('input', () => { save.vol[r.dataset.v as 'music'] = Number(r.value); on.change(); }));
-    const reset = $('pReset'); let armed = false;
+    // "reset" is two buttons, one of them shown (the section's own; the one in the row of "close" on a phone held upright).
+    const resets = [$('pReset'), lowButtons()]; let armed = false;
     // Asked a second time, the button says so in more words: its line is told (`armed`), so that a narrow layout can give
     // the question the room it needs (style.css: a phone held upright).
-    reset.addEventListener('click', () => { if (armed) on.reset(); else { armed = true; reset.textContent = t('p_reset_sure'); reset.parentElement?.classList.add('armed'); } });
+    for (const reset of resets) reset.addEventListener('click', () => {
+      if (armed) { on.reset(); return; }
+      armed = true;
+      for (const r of resets) { r.textContent = t('p_reset_sure'); r.parentElement?.classList.add('armed'); }
+    });
     // One "move the game" button is shown: under the second table, or beside "reset" on a phone held upright (style.css).
     $('pBody').querySelectorAll('.pcodebtn').forEach((b) => b.addEventListener('click', renderCode));
     $('pBody').querySelectorAll('.pctlbtn').forEach((b) => b.addEventListener('click', renderControls));
@@ -443,7 +473,7 @@ export function initBook(save: Save, book: BookInfo, on: {
   };
   const renderReport = () => {
     $('pBody').innerHTML = `<div class="prep"><div class="prep-list">${shownSkills(save).map(reportRow).join('')}</div>
-      <div class="pcfoot"><p class="pnote">${t('p_rep_note')}</p><button id="pRepBack">${t('p_code_back')}</button></div></div>`;
+      <div class="pcfoot"><p class="pnote">${t('p_rep_note')}<span id="pRepHelps" title="${helpsTitle()}"> ${helpsWords()}.</span></p><button id="pRepBack">${t('p_code_back')}</button></div></div>`;
     $('pRepBack').addEventListener('click', renderParents);
   };
   // The save as a code (PLAY-16): a view of its own in place of the section - the section has no room for two fields.
@@ -520,7 +550,7 @@ export function initBook(save: Save, book: BookInfo, on: {
   $('btnParents').addEventListener('click', () => {
     bookView(false, save); bookCard.classList.add('hidden');
     gate = gateQuestion(gate);
-    $('pTitle').textContent = t('p_title'); $('pTitle').classList.remove('upd'); $('gateQ').textContent = tf('gate_q', { a: gate.a, b: gate.b }); $('parentsClose').textContent = t('close');
+    $('pTitle').textContent = t('p_title'); $('pTitle').classList.remove('upd'); dropLowButtons(); $('gateQ').textContent = tf('gate_q', { a: gate.a, b: gate.b }); $('parentsClose').textContent = t('close');
     gateA.value = ''; $('gate').classList.remove('hidden'); $('pBody').classList.add('hidden');
     show(parents, true);
   });

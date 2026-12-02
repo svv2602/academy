@@ -1,5 +1,5 @@
 /* the subjects of Season 2 in the parents' section (./ui.ts renderSubjects, part P): the shares beside the new skills */
-.prow .psubjbtn { background: #fde8f1; color: #c0507f; }
+.prow .psubjbtn, .plow.psubjbtn { background: #fde8f1; color: #c0507f; }
 /* "subjects" stands beside "reset" (the line under the tables has no room for a fourth button on a phone held sideways) */
 .pcoderow .psubjbtn { display: none; } .preset .psubjbtn { display: inline-block; }
 .psubj { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 14px; grid-column: 1 / -1; align-items: start; }
@@ -22,7 +22,6 @@
 }
 @media (max-aspect-ratio: 5/4) {
   .psubj { grid-template-columns: minmax(0, 1fr); }
-  /* five buttons in 390 px do not fit, and a second line of them pushed "close" out of the window: "subjects" stands in the
-     free bottom left corner of the card, beside "close", as the version does in the right one (style.css #pVersion) */
-  #pBody .pset .preset .psubjbtn { position: absolute; left: 8px; bottom: 16px; width: 76px; flex: none; padding: 4px 4px; font-size: 12px; line-height: 1.15; }
+  /* five buttons in 390 px do not fit, and a second line of them pushed "close" out of the window: "subjects" stands in
+     the row of "close", before it - a button of that row (style.css, the lower part of a phone held upright) */
 }

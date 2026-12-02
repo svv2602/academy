@@ -683,6 +683,8 @@ try {
     return { problem: `the renderer holds more after the tasks: ${JSON.stringify(before)} -> ${JSON.stringify(after)}; new in the scene: ${list(added)}; shown now, hidden before: ${list(firstShown)}; taken up since and not disposed of: ${kept(left).join(' || ') || 'none'}`, firstDraws };
   };
   const visible = (sel) => g((s) => { const e = document.querySelector(s); return !!e && !e.classList.contains('hidden'); }, sel);
+  /** The element is drawn in this size: it has a box (one a style sheet took away - `display: none` - has none). */
+  const drawn = (sel) => g((s) => (document.querySelector(s)?.getClientRects().length ?? 0) > 0, sel);
   const press = (sel) => page.locator(sel).dispatchEvent(touch ? 'pointerdown' : 'click').catch(() => {});
   const act = () => (touch ? press('#btnAct') : page.keyboard.press('KeyE'));
   // A real tap or click: fails when the element is hidden, covered by another one or outside the window.
@@ -5753,11 +5755,24 @@ try {
           if (!(await open())) fail(`the right answer ${first.answer} did not open the section, the question was "${first.text}"`);
           await shot('31-parents'); await checkLinks('parents section');
           // ---- the version (TECH-10): the day of the build and the commit number the game was built from ----
-          const ver = await g(() => {
-            const e = document.querySelector('#pVersion'), r = e?.getBoundingClientRect();
-            return e ? { text: e.textContent, built: document.querySelector('#pBuilt')?.textContent, commit: document.querySelector('#pCommit')?.textContent,
+          // In the corner of the first view - or, on a phone held upright, where that view has no line for it, in the
+          // first line of the view "update" (2026-12-02): read where this size shows it, and it must show it in one.
+          const versionAt = (line, built, commit) => g(([line, built, commit]) => {
+            const e = document.querySelector(line), r = e?.getBoundingClientRect();
+            return e ? { text: e.textContent, built: document.querySelector(built)?.textContent, commit: document.querySelector(commit)?.textContent,
               seen: r.width > 0 && r.height > 0 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight } : null;
-          });
+          }, [line, built, commit]);
+          const cornerVersion = await drawn('#pVersion');
+          let ver = await versionAt('#pVersion', '#pBuilt', '#pCommit');
+          if (!cornerVersion) {
+            if (!(await visible('#pUpd'))) throw new Error(`version: ${mode}: the first view shows no version and has no button of the view "update" to read it in`);
+            await page.click('#pUpd'); await calm();
+            ver = await versionAt('.pupd-ver', '#pUpdBuilt', '#pUpdCommit');
+            // the logic tasks are said beside it there (the line of the first view that held them is the version's)
+            const pk = await g(() => { const e = document.querySelector('#pUpdPack'); return { shown: e ? [e.dataset.state, e.textContent.trim()] : null, state: __game.pack?.state() ?? null }; });
+            if (!pk.shown || pk.shown[0] !== pk.state || !/: \S/.test(pk.shown[1])) errors.push(`pack: ${mode}: the view "update" says ${JSON.stringify(pk.shown)} of the logic tasks, the pack is "${pk.state}"`);
+            await page.click('#pUpdBack'); await calm();
+          }
           if (!ver) throw new Error('version: the parents\' section shows no version line');
           if (!ver.seen) errors.push(`version: ${mode}: the version line "${ver.text}" is not inside the window`);
           if (!/^\d{4}-\d{2}-\d{2}$/.test(ver.built ?? '')) errors.push(`version: the day of the build is "${ver.built}", not YYYY-MM-DD`);
@@ -5856,13 +5871,15 @@ try {
             // back to the section, the updater's own state shown again
             await page.click('#pUpdBack'); await calm();
             await g(() => __game.update.pretend({}));
-            if (!(await visible('#pUpd')) || !(await visible('#pVersion'))) upd('"back" did not return to the section with its button of the update');
+            if (!(await visible('#pUpd')) || (await drawn('#pVersion')) !== cornerVersion) upd('"back" did not return to the section with its button of the update');
             console.log(`update button: in the title's line (apart from "close" and from the title's words with either up to three times as long), marked while a version waits; its view: ${seen.join('; ')}; the two lines of diagnosis whole in the section in every state`);
           }
           // the pack of the logic tasks (LEARN-33): its line under the version says the state the loader is in
           {
+            // (on a phone held upright the line is in the view "update", checked with the version above; here: the corner)
             const pk = await g(() => { const e = document.querySelector('#pPack'); return { shown: e ? [e.dataset.state, e.textContent.trim()] : null, state: __game.pack?.state() ?? null, why: __game.pack?.why() ?? null }; });
-            if (!pk.shown) errors.push(`pack: ${mode}: the parents' section has no line of the logic tasks (#pPack)`);
+            if (!cornerVersion) console.log(`pack: the view "update" says the state of the logic tasks (${pk.state}) - this size has no corner for it`);
+            else if (!pk.shown) errors.push(`pack: ${mode}: the parents' section has no line of the logic tasks (#pPack)`);
             else if (pk.shown[0] !== pk.state || !/: \S/.test(pk.shown[1])) errors.push(`pack: ${mode}: the parents' section says "${pk.shown[1]}" (${pk.shown[0]}), the pack is "${pk.state}"`);
             else console.log(`pack: the parents' section says "${pk.shown[1]}" (${pk.state}${pk.why ? `, ${pk.why}` : ''})`);
           }
@@ -5916,6 +5933,11 @@ try {
             });
             await page.locator('.prepbtn:visible').first().click(); await calm();
             await shot('31-report');
+            // the helpers of the week are said here too: the one place for them on a phone held upright (2026-12-02)
+            {
+              const h = await g(() => { const e = document.querySelector('#pRepHelps'), r = e?.getBoundingClientRect(); return e ? { text: e.textContent.trim(), seen: r.width > 0 && r.height > 0 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight } : null; });
+              if (!h || !h.seen || !/💡 \d+ · .+ \d+/.test(h.text)) errors.push(`helpers: ${mode}: the report does not say the helpers of the week: ${JSON.stringify(h)}`);
+            }
             const rep = await g(() => {
               const rows = [...document.querySelectorAll('.prep-row')].map((r) => ({ skill: r.dataset.skill, dots: r.querySelectorAll('.prep-dots i').length,
                 ok: r.querySelectorAll('.prep-dots i.ok').length, none: !!r.querySelector('.prep-none'),
@@ -6043,6 +6065,122 @@ try {
           await page.type('#gateA', String(first.answer)); await calm();
           if (await open()) fail(`the answer of the previous example (${first.answer}) opened the section, the question was "${second.text}"`);
           console.log(`the gate: "${first.text}" was opened by ${first.answer} only; the next opening asked "${second.text}"`);
+          // ---- text over text (2026-12-02): the first view in both languages, and with longer words ----
+          // The frame's measure knows boxes: panels, buttons, the window. A line of small print lying over the label of a
+          // button, or a label wider than its button, it did not see - and the section of a phone held upright had both
+          // (the version over "reset", "controls" cut by its button in the runner's font). Here every piece of text of
+          // the section is measured by its own lines:
+          //   - a label is whole inside its button;  - no text lies over a button that is not its own, nor over other text;
+          //   - every button is 44 px or more;       - the card does not scroll and no text leaves it.
+          // In Ukrainian and in Russian (the walkthrough plays Ukrainian only, and the Russian words are longer): all of
+          // it. Then the words of the lower part and of the title's line are made half as long again, as a wider font
+          // of another device would draw them: the first three still hold - the card may scroll then, that is how it
+          // gives way.
+          {
+            // (counted as the frame's own measure counts a label in its button and a text over a button: text is a node
+            // with a letter or a figure, by its lines, only the part its clipping ancestors show; a label may leave its
+            // button by 1 px; "over" is more than 2 px both ways - less is the touch of a neighbour; the same names of
+            // the elements and "WxH at X,Y". At plain words the frame's measure says those two itself, on every frame:
+            // this one adds text over other text, the other language and the longer words.)
+            const measure = (stretch) => g((k) => {
+              const sheet = document.querySelector('#parents .sheet');
+              const px = (n) => Math.round(n * 10) / 10;
+              const label = (e) => {
+                if (e.id) return '#' + e.id;
+                let s = e.localName + [...e.classList].map((c) => '.' + c).join('');
+                const same = e.parentElement ? [...e.parentElement.children].filter((x) => x.localName === e.localName) : [];
+                if (same.length > 1) s += `:nth-of-type(${same.indexOf(e) + 1})`;
+                const a = e.parentElement?.closest('[id]');
+                return (a ? `#${a.id} ` : '') + s;
+              };
+              const box = (r) => ({ l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height });
+              const at = (b) => `${px(b.w)}x${px(b.h)} at ${px(b.l)},${px(b.t)}`;
+              const over = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 2 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 2;
+              const shown = (e) => { for (let x = e; x && x !== sheet.parentElement; x = x.parentElement) { const st = getComputedStyle(x); if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) === 0) return false; } const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+              const nodes = (root) => { const it = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), all = []; while (it.nextNode()) if (/[\p{L}\p{N}]/u.test(it.currentNode.nodeValue)) all.push(it.currentNode); return all; };
+              // the part of a line its clipping ancestors show (null: none of it)
+              const seen = (line, from) => {
+                let b = { ...line };
+                for (let x = from; x && x !== document.documentElement; x = x.parentElement) {
+                  const st = getComputedStyle(x);
+                  if (st.overflowX === 'visible' && st.overflowY === 'visible') continue;
+                  const c = x.getBoundingClientRect();
+                  b = { l: Math.max(b.l, c.left), t: Math.max(b.t, c.top), r: Math.min(b.r, c.right), b: Math.min(b.b, c.bottom) };
+                  if (b.r - b.l <= 0.5 || b.b - b.t <= 0.5) return null;
+                }
+                return { ...b, w: b.r - b.l, h: b.b - b.t };
+              };
+              // the words of the lower part and of the title's line, k times as long (figures and signs stay)
+              const was = [];
+              if (k !== 1) for (const e of sheet.querySelectorAll('#pTitle, .sheet-btns button, .pset button, .pset .prow > span, .pset label > span, .pcoderow button, #pVersion')) {
+                if (!shown(e)) continue;
+                for (const n of nodes(e)) { const w = n.nodeValue.trim(); if (!/\p{L}/u.test(w)) continue; was.push([n, n.nodeValue]); n.nodeValue = `${w} `.repeat(3).slice(0, Math.round(w.length * k)); }
+              }
+              const texts = [];
+              for (const n of nodes(sheet)) {
+                const own = n.parentElement;
+                if (!shown(own)) continue;
+                const range = document.createRange(); range.selectNodeContents(n);
+                const lines = [...range.getClientRects()].map(box).filter((r) => r.w > 0.5);
+                if (!lines.length) continue;
+                const btn = own.closest('button');
+                // a badge hung on a button by its own place is not the button's label
+                let badge = false; for (let x = own; btn && x !== btn; x = x.parentElement) if (getComputedStyle(x).position === 'absolute') badge = true;
+                texts.push({ own, btn: badge ? null : btn, lines, part: lines.map((l) => seen(l, own)).filter(Boolean), text: n.nodeValue.trim().slice(0, 24) });
+              }
+              const buttons = [...sheet.querySelectorAll('button, input')].filter(shown);
+              const hard = [], fit = [], said = new Set();
+              for (const t of texts) if (t.btn && !said.has(t.btn)) {
+                const b = box(t.btn.getBoundingClientRect()), out = t.lines.find((l) => l.l < b.l - 1 || l.r > b.r + 1 || l.t < b.t - 1 || l.b > b.b + 1);
+                if (out) { said.add(t.btn); hard.push(`${label(t.btn)}: its label "${t.text}" does not fit: the text ${at(out)} in ${at(b)}`); }
+              }
+              for (const t of texts) for (const b of buttons) {
+                if (t.btn === b || b.contains(t.own)) continue;
+                const r = box(b.getBoundingClientRect()), l = t.part.find((x) => over(x, r));
+                if (l) hard.push(`the text "${t.text}" of ${label(t.own)} lies over ${label(b)}: ${at(l)} and ${at(r)}`);
+              }
+              // (neighbours of one line - a part inside its own block, two parts of one block - are not "over" each other)
+              for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) {
+                const a = texts[i], b = texts[j];
+                if (a.own === b.own || a.own.contains(b.own) || b.own.contains(a.own) || a.own.parentElement === b.own.parentElement) continue;
+                let pair = null; for (const l of a.part) { const o = b.part.find((x) => over(l, x)); if (o) { pair = [l, o]; break; } }
+                if (pair) hard.push(`the text "${a.text}" of ${label(a.own)} lies over the text "${b.text}" of ${label(b.own)}: ${at(pair[0])} and ${at(pair[1])}`);
+              }
+              for (const b of buttons) { const r = b.getBoundingClientRect(); if (b.tagName === 'BUTTON' && (r.width < 43.5 || r.height < 43.5)) hard.push(`${label(b)} is ${px(r.width)}x${px(r.height)}, smaller than 44x44`); }
+              for (let i = 0; i < buttons.length; i++) for (let j = i + 1; j < buttons.length; j++) { const a = box(buttons[i].getBoundingClientRect()), b = box(buttons[j].getBoundingClientRect()); if (over(a, b)) hard.push(`${label(buttons[i])} overlaps ${label(buttons[j])}: ${at(a)} and ${at(b)}`); }
+              const card = box(sheet.getBoundingClientRect());
+              if (sheet.scrollHeight - sheet.clientHeight > 1) fit.push(`the card scrolls by ${sheet.scrollHeight - sheet.clientHeight} px`);
+              for (const t of texts) { const l = t.lines.find((x) => x.l < card.l - 1 || x.r > card.r + 1 || x.t < card.t - 1 || x.b > card.b + 1); if (l) fit.push(`the text "${t.text}" of ${label(t.own)} is not whole inside the card: ${at(l)} in ${at(card)}`); }
+              for (const [n, v] of was) n.nodeValue = v;
+              return { hard: [...new Set(hard)], fit: [...new Set(fit)], texts: texts.length, buttons: buttons.length };
+            }, stretch);
+            // the section drawn anew in a language: the language's own button of the start screen, then the gate again
+            const openIn = async (lang) => {
+              await g((l) => document.querySelector(`#langs button[data-lang="${l}"]`).click(), lang);
+              if (await visible('#parents')) { await page.click('#parentsClose'); await page.click('#btnBook'); await calm(); await page.click('#btnParents'); await calm(); }
+              const q = await read();
+              await page.type('#gateA', String(q.answer)); await calm();
+              if (!(await open())) fail(`the section did not open in "${lang}" by ${q.answer} ("${q.text}")`);
+            };
+            const said = [];
+            const was = await g(() => localStorage.getItem('amw-lang') ?? 'uk');
+            try {
+              for (const lang of [was, was === 'uk' ? 'ru' : 'uk']) {
+                await openIn(lang);
+                if (lang !== was) await shot(`31-parents-${lang}`);
+                const plain = await measure(1);
+                for (const p of [...plain.hard, ...plain.fit]) errors.push(`parents layout: ${mode} ${lang}: ${p}`);
+                const longer = await measure(1.5);
+                for (const p of longer.hard) errors.push(`parents layout: ${mode} ${lang}, the words half as long again: ${p}`);
+                await calm();
+                said.push(`${lang}: ${plain.texts} texts and ${plain.buttons} buttons${plain.hard.length + plain.fit.length + longer.hard.length ? ' - see "parents layout:"' : ', nothing over anything, also with the words half as long again'}${longer.fit.length ? ' (the card scrolls then)' : ''}`);
+              }
+            } finally {
+              // the language the walkthrough plays in, and the section shut as the lines below expect it open
+              await openIn(was).catch((e) => { errors.push(`parents layout: the language "${was}" was not given back: ${why(e)}`); });
+            }
+            console.log(`parents layout: ${said.join('; ')}`);
+          }
         }
         await g(() => { Math.random = window.__random; });
         await page.click('#parentsClose');
@@ -6509,7 +6647,8 @@ try {
           if (prefix === 'amw1z') console.log(`code: ${code.length} signs pack ${JSON.stringify(inCode).length} of the save's JSON`);
           // ---- a game started again: "reset progress", two taps ----
           await tap('#pCodeBack'); await calm();
-          await twice('#pReset', '"reset progress"');
+          // (the one of the two "reset" this size shows: the section's own, or the one in the row of "close")
+          await twice((await drawn('#pResetLow')) ? '#pResetLow' : '#pReset', '"reset progress"');
           const fresh = await g(() => __game.save);
           if (!isNew(fresh) || fresh.name) fail(`"reset progress" left a game: ${fresh.stars} stars, quests ${JSON.stringify(fresh.worlds?.fairy?.quests)}, a name ${fresh.name ? 'kept' : 'none'}`);
           if (fresh.vol.music === had.vol.music) fail('the volume of the music the walk set survived "reset progress": the device\'s own settings go unchecked');
