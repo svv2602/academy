@@ -251,7 +251,7 @@ button.it { min-width: 44px; min-height: 44px; }
 .ptime { font-size: 14px; } .phead { margin-bottom: 3px; }
 .pdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; text-align: center; font-size: 13px; }
 .pdays span { background: #f6eefc; border-radius: 10px; padding: 2px 0; overflow-wrap: anywhere; } .pdays span:last-child { background: #fff7d6; }
-.pdays b { display: block; font-size: 12px; color: #8a6bb0; }
+.pdays b { display: block; font-size: 12px; color: #8a6bb0; } .pdays .pu { font-style: normal; }
 #pBody .pnote { margin: 4px 0 0; font-size: 12px; font-weight: 400; color: #8a7a9a; line-height: 1.25; }
 .pvol label { display: flex; flex-direction: column; align-items: center; font-size: 13px; } .prow.pvol input[type=range] { width: 92px; }
 .pset .prow { margin: 4px 0; }
@@ -341,8 +341,16 @@ button.it { min-width: 44px; min-height: 44px; }
   .pskills { gap: 0 10px; } .pside { grid-template-columns: minmax(0, 1fr); }
   .ptab { font-size: 12px; } .ptab th { font-size: 10px; } .ptab th, .ptab td { padding: 0 2px; } .pfix { padding: 2px 6px; }
   .ptab :is(th, td):first-child { width: 36%; } .ptab :is(th, td):nth-child(2) { width: 24%; } .ptab :is(th, td):nth-child(3) { width: 18%; }
-  .ptime { font-size: 13px; } .pdays { font-size: 12px; } .pdays b { font-size: 11px; } #pBody .pnote { font-size: 11px; margin-top: 2px; }
-  .pcoderow { flex-wrap: nowrap; gap: 6px; } .pcoderow button { padding: 4px 10px; font-size: 14px; }
+  .ptime { font-size: 13px; } .phead { font-size: 12px; } .pdays { font-size: 12px; } .pdays b { font-size: 11px; } #pBody .pnote { font-size: 11px; margin-top: 2px; }
+  /* A day's chip is a seventh of the column wide: the figure alone, its unit is in the head of the block ("95 min"
+     took a third line there, and the section has none to spare). */
+  .pdays .pu { display: none; }
+  /* The three buttons under the second table stay inside its column whatever the font: they give way together (a
+     smaller letter, thin sides, a word hyphenated as the table's own words are) and never run out over the first
+     table (in the runner's font their row was wider than the column and lay over its last line, 2026-12-02). */
+  .pcoderow { flex-wrap: nowrap; gap: 3px; } .pcoderow button { flex: 0 1 auto; min-width: 44px; padding: 4px 4px; font-size: 12px; line-height: 1.15; hyphens: auto; overflow-wrap: break-word; }
+  /* (the short word of the report is never the one to give way: squeezed, it was cut in two) */
+  .pcoderow .prepbtn { flex-shrink: 0; }
   /* five rows of choices (the cat's hints the fifth) and the foot in 367 px of a phone held sideways: no space between
      the rows, the buttons keep their 44 px */
   .pctl { gap: 0; } .pctl .prow { font-size: 14px; margin: 0; }
@@ -364,7 +372,7 @@ button.it { min-width: 44px; min-height: 44px; }
   /* "quality" and "reset" share a line, half of it each (their texts wrap, never push out), the sliders and the version under them. */
   .pset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 0 8px; }
   .pset .prow { margin: 2px 0; font-size: 14px; flex-wrap: nowrap; } .pset .pvol, #pVersion { grid-column: 1 / -1; } .pset .preset { grid-row: 1; grid-column: 2; }
-  .pset .prow > span { min-width: 0; } .pdays { font-size: 11px; gap: 2px; }
+  .pset .prow > span { min-width: 0; } .pdays { font-size: 11px; gap: 2px; } .pdays .pu { display: none; }
   .pcrow { grid-template-columns: minmax(0, 1fr); gap: 4px; } .pcode textarea { min-height: 64px; }
   /* Two buttons in one half of 390 px do not fit (one was cut off, the quality ran into the other): the quality and the
      break share the first line, "reset", "move the game" and "controls" a line of their own, the version a thin last line. */

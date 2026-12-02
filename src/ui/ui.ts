@@ -312,7 +312,9 @@ export function initBook(save: Save, book: BookInfo, on: {
   const timeBlock = () => {
     const days = lastDays(save), total = days.reduce((n, d) => n + d.minutes, 0);
     return `<div class="ptime"><div class="phead"><b>${t('p_time')}</b> · ${t('p_total')}: ${tf('p_min', { n: total })}</div>`
-      + `<div class="pdays">${days.map((d) => `<span><b>${t(`p_wd${d.weekday}` as Key)}</b>${tf('p_min', { n: d.minutes })}</span>`).join('')}</div></div>`;
+      // (the unit of a day's chip is a part of its own: a phone shows the figure alone - "130 min" in a chip a seventh
+      // of the line wide took a third line in most fonts; the head of the block says the unit)
+      + `<div class="pdays">${days.map((d) => `<span><b>${t(`p_wd${d.weekday}` as Key)}</b>${d.minutes}<i class="pu">${tf('p_min', { n: '' })}</i></span>`).join('')}</div></div>`;
   };
   // The five hardest examples (PLAY-15, LEARN-11), in numbers ("8 + 5"), the most mistakes first; none yet - a line says so.
   const hardBlock = () => {
