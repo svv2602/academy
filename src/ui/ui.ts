@@ -307,9 +307,11 @@ export function initBook(save: Save, book: BookInfo, on: {
     return `<div id="pHelps" title="${[t('p_hint'), ...HELPER_IDS.map((id) => t(`supn_${id}` as Key))].join(', ')}">${t('p_helps')}: 💡 ${n[HINT]} · ${HELPER_IDS.map((id) => `${SUPPLY_LOOK[id].icon} ${n[id]}`).join(' · ')}${packLine()}</div>`;
   };
   // The minutes of the last seven days (R33), today last; for the grown-ups only, nothing of it reaches the child.
+  // A week without play says its sum too ("0 min"), not a sentence: the sentence took a second line on a phone, in
+  // Russian in every font, and the section of a phone has no line to spare (2026-12-02).
   const timeBlock = () => {
     const days = lastDays(save), total = days.reduce((n, d) => n + d.minutes, 0);
-    return `<div class="ptime"><div class="phead"><b>${t('p_time')}</b> · ${total ? `${t('p_total')}: ${tf('p_min', { n: total })}` : t('p_time_none')}</div>`
+    return `<div class="ptime"><div class="phead"><b>${t('p_time')}</b> · ${t('p_total')}: ${tf('p_min', { n: total })}</div>`
       + `<div class="pdays">${days.map((d) => `<span><b>${t(`p_wd${d.weekday}` as Key)}</b>${tf('p_min', { n: d.minutes })}</span>`).join('')}</div></div>`;
   };
   // The five hardest examples (PLAY-15, LEARN-11), in numbers ("8 + 5"), the most mistakes first; none yet - a line says so.

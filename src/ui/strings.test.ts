@@ -633,7 +633,7 @@ describe('texts of the run "learning" (LEARN-03, 06…10, 15, PLAY-15; HINTS.md)
   /** Interface only: the parents' section. */
   const PARENTS = [
     'sk_series', 'sk_pattern', 'sk_memory', 'sk_classify', 'sk_compose', 'sk_logic', 'p_fix', 'p_fix_note', 'p_time', 'p_total', 'p_min',
-    'p_time_none', 'p_hard', 'p_hard_none', 'p_wd0', 'p_wd1', 'p_wd2', 'p_wd3', 'p_wd4', 'p_wd5', 'p_wd6',
+    'p_hard', 'p_hard_none', 'p_wd0', 'p_wd1', 'p_wd2', 'p_wd3', 'p_wd4', 'p_wd5', 'p_wd6',
   ] as const;
   const spoken: Record<string, string> = SPOKEN;
   const uk: Record<string, string> = STRINGS.uk, ru: Record<string, string> = STRINGS.ru;

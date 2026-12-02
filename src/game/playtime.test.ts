@@ -132,4 +132,14 @@ describe('the parents\' section (PLAY-15, LEARN-15)', () => {
     expect((body.querySelector('#pHard') as HTMLElement).hidden).toBe(false);
     expect(body.querySelector('#pHard')!.textContent).toMatch(/немає прикладів|нет примеров/);
   });
+
+  it('a week without play says its sum, "0 min", in the same one line as any other week', async () => {
+    const { body } = await open(defaultSave());
+    const head = body.querySelector('.phead')!.textContent!;
+    expect(head).toMatch(/· (Усього|Всего): 0 (хв|мин)$/);
+    const save = defaultSave();
+    save.playMinutes[dayKey(new Date())] = 123;
+    // the longest a week's line gets is a few figures more, never a sentence
+    expect((await open(save)).body.querySelector('.phead')!.textContent!.length - head.length).toBe(2);
+  });
 });
