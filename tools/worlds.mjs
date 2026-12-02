@@ -156,7 +156,7 @@
 // the forest's of part 13 and the sea's of part 14, default tools/sea-pass.mjs and tools/forest-pass.mjs PASS_TIMEOUT_MS;
 // the Sweet Land's and the Sky Islands', tools/sweet-grey.mjs and tools/sky-grey.mjs PASS_TIMEOUT_MS).
 // Exit code: 0 — passed; 1 — a check failed (every failure is printed as "worlds: …"); 2 — bad arguments.
-import { execFileSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -164,6 +164,7 @@ import { createServer as createSocket } from 'node:net';
 import { dirname, extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromePath, GL_ARGS } from './chrome.mjs';
+import { sameCommit, sourceCommit } from './commit.mjs';
 import { checkDistSize, installedWorlds, sizeSummary } from './dist-size.mjs';
 import { WORLDS_LIST } from './vite-worlds.mjs';
 import { isVoice, worldOf } from './world-files.mjs';
@@ -359,7 +360,7 @@ export function probeBuildProblems(dir, from, files, commit) {
   const left = probeLeft(dir);
   if (!left.code.length) out.push('the probe build does not hold the probe world in its code: the registry did not list it (or the search for it finds nothing)');
   const shown = buildCommit(dir);
-  if (shown !== commit) out.push(`version: the probe build shows commit "${shown}", but the sources are at "${commit}" (git rev-parse --short HEAD)`);
+  if (!sameCommit(shown, commit)) out.push(`version: the probe build shows commit "${shown}", but the sources are at "${commit}" (git rev-parse HEAD)`);
   return out;
 }
 
@@ -839,13 +840,8 @@ async function main() {
     console.log(problems.length ? `[worlds] FAILED: ${problems.length} problem(s)` : '[worlds] PASSED');
     process.exit(problems.length ? 1 : 0);
   };
-  // The commit of the sources, worked out the same way as in vite.config.ts and tools/e2e.mjs.
-  const commit = (() => {
-    try {
-      const out = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-      return /^[0-9a-f]{4,40}$/.test(out) ? out : 'no-git';
-    } catch { return 'no-git'; }
-  })();
+  // The commit of the sources in full, as tools/e2e.mjs reads it (tools/commit.mjs).
+  const commit = sourceCommit(root);
 
   let child = null;
   process.on('exit', () => { try { child?.kill('SIGKILL'); } catch { /* already gone */ } });

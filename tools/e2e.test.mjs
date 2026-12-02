@@ -3,24 +3,20 @@
 // So --combine must fail whenever one size is missing, is of another commit or did not pass, when no size was played
 // without the voice, and when the requested models differ from tools/models-used.json - checked here on prepared files.
 // Plain .mjs on purpose: the project has no @types/node and tsconfig.json type-checks everything under src/.
-import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { outputs, pick } from './ci-pieces.mjs';
+import { sourceCommit } from './commit.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SIZES = ['mobile', 'desktop', 'desktop-tall', 'mobile-portrait'];
 const models = JSON.parse(readFileSync(join(root, 'tools/models-used.json'), 'utf8'));
-// The commit tools/e2e.mjs works out for these sources, the same way.
-const commit = (() => {
-  try {
-    const out = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-    return /^[0-9a-f]{4,40}$/.test(out) ? out : 'no-git';
-  } catch { return 'no-git'; }
-})();
+// The commit tools/e2e.mjs works out for these sources, the same way (in full).
+const commit = sourceCommit(root);
 const dirs = [];
 afterAll(() => { for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
 

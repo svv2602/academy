@@ -50,8 +50,8 @@
 //                           many of them with a volume above zero
 //   E2E_OFFLINE_MARK=<path> with E2E_OFFLINE=1: ask the server for this path right before the network is switched
 //                           off, so that whoever serves the game knows what was asked for after it (tools/worlds.mjs)
-//   E2E_COMMIT=<text>       the commit number the parents' section must show (tools/e2e.mjs: git rev-parse --short HEAD,
-//                           or "no-git"); default: only the form of the version line is checked
+//   E2E_COMMIT=<text>       the commit the parents' section must show the beginning of (tools/e2e.mjs: git rev-parse HEAD,
+//                           or "no-git"; tools/commit.mjs); default: only the form of the version line is checked
 //   E2E_WORLD=<id>          play another world of the registry (src/worlds/index.ts) instead of the first one, with
 //                           ?world=<id>, by its description (tools/world-pass.mjs, ARCH-16): the items of
 //                           window.__game.items - the chains of its characters, its secrets, the parts of the artifact
@@ -72,6 +72,7 @@
 //                           Pictures are named <outDir>/<size>-<group>-<screen>.png. Default: the whole world
 import { chromium } from 'playwright-core';
 import { chromePath, GL_ARGS } from './chrome.mjs';
+import { sameCommit } from './commit.mjs';
 import { gameWaits } from './game-wait.mjs';
 import { createHash } from 'crypto';
 import { appendFileSync, mkdirSync, writeFileSync } from 'fs';
@@ -5741,7 +5742,7 @@ try {
           if (!ver.seen) errors.push(`version: ${mode}: the version line "${ver.text}" is not inside the window`);
           if (!/^\d{4}-\d{2}-\d{2}$/.test(ver.built ?? '')) errors.push(`version: the day of the build is "${ver.built}", not YYYY-MM-DD`);
           if (!/^([0-9a-f]{4,40}|no-git)$/.test(ver.commit ?? '')) errors.push(`version: the commit number is "${ver.commit}"`);
-          if (commit && ver.commit !== commit) errors.push(`version: the parents' section shows commit "${ver.commit}", but the sources are at "${commit}" (git rev-parse --short HEAD): the build is not of this commit`);
+          if (commit && !sameCommit(ver.commit, commit)) errors.push(`version: the parents' section shows commit "${ver.commit}", but the sources are at "${commit}" (git rev-parse HEAD): the build is not of this commit`);
           console.log(`version: "${ver.text}"${commit ? `, the commit is that of the sources (${commit})` : ', E2E_COMMIT is not set: the commit was not compared'}`);
           // ---- the update (TECH-13, the grown-up's button of 2026-12-01): the round button in the title's line and its
           // view, measured in every state the updater can be in - shown by the walkthrough's lever (__game.update.pretend,

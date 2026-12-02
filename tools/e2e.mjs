@@ -8,7 +8,7 @@
 // the other ones are played online. The desktop-tall walkthrough is played WITH THE VOICE TURNED OFF (the game must
 // be playable in silence). The model files the page requested in the walkthroughs must be exactly
 // tools/models-used.json. Every walkthrough compares the commit number shown in the parents' section with
-// `git rev-parse --short HEAD` of the sources. Every walkthrough leaves its summary in shots-e2e/summary-<size>.json.
+// the full `git rev-parse HEAD` of the sources (tools/commit.mjs: the shown number must be its beginning). Every walkthrough leaves its summary in shots-e2e/summary-<size>.json.
 // --only: each size plays the given groups of tools/e2e-saves.mjs instead of the whole world, one walkthrough per
 // size and group, each from the group's save; their files are named <size>-<group> (summary-mobile-world1.json).
 // --combine: CI plays each size in a job of its own; this mode only reads their results and runs the checks that need
@@ -21,6 +21,7 @@ import { createServer } from 'node:net';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { awakeCommand } from './chrome.mjs';
+import { sourceCommit as commitOf } from './commit.mjs';
 import { checkDistSize, sizeSummary } from './dist-size.mjs';
 import { splitRequested } from './models-split.mjs';
 import { GROUPS, PIECES } from './e2e-saves.mjs';
@@ -45,7 +46,8 @@ be started with zero volume, and on every picture of a task and of its hint the 
 task. The other sizes are played with the voice: there the hint replaces the question in the bubble.
 "silent walkthrough" (--all-sizes only) fails if none of the walkthroughs was played without the voice.
 Every walkthrough opens the parents' section through its gate (a multiplication read from the screen) and compares
-the commit number shown there with "git rev-parse --short HEAD" of the sources ("no-git" where git gives none).
+the commit number shown there with "git rev-parse HEAD" of the sources: the shown number must be its beginning, of
+whatever length git gave the build ("no-git" where git gives none; tools/commit.mjs).
 "failure screens" (tools/failures.mjs; once per run, only when the mobile size is played - in CI only its job plays it):
 Chrome with WebGL switched off shows the message with the advice to update the browser and has nothing in the console;
 with one model blocked the game asks for it 1 + 3 times, then shows the message and "try again"; the block lifted and
@@ -180,14 +182,9 @@ const offline = (mode) => (process.env.E2E_NET ? process.env.E2E_NET === 'offlin
 if (!['', '0', '1'].includes(process.env.E2E_WORLDS ?? '')) { console.error(`[e2e] bad E2E_WORLDS "${process.env.E2E_WORLDS}": expected 0 or 1`); process.exit(2); }
 // Steps switched off for this run, by name, each with the reason the summary gives (see step() below).
 const switchedOff = process.env.E2E_WORLDS === '0' ? { worlds: 'E2E_WORLDS=0: the probe world is played elsewhere (in CI: by the job "worlds")' } : {};
-// The commit the sources are at: what the build had to put into the parents' section (TECH-10). Worked out at the
-// moment of the walkthrough, the same way as in vite.config.ts; with --skip-build it tells a stale dist/ apart.
-function sourceCommit() {
-  try {
-    const out = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-    return /^[0-9a-f]{4,40}$/.test(out) ? out : 'no-git';
-  } catch { return 'no-git'; }
-}
+// The commit the sources are at, in full: the build had to put its beginning into the parents' section (TECH-10).
+// Worked out at the moment of the walkthrough; with --skip-build it tells a stale dist/ apart.
+const sourceCommit = () => commitOf(root);
 const MODELS_FILE = 'tools/models-used.json';
 const argv = process.argv.slice(2);
 const usage = (msg) => { console.error(`[e2e] ${msg}\n\n${HELP}`); process.exit(2); };

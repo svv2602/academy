@@ -119,8 +119,9 @@ describe('the probe build holds the whole probe world (TECH-09, TECH-15)', () =>
   });
 
   it('a build of another commit, or one that shows no commit, is a problem', () => {
-    expect(probeBuildProblems(folder(WITH_WORLD), from(), files, 'def5678'))
-      .toEqual(['version: the probe build shows commit "abc1234", but the sources are at "def5678" (git rev-parse --short HEAD)']);
+    const other = 'def5678'.padEnd(40, '0');
+    expect(probeBuildProblems(folder(WITH_WORLD), from(), files, other))
+      .toEqual([`version: the probe build shows commit "abc1234", but the sources are at "${other}" (git rev-parse HEAD)`]);
     const none = { ...WITH_WORLD, 'assets/index-AbCd.js': 'const w=[];' };
     expect(probeBuildProblems(folder(none), from(), files, 'abc1234')[0]).toMatch(/shows commit "null"/);
   });
