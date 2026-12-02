@@ -290,7 +290,13 @@ button.it { min-width: 44px; min-height: 44px; }
 /* The save as a code (PLAY-16): a view in place of the section; each field beside its button, the message and "back" under them.
    Its button stands under the second table of skills (four rows to the first one's five): no line more for the section. */
 .prow .pcodebtn { background: #e6f3ff; color: #4f86c0; } .preset .pcodebtn { display: none; }
-.pcoderow { margin: 6px 0 0; } .pcode { display: grid; gap: 8px; grid-column: 1 / -1; } .pcode .pnote { text-align: center; }
+/* The three buttons under the second table are one row in every layout: they give way inside it - thinner sides, the
+   two words of "move the game" one under the other, a long word hyphenated at the worst - and never take a second row
+   (in the runner's font in Russian they did on a computer's screen: the card grew 54 px and "close" left it,
+   2026-12-02). The short word of the report is never the one to give way: squeezed, it was cut in two. */
+.pcoderow { margin: 6px 0 0; flex-wrap: nowrap; gap: 6px; } .pcoderow button { flex: 0 1 auto; min-width: 44px; padding-left: 10px; padding-right: 10px; line-height: 1.15; hyphens: auto; overflow-wrap: break-word; }
+.pcoderow .prepbtn { flex-shrink: 0; }
+.pcode { display: grid; gap: 8px; grid-column: 1 / -1; } .pcode .pnote { text-align: center; }
 .pcrow { display: grid; grid-template-columns: minmax(140px, auto) minmax(0, 1fr); gap: 10px; align-items: center; }
 .pcode button { min-height: 44px; background: #f1e6fa; border-radius: 999px; padding: 6px 14px; font-weight: 700; color: #a07ac0; }
 .pcode textarea { width: 100%; min-height: 44px; box-sizing: border-box; resize: none; font: 12px ui-monospace, monospace; word-break: break-all;
@@ -348,12 +354,10 @@ button.it { min-width: 44px; min-height: 44px; }
   /* A day's chip is a seventh of the column wide: the figure alone, its unit is in the head of the block ("95 min"
      took a third line there, and the section has none to spare). */
   .pdays .pu { display: none; }
-  /* The three buttons under the second table stay inside its column whatever the font: they give way together (a
-     smaller letter, thin sides, a word hyphenated as the table's own words are) and never run out over the first
-     table (in the runner's font their row was wider than the column and lay over its last line, 2026-12-02). */
-  .pcoderow { flex-wrap: nowrap; gap: 3px; } .pcoderow button { flex: 0 1 auto; min-width: 44px; padding: 4px 4px; font-size: 12px; line-height: 1.15; hyphens: auto; overflow-wrap: break-word; }
-  /* (the short word of the report is never the one to give way: squeezed, it was cut in two) */
-  .pcoderow .prepbtn { flex-shrink: 0; }
+  /* The three buttons under the second table have a narrow column here: a smaller letter and thin sides, on top of
+     the way they give way in every layout (above) - in the runner's font their row was wider than the column and lay
+     over the last line of the first table (2026-12-02). */
+  .pcoderow { gap: 3px; } .pcoderow button { padding: 4px 4px; font-size: 12px; }
   /* five rows of choices (the cat's hints the fifth) and the foot in 367 px of a phone held sideways: no space between
      the rows, the buttons keep their 44 px */
   .pctl { gap: 0; } .pctl .prow { font-size: 14px; margin: 0; }
