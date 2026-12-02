@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { EN_GO_FAR, EN_GO_NEAR, enPlacesProblems, inRing, kindsAt } from '../../game/worldtasks/en-go';
 import { inSignRing, readPlacesProblems, signpostProblems } from '../../game/worldtasks/signpost';
 import { COLLECT, DAILY_PLACES } from './collect';
-import { ARCH_OUT, EN_GIVEN, EN_PLACES, PIP_PLACE, READ_PLACES, SIGN_POST, WHITE_CLOUDS, buildWhiteClouds } from './en-places';
+import { AIRSHIP_MOORING, ARCH_OUT, EN_GIVEN, EN_PLACES, PIP_PLACE, READ_PLACES, SIGN_POST, WHITE_CLOUDS, buildWhiteClouds } from './en-places';
 import { CASTLE, CLOUD_GAP, EASEL, ISLANDS, LANDMARKS, MYSTERY_SPOTS, SPAWN, TREE_ARCH } from './layout';
 import { bridgeAt, islandAt } from './terrain';
 
@@ -61,5 +61,14 @@ describe('Pip and the signpost on the castle island', () => {
     expect(bridgeAt(SIGN_POST.x, SIGN_POST.z)).toBeNull();
     expect(BUSY.every((b) => d(b, SIGN_POST) > 4)).toBe(true);
     expect(d(SIGN_POST, ISLANDS.castle)).toBeLessThan(4);
+  });
+
+  it('the airship is moored by the island\'s edge, off the bridges, far from Pip, the arch and the easel', () => {
+    const m = AIRSHIP_MOORING;
+    expect(d(m, ISLANDS.castle)).toBeGreaterThan(ISLANDS.castle.r - 4);
+    expect(d(m, ISLANDS.castle)).toBeLessThan(ISLANDS.castle.r + 3);
+    expect(bridgeAt(m.x, m.z)).toBeNull();
+    for (const b of [PIP_PLACE, TREE_ARCH, EASEL, SPAWN, SIGN_POST]) expect(d(m, b), `${b.x}, ${b.z}`).toBeGreaterThan(8);
+    expect(FINDS.every((f) => d(f, m) > 3)).toBe(true);
   });
 });

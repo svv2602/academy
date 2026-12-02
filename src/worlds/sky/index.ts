@@ -32,7 +32,7 @@ import { worldPip } from '../../game/pip-world';
 import type { SpokenKey } from '../../ui/strings';
 import { worldGrandpa, type WorldGrandpa } from '../../game/grandpa-world';
 import { signpostDebug } from '../../game/signpost-world';
-import { EN_GIVEN, EN_PLACES, PIP_PLACE, READ_PLACES, SIGN_POST, buildWhiteClouds } from './en-places';
+import { AIRSHIP_MOORING, EN_GIVEN, EN_PLACES, PIP_PLACE, READ_PLACES, SIGN_POST, buildWhiteClouds } from './en-places';
 import { SKY_FLYOVER } from './flyover-path';
 import { SKY_STORIES } from './story';
 import { tellWhenQuiet, wordsAfter } from './task-words';
@@ -304,7 +304,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   // his grandpa beside him from the first piece of the worlds 3-5 (WORLD-28, src/game/grandpa-world.ts): met in the scene of that piece
   let grandpa: WorldGrandpa | null = null;
   const pip = worldPip(g, PIP_PLACE, scope, EN_GIVEN, SIGN_POST, { afterPiece: () => grandpa?.afterPiece() ?? Promise.resolve() });
-  grandpa = worldGrandpa(g, scope, PIP_PLACE, { pip: pip.say, cat: (key) => g.speech.line(key as SpokenKey, 'story') as Promise<void> });
+  grandpa = worldGrandpa(g, scope, PIP_PLACE, { pip: pip.say, cat: (key) => g.speech.line(key as SpokenKey, 'story') as Promise<void> }, AIRSHIP_MOORING);
   g.scene.add(buildWhiteClouds(g.groundY));
   // the islands come alive with the rays (WORLD-09, ./magic.ts): it turns the windmills' sails too
   const magic = createSkyMagic(g, scope, { sky, scenery, characters: FRIENDS });

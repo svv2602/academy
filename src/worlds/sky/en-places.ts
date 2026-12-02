@@ -39,6 +39,12 @@ export function buildWhiteClouds(groundY: (x: number, z: number) => number): THR
   return mesh;
 }
 
+/**
+ * Where the grandpa's airship is moored (WORLD-28, plan §3.1): over the sea of clouds by the castle island's south-west
+ * edge, between the bridges to the pier and to the dragon - seen from the island, out of everyone's way.
+ */
+export const AIRSHIP_MOORING = { x: -12.5, z: 12.5, heading: -Math.PI / 4 } as const;
+
 /** The signpost at the crossing of the bridges: in the island's middle, out of the bridges' lines. */
 export const SIGN_POST = { x: -2, z: -2 } as const;
 /** The places of reading in the sky: the ways to the islands - the beginning of each bridge, past the island's edge (`go`). */

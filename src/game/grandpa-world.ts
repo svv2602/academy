@@ -73,22 +73,27 @@ type Say = (id: string) => Promise<void>;
 
 /**
  * The grandpa of the world `g.worldId` beside Pip at `pip`: his model asked when he may be met or shown here (the lazy
- * folder - asked anyway for Pip), never waited for. `pipSay` - Pip's lines (./pip-world.ts), `cat` - the cat's.
+ * folder - asked anyway for Pip), never waited for. `voices.pip` - Pip's lines (./pip-world.ts), `voices.cat` - the cat's;
+ * `mooring` - where the airship stays moored (the sky's), else it comes down behind Pip for the meeting only.
  */
-export function worldGrandpa(g: Game, scope: WorldScope, pip: PipPlace, voices: { pip: Say; cat: (key: string) => Promise<void> }): WorldGrandpa {
-  const place = grandpaPlace(pip), ship = airshipPlace(pip);
+export function worldGrandpa(g: Game, scope: WorldScope, pip: PipPlace, voices: { pip: Say; cat: (key: string) => Promise<void> },
+  mooring?: { readonly x: number; readonly z: number; readonly heading: number }): WorldGrandpa {
+  // the sky moors it by the island's edge; elsewhere it comes down behind Pip and goes up again
+  const place = grandpaPlace(pip), ship = mooring ?? airshipPlace(pip);
   let figure: GrandpaFigure | null = null, airship: THREE.Group | null = null, gone = false, loaded = false;
   // the airship's way: down to its place, or up out of sight; null - it stands (or is not there)
   let flight: { from: number; to: number; t: number; s: number; done: () => void } | null = null;
   scope.own(() => { gone = true; figure?.dispose(); if (airship) g.scene.remove(airship); });
   const ground = (x: number, z: number) => g.groundY(x, z);
+  // moored over the sea of clouds it floats at the island's height, a little over it; elsewhere it stands on the ground
+  const shipY = () => (mooring ? ground(pip.x, pip.z) + 0.6 : ground(ship.x, ship.z));
   const wanted = () => g.save.english !== false && (grandpaShown(g.save, g.worldId) || (g.save.pip.met && !g.save.pip.home));
   const ready = wanted() ? loadGrandpa().then((m) => {
     if (!m || gone) return false;
     figure = createGrandpa(g.scene, m.rig, place, ground, (x, z, r) => g.ground.block(x, z, r), false);
     figure.show(grandpaShown(g.save, g.worldId));
     airship = buildAirship(m.hull, balloonOf(g.save));
-    airship.position.set(ship.x, ground(ship.x, ship.z), ship.z); airship.rotation.y = ship.heading;
+    airship.position.set(ship.x, shipY(), ship.z); airship.rotation.y = ship.heading;
     // moored in the sky once he is met; elsewhere only for the meeting
     airship.visible = g.worldId === 'sky' && grandpaShown(g.save, g.worldId);
     g.scene.add(airship);
@@ -103,7 +108,7 @@ export function worldGrandpa(g: Game, scope: WorldScope, pip: PipPlace, voices: 
   /** The airship down to its place (`down`) or up out of sight; settles when it is there. */
   const fly = (down: boolean) => new Promise<void>((done) => {
     if (!airship) { done(); return; }
-    const base = ground(ship.x, ship.z);
+    const base = shipY();
     airship.visible = true;
     flight = { from: down ? base + HIGH : base, to: down ? base : base + HIGH, t: 0, s: down ? COME_S : GO_S, done };
   });

@@ -5385,7 +5385,11 @@ try {
             await framesDrawn(2); await cameraRests(10);
             if (world === 'sea') { await calm(); await shot('pip3-sea'); }
             const stars0 = await g(() => __game.save.stars);
+            // a tap on him: taken only while she is free and his figure stands (a word of the world's first visit may hold her a moment)
+            await gameUntil(() => !__game.busy, null, 30);
             await g(() => __game.pip().start());
+            const begun = await gameUntil(() => __game.pip().request !== null || __game.busy || !!document.querySelector('#task:not(.hidden) #taskStage > *'), null, 30);
+            if (!begun) fail(`${world}: a tap on Pip started no request (${JSON.stringify(await g(() => ({ pip: __game.pip(), busy: __game.busy, line: __game.line, pieces: __game.save.pip.pieces, english: __game.save.english, story: __game.story?.active ?? null, world: __game.world })))})`);
             const kinds = [];
             for (let n = 0; n < 4; n++) {
               const step = await gameUntil(() => !!document.querySelector('#task:not(.hidden) #taskStage > *') || !!__game.pip().go || !!__game.signpost?.state?.(), null, 120);
@@ -5420,7 +5424,8 @@ try {
             if (world !== 'sky' && !(await gameUntil(() => !__game.grandpa().airship, null, 20))) fail(`${world}: the airship did not go up after the meeting`);
             if (world === 'sky' && !(await g(() => __game.grandpa().airship))) fail('sky: the airship is not moored by the castle island');
             const gp = await g(() => __game.grandpa().place);
-            await g((p) => { __game.teleport(p.x + 2, p.z + 2); }, gp);
+            // she stands 3 m from him, looking at him: the camera behind her sees him and Pip
+            await g((p) => { const a = { x: p.x + 2.2, z: p.z + 2.2 }; __game.teleport(a.x, a.z); const yaw = Math.atan2(-(p.x - a.x), -(p.z - a.z)); __game.cam.yaw = yaw; __game.hero.heading = yaw + Math.PI; __game.hero.root.rotation.y = yaw + Math.PI; }, gp);
             await framesDrawn(2); await cameraRests(10); await calm();
             await shot(`pip3-${world}-grandpa`);
             told.push(`${world}: ${kinds.join(', ')}; the piece ${PIECE[world]}, +${done.stars - stars0} stars; the grandpa ${world === 'sea' ? 'met in the scene of the piece, ' : ''}beside Pip, the airship ${world === 'sky' ? 'moored' : 'gone up'}`);
