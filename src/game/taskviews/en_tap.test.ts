@@ -149,7 +149,8 @@ describe('"listen and touch" (en_tap)', () => {
 });
 
 describe('"how many" in English (en_count)', () => {
-  it.each([1, 2, 3, 4, 5])('level %i: 1-5 things, the digits 1-5, the recorded question of "count"', (level) => {
+  // level 5 counts up to twenty since step 3: ./en_count.test.ts
+  it.each([1, 2, 3, 4])('level %i: 1-5 things, the digits 1-5, the recorded question of "count"', (level) => {
     for (let i = 0; i < 200; i++) {
       const s = generateCount(level, createRng(`c${level}-${i}`));
       expect(s.body.n).toBeGreaterThanOrEqual(1);
