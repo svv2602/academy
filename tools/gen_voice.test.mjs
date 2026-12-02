@@ -1039,6 +1039,10 @@ describe('recorded clips', () => {
       date: '2026-11-28', word: '«Пип годится весь»', why: 'the English "Hello" heard back in Cyrillic ("Хелоу"), 0.821',
       text: '«Hello» — це «привіт». Помахай йому!',
     },
+    pip_cat_gp_hello: {
+      date: '2026-12-02', word: '«по клипам кота - годится»', why: 'the English "Ahoy" heard back in Cyrillic ("Ахой"), 0.84',
+      text: '«Ahoy» — так вітаються моряки.',
+    },
   };
 
   it('every clip was heard back as its text (voice/qa.json has no score below 0.85), but those the customer took by ear', () => {
