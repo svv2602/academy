@@ -5515,10 +5515,12 @@ try {
           // a whole set: the mushrooms but one found already, the last one walked into: +1 and +5, the cat says so
           const last = items.find((i) => i.kind === 'mushroom' && i.way === 'run' && i.id !== mush.id);
           await g(([ids, keep]) => { const f = __game.save.worlds.fairy.found; for (const i of ids) if (i !== keep && !f.includes(i)) f.push(i); for (const it of __game.collect.items) if (ids.includes(it.id) && it.id !== keep) it.taken = true; }, [items.filter((i) => i.kind === 'mushroom').map((i) => i.id), last.id]);
-          const s1 = await stars();
+          const s1 = await stars(), setSaid = await g(() => window.__starts.collect_set ?? 0);
           await face(last.x, last.z, 3.5);
           if (!(await runTo(last.id, 4))) fail('walking into the last mushroom did not take it');
           if ((await stars()) !== s1 + 6) fail(`the last find of a set gave ${(await stars()) - s1} stars, not 1 + 5`);
+          // the cat says so - a word of an event (VOICE-17): behind the words of the finds before it, never turned away
+          await until((n) => (window.__starts.collect_set ?? 0) > n, setSaid, 'the cat did not say that the set is whole (collect_set)', 30);
           const stored = await g(() => JSON.parse(localStorage.getItem('amw-save') || '{}').worlds?.fairy?.found ?? []);
           if (stored.length < 9) fail(`the finds are not stored: ${JSON.stringify(stored)}`);
           log.push('a whole set +5');
@@ -5562,6 +5564,9 @@ try {
         };
         /** At the easel by its action button: its card open, what it shows. */
         const atEasel = async (what) => {
+          // as a child comes to it: on foot, with the cat's words of the way there said - the easel's own word at its
+          // opening is a hint of that moment, and a line of the book still sounding would turn it away
+          await until(() => !__game.speaking && __game.waiting.length === 0, null, `${what}: the cat's words before the easel did not end`, 40);
           await g((q) => { __game.teleport(q.x, q.z); }, easelItem.at); await gameSeconds(0.6);
           if (!(await visible('#btnAct'))) fail(`${what}: no action button in front of the easel`);
           await page.locator('#btnAct').dispatchEvent('pointerdown');
@@ -5604,8 +5609,8 @@ try {
             }
           }
           // every piece found: nothing comes alive by itself, the cat sends her to the easel
-          // said, or turned away by the planner while another line sounded (as every line of the collections may be)
-          await until(() => __game.line === 'easel_some' || __game.dropped.includes('easel_some'), null, 'the last piece found: the cat did not send her to the easel (easel_some)', 5);
+          // (a word of an event, VOICE-17: said, behind what sounds now - never turned away)
+          await until(() => __game.line === 'easel_some', null, 'the last piece found: the cat did not send her to the easel (easel_some)', 30);
           if (await visible('#pictureAlive')) fail('the picture came alive by itself, not set on the easel');
           const card = await atEasel('every piece found');
           if (JSON.stringify(card.loose) !== '[3,4,5]' || JSON.stringify(card.set) !== '[0,1,2]') fail(`the easel with every piece found: ${JSON.stringify(card)}`);
