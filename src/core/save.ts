@@ -23,7 +23,7 @@
  * changed or dropped.
  * Fields this code does not know (written by a later version) are kept on every level and written back as they are.
  */
-import { RECENT_KEPT, SUBJECTS, isShare, isSubject, type PipState, type Share, type Subject } from '../s2/types';
+import { BALLOONS, RECENT_KEPT, SUBJECTS, isShare, isSubject, type Balloon, type PipState, type Share, type Subject } from '../s2/types';
 import { isTier, type Tier } from './quality';
 import { CONTROL_IDS, CONTROL_STEPS, type Controls } from './tuning';
 /**
@@ -583,11 +583,24 @@ function fromV4(s: Stored): Stored {
 
 /** A list of ids as stored: its strings that are not empty, each once, in their order; anything but a list is none. */
 const idsOf = (x: unknown): string[] => (Array.isArray(x) ? [...new Set(x.filter((id): id is string => typeof id === 'string' && id !== ''))] : []);
-/** Pip as stored: met only when true, the pieces whole numbers each once; the cap is purple, the only colour there is. */
+/**
+ * Pip as stored: met only when true, the pieces whole numbers each once; the cap is purple, the only colour there is.
+ * The fields of step 3 are read when present, a damaged one dropped (as if it had not happened yet): the grandpa met
+ * only when true, the stories a list of ids, a day a day (dayKey), the balloon a colour there is.
+ */
 function pipOf(x: unknown): PipState {
   const p = part(x);
   const pieces = Array.isArray(p.pieces) ? [...new Set((p.pieces as unknown[]).filter((n): n is number => Number.isInteger(n) && (n as number) >= 0))] : [];
-  return { ...p, met: p.met === true, pieces, cap: 'purple' };
+  const out: PipState = { ...p, met: p.met === true, pieces, cap: 'purple' };
+  const day = (v: unknown) => (typeof v === 'string' && DAY.test(v) ? v : undefined);
+  const set = <K extends keyof PipState>(k: K, v: PipState[K] | undefined) => { if (v === undefined) delete out[k]; else out[k] = v; };
+  if ('grandpa' in p) set('grandpa', isObject(p.grandpa) ? { ...p.grandpa, met: p.grandpa.met === true } : undefined);
+  if ('stories' in p) set('stories', idsOf(p.stories));
+  if ('storyDay' in p) set('storyDay', isObject(p.storyDay) ? Object.fromEntries(Object.entries(p.storyDay).filter(([, v]) => day(v))) as Record<string, string> : undefined);
+  if ('home' in p) set('home', day(p.home));
+  if ('visit' in p) set('visit', day(p.visit));
+  if ('balloon' in p) set('balloon', (BALLOONS as readonly unknown[]).includes(p.balloon) ? p.balloon as Balloon : undefined);
+  return out;
 }
 /** The shares as stored: a known subject with no known step is "as it is" (1); a subject of a later version is kept. */
 function sharesOf(x: unknown): Record<Subject, Share> {

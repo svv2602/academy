@@ -643,6 +643,29 @@ describe('version 5: what it adds, read as stored (Season 2, step 2)', () => {
     }
   });
 
+  it('Pip of step 3: the grandpa, the stories, the days and the balloon read as stored, a damaged one as not yet; absent stays absent', () => {
+    const step3 = { met: true, pieces: [1, 2, 3], cap: 'purple', scarf: 'blue', grandpa: { met: true, seen: 2 }, stories: ['gp_story_sea_1', 'gp_story_sea_1', 3],
+      storyDay: { sea: '2026-12-02', sweet: 'yesterday' }, home: '2026-12-05', visit: '2026-12-08', balloon: 'green' };
+    storage.setItem(KEY, JSON.stringify({ ...v5Played(), pip: step3 }));
+    const read = { met: true, pieces: [1, 2, 3], cap: 'purple', scarf: 'blue', grandpa: { met: true, seen: 2 }, stories: ['gp_story_sea_1'],
+      storyDay: { sea: '2026-12-02' }, home: '2026-12-05', visit: '2026-12-08', balloon: 'green' };
+    expect(loadSave().pip).toEqual(read);
+    // read - written - read: the same, what this code does not know inside pip kept, the version stays 5
+    storeSave(loadSave());
+    const stored = JSON.parse(storage.data.get(KEY)!);
+    expect(stored.v).toBe(5);
+    expect(stored.pip).toEqual(read);
+    expect(loadSave().pip).toEqual(read);
+    // damaged: as if it had not happened yet
+    storage.setItem(KEY, JSON.stringify({ ...v5Played(), pip: { met: true, pieces: [], cap: 'purple', grandpa: 'yes', stories: 'x', storyDay: [1], home: 'soon', visit: 5, balloon: 'gold' } }));
+    const p = loadSave().pip;
+    expect(p.grandpa).toBeUndefined(); expect(p.storyDay).toBeUndefined(); expect(p.home).toBeUndefined(); expect(p.visit).toBeUndefined(); expect(p.balloon).toBeUndefined();
+    expect(p.stories).toEqual([]);
+    // a save of step 2: none of them
+    storage.setItem(KEY, JSON.stringify({ ...v5Played(), pip: { met: true, pieces: [1], cap: 'purple' } }));
+    expect(Object.keys(loadSave().pip).sort()).toEqual(['cap', 'met', 'pieces']);
+  });
+
   it('the notes and the words: their ids each once, in their order; a damaged entry dropped, a damaged list none', () => {
     storage.setItem(KEY, JSON.stringify({ ...v5Played(), notes: ['a', 'a', '', 3, 'b'], words: ['bee', null, 'bee', 'owl'] }));
     const s = loadSave();

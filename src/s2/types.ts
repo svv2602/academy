@@ -25,11 +25,25 @@ export const RECENT_KEPT = 20;
 export const PIP_CAPS = ['purple'] as const;
 export type PipCap = (typeof PIP_CAPS)[number];
 
+/** The colours of the balloon of Pip's grandpa's airship (step 3, WORLD-28): blue unless she chooses another. */
+export const BALLOONS = ['blue', 'red', 'green', 'yellow', 'purple', 'pink'] as const;
+export type Balloon = (typeof BALLOONS)[number];
+
 /**
  * Pip in the save (`save.pip`): whether she has met him, the pieces of his map she has found (their numbers, each once)
- * and the colour of his cap.
+ * and the colour of his cap. Step 3 (WORLD-28, PLAY-43, PLAY-44) adds fields that are absent until they happen - the save
+ * keeps version 5: his grandpa met, the grandpa's stories heard (their ids) and the day of the last new story in each
+ * world, the day Pip flew home, the day of their last visit, the colour of the airship's balloon she chose.
  */
-export interface PipState { met: boolean; pieces: number[]; cap: PipCap }
+export interface PipState {
+  met: boolean; pieces: number[]; cap: PipCap;
+  grandpa?: { met: boolean };
+  stories?: string[];
+  storyDay?: Record<string, string>;
+  home?: string;
+  visit?: string;
+  balloon?: Balloon;
+}
 
 /**
  * The words of the talking book (idea/proposal/season2-wordbook-2026-11-26/wordbook.md §1), by world: the hub 5, the
