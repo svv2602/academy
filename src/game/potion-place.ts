@@ -63,9 +63,11 @@ export function createPotionPlace(g: Pick<Game, 'save' | 'ws' | 'worldId' | 'her
   const world = g.worldId, flag = placeFlag(world);
   if (WORLD_OF_POTION[def.potion] !== world) throw new Error(`the potion ${def.potion} opens a place of ${WORLD_OF_POTION[def.potion]}, not of ${world}`);
   // the cat's word near it: once a visit. Told only when the word has started (VOICE-17: it waits for a quiet moment).
-  // It is a word of the place, not of a moment: it waits as long as she is at its foot - through a task solved with a
-  // friend who lives by it - and leaves the queue when she walks away or drinks the potion (`still`); the next time she
-  // is around it is asked for again. `asked` - it waits now
+  // It is a word of the place, not of a moment: it waits as long as she is at its foot, however long that is, and leaves
+  // the queue when she walks away or drinks the potion (`still`); the next time she is around it is asked for again.
+  // With a life of seconds instead it outlived her visit: she came by and went on before a quiet moment came, and the
+  // word waited on away from the place - to expire there, or to be said there (the forest and the Sweet Land,
+  // 2026-12-02). `asked` - it waits now
   let told = false, asked = false;
   const near = () => {
     const p = g.hero.root.position;
