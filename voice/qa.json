@@ -9684,5 +9684,85 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "pip_cat_go_shell": {
+  "text": "Піп просить: знайди велику мушлю!",
+  "heard": "Піп просить: знайди велику муштлю.",
+  "score": 0.984,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "pip_cat_go_cake": {
+  "text": "Піп просить: іди до великого торта!",
+  "heard": "Піп просить: іди до великого торта!",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "pip_cat_go_cloud": {
+  "text": "Піп просить: знайди білу хмаринку!",
+  "heard": "Піп просить: знайди білу хмаринку.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "pip_cat_gp_who": {
+  "text": "Це дідусь Піпа — капітан повітряного кораблика!",
+  "heard": "Це дідусь Піпа, капітан повітряного кораблика.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "pip_cat_gp_map": {
+  "text": "Без цілої карти навіть капітан не знайде дороги додому.",
+  "heard": "Безцілої карти навіть капітан не знайде дороги додому",
+  "score": 0.991,
+  "style": "calm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "pip_cat_gp_story": {
+  "text": "Дідусь розповідає, що бачив. Послухай і знайди!",
+  "heard": "Дідусь розповідає, що бачив. Послухай і знайди.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "pip_cat_gp_hello": {
+  "text": "«Ahoy» — так вітаються моряки.",
+  "heard": "Ахой! Так вітаються моряки.",
+  "score": 0.84,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "pip_cat_ready": {
+  "text": "Карта зібрана! Піп полетить додому від Великого Древа.",
+  "heard": "Карта зібрана! Піп полетить додому від Великого Древа!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "pip_cat_bye": {
+  "text": "Піп полетів додому. Але він обіцяв повернутися!",
+  "heard": "Біп полетів додому. Але він обіцяв повернутися.",
+  "score": 0.978,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "pip_cat_visit": {
+  "text": "Дивись, хто прилетів у гості!",
+  "heard": "Дивись, хто прилетів у гості!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }
