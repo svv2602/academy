@@ -5,8 +5,9 @@
 import { describe, expect, it } from 'vitest';
 import { defaultSave } from '../core/save';
 import { MAP_PLACES } from '../ui/wordbook';
+import { EN } from '../s2/strings-en';
 import {
-  GRANDPA_PIECES, GRANDPA_WORLDS, STORIES, VISIT_EVERY, farewellDue, flyHome, grandpaShown, mapWhole, meetGrandpa, meetsGrandpa,
+  GRANDPA_PIECES, GRANDPA_WORLDS, STORIES, STORY_WORD, VISIT_EVERY, farewellDue, flyHome, grandpaShown, mapWhole, meetGrandpa, meetsGrandpa,
   nextStory, storyDue, tellStory, visit, visitDue, visitWorld,
 } from './grandpa';
 
@@ -115,5 +116,13 @@ describe('the visits (PLAY-44, 2а): every third day of play', () => {
     expect(visitWorld('2026-12-10', worlds)).toBe(w);
     expect(new Set(Array.from({ length: 28 }, (_, d) => visitWorld(`2026-12-${String(d + 1).padStart(2, '0')}`, worlds))).size).toBeGreaterThan(2);
     expect(visitWorld('2026-12-10', [])).toBeNull();
+  });
+});
+
+describe('the words of his stories', () => {
+  it('every story names the word she finds, a word of the book', () => {
+    expect(Object.keys(STORY_WORD).sort()).toEqual(Object.values(STORIES).flat().sort());
+    for (const [id, w] of Object.entries(STORY_WORD)) expect(EN.has(`wb_w_${w}`), `${id}: ${w}`).toBe(true);
+    for (const id of Object.keys(STORY_WORD)) expect(EN.get(id)?.text.toLowerCase().replace(/ /g, '_'), id).toContain(STORY_WORD[id] === 'sweet' ? 'sweet' : STORY_WORD[id]);
   });
 });

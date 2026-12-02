@@ -5,9 +5,10 @@
  * - Met with the first piece of the worlds 3-5, in the scene of the piece (Pip's request gives it: `afterPiece`): the
  *   airship comes down beside Pip, the grandpa stands there; "Grandpa! Grandpa!", his "There you are!", "I'm a
  *   captain!", the cat's word of who he is, "We need the whole map", the cat's word of the map, Pip's "Hello, Grandpa!".
- * - Then he stands beside Pip in the sea, the Sweet Land and the sky (`grandpaShown`) until Pip flies home; a tap on him:
- *   "Ahoy! Hello again!" (the cat tells what "ahoy" is, the first time in a session that has heard no story of his yet)
- *   and one of his questions (en_talk, `asker: 'grandpa'`) at her level of phrases.
+ * - His first story right after the meeting; then he stands beside Pip in the sea, the Sweet Land and the sky
+ *   (`grandpaShown`) until Pip flies home; a tap on him: his story of the day in this world ("listen and touch" by his
+ *   story, one a day a world, three a world round and round), else "Ahoy! Hello again!" (the cat tells what "ahoy" is,
+ *   the first time in a session that has heard no story of his yet) and one of his questions (en_talk, `asker: 'grandpa'`).
  * - A later piece of the worlds 3-5: his "Thank you for helping Pip!"; the fifth piece - the map whole: Pip's "My map is
  *   ready!", his "Let's go home, Pip", the cat's word of the Great Tree (the farewell itself is the hub's, wave 4).
  * - The airship stands only in the sky (moored by the castle island); in the sea and the Sweet Land it comes down for
@@ -20,7 +21,9 @@ import { enTalkExample, pairsFor } from './tasks/en_talk';
 import { showTask, answerOf } from './taskviews/panel';
 import type { Game } from './context';
 import { GRANDPA_HEIGHT, balloonOf, buildAirship, createGrandpa, type GrandpaFigure } from './grandpa-figure';
-import { farewellDue, grandpaShown, meetGrandpa, meetsGrandpa, mapWhole } from './grandpa';
+import { STORY_WORD, farewellDue, grandpaShown, isGrandpaWorld, meetGrandpa, meetsGrandpa, mapWhole, nextStory, storyDue, tellStory } from './grandpa';
+import { dayKey } from './playtime';
+import { runStoryTap } from './story-tap';
 import type { PipPlace } from './pip';
 import { loadGrandpa } from './pip-load';
 import type { Spot } from './player';
@@ -143,10 +146,35 @@ export function worldGrandpa(g: Game, scope: WorldScope, pip: PipPlace, voices: 
     await voices.cat('pip_cat_ready');
   }
 
+  /**
+   * His story of the day in this world (plan §3.3): "Listen to my story!", the cat's word the first time ever, the story
+   * as the question of "listen and touch" (./story-tap.ts), "Can you find it?" said before it; solved - told (one a day a
+   * world, the next one tomorrow), en_words recorded, 3 stars, his praise. Closed - not told: it waits for the next tap.
+   */
+  async function story(): Promise<boolean> {
+    const world = g.worldId, id = nextStory(g.save, world), day = dayKey(new Date());
+    if (!id || !isGrandpaWorld(world) || !storyDue(g.save, world, day)) return false;
+    const first = !(g.save.pip.stories ?? []).length;
+    await say('gp_listen');
+    if (first) await voices.cat('pip_cat_gp_story');
+    const res = await runStoryTap(g, { clip: id, word: STORY_WORD[id], level: levelFor(g.save, 'en_words'), face: GRANDPA_FACE });
+    if (!res.solved) return true;
+    tellStory(g.save, world, id, day);
+    recordTask(g.save, 'en_words', res.wrong, res.helped === true, { type: 'en_tap', ...answerOf(res) });
+    g.addStars(3, g.above(g.hero.root.position, 1.4));
+    g.persist();
+    figure?.once('Yes');
+    await say('gp_yes');
+    return true;
+  }
+
   let hiTold = false;
+  // his first story plays by itself once the scene of the meeting is over (the world's frame starts it, `update`)
+  let firstStory = false;
   /** A tap on him: his hello (the cat tells "ahoy" the first time) and one of his questions at her level of phrases. */
   async function tap() {
     if (!figure || g.busy) return;
+    if (await story()) return;
     figure.once('Wave');
     await say('gp_hi');
     if (!hiTold && !(g.save.pip.stories ?? []).length) { hiTold = true; await voices.cat('pip_cat_gp_hello'); }
@@ -178,13 +206,14 @@ export function worldGrandpa(g: Game, scope: WorldScope, pip: PipPlace, voices: 
       }
       if (!figure) return;
       if (g.save.english === false) figure.show(false);
+      if (firstStory && !g.busy && !flight) { firstStory = false; void story(); }
       figure.update(dt, g.hero.root.position);
     },
     async afterPiece() {
       // his own word of the piece first: the sea on his map, the sky he loves (plan §6)
       if (g.worldId === 'sea' && meetsGrandpa(g.save)) await voices.pip('pip_map_sea');
       if (g.worldId === 'sky') await voices.pip('pip_sky');
-      if (meetsGrandpa(g.save)) { await meet(); if (mapWhole(g.save)) await ready5(); return; }
+      if (meetsGrandpa(g.save)) { await meet(); if (mapWhole(g.save)) await ready5(); else firstStory = true; return; }
       if (!grandpaShown(g.save, g.worldId)) return;
       if (farewellDue(g.save)) { await ready5(); return; }
       await say('gp_thanks');

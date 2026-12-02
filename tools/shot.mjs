@@ -5417,6 +5417,16 @@ try {
             }
             if (kinds.join() !== ORDER[world].join()) fail(`${world}: his request came as ${kinds.join(', ')}, not ${ORDER[world].join(', ')}`);
             if (!(await gameUntil(() => __game.pip().request === null && !__game.busy, null, 300))) fail(`${world}: his request did not end after its fourth task (${JSON.stringify(await g(() => ({ pip: __game.pip(), gp: __game.grandpa?.() })))})`);
+            if (world === 'sea') {
+              // his first story plays by itself after the meeting: "listen and touch" by his story, solved - told today
+              if (!(await gameUntil(() => !!document.querySelector('#task:not(.hidden) #taskStage > *'), null, 60))) fail(`sea: his first story did not come after the meeting (${JSON.stringify(await g(() => ({ gp: __game.grandpa(), busy: __game.busy, line: __game.line })))})`);
+              if ((await panelKind()) !== 'en_tap') fail(`sea: his first story is on the panel "${await panelKind()}", not en_tap`);
+              await calm(); await shot('pip3-story');
+              await g(() => __game.cheat());
+              await gameFor(() => document.querySelector('#task').classList.contains('hidden'), null, 30).catch(() => fail('sea: his story did not close'));
+              if (!(await gameUntil(() => (__game.save.pip.stories ?? []).includes('gp_story_sea_1') && !__game.busy, null, 30))) fail(`sea: his first story solved is not told (${JSON.stringify(await g(() => __game.save.pip))})`);
+              told.push('sea: his first story by itself after the meeting, solved, told');
+            }
             const done = await g(() => ({ pieces: [...__game.save.pip.pieces], stars: __game.save.stars, gp: __game.grandpa(), met: __game.save.pip.grandpa?.met === true, stored: JSON.parse(localStorage.getItem('amw-save') || '{}').pip }));
             if (!done.pieces.includes(PIECE[world]) || !done.stored?.pieces?.includes(PIECE[world])) fail(`${world}: the pieces are ${JSON.stringify(done.pieces)}, without ${PIECE[world]}`);
             if (!done.met || done.stored?.grandpa?.met !== true) fail(`${world}: his grandpa is not met (stored ${JSON.stringify(done.stored?.grandpa)})`);

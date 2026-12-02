@@ -8,6 +8,7 @@
  * fly home and when the farewell is due, and the days of the visits - read of the save and the day, nothing of the
  * scene. The scenes, his figure and the worlds' places come with the parts that play them.
  */
+import type { WordId } from '../s2/types';
 import type { Save } from '../core/save';
 import { MAP_PLACES } from '../ui/wordbook';
 
@@ -16,7 +17,7 @@ type PipSave = Pick<Save, 'english' | 'pip'>;
 /** The worlds he stands in beside Pip, until Pip flies home: the sea, the Sweet Land, the sky. */
 export const GRANDPA_WORLDS = ['sea', 'sweet', 'sky'] as const;
 export type GrandpaWorld = (typeof GRANDPA_WORLDS)[number];
-const isGrandpaWorld = (w: string): w is GrandpaWorld => (GRANDPA_WORLDS as readonly string[]).includes(w);
+export const isGrandpaWorld = (w: string): w is GrandpaWorld => (GRANDPA_WORLDS as readonly string[]).includes(w);
 
 /** The pieces of Pip's map those worlds keep (their numbers in `save.pip.pieces`, as the book reads them). */
 export const GRANDPA_PIECES: readonly number[] = GRANDPA_WORLDS.map((w) => (MAP_PLACES as readonly string[]).indexOf(w) + 1);
@@ -49,6 +50,12 @@ export const STORIES: Readonly<Record<GrandpaWorld, readonly string[]>> = {
 };
 
 /** A new story of `world` waits today (`day`: dayKey): none told there today yet. */
+/** The word each story is about: the picture she finds (./story-tap.ts; every one of the kinds of EN_KINDS). */
+export const STORY_WORD: Readonly<Record<string, WordId>> = {
+  gp_story_sea_1: 'crab', gp_story_sea_2: 'fish', gp_story_sea_3: 'shell',
+  gp_story_sweet_1: 'cake', gp_story_sweet_2: 'ice_cream', gp_story_sweet_3: 'sweet',
+  gp_story_sky_1: 'rainbow', gp_story_sky_2: 'cloud', gp_story_sky_3: 'sheep',
+};
 export const storyDue = (save: PipSave, world: string, day: string) => isGrandpaWorld(world) && save.pip.storyDay?.[world] !== day;
 
 /**
