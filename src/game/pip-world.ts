@@ -16,7 +16,7 @@ import { enVoice } from '../s2/types';
 import { el, hideAnswers, showClose } from '../ui/ui';
 import type { SpokenKey } from '../ui/strings';
 import { createStage, type Game } from './context';
-import { PIP_MARK_NEAR, PIP_SHOW, createPip, pipShown, readMs, type PipFigure, type PipPlace } from './pip';
+import { PIP_MARK_NEAR, PIP_SHOW, createPip, readMs, type PipFigure, type PipPlace } from './pip';
 import { loadPip } from './pip-load';
 import { createPipRequest, markShown, requestWaits, type PipRequest, type PipRequestEnv } from './pip-request';
 import type { Spot } from './player';
@@ -24,6 +24,7 @@ import type { WorldScope } from './scope';
 import { playScene } from './stage';
 import { stopPoint } from './stops';
 import { enGo } from './worldtasks/en-go';
+import { pipHere } from './grandpa';
 import { worldStep } from './pip-steps';
 import { trailHint } from './star-trail';
 import { showTask } from './taskviews/panel';
@@ -70,7 +71,7 @@ export function worldPip(g: Game, place: PipPlace, scope: WorldScope, given?: { 
   post?: { readonly x: number; readonly z: number }, more: { afterPiece?: () => Promise<void> } = {}): WorldPip {
   let figure: PipFigure | null = null, gone = false;
   scope.own(() => { gone = true; figure?.dispose(); figure = null; });
-  if (pipShown(g.save)) {
+  if (pipHere(g.save, g.worldId)) {
     void loadPip().then((rig) => {
       if (!rig || gone) return;
       figure = createPip(g.scene, rig, place, g.groundY, (x, z, r) => g.ground.block(x, z, r), false);
@@ -116,7 +117,7 @@ export function worldPip(g: Game, place: PipPlace, scope: WorldScope, given?: { 
     }),
     update: (dt, time, canMove = false) => {
       if (!figure) return;
-      const shown = pipShown(g.save);
+      const shown = pipHere(g.save, g.worldId);
       if (!shown) request?.drop();
       // drawn only within PIP_SHOW m, as the forest's secrets: the views from far off keep their draw calls
       const hero = g.hero.root.position, far = Math.hypot(hero.x - pos.x, hero.z - pos.z), near = far < PIP_SHOW;

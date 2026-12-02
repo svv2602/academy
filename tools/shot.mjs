@@ -5573,6 +5573,54 @@ try {
         });
         console.log(`pip3: ${told.join('; ')}`);
       }
+      // ---- the end of Pip's story and his visits (Season 2, step 3, part B: PLAY-43, PLAY-44): the map whole, the grandpa
+      // met - at the next entry into the hub the farewell plays by itself (the airship by his root, their goodbyes, the cat's
+      // word): save.pip.home is the day, his root empty, he is not at his feeder in the fairies. Then a farewell long ago:
+      // at the entry into the hub the visit plays (save.pip.visit is the day) and, online, both wait in the world of the day.
+      if (has('farewell')) {
+        const fail = (what) => { throw new Error(`farewell: ${what}`); };
+        const told = [];
+        await holdAchDuring(async () => {
+          const enter = async (id) => {
+            if ((await g((w) => __game.travel(w), id)) !== true) fail(`the change of world to "${id}" was refused`);
+            const free = await gameUntil((w) => { const x = __game; if (x.story?.active) x.story.skip?.(); if (x.flyoverPlayer?.active) x.flyoverPlayer.skip();
+              if (!document.querySelector('#fanfare').classList.contains('hidden')) document.querySelector('#fanfareOk')?.click();
+              return x.world === w && !x.transitioning && !x.story?.active && !x.flyoverPlayer?.active; }, id, 120);
+            if (!free) fail(`not in "${id}" after 120 s of game time`);
+          };
+          await g(() => { const s = __game.save; s.english = true; s.pip.met = true; s.pip.pieces = [1, 2, 3, 4, 5]; s.pip.grandpa = { met: true }; delete s.pip.home; delete s.pip.visit; __game.persist?.(); });
+          if ((await g(() => __game.world)) === 'hub') await enter('fairy');
+          await enter('hub');
+          // the farewell: its airship comes down, then the scene ends with the day in save.pip.home
+          if (!(await gameUntil(() => __game.hub.pip()?.airship === true, null, 120))) fail(`the airship of the farewell did not come (${JSON.stringify(await g(() => __game.hub.pip()))})`);
+          await gameSeconds(3.5);
+          await shot('farewell');
+          if (!(await gameUntil(() => !!__game.save.pip.home && !__game.hub.pip().farewell && !__game.busy, null, 120))) fail(`the farewell did not end (${JSON.stringify(await g(() => ({ hub: __game.hub.pip(), busy: __game.busy, line: __game.line })))})`);
+          const f = await g(() => ({ hub: __game.hub.pip(), stored: JSON.parse(localStorage.getItem('amw-save') || '{}').pip?.home, day: __game.save.pip.home }));
+          if (!f.stored || f.stored !== f.day) fail(`after the farewell save.pip.home is ${f.day}, stored ${f.stored}`);
+          if (f.hub.shown) fail('after the farewell Pip still sits on his root');
+          await enter('fairy');
+          await gameSeconds(2);
+          if (await g(() => __game.pip().shown)) fail('after the farewell Pip stands at his feeder in the fairies');
+          told.push(`the farewell at the first entry into the hub: the airship, their goodbyes; home = ${f.day}, his root empty, not at his feeder`);
+          // a visit: the farewell a month ago - the visit is due at the next entry into the hub
+          await g(() => { __game.save.pip.home = '2026-11-01'; delete __game.save.pip.visit; __game.persist?.(); });
+          await enter('hub');
+          if (!(await gameUntil(() => !!__game.save.pip.visit && !__game.busy, null, 120))) fail(`the visit did not play (${JSON.stringify(await g(() => ({ hub: __game.hub.pip(), busy: __game.busy })))})`);
+          const day = await g(() => __game.save.pip.visit);
+          // the world of the day, as src/game/grandpa.ts visitWorld chooses it among the worlds 3-5
+          let h = 0;
+          for (const ch of day) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+          const world = ['sea', 'sweet', 'sky'][h % 3];
+          told.push(`a visit at the entry into the hub: visit = ${day}, the world of the day ${world}`);
+          if (!networkOff) {
+            await enter(world);
+            if (!(await gameUntil(() => __game.pip().shown && __game.grandpa().shown, null, 90))) fail(`${world}: on the day of the visit Pip and his grandpa do not wait there (${JSON.stringify(await g(() => ({ pip: __game.pip(), gp: __game.grandpa() })))})`);
+            told.push(`both wait in ${world}`);
+          } else told.push(`the world of the day not entered offline (the worlds 3-5 are downloaded as she plays)`);
+        });
+        console.log(`farewell: ${told.join('; ')}`);
+      }
       // ---- the magic board in the hub (LEARN-32, src/game/trainer.ts, src/game/board-finds.ts, src/ui/trainer.ts) ----
       // A save whose fairy recipes lack a feather: the card shows three finds to earn, the feather first, with room to
       // spare (24 px) in every size; addition picked - the dots over the task; its four tasks solved - the card of the

@@ -19,6 +19,9 @@ describe('when Pip is there', () => {
     expect(pipShown(s)).toBe(true);
     s.english = false;
     expect(pipShown(s)).toBe(false);
+    s.english = true;
+    s.pip.home = '2026-12-05';     // flown home (PLAY-43): his root in the hub is empty
+    expect(pipShown(s)).toBe(false);
   });
 
   it('his meeting in the hub: after the first world, English on, once', () => {

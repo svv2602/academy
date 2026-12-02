@@ -11,6 +11,7 @@
 import type { WordId } from '../s2/types';
 import type { Save } from '../core/save';
 import { MAP_PLACES } from '../ui/wordbook';
+import { dayKey } from './playtime';
 
 type PipSave = Pick<Save, 'english' | 'pip'>;
 
@@ -35,7 +36,8 @@ export const meetsGrandpa = (save: PipSave) =>
   save.english !== false && !pipHome(save) && !grandpaMet(save) && save.pip.pieces.some((n) => GRANDPA_PIECES.includes(n));
 
 /** He stands beside Pip in `world`: English on, met, Pip not home yet, a world of his (not the worlds 1-2, not the hub). */
-export const grandpaShown = (save: PipSave, world: string) => save.english !== false && grandpaMet(save) && !pipHome(save) && isGrandpaWorld(world);
+export const grandpaShown = (save: PipSave, world: string, today = dayKey(new Date())) =>
+  save.english !== false && grandpaMet(save) && isGrandpaWorld(world) && (!pipHome(save) || visitHere(save, world, today));
 
 /** His meeting is over: met for good. */
 export function meetGrandpa(save: Save): void {
@@ -123,3 +125,23 @@ export function visitWorld(today: string, worlds: readonly string[]): string | n
   for (const ch of today) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return worlds[h % worlds.length];
 }
+
+/**
+ * The days of play the save knows: the days of `playMinutes` with minutes in them (the last week; src/core/save.ts).
+ */
+export const playedDays = (save: Pick<Save, 'playMinutes'>): string[] => Object.keys(save.playMinutes ?? {}).filter((d) => (save.playMinutes[d] ?? 0) > 0);
+
+/**
+ * The two wait in `world` today (PLAY-44): Pip home, the visit of `today` played, and `world` the world of the day - one of
+ * the worlds 3-5, where the grandpa has his stories and his questions (the plan's "one of the worlds she has been to":
+ * every piece of the map, the three of them among them, was found before the farewell).
+ */
+export const visitHere = (save: PipSave, world: string, today: string) =>
+  pipHome(save) && save.pip.visit === today && visitWorld(today, GRANDPA_WORLDS) === world;
+
+/**
+ * Pip stands at his place in `world` today: English on, met, and either not home yet or the two visit `world` today. In the
+ * hub (no world of a visit) - only until the farewell.
+ */
+export const pipHere = (save: PipSave, world: string, today = dayKey(new Date())) =>
+  save.english !== false && save.pip.met && (!pipHome(save) || visitHere(save, world, today));

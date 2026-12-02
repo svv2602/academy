@@ -30,8 +30,8 @@ export const PIP_MARK_NEAR = 9;
 /** m of the spot of talk round him (src/game/talk-spot.ts). */
 export const PIP_TALK = 2.4;
 
-/** Whether Pip is in the worlds: met, and English on. */
-export const pipShown = (save: Pick<Save, 'english' | 'pip'>) => save.english !== false && save.pip.met;
+/** Whether Pip is in the hub (and in the worlds, ../game/grandpa.ts `pipHere`): met, English on, not flown home yet (PLAY-43). */
+export const pipShown = (save: Pick<Save, 'english' | 'pip'>) => save.english !== false && save.pip.met && typeof save.pip.home !== 'string';
 /** Whether the hub has his meeting now: English on, not met yet, the first world finished (layout §1). */
 export const meetsPip = (save: Pick<Save, 'english' | 'pip'>, firstWorldDone: boolean) => save.english !== false && !save.pip.met && firstWorldDone;
 

@@ -8,7 +8,7 @@ import { MAP_PLACES } from '../ui/wordbook';
 import { EN } from '../s2/strings-en';
 import {
   GRANDPA_PIECES, GRANDPA_WORLDS, STORIES, STORY_WORD, VISIT_EVERY, farewellDue, flyHome, grandpaShown, mapWhole, meetGrandpa, meetsGrandpa,
-  nextStory, storyDue, tellStory, visit, visitDue, visitWorld,
+  nextStory, pipHere, playedDays, storyDue, tellStory, visit, visitDue, visitHere, visitWorld,
 } from './grandpa';
 
 const met = (pieces: number[]) => { const s = defaultSave(); s.pip.met = true; s.pip.pieces = pieces; return s; };
@@ -124,5 +124,38 @@ describe('the words of his stories', () => {
     expect(Object.keys(STORY_WORD).sort()).toEqual(Object.values(STORIES).flat().sort());
     for (const [id, w] of Object.entries(STORY_WORD)) expect(EN.has(`wb_w_${w}`), `${id}: ${w}`).toBe(true);
     for (const id of Object.keys(STORY_WORD)) expect(EN.get(id)?.text.toLowerCase().replace(/ /g, '_'), id).toContain(STORY_WORD[id] === 'sweet' ? 'sweet' : STORY_WORD[id]);
+  });
+});
+
+describe('where the two are after the farewell (PLAY-43, PLAY-44)', () => {
+  const home = () => { const s = met([1, 2, 3, 4, 5]); meetGrandpa(s); flyHome(s, '2026-12-05'); return s; };
+  const world = visitWorld('2026-12-09', GRANDPA_WORLDS)!;
+
+  it('before the farewell Pip is at his places in every world, the grandpa in the worlds 3-5', () => {
+    const s = met([1, 2, 3]); meetGrandpa(s);
+    for (const w of ['fairy', 'forest', 'sea', 'sweet', 'sky']) expect(pipHere(s, w, '2026-12-09'), w).toBe(true);
+    expect(GRANDPA_WORLDS.every((w) => grandpaShown(s, w, '2026-12-09'))).toBe(true);
+  });
+
+  it('after it - nowhere, but on the day of a visit both wait in the one world of the day, a world of the grandpa', () => {
+    const s = home();
+    for (const w of ['fairy', 'forest', 'sea', 'sweet', 'sky']) { expect(pipHere(s, w, '2026-12-09'), w).toBe(false); expect(grandpaShown(s, w, '2026-12-09'), w).toBe(false); }
+    visit(s, '2026-12-09');
+    expect(GRANDPA_WORLDS).toContain(world);
+    for (const w of ['fairy', 'forest', 'sea', 'sweet', 'sky']) {
+      expect(pipHere(s, w, '2026-12-09'), w).toBe(w === world);
+      expect(grandpaShown(s, w, '2026-12-09'), w).toBe(w === world);
+      expect(visitHere(s, w, '2026-12-09'), w).toBe(w === world);
+    }
+    // the next day: gone again until the next visit
+    expect(pipHere(s, world, '2026-12-10')).toBe(false);
+    s.english = false;
+    expect(pipHere(s, world, '2026-12-09')).toBe(false);
+  });
+
+  it('the days of play are the days of playMinutes with minutes in them', () => {
+    const s = met([]);
+    s.playMinutes = { '2026-12-01': 5, '2026-12-02': 0, '2026-12-03': 12 };
+    expect(playedDays(s).sort()).toEqual(['2026-12-01', '2026-12-03']);
   });
 });
