@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaultSave, worldState, type Save } from '../core/save';
 import { mulberry32 } from '../core/util';
+import { trailOf } from './star-trail';
+import { READ_PLACES } from '../worlds/fairy/read-places';
 import { MYSTERY_COLOR, MYSTERY_COUNT, MYSTERY_GOLD_SET, MYSTERY_MIN_SPOTS, MYSTERY_REWARD, MYSTERY_STEPS, dailyStars, goldStars, goldStep, mysteryOf, mysteryProblems } from './mystery';
 import { createMystery, mysteryHold, type MysteryHost } from './mystery-stars';
 import type { Stage } from './stage';
@@ -508,6 +510,59 @@ describe('what a golden star plays once opened (step 3, PLAY-34)', () => {
   it('reading English closed: never its step', () => {
     const s = defaultSave();
     expect(rngs.map((r) => goldStep(s, 'en_tap', r)).every((x) => x !== 'en_read')).toBe(true);
+  });
+});
+
+describe('the short adventure of a golden star (step 3, ./star-trail.ts)', () => {
+  afterEach(() => { mysteryHold.held = false; mysteryHold.day = null; mysteryHold.all = false; });
+  const geo = new THREE.BoxGeometry();
+
+  it('the first golden star solved: Pip names the place of his gift; she comes to it - found, his word; the next golden star that day starts none', async () => {
+    mysteryHold.day = '2026-11-20';
+    const save = defaultSave();
+    save.pip = { ...save.pip, met: true };
+    const h = host(save), said: string[] = [];
+    Object.assign(h.g.world, { readPlaces: READ_PLACES });
+    Object.assign(h.g.speech, { english: async (id: string) => { said.push(id); } });
+    const m = createMystery(h.g, geo, h.stage);
+    h.setAnswer({ solved: true, wrong: 0 });
+    const golds = m.today.map((s, i) => ({ s, i })).filter(({ s }) => s.kind === 'gold');
+    m.spots[golds[0].i].run();
+    await vi.waitFor(() => expect(said).toHaveLength(1));
+    const trail = trailOf(h.g.ws, '2026-11-20')!;
+    expect(said[0]).toBe(`trail_fairy_${trail.place}`);
+    const gift = h.g.scene.getObjectByName('trail-gift')!;
+    const at = READ_PLACES.find((p) => p.id === trail.place)!;
+    m.update(1, true);
+    expect([gift.visible, Math.round(gift.position.x), Math.round(gift.position.z)]).toEqual([true, Math.round(at.x), Math.round(at.z)]);
+    // the other place: nothing
+    const other = READ_PLACES.find((p) => p.id === trail.other)!;
+    h.g.hero.root.position.set(other.x, 0, other.z);
+    m.update(2, true);
+    expect(trailOf(h.g.ws, '2026-11-20')!.found).toBe(false);
+    // the place of the gift
+    h.g.hero.root.position.set(at.x + 1, 0, at.z);
+    m.update(3, true);
+    await vi.waitFor(() => expect(said).toEqual([`trail_fairy_${trail.place}`, 'trail_found']));
+    expect(trailOf(h.g.ws, '2026-11-20')!.found).toBe(true);
+    expect(gift.visible).toBe(false);
+    expect(h.g.addStars).toHaveBeenCalledTimes(1);          // the star's three; the adventure gives none
+    await vi.waitFor(() => expect(m.spots[golds[1].i].on()).toBe(true));      // the scene of the gift over
+    m.spots[golds[1].i].run();
+    await vi.waitFor(() => expect(h.lines.filter((k) => k === 'mystery_won')).toHaveLength(2));
+    expect(said).toHaveLength(2);
+  });
+
+  it('none before Pip is met; with English on, none from a star of another colour', async () => {
+    mysteryHold.day = '2026-11-20';
+    const h = host(), said: string[] = [];
+    Object.assign(h.g.world, { readPlaces: READ_PLACES });
+    Object.assign(h.g.speech, { english: async (id: string) => { said.push(id); } });
+    const m = createMystery(h.g, geo, h.stage);
+    h.setAnswer({ solved: true, wrong: 0 });
+    m.spots[0].run();
+    await vi.waitFor(() => expect(h.lines).toContain('mystery_won'));
+    expect([trailOf(h.g.ws, '2026-11-20'), said]).toEqual([null, []]);
   });
 });
 

@@ -244,5 +244,21 @@
  "en_go_cloud": ["Find a white cloud!", "en", "Isabella", "sky"],
  "talk_hungry": ["Are you hungry?", "en", "Isabella", "sea"],
  "talk_fly": ["Can you fly?", "en", "Isabella", "sea"],
- "talk_like": ["Do you like sweets?", "en", "Isabella", "sweet"]
+ "talk_like": ["Do you like sweets?", "en", "Isabella", "sweet"],
+ "trail_fairy_pond": ["Look by the pond!", "en", "Isabella", "fairy"],
+ "trail_fairy_house": ["Look by the little house!", "en", "Isabella", "fairy"],
+ "trail_fairy_flowers": ["Look by the flowers!", "en", "Isabella", "fairy"],
+ "trail_forest_glade": ["Look by the glade!", "en", "Isabella", "forest"],
+ "trail_forest_mushroom": ["Look by the big mushroom!", "en", "Isabella", "forest"],
+ "trail_forest_stream": ["Look by the stream!", "en", "Isabella", "forest"],
+ "trail_sea_pink_shell": ["Look by the pink shell!", "en", "Isabella", "sea"],
+ "trail_sea_white_shell": ["Look by the white shell!", "en", "Isabella", "sea"],
+ "trail_sea_gold_shell": ["Look by the golden shell!", "en", "Isabella", "sea"],
+ "trail_sweet_pink_cake": ["Look by the pink cake!", "en", "Isabella", "sweet"],
+ "trail_sweet_chocolate_cake": ["Look by the chocolate cake!", "en", "Isabella", "sweet"],
+ "trail_sweet_yellow_cake": ["Look by the yellow cake!", "en", "Isabella", "sweet"],
+ "trail_sky_mills": ["Go to the mills!", "en", "Isabella", "sky"],
+ "trail_sky_pier": ["Go to the pier!", "en", "Isabella", "sky"],
+ "trail_sky_observatory": ["Go to the observatory!", "en", "Isabella", "sky"],
+ "trail_found": ["You found it!", "en", "Isabella", "book"]
 }

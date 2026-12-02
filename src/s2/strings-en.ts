@@ -273,6 +273,24 @@ export const EN_LINES = [
   { id: 'talk_hungry', text: "Are you hungry?", uk: "Ти голодна?", ru: "Ты голодная?", voice: 'Isabella', world: 'sea' },
   { id: 'talk_fly', text: "Can you fly?", uk: "Ти вмієш літати?", ru: "Ты умеешь летать?", voice: 'Isabella', world: 'sea' },
   { id: 'talk_like', text: "Do you like sweets?", uk: "Тобі подобаються цукерки?", ru: "Тебе нравятся конфеты?", voice: 'Isabella', world: 'sweet' },
+  // the short adventure of a golden star (step 3, PLAY-34; src/game/star-trail.ts): Pip names the place of his gift - the
+  // book's voice until his own (R32); the sky's places are the beginnings of its bridges, gone to, not looked by
+  { id: 'trail_fairy_pond', text: "Look by the pond!", uk: "Подивись біля ставка!", ru: "Посмотри у пруда!", voice: 'Isabella', world: 'fairy' },
+  { id: 'trail_fairy_house', text: "Look by the little house!", uk: "Подивись біля будиночка!", ru: "Посмотри у домика!", voice: 'Isabella', world: 'fairy' },
+  { id: 'trail_fairy_flowers', text: "Look by the flowers!", uk: "Подивись біля квітів!", ru: "Посмотри у цветов!", voice: 'Isabella', world: 'fairy' },
+  { id: 'trail_forest_glade', text: "Look by the glade!", uk: "Подивись біля галявини!", ru: "Посмотри у поляны!", voice: 'Isabella', world: 'forest' },
+  { id: 'trail_forest_mushroom', text: "Look by the big mushroom!", uk: "Подивись біля гриба!", ru: "Посмотри у гриба!", voice: 'Isabella', world: 'forest' },
+  { id: 'trail_forest_stream', text: "Look by the stream!", uk: "Подивись біля струмка!", ru: "Посмотри у ручья!", voice: 'Isabella', world: 'forest' },
+  { id: 'trail_sea_pink_shell', text: "Look by the pink shell!", uk: "Подивись біля рожевої мушлі!", ru: "Посмотри у розовой ракушки!", voice: 'Isabella', world: 'sea' },
+  { id: 'trail_sea_white_shell', text: "Look by the white shell!", uk: "Подивись біля білої мушлі!", ru: "Посмотри у белой ракушки!", voice: 'Isabella', world: 'sea' },
+  { id: 'trail_sea_gold_shell', text: "Look by the golden shell!", uk: "Подивись біля золотої мушлі!", ru: "Посмотри у золотой ракушки!", voice: 'Isabella', world: 'sea' },
+  { id: 'trail_sweet_pink_cake', text: "Look by the pink cake!", uk: "Подивись біля рожевого торта!", ru: "Посмотри у розового торта!", voice: 'Isabella', world: 'sweet' },
+  { id: 'trail_sweet_chocolate_cake', text: "Look by the chocolate cake!", uk: "Подивись біля шоколадного торта!", ru: "Посмотри у шоколадного торта!", voice: 'Isabella', world: 'sweet' },
+  { id: 'trail_sweet_yellow_cake', text: "Look by the yellow cake!", uk: "Подивись біля жовтого торта!", ru: "Посмотри у жёлтого торта!", voice: 'Isabella', world: 'sweet' },
+  { id: 'trail_sky_mills', text: "Go to the mills!", uk: "Біжи до млинів!", ru: "Беги к мельницам!", voice: 'Isabella', world: 'sky' },
+  { id: 'trail_sky_pier', text: "Go to the pier!", uk: "Біжи до причалу!", ru: "Беги к причалу!", voice: 'Isabella', world: 'sky' },
+  { id: 'trail_sky_observatory', text: "Go to the observatory!", uk: "Біжи до обсерваторії!", ru: "Беги к обсерватории!", voice: 'Isabella', world: 'sky' },
+  { id: 'trail_found', text: "You found it!", uk: "Ти знайшла!", ru: "Ты нашла!", voice: 'Isabella', world: 'book' },
 ] as const satisfies readonly EnLine[];
 
 /** The id of a line of the list. */
