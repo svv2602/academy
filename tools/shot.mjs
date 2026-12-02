@@ -28,7 +28,8 @@
 //                layout problem on a screen ("layout: <size> <screen>: …"): the document or a panel scrolls,
 //                a panel, button or input is outside the window or cut off by its panel (in a scroll area - the
 //                shop's tiles - only at its sides: up and down it scrolls), two buttons or inputs overlap, the
-//                speech bubble covers a button, a button is smaller than 44x44 px;
+//                speech bubble covers a button or lies under a panel above it (not the fanfare's), a button is
+//                smaller than 44x44 px;
 //            2 — bad arguments or environment.
 // Environment:
 //   Q=<0|1|2>               fixed graphics tier (?q=…); default: the game picks and lowers it itself
@@ -1008,6 +1009,13 @@ try {
       const bubble = panels.find((p) => p.id === 'bubble');
       if (bubble) for (const e of els) {
         if (!bubble.contains(e) && !above(top(e), bubble) && cross(boxes.get(bubble) ?? box(bubble), boxes.get(e))) out.push(`#bubble covers ${label(e)}: ${at(box(bubble))} and ${at(boxes.get(e))}`);
+      }
+      //    nor lie half under a panel of a layer above it (2026-12-02: the cat's line under the start screen's panel, under
+      //    the book's card next to the book's own bubble). Not the fanfare's: its layer dims the whole screen and holds its
+      //    card over everything on purpose - what lies under it is seen as behind it, not as cut off.
+      if (bubble) for (const p of panels) {
+        if (p === bubble || p.contains(bubble) || bubble.contains(p) || top(p).id === 'fanfare') continue;
+        if (above(top(p), top(bubble)) && cross(box(p), box(bubble))) out.push(`#bubble is under ${label(p)}: ${at(box(bubble))} and ${at(box(p))}`);
       }
       return out;
     }, [MIN_BUTTON, [...ENTRANCES], force]);

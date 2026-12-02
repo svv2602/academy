@@ -332,6 +332,10 @@ describe('the finds grown again in the world (src/game/regrow.ts, PLAY-40)', () 
     expect(h.lines).toEqual([]);
     expect(h.ws.regrow).toBeUndefined();
     voiceFree.now = true;
+    // she cannot walk (the start screen lies over the world, a task, a talk): not told, and not lost for the day
+    c.update(0.016, 0, false);
+    expect(h.lines).toEqual([]);
+    expect(h.ws.regrow).toBeUndefined();
     c.update(0.016, 0, true);
     expect(h.lines).toEqual(['regrow_hi']);
     h.g.hero.root.position.set(r.x, 0, r.z);

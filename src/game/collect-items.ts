@@ -428,8 +428,10 @@ export function createCollections(g: CollectHost): CollectInWorld {
         mesh.setMatrixAt(r.slot, m4.compose(r.pos, q.setFromEuler(e), s.setScalar(k)));
         if (d < NEAR) {
           if (sparkle) g.sparks.burst(r.pos.clone(), TWINKLE_OF[tierOf(r.kind)], 3, 0.8);
-          // told only once the planner takes it: while another line sounds she is told when it is over, not never today
-          if (!regrowTold(g.ws, grownDay) && willSay('hint')) { markRegrowTold(g.ws, grownDay); g.persist(); void g.speech.line('regrow_hi', 'hint', 4000); }
+          // told only once the planner takes it: while another line sounds she is told when it is over, not never today;
+          // and only once she can walk - under the start screen (the frame runs there too) nobody would hear it, and it
+          // would count as told
+          if (canMove && !regrowTold(g.ws, grownDay) && willSay('hint')) { markRegrowTold(g.ws, grownDay); g.persist(); void g.speech.line('regrow_hi', 'hint', 4000); }
         }
         if (canMove && reaches('run', r.pos, hp, scale, floor)) takeGrown(r);
       }
