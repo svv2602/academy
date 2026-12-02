@@ -1969,6 +1969,11 @@
   "tp": -2.83,
   "sha256": "c58cc1499a3387f8cd01c7c5ebb399da7f09048375929a95fbfb10fb970675fe"
  },
+ "public/voice/cat_scroll_first.mp3": {
+  "lufs": -18.0,
+  "tp": -2.74,
+  "sha256": "4777cdd8726baca101e6a5d086e0c429a3548e295c6abd5154e2f33b2c1910a1"
+ },
  "public/voice/cauldron_board.mp3": {
   "lufs": -17.98,
   "tp": -2.45,
@@ -2913,6 +2918,26 @@
   "lufs": -18.24,
   "tp": -2.62,
   "sha256": "8531df67d033b9c75b26af9806121714e4fdf1e79bd6a8943bc14a37fe21989e"
+ },
+ "public/voice/q_recipe.mp3": {
+  "lufs": -18.17,
+  "tp": -2.72,
+  "sha256": "cda22f654e12c82487047c0b93b45ffbc0fc74e942416766abebd0fe4123250e"
+ },
+ "public/voice/q_scroll.mp3": {
+  "lufs": -18.11,
+  "tp": -2.57,
+  "sha256": "133d6502a163fc2c3011b959e08440400516e6de82e5dc105d228a24f01af65c"
+ },
+ "public/voice/q_signpost.mp3": {
+  "lufs": -18.07,
+  "tp": -1.66,
+  "sha256": "e383404a9e5de04f9ea644361217d57ec9c364be5a9373db09fe5add015a491e"
+ },
+ "public/voice/q_tell.mp3": {
+  "lufs": -18.17,
+  "tp": -2.59,
+  "sha256": "f789b8bee31219a128d0691fb678a34942b160a75aff89437cd5f8475c7e03d8"
  },
  "public/voice/queen_hi@Sulafat.mp3": {
   "lufs": -17.79,

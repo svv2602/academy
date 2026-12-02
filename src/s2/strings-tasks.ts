@@ -1,6 +1,7 @@
 /**
  * The texts of the new kinds of tasks (en_tap, en_count, note; their questions and hints) - Season 2, step 2, parts D1
- * and D2 (idea/proposal/season2-step2-plan-2026-11-27).
+ * and D2 (idea/proposal/season2-step2-plan-2026-11-27); the questions of the kinds of reading of step 3, part A (tell,
+ * recipe, signpost, the scrolls of the day; docs/18-season-2-step3.md).
  * Empty until that part writes them; src/main.ts adds them to the shared table (`addStrings`).
  *
  * Only `import type` and `declare module` here, like a world's strings.ts (tools/sync_phrases.mjs loads those in Node).
@@ -24,6 +25,20 @@ const uk = {
   h3_note_6: 'Я біжу і дзюркочу, а спати не хочу. Хто я?',
   h3_note_7: 'Сова не любить шуму. Підійди тихенько і подивися вгору.',
   h3_note_8: 'Білочка сховала горішки. Три — під кущем, один — на пеньку. Скільки всього?',
+  // step 3, part A (docs/18-season-2-step3.md): the cat asks the new kinds of reading; rungs 2 and 3 of their hints are
+  // the recorded h2_note and h3_show - a text made for the day (a scroll, a recipe) has no clip of its own to read it
+  q_tell: 'Піп не вміє читати українською. Прочитай і покажи йому картинку!',
+  q_recipe: 'Рецепт дня! Прочитай його і поклади все по черзі.',
+  q_signpost: 'Прочитай вказівники. Яка доріжка веде туди, куди треба?',
+  q_scroll: 'Прочитай сувій. Де шукати?',
+  cat_scroll_first: 'Дивись, сувій! Нові сувої зʼявляються щодня.',
+  // the questions of the English kinds of step 3 in the bubble: never said - the voice of English asks them (`ScreenAsk`)
+  q_en_give: 'Дай Піпу те, що він просить',
+  q_en_letter: 'Яка перша літера?',
+  q_en_word_read: 'Прочитай слово і знайди картинку',
+  q_en_word_which: 'Яке слово до картинки?',
+  q_en_word_build: 'Склади слово з літер',
+  q_en_talk: 'Що відповісти?',
 } satisfies Record<string, string>;
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
@@ -39,6 +54,17 @@ const ru: Record<keyof typeof uk, string> = {
   h3_note_6: 'Я бегу и журчу, а спать не хочу. Кто я?',
   h3_note_7: 'Сова не любит шума. Подойди тихонько и посмотри вверх.',
   h3_note_8: 'Белочка спрятала орешки. Три — под кустом, один — на пеньке. Сколько всего?',
+  q_tell: 'Пип не умеет читать по-украински. Прочитай и покажи ему картинку!',
+  q_recipe: 'Рецепт дня! Прочитай его и положи всё по очереди.',
+  q_signpost: 'Прочитай указатели. Какая дорожка ведёт туда, куда нужно?',
+  q_scroll: 'Прочитай свиток. Где искать?',
+  cat_scroll_first: 'Смотри, свиток! Новые свитки появляются каждый день.',
+  q_en_give: 'Дай Пипу то, что он просит',
+  q_en_letter: 'Какая первая буква?',
+  q_en_word_read: 'Прочитай слово и найди картинку',
+  q_en_word_which: 'Какое слово к картинке?',
+  q_en_word_build: 'Составь слово из букв',
+  q_en_talk: 'Что ответить?',
 };
 
 const spoken = {
@@ -51,6 +77,7 @@ const spoken = {
   h3_note_6: 'warm',
   h3_note_7: 'warm',
   h3_note_8: 'warm',
+  q_tell: 'warm', q_recipe: 'warm', q_signpost: 'warm', q_scroll: 'warm', cat_scroll_first: 'joy',
 } as const satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;
 
 export const strings = { id: 's2-tasks', table: { uk, ru }, spoken } satisfies PartStrings;

@@ -9596,5 +9596,45 @@
   "style": "calm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "q_tell": {
+  "text": "Піп не вміє читати українською. Прочитай і покажи йому картинку!",
+  "heard": "Біб не вміє читати українською. Прочитай і покажи йому картинку.",
+  "score": 0.968,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "q_recipe": {
+  "text": "Рецепт дня! Прочитай його і поклади все по черзі.",
+  "heard": "Рецепт дня. Прочитай його і поклади все по черзі.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "q_signpost": {
+  "text": "Прочитай вказівники. Яка доріжка веде туди, куди треба?",
+  "heard": "Прочитай вказівники. Яка доріжка веде туди, куди треба?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "q_scroll": {
+  "text": "Прочитай сувій. Де шукати?",
+  "heard": "Прочитай сувій. Де шукати?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "cat_scroll_first": {
+  "text": "Дивись, сувій! Нові сувої зʼявляються щодня.",
+  "heard": "Дивись, світій! Нові свої з'являються щодня!",
+  "score": 0.951,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }
