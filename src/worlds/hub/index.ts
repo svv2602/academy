@@ -329,7 +329,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
     const n = foundOf(ws).length;
     if (n === foundN) return;
     foundN = n;
-    if (featherTaken(ws, featherDay())) void g.speech.line('hub_feather', 'hint', 6000);
+    if (featherTaken(ws, featherDay())) g.speech.later('hub_feather', 6000);      // a word of an event (VOICE-17)
     g.persist();
     sleep();
   };
@@ -361,7 +361,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
       g.busy = false; g.cam.focus = null; g.hero.play('Idle');
       // the word of the first of them that has one (the forest's and the sea's waking together: the forest's, else the sea's)
       const key = wake.shelves.map((shelf) => `hub_${portals[shelf].world}_wake`).find((k) => k in strings.spoken);
-      if (key) void g.speech.line(key as SpokenKey, 'hint', 6000);
+      if (key) g.speech.later(key as SpokenKey, 6000);      // after the scene's own last words (VOICE-17)
     };
   };
   // the gold frames of the worlds explored whole (the explorer's key, ./gold-frame.ts): in the nests' call too

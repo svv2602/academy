@@ -83,7 +83,7 @@ describe('the special finds: the find of the day on a special day', () => {
     dailyState.day = day;
     const save = defaultSave(), ws = worldState(save, 'fairy');
     const world = { id: 'fairy', collect: { items: Array(6).fill({ kind: 'acorn', way: 'run', x: 9, z: 9, y: 0 }) }, daily: { places: [{ x: 5, z: 5 }, { x: 9, z: -4 }] } };   // off where she stands
-    const g = { scene: new THREE.Scene(), save, ws, world, groundY: () => 0, hero: { root: new THREE.Object3D() }, sparks: { burst: vi.fn() }, persist: vi.fn(), speech: { line: vi.fn(async () => {}) } };
+    const g = { scene: new THREE.Scene(), save, ws, world, groundY: () => 0, hero: { root: new THREE.Object3D() }, sparks: { burst: vi.fn() }, persist: vi.fn(), speech: { line: vi.fn(async () => {}), later: vi.fn() } };
     const d = createDaily(g as never, () => new THREE.BoxGeometry(0.2, 0.2, 0.2), () => 2, () => new THREE.MeshBasicMaterial());
     d.update(0.016, 0, true);
     const at = d.at()!;
@@ -109,7 +109,7 @@ describe('the special finds: the find of the day on a special day', () => {
 
   it('every kind has its shape, the special ones too (the shapes of all kinds are built at every entry of a world)', () => {
     const save = defaultSave(), ws = worldState(save, 'fairy'), scene = new THREE.Scene();
-    const g = { scene, save, ws, world: { id: 'fairy' }, ground: null, groundY: () => 0, hero: { root: new THREE.Object3D() }, speech: { line: vi.fn() }, sparks: { burst: vi.fn() }, addStars: vi.fn(), above: () => new THREE.Vector3(), persist: vi.fn() };
+    const g = { scene, save, ws, world: { id: 'fairy' }, ground: null, groundY: () => 0, hero: { root: new THREE.Object3D() }, speech: { line: vi.fn(), later: vi.fn() }, sparks: { burst: vi.fn() }, addStars: vi.fn(), above: () => new THREE.Vector3(), persist: vi.fn() };
     const c = createCollections(g as unknown as CollectHost);
     expect(scene.children).toEqual([]);                    // a world without collections: no mesh at all, the specials none either
     c.dispose();

@@ -396,8 +396,9 @@ export function createPets(g: PetHost, o: {
       sfx('good');
       g.sparks.burst(g.above(follower.root.position, 1.0), '#ff7eb6', 18, 2);
       hop = 0.5;
-      // the cat: a treat - «ням-ням»; a trick just learnt - it tells of it
-      void g.speech.line(r.trick ? 'pet_trick' : 'pet_treat', 'hint', 4000);
+      // the cat: a trick just learnt - it tells of it, at the next quiet moment if a line sounds now (it is learnt once:
+      // VOICE-17); a treat - «ням-ням», a word of this very moment: said now or not at all
+      if (r.trick) g.speech.later('pet_trick', 4000); else void g.speech.line('pet_treat', 'hint', 4000);
       if (r.trick) { showTrick(r.trick); o.onTrick?.(r.trick); }
     },
   };

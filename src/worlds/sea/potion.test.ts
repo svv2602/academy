@@ -25,7 +25,7 @@ function host() {
   const g = {
     save, ws: save.worlds.sea, worldId: 'sea', busy: false, started: () => true, persist: vi.fn(),
     hero: { root: new THREE.Object3D() }, scene: new THREE.Scene(), cam: { focus: null as THREE.Vector3 | null },
-    speech: { line: (k: string) => { said.push(k); return Promise.resolve(); } },
+    speech: { line: (k: string) => { said.push(k); return Promise.resolve(); }, later: (k: string, _hold?: number, o?: { then?: (said: boolean) => void }) => { said.push(k); o?.then?.(true); } },
     sparks: { burst: vi.fn() }, addStars: stars, above: (p: THREE.Vector3) => p.clone(),
   };
   return { g, save, said, stars };

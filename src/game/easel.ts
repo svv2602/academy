@@ -152,7 +152,7 @@ export function createEasel(g: EaselHost): EaselInWorld {
         g.ws.flags[EASEL_ITEM] = true;
         g.addStars(1, g.above(g.hero.root.position, 1.4));     // a literal, as src/game/no-penalties.test.ts reads it
         showPicture(pic);
-        void g.speech.line('picture_done', 'hint', 4000);
+        g.speech.later('picture_done', 4000);      // a word of an event: at the next quiet moment (VOICE-17)
         g.persist();
       },
     });

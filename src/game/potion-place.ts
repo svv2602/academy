@@ -62,7 +62,9 @@ export const potionPlaces = new Map<string, PotionPlace>();
 export function createPotionPlace(g: Pick<Game, 'save' | 'ws' | 'worldId' | 'hero' | 'speech' | 'persist' | 'busy' | 'started'>, def: PotionPlaceDef): PotionPlace {
   const world = g.worldId, flag = placeFlag(world);
   if (WORLD_OF_POTION[def.potion] !== world) throw new Error(`the potion ${def.potion} opens a place of ${WORLD_OF_POTION[def.potion]}, not of ${world}`);
-  let told = false;      // the cat's word near it: once a visit
+  // the cat's word near it: once a visit. Told only when the word has started (VOICE-17: it waits for a quiet moment, and
+  // a word that waited too long is asked for again while she is around); `asked` - it waits now
+  let told = false, asked = false;
   const near = () => {
     const p = g.hero.root.position;
     return Math.hypot(p.x - def.at.x, p.z - def.at.z) <= def.r && (def.high === undefined || Math.abs(p.y - def.at.y) <= def.high);
@@ -83,7 +85,7 @@ export function createPotionPlace(g: Pick<Game, 'save' | 'ws' | 'worldId' | 'her
         return;
       }
       if (!around()) return;
-      if (!told && shownRecipes(g.save).some((r) => r.gives === def.potion)) { told = true; void g.speech.line('potion_place', 'hint', 5000); }
+      if (!told && !asked && shownRecipes(g.save).some((r) => r.gives === def.potion)) { asked = true; g.speech.later('potion_place', 5000, { then: (said) => { told = said; asked = false; } }); }
     },
   };
   potionPlaces.set(world, place);

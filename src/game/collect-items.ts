@@ -320,15 +320,17 @@ export function createCollections(g: CollectHost): CollectInWorld {
     if (!isSet(it.kind)) {
       // a piece of the picture (PLAY-29): no set, no stars of one. With an easel in the world (src/game/easel.ts) she sets
       // the pieces on it herself: the last one found, the cat sends her there; without one the picture comes alive at once
+      // The cat's words of a find are words of an event (VOICE-17): a find is taken on the way, often while another line
+      // sounds - they wait for the next quiet moment instead of being turned away (src/core/voice.ts `sayLater`).
       if (pictureDone(def, found) && def.picture) {
-        if (g.world.easel) void g.speech.line('easel_some', 'hint', 4000);
-        else { showPicture(def.picture); void g.speech.line('picture_done', 'hint', 4000); }
-      } else if (first) void g.speech.line('piece_first', 'hint', 4000);
+        if (g.world.easel) g.speech.later('easel_some', 4000);
+        else { showPicture(def.picture); g.speech.later('picture_done', 4000); }
+      } else if (first) g.speech.later('piece_first', 4000);
     } else if (setDone(def, it.kind, found)) {
       g.addStars(5, g.above(g.hero.root.position, 1.6));   // SET_REWARD
       const all = setKindsOf(def).every((k) => setDone(def, k, found));
-      void g.speech.line(all ? 'collect_all' : 'collect_set', 'hint', 4000);
-    } else if (first) void g.speech.line('collect_first', 'hint', 4000);
+      g.speech.later(all ? 'collect_all' : 'collect_set', 4000);
+    } else if (first) g.speech.later('collect_first', 4000);
     g.persist();
   }
 

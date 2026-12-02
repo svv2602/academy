@@ -37,7 +37,7 @@ function host(save: Save = defaultSave(), world = WORLD) {
   const g = {
     scene, save, ws: worldState(save, world), hero, cat, busy: false,
     groundY: () => 0, ground: { resolve: () => {} }, persist: vi.fn(), sparks: { burst: vi.fn() },
-    speech: { line: vi.fn() }, above: (p: THREE.Vector3, dy: number) => p.clone().setY(p.y + dy),
+    speech: { line: vi.fn(), later: vi.fn() }, above: (p: THREE.Vector3, dy: number) => p.clone().setY(p.y + dy),
   } as unknown as PetHost & { busy: boolean; persist: ReturnType<typeof vi.fn> };
   return g;
 }
@@ -472,7 +472,10 @@ describe('the treats (PLAY-27): a find it likes from the stash, tricks after 5 a
     expect(spot.on()).toBe(true);
     for (let i = 0; i < 5; i++) spot.run();
     expect(save.treats).toEqual({ fawn: 5 });
-    expect((g.speech.line as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[0])).toEqual(['pet_treat', 'pet_treat', 'pet_treat', 'pet_treat', 'pet_trick']);
+    // «ням-ням» is a word of its moment: said now or not at all; the trick just learnt is learnt once - its word waits
+    // for the next quiet moment (VOICE-17)
+    expect((g.speech.line as ReturnType<typeof vi.fn>).mock.calls.map((c) => c.slice(0, 2))).toEqual(Array(4).fill(['pet_treat', 'hint']));
+    expect((g.speech.later as ReturnType<typeof vi.fn>).mock.calls).toEqual([['pet_trick', 4000]]);
     expect(tricks).toEqual([1]);
     expect(pets.trick).toBe(1);
     for (let i = 0; i < 120; i++) pets.update(1 / 60);

@@ -19,7 +19,7 @@ function host(worlds: string[], worldId = 'forest') {
   const said: string[] = [];
   const g = {
     save, ws: save.worlds[worldId], worldId, busy: false, started: () => true, persist: vi.fn(),
-    hero: { root: new THREE.Object3D() }, speech: { line: (k: string) => { said.push(k); return Promise.resolve(); } },
+    hero: { root: new THREE.Object3D() }, speech: { line: (k: string) => { said.push(k); return Promise.resolve(); }, later: (k: string, _hold?: number, o?: { then?: (said: boolean) => void }) => { said.push(k); o?.then?.(true); } },
   };
   return { g, save, said };
 }
@@ -54,6 +54,23 @@ describe('a place of a world\'s potion', () => {
     const e = exploreOf(save, { id: 'forest', shelf: 1, secrets: ['a', 'b'] } as ArtifactWorld);
     expect(e.potion).toEqual({ got: 1, of: 1 });
     expect(e.need).toBe(Math.ceil((2 + 4) * 0.5));      // without the place and the ask
+  });
+
+  it('the cat\'s word waits for a quiet moment: asked once while it waits, told only when said, asked again when it waited too long', () => {
+    const { g, save } = host(['fairy', 'hub', 'forest']);
+    const asked: ((said: boolean) => void)[] = [];
+    (g.speech as { later: unknown }).later = (_k: string, _hold?: number, o?: { then?: (said: boolean) => void }) => { asked.push(o!.then!); };
+    save.stash = { feather: 9, acorn: 9, mushroom: 9, butterfly: 9, cone: 9, berry: 9 };
+    const place = createPotionPlace(g as never, { potion: 'firefly', at: new THREE.Vector3(10, 0, 0), r: 2, open: () => {} });
+    g.hero.root.position.set(10, 0, 0.5);
+    place.update(0.1, true); place.update(0.1, true); place.update(0.1, true);
+    expect(asked).toHaveLength(1);                       // it waits: not asked for every frame
+    asked[0](false);                                     // it waited too long (a long talk): never said
+    place.update(0.1, true);
+    expect(asked).toHaveLength(2);                       // still around: asked again
+    asked[1](true);                                      // said
+    place.update(0.1, true); place.update(0.1, true);
+    expect(asked).toHaveLength(2);                       // once a visit
   });
 
   it('a place up high: in reach in height too', () => {

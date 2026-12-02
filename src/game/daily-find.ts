@@ -104,7 +104,7 @@ export function createDaily(g: DailyHost, shapeOf: (kind: CollectKind) => THREE.
         sfx('good');
         g.sparks.burst(pos.clone(), '#fff6c8', 26, 3);
         g.persist();
-        void g.speech.line(special ? 'special_got' : 'daily_find', 'hint', 4000);
+        g.speech.later(special ? 'special_got' : 'daily_find', 4000);      // a word of an event: at the next quiet moment (VOICE-17)
         drop();
       }
     },
