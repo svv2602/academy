@@ -126,9 +126,17 @@ if (only && !Object.hasOwn(GROUPS, only)) usage(`bad E2E_ONLY="${only}": expecte
 if (only && worldId) usage('E2E_ONLY and E2E_WORLD exclude each other: the groups are of the first world');
 const t00 = Date.now(); /* clock: log-time */
 const blocksPlayed = [];     // the blocks the walkthrough came to, in order
+/**
+ * How many lines the planner had turned away when each block began ([block, count], in order; the count starts anew with
+ * a reload of the page): the end of the walkthrough names the block a line it has no reason for was turned away in.
+ * `noteTurned` is set once the page is there.
+ */
+const turnedAt = [];
+let noteTurned = null;
 const has = (block) => {
   if (group ? !group.blocks.includes(block) : PIECES_ONLY.includes(block)) return false;
   blocksPlayed.push(block); console.log(`block ${block}: ${((Date.now() - t00) / 1000).toFixed(0)}s`); /* clock: log-time */
+  noteTurned?.(block);
   // tools/run-limit.mjs: the time of each block against the limit of the walkthrough, kept even if it is killed
   if (process.env.E2E_BLOCKS_OUT) appendFileSync(process.env.E2E_BLOCKS_OUT, `${block} ${((Date.now() - t00) / 1000).toFixed(1)}\n`); /* clock: log-time */
   return true;
@@ -528,6 +536,7 @@ try {
   };
   const wait = (ms) => page.waitForTimeout(T(ms)); /* clock: helper */
   const g = (fn, ...a) => page.evaluate(fn, ...a);
+  noteTurned = (block) => { g(() => window.__game?.dropped?.length ?? null).then((n) => { if (n !== null) turnedAt.push([block, n]); }).catch(() => {}); };
   // What a page did from a moment on (a tap that reloads it, a cold page opened), for a page that never shows "play":
   // its navigations, loads, crashes, failed requests (whose - the page or the service worker), the console, whether
   // the documents and scripts came from the service worker. `tell(what)` prints all of it with the state of the page
@@ -2677,6 +2686,8 @@ try {
         try {
           // ---- a mysterious star: its task opened by the action button while she runs ----
           await holdAchDuring(async () => {
+            // (the line of the day is a hint: said into silence, or the planner turns it away - see the block "mystery")
+            await until(() => !__game.speaking, null, 'a line still sounds before the stars of the day', 30);
             await g(() => { __game.mystery.day('2029-12-31'); __game.mystery.release(); });
             await until(() => __game.mystery.today.length === 10, null, 'no mysterious stars of the day');
             const star = await g(() => { const s = __game.mystery.today.find((s) => !s.solved); return { x: s.pos.x, z: s.pos.z }; });
@@ -3517,6 +3528,9 @@ try {
         const bookOpen = await visible('#book');
         if (bookOpen) await closeBook().catch((e) => fail(`the book cannot be closed: ${why(e)}`));
         await holdAchDuring(async () => {
+          // the line of the day is a hint, and the planner turns away a hint that comes while another line sounds: the
+          // stars are let go into silence (a whole session comes here with the words of the block before still sounding)
+          await until(() => !__game.speaking, null, 'a line still sounds before the stars of the day', 30);
           await g(() => { __game.mystery.day('2030-01-01'); __game.mystery.release(); });
           await until(() => __game.mystery.today.length === 10, null, 'no ten mysterious stars once the hold is let go');
           await until(() => __game.save.worlds.fairy.mystery?.told === true, null, 'the cat did not tell of the new stars of the day');
@@ -3567,7 +3581,7 @@ try {
           // the next day: other places, nothing solved, the line of the day again. Once the words of the solved star have
           // been said: the line of the day is a hint, and the planner turns away a hint that comes while another line
           // sounds (the whole session in the computer's size without network, 2026-12-02: "mystery_day" turned away)
-          await silence().catch(() => fail('the words after the solved star did not end'));
+          await until(() => !__game.speaking, null, 'the words after the solved star did not end', 30);
           await g(() => __game.mystery.day('2030-01-02'));
           await until(() => __game.save.worlds.fairy.mystery?.day === '2030-01-02' && __game.mystery.unsolved().length === 10, null, 'the next day did not bring its stars');
           const day2 = await g(() => __game.mystery.today.map((s) => `${s.pos.x},${s.pos.z}`));
@@ -6090,7 +6104,10 @@ try {
       const COLLECT_LINES = ['collect_first', 'collect_set', 'collect_all', 'piece_first', 'picture_done', 'easel_hi', 'easel_some'];
       const lost = Object.keys(turned).filter((id) => id !== 'go_next' && id !== 't_stars_back' && !(finds > 0 && COLLECT_LINES.includes(id)));
       if (finds && Object.keys(turned).some((id) => COLLECT_LINES.includes(id))) console.log(`lines of the collections turned away: ${finds} find(s) taken in this run, their hint said over another line`);
-      if (lost.length) errors.push(`the planner turned away lines the scenario gives no reason for: ${lost.join(' ')}`);
+      // in which block: the last one that began with no more lines turned away than stood before this one (since the last reload)
+      const since = turnedAt.slice(turnedAt.reduce((at, [, n], i) => (i > 0 && n < turnedAt[i - 1][1] ? i : at), 0));
+      const blockOf = (id) => { const i = voice.dropped.indexOf(id); return since.filter(([, n]) => n <= i).pop()?.[0] ?? 'before the first block'; };
+      if (lost.length) errors.push(`the planner turned away lines the scenario gives no reason for: ${lost.map((id) => `${id} (in the block "${blockOf(id)}")`).join(' ')}`);
       if (voice.synth.length) errors.push(`no recorded clip for: ${voice.synth.join(' ')} (python3 tools/gen_voice.py)`);
       if (!voice.clips) errors.push('not a single voice clip sounded during the walkthrough');
       // With ?debug the counter shows what docs/perf.md tells the parent to read on the phone.
