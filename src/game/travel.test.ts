@@ -40,6 +40,7 @@ vi.mock('../core/assets', () => ({
 vi.mock('../core/audio', () => ({
   beginTask: () => { h.log.push('beginTask'); },
   endTask: () => { h.log.push('endTask'); },
+  clearLater: () => { h.log.push('clearLater'); },
   setMusic: (p: { scale: readonly number[] } | null) => { h.log.push(`music ${p ? p.scale[0] : 'off'}`); },
   stopVoice: () => { h.log.push('stopVoice'); },
   say: () => Promise.resolve(),
@@ -270,7 +271,7 @@ describe('travel: the order of a change of world (TECH-15)', () => {
     expect(log.slice(0, closedAt)).toEqual(['gate b', 'leave']);
     // (After "ready" the frame stays closed for as many frames as the loading ring needs to fade out: one or more.)
     expect(log.slice(closedAt).filter((l, i, all) => l !== all[i - 1])).toEqual([
-      'endTask', 'beginTask', 'music off', 'save',
+      'endTask', 'beginTask', 'clearLater', 'music off', 'save',
       'own of a', 'a sky freed', 'a land freed', 'a friend freed', 'release a', "a copy of the wand's material freed",
       'code b', 'progress from zero', 'sky b', 'models of b', 'load b', 'enter b', 'build b',
       'wear gear of b', 'show', 'a frame behind the closed frame',

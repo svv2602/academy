@@ -1,4 +1,4 @@
-import { say, speaking, volume, willSay, type Priority, type Spoken } from '../core/audio';
+import { say, sayLater, speaking, volume, willSay, type Priority, type Spoken } from '../core/audio';
 import { sayBank, type BankKey } from '../core/voice';
 import { lang, voiceText, type SpokenKey } from '../ui/strings';
 import { bank } from '../ui/strings-bank';
@@ -20,6 +20,13 @@ export interface Speech {
   caption(l: Line | null): void;
   /** Subtitle + voice. A line the planner turns away (core/audio.ts) leaves the bubble as it is: no text without its voice. */
   line(key: SpokenKey, pri: Priority, hold?: number, speaker?: string, text?: string): Spoken;
+  /**
+   * The cat's word of something that just happened (VOICE-17): a hint, with its subtitle, said now if the moment is
+   * quiet and at the next quiet moment otherwise (src/core/voice.ts `sayLater`) - not turned away by a line that happens
+   * to sound. `life`: s of game time it may wait (the queue's own when left out); `then(said)`: it started, or it was
+   * dropped unsaid (waited too long, the world left) - a flag "told" belongs there.
+   */
+  later(key: SpokenKey, hold?: number, o?: { life?: number; then?: (said: boolean) => void }): void;
   /**
    * The question of the very example (`q_add_8_5`) with its clip of the bank; without the clip (not kept yet and no
    * network) the recorded general question `general` with its own subtitle - never the synthesizer (R37).
@@ -68,6 +75,8 @@ export function createSpeech(): Speech {
     sayBank(key, general, voiceText(general), pri, (fromBank) => {
       caption(fromBank ? { key, general, pri, hold: 0, speaker, text: bank.table[lang][key] } : { key: general, pri, hold: 0, speaker });
     });
+  const later = (key: SpokenKey, hold = 0, o: { life?: number; then?: (said: boolean) => void } = {}) =>
+    sayLater({ id: key, life: o.life, then: o.then, start: () => { void line(key, 'hint', hold); } });
   const muted = () => volume.voice === 0;
   const hintLine = (key: SpokenKey, text?: string) => (muted() ? say(key, voiceText(key), 'task') : line(key, 'task', 0, undefined, text));
   const screen = (ask: ScreenAsk, speaker = '📖') => {
@@ -97,5 +106,5 @@ export function createSpeech(): Speech {
     if (l) bubbleEnglish(l.text, l[lang], hold, speaker);
     return enVoice().say(id);
   };
-  return { get shown() { return shown; }, caption, line, ask, muted, hintLine, screen, repeat, english };
+  return { get shown() { return shown; }, caption, line, later, ask, muted, hintLine, screen, repeat, english };
 }

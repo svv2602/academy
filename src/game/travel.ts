@@ -1,6 +1,6 @@
 import type * as THREE from 'three';
 import { release, resetProgress, setProgressHandler, withScope } from '../core/assets';
-import { beginTask, endTask, setMusic } from '../core/audio';
+import { beginTask, clearLater, endTask, setMusic } from '../core/audio';
 import type { Save } from '../core/save';
 import type { WorldCache } from '../core/worldcache';
 import { wearSaved } from '../ui/shop';
@@ -320,6 +320,7 @@ export function createTravel(host: TravelHost): Travel {
     // ---- 3. behind the closed frame: silence, and the game is saved ----
     quiet();
     beginTask();                                 // until the frame opens no hint and no line of a story starts
+    clearLater();                                // a word of the world left that still waited is never said in the next one
     setMusic(null);
     g.persist();
     // ---- 4. the world left is taken out ----

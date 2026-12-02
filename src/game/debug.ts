@@ -4,7 +4,7 @@ import { COLLECT_KINDS, type CollectKind } from './collections';
 import { findPrice } from './findshop';
 import { askBy, askOf, askStage } from './potion-ask';
 import { potionPlaces } from './potion-place';
-import { clipFor, dropped, inTask, musicPlaying, soundHeld, speaking, voiceLog } from '../core/audio';
+import { clipFor, dropped, inTask, laterLog, musicPlaying, soundHeld, speaking, voiceLog, waitingLines } from '../core/audio';
 import { voiceNow } from '../core/voice';
 import { shardsSettled } from './dialogue';
 import { tuning } from '../core/tuning';
@@ -19,6 +19,7 @@ import { worldTaskDoor, worldTaskOf } from './worldtasks/core';
 import { blockersOf } from './worldtasks/blockers';
 import { transition } from './transition';
 import type { Game } from './context';
+import type { SpokenKey } from '../ui/strings';
 import { achState, queue } from '../ui/achieve';
 import { breakHold } from '../ui/session';
 import { giftState } from '../ui/welcome';
@@ -123,6 +124,14 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
     /** The sound for the walkthrough: the notes of the music that plays (null in silence), is a line sounding, which clip a speaker says a line with. */
     get music() { return musicPlaying(); },
     get speaking() { return speaking(); },
+    /**
+     * The words of events that wait for a quiet moment (VOICE-17, src/core/voice.ts): `waiting` - the ids that wait now;
+     * `later` - what the queue did since the page loaded (`waited`, `said`, `expired`, `crowded`, `cleared`).
+     */
+    get waiting() { return waitingLines(); },
+    later: laterLog,
+    /** Says a line as a story does, with its subtitle: the walkthrough's own way to have the cat speaking when an event comes. */
+    say(key: SpokenKey) { return g.speech.line(key, 'story'); },
     /** What holds the voice (src/core/voice.ts voiceNow, src/core/audio.ts soundHeld) and whether the picture is lost: for a report of a chain that stands. */
     get voiceNow() { return { ...voiceNow(), ...soundHeld(), dark: g.dark }; },
     clipFor,

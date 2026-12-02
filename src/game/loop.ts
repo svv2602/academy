@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { tickLater } from '../core/audio';
 import { dropHeld, pollInput } from '../core/input';
 import type { Quality } from '../core/renderer';
 import { meterTime } from '../core/quality';
@@ -11,6 +12,7 @@ import { createGuide } from './guide';
 import { createPlayer, spotOrder, type Spot } from './player';
 import { tickPlayTime } from './playtime';
 import { tickSession } from './session';
+import { calmScreen } from './say-later';
 import { storyOf } from './story';
 import { suppliesOf } from './supplyfx';
 import { exploreLeadOf } from './explore-lead';
@@ -107,6 +109,9 @@ export function startLoop(g: Game, q: Quality, world: WorldFrame): Loop {
     g.collect.update(dt, time, canMove);
     world.update(dt, time, canMove);
     suppliesOf(g)?.update(dt, time, canMove);
+    // The words of events that wait for a quiet moment (VOICE-17, src/core/voice.ts): after everything that may have put
+    // one in this frame; they start only on a screen that is the heroine's (./say-later.ts).
+    tickLater(dt, calmScreen(g, canMove));
     exploreLeadOf(g)?.update(dt, canMove);   // the explorer's key: the cat's word of the points (src/game/explore-lead.ts)   // the potions: their time runs while she can walk (src/game/supplyfx.ts)
     // the lead to the easel after the world's first piece goes over the world's own goal for a while (src/game/easel.ts);
     // the world's own done, while the next arch dozes - to the nearest thing not found (src/game/explore-lead.ts)

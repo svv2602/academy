@@ -10,6 +10,7 @@ import type { DebugExtras, DebugTravel } from './debug';
  */
 vi.mock('../core/audio', () => ({
   clipFor: () => null, dropped: [], inTask: () => false, musicPlaying: () => ({ scale: [222] }), speaking: () => true, voiceLog: { clips: 0, synth: [] },
+  laterLog: { waited: [], said: [], expired: [], crowded: [], cleared: [] }, waitingLines: () => [],
 }));
 vi.mock('./dialogue', () => ({ shardsSettled: { n: 0 } }));
 vi.mock('./taskviews/panel', () => ({ cheatTask: () => false, runTask: vi.fn(() => Promise.resolve({ solved: true, wrong: 0 })) }));

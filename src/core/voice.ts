@@ -178,6 +178,79 @@ export function mayStart(now: Priority | null, next: Priority, inTask: boolean):
 export const willSay = (priority: Priority) => mayStart(sounding, priority, taskOpen);
 /** True while a line sounds. */
 export const speaking = () => sounding !== null;
+// ---- The words of an event, said at the next quiet moment (VOICE-17) ----
+// The cat's word of something that just happened - the first find of a kind, a set gathered, the feather of the day -
+// is a hint, and the planner turns away a hint that comes while another line sounds. Such an event happens once: turned
+// away, its word was never heard (a whole session of the walkthrough turned "the first find" away twice, 2026-12-02).
+// So the word waits: it is put in a short queue and starts when the heroine is free and nothing has sounded for a
+// moment. A line that waits is neither said nor turned away; one that waited its whole life is dropped as never said.
+// Everything is counted in the time of the game (`tickLater` is the frame's): a slow machine waits as long as a fast one.
+/**
+ * How many lines may wait. Three: more than two words of events at once is already a monologue nobody asked for - a
+ * find that completes a set while a potion's place and a feather wait - and the oldest then gives its place up.
+ */
+export const LATER_MAX = 3;
+/**
+ * s of game time a word of an event may wait before it is dropped. Twenty: the lines it waits behind are 2-6 s long,
+ * a short talk about 15 s; after a task or a long scene "your first acorn!" is no longer about anything she remembers.
+ */
+export const LATER_LIFE = 20;
+/**
+ * s of game time the quiet must have lasted before a waiting line starts. 0.4: longer than the gap between two lines
+ * of one talk or between "try again" and what follows it, shorter than a pause a child would notice.
+ */
+export const LATER_QUIET = 0.4;
+
+/** A line that may wait: `start` says it (voice and subtitle), `life` s of game time it may wait, `then` hears how it ended. */
+export interface Later { id: string; start: () => void; life?: number; then?: (said: boolean) => void }
+const laterQueue: (Later & { left: number })[] = [];
+/** s of game time the quiet has lasted (the heroine free, nothing sounding, a hint allowed), as of the last frame. */
+let quietFor = 0;
+/**
+ * What the queue did since the page loaded, ids in order, for the walkthrough and the measure of its numbers: `waited` -
+ * put in the queue; `said` - started after a wait; `expired` - waited its whole life; `crowded` - gave its place to a
+ * newer line; `cleared` - still waiting when the queue was emptied (the world left).
+ */
+export const laterLog = { waited: [] as string[], said: [] as string[], expired: [] as string[], crowded: [] as string[], cleared: [] as string[] };
+/** The ids of the lines that wait now, the oldest first. */
+export const waitingLines = (): string[] => laterQueue.map((w) => w.id);
+
+/**
+ * Says a word of an event: at once in a quiet moment with nothing waiting before it, otherwise at the next quiet moment
+ * (`tickLater`). A line of the same id that waits already is not put in twice.
+ */
+export function sayLater(l: Later): void {
+  if (!laterQueue.length && quietFor >= LATER_QUIET && sounding === null && willSay('hint')) { quietFor = 0; l.then?.(true); l.start(); return; }
+  if (laterQueue.some((w) => w.id === l.id)) return;
+  if (laterQueue.length >= LATER_MAX) { const old = laterQueue.shift()!; laterLog.crowded.push(old.id); old.then?.(false); }
+  laterQueue.push({ ...l, left: l.life ?? LATER_LIFE });
+  laterLog.waited.push(l.id);
+}
+
+/**
+ * A frame of the game: `dt` s of game time passed; `free` - the heroine is free (the controls are hers: no scene, no
+ * talk, no panel, no card, no break). The lives of the waiting lines run on, whatever is on screen; in a quiet moment
+ * that has lasted LATER_QUIET the oldest of them starts - one a moment, the next after the quiet that follows it.
+ */
+export function tickLater(dt: number, free: boolean): void {
+  quietFor = free && sounding === null && willSay('hint') ? quietFor + dt : 0;
+  if (!laterQueue.length) return;
+  for (let i = laterQueue.length - 1; i >= 0; i--) {
+    const w = laterQueue[i];
+    if ((w.left -= dt) > 0) continue;
+    laterQueue.splice(i, 1); laterLog.expired.push(w.id); w.then?.(false);
+  }
+  if (quietFor < LATER_QUIET || !laterQueue.length) return;
+  const w = laterQueue.shift()!;
+  quietFor = 0; laterLog.said.push(w.id); w.then?.(true); w.start();
+}
+
+/** The world is left (src/game/travel.ts): what still waits belonged to it and is never said. */
+export function clearLater(): void {
+  for (const w of laterQueue.splice(0)) { laterLog.cleared.push(w.id); w.then?.(false); }
+  quietFor = 0;
+}
+
 /** The game opens a task: until `endTask` only lines of the `task` priority sound. */
 export function beginTask() { taskOpen = true; }
 /** The task is over, whichever way: its lines stop and no longer hold back the story that follows. */

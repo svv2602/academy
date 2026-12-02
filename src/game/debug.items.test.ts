@@ -12,6 +12,7 @@ import type { CharacterDef, WorldItem } from './world';
  */
 vi.mock('../core/audio', () => ({
   clipFor: () => null, dropped: [], inTask: () => false, musicPlaying: () => null, speaking: () => false, voiceLog: { clips: 0, synth: [] },
+  laterLog: { waited: [], said: [], expired: [], crowded: [], cleared: [] }, waitingLines: () => [],
 }));
 vi.mock('./dialogue', () => ({ shardsSettled: { n: 0 } }));
 vi.mock('./taskviews/panel', () => ({ cheatTask: () => false }));

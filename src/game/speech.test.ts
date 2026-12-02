@@ -9,8 +9,11 @@ const bubbles: (string | null)[] = [];
 /** The text each bubble was given in the place of its line's own (undefined: the line's own text). */
 const texts: (string | undefined)[] = [];
 const voice = { voice: 1 };
+/** The lines handed to the queue of the words of events (src/core/voice.ts `sayLater`), as they came. */
+const later: { id: string; life?: number; start: () => void; then?: (said: boolean) => void }[] = [];
 vi.mock('../core/audio', () => ({
   say: (key: string) => { said.push(key); return Promise.resolve(); },
+  sayLater: (l: (typeof later)[number]) => { later.push(l); },
   speaking: () => false, willSay: () => true, volume: voice,
 }));
 vi.mock('../core/voice', () => ({ sayBank: () => Promise.resolve() }));
@@ -21,7 +24,7 @@ const { createSpeech } = await import('./speech');
 const { setEnVoice } = await import('../s2/types');
 const { strings } = await import('../s2/strings-tasks');
 
-afterEach(() => { said.length = 0; bubbles.length = 0; texts.length = 0; english.length = 0; voice.voice = 1; setEnVoice(null); });
+afterEach(() => { said.length = 0; bubbles.length = 0; texts.length = 0; english.length = 0; later.length = 0; voice.voice = 1; setEnVoice(null); });
 
 describe('a question on the screen only (ScreenAsk)', () => {
   it('shows its text, says its English clips, and gives the cat\'s voice nothing', async () => {
@@ -97,5 +100,23 @@ describe('a line read off the bubble (the text of another line under the voice o
     void sp.hintLine('h3_show', 'Подивись, на скільки змінюється число.');
     expect(said).toEqual(['h3_show']);
     expect(bubbles).toEqual([]);
+  });
+});
+
+describe('a word of an event (VOICE-17): `later`', () => {
+  it('is handed to the queue with its life and its end; nothing is said or shown until the queue starts it', () => {
+    const sp = createSpeech(), then = vi.fn();
+    sp.later('collect_first', 4000);
+    sp.later('forest_maze_glow' as never, 4000, { life: 6, then });
+    expect(later.map((l) => [l.id, l.life, l.then])).toEqual([['collect_first', undefined, undefined], ['forest_maze_glow', 6, then]]);
+    expect([said, bubbles]).toEqual([[], []]);
+  });
+
+  it('started by the queue it is the cat\'s hint with its subtitle: the voice and the bubble together', () => {
+    const sp = createSpeech();
+    sp.later('collect_first', 4000);
+    later[0].start();
+    expect([said, bubbles]).toEqual([['collect_first'], ['collect_first']]);
+    expect(sp.shown).toMatchObject({ key: 'collect_first', pri: 'hint', hold: 4000 });
   });
 });
