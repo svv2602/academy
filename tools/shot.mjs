@@ -3564,7 +3564,10 @@ try {
           const stored = await g((id) => JSON.parse(localStorage.getItem('amw-save') || '{}').worlds?.fairy?.mystery?.solved?.includes(id), star.id);
           if (!stored) fail('the solved star is not stored');
           if ((await g(() => __game.mystery.unsolved().length)) !== 9) fail('the solved star is still among the unsolved ones (the compass)');
-          // the next day: other places, nothing solved, the line of the day again
+          // the next day: other places, nothing solved, the line of the day again. Once the words of the solved star have
+          // been said: the line of the day is a hint, and the planner turns away a hint that comes while another line
+          // sounds (the whole session in the computer's size without network, 2026-12-02: "mystery_day" turned away)
+          await silence().catch(() => fail('the words after the solved star did not end'));
           await g(() => __game.mystery.day('2030-01-02'));
           await until(() => __game.save.worlds.fairy.mystery?.day === '2030-01-02' && __game.mystery.unsolved().length === 10, null, 'the next day did not bring its stars');
           const day2 = await g(() => __game.mystery.today.map((s) => `${s.pos.x},${s.pos.z}`));
