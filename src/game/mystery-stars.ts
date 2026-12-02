@@ -13,6 +13,12 @@ import { MYSTERY_COLOR, MYSTERY_COUNT, MYSTERY_KINDS, MYSTERY_STAR, dailyStars, 
 import { dayKey } from './playtime';
 import { dailyScrolls, scrollScope, scrollTask, scrollsOf, scrollsOn, textOf, type Scroll, type ScrollSave } from './scrolls';
 import type { WorldScope } from './scope';
+import { TRAIL_FOUND, TRAIL_R, startTrail, trailLine, trailOf, trailPlaces } from './star-trail';
+import { COLLECT_KINDS, setKindsOf } from './collections';
+import { addToStash, leastInStash } from './stash';
+import { EN } from '../s2/strings-en';
+import { strings as taskStrings } from '../s2/strings-tasks';
+import type { SpokenKey } from '../ui/strings';
 
 /**
  * The mysterious stars in the world played (./mystery.ts is the rule): drawn as one instanced mesh, each with its spot
@@ -59,6 +65,16 @@ function scrollGeometry(): THREE.BufferGeometry {
   geo.rotateZ(Math.PI / 2);
   const pos = geo.getAttribute('position'), colours: number[] = [], paper = new THREE.Color('#f6e7b8'), band = new THREE.Color('#e0484f');
   for (let i = 0; i < pos.count; i++) { const c = Math.abs(pos.getX(i)) < 0.07 ? band : paper; colours.push(c.r, c.g, c.b); }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+  return geo;
+}
+/** m over the grass the gift of the adventure floats. */
+const GIFT_FLOAT = 0.55;
+/** The gift of Pip's adventure: a red box, a golden ribbon round it both ways - one geometry, its colours by vertex. */
+function giftGeometry(): THREE.BufferGeometry {
+  const geo = new THREE.BoxGeometry(0.42, 0.38, 0.42, 6, 1, 6);
+  const pos = geo.getAttribute('position'), colours: number[] = [], box = new THREE.Color('#e5484f'), ribbon = new THREE.Color('#ffd23f');
+  for (let i = 0; i < pos.count; i++) { const c = Math.abs(pos.getX(i)) < 0.05 || Math.abs(pos.getZ(i)) < 0.05 ? ribbon : box; colours.push(c.r, c.g, c.b); }
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
   return geo;
 }
@@ -120,6 +136,15 @@ export function createMystery(g: MysteryHost, geo: THREE.BufferGeometry | null, 
     scrollMesh.count = 0;
     g.scene.add(scrollMesh);
   }
+  // the gift of the day's adventure (./star-trail.ts): one box, shown while it waits at its place
+  let gift: THREE.Vector3 | null = null, giftMesh: THREE.Mesh | null = null;
+  if (def && places.length >= 2) {
+    giftMesh = new THREE.Mesh(giftGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: '#402010', emissiveIntensity: 0.4 }));
+    giftMesh.name = 'trail-gift';
+    giftMesh.visible = false;
+    giftMesh.castShadow = false;
+    g.scene.add(giftMesh);
+  }
   if (g.onWorld && !watching.has(g)) {
     watching.add(g);
     g.onWorld((now) => { if (now === 'leave') scrollRun.get(g)?.dispose(); });
@@ -144,6 +169,7 @@ export function createMystery(g: MysteryHost, geo: THREE.BufferGeometry | null, 
     spots.length = 0;
     for (const s of shown) spots.push({ pos: s.pos, r: MYSTERY_SPOT_R, label: 'mystery_open', on: () => !s.solved && !opening, run: () => { void open(s); } });
     placeScrolls(d);
+    placeGift();
     refreshUnsolved();
   }
 
@@ -234,8 +260,50 @@ export function createMystery(g: MysteryHost, geo: THREE.BufferGeometry | null, 
         await g.speech.line('mystery_won', 'story');
         if (dust) await g.speech.line('stardust_first', 'story');      // the first star dust of the game (./stardust.ts)
         await g.praise();
+        await beginTrail(s);
       });
     } finally { opening = false; }
+  }
+
+  /**
+   * The short adventure of the day (./star-trail.ts): once Pip is met, the first golden star solved in a world that day -
+   * any star with English off - tells the way to his gift at one of two places seen from it: Pip in English, or the cat.
+   * Only where the lines of its places are recorded: an unrecorded line would go to the device's synthesizer.
+   */
+  async function beginTrail(s: (typeof shown)[number]) {
+    const english = g.save.english !== false;
+    if (!g.save.pip?.met || (english && s.kind !== 'gold') || trailOf(g.ws, shownDay)) return;
+    const two = trailPlaces(places, s.pos, g.world.id, shownDay);
+    if (!two) return;
+    const id = trailLine(g.world.id, two[0].id, english);
+    if (english ? !EN.has(id) : !Object.hasOwn(taskStrings.table.uk, id)) return;
+    startTrail(g.ws, shownDay, s.id, two[0].id, two[1].id);
+    g.persist();
+    placeGift();
+    if (english) await g.speech.english(id, '🐦'); else await g.speech.line(id as SpokenKey, 'story');
+  }
+
+  /** The gift of today's adventure at its place, until found (none: no adventure today, or found). */
+  function placeGift() {
+    const t = trailOf(g.ws, shownDay), at = t && !t.found ? places.find((p) => p.id === t.place) : undefined;
+    gift = at ? new THREE.Vector3(at.x, g.groundY(at.x, at.z) + GIFT_FLOAT, at.z) : null;
+    if (giftMesh) giftMesh.visible = !!gift;
+  }
+
+  /** She has come to the gift: a find of the world, the one she has fewest of, and Pip's word (the cat's praise without English). */
+  async function takeGift() {
+    const t = trailOf(g.ws, shownDay);
+    if (!t || t.found || !gift) return;
+    t.found = true;
+    const at = gift;
+    gift = null;
+    if (giftMesh) giftMesh.visible = false;
+    const w = g.world, kinds = w?.collect && w.daily?.places.length ? setKindsOf(w.collect) : [];
+    const [kind] = leastInStash(g.save, kinds);
+    if (kind) addToStash(g.save, kind);
+    g.sparks.burst(g.above(at, 0.2), kind ? COLLECT_KINDS[kind].color : '#ffe066', 36, 4);
+    g.persist();
+    if (g.save.english !== false && EN.has(TRAIL_FOUND)) await g.speech.english(TRAIL_FOUND, '🐦'); else await g.praise();
   }
 
   const hidden = () => mysteryHold.held || !def;
@@ -257,10 +325,16 @@ export function createMystery(g: MysteryHost, geo: THREE.BufferGeometry | null, 
     unsolved: () => unsolvedPos,
     update: (time, canMove) => {
       if (gone) return;
-      if (hidden()) { if (shown.length || scrolls.length) { shown = []; scrolls = []; spots.length = 0; refreshUnsolved(); if (mesh) mesh.count = 0; if (scrollMesh) scrollMesh.count = 0; } return; }
+      if (hidden()) { if (giftMesh) giftMesh.visible = false; if (shown.length || scrolls.length) { shown = []; scrolls = []; spots.length = 0; refreshUnsolved(); if (mesh) mesh.count = 0; if (scrollMesh) scrollMesh.count = 0; } return; }
       const d = day();
       // a new day, the lever, or the golden stars come or gone (Pip met; the parent turned English on or off)
       if (d !== shownDay || mysteryHold.all !== shownAll || goldStars(g.save) !== shownGold || (!shown.length && def)) place(d);
+      if (giftMesh && gift) {
+        giftMesh.position.set(gift.x, g.groundY(gift.x, gift.z) + GIFT_FLOAT + 0.08 * Math.sin(time * 2.2), gift.z);
+        giftMesh.rotation.y = time * 0.9;
+        const h = g.hero.root.position;
+        if (canMove && !opening && Math.hypot(h.x - gift.x, h.z - gift.z) < TRAIL_R) { opening = true; void playScene(stage(), 'trail gift', () => takeGift()).finally(() => { opening = false; }); }
+      }
       if (scrollMesh) {
         scrolls.forEach((sc, i) => {
           sc.pos.y = g.groundY(sc.pos.x, sc.pos.z) + SCROLL_FLOAT + (0.5 + 0.5 * Math.sin(time * 1.5 + i * 2)) * SCROLL_BOB;
@@ -287,6 +361,7 @@ export function createMystery(g: MysteryHost, geo: THREE.BufferGeometry | null, 
     dispose: () => {
       gone = true;
       if (mesh) { g.scene.remove(mesh); (mesh.material as THREE.Material).dispose(); mesh.dispose(); mesh = null; }
+      if (giftMesh) { g.scene.remove(giftMesh); (giftMesh.material as THREE.Material).dispose(); giftMesh.geometry.dispose(); giftMesh = null; }
       if (scrollMesh) { g.scene.remove(scrollMesh); (scrollMesh.material as THREE.Material).dispose(); scrollMesh.geometry.dispose(); scrollMesh.dispose(); scrollMesh = null; }
       scrollRun.get(g)?.dispose();
       spots.length = 0; unsolvedPos.length = 0;
