@@ -209,7 +209,7 @@ export const PIECES = ['world1', 'world2', 'finale', 'shop', 'tasks2', 'collect'
  * and 5 only; the pieces (tasks2) play 1, 3, 5 and the twins of level 4 (tools/shot.mjs). The rule for a next world:
  * one block of it in the whole run, the rest in its pieces (docs/14-architecture.md).
  */
-export const PIECES_ONLY = ['hidden-page', 'tuning', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'pip3', 'board', 'logic'];
+export const PIECES_ONLY = ['hidden-page', 'tuning', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'scroll', 'pip3', 'board', 'logic'];
 
 /**
  * The save a group starts from, as the text to put into localStorage "amw-save", or '' for none. Without the voice

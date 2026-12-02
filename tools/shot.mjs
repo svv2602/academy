@@ -145,8 +145,16 @@ const blocksPlayed = [];     // the blocks the walkthrough came to, in order
  */
 const turnedAt = [];
 let noteTurned = null;
+/**
+ * The blocks that need the network (worlds the game downloads as she plays: the offline walkthrough has none of them in
+ * its cache). Offline they are skipped, not played: "skipped offline" in the log and in the group's summary, never
+ * among the blocks played.
+ */
+const ONLINE_ONLY = ['pip3'];
+const skippedOffline = [];
 const has = (block) => {
   if (group ? !group.blocks.includes(block) : PIECES_ONLY.includes(block)) return false;
+  if (networkOff && ONLINE_ONLY.includes(block)) { skippedOffline.push(block); console.log(`block ${block}: skipped offline (the worlds it plays are downloaded as she plays)`); return false; }
   blocksPlayed.push(block); console.log(`block ${block}: ${((Date.now() - t00) / 1000).toFixed(0)}s`); /* clock: log-time */
   noteTurned?.(block);
   // tools/run-limit.mjs: the time of each block against the limit of the walkthrough, kept even if it is killed
@@ -5360,13 +5368,12 @@ try {
       // map, his request in the sea (listen and touch, the bottle note, a big shell, things to give), its piece 3 and the
       // meeting with his grandpa in its scene - met and stored, he beside Pip, the airship gone up; a tap on him: his
       // question of en_talk, a star. Then the Sweet Land (the menu board) and the sky (its signpost at the crossing of the
-      // bridges): their pieces, the grandpa beside Pip in each, the map whole. Online only: the worlds 3-5 are downloaded
-      // as she plays and the offline walkthrough has none of them in its cache.
+      // bridges): their pieces, the grandpa beside Pip in each, the map whole. Online only (ONLINE_ONLY): the worlds 3-5
+      // are downloaded as she plays and the offline walkthrough has none of them in its cache.
       if (has('pip3')) {
         const fail = (what) => { throw new Error(`pip3: ${what}`); };
         const told = [];
-        if (networkOff) told.push('offline: the worlds 3-5 are not in the cache, played by the online walkthroughs');
-        else await holdAchDuring(async () => {
+        await holdAchDuring(async () => {
           await g(() => { const s = __game.save; s.english = true; s.pip.met = true; s.pip.pieces = [1, 2]; delete s.pip.grandpa; delete s.pip.home; __game.persist?.(); });
           const enter = async (id) => {
             if ((await g((w) => __game.travel(w), id)) !== true) fail(`the change of world to "${id}" was refused`);
@@ -7403,7 +7410,8 @@ try {
       }
       // E2E_ONLY: the group came to the end through every block of its own
       if (group) {
-        const missed = group.blocks.filter((b) => !blocksPlayed.includes(b));
+        const missed = group.blocks.filter((b) => !blocksPlayed.includes(b) && !skippedOffline.includes(b));
+        if (skippedOffline.length) console.log(`group "${only}": skipped offline: ${skippedOffline.join(', ')}`);
         if (missed.length) errors.push(`group "${only}": blocks not played: ${missed.join(', ')}`);
         console.log(`group "${only}": the chains of ${group.friends.join(', ') || 'no friend'}; blocks ${blocksPlayed.join(', ') || 'none'}`);
       }

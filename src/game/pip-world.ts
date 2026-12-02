@@ -24,6 +24,8 @@ import type { WorldScope } from './scope';
 import { playScene } from './stage';
 import { stopPoint } from './stops';
 import { enGo } from './worldtasks/en-go';
+import { worldStep } from './pip-steps';
+import { showTask } from './taskviews/panel';
 import { pickSignTarget } from './worldtasks/signpost';
 import { runSignpost } from './signpost-world';
 import { levelFor } from './skills';
@@ -162,7 +164,13 @@ function pipRequestEnv(g: Game, scope: WorldScope, figure: () => PipFigure | nul
         await body();
       })) !== 'refused';
     },
-    panel: (type, level) => g.task(() => g.plan.runTask(type, level, g.hooksFor(PIP_FACE), g.rng)),
+    panel: (type, level) => {
+      // the worlds 3-5 ask by their own words (plan §2): "listen and touch" a thing of the world, the world's sign to read;
+      // the rest (and the worlds 1-2) as the planner gives it
+      const own = worldStep(type, level, g.worldId, g.rng);
+      if (!own) return g.task(() => g.plan.runTask(type, level, g.hooksFor(PIP_FACE), g.rng));
+      return g.task(async () => { const res = await showTask(own, g.hooksFor(PIP_FACE)); g.plan.done(own, res); return res; });
+    },
     go: (kind) => {
       const h = g.hooksFor(PIP_FACE);
       return enGo(scope, { say: (clips) => { void command(clips); }, wrong: h.wrong, hint: (key) => g.speech.hintLine(key) }, {
