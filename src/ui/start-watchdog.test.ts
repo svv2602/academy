@@ -58,6 +58,7 @@ function page({ session = new Store() as Store | null, lang = null as string | n
     otherFails: () => { fire('error', { target: { tagName: 'IMG' } }); fire('error', { target: { tagName: 'SCRIPT', type: '' } }); },
     started: () => (win.amwStarted as () => void)(),
     load: () => fire('load'),
+    leave: () => fire('pagehide'),
     domReady: () => { doc.readyState = 'interactive'; for (const f of docListeners.DOMContentLoaded ?? []) f(); },
     pass: (ms: number) => { now += ms; for (const t of timers.filter((x) => x.at <= now)) { const f = t.f; t.f = () => {}; f(); } },
     log: () => JSON.parse(session?.getItem('amw-start-watchdog') ?? '[]') as string[],
@@ -122,6 +123,14 @@ describe('the start watchdog of index.html', () => {
     p.pass(1);
     expect(p.reloads).toBe(1);
     expect(p.log()).toEqual([`the code of the game did not run in ${WAIT_MS / 1000} s after the page loaded`]);
+  });
+
+  it('a page that goes away is not watched: no reload, no mark, nothing in its log', () => {
+    const p = page();
+    p.load(); p.leave(); p.entryFails(); p.pass(WAIT_MS * 2);
+    expect(p.reloads).toBe(0);
+    expect(p.session?.getItem('amw-start-try')).toBeNull();
+    expect(p.log()).toEqual([]);
   });
 
   it('the other errors of the page are not its business', () => {

@@ -69,6 +69,11 @@
       try { if (store) store.removeItem(MARK); } catch (e) { /* none */ }
       if (shown) { shown = false; $('notice').classList.add('hidden'); $('retry').classList.add('hidden'); $('loading').classList.remove('hidden'); }
     };
+    // A page that goes away is not watched: an error of its entry then is the leaving, not a failure (tools/failures.mjs
+    // reloads a page whose entry is still on its way: Chrome gives it no error, this is for the browsers that might).
+    addEventListener('pagehide', function () { done = true; clearTimeout(timer); });
+    // A module that loaded but threw (a fault of the code, not of the network) gives no error event here: the time after
+    // load finds it, and the message after the second try speaks of the internet - imprecise, and safe all the same.
     addEventListener('error', function (e) {
       var t = e.target;
       if (t && t.tagName === 'SCRIPT' && t.type === 'module') fail('the code of the game did not load');

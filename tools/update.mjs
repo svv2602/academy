@@ -128,6 +128,20 @@ function watch(page, name, log) {
   page.on('response', (r) => { if (r.status() >= 400) fail(`${name}: HTTP ${r.status()} for ${r.url()}`); });
   page.on('framenavigated', (f) => { if (f === page.mainFrame()) log.navigations++; });
 }
+/**
+ * The start watchdog of index.html (TECH-08) reloads a page whose code did not load once, by itself: that navigation
+ * is not the updater's. Its reloads are read from the tab's own log (sessionStorage) and left out of the count of
+ * `log` - since `resetNavs` - and told once each; a navigation of the updater is counted as before.
+ */
+const WATCHDOG = 'amw-start-watchdog';
+const watchdogLog = (page) => page.evaluate((k) => JSON.parse(sessionStorage.getItem(k) || '[]'), WATCHDOG).catch(() => []);
+async function resetNavs(page, log) { log.navigations = 0; log.wd = (await watchdogLog(page)).length; log.told = log.wd; }
+async function navs(page, log, name) {
+  const w = await watchdogLog(page), by = w.length - (log.wd ?? 0);
+  for (const why of w.slice(log.told ?? 0)) console.log(`update: ${name}: the start watchdog reloaded once after "${why}" (not counted as the updater's)`);
+  log.told = w.length;
+  return log.navigations - by;
+}
 const mark = (page) => page.evaluate((n) => document.querySelector(`meta[name="${n}"]`)?.getAttribute('content') ?? 'A', MARK);
 
 /** The worker versions of this browser context by DevTools (ServiceWorker domain), seen from an about:blank page. */
@@ -270,7 +284,8 @@ try {
     await second.locator('#play').waitFor({ state: 'visible', timeout: T(90000) }); /* clock: page-load */
     await second.waitForFunction(() => !!window.__game?.update && __game.update.held() === 'other-page', null, { timeout: T(30000) }) /* clock: page-load */
       .catch(async () => fail(`the second page did not hold the update back for the played one: ${JSON.stringify(await second.evaluate(() => ({ state: window.__game?.update?.state(), held: window.__game?.update?.held() })).catch(() => null))}`));
-    if (log2.navigations !== 1) fail(`the second page was navigated ${log2.navigations} time(s), not once: it reloaded itself`);
+    const n2 = await navs(second, log2, 'second page');
+    if (n2 !== 1) fail(`the second page was navigated ${n2} time(s), not once: it reloaded itself`);
     if (await mark(second) !== 'A') fail('the second page shows build B while the first one is played');
     await second.close();
     await check('after a second page was opened and closed');
@@ -319,7 +334,7 @@ try {
   serving = copyC;
   await blank.waitForFunction(() => !!window.__game?.update && __game.update.state() === 'none', null, { timeout: T(30000) }) /* clock: page-load */
     .catch(() => fail('build B: its start screen has no updater, or a new version before build C was published'));
-  logB.navigations = 0;
+  await resetNavs(blank, logB);
   await blank.evaluate(async () => { const reg = await navigator.serviceWorker.getRegistration(); await reg.update(); }).catch(() => {});
   await blank.waitForFunction((n) => document.querySelector(`meta[name="${n}"]`)?.getAttribute('content') === 'C', MARK, { timeout: T(60000) }) /* clock: page-load */
     .catch(() => {});
@@ -329,7 +344,8 @@ try {
   // One reload only: a second would come at once (the decision takes a fraction of a second), the game is given its time.
   await blank.waitForFunction(() => !!window.__game?.update && !!navigator.serviceWorker.controller, null, { timeout: T(30000) }); /* clock: page-load */
   await blank.waitForTimeout(T(3000)); /* clock: quiet-window */
-  if (logB.navigations !== 1) fail(`the start screen switched build C on with ${logB.navigations} navigation(s), not exactly one reload`);
+  const nC = await navs(blank, logB, 'build C');
+  if (nC !== 1) fail(`the start screen switched build C on with ${nC} navigation(s), not exactly one reload`);
   const afterC = await blank.evaluate(async () => {
     const reg = await navigator.serviceWorker.getRegistration();
     return { stars: __game.save.stars, waiting: !!reg?.waiting, state: __game.update.state() };
@@ -378,13 +394,13 @@ try {
     // (c) build D is published: "check" finds it, it downloads and waits; nothing is switched on by itself
     buildCopy(copyD, 'D');
     serving = copyD;
-    logB.navigations = 0;
+    await resetNavs(blank, logB);
     const changes = await blank.evaluate(() => window.__controllerChanges);
     await blank.click('#pUpdDo');
     await until('"check" did not find build D ready to be switched on', () => document.querySelector('#pUpdDo')?.dataset.action === 'apply' && document.querySelector('#pUpdSay').dataset.state === 'ready');
     v = await say();
     if (!v.text.includes('нова версія готова') || !v.label.includes('Оновити зараз') || v.disabled) fail(`build D waits: the view says "${v.text}", the button "${v.label}"${v.disabled ? ' (disabled)' : ''}`);
-    if (await mark(blank) !== 'C' || logB.navigations || (await blank.evaluate(() => window.__controllerChanges)) !== changes) fail('build D was switched on before "update now" was pressed');
+    if (await mark(blank) !== 'C' || (await navs(blank, logB, 'build D waits')) || (await blank.evaluate(() => window.__controllerChanges)) !== changes) fail('build D was switched on before "update now" was pressed');
     const starsC = await blank.evaluate(() => __game.save.stars);
     // (d) "update now": one reload into build D, the same stars
     await blank.click('#pUpdDo');
@@ -395,7 +411,8 @@ try {
     if (await mark(blank) !== 'D') fail(`"update now" did not switch build D on: the page shows build ${await mark(blank)}`);
     await blank.waitForFunction(() => !!window.__game?.update && !!navigator.serviceWorker.controller, null, { timeout: T(30000) }); /* clock: page-load */
     await blank.waitForTimeout(T(3000)); /* clock: quiet-window */
-    if (logB.navigations !== 1) fail(`"update now" switched build D on with ${logB.navigations} navigation(s), not exactly one reload`);
+    const nD = await navs(blank, logB, 'build D');
+    if (nD !== 1) fail(`"update now" switched build D on with ${nD} navigation(s), not exactly one reload`);
     const afterD = await blank.evaluate(async () => {
       const reg = await navigator.serviceWorker.getRegistration();
       return { stars: __game.save.stars, waiting: !!reg?.waiting, state: __game.update.state() };
@@ -433,11 +450,12 @@ try {
       return blank.evaluate(() => __game.update.info().back);
     };
     const still = async (what) => {
-      if (await mark(blank) !== 'D' || logB.navigations) lost(`${what}: the page was reloaded (it shows build ${await mark(blank)}, ${logB.navigations} navigation(s))`);
+      const n = await navs(blank, logB, what);
+      if (await mark(blank) !== 'D' || n) lost(`${what}: the page was reloaded (it shows build ${await mark(blank)}, ${n} navigation(s))`);
     };
     buildCopy(copyE, 'E');
     serving = copyE;
-    logB.navigations = 0;
+    await resetNavs(blank, logB);
     await blank.evaluate(() => { __game.ach.hold(); __game.brk.hold(); });
     await blank.click('#play');
     await blank.waitForFunction(() => !document.querySelector('#btnBook').classList.contains('hidden') && document.querySelector('#start').classList.contains('hidden'), null, { timeout: T(90000) }); /* clock: page-load */
@@ -474,7 +492,8 @@ try {
       b = await came('31 minutes with a second page open');
       if (b?.did !== 'other-page') lost(`back after 31 minutes with a second page of the game open: the return is ${JSON.stringify(b)}, not "other-page"`);
       await still('a second page open');
-      if (await mark(second) !== 'D' || log2.navigations !== 1) lost(`the second page did not stay build D (it shows build ${await mark(second)}, ${log2.navigations} navigation(s))`);
+      const n2 = await navs(second, log2, 'second page (a long absence)');
+      if (await mark(second) !== 'D' || n2 !== 1) lost(`the second page did not stay build D (it shows build ${await mark(second)}, ${n2} navigation(s))`);
       await second.close();
     }
     // the task closed and the second page gone some time ago: the page did not take the quiet moment for a launch
@@ -491,7 +510,8 @@ try {
     if (await mark(blank) !== 'E') lost(`back after 31 minutes, alone and free: the page shows build ${await mark(blank)}, not build E (the return: ${JSON.stringify(await blank.evaluate(() => window.__game?.update?.info().back).catch(() => null))})`);
     await blank.waitForFunction(() => !!window.__game?.update && !!navigator.serviceWorker.controller, null, { timeout: T(30000) }); /* clock: page-load */
     await blank.waitForTimeout(T(3000)); /* clock: quiet-window */
-    if (logB.navigations !== 1) lost(`build E came in with ${logB.navigations} navigation(s), not exactly one reload`);
+    const nE = await navs(blank, logB, 'build E');
+    if (nE !== 1) lost(`build E came in with ${nE} navigation(s), not exactly one reload`);
     const afterE = await blank.evaluate(async () => {
       const reg = await navigator.serviceWorker.getRegistration();
       return {

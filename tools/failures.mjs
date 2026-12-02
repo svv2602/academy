@@ -327,6 +327,23 @@ async function blockedCode() {
       if (!back) fail(`${what}: the block lifted, "try again" did not bring "Play"`);
       console.log(`[failures] ${what} for good: the message after ${before - 1} reload(s) by itself; "try again" with the block lifted - "Play" ${back ? 'shown' : 'NOT shown'}`);
     }
+    // A page that goes away while its code is still on its way (a second navigation, the entry held back): if the
+    // dying page heard an error of its entry, the watchdog would spend its one reload - the mark, a line in its log - on
+    // nothing, and the next real failure would get the message at once. Its log stays empty, no mark.
+    await page.evaluate(() => { sessionStorage.removeItem('amw-start-watchdog'); sessionStorage.removeItem('amw-start-try'); });
+    let held = 0;
+    const hold = async (route) => { held++; await new Promise((r) => setTimeout(r, T(3000))); await route.continue().catch(() => {}); }; /* clock: quiet-window */
+    await page.route(entry, hold, { times: 1 });
+    navs = 0;
+    await page.goto(url, { waitUntil: 'commit' });
+    await page.waitForTimeout(T(300)); /* clock: quiet-window */
+    await page.reload({ waitUntil: 'commit' });
+    const again = await page.locator('#play').waitFor({ state: 'visible', timeout: T(90000) }).then(() => true, () => false); /* clock: page-load */
+    const left = await page.evaluate(() => ({ log: sessionStorage.getItem('amw-start-watchdog'), mark: sessionStorage.getItem('amw-start-try') }));
+    if (!held) fail(`${what}, gone while loading: the entry was never held back - the check proves nothing`);
+    if (!again) fail(`${what}, gone while loading: no "Play" on the page that came after`);
+    if (left.log || left.mark) fail(`${what}, gone while loading: the watchdog counted the page that went away - its log ${left.log}, its mark ${left.mark}`);
+    console.log(`[failures] ${what}, gone while loading: ${navs} navigations, the entry held ${held} time(s); the watchdog's log ${left.log ?? 'empty'}, mark ${left.mark ?? 'none'}`);
     // only the blocked code may have failed
     for (const l of log.filter((l) => !/net::ERR_FAILED|index-[^/]*\.js/.test(l))) fail(`${what}: console ${l}`);
     await ctx.close();
