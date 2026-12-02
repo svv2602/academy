@@ -25,7 +25,7 @@ import { sourceCommit as commitOf } from './commit.mjs';
 import { checkDistSize, sizeSummary } from './dist-size.mjs';
 import { splitRequested } from './models-split.mjs';
 import { GROUPS, PIECES } from './e2e-saves.mjs';
-import { changedLocally, lanesOf, localPlan, partsOf } from './local-plan.mjs';
+import { blockTexts, changedLocally, lanesOf, localPlan, partsOf } from './local-plan.mjs';
 import { blocksOf, limitReport, reportToGitHub } from './run-limit.mjs';
 import { PART_TIMEOUT_MS, PARTS } from './worlds.mjs';
 
@@ -121,6 +121,8 @@ Flags:
                           "models used" is skipped then
   --only <groups>         play these groups instead of the whole world (see above): ${Object.keys(GROUPS).join(', ')}
   --changed               choose the groups and the parts of "worlds" by the changed files (see above); --only adds groups
+  --base <commit>         with --changed: compare with this commit (the claim this branch stands on, not in dev yet)
+                          instead of origin/dev, so that the files of that claim are not counted as this one's
   --parallel <n>          play up to n parts of "worlds" at the same time (default 1: one after another); parts that
                           make the same build anew still go in turn; each part writes to shots-e2e/worlds-<part>.log
   --worlds <parts>        the parts of tools/worlds.mjs the step "worlds" plays: all, none, or a list separated by
@@ -158,7 +160,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MAIN_MODES = ['mobile', 'desktop'];
 const EXTRA_MODES = ['desktop-tall', 'mobile-portrait'];   // added by --all-sizes, played after the main ones
 const ALL_MODES = [...MAIN_MODES, ...EXTRA_MODES];
-const opts = { skipBuild: false, bail: false, updateModels: false, allSizes: false, oneMode: false, combine: '', modes: [...MAIN_MODES], only: [], jobs: '', worlds: null, changed: false, parallel: 1 };
+const opts = { skipBuild: false, bail: false, updateModels: false, allSizes: false, oneMode: false, combine: '', modes: [...MAIN_MODES], only: [], jobs: '', worlds: null, changed: false, parallel: 1, base: '' };
 // Sizes played without network after the first load. One of the two existing walkthroughs, not a third one.
 const OFFLINE_MODES = ['desktop'];
 // The scenario fails every task type once on purpose, so the adaptive difficulty never leaves level 1. To play and
@@ -209,6 +211,11 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === '--update-models') opts.updateModels = true;
   else if (a === '--all-sizes') opts.allSizes = true;
   else if (a === '--changed') opts.changed = true;
+  else if (a === '--base' || a.startsWith('--base=')) {
+    const b = a === '--base' ? argv[++i] : a.slice('--base='.length);
+    if (!b || b.startsWith('--') || !/^[\w./-]+$/.test(b)) usage('--base needs the commit (or branch) this copy is compared with, e.g. --base 4a7efb5c');
+    opts.base = b;
+  }
   else if (a === '--parallel' || a.startsWith('--parallel=')) {
     const n = Number(a === '--parallel' ? argv[++i] : a.slice('--parallel='.length));
     if (!Number.isInteger(n) || n < 1 || n > 16) usage('--parallel needs how many parts of tools/worlds.mjs to play at the same time: 1..16');
@@ -249,12 +256,14 @@ if (opts.jobs && !opts.combine) usage('--jobs goes with --combine only (to play 
 if (opts.jobs && opts.only.length) usage('--jobs and --only exclude each other');
 if (opts.combine) opts.modes = [...ALL_MODES];
 if (opts.changed && opts.updateModels) usage('--update-models needs the whole world: it does not go with --changed');
+if (opts.base && !opts.changed) usage('--base goes with --changed only');
 // --changed: the pieces and the parts are chosen by the files this copy changed against origin/dev (tools/local-plan.mjs),
 // in the phone size unless a size is asked for. What the files do not name is left to CI, and the plan says so.
 let plan = null;
 if (opts.changed) {
-  const changed = changedLocally((args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 }));
-  plan = localPlan(changed.files, opts.only);
+  const changed = changedLocally((args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 }), opts.base || undefined);
+  // the blocks of the walkthrough, for the guess of the pieces a changed file of the game's code may touch ("maybe")
+  plan = localPlan(changed.files, opts.only, undefined, blockTexts(readFileSync(join(root, 'tools', 'shot.mjs'), 'utf8')));
   console.log(`[e2e] --changed: compared with ${changed.why}`);
   for (const line of plan.lines) console.log(`[e2e] --changed: ${line}`);
   // Nothing to play is an answer when nothing playable changed, and a mistake when the choice is still to be made.

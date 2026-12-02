@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PIECES } from './e2e-saves.mjs';
-import { HINTS, advise, isLayout, LOCAL_WORLDS, changedLocally, lanesOf, localOwner, localPlan, partsOf } from './local-plan.mjs';
+import { HINTS, MAYBE_MOST, advise, blockTexts, isLayout, maybePieces, LOCAL_WORLDS, changedLocally, lanesOf, localOwner, localPlan, partsOf } from './local-plan.mjs';
 import { WORLDS } from './world-pieces.mjs';
 import { BUDGET_WORLDS, GREY_PARTS, NO_PROBE_PARTS, PARTS } from './worlds.mjs';
 
@@ -205,7 +205,7 @@ describe('tools/e2e.mjs and the local plan', () => {
   });
 
   it('plays the parts one after another unless --parallel asks for more, and then by the lanes, each part with ports and a log of its own', () => {
-    expect(src).toContain('worlds: null, changed: false, parallel: 1 };');
+    expect(src).toContain("worlds: null, changed: false, parallel: 1, base: '' };");
     expect(src).toContain('    const lanes = lanesOf(parts);\n');
     expect(src).toContain('    await Promise.all(Array.from({ length: Math.min(opts.parallel, lanes.length) }, runner));\n');
     expect(src).toContain("E2E_PORT: String(firstPort + 10 * (1 + PARTS.indexOf(part)))");
@@ -272,5 +272,56 @@ describe('tools/local-plan.mjs: styles and markup in every size, and what to pla
     expect(localPlan(['src/core/save.ts']).advice).toBeNull();
     expect(advise(['src/core/save.ts'])).toBeNull();
     expect(localPlan(['src/core/save.ts']).lines.join('\n')).not.toContain('I advise');
+  });
+});
+
+// ---- the first user's two remarks (2026-12-02): a guess of the pieces, and the base to compare with ----
+describe('tools/local-plan.mjs: "maybe" pieces for a file of the game, and --base', () => {
+  const root3 = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+  const texts = blockTexts(readFileSync(join(root3, 'tools/shot.mjs'), 'utf8'));
+  const git = (answers) => (args) => { if (!(args[0] in answers)) throw new Error(`git ${args[0]} failed`); return answers[args[0]]; };
+
+  it('reads the blocks of the walkthrough by their layout: every block of the pieces is there', () => {
+    expect(texts.size).toBeGreaterThan(40);
+    expect(texts.get('mystery')).toContain("if (has('mystery')) {");
+  });
+
+  it('src/game/mystery-stars.ts: the blocks that carry "mystery" (the word "stars" names too many to tell) and their pieces', () => {
+    const m = maybePieces('src/game/mystery-stars.ts', texts);
+    expect(m.words).toEqual(['mystery']);
+    expect(m.blocks).toContain('mystery');
+    expect(m.blocks).toContain('stand');
+    expect(m.blocks.length).toBeLessThanOrEqual(MAYBE_MOST);
+    expect(m.pieces).toContain('world1');
+    expect(m.pieces).toContain('world2');
+  });
+
+  it('a guess only for the code of src/game/, never for a test, a file of another place or a word with no block', () => {
+    for (const f of ['src/game/mystery-stars.test.ts', 'src/core/save.ts', 'tools/shot.mjs', 'src/game/zzzz-qqqq.ts']) expect(maybePieces(f, texts), f).toBeNull();
+    expect(maybePieces('src/game/mystery-stars.ts', new Map())).toBeNull();
+  });
+
+  it('the plan prints the guess as "maybe", next to the shared file, and plays nothing for it', () => {
+    const plan = localPlan(['src/game/mystery-stars.ts'], [], undefined, texts);
+    expect(plan.groups).toEqual([]);
+    expect(plan.lines.find((l) => l.startsWith('maybe (src/game/mystery-stars.ts: "mystery" in the blocks '))).toMatch(/: --only [\w,-]*world1[\w,-]*world2[\w,-]* - a guess by the name, not a rule$/);
+    expect(localPlan(['src/game/mystery-stars.ts']).lines.join('\n')).not.toContain('maybe (');
+  });
+
+  it('--base: the files are counted from the common ancestor with the commit named, and the line says which', () => {
+    const asked = [];
+    const r = changedLocally((args) => { asked.push(args.join(' ')); return args[0] === 'merge-base' ? 'b'.repeat(40) : args[0] === 'diff' ? 'src/game/mystery-stars.ts\0' : ''; }, '4a7efb5c');
+    expect(asked[0]).toBe('merge-base 4a7efb5c HEAD');
+    expect(r.files).toEqual(['src/game/mystery-stars.ts']);
+    expect(r.why).toContain('the common ancestor with 4a7efb5c (bbbbbbb)');
+    expect(changedLocally(git({ 'merge-base': 'x' }), 'nowhere').why).toBe('no common ancestor with nowhere');
+  });
+
+  it('tools/e2e.mjs: --base goes with --changed, is said in the help, and reaches the comparison', () => {
+    const src = readFileSync(join(root3, 'tools/e2e.mjs'), 'utf8');
+    expect(src).toContain("if (opts.base && !opts.changed) usage('--base goes with --changed only');");
+    expect(src).toContain('  --base <commit>         with --changed: compare with this commit');
+    expect(src).toContain('opts.base || undefined);');
+    expect(src).toContain("blockTexts(readFileSync(join(root, 'tools', 'shot.mjs'), 'utf8'))");
   });
 });

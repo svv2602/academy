@@ -10,7 +10,7 @@
 //   styles or markup (LAYOUT)               the pieces named are played in all four sizes, not the phone's alone
 // A part left out here is not a part that passed: the summary of the run says what was left to CI.
 // Plain data and pure functions, the question to git apart (changedLocally).
-import { PIECES } from './e2e-saves.mjs';
+import { GROUPS, PIECES } from './e2e-saves.mjs';
 import { DOCS, GATE, SHARED } from './ci-pieces.mjs';
 import { GREY_PARTS, NO_PROBE_PARTS, PARTS } from './worlds.mjs';
 
@@ -62,6 +62,43 @@ export const HINTS = [
   { files: ['src/game/taskviews/'], why: 'the panels of the tasks', only: ['tasks2'], allSizes: true },
   { files: ['models-src/', 'public/models/'], why: 'the models', only: ['world1', 'world2', 'finale', 'collect'], note: 'after a model was added or removed: npm run e2e -- --update-models' },
 ];
+/**
+ * The text of each block of the walkthrough (tools/shot.mjs): `if (has('<name>')) {` to the line of its indentation and
+ * "}" - read by the layout, enough for a guess (the gate does not go by it). A name with several blocks: all their text.
+ */
+export function blockTexts(src) {
+  const lines = String(src ?? '').split('\n'), out = new Map();
+  for (let k = 0; k < lines.length; k++) {
+    const m = /^(\s*)if \(has\('([a-z0-9-]+)'\)\) \{\s*$/.exec(lines[k]);
+    if (!m) continue;
+    let e = k + 1;
+    while (e < lines.length && !lines[e].startsWith(`${m[1]}}`)) e++;
+    out.set(m[2], `${out.get(m[2]) ?? ''}${lines.slice(k, e + 1).join('\n')}\n`);
+  }
+  return out;
+}
+/** A word of a file's name that names more blocks than this is too common to tell anything ("stars", "game"). */
+export const MAYBE_MOST = 3;
+/**
+ * A guess for a changed file of the game's code (src/game/**, not a test): the blocks of the walkthrough whose name
+ * holds a word of the file's name, or whose text does (a word of 4 letters or more, naming at most MAYBE_MOST blocks),
+ * and the pieces that play them. { blocks, pieces, words } or null. Printed as "maybe", never played.
+ */
+export function maybePieces(path, texts, groups = GROUPS) {
+  if (!/^src\/game\/.*\.ts$/.test(path) || /\.test\.ts$/.test(path) || !texts?.size) return null;
+  const base = path.split('/').pop().replace(/\.ts$/, '');
+  const words = base.split(/[-_.]/).filter((w) => w.length >= 4);
+  const hits = new Map();
+  for (const w of words) {
+    const named = [...texts].filter(([name, text]) => name.includes(w) || text.includes(w)).map(([name]) => name);
+    if (named.length && named.length <= MAYBE_MOST) hits.set(w, named);
+  }
+  const blocks = [...new Set([...hits.values()].flat())];
+  if (!blocks.length) return null;
+  const pieces = PIECES.filter((p) => groups[p]?.blocks.some((b) => blocks.includes(b)));
+  return pieces.length ? { blocks: blocks.sort(), pieces, words: [...hits.keys()] } : null;
+}
+
 /** The rows of HINTS a file falls under. */
 const hintsOf = (path) => HINTS.filter((h) => h.files.some((f) => (f.endsWith('/') ? path.startsWith(f) : path === f)));
 
@@ -94,7 +131,7 @@ export function advise(shared, only = []) {
  *   lines   - the plan in words, for the log.
  * A list that is not known (not an array) cannot be chosen by: `nothing` says so, and nothing is played.
  */
-export function localPlan(files, only = [], worlds = LOCAL_WORLDS) {
+export function localPlan(files, only = [], worlds = LOCAL_WORLDS, texts = null) {
   const empty = (nothing) => ({ groups: [], parts: [], worlds: [], shared: [], docs: [], nothing, lines: [`nothing is played: ${nothing}`], allSizes: false, advice: null });
   if (!Array.isArray(files) || files.some((f) => typeof f !== 'string' || !f)) return empty('the changed files are not known');
   const owned = files.map((path) => ({ path, owner: localOwner(path, worlds) }));
@@ -118,6 +155,11 @@ export function localPlan(files, only = [], worlds = LOCAL_WORLDS) {
     if (advice) {
       lines.push(`CI plays everything; before the claim I advise (${advice.why}): ${advice.command}`);
       for (const n of advice.notes) lines.push(`and ${n}`);
+    }
+    // a guess by the name of a changed file of the game's code: the blocks that carry its word, and their pieces
+    for (const f of shared) {
+      const m = maybePieces(f, texts);
+      if (m) lines.push(`maybe (${f}: "${m.words.join('", "')}" in the blocks ${m.blocks.join(', ')} of tools/shot.mjs): --only ${m.pieces.join(',')} - a guess by the name, not a rule`);
     }
   }
   if (docs.length) lines.push(`documents: ${docs.length} changed - nothing is played for them`);
@@ -146,22 +188,23 @@ export function partsOf(value, all = PARTS) {
 }
 
 /**
- * The files this copy of the repository changed against the branch the work is merged into: what is committed since
- * the common ancestor with origin/dev, what is changed and not committed, and the new files git does not ignore.
+ * The files this copy of the repository changed against the branch the work is merged into (or `against`: the claim a
+ * branch stands on, not in dev yet - e2e.mjs --base): what is committed since the common ancestor with it, what is
+ * changed and not committed, and the new files git does not ignore.
  * `git(args)` runs git in the repository and returns its output, or throws. Returns { files, why }; `files` is null
  * when they cannot be told (no origin/dev, git failed) - and then nothing is chosen by them.
  * A renamed file counts under both names, a deleted one under its own (--no-renames).
  */
-export function changedLocally(git) {
+export function changedLocally(git, against = `origin/${GATE}`) {
   try {
-    const base = git(['merge-base', `origin/${GATE}`, 'HEAD']).trim();
-    if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(base)) return { files: null, why: `no common ancestor with origin/${GATE}` };
+    const base = git(['merge-base', against, 'HEAD']).trim();
+    if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(base)) return { files: null, why: `no common ancestor with ${against}` };
     const list = (out) => out.split('\0').filter(Boolean);
     const files = new Set([
       ...list(git(['diff', '--name-only', '--no-renames', '-z', base])),            // committed and not committed, against the ancestor
       ...list(git(['ls-files', '--others', '--exclude-standard', '-z'])),           // new files not yet added
     ]);
-    return { files: [...files].sort(), why: `the common ancestor with origin/${GATE} (${base.slice(0, 7)}) .. the files here, the uncommitted ones too` };
+    return { files: [...files].sort(), why: `the common ancestor with ${against} (${base.slice(0, 7)}) .. the files here, the uncommitted ones too` };
   } catch (e) {
     return { files: null, why: `git failed (${String(e?.message ?? e).trim().split('\n').pop().trim()})` };
   }
