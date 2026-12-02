@@ -42,8 +42,12 @@ const HINT: Hint = { rungs: [
   { key: 'h3_show', steps: [{ do: 'pulseAnswer' }] },
 ] };
 
-/** The task of the word `word` on `level`: the other pictures and their order from `rng`. */
-export function enTapExample(level: number, word: WordId, rng: Rng): EnTapSpec {
+/**
+ * The task of the word `word` on `level`: the other pictures and their order from `rng`.
+ * `story` (step 3, the grandfather's stories, WORLD-28): the clip of a story asks it in place of the frame "Find…" - the
+ * picture of its word is found among the pictures of its kind, the button 🔊 tells the story again.
+ */
+export function enTapExample(level: number, word: WordId, rng: Rng, story?: string): EnTapSpec {
   const kind = kindOf(word);
   if (!kind) throw new Error(`"${word}" is no word a picture shows`);
   // a word of step 2 among the pictures of step 2 (the task of before, seed for seed); a word of the worlds of step 3 among
@@ -52,7 +56,7 @@ export function enTapExample(level: number, word: WordId, rng: Rng): EnTapSpec {
   const others = shuffle((EN_KINDS[kind] as readonly WordId[]).filter((w) => w !== word && (!step2 || STEP2_WORDS.includes(w))), rng).slice(0, picturesAt(level) - 1);
   const options = shuffle([word, ...others], rng);
   return {
-    type: 'en_tap', level, prompt: null, screen: { key: 'q_en_tap', en: findClips(word) }, hint: HINT,
+    type: 'en_tap', level, prompt: null, screen: { key: 'q_en_tap', en: story ? [story] : findClips(word) }, hint: HINT,
     body: { word, kind, options, answer: options.indexOf(word) },
   };
 }
