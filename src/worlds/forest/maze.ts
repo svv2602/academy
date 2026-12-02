@@ -30,6 +30,11 @@ export const STUCK = 40;
 export const PITCH = 0.9;
 /** m: the camera's distance behind her inside the maze (out of it the camera's own, about 6 on a phone). */
 export const DIST = 8;
+/**
+ * s of game time the cat's word of the glowing path may wait for the end of "try again": six - the line it waits
+ * behind is two seconds long, and a word about a path said after she has walked on is about nothing.
+ */
+export const GLOW_LIFE = 6;
 
 export interface MazeStep extends WorldTask {
   /** The maze that stands in the forest now (its description, its paths, the judge of her walking). */
@@ -43,11 +48,14 @@ export interface MazeStep extends WorldTask {
   /** The right way at the fork ahead (or the end) once she has walked a while without passing a fork; else null. */
   goal(): THREE.Vector3 | null;
   /**
-   * The walkthrough's move (one per call, `__game.cheat`): to the first fork, a wrong way taken there on purpose, back,
-   * the right way; after half the forks out of the maze and in again by the way in (she must come back at the last
-   * fork passed); on to the end. False when the step is not on.
+   * The walkthrough's move (one per call, `__game.cheat`): to the first fork, a wrong way taken there on purpose and
+   * back, twice - the second lights the right way and the cat says so; the walkthrough stands at the fork until that
+   * word has had its turn (a call then moves nothing) -, the right way; after half the forks out of the maze and in
+   * again by the way in (she must come back at the last fork passed); on to the end. False when the step is not on.
    */
   cheat(): boolean;
+  /** The cat's word of the glowing path (VOICE-17): how many times it was asked for and how many of them it was said. */
+  readonly glowWord: { readonly asked: number; readonly said: number };
   dispose(): void;
 }
 
@@ -58,6 +66,8 @@ export function createMaze(g: Game, walked: () => boolean = () => false): MazeSt
   let spec!: MazeSpec, geo!: MazeGeo, walk!: MazeWalk, seed = 0, level = 1;
   let mine2 = false, minePitch = false;            // the camera's distance is the maze's (set by it, given back by it)
   let on = false, owner: Npc | null = null, finished: () => void = () => {}, idle = 0, inside = false, glowTold = -1;
+  /** The cat's word of the glowing path: asked, said, and whether one waits for its quiet moment now. */
+  const glowWord = { asked: 0, said: 0, waits: false };
   // a wrong way taken (its fork, its way): its stone hops toward the ring once she is back at the fork
   let refused: { k: number; w: number } | null = null;
 
@@ -106,7 +116,7 @@ export function createMaze(g: Game, walked: () => boolean = () => false): MazeSt
       out.push(() => at(f.at));
       // the wrong way's farthest point, round its bush (its first points are nearer the fork than a way is taken)
       const far = wrong && wrong.line.reduce((b, p) => (Math.hypot(p.x - f.at.x, p.z - f.at.z) > Math.hypot(b.x - f.at.x, b.z - f.at.z) ? p : b));
-      if (k === f0 && far) out.push(() => at(far), () => at(f.at));
+      if (k === f0 && far) out.push(() => at(far), () => at(f.at), () => at(far), () => at(f.at));
       out.push(() => at(right.line[1]));
       if (k + 1 === half && half < spec.forks.length) out.push(() => at({ x: MAZE_IN.x + 4, z: MAZE_IN.z }), () => at(geo.trunk[1]));
     }
@@ -176,7 +186,12 @@ export function createMaze(g: Game, walked: () => boolean = () => false): MazeSt
         refused = { k: walk.passed, w: walk.taken };
         void g.hooksFor('🦔').wrong();        // the soft sound and the cat's "try again", the rule of every task (core.ts)
         // the second wrong way at a fork lights the right one (walk.glow): the cat points to it, once a fork
-        if (walk.glow && glowTold !== walk.passed) { glowTold = walk.passed; void g.speech.line('forest_maze_glow', 'hint', 4000); }
+        // (a hint in the very frame of "try again", a line of a task, was turned away by the planner: it waits for the end
+        // of that line instead, VOICE-17 - and not long: seconds later it is about nothing)
+        if (walk.glow && glowTold !== walk.passed) {
+          glowTold = walk.passed; glowWord.asked++; glowWord.waits = true;
+          g.speech.later('forest_maze_glow', 4000, { life: GLOW_LIFE, then: (said) => { glowWord.waits = false; if (said) glowWord.said++; } });
+        }
       } else if (r === 'end') {
         burst(hp, '#7ff0b0', 40);
         end();
@@ -188,8 +203,10 @@ export function createMaze(g: Game, walked: () => boolean = () => false): MazeSt
       const p = f ? f.ways.find((w) => w.right)!.line[1] : geo.end;
       return new THREE.Vector3(p.x, groundY(p.x, p.z), p.z);
     },
+    get glowWord() { return glowWord; },
     cheat() {
       if (!on) return false;
+      if (glowWord.waits) return true;      // at the fork until the cat's word of the glowing path has had its turn
       if (!plan.length) plan = planFor();
       const move = plan.shift();
       if (!move) return false;

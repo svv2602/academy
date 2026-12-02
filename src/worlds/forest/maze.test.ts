@@ -14,7 +14,7 @@ vi.mock('../../core/audio', async (orig) => ({ ...(await orig<object>()), sfx: v
 
 const { addStrings } = await import('../../ui/strings');
 addStrings((await import('./strings')).strings, false);
-const { createMaze, MAZE, STUCK } = await import('./maze');
+const { createMaze, GLOW_LIFE, MAZE, STUCK } = await import('./maze');
 const { EDGE, HALF, MAZE_IN, inMaze } = await import('./layout');
 const { tuning } = await import('../../core/tuning');
 const { colliders } = await import('./terrain');
@@ -27,7 +27,7 @@ function host(level: number) {
   const g = {
     scene: new THREE.Scene(), save, ws: worldState(save, 'forest'), groundY: () => 0, rng: createRng('maze'),
     hero: { root: new THREE.Object3D() }, sparks: { burst: vi.fn() }, busy: false,
-    speech: { caption: vi.fn(), shown: null, line: vi.fn(() => Promise.resolve()) }, hooksFor: () => ({ wrong }), persist: vi.fn(),
+    speech: { caption: vi.fn(), shown: null, line: vi.fn(() => Promise.resolve()), later: vi.fn((_key: string, _hold?: number, o?: { life?: number; then?: (said: boolean) => void }) => { o?.then?.(true); }) }, hooksFor: () => ({ wrong }), persist: vi.fn(),
   };
   g.hero.root.position.set(MAZE_IN.x + 3, 0, MAZE_IN.z);
   return { g, wrong };
@@ -60,12 +60,17 @@ describe("the hedgehog's maze (WORLD-14)", () => {
     expect(m.active!()).toBe(false);
     expect(passed).toEqual([1, 2, 3, 4, 5, 6]);
     expect(resumed).toBe(true);
-    expect(m.walk.wrongs).toBe(1);
+    expect(m.walk.wrongs).toBe(2);
     // the way out in the middle and back in: Kolyuchka keeps the place and says so, then welcomes her back
     const said = (g.speech.line as unknown as { mock: { calls: unknown[][] } }).mock.calls.map((c) => c[0]);
     expect(said.filter((k) => k === 'kolyuchka_maze_exit')).toHaveLength(1);
     expect(said.filter((k) => k === 'kolyuchka_maze_resume')).toHaveLength(1);
-    expect(wrong).toHaveBeenCalledTimes(1);
+    expect(wrong).toHaveBeenCalledTimes(2);
+    // the second wrong way at the fork lit the right one: the cat's word of it is asked for once, as a word of an event
+    // with a short life (VOICE-17: behind "try again" a hint was turned away)
+    const later = (g.speech.later as unknown as { mock: { calls: [string, number, { life: number }][] } }).mock.calls;
+    expect(later.map((c) => [c[0], c[1], c[2].life])).toEqual([['forest_maze_glow', 4000, GLOW_LIFE]]);
+    expect(m.glowWord).toMatchObject({ asked: 1, said: 1 });
     expect(done).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(g.save.skills)).toBe(skills);              // the maze goes to no skill
     expect(keptOf(g.ws, MAZE)).toEqual([]);                            // its middle goes with it
@@ -128,6 +133,24 @@ describe("the hedgehog's maze (WORLD-14)", () => {
     expect(fresh.show!.filled).toBe(0);
     expect(fresh.show!.ringShown(0)).toBe(true);
     fresh.dispose();
+  });
+
+  it('the walkthrough stands at the fork while the word of the glowing path waits for its quiet moment, and goes on once it had its turn', () => {
+    const { g } = host(3), m = createMaze(g as never);
+    const asked: ((said: boolean) => void)[] = [];
+    (g.speech as unknown as { later: unknown }).later = (_k: string, _hold?: number, o?: { then?: (said: boolean) => void }) => { asked.push(o!.then!); };
+    m.start!(KOLYUCHKA as never, vi.fn());
+    // to the fork, the wrong way and back, the wrong way again: the right one glows and the cat is asked to say so
+    for (let i = 0; i < 6 && !asked.length; i++) { expect(m.cheat()).toBe(true); frames(m); }
+    expect([asked.length, m.walk.wrongs, m.glowWord.asked, m.glowWord.said]).toEqual([1, 2, 1, 0]);
+    const at = g.hero.root.position.clone();
+    for (let i = 0; i < 5; i++) { expect(m.cheat()).toBe(true); frames(m); }
+    expect(g.hero.root.position.distanceTo(at)).toBeLessThan(1e-6);          // "try again" still sounds: she stands
+    // a word that waited too long is never said: the walkthrough goes on all the same, and the forest reports it
+    asked[0](false);
+    expect(m.cheat()).toBe(true); frames(m);
+    expect(g.hero.root.position.distanceTo(at)).toBeGreaterThan(0.5);
+    expect(m.glowWord).toMatchObject({ asked: 1, said: 0 });
   });
 
   it('a wrong way walked round: back at its fork that way\'s stone hops toward the ring and goes back; nothing is lost', () => {

@@ -471,7 +471,9 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
         // stones of its wrong ways that hopped back (the customer's word of 2026-11-26)
         worldCheck: () => {
           const s = maze.show, n = maze.spec.forks.length;
-          return { maze: { forks: n, filled: s?.filled ?? 0, rings: Array.from({ length: n }, (_, k) => s?.ringShown(k) ?? false).filter(Boolean).length, ...(s?.count ?? { fills: 0, refusals: 0 }) } };
+          // and the cat's word of the glowing path, which the second wrong way at a fork asks for (VOICE-17)
+          return { maze: { forks: n, filled: s?.filled ?? 0, rings: Array.from({ length: n }, (_, k) => s?.ringShown(k) ?? false).filter(Boolean).length, ...(s?.count ?? { fills: 0, refusals: 0 }),
+            glowAsked: maze.glowWord.asked, glowSaid: maze.glowWord.said } };
         },
         // the cut-scenes' player (./story.ts): the tools skip a scene on the way (tools/hub-grey.mjs, tools/forest-grey.mjs)
         story,

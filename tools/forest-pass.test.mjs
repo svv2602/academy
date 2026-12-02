@@ -14,7 +14,7 @@ function report() {
     ...SECRETS.map((id) => ({ id, kind: 'secret', how: 'walk' })), { id: 'final', kind: 'finale', how: 'act' }, { id: 'story_emerald', kind: 'scene', how: 'tap' },
   ];
   return { world: FOREST, size: 'mobile', online: true, need: 'the numbers of the world template', items, order: items.filter((i) => i.kind !== 'part').map((i) => i.id),
-    worldTasks: Object.keys(WORLD_SKILLS), worldSkills: { ...WORLD_SKILLS }, check: { maze: { forks: 6, filled: 6, rings: 0, fills: 6, refusals: 1 } } };
+    worldTasks: Object.keys(WORLD_SKILLS), worldSkills: { ...WORLD_SKILLS }, check: { maze: { forks: 6, filled: 6, rings: 0, fills: 6, refusals: 2, glowAsked: 1, glowSaid: 1 } } };
 }
 
 describe('tools/forest-pass.mjs', () => {
@@ -55,13 +55,17 @@ describe('tools/forest-pass.mjs', () => {
   });
 
   it('the maze: every row full by its stone\'s jump, no ring empty, a wrong way\'s stone hopped back (the customer\'s word of 2026-11-26)', () => {
-    const maze = (o) => ({ ...report(), check: { maze: { forks: 6, filled: 6, rings: 0, fills: 6, refusals: 1, ...o } } });
+    const maze = (o) => ({ ...report(), check: { maze: { forks: 6, filled: 6, rings: 0, fills: 6, refusals: 2, glowAsked: 1, glowSaid: 1, ...o } } });
     expect(passProblems(maze({ refusals: 3 }))).toEqual([]);
     expect(passProblems(maze({ filled: 5, rings: 1, fills: 5 }))).toEqual([
       'the maze walked through shows 5 of 6 rows full, 1 ring(s) empty',
       '5 stone(s) of the right ways jumped into their rings, 6 expected (one a fork)',
     ]);
     expect(passProblems(maze({ refusals: 0 }))).toEqual(['no stone of a wrong way hopped back: the pass walked a wrong way and back at its first fork']);
+    // the second wrong way lights the right one and the cat says so (VOICE-17): asked for, and said
+    expect(passProblems(maze({ glowAsked: 0, glowSaid: 0 }))).toEqual(['the second wrong way at the first fork did not ask for the cat\'s word of the glowing path (forest_maze_glow)']);
+    expect(passProblems(maze({ glowAsked: 1, glowSaid: 0 }))).toEqual(['the cat\'s word of the glowing path was asked for 1 time(s) and never said: it waited too long behind "try again" or was turned away']);
+    expect(passProblems(maze({ glowAsked: undefined, glowSaid: undefined }))).toHaveLength(1);      // a forest that reports nothing of it
     expect(passProblems({ ...report(), check: null })).toEqual(['the forest reported nothing of its maze (__game.worldCheck)']);
   });
 

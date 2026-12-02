@@ -55,8 +55,10 @@ export function passProblems(report, size = 'mobile') {
 /**
  * The maze at the end of the pass (`__game.worldCheck().maze`, src/worlds/forest/index.ts; the customer's word of
  * 2026-11-26): walked through, every row is full and no ring is empty, each row filled by its right stone's jump (none
- * put there by a reload); the pass takes a wrong way at its first fork and comes back (src/worlds/forest/maze.ts
- * `cheat`), so a stone of a wrong way has hopped back at least once.
+ * put there by a reload); the pass takes a wrong way at its first fork and comes back, twice (src/worlds/forest/maze.ts
+ * `cheat`), so a stone of a wrong way has hopped back at least once - and the second wrong way lights the right one,
+ * of which the cat tells: that word was turned away by the planner behind "try again" until it waited for the quiet
+ * after it (VOICE-17), so the pass holds the forest to having said it.
  */
 export function mazeProblems(m) {
   if (!m) return ['the forest reported nothing of its maze (__game.worldCheck)'];
@@ -64,5 +66,7 @@ export function mazeProblems(m) {
   if (m.filled !== m.forks || m.rings !== 0) out.push(`the maze walked through shows ${m.filled} of ${m.forks} rows full, ${m.rings} ring(s) empty`);
   if (m.fills !== m.forks) out.push(`${m.fills} stone(s) of the right ways jumped into their rings, ${m.forks} expected (one a fork)`);
   if (m.refusals < 1) out.push('no stone of a wrong way hopped back: the pass walked a wrong way and back at its first fork');
+  if (!(m.glowAsked >= 1)) out.push('the second wrong way at the first fork did not ask for the cat\'s word of the glowing path (forest_maze_glow)');
+  else if (!(m.glowSaid >= 1)) out.push(`the cat's word of the glowing path was asked for ${m.glowAsked} time(s) and never said: it waited too long behind "try again" or was turned away`);
   return out;
 }
