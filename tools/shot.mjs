@@ -5395,12 +5395,18 @@ try {
               const solved = await g((id) => __game.mystery.today.find((x) => x.id === id)?.solved, s.id);
               if (!solved) fail(`the star ${s.id} is not solved after its task (${kind}) was solved`);
             };
+            // the cat's line of a new day of the stars (mystery_day) over before a star is opened: said after the star's
+            // scene, it would take the bubble of the way (in a game the day is told as she enters, long before a star)
+            const dayTold = async (day) => {
+              if (!(await gameUntil((d) => { const m = __game.save.worlds.forest?.mystery; return m?.day === d && m.told && !__game.speaking; }, day, 30))) fail(`the line of the day ${day} was not said: ${JSON.stringify(await g(() => __game.save.worlds.forest?.mystery ?? null))}`);
+            };
             const state = () => g(() => ({ trail: __game.mystery.trail, english: __game.save.english, met: __game.save.pip.met, line: __game.line, world: __game.world, mystery: __game.save.worlds.forest?.mystery ?? null }));
             const bubble = () => g(() => ({ shown: !document.querySelector('#bubble').classList.contains('hidden'), text: document.querySelector('#bubbleText').textContent.trim(), key: __game.line }));
             // English on: a golden star
             await g(() => { __game.save.english = true; __game.persist?.(); __game.mystery.day('2030-03-01'); __game.mystery.release(); });
             // the stars of the new day are placed by the next frames: the list read at once may be the last day's
             await gameSeconds(1);
+            await dayTold('2030-03-01');
             if (!(await gameUntil(() => __game.mystery.today.some((s) => s.kind === 'gold'), null, 5))) fail('no golden star of the day with Pip met and English on');
             const gold = await g(() => { const s = __game.mystery.today.find((x) => x.kind === 'gold'); return { id: s.id, pos: { x: s.pos.x, z: s.pos.z } }; });
             await solve(gold);
@@ -5439,6 +5445,7 @@ try {
             // English off, another day: the first star of any colour, the cat names the place
             await g(() => { __game.save.english = false; __game.persist?.(); __game.mystery.day('2030-03-02'); });
             await gameSeconds(1);
+            await dayTold('2030-03-02');
             if (!(await gameUntil(() => __game.mystery.today.length > 0 && __game.mystery.today.every((s) => s.kind !== 'gold'), null, 5))) fail('English off: golden stars stay');
             const first = await g(() => { const s = __game.mystery.today[0]; return { id: s.id, pos: { x: s.pos.x, z: s.pos.z } }; });
             await solve(first);
