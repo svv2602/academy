@@ -9,8 +9,10 @@
 // Rules (the same words in every block that measures text):
 // - a text node counts when it has a letter or a digit, its element is shown and reachable (no full-window layer of the
 //   page lies above it), and only its part inside every box that clips it (overflow other than visible);
-// - a label is inside its button when every line of it is within the button's drawn box, 1 px either way; an element
-//   placed absolutely inside a button (a badge on its corner) is not its label;
+// - a label is inside its button when every line of it is within the button's drawn box, 1 px either way - across by
+//   the line's rect, up and down by the glyphs of that line from its baseline (canvas measureText with the element's
+//   font; not the line box, which a font with tall ascent and descent draws well above and below its letters); an
+//   element placed absolutely inside a button (a badge on its corner) is not its label;
 // - text lies over a button when they cross by more than 2 px each way (glyphs of a cell that only touch a button next
 //   to them do not); the bubble's text is left to the bubble's own rule, and the number of a group of a task's items
 //   (".group > em", style.css) sits on the group's corner on purpose;
@@ -86,6 +88,24 @@ export function textOverButtons({ root = null } = {}) {
       texts.push({ n, el, whole: rectOf(r), seen: { ...v, w: v.r - v.l, h: v.b - v.t } });
     }
   }
+  // The glyphs of one line of a text node (t: a rect of texts): its characters whose rects lie on that line, measured
+  // with the element's font on a canvas - from the baseline (the line's top + the font's ascent) up and down by the
+  // glyphs' own extent. Across: the line's rect, as drawn.
+  const pen = document.createElement('canvas').getContext('2d');
+  const inkOf = (t) => {
+    const cs = getComputedStyle(t.el), one = document.createRange();
+    let line = '';
+    for (let i = 0; i < t.n.data.length;) {
+      const ch = String.fromCodePoint(t.n.data.codePointAt(i)), end = i + ch.length;
+      one.setStart(t.n, i); one.setEnd(t.n, end); i = end;
+      const q = one.getClientRects()[0];
+      if (q && (q.top + q.bottom) / 2 > t.whole.t && (q.top + q.bottom) / 2 < t.whole.b) line += ch;
+    }
+    pen.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const m = pen.measureText(line.trim() || t.n.data.trim()), base = t.whole.t + m.fontBoundingBoxAscent;
+    const top = base - m.actualBoundingBoxAscent, bottom = base + m.actualBoundingBoxDescent;
+    return { l: t.whole.l, r: t.whole.r, t: top, b: bottom, w: t.whole.w, h: bottom - top };
+  };
   const said = (n) => { const s = n.data.trim().replace(/\s+/g, ' '); return s.length > 24 ? s.slice(0, 22) + '…' : s; };
   const ownButton = (t) => buttons.find((e) => e.contains(t.n));
   // the label is inside its button
@@ -95,8 +115,11 @@ export function textOverButtons({ root = null } = {}) {
     if (!b || labelled.has(b)) continue;
     let x = t.el; while (x && x !== b && getComputedStyle(x).position !== 'absolute') x = x.parentElement;
     if (x !== b) continue;   // a badge placed on the button, not its label
-    const r = rectOf(b.getBoundingClientRect());
-    if (outside(t.whole, r)) { labelled.add(b); out.push(`${label(b)}: its label "${said(t.n)}" does not fit: the text ${at(t.whole)} in ${at(r)}`); }
+    // across by the line's rect, up and down by the glyphs of that line: a font with tall ascent and descent (Nunito:
+    // 1.36 of its size) has a line box well above and below its letters - a big digit in a low button fits, though its
+    // box does not; a breve of Й or the tail of у out of the button is still out
+    const r = rectOf(b.getBoundingClientRect()), drawn = inkOf(t);
+    if (outside(drawn, r)) { labelled.add(b); out.push(`${label(b)}: its label "${said(t.n)}" does not fit: the text ${at(drawn)} in ${at(r)}`); }
   }
   // text does not lie over a button it does not belong to
   const bubble = document.getElementById('bubble');
