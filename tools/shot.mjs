@@ -5389,16 +5389,20 @@ try {
               await stand(s.pos.x, s.pos.z + 1.2);
               if (!(await gameUntil((id) => __game.mystery.today.some((x) => x.id === id) && !__game.busy && __game.mystery.open(id), s.id, 15))) fail(`the star ${s.id} did not open`);
               await page.locator('#task:not(.hidden)').waitFor({ timeout: 20000 }).catch(() => fail(`the task of the star ${s.id} did not open`));
+              const kind = await g(() => document.querySelector('#taskStage')?.className ?? '');
               await g(() => __game.cheat());
               if (!(await gameUntil(() => !__game.busy && document.getElementById('task').classList.contains('hidden'), null, 30))) fail(`the star ${s.id}: solved, the panel or the scene stays`);
+              const solved = await g((id) => __game.mystery.today.find((x) => x.id === id)?.solved, s.id);
+              if (!solved) fail(`the star ${s.id} is not solved after its task (${kind}) was solved`);
             };
+            const state = () => g(() => ({ trail: __game.mystery.trail, english: __game.save.english, met: __game.save.pip.met, line: __game.line, world: __game.world, mystery: __game.save.worlds.forest?.mystery ?? null }));
             const bubble = () => g(() => ({ shown: !document.querySelector('#bubble').classList.contains('hidden'), text: document.querySelector('#bubbleText').textContent.trim(), key: __game.line }));
             // English on: a golden star
             await g(() => { __game.save.english = true; __game.persist?.(); __game.mystery.day('2030-03-01'); __game.mystery.release(); });
             if (!(await gameUntil(() => __game.mystery.today.some((s) => s.kind === 'gold'), null, 5))) fail('no golden star of the day with Pip met and English on');
             const gold = await g(() => { const s = __game.mystery.today.find((x) => x.kind === 'gold'); return { id: s.id, pos: { x: s.pos.x, z: s.pos.z } }; });
             await solve(gold);
-            if (!(await gameUntil(() => __game.mystery.trail?.day === '2030-03-01', null, 30))) fail('a golden star solved, no adventure started');
+            if (!(await gameUntil(() => __game.mystery.trail?.day === '2030-03-01', null, 30))) fail(`a golden star solved, no adventure started: ${JSON.stringify(await state())}`);
             const t = await g(() => __game.mystery.trail);
             const says = PIP_SAYS[t.place];
             if (!says || t.star !== gold.id || !t.at || !t.otherAt || t.found) fail(`the adventure ${JSON.stringify(t)} from the star ${gold.id}`);
