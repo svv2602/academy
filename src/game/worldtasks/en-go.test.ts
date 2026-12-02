@@ -69,8 +69,8 @@ describe('the clips that say a command', () => {
     expect(enGoClips(PLACES[0], (id) => id === 'en_go_flower')).toEqual(['en_go_flower']);
   });
 
-  it('every kind has a phrase of its own name; step 2 has three kinds - the things its two worlds really have', () => {
-    expect(EN_PLACE_KINDS).toEqual(['flower', 'house', 'mushroom']);
+  it('every kind has a phrase of its own name; step 2 has three kinds, step 3 one more for each of the worlds 3-5', () => {
+    expect(EN_PLACE_KINDS).toEqual(['flower', 'house', 'mushroom', 'shell', 'cake', 'cloud']);
     for (const kind of EN_PLACE_KINDS) expect(enGoClips({ kind, word: 'tree' }, () => true)).toEqual([`en_go_${kind}`]);
   });
 });

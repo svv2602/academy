@@ -28,6 +28,9 @@ import { loadSkyProps, type SkyProps } from './props';
 import { CHEST_FLAG, SECRET_HOW, SKY_SECRETS, createSkySecrets } from './secrets';
 import { createSkyPotion, pathFoot } from './potion';
 import { potionItems } from '../../game/potion-item';
+import { worldPip } from '../../game/pip-world';
+import { signpostDebug } from '../../game/signpost-world';
+import { EN_GIVEN, EN_PLACES, PIP_PLACE, READ_PLACES, SIGN_POST, buildWhiteClouds } from './en-places';
 import { SKY_FLYOVER } from './flyover-path';
 import { SKY_STORIES } from './story';
 import { tellWhenQuiet, wordsAfter } from './task-words';
@@ -293,6 +296,11 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   const secrets = createSkySecrets(g, scope);
   // the place of the sky's potion (part C2b of the cauldron, ./potion.ts): the islet the cloud path leads to
   const potion = createSkyPotion(g, scope);
+  // Pip by the arch of the Great Tree (Season 2, step 3, WORLD-27, src/game/pip-world.ts): no resident, his model lazy; a
+  // tap on him is his request - its signpost at the crossing of the bridges (SIGN_POST), his commands given at EN_GIVEN;
+  // the white clouds of his command hang by the bridges (./en-places.ts)
+  const pip = worldPip(g, PIP_PLACE, scope, EN_GIVEN, SIGN_POST);
+  g.scene.add(buildWhiteClouds(g.groundY));
   // the islands come alive with the rays (WORLD-09, ./magic.ts): it turns the windmills' sails too
   const magic = createSkyMagic(g, scope, { sky, scenery, characters: FRIENDS });
   const stage = createStage(g, () => g.speech.caption(null));
@@ -376,6 +384,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
       spots: [
         ...secrets.spots,
         ...npcs.map((n) => talkSpot(n, () => finished(n), () => { void dialogue.talk(n); }, n.def.id === 'gromykhalo' ? 4.2 : 3.0)),
+        pip.spot(),
         ...raySpots,
         ...clock.spots,
         ...winds.spots,
@@ -438,11 +447,13 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
         if (ws.final) scenery.hands.rotation.z -= dt * HANDS_TURN;
         secrets.update(dt, time, canMove);
         potion.update(dt, time, canMove);
+        pip.update(dt, time, canMove);
         creatures.update(dt);
         // the magic: the sky, the light, the clouds' drift, the sails, the glow (WORLD-09)
         magic.update(dt);
       },
-      goal: () => {
+      // Pip's command she walks to leads over everything else while it runs (its sparkles only at its last rung)
+      goal: pip.goal(() => {
         const b = bridge.goal() ?? clock.goal() ?? winds.goal();
         if (b) return b;
         const r = rays.find(waiting);
@@ -451,7 +462,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
         if (n) return n.pos;
         // the easel when every piece is found and the picture not set (src/game/easel.ts): after the friends, before the finale
         return g.easel.goal() ?? (finaleItem.done() ? null : shrine);
-      },
+      }),
       animate: (_dt, time) => { flies.update(time); hubWay.update(time); player.update(time); },
       focusDist: () => 6.5,
       beforeRender: (hp) => { sky.sun.position.copy(hp).add(sky.sunOffset); sky.sun.target.position.copy(hp); },
@@ -460,7 +471,8 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
       npcs,
       // the tour as the first world's: played without a mark, its points with the moment each is passed, its player
       // the cut-scenes' player (./story.ts): the tools skip a scene on the way (tools/sky-grey.mjs)
-      more: { story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SKY_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      // Pip and the signpost of his request (WORLD-27, LEARN-40): start() taps him; signpost.start(level, id?) sets a post at SIGN_POST
+      more: { pip: pip.debug, signpost: signpostDebug(g, scope, SIGN_POST), story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SKY_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // the map as the measurements of the grey build read it (tools/sky-grey.mjs): its stretch, zones, ways,
         // landmarks, the route, the islands and the bridges, the airship's stand-in
         skyMap: { scale: SCALE, zones: ZONES, paths: PATHS, landmarks: LANDMARKS, route: ROUTE, islands: ISLANDS, bridges: BRIDGES, gangway: GANGWAY, landing: LANDING, ground: (x: number, z: number) => groundY(x, z) },
@@ -534,4 +546,6 @@ export const sky: WorldDef<SkyLoads, WorldSky> = {
   easel: EASEL,                      // where she sets those pieces (./layout.ts)
   mystery: { spots: MYSTERY_SPOTS },   // the mysterious stars (PLAY-24, ./layout.ts, ./hiding.ts)
   daily: { places: DAILY_PLACES },   // the find of the day (PLAY-26)
+  enPlaces: EN_PLACES,               // the places of Pip's command, the white clouds (WORLD-27, ./en-places.ts)
+  readPlaces: READ_PLACES,           // the ways to the islands a signpost or a scroll can name (LEARN-40, ./en-places.ts)
 };

@@ -31,9 +31,10 @@ import { taskCore, type WorldTaskState } from './core';
  * three its worlds really have a thing for - the red flowers and the little house of the fairies, the big mushrooms of
  * the forest. The four other phrases of the draft - three animals and the bridge - wait for step 3 (the lead,
  * 2026-11-27): two of the animals are residents with chains of their own (R10), the third lives in neither world, and
- * no bridge stands where its phrase was written for.
+ * no bridge stands where its phrase was written for. Step 3 adds one of each of the worlds 3-5 (part B, plan §2): the
+ * big shells of the sea, the big cakes of the Sweet Land, the white clouds of the sky.
  */
-export const EN_PLACE_KINDS = ['flower', 'house', 'mushroom'] as const;
+export const EN_PLACE_KINDS = ['flower', 'house', 'mushroom', 'shell', 'cake', 'cloud'] as const;
 export type EnPlaceKind = (typeof EN_PLACE_KINDS)[number];
 
 /**

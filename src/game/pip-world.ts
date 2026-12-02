@@ -24,6 +24,9 @@ import type { WorldScope } from './scope';
 import { playScene } from './stage';
 import { stopPoint } from './stops';
 import { enGo } from './worldtasks/en-go';
+import { pickSignTarget } from './worldtasks/signpost';
+import { runSignpost } from './signpost-world';
+import { levelFor } from './skills';
 
 /** The face of his lines in the bubble and of his tasks on the panel. */
 const PIP_FACE = '🐦';
@@ -58,7 +61,8 @@ export interface PipDebug {
   solveGo(): void; wrongGo(): boolean; closeGo(): void;
 }
 
-export function worldPip(g: Game, place: PipPlace, scope: WorldScope, given?: { readonly x: number; readonly z: number }): WorldPip {
+export function worldPip(g: Game, place: PipPlace, scope: WorldScope, given?: { readonly x: number; readonly z: number },
+  post?: { readonly x: number; readonly z: number }): WorldPip {
   let figure: PipFigure | null = null, gone = false;
   scope.own(() => { gone = true; figure?.dispose(); figure = null; });
   if (pipShown(g.save)) {
@@ -76,7 +80,7 @@ export function worldPip(g: Game, place: PipPlace, scope: WorldScope, given?: { 
   const places = g.world.enPlaces;
   // the close button of his command, given back if a scene meanwhile (a resident's task) took it away
   let closeGo: (() => void) | null = null;
-  const request = given && places?.length ? createPipRequest(pipRequestEnv(g, scope, () => figure, places, given, (c) => {
+  const request = given && places?.length ? createPipRequest(pipRequestEnv(g, scope, () => figure, places, given, post, (c) => {
     closeGo = c;
     if (c) showClose(c); else if (!g.busy) hideAnswers();
   })) : null;
@@ -126,7 +130,7 @@ export function worldPip(g: Game, place: PipPlace, scope: WorldScope, given?: { 
 
 /** His request's doings in the game: scenes on a stage of his own, the panel through the planner, his voice and the cat's. */
 function pipRequestEnv(g: Game, scope: WorldScope, figure: () => PipFigure | null, places: PipRequestEnv['places'],
-  given: PipRequestEnv['given'], closer: PipRequestEnv['closer']): PipRequestEnv {
+  given: PipRequestEnv['given'], post: { readonly x: number; readonly z: number } | undefined, closer: PipRequestEnv['closer']): PipRequestEnv {
   const stage = createStage(g, () => {});
   const at = () => g.above(g.hero.root.position, 1.4);
   /** His line in English for long enough to read it, a clip of his figure with it. */
@@ -158,6 +162,13 @@ function pipRequestEnv(g: Game, scope: WorldScope, figure: () => PipFigure | nul
         // the second rung: the cat says what he asks ("Pip asks: find a red flower!"), then the word apart
         lines: { frame: `pip_cat_go_${kind}` as SpokenKey },
       });
+    },
+    // the signpost of his request at the world's post (the sky's map of the islands): a place of its ring, the level of read
+    sign: async () => {
+      const target = post ? pickSignTarget(g.world.readPlaces ?? [], post, g.rng) : null;
+      if (!post || !target) return null;
+      const r = await runSignpost(g, scope, { place: target, level: levelFor(g.save, 'read'), from: post });
+      return { solved: r.solved, wrong: r.wrong };
     },
     pip,
     command: (clips) => command(clips),

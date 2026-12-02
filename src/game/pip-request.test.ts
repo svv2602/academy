@@ -13,7 +13,7 @@ import { EN_GIVEN as FAIRY_GIVEN, EN_PLACES as FAIRY_PLACES } from '../worlds/fa
 import { EN_GIVEN as FOREST_GIVEN, EN_PLACES as FOREST_PLACES } from '../worlds/forest/en-places';
 import { MAP_PLACES } from '../ui/wordbook';
 import {
-  PANEL_STEPS, REQUEST, STEP_SKILL, createPipRequest, markShown, pieceOf, requestWaits,
+  PANEL_STEPS, REQUEST, REQUESTS, STEP_SKILL, createPipRequest, panelStepsOf, requestOf, markShown, pieceOf, requestWaits,
   type PipRequestEnv, type RequestStep,
 } from './pip-request';
 import { SKILL, type TaskResult } from './taskviews/panel';
@@ -41,14 +41,16 @@ interface Rig {
   show: () => (EnGoShow & { fed: unknown[] }) | null;
 }
 
-function rig(world: 'fairy' | 'forest' = 'fairy', save = met()): Rig {
+function rig(world: 'fairy' | 'forest' | 'sea' | 'sweet' | 'sky' = 'fairy', save = met(), sign: (() => Promise<TaskResult | null>) | undefined = undefined): Rig {
   const log: string[] = [];
   const results: Rig['results'] = {};
   let stars = 0, last: (EnGoShow & { fed: unknown[] }) | null = null;
   const next = (s: RequestStep): Promise<TaskResult> => Promise.resolve(results[s]?.shift() ?? SOLVED);
-  const places: readonly EnPlace[] = world === 'fairy' ? FAIRY_PLACES : FOREST_PLACES;
+  // the worlds 3-5 give his command at the fairies' places here: the course, not the places, is tested
+  const places: readonly EnPlace[] = world === 'forest' ? FOREST_PLACES : FAIRY_PLACES;
   const env: PipRequestEnv = {
-    save, world, places, given: world === 'fairy' ? FAIRY_GIVEN : FOREST_GIVEN, rng: mulberry32(7),
+    save, world, places, given: world === 'forest' ? FOREST_GIVEN : FAIRY_GIVEN, rng: mulberry32(7),
+    ...(sign ? { sign: () => { log.push('task signpost'); return sign(); } } : {}),
     scene: async (_name, body) => { await body(); return true; },
     panel: (type, level) => { log.push(`task ${type}`); expect(level).toBeGreaterThanOrEqual(1); return next(type); },
     go: (kind: EnPlaceKind) => {
@@ -98,9 +100,10 @@ describe('the course of his request', () => {
   });
 
   it('each step to its skill, 3 stars and his praise for each; a command is a phrase (en_phrases)', async () => {
-    expect(STEP_SKILL).toEqual({ en_tap: 'en_words', note: 'read', en_go: 'en_phrases', en_count: 'en_words' });
-    // the panel steps are recorded as the panel records them
-    for (const s of PANEL_STEPS) expect(STEP_SKILL[s]).toBe(SKILL[s]);
+    expect(STEP_SKILL).toEqual({ en_tap: 'en_words', note: 'read', en_go: 'en_phrases', en_count: 'en_words', tell: 'read', en_give: 'en_phrases', signpost: 'read' });
+    // the panel steps of every world are recorded as the panel records them
+    for (const w of Object.keys(REQUESTS)) for (const s of panelStepsOf(w)) expect(STEP_SKILL[s]).toBe(SKILL[s]);
+    expect(PANEL_STEPS).toEqual(['en_tap', 'note', 'en_count']);
     const r = rig(), before = tasksOf(r.save);
     await tapped(r);
     const after = tasksOf(r.save);
@@ -365,5 +368,56 @@ describe('the mark over him', () => {
     await req.settled;
     expect(r.save.pip.pieces).toEqual([1]);
     expect(mark()).toBe(false);
+  });
+});
+
+describe('his request in the worlds 3-5 (step 3, part B, plan §2)', () => {
+  it('each world its own four: the sea gives, the Sweet Land reads its menu and gives, the sky reads its signpost and counts', () => {
+    expect(requestOf('sea')).toEqual(['en_tap', 'note', 'en_go', 'en_give']);
+    expect(requestOf('sweet')).toEqual(['en_tap', 'tell', 'en_go', 'en_give']);
+    expect(requestOf('sky')).toEqual(['en_tap', 'signpost', 'en_go', 'en_count']);
+    expect(requestOf('fairy')).toBe(REQUEST);
+    expect(requestOf('hub')).toBe(REQUEST);
+    expect(panelStepsOf('sky')).toEqual(['en_tap', 'en_count']);
+    expect(panelStepsOf('sweet')).toEqual(['en_tap', 'tell', 'en_give']);
+  });
+
+  for (const world of ['sea', 'sweet'] as const) {
+    it(`${world}: the four in order, the piece of the world at the end, 3 stars each`, async () => {
+      const r = rig(world);
+      await tapped(r);
+      expect(tasks(r.log)).toEqual(requestOf(world));
+      expect(r.save.pip.pieces).toEqual([pieceOf(world)]);
+      expect(r.stars()).toBe(4 * STEP_STARS);
+    });
+  }
+
+  it('the sky: the signpost outside a scene, its skill not recorded twice (runSignpost records read itself)', async () => {
+    const r = rig('sky', met(), async () => SOLVED);
+    const before = r.save.skills.read?.tasks ?? 0;
+    await tapped(r);
+    expect(tasks(r.log)).toEqual(['en_tap', 'signpost', 'en_go', 'en_count']);
+    expect(r.save.skills.read?.tasks ?? 0).toBe(before);
+    expect(r.save.pip.pieces).toEqual([pieceOf('sky')]);
+    expect(r.stars()).toBe(4 * STEP_STARS);
+  });
+
+  it('the sky: the signpost closed ends the request, nothing of it kept; a world with no post lets the step go', async () => {
+    const closed = rig('sky', met(), async () => CLOSED);
+    await tapped(closed);
+    expect(tasks(closed.log)).toEqual(['en_tap', 'signpost']);
+    expect(closed.save.pip.pieces).toEqual([]);
+    const none = rig('sky', met(), async () => null);
+    await tapped(none);
+    expect(tasks(none.log)).toEqual(['en_tap', 'signpost', 'en_go', 'en_count']);
+    expect(none.save.pip.pieces).toEqual([pieceOf('sky')]);
+  });
+
+  it('the piece taken: the replay picks one of the panel steps of this world', async () => {
+    const r = rig('sweet');
+    r.save.pip.pieces = [pieceOf('sweet')];
+    await tapped(r);
+    expect(panelStepsOf('sweet')).toContain(tasks(r.log)[0]);
+    expect(tasks(r.log)).toHaveLength(1);
   });
 });

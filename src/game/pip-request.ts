@@ -1,8 +1,9 @@
 /**
- * Pip's request in a world of step 2 (part G2; idea/proposal/season2-step2-plan-2026-11-27, layout §2): a tap on him
- * while the piece of his map this world keeps is not found yet. He says "Look, look!", then four tasks in a row, in
- * this order (REQUEST): "listen and touch" (en_tap), a note to read (note), his command she walks to by herself
- * (en_go, ./worldtasks/en-go.ts) and counting in English (en_count). Each is a step as a resident's step is
+ * Pip's request in a world (step 2, part G2; idea/proposal/season2-step2-plan-2026-11-27, layout §2; step 3, part B, plan
+ * §2): a tap on him while the piece of his map this world keeps is not found yet. He says "Look, look!", then four tasks
+ * in a row, in the order of the world (REQUESTS): in the worlds 1-2 "listen and touch" (en_tap), a note to read (note),
+ * his command she walks to by herself (en_go, ./worldtasks/en-go.ts) and counting in English (en_count); the worlds 3-5
+ * read and give otherwise (the menu board, the things for him, the sky's signpost). Each is a step as a resident's step is
  * (./dialogue.ts): its level from its skill, recorded to its skill, 3 stars when solved, and his "Yes! Well done!".
  * The fourth solved, the piece goes into `save.pip.pieces` and he thanks her.
  *
@@ -31,16 +32,39 @@ import type { TaskType } from './tasks/types';
 import { SUBJECT_OF, noteSubject } from '../s2/subjects';
 import { kindsAt, type EnGoShow, type EnPlace, type EnPlaceKind } from './worldtasks/en-go';
 
-/** The four tasks of his request, in their order (layout §2). */
+/** The four tasks of his request in the worlds 1-2, in their order (layout §2). */
 export const REQUEST = ['en_tap', 'note', 'en_go', 'en_count'] as const;
-export type RequestStep = (typeof REQUEST)[number];
+/**
+ * Every step a request of his can have: the four of step 2 and those of the worlds 3-5 (step 3, part B, plan §2) - the
+ * menu board to read and show him (tell), the things to give him (en_give), the signpost of the sky's islands.
+ */
+export type RequestStep = (typeof REQUEST)[number] | 'tell' | 'en_give' | 'signpost';
+/**
+ * His request in each world (plan §2): four tasks, English - reading - a command - the seam, as in the worlds 1-2. The sea's
+ * note is the bottle post; the Sweet Land's reading is its menu board; the sky's, the signpost at the fork of its bridges.
+ */
+export const REQUESTS: Readonly<Record<string, readonly RequestStep[]>> = {
+  fairy: REQUEST, forest: REQUEST,
+  sea: ['en_tap', 'note', 'en_go', 'en_give'],
+  sweet: ['en_tap', 'tell', 'en_go', 'en_give'],
+  sky: ['en_tap', 'signpost', 'en_go', 'en_count'],
+};
+/** His request in `world`: its own, else that of the worlds 1-2. */
+export const requestOf = (world: string): readonly RequestStep[] => REQUESTS[world] ?? REQUEST;
+/** The steps she walks to in the world (no panel): his command, the signpost. */
+export const WALKS = ['en_go', 'signpost'] as const;
+const walks = (s: RequestStep): s is (typeof WALKS)[number] => (WALKS as readonly string[]).includes(s);
 /** The steps of his request shown on the panel. */
-export type PipPanelStep = Exclude<RequestStep, 'en_go'> & TaskType;
-/** The panel steps of his request: the replay after the piece picks one of them (LEARN-16). */
-export const PANEL_STEPS = REQUEST.filter((s): s is PipPanelStep => s !== 'en_go');
+export type PipPanelStep = Exclude<RequestStep, (typeof WALKS)[number]> & TaskType;
+/** The panel steps of his request in the worlds 1-2: the replay after the piece picks one of them (LEARN-16). */
+export const PANEL_STEPS = (REQUEST as readonly RequestStep[]).filter((s): s is PipPanelStep => !walks(s));
+/** The panel steps of his request in `world`: its replay picks one of them. */
+export const panelStepsOf = (world: string): PipPanelStep[] => requestOf(world).filter((s): s is PipPanelStep => !walks(s));
 
-/** The skill each step is recorded to: the panel's (./taskviews/panel.ts SKILL), and a command is a phrase. */
-export const STEP_SKILL: Readonly<Record<RequestStep, SkillId>> = { en_tap: 'en_words', note: 'read', en_go: 'en_phrases', en_count: 'en_words' };
+/** The skill each step is recorded to: the panel's (./taskviews/panel.ts SKILL), a command is a phrase, a signpost reading. */
+export const STEP_SKILL: Readonly<Record<RequestStep, SkillId>> = {
+  en_tap: 'en_words', note: 'read', en_go: 'en_phrases', en_count: 'en_words', tell: 'read', en_give: 'en_phrases', signpost: 'read',
+};
 
 /**
  * The stars of a step of his request (3, as a resident's step), and of a task played again once the piece is taken (1,
@@ -77,6 +101,11 @@ export interface PipRequestEnv {
   panel(type: PipPanelStep, level: number): Promise<TaskResult>;
   /** The show of his command of `kind` (./worldtasks/en-go.ts `enGo`); null - no place of it in the ring. */
   go(kind: EnPlaceKind): EnGoShow | null;
+  /**
+   * The signpost of his request (the sky's, ./signpost-world.ts `runSignpost` at the world's post): it records `read`
+   * itself; null - the world has no post or no place for it: the step is let go.
+   */
+  sign?(): Promise<TaskResult | null>;
   /** He says a line of his in English (its bubble with the translation): a line, or a set of variants (`pip_yes`). */
   pip(id: string): Promise<void>;
   /** He says his command: its clips (`EnGoShow.clips`). */
@@ -130,8 +159,9 @@ export function createPipRequest(env: PipRequestEnv): PipRequest {
   let settled: Promise<void> = Promise.resolve();
 
   /** A solved step: recorded to its skill as a resident's step is, its stars, his praise. */
-  async function reward(s: RequestStep, res: TaskResult, kind: PipReward) {
-    recordTask(save, STEP_SKILL[s], res.wrong, res.helped === true, { type: s, ...answerOf(res) });   // with a helper: no level up
+  async function reward(s: RequestStep, res: TaskResult, kind: PipReward, recorded = false) {
+    // with a helper: no level up; a signpost records its skill itself
+    if (!recorded) recordTask(save, STEP_SKILL[s], res.wrong, res.helped === true, { type: s, ...answerOf(res) });
     env.reward(kind);
     await env.pip('pip_yes');
   }
@@ -167,6 +197,17 @@ export function createPipRequest(env: PipRequestEnv): PipRequest {
     return true;
   }
 
+  /** The signpost of his request; false - closed. No post in the world: the step is let go. */
+  async function signStep(): Promise<boolean> {
+    step = 'signpost';
+    const res = await env.sign?.() ?? null;
+    if (!res) return true;
+    if (!res.solved) return false;
+    await reward('signpost', res, 'step', true);
+    await env.stop();
+    return true;
+  }
+
   /** The fourth solved: the piece of this world, his thanks; the cat on the first piece, his home on the second. */
   async function givePiece() {
     const n = pieceOf(env.world);
@@ -181,18 +222,32 @@ export function createPipRequest(env: PipRequestEnv): PipRequest {
   }
 
   async function request() {
-    let on = true;
-    // the first two tasks in one scene, by him
-    const started = await env.scene('pip request', async () => {
-      await env.pip('pip_look');
-      on = await panelStep('en_tap') && await panelStep('note');
-    });
-    if (!started || !on) return;
-    // the command outside a scene: she walks by herself
-    if (!await goStep()) return;
-    await env.scene('pip request end', async () => {
-      if (await panelStep('en_count')) await givePiece();
-    });
+    const steps = requestOf(env.world);
+    let first = true;
+    // the panel steps in a row in one scene, by him (the first opens with his "Look, look!", the last gives the piece);
+    // a step she walks to (his command, the signpost) outside a scene: she walks by herself
+    for (let i = 0; i < steps.length;) {
+      const s = steps[i];
+      if (walks(s)) {
+        if (!await (s === 'en_go' ? goStep() : signStep())) return;
+        i++;
+        continue;
+      }
+      let j = i;
+      while (j < steps.length && !walks(steps[j])) j++;
+      const run = steps.slice(i, j) as PipPanelStep[], last = j === steps.length, opening = first;
+      let on = true;
+      const started = await env.scene(opening ? 'pip request' : 'pip request end', async () => {
+        if (opening) await env.pip('pip_look');
+        for (const p of run) if (!(on = await panelStep(p))) return;
+        if (last) await givePiece();
+      });
+      first = false;
+      if (!started || !on) return;
+      i = j;
+    }
+    // a request ending with a walk gives the piece in a scene of its own
+    if (walks(steps[steps.length - 1])) await env.scene('pip request end', givePiece);
   }
 
   /** The piece taken: one task of his - its subject by the shares, then the weaker skill (part I, LEARN-16) - for a star. */
@@ -200,7 +255,7 @@ export function createPipRequest(env: PipRequestEnv): PipRequest {
     await env.scene('pip again', async () => {
       await env.pip('pip_hi_world');
       // the subject by the shares over the last tasks, then the weakest skill within it (as a finished chain's replay)
-      const s = replayStep(PANEL_STEPS, { skill: (x) => STEP_SKILL[x], subject: (x) => SUBJECT_OF[x] }, save, env.rng);
+      const s = replayStep(panelStepsOf(env.world), { skill: (x) => STEP_SKILL[x], subject: (x) => SUBJECT_OF[x] }, save, env.rng);
       step = s;
       const res = await env.panel(s, levelFor(save, STEP_SKILL[s]));
       if (res.solved) { await reward(s, res, 'again'); await env.stop(); }

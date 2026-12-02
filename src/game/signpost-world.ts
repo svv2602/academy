@@ -25,7 +25,7 @@ import { SIGN_CARD_NEAR, SIGN_LINES, boardText, pickSignTarget, signpost, type R
 /** The picture of each kind of place: on the card and over the post (the scrolls' panel may take the same). */
 export const READ_PICTURE: Readonly<Record<ReadKind, string>> = {
   pond: '💧', house: '🏠', flowers: '🌷', mushroom: '🍄', stream: '🌊', glade: '🌿', bridge: '🌉', tree: '🌳', stone: '🪨', well: '🪣',
-  shell: '🐚', cake: '🎂', cloud: '☁️', mill: '🌬️', tower: '🗼',
+  shell: '🐚', cake: '🎂', cloud: '☁️', mill: '🌬️', tower: '🔭', pier: '⚓',
 };
 
 /** The face of the task's lines: the cat asks. */

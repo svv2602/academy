@@ -40,6 +40,8 @@ import { TRADES } from './trade';
 import { CHEST_FLAG, SEA_SECRETS, SECRET_HOW, createSeaSecrets } from './secrets';
 import { createSeaPotion, deepFoot } from './potion';
 import { potionItems } from '../../game/potion-item';
+import { worldPip } from '../../game/pip-world';
+import { EN_GIVEN, EN_PLACES, PIP_PLACE, buildBigShells } from './en-places';
 
 /**
  * The Underwater Kingdom (WORLD-03), its grey build (WORLD-12): the map of docs/worlds/world-3.md in simple shapes at
@@ -247,6 +249,10 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   const secrets = createSeaSecrets(g, scope, { chest, open: holdOpen });
   // the place of the sea's potion (part C2b of the cauldron, ./potion.ts): the deep chest on the trench's arch
   const potion = createSeaPotion(g, scope);
+  // Pip on his stone by the way in (Season 2, step 3, WORLD-27, src/game/pip-world.ts): no resident, his model lazy; a
+  // tap on him is his request, his commands given at EN_GIVEN; the big shells of his command (./en-places.ts)
+  const pip = worldPip(g, PIP_PLACE, scope, EN_GIVEN);
+  for (const shell of buildBigShells(g.groundY)) g.scene.add(shell);
   const hold = createSeaHold(g, scope, { door: new THREE.Vector3(CABIN.x, groundY(CABIN.x, CABIN.z), CABIN.z), facing: Math.atan2(CABIN.x - SHIP.x, CABIN.z - SHIP.z), open: holdOpen });
   // the creatures of no task (PLAY-11, PLAY-12): schools of fish, jellyfish, crabs, starfish; the columns of bubbles
   const creatures = createSeaCreatures(g);
@@ -382,6 +388,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         ...secrets.spots,
         ...hold.spots,
         ...npcs.map((n) => talkSpot(n, () => finished(n), () => { void dialogue.talk(n); })),
+        pip.spot(),
         { pos: cabin, r: CABIN_R, label: 'sea_cabin', on: () => waiting(cabinPearl), run: () => take(cabinPearl) },
         { pos: throne, r: THRONE_R, label: 'place', on: () => !finaleItem.done() && ready(finaleItem, all), run: () => { void restore(); } },
       ],
@@ -408,6 +415,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         const step = swamFrom ? Math.hypot(hp.x - swamFrom.x, hp.z - swamFrom.z) : 0;
         if (canMove && !player.open && step < 1) swum += step;
         (swamFrom ??= new THREE.Vector3()).copy(hp);
+        pip.update(dt, time, canMove);
         lock.update(dt, canMove);
         corals.update(dt, time, canMove);
         secrets.update(dt, time, canMove);
@@ -437,7 +445,8 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         magic.update(dt);
         pearlOfDeep.rotation.y = time;
       },
-      goal: () => {
+      // Pip's command she walks to leads over everything else while it runs (its sparkles only at its last rung)
+      goal: pip.goal(() => {
         const l = lock.goal() ?? corals.goal();
         if (l) return l;
         const p = pearls.find(waiting);
@@ -446,7 +455,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         if (n) return n.pos;
         // the easel when every piece is found and the picture not set (src/game/easel.ts): after the friends, before the finale
         return g.easel.goal() ?? (finaleItem.done() ? null : throne);
-      },
+      }),
       animate: (_dt, time) => { flies.update(time); shafts.sway(time); floor.sway(time); bubbles.update(time); player.update(time); },
       focusDist: () => 6.5,
       beforeRender: (hp) => {
@@ -460,6 +469,8 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         // the map as the measurements of the grey build read it (tools/sea-grey.mjs): its stretch, zones, ways, landmarks
         seaMap: { scale: SCALE, zones: ZONES, paths: PATHS, landmarks: LANDMARKS, route: ROUTE, swim: SWIM_HEIGHT, ground: (x: number, z: number) => groundY(x, z) },
         bubbles: () => ({ cat: waterOf(g)?.catBubble.visible === true }),
+        // Pip (Season 2, src/game/pip-world.ts): shown, his mark, the step of his request, the pieces; start() taps him
+        pip: pip.debug,
         // the gate as the solved shell lock leaves it - its doors sunk into the floor (tools/sea-grey.mjs looks at the throne so)
         openGate: () => lock.opened(true),
         // the throne's lid as the finale leaves it (the pictures of the landmarks)
@@ -520,6 +531,7 @@ export const sea: WorldDef<SeaLoads, WorldSky> = {
   easel: EASEL,                      // where she sets those pieces (./layout.ts)
   mystery: { spots: MYSTERY_SPOTS },   // the mysterious stars (PLAY-24, ./layout.ts, ./hiding.ts)
   daily: { places: DAILY_PLACES },   // the find of the day (PLAY-26)
+  enPlaces: EN_PLACES,               // the places of Pip's command, the big shells (WORLD-27, ./en-places.ts)
   // PLAY-07: the four secrets (./secrets.ts); the hold's chest is the world's chest (PLAY-08)
   secrets: SEA_SECRETS,
   chest: CHEST_FLAG,

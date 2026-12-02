@@ -24,7 +24,7 @@ import { taskCore, type WorldTaskState } from './core';
  * The kinds of place a board or a scroll of the day can name: a closed list - the scrolls' panel (PLAY-42, levels 1-2)
  * keeps a picture for each. A new kind is added here, with its picture there.
  */
-export const READ_KINDS = ['pond', 'house', 'flowers', 'mushroom', 'stream', 'glade', 'bridge', 'tree', 'stone', 'well', 'shell', 'cake', 'cloud', 'mill', 'tower'] as const;
+export const READ_KINDS = ['pond', 'house', 'flowers', 'mushroom', 'stream', 'glade', 'bridge', 'tree', 'stone', 'well', 'shell', 'cake', 'cloud', 'mill', 'tower', 'pier'] as const;
 export type ReadKind = (typeof READ_KINDS)[number];
 
 /** The two forms a place is named in, each in Ukrainian and Russian: where something is, and where a way leads. */

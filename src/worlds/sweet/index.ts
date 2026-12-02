@@ -37,6 +37,8 @@ import { createSweetMagic } from './magic';
 import { CAVE_FLAG, CHEST_FLAG, ROOM_FLAG, SECRET_HOW, SWEET_SECRETS, createSweetSecrets } from './secrets';
 import { createSweetPotion, cakeFoot } from './potion';
 import { potionItems } from '../../game/potion-item';
+import { worldPip } from '../../game/pip-world';
+import { EN_GIVEN, EN_PLACES, PIP_PLACE, buildBigCakes } from './en-places';
 import { caveOf, createChocoCave } from './cave';
 import { createSweetRoom, roomOf } from './room';
 import { TRADES } from './trade';
@@ -232,6 +234,10 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
   const secrets = createSweetSecrets(g, scope);
   // the place of the Sweet Land's potion (part C2b of the cauldron, ./potion.ts): the lollipop on the cake's top tier
   const potion = createSweetPotion(g, scope);
+  // Pip by the arch of the Great Tree (Season 2, step 3, WORLD-27, src/game/pip-world.ts): no resident, his model lazy; a
+  // tap on him is his request, his commands given at EN_GIVEN; the big cakes of his command (./en-places.ts)
+  const pip = worldPip(g, PIP_PLACE, scope, EN_GIVEN);
+  g.scene.add(buildBigCakes(g.groundY));
   // the secret places (plan sweet-secrets-2026-11-27): the cave behind the chocolate waterfall at the river's end, and
   // Imbir's room behind his house's door once ruby 2 is taken from its doorway (as the sea's hold behind the cabin)
   const cave = createChocoCave(g, scope, (at) => secrets.take(CAVE_FLAG, at));
@@ -355,6 +361,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         ...room.spots,
         ...secrets.spots,
         ...npcs.map((n) => talkSpot(n, () => finished(n), () => { void dialogue.talk(n); })),
+        pip.spot(),
         ...rubySpots,
         { pos: shrine, r: SHRINE_R, label: 'place', on: () => !finaleItem.done() && ready(finaleItem, all), run: () => { void restore(); } },
         hubWay.spot,
@@ -379,6 +386,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         bridge.update(dt, time, canMove);
         secrets.update(dt, time, canMove);
         potion.update(dt, time, canMove);
+        pip.update(dt, time, canMove);
         cave.update(time);
         room.update();
         // Imbir asks her in once his door leads into the room: the first time she comes near it free
@@ -409,7 +417,8 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         magic.update(dt);
         scenery.turn(dt, WINGS_TURN);
       },
-      goal: () => {
+      // Pip's command she walks to leads over everything else while it runs (its sparkles only at its last rung)
+      goal: pip.goal(() => {
         const h = house.goal() ?? bridge.goal();
         if (h) return h;
         const r = rubies.find(waiting);
@@ -418,7 +427,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         if (n) return n.pos;
         // the easel when every piece is found and the picture not set (src/game/easel.ts): after the friends, before the finale
         return g.easel.goal() ?? (finaleItem.done() ? null : shrine);
-      },
+      }),
       animate: (_dt, time) => { flies.update(time); hubWay.update(time); player.update(time); },
       focusDist: () => 6.5,
       beforeRender: (hp) => { sky.sun.position.copy(hp).add(sky.sunOffset); sky.sun.target.position.copy(hp); },
@@ -427,7 +436,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
       npcs,
       // the tour as the first world's: played without a mark, its points with the moment each is passed, its player
       // the cut-scenes' player (./story.ts): the tools skip a scene on the way (tools/sweet-grey.mjs)
-      more: { story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SWEET_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { pip: pip.debug, story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SWEET_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // the map as the measurements of the grey build read it (tools/sweet-grey.mjs): its stretch, zones, ways,
         // landmarks, the route, the river and its bridge
         sweetMap: { scale: SCALE, zones: ZONES, paths: PATHS, landmarks: LANDMARKS, route: ROUTE, river: RIVER, bridge: BRIDGE, ground: (x: number, z: number) => groundY(x, z) },
@@ -488,6 +497,7 @@ export const sweet: WorldDef<SweetLoads, WorldSky> = {
   easel: EASEL,                      // where she sets those pieces (./layout.ts)
   mystery: { spots: MYSTERY_SPOTS },   // the mysterious stars (PLAY-24, ./layout.ts, ./hiding.ts)
   daily: { places: DAILY_PLACES },   // the find of the day (PLAY-26)
+  enPlaces: EN_PLACES,               // the places of Pip's command, the big cakes (WORLD-27, ./en-places.ts)
   // PLAY-07: the six secrets (./secrets.ts); the tin box under the bridge is the world's chest (PLAY-08)
   secrets: SWEET_SECRETS,
   chest: CHEST_FLAG,
