@@ -19,8 +19,13 @@ import { mayDownload } from '../core/worldcache';
 import { rig, type Rig } from '../core/assets';
 import { PIP_HEIGHT, PIP_MODEL } from './pip';
 
-/** His files, relative to the page: the model and the texture it references (tools/assets.mjs writes tex/<name>.webp). */
-export const PIP_FILES = [`models/${PIP_MODEL}.glb`, 'models/pip/tex/pip.webp'] as const;
+/**
+ * The files of his folder, relative to the page: his model and the texture it references (tools/assets.mjs writes
+ * tex/<name>.webp), and since step 3 his grandpa's and the hull of the grandpa's airship (WORLD-28; the lead's decision
+ * of 2026-12-02: one lazy folder, one revision, one cache) - brought together, the grandpa's long before he is met.
+ */
+export const GRANDPA_FILES = ['models/pip/grandpa.glb', 'models/pip/tex/grandpa.webp', 'models/pip/airship.glb'] as const;
+export const PIP_FILES = [`models/${PIP_MODEL}.glb`, 'models/pip/tex/pip.webp', ...GRANDPA_FILES] as const;
 /** The cache of his files for the revision `rev`; the service worker's route writes the same (tools/vite-worlds.mjs). */
 export const pipCache = (rev: string) => `pip-${rev}`;
 /** ms the hub's load waits for him at most: past it the hub is built without him, and he comes next time. */

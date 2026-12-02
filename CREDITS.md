@@ -83,6 +83,14 @@ for paid plans the model belongs to the customer (not CC0). The cap recoloured p
 beak orange. Skeleton (8 bones) and clips (Idle, Walk, Hop, Flap, Yes, Talk): our own, made in Blender for this game by
 the scripts of the proposal `season2-pip-meshy-2026-11-26` (`blender/pip.py`, outside the repository).
 
+Pip's grandpa, the captain (season 2, step 3; `models-src/pip/grandpa.glb`, shipped as `public/models/pip/grandpa.glb`
+with this record in its `asset.copyright`, tools/assets.mjs `PROVENANCE`): the mesh and its texture were generated with
+the Meshy service (https://www.meshy.ai) on a paid plan on 2026-11-26 (the customer's choice of the two previews, gp-a);
+under Meshy's terms for paid plans the model belongs to the customer (not CC0). His belly recoloured in one colour.
+Skeleton (8 bones) and clips (Idle, Walk, Talk, Yes, Wave, Salute): our own, made in Blender for this game by the scripts
+of the proposal `season2-grandpa-rig-2026-12-02` (`grandpa.py`, outside the repository). The hull of his airship
+(`models-src/pip/airship.glb`) is the Sky Islands' "Sail Ship" by Quaternius (above, CC0), its balloon our own shape.
+
 The sunken ship of the sea (world 3, 2026-11-22; `models-src/sea/kenney/ship_wreck.glb`, shipped with the world from
 `worlds-data/sea/`): Kenney's "Ship Wreck" (https://poly.pizza/m/4qia78IBmZ, https://kenney.nl) — CC0 1.0 on its page
 (read 2026-11-22); its materials' colours put into its vertices in code. The sea's other landmarks — the castle of

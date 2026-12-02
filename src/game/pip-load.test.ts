@@ -68,7 +68,7 @@ function quiet() {
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
 
 describe('Pip\'s files', () => {
-  it('are the ones of public/models/pip/, his model and its texture', () => {
+  it('are the ones of public/models/pip/: his model and its texture, his grandpa\'s and the airship\'s hull', () => {
     const dir = join(__dirname, '../../public/models/pip');
     const shipped = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile())
       .map((f) => `models/pip/${join(f.parentPath, f.name).slice(dir.length + 1).split('\\').join('/')}`).sort();

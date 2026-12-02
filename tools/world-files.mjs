@@ -41,6 +41,12 @@ export const isBank = (path) => path.startsWith('bank/');
 export const isEn = (path) => path.startsWith('en/');
 /** A file of Pip's model: the folder models/pip/ (his .glb and its tex/). */
 export const isPip = (path) => path.startsWith('models/pip/');
+/**
+ * A file of Pip's grandpa and his airship in Pip's folder (Season 2, step 3, WORLD-28; the lead's decision of 2026-12-02:
+ * one lazy folder, one revision and cache): grandpa.glb, its texture tex/grandpa.webp, airship.glb. `path` relative to
+ * the build (models/pip/...) or to public/models (pip/...).
+ */
+export const isGrandpa = (path) => /(^|\/)pip\/(grandpa\.glb|airship\.glb|tex\/grandpa\.webp)$/.test(path);
 
 /**
  * The id of the next world the file `path` (relative to the build, with `/`) belongs to, or null: a file is a world's

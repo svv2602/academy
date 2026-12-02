@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { MAX_DIST, MAX_DIST_FILE, MAX_EN, MAX_PACK, MAX_PACK_VOICE, MAX_PIP, MAX_VOICE, MAX_WORLD, MAX_WORLD_VOICE, checkDistSize, installedWorlds, packListProblems, sizeSummary, sourceWorlds } from './dist-size.mjs';
+import { MAX_DIST, MAX_DIST_FILE, MAX_EN, MAX_GRANDPA, MAX_PACK, MAX_PACK_VOICE, MAX_PIP, MAX_VOICE, MAX_WORLD, MAX_WORLD_VOICE, checkDistSize, installedWorlds, packListProblems, sizeSummary, sourceWorlds } from './dist-size.mjs';
 
 const dirs = [];
 afterAll(() => { for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
@@ -60,8 +60,8 @@ describe('the size budget of the build', () => {
     expect(checkDistSize(dir, 2000, 1000, 1000, layout).problems).toEqual(['sw.js precaches 1 files of en/: the English clips are not part of the first load (vite.config.ts globIgnores)']);
   });
 
-  it('leaves Pip\'s model (models/pip/, Season 2) out of the first load, with a limit of its own of 0.5 MB, never precached', () => {
-    expect(MAX_PIP).toBe(500_000);
+  it('leaves Pip\'s model (models/pip/, Season 2) out of the first load, with a limit of its own of 1.1 MB, never precached', () => {
+    expect(MAX_PIP).toBe(1_100_000);
     const layout = { worlds: [], first: null, maxPip: 1000 };
     // within its limit: the core does not count it, and the core's limit is not touched by it
     const r = checkDistSize(folder({ 'a.glb': 900, 'models/pip/pip.glb': 600, 'models/pip/tex/pip.webp': 400 }), 1000, 1000, 1000, layout);
@@ -75,8 +75,19 @@ describe('the size budget of the build', () => {
     writeFileSync(join(dir, 'sw.js'), 'define(["./workbox-1"],(function(e){e.precacheAndRoute([{url:"a.glb",revision:"1"},{url:"models/pip/pip.glb",revision:"2"},{url:"models/pip/tex/pip.webp",revision:"3"}])}));');
     expect(checkDistSize(dir, 2000, 1000, 1000, layout).problems).toEqual(['sw.js precaches 2 files of models/pip/: Pip\'s model is not part of the first load (vite.config.ts globIgnores)']);
     // the default limit is MAX_PIP
-    const full = checkDistSize(folder({ 'a.glb': 900, 'models/pip/pip.glb': 900_000 }), 2000, 1_000_000, 1000, { worlds: [], first: null });
-    expect(full.problems).toEqual([`Pip's model (models/pip/): 900000 bytes in 1 files, the limit is ${MAX_PIP}`]);
+    const full = checkDistSize(folder({ 'a.glb': 900, 'models/pip/pip.glb': 1_200_000 }), 2000, 2_000_000, 1000, { worlds: [], first: null });
+    expect(full.problems).toEqual([`Pip's model (models/pip/): 1200000 bytes in 1 files, the limit is ${MAX_PIP}`]);
+  });
+
+  it('holds Pip\'s grandpa and the airship in his folder to 0.6 MB of their own, and says their share apart (the lead, 2026-12-02)', () => {
+    expect(MAX_GRANDPA).toBe(600_000);
+    const files = { 'a.glb': 900, 'models/pip/pip.glb': 300, 'models/pip/grandpa.glb': 300, 'models/pip/tex/grandpa.webp': 100, 'models/pip/airship.glb': 100 };
+    const r = checkDistSize(folder(files), 1000, 1000, 1000, { worlds: [], first: null, maxPip: 1000, maxGrandpa: 500 });
+    expect(r.problems).toEqual([]);
+    expect([r.pip, r.grandpa]).toEqual([800, 500]);
+    expect(sizeSummary({ ...r, total: 900, voice: 0 })).toContain("Pip's folder: 0.00 MB, of it his grandpa and the airship 0.00 MB");
+    const over = checkDistSize(folder({ ...files, 'models/pip/airship.glb': 101 }), 1000, 1000, 1000, { worlds: [], first: null, maxPip: 1000, maxGrandpa: 500 });
+    expect(over.problems).toEqual(["Pip's grandpa and his airship (models/pip/): 501 bytes in 3 files, the limit is 500"]);
   });
 
   it('leaves a pack (the logic tasks, LEARN-33) out of the first load, with limits of its own - 0.2 MB of code, 1 MB of voice - never precached', () => {

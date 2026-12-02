@@ -30,7 +30,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, join, posix, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { MAX_PIP, MAX_WORLD, installedWorlds, sourceWorlds } from './dist-size.mjs';
+import { MAX_GRANDPA, MAX_PIP, MAX_WORLD, installedWorlds, sourceWorlds } from './dist-size.mjs';
+import { isGrandpa } from './world-files.mjs';
 import { WORLDS_DATA } from './vite-worlds.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -75,6 +76,12 @@ export const PROVENANCE = {
   // Pip, the guest of Season 2 (2026-11-26, CREDITS.md): Meshy's mesh and texture; his skeleton and clips our own
   'pip/pip.glb': {
     copyright: 'Mesh and texture generated with Meshy (https://www.meshy.ai) on a paid plan on 2026-11-26; skeleton and clips: our own, made in Blender for this game',
+    source: { tool: 'Meshy', url: 'https://www.meshy.ai', plan: 'paid', generated: '2026-11-26', terms: 'https://www.meshy.ai/terms-of-use', credits: 'CREDITS.md' },
+  },
+  // Pip's grandpa, the captain (Season 2, step 3; 2026-11-26, the customer's choice gp-a, CREDITS.md): Meshy's mesh
+  // and texture, his belly made one colour; his skeleton and clips our own
+  'pip/grandpa.glb': {
+    copyright: 'Mesh and texture generated with Meshy (https://www.meshy.ai) on a paid plan on 2026-11-26; the belly recoloured, skeleton and clips: our own, made in Blender for this game',
     source: { tool: 'Meshy', url: 'https://www.meshy.ai', plan: 'paid', generated: '2026-11-26', terms: 'https://www.meshy.ai/terms-of-use', credits: 'CREDITS.md' },
   },
   'hero/child.glb': {
@@ -297,12 +304,13 @@ export function listShipped(worlds = nextWorlds(), root = ROOT) {
 export function overBudget(files, worlds = nextWorlds()) {
   const problems = files.filter((f) => f.size > MAX_FILE).map((f) => `${f.path}: ${f.size} bytes, the limit for one file is ${MAX_FILE}`);
   const parts = new Map();
-  let pip = 0;
+  let pip = 0, grandpa = 0;
   for (const f of files) {
-    if (f.path.startsWith(LAZY_PIP)) { pip += f.size; continue; }
+    if (f.path.startsWith(LAZY_PIP)) { pip += f.size; if (isGrandpa(f.path)) grandpa += f.size; continue; }
     const id = worldOfModel(f.path, worlds); parts.set(id, (parts.get(id) ?? 0) + f.size);
   }
   if (pip > MAX_PIP) problems.push(`${posix.join(OUT_DIR, LAZY_PIP)}: ${pip} bytes in total, the limit is ${MAX_PIP} (Pip's model, out of the first load)`);
+  if (grandpa > MAX_GRANDPA) problems.push(`${posix.join(OUT_DIR, LAZY_PIP)}: Pip's grandpa and his airship ${grandpa} bytes, the limit is ${MAX_GRANDPA}`);
   for (const [id, total] of parts) {
     const max = id === null ? MAX_TOTAL : MAX_WORLD;
     if (total > max) problems.push(`${id === null ? OUT_DIR : posix.join(WORLDS_DATA, id, 'models')}: ${total} bytes in total, the limit is ${max}`);
@@ -325,8 +333,9 @@ async function main() {
   const lazy = (f) => f.path.startsWith(LAZY_PIP);
   const part = (id) => sizes.filter((f) => !lazy(f) && worldOfModel(f.path) === id).reduce((s, f) => s + f.size, 0);
   const pip = sizes.filter(lazy).reduce((s, f) => s + f.size, 0);
+  const grandpa = sizes.filter((f) => lazy(f) && isGrandpa(f.path)).reduce((s, f) => s + f.size, 0);
   const own = nextWorlds().filter((id) => part(id) > 0).map((id) => `, ${WORLDS_DATA}/${id}: ${(part(id) / 1e6).toFixed(2)} MB`).join('')
-    + (pip ? `, ${posix.join(OUT_DIR, LAZY_PIP)} (lazy): ${(pip / 1e6).toFixed(2)} MB` : '');
+    + (pip ? `, ${posix.join(OUT_DIR, LAZY_PIP)} (lazy): ${(pip / 1e6).toFixed(2)} MB, of it the grandpa and the airship ${(grandpa / 1e6).toFixed(2)} MB` : '');
   console.log(`\n${SRC_DIR}: ${(before / 1e6).toFixed(2)} MB -> ${(total / 1e6).toFixed(2)} MB in ${sizes.length} files (${OUT_DIR}: ${(part(null) / 1e6).toFixed(2)} MB${own}); `
     + `heaviest: ${heaviest.path}, ${(heaviest.size / 1e6).toFixed(2)} MB`);
 

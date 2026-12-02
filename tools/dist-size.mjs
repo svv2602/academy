@@ -16,7 +16,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BANK, CORE, EN, PACK_IDS, PIP, groupOf, isBank, isEn, isPip, isVoice, worldGroup, worldOf } from './world-files.mjs';
+import { BANK, CORE, EN, PACK_IDS, PIP, groupOf, isBank, isEn, isGrandpa, isPip, isVoice, worldGroup, worldOf } from './world-files.mjs';
 
 /**
  * Bytes, as in docs/15-tech.md (12 MB and 1 MB, decimal - the same unit as tools/assets.mjs). It was 12.5 MB for a while
@@ -44,7 +44,13 @@ export const MAX_EN = 3_000_000;
  * Pip's model (dist/models/pip/: his .glb and its texture, ~0.34 MB shipped as Meshy made it): out of the first load
  * (decision of 2026-11-28, variant (а)), a limit of its own. tools/assets.mjs holds public/models/pip/ to it too.
  */
-export const MAX_PIP = 500_000;
+export const MAX_PIP = 1_100_000;
+/**
+ * Pip's grandpa and his airship in that folder (Season 2, step 3, WORLD-28): the lead's decision of 2026-12-02 - one
+ * lazy folder with Pip (one revision, one cache, one route), the folder's limit raised for them, and their own share
+ * held to this, said apart in the summary so it does not melt into the folder's.
+ */
+export const MAX_GRANDPA = 600_000;
 /**
  * A pack (tools/world-files.mjs PACKS: the logic tasks, LEARN-33; the customer's word of 2026-12-01: «ядро — подгружать
  * отдельно»): out of the first load, with limits of its own - its code (dist/code/<id>/: one chunk with its styles and
@@ -97,7 +103,7 @@ const sum = (files) => files.reduce((s, f) => s + f.size, 0);
  * next worlds (the first one, if listed, is not a next world); left out, both come from the sources (`sourceWorlds`).
  */
 export function checkDistSize(dir, maxTotal = MAX_DIST, maxFile = MAX_DIST_FILE, maxVoice = MAX_VOICE, layout = {}) {
-  const { maxWorld = MAX_WORLD, maxWorldVoice = MAX_WORLD_VOICE, maxEn = MAX_EN, maxPip = MAX_PIP, maxPack = MAX_PACK, maxPackVoice = MAX_PACK_VOICE } = layout;
+  const { maxWorld = MAX_WORLD, maxWorldVoice = MAX_WORLD_VOICE, maxEn = MAX_EN, maxPip = MAX_PIP, maxGrandpa = MAX_GRANDPA, maxPack = MAX_PACK, maxPackVoice = MAX_PACK_VOICE } = layout;
   // the packs of the build (`layout.packs`: their ids; left out - the ones the tools name)
   const packs = [...new Set(layout.packs ?? PACK_IDS)];
   const { first, worlds: listed } = layout.worlds ? { first: layout.first ?? null, worlds: layout.worlds }
@@ -132,6 +138,8 @@ export function checkDistSize(dir, maxTotal = MAX_DIST, maxFile = MAX_DIST_FILE,
   }
   if (en > maxEn) problems.push(`the English clips (en/): ${en} bytes in ${english.length} files, the limit is ${maxEn}`);
   if (pip > maxPip) problems.push(`Pip's model (models/pip/): ${pip} bytes in ${bird.length} files, the limit is ${maxPip}`);
+  const old = bird.filter((f) => isGrandpa(f.path)), grandpa = sum(old);
+  if (grandpa > maxGrandpa) problems.push(`Pip's grandpa and his airship (models/pip/): ${grandpa} bytes in ${old.length} files, the limit is ${maxGrandpa}`);
   if (!files.length) problems.push(`${dir} holds no files`);
   // The bank is out of the limits only while the installation does not download it: its files must not be precached.
   const sw = join(dir, 'sw.js');
@@ -155,7 +163,7 @@ export function checkDistSize(dir, maxTotal = MAX_DIST, maxFile = MAX_DIST_FILE,
   }
   for (const p of packListProblems(dir, packParts.map((x) => ({ id: x.id, files: [...x.game, ...x.clips].map((f) => f.path) })))) problems.push(p);
   const worlds = parts.map((w) => ({ id: w.id, total: sum(w.game), voice: sum(w.clips), files: w.files }));
-  return { total, voice, bank, en, pip, files: files.length, heaviest: files[0] ?? null, problems, first, worlds,
+  return { total, voice, bank, en, pip, grandpa, files: files.length, heaviest: files[0] ?? null, problems, first, worlds,
     packs: packParts.map((p) => ({ id: p.id, total: sum(p.game), voice: sum(p.clips), files: p.files })) };
 }
 
@@ -191,6 +199,7 @@ export function sizeSummary(r) {
   const parts = [`the core and the first world${r.first ? ` (${r.first})` : ''}: ${mb(r.total)} MB of the game and ${mb(r.voice)} MB of voice`];
   for (const w of r.worlds ?? []) parts.push(`the world ${w.id}: ${mb(w.total)} MB of models, frames and code and ${mb(w.voice)} MB of voice`);
   for (const p of (r.packs ?? []).filter((x) => x.files)) parts.push(`the pack ${p.id}: ${mb(p.total)} MB of code and ${mb(p.voice)} MB of voice`);
+  if (r.pip) parts.push(`Pip's folder: ${mb(r.pip)} MB, of it his grandpa and the airship ${mb(r.grandpa ?? 0)} MB`);
   parts.push(`${r.files} files`);
   if (r.heaviest) parts.push(`the heaviest: ${r.heaviest.path}, ${mb(r.heaviest.size)} MB`);
   return parts.join('; ');
