@@ -541,7 +541,7 @@ try {
   // its navigations, loads, crashes, failed requests (whose - the page or the service worker), the console, whether
   // the documents and scripts came from the service worker. `tell(what)` prints all of it with the state of the page
   // and a picture (<size>-<piece>-<name>-stuck.png), only on that failure; `summary()` is one line for every time.
-  function watchPage(page, ctx, name) {
+  async function watchPage(page, ctx, name) {
     const g = (fn, ...a) => page.evaluate(fn, ...a);
     const picture = (n) => page.screenshot({ path: `${out}/${tag}-${n}.png` });
     const t0 = Date.now(), log = [], open = new Map(), graph = []; /* clock: log-time */
@@ -573,9 +573,28 @@ try {
     };
     for (const [k, f] of Object.entries(on)) page.on(k, f);
     for (const [k, f] of Object.entries(ctxOn)) ctx.on(k, f);
+    // Chrome's own word on a failed request of the page (DevTools protocol): cancelled or blocked, and why, and who asked
+    // for it - an ERR_ABORTED alone does not tell a cancel by the browser from a block (2026-12-02: the entry module of the
+    // page, alone, ERR_ABORTED 0.1 s after a reload, with one navigation)
+    const asked = new Map();
+    const where = (i) => {
+      if (!i) return '?';
+      const f = i.stack?.callFrames?.[0] ?? i.stack?.parent?.callFrames?.[0];
+      return `${i.type}${i.url ? ` ${short(i.url)}${i.lineNumber !== undefined ? `:${i.lineNumber + 1}` : ''}` : ''}${f ? ` (${f.functionName || 'anonymous'} ${short(f.url)}:${f.lineNumber + 1})` : ''}`;
+    };
+    const cdp = await ctx.newCDPSession(page).then(async (s) => {
+      s.on('Network.requestWillBeSent', (e) => asked.set(e.requestId, { url: e.request.url, initiator: e.initiator }));
+      s.on('Network.loadingFailed', (e) => {
+        const r = asked.get(e.requestId);
+        log.push(`${at()} Chrome: failed ${e.type ?? '?'} ${r ? short(r.url) : e.requestId}: ${e.errorText}${e.canceled ? ', canceled' : ''}${e.blockedReason ? `, blocked: ${e.blockedReason}` : ''}`
+          + `${e.corsErrorStatus ? `, CORS: ${e.corsErrorStatus.corsError}` : ''}; asked by ${where(r?.initiator)}`);
+      });
+      await s.send('Network.enable');
+      return s;
+    }).catch((e) => { log.push(`${at()} no DevTools session: ${e.message.split('\n')[0]}`); return null; });
     return {
-      stop() { for (const [k, f] of Object.entries(on)) page.off(k, f); for (const [k, f] of Object.entries(ctxOn)) ctx.off(k, f); },
-      summary: () => `${navs} navigation(s), ${loads} load(s), ${graph.filter((l) => /from the service worker/.test(l)).length} of ${graph.length} documents and scripts from the service worker, ${log.filter((l) => / FAILED /.test(l)).length} failed requests`,
+      stop() { for (const [k, f] of Object.entries(on)) page.off(k, f); for (const [k, f] of Object.entries(ctxOn)) ctx.off(k, f); cdp?.detach().catch(() => {}); },
+      summary: () => `${navs} navigation(s), ${loads} load(s), ${graph.filter((l) => /from the service worker/.test(l)).length} of ${graph.length} documents and scripts from the service worker, ${log.filter((l) => / FAILED /.test(l)).length} failed requests, ${cdp ? `${asked.size} requests seen by Chrome` : 'no DevTools session'}`,
       async tell(what) {
         const say = (l) => console.log(`${name} stuck: ${what}: ${l}`);
         say(`${navs} navigation(s) and ${loads} load(s) since the watch began (the tap, or the page opened)`);
@@ -4961,7 +4980,7 @@ try {
             // a cold page with no worker and nothing cached: its "load" on the slow runner of CI passed the default 30 s
             // (CI 46227069890, desktop-tall) - the button of the start is what is waited for, by the clock of a page load
             // what the cold page did until "play" (watchPage): printed only if "play" never comes (2026-11-29: it did not, twice)
-            const seen2 = watchPage(p2, ctx2, 'pip-cold');
+            const seen2 = await watchPage(p2, ctx2, 'pip-cold');
             try {
               await p2.goto(url + '?debug' + (process.env.Q ? `&q=${process.env.Q}` : ''), { waitUntil: 'domcontentloaded', timeout: T(90000) }) /* clock: page-load */
                 .catch(async (e) => { await seen2.tell('the page without his model'); throw e; });
@@ -6556,7 +6575,7 @@ try {
         // a tap that reloads the page (the game's own location.reload()), then the start screen of the page loaded again;
         // its scenes wait (a reloaded page starts free)
         const reloadBy = async (sel, what) => {
-          const seen = watchReload();
+          const seen = await watchReload();
           try {
             await Promise.all([page.waitForEvent('load', { timeout: T(90000) }), tap(sel)]).catch((e) => fail(`${what} did not reload the page: ${e.message}`)); /* clock: page-load */
             await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }) /* clock: page-load */
