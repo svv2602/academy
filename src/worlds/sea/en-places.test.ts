@@ -7,7 +7,8 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { EN_GO_FAR, EN_GO_NEAR, enPlacesProblems, inRing, kindsAt } from '../../game/worldtasks/en-go';
 import { COLLECT, DAILY_PLACES } from './collect';
-import { BIG_SHELLS, EN_GIVEN, EN_PLACES, PIP_PLACE, buildBigShells } from './en-places';
+import { BIG_SHELLS, EN_GIVEN, EN_PLACES, PIP_PLACE, READ_PLACES, buildBigShells } from './en-places';
+import { readPlacesProblems } from '../../game/worldtasks/signpost';
 import { CORAL_NEST, EASEL, GROTTO, HALF, LANDMARKS, LIFT_ROCK, LOOKOUT, MYSTERY_SPOTS, SPAWN, SQUARE_ARCH, ZONES } from './layout';
 import { pathDist } from './terrain';
 
@@ -52,14 +53,20 @@ describe('Pip in the sea and the big shells of his command', () => {
     expect(PIP_PLACE.heading).toBeCloseTo(back, 6);
   });
 
-  it('the big shells: a mesh each of one geometry and one shared material, on the ground, as wide as the scale says', () => {
+  it('the big shells: a mesh each of one geometry, each of its colour, on the ground, as wide as the scale says', () => {
     const meshes = buildBigShells(() => 1.5);
     expect(meshes.map((m) => m.name)).toEqual(['big-shell-0', 'big-shell-1', 'big-shell-2']);
     expect(new Set(meshes.map((m) => m.geometry)).size).toBe(1);
-    expect(new Set(meshes.map((m) => m.material)).size).toBe(1);
+    expect(new Set(meshes.map((m) => m.material)).size).toBe(3);   // pink, white, gold: the places of reading by their colours
     expect(meshes.every((m) => m.position.y === 1.5)).toBe(true);
     const box = new THREE.Box3().setFromBufferAttribute(meshes[0].geometry.getAttribute('position') as THREE.BufferAttribute);
     expect(Math.max(box.max.x - box.min.x, box.max.z - box.min.z)).toBeGreaterThan(2);
     expect(box.max.y - box.min.y).toBeLessThan(2);   // low: she sees over it to Pip
+  });
+
+  it('the places of reading are the big shells by their colours: right by the rule, alike in name, each a shell of the command', () => {
+    expect(readPlacesProblems(READ_PLACES, BUSY)).toEqual([]);
+    expect(READ_PLACES.map((p) => [p.x, p.z])).toEqual(BIG_SHELLS.map((p) => [p.x, p.z]));
+    expect(READ_PLACES.every((p) => p.kind === 'shell' && p.to.uk.endsWith(' мушлі'))).toBe(true);
   });
 });

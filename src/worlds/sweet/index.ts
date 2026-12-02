@@ -38,7 +38,7 @@ import { CAVE_FLAG, CHEST_FLAG, ROOM_FLAG, SECRET_HOW, SWEET_SECRETS, createSwee
 import { createSweetPotion, cakeFoot } from './potion';
 import { potionItems } from '../../game/potion-item';
 import { worldPip } from '../../game/pip-world';
-import { EN_GIVEN, EN_PLACES, PIP_PLACE, buildBigCakes } from './en-places';
+import { EN_GIVEN, EN_PLACES, PIP_PLACE, READ_PLACES, buildBigCakes } from './en-places';
 import { caveOf, createChocoCave } from './cave';
 import { createSweetRoom, roomOf } from './room';
 import { TRADES } from './trade';
@@ -498,6 +498,7 @@ export const sweet: WorldDef<SweetLoads, WorldSky> = {
   mystery: { spots: MYSTERY_SPOTS },   // the mysterious stars (PLAY-24, ./layout.ts, ./hiding.ts)
   daily: { places: DAILY_PLACES },   // the find of the day (PLAY-26)
   enPlaces: EN_PLACES,               // the places of Pip's command, the big cakes (WORLD-27, ./en-places.ts)
+  readPlaces: READ_PLACES,           // the big cakes by their icing: what a scroll can name (LEARN-40, PLAY-42)
   // PLAY-07: the six secrets (./secrets.ts); the tin box under the bridge is the world's chest (PLAY-08)
   secrets: SWEET_SECRETS,
   chest: CHEST_FLAG,

@@ -34,10 +34,12 @@ export interface ReadForms { readonly uk: string; readonly ru: string }
  * A place of a world for reading: `id` - its own in the world (a scroll of the day is chosen by it), `kind` - what it
  * is (its picture), `near` - "біля ставка" / "у пруда", `to` - "до ставка" / "к пруду" (a board says it with a capital).
  * `r`: how near she has come to it, for a thing she cannot stand in the middle of; absent - EN_GO_REACH.
+ * `go`: a way rather than a spot (the sky's: the beginning of the bridge to an island) - a scroll of the day sends her
+ * to it ("Іди до млинів!") and never asks her to search by it.
  */
 export interface ReadPlace {
   readonly id: string; readonly x: number; readonly z: number; readonly kind: ReadKind;
-  readonly near: ReadForms; readonly to: ReadForms; readonly r?: number;
+  readonly near: ReadForms; readonly to: ReadForms; readonly r?: number; readonly go?: true;
 }
 
 /** Near the post this close, m, the card of its boards is shown. */

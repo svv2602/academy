@@ -56,6 +56,7 @@ describe('Pip and the signpost on the castle island', () => {
     expect(readPlacesProblems(READ_PLACES, BUSY)).toEqual([]);
     expect(signpostProblems(READ_PLACES, SIGN_POST, BUSY)).toEqual([]);
     expect(inSignRing(READ_PLACES, SIGN_POST).map((p) => p.id)).toEqual(['mills', 'pier', 'observatory']);
+    expect(READ_PLACES.every((p) => p.go === true)).toBe(true);   // ways, not spots: a scroll sends her to them
     expect(islandAt(SIGN_POST.x, SIGN_POST.z)).toBe('castle');
     expect(bridgeAt(SIGN_POST.x, SIGN_POST.z)).toBeNull();
     expect(BUSY.every((b) => d(b, SIGN_POST) > 4)).toBe(true);

@@ -6,7 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import { EN_GO_FAR, EN_GO_NEAR, enPlacesProblems, inRing, kindsAt } from '../../game/worldtasks/en-go';
 import { COLLECT, DAILY_PLACES } from './collect';
-import { ARCH_OUT, BIG_CAKES, EN_GIVEN, EN_PLACES, PIP_PLACE, buildBigCakes } from './en-places';
+import { ARCH_OUT, BIG_CAKES, EN_GIVEN, EN_PLACES, PIP_PLACE, READ_PLACES, buildBigCakes } from './en-places';
+import { readPlacesProblems } from '../../game/worldtasks/signpost';
 import {
   BRIDGE, CAKE, CANDY_BOX, CAROUSEL, CAVE, COTTON_CLOUD, EASEL, FOUNTAIN, GUM_MACHINE, HALF, HOUSE, LANDMARKS, MILL, MILLSTONE,
   MYSTERY_SPOTS, RIVER_HALF, SCALES_AT, SPAWN, TREE_ARCH, ZONES,
@@ -48,9 +49,15 @@ describe('Pip in the Sweet Land and the big cakes of his command', () => {
     expect(PIP_PLACE.heading).toBeCloseTo(Math.atan2(ARCH_OUT.x - PIP_PLACE.x, ARCH_OUT.z - PIP_PLACE.z), 6);
   });
 
-  it('the cakes: three meshes in all, each of a shared material, on the ground', () => {
+  it('the cakes: five meshes in all (the icing of each in its colour), each of a shared material', () => {
     const g = buildBigCakes(() => 0.5);
-    expect(g.children.map((c) => c.name)).toEqual(['big-cakes-sponge', 'big-cakes-icing', 'big-cakes-cherry']);
+    expect(g.children.map((c) => c.name)).toEqual(['big-cakes-sponge', 'big-cake-icing-0', 'big-cake-icing-1', 'big-cake-icing-2', 'big-cakes-cherry']);
     expect(g.children.every((m) => (m as import('three').Mesh).material && ((m as import('three').Mesh).material as { name: string }).name.startsWith('style:'))).toBe(true);
+  });
+
+  it('the places of reading are the big cakes by their icing: right by the rule, alike in name, each a cake of the command', () => {
+    expect(readPlacesProblems(READ_PLACES, BUSY)).toEqual([]);
+    expect(READ_PLACES.map((p) => [p.x, p.z])).toEqual(BIG_CAKES.map((p) => [p.x, p.z]));
+    expect(READ_PLACES.every((p) => p.kind === 'cake' && p.to.uk.endsWith(' торта'))).toBe(true);
   });
 });

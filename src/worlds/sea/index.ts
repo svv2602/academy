@@ -41,7 +41,7 @@ import { CHEST_FLAG, SEA_SECRETS, SECRET_HOW, createSeaSecrets } from './secrets
 import { createSeaPotion, deepFoot } from './potion';
 import { potionItems } from '../../game/potion-item';
 import { worldPip } from '../../game/pip-world';
-import { EN_GIVEN, EN_PLACES, PIP_PLACE, buildBigShells } from './en-places';
+import { EN_GIVEN, EN_PLACES, PIP_PLACE, READ_PLACES, buildBigShells } from './en-places';
 
 /**
  * The Underwater Kingdom (WORLD-03), its grey build (WORLD-12): the map of docs/worlds/world-3.md in simple shapes at
@@ -532,6 +532,7 @@ export const sea: WorldDef<SeaLoads, WorldSky> = {
   mystery: { spots: MYSTERY_SPOTS },   // the mysterious stars (PLAY-24, ./layout.ts, ./hiding.ts)
   daily: { places: DAILY_PLACES },   // the find of the day (PLAY-26)
   enPlaces: EN_PLACES,               // the places of Pip's command, the big shells (WORLD-27, ./en-places.ts)
+  readPlaces: READ_PLACES,           // the big shells by their colours: what a scroll can name (LEARN-40, PLAY-42)
   // PLAY-07: the four secrets (./secrets.ts); the hold's chest is the world's chest (PLAY-08)
   secrets: SEA_SECRETS,
   chest: CHEST_FLAG,
