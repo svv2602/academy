@@ -11,7 +11,7 @@ import { createRng } from '../../core/rng';
 import { defaultSave } from '../../core/save';
 import { setEnVoice, WORDS } from '../../s2/types';
 import { SUBJECT_OF } from '../../s2/subjects';
-import { TELLS, TELL_IDS } from '../../s2/tells';
+import { TELLS, TELL_IDS, type TellId } from '../../s2/tells';
 import { EN } from '../../s2/strings-en';
 import { PICTURE, type Picture } from '../../s2/pictures';
 import { setLang, type Key } from '../../ui/strings';
@@ -77,7 +77,7 @@ describe('"read it to the guest" (tell): the task', () => {
   it.each([1, 2, 3, 4, 5])('level %i: a sign of its level or below, 3 pictures on level 1 and 4 above, the right one among them once', (level) => {
     for (let i = 0; i < 1000; i++) {
       const s = generate(level, createRng(`t${level}-${i}`));
-      const d = TELLS[s.body.id];
+      const d = TELLS[s.body.id as TellId];
       expect(d.level).toBeLessThanOrEqual(Math.max(1, level));
       expect(s.body.options).toHaveLength(picturesAt(level));
       expect(s.body.options.filter((o) => o === d.right)).toHaveLength(1);

@@ -41,6 +41,8 @@ const uk = {
   q_en_talk: 'Що відповісти?',
   // the button of the recipe of the day on the card of the cauldron (LEARN-39): a caption, never said
   cauldron_recipe_day: 'Рецепт дня',
+  // the action button by a scroll of the day (PLAY-42): a caption, never said
+  scroll_open: 'Сувій',
 } satisfies Record<string, string>;
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
@@ -68,6 +70,7 @@ const ru: Record<keyof typeof uk, string> = {
   q_en_word_build: 'Составь слово из букв',
   q_en_talk: 'Что ответить?',
   cauldron_recipe_day: 'Рецепт дня',
+  scroll_open: 'Свиток',
 };
 
 const spoken = {

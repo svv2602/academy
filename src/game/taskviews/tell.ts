@@ -18,7 +18,7 @@ const bare = (w: string) => w.replace(/^[^\p{L}ʼ']+|[^\p{L}ʼ']+$/gu, '');
 
 export function tellView(spec: TellSpec, c: PanelCtx) {
   const st = tell.start(spec), b = spec.body;
-  const sign = el('div', 'tell-sign');
+  const sign = el('div', b.look === 'scroll' ? 'tell-sign tell-scroll' : 'tell-sign');
   sign.dataset.tell = b.id;
   const text = el('p', 'tell-read');
   text.lang = 'uk';
@@ -38,7 +38,7 @@ export function tellView(spec: TellSpec, c: PanelCtx) {
       if (tell.answer(spec, st, i) !== 'right') { p.classList.add('no'); c.wrong(p); return; }
       if (!c.alive) return;
       p.classList.add('yes');
-      void enVoice().say(b.pip.after);
+      if (b.pip) void enVoice().say(b.pip.after);
       c.right();
     });
     row.appendChild(p);

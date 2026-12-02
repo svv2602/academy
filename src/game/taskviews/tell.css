@@ -9,3 +9,5 @@
 .t-tell .tell-ru { display: block; margin-top: 4px; font-size: 15px; color: #6a5030; }
 .t-tell .tell-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
 .t-tell .tell-pic { white-space: nowrap; }
+/* a scroll of the day (PLAY-42): paper rolled at both ends, not a board */
+.t-tell .tell-sign.tell-scroll { border-radius: 4px; background: #fff6dc; box-shadow: 0 3px 0 #e2cf9a, inset 0 0 0 3px #ecd9a6, inset 14px 0 0 -8px #e2cf9a, inset -14px 0 0 -8px #e2cf9a; }

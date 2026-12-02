@@ -17,17 +17,20 @@ import type { Hint, Spec, TaskModel } from './types';
 export const picturesAt = (level: number) => (level <= 1 ? 3 : 4);
 
 export interface TellBody {
-  id: TellId;
+  /** A sign of the list (TellId), or a text of the day (a scroll: `scroll_<place>`). */
+  id: TellId | `scroll_${string}`;
   uk: string; ru: string; key: readonly string[];
-  /** The word Pip says once she has shown it. */
-  word: WordId;
+  /** The word Pip says once she has shown it; none for a scroll. */
+  word?: WordId;
   /** The pictures in their order on the panel. */
   options: string[];
   answer: number;
-  /** What Pip says: before (he asks what it says) and after the right picture (its word, his thanks). */
-  pip: { ask: string; after: readonly string[] };
-  /** The skill noted besides `read` (its level not moved): the English words. */
-  also: 'en_words';
+  /** What Pip says: before (he asks what it says) and after the right picture (its word, his thanks); none for a scroll. */
+  pip?: { ask: string; after: readonly string[] };
+  /** The skill noted besides `read` (its level not moved): the English words; none for a scroll. */
+  also: 'en_words' | null;
+  /** How the text is drawn: Pip's sign (by default), or a scroll of the day (PLAY-42, src/game/scrolls.ts). */
+  look?: 'scroll';
 }
 export type TellSpec = Spec<'tell', TellBody>;
 
