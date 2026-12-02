@@ -136,9 +136,10 @@ if (only && worldId) usage('E2E_ONLY and E2E_WORLD exclude each other: the group
 const t00 = Date.now(); /* clock: log-time */
 const blocksPlayed = [];     // the blocks the walkthrough came to, in order
 /**
- * How many lines the planner had turned away when each block began ([block, count], in order; the count starts anew with
- * a reload of the page): the end of the walkthrough names the block a line it has no reason for was turned away in.
- * `noteTurned` is set once the page is there.
+ * How many lines the planner had turned away when each block began ([block, count, expired, crowded], in order; the
+ * counts start anew with a reload of the page): the end of the walkthrough names the block a line it has no reason for
+ * was turned away in - and the block a word of an event waited too long or was crowded out in (the last two counts,
+ * VOICE-17). `noteTurned` is set once the page is there.
  */
 const turnedAt = [];
 let noteTurned = null;
@@ -546,7 +547,10 @@ try {
   };
   const wait = (ms) => page.waitForTimeout(T(ms)); /* clock: helper */
   const g = (fn, ...a) => page.evaluate(fn, ...a);
-  noteTurned = (block) => { g(() => window.__game?.dropped?.length ?? null).then((n) => { if (n !== null) turnedAt.push([block, n]); }).catch(() => {}); };
+  noteTurned = (block) => {
+    g(() => (window.__game?.dropped ? [window.__game.dropped.length, window.__game.later?.expired.length ?? 0, window.__game.later?.crowded.length ?? 0] : null))
+      .then((n) => { if (n !== null) turnedAt.push([block, ...n]); }).catch(() => {});
+  };
   // What a page did from a moment on (a tap that reloads it, a cold page opened), for a page that never shows "play":
   // its navigations, loads, crashes, failed requests (whose - the page or the service worker), the console, whether
   // the documents and scripts came from the service worker. `tell(what)` prints all of it with the state of the page
@@ -5427,9 +5431,30 @@ try {
           const acorn = of('acorn', 'jump');
           await g((p) => { __game.teleport(p.x, p.z); }, acorn); await gameSeconds(1);
           if (await taken(acorn.id)) fail('an acorn a jump high was taken standing');
+          // ...taken while the cat says another line (VOICE-17): the word of the first acorn is a word of an event - it waits
+          // for the quiet after that line, neither said over it nor turned away, and is then said with its subtitle. Only
+          // when this acorn is the first of its kind (a whole session may have walked over one before this block).
+          const firstAcorn = await g((id) => { const it = __game.collect.items; return !(__game.save.worlds.fairy.found ?? []).some((f) => it[f].kind === it[id].kind); }, acorn.id);
+          await until(() => !__game.speaking && __game.waiting.length === 0, null, 'the word of the find before did not end', 30);
+          const w0 = await g(() => ({ starts: window.__starts.collect_first ?? 0, turned: __game.dropped.length }));
+          if (firstAcorn) {
+            await g(() => { void __game.say('story_crystal_1'); });
+            await until(() => __game.speaking, null, 'the line said over the find did not start', 5);
+          }
           await page.keyboard.press('Space');
           await until((id) => __game.collect.items[id].taken, acorn.id, 'a jump under an acorn did not take it', 3);
-          log.push('a jump');
+          if (firstAcorn) {
+            const w1 = await g((n) => ({ speaking: __game.speaking, waiting: [...__game.waiting], starts: window.__starts.collect_first ?? 0, turned: __game.dropped.slice(n) }), w0.turned);
+            if (!w1.speaking) fail('the line said over the find ended before the acorn was taken: the wait cannot be seen');
+            if (!w1.waiting.includes('collect_first') || w1.starts !== w0.starts) fail(`the word of the first acorn, taken while a line sounds, does not wait: waiting ${JSON.stringify(w1.waiting)}, started ${w1.starts - w0.starts} time(s)`);
+            if (w1.turned.length) fail(`the planner turned away ${w1.turned.join(', ')} when the acorn was taken while a line sounds`);
+            await until((n) => (window.__starts.collect_first ?? 0) > n, w0.starts, 'the word of the first acorn was not said after the line that sounded', 30);
+            const w2 = await g((n) => ({ line: __game.line, said: [...__game.later.said], waiting: [...__game.waiting], expired: [...__game.later.expired], turned: __game.dropped.slice(n),
+              cut: window.__started.some((a) => window.__clip(a) === 'story_crystal_1' && !a.ended && !a.paused) }), w0.turned);
+            if (w2.line !== 'collect_first') fail(`the word of the first acorn sounds, the bubble shows "${w2.line}"`);
+            if (!w2.said.includes('collect_first') || w2.waiting.length || w2.expired.length || w2.turned.length || w2.cut) fail(`the word of the first acorn after its wait: ${JSON.stringify(w2)}`);
+            log.push('a jump, the word of the find waited for the line that sounded and was said after it');
+          } else log.push('a jump (the word of the find not looked at: an acorn was found before this block)');
           // only with the jumping potion: a plain jump does not reach it, a jump with the potion does
           const high = of('acorn', 'potion');
           await g((p) => { __game.teleport(p.x, p.z); }, high); await gameSeconds(1);
@@ -6291,18 +6316,21 @@ try {
       const turned = {};
       for (const id of voice.dropped) turned[id] = (turned[id] ?? 0) + 1;
       console.log(`lines turned away by the planner: ${Object.entries(turned).map(([id, n]) => `${id} x${n}`).join(' ') || 'none'}`);
-      // A find of the collections walked into on the way (PLAY-25: a teleport or a walk of the scenario across one, as a
-      // child would) says its line as a hint: one that comes while another line sounds is turned away - a reason the
-      // scenario has when a find was taken in this run.
-      const finds = await g(() => (__game.save.worlds.fairy?.found ?? []).length);
-      // the pieces of the picture (PLAY-29) say theirs the same way (src/game/collect-items.ts): on a GPU the walk is quick
-      // enough to take one while another line sounds (2026-11-22, the piece collect on 6f136de, twice)
-      const COLLECT_LINES = ['collect_first', 'collect_set', 'collect_all', 'piece_first', 'picture_done', 'easel_hi', 'easel_some'];
-      const lost = Object.keys(turned).filter((id) => id !== 'go_next' && id !== 't_stars_back' && !(finds > 0 && COLLECT_LINES.includes(id)));
-      if (finds && Object.keys(turned).some((id) => COLLECT_LINES.includes(id))) console.log(`lines of the collections turned away: ${finds} find(s) taken in this run, their hint said over another line`);
+      // Nothing else: the words of events - a find walked into on the way, a set gathered, a piece of the picture - wait
+      // for a quiet moment instead (VOICE-17, src/core/voice.ts `sayLater`) and are never among the turned away.
+      const lost = Object.keys(turned).filter((id) => id !== 'go_next' && id !== 't_stars_back');
       // in which block: the last one that began with no more lines turned away than stood before this one (since the last reload)
       const since = turnedAt.slice(turnedAt.reduce((at, [, n], i) => (i > 0 && n < turnedAt[i - 1][1] ? i : at), 0));
       const blockOf = (id) => { const i = voice.dropped.indexOf(id); return since.filter(([, n]) => n <= i).pop()?.[0] ?? 'before the first block'; };
+      // What the queue of those words did (since the last reload): how many waited, were said after the wait, waited their
+      // whole life, were crowded out, were left in a world. A word that waited too long or was crowded out was never
+      // said: a failure, with the block it happened in - the numbers of the queue are wrong, or a scene holds too long.
+      const later = await g(() => Object.fromEntries(Object.entries(__game.later).map(([k, v]) => [k, [...v]])));
+      const count = (ids) => { const n = {}; for (const id of ids) n[id] = (n[id] ?? 0) + 1; return Object.entries(n).map(([id, k]) => `${id} x${k}`).join(' ') || 'none'; };
+      console.log(`words of events that waited for a quiet moment: ${later.waited.length} (${count(later.waited)}); said after the wait: ${later.said.length}; waited too long: ${count(later.expired)}; crowded out: ${count(later.crowded)}; left in a world: ${count(later.cleared)}`);
+      const blockAt = (i, col) => since.filter((m) => m[col] <= i).pop()?.[0] ?? 'before the first block';
+      const unsaid = [...later.expired.map((id, i) => `${id} waited too long (in the block "${blockAt(i, 2)}")`), ...later.crowded.map((id, i) => `${id} was crowded out (in the block "${blockAt(i, 3)}")`)];
+      if (unsaid.length) errors.push(`words of events never said: ${unsaid.join('; ')}`);
       if (lost.length) errors.push(`the planner turned away lines the scenario gives no reason for: ${lost.map((id) => `${id} (in the block "${blockOf(id)}")`).join(' ')}`);
       if (voice.synth.length) errors.push(`no recorded clip for: ${voice.synth.join(' ')} (python3 tools/gen_voice.py)`);
       if (!voice.clips) errors.push('not a single voice clip sounded during the walkthrough');

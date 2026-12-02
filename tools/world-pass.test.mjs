@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import {
   PART_MAGIC,
-  ALL_KINDS, HOWS, ITEM_KINDS, OPTIONAL_KINDS, MAY_DROP, ONE_OF_EACH, OPENS, PLAYS, STARTS, STEP_STARS, TRIES, WORLD_TASK_STEPS, bookProblems, closeProblems, descriptionProblems, heldBack, itemName, markOf,
+  ALL_KINDS, HOWS, ITEM_KINDS, OPTIONAL_KINDS, MAY_DROP, ONE_OF_EACH, OPENS, PLAYS, STARTS, STEP_STARS, TRIES, WORLD_TASK_STEPS, bookProblems, closeProblems, descriptionProblems, heldBack, itemName, laterLine, markOf,
   GREY_BUILD, MIN_TAP_PX, tapSizeProblems, blockerProblems, SEEN_WHOLE, marksProblems, nextItem, nextStep, openProblems, planFor, planLine, playWorld, readNeed, reloadProblems, reportProblems, restartProblems, solveProblems, stageProblems, startProblems,
   unmetWorldSteps, voiceProblems, travelProblems, TRAVEL_ROUNDS, worldStepOf, wrongProblems, halfProblems, recordedSkill,
 } from './world-pass.mjs';
@@ -236,6 +236,18 @@ describe('the checks of the save, the book, the voice and the report (ARCH-06, A
     expect(voiceProblems({ synth: [], dropped: ['go_next', 'go_next'] })).toEqual([]);
     expect(voiceProblems({ synth: ['meadow_hi', 'meadow_bye'], dropped: [] })).toEqual(['no recorded clip for: meadow_hi meadow_bye (python3 tools/gen_voice.py)']);
     expect(voiceProblems({ synth: [], dropped: ['go_next', 'praise_1', 'praise_1'] })).toEqual(['the planner turned away lines the scenario gives no reason for: praise_1']);
+  });
+
+  it('the words of events (VOICE-17): one that waited too long or was crowded out was never said - a failure; waiting and being said is not', () => {
+    const later = (o) => ({ waited: [], said: [], expired: [], crowded: [], cleared: [], ...o });
+    expect(voiceProblems({ synth: [], dropped: [], later: later({ waited: ['collect_first', 'hub_feather'], said: ['collect_first', 'hub_feather'] }) })).toEqual([]);
+    expect(voiceProblems({ synth: [], dropped: [], later: later({ waited: ['collect_first'], cleared: ['collect_first'] }) })).toEqual([]);     // left in a world: by the game's own rule
+    expect(voiceProblems({ synth: [], dropped: [], later: later({ waited: ['collect_first', 'collect_set'], expired: ['collect_first'], crowded: ['collect_set'] }) }))
+      .toEqual(['words of events never said: collect_first waited too long; collect_set was crowded out']);
+    expect(voiceProblems({ synth: [], dropped: [], later: null })).toEqual([]);          // a build without the queue
+    expect(laterLine(later({ waited: ['collect_first', 'hub_feather'], said: ['collect_first'], expired: ['hub_feather'] })))
+      .toBe('words of events that waited for a quiet moment: 2 (collect_first hub_feather); said after the wait: 1; waited too long: hub_feather; crowded out: none; left in a world: none');
+    expect(laterLine(null)).toBe('words of events: the game shows no queue of them (window.__game.later)');
   });
 
   it('the rounds to the hub and back: a number that grows with every round after the first fails; one that swings, or grows in the first only, does not', () => {

@@ -282,14 +282,26 @@ export function bookProblems(book, chains, chainsDone) {
   return out;
 }
 
-/** The voice at the end (`voice`: { synth, dropped }): the lines left to the synthesizer, and the ones the planner turned away without a reason. */
+/**
+ * The voice at the end (`voice`: { synth, dropped, later }): the lines left to the synthesizer, the ones the planner
+ * turned away without a reason, and the words of events that were never said - they wait for a quiet moment (VOICE-17,
+ * src/core/voice.ts `sayLater`), and one that waited its whole life (`later.expired`) or gave its place to a newer one
+ * (`later.crowded`) was lost: the numbers of the queue are wrong, or something holds the heroine too long. A build
+ * without the queue hands in no `later`.
+ */
 export function voiceProblems(voice, mayDrop = MAY_DROP) {
   const out = [];
   if (voice.synth.length) out.push(`no recorded clip for: ${voice.synth.join(' ')} (python3 tools/gen_voice.py)`);
   const lost = [...new Set(voice.dropped)].filter((id) => !mayDrop.includes(id));
   if (lost.length) out.push(`the planner turned away lines the scenario gives no reason for: ${lost.join(' ')}`);
+  const unsaid = [...(voice.later?.expired ?? []).map((id) => `${id} waited too long`), ...(voice.later?.crowded ?? []).map((id) => `${id} was crowded out`)];
+  if (unsaid.length) out.push(`words of events never said: ${unsaid.join('; ')}`);
   return out;
 }
+/** What the queue of the words of events did, as one line of the pass (`later` of window.__game; the measure of its numbers). */
+export const laterLine = (later) => (later
+  ? `words of events that waited for a quiet moment: ${later.waited.length}${later.waited.length ? ` (${later.waited.join(' ')})` : ''}; said after the wait: ${later.said.length}; waited too long: ${later.expired.join(' ') || 'none'}; crowded out: ${later.crowded.join(' ') || 'none'}; left in a world: ${later.cleared.join(' ') || 'none'}`
+  : 'words of events: the game shows no queue of them (window.__game.later)');
 
 /**
  * How many times the pass goes to the hub and back once the world is done (5b). The first round builds what is kept
@@ -1239,11 +1251,13 @@ export async function playWorld(h, o = {}) {
   {
     const frames = await starsKept(`by the end of the world "${worldId}"`);
     if (!frames) errors.push(`stars: ${mode}: the watch of the stars saw no frame`);
-    const voice = await g(() => ({ clips: window.__game.voice.clips, synth: [...new Set(window.__game.voice.synth)], trouble: (window.__game.voice.trouble ?? []).map((t) => `${t.clip} ${t.why} -> ${t.then}`), dropped: [...window.__game.dropped] }));
+    const voice = await g(() => ({ clips: window.__game.voice.clips, synth: [...new Set(window.__game.voice.synth)], trouble: (window.__game.voice.trouble ?? []).map((t) => `${t.clip} ${t.why} -> ${t.then}`), dropped: [...window.__game.dropped],
+      later: window.__game.later ? Object.fromEntries(Object.entries(window.__game.later).map(([k, v]) => [k, [...v]])) : null }));
     console.log(`voice: ${voice.clips} clips sounded, lines left to the synthesizer: ${voice.synth.length ? voice.synth.join(' ') : 'none'}; clips not started at once: ${voice.trouble.length ? voice.trouble.join(', ') : 'none'}`);
     voiceUsed = await checkVoice('at the end');
     await checkBank();
     console.log(`lines turned away by the planner: ${voice.dropped.join(' ') || 'none'}`);
+    console.log(laterLine(voice.later));
     errors.push(...voiceProblems(voice));
     // a character's own request after its chain (CharacterDef.after: Tyanuchka's ask for Zheleyka) is heard, even though
     // the walkthrough runs on at once as a quick child does: the game keeps it owed (src/game/dialogue.ts), never lost
