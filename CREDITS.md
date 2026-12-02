@@ -21,7 +21,10 @@ https://github.com/kirbycope/godot-3d-player-controller-v2 and packed with `tool
 Heroine as a child (TECH-14; `models-src/hero/child.glb`, built with `tools/hero/`): the mesh and its texture
 were generated with the Meshy service (https://www.meshy.ai) on a paid plan on 2026-11-15; under Meshy's terms for
 paid plans the model belongs to the customer (not CC0). Skeleton and animations: Quaternius "Universal Animation
-Library" — CC0 1.0. The queen keeps the heroine models above.
+Library" — CC0 1.0. The queen keeps the heroine models above. Her four normal maps (the hair, the head, the outfit and the arms:
+`T_Hair_2_Normal`, `T_Superhero_Female_Normal`, `T_Ranger_Normal`, `T_Regular_Female_Normal`) were taken out of
+`models-src/hero/base.glb` and `ranger.glb` by the customer's decision of 2026-12-02 (`tools/no-normals.mjs`: 1.3 MB of the
+first load for one character); the kits' models on their pages have them.
 
 The cat (`models-src/extra/cat.glb`): the mesh, its texture, its skeleton (four legs) and its clips (Meshy's cat
 idle, walk, run and "act cute" for its dance) were generated with the Meshy service (https://www.meshy.ai) on a paid

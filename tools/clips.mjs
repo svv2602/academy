@@ -70,19 +70,19 @@ export const lostWords = (rel, lost) => `${rel}: the code names the clip(s) ${lo
 
 /** The arrays an animation or a mesh is made of, each as the text of its own bytes (to compare before and after). */
 const bytesOf = (accessor) => { const a = accessor.getArray(); return `${accessor.getType()}:${a.constructor.name}:${Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64')}`; };
-function animationData(doc) {
+export function animationData(doc) {
   return Object.fromEntries(doc.getRoot().listAnimations().map((a) => [a.getName(), a.listChannels().map((c) => {
     const s = c.getSampler();
     return [c.getTargetNode()?.getName(), c.getTargetPath(), s.getInterpolation(), bytesOf(s.getInput()), bytesOf(s.getOutput())];
   })]));
 }
-function meshData(doc) {
+export function meshData(doc) {
   return doc.getRoot().listMeshes().map((m) => m.listPrimitives().map((p) => [
     p.getIndices() ? bytesOf(p.getIndices()) : null, ...p.listSemantics().map((s) => [s, bytesOf(p.getAttribute(s))]),
   ]));
 }
 /** The skins: the joints by name and the inverse bind matrices. */
-function skinData(doc) {
+export function skinData(doc) {
   return doc.getRoot().listSkins().map((k) => [k.listJoints().map((j) => j.getName()), k.getInverseBindMatrices() ? bytesOf(k.getInverseBindMatrices()) : null]);
 }
 
