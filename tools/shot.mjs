@@ -630,8 +630,11 @@ try {
         for (const [k, f] of Object.entries(cdpOn)) cdp?.off(k, f);
       },
       summary: () => `${navs} navigation(s), ${loads} load(s), ${graph.filter((l) => /from the service worker/.test(l)).length} of ${graph.length} documents and scripts from the service worker, ${log.filter((l) => / FAILED /.test(l)).length} failed requests, ${cdp ? `${asked.size} requests seen by Chrome` : 'no DevTools session'}`,
-      async tell(what) {
-        const say = (l) => console.log(`${name} stuck: ${what}: ${l}`);
+      /** Something went otherwise than one plain reload: more than one navigation, or a request failed or was cancelled. */
+      troubled: () => navs > 1 || log.some((l) => / FAILED |Chrome: failed/.test(l)),
+      // `how`: "stuck" - "play" never came; "rescued" - it came, but not by one plain reload (the start watchdog's)
+      async tell(what, how = 'stuck') {
+        const say = (l) => console.log(`${name} ${how}: ${what}: ${l}`);
         say(`${navs} navigation(s) and ${loads} load(s) since the watch began (the tap, or the page opened)`);
         for (const l of log) say(l);
         for (const l of graph) say(`document or script ${l}`);
@@ -660,7 +663,7 @@ try {
           new Promise((ok) => setTimeout(() => ok('no answer from the page in 10 s'), 10000)), /* clock: log-time */
         ]).catch((e) => `cannot be read: ${e.message.split('\n')[0]}`);
         say(`the page: ${JSON.stringify(state)}`);
-        await picture(`${name}-stuck`).catch((e) => say(`no picture: ${e.message.split('\n')[0]}`));
+        await picture(`${name}-${how}`).catch((e) => say(`no picture: ${e.message.split('\n')[0]}`));
       },
     };
   }
@@ -6656,7 +6659,8 @@ try {
         // hidden with no text - the new page's code never ran, and exactly the files of its module graph (index.html:
         // the entry and its modulepreload) were cancelled. Kept for every reload of this block: its navigations, loads,
         // crashes, failed requests (whose - the page or the service worker), the console, and whether the files of the
-        // graph came from the worker. On the failure (only then) `tell` prints all of it with the state of the page.
+        // graph came from the worker. On the failure, and when "play" came otherwise than by one plain reload ("reload
+        // rescued"), `tell` prints all of it with the state of the page.
         const watchReload = () => watchPage(page, ctx, 'reload');
         // a tap that reloads the page (the game's own location.reload()), then the start screen of the page loaded again;
         // its scenes wait (a reloaded page starts free)
@@ -6672,6 +6676,9 @@ try {
                 fail(`${what}: the start screen did not show "play" in 90 s after the reload (${e.message.split('\n')[0]}; see "reload stuck" above); the start watchdog: ${told ? `its reloads ${told.log ?? '[]'}, its message ${told.notice ? 'shown' : 'NOT shown'}` : 'not read'}`);
               });
           } finally { seen.stop(); }
+          // "play" came, but not by one plain reload (2026-12-02, CI 46839460788: the start watchdog reloaded the page
+          // after the entry module was cancelled, and its watch said nothing): everything it saw, as for a stuck page
+          if (seen.troubled()) await seen.tell(what, 'rescued');
           // the offline walkthrough: the page after the reload knows it is offline (its downloads in the background ask it)
           const onLine = await g(() => navigator.onLine);
           if (networkOff && onLine) fail(`${what}: the offline walkthrough - the page is online (navigator.onLine true) after the reload`);
