@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { canvasFont, labelTexture } from '../../core/canvas-text';
 import { damp } from '../../core/util';
 import type { Game } from '../../game/context';
 import type { WorldScope } from '../../game/scope';
@@ -61,21 +62,16 @@ function local(u: number, v: number, y: number, floor: number) {
   return new THREE.Vector3(SCALES_AT.x + RX * u + FX * v, floor + y, SCALES_AT.z + RZ * u + FZ * v);
 }
 
-/** A label on a small canvas (no file, no font file): a number or a sign on a round or a square card; null with no canvas (a unit test). */
-function labelTexture(text: string, square = false): THREE.Texture | null {
-  const c = typeof document !== 'undefined' ? document.createElement('canvas') : null;
-  const x = c?.getContext?.('2d');
-  if (!c || !x) return null;
-  c.width = c.height = 128;
-  x.fillStyle = '#fffaf2';
-  x.beginPath();
-  if (square) x.roundRect(8, 8, 112, 112, 22); else x.arc(64, 64, 58, 0, Math.PI * 2);
-  x.fill();
-  x.fillStyle = '#7a2a52'; x.font = `bold ${square ? 92 : 70}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillText(text, 64, square ? 70 : 70);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+/** A label on a small canvas in the game's font (core/canvas-text.ts): a number or a sign on a round or a square card; null with no canvas (a unit test). */
+function cardTexture(text: string, square = false): THREE.Texture | null {
+  return labelTexture(128, 128, canvasFont(700, square ? 92 : 70), text, (x) => {
+    x.fillStyle = '#fffaf2';
+    x.beginPath();
+    if (square) x.roundRect(8, 8, 112, 112, 22); else x.arc(64, 64, 58, 0, Math.PI * 2);
+    x.fill();
+    x.fillStyle = '#7a2a52'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(text, 64, 70);
+  });
 }
 
 /** A number as dots in rows of five (the second rung of the hint: the numbers laid out as things); null with no canvas. */
@@ -207,7 +203,7 @@ export function drawScales(scene: THREE.Scene, groundY: (x: number, z: number) =
       const l = new THREE.Mesh(wrapGeo, m), r = new THREE.Mesh(wrapGeo, m);
       l.rotation.z = Math.PI / 2; l.position.x = -0.19; r.rotation.z = -Math.PI / 2; r.position.x = 0.19;
       c.add(ball, l, r);
-      const label = sprite(labelTexture(String(n)), 0.3);
+      const label = sprite(cardTexture(String(n)), 0.3);
       label.position.y = 0.25;
       c.add(label);
       c.userData = { n };
@@ -252,12 +248,12 @@ export function drawScales(scene: THREE.Scene, groundY: (x: number, z: number) =
         // a lollipop weight: a stick and a round head, its number on the head
         const stick = new THREE.Mesh(stickGeo, iown(mat('#fffaf2')));
         const head = new THREE.Mesh(headGeo, m); head.position.y = 0.6; head.castShadow = true;
-        const label = sprite(labelTexture(String(c)), 0.32); label.position.y = 0.6;
+        const label = sprite(cardTexture(String(c)), 0.32); label.position.y = 0.6;
         g.add(stick, head, label);
       } else {
         const card = new THREE.Mesh(cardGeo, m); card.castShadow = true;
         card.rotation.y = FACING + Math.PI;
-        const label = sprite(labelTexture(c, true), 0.42); label.position.y = 0.3;
+        const label = sprite(cardTexture(c, true), 0.42); label.position.y = 0.3;
         g.add(card, label);
       }
       g.userData = { choice: c, top: typeof c === 'number' ? 0.6 : 0.3 };

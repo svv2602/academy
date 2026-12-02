@@ -475,6 +475,9 @@ function standIn(o = {}) {
     getElementById: (id) => els[id] ?? null,
     querySelector: (sel) => els[sel.replace(/^#/, '')] ?? null,
     querySelectorAll: (sel) => (sel === '#shards .shard' ? shards : []),
+    // the labels on a canvas (tools/canvas-text.mjs): the game's font loads, and draws the digits narrower than sans-serif
+    fonts: { load: async () => [{}] },
+    createElement: () => ({ getContext: () => ({ font: '', measureText(t) { return { width: t.length * (this.font.includes('Nunito') ? 40 : 44) }; } }) }),
   };
   const show = (id, on = true) => els[id].classList[on ? 'remove' : 'add']('hidden');
   const shown = (id) => !els[id].classList.contains('hidden');
@@ -574,6 +577,7 @@ function standIn(o = {}) {
     if (fault.forgets && ws.flags[fault.forgets.when] && ws.flags[fault.forgets.id] && !forgot) { forgot = true; delete ws.flags[fault.forgets.id]; persist(); }
   };
   const game = () => ({
+    canvasText: { drawn: 2, fallback: 1, redrawn: 1 },
     get items() {
       if (fault.noDescription) return null;
       return defs.map((d) => ({ kind: d.kind, id: d.id, at: d.at ?? null, how: d.how, after: [...(d.after ?? [])], done: done(d), active: on.has(d.id), ...(d.inWorld ? { inWorld: [...d.inWorld] } : {}), ...(d.noSkill ? { noSkill: [...d.noSkill] } : {}) }));

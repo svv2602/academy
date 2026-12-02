@@ -24,7 +24,7 @@ import { ladder, type Hint } from '../tasks/types';
 import { hintOf, type ShownHint } from '../taskviews/flow';
 import type { TaskHooks } from '../taskviews/panel';
 import { taskCore, type WorldTaskShow } from './core';
-import { numberTexture } from './stones';
+import { numberTexture } from '../../core/canvas-text';
 
 /** The composition of a number by level: the sums, how many shells to lay, how many lie on the floor. */
 export const LOCK_BY_LEVEL: Readonly<Record<number, { sum: [number, number]; lay: number; options: number }>> = {

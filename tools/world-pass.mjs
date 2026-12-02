@@ -61,6 +61,7 @@
 //   E2E_WORLD_OUT=<file>          write the report of a pass that came to its end: the world, the size, was the page
 //                                 online, the items and the order they were done in
 import { writeFileSync } from 'node:fs';
+import { checkCanvasText } from './canvas-text.mjs';
 
 /** The kinds of the items of a description (src/game/world.ts `WorldItemKind`). */
 export const ITEM_KINDS = ['chain', 'secret', 'part', 'scene', 'flyover', 'pet', 'finale'];
@@ -1319,6 +1320,9 @@ export async function playWorld(h, o = {}) {
     if (left.length) errors.push(...left.map((x) => `rounds: ${mode} ${worldId}: ${x}`));
     console.log(`rounds: ${TRAVEL_ROUNDS} times to the hub and back, in the world after each: ${rows.map((r) => `${r.geometries}g/${r.textures}t`).join(', ')}; a pet after her: ${rows.at(-1).pet ? 'yes' : 'no'}`);
   }
+
+  // the labels of its tasks on a canvas, in the game's font (tools/canvas-text.mjs) - before the reload resets the count
+  await checkCanvasText(g, errors, `${mode} ${worldId}`);
 
   // ---- 6. a reload: "done" is read from the save; the progress is the world's own, under worlds.<id> ----
   const before = { stars: await g(() => window.__game.save.stars), part: await partNow() };

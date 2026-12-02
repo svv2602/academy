@@ -7,7 +7,7 @@ import type { Outcome } from '../tasks/types';
 import { hintOf } from '../taskviews/flow';
 import type { TaskHooks } from '../taskviews/panel';
 import { taskCore, type WorldTaskShow } from './core';
-import { numberTexture } from './stones';
+import { exampleTexture, numberTexture } from '../../core/canvas-text';
 
 /**
  * The observatory's clock (WORLD-24, docs/13-worlds.md; docs/worlds/world-5.md «Задания, разыгранные в мире» item 2): a
@@ -240,7 +240,7 @@ export function showHandsInWorld(scene: THREE.Scene, spec: AddSpec, at: ClockPla
   const hand = new THREE.Mesh(new THREE.BoxGeometry(0.07, R * 0.8, 0.03).translate(0, R * 0.4, 0.03), new THREE.MeshStandardMaterial({ color: '#4a3f8a', emissive: '#ffe27a', emissiveIntensity: 0 }));
   face.add(hand);
   group.add(face);
-  const ex = label(textTexture(`${a} + ${b}`), 1.5, 0.66);
+  const ex = label(exampleTexture(`${a} + ${b}`, '#4a3f8a'), 1.5, 0.66);
   if (ex) { ex.position.set(at.x, faceY - R - 0.45, at.z); group.add(ex); }
   const tileGeo = new THREE.BoxGeometry(0.7, 0.16, 0.7);
   const choices = options.map((v, j) => {
@@ -280,20 +280,6 @@ export function showHandsInWorld(scene: THREE.Scene, spec: AddSpec, at: ClockPla
         (hand.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.6;
       }
     });
-}
-
-/** A wide label: the example under the face. */
-function textTexture(text: string): THREE.Texture | null {
-  const c = typeof document !== 'undefined' ? document.createElement('canvas') : null;
-  const x = c?.getContext?.('2d');
-  if (!c || !x) return null;
-  c.width = 256; c.height = 112;
-  x.fillStyle = '#ffffff'; x.beginPath(); x.roundRect(4, 4, 248, 104, 40); x.fill();
-  x.fillStyle = '#4a3f8a'; x.font = 'bold 68px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillText(text, 128, 62);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
 }
 
 /** The colours of the pattern on levels 1-3 are the description's own (tasks/pattern.ts COLORS): every one has a paint. */

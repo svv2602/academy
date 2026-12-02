@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { canvasFont, labelTexture } from '../core/canvas-text';
 
 /** Soft round sprite shared by all additive particles. */
 export const glowTex = (() => {
@@ -49,13 +50,13 @@ export class Sparks {
 }
 
 export function numberSprite(n: number) {
-  const c = document.createElement('canvas'); c.width = c.height = 128;
-  const g = c.getContext('2d')!;
-  g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 56, 0, 6.28); g.fill();
-  g.lineWidth = 8; g.strokeStyle = '#ff8fc4'; g.stroke();
-  g.fillStyle = '#b0428a'; g.font = '800 78px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(String(n), 64, 70);
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const text = String(n);
+  const tex = labelTexture(128, 128, canvasFont(800, 78), text, (g) => {
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 56, 0, 6.28); g.fill();
+    g.lineWidth = 8; g.strokeStyle = '#ff8fc4'; g.stroke();
+    g.fillStyle = '#b0428a'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(text, 64, 70);
+  })!;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, fog: false, toneMapped: false }));
   s.scale.setScalar(0.8); s.renderOrder = 20;
   return s;

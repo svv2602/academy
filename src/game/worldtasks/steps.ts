@@ -23,7 +23,7 @@ import { inBank, ladder } from '../tasks/types';
 import { hintOf, type ShownHint } from '../taskviews/flow';
 import type { TaskHooks } from '../taskviews/panel';
 import { taskCore, type WorldTaskShow } from './core';
-import { numberTexture } from './stones';
+import { numberTexture } from '../../core/canvas-text';
 
 /** The number series by level (docs/11-learning.md): how many steps, the smallest first number, the largest number. */
 export const STEPS_BY_LEVEL: Readonly<Record<number, { cells: number; first: [number, number]; top: number; options: number }>> = {

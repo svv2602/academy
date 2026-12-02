@@ -7,7 +7,7 @@ import { generate as generateSub, sub, type SubSpec } from '../tasks/sub';
 import { hintOf, type ShownHint } from '../taskviews/flow';
 import type { TaskHooks } from '../taskviews/panel';
 import { taskCore, type WorldTaskShow } from './core';
-import { numberTexture } from './stones';
+import { exampleTexture, numberTexture } from '../../core/canvas-text';
 
 /**
  * "The cloud bridge" played in the world (WORLD-25, docs/13-worlds.md; docs/worlds/world-5.md «Задания, разыгранные в
@@ -95,20 +95,6 @@ const SPRING = 0.5;       // s a wrong cloud springs with her on it
 const TAP_UP = 0.35;      // m over a cloud's middle where a tap on it is measured from
 const EXAMPLE_Y = 1.85;   // m over the deck where the example of the step ahead hangs (under the bubble at the top of a phone's screen)
 
-/** A wide label: the example over the step ahead. */
-function textTexture(text: string): THREE.Texture | null {
-  const c = typeof document !== 'undefined' ? document.createElement('canvas') : null;
-  const x = c?.getContext?.('2d');
-  if (!c || !x) return null;
-  c.width = 256; c.height = 112;
-  x.fillStyle = '#ffffff'; x.beginPath(); x.roundRect(4, 4, 248, 104, 40); x.fill();
-  x.fillStyle = '#3b5bb8'; x.font = 'bold 68px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillText(text, 128, 62);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
 type Hop = { from: THREE.Vector3; to: THREE.Vector3; t: number; then: () => void };
 
 export function showCloudsInWorld(scene: THREE.Scene, spec: CloudsSpec, at: CloudsPlace, hooks: Pick<TaskHooks, 'prompt' | 'wrong' | 'hint' | 'good'>, o: WorldCloudsOptions): WorldClouds {
@@ -154,7 +140,7 @@ export function showCloudsInWorld(scene: THREE.Scene, spec: CloudsSpec, at: Clou
       group.add(m);
       return m;
     });
-    example = sprite(textTexture(exampleText(s)), 2.2, 0.97, 0);
+    example = sprite(exampleTexture(exampleText(s), '#3b5bb8'), 2.2, 0.97, 0);
     if (example) { example.position.copy(on(step * (k + 1))).setY(at.y + EXAMPLE_Y); group.add(example); }
     base = core.wrongs;
     if (ask) hooks.prompt(s.prompt, s.ask);
