@@ -440,7 +440,19 @@ async function walkthrough(url, job) {
   if (voice.mute !== muted(mode) || (voice.loud > 0) === muted(mode)) {
     throw new Error(`the ${jobLabel(job)} walkthrough had to be played ${muted(mode) ? 'without' : 'with'} the voice, but it reports: voice ${voice.mute ? 'off' : 'on'}, ${voice.loud} of ${voice.clips} clips started with a volume`);
   }
-  return `voice ${voice.mute ? 'off' : 'on'}: ${voice.loud} of ${voice.clips} clips with a volume`;
+  return `voice ${voice.mute ? 'off' : 'on'}: ${voice.loud} of ${voice.clips} clips with a volume; start watchdog: ${voice.watchdog ? `${voice.watchdog.length} reload(s)` : 'not read'}`;
+}
+// The start watchdog of index.html (TECH-08) reloads a page whose code did not load or run, once: a walkthrough it saved
+// is no failure, but how often it acts is kept in sight - a count over the walkthroughs of this run (or of --combine).
+function watchdogCount() {
+  const fired = [], unread = [];
+  let n = 0;
+  for (const job of jobs) {
+    const v = voiceReport(job);
+    if (!v || !Array.isArray(v.watchdog)) unread.push(jobLabel(job));
+    else if (v.watchdog.length) { n += v.watchdog.length; fired.push(`${jobLabel(job)}: ${v.watchdog.map((w) => `"${w}"`).join(', ')}`); }
+  }
+  return `${n} reload(s) by itself in ${fired.length} of ${jobs.length} walkthroughs${fired.length ? ` (${fired.join('; ')})` : ''}${unread.length ? `; not read in ${unread.join(', ')}` : ''}`;
 }
 // No WebGL, a blocked model: tools/failures.mjs on the same server, in browsers of its own.
 async function failureScreens(url) {
@@ -608,6 +620,7 @@ if (opts.combine) {
   if (!played) skip('silent walkthrough', 'a walkthrough did not pass');
   else if (process.env.E2E_MUTE) skip('silent walkthrough', 'E2E_MUTE is set: the voice of every size was chosen by hand');
   else await step('silent walkthrough', checkSilent);
+  await step('start watchdog', watchdogCount);
   if (!played) skip('models used', 'a walkthrough did not pass: its list of requests may be incomplete');
   else await step('models used', checkModels);
 } else if (!opts.skipBuild) ready = await step('build', build);
@@ -637,6 +650,7 @@ if (ready) {
       else await step('worlds', worlds);
     } else if (worldsParts) skip('worlds', noWorlds);
     const played = jobs.map((j) => results.find((r) => r.name === walkthroughName(j))?.result);
+    if (jobs.length) await step('start watchdog', watchdogCount);
     if (opts.allSizes) {
       if (process.env.E2E_MUTE) skip('silent walkthrough', 'E2E_MUTE is set: the voice of every size was chosen by hand');
       else if (!played.every((r) => r === 'ok')) skip('silent walkthrough', 'a walkthrough did not pass');

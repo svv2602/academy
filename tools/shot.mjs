@@ -112,6 +112,8 @@ const modelsOut = process.env.E2E_MODELS_OUT || '';
 if (!['', '0', '1'].includes(process.env.E2E_MUTE ?? '')) usage(`bad E2E_MUTE="${process.env.E2E_MUTE}": expected 1 (play without the voice) or 0`);
 const mute = process.env.E2E_MUTE === '1';
 const voiceOut = process.env.E2E_VOICE_OUT || '';
+/** What the start watchdog of index.html did in the walkthrough's tab: { log, ran, load } or { log: [], error }. */
+let watchdog = null;
 const commit = process.env.E2E_COMMIT || '';
 const offlineMark = process.env.E2E_OFFLINE_MARK || '';
 if (offlineMark && !/^\/[\w./-]+$/.test(offlineMark)) usage(`bad E2E_OFFLINE_MARK="${offlineMark}": expected a path of the server, like /offline-mark`);
@@ -6579,7 +6581,12 @@ try {
           try {
             await Promise.all([page.waitForEvent('load', { timeout: T(90000) }), tap(sel)]).catch((e) => fail(`${what} did not reload the page: ${e.message}`)); /* clock: page-load */
             await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }) /* clock: page-load */
-              .catch(async (e) => { await seen.tell(what); fail(`${what}: the start screen did not show "play" in 90 s after the reload (${e.message.split('\n')[0]}; see "reload stuck" above)`); });
+              .catch(async (e) => {
+                await seen.tell(what);
+                // the start watchdog of index.html (TECH-08) had its one reload: then its message must be on the screen
+                const told = await g(() => ({ log: sessionStorage.getItem('amw-start-watchdog'), notice: !document.getElementById('notice')?.classList.contains('hidden') && !document.getElementById('retry')?.classList.contains('hidden') })).catch(() => null);
+                fail(`${what}: the start screen did not show "play" in 90 s after the reload (${e.message.split('\n')[0]}; see "reload stuck" above); the start watchdog: ${told ? `its reloads ${told.log ?? '[]'}, its message ${told.notice ? 'shown' : 'NOT shown'}` : 'not read'}`);
+              });
           } finally { seen.stop(); }
           console.log(`reload: ${what}: ${seen.summary()}`);
           await page.waitForFunction(() => !!window.__game?.ach, null, { timeout: T(30000) }).catch(() => fail(`no __game after ${what}`)); /* clock: page-load */
@@ -6929,6 +6936,10 @@ try {
     errors.push('scenario failed: ' + e.message);
     await picture('99-failure').catch(() => {});
   }
+  // the start watchdog of index.html (TECH-08): the reloads it made by itself in this tab, and when the code of the last
+  // page ran against its load (performance.now() of that page) - not a failure, but its count is kept (tools/e2e.mjs)
+  watchdog = await page.evaluate(() => ({ log: JSON.parse(sessionStorage.getItem('amw-start-watchdog') || '[]'), ran: window.amwStartedAt ?? null, load: window.amwLoadAt ?? null }))
+    .catch((e) => ({ log: [], error: e.message.split('\n')[0] }));
 } finally {
   await browser.close().catch(() => {});
 }
@@ -6938,7 +6949,9 @@ console.log(`task sequence${seed ? ` (seed ${seed})` : ''}: ${taskLog.length} ta
 if (modelsOut) writeFileSync(modelsOut, JSON.stringify([...models].sort(), null, 2) + '\n');
 // Written only by a walkthrough that reached its end with the voice checked: tools/e2e.mjs reads who played in silence.
 // With E2E_ONLY it also names the group, so that a group played as the whole world (or the other way round) is noticed.
-if (voiceOut && voiceUsed) writeFileSync(voiceOut, JSON.stringify({ mute, clips: voiceUsed.clips, loud: voiceUsed.loud, ...(only ? { group: only } : {}) }) + '\n');
+if (voiceOut && voiceUsed) writeFileSync(voiceOut, JSON.stringify({ mute, clips: voiceUsed.clips, loud: voiceUsed.loud, ...(only ? { group: only } : {}), watchdog: watchdog?.log ?? null }) + '\n');
+for (const why of watchdog?.log ?? []) console.log(`start watchdog: reloaded once after "${why}"`);
+console.log(`start watchdog: ${!watchdog ? 'not read' : watchdog.error ? `not read (${watchdog.error})` : `${watchdog.log.length} reload(s) by itself; the code of the last page ran at ${watchdog.ran === null ? 'never' : `${Math.round(watchdog.ran)} ms`}, it loaded at ${watchdog.load === null ? 'never' : `${Math.round(watchdog.load)} ms`}`}`);
 console.log(`offline: ${offline ? `yes, files in the cache: ${cachedFiles ?? 'unknown (the network was never switched off)'}${worldFiles ? `, of the world "${worldId}" in the cache "worlds": ${worldFiles}` : ''}` : 'no'}`);
 console.log(`model files requested by the page: ${models.size}`);
 console.log(`requests: ${nRequests}, origins: ${origins.size}` + (cancelled.length ? `, cancelled by the browser: ${cancelled.length}` : ''));

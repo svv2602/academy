@@ -6,6 +6,79 @@
   <meta name="theme-color" content="#8fd0ff">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <title>Академія чарівних світів</title>
+  <!-- The start watchdog (TECH-08): the code of the game that did not load or did not run leaves a dead start screen.
+       Here, before it, and without it: one reload by itself, then the message and "try again". src/main.ts says that the
+       code ran (amwStarted); src/ui/start-watchdog.test.ts runs this script, tools/failures.mjs blocks the code. -->
+  <script>
+  (function () {
+    // MARK: the one reload by itself is made (set before it, cleared when the code ran). LOG: every such reload of the tab.
+    var MARK = 'amw-start-try', LOG = 'amw-start-watchdog', WAIT_MS = 20000;
+    // A browser without modules never runs the game: nothing to watch, nothing to repeat.
+    if (!('noModule' in document.createElement('script'))) return;
+    var store = null;
+    try { store = window.sessionStorage; store.getItem(MARK); } catch (e) { store = null; }
+    var get = function (k) { try { return store ? store.getItem(k) : null; } catch (e) { return null; } };
+    var TEXT = {
+      uk: ['Не вдалося завантажити гру. Перевірте інтернет і спробуйте ще раз.', 'Спробувати ще раз', 'Академія чарівних світів'],
+      ru: ['Не удалось загрузить игру. Проверьте интернет и попробуйте ещё раз.', 'Попробовать ещё раз', 'Академия волшебных миров'],
+    };
+    var done = false, shown = false, timer = 0;
+    var $ = function (id) { return document.getElementById(id); };
+    var lang = function () { try { return localStorage.getItem('amw-lang') === 'ru' ? 'ru' : 'uk'; } catch (e) { return 'uk'; } };
+    var say = function (l) {
+      // the title too: the game's code fills it, and without it the panel is too low for the message under the language buttons
+      $('noticeText').textContent = TEXT[l][0]; $('retry').textContent = TEXT[l][1]; if ($('title')) $('title').textContent = TEXT[l][2];
+      document.documentElement.lang = l === 'ru' ? 'ru' : 'uk';
+    };
+    // The message of a failed load, in the start panel's own place for it (the game's code is not here to show it).
+    function notice() {
+      if (!$('notice') || !$('retry')) return;
+      shown = true;
+      say(lang());
+      $('loading').classList.add('hidden'); $('setup').classList.add('hidden');
+      $('notice').classList.remove('hidden'); $('retry').classList.remove('hidden');
+      $('retry').onclick = function () { try { if (store) store.removeItem(MARK); } catch (e) { /* none */ } location.reload(); };
+      var langs = document.querySelectorAll('#langs [data-lang]');
+      for (var i = 0; i < langs.length; i++) {
+        langs[i].onclick = function () {
+          var l = this.getAttribute('data-lang') === 'ru' ? 'ru' : 'uk';
+          try { localStorage.setItem('amw-lang', l); } catch (e) { /* none */ }
+          if (shown) say(l);
+        };
+      }
+    }
+    function fail(why) {
+      if (done) return;
+      done = true; clearTimeout(timer);
+      if (store && !get(MARK)) {
+        try {
+          store.setItem(MARK, why);
+          var log = JSON.parse(get(LOG) || '[]');
+          log.push(why);
+          store.setItem(LOG, JSON.stringify(log.slice(-20)));
+          location.reload();
+          return;
+        } catch (e) { /* no reload without the mark: the message instead */ }
+      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', notice); else notice();
+    }
+    // The code ran: the next failure of this tab gets its own reload; a message shown too early gives way to the game.
+    window.amwStarted = function () {
+      window.amwStartedAt = performance.now();
+      done = true; clearTimeout(timer);
+      try { if (store) store.removeItem(MARK); } catch (e) { /* none */ }
+      if (shown) { shown = false; $('notice').classList.add('hidden'); $('retry').classList.add('hidden'); $('loading').classList.remove('hidden'); }
+    };
+    addEventListener('error', function (e) {
+      var t = e.target;
+      if (t && t.tagName === 'SCRIPT' && t.type === 'module') fail('the code of the game did not load');
+    }, true);
+    addEventListener('load', function () {
+      window.amwLoadAt = performance.now();
+      if (!done) timer = setTimeout(function () { fail('the code of the game did not run in ' + WAIT_MS / 1000 + ' s after the page loaded'); }, WAIT_MS);
+    });
+  })();
+  </script>
 </head>
 <body>
   <canvas id="c"></canvas>

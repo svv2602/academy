@@ -11,6 +11,10 @@
 //      failure, the game is played as it is. "Play" is pressed, the pack stays "absent" for the reason "network", the
 //      fox's game with the patterns on their top level gives the usual row both times, the console has nothing but
 //      the failed requests. The block is lifted: the next ask brings the pack, and the fox's game gives one of its kinds.
+//   5. The code of the game is blocked (the entry module of index.html fails): the start watchdog of index.html reloads
+//      the page once by itself and the game comes up to "Play" (two navigations, one reload in its log); blocked for
+//      good - after its one reload the message of a failed load with "try again" (Ukrainian, Russian after RU), measured
+//      in all four sizes; the block lifted, "try again" brings "Play".
 // Both screens are measured in the two phone sizes (844x390 and 390x844): nothing scrolls, the panel and every button
 // are inside the window, buttons are at least 44x44 and do not overlap. Pictures: <outDir>/failure-<screen>-<size>.png.
 // Both run in contexts of their own without the service worker, so that no cache stands in for a blocked request.
@@ -32,7 +36,7 @@ if (!GL_ARGS[gl]) usage(`unknown E2E_GL="${gl}": use "gl" or "swiftshader"`);
 const slow = Number(process.env.E2E_SLOW || 1);
 if (!(slow > 0)) usage(`bad E2E_SLOW="${process.env.E2E_SLOW}"`);
 const T = (ms) => Math.round(ms * slow);
-const SIZES = { mobile: { width: 844, height: 390 }, 'mobile-portrait': { width: 390, height: 844 } };
+const SIZES = { mobile: { width: 844, height: 390 }, 'mobile-portrait': { width: 390, height: 844 }, desktop: { width: 1280, height: 720 }, 'desktop-tall': { width: 1280, height: 800 } };
 const MIN_BUTTON = 44;
 // The model that is blocked: a quest character, loaded at the start like every model.
 const BLOCKED = 'models/animals_pack/Fox.glb';
@@ -271,11 +275,70 @@ async function blockedPack() {
   } finally { await browser.close(); }
 }
 
+// ---- 5. the code of the game blocked: the start watchdog of index.html ----
+async function blockedCode() {
+  const what = 'blocked code';
+  const browser = await launch();
+  try {
+    const ctx = await context(browser);
+    const page = await ctx.newPage();
+    const log = [];
+    listen(page, log);
+    let navs = 0;
+    page.on('framenavigated', (f) => { if (f === page.mainFrame()) navs++; });
+    const entry = (u) => /\/assets\/index-[^/]*\.js$/.test(u.pathname);
+    const reasons = () => page.evaluate(() => JSON.parse(sessionStorage.getItem('amw-start-watchdog') || '[]'));
+    // once: the watchdog's own reload brings the game
+    await page.route(entry, (route) => route.abort(), { times: 1 });
+    await page.goto(url);
+    const up = await page.locator('#play').waitFor({ state: 'visible', timeout: T(90000) }).then(() => true, () => false); /* clock: page-load */
+    const once = await reasons();
+    if (!up) fail(`${what} once: "Play" did not come after the watchdog's reload (${navs} navigation(s), its log ${JSON.stringify(once)})`);
+    if (navs !== 2) fail(`${what} once: ${navs} navigation(s), expected 2 (the page and the watchdog's one reload)`);
+    if (once.length !== 1 || once[0] !== 'the code of the game did not load') fail(`${what} once: the watchdog's log is ${JSON.stringify(once)}`);
+    if (await visible(page, '#notice')) fail(`${what} once: the message is shown on the game that came up`);
+    if (await page.evaluate(() => sessionStorage.getItem('amw-start-try'))) fail(`${what} once: the mark of the reload stayed after the code ran`);
+    console.log(`[failures] ${what} once: ${navs} navigations, the watchdog reloaded once (${once.join('; ')}), "Play" ${up ? 'shown' : 'NOT shown'}`);
+    // for good: one reload, then the message
+    await page.evaluate(() => sessionStorage.removeItem('amw-start-watchdog'));
+    navs = 0;
+    const block = (route) => route.abort();
+    await page.route(entry, block);
+    await page.goto(url);
+    const told = await page.locator('#retry').waitFor({ state: 'visible', timeout: T(90000) }).then(() => true, () => false); /* clock: page-load */
+    if (!told) fail(`${what} for good: no "try again" (${navs} navigation(s), its log ${JSON.stringify(await reasons())})`);
+    else {
+      const before = navs;
+      if (before !== 2) fail(`${what} for good: ${before} navigation(s) before the message, expected 2 (one reload by itself, no more)`);
+      const msg = await text(page, '#noticeText'), btn = await text(page, '#retry');
+      if (!msg.includes(TEXT.load_failed.uk)) fail(`${what}: the message is "${msg}"`);
+      if (btn !== TEXT.retry.uk) fail(`${what}: the button says "${btn}", not "${TEXT.retry.uk}"`);
+      if (await visible(page, '#loading')) fail(`${what}: the loading bar is shown next to the message`);
+      for (const size of Object.keys(SIZES)) await layout(page, 'code', size);
+      await page.setViewportSize(SIZES.mobile);
+      await page.locator('#langs [data-lang="ru"]').click();
+      if ((await text(page, '#retry')) !== TEXT.retry.ru || !(await text(page, '#noticeText')).includes(TEXT.load_failed.ru)) fail(`${what}: after RU the message is not Russian`);
+      await page.locator('#langs [data-lang="uk"]').click();
+      await page.waitForTimeout(T(1500)); /* clock: quiet-window */
+      if (navs !== 2) fail(`${what} for good: the page went on reloading (${navs} navigations)`);
+      await page.unroute(entry, block);
+      await page.locator('#retry').click();
+      const back = await page.locator('#play').waitFor({ state: 'visible', timeout: T(90000) }).then(() => true, () => false); /* clock: page-load */
+      if (!back) fail(`${what}: the block lifted, "try again" did not bring "Play"`);
+      console.log(`[failures] ${what} for good: the message after ${before - 1} reload(s) by itself; "try again" with the block lifted - "Play" ${back ? 'shown' : 'NOT shown'}`);
+    }
+    // only the blocked code may have failed
+    for (const l of log.filter((l) => !/net::ERR_FAILED|index-[^/]*\.js/.test(l))) fail(`${what}: console ${l}`);
+    await ctx.close();
+  } finally { await browser.close(); }
+}
+
 try {
   await noWebGL();
   await blockedModel();
   await blockedModel(BLOCKED_TEXTURE, false);
   await blockedPack();
+  await blockedCode();
 } catch (e) {
   fail(`internal error: ${e.stack ?? e}`);
 }

@@ -37,6 +37,8 @@ import { initTuningPanel } from './ui/tuning';
 import { DEFAULT_WORLD, INSTALLED, WORLDS, nextWorlds } from './worlds';
 import { knowWorlds } from './game/artifacts';
 
+// The code of the game ran: the start watchdog of index.html stands down (TECH-08).
+(window as Window & { amwStarted?: () => void }).amwStarted?.();
 const params = new URLSearchParams(location.search);
 /** The part of the loading bar the download of the world where she stopped takes at the launch (when it is needed). */
 const LAUNCH_DOWNLOAD_SHARE = 0.8;
