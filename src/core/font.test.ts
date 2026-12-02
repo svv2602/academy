@@ -71,9 +71,26 @@ const files = (dir: string, re: RegExp): string[] => readdirSync(dir).flatMap((f
   const p = join(dir, f);
   return statSync(p).isDirectory() ? files(p, re) : re.test(f) && !/\.test\.ts$/.test(f) ? [p] : [];
 });
-// comments are not on the screen: /* … */ and // … (not the // of an address inside a string)
-const code = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[\s;{}(),])\/\/[^\n]*/g, '$1');
-const quoted = (text: string) => [...code(text).matchAll(/'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`|"(?:[^"\\\n]|\\.)*"/g)].map((m) => m[0]);
+// One pass over the code: the strings it writes ('…', "…", `…`), and its comments (/* … */, // …) left out - a comment
+// is never on the screen, a // or a /* inside a string is part of it.
+export function literals(text: string): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < text.length;) {
+    const c = text[i], d = text[i + 1];
+    if (c === '/' && d === '/') { const e = text.indexOf('\n', i); i = e < 0 ? text.length : e; continue; }
+    if (c === '/' && d === '*') { const e = text.indexOf('*/', i + 2); i = e < 0 ? text.length : e + 2; continue; }
+    if (c === "'" || c === '"' || c === '`') {
+      let j = i + 1;
+      while (j < text.length && text[j] !== c && (c === '`' || text[j] !== '\n')) j += text[j] === '\\' ? 2 : 1;
+      out.push(text.slice(i, j + 1)); i = j + 1; continue;
+    }
+    i++;
+  }
+  return out;
+}
+// the same for a style sheet: its comments left out
+const code = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, ' ');
+const quoted = literals;
 
 function written(): Map<string, string> {
   const at = new Map<string, string>();
@@ -101,6 +118,12 @@ describe('the game\'s own font', () => {
     expect(missing).toEqual([]);
   });
 
+  it('reads the strings of code with its comments left out, a // or a /* inside a string kept', () => {
+    expect(literals("const a = 'x // ✓'; // '⌘'\n/* \"⌘\" */ const b = \"/* ✓ */\"; const c = `a ${'b'} ✓`;"))
+      .toEqual(["'x // ✓'", '"/* ✓ */"', "`a ${'b'} ✓`"]);
+    expect(literals("const s = 'it\\'s ✓';")).toEqual(["'it\\'s ✓'"]);
+  });
+
   it('has the Ukrainian and Russian alphabets, Latin and the digits whole in Nunito', () => {
     const want = 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯабвгґдеєжзиіїйклмнопрстуфхцчшщьюяЁёЫыЭэЪъ’ʼ«»—–…№'
       + 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -126,7 +149,8 @@ describe('the game\'s own font', () => {
 
   it('is the font of every rule: no style sheet or inline style names another family', () => {
     const other = [...files(join(root, 'src'), /\.(css|ts)$/)].flatMap((f) => {
-      const t = code(readFileSync(f, 'utf8')).replace(/@font-face\s*\{[^}]*\}/g, '').replace(/--font:[^;]*;/g, '');
+      const src = readFileSync(f, 'utf8');
+      const t = (f.endsWith('.css') ? code(src) : literals(src).join('\n')).replace(/@font-face\s*\{[^}]*\}/g, '').replace(/--font:[^;]*;/g, '');
       return /font(-family)?\s*:[^;'"`{}]*\b(system-ui|sans-serif|serif|Comic Sans|Trebuchet|Baloo)\b/.test(t) ? [f.slice(root.length + 1)] : [];
     });
     expect(other).toEqual([]);
