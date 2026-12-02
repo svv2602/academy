@@ -55,6 +55,7 @@ export const BLOCKS = [
   'pip',            // Pip (Season 2, G): met in the hub, his request of the fairies whole, note 2 and its bookmark, by the forest's arch, gone with English off, his model missing
   'signpost',       // the signpost in the forest (LEARN-40): its card, three rungs at a wrong place, solved at the right one with read recorded; closed with the cross
   'scroll',         // the scrolls of the day (PLAY-42): in the forest, Pip met - read on the panel (level 2) and found; a signpost with the scroll's words (level 4), closed
+  'trail',          // the golden star's adventure (PLAY-34): in the forest, Pip met - a golden star, Pip names the place, a tap on him says it again, the gift found; English off - the cat names it
   'pip3',           // Pip in the worlds 3-5 (WORLD-27/28): his request of each world, its piece, his grandpa met in the sea's scene of the piece, beside him in all three, his question; the map whole (online only)
   'board',          // the magic board in the hub (LEARN-32): the card with the finds to earn, the dots over a task, the card of the finds - one taken by a real tap, a stroke drawn; the layout of each
   'deal',           // the deal of the day: the mark, the cat, the ribbon, bought at its price once a day
@@ -183,7 +184,7 @@ export const GROUPS = {
   // goes to the hub (his meeting), back to the fairies (his request, note 2), to the forest (his place by the arch),
   // turns English off and back, and opens a page of its own with his model refused. It ends in the first world.
   // The magic board (LEARN-32) after him: the piece goes to the hub already, and is the shortest one.
-  pip: { save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }), friends: [], blocks: ['pip', 'signpost', 'scroll', 'pip3', 'board'] },
+  pip: { save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }), friends: [], blocks: ['pip', 'signpost', 'scroll', 'trail', 'pip3', 'board'] },
   // the collections (PLAY-25), a piece of their own: in world1 the desktop run went past its 1080 s with them, and the
   // shop's on desktop has no room either (it came to them at 976 s). The unicorn's chain done, as in world2's save: "Play"
   // is a stop point and earns its achievements there; then no friend to play, the finds alone.
@@ -209,7 +210,7 @@ export const PIECES = ['world1', 'world2', 'finale', 'shop', 'tasks2', 'collect'
  * and 5 only; the pieces (tasks2) play 1, 3, 5 and the twins of level 4 (tools/shot.mjs). The rule for a next world:
  * one block of it in the whole run, the rest in its pieces (docs/14-architecture.md).
  */
-export const PIECES_ONLY = ['hidden-page', 'tuning', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'scroll', 'pip3', 'board', 'logic'];
+export const PIECES_ONLY = ['hidden-page', 'tuning', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'scroll', 'trail', 'pip3', 'board', 'logic'];
 
 /**
  * The save a group starts from, as the text to put into localStorage "amw-save", or '' for none. Without the voice

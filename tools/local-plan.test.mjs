@@ -292,6 +292,7 @@ describe('tools/local-plan.mjs: "maybe" pieces for a file of the game, and --bas
     expect(m.blocks).toContain('mystery');
     expect(m.blocks).toContain('stand');
     expect(m.blocks).toContain('scroll');      // the scrolls of the day lie among the stars (PLAY-42)
+    expect(m.blocks).toContain('trail');       // the golden star's adventure goes on from a star (PLAY-34)
     expect(m.blocks.length).toBeLessThanOrEqual(MAYBE_MOST);
     expect(m.pieces).toContain('world1');
     expect(m.pieces).toContain('world2');
