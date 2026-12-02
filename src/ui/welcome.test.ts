@@ -97,7 +97,9 @@ describe('the meeting after "Play" (R37, R40, R44)', () => {
       bubble.classList.add('hidden');
       await tick();
       expect(caption.style.top).toBe(mod.CAPTION_TOP);
-      // a bubble already up when the caption is shown: under it from the first moment
+      // a bubble already up when the caption is shown: under it from the first moment (a caption made anew, so that
+      // nothing of the first one - still on screen, still following - places it)
+      caption.remove();
       box(14, 60);
       bubble.classList.remove('hidden');
       const again = game(dayKey(new Date(NOW - DAY)));
