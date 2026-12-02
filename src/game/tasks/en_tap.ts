@@ -12,12 +12,12 @@
 import { pick, shuffle } from '../../core/util';
 import type { Rng } from '../../core/rng';
 import type { WordId } from '../../s2/types';
-import { EN_KINDS, type EnKind } from '../../s2/pictures';
+import { EN_KINDS, STEP2_WORDS, type EnKind } from '../../s2/pictures';
 import type { EnSpec, Hint, TaskModel } from './types';
 
 export { EN_KINDS, type EnKind } from '../../s2/pictures';
-/** Every word "listen and touch" asks, in the order of the kinds. */
-export const EN_TAP_WORDS: readonly WordId[] = Object.values(EN_KINDS).flat();
+/** Every word "listen and touch" asks by itself, in the order of the kinds (the words of the worlds of step 3 - by `enTapExample`). */
+export const EN_TAP_WORDS: readonly WordId[] = Object.values(EN_KINDS).flat().filter((w) => STEP2_WORDS.includes(w));
 export const kindOf = (w: WordId): EnKind | null => (Object.keys(EN_KINDS) as EnKind[]).find((k) => (EN_KINDS[k] as readonly WordId[]).includes(w)) ?? null;
 
 /** How many pictures on `level` of `en_words`. */
@@ -46,7 +46,10 @@ const HINT: Hint = { rungs: [
 export function enTapExample(level: number, word: WordId, rng: Rng): EnTapSpec {
   const kind = kindOf(word);
   if (!kind) throw new Error(`"${word}" is no word a picture shows`);
-  const others = shuffle((EN_KINDS[kind] as readonly WordId[]).filter((w) => w !== word), rng).slice(0, picturesAt(level) - 1);
+  // a word of step 2 among the pictures of step 2 (the task of before, seed for seed); a word of the worlds of step 3 among
+  // all of its kind
+  const step2 = STEP2_WORDS.includes(word);
+  const others = shuffle((EN_KINDS[kind] as readonly WordId[]).filter((w) => w !== word && (!step2 || STEP2_WORDS.includes(w))), rng).slice(0, picturesAt(level) - 1);
   const options = shuffle([word, ...others], rng);
   return {
     type: 'en_tap', level, prompt: null, screen: { key: 'q_en_tap', en: findClips(word) }, hint: HINT,

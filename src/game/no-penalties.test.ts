@@ -160,8 +160,11 @@ function tapWrong(type: TaskType) {
   try { cheatTask(); } finally { document.removeEventListener('pointerdown', swallow, true); }
   const r = right as HTMLElement | null;
   if (!r) throw new Error(`${type}: the game did not show which element is right`);
+  // an element like the right one in all its data is as right as it (the things to give: two red sweets of three)
+  const data = (e: HTMLElement) => JSON.stringify(Object.entries(e.dataset).sort());
+  const alike = (e: HTMLElement) => Object.keys(r.dataset).length > 0 && data(e) === data(r);
   const same = [...document.querySelectorAll<HTMLElement>(`#task ${r.tagName}.${r.classList[0]}`)]
-    .filter((e) => e !== r && !e.contains(r) && !r.contains(e) && !e.classList.contains('yes') && !e.classList.contains('q'));
+    .filter((e) => e !== r && !e.contains(r) && !r.contains(e) && !e.classList.contains('yes') && !e.classList.contains('q') && !alike(e));
   if (!same.length) throw new Error(`${type}: no other element like the right one (${r.className})`);
   tap(same[0]);
 }

@@ -1,0 +1,11 @@
+/* "read it to the guest" (./tell.ts): Pip's sign on a little board, its words lit by the hint, the pictures under it */
+.t-tell { flex-direction: column; gap: 12px; }
+.t-tell .tell-sign { box-sizing: border-box; width: min(92%, 26em); flex: 0 0 auto; padding: 8px 16px; border-radius: 8px; background: #f3d9a4;
+  box-shadow: 0 4px 0 #b98a4a, inset 0 0 0 3px #c99a5a; text-align: center; }
+.t-tell .tell-read { margin: 0; font-size: 24px; line-height: 1.35; color: #4a2f14; }
+.t-tell .tell-w { border-radius: 6px; padding: 0 2px; transition: background-color .15s; }
+.t-tell .tell-w.lit { background: #ffe58a; }
+.t-tell .tell-w.key { background: #cfe8ff; box-shadow: inset 0 -3px 0 #5cb8ff; }
+.t-tell .tell-ru { display: block; margin-top: 4px; font-size: 15px; color: #6a5030; }
+.t-tell .tell-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.t-tell .tell-pic { white-space: nowrap; }

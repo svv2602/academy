@@ -24,13 +24,13 @@ function play(shares: Record<Subject, number>, available: (i: number) => readonl
 }
 
 describe('the subject of every kind of task (layout §4)', () => {
-  it('every kind has its subject: 14 of mathematics, 7 of logic and memory, 2 of English, 1 of reading', () => {
+  it('every kind has its subject: 14 of mathematics, 7 of logic and memory, 3 of English, 2 of reading', () => {
     expect(Object.keys(SUBJECT_OF).sort()).toEqual(Object.keys(MODELS).sort());
     const of = (s: Subject) => Object.keys(SUBJECT_OF).filter((t) => SUBJECT_OF[t as keyof typeof SUBJECT_OF] === s).sort();
     expect(of('math')).toEqual(['add', 'chain', 'compare', 'count', 'exprs', 'gap', 'house', 'missing', 'neighbors', 'order', 'signs', 'story', 'sub', 'sum3']);
     expect(of('logic')).toEqual(['diff', 'odd', 'pairs', 'pattern', 'puzzle', 'simon', 'sort']);
-    expect(of('en')).toEqual(['en_count', 'en_tap']);
-    expect(of('read')).toEqual(['note']);
+    expect(of('en')).toEqual(['en_count', 'en_give', 'en_tap']);
+    expect(of('read')).toEqual(['note', 'tell']);
   });
 
   it('a task of two subjects is of its first: counting in English is English, the note with the nuts is reading', () => {

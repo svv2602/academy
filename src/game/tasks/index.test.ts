@@ -6,12 +6,12 @@ import { BY_LEVEL, MODELS, generate, isSkillStep, typeOf } from './index';
 import type { TaskType } from './types';
 
 const TYPES: TaskType[] = ['count', 'add', 'sub', 'compare', 'pattern', 'odd', 'pairs', 'order', 'sort', 'simon', 'missing', 'house', 'neighbors', 'signs', 'diff', 'puzzle', 'en_tap', 'en_count', 'note',
-  'sum3', 'gap', 'chain', 'exprs', 'story'];
+  'sum3', 'gap', 'chain', 'exprs', 'story', 'en_give', 'tell'];
 
 describe('tasks/index', () => {
   it('runs without a page', () => { expect(typeof document).toBe('undefined'); });
 
-  it('has a model for each of the twenty-four types', () => {
+  it('has a model for each of the twenty-six types', () => {
     expect(Object.keys(MODELS).sort()).toEqual([...TYPES].sort());
   });
 

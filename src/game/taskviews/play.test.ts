@@ -12,6 +12,9 @@ import type { Spoken } from '../../core/audio';
 import type { ScreenAsk, TaskType } from '../tasks/types';
 import { kindOf, picturesAt } from '../tasks/en_tap';
 import { choicesAt } from '../tasks/note';
+import { MOST, MOST_OF_ONE } from '../tasks/en_give';
+import { picturesAt as tellPictures } from '../tasks/tell';
+import { TELLS, type TellId } from '../../s2/tells';
 import { NOTES, PINK } from '../../s2/notes';
 import { NOTE_TEXTS, type NoteId } from '../../s2/strings-book';
 import type { WordId } from '../../s2/types';
@@ -342,6 +345,41 @@ const PLAY: Record<TaskType, (level: number, heard: Heard) => void | Promise<voi
     once(values, n, 'the right answer');
     must(heard.prompts[0] === 't_count', 'the question is the recorded one of "count"');
     must(Number(text(accepted(buttons))) === n, 'the accepted answer is not the number of things');
+  },
+  en_give(level, heard) {
+    // the ask as heard: "Give me…", then each part - a number, maybe a colour, the thing once - "and…" between
+    must(heard.prompts.length === 0 && heard.screens.length === 1 && heard.screens[0].key === 'q_en_give', 'the ask is on the screen only');
+    const clips = heard.screens[0].en.map((c) => c.replace(/^wb_(w|pl)_/, ''));
+    seen = `asked ${clips.join(' ')}`;
+    must(clips[0] === 'wb_give', 'the frame "Give me…"');
+    const NUMBERS = ['one', 'two', 'three', 'four', 'five'], COLOURS = ['red', 'yellow', 'pink', 'green', 'blue'];
+    const parts: { n: number; colour: string | null }[] = [];
+    let word = '';
+    for (const c of clips.slice(1)) {
+      if (NUMBERS.includes(c)) parts.push({ n: NUMBERS.indexOf(c) + 1, colour: null });
+      else if (COLOURS.includes(c)) parts[parts.length - 1].colour = c;
+      else if (c !== 'wb_and') word ||= c.replace(/s$/, '');
+    }
+    const items = all(stage(), '.give-row .give-it');
+    seen += `; ${items.map((e) => `${e.dataset.word}${e.dataset.colour ?? ''}`).join(' ')}`;
+    must(items.length <= MOST, `${items.length} things, at most ${MOST}`);
+    must(level > 2 || (parts.length === 1 && parts[0].n === 1), 'levels 1-2 ask one thing');
+    const fits = (e: HTMLElement, p: { colour: string | null }) => e.dataset.word === word && (p.colour === null || e.dataset.colour === p.colour);
+    for (const p of parts) {
+      const here = items.filter((e) => fits(e, p));
+      must(here.length > p.n && here.length <= MOST_OF_ONE, `${here.length} things fit an ask of ${p.n}`);
+      for (const e of here.slice(0, p.n)) tap(e);
+    }
+  },
+  tell(level, heard) {
+    const sign = stage().querySelector<HTMLElement>('.tell-sign')!, id = sign.dataset.tell as TellId, d = TELLS[id];
+    seen = `${id}; ${text(sign)}`;
+    must(d.level <= Math.max(1, level), `${id} is for level ${d.level}, asked on ${level}`);
+    must(text(stage().querySelector<HTMLElement>('.tell-read')!) === d.uk, 'the sign is not its Ukrainian text');
+    must(heard.prompts.length === 1 && heard.prompts[0] === 'q_tell' && heard.screens.length === 0, 'the cat asks it');
+    const pics = all(stage(), '.tell-pic');
+    must(pics.length === tellPictures(level), `${pics.length} pictures on level ${level}`);
+    must(text(accepted(pics)) === d.right, 'the accepted picture is not the one of the sign');
   },
   note(level, heard) {
     const paper = stage().querySelector<HTMLElement>('.note-paper')!, id = paper.dataset.note as NoteId, def = NOTES[id];

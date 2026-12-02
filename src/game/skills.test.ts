@@ -98,12 +98,15 @@ describe('the skills of the ladder (LEARN-03, R38)', () => {
       en_tap: 'en_words', en_count: 'en_words', note: 'read',
       // the tasks in breadth (LEARN-27): recorded to the skill that asked for them, these are their own
       sum3: 'add', gap: 'sub', chain: 'add', exprs: 'add', story: 'sub',
+      // the kinds of Season 2, step 3 (LEARN-34, LEARN-38): the second skill they note is not theirs (`alsoOf`)
+      en_give: 'en_phrases', tell: 'read',
     });
     for (const k of Object.values(SKILL)) expect(SKILLS).toContain(k);
     // every skill is trained by some kind of task (the composition of a number: the missing addend and the house), but
-    // two of the four of Season 2: their kinds come with the next parts of step 2 (E) and later; the English words have
-    // theirs (D1: "listen and touch", "how many" in English), reading the note (D2)
-    expect(SKILLS.filter((k) => !Object.values(SKILL).includes(k))).toEqual(SEASON2_SKILLS.filter((k) => k !== 'en_words' && k !== 'read'));
+    // reading English: its kinds come with the next part of step 3 ("the first letter", LEARN-35); the English words have
+    // theirs (D1: "listen and touch", "how many" in English), reading the note (D2) and the sign (LEARN-38), the English
+    // phrases "give me what I ask" (LEARN-34)
+    expect(SKILLS.filter((k) => !Object.values(SKILL).includes(k))).toEqual(SEASON2_SKILLS.filter((k) => k === 'en_read'));
   });
 });
 

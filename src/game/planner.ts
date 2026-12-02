@@ -76,6 +76,9 @@ export function sameness(s: TaskSpec): string {
     case 'chain': return `chain:${s.body.first}${s.body.addsFirst ? '+' : '-'}${s.body.second}${s.body.addsFirst ? '-' : '+'}${s.body.third}`;
     case 'exprs': return `exprs:${s.body.sides.map((x) => `${x.a}${x.sign}${x.b}`).join(',')}`;
     case 'story': return `story:${s.body.first}${s.body.addsFirst ? '+' : '-'}${s.body.second}${s.body.addsFirst ? '-' : '+'}${s.body.third}`;
+    // Season 2, step 3: what is asked is the task, wherever its things lie
+    case 'en_give': return `en_give:${s.body.parts.map((p) => `${p.n}${p.colour ?? ''}`).join('+')}${s.body.word}`;
+    case 'tell': return `tell:${s.body.id}`;
     // a type that is none of the above - a task of the pack of the logic tasks (LEARN-33): it is all it shows
     default: { const x = s as { type: string; body: unknown }; return `${x.type}:${JSON.stringify(x.body)}`; }
   }
@@ -156,6 +159,15 @@ export interface Planner {
   runTask(type: TaskType, level: number, hooks: TaskHooks, rng: Rng, asked?: boolean): Promise<TaskResult>;
 }
 
+/** The skill a task of two skills is noted for besides its own (its level never moved by it), or null. */
+export function alsoOf(spec: TaskSpec): SkillId | null {
+  switch (spec.type) {
+    case 'note': return spec.body.also ?? null;
+    case 'en_give': case 'tell': return spec.body.also;
+    default: return null;
+  }
+}
+
 export function createPlanner(save: Save): Planner {
   let last: string | null = null;                      // the task given just before (LEARN-13), for this session
   const given = new WeakMap<TaskSpec, number>();      // the number of the task each spec was given as
@@ -195,11 +207,13 @@ export function createPlanner(save: Save): Planner {
     // a word found in "listen and touch" lies in the book from now on, its button marked (part H); quiet: the cat praises
     // the answer at that moment, Isabella's "A new word!" would talk over it
     if (spec.type === 'en_tap' && res.solved) meetWord(save, spec.body.word, true);
-    // the nuts of note №8 are read and added (layout §4.2): its answer is noted for adding as well, the parents see it
-    // there; only reading moves its level (the caller records the task's skill, `read`)
-    if (spec.type === 'note' && spec.body.also && res.solved) {
+    // a task of two skills is noted for the second as well, the parents see it there; only the first moves its level (the
+    // caller records the task's skill): the nuts of note №8 read and added (layout §4.2), and of step 3 - the things given
+    // in English counted, the sign read to Pip a word of English
+    const also = alsoOf(spec);
+    if (also && res.solved) {
       const { ms } = answerOf(res);
-      noteAnswer(save, spec.body.also, { type: 'note', ok: res.wrong === 0 && res.helped !== true, ms });
+      noteAnswer(save, also, { type: spec.type, ok: res.wrong === 0 && res.helped !== true, ms });
     }
     if (!KEPT.includes(spec.type)) return;
     const list = save.hard.list, k = sameness(spec), at = given.get(spec) ?? save.hard.n - 1;

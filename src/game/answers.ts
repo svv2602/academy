@@ -29,6 +29,8 @@ export const SLOW_BOUND: Readonly<Record<string, number>> = {
   count: SHORT, add: SHORT, sub: SHORT, compare: SHORT, pattern: SHORT, odd: SHORT, missing: SHORT, neighbors: SHORT, signs: SHORT,
   en_tap: SHORT, en_count: SHORT,
   order: LONG, house: LONG, note: LONG, sum3: LONG, gap: LONG, chain: LONG, exprs: LONG, story: LONG,
+  // step 3 of Season 2: several things to give by number and colour (LEARN-34), a sign to read (LEARN-38)
+  en_give: LONG, tell: LONG,
   // the logic tasks of the pack (LEARN-33) with one answer to work out: a row of numbers, a row of figures, a table
   seq: LONG, rowfix: LONG, matrix: LONG,
 };
