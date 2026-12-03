@@ -145,8 +145,11 @@ export function showStepsInWorld(scene: THREE.Scene, spec: NeighborsSpec, at: St
   const hops = new Map<THREE.Mesh, { from: THREE.Vector3; to: THREE.Vector3; t: number }>();
   const rock = new Map<THREE.Mesh, number>();
   let counting: { t: number } | null = null, time = 0;
+  // the hint's last rung: the right mushroom glows on and off (it was given nothing to light, and the cat said
+  // «Подивись, що світиться» over a still row - 2026-12-04)
+  let pulsing: THREE.Mesh | null = null;
   const tapPoint = (m: THREE.Mesh) => m.position.clone().setY(m.position.y + TAP_UP);
-  const hint: ShownHint | null = hintOf(spec.hint, null, {
+  const hint: ShownHint | null = hintOf(spec.hint, () => { pulsing = right(); }, {
     countCells: () => { counting = { t: time }; },
   });
   const core = taskCore(o.scope, hooks, hint, () => {
@@ -163,7 +166,7 @@ export function showStepsInWorld(scene: THREE.Scene, spec: NeighborsSpec, at: St
     if (out === 'wrong') { rock.set(m, -1); void core.mistake(); return; }
     m.userData.placed = true;
     hops.set(m, { from: m.position.clone(), to: tops[gap].clone(), t: -1 });
-    counting = null;
+    counting = null; pulsing = null;
     hooks.good();
     core.solve(HOP * 1000 + 300);    // the mushroom lands on its step, then the task ends
   }
@@ -221,6 +224,7 @@ export function showStepsInWorld(scene: THREE.Scene, spec: NeighborsSpec, at: St
         if (i !== gap) m.emissiveIntensity = i === lit ? 0.7 : 0;
         else m.opacity = i === lit ? 0.9 : 0.45;
       });
+      for (const c of choices) (c.material as THREE.MeshStandardMaterial).emissiveIntensity = c === pulsing ? 0.6 + Math.sin(t * 6) * 0.3 : 0;
     },
   };
 }

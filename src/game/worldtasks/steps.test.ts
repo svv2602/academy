@@ -111,6 +111,29 @@ describe('the steps in the world', () => {
     await expect(w.done).resolves.toEqual({ solved: true, wrong: 2 });
   });
 
+  it('the third rung: the right mushroom glows on and off, no other one - what the cat says lights (LEARN-10)', async () => {
+    const spec = generateSteps(4, createRng('steps-third')), { hooks, heard } = listen();
+    const w = open(spec, hooks);
+    const glow = (n: number) => (w.choices.find((m) => m.userData.n === n)!.material as THREE.MeshStandardMaterial).emissiveIntensity;
+    const others = spec.body.options.filter((n) => n !== spec.body.answer);
+    for (let k = 0; k < 3; k++) {
+      w.update(100 + k);
+      expect(w.wrong()).toBe(true);
+      await vi.runAllTimersAsync();
+      w.update(100 + k + 0.5);
+      if (k < 2) expect(spec.body.options.map(glow), `rung ${k + 1}: no mushroom glows yet`).toEqual(spec.body.options.map(() => 0));
+    }
+    expect(heard.hints).toHaveLength(3);
+    const seen = [0, 0.13, 0.26, 0.39, 0.52].map((dt) => { w.update(110 + dt); return glow(spec.body.answer); });
+    expect(Math.min(...seen), 'the right one glows').toBeGreaterThan(0.25);
+    expect(Math.max(...seen) - Math.min(...seen), 'on and off').toBeGreaterThan(0.2);
+    for (const n of others) expect(glow(n), `${n} is not the answer`).toBe(0);
+    w.solve();
+    await vi.runAllTimersAsync();
+    for (let t = 0; t <= 1; t += 0.05) w.update(120 + t);
+    expect(glow(spec.body.answer), 'it stops glowing once in its place').toBe(0);
+  });
+
   it('closed: ends unsolved and leaves nothing in the scene; a world left in the middle does not end it', async () => {
     const scene = new THREE.Scene(), { hooks } = listen();
     const w = open(generateSteps(2, createRng('steps-close')), hooks, scene);
