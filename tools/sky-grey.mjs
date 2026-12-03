@@ -299,6 +299,24 @@ async function measure(browser, url, scale, out, q = 2, budget = false) {
     finale.push({ at: name, ...(await draw()) });
     await shot({ path: join(out, `${tag}-finale-${name}.png`) });
   }
+  // Pip, his grandpa and the airship on the castle island (WORLD-27, WORLD-28; a visit of PLAY-44 the same): the grandpa
+  // met, the map not whole, in memory only (the page is closed after it) - the world entered again to build them; the
+  // heaviest views of the tour, across the island and back
+  const withPip = [];
+  await page.evaluate(() => { const p = __game.save.pip; p.met = true; p.grandpa = { ...(p.grandpa ?? {}), met: true }; if (!p.pieces.length) p.pieces = [1]; });
+  for (const w of ['hub', SKY]) {
+    if ((await page.evaluate((w) => __game.travel(w), w)) !== true) throw new Error(`the change of world to "${w}" was refused`);
+    await page.waitForFunction((w) => { const x = __game; if (x.story?.active) x.story.skip?.(); if (x.flyoverPlayer?.active) x.flyoverPlayer.skip();
+      return x.world === w && !x.transitioning && !x.story?.active && !x.flyoverPlayer?.active && !x.busy; }, w, { timeout: 180000, polling: 300 }); /* clock: ceiling */
+  }
+  await page.waitForFunction(() => { const p = __game.pip?.(), gp = __game.grandpa?.(); return p?.shown && gp?.shown && gp.airship; }, null, { timeout: 180000, polling: 300 }); /* clock: ceiling */
+  await page.evaluate(() => { __game.skyBridge.build(); for (const s of ['#debug', '#fps', '.debug', '#bubble']) document.querySelectorAll(s).forEach((e) => (e.style.visibility = 'hidden')); });
+  for (const [a, b] of [['mills', 'castle'], ['castle', 'mills']]) {
+    const line = pathBetween(map.paths, map.zones, a, b);
+    await stand(map.zones[a], line[1]); await settle(1.2);
+    withPip.push({ point: `${a} -> ${b} with Pip, his grandpa and the airship`, ...(await draw()) });
+    await shot({ path: join(out, `${tag}-pip-from-${a}-to-${b}.png`) });
+  }
   await ctx.close();
   const total = { metres: +legs.reduce((n, l) => n + l.metres, 0).toFixed(0), byLength: +legs.reduce((n, l) => n + l.byLength, 0).toFixed(0), walked: +legs.reduce((n, l) => n + l.walked, 0).toFixed(0) };
   const routeTime = routeSeconds(map.route, legs);
@@ -314,13 +332,14 @@ async function measure(browser, url, scale, out, q = 2, budget = false) {
   for (const v of views) console.log(`[grey]   from ${v.from} the landmark of ${v.to} (${v.metres} m): ${v.seen ? 'seen' : `NOT seen - the rays meet ${v.met.join(', ')}`} (${v.rays} rays, the haze ${Math.round(v.fog * 100)} %), ${v.calls} calls, ${Math.round(v.tris / 1000)}k`);
   console.log(`[grey]   the tour: ${tour.map((t) => `${t.calls}/${Math.round(t.tris / 1000)}k`).join(', ')}; the most triangles: ${heaviest.at}, ${heaviest.calls} calls, ${Math.round(heaviest.tris / 1000)}k; the most calls: ${mostCalls.at}, ${mostCalls.calls}`);
   console.log(`[grey]   after the finale: ${finale.map((f) => `${f.at} ${f.calls}/${Math.round(f.tris / 1000)}k`).join(', ')}`);
-  // the flight's frame counts with the tour's: points of the world seen from above
-  const over = q === 2 ? overBudget(views, [...tour, ...flight.draws.map((d) => ({ ...d, point: `the flight at ${d.at * 100} %` }))]) : [];
+  console.log(`[grey]   with Pip, his grandpa and the airship: ${withPip.map((p) => `${p.point.split(' with')[0]} ${p.calls}/${Math.round(p.tris / 1000)}k`).join(', ')}`);
+  // the flight's frame counts with the tour's: points of the world seen from above; Pip's with them
+  const over = q === 2 ? overBudget(views, [...tour, ...flight.draws.map((d) => ({ ...d, point: `the flight at ${d.at * 100} %` })), ...withPip]) : [];
   if (q === 2) console.log(`[grey]   the budget (q2, ${BUDGET.tris / 1000}k triangles, ${BUDGET.calls} calls): ${over.length ? `OVER at ${over.map((p) => `${p.at} (${p.calls} calls, ${Math.round(p.tris / 1000)}k)`).join('; ')}` : 'every point within it'}`);
   const notReached = legs.filter((l) => !l.reached);
   // its time is not measured in --budget (the ship is put along its way)
   const flightOff = !flight.far || (!budget && (flight.seconds < 20 || flight.seconds > 40));
-  return { scale, speed, legs, route: map.route, routeSeconds: +routeTime.toFixed(0), total, views, tour, finale, flight, heaviest, mostCalls, over, failed: over.length > 0 || notReached.length > 0 || flightOff };
+  return { scale, speed, legs, route: map.route, routeSeconds: +routeTime.toFixed(0), total, views, tour, finale, withPip, flight, heaviest, mostCalls, over, failed: over.length > 0 || notReached.length > 0 || flightOff };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
