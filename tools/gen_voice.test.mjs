@@ -1043,6 +1043,11 @@ describe('recorded clips', () => {
       date: '2026-12-02', word: '«по клипам кота - годится»', why: 'the English "Ahoy" heard back in Cyrillic ("Ахой"), 0.84',
       text: '«Ahoy» — так вітаються моряки.',
     },
+    // a line of a next world: by its name in voice/qa.json (`<world>/<key>`)
+    'sky/chirika_letter_done@Leda': {
+      date: '2026-12-03', word: '«клипы 1, 2, 3 - годятся»', why: 'Chirika\'s quick childlike voice heard back as Belarusian-like words ("Поліз дійсов, бацюш прапарец"), 0.75',
+      text: 'Лист дійшов! Бачиш прапорець? Дякую!',
+    },
   };
 
   it('every clip was heard back as its text (voice/qa.json has no score below 0.85), but those the customer took by ear', () => {
@@ -1053,9 +1058,10 @@ describe('recorded clips', () => {
 
   it('a clip taken by ear is that very clip: its line, its text unchanged, its record and its file', () => {
     for (const [key, a] of Object.entries(ACCEPTED_BY_EAR)) {
-      expect(phrases[key]?.[0], `${key}: no such line, or its text changed since the customer heard it - record it again`).toBe(a.text);
+      const line = Object.keys(phrases).find((k) => nameOf(k) === key);
+      expect(line && phrases[line][0], `${key}: no such line, or its text changed since the customer heard it - record it again`).toBe(a.text);
       expect(qa[key]?.text, `${key}: its clip was recorded from another text`).toBe(a.text);
-      expect(existsSync(join(root, 'public/voice', `${key}.mp3`)), `${key}: no clip`).toBe(true);
+      expect(!!line && hasClip(line), `${key}: no clip`).toBe(true);
       expect(a.date && a.word && a.why, `${key}: the day, the customer's word and why`).toBeTruthy();
     }
   });
