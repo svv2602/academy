@@ -90,6 +90,20 @@ export const GREY_BUILD = { chain: 5, part: 2, flyover: 1, finale: 1, secret: 0,
  */
 export const MIN_TAP_PX = 48;
 
+/**
+ * What a rung of the hint lights (LEARN-10), by the door's targets `all` - [{ right, lit }]: on rung 1 nothing (the way,
+ * not the answer), on rung 3 something and only right things (the answer); rung 2 shows the solution its own way. A kind
+ * that does not say what it lights (`lit` null) is a problem on every rung.
+ */
+export function litProblems(all, rung) {
+  if (all.some((t) => t.lit === null || t.lit === undefined)) return ['the kind does not say what its hint lights (lit of its targets)'];
+  const lit = all.filter((t) => t.lit);
+  if (rung === 1 && lit.length) return [`the first rung lights ${lit.length} thing(s) to tap - it gives the answer away`];
+  if (rung === 3 && !lit.length) return ['the third rung lights nothing to tap - the cat says "what glows" over a still task'];
+  if (rung === 3 && lit.some((t) => !t.right)) return ['the third rung lights a wrong thing'];
+  return [];
+}
+
 /** The things of a task in the world smaller on the screen than a finger: `seen` - [{ px, right }] (the diameter in px). */
 export function tapSizeProblems(seen) {
   return seen.filter((t) => t.px !== null && t.px < MIN_TAP_PX).map((t) => `a ${t.right ? 'right' : 'wrong'} thing ${Math.round(t.px)} px across, under ${MIN_TAP_PX}`);
@@ -1009,6 +1023,8 @@ export async function playWorld(h, o = {}) {
             synth: window.__game.voice.synth.slice(was.synth), line: window.__game.line, muted: window.__game.save.vol.voice === 0,
           }), v0);
           bad(n === 1 ? 'b) a wrong move' : `b) wrong move ${n}`, wrongProblems(await worldState(), voice, n));
+          // what the rung lights (LEARN-10, `lit` of the door's targets): nothing after the first, only right things after the third
+          bad(`b) the rung ${rung}`, litProblems((await g(() => window.__game.worldTask.targets()))?.all ?? [], rung));
           await shot(`world-task-${first.kind}-hint${n}`);
         }
         if (mistakes > 1) console.log(`world task: ${first.kind}: ${mistakes} wrong moves, each back to waiting on its rung (${Array.from({ length: mistakes }, (_, i) => Math.min(i + 1, 3)).join(', ')}) with its clips`);

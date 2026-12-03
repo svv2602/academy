@@ -114,7 +114,7 @@ export function createFreeScales(host: FreeScalesHost, scope: WorldScope): FreeS
         toggle(best);
         return true;
       },
-      targets: () => (alive ? today.packets.map((_, i) => ({ ...drawing.choice(i), right: false })) : []),
+      targets: () => (alive ? today.packets.map((_, i) => ({ ...drawing.choice(i), right: false, lit: false })) : []),
       // the walkthrough's door: puts the packets of the next way not found yet (nothing is wrong here)
       solve: () => {
         const next = freeWays(today).find((w) => !found.includes(w.way)) ?? freeWays(today)[0];

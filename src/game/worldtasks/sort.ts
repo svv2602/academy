@@ -146,7 +146,7 @@ export function showSortInWorld(scene: THREE.Scene, spec: SortSpec, at: SortPlac
     close: () => core.close(),
     state: () => ({ kind: 'sort', phase: core.phase, wrongs: core.wrongs, moves: st.pos, rung: core.rung, progress: [] }),
     reach: o.reach,
-    targets: () => (core.alive ? pedestals.map((p) => ({ pos: p.position.clone().setY(p.position.y + TOP), right: p.userData.color === queue[st.pos], r: PEDESTAL_R })) : []),
+    targets: () => (core.alive ? pedestals.map((p) => ({ pos: p.position.clone().setY(p.position.y + TOP), right: p.userData.color === queue[st.pos], r: PEDESTAL_R, lit: p === pulse })) : []),
     progress: () => [],
     resume: () => {},
     update: (time) => {

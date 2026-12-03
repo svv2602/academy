@@ -255,7 +255,7 @@ export function showLockInWorld(scene: THREE.Scene, spec: LockSpec, at: LockPlac
     close: () => core.close(),
     state: () => ({ kind: 'lock', phase: core.phase, wrongs: core.wrongs, moves: laid().length, rung: core.rung, progress: [] }),
     reach: o.reach,
-    targets: () => (core.alive ? left().map((m) => ({ pos: tapPoint(m), right: isRight(m), r: Math.max(SHELL, LABEL / 2) })) : []),
+    targets: () => (core.alive ? left().map((m) => ({ pos: tapPoint(m), right: isRight(m), r: Math.max(SHELL, LABEL / 2), lit: m === pulse })) : []),
     progress: () => [],
     resume: () => {},
     update: (t) => {

@@ -198,7 +198,7 @@ export function showStepsInWorld(scene: THREE.Scene, spec: NeighborsSpec, at: St
     state: () => ({ kind: 'steps', phase: core.phase, wrongs: core.wrongs, moves: right().userData.placed ? 1 : 0, rung: core.rung, progress: [] }),
     reach: o.reach,
     // a mushroom with its number over it: as big as the larger of the two
-    targets: () => (core.alive ? choices.filter((m) => !m.userData.placed).map((m) => ({ pos: tapPoint(m), right: m.userData.n === answer, r: Math.max(SHROOM, LABEL / 2) })) : []),
+    targets: () => (core.alive ? choices.filter((m) => !m.userData.placed).map((m) => ({ pos: tapPoint(m), right: m.userData.n === answer, r: Math.max(SHROOM, LABEL / 2), lit: m === pulsing })) : []),
     progress: () => [],
     resume: () => {},
     update: (t) => {

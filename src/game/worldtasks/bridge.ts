@@ -270,11 +270,14 @@ export function showBridgeInWorld(spec: BridgeSpec, view: BridgeView, hooks: Pic
   hooks.prompt(spec.prompt);
   // the lit answer: the first tile still floating that keeps the rule
   const next = () => board.floating().find((i) => keeps(spec.body.rule, spec.body.tiles[i])) ?? null;
-  const hint: ShownHint | null = hintOf(spec.hint, () => view.glow(next()), {
+  // the tile the hint lights (its last rung), for the walkthrough's door: null - none
+  let lit: number | null = null;
+  const glow = (i: number | null) => { lit = i; view.glow(i); };
+  const hint: ShownHint | null = hintOf(spec.hint, () => glow(next()), {
     frameAlike: () => view.outline(true),
     tryBaskets: () => view.dim(true),
   });
-  const core = taskCore(o.scope, hooks, hint, () => { view.glow(null); view.outline(false); view.dim(false); });
+  const core = taskCore(o.scope, hooks, hint, () => { glow(null); view.outline(false); view.dim(false); });
   const done: Promise<TaskResult> = core.done.then((r) => ({ ...r, wrong: r.wrong + before }));
 
   function tapTile(i: number) {
@@ -287,7 +290,7 @@ export function showBridgeInWorld(spec: BridgeSpec, view: BridgeView, hooks: Pic
       o.keep(board.placed(), before + core.wrongs);
       return;
     }
-    view.glow(null);
+    glow(null);
     view.rise(i, board.slotOf(i));
     hooks.good();
     o.keep(board.placed(), before + core.wrongs);
@@ -329,7 +332,7 @@ export function showBridgeInWorld(spec: BridgeSpec, view: BridgeView, hooks: Pic
     close: () => core.close(),
     state: () => ({ kind: 'bridge', phase: core.phase, wrongs: core.wrongs, moves: board.placed().length, rung: core.rung, progress: board.placed() }),
     reach: o.reach,
-    targets: () => (core.alive ? board.floating().map((i) => ({ ...view.tile(i), right: keeps(spec.body.rule, spec.body.tiles[i]) })) : []),
+    targets: () => (core.alive ? board.floating().map((i) => ({ ...view.tile(i), right: keeps(spec.body.rule, spec.body.tiles[i]), lit: i === lit })) : []),
     progress: () => board.placed(),
     // the middle is given at the opening (`kept`): the board is made of it
     resume: () => {},

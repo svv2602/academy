@@ -165,7 +165,7 @@ export function showHalfInWorld(scene: THREE.Scene, spec: HalfSpec, at: HalfPlac
       return true;
     },
     reach: o.reach,
-    targets: () => (core.alive && !flying ? valves.map((v) => ({ pos: middle(v), right: v === right, r: R / 2 })) : []),
+    targets: () => (core.alive && !flying ? valves.map((v) => ({ pos: middle(v), right: v === right, r: R / 2, lit: v === pulse })) : []),
     solve: () => pick(right),
     wrong: () => {
       const v = valves.find((x) => x !== right);

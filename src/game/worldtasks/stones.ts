@@ -209,7 +209,7 @@ export function showStonesInWorld(scene: THREE.Scene, spec: OrderSpec, at: Stone
     close: () => core.close(),
     state: () => ({ kind: 'stones', phase: core.phase, wrongs: core.wrongs, moves: st.next, rung: core.rung, progress: [] }),
     reach: o.reach,
-    targets: () => (core.alive ? left().map((s) => ({ pos: tapPoint(s), right: s.userData.n === order.solution(spec, st)[0], r: STONE_R })) : []),
+    targets: () => (core.alive ? left().map((s) => ({ pos: tapPoint(s), right: s.userData.n === order.solution(spec, st)[0], r: STONE_R, lit: s === pulse })) : []),
     progress: () => [],
     resume: () => {},
     update: (t) => {

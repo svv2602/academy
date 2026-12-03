@@ -140,7 +140,7 @@ function choiceShow(scene: THREE.Scene, group: THREE.Group, kind: string, at: Cl
     close: () => core.close(),
     state: () => ({ kind, phase: core.phase, wrongs: core.wrongs, moves: placed ? 1 : 0, rung: core.rung, progress: [], ...(o.stage ? { stage: o.stage } : {}) }),
     reach: o.reach,
-    targets: () => (core.alive && !placed ? choices.map((c) => ({ pos: tapPoint(c), right: c.userData.v === answer, r: Math.max(GEAR_R, LABEL / 2) })) : []),
+    targets: () => (core.alive && !placed ? choices.map((c) => ({ pos: tapPoint(c), right: c.userData.v === answer, r: Math.max(GEAR_R, LABEL / 2), lit: c === pulsing })) : []),
     progress: () => [],
     resume: () => {},
     update: (t) => {

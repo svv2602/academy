@@ -208,10 +208,13 @@ export function showHouseInWorld(spec: HouseSpec, view: HouseView, hooks: Pick<T
   hooks.prompt(spec.prompt);
   // The hint for the piece that came back (or the first one lying, when the child put a piece of the hint in meanwhile).
   const hinted = () => (last !== null && board.loose().includes(last) ? last : board.loose()[0] ?? null);
-  const hint: ShownHint | null = hintOf(spec.hint, () => { const i = hinted(); view.glow(i, i === null ? null : board.placeOf(i)); }, {
-    pulseNext: () => { const i = hinted(); view.glow(null, i === null ? null : board.placeOf(i)); },
+  // the piece and the place the hint lights, for the walkthrough's door: null - none
+  let litPiece: number | null = null, litPlace: number | null = null;
+  const glow = (i: number | null, k: number | null) => { litPiece = i; litPlace = k; view.glow(i, k); };
+  const hint: ShownHint | null = hintOf(spec.hint, () => { const i = hinted(); glow(i, i === null ? null : board.placeOf(i)); }, {
+    pulseNext: () => { const i = hinted(); glow(null, i === null ? null : board.placeOf(i)); },
   });
-  const core = taskCore(o.scope, hooks, hint, () => { view.picked(null); view.glow(null, null); });
+  const core = taskCore(o.scope, hooks, hint, () => { view.picked(null); glow(null, null); });
 
   function tapPiece(i: number) {
     if (!core.alive || !board.pick(i)) return;
@@ -224,7 +227,7 @@ export function showHouseInWorld(spec: HouseSpec, view: HouseView, hooks: Pick<T
     if (out === 'none' || i === null) return;
     view.picked(null);
     if (out === 'wrong') { last = i; view.back(i, k); void core.mistake(); return; }
-    view.glow(null, null);
+    glow(null, null);
     view.fit(i, k);
     hooks.good();
     o.keep(board.placed());
@@ -273,8 +276,8 @@ export function showHouseInWorld(spec: HouseSpec, view: HouseView, hooks: Pick<T
     targets: () => {
       if (!core.alive) return [];
       const i = board.picked;
-      if (i === null) return board.loose().map((n) => ({ ...view.piece(n), right: true }));
-      return board.empty().map((k) => ({ ...view.place(k), right: k === board.placeOf(i) }));
+      if (i === null) return board.loose().map((n) => ({ ...view.piece(n), right: true, lit: n === litPiece }));
+      return board.empty().map((k) => ({ ...view.place(k), right: k === board.placeOf(i), lit: k === litPlace }));
     },
     progress: () => board.placed(),
     // the middle is given at the opening (`kept`): the board is made of it

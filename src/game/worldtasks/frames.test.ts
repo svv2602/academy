@@ -51,7 +51,7 @@ const HALF_LINES = { prompt: 'x', way: 'x', together: 'x' } as unknown as { prom
 /** What the frame reads of a show, and its things to tap. */
 interface Framed {
   center: THREE.Vector3; facing: number; extent: { side: number; depth: number };
-  targets(): { pos: THREE.Vector3; r?: number | null }[];
+  targets(): { pos: THREE.Vector3; r?: number | null; lit?: boolean }[];
   /** What is shown and not tapped (the gears' row on the axle): seen, MIN_SHOWN_PX at least. */
   shown?: () => { pos: THREE.Vector3; r: number }[];
 }
@@ -136,5 +136,11 @@ describe('every task in the world in its frame, in the four sizes', () => {
       }
     }
     expect(bad).toEqual([]);
+  });
+
+  it('each thing to tap says whether the hint lights it (lit, LEARN-10): the walkthrough checks the rungs by it', () => {
+    const none: string[] = [];
+    for (const [kind, build] of Object.entries(KINDS)) for (const t of build(3, false).targets()) if (typeof t.lit !== 'boolean') { none.push(kind); break; }
+    expect(none).toEqual([]);
   });
 });

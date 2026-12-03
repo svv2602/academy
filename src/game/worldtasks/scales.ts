@@ -192,7 +192,9 @@ export function showScalesInWorld(spec: ScalesSpec, view: ScalesView, hooks: Pic
   const { body } = spec;
   const rest = angleOf(body, null);
   hooks.prompt(spec.prompt);
-  const hint: ShownHint | null = hintOf(spec.hint, () => view.glow(body.answer), {
+  // the weight the hint lights (its last rung), for the walkthrough's door: null - none
+  let lit: number | null = null;
+  const hint: ShownHint | null = hintOf(spec.hint, () => { lit = body.answer; view.glow(body.answer); }, {
     showNumbers: () => view.dots(true),
     pairUp: () => view.dots(true),
   });
@@ -203,7 +205,7 @@ export function showScalesInWorld(spec: ScalesSpec, view: ScalesView, hooks: Pic
     if (!core.alive || !Number.isInteger(i) || i < 0 || i >= body.choices.length) return;
     if (!balances(body, body.choices[i])) { view.back(i, angleOf(body, i), rest); void core.mistake(); return; }
     solved = true;
-    view.dots(false); view.glow(null);
+    view.dots(false); view.glow(null); lit = null;
     view.put(i, angleOf(body, i));
     hooks.good();
     core.solve(SETTLE * 1000 + 300);       // the weight lands and the beam settles level (or to the bigger side), then it ends
@@ -230,7 +232,7 @@ export function showScalesInWorld(spec: ScalesSpec, view: ScalesView, hooks: Pic
     close: () => core.close(),
     state: () => ({ kind: 'scales', phase: core.phase, wrongs: core.wrongs, moves: solved ? 1 : 0, rung: core.rung, progress: [] }),
     reach: o.reach,
-    targets: () => (core.alive ? body.choices.map((_, i) => ({ ...view.choice(i), right: i === body.answer })) : []),
+    targets: () => (core.alive ? body.choices.map((_, i) => ({ ...view.choice(i), right: i === body.answer, lit: i === lit })) : []),
     progress: () => [],
     resume: () => {},
     update: () => {},

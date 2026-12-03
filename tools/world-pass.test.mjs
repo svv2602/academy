@@ -12,7 +12,7 @@ import {
   PART_MAGIC,
   ALL_KINDS, HOWS, ITEM_KINDS, OPTIONAL_KINDS, MAY_DROP, ONE_OF_EACH, OPENS, PLAYS, STARTS, STEP_STARS, TRIES, WORLD_TASK_STEPS, bookProblems, closeProblems, descriptionProblems, heldBack, itemName, laterBy, laterLine, markOf,
   GREY_BUILD, MIN_TAP_PX, tapSizeProblems, blockerProblems, SEEN_WHOLE, marksProblems, nextItem, nextStep, openProblems, planFor, planLine, playWorld, readNeed, reloadProblems, reportProblems, restartProblems, solveProblems, stageProblems, startProblems,
-  unmetWorldSteps, voiceProblems, travelProblems, TRAVEL_ROUNDS, worldStepOf, wrongProblems, halfProblems, recordedSkill,
+  unmetWorldSteps, voiceProblems, travelProblems, TRAVEL_ROUNDS, worldStepOf, wrongProblems, halfProblems, recordedSkill, litProblems,
 } from './world-pass.mjs';
 import { CLOCK_REASONS } from './clock-waits.mjs';
 import { gameWaits } from './game-wait.mjs';
@@ -588,6 +588,12 @@ function standIn(o = {}) {
       get state() { return wt && { kind: wt.kind, phase: wt.phase, wrongs: wt.wrongs, moves: wt.progress.length, rung: wt.rung, progress: [...wt.progress] }; },
       /** The wrong moves the kind asks the walkthrough for (`d.mistakes`); absent - the door says none, and the pass makes three (LEARN-10). */
       get mistakes() { return wt?.d.mistakes; },
+      /** The things to tap and what the hint lights (`lit`, LEARN-10): the right one on the third rung (`fault.litEarly` - from the first, `fault.litNone` - never). */
+      targets() {
+        if (!wt) return null;
+        const on = fault.litNone ? false : fault.litEarly ? wt.rung >= 1 : wt.rung >= 3;
+        return { reach: 60, all: [{ pos: [0, 0, 0], right: true, r: null, lit: on }, { pos: [1, 0, 0], right: false, r: null, lit: false }] };
+      },
       /** A kind that keeps its middle (`d.middle`): one right move, kept in the world's part at once (unless the fault says otherwise). */
       half() {
         if (!wt || !wt.d.middle) return 0;
@@ -862,6 +868,20 @@ describe('the pass of a world by its description, on a stand-in page (ARCH-16)',
   it('three wrong moves asked for, the hint stuck on its first rung: it fails at the second, with its number', async () => {
     const r = await pass({ defs: hare({ mistakes: 3 }), fault: { stuckRung: true } });
     expect(r.thrown).toContain('step 1, the task in the world "tally": b) the course of the wrong move 2 did not come back to input on rung 2');
+  });
+
+  it('what a rung lights (LEARN-10): nothing on the first, only right things on the third - else it fails, naming the rung', async () => {
+    expect(litProblems([{ right: true, lit: false }, { right: false, lit: false }], 1)).toEqual([]);
+    expect(litProblems([{ right: true, lit: true }, { right: false, lit: false }], 3)).toEqual([]);
+    expect(litProblems([{ right: true, lit: true }], 1)[0]).toMatch(/first rung lights 1 thing/);
+    expect(litProblems([{ right: true, lit: false }], 3)[0]).toMatch(/third rung lights nothing/);
+    expect(litProblems([{ right: false, lit: true }, { right: true, lit: true }], 3)[0]).toMatch(/lights a wrong thing/);
+    expect(litProblems([{ right: true, lit: null }], 2)[0]).toMatch(/does not say what its hint lights/);
+    expect(litProblems([{ right: true, lit: true }], 2), 'the second rung shows the solution its own way').toEqual([]);
+    const early = await pass({ defs: hare(), fault: { litEarly: true } });
+    expect(early.thrown).toMatch(/b\) the rung 1: the first rung lights 1 thing/);
+    const none = await pass({ defs: hare(), fault: { litNone: true } });
+    expect(none.thrown).toMatch(/b\) the rung 3: the third rung lights nothing/);
   });
 
   it('a task in the world on a step the description does not declare fails with the id of the chain', async () => {

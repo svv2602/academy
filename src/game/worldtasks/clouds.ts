@@ -244,7 +244,7 @@ export function showCloudsInWorld(scene: THREE.Scene, spec: CloudsSpec, at: Clou
     state: () => ({ kind: 'clouds', phase: core.phase, wrongs: core.wrongs, moves: k, rung: core.rung, progress: [] }),
     reach: o.reach,
     // a cloud with its number on it: as big as the larger of the two
-    targets: () => (core.alive && !busy() ? row.map((m) => ({ pos: tapPoint(m), right: m.userData.n === cur().body.answer, r: Math.max(CLOUD, LABEL / 2) })) : []),
+    targets: () => (core.alive && !busy() ? row.map((m) => ({ pos: tapPoint(m), right: m.userData.n === cur().body.answer, r: Math.max(CLOUD, LABEL / 2), lit: m === pulsing })) : []),
     progress: () => [],
     resume: () => {},
     update: (t) => {

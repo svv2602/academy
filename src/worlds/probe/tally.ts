@@ -102,7 +102,7 @@ export function showTallyInWorld(scene: THREE.Scene, at: TallyPlace, hooks: Pick
       return true;
     },
     reach: o.reach,
-    targets: () => (core.alive ? columns.map((c, i) => ({ pos: tapPoint(c), right: i === answer })) : []),
+    targets: () => (core.alive ? columns.map((c, i) => ({ pos: tapPoint(c), right: i === answer, lit: pulse && i === answer })) : []),
     solve: () => pick(answer),
     wrong: () => {
       if (!core.alive) return false;

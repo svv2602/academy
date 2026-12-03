@@ -74,9 +74,11 @@ export interface WorldTaskShow {
   /**
    * The things a tap can take now, where a tap is measured from, and whether taking it is the right move; `r` - how big
    * the thing is around that point (m, its number included), where a kind gives it: the walkthrough checks it is not
-   * smaller than a finger on the screen (tools/world-pass.mjs MIN_TAP_PX).
+   * smaller than a finger on the screen (tools/world-pass.mjs MIN_TAP_PX). `lit` - the hint lights it now (its last
+   * rung, LEARN-10): the walkthrough checks that after the first mistake nothing is lit and after the third only right
+   * things are (src/game/worldtasks/frames.test.ts holds every kind to give it).
    */
-  targets(): { pos: THREE.Vector3; right: boolean; r?: number }[];
+  targets(): { pos: THREE.Vector3; right: boolean; r?: number; lit?: boolean }[];
   /** Solves the task through the same handler a tap goes through. */
   solve(): void;
   /** Makes one wrong move through the same handler a tap goes through; false when no wrong move is possible now. */
@@ -211,6 +213,6 @@ export function worldTaskDoor(g: object) {
     /** Where the open task stands; null - none is open. */
     get state(): WorldTaskState | null { return cur()?.state() ?? null; },
     /** What a real tap on the screen can take now (the walkthrough projects them): [x, y, z], right or not, its size (m) if the kind gives it; the reach in px. */
-    targets: () => { const s = cur(); return s ? { reach: s.reach, all: s.targets().map((t) => ({ pos: t.pos.toArray(), right: t.right, r: t.r ?? null })) } : null; },
+    targets: () => { const s = cur(); return s ? { reach: s.reach, all: s.targets().map((t) => ({ pos: t.pos.toArray(), right: t.right, r: t.r ?? null, lit: t.lit ?? null })) } : null; },
   };
 }
