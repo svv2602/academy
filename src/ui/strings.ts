@@ -243,6 +243,10 @@ const S = sameKeys({
     book_collect_t: 'Колекції', book_collect: 'Колекції цього світу: {n} з {of}', book_collect_none: 'У цьому світі колекцій немає.',
     // the second page of the tab of the collections: the recipes of the cauldron, brewed in colour (the customer's word of 2026-11-28)
     book_recipes_t: 'Рецепти', book_recipes: 'Зварено зілля: {n} з {of}', book_promise: 'Обіцянка: {who} чекає',
+    // the second page of the shelf (PLAY-54, src/game/changes.ts): what she changed in the worlds - a caption a thing, chg_<key>_<value>
+    chg_title: 'Що змінилось у світах', chg_count: 'Змін у світах: {n}', chg_none: 'Тут з\'явиться те, що ти змінила у світах.',
+    chg_burrow_lit: 'Нора під деревом Мудрени світиться', chg_sign_star: 'Вивіска із зірочкою на будиночку Імбиря',
+    chg_sign_heart: 'Вивіска із сердечком на будиночку Імбиря',
     potion_give: 'Віддати',
     // the garden by the Tree (part C3): the count of a ripe bed she stands by, a picture with its count - no task
     garden_count: '{fruit} На кущі {of}, зібрала {n} — ще {left}',
@@ -479,6 +483,9 @@ const S = sameKeys({
     collect_all: 'И последняя находка! Все коллекции мира собраны!',
     book_collect_t: 'Коллекции', book_collect: 'Коллекции этого мира: {n} из {of}', book_collect_none: 'В этом мире коллекций нет.',
     book_recipes_t: 'Рецепты', book_recipes: 'Сварено зелий: {n} из {of}', book_promise: 'Обещание: {who} ждёт',
+    chg_title: 'Что изменилось в мирах', chg_count: 'Изменений в мирах: {n}', chg_none: 'Здесь появится то, что ты изменила в мирах.',
+    chg_burrow_lit: 'Нора под деревом Мудрены светится', chg_sign_star: 'Вывеска со звёздочкой на домике Имбиря',
+    chg_sign_heart: 'Вывеска с сердечком на домике Имбиря',
     potion_give: 'Отдать',
     garden_count: '{fruit} На кусте {of}, собрала {n} — ещё {left}',
     book_pic_t: 'Картинки', book_pic: 'Кусочки картинки: {n} из {of}', book_pic_done: 'Картинка собрана! Коснись, чтобы она ожила.',

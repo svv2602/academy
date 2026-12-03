@@ -29,6 +29,8 @@ import { heroCloseup } from './shop';
 import { say } from '../core/audio';
 import { t, tf, voiceText, type Key, type SpokenKey } from './strings';
 import { pipOpen, renderMap, renderNotes, renderWords, wordbookState, wordbookView, wordsLeft, wordsOpened } from './wordbook';
+import { changedCount, changesOf, type Change } from '../game/changes';
+import { dayKey } from '../game/playtime';
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 
@@ -179,6 +181,70 @@ function renderShelf(save: Save, world: WorldEntry | null) {
   const e = w && save.worlds[w.id] !== undefined ? exploreOf(save, w) : null;
   const explored = e && e.of > 0 ? `<span class="explored">${t('book_explored')} ${exploreDots(e, gatesArch(w!) && save.freeArches !== true)}</span>` : '';
   $('shelfSay').innerHTML = `<b>${t(p.art)}</b> · ${text(p, states[pickedPlace])}${explored}`;
+}
+
+/**
+ * The pages of the shelf's tab (PLAY-54): the shelf, and «Що змінилось у світах» - what she changed in the worlds and
+ * they keep (src/game/changes.ts), two buttons by the page as the collections' (a page and not an eighth tab: seven fill
+ * the row of a small phone). The second is there once a world of its list is open; the book opens on the shelf.
+ */
+let shelfPage: 'shelf' | 'changes' = 'shelf';
+let pickedChange: string | null = null;
+/** The things new today the page has been opened with since the page was loaded: its button glows until then. */
+let freshSeen = '';
+/** What the walkthrough reads of the shelf's pages (?debug). */
+export const shelfPages = { page: () => shelfPage };
+
+/** The worlds in the order of the shelf's places (the page's order), and the picture of a world's place (its badge). */
+const shelfOrder = () => SHELF.map((p, i) => shelfWorld(p, i)).filter((w): w is string => w !== null);
+const worldIcon = (world: string) => SHELF.find((p, i) => shelfWorld(p, i) === world)?.icon ?? '🌍';
+const changeId = (c: Change) => `${c.world}/${c.key}`;
+const caption = (c: Change) => tf(c.caption, { n: c.n });
+
+function renderShelfPages(save: Save) {
+  const tiles = changesOf(save, dayKey(new Date()), shelfOrder()), box = $('shelfPages');
+  box.innerHTML = '';
+  if (!tiles.length) shelfPage = 'shelf';
+  const fresh = tiles.filter((c) => c.fresh).map(changeId).join(' ');
+  if (shelfPage === 'changes') freshSeen = fresh;
+  if (tiles.length) {
+    for (const [id, icon, label] of [['shelf', '🏆', t('shelf_title')], ['changes', '🌱', t('chg_title')]] as const) {
+      const b = button((id === shelfPage ? 'sel' : '') + (id === 'changes' && fresh && fresh !== freshSeen ? ' fresh' : ''), icon,
+        () => { shelfPage = id; pickedChange = null; renderProfile(save); });
+      b.dataset.page = id; b.setAttribute('aria-label', label); b.title = label;
+      box.appendChild(b);
+    }
+  }
+  $('bookShelf').dataset.page = shelfPage;
+  if (shelfPage === 'changes') renderChanges(tiles);
+}
+
+/**
+ * «Що змінилось у світах»: a tile a thing - in colour with its world's badge once changed (✨ the day it changed), a
+ * silhouette until then; a tap on a changed one tells it in the line under them, which counts them otherwise.
+ */
+function renderChanges(tiles: readonly Change[]) {
+  const box = $('changes');
+  box.innerHTML = '';
+  for (const c of tiles) {
+    const id = changeId(c), badge = `<span class="wb">${worldIcon(c.world)}</span>`;
+    let el: HTMLElement;
+    if (c.got) {
+      el = button('tile chg got' + (pickedChange === id ? ' sel' : ''),
+        `<span class="ic">${c.icon}</span>${badge}${c.n > 1 ? `<b class="xn">×${c.n}</b>` : ''}${c.fresh ? '<span class="nw">✨</span>' : ''}`,
+        () => { pickedChange = id; renderChanges(tiles); });
+      el.setAttribute('aria-label', caption(c));
+    } else {
+      el = document.createElement('div');
+      el.className = 'tile chg sil';
+      el.innerHTML = `<span class="ic">${c.icon}</span>${badge}`;
+    }
+    el.dataset.change = id; el.dataset.state = c.got ? 'got' : 'sil';
+    if (c.fresh) el.dataset.fresh = '1';
+    box.appendChild(el);
+  }
+  const picked = tiles.find((c) => c.got && changeId(c) === pickedChange), n = changedCount(tiles);
+  $('shelfSay').textContent = picked ? caption(picked) : n ? tf('chg_count', { n }) : t('chg_none');
 }
 
 function renderSecrets(world: WorldEntry | null, ws: { flags: Record<string, boolean> } | null) {
@@ -388,6 +454,7 @@ export function renderProfile(save: Save, persist: () => void = () => achGame?.p
   const g = achGame, world = g?.world ?? null, ws = g?.ws ?? null;
   renderTabs(save);
   renderShelf(save, world);
+  renderShelfPages(save);   // after the shelf: its page of the changes writes the line under them
   renderSecrets(world, ws);
   renderCollect(world, ws, save);
   renderCollectPages(save);
@@ -410,7 +477,7 @@ export function bookView(open: boolean, save: Save) {
   if (!document.getElementById('bookTabs')) return;
   wordbookView(open);
   if (!open) { sayLine(null); return; }
-  tab = 'shelf'; pickedPlace = -1; pickedAch = null;
+  tab = 'shelf'; pickedPlace = -1; pickedAch = null; shelfPage = 'shelf'; pickedChange = null;
   bookState.opened++;
   renderProfile(save);
   // The first opening is the save's (`shelfSeen`): "start again" clears it with everything else.

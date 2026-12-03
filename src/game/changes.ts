@@ -1,0 +1,96 @@
+/**
+ * What changed in the worlds (PLAY-54; the customer's word of 2026-12-03 «по рекомендации», the episodes of the worlds):
+ * the second page of the book's shelf, «Що змінилось у світах» (src/ui/book.ts). A tile a thing she changed in a world
+ * and it keeps - its mark (PLAY-46, ./marks.ts) - by the list CHANGES: a new mark is a row here and its captions
+ * (src/ui/strings.ts), no change of the book. A mark not in the list, or a damaged one, is not shown - never a raw key;
+ * a thing not changed yet in a world she has been to is a silhouette (R14), a reason to go back.
+ * No dates on the page: the day of a mark only says whether it is new today and orders nothing.
+ */
+import type { Save, WorldState } from '../core/save';
+import { markOf, marksOf } from './marks';
+import type { Key } from '../ui/strings';
+
+/** How a thing looks on the page with one value of its mark: its picture and the line a tap on it shows. */
+export interface ChangeLook { icon: string; caption: Key }
+
+/** A thing of a world that a mark keeps. */
+export interface ChangeRow {
+  /** Its world: its id in the registry and in `save.worlds`. */
+  world: string;
+  /** The key of its mark in that world (./marks.ts); with `prefix`, every mark whose key starts with it - one tile counting them. */
+  key: string;
+  prefix?: true;
+  /** Its look by the value of the mark (the first one is its silhouette); a value not here is not shown. */
+  looks: Readonly<Record<string, ChangeLook>>;
+  /**
+   * A flag of the world that tells the thing changed before its mark was kept (a save older than the mark): the tile is
+   * shown with this value and no day.
+   */
+  flag?: { name: string; v: string };
+}
+
+/**
+ * The things that changed in the worlds, in the order of the page inside a world. Their captions: `chg_<key>_<value>`
+ * (a prefix row's has `{n}`, how many). The episodes add their rows - the scales (Э2), the letters `letter_` (Э6, a
+ * prefix row), the hide-and-seek (Э7), the flower bed and the drawing of the fairies (Э4, Э5), the dance (Э8).
+ */
+export const CHANGES: readonly ChangeRow[] = [
+  // the burrow by Mudrena's tree lit by the fireflies (PLAY-48); lit before its mark: the place of the forest's potion taken
+  { world: 'forest', key: 'burrow', looks: { lit: { icon: '🏮', caption: 'chg_burrow_lit' } }, flag: { name: 'potion_forest', v: 'lit' } },
+  // Imbir's sign (PLAY-46)
+  { world: 'sweet', key: 'sign', looks: { star: { icon: '⭐', caption: 'chg_sign_star' }, heart: { icon: '❤️', caption: 'chg_sign_heart' } } },
+];
+
+/** A tile of the page: a thing changed (`got`) or its silhouette. */
+export interface Change {
+  world: string;
+  key: string;
+  icon: string;
+  caption: Key;
+  /** How many (a prefix row: its marks; else 1); 0 - a silhouette. */
+  n: number;
+  got: boolean;
+  /** The day of its mark (the latest of a prefix row's), null - none (a silhouette, or known by the world's flag only). */
+  day: string | null;
+  /** Its mark's day is today. */
+  fresh: boolean;
+}
+
+/** The stored progress of a world, read without creating it (opening the book changes nothing). */
+const stored = (save: Pick<Save, 'worlds'>, id: string): Partial<WorldState> | null => {
+  const w = (save.worlds as Record<string, unknown>)[id];
+  return typeof w === 'object' && w !== null ? w as Partial<WorldState> : null;
+};
+
+/** The tile of one row in a world's stored progress. */
+function tileOf(row: ChangeRow, ws: Partial<WorldState>, today: string): Change {
+  const looks = Object.keys(row.looks), first = row.looks[looks[0]];
+  const tile = (v: string | null, n: number, day: string | null): Change => {
+    const look = v === null ? first : row.looks[v];
+    return { world: row.world, key: row.key, icon: look.icon, caption: look.caption, n, got: n > 0, day, fresh: day !== null && day === today };
+  };
+  if (row.prefix) {
+    const marks = Object.entries(marksOf(ws)).filter(([k, m]) => k.startsWith(row.key) && k !== row.key && Object.hasOwn(row.looks, m.v));
+    if (!marks.length) return tile(null, 0, null);
+    const last = marks.reduce((a, b) => (b[1].day > a[1].day ? b : a));
+    return tile(last[1].v, marks.length, last[1].day);
+  }
+  const m = markOf(ws, row.key);
+  if (m && Object.hasOwn(row.looks, m.v)) return tile(m.v, 1, m.day);
+  if (!m && row.flag && ws.flags?.[row.flag.name] === true && Object.hasOwn(row.looks, row.flag.v)) return tile(row.flag.v, 1, null);
+  return tile(null, 0, null);
+}
+
+/**
+ * The tiles of the page: a row a world she has been to (`save.worlds[world]` there), by the order of the worlds `order`
+ * (the shelf's), inside a world by the list's. Empty - the page has nothing to show and its button is not there.
+ */
+export function changesOf(save: Pick<Save, 'worlds'>, today: string, order: readonly string[], list: readonly ChangeRow[] = CHANGES): Change[] {
+  const at = (w: string) => { const i = order.indexOf(w); return i < 0 ? order.length : i; };
+  return list.map((row, i) => ({ row, i })).filter(({ row }) => stored(save, row.world) !== null)
+    .sort((a, b) => at(a.row.world) - at(b.row.world) || a.i - b.i)
+    .map(({ row }) => tileOf(row, stored(save, row.world)!, today));
+}
+
+/** How many things changed: a prefix row counts each of its marks. */
+export const changedCount = (tiles: readonly Change[]) => tiles.reduce((n, c) => n + c.n, 0);

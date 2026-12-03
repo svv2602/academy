@@ -545,6 +545,19 @@ button.it { min-width: 44px; min-height: 44px; }
 #book .recipe.got { background: #fff7d6; box-shadow: 0 0 0 3px #ffd95e; }
 #book .recipe.sil .ic { filter: brightness(0); opacity: .28; }
 #book .recipe.promise { background: #f1ecfb; box-shadow: 0 0 0 2px #d9c8f2 inset; }
+/* The shelf's two pages (PLAY-54, src/ui/book.ts): the shelf, and «Що змінилось у світах» - a tile a thing she changed in
+   the worlds (src/game/changes.ts), its world's badge in a corner, ✨ the day it changed; the page buttons as the
+   collections' - none until a world of its list is open. The badges stand inside their tile. */
+#book .book-pages:empty { display: none; }
+#book .collect-body > .shelf, #book .collect-body > .changes { flex: 0 1 auto; min-width: 0; }
+#bookShelf[data-page="changes"] .shelf, #bookShelf[data-page="changes"] .shards, #bookShelf:not([data-page="changes"]) .changes { display: none; }
+#book .tile.chg { position: relative; width: 72px; }
+#book .tile.chg.sil .ic { filter: brightness(0); opacity: .28; }
+#book .tile.chg .wb { position: absolute; right: 4px; bottom: 3px; font-size: 14px; line-height: 1; }
+#book .tile.chg .nw { position: absolute; left: 4px; top: 3px; font-size: 13px; line-height: 1; }
+#book .tile.chg .xn { position: absolute; right: 4px; top: 3px; font-size: 12px; font-weight: 800; color: #8a6bb0; line-height: 1; }
+#book .tile.chg.sel { box-shadow: 0 0 0 4px #a56bff; }
+@media (max-height: 480px) { #book .tile.chg { width: 60px; } }
 @media (max-aspect-ratio: 5/4) {
   #book .collect-body { flex-direction: column; } #book .shop-tabs.book-pages { flex-direction: row; }
   #book .recipes { grid-template-columns: repeat(3, minmax(0, 1fr)); }

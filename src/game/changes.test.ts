@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest';
+import { CHANGES, changedCount, changesOf, type ChangeRow } from './changes';
+import type { Save } from '../core/save';
+
+const ORDER = ['fairy', 'forest', 'sea', 'sweet', 'sky'];
+const TODAY = '2026-12-03';
+const world = (o: { flags?: Record<string, boolean>; marks?: Record<string, unknown> } = {}) => ({ quests: {}, final: false, starsTaken: [], flags: o.flags ?? {}, ...(o.marks ? { marks: o.marks } : {}) });
+const saveOf = (worlds: Record<string, unknown>) => ({ worlds } as unknown as Pick<Save, 'worlds'>);
+
+describe('what changed in the worlds (PLAY-54)', () => {
+  it('shows nothing until she has been to a world of the list: then its page has no button', () => {
+    expect(changesOf(saveOf({ fairy: world() }), TODAY, ORDER)).toEqual([]);
+  });
+
+  it('a world she has been to: its things a silhouette each until their marks are kept', () => {
+    const tiles = changesOf(saveOf({ fairy: world(), sweet: world() }), TODAY, ORDER);
+    expect(tiles).toEqual([{ world: 'sweet', key: 'sign', icon: '⭐', caption: 'chg_sign_star', n: 0, got: false, day: null, fresh: false }]);
+    expect(changedCount(tiles)).toBe(0);
+  });
+
+  it('a mark kept: its look by its value, new on its day only', () => {
+    const marks = { sign: { v: 'heart', day: TODAY } };
+    expect(changesOf(saveOf({ sweet: world({ marks }) }), TODAY, ORDER)[0]).toMatchObject({ icon: '❤️', caption: 'chg_sign_heart', got: true, n: 1, day: TODAY, fresh: true });
+    expect(changesOf(saveOf({ sweet: world({ marks }) }), '2026-12-04', ORDER)[0]).toMatchObject({ got: true, fresh: false });
+  });
+
+  it('a value not in the list, a damaged mark, a mark of no row: a silhouette, never a raw key', () => {
+    for (const sign of [{ v: 'moon', day: TODAY }, { v: '', day: TODAY }, 'star', { v: 'star' }]) {
+      const tiles = changesOf(saveOf({ sweet: world({ marks: { sign, swing: { v: 'up', day: TODAY } } }) }), TODAY, ORDER);
+      expect(tiles, JSON.stringify(sign)).toEqual([expect.objectContaining({ key: 'sign', got: false, icon: '⭐' })]);
+    }
+  });
+
+  it('the burrow lit before its mark was kept: known by the place of the forest\'s potion taken, with no day', () => {
+    const before = changesOf(saveOf({ forest: world({ flags: { potion_forest: true } }) }), TODAY, ORDER);
+    expect(before).toEqual([{ world: 'forest', key: 'burrow', icon: '🏮', caption: 'chg_burrow_lit', n: 1, got: true, day: null, fresh: false }]);
+    // its mark, once kept, is what counts; the place not taken and no mark - a silhouette
+    const lit = changesOf(saveOf({ forest: world({ flags: { potion_forest: true }, marks: { burrow: { v: 'lit', day: TODAY } } }) }), TODAY, ORDER);
+    expect(lit[0]).toMatchObject({ got: true, day: TODAY, fresh: true });
+    expect(changesOf(saveOf({ forest: world({ flags: { potion_forest: false } }) }), TODAY, ORDER)[0]).toMatchObject({ got: false, day: null });
+  });
+
+  it('orders the tiles by the worlds of the shelf, inside a world by the list', () => {
+    const list: ChangeRow[] = [
+      { world: 'sweet', key: 'b', looks: { x: { icon: 'B', caption: 'chg_count' } } },
+      { world: 'forest', key: 'c', looks: { x: { icon: 'C', caption: 'chg_count' } } },
+      { world: 'sweet', key: 'a', looks: { x: { icon: 'A', caption: 'chg_count' } } },
+    ];
+    const tiles = changesOf(saveOf({ sweet: world(), forest: world() }), TODAY, ORDER, list);
+    expect(tiles.map((c) => c.icon)).toEqual(['C', 'B', 'A']);
+  });
+
+  it('a prefix row: one tile counting its marks, the latest one\'s look and day', () => {
+    const list: ChangeRow[] = [{ world: 'sky', key: 'letter_', prefix: true, looks: { given: { icon: '✉️', caption: 'chg_count' } } }];
+    expect(changesOf(saveOf({ sky: world() }), TODAY, ORDER, list)[0]).toMatchObject({ n: 0, got: false, icon: '✉️' });
+    const marks = { letter_mill: { v: 'given', day: '2026-12-01' }, letter_tower: { v: 'given', day: '2026-12-02' }, letter_x: { v: 'lost', day: TODAY }, letter_: { v: 'given', day: TODAY } };
+    const tiles = changesOf(saveOf({ sky: world({ marks }) }), TODAY, ORDER, list);
+    expect(tiles[0]).toMatchObject({ n: 2, got: true, day: '2026-12-02', fresh: false });
+    expect(changedCount(tiles)).toBe(2);
+  });
+
+  it('reads the save without changing it', () => {
+    const save = saveOf({ sweet: world({ marks: { sign: { v: 'star', day: TODAY } } }) });
+    const was = JSON.stringify(save);
+    changesOf(save, TODAY, ORDER);
+    expect(JSON.stringify(save)).toBe(was);
+  });
+});
+
+// Every mark the game keeps has its row: a mark with none would never be on the page. The keys: the constants
+// `<NAME>_MARK = '<key>'` and the keys written in a call of setMark, in every file of src but the tests; in a world's
+// folder (src/worlds/<id>/) its row is of that world.
+const sources = import.meta.glob<string>(['/src/**/*.ts', '!/src/**/*.test.ts'], { eager: true, query: '?raw', import: 'default' });
+const worldDirs = Object.keys(import.meta.glob('/src/worlds/*/index.ts')).map((p) => p.split('/')[3]);
+
+describe('the list of the things that changed', () => {
+  const keys = Object.entries(sources).flatMap(([path, src]) => {
+    const world = /^\/src\/worlds\/([^/]+)\//.exec(path)?.[1] ?? null;
+    const found = [...src.matchAll(/\b\w+_MARK = '(\w+)'/g), ...src.matchAll(/\bsetMark\([^,()]+,\s*'(\w+)'/g)].map((m) => m[1]);
+    return found.map((key) => ({ path, world, key }));
+  });
+
+  it('finds the marks of the game: the sign of the Sweet Land and the burrow of the forest among them', () => {
+    expect(keys).toContainEqual({ path: '/src/worlds/sweet/sign.ts', world: 'sweet', key: 'sign' });
+    expect(keys).toContainEqual({ path: '/src/worlds/forest/burrow.ts', world: 'forest', key: 'burrow' });
+  });
+
+  it('has a row for every mark the game keeps, of the world whose folder keeps it', () => {
+    const missing = keys.filter(({ world, key }) => !CHANGES.some((r) => (r.prefix ? key.startsWith(r.key) : key === r.key) && (world === null || r.world === world)));
+    expect(missing.map(({ path, key }) => `${path}: the mark "${key}" has no row in CHANGES (src/game/changes.ts)`)).toEqual([]);
+  });
+
+  it('its rows are of the worlds of the registry, each with a look, no two of one mark', () => {
+    for (const r of CHANGES) {
+      expect(worldDirs, r.key).toContain(r.world);
+      expect(Object.keys(r.looks).length, r.key).toBeGreaterThan(0);
+      if (r.flag) expect(Object.keys(r.looks), r.key).toContain(r.flag.v);
+    }
+    const ids = CHANGES.map((r) => `${r.world}/${r.key}`);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
