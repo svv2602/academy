@@ -109,8 +109,14 @@ export function generateWinds(level: number, rng: Rng): WindsSpec {
   throw new Error(`no map of the winds for level ${l}`);
 }
 
-/** The hint of the route: "look once more", then the next right arrow lit with the game's "look what glows". */
-export const WINDS_HINT: Hint = { rungs: [{ key: 'h_simon', steps: [] }, { key: 'h3_show', steps: [{ do: 'pulseNext' }] }, { key: 'h3_show', steps: [{ do: 'pulseNext' }] }] };
+/**
+ * The hint of the route (LEARN-10): "look once more"; then the whole way lit faintly, cell by cell, the solution together
+ * (`track`); then the next right arrow glowing. The second rung lit the next arrow too, giving the answer a rung early
+ * (the lead's decision of 2026-12-04, to show the customer). The sky says its own three lines over them (sky/ship.ts).
+ */
+export const WINDS_HINT: Hint = { rungs: [{ key: 'h_simon', steps: [] }, { key: 'h3_show', steps: [{ do: 'track' }] }, { key: 'h3_show', steps: [{ do: 'pulseNext' }] }] };
+/** The faint light of the way on the second rung. */
+const WAY_GLOW = 0.22;
 
 export interface WindsPlace { x: number; z: number; y: number; facing: number }
 export interface WorldWindsOptions {
@@ -185,7 +191,12 @@ export function showWindsInWorld(scene: THREE.Scene, spec: WindsSpec, at: WindsP
   let time = 0, voyage: { cells: Cell[]; end: SailEnd; t: number; back: number } | null = null, pulse: string | null = null, moves = 0;
   const busy = () => voyage !== null;
   const nextRight = () => spec.solution.find((s) => arrows.get(cellKey(s.cell)) !== s.dir) ?? null;
-  const core = taskCore(o.scope, hooks, hintOf(WINDS_HINT, null, { pulseNext: () => { const s = nextRight(); pulse = s ? cellKey(s.cell) : null; } }), () => { scene.remove(group); cellGeo.dispose(); arrowGeo.dispose(); });
+  // the cells of the right way, lit faintly on the second rung (empty - not shown)
+  let way = new Set<string>();
+  const core = taskCore(o.scope, hooks, hintOf(WINDS_HINT, null, {
+    track: () => { way = new Set(sail(spec, new Map(spec.solution.map((s) => [cellKey(s.cell), s.dir] as const))).cells.map(cellKey)); },
+    pulseNext: () => { const s = nextRight(); pulse = s ? cellKey(s.cell) : null; },
+  }), () => { scene.remove(group); cellGeo.dispose(); arrowGeo.dispose(); });
   const fixed = (c: Cell) => cellKey(c) === cellKey(spec.goal) || spec.clouds.some((x) => cellKey(x) === cellKey(c));
   function turn(c: Cell) {
     if (!core.alive || busy() || fixed(c)) return;
@@ -242,7 +253,7 @@ export function showWindsInWorld(scene: THREE.Scene, spec: WindsSpec, at: WindsP
     close: () => core.close(),
     state: () => ({ kind: 'winds', phase: core.phase, wrongs: core.wrongs, moves, rung: core.rung, progress: [...arrows].flatMap(([k, d]) => [...k.split(',').map(Number), d]) }),
     reach: o.reach,
-    targets: () => (core.alive && !busy() ? targetsNow().map(({ pos, right, r }) => ({ pos, right, r })) : []),
+    targets: () => (core.alive && !busy() ? targetsNow().map(({ pos, right, r, cell }) => ({ pos, right, r, lit: !!cell && cellKey(cell) === pulse })) : []),
     progress: () => [...arrows].flatMap(([k, d]) => [...k.split(',').map(Number), d]),
     resume: (state) => { for (let i = 0; i + 2 < state.length; i += 3) { const key = cellKey([state[i], state[i + 1]]); arrows.set(key, (state[i + 2] % 4) as Dir); drawArrow(key); } },
     update: (t) => {
@@ -263,7 +274,7 @@ export function showWindsInWorld(scene: THREE.Scene, spec: WindsSpec, at: WindsP
           if (q >= 1) voyage = null;
         }
       }
-      for (const [key, m] of cells) (m.material as THREE.MeshStandardMaterial).emissiveIntensity = key === pulse ? 0.5 + Math.sin(t * 6) * 0.3 : 0;
+      for (const [key, m] of cells) (m.material as THREE.MeshStandardMaterial).emissiveIntensity = key === pulse ? 0.5 + Math.sin(t * 6) * 0.3 : way.has(key) ? WAY_GLOW : 0;
       (button.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.15 + Math.sin(t * 3) * 0.1;
     },
   };

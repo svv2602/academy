@@ -51,8 +51,8 @@ const play = (w: WorldWinds, t0: number, s: number) => { for (let t = t0; t <= t
 
 describe('the route of the winds in the world', () => {
   it('a tap turns an arrow round its headings; a launch that bumps sails back, the arrows staying; two of them light the next right arrow', async () => {
-    const spec = generateWinds(3, createRng('winds-show')), { hooks, heard } = listen();
-    const w = showWindsInWorld(new THREE.Scene(), spec, AT, hooks, { reach: 60, scope: createWorldScope(new THREE.Scene()) });
+    const spec = generateWinds(3, createRng('winds-show')), { hooks, heard } = listen(), scene = new THREE.Scene();
+    const w = showWindsInWorld(scene, spec, AT, hooks, { reach: 60, scope: createWorldScope(new THREE.Scene()) });
     expect(w.mistakes).toBeUndefined();
     const c = spec.solution[0].cell;
     w.turn(c); expect(w.arrows.get(cellKey(c))).toBe(0);
@@ -70,12 +70,26 @@ describe('the route of the winds in the world', () => {
     t = play(w, t, 8);
     await vi.runAllTimersAsync();
     expect(heard.hints).toEqual(['h_simon', 'h3_show']);
+    // the second rung: the whole way lit faintly, nothing glowing as the answer (LEARN-10: the solution together)
+    const lit = () => w.targets().filter((x) => x.lit);
+    t = play(w, t, 0.2);
+    expect(lit()).toEqual([]);
+    const glowing = () => { let n = 0; scene.traverse((m) => { if (((m as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined)?.emissiveIntensity === 0.22) n++; }); return n; };
+    expect(glowing(), 'the way, faintly').toBeGreaterThan(1);
+    // the third: the next right arrow glows - one thing, and a right one
+    expect(w.wrong()).toBe(true);
+    t = play(w, t, 8);
+    await vi.runAllTimersAsync();
+    expect(heard.hints).toEqual(['h_simon', 'h3_show', 'h3_show']);
+    t = play(w, t, 0.2);
+    expect(lit().length).toBe(1);
+    expect(lit()[0].right).toBe(true);
     // the arrows are its middle
     expect(w.progress().length % 3).toBe(0);
     w.solve();
     play(w, t, 10);
     await vi.runAllTimersAsync();
-    await expect(w.done).resolves.toEqual({ solved: true, wrong: 2 });
+    await expect(w.done).resolves.toEqual({ solved: true, wrong: 3 });
     expect(heard.good).toBe(1);
   });
 
