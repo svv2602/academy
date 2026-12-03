@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultWorld, loadSave } from '../src/core/save';
+import { PET_ITEM } from '../src/game/describe';
 import { FRIENDS, RUBIES } from '../src/worlds/sweet/index';
 import { ROOM_TOLD } from '../src/worlds/sweet/room';
 import { SWEET_SECRETS } from '../src/worlds/sweet/secrets';
@@ -46,9 +47,9 @@ describe('tools/e2e-saves.mjs: the Sweet Land done (WORLD_DONE.sweet)', () => {
     expect(WORLD_DONE.sweet().pets).toContain(SWEET_PET);
   });
 
-  it('has every mark of the Sweet Land done: the rubies and their hints, the tour, both cut-scenes, the six secrets, the room told and heard of', () => {
+  it('has every mark of the Sweet Land done: the rubies and their hints, the tour, both cut-scenes, the six secrets, the room told and heard of, the pet found', () => {
     // 'heard_room': Imbir's invitation into his room said (INVITED of src/worlds/sweet/index.ts, not exported)
-    const marks = [...RUBIES.flatMap((r) => [r.hint, r.flag]), 'toured', ...SWEET_STORIES.map((x) => x.id), ...SWEET_SECRETS, ROOM_TOLD, 'heard_room'];
+    const marks = [...RUBIES.flatMap((r) => [r.hint, r.flag]), 'toured', ...SWEET_STORIES.map((x) => x.id), ...SWEET_SECRETS, ROOM_TOLD, 'heard_room', PET_ITEM];
     expect([...SWEET_DONE_FLAGS].sort()).toEqual([...new Set(marks)].sort());
     expect(Object.keys(WORLD_DONE.sweet().worlds.sweet.flags).sort()).toEqual([...new Set(marks)].sort());
     expect(readFileSync(join(root, 'src/worlds/sweet/index.ts'), 'utf8')).toContain("const INVITED = 'heard_room';");

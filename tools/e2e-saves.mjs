@@ -293,11 +293,11 @@ export const SWEET_PET = 'zheleyka';
 export const SWEET_CHAINS = { pastila: 3, imbir: 4, tyanuchka: 3, kakao: 4, polosatik: 3 };
 /**
  * The marks of the Sweet Land done (the unit test compares with the world): the rubies in the world with their hints,
- * the tour, both cut-scenes, the six secrets, Imbir's room told and heard of.
+ * the tour, both cut-scenes, the six secrets, Imbir's room told and heard of, the pet found (PET_FLAG of src/game/pets.ts).
  */
 export const SWEET_DONE_FLAGS = [
   'imbir_hint', 'ruby_house', 'kakao_hint', 'ruby_mill', 'toured', 'story_intro', 'story_ruby',
-  'candy_box', 'cotton_cloud', 'lemonade', 'bubble_gum', 'choco_cave', 'ginger_room', 'told_room', 'heard_room',
+  'candy_box', 'cotton_cloud', 'lemonade', 'bubble_gum', 'choco_cave', 'ginger_room', 'told_room', 'heard_room', 'pet',
 ];
 
 /**
