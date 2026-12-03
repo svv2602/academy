@@ -230,7 +230,9 @@ export const WALK_MINUTES = {
 /** The minutes of a part of the probe world played alone (tools/worlds.mjs --only <part>), its setup with it. */
 export const PART_MINUTES = {
   forest: 15.0, sweet: 14.1, 'sweet-grey': 14.1, 'sky-grey': 12.9, sky: 12.9, sea: 11.7, hub: 8.2, 'hub-forest': 7.1,
-  travel: 6.7, episodes: 6.0, 'hub-grey': 5.6, walk: 5.6, budget: 4.4, transition: 3.2, cache: 0.8,
+  travel: 6.7, 'hub-grey': 5.6, walk: 5.6, budget: 4.4,
+  // the episodes of the worlds (the sign and the free scales of the Sweet Land): their first green run, CI 47197054751
+  episodes: 4.3, transition: 3.2, cache: 0.8,
 };
 /** The walkthroughs, the longest first (WALK_MINUTES); one with no minutes yet first of all; ties keep their order. */
 export function longestFirst(walk) {
