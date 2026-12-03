@@ -6,6 +6,9 @@
  * the row of the potions. Closing half way spends nothing. The game stands while the card is open.
  * Once a day, when the stash can brew a recipe of the card, the button «Рецепт дня» (LEARN-39, src/game/recipe-day.ts)
  * closes the card and gives that recipe as a task to read: its caller hands the way to run it (`recipe`).
+ * A potion she wants (PLAY-48, src/game/potion-wish.ts) has its recipe chosen as the card opens; its finds missing, the pot
+ * shows «📋» and the finds the board pays for it. The cat's bubble is out of sight while the card is open (it lay half
+ * under it), its lines going on: what they tell is on the card.
  */
 import type { Save } from '../core/save';
 import { COLLECT_KINDS, type CollectKind } from '../game/collections';
@@ -18,6 +21,7 @@ import { offerKinds } from '../game/board-finds';
 import { t } from './strings';
 import { recipeOfDay, recipeShown } from '../game/recipe-day';
 import { dayKey } from '../game/playtime';
+import { coverBubble } from './bubble-cover';
 import './cauldron.css';
 
 /**
@@ -60,10 +64,13 @@ export function openCauldron(h: CauldronHooks): void {
   card.append(list, side, close);
   root.appendChild(card);
   h.pause(true);
+  // the cat's bubble out of sight under the card (it lay half under it: PLAY-48), its line going on; back as it closes
+  coverBubble('cauldron', true);
   cauldronState.open = true; cauldronState.page = 'plain'; cauldronState.day = null;
   const shut = () => {
     root!.className = 'hidden'; root!.innerHTML = '';
     cauldronState.open = false; cauldronState.brew = null; cauldronState.day = null;
+    coverBubble('cauldron', false);
     h.pause(false);
   };
   // the recipe of the day: the card closes, the task of reading it opens. In the row of the tabs (drawn below): a card
@@ -91,7 +98,12 @@ export function openCauldron(h: CauldronHooks): void {
     brew = startBrew(r); cauldronState.brew = brew; pot.className = 'cd-pot'; pot.textContent = '';
     if (canBrew(h.save, r)) return null;
     const board = boardHas(h.save, r);
-    if (board.length) { h.say?.('cauldron_board', [t('cauldron_board'), ...board.map((k) => COLLECT_KINDS[k].icon).filter(Boolean)].join(' ')); return 'cauldron_board'; }
+    if (board.length) {
+      // the step on the card itself (PLAY-48): the bubble is out of sight while the card is open
+      pot.className = 'cd-pot board'; pot.innerHTML = `📋 ${board.map((k) => findIcon(k)).join(' ')}`;
+      h.say?.('cauldron_board', [t('cauldron_board'), ...board.map((k) => COLLECT_KINDS[k].icon).filter(Boolean)].join(' '));
+      return 'cauldron_board';
+    }
     h.say?.('cauldron_more');
     return 'cauldron_more';
   };

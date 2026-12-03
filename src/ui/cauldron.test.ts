@@ -47,13 +47,27 @@ describe('the card of the cauldron and a potion she wants', () => {
     expect(said).toEqual(['cauldron_hi']);
   });
 
-  it('wished, its finds missing: chosen, and the cat says where to get them in place of the greeting', () => {
+  it('wished, its finds missing: chosen, and the cat says where to get them in place of the greeting - the board\'s finds in the pot', () => {
     const s = saveWith({ berry: 1, butterfly: 1 });
     wishPlace(s.worlds.forest, 'forest');
     const { said } = open(s);
     expect(cauldronState.brew?.recipe.id).toBe('firefly');
     expect(said).toHaveLength(1);
     expect(['cauldron_board', 'cauldron_more']).toContain(said[0]);
+    const pot = document.querySelector<HTMLElement>('#cauldron .cd-pot')!;
+    // the step on the card itself: «📋» and the finds the board pays, in the pot (no row more); none when the board pays none
+    expect(pot.classList.contains('board')).toBe(said[0] === 'cauldron_board');
+    if (said[0] === 'cauldron_board') expect(pot.textContent!.startsWith('📋')).toBe(true);
+  });
+
+  it('the cat\'s bubble out of sight while the card is open, back as it closes', () => {
+    const bubble = document.createElement('div');
+    bubble.id = 'bubble';
+    document.body.appendChild(bubble);
+    open(saveWith({ acorn: 2, feather: 1 }));
+    expect(bubble.style.display).toBe('none');
+    document.getElementById('cauldronClose')!.dispatchEvent(new Event('click'));
+    expect(bubble.style.display).toBe('');
   });
 
   it('the recipe of the day shown is the recipe of that day', () => {

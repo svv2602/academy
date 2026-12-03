@@ -23,6 +23,9 @@
   display: grid; place-items: center; font-size: 34px; color: #fff; }
 .cd-pot.boil { animation: cdboil .5s ease-out; }
 .cd-pot.done { box-shadow: 0 0 24px #ffe58a; }
+/* a chosen recipe lacks finds the magic board pays (PLAY-48): «📋» and their pictures in the pot itself - the place is
+   there already, the card no taller (the cat's bubble is out of sight while the card is open) */
+.cd-pot.board { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 26px; }
 .cd-stash { display: flex; flex-wrap: wrap; gap: 8px; }
 .cd-stash button { min-width: 60px; height: 56px; border-radius: 16px; background: #eef7e8; font: 700 22px/1 var(--font); color: #2d6a2d; }
 .cd-stash button.no { animation: cdno .35s; }
