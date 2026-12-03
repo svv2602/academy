@@ -113,6 +113,8 @@ export interface ScalesDrawing extends ScalesView {
   move(i: number, on: boolean, angle: number): void;
   /** The set on the free scales now, null - none (a task or nothing on them). */
   readonly free: FreeSet | null;
+  /** The free scales: a packet is on its way between the row and the pan now. */
+  readonly flying: boolean;
   update(dt: number, time: number): void;
   dispose(): void;
 }
@@ -401,6 +403,7 @@ export function drawScales(scene: THREE.Scene, groundY: (x: number, z: number) =
       for (const [k, o] of freeOn.entries()) if (o && k !== i && !flights.has(k)) flights.set(k, { from: choices[k].position.clone(), scale: choices[k].scale.x, t0: -1 });
     },
     get free() { return free; },
+    get flying() { return flights.size > 0; },
     update(dt, t) {
       time = t;
       if (moving) {

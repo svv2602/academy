@@ -54,7 +54,7 @@ export interface FreeScales {
   rest(): void;
   /** For the walkthrough (?debug): the episode as a contract of tools/world-pass.mjs (`__game.episodes`). */
   readonly debug: {
-    state(): { due: boolean; open: boolean; mark: string | null; on: number[]; angle: number; found: string[] };
+    state(): { due: boolean; open: boolean; mark: string | null; on: number[]; angle: number; found: string[]; flying: boolean };
     /** The packets of the day's set, where a tap on each is measured from now. */
     packets(): { x: number; y: number; z: number; r: number }[];
     readonly set: FreeSet;
@@ -142,7 +142,7 @@ export function createFreeScales(host: FreeScalesHost, scope: WorldScope): FreeS
     spot,
     rest,
     debug: {
-      state: () => ({ due: due(), open, mark: markOf(ws, SCALES_MARK)?.v ?? null, on: [...on], angle: drawing.angle, found: [...found] }),
+      state: () => ({ due: due(), open, mark: markOf(ws, SCALES_MARK)?.v ?? null, on: [...on], angle: drawing.angle, found: [...found], flying: drawing.flying }),
       packets: () => today.packets.map((_, i) => { const c = drawing.choice(i); return { x: c.pos.x, y: c.pos.y, z: c.pos.z, r: c.r }; }),
       set: today,
     },
@@ -163,7 +163,7 @@ export function freeScalesEpisode(free: FreeScales) {
     meet: { x: FREE_AT.x, z: FREE_AT.z },
     ways: freeWays(set).slice(0, 2).map((w) => ({ on: w.on, value: freeMark(set, w.way) })),
     lines: ['tyanuchka_scales_more', 'tyanuchka_scales_finish'],
-    state: () => { const s = free.debug.state(); return { open: s.open, mark: s.mark, remarkDue: false, on: s.on, angle: s.angle, found: s.found }; },
+    state: () => { const s = free.debug.state(); return { open: s.open, mark: s.mark, remarkDue: false, on: s.on, angle: s.angle, found: s.found, flying: s.flying }; },
     packets: () => free.debug.packets(),
   };
 }
