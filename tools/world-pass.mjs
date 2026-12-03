@@ -1503,10 +1503,15 @@ export async function playWorld(h, o = {}) {
       // the flag from the middle of the bridge to the windmills, looking there: its cloth on the screen, so tall at least,
       // not under the cat's bubble, and the first thing a ray from the camera to its middle meets
       await stand({ x: 45, z: 0 });
-      // Chirika's line of the letter delivered over: her bubble gone, as a child looks once she has said it
-      await gameUntil(() => !window.__game.speaking && document.getElementById('bubble').classList.contains('hidden'), null, 20);
       await g(([x, z]) => { const h = window.__game.hero.root.position, yaw = Math.atan2(-(x - h.x), -(z - h.z)); window.__game.cam.yaw = yaw; window.__game.hero.heading = yaw + Math.PI; }, [letter.mailboxes.mills.x, letter.mailboxes.mills.z]);
       await gameSeconds(1.2);
+      // no bubble at all, as a child looks once everything is said: hidden, the planner silent and no word of an event
+      // waiting (src/core/voice.ts sayLater) - not only Chirika's line over (a slow runner, 2026-12-03, had another word
+      // up then); a bubble that stays names whose it is
+      if (!(await gameUntil(() => document.getElementById('bubble').classList.contains('hidden') && !window.__game.speaking && !(window.__game.waiting ?? []).length, null, 45))) {
+        const up = await g(() => ({ line: window.__game.line, speaking: window.__game.speaking, waiting: window.__game.waiting ?? [], bubble: document.getElementById('bubble').textContent.trim().slice(0, 80) }));
+        fail(`${where}: the bubble did not go in 45 s of game time to look at the flag: the line "${up.line}", speaking ${up.speaking}, waiting [${up.waiting.join(', ')}], its text «${up.bubble}»`);
+      }
       const px = await g(([b, f]) => {
         const { THREE, camera, skyMap, scene } = window.__game, y = skyMap.ground(b.x, b.z) + f.dy, h = innerHeight;
         const mid = new THREE.Vector3(b.x + f.dx, y, b.z);
@@ -1520,11 +1525,11 @@ export async function playWorld(h, o = {}) {
         const top = (1 - Math.max(a.y, c.y)) / 2 * h, bottom = (1 - Math.min(a.y, c.y)) / 2 * h, x = (a.x + 1) / 2 * innerWidth;
         const bub = document.getElementById('bubble'), r = bub && !bub.classList.contains('hidden') ? bub.getBoundingClientRect() : null;
         const under = !!r && x > r.left && x < r.right && top < r.bottom && bottom > r.top;
-        return { on, px: Math.round(bottom - top), under, first: hit ? `${nameOf(hit.object)}@${hit.point.distanceTo(mid).toFixed(1)}` : 'nothing' };
+        return { on, px: Math.round(bottom - top), under, line: window.__game.line, bubble: r ? bub.textContent.trim().slice(0, 80) : '', first: hit ? `${nameOf(hit.object)}@${hit.point.distanceTo(mid).toFixed(1)}` : 'nothing' };
       }, [letter.mailboxes.mills, letter.flag]);
       await shot('letter-flag');
       if (!px.on || px.px < 12) errors.push(`letter: ${mode} ${worldId}: from the middle of the bridge the windmills' flag is ${px.on ? `${px.px} px tall, under 12` : 'off the screen'}`);
-      else if (px.under) errors.push(`letter: ${mode} ${worldId}: from the middle of the bridge the windmills' flag is under the cat's bubble`);
+      else if (px.under) errors.push(`letter: ${mode} ${worldId}: from the middle of the bridge the windmills' flag is under the cat's bubble (the line "${px.line}", «${px.bubble}»)`);
       else if (!px.first.startsWith('white-clouds-letters@') || Number(px.first.split('@')[1]) > 1.5) errors.push(`letter: ${mode} ${worldId}: from the middle of the bridge "${px.first}" stands before the windmills' flag`);
       console.log(`letter: the envelope's card with the windmills, carried with the post of pictures and the chip, no button at the pier, delivered at the windmills: the flag up (its cloth ${px.px} px from the middle of the bridge, ${px.first} first), the mark ${JSON.stringify(kept)}, no letter more today`);
     }
