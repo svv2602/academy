@@ -4656,6 +4656,84 @@ try {
       }
       // ---- the logic tasks of the pack (LEARN-33; src/logic/, src/game/pack.ts): tools/shot-logic.mjs ----
       if (has('logic')) await logicBlock({ page, g, gameFor, hintRan, shot, calm, checkQuestion, checkHint, tapOn, visible, why, controlsBack, framesDrawn, errors, mode, mute, T });
+      // ---- «Що змінилось у світах» (PLAY-54; src/game/changes.ts, src/ui/book.ts): the shelf's second page, by a save of its
+      // own: the Sweet Land with Imbir's sign chosen today (and a mark of no row of the list - never shown), the forest she has
+      // been to - its burrow a silhouette -, then lit before its mark was kept (the place of its potion taken: in colour, no
+      // day, no ✨). The page's button glows while a thing new today is unseen; a tap on a tile tells it in the line; the page
+      // in the other language and with eight tiles (the list once the episodes add theirs) is measured too. The worlds, the
+      // marks and the language as they were after.
+      if (has('changes')) {
+        const fail = (what) => { throw new Error(`changes: ${what}`); };
+        const tap = (sel) => tapOn(sel).catch((e) => fail(`${sel} cannot be pressed: ${why(e)}`));
+        const until = async (pred, arg, what, seconds = 8) => { if (!(await gameUntil(pred, arg, seconds))) fail(`${what} (in ${seconds} s of game time)`); };
+        const told = [];
+        const was = await g(() => JSON.stringify({ sweet: __game.save.worlds.sweet ?? null, forest: __game.save.worlds.forest ?? null }));
+        const lang = await g(() => localStorage.getItem('amw-lang') ?? 'uk'), other = lang === 'uk' ? 'ru' : 'uk';
+        const setLang = (l) => g((x) => document.querySelector(`#langs button[data-lang="${x}"]`).click(), l);
+        const tiles = () => g(() => [...document.querySelectorAll('#changes .chg')].map((e) => ({ id: e.dataset.change, state: e.dataset.state, fresh: e.dataset.fresh === '1', icon: e.querySelector('.ic').textContent })));
+        const line = () => g(() => document.querySelector('#shelfSay').textContent);
+        const glows = () => g(() => document.querySelector('#shelfPages [data-page=changes]')?.classList.contains('fresh') ?? null);
+        const close = async () => { if (await visible('#book')) { await tap('#bookClose'); await until(() => document.getElementById('book').classList.contains('hidden') && !__game.busy, null, 'the book did not close'); } };
+        // the book opened on the shelf, its two pages there; then the page of the changes
+        const openChanges = async () => {
+          await tap('#btnBook');
+          await until(() => !document.getElementById('book').classList.contains('hidden') && document.querySelectorAll('#shelfPages button').length === 2
+            && document.getElementById('bookShelf').dataset.page === 'shelf', null, 'the book did not open on the shelf with its two pages');
+          const glow = await glows();
+          await tap('#shelfPages [data-page=changes]');
+          await until(() => document.getElementById('bookShelf').dataset.page === 'changes' && getComputedStyle(document.getElementById('changes')).display !== 'none'
+            && getComputedStyle(document.getElementById('shelf')).display === 'none', null, 'the page of the changes did not open');
+          await calm();
+          return glow;
+        };
+        try {
+          await gameUntil(() => !__game.busy && !__game.speaking, null, 30);
+          await g(() => {
+            const d = new Date(), p = (n) => String(n).padStart(2, '0'), today = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+            const part = () => ({ quests: {}, final: false, starsTaken: [], flags: {}, pos: null });
+            __game.save.worlds.sweet = { ...part(), marks: { sign: { v: 'star', day: today }, swing: { v: 'up', day: today } } };
+            __game.save.worlds.forest = part();
+          });
+          // 1. a silhouette and a thing new today: the button glows, then not once the page is seen
+          if (!(await openChanges())) fail('the button of the page does not glow with a thing new today');
+          const first = await tiles();
+          const want1 = [{ id: 'forest/burrow', state: 'sil', fresh: false, icon: '🏮' }, { id: 'sweet/sign', state: 'got', fresh: true, icon: '⭐' }];
+          if (JSON.stringify(first) !== JSON.stringify(want1)) fail(`the tiles ${JSON.stringify(first)}, not ${JSON.stringify(want1)} (no mark of no row)`);
+          if (!/\b1\b/.test(await line())) fail(`the line "${await line()}" does not count one thing changed`);
+          if (await glows()) fail('the button of the page still glows on the page itself');
+          await shot('changes-one');
+          told.push('a silhouette and the sign new today, the button glowing until seen, no mark of no row');
+          await close();
+          // 2. the burrow lit before its mark was kept: in colour, no day; the button glows no more - the new thing was seen
+          await g(() => { __game.save.worlds.forest.flags.potion_forest = true; });
+          if (await openChanges()) fail('the button of the page glows again for a thing already seen');
+          const second = await tiles();
+          if (second[0]?.state !== 'got' || second[0].fresh || second[1]?.state !== 'got') fail(`with the place of the forest's potion taken: ${JSON.stringify(second)}`);
+          if (!/\b2\b/.test(await line())) fail(`the line "${await line()}" does not count two things changed`);
+          await tap('#changes [data-change="sweet/sign"]');
+          await until(() => document.querySelector('#changes [data-change="sweet/sign"]').classList.contains('sel') && /Імбир|Имбир/.test(document.querySelector('#shelfSay').textContent), null, 'a tap on the sign did not tell it in the line');
+          await shot('changes');
+          told.push(`the burrow known by its place taken, in colour, not new; a tap on the sign: "${await line()}"`);
+          // 3. eight tiles - the list once the scales, the letters, the hide-and-seek, the flower bed, the drawing and the dance add theirs
+          await g(() => { const box = document.getElementById('changes'); const two = [...box.children]; while (box.children.length < 8) box.appendChild(two[box.children.length % 2].cloneNode(true)); });
+          await shot('changes-eight');
+          await tap('#shelfPages [data-page=shelf]');
+          await until(() => document.getElementById('bookShelf').dataset.page === 'shelf' && getComputedStyle(document.getElementById('shelf')).display !== 'none', null, 'the shelf did not come back by its button');
+          await close();
+          // 4. the other language
+          await setLang(other);
+          await openChanges();
+          await tap('#changes [data-change="sweet/sign"]');
+          await until((l) => (l === 'ru' ? /Имбир/ : /Імбир/).test(document.querySelector('#shelfSay').textContent), other, `the line of the sign is not in "${other}"`);
+          await shot(`changes-${other}`);
+          told.push(`in "${other}": "${await line()}"; eight tiles measured`);
+        } finally {
+          await close().catch(() => {});
+          await setLang(lang).catch(() => {});
+          await g((w) => { const o = JSON.parse(w); for (const k of ['sweet', 'forest']) { if (o[k]) __game.save.worlds[k] = o[k]; else delete __game.save.worlds[k]; } __game.persist?.(); }, was).catch(() => {});
+        }
+        console.log(`changes: ${told.join('; ')}`);
+      }
       // ---- «А складніше зможеш?» (LEARN-28; src/game/dare.ts, src/ui/dare.ts, src/game/dialogue.ts) ----
       // Addition on level 3 with its fast climb over, the unicorn's game played again and solved cleanly: the unicorn
       // asks, with its line in the bubble, and a card comes with two buttons at least 44 px high. «Іншим разом»: the

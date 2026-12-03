@@ -49,6 +49,7 @@ export const BLOCKS = [
   'puzzle',         // the puzzle (LEARN-19): the pieces show the picture, a wrong drop goes back, turned by touches, every piece dragged for real onto its cell, no leak
   'wide',           // the tasks in breadth (LEARN-27): each of the five kinds closed, then its question, three mistakes and their rungs, solved; given by a character every other time, the level unmoved
   'logic',          // the logic tasks of the pack (LEARN-33): the pack brought, each kind closed, read off the page and worked out again, three mistakes and their rungs, solved; more stages; two times of three at the fox, the kind's own stage
+  'changes',        // «Що змінилось у світах» (PLAY-54): the shelf's second page by its own save - a silhouette, a mark in colour and new, one known by its world's flag; a tap tells it; both languages, eight tiles
   'dare',           // «А складніше зможеш?» (LEARN-28): the card after a clean solve, put off, taken with a mistake, taken and solved - her level; not in the climb, not with a level fixed
   'cpa',            // the steps «things → picture → numbers» of the number tasks: each task at each step pictured, solved
   'en-tasks',       // the English tasks (Season 2, D1): closed, asked on the screen, three mistakes on their rungs, solved
@@ -207,7 +208,8 @@ export const GROUPS = {
   collect: { save: () => played({ done: ['unicorn'], stars: 8, tasks: { count: 1, add: 1, compare: 1 } }), friends: [], blocks: ['wide', 'dare', 'collect', 'regrow', 'special', 'context-loss'], ach: ['first_shard', 'first_task'] },
   // The logic tasks of the pack (LEARN-33), a piece of their own: twenty stages of six kinds, eleven of them with three
   // mistakes each. The fox's chain done (world2's save): its game played again gives the kinds of the patterns.
-  logic: { save: () => played({ done: ['unicorn', 'fox'], stars: 8, tasks: { count: 1, add: 1, compare: 1, series: 1, pattern: 1, classify: 1 } }), friends: [], blocks: ['logic'] },
+  // the shelf's page of what changed in the worlds (PLAY-54) sets its own save: here, a piece with room (TRY_LIMITS, tools/ci-pieces.mjs)
+  logic: { save: () => played({ done: ['unicorn', 'fox'], stars: 8, tasks: { count: 1, add: 1, compare: 1, series: 1, pattern: 1, classify: 1 } }), friends: [], blocks: ['logic', 'changes'] },
   // every friend from no save, nothing else: every kind of task once (not a piece of the world: the pieces have it all)
   tasks: { save: null, friends: FRIENDS, blocks: [] },
 };
