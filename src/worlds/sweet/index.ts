@@ -301,7 +301,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
   const dance = createDance(g, scope, () => g.pets.follower);
   // hide-and-seek (PLAY-52): then he asks for a game, hides behind a house of the town, is found (./hide-play.ts)
   const hide = createHidePlay({ g, ws, steps: imbir.steps.length, imbir: npc('imbir'),
-    signWaits: () => { const s = sign.debug.state(); return s.due && !s.declined; } }, scope);
+    signWaits: () => { const s = sign.debug.state(); return (s.due && !s.declined) || s.seenDue; } }, scope);
   // Tyanuchka's scales with candies (WORLD-22): a task in the foreground at his scales on the market, recorded in
   // `compare` by the conversation as a panel task is
   // once his chain is done the scales stay for a free game (PLAY-47, ./scales-free.ts); after his task played again they

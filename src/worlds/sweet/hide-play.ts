@@ -1,10 +1,11 @@
 /**
  * Hide-and-seek with Imbir in the Sweet Land (PLAY-52; the places and the course of a game: ./hide.ts). Once his chain is
- * done and the question of his sign is settled (picked, or put off this visit - ./sign.ts), she comes near him on a calm
- * screen and he asks for a game (`imbir_hide_ask`, once a visit): the card of a choice (src/ui/choice-card.ts), «🙈 Грати»
- * or ✕. ✕ puts it off until she comes into the world again; a game over, the card comes again once she has walked away
- * from him and come back. While he hides, his talk is off and the action button says «📣 Подай знак!» anywhere in the
- * town - any other place's button before it (the first spot of the world's list).
+ * done and the question of his sign is settled (picked, or put off this visit - ./sign.ts; on a later visit, his remark
+ * on it said), she comes near him on a calm screen and he asks for a game (`imbir_hide_ask`, once a visit): the card of a
+ * choice (src/ui/choice-card.ts), «🙈 Грати» or ✕. ✕ puts it off until she comes into the world again; a game over,
+ * the card comes again once she has walked away from him and come back. While he hides, his talk is off and the action
+ * button says «📣 Подай знак!» anywhere in the town - any other place's button before it (the first spot of the
+ * world's list).
  *
  * Found: the world's mark `hide` (src/game/marks.ts), the book's page of what changed in the worlds reads it. No timer,
  * no score, no stars, no skill.
@@ -46,7 +47,7 @@ export interface HidePlayHost {
   /** The number of steps of Imbir's chain. */
   readonly steps: number;
   readonly imbir: Npc;
-  /** The question of his sign is due now and not put off: the game waits for it. */
+  /** The question of his sign is due now and not put off, or his remark on it: the game waits for them (he says it from home). */
   readonly signWaits: () => boolean;
 }
 
@@ -92,7 +93,8 @@ export function createHidePlay(host: HidePlayHost, scope: WorldScope): HidePlay 
     blink: (ms) => { if (!gone) blink(ms); },
     found: () => { if (setMark(ws, HIDE_MARK, HIDE_PLAYED, dayKey(new Date()))) g.persist(); },
   }, hidePlaces());
-  scope.own(() => { hide.stop('left'); gone = true; holdCards(CARD.id, false); withdrawCard(CARD.id); });
+  // the world left: over, quietly - nothing more is drawn or said in a world taken down
+  scope.own(() => { gone = true; hide.stop('left'); holdCards(CARD.id, false); withdrawCard(CARD.id); });
 
   const due = () => (ws.quests[imbir.def.id] ?? 0) >= host.steps;
   const fromHim = () => { const hp = g.hero.root.position; return Math.hypot(hp.x - HIDE_HOME.x, hp.z - HIDE_HOME.z); };
