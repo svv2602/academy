@@ -32,9 +32,10 @@ export const MAX_DIST_FILE = 1_000_000;
  * the customer's word of 2026-11-21: the cauldron, the treats, the trade and the puzzle speak in the installation;
  * 6 -> 7 MB the customer's word of 2026-11-27: the questions and hints of the tasks in breadth, in the characters'
  * voices too, came to 6.02 MB with 23 of their 37 clips recorded; 7 -> 8 MB the customer's word of 2026-11-28: Pip and the
- * explorer's key together came to 7.002 MB, with the cauldron and the garden still to speak).
+ * explorer's key together came to 7.002 MB, with the cauldron and the garden still to speak; 8 -> 9 MB the customer's word
+ * of 2026-12-03: 7.97 MB with step 3 of season 2, and the first world's new episodes speak in the core).
  */
-export const MAX_VOICE = 8_000_000;
+export const MAX_VOICE = 9_000_000;
 /** A next world: its models, story frames and code together, and its voice apart (TECH-09). */
 export const MAX_WORLD = 8_000_000;
 export const MAX_WORLD_VOICE = 3_000_000;
