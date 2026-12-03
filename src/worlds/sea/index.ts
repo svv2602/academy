@@ -330,7 +330,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
     run: async (n, level) => {
       const at = halfPlace(n.pos.x, n.pos.z, n.def.heading);
       const spec = generateHalf(level, g.rng, { prompt: 'pantsyr_half_start', way: 'sea_half_hint_1', together: 'sea_half_hint_2' });
-      const res = await player.play(showHalfInWorld(scene, spec, at, g.hooksFor(n.def.emoji), { groundY, reach: g.touch ? 80 : 56, scope }));
+      const res = await player.play(showHalfInWorld(scene, spec, at, g.hooksFor(n.def.emoji), { groundY, reach: g.touch ? 80 : 56, scope, upright: (g.camera?.aspect ?? 1) < 1 }));
       // still inside the task's frame (g.task): only its own lines sound there, so the turtle's last word is the task's
       if (res.solved) await g.speech.line('pantsyr_half_finish', 'task', 0, n.def.emoji);
       return res;

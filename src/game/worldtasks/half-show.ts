@@ -32,7 +32,15 @@ export function generateHalf(level: number, rng: () => number, lines: { prompt: 
 
 /** Where the shell lies: its hinge, and the direction the child looks across it, in radians. */
 export interface HalfPlace { x: number; z: number; facing: number }
-export interface WorldHalfOptions { groundY(x: number, z: number): number; reach: number; scope: WorldScope }
+export interface WorldHalfOptions {
+  groundY(x: number, z: number): number; reach: number; scope: WorldScope;
+  /**
+   * The screen is upright (a phone held so: src/core/renderer.ts fovFor): more than three valves to choose from lie in
+   * two rows, the second nearer the child, so the frame - the whole width - is near enough for a finger
+   * (src/game/worldtasks/frames.test.ts; the lead's decision of 2026-12-03).
+   */
+  upright?: boolean;
+}
 
 export interface WorldHalf extends WorldTaskShow {
   /** The valves to choose from, in the order of `body.options`; the open one with the given pattern. */
@@ -104,10 +112,14 @@ export function showHalfInWorld(scene: THREE.Scene, spec: HalfSpec, at: HalfPlac
 
   // the valves to choose from, in a row before the shell, towards the child
   const w = R + GAP, n = body.options.length;
+  // upright and more than three: two rows (the first half, then the rest nearer the child), each as the one row is
+  const rows = o.upright && n > 3 ? 2 : 1, per = Math.ceil(n / rows);
   const valves = body.options.map((p, i) => {
     const v = valve(p, 1, geos, mats);
-    const off = (i - (n - 1) / 2) * w - R / 2;      // their hinges in a row, each valve going out to the right of its own
-    const x = at.x - fx * FRONT + sx * off, z = at.z - fz * FRONT + sz * off;
+    const row = Math.floor(i / per), inRow = Math.min(per, n - row * per), k = i - row * per;
+    const off = (k - (inRow - 1) / 2) * w - R / 2;      // their hinges in a row, each valve going out to the right of its own
+    const front = FRONT + row * (R + GAP);
+    const x = at.x - fx * front + sx * off, z = at.z - fz * front + sz * off;
     v.position.set(x, y(x, z), z); v.rotation.y = turn;
     v.userData = { i, home: v.position.clone() };
     group.add(v);
@@ -143,7 +155,7 @@ export function showHalfInWorld(scene: THREE.Scene, spec: HalfSpec, at: HalfPlac
     kind: 'half', done: core.done, center, facing: at.facing, valves, open,
     extent: {
       side: Math.max(...valves.map((v) => Math.abs((v.position.x - center.x) * sx + (v.position.z - center.z) * sz))) + R + 0.2,
-      depth: FRONT / 2 + R + 0.3,
+      depth: FRONT / 2 + (rows - 1) * (R + GAP) + R + 0.3,
     },
     tap: (screenDist) => {
       if (!core.alive) return false;
