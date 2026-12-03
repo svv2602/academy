@@ -208,6 +208,8 @@ export function verdict({ plan = '', build = '', walk = '', worlds = '' } = {}, 
 // world a job each (46), six waited, and a long one among them became the end of the run (46765193304: 31.5 min, not
 // 25). So the walkthroughs start the longest first - when something waits, it is a short one - and the 14 parts are
 // played in 8 jobs (32 + 8 = 40): each part alone in a process of its own, one after another, each its own line.
+// Since Pip's piece was split in two (pip, pip2; 2026-12-03) there are 36 walkthroughs (36 + 8 = 44): the four shortest
+// wait for the first ones to end (≈8-10 min) and end before the longest one (≈20 min).
 /** How many jobs the account runs at once (seen 2026-12-01); the walkthroughs and the jobs of the probe world fit them. */
 export const RUNNERS = 40;
 /** Where the minutes below come from. */
@@ -216,11 +218,13 @@ export const MEASURED = '2026-12-01, the green runs 46730165170, 46739657326, 46
 export const WALK_MINUTES = {
   'desktop shop': 20.2, 'desktop-tall world2': 18.4, 'desktop-tall finale': 17.7, 'desktop world2': 17.5, 'desktop-tall tasks2': 17.3,
   'desktop collect': 17.1, 'desktop tasks2': 16.8, 'desktop-tall shop': 16.4, 'desktop finale': 15.7, 'desktop-tall collect': 15.6,
-  'mobile shop': 14.9, 'desktop-tall pip': 14.6, 'mobile finale': 13.9, 'desktop-tall world1': 13.4, 'desktop world1': 12.0,
+  'mobile shop': 14.9, 'desktop-tall pip': 11.0, 'mobile finale': 13.9, 'desktop-tall world1': 13.4, 'desktop world1': 12.0,
   'mobile-portrait finale': 12.0, 'mobile world1': 11.9, 'mobile tasks2': 11.9, 'mobile world2': 11.3, 'mobile collect': 11.2,
-  'desktop-tall logic': 11.1, 'desktop pip': 11.1, 'mobile-portrait world2': 10.3, 'desktop logic': 10.3, 'mobile-portrait world1': 10.3,
+  'desktop-tall logic': 11.1, 'desktop pip': 10.0, 'mobile-portrait world2': 10.3, 'desktop logic': 10.3, 'mobile-portrait world1': 10.3,
   'mobile-portrait shop': 9.1, 'mobile-portrait tasks2': 9.1, 'mobile logic': 9.0, 'mobile-portrait collect': 9.0, 'mobile-portrait logic': 8.8,
-  'mobile pip': 8.6, 'mobile-portrait pip': 7.1,
+  'mobile pip': 7.5, 'mobile-portrait pip': 6.5,
+  // the piece pip split in two (2026-12-03): estimates by the blocks' own times in CI 47130838034 until the first run measures them
+  'desktop-tall pip2': 12.0, 'mobile pip2': 9.5, 'mobile-portrait pip2': 8.5, 'desktop pip2': 6.5,
 };
 /** The minutes of a part of the probe world played alone (tools/worlds.mjs --only <part>), its setup with it. */
 export const PART_MINUTES = {

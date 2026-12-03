@@ -10,6 +10,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { outputs, pick } from './ci-pieces.mjs';
+import { PIECES } from './e2e-saves.mjs';
 import { sourceCommit } from './commit.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -158,7 +159,7 @@ describe('tools/e2e.mjs --combine: the checks over the walkthroughs CI plays in 
 
 // CI may play the world in pieces (npm run e2e -- --only <group>): one job per size and group, each leaving files
 // named <size>-<group>. --combine --only / --jobs must then expect every one of them, and still every size played whole.
-const PIECES = ['world1', 'world2', 'finale', 'shop', 'tasks2', 'collect', 'pip', 'logic'];
+// the pieces themselves (tools/e2e-saves.mjs): the list --combine expects grows with them
 /** What the 20 green walkthroughs of the pieces in four sizes leave behind, with `change` applied. */
 function pieces(change = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'e2e-combine-'));

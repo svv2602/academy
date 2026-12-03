@@ -537,6 +537,14 @@ try {
       return !!w && Math.hypot(p[0] - w[0], p[1] - w[1], p[2] - w[2]) < 1e-3;
     }, null, s);
   };
+  // She goes to the forest by the game's own change of world, its scene and tour skipped - from the first world when the
+  // blocks of the forest are the first of their piece (pip2: scroll, trail, burrow); nothing when she is there already.
+  const toForest = async (fail) => {
+    if ((await g(() => __game.world)) === 'forest') return;
+    if ((await g(() => __game.travel('forest'))) !== true) fail('the change of world to the forest was refused');
+    if (!(await gameUntil(() => { const x = __game; if (x.story?.active) x.story.skip?.(); if (x.flyoverPlayer?.active) x.flyoverPlayer.skip();
+      return x.world === 'forest' && !x.transitioning && !x.story?.active && !x.flyoverPlayer?.active && !x.busy; }, null, 60))) fail('not in the forest, free, after 60 s of game time');
+  };
   // The shown magic comes to `want` (within 0.001) in MAGIC_SETTLE s of game time.
   const magicSettles = (want) => gameUntil((w) => Math.abs(__game.magic.value - w) <= 0.001, want, MAGIC_SETTLE);
   // The only errors the scenario expects: it breaks a scene on purpose (__game.failNext) - a conversation once and the
@@ -1230,11 +1238,11 @@ try {
     if (offline) {
       cachedFiles = await waitForOfflineCache();
       if (worldId) worldFiles = await cacheWorld(worldId);
-      // The piece "pip" goes to the forest and meets Pip, whose model is lazy (src/game/pip-load.ts: out of the precache,
+      // The pieces "pip" and "pip2" go to the forest and to Pip, whose model is lazy (src/game/pip-load.ts: out of the precache,
       // brought in the background once "Play" is pressed - after the network is off here). A child who played online has
       // both in the cache by then: the forest by the game's own download, Pip's files by the service worker's route
       // (a plain request for them is kept in the cache "pip-<revision>", vite.config.ts) - the same cache the game fills.
-      if (listed('pip')) {
+      if (['pip', 'scroll', 'trail', 'burrow'].some(listed)) {
         await cacheWorld('forest');
         const pip = await g(async () => {
           // his folder whole: the loader brings every file of it (src/game/pip-load.ts PIP_FILES - his grandpa and the airship too)
@@ -5316,7 +5324,7 @@ try {
         await holdAchDuring(async () => {
           try {
             if (!(await g(() => __game.save.pip.met))) fail('Pip is not met: no scroll lies anywhere');
-            if ((await g(() => __game.world)) !== 'forest') fail(`not in the forest but in ${await g(() => __game.world)}`);
+            await toForest(fail);
             const near = async (sc) => {
               await g(([x, z]) => { __game.teleport(x, z + 1.2); __game.hero.heading = Math.PI; __game.hero.root.rotation.y = Math.PI; __game.cam.yaw = 0; }, [sc.x, sc.z]);
               await framesDrawn(2); await cameraRests(10);
@@ -5379,7 +5387,7 @@ try {
         await holdAchDuring(async () => {
           try {
             if (!(await g(() => __game.save.pip.met))) fail('Pip is not met: no adventure starts');
-            if ((await g(() => __game.world)) !== 'forest') fail(`not in the forest but in ${await g(() => __game.world)}`);
+            await toForest(fail);
             const stand = async (x, z) => {
               await g(([x, z]) => { __game.teleport(x, z); __game.hero.heading = Math.PI; __game.hero.root.rotation.y = Math.PI; __game.cam.yaw = 0; }, [x, z]);
               await framesDrawn(2); await cameraRests(10);
@@ -5495,7 +5503,7 @@ try {
         const place = () => g(() => __game.potions.place('forest'));
         await holdAchDuring(async () => {
           try {
-            if ((await g(() => __game.world)) !== 'forest') fail(`not in the forest but in ${await g(() => __game.world)}`);
+            await toForest(fail);
             if (!(await g(() => __game.potions.isOn))) fail('the places of the potions are off');
             await g(() => { const f = __game.save.worlds.forest.flags; delete f.burrow_peek; delete f.potion_forest; delete f.potion_forest_wish; __game.save.effects = {}; __game.save.supplies = { ...(__game.save.supplies ?? {}), firefly: 0 }; __game.persist?.(); });
             const b = await g(() => ({ mouth: __game.burrow.mouth, face: __game.burrow.face, peek: __game.burrow.peek }));

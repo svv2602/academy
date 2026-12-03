@@ -135,6 +135,10 @@ function played({ done, stars, tasks, final = false }) {
  * are never earned; one day, under fifty tasks, a mistake in every run of clean solves.
  */
 const ACH_BASE = ['first_shard', 'first_task', 'try_again'];
+/** The skills of a save with the first world done (the pieces tasks2 and pip, pip2). */
+const PIP_TASKS = { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 };
+/** The hub visited: its tour seen, the forest's arch awake (its flags as the hub marks them, tools/worlds.mjs part hub). */
+const withHub = (s) => { s.worlds.hub = { quests: {}, final: false, starsTaken: [], flags: { toured: true, woke1: true }, pos: null }; return s; };
 /** The whole world from no save (no group): every piece's. */
 export const ACH_WHOLE = [...ACH_BASE, 'secret_chest', 'three_secrets', 'all_skills', 'first_artifact'];
 
@@ -185,8 +189,15 @@ export const GROUPS = {
   // Pip (Season 2, step 2, part G): the first world finished, Pip not met yet, English on - the shop's save. The block
   // goes to the hub (his meeting), back to the fairies (his request, note 2), to the forest (his place by the arch),
   // turns English off and back, and opens a page of its own with his model refused. It ends in the first world.
-  // The magic board (LEARN-32) after him: the piece goes to the hub already, and is the shortest one.
-  pip: { save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }), friends: [], blocks: ['pip', 'signpost', 'scroll', 'trail', 'burrow', 'pip3', 'farewell', 'board'] },
+  // The signpost (LEARN-40) goes to the forest itself; the magic board (LEARN-32) to the hub.
+  // Pip's blocks came to the limit of a piece (2026-12-03, CI 47156480085: desktop-tall killed at 1800 s on a slow runner,
+  // every block 1.5-1.65 times its time of the run before): split in two pieces, each under 60 % of the limit there - this
+  // one (≈1000 s slow) and pip2.
+  pip: { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['pip', 'signpost', 'board'] },
+  // Pip's second piece: the same save with Pip met (he is met in the piece pip) and the hub visited (the fireflies' recipe
+  // asks its star dust: shown only with the hub open). The blocks of the forest go there themselves (`toForest`,
+  // tools/shot.mjs); Pip in the worlds 3-5 (online only, ONLINE_ONLY) and his farewell set their own save (≈945 s slow).
+  pip2: { save: () => withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))), friends: [], blocks: ['scroll', 'trail', 'burrow', 'pip3', 'farewell'] },
   // the collections (PLAY-25), a piece of their own: in world1 the desktop run went past its 1080 s with them, and the
   // shop's on desktop has no room either (it came to them at 976 s). The unicorn's chain done, as in world2's save: "Play"
   // is a stop point and earns its achievements there; then no friend to play, the finds alone.
@@ -202,7 +213,7 @@ export const GROUPS = {
 };
 
 /** The groups that together play the whole world: CI plays each of them in each size. */
-export const PIECES = ['world1', 'world2', 'finale', 'shop', 'tasks2', 'collect', 'pip', 'logic'];
+export const PIECES = ['world1', 'world2', 'finale', 'shop', 'tasks2', 'collect', 'pip', 'pip2', 'logic'];
 
 /**
  * The blocks the whole walkthrough (no group: the nightly run and "try all") leaves to the pieces (2026-11-22: the

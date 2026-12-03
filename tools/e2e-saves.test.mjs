@@ -49,7 +49,8 @@ describe('tools/e2e-saves.mjs: the saves the groups of the walkthrough start fro
       expect(keys(stored.vol)).toEqual(keys(defaultSave().vol));
       expect(keys(stored.fixed)).toEqual(keys(defaultSave().fixed));
       expect(keys(stored.gear)).toEqual(keys(defaultSave().gear));
-      expect(keys(stored.worlds)).toEqual(['fairy']);
+      // the first world; pip2 the hub too (the fireflies' recipe asks its star dust: shown with the hub open)
+      expect(keys(stored.worlds)).toEqual(group === 'pip2' ? ['fairy', 'hub'] : ['fairy']);
       expect(keys(stored.worlds.fairy)).toEqual(keys(defaultWorld()));
       // what the game holds is what the save says: nothing replaced by a default
       expect(s).toEqual(stored);
@@ -67,7 +68,9 @@ describe('tools/e2e-saves.mjs: the saves the groups of the walkthrough start fro
     const s = loadSave();
     expect(storage.getItem('amw-save-damaged')).toBeNull();
     expect(storage.getItem('amw-save-v4')).toBe(JSON.stringify(v4));
-    // the stars, the skills, the worlds of version 4 as they were, and what version 5 adds as a new player has it
+    // the stars, the skills, the worlds of version 4 as they were, and what version 5 adds as a new player has it - Pip
+    // too: met (pip2) is a mark of Season 2, which a save of version 4 cannot hold
+    if (now.pip.met) { expect(s.pip.met).toBe(false); s.pip = now.pip; }
     expect(s).toEqual(now);
   });
 
