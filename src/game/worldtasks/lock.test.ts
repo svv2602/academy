@@ -114,6 +114,10 @@ describe('the shell lock in the world', () => {
     w.update(200.1);
     const right = w.shells.find((m) => m.userData.n === spec.body.answer[0])!;
     expect(right.scale.x).toBeGreaterThan(1);
+    // and it glows: the size alone was hardly seen; no other shell glows
+    const glow = (m: THREE.Mesh) => (m.material as THREE.MeshStandardMaterial).emissiveIntensity;
+    expect(glow(right)).toBeGreaterThan(0.3);
+    for (const m of w.shells) if (m !== right) expect(glow(m)).toBe(0);
     w.solve();
     await vi.runAllTimersAsync();
     await expect(w.done).resolves.toEqual({ solved: true, wrong: 3 });

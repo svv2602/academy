@@ -191,7 +191,12 @@ export function showHalfInWorld(scene: THREE.Scene, spec: HalfSpec, at: HalfPlac
         v.rotation.z = k < 0.5 ? Math.sin(k * 30) * 0.15 * (1 - k / 0.5) : 0;
         if (k >= 0.5) rock.delete(v);
       }
-      for (const v of valves) v.scale.setScalar(v === pulse ? 1 + 0.1 * (0.5 + 0.5 * Math.sin(time * 6)) : 1);
+      // the hint's last rung: the right valve glows on and off as it swells - a size of ±10 % alone was hardly seen (2026-12-04)
+      for (const v of valves) {
+        const on = v === pulse, k = 0.5 + 0.5 * Math.sin(time * 6);
+        v.scale.setScalar(on ? 1 + 0.1 * k : 1);
+        v.traverse((x) => { const m = (x as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m && 'emissiveIntensity' in m && m.emissive?.getHexString() === 'ffd27a') m.emissiveIntensity = on ? 0.35 + 0.45 * k : 0; });
+      }
     },
   };
 }

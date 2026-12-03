@@ -74,6 +74,10 @@ describe('"the second half" in the world (WORLD-18)', () => {
     expect(heard.hints).toEqual(['sea_half_hint_1', 'sea_half_hint_2', 'h3_show']);
     w.update(0.2);
     expect(right.scale.x).toBeGreaterThan(1);
+    // and it glows: the size alone was hardly seen; no other valve glows
+    const glow = (v: THREE.Object3D) => { let k = 0; v.traverse((x) => { const m = (x as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m && 'emissiveIntensity' in m && m.emissive.getHex() !== 0) k = Math.max(k, m.emissiveIntensity); }); return k; };
+    expect(glow(right)).toBeGreaterThan(0.3);
+    for (const v of w.valves) if (v !== right) expect(glow(v)).toBe(0);
     w.solve();
     await vi.runAllTimersAsync();
     await expect(w.done).resolves.toEqual({ solved: true, wrong: 3 });

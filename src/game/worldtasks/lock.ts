@@ -294,7 +294,12 @@ export function showLockInWorld(scene: THREE.Scene, spec: LockSpec, at: LockPlac
           }
         }
       }
-      for (const m of shells) m.scale.setScalar(m === pulse ? 1 + 0.12 * (0.5 + 0.5 * Math.sin(t * 6)) : 1);
+      // the hint's last rung: the right shell glows on and off as it swells - a size of ±12 % alone was hardly seen (2026-12-04)
+      for (const m of shells) {
+        const on = m === pulse, k = 0.5 + 0.5 * Math.sin(t * 6);
+        m.scale.setScalar(on ? 1 + 0.12 * k : 1);
+        (m.material as THREE.MeshStandardMaterial).emissiveIntensity = on ? 0.35 + 0.45 * k : 0;
+      }
     },
   };
 }
