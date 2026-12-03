@@ -147,6 +147,13 @@ const uk = {
   imbir_sign_seen: 'Твоя вивіска — найкраща на всій вулиці!',
   // its card and its button by the sign: not spoken
   sweet_sign: 'Вивіска', sweet_sign_star: 'Зірочка', sweet_sign_heart: 'Сердечко',
+  // hide-and-seek with Imbir (PLAY-52, ./hide-play.ts): he asks for a game, goes to hide, answers a sign, is found
+  imbir_hide_ask: 'Пограймо в хованки? Я сховаюся, а ти шукай!',
+  imbir_hide_go: 'Заплющ очі! Раз, два, три — шукай мене!',
+  imbir_hide_here: 'Хі-хі! Я тут!',
+  imbir_hide_found: 'Знайшла! Ти найкраща шукачка!',
+  // its card and the action button while he hides: not spoken
+  sweet_hide_play: 'Грати', sweet_hide_sign: '📣 Подай знак!',
   sweet_scales_free: 'Терези',
   sweet_pet_found: 'Ось де Желейка, між льодяниками! Застрибав до тебе.',
   sweet_pet_follow: 'Желейка стрибатиме з тобою. Тепер ви друзі!',
@@ -289,6 +296,11 @@ const ru: Record<keyof typeof uk, string> = {
   imbir_sign_ask: 'Выбери вывеску для моего домика!',
   imbir_sign_seen: 'Твоя вывеска — лучшая на всей улице!',
   sweet_sign: 'Вывеска', sweet_sign_star: 'Звёздочка', sweet_sign_heart: 'Сердечко',
+  imbir_hide_ask: 'Поиграем в прятки? Я спрячусь, а ты ищи!',
+  imbir_hide_go: 'Закрой глаза! Раз, два, три — ищи меня!',
+  imbir_hide_here: 'Хи-хи! Я тут!',
+  imbir_hide_found: 'Нашла! Ты лучше всех ищешь!',
+  sweet_hide_play: 'Играть', sweet_hide_sign: '📣 Подай знак!',
   sweet_scales_free: 'Весы',
   sweet_all_rubies: 'Все рубинчики у нас! Идём к торту-дворцу.',
   sweet_ruby_whole: 'Рубинчики сложились вместе — Рубин радости снова целый!',
@@ -338,6 +350,7 @@ const spoken = {
   imbir_again_1: 'joy',
   imbir_again_2: 'joy',
   imbir_sign_ask: 'joy', imbir_sign_seen: 'joy',
+  imbir_hide_ask: 'joy', imbir_hide_go: 'joy', imbir_hide_here: 'joy', imbir_hide_found: 'joy',
   tyanuchka_hi: 'joy',
   tyanuchka_t1: 'warm',
   tyanuchka_t2: 'warm',

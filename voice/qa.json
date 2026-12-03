@@ -9966,5 +9966,37 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/imbir_hide_ask@Leda": {
+  "text": "Пограймо в хованки? Я сховаюся, а ти шукай!",
+  "heard": "Пограємо в хованки! Я сховаюся, а ти шукай!",
+  "score": 0.975,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/imbir_hide_go@Leda": {
+  "text": "Заплющ очі! Раз, два, три — шукай мене!",
+  "heard": "Заплющ очі. Раз, два, три, шукай мене!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/imbir_hide_here@Leda": {
+  "text": "Хі-хі! Я тут!",
+  "heard": "Я тут.",
+  "score": 0.625,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/imbir_hide_found@Leda": {
+  "text": "Знайшла! Ти найкраща шукачка!",
+  "heard": "Знайшла! Ты найкрашча шукачка!",
+  "score": 0.909,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

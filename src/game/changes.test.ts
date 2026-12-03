@@ -30,6 +30,7 @@ describe('what changed in the worlds (PLAY-54)', () => {
       { world: 'sweet', key: 'sign', icon: '⭐', caption: 'chg_sign_star', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'scales', icon: '⚖️', caption: 'chg_scales', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'dance', icon: '🧸', caption: 'chg_dance', n: 0, got: false, day: null, fresh: false },
+      { world: 'sweet', key: 'hide', icon: '🙈', caption: 'chg_hide_played', n: 0, got: false, day: null, fresh: false },
     ]);
     expect(changedCount(tiles)).toBe(1);
   });
@@ -132,11 +133,12 @@ describe('the list of the things that changed', () => {
     return found.map((key) => ({ path, world, key }));
   });
 
-  it('finds the marks of the game: the sign and the scales of the Sweet Land and the burrow of the forest among them', () => {
+  it('finds the marks of the game: the sign, the scales and the hide-and-seek of the Sweet Land, the letters of the sky, the burrow of the forest among them', () => {
     expect(keys).toContainEqual({ path: '/src/worlds/sweet/sign.ts', world: 'sweet', key: 'sign' });
     expect(keys).toContainEqual({ path: '/src/worlds/sweet/scales-free.ts', world: 'sweet', key: 'scales' });
     expect(keys).toContainEqual({ path: '/src/worlds/sky/letter-rule.ts', world: 'sky', key: 'letter_' });
     expect(keys).toContainEqual({ path: '/src/worlds/forest/burrow.ts', world: 'forest', key: 'burrow' });
+    expect(keys).toContainEqual({ path: '/src/worlds/sweet/hide-play.ts', world: 'sweet', key: 'hide' });
   });
 
   it('has a row for every mark the game keeps, of the world whose folder keeps it', () => {

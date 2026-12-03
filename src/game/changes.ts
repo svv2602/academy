@@ -38,7 +38,7 @@ export interface ChangeRow {
 
 /**
  * The things that changed in the worlds, in the order of the page inside a world. Their captions: `chg_<key>_<value>`
- * (a prefix row's has `{n}`, how many). The episodes add their rows - the hide-and-seek (Э7), the flower bed and the drawing of the fairies (Э4, Э5), the dance (Э8).
+ * (a prefix row's has `{n}`, how many). The episodes add their rows - the flower bed and the drawing of the fairies (Э4, Э5), the dance (Э8).
  */
 export const CHANGES: readonly ChangeRow[] = [
   // the burrow by Mudrena's tree lit by the fireflies (PLAY-48); lit before its mark: the place of the forest's potion taken
@@ -55,6 +55,8 @@ export const CHANGES: readonly ChangeRow[] = [
   { world: 'fairy', key: 'drawing', looks: { found: { icon: '🖼️', caption: 'chg_drawing_found', view: 'drawing' }, tree: { icon: '🌳', caption: 'chg_drawing_tree', view: 'drawing' } } },
   // Zheleyka's dance on the cookie tiles by Imbir's house (PLAY-53, src/worlds/sweet/dance.ts): its value the order, «2-3-1»
   { world: 'sweet', key: 'dance', looks: Object.fromEntries(['1-2-3', '1-3-2', '2-1-3', '2-3-1', '3-1-2', '3-2-1'].map((v) => [v, { icon: '🧸', caption: 'chg_dance' }])) },
+  // hide-and-seek with Imbir, found once at least (PLAY-52, src/worlds/sweet/hide-play.ts)
+  { world: 'sweet', key: 'hide', looks: { played: { icon: '🙈', caption: 'chg_hide_played' } } },
   // Chirika's letters delivered by a picture, a mark an island (PLAY-51, src/worlds/sky/letter-rule.ts `letter_<island>`)
   { world: 'sky', key: 'letter_', prefix: true, looks: { delivered: { icon: '✉️', caption: 'chg_letter_delivered' } } },
 ];

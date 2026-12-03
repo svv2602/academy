@@ -1,4 +1,6 @@
 /* «Заплющ очі» (PLAY-52): a soft dim over the whole screen while Imbir goes to hide - never black, nothing to press. */
 #blink { position: fixed; inset: 0; z-index: 7; pointer-events: none; opacity: 0; background: #1a1030; font: 400 16px/1 var(--font); }
 #blink.on { animation: blink 1.2s ease-in-out both; }
+/* held at its middle for a picture of the walkthrough (?debug, ./blink.ts `blinkState.hold`) */
+#blink.held { opacity: .55; }
 @keyframes blink { 0% { opacity: 0; } 35% { opacity: .55; } 65% { opacity: .55; } 100% { opacity: 0; } }

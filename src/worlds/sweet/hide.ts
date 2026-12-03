@@ -16,9 +16,13 @@
 import { HOUSE, LANDMARKS, ZONES, type Place } from './layout';
 import { townHouses } from './scenery';
 
-/** m: where he stands at home (./index.ts FRIENDS imbir), and how near she must be for him to offer a game. */
+/**
+ * m: where he stands at home (./index.ts FRIENDS imbir), and how near she must be for him to offer a game: nearer than
+ * the point his sign is seen from (./sign.ts `signEpisode`, 6.6 m off) - the card of the game does not come in the middle
+ * of the sign's episode.
+ */
 export const HIDE_HOME = { x: ZONES.town.x - 2.5, z: ZONES.town.z - 1 } as const;
-export const OFFER_R = 8;
+export const OFFER_R = 6;
 /** m: she finds him this near; out of this far from the town's middle the game ends. */
 export const FOUND_R = 2.2, AWAY_R = 30;
 /** m: his size (./index.ts FIGURE imbir): how much of him an edge of a house may leave to be seen. */

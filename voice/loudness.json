@@ -5489,6 +5489,26 @@
   "tp": -3.39,
   "sha256": "6c276ce506e07735ae0b3a52689af1aaf3c8c2aa3ef4784d636d3dc5fffc8446"
  },
+ "worlds-data/sweet/voice/sweet/imbir_hide_ask@Leda.mp3": {
+  "lufs": -17.98,
+  "tp": -4.61,
+  "sha256": "5bbd0681605343ab1db37a5d41bd22b4932e06f21bd23bffa389097141e66a5c"
+ },
+ "worlds-data/sweet/voice/sweet/imbir_hide_found@Leda.mp3": {
+  "lufs": -17.94,
+  "tp": -4.45,
+  "sha256": "db4e130fa1bc9bb57f1d595c57ac209f12ce435c9c4139741c971d5e9a2fe700"
+ },
+ "worlds-data/sweet/voice/sweet/imbir_hide_go@Leda.mp3": {
+  "lufs": -18.02,
+  "tp": -3.67,
+  "sha256": "75a02984bf679a4140e8d02a3f21135444e07ea68c37c4300fd469ea56a8189b"
+ },
+ "worlds-data/sweet/voice/sweet/imbir_hide_here@Leda.mp3": {
+  "lufs": -18.04,
+  "tp": -3.25,
+  "sha256": "b3656a6621ce00daf503a133ef597dc18a720e4d4b763db938d9fb0348b982f6"
+ },
  "worlds-data/sweet/voice/sweet/imbir_house_exit@Leda.mp3": {
   "lufs": -17.98,
   "tp": -6.74,

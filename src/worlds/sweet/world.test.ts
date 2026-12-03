@@ -151,7 +151,8 @@ describe('the Sweet Land, the grey build (WORLD-12, step 1)', () => {
     // and the cat's three ways to Pip's gift (the golden star's adventure, step 3)
     // and Imbir's two words of his sign (PLAY-46: the question, the remark on a later visit)
     // and Tyanuchka's «another way?» of his free scales (PLAY-47)
-    expect(Object.keys(strings.spoken)).toHaveLength(100);
+    // and Imbir's four words of hide-and-seek (PLAY-52: the question, the start, his answer to a sign, found)
+    expect(Object.keys(strings.spoken)).toHaveLength(104);
     const grey = ['subtitle', 'sweet_to_tree', 'sweet_part', 'sweet_count', 'sweet_house', 'sweet_millstone', 'sweet_house_way', 'sweet_scales_ask', 'sweet_scales_sign', 'sweet_world_title', 'sweet_artifact', 'sweet_part_card'];
     for (const k of Object.keys(uk).filter((k) => grey.includes(k) || k.startsWith('sweet_bridge_') && !/_hint_\d$/.test(k) || k.startsWith('sweet_name_') || k.startsWith('sweet_fullname_'))) {
       expect(Object.hasOwn(strings.spoken, k), k).toBe(false);
