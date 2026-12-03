@@ -1,5 +1,7 @@
 import { TRADES } from './trade';
-import { BURROW, GATHER_R, LIT, PEEK_FAR, PEEK_NEAR, SHOW_R, TAKE_R as BURROW_R, burrowFoot, createBurrow, eyesOpen } from './burrow';
+import { BURROW, BURROW_LIT, BURROW_MARK, GATHER_R, LIT, PEEK_FAR, PEEK_NEAR, SHOW_R, TAKE_R as BURROW_R, burrowFoot, createBurrow, eyesOpen } from './burrow';
+import { setMark } from '../../game/marks';
+import { dayKey } from '../../game/playtime';
 import { potionItems } from '../../game/potion-item';
 import { createPotionPlace } from '../../game/potion-place';
 import { WORLD_POTIONS, shownRecipes } from '../../game/cauldron';
@@ -278,6 +280,8 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
     potion: 'firefly', at: burrow.mouth, r: BURROW_R,
     open: () => {
       burrow.light(true);
+      // what she changed and it keeps (PLAY-46): the burrow lit since today - the place persists it right after
+      setMark(ws, BURROW_MARK, BURROW_LIT, dayKey(new Date()));
       g.sparks.burst(g.above(burrow.mouth, 0.4), LIT, 50, 4);
       addToStash(save, 'berry', 2);
       g.addStars(5, g.above(hero.root.position, 1.4));

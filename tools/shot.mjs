@@ -5496,7 +5496,7 @@ try {
       if (has('burrow')) {
         const fail = (what) => { throw new Error(`burrow: ${what}`); };
         const told = [];
-        const was = await g(() => { const s = __game.save; return JSON.stringify({ stash: s.stash ?? {}, supplies: s.supplies ?? {}, effects: s.effects ?? {}, flags: s.worlds.forest?.flags ?? {}, recipeShown: s.recipeShown ?? null, recipeDay: s.recipeDay ?? null }); });
+        const was = await g(() => { const s = __game.save; return JSON.stringify({ stash: s.stash ?? {}, supplies: s.supplies ?? {}, effects: s.effects ?? {}, flags: s.worlds.forest?.flags ?? {}, marks: s.worlds.forest?.marks ?? null, recipeShown: s.recipeShown ?? null, recipeDay: s.recipeDay ?? null }); });
         const enter = async (id) => {
           if ((await g((w) => __game.travel(w), id)) !== true) fail(`the change of world to "${id}" was refused`);
           const free = await gameUntil((w) => { const x = __game; if (x.story?.active) x.story.skip?.(); if (x.flyoverPlayer?.active) x.flyoverPlayer.skip();
@@ -5514,7 +5514,7 @@ try {
           try {
             await toForest(fail);
             if (!(await g(() => __game.potions.isOn))) fail('the places of the potions are off');
-            await g(() => { const f = __game.save.worlds.forest.flags; delete f.burrow_peek; delete f.potion_forest; delete f.potion_forest_wish; __game.save.effects = {}; __game.save.supplies = { ...(__game.save.supplies ?? {}), firefly: 0 }; __game.persist?.(); });
+            await g(() => { const f = __game.save.worlds.forest.flags; delete f.burrow_peek; delete f.potion_forest; delete f.potion_forest_wish; delete __game.save.worlds.forest.marks?.burrow; __game.save.effects = {}; __game.save.supplies = { ...(__game.save.supplies ?? {}), firefly: 0 }; __game.persist?.(); });
             const b = await g(() => ({ mouth: __game.burrow.mouth, face: __game.burrow.face, peek: __game.burrow.peek }));
             const out = (m) => ({ x: b.mouth.x + Math.sin(b.face) * m, z: b.mouth.z + Math.cos(b.face) * m });
             // 1. from the ring: the eyes look out, the cat wonders once, the place wished
@@ -5554,20 +5554,24 @@ try {
             if (!(await g(() => __game.burrow.goal()))) fail('the sparkles of the forest do not lead to the burrow');
             await gameUntil(() => !__game.busy && !__game.speaking, null, 30);
             told.push('back in the forest the cat sends her to the burrow, the sparkles lead there');
-            // 4. at its foot the potion drunk by its button: lit, the cat glad, two bilberries more
+            // 4. at its foot the potion drunk by its button: lit, the cat glad, two bilberries more; what she changed and it
+            // keeps (PLAY-46, src/game/marks.ts): the burrow's mark lit since today
             const berries = await g(() => __game.save.stash?.berry ?? 0);
             await stand(out(1), b.mouth);
             if ((await place()).taken) fail('taken at its foot before the potion was drunk');
             await tapOn('#supplies .sup[data-id="firefly"]').catch((e) => fail(`the button of the fireflies cannot be pressed: ${why(e)}`));
             if (!(await gameUntil(() => __game.potions.place('forest').taken, null, 15))) fail(`the fireflies drunk at its foot, the burrow not taken: ${JSON.stringify(await place())}`);
             if (!(await gameUntil(() => __game.line === 'forest_burrow_lit', null, 30))) fail(`lit, the cat did not say so (the line is ${await g(() => __game.line)})`);
-            const lit = await g(() => ({ colour: __game.burrow.colour(), looking: __game.burrow.looking(), berry: __game.save.stash?.berry ?? 0, wished: __game.potions.place('forest').wished }));
-            if (lit.colour !== '#ffcf5a' || lit.looking || lit.berry !== berries + 2 || lit.wished) fail(`lit: ${JSON.stringify(lit)}, ${berries} bilberries before`);
+            const lit = await g(() => { const d = new Date(), p = (n) => String(n).padStart(2, '0');
+              return { colour: __game.burrow.colour(), looking: __game.burrow.looking(), berry: __game.save.stash?.berry ?? 0, wished: __game.potions.place('forest').wished,
+                mark: __game.save.worlds.forest.marks?.burrow ?? null, today: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` }; });
+            if (lit.colour !== '#ffcf5a' || lit.looking || lit.berry !== berries + 2 || lit.wished || lit.mark?.v !== 'lit' || lit.mark.day !== lit.today) fail(`lit: ${JSON.stringify(lit)}, ${berries} bilberries before`);
             await gameUntil(() => !__game.busy && !__game.speaking, null, 30);
             await shot('burrow-lit');
-            told.push('the fireflies drunk at its foot: lit, the cat glad, two bilberries more, wished no more');
+            told.push('the fireflies drunk at its foot: lit, the cat glad, two bilberries more, wished no more, its mark lit today');
           } finally {
             await g((w) => { const s = __game.save, o = JSON.parse(w); s.stash = o.stash; s.supplies = o.supplies; s.effects = o.effects; s.worlds.forest.flags = o.flags;
+              if (o.marks) s.worlds.forest.marks = o.marks; else delete s.worlds.forest.marks;
               if (o.recipeShown) s.recipeShown = o.recipeShown; else delete s.recipeShown; if (o.recipeDay) s.recipeDay = o.recipeDay; else delete s.recipeDay; __game.persist?.(); }, was).catch(() => {});
           }
         });

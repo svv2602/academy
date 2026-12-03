@@ -40,6 +40,11 @@ export const TAKE_R = 1.4, GATHER_R = 7, SHOW_R = 32;
 export const MOUTH_OUT = 1.5;
 /** The mouth dark, and lit. */
 export const DARK = '#170d07', LIT = '#ffcf5a';
+/**
+ * What she changed in the forest and it keeps (PLAY-46, src/game/marks.ts): the burrow's mark, `lit` since the day the
+ * fireflies lit it (PLAY-48; the book's page of what changed in the worlds reads it).
+ */
+export const BURROW_MARK = 'burrow', BURROW_LIT = 'lit';
 /** The eyes in the dark mouth when they look out (PLAY-48: someone blinks in the burrow while it waits for the fireflies). */
 export const EYES = '#ffe066';
 /** m from the mouth: the cat wonders at the eyes when she is this far, not nearer (at its foot the place's own word). */
