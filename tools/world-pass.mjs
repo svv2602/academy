@@ -718,7 +718,10 @@ export async function playWorld(h, o = {}) {
   /** An episode "play" (step 4e): opened by its button, each way put by real taps on its things, closed by ✕. */
   const playEpisode = async (ep, where) => {
     await stand(ep.meet);
-    if (!(await gameUntil(() => !document.querySelector('#btnAct').classList.contains('hidden'), null, REACTS))) fail(`${where}: no action button at ${JSON.stringify(ep.meet)}`);
+    // its button, with the cards of achievements that come meanwhile closed (a card up stands over the button)
+    if (!(await comesClosingCards(() => !document.querySelector('#btnAct').classList.contains('hidden') && document.querySelector('#fanfare').classList.contains('hidden'), null, 15, where))) {
+      fail(`${where}: no action button at ${JSON.stringify(ep.meet)}; the screen: ${JSON.stringify(await g(SCREEN_NOW))}`);
+    }
     await act();
     if (!(await gameUntil((i) => window.__game.episodes[i].state().open, ep.i, REACTS))) fail(`${where}: the action button did not open it: ${JSON.stringify(await epState(ep.i))}`);
     // the camera glides to the frame: the things are measured and tapped once it is there
