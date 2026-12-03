@@ -5701,6 +5701,11 @@ try {
           if ((await g(() => document.getElementById('mapSay').textContent)) === '') fail('a tap on the airship: the line under the map says nothing');
           await calm();
           await shot('book-pip-home');
+          // the tab of the finds in the hub: the feather of the Great Tree named (collect_treefeather), measured
+          await tapOn('#bookTabs [data-tab=collect]').catch((e) => fail(`the tab of the finds cannot be pressed: ${why(e)}`));
+          if (!(await gameUntil(() => !!document.querySelector('#collect .crow[data-kind="treefeather"] .cname')?.textContent?.trim(), null, 5))) fail('the tab of the finds in the hub does not name the feather of the Great Tree');
+          await calm();
+          await shot('book-hub-collect');
           await tapOn('#bookTabs [data-tab=shelf]').catch(() => {});
           await closeBook().catch((e) => fail(`the book cannot be closed: ${why(e)}`));
           told.push('the book: the airship after the five pieces, tapped');
