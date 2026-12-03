@@ -110,10 +110,14 @@ export function readArgs(argv) {
 /**
  * The limit of the Sweet Land's walkthrough in tools/worlds.mjs, ms. On the CI runner (swiftshader, ~1 fps) it took
  * 7.7 min of the shared 10 (E2E_RUN_TIMEOUT_MS, 600000) before its four secrets, which took the sea 1-1.5 min more.
- * As the sea's (tools/sea-pass.mjs PASS_TIMEOUT_MS): twice the shared limit, inside the job's 30 minutes
- * (.github/workflows/ci.yml "worlds").
+ * As the sea's (tools/sea-pass.mjs PASS_TIMEOUT_MS) it was twice the shared limit, 20 minutes. The episodes of the
+ * world (Imbir's sign, PLAY-46) made it short on a slow runner (2026-12-03, run 47169440969): the grey build's pass
+ * took 13.8 min from its server to its reload without them (run 47156480085), 17.5 with them on a runner a quarter
+ * slower in every chain, and the remark after the reload came some 30 s after the 20 minutes. 26 minutes: the most the
+ * job "worlds" of pages.yml holds with its setup (30 minutes, PART_TIMEOUT_MS of tools/worlds.mjs, 4 of them kept for
+ * npm ci and the build, tools/ci-pieces.test.mjs). A stopgap: the episodes go to a part of their own next.
  */
-export const PASS_TIMEOUT_MS = 1200000;
+export const PASS_TIMEOUT_MS = 26 * 60000;
 
 /** The limit of the Sweet Land's walkthrough: E2E_RUN_TIMEOUT_MS when it is set (a run asks its own), PASS_TIMEOUT_MS else. */
 export function passTimeoutMs(env) {
