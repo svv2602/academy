@@ -62,6 +62,8 @@
 .pip-map .mpiece.got { border-style: solid; border-color: #ffb84d; background: #fff2b8; box-shadow: 0 0 10px #ffd95e; }
 .pip-map .mpiece.sil .ic { filter: grayscale(1); opacity: .3; }
 .pip-map .mpiece.sel { outline: 3px solid #a56bff; outline-offset: 2px; }
+/* Pip flown home: the airship after the five pieces - six in the row, a little narrower */
+.pip-map.home .mpiece { width: clamp(44px, 11vw, 64px); }
 
 /* the notes: eight bookmarks, a found one lit, its text under them */
 #book .tile.note { width: 44px; min-height: 44px; padding: 1px; }

@@ -179,12 +179,17 @@ export function wordsOpened(save: Save) {
   if (!wordbookState.greeted && metWords(save).length) { wordbookState.greeted = true; void speak(['wb_hello', 'wb_touch']); }
 }
 
-/** The map of Pip (R16, minimal): five places, the piece of each lit once found (`save.pip.pieces`). */
+/**
+ * The map of Pip (R16, minimal): five places, the piece of each lit once found (`save.pip.pieces`). Pip flown home
+ * (PLAY-43, `save.pip.home`): the airship after them - a tap on it, his "Goodbye, my friend! I'll come back." again.
+ */
 export function renderMap(save: Save) {
   const box = $('pipMap'), line = $('mapSay');
   if (!box || !line) return;
   box.innerHTML = '';
   const got = (n: number) => save.pip.pieces.includes(n);
+  const home = typeof save.pip.home === 'string';
+  box.classList.toggle('home', home);
   MAP_PLACES.forEach((w, i) => {
     const n = i + 1, page = PAGES.find((p) => p.world === w)!;
     const b = button('mpiece' + (got(n) ? ' got' : ' sil') + (wordbookState.place === i ? ' sel' : ''), `<span class="ic">${page.icon}</span><span class="cap">${n}</span>`,
@@ -192,10 +197,17 @@ export function renderMap(save: Save) {
     b.dataset.piece = String(n); b.dataset.state = got(n) ? 'got' : 'sil'; b.setAttribute('aria-label', say(`book_page_${w}` as Key));
     box.appendChild(b);
   });
+  if (home) {
+    const b = button('mpiece got ship' + (wordbookState.place === MAP_PLACES.length ? ' sel' : ''), '<span class="ic">⛵</span>',
+      () => { wordbookState.place = MAP_PLACES.length; renderMap(save); void speak('pip_bye'); });
+    b.dataset.piece = 'home'; b.dataset.state = 'got'; b.setAttribute('aria-label', say('book_map_home'));
+    box.appendChild(b);
+  }
   // the count of the pieces is on the line of the notes (one line for the page): this one names the place picked
   const i = wordbookState.place;
   line.classList.toggle('hidden', i < 0);
-  line.innerHTML = i < 0 ? '' : `<b>${say(`book_page_${MAP_PLACES[i]}` as Key)}</b>` + (got(i + 1) ? '' : ` · ${say('book_map_wait')}`);
+  line.innerHTML = i < 0 ? '' : i === MAP_PLACES.length ? `<b>${say('book_map_home')}</b>`
+    : `<b>${say(`book_page_${MAP_PLACES[i]}` as Key)}</b>` + (got(i + 1) ? '' : ` · ${say('book_map_wait')}`);
 }
 
 /** The notes (R16, minimal): the eight of step 2, a found one lit; a tap on it shows its text, Ukrainian (R08). */

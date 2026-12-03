@@ -5685,6 +5685,17 @@ try {
           const f = await g(() => ({ hub: __game.hub.pip(), stored: JSON.parse(localStorage.getItem('amw-save') || '{}').pip?.home, day: __game.save.pip.home }));
           if (!f.stored || f.stored !== f.day) fail(`after the farewell save.pip.home is ${f.day}, stored ${f.stored}`);
           if (f.hub.shown) fail('after the farewell Pip still sits on his root');
+          // the book (O2): Pip's map with the airship after the five pieces; a tap on it - his goodbye again
+          await tapOn('#btnBook').catch((e) => fail(`the book cannot be opened: ${why(e)}`)); await calm();
+          await tapOn('#bookTabs [data-tab=words]').catch((e) => fail(`the tab of the words cannot be pressed: ${why(e)}`));
+          await tapOn('#wordPages [data-page=pip]').catch((e) => fail(`the page of Pip cannot be opened: ${why(e)}`));
+          await tapOn('#pipMap [data-piece="home"]').catch((e) => fail(`no airship on Pip's map after the farewell: ${why(e)}`));
+          if ((await g(() => document.getElementById('mapSay').textContent)) === '') fail('a tap on the airship: the line under the map says nothing');
+          await calm();
+          await shot('book-pip-home');
+          await tapOn('#bookTabs [data-tab=shelf]').catch(() => {});
+          await closeBook().catch((e) => fail(`the book cannot be closed: ${why(e)}`));
+          told.push('the book: the airship after the five pieces, tapped');
           await enter('fairy');
           await gameSeconds(2);
           if (await g(() => __game.pip().shown)) fail('after the farewell Pip stands at his feeder in the fairies');

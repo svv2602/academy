@@ -326,6 +326,22 @@ describe('the map of Pip and the notes (R05, R16: minimal)', () => {
     expect([...document.querySelectorAll<HTMLElement>('#pipMap [data-piece]')].map((b) => b.dataset.state)).toEqual(['sil', 'got', 'sil', 'sil', 'sil']);
   });
 
+  it('Pip flown home (PLAY-43): the airship after the five pieces; a tap on it - his goodbye again, the line says where he is', async () => {
+    const s = save(HUB, { pip: { met: true, pieces: [1, 2, 3, 4, 5], cap: 'purple' } });
+    await openPip(s);
+    expect(document.querySelector('#pipMap [data-piece="home"]'), 'no airship before the farewell').toBeNull();
+    expect($('pipMap').classList.contains('home')).toBe(false);
+    s.pip.home = '2026-12-03';
+    book.renderProfile(s);
+    expect([...document.querySelectorAll<HTMLElement>('#pipMap [data-piece]')].map((b) => b.dataset.piece)).toEqual(['1', '2', '3', '4', '5', 'home']);
+    expect($('pipMap').classList.contains('home')).toBe(true);
+    said = [];
+    await tap('#pipMap [data-piece="home"]');
+    expect(flat()).toEqual(['pip_bye']);
+    expect($('mapSay').textContent).toBe('Піп полетів додому на кораблику.');
+    expect(EN.has('pip_bye')).toBe(true);
+  });
+
   it('the notes: eight, a found one lit; a tap shows its text in Ukrainian, its Russian small with the Russian interface', async () => {
     const s = save(HUB, { pip: { met: true, pieces: [], cap: 'purple' }, notes: ['note_2', 'note_9'] });
     await openPip(s);
