@@ -32,8 +32,12 @@ export const WORLD_SKILLS = { 'khvylia 2': 'compose', 'pantsyr 0': 'pattern' };
  * (swiftshader, ~1 fps) it took 8.4-10 min of the shared 10 (E2E_RUN_TIMEOUT_MS, 600000) - its chains 5.5-6.3 min,
  * the secrets 1-1.5, the two cut-scenes half a minute - and was killed at 10 once. Twice the slowest seen, inside the
  * job's 30 minutes with its setup (.github/workflows/ci.yml "worlds", tools/ci-pieces.test.mjs).
+ * 26 minutes since 2026-12-04, as the Sweet Land's: the most the job "worlds" of pages.yml holds with its setup (30
+ * minutes, 4 kept for npm ci and the build). The parts were over 60 % of their 20 already (the runner, CI
+ * 47204979411: forest 12.7, sea 12.3, sky 13.6 min) and the three deliberate mistakes of every task (LEARN-10) add
+ * 0.2-1 min on a Mac (8:45 -> 8:59, 8:54 -> 9:23, 9:45 -> 10:45, forest / sea / sky): about 13 min of 26, 50 % on the runner now.
  */
-export const PASS_TIMEOUT_MS = 1200000;
+export const PASS_TIMEOUT_MS = 26 * 60000;
 
 /** The limit of the sea's walkthrough: E2E_RUN_TIMEOUT_MS when it is set (a run asks its own), PASS_TIMEOUT_MS else. */
 export function passTimeoutMs(env) {
