@@ -5617,7 +5617,11 @@ try {
             await enter(world);
             if (!(await gameUntil(() => __game.pip().shown && __game.grandpa().shown, null, 90))) fail(`${world}: on the day of the visit Pip and his grandpa do not wait there (${JSON.stringify(await g(() => ({ pip: __game.pip(), gp: __game.grandpa() })))})`);
             told.push(`both wait in ${world}`);
-          } else told.push(`the world of the day not entered offline (the worlds 3-5 are downloaded as she plays)`);
+          } else {
+            told.push(`the world of the day not entered offline (the worlds 3-5 are downloaded as she plays)`);
+            // out of the hub, as the online walkthrough leaves it: the next block goes to the hub itself
+            await enter('fairy');
+          }
         });
         console.log(`farewell: ${told.join('; ')}`);
       }
