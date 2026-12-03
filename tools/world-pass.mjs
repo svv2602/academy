@@ -950,7 +950,13 @@ export async function playWorld(h, o = {}) {
         else if (s === 'button') {
           if (!(await button())) fail(`${where}: no action button at its place`);
           await picture(`item-${item.id}`);
-        } else if (s === 'press') await act();
+        } else if (s === 'press') {
+          // the world says what it says on the way first (a resident's invitation at a door, Imbir's into his room): a
+          // press while another line sounds would take her in before it could start, and its voice would go unchecked
+          await gameUntil(() => !window.__game.speaking, null, 15);
+          await gameSeconds(0.3);
+          await act();
+        }
         else if (s === 'tap') await tapScreen();
       }
     };
