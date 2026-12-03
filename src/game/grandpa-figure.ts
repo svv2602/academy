@@ -2,11 +2,12 @@
  * The figures of Pip's grandpa and his airship (Season 2, step 3, WORLD-28): the grandpa is a rigged model of Pip's lazy
  * folder (public/models/pip/grandpa.glb, Meshy, CREDITS.md; ./pip-load.ts brings it with Pip's files), standing beside
  * Pip and turning to her as Pip does; the airship is the Sky Islands' CC0 hull (public/models/pip/airship.glb) as one
- * geometry of baked colours - one draw call - under a balloon of the colour she chose (`save.pip.balloon`, blue unless
- * she chose another: the customer's 4а of 2026-12-02), with four ropes.
+ * geometry of baked colours under a balloon of the colour she chose (`save.pip.balloon`, blue unless she chose another:
+ * the customer's 4а of 2026-12-02), with four ropes - all of it one mesh, one draw call.
  * Here only the figures; when they stand, come and go is ./grandpa.ts and the scenes that play them.
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Rig } from '../core/assets';
 import type { Save } from '../core/save';
 import { BALLOONS, type Balloon } from '../s2/types';
@@ -38,41 +39,60 @@ export const balloonOf = (save: Pick<Save, 'pip'>): Balloon => {
   return b && (BALLOONS as readonly string[]).includes(b) ? b : 'blue';
 };
 
+/** The ropes' colour, and the roughness of the whole airship (hull, balloon, ropes: one material). */
+const ROPE_COLOUR = '#6a4a2a';
+const AIRSHIP_ROUGH = 0.7;
+
+/** `geo` with only what the airship's one geometry keeps - position, normal, a colour of `colour` (or its own) - indexed. */
+function part(geo: THREE.BufferGeometry, colour?: string): THREE.BufferGeometry {
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', geo.getAttribute('position'));
+  if (!geo.getAttribute('normal')) geo.computeVertexNormals();
+  out.setAttribute('normal', geo.getAttribute('normal'));
+  const n = geo.getAttribute('position').count;
+  if (colour) {
+    const c = new THREE.Color(colour), col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3);
+    out.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  } else out.setAttribute('color', geo.getAttribute('color'));
+  out.setIndex(geo.index ?? [...Array(n).keys()]);
+  return out;
+}
+
 /**
- * The airship of `hull` (staticGeo of AIRSHIP_MODEL: one geometry, standing on y 0, centred) with the balloon of
- * `colour` and four ropes from the deck to it. A group standing on y 0, its bow +z as the model has it.
+ * The airship of `hull` (staticGeo of AIRSHIP_MODEL: one geometry of baked colours, standing on y 0, centred) with the
+ * balloon of `colour` high over it and four ropes from the deck to it - ONE mesh of vertex colours, one draw call and one
+ * shadow (the sky's frame with Pip, his grandpa and the airship stands at the edge of its budget: tools/sky-grey.mjs
+ * --budget). The balloon's vertices are `userData.balloon` [first, count], repainted by `paintBalloon`. A group standing
+ * on y 0, its bow +z as the model has it.
  */
 export function buildAirship(hull: THREE.BufferGeometry, colour: Balloon): THREE.Group {
   const g = new THREE.Group();
   g.name = 'grandpa-airship';
-  const ship = new THREE.Mesh(hull, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }));
-  ship.name = 'grandpa-airship-hull'; ship.castShadow = true;
   const { balloonR, balloonY, ropeX, ropeZ, hullH } = AIRSHIP;
-  const balloon = new THREE.Mesh(new THREE.SphereGeometry(balloonR, 14, 10).scale(1, 0.9, 1.3),
-    new THREE.MeshStandardMaterial({ color: BALLOON_COLOURS[colour], roughness: 0.6 }));
-  balloon.name = 'grandpa-airship-balloon'; balloon.position.y = balloonY; balloon.castShadow = true;
+  const balloon = new THREE.SphereGeometry(balloonR, 14, 10).scale(1, 0.9, 1.3).translate(0, balloonY, 0);
   const from = hullH * 0.55, to = balloonY - balloonR * 0.75, rope = to - from;
-  const ropes = new THREE.Mesh(
-    (() => {
-      const parts = [[ropeX, ropeZ], [-ropeX, ropeZ], [ropeX, -ropeZ], [-ropeX, -ropeZ]].map(([x, z]) =>
-        new THREE.CylinderGeometry(0.02, 0.02, rope, 4).translate(x, from + rope / 2, z));
-      const geo = new THREE.BufferGeometry();
-      const pos: number[] = [];
-      for (const p of parts) { const n = p.index ? p.toNonIndexed() : p; pos.push(...(n.getAttribute('position').array as Float32Array)); }
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      geo.computeVertexNormals();
-      return geo;
-    })(),
-    new THREE.MeshStandardMaterial({ color: '#6a4a2a', roughness: 0.9 }));
-  ropes.name = 'grandpa-airship-ropes';
-  g.add(ship, balloon, ropes);
+  const ropes = [[ropeX, ropeZ], [-ropeX, ropeZ], [ropeX, -ropeZ], [-ropeX, -ropeZ]].map(([x, z]) =>
+    part(new THREE.CylinderGeometry(0.02, 0.02, rope, 4).translate(x, from + rope / 2, z), ROPE_COLOUR));
+  const hullPart = part(hull);
+  const balloonPart = part(balloon, BALLOON_COLOURS[colour]);
+  const geo = mergeGeometries([hullPart, balloonPart, ...ropes], false)!;
+  geo.computeBoundingBox(); geo.computeBoundingSphere();
+  const ship = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: AIRSHIP_ROUGH }));
+  ship.name = 'grandpa-airship-body'; ship.castShadow = true;
+  ship.userData.balloon = [hullPart.getAttribute('position').count, balloonPart.getAttribute('position').count];
+  g.add(ship);
   return g;
 }
 
 /** The balloon's colour changed (she chose another in the book): the airship shows it at once. */
 export function paintBalloon(airship: THREE.Group, colour: Balloon): void {
-  const b = airship.getObjectByName('grandpa-airship-balloon') as THREE.Mesh | undefined;
-  if (b) (b.material as THREE.MeshStandardMaterial).color.set(BALLOON_COLOURS[colour]);
+  const b = airship.getObjectByName('grandpa-airship-body') as THREE.Mesh | undefined;
+  if (!b) return;
+  const [first, count] = b.userData.balloon as [number, number];
+  const col = b.geometry.getAttribute('color') as THREE.BufferAttribute, c = new THREE.Color(BALLOON_COLOURS[colour]);
+  for (let i = first; i < first + count; i++) col.setXYZ(i, c.r, c.g, c.b);
+  col.needsUpdate = true;
 }
 
 export interface GrandpaFigure {

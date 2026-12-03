@@ -10,8 +10,18 @@ import { defaultSave } from '../core/save';
 import { BALLOONS } from '../s2/types';
 import { AIRSHIP, BALLOON_COLOURS, GRANDPA_CLIPS, balloonOf, buildAirship, paintBalloon } from './grandpa-figure';
 
-const hull = () => new THREE.BoxGeometry(0.8, AIRSHIP.hullH, 2).translate(0, AIRSHIP.hullH / 2, 0);
-const colourOf = (g: THREE.Group) => ((g.getObjectByName('grandpa-airship-balloon') as THREE.Mesh).material as THREE.MeshStandardMaterial).color.getHexString();
+const hull = () => {
+  const g = new THREE.BoxGeometry(0.8, AIRSHIP.hullH, 2).translate(0, AIRSHIP.hullH / 2, 0);
+  const col = new Float32Array(g.getAttribute('position').count * 3).fill(0.5);
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return g;
+};
+const body = (g: THREE.Group) => g.getObjectByName('grandpa-airship-body') as THREE.Mesh;
+/** The colours of the balloon's vertices, as hex: one colour if it is painted whole. */
+const colourOf = (g: THREE.Group) => {
+  const m = body(g), [first, count] = m.userData.balloon as [number, number], col = m.geometry.getAttribute('color');
+  return [...new Set(Array.from({ length: count }, (_, k) => new THREE.Color(col.getX(first + k), col.getY(first + k), col.getZ(first + k)).getHexString()))];
+};
 
 describe('the airship of Pip\'s grandpa', () => {
   it('a colour for every balloon she may choose; hers, else blue (4а)', () => {
@@ -24,18 +34,31 @@ describe('the airship of Pip\'s grandpa', () => {
     expect(balloonOf(s)).toBe('blue');
   });
 
-  it('the hull, the balloon high over it and four ropes between; the balloon repainted at once', () => {
-    const a = buildAirship(hull(), 'blue');
-    expect(a.children.map((c) => c.name)).toEqual(['grandpa-airship-hull', 'grandpa-airship-balloon', 'grandpa-airship-ropes']);
-    const balloon = a.getObjectByName('grandpa-airship-balloon')!;
-    expect(balloon.position.y - AIRSHIP.balloonR).toBeGreaterThan(AIRSHIP.hullH);
-    const ropes = (a.getObjectByName('grandpa-airship-ropes') as THREE.Mesh).geometry;
-    ropes.computeBoundingBox();
-    expect(ropes.boundingBox!.min.y).toBeLessThan(AIRSHIP.hullH);
-    expect(ropes.boundingBox!.max.y).toBeLessThan(balloon.position.y);
-    expect(colourOf(a)).toBe(new THREE.Color(BALLOON_COLOURS.blue).getHexString());
+  it('the hull, the balloon high over it and four ropes between: one mesh, one draw call; the balloon repainted at once', () => {
+    const h = hull();
+    const a = buildAirship(h, 'blue');
+    const meshes: THREE.Mesh[] = [];
+    a.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
+    expect(meshes.map((m) => m.name), 'the sky\'s frame has no room for more (tools/sky-grey.mjs --budget)').toEqual(['grandpa-airship-body']);
+    const m = meshes[0];
+    expect(m.castShadow).toBe(true);
+    expect((m.material as THREE.MeshStandardMaterial).vertexColors).toBe(true);
+    // the balloon's vertices lie high over the hull; the ropes' (after them) go from the deck up to it
+    const pos = m.geometry.getAttribute('position'), [first, count] = m.userData.balloon as [number, number];
+    expect(first).toBe(h.getAttribute('position').count);
+    const ys = (from: number, n: number) => Array.from({ length: n }, (_, k) => pos.getY(from + k));
+    expect(Math.min(...ys(first, count))).toBeGreaterThan(AIRSHIP.hullH);
+    const ropes = ys(first + count, pos.count - first - count);
+    expect(ropes.length).toBeGreaterThan(0);
+    expect(Math.min(...ropes)).toBeLessThan(AIRSHIP.hullH);
+    expect(Math.max(...ropes)).toBeLessThan(AIRSHIP.balloonY);
+    // the hull keeps its own colours
+    expect(m.geometry.getAttribute('color').getX(0)).toBeCloseTo(0.5);
+    expect(colourOf(a)).toEqual([new THREE.Color(BALLOON_COLOURS.blue).getHexString()]);
     paintBalloon(a, 'yellow');
-    expect(colourOf(a)).toBe(new THREE.Color(BALLOON_COLOURS.yellow).getHexString());
+    expect(colourOf(a)).toEqual([new THREE.Color(BALLOON_COLOURS.yellow).getHexString()]);
+    expect(m.geometry.getAttribute('color').getX(0), 'the hull is not repainted').toBeCloseTo(0.5);
+    for (const b of BALLOONS) expect(colourOf(buildAirship(hull(), b))).toEqual([new THREE.Color(BALLOON_COLOURS[b]).getHexString()]);
   });
 
   it('his clips are the six of his rig, and the model shipped has them all', () => {
