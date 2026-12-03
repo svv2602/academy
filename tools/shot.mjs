@@ -5686,7 +5686,15 @@ try {
           if (!f.stored || f.stored !== f.day) fail(`after the farewell save.pip.home is ${f.day}, stored ${f.stored}`);
           if (f.hub.shown) fail('after the farewell Pip still sits on his root');
           // the book (O2): Pip's map with the airship after the five pieces; a tap on it - his goodbye again
-          await tapOn('#btnBook').catch((e) => fail(`the book cannot be opened: ${why(e)}`)); await calm();
+          // right after the scene the button may not take the tap yet: tapped again until the book is open
+          let opened = false;
+          for (let k = 0; k < 3 && !opened; k++) {
+            await gameUntil(() => !__game.busy, null, 10);
+            await tapOn('#btnBook').catch((e) => fail(`the book cannot be opened: ${why(e)}`));
+            opened = await gameUntil(() => !document.getElementById('book').classList.contains('hidden'), null, 5);
+          }
+          if (!opened) fail(`the book did not open after the farewell (${JSON.stringify(await g(() => ({ busy: __game.busy, line: __game.line })))})`);
+          await calm();
           await tapOn('#bookTabs [data-tab=words]').catch((e) => fail(`the tab of the words cannot be pressed: ${why(e)}`));
           await tapOn('#wordPages [data-page=pip]').catch((e) => fail(`the page of Pip cannot be opened: ${why(e)}`));
           await tapOn('#pipMap [data-piece="home"]').catch((e) => fail(`no airship on Pip's map after the farewell: ${why(e)}`));
