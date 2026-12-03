@@ -576,9 +576,18 @@ try {
   };
   const wait = (ms) => page.waitForTimeout(T(ms)); /* clock: helper */
   const g = (fn, ...a) => page.evaluate(fn, ...a);
+  // With them the frame counter as the block begins (?debug, src/core/renderer.ts: the frames of the last second, the
+  // triangles and calls of the last frame): a walkthrough slower in every block at the same frames is a slow runner, one
+  // slower block is its own (2026-12-03: desktop-tall pip 448 s on one runner and 743 s on another, 6-7 fps against 4
+  // with the same triangles and calls - read only at the end of the piece, so a piece killed at its limit told nothing).
   noteTurned = (block) => {
-    g(() => (window.__game?.dropped ? [window.__game.dropped.length, window.__game.later?.expired.length ?? 0, window.__game.later?.crowded.length ?? 0] : null))
-      .then((n) => { if (n !== null) turnedAt.push([block, ...n]); }).catch(() => {});
+    g(() => ({
+      n: window.__game?.dropped ? [window.__game.dropped.length, window.__game.later?.expired.length ?? 0, window.__game.later?.crowded.length ?? 0] : null,
+      fps: document.querySelector('#fps')?.textContent ?? '',
+    })).then(({ n, fps }) => {
+      if (n !== null) turnedAt.push([block, ...n]);
+      if (fps) console.log(`fps as the block ${block} begins: ${fps.split(' · ').slice(0, 4).join(' · ')}`);
+    }).catch(() => {});
   };
   // What a page did from a moment on (a tap that reloads it, a cold page opened), for a page that never shows "play":
   // its navigations, loads, crashes, failed requests (whose - the page or the service worker), the console, whether
