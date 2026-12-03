@@ -40,7 +40,7 @@ export function letterChip(): HTMLImageElement {
   const img = document.createElement('img');
   img.id = 'letterChip'; img.alt = ''; img.width = 56; img.height = 56; img.className = 'hidden';
   Object.assign(img.style, {
-    position: 'fixed', top: '64px', left: '50%', transform: 'translateX(-50%)', zIndex: '5', pointerEvents: 'none',
+    position: 'fixed', top: '64px', left: '50%', transform: 'translateX(-50%)', zIndex: '6', pointerEvents: 'none',
     border: '3px solid #c99a5b', borderRadius: '12px', background: '#fff8ec',
   } satisfies Partial<CSSStyleDeclaration>);
   document.body.append(img);
