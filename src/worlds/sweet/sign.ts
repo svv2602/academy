@@ -26,7 +26,7 @@ import type { WorldScope } from '../../game/scope';
 import { SHAPES } from '../../game/worldtasks/house';
 import { actionShown, actionsNow, cardsBusy, chooseOne, holdCards, withdrawCard } from '../../ui/choice-card';
 import { t, type SpokenKey } from '../../ui/strings';
-import { HOUSE, HOUSE_FACADE } from './layout';
+import { HOUSE, HOUSE_FACADE, ZONES } from './layout';
 
 /** The signs she may pick, in the order of the card. */
 export const SIGNS = ['star', 'heart'] as const;
@@ -210,8 +210,9 @@ export function signEpisode(sign: ImbirSign, imbir: { readonly pos: THREE.Vector
     card: `#${CARD.id}`, close: `#${CARD.closeId}`,
     choices: SIGNS.map((k) => `#sign_${k}`), values: [...SIGNS],
     state: () => { const s = sign.debug.state(); return { open: s.open, mark: s.sign, remarkDue: s.seenDue }; },
-    // from the caramel path, east of the house, the sign seen face on; at least this tall on the screen
-    view: { from: { x: HOUSE_FACADE.x + 9, z: HOUSE.z + 1.5 }, at: sign.debug.at, size: SIGN_SIZE, minPx: 24 },
+    // from the caramel path where it leaves the town's square, the sign seen face on; at least this tall on the
+    // screen, and nothing of the world before it
+    view: { from: { x: ZONES.town.x + 4, z: ZONES.town.z }, at: sign.debug.at, size: SIGN_SIZE, minPx: 24, name: 'imbir-sign' },
     change: { x: CHANGE_AT.x, z: CHANGE_AT.z },
     remark: { line: 'imbir_sign_seen', at: { x: imbir.pos.x + 1.6, z: imbir.pos.z + 1.6 } },
   };
