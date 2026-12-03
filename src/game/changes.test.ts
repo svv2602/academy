@@ -43,6 +43,12 @@ describe('what changed in the worlds (PLAY-54)', () => {
     expect(changesOf(saveOf({ sweet: world({ marks: { scales: { v: '', day: TODAY } } }) }), TODAY, ORDER).find((c) => c.key === 'scales')).toMatchObject({ got: false });
   });
 
+  it('the letters of the sky: one tile counting the islands they were delivered to', () => {
+    expect(changesOf(saveOf({ sky: world() }), TODAY, ORDER)).toEqual([{ world: 'sky', key: 'letter_', icon: '✉️', caption: 'chg_letter_delivered', n: 0, got: false, day: null, fresh: false }]);
+    const marks = { letter_mills: { v: 'delivered', day: '2026-12-02' }, letter_pier: { v: 'delivered', day: TODAY } };
+    expect(changesOf(saveOf({ sky: world({ marks }) }), TODAY, ORDER)[0]).toMatchObject({ n: 2, got: true, day: TODAY, fresh: true });
+  });
+
   it('the burrow lit before its mark was kept: known by the place of the forest\'s potion taken, with no day', () => {
     const before = changesOf(saveOf({ forest: world({ flags: { potion_forest: true } }) }), TODAY, ORDER);
     expect(before).toEqual([{ world: 'forest', key: 'burrow', icon: '🏮', caption: 'chg_burrow_lit', n: 1, got: true, day: null, fresh: false }]);
@@ -88,13 +94,16 @@ const worldDirs = Object.keys(import.meta.glob('/src/worlds/*/index.ts')).map((p
 describe('the list of the things that changed', () => {
   const keys = Object.entries(sources).flatMap(([path, src]) => {
     const world = /^\/src\/worlds\/([^/]+)\//.exec(path)?.[1] ?? null;
-    const found = [...src.matchAll(/\b\w+_MARK = '(\w+)'/g), ...src.matchAll(/\bsetMark\([^,()]+,\s*'(\w+)'/g)].map((m) => m[1]);
+    // and a function of a mark's key from its start, `<name>Mark = (…) => `<start>${…}`` (the letters' `letter_<island>`)
+    const found = [...src.matchAll(/\b\w+_MARK = '(\w+)'/g), ...src.matchAll(/\bsetMark\([^,()]+,\s*'(\w+)'/g),
+      ...src.matchAll(/\b\w+Mark = \([^)]*\)(?::[^=]+)? => `(\w+)\$\{/g)].map((m) => m[1]);
     return found.map((key) => ({ path, world, key }));
   });
 
   it('finds the marks of the game: the sign and the scales of the Sweet Land and the burrow of the forest among them', () => {
     expect(keys).toContainEqual({ path: '/src/worlds/sweet/sign.ts', world: 'sweet', key: 'sign' });
     expect(keys).toContainEqual({ path: '/src/worlds/sweet/scales-free.ts', world: 'sweet', key: 'scales' });
+    expect(keys).toContainEqual({ path: '/src/worlds/sky/letter-rule.ts', world: 'sky', key: 'letter_' });
     expect(keys).toContainEqual({ path: '/src/worlds/forest/burrow.ts', world: 'forest', key: 'burrow' });
   });
 
