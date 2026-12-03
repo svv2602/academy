@@ -14,8 +14,8 @@ import { GAP, MAX } from '../tasks/compare';
 import { SIGNS, signOf } from '../tasks/signs';
 import type { TaskHooks } from '../taskviews/panel';
 import {
-  CANDIES, TILT_MAX, TILT_MIN, WALK_MISTAKES, WEIGHTS, angleOf, balances, beamAngle, generateScales, rightOnes, scalesLevel, showScalesInWorld, sides,
-  type ScalesSpec, type ScalesView,
+  CANDIES, FREE_SETS, TILT_MAX, TILT_MIN, WALK_MISTAKES, WEIGHTS, angleOf, balances, beamAngle, freeAngle, freeMark, freeOfMark, freeSetOf, freeWay,
+  freeWays, generateScales, rightOnes, scalesLevel, showScalesInWorld, sides, type ScalesSpec, type ScalesView,
 } from './scales';
 
 beforeEach(() => { vi.useFakeTimers(); });
@@ -251,5 +251,49 @@ describe('the scales in the world: taps, the hint, the door of the walkthrough',
     scope.dispose();
     await vi.runAllTimersAsync();
     expect(ended).toBe(false);
+  });
+});
+
+describe('the free scales of the day (PLAY-47)', () => {
+  it('every set balances in exactly two ways - no third one to muddle «another way?» -, its numbers within 10', () => {
+    expect(FREE_SETS.length).toBeGreaterThanOrEqual(5);
+    for (const set of FREE_SETS) {
+      expect(freeWays(set).map((w) => w.way), `the bag of ${set.bag}`).toHaveLength(2);
+      expect(set.packets).toHaveLength(4);
+      for (const n of [set.bag, ...set.packets]) { expect(n).toBeGreaterThanOrEqual(1); expect(n).toBeLessThanOrEqual(10); }
+      // no single packet is the bag: a way takes two at least
+      expect(set.packets).not.toContain(set.bag);
+    }
+    // the bags differ: another day, another number to balance
+    expect(new Set(FREE_SETS.map((s) => s.bag)).size).toBe(FREE_SETS.length);
+    expect(freeWays(FREE_SETS[0]).map((w) => w.way).sort()).toEqual(['3+3', '4+2']);
+  });
+
+  it('a day has its set, the days one after another go through all of them, the same day the same set', () => {
+    const days = Array.from({ length: FREE_SETS.length }, (_, i) => new Date(Date.UTC(2026, 11, 30 + i)).toISOString().slice(0, 10));
+    expect(new Set(days.map((d) => freeSetOf(d).bag)).size).toBe(FREE_SETS.length);
+    expect(freeSetOf('2026-12-03')).toBe(freeSetOf('2026-12-03'));
+    expect(FREE_SETS).toContain(freeSetOf('not a day'));
+  });
+
+  it('a way is the packets that balance the bag, biggest first; the beam is level only then, down on the heavier side', () => {
+    const set = FREE_SETS[0];                       // 6: 2, 3, 3, 4
+    expect(freeWay(set, [0, 3])).toBe('4+2');
+    expect(freeWay(set, [3, 0])).toBe('4+2');
+    expect(freeWay(set, [1, 2])).toBe('3+3');
+    expect(freeWay(set, [0, 1])).toBeNull();
+    expect(freeWay(set, [])).toBeNull();
+    expect(freeAngle(set, [0, 3])).toBe(0);
+    expect(freeAngle(set, [])).toBeGreaterThan(0);          // the bag's pan down
+    expect(freeAngle(set, [0, 1, 3])).toBeLessThan(0);      // 9 against 6: the packets' pan down
+  });
+
+  it('the mark is the bag and the way, read back as its packets; a mark of no set or no balance is none', () => {
+    for (const set of FREE_SETS) for (const w of freeWays(set)) {
+      const back = freeOfMark(freeMark(set, w.way));
+      expect(back?.set).toBe(set);
+      expect(freeWay(set, back!.on)).toBe(w.way);
+    }
+    for (const v of [undefined, '', '6', '6:4+1', '11:5+6', '6:4+2+x', 'star']) expect(freeOfMark(v), String(v)).toBeNull();
   });
 });

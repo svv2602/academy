@@ -44,6 +44,7 @@ import { EN_GIVEN, EN_PLACES, PIP_PLACE, READ_PLACES, buildBigCakes } from './en
 import { caveOf, createChocoCave } from './cave';
 import { createSweetRoom, roomOf } from './room';
 import { TRADES } from './trade';
+import { createFreeScales, freeScalesEpisode } from './scales-free';
 import { createSign, signEpisode } from './sign';
 
 /**
@@ -295,8 +296,13 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
   const sign = createSign({ g, ws, steps: imbir.steps.length, imbir: npcs.find((n) => n.def.id === 'imbir')! }, scope);
   // Tyanuchka's scales with candies (WORLD-22): a task in the foreground at his scales on the market, recorded in
   // `compare` by the conversation as a panel task is
-  const scales = createScales(g, player, scope);
+  // once his chain is done the scales stay for a free game (PLAY-47, ./scales-free.ts); after his task played again they
+  // stand as she left them
+  const scales = createScales(g, player, scope, () => freeScales.rest());
   scope.own(() => scales.dispose());
+  const tyanuchka = FRIENDS.find((c) => c.id === 'tyanuchka')!;
+  const freeScales = createFreeScales({ g, ws, steps: tyanuchka.steps.length, player, scales }, scope);
+  freeScales.rest();
   // Kakao's shape bridge (WORLD-20): he asks, the heroine walks to the river by the bridge, the task opens on the bank;
   // its result is handed to the conversation, which records it in `classify` as a panel task; the river stays crossable
   // by the bridge all along (./bridge.ts)
@@ -368,6 +374,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         // the secrets' first: where one's reach meets a character's, the character's is the button (the last in reach);
         // the button of Imbir's sign before them all - the door's ruby and room win where their reach meets it
         sign.spot,
+        freeScales.spot,
         ...room.spots,
         ...secrets.spots,
         ...npcs.map((n) => talkSpot(n, () => finished(n), () => { void dialogue.talk(n); })),
@@ -449,7 +456,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
       npcs,
       // the tour as the first world's: played without a mark, its points with the moment each is passed, its player
       // the cut-scenes' player (./story.ts): the tools skip a scene on the way (tools/sweet-grey.mjs)
-      more: { pip: pip.debug, grandpa: grandpa.debug, sign: sign.debug, episodes: [signEpisode(sign, npcs.find((n) => n.def.id === 'imbir')!)], story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SWEET_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { pip: pip.debug, grandpa: grandpa.debug, sign: sign.debug, episodes: [signEpisode(sign, npcs.find((n) => n.def.id === 'imbir')!), freeScalesEpisode(freeScales)], story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SWEET_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // the map as the measurements of the grey build read it (tools/sweet-grey.mjs): its stretch, zones, ways,
         // landmarks, the route, the river and its bridge
         sweetMap: { scale: SCALE, zones: ZONES, paths: PATHS, landmarks: LANDMARKS, route: ROUTE, river: RIVER, bridge: BRIDGE, ground: (x: number, z: number) => groundY(x, z) },

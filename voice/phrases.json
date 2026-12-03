@@ -801,6 +801,7 @@
  "sweet_scales_hint_2": ["Порахуймо разом обидві шальки.", "warm", "cat", "sweet"],
  "sweet_scales_hint_3": ["Ось що світиться. Спробуй!", "warm", "cat", "sweet"],
  "tyanuchka_scales_finish@Orus": ["Рівно! Оце я розумію — точність!", "joy", "tyanuchka", "sweet"],
+ "tyanuchka_scales_more@Orus": ["Рівно! А можна врівноважити ще інакше?", "joy", "tyanuchka", "sweet"],
  "sweet_secret_box": ["Ого, під містком коробка цукерок! А в ній зірочки!", "joy", "cat", "sweet"],
  "sweet_secret_cotton": ["Цукрова вата підкидає вгору! Що там, на даху?", "joy", "cat", "sweet"],
  "sweet_secret_lemonade": ["Фонтан лимонаду! Дивись, у бризках веселка!", "joy", "cat", "sweet"],

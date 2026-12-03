@@ -236,3 +236,55 @@ export function showScalesInWorld(spec: ScalesSpec, view: ScalesView, hooks: Pic
     update: () => {},
   };
 }
+
+/**
+ * The free scales (PLAY-47; the episodes of the worlds, the customer's word of 2026-12-03 «по рекомендации»): once
+ * Tyanuchka's chain is done his scales stay at the market for a game of their own - no skill, no stars, nothing wrong.
+ * A bag lies on the left pan, four packets by the scales; she puts packets on the right pan and takes them off, and the
+ * beam shows which side is heavier (`beamAngle`). Each set balances in at least two ways - the bag of 6 by 4 + 2 and by
+ * 3 + 3 -, so there is a second way to look for once the first is found. The set is the day's (`freeSetOf`): another day,
+ * another bag to balance.
+ */
+export interface FreeSet { readonly bag: number; readonly packets: readonly number[] }
+/** The sets of the days: each balances in two ways at least (src/game/worldtasks/scales.test.ts), numbers within 10. */
+export const FREE_SETS: readonly FreeSet[] = [
+  { bag: 6, packets: [2, 3, 3, 4] },
+  { bag: 7, packets: [2, 3, 4, 5] },
+  { bag: 8, packets: [3, 4, 4, 5] },
+  { bag: 5, packets: [1, 2, 3, 4] },
+  { bag: 9, packets: [3, 4, 5, 6] },
+];
+/** The set of a day (`YYYY-MM-DD`): the sets one after another, a day each. */
+export function freeSetOf(day: string): FreeSet {
+  const [y, m, d] = day.split('-').map(Number);
+  const n = Math.floor(Date.UTC(y || 2026, (m || 1) - 1, d || 1) / 86400000);
+  return FREE_SETS[((n % FREE_SETS.length) + FREE_SETS.length) % FREE_SETS.length];
+}
+/** The way of the packets `on` (their indices) if they balance the bag: their numbers, biggest first («4+2»); else null. */
+export function freeWay(set: FreeSet, on: readonly number[]): string | null {
+  const ns = on.map((i) => set.packets[i]).sort((a, b) => b - a);
+  return ns.length && sum(ns) === set.bag ? ns.join('+') : null;
+}
+/** Every way the set balances, each once, with the packets of one of its kind (indices): what the walkthrough puts. */
+export function freeWays(set: FreeSet): { way: string; on: number[] }[] {
+  const out: { way: string; on: number[] }[] = [];
+  for (let mask = 1; mask < 1 << set.packets.length; mask++) {
+    const on = set.packets.flatMap((_, i) => (mask & (1 << i) ? [i] : []));
+    const way = freeWay(set, on);
+    if (way && !out.some((w) => w.way === way)) out.push({ way, on });
+  }
+  return out;
+}
+/** The beam's angle with the packets `on` on the right pan. */
+export const freeAngle = (set: FreeSet, on: readonly number[]): number => beamAngle(set.bag, sum(on.map((i) => set.packets[i])));
+/** The world's mark of the free scales (src/game/marks.ts): the bag and the way it was balanced last, «6:4+2». */
+export const freeMark = (set: FreeSet, way: string) => `${set.bag}:${way}`;
+/** The mark read back: the set of its bag and the packets of its way (indices), or null for a mark of no set. */
+export function freeOfMark(v: string | undefined): { set: FreeSet; on: number[] } | null {
+  const m = /^(\d+):([\d+]+)$/.exec(v ?? '');
+  const set = m ? FREE_SETS.find((s) => s.bag === +m[1]) : undefined;
+  if (!m || !set) return null;
+  const want = m[2].split('+').map(Number), on: number[] = [];
+  for (const n of want) { const i = set.packets.findIndex((p, k) => p === n && !on.includes(k)); if (i < 0) return null; on.push(i); }
+  return freeWay(set, on) ? { set, on } : null;
+}

@@ -5919,6 +5919,11 @@
   "tp": -3.95,
   "sha256": "155fce774e49bdac946f84c632bd1ebb1bcd3924bc33a5b11e0b8b1cbd878d42"
  },
+ "worlds-data/sweet/voice/sweet/tyanuchka_scales_more@Orus.mp3": {
+  "lufs": -18.01,
+  "tp": -1.63,
+  "sha256": "1ad3aad99cf334814193b73800165e6a6d99a5462c3c43dba5c432dcbc8c8c51"
+ },
  "worlds-data/sweet/voice/sweet/tyanuchka_scales_start@Orus.mp3": {
   "lufs": -18.02,
   "tp": -2.82,

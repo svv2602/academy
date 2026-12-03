@@ -9925,5 +9925,13 @@
   "style": "joy",
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/tyanuchka_scales_more@Orus": {
+  "text": "Рівно! А можна врівноважити ще інакше?",
+  "heard": "Рівно! А можна врівноважити ще інакше?",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }
