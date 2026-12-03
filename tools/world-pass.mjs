@@ -637,6 +637,10 @@ const WATCH_STARS = () => {
  * as it is, and `stars`. `o`: { need, out } - E2E_WORLD_NEED and E2E_WORLD_OUT, read from the environment by default.
  * Returns what `checkVoice` found at the end. A failure that ends the pass is thrown.
  */
+/** The voice of the page as the checks every world shares read it (in the page): the clips, the synthesizer, the planner, the words of events. */
+const VOICE_NOW = () => ({ clips: window.__game.voice.clips, synth: [...new Set(window.__game.voice.synth)], trouble: (window.__game.voice.trouble ?? []).map((t) => `${t.clip} ${t.why} -> ${t.then}`), dropped: [...window.__game.dropped],
+  later: window.__game.later ? Object.fromEntries(Object.entries(window.__game.later).map(([k, v]) => [k, [...v]])) : null });
+
 export async function playWorld(h, o = {}) {
   const { page, g, T, shot, tapOn, act, why, visible, gameUntil, fanfareUp, closeBook, checkLinks, checkQuestion, checkVoice, checkBank,
     errors, QUESTIONS, mode, touch, level, stuckMs, worldId, kept, stars: starsGiven } = h;
@@ -644,6 +648,8 @@ export async function playWorld(h, o = {}) {
   const asked = readNeed(o.need ?? process.env.E2E_WORLD_NEED ?? '');
   if (asked.error) fail(asked.error);
   const out = o.out ?? process.env.E2E_WORLD_OUT ?? '';
+  /** E2E_WORLD_ONLY=episodes (the part "episodes" of tools/worlds.mjs): the world starts done, only its episodes are played. */
+  const episodesOnly = (o.only ?? process.env.E2E_WORLD_ONLY ?? '') === 'episodes';
   const started = Date.now(); /* clock: log-time */
   const seen = () => g(LOOK, asked.need);
   const itemsNow = () => g(() => window.__game.items);
@@ -674,6 +680,122 @@ export async function playWorld(h, o = {}) {
     } finally { await page.keyboard.up('KeyW'); }
   };
 
+  /** The card of the fanfare that is up: an achievement's scene is closed by `fanfareUp`, the block's own is pictured and closed here. */
+  const closeCard = async (where, picture) => {
+    if (!(await fanfareUp(where))) return;
+    await picture();
+    const title = await g(() => document.querySelector('#fanfareTitle').textContent);
+    await tapOn('#fanfareOk').catch((e) => fail(`${where}: the button of its card cannot be pressed: ${why(e)}`));
+    // the card is gone, or the next one has taken its place
+    await page.waitForFunction((t) => document.querySelector('#fanfare').classList.contains('hidden') || document.querySelector('#fanfareTitle').textContent !== t
+      || document.querySelector('#fanfare').classList.contains('ach'), title, { timeout: T(15000) }).catch(() => {}); /* clock: input-event */
+  };
+  const epState = (i) => g((i) => window.__game.episodes[i].state(), i);
+  /**
+   * Step 4e, the world's episodes (PLAY-46 and on, src/game/marks.ts): what she changes in the world and it keeps. Played
+   * by the part "episodes" of tools/worlds.mjs only (E2E_WORLD_ONLY=episodes), from the save of the world done: the
+   * walkthrough of a whole world plays its chains, the episodes come after them in a part of their own (the lead,
+   * 2026-12-03: the Sweet Land with its sign came to its limit). Returns the episodes as the world declares them.
+   */
+  const playEpisodes = async () => {
+    // ---- 4e. the world's episodes (PLAY-46 and on, src/game/marks.ts): what she changes in the world and it keeps ----
+    // The contract (`__game.episodes`, from a world's debug.more; none - nothing here): a list of episodes, each
+    //   { id - the world's mark it leaves (ws.marks), due() - it may come now, meet {x, z} - where she stands for it to come,
+    //     card / close - the selectors of its card of a choice (src/ui/choice-card.ts) and of its ✕, choices - the selectors
+    //     of its buttons, values - the mark each leaves, state() -> { open, mark, remarkDue },
+    //     view? { from {x, z}, at {x, y, z}, size, minPx, name } - a point it is seen from, where it stands, how tall it
+    //       is, how tall at least on the screen, and the name its mesh begins with (nothing of the world before it),
+    //     change? {x, z} - where the action button stands that opens the card again,
+    //     remark? { line, at {x, z} } - after the reload its resident says `line` once as she comes to `at` }.
+    // The pass, for each episode due after the chains: she stands at `meet`, the card comes, a real tap on the first
+    // choice leaves the first value as the mark; from `view.from` the thing is on the screen at least `minPx` tall; at
+    // `change` the action button opens the card again, the second choice leaves the second value; after the reload
+    // (step 6b) at `remark.at` the line comes once, and not again when she comes back.
+    const episodes = await g(() => (window.__game.episodes ?? []).map((e, i) => ({ i, id: e.id, due: e.due(), meet: e.meet, card: e.card, close: e.close,
+      choices: e.choices, values: e.values, view: e.view ?? null, change: e.change ?? null, remark: e.remark ?? null })));
+    for (const ep of episodes) {
+      const where = `episode "${ep.id}"`;
+      if (!ep.due) { errors.push(`episodes: ${mode} ${worldId}: ${where} is not due after every chain is done`); continue; }
+      await gameUntil(() => !window.__game.busy && !window.__game.speaking, null, 30);
+      await stand(ep.meet);
+      if (!(await gameUntil((i) => window.__game.episodes[i].state().open, ep.i, 15))) fail(`${where}: its card did not come at ${JSON.stringify(ep.meet)}: ${JSON.stringify(await epState(ep.i))}`);
+      await gameSeconds(1); await shot(`episode-${ep.id}-card`);
+      await tapOn(ep.choices[0]).catch((e) => fail(`${where}: its first choice cannot be pressed: ${why(e)}`));
+      if (!(await gameUntil(([i, v]) => window.__game.episodes[i].state().mark === v && !window.__game.episodes[i].state().open, [ep.i, ep.values[0]], 5))) fail(`${where}: the first choice did not leave "${ep.values[0]}": ${JSON.stringify(await epState(ep.i))}`);
+      const marked = await g(([w, id]) => window.__game.save.worlds[w]?.marks?.[id] ?? null, [worldId, ep.id]);
+      if (marked?.v !== ep.values[0]) errors.push(`episodes: ${mode} ${worldId}: ${where}: the save's mark is ${JSON.stringify(marked)}`);
+      let tall = null;
+      if (ep.view) {
+        await stand(ep.view.from);
+        await g(([f, a]) => { window.__game.cam.yaw = Math.atan2(-(a.x - f.x), -(a.z - f.z)); }, [ep.view.from, ep.view.at]);
+        await gameSeconds(2);
+        tall = await g((v) => {
+          const V = window.__game.THREE.Vector3, cam = window.__game.camera, px = (y) => new V(v.at.x, y, v.at.z).project(cam);
+          const lo = px(v.at.y - v.size / 2), hi = px(v.at.y + v.size / 2), on = (p) => p.z < 1 && Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1;
+          // nothing of the world before it: the first solid thing a ray from the camera to its middle meets is it
+          const T3 = window.__game.THREE, from = cam.getWorldPosition(new V()), to = new V(v.at.x, v.at.y, v.at.z);
+          const ray = new T3.Raycaster(from, to.clone().sub(from).normalize(), 0.1, from.distanceTo(to) + 1);
+          ray.camera = cam;                               // the sprites of the world are met by the ray as the camera sees them
+          const hit = ray.intersectObjects(window.__game.scene.children, true)
+            .find((h) => h.object.isMesh && h.object.visible && !(h.object.material?.transparent && (h.object.material.opacity ?? 1) < 0.6));
+          let first = hit?.object ?? null, name = '';
+          while (first && !name) { name = first.name ?? ''; first = first.parent; }
+          return { on: on(lo) && on(hi), px: Math.round(Math.abs(hi.y - lo.y) * innerHeight / 2), first: name || (hit ? hit.object.type : 'nothing') };
+        }, ep.view);
+        await shot(`episode-${ep.id}-view`);
+        if (!tall.on || tall.px < ep.view.minPx) errors.push(`episodes: ${mode} ${worldId}: ${where}: from ${JSON.stringify(ep.view.from)} it is ${tall.on ? `${tall.px} px tall, under ${ep.view.minPx}` : 'off the screen'}`);
+        if (ep.view.name && !tall.first.startsWith(ep.view.name)) errors.push(`episodes: ${mode} ${worldId}: ${where}: from ${JSON.stringify(ep.view.from)} "${tall.first}" stands before it`);
+      }
+      if (ep.change) {
+        await stand(ep.change);
+        if (!(await gameUntil(() => !document.querySelector('#btnAct').classList.contains('hidden'), null, REACTS))) fail(`${where}: no action button at ${JSON.stringify(ep.change)}`);
+        await act();
+        if (!(await gameUntil((i) => window.__game.episodes[i].state().open, ep.i, REACTS))) fail(`${where}: the action button did not open its card again`);
+        await tapOn(ep.choices[1]).catch((e) => fail(`${where}: its second choice cannot be pressed: ${why(e)}`));
+        if (!(await gameUntil(([i, v]) => window.__game.episodes[i].state().mark === v, [ep.i, ep.values[1]], 5))) fail(`${where}: the second choice did not leave "${ep.values[1]}"`);
+      }
+      console.log(`episode ${ep.id}: its card at ${ep.meet.x.toFixed(1)}, ${ep.meet.z.toFixed(1)}, "${ep.values[0]}" picked by a tap - in the save${tall ? `, seen ${tall.px} px tall from the path, nothing before it` : ''}${ep.change ? `; changed to "${ep.values[1]}" by the action button` : ''}`);
+    }
+
+    return episodes;
+  };
+  /** Step 6b, after a reload onto the start screen: the episodes still stand, their resident remarks each once. */
+  const episodesAfterReload = async (episodes) => {
+    // ---- 6b. the episodes after the reload: what she picked still stands, and its resident remarks it once ----
+    // played from "play" (the reload above stands on the start screen), then the page is loaded again onto the start
+    // screen, where the steps after this one begin
+    const remarks = episodes.filter((e) => e.due && e.remark);
+    if (remarks.length) {
+      await page.click('#play');
+      await gameUntil(() => window.__game.started?.() !== false && document.querySelector('#start')?.classList.contains('hidden'), null, OPENS);
+      // the stop point of "play" brings the achievements earned and not shown yet: their cards closed as a child does
+      for (let n = 0; n < 12 && (await visible('#fanfare')); n++) { await closeCard('the episodes after the reload', async () => {}); await gameSeconds(0.5); }
+    }
+    for (const ep of remarks) {
+      const where = `episode "${ep.id}"`, want = ep.values[ep.change ? 1 : 0];
+      const st = await epState(ep.i);
+      if (st.mark !== want || !st.remarkDue) { errors.push(`episodes: ${mode} ${worldId}: ${where} after the reload: ${JSON.stringify(st)}, "${want}" to be remarked expected`); continue; }
+      const n0 = await g((k) => Object.entries(window.__starts ?? {}).filter(([c]) => c.includes(k)).reduce((a, [, n]) => a + n, 0), ep.remark.line);
+      await gameUntil(() => !window.__game.busy && !window.__game.speaking, null, 30);
+      await stand(ep.remark.at);
+      // the line comes on a calm screen: a card of an achievement that comes meanwhile is closed as a child closes it
+      let said = false;
+      for (let t = 0; t < 60 && !said; t++) {
+        if (await visible('#fanfare')) await closeCard(`${where} after the reload`, async () => {});
+        said = await g((k) => window.__game.line === k, ep.remark.line);
+        if (!said) await gameSeconds(0.5);
+      }
+      if (!said) fail(`${where}: "${ep.remark.line}" was not said at ${JSON.stringify(ep.remark.at)} after the reload (in 30 s of game time)`);
+      await gameUntil(() => !window.__game.speaking, null, 15);
+      await stand({ x: ep.remark.at.x + 12, z: ep.remark.at.z }); await stand(ep.remark.at); await gameSeconds(3);
+      const n1 = await g((k) => Object.entries(window.__starts ?? {}).filter(([c]) => c.includes(k)).reduce((a, [, n]) => a + n, 0), ep.remark.line);
+      if (n1 !== n0 + 1) errors.push(`episodes: ${mode} ${worldId}: ${where}: "${ep.remark.line}" started ${n1 - n0} times, once expected`);
+      if ((await epState(ep.i)).remarkDue) errors.push(`episodes: ${mode} ${worldId}: ${where}: still to be remarked after the remark`);
+      console.log(`episode ${ep.id} after the reload: "${want}" stands, "${ep.remark.line}" said once`);
+    }
+    if (remarks.length) { await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */ await shows('after the episodes'); }
+  };
+
   // ---- 1. the start screen ----
   await shows('the start screen');
   const online = await g(() => navigator.onLine);
@@ -685,7 +807,7 @@ export async function playWorld(h, o = {}) {
     const wrong = descriptionProblems(first);
     if (wrong.length) fail(`its description cannot be played: ${wrong.join('; ')}`);
     console.log(planLine(worldId, first.items, `${asked.label} (E2E_WORLD_NEED)`));
-    const early = first.items.filter((i) => i.done || i.active).map((i) => i.id);
+    const early = episodesOnly ? [] : first.items.filter((i) => i.done || i.active).map((i) => i.id);
     if (early.length) errors.push(`description: ${mode} ${worldId}: in a world not entered yet these items are already done or on: ${early.join(', ')}`);
     for (const p of marksProblems(first.items, (await stored()).worlds?.[worldId] ?? null)) errors.push(`description: ${mode} ${worldId}: before "play": ${p}`);
   }
@@ -704,7 +826,10 @@ export async function playWorld(h, o = {}) {
   }
   await page.click('#play');
   if (level) await g((d) => { for (const k of Object.keys(window.__game.save.fixed)) window.__game.save.fixed[k] = d; }, Number(level));
-  if (!(await gameUntil(() => !document.querySelector('#bubble').classList.contains('hidden') || (window.__game.items ?? []).some((i) => i.active), null, OPENS))) {
+  // a world done (the episodes only) has no item left to come on: the game started is enough
+  if (episodesOnly) {
+    if (!(await gameUntil(() => window.__game.started?.() !== false && document.querySelector('#start')?.classList.contains('hidden'), null, OPENS))) fail(`the game did not start in ${OPENS} s of game time after "play"`);
+  } else if (!(await gameUntil(() => !document.querySelector('#bubble').classList.contains('hidden') || (window.__game.items ?? []).some((i) => i.active), null, OPENS))) {
     fail(`no line and no item of the description in ${OPENS} s of game time after "play"`);
   }
   // "play" stores the save: the world played has its part in it - the proof that ?world= picked this world
@@ -719,6 +844,28 @@ export async function playWorld(h, o = {}) {
     starDrops = w.drops.length; starUnsaved = w.unsaved.length;
     return w.frames;
   };
+
+  // ---- the episodes only (the part "episodes"): steps 4e and 6b, the voice, and the report ----
+  if (episodesOnly) {
+    // the stop point of "play" brings the achievements of a world done: their cards closed as a child does
+    for (let n = 0; n < 12 && (await visible('#fanfare')); n++) { await closeCard('the stop point of "play"', async () => {}); await gameSeconds(0.5); }
+    const items = await itemsNow();
+    const undone = (items ?? []).filter((i) => !i.done && !OPTIONAL_KINDS.includes(i.kind)).map((i) => i.id);
+    if (undone.length) fail(`the save of the world done leaves these items undone: ${undone.join(', ')} (tools/e2e-saves.mjs WORLD_DONE)`);
+    const episodes = await playEpisodes();
+    if (!episodes.length) fail('the world declares no episode (__game.episodes): it has no business in the part "episodes" (tools/worlds.mjs WORLDS_EPISODES)');
+    await starsKept(`in the episodes of "${worldId}"`);
+    const voice = await g(VOICE_NOW);
+    console.log(`voice: ${voice.clips} clips sounded, lines left to the synthesizer: ${voice.synth.length ? voice.synth.join(' ') : 'none'}`);
+    const used = await checkVoice('after the episodes');
+    errors.push(...voiceProblems({ ...voice, laterBy: lostBy }));
+    await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+    await shows('after a reload');
+    await episodesAfterReload(episodes);
+    console.log(`world "${worldId}": ${episodes.length} episode(s) played from the save of the world done: ${episodes.map((e) => e.id).join(', ')}; ${((Date.now() - started) / 1000).toFixed(0)}s`); /* clock: log-time */
+    if (out) writeFileSync(out, JSON.stringify({ world: worldId, size: mode, online, only: 'episodes', episodes: episodes.map((e) => ({ id: e.id, due: e.due })) }, null, 1));
+    return used;
+  }
 
   // ---- 4. the items ----
   const seenTypes = new Set();
@@ -847,16 +994,6 @@ export async function playWorld(h, o = {}) {
     const kept = middle.length ? `${middle.length} right move(s) kept as its middle, ` : '';
     const wrongs = mistakes === 1 ? 'a wrong move on rung 1 with its clips' : `${mistakes} wrong moves on their rungs with their clips`;
     console.log(`world task: ${item.id} step ${step + 1} "${first.kind}": ${played.join(', ')} - opened waiting, ${wrongs}, ${kept}closed with nothing recorded and the heroine walking, opened anew${middle.length ? ' in its middle' : ''}, solved and recorded${skilled ? '' : ' in no skill'}`);
-  };
-  /** The card of the fanfare that is up: an achievement's scene is closed by `fanfareUp`, the block's own is pictured and closed here. */
-  const closeCard = async (where, picture) => {
-    if (!(await fanfareUp(where))) return;
-    await picture();
-    const title = await g(() => document.querySelector('#fanfareTitle').textContent);
-    await tapOn('#fanfareOk').catch((e) => fail(`${where}: the button of its card cannot be pressed: ${why(e)}`));
-    // the card is gone, or the next one has taken its place
-    await page.waitForFunction((t) => document.querySelector('#fanfare').classList.contains('hidden') || document.querySelector('#fanfareTitle').textContent !== t
-      || document.querySelector('#fanfare').classList.contains('ach'), title, { timeout: T(15000) }).catch(() => {}); /* clock: input-event */
   };
   /** The panel task that is open: pictured and its question checked at the first meeting of its type, then solved. */
   const solveTask = async (where) => {
@@ -1248,66 +1385,6 @@ export async function playWorld(h, o = {}) {
     }
   }
 
-  // ---- 4e. the world's episodes (PLAY-46 and on, src/game/marks.ts): what she changes in the world and it keeps ----
-  // The contract (`__game.episodes`, from a world's debug.more; none - nothing here): a list of episodes, each
-  //   { id - the world's mark it leaves (ws.marks), due() - it may come now, meet {x, z} - where she stands for it to come,
-  //     card / close - the selectors of its card of a choice (src/ui/choice-card.ts) and of its ✕, choices - the selectors
-  //     of its buttons, values - the mark each leaves, state() -> { open, mark, remarkDue },
-  //     view? { from {x, z}, at {x, y, z}, size, minPx, name } - a point it is seen from, where it stands, how tall it
-  //       is, how tall at least on the screen, and the name its mesh begins with (nothing of the world before it),
-  //     change? {x, z} - where the action button stands that opens the card again,
-  //     remark? { line, at {x, z} } - after the reload its resident says `line` once as she comes to `at` }.
-  // The pass, for each episode due after the chains: she stands at `meet`, the card comes, a real tap on the first
-  // choice leaves the first value as the mark; from `view.from` the thing is on the screen at least `minPx` tall; at
-  // `change` the action button opens the card again, the second choice leaves the second value; after the reload
-  // (step 6b) at `remark.at` the line comes once, and not again when she comes back.
-  const episodes = await g(() => (window.__game.episodes ?? []).map((e, i) => ({ i, id: e.id, due: e.due(), meet: e.meet, card: e.card, close: e.close,
-    choices: e.choices, values: e.values, view: e.view ?? null, change: e.change ?? null, remark: e.remark ?? null })));
-  const epState = (i) => g((i) => window.__game.episodes[i].state(), i);
-  for (const ep of episodes) {
-    const where = `episode "${ep.id}"`;
-    if (!ep.due) { errors.push(`episodes: ${mode} ${worldId}: ${where} is not due after every chain is done`); continue; }
-    await gameUntil(() => !window.__game.busy && !window.__game.speaking, null, 30);
-    await stand(ep.meet);
-    if (!(await gameUntil((i) => window.__game.episodes[i].state().open, ep.i, 15))) fail(`${where}: its card did not come at ${JSON.stringify(ep.meet)}: ${JSON.stringify(await epState(ep.i))}`);
-    await gameSeconds(1); await shot(`episode-${ep.id}-card`);
-    await tapOn(ep.choices[0]).catch((e) => fail(`${where}: its first choice cannot be pressed: ${why(e)}`));
-    if (!(await gameUntil(([i, v]) => window.__game.episodes[i].state().mark === v && !window.__game.episodes[i].state().open, [ep.i, ep.values[0]], 5))) fail(`${where}: the first choice did not leave "${ep.values[0]}": ${JSON.stringify(await epState(ep.i))}`);
-    const marked = await g(([w, id]) => window.__game.save.worlds[w]?.marks?.[id] ?? null, [worldId, ep.id]);
-    if (marked?.v !== ep.values[0]) errors.push(`episodes: ${mode} ${worldId}: ${where}: the save's mark is ${JSON.stringify(marked)}`);
-    let tall = null;
-    if (ep.view) {
-      await stand(ep.view.from);
-      await g(([f, a]) => { window.__game.cam.yaw = Math.atan2(-(a.x - f.x), -(a.z - f.z)); }, [ep.view.from, ep.view.at]);
-      await gameSeconds(2);
-      tall = await g((v) => {
-        const V = window.__game.THREE.Vector3, cam = window.__game.camera, px = (y) => new V(v.at.x, y, v.at.z).project(cam);
-        const lo = px(v.at.y - v.size / 2), hi = px(v.at.y + v.size / 2), on = (p) => p.z < 1 && Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1;
-        // nothing of the world before it: the first solid thing a ray from the camera to its middle meets is it
-        const T3 = window.__game.THREE, from = cam.getWorldPosition(new V()), to = new V(v.at.x, v.at.y, v.at.z);
-        const ray = new T3.Raycaster(from, to.clone().sub(from).normalize(), 0.1, from.distanceTo(to) + 1);
-        ray.camera = cam;                               // the sprites of the world are met by the ray as the camera sees them
-        const hit = ray.intersectObjects(window.__game.scene.children, true)
-          .find((h) => h.object.isMesh && h.object.visible && !(h.object.material?.transparent && (h.object.material.opacity ?? 1) < 0.6));
-        let first = hit?.object ?? null, name = '';
-        while (first && !name) { name = first.name ?? ''; first = first.parent; }
-        return { on: on(lo) && on(hi), px: Math.round(Math.abs(hi.y - lo.y) * innerHeight / 2), first: name || (hit ? hit.object.type : 'nothing') };
-      }, ep.view);
-      await shot(`episode-${ep.id}-view`);
-      if (!tall.on || tall.px < ep.view.minPx) errors.push(`episodes: ${mode} ${worldId}: ${where}: from ${JSON.stringify(ep.view.from)} it is ${tall.on ? `${tall.px} px tall, under ${ep.view.minPx}` : 'off the screen'}`);
-      if (ep.view.name && !tall.first.startsWith(ep.view.name)) errors.push(`episodes: ${mode} ${worldId}: ${where}: from ${JSON.stringify(ep.view.from)} "${tall.first}" stands before it`);
-    }
-    if (ep.change) {
-      await stand(ep.change);
-      if (!(await gameUntil(() => !document.querySelector('#btnAct').classList.contains('hidden'), null, REACTS))) fail(`${where}: no action button at ${JSON.stringify(ep.change)}`);
-      await act();
-      if (!(await gameUntil((i) => window.__game.episodes[i].state().open, ep.i, REACTS))) fail(`${where}: the action button did not open its card again`);
-      await tapOn(ep.choices[1]).catch((e) => fail(`${where}: its second choice cannot be pressed: ${why(e)}`));
-      if (!(await gameUntil(([i, v]) => window.__game.episodes[i].state().mark === v, [ep.i, ep.values[1]], 5))) fail(`${where}: the second choice did not leave "${ep.values[1]}"`);
-    }
-    console.log(`episode ${ep.id}: its card at ${ep.meet.x.toFixed(1)}, ${ep.meet.z.toFixed(1)}, "${ep.values[0]}" picked by a tap - in the save${tall ? `, seen ${tall.px} px tall from the path, nothing before it` : ''}${ep.change ? `; changed to "${ep.values[1]}" by the action button` : ''}`);
-  }
-
   // ---- 5. the end: everything is done, each mark is in the stored save under the id of its item ----
   const last = await seen();
   await shot('20-done');
@@ -1339,8 +1416,7 @@ export async function playWorld(h, o = {}) {
   {
     const frames = await starsKept(`by the end of the world "${worldId}"`);
     if (!frames) errors.push(`stars: ${mode}: the watch of the stars saw no frame`);
-    const voice = await g(() => ({ clips: window.__game.voice.clips, synth: [...new Set(window.__game.voice.synth)], trouble: (window.__game.voice.trouble ?? []).map((t) => `${t.clip} ${t.why} -> ${t.then}`), dropped: [...window.__game.dropped],
-      later: window.__game.later ? Object.fromEntries(Object.entries(window.__game.later).map(([k, v]) => [k, [...v]])) : null }));
+    const voice = await g(VOICE_NOW);
     console.log(`voice: ${voice.clips} clips sounded, lines left to the synthesizer: ${voice.synth.length ? voice.synth.join(' ') : 'none'}; clips not started at once: ${voice.trouble.length ? voice.trouble.join(', ') : 'none'}`);
     voiceUsed = await checkVoice('at the end');
     await checkBank();
@@ -1409,39 +1485,6 @@ export async function playWorld(h, o = {}) {
     if (left.length) errors.push(`reload: ${mode} ${worldId}: ${left.join('; ')}`);
     else console.log(`reload: worlds.${worldId} ${JSON.stringify(s1.worlds[worldId].quests)}, every item still done, ${Object.keys(kept).map((id) => `worlds.${id}`).join(', ') || 'no other world'} as it was, ${s1.stars} stars`);
   }
-  // ---- 6b. the episodes after the reload: what she picked still stands, and its resident remarks it once ----
-  // played from "play" (the reload above stands on the start screen), then the page is loaded again onto the start
-  // screen, where the steps after this one begin
-  const remarks = episodes.filter((e) => e.due && e.remark);
-  if (remarks.length) {
-    await page.click('#play');
-    await gameUntil(() => window.__game.started?.() !== false && document.querySelector('#start')?.classList.contains('hidden'), null, OPENS);
-    // the stop point of "play" brings the achievements earned and not shown yet: their cards closed as a child does
-    for (let n = 0; n < 12 && (await visible('#fanfare')); n++) { await closeCard('the episodes after the reload', async () => {}); await gameSeconds(0.5); }
-  }
-  for (const ep of remarks) {
-    const where = `episode "${ep.id}"`, want = ep.values[ep.change ? 1 : 0];
-    const st = await epState(ep.i);
-    if (st.mark !== want || !st.remarkDue) { errors.push(`episodes: ${mode} ${worldId}: ${where} after the reload: ${JSON.stringify(st)}, "${want}" to be remarked expected`); continue; }
-    const n0 = await g((k) => Object.entries(window.__starts ?? {}).filter(([c]) => c.includes(k)).reduce((a, [, n]) => a + n, 0), ep.remark.line);
-    await gameUntil(() => !window.__game.busy && !window.__game.speaking, null, 30);
-    await stand(ep.remark.at);
-    // the line comes on a calm screen: a card of an achievement that comes meanwhile is closed as a child closes it
-    let said = false;
-    for (let t = 0; t < 60 && !said; t++) {
-      if (await visible('#fanfare')) await closeCard(`${where} after the reload`, async () => {});
-      said = await g((k) => window.__game.line === k, ep.remark.line);
-      if (!said) await gameSeconds(0.5);
-    }
-    if (!said) fail(`${where}: "${ep.remark.line}" was not said at ${JSON.stringify(ep.remark.at)} after the reload (in 30 s of game time)`);
-    await gameUntil(() => !window.__game.speaking, null, 15);
-    await stand({ x: ep.remark.at.x + 12, z: ep.remark.at.z }); await stand(ep.remark.at); await gameSeconds(3);
-    const n1 = await g((k) => Object.entries(window.__starts ?? {}).filter(([c]) => c.includes(k)).reduce((a, [, n]) => a + n, 0), ep.remark.line);
-    if (n1 !== n0 + 1) errors.push(`episodes: ${mode} ${worldId}: ${where}: "${ep.remark.line}" started ${n1 - n0} times, once expected`);
-    if ((await epState(ep.i)).remarkDue) errors.push(`episodes: ${mode} ${worldId}: ${where}: still to be remarked after the remark`);
-    console.log(`episode ${ep.id} after the reload: "${want}" stands, "${ep.remark.line}" said once`);
-  }
-  if (remarks.length) { await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */ await shows('after the episodes'); }
 
   await shot('40-start-again');
   // "start again": the save of a new player, every world of it cleared

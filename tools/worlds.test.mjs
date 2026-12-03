@@ -5,7 +5,7 @@
 import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:net';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,9 +14,10 @@ import { MAX_VOICE, checkDistSize } from './dist-size.mjs';
 import { buildWorlds as sourceNextWorlds, listWorlds } from './vite-worlds.mjs';
 import {
   FIRST_WORLD, OFFLINE_MARK, PARTS, PROBE, PROBE_CHARACTERS, PROBE_DIST, PROBE_FILES, ROUNDS, ROUNDS_MOST, ROUND_GROWTH, ROUND_KEYS, ROUND_KINDS, WALKS, askedOffline, askedOfWorld, askedWithoutNetwork, buildCommit, builtCode, clipCutOff, closedProblems, coreVoiceBytes, irisProblems, layerCallsProblems, layerDifference, listProblems, notAskedByPage, notDownloaded,
-  keyDiff, pelvisKey, playRound, probeBuildProblems, programKind, probeFiles, probeLeft, publishedProblems, publishedWithoutPart, readArgs, readList, readRound, ringPixels, roundLine, roundProblems, roundsWanted, watchPrograms, travelFramesProblems, walkEnv, worldVoiceProblems,
+  WORLDS_EPISODES, episodesPassProblems, keyDiff, pelvisKey, playRound, probeBuildProblems, programKind, probeFiles, probeLeft, publishedProblems, publishedWithoutPart, readArgs, readList, readRound, ringPixels, roundLine, roundProblems, roundsWanted, watchPrograms, travelFramesProblems, walkEnv, worldVoiceProblems,
 } from './worlds.mjs';
 import { PHONE_CDP, PHONE_PORT, SAVE_KEYS, phoneHelp, phoneProblem, readPhoneArgs } from './worlds-phone.mjs';
+import { WORLD_DONE } from './e2e-saves.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dirs = [];
@@ -1055,7 +1056,7 @@ describe('node tools/worlds.mjs', () => {
   }, 60000);   // seven starts of node: seconds on a busy machine
 
   it('readArgs: without --only every part is played, in the order of the run', () => {
-    expect(PARTS).toEqual(['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget']);
+    expect(PARTS).toEqual(['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget', 'episodes']);
     expect(readArgs([])).toEqual({ dist: null, parts: PARTS });
     expect(readArgs(['dist'])).toEqual({ dist: 'dist', parts: PARTS });
   });
@@ -1071,7 +1072,7 @@ describe('node tools/worlds.mjs', () => {
   it('readArgs: a mistake is said, never guessed around - no part is played by a mistyped name', () => {
     expect(readArgs(['--only']).error).toContain('--only needs a part');
     expect(readArgs(['--only', '--x']).error).toContain('--only needs a part');
-    expect(readArgs(['--only', 'walk,rounds']).error).toBe('unknown part "rounds" of --only: use walk, cache, transition, travel, hub, hub-grey, sweet-grey, sky-grey, hub-forest, forest, sea, sweet, sky, budget');
+    expect(readArgs(['--only', 'walk,rounds']).error).toBe('unknown part "rounds" of --only: use walk, cache, transition, travel, hub, hub-grey, sweet-grey, sky-grey, hub-forest, forest, sea, sweet, sky, budget, episodes');
     expect(readArgs(['--only', '']).error).toContain('unknown part ""');
     expect(readArgs(['--only', 'walk', '--only', 'cache']).error).toBe('--only is given twice');
     expect(readArgs(['--frobnicate']).error).toBe('unknown flag "--frobnicate"');
@@ -1171,5 +1172,26 @@ describe('the part "budget": the draw of the worlds 2-5 within their budget', ()
       const { readArgs } = await import(`./${id}-grey.mjs`);
       expect(readArgs(['--budget', '--built']), id).toMatchObject({ budget: true, built: true, pass: false, measure: true });
     }
+  });
+});
+
+describe('the part "episodes" plays every world that has episodes (tools/worlds.mjs WORLDS_EPISODES)', () => {
+  it('each world whose debug objects hand in `episodes` is in WORLDS_EPISODES, with its save done; no other is', () => {
+    const dir = join(root, 'src/worlds');
+    const withEpisodes = readdirSync(dir).filter((id) => existsSync(join(dir, id, 'index.ts'))
+      && /\bmore:\s*\{[^\n]*\bepisodes:/.test(readFileSync(join(dir, id, 'index.ts'), 'utf8')));
+    expect(withEpisodes).toContain('sweet');
+    expect([...WORLDS_EPISODES].sort()).toEqual(withEpisodes.sort());
+    for (const id of WORLDS_EPISODES) expect(Object.keys(WORLD_DONE), id).toContain(id);
+  });
+
+  it('its report: the episodes of the world asked for, played online, each due', () => {
+    const ok = { world: 'sweet', size: 'mobile', online: true, only: 'episodes', episodes: [{ id: 'sign', due: true }] };
+    expect(episodesPassProblems(ok, 'sweet')).toEqual([]);
+    expect(episodesPassProblems(null, 'sweet')).toEqual(['no report: the pass ended before its episodes were played']);
+    expect(episodesPassProblems({ ...ok, world: 'sky' }, 'sweet')[0]).toContain('"sky"');
+    expect(episodesPassProblems({ ...ok, only: undefined }, 'sweet')[0]).toContain('E2E_WORLD_ONLY');
+    expect(episodesPassProblems({ ...ok, episodes: [] }, 'sweet')).toEqual(['no episode was played']);
+    expect(episodesPassProblems({ ...ok, episodes: [{ id: 'sign', due: false }] }, 'sweet')[0]).toContain('"sign" was not due');
   });
 });

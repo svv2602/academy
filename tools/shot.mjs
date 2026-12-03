@@ -69,6 +69,9 @@
 //                           into the cache "worlds" before the network is switched off. E2E_WORLD_NEED=one|template
 //                           and E2E_WORLD_OUT=<file>: see tools/world-pass.mjs. The scenarios of the first world are
 //                           not played. Default: the first world, its full scenario
+//   E2E_WORLD_ONLY=episodes  with E2E_WORLD: the world's episodes only (the part "episodes" of tools/worlds.mjs): the page
+//                           starts from the save of that world done (tools/e2e-saves.mjs WORLD_DONE), and the pass plays
+//                           what comes after its chains (__game.episodes, tools/world-pass.mjs steps 4e and 6b)
 //   E2E_ONLY=<group>        play one group of tools/e2e-saves.mjs instead of the whole world: the page starts from the
 //                           group's save (written once in the tab before the game loads; with E2E_MUTE=1 it holds the
 //                           voice volume 0), "play" is pressed, the game must hold that save, and only the chains of the
@@ -82,7 +85,7 @@ import { gameWaits } from './game-wait.mjs';
 import { createHash } from 'crypto';
 import { appendFileSync, mkdirSync, writeFileSync } from 'fs';
 import { inflateRawSync } from 'zlib';
-import { ACH_WHOLE, GROUPS, PIECES_ONLY, startSave } from './e2e-saves.mjs';
+import { ACH_WHOLE, GROUPS, PIECES_ONLY, WORLD_DONE, startSave } from './e2e-saves.mjs';
 import { playWorld } from './world-pass.mjs';
 import { checkCanvasText } from './canvas-text.mjs';
 import { blockerProblems } from './world-pass.mjs';   // the first world's tasks in the world seen whole, as every other world's
@@ -129,6 +132,9 @@ if (offlineMark && !/^\/[\w./-]+$/.test(offlineMark)) usage(`bad E2E_OFFLINE_MAR
 const worldId = process.env.E2E_WORLD || '';
 if (worldId && !/^[a-z][a-z0-9_-]*$/.test(worldId)) usage(`bad E2E_WORLD="${worldId}": expected the id of a world of src/worlds/index.ts`);
 if (worldId === 'fairy') usage('E2E_WORLD=fairy: the first world is played by the full scenario (its description still lacks points of the template, __game.missing()) - leave E2E_WORLD unset');
+const worldOnly = process.env.E2E_WORLD_ONLY || '';
+if (worldOnly && worldOnly !== 'episodes') usage(`bad E2E_WORLD_ONLY="${worldOnly}": expected "episodes" or nothing`);
+if (worldOnly && !Object.hasOwn(WORLD_DONE, worldId)) usage(`E2E_WORLD_ONLY=episodes needs a world with its save done in tools/e2e-saves.mjs WORLD_DONE (${Object.keys(WORLD_DONE).join(', ')}), not "${worldId}"`);
 // E2E_ONLY: one group of the first world. `has(block)` says whether a block is played (every block without a group);
 // `plays(friend)` whether a friend's chain is.
 const only = process.env.E2E_ONLY || '';
@@ -167,8 +173,11 @@ const plays = (friend) => !group || group.friends.includes(friend);
 const shardTalks = !group || group.friends.length >= 2;
 const tag = only ? `${mode}-${only}` : mode;   // the start of the names of the pictures and of the list of tasks
 // E2E_WORLD: the progress of the first world the save starts with; the other world must leave it exactly as it is.
-const FAIRY_KEPT = { quests: { unicorn: 3, fox: 1 }, final: false, starsTaken: [0, 2], flags: { chest: true }, pos: [3.5, 9] };
-const STARS_KEPT = 7;
+// E2E_WORLD_ONLY=episodes: the save the page starts from is the world done (tools/e2e-saves.mjs WORLD_DONE), its first
+// world and its stars are the ones kept.
+const worldDone = worldOnly ? WORLD_DONE[worldId]({ mute }) : null;
+const FAIRY_KEPT = worldDone ? worldDone.worlds.fairy : { quests: { unicorn: 3, fox: 1 }, final: false, starsTaken: [0, 2], flags: { chest: true }, pos: [3.5, 9] };
+const STARS_KEPT = worldDone ? worldDone.stars : 7;
 // The question(s) of every task type: what the bubble shows while the task waits for its answer.
 const QUESTIONS = {
   count: ['t_count'], add: ['t_add'], sub: ['t_sub'], compare: ['t_compare_more', 't_compare_less'], pattern: ['t_pattern'], odd: ['t_odd'],
@@ -392,12 +401,13 @@ try {
   // parents' section writes. Only when there is no save yet: the reloads of this scenario keep the game's own save.
   // E2E_WORLD (before it): a save of version 3 with the first world's progress (and the voice volume 0 without the
   // voice), written once in the tab - after "start again" the page must start from no save at all.
+  // E2E_WORLD_ONLY=episodes: the save of the world done instead (tools/e2e-saves.mjs WORLD_DONE), with its first world.
   if (worldId) {
-    await page.addInitScript(([fairy, stars, quiet]) => {
+    await page.addInitScript(([fairy, stars, quiet, done]) => {
       if (sessionStorage.getItem('e2e-world-save')) return;
       sessionStorage.setItem('e2e-world-save', '1');
-      if (!localStorage.getItem('amw-save')) localStorage.setItem('amw-save', JSON.stringify({ v: 3, stars, ...(quiet ? { vol: { voice: 0 } } : {}), worlds: { fairy } }));
-    }, [FAIRY_KEPT, STARS_KEPT, mute]);
+      if (!localStorage.getItem('amw-save')) localStorage.setItem('amw-save', done || JSON.stringify({ v: 3, stars, ...(quiet ? { vol: { voice: 0 } } : {}), worlds: { fairy } }));
+    }, [FAIRY_KEPT, STARS_KEPT, mute, worldDone ? JSON.stringify(worldDone) : '']);
   }
   // E2E_ONLY: the group's save (or none), written once in the tab, before the game loads: the reloads of the scenario
   // (offline, leaving the page, "start again") keep the game's own save.

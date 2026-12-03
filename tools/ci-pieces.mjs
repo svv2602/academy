@@ -230,7 +230,7 @@ export const WALK_MINUTES = {
 /** The minutes of a part of the probe world played alone (tools/worlds.mjs --only <part>), its setup with it. */
 export const PART_MINUTES = {
   forest: 15.0, sweet: 14.1, 'sweet-grey': 14.1, 'sky-grey': 12.9, sky: 12.9, sea: 11.7, hub: 8.2, 'hub-forest': 7.1,
-  travel: 6.7, 'hub-grey': 5.6, walk: 5.6, budget: 4.4, transition: 3.2, cache: 0.8,
+  travel: 6.7, episodes: 6.0, 'hub-grey': 5.6, walk: 5.6, budget: 4.4, transition: 3.2, cache: 0.8,
 };
 /** The walkthroughs, the longest first (WALK_MINUTES); one with no minutes yet first of all; ties keep their order. */
 export function longestFirst(walk) {
@@ -243,7 +243,7 @@ export function longestFirst(walk) {
  * not hang on one another: each builds what it plays anew (dist-probe/, dist-grey/) as it did alone, so a job plays
  * them in the order written here, its longest first.
  */
-export const WORLDS_JOBS = [['forest'], ['sweet'], ['sweet-grey'], ['sky-grey', 'cache'], ['sky', 'transition'], ['sea', 'budget'], ['hub', 'hub-forest'], ['walk', 'travel', 'hub-grey']];
+export const WORLDS_JOBS = [['forest'], ['sweet'], ['sweet-grey'], ['sky-grey', 'cache', 'episodes'], ['sky', 'transition'], ['sea', 'budget'], ['hub', 'hub-forest'], ['walk', 'travel', 'hub-grey']];
 /** A job of the probe world as ci.yml names it in its matrix: its parts joined by " + " (tools/ci-pieces.test.mjs holds the two together). */
 export const worldsJobParts = (parts) => [].concat(parts).join(' + ');
 /** The parts of a matrix entry of the job "worlds" ("sky-grey + cache", or one part), or null when one is not a part. */

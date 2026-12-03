@@ -29,7 +29,7 @@ export const LOCAL_WORLDS = {
   probe: { files: ['src/worlds/probe/', 'worlds-test/probe/'], groups: [], parts: ['walk', 'cache', 'transition', 'travel'] },
   forest: { files: nextWorld('forest'), groups: [], parts: ['hub-forest', 'forest', 'budget'] },
   sea: { files: nextWorld('sea'), groups: [], parts: ['sea', 'budget'] },
-  sweet: { files: nextWorld('sweet'), groups: [], parts: ['sweet-grey', 'sweet', 'budget'] },
+  sweet: { files: nextWorld('sweet'), groups: [], parts: ['sweet-grey', 'sweet', 'budget', 'episodes'] },
   sky: { files: nextWorld('sky'), groups: [], parts: ['sky-grey', 'sky', 'budget'] },
 };
 

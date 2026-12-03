@@ -286,3 +286,30 @@ export const SEA_SAVES = {
     return s;
   },
 };
+
+/** The Sweet Land's steps of each chain (src/worlds/sweet/index.ts FRIENDS; the unit test compares). */
+export const SWEET_CHAINS = { pastila: 3, imbir: 4, tyanuchka: 3, kakao: 4, polosatik: 3 };
+/**
+ * The marks of the Sweet Land done (the unit test compares with the world): the rubies in the world with their hints,
+ * the tour, both cut-scenes, the six secrets, Imbir's room told and heard of.
+ */
+export const SWEET_DONE_FLAGS = [
+  'imbir_hint', 'ruby_house', 'kakao_hint', 'ruby_mill', 'toured', 'story_intro', 'story_ruby',
+  'candy_box', 'cotton_cloud', 'lemonade', 'bubble_gum', 'choco_cave', 'ginger_room', 'told_room', 'heard_room',
+];
+
+/**
+ * A world of the registry done, as the part "episodes" of tools/worlds.mjs starts it (tools/shot.mjs E2E_WORLD_ONLY):
+ * the shop's save (the first world done) with that world done too - its chains, its finale, every mark -, so that what
+ * comes after its chains (the episodes of the world, PLAY-46 and on) is due at once, nothing before it. `mute` - the
+ * voice volume 0 (a walkthrough without the voice). The 20 stars of a world's walkthrough on top.
+ */
+export const WORLD_DONE = {
+  sweet: ({ mute = false } = {}) => {
+    const s = GROUPS.shop.save();
+    s.stars += 20;
+    if (mute) s.vol.voice = 0;
+    s.worlds.sweet = { quests: { ...SWEET_CHAINS }, final: true, starsTaken: [], flags: Object.fromEntries(SWEET_DONE_FLAGS.map((f) => [f, true])), pos: null };
+    return s;
+  },
+};

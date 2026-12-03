@@ -150,6 +150,10 @@
 //  17. The part "budget" (2026-11-27, after the forest's village went over the budget unseen): every point of the
 //      worlds 2-5 (BUDGET_WORLDS) within the q2 budget of tools/grey-route.mjs - each world's tools/<id>-grey.mjs
 //      --budget --built in the grey build made once: the draw of its targets, tour and secrets, a few frames each.
+//  18. The part "episodes" (2026-12-03, the Sweet Land's walkthrough came to its limit with Imbir's sign): the episodes
+//      of the worlds (PLAY-46 and on, __game.episodes) in the published build, each world of WORLDS_EPISODES started
+//      from its save done (tools/e2e-saves.mjs WORLD_DONE) - tools/shot.mjs with E2E_WORLD_ONLY=episodes, steps 4e and
+//      6b of tools/world-pass.mjs; the walkthroughs of the whole worlds play their chains and not the episodes.
 // Without "walk" the published build is neither made nor read (1 is the check of that part).
 // Environment: E2E_PORT=<n> (the first port to try, default 4183; a busy one is skipped), E2E_GL, E2E_SLOW, Q,
 // E2E_LEVEL, E2E_STUCK_MS (passed on to tools/shot.mjs), E2E_RUN_TIMEOUT_MS (limit of one walkthrough, default 600000;
@@ -198,7 +202,14 @@ export const PROBE_ARRIVAL_FACING = Math.atan2(7 - 0, 3 - 6);
  * whose `timeout-minutes` is this (tools/ci-pieces.test.mjs). tools/e2e.mjs plays the parts so, one run each.
  */
 export const PART_TIMEOUT_MS = 30 * 60000;
-export const PARTS = ['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget'];
+export const PARTS = ['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget', 'episodes'];
+/**
+ * The worlds whose episodes the part "episodes" plays (each world with `episodes` in its debug.more - the unit test
+ * reads the sources): every one needs its save done in tools/e2e-saves.mjs WORLD_DONE.
+ */
+export const WORLDS_EPISODES = ['sweet'];
+/** The limit of the episodes of one world, from "play" on its save done to the start screen after the remarks: ms. */
+export const EPISODES_PASS_MS = 10 * 60000;
 /**
  * The worlds the part "budget" measures (each its tools/<id>-grey.mjs --budget): the shelf's worlds 2-5, whose points
  * hold BUDGET on q2 (tools/grey-route.mjs). The first world holds its own, in the walkthroughs (docs/perf.md).
@@ -222,8 +233,19 @@ export const PUBLISH_PARTS = PARTS.filter((x) => !GREY_PARTS.includes(x));
 export function publishedWithoutPart(next, parts = PUBLISH_PARTS) {
   return next.filter((id) => !parts.includes(id));
 }
+/** What is wrong with the report of the episodes of the world `id` (E2E_WORLD_OUT of tools/world-pass.mjs): [] when they were played. */
+export function episodesPassProblems(report, id) {
+  if (!report) return ['no report: the pass ended before its episodes were played'];
+  const out = [];
+  if (report.world !== id) out.push(`the report is of the world "${report.world}", not "${id}"`);
+  if (report.only !== 'episodes') out.push('the report is of a whole walkthrough, not of the episodes (E2E_WORLD_ONLY)');
+  if (!report.online) out.push('the episodes were played offline: the part plays them online');
+  if (!report.episodes?.length) out.push('no episode was played');
+  for (const e of report.episodes ?? []) if (!e.due) out.push(`the episode "${e.id}" was not due on the world done`);
+  return out;
+}
 /** The parts that need no probe build (dist-probe/): the grey build's, and the way to the forest and the walkthroughs of the published worlds in the published one. */
-export const NO_PROBE_PARTS = [...GREY_PARTS, 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget'];
+export const NO_PROBE_PARTS = [...GREY_PARTS, 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget', 'episodes'];
 /**
  * A request of the hub's part that failed only because the browser dropped a clip it no longer needed: a clip of the
  * voice (voice/, bank/) cut off by the next line or by a reload while it was still loading is cancelled by the browser
@@ -1004,6 +1026,18 @@ async function main() {
     if (!next.includes('sweet')) throw new Error(`the published build ${dist} has no Sweet Land among its next worlds (worlds.json: ${JSON.stringify(next)})`);
     await worldPass('the Sweet Land', dist, join('shots-e2e', 'worlds-published', 'sweet'), (out) => sweetPubPassEnv(process.env, out), sweetPubPassTimeoutMs(process.env), sweetPubPassProblems,
       'the Sweet Land of the published build: played by its description from its entry to its finale, its six secrets found');
+  } catch (e) { fail(e.message); }
+  // ---- the part "episodes": the episodes of each world of WORLDS_EPISODES from its save done, in the published build ----
+  if (play('episodes')) try {
+    await publishedBuild();
+    const next = buildWorlds(dist);
+    for (const id of WORLDS_EPISODES) {
+      if (!next.includes(id)) { fail(`the published build ${dist} has no "${id}" among its next worlds (worlds.json: ${JSON.stringify(next)}) for its episodes`); continue; }
+      await worldPass(`the episodes of "${id}"`, dist, join('shots-e2e', 'worlds-published', `episodes-${id}`),
+        (out) => ({ ...process.env, E2E_WORLD: id, E2E_WORLD_ONLY: 'episodes', E2E_WORLD_NEED: 'template', E2E_WORLD_OUT: out, E2E_ONLY: '', E2E_MUTE: '0' }),
+        process.env.E2E_RUN_TIMEOUT_MS ? Number(process.env.E2E_RUN_TIMEOUT_MS) : EPISODES_PASS_MS, (r) => episodesPassProblems(r, id),
+        `the episodes of "${id}" in the published build: played from its save done, each with what it leaves after a reload`);
+    }
   } catch (e) { fail(e.message); }
   // ---- the part "sky": the walkthrough of the published Sky Islands in the published build (tools/sky-pass.mjs) ----
   // as the Sweet Land's, held to the numbers of the template; its own limit, the grey walkthrough's (tools/sky-grey.mjs)

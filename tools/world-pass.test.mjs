@@ -1177,7 +1177,8 @@ describe('tools/world-pass.mjs in the sources (R34, ARCH-16)', () => {
       keys[key] = (keys[key] ?? 0) + 1;
     }
     // the count of each reason: a new line that counts the clock is a decision, not a habit
-    expect(keys).toEqual({ 'page-load': 7, 'input-event': 2, 'dom-anim': 2, 'stuck-guard': 2, 'log-time': 4 });
+    // the part "episodes" (E2E_WORLD_ONLY): its own reload after the episodes and its own line of how long it took
+    expect(keys).toEqual({ 'page-load': 8, 'input-event': 2, 'dom-anim': 2, 'stuck-guard': 2, 'log-time': 5 });
     // the two waits for the game itself - its first line after "play", the controls it holds - count its seconds
     expect(code).toMatch(/await gameUntil\(\(\) => !document\.querySelector\('#bubble'\)[^\n]*, null, OPENS\)/);
     expect(code).toMatch(/await leaves\(id, 'busy', PLAYS\)/);

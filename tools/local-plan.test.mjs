@@ -75,7 +75,7 @@ describe('tools/local-plan.mjs: the plan', () => {
   it('plays the parts of a next world for its files, in the order of tools/worlds.mjs, and no piece of the first', () => {
     const plan = localPlan(['src/worlds/sweet/index.ts', 'worlds-data/sweet/models/candy.glb']);
     expect(plan.groups).toEqual([]);
-    expect(plan.parts).toEqual(['sweet-grey', 'sweet', 'budget']);
+    expect(plan.parts).toEqual(['sweet-grey', 'sweet', 'budget', 'episodes']);
     expect(plan.worlds).toEqual(['sweet']);
   });
 
@@ -168,7 +168,7 @@ describe('tools/local-plan.mjs: the lanes of --parallel', () => {
     const lanes = lanesOf(PARTS);
     expect(lanes).toEqual([
       ['hub-grey', 'sweet-grey', 'sky-grey', 'budget'],
-      ['hub-forest'], ['forest'], ['sea'], ['sweet'], ['sky'],
+      ['hub-forest'], ['forest'], ['sea'], ['sweet'], ['sky'], ['episodes'],
       ['walk', 'cache', 'transition', 'travel', 'hub'],
     ]);
   });
