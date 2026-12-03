@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { defaultWorld } from '../../core/save';
 import { markTold, setMark } from '../../game/marks';
 import { HOUSE_STEP } from './house';
-import { SIGNS, SIGN_MARK, seenDue, signDue } from './sign';
+import { CHANGE_AT, SIGNS, SIGN_AT, SIGN_MARK, SIGN_SIZE, seenDue, signDue } from './sign';
+import { HOUSE_DOOR } from './layout';
 import { strings } from './strings';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -36,6 +37,11 @@ describe('Imbir\'s sign', () => {
     expect(seenDue(ws)).toBe(false);
     setMark(ws, SIGN_MARK, 'heart', '2026-12-04');
     expect(seenDue(ws)).toBe(true);
+  });
+
+  it('its button stands out of the reach of the door\'s (the room\'s 2.2 m round the door), the sign on the gable', () => {
+    expect(Math.hypot(CHANGE_AT.x - HOUSE_DOOR.x, CHANGE_AT.z - HOUSE_DOOR.z)).toBeGreaterThan(2.2 + 1);
+    expect(SIGN_AT.up - SIGN_SIZE / 2).toBeGreaterThan(1.3);        // over the door (1.36 m high) but for its icing
   });
 
   it('his chain is the one it was (B7): count, pattern, the house, the ruby', () => {

@@ -43,11 +43,14 @@ const CARD = { id: 'signChoice', who: '🍪', cls: 'sign-card', closeId: 'signCl
 const ICON: Record<SignKind, string> = { star: '⭐', heart: '❤️' };
 
 /** The sign on the gable: its middle, over the middle of the front, between the top of the wall and the roof's ridge. */
-export const SIGN_AT = { x: HOUSE_FACADE.x + 0.1, z: HOUSE.z, up: SHAPES.wall.h + 0.42 };
+export const SIGN_AT = { x: HOUSE_FACADE.x + 0.1, z: HOUSE.z, up: SHAPES.wall.h + 0.36 };
 /** m: the size of the sign across. */
-export const SIGN_SIZE = 0.8;
-/** The button to change it: before the front, at the window's side (the door's side has the ruby and the room). */
-export const CHANGE_AT = { x: HOUSE_FACADE.x + 1.8, z: HOUSE.z + 1.1, r: 1.0 };
+export const SIGN_SIZE = 0.95;
+/**
+ * The button to change it: before the front, by the corner at the window's side - out of the reach of the door's
+ * buttons (the room's, 2.2 m round HOUSE_DOOR, and the ruby's), whose button would else be the one shown.
+ */
+export const CHANGE_AT = { x: HOUSE_FACADE.x + 1.5, z: HOUSE.z + 3.2, r: 1.0 };
 
 /** Whether the question is due: Imbir's chain done (`steps` - its length), no sign picked yet. */
 export const signDue = (ws: Pick<WorldState, 'quests' | 'marks'>, steps: number): boolean =>
