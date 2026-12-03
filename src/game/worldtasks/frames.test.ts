@@ -1,0 +1,139 @@
+// @vitest-environment happy-dom
+/**
+ * Every task in the world in its frame (./core.ts taskFrame), in the four sizes of the walkthrough: each thing to tap is in
+ * the picture and big enough for a finger (tools/world-pass.mjs MIN_TAP_PX), the camera's field of view as the game sets
+ * it for the screen (src/core/renderer.ts fovFor). The walkthrough of a world plays it in one size only (the parts of
+ * tools/worlds.mjs: mobile), so a frame too small upright was seen by nobody: Mertsal's gears, 24 px on a phone held
+ * upright (2026-12-03). A new kind of task in the world (an exported show…InWorld) without its row here fails.
+ * At the edge (2026-12-03): the mushrooms of the steps (showStepsInWorld) are 48 px upright, exactly the norm - a change
+ * of their frame or size is to be measured here first.
+ */
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { createRng } from '../../core/rng';
+import { fovFor } from '../../core/renderer';
+import type { SpokenKey } from '../../ui/strings';
+import { drawBridge } from '../../worlds/sweet/bridge';
+import { drawHouse } from '../../worlds/sweet/house';
+import { drawScales } from '../../worlds/sweet/scales';
+import { createWorldScope } from '../scope';
+import { generate as compare } from '../tasks/compare';
+import { generate as order } from '../tasks/order';
+import { generate as sortTask } from '../tasks/sort';
+import type { TaskHooks } from '../taskviews/panel';
+import { generateBridge, showBridgeInWorld } from './bridge';
+import { generateGears, generateHands, showGearsInWorld, showHandsInWorld } from './clock';
+import { generateClouds, showCloudsInWorld } from './clouds';
+import { taskFrame } from './core';
+import { showGladesInWorld } from './glades';
+import { generateHalf, showHalfInWorld } from './half-show';
+import { generateHouse, showHouseInWorld } from './house';
+import { generateLock, showLockInWorld } from './lock';
+import { generateScales, showScalesInWorld } from './scales';
+import { showSortInWorld } from './sort';
+import { generateSteps, showStepsInWorld } from './steps';
+import { showStonesInWorld } from './stones';
+import { generateWinds, showWindsInWorld } from './winds';
+
+/** The four sizes of the walkthrough (tools/shot.mjs). */
+const SIZES = { mobile: [844, 390], 'mobile-portrait': [390, 844], desktop: [1280, 720], 'desktop-tall': [1280, 800] } as const;
+const MIN_TAP_PX = 48;
+const LEVELS = [1, 2, 3, 4, 5];
+
+const hooks = { prompt() {}, number() {}, good() {}, wrong: () => Promise.resolve(), hint: () => Promise.resolve() } as unknown as TaskHooks;
+const scope = () => createWorldScope(new THREE.Scene());
+const flat = () => 0;
+const HALF_LINES = { prompt: 'x', way: 'x', together: 'x' } as unknown as { prompt: SpokenKey; way: SpokenKey; together: SpokenKey };
+
+/** What the frame reads of a show, and its things to tap. */
+interface Framed {
+  center: THREE.Vector3; facing: number; extent: { side: number; depth: number };
+  targets(): { pos: THREE.Vector3; r?: number | null }[];
+  /** What is shown and not tapped (the gears' row on the axle): seen, MIN_SHOWN_PX at least. */
+  shown?: () => { pos: THREE.Vector3; r: number }[];
+}
+/** px: a thing shown and not tapped is still seen - its colour and shape told apart (the lead's word of 2026-12-03). */
+const MIN_SHOWN_PX = 20;
+
+/** Each kind of task in the world by the name of its show, built at `level` as its world builds it. */
+const KINDS: Record<string, (level: number, upright: boolean) => Framed> = {
+  showStonesInWorld: (l) => showStonesInWorld(new THREE.Scene(), order(l, createRng(`f-stones-${l}`)), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope() }),
+  showSortInWorld: (l) => showSortInWorld(new THREE.Scene(), sortTask(l, createRng(`f-sort-${l}`)), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope() }),
+  showGladesInWorld: (l) => showGladesInWorld(new THREE.Scene(), compare(l, createRng(`f-glades-${l}`)), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope() }),
+  showStepsInWorld: (l) => showStepsInWorld(new THREE.Scene(), generateSteps(l, createRng(`f-steps-${l}`)), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope() }),
+  showLockInWorld: (l) => showLockInWorld(new THREE.Scene(), generateLock(l, createRng(`f-lock-${l}`)), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope() }),
+  showHalfInWorld: (l, upright) => showHalfInWorld(new THREE.Scene(), generateHalf(l, createRng(`f-half-${l}`), HALF_LINES), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope(), upright }),
+  showCloudsInWorld: (l) => showCloudsInWorld(new THREE.Scene(), generateClouds('add', l, createRng(`f-clouds-${l}`)), { x: 0, z: 0, y: 1.5, facing: 0, length: 12 }, hooks,
+    { reach: 60, scope: scope(), hero: { root: new THREE.Object3D(), heading: 0 } }),
+  showWindsInWorld: (l) => showWindsInWorld(new THREE.Scene(), generateWinds(l, createRng(`f-winds-${l}`)), { x: 0, z: 0, y: 0, facing: 0 }, hooks, { reach: 60, scope: scope() }),
+  showGearsInWorld: (l, upright) => showGearsInWorld(new THREE.Scene(), generateGears(l, createRng(`f-gears-${l}`)), { x: 0, z: 0, y: 0, facing: 0 }, hooks, { reach: 60, scope: scope(), upright }),
+  showHandsInWorld: (l) => showHandsInWorld(new THREE.Scene(), generateHands(l, createRng(`f-hands-${l}`)), { x: 0, z: 0, y: 0, facing: 0 }, hooks, { reach: 60, scope: scope() }),
+  showScalesInWorld: (l) => {
+    // the scales come to rest first, their weights set out in a row (src/worlds/sweet/scales.test.ts `run`)
+    // the drawing is loaded before the show takes its frame, as the Sweet Land does (src/worlds/sweet/scales.ts)
+    const spec = generateScales(l, createRng(`f-scales-${l}`)), d = drawScales(new THREE.Scene(), flat);
+    d.load(spec);
+    const show = showScalesInWorld(spec, d, hooks, { reach: 60, scope: scope() });
+    for (let t = 0; t <= 2; t += 1 / 30) d.update(1 / 30, t);
+    return show;
+  },
+  showBridgeInWorld: (l) => { const s = generateBridge(l, createRng(`f-bridge-${l}`)); return showBridgeInWorld(s, drawBridge(new THREE.Scene(), s, [], flat), hooks, { reach: 60, scope: scope(), keep: () => {} }); },
+  showHouseInWorld: (l) => { const s = generateHouse(l, createRng(`f-house-${l}`)); return showHouseInWorld(s, drawHouse(new THREE.Scene(), s, [], flat), hooks, { reach: 60, scope: scope(), keep: () => {} }); },
+};
+/** Shows of a test world, not played by a child: the probe world's tally (src/worlds/probe). */
+const NOT_A_CHILDS = ['showTallyInWorld'];
+
+/** The size on the screen of each thing to tap of `show`, px across, and whether it is in the picture. */
+function measure(show: Framed, w: number, h: number) {
+  const cam = new THREE.PerspectiveCamera(fovFor(w / h), w / h, 0.3, 600);
+  const { cam: c } = taskFrame(show, cam);
+  cam.position.set(c.target.x + Math.sin(c.yaw) * Math.cos(c.pitch) * c.dist, c.target.y + Math.sin(c.pitch) * c.dist, c.target.z + Math.cos(c.yaw) * Math.cos(c.pitch) * c.dist);
+  cam.lookAt(c.target); cam.updateMatrixWorld();
+  const px = (p: THREE.Vector3) => { const q = p.clone().project(cam); return new THREE.Vector2(q.x * w / 2, q.y * h / 2); };
+  const inside = (p: THREE.Vector3) => { const q = p.clone().project(cam); return Math.abs(q.x) <= 1 && Math.abs(q.y) <= 1 && q.z < 1; };
+  const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
+  // a thing whose kind gives no size (`r`) is not measured, as the walkthrough does (tools/world-pass.mjs MIN_TAP_PX)
+  const across = (p: THREE.Vector3, r: number) => 2 * px(p).distanceTo(px(p.clone().addScaledVector(right, r)));
+  return {
+    taps: show.targets().map((t) => ({ px: t.r === undefined || t.r === null ? null : across(t.pos, t.r), inside: inside(t.pos) })),
+    shown: (show.shown?.() ?? []).map((t) => ({ px: across(t.pos, t.r), inside: inside(t.pos) })),
+  };
+}
+
+/** Every exported show…InWorld of the sources (src/game/worldtasks, src/worlds), by name. */
+function showsInSources(): string[] {
+  const root = join(__dirname, '../..'), out: string[] = [];
+  const walk = (dir: string) => {
+    for (const f of readdirSync(dir)) {
+      const p = join(dir, f);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (/\.ts$/.test(f) && !/\.test\.ts$/.test(f)) for (const m of readFileSync(p, 'utf8').matchAll(/^export function (show\w*InWorld)\(/gm)) out.push(m[1]);
+    }
+  };
+  walk(join(root, 'game/worldtasks')); walk(join(root, 'worlds'));
+  return [...new Set(out)].sort();
+}
+
+describe('every task in the world in its frame, in the four sizes', () => {
+  it('every kind of the sources has its row here', () => {
+    expect(showsInSources().filter((n) => !NOT_A_CHILDS.includes(n))).toEqual(Object.keys(KINDS).sort());
+  });
+
+  it(`each thing to tap in the picture and at least ${MIN_TAP_PX} px across, at every level, in every size`, () => {
+    const bad: string[] = [];
+    for (const [kind, build] of Object.entries(KINDS)) {
+      for (const level of LEVELS) {
+        for (const [size, [w, h]] of Object.entries(SIZES)) {
+          const { taps, shown } = measure(build(level, w < h), w, h);
+          const small = taps.filter((t) => t.px !== null && t.px < MIN_TAP_PX), out = [...taps, ...shown].filter((t) => !t.inside);
+          if (small.length || out.length) bad.push(`${kind} level ${level} ${size}: ${taps.map((t) => `${t.px === null ? 'no size' : Math.round(t.px)}${t.inside ? '' : ' (out)'}`).join(', ')} px`);
+          const unseen = shown.filter((t) => t.px < MIN_SHOWN_PX);
+          if (unseen.length) bad.push(`${kind} level ${level} ${size}: shown ${shown.map((t) => Math.round(t.px)).join(', ')} px, under ${MIN_SHOWN_PX}`);
+        }
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+});

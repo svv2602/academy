@@ -16,6 +16,12 @@ import { transition } from '../game/transition';
  * The renderer, the scene and the camera. A factory, not module code: main.ts imports this before its WebGL2 check
  * (TECH-07), and a renderer made at import would throw on a browser without WebGL2.
  */
+/**
+ * The camera's vertical field of view, degrees, for the screen's aspect: wider upright (a phone held so), as the game
+ * plays it - one rule for the game and the measures of a task's frame (src/game/worldtasks/frames.test.ts).
+ */
+export const fovFor = (aspect: number): number => (aspect < 1 ? 70 : 55);
+
 export function createRenderer(canvas: HTMLCanvasElement) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -77,7 +83,7 @@ export function createQuality(o: {
     renderer.setPixelRatio(dpr);
     renderer.setSize(innerWidth, innerHeight, false);
     camera.aspect = innerWidth / innerHeight;
-    camera.fov = camera.aspect < 1 ? 70 : 55;
+    camera.fov = fovFor(camera.aspect);
     camera.updateProjectionMatrix();
     setDrawRange(tier === 2 ? 1 : tier === 1 ? 0.8 : 0.62);
     renderer.shadowMap.enabled = tier > 0;
