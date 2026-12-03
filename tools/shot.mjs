@@ -5470,6 +5470,91 @@ try {
         });
         console.log(`trail: ${told.join('; ')}`);
       }
+      // ---- the burrow, the cauldron and back (PLAY-48, src/worlds/forest/burrow.ts, src/game/potion-wish.ts): in the forest,
+      // the burrow by Mudrena's tree dark. From a ring past its foot its eyes look out and the cat wonders at them once -
+      // the place wished. In the hub the cauldron calls to the fireflies first and its card opens with their recipe chosen;
+      // brewed by touches. Back in the forest the cat sends her to the burrow and the sparkles lead there; the potion drunk
+      // at its foot by its button, the burrow lights, the cat is glad, two bilberries more. The stash, the stock, the
+      // effects, the forest's flags and the recipe of the day put back after.
+      if (has('burrow')) {
+        const fail = (what) => { throw new Error(`burrow: ${what}`); };
+        const told = [];
+        const was = await g(() => { const s = __game.save; return JSON.stringify({ stash: s.stash ?? {}, supplies: s.supplies ?? {}, effects: s.effects ?? {}, flags: s.worlds.forest?.flags ?? {}, recipeShown: s.recipeShown ?? null, recipeDay: s.recipeDay ?? null }); });
+        const enter = async (id) => {
+          if ((await g((w) => __game.travel(w), id)) !== true) fail(`the change of world to "${id}" was refused`);
+          const free = await gameUntil((w) => { const x = __game; if (x.story?.active) x.story.skip?.(); if (x.flyoverPlayer?.active) x.flyoverPlayer.skip();
+            if (!document.querySelector('#fanfare').classList.contains('hidden')) document.querySelector('#fanfareOk')?.click();
+            return x.world === w && !x.transitioning && !x.story?.active && !x.flyoverPlayer?.active && !x.busy; }, id, 120);
+          if (!free) fail(`not in "${id}", free, after 120 s of game time`);
+        };
+        // she stands at `a` looking at `b`, the camera behind her
+        const stand = async (a, b) => {
+          await g(([a, b]) => { __game.teleport(a.x, a.z); const yaw = Math.atan2(-(b.x - a.x), -(b.z - a.z)); __game.cam.yaw = yaw; __game.hero.heading = yaw + Math.PI; __game.hero.root.rotation.y = yaw + Math.PI; }, [a, b]);
+          await framesDrawn(2); await cameraRests(10);
+        };
+        const place = () => g(() => __game.potions.place('forest'));
+        await holdAchDuring(async () => {
+          try {
+            if ((await g(() => __game.world)) !== 'forest') fail(`not in the forest but in ${await g(() => __game.world)}`);
+            if (!(await g(() => __game.potions.isOn))) fail('the places of the potions are off');
+            await g(() => { const f = __game.save.worlds.forest.flags; delete f.burrow_peek; delete f.potion_forest; delete f.potion_forest_wish; __game.save.effects = {}; __game.save.supplies = { ...(__game.save.supplies ?? {}), firefly: 0 }; __game.persist?.(); });
+            const b = await g(() => ({ mouth: __game.burrow.mouth, face: __game.burrow.face, peek: __game.burrow.peek }));
+            const out = (m) => ({ x: b.mouth.x + Math.sin(b.face) * m, z: b.mouth.z + Math.cos(b.face) * m });
+            // 1. from the ring: the eyes look out, the cat wonders once, the place wished
+            await gameUntil(() => !__game.busy && !__game.speaking, null, 30);
+            await stand(out(6), b.mouth);
+            if (!(await gameUntil(() => __game.burrow.looking(), null, 10))) fail('the eyes never looked out of the dark burrow in 10 s of game time');
+            if (!(await gameUntil(() => __game.line === 'forest_burrow_peek', null, 30))) fail(`from ${b.peek.join('-')} m the cat did not wonder at the burrow (the line is ${await g(() => __game.line)})`);
+            await calm();
+            await shot('burrow-eyes');
+            if (!(await gameUntil(() => __game.potions.place('forest').wished && !__game.speaking, null, 20))) fail(`the cat wondered, the place is not wished: ${JSON.stringify(await place())}`);
+            told.push('from the ring the eyes look out, the cat wonders at them, the place wished');
+            // 2. the hub: the cauldron calls to the fireflies first; its card opens with them chosen; brewed by touches
+            await g(() => { const s = __game.save; s.stash = { ...(s.stash ?? {}), berry: 2, butterfly: 1, stardust: 1, acorn: 2, feather: 1 }; __game.persist?.(); });
+            await enter('hub');
+            await gameSeconds(1);
+            const pot = await g(() => __game.hub.cauldron());
+            if (pot.calling !== 'firefly') fail(`the cauldron calls to ${pot.calling}, not to the fireflies she wants`);
+            await g(([x, z]) => { const h = __game; h.teleport(x, z + 1.6); h.hero.heading = Math.PI; h.hero.root.rotation.y = Math.PI; h.cam.yaw = 0; }, [pot.x, pot.z]);
+            await framesDrawn(2); await cameraRests(10);
+            if (!(await gameUntil(() => !!document.getElementById('btnAct') && !document.getElementById('btnAct').classList.contains('hidden'), null, 10))) fail('no action button by the cauldron');
+            await act();
+            await page.locator('#cauldron .cd-recipe').first().waitFor({ timeout: 20000 }).catch(() => fail('the cauldron did not open'));
+            const chosen = await g(() => { const e = document.querySelector('#cauldron .cd-recipe.sel'); return e ? { id: e.dataset.recipe, wish: e.classList.contains('wish') } : null; });
+            if (chosen?.id !== 'firefly' || !chosen.wish) fail(`the card opened with ${JSON.stringify(chosen)} chosen, not the fireflies breathing`);
+            await calm();
+            await shot('burrow-cauldron');
+            for (const k of ['berry', 'berry', 'butterfly', 'stardust']) await tapOn(`#cauldron .cd-stash [data-kind=${k}]`).catch((e) => fail(`the find ${k} cannot be put in: ${why(e)}`));
+            if (!(await gameUntil(() => (__game.save.supplies?.firefly ?? 0) === 1, null, 10))) fail(`brewed by touches, the stock has ${await g(() => __game.save.supplies?.firefly ?? 0)} of the fireflies`);
+            await tapOn('#cauldronClose').catch((e) => fail(`the card cannot be closed: ${why(e)}`));
+            if (!(await gameUntil(() => document.getElementById('cauldron').classList.contains('hidden') && !__game.busy, null, 10))) fail('the card closed, the game still stands');
+            told.push('in the hub the cauldron calls to the fireflies, its card opens with them chosen and breathing, brewed by touches');
+            // 3. back in the forest: the cat sends her to the burrow, the sparkles lead there
+            await gameUntil(() => !__game.busy && !__game.speaking, null, 30);
+            await enter('forest');
+            if (!(await gameUntil(() => __game.line === 'forest_burrow_bring', null, 30))) fail(`back in the forest with the fireflies the cat did not send her to the burrow (the line is ${await g(() => __game.line)})`);
+            if (!(await g(() => __game.burrow.goal()))) fail('the sparkles of the forest do not lead to the burrow');
+            await gameUntil(() => !__game.busy && !__game.speaking, null, 30);
+            told.push('back in the forest the cat sends her to the burrow, the sparkles lead there');
+            // 4. at its foot the potion drunk by its button: lit, the cat glad, two bilberries more
+            const berries = await g(() => __game.save.stash?.berry ?? 0);
+            await stand(out(1), b.mouth);
+            if ((await place()).taken) fail('taken at its foot before the potion was drunk');
+            await tapOn('#supplies .sup[data-id="firefly"]').catch((e) => fail(`the button of the fireflies cannot be pressed: ${why(e)}`));
+            if (!(await gameUntil(() => __game.potions.place('forest').taken, null, 15))) fail(`the fireflies drunk at its foot, the burrow not taken: ${JSON.stringify(await place())}`);
+            if (!(await gameUntil(() => __game.line === 'forest_burrow_lit', null, 30))) fail(`lit, the cat did not say so (the line is ${await g(() => __game.line)})`);
+            const lit = await g(() => ({ colour: __game.burrow.colour(), looking: __game.burrow.looking(), berry: __game.save.stash?.berry ?? 0, wished: __game.potions.place('forest').wished }));
+            if (lit.colour !== '#ffcf5a' || lit.looking || lit.berry !== berries + 2 || lit.wished) fail(`lit: ${JSON.stringify(lit)}, ${berries} bilberries before`);
+            await gameUntil(() => !__game.busy && !__game.speaking, null, 30);
+            await shot('burrow-lit');
+            told.push('the fireflies drunk at its foot: lit, the cat glad, two bilberries more, wished no more');
+          } finally {
+            await g((w) => { const s = __game.save, o = JSON.parse(w); s.stash = o.stash; s.supplies = o.supplies; s.effects = o.effects; s.worlds.forest.flags = o.flags;
+              if (o.recipeShown) s.recipeShown = o.recipeShown; else delete s.recipeShown; if (o.recipeDay) s.recipeDay = o.recipeDay; else delete s.recipeDay; __game.persist?.(); }, was).catch(() => {});
+          }
+        });
+        console.log(`burrow: ${told.join('; ')}`);
+      }
       // ---- Pip in the worlds 3-5 and his grandpa (Season 2, step 3, part B: WORLD-27, WORLD-28): with the pieces 1 and 2 of his
       // map, his request in the sea (listen and touch, the bottle note, a big shell, things to give), its piece 3 and the
       // meeting with his grandpa in its scene - met and stored, he beside Pip, the airship gone up; a tap on him: his
