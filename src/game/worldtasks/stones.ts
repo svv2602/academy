@@ -53,8 +53,10 @@ export interface WorldStones extends WorldTaskShow {
 }
 
 const GAP = 0.9;          // m between two stones of a row on the bank
-const ROW = 0.8;          // m between the two rows of stones
+const ROW = 0.9;          // m between the two rows of stones (wider than a stone, STONE_R)
 const LABEL = 0.5;        // m: the size of the number over a stone
+/** m: a stone's size for a finger (tools/world-pass.mjs MIN_TAP_PX): the stone, or its number when that is bigger. */
+const STONE_R = Math.max(0.42, LABEL / 2);
 const TAP_UP = 0.25;      // m over a stone's middle where a tap on it is measured from
 const STEP = 0.8;         // m between two places across the stream
 const BANK = 0.9;         // m from the middle of the bank to the stream
@@ -106,7 +108,7 @@ export function showStonesInWorld(scene: THREE.Scene, spec: OrderSpec, at: Stone
   });
 
   // The stones on the near bank, in the order of `shown`.
-  const stoneGeo = new THREE.SphereGeometry(0.28, 16, 10);
+  const stoneGeo = new THREE.SphereGeometry(STONE_R, 16, 10);
   stoneGeo.scale(1, 0.55, 1);
   const textures: THREE.Texture[] = [];
   // In two rows on the bank (a narrow screen shows the row whole, its stones big enough for a finger), the front row first.
@@ -202,7 +204,7 @@ export function showStonesInWorld(scene: THREE.Scene, spec: OrderSpec, at: Stone
     close: () => core.close(),
     state: () => ({ kind: 'stones', phase: core.phase, wrongs: core.wrongs, moves: st.next, rung: core.rung, progress: [] }),
     reach: o.reach,
-    targets: () => (core.alive ? left().map((s) => ({ pos: tapPoint(s), right: s.userData.n === order.solution(spec, st)[0] })) : []),
+    targets: () => (core.alive ? left().map((s) => ({ pos: tapPoint(s), right: s.userData.n === order.solution(spec, st)[0], r: STONE_R })) : []),
     progress: () => [],
     resume: () => {},
     update: (t) => {
