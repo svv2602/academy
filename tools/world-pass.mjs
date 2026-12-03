@@ -1467,7 +1467,7 @@ export async function playWorld(h, o = {}) {
   // done, the envelope by the crossing; its card shows the island's picture, «Віднесу!» takes it; while she carries it the
   // post of pictures stands at the crossing and the chip shows the picture; a mailbox of another island has no button;
   // its own one takes it: the flag up, the mark `letter_<island>` in the stored save, no envelope till tomorrow; the flag
-  // seen from the beginning of that island's bridge. (Its own block in the part sky until the part «episodes» of tools/worlds.mjs takes the episodes of the worlds.)
+  // seen from the middle of that island's bridge. (Its own block in the part sky until the part «episodes» of tools/worlds.mjs takes the episodes of the worlds.)
   {
     const letter = await g(() => window.__game.letter?.() ?? null);
     if (letter) {
@@ -1500,9 +1500,9 @@ export async function playWorld(h, o = {}) {
       const s3 = await state(), kept = (await stored()).worlds?.[worldId]?.marks?.letter_mills;
       if (!s3.flags.includes('mills') || s3.due !== null || !s3.days.mills) fail(`${where}: delivered, the flag is not up or another letter is due today: ${JSON.stringify(s3)}`);
       if (kept?.v !== 'delivered' || kept?.day !== s3.days.mills) errors.push(`letter: ${mode} ${worldId}: the stored mark of the windmills' letter is ${JSON.stringify(kept)}`);
-      // the flag from the beginning of the bridge to the windmills (READ_PLACES mills), looking there: its cloth on the
-      // screen, so tall at least, and the first thing a ray from the camera to its middle meets
-      await stand({ x: 20, z: 0 });
+      // the flag from the middle of the bridge to the windmills, looking there: its cloth on the screen, so tall at least,
+      // not under the cat's bubble, and the first thing a ray from the camera to its middle meets
+      await stand({ x: 45, z: 0 });
       await g(([x, z]) => { const h = window.__game.hero.root.position, yaw = Math.atan2(-(x - h.x), -(z - h.z)); window.__game.cam.yaw = yaw; window.__game.hero.heading = yaw + Math.PI; }, [letter.mailboxes.mills.x, letter.mailboxes.mills.z]);
       await gameSeconds(1.2);
       const px = await g(([b, f]) => {
@@ -1515,12 +1515,16 @@ export async function playWorld(h, o = {}) {
         const hit = ray.intersectObjects(scene.children.filter((o) => o.visible && o !== window.__game.hero.root && o !== window.__game.cat.root), true)
           .find((x) => (x.object.isMesh || x.object.isInstancedMesh) && x.object.material?.visible !== false);
         const nameOf = (o) => { for (let x = o; x; x = x.parent) if (x.name) return x.name; return o.type; };
-        return { on, px: Math.round(Math.abs(a.y - c.y) / 2 * h), first: hit ? `${nameOf(hit.object)}@${hit.point.distanceTo(mid).toFixed(1)}` : 'nothing' };
+        const top = (1 - Math.max(a.y, c.y)) / 2 * h, bottom = (1 - Math.min(a.y, c.y)) / 2 * h, x = (a.x + 1) / 2 * innerWidth;
+        const bub = document.getElementById('bubble'), r = bub && !bub.classList.contains('hidden') ? bub.getBoundingClientRect() : null;
+        const under = !!r && x > r.left && x < r.right && top < r.bottom && bottom > r.top;
+        return { on, px: Math.round(bottom - top), under, first: hit ? `${nameOf(hit.object)}@${hit.point.distanceTo(mid).toFixed(1)}` : 'nothing' };
       }, [letter.mailboxes.mills, letter.flag]);
       await shot('letter-flag');
-      if (!px.on || px.px < 12) errors.push(`letter: ${mode} ${worldId}: from the beginning of the bridge the windmills' flag is ${px.on ? `${px.px} px tall, under 12` : 'off the screen'}`);
-      else if (!px.first.startsWith('white-clouds-letters@') || Number(px.first.split('@')[1]) > 1.5) errors.push(`letter: ${mode} ${worldId}: from the beginning of the bridge "${px.first}" stands before the windmills' flag`);
-      console.log(`letter: the envelope's card with the windmills, carried with the post of pictures and the chip, no button at the pier, delivered at the windmills: the flag up (its cloth ${px.px} px from the bridge, ${px.first} first), the mark ${JSON.stringify(kept)}, no letter more today`);
+      if (!px.on || px.px < 12) errors.push(`letter: ${mode} ${worldId}: from the middle of the bridge the windmills' flag is ${px.on ? `${px.px} px tall, under 12` : 'off the screen'}`);
+      else if (px.under) errors.push(`letter: ${mode} ${worldId}: from the middle of the bridge the windmills' flag is under the cat's bubble`);
+      else if (!px.first.startsWith('white-clouds-letters@') || Number(px.first.split('@')[1]) > 1.5) errors.push(`letter: ${mode} ${worldId}: from the middle of the bridge "${px.first}" stands before the windmills' flag`);
+      console.log(`letter: the envelope's card with the windmills, carried with the post of pictures and the chip, no button at the pier, delivered at the windmills: the flag up (its cloth ${px.px} px from the middle of the bridge, ${px.first} first), the mark ${JSON.stringify(kept)}, no letter more today`);
     }
   }
 

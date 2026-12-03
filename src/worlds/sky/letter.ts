@@ -37,8 +37,8 @@ export const MAILBOXES: Readonly<Record<LetterIsland, { readonly x: number; read
 };
 /** m of the action button round the envelope and a mailbox. */
 export const ENVELOPE_R = 1.6, MAILBOX_R = 2.2;
-/** The flag: its pole's height, its size, m (seen from the crossing and from the bridge back: tools/world-pass.mjs). */
-export const FLAG = { pole: 6, w: 2.6, h: 1.6 } as const;
+/** The flag: its pole's height, its size, m (seen from the middle of its bridge, over the bubble: tools/world-pass.mjs). */
+export const FLAG = { pole: 8, w: 3.2, h: 2 } as const;
 /** Chirika's lines: as she takes the letter, as it is in its mailbox. */
 export const LETTER_LINES = { go: 'chirika_letter_go', done: 'chirika_letter_done' } as const satisfies Record<string, SpokenKey>;
 const CHIRIKA = '🐦';
