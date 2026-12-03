@@ -637,6 +637,11 @@ const WATCH_STARS = () => {
  * as it is, and `stars`. `o`: { need, out } - E2E_WORLD_NEED and E2E_WORLD_OUT, read from the environment by default.
  * Returns what `checkVoice` found at the end. A failure that ends the pass is thrown.
  */
+/** What holds the screen (in the page): for the line of an episode that did not come. */
+const SCREEN_NOW = () => ({ fanfare: !document.querySelector('#fanfare')?.classList.contains('hidden'), trade: !!document.querySelector('#trade:not(.hidden) *'),
+  act: !document.querySelector('#btnAct')?.classList.contains('hidden'), busy: window.__game.busy, speaking: window.__game.speaking, line: window.__game.line,
+  paused: window.__game.paused, hero: [window.__game.hero.root.position.x, window.__game.hero.root.position.z].map((v) => Math.round(v * 10) / 10) });
+
 /** The voice of the page as the checks every world shares read it (in the page): the clips, the synthesizer, the planner, the words of events. */
 const VOICE_NOW = () => ({ clips: window.__game.voice.clips, synth: [...new Set(window.__game.voice.synth)], trouble: (window.__game.voice.trouble ?? []).map((t) => `${t.clip} ${t.why} -> ${t.then}`), dropped: [...window.__game.dropped],
   later: window.__game.later ? Object.fromEntries(Object.entries(window.__game.later).map(([k, v]) => [k, [...v]])) : null });
@@ -692,6 +697,19 @@ export async function playWorld(h, o = {}) {
   };
   const epState = (i) => g((i) => window.__game.episodes[i].state(), i);
   /**
+   * Waits up to `seconds` of game time for `test(arg)`, closing as a child does each card of an achievement that comes
+   * meanwhile: on a slow runner the achievements of "play" come some seconds after it, and a card up holds the screen
+   * that an episode waits to be calm (the red gate of 2026-12-03, 84f44a74).
+   */
+  const comesClosingCards = async (test, arg, seconds, where) => {
+    for (let t = 0; t < seconds; t += 0.5) {
+      if (await visible('#fanfare')) await closeCard(where, async () => {});
+      if (await g(test, arg)) return true;
+      await gameSeconds(0.5);
+    }
+    return g(test, arg);
+  };
+  /**
    * Step 4e, the world's episodes (PLAY-46 and on, src/game/marks.ts): what she changes in the world and it keeps. Played
    * by the part "episodes" of tools/worlds.mjs only (E2E_WORLD_ONLY=episodes), from the save of the world done: the
    * walkthrough of a whole world plays its chains, the episodes come after them in a part of their own (the lead,
@@ -718,7 +736,7 @@ export async function playWorld(h, o = {}) {
       if (!ep.due) { errors.push(`episodes: ${mode} ${worldId}: ${where} is not due after every chain is done`); continue; }
       await gameUntil(() => !window.__game.busy && !window.__game.speaking, null, 30);
       await stand(ep.meet);
-      if (!(await gameUntil((i) => window.__game.episodes[i].state().open, ep.i, 15))) fail(`${where}: its card did not come at ${JSON.stringify(ep.meet)}: ${JSON.stringify(await epState(ep.i))}`);
+      if (!(await comesClosingCards((i) => window.__game.episodes[i].state().open, ep.i, 15, where))) fail(`${where}: its card did not come at ${JSON.stringify(ep.meet)}: ${JSON.stringify(await epState(ep.i))}; the screen: ${JSON.stringify(await g(SCREEN_NOW))}`);
       await gameSeconds(1); await shot(`episode-${ep.id}-card`);
       await tapOn(ep.choices[0]).catch((e) => fail(`${where}: its first choice cannot be pressed: ${why(e)}`));
       if (!(await gameUntil(([i, v]) => window.__game.episodes[i].state().mark === v && !window.__game.episodes[i].state().open, [ep.i, ep.values[0]], 5))) fail(`${where}: the first choice did not leave "${ep.values[0]}": ${JSON.stringify(await epState(ep.i))}`);
