@@ -21,7 +21,7 @@ import type { Spot } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
 import { signpostOf } from '../../game/signpost-world';
 import { cardsBusy, choiceState } from '../../ui/explore-choice';
-import { letterCard, letterChip } from '../../ui/letter-card';
+import { letterCard, letterChip, placeChip } from '../../ui/letter-card';
 import type { SpokenKey } from '../../ui/strings';
 import { READ_PLACES, SIGN_POST, whiteCloudsGeometry } from './en-places';
 import { ISLANDS } from './layout';
@@ -36,7 +36,7 @@ export const MAILBOXES: Readonly<Record<LetterIsland, { readonly x: number; read
 /** m of the action button round the envelope and a mailbox. */
 export const ENVELOPE_R = 1.6, MAILBOX_R = 2.2;
 /** The flag: its pole's height, its size, m (seen from the crossing and from the bridge back: tools/world-pass.mjs). */
-export const FLAG = { pole: 3.6, w: 1.3, h: 0.8 } as const;
+export const FLAG = { pole: 6, w: 2.6, h: 1.6 } as const;
 /** Chirika's lines: as she takes the letter, as it is in its mailbox. */
 export const LETTER_LINES = { go: 'chirika_letter_go', done: 'chirika_letter_done' } as const satisfies Record<string, SpokenKey>;
 const CHIRIKA = '🐦';
@@ -129,7 +129,7 @@ export function letterGeometry(groundY: (x: number, z: number) => number, raised
     parts.push(part(new THREE.CylinderGeometry(0.06, 0.07, 1.0, 6).translate(b.x, y + 0.5, b.z), '#8a5a2b'));
     parts.push(part(new THREE.BoxGeometry(0.5, 0.36, 0.34).translate(b.x, y + 1.15, b.z), '#4f8fe8'));
     const px = b.x + 0.45;
-    parts.push(part(new THREE.CylinderGeometry(0.04, 0.05, FLAG.pole, 6).translate(px, y + FLAG.pole / 2, b.z), '#dcdcdc'));
+    parts.push(part(new THREE.CylinderGeometry(0.06, 0.08, FLAG.pole, 6).translate(px, y + FLAG.pole / 2, b.z), '#dcdcdc'));
     if (raised.includes(island)) {
       parts.push(part(new THREE.BoxGeometry(FLAG.w, FLAG.h, 0.04).translate(px + FLAG.w / 2, y + FLAG.pole - FLAG.h / 2, b.z), '#e8524a'));
     }
@@ -210,6 +210,8 @@ export interface SkyLetter {
 export interface LetterDebug {
   envelope: { x: number; z: number };
   mailboxes: typeof MAILBOXES;
+  /** The flag's middle over each mailbox's ground (its cloth), and its size: what the pass looks for from a bridge. */
+  flag: { dx: number; dy: number; w: number; h: number };
   /** The measures' door (tools/sky-grey.mjs --budget): she carries today's letter at once, no card; false - none due. */
   carry(): boolean;
   state(): { due: LetterIsland | null; carried: LetterIsland | null; card: boolean; post: boolean; chip: boolean; flags: LetterIsland[]; days: Partial<Record<LetterIsland, string>> };
@@ -281,10 +283,12 @@ export function createSkyLetter(g: Game, scope: WorldScope, chainDone: () => boo
     update(canMove) {
       const pics = picturePost(carried !== null, signTask());
       post.visible = pics && onCastle();
-      chip.classList.toggle('hidden', !pics || g.busy || !canMove);
+      const shown = pics && !g.busy && canMove;
+      chip.classList.toggle('hidden', !shown);
+      if (shown) placeChip(chip);
     },
     debug: () => ({
-      envelope: { ...ENVELOPE }, mailboxes: MAILBOXES,
+      envelope: { ...ENVELOPE }, mailboxes: MAILBOXES, flag: { dx: 0.45 + FLAG.w / 2, dy: FLAG.pole - FLAG.h / 2, w: FLAG.w, h: FLAG.h },
       carry: () => { const to = due(); if (!to || carried) return false; carried = to; chip.src = pictureUrl(to); rebuild(); return true; },
       state: () => ({
         due: due(), carried, card, post: post.visible, chip: !chip.classList.contains('hidden'), flags: raised(),

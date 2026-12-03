@@ -1500,20 +1500,27 @@ export async function playWorld(h, o = {}) {
       const s3 = await state(), kept = (await stored()).worlds?.[worldId]?.marks?.letter_mills;
       if (!s3.flags.includes('mills') || s3.due !== null || !s3.days.mills) fail(`${where}: delivered, the flag is not up or another letter is due today: ${JSON.stringify(s3)}`);
       if (kept?.v !== 'delivered' || kept?.day !== s3.days.mills) errors.push(`letter: ${mode} ${worldId}: the stored mark of the windmills' letter is ${JSON.stringify(kept)}`);
-      // the flag from the beginning of the bridge to the windmills (READ_PLACES mills), looking there: its pole and flag on
-      // the screen, so tall at least
+      // the flag from the beginning of the bridge to the windmills (READ_PLACES mills), looking there: its cloth on the
+      // screen, so tall at least, and the first thing a ray from the camera to its middle meets
       await stand({ x: 20, z: 0 });
       await g(([x, z]) => { const h = window.__game.hero.root.position, yaw = Math.atan2(-(x - h.x), -(z - h.z)); window.__game.cam.yaw = yaw; window.__game.hero.heading = yaw + Math.PI; }, [letter.mailboxes.mills.x, letter.mailboxes.mills.z]);
       await gameSeconds(1.2);
-      const px = await g(([x, z]) => {
-        const { THREE, camera, skyMap } = window.__game, y = skyMap.ground(x, z), h = innerHeight;
-        const a = new THREE.Vector3(x + 0.45, y, z).project(camera), b = new THREE.Vector3(x + 0.45, y + 3.6, z).project(camera);
-        const on = [a, b].every((p) => Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1 && p.z < 1);
-        return { on, px: Math.round(Math.abs(a.y - b.y) / 2 * h) };
-      }, [letter.mailboxes.mills.x, letter.mailboxes.mills.z]);
+      const px = await g(([b, f]) => {
+        const { THREE, camera, skyMap, scene } = window.__game, y = skyMap.ground(b.x, b.z) + f.dy, h = innerHeight;
+        const mid = new THREE.Vector3(b.x + f.dx, y, b.z);
+        const a = new THREE.Vector3(b.x + f.dx, y - f.h / 2, b.z).project(camera), c = new THREE.Vector3(b.x + f.dx, y + f.h / 2, b.z).project(camera);
+        const on = [a, c].every((p) => Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1 && p.z < 1);
+        const ray = new THREE.Raycaster(), from = camera.position.clone(), dir = mid.clone().sub(from).normalize();
+        ray.set(from, dir);
+        const hit = ray.intersectObjects(scene.children.filter((o) => o.visible && o !== window.__game.hero.root && o !== window.__game.cat.root), true)
+          .find((x) => (x.object.isMesh || x.object.isInstancedMesh) && x.object.material?.visible !== false);
+        const nameOf = (o) => { for (let x = o; x; x = x.parent) if (x.name) return x.name; return o.type; };
+        return { on, px: Math.round(Math.abs(a.y - c.y) / 2 * h), first: hit ? `${nameOf(hit.object)}@${hit.point.distanceTo(mid).toFixed(1)}` : 'nothing' };
+      }, [letter.mailboxes.mills, letter.flag]);
       await shot('letter-flag');
       if (!px.on || px.px < 12) errors.push(`letter: ${mode} ${worldId}: from the beginning of the bridge the windmills' flag is ${px.on ? `${px.px} px tall, under 12` : 'off the screen'}`);
-      console.log(`letter: the envelope's card with the windmills, carried with the post of pictures and the chip, no button at the pier, delivered at the windmills: the flag up (${px.px} px from the bridge), the mark ${JSON.stringify(kept)}, no letter more today`);
+      else if (!px.first.startsWith('white-clouds-letters@') || Number(px.first.split('@')[1]) > 1.5) errors.push(`letter: ${mode} ${worldId}: from the beginning of the bridge "${px.first}" stands before the windmills' flag`);
+      console.log(`letter: the envelope's card with the windmills, carried with the post of pictures and the chip, no button at the pier, delivered at the windmills: the flag up (its cloth ${px.px} px from the bridge, ${px.first} first), the mark ${JSON.stringify(kept)}, no letter more today`);
     }
   }
 
