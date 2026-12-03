@@ -265,7 +265,8 @@ export function drawHouse(scene: THREE.Scene, spec: HouseSpec, placed: readonly 
       }
       meshes.forEach((m, i) => {
         const mat = m.material as THREE.MeshStandardMaterial;
-        mat.emissiveIntensity = i === picked ? 0.45 : i === glowPiece ? 0.3 + 0.3 * Math.sin(t * 6) : 0;
+        // the hint's piece glows on and off and never goes dark (from 0 at its low, it was not seen in a picture, 2026-12-04)
+        mat.emissiveIntensity = i === picked ? 0.45 : i === glowPiece ? 0.55 + 0.3 * Math.sin(t * 6) : 0;
       });
       // the door swings open on its hinge (the edge nearer the middle of the front), out toward the child
       door = doorTo > door ? Math.min(doorTo, door + dt / DOOR_S) : doorTo;
