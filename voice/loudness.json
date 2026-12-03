@@ -4115,9 +4115,9 @@
   "sha256": "3f04418035254352f0d565504177c5e121c429fb7d99f26b73acfbcf950d71dd"
  },
  "worlds-data/forest/voice/forest/forest_burrow_lit.mp3": {
-  "lufs": -17.96,
-  "tp": -2.02,
-  "sha256": "bda158c7b6989a6797036920b8ae57812d053540a1b75b7ba0e2b92e284b73eb"
+  "lufs": -18.05,
+  "tp": -2.65,
+  "sha256": "9c7b10a830c2e85c0fc61478d77134c8a18a4acf9ed80c0435a3d7b339f5fa0c"
  },
  "worlds-data/forest/voice/forest/forest_burrow_peek.mp3": {
   "lufs": -17.94,

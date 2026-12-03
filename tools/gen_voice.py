@@ -120,7 +120,9 @@ SAY_AS = {'npc_harder': 'Оце так! А складніше — зможеш?'
           'hub_doze_sweet': 'А\u0301рка ще дрімає — давай ще трохи дослідимо Солодку країну!',
           # «Ось підказка. Прочитай її.» (LEARN-33): read as two sentences it had long pauses between its words (the
           # customer's ear, 2026-12-01: 0.8 s between the sentences, 4.3 s in all) - a comma keeps the two in one breath
-          'lh_read': 'Ось підказка, прочитай її.'}
+          'lh_read': 'Ось підказка, прочитай її.',
+          # «Нора світиться!» was heard as «Но розсвітиться…» (the customer's ear, 2026-12-03): a pause after «Нора»
+          'forest_burrow_lit': 'Нора — світиться! А в ній — ягідки для казана.'}
 # A word for the model to say before the line, cut out of the clip (LEARN-33). The model may give the very first sound
 # of its audio eaten: «Прочитай…» came with no «П», «Ось…» with its «О» begun from the middle (the customer's ear,
 # 2026-12-01, twice; the transcription heard both as their text - it fills a word in). So the first sound of the audio
