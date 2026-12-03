@@ -192,11 +192,11 @@ export const GROUPS = {
   // The signpost (LEARN-40) goes to the forest itself; the magic board (LEARN-32) to the hub.
   // Pip's blocks came to the limit of a piece (2026-12-03, CI 47156480085: desktop-tall killed at 1800 s on a slow runner,
   // every block 1.5-1.65 times its time of the run before): split in two pieces, each under 60 % of the limit there - this
-  // one (≈1000 s slow) and pip2.
+  // one and pip2 (their first green run, CI 47169440969, desktop-tall on a slow runner: 987 s and 1053 s).
   pip: { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['pip', 'signpost', 'board'] },
   // Pip's second piece: the same save with Pip met (he is met in the piece pip) and the hub visited (the fireflies' recipe
   // asks its star dust: shown only with the hub open). The blocks of the forest go there themselves (`toForest`,
-  // tools/shot.mjs); Pip in the worlds 3-5 (online only, ONLINE_ONLY) and his farewell set their own save (≈945 s slow).
+  // tools/shot.mjs); Pip in the worlds 3-5 (online only, ONLINE_ONLY) and his farewell set their own save.
   pip2: { save: () => withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))), friends: [], blocks: ['scroll', 'trail', 'burrow', 'pip3', 'farewell'] },
   // the collections (PLAY-25), a piece of their own: in world1 the desktop run went past its 1080 s with them, and the
   // shop's on desktop has no room either (it came to them at 976 s). The unicorn's chain done, as in world2's save: "Play"

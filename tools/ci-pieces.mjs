@@ -218,13 +218,14 @@ export const MEASURED = '2026-12-01, the green runs 46730165170, 46739657326, 46
 export const WALK_MINUTES = {
   'desktop shop': 20.2, 'desktop-tall world2': 18.4, 'desktop-tall finale': 17.7, 'desktop world2': 17.5, 'desktop-tall tasks2': 17.3,
   'desktop collect': 17.1, 'desktop tasks2': 16.8, 'desktop-tall shop': 16.4, 'desktop finale': 15.7, 'desktop-tall collect': 15.6,
-  'mobile shop': 14.9, 'desktop-tall pip': 11.0, 'mobile finale': 13.9, 'desktop-tall world1': 13.4, 'desktop world1': 12.0,
+  'mobile shop': 14.9, 'mobile finale': 13.9, 'desktop-tall world1': 13.4, 'desktop world1': 12.0,
   'mobile-portrait finale': 12.0, 'mobile world1': 11.9, 'mobile tasks2': 11.9, 'mobile world2': 11.3, 'mobile collect': 11.2,
-  'desktop-tall logic': 11.1, 'desktop pip': 10.0, 'mobile-portrait world2': 10.3, 'desktop logic': 10.3, 'mobile-portrait world1': 10.3,
+  'desktop-tall logic': 11.1, 'mobile-portrait world2': 10.3, 'desktop logic': 10.3, 'mobile-portrait world1': 10.3,
   'mobile-portrait shop': 9.1, 'mobile-portrait tasks2': 9.1, 'mobile logic': 9.0, 'mobile-portrait collect': 9.0, 'mobile-portrait logic': 8.8,
-  'mobile pip': 7.5, 'mobile-portrait pip': 6.5,
-  // the piece pip split in two (2026-12-03): estimates by the blocks' own times in CI 47130838034 until the first run measures them
-  'desktop-tall pip2': 12.0, 'mobile pip2': 9.5, 'mobile-portrait pip2': 8.5, 'desktop pip2': 6.5,
+  // the piece pip split in two (2026-12-03): the minutes of its first green run, CI 47169440969 (desktop-tall on a slow
+  // runner: 987 s and 1053 s of 1800, 55 % and 58 %)
+  'desktop-tall pip2': 18.0, 'desktop-tall pip': 17.0, 'mobile pip': 11.0, 'mobile pip2': 11.0, 'desktop pip': 10.9,
+  'desktop pip2': 10.6, 'mobile-portrait pip2': 9.3, 'mobile-portrait pip': 7.8,
 };
 /** The minutes of a part of the probe world played alone (tools/worlds.mjs --only <part>), its setup with it. */
 export const PART_MINUTES = {
@@ -339,7 +340,15 @@ export const TRY_ALL_MAX = 3;
  *   a slow one -> 1350 s, a job of 30 minutes; then (2026-12-01) the blocks of the worlds 2-5, the shelf and the board
  *   brought the three slowest pieces of the gate, desktop shop, world2 and tasks2, to 1200-1320 s of 1350 in every green
  *   run (shop: 1260-1320 s in five runs of the day), and desktop shop was killed at the limit on 528f6d0 (run
- *   46721809199) -> 1800 s, a job of 40 minutes. A piece that needs more than 1500 s is to be split, not given more;
+ *   46721809199) -> 1800 s, a job of 40 minutes. A piece is split, not given more: a new or growing piece is split when
+ *   the longest of its times in its last five runs passes 60 % of the limit (1080 s). A slow runner takes up to 1.65
+ *   times a fast one with the same commit (2026-12-03: desktop-tall pip 448 s in CI 47130838034, 743 s in 47106437572
+ *   and 740 s twice in 47156480085, 6-7 fps against 4 with the same triangles and calls, every block of the piece slower
+ *   alike); the longest of five runs is almost surely a slow one, so it is not multiplied again. The pieces past 1080 s
+ *   on 2026-12-03 (the longest of their last five runs in CI 46874937949-47156480085): desktop tasks2 1532 s, desktop
+ *   shop 1395, desktop-tall shop 1385, desktop-tall finale 1380, desktop finale 1335, desktop-tall tasks2 1255, desktop
+ *   world2 1242, desktop-tall world2 1195, desktop-tall collect 1102, mobile tasks2 1100 - each is split when it grows
+ *   next, and at once when it comes to 85 % of the limit (the warning of tools/run-limit.mjs) twice in a row;
  * - the whole walkthrough of the phone: 1817-2281 s in the trials of the day, a turn killed by a flaky block at 2350 s
  *   of its 2400 -> 3000 s, a job of 60 minutes; then, with the hub, the call to the Great Tree, the stars and the
  *   collections of the same day, 2716 s of 3000 on 620013e (91 %: the warning of tools/run-limit.mjs; 1780 s on
