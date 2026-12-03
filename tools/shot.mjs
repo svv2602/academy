@@ -3688,11 +3688,18 @@ try {
             await until2(after, FOLLOW_M, 'the fawn does not walk after her');
             // she is put 5 m on, facing the way she went (the fawn's place behind her, as when she walks): the fawn comes
             // after her. The way is one where she stands clear and the fawn's straight way to its place there is clear of
-            // the world's obstacles - east, else west, south, north: the reload puts her where the save had her, and a
-            // friend or a tree on the fawn's way held it there past the time (the full walkthrough, 2026-11-22)
+            // the world's obstacles: the reload puts her where the save had her, and a friend or a tree on the fawn's way
+            // held it there past the time (the full walkthrough, 2026-11-22). And it leads away from the fawn - of the eight
+            // ways round her the farthest from where it stands first, none with it more than 0.5 m ahead: after the reload
+            // it walks after her anywhere within FOLLOW_M, and a way past it asked a fawn already ahead of her to walk the
+            // 3 m it never had to (heading 0, the fawn at its place 0.44 m off: mobile finale, 2026-12-03). Away from it, a
+            // fawn that comes after her walks 5 - 0.9 - 0.5 = 3.6 m at least; one that does not, nothing.
             const went = await p2.evaluate((PET_R) => {
               const g = __game, h = g.hero.root.position, pet = g.scene.getObjectByName('pet:fawn').position;
-              for (const a of [Math.PI / 2, -Math.PI / 2, 0, Math.PI]) {
+              const ways = Array.from({ length: 8 }, (_, i) => (i * Math.PI) / 4)
+                .map((a) => ({ a, ahead: Math.sin(a) * (pet.x - h.x) + Math.cos(a) * (pet.z - h.z) }))
+                .filter((w) => w.ahead <= 0.5).sort((x, y) => x.ahead - y.ahead);
+              for (const { a } of ways) {
                 const tx = h.x + Math.sin(a) * 5, tz = h.z + Math.cos(a) * 5;
                 // its place by her there (src/game/pets.ts petPlace): behind her on her left
                 const px = tx - Math.cos(a) * 0.9 - Math.sin(a) * 0.7, pz = tz + Math.sin(a) * 0.9 - Math.cos(a) * 0.7;
@@ -3704,11 +3711,12 @@ try {
               }
               return null;
             }, 0.3);
-            if (!went) fail('after the reload: no way of 5 m from where she stands is clear for her and the fawn');
+            if (!went) fail('after the reload: no way of 5 m away from the fawn is clear for her and for it');
             else await until2(`(a) => { if (!(${after})(a[0])) return false; const p = __game.scene.getObjectByName('pet:fawn').position; return Math.hypot(p.x - a[1][0], p.z - a[1][1]) > 3; }`,
               [FOLLOW_M, went.from], `the fawn does not come after her when she has gone 5 m (heading ${went?.a.toFixed(2)})`);
             const r = await p2.evaluate(`(${petNow})()`);
-            console.log(`pet: "${label}" at ${at.x}, ${at.z} found the fawn (flag "pet", save.pets), chosen in the book; after the reload it walks after her (${r.d.toFixed(2)} m), and comes after her 5 m on (heading ${went?.a.toFixed(2)})`);
+            const walked = await p2.evaluate((f) => { const p = __game.scene.getObjectByName('pet:fawn').position; return Math.hypot(p.x - f[0], p.z - f[1]); }, went.from);
+            console.log(`pet: "${label}" at ${at.x}, ${at.z} found the fawn (flag "pet", save.pets), chosen in the book; after the reload it walks after her (${r.d.toFixed(2)} m), and comes after her 5 m on (heading ${went?.a.toFixed(2)}, away from it: it walked ${walked.toFixed(2)} m)`);
           } finally { await p2.close().catch(() => {}); }
         });
         if (bookOpen) {
