@@ -5,8 +5,9 @@
  * it for the screen (src/core/renderer.ts fovFor). The walkthrough of a world plays it in one size only (the parts of
  * tools/worlds.mjs: mobile), so a frame too small upright was seen by nobody: Mertsal's gears, 24 px on a phone held
  * upright (2026-12-03). A new kind of task in the world (an exported show…InWorld) without its row here fails.
- * At the edge (2026-12-03): the mushrooms of the steps (showStepsInWorld) are 48 px upright, exactly the norm - a change
- * of their frame or size is to be measured here first.
+ * At the edge (2026-12-03): the mushrooms of the steps (showStepsInWorld) are 48 px upright, exactly the norm, and the
+ * stones across the stream (showStonesInWorld) 49 px on a phone lying (levels 2-5) - a change of their frame or size is
+ * to be measured here first.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';

@@ -148,7 +148,7 @@ export function showGladesInWorld(scene: THREE.Scene, spec: CompareSpec, at: Gla
     close: () => core.close(),
     state: () => ({ kind: 'glades', phase: core.phase, wrongs: core.wrongs, moves: core.phase === 'solved' ? 1 : 0, rung: core.rung, progress: [] }),
     reach: o.reach,
-    targets: () => (core.alive ? glades.map((g) => ({ pos: g.position.clone().setY(g.position.y + 0.1), right: g === right() })) : []),
+    targets: () => (core.alive ? glades.map((g) => ({ pos: g.position.clone().setY(g.position.y + 0.1), right: g === right(), r: R })) : []),
     progress: () => [],
     resume: () => {},
     update: (t) => {

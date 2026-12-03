@@ -41,6 +41,8 @@ export interface WorldSort extends WorldTaskShow {
 const RADIUS = 1.8;            // m: the arc's radius
 const STEP = 0.55;             // rad between two pedestals on the arc
 const TOP = 0.55;              // m: the height of a pedestal
+/** m: a pedestal's top, where she taps it (its size for a finger: tools/world-pass.mjs MIN_TAP_PX). */
+const PEDESTAL_R = 0.32;
 
 export function showSortInWorld(scene: THREE.Scene, spec: SortSpec, at: SortPlace, hooks: Pick<TaskHooks, 'prompt' | 'wrong' | 'hint' | 'good'>, o: WorldSortOptions): WorldSort {
   const st = sort.start(spec), { colors, queue } = spec.body;
@@ -48,7 +50,7 @@ export function showSortInWorld(scene: THREE.Scene, spec: SortSpec, at: SortPlac
   // The arc bows around its centre of curvature, behind its middle: the pedestals face the child.
   const cx = at.x - Math.sin(at.facing) * RADIUS, cz = at.z - Math.cos(at.facing) * RADIUS;
   const center = new THREE.Vector3(cx, o.groundY(cx, cz), cz);
-  const geo = new THREE.CylinderGeometry(0.32, 0.4, TOP, 20);
+  const geo = new THREE.CylinderGeometry(PEDESTAL_R, 0.4, TOP, 20);
   geo.translate(0, TOP / 2, 0);
   const gemGeo = new THREE.OctahedronGeometry(0.22);
   const shake = new Map<THREE.Mesh, number>();
@@ -144,7 +146,7 @@ export function showSortInWorld(scene: THREE.Scene, spec: SortSpec, at: SortPlac
     close: () => core.close(),
     state: () => ({ kind: 'sort', phase: core.phase, wrongs: core.wrongs, moves: st.pos, rung: core.rung, progress: [] }),
     reach: o.reach,
-    targets: () => (core.alive ? pedestals.map((p) => ({ pos: p.position.clone().setY(p.position.y + TOP), right: p.userData.color === queue[st.pos] })) : []),
+    targets: () => (core.alive ? pedestals.map((p) => ({ pos: p.position.clone().setY(p.position.y + TOP), right: p.userData.color === queue[st.pos], r: PEDESTAL_R })) : []),
     progress: () => [],
     resume: () => {},
     update: (time) => {
