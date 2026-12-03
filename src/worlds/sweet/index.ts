@@ -404,7 +404,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         sign.update(dt, canMove);
         // Imbir asks her in once his door leads into the room: the first time she comes near it free
         if (ws.flags.ruby_house === true && ws.flags[INVITED] !== true && canMove && !speaking()
-          && Math.hypot(hp.x - HOUSE_DOOR.x, hp.z - HOUSE_DOOR.z) < 4) { ws.flags[INVITED] = true; g.persist(); void g.speech.line('imbir_room', 'hint', 5000); }
+          && Math.hypot(hp.x - HOUSE_DOOR.x, hp.z - HOUSE_DOOR.z) < 4) { ws.flags[INVITED] = true; g.persist(); void g.speech.line('imbir_room', 'hint', 5000, imbir.emoji); }
         // the land waking, told by the cat at the 1st, 3rd and 5th ruby (MAGIC_LINES), in a quiet moment
         quiet = canMove && !g.busy && !player.open && !speaking() ? quiet + dt : 0;
         if (quiet > QUIET) {
