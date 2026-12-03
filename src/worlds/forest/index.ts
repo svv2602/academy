@@ -282,8 +282,9 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
       addToStash(save, 'berry', 2);
       g.addStars(5, g.above(hero.root.position, 1.4));
       sfx('chime');
-      // the cat is glad (PLAY-48): a word of the moment, said in the first quiet one
-      g.speech.later('forest_burrow_lit');
+      // the cat is glad (PLAY-48): a word of what lasts - the burrow lit before her -, said in a quiet moment while she is
+      // by it; gone on (a scene, a task, another place), it is left unsaid, as a place's word is
+      g.speech.later('forest_burrow_lit', 0, { life: Infinity, still: () => { const p = hero.root.position; return Math.hypot(p.x - burrow.mouth.x, p.z - burrow.mouth.z) <= GATHER_R; } });
     },
   });
   burrow.light(burrowPlace.taken());
