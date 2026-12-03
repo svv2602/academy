@@ -42,6 +42,14 @@ export const FLAG = { pole: 8, w: 3.2, h: 2 } as const;
 /** Chirika's lines: as she takes the letter, as it is in its mailbox. */
 export const LETTER_LINES = { go: 'chirika_letter_go', done: 'chirika_letter_done' } as const satisfies Record<string, SpokenKey>;
 const CHIRIKA = '🐦';
+/**
+ * ms her bubble stays: a line with no hold keeps its bubble until another line comes, and with every chain done the sky
+ * says nothing more - «Лист дійшов!» stood over the screen (and over the flag) for good (the red gate of 2026-12-04).
+ */
+export const LETTER_HOLD = 6000;
+/** Chirika says a line of her letter: her face, her bubble held LETTER_HOLD, as the story says it (not turned away). */
+export const sayLetter = (speech: Pick<Game['speech'], 'line'>, key: (typeof LETTER_LINES)[keyof typeof LETTER_LINES]) =>
+  speech.line(key, 'story', LETTER_HOLD, CHIRIKA);
 
 /** The card of the envelope (the shared card of a choice, src/ui/choice-card.ts): its picture and «Віднесу!», and ✕. */
 const CARD = { id: 'letterCard', who: CHIRIKA, cls: 'letter-card', closeId: 'letterClose' } as const;
@@ -250,7 +258,7 @@ export function createSkyLetter(g: Game, scope: WorldScope, chainDone: () => boo
     carried = to;
     chip.src = pictureUrl(to); chip.dataset.island = to;
     rebuild();
-    void g.speech.line(LETTER_LINES.go, 'story', 0, CHIRIKA);
+    void sayLetter(g.speech, LETTER_LINES.go);
   };
   const put = (island: LetterIsland) => {
     if (!delivers(carried, island)) return;
@@ -258,7 +266,7 @@ export function createSkyLetter(g: Game, scope: WorldScope, chainDone: () => boo
     carried = null;
     g.persist();
     rebuild();
-    void g.speech.line(LETTER_LINES.done, 'story', 0, CHIRIKA);
+    void sayLetter(g.speech, LETTER_LINES.done);
   };
   // not over a trade, the dare or another card of a choice, nor while another card holds the place (the lead's word of 2026-12-03)
   const free = () => !cardsBusy() && !cardsHeld(CARD.id) && !card;
