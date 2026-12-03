@@ -14,6 +14,9 @@ import { generate, type OrderSpec } from '../tasks/order';
 import type { TaskHooks } from '../taskviews/panel';
 import { PLACED_GLOW, showStonesInWorld, type KeptCrossing, type WorldStones } from './stones';
 
+// the numbers over the stones: a texture as in the game (this test's document draws no canvas, so there would be none)
+vi.mock('../../core/canvas-text', async (orig) => ({ ...(await orig<typeof import('../../core/canvas-text')>()), numberTexture: () => new THREE.Texture() }));
+
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); });
 
@@ -97,6 +100,8 @@ describe('"numbers in order" as stones across a stream', () => {
     const scene = new THREE.Scene(), { hooks } = listen(), kept: KeptCrossing[] = [];
     const spec = generate(2, createRng('stones-keep'));
     const w = showStonesInWorld(scene, spec, { x: 2, z: 4, facing: 0.4 }, hooks, { groundY: () => 0, reach: 60, scope: createWorldScope(new THREE.Scene()), keep: (c) => kept.push(c) });
+    const numbers = (st: readonly THREE.Object3D[]) => st.flatMap((x) => x.children.filter((c) => (c as THREE.Sprite).isSprite && c.visible));
+    expect(numbers(w.stones).length, 'a number over each stone while it is a task').toBe(w.stones.length);
     w.solve();
     await vi.runAllTimersAsync();
     await expect(w.done).resolves.toMatchObject({ solved: true });
@@ -105,6 +110,9 @@ describe('"numbers in order" as stones across a stream', () => {
     expect(kept[0].places).toEqual(w.places);
     expect(kept[0].stones.every((s) => (s.userData.at as number) >= 0 && (s.material as THREE.MeshStandardMaterial).emissiveIntensity === PLACED_GLOW)).toBe(true);
     expect(scene.children).toEqual([kept[0].group]);
+    // the crossing glows without its numbers: no number over a stone stays shown
+    expect(numbers(kept[0].stones)).toEqual([]);
+    expect(kept[0].stones.every((st) => (st.material as THREE.MeshStandardMaterial).emissiveIntensity === PLACED_GLOW)).toBe(true);
     kept[0].dispose(); kept[0].dispose();
     expect(scene.children.length).toBe(0);
     const again = showStonesInWorld(scene, spec, { x: 2, z: 4, facing: 0.4 }, hooks, { groundY: () => 0, reach: 60, scope: createWorldScope(new THREE.Scene()), keep: (c) => kept.push(c) });

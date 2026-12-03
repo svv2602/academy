@@ -159,7 +159,12 @@ export function showStonesInWorld(scene: THREE.Scene, spec: OrderSpec, at: Stone
   const core = taskCore(o.scope, hooks, hint, (solved) => {
     pulse = null; tracking = null;
     if (solved && o.keep) {
-      for (const s of stones) { s.scale.setScalar(1); (s.material as THREE.MeshStandardMaterial).emissiveIntensity = PLACED_GLOW; }
+      // the crossing lit and no numbers over it: the order is made, the stones only glow (the lead's word of 2026-12-03 -
+      // from the bank the numbers of a crossing along the view stood in a column over each other)
+      for (const s of stones) {
+        s.scale.setScalar(1); (s.material as THREE.MeshStandardMaterial).emissiveIntensity = PLACED_GLOW;
+        for (const c of s.children) if ((c as THREE.Sprite).isSprite) c.visible = false;
+      }
       let freed = false;
       o.keep({ group, stones, places, facing: at.facing, dispose: () => { if (!freed) { freed = true; free(); } } });
     } else free();
