@@ -20,12 +20,14 @@ import { dailyDay } from '../../game/daily-find';
 import type { Spot } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
 import { signpostOf } from '../../game/signpost-world';
-import { cardsBusy, choiceState } from '../../ui/explore-choice';
-import { letterCard, letterChip, placeChip } from '../../ui/letter-card';
+import { markOf, setMark } from '../../game/marks';
+import { cardsBusy, cardsHeld, chooseOne, withdrawCard } from '../../ui/choice-card';
+import { letterChip, placeChip } from '../../ui/letter-card';
+import { t } from '../../ui/strings';
 import type { SpokenKey } from '../../ui/strings';
 import { READ_PLACES, SIGN_POST, whiteCloudsGeometry } from './en-places';
 import { ISLANDS } from './layout';
-import { DELIVERED, LETTER_ISLANDS, delivers, lastLetter, letterDue, letterMark, picturePost, type LetterIsland, type LetterMark } from './letter-rule';
+import { DELIVERED, LETTER_ISLANDS, delivers, lastLetter, letterDue, letterMark, picturePost, type LetterIsland } from './letter-rule';
 
 /** Where the envelope lies: on a stool by the signpost, out of the post's way. */
 export const ENVELOPE = { x: -0.4, z: -3.4 } as const;
@@ -41,21 +43,8 @@ export const FLAG = { pole: 6, w: 2.6, h: 1.6 } as const;
 export const LETTER_LINES = { go: 'chirika_letter_go', done: 'chirika_letter_done' } as const satisfies Record<string, SpokenKey>;
 const CHIRIKA = '🐦';
 
-/** The marks of the world (`ws.marks`, PLAY-46): read and written here as src/game/marks.ts does, until it is in dev. */
-type Marked = { marks?: Record<string, unknown> };
-const marksOf = (ws: object) => {
-  const m = (ws as Marked).marks;
-  return typeof m === 'object' && m !== null && !Array.isArray(m) ? m : null;
-};
-const markReader = (ws: object) => (key: string): LetterMark | null => {
-  const m = marksOf(ws)?.[key] as LetterMark | undefined;
-  return m && typeof m === 'object' && typeof m.v === 'string' && typeof m.day === 'string' ? m : null;
-};
-function markLetter(ws: object, island: LetterIsland, day: string): void {
-  const bag = marksOf(ws) ?? {};
-  bag[letterMark(island)] = { v: DELIVERED, day };
-  (ws as Marked).marks = bag;
-}
+/** The card of the envelope (the shared card of a choice, src/ui/choice-card.ts): its picture and «Віднесу!», and ✕. */
+const CARD = { id: 'letterCard', who: CHIRIKA, cls: 'letter-card', closeId: 'letterClose' } as const;
 
 /** The picture of an island on a canvas, in the square `x, y, s`: the windmill, the airship of the pier, the observatory. */
 export function drawPicture(c: CanvasRenderingContext2D, island: LetterIsland, x: number, y: number, s: number): void {
@@ -219,7 +208,7 @@ export interface LetterDebug {
 
 /** The letter in the sky: `chainDone` - Chirika's chain is done. */
 export function createSkyLetter(g: Game, scope: WorldScope, chainDone: () => boolean): SkyLetter {
-  const ws = g.ws, read = markReader(ws);
+  const ws = g.ws, read = (key: string) => markOf(ws, key);
   const due = () => letterDue(chainDone(), read, dailyDay());
   const raised = () => LETTER_ISLANDS.filter((i) => lastLetter(read, i) !== null);
   let carried: LetterIsland | null = null, card = false, shape = '';
@@ -238,7 +227,7 @@ export function createSkyLetter(g: Game, scope: WorldScope, chainDone: () => boo
     mesh.geometry.dispose(); clouds.dispose(); (mesh.material as THREE.Material).dispose();
     post.geometry.dispose(); const m = post.material as THREE.MeshStandardMaterial; m.map?.dispose(); m.dispose();
     chip.remove();
-    if (card) document.getElementById('letterClose')?.click();
+    withdrawCard(CARD.id);
   });
   /** The mesh built again when what it shows has changed. */
   const rebuild = () => {
@@ -255,7 +244,7 @@ export function createSkyLetter(g: Game, scope: WorldScope, chainDone: () => boo
     const to = due();
     if (!to || carried || card) return;
     card = true;
-    const picked = await letterCard(CHIRIKA, to, pictureUrl(to));
+    const picked = await chooseOne(CARD, [{ id: 'letterTake', icon: `<img src="${pictureUrl(to)}" alt="" width="72" height="72" style="vertical-align:middle">`, text: t('sky_letter_take'), data: { island: to } }]);
     card = false;
     if (picked !== 0 || due() !== to) return;
     carried = to;
@@ -265,13 +254,14 @@ export function createSkyLetter(g: Game, scope: WorldScope, chainDone: () => boo
   };
   const put = (island: LetterIsland) => {
     if (!delivers(carried, island)) return;
-    markLetter(ws, island, dailyDay());
+    setMark(ws, letterMark(island), DELIVERED, dailyDay());
     carried = null;
     g.persist();
     rebuild();
     void g.speech.line(LETTER_LINES.done, 'story', 0, CHIRIKA);
   };
-  const free = () => !cardsBusy() && !choiceState.open && !card;
+  // not over a trade, the dare or another card of a choice, nor while another card holds the place (the lead's word of 2026-12-03)
+  const free = () => !cardsBusy() && !cardsHeld(CARD.id) && !card;
   const spots: Spot[] = [
     { pos: ground(ENVELOPE), r: ENVELOPE_R, label: 'take', on: () => due() !== null && carried === null && free(), run: () => { void take(); } },
     ...LETTER_ISLANDS.map((island): Spot => ({ pos: ground(MAILBOXES[island]), r: MAILBOX_R, label: 'sky_letter_put', on: () => carried === island && free(), run: () => put(island) })),

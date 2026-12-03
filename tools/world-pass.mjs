@@ -1467,7 +1467,7 @@ export async function playWorld(h, o = {}) {
   // done, the envelope by the crossing; its card shows the island's picture, «Віднесу!» takes it; while she carries it the
   // post of pictures stands at the crossing and the chip shows the picture; a mailbox of another island has no button;
   // its own one takes it: the flag up, the mark `letter_<island>` in the stored save, no envelope till tomorrow; the flag
-  // seen from the beginning of that island's bridge. (Its own block until the episodes' contract of PLAY-46 is in dev.)
+  // seen from the beginning of that island's bridge. (Its own block in the part sky until the part «episodes» of tools/worlds.mjs takes the episodes of the worlds.)
   {
     const letter = await g(() => window.__game.letter?.() ?? null);
     if (letter) {
