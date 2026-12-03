@@ -1,8 +1,11 @@
 import { TRADES } from './trade';
-import { BURROW, GATHER_R, LIT, SHOW_R, TAKE_R as BURROW_R, burrowFoot, createBurrow } from './burrow';
+import { BURROW, GATHER_R, LIT, PEEK_FAR, PEEK_NEAR, SHOW_R, TAKE_R as BURROW_R, burrowFoot, createBurrow, eyesOpen } from './burrow';
 import { potionItems } from '../../game/potion-item';
 import { createPotionPlace } from '../../game/potion-place';
-import { WORLD_POTIONS } from '../../game/cauldron';
+import { WORLD_POTIONS, shownRecipes } from '../../game/cauldron';
+import { wishPlace } from '../../game/potion-wish';
+import { stock } from '../../game/shop';
+import { left } from '../../game/supplies';
 import { addToStash } from '../../game/stash';
 import { COLLECT, DAILY_PLACES } from './collect';
 import * as THREE from 'three';
@@ -279,15 +282,41 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
       addToStash(save, 'berry', 2);
       g.addStars(5, g.above(hero.root.position, 1.4));
       sfx('chime');
+      // the cat is glad (PLAY-48): a word of the moment, said in the first quiet one
+      g.speech.later('forest_burrow_lit');
     },
   });
   burrow.light(burrowPlace.taken());
   let burrowFly = 0;
+  // PLAY-48, the burrow, the cauldron and back: `peekAsked` / `bringAsked` - the word waits now; `brought` - told this visit
+  let peekAsked = false, bringAsked = false, brought = false;
+  /** The potion of the fireflies is hers: in the stock (brewed, not drunk) or acting now. */
+  const firefliesHers = () => stock(save, 'firefly') > 0 || left(save, 'firefly') > 0;
+  /** The burrow still waits for its fireflies, and the cauldron shows how to brew them. */
+  const burrowWaits = () => WORLD_POTIONS.on && !burrowPlace.taken() && shownRecipes(save).some((r) => r.gives === 'firefly');
+  /** She is in the ring the eyes are wondered at from: near enough to see them, not at its foot. */
+  const inPeekRing = () => { const p = hero.root.position, m = burrow.mouth, r = Math.hypot(p.x - m.x, p.z - m.z); return r >= PEEK_NEAR && r <= PEEK_FAR; };
   /** From the frame: drawn near her while the places are on; with the potion acting, its fireflies gather into it. */
-  function burrowUpdate(dt: number, canMove: boolean) {
+  function burrowUpdate(dt: number, time: number, canMove: boolean) {
     const hp = hero.root.position, d = Math.hypot(hp.x - BURROW.x, hp.z - BURROW.z);
     burrow.show(WORLD_POTIONS.on && d < SHOW_R);
     burrowPlace.update(dt, canMove);
+    // someone blinks in the dark burrow; the cat wonders at it once (the place wished: ../../game/potion-wish.ts), and
+    // sends her to it when the fireflies are hers - once a visit; a tap on the cat says it again while it shows
+    burrow.eyes(d < SHOW_R && !burrowPlace.taken() && eyesOpen(time));
+    if (canMove && burrowWaits()) {
+      if (!ws.flags.burrow_peek && !peekAsked && !firefliesHers() && inPeekRing()) {
+        peekAsked = true;
+        g.speech.later('forest_burrow_peek', 5000, { life: Infinity, still: () => inPeekRing() && burrowWaits() && !firefliesHers(), then: (said) => {
+          peekAsked = false;
+          if (said) { ws.flags.burrow_peek = true; wishPlace(ws, 'forest'); g.persist(); }
+        } });
+      }
+      if (!brought && !bringAsked && firefliesHers() && left(save, 'firefly') === 0) {
+        bringAsked = true;
+        g.speech.later('forest_burrow_bring', 5000, { life: Infinity, still: () => burrowWaits() && firefliesHers() && left(save, 'firefly') === 0, then: (said) => { bringAsked = false; brought = said; } });
+      }
+    }
     if (!burrowPlace.taken() && burrowPlace.acting() && d < GATHER_R && (burrowFly += dt) > 0.15) {
       burrowFly = 0;
       g.sparks.burst(g.above(burrow.mouth, 0.3 + Math.random() * 0.6), '#ffd166', 2, 0.5);
@@ -406,7 +435,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt, time, canMove) => {
         pip.update(dt, time, canMove);
-        burrowUpdate(dt, canMove);
+        burrowUpdate(dt, time, canMove);
         notes.update(dt, time, canMove);
         const hp = hero.root.position;
         for (const n of npcs) {
@@ -441,6 +470,8 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
       goal: pip.goal(() => {
         const nut = nuts.goal() ?? maze.goal();
         if (nut) return nut;
+        // the fireflies hers and the burrow dark (PLAY-48): the sparkles lead to it, the step she brewed them for
+        if (burrowWaits() && firefliesHers()) return burrow.mouth;
         const l = leaves.find(waiting);
         if (l) return l.mesh.position;
         const n = npcs.find((x) => !finished(x));
@@ -457,7 +488,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
       // the tour as the first world's: played without a mark, its points with the moment each is passed, its player
       // gear: the heroine's items (src/game/gear.ts), put on by the pictures of the trade's gifts as in the first world
       // burrow: the place of the forest's potion (./burrow.ts, part C2b of the cauldron) - where, its mouth's heading
-      more: { gear, burrow: { ...BURROW, shown: () => burrow.group.visible, colour: () => burrow.colour() }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: FOREST_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { gear, burrow: { ...BURROW, shown: () => burrow.group.visible, colour: () => burrow.colour(), looking: () => burrow.looking(), mouth: { x: burrow.mouth.x, z: burrow.mouth.z }, peek: [PEEK_NEAR, PEEK_FAR], goal: () => burrowWaits() && firefliesHers() }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: FOREST_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // Pip (Season 2, src/game/pip-world.ts): shown, his mark, the step of his request, the pieces; start() taps him
         pip: pip.debug,
         // the signpost (LEARN-40, src/game/signpost-world.ts): start(level, id?) sets a post at SIGN_POST, state(), solve/wrong/close

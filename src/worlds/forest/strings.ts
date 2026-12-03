@@ -109,6 +109,11 @@ const uk = { subtitle: 'Зачарований ліс', forest_to_tree: 'До Д
   forest_trail_glade: 'Подивись біля галявини!',
   forest_trail_mushroom: 'Подивись біля гриба!',
   forest_trail_stream: 'Подивись біля струмка!',
+  // the burrow by the owl's tree, the cauldron and back (PLAY-48, ./burrow.ts): the cat wonders at its blinking eyes, sends
+  // her to it with the potion of the fireflies in her stock, and is glad when it lights
+  forest_burrow_peek: 'Хто це блимає в темній норі? Світлячки б її освітили!',
+  forest_burrow_bring: 'Зілля світлячків з тобою! Нора біля дерева Мудрени чекає.',
+  forest_burrow_lit: 'Нора світиться! А в ній — ягідки для казана.',
 };
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
@@ -202,6 +207,9 @@ const ru: Record<keyof typeof uk, string> = { subtitle: 'Зачарованны�
   forest_trail_glade: 'Посмотри у поляны!',
   forest_trail_mushroom: 'Посмотри у гриба!',
   forest_trail_stream: 'Посмотри у ручья!',
+  forest_burrow_peek: 'Кто это мигает в тёмной норе? Светлячки бы её осветили!',
+  forest_burrow_bring: 'Зелье светлячков с тобой! Нора у дерева Мудрены ждёт.',
+  forest_burrow_lit: 'Нора светится! А в ней — ягодки для котла.',
 };
 
 /** The lines spoken, with the intonation of their recording. */
@@ -229,6 +237,7 @@ const spoken = {
   forest_pet_found: 'joy', forest_pet_follow: 'warm',
   forest_all_leaves: 'joy', forest_emerald_whole: 'joy', yasen_chorus: 'joy', forest_final_text: 'joy', forest_free: 'warm',
   forest_trail_glade: 'warm', forest_trail_mushroom: 'warm', forest_trail_stream: 'warm',
+  forest_burrow_peek: 'warm', forest_burrow_bring: 'warm', forest_burrow_lit: 'joy',
 } as const satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;
 
 export const strings = { id: 'forest', table: { uk, ru }, spoken } satisfies WorldStrings;

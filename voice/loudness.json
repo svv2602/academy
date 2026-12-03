@@ -4109,6 +4109,21 @@
   "tp": -2.28,
   "sha256": "c6dd06df0b59cafbfecc8fae20cc8f6e831a2faf85998fb27b15e6c1ab2296d1"
  },
+ "worlds-data/forest/voice/forest/forest_burrow_bring.mp3": {
+  "lufs": -18.19,
+  "tp": -2.4,
+  "sha256": "3f04418035254352f0d565504177c5e121c429fb7d99f26b73acfbcf950d71dd"
+ },
+ "worlds-data/forest/voice/forest/forest_burrow_lit.mp3": {
+  "lufs": -17.96,
+  "tp": -2.02,
+  "sha256": "bda158c7b6989a6797036920b8ae57812d053540a1b75b7ba0e2b92e284b73eb"
+ },
+ "worlds-data/forest/voice/forest/forest_burrow_peek.mp3": {
+  "lufs": -17.94,
+  "tp": -1.72,
+  "sha256": "eec75e089f17468dfee099df9568a3d424007d15dcdc0bdceaba67d28457b023"
+ },
  "worlds-data/forest/voice/forest/forest_emerald_whole.mp3": {
   "lufs": -17.98,
   "tp": -4.21,

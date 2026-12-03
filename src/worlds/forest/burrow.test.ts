@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { BURROW, DARK, LIT, createBurrow, moundGeometry, mouthGeometry } from './burrow';
+import { BURROW, DARK, EYES, EYES_BLINK, EYES_EVERY, EYES_OPEN, LIT, PEEK_FAR, PEEK_NEAR, TAKE_R, createBurrow, eyesGeometry, eyesOpen, moundGeometry, mouthGeometry } from './burrow';
 import { OWL_TREE, ZONES } from './layout';
 
 describe('the burrow by the owl\'s tree', () => {
@@ -30,5 +30,37 @@ describe('the burrow by the owl\'s tree', () => {
     expect(b.colour()).toBe(LIT);
     expect(b.group.visible).toBe(false);          // shown only by the world, while the places are on
     expect(b.mouth.distanceTo(new THREE.Vector3(BURROW.x, b.mouth.y, BURROW.z))).toBeCloseTo(1.5);
+  });
+
+  // PLAY-48: someone blinks in the dark burrow - the forest at its budget of draw calls, so in the same one mesh
+  it('the eyes: in the one mesh of the burrow, dark as the mouth until they look out; lit - part of the light', () => {
+    const b = createBurrow(() => 0), meshes: THREE.Mesh[] = [];
+    b.group.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
+    expect(meshes).toHaveLength(1);
+    const col = meshes[0].geometry.getAttribute('color'), n = eyesGeometry().getAttribute('position').count;
+    const tail = () => Array.from({ length: n }, (_, i) => new THREE.Color(col.getX(col.count - n + i), col.getY(col.count - n + i), col.getZ(col.count - n + i)).getHexString());
+    const before = col.getX(0);
+    expect(new Set(tail())).toEqual(new Set([new THREE.Color(DARK).getHexString()]));
+    b.eyes(true);
+    expect([b.looking(), new Set(tail())]).toEqual([true, new Set([new THREE.Color(EYES).getHexString()])]);
+    expect(col.getX(0)).toBe(before);                  // the mound is not written again
+    b.eyes(false);
+    expect([b.looking(), new Set(tail())]).toEqual([false, new Set([new THREE.Color(DARK).getHexString()])]);
+    b.light(true);
+    b.eyes(true);                                      // lit: no eyes of their own any more
+    expect([b.looking(), new Set(tail())]).toEqual([false, new Set([new THREE.Color(LIT).getHexString()])]);
+  });
+
+  it('they look out a while of every few seconds, with a blink in the middle; the cat wonders from a ring past its foot', () => {
+    const open = (t: number) => eyesOpen(t);
+    expect(open(0.5)).toBe(false);
+    const mid = EYES_EVERY - EYES_OPEN / 2;
+    expect([open(mid - 0.3), open(mid), open(mid + 0.3)]).toEqual([true, false, true]);
+    expect(open(mid + EYES_EVERY * 3 - 0.3)).toBe(true);
+    let on = 0;
+    for (let t = 0; t < EYES_EVERY; t += 0.01) if (open(t)) on += 0.01;
+    expect(on).toBeCloseTo(EYES_OPEN - EYES_BLINK, 1);
+    expect(PEEK_NEAR).toBeGreaterThan(TAKE_R + 1);     // never at its foot, where the place's own word is said
+    expect(PEEK_FAR).toBeGreaterThan(PEEK_NEAR);
   });
 });

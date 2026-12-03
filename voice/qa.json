@@ -9884,5 +9884,29 @@
   "style": "warm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/forest_burrow_peek": {
+  "text": "Хто це блимає в темній норі? Світлячки б її освітили!",
+  "heard": "Хто це блимав у темній норі? Світлячки б її освітили.",
+  "score": 0.961,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/forest_burrow_bring": {
+  "text": "Зілля світлячків з тобою! Нора біля дерева Мудрени чекає.",
+  "heard": "Зілля світлячків з тобою, нора біля дерева мудрени чекає.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/forest_burrow_lit": {
+  "text": "Нора світиться! А в ній — ягідки для казана.",
+  "heard": "Но розсвітиться, а в ній ягідки для казана.",
+  "score": 0.938,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }
