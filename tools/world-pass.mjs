@@ -1503,6 +1503,8 @@ export async function playWorld(h, o = {}) {
       // the flag from the middle of the bridge to the windmills, looking there: its cloth on the screen, so tall at least,
       // not under the cat's bubble, and the first thing a ray from the camera to its middle meets
       await stand({ x: 45, z: 0 });
+      // Chirika's line of the letter delivered over: her bubble gone, as a child looks once she has said it
+      await gameUntil(() => !window.__game.speaking && document.getElementById('bubble').classList.contains('hidden'), null, 20);
       await g(([x, z]) => { const h = window.__game.hero.root.position, yaw = Math.atan2(-(x - h.x), -(z - h.z)); window.__game.cam.yaw = yaw; window.__game.hero.heading = yaw + Math.PI; }, [letter.mailboxes.mills.x, letter.mailboxes.mills.z]);
       await gameSeconds(1.2);
       const px = await g(([b, f]) => {
