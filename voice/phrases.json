@@ -748,6 +748,8 @@
  "imbir_done@Leda": ["Мій будиночок цілий! А всередині… рубінчик! Це тобі!", "joy", "imbir", "sweet"],
  "imbir_again_1@Leda": ["Заходь у гості! Тепер у мене є дах і віконця!", "joy", "imbir", "sweet"],
  "imbir_again_2@Leda": ["Ой, а я трішки покусав свій паркан. Тільки нікому!", "joy", "imbir", "sweet"],
+ "imbir_sign_ask@Leda": ["Обери вивіску для мого будиночка!", "joy", "imbir", "sweet"],
+ "imbir_sign_seen@Leda": ["Твоя вивіска — найкраща на всій вулиці!", "joy", "imbir", "sweet"],
  "tyanuchka_hi@Orus": ["Гей-гей! Я Тягучка, найсильніший мармеладник на ринку!", "joy", "tyanuchka", "sweet"],
  "tyanuchka_t1@Orus": ["Я продав кілька цукерок. Скільки лишилося на прилавку?", "warm", "tyanuchka", "sweet"],
  "tyanuchka_t2@Orus": ["Мармеладки змішалися! Розклади їх по кольорах.", "warm", "tyanuchka", "sweet"],

@@ -5499,6 +5499,16 @@
   "tp": -5.78,
   "sha256": "f8fc91b1549449120082595f0ed693cdc9e199b6f30be717d442fdb6086c3eed"
  },
+ "worlds-data/sweet/voice/sweet/imbir_sign_ask@Leda.mp3": {
+  "lufs": -18.0,
+  "tp": -6.52,
+  "sha256": "dd23d40a6983b9c7d9d29b2448a5f4bcb06cf291bc93e34e8f13e02ddaee6c93"
+ },
+ "worlds-data/sweet/voice/sweet/imbir_sign_seen@Leda.mp3": {
+  "lufs": -17.92,
+  "tp": -6.36,
+  "sha256": "a05dc217b73e1015b8a5fa030a2a5421b639ac2c732cd895eb75459cb4deb056"
+ },
  "worlds-data/sweet/voice/sweet/imbir_t1@Leda.mp3": {
   "lufs": -18.0,
   "tp": -4.4,

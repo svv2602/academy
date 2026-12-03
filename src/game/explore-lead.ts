@@ -7,6 +7,7 @@ import { setKindsOf } from './collections';
 import { twoGoals, type Goal, type GoalPlaces } from './explore-goals';
 import { setExploreRow } from '../ui/explore';
 import { actionShown, actionsNow, cardsBusy, chooseGoal, goalKey, goalNow, withdrawGoal } from '../ui/explore-choice';
+import { cardsHeld } from '../ui/choice-card';
 import { calmScreen } from './say-later';
 import { askOf, askStage, remindNow } from './potion-ask';
 import type { SpokenKey } from '../ui/strings';
@@ -103,7 +104,7 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
     }
     if (goals.open || (wait -= dt) > 0) return;
     // a calm moment, the place of the cards free (a trade or the dare is not covered)
-    if (!calm || cardsBusy() || actionShown()) return;
+    if (!calm || cardsBusy() || cardsHeld() || actionShown()) return;
     if (goals.declined && now.got <= declinedAt) return;
     const two = twoGoals(g.hero.root.position, places());
     if (!two.length) return;
@@ -123,7 +124,8 @@ export function installExploreLead(g: Game, world: ExploreWorld): ExploreLead {
       goalNow.key = api.goalLine();
       // the card of the goals only on a screen that is the heroine's: a book, a shop, a task or a scene opened over it
       // (or the arch woken) takes it away with nothing picked - it comes again at the next calm moment
-      if (goals.open && (!calmScreen(g, canMove) || !dozing() || actionsNow() !== actionsAt)) withdrawGoal();
+      // another card due here (Imbir's sign by his house, PLAY-46) goes first: the goals give way and wait
+      if (goals.open && (!calmScreen(g, canMove) || !dozing() || actionsNow() !== actionsAt || cardsHeld())) withdrawGoal();
       const w = meta();
       if (!w || !now || !canMove || g.busy || !g.started() || speaking()) return;
       const f = g.ws.flags;

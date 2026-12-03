@@ -9909,5 +9909,21 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/imbir_sign_ask@Leda": {
+  "text": "Обери вивіску для мого будиночка!",
+  "heard": "Обери вивіску для мого будиночка!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/imbir_sign_seen@Leda": {
+  "text": "Твоя вивіска — найкраща на всій вулиці!",
+  "heard": "Твоя вивіска найкраща на всій вулиці!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

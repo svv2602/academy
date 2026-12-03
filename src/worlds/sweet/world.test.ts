@@ -149,7 +149,8 @@ describe('the Sweet Land, the grey build (WORLD-12, step 1)', () => {
     // the grey build's subtitles, rules and names stay unspoken
     // and Pastila's hint, ask and thanks of the cloud potion (part C2 of the cauldron, 2026-11-29)
     // and the cat's three ways to Pip's gift (the golden star's adventure, step 3)
-    expect(Object.keys(strings.spoken)).toHaveLength(97);
+    // and Imbir's two words of his sign (PLAY-46: the question, the remark on a later visit)
+    expect(Object.keys(strings.spoken)).toHaveLength(99);
     const grey = ['subtitle', 'sweet_to_tree', 'sweet_part', 'sweet_count', 'sweet_house', 'sweet_millstone', 'sweet_house_way', 'sweet_scales_ask', 'sweet_scales_sign', 'sweet_world_title', 'sweet_artifact', 'sweet_part_card'];
     for (const k of Object.keys(uk).filter((k) => grey.includes(k) || k.startsWith('sweet_bridge_') && !/_hint_\d$/.test(k) || k.startsWith('sweet_name_') || k.startsWith('sweet_fullname_'))) {
       expect(Object.hasOwn(strings.spoken, k), k).toBe(false);

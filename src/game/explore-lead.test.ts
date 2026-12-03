@@ -12,6 +12,7 @@ import { knowWorlds, knownWorlds, type ArtifactWorld } from './artifacts';
 import { fillExplore } from './explore';
 import { EXPLORE_GOALS, EXPLORE_WORDS, installExploreLead } from './explore-lead';
 import { goalNow, withdrawGoal } from '../ui/explore-choice';
+import { holdCards } from '../ui/choice-card';
 import type { Game } from './context';
 import { STRINGS, SPOKEN } from '../ui/strings';
 
@@ -186,6 +187,21 @@ describe('the two goals after the final, while the arch dozes (EXPLORE_GOALS)', 
     expect(h.lead.goals).toMatchObject({ open: false, goal: null, declined: false });
     for (let i = 0; i < 4; i++) h.tick();
     expect(document.getElementById('exploreChoice')).not.toBeNull();  // back, the row as it is now
+  });
+
+  it('gives way to a card due here (Imbir\'s sign, PLAY-46): does not come while it holds, and goes if it was up', async () => {
+    const h = after();
+    holdCards('signChoice', true);
+    for (let i = 0; i < 4; i++) h.tick();
+    expect(document.getElementById('exploreChoice')).toBeNull();
+    holdCards('signChoice', false);
+    h.tick();
+    expect(document.getElementById('exploreChoice')).not.toBeNull();
+    holdCards('signChoice', true);
+    h.tick(); await flush();
+    expect(document.getElementById('exploreChoice')).toBeNull();
+    expect(h.lead.goals).toMatchObject({ open: false, declined: false });
+    holdCards('signChoice', false);
   });
 
   it('never over another card in the place of the cards (a trade, the dare)', () => {

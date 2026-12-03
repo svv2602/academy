@@ -1242,6 +1242,56 @@ export async function playWorld(h, o = {}) {
     }
   }
 
+  // ---- 4e. the world's episodes (PLAY-46 and on, src/game/marks.ts): what she changes in the world and it keeps ----
+  // The contract (`__game.episodes`, from a world's debug.more; none - nothing here): a list of episodes, each
+  //   { id - the world's mark it leaves (ws.marks), due() - it may come now, meet {x, z} - where she stands for it to come,
+  //     card / close - the selectors of its card of a choice (src/ui/choice-card.ts) and of its ✕, choices - the selectors
+  //     of its buttons, values - the mark each leaves, state() -> { open, mark, remarkDue },
+  //     view? { from {x, z}, at {x, y, z}, size, minPx } - a point it is seen from, where it stands, how tall it is,
+  //     change? {x, z} - where the action button stands that opens the card again,
+  //     remark? { line, at {x, z} } - after the reload its resident says `line` once as she comes to `at` }.
+  // The pass, for each episode due after the chains: she stands at `meet`, the card comes, a real tap on the first
+  // choice leaves the first value as the mark; from `view.from` the thing is on the screen at least `minPx` tall; at
+  // `change` the action button opens the card again, the second choice leaves the second value; after the reload
+  // (step 6b) at `remark.at` the line comes once, and not again when she comes back.
+  const episodes = await g(() => (window.__game.episodes ?? []).map((e, i) => ({ i, id: e.id, due: e.due(), meet: e.meet, card: e.card, close: e.close,
+    choices: e.choices, values: e.values, view: e.view ?? null, change: e.change ?? null, remark: e.remark ?? null })));
+  const epState = (i) => g((i) => window.__game.episodes[i].state(), i);
+  for (const ep of episodes) {
+    const where = `episode "${ep.id}"`;
+    if (!ep.due) { errors.push(`episodes: ${mode} ${worldId}: ${where} is not due after every chain is done`); continue; }
+    await gameUntil(() => !window.__game.busy && !window.__game.speaking, null, 30);
+    await stand(ep.meet);
+    if (!(await gameUntil((i) => window.__game.episodes[i].state().open, ep.i, 15))) fail(`${where}: its card did not come at ${JSON.stringify(ep.meet)}: ${JSON.stringify(await epState(ep.i))}`);
+    await gameSeconds(1); await shot(`episode-${ep.id}-card`);
+    await tapOn(ep.choices[0]).catch((e) => fail(`${where}: its first choice cannot be pressed: ${why(e)}`));
+    if (!(await gameUntil(([i, v]) => window.__game.episodes[i].state().mark === v && !window.__game.episodes[i].state().open, [ep.i, ep.values[0]], 5))) fail(`${where}: the first choice did not leave "${ep.values[0]}": ${JSON.stringify(await epState(ep.i))}`);
+    const marked = await g(([w, id]) => window.__game.save.worlds[w]?.marks?.[id] ?? null, [worldId, ep.id]);
+    if (marked?.v !== ep.values[0]) errors.push(`episodes: ${mode} ${worldId}: ${where}: the save's mark is ${JSON.stringify(marked)}`);
+    let tall = null;
+    if (ep.view) {
+      await stand(ep.view.from);
+      await g(([f, a]) => { window.__game.cam.yaw = Math.atan2(-(a.x - f.x), -(a.z - f.z)); }, [ep.view.from, ep.view.at]);
+      await gameSeconds(2);
+      tall = await g((v) => {
+        const V = window.__game.THREE.Vector3, cam = window.__game.camera, px = (y) => new V(v.at.x, y, v.at.z).project(cam);
+        const lo = px(v.at.y - v.size / 2), hi = px(v.at.y + v.size / 2), on = (p) => p.z < 1 && Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1;
+        return { on: on(lo) && on(hi), px: Math.round(Math.abs(hi.y - lo.y) * innerHeight / 2) };
+      }, ep.view);
+      await shot(`episode-${ep.id}-view`);
+      if (!tall.on || tall.px < ep.view.minPx) errors.push(`episodes: ${mode} ${worldId}: ${where}: from ${JSON.stringify(ep.view.from)} it is ${tall.on ? `${tall.px} px tall, under ${ep.view.minPx}` : 'off the screen'}`);
+    }
+    if (ep.change) {
+      await stand(ep.change);
+      if (!(await gameUntil(() => !document.querySelector('#btnAct').classList.contains('hidden'), null, REACTS))) fail(`${where}: no action button at ${JSON.stringify(ep.change)}`);
+      await act();
+      if (!(await gameUntil((i) => window.__game.episodes[i].state().open, ep.i, REACTS))) fail(`${where}: the action button did not open its card again`);
+      await tapOn(ep.choices[1]).catch((e) => fail(`${where}: its second choice cannot be pressed: ${why(e)}`));
+      if (!(await gameUntil(([i, v]) => window.__game.episodes[i].state().mark === v, [ep.i, ep.values[1]], 5))) fail(`${where}: the second choice did not leave "${ep.values[1]}"`);
+    }
+    console.log(`episode ${ep.id}: its card at ${ep.meet.x.toFixed(1)}, ${ep.meet.z.toFixed(1)}, "${ep.values[0]}" picked by a tap - in the save${tall ? `, seen ${tall.px} px tall from the path` : ''}${ep.change ? `; changed to "${ep.values[1]}" by the action button` : ''}`);
+  }
+
   // ---- 5. the end: everything is done, each mark is in the stored save under the id of its item ----
   const last = await seen();
   await shot('20-done');
@@ -1343,6 +1393,23 @@ export async function playWorld(h, o = {}) {
     if (left.length) errors.push(`reload: ${mode} ${worldId}: ${left.join('; ')}`);
     else console.log(`reload: worlds.${worldId} ${JSON.stringify(s1.worlds[worldId].quests)}, every item still done, ${Object.keys(kept).map((id) => `worlds.${id}`).join(', ') || 'no other world'} as it was, ${s1.stars} stars`);
   }
+  // ---- 6b. the episodes after the reload: what she picked still stands, and its resident remarks it once ----
+  for (const ep of episodes.filter((e) => e.due && e.remark)) {
+    const where = `episode "${ep.id}"`, want = ep.values[ep.change ? 1 : 0];
+    const st = await epState(ep.i);
+    if (st.mark !== want || !st.remarkDue) { errors.push(`episodes: ${mode} ${worldId}: ${where} after the reload: ${JSON.stringify(st)}, "${want}" to be remarked expected`); continue; }
+    const n0 = await g((k) => Object.entries(window.__starts ?? {}).filter(([c]) => c.includes(k)).reduce((a, [, n]) => a + n, 0), ep.remark.line);
+    await gameUntil(() => !window.__game.busy && !window.__game.speaking, null, 30);
+    await stand(ep.remark.at);
+    if (!(await gameUntil((k) => window.__game.line === k, ep.remark.line, 10))) fail(`${where}: "${ep.remark.line}" was not said at ${JSON.stringify(ep.remark.at)} after the reload`);
+    await gameUntil(() => !window.__game.speaking, null, 15);
+    await stand({ x: ep.remark.at.x + 12, z: ep.remark.at.z }); await stand(ep.remark.at); await gameSeconds(3);
+    const n1 = await g((k) => Object.entries(window.__starts ?? {}).filter(([c]) => c.includes(k)).reduce((a, [, n]) => a + n, 0), ep.remark.line);
+    if (n1 !== n0 + 1) errors.push(`episodes: ${mode} ${worldId}: ${where}: "${ep.remark.line}" started ${n1 - n0} times, once expected`);
+    if ((await epState(ep.i)).remarkDue) errors.push(`episodes: ${mode} ${worldId}: ${where}: still to be remarked after the remark`);
+    console.log(`episode ${ep.id} after the reload: "${want}" stands, "${ep.remark.line}" said once`);
+  }
+
   await shot('40-start-again');
   // "start again": the save of a new player, every world of it cleared
   {

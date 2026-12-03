@@ -42,6 +42,15 @@ export function actionsNow(): string {
 /** Whether the action button is on the screen. */
 export const actionShown = (): boolean => actionsNow().startsWith('act:');
 
+const holds = new Set<string>();
+/**
+ * The card `id` is due here and now (a world's question, PLAY-46): the other cards wait while it holds (`cardsHeld`) -
+ * one card at a time, the one held first. `on` false lets go.
+ */
+export function holdCards(id: string, on: boolean): void { if (on) holds.add(id); else holds.delete(id); }
+/** Whether a card other than `id` holds the place now. */
+export const cardsHeld = (id = ''): boolean => [...holds].some((h) => h !== id);
+
 const withdraws = new Map<string, () => void>();
 /** Takes the card `id` away with nothing picked (the screen is no longer the heroine's): its promise resolves -2. */
 export function withdrawCard(id: string): void { withdraws.get(id)?.(); }

@@ -44,6 +44,7 @@ import { EN_GIVEN, EN_PLACES, PIP_PLACE, READ_PLACES, buildBigCakes } from './en
 import { caveOf, createChocoCave } from './cave';
 import { createSweetRoom, roomOf } from './room';
 import { TRADES } from './trade';
+import { createSign, signEpisode } from './sign';
 
 /**
  * The Sweet Land (WORLD-04), its grey build (WORLD-12), step 1: the map of docs/worlds/world-4.md in simple shapes at
@@ -290,6 +291,8 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
   const house = createHouse(g, player, scope, { inside: () => { ws.flags.imbir_hint = true; g.persist(); } });
   scope.own(() => house.dispose());
   house.opened((ws.quests.imbir ?? 0) > imbir.steps.indexOf(HOUSE_STEP));
+  // his sign (PLAY-46): once his chain is done he asks her to pick one for the gable of his house (./sign.ts)
+  const sign = createSign({ g, ws, steps: imbir.steps.length, imbir: npcs.find((n) => n.def.id === 'imbir')! }, scope);
   // Tyanuchka's scales with candies (WORLD-22): a task in the foreground at his scales on the market, recorded in
   // `compare` by the conversation as a panel task is
   const scales = createScales(g, player, scope);
@@ -362,7 +365,9 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
   return {
     frame: {
       spots: [
-        // the secrets' first: where one's reach meets a character's, the character's is the button (the last in reach)
+        // the secrets' first: where one's reach meets a character's, the character's is the button (the last in reach);
+        // the button of Imbir's sign before them all - the door's ruby and room win where their reach meets it
+        sign.spot,
         ...room.spots,
         ...secrets.spots,
         ...npcs.map((n) => talkSpot(n, () => finished(n), () => { void dialogue.talk(n); })),
@@ -396,6 +401,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         grandpa.update(dt, time);
         cave.update(time);
         room.update();
+        sign.update(dt, canMove);
         // Imbir asks her in once his door leads into the room: the first time she comes near it free
         if (ws.flags.ruby_house === true && ws.flags[INVITED] !== true && canMove && !speaking()
           && Math.hypot(hp.x - HOUSE_DOOR.x, hp.z - HOUSE_DOOR.z) < 4) { ws.flags[INVITED] = true; g.persist(); void g.speech.line('imbir_room', 'hint', 5000); }
@@ -443,7 +449,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
       npcs,
       // the tour as the first world's: played without a mark, its points with the moment each is passed, its player
       // the cut-scenes' player (./story.ts): the tools skip a scene on the way (tools/sweet-grey.mjs)
-      more: { pip: pip.debug, grandpa: grandpa.debug, story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SWEET_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { pip: pip.debug, grandpa: grandpa.debug, sign: sign.debug, episodes: [signEpisode(sign, npcs.find((n) => n.def.id === 'imbir')!)], story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SWEET_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // the map as the measurements of the grey build read it (tools/sweet-grey.mjs): its stretch, zones, ways,
         // landmarks, the route, the river and its bridge
         sweetMap: { scale: SCALE, zones: ZONES, paths: PATHS, landmarks: LANDMARKS, route: ROUTE, river: RIVER, bridge: BRIDGE, ground: (x: number, z: number) => groundY(x, z) },
