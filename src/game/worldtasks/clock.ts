@@ -49,6 +49,12 @@ export interface WorldClockOptions {
   scope: WorldScope;
   /** The task's place among the puzzle's tasks and how many there are (WorldTaskState.stage). */
   stage?: readonly [number, number];
+  /**
+   * The screen is upright (a phone held so: src/core/renderer.ts fovFor): the gears' row on the axle is laid closer and
+   * smaller, so the frame, which takes the whole width, is near enough for the choices to stay big for a finger
+   * (src/game/worldtasks/frames.test.ts; the lead's decision of 2026-12-03, one row, to show the customer).
+   */
+  upright?: boolean;
 }
 
 export interface WorldChoices extends WorldTaskShow {
@@ -56,10 +62,14 @@ export interface WorldChoices extends WorldTaskShow {
   readonly choices: readonly THREE.Object3D[];
   /** Whether the right choice is in its place. */
   readonly placed: boolean;
+  /** What is shown and not tapped (the gears' row on the axle), each with its radius: seen, not a finger's size. */
+  readonly shown?: () => { pos: THREE.Vector3; r: number }[];
 }
 
 const GEAR_R = 0.42;      // m: a gear's radius (on a phone not smaller than a finger: tools/world-pass.mjs MIN_TAP_PX)
 const PITCH = 1.0;        // m between two gears on the axle
+/** m: the widest half of the gears' row on the axle on an upright screen (UPRIGHT): the frame near enough for the choices. */
+const UPRIGHT_HALF = 2.0;
 const GAP = 1.35;         // m between two choices in their row
 const FRONT = 1.6;        // m from what is shown to the row of choices, toward the child
 const HOP = 0.5;          // s of game time a choice takes to its place
@@ -86,7 +96,7 @@ function gearGeo(): THREE.BufferGeometry {
 function choiceShow(scene: THREE.Scene, group: THREE.Group, kind: string, at: ClockPlace, o: WorldClockOptions, hooks: Pick<TaskHooks, 'wrong' | 'hint' | 'good'>,
   spec: PatternSpec | AddSpec, choices: THREE.Object3D[], answer: string | number, place: THREE.Vector3,
   judge: (v: string | number) => Outcome, act: Parameters<typeof hintOf>[2], landed: () => void, center: THREE.Vector3,
-  extentPoints: THREE.Vector3[], dispose: () => void, update: (t: number) => void): WorldChoices {
+  extentPoints: THREE.Vector3[], dispose: () => void, update: (t: number) => void, placeScale = 1, shown?: () => { pos: THREE.Vector3; r: number }[]): WorldChoices {
   const fx = Math.sin(at.facing), fz = Math.cos(at.facing), sx = -Math.cos(at.facing), sz = Math.sin(at.facing);
   let placed = false, pulsing: THREE.Object3D | null = null;
   const hops = new Map<THREE.Object3D, { from: THREE.Vector3; t: number }>(), rock = new Map<THREE.Object3D, number>();
@@ -106,7 +116,7 @@ function choiceShow(scene: THREE.Scene, group: THREE.Group, kind: string, at: Cl
   const tapPoint = (c: THREE.Object3D) => c.position.clone().setY(c.position.y + TAP_UP);
   const around = (p: THREE.Vector3) => ({ side: Math.abs((p.x - center.x) * sx + (p.z - center.z) * sz), depth: Math.abs((p.x - center.x) * fx + (p.z - center.z) * fz) });
   return {
-    kind, done: core.done, center, facing: at.facing, choices,
+    kind, done: core.done, center, facing: at.facing, choices, shown,
     get placed() { return placed; },
     extent: {
       side: Math.max(...[...choices.map((c) => c.position), ...extentPoints].map((p) => around(p).side)) + 0.6,
@@ -138,6 +148,7 @@ function choiceShow(scene: THREE.Scene, group: THREE.Group, kind: string, at: Cl
         if (h.t < 0) h.t = t;
         const k = Math.min(1, (t - h.t) / HOP);
         c.position.lerpVectors(h.from, place, k).y += Math.sin(k * Math.PI) * 0.6;
+        c.scale.setScalar(1 + (placeScale - 1) * k);      // as big as the row it joins
         if (k >= 1) { hops.delete(c); landed(); }
       }
       for (const [c, r] of rock) {
@@ -166,14 +177,16 @@ export function showGearsInWorld(scene: THREE.Scene, spec: PatternSpec, at: Cloc
   const yaw = at.facing;
   const gearMat = (paint: string) => new THREE.MeshStandardMaterial({ color: paint, emissive: '#ffe27a', emissiveIntensity: 0, roughness: 0.5, metalness: 0.2 });
   const n = row.length + 1, y = at.y + 1.1;
-  const slot = (i: number) => new THREE.Vector3(at.x + sx * (i - (n - 1) / 2) * PITCH, y, at.z + sz * (i - (n - 1) / 2) * PITCH);
+  // upright, the row closer (its half no wider than UPRIGHT_HALF) and its gears smaller in step: one row, as when lying
+  const pitch = o.upright ? Math.min(PITCH, UPRIGHT_HALF / ((n - 1) / 2)) : PITCH, small = Math.min(1, (pitch * 0.48) / GEAR_R);
+  const slot = (i: number) => new THREE.Vector3(at.x + sx * (i - (n - 1) / 2) * pitch, y, at.z + sz * (i - (n - 1) / 2) * pitch);
   // the axle: a golden rod across the view, with the empty place's ring at its end
-  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, n * PITCH + 0.4, 8).rotateZ(Math.PI / 2).rotateY(yaw), new THREE.MeshStandardMaterial({ color: '#d4a640', metalness: 0.5, roughness: 0.4 }));
+  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, n * pitch + 0.4, 8).rotateZ(Math.PI / 2).rotateY(yaw), new THREE.MeshStandardMaterial({ color: '#d4a640', metalness: 0.5, roughness: 0.4 }));
   axle.position.set(at.x, y, at.z);
   group.add(axle);
-  const onAxle = row.map((c, i) => { const m = new THREE.Mesh(geo, gearMat(GEAR_PAINT[c] ?? '#cccccc')); m.position.copy(slot(i)); m.rotation.y = yaw; group.add(m); return m; });
+  const onAxle = row.map((c, i) => { const m = new THREE.Mesh(geo, gearMat(GEAR_PAINT[c] ?? '#cccccc')); m.position.copy(slot(i)); m.rotation.y = yaw; m.scale.setScalar(small); group.add(m); return m; });
   const empty = new THREE.Mesh(new THREE.TorusGeometry(GEAR_R * 0.85, 0.04, 6, 24), new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0.6 }));
-  empty.position.copy(slot(n - 1)); empty.rotation.y = yaw;
+  empty.position.copy(slot(n - 1)); empty.rotation.y = yaw; empty.scale.setScalar(small);
   group.add(empty);
   const choices = options.map((c, j) => {
     const m = new THREE.Mesh(geo, gearMat(GEAR_PAINT[c] ?? '#cccccc'));
@@ -202,7 +215,7 @@ export function showGearsInWorld(scene: THREE.Scene, spec: PatternSpec, at: Cloc
       const per = unit.length, k = marking ? Math.floor((t - marking.t) / 0.8) : -1;
       if (marking && k * per >= row.length) marking = null;
       onAxle.forEach((m, i) => { (m.material as THREE.MeshStandardMaterial).emissiveIntensity = marking && Math.floor(i / per) === k ? 0.6 : 0; });
-    });
+    }, small, () => onAxle.map((m) => ({ pos: m.position.clone(), r: GEAR_R * small })));
 }
 
 /**

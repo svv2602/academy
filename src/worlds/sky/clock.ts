@@ -113,7 +113,7 @@ export function createClock(g: Game, player: WorldTaskPlayer, scope: WorldScope,
     // the puzzle's steps are 1-3, the search the first: this task is its step stage + 1 of three
     // this very opening of the clock: a step closed and opened anew is another
     const mine = ++opens;
-    const hooks = wordsFirst(g, g.hooksFor('🔭'), say, '🔭', () => playing && opens === mine), o = { reach: g.touch ? 70 : 46, scope, stage: [stage + 1, CLOCK_STEPS] as const };
+    const hooks = wordsFirst(g, g.hooksFor('🔭'), say, '🔭', () => playing && opens === mine), o = { reach: g.touch ? 70 : 46, scope, stage: [stage + 1, CLOCK_STEPS] as const, upright: (g.camera?.aspect ?? 1) < 1 };
     const gearsStep = stage === 1;
     const skill = gearsStep ? 'pattern' : 'add';
     const show = gearsStep ? showGearsInWorld(scene, generateGears(levelFor(g.save, 'pattern'), rng), at, hooks, o)
