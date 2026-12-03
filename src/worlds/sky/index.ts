@@ -31,8 +31,9 @@ import { potionItems } from '../../game/potion-item';
 import { worldPip } from '../../game/pip-world';
 import type { SpokenKey } from '../../ui/strings';
 import { worldGrandpa, type WorldGrandpa } from '../../game/grandpa-world';
+import { createSkyLetter } from './letter';
 import { signpostDebug } from '../../game/signpost-world';
-import { AIRSHIP_MOORING, EN_GIVEN, EN_PLACES, PIP_PLACE, READ_PLACES, SIGN_POST, buildWhiteClouds } from './en-places';
+import { AIRSHIP_MOORING, EN_GIVEN, EN_PLACES, PIP_PLACE, READ_PLACES, SIGN_POST } from './en-places';
 import { SKY_FLYOVER } from './flyover-path';
 import { SKY_STORIES } from './story';
 import { tellWhenQuiet, wordsAfter } from './task-words';
@@ -305,7 +306,10 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   let grandpa: WorldGrandpa | null = null;
   const pip = worldPip(g, PIP_PLACE, scope, EN_GIVEN, SIGN_POST, { afterPiece: () => grandpa?.afterPiece() ?? Promise.resolve() });
   grandpa = worldGrandpa(g, scope, PIP_PLACE, { pip: pip.say, cat: (key) => g.speech.line(key as SpokenKey, 'story') as Promise<void> }, AIRSHIP_MOORING);
-  g.scene.add(buildWhiteClouds(g.groundY));
+  // Chirika's letter by a picture (PLAY-51, ./letter.ts): after her chain, a letter a day to an island by its picture; the
+  // white clouds of Pip's command are drawn in one mesh with its mailboxes
+  const chirika = FRIENDS.find((c) => c.id === 'chirika')!;
+  const letter = createSkyLetter(g, scope, () => (ws.quests.chirika ?? 0) >= chirika.steps.length);
   // the islands come alive with the rays (WORLD-09, ./magic.ts): it turns the windmills' sails too
   const magic = createSkyMagic(g, scope, { sky, scenery, characters: FRIENDS });
   const stage = createStage(g, () => g.speech.caption(null));
@@ -391,6 +395,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
         ...npcs.map((n) => talkSpot(n, () => finished(n), () => { void dialogue.talk(n); }, n.def.id === 'gromykhalo' ? 4.2 : 3.0)),
         pip.spot(),
         grandpa.spot(),
+        ...letter.spots,
         ...raySpots,
         ...clock.spots,
         ...winds.spots,
@@ -455,6 +460,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
         potion.update(dt, time, canMove);
         pip.update(dt, time, canMove);
         grandpa.update(dt, time);
+        letter.update(canMove);
         creatures.update(dt);
         // the magic: the sky, the light, the clouds' drift, the sails, the glow (WORLD-09)
         magic.update(dt);
@@ -479,7 +485,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
       // the tour as the first world's: played without a mark, its points with the moment each is passed, its player
       // the cut-scenes' player (./story.ts): the tools skip a scene on the way (tools/sky-grey.mjs)
       // Pip and the signpost of his request (WORLD-27, LEARN-40): start() taps him; signpost.start(level, id?) sets a post at SIGN_POST
-      more: { pip: pip.debug, grandpa: grandpa.debug, signpost: signpostDebug(g, scope, SIGN_POST), story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SKY_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { pip: pip.debug, grandpa: grandpa.debug, letter: letter.debug, signpost: signpostDebug(g, scope, SIGN_POST), story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SKY_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // the map as the measurements of the grey build read it (tools/sky-grey.mjs): its stretch, zones, ways,
         // landmarks, the route, the islands and the bridges, the airship's stand-in
         skyMap: { scale: SCALE, zones: ZONES, paths: PATHS, landmarks: LANDMARKS, route: ROUTE, islands: ISLANDS, bridges: BRIDGES, gangway: GANGWAY, landing: LANDING, ground: (x: number, z: number) => groundY(x, z) },

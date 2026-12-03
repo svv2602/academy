@@ -8,7 +8,6 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { mat } from '../../core/style';
 import type { EnPlace } from '../../game/worldtasks/en-go';
 import type { ReadPlace } from '../../game/worldtasks/signpost';
 import { TREE_ARCH, ZONES } from './layout';
@@ -26,17 +25,20 @@ export const WHITE_CLOUDS: readonly { readonly x: number; readonly z: number; re
 ];
 export const EN_PLACES: readonly EnPlace[] = WHITE_CLOUDS.map((p): EnPlace => ({ x: p.x, z: p.z, kind: 'cloud', word: 'cloud' }));
 
-/** The white clouds by the bridges, over the deck's height `groundY`: three puffs each, one mesh of the shared cloth. */
-export function buildWhiteClouds(groundY: (x: number, z: number) => number): THREE.Mesh {
+/**
+ * The white clouds by the bridges, over the deck's height `groundY`: three puffs each, one geometry (position and normal).
+ * Drawn in one mesh with the things of Chirika's letters (./letter.ts): the sky's frame has no call to spare.
+ */
+export function whiteCloudsGeometry(groundY: (x: number, z: number) => number): THREE.BufferGeometry {
   const puffs = [[0, 0, 0, 1.1], [0.9, 0.2, 0.3, 0.8], [-0.9, 0.1, -0.2, 0.75]] as const;
-  const geos = WHITE_CLOUDS.flatMap((c) => puffs.map(([dx, dy, dz, r]) => new THREE.SphereGeometry(r, 10, 7)
-    .translate(c.x + c.side[0] + dx, groundY(c.x, c.z) + 1.2 + dy, c.z + c.side[1] + dz)));
+  const geos = WHITE_CLOUDS.flatMap((c) => puffs.map(([dx, dy, dz, r]) => {
+    const g = new THREE.SphereGeometry(r, 10, 7).translate(c.x + c.side[0] + dx, groundY(c.x, c.z) + 1.2 + dy, c.z + c.side[1] + dz);
+    g.deleteAttribute('uv');
+    return g;
+  }));
   const geo = mergeGeometries(geos)!;
   geos.forEach((g) => g.dispose());
-  const mesh = new THREE.Mesh(geo, mat.cloth('#ffffff'));
-  mesh.name = 'white-clouds';
-  mesh.castShadow = true;
-  return mesh;
+  return geo;
 }
 
 /**

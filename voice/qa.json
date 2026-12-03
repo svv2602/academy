@@ -9933,5 +9933,21 @@
   "style": "joy",
   "voice": "Orus",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/chirika_letter_go@Leda": {
+  "text": "Цвірінь! Віднеси листа туди, що на малюнку!",
+  "heard": "Твірінь, віднеси листа туди, що на малюнку.",
+  "score": 0.975,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/chirika_letter_done@Leda": {
+  "text": "Лист дійшов! Бачиш прапорець? Дякую!",
+  "heard": "Поліз дійсов, бацюш прапарец. Дзякую.",
+  "score": 0.746,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

@@ -5024,6 +5024,16 @@
   "tp": -5.04,
   "sha256": "ca4ba4c46a1e27ad8093400e9b305a9b955c77e614ec5d2d4813cf2ff9270050"
  },
+ "worlds-data/sky/voice/sky/chirika_letter_done@Leda.mp3": {
+  "lufs": -17.98,
+  "tp": -5.49,
+  "sha256": "8d38000d295173c9b239883b7d13ce5017a0abf4d277f191a76b5d0598b29c82"
+ },
+ "worlds-data/sky/voice/sky/chirika_letter_go@Leda.mp3": {
+  "lufs": -18.03,
+  "tp": -3.68,
+  "sha256": "2e051b30a9e5d4b1121ab2adb91ebf5778303550317f462f9344182d905c2293"
+ },
  "worlds-data/sky/voice/sky/chirika_pet_ask@Leda.mp3": {
   "lufs": -17.99,
   "tp": -3.93,

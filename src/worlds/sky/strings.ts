@@ -91,6 +91,11 @@ const uk = {
   chirika_pet_ask: 'Ой, хмарний баранчик Пушок відбився від отари. Знайдеш його?',
   chirika_again_1: 'Новина! Громихало сьогодні глянув униз. Цілу секундочку!',
   chirika_again_2: 'Лечу, лечу! Ой, а листа для тебе сьогодні немає. Бувай!',
+  // her letter by a picture (PLAY-51, ./letter.ts): as she takes it by the crossing, as it is in its mailbox
+  chirika_letter_go: 'Цвірінь! Віднеси листа туди, що на малюнку!',
+  chirika_letter_done: 'Лист дійшов! Бачиш прапорець? Дякую!',
+  // the letter's buttons (not spoken): on its card, by a mailbox
+  sky_letter_take: 'Віднесу!', sky_letter_put: 'Вкинути лист',
   // the route of the winds (WORLD-23): Veterok, the hints the cat's
   veterok_route_start: 'Клади стрілки вітру, щоб кораблик облетів грозові хмарки.',
   veterok_route_go: 'Готово? Тоді — у путь!',
@@ -203,6 +208,9 @@ const ru: Record<keyof typeof uk, string> = {
   chirika_pet_ask: 'Ой, облачный барашек Пушок отбился от стада. Найдёшь его?',
   chirika_again_1: 'Новость! Громыхало сегодня посмотрел вниз. Целую секундочку!',
   chirika_again_2: 'Лечу, лечу! Ой, а письма для тебя сегодня нет. Пока!',
+  chirika_letter_go: 'Чирик! Отнеси письмо туда, что на картинке!',
+  chirika_letter_done: 'Письмо дошло! Видишь флажок? Спасибо!',
+  sky_letter_take: 'Отнесу!', sky_letter_put: 'Опустить письмо',
   veterok_route_start: 'Клади стрелки ветра, чтобы кораблик облетел грозовые тучки.',
   veterok_route_go: 'Готово? Тогда — в путь!',
   veterok_route_stop: 'Ой, грозовая тучка! Возвращаемся. Стрелки остались на местах.',
@@ -291,6 +299,8 @@ export const strings = { id: 'sky', table: { uk, ru }, spoken: {
   chirika_pet_ask: 'warm',
   chirika_again_1: 'joy',
   chirika_again_2: 'joy',
+  chirika_letter_go: 'joy',
+  chirika_letter_done: 'joy',
   veterok_route_start: 'joy',
   veterok_route_go: 'joy',
   veterok_route_stop: 'warm',

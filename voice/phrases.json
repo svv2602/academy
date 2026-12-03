@@ -687,6 +687,8 @@
  "chirika_pet_ask@Leda": ["Ой, хмарний баранчик Пушок відбився від отари. Знайдеш його?", "warm", "chirika", "sky"],
  "chirika_again_1@Leda": ["Новина! Громихало сьогодні глянув униз. Цілу секундочку!", "joy", "chirika", "sky"],
  "chirika_again_2@Leda": ["Лечу, лечу! Ой, а листа для тебе сьогодні немає. Бувай!", "joy", "chirika", "sky"],
+ "chirika_letter_go@Leda": ["Цвірінь! Віднеси листа туди, що на малюнку!", "joy", "chirika", "sky"],
+ "chirika_letter_done@Leda": ["Лист дійшов! Бачиш прапорець? Дякую!", "joy", "chirika", "sky"],
  "veterok_route_start@Leda": ["Клади стрілки вітру, щоб кораблик облетів грозові хмарки.", "joy", "veterok", "sky"],
  "veterok_route_go@Leda": ["Готово? Тоді — у путь!", "joy", "veterok", "sky"],
  "veterok_route_stop@Leda": ["Ой, грозова хмарка! Повертаємося. Стрілки лишилися на місцях.", "warm", "veterok", "sky"],

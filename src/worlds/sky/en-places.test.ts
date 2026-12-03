@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { EN_GO_FAR, EN_GO_NEAR, enPlacesProblems, inRing, kindsAt } from '../../game/worldtasks/en-go';
 import { inSignRing, readPlacesProblems, signpostProblems } from '../../game/worldtasks/signpost';
 import { COLLECT, DAILY_PLACES } from './collect';
-import { AIRSHIP_MOORING, ARCH_OUT, EN_GIVEN, EN_PLACES, PIP_PLACE, READ_PLACES, SIGN_POST, WHITE_CLOUDS, buildWhiteClouds } from './en-places';
+import { AIRSHIP_MOORING, ARCH_OUT, EN_GIVEN, EN_PLACES, PIP_PLACE, READ_PLACES, SIGN_POST, WHITE_CLOUDS, whiteCloudsGeometry } from './en-places';
 import { CASTLE, CLOUD_GAP, EASEL, ISLANDS, LANDMARKS, MYSTERY_SPOTS, SPAWN, TREE_ARCH } from './layout';
 import { bridgeAt, islandAt } from './terrain';
 
@@ -34,10 +34,10 @@ describe('the white clouds of his command', () => {
     expect(bad).toEqual([]);
   });
 
-  it('one mesh of the shared cloth for the three, each cloud out over the sea beside its deck', () => {
-    const m = buildWhiteClouds(() => 0);
-    expect(m.name).toBe('white-clouds');
-    expect((m.material as { name: string }).name).toMatch(/^style:cloth/);
+  it('one geometry for the three, each cloud out over the sea beside its deck', () => {
+    const geo = whiteCloudsGeometry(() => 0);
+    expect(geo.getAttribute('position').count).toBeGreaterThan(0);
+    expect(geo.getAttribute('uv')).toBeUndefined();
     for (const c of WHITE_CLOUDS) expect(bridgeAt(c.x + c.side[0], c.z + c.side[1])).toBeNull();
   });
 });
