@@ -4697,7 +4697,7 @@ try {
           // 1. a silhouette and a thing new today: the button glows, then not once the page is seen
           if (!(await openChanges())) fail('the button of the page does not glow with a thing new today');
           const first = await tiles();
-          const want1 = [{ id: 'forest/burrow', state: 'sil', fresh: false, icon: '🏮' }, { id: 'sweet/sign', state: 'got', fresh: true, icon: '⭐' }];
+          const want1 = [{ id: 'forest/burrow', state: 'sil', fresh: false, icon: '🏮' }, { id: 'sweet/sign', state: 'got', fresh: true, icon: '⭐' }, { id: 'sweet/scales', state: 'sil', fresh: false, icon: '⚖️' }];
           if (JSON.stringify(first) !== JSON.stringify(want1)) fail(`the tiles ${JSON.stringify(first)}, not ${JSON.stringify(want1)} (no mark of no row)`);
           if (!/\b1\b/.test(await line())) fail(`the line "${await line()}" does not count one thing changed`);
           if (await glows()) fail('the button of the page still glows on the page itself');

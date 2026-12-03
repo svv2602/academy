@@ -14,7 +14,10 @@ describe('what changed in the worlds (PLAY-54)', () => {
 
   it('a world she has been to: its things a silhouette each until their marks are kept', () => {
     const tiles = changesOf(saveOf({ fairy: world(), sweet: world() }), TODAY, ORDER);
-    expect(tiles).toEqual([{ world: 'sweet', key: 'sign', icon: '⭐', caption: 'chg_sign_star', n: 0, got: false, day: null, fresh: false }]);
+    expect(tiles).toEqual([
+      { world: 'sweet', key: 'sign', icon: '⭐', caption: 'chg_sign_star', n: 0, got: false, day: null, fresh: false },
+      { world: 'sweet', key: 'scales', icon: '⚖️', caption: 'chg_scales', n: 0, got: false, day: null, fresh: false },
+    ]);
     expect(changedCount(tiles)).toBe(0);
   });
 
@@ -27,8 +30,17 @@ describe('what changed in the worlds (PLAY-54)', () => {
   it('a value not in the list, a damaged mark, a mark of no row: a silhouette, never a raw key', () => {
     for (const sign of [{ v: 'moon', day: TODAY }, { v: '', day: TODAY }, 'star', { v: 'star' }]) {
       const tiles = changesOf(saveOf({ sweet: world({ marks: { sign, swing: { v: 'up', day: TODAY } } }) }), TODAY, ORDER);
-      expect(tiles, JSON.stringify(sign)).toEqual([expect.objectContaining({ key: 'sign', got: false, icon: '⭐' })]);
+      expect(tiles.filter((c) => c.key !== 'scales'), JSON.stringify(sign)).toEqual([expect.objectContaining({ key: 'sign', got: false, icon: '⭐' })]);
     }
+  });
+
+  it('a row of any value: the scales as she balanced them last, whatever the way', () => {
+    for (const v of ['6:4+2', '6:3+3', '7:4+3']) {
+      const tile = changesOf(saveOf({ sweet: world({ marks: { scales: { v, day: TODAY } } }) }), TODAY, ORDER).find((c) => c.key === 'scales');
+      expect(tile, v).toMatchObject({ icon: '⚖️', caption: 'chg_scales', got: true, n: 1, fresh: true });
+    }
+    // a damaged one is still none
+    expect(changesOf(saveOf({ sweet: world({ marks: { scales: { v: '', day: TODAY } } }) }), TODAY, ORDER).find((c) => c.key === 'scales')).toMatchObject({ got: false });
   });
 
   it('the burrow lit before its mark was kept: known by the place of the forest\'s potion taken, with no day', () => {
@@ -80,8 +92,9 @@ describe('the list of the things that changed', () => {
     return found.map((key) => ({ path, world, key }));
   });
 
-  it('finds the marks of the game: the sign of the Sweet Land and the burrow of the forest among them', () => {
+  it('finds the marks of the game: the sign and the scales of the Sweet Land and the burrow of the forest among them', () => {
     expect(keys).toContainEqual({ path: '/src/worlds/sweet/sign.ts', world: 'sweet', key: 'sign' });
+    expect(keys).toContainEqual({ path: '/src/worlds/sweet/scales-free.ts', world: 'sweet', key: 'scales' });
     expect(keys).toContainEqual({ path: '/src/worlds/forest/burrow.ts', world: 'forest', key: 'burrow' });
   });
 

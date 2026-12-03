@@ -20,7 +20,10 @@ export interface ChangeRow {
   /** The key of its mark in that world (./marks.ts); with `prefix`, every mark whose key starts with it - one tile counting them. */
   key: string;
   prefix?: true;
-  /** Its look by the value of the mark (the first one is its silhouette); a value not here is not shown. */
+  /**
+   * Its look by the value of the mark (the first one is its silhouette); `'*'` - any value (a mark whose value is the
+   * thing itself, as the scales' way «6:4+2»); a value not here is not shown.
+   */
   looks: Readonly<Record<string, ChangeLook>>;
   /**
    * A flag of the world that tells the thing changed before its mark was kept (a save older than the mark): the tile is
@@ -31,14 +34,16 @@ export interface ChangeRow {
 
 /**
  * The things that changed in the worlds, in the order of the page inside a world. Their captions: `chg_<key>_<value>`
- * (a prefix row's has `{n}`, how many). The episodes add their rows - the scales (Э2), the letters `letter_` (Э6, a
- * prefix row), the hide-and-seek (Э7), the flower bed and the drawing of the fairies (Э4, Э5), the dance (Э8).
+ * (a prefix row's has `{n}`, how many). The episodes add their rows - the letters `letter_` (Э6, a prefix row),
+ * the hide-and-seek (Э7), the flower bed and the drawing of the fairies (Э4, Э5), the dance (Э8).
  */
 export const CHANGES: readonly ChangeRow[] = [
   // the burrow by Mudrena's tree lit by the fireflies (PLAY-48); lit before its mark: the place of the forest's potion taken
   { world: 'forest', key: 'burrow', looks: { lit: { icon: '🏮', caption: 'chg_burrow_lit' } }, flag: { name: 'potion_forest', v: 'lit' } },
   // Imbir's sign (PLAY-46)
   { world: 'sweet', key: 'sign', looks: { star: { icon: '⭐', caption: 'chg_sign_star' }, heart: { icon: '❤️', caption: 'chg_sign_heart' } } },
+  // Tyanuchka's free scales stand as she balanced them last (PLAY-47): its value is the way, «6:4+2»
+  { world: 'sweet', key: 'scales', looks: { '*': { icon: '⚖️', caption: 'chg_scales' } } },
 ];
 
 /** A tile of the page: a thing changed (`got`) or its silhouette. */
@@ -62,22 +67,25 @@ const stored = (save: Pick<Save, 'worlds'>, id: string): Partial<WorldState> | n
   return typeof w === 'object' && w !== null ? w as Partial<WorldState> : null;
 };
 
+/** The look of a row for a value: its own, else the row's look of any value; undefined - not shown. */
+const lookOf = (row: ChangeRow, v: string): ChangeLook | undefined => (Object.hasOwn(row.looks, v) ? row.looks[v] : row.looks['*']);
+
 /** The tile of one row in a world's stored progress. */
 function tileOf(row: ChangeRow, ws: Partial<WorldState>, today: string): Change {
   const looks = Object.keys(row.looks), first = row.looks[looks[0]];
   const tile = (v: string | null, n: number, day: string | null): Change => {
-    const look = v === null ? first : row.looks[v];
+    const look = v === null ? first : lookOf(row, v)!;
     return { world: row.world, key: row.key, icon: look.icon, caption: look.caption, n, got: n > 0, day, fresh: day !== null && day === today };
   };
   if (row.prefix) {
-    const marks = Object.entries(marksOf(ws)).filter(([k, m]) => k.startsWith(row.key) && k !== row.key && Object.hasOwn(row.looks, m.v));
+    const marks = Object.entries(marksOf(ws)).filter(([k, m]) => k.startsWith(row.key) && k !== row.key && lookOf(row, m.v) !== undefined);
     if (!marks.length) return tile(null, 0, null);
     const last = marks.reduce((a, b) => (b[1].day > a[1].day ? b : a));
     return tile(last[1].v, marks.length, last[1].day);
   }
   const m = markOf(ws, row.key);
-  if (m && Object.hasOwn(row.looks, m.v)) return tile(m.v, 1, m.day);
-  if (!m && row.flag && ws.flags?.[row.flag.name] === true && Object.hasOwn(row.looks, row.flag.v)) return tile(row.flag.v, 1, null);
+  if (m && lookOf(row, m.v)) return tile(m.v, 1, m.day);
+  if (!m && row.flag && ws.flags?.[row.flag.name] === true && lookOf(row, row.flag.v)) return tile(row.flag.v, 1, null);
   return tile(null, 0, null);
 }
 
