@@ -32,8 +32,9 @@ export interface ButterfliesTask extends WorldTask {
 /**
  * The butterflies of the first world (ARCH-05): the ambient ones over the flower drifts, added right here - before any
  * task, so the task's butterflies are always the last ones - and the task of counting them over the flower bed.
+ * `solved`: the task's butterflies once counted (their ids), handed to the bed at the gazebo (./bed.ts, PLAY-49).
  */
-export function createButterfliesTask(g: Game, scope: WorldScope): ButterfliesTask {
+export function createButterfliesTask(g: Game, scope: WorldScope, solved: (ids: number[]) => void = () => {}): ButterfliesTask {
   const { scene, cam, sparks, flies, groundY, rng } = g;
   const { caption, line, hintLine } = g.speech;
 
@@ -66,6 +67,7 @@ export function createButterfliesTask(g: Game, scope: WorldScope): ButterfliesTa
             for (let i = bf.first; i < bf.first + bf.n; i++) { const f = flies.flies[i]; f.landed = false; f.scale = 1.2; f.r = 2.2; flies.setColor(i, bf.colors[(i - bf.first) % 4]); }
             bf.sprites.forEach((s) => scene.remove(s)); bf.sprites.length = 0;
             bf.done({ solved: true, wrong: bf.wrong });
+            solved(Array.from({ length: bf.n }, (_, k) => bf.first + k));
           }, 700);
         } else {
           btn.classList.add('no'); sfx('soft');

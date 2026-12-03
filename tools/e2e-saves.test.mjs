@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SAVE_VERSION, defaultSave, defaultWorld, loadSave } from '../src/core/save';
 import { QUESTS } from '../src/worlds/fairy/quests';
 import { settleOldParts } from '../src/worlds/fairy/parts';
-import { BLOCKS, CHAINS, FRIENDS, GROUPS, PIECES, PIECES_ONLY, baseSave, startSave } from './e2e-saves.mjs';
+import { BED_KEPT, BED_MARK, BLOCKS, CHAINS, FRIENDS, GROUPS, PIECES, PIECES_ONLY, baseSave, startSave } from './e2e-saves.mjs';
+import { BED_MARK as GAME_BED_MARK, BED_MAX } from '../src/worlds/fairy/bed';
 
 /** In-memory stand-in for localStorage: save.ts talks to the global directly and node has none. */
 function memoryStorage() {
@@ -51,7 +52,9 @@ describe('tools/e2e-saves.mjs: the saves the groups of the walkthrough start fro
       expect(keys(stored.gear)).toEqual(keys(defaultSave().gear));
       // the first world; pip2 the hub too (the fireflies' recipe asks its star dust: shown with the hub open)
       expect(keys(stored.worlds)).toEqual(group === 'pip2' ? ['fairy', 'hub'] : ['fairy']);
-      expect(keys(stored.worlds.fairy)).toEqual(keys(defaultWorld()));
+      // the marks of what she changed (src/game/marks.ts) beside: the unicorn done has its flower bed (PLAY-49)
+      expect(keys(stored.worlds.fairy).filter((k) => k !== 'marks')).toEqual(keys(defaultWorld()));
+      expect(!!stored.worlds.fairy.marks?.flowerbed).toBe((stored.worlds.fairy.quests.unicorn ?? 0) > 0);
       // what the game holds is what the save says: nothing replaced by a default
       expect(s).toEqual(stored);
       expect(s.vol.voice).toBe(mute ? 0 : 1);
@@ -122,5 +125,13 @@ describe('tools/e2e-saves.mjs: the saves the groups of the walkthrough start fro
     expect(startSave('world1')).toBe('');
     expect(startSave('tasks', { mute: true })).toBe('');
     expect(() => startSave('world4')).toThrow(/unknown group/);
+  });
+});
+
+describe('tools/e2e-saves.mjs: the flower bed of the unicorn done (PLAY-49)', () => {
+  it('is held by the key of the game, with flowers the bed can have', () => {
+    expect(BED_MARK).toBe(GAME_BED_MARK);
+    expect(BED_KEPT).toBeGreaterThan(0);
+    expect(BED_KEPT).toBeLessThanOrEqual(BED_MAX);
   });
 });

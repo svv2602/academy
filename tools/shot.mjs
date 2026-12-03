@@ -2620,6 +2620,31 @@ try {
         console.log(`closed with the cross at the first meeting, nothing recorded, the heroine walked, then played: ${[...closed.keys()].join(' ')}`);
       }
       await gameFor(() => !__game.busy, null, 30);
+      // ---- the flower bed at the gazebo (PLAY-49, src/worlds/fairy/bed.ts): the unicorn's butterflies, counted, flew there ----
+      // and opened a flower each where they settled; the bed's mark is in the save. "bed-kept" (the piece logic, its save
+      // with the mark): a bed of an earlier visit stands open at once. Pictured from the easel's meadow, the way in.
+      const bedShot = async (name) => {
+        await g(() => { __game.teleport(18.2, -8.6); __game.cam.yaw = -Math.PI / 2; });
+        await gameFor(() => false, null, 2).catch(() => {});
+        await calm(); await shot(name);
+      };
+      if (has('bed')) {
+        const fail = (what) => { throw new Error(`the flower bed: ${what}`); };
+        const n = await g(() => __game.bf.n);
+        await gameFor(() => __game.bed.state().flying === 0 && __game.bed.state().mark > 0, null, 30)
+          .catch(async () => fail(`the counted butterflies did not open it in 30 s of game time: ${JSON.stringify(await g(() => __game.bed.state()))}`));
+        const st = await g(() => ({ ...__game.bed.state(), saved: __game.save.worlds.fairy.marks?.flowerbed?.v ?? null }));
+        if (st.open !== n || st.mark !== n || st.flown !== n) fail(`${n} butterflies were counted, the bed has ${JSON.stringify(st)}`);
+        if (st.saved !== String(n)) fail(`the mark in the save is ${JSON.stringify(st.saved)}, "${n}" expected`);
+        await bedShot('bed');
+        console.log(`the flower bed: the ${n} butterflies counted flew to the gazebo, ${st.open} flowers open where they settled, the mark "${st.saved}" stored`);
+      }
+      if (has('bed-kept')) {
+        const st = await g(() => ({ ...__game.bed.state(), saved: __game.save.worlds.fairy.marks?.flowerbed?.v ?? null }));
+        if (!st.mark || st.open !== st.mark || String(st.mark) !== st.saved || st.flying) throw new Error(`the flower bed kept: the save holds ${JSON.stringify(st.saved)}, the bed ${JSON.stringify(st)}`);
+        await bedShot('bed-kept');
+        console.log(`the flower bed kept: ${st.open} flowers open at once from the save of an earlier visit`);
+      }
       // ---- "sort" in the world (ARCH-09): the debug show at the deer, from a description like the panel's ----
       // Opened by __game.worldSort() only (the deer's chain keeps its "sort" on the panel). Once it is closed with its
       // cross, once it is solved; either way nothing is recorded - it is a debug show - and the heroine walks afterwards.

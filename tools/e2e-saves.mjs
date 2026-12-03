@@ -22,6 +22,8 @@ export const BLOCKS = [
   'hidden-page',    // a hidden page pauses the introduction (TECH-05)
   'intro',          // the introduction heard to its end, the picture of the spawn
   'cat',            // a tap on the cat repeats the line (VOICE-08)
+  'bed',            // the unicorn's butterflies counted flew to the gazebo and opened the flower bed, its mark stored (PLAY-49)
+  'bed-kept',       // a flower bed of an earlier visit stands open at once (PLAY-49)
   'heroine',        // the heroine's model, her clips, her items (TECH-14, PLAY-04, PLAY-05)
   'world-sort',     // "sort" in the world (ARCH-09)
   'broken-talk',    // a conversation broken on purpose (PLAY-03)
@@ -113,12 +115,16 @@ export function baseSave() {
  * A save of a game played up to a place: the friends `done` (their chains finished, their parts found), the stars, the skills their tasks counted
  * (`tasks`: skill -> number of tasks), the crystal restored or not. The rest is a new player's.
  */
+/** The world's mark of the flower bed (src/worlds/fairy/bed.ts BED_MARK) and its flowers in the saves of the unicorn done (the unit test compares). */
+export const BED_MARK = 'flowerbed', BED_KEPT = 5;
 function played({ done, stars, tasks, final = false }) {
   const s = baseSave();
   s.played = true; s.stars = stars; s.launches = 1;
   for (const [k, n] of Object.entries(tasks)) s.skills[k] = skill(n, s.skills[k].level);
   const flags = Object.fromEntries(done.flatMap((id) => PART_FLAGS[id] ?? []).map((f) => [f, true]));
   s.worlds.fairy = { quests: Object.fromEntries(done.map((id) => [id, CHAINS[id]])), final, starsTaken: [], flags, pos: null };
+  // the unicorn's butterflies counted: the flower bed at the gazebo bloomed (PLAY-49, src/worlds/fairy/bed.ts), as it does in play
+  if (done.includes('unicorn')) s.worlds.fairy.marks = { [BED_MARK]: { v: String(BED_KEPT), day: '2026-12-01' } };
   // a world done goes on by its artifact, as before the explorer's key (PLAY-36): the parents' free pass - the arches and
   // the cat's words of the pieces stay theirs; the key's own rule is the block "doze" (tools/shot.mjs)
   if (final) s.freeArches = true;
@@ -150,7 +156,7 @@ export const ACH_WHOLE = [...ACH_BASE, 'secret_chest', 'three_secrets', 'all_ski
  */
 export const GROUPS = {
   // friends 1-2 from no save: the published game without ?debug, the introduction of the cut-scenes, the tour of the world, a hidden page, the introduction, the cat
-  world1: { save: null, friends: ['unicorn', 'fox'], blocks: ['no-debug', 'story', 'flyover', 'hidden-page', 'intro', 'cat', 'mystery', 'achievements'], ach: ACH_BASE },
+  world1: { save: null, friends: ['unicorn', 'fox'], blocks: ['no-debug', 'story', 'flyover', 'hidden-page', 'intro', 'cat', 'bed', 'mystery', 'achievements'], ach: ACH_BASE },
   // friends 3 and 5 (the mushroom king, the queen); then the debug show of "sort", a broken talk, the tuning panel,
   // the collisions, the three secrets, the creatures, the magic of four shards - none of them needs the finished world
   world2: {
@@ -209,7 +215,7 @@ export const GROUPS = {
   // The logic tasks of the pack (LEARN-33), a piece of their own: twenty stages of six kinds, eleven of them with three
   // mistakes each. The fox's chain done (world2's save): its game played again gives the kinds of the patterns.
   // the shelf's page of what changed in the worlds (PLAY-54) sets its own save: here, a piece with room (TRY_LIMITS, tools/ci-pieces.mjs)
-  logic: { save: () => played({ done: ['unicorn', 'fox'], stars: 8, tasks: { count: 1, add: 1, compare: 1, series: 1, pattern: 1, classify: 1 } }), friends: [], blocks: ['logic', 'changes'] },
+  logic: { save: () => played({ done: ['unicorn', 'fox'], stars: 8, tasks: { count: 1, add: 1, compare: 1, series: 1, pattern: 1, classify: 1 } }), friends: [], blocks: ['bed-kept', 'logic', 'changes'] },
   // every friend from no save, nothing else: every kind of task once (not a piece of the world: the pieces have it all)
   tasks: { save: null, friends: FRIENDS, blocks: [] },
 };
@@ -225,7 +231,7 @@ export const PIECES = ['world1', 'world2', 'finale', 'shop', 'tasks2', 'collect'
  * and 5 only; the pieces (tasks2) play 1, 3, 5 and the twins of level 4 (tools/shot.mjs). The rule for a next world:
  * one block of it in the whole run, the rest in its pieces (docs/14-architecture.md).
  */
-export const PIECES_ONLY = ['hidden-page', 'tuning', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'scroll', 'trail', 'burrow', 'pip3', 'farewell', 'board', 'logic'];
+export const PIECES_ONLY = ['hidden-page', 'tuning', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'scroll', 'trail', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'bed-kept'];
 
 /**
  * The save a group starts from, as the text to put into localStorage "amw-save", or '' for none. Without the voice
