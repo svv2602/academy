@@ -1463,6 +1463,60 @@ export async function playWorld(h, o = {}) {
     }
   }
 
+  // ---- 4e'. Chirika's letter by a picture (PLAY-51, src/worlds/sky/letter.ts; `__game.letter`, the sky only): her chain
+  // done, the envelope by the crossing; its card shows the island's picture, «Віднесу!» takes it; while she carries it the
+  // post of pictures stands at the crossing and the chip shows the picture; a mailbox of another island has no button;
+  // its own one takes it: the flag up, the mark `letter_<island>` in the stored save, no envelope till tomorrow; the flag
+  // seen from the beginning of that island's bridge. (Its own block until the episodes' contract of PLAY-46 is in dev.)
+  {
+    const letter = await g(() => window.__game.letter?.() ?? null);
+    if (letter) {
+      const where = 'the letter (PLAY-51)';
+      const state = () => g(() => window.__game.letter().state());
+      const s0 = await state();
+      if (s0.due !== 'mills' || s0.carried !== null || s0.flags.length) fail(`${where}: with her chain done and no letter yet, today's goes to the windmills: ${JSON.stringify(s0)}`);
+      await stand(letter.envelope);
+      if (!(await button())) fail(`${where}: no action button by the envelope`);
+      await act();
+      if (!(await gameUntil(() => !!document.getElementById('letterTake'), null, REACTS))) fail(`${where}: its card did not open`);
+      await gameSeconds(1); await shot('letter-card'); await checkLinks('the letter\'s card');
+      const pic = await g(() => document.getElementById('letterTake').dataset.island);
+      if (pic !== 'mills') fail(`${where}: the card's picture is of "${pic}"`);
+      await tapOn('#letterTake').catch((e) => fail(`${where}: «Віднесу!» cannot be pressed: ${why(e)}`));
+      if (!(await gameUntil(() => window.__game.letter().state().carried === 'mills', null, REACTS))) fail(`${where}: «Віднесу!» did not give her the letter: ${JSON.stringify(await state())}`);
+      await stand({ x: letter.envelope.x + 1.5, z: letter.envelope.z + 1.5 });
+      const s1 = await state();
+      if (!s1.post || !s1.chip || s1.card) fail(`${where}: carrying it by the crossing, the post of pictures and the chip are not shown: ${JSON.stringify(s1)}`);
+      await shot('letter-post');
+      // another island's mailbox takes nothing: no button there
+      await stand(letter.mailboxes.pier);
+      if (await gameUntil(() => !document.getElementById('btnAct').classList.contains('hidden'), null, 1)) fail(`${where}: the pier's mailbox has an action button with the windmills' letter: "${await g(() => document.getElementById('btnAct').textContent)}"`);
+      const s2 = await state();
+      if (s2.post) fail(`${where}: the post of pictures is drawn off the castle island: ${JSON.stringify(s2)}`);
+      await stand(letter.mailboxes.mills);
+      if (!(await button())) fail(`${where}: no action button by the windmills' mailbox`);
+      await act();
+      if (!(await gameUntil(() => window.__game.letter().state().carried === null, null, REACTS))) fail(`${where}: the windmills' mailbox did not take it: ${JSON.stringify(await state())}`);
+      const s3 = await state(), kept = (await stored()).worlds?.[worldId]?.marks?.letter_mills;
+      if (!s3.flags.includes('mills') || s3.due !== null || !s3.days.mills) fail(`${where}: delivered, the flag is not up or another letter is due today: ${JSON.stringify(s3)}`);
+      if (kept?.v !== 'delivered' || kept?.day !== s3.days.mills) errors.push(`letter: ${mode} ${worldId}: the stored mark of the windmills' letter is ${JSON.stringify(kept)}`);
+      // the flag from the beginning of the bridge to the windmills (READ_PLACES mills), looking there: its pole and flag on
+      // the screen, so tall at least
+      await stand({ x: 20, z: 0 });
+      await g(([x, z]) => { const h = window.__game.hero.root.position, yaw = Math.atan2(-(x - h.x), -(z - h.z)); window.__game.cam.yaw = yaw; window.__game.hero.heading = yaw + Math.PI; }, [letter.mailboxes.mills.x, letter.mailboxes.mills.z]);
+      await gameSeconds(1.2);
+      const px = await g(([x, z]) => {
+        const { THREE, camera, skyMap } = window.__game, y = skyMap.ground(x, z), h = innerHeight;
+        const a = new THREE.Vector3(x + 0.45, y, z).project(camera), b = new THREE.Vector3(x + 0.45, y + 3.6, z).project(camera);
+        const on = [a, b].every((p) => Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1 && p.z < 1);
+        return { on, px: Math.round(Math.abs(a.y - b.y) / 2 * h) };
+      }, [letter.mailboxes.mills.x, letter.mailboxes.mills.z]);
+      await shot('letter-flag');
+      if (!px.on || px.px < 12) errors.push(`letter: ${mode} ${worldId}: from the beginning of the bridge the windmills' flag is ${px.on ? `${px.px} px tall, under 12` : 'off the screen'}`);
+      console.log(`letter: the envelope's card with the windmills, carried with the post of pictures and the chip, no button at the pier, delivered at the windmills: the flag up (${px.px} px from the bridge), the mark ${JSON.stringify(kept)}, no letter more today`);
+    }
+  }
+
   // ---- 5. the end: everything is done, each mark is in the stored save under the id of its item ----
   const last = await seen();
   await shot('20-done');
