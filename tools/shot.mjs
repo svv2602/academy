@@ -5514,7 +5514,8 @@ try {
             await enter('hub');
             await gameSeconds(1);
             const pot = await g(() => __game.hub.cauldron());
-            if (pot.calling !== 'firefly') fail(`the cauldron calls to ${pot.calling}, not to the fireflies she wants`);
+            // the call is the brew glowing its potion's colour (src/worlds/hub/index.ts): the fireflies' (src/ui/supplies.ts SUPPLY_LOOK)
+            if (pot.calling !== '#ffd166') fail(`the cauldron's brew glows ${pot.calling}, not the colour of the fireflies she wants`);
             await g(([x, z]) => { const h = __game; h.teleport(x, z + 1.6); h.hero.heading = Math.PI; h.hero.root.rotation.y = Math.PI; h.cam.yaw = 0; }, [pot.x, pot.z]);
             await framesDrawn(2); await cameraRests(10);
             if (!(await gameUntil(() => !!document.getElementById('btnAct') && !document.getElementById('btnAct').classList.contains('hidden'), null, 10))) fail('no action button by the cauldron');
