@@ -18,9 +18,14 @@ import { levelFor, recordTask } from './skills';
 import { WRITTEN, recipeExample, recipesFor } from './tasks/recipe';
 import { answerOf, showTask, type TaskResult } from './taskviews/panel';
 import type { Game } from './context';
+import { wishedPotions } from './potion-wish';
+import type { WorldPotionId } from './shop';
 
-/** The save with the day its recipe of the day was brewed. */
-export type RecipeDaySave = Save & { recipeDay?: string };
+/**
+ * The save with the day its recipe of the day was brewed, and the recipe the card showed as the recipe of a day
+ * (`recipeShown`, PLAY-48): optional fields, kept as the save keeps every field it does not know.
+ */
+export type RecipeDaySave = Save & { recipeDay?: string; recipeShown?: { day: string; id: string } };
 
 /** The level of `read` a recipe is read on: two steps on 3 and below, three on 4, four on 5. */
 export const recipeLevel = (s: Save) => Math.max(3, levelFor(s, 'read'));
@@ -29,13 +34,28 @@ export const recipeLevel = (s: Save) => Math.max(3, levelFor(s, 'read'));
  * The recipe of the day `day`, or null: brewed today already, or no recipe written out that the card shows, the stash can
  * brew and the stock has room for. Of those, the ones nearest to her level of reading; one of them by the day, not by the
  * game's randomness - the same all day while the stash allows it.
+ * A potion she wants (PLAY-48, ./potion-wish.ts) makes its recipe the recipe of the day, but never in the middle of a
+ * day: once the card has shown a recipe of the day (`recipeShown`, ./ui/cauldron.ts) it stays that day while it can be
+ * brewed; the wished one comes the next day, or on a day whose recipe has not been shown yet.
  */
 export function recipeOfDay(s: Save, day: string): Recipe | null {
-  if ((s as RecipeDaySave).recipeDay === day) return null;
+  const d = s as RecipeDaySave;
+  if (d.recipeDay === day) return null;
   const can = shownRecipes(s, WRITTEN).filter((r) => canBrew(s, r) && roomFor(s, r));
   if (!can.length) return null;
+  const shown = d.recipeShown?.day === day ? can.find((r) => r.id === d.recipeShown!.id) : undefined;
+  if (shown) return shown;
+  if (d.recipeShown?.day !== day) {
+    const want = wishedPotions(s), wished = can.filter((r) => want.includes(r.gives as WorldPotionId));
+    if (wished.length) return wished[0];
+  }
   const near = recipesFor(recipeLevel(s), can);
   return near[Math.floor(createRng(`recipe-${day}`)() * near.length)];
+}
+
+/** The card has shown `r` as the recipe of `day`: it stays the recipe of that day (no wish takes its place). */
+export function recipeShown(s: Save, r: Recipe, day: string): void {
+  (s as RecipeDaySave).recipeShown = { day, id: r.id };
 }
 
 /**

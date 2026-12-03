@@ -8,7 +8,8 @@
  */
 import type { Save } from '../core/save';
 import { COLLECT_KINDS, tierOf, type CollectKind } from './collections';
-import { STOCK_MAX, WORLD_POTION_IDS, stock } from './shop';
+import { STOCK_MAX, WORLD_POTION_IDS, stock, type WorldPotionId } from './shop';
+import { wishedPotions } from './potion-wish';
 import { canSpend, inStash, spend, type Need } from './stash';
 import { RECIPES, kindsOfRecipe, makesOf, type Recipe } from './recipes';
 
@@ -125,5 +126,16 @@ export const wasBrewed = (s: Pick<Save, 'brewed'>, r: Recipe): boolean => s.brew
  * null - nothing to brew.
  */
 export function brewable(s: Pick<Save, 'worlds' | 'stash' | 'supplies'>, recipes: readonly Recipe[] = RECIPES): Recipe | null {
-  return shownRecipes(s, recipes).find((r) => canBrew(s, r) && roomFor(s, r)) ?? null;
+  const can = shownRecipes(s, recipes).filter((r) => canBrew(s, r) && roomFor(s, r)), want = wishedPotions(s);
+  // a potion she wants (PLAY-48, ./potion-wish.ts: the cat told of its place) is called to first
+  return can.find((r) => want.includes(r.gives as WorldPotionId)) ?? can[0] ?? null;
+}
+
+/**
+ * The recipe of a potion she wants (PLAY-48, ./potion-wish.ts) that the card shows and whose potion has room: the card
+ * opens with it chosen, the nearest step to the place that waits for it. A plain recipe before a strong one; null - none.
+ */
+export function wishedRecipe(s: Pick<Save, 'worlds' | 'supplies'>, recipes: readonly Recipe[] = RECIPES): Recipe | null {
+  const want = wishedPotions(s);
+  return shownRecipes(s, recipes).find((r) => want.includes(r.gives as WorldPotionId) && roomFor(s, r)) ?? null;
 }

@@ -9,14 +9,14 @@
  */
 import type { Save } from '../core/save';
 import { COLLECT_KINDS, type CollectKind } from '../game/collections';
-import { brewReady, canBrew, finishBrew, haveFor, kindsOfRecipe, putIn, shownRecipes, startBrew, type Brew, type Recipe } from '../game/cauldron';
+import { brewReady, canBrew, finishBrew, haveFor, kindsOfRecipe, putIn, shownRecipes, startBrew, wishedRecipe, type Brew, type Recipe } from '../game/cauldron';
 import { inStash } from '../game/stash';
 import { SUPPLY_LOOK } from './supplies';
 import { findIcon } from './finds';
 import { trainPays } from '../game/trainer';
 import { offerKinds } from '../game/board-finds';
 import { t } from './strings';
-import { recipeOfDay } from '../game/recipe-day';
+import { recipeOfDay, recipeShown } from '../game/recipe-day';
 import { dayKey } from '../game/playtime';
 import './cauldron.css';
 
@@ -68,9 +68,11 @@ export function openCauldron(h: CauldronHooks): void {
   };
   // the recipe of the day: the card closes, the task of reading it opens. In the row of the tabs (drawn below): a card
   // with every world fills the height already, a row of its own would make it scroll
-  const today = h.recipe ? recipeOfDay(h.save, dayKey(new Date())) : null;
+  const dayNow = dayKey(new Date()), today = h.recipe ? recipeOfDay(h.save, dayNow) : null;
   let day: HTMLElement | null = null;
   if (today && h.recipe) {
+    // shown, it stays the recipe of this day: a wish told of later takes its place only the next day (PLAY-48)
+    recipeShown(h.save, today, dayNow); h.persist();
     day = make('button', 'cd-day', t('cauldron_recipe_day'));
     // not `data-recipe`: that names the recipes of the card, and a walk that presses one must never press this
     day.dataset.day = today.id;
@@ -80,6 +82,23 @@ export function openCauldron(h: CauldronHooks): void {
   let brew: Brew | null = null;
   /** Which recipes the list shows (PLAY-41): the plain ones, or the strong ones on their own tab - all of them did not fit. */
   let page: 'plain' | 'strong' = 'plain';
+  /**
+   * A recipe chosen (touched, or the one of a potion she wants as the card opens): the brew starts; finds missing - the
+   * cat sends her to the board for those it offers (their pictures in the caption, those that have an emoji), else says
+   * more finds are needed. Returns the line said, null - none (it can be brewed).
+   */
+  const pick = (r: Recipe): 'cauldron_board' | 'cauldron_more' | null => {
+    brew = startBrew(r); cauldronState.brew = brew; pot.className = 'cd-pot'; pot.textContent = '';
+    if (canBrew(h.save, r)) return null;
+    const board = boardHas(h.save, r);
+    if (board.length) { h.say?.('cauldron_board', [t('cauldron_board'), ...board.map((k) => COLLECT_KINDS[k].icon).filter(Boolean)].join(' ')); return 'cauldron_board'; }
+    h.say?.('cauldron_more');
+    return 'cauldron_more';
+  };
+  // the potion she wants (PLAY-48, src/game/potion-wish.ts: the cat told of its place) - chosen as the card opens, its
+  // button pulsing: the one nearest step; its tab the page shown
+  const wished = wishedRecipe(h.save);
+  if (wished) { page = wished.makes ? 'strong' : 'plain'; cauldronState.page = page; }
 
   const draw = () => {
     list.innerHTML = '';
@@ -119,16 +138,8 @@ export function openCauldron(h: CauldronHooks): void {
       const gives = make('span', 'gives');
       gives.innerHTML = `${SUPPLY_LOOK[r.gives].icon}${r.makes ? `<sup class="x3">×${r.makes}</sup>` : ''}`;
       b.appendChild(gives);
-      b.addEventListener('pointerdown', (e) => {
-        e.preventDefault(); brew = startBrew(r); cauldronState.brew = brew; pot.className = 'cd-pot'; pot.textContent = '';
-        if (!canBrew(h.save, r)) {
-          // a find the board can earn: the cat sends her there, the finds' pictures in the caption (those that have an emoji)
-          const board = boardHas(h.save, r);
-          if (board.length) h.say?.('cauldron_board', [t('cauldron_board'), ...board.map((k) => COLLECT_KINDS[k].icon).filter(Boolean)].join(' '));
-          else h.say?.('cauldron_more');
-        }
-        draw();
-      });
+      if (r === wished && brew?.recipe === r) b.classList.add('wish');
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); pick(r); draw(); });
       grid.appendChild(b);
     }
     stash.innerHTML = '';
@@ -154,8 +165,10 @@ export function openCauldron(h: CauldronHooks): void {
       stash.appendChild(b);
     }
   };
+  // the wished recipe chosen: its finds missing - the cat says where to get them, in place of the greeting
+  const told = wished ? pick(wished) : null;
   draw();
   // a dew drop in the stash (PLAY-41): the cat tells what it stands in for, in place of its greeting
-  h.say?.(inStash(h.save, 'dew') > 0 ? 'cauldron_dew' : 'cauldron_hi');
+  if (!told) h.say?.(inStash(h.save, 'dew') > 0 ? 'cauldron_dew' : 'cauldron_hi');
   close.addEventListener('click', shut);
 }

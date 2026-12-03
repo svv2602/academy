@@ -19,6 +19,7 @@ import type { Game } from './context';
 import { WORLD_POTIONS, shownRecipes } from './cauldron';
 import { WORLD_OF_POTION, type WorldPotionId } from './shop';
 import { left } from './supplies';
+import { placeFlag, wishPlace } from './potion-wish';
 
 export interface PotionPlaceDef {
   /** The world's potion: WORLD_OF_POTION[potion] is the world played. */
@@ -53,8 +54,8 @@ export interface PotionPlace {
   readonly at: THREE.Vector3;
 }
 
-/** The flag of a world's place taken (also its point in src/game/explore.ts). */
-export const placeFlag = (world: string) => `potion_${world}`;
+// The flag of a world's place taken (also its point in src/game/explore.ts) and of its place wished (PLAY-48): ./potion-wish.ts
+export { placeFlag } from './potion-wish';
 
 /** The places of the world played, by world (?debug `__game.potions.place(world)`): the last one made. */
 export const potionPlaces = new Map<string, PotionPlace>();
@@ -91,7 +92,8 @@ export function createPotionPlace(g: Pick<Game, 'save' | 'ws' | 'worldId' | 'her
       if (!around()) return;
       if (!told && !asked && shownRecipes(g.save).some((r) => r.gives === def.potion)) {
         asked = true;
-        g.speech.later('potion_place', 5000, { life: Infinity, still: () => around() && !acting() && !taken(), then: (said) => { told = said; asked = false; } });
+        // said, the place is wished (./potion-wish.ts): the cauldron, its recipe of the day and the board take its potion first
+        g.speech.later('potion_place', 5000, { life: Infinity, still: () => around() && !acting() && !taken(), then: (said) => { told = said; asked = false; if (said) { wishPlace(g.ws, world); g.persist(); } } });
       }
     },
   };

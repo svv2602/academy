@@ -3,7 +3,8 @@
  * пропускать»): finds to choose from and a chalk picture.
  *
  * Finds: the card shows before the start which finds a session may earn (`offerKinds`, BOARD_OFFER kinds) - first
- * those a recipe she sees still lacks, the recipe nearest to done first, then the kinds of the open worlds she has
+ * those a recipe she sees still lacks, the recipe of a potion she wants first (PLAY-48, ./potion-wish.ts), then the
+ * recipe nearest to done, then the kinds of the open worlds she has
  * fewest of (`leastInStash`, src/game/stash.ts); never a special find (PLAY-41); a paid session played to its end lets her take one of them,
  * BOARD_GIVES of it into the stash (`giveFind`). The rare finds (the hub's star dust and gold feather), the garden's
  * fruits and the pieces of pictures are never offered.
@@ -16,8 +17,9 @@
  */
 import type { Save } from '../core/save';
 import { COLLECT_KINDS, isSet, tierOf, type CollectKind } from './collections';
-import { haveFor, kindsOfRecipe, openWorlds, shownRecipes } from './cauldron';
-import { STOCK_MAX, stock } from './shop';
+import { haveFor, kindsOfRecipe, openWorlds, shownRecipes, type Recipe } from './cauldron';
+import { STOCK_MAX, stock, type WorldPotionId } from './shop';
+import { wishedPotions } from './potion-wish';
 import { addToStash, leastInStash } from './stash';
 
 /** How many kinds the card offers. */
@@ -43,12 +45,14 @@ const offerable = (open: ReadonlySet<string>) => (k: CollectKind): boolean => {
  * the recipe with fewest finds missing first, in its order; then the kinds of the open worlds she has fewest of.
  */
 export function offerKinds(s: Pick<Save, 'worlds' | 'stash' | 'supplies'>, n = BOARD_OFFER): CollectKind[] {
-  const ok = offerable(openWorlds(s));
+  const ok = offerable(openWorlds(s)), want = wishedPotions(s);
+  // a potion she wants (PLAY-48, ./potion-wish.ts) goes before the rest: the finds of the step that waits for her
+  const wished = (r: Recipe) => (want.includes(r.gives as WorldPotionId) ? 0 : 1);
   const lacking = shownRecipes(s)
     .filter((r) => stock(s as Save, r.gives) < STOCK_MAX)
-    .map((r, i) => ({ i, short: kindsOfRecipe(r).map((k) => ({ k, miss: (r.need[k] ?? 0) - haveFor(s, r, k) })).filter((x) => x.miss > 0) }))
+    .map((r, i) => ({ i, w: wished(r), short: kindsOfRecipe(r).map((k) => ({ k, miss: (r.need[k] ?? 0) - haveFor(s, r, k) })).filter((x) => x.miss > 0) }))
     .filter((r) => r.short.length > 0)
-    .sort((a, b) => a.short.reduce((t, x) => t + x.miss, 0) - b.short.reduce((t, x) => t + x.miss, 0) || a.i - b.i);
+    .sort((a, b) => a.w - b.w || a.short.reduce((t, x) => t + x.miss, 0) - b.short.reduce((t, x) => t + x.miss, 0) || a.i - b.i);
   const out: CollectKind[] = [];
   for (const r of lacking) for (const { k } of r.short) if (ok(k) && !out.includes(k)) out.push(k);
   if (out.length < n) {

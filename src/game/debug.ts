@@ -4,6 +4,7 @@ import { COLLECT_KINDS, type CollectKind } from './collections';
 import { findPrice } from './findshop';
 import { askBy, askOf, askStage } from './potion-ask';
 import { potionPlaces } from './potion-place';
+import { wishedPotions } from './potion-wish';
 import { clipFor, dropped, inTask, laterLog, musicPlaying, soundHeld, speaking, voiceLog, waitingLines } from '../core/audio';
 import { voiceNow } from '../core/voice';
 import { shardsSettled } from './dialogue';
@@ -357,7 +358,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
         const p = potionPlaces.get(world), potion = Object.entries(WORLD_OF_POTION).find(([, w]) => w === world)?.[0] ?? null;
         // brewable: its recipe shown (every kind of it from a world open) - only then the cat tells of it
         const brewable = shownRecipes(g.save).some((r) => r.gives === potion);
-        return p ? { potion, brewable, taken: p.taken(), acting: p.acting(), near: p.near(), around: p.around(), at: { x: p.at.x, y: p.at.y, z: p.at.z } } : null;
+        // wished: the cat told of the place, its potion first at the cauldron (PLAY-48, src/game/potion-wish.ts)
+        return p ? { potion, brewable, wished: wishedPotions(g.save).some((x) => x === potion), taken: p.taken(), acting: p.acting(), near: p.near(), around: p.around(), at: { x: p.at.x, y: p.at.y, z: p.at.z } } : null;
       },
       /** The ask of `world`'s resident: who asks, the potion, its stage - null, none there. */
       ask: (world: string) => { const a = askOf(world); return a ? { who: a.who, potion: a.potion, hints: a.hint !== false, stage: askStage(g.save, a) } : null; },

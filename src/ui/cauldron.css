@@ -10,6 +10,9 @@
 .cd-recipe { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 4px 10px; border-radius: 16px;
   background: #f6f0fb; font: 700 22px/1.1 var(--font); color: #4a2f7a; text-align: left; }
 .cd-recipe.sel { background: #ffe9b8; box-shadow: 0 0 0 3px #ffcf3a; }
+/* the recipe of a potion she wants (PLAY-48): chosen as the card opens, its ring breathing - a shadow, no box moves */
+.cd-recipe.sel.wish { animation: cdwish 1.4s ease-in-out infinite; }
+@keyframes cdwish { 50% { box-shadow: 0 0 0 6px #ffcf3a, 0 0 14px 4px #ffe066; } }
 .cd-recipe .need { display: inline-flex; flex-direction: column; align-items: center; }
 .cd-recipe .dots { display: flex; gap: 2px; }
 .cd-recipe .dots i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid #7fc96a; box-sizing: border-box; }
