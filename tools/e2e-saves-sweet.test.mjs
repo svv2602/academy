@@ -9,7 +9,7 @@ import { FRIENDS, RUBIES } from '../src/worlds/sweet/index';
 import { ROOM_TOLD } from '../src/worlds/sweet/room';
 import { SWEET_SECRETS } from '../src/worlds/sweet/secrets';
 import { SWEET_STORIES } from '../src/worlds/sweet/story';
-import { SWEET_CHAINS, SWEET_DONE_FLAGS, WORLD_DONE } from './e2e-saves.mjs';
+import { SWEET_CHAINS, SWEET_DONE_FLAGS, SWEET_PET, WORLD_DONE } from './e2e-saves.mjs';
 
 // the root of the repository (happy-dom gives import.meta.url no file scheme)
 const root = resolve(__dirname, '..');
@@ -39,6 +39,11 @@ describe('tools/e2e-saves.mjs: the Sweet Land done (WORLD_DONE.sweet)', () => {
     const sweet = WORLD_DONE.sweet().worlds.sweet;
     expect(sweet.final).toBe(true);
     expect(sweet.quests).toEqual(SWEET_CHAINS);
+  });
+
+  it('has the world\'s pet found (the item "pet" of its description is done)', () => {
+    expect(readFileSync(join(root, 'src/worlds/sweet/index.ts'), 'utf8')).toContain(`pet: { species: '${SWEET_PET}'`);
+    expect(WORLD_DONE.sweet().pets).toContain(SWEET_PET);
   });
 
   it('has every mark of the Sweet Land done: the rubies and their hints, the tour, both cut-scenes, the six secrets, the room told and heard of', () => {

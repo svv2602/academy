@@ -287,6 +287,8 @@ export const SEA_SAVES = {
   },
 };
 
+/** The Sweet Land's pet, found once the world is done (src/worlds/sweet/index.ts `pet.species`; the unit test compares). */
+export const SWEET_PET = 'zheleyka';
 /** The Sweet Land's steps of each chain (src/worlds/sweet/index.ts FRIENDS; the unit test compares). */
 export const SWEET_CHAINS = { pastila: 3, imbir: 4, tyanuchka: 3, kakao: 4, polosatik: 3 };
 /**
@@ -300,7 +302,7 @@ export const SWEET_DONE_FLAGS = [
 
 /**
  * A world of the registry done, as the part "episodes" of tools/worlds.mjs starts it (tools/shot.mjs E2E_WORLD_ONLY):
- * the shop's save (the first world done) with that world done too - its chains, its finale, every mark -, so that what
+ * the shop's save (the first world done) with that world done too - its chains, its finale, every mark, its pet found -, so that what
  * comes after its chains (the episodes of the world, PLAY-46 and on) is due at once, nothing before it. `mute` - the
  * voice volume 0 (a walkthrough without the voice). The 20 stars of a world's walkthrough on top.
  */
@@ -310,6 +312,7 @@ export const WORLD_DONE = {
     s.stars += 20;
     if (mute) s.vol.voice = 0;
     s.worlds.sweet = { quests: { ...SWEET_CHAINS }, final: true, starsTaken: [], flags: Object.fromEntries(SWEET_DONE_FLAGS.map((f) => [f, true])), pos: null };
+    s.pets = [...new Set([...(s.pets ?? []), SWEET_PET])];
     return s;
   },
 };
