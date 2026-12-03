@@ -516,6 +516,16 @@ describe('version 4 moves to version 5: read and write keep what this code does 
     expect(storage.data.get('amw-save-damaged')).toBe('{"v":5,"pip":');
   });
 
+  it('the marks of a world (PLAY-46) are an optional field: kept through a load and a store, an unknown one too', () => {
+    const s0 = defaultSave();
+    worldState(s0, 'sweet').marks = { sign: { v: 'star', day: '2026-12-03', told: true }, later: { v: 'x', day: '2027-01-01' } };
+    storeSave(s0);
+    const s1 = loadSave();
+    expect(s1.v).toBe(SAVE_VERSION);
+    expect(s1.worlds.sweet.marks).toEqual({ sign: { v: 'star', day: '2026-12-03', told: true }, later: { v: 'x', day: '2027-01-01' } });
+    expect(defaultWorld().marks).toBeUndefined();
+  });
+
   it('a field unknown on top, in worlds.fairy, in another world and in skills.add is written back', () => {
     storage.setItem(KEY, JSON.stringify(v4WithUnknowns()));
     const s = loadSave();

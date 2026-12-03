@@ -62,6 +62,14 @@ export interface WorldState {
   tasks?: Record<string, number[]>;
   /** The day (dayKey) the last find of the day was taken (the hub's feathers, src/worlds/hub/feathers.ts): absent until then. */
   day?: string;
+  /**
+   * What she changed in this world and it keeps (PLAY-46, src/game/marks.ts): by the thing's own name in the world -
+   * no world in the key, the world is the part of the save it lies in (`sign` of the Sweet Land, a flower bed of the
+   * first world...) -, what it is now (`v`), the day it became so (`day`, dayKey) and whether its resident has remarked
+   * it since (`told`). The book's page of what changed in the worlds reads it in every world. An optional field, no new
+   * version: absent until the first; mended where read (a damaged entry is skipped, unknown ones are kept).
+   */
+  marks?: Record<string, { v: string; day: string; told?: true }>;
 }
 export interface Save {
   v: number;                    // SAVE_VERSION; a save of a later version keeps its number (it is never lowered)
