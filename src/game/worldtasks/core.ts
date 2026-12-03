@@ -89,8 +89,8 @@ export interface WorldTaskShow {
   half?(): number;
   /**
    * The deliberate wrong moves the walkthrough makes in its step "wrong" (tools/world-pass.mjs), each after the course
-   * of the one before: the card of a kind asks for them - the scales of WORLD-22 for three, so every rung of the hint is
-   * seen. Absent: one.
+   * of the one before: three, so every rung of the hint is seen (LEARN-10: three mistakes in every kind of task). A kind
+   * that asks for fewer says why beside its number (src/game/worldtasks/mistakes.test.ts holds the list). Absent: three.
    */
   readonly mistakes?: number;
   /** The close button: the task ends unsolved and leaves nothing in the scene; the save is not changed. */
@@ -204,8 +204,8 @@ export function worldTaskDoor(g: object) {
     wrong: () => cur()?.wrong() ?? false,
     /** Right moves up to the middle of a kind that keeps one (WorldTaskShow.half): how many; 0 - none open, or no middle. */
     half: () => cur()?.half?.() ?? 0,
-    /** The wrong moves the walkthrough makes on the open task (WorldTaskShow.mistakes); 1 when it does not say, 0 - none open. */
-    get mistakes() { const s = cur(); return s ? s.mistakes ?? 1 : 0; },
+    /** The wrong moves the walkthrough makes on the open task (WorldTaskShow.mistakes); 3 when it does not say, 0 - none open. */
+    get mistakes() { const s = cur(); return s ? s.mistakes ?? 3 : 0; },
     /** The close button; false when none is open. */
     close: () => { const s = cur(); if (!s) return false; s.close(); return true; },
     /** Where the open task stands; null - none is open. */

@@ -24,9 +24,9 @@
 //      of the world itself is solved the same way, the card of a part is pictured and closed, what plays is waited for
 //      by its `active`. A task played in the world (PLAY-01) on a step the chain names in `inWorld` is played through
 //      the debug door of the task (__game.worldTask, src/game/worldtasks/core.ts), whatever its kind, in the steps of
-//      WORLD_TASK_STEPS: a) it is open, waiting, with no mistake and no hint (a card there instead fails); b) one wrong
-//      move - counted, "try again" and the hint said by their clips, back to waiting on rung 1 (as many wrong moves as
-//      the kind asks for, `mistakes` of the door - the scales of WORLD-22 three, each on its rung); a kind that keeps its
+//      WORLD_TASK_STEPS: a) it is open, waiting, with no mistake and no hint (a card there instead fails); b) three wrong
+//      moves (LEARN-10), each counted, "try again" and the hint said by their clips, back to waiting on its rung (1, 2, 3;
+//      fewer only for a kind whose `mistakes` of the door says so, with its reason in the code); a kind that keeps its
 //      middle (the gingerbread house, WORLD-21) is then played to about its half (`half` of the door) - those right
 //      moves are its middle, kept in the save at once; c) closed - nothing more is recorded (the world's part of the
 //      save in memory and stored, the stars, the skills: as at its opening, or as its middle left them), the heroine
@@ -994,8 +994,8 @@ export async function playWorld(h, o = {}) {
         if (SEEN_WHOLE.includes(worldId)) bad('a) open, seen whole', blocked);
         await shot(`world-task-${first.kind}`);
       } else if (st === 'wrong') {
-        // as many wrong moves as the kind asks for (the scales of WORLD-22: three), each after the course of the one before
-        mistakes = Math.max(1, await g(() => window.__game.worldTask.mistakes ?? 1));
+        // as many wrong moves as the kind asks for - three unless it says why fewer (LEARN-10), each after the course of the one before
+        mistakes = Math.max(1, await g(() => window.__game.worldTask.mistakes ?? 3));
         for (let n = 1; n <= mistakes; n++) {
           const v0 = await g(() => ({ starts: { ...(window.__starts ?? {}) }, synth: window.__game.voice.synth.length }));
           if (!(await g(() => window.__game.worldTask.wrong()))) fail(`world task: ${mode} ${name}: b) no wrong move ${n === 1 ? '' : `${n} `}can be made through the door`);

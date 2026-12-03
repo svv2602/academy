@@ -586,7 +586,7 @@ function standIn(o = {}) {
     /** The debug door of the task in the world (src/game/worldtasks/core.ts): its calls are logged in `log.door`. */
     worldTask: {
       get state() { return wt && { kind: wt.kind, phase: wt.phase, wrongs: wt.wrongs, moves: wt.progress.length, rung: wt.rung, progress: [...wt.progress] }; },
-      /** The wrong moves the kind asks the walkthrough for (`d.mistakes`, the scales of WORLD-22); absent - the door says none. */
+      /** The wrong moves the kind asks the walkthrough for (`d.mistakes`); absent - the door says none, and the pass makes three (LEARN-10). */
       get mistakes() { return wt?.d.mistakes; },
       /** A kind that keeps its middle (`d.middle`): one right move, kept in the world's part at once (unless the fault says otherwise). */
       half() {
@@ -834,8 +834,8 @@ describe('the pass of a world by its description, on a stand-in page (ARCH-16)',
     const r = await pass({ defs: hare() }, { need: 'one', out: join(dir, 'pass.json') });
     expect(r.thrown).toBeNull();
     expect(r.errors).toEqual([]);
-    expect(r.log.door).toEqual(['wrong', 'close', 'solve']);
-    expect(r.printed).toContain('world task: hare step 1 "tally": open, wrong, close, again, solve - opened waiting, a wrong move on rung 1 with its clips, closed with nothing recorded and the heroine walking, opened anew, solved and recorded');
+    expect(r.log.door).toEqual(['wrong', 'wrong', 'wrong', 'close', 'solve']);
+    expect(r.printed).toContain('world task: hare step 1 "tally": open, wrong, close, again, solve - opened waiting, 3 wrong moves on their rungs with their clips, closed with nothing recorded and the heroine walking, opened anew, solved and recorded');
     expect(r.printed).toContain('tasks in the world: hare 0 of the declared hare 0');
     expect(r.printed.filter((l) => l.startsWith('chain done: hare')).map((l) => l.replace(/, \d+s/, ''))).toEqual(['chain done: hare (1 steps), counter 2/2, stars 13 -> 16']);
     // its action pressed twice (opened, then opened anew), pictured open and on its first rung
@@ -899,8 +899,8 @@ describe('the pass of a world by its description, on a stand-in page (ARCH-16)',
     const r = await pass({ defs: hare({ middle: true, noSkill: [0] }) }, { need: 'one', out: join(dir, 'pass.json') });
     expect(r.thrown).toBeNull();
     expect(r.errors).toEqual([]);
-    expect(r.log.door).toEqual(['wrong', 'half', 'close', 'solve']);
-    expect(r.printed).toContain('world task: hare step 1 "tally": open, wrong, half, close, again, solve - opened waiting, a wrong move on rung 1 with its clips, 1 right move(s) kept as its middle, closed with nothing recorded and the heroine walking, opened anew in its middle, solved and recorded in no skill');
+    expect(r.log.door).toEqual(['wrong', 'wrong', 'wrong', 'half', 'close', 'solve']);
+    expect(r.printed).toContain('world task: hare step 1 "tally": open, wrong, half, close, again, solve - opened waiting, 3 wrong moves on their rungs with their clips, 1 right move(s) kept as its middle, closed with nothing recorded and the heroine walking, opened anew in its middle, solved and recorded in no skill');
     expect(r.printed).toContain('world task: tally: opened anew in its middle [0]');
     expect(r.log.shots).toEqual(expect.arrayContaining(['world-task-tally', 'world-task-tally-hint1', 'world-task-tally-half', 'world-task-tally-done']));
   });

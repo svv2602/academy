@@ -212,7 +212,7 @@ export function showWindsInWorld(scene: THREE.Scene, spec: WindsSpec, at: WindsP
   void fx; void fz;
 
   return {
-    kind: 'winds', done: core.done, center, facing: at.facing, mistakes: 1, ship,
+    kind: 'winds', done: core.done, center, facing: at.facing, ship,
     get arrows() { return arrows; },
     extent: { side: (n * CELL) / 2 + 0.3, depth: (n * CELL) / 2 + 0.8 },
     turn, go,

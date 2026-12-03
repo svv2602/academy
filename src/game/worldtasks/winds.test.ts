@@ -53,7 +53,7 @@ describe('the route of the winds in the world', () => {
   it('a tap turns an arrow round its headings; a launch that bumps sails back, the arrows staying; two of them light the next right arrow', async () => {
     const spec = generateWinds(3, createRng('winds-show')), { hooks, heard } = listen();
     const w = showWindsInWorld(new THREE.Scene(), spec, AT, hooks, { reach: 60, scope: createWorldScope(new THREE.Scene()) });
-    expect(w.mistakes).toBe(1);
+    expect(w.mistakes).toBeUndefined();
     const c = spec.solution[0].cell;
     w.turn(c); expect(w.arrows.get(cellKey(c))).toBe(0);
     w.turn(c); w.turn(c); w.turn(c); expect(w.arrows.get(cellKey(c))).toBe(3);
