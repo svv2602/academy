@@ -29,7 +29,7 @@ export const BED_R = [2.7, 3.2] as const;
 /** rad: the side of the gazebo left free, round the west (where she comes in), on either side of it. */
 export const BED_GAP = Math.PI / 3;
 /** m: how tall a flower stands, its head included - well under the crystal over the gazebo's middle (1.7 m). */
-export const FLOWER_H = 0.42;
+export const FLOWER_H = 0.62;
 /** s of game time the flock takes from the patch to the bed; a flower opens over this many once its butterfly is there. */
 export const FLIGHT_S = 6, OPEN_S = 0.8;
 /** The colours of the flowers, the task's butterflies' (./butterflies-task.ts), the k-th flower the k-th butterfly's. */
@@ -67,11 +67,12 @@ function flowerGeometries(): { stem: THREE.BufferGeometry; head: THREE.BufferGeo
     return g;
   };
   const stemH = FLOWER_H - 0.06;
-  const stem = paint(new THREE.CylinderGeometry(0.012, 0.016, stemH, 5).translate(0, stemH / 2, 0), '#4fa83a');
-  const leaf = paint(new THREE.SphereGeometry(0.05, 6, 4).scale(1, 0.25, 0.5).rotateZ(-0.5).translate(0.045, stemH * 0.4, 0), '#62bf48');
-  const middle = paint(new THREE.SphereGeometry(0.035, 8, 5).scale(1, 0.6, 1).translate(0, stemH + 0.012, 0), '#ffd84a');
-  const petals = Array.from({ length: 6 }, (_, i) => paint(new THREE.SphereGeometry(0.04, 6, 4).scale(1.2, 0.3, 0.6)
-    .translate(0.06, 0, 0).rotateY((i / 6) * Math.PI * 2).translate(0, stemH, 0), '#ffffff'));
+  // a flower seen from the path a few metres off: a head as wide as a hand (0.3 m), tilted toward the viewer a little
+  const stem = paint(new THREE.CylinderGeometry(0.02, 0.028, stemH, 5).translate(0, stemH / 2, 0), '#4fa83a');
+  const leaf = paint(new THREE.SphereGeometry(0.09, 6, 4).scale(1, 0.25, 0.45).rotateZ(-0.5).translate(0.08, stemH * 0.4, 0), '#62bf48');
+  const middle = paint(new THREE.SphereGeometry(0.055, 8, 5).scale(1, 0.6, 1).translate(0, stemH + 0.02, 0), '#ffd84a');
+  const petals = Array.from({ length: 6 }, (_, i) => paint(new THREE.SphereGeometry(0.07, 6, 4).scale(1.25, 0.3, 0.65)
+    .translate(0.1, 0, 0).rotateY((i / 6) * Math.PI * 2).rotateX(-0.35).translate(0, stemH, 0), '#ffffff'));
   const merged = (list: THREE.BufferGeometry[]) => { const g = mergeGeometries(list, false)!; list.forEach((x) => x.dispose()); return g; };
   // the middle is no petal: kept apart from the tint by being yellow in its own colour (the tint multiplies it toward the
   // petal colour - a warm middle in every flower)
