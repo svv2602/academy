@@ -71,7 +71,13 @@ export function drawingCanvas(w = DRAWING_W, h = DRAWING_H): HTMLCanvasElement {
 /** What the walkthrough reads (?debug): whether the drawing is shown, and how many times it was opened. */
 export const drawingView = { open: false, opened: 0 };
 
-/** Shows the drawing large over everything (the book too); a tap anywhere closes it, then `closed`. */
+/**
+ * Shows the drawing large over everything (the book too); a tap anywhere closes it, then `closed`. Only a tap begun on it:
+ * the drawing in the world opens on the game's frame after the lifting of a finger, and the click of that same tap comes
+ * after it - on a slow phone a frame later, onto the drawing just shown, which closed it at once (the gate of c0c27e30,
+ * CI 47268263001: opened once, the cat's word said, shown no more). A click with no press on the drawing since it was
+ * shown is that tap's, not one on it.
+ */
 export function showDrawing(closed: () => void = () => {}): void {
   let root = document.getElementById('drawingView');
   if (!root) { root = document.createElement('div'); root.id = 'drawingView'; document.body.appendChild(root); }
@@ -85,10 +91,15 @@ export function showDrawing(closed: () => void = () => {}): void {
   root.appendChild(frame);
   drawingView.open = true; drawingView.opened++;
   coverBubble('drawing', true);
+  const off = new AbortController();
+  let pressed = false;
+  root.addEventListener('pointerdown', () => { pressed = true; }, { signal: off.signal });
   root.addEventListener('click', () => {
+    if (!pressed) return;
+    off.abort();
     root!.className = 'hidden'; root!.innerHTML = '';
     drawingView.open = false;
     coverBubble('drawing', false);
     closed();
-  }, { once: true });
+  }, { signal: off.signal });
 }

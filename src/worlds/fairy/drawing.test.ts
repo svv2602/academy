@@ -93,7 +93,9 @@ describe('the places of the drawing of the fairies', () => {
 });
 
 describe('the drawing of the fairies', () => {
-  afterEach(() => { document.getElementById('drawingView')?.click(); vi.useRealTimers(); });
+  /** A tap on the drawing shown large: a press on it, then its click (./../../ui/drawing-view.ts closes on a tap begun on it). */
+  const closeView = () => { const v = document.getElementById('drawingView'); v?.dispatchEvent(new Event('pointerdown')); v?.click(); };
+  afterEach(() => { closeView(); vi.useRealTimers(); });
 
   function world(mark?: string) {
     const scene = new THREE.Scene(), ws = defaultWorld(), hero = new THREE.Object3D();
@@ -130,12 +132,12 @@ describe('the drawing of the fairies', () => {
     expect(drawingView.open).toBe(true);
     expect(t.lines).toEqual([]);
     // a tap on the drawing shown large closes it: then the cat's word, once
-    document.getElementById('drawingView')!.click();
+    closeView();
     expect(drawingView.open).toBe(false);
     expect(t.lines).toEqual(['drawing_find']);
     expect(markOf(t.ws, DRAWING_MARK)?.told).toBe(true);
     t.d.tap(t.on(t.d.debug.spots.drawing));
-    document.getElementById('drawingView')!.click();
+    closeView();
     expect(t.lines).toEqual(['drawing_find']);
     expect(markOf(t.ws, DRAWING_MARK)?.v).toBe('found');
   });
