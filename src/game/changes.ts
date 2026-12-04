@@ -53,8 +53,8 @@ export const CHANGES: readonly ChangeRow[] = [
   // the drawing of the fairies found behind the waterfall, then its tree in the valley (PLAY-50, src/worlds/fairy/drawing.ts):
   // a tap on the tile opens the drawing, to look at it on the way
   { world: 'fairy', key: 'drawing', looks: { found: { icon: '🖼️', caption: 'chg_drawing_found', view: 'drawing' }, tree: { icon: '🌳', caption: 'chg_drawing_tree', view: 'drawing' } } },
-  // the fox's hiding place at that tree (PLAY-55, src/worlds/fairy/fox-cache.ts): where she found the ribbon last
-  { world: 'fairy', key: 'fox_cache', looks: { mushrooms: { icon: '🎀', caption: 'chg_fox_cache_mushrooms' }, hollow: { icon: '🎀', caption: 'chg_fox_cache_hollow' } } },
+  // the hiding place at that tree (PLAY-55, the first world's own module): where the ribbon was found last
+  { world: 'fairy', key: 'ribbon', looks: { mushrooms: { icon: '🎀', caption: 'chg_ribbon_mushrooms' }, hollow: { icon: '🎀', caption: 'chg_ribbon_hollow' } } },
   // Zheleyka's dance on the cookie tiles by Imbir's house (PLAY-53, src/worlds/sweet/dance.ts): its value the order, «2-3-1»
   { world: 'sweet', key: 'dance', looks: Object.fromEntries(['1-2-3', '1-3-2', '2-1-3', '2-3-1', '3-1-2', '3-2-1'].map((v) => [v, { icon: '🧸', caption: 'chg_dance' }])) },
   // hide-and-seek with Imbir, found once at least (PLAY-52, src/worlds/sweet/hide-play.ts)

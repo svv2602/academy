@@ -22,9 +22,9 @@ export const dailyState: { day: string | null } = { day: null };
 export const dailyDay = (now = Date.now()): string => dailyState.day ?? dayKey(new Date(now));
 
 /**
- * Where the find of the day of a world lies for that day instead of its place, until the page is left: the fairies'
- * wonder of the fox's hiding place (PLAY-55, src/worlds/fairy/fox-cache.ts) moves today's find, if it is still to be
- * taken, behind the branches the fox parts - the same find, no other. Null - at its place.
+ * Where the find of the day of a world lies for that day instead of its place, until the page is left: a world's wonder
+ * (PLAY-55, the hiding place at the tree of the first world's drawing) moves today's find, if it is still to be taken,
+ * behind the branches parted there - the same find, no other. Null - at its place.
  */
 export const dailyShift: { at: { world: string; day: string; x: number; z: number } | null } = { at: null };
 
