@@ -70,9 +70,13 @@ const PITCH = 1.0;        // m between two gears on the axle
 const UPRIGHT_HALF = 2.0;
 const GAP = 1.35;         // m between two choices in their row
 const FRONT = 1.6;        // m from what is shown to the row of choices, toward the child
-/** m the camera looks over the middle of the hands' show (./core.ts lookUp): the face's top under the cat's bubble on a
- *  computer (2026-12-04: the bubble lay over it, 94 px down, the top at 15 px of 720); on a phone upright the tiles stay 48 px. */
+/** m the camera looks over the middle of the hands' show (./core.ts lookUp), with the face low and small enough
+ *  (FACE_Y, FACE_R): the face's top under the cat's bubble (2026-12-04: the bubble lay over it - 94 px down on a computer,
+ *  the top at 15 px of 720; 110 px down on a phone held sideways, the top at 73 px of 390 with the camera alone raised);
+ *  looked higher still, the tiles on a phone upright fall under 48 px (./frames.test.ts). */
 const HANDS_LOOK_UP = 0.6;
+/** m: the middle of the face over the clock's place, and its radius. */
+const FACE_Y = 0.95, FACE_R = 0.75;
 const HOP = 0.5;          // s of game time a choice takes to its place
 const LABEL = 0.75;       // m: the size of a number tile's number
 const TAP_UP = 0.3;       // m over a choice's middle where a tap on it is measured from
@@ -238,7 +242,7 @@ export function showHandsInWorld(scene: THREE.Scene, spec: AddSpec, at: ClockPla
     return s;
   };
   // the face: a white disc with a golden rim, twenty marks round it (the sums go up to 18), the hand from its middle
-  const faceY = at.y + 1.3, R = 1.0;
+  const faceY = at.y + FACE_Y, R = FACE_R;
   const face = new THREE.Group();
   face.position.set(at.x, faceY, at.z); face.rotation.y = yaw + Math.PI;
   face.add(new THREE.Mesh(new THREE.CircleGeometry(R, 32), new THREE.MeshStandardMaterial({ color: '#fffaf0', roughness: 0.8 })));
