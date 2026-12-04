@@ -2665,6 +2665,7 @@ try {
         const knockOn = async (i, picture) => {
           const at = stands[i];
           await g(([x, z, top]) => { __game.teleport(x, z); __game.cam.yaw = Math.atan2(-(top[0] - x), -(top[2] - z)); }, [at.x, at.z, at.top]);
+          await gameSeconds(0.2);   // the button of the stone before has the same words: a frame of the new place first
           // the button of the place she came from may still show for a frame (the easel by the bed): its words are waited for
           if (!(await gameUntil(([k, l]) => __game.stones.state().near === k && !document.getElementById('btnAct').classList.contains('hidden')
             && document.getElementById('btnAct').textContent === l, [i, label], 10))) {

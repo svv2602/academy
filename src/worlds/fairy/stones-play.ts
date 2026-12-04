@@ -88,24 +88,28 @@ export function createStones(g: Game, scope: WorldScope) {
     sing(i);
   };
   const hero = g.hero.root.position;
-  const spot: Spot = {
-    pos: new THREE.Vector3(GLADE.x, g.groundY(GLADE.x, GLADE.z), GLADE.z), r: 0, label: 'fairy_stone_knock',
-    on: () => stoneInReach(hero.x, hero.z) >= 0,
-    run: () => onKnock(stoneInReach(hero.x, hero.z)),
-  };
-  // the button's reach is the nearest stone's (./stones.ts stoneInReach): the spot stands at that stone, its reach KNOCK_R
+  // the button's reach is the nearest stone's (./stones.ts stoneInReach): the spot stands at that stone, its reach KNOCK_R.
+  // Moved where she is as the button is weighed (`on` is asked before the reach, src/game/player.ts spotInReach): the
+  // frame's button comes before the world's update, and a spot left at the stone she came from would drop a knock at the
+  // next one in the first frame there
+  const pos = new THREE.Vector3(STONES[0].x, g.groundY(GLADE.x, GLADE.z), STONES[0].z);
   const follow = () => {
     const i = stoneInReach(hero.x, hero.z);
     const s = STONES[i < 0 ? 0 : i];
-    spot.pos.set(s.x, spot.pos.y, s.z);
+    pos.set(s.x, pos.y, s.z);
     spot.r = i < 0 ? 0 : KNOCK_R;
+    return i;
+  };
+  const spot: Spot = {
+    pos, r: 0, label: 'fairy_stone_knock',
+    on: () => follow() >= 0,
+    run: () => onKnock(stoneInReach(hero.x, hero.z)),
   };
   follow();
 
   return {
     spots: [spot] as Spot[],
     update(dt: number) {
-      follow();
       mesh.visible = Math.hypot(hero.x - GLADE.x, hero.z - GLADE.z) < SHOW_R;
       const r = step(visit, dt);
       visit = r.v;
