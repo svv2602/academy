@@ -4913,6 +4913,7 @@ try {
         await g(([s, t]) => { __game.teleport(s[0], s[1]); __game.cam.yaw = Math.atan2(-(t[0] - s[0]), -(t[1] - s[1])); }, [[P.fox.x - P.dir.x * 2.5, P.fox.z - P.dir.z * 2.5], [P.fox.x, P.fox.z]]);
         await until(() => !!document.querySelector('#foxCacheChoice'), null, 'the card of the hiding place did not come by the tree', 20);
         const asked = await state();
+        if (asked.withdrawn?.n) console.log(`the fox's hiding place: her card was taken away ${asked.withdrawn.n} time(s) before it stayed, last as ${asked.withdrawn.why}`);
         if (asked.phase !== 'ask' || Math.hypot(asked.fox.x - P.fox.x, asked.fox.z - P.fox.z) > 0.1) fail(`the fox is not at the tree to ask: ${JSON.stringify(asked)}`);
         await until(() => __game.line === 'fox_cache_ask' || (window.__starts && Object.keys(window.__starts).some((k) => k.includes('fox_cache_ask'))), null, 'the fox did not ask', 10);
         await shot('fox-cache-card');
