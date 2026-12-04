@@ -6801,7 +6801,43 @@ try {
       }
       // ---- the cut-scenes (WORLD-13): the book has a button for every scene seen, none for the others; it shows it again ----
       if (has('story')) {
-        if (!(await visible('#book'))) { await tapOn('#btnBook').catch((e) => storyFail(`the book cannot be opened: ${why(e)}`)); await calm(); }
+        // The book's button, pressed only once it is ready by the game's clock: shown, enabled, the topmost element at its
+        // middle and in the same place for two reads. Its bare click timed out twice in desktop-tall right after the block
+        // "pet" (2026-12-04: 5bcdd365 and the release of 671874dc, «waiting for element to be visible, enabled and
+        // stable»), with nothing in the log of why: now the wait says which of these it was, and what the page and the
+        // game were doing - whether the page is shown and draws, what covers the button, what plays on it or its parents.
+        const bookButton = () => g(() => {
+          const e = document.getElementById('btnBook');
+          if (!e) return { ready: false, why: 'no #btnBook' };
+          const r = e.getBoundingClientRect(), box = [r.x, r.y, r.width, r.height].map((v) => Math.round(v));
+          const gone = []; for (let x = e; x; x = x.parentElement) {
+            const cs = getComputedStyle(x);
+            if (x.classList.contains('hidden') || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) gone.push(`${x.id || x.tagName.toLowerCase()} (${x.classList.contains('hidden') ? 'hidden' : cs.display === 'none' ? 'display none' : cs.visibility === 'hidden' ? 'visibility hidden' : 'opacity 0'})`);
+          }
+          const top = r.width && r.height ? document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) : null;
+          const name = (x) => (x ? `${x.tagName.toLowerCase()}${x.id ? '#' + x.id : ''}${x.classList.length ? '.' + [...x.classList].join('.') : ''}` : 'nothing');
+          const playing = document.getAnimations().filter((a) => a.effect?.target instanceof Element && a.effect.target.contains(e) && a.playState === 'running')
+            .map((a) => `${a.animationName ?? a.transitionProperty ?? 'animation'} on ${name(a.effect.target)} (${Math.round(a.currentTime ?? 0)} of ${a.effect.getComputedTiming().endTime} ms)`);
+          const was = window.__bookBox; window.__bookBox = box.join();
+          const still = was === window.__bookBox;
+          const why = !box[2] || !box[3] ? 'no box' : gone.length ? `not shown: ${gone.join(', ')}` : e.disabled ? 'disabled' : !(top && e.contains(top)) ? `covered by ${name(top)}` : !still ? `moving (${was} -> ${box.join()})` : '';
+          const shown = (id) => { const x = document.getElementById(id); return !!x && !x.classList.contains('hidden'); };
+          return { ready: !why, why, box, playing, page: document.visibilityState, focus: document.hasFocus(), time: +__game.time.toFixed(2),
+            paused: __game.paused, busy: __game.busy, story: !!__game.story?.active, cards: ['start', 'fanfare', 'task', 'book', 'shop', 'trade', 'notice', 'reload'].filter(shown) };
+        });
+        const openBook = async () => {
+          await g(() => { window.__bookBox = null; });
+          if (!(await gameUntil(() => {
+            const e = document.getElementById('btnBook'); if (!e) return false;
+            const r = e.getBoundingClientRect(), box = [r.x, r.y, r.width, r.height].map((v) => Math.round(v)).join(), was = window.__bookBox;
+            window.__bookBox = box;
+            const top = r.width && r.height ? document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) : null;
+            return was === box && !!top && e.contains(top) && !e.disabled && !e.closest('.hidden') && getComputedStyle(e).visibility !== 'hidden';
+          }, null, 20))) storyFail(`the book cannot be opened: its button is not ready in 20 s of game time: ${JSON.stringify(await bookButton())}`);
+          const before = await bookButton();
+          await tapOn('#btnBook').catch(async (e) => storyFail(`the book cannot be opened: ${why(e)}; the button before the tap: ${JSON.stringify(before)}; after: ${JSON.stringify(await bookButton())}`));
+        };
+        if (!(await visible('#book'))) { await openBook(); await calm(); }
         const b = await g(() => ({ buttons: [...document.querySelectorAll('#book .story-again')].map((e) => e.dataset.story),
           seen: __game.story.stories.map((s) => s.id).filter((id) => __game.save.worlds.fairy.flags?.[id] === true), flags: JSON.stringify(__game.save.worlds.fairy.flags) }));
         if (JSON.stringify(b.buttons) !== JSON.stringify(b.seen)) storyFail(`the book offers ${b.buttons.join(', ') || 'no scene'}, the save has seen ${b.seen.join(', ') || 'none'}`);
