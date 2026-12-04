@@ -24,7 +24,7 @@ export type Slot = keyof Gear;
 /** The world whose artifact is the Crystal of Light. */
 const FIRST_WORLD = 'fairy';
 /** What opens a thing that is not sold: the Crystal of Light restored (the end of the first world), an achievement. */
-export type Reward = 'crystal' | 'three_secrets' | 'trade' | 'niche';
+export type Reward = 'crystal' | 'three_secrets' | 'trade' | 'niche' | 'fireflies';
 
 export interface Item {
   id: string;
@@ -64,6 +64,8 @@ export const CATALOG: readonly Item[] = [
   { id: 'wand_cloudpeach', slot: 'wand', reward: 'trade' },
   // what lies in the niche by the waterfall of the fairies (PLAY-56, src/worlds/fairy/niche.ts): hers once it is opened
   { id: 'key_clip', slot: 'head', reward: 'niche' },
+  // the gift of the fireflies at the tree of the drawing (PLAY-57, src/worlds/fairy/firefly.ts): hers once given
+  { id: 'wand_firefly', slot: 'wand', reward: 'fireflies' },
   { id: 'wings_petals', slot: 'wings', free: true },
   // The things of the four looks (PLAY-06, decision 3 of 2026-11-15): simple versions, free, never sold; the full ones
   // (the crown, the hat with stars, the star and crystal wands) stay in the shop and the rewards.
@@ -295,7 +297,7 @@ export type ItemState =
   | { kind: 'silhouette'; reward: Reward };
 
 /** The rewards the game can give now; the others wait for their part of the game. */
-const REACHABLE: readonly Reward[] = ['crystal', 'trade', 'niche'];
+const REACHABLE: readonly Reward[] = ['crystal', 'trade', 'niche', 'fireflies'];
 
 export function itemState(s: Save, id: string): ItemState | undefined {
   const it = item(id);

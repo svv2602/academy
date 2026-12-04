@@ -57,6 +57,8 @@ export const CHANGES: readonly ChangeRow[] = [
   { world: 'fairy', key: 'ribbon', looks: { mushrooms: { icon: '🎀', caption: 'chg_ribbon_mushrooms' }, hollow: { icon: '🎀', caption: 'chg_ribbon_hollow' } } },
   // the niche by the waterfall (PLAY-56, the first world's own module): the halves of the little key, then the niche open
   { world: 'fairy', key: 'niche', looks: { half1: { icon: '🗝️', caption: 'chg_niche_half' }, half2: { icon: '🗝️', caption: 'chg_niche_half' }, both: { icon: '🗝️', caption: 'chg_niche_both' }, open: { icon: '🗝️', caption: 'chg_niche_open' } } },
+  // the wand of the fireflies (PLAY-57, the first world's own module): given at the tree of the drawing, then all three hidden signs shown
+  { world: 'fairy', key: 'firefly', looks: { got: { icon: '💫', caption: 'chg_firefly_got' }, all: { icon: '💫', caption: 'chg_firefly_all' } } },
   // Zheleyka's dance on the cookie tiles by Imbir's house (PLAY-53, src/worlds/sweet/dance.ts): its value the order, «2-3-1»
   { world: 'sweet', key: 'dance', looks: Object.fromEntries(['1-2-3', '1-3-2', '2-1-3', '2-3-1', '3-1-2', '3-2-1'].map((v) => [v, { icon: '🧸', caption: 'chg_dance' }])) },
   // hide-and-seek with Imbir, found once at least (PLAY-52, src/worlds/sweet/hide-play.ts)

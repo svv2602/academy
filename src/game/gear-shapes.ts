@@ -295,6 +295,30 @@ function wandSeaberry(): THREE.Group {
   return assemble('wand_seaberry', parts);
 }
 
+/** The id of the wand of the fireflies and the name of its glowing mesh (the world where it shines changes its glow). */
+export const WAND_FIREFLY = 'wand_firefly';
+export const WAND_FIREFLY_LIGHT = 'wand_firefly_light';
+/** The glow of the wand's firefly as it is: the fairies' world raises it near a hidden sign (src/worlds/fairy/firefly.ts). */
+export const WAND_FIREFLY_GLOW = 0.5;
+
+/**
+ * The wand of the fireflies (PLAY-57, the customer's «Только в мире (Recommended)» of 2026-12-04): given by the fireflies
+ * at the tree of the drawing. A dark twig, a round warm-yellow firefly at its tip and three little ones round it - the
+ * light one mesh of a glow material of its own, so that it can shine brighter where a sign is hidden.
+ */
+function wandFirefly(): THREE.Group {
+  const light = mat.own('glow', '#ffe680', WAND_FIREFLY_GLOW);
+  light.name = 'style:glow-own|wand_firefly';
+  const parts: Part[] = [wandStick('#6b4a2e'), { geo: egg(7, overTip(0.035), [0.034, 0.034, 0.034]), mat: light }];
+  for (let i = 0; i < 3; i++) {
+    const a = THREE.MathUtils.degToRad(i * 120 + 30);
+    parts.push({ geo: egg(5, overTip(0.02 + i * 0.022, new THREE.Vector3(Math.cos(a) * 0.06, Math.sin(a) * 0.06, 0)), [0.012, 0.012, 0.012]), mat: light });
+  }
+  const g = assemble(WAND_FIREFLY, parts);
+  for (const m of g.children as THREE.Mesh[]) if (m.material === light) m.name = WAND_FIREFLY_LIGHT;
+  return g;
+}
+
 /** The cloud wand with a peach, Chirika's gift: a white wand, a little white cloud at its tip and a peach on it. */
 function wandCloudpeach(): THREE.Group {
   const cloud = mat.glow(GARDEN_GIFT.cloud, 0.2), parts: Part[] = [wandStick(GARDEN_GIFT.stick)];
@@ -385,5 +409,5 @@ export const BUILT: Readonly<Record<string, () => THREE.Group>> = {
   satchel,
   fairy_flower_clip: fairyFlowerClip, sugar_wreath: sugarWreath, wand_seaberry: wandSeaberry, wand_cloudpeach: wandCloudpeach, owlet_berry_beret: owletBerryBeret,
   feather_crown: featherCrown, acorn_cap: acornCap, mushroom_hat: mushroomHat, shell_tiara: shellTiara, fawn_leaf_bow: fawnLeafBow, owlet_leaf_scarf: owletLeafScarf,
-  bulchik_coral_necklace: bulchikCoralNecklace, key_clip: keyClip,
+  bulchik_coral_necklace: bulchikCoralNecklace, key_clip: keyClip, wand_firefly: wandFirefly,
 };

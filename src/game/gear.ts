@@ -27,6 +27,8 @@ export const GEAR = {
   wand_cloudpeach: { slot: 'wand', bone: 'hand_r' },
   // what lies in the niche by the waterfall of the fairies (PLAY-56, src/worlds/fairy/niche.ts): never sold
   key_clip: { slot: 'head', bone: 'Head' },
+  // the gift of the fireflies at the tree of the drawing (PLAY-57, src/worlds/fairy/firefly.ts): never sold
+  wand_firefly: { slot: 'wand', bone: 'hand_r' },
   // The things of the four looks (PLAY-06, src/game/looks.ts): simple, free versions, never sold.
   tiara: { slot: 'head', bone: 'Head' },
   wizard_cap: { slot: 'head', bone: 'Head' },
