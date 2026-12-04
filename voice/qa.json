@@ -10006,5 +10006,21 @@
   "style": "joy",
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/bulk_echo_ask@Leda": {
+  "text": "Повториш мою пісеньку?",
+  "heard": "Повториш мою пісеньку?",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/bulk_echo_found@Leda": {
+  "text": "Ти мене почула! Це я співав!",
+  "heard": "Ти мене почула, це я скіла!",
+  "score": 0.902,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

@@ -82,6 +82,9 @@ export function liftAt(t: number, from: THREE.Vector3, out = new THREE.Vector3()
 /** The notes of the three shells, Hz (C5, E5, G5), and the tune they sing together once each was touched. */
 export const SHELL_NOTES = [523.25, 659.25, 783.99] as const;
 export const TUNE = [0, 1, 2, 1, 0, 2, 2] as const;
+/** The colours of the three shells, and their names in the walkthrough's lines (Bulk's call, PLAY-59, ./echo-call.ts). */
+export const SHELL_COLOURS_HEX = ['#ff8fbf', '#6fdcff', '#c3a2ff'] as const;
+export const SHELL_COLOUR_NAMES = ['pink', 'blue', 'violet'] as const;
 /** s: a note of the tune each. */
 export const TUNE_STEP = 0.26;
 /**
@@ -284,6 +287,8 @@ export interface SeaSecrets {
   cheat(): string;
   /** Whether a secret is going on (the lift carrying her, the shells' tune, the whale passing). */
   active(id: SeaSecret): boolean;
+  /** The echo shells for an episode (Bulk's call, ./echo-call-play.ts): a shell sings its note and flashes; its flash now (0-1); their middles. */
+  readonly shells: { sing(i: number): void; flash(i: number): number; readonly middle: readonly THREE.Vector3[] };
   update(dt: number, time: number, canMove: boolean): void;
   /** What the pictures and the measurements read. */
   readonly debug: { grotto: ReturnType<typeof grottoOf>; lift: ReturnType<typeof liftOf>; shells: ReturnType<typeof shellsOf>; lookout: { x: number; z: number; top: number }; chestFront: { x: number; z: number }; chest: { x: number; z: number }; whale: () => THREE.Vector3 | null; showWhale: () => void };
@@ -292,8 +297,11 @@ export interface SeaSecrets {
 /**
  * `through` - one more who swims through the curtain of the grotto (Iskorka leading, ./grotto-lead-play.ts): the blades
  * lean away from her too. Only the heroine finds the grotto.
+ * `echo` - an episode on the echo shells (Bulk's call, ./echo-call-play.ts): while it `claims()` them, a tap on a shell
+ * is its `touch(i)` - the secret's tune, its find and its stars are not touched - and the shells' «listen» is off.
  */
-export function createSeaSecrets(g: Game, scope: WorldScope, o: { chest: Actor; open?: () => boolean; through?: () => { x: number; z: number } | null }): SeaSecrets {
+export function createSeaSecrets(g: Game, scope: WorldScope, o: { chest: Actor; open?: () => boolean; through?: () => { x: number; z: number } | null;
+  echo?: { claims(): boolean; touch(i: number): void } }): SeaSecrets {
   const { scene, ws, hero } = g;
   const found = (flag: SeaSecret) => ws.flags[flag] === true;
   /** The cat's word of a find: after the line that sounds now, not over it (a hint over another line is turned away). */
@@ -350,7 +358,7 @@ export function createSeaSecrets(g: Game, scope: WorldScope, o: { chest: Actor; 
 
   // ---------- the echo shells ----------
   const sh = shellsOf();
-  const SHELL_COLOURS = ['#ff8fbf', '#6fdcff', '#c3a2ff'].map((c) => new THREE.Color(c));
+  const SHELL_COLOURS = SHELL_COLOURS_HEX.map((c) => new THREE.Color(c));
   const shells = new THREE.InstancedMesh(echoShellGeometry(), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.4, emissive: '#ffffff', emissiveIntensity: 0.22, flatShading: true, side: THREE.DoubleSide }), 3);
   shells.name = 'secret-shells'; shells.castShadow = false; shells.frustumCulled = false;
   const shellAt = sh.at.map((p) => v3(p));
@@ -411,7 +419,7 @@ export function createSeaSecrets(g: Game, scope: WorldScope, o: { chest: Actor; 
     // the chest in the hold: its button only once the hold is open (./hold.ts) - it is there before, out of her reach
     { pos: chestFront, r: 2, label: 'open', on: () => !found(CHEST_FLAG) && (o.open?.() ?? true), run: openChest },
     // the shells' action: they sing their notes one after another - the child hears them, then touches them herself
-    { pos: shellsFront, r: 2.6, label: 'sea_listen', on: () => song.tune < 0 && song.sung.every((x) => !x), run: () => { [0, 1, 2].forEach((i) => scope.timeout(() => { note(SHELL_NOTES[i]); flash[i] = 1; }, 400 * i)); } },
+    { pos: shellsFront, r: 2.6, label: 'sea_listen', on: () => song.tune < 0 && song.sung.every((x) => !x) && o.echo?.claims() !== true, run: () => { [0, 1, 2].forEach((i) => scope.timeout(() => { note(SHELL_NOTES[i]); flash[i] = 1; }, 400 * i)); } },
   ];
 
   return {
@@ -425,17 +433,20 @@ export function createSeaSecrets(g: Game, scope: WorldScope, o: { chest: Actor; 
       ...(found(GROTTO_FLAG) ? [] : [pearlAt]),
     ],
     tap(screenDist) {
-      if (g.busy || !here(sh.front, 10) || song.tune >= 0) return false;
+      const echo = o.echo?.claims() === true;
+      if (g.busy || !here(sh.front, 10) || (!echo && song.tune >= 0)) return false;
       let best = -1, bestD = g.touch ? 64 : 44;
       shellMiddle.forEach((p, i) => { const d = screenDist(p); if (d < bestD) { best = i; bestD = d; } });
       if (best < 0) return false;
-      touch(best);
+      // an episode on the shells has them: the touch is its, the secret's song stays as it was
+      if (echo) o.echo!.touch(best);
+      else touch(best);
       return true;
     },
     cheat() {
       if (!found(LIFT_FLAG) && hp.y > lift.top && here(LIFT_ROCK, LIFT_ROCK.r + 0.5)) { hp.set(lift.star.x, lift.top + SWIM, lift.star.z); return 'lift'; }
       if (!found(WHALE_FLAG) && here(LOOKOUT, LOOKOUT.r + LOOKOUT.slope) && !onLookout()) { hp.set(LOOKOUT.x, wh.top + SWIM, LOOKOUT.z); return 'lookout'; }
-      if (!found(SHELLS_FLAG) && here(sh.front, 6)) {
+      if (!found(SHELLS_FLAG) && o.echo?.claims() !== true && here(sh.front, 6)) {
         if (song.tune >= 0) return 'shells';
         const i = song.sung.indexOf(false);
         if (i >= 0) { touch(i); return 'shells'; }
@@ -443,6 +454,7 @@ export function createSeaSecrets(g: Game, scope: WorldScope, o: { chest: Actor; 
       return '';
     },
     active: (id) => (id === LIFT_FLAG ? lifting >= 0 : id === SHELLS_FLAG ? song.tune >= 0 : id === WHALE_FLAG ? whale.visible : false),
+    shells: { sing, flash: (i) => flash[i], middle: shellMiddle },
     update(dt, time, canMove) {
       // ----- the grotto: its camera, the curtain swaying and parting round her, the shell found
       const dg = Math.hypot(hp.x - GROTTO.x, hp.z - GROTTO.z);

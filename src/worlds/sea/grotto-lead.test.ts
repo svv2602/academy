@@ -190,16 +190,19 @@ describe('the course of a lead (./grotto-lead.ts createLead), in game time', () 
   });
 });
 
-describe('the sea calls Iskorka home before any talk (./index.ts, the lead\'s condition 4 of 2026-12-04)', () => {
+describe('the sea calls home whoever an episode took away before any talk (./index.ts, the lead\'s condition 4 of 2026-12-04)', () => {
   const src = readFileSync(join(__dirname, 'index.ts'), 'utf8');
-  it('every talk of a character goes through talkTo, which calls her home first', () => {
+  it('the residents away for an episode: Iskorka leading (PLAY-58), Bulk calling (PLAY-59)', () => {
+    expect(src).toMatch(/const awayOf = \(n: Npc\) => \(n === iskorka \? grottoLead : n === bulk \? echo : null\);/);
+  });
+  it('every talk of a character goes through talkTo, which calls them home first', () => {
     expect(src.match(/dialogue\.talk\(/g)).toHaveLength(1);
-    expect(src).toMatch(/const talkTo = \(n: Npc\) => \{ if \(n === iskorka\) grottoLead\.recall\(\); void dialogue\.talk\(n\); \};/);
+    expect(src).toMatch(/const talkTo = \(n: Npc\) => \{ awayOf\(n\)\?\.recall\(\); void dialogue\.talk\(n\); \};/);
     expect(src).toMatch(/talkSpot\(n, \(\) => finished\(n\), \(\) => talkTo\(n\)\)/);
     expect(src).toMatch(/talk: \(id\) => talkTo\(npc\(id\)\)/);
   });
-  it('her talk is on only at home; a tap on her while away is the lead\'s, before anything else of the world', () => {
-    expect(src).toMatch(/n === iskorka \? \{ \.\.\.s, on: \(\) => grottoLead\.home\(\) \} : s/);
-    expect(src).toMatch(/tap: \(screenDist\) => player\.tap\(screenDist\) \|\| grottoLead\.tap\(screenDist\)/);
+  it('their talk is on only at home; a tap on them while away is their episode\'s, before anything else of the world', () => {
+    expect(src).toMatch(/a = awayOf\(n\); return a \? \{ \.\.\.s, on: \(\) => a\.home\(\) \} : s/);
+    expect(src).toMatch(/tap: \(screenDist\) => player\.tap\(screenDist\) \|\| grottoLead\.tap\(screenDist\) \|\| echo\.tap\(screenDist\)/);
   });
 });

@@ -26,7 +26,7 @@ function wayDist(x: number, z: number): number {
 }
 
 /** A game of what the secrets read: the scene, the save, the heroine, the stars and the cat's words given. */
-function game() {
+function game(echo?: { claims(): boolean; touch(i: number): void }) {
   const scene = new THREE.Scene(), hero = { root: new THREE.Object3D() };
   const stars: number[] = [], said: string[] = [];
   const g = {
@@ -43,7 +43,7 @@ function game() {
   const poses: string[] = [];
   const chest = { root: chestRoot, pose: (c: string) => poses.push(c), once: (c: string) => poses.push(c) } as unknown as Actor;
   const scope = createWorldScope(scene);
-  const s = createSeaSecrets(g as unknown as Parameters<typeof createSeaSecrets>[0], scope, { chest });
+  const s = createSeaSecrets(g as unknown as Parameters<typeof createSeaSecrets>[0], scope, { chest, echo });
   return { g, s, stars, said, poses, scope, hp: hero.root.position };
 }
 /** A frame of the game: the frame keeps her SWIM over what is under her (src/game/player.ts), then the secrets. */
@@ -173,6 +173,33 @@ describe('the secrets of the sea (PLAY-07)', () => {
     expect(t.s.active(SHELLS_FLAG)).toBe(true);
     run(t, tuneSeconds() + 1);
     expect(t.stars).toEqual([3]);
+  });
+
+  it('an episode on the shells (Bulk\'s call, PLAY-59): while it has them, its touches never begin the tune, never find the secret, never give stars; «listen» is off', () => {
+    let holds = true;
+    const touched: number[] = [];
+    const t = game({ claims: () => holds, touch: (i) => touched.push(i) });
+    made.push(t);
+    const { front, at } = shellsOf();
+    put(t, front);
+    const listen = () => t.s.spots.find((p) => p.label === 'sea_listen')!.on();
+    expect(listen()).toBe(false);
+    // the secret not found yet: every shell touched, many times - all the episode's
+    for (let k = 0; k < 3; k++) for (const i of [0, 1, 2]) expect(t.s.tap((p) => (Math.hypot(p.x - at[i].x, p.z - at[i].z) < 0.01 ? 1 : 999))).toBe(true);
+    expect(touched).toEqual([0, 1, 2, 0, 1, 2, 0, 1, 2]);
+    expect(t.s.cheat()).toBe('');
+    run(t, tuneSeconds() + 1);
+    expect(t.s.active(SHELLS_FLAG)).toBe(false);
+    expect(t.g.ws.flags[SHELLS_FLAG]).toBeUndefined();
+    expect(t.stars).toEqual([]);
+    // let go: the shells are the secret's again
+    holds = false;
+    expect(listen()).toBe(true);
+    for (const i of [0, 1, 2]) t.s.tap((p) => (Math.hypot(p.x - at[i].x, p.z - at[i].z) < 0.01 ? 1 : 999));
+    run(t, tuneSeconds() + 1);
+    expect(t.g.ws.flags[SHELLS_FLAG]).toBe(true);
+    expect(t.stars).toEqual([3]);
+    expect(touched).toHaveLength(9);
   });
 
   it('the whale: from the lookout\'s top it passes every time she comes up, out of the map; the stars the first time', () => {

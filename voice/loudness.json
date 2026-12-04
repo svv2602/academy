@@ -4569,6 +4569,16 @@
   "tp": -5.08,
   "sha256": "dffd0705802afbca572c659fd4998c35334ee23d47e7284cb2439e9ea60bb436"
  },
+ "worlds-data/sea/voice/sea/bulk_echo_ask@Leda.mp3": {
+  "lufs": -17.98,
+  "tp": -4.38,
+  "sha256": "47d2f6f295216299ae1c029bed85b8313632e8028fe8c5a86d527d71100fd31a"
+ },
+ "worlds-data/sea/voice/sea/bulk_echo_found@Leda.mp3": {
+  "lufs": -17.98,
+  "tp": -6.08,
+  "sha256": "1dae57e759b0df0731d4cd8733be7ffcc29886ee929ad27314a5d29831834d67"
+ },
  "worlds-data/sea/voice/sea/bulk_hi@Leda.mp3": {
   "lufs": -18.04,
   "tp": -3.79,

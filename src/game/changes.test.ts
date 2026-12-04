@@ -139,6 +139,14 @@ describe('the list of the things that changed', () => {
     expect(keys).toContainEqual({ path: '/src/worlds/sky/letter-rule.ts', world: 'sky', key: 'letter_' });
     expect(keys).toContainEqual({ path: '/src/worlds/forest/burrow.ts', world: 'forest', key: 'burrow' });
     expect(keys).toContainEqual({ path: '/src/worlds/sweet/hide-play.ts', world: 'sweet', key: 'hide' });
+    expect(keys).toContainEqual({ path: '/src/worlds/sea/echo-call-play.ts', world: 'sea', key: 'echo' });
+  });
+
+  it('the sea: Bulk\'s call answered is a tile (PLAY-59), its silhouette until then', () => {
+    const tiles = changesOf(saveOf({ fairy: world({ marks: { flowerbed: { v: '3', day: TODAY } } }), sea: world() }), TODAY, ORDER);
+    expect(tiles.find((t) => t.world === 'sea')).toEqual({ world: 'sea', key: 'echo', icon: '🎵', caption: 'chg_echo_played', n: 0, got: false, day: null, fresh: false });
+    const won = changesOf(saveOf({ sea: world({ marks: { echo: { v: 'played', day: TODAY } } }) }), TODAY, ORDER);
+    expect(won[0]).toMatchObject({ world: 'sea', key: 'echo', got: true, n: 1, fresh: true });
   });
 
   it('has a row for every mark the game keeps, of the world whose folder keeps it', () => {
