@@ -4980,9 +4980,10 @@ try {
         // she stands at `at`, the action button says `want`, a press does `what`
         const press = async (at, words, done, what) => {
           await g(([x, z]) => __game.teleport(x, z), [at.x, at.z]);
-          await until(() => !document.querySelector('#btnAct').classList.contains('hidden') && !__game.busy, null, `no action button at ${what}`, 10);
-          const l = await label();
-          if (!words.some((w) => String(l).includes(w))) fail(`the action button at ${what} says "${l}", not ${words.join(' / ')}`);
+          // the button of the place she stood at a frame ago may still be up: wait for the words of this one
+          if (!(await gameUntil((ws) => { const b = document.querySelector('#btnAct'); return !b.classList.contains('hidden') && !__game.busy && ws.some((w) => b.textContent.includes(w)); }, words, 10))) {
+            fail(`the action button at ${what} says "${await label()}", not ${words.join(' / ')}: ${JSON.stringify(await state())}`);
+          }
           await act();
           await until(done, null, `the action button at ${what} did nothing`);
         };
