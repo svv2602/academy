@@ -534,7 +534,7 @@ button.it { min-width: 44px; min-height: 44px; }
 /* The tab of the collections: its two pages (the collections, «Рецепти») by two buttons at the side of the page - in a
    column, so that the page keeps the pane's height on a phone held flat; above it when the phone stands. */
 #book .collect-body { display: flex; align-items: safe center; justify-content: center; gap: 10px; width: 100%; min-height: 0; }
-#book .collect-body > .crows, #book .collect-body > .recipes { flex: 0 1 auto; min-width: 0; }
+#book .collect-body > .crows, #book .collect-body > .recipes, #book .collect-body > .satchel { flex: 0 1 auto; min-width: 0; }
 #book .shop-tabs.book-pages { flex-direction: column; flex-wrap: nowrap; flex: none; }
 /* «Рецепти»: a recipe a tile - the finds it asks over the potion; brewed once in colour, not yet the potion a silhouette */
 /* up to ten tiles with the potions of the worlds (part C2): two rows of five on a phone held flat */
@@ -558,6 +558,11 @@ button.it { min-width: 44px; min-height: 44px; }
 #book .tile.chg .xn { position: absolute; right: 4px; top: 3px; font-size: 12px; font-weight: 800; color: #8a6bb0; line-height: 1; }
 #book .tile.chg.sel { box-shadow: 0 0 0 4px #a56bff; }
 @media (max-height: 480px) { #book .tile.chg { width: 60px; } }
+/* the satchel's page (PLAY-61): a tile a kind of find, the one on its flap ringed; ✕ takes it off */
+#book .tile.sat { width: 60px; }
+#book .tile.sat .ic { font-size: 26px; }
+#book .tile.sat.sel { box-shadow: 0 0 0 4px #a56bff; }
+@media (max-height: 480px) { #book .tile.sat { width: 52px; } }
 @media (max-aspect-ratio: 5/4) {
   #book .collect-body { flex-direction: column; } #book .shop-tabs.book-pages { flex-direction: row; }
   #book .recipes { grid-template-columns: repeat(3, minmax(0, 1fr)); }

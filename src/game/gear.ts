@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { gltf, type Rig } from '../core/assets';
 import type { Sparks } from './fx';
-import { BUILT } from './gear-shapes';
+import { BUILT, SATCHEL_MESH, satchelGeometry } from './gear-shapes';
+import type { CollectKind } from './collections';
 
 /** Where an item is worn on the heroine (PLAY-04, PLAY-05). Each slot holds one item or none. */
-export type GearSlot = 'head' | 'wand' | 'wings' | 'trail';
+export type GearSlot = 'head' | 'wand' | 'wings' | 'trail' | 'side';
 
 /** The items of the first shop and of the looks, and the bone that carries each modelled one (shared ids of the shop, the save and the screen). */
 export const GEAR = {
@@ -36,6 +37,11 @@ export const GEAR = {
   wings_petals: { slot: 'wings', bone: null },
   /** Sparkles behind the walking heroine, from the shared burst pool: no model, no draw call of its own. */
   trail_sparkle: { slot: 'trail', bone: null },
+  /**
+   * The satchel on her side, her favourite find on its flap (PLAY-61, src/game/satchel.ts): given, never sold; on the belt
+   * at her waist (./gear-shapes.ts SATCHEL), one mesh, no shadow.
+   */
+  satchel: { slot: 'side', bone: 'spine_01' },
 } as const satisfies Record<string, { slot: GearSlot; bone: string | null }>;
 
 export type GearId = keyof typeof GEAR;
@@ -47,7 +53,7 @@ export type ModelId = { [K in GearId]: (typeof GEAR)[K]['bone'] extends string ?
 export const MODEL_IDS = (Object.keys(GEAR) as GearId[]).filter((id) => GEAR[id].bone !== null) as ModelId[];
 
 /** What the heroine wears when nothing has been chosen: the petals, nothing else (she looks as she always did). */
-export const DEFAULT_GEAR: Readonly<Record<GearSlot, GearId | null>> = { head: null, wand: null, wings: 'wings_petals', trail: null };
+export const DEFAULT_GEAR: Readonly<Record<GearSlot, GearId | null>> = { head: null, wand: null, wings: 'wings_petals', trail: null, side: null };
 
 /** A modelled item hung under its bone (hidden until worn), and that bone. */
 export interface GearPart { readonly object: THREE.Object3D; readonly bone: THREE.Bone }
@@ -99,10 +105,17 @@ export interface Gear {
   readonly parts: GearModels;
   /** After the heroine has moved: the butterfly wings beat (fast in the air), the trail sparkles while she walks. */
   update(time: number, grounded: boolean): void;
+  /** The find on the satchel's flap (PLAY-61): a kind of find, or null - an empty flap. */
+  setFind(kind: CollectKind | null): void;
+  /** The find on the satchel's flap now. */
+  readonly find: CollectKind | null;
 }
 
-/** What the water hides while she swims (R86): the wand would go into her face, the petals stand across her body. */
-const wetHidden = (id: GearId | null) => id === 'wings_petals' || (id !== null && GEAR[id].slot === 'wand');
+/**
+ * What the water hides while she swims (R86): the wand would go into her face, the petals stand across her body; the
+ * satchel would stand out of her swimming pose (PLAY-61, the lead's «в воде прятать — да» of 2026-12-04).
+ */
+const wetHidden = (id: GearId | null) => id === 'wings_petals' || (id !== null && (GEAR[id].slot === 'wand' || GEAR[id].slot === 'side'));
 
 /**
  * The heroine's items (PLAY-04, PLAY-05): `petals` are her procedural wings, shown while `wings_petals` is worn;
@@ -120,6 +133,10 @@ export function createGear(rig: Rig, parts: GearModels, petals: readonly THREE.O
   };
   for (const id of MODEL_IDS) parts[id].object.visible = false;
   show('wings_petals', true);
+  // the satchel: one mesh with no shadow of its own (+1 draw, not 2), its find changed on it
+  const satchel = parts.satchel.object.getObjectByName(SATCHEL_MESH) as THREE.Mesh;
+  satchel.castShadow = false;
+  let find: CollectKind | null = null;
 
   const butterfly = ['wing_l', 'wing_r'].map((n, i) => ({ node: parts.wings_butterfly.object.getObjectByName(n)!, side: i ? -1 : 1 }));
   const last = new THREE.Vector3().copy(rig.root.position), at = new THREE.Vector3();
@@ -137,6 +154,14 @@ export function createGear(rig: Rig, parts: GearModels, petals: readonly THREE.O
 
   return {
     parts,
+    get find() { return find; },
+    setFind(kind) {
+      if (kind === find) return;
+      const old = satchel.geometry;
+      satchel.geometry = satchelGeometry(kind);
+      old.dispose();
+      find = kind;
+    },
     get: (slot) => worn[slot],
     get color() { return color; },
     tint(c) {
@@ -152,7 +177,7 @@ export function createGear(rig: Rig, parts: GearModels, petals: readonly THREE.O
       show(id, true);
     },
     update(time, grounded) {
-      if (water() !== wet) { wet = !wet; for (const slot of ['wand', 'wings'] as const) show(worn[slot], true); }
+      if (water() !== wet) { wet = !wet; for (const slot of ['wand', 'wings', 'side'] as const) show(worn[slot], true); }
       const dt = lastTime < 0 ? 0 : Math.min(0.1, time - lastTime);
       lastTime = time;
       if (worn.wings === 'wings_butterfly') {

@@ -36,7 +36,7 @@ describe('the four looks of the start screen (PLAY-06, R24)', () => {
   it('puts on exactly what the look says, over any earlier choice', () => {
     const s = defaultSave();
     s.dress = '#ffd54f'; s.hair = '#ff9ed2'; s.wingColor = '#d8f6ff';
-    s.gear = { head: 'crown', wand: 'wand_star', wings: 'wings_butterfly', trail: null };
+    s.gear = { head: 'crown', wand: 'wand_star', wings: 'wings_butterfly', trail: null, side: null };
     for (const l of LOOKS) {
       applyLook(s, l.id);
       expect(params(s)).toEqual({ dress: l.dress, hair: l.hair, wings: l.wings, wingColor: l.wingColor, head: l.head, wand: l.wand });

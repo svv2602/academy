@@ -735,6 +735,8 @@ describe('version 3 moves to version 4: "logic" split, a level fixed per skill, 
         compose: { level: 3, streak: 0, tasks: 0, first: 0, errors: 0 } },
       fixed: { count: 0, add: 0, sub: 0, compare: 0, series: 0, pattern: 0, memory: 0, classify: 0, compose: 0, ...V5_FIXED },
       playMinutes: {}, hard: { n: 0, list: [] },
+      // a stored gear without the satchel's slot gets its default (PLAY-61), the rest as it was
+      gear: { ...rest.gear, side: null },
     };
   }
 
@@ -914,7 +916,7 @@ describe('the examples with mistakes (LEARN-11): a field of version 4 without a 
 });
 
 describe('the shop: worn things and purchases (PLAY-04, PLAY-05), no new version', () => {
-  const GEAR = { head: null, wand: null, wings: 'wings_petals', trail: null };
+  const GEAR = { head: null, wand: null, wings: 'wings_petals', trail: null, side: null };
   /** A version 3 save written before the shop: no gear at all. Written out by hand. */
   const beforeShop = () => ({
     v: 3, played: true, name: 'Зоряна', dress: '#00ff00', hair: '#112233', wings: false, stars: 31,
