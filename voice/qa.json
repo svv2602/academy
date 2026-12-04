@@ -10126,5 +10126,21 @@
   "style": "joy",
   "voice": "Sulafat",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "firefly_gift": {
+  "text": "Світлячки дарують тобі паличку!",
+  "heard": "Світлячки дарують тобі паличку!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "firefly_hint": {
+  "text": "Посвіти, де темно.",
+  "heard": "Посвіти, де темно.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

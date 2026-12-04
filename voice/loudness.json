@@ -2109,6 +2109,16 @@
   "tp": -4.24,
   "sha256": "1e6f0d1e4ba29d599483e623cfd22b936e94fd678342226f7ba4ed1ee0453c53"
  },
+ "public/voice/firefly_gift.mp3": {
+  "lufs": -18.02,
+  "tp": -2.82,
+  "sha256": "99e2efdca4cb84da2e47b8c4c9841bcdbdb82e96c7ce630b1e4f2f2c28a1866b"
+ },
+ "public/voice/firefly_hint.mp3": {
+  "lufs": -18.29,
+  "tp": -2.52,
+  "sha256": "f80c1a24d208d220fc2099b6689cf72b45ab3a723b9898651a8bea3a259176ee"
+ },
  "public/voice/fox_cache_ask@Leda.mp3": {
   "lufs": -17.95,
   "tp": -1.71,
