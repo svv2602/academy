@@ -2049,6 +2049,11 @@
   "tp": -2.5,
   "sha256": "2b5425993072e291f182b725a3c78cab29c4ee1531fe384e6bd5b29568544691"
  },
+ "public/voice/drawing_find.mp3": {
+  "lufs": -18.06,
+  "tp": -2.46,
+  "sha256": "9bc1ef2c59d960222bdf4dd514520e158c3fc7d2781d2429d73bc5f74597e779"
+ },
  "public/voice/easel_hi.mp3": {
   "lufs": -18.16,
   "tp": -2.45,

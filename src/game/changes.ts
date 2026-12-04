@@ -11,7 +11,11 @@ import { markOf, marksOf } from './marks';
 import type { Key } from '../ui/strings';
 
 /** How a thing looks on the page with one value of its mark: its picture and the line a tap on it shows. */
-export interface ChangeLook { icon: string; caption: Key }
+export interface ChangeLook {
+  icon: string; caption: Key;
+  /** A picture a tap on the tile opens large (src/ui/drawing-view.ts), besides telling it in the line. */
+  view?: 'drawing';
+}
 
 /** A thing of a world that a mark keeps. */
 export interface ChangeRow {
@@ -46,6 +50,9 @@ export const CHANGES: readonly ChangeRow[] = [
   // the flower bed at the gazebo of the first world (PLAY-49, src/worlds/fairy/bed.ts): its value is the
   // number of its flowers, 1..9 (BED_MAX there); any other is damaged and not shown
   { world: 'fairy', key: 'flowerbed', looks: Object.fromEntries(Array.from({ length: 9 }, (_, k) => [String(k + 1), { icon: '🌸', caption: 'chg_flowerbed' }])) },
+  // the drawing of the fairies found behind the waterfall, then its tree in the valley (PLAY-50, src/worlds/fairy/drawing.ts):
+  // a tap on the tile opens the drawing, to look at it on the way
+  { world: 'fairy', key: 'drawing', looks: { found: { icon: '🖼️', caption: 'chg_drawing_found', view: 'drawing' }, tree: { icon: '🌳', caption: 'chg_drawing_tree', view: 'drawing' } } },
   // Chirika's letters delivered by a picture, a mark an island (PLAY-51, src/worlds/sky/letter-rule.ts `letter_<island>`)
   { world: 'sky', key: 'letter_', prefix: true, looks: { delivered: { icon: '✉️', caption: 'chg_letter_delivered' } } },
 ];
@@ -63,6 +70,8 @@ export interface Change {
   day: string | null;
   /** Its mark's day is today. */
   fresh: boolean;
+  /** The picture a tap opens (a thing changed only). */
+  view?: 'drawing';
 }
 
 /** The stored progress of a world, read without creating it (opening the book changes nothing). */
@@ -79,7 +88,9 @@ function tileOf(row: ChangeRow, ws: Partial<WorldState>, today: string): Change 
   const looks = Object.keys(row.looks), first = row.looks[looks[0]];
   const tile = (v: string | null, n: number, day: string | null): Change => {
     const look = v === null ? first : lookOf(row, v)!;
-    return { world: row.world, key: row.key, icon: look.icon, caption: look.caption, n, got: n > 0, day, fresh: day !== null && day === today };
+    const tile: Change = { world: row.world, key: row.key, icon: look.icon, caption: look.caption, n, got: n > 0, day, fresh: day !== null && day === today };
+    if (n > 0 && look.view) tile.view = look.view;
+    return tile;
   };
   if (row.prefix) {
     const marks = Object.entries(marksOf(ws)).filter(([k, m]) => k.startsWith(row.key) && k !== row.key && lookOf(row, m.v) !== undefined);

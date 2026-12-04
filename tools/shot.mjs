@@ -1070,7 +1070,7 @@ try {
       //    card over everything on purpose - what lies under it is seen as behind it, not as cut off.
       //    The cards over the game that the panels above leave out (the cauldron, the easel, the trades, the break, the
       //    living picture) are looked at for this rule only.
-      const covers = [...panels, ...[...document.querySelectorAll('#cauldron .cd-card, #easel .es-card, #trade .tr-card, #breakCard .card, #pictureAlive > *')].filter(shown)];
+      const covers = [...panels, ...[...document.querySelectorAll('#cauldron .cd-card, #easel .es-card, #trade .tr-card, #breakCard .card, #pictureAlive > *, #drawingView > *')].filter(shown)];
       if (bubble) for (const p of covers) {
         if (p === bubble || p.contains(bubble) || bubble.contains(p) || top(p).id === 'fanfare') continue;
         if (above(top(p), top(bubble)) && cross(box(p), box(bubble))) out.push(`#bubble is under ${label(p)}: ${at(box(bubble))} and ${at(box(p))}`);
@@ -4750,7 +4750,7 @@ try {
           // 1. a silhouette and a thing new today: the button glows, then not once the page is seen
           if (!(await openChanges())) fail('the button of the page does not glow with a thing new today');
           const first = await tiles();
-          const want1 = [{ id: 'fairy/flowerbed', state: bed ? 'got' : 'sil', fresh: false, icon: '🌸' }, { id: 'forest/burrow', state: 'sil', fresh: false, icon: '🏮' }, { id: 'sweet/sign', state: 'got', fresh: true, icon: '⭐' }, { id: 'sweet/scales', state: 'sil', fresh: false, icon: '⚖️' }];
+          const want1 = [{ id: 'fairy/flowerbed', state: bed ? 'got' : 'sil', fresh: false, icon: '🌸' }, { id: 'fairy/drawing', state: 'sil', fresh: false, icon: '🖼️' }, { id: 'forest/burrow', state: 'sil', fresh: false, icon: '🏮' }, { id: 'sweet/sign', state: 'got', fresh: true, icon: '⭐' }, { id: 'sweet/scales', state: 'sil', fresh: false, icon: '⚖️' }];
           if (JSON.stringify(first) !== JSON.stringify(want1)) fail(`the tiles ${JSON.stringify(first)}, not ${JSON.stringify(want1)} (no mark of no row)`);
           if (!count(1).test(await line())) fail(`the line "${await line()}" does not count ${1 + bed} things changed`);
           if (await glows()) fail('the button of the page still glows on the page itself');
@@ -4760,7 +4760,7 @@ try {
           // 2. the burrow lit before its mark was kept: in colour, no day; the button glows no more - the new thing was seen
           await g(() => { __game.save.worlds.forest.flags.potion_forest = true; });
           if (await openChanges()) fail('the button of the page glows again for a thing already seen');
-          const second = (await tiles()).filter((c) => c.id !== 'fairy/flowerbed');
+          const second = (await tiles()).filter((c) => !c.id.startsWith('fairy/'));
           if (second[0]?.state !== 'got' || second[0].fresh || second[1]?.state !== 'got') fail(`with the place of the forest's potion taken: ${JSON.stringify(second)}`);
           if (!count(2).test(await line())) fail(`the line "${await line()}" does not count ${2 + bed} things changed`);
           await tap('#changes [data-change="sweet/sign"]');
@@ -4790,6 +4790,80 @@ try {
           }, [was, fairyMarks]).catch(() => {});
         }
         console.log(`changes: ${told.join('; ')}`);
+      }
+      // ---- The drawing of the fairies (PLAY-50; src/worlds/fairy/drawing.ts, src/ui/drawing-view.ts) ----
+      // On the glade behind the waterfall a tap on the glowing mushroom sends the glade's butterfly to a crack in the rocks,
+      // and the drawing shows there; a tap on it opens it large (measured) and keeps the mark «found»; closed, the cat says
+      // its signs once (drawing_find). The tree in the valley: a tap lets two fireflies out and keeps the mark «tree». The
+      // book's page of what changed has its tile, and a tap on the tile opens the drawing again (measured). The marks stay.
+      if (has('drawing')) {
+        const fail = (what) => { throw new Error(`the drawing of the fairies: ${what}`); };
+        const until = async (pred, arg, what, seconds = 8) => { if (!(await gameUntil(pred, arg, seconds))) fail(`${what} (in ${seconds} s of game time): ${JSON.stringify(await g(() => __game.drawing.state()))}`); };
+        const tap = (sel) => tapOn(sel).catch((e) => fail(`${sel} cannot be pressed: ${why(e)}`));
+        const told = [];
+        const { spots, stands } = await g(() => ({ spots: __game.drawing.spots, stands: __game.drawing.stands }));
+        // she stands at `stand`, the camera turned to the world point `p`; once it has come to rest, `p` is tapped on the screen
+        const tapAt = async (stand, p, what) => {
+          await g(([s, p]) => { __game.teleport(s[0], s[1]); __game.cam.yaw = Math.atan2(-(p[0] - s[0]), -(p[2] - s[1])); }, [stand, p]);
+          await gameFor(() => false, null, 2).catch(() => {});
+          const at = await g((p) => {
+            const s = new __game.THREE.Vector3(...p).project(__game.camera), x = (s.x * 0.5 + 0.5) * innerWidth, y = (-s.y * 0.5 + 0.5) * innerHeight;
+            const under = s.z < 1 ? document.elementFromPoint(x, y) : null;
+            return { x, y, on: s.z < 1 && Math.abs(s.x) < 0.9 && Math.abs(s.y) < 0.9, under: under ? under.id || under.localName : 'nothing' };
+          }, p);
+          if (!at.on) fail(`${what} is not on the screen from where she stands`);
+          if (at.under !== 'c') fail(`${what} cannot be tapped at ${Math.round(at.x)},${Math.round(at.y)}: there is "${at.under}"`);
+          await (touch ? page.touchscreen.tap(at.x, at.y) : page.mouse.click(at.x, at.y));
+        };
+        const opened = async (what) => {
+          await page.waitForFunction(() => __game.drawing.state().open && !!document.querySelector('#drawingView:not(.hidden) .dv-paper'), null, { timeout: T(10000) }) /* clock: input-event */
+            .catch(() => fail(`${what} did not open the drawing`));
+          await calm();
+        };
+        const closed = async () => {
+          await tap('#drawingView');
+          await until(() => !__game.drawing.state().open && !document.querySelector('#drawingView:not(.hidden)'), null, 'a tap did not close the drawing');
+        };
+        await gameUntil(() => !__game.busy && !__game.speaking, null, 30);
+        const was = await g(() => __game.drawing.state());
+        if (was.mark !== null || was.shown !== 0) fail(`before the glade it is already ${JSON.stringify(was)}`);
+        // 1. the mushroom, the butterfly, the drawing in the crack
+        await tapAt(stands.mushroom, spots.mushroom, 'the glowing mushroom');
+        await until(() => __game.drawing.state().mushroomTaps === 1, null, 'a tap on the glowing mushroom was not taken', 5);
+        await until(() => __game.drawing.state().shown >= 1, null, 'the butterfly did not bring the drawing out in the crack', 15);
+        await shot('drawing-crack');
+        // 2. the drawing taken: large, the mark in the save; closed - the cat's word, once
+        await tapAt(stands.drawing, spots.drawing, 'the drawing in the crack');
+        await opened('a tap on the drawing in the crack');
+        if ((await g(() => __game.save.worlds.fairy.marks?.drawing?.v)) !== 'found') fail(`the save keeps ${JSON.stringify(await g(() => __game.save.worlds.fairy.marks?.drawing ?? null))}, not «found»`);
+        await shot('drawing');
+        await closed();
+        await until(() => __game.drawing.state().told, null, 'the cat did not say the signs of the tree');
+        await gameUntil(() => !__game.speaking, null, 20);
+        told.push('the mushroom sent the butterfly, the drawing showed in the crack, taken: «found», the cat said its signs');
+        // 3. the tree: two fireflies, the mark «tree»
+        await tapAt(stands.tree, spots.tree, 'the tree of the drawing');
+        await until(() => __game.drawing.state().treeTaps === 1 && __game.drawing.state().fireflies > 0, null, 'a tap on the tree let no fireflies out', 5);
+        if ((await g(() => __game.save.worlds.fairy.marks?.drawing?.v)) !== 'tree') fail('the tree tapped after the drawing did not keep the mark «tree»');
+        await gameFor(() => false, null, 1.5).catch(() => {});
+        await shot('drawing-tree');
+        told.push('the tree let two fireflies out: «tree»');
+        // 4. the book: its tile, the drawing opened again by a tap on it
+        await tap('#btnBook');
+        await until(() => !document.getElementById('book').classList.contains('hidden') && document.querySelectorAll('#shelfPages button').length === 2, null, 'the book did not open with the page of what changed');
+        await tap('#shelfPages [data-page=changes]');
+        await until(() => document.querySelector('#changes [data-change="fairy/drawing"]')?.dataset.state === 'got', null, 'the drawing has no tile in colour on the page of what changed');
+        const n = await g(() => __game.drawing.state().opened);
+        await tap('#changes [data-change="fairy/drawing"]');
+        await opened('a tap on its tile in the book');
+        if ((await g(() => __game.drawing.state().opened)) !== n + 1) fail('a tap on the tile opened the drawing more than once');
+        await shot('drawing-book');
+        await closed();
+        const line = await g(() => document.querySelector('#shelfSay').textContent);
+        await tap('#bookClose');
+        await until(() => document.getElementById('book').classList.contains('hidden') && !__game.busy, null, 'the book did not close');
+        told.push(`the book's tile opened it again: "${line}"`);
+        console.log(`the drawing of the fairies: ${told.join('; ')}`);
       }
       // ---- «А складніше зможеш?» (LEARN-28; src/game/dare.ts, src/ui/dare.ts, src/game/dialogue.ts) ----
       // Addition on level 3 with its fast climb over, the unicorn's game played again and solved cleanly: the unicorn

@@ -9949,5 +9949,13 @@
   "style": "joy",
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "drawing_find": {
+  "text": "Дерево з двома стовбурами, а грибочки з одного боку. Пошукай його в долині!",
+  "heard": "Дерево з двома стовбурами, а грибочки з одного боку. Пошукай його в долині.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

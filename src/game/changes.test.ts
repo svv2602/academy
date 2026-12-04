@@ -26,6 +26,7 @@ describe('what changed in the worlds (PLAY-54)', () => {
     const tiles = changesOf(saveOf({ ...BED, sweet: world() }), TODAY, ORDER);
     expect(tiles).toEqual([
       { world: 'fairy', key: 'flowerbed', icon: '🌸', caption: 'chg_flowerbed', n: 1, got: true, day: '2026-12-01', fresh: false },
+      { world: 'fairy', key: 'drawing', icon: '🖼️', caption: 'chg_drawing_found', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'sign', icon: '⭐', caption: 'chg_sign_star', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'scales', icon: '⚖️', caption: 'chg_scales', n: 0, got: false, day: null, fresh: false },
     ]);
@@ -58,6 +59,13 @@ describe('what changed in the worlds (PLAY-54)', () => {
     const bed = (v: string) => changesOf(saveOf({ fairy: world({ marks: { flowerbed: { v, day: TODAY } } }), sweet: world({ marks: { sign: { v: 'star', day: TODAY } } }) }), TODAY, ORDER)[0];
     for (const v of ['1', '5', '9']) expect(bed(v), v).toMatchObject({ key: 'flowerbed', icon: '🌸', caption: 'chg_flowerbed', got: true, n: 1, fresh: true });
     for (const v of ['0', '10', '4.5', 'many', '']) expect(bed(v), v).toMatchObject({ key: 'flowerbed', got: false });
+  });
+
+  it('the drawing of the fairies: found, then its tree; a tap on its tile opens the drawing, a silhouette opens nothing', () => {
+    const tile = (v: string) => of('fairy', changesOf(saveOf({ fairy: world({ marks: { drawing: { v, day: TODAY } } }) }), TODAY, ORDER)).find((c) => c.key === 'drawing');
+    expect(tile('found')).toMatchObject({ icon: '🖼️', caption: 'chg_drawing_found', got: true, view: 'drawing' });
+    expect(tile('tree')).toMatchObject({ icon: '🌳', caption: 'chg_drawing_tree', got: true, view: 'drawing' });
+    expect(of('fairy', changesOf(saveOf(BED), TODAY, ORDER)).find((c) => c.key === 'drawing')).not.toHaveProperty('view');
   });
 
   it('the letters of the sky: one tile counting the islands they were delivered to', () => {

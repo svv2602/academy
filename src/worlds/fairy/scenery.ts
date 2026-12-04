@@ -10,6 +10,7 @@ import { instanced, instancedParts, type Placement } from '../../core/instancing
 import { SEE_THROUGH_NARROW, fadeAtCamera, propMaterial } from '../../core/materials';
 import type { MagicCount, MagicGlow } from './magic';
 import { buildRedFlowers } from './red-flowers';
+import { DRAWING_TREE, TREE_KIND, treeTrunks } from './drawing-place';
 
 /** How many more flowers (at the full density) the magic of the world grows over the drifts. */
 export const MAGIC_FLOWERS = 120;
@@ -92,6 +93,23 @@ export function placeTrees(rnd: () => number, density: number) {
     const gone = itemOf.get(placed[best])!, k = kindOf.get(gone)!;
     nearItems[k].splice(nearItems[k].indexOf(gone), 1);
     swapped.push(...placed.splice(best, 1));
+  }
+  // The tree of the drawing of the fairies (PLAY-50, ./drawing-place.ts): two trunks of the twisted kind, one tree forked
+  // low, by the path; it takes the place of the near tree nearest to it: one instance more of a kind the valley draws
+  // anyway, no draw call more.
+  {
+    let best = -1, bd = ACORN_SWAP;
+    placed.forEach((p, j) => { const d = Math.hypot(p.x - DRAWING_TREE.x, p.z - DRAWING_TREE.z); if (p.near && d < bd) { bd = d; best = j; } });
+    if (best >= 0) {
+      const gone = itemOf.get(placed[best])!, k = kindOf.get(gone)!;
+      nearItems[k].splice(nearItems[k].indexOf(gone), 1);
+      swapped.push(...placed.splice(best, 1));
+    }
+    const k = NEAR_TREES.findIndex((d) => d[0] === TREE_KIND);
+    for (const t of treeTrunks()) {
+      nearItems[k].push({ x: t.x, z: t.z, s: 1, rot: t.rot });
+      placed.push({ x: t.x, z: t.z, s: 1, h: NEAR_TREES[k][1], near: true, collide: true });
+    }
   }
   // A grove that hides the secret chest (not in `placed`: the under-growth hugs the trees of the loop only).
   const grove: TreeSpot[] = [];

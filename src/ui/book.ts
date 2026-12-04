@@ -25,6 +25,7 @@ import { kindsOfRecipe, shownRecipes, wasBrewed } from '../game/cauldron';
 import { promises } from '../game/potion-ask';
 import { SUPPLY_LOOK } from './supplies';
 import { showPicture } from './picture';
+import { showDrawing } from './drawing-view';
 import { heroCloseup } from './shop';
 import { say } from '../core/audio';
 import { t, tf, voiceText, type Key, type SpokenKey } from './strings';
@@ -232,7 +233,7 @@ function renderChanges(tiles: readonly Change[]) {
     if (c.got) {
       el = button('tile chg got' + (pickedChange === id ? ' sel' : ''),
         `<span class="ic">${c.icon}</span>${badge}${c.n > 1 ? `<b class="xn">×${c.n}</b>` : ''}${c.fresh ? '<span class="nw">✨</span>' : ''}`,
-        () => { pickedChange = id; renderChanges(tiles); });
+        () => { pickedChange = id; renderChanges(tiles); if (c.view === 'drawing') showDrawing(); });
       el.setAttribute('aria-label', caption(c));
     } else {
       el = document.createElement('div');
