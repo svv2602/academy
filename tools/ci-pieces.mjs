@@ -254,8 +254,9 @@ export const PART_MINUTES = {
   forest: 16.8, sweet: 14.8, 'sweet-grey': 16.9, 'sky-grey': 16.3, sky: 14.7, sea: 13.4, hub: 7.8, 'hub-forest': 6.3,
   travel: 5.3, 'hub-grey': 4.8, walk: 5.9, budget: 3.3, transition: 2.5, cache: 0.7,
   // the episodes of the worlds (tools/worlds.mjs EPISODES_PASSES), the sum of their passes: the Sweet Land's two
-  // (265 + 250 s and 303 + 290 s); the sea's (224 s, 266 s) and the forest's (338 s, one run)
-  'sweet-episodes': 9.5, episodes: 10.0,
+  // (265 + 250 s and 303 + 290 s); the sea's (224 s, 266 s) and the forest's (338 s, one run); the sky's (PLAY-62: 87 s,
+  // 70 s, 88 s in the probe 47374891403 - 1.5 min more)
+  'sweet-episodes': 9.5, episodes: 11.5,
 };
 /** Where the seconds of the walkthroughs of whole worlds come from. */
 export const PASS_MEASURED = '2026-12-04, the green runs 47340624183 and 47344074978 of ci.yml: the longer of a part\'s two walkthroughs, from «served … for <the world>» to its line of the end; its start (from «[worlds] parts:») at most 5 s';
