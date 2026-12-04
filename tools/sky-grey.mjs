@@ -324,6 +324,20 @@ async function measure(browser, url, scale, out, q = 2, budget = false) {
     withPip.push({ point: `${a} -> ${b} with Pip, his grandpa, the airship and the letter`, ...(await draw()) });
     await shot({ path: join(out, `${tag}-pip-from-${a}-to-${b}.png`) });
   }
+  // the ledge by the pier (PLAY-62, src/worlds/sky/ledge-play.ts): Veterets' chain done - its cloud thinned from the edge,
+  // the flag seen; shown, the sail spread on the airship - the pier's view to the castle with it
+  const ledgePts = [];
+  await page.evaluate((id) => { __game.save.worlds[id].quests.veterok = __game.npcs.find((n) => n.def.id === 'veterok').def.steps.length; }, SKY);
+  const ledge = await page.evaluate(() => { const e = __game.episodes.find((x) => x.id === 'ledge'); return { meet: e.meet, look: e.look }; });
+  await stand(ledge.meet, ledge.look); await settle(2.6);
+  if (!(await page.evaluate(() => __game.episodes.find((x) => x.id === 'ledge').state().open))) throw new Error(`the ledge did not open: ${JSON.stringify(await page.evaluate(() => __game.episodes.find((x) => x.id === 'ledge').state()))}`);
+  ledgePts.push({ point: 'the ledge open', ...(await draw()) });
+  await shot({ path: join(out, `${tag}-ledge-open.png`) });
+  await page.evaluate(() => __game.episodes.find((x) => x.id === 'ledge').showNow());
+  await settle(1.6);
+  await stand(map.zones.pier, map.landmarks.castle); await settle(1.2);
+  ledgePts.push({ point: 'pier -> castle with the sail', ...(await draw()) });
+  await shot({ path: join(out, `${tag}-ledge-sail.png`) });
   await ctx.close();
   const total = { metres: +legs.reduce((n, l) => n + l.metres, 0).toFixed(0), byLength: +legs.reduce((n, l) => n + l.byLength, 0).toFixed(0), walked: +legs.reduce((n, l) => n + l.walked, 0).toFixed(0) };
   const routeTime = routeSeconds(map.route, legs);
@@ -340,8 +354,9 @@ async function measure(browser, url, scale, out, q = 2, budget = false) {
   console.log(`[grey]   the tour: ${tour.map((t) => `${t.calls}/${Math.round(t.tris / 1000)}k`).join(', ')}; the most triangles: ${heaviest.at}, ${heaviest.calls} calls, ${Math.round(heaviest.tris / 1000)}k; the most calls: ${mostCalls.at}, ${mostCalls.calls}`);
   console.log(`[grey]   after the finale: ${finale.map((f) => `${f.at} ${f.calls}/${Math.round(f.tris / 1000)}k`).join(', ')}`);
   console.log(`[grey]   with Pip, his grandpa, the airship and the letter carried: ${withPip.map((p) => `${p.point.split(' with')[0]} ${p.calls}/${Math.round(p.tris / 1000)}k`).join(', ')}`);
+  console.log(`[grey]   the ledge by the pier: ${ledgePts.map((p) => `${p.point} ${p.calls}/${Math.round(p.tris / 1000)}k`).join(', ')}`);
   // the flight's frame counts with the tour's: points of the world seen from above; Pip's with them
-  const over = q === 2 ? overBudget(views, [...tour, ...flight.draws.map((d) => ({ ...d, point: `the flight at ${d.at * 100} %` })), ...withPip]) : [];
+  const over = q === 2 ? overBudget(views, [...tour, ...flight.draws.map((d) => ({ ...d, point: `the flight at ${d.at * 100} %` })), ...withPip, ...ledgePts]) : [];
   if (q === 2) console.log(`[grey]   the budget (q2, ${BUDGET.tris / 1000}k triangles, ${BUDGET.calls} calls): ${over.length ? `OVER at ${over.map((p) => `${p.at} (${p.calls} calls, ${Math.round(p.tris / 1000)}k)`).join('; ')}` : 'every point within it'}`);
   const notReached = legs.filter((l) => !l.reached);
   // its time is not measured in --budget (the ship is put along its way)

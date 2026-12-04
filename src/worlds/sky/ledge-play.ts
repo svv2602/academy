@@ -123,6 +123,8 @@ export function createLedgePlay(host: LedgePlayHost, scope: WorldScope) {
     debug: {
       state: () => ({ due: due(), open: isOpen(c.k), k: +c.k.toFixed(3), phase: c.phase, mark: markOf(ws, LEDGE_MARK)?.v ?? null, told, times: shownTimes,
         sail: sail.visible && spread >= 1, ledge: ledge.visible, cloud: cloud.visible }),
+      /** Shows it at once, as the action button does (the measure of the draw calls: tools/sky-grey.mjs). */
+      show: () => show(),
     },
   };
 }
@@ -148,5 +150,7 @@ export function ledgeEpisode(play: LedgePlay) {
     after: { x: SHIP.x, y: SHIP.deck + 3, z: SHIP.z },
     away: { x: ISLANDS.pier.x, z: ISLANDS.pier.z - ISLANDS.pier.r - 6 },
     state: () => play.debug.state(),
+    // shown at once with no button (the measure of the draw calls, tools/sky-grey.mjs)
+    showNow: () => play.debug.show(),
   };
 }
