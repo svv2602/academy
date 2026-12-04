@@ -1197,7 +1197,9 @@ describe('the passes of the parts of episodes (tools/worlds.mjs EPISODES_PASSES)
       const passes = EPISODES_PASSES.filter((p) => p.part === part);
       expect(passes.length, part).toBeGreaterThan(0);
       const slowest = passes.reduce((a, p) => a + EPISODES_SLOWEST_S[`${p.world}:${p.episodes.join(',')}`], 0);
-      expect(slowest * 1000, `${part}: ${slowest} s of its passes`).toBeLessThanOrEqual(PART_TIMEOUT_MS * EPISODES_SHARE);
+      // the limit of a part, as its job of pages.yml (tools/ci-pieces.test.mjs: the jobs on the slowest runner); the rule of
+      // 60 % holds each pass (above), a part of passes needs only to end before it is killed
+      expect(slowest * 1000, `${part}: ${slowest} s of its passes`).toBeLessThanOrEqual(PART_TIMEOUT_MS);
     }
   });
 
