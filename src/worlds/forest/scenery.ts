@@ -35,6 +35,8 @@ export async function loadFlora(): Promise<Flora> {
 /** The squirrel's tracks (the path from the grove to the Ash) and the half-width of the clearing along them, m. */
 const TRACKS = PATHS[PATHS.length - 1];
 export const CLEARING = 7;
+/** m from the axis of the owl's tree to its hollow: on the bark (the trunk is 0.86 m across its radius at the hollow's height). */
+export const HOLLOW_ON_BARK = 0.9;
 /**
  * The lines of sight of the route (WORLD-10): from every target to the landmark of the next one, no tree stands within
  * SIGHT m (a crown's width) - the landmark of the next target is seen from each (tools/forest-grey.mjs measures it).
@@ -184,7 +186,10 @@ export function buildScenery(scene: THREE.Scene, flora: Flora) {
   owlTree.add(new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, 7, 8).translate(0, 3.5, 0), mat('#6b4c34')));
   owlTree.add(new THREE.Mesh(new THREE.IcosahedronGeometry(3.4, 0).translate(0, 8.5, 0), mat('#3f7a55')));
   const hollow = new THREE.Mesh(new THREE.CircleGeometry(0.35, 12), mat('#20140c'));
-  hollow.position.set(HOLLOW.x - OWL_TREE.x, 1.3, HOLLOW.z - OWL_TREE.z); hollow.lookAt(new THREE.Vector3(HOLLOW.x - OWL_TREE.x, 1.3, HOLLOW.z - OWL_TREE.z).multiplyScalar(3));
+  // on the bark, on the side of the hollow's leaf (HOLLOW, where she walks up): 2 m out from the trunk it hung in the air
+  // over Mudrena's steps, on the place of the task (2026-12-04)
+  const toHollow = new THREE.Vector3(HOLLOW.x - OWL_TREE.x, 0, HOLLOW.z - OWL_TREE.z).setLength(HOLLOW_ON_BARK);
+  hollow.position.set(toHollow.x, 1.3, toHollow.z); hollow.lookAt(toHollow.clone().multiplyScalar(3).setY(1.3));
   owlTree.add(hollow);
   owlTree.position.set(OWL_TREE.x, height(OWL_TREE.x, OWL_TREE.z), OWL_TREE.z);
   owlTree.name = 'landmark-owl';
