@@ -1768,7 +1768,7 @@ try {
         // of her head (a ball as big as the nearest head vertex to the middle of the head) and off her spine (8 cm from the
         // pelvis-neck line); the wings slot shows the petals, the butterfly or nothing; pictures ----
         const gearFail = (what) => { throw new Error(`her items: ${what}`); };
-        const REACH = { head: 0.85, wand: 0.45, wings: 0.45 }, RIGID = 0.01, SPINE = 0.08;
+        const REACH = { head: 0.85, wand: 0.45, wings: 0.45, side: 0.25 }, RIGID = 0.01, SPINE = 0.08;
         const gear = await g(async ([reach, rigid, spineR]) => {
           const THREE = __game.THREE, { model, root } = __game.hero, gear = __game.gear, out = { errors: [], near: {} };
           if (!gear) return { errors: ['no __game.gear'] };
@@ -1780,7 +1780,8 @@ try {
           // the fairies' feather crown and acorn cap, Borovik's fly-agaric hat (src/worlds/forest/trade.ts), Khvylia's shell
           // tiara (src/worlds/sea/trade.ts); and the residents' gifts for a fruit of the garden (part C3 of the cauldron): the
           // fairy-flower clip, the sugar-flower wreath, the sea-berry wand, the cloud wand
-          const want = ['acorn_cap', 'crown', 'earrings_star', 'elf_ears', 'fairy_flower_clip', 'feather_crown', 'mushroom_hat', 'shell_tiara', 'sugar_wreath', 'tiara', 'wand_cloudpeach', 'wand_crystal', 'wand_flower', 'wand_leaf', 'wand_moon', 'wand_seaberry', 'wand_star', 'wings_butterfly', 'wizard_cap', 'wizard_hat', 'wreath'];
+          // and the satchel on her side (PLAY-61): given with the first whole set, never sold
+          const want = ['acorn_cap', 'crown', 'earrings_star', 'elf_ears', 'fairy_flower_clip', 'feather_crown', 'mushroom_hat', 'satchel', 'shell_tiara', 'sugar_wreath', 'tiara', 'wand_cloudpeach', 'wand_crystal', 'wand_flower', 'wand_leaf', 'wand_moon', 'wand_seaberry', 'wand_star', 'wings_butterfly', 'wizard_cap', 'wizard_hat', 'wreath'];
           if (Object.keys(gear.parts).sort().join() !== want.join()) out.errors.push(`the items on her: ${Object.keys(gear.parts).sort().join(', ')}, not ${want.join(', ')}`);
           let mesh; const B = {};
           model.traverse((o) => { if (o.isSkinnedMesh) mesh = o; if (o.isBone) B[o.name] = o; });
@@ -1790,7 +1791,7 @@ try {
           const v = new THREE.Vector3(), c = new THREE.Vector3(), box = new THREE.Box3(), mid = new THREE.Vector3(), seg = new THREE.Line3();
           const mixer = new THREE.AnimationMixer(model);
           for (const [id, part] of Object.entries(gear.parts)) {
-            const slot = id.startsWith('wand') ? 'wand' : id.startsWith('wings') ? 'wings' : 'head';
+            const slot = id.startsWith('wand') ? 'wand' : id.startsWith('wings') ? 'wings' : id === 'satchel' ? 'side' : 'head';
             part.object.visible = true;
             root.updateMatrixWorld(true);
             const centre = part.object.worldToLocal(box.setFromObject(part.object).getCenter(new THREE.Vector3()));   // a point fixed in the item
@@ -6589,6 +6590,78 @@ try {
         await g((h) => { __game.teleport(h.x, h.z); __game.cam.yaw = h.yaw; __game.hero.heading = h.heading; }, home);
         await gameSeconds(0.5);
         console.log('collect: the picture - 6 pieces walked into or jumped for, a star each, none to the stash; 3 found - none in the book, the easel showed them, set and closed by its cross - half of the frame in the book; every one found - the cat sent her to the easel, the last three set - it came alive, one star, a tap closed it; the whole frame in the book comes alive again');
+      }
+
+      // ---- the satchel on her side (PLAY-61, src/game/satchel.ts): the whole set of the block "collect" gave it, worn with
+      // the mushroom on its flap, the cat's word of the gift once on a quiet moment. The page 🎒 of the tab of the
+      // collections: a tile a kind of the fairies' found, the mushroom ringed, and ✕; a real tap on another kind puts it on
+      // her flap, ✕ takes the satchel off, the mushroom again puts it on; the page in the other language too; stored ----
+      if (has('satchel')) {
+        const fail = (what) => { throw new Error(`satchel: ${what}`); };
+        const until = async (pred, arg, what, seconds = 10) => { if (!(await gameUntil(pred, arg, seconds))) fail(`${what} (in ${seconds} s of game time)`); };
+        const state = () => g(() => ({ owned: __game.save.owned.includes('satchel'), side: __game.save.gear.side, find: __game.save.satchelFind ?? null,
+          worn: __game.gear.get('side'), shown: __game.gear.parts.satchel.object.visible, on: __game.gear.find }));
+        const s0 = await state();
+        if (!s0.owned) fail(`not given by the whole set of the block "collect": ${JSON.stringify(s0)}`);
+        if (s0.side !== 'satchel' || s0.worn !== 'satchel' || !s0.shown || s0.find !== 'mushroom' || s0.on !== 'mushroom') fail(`not worn with the mushroom on its flap after the gift: ${JSON.stringify(s0)}`);
+        // the cat's word of the gift: a word of an event (VOICE-17), said on a quiet moment, once
+        await until(() => (window.__starts.satchel_got ?? 0) >= 1, null, 'the cat did not tell of the gift (satchel_got)', 40);
+        await until(() => !__game.speaking, null, '"satchel_got" did not end', 15);
+        const starts0 = await g(() => window.__starts.satchel_got);
+        if (starts0 !== 1) fail(`"satchel_got" started ${starts0} times, once expected`);
+        // from behind her, as the camera follows her: the satchel on her side
+        await g(() => { __game.cam.yaw = __game.hero.heading + Math.PI; });
+        await gameSeconds(1);
+        await shot('satchel-worn');
+        const openPage = async () => {
+          await tapOn('#btnBook').catch((e) => fail(`the book cannot be opened: ${why(e)}`));
+          await until(() => !document.querySelector('#book').classList.contains('hidden'), null, 'the book did not open', 5);
+          await tapOn('#bookTabs [data-tab=collect]').catch((e) => fail(`the tab of the collections cannot be pressed: ${why(e)}`));
+          await until(() => !document.querySelector('#bookCollect').classList.contains('hidden'), null, 'the tab of the collections did not open', 5);
+          await tapOn('#collectPages [data-page=satchel]').catch((e) => fail(`the button 🎒 of the satchel's page cannot be pressed: ${why(e)}`));
+          await until(() => !document.querySelector('#satchel').classList.contains('hidden'), null, 'the satchel\'s page did not open', 5);
+        };
+        const close = async () => { await tapOn('#collectPages [data-page=sets]').catch(() => {}); await tapOn('#bookTabs [data-tab=shelf]').catch(() => {}); await closeBook().catch((e) => fail(`the book cannot be closed: ${why(e)}`)); };
+        const page = () => g(() => ({ tiles: [...document.querySelectorAll('#satchel .tile.sat')].map((b) => ({ kind: b.dataset.kind, sel: b.classList.contains('sel') })),
+          say: document.querySelector('#collectSay').textContent }));
+        const lang = await g(() => localStorage.getItem('amw-lang') ?? 'uk'), other = lang === 'uk' ? 'ru' : 'uk';
+        const setLang = (l) => g((x) => document.querySelector(`#langs button[data-lang="${x}"]`).click(), l);
+        let kinds = [], picked = '';
+        try {
+          await openPage();
+          const p1 = await page();
+          kinds = p1.tiles.filter((t) => t.kind !== 'none').map((t) => t.kind);
+          // the kinds of the fairies' sets she has found one of at least, in the order of the world's list
+          const want = await g(() => { const out = []; for (const it of __game.collect.items) if (it.kind !== 'piece' && it.taken && !out.includes(it.kind)) out.push(it.kind); return out; });
+          if ([...kinds].sort().join() !== [...want].sort().join()) fail(`the page shows ${kinds.join(', ')}, the finds found are ${want.join(', ')}`);
+          if (p1.tiles[p1.tiles.length - 1]?.kind !== 'none') fail('no ✕ after the kinds');
+          if (p1.tiles.filter((t) => t.sel).map((t) => t.kind).join() !== 'mushroom') fail(`ringed: ${p1.tiles.filter((t) => t.sel).map((t) => t.kind).join(', ') || 'none'}, the mushroom expected`);
+          await shot('satchel-page');
+          // another kind by a real tap: on the flap at once
+          picked = kinds.find((k) => k !== 'mushroom') ?? fail('one kind only to choose from');
+          await tapOn(`#satchel [data-kind="${picked}"]`).catch((e) => fail(`the tile of ${picked} cannot be pressed: ${why(e)}`));
+          await until((k) => __game.gear.find === k && __game.save.satchelFind === k && __game.gear.get('side') === 'satchel'
+            && document.querySelector(`#satchel [data-kind="${k}"]`).classList.contains('sel'), picked, `a tap on ${picked} did not put it on the flap`, 5);
+          // ✕: taken off, its kind kept
+          await tapOn('#satchel [data-kind="none"]').catch((e) => fail(`✕ cannot be pressed: ${why(e)}`));
+          await until((k) => __game.save.gear.side === null && __game.gear.get('side') === null && !__game.gear.parts.satchel.object.visible && __game.save.satchelFind === k,
+            picked, '✕ did not take the satchel off', 5);
+          // the mushroom again: on her
+          await tapOn('#satchel [data-kind="mushroom"]').catch((e) => fail(`the tile of the mushroom cannot be pressed: ${why(e)}`));
+          await until(() => __game.gear.get('side') === 'satchel' && __game.gear.parts.satchel.object.visible && __game.gear.find === 'mushroom', null, 'the mushroom did not put the satchel on again', 5);
+          await close();
+          // the other language: the page measured with its words
+          await setLang(other);
+          await openPage();
+          await until((l) => (l === 'ru' ? /рюкзаке/ : /рюкзаку/).test(document.querySelector('#collectSay').textContent), other, `the line of the satchel's page is not in "${other}"`);
+          await shot(`satchel-page-${other}`);
+        } finally {
+          await close().catch(() => {});
+          await setLang(lang).catch(() => {});
+        }
+        const stored = await g(() => { const s = JSON.parse(localStorage.getItem('amw-save') || '{}'); return { side: s.gear?.side ?? null, find: s.satchelFind ?? null, owned: (s.owned ?? []).includes('satchel') }; });
+        if (stored.side !== 'satchel' || stored.find !== 'mushroom' || !stored.owned) fail(`what she chose is not stored: ${JSON.stringify(stored)}`);
+        console.log(`satchel: given by the whole set, the mushroom on its flap, "satchel_got" said once; the page 🎒: ${kinds.join(', ')} and ✕; ${picked} put on by a tap, ✕ took it off, the mushroom on again; measured in "${lang}" and "${other}"; stored`);
       }
 
       // ---- the finds grown again (PLAY-40): 5-6 a day at the places of the find of the day, the cat's word once when she
