@@ -24,6 +24,12 @@ process.on('exit', stopServer);
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { stopServer(); process.exit(130); });
 const browser = await chromium.launch({ executablePath: chromePath(), headless: true, args: [...GL_ARGS.gl, '--ignore-gpu-blocklist', '--mute-audio'] });
 // the S22's save: the five tasks of the chains done, the finale not played (the shrine waits for the shards)
+/**
+ * The walkthrough's levers kept for the tab (src/game/debug.ts `*_HOLD`): the gift, the deal, the break, the mysterious stars,
+ * the trades - each would come over the start. A new lever of the game is a new key here (tools/calls.test.mjs holds the
+ * two lists the same: a card the measure does not hold stops it at the start, 2026-12-04).
+ */
+export const START_HOLDS = ['amw-gift-hold', 'amw-deal-hold', 'amw-break-hold', 'amw-mystery-hold', 'amw-trade-hold'];
 const save = GROUPS.shop.save();
 save.worlds.fairy.final = false;
 const rowsOut = [];
@@ -36,12 +42,14 @@ try {
     const url = `http://localhost:${port}/?debug&q=${q}`;
     for (let i = 0; i < 60; i++) { try { if ((await fetch(url)).ok) break; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 500)); /* clock: page-load */ }
     const ctx = await browser.newContext({ viewport: { width: 844, height: 390 } });
-    await ctx.addInitScript((s) => {
+    await ctx.addInitScript(([s, holds]) => {
       if (!localStorage.getItem('amw-save')) localStorage.setItem('amw-save', s);
-      // what of the day would come over the start (as tools/shot.mjs holds them): the gift, the deal, the break, the
-      // mysterious stars - each a scene or a card that keeps the game busy
-      try { for (const k of ['amw-gift-hold', 'amw-deal-hold', 'amw-break-hold', 'amw-mystery-hold']) sessionStorage.setItem(k, '1'); } catch { /* ignore */ }
-    }, JSON.stringify(save));
+      // what of the day would come over the start (as tools/shot.mjs holds them): each a scene or a card that keeps the game busy
+      try { for (const k of holds) sessionStorage.setItem(k, '1'); } catch { /* ignore */ }
+      // and the scenes of the achievements the save has earned and not shown (the stop point of «Play» brings them: the
+      // card of first_shard held the start, 2026-12-04) - held by the walkthrough's lever as soon as the game is there
+      const t = setInterval(() => { const g = window.__game; if (g?.ach?.hold) { g.ach.hold(); clearInterval(t); } }, 20);
+    }, [JSON.stringify(save), START_HOLDS]);
     const page = await ctx.newPage();
     page.on('pageerror', (e) => console.log('page error:', e.message));
     await page.goto(url);
