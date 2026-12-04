@@ -815,10 +815,22 @@ export async function playWorld(h, o = {}) {
    * After the reload (step 6b): the dance kept, and at the Great Tree the bear hops it round the ring of mushrooms while
    * she stands by the stump, the cat saying once that it remembers it; then back to the world.
    */
+  /**
+   * The change of world to `w`, waited for in game time: the promise of __game.travel is not awaited in the page (a
+   * page.evaluate has no limit of its own - a change that never ends hung the part "episodes" to its 600 s twice,
+   * 2026-12-04, with nothing said). Fails with what it waited for and what there is.
+   */
+  const travelTo = async (w, where) => {
+    await g((w) => { window.__travelTo = 'going'; window.__game.travel(w).then((r) => { window.__travelTo = r; }, (e) => { window.__travelTo = `error: ${e?.message ?? e}`; }); }, w);
+    const now = () => g(() => ({ travel: window.__travelTo, world: window.__game.world, transitioning: window.__game.transitioning }));
+    if (!(await comesClosingCards(() => window.__travelTo !== 'going', null, 90, where))) fail(`${where}: the change of world to "${w}" did not end in 90 s of game time: ${JSON.stringify(await now())}, ${JSON.stringify(await g(SCREEN_NOW))}`);
+    const r = await g(() => window.__travelTo);
+    if (r !== true) fail(`${where}: the change of world to "${w}" was refused (${JSON.stringify(r)}): ${JSON.stringify(await now())}, ${JSON.stringify(await g(SCREEN_NOW))}`);
+  };
   const danceAtTheTree = async (ep, where) => {
     const st = await epState(ep.i);
     if (st.mark !== ep.value) { errors.push(`episodes: ${mode} ${worldId}: ${where} after the reload: ${JSON.stringify(st)}, "${ep.value}" expected`); return; }
-    if ((await g(() => window.__game.travel('hub'))) !== true) fail(`${where}: the change of world to the hub was refused`);
+    await travelTo('hub', where);
     if (!(await comesClosingCards(() => window.__game.world === 'hub' && !window.__game.busy && !!window.__game.hub?.dance, null, 60, where))) fail(`${where}: the hub did not come: ${JSON.stringify(await g(SCREEN_NOW))}`);
     const d0 = await g(() => window.__game.hub.dance());
     if (!d0.on) fail(`${where}: at the Great Tree the bear does not dance: ${JSON.stringify(d0)}`);
@@ -830,7 +842,7 @@ export async function playWorld(h, o = {}) {
     if (!d1.said) fail(`${where}: the cat did not say that the bear remembers the dance`);
     await shot(`episode-${ep.id}-tree`);
     await gameUntil(() => !window.__game.speaking, null, 15);
-    if ((await g((w) => window.__game.travel(w), worldId)) !== true) fail(`${where}: the way back to the world was refused`);
+    await travelTo(worldId, `${where}, the way back`);
     if (!(await comesClosingCards((w) => window.__game.world === w && !window.__game.busy, worldId, 60, where))) fail(`${where}: the world did not come back`);
     console.log(`episode ${ep.id} after the reload: "${st.mark}" kept; at the Great Tree the bear hopped ${JSON.stringify(d1.danced.slice(0, want.length))} round the ring, "hub_pet_dance" said`);
   };

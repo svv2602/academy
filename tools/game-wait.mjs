@@ -24,19 +24,35 @@ export function gameWaits(page, { ceiling = 600000, stall = STALL_MS } = {}) {
   const gameUntil = async (pred, arg, seconds) => {
     const id = `__gw${++n}`;
     const t0 = await page.evaluate((id) => { window[id] = { t: __game.time, at: performance.now() }; return __game.time; }, id);
-    const h = await page.waitForFunction(`(() => {
-      const w = window[${JSON.stringify(id)}], now = __game.time;
+    const key = JSON.stringify(id);
+    // The condition is read on every frame (polling by frames: a state that lasts one frame is seen). A page that draws
+    // no frames at all would never read it, nor see the game stand still - and the walkthrough hung to the ceiling, its
+    // cause lost (2026-12-04, the part "episodes" killed after 600 s twice). So a second watch, by the clock once a
+    // second, sees what the first cannot: no step of the game's time - or no frame - for `stall` ms.
+    const byFrames = page.waitForFunction(`(() => {
+      const w = window[${key}];
+      if (!w) return 'gone';
+      const now = __game.time;
+      w.frame = performance.now();
       if (now !== w.t) { w.t = now; w.at = performance.now(); }
       if ((${pred})(${JSON.stringify(arg)})) return 'yes';
       if (now - ${t0} > ${seconds}) return 'no';
       if (performance.now() - w.at > ${stall}) return 'stall';
       return false;
-    })()`, null, { timeout: ceiling }); /* clock: ceiling */
-    const how = await h.jsonValue();
-    await page.evaluate((id) => { delete window[id]; }, id).catch(() => {});
+    })()`, null, { timeout: ceiling }).then((h) => h.jsonValue()); /* clock: ceiling */
+    const byClock = page.waitForFunction(`(() => {
+      const w = window[${key}];
+      if (!w) return 'gone';
+      return performance.now() - Math.max(w.at, w.frame ?? w.at) > ${stall} ? 'stall' : false;
+    })()`, null, { timeout: ceiling, polling: 1000 }).then((h) => h.jsonValue()); /* clock: ceiling */
+    // the one that loses ends as the record goes ('gone'), or at the ceiling - never an unhandled rejection
+    byFrames.catch(() => {}); byClock.catch(() => {});
+    const how = await Promise.race([byFrames, byClock.then((v) => (v === 'gone' ? new Promise(() => {}) : v))]);
+    const frames = await page.evaluate((id) => { const w = window[id]; delete window[id]; return w ? Math.round(performance.now() - (w.frame ?? w.at)) : null; }, id).catch(() => null);
     if (how === 'stall') {
-      const st = await page.evaluate(() => ({ time: __game.time, paused: !!__game.paused, still: !!__game.isStill, busy: __game.busy, hidden: document.hidden })).catch(() => null);
-      const msg = `the game stands still: its time has not moved for ${stall / 1000} s of the clock (${JSON.stringify(st)})`;
+      const st = await page.evaluate(() => ({ time: __game.time, paused: !!__game.paused, still: !!__game.isStill, busy: __game.busy, hidden: document.hidden,
+        world: __game.world, transitioning: __game.transitioning })).catch(() => null);
+      const msg = `the game stands still: its time has not moved for ${stall / 1000} s of the clock (${JSON.stringify(st)}; the last frame read ${frames} ms ago)`;
       console.log(msg);   // in the log even where the caller's .catch() gives its own message
       throw new Error(msg);
     }
