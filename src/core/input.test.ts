@@ -150,6 +150,25 @@ describe('the click of a tap on the world (PLAY-50: the drawing opened by a tap 
     expect(src).toMatch(/document\.addEventListener\('pointerdown', [^\n]*, true\)/);
     expect(src).toMatch(/document\.addEventListener\('click', \(e\) => \{[\s\S]*?strayClick\([\s\S]*?stopImmediatePropagation\(\)[\s\S]*?\}, true\)/);
   });
+  it('a finger that pressed the world, steered and lifted over a button: no button hears that click, as never before; a tap begun on the button is heard', async () => {
+    const { strayClick } = await import('./input');
+    // a drag is no tap on a touch screen (no click at all); a mouse held on the canvas has it captured, its click goes to
+    // the canvas or to the common ancestor of the press and the lift - never to a button, before the guard or after it
+    expect(strayClick({ ...base, onCanvas: true })).toBe(false);
+    // the common ancestor is no button: stopped, and nothing of the game listens there
+    expect(strayClick({ ...base, onCanvas: false })).toBe(true);
+    // a real tap of a button: its own press on it, right after a tap on the world
+    expect(strayClick({ ...base, pressedOnCanvas: false, sinceUp: 50 })).toBe(false);
+    const b = document.createElement('button'), on = vi.fn();
+    b.addEventListener('click', on);
+    document.body.append(b);
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { pointerId: ++pointer, clientX: 600, clientY: 300, bubbles: true }));
+    canvas.dispatchEvent(new PointerEvent('pointerup', { pointerId: pointer, clientX: 600, clientY: 300, bubbles: true }));
+    b.dispatchEvent(new PointerEvent('pointerdown', { pointerId: ++pointer, bubbles: true }));
+    b.click();
+    expect(on).toHaveBeenCalledTimes(1);
+    b.remove();
+  });
   it('lets a script\'s click through to a view (the walkthrough presses buttons so)', () => {
     const b = document.createElement('button'), on = vi.fn();
     b.addEventListener('click', on);

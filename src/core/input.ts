@@ -47,7 +47,9 @@ export function initInput(canvas: HTMLElement, joy: HTMLElement, knob: HTMLEleme
   document.body.classList.toggle('touch', input.touch);
 
   // The click of a tap on the world never reaches what the tap opened (`strayClick`): the press of every pointer is
-  // noted before anything handles it, and a stray click is stopped before anything hears it.
+  // noted before anything handles it, and a stray click is stopped before anything hears it. Its second is counted by
+  // the events' own `timeStamp` (the lifting's and the click's), as TAP_MS is - never by the clock when a handler runs,
+  // late by a long frame on a slow phone.
   let pressedOn: EventTarget | null = null, upAt = -Infinity;
   document.addEventListener('pointerdown', (e) => { pressedOn = e.target; }, true);
   document.addEventListener('pointerup', (e) => { if (e.target === canvas || pressedOn === canvas) upAt = e.timeStamp; }, true);
