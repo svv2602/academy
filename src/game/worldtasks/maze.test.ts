@@ -162,8 +162,10 @@ describe('the paths in their frame', { timeout: 30000 }, () => {
     expect(geo.walls.length).toBeLessThan(geo.bushes.length);
   });
 
-  it('is closed: from the way in she walks every path to the way out and to every loop, and never across a hedge to a farther part', () => {
-    for (const s of [specs(1, 1)[0], specs(3, 1)[0], specs(5, 1)[0], specs(5, 4)[3]]) {
+  // one maze a test (2026-12-04): the four in one took 2.3 s of its 5 alone, and timed out under three runs at once
+  it.each([[1, 1, 0], [3, 1, 0], [5, 1, 0], [5, 4, 3]])('is closed (level %i, %i maze(s) made, the one at %i): from the way in she walks every path to the way out and to every loop, and never across a hedge to a farther part', (level, n, i) => {
+    {
+      const s = specs(level, n)[i];
       const geo = layMaze(s, FRAME);
       const { cells, inside } = reach(geo);
       const near = (p: Place) => cells.some((c) => Math.hypot(c.x - p.x, c.z - p.z) < 0.3);

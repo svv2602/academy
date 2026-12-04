@@ -621,12 +621,14 @@ describe('tools/ci-pieces.mjs from the command line', () => {
     expect(r.out).not.toContain('::notice');
   });
 
+  // four node processes one after another: a quarter of a second alone, past the 5 s of a test under three full runs at
+  // once (45 of 60 then, 2026-11-26) - a limit of its own, as each child has (30 s)
   it('check: fails with no environment at all; an unknown command is a mistake', () => {
     expect(cli(['check']).code).toBe(1);
     expect(cli([]).code).toBe(2);
     expect(cli(['play']).code).toBe(2);
     expect(cli(['check', 'extra']).code).toBe(2);
-  });
+  }, 60_000);
 });
 
 // ---- the workflows, read as text ----

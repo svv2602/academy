@@ -2,7 +2,7 @@
 // What the registry knows of a next world before its code is loaded (src/worlds/<id>/meta.ts) against the world itself
 // (src/worlds/<id>/index.ts): the hub's arches, its keepsakes and the shelf of the book read the first, the game the
 // second once she enters the world. They must say the same. A file of its own: a world's module needs a document.
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { kindsOf, itemsOf } from '../game/collections';
 import type { WorldDef, WorldInfo } from '../game/world';
 import { FOREST_INFO } from './forest/meta';
@@ -21,6 +21,12 @@ const known = (w: WorldInfo) => ({
 });
 
 describe('a next world as the registry knows it before its code (./<id>/meta.ts)', () => {
+  // The worlds' code is transformed and loaded cold by the first import: the first world of the list paid it inside its
+  // 5 s (276 ms alone against 26-59 for the others; timed out under three full runs at once). Paid here once, with a
+  // limit of its own, as src/game/travel.test.ts does.
+  beforeAll(async () => {
+    await Promise.all([import('./forest'), import('./sea'), import('./sweet'), import('./sky'), import('./probe')]);
+  }, 60_000);
   it.each([
     ['forest', FOREST_INFO, async () => (await import('./forest')).forest],
     ['sea', SEA_INFO, async () => (await import('./sea')).sea],
