@@ -45,6 +45,59 @@ export function inTask(show: Pick<WorldTaskShow, 'center' | 'facing' | 'extent'>
     && dy >= -1 && dy <= TASK_TOP;
 }
 
+/**
+ * Whether a thing's `box` (in the world) stands on the task's place: the middle of the box, or that middle at the height
+ * of the task's middle when the box reaches it (a tall thing standing there); a box wholly under the place or over it
+ * does not (the puffs of the sea of clouds far below the cloud bridge).
+ */
+function onPlace(show: Pick<WorldTaskShow, 'center' | 'facing' | 'extent'>, box: THREE.Box3): boolean {
+  if (box.isEmpty()) return false;
+  const c = box.getCenter(new THREE.Vector3());
+  return inTask(show, c) || inTask(show, c.setY(Math.min(Math.max(box.min.y, show.center.y), box.max.y)));
+}
+
+/**
+ * The name of a thing on the task's place: its named parent; a model's generic root (`Root_Scene`) with the model's file -
+ * the `model` its loaded scene carries (src/core/assets.ts), or the `<path>:<material>` name of a kit's geometry.
+ */
+function labelOf(o: THREE.Object3D, root: THREE.Object3D): string {
+  const n = nameOf(o, root);
+  if (!/^(Root_Scene|Scene|RootNode)$/.test(n)) return n;
+  for (let p: THREE.Object3D | null = o; p && p !== root; p = p.parent) if (typeof p.userData.model === 'string') return `${n} (${p.userData.model})`;
+  const geo = (o as THREE.Mesh).geometry?.name ?? '';
+  return geo.includes(':') ? `${n} (${geo.split(':')[0]})` : n;
+}
+
+/**
+ * The solid things standing on the task's own place (`inTask`: its footprint and up to TASK_TOP over it), by their names
+ * with how many meshes: a thing of the world there (a tree on the map of the winds, 2026-12-04) is not caught by
+ * `blockersOf`, which takes all there as the task's own. The task's own things are among them - the caller tells them apart.
+ */
+export function insideOf(root: THREE.Object3D, show: Pick<WorldTaskShow, 'center' | 'facing' | 'extent' | 'own'>, skip: readonly THREE.Object3D[] = []): Blocker[] {
+  const away = [...skip, ...(show.own ?? [])];
+  const skipped = (o: THREE.Object3D) => { for (let p: THREE.Object3D | null = o; p; p = p.parent) if (away.includes(p)) return true; return false; };
+  const found = new Map<string, number>(), box = new THREE.Box3(), m4 = new THREE.Matrix4();
+  root.traverse((o) => {
+    if (!solid(o) || !shown(o) || skipped(o)) return;
+    // many copies in one mesh (the trees of a world): each copy where it stands, its box would hold the whole forest
+    const inst = o as THREE.InstancedMesh;
+    if (inst.isInstancedMesh) {
+      let n = 0;
+      if (!inst.geometry.boundingBox) inst.geometry.computeBoundingBox();
+      for (let i = 0; i < inst.count; i++) {
+        inst.getMatrixAt(i, m4);
+        if (onPlace(show, box.copy(inst.geometry.boundingBox!).applyMatrix4(m4.premultiply(inst.matrixWorld)))) n++;
+      }
+      if (n) { const name = `${labelOf(o, root)} (copies)`; found.set(name, (found.get(name) ?? 0) + n); }
+      return;
+    }
+    if (!onPlace(show, box.setFromObject(o))) return;
+    const n = labelOf(o, root);
+    found.set(n, (found.get(n) ?? 0) + 1);
+  });
+  return [...found].map(([name, n]) => ({ name, lines: n })).sort((a, b) => b.lines - a.lines || a.name.localeCompare(b.name));
+}
+
 /** The things standing between `eye` and the task `show`, the most crossing first; empty - the task is seen whole. */
 export function blockersOf(root: THREE.Object3D, eye: THREE.Vector3, show: Pick<WorldTaskShow, 'center' | 'facing' | 'extent' | 'targets' | 'own'>,
   skip: readonly THREE.Object3D[] = []): Blocker[] {

@@ -18,7 +18,7 @@ import { PET_GEAR, wearPetGear, type PetGearId, type PetWearer } from './petgear
 import { WORLD_OF_POTION, dealOf } from './shop';
 import type { TaskType } from './tasks/types';
 import { worldTaskDoor, worldTaskOf } from './worldtasks/core';
-import { blockersOf } from './worldtasks/blockers';
+import { blockersOf, insideOf } from './worldtasks/blockers';
 import { transition } from './transition';
 import type { Game } from './context';
 import type { SpokenKey } from '../ui/strings';
@@ -387,6 +387,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
      */
     worldTask: Object.assign(worldTaskDoor(g), {
       blockers: () => { const s = worldTaskOf(g); return s ? blockersOf(scene, camera.position, s, [hero.root, cat.root]) : null; },
+      /** The solid things on the task's own place (./worldtasks/blockers.ts insideOf), the heroine and the cat aside; null - none open. */
+      inside: () => { const s = worldTaskOf(g); return s ? insideOf(scene, s, [hero.root, cat.root]) : null; },
     }),
     /**
      * A panel task of `type` and `level` opened now, as a character would (the cat's hooks, the helpers of her stock):

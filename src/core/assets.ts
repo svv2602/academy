@@ -72,6 +72,9 @@ function loadModel(path: string): Promise<GLTF> {
   manager.onError = (url) => { failed ||= url; };
   return new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder).loadAsync(`${import.meta.env.BASE_URL}models/${path}.glb`).then((g) => {
     if (failed) throw new Error(`could not load ${failed}`);
+    // its file, carried by every copy (Object3D.copy keeps userData): what stands on a task's place is named by it
+    // (src/game/worldtasks/blockers.ts insideOf)
+    g.scene.userData.model = path;
     return g;
   });
 }
