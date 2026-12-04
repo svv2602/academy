@@ -1,3 +1,6 @@
+import { execFileSync } from 'node:child_process';
+import { freemem, loadavg, totalmem } from 'node:os';
+
 // Waiting for what the game does in its own time, by the game's clock (window.__game.time, ?debug only): on the slow CI
 // runner a second of game time takes many of the wall clock, so a wait by the wall clock there failed while the game was
 // right (tools/clock-waits.mjs lists the waits that may still count the wall clock).
@@ -64,3 +67,33 @@ export function gameWaits(page, { ceiling = 600000, stall = STALL_MS } = {}) {
   };
   return { gameUntil, gameFor };
 }
+
+/**
+ * `p` (a call into the page, a picture), failing with `message()` once PAGE_CALL_MS of the clock (scaled by `T`, E2E_SLOW) have passed without it: a
+ * page.evaluate has no limit of its own, and a page that stopped answering held a part of the probe world to the end
+ * of its limit with nothing said (2026-12-04). The clock is the right measure here: the page is not answering at all.
+ */
+export function answers(p, T, message) {
+  let timer;
+  const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error(message())), T(PAGE_CALL_MS)); }); /* clock: ceiling */
+  late.catch(() => {});
+  return Promise.race([p, late]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * The machine now, in one line: free memory, the load, the processes of Chrome and their memory (for a page that stopped
+ * answering - a runner tired after a long part before, or a page of its own stuck; 2026-12-04, the part "episodes" after
+ * "sky-grey" in one CI job killed at its limit three times, green alone six times).
+ */
+export function machineNow() {
+  const mb = (b) => Math.round(b / 1048576);
+  let chrome = 'unknown';
+  try {
+    const rows = execFileSync('ps', ['-eo', 'rss,comm'], { encoding: 'utf8', timeout: 5000 }).split('\n').filter((l) => /chrom/i.test(l));
+    chrome = `${rows.length} process(es) of Chrome, ${mb(rows.reduce((a, l) => a + Number(l.trim().split(/\s+/)[0]) * 1024, 0))} MB`;
+  } catch { /* no ps */ }
+  return `memory ${mb(freemem())} of ${mb(totalmem())} MB free, load ${loadavg().map((v) => v.toFixed(1)).join(' ')}, ${chrome}`;
+}
+/** ms of the clock a call into the page may take: a page.evaluate has no limit of its own, and a page that stopped answering hung the part to its end. */
+export const PAGE_CALL_MS = 120000;
+

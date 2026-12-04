@@ -160,6 +160,7 @@
 // the forest's of part 13 and the sea's of part 14, default tools/sea-pass.mjs and tools/forest-pass.mjs PASS_TIMEOUT_MS;
 // the Sweet Land's and the Sky Islands', tools/sweet-grey.mjs and tools/sky-grey.mjs PASS_TIMEOUT_MS).
 // Exit code: 0 — passed; 1 — a check failed (every failure is printed as "worlds: …"); 2 — bad arguments.
+import { machineNow } from './game-wait.mjs';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
@@ -881,6 +882,8 @@ async function main() {
   };
 
   console.log(`[worlds] parts: ${read.parts.join(', ')}`);
+  // the machine as the parts begin: a part slow or stuck after a long one before it in the same job reads it here
+  console.log(`[worlds] the machine: ${machineNow()}`);
   // ---- 1. the published build has nothing of the probe world ----
   // made once a run when no build is given: the part "walk" checks it, the part "hub-forest" plays in it
   let publishedBuilt = !!args[0];

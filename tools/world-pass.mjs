@@ -62,6 +62,7 @@
 //                                 online, the items and the order they were done in
 import { writeFileSync } from 'node:fs';
 import { checkCanvasText } from './canvas-text.mjs';
+import { PAGE_CALL_MS, answers, machineNow } from './game-wait.mjs';
 
 /** The kinds of the items of a description (src/game/world.ts `WorldItemKind`). */
 export const ITEM_KINDS = ['chain', 'secret', 'part', 'scene', 'flyover', 'pet', 'finale'];
@@ -661,9 +662,16 @@ const VOICE_NOW = () => ({ clips: window.__game.voice.clips, synth: [...new Set(
   later: window.__game.later ? Object.fromEntries(Object.entries(window.__game.later).map(([k, v]) => [k, [...v]])) : null });
 
 export async function playWorld(h, o = {}) {
-  const { page, g, T, shot, tapOn, act, why, visible, gameUntil, fanfareUp, closeBook, checkLinks, checkQuestion, checkVoice, checkBank,
+  const { page, g: gOf, T, shot: shotOf, tapOn, act, why, visible: visibleOf, gameUntil, fanfareUp: fanfareUpOf, closeBook, checkLinks, checkQuestion, checkVoice, checkBank,
     errors, QUESTIONS, mode, touch, level, stuckMs, worldId, kept, stars: starsGiven } = h;
   const fail = (what) => { throw new Error(`world "${worldId}": ${what}`); };
+  // every call into the page, and every picture, with a limit of the clock: one that does not come back fails with what
+  // was asked, the page and the machine, instead of holding the walkthrough to the limit of its part
+  const limited = (p, what) => answers(p, T, () => `world "${worldId}": the page did not answer ${what} in ${PAGE_CALL_MS / 1000} s of the clock (page closed: ${page.isClosed()}; ${machineNow()})`);
+  const g = (fn, ...a) => limited(gOf(fn, ...a), `a call (${String(fn).replace(/\s+/g, ' ').slice(0, 90)})`);
+  const shot = (n) => limited(shotOf(n), `the picture "${n}"`);
+  const visible = (sel) => limited(visibleOf(sel), `whether ${sel} is shown`);
+  const fanfareUp = (...a) => limited(fanfareUpOf(...a), 'whether a card of the fanfare is up');
   const asked = readNeed(o.need ?? process.env.E2E_WORLD_NEED ?? '');
   if (asked.error) fail(asked.error);
   const out = o.out ?? process.env.E2E_WORLD_OUT ?? '';
@@ -830,8 +838,10 @@ export async function playWorld(h, o = {}) {
   const danceAtTheTree = async (ep, where) => {
     const st = await epState(ep.i);
     if (st.mark !== ep.value) { errors.push(`episodes: ${mode} ${worldId}: ${where} after the reload: ${JSON.stringify(st)}, "${ep.value}" expected`); return; }
+    console.log(`${where} after the reload: to the hub (${machineNow()})`);
     await travelTo('hub', where);
     if (!(await comesClosingCards(() => window.__game.world === 'hub' && !window.__game.busy && !!window.__game.hub?.dance, null, 60, where))) fail(`${where}: the hub did not come: ${JSON.stringify(await g(SCREEN_NOW))}`);
+    console.log(`${where} after the reload: in the hub`);
     const d0 = await g(() => window.__game.hub.dance());
     if (!d0.on) fail(`${where}: at the Great Tree the bear does not dance: ${JSON.stringify(d0)}`);
     // by the stump, still: the bear dances the dance there, the cat's word once
@@ -841,6 +851,7 @@ export async function playWorld(h, o = {}) {
     if (JSON.stringify(d1.danced.slice(0, want.length)) !== JSON.stringify(want)) fail(`${where}: at the Great Tree the bear hopped ${JSON.stringify(d1.danced)}, ${JSON.stringify(want)} expected`);
     if (!d1.said) fail(`${where}: the cat did not say that the bear remembers the dance`);
     await shot(`episode-${ep.id}-tree`);
+    console.log(`${where} after the reload: danced at the stump, back to the world`);
     await gameUntil(() => !window.__game.speaking, null, 15);
     await travelTo(worldId, `${where}, the way back`);
     if (!(await comesClosingCards((w) => window.__game.world === w && !window.__game.busy, worldId, 60, where))) fail(`${where}: the world did not come back`);
