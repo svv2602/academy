@@ -95,8 +95,9 @@ export function placeTrees(rnd: () => number, density: number) {
     swapped.push(...placed.splice(best, 1));
   }
   // The tree of the drawing of the fairies (PLAY-50, ./drawing-place.ts): two trunks of the twisted kind, one tree forked
-  // low, by the path; it takes the place of the near tree nearest to it: one instance more of a kind the valley draws
-  // anyway, no draw call more.
+  // low, by the path; it takes the place of a near tree within ACORN_SWAP of it, if there is one (on 2026-12-04 there is
+  // none). Instances of a cell the kind has already; seen from the tree that cell, culled before, is drawn: 304 -> 311 calls
+  // there (docs/12-gameplay.md PLAY-50).
   {
     let best = -1, bd = ACORN_SWAP;
     placed.forEach((p, j) => { const d = Math.hypot(p.x - DRAWING_TREE.x, p.z - DRAWING_TREE.z); if (p.near && d < bd) { bd = d; best = j; } });
