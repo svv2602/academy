@@ -4822,6 +4822,20 @@ try {
           if (at.under !== 'c') fail(`${what} cannot be tapped at ${Math.round(at.x)},${Math.round(at.y)}: there is "${at.under}"`);
           await (touch ? page.touchscreen.tap(at.x, at.y) : page.mouse.click(at.x, at.y));
         };
+        // a tap on the world point `p` from `stand`, then `took` within 5 s of game time. On a slow runner (3-5 fps) the
+        // finger may be held past the game's 450 ms of a tap (src/core/input.ts TAP_MS) between two long frames: a tap the
+        // game never heard (`heard` of the glade, the tree's count) is tapped once more, and said; one heard and refused fails
+        const tapTill = async (stand, p, what, took, count) => {
+          for (let n = 0; ; n++) {
+            const was = await g(count);
+            await tapAt(stand, p, what);
+            if (await gameUntil(took, null, 5)) return;
+            const now = await g(count), st = await g(() => __game.drawing.state());
+            if (now !== was) fail(`a tap on ${what} was heard and refused: ${JSON.stringify(st.lastTap)}; ${JSON.stringify(st)}`);
+            if (n >= 1) fail(`a tap on ${what} was not heard twice: ${JSON.stringify(st)}`);
+            console.log(`the drawing of the fairies: a tap on ${what} was not heard by the game (busy ${await g(() => __game.busy)}), tapped again`);
+          }
+        };
         const opened = async (what) => {
           await page.waitForFunction(() => __game.drawing.state().open && !!document.querySelector('#drawingView:not(.hidden) .dv-paper'), null, { timeout: T(10000) }) /* clock: input-event */
             .catch(() => fail(`${what} did not open the drawing`));
@@ -4835,12 +4849,11 @@ try {
         const was = await g(() => __game.drawing.state());
         if (was.mark !== null || was.shown !== 0) fail(`before the glade it is already ${JSON.stringify(was)}`);
         // 1. the mushroom, the butterfly, the drawing in the crack
-        await tapAt(stands.mushroom, spots.mushroom, 'the glowing mushroom');
-        await until(() => __game.drawing.state().mushroomTaps === 1, null, 'a tap on the glowing mushroom was not taken', 5);
+        await tapTill(stands.mushroom, spots.mushroom, 'the glowing mushroom', () => __game.drawing.state().mushroomTaps === 1, () => __game.drawing.state().heard);
         await until(() => __game.drawing.state().shown >= 1, null, 'the butterfly did not bring the drawing out in the crack', 15);
         await shot('drawing-crack');
         // 2. the drawing taken: large, the mark in the save; closed - the cat's word, once
-        await tapAt(stands.drawing, spots.drawing, 'the drawing in the crack');
+        await tapTill(stands.drawing, spots.drawing, 'the drawing in the crack', () => __game.drawing.state().open, () => __game.drawing.state().heard);
         await opened('a tap on the drawing in the crack');
         if ((await g(() => __game.save.worlds.fairy.marks?.drawing?.v)) !== 'found') fail(`the save keeps ${JSON.stringify(await g(() => __game.save.worlds.fairy.marks?.drawing ?? null))}, not «found»`);
         await shot('drawing');
@@ -4849,8 +4862,8 @@ try {
         await gameUntil(() => !__game.speaking, null, 20);
         told.push('the mushroom sent the butterfly, the drawing showed in the crack, taken: «found», the cat said its signs');
         // 3. the tree: two fireflies, the mark «tree»
-        await tapAt(stands.tree, spots.tree, 'the tree of the drawing');
-        await until(() => __game.drawing.state().treeTaps === 1 && __game.drawing.state().fireflies > 0, null, 'a tap on the tree let no fireflies out', 5);
+        await tapTill(stands.tree, spots.tree, 'the tree of the drawing', () => __game.drawing.state().treeTaps === 1, () => __game.drawing.state().treeTaps);
+        await until(() => __game.drawing.state().fireflies > 0, null, 'a tap on the tree let no fireflies out', 5);
         if ((await g(() => __game.save.worlds.fairy.marks?.drawing?.v)) !== 'tree') fail('the tree tapped after the drawing did not keep the mark «tree»');
         await gameFor(() => false, null, 1.5).catch(() => {});
         await shot('drawing-tree');

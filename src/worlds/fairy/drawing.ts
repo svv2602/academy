@@ -64,7 +64,11 @@ export interface FairyDrawing {
   update(dt: number, time: number): void;
   /** For the walkthrough (?debug). */
   readonly debug: {
-    state(): { mark: string | null; told: boolean; flying: boolean; shown: number; open: boolean; opened: number; fireflies: number; treeTaps: number; mushroomTaps: number };
+    state(): {
+      mark: string | null; told: boolean; flying: boolean; shown: number; open: boolean; opened: number; fireflies: number; treeTaps: number; mushroomTaps: number;
+      /** The taps the game saw on the glade, and the last: how far from the drawing (px), near enough, shown, busy, open. */
+      heard: number; lastTap: { px: number; near: boolean; shown: number; busy: boolean; open: boolean } | null;
+    };
     /** Where to tap: the mushroom's cap, the drawing's middle, the tree's trunks (world points). */
     readonly spots: { mushroom: [number, number, number]; drawing: [number, number, number]; tree: [number, number, number] };
     /** Where the walkthrough stands to tap each (x, z): before it, the thing in sight past her. */
@@ -137,6 +141,7 @@ export function createDrawing(g: Game, scope: WorldScope): FairyDrawing {
   /** The butterfly's way: from where it was to the crack (t from 0), then sitting there; null - roaming at home. */
   let flight: { from: THREE.Vector3; t: number } | null = null;
   let ffLeft = 0, treeTaps = 0, mushroomTaps = 0;
+  let heard = 0, lastTap: { px: number; near: boolean; shown: number; busy: boolean; open: boolean } | null = null;
   const ffFrom = new THREE.Vector3();
   const glade = () => Math.hypot(hero.x - GLADE.x, hero.z - GLADE.z) < GLADE_LOOK_R;
 
@@ -167,8 +172,13 @@ export function createDrawing(g: Game, scope: WorldScope): FairyDrawing {
   const px = () => (g.touch ? 90 : 60);
   return {
     tap(screenDist) {
-      if (g.busy || !g.started() || drawingView.open) return false;
       const near = (p: THREE.Vector3, r: number) => Math.hypot(p.x - hero.x, p.z - hero.z) < r;
+      // what the walkthrough reads of a tap the game saw on the glade: how far from the drawing and why it was refused
+      if (glade()) {
+        heard++;
+        lastTap = { px: Math.round(screenDist(plaqueMid)), near: near(plaqueMid, DRAWING_REACH), shown, busy: g.busy, open: drawingView.open };
+      }
+      if (g.busy || !g.started() || drawingView.open) return false;
       if (glade()) {
         if (shown >= 1 && near(plaqueMid, DRAWING_REACH) && screenDist(plaqueMid) < px()) { take(); return true; }
         if (near(mushTop, DRAWING_REACH) && screenDist(mushTop) < px()) {
@@ -212,7 +222,7 @@ export function createDrawing(g: Game, scope: WorldScope): FairyDrawing {
     debug: {
       state: () => ({
         mark: mark()?.v ?? null, told: mark()?.told === true, flying: !!flight && flight.t < FLY_S, shown, open: drawingView.open, opened: drawingView.opened,
-        fireflies: ffLeft, treeTaps, mushroomTaps,
+        fireflies: ffLeft, treeTaps, mushroomTaps, heard, lastTap,
       }),
       spots: { mushroom: mushTop.toArray() as [number, number, number], drawing: plaqueMid.toArray() as [number, number, number], tree: trunk.toArray() as [number, number, number] },
       stands: (() => {
