@@ -27,7 +27,8 @@ function blocking(trees: readonly TreeSpot[], pos: Vec3, look: Vec3): TreeSpot[]
 describe('the tour of the fairy world and the trees (WORLD-10)', () => {
   for (const [what, density] of [['the phone', 0.75], ['the computer', 1]] as const) {
     it(`no crown stands in the way of the camera of any point (${what})`, () => {
-      const { placed, grove } = placeTrees(mulberry32(2024), density);
+      const { placed: loop, grove, drawing } = placeTrees(mulberry32(2024), density);
+      const placed = [...loop, ...drawing];   // the tree of the drawing (PLAY-50) stands among them
       const trees = [...placed, ...grove];
       const bad = FAIRY_FLYOVER.points.flatMap((p, i) => blocking(trees, p.pos, p.look)
         .map((t) => `point ${i + 1}: a tree of ${t.h.toFixed(1)} m at ${t.x.toFixed(1)}, ${t.z.toFixed(1)}`));

@@ -56,11 +56,12 @@ describe('the collections of the fairy world (PLAY-25)', () => {
 
   it('the trees of the acorns take the place of trees of the valley: as many near trees are drawn, the chance of the rest as it was', () => {
     for (const density of [0.75, 1]) {
-      const { nearItems, placed, grove, swapped } = placeTrees(mulberry32(2024), density);
+      const { nearItems, placed, grove, swapped, drawing } = placeTrees(mulberry32(2024), density);
       expect(swapped.length).toBeGreaterThan(0);
       expect(swapped.length).toBeLessThanOrEqual(OAKS.length);
-      // every near tree drawn is a tree placed or of the grove; the swapped ones are no more there (nor their colliders)
-      expect(nearItems.flat().length).toBe(placed.filter((t) => t.near).length + grove.length);
+      // every near tree drawn is a tree placed, of the grove or a trunk of the drawing's tree (PLAY-50); the swapped ones are
+      // no more there (nor their colliders)
+      expect(nearItems.flat().length).toBe(placed.filter((t) => t.near).length + grove.length + drawing.length);
       for (const t of swapped) expect(placed).not.toContain(t);
       // each swapped one was the near tree nearest to an acorns' tree, within ACORN_SWAP
       for (const t of swapped) expect(Math.min(...OAKS.map((o) => Math.hypot(o.x - t.x, o.z - t.z)))).toBeLessThan(ACORN_SWAP);
@@ -69,7 +70,8 @@ describe('the collections of the fairy world (PLAY-25)', () => {
 
   for (const [what, density] of [['the phone', 0.75], ['the computer', 1]] as const) {
     it(`clear of the trunks, the butterflies' rings too (${what})`, () => {
-      const { placed, grove } = placeTrees(mulberry32(2024), density);
+      const { placed: loop, grove, drawing } = placeTrees(mulberry32(2024), density);
+      const placed = [...loop, ...drawing];   // the tree of the drawing (PLAY-50) stands among them
       const trunks = [...placed, ...grove].filter((t) => t.collide);
       const bad: string[] = [];
       ground.forEach((it, i) => {
@@ -144,7 +146,8 @@ describe('the collections of the fairy world (PLAY-25)', () => {
   it('the easel (PLAY-29) stands clear of the trees, the finds, the gazebo and the characters, and she can stand in front of it', () => {
     const at = [EASEL, easelStand(EASEL)];
     for (const density of [0.75, 1]) {
-      const { placed, grove } = placeTrees(mulberry32(2024), density);
+      const { placed: loop, grove, drawing } = placeTrees(mulberry32(2024), density);
+      const placed = [...loop, ...drawing];   // the tree of the drawing (PLAY-50) stands among them
       for (const p of at) for (const t of [...placed, ...grove].filter((x) => x.collide)) expect(Math.hypot(t.x - p.x, t.z - p.z)).toBeGreaterThan(2.5);
     }
     for (const p of at) {

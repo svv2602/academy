@@ -65,7 +65,8 @@ describe('the places of Pip\'s commands in the valley of the fairies', () => {
 
   for (const [what, density] of [['the phone', 0.75], ['the computer', 1]] as const) {
     it(`no trunk stands in a bed or in her way to its middle (${what})`, () => {
-      const { placed, grove } = placeTrees(mulberry32(2024), density);
+      const { placed: loop, grove, drawing } = placeTrees(mulberry32(2024), density);
+      const placed = [...loop, ...drawing];   // the tree of the drawing (PLAY-50) stands among them
       const bad = RED_BEDS.flatMap((p, i) => [...placed, ...grove].filter((t) => d(t, p) < RED_BED.r + 1.8).map((t) => `bed ${i} (${p.x}, ${p.z}): a trunk at (${t.x.toFixed(1)}, ${t.z.toFixed(1)})`));
       expect(bad).toEqual([]);
     });

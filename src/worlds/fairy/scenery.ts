@@ -10,7 +10,7 @@ import { instanced, instancedParts, type Placement } from '../../core/instancing
 import { SEE_THROUGH_NARROW, fadeAtCamera, propMaterial } from '../../core/materials';
 import type { MagicCount, MagicGlow } from './magic';
 import { buildRedFlowers } from './red-flowers';
-import { DRAWING_TREE, TREE_KIND, treeTrunks } from './drawing-place';
+import { TREE_KIND, treeTrunks } from './drawing-place';
 
 /** How many more flowers (at the full density) the magic of the world grows over the drifts. */
 export const MAGIC_FLOWERS = 120;
@@ -94,24 +94,6 @@ export function placeTrees(rnd: () => number, density: number) {
     nearItems[k].splice(nearItems[k].indexOf(gone), 1);
     swapped.push(...placed.splice(best, 1));
   }
-  // The tree of the drawing of the fairies (PLAY-50, ./drawing-place.ts): two trunks of the twisted kind, one tree forked
-  // low, by the path; it takes the place of a near tree within ACORN_SWAP of it, if there is one (on 2026-12-04 there is
-  // none). Instances of a cell the kind has already; seen from the tree that cell, culled before, is drawn: 304 -> 311 calls
-  // there (docs/12-gameplay.md PLAY-50).
-  {
-    let best = -1, bd = ACORN_SWAP;
-    placed.forEach((p, j) => { const d = Math.hypot(p.x - DRAWING_TREE.x, p.z - DRAWING_TREE.z); if (p.near && d < bd) { bd = d; best = j; } });
-    if (best >= 0) {
-      const gone = itemOf.get(placed[best])!, k = kindOf.get(gone)!;
-      nearItems[k].splice(nearItems[k].indexOf(gone), 1);
-      swapped.push(...placed.splice(best, 1));
-    }
-    const k = NEAR_TREES.findIndex((d) => d[0] === TREE_KIND);
-    for (const t of treeTrunks()) {
-      nearItems[k].push({ x: t.x, z: t.z, s: 1, rot: t.rot });
-      placed.push({ x: t.x, z: t.z, s: 1, h: NEAR_TREES[k][1], near: true, collide: true });
-    }
-  }
   // A grove that hides the secret chest (not in `placed`: the under-growth hugs the trees of the loop only).
   const grove: TreeSpot[] = [];
   for (let i = 0; i < 7; i++) {
@@ -120,7 +102,17 @@ export function placeTrees(rnd: () => number, density: number) {
     nearItems[i % 5].push(item);
     grove.push({ x, z, s: item.s, h: NEAR_TREES[i % 5][1] * item.s, near: true, collide: true });
   }
-  return { nearItems, farItems, placed, grove, swapped };
+  // The tree of the drawing of the fairies (PLAY-50, ./drawing-place.ts): two trunks of the twisted kind, one tree forked
+  // low, by the path. Added after all the rest and kept out of `placed`, with no chance drawn: the valley she knows - its
+  // trees, the under-growth and the flowers scattered after them - stays where it was (the lead's word of 2026-12-04);
+  // no tree of the valley stands within 3 m of it (./drawing.test.ts). Instances of a cell the kind has already; seen from
+  // the tree that cell, culled before, is drawn: 304 -> 311 calls there (docs/12-gameplay.md PLAY-50).
+  const k = NEAR_TREES.findIndex((d) => d[0] === TREE_KIND);
+  const drawing: TreeSpot[] = treeTrunks().map((t) => {
+    nearItems[k].push({ x: t.x, z: t.z, s: 1, rot: t.rot });
+    return { x: t.x, z: t.z, s: 1, h: NEAR_TREES[k][1], near: true, collide: true };
+  });
+  return { nearItems, farItems, placed, grove, swapped, drawing };
 }
 
 export async function buildScenery(scene: THREE.Scene, density: number) {
@@ -151,8 +143,8 @@ export async function buildScenery(scene: THREE.Scene, density: number) {
     staticGeo('nature_pack/Lilypad', 0.12),
   ]);
 
-  const { nearItems, farItems, placed, grove, swapped } = placeTrees(rnd, density);
-  for (const t of [...placed, ...grove]) if (t.collide) colliders.push({ x: t.x, z: t.z, r: 0.6 });
+  const { nearItems, farItems, placed, grove, swapped, drawing } = placeTrees(rnd, density);
+  for (const t of [...placed, ...grove, ...drawing]) if (t.collide) colliders.push({ x: t.x, z: t.z, r: 0.6 });
   nearTrees.forEach((parts, i) => instancedParts(scene, height, parts, nearItems[i], 0.0035, true));
   farGeos.forEach((g, i) => instanced(scene, height, g, tree, farItems[i], false));
   // the trees the acorns of the collections hang on (PLAY-25, ./collect.ts), of the valley's own kind, in place of others

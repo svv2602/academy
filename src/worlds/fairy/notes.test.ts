@@ -24,7 +24,8 @@ const MUSHROOM_CLUSTERS = [[-14, -6], [9, 6], [-20, -30], [24, 2], [-4, -36]].ma
 const door = { x: HOUSE.x + Math.sin(HOUSE.rot) * DOOR_OUT, z: HOUSE.z + Math.cos(HOUSE.rot) * DOOR_OUT };
 
 function valley(density: number): NoteGround {
-  const { placed, grove } = placeTrees(mulberry32(2024), density);
+  const { placed: loop, grove, drawing } = placeTrees(mulberry32(2024), density);
+  const placed = [...loop, ...drawing];   // the tree of the drawing (PLAY-50) stands among them
   return {
     walkable: (x, z) => Math.hypot(x, z) < WORLD_R - 9 && Math.hypot(x - POND.x, z - POND.z) > POND.r + 1.5,
     pathDist,

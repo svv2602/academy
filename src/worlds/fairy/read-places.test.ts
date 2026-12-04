@@ -50,7 +50,8 @@ describe('the places of reading in the valley', () => {
 
   for (const [what, density] of [['the phone', 0.75], ['the computer', 1]] as const) {
     it(`no trunk stands at a place or at the post (${what})`, () => {
-      const { placed, grove } = placeTrees(mulberry32(2024), density);
+      const { placed: loop, grove, drawing } = placeTrees(mulberry32(2024), density);
+      const placed = [...loop, ...drawing];   // the tree of the drawing (PLAY-50) stands among them
       const at = [...READ_PLACES.filter((p) => p.kind !== 'house').map((p) => ({ id: p.id, x: p.x, z: p.z })), { id: 'post', ...SIGN_POST }];
       const bad = at.flatMap((p) => [...placed, ...grove].filter((t) => d(t, p) < 2).map((t) => `${p.id}: a trunk at (${t.x.toFixed(1)}, ${t.z.toFixed(1)})`));
       expect(bad).toEqual([]);

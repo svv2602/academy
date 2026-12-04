@@ -26,7 +26,8 @@ describe('the places of the mysterious stars of the fairy world', () => {
 
   for (const [what, density] of [['the phone', 0.75], ['the computer', 1]] as const) {
     it(`stand clear of the trunks (${what})`, () => {
-      const { placed, grove } = placeTrees(mulberry32(2024), density);
+      const { placed: loop, grove, drawing } = placeTrees(mulberry32(2024), density);
+      const placed = [...loop, ...drawing];   // the tree of the drawing (PLAY-50) stands among them
       const bad = MYSTERY_SPOTS.flatMap(({ x, z }, i) => [...placed, ...grove].filter((t) => Math.hypot(t.x - x, t.z - z) < 1.5).map(() => `place ${i} (${x}, ${z})`));
       expect(bad).toEqual([]);
     });
@@ -50,7 +51,8 @@ describe('the places of the mysterious stars of the fairy world', () => {
 
   it('the boulders stand off the path and the characters, clear of the trunks, away from the other places', () => {
     const busy = [SPAWN, PATCH, CRYSTAL, SHOP_SIGN, UNICORN, CHEST, SHRINE, ...QUESTS];
-    const { placed, grove } = placeTrees(mulberry32(2024), 1);
+    const { placed: loop, grove, drawing } = placeTrees(mulberry32(2024), 1);
+    const placed = [...loop, ...drawing];   // the tree of the drawing (PLAY-50) stands among them
     const bad = BOULDERS.flatMap((b, i) => [
       pathDist(b.x, b.z) < 3 && 'on the path',
       busy.some((p) => Math.hypot(b.x - p.x, b.z - p.z) < 4) && 'at a character or a thing of the world',

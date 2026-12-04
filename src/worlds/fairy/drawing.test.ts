@@ -50,15 +50,31 @@ describe('the places of the drawing of the fairies', () => {
     }
   });
 
-  it('the scenery stands the tree there: two trunks of the twisted kind in place of the near tree nearest to it', () => {
+  it('the scenery stands the tree there: two trunks of the twisted kind, a tree of the valley none within 3 m', () => {
     const k = NEAR_TREES.findIndex((t) => t[0] === TREE_KIND);
-    const { nearItems, placed } = placeTrees(mulberry32(2024), 1);
+    const { nearItems, placed, grove, drawing } = placeTrees(mulberry32(2024), 1);
     for (const t of treeTrunks()) {
       expect(nearItems[k].some((p) => p.x === t.x && p.z === t.z)).toBe(true);
-      expect(placed.some((p) => p.x === t.x && p.z === t.z && p.collide)).toBe(true);
+      expect(drawing.some((p) => p.x === t.x && p.z === t.z && p.collide)).toBe(true);
     }
-    // nothing else of the trees within 3 m of it
-    expect(placed.filter((p) => far(p, DRAWING_TREE) < 3)).toHaveLength(2);
+    expect([...placed, ...grove].filter((p) => far(p, DRAWING_TREE) < 3)).toEqual([]);
+  });
+
+  it('leaves the valley she knows as it was: the trees, and the chance the under-growth and the flowers are scattered by after them', () => {
+    // A print of the layout without the tree of the drawing and of the next numbers of the scenery's chance, the same as
+    // on dev before it (d754fd8b, 2026-12-04; the lead's word that day: the valley does not change for one tree). The
+    // under-growth and the flowers are scattered after the trees by the same chance and by `placed` (./scenery.ts), so the
+    // same print keeps them too. A print that changes: the valley moved - by a change meant for it, write the new one here.
+    const print = (density: number) => {
+      const rnd = mulberry32(2024), r = placeTrees(rnd, density);
+      const near = r.nearItems.map((l) => l.filter((p) => !r.drawing.some((d) => d.x === p.x && d.z === p.z)));
+      const s = JSON.stringify({ near, far: r.farItems, placed: r.placed, grove: r.grove, swapped: r.swapped, next: [rnd(), rnd(), rnd()] });
+      let h = 5381;
+      for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+      return `${h.toString(16)}:${s.length}`;
+    };
+    expect(print(1), 'the computer').toBe('c9a023fc:33497');
+    expect(print(0.75), 'the phone').toBe('736b0a25:25518');
   });
 
   it('the glade: the mushroom outside the tree\'s ring and inside the glade; the drawing in a crack, before the rocks', () => {
