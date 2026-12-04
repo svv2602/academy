@@ -4822,9 +4822,11 @@ try {
           if (at.under !== 'c') fail(`${what} cannot be tapped at ${Math.round(at.x)},${Math.round(at.y)}: there is "${at.under}"`);
           await (touch ? page.touchscreen.tap(at.x, at.y) : page.mouse.click(at.x, at.y));
         };
-        // a tap on the world point `p` from `stand`, then `took` within 5 s of game time. On a slow runner (3-5 fps) the
-        // finger may be held past the game's 450 ms of a tap (src/core/input.ts TAP_MS) between two long frames: a tap the
-        // game never heard (`heard` of the glade, the tree's count) is tapped once more, and said; one heard and refused fails
+        // a tap on the world point `p` from `stand`, then `took` within 5 s of game time. On a slow runner (3-5 fps) a tap
+        // may come to the game as a finger held past its 450 ms (src/core/input.ts TAP_MS, measured by the events' own
+        // e.timeStamp): it is not the game's handler that is late but the delivery of pointerup - DevTools sends it only once
+        // the frame of the touchstart is done; nothing to look for in input.ts. A tap the game never heard (`heard` of the
+        // glade, the tree's count) is tapped once more, and said; one heard and refused fails
         const tapTill = async (stand, p, what, took, count) => {
           for (let n = 0; ; n++) {
             const was = await g(count);
