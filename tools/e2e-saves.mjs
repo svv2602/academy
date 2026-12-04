@@ -324,6 +324,20 @@ export const FOREST_DONE_FLAGS = [
   'cave', 'bounce', 'fireflies', 'ring', 'roots', 'hollow', 'pet',
 ];
 
+/** The Sky Islands' pet: Pushok (src/worlds/sky/index.ts `pet`). */
+export const SKY_PET = 'pushok';
+/** The Sky Islands' steps of each chain (src/worlds/sky/index.ts FRIENDS; the unit test compares). */
+export const SKY_CHAINS = { lazur: 3, gromykhalo: 3, mertsal: 4, veterok: 4, chirika: 3 };
+/**
+ * The marks of the Sky Islands done (the unit test compares with the world): the two rays in the world with their hints,
+ * the tour, both cut-scenes, the four secrets, the pet found (PET_FLAG of src/game/pets.ts), the cat's word at an
+ * island's edge said (it would sound at the pier's edge, where the ledge of PLAY-62 is).
+ */
+export const SKY_DONE_FLAGS = [
+  'mertsal_hint', 'ray_clock', 'veterok_hint', 'ray_island', 'toured', 'story_intro', 'story_star',
+  'sky_chest', 'rainbow_slide', 'cloud_shapes', 'dragon_nest', 'pet', 'edge_said',
+];
+
 /**
  * A world of the registry done, as the part "episodes" of tools/worlds.mjs starts it (tools/shot.mjs E2E_WORLD_ONLY):
  * the shop's save (the first world done) with that world done too - its chains, its finale, every mark, its pet found -, so that what
@@ -339,6 +353,15 @@ export const WORLD_DONE = {
     s.pets = [...new Set([...(s.pets ?? []), SWEET_PET])];
     // the bear chosen in the book: it walks after her in its world and at the Great Tree (Zheleyka's dance, PLAY-53)
     s.pet = SWEET_PET;
+    return s;
+  },
+  // the Sky Islands done: Veterok's chain finished, so the ledge by the pier (PLAY-62) is due at once
+  sky: ({ mute = false } = {}) => {
+    const s = GROUPS.shop.save();
+    s.stars += 20;
+    if (mute) s.vol.voice = 0;
+    s.worlds.sky = { quests: { ...SKY_CHAINS }, final: true, starsTaken: [], flags: Object.fromEntries(SKY_DONE_FLAGS.map((f) => [f, true])), pos: null };
+    s.pets = [...new Set([...(s.pets ?? []), SKY_PET])];
     return s;
   },
   // the sea done, its pet found, but its grotto behind the seaweed not found: Iskorka's lead to it (PLAY-58,

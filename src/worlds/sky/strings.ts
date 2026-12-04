@@ -145,6 +145,10 @@ const uk = {
   sky_trail_mills: 'Біжи до млинів!',
   sky_trail_pier: 'Біжи до причалу!',
   sky_trail_observatory: 'Біжи до обсерваторії!',
+  // the wonder of the sky (PLAY-62, ./ledge-play.ts): the cloud by the pier's west edge thins and shows a ledge with a
+  // flag; the action button by the edge, and Veterok's word as she shows it to him
+  sky_ledge_show: '👉 Покажи Вітерцю',
+  veterok_ledge_show: 'Ого, прапорець! Звідти дме вітер — розправляю парус!',
 };
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
@@ -250,6 +254,8 @@ const ru: Record<keyof typeof uk, string> = {
   sky_trail_mills: 'Беги к мельницам!',
   sky_trail_pier: 'Беги к причалу!',
   sky_trail_observatory: 'Беги к обсерватории!',
+  sky_ledge_show: '👉 Покажи Ветерку',
+  veterok_ledge_show: 'Ого, флажок! Оттуда дует ветер — расправляю парус!',
 };
 
 export const strings = { id: 'sky', table: { uk, ru }, spoken: {
@@ -336,6 +342,7 @@ export const strings = { id: 'sky', table: { uk, ru }, spoken: {
   sky_magic_3: 'joy',
   sky_magic_5: 'joy',
   sky_trail_mills: 'warm', sky_trail_pier: 'warm', sky_trail_observatory: 'warm',
+  veterok_ledge_show: 'joy',
 } } satisfies WorldStrings;
 
 declare module '../../ui/strings' {

@@ -208,7 +208,7 @@ export const PARTS = ['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey'
  * The worlds whose episodes the part "episodes" plays (each world with `episodes` in its debug.more - the unit test
  * reads the sources): every one needs its save done in tools/e2e-saves.mjs WORLD_DONE.
  */
-export const WORLDS_EPISODES = ['sweet', 'sea', 'forest'];
+export const WORLDS_EPISODES = ['sweet', 'sea', 'forest', 'sky'];
 /** The limit of one pass of episodes, from "play" on its world's save done to the start screen after the remarks: ms. */
 export const EPISODES_PASS_MS = 13 * 60000;
 /**
@@ -231,6 +231,8 @@ export const EPISODES_PASSES = [
   { world: 'sea', episodes: ['sea_grotto', 'echo'] },
   // the owlet's hide-and-seek in the forest (PLAY-60): a pass of its own, its places pictured (tools/world-pass.mjs seekPlaces)
   { world: 'forest', episodes: ['owlet_hide'] },
+  // the ledge by the pier shown to Veterok (PLAY-62): a pass of its own
+  { world: 'sky', episodes: ['ledge'] },
 ];
 /** The share of its limit a pass of episodes may take at most on the slowest runner measured (the rule of the pieces). */
 export const EPISODES_SHARE = 0.6;
@@ -246,7 +248,10 @@ export const EPISODES_SHARE = 0.6;
 export const EPISODES_SLOWEST_S = { 'sweet:sign,hide': 442, 'sweet:scales,dance': 430, 'sea:sea_grotto,echo': 215,
   // the forest's (PLAY-60), estimated before its first CI run: the start 61 s, the game with its two rounds and ✕ some 90 s,
   // its three places pictured some 100 s, the reload 60 s (no remark) - to be written anew from that run
-  'forest:owlet_hide': 320 };
+  'forest:owlet_hide': 320,
+  // the sky's (PLAY-62), estimated before its first CI run: the start 61 s, the ledge opened, shown, away and back some 60 s,
+  // the reload and the sail 60 s - to be written anew from that run
+  'sky:ledge': 200 };
 /**
  * The worlds the part "budget" measures (each its tools/<id>-grey.mjs --budget): the shelf's worlds 2-5, whose points
  * hold BUDGET on q2 (tools/grey-route.mjs). The first world holds its own, in the walkthroughs (docs/perf.md).

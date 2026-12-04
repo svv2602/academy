@@ -1,3 +1,4 @@
+import { createLedgePlay, ledgeEpisode } from './ledge-play';
 import * as THREE from 'three';
 import { rig, tint, type Rig } from '../../core/assets';
 import { setCast, sfx, speaking, willSay } from '../../core/audio';
@@ -333,6 +334,8 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   const veterok = FRIENDS.find((c) => c.id === 'veterok')!;
   const winds = createWinds(g, player, scope, scenery.ship);
   winds.opened((ws.quests.veterok ?? 0) > veterok.steps.indexOf(WINDS_STEP));
+  // the wonder of the sky (PLAY-62, ./ledge-play.ts): once his chain is done, the ledge by the pier's west edge and his sail
+  const ledge = createLedgePlay({ g, ws, ship: scenery.ship, chainDone: () => (ws.quests.veterok ?? 0) >= veterok.steps.length }, scope);
   const tasks: Record<string, WorldTask> = { part, [CLOUD_STEP]: bridge, [CLOCK_STEP]: clock, [WINDS_STEP]: winds };
   const wrongTasks = worldTaskProblems(WORLD_TASKS, tasks);
   if (wrongTasks.length) throw new Error(`the Sky Islands: ${wrongTasks.join('; ')}`);
@@ -391,6 +394,8 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   return {
     frame: {
       spots: [
+        // «👉 Покажи Вітерцю» by the pier's west edge while its ledge is open (PLAY-62): before Veterok's own talk
+        ledge.spot,
         ...secrets.spots,
         ...npcs.map((n) => talkSpot(n, () => finished(n), () => { void dialogue.talk(n); }, n.def.id === 'gromykhalo' ? 4.2 : 3.0)),
         pip.spot(),
@@ -413,8 +418,11 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
         // the gap, and the sunlit tops of everything washed out on it - lower, the clouds and their numbers stand against the sky
         if (player.open?.kind === 'clouds') g.camTask = { ...taskFrame(player.open, g.camera).cam, pitch: CLOUDS_PITCH };
         const hp = hero.root.position;
+        ledge.update(dt, canMove);
         for (const n of npcs) {
-          n.actor.face(Math.hypot(n.pos.x - hp.x, n.pos.z - hp.z) < 7 ? Math.atan2(hp.x - n.pos.x, hp.z - n.pos.z) : n.def.heading, dt, 3);
+          // Veterok looks at the flag on the ledge a while once she has shown it to him (PLAY-62)
+          const lookAt = n.def.id === 'veterok' ? ledge.look(n.pos) : null;
+          n.actor.face(lookAt ?? (Math.hypot(n.pos.x - hp.x, n.pos.z - hp.z) < 7 ? Math.atan2(hp.x - n.pos.x, hp.z - n.pos.z) : n.def.heading), dt, 3);
           n.mark.visible = !finished(n) && !g.busy;
           n.mark.rotation.y = time * 2;
           n.mark.position.set(n.pos.x, n.pos.y + Math.max(1.4, FIGURE[n.def.id].h + 0.7) + Math.sin(time * 2.5) * 0.15, n.pos.z);
@@ -485,7 +493,8 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
       // the tour as the first world's: played without a mark, its points with the moment each is passed, its player
       // the cut-scenes' player (./story.ts): the tools skip a scene on the way (tools/sky-grey.mjs)
       // Pip and the signpost of his request (WORLD-27, LEARN-40): start() taps him; signpost.start(level, id?) sets a post at SIGN_POST
-      more: { pip: pip.debug, grandpa: grandpa.debug, letter: letter.debug, signpost: signpostDebug(g, scope, SIGN_POST), story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SKY_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      // episodes: the world's (tools/world-pass.mjs step 4e) - the ledge shown to Veterok (PLAY-62)
+      more: { episodes: [ledgeEpisode(ledge)], pip: pip.debug, grandpa: grandpa.debug, letter: letter.debug, signpost: signpostDebug(g, scope, SIGN_POST), story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SKY_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // the map as the measurements of the grey build read it (tools/sky-grey.mjs): its stretch, zones, ways,
         // landmarks, the route, the islands and the bridges, the airship's stand-in
         skyMap: { scale: SCALE, zones: ZONES, paths: PATHS, landmarks: LANDMARKS, route: ROUTE, islands: ISLANDS, bridges: BRIDGES, gangway: GANGWAY, landing: LANDING, ground: (x: number, z: number) => groundY(x, z) },

@@ -255,6 +255,7 @@ const S = sameKeys({
     chg_hide_played: 'Ти знайшла Імбиря у хованках',
     chg_echo_played: 'Ти повторила пісеньку Булька',
     chg_owlet_hide_played: 'Ти знайшла совеня у хованках',
+    chg_ledge_shown: 'Ти показала Вітерцю прапорець на уступі',
     potion_give: 'Віддати',
     // the garden by the Tree (part C3): the count of a ripe bed she stands by, a picture with its count - no task
     garden_count: '{fruit} На кущі {of}, зібрала {n} — ще {left}',
@@ -502,6 +503,7 @@ const S = sameKeys({
     chg_hide_played: 'Ты нашла Имбиря в прятках',
     chg_echo_played: 'Ты повторила песенку Булька',
     chg_owlet_hide_played: 'Ты нашла совёнка в прятках',
+    chg_ledge_shown: 'Ты показала Ветерку флажок на уступе',
     potion_give: 'Отдать',
     garden_count: '{fruit} На кусте {of}, собрала {n} — ещё {left}',
     book_pic_t: 'Картинки', book_pic: 'Кусочки картинки: {n} из {of}', book_pic_done: 'Картинка собрана! Коснись, чтобы она ожила.',
