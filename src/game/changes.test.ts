@@ -79,9 +79,10 @@ describe('what changed in the worlds (PLAY-54)', () => {
   });
 
   it('the letters of the sky: one tile counting the islands they were delivered to', () => {
-    expect(of('sky', changesOf(saveOf({ ...BED, sky: world() }), TODAY, ORDER))).toEqual([{ world: 'sky', key: 'letter_', icon: '✉️', caption: 'chg_letter_delivered', n: 0, got: false, day: null, fresh: false }]);
+    // the sky's other rows (the ledge by the pier) stand by as silhouettes
+    expect(of('sky', changesOf(saveOf({ ...BED, sky: world() }), TODAY, ORDER)).filter((c) => c.key === 'letter_')).toEqual([{ world: 'sky', key: 'letter_', icon: '✉️', caption: 'chg_letter_delivered', n: 0, got: false, day: null, fresh: false }]);
     const marks = { letter_mills: { v: 'delivered', day: '2026-12-02' }, letter_pier: { v: 'delivered', day: TODAY } };
-    expect(changesOf(saveOf({ sky: world({ marks }) }), TODAY, ORDER)[0]).toMatchObject({ n: 2, got: true, day: TODAY, fresh: true });
+    expect(changesOf(saveOf({ sky: world({ marks }) }), TODAY, ORDER).find((c) => c.key === 'letter_')).toMatchObject({ n: 2, got: true, day: TODAY, fresh: true });
   });
 
   it('the burrow lit before its mark was kept: known by the place of the forest\'s potion taken, with no day', () => {

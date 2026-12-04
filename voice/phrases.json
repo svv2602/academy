@@ -741,6 +741,7 @@
  "sky_trail_mills": ["Біжи до млинів!", "warm", "cat", "sky"],
  "sky_trail_pier": ["Біжи до причалу!", "warm", "cat", "sky"],
  "sky_trail_observatory": ["Біжи до обсерваторії!", "warm", "cat", "sky"],
+ "veterok_ledge_show@Leda": ["Ого, прапорець! Звідти дме вітер — розправляю парус!", "joy", "veterok", "sky"],
  "sweet_story_intro_1": ["За порталом є Солодка країна. Там завжди було весело.", "warm", "cat", "sweet"],
  "sweet_story_intro_2": ["Рубін радості розколовся, і все довкола зблякло.", "calm", "cat", "sweet"],
  "sweet_story_intro_3": ["Знайдімо рубінчики — і радість повернеться!", "joy", "cat", "sweet"],

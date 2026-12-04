@@ -213,7 +213,7 @@ export const PARTS = ['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey'
  * The worlds whose episodes the parts of episodes play (each world with `episodes` in its debug.more - the unit test
  * reads the sources): every one needs its save done in tools/e2e-saves.mjs WORLD_DONE.
  */
-export const WORLDS_EPISODES = ['sweet', 'sea', 'forest'];
+export const WORLDS_EPISODES = ['sweet', 'sea', 'forest', 'sky'];
 /**
  * The parts that play the passes of episodes (EPISODES_PASSES `part`), each a job of its own in both workflows: the
  * Sweet Land's passes, and the other worlds'. One part of all of them took 20 min on a runner 1.14 times as long as a
@@ -246,6 +246,8 @@ export const EPISODES_PASSES = [
   { part: 'episodes', world: 'sea', episodes: ['sea_grotto', 'echo'] },
   // the owlet's hide-and-seek in the forest (PLAY-60): a pass of its own, its places pictured (tools/world-pass.mjs seekPlaces)
   { part: 'episodes', world: 'forest', episodes: ['owlet_hide'] },
+  // the ledge by the pier shown to Veterok (PLAY-62): a pass of its own
+  { part: 'episodes', world: 'sky', episodes: ['ledge'] },
 ];
 /** The share of its limit a pass of episodes may take at most on the slowest runner measured (the rule of the pieces). */
 export const EPISODES_SHARE = 0.6;
@@ -271,7 +273,10 @@ export const EPISODES_SLOWEST_S = {
   // the sea's (PLAY-58, PLAY-59): 224 s times 1.65 (215 s estimated before its first run)
   'sea:sea_grotto,echo': 370,
   // the forest's (PLAY-60): 338 s on the runner 1.14 times as long, some 296 s on the faster, times 1.65 (320 s estimated)
-  'forest:owlet_hide': 489 };
+  'forest:owlet_hide': 489,
+  // the sky's (PLAY-62): the whole pass 87 s, 70 s, 88 s on the runners of the probe 47374891403 (f0e5ec65), the
+  // slowest of them plus a quarter
+  'sky:ledge': 110 };
 /**
  * The worlds the part "budget" measures (each its tools/<id>-grey.mjs --budget): the shelf's worlds 2-5, whose points
  * hold BUDGET on q2 (tools/grey-route.mjs). The first world holds its own, in the walkthroughs (docs/perf.md).

@@ -65,6 +65,8 @@ export const CHANGES: readonly ChangeRow[] = [
   { world: 'sea', key: 'echo', looks: { played: { icon: '🎵', caption: 'chg_echo_played' } } },
   // hide-and-seek with the owlet in the squirrel grove, found once at least (PLAY-60, src/worlds/forest/owlet-play.ts)
   { world: 'forest', key: 'owlet_hide', looks: { played: { icon: '🦉', caption: 'chg_owlet_hide_played' } } },
+  // the flag on the ledge by the pier shown to Veterok, his sail spread (PLAY-62, src/worlds/sky/ledge-play.ts)
+  { world: 'sky', key: 'ledge', looks: { shown: { icon: '🚩', caption: 'chg_ledge_shown' } } },
   // Chirika's letters delivered by a picture, a mark an island (PLAY-51, src/worlds/sky/letter-rule.ts `letter_<island>`)
   { world: 'sky', key: 'letter_', prefix: true, looks: { delivered: { icon: '✉️', caption: 'chg_letter_delivered' } } },
 ];

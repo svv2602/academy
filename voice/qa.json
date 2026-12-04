@@ -10102,5 +10102,13 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/veterok_ledge_show@Leda": {
+  "text": "Ого, прапорець! Звідти дме вітер — розправляю парус!",
+  "heard": "Ого, прапорець! Звідти дме вітер, розправляю парус!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

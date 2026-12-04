@@ -5469,6 +5469,11 @@
   "tp": -5.3,
   "sha256": "4e2c1e902bea6ee9945ab6184a943c11d3d4a67aa93c9d0926c973dee4ed92c1"
  },
+ "worlds-data/sky/voice/sky/veterok_ledge_show@Leda.mp3": {
+  "lufs": -17.97,
+  "tp": -4.77,
+  "sha256": "a6d5ed45a62f41a2f2e152061aef76d2ac1615c44a6ee538bf376286a2a7f929"
+ },
  "worlds-data/sky/voice/sky/veterok_potion_ask@Leda.mp3": {
   "lufs": -17.96,
   "tp": -1.56,
