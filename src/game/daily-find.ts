@@ -21,6 +21,13 @@ export interface DailyDef { readonly places: readonly { readonly x: number; read
 export const dailyState: { day: string | null } = { day: null };
 export const dailyDay = (now = Date.now()): string => dailyState.day ?? dayKey(new Date(now));
 
+/**
+ * Where the find of the day of a world lies for that day instead of its place, until the page is left: the fairies'
+ * wonder of the fox's hiding place (PLAY-55, src/worlds/fairy/fox-cache.ts) moves today's find, if it is still to be
+ * taken, behind the branches the fox parts - the same find, no other. Null - at its place.
+ */
+export const dailyShift: { at: { world: string; day: string; x: number; z: number } | null } = { at: null };
+
 /** The number of a day: days since 2026-01-01 (any day key of `dayKey`). */
 export function dayNumber(day: string): number {
   const [y, m, d] = day.split('-').map(Number);
@@ -50,7 +57,8 @@ export function dailyOf(world: { id?: string; daily?: DailyDef; collect?: Collec
   const places = world.daily?.places ?? [], kinds = world.collect ? setKindsOf(world.collect) : [];   // never a piece of the picture (PLAY-29)
   if (!places.length || !kinds.length || ws.daily === day) return null;
   const n = dayIndex(day);
-  const at = places[dailyPlace(places.length, day)];
+  const shifted = dailyShift.at && dailyShift.at.world === world.id && dailyShift.at.day === day ? dailyShift.at : null;
+  const at = shifted ?? places[dailyPlace(places.length, day)];
   const special = world.id && specialDay(world.id, day) ? specialOf(world.id) : undefined;
   return { kind: special ?? kinds[n % kinds.length], x: at.x, z: at.z };
 }

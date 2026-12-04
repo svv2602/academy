@@ -36,6 +36,7 @@ import { openShop } from '../../ui/shop';
 import { el } from '../../ui/ui';
 import { createBed } from './bed';
 import { createDrawing } from './drawing';
+import { createFoxCache } from './fox-cache';
 import { createButterfliesTask } from './butterflies-task';
 import { FRIENDS, createCharacters } from './characters';
 import { TRADES } from './trade';
@@ -116,6 +117,8 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
   const butterflies = createButterfliesTask(g, scope, (ids) => bed.fly(ids));
   // the drawing of the fairies behind the waterfall and its tree in the valley (PLAY-50, ./drawing.ts)
   const drawing = createDrawing(g, scope);
+  // the fox's hiding place at that tree, and the fairies' wonder behind its bush (PLAY-55, ./fox-cache.ts)
+  const foxCache = createFoxCache({ g, ws, fox: npc('fox'), chainDone: () => chainDone(ws, npc('fox').def) }, scope);
   const { bf } = butterflies;
   // The creatures of no task (PLAY-11, PLAY-12): fairies, birds, fish - after everything above, so the trees are there.
   const creatures = createCreatures(g, L.creatureModels);
@@ -245,7 +248,8 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
   scene.add(badge);
 
   const spots: Spot[] = [
-    ...npcs.map((n) => talkSpot(n, () => chainDone(ws, n.def), () => { void talk(n); })),
+    // the fox's talk is at home only while she is there (away at the tree for her hiding place, ./fox-cache.ts)
+    ...npcs.map((n) => { const s = talkSpot(n, () => chainDone(ws, n.def), () => { void talk(n); }); return n.def.id === 'fox' ? { ...s, on: () => foxCache.home() } : s; }),
     pip.spot(),
     { pos: shrine.pos, r: 2.6, label: 'place', on: () => shardCount(ws) === 5 && !ws.final, run: () => { void restoreCrystal(); } },
     { pos: chestStars.chest.root.position, r: 2.2, label: 'open', on: () => !ws.flags.chest, run: () => chestStars.open() },
@@ -290,6 +294,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     update: (dt, time, canMove) => {
       oakShadows();
       characters.update(dt, time);
+      foxCache.update(dt, canMove);
       pip.update(dt, time, canMove);
       notes.update(dt, time, canMove);
       chestStars.update(time, canMove);
@@ -339,7 +344,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     // gear: the heroine's items (src/game/gear.ts), worn and taken off by the walkthrough and the shop; shopSign: where
     // the walkthrough walks up to the shop's signboard; creatures: the creatures of no task (kind, state, position, taps), holdCreature: one of them held still.
     // treeWayOpen: the way to the Great Tree is open (./tree-way.ts) - the walkthrough after the finale follows it or "free"
-    more: { treeWayOpen: TREE_WAY_OPEN, bridge: bridge.state, search, bf, bed: bed.debug, drawing: drawing.debug, sorting, gear: characters.gear, worldSort: () => { void worldSort(); }, shopSign: sign, creatures: creatures.herd.all,
+    more: { treeWayOpen: TREE_WAY_OPEN, bridge: bridge.state, search, bf, bed: bed.debug, drawing: drawing.debug, foxCache: foxCache.debug, sorting, gear: characters.gear, worldSort: () => { void worldSort(); }, shopSign: sign, creatures: creatures.herd.all,
       // holds creature `i` calm at [x, y, z] until a tap (null lets it go): the walkthrough taps it there
       // creatureBody(i): m above creature i's position where its drawn body's middle is - the point a tap is measured from
       creatureBody: (i: number) => creatures.bodyOf(creatures.herd.all[i]),
