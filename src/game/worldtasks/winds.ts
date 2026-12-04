@@ -115,8 +115,8 @@ export function generateWinds(level: number, rng: Rng): WindsSpec {
  * (the lead's decision of 2026-12-04, to show the customer). The sky says its own three lines over them (sky/ship.ts).
  */
 export const WINDS_HINT: Hint = { rungs: [{ key: 'h_simon', steps: [] }, { key: 'h3_show', steps: [{ do: 'track' }] }, { key: 'h3_show', steps: [{ do: 'pulseNext' }] }] };
-/** The faint light of the way on the second rung. */
-const WAY_GLOW = 0.22;
+/** A cell of the map, and a cell of the way on the second rung: warm, as a path drawn on it (a glow on the pale cells was not seen). */
+const CELL_COLOR = '#e8f1ff', WAY_COLOR = '#ffd98a';
 
 export interface WindsPlace { x: number; z: number; y: number; facing: number }
 export interface WorldWindsOptions {
@@ -156,7 +156,7 @@ export function showWindsInWorld(scene: THREE.Scene, spec: WindsSpec, at: WindsP
   const cellGeo = new THREE.BoxGeometry(CELL * 0.92, 0.06, CELL * 0.92);
   const cells = new Map<string, THREE.Mesh>();
   for (let x = 0; x < n; x++) for (let z = 0; z < n; z++) {
-    const c: Cell = [x, z], m = new THREE.Mesh(cellGeo, mat('#e8f1ff', { emissive: '#ffc21a', emissiveIntensity: 0 }));
+    const c: Cell = [x, z], m = new THREE.Mesh(cellGeo, mat(CELL_COLOR, { emissive: '#ffc21a', emissiveIntensity: 0 }));
     m.position.copy(local(c)); m.userData = { cell: c };
     group.add(m); cells.set(cellKey(c), m);
   }
@@ -274,7 +274,11 @@ export function showWindsInWorld(scene: THREE.Scene, spec: WindsSpec, at: WindsP
           if (q >= 1) voyage = null;
         }
       }
-      for (const [key, m] of cells) (m.material as THREE.MeshStandardMaterial).emissiveIntensity = key === pulse ? 0.5 + Math.sin(t * 6) * 0.3 : way.has(key) ? WAY_GLOW : 0;
+      for (const [key, m] of cells) {
+        const mt = m.material as THREE.MeshStandardMaterial;
+        mt.emissiveIntensity = key === pulse ? 0.5 + Math.sin(t * 6) * 0.3 : 0;
+        mt.color.set(way.has(key) ? WAY_COLOR : CELL_COLOR);
+      }
       (button.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.15 + Math.sin(t * 3) * 0.1;
     },
   };

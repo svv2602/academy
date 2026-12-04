@@ -74,7 +74,7 @@ describe('the route of the winds in the world', () => {
     const lit = () => w.targets().filter((x) => x.lit);
     t = play(w, t, 0.2);
     expect(lit()).toEqual([]);
-    const glowing = () => { let n = 0; scene.traverse((m) => { if (((m as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined)?.emissiveIntensity === 0.22) n++; }); return n; };
+    const glowing = () => { let n = 0; scene.traverse((m) => { if (((m as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined)?.color?.getHexString() === 'ffd98a') n++; }); return n; };
     expect(glowing(), 'the way, faintly').toBeGreaterThan(1);
     // the third: the next right arrow glows - one thing, and a right one
     expect(w.wrong()).toBe(true);
