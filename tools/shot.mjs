@@ -2671,7 +2671,8 @@ try {
             && document.getElementById('btnAct').textContent === l, [i, label], 10))) {
             fail(`no action button «${label}» by stone ${i}: it says ${JSON.stringify(await g(() => { const e = document.getElementById('btnAct'); return e.classList.contains('hidden') ? null : e.textContent; }))}, ${JSON.stringify(await st())}`);
           }
-          if (picture) { await cameraRests(); await calm(); await shot('stones'); }
+          // the picture from aside: straight behind her the heroine hides the stone (a tall screen, 2026-12-04)
+          if (picture) { await g(() => { __game.cam.yaw += 0.6; }); await cameraRests(); await calm(); await shot('stones'); }
           const n = (await st()).heard.length;
           await act();
           if (!(await gameUntil(([k, m]) => { const h = __game.stones.state().heard; return h.length > m && h[m] === k; }, [i, n], 5))) fail(`stone ${i} did not sing as she knocked: ${JSON.stringify(await st())}`);
