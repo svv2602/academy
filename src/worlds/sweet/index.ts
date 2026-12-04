@@ -46,6 +46,7 @@ import { createSweetRoom, roomOf } from './room';
 import { TRADES } from './trade';
 import { createFreeScales, freeScalesEpisode } from './scales-free';
 import { createSign, signEpisode } from './sign';
+import { createDance, danceEpisode } from './dance';
 
 /**
  * The Sweet Land (WORLD-04), its grey build (WORLD-12), step 1: the map of docs/worlds/world-4.md in simple shapes at
@@ -294,6 +295,9 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
   house.opened((ws.quests.imbir ?? 0) > imbir.steps.indexOf(HOUSE_STEP));
   // his sign (PLAY-46): once his chain is done he asks her to pick one for the gable of his house (./sign.ts)
   const sign = createSign({ g, ws, steps: imbir.steps.length, imbir: npcs.find((n) => n.def.id === 'imbir')! }, scope);
+  // Zheleyka's dance on the cookie tiles north of Imbir's house (PLAY-53, ./dance.ts): the bear is the Sweet Land's pet
+  // when it walks after her
+  const dance = createDance(g, scope, () => g.pets.follower);
   // Tyanuchka's scales with candies (WORLD-22): a task in the foreground at his scales on the market, recorded in
   // `compare` by the conversation as a panel task is
   // once his chain is done the scales stay for a free game (PLAY-47, ./scales-free.ts); after his task played again they
@@ -384,7 +388,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         { pos: shrine, r: SHRINE_R, label: 'place', on: () => !finaleItem.done() && ready(finaleItem, all), run: () => { void restore(); } },
         hubWay.spot,
       ],
-      tap: (screenDist) => player.tap(screenDist) || creatures.tap(screenDist),
+      tap: (screenDist) => player.tap(screenDist) || dance.tap(screenDist) || creatures.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt, time, canMove) => {
         const hp = hero.root.position;
@@ -409,6 +413,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         cave.update(time);
         room.update();
         sign.update(dt, canMove);
+        dance.update(dt);
         // Imbir asks her in once his door leads into the room: the first time she comes near it free
         if (ws.flags.ruby_house === true && ws.flags[INVITED] !== true && canMove && !speaking()
           && Math.hypot(hp.x - HOUSE_DOOR.x, hp.z - HOUSE_DOOR.z) < 4) { ws.flags[INVITED] = true; g.persist(); void g.speech.line('imbir_room', 'hint', 5000, imbir.emoji); }
@@ -456,7 +461,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
       npcs,
       // the tour as the first world's: played without a mark, its points with the moment each is passed, its player
       // the cut-scenes' player (./story.ts): the tools skip a scene on the way (tools/sweet-grey.mjs)
-      more: { pip: pip.debug, grandpa: grandpa.debug, sign: sign.debug, episodes: [signEpisode(sign, npcs.find((n) => n.def.id === 'imbir')!), freeScalesEpisode(freeScales)], story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SWEET_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { pip: pip.debug, grandpa: grandpa.debug, sign: sign.debug, dance: dance.debug, episodes: [signEpisode(sign, npcs.find((n) => n.def.id === 'imbir')!), freeScalesEpisode(freeScales), danceEpisode(dance)], story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SWEET_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // the map as the measurements of the grey build read it (tools/sweet-grey.mjs): its stretch, zones, ways,
         // landmarks, the route, the river and its bridge
         sweetMap: { scale: SCALE, zones: ZONES, paths: PATHS, landmarks: LANDMARKS, route: ROUTE, river: RIVER, bridge: BRIDGE, ground: (x: number, z: number) => groundY(x, z) },
