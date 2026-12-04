@@ -70,6 +70,9 @@ const PITCH = 1.0;        // m between two gears on the axle
 const UPRIGHT_HALF = 2.0;
 const GAP = 1.35;         // m between two choices in their row
 const FRONT = 1.6;        // m from what is shown to the row of choices, toward the child
+/** m the camera looks over the middle of the hands' show (./core.ts lookUp): the face's top under the cat's bubble on a
+ *  computer (2026-12-04: the bubble lay over it, 94 px down, the top at 15 px of 720); on a phone upright the tiles stay 48 px. */
+const HANDS_LOOK_UP = 0.6;
 const HOP = 0.5;          // s of game time a choice takes to its place
 const LABEL = 0.75;       // m: the size of a number tile's number
 const TAP_UP = 0.3;       // m over a choice's middle where a tap on it is measured from
@@ -270,7 +273,8 @@ export function showHandsInWorld(scene: THREE.Scene, spec: AddSpec, at: ClockPla
   const placeAt = new THREE.Vector3(at.x, faceY + R + 0.35, at.z);
   const center = new THREE.Vector3(at.x - fx * FRONT / 2, at.y + 0.9, at.z - fz * FRONT / 2);
   const count = (from: number, to: number) => { counting = { t: time, from, to }; };
-  return choiceShow(scene, group, 'hands', at, o, hooks, spec, choices, answer, placeAt,
+  // the camera looks HANDS_LOOK_UP over the middle: the face lower on the screen, out from under the cat's bubble
+  return Object.assign(choiceShow(scene, group, 'hands', at, o, hooks, spec, choices, answer, placeAt,
     (v) => add.answer(spec, null, v as number),
     { countAloud: () => count(0, a + b), countOn: () => count(a, a + b), fillTen: () => count(a, a + b) },
     () => { target = answer; },
@@ -294,7 +298,7 @@ export function showHandsInWorld(scene: THREE.Scene, spec: AddSpec, at: ClockPla
       // what is to be seen: the face with its hand, and the example under it
       { pos: face.position.clone(), r: R },
       { pos: new THREE.Vector3(at.x, faceY - R - 0.45, at.z), r: 0.5 },
-    ]);
+    ]), { lookUp: HANDS_LOOK_UP });
 }
 
 /** The colours of the pattern on levels 1-3 are the description's own (tasks/pattern.ts COLORS): every one has a paint. */
