@@ -2595,9 +2595,9 @@
   "sha256": "99742ff3047fda2381b2dfb54f45b2baa8397592528135ef8cdf563a74c028f1"
  },
  "public/voice/hub/hub_pet_dance.mp3": {
-  "lufs": -18.0,
-  "tp": -2.84,
-  "sha256": "8faaf1853217ae379fcb4d223b18f3630d80d7061ee682e08c58d9340a2fc757"
+  "lufs": -17.95,
+  "tp": -2.77,
+  "sha256": "b1a27c1f6206a404372b15dedc80c8450d43ed7af27a641f9eab23ccb0e5c318"
  },
  "public/voice/hub/hub_sea_after.mp3": {
   "lufs": -18.15,

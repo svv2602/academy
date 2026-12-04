@@ -1048,6 +1048,10 @@ describe('recorded clips', () => {
       date: '2026-12-03', word: '«клипы 1, 2, 3 - годятся»', why: 'Chirika\'s quick childlike voice heard back as Belarusian-like words ("Поліз дійсов, бацюш прапарец"), 0.75',
       text: 'Лист дійшов! Бачиш прапорець? Дякую!',
     },
+    'hub/hub_pet_dance': {
+      date: '2026-12-04', word: '««Желейка памʼятає ваш танець!»  - годится»', why: 'read from its SAY_AS with stress marks and heard back in Latin letters ("Želeika pamėtȧja vaš tanec!"), 0.11',
+      text: 'Желейка памʼятає ваш танець!',
+    },
   };
 
   it('every clip was heard back as its text (voice/qa.json has no score below 0.85), but those the customer took by ear', () => {

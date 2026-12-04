@@ -9960,8 +9960,9 @@
  },
  "hub/hub_pet_dance": {
   "text": "Желейка памʼятає ваш танець!",
-  "heard": "Жалейка памятае ваш танец.",
-  "score": 0.885,
+  "heard": "Želeika pamietała váš tanec.",
+  "score": 0.111,
+  "said": "Желе́йка — пам'ята́є ваш та́нець!",
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
