@@ -608,7 +608,7 @@
  "iskorka_trade_thanks@Leda": ["Дякую! Ти сяєш, як я! Тримай.", "joy", "iskorka", "sea"],
  "iskorka_grotto_call@Leda": ["Пливи за мною! Я покажу тобі щось гарне!", "joy", "iskorka", "sea"],
  "bulk_echo_ask@Leda": ["Повториш мою пісеньку?", "joy", "bulk", "sea"],
- "bulk_echo_found@Leda": ["Ти мене почула! Це я співав!", "joy", "bulk", "sea"],
+ "bulk_echo_found@Leda": ["Ти мене почула! Це я, Бульк!", "joy", "bulk", "sea"],
  "bulk_coral_start@Leda": ["Ось така мушля! Шукай таку саму між коралами.", "joy", "bulk", "sea"],
  "bulk_coral_found_1@Leda": ["Є! Це моя мушля!", "joy", "bulk", "sea"],
  "bulk_coral_found_2@Leda": ["Ще одна! Ти бачиш краще за мене.", "joy", "bulk", "sea"],

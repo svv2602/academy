@@ -84,7 +84,7 @@ const uk = { subtitle: 'Підводне королівство', sea_part: 'П�
   iskorka_grotto_call: 'Пливи за мною! Я покажу тобі щось гарне!',
   // Bulk's call on the echo shells (PLAY-59, ./echo-call-play.ts): as a game starts; as he swims out after the third call
   bulk_echo_ask: 'Повториш мою пісеньку?',
-  bulk_echo_found: 'Ти мене почула! Це я співав!',
+  bulk_echo_found: 'Ти мене почула! Це я, Бульк!',
   bulk_coral_start: 'Ось така мушля! Шукай таку саму між коралами.',
   bulk_coral_found_1: 'Є! Це моя мушля!',
   bulk_coral_found_2: 'Ще одна! Ти бачиш краще за мене.',
@@ -191,7 +191,7 @@ const ru: Record<keyof typeof uk, string> = { subtitle: 'Подводное ко
   iskorka_trade_thanks: 'Спасибо! Ты сияешь, как я! Держи.',
   iskorka_grotto_call: 'Плыви за мной! Я покажу тебе что-то красивое!',
   bulk_echo_ask: 'Повторишь мою песенку?',
-  bulk_echo_found: 'Ты меня услышала! Это я пел!',
+  bulk_echo_found: 'Ты меня услышала! Это я, Бульк!',
   bulk_coral_start: 'Вот такая ракушка! Ищи такую же среди кораллов.',
   bulk_coral_found_1: 'Есть! Это моя ракушка!',
   bulk_coral_found_2: 'Ещё одна! Ты видишь лучше меня.',

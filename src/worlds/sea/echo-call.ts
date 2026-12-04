@@ -5,7 +5,7 @@
  * shell, asks «Повториш мою пісеньку?» and sings a call of 2 notes on the three shells - each flashes in its colour as it
  * sings, seen without the sound. She touches the shells in the same order: the next round, 3 notes, then 4. Another
  * order: the shells just sound, and after a pause he sings the same call again - no mistake, no score. After the third
- * round he swims out beside the great shell, glad: «Ти мене почула! Це я співав!», the world's mark `echo: played`.
+ * round he swims out beside the great shell, glad: «Ти мене почула! Це я, Бульк!», the world's mark `echo: played`.
  * No stars, no skill: a free game, out of the skills; the secret's tune and its stars are not touched.
  *
  * In game time (the lead's condition 1): CALM_S of a calm screen before it starts, NOTE_S between the notes of a call,
