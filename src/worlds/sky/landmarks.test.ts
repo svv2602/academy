@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { CAT_DECK, DECK, HELM } from './landmarks';
 import { LANDMARKS, MILL, MILLS, OBSERVATORY, SHIP, ZONES } from './layout';
 import { PROP_PATHS, type SkyProps } from './props';
-import { buildScenery, placeRails, placeTrees } from './scenery';
+import { TASK_CLEAR, buildScenery, placeRails, placeTrees } from './scenery';
 import { colliders, onGround } from './terrain';
 
 /** The names tools/sky-grey.mjs looks for, by the zone whose landmark each is. */
@@ -123,5 +123,11 @@ describe('the landmarks of the Sky Islands, the grey build', () => {
     for (const t of [...trees, ...bushes]) expect(onGround(t.x, t.z)).toBe(true);
     // deterministic
     expect(placeTrees()).toEqual({ trees, bushes });
+  });
+
+  it('no tree on the place of a task in the world: Mertsal\'s clock, Veterok\'s map of the winds (2026-12-04)', () => {
+    const { trees } = placeTrees();
+    expect(trees.length).toBeGreaterThan(10);
+    for (const p of TASK_CLEAR) for (const t of trees) expect(Math.hypot(t.x - p.x, t.z - p.z), `a tree at ${t.x.toFixed(1)}, ${t.z.toFixed(1)}`).toBeGreaterThan(p.r);
   });
 });

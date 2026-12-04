@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../../core/util';
 import { COLLECT, DAILY_PLACES } from './collect';
-import { BRIDGES, BRIDGE_W, CASTLE, CLOUD_GAP, EASEL, HALF, ISLANDS, LANDMARKS, MILL, MILLS, MYSTERY_ROCK, MYSTERY_ROCKS, NOOK_ENDS, OBSERVATORY, RAIL, ROUTE, SHIP, SHRINE, TREE_ARCH, ZONES, type Island, type Place, type ZoneId } from './layout';
+import { BRIDGES, BRIDGE_W, CASTLE, CLOCK_AT, CLOUD_GAP, EASEL, HALF, ISLANDS, LANDMARKS, MILL, MILLS, MYSTERY_ROCK, MYSTERY_ROCKS, NOOK_ENDS, OBSERVATORY, RAIL, ROUTE, SHIP, SHRINE, TREE_ARCH, WINDS_AT, ZONES, type Island, type Place, type ZoneId } from './layout';
 import { BUSH_WALL } from './hiding';
 import { buildLandmarks, paint, paintMaterial, paintedAt, type Landmarks, type Part } from './landmarks';
 import { SAIL_COLOURS, WINDMILL_COLOURS, bake, isBlades, type SkyProps } from './props';
@@ -73,6 +73,12 @@ export function placeRails(seed = 31): Put[] {
 
 /** m: what scattered trees keep clear of: the middles of the islands, the castle, the observatory, the mills, the arch, the easel, the finds. */
 const KEEP_OFF = 6;
+/**
+ * m: the places of the tasks in the world the trees keep clear of - the farthest corner of each one's footprint from its
+ * place (src/game/worldtasks/blockers.ts inTask, at every level: the gears' row is widest) and a margin. A tree stood on
+ * Mertsal's clock and on Veterok's map of the winds (2026-12-04).
+ */
+export const TASK_CLEAR = [{ ...CLOCK_AT, r: 7.2 }, { ...WINDS_AT, r: 4 }] as const;
 
 /** The trees and bushes of the islands, deterministic: away from the bridges, the edges, the lines of sight and each other. */
 export function placeTrees(seed = 17): { trees: Put[]; bushes: Put[] } {
@@ -99,7 +105,10 @@ export function placeTrees(seed = 17): { trees: Put[]; bushes: Put[] } {
     return out;
   };
   // the density per square metre stays the same whatever the stretch of the map; the budget's 20 trees and 30 bushes at most
-  return { trees: scatter(1 / 140, 4, 0.8, 0.5).slice(0, 20), bushes: scatter(1 / 90, 2.2, 0.7, 0.5).slice(0, 30) };
+  // a tree on the place of a task in the world is left out, after the scatter: the others stay where they were (the places
+  // of the mysterious stars and the secrets are measured against them)
+  const trees = scatter(1 / 140, 4, 0.8, 0.5).slice(0, 20).filter((t) => TASK_CLEAR.every((p) => Math.hypot(t.x - p.x, t.z - p.z) > p.r));
+  return { trees, bushes: scatter(1 / 90, 2.2, 0.7, 0.5).slice(0, 30) };
 }
 
 const mat = (color: string, extra: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, flatShading: true, ...extra });
