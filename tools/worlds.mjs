@@ -270,12 +270,12 @@ export const EPISODES_PART_SHARE = 0.8;
 export const EPISODES_SLOWEST_S = {
   // the Sweet Land's: from the steps of the one pass of four on a slow runner, job 144995683380 (the start 61 s and the
   // reload with its remarks 157 s in each pass, the sign 163 s and the hide-and-seek 61 s; the scales 31 s, the dance
-  // 31 s and the dance at the Tree some 150 s) - above 265 s and 250 s times 1.65 (437 s, 413 s)
-  'sweet:sign,hide': 442, 'sweet:scales,dance': 430,
-  // Pastila's figurine (PLAY-62), estimated before its first CI run: 20 s by its own count on a Mac (M5 Pro, 2026-12-04)
-  // against the sign's and the hide-and-seek's 68 s there and 217 s on the faster runner (3.2 times), the start and the
-  // reload some 50 s more, times 1.65: some 190 s - written as 240 s, to be written anew from that run
-  'sweet:figure': 240,
+  // 31 s and the dance at the Tree some 150 s) - above 265 s and 250 s times 1.65 (437 s, 413 s); seen on a slow runner in
+  // the probe 47389019735 (2026-12-04, turns 1 and 3, each step 1.5 times as long as on turn 2): 462 s and 418 s
+  'sweet:sign,hide': 462, 'sweet:scales,dance': 430,
+  // Pastila's figurine (PLAY-62): 252 s on a slow runner in the probe 47389019735 (156 s on a fast one), where it stopped
+  // at its check after the reload - the rest of it, with the cards of "play" closed, some 25 s more
+  'sweet:figure': 280,
   // the sea's (PLAY-58, PLAY-59): 224 s times 1.65 (215 s estimated before its first run)
   'sea:sea_grotto,echo': 370,
   // the forest's (PLAY-60): 338 s on the runner 1.14 times as long, some 296 s on the faster, times 1.65 (320 s estimated)

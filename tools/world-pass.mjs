@@ -1343,7 +1343,9 @@ export async function playWorld(h, o = {}) {
     await gameUntil(() => !window.__game.speaking, null, 15);
     await gameSeconds(0.5);
     await shot(`episode-${ep.id}-grown`);
-    if (!(await button())) fail(`${where}: no action button at ${JSON.stringify(ep.meet)} once it has grown`);
+    // its button, with the cards of achievements that come meanwhile closed (a card up stands over the button)
+    const turnOn = () => !document.querySelector('#btnAct').classList.contains('hidden') && document.querySelector('#fanfare').classList.contains('hidden');
+    if (!(await comesClosingCards(turnOn, null, 15, where))) fail(`${where}: no action button at ${JSON.stringify(ep.meet)} once it has grown; the screen: ${JSON.stringify(await g(SCREEN_NOW))}`);
     const label = await g(() => document.getElementById('btnAct').textContent);
     if (label !== ep.turnLabel) errors.push(`episodes: ${mode} ${worldId}: ${where}: the action button says "${label}", "${ep.turnLabel}" expected`);
     // where the halves meet on the screen; what covers it; whether the heroine stands before it (the first pictures, 2026-12-04)
@@ -1566,13 +1568,19 @@ export async function playWorld(h, o = {}) {
       } else console.log(`episode ${ep.id} after the reload: "${ep.values[0]}" kept, he is home`);
     }
     for (const ep of turns) {
-      // the picture made whole is kept; a new visit: it grows again and turns again
+      // the picture made whole is kept; a new visit: it grows again and turns again. On a slow runner the cards of the
+      // achievements of "play" come some seconds after it and stand over the button: closed as a child does (probe
+      // 47389019735: a card of first_shard, the button not seen in 3 s)
+      await gameUntil(() => !window.__game.busy && !window.__game.speaking, null, 30);
       await stand(ep.meet);
-      const grown = await gameUntil((i) => window.__game.episodes[i].state().grown, ep.i, REACTS), s = await epState(ep.i);
+      const where = `episode "${ep.id}" after the reload`;
+      const grown = await gameUntil((i) => window.__game.episodes[i].state().grown, ep.i, REACTS);
+      const on = await comesClosingCards((t) => { const b = document.getElementById('btnAct'); return !b.classList.contains('hidden') && b.textContent === t && document.querySelector('#fanfare').classList.contains('hidden'); }, ep.turnLabel, 15, where);
+      const s = await epState(ep.i);
       const marked = await g(([w, id]) => window.__game.save.worlds[w]?.marks?.[id] ?? null, [worldId, ep.id]);
-      const label = (await button()) ? await g(() => document.getElementById('btnAct').textContent) : null;
+      const label = on ? ep.turnLabel : await g(() => { const b = document.getElementById('btnAct'); return b.classList.contains('hidden') ? null : b.textContent; });
       if (marked?.v !== ep.values[0] || s.mark !== ep.values[0] || !grown || s.matched || label !== ep.turnLabel) {
-        errors.push(`episodes: ${mode} ${worldId}: episode "${ep.id}" after the reload: ${JSON.stringify(s)}, the mark ${JSON.stringify(marked)}, the button "${label}"; "${ep.values[0]}" kept, grown again and «${ep.turnLabel}» expected`);
+        errors.push(`episodes: ${mode} ${worldId}: ${where}: ${JSON.stringify(s)}, the mark ${JSON.stringify(marked)}, the button "${label}"; "${ep.values[0]}" kept, grown again and «${ep.turnLabel}» expected; the screen: ${JSON.stringify(await g(SCREEN_NOW))}`);
       } else console.log(`episode ${ep.id} after the reload: "${ep.values[0]}" kept; it grew again, «${ep.turnLabel}» on again for the visit`);
     }
     for (const ep of dances) await danceAtTheTree(ep, `episode "${ep.id}"`);
