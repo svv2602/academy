@@ -2109,6 +2109,21 @@
   "tp": -4.24,
   "sha256": "1e6f0d1e4ba29d599483e623cfd22b936e94fd678342226f7ba4ed1ee0453c53"
  },
+ "public/voice/fox_cache_ask@Leda.mp3": {
+  "lufs": -17.95,
+  "tp": -1.71,
+  "sha256": "7dfd3a223dc015f320cf8a19d8e697bd4eccba8ae59512b596781bfbaa91ed11"
+ },
+ "public/voice/fox_cache_empty@Leda.mp3": {
+  "lufs": -17.98,
+  "tp": -2.76,
+  "sha256": "8b3e91c8d1976d5748c10fa6323d05ae8b3348cda695a667030ca7df47d97c0c"
+ },
+ "public/voice/fox_cache_found@Leda.mp3": {
+  "lufs": -17.89,
+  "tp": -4.24,
+  "sha256": "13e27fb08190e9a276c241727ccd6e9807e6df827617176783bb4e03e499536e"
+ },
  "public/voice/fox_hi@Leda.mp3": {
   "lufs": -17.99,
   "tp": -2.02,
