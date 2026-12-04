@@ -27,6 +27,7 @@ export const BLOCKS = [
   'drawing',        // the drawing of the fairies behind the waterfall, its tree in the valley, its tile in the book (PLAY-50)
   'fox-cache',      // the fox's hiding place at the tree of the drawing: the ribbon hidden, a hint empty, then found; the wonder (PLAY-55)
   'niche',          // the niche by the waterfall: the two halves of the little key picked up, put in, the niche open (PLAY-56)
+  'firefly',        // the wand of the fireflies given at the tree of the drawing, its three hidden signs lit (PLAY-57)
   'heroine',        // the heroine's model, her clips, her items (TECH-14, PLAY-04, PLAY-05)
   'world-sort',     // "sort" in the world (ARCH-09)
   'broken-talk',    // a conversation broken on purpose (PLAY-03)
@@ -219,7 +220,7 @@ export const GROUPS = {
   // The logic tasks of the pack (LEARN-33), a piece of their own: twenty stages of six kinds, eleven of them with three
   // mistakes each. The fox's chain done (world2's save): its game played again gives the kinds of the patterns.
   // the shelf's page of what changed in the worlds (PLAY-54) sets its own save: here, a piece with room (TRY_LIMITS, tools/ci-pieces.mjs)
-  logic: { save: () => played({ done: ['unicorn', 'fox'], stars: 8, tasks: { count: 1, add: 1, compare: 1, series: 1, pattern: 1, classify: 1 } }), friends: [], blocks: ['bed-kept', 'logic', 'changes', 'drawing', 'fox-cache', 'niche'] },
+  logic: { save: () => played({ done: ['unicorn', 'fox'], stars: 8, tasks: { count: 1, add: 1, compare: 1, series: 1, pattern: 1, classify: 1 } }), friends: [], blocks: ['bed-kept', 'logic', 'changes', 'drawing', 'fox-cache', 'niche', 'firefly'] },
   // every friend from no save, nothing else: every kind of task once (not a piece of the world: the pieces have it all)
   tasks: { save: null, friends: FRIENDS, blocks: [] },
 };
@@ -235,7 +236,7 @@ export const PIECES = ['world1', 'world2', 'finale', 'shop', 'tasks2', 'collect'
  * and 5 only; the pieces (tasks2) play 1, 3, 5 and the twins of level 4 (tools/shot.mjs). The rule for a next world:
  * one block of it in the whole run, the rest in its pieces (docs/14-architecture.md).
  */
-export const PIECES_ONLY = ['hidden-page', 'tuning', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'scroll', 'trail', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'bed-kept', 'drawing', 'fox-cache', 'niche'];
+export const PIECES_ONLY = ['hidden-page', 'tuning', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'scroll', 'trail', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'bed-kept', 'drawing', 'fox-cache', 'niche', 'firefly'];
 
 /**
  * The save a group starts from, as the text to put into localStorage "amw-save", or '' for none. Without the voice

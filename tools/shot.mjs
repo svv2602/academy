@@ -1781,8 +1781,8 @@ try {
           // tiara (src/worlds/sea/trade.ts); and the residents' gifts for a fruit of the garden (part C3 of the cauldron): the
           // fairy-flower clip, the sugar-flower wreath, the sea-berry wand, the cloud wand
           // and the satchel on her side (PLAY-61): given with the first whole set, never sold; the key clip of the niche by
-          // the fairies' waterfall (PLAY-56): what lies in it
-          const want = ['acorn_cap', 'crown', 'earrings_star', 'elf_ears', 'fairy_flower_clip', 'feather_crown', 'key_clip', 'mushroom_hat', 'satchel', 'shell_tiara', 'sugar_wreath', 'tiara', 'wand_cloudpeach', 'wand_crystal', 'wand_flower', 'wand_leaf', 'wand_moon', 'wand_seaberry', 'wand_star', 'wings_butterfly', 'wizard_cap', 'wizard_hat', 'wreath'];
+          // the fairies' waterfall (PLAY-56): what lies in it; the wand of the fireflies at the tree of the drawing (PLAY-57)
+          const want = ['acorn_cap', 'crown', 'earrings_star', 'elf_ears', 'fairy_flower_clip', 'feather_crown', 'key_clip', 'mushroom_hat', 'satchel', 'shell_tiara', 'sugar_wreath', 'tiara', 'wand_cloudpeach', 'wand_crystal', 'wand_firefly', 'wand_flower', 'wand_leaf', 'wand_moon', 'wand_seaberry', 'wand_star', 'wings_butterfly', 'wizard_cap', 'wizard_hat', 'wreath'];
           if (Object.keys(gear.parts).sort().join() !== want.join()) out.errors.push(`the items on her: ${Object.keys(gear.parts).sort().join(', ')}, not ${want.join(', ')}`);
           let mesh; const B = {};
           model.traverse((o) => { if (o.isSkinnedMesh) mesh = o; if (o.isBone) B[o.name] = o; });
@@ -4777,14 +4777,15 @@ try {
             const drawing = m.drawing?.v === 'found' || m.drawing?.v === 'tree' ? m.drawing.v : null;
             const fox = m.ribbon?.v === 'mushrooms' || m.ribbon?.v === 'hollow' ? m.ribbon.v : null;
             const niche = ['half1', 'half2', 'both', 'open'].includes(m.niche?.v) ? m.niche.v : null;
-            return { bed: bedOk, bedFresh: bedOk && m.flowerbed.day === today, drawing, drawingFresh: !!drawing && m.drawing.day === today, fox, foxFresh: !!fox && m.ribbon.day === today, niche, nicheFresh: !!niche && m.niche.day === today };
+            const firefly = m.firefly?.v === 'got' || m.firefly?.v === 'all' ? m.firefly.v : null;
+            return { bed: bedOk, bedFresh: bedOk && m.flowerbed.day === today, drawing, drawingFresh: !!drawing && m.drawing.day === today, fox, foxFresh: !!fox && m.ribbon.day === today, niche, nicheFresh: !!niche && m.niche.day === today, firefly, fireflyFresh: !!firefly && m.firefly.day === today };
           });
-          const bed = (fairy.bed ? 1 : 0) + (fairy.drawing ? 1 : 0) + (fairy.fox ? 1 : 0) + (fairy.niche ? 1 : 0);
+          const bed = (fairy.bed ? 1 : 0) + (fairy.drawing ? 1 : 0) + (fairy.fox ? 1 : 0) + (fairy.niche ? 1 : 0) + (fairy.firefly ? 1 : 0);
           const count = (n) => new RegExp(`\\b${n + bed}\\b`);
           // 1. a silhouette and a thing new today: the button glows, then not once the page is seen
           if (!(await openChanges())) fail('the button of the page does not glow with a thing new today');
           const first = await tiles();
-          const want1 = [{ id: 'fairy/flowerbed', state: fairy.bed ? 'got' : 'sil', fresh: fairy.bedFresh, icon: '🌸' }, { id: 'fairy/drawing', state: fairy.drawing ? 'got' : 'sil', fresh: fairy.drawingFresh, icon: fairy.drawing === 'tree' ? '🌳' : '🖼️' }, { id: 'fairy/ribbon', state: fairy.fox ? 'got' : 'sil', fresh: fairy.foxFresh, icon: '🎀' }, { id: 'fairy/niche', state: fairy.niche ? 'got' : 'sil', fresh: fairy.nicheFresh, icon: '🗝️' }, { id: 'forest/burrow', state: 'sil', fresh: false, icon: '🏮' }, { id: 'forest/owlet_hide', state: 'sil', fresh: false, icon: '🦉' }, { id: 'sweet/sign', state: 'got', fresh: true, icon: '⭐' }, { id: 'sweet/scales', state: 'sil', fresh: false, icon: '⚖️' }, { id: 'sweet/dance', state: 'sil', fresh: false, icon: '🧸' },
+          const want1 = [{ id: 'fairy/flowerbed', state: fairy.bed ? 'got' : 'sil', fresh: fairy.bedFresh, icon: '🌸' }, { id: 'fairy/drawing', state: fairy.drawing ? 'got' : 'sil', fresh: fairy.drawingFresh, icon: fairy.drawing === 'tree' ? '🌳' : '🖼️' }, { id: 'fairy/ribbon', state: fairy.fox ? 'got' : 'sil', fresh: fairy.foxFresh, icon: '🎀' }, { id: 'fairy/niche', state: fairy.niche ? 'got' : 'sil', fresh: fairy.nicheFresh, icon: '🗝️' }, { id: 'fairy/firefly', state: fairy.firefly ? 'got' : 'sil', fresh: fairy.fireflyFresh, icon: '💫' }, { id: 'forest/burrow', state: 'sil', fresh: false, icon: '🏮' }, { id: 'forest/owlet_hide', state: 'sil', fresh: false, icon: '🦉' }, { id: 'sweet/sign', state: 'got', fresh: true, icon: '⭐' }, { id: 'sweet/scales', state: 'sil', fresh: false, icon: '⚖️' }, { id: 'sweet/dance', state: 'sil', fresh: false, icon: '🧸' },
             { id: 'sweet/hide', state: 'sil', fresh: false, icon: '🙈' }, { id: 'sweet/figure', state: 'sil', fresh: false, icon: '🧩' }];
           if (JSON.stringify(first) !== JSON.stringify(want1)) fail(`the tiles ${JSON.stringify(first)}, not ${JSON.stringify(want1)} (no mark of no row)`);
           if (!count(1).test(await line())) fail(`the line "${await line()}" does not count ${1 + bed} things changed`);
@@ -5011,6 +5012,56 @@ try {
         console.log(`the niche: the first half by the crack, the second in the roots, both put in at the pillar - open, the mark «open»; the key clip given, worn and shining by the niche, not away; the cat's words started: ${said.join(', ') || 'none'}`);
         // put back what the block changed: the head as it was, the clip not hers (the pieces after it play their own saves)
         await g((head) => { __game.save.owned = __game.save.owned.filter((x) => x !== 'key_clip'); __game.save.gear.head = head; __game.gear.set('head', head); }, headBefore);
+      }
+      // ---- the wand of the fireflies (PLAY-57; src/worlds/fairy/firefly.ts): given at the tree of the drawing found, on a
+      // calm screen; then each of the three hidden signs lit by the action button «Посвітити», glowing and fading by game time ----
+      // Waits are by game time; a card on the way (an achievement's scene) is closed and the wait goes on - on the slow
+      // runner such a card stood over the button twice on 2026-12-04 (the figurine, the sky).
+      if (has('firefly')) {
+        const fail = (what) => { throw new Error(`the wand of the fireflies: ${what}`); };
+        const state = () => g(() => __game.firefly.state());
+        const P = await g(() => __game.firefly.places());
+        const before = await g(() => ({ wand: __game.save.gear.wand, owned: __game.save.owned.includes('wand_firefly') }));
+        if (before.owned || (await state()).mark !== null) fail(`before the block the wand is already given: ${JSON.stringify(await state())}`);
+        if ((await g(() => __game.save.worlds.fairy.marks?.drawing?.v)) !== 'tree') fail('before the block the tree of the drawing is not found');
+        // waits by game time for `pred`, closing the fanfare's achievement scenes on the way
+        const through = async (pred, arg, what, seconds) => {
+          for (let left = seconds; left > 0; left -= 5) {
+            await fanfareUp(`the wand of the fireflies: ${what}`);
+            if (await gameUntil(pred, arg, Math.min(5, left))) return;
+          }
+          const screen = await g(() => ({ busy: __game.busy, paused: !!__game.paused, cards: ['fanfare', 'task', 'book', 'shop', 'trade', 'breakCard', 'sleep'].filter((id) => { const e = document.getElementById(id); return !!e && !e.classList.contains('hidden'); }) }));
+          fail(`${what} (in ${seconds} s of game time): ${JSON.stringify(await state())}; the screen ${JSON.stringify(screen)}`);
+        };
+        await gameUntil(() => !__game.busy && !__game.speaking, null, 30);
+        await g(([x, z]) => __game.teleport(x, z), [P.stands.bark.x, P.stands.bark.z]);
+        await through(() => __game.firefly.state().worn, null, 'the fireflies did not give the wand at the tree', 20);
+        const given = await g(() => ({ owned: __game.save.owned.includes('wand_firefly'), saved: __game.save.gear.wand, worn: __game.gear.get('wand'), shown: __game.gear.parts.wand_firefly.object.visible, mark: __game.save.worlds.fairy.marks?.firefly?.v }));
+        if (!given.owned || given.saved !== 'wand_firefly' || given.worn !== 'wand_firefly' || !given.shown || given.mark !== 'got') fail(`the wand is not given and in her hand: ${JSON.stringify(given)}`);
+        await through(() => Object.keys(window.__starts ?? {}).some((k) => k.startsWith('firefly_gift')) || __game.line === 'firefly_gift', null, 'the cat did not say the gift', 10);
+        await shot('firefly-gift');
+        await gameUntil(() => !__game.speaking, null, 20);
+        // each sign: the button «Посвітити» at its place, a press - the sign shows, then fades by game time
+        const label = () => g(() => document.querySelector('#btnAct:not(.hidden)')?.textContent ?? null);
+        for (const s of ['bark', 'door', 'crack']) {
+          await g(([x, z]) => __game.teleport(x, z), [P.stands[s].x, P.stands[s].z]);
+          if (!(await gameUntil(() => { const b = document.querySelector('#btnAct'); return !b.classList.contains('hidden') && !__game.busy && ['Посвітити', 'Посветить'].some((w) => b.textContent.includes(w)); }, null, 10))) {
+            fail(`the action button at the sign "${s}" says "${await label()}", not «Посвітити»: ${JSON.stringify(await state())}`);
+          }
+          await act();
+          await through((k) => __game.firefly.state().shown[k], s, `the sign "${s}" did not show after «Посвітити»`, 10);
+          if (s === 'bark') {
+            await g(([st, t]) => { __game.cam.yaw = Math.atan2(-(t.x - st.x), -(t.z - st.z)); }, [P.stands.bark, P.signs.bark]);
+            await gameFor(() => false, null, 1).catch(() => {});
+            await shot('firefly-bark');
+          }
+          await through((k) => !__game.firefly.state().shown[k], s, `the sign "${s}" did not fade`, 12);
+        }
+        const end = await state();
+        if (end.mark !== 'all' || !end.ever.bark || !end.ever.door || !end.ever.crack) fail(`after the three signs: ${JSON.stringify(end)}`);
+        console.log(`the wand of the fireflies: given at the tree on a calm screen, in her hand, the cat's words started: ${(await g(() => Object.keys(window.__starts ?? {}).filter((k) => k.startsWith('firefly_')))).join(', ') || 'none'}; the signs bark, door, crack shown by «Посвітити» and faded; the mark «all»`);
+        // put back what the block changed: the wand as it was, the gift not hers (the pieces after it play their own saves)
+        await g((w) => { __game.save.owned = __game.save.owned.filter((x) => x !== 'wand_firefly'); __game.save.gear.wand = w; __game.gear.set('wand', w); }, before.wand);
       }
       // ---- «А складніше зможеш?» (LEARN-28; src/game/dare.ts, src/ui/dare.ts, src/game/dialogue.ts) ----
       // Addition on level 3 with its fast climb over, the unicorn's game played again and solved cleanly: the unicorn
