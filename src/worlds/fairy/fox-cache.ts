@@ -222,7 +222,7 @@ export function createFoxCache(host: FoxCacheHost, scope: WorldScope): FoxCache 
       }
       holdCards(CARD.id, false);
       if (open) {
-        const why = !calmScreen(g, canMove) ? 'the screen is not calm' : actionsNow() !== actionsAt ? `the buttons changed: ${actionsAt} -> ${actionsNow()}` : null;
+        const why = !calmScreen(g, canMove) ? `the screen is not calm (busy ${g.busy}, paused ${!!g.paused}, can move ${canMove}, the fanfare ${!document.getElementById('fanfare')?.classList.contains('hidden')})` : actionsNow() !== actionsAt ? `the buttons changed: ${actionsAt} -> ${actionsNow()}` : null;
         if (why) { withdrawn = { n: withdrawn.n + 1, why }; withdrawCard(open); return; }
       }
       if (phase === 'hide' && (timer -= dt) <= 0) { hint(); return; }
