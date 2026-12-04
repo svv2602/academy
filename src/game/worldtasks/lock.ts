@@ -113,12 +113,13 @@ export interface WorldLock extends WorldTaskShow {
 
 const NEST_GAP = 1.1;     // m between two nests across the gate
 const NEST_Y = 0.8;       // m over the floor: the row of nests in the gate
-const SIGN_Y = 2.2;       // m over the floor: the number over the gate (low enough to be seen under the bubble of the line)
-const SIGN = 0.9;         // m: its size
+const SIGN_Y = 2.0;       // m over the floor: the number over the gate (low enough to be seen under the bubble of the line)
+const SIGN = 0.8;         // m: its size (2026-12-04: smaller and lower - the bubble of the second rung lay over its top on a phone held sideways)
 const LABEL = 1.0;        // m: the size of a number over a shell on the floor (not smaller than a finger on a phone)
 const NEST_LABEL = 0.55;  // m: the number of a shell in its nest, smaller and lower - under the number over the gate
 const NEST_LABEL_Y = 0.42;
 const LOOK_Y = 1.2;       // m over the floor where the camera looks
+const LOOK_UP = 0.25;     // m the camera looks over that (./core.ts lookUp): the number over the gate lower on the screen, out from under the bubble
 const DEPTH = 4.4;        // m the frame takes in along the view: the number over the gate and the shells on the floor
 const GAP = 1.3;          // m between two shells on the floor
 const FRONT = 1.7;        // m from the gate to the shells on the floor, toward the child
@@ -232,6 +233,7 @@ export function showLockInWorld(scene: THREE.Scene, spec: LockSpec, at: LockPlac
 
   return {
     kind: 'lock', done: core.done, center, nests, shells, sign, facing: at.facing,
+    lookUp: LOOK_UP,
     shown: () => [{ pos: sign.getWorldPosition(new THREE.Vector3()), r: SIGN * 0.62 }],
     extent: {
       side: Math.max(...[...shells, ...nests].map((m) => Math.abs((m.position.x - center.x) * sx + (m.position.z - center.z) * sz))) + 0.5,

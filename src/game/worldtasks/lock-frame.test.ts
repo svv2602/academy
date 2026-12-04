@@ -1,10 +1,13 @@
+// @vitest-environment happy-dom
 /**
  * The shell lock in its frame (./lock.ts, ./core.ts taskFrame) on a phone: the number over the gate stands under the
- * bubble of the line (its top quarter of the screen), the shells on the floor are in the picture and big enough for a
- * finger (tools/world-pass.mjs MIN_TAP_PX). The 2026-11-21 picture had the number cut off by the top of the screen.
+ * bubble of the line (BUBBLE_UNDER of the screen from its top), the shells on the floor are in the picture and big enough for a
+ * finger (tools/world-pass.mjs MIN_TAP_PX). The 2026-11-21 picture had the number cut off by the top of the screen; on
+ * 2026-12-04 the bubble of the second rung (two lines, down to 110 px of 390 on a phone held sideways) lay over its top.
  */
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { fovFor } from '../../core/renderer';
 import { createRng } from '../../core/rng';
 import { createWorldScope } from '../scope';
 import { taskFrame } from './core';
@@ -12,7 +15,7 @@ import { generateLock, showLockInWorld } from './lock';
 
 /** The share of the screen's height from its top (0 - the top edge, 1 - the bottom one). */
 function framed(w: number, h: number) {
-  const cam = new THREE.PerspectiveCamera(55, w / h, 0.3, 600);       // the game's camera (src/core/renderer.ts)
+  const cam = new THREE.PerspectiveCamera(fovFor(w / h), w / h, 0.3, 600);       // the game's camera (src/core/renderer.ts)
   const hooks = { prompt() {}, number() {}, good() {}, wrong: () => Promise.resolve(), hint: () => Promise.resolve() } as never;
   const show = showLockInWorld(new THREE.Scene(), generateLock(5, createRng('frame')), { x: 0, z: 49, facing: 0 }, hooks, { groundY: () => 0, reach: 60, scope: createWorldScope(new THREE.Scene()) });
   const { cam: c } = taskFrame(show, cam);
@@ -30,10 +33,13 @@ function framed(w: number, h: number) {
   };
 }
 
+/** The share of the screen's height the bubble of a line may take from the top: two lines on a phone held sideways (110 of 390 px), and a margin. */
+const BUBBLE_UNDER = 0.31;
+
 describe('the shell lock in its frame on a phone', () => {
   it.each([[844, 390], [390, 844]])('%ix%i: the number over the gate under the bubble, the shells in the picture and big enough to tap', (w, h) => {
     const f = framed(w, h);
-    expect(f.signTop).toBeGreaterThan(0.25);
+    expect(f.signTop).toBeGreaterThan(BUBBLE_UNDER);
     for (const y of f.shells) expect(y).toBeLessThan(0.9);
     for (const t of f.tap) expect(t).toBeGreaterThanOrEqual(48);
   });
