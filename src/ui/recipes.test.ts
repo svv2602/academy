@@ -73,6 +73,23 @@ describe('the page «Рецепти» of the book', () => {
   });
 });
 
+describe('the satchel\'s page by the collections (PLAY-61)', () => {
+  const pages = () => [...document.querySelectorAll<HTMLElement>('#collectPages button')].map((b) => b.dataset.page);
+  it('none before she has it; then a fourth page 🎒 and the four two by two; not worn - ✕ chosen, the line asks to pick', () => {
+    const s = inWorlds('fairy');
+    open(s);
+    expect([pages(), $('collectPages').classList.contains('pairs')]).toEqual([['sets', 'recipes', 'strong'], false]);
+    book.bookView(false, s);
+    s.owned = ['satchel'];
+    open(s);
+    expect([pages(), $('collectPages').classList.contains('pairs')]).toEqual([['sets', 'recipes', 'strong', 'satchel'], true]);
+    q('#collectPages [data-page=satchel]').click();
+    expect([$('satchel').classList.contains('hidden'), $('collect').classList.contains('hidden')]).toEqual([false, true]);
+    expect(q('#satchel [data-kind=none]').classList.contains('sel')).toBe(true);
+    expect($('collectSay').textContent).toBe('Обери знахідку для рюкзака');
+  });
+});
+
 describe('the promises and the ask of a potion (part C2 of the cauldron)', () => {
   afterEach(() => { WORLD_POTIONS.on = true; });
 

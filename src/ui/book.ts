@@ -328,6 +328,8 @@ function renderCollectPages(save: Save, persist: () => void) {
     b.dataset.page = id; b.setAttribute('aria-label', label); b.title = label;
     box.appendChild(b);
   }
+  // four pages stand two by two on a phone held flat (src/style.css)
+  box.classList.toggle('pairs', pages.length > 3);
   $('collect').classList.toggle('hidden', collectPage !== 'sets');
   $('recipes').classList.toggle('hidden', collectPage !== 'recipes' && collectPage !== 'strong');
   $('satchel').classList.toggle('hidden', collectPage !== 'satchel');
