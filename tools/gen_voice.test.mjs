@@ -1052,6 +1052,10 @@ describe('recorded clips', () => {
       date: '2026-12-04', word: '««Желейка памʼятає ваш танець!»  - годится»', why: 'read from its SAY_AS with stress marks and heard back in Latin letters ("Želeika pamėtȧja vaš tanec!"), 0.11',
       text: 'Желейка памʼятає ваш танець!',
     },
+    'sweet/imbir_hide_here@Leda': {
+      date: '2026-12-04', word: '«записи по пряткам - ок»', why: 'the giggle «Хі-хі» not written by the transcription (heard back as "Я тут."), 0.625',
+      text: 'Хі-хі! Я тут!',
+    },
   };
 
   it('every clip was heard back as its text (voice/qa.json has no score below 0.85), but those the customer took by ear', () => {
