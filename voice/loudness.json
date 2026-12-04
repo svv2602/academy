@@ -4169,6 +4169,26 @@
   "tp": -2.49,
   "sha256": "b79cd77919ac303cad231bcd71010c106019253546579333ae09a252040f45a0"
  },
+ "worlds-data/forest/voice/forest/forest_owlet_ask.mp3": {
+  "lufs": -17.95,
+  "tp": -2.84,
+  "sha256": "badb299b055bb2eb9af58a8d1f65675b1f55212b6b4886dc1567c8fc9001cec9"
+ },
+ "worlds-data/forest/voice/forest/forest_owlet_found.mp3": {
+  "lufs": -18.08,
+  "tp": -2.37,
+  "sha256": "1a8f60e6e0019e912ed9b042c3a0b9981b9e482d95691aa39661f0b3dae15426"
+ },
+ "worlds-data/forest/voice/forest/forest_owlet_go.mp3": {
+  "lufs": -17.99,
+  "tp": -3.97,
+  "sha256": "42c26fc76b6ae0af51a20c14119963e023c04247914bcc45d999e820137c5e4c"
+ },
+ "worlds-data/forest/voice/forest/forest_owlet_here.mp3": {
+  "lufs": -18.01,
+  "tp": -3.56,
+  "sha256": "ee1e706cb74fd67a9813137ebebfc627cd691a503858064b819a17c1d60279d6"
+ },
  "worlds-data/forest/voice/forest/forest_pet_follow.mp3": {
   "lufs": -18.18,
   "tp": -2.27,

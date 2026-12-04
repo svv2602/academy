@@ -208,7 +208,7 @@ export const PARTS = ['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey'
  * The worlds whose episodes the part "episodes" plays (each world with `episodes` in its debug.more - the unit test
  * reads the sources): every one needs its save done in tools/e2e-saves.mjs WORLD_DONE.
  */
-export const WORLDS_EPISODES = ['sweet', 'sea'];
+export const WORLDS_EPISODES = ['sweet', 'sea', 'forest'];
 /** The limit of one pass of episodes, from "play" on its world's save done to the start screen after the remarks: ms. */
 export const EPISODES_PASS_MS = 13 * 60000;
 /**
@@ -229,6 +229,8 @@ export const EPISODES_PASSES = [
   { world: 'sweet', episodes: ['scales', 'dance'] },
   // the sea: Iskorka's lead to the grotto (PLAY-58) and Bulk's call on the echo shells (PLAY-59), a pass of their own
   { world: 'sea', episodes: ['sea_grotto', 'echo'] },
+  // the owlet's hide-and-seek in the forest (PLAY-60): a pass of its own, its places pictured (tools/world-pass.mjs seekPlaces)
+  { world: 'forest', episodes: ['owlet_hide'] },
 ];
 /** The share of its limit a pass of episodes may take at most on the slowest runner measured (the rule of the pieces). */
 export const EPISODES_SHARE = 0.6;
@@ -241,7 +243,10 @@ export const EPISODES_SHARE = 0.6;
 // The sea's pass, before its first CI run: 57-58 s on a Mac (M5 Pro, 2026-12-04, its own count, both episodes), the
 // Sweet Land's one pass of four 165 s on the same Mac against 376 s by its own count on a fast runner and some 1.6 times
 // that on a slow one, so some 3.7 times the Mac's: 210 s; written as 215 s.
-export const EPISODES_SLOWEST_S = { 'sweet:sign,hide': 442, 'sweet:scales,dance': 430, 'sea:sea_grotto,echo': 215 };
+export const EPISODES_SLOWEST_S = { 'sweet:sign,hide': 442, 'sweet:scales,dance': 430, 'sea:sea_grotto,echo': 215,
+  // the forest's (PLAY-60), estimated before its first CI run: the start 61 s, the game with its two rounds and ✕ some 90 s,
+  // its three places pictured some 100 s, the reload 60 s (no remark) - to be written anew from that run
+  'forest:owlet_hide': 320 };
 /**
  * The worlds the part "budget" measures (each its tools/<id>-grey.mjs --budget): the shelf's worlds 2-5, whose points
  * hold BUDGET on q2 (tools/grey-route.mjs). The first world holds its own, in the walkthroughs (docs/perf.md).

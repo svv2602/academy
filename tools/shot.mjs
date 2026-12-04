@@ -4761,7 +4761,7 @@ try {
           // 1. a silhouette and a thing new today: the button glows, then not once the page is seen
           if (!(await openChanges())) fail('the button of the page does not glow with a thing new today');
           const first = await tiles();
-          const want1 = [{ id: 'fairy/flowerbed', state: fairy.bed ? 'got' : 'sil', fresh: fairy.bedFresh, icon: '🌸' }, { id: 'fairy/drawing', state: fairy.drawing ? 'got' : 'sil', fresh: fairy.drawingFresh, icon: fairy.drawing === 'tree' ? '🌳' : '🖼️' }, { id: 'forest/burrow', state: 'sil', fresh: false, icon: '🏮' }, { id: 'sweet/sign', state: 'got', fresh: true, icon: '⭐' }, { id: 'sweet/scales', state: 'sil', fresh: false, icon: '⚖️' }, { id: 'sweet/dance', state: 'sil', fresh: false, icon: '🧸' },
+          const want1 = [{ id: 'fairy/flowerbed', state: fairy.bed ? 'got' : 'sil', fresh: fairy.bedFresh, icon: '🌸' }, { id: 'fairy/drawing', state: fairy.drawing ? 'got' : 'sil', fresh: fairy.drawingFresh, icon: fairy.drawing === 'tree' ? '🌳' : '🖼️' }, { id: 'forest/burrow', state: 'sil', fresh: false, icon: '🏮' }, { id: 'forest/owlet_hide', state: 'sil', fresh: false, icon: '🦉' }, { id: 'sweet/sign', state: 'got', fresh: true, icon: '⭐' }, { id: 'sweet/scales', state: 'sil', fresh: false, icon: '⚖️' }, { id: 'sweet/dance', state: 'sil', fresh: false, icon: '🧸' },
             { id: 'sweet/hide', state: 'sil', fresh: false, icon: '🙈' }];
           if (JSON.stringify(first) !== JSON.stringify(want1)) fail(`the tiles ${JSON.stringify(first)}, not ${JSON.stringify(want1)} (no mark of no row)`);
           if (!count(1).test(await line())) fail(`the line "${await line()}" does not count ${1 + bed} things changed`);
@@ -4772,8 +4772,8 @@ try {
           // 2. the burrow lit before its mark was kept: in colour, no day; the button glows no more - the new thing was seen
           await g(() => { __game.save.worlds.forest.flags.potion_forest = true; });
           if (await openChanges()) fail('the button of the page glows again for a thing already seen');
-          const second = (await tiles()).filter((c) => !c.id.startsWith('fairy/'));
-          if (second[0]?.state !== 'got' || second[0].fresh || second[1]?.state !== 'got') fail(`with the place of the forest's potion taken: ${JSON.stringify(second)}`);
+          const second = (await tiles()).filter((c) => !c.id.startsWith('fairy/')), tile = (id) => second.find((c) => c.id === id);
+          if (tile('forest/burrow')?.state !== 'got' || tile('forest/burrow').fresh || tile('sweet/sign')?.state !== 'got') fail(`with the place of the forest's potion taken: ${JSON.stringify(second)}`);
           if (!count(2).test(await line())) fail(`the line "${await line()}" does not count ${2 + bed} things changed`);
           await tap('#changes [data-change="sweet/sign"]');
           await until(() => document.querySelector('#changes [data-change="sweet/sign"]').classList.contains('sel') && /Імбир|Имбир/.test(document.querySelector('#shelfSay').textContent), null, 'a tap on the sign did not tell it in the line');

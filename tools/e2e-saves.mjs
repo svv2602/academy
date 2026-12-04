@@ -311,6 +311,19 @@ export const SWEET_DONE_FLAGS = [
   'candy_box', 'cotton_cloud', 'lemonade', 'bubble_gum', 'choco_cave', 'ginger_room', 'told_room', 'heard_room', 'pet',
 ];
 
+/** The Enchanted Forest's pet: the owlet (src/worlds/forest/index.ts `pet`). */
+export const FOREST_PET = 'owlet';
+/** The forest's steps of each chain (src/worlds/forest/index.ts FRIENDS; the unit test compares). */
+export const FOREST_CHAINS = { borovik: 3, mudrena: 4, shustrik: 3, yasen: 3, kolyuchka: 4 };
+/**
+ * The marks of the forest done (the unit test compares with the world): the two leaves in the world with their hints,
+ * the tour, both cut-scenes, the six secrets, the pet found (PET_FLAG of src/game/pets.ts).
+ */
+export const FOREST_DONE_FLAGS = [
+  'mudrena_hint', 'leaf_hollow', 'kolyuchka_hint', 'leaf_maze', 'toured', 'story_intro', 'story_emerald',
+  'cave', 'bounce', 'fireflies', 'ring', 'roots', 'hollow', 'pet',
+];
+
 /**
  * A world of the registry done, as the part "episodes" of tools/worlds.mjs starts it (tools/shot.mjs E2E_WORLD_ONLY):
  * the shop's save (the first world done) with that world done too - its chains, its finale, every mark, its pet found -, so that what
@@ -336,6 +349,16 @@ export const WORLD_DONE = {
     delete s.worlds.sea.flags.sea_grotto;
     s.worlds.sea.flags.pet = true;
     s.pets = [...new Set([...(s.pets ?? []), SEA_PET])];
+    return s;
+  },
+  forest: ({ mute = false } = {}) => {
+    const s = GROUPS.shop.save();
+    s.stars += 20;
+    if (mute) s.vol.voice = 0;
+    s.worlds.forest = { quests: { ...FOREST_CHAINS }, final: true, starsTaken: [], flags: Object.fromEntries(FOREST_DONE_FLAGS.map((f) => [f, true])), pos: null };
+    s.pets = [...new Set([...(s.pets ?? []), FOREST_PET])];
+    // the owlet chosen in the book: it walks after her in its forest (its hide-and-seek in the grove, PLAY-60)
+    s.pet = FOREST_PET;
     return s;
   },
 };

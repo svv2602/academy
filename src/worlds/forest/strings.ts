@@ -114,6 +114,13 @@ const uk = { subtitle: 'Зачарований ліс', forest_to_tree: 'До Д
   forest_burrow_peek: 'Хто це блимає в темній норі? Світлячки б її освітили!',
   forest_burrow_bring: 'Зілля світлячків з тобою! Нора біля дерева Мудрени чекає.',
   forest_burrow_lit: 'Нора світиться! А в ній — ягідки для казана.',
+  // hide-and-seek with the owlet in the squirrel grove (PLAY-60, ./owlet-play.ts): the cat asks, sends her looking,
+  // answers «Подай знак!» and is glad when it is found; the card's button and the action button
+  forest_owlet_ask: 'Совеня хоче погратися в хованки! Пограємо?',
+  forest_owlet_go: 'Заплющ очі! Совеня вже ховається…',
+  forest_owlet_here: 'Чуєш? Ух-ух! Воно десь тут.',
+  forest_owlet_found: 'Ось де воно сховалося! Знайшла!',
+  forest_owlet_play: 'Грати', forest_owlet_sign: '📣 Подай знак!',
 };
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
@@ -210,6 +217,11 @@ const ru: Record<keyof typeof uk, string> = { subtitle: 'Зачарованны�
   forest_burrow_peek: 'Кто это мигает в тёмной норе? Светлячки бы её осветили!',
   forest_burrow_bring: 'Зелье светлячков с тобой! Нора у дерева Мудрены ждёт.',
   forest_burrow_lit: 'Нора светится! А в ней — ягодки для котла.',
+  forest_owlet_ask: 'Совёнок хочет поиграть в прятки! Поиграем?',
+  forest_owlet_go: 'Закрой глаза! Совёнок уже прячется…',
+  forest_owlet_here: 'Слышишь? Ух-ух! Он где-то здесь.',
+  forest_owlet_found: 'Вот где он спрятался! Нашла!',
+  forest_owlet_play: 'Играть', forest_owlet_sign: '📣 Подай знак!',
 };
 
 /** The lines spoken, with the intonation of their recording. */
@@ -238,6 +250,7 @@ const spoken = {
   forest_all_leaves: 'joy', forest_emerald_whole: 'joy', yasen_chorus: 'joy', forest_final_text: 'joy', forest_free: 'warm',
   forest_trail_glade: 'warm', forest_trail_mushroom: 'warm', forest_trail_stream: 'warm',
   forest_burrow_peek: 'warm', forest_burrow_bring: 'warm', forest_burrow_lit: 'joy',
+  forest_owlet_ask: 'joy', forest_owlet_go: 'joy', forest_owlet_here: 'warm', forest_owlet_found: 'joy',
 } as const satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;
 
 export const strings = { id: 'forest', table: { uk, ru }, spoken } satisfies WorldStrings;

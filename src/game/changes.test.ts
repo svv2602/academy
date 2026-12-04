@@ -84,7 +84,8 @@ describe('what changed in the worlds (PLAY-54)', () => {
 
   it('the burrow lit before its mark was kept: known by the place of the forest\'s potion taken, with no day', () => {
     const before = changesOf(saveOf({ forest: world({ flags: { potion_forest: true } }) }), TODAY, ORDER);
-    expect(before).toEqual([{ world: 'forest', key: 'burrow', icon: '🏮', caption: 'chg_burrow_lit', n: 1, got: true, day: null, fresh: false }]);
+    // the forest's other rows (the owlet's hide-and-seek) stand by as silhouettes
+    expect(before.filter((c) => c.key === 'burrow')).toEqual([{ world: 'forest', key: 'burrow', icon: '🏮', caption: 'chg_burrow_lit', n: 1, got: true, day: null, fresh: false }]);
     // its mark, once kept, is what counts; the place not taken and no mark - a silhouette
     const lit = changesOf(saveOf({ forest: world({ flags: { potion_forest: true }, marks: { burrow: { v: 'lit', day: TODAY } } }) }), TODAY, ORDER);
     expect(lit[0]).toMatchObject({ got: true, day: TODAY, fresh: true });

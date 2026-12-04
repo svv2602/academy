@@ -55,6 +55,9 @@ import { voices } from './voices';
 import CLIPS from './clips.json';
 import { buildGround, colliders, ground } from './terrain';
 import { ROCK_WALL } from './hiding';
+import { OWLET_HEAP } from './owlet-hide';
+import { createOwletPlay, owletEpisode } from './owlet-play';
+import { createForkWonder } from './fork';
 
 /**
  * The Enchanted Forest (WORLD-02), its grey build (WORLD-12): the map of docs/worlds/world-2.md in simple shapes at
@@ -131,7 +134,7 @@ export const FRIEND_CLEAR = () => [...FRIENDS.map((f) => ({ x: f.x, z: f.z, r: F
  * The owlet (world-2.md, PLAY-09): once Mudrena's chain is done and she has asked for it, it waits in the squirrel grove
  * under a heap of leaves; walking up to the heap finds it, the leaves fly off and it follows her.
  */
-export const OWLET_HEAP = { x: ZONES.grove.x - 1.6, z: ZONES.grove.z + 1.2 };
+export { OWLET_HEAP };
 /** The heap: m across and high - over the owlet (0.55 m, src/game/pets.ts) that waits under it. */
 const HEAP_R = 0.78, HEAP_H = 0.66;
 type ForestModels = { rigs: Record<string, Rig>; flora: Flora; plants: THREE.BufferGeometry[]; decor: Decor; chest: Rig };
@@ -266,6 +269,10 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   g.ground.block(OWLET_HEAP.x, OWLET_HEAP.z, 0.2);
   let heapGone = ws.flags[PET_FLAG] === true;
   heap.visible = !heapGone;
+  // hide-and-seek with the owlet, its pet now, in the grove (PLAY-60, ./owlet-play.ts): the heap stands again for a game
+  const owletPlay = createOwletPlay({ g, ws, heap, chainDone: () => (ws.quests.mudrena ?? 0) >= FRIENDS.find((f) => f.id === 'mudrena')!.steps.length }, scope);
+  // the fork of the way from the maze to the grove, its tracks and the forest's wonder; the squirrel's prints between the roots (./fork.ts)
+  const fork = createForkWonder(g, scope, { mudrenaDone: () => (ws.quests.mudrena ?? 0) >= FRIENDS.find((f) => f.id === 'mudrena')!.steps.length, shustrikDone: () => (ws.quests.shustrik ?? 0) >= FRIENDS.find((f) => f.id === 'shustrik')!.steps.length });
 
   // ----- the secrets (PLAY-10, ./secrets.ts): the cave, the trampoline's roof, the singing fireflies, the fairy ring, the roots, the room in Shustrik's tree -----
   // the room in Shustrik's tree opens with his chain done (./tree-room.ts)
@@ -428,6 +435,8 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   return {
     frame: {
       spots: [
+        // «Подай знак!» of hide-and-seek before them all - anywhere in the grove while the owlet hides, any other button wins
+        owletPlay.spot,
         ...npcs.map((n) => talkSpot(n, () => finished(n), () => { void dialogue.talk(n); })),
         { pos: altar, r: ALTAR_R, label: 'place', on: () => !finaleItem.done() && ready(finaleItem, all), run: () => { void restore(); } },
         hubWay.spot,
@@ -457,6 +466,9 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
           heapGone = true; heap.visible = false;
           g.sparks.burst(heap.position.clone().setY(heap.position.y + HEAP_H), '#e08a3a', 40, 3);
         }
+        owletPlay.update(dt, time, canMove);
+        heap.visible = !heapGone || owletPlay.on();
+        fork.update(dt, time, canMove);
         fireflies.update(time);
         nuts.update(dt, time, canMove);
         secrets.update(dt, time, canMove);
@@ -493,7 +505,8 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
       // the tour as the first world's: played without a mark, its points with the moment each is passed, its player
       // gear: the heroine's items (src/game/gear.ts), put on by the pictures of the trade's gifts as in the first world
       // burrow: the place of the forest's potion (./burrow.ts, part C2b of the cauldron) - where, its mouth's heading
-      more: { gear, burrow: { ...BURROW, shown: () => burrow.group.visible, colour: () => burrow.colour(), looking: () => burrow.looking(), mouth: { x: burrow.mouth.x, z: burrow.mouth.z }, peek: [PEEK_NEAR, PEEK_FAR], goal: () => burrowWaits() && firefliesHers() }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: FOREST_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      // episodes: the world's (tools/world-pass.mjs step 4e) - hide-and-seek with the owlet (PLAY-60); fork: the fork's wonder (./fork.ts)
+      more: { episodes: [owletEpisode(owletPlay)], fork: fork.debug, gear, burrow: { ...BURROW, shown: () => burrow.group.visible, colour: () => burrow.colour(), looking: () => burrow.looking(), mouth: { x: burrow.mouth.x, z: burrow.mouth.z }, peek: [PEEK_NEAR, PEEK_FAR], goal: () => burrowWaits() && firefliesHers() }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: FOREST_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // Pip (Season 2, src/game/pip-world.ts): shown, his mark, the step of his request, the pieces; start() taps him
         pip: pip.debug,
         // the signpost (LEARN-40, src/game/signpost-world.ts): start(level, id?) sets a post at SIGN_POST, state(), solve/wrong/close

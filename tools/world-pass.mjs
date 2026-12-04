@@ -926,10 +926,24 @@ export async function playWorld(h, o = {}) {
    * An episode "seek" (step 4e, hide-and-seek with Imbir of PLAY-52): at `meet` his card comes; «Грати» - the screen dims,
    * he is gone from home to a place to hide; the action button gives a sign anywhere in the town, his talk off; near him
    * he is found - his lines, the mark - and home again. A second game ends as she walks out of the town; ✕ puts the
-   * card off for the visit.
+   * card off for the visit. A pet that hides (`home: null`, the owlet of the forest, PLAY-60): its home is by her side -
+   * the sign is asked where the game began (`meet`), and «home again» is the pet back within BY_HER m of her.
    */
+  /**
+   * m: a pet by her side again - its place behind her, 1.14 m off (src/game/pets.ts SIDE 0.9, BACK 0.7), where it stands
+   * once within NEAR 0.45 of it, pushed out of the cat's way (PET_GAP) - and a margin; m: how far from its place to hide
+   * a pet stands, pushed out of what hides it (the trunk's collider, the root's mound: src/worlds/forest/owlet-play.ts).
+   */
+  const BY_HER = 2.2, PET_AT = 0.9;
+  /** The one who hid is home again within `s` s of game time: at `home`, or (a pet, `home: null`) by her side. */
+  const homeAgain = (ep, s) => gameUntil(([i, h, r]) => {
+    const st = window.__game.episodes[i].state(), w = st.who ?? st.imbir, p = window.__game.hero.root.position;
+    if (st.phase !== 'home' || !w) return false;
+    return h ? Math.hypot(w.x - h.x, w.z - h.z) < 0.05 : Math.hypot(w.x - p.x, w.z - p.z) < r;
+  }, [ep.i, ep.home, BY_HER], s);
   const seekEpisode = async (ep, where) => {
     const st = () => epState(ep.i);
+    const pet = ep.home === null, who = (s) => s.who ?? s.imbir;
     const cardComes = async (what) => {
       await stand(ep.meet);
       if (!(await comesClosingCards((i) => window.__game.episodes[i].state().open, ep.i, 15, where))) {
@@ -952,14 +966,15 @@ export async function playWorld(h, o = {}) {
     const at = await plays('the first game');
     if (!(await gameUntil((i) => window.__game.episodes[i].state().blink, ep.i, REACTS))) errors.push(`episodes: ${mode} ${worldId}: ${where}: the screen did not dim as he went`);
     const hid = await st();
-    if (!near(hid.imbir, at, 0.05) || near(hid.imbir, ep.home, 3)) errors.push(`episodes: ${mode} ${worldId}: ${where}: he is not at his place to hide: ${JSON.stringify(hid)}`);
+    // a pet stands at its place as the world's obstacles let it (the heap's, the root's, the trunk's), its figure hidden
+    if (pet ? !near(who(hid), at, PET_AT) || hid.shown : !near(who(hid), at, 0.05) || near(who(hid), ep.home, 3)) errors.push(`episodes: ${mode} ${worldId}: ${where}: he is not at his place to hide: ${JSON.stringify(hid)}`);
     await shot(`episode-${ep.id}-blink`);
     await g((i) => window.__game.episodes[i].holdBlink(false), ep.i);
     if (!(await gameUntil((i) => !window.__game.episodes[i].state().blink, ep.i, REACTS))) errors.push(`episodes: ${mode} ${worldId}: ${where}: the dim did not end`);
     if ((await startsOf(ep.lines.go)) <= go0) errors.push(`episodes: ${mode} ${worldId}: ${where}: "${ep.lines.go}" was not said as he went`);
     await gameUntil(() => !window.__game.speaking, null, 15);
-    // by his home the action button gives a sign: his talk is off while he hides
-    const byHome = await clearBy(ep.home, 1.4);
+    // by his home the action button gives a sign: his talk is off while he hides (a pet's home: where the game began)
+    const byHome = pet ? ep.meet : await clearBy(ep.home, 1.4);
     if (!byHome) fail(`${where}: no clear point by his home`);
     await stand(byHome);
     if (!(await button())) fail(`${where}: no action button by his home while he hides`);
@@ -986,7 +1001,7 @@ export async function playWorld(h, o = {}) {
     const marked = await g(([w, id]) => window.__game.save.worlds[w]?.marks?.[id] ?? null, [worldId, ep.id]);
     if (marked?.v !== ep.values[0]) errors.push(`episodes: ${mode} ${worldId}: ${where}: the save's mark is ${JSON.stringify(marked)}, "${ep.values[0]}" expected`);
     await shot(`episode-${ep.id}-found`);
-    if (!(await gameUntil(([i, h]) => { const s = window.__game.episodes[i].state(); return s.phase === 'home' && Math.hypot(s.imbir.x - h.x, s.imbir.z - h.z) < 0.05; }, [ep.i, ep.home], 10))) {
+    if (!(await homeAgain(ep, 10))) {
       fail(`${where}: not home again after he was found: ${JSON.stringify(await st())}`);
     }
     await gameUntil(() => !window.__game.speaking, null, 15);
@@ -1008,6 +1023,50 @@ export async function playWorld(h, o = {}) {
     await stand(ep.away); await stand(ep.meet); await gameSeconds(3);
     if ((await st()).open) errors.push(`episodes: ${mode} ${worldId}: ${where}: the card came again in the visit after ✕`);
     console.log(`episode ${ep.id}: the card at ${ep.meet.x.toFixed(1)}, ${ep.meet.z.toFixed(1)} with "${ep.lines.ask}"; «play» - the dim, he hid at "${at.id}", "${ep.signLabel}" by his home and in the town (a sign, "${ep.lines.here}"), found ${(ep.found - 0.6).toFixed(1)} m off ("${ep.lines.found}", the mark "${marked?.v}"), home again; again after she walked away - at "${at2.id}", over as she left the town; ✕ - not again in the visit`);
+    if (ep.places) await seekPlaces(ep, where);
+  };
+  /**
+   * A pet's places to hide, each pictured (`places` [{ id, mark {x, z, up} }], `hideAt(id)` - a game begun there with no
+   * card; the owlet of the forest, PLAY-60): from its `view` (else PLACE_VIEW m toward `meet`), the camera turned to it, a
+   * picture of its quiet sign and one after «Подай знак!»; the sign on the screen, under no button and not under the
+   * cat's bubble. Then she walks out: the game over.
+   */
+  const PLACE_VIEW = 4.5;
+  const seekPlaces = async (ep, where) => {
+    const seen = [];
+    for (const p of ep.places) {
+      // its own point of view (`view`), else PLACE_VIEW m toward where the game began
+      const mid = ep.meet, dx = mid.x - p.mark.x, dz = mid.z - p.mark.z, l = Math.hypot(dx, dz) || 1;
+      const from = p.view ?? { x: p.mark.x + (dx / l) * PLACE_VIEW, z: p.mark.z + (dz / l) * PLACE_VIEW };
+      await stand(from);
+      await g(([i, id]) => window.__game.episodes[i].hideAt(id), [ep.i, p.id]);
+      if (!(await gameUntil(([i, id]) => { const s = window.__game.episodes[i].state(); return s.phase === 'hidden' && s.at?.id === id && !s.blink; }, [ep.i, p.id], REACTS))) {
+        fail(`${where}: no game at "${p.id}": ${JSON.stringify(await epState(ep.i))}`);
+      }
+      // the camera looks along the place's `face` (from a `view` aside: she is not between the camera and the sign), else at it
+      await g(([f, a, face]) => { window.__game.cam.yaw = face ?? Math.atan2(-(a.x - f.x), -(a.z - f.z)); window.__game.hero.heading = window.__game.cam.yaw + Math.PI; }, [from, p.mark, p.view ? p.face : null]);
+      await gameUntil(() => !window.__game.speaking, null, 15);
+      await gameSeconds(2.5);
+      await shot(`episode-${ep.id}-place-${p.id}`);
+      if (!(await button())) fail(`${where}: no action button "${ep.signLabel}" by "${p.id}"`);
+      await act();
+      await gameSeconds(0.7);
+      // where the sign is on the screen now, and what covers it
+      const on = await g((m) => {
+        // the glade is about level: the sign's height over her feet
+        const V = window.__game.THREE.Vector3, q = new V(m.x, window.__game.hero.root.position.y + m.up, m.z).project(window.__game.camera);
+        const x = (q.x + 1) / 2 * innerWidth, y = (1 - q.y) / 2 * innerHeight, inside = q.z < 1 && x >= 0 && x <= innerWidth && y >= 0 && y <= innerHeight;
+        const under = ['btnAct', 'bubble'].filter((id) => { const e = document.getElementById(id); if (!e || e.classList.contains('hidden')) return false; const r = e.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; });
+        return { x: Math.round(x), y: Math.round(y), inside, under };
+      }, p.mark);
+      await shot(`episode-${ep.id}-place-${p.id}-sign`);
+      if (!on.inside || on.under.length) errors.push(`episodes: ${mode} ${worldId}: ${where}: the sign of "${p.id}" seen from ${JSON.stringify(from)} is ${on.inside ? `under ${on.under.join(', ')}` : 'off the screen'} (${on.x}, ${on.y})`);
+      seen.push(`${p.id} at ${on.x}, ${on.y}`);
+      await gameUntil(() => !window.__game.speaking, null, 15);
+      await stand(ep.away);
+      if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'home', ep.i, REACTS))) fail(`${where}: the game at "${p.id}" is not over as she left: ${JSON.stringify(await epState(ep.i))}`);
+    }
+    console.log(`episode ${ep.id}: its places pictured, each sign on the screen after «${ep.signLabel}»: ${seen.join('; ')}`);
   };
   /**
    * An episode "lead" (step 4e, Iskorka's lead to the grotto of PLAY-58): at `meet` she sets off (`lines.call`, once a
@@ -1232,8 +1291,9 @@ export async function playWorld(h, o = {}) {
     // An episode of the kind "seek" (hide-and-seek with Imbir, PLAY-52) has a card of one choice, «Грати»: `home` - where
     // the one who hides stands at home, `signLabel` - the words of the action button while he hides, `lines` { ask, go,
     // here, found }, `found` - how near she finds him (m), `away` - a point out of the place of the game, `holdBlink(on)` -
-    // the dim of the next game held at its middle for a picture; state() -> { open, mark, phase, at, imbir, blink, signs,
-    // end, asked, declined }. The pass: the card comes with `ask`; «Грати» - the dim, he stands at `at`, away from home,
+    // the dim of the next game held at its middle for a picture; state() -> { open, mark, phase, at, imbir (or who), blink, signs,
+    // end, asked, declined }. `home: null` - the one who hides is her pet (the owlet of the forest, PLAY-60): its home is
+    // by her side; its state() gives `who` (where it is) and `shown` (its figure seen). The pass: the card comes with `ask`; «Грати» - the dim, he stands at `at`, away from home,
     // `go` said; by his home the action button is the sign (his talk off), in the town it gives one (`here`); near him -
     // found (`found` said, the mark), home again; walked away and back - the card again, silently, a game over as she
     // leaves; ✕ - no card again in the visit; after the reload the mark stands and he is home.
@@ -1250,7 +1310,7 @@ export async function playWorld(h, o = {}) {
     let episodes = await g(() => (window.__game.episodes ?? []).map((e, i) => ({ i, id: e.id, kind: e.kind ?? 'card', due: e.due(), meet: e.meet, card: e.card,
       close: e.close, choices: e.choices, values: e.values, view: e.view ?? null, change: e.change ?? null, remark: e.remark ?? null,
       ways: e.ways ?? null, lines: e.lines ?? null, look: e.look ?? null, order: e.order ?? null, value: e.value ?? null, home: e.home ?? null, signLabel: e.signLabel ?? null, found: e.found ?? null, away: e.away ?? null,
-      lag: e.lag ?? null, talk: e.talk ?? null, pearl: e.pearl ?? null, talkLabel: e.talkLabel ?? null, hide: e.hide ?? null, peek: e.peek ?? null, rounds: e.rounds ?? null })));
+      lag: e.lag ?? null, talk: e.talk ?? null, pearl: e.pearl ?? null, talkLabel: e.talkLabel ?? null, hide: e.hide ?? null, peek: e.peek ?? null, rounds: e.rounds ?? null, places: e.places ?? null })));
     // E2E_WORLD_EPISODES=<id>,<id>: one pass of a world's episodes split in passes (tools/worlds.mjs EPISODES_PASSES):
     // only these are played; one with a card left out is settled as if picked (its first value kept in the save, as the
     // pass of its own would leave it), so that its card neither comes in the way nor holds another episode that waits
@@ -1361,7 +1421,7 @@ export async function playWorld(h, o = {}) {
     for (const ep of seeks) {
       // the game she played is kept, the one who hid is home
       const s = await epState(ep.i), marked = await g(([w, id]) => window.__game.save.worlds[w]?.marks?.[id] ?? null, [worldId, ep.id]);
-      if (s.mark !== ep.values[0] || marked?.v !== ep.values[0] || s.phase !== 'home' || Math.hypot(s.imbir.x - ep.home.x, s.imbir.z - ep.home.z) > 0.05) {
+      if (s.mark !== ep.values[0] || marked?.v !== ep.values[0] || !(await homeAgain(ep, 10))) {
         errors.push(`episodes: ${mode} ${worldId}: episode "${ep.id}" after the reload: ${JSON.stringify(s)}, the mark ${JSON.stringify(marked)}; "${ep.values[0]}" and home expected`);
       } else console.log(`episode ${ep.id} after the reload: "${ep.values[0]}" kept, he is home`);
     }

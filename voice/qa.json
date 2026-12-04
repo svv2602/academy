@@ -10022,5 +10022,37 @@
   "style": "joy",
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/forest_owlet_ask": {
+  "text": "Совеня хоче погратися в хованки! Пограємо?",
+  "heard": "Совеня хоче погратися в хованки. Пограємо?",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/forest_owlet_go": {
+  "text": "Заплющ очі! Совеня вже ховається…",
+  "heard": "Заплющ очі, совеня вже ховається.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/forest_owlet_here": {
+  "text": "Чуєш? Ух-ух! Воно десь тут.",
+  "heard": "Чуєш? Огох, воно десь тут.",
+  "score": 0.851,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/forest_owlet_found": {
+  "text": "Ось де воно сховалося! Знайшла!",
+  "heard": "Ось де вона сховалася, знайшла!",
+  "score": 0.931,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

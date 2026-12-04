@@ -338,6 +338,24 @@ async function measure(browser, url, scale, out, q = 2, budget = false) {
   await shot({ path: join(out, `${tag}-owlet-flying.png`) });
   await settle(1.5);
   await shot({ path: join(out, `${tag}-owlet-standing.png`) });
+  // hide-and-seek with the owlet (PLAY-60, src/worlds/forest/owlet-play.ts): a game at each of its places, seen from where
+  // a child sees its sign; then the fork of the way to the grove (./fork.ts) with the forest's wonder up, and the way from
+  // the maze to the grove with the fork in sight (Mudrena's chain done: the fork is there)
+  const owlet = await page.evaluate(() => JSON.parse(JSON.stringify({ places: __game.episodes.find((e) => e.id === 'owlet_hide').places, fork: { at: __game.fork.at, feather: __game.fork.feather } })));
+  for (const p of owlet.places) {
+    await page.evaluate((id) => __game.episodes.find((e) => e.id === 'owlet_hide').hideAt(id), p.id);
+    await stand(p.view, p.mark); await settle(1.6);
+    secrets.push({ id: 'owlet hide', where: p.id, ...(await draw()) });
+    await shot({ path: join(out, `${tag}-owlet-hide-${p.id}.png`) });
+    await stand(map.zones.maze, map.zones.grove); await settle(0.6);
+  }
+  await stand({ x: owlet.fork.at.x - (owlet.fork.feather.x - owlet.fork.at.x), z: owlet.fork.at.z - (owlet.fork.feather.z - owlet.fork.at.z) }, owlet.fork.feather); await settle(3.2);
+  if (!(await page.evaluate(() => __game.fork.state().lantern))) throw new Error(`the fork's wonder did not come: ${JSON.stringify(await page.evaluate(() => __game.fork.state()))}`);
+  secrets.push({ id: 'fork', where: 'wonder', ...(await draw()) });
+  await shot({ path: join(out, `${tag}-fork-wonder.png`) });
+  await stand(map.zones.maze, map.landmarks.grove); await settle(1.2);
+  secrets.push({ id: 'fork', where: 'from the maze', ...(await draw()) });
+  await shot({ path: join(out, `${tag}-fork-from-maze.png`) });
   if (!budget) {
     // and as a child sees it best: on the light path of the grove, flying beside her, the camera at her side and close
     const grove = map.zones.grove, along = map.zones.ash;
