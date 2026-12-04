@@ -118,6 +118,17 @@ describe('a game of the hiding place', () => {
     expect(far(t.root.position, t.home)).toBeLessThan(0.01);
   });
 
+  it('a card taken away with nothing picked (a slow frame, a busy screen) comes again: the fox is not left at home (try 47338142798)', async () => {
+    const t = world();
+    answers.push(-2, 1, 1);
+    await t.run(2);
+    expect(t.c.debug.state()).toMatchObject({ phase: 'home', armed: true });
+    await t.run(14);
+    expect(shown.slice(0, 2)).toEqual(['foxCacheChoice', 'foxCacheChoice']);
+    expect(t.c.debug.state().mark).toBe('hollow');
+    expect(t.lines.filter((k) => k === 'fox_cache_ask')).toHaveLength(1);
+  });
+
   it('the find of the day taken already: the branches part with no find behind them', async () => {
     const t = world();
     t.ws.daily = (await import('../../game/daily-find')).dailyDay();

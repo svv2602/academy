@@ -85,7 +85,7 @@ export interface FoxCache {
   update(dt: number, canMove: boolean): void;
   /** For the walkthrough (?debug). */
   readonly debug: {
-    state(): { due: boolean; phase: CachePhase; open: string | null; hidden: CachePlace | null; asked: boolean; declined: boolean;
+    state(): { due: boolean; phase: CachePhase; open: string | null; hidden: CachePlace | null; asked: boolean; declined: boolean; armed: boolean; withdrawn: { n: number; why: string | null };
       mark: string | null; tries: CachePlace[]; fox: { x: number; z: number }; parted: number; find: { x: number; z: number } | null };
     places(): ReturnType<typeof cachePlaces>;
   };
@@ -134,6 +134,8 @@ export function createFoxCache(host: FoxCacheHost, scope: WorldScope): FoxCache 
   // ---- the course of a game ----
   let phase: CachePhase = 'home', hidden: CachePlace | null = null, open: string | null = null;
   let asked = false, declined = false, armed = true, calm = 0, timer = 0, actionsAt = '', parted = 0, parting = false;
+  /** Why the card went last with nothing picked (the walkthrough reads it): the screen not calm, the buttons changed. */
+  let withdrawn: { n: number; why: string | null } = { n: 0, why: null };
   let goal: { x: number; z: number } | null = null, looking: CachePlace | null = null;
   /** Where the fox looks while away from home: kept every frame over the turn of src/worlds/fairy/characters.ts. */
   let facing = 0;
@@ -163,7 +165,8 @@ export function createFoxCache(host: FoxCacheHost, scope: WorldScope): FoxCache 
     void card(CARD, 'fox_hide').then((i) => {
       open = null;
       if (gone || phase !== 'ask') return;
-      if (i === -2) { goHome(); calm = 0; return; }           // taken away: again at the next calm moment
+      if (i === -2) { goHome(); calm = 0; return; }           // taken away: again at the next calm moment (still armed)
+      armed = false;                                          // a choice made: the card again once she has walked away
       if (i < 0) { declined = true; goHome(); return; }       // ✕: till the next visit
       hidden = CACHE_PLACES[i]; tries.length = 0;
       const h = P.places[hidden];
@@ -214,11 +217,14 @@ export function createFoxCache(host: FoxCacheHost, scope: WorldScope): FoxCache 
         const near = fromTree() < OFFER_R;
         holdCards(CARD.id, offerDue && near);
         if (!offerDue || !near || !calmScreen(g, canMove) || cardsBusy() || cardsHeld(CARD.id) || actionShown()) { calm = 0; return; }
-        if ((calm += dt) >= WAIT_S) { armed = false; offer(); }
+        if ((calm += dt) >= WAIT_S) offer();
         return;
       }
       holdCards(CARD.id, false);
-      if (open && (!calmScreen(g, canMove) || actionsNow() !== actionsAt)) { withdrawCard(open); return; }
+      if (open) {
+        const why = !calmScreen(g, canMove) ? 'the screen is not calm' : actionsNow() !== actionsAt ? `the buttons changed: ${actionsAt} -> ${actionsNow()}` : null;
+        if (why) { withdrawn = { n: withdrawn.n + 1, why }; withdrawCard(open); return; }
+      }
       if (phase === 'hide' && (timer -= dt) <= 0) { hint(); return; }
       if ((phase === 'run' || phase === 'found') && goal) {
         const p = actor.root.position, dx = goal.x - p.x, dz = goal.z - p.z, l = Math.hypot(dx, dz), st = Math.min(l, RUN * dt);
@@ -248,7 +254,7 @@ export function createFoxCache(host: FoxCacheHost, scope: WorldScope): FoxCache 
       if (phase === 'done') facing = faceTo({ x: hp.x, z: hp.z });
     },
     debug: {
-      state: () => ({ due: due(), phase, open, hidden, asked, declined, mark: markOf(ws, FOX_CACHE_MARK)?.v ?? null, tries: [...tries],
+      state: () => ({ due: due(), phase, open, hidden, asked, declined, armed, withdrawn: { ...withdrawn }, mark: markOf(ws, FOX_CACHE_MARK)?.v ?? null, tries: [...tries],
         fox: { x: actor.root.position.x, z: actor.root.position.z }, parted, find: dailyShift.at && { x: dailyShift.at.x, z: dailyShift.at.z } }),
       places: () => P,
     },
