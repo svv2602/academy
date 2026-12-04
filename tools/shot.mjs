@@ -4775,14 +4775,15 @@ try {
             const m = __game.save.worlds.fairy?.marks ?? {}, v = Number(m.flowerbed?.v), bedOk = Number.isInteger(v) && v >= 1 && v <= 9;
             const drawing = m.drawing?.v === 'found' || m.drawing?.v === 'tree' ? m.drawing.v : null;
             const fox = m.ribbon?.v === 'mushrooms' || m.ribbon?.v === 'hollow' ? m.ribbon.v : null;
-            return { bed: bedOk, bedFresh: bedOk && m.flowerbed.day === today, drawing, drawingFresh: !!drawing && m.drawing.day === today, fox, foxFresh: !!fox && m.ribbon.day === today };
+            const niche = ['half1', 'half2', 'both', 'open'].includes(m.niche?.v) ? m.niche.v : null;
+            return { bed: bedOk, bedFresh: bedOk && m.flowerbed.day === today, drawing, drawingFresh: !!drawing && m.drawing.day === today, fox, foxFresh: !!fox && m.ribbon.day === today, niche, nicheFresh: !!niche && m.niche.day === today };
           });
-          const bed = (fairy.bed ? 1 : 0) + (fairy.drawing ? 1 : 0) + (fairy.fox ? 1 : 0);
+          const bed = (fairy.bed ? 1 : 0) + (fairy.drawing ? 1 : 0) + (fairy.fox ? 1 : 0) + (fairy.niche ? 1 : 0);
           const count = (n) => new RegExp(`\\b${n + bed}\\b`);
           // 1. a silhouette and a thing new today: the button glows, then not once the page is seen
           if (!(await openChanges())) fail('the button of the page does not glow with a thing new today');
           const first = await tiles();
-          const want1 = [{ id: 'fairy/flowerbed', state: fairy.bed ? 'got' : 'sil', fresh: fairy.bedFresh, icon: '🌸' }, { id: 'fairy/drawing', state: fairy.drawing ? 'got' : 'sil', fresh: fairy.drawingFresh, icon: fairy.drawing === 'tree' ? '🌳' : '🖼️' }, { id: 'fairy/ribbon', state: fairy.fox ? 'got' : 'sil', fresh: fairy.foxFresh, icon: '🎀' }, { id: 'forest/burrow', state: 'sil', fresh: false, icon: '🏮' }, { id: 'forest/owlet_hide', state: 'sil', fresh: false, icon: '🦉' }, { id: 'sweet/sign', state: 'got', fresh: true, icon: '⭐' }, { id: 'sweet/scales', state: 'sil', fresh: false, icon: '⚖️' }, { id: 'sweet/dance', state: 'sil', fresh: false, icon: '🧸' },
+          const want1 = [{ id: 'fairy/flowerbed', state: fairy.bed ? 'got' : 'sil', fresh: fairy.bedFresh, icon: '🌸' }, { id: 'fairy/drawing', state: fairy.drawing ? 'got' : 'sil', fresh: fairy.drawingFresh, icon: fairy.drawing === 'tree' ? '🌳' : '🖼️' }, { id: 'fairy/ribbon', state: fairy.fox ? 'got' : 'sil', fresh: fairy.foxFresh, icon: '🎀' }, { id: 'fairy/niche', state: fairy.niche ? 'got' : 'sil', fresh: fairy.nicheFresh, icon: '🗝️' }, { id: 'forest/burrow', state: 'sil', fresh: false, icon: '🏮' }, { id: 'forest/owlet_hide', state: 'sil', fresh: false, icon: '🦉' }, { id: 'sweet/sign', state: 'got', fresh: true, icon: '⭐' }, { id: 'sweet/scales', state: 'sil', fresh: false, icon: '⚖️' }, { id: 'sweet/dance', state: 'sil', fresh: false, icon: '🧸' },
             { id: 'sweet/hide', state: 'sil', fresh: false, icon: '🙈' }];
           if (JSON.stringify(first) !== JSON.stringify(want1)) fail(`the tiles ${JSON.stringify(first)}, not ${JSON.stringify(want1)} (no mark of no row)`);
           if (!count(1).test(await line())) fail(`the line "${await line()}" does not count ${1 + bed} things changed`);
@@ -4965,6 +4966,39 @@ try {
         await until(() => __game.foxCache.state().phase === 'home', null, 'walked away, the fox is not home', 5);
         const lines = await g(() => Object.keys(window.__starts ?? {}).filter((k) => k.startsWith('fox_cache')));
         console.log(`the fox's hiding place: asked at the tree; hidden in the hollow; «mushrooms» empty, «hollow» found - the mark «hollow»; ${wonder}; home again; her words started: ${lines.join(', ') || 'none'}`);
+      }
+      // ---- The niche of the two halves of a little key (PLAY-56; src/worlds/fairy/niche.ts) ----
+      // The drawing and its tree found (the block drawing): the first half by the crack of the drawing, the second in the
+      // roots of the tree, each picked up by the action button - the cat's word at the first; at the right pillar of the
+      // glade's way in the action button puts them in, the niche opens (its picture), the mark «open» in the save.
+      if (has('niche')) {
+        const fail = (what) => { throw new Error(`the niche: ${what}`); };
+        const state = () => g(() => __game.niche.state());
+        const until = async (pred, arg, what, seconds = 15) => { if (!(await gameUntil(pred, arg, seconds))) fail(`${what} (in ${seconds} s of game time): ${JSON.stringify(await state())}`); };
+        const P = await g(() => __game.niche.places());
+        const label = () => g(() => document.querySelector('#btnAct:not(.hidden)')?.dataset.label ?? document.querySelector('#btnAct:not(.hidden)')?.textContent ?? null);
+        // she stands at `at`, the action button says `want`, a press does `what`
+        const press = async (at, words, done, what) => {
+          await g(([x, z]) => __game.teleport(x, z), [at.x, at.z]);
+          await until(() => !document.querySelector('#btnAct').classList.contains('hidden') && !__game.busy, null, `no action button at ${what}`, 10);
+          const l = await label();
+          if (!words.some((w) => String(l).includes(w))) fail(`the action button at ${what} says "${l}", not ${words.join(' / ')}`);
+          await act();
+          await until(done, null, `the action button at ${what} did nothing`);
+        };
+        if ((await state()).mark !== null) fail(`before the block the niche is already ${JSON.stringify(await state())}`);
+        await gameUntil(() => !__game.busy && !__game.speaking, null, 30);
+        await press(P.half1, ['Підняти', 'Поднять'], () => __game.niche.state().mark === 'half1', 'the first half (by the crack of the drawing)');
+        await until(() => __game.line === 'niche_half' || Object.keys(window.__starts ?? {}).some((k) => k.startsWith('niche_half')), null, 'the cat did not say the first half', 10);
+        await gameUntil(() => !__game.speaking, null, 15);
+        await press(P.half2, ['Підняти', 'Поднять'], () => __game.niche.state().mark === 'both', 'the second half (in the roots of the tree)');
+        await press(P.stand, ['Вставити', 'Вставить'], () => __game.niche.state().mark === 'open', 'the niche');
+        await g(([s, t]) => { __game.cam.yaw = Math.atan2(-(t.x - s.x), -(t.z - s.z)); }, [P.stand, P.door]);
+        await gameFor(() => false, null, 1).catch(() => {});
+        await shot('niche-open');
+        if ((await g(() => __game.save.worlds.fairy.marks?.niche?.v)) !== 'open') fail(`the save keeps ${JSON.stringify(await g(() => __game.save.worlds.fairy.marks?.niche ?? null))}, not «open»`);
+        const said = await g(() => Object.keys(window.__starts ?? {}).filter((k) => k.startsWith('niche_')));
+        console.log(`the niche: the first half by the crack, the second in the roots, both put in at the pillar - open, the mark «open»; the cat's words started: ${said.join(', ') || 'none'}`);
       }
       // ---- «А складніше зможеш?» (LEARN-28; src/game/dare.ts, src/ui/dare.ts, src/game/dialogue.ts) ----
       // Addition on level 3 with its fast climb over, the unicorn's game played again and solved cleanly: the unicorn
