@@ -3748,7 +3748,22 @@ try {
             const r = await p2.evaluate(`(${petNow})()`);
             const walked = await p2.evaluate((f) => { const p = __game.scene.getObjectByName('pet:fawn').position; return Math.hypot(p.x - f[0], p.z - f[1]); }, went.from);
             console.log(`pet: "${label}" at ${at.x}, ${at.z} found the fawn (flag "pet", save.pets), chosen in the book; after the reload it walks after her (${r.d.toFixed(2)} m), and comes after her 5 m on (heading ${went?.a.toFixed(2)}, away from it: it walked ${walked.toFixed(2)} m)`);
-          } finally { await p2.close().catch(() => {}); }
+          } finally {
+            await p2.close().catch(() => {});
+            // The first page after the second is closed (a step of the walkthrough, not of the game): is it shown, has it
+            // the focus, how many frames it draws in 1 s of game time - the evidence for the book of the cut-scenes that
+            // would not be pressed right after this block in desktop-tall (2026-12-04, twice). Then it is brought to the front.
+            const back = await within('the first page after the second', g(() => new Promise((r) => {
+              const vis = document.visibilityState, focus = document.hasFocus(), t0 = __game.time, c0 = performance.now();
+              let frames = 0;
+              const done = () => r({ vis, focus, frames, game: +(__game.time - t0).toFixed(2), ms: Math.round(performance.now() - c0), visAfter: document.visibilityState });
+              const f = () => { frames++; if (__game.time - t0 >= 1) done(); else requestAnimationFrame(f); };
+              requestAnimationFrame(f);
+              setTimeout(done, 30000); /* clock: measure */
+            })), T(40000)).catch((e) => ({ error: String(e?.message ?? e) })); /* clock: measure */
+            console.log(`after the second page: ${back.error ?? `the first page ${back.vis}, focus ${back.focus}; ${back.frames} frame(s) in ${back.game} s of game time (${back.ms} ms of the clock), then ${back.visAfter}`}`);
+            await page.bringToFront().catch(() => {});
+          }
         });
         if (bookOpen) {
           await tap('#btnBook');
