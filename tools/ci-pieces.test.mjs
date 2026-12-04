@@ -972,7 +972,7 @@ describe('tools/ci-pieces.mjs rests: may a push to dev rest on a run of its comm
   it('(a) needs every playing job once and green: one skipped, missing, red or doubled is not "everything"', () => {
     const drop = (name) => allPlayed().filter((j) => j.name !== name);
     const set = (name, conclusion) => allPlayed().map((j) => (j.name === name ? { ...j, conclusion } : j));
-    for (const jobs of [drop('walkthrough desktop shop'), set('worlds (probe world, sky-grey + cache + episodes)', 'skipped'), [...allPlayed(), { name: 'walkthrough mobile world1', conclusion: 'success' }]]) {
+    for (const jobs of [drop('walkthrough desktop shop'), set('worlds (probe world, sky-grey + cache)', 'skipped'), [...allPlayed(), { name: 'walkthrough mobile world1', conclusion: 'success' }]]) {
       const r = rests(THIS, ask({ runs: [run(7)], jobs: { 7: jobs }, before: [devRun(3, { conclusion: 'failure' })] }).api);
       expect(r.ok, JSON.stringify(jobs.slice(-2))).toBe(false);
       expect(r.why).toContain('played less, by its plan');
@@ -1477,12 +1477,14 @@ describe('tools/ci-pieces.mjs: the jobs fit the runners, the longest start first
   // Since Pip's piece was split in two (2026-12-03) the jobs are four more than the account runs at once: the walkthroughs
   // start the longest first, so the ones that wait are the four shortest, and each ends before the longest job - the run is
   // no longer for them. Never more than one piece over (four jobs).
-  it('the jobs over the runners the account has at once are the four shortest walkthroughs, and they end before the longest job', () => {
+  // five since the episodes became a job of their own (the lead's choice of 2026-12-04: 48 jobs, no job of the probe
+  // world longer than the longest walkthrough); what matters is that the ones that wait end before the longest job
+  it('the jobs over the runners the account has at once are the five shortest walkthroughs, and they end before the longest job', () => {
     expect(RUNNERS).toBe(40);
     const walks = SIZES.flatMap((size) => PIECES.map((group) => WALK_MINUTES[`${size} ${group}`])).sort((a, b) => b - a);
     const worlds = WORLDS_JOBS.map((job) => job.reduce((a, p) => a + PART_MINUTES[p], 0));
     const over = walks.length + worlds.length - RUNNERS;
-    expect(over).toBeLessThanOrEqual(SIZES.length);
+    expect(over).toBeLessThanOrEqual(5);
     if (over <= 0) return;
     const waiting = walks.slice(-over), running = [...walks.slice(0, walks.length - over), ...worlds];
     const firstEnd = Math.min(...running), longest = Math.max(...running);

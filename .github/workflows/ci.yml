@@ -163,9 +163,10 @@ jobs:
           retention-days: 7
 
   # The probe world (TECH-15, TECH-09): the build of this run must hold nothing of it; the build that lists it is made
-  # here (dist-probe/, so the sources and the packages are needed) and the world is played in it. The 14 parts of
-  # tools/worlds.mjs are played in 8 jobs (tools/ci-pieces.mjs WORLDS_JOBS): with the 32 walkthroughs that is the 40
-  # jobs the account runs at once, so nothing waits for a runner. A job plays its parts one after another, each alone
+  # here (dist-probe/, so the sources and the packages are needed) and the world is played in it. The 15 parts of
+  # tools/worlds.mjs are played in 9 jobs (tools/ci-pieces.mjs WORLDS_JOBS; the episodes alone since 2026-12-04, their
+  # passes outgrew a job beside sky-grey): with the 36 walkthroughs that is 45, a few more than the 40 the account runs at
+  # once - the shortest wait and end before the longest. A job plays its parts one after another, each alone
   # in a process of its own, each with its own line and result; "check" counts them (the step "Parts of the probe world").
   worlds:
     name: worlds (probe world, ${{ matrix.parts }})
@@ -178,7 +179,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parts: ['forest', 'sweet', 'sweet-grey', 'sky-grey + cache + episodes', 'sky + transition', 'sea + budget', 'hub + hub-forest', 'walk + travel + hub-grey']   # tools/ci-pieces.mjs WORLDS_JOBS (episodes: the episodes of the worlds from their saves done; hub-grey: the grey build's way to the forest; sweet-grey, sky-grey: the Sweet Land's and the Sky Islands' walkthroughs in it; hub-forest: the way to the forest and on in this run's build; forest, sea, sweet, sky: the published worlds' walkthroughs in it; budget: the draw calls of worlds 2-5 within their budget)
+        parts: ['forest', 'sweet', 'sweet-grey', 'sky-grey + cache', 'sky + transition', 'sea + budget', 'hub + hub-forest', 'episodes', 'walk + travel + hub-grey']   # tools/ci-pieces.mjs WORLDS_JOBS (episodes: the episodes of the worlds from their saves done; hub-grey: the grey build's way to the forest; sweet-grey, sky-grey: the Sweet Land's and the Sky Islands' walkthroughs in it; hub-forest: the way to the forest and on in this run's build; forest, sea, sweet, sky: the published worlds' walkthroughs in it; budget: the draw calls of worlds 2-5 within their budget)
     steps:
       # The same checkout as in "build": tools/worlds.mjs compares the commit in the build with the one of the sources.
       - uses: actions/checkout@v4

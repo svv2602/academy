@@ -209,7 +209,9 @@ export function verdict({ plan = '', build = '', walk = '', worlds = '' } = {}, 
 // 25). So the walkthroughs start the longest first - when something waits, it is a short one - and the 14 parts are
 // played in 8 jobs (32 + 8 = 40): each part alone in a process of its own, one after another, each its own line.
 // Since Pip's piece was split in two (pip, pip2; 2026-12-03) there are 36 walkthroughs (36 + 8 = 44): the four shortest
-// wait for the first ones to end (≈8-10 min) and end before the longest one (≈20 min).
+// wait for the first ones to end (≈8-10 min) and end before the longest one (≈20 min). Since 2026-12-04 the episodes of
+// the worlds are a job of their own (36 + 9 = 45): played in two passes they outgrew the job of sky-grey, and no job may
+// be longer than the longest walkthrough.
 /** How many jobs the account runs at once (seen 2026-12-01); the walkthroughs and the jobs of the probe world fit them. */
 export const RUNNERS = 40;
 /** Where the minutes below come from. */
@@ -231,8 +233,9 @@ export const WALK_MINUTES = {
 export const PART_MINUTES = {
   forest: 15.0, sweet: 14.1, 'sweet-grey': 14.1, 'sky-grey': 12.9, sky: 12.9, sea: 11.7, hub: 8.2, 'hub-forest': 7.1,
   travel: 6.7, 'hub-grey': 5.6, walk: 5.6, budget: 4.4,
-  // the episodes of the worlds (the sign and the free scales of the Sweet Land): their first green run, CI 47197054751
-  episodes: 4.3, transition: 3.2, cache: 0.8,
+  // the episodes of the worlds: the Sweet Land's in two passes (tools/worlds.mjs EPISODES_PASSES), estimated from the
+  // steps of the one pass of four (CI 47276461912, fast) - to be written anew from the first run of the split
+  episodes: 7.5, transition: 3.2, cache: 0.8,
 };
 /** The walkthroughs, the longest first (WALK_MINUTES); one with no minutes yet first of all; ties keep their order. */
 export function longestFirst(walk) {
@@ -245,7 +248,7 @@ export function longestFirst(walk) {
  * not hang on one another: each builds what it plays anew (dist-probe/, dist-grey/) as it did alone, so a job plays
  * them in the order written here, its longest first.
  */
-export const WORLDS_JOBS = [['forest'], ['sweet'], ['sweet-grey'], ['sky-grey', 'cache', 'episodes'], ['sky', 'transition'], ['sea', 'budget'], ['hub', 'hub-forest'], ['walk', 'travel', 'hub-grey']];
+export const WORLDS_JOBS = [['forest'], ['sweet'], ['sweet-grey'], ['sky-grey', 'cache'], ['sky', 'transition'], ['sea', 'budget'], ['hub', 'hub-forest'], ['episodes'], ['walk', 'travel', 'hub-grey']];
 /** A job of the probe world as ci.yml names it in its matrix: its parts joined by " + " (tools/ci-pieces.test.mjs holds the two together). */
 export const worldsJobParts = (parts) => [].concat(parts).join(' + ');
 /** The parts of a matrix entry of the job "worlds" ("sky-grey + cache", or one part), or null when one is not a part. */
