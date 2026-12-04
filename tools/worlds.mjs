@@ -209,8 +209,34 @@ export const PARTS = ['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey'
  * reads the sources): every one needs its save done in tools/e2e-saves.mjs WORLD_DONE.
  */
 export const WORLDS_EPISODES = ['sweet'];
-/** The limit of the episodes of one world, from "play" on its save done to the start screen after the remarks: ms. */
-export const EPISODES_PASS_MS = 10 * 60000;
+/** The limit of one pass of episodes, from "play" on its world's save done to the start screen after the remarks: ms. */
+export const EPISODES_PASS_MS = 13 * 60000;
+/**
+ * The passes of the part "episodes": a world's episodes played in passes of a few, each a walkthrough of its own with
+ * the limit EPISODES_PASS_MS, so that no pass comes near its limit as the episodes grow (the rule of the pieces: the
+ * longest time on a slow runner at most 60 % of the limit, EPISODES_SHARE). The Sweet Land's four in one pass took
+ * 411 s on a fast runner (CI 47276461912, job 144852524065: «hide after the reload» at 316 s, the dance at the Tree
+ * after it 95 s) and was killed at 600 s on a slow one, every step 1.6 times as long (CI 47319211311, job 144995683380:
+ * «hide after the reload» at 504 s) - some 680 s whole. Its steps there: the start of a pass (the page without ?debug,
+ * the font, the plan) 61 s; the sign 163 s; the scales 31 s; the dance 31 s; the hide-and-seek 61 s; the reload and
+ * the remarks 157 s; the dance at the Tree some 150 s. Split: the sign with the hide-and-seek that waits for its
+ * question (a pass leaves an episode with a card it does not play settled, tools/world-pass.mjs E2E_WORLD_EPISODES), the
+ * scales with the dance. Two passes of 430-440 s each on a slow runner: 10 min would be 74 %, 13 min is 57 %; one pass an
+ * episode would hold 10 min, but pays the start and the reload (some 220 s on a slow runner) four times.
+ */
+export const EPISODES_PASSES = [
+  { world: 'sweet', episodes: ['sign', 'hide'] },
+  { world: 'sweet', episodes: ['scales', 'dance'] },
+];
+/** The share of its limit a pass of episodes may take at most on the slowest runner measured (the rule of the pieces). */
+export const EPISODES_SHARE = 0.6;
+/**
+ * s: the longest a pass of episodes took on the slowest runner, by the pass - the test holds each under EPISODES_SHARE
+ * of EPISODES_PASS_MS. Estimated from the steps of the one pass of four in job 144995683380 (above): the start 61 s and
+ * the reload with its remarks 157 s in each pass, the sign 163 s and the hide-and-seek 61 s; the scales 31 s, the dance
+ * 31 s and the dance at the Tree some 150 s. To be written anew from the first CI run of the split.
+ */
+export const EPISODES_SLOWEST_S = { 'sweet:sign,hide': 442, 'sweet:scales,dance': 430 };
 /**
  * The worlds the part "budget" measures (each its tools/<id>-grey.mjs --budget): the shelf's worlds 2-5, whose points
  * hold BUDGET on q2 (tools/grey-route.mjs). The first world holds its own, in the walkthroughs (docs/perf.md).
@@ -235,7 +261,7 @@ export function publishedWithoutPart(next, parts = PUBLISH_PARTS) {
   return next.filter((id) => !parts.includes(id));
 }
 /** What is wrong with the report of the episodes of the world `id` (E2E_WORLD_OUT of tools/world-pass.mjs): [] when they were played. */
-export function episodesPassProblems(report, id) {
+export function episodesPassProblems(report, id, ids = null) {
   if (!report) return ['no report: the pass ended before its episodes were played'];
   const out = [];
   if (report.world !== id) out.push(`the report is of the world "${report.world}", not "${id}"`);
@@ -243,6 +269,10 @@ export function episodesPassProblems(report, id) {
   if (!report.online) out.push('the episodes were played offline: the part plays them online');
   if (!report.episodes?.length) out.push('no episode was played');
   for (const e of report.episodes ?? []) if (!e.due) out.push(`the episode "${e.id}" was not due on the world done`);
+  if (ids) {
+    const played = (report.episodes ?? []).map((e) => e.id);
+    if (played.join() !== ids.join()) out.push(`the pass played ${played.join(', ') || 'none'}, not ${ids.join(', ')}`);
+  }
   return out;
 }
 /** The parts that need no probe build (dist-probe/): the grey build's, and the way to the forest and the walkthroughs of the published worlds in the published one. */
@@ -1034,12 +1064,13 @@ async function main() {
   if (play('episodes')) try {
     await publishedBuild();
     const next = buildWorlds(dist);
-    for (const id of WORLDS_EPISODES) {
+    for (const { world: id, episodes: ids } of EPISODES_PASSES) {
       if (!next.includes(id)) { fail(`the published build ${dist} has no "${id}" among its next worlds (worlds.json: ${JSON.stringify(next)}) for its episodes`); continue; }
-      await worldPass(`the episodes of "${id}"`, dist, join('shots-e2e', 'worlds-published', `episodes-${id}`),
-        (out) => ({ ...process.env, E2E_WORLD: id, E2E_WORLD_ONLY: 'episodes', E2E_WORLD_NEED: 'template', E2E_WORLD_OUT: out, E2E_ONLY: '', E2E_MUTE: '0' }),
-        process.env.E2E_RUN_TIMEOUT_MS ? Number(process.env.E2E_RUN_TIMEOUT_MS) : EPISODES_PASS_MS, (r) => episodesPassProblems(r, id),
-        `the episodes of "${id}" in the published build: played from its save done, each with what it leaves after a reload`);
+      const name = `${id}-${ids.join('-')}`;
+      await worldPass(`the episodes ${ids.join(', ')} of "${id}"`, dist, join('shots-e2e', 'worlds-published', `episodes-${name}`),
+        (out) => ({ ...process.env, E2E_WORLD: id, E2E_WORLD_ONLY: 'episodes', E2E_WORLD_EPISODES: ids.join(','), E2E_WORLD_NEED: 'template', E2E_WORLD_OUT: out, E2E_ONLY: '', E2E_MUTE: '0' }),
+        process.env.E2E_RUN_TIMEOUT_MS ? Number(process.env.E2E_RUN_TIMEOUT_MS) : EPISODES_PASS_MS, (r) => episodesPassProblems(r, id, ids),
+        `the episodes ${ids.join(', ')} of "${id}" in the published build: played from its save done, each with what it leaves after a reload`);
     }
   } catch (e) { fail(e.message); }
   // ---- the part "sky": the walkthrough of the published Sky Islands in the published build (tools/sky-pass.mjs) ----

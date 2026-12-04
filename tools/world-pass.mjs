@@ -982,9 +982,23 @@ export async function playWorld(h, o = {}) {
     // `go` said; by his home the action button is the sign (his talk off), in the town it gives one (`here`); near him -
     // found (`found` said, the mark), home again; walked away and back - the card again, silently, a game over as she
     // leaves; ✕ - no card again in the visit; after the reload the mark stands and he is home.
-    const episodes = await g(() => (window.__game.episodes ?? []).map((e, i) => ({ i, id: e.id, kind: e.kind ?? 'card', due: e.due(), meet: e.meet, card: e.card,
+    let episodes = await g(() => (window.__game.episodes ?? []).map((e, i) => ({ i, id: e.id, kind: e.kind ?? 'card', due: e.due(), meet: e.meet, card: e.card,
       close: e.close, choices: e.choices, values: e.values, view: e.view ?? null, change: e.change ?? null, remark: e.remark ?? null,
       ways: e.ways ?? null, lines: e.lines ?? null, look: e.look ?? null, order: e.order ?? null, value: e.value ?? null, home: e.home ?? null, signLabel: e.signLabel ?? null, found: e.found ?? null, away: e.away ?? null })));
+    // E2E_WORLD_EPISODES=<id>,<id>: one pass of a world's episodes split in passes (tools/worlds.mjs EPISODES_PASSES):
+    // only these are played; one with a card left out is settled as if picked (its first value kept in the save, as the
+    // pass of its own would leave it), so that its card neither comes in the way nor holds another episode that waits
+    // for it (Imbir's hide-and-seek waits for the question of his sign)
+    const wanted = (o.episodes ?? process.env.E2E_WORLD_EPISODES ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+    if (wanted.length) {
+      const unknown = wanted.filter((id) => !episodes.some((e) => e.id === id));
+      if (unknown.length) fail(`E2E_WORLD_EPISODES names no episode of the world: ${unknown.join(', ')} (it has ${episodes.map((e) => e.id).join(', ')})`);
+      for (const e of episodes.filter((x) => !wanted.includes(x.id) && x.kind === 'card' && x.values?.length)) {
+        await g(([w, id, v]) => { const ws = window.__game.save.worlds[w]; ws.marks = { ...(ws.marks ?? {}), [id]: { v, day: '2026-01-01' } }; }, [worldId, e.id, e.values[0]]);
+      }
+      episodes = episodes.filter((e) => wanted.includes(e.id));
+      console.log(`episodes of this pass: ${episodes.map((e) => e.id).join(', ')} (E2E_WORLD_EPISODES)`);
+    }
     for (const ep of episodes) {
       const where = `episode "${ep.id}"`;
       if (!ep.due) { errors.push(`episodes: ${mode} ${worldId}: ${where} is not due after every chain is done`); continue; }

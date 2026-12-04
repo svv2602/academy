@@ -14,7 +14,7 @@ import { MAX_VOICE, checkDistSize } from './dist-size.mjs';
 import { buildWorlds as sourceNextWorlds, listWorlds } from './vite-worlds.mjs';
 import {
   FIRST_WORLD, OFFLINE_MARK, PARTS, PROBE, PROBE_CHARACTERS, PROBE_DIST, PROBE_FILES, ROUNDS, ROUNDS_MOST, ROUND_GROWTH, ROUND_KEYS, ROUND_KINDS, WALKS, askedOffline, askedOfWorld, askedWithoutNetwork, buildCommit, builtCode, clipCutOff, closedProblems, coreVoiceBytes, irisProblems, layerCallsProblems, layerDifference, listProblems, notAskedByPage, notDownloaded,
-  WORLDS_EPISODES, episodesPassProblems, keyDiff, pelvisKey, playRound, probeBuildProblems, programKind, probeFiles, probeLeft, publishedProblems, publishedWithoutPart, readArgs, readList, readRound, ringPixels, roundLine, roundProblems, roundsWanted, watchPrograms, travelFramesProblems, walkEnv, worldVoiceProblems,
+  WORLDS_EPISODES, EPISODES_PASSES, EPISODES_PASS_MS, EPISODES_SHARE, EPISODES_SLOWEST_S, episodesPassProblems, keyDiff, pelvisKey, playRound, probeBuildProblems, programKind, probeFiles, probeLeft, publishedProblems, publishedWithoutPart, readArgs, readList, readRound, ringPixels, roundLine, roundProblems, roundsWanted, watchPrograms, travelFramesProblems, walkEnv, worldVoiceProblems,
 } from './worlds.mjs';
 import { PHONE_CDP, PHONE_PORT, SAVE_KEYS, phoneHelp, phoneProblem, readPhoneArgs } from './worlds-phone.mjs';
 import { WORLD_DONE } from './e2e-saves.mjs';
@@ -1172,6 +1172,26 @@ describe('the part "budget": the draw of the worlds 2-5 within their budget', ()
       const { readArgs } = await import(`./${id}-grey.mjs`);
       expect(readArgs(['--budget', '--built']), id).toMatchObject({ budget: true, built: true, pass: false, measure: true });
     }
+  });
+});
+
+describe('the passes of the part "episodes" (tools/worlds.mjs EPISODES_PASSES)', () => {
+  it('every world of WORLDS_EPISODES in passes, no episode twice; each pass with its slowest time under 60 % of its limit', () => {
+    expect([...new Set(EPISODES_PASSES.map((p) => p.world))].sort()).toEqual([...WORLDS_EPISODES].sort());
+    const all = EPISODES_PASSES.flatMap((p) => p.episodes.map((e) => `${p.world}:${e}`));
+    expect(new Set(all).size).toBe(all.length);
+    for (const p of EPISODES_PASSES) {
+      const key = `${p.world}:${p.episodes.join(',')}`, slowest = EPISODES_SLOWEST_S[key];
+      expect(slowest, `${key}: its slowest time is written`).toBeGreaterThan(0);
+      expect(slowest * 1000, `${key}: ${slowest} s of ${EPISODES_PASS_MS / 1000} s`).toBeLessThanOrEqual(EPISODES_PASS_MS * EPISODES_SHARE);
+    }
+    expect(Object.keys(EPISODES_SLOWEST_S).sort()).toEqual(EPISODES_PASSES.map((p) => `${p.world}:${p.episodes.join(',')}`).sort());
+  });
+
+  it('a pass names the episodes it played: another set, or fewer, is a problem', () => {
+    const ok = { world: 'sweet', only: 'episodes', online: true, episodes: [{ id: 'sign', due: true }, { id: 'hide', due: true }] };
+    expect(episodesPassProblems(ok, 'sweet', ['sign', 'hide'])).toEqual([]);
+    expect(episodesPassProblems(ok, 'sweet', ['scales', 'dance'])).toEqual(['the pass played sign, hide, not scales, dance']);
   });
 });
 
