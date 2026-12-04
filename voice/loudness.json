@@ -2744,6 +2744,16 @@
   "tp": -2.93,
   "sha256": "f94885df65ec6751db24bf61a3f7d682501cf54139ddc5ce82f48d829ffe318e"
  },
+ "public/voice/niche_half.mp3": {
+  "lufs": -18.03,
+  "tp": -1.95,
+  "sha256": "b01ea9421e6445d69184610e7b1d65e4a51197ac6b909d797adc89e61140c486"
+ },
+ "public/voice/niche_open.mp3": {
+  "lufs": -18.0,
+  "tp": -6.01,
+  "sha256": "2007516a3ae32e429a713fa11b3eaa687364905e78e6f44f18449c828c735899"
+ },
  "public/voice/npc_again.mp3": {
   "lufs": -17.91,
   "tp": -2.02,

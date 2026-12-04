@@ -28,6 +28,7 @@ describe('what changed in the worlds (PLAY-54)', () => {
       { world: 'fairy', key: 'flowerbed', icon: '🌸', caption: 'chg_flowerbed', n: 1, got: true, day: '2026-12-01', fresh: false },
       { world: 'fairy', key: 'drawing', icon: '🖼️', caption: 'chg_drawing_found', n: 0, got: false, day: null, fresh: false },
       { world: 'fairy', key: 'ribbon', icon: '🎀', caption: 'chg_ribbon_mushrooms', n: 0, got: false, day: null, fresh: false },
+      { world: 'fairy', key: 'niche', icon: '🗝️', caption: 'chg_niche_half', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'sign', icon: '⭐', caption: 'chg_sign_star', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'scales', icon: '⚖️', caption: 'chg_scales', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'dance', icon: '🧸', caption: 'chg_dance', n: 0, got: false, day: null, fresh: false },

@@ -10086,5 +10086,21 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "niche_half": {
+  "text": "Половинка ключика! А де друга?",
+  "heard": "Половинка ключика, а де друга?",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "niche_open": {
+  "text": "Ключик цілий — ніша відчинилась!",
+  "heard": "Ключик цілий, ніша відчинилась!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

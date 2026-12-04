@@ -30,6 +30,10 @@ const uk = {
   fox_cache_found: 'Знайшла! Ось вона, моя стрічка!',
   fox_cache_empty: 'Тут порожньо. Підкажеш інакше?',
   fox_cache_mushrooms: 'Між грибами', fox_cache_hollow: 'У дуплі',
+  // --- the niche of the two halves of a little key (PLAY-56, ./niche.ts): the cat's words, the action button
+  niche_half: 'Половинка ключика! А де друга?',
+  niche_open: 'Ключик цілий — ніша відчинилась!',
+  niche_take: 'Підняти', niche_put: 'Вставити',
   free: 'Гуляй королівством! Тут ще багато таємниць.',
   // --- the way to the Great Tree (./tree-way.ts, R28, R29): after the finale the first time; the cat while she has not been there
   go_tree: 'Ходімо до Великого Дерева!', tree_calls: 'Велике Дерево кличе! Біжи за іскорками до арки.',
@@ -91,6 +95,9 @@ const ru: Record<keyof typeof uk, string> = {
   fox_cache_found: 'Нашла! Вот она, моя ленточка!',
   fox_cache_empty: 'Тут пусто. Подскажешь по-другому?',
   fox_cache_mushrooms: 'Между грибами', fox_cache_hollow: 'В дупле',
+  niche_half: 'Половинка ключика! А где вторая?',
+  niche_open: 'Ключик целый — ниша открылась!',
+  niche_take: 'Поднять', niche_put: 'Вставить',
   free: 'Гуляй по королевству! Здесь ещё много тайн.',
   go_tree: 'Пойдём к Великому Древу!', tree_calls: 'Великое Древо зовёт! Беги за искорками к арке.',
   unicorn_hi: 'Мои бабочки разлетелись! Помоги их посчитать.',
@@ -131,7 +138,7 @@ const ru: Record<keyof typeof uk, string> = {
 
 /** The lines of this world the game speaks, with the intonation of their recording (as `SPOKEN` in src/ui/strings.ts). */
 const spoken = {
-  intro: 'joy', tour: 'joy', chest: 'joy', free: 'warm', go_tree: 'joy', tree_calls: 'warm', secret_glade: 'joy', secret_house: 'warm', fox_part_hint: 'warm', mushking_part_hint: 'warm', drawing_find: 'warm', fox_cache_ask: 'warm', fox_cache_found: 'joy', fox_cache_empty: 'warm',
+  intro: 'joy', tour: 'joy', chest: 'joy', free: 'warm', go_tree: 'joy', tree_calls: 'warm', secret_glade: 'joy', secret_house: 'warm', fox_part_hint: 'warm', mushking_part_hint: 'warm', drawing_find: 'warm', fox_cache_ask: 'warm', fox_cache_found: 'joy', fox_cache_empty: 'warm', niche_half: 'joy', niche_open: 'joy',
   unicorn_hi: 'warm', fox_hi: 'warm', mushking_hi: 'warm', deer_hi: 'warm', queen_hi: 'warm',
   unicorn_trade_ask: 'warm', unicorn_trade_far: 'joy', unicorn_trade_thanks: 'joy', fox_trade_ask: 'warm', fox_trade_far: 'joy', fox_trade_thanks: 'joy',
   mushking_trade_ask: 'warm', mushking_trade_far: 'warm', mushking_trade_thanks: 'joy', deer_trade_ask: 'warm', deer_trade_far: 'warm', deer_trade_thanks: 'warm',
