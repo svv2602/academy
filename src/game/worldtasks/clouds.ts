@@ -93,7 +93,10 @@ const SPREAD = 1.7;       // m between two clouds across the gap
 const HOP = 0.45;         // s of game time one hop takes
 const SPRING = 0.5;       // s a wrong cloud springs with her on it
 const TAP_UP = 0.35;      // m over a cloud's middle where a tap on it is measured from
-const EXAMPLE_Y = 1.85;   // m over the deck where the example of the step ahead hangs (under the bubble at the top of a phone's screen)
+const EXAMPLE_Y = 1.5;    // m over the deck where the example of the step ahead hangs, just over the clouds' numbers
+const EXAMPLE_W = 1.76, EXAMPLE_H = 0.78;   // m: the example's label
+/** m the camera looks over the bridge: the example clear of the cat's bubble on a phone held sideways (2026-12-04: it lay under it). */
+const LOOK_UP = 0.45;
 
 type Hop = { from: THREE.Vector3; to: THREE.Vector3; t: number; then: () => void };
 
@@ -140,7 +143,7 @@ export function showCloudsInWorld(scene: THREE.Scene, spec: CloudsSpec, at: Clou
       group.add(m);
       return m;
     });
-    example = sprite(exampleTexture(exampleText(s), '#3b5bb8'), 2.2, 0.97, 0);
+    example = sprite(exampleTexture(exampleText(s), '#3b5bb8'), EXAMPLE_W, EXAMPLE_H, 0);
     if (example) { example.position.copy(on(step * (k + 1))).setY(at.y + EXAMPLE_Y); group.add(example); }
     base = core.wrongs;
     if (ask) hooks.prompt(s.prompt, s.ask);
@@ -214,7 +217,8 @@ export function showCloudsInWorld(scene: THREE.Scene, spec: CloudsSpec, at: Clou
 
   return {
     kind: 'clouds', done: core.done, facing: at.facing, mistakes: 3,
-    shown: () => (example ? [{ pos: example.getWorldPosition(new THREE.Vector3()), r: 1.1 }] : []),
+    lookUp: LOOK_UP,
+    shown: () => (example ? [{ pos: example.getWorldPosition(new THREE.Vector3()), r: EXAMPLE_H / 2 }] : []),
     get center() { return centerNow(); },
     // the step she stands on and the clouds ahead, close: the numbers big on a phone
     get extent() { return { side: sideOf(), depth: step * 0.6 + 1 }; },
