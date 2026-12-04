@@ -24,10 +24,10 @@ export { DANCE_MARK };
 const MID = { x: HOUSE.x + 0.1, z: HOUSE.z + 6.5 };
 /** The tiles, a gentle arc across the view from the path (it runs east of them, north to south). */
 export const TILES: readonly { x: number; z: number }[] = [
-  { x: MID.x, z: MID.z - 2.0 }, { x: MID.x - 0.8, z: MID.z }, { x: MID.x, z: MID.z + 2.0 },
+  { x: MID.x, z: MID.z - 2.4 }, { x: MID.x - 0.9, z: MID.z }, { x: MID.x, z: MID.z + 2.4 },
 ];
-/** m: a tile's radius (48 px across at least on a phone from where the walkthrough stands); how near she stands for a tap on it to be hers. */
-export const TILE_R = 0.7, DANCE_REACH = 7;
+/** m: a tile's radius (56 px across and more on a phone from where the walkthrough stands: the lead's margin over 48); how near she stands for a tap on it to be hers. */
+export const TILE_R = 0.85, DANCE_REACH = 7;
 /** Hz: the note of each tile, rising (the hub's ring of mushrooms sounds the same scale, ./../hub/ring-notes.ts). */
 export const TILE_NOTES = [329.63, 392.0, 523.25] as const;
 /** m: the bear is on a tile this near its middle; s: it stands there this long before the next. */
