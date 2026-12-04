@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { blockersOf, inTask } from './blockers';
+import { blockersOf, inTask, insideOf } from './blockers';
 
 const show = (targets: THREE.Vector3[] = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(-1, 0, 0)]) => ({
   center: new THREE.Vector3(0, 0, 0), facing: 0, extent: { side: 1.2, depth: 0.8 },
@@ -62,5 +62,35 @@ describe('blockersOf', () => {
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), new THREE.MeshBasicMaterial()); post.name = 'post';
     post.position.set(0.5, 2, -2);
     expect(blockersOf(scene(post), EYE, show()).map((b) => [b.name, b.lines])).toEqual([['post', 1]]);
+  });
+});
+
+describe('insideOf: what stands on the task\'s own place', () => {
+  const tree = () => { const t = new THREE.Group(); t.name = 'landmark-owl'; t.add(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 6).translate(0, 3, 0), new THREE.MeshBasicMaterial())); return t; };
+
+  it('a tall thing standing on the place is named; one beside it or far under it is not', () => {
+    const on = tree(), beside = tree(); beside.name = 'beside'; beside.position.set(5, 0, 0);
+    const deep = box(new THREE.Vector3(0, -30, 0), 'cloud-sea');
+    expect(insideOf(scene(on, beside, deep), show())).toEqual([{ name: 'landmark-owl', lines: 1 }]);
+  });
+
+  it('copies of one mesh are counted each where it stands (a tree of the islands), not by the box of them all', () => {
+    const geo = new THREE.CylinderGeometry(0.2, 0.2, 3).translate(0, 1.5, 0);
+    const trees = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial(), 3); trees.name = 'trees';
+    const m = new THREE.Matrix4();
+    trees.setMatrixAt(0, m.makeTranslation(0.5, 0, 0.3)); trees.setMatrixAt(1, m.makeTranslation(-20, 0, 0)); trees.setMatrixAt(2, m.makeTranslation(20, 0, 0));
+    expect(insideOf(scene(trees), show())).toEqual([{ name: 'trees (copies)', lines: 1 }]);
+    trees.setMatrixAt(0, m.makeTranslation(-25, 0, 0));
+    expect(insideOf(scene(trees), show()), 'the copies round about, the box of them all over the place').toEqual([]);
+  });
+
+  it('a model\'s generic root is named with its file; the heroine and the task\'s own are not counted', () => {
+    const model = new THREE.Group(); model.name = 'Root_Scene';
+    const body = box(new THREE.Vector3(0, 0.5, 0)); body.geometry.name = 'characters/king.glb:Body'; model.add(body);
+    const hero = box(new THREE.Vector3(0.2, 0.5, 0), 'heroine'), own = box(new THREE.Vector3(-0.2, 0.5, 0), 'facade');
+    expect(insideOf(scene(model, hero, own), { ...show(), own: [own] }, [hero])).toEqual([{ name: 'Root_Scene (characters/king.glb)', lines: 1 }]);
+    const loaded = new THREE.Group(); loaded.userData.model = 'fairy/king'; const inner = new THREE.Group(); inner.name = 'Root_Scene'; loaded.add(inner);
+    inner.add(box(new THREE.Vector3(0, 0.5, 0)));
+    expect(insideOf(scene(loaded.clone()), show()), 'a copy of a loaded model, by its file').toEqual([{ name: 'Root_Scene (fairy/king)', lines: 1 }]);
   });
 });

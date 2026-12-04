@@ -12,7 +12,7 @@ import {
   PART_MAGIC,
   ALL_KINDS, HOWS, ITEM_KINDS, OPTIONAL_KINDS, MAY_DROP, ONE_OF_EACH, OPENS, PLAYS, STARTS, STEP_STARS, TRIES, WORLD_TASK_STEPS, bookProblems, closeProblems, descriptionProblems, heldBack, itemName, laterBy, laterLine, markOf,
   GREY_BUILD, MIN_TAP_PX, tapSizeProblems, blockerProblems, SEEN_WHOLE, marksProblems, nextItem, nextStep, openProblems, planFor, planLine, playWorld, readNeed, reloadProblems, reportProblems, restartProblems, solveProblems, stageProblems, startProblems,
-  unmetWorldSteps, voiceProblems, travelProblems, TRAVEL_ROUNDS, worldStepOf, wrongProblems, halfProblems, recordedSkill, litProblems, bubbleOverTask, bubbleProblems,
+  unmetWorldSteps, voiceProblems, travelProblems, TRAVEL_ROUNDS, worldStepOf, wrongProblems, halfProblems, recordedSkill, litProblems, bubbleOverTask, bubbleProblems, insideProblems, ON_THE_PLACE,
 } from './world-pass.mjs';
 import * as THREE from 'three';
 import { CLOCK_REASONS } from './clock-waits.mjs';
@@ -879,6 +879,15 @@ describe('the pass of a world by its description, on a stand-in page (ARCH-16)',
     expect(bubbleProblems({ ...c, bubble: null }), 'no bubble').toEqual([]);
     expect(bubbleProblems(null), 'no task').toEqual([]);
     expect(bubbleProblems({ ...c, bubble: { ...bubble, bottom: 90 } }), 'the bubble above all').toEqual([]);
+  });
+
+  it('a thing of the world on the place of a task fails, named; the task\'s own unnamed pieces and the listed ones, each with its reason, do not', () => {
+    expect(insideProblems(null)).toEqual([]);
+    expect(insideProblems([{ name: 'Mesh#412', lines: 5 }, { name: 'castle-doors', lines: 2 }, { name: 'fireflies (copies)', lines: 4 }])).toEqual([]);
+    expect(insideProblems([{ name: 'landmark-owl', lines: 1 }, { name: 'trees (copies)', lines: 2 }])).toEqual([
+      'landmark-owl (1 mesh) stands on the place of the task', 'trees (copies) (2 meshes) stands on the place of the task',
+    ]);
+    for (const [name, why] of Object.entries(ON_THE_PLACE)) expect(why.length, name).toBeGreaterThan(30);
   });
 
   it('bubbleOverTask reads the bubble and projects the targets and what is to be seen (middle and top edge) by the camera', () => {

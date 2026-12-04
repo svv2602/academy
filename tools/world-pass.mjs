@@ -139,6 +139,27 @@ export function bubbleProblems(c) {
   ];
 }
 
+/**
+ * What may stand on the place of a task in the world (`__game.worldTask.inside()`, src/game/worldtasks/blockers.ts insideOf)
+ * besides the task's own unnamed pieces (`Mesh#…`: a task's group names none, a thing of the world is named): its name,
+ * and why. Anything else there is a thing of the world on the task - the owl tree's hollow over Mudrena's steps, a tree
+ * on Mertsal's clock and on Veterok's map of the winds (2026-12-04).
+ */
+export const ON_THE_PLACE = {
+  'castle-doors': 'the gate of Pantsyr\'s lock: the nests of the shells are set in it (src/game/worldtasks/lock.ts)',
+  'tyanuchka-scales': 'Tyanuchka\'s scales are the task itself, drawn by the Sweet Land (src/worlds/sweet/scales.ts)',
+  'kakao-bridge-tiles': 'the tiles of Kakao\'s bridge are the task itself, drawn by the Sweet Land (src/worlds/sweet/bridge.ts)',
+  'cloud-rails (copies)': 'the rails of the bridge Lazur\'s clouds are laid in: they stand along its edges, low, under the clouds',
+  'fireflies (copies)': 'an effect: the little lights flying about the Owl glade, too small to hide a thing',
+  'water-motes (copies)': 'an effect: the motes drifting in the water of the sea, too small to hide a thing',
+  'Root_Scene (extra/mushking)': 'the mushroom king who asks for the stones: he stands at the far end of the crossing, out of the frame (src/worlds/fairy/index.ts STONES_AT)',
+};
+
+/** The things of the world on the place of a task (`list` - [{ name, lines }] of insideOf), named; null - nothing to say. */
+export function insideProblems(list) {
+  return (list ?? []).filter((x) => !/^Mesh#/.test(x.name) && !(x.name in ON_THE_PLACE)).map((x) => `${x.name} (${x.lines} mesh${x.lines === 1 ? '' : 'es'}) stands on the place of the task`);
+}
+
 /** The things of a task in the world smaller on the screen than a finger: `seen` - [{ px, right }] (the diameter in px). */
 export function tapSizeProblems(seen) {
   return seen.filter((t) => t.px !== null && t.px < MIN_TAP_PX).map((t) => `a ${t.right ? 'right' : 'wrong'} thing ${Math.round(t.px)} px across, under ${MIN_TAP_PX}`);
@@ -1230,6 +1251,8 @@ export async function playWorld(h, o = {}) {
     const bad = (what, list) => { if (list.length) fail(`world task: ${mode} ${name}: ${what}: ${list.join('; ')}`); };
     // the cat's bubble lies over no thing of the task (bubbleProblems), on the frame of its opening and of every rung
     const cover = async (tag) => bad(`the bubble over the task (${tag})`, bubbleProblems(await g(bubbleOverTask)));
+    // nothing of the world stands on the task's own place (insideProblems), seen once it opens
+    const onPlace = async () => bad('a) open, a thing of the world on its place', insideProblems(await g(() => window.__game.worldTask.inside?.() ?? null)));
     let before = null, middle = [], mistakes = 1;
     const played = [], skilled = !(item.noSkill ?? []).includes(step);
     for (const st of WORLD_TASK_STEPS) {
@@ -1255,7 +1278,7 @@ export async function playWorld(h, o = {}) {
         const blocked = blockerProblems(await g(() => window.__game.worldTask.blockers?.() ?? null));
         if (blocked.length) console.log(`world task: ${first.kind}: not seen whole: ${blocked.join('; ')}`);
         if (SEEN_WHOLE.includes(worldId)) bad('a) open, seen whole', blocked);
-        await shot(`world-task-${first.kind}`); await cover('open');
+        await shot(`world-task-${first.kind}`); await cover('open'); await onPlace();
       } else if (st === 'wrong') {
         // as many wrong moves as the kind asks for - three unless it says why fewer (LEARN-10), each after the course of the one before
         mistakes = Math.max(1, await g(() => window.__game.worldTask.mistakes ?? 3));
