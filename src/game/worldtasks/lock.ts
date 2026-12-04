@@ -232,6 +232,7 @@ export function showLockInWorld(scene: THREE.Scene, spec: LockSpec, at: LockPlac
 
   return {
     kind: 'lock', done: core.done, center, nests, shells, sign, facing: at.facing,
+    shown: () => [{ pos: sign.getWorldPosition(new THREE.Vector3()), r: SIGN * 0.62 }],
     extent: {
       side: Math.max(...[...shells, ...nests].map((m) => Math.abs((m.position.x - center.x) * sx + (m.position.z - center.z) * sz))) + 0.5,
       // the number over the gate and the shells on the floor both on the screen

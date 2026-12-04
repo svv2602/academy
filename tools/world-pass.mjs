@@ -104,6 +104,40 @@ export function litProblems(all, rung) {
   return [];
 }
 
+/**
+ * In the page (page.evaluate): where the cat's bubble lies over the open task in the world - the bubble's box on the
+ * screen, and each thing to tap (the door's targets) and each point of what is to be seen besides (WorldTaskShow.shown:
+ * its middle and its top edge) projected by the game's camera. null: no task open, or a page without the game's camera.
+ */
+export function bubbleOverTask() {
+  const G = window.__game;
+  if (!G?.THREE || !G.camera || !G.worldTask) return null;
+  const t = G.worldTask.targets(), V = G.THREE.Vector3, b = document.getElementById('bubble');
+  if (!t) return null;
+  const r = b && !b.classList.contains('hidden') ? b.getBoundingClientRect() : null;
+  const px = (p) => { const s = p.project(G.camera); return { x: (s.x * 0.5 + 0.5) * innerWidth, y: (-s.y * 0.5 + 0.5) * innerHeight }; };
+  return {
+    bubble: r ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom } : null, line: G.line ?? null,
+    taps: t.all.map((o) => ({ ...px(new V(...o.pos)), right: o.right })),
+    seen: (G.worldTask.shown?.() ?? []).flatMap((o, i) => [{ ...px(new V(...o.pos)), i, edge: 'middle' }, { ...px(new V(o.pos[0], o.pos[1] + o.r, o.pos[2])), i, edge: 'top edge' }]),
+  };
+}
+
+/**
+ * The cat's bubble over a task in the world (claim 3 of 2026-12-04: it hid the example over Lazur's clouds on a phone
+ * held sideways, and half the number over the shells' gate on the second rung): a thing to tap or a point of what is to
+ * be seen under the bubble's box is a problem, named. `c` - what bubbleOverTask gave; null or no bubble - nothing to say.
+ */
+export function bubbleProblems(c) {
+  if (!c?.bubble) return [];
+  const b = c.bubble, under = (a) => a.x >= b.left && a.x <= b.right && a.y >= b.top && a.y <= b.bottom;
+  const line = c.line ? ` ("${c.line}", down to y ${Math.round(b.bottom)})` : ` (down to y ${Math.round(b.bottom)})`;
+  return [
+    ...c.taps.filter(under).map((a) => `the bubble${line} lies over a ${a.right ? 'right' : 'wrong'} thing to tap at ${Math.round(a.x)}, ${Math.round(a.y)}`),
+    ...c.seen.filter(under).map((a) => `the bubble${line} lies over the ${a.edge} of thing ${a.i + 1} to be seen at ${Math.round(a.x)}, ${Math.round(a.y)}`),
+  ];
+}
+
 /** The things of a task in the world smaller on the screen than a finger: `seen` - [{ px, right }] (the diameter in px). */
 export function tapSizeProblems(seen) {
   return seen.filter((t) => t.px !== null && t.px < MIN_TAP_PX).map((t) => `a ${t.right ? 'right' : 'wrong'} thing ${Math.round(t.px)} px across, under ${MIN_TAP_PX}`);
@@ -1157,6 +1191,8 @@ export async function playWorld(h, o = {}) {
     if (metWorld.includes(met)) fail(`${where}: the task in the world of step ${step + 1} is open again after it was solved`);
     const name = `${where}, step ${step + 1}, the task in the world "${first.kind}"`;
     const bad = (what, list) => { if (list.length) fail(`world task: ${mode} ${name}: ${what}: ${list.join('; ')}`); };
+    // the cat's bubble lies over no thing of the task (bubbleProblems), on the frame of its opening and of every rung
+    const cover = async (tag) => bad(`the bubble over the task (${tag})`, bubbleProblems(await g(bubbleOverTask)));
     let before = null, middle = [], mistakes = 1;
     const played = [], skilled = !(item.noSkill ?? []).includes(step);
     for (const st of WORLD_TASK_STEPS) {
@@ -1182,7 +1218,7 @@ export async function playWorld(h, o = {}) {
         const blocked = blockerProblems(await g(() => window.__game.worldTask.blockers?.() ?? null));
         if (blocked.length) console.log(`world task: ${first.kind}: not seen whole: ${blocked.join('; ')}`);
         if (SEEN_WHOLE.includes(worldId)) bad('a) open, seen whole', blocked);
-        await shot(`world-task-${first.kind}`);
+        await shot(`world-task-${first.kind}`); await cover('open');
       } else if (st === 'wrong') {
         // as many wrong moves as the kind asks for - three unless it says why fewer (LEARN-10), each after the course of the one before
         mistakes = Math.max(1, await g(() => window.__game.worldTask.mistakes ?? 3));
@@ -1201,7 +1237,7 @@ export async function playWorld(h, o = {}) {
           bad(n === 1 ? 'b) a wrong move' : `b) wrong move ${n}`, wrongProblems(await worldState(), voice, n));
           // what the rung lights (LEARN-10, `lit` of the door's targets): nothing after the first, only right things after the third
           bad(`b) the rung ${rung}`, litProblems((await g(() => window.__game.worldTask.targets()))?.all ?? [], rung));
-          await shot(`world-task-${first.kind}-hint${n}`);
+          await shot(`world-task-${first.kind}-hint${n}`); await cover(`hint${n}`);
         }
         if (mistakes > 1) console.log(`world task: ${first.kind}: ${mistakes} wrong moves, each back to waiting on its rung (${Array.from({ length: mistakes }, (_, i) => Math.min(i + 1, 3)).join(', ')}) with its clips`);
       } else if (st === 'half') {

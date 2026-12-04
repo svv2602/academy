@@ -62,8 +62,6 @@ export interface WorldChoices extends WorldTaskShow {
   readonly choices: readonly THREE.Object3D[];
   /** Whether the right choice is in its place. */
   readonly placed: boolean;
-  /** What is shown and not tapped (the gears' row on the axle), each with its radius: seen, not a finger's size. */
-  readonly shown?: () => { pos: THREE.Vector3; r: number }[];
 }
 
 const GEAR_R = 0.42;      // m: a gear's radius (on a phone not smaller than a finger: tools/world-pass.mjs MIN_TAP_PX)
@@ -292,7 +290,11 @@ export function showHandsInWorld(scene: THREE.Scene, spec: AddSpec, at: ClockPla
         hand.rotation.z += (want - hand.rotation.z) * 0.15;
         (hand.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.6;
       }
-    });
+    }, 1, () => [
+      // what is to be seen: the face with its hand, and the example under it
+      { pos: face.position.clone(), r: R },
+      { pos: new THREE.Vector3(at.x, faceY - R - 0.45, at.z), r: 0.5 },
+    ]);
 }
 
 /** The colours of the pattern on levels 1-3 are the description's own (tasks/pattern.ts COLORS): every one has a paint. */
