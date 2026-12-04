@@ -103,8 +103,10 @@ export function createNiche(host: NicheHost, scope: WorldScope, inside: () => vo
     fall.setMatrixAt(1, doorHalf(-1, opened)); fall.setMatrixAt(2, doorHalf(1, opened));
     const lit = m === 'open' || opening;
     fall.setColorAt(0, gold); fall.setColorAt(1, lit ? gold : dark); fall.setColorAt(2, lit ? gold : dark);
-    tree.setMatrixAt(0, lying(P.half2, -0.9, drawing() === 'tree' && !has('half2')));
+    const second = drawing() === 'tree' && !has('half2');
+    tree.setMatrixAt(0, lying(P.half2, -0.9, second));
     tree.setColorAt(0, gold);
+    tree.visible = second;             // nothing to show by the tree - no draw call there at all
     for (const x of [fall, tree]) { x.instanceMatrix.needsUpdate = true; if (x.instanceColor) x.instanceColor.needsUpdate = true; }
     fall.computeBoundingSphere(); tree.computeBoundingSphere();
   };

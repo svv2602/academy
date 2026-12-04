@@ -77,6 +77,12 @@ describe('the halves and the niche', () => {
     const names = () => t.scene.children.map((o) => o.name).filter((x) => x.startsWith('niche'));
     expect(names().sort()).toEqual(['niche-fall', 'niche-tree']);
     expect((t.scene.getObjectByName('niche-fall') as THREE.InstancedMesh).count).toBe(3);
+    // the mesh by the tree draws only while its half lies there
+    const tree = () => t.scene.getObjectByName('niche-tree')!;
+    expect(tree().visible).toBe(true);
+    t.n.spots[1].run();
+    expect(tree().visible).toBe(false);
+    expect(world('found').scene.getObjectByName('niche-tree')!.visible).toBe(false);
     t.scope.dispose();
     expect(names()).toEqual([]);
   });
