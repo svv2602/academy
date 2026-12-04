@@ -7,7 +7,7 @@
  * same two pictures: the fox runs to the place named, sniffs, and brings the ribbon (`fox_cache_found`) or says it is
  * empty there (`fox_cache_empty`) and the hint card comes again. Nothing is wrong, no timer, no stars, no skill.
  *
- * Found: the world's mark `fox_cache` (src/game/marks.ts) - where the ribbon was found; the book's page of what changed
+ * Found: the world's mark `ribbon` (src/game/marks.ts) - where the ribbon was found; the book's page of what changed
  * reads it. Then the fairies' wonder: the fox parts the branches of the bush by the tree; today's find of the world, if
  * it is still to be taken, lies behind them (src/game/daily-find.ts `dailyShift`: the same find of the day, moved there
  * for the day - no find over the day's), else only sparkles. ✕ on the first card puts it off until she comes into the
@@ -33,7 +33,7 @@ import { DRAWING_TREE, treeMushrooms, treeTrunks, treeView } from './drawing-pla
 import { DRAWING_MARK } from './drawing';
 
 /** The world's mark of the game and the places it may name (the mark is where the ribbon was found last). */
-export const FOX_CACHE_MARK = 'fox_cache';
+export const FOX_CACHE_MARK = 'ribbon';
 export const CACHE_PLACES = ['mushrooms', 'hollow'] as const;
 export type CachePlace = typeof CACHE_PLACES[number];
 /** m from the tree: the fox comes as she is this near; farther than AWAY she has walked away - over, the fox home. */

@@ -4755,14 +4755,15 @@ try {
             const d = new Date(), p = (n) => String(n).padStart(2, '0'), today = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
             const m = __game.save.worlds.fairy?.marks ?? {}, v = Number(m.flowerbed?.v), bedOk = Number.isInteger(v) && v >= 1 && v <= 9;
             const drawing = m.drawing?.v === 'found' || m.drawing?.v === 'tree' ? m.drawing.v : null;
-            return { bed: bedOk, bedFresh: bedOk && m.flowerbed.day === today, drawing, drawingFresh: !!drawing && m.drawing.day === today };
+            const fox = m.ribbon?.v === 'mushrooms' || m.ribbon?.v === 'hollow' ? m.ribbon.v : null;
+            return { bed: bedOk, bedFresh: bedOk && m.flowerbed.day === today, drawing, drawingFresh: !!drawing && m.drawing.day === today, fox, foxFresh: !!fox && m.ribbon.day === today };
           });
-          const bed = (fairy.bed ? 1 : 0) + (fairy.drawing ? 1 : 0);
+          const bed = (fairy.bed ? 1 : 0) + (fairy.drawing ? 1 : 0) + (fairy.fox ? 1 : 0);
           const count = (n) => new RegExp(`\\b${n + bed}\\b`);
           // 1. a silhouette and a thing new today: the button glows, then not once the page is seen
           if (!(await openChanges())) fail('the button of the page does not glow with a thing new today');
           const first = await tiles();
-          const want1 = [{ id: 'fairy/flowerbed', state: fairy.bed ? 'got' : 'sil', fresh: fairy.bedFresh, icon: '🌸' }, { id: 'fairy/drawing', state: fairy.drawing ? 'got' : 'sil', fresh: fairy.drawingFresh, icon: fairy.drawing === 'tree' ? '🌳' : '🖼️' }, { id: 'forest/burrow', state: 'sil', fresh: false, icon: '🏮' }, { id: 'forest/owlet_hide', state: 'sil', fresh: false, icon: '🦉' }, { id: 'sweet/sign', state: 'got', fresh: true, icon: '⭐' }, { id: 'sweet/scales', state: 'sil', fresh: false, icon: '⚖️' }, { id: 'sweet/dance', state: 'sil', fresh: false, icon: '🧸' },
+          const want1 = [{ id: 'fairy/flowerbed', state: fairy.bed ? 'got' : 'sil', fresh: fairy.bedFresh, icon: '🌸' }, { id: 'fairy/drawing', state: fairy.drawing ? 'got' : 'sil', fresh: fairy.drawingFresh, icon: fairy.drawing === 'tree' ? '🌳' : '🖼️' }, { id: 'fairy/ribbon', state: fairy.fox ? 'got' : 'sil', fresh: fairy.foxFresh, icon: '🎀' }, { id: 'forest/burrow', state: 'sil', fresh: false, icon: '🏮' }, { id: 'forest/owlet_hide', state: 'sil', fresh: false, icon: '🦉' }, { id: 'sweet/sign', state: 'got', fresh: true, icon: '⭐' }, { id: 'sweet/scales', state: 'sil', fresh: false, icon: '⚖️' }, { id: 'sweet/dance', state: 'sil', fresh: false, icon: '🧸' },
             { id: 'sweet/hide', state: 'sil', fresh: false, icon: '🙈' }];
           if (JSON.stringify(first) !== JSON.stringify(want1)) fail(`the tiles ${JSON.stringify(first)}, not ${JSON.stringify(want1)} (no mark of no row)`);
           if (!count(1).test(await line())) fail(`the line "${await line()}" does not count ${1 + bed} things changed`);
@@ -4892,6 +4893,58 @@ try {
         await until(() => document.getElementById('book').classList.contains('hidden') && !__game.busy, null, 'the book did not close');
         told.push(`the book's tile opened it again: "${line}"`);
         console.log(`the drawing of the fairies: ${told.join('; ')}`);
+      }
+      // ---- The fox's hiding place at the tree of the drawing (PLAY-55; src/worlds/fairy/fox-cache.ts) ----
+      // The fox's chain done and the tree found, she comes near the tree: the fox is there in a puff, asks once, the card
+      // of where to hide the ribbon (measured); hidden in the hollow, a hint «mushrooms» - empty there, her word, the hint
+      // card again; «hollow» - found, the mark «hollow», her word. The wonder: the branches part, and today's find, if it is
+      // still to be taken, lies behind them - walked onto, it is taken, and the day has none more. Walked away: she is home.
+      if (has('fox-cache')) {
+        const fail = (what) => { throw new Error(`the fox's hiding place: ${what}`); };
+        const state = () => g(() => __game.foxCache.state());
+        const until = async (pred, arg, what, seconds = 15) => { if (!(await gameUntil(pred, arg, seconds))) fail(`${what} (in ${seconds} s of game time): ${JSON.stringify(await state())}`); };
+        const press = (sel) => tapOn(sel).catch((e) => fail(`${sel} cannot be pressed: ${why(e)}`));
+        const P = await g(() => __game.foxCache.places());
+        if ((await g(() => __game.save.worlds.fairy.marks?.drawing?.v)) !== 'tree') fail('the tree of the drawing is not found before the block');
+        const dailyBefore = await g(() => __game.collect.daily);
+        // away first (a visit of the tree anew), then before the tree, where the path sees it
+        await g(([x, z]) => __game.teleport(x, z), [P.fox.x - P.dir.x * 18, P.fox.z - P.dir.z * 18]);
+        await gameUntil(() => !__game.busy && !__game.speaking, null, 30);
+        await g(([s, t]) => { __game.teleport(s[0], s[1]); __game.cam.yaw = Math.atan2(-(t[0] - s[0]), -(t[1] - s[1])); }, [[P.fox.x - P.dir.x * 2.5, P.fox.z - P.dir.z * 2.5], [P.fox.x, P.fox.z]]);
+        await until(() => !!document.querySelector('#foxCacheChoice'), null, 'the card of the hiding place did not come by the tree', 20);
+        const asked = await state();
+        if (asked.phase !== 'ask' || Math.hypot(asked.fox.x - P.fox.x, asked.fox.z - P.fox.z) > 0.1) fail(`the fox is not at the tree to ask: ${JSON.stringify(asked)}`);
+        await until(() => __game.line === 'fox_cache_ask' || (window.__starts && Object.keys(window.__starts).some((k) => k.includes('fox_cache_ask'))), null, 'the fox did not ask', 10);
+        await shot('fox-cache-card');
+        await press('#fox_hide_hollow');
+        await until(() => !!document.querySelector('#foxCacheHint'), null, 'the card of the hint did not come');
+        await shot('fox-cache-hint');
+        // a hint where it is not: empty, her word, the hint again; then where it is
+        await press('#fox_hint_mushrooms');
+        await until(() => __game.foxCache.state().tries.length === 1 && !!document.querySelector('#foxCacheHint'), null, 'after «mushrooms» the hint card did not come again', 20);
+        if ((await state()).mark !== null) fail('the ribbon found where it was not hidden');
+        await press('#fox_hint_hollow');
+        await until(() => __game.foxCache.state().mark === 'hollow', null, 'the ribbon in the hollow was not found', 20);
+        if ((await g(() => __game.save.worlds.fairy.marks?.ribbon?.v)) !== 'hollow') fail(`the save keeps ${JSON.stringify(await g(() => __game.save.worlds.fairy.marks?.ribbon ?? null))}, not «hollow»`);
+        await until(() => __game.foxCache.state().phase === 'done' && __game.foxCache.state().parted === 1, null, 'the branches did not part');
+        let wonder = 'no find of the day left: sparkles only';
+        if (dailyBefore) {
+          const st = await state();
+          await until((f) => { const d = __game.collect.daily; return !!d && Math.hypot(d.x - f.x, d.z - f.z) < 0.01; }, P.find, 'today\'s find is not behind the branches');
+          if (!st.find) fail(`the find of the day was not moved: ${JSON.stringify(st)}`);
+          await gameFor(() => false, null, 1).catch(() => {});
+          await shot('fox-cache-wonder');
+          const stash = await g(() => JSON.stringify(__game.save.stash ?? {}));
+          await g(([x, z]) => __game.teleport(x, z), [P.find.x, P.find.z]);
+          await until(() => __game.collect.daily === null, null, 'walked onto the find behind the branches, it was not taken', 8);
+          if ((await g(() => JSON.stringify(__game.save.stash ?? {}))) === stash) fail('the find behind the branches went to no stash');
+          wonder = `today's find (${dailyBefore.kind}) lay behind the branches, taken - the day has none more`;
+        } else await shot('fox-cache-wonder');
+        // walked away: home, her talk there again
+        await g(([x, z]) => __game.teleport(x, z), [P.fox.x - P.dir.x * 20, P.fox.z - P.dir.z * 20]);
+        await until(() => __game.foxCache.state().phase === 'home', null, 'walked away, the fox is not home', 5);
+        const lines = await g(() => Object.keys(window.__starts ?? {}).filter((k) => k.startsWith('fox_cache')));
+        console.log(`the fox's hiding place: asked at the tree; hidden in the hollow; «mushrooms» empty, «hollow» found - the mark «hollow»; ${wonder}; home again; her words started: ${lines.join(', ') || 'none'}`);
       }
       // ---- «А складніше зможеш?» (LEARN-28; src/game/dare.ts, src/ui/dare.ts, src/game/dialogue.ts) ----
       // Addition on level 3 with its fast climb over, the unicorn's game played again and solved cleanly: the unicorn
