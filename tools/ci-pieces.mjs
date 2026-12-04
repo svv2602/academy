@@ -241,6 +241,12 @@ export const WALK_MINUTES = {
  * a job of the probe world must end within its `timeout-minutes` there too (tools/ci-pieces.test.mjs).
  */
 export const SLOWEST_RUNNER = 1.65;
+/**
+ * The share of its limit a job of the probe world (its timeout-minutes in ci.yml and pages.yml) and a part in it
+ * (PART_TIMEOUT_MS) may take at most on the slowest runner (the lead, 2026-12-04): the setup besides, and the runners
+ * differ. A job or a part that does not fit is to be split, not its limit raised.
+ */
+export const WORLDS_SHARE = 0.8;
 /** Where the minutes of the parts come from. */
 export const PART_MEASURED = '2026-12-04, the green runs 47340624183 and 47344074978 of ci.yml: the mean minutes of a part in its job\'s log (from «[worlds] parts:» to its end), its job\'s setup (0.3 min) with it';
 /** The minutes of a part of the probe world played alone (tools/worlds.mjs --only <part>), its setup with it (PART_MEASURED). */

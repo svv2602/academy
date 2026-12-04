@@ -175,8 +175,9 @@ jobs:
     needs: [plan, build]
     if: ${{ needs.plan.outputs.worlds == 'true' }}
     runs-on: ubuntu-latest
-    # a part has the limit of PART_TIMEOUT_MS (30 min, as in the local npm run e2e); a job of two or three parts takes
-    # some 17 minutes and the setup before it (npm ci, the build of the run) some 4: 45 holds two slow parts
+    # a part has the limit of PART_TIMEOUT_MS (40 min, as in the local npm run e2e); a job of two or three parts takes
+    # some 17 minutes and the setup before it (npm ci, the build of the run) some 4; on the slowest runner a job stays
+    # within 80 % of the 45 (tools/ci-pieces.test.mjs)
     timeout-minutes: 45
     strategy:
       fail-fast: false

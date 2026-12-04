@@ -201,10 +201,13 @@ export const PROBE_CHARACTERS = ['friend', 'kit'];
 export const PROBE_ARRIVAL_FACING = Math.atan2(7 - 0, 3 - 6);
 /** The parts of a run, in the order they are played; both workflows list them as the jobs "worlds" (tools/ci-pieces.test.mjs). */
 /**
- * The limit of one part played alone, as each part is played in CI: a job "worlds" of its own in ci.yml and pages.yml,
- * whose `timeout-minutes` is this (tools/ci-pieces.test.mjs). tools/e2e.mjs plays the parts so, one run each.
+ * The limit of one part played alone, as each part is played in CI: in a job "worlds" of ci.yml (`runPart` kills a part
+ * past it) and a job of its own in pages.yml, whose `timeout-minutes` (45) keeps some minutes for the setup besides
+ * (tools/ci-pieces.test.mjs). tools/e2e.mjs plays the parts so, one run each. 40 min since 2026-12-04 (30 before): the
+ * forest's part comes to some 28 min on the slowest runner (PART_MINUTES times SLOWEST_RUNNER of tools/ci-pieces.mjs),
+ * and a part stays within 80 % of its limit there.
  */
-export const PART_TIMEOUT_MS = 30 * 60000;
+export const PART_TIMEOUT_MS = 40 * 60000;
 export const PARTS = ['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget', 'sweet-episodes', 'episodes'];
 /**
  * The worlds whose episodes the parts of episodes play (each world with `episodes` in its debug.more - the unit test
@@ -247,9 +250,9 @@ export const EPISODES_PASSES = [
 /** The share of its limit a pass of episodes may take at most on the slowest runner measured (the rule of the pieces). */
 export const EPISODES_SHARE = 0.6;
 /**
- * The share of the limit of a part (PART_TIMEOUT_MS, its job's timeout-minutes in pages.yml) the passes of a part of
- * episodes may take together on the slowest runner (EPISODES_SLOWEST_S): the job sets up and loads the build besides
- * (some 3 min), and the runners differ (the lead, 2026-12-04). A part that does not fit is to be split, not its limit raised.
+ * The share of the limit of a part (PART_TIMEOUT_MS) the passes of a part of episodes may take together on the slowest
+ * runner (EPISODES_SLOWEST_S): the runners differ (the lead, 2026-12-04; tools/ci-pieces.mjs WORLDS_SHARE, the same share
+ * for every part and job of the probe world). A part that does not fit is to be split, not its limit raised.
  */
 export const EPISODES_PART_SHARE = 0.8;
 /**

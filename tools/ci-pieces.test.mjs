@@ -10,11 +10,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { RUNNERS, MEASURED, PART_MEASURED, PART_MINUTES, SLOWEST_RUNNER, PARTS_KIND, WALK_MINUTES, WORLDS_JOBS, longestFirst, partsOf, partsResult, playParts, readParts, worldsJobParts, DOCS, GH_TIMEOUT_MS, MAX_LISTED, PLAYING_JOBS, RESULTS, SHARED, TRY_ALL, TRY_ALL_MAX, TRY_LIMITS, TRY_TURN, attemptName, lastAttempts, TRY_MAX, changedFiles, outputs, ownerOf, pick, report, rested, rests, tryPlan, tryResult, turnError, verdict, walkJobName, worldsJobName } from './ci-pieces.mjs';
+import { RUNNERS, MEASURED, PART_MEASURED, PART_MINUTES, SLOWEST_RUNNER, WORLDS_SHARE, PARTS_KIND, WALK_MINUTES, WORLDS_JOBS, longestFirst, partsOf, partsResult, playParts, readParts, worldsJobParts, DOCS, GH_TIMEOUT_MS, MAX_LISTED, PLAYING_JOBS, RESULTS, SHARED, TRY_ALL, TRY_ALL_MAX, TRY_LIMITS, TRY_TURN, attemptName, lastAttempts, TRY_MAX, changedFiles, outputs, ownerOf, pick, report, rested, rests, tryPlan, tryResult, turnError, verdict, walkJobName, worldsJobName } from './ci-pieces.mjs';
 import { GROUPS, PIECES } from './e2e-saves.mjs';
 import { PACK_IDS } from './world-files.mjs';
 import { SIZES, WORLDS, worldFiles } from './world-pieces.mjs';
-import { BUDGET_WORLDS, PART_TIMEOUT_MS, PARTS, PUBLISH_PARTS, publishedWithoutPart } from './worlds.mjs';
+import { BUDGET_WORLDS, EPISODES_PART_SHARE, PART_TIMEOUT_MS, PARTS, PUBLISH_PARTS, publishedWithoutPart } from './worlds.mjs';
 import { PASS_TIMEOUT_MS as FOREST_PASS_MS } from './forest-pass.mjs';
 import { PASS_TIMEOUT_MS as SEA_PASS_MS } from './sea-pass.mjs';
 import { PASS_TIMEOUT_MS as SWEET_PASS_MS } from './sweet-grey.mjs';
@@ -910,8 +910,10 @@ describe('.github/workflows/pages.yml: before a publication everything is played
     expect(minutes * 60000).toBeGreaterThanOrEqual(Math.max(FOREST_PASS_MS, SEA_PASS_MS, SWEET_PASS_MS, SKY_PASS_MS) + 4 * 60000);
   });
 
-  it('pages.yml: a part of tools/worlds.mjs has the same limit here as in the local npm run e2e (PART_TIMEOUT_MS: tools/e2e.mjs plays each part alone with it)', () => {
-    expect(Number(key(workflow('pages.yml').jobs.worlds, 'timeout-minutes')) * 60000).toBe(PART_TIMEOUT_MS);
+  it('pages.yml: a part of tools/worlds.mjs has the limit of a job of ci.yml, the limit of a part (PART_TIMEOUT_MS, as tools/e2e.mjs plays it alone) and 4 minutes of setup within it', () => {
+    const pages = Number(key(workflow('pages.yml').jobs.worlds, 'timeout-minutes'));
+    expect(pages).toBe(Number(key(workflow('ci.yml').jobs.worlds, 'timeout-minutes')));
+    expect(pages * 60000).toBeGreaterThanOrEqual(PART_TIMEOUT_MS + 4 * 60000);
   });
 
   it('ci.yml: each part keeps that limit of its own (PART_TIMEOUT_MS, `runPart`), and the job holds more than one part at it', () => {
@@ -1512,14 +1514,17 @@ describe('tools/ci-pieces.mjs: the jobs fit the runners, the longest start first
   });
 
   // a part of all the worlds' episodes came to some 29 min on the slowest runner, at the 30 of a job of pages.yml, and the
-  // next episode would have passed them - a publication killed by its own guard (found 2026-12-04, before it happened)
-  it('on the slowest runner every job of the probe world ends within its timeout-minutes: ci.yml a job of WORLDS_JOBS, pages.yml a part a job', () => {
+  // next episode would have passed them - a publication killed by its own guard (found 2026-12-04, before it happened);
+  // the forest's part to some 28 (the lead: the jobs of pages.yml get the 45 of ci.yml, every one within 80 % of it)
+  it('on the slowest runner every job of the probe world ends within 80 % of its timeout-minutes: ci.yml a job of WORLDS_JOBS, pages.yml a part a job; each part within 80 % of its own limit', () => {
     expect(SLOWEST_RUNNER).toBeGreaterThanOrEqual(1.6);
+    expect(WORLDS_SHARE).toBe(0.8);
+    expect(EPISODES_PART_SHARE).toBe(WORLDS_SHARE);         // the passes of a part of episodes (tools/worlds.test.mjs)
     const ci = Number(key(workflow('ci.yml').jobs.worlds, 'timeout-minutes')), pages = Number(key(workflow('pages.yml').jobs.worlds, 'timeout-minutes'));
-    for (const job of WORLDS_JOBS) expect(job.reduce((a, p) => a + PART_MINUTES[p], 0) * SLOWEST_RUNNER, `ci.yml: ${worldsJobParts(job)}`).toBeLessThanOrEqual(ci);
-    for (const p of PUBLISH_PARTS) expect(PART_MINUTES[p] * SLOWEST_RUNNER, `pages.yml: ${p}`).toBeLessThanOrEqual(pages);
+    for (const job of WORLDS_JOBS) expect(job.reduce((a, p) => a + PART_MINUTES[p], 0) * SLOWEST_RUNNER, `ci.yml: ${worldsJobParts(job)}`).toBeLessThanOrEqual(ci * WORLDS_SHARE);
+    for (const p of PUBLISH_PARTS) expect(PART_MINUTES[p] * SLOWEST_RUNNER, `pages.yml: ${p}`).toBeLessThanOrEqual(pages * WORLDS_SHARE);
     // and each part within the limit of a part, which ci.yml keeps for every part of a job (`runPart`)
-    for (const p of PARTS) expect(PART_MINUTES[p] * SLOWEST_RUNNER * 60000, p).toBeLessThanOrEqual(PART_TIMEOUT_MS);
+    for (const p of PARTS) expect(PART_MINUTES[p] * SLOWEST_RUNNER * 60000, p).toBeLessThanOrEqual(PART_TIMEOUT_MS * WORLDS_SHARE);
   });
 
   it('the minutes are of real jobs: no line of a size or a piece that is not played', () => {
