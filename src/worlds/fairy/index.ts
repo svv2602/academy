@@ -448,8 +448,9 @@ function shopBadge(): THREE.Sprite {
 }
 
 /** m: the middle of the arc of "sort" in front of the deer (her chain's step and the debug show). At 2.5 the deer stood
- *  on the edge of the task's own place (CI 2026-12-04, tools/world-pass.mjs insideProblems); ./sort-place.test.ts. */
-const SORT_ARC = 3.2;
+ *  on the edge of the task's own place, at 3.2 her head still reached it (2026-12-04, tools/world-pass.mjs
+ *  insideProblems); ./sort-place.test.ts. */
+const SORT_ARC = 3.6;
 /** m before a character where the middle between the two glades of "compare" lies. */
 const GLADES_AT = 3.6;
 /** m from a character to the near bank of the stream of its stones (PLAY-01). */
