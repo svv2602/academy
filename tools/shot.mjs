@@ -8461,6 +8461,27 @@ try {
       }
       if (has('start-again')) {
         await calm(); await shot('40-start-again');
+        // The start screen of a returning player in the other language too (2026-12-04: no walkthrough measured it in
+        // Russian, the longer title): its own language button redraws the panel in place; then back, as it was.
+        {
+          const fail = (what) => { throw new Error(`start screen in the other language: ${what}`); };
+          const was = await g(() => localStorage.getItem('amw-lang') ?? 'uk'), other = was === 'uk' ? 'ru' : 'uk';
+          const title = () => g(() => document.querySelector('#title')?.textContent ?? '');
+          const t0 = await title();
+          for (const [l, n] of [[other, `40-start-again-${other}`], [was, null]]) {
+            await tapOn(`#langs button[data-lang="${l}"]`).catch((e) => fail(`the button "${l}" cannot be pressed: ${why(e)}`));
+            if ((await g(() => localStorage.getItem('amw-lang') ?? 'uk')) !== l) fail(`the button "${l}" did not set the language`);
+            if (!(await g((x) => document.querySelector(`#langs button[data-lang="${x}"]`).classList.contains('sel'), l))) fail(`the button "${l}" is not marked chosen`);
+            await g(() => document.fonts.ready.then(() => true));
+            await calm();
+            if (n) {
+              if ((await title()) === t0) fail(`the title stayed "${t0}" in "${l}"`);
+              await shot(n);
+            }
+          }
+          if ((await title()) !== t0) fail(`the title is "${await title()}" back in "${was}", not "${t0}"`);
+          console.log(`start screen: measured in "${other}" too ("${await g(() => document.querySelector('#title')?.textContent)}" -> back to "${t0}")`);
+        }
         // "Start again" really starts again: after the reload the save is the one of a new player. The game saves itself
         // on the way out (pagehide), and that once wrote the whole progress straight back.
         {
