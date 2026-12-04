@@ -160,9 +160,15 @@ export function report(plan, changed = {}) {
 }
 
 /** What the job "plan" hands to the other jobs: the matrix of the walkthroughs, their list for --combine --jobs, the two switches. */
-export function outputs(plan, changed = {}) {
+export function outputs(plan, changed = {}, worlds = WORLDS) {
+  // every walkthrough of the whole run is planned (every size, every piece): the checks over all sizes then ask for the
+  // whole world in each size, the failure screens, the silence and the models; a narrowed plan (a block of the scenario,
+  // the files of one world) has them skipped by the plan and said so (tools/e2e.mjs --combine, PLAN_WHOLE)
+  const all = Object.values(worlds).flatMap((w) => w.walk);
+  const whole = plan.walk.length > 0 && all.every((j) => plan.walk.some((x) => x.size === j.size && x.group === j.group));
   return {
     walk: plan.walk.length ? 'true' : 'false',
+    whole: whole ? 'true' : 'false',
     worlds: plan.worlds ? 'true' : 'false',
     jobs: plan.walk.map((j) => `${j.size}:${j.group}`).join(','),
     matrix: JSON.stringify({ include: plan.walk }),
@@ -593,11 +599,11 @@ function main(argv, env) {
       else plan = { ...plan, reason: `a push to ${GATE}, and no run of this commit to rest on - ${rest.why}` };
     }
     const out = outputs(plan, changed);
-    console.log(`[ci] plan\n${out.report}\n[ci] outputs: walk=${out.walk} worlds=${out.worlds}\n[ci] jobs=${out.jobs}\n[ci] matrix=${out.matrix}`);
+    console.log(`[ci] plan\n${out.report}\n[ci] outputs: walk=${out.walk} worlds=${out.worlds} whole=${out.whole}\n[ci] jobs=${out.jobs}\n[ci] matrix=${out.matrix}`);
     if (cmd === 'plan' && env.GITHUB_OUTPUT) {
       // The report holds file names: a delimiter nobody can guess keeps a name from ending the value early.
       const mark = `end_${randomUUID()}`;
-      appendFileSync(env.GITHUB_OUTPUT, `walk=${out.walk}\nworlds=${out.worlds}\njobs=${out.jobs}\nmatrix=${out.matrix}\nreport<<${mark}\n${out.report}\n${mark}\n`);
+      appendFileSync(env.GITHUB_OUTPUT, `walk=${out.walk}\nwhole=${out.whole}\nworlds=${out.worlds}\njobs=${out.jobs}\nmatrix=${out.matrix}\nreport<<${mark}\n${out.report}\n${mark}\n`);
     }
     return 0;
   }

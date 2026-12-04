@@ -527,7 +527,13 @@ function checkSilent() {
 
 // --combine: the walkthroughs were played elsewhere, each left its summary. All of them must be there, of the commit
 // of these sources (results of an older run must not stand in for this one) and passed - or nothing else is believed.
-// With --only or --jobs each size must still be played whole, and one walkthrough must have played the failure screens.
+// With --only or --jobs each size must still be played whole, and one walkthrough must have played the failure screens -
+// unless the plan of the run says it did not plan the whole run (PLAN_WHOLE=false, the output "whole" of the step plan of
+// tools/ci-pieces.mjs: a block of the scenario, the files of one world): then the walkthroughs it planned must be there,
+// of this commit and passed, and what needs every size and piece is skipped by the plan, said in a line (2026-12-04: a
+// change of one block played its four pieces green, and "check" failed on the whole world it never planned).
+const narrowed = () => opts.combine && process.env.PLAN_WHOLE === 'false';
+const NARROWED = 'skipped by the plan: it planned only some of the walkthroughs (PLAN_WHOLE=false)';
 function checkPlayed() {
   const commit = sourceCommit(), bad = [];
   for (const job of jobs) {
@@ -542,12 +548,13 @@ function checkPlayed() {
     // The failure screens are played in one job only (FAILURE_MODE): its run must have played them, and passed.
     else if (playsFailures(job) && s.failureScreens !== 'ok') bad.push(`${name}: the failure screens were ${s.failureScreens ? `${s.failureScreens} in` : 'not played by'} its run`);
   }
-  for (const mode of opts.modes) {
+  for (const mode of narrowed() ? [] : opts.modes) {
     if (!wholeWorld(mode)) bad.push(`${mode}: the walkthroughs listed do not play the whole world (it, or every piece of it: ${PIECES.join(', ')}); listed: ${jobs.filter((j) => j.mode === mode).map((j) => j.group || 'the whole world').join(', ') || 'none'}`);
   }
-  if (!jobs.some(playsFailures)) bad.push(`no walkthrough listed plays the failure screens: ${FAILURE_MODE} (the whole world) or ${FAILURE_MODE}:${FAILURE_GROUP} is needed`);
+  if (!narrowed() && !jobs.some(playsFailures)) bad.push(`no walkthrough listed plays the failure screens: ${FAILURE_MODE} (the whole world) or ${FAILURE_MODE}:${FAILURE_GROUP} is needed`);
   if (bad.length) throw new Error(`${bad.length} of ${jobs.length} walkthroughs did not pass:\n  ${bad.join('\n  ')}`);
-  return `${jobs.map(jobLabel).join(', ')}: passed on ${commit}`;
+  const skipped = narrowed() ? `; the whole world of each size and the failure screens ${NARROWED}` : '';
+  return `${jobs.map(jobLabel).join(', ')}: passed on ${commit}${skipped}`;
 }
 
 // The model files the page requested in the walkthroughs must be exactly tools/models-used.json. The same list is
@@ -624,10 +631,12 @@ let ready = !opts.combine;
 if (opts.combine) {
   const played = await step('walkthroughs', checkPlayed);
   if (!played) skip('silent walkthrough', 'a walkthrough did not pass');
+  else if (narrowed()) skip('silent walkthrough', NARROWED);
   else if (process.env.E2E_MUTE) skip('silent walkthrough', 'E2E_MUTE is set: the voice of every size was chosen by hand');
   else await step('silent walkthrough', checkSilent);
   await step('start watchdog', watchdogCount);
   if (!played) skip('models used', 'a walkthrough did not pass: its list of requests may be incomplete');
+  else if (narrowed()) skip('models used', `${NARROWED} - the requests of some pieces are not all the game's`);
   else await step('models used', checkModels);
 } else if (!opts.skipBuild) ready = await step('build', build);
 else if (!existsSync(join(root, 'dist/index.html'))) ready = await step('build', () => { throw new Error('--skip-build, but dist/index.html is missing: run without --skip-build first'); });

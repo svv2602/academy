@@ -42,6 +42,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       walk: ${{ steps.pick.outputs.walk }}         # 'true': the walkthroughs of "matrix" are played
+      whole: ${{ steps.pick.outputs.whole }}       # 'true': every walkthrough of the whole run is among them (else --combine skips what needs all)
       worlds: ${{ steps.pick.outputs.worlds }}     # 'true': the probe world is played
       matrix: ${{ steps.pick.outputs.matrix }}     # {"include":[{"size":…,"group":…},…]}
       jobs: ${{ steps.pick.outputs.jobs }}         # the same walkthroughs for --combine --jobs
@@ -281,4 +282,5 @@ jobs:
         if: ${{ !cancelled() && needs.plan.outputs.walk == 'true' }}
         env:
           PLAN_JOBS: ${{ needs.plan.outputs.jobs }}
+          PLAN_WHOLE: ${{ needs.plan.outputs.whole }}
         run: node tools/e2e.mjs --combine e2e-results --jobs "$PLAN_JOBS"

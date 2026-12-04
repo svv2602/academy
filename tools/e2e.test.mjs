@@ -37,10 +37,14 @@ function results(change = {}) {
   for (const [name, content] of Object.entries(files)) if (content !== null) writeFileSync(join(dir, name), JSON.stringify(content));
   return dir;
 }
-function combine(dir, ...extra) {
+function combine(dir, ...extra) { return combineWith({}, dir, ...extra); }
+/** combine() with `more` in its environment (PLAN_WHOLE of the step plan of CI). */
+function combineWith(more, dir, ...extra) {
   const env = { ...process.env };
   delete env.E2E_MUTE;
   delete env.E2E_NET;
+  delete env.PLAN_WHOLE;
+  Object.assign(env, more);
   const r = spawnSync(process.execPath, [join(root, 'tools/e2e.mjs'), '--combine', dir, ...extra], { cwd: root, encoding: 'utf8', env, timeout: 30000 });
   return { code: r.status, out: `${r.stdout}${r.stderr}` };
 }
@@ -205,6 +209,39 @@ describe('tools/e2e.mjs --combine with groups: the world played in pieces', () =
     const some = combine(pieces(), '--only', 'world1,world2');
     expect(some.code, some.out).toBe(1);
     expect(some.out).toContain('desktop: the walkthroughs listed do not play the whole world');
+  });
+
+  // 2026-12-04: a change of one block of the scenario planned the piece finale in four sizes; all four green, and "check"
+  // failed on the whole world and the failure screens it never planned. The plan says so itself (PLAN_WHOLE=false).
+  it('a narrowed plan (PLAN_WHOLE=false): its walkthroughs passed - green, what needs every piece skipped by the plan, in words', () => {
+    const finale = SIZES.map((m) => `${m}:finale`).join(',');
+    const r = combineWith({ PLAN_WHOLE: 'false' }, pieces(), '--jobs', finale);
+    expect(r.code, r.out).toBe(0);
+    expect(r.out).toMatch(/walkthroughs +ok .*the whole world of each size and the failure screens skipped by the plan/);
+    expect(r.out).toMatch(/silent walkthrough +skipped .*skipped by the plan/);
+    expect(r.out).toMatch(/models used +skipped .*skipped by the plan/);
+  });
+
+  it('a narrowed plan still fails on its own walkthroughs: one missing, of another commit, failed', () => {
+    const finale = SIZES.map((m) => `${m}:finale`).join(',');
+    const missing = combineWith({ PLAN_WHOLE: 'false' }, pieces({ 'summary-desktop-finale.json': null }), '--jobs', finale);
+    expect(missing.code, missing.out).toBe(1);
+    expect(missing.out).toContain('desktop finale: no summary of its walkthrough');
+    const old = combineWith({ PLAN_WHOLE: 'false' }, pieces({ 'summary-mobile-finale.json': { mode: 'mobile', group: 'finale', commit: '0'.repeat(40), walkthrough: 'ok', note: '', passed: true } }), '--jobs', finale);
+    expect(old.code, old.out).toBe(1);
+    expect(old.out).toContain('mobile finale: played on commit');
+    const red = combineWith({ PLAN_WHOLE: 'false' }, pieces({ 'summary-mobile-finale.json': { mode: 'mobile', group: 'finale', commit, walkthrough: 'failed', note: 'x', passed: false } }), '--jobs', finale);
+    expect(red.code, red.out).toBe(1);
+  });
+
+  it('the whole plan (PLAN_WHOLE=true or not said) without a size played whole still fails', () => {
+    const finale = SIZES.map((m) => `${m}:finale`).join(',');
+    for (const more of [{ PLAN_WHOLE: 'true' }, {}]) {
+      const r = combineWith(more, pieces(), '--jobs', finale);
+      expect(r.code, JSON.stringify(more)).toBe(1);
+      expect(r.out).toContain('the walkthroughs listed do not play the whole world');
+      expect(r.out).toContain('no walkthrough listed plays the failure screens');
+    }
   });
 
   it('fails when a summary is of another group', () => {

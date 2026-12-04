@@ -302,6 +302,14 @@ describe('tools/ci-pieces.mjs outputs and report: what the job "plan" hands on',
     expect(out.jobs).not.toMatch(/\s/);
   });
 
+  it('whole: every walkthrough of the whole run planned; a block of the scenario or no walkthrough - not whole (tools/e2e.mjs --combine, PLAN_WHOLE)', () => {
+    expect(outputs(pick(['src/main.ts'])).whole).toBe('true');
+    const block = outputs(pick(['tools/shot.mjs'], WORLDS, { names: ['start-again'] }));
+    expect(block).toMatchObject({ walk: 'true', whole: 'false' });
+    expect(block.jobs.split(',').every((j) => j.endsWith(':finale'))).toBe(true);
+    expect(outputs(pick(['docs/a.md'])).whole).toBe('false');
+  });
+
   it('documents only: both switches off, no walkthrough listed', () => {
     const out = outputs(pick(['docs/a.md']));
     expect(out).toMatchObject({ walk: 'false', worlds: 'false', jobs: '' });
@@ -475,8 +483,8 @@ describe('tools/ci-pieces.mjs from the command line', () => {
     const r = cli(['plan'], { CI_EVENT: 'workflow_dispatch', CI_REF: 'refs/heads/dev', GITHUB_OUTPUT: file });
     expect(r.code, r.out).toBe(0);
     const out = readOutputs(file);
-    expect(Object.keys(out).sort()).toEqual(['jobs', 'matrix', 'report', 'walk', 'worlds']);
-    expect(out).toMatchObject({ walk: 'true', worlds: 'true' });
+    expect(Object.keys(out).sort()).toEqual(['jobs', 'matrix', 'report', 'walk', 'whole', 'worlds']);
+    expect(out).toMatchObject({ walk: 'true', worlds: 'true', whole: 'true' });
     expect(JSON.parse(out.matrix)).toEqual({ include: ALL_WALKS });
     expect(out.jobs.split(',')).toHaveLength(36);
     expect(out.report).toContain('the changed files are not known: the run was started by hand');
@@ -726,6 +734,9 @@ describe('.github/workflows/ci.yml: the jobs follow the plan, "check" compares t
     const step = check.slice(check.indexOf('- name: Checks over all sizes'));
     expect(step).toContain("        if: ${{ !cancelled() && needs.plan.outputs.walk == 'true' }}\n");
     expect(step).toContain('          PLAN_JOBS: ${{ needs.plan.outputs.jobs }}\n');
+    // and whether the plan is the whole run: a narrowed one has what needs every size and piece skipped (tools/e2e.mjs)
+    expect(step).toContain('          PLAN_WHOLE: ${{ needs.plan.outputs.whole }}\n');
+    expect(ci.text ?? JSON.stringify(ci)).toContain('whole: ${{ steps.pick.outputs.whole }}');
     expect(step).toContain('        run: node tools/e2e.mjs --combine e2e-results --jobs "$PLAN_JOBS"\n');
     expect(step).not.toContain('continue-on-error');
     expect(check).not.toContain('--only');
