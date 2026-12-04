@@ -10,6 +10,9 @@
  * A free play: no skill, no stars, nothing wrong. ✕ puts the question off until she comes into the world again. The
  * choice is the world's mark `sign` (src/game/marks.ts): the book's page of what changed in the worlds reads it.
  *
+ * A little change for the next visits (PLAY-62, the Sweet Land's part): the world built with a sign picked before has a
+ * pot with a flower by the door, the flower in the sign's colour - part of the sign's own mesh, no draw call of its own.
+ *
  * The card's place is shared: the cat's card of two goals after the final (src/game/explore-lead.ts) waits while the
  * sign's question is due and she is near Imbir (`holdCards`) - the sign first -, and neither covers another card (a
  * trade: «Обмін»).
@@ -23,10 +26,12 @@ import { dayKey } from '../../game/playtime';
 import type { Spot } from '../../game/player';
 import { calmScreen } from '../../game/say-later';
 import type { WorldScope } from '../../game/scope';
+import { facets } from '../../core/style';
 import { SHAPES } from '../../game/worldtasks/house';
 import { actionShown, actionsNow, cardsBusy, chooseOne, holdCards, withdrawCard } from '../../ui/choice-card';
 import { t, type SpokenKey } from '../../ui/strings';
 import { HOUSE, HOUSE_FACADE, ZONES } from './layout';
+import { colliders } from './terrain';
 
 /** The signs she may pick, in the order of the card. */
 export const SIGNS = ['star', 'heart'] as const;
@@ -51,6 +56,21 @@ export const SIGN_SIZE = 0.95;
  * buttons (the room's, 2.2 m round HOUSE_DOOR, and the ruby's), whose button would else be the one shown.
  */
 export const CHANGE_AT = { x: HOUSE_FACADE.x + 1.5, z: HOUSE.z + 3.2, r: 1.0 };
+/**
+ * The pot with a flower (PLAY-62): before the front, past the door's edge at the child's right (the front runs from her
+ * left at +z to her right at -z; the door's arch to 1.5 m, the wall to 1.7 m) - away from the button «Вивіска» at the
+ * window's side. `r`: its obstacle, so that she walks round it.
+ */
+export const POT_AT = { x: HOUSE_FACADE.x + 0.45, z: HOUSE.z - 2.0, r: 0.35 };
+/** The flower's colours by the sign: its petals and its middle. */
+export const POT_FLOWER: Record<SignKind, { petals: string; middle: string }> = {
+  star: { petals: '#ffd23f', middle: '#f08a24' },
+  heart: { petals: '#e8364f', middle: '#ffe680' },
+};
+/** The pot's size against its drawing below: a metre tall with its flower, seen from the street (pictures of 2026-12-04). */
+const POT_K = 1.3;
+/** The sign's turn about y: its face toward +x, the front of the house, the caramel path. */
+const SIGN_TURN = Math.PI / 2;
 
 /** Whether the question is due: Imbir's chain done (`steps` - its length), no sign picked yet. */
 export const signDue = (ws: Pick<WorldState, 'quests' | 'marks'>, steps: number): boolean =>
@@ -79,25 +99,59 @@ function outline(kind: SignKind, grow = 0): THREE.Shape {
   return s;
 }
 
-/** One mesh: the gingerbread shape, its icing round the edge behind it; coloured by vertex (one draw call). */
-function signGeometry(kind: SignKind): THREE.BufferGeometry {
-  const paint = (geo: THREE.BufferGeometry, color: string) => {
-    const g = geo.index ? geo.toNonIndexed() : geo, c = new THREE.Color(color), n = g.getAttribute('position').count;
-    g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n * 3 }, (_, i) => [c.r, c.g, c.b][i % 3]), 3));
-    g.deleteAttribute('uv');
-    return g;
-  };
+/** A part of a mesh coloured by vertex: unindexed, one colour, no uv (its normals kept). */
+function paint(geo: THREE.BufferGeometry, color: string): THREE.BufferGeometry {
+  const g = geo.index ? geo.toNonIndexed() : geo, c = new THREE.Color(color), n = g.getAttribute('position').count;
+  if (g !== geo) geo.dispose();
+  g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n * 3 }, (_, i) => [c.r, c.g, c.b][i % 3]), 3));
+  g.deleteAttribute('uv');
+  return g;
+}
+
+/** The parts as one geometry (positions, normals, colours); the parts are disposed. */
+function merge(parts: readonly THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const out = new THREE.BufferGeometry();
+  for (const a of ['position', 'normal', 'color'] as const) {
+    out.setAttribute(a, new THREE.Float32BufferAttribute(parts.flatMap((g) => [...(g.getAttribute(a).array as Float32Array)]), 3));
+  }
+  for (const g of parts) g.dispose();
+  return out;
+}
+
+/**
+ * The pot with its flower (PLAY-62), its foot at the origin, up +y: the clay pot with its rim and soil, a stem with two
+ * leaves, five petals round the middle, the flower's head turned toward +x (the street before the house) and up.
+ */
+export function potGeometry(kind: SignKind): THREE.BufferGeometry {
+  const f = POT_FLOWER[kind], R = 0.2, H = 0.3, round = facets(2 * R);
+  const head = [
+    paint(new THREE.SphereGeometry(0.055, 10, 8), f.middle),
+    ...Array.from({ length: 5 }, (_, i) => {
+      const a = (i * 2 * Math.PI) / 5;
+      return paint(new THREE.SphereGeometry(0.065, 10, 6).scale(1, 0.4, 1).translate(Math.cos(a) * 0.09, -0.01, Math.sin(a) * 0.09), f.petals);
+    }),
+  ].map((g) => g.rotateZ(-0.6).translate(0, H + 0.38, 0));
+  return merge([
+    paint(new THREE.CylinderGeometry(R, R * 0.75, H, round).translate(0, H / 2, 0), '#c8643c'),
+    paint(new THREE.CylinderGeometry(R + 0.03, R + 0.03, 0.06, round).translate(0, H - 0.03, 0), '#a94f2c'),
+    paint(new THREE.CylinderGeometry(R - 0.02, R - 0.02, 0.02, round).translate(0, H + 0.005, 0), '#5a3a22'),
+    paint(new THREE.CylinderGeometry(0.018, 0.018, 0.36, 6).translate(0, H + 0.18, 0), '#4f9a3a'),
+    ...[1, -1].map((s) => paint(new THREE.SphereGeometry(0.08, 10, 6).scale(1, 0.25, 0.45).rotateZ(s * 0.4).translate(s * 0.08, H + 0.15, 0), '#5cb04a')),
+    ...head,
+  ]).scale(POT_K, POT_K, POT_K);
+}
+
+/**
+ * One mesh: the gingerbread shape, its icing round the edge behind it; coloured by vertex (one draw call). `pot` - the
+ * foot of the pot with a flower from the sign's middle, in the world's axes (the mesh turned SIGN_TURN), or none.
+ */
+export function signGeometry(kind: SignKind, pot: { x: number; y: number; z: number } | null = null): THREE.BufferGeometry {
   const icing = paint(new THREE.ExtrudeGeometry(outline(kind, 0.05), { depth: 0.04, bevelEnabled: false, curveSegments: 10 }), '#fffaf2');
   const ginger = paint(new THREE.ExtrudeGeometry(outline(kind), { depth: 0.08, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, 0.01),
     kind === 'star' ? '#f0b43c' : '#e8364f');
-  const pos = [icing, ginger].flatMap((g) => [...(g.getAttribute('position').array as Float32Array)]);
-  const col = [icing, ginger].flatMap((g) => [...(g.getAttribute('color').array as Float32Array)]);
-  icing.dispose(); ginger.dispose();
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  out.computeVertexNormals();
-  return out;
+  const parts = [icing, ginger];
+  if (pot) parts.push(potGeometry(kind).translate(pot.x, pot.y, pot.z).applyMatrix4(new THREE.Matrix4().makeRotationY(-SIGN_TURN)));
+  return merge(parts);
 }
 
 export interface SignHost {
@@ -114,7 +168,8 @@ export interface ImbirSign {
   update(dt: number, canMove: boolean): void;
   /** For the walkthrough (?debug): the episode as a contract of tools/world-pass.mjs (`__game.episodes`). */
   readonly debug: {
-    state(): { due: boolean; open: boolean; sign: SignKind | null; seenDue: boolean; asked: boolean; declined: boolean };
+    /** `pot`: the pot with a flower stands by the door this visit (a sign picked on an earlier one). */
+    state(): { due: boolean; open: boolean; sign: SignKind | null; seenDue: boolean; asked: boolean; declined: boolean; pot: boolean };
     readonly at: { x: number; y: number; z: number };
   };
 }
@@ -123,20 +178,24 @@ export function createSign(host: SignHost, scope: WorldScope): ImbirSign {
   const { g, ws } = host;
   const at = new THREE.Vector3(SIGN_AT.x, g.groundY(SIGN_AT.x, SIGN_AT.z) + SIGN_AT.up, SIGN_AT.z);
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
+  const picked = (): SignKind | null => { const v = markOf(ws, SIGN_MARK)?.v; return SIGNS.includes(v as SignKind) ? v as SignKind : null; };
+  // a sign picked on an earlier visit: the pot with a flower stands by the door this visit (in the sign's mesh, its
+  // flower the colour of the sign shown), and she walks round it
+  const pot = picked() ? { x: POT_AT.x - at.x, y: g.groundY(POT_AT.x, POT_AT.z) - at.y, z: POT_AT.z - at.z } : null;
+  if (pot) colliders.push({ x: POT_AT.x, z: POT_AT.z, r: POT_AT.r });
   let mesh: THREE.Mesh | null = null, shown: SignKind | null = null;
   const show = (kind: SignKind | null) => {
     if (kind === shown) return;
     if (mesh) { g.scene.remove(mesh); mesh.geometry.dispose(); mesh = null; }
     shown = kind;
     if (!kind) return;
-    mesh = new THREE.Mesh(signGeometry(kind), mat);
+    mesh = new THREE.Mesh(signGeometry(kind, pot), mat);
     mesh.name = `imbir-sign-${kind}`;
     mesh.position.copy(at);
-    mesh.rotation.y = Math.PI / 2;           // its face toward +x: the front of the house, the caramel path
+    mesh.rotation.y = SIGN_TURN;             // its face toward +x: the front of the house, the caramel path
     mesh.castShadow = false;
     g.scene.add(mesh);
   };
-  const picked = (): SignKind | null => { const v = markOf(ws, SIGN_MARK)?.v; return SIGNS.includes(v as SignKind) ? v as SignKind : null; };
   show(picked());
   scope.own(() => { show(null); mat.dispose(); holdCards(CARD.id, false); withdrawCard(CARD.id); });
 
@@ -189,7 +248,7 @@ export function createSign(host: SignHost, scope: WorldScope): ImbirSign {
       if ((calm += dt) >= WAIT_S) ask(false);
     },
     debug: {
-      state: () => ({ due: signDue(ws, host.steps), open, sign: picked(), seenDue: remark && !remarked, asked, declined }),
+      state: () => ({ due: signDue(ws, host.steps), open, sign: picked(), seenDue: remark && !remarked, asked, declined, pot: !!pot }),
       at: { x: at.x, y: at.y, z: at.z },
     },
   };
