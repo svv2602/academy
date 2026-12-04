@@ -5,6 +5,7 @@ import { tuning } from '../core/tuning';
 import { Actor } from './actor';
 import type { Game } from './context';
 import { GEAR, MODEL_IDS, createGear, type GearModels, type ModelId } from './gear';
+import { SATCHEL_MESH } from './gear-shapes';
 import { SWIM_NAMES } from './hero';
 import { createPlayer, swimming } from './player';
 import type { Sparks } from './fx';
@@ -198,6 +199,8 @@ function makeParts(): GearModels {
     const object = new THREE.Object3D();
     object.name = id;
     if (id === 'wings_butterfly') for (const n of ['wing_l', 'wing_r']) { const w = new THREE.Object3D(); w.name = n; object.add(w); }
+    // the satchel's one mesh, its find changed on it (PLAY-61, ./gear-shapes.ts)
+    if (id === 'satchel') { const m = new THREE.Mesh(new THREE.BufferGeometry()); m.name = SATCHEL_MESH; object.add(m); }
     parts[id] = { object, bone };
   }
   return parts;
@@ -206,6 +209,24 @@ const sparks = { burst() {} } as unknown as Sparks;
 const heroRig = () => ({ root: new THREE.Group(), model: new THREE.Object3D(), clips: new Map() });
 
 describe('her items in the water (gear.ts)', () => {
+  it('hides the satchel while she swims, shows it again as she leaves; a new find on its flap is a new geometry, no shadow (PLAY-61)', () => {
+    let wet = false;
+    const parts = makeParts(), gear = createGear(heroRig(), parts, [], sparks, () => wet);
+    gear.set('side', 'satchel');
+    const mesh = parts.satchel.object.getObjectByName(SATCHEL_MESH) as THREE.Mesh, before = mesh.geometry;
+    expect(mesh.castShadow).toBe(false);
+    gear.setFind('acorn');
+    expect(gear.find).toBe('acorn');
+    expect(mesh.geometry).not.toBe(before);
+    expect(parts.satchel.object.visible).toBe(true);
+    wet = true; gear.update(1, true);
+    expect(parts.satchel.object.visible).toBe(false);
+    wet = false; gear.update(2, true);
+    expect(parts.satchel.object.visible).toBe(true);
+    gear.set('side', null);
+    expect(parts.satchel.object.visible).toBe(false);
+  });
+
   it('hides the wand and the petals while she swims and shows them again as she leaves the water', () => {
     let wet = false;
     const petals = [new THREE.Object3D(), new THREE.Object3D()];

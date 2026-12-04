@@ -90,6 +90,7 @@ export function worldView(now: () => BuiltWorld): { book: BookInfo; gear: Gear }
       set: (slot, id) => now().gear.set(slot, id), get: (slot) => now().gear.get(slot), tint: (color) => now().gear.tint(color),
       get color() { return now().gear.color; }, get parts() { return now().gear.parts; },
       update: (time, grounded) => now().gear.update(time, grounded),
+      setFind: (kind) => now().gear.setFind(kind), get find() { return now().gear.find; },
     },
   };
 }

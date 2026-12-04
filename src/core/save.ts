@@ -107,6 +107,11 @@ export interface Save {
   owned: string[];                  // the things bought in the shop (PLAY-04): kept for ever, never removed
   /** What the heroine wears, by slot (PLAY-04, PLAY-05): a thing's id of src/game/shop.ts, null = nothing there. */
   gear: Gear;
+  /**
+   * The favourite find on the satchel's flap (PLAY-61, src/game/satchel.ts): a kind of find, null - an empty flap. Added
+   * without a new version: absent until the satchel is given; a stored value that is not a string is read as null.
+   */
+  satchelFind?: string | null;
   /** The colour of her wings (PLAY-05), free like the dress and the hair: the petals take it, the butterfly a tint of it. */
   wingColor: string;
   /**
@@ -291,7 +296,8 @@ export const BREAK_DEFAULT = 20;
 export const HINTS = ['world', 'always', 'asked'] as const;
 export type HintsChoice = (typeof HINTS)[number];
 
-export interface Gear { head: string | null; wand: string | null; wings: string | null; trail: string | null }
+/** `side` - the satchel (PLAY-61), added without a new version: a stored gear without it gets null. */
+export interface Gear { head: string | null; wand: string | null; wings: string | null; trail: string | null; side: string | null }
 
 /**
  * One example with mistakes: `k` the example (`add:8+5`, `sub:13-6`, `missing:3+?=7`), `l` the level it was given on,
@@ -376,7 +382,7 @@ export function defaultSave(): Save {
     stars: 0,
     skills: Object.fromEntries(SKILL_IDS.map((s) => [s, { level: startLevel(s), streak: 0, tasks: 0, first: 0, errors: 0 }])),
     fixed: Object.fromEntries(SKILL_IDS.map((s) => [s, 0])), playMinutes: {}, hard: { n: 0, list: [] },
-    owned: [], gear: { head: null, wand: null, wings: 'wings_petals', trail: null }, wingColor: WING_COLOR, achievements: {},
+    owned: [], gear: { head: null, wand: null, wings: 'wings_petals', trail: null, side: null }, wingColor: WING_COLOR, achievements: {},
     recent: [], pip: { met: false, pieces: [], cap: 'purple' }, notes: [], words: [],
     shares: Object.fromEntries(SUBJECTS.map((k) => [k, 1])) as Record<Subject, Share>, english: true,
     vol: { music: 0.5, sfx: 0.8, voice: 1 },
@@ -636,6 +642,7 @@ function fromStored(s: Stored, d: Save): Save | null {
     recent: (Array.isArray(s.recent) ? (s.recent as unknown[]).filter(isSubject) : []).slice(-RECENT_KEPT),
     pip: pipOf(s.pip), notes: idsOf(s.notes), words: idsOf(s.words), shares: sharesOf(s.shares), english: s.english !== false } as Save;
   // The counters of the achievements, when stored (absent: none yet); a damaged one is mended, not dropped.
+  if (s.satchelFind !== undefined) out.satchelFind = typeof s.satchelFind === 'string' ? s.satchelFind : null;
   if (s.clean !== undefined) out.clean = cleanOf(s.clean);
   if (s.days !== undefined) out.days = daysOf(s.days);
   if (s.train !== undefined) out.train = trainOf(s.train);

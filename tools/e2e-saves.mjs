@@ -104,7 +104,7 @@ export function baseSave() {
     stars: 0,
     skills: Object.fromEntries(SKILL_IDS.map((k) => [k, skill(0, START[k] ?? 1)])),
     fixed: Object.fromEntries(SKILL_IDS.map((k) => [k, 0])), playMinutes: {}, hard: { n: 0, list: [] },
-    owned: [], gear: { head: null, wand: null, wings: 'wings_petals', trail: null }, wingColor: '#d8f6ff', achievements: {},
+    owned: [], gear: { head: null, wand: null, wings: 'wings_petals', trail: null, side: null }, wingColor: '#d8f6ff', achievements: {},
     recent: [], pip: { met: false, pieces: [], cap: 'purple' }, notes: [], words: [],
     shares: { math: 1, logic: 1, en: 1, read: 1 }, english: true,
     vol: { music: 0.5, sfx: 0.8, voice: 1 },
