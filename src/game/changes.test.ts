@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHANGES, changedCount, changesOf, type ChangeRow } from './changes';
+import { CHANGES, changedCount, changesOf, type Change, type ChangeRow } from './changes';
 import type { Save } from '../core/save';
 
 const ORDER = ['fairy', 'forest', 'sea', 'sweet', 'sky'];
@@ -8,18 +8,28 @@ const world = (o: { flags?: Record<string, boolean>; marks?: Record<string, unkn
 const saveOf = (worlds: Record<string, unknown>) => ({ worlds } as unknown as Pick<Save, 'worlds'>);
 
 describe('what changed in the worlds (PLAY-54)', () => {
+  /** A thing changed in the first world on an earlier day: the page is there, the other worlds' rows with it. */
+  const BED = { fairy: world({ marks: { flowerbed: { v: '3', day: '2026-12-01' } } }) };
+  const of = (w: string, tiles: Change[]) => tiles.filter((c) => c.world === w);
+
   it('shows nothing until she has been to a world of the list: then its page has no button', () => {
     expect(changesOf(saveOf({ sea: world() }), TODAY, ORDER)).toEqual([]);
   });
 
-  it('a world she has been to: its things a silhouette each until their marks are kept', () => {
-    const tiles = changesOf(saveOf({ fairy: world(), sweet: world() }), TODAY, ORDER);
+  it('shows nothing while nothing is changed, its silhouettes only (the lead\'s decision of 2026-12-04): then its page has no button', () => {
+    expect(changesOf(saveOf({ fairy: world(), sweet: world(), forest: world(), sky: world() }), TODAY, ORDER)).toEqual([]);
+    // a damaged mark or a flag not set is no change either
+    expect(changesOf(saveOf({ fairy: world({ marks: { flowerbed: { v: '0', day: TODAY } } }), forest: world({ flags: { potion_forest: false } }) }), TODAY, ORDER)).toEqual([]);
+  });
+
+  it('once one thing is changed: the things of the worlds she has been to a silhouette each until their marks are kept', () => {
+    const tiles = changesOf(saveOf({ ...BED, sweet: world() }), TODAY, ORDER);
     expect(tiles).toEqual([
-      { world: 'fairy', key: 'flowerbed', icon: '🌸', caption: 'chg_flowerbed', n: 0, got: false, day: null, fresh: false },
+      { world: 'fairy', key: 'flowerbed', icon: '🌸', caption: 'chg_flowerbed', n: 1, got: true, day: '2026-12-01', fresh: false },
       { world: 'sweet', key: 'sign', icon: '⭐', caption: 'chg_sign_star', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'scales', icon: '⚖️', caption: 'chg_scales', n: 0, got: false, day: null, fresh: false },
     ]);
-    expect(changedCount(tiles)).toBe(0);
+    expect(changedCount(tiles)).toBe(1);
   });
 
   it('a mark kept: its look by its value, new on its day only', () => {
@@ -30,8 +40,8 @@ describe('what changed in the worlds (PLAY-54)', () => {
 
   it('a value not in the list, a damaged mark, a mark of no row: a silhouette, never a raw key', () => {
     for (const sign of [{ v: 'moon', day: TODAY }, { v: '', day: TODAY }, 'star', { v: 'star' }]) {
-      const tiles = changesOf(saveOf({ sweet: world({ marks: { sign, swing: { v: 'up', day: TODAY } } }) }), TODAY, ORDER);
-      expect(tiles.filter((c) => c.key !== 'scales'), JSON.stringify(sign)).toEqual([expect.objectContaining({ key: 'sign', got: false, icon: '⭐' })]);
+      const tiles = changesOf(saveOf({ ...BED, sweet: world({ marks: { sign, swing: { v: 'up', day: TODAY } } }) }), TODAY, ORDER);
+      expect(of('sweet', tiles).filter((c) => c.key !== 'scales'), JSON.stringify(sign)).toEqual([expect.objectContaining({ key: 'sign', got: false, icon: '⭐' })]);
     }
   });
 
@@ -41,17 +51,17 @@ describe('what changed in the worlds (PLAY-54)', () => {
       expect(tile, v).toMatchObject({ icon: '⚖️', caption: 'chg_scales', got: true, n: 1, fresh: true });
     }
     // a damaged one is still none
-    expect(changesOf(saveOf({ sweet: world({ marks: { scales: { v: '', day: TODAY } } }) }), TODAY, ORDER).find((c) => c.key === 'scales')).toMatchObject({ got: false });
+    expect(changesOf(saveOf({ ...BED, sweet: world({ marks: { scales: { v: '', day: TODAY } } }) }), TODAY, ORDER).find((c) => c.key === 'scales')).toMatchObject({ got: false });
   });
 
   it('the flower bed at the gazebo: shown with 1 to 9 flowers, any other number is damaged', () => {
-    const bed = (v: string) => changesOf(saveOf({ fairy: world({ marks: { flowerbed: { v, day: TODAY } } }) }), TODAY, ORDER)[0];
+    const bed = (v: string) => changesOf(saveOf({ fairy: world({ marks: { flowerbed: { v, day: TODAY } } }), sweet: world({ marks: { sign: { v: 'star', day: TODAY } } }) }), TODAY, ORDER)[0];
     for (const v of ['1', '5', '9']) expect(bed(v), v).toMatchObject({ key: 'flowerbed', icon: '🌸', caption: 'chg_flowerbed', got: true, n: 1, fresh: true });
     for (const v of ['0', '10', '4.5', 'many', '']) expect(bed(v), v).toMatchObject({ key: 'flowerbed', got: false });
   });
 
   it('the letters of the sky: one tile counting the islands they were delivered to', () => {
-    expect(changesOf(saveOf({ sky: world() }), TODAY, ORDER)).toEqual([{ world: 'sky', key: 'letter_', icon: '✉️', caption: 'chg_letter_delivered', n: 0, got: false, day: null, fresh: false }]);
+    expect(of('sky', changesOf(saveOf({ ...BED, sky: world() }), TODAY, ORDER))).toEqual([{ world: 'sky', key: 'letter_', icon: '✉️', caption: 'chg_letter_delivered', n: 0, got: false, day: null, fresh: false }]);
     const marks = { letter_mills: { v: 'delivered', day: '2026-12-02' }, letter_pier: { v: 'delivered', day: TODAY } };
     expect(changesOf(saveOf({ sky: world({ marks }) }), TODAY, ORDER)[0]).toMatchObject({ n: 2, got: true, day: TODAY, fresh: true });
   });
@@ -62,7 +72,7 @@ describe('what changed in the worlds (PLAY-54)', () => {
     // its mark, once kept, is what counts; the place not taken and no mark - a silhouette
     const lit = changesOf(saveOf({ forest: world({ flags: { potion_forest: true }, marks: { burrow: { v: 'lit', day: TODAY } } }) }), TODAY, ORDER);
     expect(lit[0]).toMatchObject({ got: true, day: TODAY, fresh: true });
-    expect(changesOf(saveOf({ forest: world({ flags: { potion_forest: false } }) }), TODAY, ORDER)[0]).toMatchObject({ got: false, day: null });
+    expect(of('forest', changesOf(saveOf({ ...BED, forest: world({ flags: { potion_forest: false } }) }), TODAY, ORDER))[0]).toMatchObject({ got: false, day: null });
   });
 
   it('orders the tiles by the worlds of the shelf, inside a world by the list', () => {
@@ -71,13 +81,13 @@ describe('what changed in the worlds (PLAY-54)', () => {
       { world: 'forest', key: 'c', looks: { x: { icon: 'C', caption: 'chg_count' } } },
       { world: 'sweet', key: 'a', looks: { x: { icon: 'A', caption: 'chg_count' } } },
     ];
-    const tiles = changesOf(saveOf({ sweet: world(), forest: world() }), TODAY, ORDER, list);
+    const tiles = changesOf(saveOf({ sweet: world({ marks: { a: { v: 'x', day: TODAY } } }), forest: world() }), TODAY, ORDER, list);
     expect(tiles.map((c) => c.icon)).toEqual(['C', 'B', 'A']);
   });
 
   it('a prefix row: one tile counting its marks, the latest one\'s look and day', () => {
     const list: ChangeRow[] = [{ world: 'sky', key: 'letter_', prefix: true, looks: { given: { icon: '✉️', caption: 'chg_count' } } }];
-    expect(changesOf(saveOf({ sky: world() }), TODAY, ORDER, list)[0]).toMatchObject({ n: 0, got: false, icon: '✉️' });
+    expect(changesOf(saveOf({ sky: world() }), TODAY, ORDER, list)).toEqual([]);
     const marks = { letter_mill: { v: 'given', day: '2026-12-01' }, letter_tower: { v: 'given', day: '2026-12-02' }, letter_x: { v: 'lost', day: TODAY }, letter_: { v: 'given', day: TODAY } };
     const tiles = changesOf(saveOf({ sky: world({ marks }) }), TODAY, ORDER, list);
     expect(tiles[0]).toMatchObject({ n: 2, got: true, day: '2026-12-02', fresh: false });

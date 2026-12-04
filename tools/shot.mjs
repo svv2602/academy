@@ -4703,6 +4703,7 @@ try {
         const until = async (pred, arg, what, seconds = 8) => { if (!(await gameUntil(pred, arg, seconds))) fail(`${what} (in ${seconds} s of game time)`); };
         const told = [];
         const was = await g(() => JSON.stringify({ sweet: __game.save.worlds.sweet ?? null, forest: __game.save.worlds.forest ?? null }));
+        const fairyMarks = await g(() => (__game.save.worlds.fairy.marks ? JSON.stringify(__game.save.worlds.fairy.marks) : null));
         const lang = await g(() => localStorage.getItem('amw-lang') ?? 'uk'), other = lang === 'uk' ? 'ru' : 'uk';
         const setLang = (l) => g((x) => document.querySelector(`#langs button[data-lang="${x}"]`).click(), l);
         const tiles = () => g(() => [...document.querySelectorAll('#changes .chg')].map((e) => ({ id: e.dataset.change, state: e.dataset.state, fresh: e.dataset.fresh === '1', icon: e.querySelector('.ic').textContent })));
@@ -4723,6 +4724,20 @@ try {
         };
         try {
           await gameUntil(() => !__game.busy && !__game.speaking, null, 30);
+          // 0. the worlds of the list been to, nothing changed in them (the first world's bed taken away for it): their
+          // silhouettes only - no button of the page, the book as it was (the lead's decision of 2026-12-04)
+          await g(() => {
+            const part = () => ({ quests: {}, final: false, starsTaken: [], flags: {}, pos: null });
+            __game.save.worlds.sweet = part(); __game.save.worlds.forest = part();
+            delete __game.save.worlds.fairy.marks?.flowerbed;
+          });
+          await tap('#btnBook');
+          await until(() => !document.getElementById('book').classList.contains('hidden') && document.getElementById('bookShelf').dataset.page === 'shelf', null, 'the book did not open on the shelf');
+          const pages0 = await g(() => document.querySelectorAll('#shelfPages button').length);
+          if (pages0 !== 0) fail(`with silhouettes only the shelf has ${pages0} buttons of its pages, not none`);
+          await close();
+          await g((m) => { if (m) __game.save.worlds.fairy.marks = JSON.parse(m); }, fairyMarks);
+          told.push('silhouettes only: no button of the page');
           await g(() => {
             const d = new Date(), p = (n) => String(n).padStart(2, '0'), today = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
             const part = () => ({ quests: {}, final: false, starsTaken: [], flags: {}, pos: null });
@@ -4768,7 +4783,11 @@ try {
         } finally {
           await close().catch(() => {});
           await setLang(lang).catch(() => {});
-          await g((w) => { const o = JSON.parse(w); for (const k of ['sweet', 'forest']) { if (o[k]) __game.save.worlds[k] = o[k]; else delete __game.save.worlds[k]; } __game.persist?.(); }, was).catch(() => {});
+          await g(([w, m]) => {
+            const o = JSON.parse(w); for (const k of ['sweet', 'forest']) { if (o[k]) __game.save.worlds[k] = o[k]; else delete __game.save.worlds[k]; }
+            if (m) __game.save.worlds.fairy.marks = JSON.parse(m); else delete __game.save.worlds.fairy.marks;
+            __game.persist?.();
+          }, [was, fairyMarks]).catch(() => {});
         }
         console.log(`changes: ${told.join('; ')}`);
       }

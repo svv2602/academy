@@ -95,13 +95,16 @@ function tileOf(row: ChangeRow, ws: Partial<WorldState>, today: string): Change 
 
 /**
  * The tiles of the page: a row a world she has been to (`save.worlds[world]` there), by the order of the worlds `order`
- * (the shelf's), inside a world by the list's. Empty - the page has nothing to show and its button is not there.
+ * (the shelf's), inside a world by the list's. Empty - the page has nothing to show and its button is not there: so
+ * until one thing is changed (the lead's decision of 2026-12-04 - a page of silhouettes only means nothing to a child
+ * who has just begun); from then on the silhouettes of the worlds she has been to are shown with it.
  */
 export function changesOf(save: Pick<Save, 'worlds'>, today: string, order: readonly string[], list: readonly ChangeRow[] = CHANGES): Change[] {
   const at = (w: string) => { const i = order.indexOf(w); return i < 0 ? order.length : i; };
-  return list.map((row, i) => ({ row, i })).filter(({ row }) => stored(save, row.world) !== null)
+  const tiles = list.map((row, i) => ({ row, i })).filter(({ row }) => stored(save, row.world) !== null)
     .sort((a, b) => at(a.row.world) - at(b.row.world) || a.i - b.i)
     .map(({ row }) => tileOf(row, stored(save, row.world)!, today));
+  return tiles.some((c) => c.got) ? tiles : [];
 }
 
 /** How many things changed: a prefix row counts each of its marks. */
