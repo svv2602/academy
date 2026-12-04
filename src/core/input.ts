@@ -26,9 +26,37 @@ export function dropHeld() {
 /** ms: a press shorter than this (between its pointerdown and pointerup, by their timeStamp) that never moved is a tap. */
 export const TAP_MS = 450;
 
+/** ms after the lifting of a finger from the world within which a click on anything else is still that tap's. */
+export const STRAY_CLICK_MS = 1000;
+
+/**
+ * Whether a click is the stray one of a tap on the world (PLAY-50; the gate of c0c27e30, CI 47268263001). A tap on the
+ * world opens things on the game's frame after the lifting of the finger - the drawing of the fairies large, a card, a
+ * panel with its buttons -, and on a touch screen the click of that same tap is the browser's own: its gesture is
+ * hit-tested where the finger was when the click comes, a frame later on a slow phone, onto what was just opened. Such a
+ * click - a real one of a pointer (`detail` > 0), its press on the world's canvas, the finger lifted from it a moment
+ * ago, landing on something else - is that tap's, never a tap on the new thing. A click of the keyboard (`detail` 0) or
+ * of a script (not trusted) is never stray.
+ */
+export function strayClick(c: { trusted: boolean; detail: number; pressedOnCanvas: boolean; onCanvas: boolean; sinceUp: number }): boolean {
+  return c.trusted && c.detail > 0 && c.pressedOnCanvas && !c.onCanvas && c.sinceUp < STRAY_CLICK_MS;
+}
+
 export function initInput(canvas: HTMLElement, joy: HTMLElement, knob: HTMLElement, btnJump: HTMLElement, btnAct: HTMLElement) {
   input.touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
   document.body.classList.toggle('touch', input.touch);
+
+  // The click of a tap on the world never reaches what the tap opened (`strayClick`): the press of every pointer is
+  // noted before anything handles it, and a stray click is stopped before anything hears it.
+  let pressedOn: EventTarget | null = null, upAt = -Infinity;
+  document.addEventListener('pointerdown', (e) => { pressedOn = e.target; }, true);
+  document.addEventListener('pointerup', (e) => { if (e.target === canvas || pressedOn === canvas) upAt = e.timeStamp; }, true);
+  document.addEventListener('click', (e) => {
+    const onCanvas = e.target instanceof Node && canvas.contains(e.target);
+    if (strayClick({ trusted: e.isTrusted, detail: e.detail, pressedOnCanvas: pressedOn === canvas, onCanvas, sinceUp: e.timeStamp - upAt })) {
+      e.stopImmediatePropagation(); e.preventDefault();
+    }
+  }, true);
 
   addEventListener('keydown', (e) => {
     if (e.repeat) return;

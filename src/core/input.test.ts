@@ -128,3 +128,36 @@ describe('a short press is a tap by the times of its events, not by when their h
       expect(input.tap).toBeNull();
     });
 });
+
+describe('the click of a tap on the world (PLAY-50: the drawing opened by a tap was closed by its own click)', () => {
+  const base = { trusted: true, detail: 1, pressedOnCanvas: true, onCanvas: false, sinceUp: 120 };
+  it('a real click of a press on the world, landing on what the tap opened a moment ago, is stray: stopped', async () => {
+    const { strayClick } = await import('./input');
+    expect(strayClick(base)).toBe(true);
+  });
+  it('never a click pressed on the thing itself, on the world, of the keyboard or of a script, nor one long after', async () => {
+    const { strayClick, STRAY_CLICK_MS } = await import('./input');
+    expect(strayClick({ ...base, pressedOnCanvas: false })).toBe(false);
+    expect(strayClick({ ...base, onCanvas: true })).toBe(false);
+    expect(strayClick({ ...base, detail: 0 })).toBe(false);
+    expect(strayClick({ ...base, trusted: false })).toBe(false);
+    expect(strayClick({ ...base, sinceUp: STRAY_CLICK_MS })).toBe(false);
+  });
+  it('is put on the whole document before anything else hears a click (the capture phase), for every view the world opens', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const src = readFileSync(join(__dirname, 'input.ts'), 'utf8');
+    expect(src).toMatch(/document\.addEventListener\('pointerdown', [^\n]*, true\)/);
+    expect(src).toMatch(/document\.addEventListener\('click', \(e\) => \{[\s\S]*?strayClick\([\s\S]*?stopImmediatePropagation\(\)[\s\S]*?\}, true\)/);
+  });
+  it('lets a script\'s click through to a view (the walkthrough presses buttons so)', () => {
+    const b = document.createElement('button'), on = vi.fn();
+    b.addEventListener('click', on);
+    document.body.append(b);
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { pointerId: ++pointer, clientX: 600, clientY: 300 }));
+    canvas.dispatchEvent(new PointerEvent('pointerup', { pointerId: pointer, clientX: 600, clientY: 300 }));
+    b.click();
+    expect(on).toHaveBeenCalledTimes(1);
+    b.remove();
+  });
+});
