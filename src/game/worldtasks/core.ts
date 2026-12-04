@@ -63,6 +63,11 @@ export interface WorldTaskShow {
    */
   readonly extent: { side: number; depth: number };
   /**
+   * m the camera looks over `center` (0 if not given): the task shown lower on the screen, out from under the cat's
+   * bubble at its top - the example over Lazur's clouds on a phone held sideways (2026-12-04).
+   */
+  readonly lookUp?: number;
+  /**
    * The task's own things that reach out of its footprint (`extent` around `center`): the gingerbread house's facade
    * stands tall behind its pieces. What stands between the camera and the task (./blockers.ts) does not count them.
    */
@@ -80,8 +85,9 @@ export interface WorldTaskShow {
    */
   targets(): { pos: THREE.Vector3; right: boolean; r?: number; lit?: boolean }[];
   /**
-   * What is to be seen besides the things to tap, each with its size (m): the clock's face and its example, the example
-   * over the clouds, the number over the shells' gate. The walkthrough checks the cat's bubble does not lie over them.
+   * What is to be seen besides the things to tap, each with `r` - half its height (m): the clock's face and its example,
+   * the example over the clouds, the number over the shells' gate. The walkthrough checks the cat's bubble lies over
+   * neither its middle nor its top edge (`r` over it: tools/world-pass.mjs bubbleProblems).
    */
   readonly shown?: () => { pos: THREE.Vector3; r: number }[];
   /** Solves the task through the same handler a tap goes through. */
@@ -178,7 +184,7 @@ export const FRAME_PITCH = 0.8;
  * its middle along `facing` from FRAME_PITCH, far enough for `extent.side` to fit the width of the screen and `extent.depth`
  * (seen at that slant) its height, with a margin; the heroine stands beside the task, facing it, the cat beyond her.
  */
-export function taskFrame(show: Pick<WorldTaskShow, 'center' | 'facing' | 'extent'>, camera: { fov: number; aspect: number }) {
+export function taskFrame(show: Pick<WorldTaskShow, 'center' | 'facing' | 'extent' | 'lookUp'>, camera: { fov: number; aspect: number }) {
   const v = (camera.fov * Math.PI) / 360, h = Math.atan(Math.tan(v) * camera.aspect);
   const { side, depth } = show.extent;
   const dist = Math.max(3.5, Math.max(side / Math.tan(h), (depth * Math.sin(FRAME_PITCH)) / Math.tan(v)) * 1.25);
@@ -186,7 +192,7 @@ export function taskFrame(show: Pick<WorldTaskShow, 'center' | 'facing' | 'exten
   const c = show.center, out = side + 0.9;
   const stand = { x: c.x + sx * out - fx * depth * 0.5, z: c.z + sz * out - fz * depth * 0.5 };
   const facing = Math.atan2(c.x - stand.x, c.z - stand.z);
-  const target = c.clone();
+  const target = c.clone().setY(c.y + (show.lookUp ?? 0));
   const catAt = target.clone().set(stand.x + sx * 0.8, c.y, stand.z + sz * 0.8);
   return { cam: { target, yaw: show.facing + Math.PI, pitch: FRAME_PITCH, dist, catAt }, stand: { ...stand, facing } };
 }
