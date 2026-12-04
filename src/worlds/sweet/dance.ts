@@ -24,10 +24,10 @@ export { DANCE_MARK };
 const MID = { x: HOUSE.x + 0.1, z: HOUSE.z + 6.5 };
 /** The tiles, a gentle arc across the view from the path (it runs east of them, north to south). */
 export const TILES: readonly { x: number; z: number }[] = [
-  { x: MID.x, z: MID.z - 1.6 }, { x: MID.x - 0.6, z: MID.z }, { x: MID.x, z: MID.z + 1.6 },
+  { x: MID.x, z: MID.z - 2.0 }, { x: MID.x - 0.8, z: MID.z }, { x: MID.x, z: MID.z + 2.0 },
 ];
-/** m: a tile's radius; how near she stands for a tap on it to be hers. */
-export const TILE_R = 0.45, DANCE_REACH = 7;
+/** m: a tile's radius (48 px across at least on a phone from where the walkthrough stands); how near she stands for a tap on it to be hers. */
+export const TILE_R = 0.7, DANCE_REACH = 7;
 /** Hz: the note of each tile, rising (the hub's ring of mushrooms sounds the same scale, ./../hub/ring-notes.ts). */
 export const TILE_NOTES = [329.63, 392.0, 523.25] as const;
 /** m: the bear is on a tile this near its middle; s: it stands there this long before the next. */
@@ -137,7 +137,7 @@ export function createDance(g: Game, scope: WorldScope, follower: () => { root: 
 }
 
 /** m: where the walkthrough stands for the dance, east of the tiles on the lawn, the tiles before her. */
-export const DANCE_MEET = { x: MID.x + 4.2, z: MID.z } as const;
+export const DANCE_MEET = { x: MID.x + 3.4, z: MID.z } as const;
 
 /**
  * The dance as an episode of the world (tools/world-pass.mjs, kind "dance"): due when Zheleyka walks after her; the
