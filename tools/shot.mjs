@@ -3753,6 +3753,10 @@ try {
             // The first page after the second is closed (a step of the walkthrough, not of the game): is it shown, has it
             // the focus, how many frames it draws in 1 s of game time - the evidence for the book of the cut-scenes that
             // would not be pressed right after this block in desktop-tall (2026-12-04, twice). Then it is brought to the front.
+            // The guess was not borne out: in three runs of the runner (try 47377783637) the page was "visible", focus true,
+            // 15-21 frames in 0.72-1.05 s of game time (22-30 s of the clock) - its usual 1 fps. The bare click's 15 s of
+            // Playwright's "stable" were too few at that pace; the wait by game time in the block "story" is the cure.
+            // Bringing the page to the front is kept: it does no harm.
             const back = await within('the first page after the second', g(() => new Promise((r) => {
               const vis = document.visibilityState, focus = document.hasFocus(), t0 = __game.time, c0 = performance.now();
               let frames = 0;
