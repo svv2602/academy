@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { ANSWER_MUSHROOM, CRACK, GLADE_TREE } from './drawing-place';
 import { GLADE_FACE, GLADE_RING_R, gladeRocks } from './hiding';
 import { GLADE } from './layout';
+import { NICHE_R, TAKE_R, nichePlaces } from './niche';
 import { spotInReach } from '../../game/player';
 import { CHORD_STEP_S, CHORD_WAIT_S, KNOCK_R, STONES, SHOW_R, knock, mossAtStart, newVisit, stoneSpot, step, stoneInReach, type StonesVisit } from './stones';
 
@@ -33,10 +34,10 @@ describe('the singing stones: where', () => {
   });
 
   it('keep away from the drawing\'s things and the niche of the right pillar with its buttons (Д2)', () => {
-    const pillar = gladeRocks().at(-1)!;
-    // the niche (src/worlds/fairy/niche.ts nichePlaces, Д2): its door, where she stands for it (a button of 2.2 m), the
-    // first half of the key before the crack (a button of 1.6 m)
-    const niche = { pillar: { at: pillar, r: 0 }, door: { at: { x: 41.8, z: -33.65 }, r: 0 }, stand: { at: { x: 41.31, z: -32.25 }, r: 2.2 }, half1: { at: { x: 43.58, z: -43.27 }, r: 1.6 } };
+    // the niche (./niche.ts nichePlaces, PLAY-56): its pillar and door, where she stands for it (its button NICHE_R), the
+    // first half of the key before the crack (its button TAKE_R)
+    const P = nichePlaces();
+    const niche = { pillar: { at: P.pillar, r: 0 }, door: { at: P.door, r: 0 }, stand: { at: P.stand, r: NICHE_R }, half1: { at: P.half1, r: TAKE_R } };
     for (const s of STONES) {
       for (const [name, p] of [['the tree', GLADE_TREE], ['the mushroom', ANSWER_MUSHROOM], ['the crack', CRACK]] as const) expect(dist(s, p), name).toBeGreaterThan(2);
       for (const [name, n] of Object.entries(niche)) expect(dist(s, n.at) - KNOCK_R - n.r, name).toBeGreaterThan(2);
