@@ -79,6 +79,11 @@ export interface WorldTaskShow {
    * things are (src/game/worldtasks/frames.test.ts holds every kind to give it).
    */
   targets(): { pos: THREE.Vector3; right: boolean; r?: number; lit?: boolean }[];
+  /**
+   * What is to be seen besides the things to tap, each with its size (m): the clock's face and its example, the example
+   * over the clouds, the number over the shells' gate. The walkthrough checks the cat's bubble does not lie over them.
+   */
+  readonly shown?: () => { pos: THREE.Vector3; r: number }[];
   /** Solves the task through the same handler a tap goes through. */
   solve(): void;
   /** Makes one wrong move through the same handler a tap goes through; false when no wrong move is possible now. */
@@ -214,5 +219,7 @@ export function worldTaskDoor(g: object) {
     get state(): WorldTaskState | null { return cur()?.state() ?? null; },
     /** What a real tap on the screen can take now (the walkthrough projects them): [x, y, z], right or not, its size (m) if the kind gives it; the reach in px. */
     targets: () => { const s = cur(); return s ? { reach: s.reach, all: s.targets().map((t) => ({ pos: t.pos.toArray(), right: t.right, r: t.r ?? null, lit: t.lit ?? null })) } : null; },
+    /** What is to be seen besides the things to tap (WorldTaskShow.shown): [{ pos, r }]; empty - the kind names none; null - none open. */
+    shown: () => { const s = cur(); return s ? (s.shown?.() ?? []).map((t) => ({ pos: t.pos.toArray(), r: t.r })) : null; },
   };
 }

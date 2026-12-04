@@ -12,8 +12,9 @@ import {
   PART_MAGIC,
   ALL_KINDS, HOWS, ITEM_KINDS, OPTIONAL_KINDS, MAY_DROP, ONE_OF_EACH, OPENS, PLAYS, STARTS, STEP_STARS, TRIES, WORLD_TASK_STEPS, bookProblems, closeProblems, descriptionProblems, heldBack, itemName, laterBy, laterLine, markOf,
   GREY_BUILD, MIN_TAP_PX, tapSizeProblems, blockerProblems, SEEN_WHOLE, marksProblems, nextItem, nextStep, openProblems, planFor, planLine, playWorld, readNeed, reloadProblems, reportProblems, restartProblems, solveProblems, stageProblems, startProblems,
-  unmetWorldSteps, voiceProblems, travelProblems, TRAVEL_ROUNDS, worldStepOf, wrongProblems, halfProblems, recordedSkill, litProblems,
+  unmetWorldSteps, voiceProblems, travelProblems, TRAVEL_ROUNDS, worldStepOf, wrongProblems, halfProblems, recordedSkill, litProblems, bubbleOverTask, bubbleProblems,
 } from './world-pass.mjs';
+import * as THREE from 'three';
 import { CLOCK_REASONS } from './clock-waits.mjs';
 import { gameWaits } from './game-wait.mjs';
 import { PART_MAGIC as GAME_PART_MAGIC } from '../src/game/magic.ts';
@@ -868,6 +869,34 @@ describe('the pass of a world by its description, on a stand-in page (ARCH-16)',
   it('three wrong moves asked for, the hint stuck on its first rung: it fails at the second, with its number', async () => {
     const r = await pass({ defs: hare({ mistakes: 3 }), fault: { stuckRung: true } });
     expect(r.thrown).toContain('step 1, the task in the world "tally": b) the course of the wrong move 2 did not come back to input on rung 2');
+  });
+
+  it('the cat\'s bubble over a task in the world (claim 3): a thing to tap or a point to be seen under it fails, named', () => {
+    const bubble = { left: 100, top: 0, right: 500, bottom: 110 };
+    const c = { bubble, line: 'h2_missing', taps: [{ x: 300, y: 200, right: true }], seen: [{ x: 300, y: 150, i: 0, edge: 'middle' }, { x: 300, y: 100, i: 0, edge: 'top edge' }] };
+    expect(bubbleProblems(c)).toEqual(['the bubble ("h2_missing", down to y 110) lies over the top edge of thing 1 to be seen at 300, 100']);
+    expect(bubbleProblems({ ...c, taps: [{ x: 120, y: 50, right: false }] })[0]).toMatch(/lies over a wrong thing to tap at 120, 50/);
+    expect(bubbleProblems({ ...c, bubble: null }), 'no bubble').toEqual([]);
+    expect(bubbleProblems(null), 'no task').toEqual([]);
+    expect(bubbleProblems({ ...c, bubble: { ...bubble, bottom: 90 } }), 'the bubble above all').toEqual([]);
+  });
+
+  it('bubbleOverTask reads the bubble and projects the targets and what is to be seen (middle and top edge) by the camera', () => {
+    const cam = new THREE.PerspectiveCamera(60, 2, 0.1, 100); cam.position.set(0, 0, 10); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
+    const keep = { window: globalThis.window, document: globalThis.document, innerWidth: globalThis.innerWidth, innerHeight: globalThis.innerHeight };
+    const box = { left: 0, top: 0, right: 800, bottom: 120 };
+    try {
+      Object.assign(globalThis, { innerWidth: 800, innerHeight: 400,
+        document: { getElementById: () => ({ classList: { contains: () => false }, getBoundingClientRect: () => box }) },
+        window: { __game: { THREE, camera: cam, line: 't_x', worldTask: { targets: () => ({ all: [{ pos: [0, 0, 0], right: true }] }), shown: () => [{ pos: [0, 0, 0], r: 1 }] } } } });
+      const c = bubbleOverTask();
+      expect(c.taps[0].x).toBeCloseTo(400); expect(c.taps[0].y).toBeCloseTo(200);
+      expect(c.seen.map((s) => s.edge)).toEqual(['middle', 'top edge']);
+      expect(c.seen[1].y).toBeLessThan(c.seen[0].y);
+      expect(c.bubble).toEqual(box); expect(c.line).toBe('t_x');
+      window.__game.worldTask.targets = () => null;
+      expect(bubbleOverTask(), 'no task open').toBeNull();
+    } finally { Object.assign(globalThis, keep); }
   });
 
   it('what a rung lights (LEARN-10): nothing on the first, only right things on the third - else it fails, naming the rung', async () => {

@@ -88,7 +88,7 @@ import { inflateRawSync } from 'zlib';
 import { ACH_WHOLE, GROUPS, PIECES_ONLY, WORLD_DONE, startSave } from './e2e-saves.mjs';
 import { playWorld } from './world-pass.mjs';
 import { checkCanvasText } from './canvas-text.mjs';
-import { blockerProblems, litProblems } from './world-pass.mjs';   // the first world's tasks in the world seen whole, as every other world's
+import { blockerProblems, bubbleOverTask, bubbleProblems, litProblems } from './world-pass.mjs';   // the first world's tasks in the world seen whole, as every other world's
 import { MAGIC_DIFF, pictureDiffs } from './picture-diff.mjs';
 import { storySheets } from './story-sheet.mjs';
 import { LOGIC_QUESTIONS, logicBlock } from './shot-logic.mjs';
@@ -2289,6 +2289,8 @@ try {
               .catch(async () => errors.push(`world task: ${mode}: "${st.kind}": wrong move ${k} through the door did not run its course: ${JSON.stringify(await g(() => __game.worldTask.state))}`));
             const rung = await g(() => __game.worldTask.state?.rung ?? 0);
             if (rung !== w0 + 1) errors.push(`world task: ${mode}: "${st.kind}": after wrong move ${w0 + 1} the hint shows rung ${rung}`);
+            // the cat's bubble lies over no thing of the task (tools/world-pass.mjs bubbleProblems), as in every other world
+            for (const p of bubbleProblems(await g(bubbleOverTask))) errors.push(`world task: ${mode}: "${st.kind}": rung ${rung}: ${p}`);
             // what the rung lights (LEARN-10): nothing on the first, only right things on the third (tools/world-pass.mjs litProblems)
             for (const p of litProblems((await g(() => __game.worldTask.targets()))?.all ?? [], rung)) errors.push(`world task: ${mode}: "${st.kind}": rung ${rung}: ${p}`);
           }

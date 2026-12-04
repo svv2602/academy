@@ -214,6 +214,7 @@ export function showCloudsInWorld(scene: THREE.Scene, spec: CloudsSpec, at: Clou
 
   return {
     kind: 'clouds', done: core.done, facing: at.facing, mistakes: 3,
+    shown: () => (example ? [{ pos: example.getWorldPosition(new THREE.Vector3()), r: 1.1 }] : []),
     get center() { return centerNow(); },
     // the step she stands on and the clouds ahead, close: the numbers big on a phone
     get extent() { return { side: sideOf(), depth: step * 0.6 + 1 }; },
