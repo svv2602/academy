@@ -676,6 +676,9 @@ body:not(.touch) #supplies { right: max(22px, env(safe-area-inset-right)); botto
   #book .shard { padding: 1px 0; font-size: 18px; } #book .shard .gem { width: 16px; height: 16px; margin: 3px auto; }
   /* «Рецепти»: three tiles a row in 300 px too (667x375), each its finds on one line */
   #book .recipe { padding: 2px 4px; font-size: 12px; white-space: nowrap; } #book .recipe .ic { font-size: 22px; }
+  /* four pages of the collections (the satchel's, PLAY-61) two by two: a column of four ran over the line and the shop's
+     button when the heading took two lines (Russian, 844x390, 2026-12-04); the collections' rows still fit beside them */
+  #book .shop-tabs.book-pages.pairs { display: grid; grid-template-columns: repeat(2, 44px); }
 }
 @media (max-height: 480px) and (min-aspect-ratio: 5/4) and (max-width: 720px) { #book .book-pane { overflow-y: auto; } #book .recipes { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 /* whatever does not fit goes down, never up over the row of the tabs */
