@@ -1022,7 +1022,9 @@ export async function playWorld(h, o = {}) {
     if (!(await gameUntil((i) => { const s = window.__game.episodes[i].state(); return !s.open && s.declined; }, ep.i, REACTS))) fail(`${where}: ✕ did not put it off: ${JSON.stringify(await st())}`);
     await stand(ep.away); await stand(ep.meet); await gameSeconds(3);
     if ((await st()).open) errors.push(`episodes: ${mode} ${worldId}: ${where}: the card came again in the visit after ✕`);
-    console.log(`episode ${ep.id}: the card at ${ep.meet.x.toFixed(1)}, ${ep.meet.z.toFixed(1)} with "${ep.lines.ask}"; «play» - the dim, he hid at "${at.id}", "${ep.signLabel}" by his home and in the town (a sign, "${ep.lines.here}"), found ${(ep.found - 0.6).toFixed(1)} m off ("${ep.lines.found}", the mark "${marked?.v}"), home again; again after she walked away - at "${at2.id}", over as she left the town; ✕ - not again in the visit`);
+    // told as it was: Imbir by his home in the town, a pet where the game began (its home by her side)
+    const [he, home, place] = pet ? ['it', 'where the game began', 'the place of the game'] : ['he', 'by his home', 'the town'];
+    console.log(`episode ${ep.id}: the card at ${ep.meet.x.toFixed(1)}, ${ep.meet.z.toFixed(1)} with "${ep.lines.ask}"; «play» - the dim, ${he} hid at "${at.id}", "${ep.signLabel}" ${home} and in ${place} (a sign, "${ep.lines.here}"), found ${(ep.found - 0.6).toFixed(1)} m off ("${ep.lines.found}", the mark "${marked?.v}"), ${pet ? 'back by her side' : 'home again'}; again after she walked away - at "${at2.id}", over as she left ${place}; ✕ - not again in the visit`);
     if (ep.places) await seekPlaces(ep, where);
   };
   /**
@@ -1423,7 +1425,7 @@ export async function playWorld(h, o = {}) {
       const s = await epState(ep.i), marked = await g(([w, id]) => window.__game.save.worlds[w]?.marks?.[id] ?? null, [worldId, ep.id]);
       if (s.mark !== ep.values[0] || marked?.v !== ep.values[0] || !(await homeAgain(ep, 10))) {
         errors.push(`episodes: ${mode} ${worldId}: episode "${ep.id}" after the reload: ${JSON.stringify(s)}, the mark ${JSON.stringify(marked)}; "${ep.values[0]}" and home expected`);
-      } else console.log(`episode ${ep.id} after the reload: "${ep.values[0]}" kept, he is home`);
+      } else console.log(`episode ${ep.id} after the reload: "${ep.values[0]}" kept, ${ep.home ? "he is home" : "it is by her side"}`);
     }
     for (const ep of leads) {
       // what the lead ended in is kept - the grotto found -, she is home and no lead is due
