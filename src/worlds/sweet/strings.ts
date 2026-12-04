@@ -20,6 +20,10 @@
 import type { VoiceStyle, WorldStrings } from '../../ui/strings';
 
 const uk = {
+  // the cat's lines heard only in this world, in its voice (moved out of the core's voice 2026-12-04): the reminder of
+  // the potion its resident spoke of (src/game/explore-lead.ts) and Pip's command of its place (src/game/pip-world.ts)
+  remember_pastila: 'Пам\'ятаєш, Пастила казала про хмаринкове зілля? Тепер можна зварити!',
+  pip_cat_go_cake: 'Піп просить: іди до великого торта!',
   subtitle: 'Солодка країна', sweet_to_tree: 'До Дерева', sweet_part: 'Рубін-льодяник!', sweet_count: '{n} з 5',
   sweet_house: 'Будиночок', sweet_millstone: 'Жорно',
   // the doors of Imbir's room (./room.ts): not spoken
@@ -193,6 +197,10 @@ const uk = {
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
 const ru: Record<keyof typeof uk, string> = {
+  // the cat's lines heard only in this world, in its voice (moved out of the core's voice 2026-12-04): the reminder of
+  // the potion its resident spoke of (src/game/explore-lead.ts) and Pip's command of its place (src/game/pip-world.ts)
+  remember_pastila: 'Помнишь, Пастила говорила об облачном зелье? Теперь можно сварить!',
+  pip_cat_go_cake: 'Пип просит: иди к большому торту!',
   subtitle: 'Сладкая страна', sweet_to_tree: 'К Древу', sweet_part: 'Рубин-леденец!', sweet_count: '{n} из 5',
   sweet_house: 'Домик', sweet_millstone: 'Жернов', sweet_room: 'Войти', sweet_out: 'Выйти',
   sweet_lemonade: 'Лимонад',
@@ -334,6 +342,8 @@ const ru: Record<keyof typeof uk, string> = {
 
 /** The lines spoken, with the intonation of their recording. */
 const spoken = {
+  remember_pastila: 'warm',
+  pip_cat_go_cake: 'warm',
   sweet_story_intro_1: 'warm',
   sweet_story_intro_2: 'calm',
   sweet_story_intro_3: 'joy',

@@ -19,6 +19,9 @@
 import type { WorldStrings } from '../../ui/strings';
 
 const uk = {
+  // the cat's line heard only in this world, in its voice (moved out of the core's voice 2026-12-04): Pip's command of
+  // its place (src/game/pip-world.ts)
+  pip_cat_go_cloud: 'Піп просить: знайди білу хмаринку!',
   subtitle: 'Небесні острови', sky_to_tree: 'До Дерева', sky_part: 'Промінчик Зірки!', sky_count: '{n} з 5',
   sky_clock: 'Годинник', sky_flowers: 'Квіти', sky_ship: 'На корабель', sky_ship_back: 'До причалу',
   // the cloud bridge (WORLD-25): the bubble on the way to the gap, under the recorded question of addition
@@ -153,6 +156,9 @@ const uk = {
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
 const ru: Record<keyof typeof uk, string> = {
+  // the cat's line heard only in this world, in its voice (moved out of the core's voice 2026-12-04): Pip's command of
+  // its place (src/game/pip-world.ts)
+  pip_cat_go_cloud: 'Пип просит: найди белое облачко!',
   subtitle: 'Небесные острова', sky_to_tree: 'К Древу', sky_part: 'Лучик Звезды!', sky_count: '{n} из 5',
   sky_clock: 'Часы', sky_flowers: 'Цветы', sky_ship: 'На корабль', sky_ship_back: 'К причалу',
   sky_bridge_way: 'К облачкам на мосту к дракону!',
@@ -259,6 +265,7 @@ const ru: Record<keyof typeof uk, string> = {
 };
 
 export const strings = { id: 'sky', table: { uk, ru }, spoken: {
+  pip_cat_go_cloud: 'warm',
   sky_pet_found: 'joy', sky_pet_follow: 'warm',
   sky_story_intro_1: 'calm', sky_story_intro_2: 'calm', sky_story_intro_3: 'joy',
   sky_story_back_1: 'joy', sky_story_back_2: 'joy', sky_story_back_3: 'warm',

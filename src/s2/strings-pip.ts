@@ -24,11 +24,7 @@ const uk = {
   pip_cat_go_free: 'Іди сама, доріжки іскорок не буде. Слухай Піпа!',
   pip_cat_go_flower: 'Піп просить: знайди червону квітку!',
   pip_cat_go_house: 'Піп просить: іди до маленького будиночка!',
-  pip_cat_go_mushroom: 'Піп просить: знайди великий гриб!',
   // step 3 (part B, plan §6): the commands of the worlds 3-5, Pip's grandpa, the end of his story, the visits
-  pip_cat_go_shell: 'Піп просить: знайди велику мушлю!',
-  pip_cat_go_cake: 'Піп просить: іди до великого торта!',
-  pip_cat_go_cloud: 'Піп просить: знайди білу хмаринку!',
   pip_cat_gp_who: 'Це дідусь Піпа — капітан повітряного кораблика!',
   pip_cat_gp_map: 'Без цілої карти навіть капітан не знайде дороги додому.',
   pip_cat_gp_story: 'Дідусь розповідає, що бачив. Послухай і знайди!',
@@ -52,10 +48,6 @@ const ru: Record<keyof typeof uk, string> = {
   pip_cat_go_free: 'Иди сама, дорожки искорок не будет. Слушай Пипа!',
   pip_cat_go_flower: 'Пип просит: найди красный цветок!',
   pip_cat_go_house: 'Пип просит: иди к маленькому домику!',
-  pip_cat_go_mushroom: 'Пип просит: найди большой гриб!',
-  pip_cat_go_shell: 'Пип просит: найди большую ракушку!',
-  pip_cat_go_cake: 'Пип просит: иди к большому торту!',
-  pip_cat_go_cloud: 'Пип просит: найди белое облачко!',
   pip_cat_gp_who: 'Это дедушка Пипа — капитан воздушного кораблика!',
   pip_cat_gp_map: 'Без целой карты даже капитан не найдёт дорогу домой.',
   pip_cat_gp_story: 'Дедушка рассказывает, что видел. Послушай и найди!',
@@ -68,8 +60,8 @@ const ru: Record<keyof typeof uk, string> = {
 const spoken = {
   pip_cat_who: 'warm', pip_cat_hello: 'joy', pip_cat_lost: 'calm', pip_cat_map: 'warm', pip_cat_learn: 'warm',
   pip_cat_piece: 'joy', pip_cat_cap: 'joy', pip_cat_star: 'joy', pip_cat_en_off: 'calm', pip_cat_go_free: 'warm',
-  pip_cat_go_flower: 'warm', pip_cat_go_house: 'warm', pip_cat_go_mushroom: 'warm',
-  pip_cat_go_shell: 'warm', pip_cat_go_cake: 'warm', pip_cat_go_cloud: 'warm', pip_cat_gp_who: 'joy', pip_cat_gp_map: 'calm',
+  pip_cat_go_flower: 'warm', pip_cat_go_house: 'warm',
+  pip_cat_gp_who: 'joy', pip_cat_gp_map: 'calm',
   pip_cat_gp_story: 'warm', pip_cat_gp_hello: 'warm', pip_cat_ready: 'joy', pip_cat_bye: 'warm', pip_cat_visit: 'joy',
 } as const satisfies Record<keyof typeof uk, VoiceStyle>;
 

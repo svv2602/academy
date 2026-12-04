@@ -9,6 +9,10 @@
 import type { VoiceStyle, WorldStrings } from '../../ui/strings';
 
 const uk = { subtitle: 'Підводне королівство', sea_part: 'Перлинка!', sea_count: '{n} з 5', sea_cabin: 'Каюта', sea_hold: 'Трюм', sea_out: 'Вийти', sea_listen: 'Послухати', sea_story_title_intro: 'Початок історії моря', sea_story_title_pearl: 'Перлина глибин повернулася', sea_lock: 'Пливи до воріт замку! 🐚',
+  // the cat's lines heard only in this world, in its voice (moved out of the core's voice 2026-12-04): the reminder of
+  // the potion its resident spoke of (src/game/explore-lead.ts) and Pip's command of its place (src/game/pip-world.ts)
+  remember_kleshnya: 'Пам\'ятаєш, Клішня казав про зілля легкості? Тепер можна зварити!',
+  pip_cat_go_shell: 'Піп просить: знайди велику мушлю!',
   // the bubble of Bulk's search among the corals (./corals.ts): the subtitle with the count, not spoken
   sea_corals: 'Шукай таку мушлю серед коралів! 🐚 {n} з {of}',
   // --- the sea's own lines (docs/worlds/world-3.md; the draft of 2026-11-18): the cat's `sea_*`, each character's
@@ -122,6 +126,10 @@ const uk = { subtitle: 'Підводне королівство', sea_part: 'П�
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
 const ru: Record<keyof typeof uk, string> = { subtitle: 'Подводное королевство', sea_part: 'Жемчужинка!', sea_count: '{n} из 5', sea_cabin: 'Каюта', sea_hold: 'Трюм', sea_out: 'Выйти', sea_listen: 'Послушать', sea_story_title_intro: 'Начало истории моря', sea_story_title_pearl: 'Жемчужина глубин вернулась', sea_lock: 'Плыви к воротам замка! 🐚',
+  // the cat's lines heard only in this world, in its voice (moved out of the core's voice 2026-12-04): the reminder of
+  // the potion its resident spoke of (src/game/explore-lead.ts) and Pip's command of its place (src/game/pip-world.ts)
+  remember_kleshnya: 'Помнишь, Клешня говорил о зелье лёгкости? Теперь можно сварить!',
+  pip_cat_go_shell: 'Пип просит: найди большую ракушку!',
   sea_corals: 'Ищи такую ракушку среди кораллов! 🐚 {n} из {of}',
   sea_story_intro_1: 'Под волнами прячется Подводное королевство. Но оно загрустило.',
   sea_story_intro_2: 'Жемчужина глубин раскололась, а ворота замка закрылись.',
@@ -227,6 +235,8 @@ const ru: Record<keyof typeof uk, string> = { subtitle: 'Подводное ко
 
 /** The lines spoken, with the intonation of their recording. */
 const spoken = {
+  remember_kleshnya: 'warm',
+  pip_cat_go_shell: 'warm',
   sea_story_intro_1: 'calm',
   sea_story_intro_2: 'calm',
   sea_story_intro_3: 'joy',

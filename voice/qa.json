@@ -9170,7 +9170,7 @@
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "pip_cat_go_mushroom": {
+ "forest/pip_cat_go_mushroom": {
   "text": "Піп просить: знайди великий гриб!",
   "heard": "Піп просить: знайди великий гриб.",
   "score": 1.0,
@@ -9330,7 +9330,7 @@
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "remember_mudrena": {
+ "forest/remember_mudrena": {
   "text": "Пам'ятаєш, Мудрена казала про зілля бульбашок? Тепер можна зварити!",
   "heard": "Пам'ятаєш, Мудрена казала про зілля бульбашок? Тепер можна зварити.",
   "score": 1.0,
@@ -9338,7 +9338,7 @@
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "remember_kleshnya": {
+ "sea/remember_kleshnya": {
   "text": "Пам'ятаєш, Клішня казав про зілля легкості? Тепер можна зварити!",
   "heard": "Пам'ятаєш, Клишня казав про зілля легкості? Тепер можна зварити.",
   "score": 0.984,
@@ -9346,7 +9346,7 @@
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "remember_pastila": {
+ "sweet/remember_pastila": {
   "text": "Пам'ятаєш, Пастила казала про хмаринкове зілля? Тепер можна зварити!",
   "heard": "Пам'ятаєш, пастила казала про хмаринкове зілля? Тепер можна зварити.",
   "score": 1.0,
@@ -9685,7 +9685,7 @@
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "pip_cat_go_shell": {
+ "sea/pip_cat_go_shell": {
   "text": "Піп просить: знайди велику мушлю!",
   "heard": "Піп просить: знайди велику муштлю.",
   "score": 0.984,
@@ -9693,7 +9693,7 @@
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "pip_cat_go_cake": {
+ "sweet/pip_cat_go_cake": {
   "text": "Піп просить: іди до великого торта!",
   "heard": "Піп просить: іди до великого торта!",
   "score": 1.0,
@@ -9701,7 +9701,7 @@
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "pip_cat_go_cloud": {
+ "sky/pip_cat_go_cloud": {
   "text": "Піп просить: знайди білу хмаринку!",
   "heard": "Піп просить: знайди білу хмаринку.",
   "score": 1.0,
