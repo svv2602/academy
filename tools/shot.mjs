@@ -2651,6 +2651,44 @@ try {
         await bedShot('bed-kept');
         console.log(`the flower bed kept: ${st.open} flowers open at once from the save of an earlier visit`);
       }
+      // ---- the singing stones of the glade behind the waterfall (PLAY-62, src/worlds/fairy/stones-play.ts) ----
+      // By each stone the action button «🎵 Постукай»: the stone sings its note. Knocked out of order (sol, do, do again,
+      // mi): the third of the visit brings the song of all three, low to high, the moss lit; the mark `stones: sung` in
+      // the save and at once in the page's storage (what the next load reads - the piece has no reload after this). The
+      // button and the lit stones pictured and measured.
+      if (has('stones')) {
+        const fail = (what) => { throw new Error(`the singing stones: ${what}`); };
+        const st = () => g(() => __game.stones.state());
+        const stands = await g(() => __game.stones.stands);
+        const label = '🎵 Постукай';   // the walkthrough plays Ukrainian (src/worlds/fairy/strings.ts fairy_stone_knock)
+        await gameFor(() => !__game.busy && !__game.speaking, null, 30).catch(() => {});
+        const knockOn = async (i, picture) => {
+          const at = stands[i];
+          await g(([x, z, top]) => { __game.teleport(x, z); __game.cam.yaw = Math.atan2(-(top[0] - x), -(top[2] - z)); }, [at.x, at.z, at.top]);
+          // the button of the place she came from may still show for a frame (the easel by the bed): its words are waited for
+          if (!(await gameUntil(([k, l]) => __game.stones.state().near === k && !document.getElementById('btnAct').classList.contains('hidden')
+            && document.getElementById('btnAct').textContent === l, [i, label], 10))) {
+            fail(`no action button «${label}» by stone ${i}: it says ${JSON.stringify(await g(() => { const e = document.getElementById('btnAct'); return e.classList.contains('hidden') ? null : e.textContent; }))}, ${JSON.stringify(await st())}`);
+          }
+          if (picture) { await cameraRests(); await calm(); await shot('stones'); }
+          const n = (await st()).heard.length;
+          await act();
+          if (!(await gameUntil(([k, m]) => { const h = __game.stones.state().heard; return h.length > m && h[m] === k; }, [i, n], 5))) fail(`stone ${i} did not sing as she knocked: ${JSON.stringify(await st())}`);
+        };
+        await knockOn(2, true);
+        await knockOn(0);
+        await knockOn(0);
+        if ((await st()).chord) fail(`the song of all three came before the third stone: ${JSON.stringify(await st())}`);
+        await knockOn(1);
+        if (!(await gameUntil(() => { const s = __game.stones.state(); return s.done && s.lit >= 1; }, null, 8))) fail(`no song of all three, or the moss not lit: ${JSON.stringify(await st())}`);
+        const s1 = await st();
+        if (JSON.stringify(s1.heard.slice(-3)) !== '[0,1,2]') fail(`the song of all three was ${JSON.stringify(s1.heard.slice(-3))}, low to high [0,1,2] expected`);
+        const kept = await g(() => ({ mem: __game.save.worlds.fairy.marks?.stones?.v ?? null, stored: JSON.parse(localStorage.getItem('amw-save') || '{}').worlds?.fairy?.marks?.stones?.v ?? null }));
+        if (s1.mark !== 'sung' || kept.mem !== 'sung' || kept.stored !== 'sung') fail(`the mark: ${JSON.stringify({ state: s1.mark, ...kept })}, "sung" expected in the save and in the page's storage`);
+        await gameFor(() => !__game.speaking, null, 10).catch(() => {});
+        await cameraRests(); await calm(); await shot('stones-lit');
+        console.log(`the singing stones: knocked 2, 0, 0, 1 - each sang as knocked (${s1.heard.join(', ')}); the song of all three low to high once, the moss lit; the mark "sung" in the save and the page's storage`);
+      }
       // ---- "sort" in the world (ARCH-09): the debug show at the deer, from a description like the panel's ----
       // Opened by __game.worldSort() only (the deer's chain keeps its "sort" on the panel). Once it is closed with its
       // cross, once it is solved; either way nothing is recorded - it is a debug show - and the heroine walks afterwards.
@@ -4778,14 +4816,15 @@ try {
             const fox = m.ribbon?.v === 'mushrooms' || m.ribbon?.v === 'hollow' ? m.ribbon.v : null;
             const niche = ['half1', 'half2', 'both', 'open'].includes(m.niche?.v) ? m.niche.v : null;
             const firefly = m.firefly?.v === 'got' || m.firefly?.v === 'all' ? m.firefly.v : null;
-            return { bed: bedOk, bedFresh: bedOk && m.flowerbed.day === today, drawing, drawingFresh: !!drawing && m.drawing.day === today, fox, foxFresh: !!fox && m.ribbon.day === today, niche, nicheFresh: !!niche && m.niche.day === today, firefly, fireflyFresh: !!firefly && m.firefly.day === today };
+            const stones = m.stones?.v === 'sung';
+            return { bed: bedOk, bedFresh: bedOk && m.flowerbed.day === today, drawing, drawingFresh: !!drawing && m.drawing.day === today, fox, foxFresh: !!fox && m.ribbon.day === today, niche, nicheFresh: !!niche && m.niche.day === today, firefly, fireflyFresh: !!firefly && m.firefly.day === today, stones, stonesFresh: stones && m.stones.day === today };
           });
-          const bed = (fairy.bed ? 1 : 0) + (fairy.drawing ? 1 : 0) + (fairy.fox ? 1 : 0) + (fairy.niche ? 1 : 0) + (fairy.firefly ? 1 : 0);
+          const bed = (fairy.bed ? 1 : 0) + (fairy.drawing ? 1 : 0) + (fairy.fox ? 1 : 0) + (fairy.niche ? 1 : 0) + (fairy.firefly ? 1 : 0) + (fairy.stones ? 1 : 0);
           const count = (n) => new RegExp(`\\b${n + bed}\\b`);
           // 1. a silhouette and a thing new today: the button glows, then not once the page is seen
           if (!(await openChanges())) fail('the button of the page does not glow with a thing new today');
           const first = await tiles();
-          const want1 = [{ id: 'fairy/flowerbed', state: fairy.bed ? 'got' : 'sil', fresh: fairy.bedFresh, icon: '🌸' }, { id: 'fairy/drawing', state: fairy.drawing ? 'got' : 'sil', fresh: fairy.drawingFresh, icon: fairy.drawing === 'tree' ? '🌳' : '🖼️' }, { id: 'fairy/ribbon', state: fairy.fox ? 'got' : 'sil', fresh: fairy.foxFresh, icon: '🎀' }, { id: 'fairy/niche', state: fairy.niche ? 'got' : 'sil', fresh: fairy.nicheFresh, icon: '🗝️' }, { id: 'fairy/firefly', state: fairy.firefly ? 'got' : 'sil', fresh: fairy.fireflyFresh, icon: '💫' }, { id: 'forest/burrow', state: 'sil', fresh: false, icon: '🏮' }, { id: 'forest/owlet_hide', state: 'sil', fresh: false, icon: '🦉' }, { id: 'sweet/sign', state: 'got', fresh: true, icon: '⭐' }, { id: 'sweet/scales', state: 'sil', fresh: false, icon: '⚖️' }, { id: 'sweet/dance', state: 'sil', fresh: false, icon: '🧸' },
+          const want1 = [{ id: 'fairy/flowerbed', state: fairy.bed ? 'got' : 'sil', fresh: fairy.bedFresh, icon: '🌸' }, { id: 'fairy/drawing', state: fairy.drawing ? 'got' : 'sil', fresh: fairy.drawingFresh, icon: fairy.drawing === 'tree' ? '🌳' : '🖼️' }, { id: 'fairy/ribbon', state: fairy.fox ? 'got' : 'sil', fresh: fairy.foxFresh, icon: '🎀' }, { id: 'fairy/niche', state: fairy.niche ? 'got' : 'sil', fresh: fairy.nicheFresh, icon: '🗝️' }, { id: 'fairy/firefly', state: fairy.firefly ? 'got' : 'sil', fresh: fairy.fireflyFresh, icon: '💫' }, { id: 'fairy/stones', state: fairy.stones ? 'got' : 'sil', fresh: fairy.stonesFresh, icon: '🎵' }, { id: 'forest/burrow', state: 'sil', fresh: false, icon: '🏮' }, { id: 'forest/owlet_hide', state: 'sil', fresh: false, icon: '🦉' }, { id: 'sweet/sign', state: 'got', fresh: true, icon: '⭐' }, { id: 'sweet/scales', state: 'sil', fresh: false, icon: '⚖️' }, { id: 'sweet/dance', state: 'sil', fresh: false, icon: '🧸' },
             { id: 'sweet/hide', state: 'sil', fresh: false, icon: '🙈' }, { id: 'sweet/figure', state: 'sil', fresh: false, icon: '🧩' }];
           if (JSON.stringify(first) !== JSON.stringify(want1)) fail(`the tiles ${JSON.stringify(first)}, not ${JSON.stringify(want1)} (no mark of no row)`);
           if (!count(1).test(await line())) fail(`the line "${await line()}" does not count ${1 + bed} things changed`);

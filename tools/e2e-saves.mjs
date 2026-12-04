@@ -24,6 +24,7 @@ export const BLOCKS = [
   'cat',            // a tap on the cat repeats the line (VOICE-08)
   'bed',            // the unicorn's butterflies counted flew to the gazebo and opened the flower bed, its mark stored (PLAY-49)
   'bed-kept',       // a flower bed of an earlier visit stands open at once (PLAY-49)
+  'stones',         // the three singing stones of the glade behind the waterfall: a note each by the action button, the song of all three, the mark stored at once (PLAY-62)
   'drawing',        // the drawing of the fairies behind the waterfall, its tree in the valley, its tile in the book (PLAY-50)
   'fox-cache',      // the fox's hiding place at the tree of the drawing: the ribbon hidden, a hint empty, then found; the wonder (PLAY-55)
   'niche',          // the niche by the waterfall: the two halves of the little key picked up, put in, the niche open (PLAY-56)
@@ -161,7 +162,7 @@ export const ACH_WHOLE = [...ACH_BASE, 'secret_chest', 'three_secrets', 'all_ski
  */
 export const GROUPS = {
   // friends 1-2 from no save: the published game without ?debug, the introduction of the cut-scenes, the tour of the world, a hidden page, the introduction, the cat
-  world1: { save: null, friends: ['unicorn', 'fox'], blocks: ['no-debug', 'story', 'flyover', 'hidden-page', 'intro', 'cat', 'bed', 'mystery', 'achievements'], ach: ACH_BASE },
+  world1: { save: null, friends: ['unicorn', 'fox'], blocks: ['no-debug', 'story', 'flyover', 'hidden-page', 'intro', 'cat', 'bed', 'stones', 'mystery', 'achievements'], ach: ACH_BASE },
   // friends 3 and 5 (the mushroom king, the queen); then the debug show of "sort", a broken talk, the tuning panel,
   // the collisions, the three secrets, the creatures, the magic of four shards - none of them needs the finished world
   world2: {

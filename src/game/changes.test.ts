@@ -30,6 +30,7 @@ describe('what changed in the worlds (PLAY-54)', () => {
       { world: 'fairy', key: 'ribbon', icon: '🎀', caption: 'chg_ribbon_mushrooms', n: 0, got: false, day: null, fresh: false },
       { world: 'fairy', key: 'niche', icon: '🗝️', caption: 'chg_niche_half', n: 0, got: false, day: null, fresh: false },
       { world: 'fairy', key: 'firefly', icon: '💫', caption: 'chg_firefly_got', n: 0, got: false, day: null, fresh: false },
+      { world: 'fairy', key: 'stones', icon: '🎵', caption: 'chg_stones_sung', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'sign', icon: '⭐', caption: 'chg_sign_star', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'scales', icon: '⚖️', caption: 'chg_scales', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'dance', icon: '🧸', caption: 'chg_dance', n: 0, got: false, day: null, fresh: false },
@@ -65,6 +66,12 @@ describe('what changed in the worlds (PLAY-54)', () => {
     const bed = (v: string) => changesOf(saveOf({ fairy: world({ marks: { flowerbed: { v, day: TODAY } } }), sweet: world({ marks: { sign: { v: 'star', day: TODAY } } }) }), TODAY, ORDER)[0];
     for (const v of ['1', '5', '9']) expect(bed(v), v).toMatchObject({ key: 'flowerbed', icon: '🌸', caption: 'chg_flowerbed', got: true, n: 1, fresh: true });
     for (const v of ['0', '10', '4.5', 'many', '']) expect(bed(v), v).toMatchObject({ key: 'flowerbed', got: false });
+  });
+
+  it('the singing stones of the glade: all three sung once - their tile; any other value is no change', () => {
+    const tile = (v: string) => of('fairy', changesOf(saveOf({ fairy: world({ marks: { stones: { v, day: TODAY } } }) }), TODAY, ORDER)).find((c) => c.key === 'stones');
+    expect(tile('sung')).toMatchObject({ icon: '🎵', caption: 'chg_stones_sung', got: true, n: 1, fresh: true });
+    expect(tile('half')).toBeUndefined();
   });
 
   it('the drawing of the fairies: found, then its tree; a tap on its tile opens the drawing, a silhouette opens nothing', () => {

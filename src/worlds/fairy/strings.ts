@@ -20,6 +20,8 @@ const uk = {
   secret_glade: 'Таємна галявина за водоспадом! Тут ростуть чарівні квіти.',
   secret_house: 'Це скринька феї з музикою! Дякую, що завітала.',
   house_in: 'Зайти', house_out: 'Вийти', house_look: 'Роздивитися', to_tree: 'До Дерева',
+  // --- the singing stones of the glade (PLAY-62, ./stones.ts): the action button by a stone (not spoken)
+  fairy_stone_knock: '🎵 Постукай',
   // --- the parts hidden in the world (WORLD-08, ./parts.ts): where the fox and the mushroom king left their shards
   fox_part_hint: 'Мій уламок я сховала за водоспадом, на таємній галявині. Знайдеш?',
   mushking_part_hint: 'Мій уламок лежить на полиці в будиночку феї біля криниці.',
@@ -92,6 +94,7 @@ const ru: Record<keyof typeof uk, string> = {
   secret_glade: 'Тайная поляна за водопадом! Здесь растут волшебные цветы.',
   secret_house: 'Это шкатулка феи с музыкой! Спасибо, что заглянула.',
   house_in: 'Зайти', house_out: 'Выйти', house_look: 'Рассмотреть', to_tree: 'К Древу',
+  fairy_stone_knock: '🎵 Постучи',
   fox_part_hint: 'Свой осколок я спрятала за водопадом, на тайной поляне. Найдёшь?',
   mushking_part_hint: 'Мой осколок лежит на полке в домике феи у колодца.',
   drawing_find: 'Дерево с двумя стволами, а грибочки с одной стороны. Поищи его в долине!',
