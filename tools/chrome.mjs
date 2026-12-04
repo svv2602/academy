@@ -5,7 +5,8 @@
 //          silently draws in software (SwiftShader) - measured 2026-12-01, Chrome 158 on Apple silicon.
 // CHROME=<path> names another browser on any machine.
 // A Mac also has to be kept awake for a long run (awakeCommand): asleep, it draws a frame in two seconds and the waits
-// of a scenario run out one after another - seen 2026-12-01 with the lid closed on battery.
+// of a scenario run out one after another - seen 2026-12-01 with the lid closed on battery; with its display dark it
+// draws none - seen 2026-12-04 - so the display is kept on too.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, extname, join, resolve } from 'node:path';
@@ -33,12 +34,14 @@ export const GL_ARGS = glArgs();
 
 /**
  * The command that keeps this machine awake while the process `pid` lives, or null where none is needed. On a Mac it is
- * `caffeinate`: no idle sleep. The display is left to go dark on its own timer, which saves the battery (whether a dark
- * display slows a headless Chrome was not measured). A closed lid on battery puts a Mac to sleep whatever is asked - a
+ * `caffeinate`: no idle sleep, and the display kept on too (`-d`). With the display dark a headless Chrome on a Mac stops
+ * drawing frames - measured 2026-12-04 on 68d68a58: a run under `caffeinate -i` lost its frames when pmset logged
+ * «Display is turned off» (displaysleep 3 min), en-tasks and five parts of worlds failed on their waits; the same run
+ * under `caffeinate -dis` passed with the display on. A closed lid on battery puts a Mac to sleep whatever is asked - a
  * run does not survive that.
  */
 export function awakeCommand(pid = process.pid, platform = process.platform) {
-  return platform === 'darwin' ? ['caffeinate', ['-i', '-w', String(pid)]] : null;
+  return platform === 'darwin' ? ['caffeinate', ['-d', '-i', '-w', String(pid)]] : null;
 }
 
 // ---- E2E_FONT: the font every text of the page is drawn with while a tool measures the layout ----

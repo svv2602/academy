@@ -40,8 +40,8 @@ describe('tools/chrome.mjs', () => {
     expect(GL_ARGS).toEqual(glArgs(process.platform));
   });
 
-  it('keeps a Mac awake for the life of the run and asks nothing of another machine', () => {
-    expect(awakeCommand(4242, 'darwin')).toEqual(['caffeinate', ['-i', '-w', '4242']]);
+  it('keeps a Mac awake for the life of the run, its display on too (dark, it draws no frames), and asks nothing of another machine', () => {
+    expect(awakeCommand(4242, 'darwin')).toEqual(['caffeinate', ['-d', '-i', '-w', '4242']]);
     expect(awakeCommand(4242, 'linux')).toBeNull();
   });
 
