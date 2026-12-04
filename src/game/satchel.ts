@@ -14,16 +14,20 @@
  */
 import type { Save } from '../core/save';
 import { knownWorlds } from './artifacts';
-import { COLLECT_KINDS, foundOf, gotFlag, isSet, isSpecial, itemsOf, kindsOf, setDone, setKindsOf, type CollectKind } from './collections';
+import { COLLECT_KINDS, gotFlag, isSet, isSpecial, itemsOf, kindsOf, setDone, setKindsOf, type CollectKind } from './collections';
 import type { Gear } from './gear';
 
 /** The satchel's id (./gear.ts GEAR): the thing worn in the slot `side`. */
 export const SATCHEL = 'satchel';
 
-/** The stored progress of a world, read without creating it. */
+/**
+ * The finds of a world, read only: nothing is written to a world's save - no world, no list, or a damaged one is none.
+ * (./collections.ts foundOf makes the list where there is none: on entering a world that wrote `found: []` into every
+ * other world's save, and the check of a world's walkthrough holds the other worlds unchanged - CI 47374216233.)
+ */
 const found = (save: Save, id: string): readonly number[] => {
-  const w = save.worlds[id];
-  return w ? foundOf(w) : [];
+  const f = save.worlds[id]?.found;
+  return Array.isArray(f) && f.every((n) => Number.isInteger(n)) ? f : [];
 };
 
 /** Whether a collection of any world is whole in the save (the registry knows every world's: ./artifacts.ts). */

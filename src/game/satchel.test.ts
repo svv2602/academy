@@ -127,3 +127,22 @@ describe('the satchel\'s shape (./gear-shapes.ts)', () => {
     expect(SATCHEL.z).toBeLessThan(-0.044);       // behind her back
   });
 });
+
+// CI 47374216233: entering a world (wearSatchel by wearSaved) wrote `found: []` into the first world's save, unvisited
+// since; a world's walkthrough holds every other world's save unchanged. The class: no read of the satchel writes a world.
+describe('the satchel reads the worlds\' saves and writes none (CI 47374216233)', () => {
+  it('in a world, in the book, on its wearing: every world\'s save stays as it was - none without `found` gets one', () => {
+    const s = saveWith({ forest: [0, 1] });
+    s.worlds.fairy = { ...defaultWorld(), pos: [3.5, 9] } as never;
+    delete (s.worlds.fairy as { found?: number[] }).found;
+    s.worlds.sky = { ...defaultWorld(), found: 'damaged' as never };
+    s.owned = [SATCHEL_ID]; s.gear.side = SATCHEL_ID; s.satchelFind = 'cone';
+    const before = JSON.stringify(s.worlds);
+    const { gear } = fakeGear();
+    expect([anySetDone(s), hasSatchel(s), satchelWorn(s)]).toEqual([false, true, true]);
+    satchelKinds(s); satchelFindOf(s); wearSatchel(s, gear);
+    expect(JSON.stringify(s.worlds)).toBe(before);
+    expect('found' in s.worlds.fairy).toBe(false);
+  });
+});
+
