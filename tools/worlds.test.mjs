@@ -14,7 +14,7 @@ import { MAX_VOICE, checkDistSize } from './dist-size.mjs';
 import { buildWorlds as sourceNextWorlds, listWorlds } from './vite-worlds.mjs';
 import {
   FIRST_WORLD, OFFLINE_MARK, PARTS, PROBE, PROBE_CHARACTERS, PROBE_DIST, PROBE_FILES, ROUNDS, ROUNDS_MOST, ROUND_GROWTH, ROUND_KEYS, ROUND_KINDS, WALKS, askedOffline, askedOfWorld, askedWithoutNetwork, buildCommit, builtCode, clipCutOff, closedProblems, coreVoiceBytes, irisProblems, layerCallsProblems, layerDifference, listProblems, notAskedByPage, notDownloaded,
-  PART_TIMEOUT_MS, WORLDS_EPISODES, EPISODES_PARTS, EPISODES_PASSES, EPISODES_PASS_MS, EPISODES_SHARE, EPISODES_SLOWEST_S, episodesPassProblems, keyDiff, pelvisKey, playRound, probeBuildProblems, programKind, probeFiles, probeLeft, publishedProblems, publishedWithoutPart, readArgs, readList, readRound, ringPixels, roundLine, roundProblems, roundsWanted, watchPrograms, travelFramesProblems, walkEnv, worldVoiceProblems,
+  PART_TIMEOUT_MS, WORLDS_EPISODES, EPISODES_PARTS, EPISODES_PART_SHARE, EPISODES_PASSES, EPISODES_PASS_MS, EPISODES_SHARE, EPISODES_SLOWEST_S, episodesPassProblems, keyDiff, pelvisKey, playRound, probeBuildProblems, programKind, probeFiles, probeLeft, publishedProblems, publishedWithoutPart, readArgs, readList, readRound, ringPixels, roundLine, roundProblems, roundsWanted, watchPrograms, travelFramesProblems, walkEnv, worldVoiceProblems,
 } from './worlds.mjs';
 import { PHONE_CDP, PHONE_PORT, SAVE_KEYS, phoneHelp, phoneProblem, readPhoneArgs } from './worlds-phone.mjs';
 import { WORLD_DONE } from './e2e-saves.mjs';
@@ -1189,7 +1189,7 @@ describe('the passes of the parts of episodes (tools/worlds.mjs EPISODES_PASSES)
   });
 
   // the lead's choice of 2026-12-04: the Sweet Land's passes a job, the other worlds' another (ci.yml, pages.yml)
-  it('the parts of episodes: the Sweet Land\'s passes in "sweet-episodes", every other world\'s in "episodes"; each part on the slowest runner within the limit of a part', () => {
+  it('the parts of episodes: the Sweet Land\'s passes in "sweet-episodes", every other world\'s in "episodes"; each part on the slowest runner within 80 % of the limit of a part', () => {
     expect(EPISODES_PARTS).toEqual(['sweet-episodes', 'episodes']);
     for (const part of EPISODES_PARTS) expect(PARTS, part).toContain(part);
     for (const p of EPISODES_PASSES) expect(p.part, `${p.world}:${p.episodes.join(',')}`).toBe(p.world === 'sweet' ? 'sweet-episodes' : 'episodes');
@@ -1197,9 +1197,9 @@ describe('the passes of the parts of episodes (tools/worlds.mjs EPISODES_PASSES)
       const passes = EPISODES_PASSES.filter((p) => p.part === part);
       expect(passes.length, part).toBeGreaterThan(0);
       const slowest = passes.reduce((a, p) => a + EPISODES_SLOWEST_S[`${p.world}:${p.episodes.join(',')}`], 0);
-      // the limit of a part, as its job of pages.yml (tools/ci-pieces.test.mjs: the jobs on the slowest runner); the rule of
-      // 60 % holds each pass (above), a part of passes needs only to end before it is killed
-      expect(slowest * 1000, `${part}: ${slowest} s of its passes`).toBeLessThanOrEqual(PART_TIMEOUT_MS);
+      // 80 % of the limit of a part, its job's timeout in pages.yml (the job's setup and the runners' differences besides);
+      // the rule of 60 % holds each pass (above)
+      expect(slowest * 1000, `${part}: ${slowest} s of its passes`).toBeLessThanOrEqual(PART_TIMEOUT_MS * EPISODES_PART_SHARE);
     }
   });
 

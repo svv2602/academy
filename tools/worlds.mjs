@@ -247,6 +247,12 @@ export const EPISODES_PASSES = [
 /** The share of its limit a pass of episodes may take at most on the slowest runner measured (the rule of the pieces). */
 export const EPISODES_SHARE = 0.6;
 /**
+ * The share of the limit of a part (PART_TIMEOUT_MS, its job's timeout-minutes in pages.yml) the passes of a part of
+ * episodes may take together on the slowest runner (EPISODES_SLOWEST_S): the job sets up and loads the build besides
+ * (some 3 min), and the runners differ (the lead, 2026-12-04). A part that does not fit is to be split, not its limit raised.
+ */
+export const EPISODES_PART_SHARE = 0.8;
+/**
  * s: the longest a pass of episodes took on the slowest runner, by the pass - the test holds each under EPISODES_SHARE
  * of EPISODES_PASS_MS. A pass's time is its job's clock from «served … for the episodes» to its line of the end. The
  * slowest runner plays a step up to 1.65 times as long as a fast one (CLAUDE.md, 2026-12-03): the time on the faster
