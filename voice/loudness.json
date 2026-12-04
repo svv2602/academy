@@ -2594,6 +2594,11 @@
   "tp": -3.79,
   "sha256": "99742ff3047fda2381b2dfb54f45b2baa8397592528135ef8cdf563a74c028f1"
  },
+ "public/voice/hub/hub_pet_dance.mp3": {
+  "lufs": -18.0,
+  "tp": -2.84,
+  "sha256": "8faaf1853217ae379fcb4d223b18f3630d80d7061ee682e08c58d9340a2fc757"
+ },
  "public/voice/hub/hub_sea_after.mp3": {
   "lufs": -18.15,
   "tp": -2.76,

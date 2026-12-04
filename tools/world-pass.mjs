@@ -774,6 +774,66 @@ export async function playWorld(h, o = {}) {
     if (!(await gameUntil((i) => !window.__game.episodes[i].state().open && !window.__game.busy, ep.i, REACTS))) fail(`${where}: ✕ did not close it`);
     console.log(`episode ${ep.id}: opened by the action button, ${ep.ways.map((w) => `"${w.value}"`).join(' and ')} put by taps (${sizes.map((q) => Math.round(q.px)).join(', ')} px), each level with its line, closed by ✕; the mark "${last}"`);
   };
+  /**
+   * An episode "dance" (step 4e, Zheleyka's dance of PLAY-53): at `meet`, the camera turned to `look`, real taps on its
+   * tiles in `order`; the bear walking after her hops onto each as it is tapped, then the whole dance once more by itself;
+   * the mark `value` is kept.
+   */
+  const playDance = async (ep, where) => {
+    await stand(ep.meet);
+    await g(([f, a]) => { window.__game.cam.yaw = Math.atan2(-(a.x - f.x), -(a.z - f.z)); }, [ep.meet, ep.look]);
+    await gameSeconds(2);
+    const onScreen = () => g((i) => {
+      const V = window.__game.THREE.Vector3, cam = window.__game.camera, right = new V(1, 0, 0).applyQuaternion(cam.quaternion);
+      const px = (p) => { const s = p.clone().project(cam); return new V((s.x * 0.5 + 0.5) * innerWidth, (-s.y * 0.5 + 0.5) * innerHeight, s.z); };
+      return window.__game.episodes[i].tiles().map((q) => {
+        const p = new V(q.x, q.y, q.z), c = px(p), under = c.z < 1 ? document.elementFromPoint(c.x, c.y) : null;
+        return { x: c.x, y: c.y, px: 2 * Math.hypot(...px(p.clone().addScaledVector(right, q.r)).toArray().slice(0, 2).map((v, j) => v - [c.x, c.y][j])), under: under ? under.id || under.localName : 'nothing' };
+      });
+    }, ep.i);
+    const sizes = await onScreen();
+    if (sizes.some((q) => q.px < MIN_TAP_PX)) errors.push(`episodes: ${mode} ${worldId}: ${where}: tiles ${sizes.map((q) => Math.round(q.px)).join(', ')} px across, at least ${MIN_TAP_PX}`);
+    await shot(`episode-${ep.id}-tiles`);
+    for (const [n, k] of ep.order.entries()) {
+      const q = (await onScreen())[k];
+      if (q.under !== 'c') fail(`${where}: tile ${k} cannot be tapped at ${Math.round(q.x)},${Math.round(q.y)}: there is "${q.under}"`);
+      if (touch) await page.touchscreen.tap(q.x, q.y); else await page.mouse.click(q.x, q.y);
+      // the bear on that tile
+      if (!(await gameUntil(([i, n]) => window.__game.episodes[i].state().hops.length > n, [ep.i, n], 10))) fail(`${where}: the bear did not hop onto tile ${k}: ${JSON.stringify(await epState(ep.i))}`);
+    }
+    if (!(await gameUntil(([i, n]) => window.__game.episodes[i].state().hops.length >= n && window.__game.episodes[i].state().queue.length === 0, [ep.i, ep.order.length * 2], 20))) {
+      fail(`${where}: the bear did not hop the dance once more: ${JSON.stringify(await epState(ep.i))}`);
+    }
+    const st = await epState(ep.i), want = [...ep.order, ...ep.order];
+    if (JSON.stringify(st.hops.slice(0, want.length)) !== JSON.stringify(want)) fail(`${where}: the bear hopped ${JSON.stringify(st.hops)}, ${JSON.stringify(want)} expected`);
+    const marked = await g(([w, id]) => window.__game.save.worlds[w]?.marks?.[id] ?? null, [worldId, ep.id]);
+    if (marked?.v !== ep.value) errors.push(`episodes: ${mode} ${worldId}: ${where}: the save's mark is ${JSON.stringify(marked)}, "${ep.value}" expected`);
+    await shot(`episode-${ep.id}-danced`);
+    console.log(`episode ${ep.id}: tiles ${JSON.stringify(ep.order)} tapped (${sizes.map((q) => Math.round(q.px)).join(', ')} px), the bear hopped ${JSON.stringify(st.hops)}; the mark "${marked?.v}"`);
+  };
+  /**
+   * After the reload (step 6b): the dance kept, and at the Great Tree the bear hops it round the ring of mushrooms while
+   * she stands by the stump, the cat saying once that it remembers it; then back to the world.
+   */
+  const danceAtTheTree = async (ep, where) => {
+    const st = await epState(ep.i);
+    if (st.mark !== ep.value) { errors.push(`episodes: ${mode} ${worldId}: ${where} after the reload: ${JSON.stringify(st)}, "${ep.value}" expected`); return; }
+    if ((await g(() => window.__game.travel('hub'))) !== true) fail(`${where}: the change of world to the hub was refused`);
+    if (!(await comesClosingCards(() => window.__game.world === 'hub' && !window.__game.busy && !!window.__game.hub?.dance, null, 60, where))) fail(`${where}: the hub did not come: ${JSON.stringify(await g(SCREEN_NOW))}`);
+    const d0 = await g(() => window.__game.hub.dance());
+    if (!d0.on) fail(`${where}: at the Great Tree the bear does not dance: ${JSON.stringify(d0)}`);
+    // by the stump, still: the bear dances the dance there, the cat's word once
+    await stand({ x: d0.stump.x + 2.5, z: d0.stump.z });
+    if (!(await comesClosingCards(([n]) => window.__game.hub.dance().danced.length >= n, [ep.order.length * 2], 30, where))) fail(`${where}: at the stump the bear did not hop the dance: ${JSON.stringify(await g(() => window.__game.hub.dance()))}`);
+    const d1 = await g(() => window.__game.hub.dance()), want = [...ep.order, ...ep.order];
+    if (JSON.stringify(d1.danced.slice(0, want.length)) !== JSON.stringify(want)) fail(`${where}: at the Great Tree the bear hopped ${JSON.stringify(d1.danced)}, ${JSON.stringify(want)} expected`);
+    if (!d1.said) fail(`${where}: the cat did not say that the bear remembers the dance`);
+    await shot(`episode-${ep.id}-tree`);
+    await gameUntil(() => !window.__game.speaking, null, 15);
+    if ((await g((w) => window.__game.travel(w), worldId)) !== true) fail(`${where}: the way back to the world was refused`);
+    if (!(await comesClosingCards((w) => window.__game.world === w && !window.__game.busy, worldId, 60, where))) fail(`${where}: the world did not come back`);
+    console.log(`episode ${ep.id} after the reload: "${st.mark}" kept; at the Great Tree the bear hopped ${JSON.stringify(d1.danced.slice(0, want.length))} round the ring, "hub_pet_dance" said`);
+  };
   const playEpisodes = async () => {
     // ---- 4e. the world's episodes (PLAY-46 and on, src/game/marks.ts): what she changes in the world and it keeps ----
     // The contract (`__game.episodes`, from a world's debug.more; none - nothing here): a list of episodes, each
@@ -796,11 +856,12 @@ export async function playWorld(h, o = {}) {
     // value as the mark, the beam level and its line said; ✕ closes it; after the reload it stands level, the last way's.
     const episodes = await g(() => (window.__game.episodes ?? []).map((e, i) => ({ i, id: e.id, kind: e.kind ?? 'card', due: e.due(), meet: e.meet, card: e.card,
       close: e.close, choices: e.choices, values: e.values, view: e.view ?? null, change: e.change ?? null, remark: e.remark ?? null,
-      ways: e.ways ?? null, lines: e.lines ?? null })));
+      ways: e.ways ?? null, lines: e.lines ?? null, look: e.look ?? null, order: e.order ?? null, value: e.value ?? null })));
     for (const ep of episodes) {
       const where = `episode "${ep.id}"`;
       if (!ep.due) { errors.push(`episodes: ${mode} ${worldId}: ${where} is not due after every chain is done`); continue; }
       if (ep.kind === 'play') { await gameUntil(() => !window.__game.busy && !window.__game.speaking, null, 30); await playEpisode(ep, where); continue; }
+      if (ep.kind === 'dance') { await gameUntil(() => !window.__game.busy && !window.__game.speaking, null, 30); await playDance(ep, where); continue; }
       await gameUntil(() => !window.__game.busy && !window.__game.speaking, null, 30);
       await stand(ep.meet);
       if (!(await comesClosingCards((i) => window.__game.episodes[i].state().open, ep.i, 15, where))) fail(`${where}: its card did not come at ${JSON.stringify(ep.meet)}: ${JSON.stringify(await epState(ep.i))}; the screen: ${JSON.stringify(await g(SCREEN_NOW))}`);
@@ -849,8 +910,8 @@ export async function playWorld(h, o = {}) {
     // ---- 6b. the episodes after the reload: what she picked still stands, and its resident remarks it once ----
     // played from "play" (the reload above stands on the start screen), then the page is loaded again onto the start
     // screen, where the steps after this one begin
-    const remarks = episodes.filter((e) => e.due && e.remark), plays = episodes.filter((e) => e.due && e.kind === 'play');
-    if (remarks.length || plays.length) {
+    const remarks = episodes.filter((e) => e.due && e.remark), plays = episodes.filter((e) => e.due && e.kind === 'play'), dances = episodes.filter((e) => e.due && e.kind === 'dance');
+    if (remarks.length || plays.length || dances.length) {
       await page.click('#play');
       await gameUntil(() => window.__game.started?.() !== false && document.querySelector('#start')?.classList.contains('hidden'), null, OPENS);
       // the stop point of "play" brings the achievements earned and not shown yet: their cards closed as a child does
@@ -885,7 +946,8 @@ export async function playWorld(h, o = {}) {
         errors.push(`episodes: ${mode} ${worldId}: episode "${ep.id}" after the reload: ${JSON.stringify(await epState(ep.i))}, "${want}" level expected`);
       } else console.log(`episode ${ep.id} after the reload: "${want}" stands level`);
     }
-    if (remarks.length || plays.length) { await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */ await shows('after the episodes'); }
+    for (const ep of dances) await danceAtTheTree(ep, `episode "${ep.id}"`);
+    if (remarks.length || plays.length || dances.length) { await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */ await shows('after the episodes'); }
   };
 
   // ---- 1. the start screen ----

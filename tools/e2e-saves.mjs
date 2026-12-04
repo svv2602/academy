@@ -322,6 +322,8 @@ export const WORLD_DONE = {
     if (mute) s.vol.voice = 0;
     s.worlds.sweet = { quests: { ...SWEET_CHAINS }, final: true, starsTaken: [], flags: Object.fromEntries(SWEET_DONE_FLAGS.map((f) => [f, true])), pos: null };
     s.pets = [...new Set([...(s.pets ?? []), SWEET_PET])];
+    // the bear chosen in the book: it walks after her in its world and at the Great Tree (Zheleyka's dance, PLAY-53)
+    s.pet = SWEET_PET;
     return s;
   },
 };

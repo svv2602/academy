@@ -25,3 +25,34 @@ export function ringPlay(stump: { x: number; z: number }, hero: () => { x: numbe
     return { x: stump.x + Math.sin(a) * PLAY.r, z: stump.z + Math.cos(a) * PLAY.r };
   };
 }
+
+/** rad between the three places of the dance on the ring; s the bear stays on each; m it is on a place this near. */
+export const DANCE = { step: 0.9, stay: 0.4, on: 0.5 } as const;
+
+/**
+ * Zheleyka remembers her dance (PLAY-53, src/worlds/sweet/dance.ts): when the bear walks after her and the Sweet Land
+ * keeps a dance (`order`, its tiles' indices), she does not run round the ring but hops the dance on it - three places
+ * on the ring, the middle one toward the heroine, as the tiles lie - in its order, again and again, while she stands by
+ * the stump as for the ring's play. `began` is called each time the dance starts (the cat's word, once a visit, is the
+ * hub's), `stepped` each time the bear has stood on a place (the tile it stands for). Pure, as ringPlay.
+ */
+export function dancePlay(stump: { x: number; z: number }, hero: () => { x: number; z: number }, busy: () => boolean,
+  order: readonly number[], began: () => void = () => {}, stepped: (tile: number) => void = () => {}): PetSteer {
+  let still = 0, last: { x: number; z: number } | null = null, mid: number | null = null, k = 0, stay = 0;
+  const place = (i: number) => { const a = mid! + (i - 1) * DANCE.step; return { x: stump.x + Math.sin(a) * PLAY.r, z: stump.z + Math.cos(a) * PLAY.r }; };
+  return (dt, pet) => {
+    const h = hero(), d = Math.hypot(h.x - stump.x, h.z - stump.z);
+    const moved = last ? Math.hypot(h.x - last.x, h.z - last.z) : 0;
+    last = { x: h.x, z: h.z };
+    if (busy() || d > (mid === null ? PLAY.near : PLAY.leave)) { still = 0; mid = null; return null; }
+    if (mid === null) {
+      still = moved > 0.02 ? 0 : still + dt;
+      if (still < PLAY.still) return null;
+      mid = Math.atan2(h.x - stump.x, h.z - stump.z); k = 0; stay = 0;
+      began();
+    }
+    const to = place(order[k % order.length]);
+    if (Math.hypot(pet.x - to.x, pet.z - to.z) < DANCE.on) { stay += dt; if (stay >= DANCE.stay) { stay = 0; stepped(order[k % order.length]); k++; } } else stay = 0;
+    return to;
+  };
+}

@@ -29,6 +29,7 @@ describe('what changed in the worlds (PLAY-54)', () => {
       { world: 'fairy', key: 'drawing', icon: '🖼️', caption: 'chg_drawing_found', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'sign', icon: '⭐', caption: 'chg_sign_star', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'scales', icon: '⚖️', caption: 'chg_scales', n: 0, got: false, day: null, fresh: false },
+      { world: 'sweet', key: 'dance', icon: '🧸', caption: 'chg_dance', n: 0, got: false, day: null, fresh: false },
     ]);
     expect(changedCount(tiles)).toBe(1);
   });
@@ -42,7 +43,7 @@ describe('what changed in the worlds (PLAY-54)', () => {
   it('a value not in the list, a damaged mark, a mark of no row: a silhouette, never a raw key', () => {
     for (const sign of [{ v: 'moon', day: TODAY }, { v: '', day: TODAY }, 'star', { v: 'star' }]) {
       const tiles = changesOf(saveOf({ ...BED, sweet: world({ marks: { sign, swing: { v: 'up', day: TODAY } } }) }), TODAY, ORDER);
-      expect(of('sweet', tiles).filter((c) => c.key !== 'scales'), JSON.stringify(sign)).toEqual([expect.objectContaining({ key: 'sign', got: false, icon: '⭐' })]);
+      expect(of('sweet', tiles).filter((c) => c.key === 'sign'), JSON.stringify(sign)).toEqual([expect.objectContaining({ key: 'sign', got: false, icon: '⭐' })]);
     }
   });
 
@@ -66,6 +67,12 @@ describe('what changed in the worlds (PLAY-54)', () => {
     expect(tile('found')).toMatchObject({ icon: '🖼️', caption: 'chg_drawing_found', got: true, view: 'drawing' });
     expect(tile('tree')).toMatchObject({ icon: '🌳', caption: 'chg_drawing_tree', got: true, view: 'drawing' });
     expect(of('fairy', changesOf(saveOf(BED), TODAY, ORDER)).find((c) => c.key === 'drawing')).not.toHaveProperty('view');
+  });
+
+  it('Zheleyka\'s dance: any order of the three tiles, each once; another value is damaged', () => {
+    const tile = (v: string) => of('sweet', changesOf(saveOf({ ...BED, sweet: world({ marks: { dance: { v, day: TODAY } } }) }), TODAY, ORDER)).find((c) => c.key === 'dance');
+    for (const v of ['1-2-3', '3-1-2', '2-3-1']) expect(tile(v), v).toMatchObject({ icon: '🧸', caption: 'chg_dance', got: true, fresh: true });
+    for (const v of ['1-1-2', '1-2', '4-1-2', '']) expect(tile(v), v).toMatchObject({ got: false });
   });
 
   it('the letters of the sky: one tile counting the islands they were delivered to', () => {

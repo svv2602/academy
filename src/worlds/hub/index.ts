@@ -39,7 +39,8 @@ import { foundOf } from '../../game/collections';
 import { loadOwnPets, ownFound, petShadows, steerPet } from '../../game/pets';
 import { petBlob, petCastsShadow } from './pet-shadow';
 import { rainbowRibbon } from '../../game/rainbow-trail';
-import { ringPlay } from './ring-play';
+import { dancePlay, ringPlay } from './ring-play';
+import { DANCER, keptDance } from '../../game/dance-mark';
 import { stumpAt } from './tree-look';
 import { note, sfx, speaking } from '../../core/audio';
 import { WAKE_S, buildArches, buildNestLook, loadArchLook, type ArchLoads } from './arch-look';
@@ -312,7 +313,15 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
       })).finally(() => { boardDots(null); g.cam.focus = null; training.skill = null; });
     } });
   // the pet that walks after her plays round the ring of mushrooms while she stands by the stump (./ring-play.ts)
-  scope.own(steerPet(ringPlay(stumpAt(), () => g.hero.root.position, () => g.busy)));
+  // ... or Zheleyka hops her dance of the Sweet Land there, if the bear walks after her and it keeps one (PLAY-53); the
+  // cat says once a visit that she remembers it
+  const ring = ringPlay(stumpAt(), () => g.hero.root.position, () => g.busy), order = keptDance(g.save.worlds);
+  let danceSaid = false;
+  const danced: number[] = [];
+  const dance = order && dancePlay(stumpAt(), () => g.hero.root.position, () => g.busy, order, () => {
+    if (!danceSaid) { danceSaid = true; void g.speech.line('hub_pet_dance', 'hint', 5000); }
+  }, (i) => { danced.push(i); });
+  scope.own(steerPet((dt, pet) => (dance && g.save.pet === DANCER ? dance : ring)(dt, pet)));
   // the pet's shadow: none on the fourth stage (the budget of 80 draw calls), a spot under it instead (./pet-shadow.ts)
   const blob = petCastsShadow(stage) ? null : petBlob(scene);
   if (blob) scope.own(petShadows(false));
@@ -489,7 +498,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
     },
     debug: {
       npcs: [],
-      more: { flyoverPlayer: tour, hub: { portals: () => portals.map((p) => ({ shelf: p.shelf, world: p.world, x: p.x, z: p.z })), nests: lit, keepsakes: () => keepsakes.list.map((k) => `${k.world}/${k.id}`), gold: () => [...gold], dozing: () => dozing.map((d) => ({ ...d })), feathers: (day?: string | null) => { if (day !== undefined) { featherState.day = day; sleep(); } return { day: featherDay(), lying: featherOfDay(ws, featherDay()), bird: tree.bird.at() && { ...tree.bird.at()! } }; }, garden: () => GARDEN_BEDS.map((b, i) => ({ world: b.world, x: bedsAt[i].x, z: bedsAt[i].z, ...bedLook(i) })), specials: () => specialArches().map((p) => p.world), cauldron: () => ({ x: CAULDRON.x, z: CAULDRON.z, recipes: shownRecipes(save).map((r) => r.id), calling, open: () => openPot() }), board: () => ({ x: BOARD.x, z: BOARD.z, open: () => openTrainer(), card: { ...boardState }, skill: training.skill, end: training.end, days: trainDays(save), train: save.train ? { ...save.train } : null, picture: { ...pictureOf(save) }, chalk: chalk.t }), petShadow: () => ({ stage, cast: petCastsShadow(stage), blob: blob?.mesh.visible ?? false }), ring: () => ({ tops: tree.ring.tops.map((p) => ({ x: p.x, y: p.y, z: p.z })), notes: [...notes] }), goal: () => { const v = frameGoal(); return v && { x: v.x, z: v.z }; }, left: (why: 'tap' | 'entry') => hubLeft(save, why),
+      more: { flyoverPlayer: tour, hub: { portals: () => portals.map((p) => ({ shelf: p.shelf, world: p.world, x: p.x, z: p.z })), nests: lit, keepsakes: () => keepsakes.list.map((k) => `${k.world}/${k.id}`), gold: () => [...gold], dozing: () => dozing.map((d) => ({ ...d })), feathers: (day?: string | null) => { if (day !== undefined) { featherState.day = day; sleep(); } return { day: featherDay(), lying: featherOfDay(ws, featherDay()), bird: tree.bird.at() && { ...tree.bird.at()! } }; }, garden: () => GARDEN_BEDS.map((b, i) => ({ world: b.world, x: bedsAt[i].x, z: bedsAt[i].z, ...bedLook(i) })), specials: () => specialArches().map((p) => p.world), cauldron: () => ({ x: CAULDRON.x, z: CAULDRON.z, recipes: shownRecipes(save).map((r) => r.id), calling, open: () => openPot() }), board: () => ({ x: BOARD.x, z: BOARD.z, open: () => openTrainer(), card: { ...boardState }, skill: training.skill, end: training.end, days: trainDays(save), train: save.train ? { ...save.train } : null, picture: { ...pictureOf(save) }, chalk: chalk.t }), petShadow: () => ({ stage, cast: petCastsShadow(stage), blob: blob?.mesh.visible ?? false }), ring: () => ({ tops: tree.ring.tops.map((p) => ({ x: p.x, y: p.y, z: p.z })), notes: [...notes] }), dance: () => ({ order, on: !!dance && g.save.pet === DANCER, said: danceSaid, danced: [...danced], stump: { ...stumpAt() } }), goal: () => { const v = frameGoal(); return v && { x: v.x, z: v.z }; }, left: (why: 'tap' | 'entry') => hubLeft(save, why),
         // the arches waking (or woken) in this entry: how far, whether it plays; `hold(t)` keeps it at t, null lets it go
         wake: (hold?: number | null) => { if (hold !== undefined) waking.hold = hold; return { shelves: wake?.shelves ?? [], t: waking.t, on: waking.on }; },
         // Pip on his root (Season 2): where he is, whether he is met, whether his meeting plays now

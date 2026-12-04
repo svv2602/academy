@@ -9957,5 +9957,13 @@
   "style": "warm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "hub/hub_pet_dance": {
+  "text": "Желейка памʼятає ваш танець!",
+  "heard": "Жалейка памятае ваш танец.",
+  "score": 0.885,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

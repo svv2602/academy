@@ -251,6 +251,7 @@ const S = sameKeys({
     chg_flowerbed: 'Клумба біля альтанки цвіте',
     chg_drawing_found: 'Рисунок фей: дерево з двома стовбурами, біля коріння два грибочки з одного боку',
     chg_drawing_tree: 'Ти знайшла дерево з рисунка фей',
+    chg_dance: 'Желейка танцює твій танець',
     potion_give: 'Віддати',
     // the garden by the Tree (part C3): the count of a ripe bed she stands by, a picture with its count - no task
     garden_count: '{fruit} На кущі {of}, зібрала {n} — ще {left}',
@@ -494,6 +495,7 @@ const S = sameKeys({
     chg_flowerbed: 'Клумба у беседки цветёт',
     chg_drawing_found: 'Рисунок фей: дерево с двумя стволами, у корней два грибочка с одной стороны',
     chg_drawing_tree: 'Ты нашла дерево с рисунка фей',
+    chg_dance: 'Желейка танцует твой танец',
     potion_give: 'Отдать',
     garden_count: '{fruit} На кусте {of}, собрала {n} — ещё {left}',
     book_pic_t: 'Картинки', book_pic: 'Кусочки картинки: {n} из {of}', book_pic_done: 'Картинка собрана! Коснись, чтобы она ожила.',
