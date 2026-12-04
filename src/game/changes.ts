@@ -43,6 +43,9 @@ export const CHANGES: readonly ChangeRow[] = [
   { world: 'sweet', key: 'sign', looks: { star: { icon: '⭐', caption: 'chg_sign_star' }, heart: { icon: '❤️', caption: 'chg_sign_heart' } } },
   // Tyanuchka's free scales stand as she balanced them last (PLAY-47): its value is the way, «6:4+2»
   { world: 'sweet', key: 'scales', looks: { '*': { icon: '⚖️', caption: 'chg_scales' } } },
+  // the flower bed at the gazebo of the first world (PLAY-49, src/worlds/fairy/bed.ts): its value is the
+  // number of its flowers, 1..9 (BED_MAX there); any other is damaged and not shown
+  { world: 'fairy', key: 'flowerbed', looks: Object.fromEntries(Array.from({ length: 9 }, (_, k) => [String(k + 1), { icon: '🌸', caption: 'chg_flowerbed' }])) },
   // Chirika's letters delivered by a picture, a mark an island (PLAY-51, src/worlds/sky/letter-rule.ts `letter_<island>`)
   { world: 'sky', key: 'letter_', prefix: true, looks: { delivered: { icon: '✉️', caption: 'chg_letter_delivered' } } },
 ];

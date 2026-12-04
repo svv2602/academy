@@ -9,12 +9,13 @@ const saveOf = (worlds: Record<string, unknown>) => ({ worlds } as unknown as Pi
 
 describe('what changed in the worlds (PLAY-54)', () => {
   it('shows nothing until she has been to a world of the list: then its page has no button', () => {
-    expect(changesOf(saveOf({ fairy: world() }), TODAY, ORDER)).toEqual([]);
+    expect(changesOf(saveOf({ sea: world() }), TODAY, ORDER)).toEqual([]);
   });
 
   it('a world she has been to: its things a silhouette each until their marks are kept', () => {
     const tiles = changesOf(saveOf({ fairy: world(), sweet: world() }), TODAY, ORDER);
     expect(tiles).toEqual([
+      { world: 'fairy', key: 'flowerbed', icon: '🌸', caption: 'chg_flowerbed', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'sign', icon: '⭐', caption: 'chg_sign_star', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'scales', icon: '⚖️', caption: 'chg_scales', n: 0, got: false, day: null, fresh: false },
     ]);
@@ -41,6 +42,12 @@ describe('what changed in the worlds (PLAY-54)', () => {
     }
     // a damaged one is still none
     expect(changesOf(saveOf({ sweet: world({ marks: { scales: { v: '', day: TODAY } } }) }), TODAY, ORDER).find((c) => c.key === 'scales')).toMatchObject({ got: false });
+  });
+
+  it('the flower bed at the gazebo: shown with 1 to 9 flowers, any other number is damaged', () => {
+    const bed = (v: string) => changesOf(saveOf({ fairy: world({ marks: { flowerbed: { v, day: TODAY } } }) }), TODAY, ORDER)[0];
+    for (const v of ['1', '5', '9']) expect(bed(v), v).toMatchObject({ key: 'flowerbed', icon: '🌸', caption: 'chg_flowerbed', got: true, n: 1, fresh: true });
+    for (const v of ['0', '10', '4.5', 'many', '']) expect(bed(v), v).toMatchObject({ key: 'flowerbed', got: false });
   });
 
   it('the letters of the sky: one tile counting the islands they were delivered to', () => {
