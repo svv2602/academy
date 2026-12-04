@@ -61,6 +61,8 @@ export const CHANGES: readonly ChangeRow[] = [
   { world: 'sweet', key: 'dance', looks: Object.fromEntries(['1-2-3', '1-3-2', '2-1-3', '2-3-1', '3-1-2', '3-2-1'].map((v) => [v, { icon: '🧸', caption: 'chg_dance' }])) },
   // hide-and-seek with Imbir, found once at least (PLAY-52, src/worlds/sweet/hide-play.ts)
   { world: 'sweet', key: 'hide', looks: { played: { icon: '🙈', caption: 'chg_hide_played' } } },
+  // Pastila's figurine turned till its picture was whole, once at least (PLAY-62, src/worlds/sweet/figure-play.ts)
+  { world: 'sweet', key: 'figure', looks: { matched: { icon: '🧩', caption: 'chg_figure_matched' } } },
   // Bulk's call on the echo shells answered (PLAY-59, src/worlds/sea/echo-call-play.ts)
   { world: 'sea', key: 'echo', looks: { played: { icon: '🎵', caption: 'chg_echo_played' } } },
   // hide-and-seek with the owlet in the squirrel grove, found once at least (PLAY-60, src/worlds/forest/owlet-play.ts)

@@ -5744,6 +5744,16 @@
   "tp": -4.03,
   "sha256": "2584b513c2c8df844e027c3661ea7306fb5a4d503b1e23700923bfd9e4d1cd23"
  },
+ "worlds-data/sweet/voice/sweet/pastila_figure_ask@Sulafat.mp3": {
+  "lufs": -18.02,
+  "tp": -3.02,
+  "sha256": "b1172da52ea3e66a259091d05bef774933e222659b928c0892e2a4ac5ab8f251"
+ },
+ "worlds-data/sweet/voice/sweet/pastila_figure_done@Sulafat.mp3": {
+  "lufs": -17.99,
+  "tp": -1.88,
+  "sha256": "3059f9bc8ef38755a7b47de22704ab75da7216c3bc3be816e0cd12ab91bb0e99"
+ },
  "worlds-data/sweet/voice/sweet/pastila_hi@Sulafat.mp3": {
   "lufs": -18.0,
   "tp": -5.42,

@@ -772,6 +772,8 @@
  "imbir_hide_go@Leda": ["Заплющ очі! Раз, два, три — шукай мене!", "joy", "imbir", "sweet"],
  "imbir_hide_here@Leda": ["Хі-хі! Я тут!", "joy", "imbir", "sweet"],
  "imbir_hide_found@Leda": ["Знайшла! Ти найкраща шукачка!", "joy", "imbir", "sweet"],
+ "pastila_figure_ask@Sulafat": ["Моя цукрова фігурка підросла! Поверни її — нехай картинка складеться з моєю половинкою.", "warm", "pastila", "sweet"],
+ "pastila_figure_done@Sulafat": ["Склалося! Тепер картинка ціла!", "joy", "pastila", "sweet"],
  "tyanuchka_hi@Orus": ["Гей-гей! Я Тягучка, найсильніший мармеладник на ринку!", "joy", "tyanuchka", "sweet"],
  "tyanuchka_t1@Orus": ["Я продав кілька цукерок. Скільки лишилося на прилавку?", "warm", "tyanuchka", "sweet"],
  "tyanuchka_t2@Orus": ["Мармеладки змішалися! Розклади їх по кольорах.", "warm", "tyanuchka", "sweet"],

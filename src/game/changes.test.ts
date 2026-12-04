@@ -33,6 +33,7 @@ describe('what changed in the worlds (PLAY-54)', () => {
       { world: 'sweet', key: 'scales', icon: '⚖️', caption: 'chg_scales', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'dance', icon: '🧸', caption: 'chg_dance', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'hide', icon: '🙈', caption: 'chg_hide_played', n: 0, got: false, day: null, fresh: false },
+      { world: 'sweet', key: 'figure', icon: '🧩', caption: 'chg_figure_matched', n: 0, got: false, day: null, fresh: false },
     ]);
     expect(changedCount(tiles)).toBe(1);
   });

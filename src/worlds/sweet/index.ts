@@ -47,6 +47,7 @@ import { TRADES } from './trade';
 import { createFreeScales, freeScalesEpisode } from './scales-free';
 import { createSign, signEpisode } from './sign';
 import { createDance, danceEpisode } from './dance';
+import { createFigurePlay, figureEpisode } from './figure-play';
 import { createHidePlay, hideEpisode } from './hide-play';
 
 /**
@@ -302,6 +303,10 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
   // hide-and-seek (PLAY-52): then he asks for a game, hides behind a house of the town, is found (./hide-play.ts)
   const hide = createHidePlay({ g, ws, steps: imbir.steps.length, imbir: npc('imbir'),
     signWaits: () => { const s = sign.debug.state(); return (s.due && !s.declined) || s.seenDue; } }, scope);
+  // Pastila's figurine (PLAY-62, ./figure-play.ts): once her chain is done it grows by her and turns to make a picture whole
+  const pastila = FRIENDS.find((c) => c.id === 'pastila')!;
+  const figurine = createFigurePlay({ g, ws, due: () => (ws.quests.pastila ?? 0) >= pastila.steps.length,
+    cheer: () => { const a = npc('pastila').actor; if (a.has('Cheer') && a.has('Idle')) a.once('Cheer', 'Idle'); } }, scope);
   // Tyanuchka's scales with candies (WORLD-22): a task in the foreground at his scales on the market, recorded in
   // `compare` by the conversation as a panel task is
   // once his chain is done the scales stay for a free game (PLAY-47, ./scales-free.ts); after his task played again they
@@ -384,6 +389,8 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         // then the button of Imbir's sign - the door's ruby and room win where their reach meets it
         hide.spot,
         sign.spot,
+        // «🔄 Поверни фігурку» before the square's middle: Pastila's talk wins where their reaches meet
+        figurine.spot,
         freeScales.spot,
         ...room.spots,
         ...secrets.spots,
@@ -424,6 +431,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         sign.update(dt, canMove);
         dance.update(dt);
         hide.update(dt, canMove);
+        figurine.update(dt, canMove);
         // Imbir asks her in once his door leads into the room: the first time she comes near it free
         if (ws.flags.ruby_house === true && ws.flags[INVITED] !== true && canMove && !speaking()
           && Math.hypot(hp.x - HOUSE_DOOR.x, hp.z - HOUSE_DOOR.z) < 4) { ws.flags[INVITED] = true; g.persist(); void g.speech.line('imbir_room', 'hint', 5000, imbir.emoji); }
@@ -471,7 +479,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
       npcs,
       // the tour as the first world's: played without a mark, its points with the moment each is passed, its player
       // the cut-scenes' player (./story.ts): the tools skip a scene on the way (tools/sweet-grey.mjs)
-      more: { pip: pip.debug, grandpa: grandpa.debug, sign: sign.debug, dance: dance.debug, episodes: [signEpisode(sign, npcs.find((n) => n.def.id === 'imbir')!), freeScalesEpisode(freeScales), danceEpisode(dance), hideEpisode(hide)], story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SWEET_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { pip: pip.debug, grandpa: grandpa.debug, sign: sign.debug, dance: dance.debug, episodes: [signEpisode(sign, npcs.find((n) => n.def.id === 'imbir')!), freeScalesEpisode(freeScales), danceEpisode(dance), hideEpisode(hide), figureEpisode(figurine, groundY)], story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SWEET_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // the map as the measurements of the grey build read it (tools/sweet-grey.mjs): its stretch, zones, ways,
         // landmarks, the route, the river and its bridge
         sweetMap: { scale: SCALE, zones: ZONES, paths: PATHS, landmarks: LANDMARKS, route: ROUTE, river: RIVER, bridge: BRIDGE, ground: (x: number, z: number) => groundY(x, z) },

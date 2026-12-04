@@ -1321,6 +1321,66 @@ export async function playWorld(h, o = {}) {
     if (again === ep.showLabel) errors.push(`episodes: ${mode} ${worldId}: ${where}: the action button shows it again in the visit`);
     console.log(`episode ${ep.id}: open at ${ep.meet.x.toFixed(1)}, ${ep.meet.z.toFixed(1)}, seen at ${on.x}, ${on.y}; «${ep.showLabel}» - "${ep.lines.show}", the mark "${marked?.v}", the sail spread; closed as she walked away, open again with no button in the visit`);
   };
+  /**
+   * An episode "turn" (step 4e, Pastila's figurine in the Sweet Land, PLAY-62): a thing that grows as she comes to `meet`
+   * (in game time) and an action button there (`turnLabel`) that turns it a quarter round, till the half of a picture on
+   * its side and the half on the tablet by it make the picture whole. Its resident asks once it has grown (`lines.ask`) and
+   * is glad as it is whole (`lines.done`); the mark `values[0]`. Where the halves meet (`look` {x, y, z}) is on the screen,
+   * under no button and not under the cat's bubble, and the heroine does not stand before it; the presses are the ones the
+   * game asks (`state().need`), no more; the button is off for the rest of the visit. state() -> { due, grown, asked,
+   * turning, presses, front, picture, need, matched, mark, shown }. After the reload (step 6b) the mark stands, it grows
+   * again and its button is on again (once a visit).
+   */
+  const turnEpisode = async (ep, where) => {
+    const st = () => epState(ep.i);
+    const ask0 = await startsOf(ep.lines.ask), done0 = await startsOf(ep.lines.done);
+    await stand(ep.meet);
+    await g(([f, a]) => { window.__game.cam.yaw = Math.atan2(-(a.x - f.x), -(a.z - f.z)); window.__game.hero.heading = window.__game.cam.yaw + Math.PI; }, [ep.meet, ep.look]);
+    if (!(await gameUntil((i) => window.__game.episodes[i].state().grown, ep.i, REACTS))) fail(`${where}: it did not grow at ${JSON.stringify(ep.meet)}: ${JSON.stringify(await st())}`);
+    // its resident asks once it has grown, on a calm screen: a card of an achievement meanwhile is closed as a child does
+    if (!(await comesClosingCards((i) => window.__game.episodes[i].state().asked, ep.i, 15, where))) errors.push(`episodes: ${mode} ${worldId}: ${where}: nobody asked to turn it: ${JSON.stringify(await st())}`);
+    if ((await startsOf(ep.lines.ask)) <= ask0) errors.push(`episodes: ${mode} ${worldId}: ${where}: "${ep.lines.ask}" was not said as it grew`);
+    await gameUntil(() => !window.__game.speaking, null, 15);
+    await gameSeconds(0.5);
+    await shot(`episode-${ep.id}-grown`);
+    if (!(await button())) fail(`${where}: no action button at ${JSON.stringify(ep.meet)} once it has grown`);
+    const label = await g(() => document.getElementById('btnAct').textContent);
+    if (label !== ep.turnLabel) errors.push(`episodes: ${mode} ${worldId}: ${where}: the action button says "${label}", "${ep.turnLabel}" expected`);
+    // where the halves meet on the screen; what covers it; whether the heroine stands before it (the first pictures, 2026-12-04)
+    const on = await g((m) => {
+      const G = window.__game, T3 = G.THREE, cam = G.camera, to = new T3.Vector3(m.x, m.y, m.z), q = to.clone().project(cam);
+      const x = (q.x + 1) / 2 * innerWidth, y = (1 - q.y) / 2 * innerHeight, inside = q.z < 1 && x >= 0 && x <= innerWidth && y >= 0 && y <= innerHeight;
+      const under = ['btnAct', 'bubble'].filter((id) => { const e = document.getElementById(id); if (!e || e.classList.contains('hidden')) return false; const r = e.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; });
+      const from = cam.getWorldPosition(new T3.Vector3()), far = from.distanceTo(to);
+      const ray = new T3.Raycaster(from, to.clone().sub(from).normalize(), 0.1, far - 0.15);
+      ray.camera = cam;
+      const mine = (o) => { for (let p = o; p; p = p.parent) if (p === G.hero.root) return true; return false; };
+      const heroine = ray.intersectObjects(G.scene.children, true).some((h) => h.object.isMesh && h.object.visible && mine(h.object));
+      return { x: Math.round(x), y: Math.round(y), inside, under, heroine };
+    }, ep.look);
+    if (!on.inside || on.under.length) errors.push(`episodes: ${mode} ${worldId}: ${where}: where the halves meet is ${on.inside ? `under ${on.under.join(', ')}` : 'off the screen'} (${on.x}, ${on.y})`);
+    if (on.heroine) errors.push(`episodes: ${mode} ${worldId}: ${where}: the heroine stands before where the halves meet (${on.x}, ${on.y})`);
+    const need = (await st()).need;
+    if (!(need >= 1 && need <= 3)) errors.push(`episodes: ${mode} ${worldId}: ${where}: ${need} presses to the picture whole as the visit begins, 1-3 expected`);
+    for (let n = 0; n < 4 && !(await st()).matched; n++) {
+      await act();
+      if (!(await gameUntil(([i, k]) => { const s = window.__game.episodes[i].state(); return s.presses > k && !s.turning; }, [ep.i, n], REACTS))) fail(`${where}: the action button did not turn it: ${JSON.stringify(await st())}`);
+      if (!(await st()).matched) { await gameSeconds(0.3); if (!(await button())) fail(`${where}: no action button after a turn that did not make it whole: ${JSON.stringify(await st())}`); }
+    }
+    const s1 = await st();
+    if (!s1.matched || s1.presses !== need || s1.front !== s1.picture) fail(`${where}: not whole after the presses asked: ${JSON.stringify(s1)}, ${need} press(es)`);
+    if (!(await gameUntil(([k, n]) => Object.entries(window.__starts ?? {}).filter(([c]) => c.includes(k)).reduce((a, [, m]) => a + m, 0) > n, [ep.lines.done, done0], REACTS))) {
+      errors.push(`episodes: ${mode} ${worldId}: ${where}: "${ep.lines.done}" was not said as the picture was whole`);
+    }
+    const marked = await g(([w, id]) => window.__game.save.worlds[w]?.marks?.[id] ?? null, [worldId, ep.id]);
+    if (marked?.v !== ep.values[0]) errors.push(`episodes: ${mode} ${worldId}: ${where}: the save's mark is ${JSON.stringify(marked)}, "${ep.values[0]}" expected`);
+    await gameSeconds(1);
+    await shot(`episode-${ep.id}-whole`);
+    await gameUntil(() => !window.__game.speaking, null, 15);
+    const again = await g(() => { const b = document.getElementById('btnAct'); return b && !b.classList.contains('hidden') ? b.textContent : null; });
+    if (again === ep.turnLabel) errors.push(`episodes: ${mode} ${worldId}: ${where}: the action button turns it again in the visit`);
+    console.log(`episode ${ep.id}: grown at ${ep.meet.x.toFixed(1)}, ${ep.meet.z.toFixed(1)} with "${ep.lines.ask}"; the halves at ${on.x}, ${on.y}, the heroine not before them; «${ep.turnLabel}» ${need} time(s): "${s1.picture}" whole, "${ep.lines.done}", the mark "${marked?.v}"; no button again in the visit`);
+  };
   const playEpisodes = async () => {
     // ---- 4e. the world's episodes (PLAY-46 and on, src/game/marks.ts): what she changes in the world and it keeps ----
     // The contract (`__game.episodes`, from a world's debug.more; none - nothing here): a list of episodes, each
@@ -1360,10 +1420,14 @@ export async function playWorld(h, o = {}) {
     // call, `talk`, `talkLabel`, `away`, `shells()` - their middles; state() -> { due, phase, home, claims, round, seq, pos,
     // wrongs, repeats, end, flashes [{ shell, colour, note, flash }], mark, asked, armed, bulk, middle }. The pass: see
     // echoEpisode; after the reload the mark stands and he is home.
+    // An episode of the kind "turn" (Pastila's figurine, PLAY-62): `meet` - where its action button stands, `turnLabel`,
+    // `lines` { ask, done }, `values` [the mark], `look` - where the two halves meet; state() -> { due, grown, asked,
+    // turning, presses, front, picture, need, matched, mark, shown }. The pass: see turnEpisode; after the reload the
+    // mark stands, it grows again and its button is on again.
     let episodes = await g(() => (window.__game.episodes ?? []).map((e, i) => ({ i, id: e.id, kind: e.kind ?? 'card', due: e.due(), meet: e.meet, card: e.card,
       close: e.close, choices: e.choices, values: e.values, view: e.view ?? null, change: e.change ?? null, remark: e.remark ?? null,
       ways: e.ways ?? null, lines: e.lines ?? null, look: e.look ?? null, order: e.order ?? null, value: e.value ?? null, home: e.home ?? null, signLabel: e.signLabel ?? null, found: e.found ?? null, away: e.away ?? null,
-      lag: e.lag ?? null, talk: e.talk ?? null, pearl: e.pearl ?? null, talkLabel: e.talkLabel ?? null, hide: e.hide ?? null, peek: e.peek ?? null, rounds: e.rounds ?? null, places: e.places ?? null, showLabel: e.showLabel ?? null, after: e.after ?? null })));
+      lag: e.lag ?? null, talk: e.talk ?? null, pearl: e.pearl ?? null, talkLabel: e.talkLabel ?? null, hide: e.hide ?? null, peek: e.peek ?? null, rounds: e.rounds ?? null, places: e.places ?? null, showLabel: e.showLabel ?? null, after: e.after ?? null, turnLabel: e.turnLabel ?? null })));
     // E2E_WORLD_EPISODES=<id>,<id>: one pass of a world's episodes split in passes (tools/worlds.mjs EPISODES_PASSES):
     // only these are played; one with a card left out is settled as if picked (its first value kept in the save, as the
     // pass of its own would leave it), so that its card neither comes in the way nor holds another episode that waits
@@ -1393,6 +1457,7 @@ export async function playWorld(h, o = {}) {
       if (ep.kind === 'show') { await calmBefore(where); await showEpisode(ep, where); continue; }
       if (ep.kind === 'lead') { await calmBefore(where); await leadEpisode(ep, where); continue; }
       if (ep.kind === 'echo') { await calmBefore(where); await echoEpisode(ep, where); continue; }
+      if (ep.kind === 'turn') { await calmBefore(where); await turnEpisode(ep, where); continue; }
       await calmBefore(where);
       await stand(ep.meet);
       if (!(await comesClosingCards((i) => window.__game.episodes[i].state().open, ep.i, 15, where))) fail(`${where}: its card did not come at ${JSON.stringify(ep.meet)}: ${JSON.stringify(await epState(ep.i))}; the screen: ${JSON.stringify(await g(SCREEN_NOW))}`);
@@ -1443,8 +1508,8 @@ export async function playWorld(h, o = {}) {
     // screen, where the steps after this one begin
     const remarks = episodes.filter((e) => e.due && e.remark), plays = episodes.filter((e) => e.due && e.kind === 'play'), dances = episodes.filter((e) => e.due && e.kind === 'dance');
     const seeks = episodes.filter((e) => e.due && e.kind === 'seek'), leads = episodes.filter((e) => e.due && e.kind === 'lead'), echoes = episodes.filter((e) => e.due && e.kind === 'echo');
-    const showsDue = episodes.filter((e) => e.due && e.kind === 'show');
-    if (remarks.length || plays.length || dances.length || seeks.length || leads.length || echoes.length || showsDue.length) {
+    const showsDue = episodes.filter((e) => e.due && e.kind === 'show'), turns = episodes.filter((e) => e.due && e.kind === 'turn');
+    if (remarks.length || plays.length || dances.length || seeks.length || leads.length || echoes.length || showsDue.length || turns.length) {
       await page.click('#play');
       await gameUntil(() => window.__game.started?.() !== false && document.querySelector('#start')?.classList.contains('hidden'), null, OPENS);
       // the stop point of "play" brings the achievements earned and not shown yet: their cards closed as a child does
@@ -1500,6 +1565,16 @@ export async function playWorld(h, o = {}) {
         errors.push(`episodes: ${mode} ${worldId}: episode "${ep.id}" after the reload: ${JSON.stringify(s)}, the mark ${JSON.stringify(marked)}; "${ep.values[0]}" and home expected`);
       } else console.log(`episode ${ep.id} after the reload: "${ep.values[0]}" kept, he is home`);
     }
+    for (const ep of turns) {
+      // the picture made whole is kept; a new visit: it grows again and turns again
+      await stand(ep.meet);
+      const grown = await gameUntil((i) => window.__game.episodes[i].state().grown, ep.i, REACTS), s = await epState(ep.i);
+      const marked = await g(([w, id]) => window.__game.save.worlds[w]?.marks?.[id] ?? null, [worldId, ep.id]);
+      const label = (await button()) ? await g(() => document.getElementById('btnAct').textContent) : null;
+      if (marked?.v !== ep.values[0] || s.mark !== ep.values[0] || !grown || s.matched || label !== ep.turnLabel) {
+        errors.push(`episodes: ${mode} ${worldId}: episode "${ep.id}" after the reload: ${JSON.stringify(s)}, the mark ${JSON.stringify(marked)}, the button "${label}"; "${ep.values[0]}" kept, grown again and «${ep.turnLabel}» expected`);
+      } else console.log(`episode ${ep.id} after the reload: "${ep.values[0]}" kept; it grew again, «${ep.turnLabel}» on again for the visit`);
+    }
     for (const ep of dances) await danceAtTheTree(ep, `episode "${ep.id}"`);
     for (const ep of showsDue) {
       // what she showed is kept: the mark, and by its place what it changed (the sail spread)
@@ -1509,7 +1584,7 @@ export async function playWorld(h, o = {}) {
         errors.push(`episodes: ${mode} ${worldId}: episode "${ep.id}" after the reload: ${JSON.stringify(await epState(ep.i))}; "${ep.values[0]}" and the sail expected`);
       } else console.log(`episode ${ep.id} after the reload: "${ep.values[0]}" kept, the sail spread`);
     }
-    if (remarks.length || plays.length || dances.length || seeks.length || leads.length || echoes.length || showsDue.length) { await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */ await shows('after the episodes'); }
+    if (remarks.length || plays.length || dances.length || seeks.length || leads.length || echoes.length || showsDue.length || turns.length) { await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */ await shows('after the episodes'); }
   };
 
   // ---- 1. the start screen ----

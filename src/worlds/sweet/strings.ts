@@ -155,6 +155,10 @@ const uk = {
   // its card and the action button while he hides: not spoken
   sweet_hide_play: 'Грати', sweet_hide_sign: '📣 Подай знак!',
   sweet_scales_free: 'Терези',
+  // Pastila's figurine (PLAY-62, ./figure-play.ts): she asks to turn it, glad when the picture is whole; the action button
+  pastila_figure_ask: 'Моя цукрова фігурка підросла! Поверни її — нехай картинка складеться з моєю половинкою.',
+  pastila_figure_done: 'Склалося! Тепер картинка ціла!',
+  sweet_figure_turn: '🔄 Поверни фігурку',
   sweet_pet_found: 'Ось де Желейка, між льодяниками! Застрибав до тебе.',
   sweet_pet_follow: 'Желейка стрибатиме з тобою. Тепер ви друзі!',
   sweet_ruby_mill_found: 'Ось він, рубінчик у жорнах! Какао знав, де шукати.',
@@ -302,6 +306,9 @@ const ru: Record<keyof typeof uk, string> = {
   imbir_hide_found: 'Нашла! Ты лучше всех ищешь!',
   sweet_hide_play: 'Играть', sweet_hide_sign: '📣 Подай знак!',
   sweet_scales_free: 'Весы',
+  pastila_figure_ask: 'Моя сахарная фигурка подросла! Поверни её — пусть картинка сложится с моей половинкой.',
+  pastila_figure_done: 'Сложилось! Теперь картинка целая!',
+  sweet_figure_turn: '🔄 Поверни фигурку',
   sweet_all_rubies: 'Все рубинчики у нас! Идём к торту-дворцу.',
   sweet_ruby_whole: 'Рубинчики сложились вместе — Рубин радости снова целый!',
   pastila_cheer: 'Спасибо, Хранительница! Сладкая страна снова смеётся!',
@@ -351,6 +358,7 @@ const spoken = {
   imbir_again_2: 'joy',
   imbir_sign_ask: 'joy', imbir_sign_seen: 'joy',
   imbir_hide_ask: 'joy', imbir_hide_go: 'joy', imbir_hide_here: 'joy', imbir_hide_found: 'joy',
+  pastila_figure_ask: 'warm', pastila_figure_done: 'joy',
   tyanuchka_hi: 'joy',
   tyanuchka_t1: 'warm',
   tyanuchka_t2: 'warm',

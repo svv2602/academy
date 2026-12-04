@@ -393,6 +393,20 @@ async function measure(browser, url, scale, out, q = 2, budget = false) {
     finale.push({ at: name, ...(await draw()) });
     await shot({ path: join(out, `${tag}-finale-${name}.png`) });
   }
+  // Pastila's figurine (PLAY-62, src/worlds/sweet/figure-play.ts): her chain done in memory (never stored) - grown on
+  // its table by her; the view from its button, and the square's heaviest views with it: the fountain, the town
+  const figure = [];
+  await page.evaluate((id) => { __game.save.worlds[id].quests.pastila = 3; }, SWEET);
+  const fig = await page.evaluate(() => { const e = __game.episodes.find((x) => x.id === 'figure'); return { meet: e.meet, look: e.look }; });
+  await stand(fig.meet, fig.look); await settle(1.5);
+  if (!(await page.evaluate(() => __game.episodes.find((x) => x.id === 'figure').state().grown))) {
+    throw new Error(`the figurine did not grow: ${JSON.stringify(await page.evaluate(() => __game.episodes.find((x) => x.id === 'figure').state()))}`);
+  }
+  figure.push({ point: 'the figurine grown', ...(await draw()) });
+  await shot({ path: join(out, `${tag}-figure.png`) });
+  if (sec) { await stand(sec.fountain.front, sec.fountain.at); await settle(1); figure.push({ point: 'the fountain with it', ...(await draw()) }); }
+  await stand(map.zones.square, map.landmarks.town); await settle(1);
+  figure.push({ point: 'square -> town with it', ...(await draw()) });
   await ctx.close();
   const total = { metres: +legs.reduce((n, l) => n + l.metres, 0).toFixed(0), byLength: +legs.reduce((n, l) => n + l.byLength, 0).toFixed(0), walked: +legs.reduce((n, l) => n + l.walked, 0).toFixed(0) };
   const routeTime = routeSeconds(map.route, legs);
@@ -408,13 +422,15 @@ async function measure(browser, url, scale, out, q = 2, budget = false) {
   console.log(`[grey]   the tour: ${tour.map((t) => `${t.calls}/${Math.round(t.tris / 1000)}k`).join(', ')}; the most triangles: ${heaviest.at}, ${heaviest.calls} calls, ${Math.round(heaviest.tris / 1000)}k; the most calls: ${mostCalls.at}, ${mostCalls.calls}`);
   if (secretDraws.length) console.log(`[grey]   the secrets: ${secretDraws.map((d) => `${d.secret} ${d.calls}/${Math.round(d.tris / 1000)}k${d.shown === false ? ' (the bubble NOT shown)' : ''}`).join(', ')}`);
   console.log(`[grey]   after the finale: ${finale.map((f) => `${f.at} ${f.calls}/${Math.round(f.tris / 1000)}k`).join(', ')}`);
-  // the points by the secrets are held to the budget as the views are
-  const over = q === 2 ? overBudget([...views, ...secretDraws.map((d) => ({ from: 'secret', to: d.secret, calls: d.calls, tris: d.tris }))], tour) : [];
+  console.log(`[grey]   Pastila's figurine: ${figure.map((f) => `${f.point} ${f.calls}/${Math.round(f.tris / 1000)}k`).join(', ')}`);
+  // the points by the secrets and by the figurine are held to the budget as the views are
+  const over = q === 2 ? overBudget([...views, ...secretDraws.map((d) => ({ from: 'secret', to: d.secret, calls: d.calls, tris: d.tris })),
+    ...figure.map((f) => ({ from: 'figurine', to: f.point, calls: f.calls, tris: f.tris }))], tour) : [];
   if (q === 2) console.log(`[grey]   the budget (q2, ${BUDGET.tris / 1000}k triangles, ${BUDGET.calls} calls): ${over.length ? `OVER at ${over.map((p) => `${p.at} (${p.calls} calls, ${Math.round(p.tris / 1000)}k)`).join('; ')}` : 'every point within it'}`);
   if (magic.skipped) console.log('[grey]   the magic: not measured (--budget)');
   else console.log(`[grey]   the magic, point ${magic.point} of the tour: 0 vs 1 differ by ${magic.all} (the sky ${magic.sky}), 0 vs 0.32 by ${magic.half}, two pictures at 0 by ${magic.same}: ${magic.ok ? 'ok' : `FAILED - the threshold is ${MAGIC_DIFF.all} (the sky ${MAGIC_DIFF.sky}) and ${MAGIC_DIFF.same} times the same magic`} (${tag}-magic-*.png, ${tag}-magic-near-*.png)`);
   const notReached = legs.filter((l) => !l.reached);
-  return { scale, speed, legs, route: map.route, routeSeconds: +routeTime.toFixed(0), total, views, tour, secrets: secretDraws, finale, heaviest, mostCalls, over, magic, failed: over.length > 0 || notReached.length > 0 || !magic.ok };
+  return { scale, speed, legs, route: map.route, routeSeconds: +routeTime.toFixed(0), total, views, tour, secrets: secretDraws, finale, figure, heaviest, mostCalls, over, magic, failed: over.length > 0 || notReached.length > 0 || !magic.ok };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

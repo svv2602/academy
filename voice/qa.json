@@ -10110,5 +10110,21 @@
   "style": "joy",
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/pastila_figure_ask@Sulafat": {
+  "text": "Моя цукрова фігурка підросла! Поверни її — нехай картинка складеться з моєю половинкою.",
+  "heard": "Моя цукрова фігурка підросла. Поверни її, нехай картинка складеться з моєю половинкою.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/pastila_figure_done@Sulafat": {
+  "text": "Склалося! Тепер картинка ціла!",
+  "heard": "Склалася, тепер картинка ціла.",
+  "score": 0.964,
+  "style": "joy",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }
