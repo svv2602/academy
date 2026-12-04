@@ -10062,5 +10062,29 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "fox_cache_ask@Leda": {
+  "text": "Сховаєш мою стрічку? А я пошукаю!",
+  "heard": "Сховаєш мою стрічку, а я пошукаю.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "fox_cache_found@Leda": {
+  "text": "Знайшла! Ось вона, моя стрічка!",
+  "heard": "Знайшла! Ось вона, моя стрічка!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "fox_cache_empty@Leda": {
+  "text": "Тут порожньо. Підкажеш інакше?",
+  "heard": "Тут порожньо, підкажеш інакше?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }
