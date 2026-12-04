@@ -116,8 +116,11 @@ export function readArgs(argv) {
  * slower in every chain, and the remark after the reload came some 30 s after the 20 minutes. 26 minutes: the most the
  * job "worlds" of pages.yml holds with its setup (30 minutes, PART_TIMEOUT_MS of tools/worlds.mjs, 4 of them kept for
  * npm ci and the build, tools/ci-pieces.test.mjs). A stopgap: the episodes go to a part of their own next.
+ * 37 minutes since 2026-12-04 evening (the lead: a walkthrough on the slowest runner, 1.65 times its longest seen,
+ * within 80 % of its limit - tools/ci-pieces.mjs PASS_SECONDS, WORLDS_SHARE): the grey build's 1050 s (the published one's, tools/sweet-pass.mjs, 941 s), some 28.9 min on the slowest, 78 % of 37; the part's limit (40) holds it
+ * with the part's start.
  */
-export const PASS_TIMEOUT_MS = 26 * 60000;
+export const PASS_TIMEOUT_MS = 37 * 60000;
 
 /** The limit of the Sweet Land's walkthrough: E2E_RUN_TIMEOUT_MS when it is set (a run asks its own), PASS_TIMEOUT_MS else. */
 export function passTimeoutMs(env) {

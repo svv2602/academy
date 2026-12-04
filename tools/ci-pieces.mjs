@@ -257,6 +257,15 @@ export const PART_MINUTES = {
   // (265 + 250 s and 303 + 290 s); the sea's (224 s, 266 s) and the forest's (338 s, one run)
   'sweet-episodes': 9.5, episodes: 10.0,
 };
+/** Where the seconds of the walkthroughs of whole worlds come from. */
+export const PASS_MEASURED = '2026-12-04, the green runs 47340624183 and 47344074978 of ci.yml: the longer of a part\'s two walkthroughs, from «served … for <the world>» to its line of the end; its start (from «[worlds] parts:») at most 5 s';
+/**
+ * s: the longest walkthrough of a whole world seen, by its part (PASS_MEASURED): on the slowest runner (SLOWEST_RUNNER
+ * times it) within WORLDS_SHARE of its limit (each walkthrough's PASS_TIMEOUT_MS; tools/ci-pieces.test.mjs).
+ */
+export const PASS_SECONDS = { forest: 1003, sea: 802, sweet: 941, sky: 894, 'sweet-grey': 1050, 'sky-grey': 1006 };
+/** s: the most a part took from its start to its walkthrough (PASS_MEASURED): the limit of the walkthrough and this, within the part's. */
+export const PASS_START_S = 5;
 /** The walkthroughs, the longest first (WALK_MINUTES); one with no minutes yet first of all; ties keep their order. */
 export function longestFirst(walk) {
   const m = (j) => WALK_MINUTES[`${j.size} ${j.group}`] ?? Infinity;

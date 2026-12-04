@@ -31,8 +31,11 @@ export const WORLD_SKILLS = { 'mudrena 1': 'series' };
  * minutes, 4 kept for npm ci and the build). The parts were over 60 % of their 20 already (the runner, CI
  * 47204979411: forest 12.7, sea 12.3, sky 13.6 min) and the three deliberate mistakes of every task (LEARN-10) add
  * 0.2-1 min on a Mac (8:45 -> 8:59, 8:54 -> 9:23, 9:45 -> 10:45, forest / sea / sky): about 13 min of 26, 50 % on the runner now.
+ * 35 minutes since 2026-12-04 evening (the lead: a walkthrough on the slowest runner, 1.65 times its longest seen,
+ * within 80 % of its limit - tools/ci-pieces.mjs PASS_SECONDS, WORLDS_SHARE): the forest's 1003 s, some 27.6 min on the slowest, 79 % of 35; the part's limit (40) holds it
+ * with the part's start.
  */
-export const PASS_TIMEOUT_MS = 26 * 60000;
+export const PASS_TIMEOUT_MS = 35 * 60000;
 
 /** The limit of the forest's walkthrough: E2E_RUN_TIMEOUT_MS when it is set (a run asks its own), PASS_TIMEOUT_MS else. */
 export function passTimeoutMs(env) {
