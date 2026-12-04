@@ -3,11 +3,14 @@
 // magic. A file of its own: the sea's module needs a document (happy-dom), the saves of the first world do not.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultWorld, loadSave } from '../src/core/save';
+import { PET_FLAG } from '../src/game/pets';
 import { FRIENDS as SEA_FRIENDS, ONCE as SEA_ONCE, PEARLS } from '../src/worlds/sea/index';
 import { seaMagicOf } from '../src/worlds/sea/magic';
 import { GROTTO_FLAG, SEA_SECRETS } from '../src/worlds/sea/secrets';
 import { SEA_STORIES } from '../src/worlds/sea/story';
-import { SEA_CHAINS, SEA_DONE_FLAGS, SEA_SAVES, WORLD_DONE } from './e2e-saves.mjs';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { SEA_CHAINS, SEA_DONE_FLAGS, SEA_PET, SEA_SAVES, WORLD_DONE } from './e2e-saves.mjs';
 
 // the sea's module draws a glow on a canvas when it loads; happy-dom has none (as src/worlds/sea/voice.test.ts)
 vi.mock('../src/game/fx', () => ({ glowTex: null, Sparks: class {} }));
@@ -44,13 +47,20 @@ describe('tools/e2e-saves.mjs: the sea done (SEA_SAVES.done)', () => {
 });
 
 describe('tools/e2e-saves.mjs: the sea done for its episodes (WORLD_DONE.sea, the part "episodes" of tools/worlds.mjs)', () => {
-  it('is the sea done with its grotto not found: Iskorka\'s lead to it (PLAY-58) is due at once, nothing else changed', () => {
+  it('is the sea done, its pet found, with its grotto not found: Iskorka\'s lead to it (PLAY-58) is due at once, nothing else changed', () => {
     const sea = WORLD_DONE.sea().worlds.sea, done = SEA_SAVES.done().worlds.sea;
     expect(sea.quests).toEqual(SEA_CHAINS);
     expect(sea.final).toBe(true);
     expect(sea.flags[GROTTO_FLAG]).toBeUndefined();
-    expect(Object.keys(sea.flags).sort()).toEqual(SEA_DONE_FLAGS.filter((f) => f !== GROTTO_FLAG).sort());
-    expect({ ...sea, flags: { ...sea.flags, [GROTTO_FLAG]: true } }).toEqual(done);
+    expect(Object.keys(sea.flags).sort()).toEqual([...SEA_DONE_FLAGS.filter((f) => f !== GROTTO_FLAG), PET_FLAG].sort());
+    const { [PET_FLAG]: pet, ...rest } = sea.flags;
+    expect(pet).toBe(true);
+    expect({ ...sea, flags: { ...rest, [GROTTO_FLAG]: true } }).toEqual(done);
+  });
+
+  it('has the sea\'s pet found (the item "pet" of its description is done)', () => {
+    expect(readFileSync(join(__dirname, '..', 'src/worlds/sea/index.ts'), 'utf8')).toContain(`pet: { species: '${SEA_PET}'`);
+    expect(WORLD_DONE.sea().pets).toContain(SEA_PET);
   });
 
   it('is read by loadSave() as it is; mute - the voice volume 0', () => {

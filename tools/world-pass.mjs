@@ -1071,6 +1071,9 @@ export async function playWorld(h, o = {}) {
     if (!(await gameUntil((i) => window.__game.episodes[i].state().glows >= 2, ep.i, 6))) errors.push(`episodes: ${mode} ${worldId}: ${where}: no flash of her lantern before the shell`);
     // the grotto is the heroine's to find: swum into by Iskorka, it is not found
     if ((await st()).found || (await grottoFound())) errors.push(`episodes: ${mode} ${worldId}: ${where}: the grotto counts as found once Iskorka swam in, before the heroine came to the shell`);
+    // the picture: the camera turned to her, through the curtain
+    await g((i) => { const s = window.__game.episodes[i].state(), h = window.__game.hero.root.position; window.__game.cam.yaw = Math.atan2(-(s.iskorka.x - h.x), -(s.iskorka.z - h.z)); }, ep.i);
+    await gameSeconds(1);
     await shot(`episode-${ep.id}-inside`);
     await stand(ep.away);
     await homeAgain('away', 'the heroine swam away');
@@ -1318,7 +1321,10 @@ export async function playWorld(h, o = {}) {
     // the stop point of "play" brings the achievements of a world done: their cards closed as a child does
     for (let n = 0; n < 12 && (await visible('#fanfare')); n++) { await closeCard('the stop point of "play"', async () => {}); await gameSeconds(0.5); }
     const items = await itemsNow();
-    const undone = (items ?? []).filter((i) => !i.done && !OPTIONAL_KINDS.includes(i.kind)).map((i) => i.id);
+    // an episode "lead" ends in an item of the world (Iskorka's: the grotto found by the heroine): the save done leaves
+    // that one open on purpose, every other item done
+    const ledTo = await g(() => (window.__game.episodes ?? []).filter((e) => e.kind === 'lead').map((e) => e.id));
+    const undone = (items ?? []).filter((i) => !i.done && !OPTIONAL_KINDS.includes(i.kind) && !ledTo.includes(i.id)).map((i) => i.id);
     if (undone.length) fail(`the save of the world done leaves these items undone: ${undone.join(', ')} (tools/e2e-saves.mjs WORLD_DONE)`);
     const episodes = await playEpisodes();
     if (!episodes.length) fail('the world declares no episode (__game.episodes): it has no business in the part "episodes" (tools/worlds.mjs WORLDS_EPISODES)');
