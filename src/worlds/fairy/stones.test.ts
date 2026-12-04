@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 /**
  * The singing stones of the glade behind the waterfall (PLAY-62, ./stones.ts): inside the glade, out of the way in and
  * of its finding, away from the drawing's things and from the niche of the entrance's right pillar (Д2); one button at a
@@ -7,7 +8,8 @@ import { describe, expect, it } from 'vitest';
 import { ANSWER_MUSHROOM, CRACK, GLADE_TREE } from './drawing-place';
 import { GLADE_FACE, GLADE_RING_R, gladeRocks } from './hiding';
 import { GLADE } from './layout';
-import { CHORD_STEP_S, CHORD_WAIT_S, KNOCK_R, STONES, SHOW_R, knock, mossAtStart, newVisit, step, stoneInReach, type StonesVisit } from './stones';
+import { spotInReach } from '../../game/player';
+import { CHORD_STEP_S, CHORD_WAIT_S, KNOCK_R, STONES, SHOW_R, knock, mossAtStart, newVisit, stoneSpot, step, stoneInReach, type StonesVisit } from './stones';
 
 const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -39,6 +41,24 @@ describe('the singing stones: where', () => {
       for (const [name, p] of [['the tree', GLADE_TREE], ['the mushroom', ANSWER_MUSHROOM], ['the crack', CRACK]] as const) expect(dist(s, p), name).toBeGreaterThan(2);
       for (const [name, n] of Object.entries(niche)) expect(dist(s, n.at) - KNOCK_R - n.r, name).toBeGreaterThan(2);
     }
+  });
+
+  it('the button of a frame knocks on the stone it shows by, also in the first frame by the next stone', () => {
+    // where she stands for each: before it, on the side of the glade's middle (as the walkthrough stands her)
+    const stand = (s: { x: number; z: number; r: number }) => { const d = dist(GLADE, s), k = (s.r + 0.6) / d; return { x: s.x + (GLADE.x - s.x) * k, z: s.z + (GLADE.z - s.z) * k }; };
+    const hero = { x: 0, z: 0 }, knocked: number[] = [];
+    const spot = stoneSpot(hero, 0, (i) => knocked.push(i));
+    for (let from = -1; from < STONES.length; from++) {
+      for (let to = 0; to < STONES.length; to++) {
+        if (from >= 0) { Object.assign(hero, stand(STONES[from])); spotInReach([spot], hero.x, hero.z); }   // a frame by the stone she came from
+        Object.assign(hero, stand(STONES[to]));   // put by the next one: its first frame, no update between
+        expect(spotInReach([spot], hero.x, hero.z), `from ${from} to ${to}`).toBe(spot);
+        spot.run();
+        expect(knocked.at(-1), `from ${from} to ${to}`).toBe(to);
+      }
+    }
+    Object.assign(hero, GLADE);
+    expect(spotInReach([spot], hero.x, hero.z)).toBeNull();
   });
 
   it('one button at a time: the nearest stone in reach', () => {

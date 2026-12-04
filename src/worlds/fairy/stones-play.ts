@@ -17,7 +17,7 @@ import { dayKey } from '../../game/playtime';
 import type { Spot } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
 import { GLADE } from './layout';
-import { KNOCK_R, SHOW_R, STONES, knock, mossAtStart, newVisit, step, stoneInReach, type StonesVisit } from './stones';
+import { SHOW_R, STONES, knock, mossAtStart, newVisit, step, stoneInReach, stoneSpot, type StonesVisit } from './stones';
 
 /** The world's mark (src/game/marks.ts) and its value. */
 export const STONES_MARK = 'stones';
@@ -88,24 +88,8 @@ export function createStones(g: Game, scope: WorldScope) {
     sing(i);
   };
   const hero = g.hero.root.position;
-  // the button's reach is the nearest stone's (./stones.ts stoneInReach): the spot stands at that stone, its reach KNOCK_R.
-  // Moved where she is as the button is weighed (`on` is asked before the reach, src/game/player.ts spotInReach): the
-  // frame's button comes before the world's update, and a spot left at the stone she came from would drop a knock at the
-  // next one in the first frame there
-  const pos = new THREE.Vector3(STONES[0].x, g.groundY(GLADE.x, GLADE.z), STONES[0].z);
-  const follow = () => {
-    const i = stoneInReach(hero.x, hero.z);
-    const s = STONES[i < 0 ? 0 : i];
-    pos.set(s.x, pos.y, s.z);
-    spot.r = i < 0 ? 0 : KNOCK_R;
-    return i;
-  };
-  const spot: Spot = {
-    pos, r: 0, label: 'fairy_stone_knock',
-    on: () => follow() >= 0,
-    run: () => onKnock(stoneInReach(hero.x, hero.z)),
-  };
-  follow();
+  // the button of the nearest stone, weighed where she stands (./stones.ts stoneSpot)
+  const spot: Spot = stoneSpot(hero, g.groundY(GLADE.x, GLADE.z), onKnock);
 
   return {
     spots: [spot] as Spot[],

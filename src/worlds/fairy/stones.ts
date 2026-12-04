@@ -8,6 +8,8 @@
  *
  * Here the places and the course, pure: a test reads them in Node. The world draws them (./stones-play.ts).
  */
+import * as THREE from 'three';
+import type { Spot } from '../../game/player';
 import { GLADE } from './layout';
 import { GLADE_FACE } from './hiding';
 
@@ -39,6 +41,27 @@ export function stoneInReach(x: number, z: number): number {
   let best = -1, bd = KNOCK_R;
   STONES.forEach((s, i) => { const d = Math.hypot(s.x - x, s.z - z); if (d < bd) { bd = d; best = i; } });
   return best;
+}
+
+/**
+ * The stones' one action button (src/game/player.ts Spot): at the stone nearest to her, its reach KNOCK_R; `run(i)` knocks
+ * on that stone. Moved where she is as the button is weighed - `on` is asked before the reach (spotInReach) - so the
+ * button of a frame and the stone it knocks on are always the same one, also in the first frame by the next stone: the
+ * frame's button comes before the world's update, and a spot left at the stone she came from dropped the knock (red
+ * world1 on 9509cc8d).
+ */
+export function stoneSpot(hero: { readonly x: number; readonly z: number }, y: number, run: (i: number) => void): Spot {
+  const spot: Spot = {
+    pos: new THREE.Vector3(STONES[0].x, y, STONES[0].z), r: 0, label: 'fairy_stone_knock',
+    on: () => {
+      const i = stoneInReach(hero.x, hero.z), s = STONES[i < 0 ? 0 : i];
+      spot.pos.set(s.x, y, s.z);
+      spot.r = i < 0 ? 0 : KNOCK_R;
+      return i >= 0;
+    },
+    run: () => run(stoneInReach(hero.x, hero.z)),
+  };
+  return spot;
 }
 
 /**
