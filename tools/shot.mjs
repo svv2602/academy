@@ -4724,12 +4724,12 @@ try {
         };
         try {
           await gameUntil(() => !__game.busy && !__game.speaking, null, 30);
-          // 0. the worlds of the list been to, nothing changed in them (the first world's bed taken away for it): their
+          // 0. the worlds of the list been to, nothing changed in them (the first world's marks taken away for it): their
           // silhouettes only - no button of the page, the book as it was (the lead's decision of 2026-12-04)
           await g(() => {
             const part = () => ({ quests: {}, final: false, starsTaken: [], flags: {}, pos: null });
             __game.save.worlds.sweet = part(); __game.save.worlds.forest = part();
-            delete __game.save.worlds.fairy.marks?.flowerbed;
+            delete __game.save.worlds.fairy.marks?.flowerbed; delete __game.save.worlds.fairy.marks?.drawing;
           });
           await tap('#btnBook');
           await until(() => !document.getElementById('book').classList.contains('hidden') && document.getElementById('bookShelf').dataset.page === 'shelf', null, 'the book did not open on the shelf');
@@ -4744,13 +4744,20 @@ try {
             __game.save.worlds.sweet = { ...part(), marks: { sign: { v: 'star', day: today }, swing: { v: 'up', day: today } } };
             __game.save.worlds.forest = part();
           });
-          // the first world's flower bed (PLAY-49): open in a save where the unicorn's chain is done (tools/e2e-saves.mjs), not new today
-          const bed = await g(() => { const v = Number(__game.save.worlds.fairy?.marks?.flowerbed?.v); return Number.isInteger(v) && v >= 1 && v <= 9 ? 1 : 0; });
+          // the first world's things as its save has them (PLAY-49, PLAY-50): the flower bed open where the unicorn's chain is
+          // done, the drawing once found; new today when kept today - in the whole session the block bed kept it this very day
+          const fairy = await g(() => {
+            const d = new Date(), p = (n) => String(n).padStart(2, '0'), today = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+            const m = __game.save.worlds.fairy?.marks ?? {}, v = Number(m.flowerbed?.v), bedOk = Number.isInteger(v) && v >= 1 && v <= 9;
+            const drawing = m.drawing?.v === 'found' || m.drawing?.v === 'tree' ? m.drawing.v : null;
+            return { bed: bedOk, bedFresh: bedOk && m.flowerbed.day === today, drawing, drawingFresh: !!drawing && m.drawing.day === today };
+          });
+          const bed = (fairy.bed ? 1 : 0) + (fairy.drawing ? 1 : 0);
           const count = (n) => new RegExp(`\\b${n + bed}\\b`);
           // 1. a silhouette and a thing new today: the button glows, then not once the page is seen
           if (!(await openChanges())) fail('the button of the page does not glow with a thing new today');
           const first = await tiles();
-          const want1 = [{ id: 'fairy/flowerbed', state: bed ? 'got' : 'sil', fresh: false, icon: '🌸' }, { id: 'fairy/drawing', state: 'sil', fresh: false, icon: '🖼️' }, { id: 'forest/burrow', state: 'sil', fresh: false, icon: '🏮' }, { id: 'sweet/sign', state: 'got', fresh: true, icon: '⭐' }, { id: 'sweet/scales', state: 'sil', fresh: false, icon: '⚖️' }];
+          const want1 = [{ id: 'fairy/flowerbed', state: fairy.bed ? 'got' : 'sil', fresh: fairy.bedFresh, icon: '🌸' }, { id: 'fairy/drawing', state: fairy.drawing ? 'got' : 'sil', fresh: fairy.drawingFresh, icon: fairy.drawing === 'tree' ? '🌳' : '🖼️' }, { id: 'forest/burrow', state: 'sil', fresh: false, icon: '🏮' }, { id: 'sweet/sign', state: 'got', fresh: true, icon: '⭐' }, { id: 'sweet/scales', state: 'sil', fresh: false, icon: '⚖️' }];
           if (JSON.stringify(first) !== JSON.stringify(want1)) fail(`the tiles ${JSON.stringify(first)}, not ${JSON.stringify(want1)} (no mark of no row)`);
           if (!count(1).test(await line())) fail(`the line "${await line()}" does not count ${1 + bed} things changed`);
           if (await glows()) fail('the button of the page still glows on the page itself');
