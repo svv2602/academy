@@ -83,6 +83,7 @@ export function createLedgePlay(host: LedgePlayHost, scope: WorldScope) {
   });
 
   let c: { k: number; phase: CloudPhase } = { k: 0, phase: 'thick' };
+  let free = false;   // she was free to walk on the last frame (the cloud thins only then): the walkthrough's line names it
   let told = false, look = 0, spread = markOf(ws, LEDGE_MARK)?.v === LEDGE_SHOWN ? 1 : 0, spreading = false, shownTimes = 0;
   const shown = () => markOf(ws, LEDGE_MARK)?.v === LEDGE_SHOWN;
   const due = () => host.chainDone();
@@ -108,7 +109,8 @@ export function createLedgePlay(host: LedgePlayHost, scope: WorldScope) {
     update(dt: number, canMove: boolean) {
       const hp = g.hero.root.position;
       const near = Math.hypot(hp.x - ISLANDS.pier.x, hp.z - ISLANDS.pier.z) < SHOW_R;
-      c = cloudStep(c, dt, { x: hp.x, z: hp.z }, due() && canMove && !g.busy);
+      free = canMove && !g.busy;
+      c = cloudStep(c, dt, { x: hp.x, z: hp.z }, due() && free);
       ledge.visible = near && due();
       cloud.visible = near && due() && c.k < 0.98;
       cloudMat.opacity = 1 - c.k * 0.97;
@@ -121,7 +123,7 @@ export function createLedgePlay(host: LedgePlayHost, scope: WorldScope) {
     },
     /** For the walkthrough (?debug): the episode as a contract of tools/world-pass.mjs (`__game.episodes`, kind "show"). */
     debug: {
-      state: () => ({ due: due(), open: isOpen(c.k), k: +c.k.toFixed(3), phase: c.phase, mark: markOf(ws, LEDGE_MARK)?.v ?? null, told, times: shownTimes,
+      state: () => ({ due: due(), free, open: isOpen(c.k), k: +c.k.toFixed(3), phase: c.phase, mark: markOf(ws, LEDGE_MARK)?.v ?? null, told, times: shownTimes,
         sail: sail.visible && spread >= 1, ledge: ledge.visible, cloud: cloud.visible }),
       /** Shows it at once, as the action button does (the measure of the draw calls: tools/sky-grey.mjs). */
       show: () => show(),

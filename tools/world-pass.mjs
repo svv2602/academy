@@ -1281,7 +1281,9 @@ export async function playWorld(h, o = {}) {
     const st = () => epState(ep.i);
     await stand(ep.meet);
     await g(([f, a]) => { window.__game.cam.yaw = Math.atan2(-(a.x - f.x), -(a.z - f.z)); window.__game.hero.heading = window.__game.cam.yaw + Math.PI; }, [ep.meet, ep.look]);
-    if (!(await gameUntil((i) => window.__game.episodes[i].state().open, ep.i, REACTS))) fail(`${where}: it did not open at ${JSON.stringify(ep.meet)}: ${JSON.stringify(await st())}`);
+    // a card that comes up while she stands there (a slow runner: an achievement held for a calm screen) holds the world -
+    // the cloud thins only while she is free; closed on the way, as the other kinds do
+    if (!(await comesClosingCards((i) => window.__game.episodes[i].state().open, ep.i, REACTS + 5, where))) fail(`${where}: it did not open at ${JSON.stringify(ep.meet)}: ${JSON.stringify(await st())}; the screen: ${JSON.stringify(await g(SCREEN_NOW))}`);
     await gameUntil(() => !window.__game.speaking, null, 15);
     await gameSeconds(0.5);
     await shot(`episode-${ep.id}-open`);
@@ -1376,16 +1378,22 @@ export async function playWorld(h, o = {}) {
       episodes = episodes.filter((e) => wanted.includes(e.id));
       console.log(`episodes of this pass: ${episodes.map((e) => e.id).join(', ')} (E2E_WORLD_EPISODES)`);
     }
+    // a calm screen before each episode (cards closed on the way); when it does not come in 30 s of game time the pass
+    // goes on, but says what held it - the next red of a slow runner names its cause itself (the lead, 2026-12-04)
+    const calmBefore = async (where) => {
+      if (await comesClosingCards(() => !window.__game.busy && !window.__game.speaking && !window.__game.paused, null, 30, where)) return;
+      console.log(`episodes: ${mode} ${worldId}: ${where}: no calm screen before it in 30 s of game time - what held it: ${JSON.stringify(await g(SCREEN_NOW))}`);
+    };
     for (const ep of episodes) {
       const where = `episode "${ep.id}"`;
       if (!ep.due) { errors.push(`episodes: ${mode} ${worldId}: ${where} is not due after every chain is done`); continue; }
-      if (ep.kind === 'play') { await gameUntil(() => !window.__game.busy && !window.__game.speaking, null, 30); await playEpisode(ep, where); continue; }
-      if (ep.kind === 'dance') { await gameUntil(() => !window.__game.busy && !window.__game.speaking, null, 30); await playDance(ep, where); continue; }
-      if (ep.kind === 'seek') { await gameUntil(() => !window.__game.busy && !window.__game.speaking, null, 30); await seekEpisode(ep, where); continue; }
-      if (ep.kind === 'show') { await gameUntil(() => !window.__game.busy && !window.__game.speaking, null, 30); await showEpisode(ep, where); continue; }
-      if (ep.kind === 'lead') { await gameUntil(() => !window.__game.busy && !window.__game.speaking, null, 30); await leadEpisode(ep, where); continue; }
-      if (ep.kind === 'echo') { await gameUntil(() => !window.__game.busy && !window.__game.speaking, null, 30); await echoEpisode(ep, where); continue; }
-      await gameUntil(() => !window.__game.busy && !window.__game.speaking, null, 30);
+      if (ep.kind === 'play') { await calmBefore(where); await playEpisode(ep, where); continue; }
+      if (ep.kind === 'dance') { await calmBefore(where); await playDance(ep, where); continue; }
+      if (ep.kind === 'seek') { await calmBefore(where); await seekEpisode(ep, where); continue; }
+      if (ep.kind === 'show') { await calmBefore(where); await showEpisode(ep, where); continue; }
+      if (ep.kind === 'lead') { await calmBefore(where); await leadEpisode(ep, where); continue; }
+      if (ep.kind === 'echo') { await calmBefore(where); await echoEpisode(ep, where); continue; }
+      await calmBefore(where);
       await stand(ep.meet);
       if (!(await comesClosingCards((i) => window.__game.episodes[i].state().open, ep.i, 15, where))) fail(`${where}: its card did not come at ${JSON.stringify(ep.meet)}: ${JSON.stringify(await epState(ep.i))}; the screen: ${JSON.stringify(await g(SCREEN_NOW))}`);
       await gameSeconds(1); await shot(`episode-${ep.id}-card`);
