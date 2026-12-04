@@ -217,7 +217,8 @@ export function verdict({ plan = '', build = '', walk = '', worlds = '' } = {}, 
 // Since Pip's piece was split in two (pip, pip2; 2026-12-03) there are 36 walkthroughs (36 + 8 = 44): the four shortest
 // wait for the first ones to end (≈8-10 min) and end before the longest one (≈20 min). Since 2026-12-04 the episodes of
 // the worlds are a job of their own (36 + 9 = 45): played in two passes they outgrew the job of sky-grey, and no job may
-// be longer than the longest walkthrough.
+// be longer than the longest walkthrough. The same day they became two (36 + 10 = 46): the Sweet Land's passes, and the
+// other worlds' - one part of all came to the 30 min of a job of pages.yml on the slowest runner (SLOWEST_RUNNER).
 /** How many jobs the account runs at once (seen 2026-12-01); the walkthroughs and the jobs of the probe world fit them. */
 export const RUNNERS = 40;
 /** Where the minutes below come from. */
@@ -235,13 +236,20 @@ export const WALK_MINUTES = {
   'desktop-tall pip2': 18.0, 'desktop-tall pip': 17.0, 'mobile pip': 11.0, 'mobile pip2': 11.0, 'desktop pip': 10.9,
   'desktop pip2': 10.6, 'mobile-portrait pip2': 9.3, 'mobile-portrait pip': 7.8,
 };
-/** The minutes of a part of the probe world played alone (tools/worlds.mjs --only <part>), its setup with it. */
+/**
+ * How many times as long as on a fast runner a job takes on the slowest one seen (2026-12-03, CLAUDE.md: up to ×1.65):
+ * a job of the probe world must end within its `timeout-minutes` there too (tools/ci-pieces.test.mjs).
+ */
+export const SLOWEST_RUNNER = 1.65;
+/** Where the minutes of the parts come from. */
+export const PART_MEASURED = '2026-12-04, the green runs 47340624183 and 47344074978 of ci.yml: the mean minutes of a part in its job\'s log (from «[worlds] parts:» to its end), its job\'s setup (0.3 min) with it';
+/** The minutes of a part of the probe world played alone (tools/worlds.mjs --only <part>), its setup with it (PART_MEASURED). */
 export const PART_MINUTES = {
-  forest: 15.0, sweet: 14.1, 'sweet-grey': 14.1, 'sky-grey': 12.9, sky: 12.9, sea: 11.7, hub: 8.2, 'hub-forest': 7.1,
-  travel: 6.7, 'hub-grey': 5.6, walk: 5.6, budget: 4.4,
-  // the episodes of the worlds: the Sweet Land's in two passes (tools/worlds.mjs EPISODES_PASSES), estimated from the
-  // steps of the one pass of four (CI 47276461912, fast) - to be written anew from the first run of the split
-  episodes: 7.5, transition: 3.2, cache: 0.8,
+  forest: 16.8, sweet: 14.8, 'sweet-grey': 16.9, 'sky-grey': 16.3, sky: 14.7, sea: 13.4, hub: 7.8, 'hub-forest': 6.3,
+  travel: 5.3, 'hub-grey': 4.8, walk: 5.9, budget: 3.3, transition: 2.5, cache: 0.7,
+  // the episodes of the worlds (tools/worlds.mjs EPISODES_PASSES), the sum of their passes: the Sweet Land's two
+  // (265 + 250 s and 303 + 290 s); the sea's (224 s, 266 s) and the forest's (338 s, one run)
+  'sweet-episodes': 9.5, episodes: 10.0,
 };
 /** The walkthroughs, the longest first (WALK_MINUTES); one with no minutes yet first of all; ties keep their order. */
 export function longestFirst(walk) {
@@ -254,7 +262,7 @@ export function longestFirst(walk) {
  * not hang on one another: each builds what it plays anew (dist-probe/, dist-grey/) as it did alone, so a job plays
  * them in the order written here, its longest first.
  */
-export const WORLDS_JOBS = [['forest'], ['sweet'], ['sweet-grey'], ['sky-grey', 'cache'], ['sky', 'transition'], ['sea', 'budget'], ['hub', 'hub-forest'], ['episodes'], ['walk', 'travel', 'hub-grey']];
+export const WORLDS_JOBS = [['forest'], ['sweet'], ['sweet-grey'], ['sky-grey', 'cache'], ['sky', 'transition'], ['sea', 'budget'], ['hub', 'hub-forest'], ['episodes'], ['sweet-episodes'], ['walk', 'travel', 'hub-grey']];
 /** A job of the probe world as ci.yml names it in its matrix: its parts joined by " + " (tools/ci-pieces.test.mjs holds the two together). */
 export const worldsJobParts = (parts) => [].concat(parts).join(' + ');
 /** The parts of a matrix entry of the job "worlds" ("sky-grey + cache", or one part), or null when one is not a part. */

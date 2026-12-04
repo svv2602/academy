@@ -154,6 +154,8 @@
 //      of the worlds (PLAY-46 and on, __game.episodes) in the published build, each world of WORLDS_EPISODES started
 //      from its save done (tools/e2e-saves.mjs WORLD_DONE) - tools/shot.mjs with E2E_WORLD_ONLY=episodes, steps 4e and
 //      6b of tools/world-pass.mjs; the walkthroughs of the whole worlds play their chains and not the episodes.
+//  19. The part "sweet-episodes" (2026-12-04, the part "episodes" came to the limit of a job of the publication with the
+//      forest's): the Sweet Land's passes of episodes; "episodes" plays the other worlds' (EPISODES_PASSES `part`).
 // Without "walk" the published build is neither made nor read (1 is the check of that part).
 // Environment: E2E_PORT=<n> (the first port to try, default 4183; a busy one is skipped), E2E_GL, E2E_SLOW, Q,
 // E2E_LEVEL, E2E_STUCK_MS (passed on to tools/shot.mjs), E2E_RUN_TIMEOUT_MS (limit of one walkthrough, default 600000;
@@ -203,14 +205,24 @@ export const PROBE_ARRIVAL_FACING = Math.atan2(7 - 0, 3 - 6);
  * whose `timeout-minutes` is this (tools/ci-pieces.test.mjs). tools/e2e.mjs plays the parts so, one run each.
  */
 export const PART_TIMEOUT_MS = 30 * 60000;
-export const PARTS = ['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget', 'episodes'];
+export const PARTS = ['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget', 'sweet-episodes', 'episodes'];
 /**
- * The worlds whose episodes the part "episodes" plays (each world with `episodes` in its debug.more - the unit test
+ * The worlds whose episodes the parts of episodes play (each world with `episodes` in its debug.more - the unit test
  * reads the sources): every one needs its save done in tools/e2e-saves.mjs WORLD_DONE.
  */
 export const WORLDS_EPISODES = ['sweet', 'sea', 'forest'];
-/** The limit of one pass of episodes, from "play" on its world's save done to the start screen after the remarks: ms. */
-export const EPISODES_PASS_MS = 13 * 60000;
+/**
+ * The parts that play the passes of episodes (EPISODES_PASSES `part`), each a job of its own in both workflows: the
+ * Sweet Land's passes, and the other worlds'. One part of all of them took 20 min on a runner 1.14 times as long as a
+ * fast one (CI 47344074978): some 29 min on the slowest, at the 30 min of a job of pages.yml, and past it with the next.
+ */
+export const EPISODES_PARTS = ['sweet-episodes', 'episodes'];
+/**
+ * The limit of one pass of episodes, from "play" on its world's save done to the start screen after the remarks: ms.
+ * 15 min since 2026-12-04 (13 before): the forest's pass of one episode (PLAY-60, it does not split) takes some 489 s on
+ * the slowest runner (EPISODES_SLOWEST_S), past 60 % of 13 min (468 s); 60 % of 15 min is 540 s.
+ */
+export const EPISODES_PASS_MS = 15 * 60000;
 /**
  * The passes of the part "episodes": a world's episodes played in passes of a few, each a walkthrough of its own with
  * the limit EPISODES_PASS_MS, so that no pass comes near its limit as the episodes grow (the rule of the pieces: the
@@ -225,28 +237,32 @@ export const EPISODES_PASS_MS = 13 * 60000;
  * episode would hold 10 min, but pays the start and the reload (some 220 s on a slow runner) four times.
  */
 export const EPISODES_PASSES = [
-  { world: 'sweet', episodes: ['sign', 'hide'] },
-  { world: 'sweet', episodes: ['scales', 'dance'] },
+  { part: 'sweet-episodes', world: 'sweet', episodes: ['sign', 'hide'] },
+  { part: 'sweet-episodes', world: 'sweet', episodes: ['scales', 'dance'] },
   // the sea: Iskorka's lead to the grotto (PLAY-58) and Bulk's call on the echo shells (PLAY-59), a pass of their own
-  { world: 'sea', episodes: ['sea_grotto', 'echo'] },
+  { part: 'episodes', world: 'sea', episodes: ['sea_grotto', 'echo'] },
   // the owlet's hide-and-seek in the forest (PLAY-60): a pass of its own, its places pictured (tools/world-pass.mjs seekPlaces)
-  { world: 'forest', episodes: ['owlet_hide'] },
+  { part: 'episodes', world: 'forest', episodes: ['owlet_hide'] },
 ];
 /** The share of its limit a pass of episodes may take at most on the slowest runner measured (the rule of the pieces). */
 export const EPISODES_SHARE = 0.6;
 /**
  * s: the longest a pass of episodes took on the slowest runner, by the pass - the test holds each under EPISODES_SHARE
- * of EPISODES_PASS_MS. Estimated from the steps of the one pass of four in job 144995683380 (above): the start 61 s and
- * the reload with its remarks 157 s in each pass, the sign 163 s and the hide-and-seek 61 s; the scales 31 s, the dance
- * 31 s and the dance at the Tree some 150 s. To be written anew from the first CI run of the split.
+ * of EPISODES_PASS_MS. A pass's time is its job's clock from «served … for the episodes» to its line of the end. The
+ * slowest runner plays a step up to 1.65 times as long as a fast one (CLAUDE.md, 2026-12-03): the time on the faster
+ * of the runners seen, times 1.65, or more where a slow runner was seen. CI 47340624183 (b4a6e7b6, the faster runner:
+ * the Sweet Land's 265 s and 250 s, the sea's 224 s) and 47344074978 (671874dc, its runner 1.14-1.19 times as long on
+ * the same three: 303 s, 290 s, 266 s; the forest's 338 s).
  */
-// The sea's pass, before its first CI run: 57-58 s on a Mac (M5 Pro, 2026-12-04, its own count, both episodes), the
-// Sweet Land's one pass of four 165 s on the same Mac against 376 s by its own count on a fast runner and some 1.6 times
-// that on a slow one, so some 3.7 times the Mac's: 210 s; written as 215 s.
-export const EPISODES_SLOWEST_S = { 'sweet:sign,hide': 442, 'sweet:scales,dance': 430, 'sea:sea_grotto,echo': 215,
-  // the forest's (PLAY-60), estimated before its first CI run: the start 61 s, the game with its two rounds and ✕ some 90 s,
-  // its three places pictured some 100 s, the reload 60 s (no remark) - to be written anew from that run
-  'forest:owlet_hide': 320 };
+export const EPISODES_SLOWEST_S = {
+  // the Sweet Land's: from the steps of the one pass of four on a slow runner, job 144995683380 (the start 61 s and the
+  // reload with its remarks 157 s in each pass, the sign 163 s and the hide-and-seek 61 s; the scales 31 s, the dance
+  // 31 s and the dance at the Tree some 150 s) - above 265 s and 250 s times 1.65 (437 s, 413 s)
+  'sweet:sign,hide': 442, 'sweet:scales,dance': 430,
+  // the sea's (PLAY-58, PLAY-59): 224 s times 1.65 (215 s estimated before its first run)
+  'sea:sea_grotto,echo': 370,
+  // the forest's (PLAY-60): 338 s on the runner 1.14 times as long, some 296 s on the faster, times 1.65 (320 s estimated)
+  'forest:owlet_hide': 489 };
 /**
  * The worlds the part "budget" measures (each its tools/<id>-grey.mjs --budget): the shelf's worlds 2-5, whose points
  * hold BUDGET on q2 (tools/grey-route.mjs). The first world holds its own, in the walkthroughs (docs/perf.md).
@@ -286,7 +302,7 @@ export function episodesPassProblems(report, id, ids = null) {
   return out;
 }
 /** The parts that need no probe build (dist-probe/): the grey build's, and the way to the forest and the walkthroughs of the published worlds in the published one. */
-export const NO_PROBE_PARTS = [...GREY_PARTS, 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget', 'episodes'];
+export const NO_PROBE_PARTS = [...GREY_PARTS, 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget', ...EPISODES_PARTS];
 /**
  * A request of the hub's part that failed only because the browser dropped a clip it no longer needed: a clip of the
  * voice (voice/, bank/) cut off by the next line or by a reload while it was still loading is cancelled by the browser
@@ -1070,11 +1086,12 @@ async function main() {
     await worldPass('the Sweet Land', dist, join('shots-e2e', 'worlds-published', 'sweet'), (out) => sweetPubPassEnv(process.env, out), sweetPubPassTimeoutMs(process.env), sweetPubPassProblems,
       'the Sweet Land of the published build: played by its description from its entry to its finale, its six secrets found');
   } catch (e) { fail(e.message); }
-  // ---- the part "episodes": the episodes of each world of WORLDS_EPISODES from its save done, in the published build ----
-  if (play('episodes')) try {
+  // ---- the parts "sweet-episodes" and "episodes": the episodes of each world of WORLDS_EPISODES from its save done, in
+  // the published build - each part its passes (EPISODES_PASSES `part`): the Sweet Land's, and the other worlds' ----
+  const episodesPart = async (part) => {
     await publishedBuild();
     const next = buildWorlds(dist);
-    for (const { world: id, episodes: ids } of EPISODES_PASSES) {
+    for (const { world: id, episodes: ids } of EPISODES_PASSES.filter((p) => p.part === part)) {
       if (!next.includes(id)) { fail(`the published build ${dist} has no "${id}" among its next worlds (worlds.json: ${JSON.stringify(next)}) for its episodes`); continue; }
       const name = `${id}-${ids.join('-')}`;
       await worldPass(`the episodes ${ids.join(', ')} of "${id}"`, dist, join('shots-e2e', 'worlds-published', `episodes-${name}`),
@@ -1082,7 +1099,9 @@ async function main() {
         process.env.E2E_RUN_TIMEOUT_MS ? Number(process.env.E2E_RUN_TIMEOUT_MS) : EPISODES_PASS_MS, (r) => episodesPassProblems(r, id, ids),
         `the episodes ${ids.join(', ')} of "${id}" in the published build: played from its save done, each with what it leaves after a reload`);
     }
-  } catch (e) { fail(e.message); }
+  };
+  if (play('sweet-episodes')) try { await episodesPart('sweet-episodes'); } catch (e) { fail(e.message); }
+  if (play('episodes')) try { await episodesPart('episodes'); } catch (e) { fail(e.message); }
   // ---- the part "sky": the walkthrough of the published Sky Islands in the published build (tools/sky-pass.mjs) ----
   // as the Sweet Land's, held to the numbers of the template; its own limit, the grey walkthrough's (tools/sky-grey.mjs)
   if (play('sky')) try {

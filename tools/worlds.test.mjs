@@ -14,7 +14,7 @@ import { MAX_VOICE, checkDistSize } from './dist-size.mjs';
 import { buildWorlds as sourceNextWorlds, listWorlds } from './vite-worlds.mjs';
 import {
   FIRST_WORLD, OFFLINE_MARK, PARTS, PROBE, PROBE_CHARACTERS, PROBE_DIST, PROBE_FILES, ROUNDS, ROUNDS_MOST, ROUND_GROWTH, ROUND_KEYS, ROUND_KINDS, WALKS, askedOffline, askedOfWorld, askedWithoutNetwork, buildCommit, builtCode, clipCutOff, closedProblems, coreVoiceBytes, irisProblems, layerCallsProblems, layerDifference, listProblems, notAskedByPage, notDownloaded,
-  WORLDS_EPISODES, EPISODES_PASSES, EPISODES_PASS_MS, EPISODES_SHARE, EPISODES_SLOWEST_S, episodesPassProblems, keyDiff, pelvisKey, playRound, probeBuildProblems, programKind, probeFiles, probeLeft, publishedProblems, publishedWithoutPart, readArgs, readList, readRound, ringPixels, roundLine, roundProblems, roundsWanted, watchPrograms, travelFramesProblems, walkEnv, worldVoiceProblems,
+  PART_TIMEOUT_MS, WORLDS_EPISODES, EPISODES_PARTS, EPISODES_PASSES, EPISODES_PASS_MS, EPISODES_SHARE, EPISODES_SLOWEST_S, episodesPassProblems, keyDiff, pelvisKey, playRound, probeBuildProblems, programKind, probeFiles, probeLeft, publishedProblems, publishedWithoutPart, readArgs, readList, readRound, ringPixels, roundLine, roundProblems, roundsWanted, watchPrograms, travelFramesProblems, walkEnv, worldVoiceProblems,
 } from './worlds.mjs';
 import { PHONE_CDP, PHONE_PORT, SAVE_KEYS, phoneHelp, phoneProblem, readPhoneArgs } from './worlds-phone.mjs';
 import { WORLD_DONE } from './e2e-saves.mjs';
@@ -1056,7 +1056,7 @@ describe('node tools/worlds.mjs', () => {
   }, 60000);   // seven starts of node: seconds on a busy machine
 
   it('readArgs: without --only every part is played, in the order of the run', () => {
-    expect(PARTS).toEqual(['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget', 'episodes']);
+    expect(PARTS).toEqual(['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget', 'sweet-episodes', 'episodes']);
     expect(readArgs([])).toEqual({ dist: null, parts: PARTS });
     expect(readArgs(['dist'])).toEqual({ dist: 'dist', parts: PARTS });
   });
@@ -1072,7 +1072,7 @@ describe('node tools/worlds.mjs', () => {
   it('readArgs: a mistake is said, never guessed around - no part is played by a mistyped name', () => {
     expect(readArgs(['--only']).error).toContain('--only needs a part');
     expect(readArgs(['--only', '--x']).error).toContain('--only needs a part');
-    expect(readArgs(['--only', 'walk,rounds']).error).toBe('unknown part "rounds" of --only: use walk, cache, transition, travel, hub, hub-grey, sweet-grey, sky-grey, hub-forest, forest, sea, sweet, sky, budget, episodes');
+    expect(readArgs(['--only', 'walk,rounds']).error).toBe('unknown part "rounds" of --only: use walk, cache, transition, travel, hub, hub-grey, sweet-grey, sky-grey, hub-forest, forest, sea, sweet, sky, budget, sweet-episodes, episodes');
     expect(readArgs(['--only', '']).error).toContain('unknown part ""');
     expect(readArgs(['--only', 'walk', '--only', 'cache']).error).toBe('--only is given twice');
     expect(readArgs(['--frobnicate']).error).toBe('unknown flag "--frobnicate"');
@@ -1175,7 +1175,7 @@ describe('the part "budget": the draw of the worlds 2-5 within their budget', ()
   });
 });
 
-describe('the passes of the part "episodes" (tools/worlds.mjs EPISODES_PASSES)', () => {
+describe('the passes of the parts of episodes (tools/worlds.mjs EPISODES_PASSES)', () => {
   it('every world of WORLDS_EPISODES in passes, no episode twice; each pass with its slowest time under 60 % of its limit', () => {
     expect([...new Set(EPISODES_PASSES.map((p) => p.world))].sort()).toEqual([...WORLDS_EPISODES].sort());
     const all = EPISODES_PASSES.flatMap((p) => p.episodes.map((e) => `${p.world}:${e}`));
@@ -1186,6 +1186,19 @@ describe('the passes of the part "episodes" (tools/worlds.mjs EPISODES_PASSES)',
       expect(slowest * 1000, `${key}: ${slowest} s of ${EPISODES_PASS_MS / 1000} s`).toBeLessThanOrEqual(EPISODES_PASS_MS * EPISODES_SHARE);
     }
     expect(Object.keys(EPISODES_SLOWEST_S).sort()).toEqual(EPISODES_PASSES.map((p) => `${p.world}:${p.episodes.join(',')}`).sort());
+  });
+
+  // the lead's choice of 2026-12-04: the Sweet Land's passes a job, the other worlds' another (ci.yml, pages.yml)
+  it('the parts of episodes: the Sweet Land\'s passes in "sweet-episodes", every other world\'s in "episodes"; each part on the slowest runner within the limit of a part', () => {
+    expect(EPISODES_PARTS).toEqual(['sweet-episodes', 'episodes']);
+    for (const part of EPISODES_PARTS) expect(PARTS, part).toContain(part);
+    for (const p of EPISODES_PASSES) expect(p.part, `${p.world}:${p.episodes.join(',')}`).toBe(p.world === 'sweet' ? 'sweet-episodes' : 'episodes');
+    for (const part of EPISODES_PARTS) {
+      const passes = EPISODES_PASSES.filter((p) => p.part === part);
+      expect(passes.length, part).toBeGreaterThan(0);
+      const slowest = passes.reduce((a, p) => a + EPISODES_SLOWEST_S[`${p.world}:${p.episodes.join(',')}`], 0);
+      expect(slowest * 1000, `${part}: ${slowest} s of its passes`).toBeLessThanOrEqual(PART_TIMEOUT_MS * EPISODES_SHARE);
+    }
   });
 
   it('a pass names the episodes it played: another set, or fewer, is a problem', () => {

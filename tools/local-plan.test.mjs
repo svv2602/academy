@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { PIECES } from './e2e-saves.mjs';
 import { HINTS, MAYBE_MOST, advise, blockTexts, isLayout, maybePieces, LOCAL_WORLDS, changedLocally, lanesOf, localOwner, localPlan, partsOf } from './local-plan.mjs';
 import { WORLDS } from './world-pieces.mjs';
-import { BUDGET_WORLDS, GREY_PARTS, NO_PROBE_PARTS, PARTS } from './worlds.mjs';
+import { BUDGET_WORLDS, EPISODES_PASSES, GREY_PARTS, NO_PROBE_PARTS, PARTS } from './worlds.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -45,6 +45,13 @@ describe('tools/local-plan.mjs: whose file it is', () => {
     for (const id of BUDGET_WORLDS) expect(LOCAL_WORLDS[id].parts, id).toContain('budget');
   });
 
+  it('plays the episodes of a world by its files: its part of episodes (tools/worlds.mjs EPISODES_PASSES), no other', () => {
+    for (const [id, w] of Object.entries(LOCAL_WORLDS)) {
+      const own = [...new Set(EPISODES_PASSES.filter((p) => p.world === id).map((p) => p.part))];
+      expect(w.parts.filter((part) => EPISODES_PASSES.some((p) => p.part === part)), id).toEqual(own);
+    }
+  });
+
   it('plays a world wherever tools/worlds.mjs has a part named after it', () => {
     for (const [id, w] of Object.entries(LOCAL_WORLDS)) {
       const named = PARTS.filter((part) => part === id || part.startsWith(`${id}-`) || part.endsWith(`-${id}`));
@@ -75,13 +82,13 @@ describe('tools/local-plan.mjs: the plan', () => {
   it('plays the parts of a next world for its files, in the order of tools/worlds.mjs, and no piece of the first', () => {
     const plan = localPlan(['src/worlds/sweet/index.ts', 'worlds-data/sweet/models/candy.glb']);
     expect(plan.groups).toEqual([]);
-    expect(plan.parts).toEqual(['sweet-grey', 'sweet', 'budget', 'episodes']);
+    expect(plan.parts).toEqual(['sweet-grey', 'sweet', 'budget', 'sweet-episodes']);
     expect(plan.worlds).toEqual(['sweet']);
   });
 
   it('adds up the parts of several worlds without repeating one', () => {
     const plan = localPlan(['src/worlds/forest/index.ts', 'src/worlds/hub/index.ts', 'src/worlds/probe/index.ts']);
-    expect(plan.parts).toEqual(['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'hub-forest', 'forest', 'budget']);
+    expect(plan.parts).toEqual(['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'hub-forest', 'forest', 'budget', 'episodes']);
   });
 
   it('chooses nothing by a shared file: without a named piece it asks for one', () => {
@@ -103,7 +110,7 @@ describe('tools/local-plan.mjs: the plan', () => {
   it('plays the named pieces and the parts of a changed world together', () => {
     const plan = localPlan(['src/game/shop.ts', 'src/worlds/sea/index.ts'], ['shop', 'collect']);
     expect(plan.groups).toEqual(['shop', 'collect']);
-    expect(plan.parts).toEqual(['sea', 'budget']);
+    expect(plan.parts).toEqual(['sea', 'budget', 'episodes']);
   });
 
   it('keeps a named group that is no piece of the world', () => {
@@ -168,7 +175,7 @@ describe('tools/local-plan.mjs: the lanes of --parallel', () => {
     const lanes = lanesOf(PARTS);
     expect(lanes).toEqual([
       ['hub-grey', 'sweet-grey', 'sky-grey', 'budget'],
-      ['hub-forest'], ['forest'], ['sea'], ['sweet'], ['sky'], ['episodes'],
+      ['hub-forest'], ['forest'], ['sea'], ['sweet'], ['sky'], ['sweet-episodes'], ['episodes'],
       ['walk', 'cache', 'transition', 'travel', 'hub'],
     ]);
   });

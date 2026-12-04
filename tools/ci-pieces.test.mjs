@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { RUNNERS, MEASURED, PART_MINUTES, PARTS_KIND, WALK_MINUTES, WORLDS_JOBS, longestFirst, partsOf, partsResult, playParts, readParts, worldsJobParts, DOCS, GH_TIMEOUT_MS, MAX_LISTED, PLAYING_JOBS, RESULTS, SHARED, TRY_ALL, TRY_ALL_MAX, TRY_LIMITS, TRY_TURN, attemptName, lastAttempts, TRY_MAX, changedFiles, outputs, ownerOf, pick, report, rested, rests, tryPlan, tryResult, turnError, verdict, walkJobName, worldsJobName } from './ci-pieces.mjs';
+import { RUNNERS, MEASURED, PART_MEASURED, PART_MINUTES, SLOWEST_RUNNER, PARTS_KIND, WALK_MINUTES, WORLDS_JOBS, longestFirst, partsOf, partsResult, playParts, readParts, worldsJobParts, DOCS, GH_TIMEOUT_MS, MAX_LISTED, PLAYING_JOBS, RESULTS, SHARED, TRY_ALL, TRY_ALL_MAX, TRY_LIMITS, TRY_TURN, attemptName, lastAttempts, TRY_MAX, changedFiles, outputs, ownerOf, pick, report, rested, rests, tryPlan, tryResult, turnError, verdict, walkJobName, worldsJobName } from './ci-pieces.mjs';
 import { GROUPS, PIECES } from './e2e-saves.mjs';
 import { PACK_IDS } from './world-files.mjs';
 import { SIZES, WORLDS, worldFiles } from './world-pieces.mjs';
@@ -1472,10 +1472,10 @@ describe('the job "plan" runs without `npm ci`', () => {
 describe('tools/ci-pieces.mjs: the jobs fit the runners, the longest start first, and nothing is played less', () => {
   const flat = WORLDS_JOBS.flat();
 
-  it('every part of tools/worlds.mjs is in exactly one job of the probe world: the same 15 parts as a job each', () => {
+  it('every part of tools/worlds.mjs is in exactly one job of the probe world: the same 16 parts as a job each', () => {
     expect([...flat].sort()).toEqual([...PARTS].sort());
     expect(new Set(flat).size).toBe(flat.length);
-    expect(flat).toHaveLength(15);
+    expect(flat).toHaveLength(16);
     for (const job of WORLDS_JOBS) expect(job.length, worldsJobParts(job)).toBeGreaterThan(0);
   });
 
@@ -1489,13 +1489,14 @@ describe('tools/ci-pieces.mjs: the jobs fit the runners, the longest start first
   // start the longest first, so the ones that wait are the four shortest, and each ends before the longest job - the run is
   // no longer for them. Never more than one piece over (four jobs).
   // five since the episodes became a job of their own (the lead's choice of 2026-12-04: 48 jobs, no job of the probe
-  // world longer than the longest walkthrough); what matters is that the ones that wait end before the longest job
-  it('the jobs over the runners the account has at once are the five shortest walkthroughs, and they end before the longest job', () => {
+  // world longer than the longest walkthrough), six since they became two (the lead's choice of 2026-12-04: 49 jobs, the
+  // Sweet Land's apart); what matters is that the ones that wait end before the longest job
+  it('the jobs over the runners the account has at once are the six shortest walkthroughs, and they end before the longest job', () => {
     expect(RUNNERS).toBe(40);
     const walks = SIZES.flatMap((size) => PIECES.map((group) => WALK_MINUTES[`${size} ${group}`])).sort((a, b) => b - a);
     const worlds = WORLDS_JOBS.map((job) => job.reduce((a, p) => a + PART_MINUTES[p], 0));
     const over = walks.length + worlds.length - RUNNERS;
-    expect(over).toBeLessThanOrEqual(5);
+    expect(over).toBeLessThanOrEqual(6);
     if (over <= 0) return;
     const waiting = walks.slice(-over), running = [...walks.slice(0, walks.length - over), ...worlds];
     const firstEnd = Math.min(...running), longest = Math.max(...running);
@@ -1504,9 +1505,21 @@ describe('tools/ci-pieces.mjs: the jobs fit the runners, the longest start first
 
   it('no job of the probe world takes longer than the longest walkthrough (by the minutes measured)', () => {
     expect(MEASURED).toMatch(/^2026-12-01/);
+    expect(PART_MEASURED).toMatch(/^2026-12-04/);
     for (const p of PARTS) expect(PART_MINUTES[p], p).toBeGreaterThan(0);
     const longest = Math.max(...Object.values(WALK_MINUTES));
     for (const job of WORLDS_JOBS) expect(job.reduce((a, p) => a + PART_MINUTES[p], 0), worldsJobParts(job)).toBeLessThanOrEqual(longest);
+  });
+
+  // a part of all the worlds' episodes came to some 29 min on the slowest runner, at the 30 of a job of pages.yml, and the
+  // next episode would have passed them - a publication killed by its own guard (found 2026-12-04, before it happened)
+  it('on the slowest runner every job of the probe world ends within its timeout-minutes: ci.yml a job of WORLDS_JOBS, pages.yml a part a job', () => {
+    expect(SLOWEST_RUNNER).toBeGreaterThanOrEqual(1.6);
+    const ci = Number(key(workflow('ci.yml').jobs.worlds, 'timeout-minutes')), pages = Number(key(workflow('pages.yml').jobs.worlds, 'timeout-minutes'));
+    for (const job of WORLDS_JOBS) expect(job.reduce((a, p) => a + PART_MINUTES[p], 0) * SLOWEST_RUNNER, `ci.yml: ${worldsJobParts(job)}`).toBeLessThanOrEqual(ci);
+    for (const p of PUBLISH_PARTS) expect(PART_MINUTES[p] * SLOWEST_RUNNER, `pages.yml: ${p}`).toBeLessThanOrEqual(pages);
+    // and each part within the limit of a part, which ci.yml keeps for every part of a job (`runPart`)
+    for (const p of PARTS) expect(PART_MINUTES[p] * SLOWEST_RUNNER * 60000, p).toBeLessThanOrEqual(PART_TIMEOUT_MS);
   });
 
   it('the minutes are of real jobs: no line of a size or a piece that is not played', () => {
@@ -1553,12 +1566,12 @@ describe('tools/ci-pieces.mjs: the jobs fit the runners, the longest start first
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it('"check" counts the parts: 15 of 15, a line each; one missing, failed or played twice fails it; not planned, none may be there', () => {
+  it('"check" counts the parts: 16 of 16, a line each; one missing, failed or played twice fails it; not planned, none may be there', () => {
     const all = PARTS.map((part) => ({ part, ok: true, minutes: 1, job: 'x: attempt 1' }));
     const ok = partsResult(all, 'true');
     expect(ok.ok).toBe(true);
-    expect(ok.lines[0]).toBe(`parts of the probe world: 15 of 15 passed`);
-    expect(ok.lines).toHaveLength(16);
+    expect(ok.lines[0]).toBe(`parts of the probe world: 16 of 16 passed`);
+    expect(ok.lines).toHaveLength(17);
     expect(partsResult(all.slice(1), 'true')).toMatchObject({ ok: false, bad: 'no result of walk' });
     expect(partsResult(all.map((r) => (r.part === 'sea' ? { ...r, ok: false, why: 'exit 1' } : r)), 'true')).toMatchObject({ ok: false, bad: 'failed: sea' });
     expect(partsResult([...all, all[0]], 'true').bad).toBe('played by two jobs: walk');
