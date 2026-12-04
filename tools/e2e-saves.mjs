@@ -326,4 +326,12 @@ export const WORLD_DONE = {
     s.pet = SWEET_PET;
     return s;
   },
+  // the sea done, but its grotto behind the seaweed not found: Iskorka's lead to it (PLAY-58,
+  // src/worlds/sea/grotto-lead-play.ts) is due at once - the grotto is found in the part by the heroine
+  sea: ({ mute = false } = {}) => {
+    const s = SEA_SAVES.done();
+    if (mute) s.vol.voice = 0;
+    delete s.worlds.sea.flags.sea_grotto;
+    return s;
+  },
 };

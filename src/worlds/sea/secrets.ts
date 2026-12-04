@@ -289,7 +289,11 @@ export interface SeaSecrets {
   readonly debug: { grotto: ReturnType<typeof grottoOf>; lift: ReturnType<typeof liftOf>; shells: ReturnType<typeof shellsOf>; lookout: { x: number; z: number; top: number }; chestFront: { x: number; z: number }; chest: { x: number; z: number }; whale: () => THREE.Vector3 | null; showWhale: () => void };
 }
 
-export function createSeaSecrets(g: Game, scope: WorldScope, o: { chest: Actor; open?: () => boolean }): SeaSecrets {
+/**
+ * `through` - one more who swims through the curtain of the grotto (Iskorka leading, ./grotto-lead-play.ts): the blades
+ * lean away from her too. Only the heroine finds the grotto.
+ */
+export function createSeaSecrets(g: Game, scope: WorldScope, o: { chest: Actor; open?: () => boolean; through?: () => { x: number; z: number } | null }): SeaSecrets {
   const { scene, ws, hero } = g;
   const found = (flag: SeaSecret) => ws.flags[flag] === true;
   /** The cat's word of a find: after the line that sounds now, not over it (a hint over another line is turned away). */
@@ -446,9 +450,11 @@ export function createSeaSecrets(g: Game, scope: WorldScope, o: { chest: Actor; 
       grottoCamera(dg);
       weeds.visible = dg < SHOW_R;
       if (weeds.visible) {
+        const also = o.through?.() ?? null;
         weedFeet.forEach((f, i) => {
-          const dx = f.x - hp.x, dz = f.z - hp.z, d = Math.hypot(dx, dz);
-          // leant away from her while she is near it, else swaying with the water
+          let dx = f.x - hp.x, dz = f.z - hp.z, d = Math.hypot(dx, dz);
+          if (also) { const ax = f.x - also.x, az = f.z - also.z, ad = Math.hypot(ax, az); if (ad < d) { dx = ax; dz = az; d = ad; } }
+          // leant away from her (or from the one who swims through, nearer) while near it, else swaying with the water
           const part = d < WEED_PART ? (1 - d / WEED_PART) * 1.1 : 0;
           const sway = Math.sin(time * 1.3 + i * 0.7) * 0.12;
           weul.set(sway + part, d > 1e-3 ? Math.atan2(dx, dz) : GROTTO.face, 0);

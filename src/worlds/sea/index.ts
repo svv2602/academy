@@ -38,6 +38,7 @@ import { SEA_STORIES } from './story';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { TRADES } from './trade';
 import { CHEST_FLAG, SEA_SECRETS, SECRET_HOW, createSeaSecrets } from './secrets';
+import { createGrottoLeadPlay, grottoLeadEpisode } from './grotto-lead-play';
 import { createSeaPotion, deepFoot } from './potion';
 import { potionItems } from '../../game/potion-item';
 import { worldPip } from '../../game/pip-world';
@@ -248,7 +249,9 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   // the secrets (PLAY-07, ./secrets.ts): the chest, the bubble lift, the echo shells, the whale from the lookout
   // the hold behind the cabin's door, open once Pantsyr's pearl is back (./hold.ts); the chest in it with it
   const holdOpen = () => ws.flags.pearl_ship === true;
-  const secrets = createSeaSecrets(g, scope, { chest, open: holdOpen });
+  // the curtain of the grotto parts round Iskorka too while she leads there (PLAY-58, ./grotto-lead-play.ts, made below)
+  let leadThrough: () => { x: number; z: number } | null = () => null;
+  const secrets = createSeaSecrets(g, scope, { chest, open: holdOpen, through: () => leadThrough() });
   // the place of the sea's potion (part C2b of the cauldron, ./potion.ts): the deep chest on the trench's arch
   const potion = createSeaPotion(g, scope);
   // Pip on his stone by the way in (Season 2, step 3, WORLD-27, src/game/pip-world.ts): no resident, his model lazy; a
@@ -286,6 +289,10 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   // the pearls back at the entry are told already (an old save hears nothing of what happened before)
   for (const n of Object.keys(MAGIC_LINES).map(Number)) if (n <= back()) ws.flags[toldFlag(n)] = true;
   const npc = (id: string) => npcs.find((n) => n.def.id === id)!;
+  // Iskorka leads to the grotto once her chain is done and while it is not found (PLAY-58, ./grotto-lead-play.ts)
+  const iskorka = npc('iskorka');
+  const grottoLead = createGrottoLeadPlay({ g, ws, iskorka, steps: iskorka.def.steps.length, middle: (FIGURE.iskorka.lift ?? 0) + MODELS.iskorka / 2 }, scope);
+  leadThrough = grottoLead.through;
 
   // ----- the pearls that lie in the world (WORLD-08): the step `part` of the dragon's and the turtle's chains -----
   const pearlGeo = new THREE.SphereGeometry(0.28, 16, 12);
@@ -341,6 +348,8 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   if (wrongTasks.length) throw new Error(`the sea: ${wrongTasks.join('; ')}`);
   const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES });
   stepDone = dialogue.stepDone;
+  // whatever calls a character to talk: Iskorka is called home first when she is away leading (PLAY-58)
+  const talkTo = (n: Npc) => { if (n === iskorka) grottoLead.recall(); void dialogue.talk(n); };
 
   // ----- the tour, the finale -----
   const flyover = setTour(g, { path: SEA_FLYOVER, visited: () => ws.flags[TOUR] === true, mark: () => { ws.flags[TOUR] = true; g.persist(); } });
@@ -392,17 +401,19 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         // the secrets' first: where one's reach meets a character's or the cabin's, theirs is the button
         ...secrets.spots,
         ...hold.spots,
-        ...npcs.map((n) => talkSpot(n, () => finished(n), () => { void dialogue.talk(n); })),
+        ...npcs.map((n) => { const s = talkSpot(n, () => finished(n), () => talkTo(n)); return n === iskorka ? { ...s, on: () => grottoLead.home() } : s; }),
         pip.spot(),
         grandpa.spot(),
         { pos: cabin, r: CABIN_R, label: 'sea_cabin', on: () => waiting(cabinPearl), run: () => take(cabinPearl) },
         { pos: throne, r: THRONE_R, label: 'place', on: () => !finaleItem.done() && ready(finaleItem, all), run: () => { void restore(); } },
       ],
-      tap: (screenDist) => player.tap(screenDist) || corals.tap(screenDist) || secrets.tap(screenDist) || creatures.tap(screenDist),
+      tap: (screenDist) => player.tap(screenDist) || grottoLead.tap(screenDist) || corals.tap(screenDist) || secrets.tap(screenDist) || creatures.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt, time, canMove) => {
         const hp = hero.root.position;
         for (const n of npcs) {
+          // Iskorka away leading: her way turns her, not the heroine
+          if (n === iskorka && !grottoLead.home()) { n.mark.visible = false; n.actor.update(dt); continue; }
           n.actor.face(Math.hypot(n.pos.x - hp.x, n.pos.z - hp.z) < 7 ? Math.atan2(hp.x - n.pos.x, hp.z - n.pos.z) : n.def.heading, dt, 3);
           n.mark.visible = !finished(n) && !g.busy;
           n.mark.rotation.y = time * 2;
@@ -426,6 +437,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         lock.update(dt, canMove);
         corals.update(dt, time, canMove);
         secrets.update(dt, time, canMove);
+        grottoLead.update(dt, canMove);
         potion.update(dt, time, canMove);
         hold.update(dt, time);
         // the cat's words of the first visit (ONCE): only while she is free and nobody speaks, so no line is cut
@@ -472,7 +484,8 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
     debug: {
       npcs,
       // the tour as the first world's: played without a mark, its points with the moment each is passed, its player
-      more: { flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SEA_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      // the episodes of the world for the walkthrough (tools/world-pass.mjs step 4e): Iskorka's lead to the grotto (PLAY-58)
+      more: { episodes: [grottoLeadEpisode(grottoLead)], flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SEA_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // the map as the measurements of the grey build read it (tools/sea-grey.mjs): its stretch, zones, ways, landmarks
         seaMap: { scale: SCALE, zones: ZONES, paths: PATHS, landmarks: LANDMARKS, route: ROUTE, swim: SWIM_HEIGHT, ground: (x: number, z: number) => groundY(x, z) },
         bubbles: () => ({ cat: waterOf(g)?.catBubble.visible === true }),
@@ -497,7 +510,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         // a clip of the heroine held at her swimming height (tools/sea-grey.mjs pictures her talking and dancing in the
         // water): the game is busy meanwhile, as in a conversation, so her own moving does not take it back; null lets go
         pose: (clip: string | null) => { g.busy = clip !== null; if (clip) hero.play(clip, 0.2); } },
-      talk: (id) => { void dialogue.talk(npc(id)); },
+      talk: (id) => talkTo(npc(id)),
       // a pearl waiting in the world: the heroine is put on it (walk) or it is taken (act) - the walkthrough's way to `part`
       cheatWorld: () => {
         if (worldTaskDoor(g).solve()) return 'world task';

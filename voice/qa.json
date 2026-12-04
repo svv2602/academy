@@ -9998,5 +9998,13 @@
   "style": "joy",
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/iskorka_grotto_call@Leda": {
+  "text": "Пливи за мною! Я покажу тобі щось гарне!",
+  "heard": "Пливи за мною, я покажу тобі щось гарне!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

@@ -4624,6 +4624,11 @@
   "tp": -3.95,
   "sha256": "7c75d984978bc22825f016ac6e3b1abdf43ce87c01a614ec1581fe447b985c06"
  },
+ "worlds-data/sea/voice/sea/iskorka_grotto_call@Leda.mp3": {
+  "lufs": -17.99,
+  "tp": -5.69,
+  "sha256": "c5ea26149cd7de54a0c1b662e74d8817de3775d05106062d093f8e2d0d6bedf3"
+ },
  "worlds-data/sea/voice/sea/iskorka_hi@Leda.mp3": {
   "lufs": -17.99,
   "tp": -5.58,

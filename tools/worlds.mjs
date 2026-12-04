@@ -208,7 +208,7 @@ export const PARTS = ['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey'
  * The worlds whose episodes the part "episodes" plays (each world with `episodes` in its debug.more - the unit test
  * reads the sources): every one needs its save done in tools/e2e-saves.mjs WORLD_DONE.
  */
-export const WORLDS_EPISODES = ['sweet'];
+export const WORLDS_EPISODES = ['sweet', 'sea'];
 /** The limit of one pass of episodes, from "play" on its world's save done to the start screen after the remarks: ms. */
 export const EPISODES_PASS_MS = 13 * 60000;
 /**
@@ -227,6 +227,8 @@ export const EPISODES_PASS_MS = 13 * 60000;
 export const EPISODES_PASSES = [
   { world: 'sweet', episodes: ['sign', 'hide'] },
   { world: 'sweet', episodes: ['scales', 'dance'] },
+  // the sea: Iskorka's lead to the grotto (PLAY-58), a pass of its own
+  { world: 'sea', episodes: ['sea_grotto'] },
 ];
 /** The share of its limit a pass of episodes may take at most on the slowest runner measured (the rule of the pieces). */
 export const EPISODES_SHARE = 0.6;
@@ -236,7 +238,10 @@ export const EPISODES_SHARE = 0.6;
  * the reload with its remarks 157 s in each pass, the sign 163 s and the hide-and-seek 61 s; the scales 31 s, the dance
  * 31 s and the dance at the Tree some 150 s. To be written anew from the first CI run of the split.
  */
-export const EPISODES_SLOWEST_S = { 'sweet:sign,hide': 442, 'sweet:scales,dance': 430 };
+// The sea's pass, before its first CI run: 34 s on a Mac (M5 Pro, 2026-12-04, its own count), the Sweet Land's one pass of
+// four 165 s on the same Mac against 376 s by its own count on a fast runner and some 1.6 times that on a slow one, so
+// some 3.7 times the Mac's: 125 s; written as 130 s.
+export const EPISODES_SLOWEST_S = { 'sweet:sign,hide': 442, 'sweet:scales,dance': 430, 'sea:sea_grotto': 130 };
 /**
  * The worlds the part "budget" measures (each its tools/<id>-grey.mjs --budget): the shelf's worlds 2-5, whose points
  * hold BUDGET on q2 (tools/grey-route.mjs). The first world holds its own, in the walkthroughs (docs/perf.md).

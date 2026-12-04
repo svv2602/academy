@@ -5,9 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultWorld, loadSave } from '../src/core/save';
 import { FRIENDS as SEA_FRIENDS, ONCE as SEA_ONCE, PEARLS } from '../src/worlds/sea/index';
 import { seaMagicOf } from '../src/worlds/sea/magic';
-import { SEA_SECRETS } from '../src/worlds/sea/secrets';
+import { GROTTO_FLAG, SEA_SECRETS } from '../src/worlds/sea/secrets';
 import { SEA_STORIES } from '../src/worlds/sea/story';
-import { SEA_CHAINS, SEA_DONE_FLAGS, SEA_SAVES } from './e2e-saves.mjs';
+import { SEA_CHAINS, SEA_DONE_FLAGS, SEA_SAVES, WORLD_DONE } from './e2e-saves.mjs';
 
 // the sea's module draws a glow on a canvas when it loads; happy-dom has none (as src/worlds/sea/voice.test.ts)
 vi.mock('../src/game/fx', () => ({ glowTex: null, Sparks: class {} }));
@@ -40,5 +40,24 @@ describe('tools/e2e-saves.mjs: the sea done (SEA_SAVES.done)', () => {
     const marks = [...PEARLS.flatMap((p) => [p.hint, p.flag]), 'toured', ...SEA_STORIES.map((x) => x.id), ...SEA_SECRETS, ...Object.values(SEA_ONCE)];
     expect([...SEA_DONE_FLAGS].sort()).toEqual([...marks].sort());
     expect(Object.keys(SEA_SAVES.done().worlds.sea.flags).sort()).toEqual([...marks].sort());
+  });
+});
+
+describe('tools/e2e-saves.mjs: the sea done for its episodes (WORLD_DONE.sea, the part "episodes" of tools/worlds.mjs)', () => {
+  it('is the sea done with its grotto not found: Iskorka\'s lead to it (PLAY-58) is due at once, nothing else changed', () => {
+    const sea = WORLD_DONE.sea().worlds.sea, done = SEA_SAVES.done().worlds.sea;
+    expect(sea.quests).toEqual(SEA_CHAINS);
+    expect(sea.final).toBe(true);
+    expect(sea.flags[GROTTO_FLAG]).toBeUndefined();
+    expect(Object.keys(sea.flags).sort()).toEqual(SEA_DONE_FLAGS.filter((f) => f !== GROTTO_FLAG).sort());
+    expect({ ...sea, flags: { ...sea.flags, [GROTTO_FLAG]: true } }).toEqual(done);
+  });
+
+  it('is read by loadSave() as it is; mute - the voice volume 0', () => {
+    const stored = WORLD_DONE.sea();
+    storage.setItem('amw-save', JSON.stringify(stored));
+    expect(loadSave()).toEqual(stored);
+    expect(storage.getItem('amw-save-damaged')).toBeNull();
+    expect(WORLD_DONE.sea({ mute: true }).vol.voice).toBe(0);
   });
 });
