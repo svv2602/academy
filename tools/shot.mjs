@@ -1780,8 +1780,9 @@ try {
           // the fairies' feather crown and acorn cap, Borovik's fly-agaric hat (src/worlds/forest/trade.ts), Khvylia's shell
           // tiara (src/worlds/sea/trade.ts); and the residents' gifts for a fruit of the garden (part C3 of the cauldron): the
           // fairy-flower clip, the sugar-flower wreath, the sea-berry wand, the cloud wand
-          // and the satchel on her side (PLAY-61): given with the first whole set, never sold
-          const want = ['acorn_cap', 'crown', 'earrings_star', 'elf_ears', 'fairy_flower_clip', 'feather_crown', 'mushroom_hat', 'satchel', 'shell_tiara', 'sugar_wreath', 'tiara', 'wand_cloudpeach', 'wand_crystal', 'wand_flower', 'wand_leaf', 'wand_moon', 'wand_seaberry', 'wand_star', 'wings_butterfly', 'wizard_cap', 'wizard_hat', 'wreath'];
+          // and the satchel on her side (PLAY-61): given with the first whole set, never sold; the key clip of the niche by
+          // the fairies' waterfall (PLAY-56): what lies in it
+          const want = ['acorn_cap', 'crown', 'earrings_star', 'elf_ears', 'fairy_flower_clip', 'feather_crown', 'key_clip', 'mushroom_hat', 'satchel', 'shell_tiara', 'sugar_wreath', 'tiara', 'wand_cloudpeach', 'wand_crystal', 'wand_flower', 'wand_leaf', 'wand_moon', 'wand_seaberry', 'wand_star', 'wings_butterfly', 'wizard_cap', 'wizard_hat', 'wreath'];
           if (Object.keys(gear.parts).sort().join() !== want.join()) out.errors.push(`the items on her: ${Object.keys(gear.parts).sort().join(', ')}, not ${want.join(', ')}`);
           let mesh; const B = {};
           model.traverse((o) => { if (o.isSkinnedMesh) mesh = o; if (o.isBone) B[o.name] = o; });
@@ -4988,6 +4989,7 @@ try {
           await until(done, null, `the action button at ${what} did nothing`);
         };
         if ((await state()).mark !== null) fail(`before the block the niche is already ${JSON.stringify(await state())}`);
+        const headBefore = await g(() => __game.save.gear.head);
         await gameUntil(() => !__game.busy && !__game.speaking, null, 30);
         await press(P.half1, ['Підняти', 'Поднять'], () => __game.niche.state().mark === 'half1', 'the first half (by the crack of the drawing)');
         await until(() => __game.line === 'niche_half' || Object.keys(window.__starts ?? {}).some((k) => k.startsWith('niche_half')), null, 'the cat did not say the first half', 10);
@@ -4999,7 +5001,16 @@ try {
         await shot('niche-open');
         if ((await g(() => __game.save.worlds.fairy.marks?.niche?.v)) !== 'open') fail(`the save keeps ${JSON.stringify(await g(() => __game.save.worlds.fairy.marks?.niche ?? null))}, not «open»`);
         const said = await g(() => Object.keys(window.__starts ?? {}).filter((k) => k.startsWith('niche_')));
-        console.log(`the niche: the first half by the crack, the second in the roots, both put in at the pillar - open, the mark «open»; the cat's words started: ${said.join(', ') || 'none'}`);
+        // what lies inside: the key clip, hers and on her head at once, shining here by the niche
+        const clip = await g(() => ({ owned: __game.save.owned.includes('key_clip'), saved: __game.save.gear.head, worn: __game.gear.get('head'), shown: __game.gear.parts.key_clip.object.visible, shine: __game.niche.state().shine }));
+        if (!clip.owned || clip.saved !== 'key_clip' || clip.worn !== 'key_clip' || !clip.shown) fail(`the key clip is not given and worn: ${JSON.stringify(clip)}`);
+        if (!(await gameUntil(() => __game.niche.state().shine, null, 3))) fail(`the key clip does not shine by the niche: ${JSON.stringify(await state())}`);
+        // walked off, it shines no more
+        await g(([x, z]) => __game.teleport(x, z), [P.half1.x, P.half1.z]);
+        if (!(await gameUntil(() => !__game.niche.state().shine, null, 3))) fail('the key clip still shines away from the niche');
+        console.log(`the niche: the first half by the crack, the second in the roots, both put in at the pillar - open, the mark «open»; the key clip given, worn and shining by the niche, not away; the cat's words started: ${said.join(', ') || 'none'}`);
+        // put back what the block changed: the head as it was, the clip not hers (the pieces after it play their own saves)
+        await g((head) => { __game.save.owned = __game.save.owned.filter((x) => x !== 'key_clip'); __game.save.gear.head = head; __game.gear.set('head', head); }, headBefore);
       }
       // ---- «А складніше зможеш?» (LEARN-28; src/game/dare.ts, src/ui/dare.ts, src/game/dialogue.ts) ----
       // Addition on level 3 with its fast climb over, the unicorn's game played again and solved cleanly: the unicorn

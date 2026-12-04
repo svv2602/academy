@@ -121,7 +121,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
   // the fox's hiding place at that tree, and the fairies' wonder behind its bush (PLAY-55, ./fox-cache.ts)
   const foxCache = createFoxCache({ g, ws, fox: npc('fox'), chainDone: () => chainDone(ws, npc('fox').def) }, scope);
   // the niche by the waterfall and the two halves of its little key (PLAY-56, ./niche.ts)
-  const niche = createNiche({ g, ws }, scope);
+  const niche = createNiche({ g, ws, gear: characters.gear }, scope);
   const { bf } = butterflies;
   // The creatures of no task (PLAY-11, PLAY-12): fairies, birds, fish - after everything above, so the trees are there.
   const creatures = createCreatures(g, L.creatureModels);

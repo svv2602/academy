@@ -1,15 +1,18 @@
 // The niche of the two halves of a little key (./niche.ts, PLAY-56): its places, the halves picked up, the niche opened.
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { defaultWorld } from '../../core/save';
+import { defaultSave, defaultWorld } from '../../core/save';
 import type { Game } from '../../game/context';
 import { markOf, setMark } from '../../game/marks';
 import { createWorldScope } from '../../game/scope';
+import type { Gear, GearSlot } from '../../game/gear';
+import { BUILT, KEY_CLIP_GLOW, KEY_CLIP_MESH } from '../../game/gear-shapes';
+import { itemState } from '../../game/shop';
 import { CRACK, DRAWING_TREE, treeTrunks } from './drawing-place';
 import { DRAWING_MARK } from './drawing';
 import { cachePlaces } from './fox-cache';
 import { gladeRocks } from './hiding';
-import { NICHE_MARK, OPEN_S, createNiche, halvesOf, nichePlaces } from './niche';
+import { NICHE_MARK, OPEN_S, SHINE_R, createNiche, halvesOf, nichePlaces } from './niche';
 import { pathDist } from './terrain';
 
 vi.mock('../../core/audio', async (orig) => ({ ...(await orig<typeof import('../../core/audio')>()), sfx: () => {}, willSay: () => true }));
@@ -38,12 +41,20 @@ describe('the halves and the niche', () => {
   function world(drawing: string | null = 'tree') {
     const scene = new THREE.Scene(), ws = defaultWorld();
     if (drawing) setMark(ws, DRAWING_MARK, drawing, '2026-12-04');
-    const lines: string[] = [], persist = vi.fn(), inside = vi.fn();
-    const g = { scene, ws, groundY: () => 0, sparks: { burst: () => {} }, persist, speech: { line: (k: string) => { lines.push(k); return Promise.resolve(); } } } as unknown as Game;
+    const lines: string[] = [], persist = vi.fn(), inside = vi.fn(), burst = vi.fn(), save = defaultSave();
+    const hero = { root: new THREE.Object3D() };
+    hero.root.position.set(0, 0, 0);
+    const g = { scene, ws, save, hero, groundY: () => 0, sparks: { burst }, persist, speech: { line: (k: string) => { lines.push(k); return Promise.resolve(); } } } as unknown as Game;
+    // the heroine's items as a world has them: the key clip hung, the head as the save says
+    const clip = BUILT.key_clip();
+    scene.add(clip);
+    const worn: Partial<Record<GearSlot, string | null>> = { head: save.gear.head };
+    const gear = { get: (k: GearSlot) => worn[k] ?? null, set: vi.fn((k: GearSlot, id: string | null) => { worn[k] = id; }), parts: { key_clip: { object: clip } } } as unknown as Gear;
     const scope = createWorldScope(scene);
-    const n = createNiche({ g, ws }, scope, inside);
+    const n = createNiche({ g, ws, gear }, scope, inside);
     const spot = (i: number) => n.spots[i];
-    return { n, ws, lines, inside, spot, scene, scope };
+    const glow = () => ((clip.getObjectByName(KEY_CLIP_MESH) as THREE.Mesh).material as THREE.MeshStandardMaterial).emissiveIntensity;
+    return { n, ws, lines, inside, spot, scene, scope, save, gear, worn, hero, burst, glow };
   }
 
   it('picked up in any order: the cat says the first half only; both - the niche opens by the action button, once, and what lies inside comes', () => {
@@ -64,6 +75,43 @@ describe('the halves and the niche', () => {
     expect(t.n.debug.state()).toMatchObject({ mark: 'open', halves: 2, opened: 1 });
     expect(t.inside).toHaveBeenCalledTimes(1);
     expect(t.spot(2).on()).toBe(false);
+  });
+
+  it('what lies inside is the key clip: hers for good, on her head at once, then in the fitting room as any thing of hers', () => {
+    const t = world();
+    expect(itemState(t.save, 'key_clip')).toEqual({ kind: 'reward', reward: 'niche' });
+    t.spot(0).run(); t.spot(1).run(); t.spot(2).run();
+    for (let s = 0; s < OPEN_S + 0.2; s += 1 / 30) t.n.update(1 / 30);
+    expect(t.save.owned.filter((x) => x === 'key_clip')).toEqual(['key_clip']);
+    expect(t.save.gear.head).toBe('key_clip');
+    expect(t.worn.head).toBe('key_clip');
+    expect(itemState(t.save, 'key_clip')).toEqual({ kind: 'owned', worn: true });
+  });
+
+  it('worn, the clip shines only near the niche, and is as it was once she walks off or the world goes', () => {
+    const t = world('tree');
+    const P = nichePlaces();
+    t.worn.head = 'key_clip';
+    t.hero.root.position.set(P.door.x + SHINE_R + 1, 0, P.door.z);
+    for (let i = 0; i < 30; i++) t.n.update(1 / 30);
+    expect(t.n.debug.state().shine).toBe(false);
+    expect(t.glow()).toBe(KEY_CLIP_GLOW);
+    t.hero.root.position.set(P.stand.x, 0, P.stand.z);
+    const seen: number[] = [];
+    for (let i = 0; i < 60; i++) { t.n.update(1 / 30); seen.push(t.glow()); }
+    expect(t.n.debug.state().shine).toBe(true);
+    expect(Math.max(...seen)).toBeGreaterThan(1.2);
+    expect(t.burst).toHaveBeenCalled();
+    // taken off: no shine by the niche
+    t.worn.head = 'crown';
+    t.n.update(1 / 30);
+    expect(t.n.debug.state().shine).toBe(false);
+    expect(t.glow()).toBe(KEY_CLIP_GLOW);
+    t.worn.head = 'key_clip';
+    t.n.update(1 / 30);
+    expect(t.glow()).not.toBe(KEY_CLIP_GLOW);
+    t.scope.dispose();
+    expect(t.glow()).toBe(KEY_CLIP_GLOW);
   });
 
   it('a half shows only once its place is found: the first after the drawing, the second after its tree', () => {

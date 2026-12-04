@@ -48,7 +48,7 @@ export const ICON: Record<string, string> = {
   wings_petals: '🧚', wings_butterfly: '🦋', trail_sparkle: '✨',
   cat_collar: '📿', cat_bow: '🎀', cat_hat: '🧙', cat_gold_bell: '🔔',
   fawn_wreath: '💐', fawn_ribbon: '🎀', fawn_bell: '🔔', fawn_star_crown: '👑', fawn_leaf_bow: '🍂', owlet_leaf_scarf: '🧣', owlet_berry_beret: '🍓',
-  fairy_flower_clip: '🌸', sugar_wreath: '🌼', wand_seaberry: '🍇', wand_cloudpeach: '🍑', bulchik_coral_necklace: '📿',
+  fairy_flower_clip: '🌸', sugar_wreath: '🌼', key_clip: '🗝️', wand_seaberry: '🍇', wand_cloudpeach: '🍑', bulchik_coral_necklace: '📿',
   tiara: '👸', wizard_cap: '🎩', elf_ears: '🧝', wand_flower: '🌼', wand_moon: '🌙', wand_leaf: '🍃',
 };
 /** The price of a tile: the deal of the day has its own price crossed out before the new one. */
@@ -177,7 +177,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): () => void {
     const id = trial[slot];
     if (!id) return;
     const st = itemState(save, id);
-    if (st?.kind === 'reward') { act.textContent = t(st.reward === 'trade' ? 'shop_trade_get' : 'shop_find'); return; }
+    if (st?.kind === 'reward') { act.textContent = t(st.reward === 'trade' ? 'shop_trade_get' : st.reward === 'niche' ? 'shop_niche' : 'shop_find'); return; }
     if (st?.kind !== 'price') return;
     const b = button('big small' + (st.short > 0 ? ' short' : ''), '', () => { tapBuy(slot, id); render(); });
     b.id = 'shopBuy'; b.dataset.id = id;

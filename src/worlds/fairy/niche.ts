@@ -6,7 +6,9 @@
  * round sign on the door of a niche in the right pillar of the glade's way in, outside: its two sockets show the same
  * round sign, dark. Picked up by the action button («Підняти»): the cat, at the first half, «Половинка ключика! А де
  * друга?» (`niche_half`). Both in hand, the action button at the niche («Вставити»): the halves sit in the sockets, the
- * two halves of the door turn open, «Ключик цілий — ніша відчинилась!» (`niche_open`), and what lies inside is hers.
+ * two halves of the door turn open, «Ключик цілий — ніша відчинилась!» (`niche_open`), and what lies inside is hers:
+ * the key clip (src/game/gear-shapes.ts), put on at once and kept for the fitting room of the shop; worn, it shines
+ * as she comes near the niche (the lead's word of 2026-12-04: «сияет, когда героиня у ниши»).
  *
  * The word is «ключик», and the sign is drawn on the halves: never to be taken for the Explorer's Key (src/game/explore.ts).
  * Not a secret of the world (the gifts of the Tree and the Explorer's Key count those). The world's mark `niche`
@@ -19,6 +21,9 @@ import * as THREE from 'three';
 import { sfx, willSay } from '../../core/audio';
 import type { WorldState } from '../../core/save';
 import type { Game } from '../../game/context';
+import type { Gear } from '../../game/gear';
+import { KEY_CLIP, KEY_CLIP_GLOW, KEY_CLIP_MESH } from '../../game/gear-shapes';
+import { equip } from '../../game/shop';
 import { markOf, setMark } from '../../game/marks';
 import type { Spot } from '../../game/player';
 import { dayKey } from '../../game/playtime';
@@ -34,6 +39,8 @@ export type NicheMark = 'half1' | 'half2' | 'both' | 'open';
 export const TAKE_R = 1.6, NICHE_R = 2.2;
 /** s the door's halves take to turn open. */
 export const OPEN_S = 0.8;
+/** m: worn, the key clip shines while she is this near the door of the niche. */
+export const SHINE_R = 6;
 /** m: the radius of the round sign (a half is half of it). */
 export const SIGN_R = 0.22;
 
@@ -54,14 +61,14 @@ export function nichePlaces() {
   return { half1, half2, door, stand, pillar };
 }
 
-export interface NicheHost { readonly g: Game; readonly ws: WorldState }
+/** `gear`: the heroine's items in this world (the key clip is put on and shines there); none in a test of the niche alone. */
+export interface NicheHost { readonly g: Game; readonly ws: WorldState; readonly gear?: Gear }
 
 export interface Niche {
   readonly spots: readonly Spot[];
   update(dt: number): void;
-  /** Called once the niche opens with what lies inside (the hairclip of the last commit of PLAY-56): set by the world. */
   readonly debug: {
-    state(): { mark: NicheMark | null; halves: number; opened: number; shown: { half1: boolean; half2: boolean } };
+    state(): { mark: NicheMark | null; halves: number; opened: number; shown: { half1: boolean; half2: boolean }; shine: boolean };
     places(): ReturnType<typeof nichePlaces>;
   };
 }
@@ -69,8 +76,20 @@ export interface Niche {
 /** The halves in hand by the mark. */
 export const halvesOf = (m: string | null | undefined): number => (m === 'half1' || m === 'half2' ? 1 : m === 'both' || m === 'open' ? 2 : 0);
 
+/** What lies in the niche given: the key clip hers for good and on her head (a save that has it keeps it). The caller stores the save. */
+export function giveKeyClip(save: Game['save']): void {
+  if (!save.owned.includes(KEY_CLIP)) save.owned = [...save.owned, KEY_CLIP];
+  equip(save, 'head', KEY_CLIP);
+}
+
+/** `inside` - called once as the niche opens, after the key clip is given (the walkthrough's and the test's hook). */
 export function createNiche(host: NicheHost, scope: WorldScope, inside: () => void = () => {}): Niche {
   const { g, ws } = host;
+  // the key clip's glow: its own material (./gear-shapes.ts), set back as it was when the world goes
+  const clipMat = () => (host.gear?.parts.key_clip?.object.getObjectByName(KEY_CLIP_MESH) as THREE.Mesh | undefined)?.material as THREE.MeshStandardMaterial | undefined;
+  let shine = false, shineT = 0, sparkT = 0;
+  const clipPos = new THREE.Vector3();
+  scope.own(() => { const m = clipMat(); if (m) m.emissiveIntensity = KEY_CLIP_GLOW; });
   const P = nichePlaces();
   const mark = () => (markOf(ws, NICHE_MARK)?.v ?? null) as NicheMark | null;
   const drawing = () => markOf(ws, DRAWING_MARK)?.v ?? null;
@@ -134,16 +153,36 @@ export function createNiche(host: NicheHost, scope: WorldScope, inside: () => vo
     } },
   ];
 
+  // worn, the key clip shines near the niche: its glow pulses, a few sparkles from the shared pool at her hair
+  function glow(dt: number) {
+    const m = clipMat(), hp = g.hero?.root.position;
+    const now = !!m && !!hp && host.gear!.get('head') === KEY_CLIP && Math.hypot(hp.x - P.door.x, hp.z - P.door.z) < SHINE_R;
+    if (!now) { if (shine && m) m.emissiveIntensity = KEY_CLIP_GLOW; shine = false; return; }
+    shine = true; shineT += dt;
+    m!.emissiveIntensity = 1 + 0.6 * Math.sin(shineT * 5);
+    if ((sparkT += dt) < 0.7) return;
+    sparkT = 0;
+    // the middle of the clip itself (its group stands at the model's origin, not at the clip)
+    const mesh = host.gear!.parts.key_clip.object.getObjectByName(KEY_CLIP_MESH) as THREE.Mesh;
+    clipPos.copy(mesh.geometry.boundingSphere!.center).applyMatrix4(mesh.matrixWorld);
+    g.sparks.burst(clipPos, '#ffe27a', 3, 0.5);
+  }
+
   return {
     spots,
     update(dt) {
+      glow(dt);
       if (!opening || opened >= 1) return;
       opened = Math.min(1, opened + dt / OPEN_S);
       draw();
-      if (opened >= 1) { keep('open'); opening = false; draw(); inside(); }
+      if (opened >= 1) {
+        keep('open'); opening = false; draw();
+        giveKeyClip(g.save); host.gear?.set('head', KEY_CLIP); g.persist();
+        inside();
+      }
     },
     debug: {
-      state: () => ({ mark: mark(), halves: halvesOf(mark()), opened, shown: { half1: !!drawing() && !has('half1'), half2: drawing() === 'tree' && !has('half2') } }),
+      state: () => ({ mark: mark(), halves: halvesOf(mark()), opened, shown: { half1: !!drawing() && !has('half1'), half2: drawing() === 'tree' && !has('half2') }, shine }),
       places: () => P,
     },
   };

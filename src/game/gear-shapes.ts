@@ -222,6 +222,45 @@ function fairyFlowerClip(): THREE.Group {
   return assemble('fairy_flower_clip', parts);
 }
 
+/** The id of the key clip and the name of its one mesh (its glow is changed by the world where it shines). */
+export const KEY_CLIP = 'key_clip';
+export const KEY_CLIP_MESH = 'key_clip_gold';
+/** The glow of the key clip as it is: the world where it shines raises it (src/worlds/fairy/niche.ts). */
+export const KEY_CLIP_GLOW = 0.25;
+
+/**
+ * The key clip (PLAY-56, the customer's «Заколка-ключик (Recommended)» of 2026-12-04): a little golden key in her hair
+ * where the flower clip sits - a ring with the round sign of the niche's door in it, a short stem and two teeth, laid
+ * flat in the hair, the ring up and to the front. One mesh of a glow material of its own: it shines brighter by the niche.
+ */
+function keyClip(): THREE.Group {
+  const at = new THREE.Vector3(0.24, -0.17, 1.1);
+  const n = new THREE.Vector3(0.6, -0.8, 0.15).normalize(), u = new THREE.Vector3(0, 0, 1).cross(n).normalize(), v = n.clone().cross(u);
+  const flat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+  // the stem runs down and back from the ring, along `w` in the plane of the hair
+  const w = v.clone().multiplyScalar(-1).addScaledVector(u, -0.45).normalize(), side = n.clone().cross(w).normalize();
+  const along = (from: THREE.Vector3, len: number, r: number) => new THREE.CylinderGeometry(r, r, len, 6)
+    .applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), w))
+    .translate(from.x + w.x * len / 2, from.y + w.y * len / 2, from.z + w.z * len / 2);
+  const ringR = 0.032, stem = at.clone().addScaledVector(w, ringR), end = stem.clone().addScaledVector(w, 0.075);
+  const tooth = (k: number) => new THREE.BoxGeometry(0.022, 0.009, 0.007)
+    .applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), side))
+    .translate(...end.clone().addScaledVector(w, -k).addScaledVector(side, 0.012).toArray() as [number, number, number]);
+  const gold = mat.own('glow', 'gold', KEY_CLIP_GLOW);
+  gold.name = 'style:glow-own|key_clip';
+  const parts: Part[] = [
+    { geo: new THREE.TorusGeometry(ringR, 0.007, 5, 14).applyQuaternion(flat).translate(at.x, at.y, at.z), mat: gold },
+    // the round sign inside the ring: a flat disc, as on the door of the niche
+    { geo: new THREE.CylinderGeometry(0.017, 0.017, 0.006, 10).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n)).translate(at.x, at.y, at.z), mat: gold },
+    { geo: along(stem, 0.075, 0.006), mat: gold },
+    { geo: tooth(0.004), mat: gold },
+    { geo: tooth(0.024), mat: gold },
+  ];
+  const g = assemble(KEY_CLIP, parts);
+  g.children[0].name = KEY_CLIP_MESH;
+  return g;
+}
+
 /** The sugar-flower wreath, Imbir's gift: a cream band round her head with ten yellow sugar flowers, a white speck on each (as the shop's wreath sits). */
 function sugarWreath(): THREE.Group {
   const R = 0.235, flower = mat.glow(GARDEN_GIFT.sugar, 0.15), speck = mat.cloth(GARDEN_GIFT.speck);
@@ -346,5 +385,5 @@ export const BUILT: Readonly<Record<string, () => THREE.Group>> = {
   satchel,
   fairy_flower_clip: fairyFlowerClip, sugar_wreath: sugarWreath, wand_seaberry: wandSeaberry, wand_cloudpeach: wandCloudpeach, owlet_berry_beret: owletBerryBeret,
   feather_crown: featherCrown, acorn_cap: acornCap, mushroom_hat: mushroomHat, shell_tiara: shellTiara, fawn_leaf_bow: fawnLeafBow, owlet_leaf_scarf: owletLeafScarf,
-  bulchik_coral_necklace: bulchikCoralNecklace,
+  bulchik_coral_necklace: bulchikCoralNecklace, key_clip: keyClip,
 };
