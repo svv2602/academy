@@ -16,6 +16,7 @@ import { playStory, seenStories } from './story';
 import { setPuzzleWorld } from './tasks/puzzle';
 import { setCpaWorld } from './tasks/cpa';
 import type { Gear } from './gear';
+import { onSatchelWear, wearSatchel } from './satchel';
 import type { BookInfo, WorldLines } from './world';
 
 /**
@@ -117,6 +118,8 @@ export function initStartScreen(g: Game, o: {
     void atPlay(g).then(() => { if (!first) sayLeft(g); });
   }, { once: true });
   // The shop and the fitting room (PLAY-04, PLAY-05): what she wears is the save's from the first frame on.
+  // the satchel put on as the save says, the moment the gift or the book changes it (PLAY-61, ./satchel.ts)
+  onSatchelWear(() => wearSatchel(save, o.gear));
   const openShop = initShop(save, o.gear, {
     persist, refreshHud, applyLook: o.applyLook,
     findWorlds: o.findWorlds,   // which finds she found once: the shop's tab of the finds (PLAY-40)

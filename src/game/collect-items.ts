@@ -6,6 +6,7 @@ import type { Game } from './context';
 import { addToStash } from './stash';
 import { showPicture } from '../ui/picture';
 import { createDaily, dailyDay } from './daily-find';
+import { giveSatchel, wearSatchelNow } from './satchel';
 import { REGROW_MAX, markRegrowTold, regrowOf, regrowTold, regrownTaken, takeRegrown } from './regrow';
 import {
   CHASE, COLLECT_KINDS, TAP_R, tierOf, floorOf, foundOf, isSet, kindsOf, pictureDone, reaches, setDone, setKindsOf, type CollectDef, type CollectItem, type CollectKind,
@@ -212,6 +213,18 @@ function shapes(): Record<CollectKind, THREE.BufferGeometry> {
   };
 }
 
+/**
+ * The shape of one kind of find, as in the world, coloured by vertex, its middle at the origin, `r` m across its widest
+ * (the satchel shows the heroine's favourite find on its flap: src/game/gear-shapes.ts, PLAY-61). A new geometry.
+ */
+export function findShape(kind: CollectKind, r: number): THREE.BufferGeometry {
+  const all = shapes(), geo = all[kind];
+  for (const k of Object.keys(all) as CollectKind[]) if (k !== kind) all[k].dispose();
+  geo.computeBoundingBox();
+  const box = geo.boundingBox!, size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
+  return geo.translate(-mid.x, -mid.y, -mid.z).scale(...([1, 1, 1].map(() => r / Math.max(size.x, size.y, size.z, 1e-6)) as [number, number, number]));
+}
+
 /** The glow of a find's own colour: a rare kind glows more (PLAY-41), the special find of the day most (./daily-find.ts). */
 export const GLOW = { common: 0.35, rare: 0.55, special: 0.8 } as const;
 /** The colour of a find's twinkle by its tier (PLAY-41): warm white, silvery blue, gold. */
@@ -330,6 +343,9 @@ export function createCollections(g: CollectHost): CollectInWorld {
       g.addStars(5, g.above(g.hero.root.position, 1.6));   // SET_REWARD
       const all = setKindsOf(def).every((k) => setDone(def, k, found));
       g.speech.later(all ? 'collect_all' : 'collect_set', 4000);
+      // the first set gathered whole gives the satchel, worn with this kind on its flap (PLAY-61, ./satchel.ts); its word
+      // tells of a thing that stays, so it waits for a quiet moment as long as it takes
+      if (giveSatchel(g.save, it.kind)) { g.persist(); wearSatchelNow(); g.speech.later('satchel_got', 4000, { life: Infinity }); }
     } else if (first) g.speech.later('collect_first', 4000);
     g.persist();
   }

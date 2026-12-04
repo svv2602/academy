@@ -195,7 +195,8 @@ describe('the finds in the world (src/game/collect-items.ts)', () => {
     for (let i = 1; i < SET_SIZE; i++) { at(h, i * 10, 0, 0); c.update(0.016, 0, true); }
     expect(h.ws.found).toEqual([0, 1, 2, 3, 4, 5]);
     expect(h.g.addStars.mock.calls.map((a) => a[0])).toEqual([1, 1, 1, 1, 1, 1, 5]);
-    expect(h.lines).toEqual(['collect_first', 'collect_set']);
+    // the first set whole gives the satchel, and its word after the set's (PLAY-61, ./satchel.ts)
+    expect(h.lines).toEqual(['collect_first', 'collect_set', 'satchel_got']);
     expect(h.g.persist).toHaveBeenCalled();
     c.update(0.016, 0, true);
     expect(h.g.addStars).toHaveBeenCalledTimes(7);       // nothing twice

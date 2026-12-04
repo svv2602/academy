@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { facets, mat } from '../core/style';
+import { PALETTE, facets, mat } from '../core/style';
+import { findShape } from './collect-items';
+import type { CollectKind } from './collections';
 
 /**
  * The things built by code, not loaded (docs/worlds/style.md: our own shape on the frame, its weight only code): the
@@ -277,7 +279,71 @@ function owletBerryBeret(): THREE.Group {
   ]);
 }
 
+/**
+ * The satchel on her side (PLAY-61, the explorer's backpack of the deferred episodes; the customer's word of 2026-12-04
+ * «На боку (Recommended)»): a leather pouch on a thin belt round her waist, behind her left hip - out of the way of her
+ * left hand, seen from the camera behind her -, its flap with a button and her favourite find on it (src/game/satchel.ts).
+ * One mesh coloured by vertex, the find's own colours with it (its shape as in the world, src/game/collect-items.ts):
+ * one draw wherever she is (the lead, 2026-12-04: «одной сеткой, +1 вызов»), no shadow of its own - the reason for its
+ * own material instead of the shared ones (src/core/style.ts `mat`: a part a material, a draw each).
+ *
+ * Built straight in the rest-pose space of her unscaled model in its own axes (y up, her face to +z, her left to +x;
+ * hero/child.glb, 1.2 m: spine_01 at 0.567 m, the waist ±0.09 m across, -0.044 to 0.12 m front to back), not in
+ * Blender's as the hats: the find's shape stands up along y as it does in the world.
+ */
+export const SATCHEL_MESH = 'satchel-mesh';
+/** Where the pouch hangs: its middle, and the way its face looks (out behind her left hip). */
+export const SATCHEL = { x: 0.095, y: 0.52, z: -0.067, turn: Math.atan2(1, -1) } as const;
+/** m: the find on the flap, its widest. */
+export const SATCHEL_FIND = 0.045;
+let satchelMat: THREE.MeshStandardMaterial | null = null;
+/** Coloured by vertex, made once: every satchel the same material. */
+export const satchelMaterial = () => (satchelMat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, flatShading: true }));
+
+/** A part of the satchel in `color`: unindexed, coloured by vertex, only its positions and colours (merged with the find's). */
+function tinted(geo: THREE.BufferGeometry, color: string): THREE.BufferGeometry {
+  const g = geo.index ? geo.toNonIndexed() : geo, c = new THREE.Color(color), n = g.getAttribute('position').count;
+  if (g !== geo) geo.dispose();
+  g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n * 3 }, (_, i) => [c.r, c.g, c.b][i % 3]), 3));
+  return bare(g);
+}
+/** Only the positions and the colours: what every part shares, so that they merge. */
+function bare(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'color') g.deleteAttribute(name);
+  return g;
+}
+
+/** The satchel's one geometry: the pouch, its flap and button, the belt, and `find` on the flap (null - an empty flap). */
+export function satchelGeometry(find: CollectKind | null): THREE.BufferGeometry {
+  const nx = Math.sin(SATCHEL.turn), nz = Math.cos(SATCHEL.turn);
+  /** Turned to face out, `out` m out from the pouch's middle along its face, `up` m up. */
+  const place = (geo: THREE.BufferGeometry, out: number, up: number) => geo.rotateY(SATCHEL.turn).translate(SATCHEL.x + nx * out, SATCHEL.y + up, SATCHEL.z + nz * out);
+  const parts = [
+    tinted(place(new THREE.BoxGeometry(0.075, 0.085, 0.03), 0, 0), PALETTE.wood),
+    tinted(place(new THREE.BoxGeometry(0.079, 0.05, 0.008), 0.019, 0.02), PALETTE.woodDark),
+    tinted(place(new THREE.SphereGeometry(0.007, facets(0.014), Math.ceil(facets(0.014) / 2)), 0.024, -0.004), PALETTE.gold),
+    // the belt: an oval round her waist, just over the pouch's top
+    tinted(new THREE.TorusGeometry(0.093, 0.0065, 4, facets(0.19)).rotateX(Math.PI / 2).scale(0.097 / 0.093, 1, 0.088 / 0.093).translate(0, 0.565, 0.038), PALETTE.woodDark),
+  ];
+  if (find) parts.push(bare(place(findShape(find, SATCHEL_FIND), 0.04, -0.008)));
+  const geo = mergeGeometries(parts)!;
+  for (const p of parts) p.dispose();
+  geo.computeVertexNormals(); geo.computeBoundingSphere();
+  return geo;
+}
+
+/** The satchel as the gear hangs it (src/game/gear.ts): one mesh, named so that its find can be changed. */
+function satchel(): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'satchel';
+  const mesh = new THREE.Mesh(satchelGeometry(null), satchelMaterial());
+  mesh.name = SATCHEL_MESH;
+  g.add(mesh);
+  return g;
+}
+
 export const BUILT: Readonly<Record<string, () => THREE.Group>> = {
+  satchel,
   fairy_flower_clip: fairyFlowerClip, sugar_wreath: sugarWreath, wand_seaberry: wandSeaberry, wand_cloudpeach: wandCloudpeach, owlet_berry_beret: owletBerryBeret,
   feather_crown: featherCrown, acorn_cap: acornCap, mushroom_hat: mushroomHat, shell_tiara: shellTiara, fawn_leaf_bow: fawnLeafBow, owlet_leaf_scarf: owletLeafScarf,
   bulchik_coral_necklace: bulchikCoralNecklace,

@@ -3084,6 +3084,11 @@
   "tp": -2.38,
   "sha256": "9ccbac4d706e0672eeec46b500e8aff44871db32dd0709c773342b7f4bf8eb3b"
  },
+ "public/voice/satchel_got.mp3": {
+  "lufs": -17.95,
+  "tp": -2.18,
+  "sha256": "8580cc6277919a05303c25d76001264d7dfbfc89766512d9953ec9063d5b7960"
+ },
  "public/voice/secret_glade.mp3": {
   "lufs": -18.06,
   "tp": -3.05,
