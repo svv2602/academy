@@ -65,16 +65,20 @@ describe('the places of the drawing of the fairies', () => {
     // on dev before it (d754fd8b, 2026-12-04; the lead's word that day: the valley does not change for one tree). The
     // under-growth and the flowers are scattered after the trees by the same chance and by `placed` (./scenery.ts), so the
     // same print keeps them too. A print that changes: the valley moved - by a change meant for it, write the new one here.
+    // Its numbers are rounded to a micrometre: Math.sin and Math.cos of V8 differ in the last bit between x64 (the runner
+    // of CI) and arm64 (a Mac, a phone) - one tree's z, 7·10⁻¹⁵ m apart, at both densities, the same trees and choices
+    // (red 1d4997ea, CI 47257353462; the same Node v22.23.5 on x64 under Rosetta gave it on a Mac).
     const print = (density: number) => {
       const rnd = mulberry32(2024), r = placeTrees(rnd, density);
       const near = r.nearItems.map((l) => l.filter((p) => !r.drawing.some((d) => d.x === p.x && d.z === p.z)));
-      const s = JSON.stringify({ near, far: r.farItems, placed: r.placed, grove: r.grove, swapped: r.swapped, next: [rnd(), rnd(), rnd()] });
+      const s = JSON.stringify({ near, far: r.farItems, placed: r.placed, grove: r.grove, swapped: r.swapped, next: [rnd(), rnd(), rnd()] },
+        (_, v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v));
       let h = 5381;
       for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
       return `${h.toString(16)}:${s.length}`;
     };
-    expect(print(1), 'the computer').toBe('c9a023fc:33497');
-    expect(print(0.75), 'the phone').toBe('736b0a25:25518');
+    expect(print(1), 'the computer').toBe('abc48e2d:22270');
+    expect(print(0.75), 'the phone').toBe('38ffb1e3:16948');
   });
 
   it('the glade: the mushroom outside the tree\'s ring and inside the glade; the drawing in a crack, before the rocks', () => {
