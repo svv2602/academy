@@ -1,0 +1,122 @@
+// The gate in front of the phone's Chrome (tools/phone.mjs): closed by default, only our tabs, nothing for the installed game.
+import { describe, expect, it } from 'vitest';
+import { BROWSER_ANSWERED, BROWSER_METHODS, DENIED_IN_SESSION, Gate, ofOrigin, originOf, tabsLine } from './phone.mjs';
+
+const ORIGIN = 'http://localhost:5330';
+const INSTALLED = 'https://svv2602.github.io/academy/';
+/** A gate with one tab of ours attached: its target 'T1', its session 'S1'. */
+function withTab() {
+  const g = new Gate(ORIGIN);
+  g.client({ id: 1, method: 'Target.createTarget', params: { url: 'about:blank' } });
+  g.phone({ id: 1, result: { targetId: 'T1' } });
+  g.phone({ method: 'Target.attachedToTarget', params: { sessionId: 'S1', targetInfo: { targetId: 'T1', type: 'page', url: 'about:blank' }, waitingForDebugger: false } });
+  return g;
+}
+
+describe('tools/phone.mjs: the gate', () => {
+  it('our origin is exactly http://localhost:<port>', () => {
+    expect(() => new Gate('http://localhost:5330')).not.toThrow();
+    for (const o of ['https://svv2602.github.io', 'http://127.0.0.1:5330', 'http://localhost', '*', '']) expect(() => new Gate(o), o).toThrow(/exactly/);
+    expect(ofOrigin('http://localhost:5330/?debug', ORIGIN)).toBe(true);
+    expect(ofOrigin('about:blank', ORIGIN)).toBe(true);
+    for (const u of [INSTALLED, 'http://localhost:5331/', 'http://localhost.evil:5330/']) expect(ofOrigin(u, ORIGIN), u).toBe(false);
+  });
+
+  it('the browser-level auto-attach never reaches the phone: the gate answers it, Chrome attaches to no tab by itself', () => {
+    const g = new Gate(ORIGIN);
+    for (const method of BROWSER_ANSWERED) {
+      const r = g.client({ id: 7, method, params: { autoAttach: true, waitForDebuggerOnStart: true, flatten: true } });
+      expect(r.toPhone, method).toEqual([]);
+      expect(r.toClient, method).toEqual([{ id: 7, result: {} }]);
+    }
+  });
+
+  it('a browser-level method not on the white list is refused, not passed', () => {
+    const g = new Gate(ORIGIN);
+    for (const method of ['Storage.clearCookies', 'Network.clearBrowserCache', 'Browser.crash', 'Target.exposeDevToolsProtocol', 'Browser.setDownloadBehavior2', 'SystemInfo.getInfo']) {
+      const r = g.client({ id: 3, method, params: {} });
+      expect(r.toPhone, method).toEqual([]);
+      expect(r.toClient[0].error.message, method).toMatch(/refused by the phone gate/);
+    }
+    expect(BROWSER_METHODS).not.toContain('Target.setAutoAttach');
+  });
+
+  it('a tab of ours is one the walkthrough creates; its answer waits for the attachment the gate asks for by its id', () => {
+    const g = new Gate(ORIGIN);
+    expect(g.client({ id: 1, method: 'Target.createTarget', params: { url: 'about:blank' } }).toPhone).toHaveLength(1);
+    const answered = g.phone({ id: 1, result: { targetId: 'T1' } });
+    expect(answered.toClient).toEqual([]);
+    expect(answered.toPhone).toEqual([expect.objectContaining({ method: 'Target.attachToTarget', params: { targetId: 'T1', flatten: true } })]);
+    const att = g.phone({ method: 'Target.attachedToTarget', params: { sessionId: 'S1', targetInfo: { targetId: 'T1', type: 'page', url: 'about:blank' }, waitingForDebugger: false } });
+    expect(att.toClient.map((m) => m.method ?? `answer ${m.id}`)).toEqual(['Target.attachedToTarget', 'answer 1']);
+    // a tab of another origin, or in another browser context, is not created
+    for (const params of [{ url: INSTALLED }, { url: 'http://localhost:5331/' }, { url: 'about:blank', browserContextId: 'X' }]) {
+      expect(g.client({ id: 2, method: 'Target.createTarget', params }).toPhone, JSON.stringify(params)).toEqual([]);
+    }
+  });
+
+  it('the installed game is never told about, never attached, never sent a command', () => {
+    const g = withTab();
+    const theirs = { targetId: 'GAME', type: 'page', url: INSTALLED };
+    for (const method of ['Target.targetCreated', 'Target.targetInfoChanged']) expect(g.phone({ method, params: { targetInfo: theirs } }).toClient, method).toEqual([]);
+    expect(g.phone({ method: 'Target.targetDestroyed', params: { targetId: 'GAME' } }).toClient).toEqual([]);
+    // the walkthrough cannot reach it by its id or its session
+    for (const method of ['Target.attachToTarget', 'Target.closeTarget', 'Target.activateTarget', 'Target.getTargetInfo']) {
+      expect(g.client({ id: 9, method, params: { targetId: 'GAME', flatten: true } }).toPhone, method).toEqual([]);
+    }
+    expect(g.client({ id: 10, sessionId: 'S-GAME', method: 'Runtime.evaluate', params: { expression: 'localStorage.clear()' } }).toPhone).toEqual([]);
+    // a list of the targets holds ours only
+    g.client({ id: 11, method: 'Target.getTargets', params: {} });
+    const list = g.phone({ id: 11, result: { targetInfos: [theirs, { targetId: 'T1', type: 'page', url: ORIGIN + '/' }] } });
+    expect(list.toClient[0].result.targetInfos.map((t) => t.targetId)).toEqual(['T1']);
+    // attached all the same (it should not be): let run and left at once, not passed on, counted
+    const forced = g.phone({ method: 'Target.attachedToTarget', params: { sessionId: 'S-GAME', targetInfo: theirs, waitingForDebugger: true } });
+    expect(forced.toClient).toEqual([]);
+    expect(forced.toPhone.map((m) => m.method)).toEqual(['Runtime.runIfWaitingForDebugger', 'Target.detachFromTarget']);
+    expect(g.phone({ sessionId: 'S-GAME', method: 'Runtime.consoleAPICalled', params: {} }).toClient).toEqual([]);
+    const r = g.report();
+    expect(r.sentToOthers).toBe(0);
+    expect(r.foreign).toEqual(['https://svv2602.github.io']);
+    expect(r.others).toEqual(['https://svv2602.github.io']);
+  });
+
+  it('in a session of ours: anything of the page, but nothing that clears or acts beyond one origin', () => {
+    const g = withTab();
+    expect(g.client({ id: 20, sessionId: 'S1', method: 'Runtime.evaluate', params: {} }).toPhone).toHaveLength(1);
+    expect(g.client({ id: 21, sessionId: 'S1', method: 'Target.setAutoAttach', params: { autoAttach: true, flatten: true } }).toPhone).toHaveLength(1);
+    for (const method of DENIED_IN_SESSION) expect(g.client({ id: 22, sessionId: 'S1', method, params: {} }).toPhone, method).toEqual([]);
+    expect(g.client({ id: 23, sessionId: 'S1', method: 'Storage.clearDataForOrigin', params: { origin: 'https://svv2602.github.io', storageTypes: 'all' } }).toPhone).toEqual([]);
+    expect(g.client({ id: 24, sessionId: 'S1', method: 'Storage.clearDataForOrigin', params: { origin: ORIGIN, storageTypes: 'all' } }).toPhone).toHaveLength(1);
+    expect(g.client({ id: 25, method: 'Storage.clearDataForOrigin', params: { origin: ORIGIN + '/', storageTypes: 'all' } }).toPhone).toEqual([]);
+    expect(g.client({ id: 26, method: 'Storage.clearDataForOrigin', params: { origin: ORIGIN, storageTypes: 'all' } }).toPhone).toHaveLength(1);
+  });
+
+  it('permissions only for our origin, never for all of Chrome', () => {
+    const g = new Gate(ORIGIN);
+    for (const method of ['Browser.grantPermissions', 'Browser.setPermission', 'Browser.resetPermissions']) {
+      expect(g.client({ id: 1, method, params: { permissions: ['clipboardReadWrite'] } }).toPhone, method).toEqual([]);
+      expect(g.client({ id: 2, method, params: { origin: 'https://svv2602.github.io' } }).toPhone, method).toEqual([]);
+      expect(g.client({ id: 3, method, params: { origin: ORIGIN } }).toPhone, method).toHaveLength(1);
+    }
+  });
+
+  it('a child of our tab (a worker) is ours; a popup our page opens on our origin is ours', () => {
+    const g = withTab();
+    const child = g.phone({ sessionId: 'S1', method: 'Target.attachedToTarget', params: { sessionId: 'S2', targetInfo: { targetId: 'W1', type: 'worker', url: ORIGIN + '/w.js' } } });
+    expect(child.toClient).toHaveLength(1);
+    expect(g.client({ id: 30, sessionId: 'S2', method: 'Runtime.enable', params: {} }).toPhone).toHaveLength(1);
+    const popup = g.phone({ method: 'Target.targetCreated', params: { targetInfo: { targetId: 'T2', type: 'page', url: ORIGIN + '/', openerId: 'T1' } } });
+    expect(popup.toPhone.map((m) => m.method)).toEqual(['Target.attachToTarget']);
+    const strange = g.phone({ method: 'Target.targetCreated', params: { targetInfo: { targetId: 'T3', type: 'page', url: INSTALLED, openerId: 'T1' } } });
+    expect(strange.toPhone).toEqual([]);
+  });
+
+  it('the line about the tabs names their origins, not their paths', () => {
+    expect(originOf('https://svv2602.github.io/academy/?x=1')).toBe('https://svv2602.github.io');
+    expect(originOf('chrome://newtab/')).toBe('chrome://newtab');
+    const line = tabsLine({ model: 'SM-S901B', browser: 'Chrome/143', origin: ORIGIN, tabs: [
+      { type: 'page', origin: 'https://svv2602.github.io' }, { type: 'page', origin: ORIGIN }, { type: 'service_worker', origin: 'https://svv2602.github.io' }] });
+    expect(line).toBe('phone: SM-S901B, Chrome/143; tabs seen 2, ours 1; others, never attached: https://svv2602.github.io; 1 target(s) not a tab (workers, the browser\'s own), never attached; our origin http://localhost:5330');
+    expect(line).not.toMatch(/academy/);
+  });
+});

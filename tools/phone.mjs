@@ -1,0 +1,246 @@
+// The walkthrough on a real phone (the customer's «автопрохождение на телефоне», 2026-12-05): tools/shot.mjs drives the
+// phone's Chrome over adb (adb forward tcp:<port> localabstract:chrome_devtools_remote) through a gate of its own.
+//
+// Why a gate. Chrome on Android has one browser context, and the game the customer installed (a WebAPK, its own window)
+// lives in it, beside every tab. Playwright's connectOverCDP asks the browser to attach to every target
+// (Target.setAutoAttach): the init scripts of the walkthrough (its save, its holds) and its routes (the network cut off
+// from other origins) would reach the installed game - its save, its network. The gate stands between Playwright and
+// the phone and is closed by default:
+//   - the browser-level auto-attach is never passed on: Chrome attaches to no tab by itself;
+//   - the walkthrough's own tabs are the ones it creates (Target.createTarget, about:blank or our origin); the gate
+//     attaches to each by its id and passes on that one attachment;
+//   - a command of the browser level passes only when its method is on a white list (BROWSER_METHODS), with its target
+//     or origin checked; a command of a session passes only for a session of ours, and none that clears or acts on all
+//     of Chrome (DENIED_IN_SESSION) passes at all;
+//   - what the phone tells about other targets is never passed back: Playwright does not know they exist;
+//   - should anything get attached to another target all the same (it should not), the gate lets it run and detaches,
+//     and counts it: `foreign` in the report.
+// Our origin is exactly http://localhost:<port> (the build served to the phone over adb reverse), never «all but».
+
+import { WebSocketServer, WebSocket } from 'ws';
+
+/** Methods of the browser level (no sessionId) the gate lets through, each with its check. */
+export const BROWSER_METHODS = ['Browser.getVersion', 'Target.setDiscoverTargets', 'Target.createTarget', 'Target.closeTarget',
+  'Target.getTargets', 'Target.getTargetInfo', 'Target.attachToTarget', 'Target.detachFromTarget', 'Target.activateTarget',
+  'Target.getBrowserContexts', 'Browser.grantPermissions', 'Browser.setPermission', 'Browser.resetPermissions',
+  'Storage.clearDataForOrigin', 'Browser.getWindowForTarget'];
+/** Methods of the browser level the gate answers itself without asking the phone: they would act on all of its Chrome. */
+export const BROWSER_ANSWERED = ['Target.setAutoAttach', 'Browser.setDownloadBehavior', 'Browser.close'];
+/** Methods never passed in a session of ours either: they clear or change what is not one origin's. */
+export const DENIED_IN_SESSION = ['Network.clearBrowserCache', 'Network.clearBrowserCookies', 'Storage.clearCookies',
+  'Storage.setCookies', 'Network.setCookies', 'Network.deleteCookies', 'Browser.close', 'Browser.crash',
+  'Target.createTarget', 'Target.closeTarget', 'Target.attachToTarget', 'Target.exposeDevToolsProtocol'];
+/** The ids the gate sends with itself: far above those of Playwright. */
+const OWN_ID = 1_000_000_000;
+
+/** `u` is an address of the origin `origin` exactly (or about:blank, a tab of ours before it goes there). */
+export const ofOrigin = (u, origin) => { if (u === 'about:blank' || u === '') return true; try { return new URL(u).origin === origin; } catch { return false; } };
+/** The origin of an address without its path (for the line about the tabs), or the address itself when it has none. */
+export const originOf = (u) => { if (u === 'about:blank' || u === '') return 'about:blank'; try { const x = new URL(u); return x.origin !== 'null' ? x.origin : `${x.protocol}//${x.host}`; } catch { return String(u).split(/[/?#]/)[0]; } };
+
+/**
+ * The gate's decisions, with no socket: `client(msg)` - a message from Playwright, `phone(msg)` - one from the phone.
+ * Each returns { toPhone: [...], toClient: [...] }. `report()` - what it let through and what it held.
+ */
+export class Gate {
+  constructor(origin) {
+    if (!/^http:\/\/localhost:\d+$/.test(origin)) throw new Error(`phone: our origin must be exactly http://localhost:<port>, not "${origin}"`);
+    this.origin = origin;
+    this.ours = new Set();          // target ids of ours
+    this.sessions = new Map();      // our session id -> its target id
+    this.creating = new Map();      // the id of a Target.createTarget of Playwright -> true
+    this.attaching = new Set();     // the gate's own ids of Target.attachToTarget
+    this.answers = new Map();       // the id of a client's getTargets -> 'filter'
+    this.created = new Map();       // target id of ours -> the answer to its Target.createTarget, held till it is attached
+    this.nextId = OWN_ID;
+    this.sent = new Map();          // target id -> messages sent to it (ours only, by the rules)
+    this.refused = [];              // [method, why] held back from the phone
+    this.held = 0;                  // messages of the phone about other targets not passed on
+    this.foreign = [];              // other targets the phone attached all the same (detached at once)
+    this.seen = new Map();          // target id -> its address, of every target the phone told about
+  }
+  own(target) { this.ours.add(target); }
+  count(target) { this.sent.set(target, (this.sent.get(target) ?? 0) + 1); }
+  refuse(msg, why) {
+    this.refused.push([msg.method, why]);
+    return { toPhone: [], toClient: [{ id: msg.id, ...(msg.sessionId ? { sessionId: msg.sessionId } : {}), error: { code: -32000, message: `refused by the phone gate: ${msg.method} - ${why}` } }] };
+  }
+  ok(msg, result = {}) { return { toPhone: [], toClient: [{ id: msg.id, result }] }; }
+  pass(msg) { return { toPhone: [msg], toClient: [] }; }
+
+  client(msg) {
+    const p = msg.params ?? {};
+    if (msg.sessionId) {
+      const target = this.sessions.get(msg.sessionId);
+      if (!target) return this.refuse(msg, 'not a session of ours');
+      if (DENIED_IN_SESSION.includes(msg.method)) return this.refuse(msg, 'acts beyond our tab');
+      if (msg.method === 'Storage.clearDataForOrigin' && p.origin !== this.origin) return this.refuse(msg, `origin ${p.origin} is not ours`);
+      if (msg.method === 'Storage.clearDataForStorageKey' && !String(p.storageKey ?? '').startsWith(this.origin)) return this.refuse(msg, 'storage key is not ours');
+      this.count(target);
+      return this.pass(msg);
+    }
+    if (BROWSER_ANSWERED.includes(msg.method)) return this.ok(msg);
+    if (!BROWSER_METHODS.includes(msg.method)) return this.refuse(msg, 'not on the white list of the browser level');
+    switch (msg.method) {
+      case 'Target.createTarget':
+        if (!ofOrigin(p.url ?? 'about:blank', this.origin)) return this.refuse(msg, `a tab of ${originOf(p.url)}`);
+        if (p.browserContextId) return this.refuse(msg, 'another browser context');
+        this.creating.set(msg.id, true);
+        return this.pass(msg);
+      case 'Target.getTargetInfo':
+        if (p.targetId && !this.ours.has(p.targetId)) return this.refuse(msg, 'not a target of ours');
+        return this.pass(msg);
+      case 'Target.closeTarget': case 'Target.attachToTarget': case 'Target.activateTarget': case 'Browser.getWindowForTarget':
+        if (!this.ours.has(p.targetId)) return this.refuse(msg, 'not a target of ours');
+        if (msg.method === 'Target.attachToTarget' && !p.flatten) return this.refuse(msg, 'only a flat session');
+        this.count(p.targetId);
+        return this.pass(msg);
+      case 'Target.detachFromTarget':
+        if (!this.sessions.has(p.sessionId)) return this.refuse(msg, 'not a session of ours');
+        return this.pass(msg);
+      case 'Target.getTargets':
+        this.answers.set(msg.id, 'filter');
+        return this.pass(msg);
+      case 'Browser.grantPermissions': case 'Browser.setPermission': case 'Browser.resetPermissions':
+        if (p.origin !== this.origin || p.browserContextId) return this.refuse(msg, `origin ${p.origin ?? 'none (all of Chrome)'} is not ours`);
+        return this.pass(msg);
+      case 'Storage.clearDataForOrigin':
+        if (p.origin !== this.origin) return this.refuse(msg, `origin ${p.origin} is not ours`);
+        return this.pass(msg);
+      default:
+        return this.pass(msg);   // Browser.getVersion, Target.setDiscoverTargets (its events are filtered), Target.getBrowserContexts
+    }
+  }
+
+  /** The gate's own command to the phone. */
+  mine(method, params, sessionId) {
+    const m = { id: this.nextId++, method, params, ...(sessionId ? { sessionId } : {}) };
+    if (method === 'Target.attachToTarget') this.attaching.add(m.id);
+    return m;
+  }
+
+  phone(msg) {
+    const out = { toPhone: [], toClient: [] };
+    if (msg.id !== undefined) {
+      if (msg.id >= OWN_ID) { this.attaching.delete(msg.id); return out; }   // the gate's own: the attachment comes as an event
+      if (this.creating.delete(msg.id) && msg.result?.targetId) {
+        // Playwright takes the page as attached already when the answer comes (as Chrome's own auto-attach does it):
+        // the answer waits for the attachment the gate asks for now
+        const t = msg.result.targetId;
+        this.own(t);
+        this.created.set(t, msg);
+        out.toPhone.push(this.mine('Target.attachToTarget', { targetId: t, flatten: true }));
+        this.count(t);
+        return out;
+      }
+      if (this.answers.get(msg.id) === 'filter') {
+        this.answers.delete(msg.id);
+        if (msg.result?.targetInfos) msg = { ...msg, result: { ...msg.result, targetInfos: msg.result.targetInfos.filter((i) => this.ours.has(i.targetId)) } };
+      }
+      out.toClient.push(msg);
+      return out;
+    }
+    const p = msg.params ?? {};
+    if (msg.sessionId) {
+      if (!this.sessions.has(msg.sessionId)) { this.held++; return out; }
+      // a child of a tab of ours (a worker, a frame): its session is ours too
+      if (msg.method === 'Target.attachedToTarget') { this.sessions.set(p.sessionId, p.targetInfo.targetId); this.own(p.targetInfo.targetId); }
+      out.toClient.push(msg);
+      return out;
+    }
+    const info = p.targetInfo;
+    if (info) this.seen.set(info.targetId, info.url);
+    switch (msg.method) {
+      case 'Target.attachedToTarget':
+        if (this.ours.has(info.targetId)) {
+          this.sessions.set(p.sessionId, info.targetId);
+          // Playwright pauses a new page till it is set up (Runtime.runIfWaitingForDebugger), as with its own auto-attach
+          out.toClient.push({ ...msg, params: { ...p, waitingForDebugger: p.waitingForDebugger ?? false } });
+          const answer = this.created.get(info.targetId);
+          if (answer) { this.created.delete(info.targetId); out.toClient.push(answer); }
+        } else {
+          // never asked for: let it run if it waits, and leave it - counted
+          this.foreign.push(originOf(info.url));
+          if (p.waitingForDebugger) out.toPhone.push(this.mine('Runtime.runIfWaitingForDebugger', {}, p.sessionId));
+          out.toPhone.push(this.mine('Target.detachFromTarget', { sessionId: p.sessionId }));
+        }
+        return out;
+      case 'Target.detachedFromTarget':
+        if (this.sessions.has(p.sessionId)) { this.sessions.delete(p.sessionId); out.toClient.push(msg); } else this.held++;
+        return out;
+      case 'Target.targetCreated': case 'Target.targetInfoChanged':
+        // a popup of a tab of ours is ours (opened by our page); anything else is not passed on
+        if (msg.method === 'Target.targetCreated' && info.openerId && this.ours.has(info.openerId) && ofOrigin(info.url, this.origin)) {
+          this.own(info.targetId);
+          out.toPhone.push(this.mine('Target.attachToTarget', { targetId: info.targetId, flatten: true }));
+          this.count(info.targetId);
+        }
+        if (this.ours.has(info.targetId)) out.toClient.push(msg); else this.held++;
+        return out;
+      case 'Target.targetDestroyed': case 'Target.targetCrashed':
+        if (this.ours.has(p.targetId)) out.toClient.push(msg); else this.held++;
+        return out;
+      default:
+        this.held++;
+        return out;
+    }
+  }
+
+  /** What the gate did, for the log: our tabs, the messages to each, the other tabs never touched, what it refused. */
+  report() {
+    const others = [...this.seen].filter(([t]) => !this.ours.has(t)).map(([, u]) => originOf(u));
+    return {
+      ours: this.ours.size, sentToOurs: [...this.sent.values()].reduce((a, b) => a + b, 0),
+      sentToOthers: [...this.sent].filter(([t]) => !this.ours.has(t)).reduce((a, [, n]) => a + n, 0),
+      others, foreign: this.foreign, held: this.held, refused: this.refused,
+    };
+  }
+}
+
+/**
+ * Starts the gate on a local port in front of the phone's browser socket `upstream` (ws://…/devtools/browser/…).
+ * Returns { endpoint, gate, close }: Playwright connects to `endpoint` (chromium.connectOverCDP).
+ */
+export async function startGate(upstream, origin, { log = () => {} } = {}) {
+  const gate = new Gate(origin);
+  const server = new WebSocketServer({ host: '127.0.0.1', port: 0 });
+  await new Promise((ok) => server.once('listening', ok));
+  server.on('connection', (client) => {
+    const phone = new WebSocket(upstream, { perMessageDeflate: false, maxPayload: 256 * 1024 * 1024 });
+    const queue = [];
+    const toPhone = (m) => { const s = JSON.stringify(m); if (phone.readyState === WebSocket.OPEN) phone.send(s); else queue.push(s); };
+    const apply = (r) => { for (const m of r.toPhone) toPhone(m); for (const m of r.toClient) client.send(JSON.stringify(m)); };
+    phone.on('open', () => { for (const s of queue.splice(0)) phone.send(s); });
+    phone.on('message', (data) => apply(gate.phone(JSON.parse(String(data)))));
+    phone.on('close', () => client.close());
+    phone.on('error', (e) => { log(`phone gate: the phone's socket: ${e.message}`); client.close(); });
+    client.on('message', (data) => {
+      const msg = JSON.parse(String(data));
+      const r = gate.client(msg);
+      if (r.toClient.some((m) => m.error)) log(`phone gate: refused ${msg.method}: ${r.toClient[0].error.message}`);
+      apply(r);
+    });
+    client.on('close', () => phone.close());
+  });
+  return { endpoint: `ws://127.0.0.1:${server.address().port}/devtools/browser/gate`, gate, close: () => new Promise((ok) => server.close(() => ok())) };
+}
+
+/** The phone's browser: its socket and what it is (http://localhost:<cdp port>/json/version). */
+export async function phoneBrowser(cdpPort) {
+  const v = await (await fetch(`http://127.0.0.1:${cdpPort}/json/version`)).json();
+  if (!v.webSocketDebuggerUrl) throw new Error(`phone: no browser socket at port ${cdpPort} (${JSON.stringify(v)})`);
+  return { ws: v.webSocketDebuggerUrl.replace(/^ws:\/\/[^/]+/, `ws://127.0.0.1:${cdpPort}`), browser: v.Browser, agent: v['User-Agent'] ?? '' };
+}
+
+/** The tabs the phone has now (http://localhost:<cdp port>/json): { type, origin } of each, without paths. */
+export async function phoneTabs(cdpPort) {
+  const list = await (await fetch(`http://127.0.0.1:${cdpPort}/json`)).json();
+  return list.map((t) => ({ type: t.type, origin: originOf(t.url) }));
+}
+
+/** The line about the tabs at the start of a run on the phone. */
+export function tabsLine({ model, browser, tabs, origin }) {
+  const pages = tabs.filter((t) => t.type === 'page'), rest = tabs.length - pages.length;
+  const others = pages.filter((t) => t.origin !== origin);
+  return `phone: ${model}, ${browser}; tabs seen ${pages.length}, ours ${pages.length - others.length}; others, never attached: ${others.map((t) => t.origin).join(', ') || 'none'}${rest ? `; ${rest} target(s) not a tab (workers, the browser's own), never attached` : ''}; our origin ${origin}`;
+}
