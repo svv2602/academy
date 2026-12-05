@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { RUNNERS, MEASURED, PART_MEASURED, PART_MINUTES, PASS_MEASURED, PASS_SECONDS, PASS_START_S, SLOWEST_RUNNER, WORLDS_SHARE, PARTS_KIND, WALK_MINUTES, WORLDS_JOBS, longestFirst, partsOf, partsResult, playParts, readParts, worldsJobParts, DOCS, GH_TIMEOUT_MS, MAX_LISTED, PLAYING_JOBS, RESULTS, SHARED, TRY_ALL, TRY_ALL_MAX, TRY_LIMITS, TRY_TURN, attemptName, lastAttempts, TRY_MAX, changedFiles, outputs, ownerOf, pick, report, rested, rests, tryPlan, tryResult, turnError, verdict, walkJobName, worldsJobName } from './ci-pieces.mjs';
+import { RUNNERS, MEASURED, PART_MEASURED, PART_MINUTES, PASS_MEASURED, PASS_SECONDS, PASS_START_S, SESSION_MEASURED, SESSION_SECONDS, SESSION_SETUP_MIN, SESSION_SLOWEST, SLOWEST_RUNNER, WORLDS_SHARE, PARTS_KIND, WALK_MINUTES, WORLDS_JOBS, longestFirst, partsOf, partsResult, playParts, readParts, worldsJobParts, DOCS, GH_TIMEOUT_MS, MAX_LISTED, PLAYING_JOBS, RESULTS, SHARED, TRY_ALL, TRY_ALL_MAX, TRY_LIMITS, TRY_TURN, attemptName, lastAttempts, TRY_MAX, changedFiles, outputs, ownerOf, pick, report, rested, rests, tryPlan, tryResult, turnError, verdict, walkJobName, worldsJobName } from './ci-pieces.mjs';
 import { GROUPS, PIECES, piecesOf } from './e2e-saves.mjs';
 import { PACK_IDS } from './world-files.mjs';
 import { SIZES, WORLDS, worldFiles } from './world-pieces.mjs';
@@ -848,6 +848,19 @@ describe('.github/workflows/pages.yml: before a publication everything is played
     expect(session).not.toContain('name: results-');
   });
 
+  it('the whole session keeps the rule of the probe world: the slowest runner within 80 % of its limits, by its measures', () => {
+    expect(SESSION_MEASURED).toMatch(/^2026-/);
+    const seen = Object.values(SESSION_SECONDS);
+    expect(seen).toHaveLength(5);
+    expect(SESSION_SLOWEST).toBeGreaterThanOrEqual(SLOWEST_RUNNER);
+    // the fastest is a fast runner's: the slowest one takes SESSION_SLOWEST times it; and what was seen, as it was
+    const slowest = Math.max(Math.min(...seen) * SESSION_SLOWEST, ...seen);
+    expect(slowest * 1000, `${Math.round(slowest)} s on the slowest runner`).toBeLessThanOrEqual(TRY_LIMITS.all.runMs * WORLDS_SHARE);
+    expect((slowest / 60 + SESSION_SETUP_MIN) * 60000, 'the job').toBeLessThanOrEqual(TRY_LIMITS.all.minutes * 60000 * WORLDS_SHARE);
+    // and the walkthrough's limit fits in its job with the setup
+    expect(TRY_LIMITS.all.runMs + SESSION_SETUP_MIN * 60000).toBeLessThanOrEqual(TRY_LIMITS.all.minutes * 60000);
+  });
+
   it('deploy: only after "check"', () => {
     expect(key(pages.jobs.deploy, 'needs')).toBe('check');
     expect(hasKey(pages.jobs.deploy, 'if')).toBe(false);
@@ -1187,14 +1200,14 @@ describe('tools/ci-pieces.mjs tryPlan: the whole walkthrough of a size as a tria
   const C = `1a2b3c4${'d'.repeat(33)}`;
   it('"all" is the whole walkthrough of any of the four sizes, with limits of its own', () => {
     expect(tryPlan('try/mobile/all/x1/net/1a2b3c4', C)).toEqual({
-      size: 'mobile', piece: 'all', n: 1, offline: false, probe: false, all: true, runMs: 5400000, minutes: 110, title: 'all mobile x1',
+      size: 'mobile', piece: 'all', n: 1, offline: false, probe: false, all: true, runMs: 7200000, minutes: 135, title: 'all mobile x1',
       matrix: { include: [{ turn: 1 }] },
     });
     for (const size of SIZES) expect(tryPlan(`try/${size}/all/x${TRY_ALL_MAX}/offline/1a2b3c4`, C)).toMatchObject({ size, all: true, offline: true, n: TRY_ALL_MAX, ...TRY_LIMITS.all });
     expect(TRY_ALL).toBe('all');
     // the limits are the piece's parameter: a piece and a part of the probe world keep the gate's, the whole walk is longer
     expect(TRY_LIMITS.piece).toEqual({ runMs: 1800000, minutes: 40 });
-    expect(TRY_LIMITS.all).toEqual({ runMs: 5400000, minutes: 110 });
+    expect(TRY_LIMITS.all).toEqual({ runMs: 7200000, minutes: 135 });
     expect(TRY_LIMITS.all.runMs).toBeGreaterThan(TRY_LIMITS.piece.runMs);
     expect(TRY_LIMITS.all.minutes * 60000).toBeGreaterThan(TRY_LIMITS.all.runMs);
     for (const part of PARTS) expect(tryPlan(`try/probe/${part}/x1/net/1a2b3c4`, C)).toMatchObject({ all: false, ...TRY_LIMITS.piece });
@@ -1213,9 +1226,9 @@ describe('tools/ci-pieces.mjs tryPlan: the whole walkthrough of a size as a tria
       const out = join(dir, 'out');
       const r = spawnSync(process.execPath, [join(root, 'tools/ci-pieces.mjs'), 'try', 'try/desktop/all/x2/offline/1a2b3c4', C], { encoding: 'utf8', env: { ...process.env, GITHUB_OUTPUT: out } });
       expect(r.status, r.stderr).toBe(0);
-      expect(r.stdout).toContain('[ci] trial: all desktop x2 offline (the whole walkthrough in the size desktop, without the network, 2 time(s); a walkthrough within 90 min, a turn within 110 min)');
+      expect(r.stdout).toContain('[ci] trial: all desktop x2 offline (the whole walkthrough in the size desktop, without the network, 2 time(s); a walkthrough within 120 min, a turn within 135 min)');
       const written = readFileSync(out, 'utf8');
-      for (const line of ['size=desktop', 'piece=all', 'n=2', 'offline=true', 'probe=false', 'all=true', 'run_ms=5400000', 'minutes=110']) expect(written.split('\n'), line).toContain(line);
+      for (const line of ['size=desktop', 'piece=all', 'n=2', 'offline=true', 'probe=false', 'all=true', 'run_ms=7200000', 'minutes=135']) expect(written.split('\n'), line).toContain(line);
       const piece = spawnSync(process.execPath, [join(root, 'tools/ci-pieces.mjs'), 'try', 'try/mobile/shop/x1/net/1a2b3c4', C], { encoding: 'utf8', env: { ...process.env, GITHUB_OUTPUT: out } });
       expect(piece.stdout).toContain('(the piece "shop" in the size mobile, with the network, 1 time(s); a walkthrough within 30 min, a turn within 40 min)');
       expect(readFileSync(out, 'utf8')).toContain('all=false\nrun_ms=1800000\nminutes=40\n');

@@ -411,10 +411,29 @@ export const TRY_ALL_MAX = 3;
  *   410a28e) -> 3600 s, a job of 70 minutes; then (2026-11-30) a slow runner, about 1.45 times the time of a fast one with
  *   the same commit (Pages 46359871247, Nightly 46396075194, the trial 46405314974 on c38d896f/246099d1: the block
  *   heroine from 208-217 s instead of 132 s), takes about 3600 s for the whole walkthrough of 2478 s -> 5400 s, a job of
- *   110 minutes.
+ *   110 minutes; then (2026-12-05, the lead) by the rule of the parts of the probe world: the fastest of the last whole
+ *   sessions (SESSION_SECONDS) times the slowest runner seen against a fast one (SESSION_SLOWEST) within WORLDS_SHARE of
+ *   the limit, and the longest seen within it as well - 3067 s x 1.81 = 5551 s -> 7200 s, a job of 135 minutes (its
+ *   setup, SESSION_SETUP_MIN, besides). The trial 47502697533 had taken 4717 s of 5400 (87 %).
  * tools/run-limit.mjs warns in the summary of every run whose walkthrough leaves less than 15 % of its limit.
  */
-export const TRY_LIMITS = { piece: { runMs: 1_800_000, minutes: 40 }, all: { runMs: 5_400_000, minutes: 110 } };
+export const TRY_LIMITS = { piece: { runMs: 1_800_000, minutes: 40 }, all: { runMs: 7_200_000, minutes: 135 } };
+/** Where the seconds of the whole sessions come from. */
+export const SESSION_MEASURED = '2026-12-05, the five last green whole sessions of the phone (pages.yml, nightly.yml, try/mobile/all): the line «walkthrough mobile: N s of …» of the job';
+/**
+ * s: the whole session of the phone (tools/run-limit.mjs's line), the last five by their run, the newest first - the same
+ * 49 blocks but 47367284310 (47): the fast runner 3067-3124 s, the slow one 4717 s (x1.54, the block heroine 760 against
+ * 993 s). A new measure goes in at the top and the oldest out: a session grown past the rule fails npm test, not the
+ * publication (tools/ci-pieces.test.mjs).
+ */
+export const SESSION_SECONDS = { 47503616786: 3124, 47502697533: 4717, 47491682961: 3067, 47485838543: 3431, 47367284310: 3762 };
+/**
+ * How many times as long as on a fast runner the slowest one seen takes (2026-12-05: desktop shop, the slow against the
+ * fast of the same commit in five gates, x1.81 - more than SLOWEST_RUNNER, which the probe world's passes cannot take yet).
+ */
+export const SESSION_SLOWEST = 1.81;
+/** min: what the job of a whole session takes besides its walkthrough (pages.yml 47491682961: 55.0 min, the walkthrough 51.1). */
+export const SESSION_SETUP_MIN = 4;
 // pages.yml (the job "session") and nightly.yml play the whole walkthrough with these very limits - their tests hold them so.
 /** The kinds of what the jobs leave for the job that sums them up (the names: `attemptName`). */
 export const RESULTS = 'results', TRY_TURN = 'try-turn';
