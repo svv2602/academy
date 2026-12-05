@@ -12,6 +12,8 @@ describe('the run on the phone in one go', () => {
   it('finds the commit a build stamped, 7 or 8 characters, only of this head', () => {
     expect(distCommit(['x="1.0";const c="d156d21";'], HEAD)).toBe('d156d21');
     expect(distCommit(['a', 'b="d156d218"'], HEAD)).toBe('d156d218');
+    expect(distCommit(['d="pCommit">d156d218</s', '${wn(e,`d156d218`)'], HEAD)).toBe('d156d218');   // as the build carries it
+    expect(distCommit(['x="ad156d218"'], HEAD)).toBeNull();
     expect(distCommit(['const c="6293b588";'], HEAD)).toBeNull();
     expect(distCommit([], HEAD)).toBeNull();
   });

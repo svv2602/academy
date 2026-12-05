@@ -32,7 +32,7 @@ export const DEFAULT_PARTS = ['fairy-ep', 'episodes', 'sweet-episodes'];
  */
 export function distCommit(texts, head) {
   for (const t of texts) {
-    for (const m of t.matchAll(/"([0-9a-f]{7,40})"/g)) if (head.startsWith(m[1])) return m[1];
+    for (const m of t.matchAll(/(?<![0-9a-f])([0-9a-f]{7,40})(?![0-9a-f])/g)) if (head.startsWith(m[1])) return m[1];
   }
   return null;
 }
