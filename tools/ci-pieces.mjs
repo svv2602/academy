@@ -245,12 +245,16 @@ export const WALK_MINUTES = {
   // jobs of MEASURED (their mean: shop desktop 16.35 min, desktop-tall 19.42, mobile 16.43; finale 18.66, 18.17, 15.73;
   // tasks2 12.3, 11.8, 8.5), the mean time of the blocks that left them taken off or put on (doze: 4.84, 5.77, 3.25 min;
   // the parents' section, the code, the page left and "start again": 8.18, 7.61, 6.13)
-  'desktop-tall tasks2': 17.6, 'desktop tasks2': 17.2, 'mobile tasks2': 11.8,
-  'desktop-tall shop': 13.6, 'desktop shop': 11.5, 'mobile shop': 13.2,
-  'desktop-tall finale': 10.6, 'desktop finale': 10.5, 'mobile finale': 9.6,
+  'desktop tasks2': 17.2, 'mobile tasks2': 11.8,
+  'desktop shop': 11.5, 'mobile shop': 13.2,
+  'desktop finale': 10.5, 'mobile finale': 9.6,
   // parents-code, no job of its own yet: its blocks, a start of ~30 s and the setup of finale's job in those runs (the job
-  // less its walkthrough: 0.38, 0.53, 0.51 min) - set by its trial before the gate
-  'desktop parents-code': 9.1, 'desktop-tall parents-code': 8.6, 'mobile parents-code': 7.1,
+  // less its walkthrough: 0.38, 0.53, 0.51 min)
+  'desktop parents-code': 9.1, 'mobile parents-code': 7.1,
+  // desktop-tall: the four pieces' trial x3 on the runner (2026-12-05, try 47530008285, 47530012055, 47530016851,
+  // 47530020177; 12 of 12 green), the mean of a job - shop 896-989 s, tasks2 933-1101, finale 669-744, parents-code
+  // 363-655 (the estimates above were 13.6, 17.6, 10.6 and 8.6 min)
+  'desktop-tall shop': 15.8, 'desktop-tall tasks2': 16.5, 'desktop-tall finale': 11.6, 'desktop-tall parents-code': 7.8,
   // the piece worst (2026-12-05), not in the runs of MEASURED: its trial x3 on the runner (try 47523831046, 47523835047,
   // 47523838293; 0 problems), the longest job of each size - mobile 238-242 s, desktop 295-475, desktop-tall 397-496
   'desktop-tall worst': 8.3, 'desktop worst': 7.9, 'mobile worst': 4,
