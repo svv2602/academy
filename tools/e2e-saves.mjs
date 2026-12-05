@@ -240,10 +240,38 @@ export const GROUPS = {
   'fairy-ep': { save: () => foxDone(), friends: [], blocks: ['drawing', 'fox-cache', 'niche', 'firefly'] },
   // every friend from no save, nothing else: every kind of task once (not a piece of the world: the pieces have it all)
   tasks: { save: null, friends: FRIENDS, blocks: [] },
+  // A phone held upright is a tab of the browser: the installed game is always lying (the manifest's «landscape»). Upright
+  // there is only what comes before the game is installed - the start screen, the introduction, the parents' section -
+  // and that is all the size plays (the customer, 2026-12-05: «Один кусок»). A new player; the parents' section gets the
+  // answers, the helpers and the hard examples it shows for the time of its block (PARENTS_DATA), then its own back.
+  portrait: { save: null, friends: [], blocks: ['story', 'intro', 'parents'], ach: [] },
 };
 
-/** The groups that together play the whole world: CI plays each of them in each size. */
+/** The groups that together play the whole world: CI plays each of them in each size but the phone held upright. */
 export const PIECES = ['world1', 'world2', 'finale', 'shop', 'tasks2', 'tasks3', 'collect', 'pip', 'pip2', 'logic', 'fairy-ep'];
+/** The size of a tab of the browser held upright, and the one piece it plays (GROUPS.portrait). */
+export const UPRIGHT = 'mobile-portrait';
+export const UPRIGHT_PIECES = ['portrait'];
+/** The pieces a size plays: the whole world in pieces, or - held upright - what comes before the installation. */
+export const piecesOf = (size) => (size === UPRIGHT ? UPRIGHT_PIECES : PIECES);
+/** Every piece of some size. */
+export const ALL_PIECES = [...PIECES, ...UPRIGHT_PIECES];
+/**
+ * What the parents' section shows that a new player has not got yet, put into the save for the block "parents" of the
+ * piece portrait (tools/shot.mjs) and taken away after it: the six examples with mistakes of the piece finale (more than
+ * its five hardest), the last answers of two skills - timed, clean and not - and the helpers of the week.
+ */
+export function parentsData(today) {
+  const fin = GROUPS.finale.save();
+  // the shape of src/core/save.ts SkillAnswer: the kind, right at the first try (1) or not, its ms, its day
+  const answer = (t, ok, ms) => ({ t, ok, ms, d: today });
+  return {
+    hard: fin.hard,
+    answers: { add: [answer('add', 1, 4200), answer('add', 0, 9100), answer('add', 1, 3800), answer('add', 1, 5200)],
+      count: [answer('count', 1, 2600), answer('count', 1, 3100), answer('count', 0, 7400)] },
+    helps: { [today]: { hint: 2, owl: 1 } },
+  };
+}
 
 /**
  * The blocks the whole walkthrough (no group: the nightly run and "try all") leaves to the pieces (2026-11-22: the

@@ -3,7 +3,7 @@
 // no world here (and is no document) is shared, and a shared file plays every world.
 // Plain data and pure functions, no disk: the sizes and the pieces are checked against tools/e2e.mjs and both
 // workflows by tools/ci-pieces.test.mjs.
-import { PIECES } from './e2e-saves.mjs';
+import { piecesOf } from './e2e-saves.mjs';
 
 /** The screen sizes a world is played in, in the order of tools/e2e.mjs (the sizes themselves: tools/shot.mjs). */
 export const SIZES = ['mobile', 'desktop', 'desktop-tall', 'mobile-portrait'];
@@ -25,7 +25,8 @@ export const worldFiles = (id) => [`src/worlds/${id}/`, ...['models', 'voice', '
  * A new world: add it here with worldFiles(<id>) and its jobs.
  */
 export const WORLDS = {
-  fairy: { files: ['src/worlds/fairy/'], walk: SIZES.flatMap((size) => PIECES.map((group) => ({ size, group }))), worlds: false },
+  // every piece in every size; a phone held upright plays its one piece (tools/e2e-saves.mjs piecesOf)
+  fairy: { files: ['src/worlds/fairy/'], walk: SIZES.flatMap((size) => piecesOf(size).map((group) => ({ size, group }))), worlds: false },
   // The hub (WORLD-01): no walkthrough of its own yet (the hub's piece comes with its pass, checklist F); a change of it
   // plays the job "worlds", which goes through the change of world.
   hub: { files: worldFiles('hub'), walk: [], worlds: true },

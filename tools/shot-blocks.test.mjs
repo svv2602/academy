@@ -9,7 +9,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { SCENARIO, SCENARIO_FILE, TESTS, ownerOf, pick, scenarioOf } from './ci-pieces.mjs';
-import { BLOCKS, GROUPS, PIECES } from './e2e-saves.mjs';
+import { BLOCKS, GROUPS, PIECES, piecesOf as piecesOfSize } from './e2e-saves.mjs';
 import { SIZES } from './world-pieces.mjs';
 import { WORLD_BRANCH, changedBlocks, hunksOf, matchBrace, shotBlocks } from './shot-blocks.mjs';
 
@@ -99,7 +99,8 @@ describe('tools/shot-blocks.mjs: the blocks of the walkthrough', () => {
 describe('tools/ci-pieces.mjs: the narrowed plan', () => {
   const ids = (plan) => plan.walk.map((j) => `${j.size}:${j.group}`).sort();
   const piecesOf = (block) => PIECES.filter((p) => GROUPS[p].blocks.includes(block));
-  const every = (pieces) => SIZES.flatMap((size) => pieces.map((group) => `${size}:${group}`)).sort();
+  // every size that plays the piece (a phone held upright plays only its own: tools/e2e-saves.mjs piecesOf)
+  const every = (pieces) => SIZES.flatMap((size) => pieces.filter((g) => piecesOfSize(size).includes(g)).map((group) => `${size}:${group}`)).sort();
 
   it('the walkthrough and the unit tests have owners of their own; a test inside a world is a test', () => {
     expect(ownerOf('tools/shot.mjs')).toBe(SCENARIO);
@@ -122,7 +123,8 @@ describe('tools/ci-pieces.mjs: the narrowed plan', () => {
     expect(trade.reason).toContain('the pieces tasks3 in every size');
     const ach = pick(['tools/shot.mjs'], undefined, { names: ['achievements'], world: false, why: '' });
     expect(ids(ach)).toEqual(every(piecesOf('achievements')));
-    expect(ids(ach)).toHaveLength(SIZES.length * piecesOf('achievements').length);
+    // the phone held upright plays no piece of the world: three sizes
+    expect(ids(ach)).toHaveLength((SIZES.length - 1) * piecesOf('achievements').length);
     expect(pick(['tools/shot.mjs'], undefined, { names: ['no-debug'], world: true, why: '' }).worlds).toBe(true);
     // with a file of the probe world and a unit test: both
     const both = pick(['tools/shot.mjs', 'src/worlds/probe/index.ts', 'tools/x.test.mjs'], undefined, { names: ['code'], world: false, why: '' });

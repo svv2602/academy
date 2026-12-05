@@ -44,10 +44,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        size: [mobile, desktop, desktop-tall, mobile-portrait]
+        size: [mobile, desktop, desktop-tall]
         # The pieces of the world (tools/e2e-saves.mjs): each starts from its own save, together they are the whole
-        # walkthrough of a size; the four of one size are what --combine expects of it.
+        # walkthrough of a size; the pieces of one size are what --combine expects of it.
         group: [world1, world2, finale, shop, tasks2, tasks3, collect, pip, pip2, logic, fairy-ep]
+        # A phone held upright is a tab of the browser, before the game is installed: it plays its one piece
+        # (tools/e2e-saves.mjs piecesOf; the customer, 2026-12-05: «Один кусок»).
+        include:
+          - size: mobile-portrait
+            group: portrait
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -221,7 +226,7 @@ jobs:
         run: node tools/ci-pieces.mjs results e2e-results-all e2e-results
       - name: Checks over all sizes
         if: ${{ !cancelled() }}
-        run: node tools/e2e.mjs --combine e2e-results --only world1,world2,finale,shop,tasks2,tasks3,collect,pip,pip2,logic,fairy-ep
+        run: node tools/e2e.mjs --combine e2e-results --only world1,world2,finale,shop,tasks2,tasks3,collect,pip,pip2,logic,fairy-ep,portrait
 
   deploy:
     needs: check            # published only after a green "check": the build checked above, not a new one

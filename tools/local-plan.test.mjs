@@ -224,7 +224,7 @@ describe('tools/e2e.mjs and the local plan', () => {
   it('--changed plays the phone size unless a size is asked for, and ends at once when there is nothing to play', () => {
     expect(src).toContain("  if (!opts.oneMode && !opts.allSizes) opts.modes = plan.allSizes ? [...ALL_MODES] : ['mobile'];\n");
     expect(src).toContain('  if (plan.nothing) process.exit(changed.files && !plan.shared.length ? 0 : 2);\n');
-    expect(src).toContain("(opts.only.length ? opts.only : plan ? [] : [''])");
+    expect(src).toContain("const asked = opts.only.length ? opts.only : plan ? [] : [''];");
   });
 });
 
@@ -239,7 +239,8 @@ describe('tools/local-plan.mjs: styles and markup in every size, and what to pla
 
   it('with styles or markup changed the plan says so and asks for every size; without, the phone size as before', () => {
     const layout = localPlan(['src/style.css'], ['tasks2']);
-    expect(layout).toMatchObject({ groups: ['tasks2'], allSizes: true });
+    // every size, and the phone held upright plays its own piece (tools/e2e-saves.mjs piecesOf)
+    expect(layout).toMatchObject({ groups: ['tasks2', 'portrait'], allSizes: true });
     expect(layout.lines.join('\n')).toContain('styles or markup changed (src/style.css): the pieces are played in all four sizes');
     expect(localPlan(['src/game/trade.ts'], ['tasks2']).allSizes).toBe(false);
     // the pieces are still never made up: styles alone and no --only - nothing is played, and the run asks for them
@@ -261,13 +262,13 @@ describe('tools/local-plan.mjs: styles and markup in every size, and what to pla
   it('the three red gates of 2026-12-01: each gets one command that would have caught it before the claim', () => {
     // «Підкажи» on a phone held upright: the panel of a task and the shared style
     const help = localPlan(['src/game/taskviews/panel.ts', 'src/style.css']);
-    expect(help.advice.command).toBe('npm run e2e -- --only tasks2,tasks3 --all-sizes');
+    expect(help.advice.command).toBe('npm run e2e -- --only tasks2,tasks3,portrait --all-sizes');
     // the pack of the logic tasks in the cache of the worlds
     const pack = localPlan(['tools/world-files.mjs', 'vite.config.ts', 'src/game/pack-load.ts']);
     expect(pack.advice.command).toBe('npm run e2e -- --worlds walk,cache');
     // «↻» over «Закрити» in the parents' section
     const reset = localPlan(['src/ui/ui.ts', 'src/style.css', 'src/core/update.ts']);
-    expect(reset.advice.command).toBe('npm run e2e -- --only finale,shop --all-sizes --worlds cache,transition');
+    expect(reset.advice.command).toBe('npm run e2e -- --only finale,shop,portrait --all-sizes --worlds cache,transition');
     for (const p of [help, pack, reset]) expect(p.lines.join('\n')).toContain(`CI plays everything; before the claim I advise (`);
   });
 

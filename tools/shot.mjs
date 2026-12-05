@@ -85,7 +85,7 @@ import { gameWaits } from './game-wait.mjs';
 import { createHash } from 'crypto';
 import { appendFileSync, mkdirSync, writeFileSync } from 'fs';
 import { inflateRawSync } from 'zlib';
-import { ACH_WHOLE, GROUPS, PIECES_ONLY, WORLD_DONE, startSave } from './e2e-saves.mjs';
+import { ACH_WHOLE, GROUPS, PIECES_ONLY, WORLD_DONE, parentsData, startSave } from './e2e-saves.mjs';
 import { playWorld } from './world-pass.mjs';
 import { checkCanvasText } from './canvas-text.mjs';
 import { blockerProblems, bubbleOverTask, bubbleProblems, insideProblems, litProblems } from './world-pass.mjs';   // the first world's tasks in the world seen whole, as every other world's
@@ -7152,6 +7152,13 @@ try {
         console.log(`the cut-scenes: the book offers ${b.buttons.join(', ')}; "${id}" shown again from it and skipped, nothing recorded`);
       }
       if (has('parents')) {
+        // The piece portrait is a new player's: what the section shows - the answers, the helpers of the week, the hard
+        // examples - is put into the save for the time of the block (tools/e2e-saves.mjs parentsData) and taken back after.
+        let lent = null;
+        if (only === 'portrait') {
+          const day = await g(() => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; });
+          lent = await g((d) => { const s = __game.save, was = JSON.stringify({ hard: s.hard ?? null, answers: s.answers ?? null, helps: s.helps ?? null }); Object.assign(s, d); return was; }, parentsData(day));
+        }
         await page.click('#btnBook'); await calm();
         // The same "random" number at both openings of the gate: only the memory of the example asked last time can make
         // the second one different.
@@ -7613,6 +7620,7 @@ try {
         }
         await g(() => { Math.random = window.__random; });
         await page.click('#parentsClose');
+        if (lent) await g((w) => { const s = __game.save; for (const [k, v] of Object.entries(JSON.parse(w))) { if (v === null) delete s[k]; else s[k] = v; } }, lent);
       }
       const s = await g(() => __game.save);
       console.log('task types seen:', [...seen].join(' '));

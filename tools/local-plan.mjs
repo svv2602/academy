@@ -10,7 +10,7 @@
 //   styles or markup (LAYOUT)               the pieces named are played in all four sizes, not the phone's alone
 // A part left out here is not a part that passed: the summary of the run says what was left to CI.
 // Plain data and pure functions, the question to git apart (changedLocally).
-import { GROUPS, PIECES } from './e2e-saves.mjs';
+import { ALL_PIECES, GROUPS, PIECES, UPRIGHT_PIECES } from './e2e-saves.mjs';
 import { DOCS, GATE, SHARED } from './ci-pieces.mjs';
 import { GREY_PARTS, NO_PROBE_PARTS, PARTS } from './worlds.mjs';
 
@@ -109,9 +109,11 @@ const hintsOf = (path) => HINTS.filter((h) => h.files.some((f) => (f.endsWith('/
 export function advise(shared, only = []) {
   const rows = [...new Set(shared.flatMap(hintsOf))];
   if (!rows.length) return null;
-  const pieces = inOrder(PIECES, [...only, ...rows.flatMap((h) => h.only ?? [])]);
-  const parts = inOrder(PARTS, rows.flatMap((h) => h.parts ?? []));
   const all = rows.some((h) => h.allSizes) || shared.some(isLayout);
+  // every size: the phone held upright plays only its own piece (tools/e2e-saves.mjs piecesOf) - it is named with them
+  const named = [...only, ...rows.flatMap((h) => h.only ?? [])];
+  const pieces = inOrder(ALL_PIECES, all && named.length ? [...named, ...UPRIGHT_PIECES] : named);
+  const parts = inOrder(PARTS, rows.flatMap((h) => h.parts ?? []));
   const args = [pieces.length && `--only ${pieces.join(',')}`, all && '--all-sizes', parts.length && `--worlds ${parts.join(',')}`].filter(Boolean);
   return {
     command: `npm run e2e -- ${args.join(' ')}`,
@@ -138,8 +140,12 @@ export function localPlan(files, only = [], worlds = LOCAL_WORLDS, texts = null)
   const shared = owned.filter((f) => f.owner === SHARED).map((f) => f.path);
   const docs = owned.filter((f) => f.owner === DOCS).map((f) => f.path);
   const ids = Object.keys(worlds).filter((id) => owned.some((f) => f.owner === id));
-  const groups = inOrder(PIECES, [...only, ...ids.flatMap((id) => worlds[id].groups)]);
-  const extra = only.filter((g) => !PIECES.includes(g));   // a group that is no piece (tasks): played as named
+  const layoutChanged = files.some(isLayout);
+  // the pieces named; with styles or markup changed (every size) the piece of the phone held upright with them, which
+  // plays only its own (tools/e2e-saves.mjs piecesOf)
+  const named = [...only, ...ids.flatMap((id) => worlds[id].groups)];
+  const groups = inOrder(ALL_PIECES, layoutChanged && named.some((g) => PIECES.includes(g)) ? [...named, ...UPRIGHT_PIECES] : named);
+  const extra = only.filter((g) => !ALL_PIECES.includes(g));   // a group that is no piece (tasks): played as named
   const parts = inOrder(PARTS, ids.flatMap((id) => worlds[id].parts));
   const lines = [];
   for (const id of ids) {

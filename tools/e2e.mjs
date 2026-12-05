@@ -24,7 +24,7 @@ import { awakeCommand, fontLine, fontOf } from './chrome.mjs';
 import { sourceCommit as commitOf } from './commit.mjs';
 import { checkDistSize, sizeSummary } from './dist-size.mjs';
 import { splitRequested } from './models-split.mjs';
-import { GROUPS, PIECES } from './e2e-saves.mjs';
+import { ALL_PIECES, GROUPS, PIECES, UPRIGHT, piecesOf } from './e2e-saves.mjs';
 import { blockTexts, changedLocally, lanesOf, localPlan, partsOf } from './local-plan.mjs';
 import { blocksOf, limitReport, reportToGitHub } from './run-limit.mjs';
 import { PART_TIMEOUT_MS, PARTS } from './worlds.mjs';
@@ -286,7 +286,17 @@ const worldsParts = opts.worlds ?? (plan ? plan.parts : opts.only.length ? [] : 
 const noWorlds = opts.worlds ? '--worlds none' : plan ? '--changed: no changed file is of a world these parts play'
   : '--only: the parts of tools/worlds.mjs are played when asked for (--worlds <parts>|all, or --changed); CI plays them all';
 // The walkthroughs of this run (or, with --combine, the ones to expect): a size and a group ('' = the whole world).
-let jobs = opts.modes.flatMap((mode) => (opts.only.length ? opts.only : plan ? [] : ['']).map((group) => ({ mode, group })));
+// A size plays its own pieces (tools/e2e-saves.mjs piecesOf): a piece of the world is not played held upright, the piece
+// of a tab held upright in no other size; a group that is no piece (tasks) is played as named. The whole world held
+// upright is its one piece (the customer, 2026-12-05: «Один кусок»).
+const ownGroups = (mode, groups) => groups.filter((g) => !ALL_PIECES.includes(g) || piecesOf(mode).includes(g));
+let jobs = opts.modes.flatMap((mode) => {
+  const asked = opts.only.length ? opts.only : plan ? [] : [''];
+  const groups = mode === UPRIGHT && asked.includes('') ? piecesOf(mode) : ownGroups(mode, asked);
+  const left = asked.filter((g) => g && !groups.includes(g));
+  if (left.length && !opts.combine) console.log(`[e2e] ${mode}: ${left.join(', ')} - not a piece of this size (it plays ${piecesOf(mode).join(', ')})`);
+  return groups.map((group) => ({ mode, group }));
+});
 if (opts.jobs) {
   jobs = [];
   for (const item of opts.jobs.split(/[\s,]+/).filter(Boolean)) {
@@ -299,7 +309,7 @@ if (opts.jobs) {
   if (!jobs.length) usage('--jobs lists no walkthrough');
 }
 // Do the walkthroughs play the whole world in a size: one of the whole world, or every piece?
-const wholeWorld = (mode) => jobs.some((j) => j.mode === mode && !j.group) || PIECES.every((p) => jobs.some((j) => j.mode === mode && j.group === p));
+const wholeWorld = (mode) => jobs.some((j) => j.mode === mode && !j.group) || piecesOf(mode).every((p) => jobs.some((j) => j.mode === mode && j.group === p));
 // "models used" needs both main sizes: one size alone does not request every model.
 const bothMain = MAIN_MODES.every((m) => opts.modes.includes(m));
 if (opts.updateModels && !bothMain) usage('--update-models needs both sizes: do not combine it with --mode');
@@ -549,7 +559,7 @@ function checkPlayed() {
     else if (playsFailures(job) && s.failureScreens !== 'ok') bad.push(`${name}: the failure screens were ${s.failureScreens ? `${s.failureScreens} in` : 'not played by'} its run`);
   }
   for (const mode of narrowed() ? [] : opts.modes) {
-    if (!wholeWorld(mode)) bad.push(`${mode}: the walkthroughs listed do not play the whole world (it, or every piece of it: ${PIECES.join(', ')}); listed: ${jobs.filter((j) => j.mode === mode).map((j) => j.group || 'the whole world').join(', ') || 'none'}`);
+    if (!wholeWorld(mode)) bad.push(`${mode}: the walkthroughs listed do not play the whole world (it, or every piece of it: ${piecesOf(mode).join(', ')}); listed: ${jobs.filter((j) => j.mode === mode).map((j) => j.group || 'the whole world').join(', ') || 'none'}`);
   }
   if (!narrowed() && !jobs.some(playsFailures)) bad.push(`no walkthrough listed plays the failure screens: ${FAILURE_MODE} (the whole world) or ${FAILURE_MODE}:${FAILURE_GROUP} is needed`);
   if (bad.length) throw new Error(`${bad.length} of ${jobs.length} walkthroughs did not pass:\n  ${bad.join('\n  ')}`);

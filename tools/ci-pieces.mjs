@@ -36,7 +36,7 @@ import { randomUUID } from 'node:crypto';
 import { appendFileSync, cpSync, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GROUPS, PIECES } from './e2e-saves.mjs';
+import { ALL_PIECES, GROUPS, PIECES, UPRIGHT, UPRIGHT_PIECES, piecesOf } from './e2e-saves.mjs';
 import { changedBlocks } from './shot-blocks.mjs';
 import { SIZES, WORLDS } from './world-pieces.mjs';
 import { PART_TIMEOUT_MS, PARTS } from './worlds.mjs';
@@ -90,7 +90,7 @@ export function pick(files, worlds = WORLDS, scenario = null) {
     // the walkthrough changed: only inside its blocks - the pieces of the first world that hold them, in every size
     // (the checks over all sizes need each), and the probe world when a block may run with a world of the registry
     if (!scenario || !Array.isArray(scenario.names)) return plan(ids, `${SCENARIO_FILE} changed - ${scenario?.why ?? 'its changed lines are not known'}: everything is played`, list);
-    const pieces = PIECES.filter((p) => GROUPS[p].blocks.some((b) => scenario.names.includes(b)));
+    const pieces = ALL_PIECES.filter((p) => GROUPS[p].blocks.some((b) => scenario.names.includes(b)));
     if (!pieces.length) return plan(ids, `${SCENARIO_FILE} changed ${scenario.why}, which no piece plays: everything is played`, list);
     const base = plan(play, '', list);
     const walk = [...base.walk];
@@ -221,7 +221,8 @@ export function verdict({ plan = '', build = '', walk = '', worlds = '' } = {}, 
 // other worlds' - one part of all came to the 30 min of a job of pages.yml on the slowest runner (SLOWEST_RUNNER).
 // Since 2026-12-05 the episodes of the fairies are a piece of their own (logic, fairy-ep): 40 walkthroughs (40 + 10 = 50),
 // the ten shortest wait and still end before the longest job. The same day tasks2 became two (tasks2, tasks3): 44
-// walkthroughs (44 + 10 = 54), the fourteen shortest wait.
+// walkthroughs (44 + 10 = 54), the fourteen shortest wait; and a phone held upright came to one piece of its own (the
+// customer: «Один кусок»): 34 walkthroughs (34 + 10 = 44), the four shortest wait.
 /** How many jobs the account runs at once (seen 2026-12-01); the walkthroughs and the jobs of the probe world fit them. */
 export const RUNNERS = 40;
 /** Where the minutes below come from. */
@@ -231,23 +232,25 @@ export const WALK_MINUTES = {
   'desktop shop': 20.2, 'desktop-tall world2': 18.4, 'desktop-tall finale': 17.7, 'desktop world2': 17.5,
   'desktop collect': 17.1, 'desktop-tall shop': 16.4, 'desktop finale': 15.7, 'desktop-tall collect': 15.6,
   'mobile shop': 14.9, 'mobile finale': 13.9, 'desktop-tall world1': 13.4, 'desktop world1': 12.0,
-  'mobile-portrait finale': 12.0, 'mobile world1': 11.9, 'mobile world2': 11.3, 'mobile collect': 11.2,
-  'mobile-portrait world2': 10.3, 'mobile-portrait world1': 10.3,
-  'mobile-portrait shop': 9.1, 'mobile-portrait collect': 9.0,
+  'mobile world1': 11.9, 'mobile world2': 11.3, 'mobile collect': 11.2,
   // the piece pip split in two (2026-12-03): the minutes of its first green run, CI 47169440969 (desktop-tall on a slow
   // runner: 987 s and 1053 s of 1800, 55 % and 58 %)
   'desktop-tall pip2': 18.0, 'desktop-tall pip': 17.0, 'mobile pip': 11.0, 'mobile pip2': 11.0, 'desktop pip': 10.9,
-  'desktop pip2': 10.6, 'mobile-portrait pip2': 9.3, 'mobile-portrait pip': 7.8,
+  'desktop pip2': 10.6,
   // the piece logic split in two (logic, fairy-ep; 2026-12-05), not measured yet: the mean of each size's last five runs
   // of logic in ci.yml (2026-12-04/05: 796-1173 s) shared by the times of its blocks, the wand's ~55 s and a start of
   // ~35 s to the new piece, the setup's 3 minutes besides
-  'desktop-tall logic': 14.4, 'desktop logic': 14.3, 'mobile logic': 12.7, 'mobile-portrait logic': 11.8,
-  'desktop-tall fairy-ep': 12.6, 'desktop fairy-ep': 11.8, 'mobile fairy-ep': 9.5, 'mobile-portrait fairy-ep': 9.0,
+  'desktop-tall logic': 14.4, 'desktop logic': 14.3, 'mobile logic': 12.7,
+  'desktop-tall fairy-ep': 12.6, 'desktop fairy-ep': 11.8, 'mobile fairy-ep': 9.5,
   // the piece tasks2 split in two (tasks2, tasks3; 2026-12-05), not measured yet: the mean of each size's last five runs
   // of tasks2 in ci.yml (CI 47391788626-47473237118: 541-1535 s) shared by the times of its blocks, its start (15-56 s)
   // to each, the setup's 3 minutes besides
   'desktop-tall tasks3': 15.3, 'desktop tasks3': 14.7, 'desktop-tall tasks2': 14.1, 'desktop tasks2': 13.5,
-  'mobile tasks3': 12.0, 'mobile-portrait tasks3': 10.2, 'mobile tasks2': 9.1, 'mobile-portrait tasks2': 7.2,
+  'mobile tasks3': 12.0, 'mobile tasks2': 9.1,
+  // a phone held upright plays one piece (2026-12-05, «Один кусок»): the start screen, the introduction and the parents'
+  // section - not measured yet: the blocks story and intro of mobile-portrait world1 and parents of mobile-portrait finale
+  // in the last five runs of ci.yml (CI 47391788626-47473237118: 628 s on the mean, 720 at most), the setup's 3 minutes besides
+  'mobile-portrait portrait': 13.5,
 };
 /**
  * How many times as long as on a fast runner a job takes on the slowest one seen (2026-12-03, CLAUDE.md: up to ×1.65):
@@ -311,7 +314,7 @@ export const walkJobName = (size, group) => `walkthrough ${size} ${group}`;
 /** The name of a job of the probe world: its part, or its parts joined by " + " (pages.yml still plays a part a job). */
 export const worldsJobName = (parts) => `worlds (probe world, ${worldsJobParts(parts)})`;
 /** Every job that plays the game, by the name GitHub lists it under: what "everything was played" means. */
-export const PLAYING_JOBS = [...SIZES.flatMap((size) => PIECES.map((group) => walkJobName(size, group))), ...WORLDS_JOBS.map(worldsJobName)];
+export const PLAYING_JOBS = [...SIZES.flatMap((size) => piecesOf(size).map((group) => walkJobName(size, group))), ...WORLDS_JOBS.map(worldsJobName)];
 const NO_COMMIT = /^0+$/;
 const short = (sha) => String(sha ?? '').slice(0, 7);
 
@@ -429,7 +432,7 @@ export const RESULTS = 'results', TRY_TURN = 'try-turn';
 export function tryPlan(branch, commit) {
   const shape = `try/<${[...SIZES, TRY_PROBE].join('|')}>/<piece>/x<1..${TRY_MAX}>/<net|offline>/<commit, 7 characters or more>`;
   // what the name holds is printed like a file name: it is written by whoever pushed the branch
-  const bad = (why) => ({ error: `the trial branch "${shown(String(branch ?? ''))}": ${shown(why)}. The name is ${shape}; pieces: ${PIECES.join(', ')}, or ${TRY_ALL} (the whole walkthrough, x1..x${TRY_ALL_MAX}); parts of the probe world: ${PARTS.join(', ')}` });
+  const bad = (why) => ({ error: `the trial branch "${shown(String(branch ?? ''))}": ${shown(why)}. The name is ${shape}; pieces: ${PIECES.join(', ')} (${UPRIGHT}: ${UPRIGHT_PIECES.join(', ')}), or ${TRY_ALL} (the whole walkthrough, x1..x${TRY_ALL_MAX}); parts of the probe world: ${PARTS.join(', ')}` });
   const parts = String(branch ?? '').split('/');
   if (parts[0] !== 'try') return bad('is not a trial branch (try/...)');
   if (parts.length !== 6) return bad(`has ${parts.length - 1} parts after "try", not 5`);
@@ -437,7 +440,7 @@ export function tryPlan(branch, commit) {
   const probe = size === TRY_PROBE;
   if (!probe && !SIZES.includes(size)) return bad(`unknown size "${size}"`);
   const all = piece === TRY_ALL;   // the probe world has no such part: the check below refuses it
-  if (probe ? !PARTS.includes(piece) : !all && !PIECES.includes(piece)) return bad(probe ? `unknown part of the probe world "${piece}"` : `unknown piece "${piece}"`);
+  if (probe ? !PARTS.includes(piece) : !all && !piecesOf(size).includes(piece)) return bad(probe ? `unknown part of the probe world "${piece}"` : `unknown piece "${piece}" of the size ${size}`);
   const m = /^x([1-9]\d?)$/.exec(times);
   const n = m ? Number(m[1]) : 0;
   if (!m || n > TRY_MAX) return bad(`"${times}" is not x1..x${TRY_MAX}`);

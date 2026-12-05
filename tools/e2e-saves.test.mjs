@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SAVE_VERSION, defaultSave, defaultWorld, loadSave } from '../src/core/save';
 import { QUESTS } from '../src/worlds/fairy/quests';
 import { settleOldParts } from '../src/worlds/fairy/parts';
-import { BED_KEPT, BED_MARK, BLOCKS, CHAINS, FRIENDS, GROUPS, PIECES, PIECES_ONLY, baseSave, startSave } from './e2e-saves.mjs';
+import { ALL_PIECES, BED_KEPT, BED_MARK, BLOCKS, CHAINS, FRIENDS, GROUPS, PIECES, PIECES_ONLY, UPRIGHT, UPRIGHT_PIECES, baseSave, parentsData, piecesOf, startSave } from './e2e-saves.mjs';
 import { BED_MARK as GAME_BED_MARK, BED_MAX } from '../src/worlds/fairy/bed';
 
 /** In-memory stand-in for localStorage: save.ts talks to the global directly and node has none. */
@@ -119,6 +119,31 @@ describe('tools/e2e-saves.mjs: the saves the groups of the walkthrough start fro
     expect(PIECES_ONLY).not.toContain('no-debug');
     // the puzzle's level 3 and the twins of level 4 are played in the piece of the puzzle (tools/shot.mjs)
     expect(GROUPS.tasks2.blocks).toContain('puzzle');
+  });
+
+  // the customer, 2026-12-05: «Один кусок» - a phone held upright is a tab of the browser, before the installation
+  it('a phone held upright plays one piece: a new player\'s start screen, the introduction, the parents\' section; no other size plays it', () => {
+    expect(UPRIGHT).toBe('mobile-portrait');
+    expect(piecesOf(UPRIGHT)).toEqual(UPRIGHT_PIECES);
+    expect(UPRIGHT_PIECES).toEqual(['portrait']);
+    for (const size of ['mobile', 'desktop', 'desktop-tall']) expect(piecesOf(size)).toBe(PIECES);
+    expect(PIECES).not.toContain('portrait');
+    expect(ALL_PIECES).toEqual([...PIECES, 'portrait']);
+    expect(GROUPS.portrait).toMatchObject({ save: null, friends: [], blocks: ['story', 'intro', 'parents'] });
+    expect(startSave('portrait')).toBe('');
+  });
+
+  it('what the parents\' section of the piece portrait shows for its block: more than five hard examples, answers of the save\'s shape, the helpers of the week', () => {
+    const d = parentsData('2026-12-05');
+    expect(d.hard.list.length).toBeGreaterThan(5);
+    expect(d.hard).toEqual(GROUPS.finale.save().hard);
+    for (const [skill, list] of Object.entries(d.answers)) {
+      expect(list.length, skill).toBeGreaterThan(0);
+      for (const a of list) expect(a).toEqual({ t: skill, ok: expect.any(Number), ms: expect.any(Number), d: '2026-12-05' });
+      expect(list.some((a) => a.ok === 1) && list.some((a) => a.ok === 0), skill).toBe(true);
+    }
+    expect(Object.keys(d.helps)).toEqual(['2026-12-05']);
+    for (const k of Object.keys(d.helps['2026-12-05'])) expect(['hint', 'owl', 'abacus']).toContain(k);
   });
 
   it('a new player\'s group has no save, and an unknown group is an error', () => {
