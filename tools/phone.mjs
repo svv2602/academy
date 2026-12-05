@@ -272,7 +272,7 @@ export class Gate {
  */
 /** What E2E_PHONE_TRACE writes: the metrics of a window, and the sessions opened and ended. */
 export const TRACED = /^(Emulation\.(setDeviceMetricsOverride|clearDeviceMetricsOverride|setVisibleSize|resetPageScaleFactor)|Page\.setDeviceMetricsOverride|Browser\.setWindowBounds|Target\.(attachToTarget|detachFromTarget))$/;
-export async function startGate(upstream, origin, { log = () => {}, onDetach = () => {} } = {}) {
+export async function startGate(upstream, origin, { log = () => {}, onDetach = () => {}, lag = 0 } = {}) {
   const { WebSocketServer, WebSocket } = await import('ws');
   const gate = new Gate(origin);
   const server = new WebSocketServer({ host: '127.0.0.1', port: 0 });
@@ -283,12 +283,20 @@ export async function startGate(upstream, origin, { log = () => {}, onDetach = (
     const toPhone = (m) => { const s = JSON.stringify(m); if (phone.readyState === WebSocket.OPEN) phone.send(s); else queue.push(s); };
     const apply = (r) => { for (const m of r.toPhone) toPhone(m); for (const m of r.toClient) client.send(JSON.stringify(m)); };
     phone.on('open', () => { for (const s of queue.splice(0)) phone.send(s); });
-    phone.on('message', (data) => {
+    const fromPhone = (data) => {
       const msg = JSON.parse(String(data));
       // a session of a tab of ours ended (Playwright's, or one a walkthrough opened and detached): told after it is passed on
       const ended = msg.method === 'Target.detachedFromTarget' && gate.sessions.has(msg.params?.sessionId) ? gate.sessions.get(msg.params.sessionId) : null;
       apply(gate.phone(msg));
       if (ended) onDetach(ended);
+    };
+    // `lag` (a rehearsal, E2E_PHONE_LAG): every message of the phone passed on `lag` ms after it came, in order - the
+    // way over wireless adb is that slow (2026-12-05: the S22 answered in 11-93 ms), this machine's Chrome is not
+    let line = Promise.resolve();
+    phone.on('message', (data) => {
+      if (!lag) return fromPhone(data);
+      const due = Date.now() + lag; /* clock: log-time */
+      line = line.then(() => new Promise((ok) => setTimeout(ok, due - Date.now()))).then(() => fromPhone(data)); /* clock: log-time */
     });
     phone.on('close', () => client.close());
     phone.on('error', (e) => { log(`phone gate: the phone's socket: ${e.message}`); client.close(); });
@@ -411,7 +419,9 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
       if (override) tab.fit('restored after detach, ');
     }
   };
-  const gate = await startGate(up.ws, origin, { log, onDetach: () => { onDetach(); } });
+  // E2E_PHONE_LAG=<ms> (a rehearsal only): this machine's Chrome answers as slowly as the phone over wireless adb
+  const lag = local ? Number(process.env.E2E_PHONE_LAG || 0) : 0;
+  const gate = await startGate(up.ws, origin, { log, onDetach: () => { onDetach(); }, lag });
   const browser = await chromium.connectOverCDP(gate.endpoint);
   const ctx = browser.contexts()[0];
   if (!ctx) throw new Error('phone: no browser context through the gate');
