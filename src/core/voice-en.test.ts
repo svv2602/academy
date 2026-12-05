@@ -126,6 +126,38 @@ describe('the voice of English (src/core/voice-en.ts)', () => {
     expect(srcs()).toEqual(['en/wb_w_cat.mp3']);
   });
 
+  it('the address carries the revision of the clip the build tells: online it is downloaded and played there', async () => {
+    vi.stubGlobal('__EN_REV__', { wb_w_cat: '0123abcd' });
+    const { en, fetch } = await voice();
+    expect(en.enClipUrl('wb_w_cat')).toBe(`${urlOf('wb_w_cat')}?h=0123abcd`);
+    expect(en.enClipUrl('wb_w_owl')).toBe(urlOf('wb_w_owl'));   // a clip the build does not know: its plain address
+    void en.sayEn('wb_w_cat');
+    await tick(0);
+    expect(fetch).toHaveBeenCalledWith(`${urlOf('wb_w_cat')}?h=0123abcd`);
+    expect(srcs()).toEqual(['en/wb_w_cat.mp3?h=0123abcd']);
+  });
+
+  it('without network, a clip recorded anew and not kept yet plays its older recording, kept at its older address; none kept - silence', async () => {
+    vi.stubGlobal('__EN_REV__', { wb_w_cat: '0123abcd' });
+    const older = `${urlOf('wb_w_cat')}?h=99999999`;
+    const { en, fetch } = await voice({ online: false });
+    const match = vi.fn((url: string, o?: { ignoreSearch?: boolean }) => Promise.resolve(o?.ignoreSearch && url.startsWith(urlOf('wb_w_cat')) ? { url: older } : undefined));
+    vi.stubGlobal('caches', { match });
+    void en.sayEn('wb_w_cat');
+    await tick(0);
+    expect(match).toHaveBeenCalledWith(`${urlOf('wb_w_cat')}?h=0123abcd`);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(srcs()).toEqual(['en/wb_w_cat.mp3?h=99999999']);
+    FakeAudio.made[0].end();
+    await tick(0);
+    // nothing kept under any address of it: silence, and nothing is asked for
+    vi.stubGlobal('caches', { match: vi.fn(() => Promise.resolve(undefined)) });
+    await en.sayEn('wb_w_cat');
+    expect(FakeAudio.made).toHaveLength(1);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(synth.speak).not.toHaveBeenCalled();
+  });
+
   it('the frame, then the word apart (R17): one after the other, 0.3 s between them', async () => {
     const { en } = await voice();
     let done = false;

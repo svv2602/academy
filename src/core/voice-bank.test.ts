@@ -96,6 +96,28 @@ describe('sayBank: the question of the example (R37)', () => {
     expect(srcs()).toEqual([`bank/${KEY}.mp3`]);
   });
 
+  it('the address carries the revision of the clip the build tells: online it is downloaded and played there', async () => {
+    vi.stubGlobal('__BANK_REV__', { [KEY]: '0123abcd' });
+    const { fetch, voice } = await ask({ online: true });
+    expect(voice.bankClipUrl(KEY)).toBe(`${URL_OF}?h=0123abcd`);
+    expect(fetch).toHaveBeenCalledWith(`${URL_OF}?h=0123abcd`);
+    expect(srcs()).toEqual([`bank/${KEY}.mp3?h=0123abcd`]);
+  });
+
+  it('offline, a clip made anew and not kept yet: the older one kept at its plain address plays, nothing is asked for', async () => {
+    vi.stubGlobal('__BANK_REV__', { [KEY]: '0123abcd' });
+    const match = vi.fn((url: string, o?: { ignoreSearch?: boolean }) => Promise.resolve(o?.ignoreSearch && url.startsWith(URL_OF) ? { url: URL_OF } : undefined));
+    world({ online: false });
+    vi.stubGlobal('caches', { match });
+    const voice = await import('./voice');
+    const shown: boolean[] = [];
+    voice.sayBank(KEY, GENERAL, TEXT, 'task', (b) => { shown.push(b); });
+    await tick(0);
+    expect(match).toHaveBeenCalledWith(`${URL_OF}?h=0123abcd`);
+    expect(shown).toEqual([true]);
+    expect(srcs()).toEqual([`bank/${KEY}.mp3`]);
+  });
+
   it('online but the download fails (a network that is not there): the general question, not the synthesizer', async () => {
     const { shown, voice } = await ask({ online: true, fetch: () => Promise.reject(new TypeError('Failed to fetch')) });
     expect(shown).toEqual([true, false]);

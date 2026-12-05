@@ -465,14 +465,21 @@ try {
     else if (!clips.length) errors.push(`bank: ${mode}: the bubble showed ${byBank.map((t) => asked[t].key).join(' ')}, but no clip of the bank was started`);
     else {
       // R37: a clip is kept when first played (the service worker's cache "bank", vite.config.ts). A clip asked for
-      // before the worker took the page is not; one of the clips played must be.
+      // before the worker took the page is not; one of the clips played must be - at its address with the revision of its
+      // bytes, bank/<key>.mp3?h=<revision> (tools/clip-revisions.mjs), which the cache gives back as the clip's own address
+      // (src/core/clip-address.ts `keptAddress` plays an older one by it without network).
       const kept = await page.evaluate(async (keys) => {
         const out = [];
-        for (const k of keys) if (await caches.match(new URL(`bank/${k}.mp3`, location.href).href)) out.push(k);
+        for (const k of keys) {
+          const hit = await caches.match(new URL(`bank/${k}.mp3`, location.href).href, { ignoreSearch: true });
+          if (hit) out.push(`${k}${hit.url ? new URL(hit.url).search : ' (no address)'}`);
+        }
         return out;
       }, clips);
-      console.log(`bank: clips kept in the cache: ${kept.length} of ${clips.length}`);
+      console.log(`bank: clips kept in the cache: ${kept.length} of ${clips.length}${kept.length ? ` (${kept.join(' ')})` : ''}`);
       if (!kept.length) errors.push(`bank: ${mode}: ${clips.length} clips of the bank were played, but none of them is kept in the cache`);
+      const plain = kept.filter((k) => !/\?h=[0-9a-f]{8}$/.test(k));
+      if (plain.length) errors.push(`bank: ${mode}: clips of the bank kept without the revision in their address (a clip made anew would never replace them): ${plain.join(' ')}`);
     }
   };
   // On the picture of a hint: with the voice the bubble shows the hint the cat says; without the voice it still shows
@@ -7606,6 +7613,19 @@ try {
       console.log(`voice: ${voice.clips} clips sounded, lines left to the synthesizer: ${voice.synth.length ? voice.synth.join(' ') : 'none'}; clips not started at once: ${voice.trouble.length ? voice.trouble.join(', ') : 'none'}`);
       voiceUsed = await checkVoice('at the end');
       await checkBank();
+      {
+        // The English clips are kept as the bank's: at their addresses with the revision of their bytes, en/<name>.mp3?h=…
+        // (tools/clip-revisions.mjs) - a clip recorded anew under its old name is another address, fetched once.
+        const en = await page.evaluate(async () => {
+          if (!('caches' in window) || !(await caches.has('en'))) return null;
+          return (await (await caches.open('en')).keys()).map((r) => r.url.replace(/^.*\/en\//, ''));
+        });
+        if (en) {
+          const plain = en.filter((u) => !/\.mp3\?h=[0-9a-f]{8}$/.test(u));
+          console.log(`English clips kept in the cache: ${en.length}${plain.length ? `; without the revision in their address: ${plain.join(' ')}` : ', each at its address with its revision'}`);
+          if (plain.length) errors.push(`English clips: ${mode}: kept without the revision in their address (a clip recorded anew would never replace them): ${plain.join(' ')}`);
+        }
+      }
       console.log(`voice volume: ${mute ? 'off' : 'on'} - ${voiceUsed.clips} clips started, ${voiceUsed.loud} of them with a volume above zero`);
       if (plays('deer') && !starsCounted) errors.push('the bubble of the star search was not looked at after a star was found');
       if (plays('deer') && !deerAsked) errors.push('talk to the deer during the search: it was never played');

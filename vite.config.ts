@@ -5,6 +5,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { PACKS_CACHE, PIP_ROUTE, WORLDS_CACHE, buildWorlds, packList, pipCache, pipRevision, extraFiles, greyWorldFiles, worldChunkFile, worldGlobs, worldList, worldRoute } from './tools/vite-worlds.mjs';
 import { PACK_IDS } from './tools/world-files.mjs';
+import { clipRevisions, clipRoute } from './tools/clip-revisions.mjs';
 
 // The version shown in the parents' section (TECH-10): the day of the build and the short commit number, nothing
 // else. Sources without git (an archive) still build: the number is then the placeholder. tools/e2e.mjs works the
@@ -82,9 +83,13 @@ export default defineConfig(({ mode }) => {
   const packs = packList(PACK_IDS);
   const packRoute = worldRoute(PACK_IDS);
   const pipRev = pipRevision();
+  // The revisions of the clips of the two lazy banks, in their addresses (tools/clip-revisions.mjs: why).
+  const enRev = clipRevisions('public/en');
+  const bankRev = clipRevisions('public/bank');
   return {
     base: './',
-    define: { __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)), __BUILD_COMMIT__: JSON.stringify(commit()), __PIP_REV__: JSON.stringify(pipRev) },
+    define: { __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)), __BUILD_COMMIT__: JSON.stringify(commit()), __PIP_REV__: JSON.stringify(pipRev),
+      __EN_REV__: JSON.stringify(enRev), __BANK_REV__: JSON.stringify(bankRev) },
     // Three.js goes into a chunk of its own: with the game's code in one file that file neared the limit of 1 MB a
     // file (tools/dist-size.mjs), and the library changes far less often than the game - an update of the game leaves
     // its chunk in the cache of the phone.
@@ -121,6 +126,8 @@ export default defineConfig(({ mode }) => {
         // ranges the player asks for cut from it). src/core/voice.ts `sayBank` downloads it in full before it plays and,
         // without network, asks this cache first: a clip not kept yet gives way to the general question, no request leaves.
         // The English clips (public/en/, src/core/voice-en.ts) are a lazy bank too, the same way, in the cache "en".
+        // A clip of either is asked for at <folder>/<name>.mp3?h=<revision of its bytes> (tools/clip-revisions.mjs): a clip
+        // recorded anew is a new address, fetched once; without network the page plays the one kept at an older address.
         // A next world (TECH-09) is not part of the first load either: its folders are left out of the list, the list of
         // its files (worlds.json) is added to it, and its files are kept in the cache "worlds" - the first answer in
         // full, as for the bank; the game's download in the background fills the same cache under the same addresses.
@@ -130,11 +137,11 @@ export default defineConfig(({ mode }) => {
           clientsClaim: true, skipWaiting: false,
           manifestTransforms: [list.api.precache, packs.api.precache],
           runtimeCaching: [{
-            urlPattern: /\/bank\/[^/]+\.mp3$/, handler: 'CacheFirst',
+            urlPattern: clipRoute('bank'), handler: 'CacheFirst',
             options: { cacheName: 'bank', cacheableResponse: { statuses: [200] }, rangeRequests: true, expiration: { maxEntries: 400 } },
           }, {
             // The English clips (public/en/, src/core/voice-en.ts, Season 2): a lazy bank of their own, as the bank above.
-            urlPattern: /\/en\/[^/]+\.mp3$/, handler: 'CacheFirst',
+            urlPattern: clipRoute('en'), handler: 'CacheFirst',
             options: { cacheName: 'en', cacheableResponse: { statuses: [200] }, rangeRequests: true, expiration: { maxEntries: 600 } },
           }, {
             // Pip's model and its texture, at their plain addresses (a request with ?v=, src/game/pip-load.ts, goes past

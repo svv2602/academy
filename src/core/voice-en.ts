@@ -2,7 +2,8 @@
  * The voice of English (idea/proposal/season2-step2-plan-2026-11-27, part B): the clips of src/s2/strings-en.ts from the
  * lazy bank `en/` (public/en/), the way src/core/voice.ts plays the bank of the old game (VOICE-07, `sayBank`). The bank
  * is not part of the first load: a clip is fetched when first asked for and the service worker keeps it (vite.config.ts,
- * `runtimeCaching`, the cache "en").
+ * `runtimeCaching`, the cache "en"). Its address carries the revision of its bytes, `en/<name>.mp3?h=<revision>`
+ * (src/core/clip-address.ts): a clip recorded anew under its old name is fetched once more, not served from the cache.
  * - An English line is never handed to the device's synthesizer: it speaks Ukrainian. A line without its clip, or a clip
  *   that cannot come (no network and not kept), is silence; with `?debug` a clip that is not recorded, or fails to load,
  *   is written to the console (`en clip missing: <id>`), which the e2e catches.
@@ -14,6 +15,7 @@
  * src/core/audio.ts installs it with the sound (`installEnVoice`); until then `enVoice()` of src/s2/types.ts is silent.
  */
 import CLIPS from './clips-en.json';
+import { clipAddress, keptAddress, revisionsOf } from './clip-address';
 import { VARIANTS } from '../s2/strings-en';
 import { setEnVoice, type EnVoice } from '../s2/types';
 
@@ -55,20 +57,24 @@ export function hasEn(id: string): boolean {
   return VARIANTS.has(id) ? (VARIANTS.get(id) ?? []).some((v) => recorded.has(v)) : recorded.has(id);
 }
 
-const urlOf = (name: string) => new URL(`${import.meta.env.BASE_URL}en/${name}.mp3`, location.href).href;
+/** The revisions of the clips, from the build (`__EN_REV__`, vite.config.ts). */
+const REVISIONS = revisionsOf(() => __EN_REV__);
+/** The address of a clip: `en/<name>.mp3?h=<revision>` under the game's own folder. */
+export const enClipUrl = (name: string) => clipAddress(`${import.meta.env.BASE_URL}en/`, name, REVISIONS, location.href);
 
 /**
- * Is the clip there to play? Online it is downloaded first with a plain request, answered in full, which the service
- * worker keeps (the player asks for byte ranges, and a partial answer is not kept). Without network only a clip kept
- * before counts, and nothing is asked for.
+ * The address to play the clip of `url` from, or null. Online it is downloaded first with a plain request, answered in
+ * full, which the service worker keeps (the player asks for byte ranges, and a partial answer is not kept). Without
+ * network only a clip kept before counts - at its address, or an earlier recording of it at its older one
+ * (`keptAddress`) - and nothing is asked for.
  */
-async function ready(url: string): Promise<boolean> {
+async function ready(url: string): Promise<string | null> {
   try {
-    if (navigator.onLine === false) return 'caches' in window && (await caches.match(url)) !== undefined;
+    if (navigator.onLine === false) return 'caches' in window ? await keptAddress(url) : null;
     const late = new Promise<null>((resolve) => { setTimeout(() => resolve(null), WAIT_MS); });
     const r = await Promise.race([fetch(url), late]);
-    return r !== null && r.ok;
-  } catch { return false; }
+    return r !== null && r.ok ? url : null;
+  } catch { return null; }
 }
 
 function missing(id: string, why: string) {
@@ -80,16 +86,15 @@ function missing(id: string, why: string) {
 function playOne(id: string, live: () => boolean): Promise<void> {
   const name = VARIANTS.has(id) ? pick(id) : recorded.has(id) ? id : null;
   if (name === null) { missing(id, 'not recorded'); return Promise.resolve(); }
-  const url = urlOf(name);
-  return ready(url).then((ok) => new Promise<void>((resolve) => {
+  return ready(enClipUrl(name)).then((src) => new Promise<void>((resolve) => {
     if (!live()) { resolve(); return; }
-    if (!ok) {
+    if (src === null) {
       // without network a clip not kept yet is plain silence; online one that does not come is trouble
       if (navigator.onLine !== false) missing(id, 'failed to load');
       resolve();
       return;
     }
-    const a = new Audio(url);
+    const a = new Audio(src);
     a.volume = level();
     let over = false;
     const end = () => {

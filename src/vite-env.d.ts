@@ -8,3 +8,10 @@ declare const __BUILD_COMMIT__: string;
  * build has no such folder. It names the cache his files are kept in (vite.config.ts PIP_DIR, src/game/pip-load.ts).
  */
 declare const __PIP_REV__: string;
+/**
+ * The revisions of the clips of the lazy banks - { <name>: <first 8 hex of the SHA-256 of its bytes> } of public/en/ and
+ * public/bank/ (tools/clip-revisions.mjs). A clip is asked for at <folder>/<name>.mp3?h=<revision>, so a clip recorded
+ * anew under its old name is a new address for the service worker's cache (src/core/clip-address.ts).
+ */
+declare const __EN_REV__: Readonly<Record<string, string>>;
+declare const __BANK_REV__: Readonly<Record<string, string>>;

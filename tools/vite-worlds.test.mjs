@@ -353,7 +353,8 @@ describe('vite.config.ts uses all of it', () => {
   });
 
   it('the English clips (en/) have a route of their own into the cache "en", kept in full as the bank', () => {
-    expect(config).toMatch(/urlPattern: \/\\\/en\\\/\[\^\/\]\+\\\.mp3\$\/, handler: 'CacheFirst',\s+options: \{ cacheName: 'en', cacheableResponse: \{ statuses: \[200\] \}, rangeRequests: true,/);
+    // (the route takes the address with the revision of the clip's bytes, tools/clip-revisions.mjs)
+    expect(config).toMatch(/urlPattern: clipRoute\('en'\), handler: 'CacheFirst',\s+options: \{ cacheName: 'en', cacheableResponse: \{ statuses: \[200\] \}, rangeRequests: true,/);
   });
 
   it('the list is written after the plugin that emits the probe world\'s files, and joins the service worker\'s list', () => {
@@ -381,7 +382,7 @@ describe('vite.config.ts uses all of it', () => {
   it('the files of the next worlds have a route of their own into the cache the list names; the bank keeps its own', () => {
     expect(config).toMatch(/^ {2}const route = worldRoute\(next\);$/m);
     expect(config).toMatch(/urlPattern: route, handler: 'CacheFirst' as const,\s+options: \{ cacheName: WORLDS_CACHE, cacheableResponse: \{ statuses: \[200\] \}, rangeRequests: true \}/);
-    expect(config).toMatch(/urlPattern: \/\\\/bank\\\/\[\^\/\]\+\\\.mp3\$\/, handler: 'CacheFirst',\s+options: \{ cacheName: 'bank',/);
+    expect(config).toMatch(/urlPattern: clipRoute\('bank'\), handler: 'CacheFirst',\s+options: \{ cacheName: 'bank',/);
   });
 
   it('the update of the game stays as it was (TECH-13)', () => {

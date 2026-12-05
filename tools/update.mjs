@@ -15,6 +15,8 @@
 //   4. The parents' section of the played page says that a new version is ready (#pUpdate "ready").
 //   5. Every page of the game is closed (only about:blank stays open): the waiting worker becomes the active one.
 //      A new page of the game is opened: it is build B (the mark is there), and its save has the stars of step 2.
+//      A clip of each lazy bank (en/, bank/; tools/clip-revisions.mjs) is asked for twice at its address and twice at a new
+//      revision of it (a clip recorded anew): the server sees each address once - the second answer comes from the cache.
 //   6. The start screen of build B, "Play" not pressed: build C is published and found - the page switches it on
 //      itself with exactly one reload, shows build C and the same stars.
 //   7. The grown-up's button (the parents' section, 2026-12-01). Build C is played. The view "update" asks the site
@@ -40,6 +42,7 @@ import { extname, join, normalize, resolve, sep } from 'node:path';
 import { chromium } from 'playwright-core';
 import { chromePath, GL_ARGS } from './chrome.mjs';
 import { gameWaits } from './game-wait.mjs';
+import { CLIP_BANKS, clipRevisions } from './clip-revisions.mjs';
 
 const [distArg = 'dist'] = process.argv.slice(2);
 const usage = (msg) => { console.error(`[update] ${msg}\nUsage: node tools/update.mjs [distDir]`); process.exit(2); };
@@ -86,7 +89,10 @@ const TYPES = {
   '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg',
 };
 let serving = dist;
+/** How many times the server was asked for each address (path and query): a clip kept by the worker is asked for once. */
+const asked = new Map();
 const server = createServer((req, res) => {
+  asked.set(req.url, (asked.get(req.url) ?? 0) + 1);
   let path;
   try { path = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
   if (path.endsWith('/')) path += 'index.html';
@@ -328,6 +334,26 @@ try {
   const after = await blank.evaluate(() => ({ stars: __game.save.stars, quests: JSON.stringify(__game.save.worlds.fairy.quests) }));
   if (after.stars !== before.stars) fail(`build B opened the save with ${after.stars} star(s), build A left ${before.stars}`);
   if (after.quests !== before.quests) fail(`build B opened the save with the quests ${after.quests}, build A left ${before.quests}`);
+  // A clip of a lazy bank is kept by its address, which carries the revision of its bytes: twice at its address and twice
+  // at a new revision of it (a clip recorded anew under its old name) - one download each, the second answer is the cache's.
+  for (const folder of CLIP_BANKS) {
+    const revisions = clipRevisions(join(dist, folder));
+    const name = Object.keys(revisions).sort()[0];
+    if (!name) { fail(`build B: the build has no clip in ${folder}/`); continue; }
+    const now = `/${folder}/${name}.mp3?h=${revisions[name]}`;
+    const anew = `/${folder}/${name}.mp3?h=${revisions[name] === '00000000' ? 'ffffffff' : '00000000'}`;
+    const was = asked.get(now) ?? 0;
+    const ok = await blank.evaluate(async (urls) => {
+      const out = [];
+      for (const u of urls) { const r = await fetch(u); await r.arrayBuffer(); out.push(r.ok); }
+      return out;
+    }, [now, now, anew, anew]);
+    const down = [(asked.get(now) ?? 0) - was, asked.get(anew) ?? 0];
+    console.log(`[update] build B: ${folder}/${name}.mp3 at its revision asked ${ok.length / 2} times, downloaded ${down[0]} (before: ${was}); at a new revision downloaded ${down[1]}`);
+    if (ok.includes(false)) fail(`build B: a clip of ${folder}/ did not come: ${JSON.stringify(ok)}`);
+    if (down[0] > 1 || (was === 0 && down[0] !== 1)) fail(`build B: ${now} was downloaded ${down[0]} times for two asks (before: ${was}) - the worker does not keep it`);
+    if (down[1] !== 1) fail(`build B: a new revision of a clip, ${anew}, was downloaded ${down[1]} times for two asks, not once`);
+  }
 
   // ---- 6. the start screen of build B: build C is found and switched on with one reload ----
   buildCopy(copyC, 'C');
