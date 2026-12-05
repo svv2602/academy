@@ -1329,6 +1329,8 @@ try {
       } finally {
         await g(() => document.getElementById('fontProbe')?.remove()).catch(() => {});
         await release(s);
+        // on the phone the window of the installed game went off right after this check (2026-12-05): read and put right
+        if (phoneRun) await phoneRun.afterFontCheck(page).catch((e) => errors.push(`phone: the window after the font check: ${e.message}`));
       }
     }
     if (offline) {

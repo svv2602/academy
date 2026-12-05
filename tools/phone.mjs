@@ -270,15 +270,19 @@ export class Gate {
  * Starts the gate on a local port in front of the phone's browser socket `upstream` (ws://…/devtools/browser/…).
  * Returns { endpoint, gate, close }: Playwright connects to `endpoint` (chromium.connectOverCDP).
  */
-/** What E2E_PHONE_TRACE writes: the metrics of a window, and the sessions opened and ended. */
-export const TRACED = /^(Emulation\.(setDeviceMetricsOverride|clearDeviceMetricsOverride|setVisibleSize|resetPageScaleFactor)|Page\.setDeviceMetricsOverride|Browser\.setWindowBounds|Target\.(attachToTarget|detachFromTarget))$/;
+/**
+ * What E2E_PHONE_TRACE writes (and the journal of recent events keeps): the metrics of a window, the sessions opened and
+ * ended, and every call of DOM and CSS - the walkthrough's font check makes them, and the window went off right after it
+ * three times in three runs on the S22 (2026-12-05), with no session ended the third time.
+ */
+export const TRACED = /^(Emulation\.\w+|Page\.setDeviceMetricsOverride|Browser\.setWindowBounds|Target\.(attachToTarget|detachFromTarget)|(DOM|CSS)\.\w+)$/;
 export async function startGate(upstream, origin, { log = () => {}, onDetach = () => {}, onFault = (e) => log(`phone: the phone mode failed (${e.message})`), lag = 0 } = {}) {
   const { WebSocketServer, WebSocket } = await import('ws');
   const gate = new Gate(origin);
   // what went on in our tabs lately, by the clock: sessions begun and ended, navigations, the window's metrics - printed
   // when the window goes off (2026-12-05: it went off three times, and the journal could only guess why)
   const recent = (gate.recent = []);
-  const note = (s) => { recent.push(`${clockOf(Date.now())} ${s}`); if (recent.length > 60) recent.shift(); }; /* clock: log-time */
+  const note = (s) => { recent.push(`${clockOf(Date.now())} ${s}`); if (recent.length > 200) recent.shift(); }; /* clock: log-time */
   const tail = (id) => `…${String(id ?? 'browser').slice(-6)}`;
   const pathOf = (u) => { try { const x = new URL(u); return x.origin === origin ? x.pathname + x.search : originOf(u) === 'about:blank' ? 'about:blank' : 'another origin'; } catch { return 'about:blank'; } };
   const notePhone = (msg) => {
@@ -319,7 +323,8 @@ export async function startGate(upstream, origin, { log = () => {}, onDetach = (
     client.on('message', guarded('a message of the walkthrough', (data) => {
       const msg = JSON.parse(String(data));
       const r = gate.client(msg);
-      if (TRACED.test(msg.method ?? '') || msg.method === 'Page.navigate' || msg.method === 'Page.reload') note(`walkthrough: ${msg.method} in session ${tail(msg.sessionId)}${msg.method.startsWith('Emulation.set') ? ` ${msg.params?.width}x${msg.params?.height}` : ''}${r.toClient.some((m) => m.error) ? ' - refused' : ''}`);
+      // every call of the walkthrough but Runtime's (the many reads of the page) - what Playwright itself sends too
+      if (msg.method && !msg.method.startsWith('Runtime.')) note(`walkthrough: ${msg.method} in session ${tail(msg.sessionId)}${msg.method === 'Emulation.setDeviceMetricsOverride' ? ` ${msg.params?.width}x${msg.params?.height}` : ''}${r.toClient.some((m) => m.error) ? ' - refused' : ''}`);
       // E2E_PHONE_TRACE: who sets or clears the window of a tab, opens or ends a session, and when (2026-12-05: nothing
       // of Playwright's touched it on this machine; a session opened and detached by the walkthrough came before it went off)
       if (process.env.E2E_PHONE_TRACE && TRACED.test(msg.method ?? '')) log(`phone trace: ${new Date().toISOString().slice(11, 23)} ${msg.method} session …${(msg.sessionId ?? 'browser').slice(-6)} ${JSON.stringify(msg.params ?? {}).slice(0, 160)}`);
@@ -488,7 +493,7 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
     page.addInitScript = (script, arg) => addPage(guardedInit(script, arg, origin));
     const cdp = await ctx.newCDPSession(page);
     let want = { width: size.width, height: size.height }, fit = null;
-    const tab = { cdp, ready: false, fit: (why) => (fit ? fit(why) : Promise.resolve()), want: () => want };
+    const tab = { cdp, ready: false, fit: (why, after) => (fit ? fit(why, after) : Promise.resolve()), want: () => want };
     mine.set(page, tab);
     if (!cleared) { cleared = true; await cdp.send('Storage.clearDataForOrigin', { origin, storageTypes: 'all' }); }
     // the window of the installed game: the size in CSS px at the phone's own pixel ratio (read before any override: the
@@ -503,7 +508,7 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
     const read = async () => (await cdp.send('Runtime.evaluate', { expression: SIZED, returnByValue: true }).catch(() => null))?.result?.value;
     const right = (v) => v && v[0] === want.width && v[1] === want.height;
     let fitting = Promise.resolve();
-    const fitOnce = async (why = '') => {
+    const fitOnce = async (why = '', after = '') => {
       const v = await read();
       if (!v || right(v)) return;
       const n = ++sent;
@@ -511,12 +516,12 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
         width: want.width, height: want.height, deviceScaleFactor: dpr, mobile: true,
         screenOrientation: want.width > want.height ? { type: 'landscapePrimary', angle: 90 } : { type: 'portraitPrimary', angle: 0 },
       }).catch(() => {});
-      let after = await read();
-      for (let i = 0; i < 20 && !right(after); i++) { await new Promise((ok) => setTimeout(ok, 100)); after = await read(); }
+      let now = await read();
+      for (let i = 0; i < 20 && !right(now); i++) { await new Promise((ok) => setTimeout(ok, 100)); now = await read(); }
       // every send in the journal, with the window before and after it: a window that will not take is read, not guessed
-      log(`phone: window: ${why}sent #${n} at ${where() || 'the start'}, before ${v.join('x')}, after ${after ? after.join('x') : 'not a document of ours'}`);
+      log(`phone: window: ${why}sent #${n}${after ? ` ${after}` : ''} at ${where() || 'the start'}, before ${v.join('x')}, after ${now ? now.join('x') : 'not a document of ours'}`);
     };
-    fit = (why) => (fitting = fitting.then(() => fitOnce(why), () => fitOnce(why)));
+    fit = (why, after) => (fitting = fitting.then(() => fitOnce(why, after), () => fitOnce(why, after)));
     tab.ready = true;
     if (override && local) page.on('framenavigated', (f) => { if (f === page.mainFrame()) cdp.send('Emulation.clearDeviceMetricsOverride').catch(() => {}); });
     if (override) page.on('domcontentloaded', () => fit());
@@ -603,5 +608,17 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
   // the one DevTools session of a tab of ours for every part of a walkthrough that asks for one (DOM, CSS, Network, the
   // lifecycle): on the phone no part opens a session of its own nor detaches one (see the window above)
   const sessionOf = async (page) => mine.get(page)?.cdp ?? page.context().newCDPSession(page);
-  return { browser, ctx, line, prepare, close, sessionOf, gate: gate.gate };
+  // the walkthrough's font check is done (DOM, CSS in the tab's own session): the window read a second later and put right
+  // if it is not ours - one send, "window: sent #N after the font check" (2026-12-05: on the S22 the window went off right
+  // after it in each of three runs). E2E_PHONE_FONT_CLEARS=1 (a rehearsal): this machine's Chrome keeps the override, so
+  // the rehearsal clears it here first, as the S22 did
+  const fontClears = local && process.env.E2E_PHONE_FONT_CLEARS === '1';
+  const afterFontCheck = async (page) => {
+    const tab = mine.get(page);
+    if (!tab?.ready || !override || page.isClosed()) return;
+    if (fontClears) await tab.cdp.send('Emulation.clearDeviceMetricsOverride').catch(() => {});
+    await new Promise((ok) => setTimeout(ok, 1000));
+    await tab.fit('', 'after the font check');
+  };
+  return { browser, ctx, line, prepare, close, sessionOf, afterFontCheck, gate: gate.gate };
 }
