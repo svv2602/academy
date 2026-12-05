@@ -189,20 +189,22 @@ export const GROUPS = {
   },
   // the world done, the crystal restored, the 52 stars the whole walkthrough comes to the shop with: the star wand and
   // the hat, then too few for the sparkles. The heroine and her items go here (her look is still a new player's): the
-  // pieces take about the same time. The explorer's key (PLAY-36, block "doze") plays first, from this save of the
-  // fairies done: in collect it took the desktop-tall run to its 1350 s under swiftshader (2026-11-29, doze 362 s);
-  // here is the most room in every size. It sets up its own save and puts it back (the fairies, the hub, Pip, the
-  // free pass, the achievements), so no block after it reads what it did.
+  // pieces take about the same time. The explorer's key (block "doze") played here from 2026-11-29 until it took a third
+  // of the piece (2026-12-05: 441 s of desktop-tall's 1441, 80 % of the limit): it is tasks2's now, from the same save.
   shop: {
     save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
-    friends: [], blocks: ['doze', 'heroine', 'book', 'shop', 'potions', 'finds-shop', 'deal', 'pet-gear', 'shop-sign', 'achievements', 'break', 'welcome', 'leave', 'looks'], ach: [...ACH_BASE, 'first_artifact'],
+    friends: [], blocks: ['heroine', 'book', 'shop', 'potions', 'finds-shop', 'deal', 'pet-gear', 'shop-sign', 'achievements', 'break', 'welcome', 'leave', 'looks'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // the helpers of a task, the differences and the puzzle: a piece of their own from the shop's save (2026-11-21: with
   // them the shop's piece on desktop was killed at its 1350 s - the puzzle alone took 560 s there). Each of them sets up
   // what it needs itself (its stars, its day, its lever): none needs the shop's blocks.
+  // The explorer's key (PLAY-36, block "doze") plays first, from this save of the fairies done: in collect it took the
+  // desktop-tall run to its 1350 s under swiftshader (2026-11-29, doze 362 s), in the shop to 1441 s of 1800 (80 %,
+  // 2026-12-05, doze 441 s); here, the shortest piece of the shop's save, is the most room. It sets up its own save and
+  // puts it back (the fairies, the hub, Pip, the free pass, the achievements), so no block after it reads what it did.
   tasks2: {
     save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
-    friends: [], blocks: ['helpers', 'diff', 'puzzle'], ach: [...ACH_BASE, 'first_artifact'],
+    friends: [], blocks: ['doze', 'helpers', 'diff', 'puzzle'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // the steps of the number tasks, the English tasks and the trades of the characters: the second half of tasks2, from
   // the same save (2026-12-05: tasks2 came to 1535 s of its 1800 on desktop, 85 %, and 1470 on desktop-tall - the English
