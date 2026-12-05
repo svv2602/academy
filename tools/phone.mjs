@@ -276,7 +276,7 @@ export class Gate {
  * three times in three runs on the S22 (2026-12-05), with no session ended the third time.
  */
 export const TRACED = /^(Emulation\.\w+|Page\.setDeviceMetricsOverride|Browser\.setWindowBounds|Target\.(attachToTarget|detachFromTarget)|(DOM|CSS)\.\w+)$/;
-export async function startGate(upstream, origin, { log = () => {}, onDetach = () => {}, onFault = (e) => log(`phone: the phone mode failed (${e.message})`), lag = 0 } = {}) {
+export async function startGate(upstream, origin, { log = () => {}, onDetach = () => {}, onShot = null, onFault = (e) => log(`phone: the phone mode failed (${e.message})`), lag = 0 } = {}) {
   const { WebSocketServer, WebSocket } = await import('ws');
   const gate = new Gate(origin);
   // what went on in our tabs lately, by the clock: sessions begun and ended, navigations, the window's metrics - printed
@@ -302,9 +302,19 @@ export async function startGate(upstream, origin, { log = () => {}, onDetach = (
     const toPhone = (m) => { const s = JSON.stringify(m); if (phone.readyState === WebSocket.OPEN) phone.send(s); else queue.push(s); };
     const apply = (r) => { for (const m of r.toPhone) toPhone(m); for (const m of r.toClient) client.send(JSON.stringify(m)); };
     phone.on('open', () => { for (const s of queue.splice(0)) phone.send(s); });
+    const shots = new Set();   // "<session>:<id>" of the pictures of a tab of ours asked and not yet answered
     const fromPhone = guarded('a message of the phone', (data) => {
       const msg = JSON.parse(String(data));
       notePhone(msg);
+      // a picture of a tab of ours answered: on the S22 the picture takes the window's override off (Playwright asks it with
+      // a clip, and Chrome puts back the metrics of the session that asked - one without the override). The answer is held
+      // till `onShot` has read the window and put it right, so the walkthrough goes on only in the window of the game
+      const shot = msg.id !== undefined && msg.sessionId ? `${msg.sessionId}:${msg.id}` : null;
+      if (shot && shots.delete(shot) && onShot) {
+        note(`phone: a picture answered in session ${tail(msg.sessionId)}`);
+        Promise.resolve().then(onShot).catch((e) => onFault(new Error(`after a picture: ${e.message}`))).then(guarded('a picture passed on', () => apply(gate.phone(msg))));
+        return;
+      }
       // a session of a tab of ours ended (Playwright's, or one a walkthrough opened and detached): told after it is passed on
       const ended = msg.method === 'Target.detachedFromTarget' && gate.sessions.has(msg.params?.sessionId) ? gate.sessions.get(msg.params.sessionId) : null;
       apply(gate.phone(msg));
@@ -323,6 +333,7 @@ export async function startGate(upstream, origin, { log = () => {}, onDetach = (
     client.on('message', guarded('a message of the walkthrough', (data) => {
       const msg = JSON.parse(String(data));
       const r = gate.client(msg);
+      if (msg.method === 'Page.captureScreenshot' && msg.sessionId && gate.sessions.has(msg.sessionId) && !r.toClient.length) shots.add(`${msg.sessionId}:${msg.id}`);
       // every call of the walkthrough but Runtime's (the many reads of the page) - what Playwright itself sends too
       if (msg.method && !msg.method.startsWith('Runtime.')) note(`walkthrough: ${msg.method} in session ${tail(msg.sessionId)}${msg.method === 'Emulation.setDeviceMetricsOverride' ? ` ${msg.params?.width}x${msg.params?.height}` : ''}${r.toClient.some((m) => m.error) ? ' - refused' : ''}`);
       // E2E_PHONE_TRACE: who sets or clears the window of a tab, opens or ends a session, and when (2026-12-05: nothing
@@ -477,7 +488,21 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
   };
   // E2E_PHONE_LAG=<ms> (a rehearsal only): this machine's Chrome answers as slowly as the phone over wireless adb
   const lag = local ? Number(process.env.E2E_PHONE_LAG || 0) : 0;
-  const gate = await startGate(up.ws, origin, { log, onDetach: () => { onDetach().catch((e) => fault('after a session of ours ended', e)); }, onFault: (e) => fault('the gate', e), lag });
+  // a picture of a tab of ours taken (its answer held by the gate till this ends): each ready tab's window read, at once and
+  // 150 ms later, and put right if it is not ours - cleared first ("sent #N after a picture (cleared first)").
+  // E2E_PHONE_SHOT_CLEARS=1 (a rehearsal): this machine's Chrome keeps the override, so the rehearsal clears it first
+  const shotClears = local && process.env.E2E_PHONE_SHOT_CLEARS === '1';
+  const onShot = async () => {
+    if (!override) return;
+    for (const [page, tab] of [...mine.entries()]) {
+      if (page.isClosed() || !tab.ready) continue;
+      if (shotClears) await tab.cdp.send('Emulation.clearDeviceMetricsOverride').catch(() => {});
+      await tab.fit('', 'after a picture', true);
+      await new Promise((ok) => setTimeout(ok, 150));
+      await tab.fit('', 'after a picture', true);
+    }
+  };
+  const gate = await startGate(up.ws, origin, { log, onDetach: () => { onDetach().catch((e) => fault('after a session of ours ended', e)); }, onShot, onFault: (e) => fault('the gate', e), lag });
   const browser = await chromium.connectOverCDP(gate.endpoint);
   const ctx = browser.contexts()[0];
   if (!ctx) throw new Error('phone: no browser context through the gate');
@@ -493,7 +518,7 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
     page.addInitScript = (script, arg) => addPage(guardedInit(script, arg, origin));
     const cdp = await ctx.newCDPSession(page);
     let want = { width: size.width, height: size.height }, fit = null;
-    const tab = { cdp, ready: false, fit: (why, after) => (fit ? fit(why, after) : Promise.resolve()), want: () => want };
+    const tab = { cdp, ready: false, fit: (why, after, hard) => (fit ? fit(why, after, hard) : Promise.resolve()), want: () => want };
     mine.set(page, tab);
     if (!cleared) { cleared = true; await cdp.send('Storage.clearDataForOrigin', { origin, storageTypes: 'all' }); }
     // the window of the installed game: the size in CSS px at the phone's own pixel ratio (read before any override: the
@@ -508,20 +533,25 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
     const read = async () => (await cdp.send('Runtime.evaluate', { expression: SIZED, returnByValue: true }).catch(() => null))?.result?.value;
     const right = (v) => v && v[0] === want.width && v[1] === want.height;
     let fitting = Promise.resolve();
-    const fitOnce = async (why = '', after = '') => {
+    const sendOverride = () => cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: want.width, height: want.height, deviceScaleFactor: dpr, mobile: true,
+      screenOrientation: want.width > want.height ? { type: 'landscapePrimary', angle: 90 } : { type: 'portraitPrimary', angle: 0 },
+    }).catch(() => {});
+    const settle = async () => { let now = await read(); for (let i = 0; i < 20 && !right(now); i++) { await new Promise((ok) => setTimeout(ok, 100)); now = await read(); } return now; };
+    // `hard`: cleared first - the same override sent again over a window that lost it is taken as no change (the S22 after a
+    // picture, 2026-12-05: "send again" left 784x297); a plain send that does not take in 2 s is followed by a hard one
+    const fitOnce = async (why = '', after = '', hard = false) => {
       const v = await read();
       if (!v || right(v)) return;
       const n = ++sent;
-      await cdp.send('Emulation.setDeviceMetricsOverride', {
-        width: want.width, height: want.height, deviceScaleFactor: dpr, mobile: true,
-        screenOrientation: want.width > want.height ? { type: 'landscapePrimary', angle: 90 } : { type: 'portraitPrimary', angle: 0 },
-      }).catch(() => {});
-      let now = await read();
-      for (let i = 0; i < 20 && !right(now); i++) { await new Promise((ok) => setTimeout(ok, 100)); now = await read(); }
+      if (hard) await cdp.send('Emulation.clearDeviceMetricsOverride').catch(() => {});
+      await sendOverride();
+      let now = await settle();
+      if (!right(now) && !hard) { hard = true; await cdp.send('Emulation.clearDeviceMetricsOverride').catch(() => {}); await sendOverride(); now = await settle(); }
       // every send in the journal, with the window before and after it: a window that will not take is read, not guessed
-      log(`phone: window: ${why}sent #${n}${after ? ` ${after}` : ''} at ${where() || 'the start'}, before ${v.join('x')}, after ${now ? now.join('x') : 'not a document of ours'}`);
+      log(`phone: window: ${why}sent #${n}${after ? ` ${after}` : ''}${hard ? ' (cleared first)' : ''} at ${where() || 'the start'}, before ${v.join('x')}, after ${now ? now.join('x') : 'not a document of ours'}`);
     };
-    fit = (why, after) => (fitting = fitting.then(() => fitOnce(why, after), () => fitOnce(why, after)));
+    fit = (why, after, hard) => (fitting = fitting.then(() => fitOnce(why, after, hard), () => fitOnce(why, after, hard)));
     tab.ready = true;
     if (override && local) page.on('framenavigated', (f) => { if (f === page.mainFrame()) cdp.send('Emulation.clearDeviceMetricsOverride').catch(() => {}); });
     if (override) page.on('domcontentloaded', () => fit());
