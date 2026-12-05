@@ -77,6 +77,11 @@
 //                           voice volume 0), "play" is pressed, the game must hold that save, and only the chains of the
 //                           group's friends and its blocks are played; the checks at the end count only what was played.
 //                           Pictures are named <outDir>/<size>-<group>-<screen>.png. Default: the whole world
+//   E2E_PHONE=adb|local:<port>  play on the real phone (tools/phone.mjs): its Chrome over adb through a closed gate - only
+//                           the tabs the walkthrough opens, our origin only, the installed game never touched; the size's
+//                           window in CSS px at the phone's own pixel ratio, real touches. `local:<port>` - a rehearsal
+//                           with a Chrome of this machine started with --remote-debugging-port=<port>. Blocks that need a
+//                           browser or a context of their own are skipped on the phone (PHONE_SKIP, "skipped on the phone").
 import { chromium } from 'playwright-core';
 import { TAB_WINDOW, VIEWPORTS, chromePath, fontLine, fontOf, GL_ARGS, useFont } from './chrome.mjs';
 import { textOverButtons } from './layout-text.mjs';
@@ -92,8 +97,12 @@ import { blockerProblems, bubbleOverTask, bubbleProblems, hubNow, hubSettled, in
 import { MAGIC_DIFF, pictureDiffs } from './picture-diff.mjs';
 import { storySheets } from './story-sheet.mjs';
 import { LOGIC_QUESTIONS, logicBlock } from './shot-logic.mjs';
+import { connectPhone } from './phone.mjs';
 
-const [url = 'http://localhost:5173/', out = 'shots', mode = 'desktop'] = process.argv.slice(2);
+const [given = 'http://localhost:5173/', out = 'shots', mode = 'desktop'] = process.argv.slice(2);
+// on the phone (E2E_PHONE) the build is reached as http://localhost:<port> - the one origin its gate lets in (tools/phone.mjs);
+// a build served on 127.0.0.1 (tools/worlds.mjs) is the same server under that name (adb reverse, or this machine itself)
+const url = process.env.E2E_PHONE ? given.replace(/^http:\/\/127\.0\.0\.1:/, 'http://localhost:') : given;
 const gl = process.env.E2E_GL || 'gl';
 const slow = Number(process.env.E2E_SLOW || 1);
 const stuckMs = Number(process.env.E2E_STUCK_MS || 240000);
@@ -159,9 +168,13 @@ let noteTurned = null;
  */
 const ONLINE_ONLY = ['pip3'];
 const skippedOffline = [];
+/** E2E_PHONE: the phone's Chrome has one context and one browser - a block that opens another of its own is not played there. */
+const phoneMode = process.env.E2E_PHONE || '';
+const PHONE_SKIP = ['no-debug'];
 const has = (block) => {
   if (group ? !group.blocks.includes(block) : PIECES_ONLY.includes(block)) return false;
   if (networkOff && ONLINE_ONLY.includes(block)) { skippedOffline.push(block); console.log(`block ${block}: skipped offline (the worlds it plays are downloaded as she plays)`); return false; }
+  if (phoneMode && PHONE_SKIP.includes(block)) { skippedOffline.push(block); console.log(`block ${block}: skipped on the phone (it opens a browser context of its own)`); return false; }
   blocksPlayed.push(block); console.log(`block ${block}: ${((Date.now() - t00) / 1000).toFixed(0)}s`); /* clock: log-time */
   noteTurned?.(block);
   // tools/run-limit.mjs: the time of each block against the limit of the walkthrough, kept even if it is killed
@@ -263,7 +276,9 @@ const launchOptions = {
     `--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE ${host}`,
   ],
 };
-const browser = await chromium.launch(launchOptions);
+if (phoneMode && !/^(adb|local:\d+)$/.test(phoneMode)) usage(`bad E2E_PHONE="${phoneMode}": expected adb or local:<port>`);
+const phoneRun = phoneMode ? await connectPhone({ url, size, local: phoneMode.startsWith('local:'), cdpPort: phoneMode.startsWith('local:') ? Number(phoneMode.slice(6)) : 9333 }) : null;
+const browser = phoneRun ? phoneRun.browser : await chromium.launch(launchOptions);
 const errors = [];
 let nRequests = 0;
 const cancelled = [];
@@ -277,7 +292,7 @@ const taskLog = [];        // the tasks met, in order (see __logTask below)
 try {
   const viewport = { width: size.width, height: size.height };
   const ctxOptions = touch ? { viewport, deviceScaleFactor: 2, hasTouch: true, isMobile: true } : { viewport };
-  const ctx = await browser.newContext(ctxOptions);
+  const ctx = phoneRun ? phoneRun.ctx : await browser.newContext(ctxOptions);
   await useFont(ctx, font);
   // What Chrome actually draws with: E2E_GL=gl must be the machine's GPU. Some flags (e.g. --use-gl=egl) fall back to
   // SwiftShader silently; the line makes such a fallback visible at the top of the log.
@@ -5685,7 +5700,9 @@ try {
         // ---- f. his model missing (no network for it, an error): a page of its own whose every request for models/pip/ is
         // refused, from the piece's save. The hub stands, without him and without his meeting, the controls hers; the game
         // writes nothing to the console - the browser's own line for each refused request is all there is. ----
-        {
+        // On the phone (E2E_PHONE) there is no second browser to open: skipped, said.
+        if (phoneMode) console.log('pip: skipped on the phone: f. his model missing (it needs a browser of its own)');
+        else {
           // A browser of its own: the pages of one browser share its GPU process, and on the CPU renderer of CI (swiftshader)
           // this cold page's world queued behind the game's forest - "Play" in 116 s, one look at the page hung 110 s
           // (desktop-tall, 2026-11-29; the same page alone: 6 s). The game's page is frozen meanwhile (Chromium's
@@ -8429,7 +8446,9 @@ try {
   watchdog = await page.evaluate(() => ({ log: JSON.parse(sessionStorage.getItem('amw-start-watchdog') || '[]'), ran: window.amwStartedAt ?? null, load: window.amwLoadAt ?? null }))
     .catch((e) => ({ log: [], error: e.message.split('\n')[0] }));
 } finally {
-  await browser.close().catch(() => {});
+  // on the phone: our tabs closed, the gate's count of what it passed (nothing to other tabs), the adb ports removed
+  if (phoneRun) console.log(await phoneRun.close().catch((e) => `phone gate: not closed cleanly: ${e.message}`));
+  else await browser.close().catch(() => {});
 }
 // The fingerprint of the tasks met (ARCH-08): two walkthroughs of one size with one E2E_SEED print the same one.
 writeFileSync(`${out}/${tag}-tasks.txt`, taskLog.join('\n') + '\n');

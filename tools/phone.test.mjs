@@ -1,6 +1,6 @@
 // The gate in front of the phone's Chrome (tools/phone.mjs): closed by default, only our tabs, nothing for the installed game.
 import { describe, expect, it } from 'vitest';
-import { BROWSER_ANSWERED, BROWSER_METHODS, DENIED_IN_SESSION, Gate, ofOrigin, originOf, tabsLine } from './phone.mjs';
+import { BROWSER_ANSWERED, BROWSER_METHODS, DENIED_IN_SESSION, Gate, guardedInit, ofOrigin, originOf, screenState, tabsLine } from './phone.mjs';
 
 const ORIGIN = 'http://localhost:5330';
 const INSTALLED = 'https://svv2602.github.io/academy/';
@@ -118,5 +118,43 @@ describe('tools/phone.mjs: the gate', () => {
       { type: 'page', origin: 'https://svv2602.github.io' }, { type: 'page', origin: ORIGIN }, { type: 'service_worker', origin: 'https://svv2602.github.io' }] });
     expect(line).toBe('phone: SM-S901B, Chrome/143; tabs seen 2, ours 1; others, never attached: https://svv2602.github.io; 1 target(s) not a tab (workers, the browser\'s own), never attached; our origin http://localhost:5330');
     expect(line).not.toMatch(/academy/);
+  });
+
+  it('an init script of the walkthrough runs on our origin only (the second line), with its argument', () => {
+    const run = (content, at) => { const store = {}; new Function('location', 'localStorage', content)({ origin: at }, { setItem: (k, v) => { store[k] = v; } }); return store; };
+    const save = guardedInit((s) => { localStorage.setItem('amw-save', s); }, '{"v":5}', ORIGIN);
+    expect(run(save.content, ORIGIN)).toEqual({ 'amw-save': '{"v":5}' });
+    expect(run(save.content, 'https://svv2602.github.io')).toEqual({});
+    expect(run(save.content, 'http://localhost:5331')).toEqual({});
+    const text = guardedInit({ content: "localStorage.setItem('x', '1')" }, undefined, ORIGIN);
+    expect(run(text.content, 'https://svv2602.github.io')).toEqual({});
+    expect(run(text.content, ORIGIN)).toEqual({ x: '1' });
+  });
+
+  it('a locked phone or a dark screen is not got round: the run refuses', () => {
+    expect(screenState('mWakefulness=Awake', 'isKeyguardShowing=false')).toBe(null);
+    expect(screenState('mWakefulness=Asleep', '')).toMatch(/off/);
+    expect(screenState('mWakefulness=Awake', 'mShowingLockscreen=true')).toMatch(/locked/);
+  });
+
+  it('a session on the browser itself (Playwright\'s newCDPSession) keeps the rules of the browser level', () => {
+    const g = withTab();
+    expect(g.client({ id: 40, method: 'Target.attachToBrowserTarget', params: {} }).toPhone).toHaveLength(1);
+    // Chrome tells of it as an attachment to the target of the browser, then answers: neither is taken for a stranger
+    const ev = g.phone({ method: 'Target.attachedToTarget', params: { sessionId: 'B1', targetInfo: { targetId: 'BROWSER', type: 'browser', url: '' }, waitingForDebugger: false } });
+    expect(ev).toEqual({ toPhone: [], toClient: [expect.objectContaining({ method: 'Target.attachedToTarget' })] });
+    g.phone({ id: 40, result: { sessionId: 'B1' } });
+    expect(g.report().foreign).toEqual([]);
+    expect(g.client({ id: 41, sessionId: 'B1', method: 'Target.attachToTarget', params: { targetId: 'T1', flatten: true } }).toPhone).toHaveLength(1);
+    expect(g.client({ id: 42, sessionId: 'B1', method: 'Target.attachToTarget', params: { targetId: 'GAME', flatten: true } }).toPhone).toEqual([]);
+    expect(g.client({ id: 43, sessionId: 'B1', method: 'Target.setAutoAttach', params: { autoAttach: true } })).toEqual({ toPhone: [], toClient: [{ id: 43, sessionId: 'B1', result: {} }] });
+    expect(g.client({ id: 44, sessionId: 'B1', method: 'Storage.clearCookies', params: {} }).toPhone).toEqual([]);
+    // a browser session inside a browser session is not given
+    expect(g.client({ id: 45, sessionId: 'B1', method: 'Target.attachToBrowserTarget', params: {} }).toPhone).toEqual([]);
+    const att = g.phone({ sessionId: 'B1', method: 'Target.attachedToTarget', params: { sessionId: 'S9', targetInfo: { targetId: 'T1', type: 'page', url: ORIGIN + '/' } } });
+    expect(att.toClient).toHaveLength(1);
+    expect(g.client({ id: 46, sessionId: 'S9', method: 'Runtime.evaluate', params: {} }).toPhone).toHaveLength(1);
+    const theirs = g.phone({ sessionId: 'B1', method: 'Target.attachedToTarget', params: { sessionId: 'S10', targetInfo: { targetId: 'GAME', type: 'page', url: INSTALLED } } });
+    expect(theirs.toClient).toEqual([]);
   });
 });

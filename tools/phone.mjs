@@ -58,6 +58,10 @@ export class Gate {
     this.held = 0;                  // messages of the phone about other targets not passed on
     this.foreign = [];              // other targets the phone attached all the same (detached at once)
     this.seen = new Map();          // target id -> its address, of every target the phone told about
+    // sessions on the browser itself (Target.attachToBrowserTarget: Playwright's newCDPSession over CDP): the rules of the
+    // browser level hold in them as on the connection itself
+    this.browserSessions = new Set();
+    this.toBrowser = new Set();     // ids of Target.attachToBrowserTarget awaiting their session
   }
   own(target) { this.ours.add(target); }
   count(target) { this.sent.set(target, (this.sent.get(target) ?? 0) + 1); }
@@ -65,12 +69,12 @@ export class Gate {
     this.refused.push([msg.method, why]);
     return { toPhone: [], toClient: [{ id: msg.id, ...(msg.sessionId ? { sessionId: msg.sessionId } : {}), error: { code: -32000, message: `refused by the phone gate: ${msg.method} - ${why}` } }] };
   }
-  ok(msg, result = {}) { return { toPhone: [], toClient: [{ id: msg.id, result }] }; }
+  ok(msg, result = {}) { return { toPhone: [], toClient: [{ id: msg.id, ...(msg.sessionId ? { sessionId: msg.sessionId } : {}), result }] }; }
   pass(msg) { return { toPhone: [msg], toClient: [] }; }
 
   client(msg) {
     const p = msg.params ?? {};
-    if (msg.sessionId) {
+    if (msg.sessionId && !this.browserSessions.has(msg.sessionId)) {
       const target = this.sessions.get(msg.sessionId);
       if (!target) return this.refuse(msg, 'not a session of ours');
       if (DENIED_IN_SESSION.includes(msg.method)) return this.refuse(msg, 'acts beyond our tab');
@@ -80,6 +84,7 @@ export class Gate {
       return this.pass(msg);
     }
     if (BROWSER_ANSWERED.includes(msg.method)) return this.ok(msg);
+    if (msg.method === 'Target.attachToBrowserTarget' && !msg.sessionId) { this.toBrowser.add(msg.id); return this.pass(msg); }
     if (!BROWSER_METHODS.includes(msg.method)) return this.refuse(msg, 'not on the white list of the browser level');
     switch (msg.method) {
       case 'Target.createTarget':
@@ -96,7 +101,7 @@ export class Gate {
         this.count(p.targetId);
         return this.pass(msg);
       case 'Target.detachFromTarget':
-        if (!this.sessions.has(p.sessionId)) return this.refuse(msg, 'not a session of ours');
+        if (!this.sessions.has(p.sessionId) && !this.browserSessions.has(p.sessionId)) return this.refuse(msg, 'not a session of ours');
         return this.pass(msg);
       case 'Target.getTargets':
         this.answers.set(msg.id, 'filter');
@@ -123,6 +128,7 @@ export class Gate {
     const out = { toPhone: [], toClient: [] };
     if (msg.id !== undefined) {
       if (msg.id >= OWN_ID) { this.attaching.delete(msg.id); return out; }   // the gate's own: the attachment comes as an event
+      if (this.toBrowser.delete(msg.id) && msg.result?.sessionId) this.browserSessions.add(msg.result.sessionId);
       if (this.creating.delete(msg.id) && msg.result?.targetId) {
         // Playwright takes the page as attached already when the answer comes (as Chrome's own auto-attach does it):
         // the answer waits for the attachment the gate asks for now
@@ -141,7 +147,7 @@ export class Gate {
       return out;
     }
     const p = msg.params ?? {};
-    if (msg.sessionId) {
+    if (msg.sessionId && !this.browserSessions.has(msg.sessionId)) {
       if (!this.sessions.has(msg.sessionId)) { this.held++; return out; }
       // a child of a tab of ours (a worker, a frame): its session is ours too
       if (msg.method === 'Target.attachedToTarget') { this.sessions.set(p.sessionId, p.targetInfo.targetId); this.own(p.targetInfo.targetId); }
@@ -149,10 +155,14 @@ export class Gate {
       return out;
     }
     const info = p.targetInfo;
-    if (info) this.seen.set(info.targetId, info.url);
+    if (info && info.type !== 'browser') this.seen.set(info.targetId, info.url);
     switch (msg.method) {
       case 'Target.attachedToTarget':
-        if (this.ours.has(info.targetId)) {
+        if (info.type === 'browser' && this.toBrowser.size) {
+          // the session on the browser Playwright asked for (Target.attachToBrowserTarget): kept under the browser's rules
+          this.browserSessions.add(p.sessionId);
+          out.toClient.push(msg);
+        } else if (this.ours.has(info.targetId)) {
           this.sessions.set(p.sessionId, info.targetId);
           // Playwright pauses a new page till it is set up (Runtime.runIfWaitingForDebugger), as with its own auto-attach
           out.toClient.push({ ...msg, params: { ...p, waitingForDebugger: p.waitingForDebugger ?? false } });
@@ -166,7 +176,9 @@ export class Gate {
         }
         return out;
       case 'Target.detachedFromTarget':
-        if (this.sessions.has(p.sessionId)) { this.sessions.delete(p.sessionId); out.toClient.push(msg); } else this.held++;
+        if (this.sessions.has(p.sessionId)) { this.sessions.delete(p.sessionId); out.toClient.push(msg); }
+        else if (this.browserSessions.delete(p.sessionId)) out.toClient.push(msg);
+        else this.held++;
         return out;
       case 'Target.targetCreated': case 'Target.targetInfoChanged':
         // a popup of a tab of ours is ours (opened by our page); anything else is not passed on
@@ -243,4 +255,107 @@ export function tabsLine({ model, browser, tabs, origin }) {
   const pages = tabs.filter((t) => t.type === 'page'), rest = tabs.length - pages.length;
   const others = pages.filter((t) => t.origin !== origin);
   return `phone: ${model}, ${browser}; tabs seen ${pages.length}, ours ${pages.length - others.length}; others, never attached: ${others.map((t) => t.origin).join(', ') || 'none'}${rest ? `; ${rest} target(s) not a tab (workers, the browser's own), never attached` : ''}; our origin ${origin}`;
+}
+
+// ---- the walkthrough's side (tools/shot.mjs with E2E_PHONE): the phone over adb, the gate, our tabs made phone-like ----
+
+/**
+ * An init script of the walkthrough as the phone gets it: it runs only on our origin. The gate already keeps every other
+ * tab out of Playwright's sight; this is the second line, should one ever be in it.
+ */
+export function guardedInit(script, arg, origin) {
+  const body = typeof script === 'function' ? `(${script.toString()})(${arg === undefined ? '' : JSON.stringify(arg)})` : String(script?.content ?? script);
+  return { content: `if (location.origin === ${JSON.stringify(origin)}) { ${body} }` };
+}
+
+/** Runs `adb` with `args`; its trimmed output, or throws with its error. */
+async function adb(args) {
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync('adb', args, { encoding: 'utf8', timeout: 20000 });
+  if (r.error || r.status !== 0) throw new Error(`phone: adb ${args.join(' ')}: ${(r.error?.message ?? r.stderr ?? '').trim()}`);
+  return r.stdout.trim();
+}
+
+/** The phone's screen is on and not locked (the lock is never got round: the customer unlocks it). */
+export function screenState(power, windows) {
+  if (/mWakefulness=(Asleep|Dozing)/.test(power)) return 'the screen is off';
+  if (/(isKeyguardShowing|mShowingLockscreen|mDreamingLockscreen|KeyguardShowing)=true/.test(windows)) return 'the phone is locked';
+  return null;
+}
+
+/**
+ * The phone ready for one walkthrough of the build at `url` (http://localhost:<port>/…): adb forwards the phone's
+ * DevTools to `cdpPort` and lets the phone reach `url`'s port; the gate; Playwright through it. `size` - the window the
+ * game gets ({ width, height } in CSS px; the device's own pixel ratio). Returns { browser, ctx, line, prepare, close }:
+ * `prepare(page)` makes a page of ours the phone's (its size, real touches, the screen held awake); `close()` closes our
+ * tabs, the gate and the adb ports and returns the gate's report line.
+ */
+export async function connectPhone({ url, size, cdpPort = 9333, local = false, log = console.log }) {
+  const { chromium } = await import('playwright-core');
+  const origin = new URL(url).origin, port = new URL(url).port;
+  // `local`: a rehearsal with this machine's Chrome on `cdpPort` standing for the phone (no adb)
+  const model = local ? 'this machine (a rehearsal)' : await adb(['shell', 'getprop', 'ro.product.model']);
+  if (!local) {
+    const state = screenState(await adb(['shell', 'dumpsys', 'power']), await adb(['shell', 'dumpsys', 'window', 'policy']).catch(() => ''));
+    if (state) throw new Error(`phone: ${state} - unlock it and keep it on for the run`);
+    await adb(['forward', `tcp:${cdpPort}`, 'localabstract:chrome_devtools_remote']);
+    await adb(['reverse', `tcp:${port}`, `tcp:${port}`]);
+  }
+  const up = await phoneBrowser(cdpPort);
+  const line = tabsLine({ model, browser: up.browser, tabs: await phoneTabs(cdpPort), origin });
+  log(line);
+  const gate = await startGate(up.ws, origin, { log });
+  const browser = await chromium.connectOverCDP(gate.endpoint);
+  const ctx = browser.contexts()[0];
+  if (!ctx) throw new Error('phone: no browser context through the gate');
+  // the second line: every init script of the walkthrough runs on our origin only
+  const addCtx = ctx.addInitScript.bind(ctx);
+  ctx.addInitScript = (script, arg) => addCtx(guardedInit(script, arg, origin));
+  let cleared = false;
+  const mine = new Set();
+  const prepare = async (page) => {
+    mine.add(page);
+    const addPage = page.addInitScript.bind(page);
+    page.addInitScript = (script, arg) => addPage(guardedInit(script, arg, origin));
+    const cdp = await ctx.newCDPSession(page);
+    if (!cleared) { cleared = true; await cdp.send('Storage.clearDataForOrigin', { origin, storageTypes: 'all' }); }
+    // the window of the installed game: the size in CSS px, the phone's own pixel ratio, lying
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: size.width, height: size.height, deviceScaleFactor: 0, mobile: true, screenOrientation: { type: 'landscapePrimary', angle: 90 } });
+    page.viewportSize = () => ({ width: size.width, height: size.height });
+    // a real touch: Playwright's own needs a context made with hasTouch, which the phone's one is not
+    const touch = async (x, y) => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    page.touchscreen.tap = touch;
+    page.tap = async (sel, opts = {}) => {
+      const el = page.locator(sel).first();
+      await el.waitFor({ state: 'visible', timeout: opts.timeout });
+      const b = await el.boundingBox();
+      if (!b) throw new Error(`page.tap: ${sel} has no box`);
+      const x = b.x + b.width / 2, y = b.y + b.height / 2;
+      const top = await page.evaluate(([s, x, y]) => { const t = document.elementFromPoint(x, y), e = document.querySelector(s); return !t ? 'nothing' : e && (e === t || e.contains(t)) ? '' : (t.id || t.localName); }, [sel, x, y]);
+      if (top) throw new Error(`page.tap: ${sel} - <${top}> intercepts pointer events at ${Math.round(x)},${Math.round(y)}`);
+      await touch(x, y);
+    };
+    // the screen held awake while the walkthrough plays: asked again after every load (a wake lock ends with its page)
+    const awake = () => cdp.send('Runtime.evaluate', { expression: "navigator.wakeLock?.request('screen').then(() => 1, () => 0)", awaitPromise: true, userGesture: true }).catch(() => {});
+    page.on('load', awake);
+    page.on('close', () => mine.delete(page));
+  };
+  // every tab the walkthrough opens is made the phone's before it is used
+  const newPage = ctx.newPage.bind(ctx);
+  ctx.newPage = async () => { const p = await newPage(); await prepare(p); return p; };
+  const close = async () => {
+    for (const p of [...mine]) await p.close().catch(() => {});
+    await browser.close().catch(() => {});
+    await gate.close();
+    if (!local) {
+      await adb(['reverse', '--remove', `tcp:${port}`]).catch(() => {});
+      await adb(['forward', '--remove', `tcp:${cdpPort}`]).catch(() => {});
+    }
+    const r = gate.gate.report();
+    return `phone gate: tabs of ours ${r.ours}, messages to ours ${r.sentToOurs}, to others ${r.sentToOthers}; others seen: ${r.others.join(', ') || 'none'}; attached to others all the same: ${r.foreign.length}; held ${r.held}; refused: ${r.refused.map(([m, w]) => `${m} (${w})`).join('; ') || 'none'}`;
+  };
+  return { browser, ctx, line, prepare, close, gate: gate.gate };
 }
