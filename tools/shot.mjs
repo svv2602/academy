@@ -280,7 +280,7 @@ if (phoneMode && !/^(adb|local:\d+)$/.test(phoneMode)) usage(`bad E2E_PHONE="${p
 // the phone taken in hand mid-run (its screen left for another app): said with the block and the second, and the run
 // stops at once - not a failure of the game run out of time (the tab is ours to close)
 let phoneHidden = null;
-const phoneRun = phoneMode ? await connectPhone({ url, size, local: phoneMode.startsWith('local:'), cdpPort: phoneMode.startsWith('local:') ? Number(phoneMode.slice(6)) : undefined,
+const phoneRun = phoneMode ? await connectPhone({ url, size, where: () => blocksPlayed.at(-1) ?? '', local: phoneMode.startsWith('local:'), cdpPort: phoneMode.startsWith('local:') ? Number(phoneMode.slice(6)) : undefined,
   onHidden: () => {
     phoneHidden = `our tab went hidden at ${blocksPlayed.at(-1) ?? 'the start'}, ${((Date.now() - t00) / 1000).toFixed(0)} s`; /* clock: log-time */
     console.log(`phone: ${phoneHidden}`);

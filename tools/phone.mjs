@@ -369,7 +369,7 @@ export function portProblems(port, cdpPort, forwards, reverses) {
   return out;
 }
 
-export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local = false, log = console.log, onHidden = () => {}, onSize = () => {}, override = true }) {
+export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local = false, log = console.log, onHidden = () => {}, onSize = () => {}, override = true, where = () => '' }) {
   const { chromium } = await import('playwright-core');
   const origin = new URL(url).origin, port = new URL(url).port;
   /** The window of a document of ours past its head, [width, height]; null on any other (about:blank, still loading). */
@@ -396,6 +396,7 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
   ctx.addInitScript = (script, arg) => addCtx(guardedInit(script, arg, origin));
   let cleared = false;
   const mine = new Map();     // our page -> its DevTools session
+  let sent = 0;               // the window overrides sent, numbered in the journal
   const prepare = async (page) => {
 
     const addPage = page.addInitScript.bind(page);
@@ -422,11 +423,15 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
     const fitOnce = async () => {
       const v = await read();
       if (!v || right(v)) return;
+      const n = ++sent;
       await cdp.send('Emulation.setDeviceMetricsOverride', {
         width: want.width, height: want.height, deviceScaleFactor: dpr, mobile: true,
         screenOrientation: want.width > want.height ? { type: 'landscapePrimary', angle: 90 } : { type: 'portraitPrimary', angle: 0 },
       }).catch(() => {});
-      for (let i = 0; i < 20 && !right(await read()); i++) await new Promise((ok) => setTimeout(ok, 100));
+      let after = await read();
+      for (let i = 0; i < 20 && !right(after); i++) { await new Promise((ok) => setTimeout(ok, 100)); after = await read(); }
+      // every send in the journal, with the window before and after it: a window that will not take is read, not guessed
+      log(`phone: window: sent #${n} at ${where() || 'the start'}, before ${v.join('x')}, after ${after ? after.join('x') : 'not a document of ours'}`);
     };
     const fit = () => (fitting = fitting.then(fitOnce, fitOnce));
     if (override && local) page.on('framenavigated', (f) => { if (f === page.mainFrame()) cdp.send('Emulation.clearDeviceMetricsOverride').catch(() => {}); });
