@@ -4959,7 +4959,13 @@ try {
         await closed();
         const line = await g(() => document.querySelector('#shelfSay').textContent);
         await tap('#bookClose');
-        await until(() => document.getElementById('book').classList.contains('hidden') && !__game.busy, null, 'the book did not close');
+        // the book closed is a stop point: a scene of an achievement the piece's save holds in its queue (first_task,
+        // try_again) comes here when no block before has shown it (the piece fairy-ep begins with this one)
+        for (let left = 8; ; left -= 2) {
+          await fanfareUp('the drawing of the fairies: the book closed');
+          if (await gameUntil(() => document.getElementById('book').classList.contains('hidden') && !__game.busy, null, 2)) break;
+          if (left <= 2) await until(() => document.getElementById('book').classList.contains('hidden') && !__game.busy, null, 'the book did not close', 1);
+        }
         told.push(`the book's tile opened it again: "${line}"`);
         console.log(`the drawing of the fairies: ${told.join('; ')}`);
       }

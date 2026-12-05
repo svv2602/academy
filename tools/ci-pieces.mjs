@@ -219,6 +219,8 @@ export function verdict({ plan = '', build = '', walk = '', worlds = '' } = {}, 
 // the worlds are a job of their own (36 + 9 = 45): played in two passes they outgrew the job of sky-grey, and no job may
 // be longer than the longest walkthrough. The same day they became two (36 + 10 = 46): the Sweet Land's passes, and the
 // other worlds' - one part of all came to the 30 min of a job of pages.yml on the slowest runner (SLOWEST_RUNNER).
+// Since 2026-12-05 the episodes of the fairies are a piece of their own (logic, fairy-ep): 40 walkthroughs (40 + 10 = 50),
+// the ten shortest wait and still end before the longest job.
 /** How many jobs the account runs at once (seen 2026-12-01); the walkthroughs and the jobs of the probe world fit them. */
 export const RUNNERS = 40;
 /** Where the minutes below come from. */
@@ -229,12 +231,17 @@ export const WALK_MINUTES = {
   'desktop collect': 17.1, 'desktop tasks2': 16.8, 'desktop-tall shop': 16.4, 'desktop finale': 15.7, 'desktop-tall collect': 15.6,
   'mobile shop': 14.9, 'mobile finale': 13.9, 'desktop-tall world1': 13.4, 'desktop world1': 12.0,
   'mobile-portrait finale': 12.0, 'mobile world1': 11.9, 'mobile tasks2': 11.9, 'mobile world2': 11.3, 'mobile collect': 11.2,
-  'desktop-tall logic': 11.1, 'mobile-portrait world2': 10.3, 'desktop logic': 10.3, 'mobile-portrait world1': 10.3,
-  'mobile-portrait shop': 9.1, 'mobile-portrait tasks2': 9.1, 'mobile logic': 9.0, 'mobile-portrait collect': 9.0, 'mobile-portrait logic': 8.8,
+  'mobile-portrait world2': 10.3, 'mobile-portrait world1': 10.3,
+  'mobile-portrait shop': 9.1, 'mobile-portrait tasks2': 9.1, 'mobile-portrait collect': 9.0,
   // the piece pip split in two (2026-12-03): the minutes of its first green run, CI 47169440969 (desktop-tall on a slow
   // runner: 987 s and 1053 s of 1800, 55 % and 58 %)
   'desktop-tall pip2': 18.0, 'desktop-tall pip': 17.0, 'mobile pip': 11.0, 'mobile pip2': 11.0, 'desktop pip': 10.9,
   'desktop pip2': 10.6, 'mobile-portrait pip2': 9.3, 'mobile-portrait pip': 7.8,
+  // the piece logic split in two (logic, fairy-ep; 2026-12-05), not measured yet: the mean of each size's last five runs
+  // of logic in ci.yml (2026-12-04/05: 796-1173 s) shared by the times of its blocks, the wand's ~55 s and a start of
+  // ~35 s to the new piece, the setup's 3 minutes besides
+  'desktop-tall logic': 14.4, 'desktop logic': 14.3, 'mobile logic': 12.7, 'mobile-portrait logic': 11.8,
+  'desktop-tall fairy-ep': 12.6, 'desktop fairy-ep': 11.8, 'mobile fairy-ep': 9.5, 'mobile-portrait fairy-ep': 9.0,
 };
 /**
  * How many times as long as on a fast runner a job takes on the slowest one seen (2026-12-03, CLAUDE.md: up to ×1.65):

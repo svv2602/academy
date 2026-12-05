@@ -6,7 +6,7 @@
 // The world is cut into pieces that together are the whole walkthrough (PIECES): the first two friends, the next two
 // (the mushroom king and the queen: the deer's chain goes with its star search), the deer and the finale, the shop,
 // the tasks of the shop's world (the helpers, the differences, the puzzle, the trades), the collections, Pip, the logic
-// tasks of the pack.
+// tasks of the pack, the episodes of the fairies behind the waterfall.
 // Every check of the whole walkthrough is in one of them. "tasks" is not a piece: it plays every friend from no save
 // (every kind of task once: closed with its cross, the picture, the question, the deliberate mistake, the hint).
 //
@@ -151,6 +151,8 @@ const ACH_BASE = ['first_shard', 'first_task', 'try_again'];
 /** The skills of a save with the first world done (the pieces tasks2 and pip, pip2). */
 const PIP_TASKS = { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 };
 /** The hub visited: its tour seen, the forest's arch awake (its flags as the hub marks them, tools/worlds.mjs part hub). */
+/** The fox's chain done, as in world2's save: the save of the pieces logic and fairy-ep. */
+const foxDone = () => played({ done: ['unicorn', 'fox'], stars: 8, tasks: { count: 1, add: 1, compare: 1, series: 1, pattern: 1, classify: 1 } });
 const withHub = (s) => { s.worlds.hub = { quests: {}, final: false, starsTaken: [], flags: { toured: true, woke1: true }, pos: null }; return s; };
 /** The whole world from no save (no group): every piece's. */
 export const ACH_WHOLE = [...ACH_BASE, 'secret_chest', 'three_secrets', 'all_skills', 'first_artifact'];
@@ -221,13 +223,18 @@ export const GROUPS = {
   // The logic tasks of the pack (LEARN-33), a piece of their own: twenty stages of six kinds, eleven of them with three
   // mistakes each. The fox's chain done (world2's save): its game played again gives the kinds of the patterns.
   // the shelf's page of what changed in the worlds (PLAY-54) sets its own save: here, a piece with room (TRY_LIMITS, tools/ci-pieces.mjs)
-  logic: { save: () => played({ done: ['unicorn', 'fox'], stars: 8, tasks: { count: 1, add: 1, compare: 1, series: 1, pattern: 1, classify: 1 } }), friends: [], blocks: ['bed-kept', 'logic', 'changes', 'drawing', 'fox-cache', 'niche', 'firefly'] },
+  logic: { save: () => foxDone(), friends: [], blocks: ['bed-kept', 'logic', 'changes'] },
+  // The episodes of the fairies behind the waterfall (PLAY-50, PLAY-55-57: the drawing, the fox's hiding place, the niche,
+  // the wand of the fireflies), a piece of their own from the save of logic: with them logic came to 1424 s of its 1800
+  // on desktop-tall and 1440 on desktop (2026-12-05, past the 60 % of TRY_LIMITS), 612 s of it theirs. Each block sets up
+  // what it needs itself and keeps its marks; none reads a block of logic.
+  'fairy-ep': { save: () => foxDone(), friends: [], blocks: ['drawing', 'fox-cache', 'niche', 'firefly'] },
   // every friend from no save, nothing else: every kind of task once (not a piece of the world: the pieces have it all)
   tasks: { save: null, friends: FRIENDS, blocks: [] },
 };
 
 /** The groups that together play the whole world: CI plays each of them in each size. */
-export const PIECES = ['world1', 'world2', 'finale', 'shop', 'tasks2', 'collect', 'pip', 'pip2', 'logic'];
+export const PIECES = ['world1', 'world2', 'finale', 'shop', 'tasks2', 'collect', 'pip', 'pip2', 'logic', 'fairy-ep'];
 
 /**
  * The blocks the whole walkthrough (no group: the nightly run and "try all") leaves to the pieces (2026-11-22: the

@@ -167,8 +167,8 @@ jobs:
   # here (dist-probe/, so the sources and the packages are needed) and the world is played in it. The 16 parts of
   # tools/worlds.mjs are played in 10 jobs (tools/ci-pieces.mjs WORLDS_JOBS; the episodes alone since 2026-12-04, their
   # passes outgrew a job beside sky-grey; the same day the Sweet Land's apart from the other worlds', sweet-episodes and
-  # episodes, a part of all of them at the 30 min of pages.yml): with the 36 walkthroughs that is 46, more than the 40 the account runs at
-  # once - the shortest wait and end before the longest. A job plays its parts one after another, each alone
+  # episodes, a part of all of them at the 30 min of pages.yml): with the 40 walkthroughs that is 50, more than the 40 the account runs at
+  # once - the shortest wait and end within 2 min of the longest (tools/ci-pieces.test.mjs). A job plays its parts one after another, each alone
   # in a process of its own, each with its own line and result; "check" counts them (the step "Parts of the probe world").
   worlds:
     name: worlds (probe world, ${{ matrix.parts }})
