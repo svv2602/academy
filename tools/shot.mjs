@@ -1068,6 +1068,20 @@ try {
         if (a.contains(b) || b.contains(a)) continue;
         if (cross(boxes.get(a), boxes.get(b))) out.push(`${label(a)} overlaps ${label(b)}: ${at(boxes.get(a))} and ${at(boxes.get(b))}`);
       }
+      // 3b. the task panel (2026-12-05): its buttons on the edge - "close" and the help - stand over its stage, never in
+      //     it, and the things a task draws in the stage (.it, moved by a scatter or a tilt) lie under the stage's top. Then
+      //     nothing a task draws lies under them, however many things it has and wherever its row ends: placed by its top,
+      //     "close" lay 28 px into the stage, and the ninth thing of a count lay under it on the S22's 832x384.
+      const stage = document.getElementById('taskStage');
+      if (stage && shown(stage)) {
+        const st = stage.getBoundingClientRect().top;
+        for (const e of document.querySelectorAll('#taskClose, #task .t-helps')) {
+          if (shown(e) && box(e).b > st + 1) out.push(`${label(e)} reaches into the stage of the task: its bottom at ${px(box(e).b)}, the stage's top at ${px(st)}`);
+        }
+        for (const e of stage.querySelectorAll('.it')) {
+          if (shown(e) && box(e).t < st - 1) out.push(`${label(e)} is drawn over the top of the stage of the task: ${at(box(e))}, the stage's top at ${px(st)}`);
+        }
+      }
       // 4. the speech bubble lies over the game on purpose, but it may not cover a button of the screen
       const bubble = panels.find((p) => p.id === 'bubble');
       if (bubble) for (const e of els) {
@@ -1077,8 +1091,9 @@ try {
       //    the book's card next to the book's own bubble). Not the fanfare's: its layer dims the whole screen and holds its
       //    card over everything on purpose - what lies under it is seen as behind it, not as cut off.
       //    The cards over the game that the panels above leave out (the cauldron, the easel, the trades, the break, the
-      //    living picture) are looked at for this rule only.
-      const covers = [...panels, ...[...document.querySelectorAll('#cauldron .cd-card, #easel .es-card, #trade .tr-card, #breakCard .card, #pictureAlive > *, #drawingView > *')].filter(shown)];
+      //    living picture) are looked at for this rule only. So are the task panel's buttons over its edge ("close", the
+      //    help): they stand out of the card, over the game, where the cat's line is (2026-12-05).
+      const covers = [...panels, ...[...document.querySelectorAll('#cauldron .cd-card, #easel .es-card, #trade .tr-card, #breakCard .card, #pictureAlive > *, #drawingView > *, #taskClose, #task .t-helps')].filter(shown)];
       if (bubble) for (const p of covers) {
         if (p === bubble || p.contains(bubble) || bubble.contains(p) || top(p).id === 'fanfare') continue;
         if (above(top(p), top(bubble)) && cross(box(p), box(bubble))) out.push(`#bubble is under ${label(p)}: ${at(box(bubble))} and ${at(box(p))}`);
