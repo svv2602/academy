@@ -576,6 +576,12 @@ button.it { min-width: 44px; min-height: 44px; }
   align-items: center; justify-content: center; padding: 2px; overflow: hidden; }
 .ach .ic { font-size: 24px; line-height: 1.1; } .ach .cap { font-size: 10px; font-weight: 800; color: #8a6bb0; line-height: 1.1; overflow-wrap: anywhere; }
 .ach.got { background: #fff7d6; box-shadow: 0 0 0 2px #ffd95e; } .ach.sel { outline: 3px solid #a56bff; }
+/* a phone on its side (390 px high): the fifteenth achievement (WORLD-06) takes the grid to a third row of 7 - its tiles
+   lower there, so that the line under them stays over the buttons of the book */
+@media (max-height: 430px) and (min-aspect-ratio: 5/4) {
+  .ach { min-height: 50px; padding: 1px 2px; }
+  .ach .ic { font-size: 22px; line-height: 1.05; }
+}
 #book .sheet-row { gap: 8px; align-items: center; flex-wrap: nowrap; }
 #book .big.small { margin-top: 0; padding: 6px 20px; font-size: 20px; }
 #book .link { margin: 0; padding: 0 6px; }
