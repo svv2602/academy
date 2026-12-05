@@ -38,8 +38,6 @@ export async function treeFinal(browser, url, shots, { slow = false } = {}) {
     if (refuse) await ctx.route((u) => refuse.test(u.pathname), (r) => r.abort());
     const page = await ctx.newPage();
     page.on('pageerror', (e) => problems.push(`${name}: pageerror: ${e.message}`));
-    const log = [];
-    page.on('console', (m) => { log.push(`${m.type()}: ${m.text().slice(0, 300)}`); if (log.length > 60) log.shift(); });
     page.on('console', (m) => {
       if (m.type() !== 'error' && m.type() !== 'warning') return;
       const where = m.location()?.url ?? '';
@@ -79,7 +77,7 @@ export async function treeFinal(browser, url, shots, { slow = false } = {}) {
       await page.click('#play');
       await settle(world, slow);
     };
-    return { ctx, page, g, until, settle, act, start, log };
+    return { ctx, page, g, until, settle, act, start };
   };
 
   /** The chapter from its start to the free play, checked; returns what was seen. */
@@ -148,19 +146,7 @@ export async function treeFinal(browser, url, shots, { slow = false } = {}) {
       for (let tries = 0; ; tries++) {
         await p.act(TREE_ARCH.x, TREE_ARCH.z, 'at the arch to the Great Tree');
         const went = await p.page.waitForFunction(() => __game.world === 'hub' || __game.transitioning, null, { timeout: T(15000), polling: 200 }).then(() => true, () => false); /* clock: helper */
-        if (went) {
-          // where the way went: the world, the change, the ring of loading, every half second until it is over
-          const trace = [];
-          for (let i = 0; i < 240; i++) {
-            const s = await p.g(() => `${__game.world}${__game.transitioning ? '~' : ''}${__game.busy ? '!' : ''} ${__game.final?.state?.()?.phase ?? '-'} ${Math.round(__game.hero.root.position.x)},${Math.round(__game.hero.root.position.z)}`);
-            if (trace[trace.length - 1] !== s) trace.push(s);
-            if (/^hub!? /.test(s)) break;
-            await p.page.waitForTimeout(500); /* clock: trace */
-          }
-          told.push(`the way to the Tree: ${trace.join(' > ')}`);
-          if (!/^hub!? /.test(trace[trace.length - 1])) problems.push(`${name}: the way to the Tree went ${trace.join(' > ')}; the console: ${p.log.join(' | ')}`);
-          break;
-        }
+        if (went) break;
         if (tries >= 2) throw new Error(`${name}: the arch to the Great Tree took her nowhere: its button "${await p.g(() => document.querySelector('#btnAct').textContent)}"`);
       }
       await p.settle('hub', slow);
