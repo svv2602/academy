@@ -116,10 +116,10 @@ describe('tools/ci-pieces.mjs: the narrowed plan', () => {
 
   it('inside one block: the pieces that hold it, in every size; the probe world only for a block that may run with it', () => {
     const trade = pick(['tools/shot.mjs'], undefined, { names: ['trade'], world: false, why: 'only inside the blocks trade of tools/shot.mjs' });
-    expect(piecesOf('trade')).toEqual(['tasks2']);
-    expect(ids(trade)).toEqual(every(['tasks2']));
+    expect(piecesOf('trade')).toEqual(['tasks3']);
+    expect(ids(trade)).toEqual(every(['tasks3']));
     expect(trade).toMatchObject({ worlds: false, all: false });
-    expect(trade.reason).toContain('the pieces tasks2 in every size');
+    expect(trade.reason).toContain('the pieces tasks3 in every size');
     const ach = pick(['tools/shot.mjs'], undefined, { names: ['achievements'], world: false, why: '' });
     expect(ids(ach)).toEqual(every(piecesOf('achievements')));
     expect(ids(ach)).toHaveLength(SIZES.length * piecesOf('achievements').length);
@@ -137,7 +137,7 @@ describe('tools/ci-pieces.mjs: the narrowed plan', () => {
     expect(pick(['tools/shot.mjs', 'tools/e2e.mjs'], undefined, { names: ['trade'], world: false, why: '' })).toMatchObject({ all: true });
   });
 
-  it('with a real git: a line changed inside the block "trade" plays tasks2; a line outside every block plays everything', () => {
+  it('with a real git: a line changed inside the block "trade" plays tasks3; a line outside every block plays everything', () => {
     const dir = mkdtempSync(join(tmpdir(), 'shot-blocks-'));
     const git = (args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     try {
@@ -153,7 +153,7 @@ describe('tools/ci-pieces.mjs: the narrowed plan', () => {
       git(['commit', '-qam', 'inside']);
       const inside = scenarioOf(base, git);
       expect(inside).toMatchObject({ names: ['trade'], world: false });
-      expect(ids(pick([SCENARIO_FILE], undefined, inside))).toEqual(every(['tasks2']));
+      expect(ids(pick([SCENARIO_FILE], undefined, inside))).toEqual(every(['tasks3']));
       writeFileSync(join(dir, SCENARIO_FILE), `// a line outside\n${lines.join('\n')}`);
       git(['commit', '-qam', 'outside']);
       expect(scenarioOf(base, git).names).toBeNull();

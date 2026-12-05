@@ -261,7 +261,7 @@ describe('tools/local-plan.mjs: styles and markup in every size, and what to pla
   it('the three red gates of 2026-12-01: each gets one command that would have caught it before the claim', () => {
     // «Підкажи» on a phone held upright: the panel of a task and the shared style
     const help = localPlan(['src/game/taskviews/panel.ts', 'src/style.css']);
-    expect(help.advice.command).toBe('npm run e2e -- --only tasks2 --all-sizes');
+    expect(help.advice.command).toBe('npm run e2e -- --only tasks2,tasks3 --all-sizes');
     // the pack of the logic tasks in the cache of the worlds
     const pack = localPlan(['tools/world-files.mjs', 'vite.config.ts', 'src/game/pack-load.ts']);
     expect(pack.advice.command).toBe('npm run e2e -- --worlds walk,cache');

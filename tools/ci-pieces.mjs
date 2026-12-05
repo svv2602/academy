@@ -220,19 +220,20 @@ export function verdict({ plan = '', build = '', walk = '', worlds = '' } = {}, 
 // be longer than the longest walkthrough. The same day they became two (36 + 10 = 46): the Sweet Land's passes, and the
 // other worlds' - one part of all came to the 30 min of a job of pages.yml on the slowest runner (SLOWEST_RUNNER).
 // Since 2026-12-05 the episodes of the fairies are a piece of their own (logic, fairy-ep): 40 walkthroughs (40 + 10 = 50),
-// the ten shortest wait and still end before the longest job.
+// the ten shortest wait and still end before the longest job. The same day tasks2 became two (tasks2, tasks3): 44
+// walkthroughs (44 + 10 = 54), the fourteen shortest wait.
 /** How many jobs the account runs at once (seen 2026-12-01); the walkthroughs and the jobs of the probe world fit them. */
 export const RUNNERS = 40;
 /** Where the minutes below come from. */
 export const MEASURED = '2026-12-01, the green runs 46730165170, 46739657326, 46740917047 and 46765193304 of ci.yml: the mean minutes of a job, its setup with it';
 /** The minutes of a walkthrough job ("<size> <group>"); a piece not here is put first (unknown is taken as long). */
 export const WALK_MINUTES = {
-  'desktop shop': 20.2, 'desktop-tall world2': 18.4, 'desktop-tall finale': 17.7, 'desktop world2': 17.5, 'desktop-tall tasks2': 17.3,
-  'desktop collect': 17.1, 'desktop tasks2': 16.8, 'desktop-tall shop': 16.4, 'desktop finale': 15.7, 'desktop-tall collect': 15.6,
+  'desktop shop': 20.2, 'desktop-tall world2': 18.4, 'desktop-tall finale': 17.7, 'desktop world2': 17.5,
+  'desktop collect': 17.1, 'desktop-tall shop': 16.4, 'desktop finale': 15.7, 'desktop-tall collect': 15.6,
   'mobile shop': 14.9, 'mobile finale': 13.9, 'desktop-tall world1': 13.4, 'desktop world1': 12.0,
-  'mobile-portrait finale': 12.0, 'mobile world1': 11.9, 'mobile tasks2': 11.9, 'mobile world2': 11.3, 'mobile collect': 11.2,
+  'mobile-portrait finale': 12.0, 'mobile world1': 11.9, 'mobile world2': 11.3, 'mobile collect': 11.2,
   'mobile-portrait world2': 10.3, 'mobile-portrait world1': 10.3,
-  'mobile-portrait shop': 9.1, 'mobile-portrait tasks2': 9.1, 'mobile-portrait collect': 9.0,
+  'mobile-portrait shop': 9.1, 'mobile-portrait collect': 9.0,
   // the piece pip split in two (2026-12-03): the minutes of its first green run, CI 47169440969 (desktop-tall on a slow
   // runner: 987 s and 1053 s of 1800, 55 % and 58 %)
   'desktop-tall pip2': 18.0, 'desktop-tall pip': 17.0, 'mobile pip': 11.0, 'mobile pip2': 11.0, 'desktop pip': 10.9,
@@ -242,6 +243,11 @@ export const WALK_MINUTES = {
   // ~35 s to the new piece, the setup's 3 minutes besides
   'desktop-tall logic': 14.4, 'desktop logic': 14.3, 'mobile logic': 12.7, 'mobile-portrait logic': 11.8,
   'desktop-tall fairy-ep': 12.6, 'desktop fairy-ep': 11.8, 'mobile fairy-ep': 9.5, 'mobile-portrait fairy-ep': 9.0,
+  // the piece tasks2 split in two (tasks2, tasks3; 2026-12-05), not measured yet: the mean of each size's last five runs
+  // of tasks2 in ci.yml (CI 47391788626-47473237118: 541-1535 s) shared by the times of its blocks, its start (15-56 s)
+  // to each, the setup's 3 minutes besides
+  'desktop-tall tasks3': 15.3, 'desktop tasks3': 14.7, 'desktop-tall tasks2': 14.1, 'desktop tasks2': 13.5,
+  'mobile tasks3': 12.0, 'mobile-portrait tasks3': 10.2, 'mobile tasks2': 9.1, 'mobile-portrait tasks2': 7.2,
 };
 /**
  * How many times as long as on a fast runner a job takes on the slowest one seen (2026-12-03, CLAUDE.md: up to ×1.65):
@@ -388,7 +394,8 @@ export const TRY_ALL_MAX = 3;
  *   times a fast one with the same commit (2026-12-03: desktop-tall pip 448 s in CI 47130838034, 743 s in 47106437572
  *   and 740 s twice in 47156480085, 6-7 fps against 4 with the same triangles and calls, every block of the piece slower
  *   alike); the longest of five runs is almost surely a slow one, so it is not multiplied again. The pieces past 1080 s
- *   on 2026-12-03 (the longest of their last five runs in CI 46874937949-47156480085): desktop tasks2 1532 s, desktop
+ *   on 2026-12-03 (the longest of their last five runs in CI 46874937949-47156480085; tasks2 split in two 2026-12-05, at
+ *   1535 s): desktop tasks2 1532 s, desktop
  *   shop 1395, desktop-tall shop 1385, desktop-tall finale 1380, desktop finale 1335, desktop-tall tasks2 1255, desktop
  *   world2 1242, desktop-tall world2 1195, desktop-tall collect 1102, mobile tasks2 1100 - each is split when it grows
  *   next, and at once when it comes to 85 % of the limit (the warning of tools/run-limit.mjs) twice in a row;

@@ -5,8 +5,9 @@
 //
 // The world is cut into pieces that together are the whole walkthrough (PIECES): the first two friends, the next two
 // (the mushroom king and the queen: the deer's chain goes with its star search), the deer and the finale, the shop,
-// the tasks of the shop's world (the helpers, the differences, the puzzle, the trades), the collections, Pip, the logic
-// tasks of the pack, the episodes of the fairies behind the waterfall.
+// the tasks of the shop's world in two (the helpers, the differences and the puzzle; the steps of the number tasks, the
+// English tasks and the trades), the collections, Pip, the logic tasks of the pack, the episodes of the fairies behind
+// the waterfall.
 // Every check of the whole walkthrough is in one of them. "tasks" is not a piece: it plays every friend from no save
 // (every kind of task once: closed with its cross, the picture, the question, the deliberate mistake, the hint).
 //
@@ -194,12 +195,20 @@ export const GROUPS = {
     save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
     friends: [], blocks: ['doze', 'heroine', 'book', 'shop', 'potions', 'finds-shop', 'deal', 'pet-gear', 'shop-sign', 'achievements', 'break', 'welcome', 'leave', 'looks'], ach: [...ACH_BASE, 'first_artifact'],
   },
-  // the helpers of a task, the differences, the puzzle and the trades of the characters: a piece of their own from the
-  // shop's save (2026-11-21: with them the shop's piece on desktop was killed at its 1350 s - the puzzle alone took 560 s
-  // there). Each of them sets up what it needs itself (its stars, its day, its lever): none needs the shop's blocks.
+  // the helpers of a task, the differences and the puzzle: a piece of their own from the shop's save (2026-11-21: with
+  // them the shop's piece on desktop was killed at its 1350 s - the puzzle alone took 560 s there). Each of them sets up
+  // what it needs itself (its stars, its day, its lever): none needs the shop's blocks.
   tasks2: {
     save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
-    friends: [], blocks: ['helpers', 'diff', 'puzzle', 'cpa', 'en-tasks', 'trade', 'trade-rare'], ach: [...ACH_BASE, 'first_artifact'],
+    friends: [], blocks: ['helpers', 'diff', 'puzzle'], ach: [...ACH_BASE, 'first_artifact'],
+  },
+  // the steps of the number tasks, the English tasks and the trades of the characters: the second half of tasks2, from
+  // the same save (2026-12-05: tasks2 came to 1535 s of its 1800 on desktop, 85 %, and 1470 on desktop-tall - the English
+  // tasks two and a half times as long since the kinds of Season 2, step 3; this half took 640-770 s of it). Each block
+  // sets up what it needs itself and puts it back (trade-rare: the stash as it was); none reads a block of tasks2.
+  tasks3: {
+    save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
+    friends: [], blocks: ['cpa', 'en-tasks', 'trade', 'trade-rare'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // Pip (Season 2, step 2, part G): the first world finished, Pip not met yet, English on - the shop's save. The block
   // goes to the hub (his meeting), back to the fairies (his request, note 2), to the forest (his place by the arch),
@@ -234,7 +243,7 @@ export const GROUPS = {
 };
 
 /** The groups that together play the whole world: CI plays each of them in each size. */
-export const PIECES = ['world1', 'world2', 'finale', 'shop', 'tasks2', 'collect', 'pip', 'pip2', 'logic', 'fairy-ep'];
+export const PIECES = ['world1', 'world2', 'finale', 'shop', 'tasks2', 'tasks3', 'collect', 'pip', 'pip2', 'logic', 'fairy-ep'];
 
 /**
  * The blocks the whole walkthrough (no group: the nightly run and "try all") leaves to the pieces (2026-11-22: the

@@ -163,7 +163,8 @@
     свой модуль `src/game/tasks/strings-cpa.ts`.
 - **Приёмка:** юнит `src/game/taskviews/cpa.test.ts` — ступени миров, понижение, хаб, рычаг; каждый вид на каждой
   ступени; подсказка открывает; час без ответа на любой ступени без ошибки (мутации). Автопрохождение: блок `cpa`
-  (`tools/shot.mjs`, кусок `tasks2`) — каждый вид на каждой ступени через `__game.cpa.hold`, кадры `cpa-<вид>-<ступень>`.
+  (`tools/shot.mjs`, кусок `tasks3`, до 2026-12-05 — `tasks2`) — каждый вид на каждой ступени через `__game.cpa.hold`,
+  кадры `cpa-<вид>-<ступень>`.
 - **Пишет:** `src/game/tasks/cpa.ts`, `src/game/taskviews/{cpa,sub,add,count,compare,neighbors,missing}.ts`.
   `src/game/taskviews/panel.ts` не меняется. **Зависит от:** LEARN-10, LEARN-15.
 

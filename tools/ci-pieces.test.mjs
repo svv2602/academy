@@ -36,11 +36,11 @@ const FAIRY_ONLY = { walk: ALL_WALKS, worlds: false, all: false };
 const PROBE_ONLY = { walk: [], worlds: true, all: false };
 
 describe('tools/world-pieces.mjs: what CI plays for each world', () => {
-  it('the first world is the forty walkthroughs - four sizes, ten pieces - and not the job "worlds"', () => {
+  it('the first world is the forty-four walkthroughs - four sizes, eleven pieces - and not the job "worlds"', () => {
     // the table lists them size by size; the plan gives them the longest first
     expect(WORLDS.fairy.walk).toEqual(SIZES.flatMap((size) => PIECES.map((group) => ({ size, group }))));
     expect(pick(['src/worlds/fairy/index.ts']).walk).toEqual(ALL_WALKS);
-    expect(new Set(ids(WORLDS.fairy)).size).toBe(40);
+    expect(new Set(ids(WORLDS.fairy)).size).toBe(44);
     expect(WORLDS.fairy.worlds).toBe(false);
     expect(WORLDS.fairy.files).toEqual(['src/worlds/fairy/']);
   });
@@ -66,7 +66,7 @@ describe('tools/world-pieces.mjs: what CI plays for each world', () => {
 });
 
 describe('tools/ci-pieces.mjs pick: the changed files choose the jobs (R30)', () => {
-  it('a file of the first world plays the pieces of that world only: forty walkthroughs, no probe world', () => {
+  it('a file of the first world plays the pieces of that world only: forty-four walkthroughs, no probe world', () => {
     const plan = pick(['src/worlds/fairy/index.ts']);
     expect(plan).toMatchObject(FAIRY_ONLY);
     expect(plan.play).toEqual(['fairy']);
@@ -294,7 +294,7 @@ describe('tools/ci-pieces.mjs changedFiles: what a run is compared with', () => 
 });
 
 describe('tools/ci-pieces.mjs outputs and report: what the job "plan" hands on', () => {
-  it('everything: the matrix of forty walkthroughs, the same list for --combine --jobs, both switches on', () => {
+  it('everything: the matrix of forty-four walkthroughs, the same list for --combine --jobs, both switches on', () => {
     const out = outputs(pick(['src/main.ts']));
     expect(out.walk).toBe('true');
     expect(out.worlds).toBe('true');
@@ -331,7 +331,7 @@ describe('tools/ci-pieces.mjs outputs and report: what the job "plan" hands on',
     expect(text).toContain('probe world (the job "worlds"): skipped by the plan');
     expect(text).toContain('changed files (2):\n  docs/a.md [document]\n  CLAUDE.md [document]');
     const probe = report(pick(['src/worlds/probe/index.ts', 'src/main.ts'])).join('\n');
-    expect(probe).toContain('walkthroughs: planned, 40 jobs (desktop shop, ');
+    expect(probe).toContain('walkthroughs: planned, 44 jobs (desktop shop, ');
     expect(probe).toContain('probe world (the job "worlds"): planned');
     expect(probe).toContain('  src/worlds/probe/index.ts [world probe]\n  src/main.ts [shared]');
   });
@@ -488,7 +488,7 @@ describe('tools/ci-pieces.mjs from the command line', () => {
     expect(Object.keys(out).sort()).toEqual(['jobs', 'matrix', 'report', 'walk', 'whole', 'worlds']);
     expect(out).toMatchObject({ walk: 'true', worlds: 'true', whole: 'true' });
     expect(JSON.parse(out.matrix)).toEqual({ include: ALL_WALKS });
-    expect(out.jobs.split(',')).toHaveLength(40);
+    expect(out.jobs.split(',')).toHaveLength(44);
     expect(out.report).toContain('the changed files are not known: the run was started by hand');
     expect(r.out).toContain(out.report);
   });
@@ -773,7 +773,7 @@ describe('.github/workflows/pages.yml: before a publication everything is played
     expect(walk).toContain('npm run e2e -- --skip-build --mode ${{ matrix.size }} --only ${{ matrix.group }}');
     expect(walk).toContain("          E2E_WORLDS: '0'\n");
     expect(walk).not.toContain('continue-on-error');
-    // the same forty jobs the plan of ci.yml gives for everything
+    // the same forty-four jobs the plan of ci.yml gives for everything
     const written = SIZES.flatMap((size) => PIECES.map((group) => `${size}:${group}`));
     expect([...written].sort()).toEqual(outputs(pick(null)).jobs.split(',').sort());
   });
@@ -839,7 +839,7 @@ describe('.github/workflows/pages.yml: before a publication everything is played
     // the limits are those of tools/ci-pieces.mjs: one number, held here so
     expect(key(session, 'timeout-minutes')).toBe(String(TRY_LIMITS.all.minutes));
     expect(session).toContain(`          E2E_RUN_TIMEOUT_MS: '${TRY_LIMITS.all.runMs}'\n`);
-    // it leaves no results for --combine: the forty pieces are what it combines
+    // it leaves no results for --combine: the forty-four pieces are what it combines
     expect(session).not.toContain('name: results-');
   });
 
@@ -944,7 +944,7 @@ function ask({ runs = [], jobs = {}, before = [] } = {}) {
 const THIS = { sha: A, runId: 100, before: B };
 
 describe('tools/ci-pieces.mjs rests: may a push to dev rest on a run of its commit', () => {
-  it('the jobs that play the game are the forty walkthroughs and every part of the probe world, under the names ci.yml gives them', () => {
+  it('the jobs that play the game are the forty-four walkthroughs and every part of the probe world, under the names ci.yml gives them', () => {
     expect(PLAYING_JOBS).toHaveLength(SIZES.length * PIECES.length + WORLDS_JOBS.length);
     expect(PLAYING_JOBS).toContain('walkthrough mobile world1');
     expect(PLAYING_JOBS).toContain('worlds (probe world, walk + travel + hub-grey)');
@@ -1104,7 +1104,7 @@ describe('tools/ci-pieces.mjs tryPlan: the name of a trial branch says what to t
     expect(tryPlan(`try/mobile/shop/x${TRY_MAX}/net/${C}`, C).matrix.include).toHaveLength(TRY_MAX);
     // the piece of the collections (PLAY-25), tried like any other; the list of the pieces in the error names it
     expect(tryPlan('try/mobile/collect/x2/net/1a2b3c4', C)).toMatchObject({ size: 'mobile', piece: 'collect', n: 2, offline: false, probe: false });
-    expect(tryPlan('try/mobile/collects/x2/net/1a2b3c4', C).error).toContain('pieces: world1, world2, finale, shop, tasks2, collect, pip');
+    expect(tryPlan('try/mobile/collects/x2/net/1a2b3c4', C).error).toContain('pieces: world1, world2, finale, shop, tasks2, tasks3, collect, pip');
   });
 
   it('a part of the probe world: the size is "probe", with the network only', () => {
@@ -1491,7 +1491,8 @@ describe('tools/ci-pieces.mjs: the jobs fit the runners, the longest start first
 
   // Since Pip's piece was split in two (2026-12-03) the jobs are more than the account runs at once: the walkthroughs
   // start the longest first, so the ones that wait are the shortest (four then; six with the two jobs of the episodes of
-  // 2026-12-04, 49 jobs; ten since the episodes of the fairies left the piece logic, 2026-12-05, 53 jobs).
+  // 2026-12-04, 49 jobs; ten since the episodes of the fairies left the piece logic, 2026-12-05, 53 jobs; fourteen since
+  // tasks2 became two the same day, 57 jobs).
   // What the rule guards: splitting a piece may not make a run longer by more than RUN_SLACK minutes - a waiting job
   // starts as the first running one ends and must end within the longest job plus that. The numbers of 2026-12-05: the
   // run's end 21.5 min against the longest job's 20.2; without fairy-ep, with the minutes of logic measured anew, 20.6 -
