@@ -372,6 +372,8 @@ export function portProblems(port, cdpPort, forwards, reverses) {
 export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local = false, log = console.log, onHidden = () => {}, onSize = () => {}, override = true }) {
   const { chromium } = await import('playwright-core');
   const origin = new URL(url).origin, port = new URL(url).port;
+  /** The window of a document of ours past its head, [width, height]; null on any other (about:blank, still loading). */
+  const SIZED = `(location.origin === ${JSON.stringify(origin)} && document.readyState !== 'loading' ? [innerWidth, innerHeight] : null)`;
   // `local`: a rehearsal with this machine's Chrome on `cdpPort` standing for the phone (no adb)
   const model = local ? 'this machine (a rehearsal)' : await adb(['shell', 'getprop', 'ro.product.model']);
   if (!local) {
@@ -409,9 +411,12 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
     let want = { width: size.width, height: size.height };
     // sent only while the window is not the one wanted: on the S22 the same override sent again over a window that already
     // had it took it off (the probe of the window, 2026-12-05: 832x384 after a reload, 784x297 once sent again)
+    // judged only on a document of ours that has its head read (its <meta viewport>): about:blank and a page still loading
+    // have Chrome's default width of a page without one (980 on the S22, 2026-12-05: the watch stopped a run at its first
+    // load, and the override sent again over them took it off)
     const fit = async () => {
-      const v = (await cdp.send('Runtime.evaluate', { expression: '[innerWidth, innerHeight]', returnByValue: true }).catch(() => null))?.result?.value;
-      if (v && v[0] === want.width && v[1] === want.height) return;
+      const v = (await cdp.send('Runtime.evaluate', { expression: SIZED, returnByValue: true }).catch(() => null))?.result?.value;
+      if (!v || (v[0] === want.width && v[1] === want.height)) return;
       await cdp.send('Emulation.setDeviceMetricsOverride', {
         width: want.width, height: want.height, deviceScaleFactor: dpr, mobile: true,
         screenOrientation: want.width > want.height ? { type: 'landscapePrimary', angle: 90 } : { type: 'portraitPrimary', angle: 0 },
@@ -466,13 +471,15 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
   const watch = setInterval(async () => {
     const tab = [...mine.values()].at(-1);
     if (!tab || told) return;
-    const v = (await tab.cdp.send('Runtime.evaluate', { expression: `[${REAL}, innerWidth, innerHeight]`, returnByValue: true }).catch(() => null))?.result?.value;
-    if (!v) return;
+    const r = (await tab.cdp.send('Runtime.evaluate', { expression: `[${REAL}, ${SIZED}]`, returnByValue: true }).catch(() => null))?.result?.value;
+    if (!r) return;
+    const v = [r[0], ...(r[1] ?? [])];
     hiddenFor = v[0] === 'hidden' ? hiddenFor + 1 : 0;
     if (hiddenFor >= 2) { told = true; onHidden(); return; }
     // the window not the installed game's: sent again at once; still wrong three reads on - the run stops, saying the size
     // (rather than layout lines of a window the game never has)
     const w = tab.want();
+    if (!r[1]) return;      // not a document of ours with its head read: no window to judge (see fit)
     wrongFor = v[1] === w.width && v[2] === w.height ? 0 : wrongFor + 1;
     if (wrongFor === 1 && override) tab.fit();
     if (!override) wrongFor = 0;
