@@ -250,9 +250,9 @@ export const WALK_MINUTES = {
   // tasks2 (2026-12-05): its trial x3 with the block worst on the runner (try 47520243200, 47520246663, 47520250812: the
   // jobs 542-750, 948-1270 and 924-943 s), the block's longest time taken off (247, 455, 338 s)
   'desktop-tall tasks2': 10.1, 'desktop tasks2': 13.6, 'mobile tasks2': 8.4,
-  // the piece worst (2026-12-05): the same trial - the block 166-247 s on mobile, 346-455 on desktop, 336-338 on
-  // desktop-tall, the start of the piece (before the blocks: 31-58 s) and the setup's 3 minutes besides
-  'desktop worst': 11.6, 'desktop-tall worst': 9.3, 'mobile worst': 7.7,
+  // the piece worst (2026-12-05): its trial x3 on the runner (try 47523831046, 47523835047, 47523838293; 0 problems), the
+  // longest job of each size - mobile 238-242 s, desktop 295-475, desktop-tall 397-496 (the walkthrough 211-472 s of 1800)
+  'desktop-tall worst': 8.3, 'desktop worst': 7.9, 'mobile worst': 4.0,
   // a phone held upright plays one piece (2026-12-05, «Один кусок»): the start screen, the introduction and the parents'
   // section - its trial x3 on the runner (try 47504813348): the walkthrough 130-152 s of 1800, the jobs 151-174 s
   'mobile-portrait portrait': 2.7,
