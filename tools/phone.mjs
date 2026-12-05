@@ -62,6 +62,7 @@ export class Gate {
     // browser level hold in them as on the connection itself
     this.browserSessions = new Set();
     this.toBrowser = new Set();     // ids of Target.attachToBrowserTarget awaiting their session
+    this.gone = new Set();          // sessions of ours that have ended (a detach asked after it is answered here)
   }
   own(target) { this.ours.add(target); }
   count(target) { this.sent.set(target, (this.sent.get(target) ?? 0) + 1); }
@@ -81,6 +82,10 @@ export class Gate {
       if (msg.method === 'Storage.clearDataForOrigin' && p.origin !== this.origin) return this.refuse(msg, `origin ${p.origin} is not ours`);
       if (msg.method === 'Storage.clearDataForStorageKey' && !String(p.storageKey ?? '').startsWith(this.origin)) return this.refuse(msg, 'storage key is not ours');
       this.count(target);
+      // the service worker is not attached under our tab: Playwright detaches it at once (it takes service workers from
+      // the browser's own auto-attach only, which the gate keeps from Chrome), and a worker so caught and left during its
+      // install was lost - its registration gone, the page never controlled (rehearsal 2026-12-05). Chrome runs it alone.
+      if (msg.method === 'Target.setAutoAttach') return this.pass({ ...msg, params: { ...p, filter: [{ type: 'service_worker', exclude: true }, { type: 'shared_worker', exclude: true }, {}] } });
       return this.pass(msg);
     }
     if (BROWSER_ANSWERED.includes(msg.method)) return this.ok(msg);
@@ -101,6 +106,7 @@ export class Gate {
         this.count(p.targetId);
         return this.pass(msg);
       case 'Target.detachFromTarget':
+        if (this.gone.has(p.sessionId)) return this.ok(msg);    // ours, ended already
         if (!this.sessions.has(p.sessionId) && !this.browserSessions.has(p.sessionId)) return this.refuse(msg, 'not a session of ours');
         return this.pass(msg);
       case 'Target.getTargets':
@@ -149,8 +155,15 @@ export class Gate {
     const p = msg.params ?? {};
     if (msg.sessionId && !this.browserSessions.has(msg.sessionId)) {
       if (!this.sessions.has(msg.sessionId)) { this.held++; return out; }
-      // a child of a tab of ours (a worker, a frame): its session is ours too
-      if (msg.method === 'Target.attachedToTarget') { this.sessions.set(p.sessionId, p.targetInfo.targetId); this.own(p.targetInfo.targetId); }
+      // a child of a tab of ours (a worker, a frame, the service worker of our origin): its session is ours too
+      if (msg.method === 'Target.attachedToTarget') {
+        this.sessions.set(p.sessionId, p.targetInfo.targetId);
+        this.own(p.targetInfo.targetId);
+        // Playwright lets a service worker run only when it comes from the browser's own auto-attach, which the gate keeps
+        // from Chrome: one that comes under our tab and waits would never start (the page never controlled) - let run
+        if (p.waitingForDebugger && p.targetInfo.type === 'service_worker') { out.toPhone.push(this.mine('Runtime.runIfWaitingForDebugger', {}, p.sessionId)); this.count(p.targetInfo.targetId); }
+      }
+      if (msg.method === 'Target.detachedFromTarget' && this.sessions.delete(p.sessionId)) this.gone.add(p.sessionId);
       out.toClient.push(msg);
       return out;
     }
@@ -176,8 +189,8 @@ export class Gate {
         }
         return out;
       case 'Target.detachedFromTarget':
-        if (this.sessions.has(p.sessionId)) { this.sessions.delete(p.sessionId); out.toClient.push(msg); }
-        else if (this.browserSessions.delete(p.sessionId)) out.toClient.push(msg);
+        if (this.sessions.has(p.sessionId)) { this.sessions.delete(p.sessionId); this.gone.add(p.sessionId); out.toClient.push(msg); }
+        else if (this.browserSessions.delete(p.sessionId)) { this.gone.add(p.sessionId); out.toClient.push(msg); }
         else this.held++;
         return out;
       case 'Target.targetCreated': case 'Target.targetInfoChanged':

@@ -83,7 +83,10 @@ describe('tools/phone.mjs: the gate', () => {
   it('in a session of ours: anything of the page, but nothing that clears or acts beyond one origin', () => {
     const g = withTab();
     expect(g.client({ id: 20, sessionId: 'S1', method: 'Runtime.evaluate', params: {} }).toPhone).toHaveLength(1);
-    expect(g.client({ id: 21, sessionId: 'S1', method: 'Target.setAutoAttach', params: { autoAttach: true, flatten: true } }).toPhone).toHaveLength(1);
+    const auto = g.client({ id: 21, sessionId: 'S1', method: 'Target.setAutoAttach', params: { autoAttach: true, flatten: true } }).toPhone;
+    expect(auto).toHaveLength(1);
+    // the service worker is left out of our tab's auto-attach: Chrome runs it alone (caught and left, its install was lost)
+    expect(auto[0].params.filter).toEqual([{ type: 'service_worker', exclude: true }, { type: 'shared_worker', exclude: true }, {}]);
     for (const method of DENIED_IN_SESSION) expect(g.client({ id: 22, sessionId: 'S1', method, params: {} }).toPhone, method).toEqual([]);
     expect(g.client({ id: 23, sessionId: 'S1', method: 'Storage.clearDataForOrigin', params: { origin: 'https://svv2602.github.io', storageTypes: 'all' } }).toPhone).toEqual([]);
     expect(g.client({ id: 24, sessionId: 'S1', method: 'Storage.clearDataForOrigin', params: { origin: ORIGIN, storageTypes: 'all' } }).toPhone).toHaveLength(1);
@@ -156,5 +159,15 @@ describe('tools/phone.mjs: the gate', () => {
     expect(g.client({ id: 46, sessionId: 'S9', method: 'Runtime.evaluate', params: {} }).toPhone).toHaveLength(1);
     const theirs = g.phone({ sessionId: 'B1', method: 'Target.attachedToTarget', params: { sessionId: 'S10', targetInfo: { targetId: 'GAME', type: 'page', url: INSTALLED } } });
     expect(theirs.toClient).toEqual([]);
+  });
+
+  it('the service worker of our origin under our tab is let run; a detach of a session of ours that has ended is answered', () => {
+    const g = withTab();
+    const sw = g.phone({ sessionId: 'S1', method: 'Target.attachedToTarget', params: { sessionId: 'SW1', targetInfo: { targetId: 'W9', type: 'service_worker', url: ORIGIN + '/sw.js' }, waitingForDebugger: true } });
+    expect(sw.toClient).toHaveLength(1);
+    expect(sw.toPhone).toEqual([expect.objectContaining({ method: 'Runtime.runIfWaitingForDebugger', sessionId: 'SW1' })]);
+    g.phone({ method: 'Target.detachedFromTarget', params: { sessionId: 'S1' } });
+    expect(g.client({ id: 50, method: 'Target.detachFromTarget', params: { sessionId: 'S1' } })).toEqual({ toPhone: [], toClient: [{ id: 50, result: {} }] });
+    expect(g.client({ id: 51, method: 'Target.detachFromTarget', params: { sessionId: 'S-GAME' } }).toClient[0].error).toBeTruthy();
   });
 });
