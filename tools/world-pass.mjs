@@ -179,6 +179,30 @@ export const SEEN_WHOLE = ['forest', 'sea', 'sweet', 'sky'];
 export function blockerProblems(list) {
   return (list ?? []).map((b) => `"${b.name}" stands between the camera and the task (${b.lines} of its lines to the things to tap)`);
 }
+/**
+ * The hub settled (a page function, for page.evaluate / waitForFunction): she is in the hub, free, and nothing of its entry
+ * is still to come - the arches that wake have woken, Pip is not met now nor waiting to be (his first meeting starts the
+ * frame she is free), his airship not on its way, the final chapter at the Tree not due or played. The first entry plays
+ * the tour, the arches waking and Pip's meeting one after another, the heroine free for ONE frame between them: a wait for
+ * the hub by `!busy` alone caught that frame on a slow runner, she was stood by the stump, and the arches and Pip took the
+ * bear's dance away (the gate of 43d2c19c, 2026-12-05). Every wait of the walkthroughs for the hub before an action is this
+ * one (tools/world-pass.test.mjs holds it).
+ */
+export function hubSettled() {
+  const G = window.__game, h = G?.world === 'hub' && !G.transitioning ? G.hub : null;
+  if (!h || G.busy) return false;
+  const w = h.wake(), p = h.pip?.(), f = G.final;
+  const woken = w.shelves.length === 0 || (w.t >= 1 && !w.on);
+  const pip = !p || (!p.meeting && !p.airship && (p.met || !p.shown));
+  const chapter = !f || !f.due() || f.state()?.phase === 'done';
+  return woken && pip && chapter;
+}
+/** What the hub is doing now, for the line of a wait for it that failed (`hubSettled`). */
+export function hubNow() {
+  const G = window.__game, h = G?.world === 'hub' ? G.hub : null;
+  return { world: G?.world ?? null, transitioning: !!G?.transitioning, busy: !!G?.busy, waking: h ? h.wake() : null, pip: h?.pip?.() ?? null, chapter: G?.final?.state?.()?.phase ?? null };
+}
+
 /** Seconds of game time: after a teleport the action button on the screen is the one of the new place. */
 export const SETTLES = 0.2;
 /** Seconds of game time in which the game answers an action (a press, a tap, standing at a place). */
@@ -895,7 +919,9 @@ export async function playWorld(h, o = {}) {
     if (st.mark !== ep.value) { errors.push(`episodes: ${mode} ${worldId}: ${where} after the reload: ${JSON.stringify(st)}, "${ep.value}" expected`); return; }
     console.log(`${where} after the reload: to the hub (${machineNow()})`);
     await travelTo('hub', where);
-    if (!(await comesClosingCards(() => window.__game.world === 'hub' && !window.__game.busy && !!window.__game.hub?.dance, null, 60, where))) fail(`${where}: the hub did not come: ${JSON.stringify(await g(SCREEN_NOW))}`);
+    // the hub settled, not a frame between the scenes of its entry (`hubSettled`): the tour, the arches, Pip's meeting
+    if (!(await comesClosingCards(hubSettled, null, 120, where))) fail(`${where}: the hub did not settle in 120 s of game time: ${JSON.stringify(await g(hubNow))}, ${JSON.stringify(await g(SCREEN_NOW))}`);
+    if (!(await g(() => !!window.__game.hub?.dance))) fail(`${where}: the hub has no dance of the bear: ${JSON.stringify(await g(hubNow))}`);
     console.log(`${where} after the reload: in the hub`);
     const d0 = await g(() => window.__game.hub.dance());
     if (!d0.on) fail(`${where}: at the Great Tree the bear does not dance: ${JSON.stringify(d0)}`);

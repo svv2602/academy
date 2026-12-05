@@ -3,7 +3,7 @@
 // page: a small game written here (a meadow with one item of every kind of the world template) that answers the very
 // functions the pass sends to the page. The real game is played by `npm run e2e` (the step "worlds", tools/worlds.mjs).
 // Plain .mjs on purpose: the project has no @types/node and tsconfig.json type-checks everything under src/.
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +14,7 @@ import {
   ALL_KINDS, HOWS, ITEM_KINDS, OPTIONAL_KINDS, MAY_DROP, ONE_OF_EACH, OPENS, PLAYS, STARTS, STEP_STARS, TRIES, WORLD_TASK_STEPS, bookProblems, closeProblems, descriptionProblems, heldBack, itemName, laterBy, laterLine, markOf,
   GREY_BUILD, MIN_TAP_PX, tapSizeProblems, blockerProblems, SEEN_WHOLE, marksProblems, nextItem, nextStep, openProblems, planFor, planLine, playWorld, readNeed, reloadProblems, reportProblems, restartProblems, solveProblems, stageProblems, startProblems,
   unmetWorldSteps, voiceProblems, travelProblems, TRAVEL_ROUNDS, worldStepOf, wrongProblems, halfProblems, recordedSkill, litProblems, bubbleOverTask, bubbleProblems, insideProblems, ON_THE_PLACE,
+  hubSettled, hubNow,
 } from './world-pass.mjs';
 import * as THREE from 'three';
 import { CLOCK_REASONS } from './clock-waits.mjs';
@@ -1295,5 +1296,56 @@ describe('a task in the world is seen whole (blockerProblems)', () => {
 describe('the magic the pass expects (WORLD-09)', () => {
   it('is the game\'s: a chain done adds PART_MAGIC of src/game/magic.ts', () => {
     expect(PART_MAGIC).toBe(GAME_PART_MAGIC);
+  });
+});
+
+describe('the hub settled before an action (hubSettled; the seam of 2026-12-05)', () => {
+  /** A page's __game in the hub: free, its arches woken, Pip met, no chapter - each test spoils one thing. */
+  const hub = (o = {}) => ({
+    world: 'hub', transitioning: false, busy: false,
+    hub: { wake: () => ({ shelves: [], t: 0, on: false, ...o.wake }), pip: () => (o.pip === null ? null : { met: true, meeting: false, shown: true, airship: false, ...o.pip }) },
+    final: o.final ?? null, ...o.game,
+  });
+  const settled = (game) => { globalThis.window = { __game: game }; try { return hubSettled(); } finally { delete globalThis.window; } };
+
+  it('free, with nothing of the entry to come: settled; in another world, changing world or busy: not', () => {
+    expect(settled(hub())).toBe(true);
+    expect(settled(hub({ pip: null }))).toBe(true);
+    expect(settled(hub({ game: { world: 'sweet' } }))).toBe(false);
+    expect(settled(hub({ game: { transitioning: true } }))).toBe(false);
+    expect(settled(hub({ game: { busy: true } }))).toBe(false);
+  });
+
+  it('the one free frame between the scenes of a first entry is not settled: an arch still to wake, Pip still to meet', () => {
+    // between the tour and the arches waking (15.6 s of the entry on 48896c3e and 43d2c19c alike)
+    expect(settled(hub({ wake: { shelves: [1, 3, 4], t: 0, on: false } }))).toBe(false);
+    expect(settled(hub({ wake: { shelves: [1, 3, 4], t: 1, on: false } }))).toBe(true);
+    // between the arches and Pip's meeting (18.2 s): not met yet, he sits there - his meeting starts the frame she is free
+    expect(settled(hub({ pip: { met: false, shown: true } }))).toBe(false);
+    expect(settled(hub({ pip: { met: false, shown: false } }))).toBe(true);   // his model did not come: no meeting this time
+    expect(settled(hub({ pip: { meeting: true } }))).toBe(false);
+    expect(settled(hub({ pip: { airship: true } }))).toBe(false);
+  });
+
+  it('the final chapter due and not played: not settled; played, or not due: settled', () => {
+    const final = (due, phase) => ({ due: () => due, state: () => ({ phase }) });
+    expect(settled(hub({ final: final(true, 'due') }))).toBe(false);
+    expect(settled(hub({ final: final(true, 'thanks') }))).toBe(false);
+    expect(settled(hub({ final: final(true, 'done') }))).toBe(true);
+    expect(settled(hub({ final: final(false, 'due') }))).toBe(true);
+  });
+
+  it('says what it waited for', () => {
+    globalThis.window = { __game: hub({ game: { busy: true }, pip: { meeting: true } }) };
+    try { expect(hubNow()).toMatchObject({ world: 'hub', busy: true, pip: { meeting: true }, waking: { shelves: [] } }); } finally { delete globalThis.window; }
+  });
+
+  it('no walkthrough waits for the hub by "busy" alone: every such wait is hubSettled', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const files = readdirSync(here).filter((f) => f.endsWith('.mjs') && !f.endsWith('.test.mjs'));
+    // a wait written for the hub by name and "busy" (the wait of the dance at the Tree that caught the free frame)
+    const bad = files.flatMap((f) => readFileSync(join(here, f), 'utf8').split('\n').map((line, i) => ({ f, i: i + 1, line })))
+      .filter(({ line }) => /world\s*===\s*['"]hub['"]/.test(line) && /busy/.test(line) && !/hubSettled/.test(line));
+    expect(bad.map(({ f, i, line }) => `tools/${f}:${i}: ${line.trim().slice(0, 120)}`)).toEqual([]);
   });
 });

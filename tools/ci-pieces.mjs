@@ -274,9 +274,9 @@ export const PART_MINUTES = {
   // fast runner of the probe 47389019735: 308 + 288 + 156 s
   'sweet-episodes': 12.8, episodes: 11.5,
   // the final chapter at the Tree (WORLD-06, tools/tree-final.mjs): the Sky Islands' finale and the chapter twice, its
-  // walks at once on a slow runner (`quick`), its lines said whole. 2.2 min on the Mac (M5 Pro, 2026-12-05), where the
-  // part "hub" took 2.0 against its 7.8 in CI: some 8.6 here until the probe's runs are read
-  'tree-final': 8.6,
+  // walks at once on a slow runner (`quick`), its lines said whole - 196-204 s a job in its trial on the runner (3 of 3,
+  // try/probe/tree-final/x3 on 43d2c19c, 2026-12-05)
+  'tree-final': 3.4,
 };
 /** Where the seconds of the walkthroughs of whole worlds come from. */
 export const PASS_MEASURED = '2026-12-04, the green runs 47340624183 and 47344074978 of ci.yml: the longer of a part\'s two walkthroughs, from «served … for <the world>» to its line of the end; its start (from «[worlds] parts:») at most 5 s';

@@ -16,6 +16,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { finalAlmost, finalDue } from './e2e-saves.mjs';
+import { hubNow, hubSettled } from './world-pass.mjs';
 import { VIEWPORTS } from './chrome.mjs';
 
 /** The lines of the chapter in their order (src/worlds/hub/final-play.ts). */
@@ -162,7 +163,8 @@ export async function treeFinal(browser, url, shots, { slow = false } = {}) {
       await p.page.locator('#play').waitFor({ state: 'visible', timeout: T(240000) }); /* clock: page-load */
       await p.page.click('#play');
       await p.settle('hub', false);
-      await p.until(() => !__game.busy, null, 'the hub did not come free after the reload', 60000);
+      // settled, not a frame between the scenes of its entry (tools/world-pass.mjs hubSettled)
+      await p.until(hubSettled, null, 'the hub did not settle after the reload', 120000).catch(async (e) => { throw new Error(`${e.message}: ${JSON.stringify(await p.g(hubNow))}`); });
       const again = await p.g(() => ({ due: __game.final.due(), state: __game.final.state(), stage: __game.final.stage() }));
       if (again.due || again.state !== null || again.stage !== 5) problems.push(`${name}: after a reload ${JSON.stringify(again)}: not the Tree in bloom with no chapter`);
       await p.page.screenshot({ path: join(shots, 'tree-in-bloom.png') });

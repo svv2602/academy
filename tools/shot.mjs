@@ -88,7 +88,7 @@ import { inflateRawSync } from 'zlib';
 import { ACH_WHOLE, GROUPS, PIECES_ONLY, WORLD_DONE, parentsData, startSave } from './e2e-saves.mjs';
 import { playWorld } from './world-pass.mjs';
 import { checkCanvasText } from './canvas-text.mjs';
-import { blockerProblems, bubbleOverTask, bubbleProblems, insideProblems, litProblems } from './world-pass.mjs';   // the first world's tasks in the world seen whole, as every other world's
+import { blockerProblems, bubbleOverTask, bubbleProblems, hubNow, hubSettled, insideProblems, litProblems } from './world-pass.mjs';   // the first world's tasks in the world seen whole, as every other world's
 import { MAGIC_DIFF, pictureDiffs } from './picture-diff.mjs';
 import { storySheets } from './story-sheet.mjs';
 import { LOGIC_QUESTIONS, logicBlock } from './shot-logic.mjs';
@@ -5735,8 +5735,8 @@ try {
             if ((await p2.evaluate(() => __game.travel('hub'))) !== true) fail('the page without his model: the change of world to the hub was refused');
             const inHub = await w2.gameUntil(() => { const x = __game; if (x.story?.active) x.story.skip?.(); if (x.flyoverPlayer?.active) x.flyoverPlayer.skip();
               if (!document.querySelector('#fanfare').classList.contains('hidden')) document.querySelector('#fanfareOk')?.click();
-              return x.world === 'hub' && !x.transitioning && !x.busy; }, null, 60);
-            if (!inHub) fail('the page without his model: the hub held the controls for 60 s of game time');
+              return x.world === 'hub' && !x.transitioning; }, null, 60) && await w2.gameUntil(hubSettled, null, 60);   // settled, not a frame between its scenes
+            if (!inHub) fail(`the page without his model: the hub did not settle in 60 s of game time: ${JSON.stringify(await p2.evaluate(hubNow))}`);
             // the load gives up in its own time (src/game/pip-load.ts PIP_LOAD_MS, 15 s of the clock): past it, and 10 s of
             // the game's in which the meeting would have started
             await p2.waitForTimeout(T(16000)); /* clock: page-load */
