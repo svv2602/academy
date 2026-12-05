@@ -277,7 +277,16 @@ const launchOptions = {
   ],
 };
 if (phoneMode && !/^(adb|local:\d+)$/.test(phoneMode)) usage(`bad E2E_PHONE="${phoneMode}": expected adb or local:<port>`);
-const phoneRun = phoneMode ? await connectPhone({ url, size, local: phoneMode.startsWith('local:'), cdpPort: phoneMode.startsWith('local:') ? Number(phoneMode.slice(6)) : undefined }) : null;
+// the phone taken in hand mid-run (its screen left for another app): said with the block and the second, and the run
+// stops at once - not a failure of the game run out of time (the tab is ours to close)
+let phoneHidden = null;
+const phoneRun = phoneMode ? await connectPhone({ url, size, local: phoneMode.startsWith('local:'), cdpPort: phoneMode.startsWith('local:') ? Number(phoneMode.slice(6)) : undefined,
+  onHidden: () => {
+    phoneHidden = `our tab went hidden at ${blocksPlayed.at(-1) ?? 'the start'}, ${((Date.now() - t00) / 1000).toFixed(0)} s`; /* clock: log-time */
+    console.log(`phone: ${phoneHidden}`);
+    errors.push(`phone: ${phoneHidden} - the phone's screen left Chrome; not a failure of the game`);
+    for (const p of phoneRun?.ctx.pages() ?? []) p.close().catch(() => {});
+  } }) : null;
 const browser = phoneRun ? phoneRun.browser : await chromium.launch(launchOptions);
 const errors = [];
 let nRequests = 0;
@@ -8447,7 +8456,12 @@ try {
     .catch((e) => ({ log: [], error: e.message.split('\n')[0] }));
 } finally {
   // on the phone: our tabs closed, the gate's count of what it passed (nothing to other tabs), the adb ports removed
-  if (phoneRun) console.log(await phoneRun.close().catch((e) => `phone gate: not closed cleanly: ${e.message}`));
+  if (phoneRun) {
+    console.log(await phoneRun.close().catch((e) => `phone gate: not closed cleanly: ${e.message}`));
+    // a tab of ours that went off our origin is a failure, whatever it did there (the gate held it)
+    const strayed = phoneRun.gate.report().strayed;
+    if (strayed) errors.push(`phone: a tab of ours went off our origin ${strayed} time(s) - the gate held it; find the way it took`);
+  }
   else await browser.close().catch(() => {});
 }
 // The fingerprint of the tasks met (ARCH-08): two walkthroughs of one size with one E2E_SEED print the same one.

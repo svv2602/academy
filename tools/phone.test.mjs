@@ -196,4 +196,27 @@ describe('tools/phone.mjs: the gate', () => {
     expect(portProblems(4183, PHONE_CDP_PORT, '', '')).toEqual([expect.stringMatching(/not in 5300-5399/)]);
     expect(portProblems(5330, PHONE_CDP_PORT, `R58 tcp:${PHONE_CDP_PORT} localabstract:x`, 'host-12 tcp:5330 tcp:5330')).toHaveLength(2);
   });
+
+  it('a way off our origin is refused; a tab of ours that went off it all the same takes no command but a way back, and is counted', () => {
+    const g = withTab();
+    expect(g.client({ id: 90, sessionId: 'S1', method: 'Page.navigate', params: { url: ORIGIN + '/?debug' } }).toPhone).toHaveLength(1);
+    expect(g.client({ id: 91, sessionId: 'S1', method: 'Page.navigate', params: { url: 'about:blank' } }).toPhone).toHaveLength(1);
+    for (const url of [INSTALLED, 'http://localhost:5331/', 'data:text/html,x', 'javascript:location="https://svv2602.github.io"']) {
+      expect(g.client({ id: 92, sessionId: 'S1', method: 'Page.navigate', params: { url } }).toPhone, url).toEqual([]);
+    }
+    // gone off it by itself (a redirect, location.href in the page): seen by its frame or by its target
+    g.phone({ sessionId: 'S1', method: 'Page.frameNavigated', params: { frame: { id: 'F', url: INSTALLED } } });
+    expect(g.report().strayed).toBe(1);
+    expect(g.client({ id: 93, sessionId: 'S1', method: 'Runtime.evaluate', params: { expression: 'localStorage.setItem("amw-save", "x")' } }).toPhone).toEqual([]);
+    expect(g.client({ id: 94, sessionId: 'S1', method: 'Page.navigate', params: { url: ORIGIN + '/' } }).toPhone).toHaveLength(1);
+    g.phone({ sessionId: 'S1', method: 'Page.frameNavigated', params: { frame: { id: 'F', url: ORIGIN + '/' } } });
+    expect(g.client({ id: 95, sessionId: 'S1', method: 'Runtime.evaluate', params: {} }).toPhone).toHaveLength(1);
+    // a frame inside the page is not the page; the target's own change of address counts too
+    g.phone({ sessionId: 'S1', method: 'Page.frameNavigated', params: { frame: { id: 'C', parentId: 'F', url: INSTALLED } } });
+    expect(g.report().strayed).toBe(1);
+    g.phone({ method: 'Target.targetInfoChanged', params: { targetInfo: { targetId: 'T1', type: 'page', url: 'chrome-error://chromewebdata/' } } });
+    expect(g.report().strayed).toBe(2);
+    expect(g.client({ id: 96, sessionId: 'S1', method: 'Runtime.evaluate', params: {} }).toPhone).toEqual([]);
+    expect(gateLine(g.report())).toMatch(/tabs of ours off our origin 2/);
+  });
 });

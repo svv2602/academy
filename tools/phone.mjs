@@ -68,6 +68,11 @@ export class Gate {
     this.browserSessions = new Set();
     this.toBrowser = new Set();     // ids of Target.attachToBrowserTarget awaiting their session
     this.gone = new Set();          // sessions of ours that have ended (a detach asked after it is answered here)
+    // tabs of ours that went off our origin (a slip of the walkthrough, a redirect): the walkthrough's evaluate would run
+    // there - on the published game it would write a test save into the real one. Such a tab takes no command but a way
+    // back to our origin; every one is counted (a green run has none)
+    this.strayed = new Set();
+    this.strays = 0;
   }
   own(target) { this.ours.add(target); }
   count(target) { this.sent.set(target, (this.sent.get(target) ?? 0) + 1); }
@@ -84,6 +89,8 @@ export class Gate {
       const target = this.sessions.get(msg.sessionId);
       if (!target) return this.refuse(msg, 'not a session of ours');
       if (DENIED_IN_SESSION.includes(msg.method)) return this.refuse(msg, 'acts beyond our tab');
+      if (msg.method === 'Page.navigate' && !ofOrigin(p.url ?? '', this.origin)) return this.refuse(msg, 'a way off our origin');
+      if (this.strayed.has(target) && !(msg.method === 'Page.navigate' || msg.method === 'Page.stopLoading')) return this.refuse(msg, 'our tab is off our origin');
       if (msg.method === 'Storage.clearDataForOrigin' && p.origin !== this.origin) return this.refuse(msg, 'not our origin');
       if (msg.method === 'Storage.clearDataForStorageKey' && !String(p.storageKey ?? '').startsWith(this.origin)) return this.refuse(msg, 'storage key is not ours');
       this.count(target);
@@ -169,6 +176,7 @@ export class Gate {
         if (p.waitingForDebugger && p.targetInfo.type === 'service_worker') { out.toPhone.push(this.mine('Runtime.runIfWaitingForDebugger', {}, p.sessionId)); this.count(p.targetInfo.targetId); }
       }
       if (msg.method === 'Target.detachedFromTarget' && this.sessions.delete(p.sessionId)) this.gone.add(p.sessionId);
+      if (msg.method === 'Page.frameNavigated' && !p.frame?.parentId) this.where(this.sessions.get(msg.sessionId), p.frame?.url ?? '');
       out.toClient.push(msg);
       return out;
     }
@@ -199,6 +207,7 @@ export class Gate {
         else this.held++;
         return out;
       case 'Target.targetCreated': case 'Target.targetInfoChanged':
+        if (msg.method === 'Target.targetInfoChanged' && this.ours.has(info.targetId) && info.type === 'page') this.where(info.targetId, info.url);
         // a popup of a tab of ours is ours (opened by our page); anything else is not passed on
         if (msg.method === 'Target.targetCreated' && info.openerId && this.ours.has(info.openerId) && ofOrigin(info.url, this.origin)) {
           this.own(info.targetId);
@@ -216,13 +225,20 @@ export class Gate {
     }
   }
 
+  /** A tab of ours is at `url` now: off our origin it is marked strayed (and counted once a time), back on it is not. */
+  where(target, url) {
+    if (!target) return;
+    if (ofOrigin(url, this.origin)) this.strayed.delete(target);
+    else if (!this.strayed.has(target)) { this.strayed.add(target); this.strays++; }
+  }
+
   /** What the gate did, for the log: our tabs, the messages to each, the other tabs never touched, what it refused. */
   report() {
     const others = [...this.seen].filter(([t]) => !this.ours.has(t)).map(([, u]) => (originOf(u) === PUBLISHED_ORIGIN ? 'game' : 'other'));
     return {
       ours: this.ours.size, sentToOurs: [...this.sent.values()].reduce((a, b) => a + b, 0),
       sentToOthers: [...this.sent].filter(([t]) => !this.ours.has(t)).reduce((a, [, n]) => a + n, 0),
-      others, foreign: this.foreign, held: this.held, refused: this.refused,
+      others, foreign: this.foreign, held: this.held, refused: this.refused, strayed: this.strays,
     };
   }
 }
@@ -271,7 +287,7 @@ export async function phoneTabs(cdpPort) {
 /** What the gate passed, as a line: numbers only - no address of another tab (the customer's own tabs). */
 export function gateLine(r) {
   const game = r.others.includes('game') || r.foreign.includes('game');
-  return `phone gate: tabs of ours ${r.ours}, messages to ours ${r.sentToOurs}, to others ${r.sentToOthers}; other targets told about ${r.others.length}${game ? ' (the installed game among them)' : ''}; attached to others all the same ${r.foreign.length}; held ${r.held}; refused ${r.refused.length}${r.refused.length ? `: ${r.refused.map(([m, w]) => `${m} (${w})`).join('; ')}` : ''}`;
+  return `phone gate: tabs of ours ${r.ours}, messages to ours ${r.sentToOurs}, to others ${r.sentToOthers}; other targets told about ${r.others.length}${game ? ' (the installed game among them)' : ''}; attached to others all the same ${r.foreign.length}; tabs of ours off our origin ${r.strayed ?? 0}; held ${r.held}; refused ${r.refused.length}${r.refused.length ? `: ${r.refused.map(([m, w]) => `${m} (${w})`).join('; ')}` : ''}`;
 }
 
 /** The line about the tabs at the start of a run on the phone. */
@@ -329,7 +345,7 @@ export function portProblems(port, cdpPort, forwards, reverses) {
   return out;
 }
 
-export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local = false, log = console.log }) {
+export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local = false, log = console.log, onHidden = () => {} }) {
   const { chromium } = await import('playwright-core');
   const origin = new URL(url).origin, port = new URL(url).port;
   // `local`: a rehearsal with this machine's Chrome on `cdpPort` standing for the phone (no adb)
@@ -364,6 +380,16 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
     // the window of the installed game: the size in CSS px, the phone's own pixel ratio, lying
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: size.width, height: size.height, deviceScaleFactor: 0, mobile: true, screenOrientation: { type: 'landscapePrimary', angle: 90 } });
     page.viewportSize = () => ({ width: size.width, height: size.height });
+    // a tab of a Chrome that is not on the screen (the installed game or the home screen in front) draws no frames, and
+    // every wait of the walkthrough would run out: Chrome is brought to the front once (am start of Chrome itself - the
+    // installed game is not touched), and our tab is still hidden - the run stops at once, saying why
+    const shown = async () => (await cdp.send('Runtime.evaluate', { expression: 'document.visibilityState', returnByValue: true }).catch(() => null))?.result?.value;
+    if ((await shown()) !== 'visible' && !local) {
+      await adb(['shell', 'am', 'start', '-n', 'com.android.chrome/com.google.android.apps.chrome.Main']).catch(() => {});
+      await new Promise((ok) => setTimeout(ok, 3000));
+    }
+    const seen = await shown();
+    if (seen !== 'visible') throw new Error(`phone: our tab is not on the screen (document.visibilityState ${seen ?? 'unknown'}): bring Chrome to the front on the phone and start again`);
     // a real touch: Playwright's own needs a context made with hasTouch, which the phone's one is not
     const touch = async (x, y) => {
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
@@ -388,7 +414,20 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
   // every tab the walkthrough opens is made the phone's before it is used
   const newPage = ctx.newPage.bind(ctx);
   ctx.newPage = async () => { const p = await newPage(); await prepare(p); return p; };
+  // The watch of the screen: the phone taken in hand, another app brought in front - the newest tab of ours goes hidden
+  // and the run would only run out of time. Read every 2 s by the real getter of Document (a block of the walkthrough
+  // pretends a hidden page on the document itself), hidden twice in a row - `onHidden`, once.
+  const REAL = "Object.getOwnPropertyDescriptor(Document.prototype, 'visibilityState').get.call(document)";
+  let hiddenFor = 0, told = false;
+  const watch = setInterval(async () => {
+    const cdp = [...mine.values()].at(-1);
+    if (!cdp || told) return;
+    const v = (await cdp.send('Runtime.evaluate', { expression: REAL, returnByValue: true }).catch(() => null))?.result?.value;
+    hiddenFor = v === 'hidden' ? hiddenFor + 1 : 0;
+    if (hiddenFor >= 2) { told = true; onHidden(); }
+  }, 2000);
   const close = async () => {
+    clearInterval(watch);
     // nothing of the walkthrough stays on the phone: our origin's storage, workers and caches cleared again
     const live = [...mine.values()].at(-1);
     if (live) await live.send('Storage.clearDataForOrigin', { origin, storageTypes: 'all' }).catch(() => {});
