@@ -342,15 +342,21 @@ try {
     if (!name) { fail(`build B: the build has no clip in ${folder}/`); continue; }
     const now = `/${folder}/${name}.mp3?h=${revisions[name]}`;
     const anew = `/${folder}/${name}.mp3?h=${revisions[name] === '00000000' ? 'ffffffff' : '00000000'}`;
+    // the worker puts an answer into its cache after it has given it (workbox: cachePut in waitUntil): the second ask waits
+    // till the address is kept
+    const ask = (u) => blank.evaluate(async (x) => { const r = await fetch(x); await r.arrayBuffer(); return r.ok; }, u);
+    const keep = (u) => blank.waitForFunction(async (x) => !!(await caches.match(x)), u, { polling: 100, timeout: T(10000) }).then(() => true, () => false); /* clock: page-load */
     const was = asked.get(now) ?? 0;
-    const ok = await blank.evaluate(async (urls) => {
-      const out = [];
-      for (const u of urls) { const r = await fetch(u); await r.arrayBuffer(); out.push(r.ok); }
-      return out;
-    }, [now, now, anew, anew]);
+    const ok = [await ask(now)];
+    const kept = [await keep(now)];
+    ok.push(await ask(now));
+    ok.push(await ask(anew));
+    kept.push(await keep(anew));
+    ok.push(await ask(anew));
     const down = [(asked.get(now) ?? 0) - was, asked.get(anew) ?? 0];
-    console.log(`[update] build B: ${folder}/${name}.mp3 at its revision asked ${ok.length / 2} times, downloaded ${down[0]} (before: ${was}); at a new revision downloaded ${down[1]}`);
+    console.log(`[update] build B: ${folder}/${name}.mp3 at its revision asked 2 times, downloaded ${down[0]} (before: ${was}); at a new revision asked 2 times, downloaded ${down[1]}`);
     if (ok.includes(false)) fail(`build B: a clip of ${folder}/ did not come: ${JSON.stringify(ok)}`);
+    if (kept.includes(false)) fail(`build B: the worker did not keep ${[now, anew].filter((_, i) => !kept[i]).join(' and ')} in 10 s`);
     if (down[0] > 1 || (was === 0 && down[0] !== 1)) fail(`build B: ${now} was downloaded ${down[0]} times for two asks (before: ${was}) - the worker does not keep it`);
     if (down[1] !== 1) fail(`build B: a new revision of a clip, ${anew}, was downloaded ${down[1]} times for two asks, not once`);
   }
