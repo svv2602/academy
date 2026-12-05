@@ -1624,6 +1624,7 @@ try {
       // The page is "hidden" by its visibility state alone: what the game hears from a phone that leaves it.
       if (has('hidden-page')) {
         const fail = (what) => { throw new Error(`a hidden page: ${what}`); };
+        const HIDE_ROOM_S = 1;      // s of the clip still to sound when the page is hidden (see `check`)
         const visibility = (hidden) => g((h) => {
           if (h) {
             Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
@@ -1638,17 +1639,21 @@ try {
         // up; with the bubble gone, where we stopped - PLAY-21) and the clip of that one is caught.
         const said = await g(() => __game.line);
         if (!said) fail('the game remembers no line after "play"');
-        await g((key) => {
+        await g(([key, ROOM]) => {
           const st = window.__hideCatch = { key, done: null, seen: new Set() };
           const hide = (a) => {
             if (st.done) return;
-            st.done = { clip: window.__clip(a), at: a.currentTime };
+            st.done = { clip: window.__clip(a), at: a.currentTime, dur: a.duration };
             a.__probe = true;
             Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
             Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
             document.dispatchEvent(new Event('visibilitychange'));
           };
-          const check = (a) => { if (!a.paused && !a.ended && a.currentTime > 0.3) hide(a); };
+          // ... and only with at least ROOM s of it still to sound: a handler held back by a long frame (2 fps on the runner)
+          // may come at the very end of the clip, where its end is already on its way and no pause can be seen - then it
+          // is not caught, and the tap on the cat below says it again (2026-12-05: "welcome_back", 2.87 s, "it ended" in
+          // the trial 47518106969 of d2bc8adf)
+          const check = (a) => { if (!a.paused && !a.ended && a.currentTime > 0.3 && a.currentTime < a.duration - ROOM) hide(a); };
           const watch = () => {
             for (const a of window.__started) {
               if (st.seen.has(a) || (!st.any && window.__clip(a) !== st.key)) continue;
@@ -1659,7 +1664,7 @@ try {
             if (!st.done) setTimeout(watch, 10);
           };
           watch();
-        }, said);
+        }, [said, HIDE_ROOM_S]);
         const caught = (ms) => page.waitForFunction(() => !!window.__hideCatch.done, null, { timeout: ms }).then(() => true, () => false);
         let again = false;
         if (!(await caught(T(15000)))) { /* clock: audio */
@@ -1680,13 +1685,14 @@ try {
         }
         if (!(await caught(T(60000)))) { /* clock: audio */
           const clips = await g((key) => window.__started.filter((a) => window.__clip(a) === key).map((a) => ({ paused: a.paused, ended: a.ended, t: +a.currentTime.toFixed(2), dur: +(a.duration || 0).toFixed(2), ready: a.readyState, net: a.networkState, err: a.error?.code ?? null })), said);
-          fail(`the clip of "${said}" was never heard sounding past 0.3 s${again ? ', also after a tap on the cat' : ''}: ${JSON.stringify(clips)}`);
+          fail(`the clip of "${said}" was never heard sounding past 0.3 s with ${HIDE_ROOM_S} s of it still to come${again ? ', also after a tap on the cat' : ''}: ${JSON.stringify(clips)}`);
         }
-        const { clip: id, at: hiddenAt } = await g(() => window.__hideCatch.done);
+        const { clip: id, at: hiddenAt, dur } = await g(() => window.__hideCatch.done);
         await wait(1200); /* clock: audio */
-        const away = await g(() => { const a = window.__started.find((x) => x.__probe); return { paused: a.paused, ended: a.ended, at: a.currentTime }; });
+        // what the voice held when it was read: its own clip (the one caught, or another), hidden or not, the picture lost
+        const away = await g(() => { const a = window.__started.find((x) => x.__probe); return { paused: a.paused, ended: a.ended, at: a.currentTime, voice: __game.voiceNow }; });
         await visibility(false);
-        if (!away.paused || away.ended) fail(`the line "${id}" did not pause (${away.ended ? 'it ended' : 'it went on sounding'})`);
+        if (!away.paused || away.ended) fail(`the line "${id}" did not pause (${away.ended ? 'it ended' : 'it went on sounding'}): hidden at ${hiddenAt.toFixed(2)} of ${dur.toFixed(2)} s, read at ${away.at.toFixed(2)} s; the voice: ${JSON.stringify(away.voice)}`);
         if (away.at > hiddenAt + 0.15) fail(`the line "${id}" went on ${(away.at - hiddenAt).toFixed(2)} s after the page was hidden`);
         await page.waitForFunction((t) => { const a = window.__started.find((x) => x.__probe); return !a.paused && a.currentTime > t + 0.1 || a.ended; }, away.at, { timeout: T(15000) }) /* clock: audio */
           .catch(() => fail(`the line "${id}" did not play on when the page was shown again`));
