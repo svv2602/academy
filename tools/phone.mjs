@@ -312,7 +312,7 @@ export function guardedInit(script, arg, origin) {
 /** Runs `adb` with `args`; its trimmed output, or throws with its error. */
 async function adb(args) {
   const { spawnSync } = await import('node:child_process');
-  const r = spawnSync('adb', args, { encoding: 'utf8', timeout: 20000 });
+  const r = spawnSync('adb', args, { encoding: 'utf8', timeout: 20000, maxBuffer: 64 << 20 });   // a phone's dumpsys passes 1 MB
   if (r.error || r.status !== 0) throw new Error(`phone: adb ${args.join(' ')}: ${(r.error?.message ?? r.stderr ?? '').trim()}`);
   return r.stdout.trim();
 }
