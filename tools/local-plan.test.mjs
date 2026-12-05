@@ -268,7 +268,7 @@ describe('tools/local-plan.mjs: styles and markup in every size, and what to pla
     expect(pack.advice.command).toBe('npm run e2e -- --worlds walk,cache');
     // «↻» over «Закрити» in the parents' section
     const reset = localPlan(['src/ui/ui.ts', 'src/style.css', 'src/core/update.ts']);
-    expect(reset.advice.command).toBe('npm run e2e -- --only finale,shop,portrait --all-sizes --worlds cache,transition');
+    expect(reset.advice.command).toBe('npm run e2e -- --only parents-code,shop,portrait --all-sizes --worlds cache,transition');
     for (const p of [help, pack, reset]) expect(p.lines.join('\n')).toContain(`CI plays everything; before the claim I advise (`);
   });
 

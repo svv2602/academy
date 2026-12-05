@@ -176,7 +176,7 @@ export const GROUPS = {
   },
   // the deer: its star search with everything around it; then the finale and the return of the crystal (a save played:
   // no introduction), the book and its scene shown again, the fawn that waits after the deer's chain (found, chosen,
-  // after her after a reload), the parents' section, the save moved by a code, "start again"
+  // after her after a reload); the parents' section, the code and "start again" are the piece parents-code
   finale: {
     // Six examples with mistakes (LEARN-11), so that the parents' section has more than its five hardest to show (PLAY-15):
     // addition and take away only - the deer's chain has neither, so none of them comes back in place of its steps.
@@ -185,7 +185,22 @@ export const GROUPS = {
       name: 'Мірабелла', dress: '#5cc8ff', hair: '#f5d16b',
       hard: { n: 12, list: [['add:8+5', 3, 5], ['sub:13-6', 4, 4], ['add:7+6', 1, 9], ['sub:15-8', 2, 2], ['add:9+4', 2, 7], ['add:6+7', 1, 3]]
         .map(([k, e, at]) => ({ k, l: 3, e, c: 0, at })) } }),
-    friends: ['deer'], blocks: ['story', 'finale', 'magic-crystal', 'book', 'pet', 'parents', 'achievements', 'code', 'leave', 'start-again'], ach: [...ACH_BASE, 'all_skills', 'first_artifact'],
+    friends: ['deer'], blocks: ['story', 'finale', 'magic-crystal', 'book', 'pet', 'achievements'], ach: [...ACH_BASE, 'all_skills', 'first_artifact'],
+  },
+  // the parents' section, the save moved by a code, the page left and "start again" (then a new player's book): the second
+  // half of finale (2026-12-05: it came to 1379 s of its 1800 on desktop, 77 % - the parents' section 345 s and the code
+  // 169 of it). None of them reads what the deer, the finale, the book or the fawn did; they read the save: finale's (its
+  // name, look and hard examples) as the finale leaves it - every chain done, the crystal restored ("start again" clears a
+  // world done) - with the answers and the helpers of today that the tasks of the deer would have kept (parentsData).
+  // Not upright: the phone held upright plays the parents' section in its own piece (portrait).
+  'parents-code': {
+    save: () => {
+      const fin = GROUPS.finale.save(), d = new Date(), p = (n) => String(n).padStart(2, '0');
+      const s = played({ done: FRIENDS, stars: fin.stars + 6, tasks: PIP_TASKS, final: true });
+      delete s.freeArches;      // the finale played gives no free pass: the section turns it on and off itself
+      return { ...s, name: fin.name, dress: fin.dress, hair: fin.hair, ...parentsData(`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`) };
+    },
+    friends: [], blocks: ['parents', 'code', 'leave', 'start-again'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // the world done, the crystal restored, the 52 stars the whole walkthrough comes to the shop with: the star wand and
   // the hat, then too few for the sparkles. The heroine and her items go here (her look is still a new player's): the
@@ -261,7 +276,7 @@ export const GROUPS = {
 };
 
 /** The groups that together play the whole world: CI plays each of them in each size but the phone held upright. */
-export const PIECES = ['world1', 'world2', 'finale', 'shop', 'tasks2', 'tasks3', 'collect', 'pip', 'pip2', 'logic', 'fairy-ep', 'worst'];
+export const PIECES = ['world1', 'world2', 'finale', 'parents-code', 'shop', 'tasks2', 'tasks3', 'collect', 'pip', 'pip2', 'logic', 'fairy-ep', 'worst'];
 /** The size of a tab of the browser held upright, and the one piece it plays (GROUPS.portrait). */
 export const UPRIGHT = 'mobile-portrait';
 export const UPRIGHT_PIECES = ['portrait'];

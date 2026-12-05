@@ -56,7 +56,7 @@ export const isLayout = (path) => /^src\/.*\.css$/.test(path) || path === 'index
  * of its own (it cannot go with the others). Advice only: printed by --changed as one command, never played by itself.
  */
 export const HINTS = [
-  { files: ['src/ui/ui.ts', 'src/ui/parents-s2.css', 'src/s2/strings-parents.ts'], why: 'the parents\' section', only: ['finale'], allSizes: true },
+  { files: ['src/ui/ui.ts', 'src/ui/parents-s2.css', 'src/s2/strings-parents.ts'], why: 'the parents\' section', only: ['parents-code'], allSizes: true },
   { files: ['vite.config.ts', 'tools/world-files.mjs', 'tools/vite-worlds.mjs', 'src/core/worldcache.ts', 'src/game/pack.ts', 'src/game/pack-load.ts'], why: 'the list and the caches of the worlds and the packs', parts: ['cache', 'walk'] },
   { files: ['src/core/update.ts', 'tools/update.mjs', 'tools/failures.mjs'], why: 'the update of the game and its failure screens (the steps "update" and "failure screens" go with the mobile size of shop)', only: ['shop'], parts: ['cache', 'transition'] },
   { files: ['src/game/taskviews/'], why: 'the panels of the tasks', only: ['tasks2', 'tasks3'], allSizes: true },

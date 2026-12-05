@@ -84,8 +84,8 @@ walkthrough per size and group: the page starts from the group's save, "play" is
 the world is played; the checks at the end count what it played. Groups: world1 (friends 1-2 from no save, the game
 without ?debug, a hidden page, the introduction, the cat), world2 (the mushroom king and the queen, "sort" in the
 world, a broken talk, the tuning panel, collisions), finale (the deer and its star search, the finale, the book, the
-parents' section, leaving the page, "start again"), shop (the heroine and her items, the shop, its signboard, what she
-wears after a reload), tasks (every friend from no save: every kind of task). world1, world2, finale and shop together
+fawn), parents-code (the parents' section, the save moved by a code, leaving the page, "start again"), shop (the
+heroine and her items, the shop, its signboard, what she wears after a reload), tasks (every friend from no save: every kind of task). world1, world2, finale and shop together
 are the whole world.
 Files of a group: summary-, models-requested-, voice-<size>-<group>.json, pictures <size>-<group>-<screen>.png.
 "failure screens" and "update" go with the mobile size of shop; "models used" needs both main sizes and the four

@@ -8482,7 +8482,7 @@ try {
         }
       }
       // ---- the book at the start of the game (R17): a new player's shelf is five silhouettes. Played after "start again" ----
-      if (listed('book') && listed('start-again')) {
+      if (listed('start-again')) {
         await tapOn('#play').catch((e) => errors.push(`book: ${mode}: "play" of a new player cannot be pressed: ${why(e)}`));
         await page.waitForFunction(() => !document.querySelector('#btnBook').classList.contains('hidden') && document.querySelector('#start').classList.contains('hidden') && !!window.__game,
           null, { timeout: T(90000) }).catch(() => errors.push(`book: ${mode}: the game of a new player did not start`)); /* clock: page-load */

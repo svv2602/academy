@@ -223,39 +223,37 @@ export function verdict({ plan = '', build = '', walk = '', worlds = '' } = {}, 
 // the ten shortest wait and still end before the longest job. The same day tasks2 became two (tasks2, tasks3): 44
 // walkthroughs (44 + 10 = 54), the fourteen shortest wait; and a phone held upright came to one piece of its own (the
 // customer: «Один кусок»): 34 walkthroughs (34 + 10 = 44), the four shortest wait. The same day the worst task of each
-// kind became a piece (worst) in the three sizes lying: 37 walkthroughs (37 + 10 = 47), the seven shortest wait.
+// kind became a piece (worst) in the three sizes lying: 37 walkthroughs (37 + 10 = 47), the seven shortest wait; and
+// finale became two (finale, parents-code), the explorer's key going from shop to tasks2: 40 walkthroughs (40 + 10 = 50),
+// the ten shortest wait - the run's end at the longest job's 19.7 min (the minutes of all the pieces measured anew).
 /** How many jobs the account runs at once (seen 2026-12-01); the walkthroughs and the jobs of the probe world fit them. */
 export const RUNNERS = 40;
 /** Where the minutes below come from. */
-export const MEASURED = '2026-12-01, the green runs 46730165170, 46739657326, 46740917047 and 46765193304 of ci.yml: the mean minutes of a job, its setup with it';
-/** The minutes of a walkthrough job ("<size> <group>"); a piece not here is put first (unknown is taken as long). */
+export const MEASURED = '2026-12-05, the green runs 47491682961 (pages.yml), 47518095965, 47521448104 and 47524145857 (ci.yml): the mean minutes of a job, its setup with it';
+/**
+ * The minutes of a walkthrough job ("<size> <group>"); a piece not here is put first (unknown is taken as long). One
+ * measure for every row (the lead, 2026-12-05: two measures are not mixed): the time of the job in the runs of MEASURED,
+ * where the piece was played as it is now; else what each row says.
+ */
 export const WALK_MINUTES = {
-  'desktop shop': 20.2, 'desktop-tall world2': 18.4, 'desktop-tall finale': 17.7, 'desktop world2': 17.5,
-  'desktop collect': 17.1, 'desktop-tall shop': 16.4, 'desktop finale': 15.7, 'desktop-tall collect': 15.6,
-  'mobile shop': 14.9, 'mobile finale': 13.9, 'desktop-tall world1': 13.4, 'desktop world1': 12.0,
-  'mobile world1': 11.9, 'mobile world2': 11.3, 'mobile collect': 11.2,
-  // the piece pip split in two (2026-12-03): the minutes of its first green run, CI 47169440969 (desktop-tall on a slow
-  // runner: 987 s and 1053 s of 1800, 55 % and 58 %)
-  'desktop-tall pip2': 18.0, 'desktop-tall pip': 17.0, 'mobile pip': 11.0, 'mobile pip2': 11.0, 'desktop pip': 10.9,
-  'desktop pip2': 10.6,
-  // the piece logic split in two (logic, fairy-ep; 2026-12-05), not measured yet: the mean of each size's last five runs
-  // of logic in ci.yml (2026-12-04/05: 796-1173 s) shared by the times of its blocks, the wand's ~55 s and a start of
-  // ~35 s to the new piece, the setup's 3 minutes besides
-  'desktop-tall logic': 14.4, 'desktop logic': 14.3, 'mobile logic': 12.7,
-  'desktop-tall fairy-ep': 12.6, 'desktop fairy-ep': 11.8, 'mobile fairy-ep': 9.5,
-  // the piece tasks2 split in two (tasks2, tasks3; 2026-12-05), not measured yet: the mean of each size's last five runs
-  // of tasks2 in ci.yml (CI 47391788626-47473237118: 541-1535 s) shared by the times of its blocks, its start (15-56 s)
-  // to each, the setup's 3 minutes besides
-  'desktop-tall tasks3': 15.3, 'desktop tasks3': 14.7, 'mobile tasks3': 12.0,
-  // tasks2 (2026-12-05): its trial x3 with the block worst on the runner (try 47520243200, 47520246663, 47520250812: the
-  // jobs 542-750, 948-1270 and 924-943 s), the block's longest time taken off (247, 455, 338 s)
-  'desktop-tall tasks2': 10.1, 'desktop tasks2': 13.6, 'mobile tasks2': 8.4,
-  // the piece worst (2026-12-05): its trial x3 on the runner (try 47523831046, 47523835047, 47523838293; 0 problems), the
-  // longest job of each size - mobile 238-242 s, desktop 295-475, desktop-tall 397-496 (the walkthrough 211-472 s of 1800)
-  'desktop-tall worst': 8.3, 'desktop worst': 7.9, 'mobile worst': 4.0,
-  // a phone held upright plays one piece (2026-12-05, «Один кусок»): the start screen, the introduction and the parents'
-  // section - its trial x3 on the runner (try 47504813348): the walkthrough 130-152 s of 1800, the jobs 151-174 s
-  'mobile-portrait portrait': 2.7,
+  'desktop-tall world2': 19.7, 'desktop world1': 18, 'desktop-tall collect': 18, 'desktop world2': 17.7, 'desktop collect': 16.9,
+  'desktop-tall world1': 16.6, 'desktop-tall pip': 15, 'desktop pip': 14.5, 'desktop logic': 14.3, 'desktop-tall logic': 14.2,
+  'desktop-tall pip2': 13.4, 'mobile world2': 12.1, 'desktop-tall fairy-ep': 11.9, 'mobile pip2': 11.9, 'mobile world1': 11.5,
+  'mobile collect': 11.5, 'desktop tasks3': 11.4, 'desktop-tall tasks3': 11.3, 'mobile logic': 10.8, 'mobile pip': 10.2,
+  'desktop fairy-ep': 8.7, 'mobile tasks3': 8.5, 'desktop pip2': 8.4, 'mobile fairy-ep': 6.7, 'mobile-portrait portrait': 4,
+  // the explorer's key (block doze) from shop to tasks2 and finale split in two (finale, parents-code; 2026-12-05): the
+  // jobs of MEASURED (their mean: shop desktop 16.35 min, desktop-tall 19.42, mobile 16.43; finale 18.66, 18.17, 15.73;
+  // tasks2 12.3, 11.8, 8.5), the mean time of the blocks that left them taken off or put on (doze: 4.84, 5.77, 3.25 min;
+  // the parents' section, the code, the page left and "start again": 8.18, 7.61, 6.13)
+  'desktop-tall tasks2': 17.6, 'desktop tasks2': 17.2, 'mobile tasks2': 11.8,
+  'desktop-tall shop': 13.6, 'desktop shop': 11.5, 'mobile shop': 13.2,
+  'desktop-tall finale': 10.6, 'desktop finale': 10.5, 'mobile finale': 9.6,
+  // parents-code, no job of its own yet: its blocks, a start of ~30 s and the setup of finale's job in those runs (the job
+  // less its walkthrough: 0.38, 0.53, 0.51 min) - set by its trial before the gate
+  'desktop parents-code': 9.1, 'desktop-tall parents-code': 8.6, 'mobile parents-code': 7.1,
+  // the piece worst (2026-12-05), not in the runs of MEASURED: its trial x3 on the runner (try 47523831046, 47523835047,
+  // 47523838293; 0 problems), the longest job of each size - mobile 238-242 s, desktop 295-475, desktop-tall 397-496
+  'desktop-tall worst': 8.3, 'desktop worst': 7.9, 'mobile worst': 4,
 };
 /**
  * How many times as long as on a fast runner a job takes on the slowest one seen (2026-12-03, CLAUDE.md: up to ×1.65):
