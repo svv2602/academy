@@ -8,7 +8,7 @@
  * - `voice`: Isabella - the talking book (Kokoro, recorded free, idea/proposal/season2-wordbook-2026-11-26/record.py);
  *   Zephyr - Pip, the sixth voice of the game (R12), recorded by tools/gen_voice.py `--en` on the customer's word only;
  *   George - Pip's grandpa, the captain (WORLD-28; Kokoro, recorded free as Isabella is); Pip's lines of step 3 are
- *   Isabella's until Zephyr records them (the customer's 8а of 2026-12-02);
+ *   Zephyr's too (recorded 2026-12-05 on the customer's word; the book's voice stood in until then);
  * - `world`: where it is met - a world of src/worlds/, or `book` for the book's own frames, met everywhere;
  * - `variant_of`: the lines that are variants of one (`wb_p_hello_1..4` of `wb_p_hello`): saying the one plays one of
  *   them at random, never the same twice in a row.
@@ -146,8 +146,8 @@ export const EN_LINES = [
   { id: 'pip_yes_3', text: "You're so clever!", uk: "Ти така розумна!", ru: "Ты такая умница!", voice: 'Zephyr', world: 'fairy', variant_of: 'pip_yes' },
   { id: 'pip_thanks', text: "Hooray! Thank you!", uk: "Ура! Дякую!", ru: "Ура! Спасибо!", voice: 'Zephyr', world: 'fairy' },
   // Season 2, step 3, part A (docs/18-season-2-step3.md), Isabella - Kokoro, free: the frames of the new kinds, the plurals of
-  // "give me", the numbers to twenty, the first letters, Pip's questions of en_talk and his words of tell (Isabella until
-  // Zephyr records them, R32) and the heroine's answers of en_talk (read by the book's voice: the customer's 5б, 2026-12-02)
+  // "give me", the numbers to twenty, the first letters and the heroine's answers of en_talk (read by the book's voice: the
+  // customer's 5б, 2026-12-02); Pip's questions of en_talk and his words of tell are his own, Zephyr (recorded 2026-12-05)
   { id: 'wb_give', text: "Give me…", uk: "Дай мені…", ru: "Дай мне…", voice: 'Isabella', world: 'book' },
   { id: 'wb_and', text: "and…", uk: "і…", ru: "и…", voice: 'Isabella', world: 'book' },
   { id: 'wb_read', text: "Read the word!", uk: "Прочитай слово!", ru: "Прочитай слово!", voice: 'Isabella', world: 'book' },
@@ -208,15 +208,15 @@ export const EN_LINES = [
   { id: 'wb_lw_kite', text: "K — kite!", uk: "Літера K — kite!", ru: "Буква K — kite!", voice: 'Isabella', world: 'sky' },
   { id: 'wb_lw_pearl', text: "P — pearl!", uk: "Літера P — pearl!", ru: "Буква P — pearl!", voice: 'Isabella', world: 'sea' },
   { id: 'wb_lw_candy', text: "C — candy!", uk: "Літера C — candy!", ru: "Буква C — candy!", voice: 'Isabella', world: 'sweet' },
-  { id: 'talk_hello', text: "Hello!", uk: "Привіт!", ru: "Привет!", voice: 'Isabella', world: 'book' },
-  { id: 'talk_bye', text: "Goodbye!", uk: "Бувай!", ru: "Пока!", voice: 'Isabella', world: 'book' },
-  { id: 'talk_thanks', text: "Thank you!", uk: "Дякую!", ru: "Спасибо!", voice: 'Isabella', world: 'book' },
-  { id: 'talk_fine', text: "How are you?", uk: "Як справи?", ru: "Как дела?", voice: 'Isabella', world: 'book' },
-  { id: 'talk_fish', text: "Is it a fish?", uk: "Це риба?", ru: "Это рыба?", voice: 'Isabella', world: 'book' },
-  { id: 'talk_sun', text: "What colour is the sun?", uk: "Якого кольору сонце?", ru: "Какого цвета солнце?", voice: 'Isabella', world: 'book' },
-  { id: 'talk_stars', text: "How many stars?", uk: "Скільки зірок?", ru: "Сколько звёзд?", voice: 'Isabella', world: 'book' },
-  { id: 'pip_tell_ask', text: "What does it say?", uk: "Що тут написано?", ru: "Что тут написано?", voice: 'Isabella', world: 'book' },
-  { id: 'pip_tell_thanks', text: "Thank you! Now I know!", uk: "Дякую! Тепер я знаю!", ru: "Спасибо! Теперь я знаю!", voice: 'Isabella', world: 'book' },
+  { id: 'talk_hello', text: "Hello!", uk: "Привіт!", ru: "Привет!", voice: 'Zephyr', world: 'book' },
+  { id: 'talk_bye', text: "Goodbye!", uk: "Бувай!", ru: "Пока!", voice: 'Zephyr', world: 'book' },
+  { id: 'talk_thanks', text: "Thank you!", uk: "Дякую!", ru: "Спасибо!", voice: 'Zephyr', world: 'book' },
+  { id: 'talk_fine', text: "How are you?", uk: "Як справи?", ru: "Как дела?", voice: 'Zephyr', world: 'book' },
+  { id: 'talk_fish', text: "Is it a fish?", uk: "Це риба?", ru: "Это рыба?", voice: 'Zephyr', world: 'book' },
+  { id: 'talk_sun', text: "What colour is the sun?", uk: "Якого кольору сонце?", ru: "Какого цвета солнце?", voice: 'Zephyr', world: 'book' },
+  { id: 'talk_stars', text: "How many stars?", uk: "Скільки зірок?", ru: "Сколько звёзд?", voice: 'Zephyr', world: 'book' },
+  { id: 'pip_tell_ask', text: "What does it say?", uk: "Що тут написано?", ru: "Что тут написано?", voice: 'Zephyr', world: 'book' },
+  { id: 'pip_tell_thanks', text: "Thank you! Now I know!", uk: "Дякую! Тепер я знаю!", ru: "Спасибо! Теперь я знаю!", voice: 'Zephyr', world: 'book' },
   { id: 'ans_fine', text: "I'm fine, thank you!", uk: "У мене все добре, дякую!", ru: "У меня всё хорошо, спасибо!", voice: 'Isabella', world: 'book' },
   { id: 'ans_cake', text: "It's a cake!", uk: "Це торт!", ru: "Это торт!", voice: 'Isabella', world: 'book' },
   { id: 'ans_yes_can', text: "Yes, I can!", uk: "Так, можу!", ru: "Да, могу!", voice: 'Isabella', world: 'book' },
@@ -259,38 +259,38 @@ export const EN_LINES = [
   { id: 'talk_sea', text: "Do you like the sea?", uk: "Тобі подобається море?", ru: "Тебе нравится море?", voice: 'George', world: 'sea' },
   { id: 'talk_ready', text: "Are you ready?", uk: "Ти готова?", ru: "Ты готова?", voice: 'George', world: 'sea' },
   { id: 'talk_cap', text: "What colour is my cap?", uk: "Якого кольору моя кепка?", ru: "Какого цвета моя кепка?", voice: 'George', world: 'sea' },
-  // Pip's lines of step 3 (plan §6): Isabella's until Zephyr records them (the customer's 8а of 2026-12-02).
-  { id: 'pip_grandpa', text: "Grandpa! Grandpa!", uk: "Дідусю! Дідусю!", ru: "Дедушка! Дедушка!", voice: 'Isabella', world: 'sea' },
-  { id: 'pip_hello_gp', text: "Hello, Grandpa!", uk: "Привіт, дідусю!", ru: "Привет, дедушка!", voice: 'Isabella', world: 'sea' },
-  { id: 'pip_map_sea', text: "Look! The sea is on my map!", uk: "Дивись! Море є на моїй карті!", ru: "Смотри! Море есть на моей карте!", voice: 'Isabella', world: 'sea' },
-  { id: 'pip_sky', text: "I love the sky!", uk: "Я люблю небо!", ru: "Я люблю небо!", voice: 'Isabella', world: 'sky' },
-  { id: 'pip_ready', text: "My map is ready! I can fly home!", uk: "Моя карта готова! Я можу летіти додому!", ru: "Моя карта готова! Я могу полететь домой!", voice: 'Isabella', world: 'sea' },
-  { id: 'pip_bye', text: "Goodbye, my friend! I'll come back. I promise!", uk: "До побачення, подружко! Я повернуся. Обіцяю!", ru: "До свидания, подружка! Я вернусь. Обещаю!", voice: 'Isabella', world: 'hub' },
-  { id: 'pip_back', text: "I'm back! Did you miss me?", uk: "Я повернувся! Ти сумувала?", ru: "Я вернулся! Ты скучала?", voice: 'Isabella', world: 'hub' },
-  { id: 'en_go_shell', text: "Find a big shell!", uk: "Знайди велику мушлю!", ru: "Найди большую ракушку!", voice: 'Isabella', world: 'sea' },
-  { id: 'en_go_cake', text: "Go to the big cake!", uk: "Іди до великого торта!", ru: "Иди к большому торту!", voice: 'Isabella', world: 'sweet' },
-  { id: 'en_go_cloud', text: "Find a white cloud!", uk: "Знайди білу хмаринку!", ru: "Найди белое облачко!", voice: 'Isabella', world: 'sky' },
-  { id: 'talk_hungry', text: "Are you hungry?", uk: "Ти голодна?", ru: "Ты голодная?", voice: 'Isabella', world: 'sea' },
-  { id: 'talk_fly', text: "Can you fly?", uk: "Ти вмієш літати?", ru: "Ты умеешь летать?", voice: 'Isabella', world: 'sea' },
-  { id: 'talk_like', text: "Do you like sweets?", uk: "Тобі подобаються цукерки?", ru: "Тебе нравятся конфеты?", voice: 'Isabella', world: 'sweet' },
-  // the short adventure of a golden star (step 3, PLAY-34; src/game/star-trail.ts): Pip names the place of his gift - the
-  // book's voice until his own (R32); the sky's places are the beginnings of its bridges, gone to, not looked by
-  { id: 'trail_fairy_pond', text: "Look by the pond!", uk: "Подивись біля ставка!", ru: "Посмотри у пруда!", voice: 'Isabella', world: 'fairy' },
-  { id: 'trail_fairy_house', text: "Look by the little house!", uk: "Подивись біля будиночка!", ru: "Посмотри у домика!", voice: 'Isabella', world: 'fairy' },
-  { id: 'trail_fairy_flowers', text: "Look by the flowers!", uk: "Подивись біля квітів!", ru: "Посмотри у цветов!", voice: 'Isabella', world: 'fairy' },
-  { id: 'trail_forest_glade', text: "Look by the glade!", uk: "Подивись біля галявини!", ru: "Посмотри у поляны!", voice: 'Isabella', world: 'forest' },
-  { id: 'trail_forest_mushroom', text: "Look by the big mushroom!", uk: "Подивись біля гриба!", ru: "Посмотри у гриба!", voice: 'Isabella', world: 'forest' },
-  { id: 'trail_forest_stream', text: "Look by the stream!", uk: "Подивись біля струмка!", ru: "Посмотри у ручья!", voice: 'Isabella', world: 'forest' },
-  { id: 'trail_sea_pink_shell', text: "Look by the pink shell!", uk: "Подивись біля рожевої мушлі!", ru: "Посмотри у розовой ракушки!", voice: 'Isabella', world: 'sea' },
-  { id: 'trail_sea_white_shell', text: "Look by the white shell!", uk: "Подивись біля білої мушлі!", ru: "Посмотри у белой ракушки!", voice: 'Isabella', world: 'sea' },
-  { id: 'trail_sea_gold_shell', text: "Look by the golden shell!", uk: "Подивись біля золотої мушлі!", ru: "Посмотри у золотой ракушки!", voice: 'Isabella', world: 'sea' },
-  { id: 'trail_sweet_pink_cake', text: "Look by the pink cake!", uk: "Подивись біля рожевого торта!", ru: "Посмотри у розового торта!", voice: 'Isabella', world: 'sweet' },
-  { id: 'trail_sweet_chocolate_cake', text: "Look by the chocolate cake!", uk: "Подивись біля шоколадного торта!", ru: "Посмотри у шоколадного торта!", voice: 'Isabella', world: 'sweet' },
-  { id: 'trail_sweet_yellow_cake', text: "Look by the yellow cake!", uk: "Подивись біля жовтого торта!", ru: "Посмотри у жёлтого торта!", voice: 'Isabella', world: 'sweet' },
-  { id: 'trail_sky_mills', text: "Go to the mills!", uk: "Біжи до млинів!", ru: "Беги к мельницам!", voice: 'Isabella', world: 'sky' },
-  { id: 'trail_sky_pier', text: "Go to the pier!", uk: "Біжи до причалу!", ru: "Беги к причалу!", voice: 'Isabella', world: 'sky' },
-  { id: 'trail_sky_observatory', text: "Go to the observatory!", uk: "Біжи до обсерваторії!", ru: "Беги к обсерватории!", voice: 'Isabella', world: 'sky' },
-  { id: 'trail_found', text: "You found it!", uk: "Ти знайшла!", ru: "Ты нашла!", voice: 'Isabella', world: 'book' },
+  // Pip's lines of step 3 (plan §6): Zephyr (recorded 2026-12-05; the book's voice stood in until then).
+  { id: 'pip_grandpa', text: "Grandpa! Grandpa!", uk: "Дідусю! Дідусю!", ru: "Дедушка! Дедушка!", voice: 'Zephyr', world: 'sea' },
+  { id: 'pip_hello_gp', text: "Hello, Grandpa!", uk: "Привіт, дідусю!", ru: "Привет, дедушка!", voice: 'Zephyr', world: 'sea' },
+  { id: 'pip_map_sea', text: "Look! The sea is on my map!", uk: "Дивись! Море є на моїй карті!", ru: "Смотри! Море есть на моей карте!", voice: 'Zephyr', world: 'sea' },
+  { id: 'pip_sky', text: "I love the sky!", uk: "Я люблю небо!", ru: "Я люблю небо!", voice: 'Zephyr', world: 'sky' },
+  { id: 'pip_ready', text: "My map is ready! I can fly home!", uk: "Моя карта готова! Я можу летіти додому!", ru: "Моя карта готова! Я могу полететь домой!", voice: 'Zephyr', world: 'sea' },
+  { id: 'pip_bye', text: "Goodbye, my friend! I'll come back. I promise!", uk: "До побачення, подружко! Я повернуся. Обіцяю!", ru: "До свидания, подружка! Я вернусь. Обещаю!", voice: 'Zephyr', world: 'hub' },
+  { id: 'pip_back', text: "I'm back! Did you miss me?", uk: "Я повернувся! Ти сумувала?", ru: "Я вернулся! Ты скучала?", voice: 'Zephyr', world: 'hub' },
+  { id: 'en_go_shell', text: "Find a big shell!", uk: "Знайди велику мушлю!", ru: "Найди большую ракушку!", voice: 'Zephyr', world: 'sea' },
+  { id: 'en_go_cake', text: "Go to the big cake!", uk: "Іди до великого торта!", ru: "Иди к большому торту!", voice: 'Zephyr', world: 'sweet' },
+  { id: 'en_go_cloud', text: "Find a white cloud!", uk: "Знайди білу хмаринку!", ru: "Найди белое облачко!", voice: 'Zephyr', world: 'sky' },
+  { id: 'talk_hungry', text: "Are you hungry?", uk: "Ти голодна?", ru: "Ты голодная?", voice: 'Zephyr', world: 'sea' },
+  { id: 'talk_fly', text: "Can you fly?", uk: "Ти вмієш літати?", ru: "Ты умеешь летать?", voice: 'Zephyr', world: 'sea' },
+  { id: 'talk_like', text: "Do you like sweets?", uk: "Тобі подобаються цукерки?", ru: "Тебе нравятся конфеты?", voice: 'Zephyr', world: 'sweet' },
+  // the short adventure of a golden star (step 3, PLAY-34; src/game/star-trail.ts): Pip names the place of his gift - in
+  // his own voice, Zephyr (recorded 2026-12-05); the sky's places are the beginnings of its bridges, gone to, not looked by
+  { id: 'trail_fairy_pond', text: "Look by the pond!", uk: "Подивись біля ставка!", ru: "Посмотри у пруда!", voice: 'Zephyr', world: 'fairy' },
+  { id: 'trail_fairy_house', text: "Look by the little house!", uk: "Подивись біля будиночка!", ru: "Посмотри у домика!", voice: 'Zephyr', world: 'fairy' },
+  { id: 'trail_fairy_flowers', text: "Look by the flowers!", uk: "Подивись біля квітів!", ru: "Посмотри у цветов!", voice: 'Zephyr', world: 'fairy' },
+  { id: 'trail_forest_glade', text: "Look by the glade!", uk: "Подивись біля галявини!", ru: "Посмотри у поляны!", voice: 'Zephyr', world: 'forest' },
+  { id: 'trail_forest_mushroom', text: "Look by the big mushroom!", uk: "Подивись біля гриба!", ru: "Посмотри у гриба!", voice: 'Zephyr', world: 'forest' },
+  { id: 'trail_forest_stream', text: "Look by the stream!", uk: "Подивись біля струмка!", ru: "Посмотри у ручья!", voice: 'Zephyr', world: 'forest' },
+  { id: 'trail_sea_pink_shell', text: "Look by the pink shell!", uk: "Подивись біля рожевої мушлі!", ru: "Посмотри у розовой ракушки!", voice: 'Zephyr', world: 'sea' },
+  { id: 'trail_sea_white_shell', text: "Look by the white shell!", uk: "Подивись біля білої мушлі!", ru: "Посмотри у белой ракушки!", voice: 'Zephyr', world: 'sea' },
+  { id: 'trail_sea_gold_shell', text: "Look by the golden shell!", uk: "Подивись біля золотої мушлі!", ru: "Посмотри у золотой ракушки!", voice: 'Zephyr', world: 'sea' },
+  { id: 'trail_sweet_pink_cake', text: "Look by the pink cake!", uk: "Подивись біля рожевого торта!", ru: "Посмотри у розового торта!", voice: 'Zephyr', world: 'sweet' },
+  { id: 'trail_sweet_chocolate_cake', text: "Look by the chocolate cake!", uk: "Подивись біля шоколадного торта!", ru: "Посмотри у шоколадного торта!", voice: 'Zephyr', world: 'sweet' },
+  { id: 'trail_sweet_yellow_cake', text: "Look by the yellow cake!", uk: "Подивись біля жовтого торта!", ru: "Посмотри у жёлтого торта!", voice: 'Zephyr', world: 'sweet' },
+  { id: 'trail_sky_mills', text: "Go to the mills!", uk: "Біжи до млинів!", ru: "Беги к мельницам!", voice: 'Zephyr', world: 'sky' },
+  { id: 'trail_sky_pier', text: "Go to the pier!", uk: "Біжи до причалу!", ru: "Беги к причалу!", voice: 'Zephyr', world: 'sky' },
+  { id: 'trail_sky_observatory', text: "Go to the observatory!", uk: "Біжи до обсерваторії!", ru: "Беги к обсерватории!", voice: 'Zephyr', world: 'sky' },
+  { id: 'trail_found', text: "You found it!", uk: "Ти знайшла!", ru: "Ты нашла!", voice: 'Zephyr', world: 'book' },
 ] as const satisfies readonly EnLine[];
 
 /** The id of a line of the list. */

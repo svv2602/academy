@@ -142,5 +142,309 @@
   "style": "en",
   "voice": "Zephyr",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "talk_hello": {
+  "text": "Hello!",
+  "heard": "Hello",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "talk_bye": {
+  "text": "Goodbye!",
+  "heard": "Goodbye.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "talk_thanks": {
+  "text": "Thank you!",
+  "heard": "Thank you",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "talk_fine": {
+  "text": "How are you?",
+  "heard": "How are you?",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "talk_fish": {
+  "text": "Is it a fish?",
+  "heard": "Is it a fish?",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "talk_sun": {
+  "text": "What colour is the sun?",
+  "heard": "What colour is the sun?",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "talk_stars": {
+  "text": "How many stars?",
+  "heard": "How many stars?",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "pip_tell_ask": {
+  "text": "What does it say?",
+  "heard": "What does it say?",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "pip_tell_thanks": {
+  "text": "Thank you! Now I know!",
+  "heard": "Thank you, now I know!",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "pip_grandpa": {
+  "text": "Grandpa! Grandpa!",
+  "heard": "Grandpa, Grandpa!",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "pip_hello_gp": {
+  "text": "Hello, Grandpa!",
+  "heard": "Hello, Grandpa.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "pip_map_sea": {
+  "text": "Look! The sea is on my map!",
+  "heard": "Look, the sea is on my map.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "pip_sky": {
+  "text": "I love the sky!",
+  "heard": "I love the sky.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "pip_ready": {
+  "text": "My map is ready! I can fly home!",
+  "heard": "My map is ready. I can fly home.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "pip_bye": {
+  "text": "Goodbye, my friend! I'll come back. I promise!",
+  "heard": "Goodbye, my friend. I'll come back, I promise.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "pip_back": {
+  "text": "I'm back! Did you miss me?",
+  "heard": "I'm back! Did you miss me?",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "en_go_shell": {
+  "text": "Find a big shell!",
+  "heard": "Find a big shell.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "en_go_cake": {
+  "text": "Go to the big cake!",
+  "heard": "Go to the big cake.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "en_go_cloud": {
+  "text": "Find a white cloud!",
+  "heard": "Find a white cloud.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "talk_hungry": {
+  "text": "Are you hungry?",
+  "heard": "Are you hungry?",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "talk_fly": {
+  "text": "Can you fly?",
+  "heard": "Can you fly?",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "talk_like": {
+  "text": "Do you like sweets?",
+  "heard": "Do you like sweets?",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "trail_fairy_pond": {
+  "text": "Look by the pond!",
+  "heard": "Look by the pond.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "trail_fairy_house": {
+  "text": "Look by the little house!",
+  "heard": "Look by the little house.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "trail_fairy_flowers": {
+  "text": "Look by the flowers!",
+  "heard": "Look, by the flowers.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "trail_forest_glade": {
+  "text": "Look by the glade!",
+  "heard": "Look, by the glade!",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "trail_forest_mushroom": {
+  "text": "Look by the big mushroom!",
+  "heard": "Look, by the big mushroom.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "trail_forest_stream": {
+  "text": "Look by the stream!",
+  "heard": "Look by the stream.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "trail_sea_pink_shell": {
+  "text": "Look by the pink shell!",
+  "heard": "Look, by the pink shell.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "trail_sea_white_shell": {
+  "text": "Look by the white shell!",
+  "heard": "Look by the white shell!",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "trail_sea_gold_shell": {
+  "text": "Look by the golden shell!",
+  "heard": "Look by the golden shell.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "trail_sweet_pink_cake": {
+  "text": "Look by the pink cake!",
+  "heard": "Look by the pink cake.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "trail_sweet_chocolate_cake": {
+  "text": "Look by the chocolate cake!",
+  "heard": "Look by the chocolate cake!",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "trail_sweet_yellow_cake": {
+  "text": "Look by the yellow cake!",
+  "heard": "Look by the yellow cake.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "trail_sky_mills": {
+  "text": "Go to the mills!",
+  "heard": "Go to the mills.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "trail_sky_pier": {
+  "text": "Go to the pier!",
+  "heard": "Go to the pier.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "trail_sky_observatory": {
+  "text": "Go to the observatory!",
+  "heard": "Go to the observatory.",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "trail_found": {
+  "text": "You found it!",
+  "heard": "You found it!",
+  "score": 1.0,
+  "style": "en",
+  "voice": "Zephyr",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

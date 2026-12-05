@@ -1,8 +1,8 @@
 /**
  * The panel show of "read it to the guest" (../tasks/tell.ts, Season 2, step 3): Pip's sign on a little board - in
  * Ukrainian whatever the language of the game (В5), with the Russian one its translation a small caption under it - and
- * the pictures. The right one shown, Pip says its word in English and thanks her (his clips: Isabella's until Zephyr
- * records them, R32); the panel ends as every one does (WON_MAX_MS), his words go on over the world.
+ * the pictures. The right one shown, Pip says its word in English and thanks her (his clips, in his own
+ * voice Zephyr); the panel ends as every one does (WON_MAX_MS), his words go on over the world.
  * The hint is the note's: rung 1 lights the words one by one, rung 2 the key words after the cat's "read it again,
  * slowly", rung 3 pulses the right picture after "look at what glows".
  */

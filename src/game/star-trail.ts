@@ -46,7 +46,7 @@ export function trailPlaces(places: readonly ReadPlace[], at: { x: number; z: nu
 }
 
 /**
- * Who tells the way and by which line: Pip in English (`trail_<world>_<place>`, the book's voice until his own), the cat
+ * Who tells the way and by which line: Pip in English (`trail_<world>_<place>`, in his voice Zephyr), the cat
  * in the language of the game with English off (`<world>_trail_<place>`: a line of the world's own, recorded in the
  * world's voice - the valley's in the core, src/s2/strings-tasks.ts; a world's key starts with the world's id).
  */

@@ -26,7 +26,7 @@ export interface TalkPair { asker: Asker; q: string; about: { word: WordId; n?: 
 
 const a = (clip: string, means: Means = null): TalkAnswer => ({ clip, means });
 /**
- * Pip's pairs (his questions, Isabella until Zephyr records them). The grandfather's pairs come with his voice (part B,
+ * Pip's pairs (his questions, in his voice Zephyr). The grandfather's pairs come with his voice (part B,
  * WORLD-28): they are added here by `asker: 'grandpa'`.
  */
 export const TALK: Readonly<Record<string, TalkPair>> = {
