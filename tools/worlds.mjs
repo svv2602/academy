@@ -1472,7 +1472,9 @@ async function hubScenarios({ url, shots, fail: report }) {
       two.worlds.sweet = { quests: {}, final: true, starsTaken: [], flags: {}, pos: null };
       two.worlds.sky = { quests: {}, final: true, starsTaken: [], flags: {}, pos: null };
       const hubPart = two.worlds.hub ?? { quests: {}, final: false, starsTaken: [], flags: {}, pos: null };
-      two.worlds.hub = { ...hubPart, flags: { ...hubPart.flags, sea_home: true, sea_after: true, sweet_home: true, sweet_after: true, sky_home: true, sky_after: true } };
+      // with all five back the final chapter at the Tree would be due at this entry (WORLD-06): it is the part tree-final's -
+      // here the Tree has bloomed already (its flag; src/game/bloom.ts), so the hub is the free play after it
+      two.worlds.hub = { ...hubPart, flags: { ...hubPart.flags, sea_home: true, sea_after: true, sweet_home: true, sweet_after: true, sky_home: true, sky_after: true, bloomed: true } };
       const p = await open('two artifacts', two);
       await p.page.goto(`${url}?debug&world=hub${q}`);
       await p.play(true);
