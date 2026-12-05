@@ -414,14 +414,21 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
     // judged only on a document of ours that has its head read (its <meta viewport>): about:blank and a page still loading
     // have Chrome's default width of a page without one (980 on the S22, 2026-12-05: the watch stopped a run at its first
     // load, and the override sent again over them took it off)
-    const fit = async () => {
-      const v = (await cdp.send('Runtime.evaluate', { expression: SIZED, returnByValue: true }).catch(() => null))?.result?.value;
-      if (!v || (v[0] === want.width && v[1] === want.height)) return;
+    // one at a time (goto, domcontentloaded and load call it at once - two sends in a row, and the second took the
+    // override off on the S22, 2026-12-05), and after a send it waits up to 2 s for the window to be the one wanted
+    const read = async () => (await cdp.send('Runtime.evaluate', { expression: SIZED, returnByValue: true }).catch(() => null))?.result?.value;
+    const right = (v) => v && v[0] === want.width && v[1] === want.height;
+    let fitting = Promise.resolve();
+    const fitOnce = async () => {
+      const v = await read();
+      if (!v || right(v)) return;
       await cdp.send('Emulation.setDeviceMetricsOverride', {
         width: want.width, height: want.height, deviceScaleFactor: dpr, mobile: true,
         screenOrientation: want.width > want.height ? { type: 'landscapePrimary', angle: 90 } : { type: 'portraitPrimary', angle: 0 },
       }).catch(() => {});
+      for (let i = 0; i < 20 && !right(await read()); i++) await new Promise((ok) => setTimeout(ok, 100));
     };
+    const fit = () => (fitting = fitting.then(fitOnce, fitOnce));
     if (override && local) page.on('framenavigated', (f) => { if (f === page.mainFrame()) cdp.send('Emulation.clearDeviceMetricsOverride').catch(() => {}); });
     if (override) page.on('domcontentloaded', fit);
     if (override) page.on('load', fit);
