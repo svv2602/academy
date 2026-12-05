@@ -10150,5 +10150,69 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "hub/hub_final_gather": {
+  "text": "Дивись! Друзі з усіх світів прийшли до Дерева!",
+  "heard": "Дивись, друзі з усіх світів прийшли до дерева!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "hub/hub_final_bloom": {
+  "text": "Дерево розквітає! Це ти повернула світло всім пʼятьом світам.",
+  "heard": "Дерево розквітає! Це ти повернула світло всім п'ятьом світам!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "hub/hub_queen_thanks@Sulafat": {
+  "text": "Дякуємо тобі від усього Королівства фей!",
+  "heard": "Дякуємо тобі від усього Королівства Фей!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "hub/hub_mudrena_thanks@Charon": {
+  "text": "Ліс дякує тобі, розумнице!",
+  "heard": "Ліс дякує тобі, розумнице.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "hub/hub_final_free": {
+  "text": "Тепер усі світи відкриті. Грай, де хочеш, — друзі чекають!",
+  "heard": "Тепер усі світи відкриті, грай, де хочеш, друзі чекають.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "hub/hub_bulk_thanks@Leda": {
+  "text": "Море співає для тебе!",
+  "heard": "Море співає для тебе.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "hub/hub_tyanuchka_thanks@Orus": {
+  "text": "Солодка країна святкує разом з тобою!",
+  "heard": "Солодка країна святкує разом з тобою.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "hub/hub_lazur_thanks@Sulafat": {
+  "text": "Небесні острови сяють для тебе!",
+  "heard": "Небесні острови сяють для тебе.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

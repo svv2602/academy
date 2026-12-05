@@ -46,6 +46,19 @@ const uk = { subtitle: 'Велике Дерево', hub_title: 'Велике Д�
   // home (the world's last line before the final chapter of the Tree, WORLD-06; no "after" line of its own)
   hub_sky_wake: 'Дивись угору! Прокинувся портал до Небесних островів!',
   hub_sky_home: 'Зірка часу вдома! Усі гнізда Дерева сяють.',
+  // the final chapter at the Tree (WORLD-06, ./final-play.ts; the texts of the plan the customer took as they are,
+  // 2026-12-05): the cat as the residents come, as the Tree blooms, as the game goes on freely; each world's thanks by its
+  // first, in its own voice (./voices.ts) - their keys hub_<who>_thanks, never hub_<world>_<word> (`worldWord` would say those).
+  // The sea's and the Sweet Land's are Bulk's and Tyanuchka's, not Khvylia's and Pastila's of the plan: four voices for
+  // the five, no two in a row the same (the lead's decision of 2026-12-05) - their texts as the plan's
+  hub_final_gather: 'Дивись! Друзі з усіх світів прийшли до Дерева!',
+  hub_final_bloom: 'Дерево розквітає! Це ти повернула світло всім пʼятьом світам.',
+  hub_queen_thanks: 'Дякуємо тобі від усього Королівства фей!',
+  hub_mudrena_thanks: 'Ліс дякує тобі, розумнице!',
+  hub_bulk_thanks: 'Море співає для тебе!',
+  hub_tyanuchka_thanks: 'Солодка країна святкує разом з тобою!',
+  hub_lazur_thanks: 'Небесні острови сяють для тебе!',
+  hub_final_free: 'Тепер усі світи відкриті. Грай, де хочеш, — друзі чекають!',
 };
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
@@ -72,9 +85,18 @@ const ru: Record<keyof typeof uk, string> = { subtitle: 'Великое Древ
   hub_pet_dance: 'Желейка помнит ваш танец!',
   hub_sky_wake: 'Смотри вверх! Проснулся портал к Небесным островам!',
   hub_sky_home: 'Звезда времени дома! Все гнёзда Древа сияют.',
+  hub_final_gather: 'Смотри! Друзья из всех миров пришли к Древу!',
+  hub_final_bloom: 'Древо расцветает! Это ты вернула свет всем пяти мирам.',
+  hub_queen_thanks: 'Спасибо тебе от всего Королевства фей!',
+  hub_mudrena_thanks: 'Лес благодарит тебя, умница!',
+  hub_bulk_thanks: 'Море поёт для тебя!',
+  hub_tyanuchka_thanks: 'Сладкая страна празднует вместе с тобой!',
+  hub_lazur_thanks: 'Небесные острова сияют для тебя!',
+  hub_final_free: 'Теперь все миры открыты. Играй, где хочешь, — друзья ждут!',
 };
 
-export const strings = { id: 'hub', table: { uk, ru }, spoken: { hub_tour: 'joy', hub_feather: 'joy', hub_asleep: 'warm', hub_cauldron_call: 'joy', hub_garden_ripe: 'joy', hub_garden_planted: 'warm', hub_garden_all: 'joy', hub_sleeping: 'warm', hub_doze_fairy: 'warm', hub_doze_forest: 'warm', hub_doze_sea: 'warm', hub_doze_sweet: 'warm', hub_forest_wake: 'joy', hub_forest_home: 'joy', hub_forest_after: 'warm', hub_sea_wake: 'joy', hub_sea_home: 'joy', hub_sea_after: 'warm', hub_sweet_wake: 'joy', hub_sweet_home: 'joy', hub_sweet_after: 'warm', hub_pet_dance: 'joy', hub_sky_wake: 'joy', hub_sky_home: 'joy' } } satisfies WorldStrings;
+export const strings = { id: 'hub', table: { uk, ru }, spoken: { hub_tour: 'joy', hub_feather: 'joy', hub_asleep: 'warm', hub_cauldron_call: 'joy', hub_garden_ripe: 'joy', hub_garden_planted: 'warm', hub_garden_all: 'joy', hub_sleeping: 'warm', hub_doze_fairy: 'warm', hub_doze_forest: 'warm', hub_doze_sea: 'warm', hub_doze_sweet: 'warm', hub_forest_wake: 'joy', hub_forest_home: 'joy', hub_forest_after: 'warm', hub_sea_wake: 'joy', hub_sea_home: 'joy', hub_sea_after: 'warm', hub_sweet_wake: 'joy', hub_sweet_home: 'joy', hub_sweet_after: 'warm', hub_pet_dance: 'joy', hub_sky_wake: 'joy', hub_sky_home: 'joy',
+  hub_final_gather: 'joy', hub_final_bloom: 'joy', hub_queen_thanks: 'joy', hub_mudrena_thanks: 'joy', hub_bulk_thanks: 'joy', hub_tyanuchka_thanks: 'joy', hub_lazur_thanks: 'joy', hub_final_free: 'warm' } } satisfies WorldStrings;
 
 declare module '../../ui/strings' {
   interface WorldTables { hub: typeof strings }

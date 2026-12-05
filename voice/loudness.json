@@ -2564,6 +2564,11 @@
   "tp": -2.07,
   "sha256": "467ffe8640da90da803769850a54d99e70b3aa655e4aac8b9790b42a4bfb4703"
  },
+ "public/voice/hub/hub_bulk_thanks@Leda.mp3": {
+  "lufs": -17.96,
+  "tp": -7.3,
+  "sha256": "0789b1146447ec946043e5e9adeb4db87730f1e33ce95f62cf0d479abbc5d49e"
+ },
  "public/voice/hub/hub_cauldron_call.mp3": {
   "lufs": -18.04,
   "tp": -1.69,
@@ -2593,6 +2598,21 @@
   "lufs": -18.1,
   "tp": -3.55,
   "sha256": "ad1027ee376a913891c1dc1f6d30693c4438b6c8d3bd3ce48f76431445565f67"
+ },
+ "public/voice/hub/hub_final_bloom.mp3": {
+  "lufs": -18.0,
+  "tp": -3.22,
+  "sha256": "b818fa3f267f97ae005c5a240f622b4c2dd109a6eefa0b663396b0fe9abaff12"
+ },
+ "public/voice/hub/hub_final_free.mp3": {
+  "lufs": -18.11,
+  "tp": -1.96,
+  "sha256": "3927574aad88e7a6530ff11f5240eb4b51f4e0f6a791e52f1d2f3806f7f08df0"
+ },
+ "public/voice/hub/hub_final_gather.mp3": {
+  "lufs": -18.03,
+  "tp": -3.67,
+  "sha256": "f23d9b9d061d38ed035f77456e9d14fe05eac26662318cc8caecf3b3d9c40efe"
  },
  "public/voice/hub/hub_forest_after.mp3": {
   "lufs": -18.1,
@@ -2624,10 +2644,25 @@
   "tp": -3.79,
   "sha256": "99742ff3047fda2381b2dfb54f45b2baa8397592528135ef8cdf563a74c028f1"
  },
+ "public/voice/hub/hub_lazur_thanks@Sulafat.mp3": {
+  "lufs": -18.01,
+  "tp": -4.59,
+  "sha256": "473ff615320ef26e1a0585b2eadb411dbc9570ee29cefa3d38c73cd5f8797894"
+ },
+ "public/voice/hub/hub_mudrena_thanks@Charon.mp3": {
+  "lufs": -17.95,
+  "tp": -3.76,
+  "sha256": "d4809909c95647a9a639abe0d6db77f04d38b1d59ea8135ead2e66af2c92d702"
+ },
  "public/voice/hub/hub_pet_dance.mp3": {
   "lufs": -17.95,
   "tp": -2.77,
   "sha256": "b1a27c1f6206a404372b15dedc80c8450d43ed7af27a641f9eab23ccb0e5c318"
+ },
+ "public/voice/hub/hub_queen_thanks@Sulafat.mp3": {
+  "lufs": -18.02,
+  "tp": -6.22,
+  "sha256": "50e3fc4b8092fa89e652cc7b7f70d7fdf964d45c7ef91bf1f4c14645acc0b25d"
  },
  "public/voice/hub/hub_sea_after.mp3": {
   "lufs": -18.15,
@@ -2678,6 +2713,11 @@
   "lufs": -18.04,
   "tp": -2.5,
   "sha256": "3ca384f9d53ea4d8a46b81a7a9dbe5290a2d08023cb2ef85c042032db69a87e7"
+ },
+ "public/voice/hub/hub_tyanuchka_thanks@Orus.mp3": {
+  "lufs": -17.98,
+  "tp": -3.32,
+  "sha256": "c006d49c6cfd3ae95680e06eaa8e6b8d67a95147f6c3867627e8e2dc78c60e36"
  },
  "public/voice/intro.mp3": {
   "lufs": -17.96,

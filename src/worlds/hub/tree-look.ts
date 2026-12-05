@@ -562,6 +562,12 @@ export interface TreeLook {
    * none: hidden, no draw call). `at` - where it sits now, the map's metres.
    */
   bird: { show(gap: number | null): void; at(): THREE.Vector3 | null };
+  /**
+   * How far the fifth look has bloomed (0..1): its blossoms open to their size, its petals fall from the first (0 - none
+   * of either, nothing drawn: the Tree before the final chapter's bloom, ./final-play.ts). Built open (1); nothing below
+   * the fifth look.
+   */
+  bloom(k: number): void;
 }
 /** The flash of a ring mushroom touched: its glow times this at once, back to its own over RING_FLASH_S. */
 export const RING_FLASH = 4, RING_FLASH_S = 0.9;
@@ -661,6 +667,7 @@ export function buildTreeLook(scene: THREE.Scene, stage: TreeStage, loads: TreeL
   };
   const finish = (im: THREE.InstancedMesh) => { im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); };
   const updates: ((time: number) => void)[] = [(time) => { uLeaf.value = time; }];
+  let bloom: (k: number) => void = () => {};
 
   if (stage >= 2) {
     // Flowers along the top of the low branches and over their clumps, facing out; white and pinks.
@@ -878,6 +885,7 @@ export function buildTreeLook(scene: THREE.Scene, stage: TreeStage, loads: TreeL
       blossoms.setColorAt(i, tints[Math.floor(rnd() * tints.length)]);
     }
     finish(blossoms);
+    const open = Float32Array.from(blossoms.instanceMatrix.array), bm = new THREE.Matrix4(), bp = new THREE.Vector3(), bq = new THREE.Quaternion(), bs = new THREE.Vector3();
 
     // Petals drifting down: each falls from under the crown to the grass on its own slow sway, then again from the top.
     const petals = inst(petalGeo(), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), PETALS);
@@ -900,6 +908,17 @@ export function buildTreeLook(scene: THREE.Scene, stage: TreeStage, loads: TreeL
     petals.computeBoundingSphere();
     petals.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, PETAL_FALL.top / 2, 0), Math.hypot(PETAL_FALL.to + 1, PETAL_FALL.top / 2));
     updates.push(drift);
+    // each blossom opens from its point to its size, a little after the one before (the bloom of the final chapter)
+    bloom = (k) => {
+      const shown = k > 0;
+      blossoms.visible = shown; petals.visible = shown;
+      for (let i = 0; i < BLOSSOMS; i++) {
+        const own = Math.min(1, Math.max(0, k * 1.6 - (i / BLOSSOMS) * 0.6));
+        bm.fromArray(open, i * 16).decompose(bp, bq, bs);
+        blossoms.setMatrixAt(i, bm.compose(bp, bq, bs.multiplyScalar(Math.max(1e-3, own))));
+      }
+      blossoms.instanceMatrix.needsUpdate = true;
+    };
   }
 
   scene.add(root);
@@ -922,7 +941,7 @@ export function buildTreeLook(scene: THREE.Scene, stage: TreeStage, loads: TreeL
     },
     at: () => (sleeper.visible ? sleeper.position.clone().add(root.position) : null),
   };
-  return { root, update: (time) => { for (const u of updates) u(time); }, ring: { tops: ringTops, flash: (i) => flashRing(i) }, bird };
+  return { root, update: (time) => { for (const u of updates) u(time); }, ring: { tops: ringTops, flash: (i) => flashRing(i) }, bird, bloom: (k) => bloom(k) };
 }
 
 /**

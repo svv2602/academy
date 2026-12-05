@@ -4,7 +4,7 @@ import { bedAt, bedGeometry, paintBed, type BedLook } from './garden-look';
 import { dailyDay, specialDay } from '../../game/daily-find';
 import { COLLECT_KINDS, specialOf } from '../../game/collections';
 import type { Save, WorldState } from '../../core/save';
-import { willSay, worldClips } from '../../core/voice';
+import { setCast, willSay, worldClips } from '../../core/voice';
 import { artifactBack, artifactCount, knownWorlds } from '../../game/artifacts';
 import type { Game } from '../../game/context';
 import { marked } from '../../game/describe';
@@ -49,6 +49,10 @@ import { buildGladeLook, loadGladeLook, type GladeLoads } from './glade-look';
 import { hubPip } from './pip-meet';
 import { meetsPip } from '../../game/pip';
 import { bloomedIn } from '../../game/bloom';
+import { createWorldCache } from '../../core/worldcache';
+import { chapterDue } from './final';
+import { createFinal, loadResidents, type Loaded } from './final-play';
+import { voices } from './voices';
 
 /**
  * The hub, the Great Tree (WORLD-01, docs/worlds/hub.md): the home between the worlds the heroine comes back to after
@@ -209,14 +213,18 @@ function buildSky(scene: THREE.Scene): WorldSky {
 }
 
 /** What the hub loads: models already in the installation (the first world's), its look made of its own shapes (H). */
-interface HubLoads { tree: TreeLoads; arch: ArchLoads; glade: GladeLoads }
+/** `residents`: the final chapter's (WORLD-06, ./final-play.ts), loaded only while it is due; null - not due. */
+interface HubLoads { tree: TreeLoads; arch: ArchLoads; glade: GladeLoads; residents: Loaded[] | null }
 const loadHub = async (_scene: THREE.Scene, save: Save, _touch: boolean, scope: WorldScope): Promise<HubLoads> => {
-  const [tree, arch, glade] = await Promise.all([loadTreeLook(), loadArchLook(), loadGladeLook(),
+  const [tree, arch, glade, , residents] = await Promise.all([loadTreeLook(), loadArchLook(), loadGladeLook(),
     // the pets found whose model is a file of their world (the owlet of the forest): from that world's files, already
     // in the cache; one that does not come stays at home (src/game/pets.ts loadOwnPets)
-    loadOwnPets('hub', ownFound(save), scope)]);
+    loadOwnPets('hub', ownFound(save), scope),
+    // the residents of the five worlds for the final chapter: their worlds' files from the cache where they are whole or
+    // the network is there, their figures where not (./final-play.ts loadResidents)
+    chapterDue(save) ? loadResidents((w) => createWorldCache().status(w), () => navigator.onLine) : Promise.resolve(null)]);
   // Pip is not waited for here: his model comes on its own once the hub is built (./pip-meet.ts, src/game/pip-load.ts)
-  return { tree, arch, glade };
+  return { tree, arch, glade, residents };
 };
 
 const std = (color: string, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, flatShading: true, ...o });
@@ -270,9 +278,15 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   glade.rotation.x = -Math.PI / 2; glade.receiveShadow = true;
   scene.add(glade);
   // The Great Tree in the stage of the artifacts back (R33), the arches round it, the nests on its trunk.
-  // the fifth (in bloom) only once the final chapter was played to its end (WORLD-06, src/game/bloom.ts)
-  const stage = forcedStage() ?? treeStage(artifactCount(save), bloomedIn(ws));
+  // the fifth (in bloom) only once the final chapter was played to its end (WORLD-06, src/game/bloom.ts); with the chapter
+  // due the fifth is built closed, and it blooms in the chapter (./final-play.ts)
+  const due = L.residents !== null && chapterDue(save);
+  const stage = forcedStage() ?? treeStage(artifactCount(save), bloomedIn(ws) || due);
   const tree = buildTreeLook(scene, stage, L.tree, ground.block);
+  if (due && !forcedStage()) tree.bloom(0);
+  // each world's first says its thanks at the chapter in its own voice (./voices.ts); the cat tells everything else
+  setCast(voices);
+  scope.own(() => setCast({ narrator: '', cast: {} }));
   // the keepsakes of the secrets found and the sets gathered in the worlds, over the stage (./keepsakes.ts): drawn in
   // the nests' call (below)
   const keepsakes = buildKeepsakes(save);
@@ -358,6 +372,9 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   const visit = g.visit;
   // Pip on his root, met the first time she is free here after the first world (./pip-meet.ts)
   const pip = hubPip(g, doneIn(save)('fairy'), scope);
+  // the final chapter at the Tree (WORLD-06, ./final-play.ts): due with all five artifacts back and the Tree not in bloom
+  let freeNow = false;
+  const final = due ? createFinal({ g, tree: () => tree, free: () => freeNow }, L.residents!, scope) : null;
   const wakeUp = () => {
     if (!wake) return;
     const first = portals[wake.shelves[0]];
@@ -476,7 +493,10 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
           // the cat tells of it once a visit, when she is free and nothing else is said
           if (arches.length && !whereSaid && canMove && !g.busy && !flyoverOf(g)?.active && willSay('hint')) { whereSaid = true; void g.speech.line('special_where', 'hint', 5000); }
         }
-        pip?.update(dt, time, canMove && !g.busy && !waking.on && !(wake && waking.t === 0) && !flyoverOf(g)?.active);
+        // the final chapter (WORLD-06): once she is free - after the tour, an arch waking and the word she came in to
+        freeNow = canMove && !g.busy && !waking.on && !(wake && waking.t === 0) && !flyoverOf(g)?.active;
+        final?.update(dt);
+        pip?.update(dt, time, canMove && !g.busy && !waking.on && !(wake && waking.t === 0) && !flyoverOf(g)?.active && !final?.on());
         // once the cat is silent: after the tour's word, or the word she came in to
         if (wake && !waking.on && waking.t === 0 && canMove && !g.busy && !flyoverOf(g)?.active && !speaking()) wakeUp();
         if (waking.on && waking.end) {
@@ -500,7 +520,10 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
     },
     debug: {
       npcs: [],
-      more: { flyoverPlayer: tour, hub: { portals: () => portals.map((p) => ({ shelf: p.shelf, world: p.world, x: p.x, z: p.z })), nests: lit, keepsakes: () => keepsakes.list.map((k) => `${k.world}/${k.id}`), gold: () => [...gold], dozing: () => dozing.map((d) => ({ ...d })), feathers: (day?: string | null) => { if (day !== undefined) { featherState.day = day; sleep(); } return { day: featherDay(), lying: featherOfDay(ws, featherDay()), bird: tree.bird.at() && { ...tree.bird.at()! } }; }, garden: () => GARDEN_BEDS.map((b, i) => ({ world: b.world, x: bedsAt[i].x, z: bedsAt[i].z, ...bedLook(i) })), specials: () => specialArches().map((p) => p.world), cauldron: () => ({ x: CAULDRON.x, z: CAULDRON.z, recipes: shownRecipes(save).map((r) => r.id), calling, open: () => openPot() }), board: () => ({ x: BOARD.x, z: BOARD.z, open: () => openTrainer(), card: { ...boardState }, skill: training.skill, end: training.end, days: trainDays(save), train: save.train ? { ...save.train } : null, picture: { ...pictureOf(save) }, chalk: chalk.t }), petShadow: () => ({ stage, cast: petCastsShadow(stage), blob: blob?.mesh.visible ?? false }), ring: () => ({ tops: tree.ring.tops.map((p) => ({ x: p.x, y: p.y, z: p.z })), notes: [...notes] }), dance: () => ({ order, on: !!dance && g.save.pet === DANCER, said: danceSaid, danced: [...danced], stump: { ...stumpAt() } }), goal: () => { const v = frameGoal(); return v && { x: v.x, z: v.z }; }, left: (why: 'tap' | 'entry') => hubLeft(save, why),
+      more: { flyoverPlayer: tour,
+        // the final chapter (WORLD-06): its course; `quick` - every walk and wait at once (a slow runner)
+        final: { due: () => due, state: () => final?.debug.state() ?? null, quick: (on: boolean) => { final?.debug.quick(on); }, stage: () => stage },
+        hub: { portals: () => portals.map((p) => ({ shelf: p.shelf, world: p.world, x: p.x, z: p.z })), nests: lit, keepsakes: () => keepsakes.list.map((k) => `${k.world}/${k.id}`), gold: () => [...gold], dozing: () => dozing.map((d) => ({ ...d })), feathers: (day?: string | null) => { if (day !== undefined) { featherState.day = day; sleep(); } return { day: featherDay(), lying: featherOfDay(ws, featherDay()), bird: tree.bird.at() && { ...tree.bird.at()! } }; }, garden: () => GARDEN_BEDS.map((b, i) => ({ world: b.world, x: bedsAt[i].x, z: bedsAt[i].z, ...bedLook(i) })), specials: () => specialArches().map((p) => p.world), cauldron: () => ({ x: CAULDRON.x, z: CAULDRON.z, recipes: shownRecipes(save).map((r) => r.id), calling, open: () => openPot() }), board: () => ({ x: BOARD.x, z: BOARD.z, open: () => openTrainer(), card: { ...boardState }, skill: training.skill, end: training.end, days: trainDays(save), train: save.train ? { ...save.train } : null, picture: { ...pictureOf(save) }, chalk: chalk.t }), petShadow: () => ({ stage, cast: petCastsShadow(stage), blob: blob?.mesh.visible ?? false }), ring: () => ({ tops: tree.ring.tops.map((p) => ({ x: p.x, y: p.y, z: p.z })), notes: [...notes] }), dance: () => ({ order, on: !!dance && g.save.pet === DANCER, said: danceSaid, danced: [...danced], stump: { ...stumpAt() } }), goal: () => { const v = frameGoal(); return v && { x: v.x, z: v.z }; }, left: (why: 'tap' | 'entry') => hubLeft(save, why),
         // the arches waking (or woken) in this entry: how far, whether it plays; `hold(t)` keeps it at t, null lets it go
         wake: (hold?: number | null) => { if (hold !== undefined) waking.hold = hold; return { shelves: wake?.shelves ?? [], t: waking.t, on: waking.on }; },
         // Pip on his root (Season 2): where he is, whether he is met, whether his meeting plays now
@@ -528,7 +551,8 @@ export const hub: WorldDef<HubLoads, WorldSky> = {
     return at < 0 ? null : arrivalAt(at);
   },
   ground,
-  left: (ws, save, why) => (why === 'entry' ? worldWord(ws, save, portalWorlds(knownWorlds())) : null) ?? hubLeft(save, why),
+  // with the final chapter due she comes in to the chapter: its words are its own (./final-play.ts)
+  left: (ws, save, why) => (why === 'entry' && chapterDue(save) ? null : (why === 'entry' ? worldWord(ws, save, portalWorlds(knownWorlds())) : null) ?? hubLeft(save, why)),
   characters: [],
   // the feathers of the Great Tree's bird, one a day (./feathers.ts, the customer's word of 2026-11-20)
   collect: HUB_COLLECT,

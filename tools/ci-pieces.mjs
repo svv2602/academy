@@ -271,6 +271,9 @@ export const PART_MINUTES = {
   // 70 s, 88 s in the probe 47374891403 - 1.5 min more). The Sweet Land's three with Pastila's figurine (PLAY-62) on the
   // fast runner of the probe 47389019735: 308 + 288 + 156 s
   'sweet-episodes': 12.8, episodes: 11.5,
+  // the final chapter at the Tree (WORLD-06, tools/tree-final.mjs): an estimate until its first runs are measured - the
+  // Sky Islands' finale and the chapter twice, its walks at once on a slow runner (`quick`), its lines said whole
+  'tree-final': 7,
 };
 /** Where the seconds of the walkthroughs of whole worlds come from. */
 export const PASS_MEASURED = '2026-12-04, the green runs 47340624183 and 47344074978 of ci.yml: the longer of a part\'s two walkthroughs, from «served … for <the world>» to its line of the end; its start (from «[worlds] parts:») at most 5 s';
@@ -292,7 +295,7 @@ export function longestFirst(walk) {
  * not hang on one another: each builds what it plays anew (dist-probe/, dist-grey/) as it did alone, so a job plays
  * them in the order written here, its longest first.
  */
-export const WORLDS_JOBS = [['forest'], ['sweet'], ['sweet-grey'], ['sky-grey', 'cache'], ['sky', 'transition'], ['sea', 'budget'], ['hub', 'hub-forest'], ['episodes'], ['sweet-episodes'], ['walk', 'travel', 'hub-grey']];
+export const WORLDS_JOBS = [['forest'], ['sweet'], ['sweet-grey'], ['sky-grey', 'cache'], ['sky', 'transition'], ['sea', 'budget'], ['hub', 'hub-forest'], ['episodes', 'tree-final'], ['sweet-episodes'], ['walk', 'travel', 'hub-grey']];
 /** A job of the probe world as ci.yml names it in its matrix: its parts joined by " + " (tools/ci-pieces.test.mjs holds the two together). */
 export const worldsJobParts = (parts) => [].concat(parts).join(' + ');
 /** The parts of a matrix entry of the job "worlds" ("sky-grey + cache", or one part), or null when one is not a part. */

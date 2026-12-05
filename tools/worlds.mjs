@@ -156,6 +156,11 @@
 //      6b of tools/world-pass.mjs; the walkthroughs of the whole worlds play their chains and not the episodes.
 //  19. The part "sweet-episodes" (2026-12-04, the part "episodes" came to the limit of a job of the publication with the
 //      forest's): the Sweet Land's passes of episodes; "episodes" plays the other worlds' (EPISODES_PASSES `part`).
+//  20. The part "tree-final" (2026-12-05, WORLD-06, tools/tree-final.mjs `treeFinal`): the final chapter at the Tree
+//      in the published build, the phone size - from four artifacts and the fifth almost (the Sky Islands' finale, its
+//      arch to the Tree) to the free play: the residents of the five worlds, the bloom, the lines, the mark and the
+//      achievement, a reload; and the forest's files refused - its residents as their figures. Pictures
+//      shots-e2e/worlds-published/tree-final/. A job of both workflows, beside "episodes".
 // Without "walk" the published build is neither made nor read (1 is the check of that part).
 // Environment: E2E_PORT=<n> (the first port to try, default 4183; a busy one is skipped), E2E_GL, E2E_SLOW, Q,
 // E2E_LEVEL, E2E_STUCK_MS (passed on to tools/shot.mjs), E2E_RUN_TIMEOUT_MS (limit of one walkthrough, default 600000;
@@ -178,6 +183,7 @@ import { isVoice, worldOf } from './world-files.mjs';
 import { ITEM_KINDS, reportProblems } from './world-pass.mjs';
 import { HUB_SAVES } from './e2e-saves.mjs';
 import { GREY_DIST, HUB_ARCH, HUB_ARRIVAL, buildWorlds, hubWay, serveDir } from './hub-grey.mjs';
+import { treeFinal } from './tree-final.mjs';
 import { passEnv as forestPassEnv, passProblems as forestPassProblems, passTimeoutMs as forestPassTimeoutMs } from './forest-pass.mjs';
 import { passEnv as seaPassEnv, passProblems as seaPassProblems, passTimeoutMs as seaPassTimeoutMs } from './sea-pass.mjs';
 import { passEnv as sweetPubPassEnv, passProblems as sweetPubPassProblems, passTimeoutMs as sweetPubPassTimeoutMs } from './sweet-pass.mjs';
@@ -208,7 +214,7 @@ export const PROBE_ARRIVAL_FACING = Math.atan2(7 - 0, 3 - 6);
  * and a part stays within 80 % of its limit there.
  */
 export const PART_TIMEOUT_MS = 40 * 60000;
-export const PARTS = ['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget', 'sweet-episodes', 'episodes'];
+export const PARTS = ['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget', 'sweet-episodes', 'episodes', 'tree-final'];
 /**
  * The worlds whose episodes the parts of episodes play (each world with `episodes` in its debug.more - the unit test
  * reads the sources): every one needs its save done in tools/e2e-saves.mjs WORLD_DONE.
@@ -322,7 +328,7 @@ export function episodesPassProblems(report, id, ids = null) {
   return out;
 }
 /** The parts that need no probe build (dist-probe/): the grey build's, and the way to the forest and the walkthroughs of the published worlds in the published one. */
-export const NO_PROBE_PARTS = [...GREY_PARTS, 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget', ...EPISODES_PARTS];
+export const NO_PROBE_PARTS = [...GREY_PARTS, 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget', ...EPISODES_PARTS, 'tree-final'];
 /**
  * A request of the hub's part that failed only because the browser dropped a clip it no longer needed: a clip of the
  * voice (voice/, bank/) cut off by the next line or by a reload while it was still loading is cancelled by the browser
@@ -1029,6 +1035,21 @@ async function main() {
     try {
       const wrong = await hubWay(browser, `http://127.0.0.1:${port}/`, join(root, 'shots-e2e', 'worlds-published'), { slow: process.env.E2E_GL === 'swiftshader', next });
       for (const p of wrong) fail(`the way between the hub and the forest of the published build: ${p}`);
+    } finally { await browser.close(); server.close(); }
+  } catch (e) { fail(e.message); }
+  // ---- the part "tree-final": the final chapter at the Tree in the published build (WORLD-06, tools/tree-final.mjs) ----
+  if (play('tree-final')) try {
+    await publishedBuild();
+    const next = buildWorlds(dist), lack = ['forest', 'sea', 'sweet', 'sky'].filter((w) => !next.includes(w));
+    if (lack.length) throw new Error(`the published build ${dist} lacks ${lack.join(', ')} among its next worlds (worlds.json: ${JSON.stringify(next)}): no final chapter without all five`);
+    const port = await freePort();
+    const server = await serveDir(dist, port);
+    console.log(`[worlds] the published build served on http://127.0.0.1:${port}/ for the final chapter at the Tree`);
+    const browser = await wayBrowser();
+    try {
+      const { problems: wrong, told } = await treeFinal(browser, `http://127.0.0.1:${port}/`, join(root, 'shots-e2e', 'worlds-published', 'tree-final'), { slow: process.env.E2E_GL === 'swiftshader' });
+      for (const p of wrong) fail(`the final chapter at the Tree: ${p}`);
+      if (!wrong.length) for (const t of told) console.log(`[worlds] the final chapter at the Tree: ${t}`);
     } finally { await browser.close(); server.close(); }
   } catch (e) { fail(e.message); }
   /**

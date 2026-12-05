@@ -5,8 +5,8 @@
  * (src/core/voice.ts setCast): without it the game finds no clip of a character and quietly hands the line to the
  * device's synthesizer - the Sky Islands did so (2026-11-26), no unit test saw it, only the walkthrough at Veterok's
  * route. And each such line has its clip in that voice: in the world's folder (its clips.json, `<world>/<key>@<voice>`),
- * or for the fairies, whose voice is the core's, among the core's clips (`<key>@<voice>`). The hub has no table: only
- * the cat speaks there.
+ * or for the fairies, whose voice is the core's, among the core's clips (`<key>@<voice>`). The hub's table names the
+ * speakers of the final chapter (src/worlds/hub/voices.ts, its characters.ts): each world's first says its thanks there.
  * And a line of a character said by its key names its speaker: a line with none is the cat's, and where the characters'
  * lines are theirs only (`only: ['own']` of the table) the cat has no clip of it - "imbir_room" went to the synthesizer
  * so (2026-12-03, fixed by naming Imbir); `later` and `hintLine` name none at all, so they never say such a line.

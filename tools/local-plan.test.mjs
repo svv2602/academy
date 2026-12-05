@@ -88,7 +88,7 @@ describe('tools/local-plan.mjs: the plan', () => {
 
   it('adds up the parts of several worlds without repeating one', () => {
     const plan = localPlan(['src/worlds/forest/index.ts', 'src/worlds/hub/index.ts', 'src/worlds/probe/index.ts']);
-    expect(plan.parts).toEqual(['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'hub-forest', 'forest', 'budget', 'episodes']);
+    expect(plan.parts).toEqual(['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'hub-forest', 'forest', 'budget', 'episodes', 'tree-final']);
   });
 
   it('chooses nothing by a shared file: without a named piece it asks for one', () => {
@@ -175,7 +175,7 @@ describe('tools/local-plan.mjs: the lanes of --parallel', () => {
     const lanes = lanesOf(PARTS);
     expect(lanes).toEqual([
       ['hub-grey', 'sweet-grey', 'sky-grey', 'budget'],
-      ['hub-forest'], ['forest'], ['sea'], ['sweet'], ['sky'], ['sweet-episodes'], ['episodes'],
+      ['hub-forest'], ['forest'], ['sea'], ['sweet'], ['sky'], ['sweet-episodes'], ['episodes'], ['tree-final'],
       ['walk', 'cache', 'transition', 'travel', 'hub'],
     ]);
   });

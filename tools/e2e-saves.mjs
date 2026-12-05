@@ -406,3 +406,27 @@ export const WORLD_DONE = {
     return s;
   },
 };
+
+/**
+ * The final chapter at the Tree (WORLD-06, the part "tree-final" of tools/worlds.mjs, tools/tree-final.mjs): four
+ * artifacts back and the fifth almost - the fairies, the forest, the sea and the Sweet Land done; the Sky Islands'
+ * chains, rays, tour and secrets done, their finale not played yet (nor its cut-scene after it). Pip met; the hub's
+ * tour seen and its four arches awake, so that nothing of the hub's own comes before the chapter.
+ */
+export function finalAlmost() {
+  const s = metPip(SEA_SAVES.done());
+  s.stars += 60;
+  s.worlds.forest = { quests: { ...FOREST_CHAINS }, final: true, starsTaken: [], flags: Object.fromEntries(FOREST_DONE_FLAGS.map((f) => [f, true])), pos: null };
+  s.worlds.sweet = { quests: { ...SWEET_CHAINS }, final: true, starsTaken: [], flags: Object.fromEntries(SWEET_DONE_FLAGS.map((f) => [f, true])), pos: null };
+  s.worlds.sky = { quests: { ...SKY_CHAINS }, final: false, starsTaken: [], flags: Object.fromEntries(SKY_DONE_FLAGS.filter((f) => f !== 'story_star').map((f) => [f, true])), pos: null };
+  s.worlds.hub = { quests: {}, final: false, starsTaken: [], flags: { toured: true, woke1: true, woke2: true, woke3: true, woke4: true, sea_wake: true }, pos: null };
+  s.pets = [...new Set([...(s.pets ?? []), FOREST_PET, SEA_PET, SWEET_PET, SKY_PET])];
+  return s;
+}
+/** The same with the Sky Islands' finale played: all five back, the chapter due at the next entry into the hub (the customer's save of five artifacts). */
+export function finalDue() {
+  const s = finalAlmost();
+  s.worlds.sky.final = true;
+  s.worlds.sky.flags.story_star = true;
+  return s;
+}
