@@ -12,7 +12,9 @@
 .bd-skill { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 10px; border-radius: 16px;
   background: #eef5ef; font: 700 18px/1.15 var(--font); color: #2f4a3c; text-align: left; }
 .bd-skill .ic { font-size: 28px; flex: 0 0 auto; }
-.bd-skill .nm { min-width: 0; overflow-wrap: anywhere; }
+.bd-skill .nm { min-width: 0; overflow-wrap: normal; }
+/* a word breaks only between words; a word too long for its button even at the least size may break (fitNames, trainer.ts) */
+.bd-skill .nm.squeezed { overflow-wrap: anywhere; }
 @media (orientation: portrait) { .bd-skills { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* What a session may earn (LEARN-32): one line under the title, the finds as pictures with "+2". */
 .bd-earn { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; margin: 0 0 8px;
@@ -35,8 +37,13 @@
   .bd-take { min-height: 72px; } .bd-take .bd-find { font-size: 36px; }
   .bd-dots { top: -10px; padding: 4px 8px; } .bd-dots i { width: 12px; height: 12px; }
 }
-/* A phone held sideways: the skills four in a row, so that the line of earnings leaves the card room (LEARN-32). */
-@media (max-height: 480px) and (orientation: landscape) { .bd-skills { grid-template-columns: repeat(4, minmax(0, 1fr)); } .bd-skill { min-height: 52px; } }
+/* A phone held sideways: the skills four in a row, so that the line of earnings leaves the card room (LEARN-32); the card
+   closer to its edges and the buttons 48 px - the installed game on the S22 is 832×384, and the card of 844×390 had 3 px
+   to spare there (it scrolled in 832×384, 2026-12-05). */
+@media (max-height: 480px) and (orientation: landscape) {
+  .bd-skills { grid-template-columns: repeat(4, minmax(0, 1fr)); } .bd-skill { min-height: 48px; }
+  .bd-card { padding: 8px 12px 10px; }
+}
 /* The dew drop of the day (PLAY-41): its picture and a dot for each different skill played today. */
 .bd-topics { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 6px; font-size: 22px; }
 .bd-topics .dots { font-size: 18px; letter-spacing: 3px; color: #5aa9d6; }

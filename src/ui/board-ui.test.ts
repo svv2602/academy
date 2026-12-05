@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { defaultSave, type Save } from '../core/save';
-import { boardDots, boardState, chooseFind, openBoard } from './trainer';
+import { NAME_MIN_PX, boardDots, boardState, chooseFind, fitNames, openBoard } from './trainer';
 import { boardHas } from './cauldron';
 import { RECIPES } from '../game/cauldron';
 import { TRAIN_PAID } from '../game/trainer';
@@ -65,5 +65,29 @@ describe('the cat at the cauldron sends her to the board', () => {
   });
   it('not for a recipe she can brew', () => {
     expect(boardHas(fairy({ mushroom: 2, feather: 1 }), speed)).toEqual([]);
+  });
+});
+
+describe('the names of the skills on the card (fitNames)', () => {
+  it('a name breaks between its words only: its size steps down until its longest word fits its button; below the least size the word may break', () => {
+    document.head.innerHTML = '<style>.nm { font-size: 18px; }</style>';
+    document.body.innerHTML = '<div id="names"><span class="nm">Лічба</span><span class="nm">Закономірності</span><span class="nm">Числовий ряд</span><span class="nm">Найзакономірнішісінькості</span></div>';
+    const list = document.getElementById('names')!;
+    // the device's own measure, made up: 9 px a letter at 18 px, a box of 121 px (four in a row at 832 px)
+    const size = (nm: HTMLElement) => parseFloat(getComputedStyle(nm).fontSize);
+    const longest = (nm: HTMLElement) => Math.max(...nm.textContent!.split(' ').map((w) => w.length));
+    const out = (nm: HTMLElement) => (longest(nm) * 9 * size(nm)) / 18 > 121;
+    fitNames(list, out);
+    const [count, pattern, series, long] = [...list.querySelectorAll<HTMLElement>('.nm')];
+    expect(size(count)).toBe(18);
+    expect(count.style.fontSize).toBe('');
+    expect(size(pattern)).toBe(17);                       // 14 letters: 126 px at 18, 119 at 17
+    expect(series.style.fontSize).toBe('');              // two words, each fits: it breaks between them, the size stays
+    expect(size(long)).toBe(NAME_MIN_PX);                // too long even at the least size: there it may break
+    expect(long.classList.contains('squeezed')).toBe(true);
+    expect(pattern.classList.contains('squeezed')).toBe(false);
+    // measured again (the game's font came later): the names start from their own size, nothing is left of before
+    fitNames(list, () => false);
+    expect([...list.querySelectorAll<HTMLElement>('.nm')].map((nm) => [nm.style.fontSize, nm.classList.contains('squeezed')])).toEqual([['', false], ['', false], ['', false], ['', false]]);
   });
 });

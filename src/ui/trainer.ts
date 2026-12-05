@@ -42,6 +42,29 @@ const rootOf = () => {
 /** A row of finds: their pictures, each with "+BOARD_GIVES" (the card's "may earn", the buttons of the choice). */
 const findMark = (k: CollectKind) => { const s = make('span', 'bd-find'); s.innerHTML = `${findIcon(k)}<b>+${BOARD_GIVES}</b>`; s.dataset.kind = k; return s; };
 
+/** The least size a skill's name steps down to before a word of it may break after all (`.nm.squeezed`). */
+export const NAME_MIN_PX = 13;
+/** Whether the words of a name stick out of its box (the box is as wide as its button leaves it). */
+const sticksOut = (nm: HTMLElement) => nm.scrollWidth > nm.clientWidth + 0.5;
+
+/**
+ * A skill's name breaks only between its words. Where its longest word is wider than its button leaves room for - four
+ * in a row on a phone held sideways, «Закономірності» broke into «Закономірно / сті» (832×384, the installed game on the
+ * S22, 2026-12-05) - the name's own size steps down a pixel at a time until the word fits: measured here, on the device,
+ * in the font it really draws with, never a width worked out in one machine's font. Below NAME_MIN_PX the word may
+ * break after all, rather than stick out of its button.
+ */
+export function fitNames(list: HTMLElement, out: (nm: HTMLElement) => boolean = sticksOut): void {
+  for (const nm of list.querySelectorAll<HTMLElement>('.nm')) {
+    nm.style.fontSize = '';
+    nm.classList.remove('squeezed');
+    let px = parseFloat(getComputedStyle(nm).fontSize);
+    if (!(px > 0)) continue;                             // not laid out (a hidden page, a test without layout)
+    while (out(nm) && px > NAME_MIN_PX) { px -= 1; nm.style.fontSize = `${px}px`; }
+    if (out(nm)) nm.classList.add('squeezed');
+  }
+}
+
 /** Opens the card; it closes by its cross or by a skill chosen. */
 export function openBoard(h: BoardHooks): void {
   const root = rootOf();
@@ -73,6 +96,9 @@ export function openBoard(h: BoardHooks): void {
   }
   card.append(list, close);
   root.appendChild(card);
+  fitNames(list);
+  // the game's font may come after the card (a first start without it kept): measured again in it
+  void document.fonts?.ready.then(() => { if (list.isConnected) fitNames(list); });
   close.addEventListener('click', shut);
   h.pause(true);
   boardState.open = true; boardState.skills = skills; boardState.offer = offer;
