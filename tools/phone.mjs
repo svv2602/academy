@@ -17,7 +17,7 @@
 //     and counts it: `foreign` in the report.
 // Our origin is exactly http://localhost:<port> (the build served to the phone over adb reverse), never «all but».
 
-import { WebSocketServer, WebSocket } from 'ws';
+// 'ws' is imported where the gate starts: the job "plan" reads this module (by tools/worlds.mjs) without npm ci
 
 /** Methods of the browser level (no sessionId) the gate lets through, each with its check. */
 export const BROWSER_METHODS = ['Browser.getVersion', 'Target.setDiscoverTargets', 'Target.createTarget', 'Target.closeTarget',
@@ -271,6 +271,7 @@ export class Gate {
  * Returns { endpoint, gate, close }: Playwright connects to `endpoint` (chromium.connectOverCDP).
  */
 export async function startGate(upstream, origin, { log = () => {} } = {}) {
+  const { WebSocketServer, WebSocket } = await import('ws');
   const gate = new Gate(origin);
   const server = new WebSocketServer({ host: '127.0.0.1', port: 0 });
   await new Promise((ok) => server.once('listening', ok));
