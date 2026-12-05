@@ -237,7 +237,7 @@ describe('the other number tasks by the step', () => {
 describe('the scatter stays inside its stage', () => {
   it('the padding of a scatter\'s stage covers the moves past the things\' margins and the number counted on a thing', () => {
     const css = readFileSync(join(__dirname, 'cpa.css'), 'utf8'), main = readFileSync(join(__dirname, '../../style.css'), 'utf8');
-    const margin = /\.cpa-scatter \.it \{[^}]*margin: (\d+)px (\d+)px;/.exec(css), pad = /\.t-stage\.cpa-scatter \{ padding: (\d+)px (\d+)px (\d+)px; \}/.exec(css);
+    const margin = /\.cpa-scatter \.it \{[^}]*margin: (\d+)px (\d+)px;/.exec(css), pad = /\.t-stage\.cpa-scatter \{ padding: (\d+)px (\d+)px (\d+)px;/.exec(css);
     const badge = /\.it i, \.group em \{[^}]*right: -(\d+)px; top: -(\d+)px;/.exec(main);
     expect([margin, pad, badge].every(Boolean)).toBe(true);
     const [my, mx] = [Number(margin![1]), Number(margin![2])], [top, side, bottom] = [Number(pad![1]), Number(pad![2]), Number(pad![3])];
@@ -247,5 +247,20 @@ describe('the scatter stays inside its stage', () => {
     expect(top, `up ${up} px past a margin of ${my}, the counted number ${by} px over the thing`).toBeGreaterThanOrEqual(up - my + by);
     expect(bottom, `down ${down} px past a margin of ${my}`).toBeGreaterThanOrEqual(down - my);
     expect(side, `across ${across} px past a margin of ${mx}, the counted number ${bx} px out at the side`).toBeGreaterThanOrEqual(across - mx + bx);
+  });
+
+  it('no thing of a scatter lies over another: the gaps of its stage take the moves of two neighbours toward each other', () => {
+    // Wherever the rows break (the width of the screen and of its emoji decide it: ten things of a count went in two rows
+    // on the runner and in one on a Mac, 2026-12-05), two neighbours of a row and two things of rows one over the other
+    // may move toward each other by all the moves have between them. Their margins and the stage's gaps take it.
+    const css = readFileSync(join(__dirname, 'cpa.css'), 'utf8');
+    const margin = /\.cpa-scatter \.it \{[^}]*margin: (\d+)px (\d+)px;/.exec(css), gap = /\.t-stage\.cpa-scatter \{[^}]*gap: (\d+)px (\d+)px;/.exec(css);
+    expect([margin, gap].every(Boolean)).toBe(true);
+    const [my, mx] = [Number(margin![1]), Number(margin![2])], [rows, cols] = [Number(gap![1]), Number(gap![2])];
+    const moves = Array.from({ length: TOP }, (_, i) => scatterAt(i));
+    const dxs = moves.map(([dx]) => dx), dys = moves.map(([, dy]) => dy);
+    const across = Math.max(...dxs) - Math.min(...dxs), down = Math.max(...dys) - Math.min(...dys);
+    expect(2 * mx + cols, `neighbours of a row: ${across} px toward each other, margins 2 x ${mx}, the gap ${cols}`).toBeGreaterThanOrEqual(across);
+    expect(2 * my + rows, `rows one over the other: ${down} px toward each other, margins 2 x ${my}, the gap ${rows}`).toBeGreaterThanOrEqual(down);
   });
 });

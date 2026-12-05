@@ -16,7 +16,10 @@
 /* The scatter moves a thing up to 15 px across and 20 px up or down (count.ts --dx, --dy), its margins take 10 and 6 of
    that, and the number counted on it (.it i) stands 6 px out of its top right corner. The stage keeps all that inside its
    own box, so the buttons on the panel's edge (close, the help), which stop at the stage's top, never lie over a thing:
-   the ninth thing of a count lay under "close" on the S22's 832x384 (2026-12-05). */
-.t-stage.cpa-scatter { padding: 20px 12px 16px; }
+   the ninth thing of a count lay under "close" on the S22's 832x384 (2026-12-05). And no thing lies over another: two
+   neighbours of a row move toward each other by up to 30 px (their margins 2 x 10 and the gap 12 take it), two things of
+   rows one over the other by up to 40 (2 x 6 and the gap 28). With the stage's own gap (1.2vw: 10 px lying, 4.7 upright)
+   ten things of a count in two rows overlapped on the runner, whose emoji are wider than a Mac's (2026-12-05). */
+.t-stage.cpa-scatter { padding: 20px 12px 16px; gap: 28px 12px; }
 .cpa-again-row { flex: 1 0 100%; display: flex; justify-content: center; margin-top: 6px; }
 .cpa-again { min-height: 48px; padding: 6px 22px; border-radius: 999px; background: #f1e6fa; color: #7a4fb0; font: 700 18px/1 var(--font); }
