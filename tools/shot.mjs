@@ -4769,6 +4769,10 @@ try {
         const told = [];
         const was = await g(() => JSON.stringify({ sweet: __game.save.worlds.sweet ?? null, forest: __game.save.worlds.forest ?? null }));
         const fairyMarks = await g(() => (__game.save.worlds.fairy.marks ? JSON.stringify(__game.save.worlds.fairy.marks) : null));
+        // the marks of every world as the block found them: a whole session comes here with marks other blocks left (the
+        // singing stones of the piece world1), not only those of this piece's save
+        const marksAll = await g(() => JSON.stringify(Object.fromEntries(Object.entries(__game.save.worlds).filter(([, w]) => w?.marks).map(([id, w]) => [id, w.marks]))));
+        const marksBack = (keep) => g(([m, k]) => { for (const [id, mk] of Object.entries(JSON.parse(m))) if (!k.includes(id) && __game.save.worlds[id]) __game.save.worlds[id].marks = mk; }, [marksAll, keep]);
         const lang = await g(() => localStorage.getItem('amw-lang') ?? 'uk'), other = lang === 'uk' ? 'ru' : 'uk';
         const setLang = (l) => g((x) => document.querySelector(`#langs button[data-lang="${x}"]`).click(), l);
         const tiles = () => g(() => [...document.querySelectorAll('#changes .chg')].map((e) => ({ id: e.dataset.change, state: e.dataset.state, fresh: e.dataset.fresh === '1', icon: e.querySelector('.ic').textContent })));
@@ -4789,19 +4793,20 @@ try {
         };
         try {
           await gameUntil(() => !__game.busy && !__game.speaking, null, 30);
-          // 0. the worlds of the list been to, nothing changed in them (the first world's marks taken away for it): their
+          // 0. the worlds of the list been to, nothing changed in them (every world's marks taken away for it): their
           // silhouettes only - no button of the page, the book as it was (the lead's decision of 2026-12-04)
           await g(() => {
             const part = () => ({ quests: {}, final: false, starsTaken: [], flags: {}, pos: null });
             __game.save.worlds.sweet = part(); __game.save.worlds.forest = part();
-            delete __game.save.worlds.fairy.marks?.flowerbed; delete __game.save.worlds.fairy.marks?.drawing;
+            for (const w of Object.values(__game.save.worlds)) if (w) delete w.marks;
           });
           await tap('#btnBook');
           await until(() => !document.getElementById('book').classList.contains('hidden') && document.getElementById('bookShelf').dataset.page === 'shelf', null, 'the book did not open on the shelf');
           const pages0 = await g(() => document.querySelectorAll('#shelfPages button').length);
-          if (pages0 !== 0) fail(`with silhouettes only the shelf has ${pages0} buttons of its pages, not none`);
+          if (pages0 !== 0) fail(`with silhouettes only the shelf has ${pages0} buttons of its pages, not none (marks: ${await g(() => JSON.stringify(Object.fromEntries(Object.entries(__game.save.worlds).filter(([, w]) => w?.marks).map(([id, w]) => [id, w.marks]))))})`);
           await close();
           await g((m) => { if (m) __game.save.worlds.fairy.marks = JSON.parse(m); }, fairyMarks);
+          await marksBack(['sweet', 'forest', 'fairy']);
           told.push('silhouettes only: no button of the page');
           await g(() => {
             const d = new Date(), p = (n) => String(n).padStart(2, '0'), today = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
@@ -4860,6 +4865,7 @@ try {
         } finally {
           await close().catch(() => {});
           await setLang(lang).catch(() => {});
+          await marksBack(['sweet', 'forest', 'fairy']).catch(() => {});
           await g(([w, m]) => {
             const o = JSON.parse(w); for (const k of ['sweet', 'forest']) { if (o[k]) __game.save.worlds[k] = o[k]; else delete __game.save.worlds[k]; }
             if (m) __game.save.worlds.fairy.marks = JSON.parse(m); else delete __game.save.worlds.fairy.marks;
