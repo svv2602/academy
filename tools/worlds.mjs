@@ -1798,12 +1798,13 @@ async function hubScenarios({ url, shots, fail: report }) {
       await p.close();
     }
 
-    // ----- "budget": the hub's 80 draw calls (TECH-06) on the stage of a child now and on the fourth, which no build
-    // reaches by its artifacts yet (?debug&hubStage=N, src/worlds/hub/index.ts forcedStage): the fawn after her, every
+    // ----- "budget": the hub's 80 draw calls (TECH-06) on the stage of a child now, on the fourth and on the fifth (the
+    // Tree in bloom after the final chapter, WORLD-06), which the probe build reaches by no artifacts
+    // (?debug&hubStage=N, src/worlds/hub/index.ts forcedStage): the fawn after her, every
     // keepsake of the fairy world, q2 (the tier a child plays the hub on) - the frame of the arrival at the fairies' arch
     {
       const calls = [];
-      for (const stage of [1, 4]) {
+      for (const stage of [1, 4, 5]) {
         const save = HUB_SAVES.one();
         const fw = save.worlds[FIRST_WORLD];
         fw.flags = { ...(fw.flags ?? {}), chest: true, glade: true, house: true, pet: true };

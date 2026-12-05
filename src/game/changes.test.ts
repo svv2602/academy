@@ -123,6 +123,14 @@ describe('what changed in the worlds (PLAY-54)', () => {
     expect(changedCount(tiles)).toBe(2);
   });
 
+  it('the Great Tree in bloom (WORLD-06): its tile after the worlds\' - the hub is on no place of the shelf; a silhouette until the chapter', () => {
+    const sil = changesOf(saveOf({ ...BED, hub: world({ flags: { toured: true } }) }), TODAY, ORDER);
+    expect(sil.at(-1)).toEqual({ world: 'hub', key: 'tree', icon: '🌸', caption: 'chg_tree_bloomed', n: 0, got: false, day: null, fresh: false });
+    const got = changesOf(saveOf({ sea: world(), hub: world({ marks: { tree: { v: 'bloomed', day: TODAY } } }) }), TODAY, ORDER);
+    expect(got.map((c) => `${c.world}/${c.key}`)).toEqual(['sea/echo', 'hub/tree']);
+    expect(got[1]).toMatchObject({ got: true, n: 1, fresh: true });
+  });
+
   it('reads the save without changing it', () => {
     const save = saveOf({ sweet: world({ marks: { sign: { v: 'star', day: TODAY } } }) });
     const was = JSON.stringify(save);

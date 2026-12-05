@@ -48,6 +48,7 @@ import { tf, type SpokenKey } from '../../ui/strings';
 import { buildGladeLook, loadGladeLook, type GladeLoads } from './glade-look';
 import { hubPip } from './pip-meet';
 import { meetsPip } from '../../game/pip';
+import { bloomedIn } from '../../game/bloom';
 
 /**
  * The hub, the Great Tree (WORLD-01, docs/worlds/hub.md): the home between the worlds the heroine comes back to after
@@ -250,12 +251,12 @@ function buildRing(scene: THREE.Scene) {
 }
 
 /**
- * The stage of the Tree the walkthrough asks for (`?debug&hubStage=N`, 1-4): the budget of the hub is checked on the
- * fourth stage, which no build reaches by its artifacts yet (tools/worlds.mjs, the hub's budget). Without ?debug - none.
+ * The stage of the Tree the walkthrough asks for (`?debug&hubStage=N`, 1-5): the budget of the hub is checked on the
+ * fourth and the fifth stages, which the probe build reaches by no artifacts (tools/worlds.mjs, the hub's budget). Without ?debug - none.
  */
 export function forcedStage(search = typeof location === 'undefined' ? '' : location.search): TreeStage | null {
   const q = new URLSearchParams(search), n = Number(q.get('hubStage'));
-  return q.has('debug') && Number.isInteger(n) && n >= 1 && n <= 4 ? (n as TreeStage) : null;
+  return q.has('debug') && Number.isInteger(n) && n >= 1 && n <= 5 ? (n as TreeStage) : null;
 }
 
 function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): BuiltWorld {
@@ -269,7 +270,8 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   glade.rotation.x = -Math.PI / 2; glade.receiveShadow = true;
   scene.add(glade);
   // The Great Tree in the stage of the artifacts back (R33), the arches round it, the nests on its trunk.
-  const stage = forcedStage() ?? treeStage(artifactCount(save));
+  // the fifth (in bloom) only once the final chapter was played to its end (WORLD-06, src/game/bloom.ts)
+  const stage = forcedStage() ?? treeStage(artifactCount(save), bloomedIn(ws));
   const tree = buildTreeLook(scene, stage, L.tree, ground.block);
   // the keepsakes of the secrets found and the sets gathered in the worlds, over the stage (./keepsakes.ts): drawn in
   // the nests' call (below)

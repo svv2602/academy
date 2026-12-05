@@ -116,7 +116,8 @@ describe('the stage of the Tree asked by the walkthrough (?debug&hubStage=N)', (
     expect(forcedStage('?debug&hubStage=4')).toBe(4);
     expect(forcedStage('?debug&world=hub&hubStage=1')).toBe(1);
     expect(forcedStage('?hubStage=4')).toBeNull();
-    expect(forcedStage('?debug&hubStage=5')).toBeNull();
+    expect(forcedStage('?debug&hubStage=5')).toBe(5);
+    expect(forcedStage('?debug&hubStage=6')).toBeNull();
     expect(forcedStage('?debug&hubStage=x')).toBeNull();
     expect(forcedStage('?debug')).toBeNull();
   });

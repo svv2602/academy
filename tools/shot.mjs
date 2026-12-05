@@ -3497,7 +3497,7 @@ try {
         });
         const lit = b.places.filter((p) => p.state === 'found').length;
         if (lit !== want) left.push(`${lit} places lit, not ${want}`);
-        if (b.ach.length !== 14) left.push(`${b.ach.length} achievements, not 14`);   // the twelve, the collector, the explorer (PLAY-36)
+        if (b.ach.length !== 15) left.push(`${b.ach.length} achievements, not 15`);   // the twelve, the collector, the explorer (PLAY-36), the Tree in bloom (WORLD-06)
         for (const a of b.ach) if (a.got !== b.earned.includes(a.id) || a.got === a.sil) left.push(`the achievement ${a.id}: ${a.got ? 'shown received' : 'a silhouette'}, the save ${b.earned.includes(a.id) ? 'has' : 'has not'} it`);
         for (const x of b.secrets) if (x.got !== (b.flags[x.k] === true)) left.push(`the secret ${x.k}: ${x.got ? 'found' : 'a silhouette'}, the flag is ${b.flags[x.k]}`);
         if (left.length) fail(left.join('; '));
@@ -4831,7 +4831,7 @@ try {
             const niche = ['half1', 'half2', 'both', 'open'].includes(m.niche?.v) ? m.niche.v : null;
             const firefly = m.firefly?.v === 'got' || m.firefly?.v === 'all' ? m.firefly.v : null;
             const stones = m.stones?.v === 'sung';
-            return { bed: bedOk, bedFresh: bedOk && m.flowerbed.day === today, drawing, drawingFresh: !!drawing && m.drawing.day === today, fox, foxFresh: !!fox && m.ribbon.day === today, niche, nicheFresh: !!niche && m.niche.day === today, firefly, fireflyFresh: !!firefly && m.firefly.day === today, stones, stonesFresh: stones && m.stones.day === today };
+            return { hub: !!__game.save.worlds.hub, bed: bedOk, bedFresh: bedOk && m.flowerbed.day === today, drawing, drawingFresh: !!drawing && m.drawing.day === today, fox, foxFresh: !!fox && m.ribbon.day === today, niche, nicheFresh: !!niche && m.niche.day === today, firefly, fireflyFresh: !!firefly && m.firefly.day === today, stones, stonesFresh: stones && m.stones.day === today };
           });
           const bed = (fairy.bed ? 1 : 0) + (fairy.drawing ? 1 : 0) + (fairy.fox ? 1 : 0) + (fairy.niche ? 1 : 0) + (fairy.firefly ? 1 : 0) + (fairy.stones ? 1 : 0);
           const count = (n) => new RegExp(`\\b${n + bed}\\b`);
@@ -4839,7 +4839,10 @@ try {
           if (!(await openChanges())) fail('the button of the page does not glow with a thing new today');
           const first = await tiles();
           const want1 = [{ id: 'fairy/flowerbed', state: fairy.bed ? 'got' : 'sil', fresh: fairy.bedFresh, icon: '🌸' }, { id: 'fairy/drawing', state: fairy.drawing ? 'got' : 'sil', fresh: fairy.drawingFresh, icon: fairy.drawing === 'tree' ? '🌳' : '🖼️' }, { id: 'fairy/ribbon', state: fairy.fox ? 'got' : 'sil', fresh: fairy.foxFresh, icon: '🎀' }, { id: 'fairy/niche', state: fairy.niche ? 'got' : 'sil', fresh: fairy.nicheFresh, icon: '🗝️' }, { id: 'fairy/firefly', state: fairy.firefly ? 'got' : 'sil', fresh: fairy.fireflyFresh, icon: '💫' }, { id: 'fairy/stones', state: fairy.stones ? 'got' : 'sil', fresh: fairy.stonesFresh, icon: '🎵' }, { id: 'forest/burrow', state: 'sil', fresh: false, icon: '🏮' }, { id: 'forest/owlet_hide', state: 'sil', fresh: false, icon: '🦉' }, { id: 'sweet/sign', state: 'got', fresh: true, icon: '⭐' }, { id: 'sweet/scales', state: 'sil', fresh: false, icon: '⚖️' }, { id: 'sweet/dance', state: 'sil', fresh: false, icon: '🧸' },
-            { id: 'sweet/hide', state: 'sil', fresh: false, icon: '🙈' }, { id: 'sweet/figure', state: 'sil', fresh: false, icon: '🧩' }];
+            { id: 'sweet/hide', state: 'sil', fresh: false, icon: '🙈' }, { id: 'sweet/figure', state: 'sil', fresh: false, icon: '🧩' },
+            // the Tree in bloom (WORLD-06): the hub's row after the worlds', a silhouette where she has been to the hub - a whole
+            // session comes here from it; no block plays the final chapter before this one
+            ...(fairy.hub ? [{ id: 'hub/tree', state: 'sil', fresh: false, icon: '🌸' }] : [])];
           if (JSON.stringify(first) !== JSON.stringify(want1)) fail(`the tiles ${JSON.stringify(first)}, not ${JSON.stringify(want1)} (no mark of no row)`);
           if (!count(1).test(await line())) fail(`the line "${await line()}" does not count ${1 + bed} things changed`);
           if (await glows()) fail('the button of the page still glows on the page itself');

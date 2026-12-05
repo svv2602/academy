@@ -75,6 +75,9 @@ export const CHANGES: readonly ChangeRow[] = [
   { world: 'sky', key: 'ledge', looks: { shown: { icon: '🚩', caption: 'chg_ledge_shown' } } },
   // Chirika's letters delivered by a picture, a mark an island (PLAY-51, src/worlds/sky/letter-rule.ts `letter_<island>`)
   { world: 'sky', key: 'letter_', prefix: true, looks: { delivered: { icon: '✉️', caption: 'chg_letter_delivered' } } },
+  // the Great Tree in bloom: all five artifacts back, the final chapter played (WORLD-06, ./bloom.ts); the hub is on no
+  // place of the shelf, so its row comes after the worlds'
+  { world: 'hub', key: 'tree', looks: { bloomed: { icon: '🌸', caption: 'chg_tree_bloomed' } } },
 ];
 
 /** A tile of the page: a thing changed (`got`) or its silhouette. */

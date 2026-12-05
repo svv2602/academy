@@ -165,6 +165,7 @@ const S = sameKeys({
     ach_days_5_t: 'Пʼять днів пригод', ach_days_5_d: 'Грай у пʼять різних днів.',
     ach_collector_t: 'Збирачка', ach_collector_d: 'Збери всі колекції одного світу.',
     ach_explorer_t: 'Дослідниця', ach_explorer_d: 'Досліди один світ повністю.',
+    ach_tree_bloom_t: 'Дерево розквітло', ach_tree_bloom_d: 'Поверни світло всім пʼяти світам.',
     // --- the cat's lines of the achievements' scenes, of the pet found and chosen (PLAY-08, PLAY-09): spoken
     ach_first_shard: 'Перша частинка вдома! Магія вже повертається.',
     ach_secret_chest: 'Ти знайшла таємну скриню! Справжня дослідниця!',
@@ -180,6 +181,7 @@ const S = sameKeys({
     ach_days_5: 'Пʼять днів пригод разом! Ти моя найкраща подружка.',
     ach_collector: 'Усі колекції світу в твоїй книзі! Ти справжня збирачка.',
     ach_explorer: 'Цілий світ досліджено! Ти справжня дослідниця.',
+    ach_tree_bloom: 'Дерево розквітло!',
     pet_found: 'Ой, оленятко! Тепер воно гулятиме з нами.',
     pet_chosen: 'Твій улюбленець іде з нами!',
     // --- the cat's lines of the break and of the welcome of a new day (PLAY-20, PLAY-21): spoken
@@ -261,6 +263,7 @@ const S = sameKeys({
     chg_firefly_got: 'Світлячки подарували тобі паличку',
     chg_firefly_all: 'Паличка світлячків показала всі три таємні знаки',
     chg_stones_sung: 'Камені співають',
+    chg_tree_bloomed: 'Велике Дерево розквітло',
     chg_dance: 'Желейка танцює твій танець',
     chg_hide_played: 'Ти знайшла Імбиря у хованках',
     chg_figure_matched: 'Ти склала картинку на фігурці Пастили',
@@ -435,6 +438,7 @@ const S = sameKeys({
     ach_days_5_t: 'Пять дней приключений', ach_days_5_d: 'Играй в пять разных дней.',
     ach_collector_t: 'Собирательница', ach_collector_d: 'Собери все коллекции одного мира.',
     ach_explorer_t: 'Исследовательница', ach_explorer_d: 'Исследуй один мир полностью.',
+    ach_tree_bloom_t: 'Древо расцвело', ach_tree_bloom_d: 'Верни свет всем пяти мирам.',
     // --- the cat's lines of the achievements' scenes, of the pet found and chosen (PLAY-08, PLAY-09): spoken
     ach_first_shard: 'Первая частичка дома! Волшебство уже возвращается.',
     ach_secret_chest: 'Ты нашла тайный сундук! Настоящая исследовательница!',
@@ -450,6 +454,7 @@ const S = sameKeys({
     ach_days_5: 'Пять дней приключений вместе! Ты моя лучшая подружка.',
     ach_collector: 'Все коллекции мира в твоей книге! Ты настоящая собирательница.',
     ach_explorer: 'Целый мир исследован! Ты настоящая исследовательница.',
+    ach_tree_bloom: 'Древо расцвело!',
     pet_found: 'Ой, оленёнок! Теперь он будет гулять с нами.',
     pet_chosen: 'Твой питомец идёт с нами!',
     // --- the cat's lines of the break and of the welcome of a new day (PLAY-20, PLAY-21): spoken
@@ -520,6 +525,7 @@ const S = sameKeys({
     chg_firefly_got: 'Светлячки подарили тебе палочку',
     chg_firefly_all: 'Палочка светлячков показала все три тайных знака',
     chg_stones_sung: 'Камни поют',
+    chg_tree_bloomed: 'Великое Древо расцвело',
     chg_dance: 'Желейка танцует твой танец',
     chg_hide_played: 'Ты нашла Имбиря в прятках',
     chg_figure_matched: 'Ты сложила картинку на фигурке Пастилы',
@@ -606,7 +612,7 @@ export const isSharedKey = (k: string): k is Key => k in S.uk;
 const SPOKEN = {
   welcome_back: 'joy',
   // PLAY-08, PLAY-09, PLAY-07: the achievements' scenes, the pet, the shelf (batch 1 of stage 4)
-  ach_first_shard: 'joy', ach_secret_chest: 'joy', ach_all_world_stars: 'joy', ach_first_artifact: 'joy', ach_three_secrets: 'joy', ach_first_task: 'joy', ach_try_again: 'joy', ach_all_skills: 'joy', ach_fifty_tasks: 'joy', ach_clean_ten: 'joy', ach_days_3: 'joy', ach_days_5: 'joy', ach_collector: 'joy', ach_explorer: 'joy',
+  ach_first_shard: 'joy', ach_secret_chest: 'joy', ach_all_world_stars: 'joy', ach_first_artifact: 'joy', ach_three_secrets: 'joy', ach_first_task: 'joy', ach_try_again: 'joy', ach_all_skills: 'joy', ach_fifty_tasks: 'joy', ach_clean_ten: 'joy', ach_days_3: 'joy', ach_days_5: 'joy', ach_collector: 'joy', ach_explorer: 'joy', ach_tree_bloom: 'joy',
   pet_found: 'joy', pet_chosen: 'warm', shelf_first: 'warm',
   // PLAY-20, PLAY-21: the break and the welcome of a new day (batch 2 of stage 4)
   break_1: 'warm', break_2: 'calm', break_3: 'warm', break_4: 'calm', break_5: 'warm', break_more_1: 'warm', break_more_2: 'joy', break_more_3: 'joy', break_bye_1: 'warm', break_bye_2: 'warm',

@@ -199,7 +199,8 @@ export const shelfPages = { page: () => shelfPage };
 
 /** The worlds in the order of the shelf's places (the page's order), and the picture of a world's place (its badge). */
 const shelfOrder = () => SHELF.map((p, i) => shelfWorld(p, i)).filter((w): w is string => w !== null);
-const worldIcon = (world: string) => SHELF.find((p, i) => shelfWorld(p, i) === world)?.icon ?? '🌍';
+// the hub has no place on the shelf: its tile (the Tree in bloom, WORLD-06) has the Tree for its badge
+const worldIcon = (world: string) => SHELF.find((p, i) => shelfWorld(p, i) === world)?.icon ?? (world === 'hub' ? '🌳' : '🌍');
 const changeId = (c: Change) => `${c.world}/${c.key}`;
 const caption = (c: Change) => tf(c.caption, { n: c.n });
 

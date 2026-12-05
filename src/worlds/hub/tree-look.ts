@@ -19,13 +19,16 @@ import { PORTALS, TREE, trunkR } from './layout';
  *   2 - flowers on the low branches, fireflies round the trunk;
  *   3 - a denser, greener crown; grass and mushrooms round the roots;
  *   4 - lantern fruits under the crown, birds on the low branches.
- * Five artifacts are the final (WORLD-06), not this file: until then they look as four. In every look, up close where
+ *   5 - the final chapter's (WORLD-06, ./final.ts): blossoms all over the crown and petals drifting down over the glade,
+ *       once all five artifacts are back AND the chapter was played (`bloomed`) - five artifacts alone still look as four,
+ *       so the Tree never blooms with no one there to see it.
+ * In every look, up close where
  * she stands by the roots: the bark of the MegaKit (T_BarkTwistedTree_D over the bark's colours, flat facets kept), a
  * hollow at a child's eyes between two arches (`treeHollow`), moss on the roots and the foot, a few mushrooms on the
  * roots, the mossy stump with a ring of softly glowing mushrooms (`STUMP`), butterflies and a handful of fireflies.
  *
  * The API, as the hub (./index.ts) uses it:
- *   `treeStage(artifacts)` - the look for a number of artifacts back (pure);
+ *   `treeStage(artifacts, bloomed)` - the look for a number of artifacts back and the final chapter played (pure);
  *   `loadTreeLook()` - the models the look is made from (`TreeLoads`: the four crowns, a mushroom, the stump, the bark
  *     picture), in the hub's load;
  *   `buildTreeLook(scene, stage, loads, block)` - puts the tree of that look into the scene and the trunk's collider
@@ -36,17 +39,21 @@ import { PORTALS, TREE, trunkR } from './layout';
  *
  * TECH-06, the S22: every repeated thing is one draw call (one merged geometry or one InstancedMesh), nothing is
  * allocated per frame, the lanterns, fireflies and mushrooms glow by their colour (no light of their own), only the
- * bark (with the stump) and the crown cast shadows. `lookCost` counts what a look draws; TREE_BUDGET is what stage 4 stays under (the test checks it).
+ * bark (with the stump) and the crown cast shadows. `lookCost` counts what a look draws; TREE_BUDGET is what stages 4 and 5 stay under (the test checks it).
  * The trunk and the crown dissolve at the lens (`fadeAtCamera`, src/core/materials.ts): the camera never shows a wall
  * of bark or leaves, and what stands between the camera and her is looked through.
  */
 
-/** The look of the tree: 1..4 (./tree-look.ts header). */
-export type TreeStage = 1 | 2 | 3 | 4;
+/** The look of the tree: 1..5 (./tree-look.ts header). */
+export type TreeStage = 1 | 2 | 3 | 4 | 5;
 
-/** The look for `artifacts` back: 0 (a debug launch) and 1 - the first; 5 and more - the fourth (the final is WORLD-06). */
-export function treeStage(artifacts: number): TreeStage {
+/**
+ * The look for `artifacts` back: 0 (a debug launch) and 1 - the first; 4 and more - the fourth, and the fifth (in
+ * bloom) only with all five back and the final chapter played (`bloomed`, WORLD-06: ./final.ts).
+ */
+export function treeStage(artifacts: number, bloomed = false): TreeStage {
   if (!(artifacts >= 2)) return 1;
+  if (artifacts >= 5 && bloomed) return 5;
   return Math.min(4, Math.floor(artifacts)) as TreeStage;
 }
 
@@ -300,6 +307,7 @@ const CLUMP_Y = 0.72;
 /** The leaves of each look: how much grey (toward an olive of their own brightness) and how bright. */
 const LEAF_TONE: Record<TreeStage, { dull: number; bright: number }> = {
   1: { dull: 0.55, bright: 0.82 }, 2: { dull: 0.32, bright: 0.92 }, 3: { dull: 0.06, bright: 1.02 }, 4: { dull: 0, bright: 1.06 },
+  5: { dull: 0, bright: 1.1 },
 };
 
 /** The time the leaves of the crown sway by, the wings beat by and the ring of mushrooms breathes by (set in `update`). */
@@ -463,6 +471,14 @@ function barkGeo(shape: ReturnType<typeof treeShape>, stump: THREE.BufferGeometr
 }
 
 /** A flower of the low branches: five petals round a heart, facing +y, ≈0.22 m across its petals. */
+/** A petal of the fifth look: one small rhomb, two triangles, a little lighter at its tip. White: its colour by its instance. */
+function petalGeo(): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.07, 0.05, 0, 0, 0, 0, 0.07, 0, 0, -0.07, 0, 0, 0.07, -0.05, 0, 0], 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute([0.9, 0.9, 0.9, 1, 1, 1, 1, 1, 1, 0.9, 0.9, 0.9, 1, 1, 1, 1, 1, 1], 3));
+  return g;
+}
+
 function flowerGeo(): THREE.BufferGeometry {
   const p: number[] = [], c: number[] = [], petal = [1, 1, 1], heart = [1, 0.82, 0.3];
   for (let i = 0; i < 5; i++) {
@@ -551,6 +567,10 @@ export interface TreeLook {
 export const RING_FLASH = 4, RING_FLASH_S = 0.9;
 
 const FLOWERS = 64, FIREFLIES = 36, TUFTS = 280, MUSHROOMS = 22, LANTERNS = 30, BIRDS = 8;
+/** The fifth look (in bloom): blossoms over the outer side of the crown's clumps, petals drifting down over the glade. */
+export const BLOSSOMS = 110, PETALS = 40, PETAL_SIZE = 1.8;
+/** m: the petals fall from under the crown to the grass, this far round the trunk's axis (over the ring of the residents too). */
+export const PETAL_FALL = { top: 13.5, from: trunkR(0) + 1.5, to: 11.5 } as const;
 /** Every look: the fireflies of the first (the second has FIREFLIES), the butterflies, the mushrooms on the roots and in the ring round the stump. */
 const EARLY_FIREFLIES = 8, BUTTERFLIES = 10, ROOT_MUSHROOMS = 8, RING_MUSHROOMS = 20;
 /** The butterflies: their scale (wingspan 0.42 m at 1) and the radii of their circles round the trunk's axis (± 0.8 m). */
@@ -840,6 +860,46 @@ export function buildTreeLook(scene: THREE.Scene, stage: TreeStage, loads: TreeL
     birds.computeBoundingSphere();
     birds.boundingSphere!.radius += 0.5;
     updates.push(hop);
+  }
+
+  if (stage >= 5) {
+    // The crown in bloom (WORLD-06): blossoms on the outer, lower side of every clump, facing out of it - seen from the
+    // glade under it; whites and pinks, a little glow of their own.
+    const tints = ['#ffffff', '#ffe3f0', '#ffc6de', '#fff2c4', '#ffd9ec'].map((h) => new THREE.Color(h));
+    const blossoms = inst(flowerGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide, emissive: '#ffe0ee', emissiveIntensity: 0.25 }), BLOSSOMS);
+    const out = new THREE.Vector3();
+    for (let i = 0; i < BLOSSOMS; i++) {
+      const [x, y, z, r] = shape.clumps[i % shape.clumps.length], a = rnd() * Math.PI * 2, h = -0.75 + rnd() * 1.25;
+      out.set(Math.sin(a), h, Math.cos(a)).normalize();
+      at.set(x, y, z).add(sc.copy(out).multiply(new THREE.Vector3(r * 0.97, r * CLUMP_Y * 0.97, r * 0.97)));
+      q.setFromUnitVectors(up, out);
+      const s = 1.5 + rnd() * 1.1;
+      blossoms.setMatrixAt(i, m.compose(at, q, sc.set(s, s, s)));
+      blossoms.setColorAt(i, tints[Math.floor(rnd() * tints.length)]);
+    }
+    finish(blossoms);
+
+    // Petals drifting down: each falls from under the crown to the grass on its own slow sway, then again from the top.
+    const petals = inst(petalGeo(), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), PETALS);
+    petals.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    const path = new Float32Array(PETALS * 5);   // angle, radius, phase, speed, turn
+    for (let i = 0; i < PETALS; i++) {
+      path.set([rnd() * Math.PI * 2, PETAL_FALL.from + rnd() * (PETAL_FALL.to - PETAL_FALL.from), rnd(), 0.55 + rnd() * 0.5, rnd() * 6.28], i * 5);
+      petals.setColorAt(i, tints[1 + (i % (tints.length - 1))]);
+    }
+    const drift = (time: number) => {
+      for (let i = 0; i < PETALS; i++) {
+        const o = i * 5, w = path[o + 3], k = (path[o + 2] + time * w * 0.045) % 1, ph = path[o + 4];
+        const a = path[o] + 0.25 * Math.sin(time * 0.5 * w + ph), r = path[o + 1] + 0.6 * Math.sin(time * 0.9 * w + ph);
+        q.setFromEuler(e.set(time * 1.7 * w + ph, time * 1.1 + ph, 0.6 * Math.sin(time * 2 + ph)));
+        petals.setMatrixAt(i, m.compose(at.set(Math.sin(a) * r, PETAL_FALL.top * (1 - k), Math.cos(a) * r), q, sc.setScalar(PETAL_SIZE)));
+      }
+      petals.instanceMatrix.needsUpdate = true;
+    };
+    drift(0);
+    petals.computeBoundingSphere();
+    petals.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, PETAL_FALL.top / 2, 0), Math.hypot(PETAL_FALL.to + 1, PETAL_FALL.top / 2));
+    updates.push(drift);
   }
 
   scene.add(root);

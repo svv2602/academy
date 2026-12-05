@@ -10142,5 +10142,13 @@
   "style": "warm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "ach_tree_bloom": {
+  "text": "Дерево розквітло!",
+  "heard": "Medį rasklito.",
+  "score": 0.069,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

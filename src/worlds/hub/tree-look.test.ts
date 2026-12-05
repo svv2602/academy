@@ -37,10 +37,16 @@ function build(stage: TreeStage) {
 }
 
 describe('the look by the artifacts back (R33: four discrete looks)', () => {
-  it('0 and 1 - the first, then one look per artifact, five and more - the fourth (the final is WORLD-06)', () => {
-    expect([0, 1, 2, 3, 4, 5, 9].map(treeStage)).toEqual([1, 1, 2, 3, 4, 4, 4]);
+  it('0 and 1 - the first, then one look per artifact, five and more - the fourth until the final chapter is played', () => {
+    expect([0, 1, 2, 3, 4, 5, 9].map((n) => treeStage(n))).toEqual([1, 1, 2, 3, 4, 4, 4]);
     expect(treeStage(-1)).toBe(1);
     expect(treeStage(Number.NaN)).toBe(1);
+  });
+
+  it('the fifth look (in bloom) only with all five back and the chapter played (WORLD-06): never by the artifacts alone', () => {
+    expect([0, 1, 2, 3, 4, 5, 9].map((n) => treeStage(n, true))).toEqual([1, 1, 2, 3, 4, 5, 5]);
+    expect(treeStage(5, false)).toBe(4);
+    expect(treeStage(Number.NaN, true)).toBe(1);
   });
 });
 
@@ -90,9 +96,9 @@ describe('the trunk keeps the map (./layout.ts)', () => {
 });
 
 describe('every look adds to the one before, within the budget (TECH-06)', () => {
-  it('more meshes, instances and triangles each look; the fourth under TREE_BUDGET', () => {
-    const costs = ([1, 2, 3, 4] as const).map((s) => build(s).cost);
-    for (let i = 1; i < 4; i++) {
+  it('more meshes, instances and triangles each look; the fourth and the fifth under TREE_BUDGET', () => {
+    const costs = ([1, 2, 3, 4, 5] as const).map((s) => build(s).cost);
+    for (let i = 1; i < 5; i++) {
       expect(costs[i].draws, `stage ${i + 1}`).toBeGreaterThan(costs[i - 1].draws);
       expect(costs[i].instances).toBeGreaterThan(costs[i - 1].instances);
       expect(costs[i].triangles).toBeGreaterThan(costs[i - 1].triangles);
@@ -102,6 +108,9 @@ describe('every look adds to the one before, within the budget (TECH-06)', () =>
     // the first look: the bark and the crown, each also in the shadow pass; the fireflies, the butterflies, the mushrooms
     expect(costs[0].draws).toBe(7);
     expect(costs[3].draws).toBe(11);
+    // the fifth: + the blossoms and the petals, no shadow of their own
+    expect(costs[4].triangles).toBeLessThan(TREE_BUDGET.triangles);
+    expect(costs[4].draws).toBe(13);
     console.log(`tree looks: ${costs.map((c, i) => `${i + 1} - ${c.triangles} / ${c.draws}`).join(', ')}`);
   });
 

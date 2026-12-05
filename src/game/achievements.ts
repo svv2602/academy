@@ -1,5 +1,5 @@
 /**
- * Achievements (PLAY-08): the twelve of the customer's decision of 2026-11-15 (R42) and the collector of PLAY-25 (2026-11-20) and the explorer of PLAY-36 (2026-11-28), for exploring, for trying and for
+ * Achievements (PLAY-08): the twelve of the customer's decision of 2026-11-15 (R42) and the collector of PLAY-25 (2026-11-20), the explorer of PLAY-36 (2026-11-28) and the Tree in bloom of WORLD-06 (2026-12-05), for exploring, for trying and for
  * keeping at it. Each condition is a pure function of the save and of what the open worlds are made of (`AchContext`);
  * none reads the time of an answer, a frame count or the length of a session (R04). A received achievement is written
  * into `save.achievements` for ever (R51): nothing here removes one, and a mistake moves no counter but the current run
@@ -14,11 +14,12 @@ import type { SkillId } from './skills';
 // the worlds of the shelf (a name with no clock in it: the test of R04 reads the conditions' text)
 import { knownWorlds as shelfWorlds } from './artifacts';
 import { exploreOf, fullyExplored } from './explore';
+import { bloomed } from './bloom';
 
 export type AchievementId =
   | 'first_shard' | 'secret_chest' | 'all_world_stars' | 'first_artifact' | 'three_secrets'
   | 'first_task' | 'try_again' | 'all_skills' | 'fifty_tasks'
-  | 'clean_ten' | 'days_3' | 'days_5' | 'collector' | 'explorer';
+  | 'clean_ten' | 'days_3' | 'days_5' | 'collector' | 'explorer' | 'tree_bloom';
 
 /** What a world is made of, as the conditions need it; the world gives it (no world's names in this file). */
 export interface WorldFacts {
@@ -89,6 +90,9 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   // PLAY-36 (the explorer's key, the lead's word of 2026-11-28): every point of one world of the shelf (./explore.ts)
   { id: 'explorer', group: 'explore', icon: '🧭',
     test: (s) => shelfWorlds().some((w) => w.shelf !== undefined && fullyExplored(exploreOf(s, w))) },
+  // WORLD-06 (the final chapter at the Tree, the customer's word of 2026-12-05): the Tree in bloom - all five artifacts
+  // back and the chapter played to its end (./bloom.ts)
+  { id: 'tree_bloom', group: 'explore', icon: '🌸', test: (s) => bloomed(s) },
 ];
 
 /** The achievements whose condition is met and that the save does not hold yet, in the order of ACHIEVEMENTS. */

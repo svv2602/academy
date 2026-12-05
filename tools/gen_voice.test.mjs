@@ -1043,6 +1043,10 @@ describe('recorded clips', () => {
       date: '2026-12-02', word: '«по клипам кота - годится»', why: 'the English "Ahoy" heard back in Cyrillic ("Ахой"), 0.84',
       text: '«Ahoy» — так вітаються моряки.',
     },
+    ach_tree_bloom: {
+      date: '2026-12-05', word: '«клип достижения - ок»', why: 'a short line heard back in Latin letters ("Medį rasklito"), 0.07',
+      text: 'Дерево розквітло!',
+    },
     // a line of a next world: by its name in voice/qa.json (`<world>/<key>`)
     'sky/chirika_letter_done@Leda': {
       date: '2026-12-03', word: '«клипы 1, 2, 3 - годятся»', why: 'Chirika\'s quick childlike voice heard back as Belarusian-like words ("Поліз дійсов, бацюш прапарец"), 0.75',
