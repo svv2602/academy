@@ -37,7 +37,7 @@ function framed(w: number, h: number) {
 const BUBBLE_UNDER = 0.31;
 
 describe('the shell lock in its frame on a phone', () => {
-  it.each([[844, 390], [390, 844]])('%ix%i: the number over the gate under the bubble, the shells in the picture and big enough to tap', (w, h) => {
+  it.each([[832, 384], [390, 844]])('%ix%i: the number over the gate under the bubble, the shells in the picture and big enough to tap', (w, h) => {
     const f = framed(w, h);
     expect(f.signTop).toBeGreaterThan(BUBBLE_UNDER);
     for (const y of f.shells) expect(y).toBeLessThan(0.9);

@@ -30,7 +30,7 @@ function game(echo?: { claims(): boolean; touch(i: number): void }) {
   const scene = new THREE.Scene(), hero = { root: new THREE.Object3D() };
   const stars: number[] = [], said: string[] = [];
   const g = {
-    scene, hero, busy: false, touch: true, camOverride: null as number | null, camPitchMin: null as number | null, camera: { aspect: 844 / 390 },
+    scene, hero, busy: false, touch: true, camOverride: null as number | null, camPitchMin: null as number | null, camera: { aspect: 832 / 384 },
     ws: { flags: {} as Record<string, unknown> },
     addStars: (n: number) => { stars.push(n); },
     above: (p: THREE.Vector3, dy: number) => p.clone().setY(p.y + dy),

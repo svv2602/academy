@@ -47,7 +47,7 @@ function framed(w: number, h: number, level: number) {
 describe('the cloud bridge in its frame on a phone', () => {
   it('reads the pitch of the Sky Islands', () => expect(CLOUDS_PITCH).toBeGreaterThan(0.1));
 
-  it.each([[844, 390], [390, 844]])('%ix%i: the example under the bubble, the clouds in the picture and big enough to tap', (w, h) => {
+  it.each([[832, 384], [390, 844]])('%ix%i: the example under the bubble, the clouds in the picture and big enough to tap', (w, h) => {
     for (const level of [1, 3, 5]) {
       const f = framed(w, h, level);
       expect(f.seen, 'the example is laid').toBe(1);

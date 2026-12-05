@@ -11,7 +11,7 @@
 // already drawn in one call for many (InstancedMesh, `instances`), and the single meshes that share a geometry and a
 // material with another single mesh in the same pass - what could be one instanced call.
 import { chromium } from 'playwright-core';
-import { chromePath, GL_ARGS } from './chrome.mjs';
+import { VIEWPORTS, chromePath, GL_ARGS } from './chrome.mjs';
 import { spawn } from 'node:child_process';
 import { GROUPS } from './e2e-saves.mjs';
 
@@ -41,7 +41,7 @@ try {
   for (const q of qi > 0 ? process.argv[qi + 1].split(',').map(Number) : [1, 2]) {
     const url = `http://localhost:${port}/?debug&q=${q}`;
     for (let i = 0; i < 60; i++) { try { if ((await fetch(url)).ok) break; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 500)); /* clock: page-load */ }
-    const ctx = await browser.newContext({ viewport: { width: 844, height: 390 } });
+    const ctx = await browser.newContext({ viewport: { ...VIEWPORTS.mobile } });
     await ctx.addInitScript(([s, holds]) => {
       if (!localStorage.getItem('amw-save')) localStorage.setItem('amw-save', s);
       // what of the day would come over the start (as tools/shot.mjs holds them): each a scene or a card that keeps the game busy

@@ -9,7 +9,7 @@ function game(water = false) {
   const g = {
     hero: { root: new THREE.Object3D(), heading: 0 },
     cam: { yaw: 0, pitch: 0.36, dist: 6, target: new THREE.Vector3(0, 1.5, 0), focus: null as THREE.Vector3 | null },
-    camera: new THREE.PerspectiveCamera(50, 844 / 390, 0.1, 500),
+    camera: new THREE.PerspectiveCamera(50, 832 / 384, 0.1, 500),
     groundY: () => 0, started: () => true, camTask: null, camOverride: null, camPitchMin: null,
     world: { move: water ? { kind: 'swim', height: 0.6 } : undefined },
   };

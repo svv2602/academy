@@ -39,7 +39,7 @@ import { showStonesInWorld } from './stones';
 import { generateWinds, showWindsInWorld } from './winds';
 
 /** The four sizes of the walkthrough (tools/shot.mjs). */
-const SIZES = { mobile: [844, 390], 'mobile-portrait': [390, 844], desktop: [1280, 720], 'desktop-tall': [1280, 800] } as const;
+const SIZES = { mobile: [832, 384], 'mobile-portrait': [390, 844], desktop: [1280, 720], 'desktop-tall': [1280, 800] } as const;
 const MIN_TAP_PX = 48;
 const LEVELS = [1, 2, 3, 4, 5];
 

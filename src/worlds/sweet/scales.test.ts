@@ -229,7 +229,7 @@ describe('the scales in their frame on a phone', () => {
 
   // The bubble of the line over the picture: two lines take its top 0.22 on a phone held sideways; the hint of the signs
   // (the panel's, «Знак відкриває ротик…») takes four, its top 0.36 (the lead, 2026-11-23: it covered the right pan).
-  it.each([[844, 390, 4, 0.22], [390, 844, 4, 0.22], [844, 390, 5, 0.36], [390, 844, 5, 0.36]])('%ix%i, level %i: the whole scales and the dots of the hint in the picture under the bubble (its top %f), the left pan on the left, every weight big enough to tap', (w, h, level, top) => {
+  it.each([[832, 384, 4, 0.22], [390, 844, 4, 0.22], [832, 384, 5, 0.36], [390, 844, 5, 0.36]])('%ix%i, level %i: the whole scales and the dots of the hint in the picture under the bubble (its top %f), the left pan on the left, every weight big enough to tap', (w, h, level, top) => {
     const f = framed(w, h, level);
     for (const p of f.corners) { expect(p.x).toBeGreaterThan(0); expect(p.x).toBeLessThan(1); expect(p.y).toBeGreaterThan(top); expect(p.y).toBeLessThan(0.97); }
     expect(f.left.x).toBeLessThan(f.right.x);

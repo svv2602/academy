@@ -15,7 +15,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
-import { chromePath, GL_ARGS } from './chrome.mjs';
+import { VIEWPORTS, chromePath, GL_ARGS } from './chrome.mjs';
 import { GROUPS } from './e2e-saves.mjs';
 import { GREY_DIST, serveDir } from './hub-grey.mjs';
 
@@ -103,7 +103,7 @@ async function walk(page, leg, free) {
 
 async function measure(world) {
   const url = await serve(world === 'forest' ? GREY_DIST : 'dist');
-  const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  const ctx = await browser.newContext({ viewport: { ...VIEWPORTS.mobile }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
   await ctx.addInitScript((s) => {
     if (!localStorage.getItem('amw-save')) localStorage.setItem('amw-save', s);
     for (const k of ['amw-gift-hold', 'amw-deal-hold', 'amw-break-hold', 'amw-mystery-hold', 'amw-trade-hold']) sessionStorage.setItem(k, '1');

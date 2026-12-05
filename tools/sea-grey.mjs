@@ -29,7 +29,7 @@ import { createServer } from 'node:http';
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
-import { chromePath, GL_ARGS } from './chrome.mjs';
+import { VIEWPORTS, chromePath, GL_ARGS } from './chrome.mjs';
 import { BUDGET, BUDGET_WARM_S, budgetSettle, lengthOf, overBudget, pathBetween, routeLegs } from './grey-route.mjs';
 import { passEnv, passProblems } from './sea-pass.mjs';
 
@@ -126,7 +126,7 @@ async function main() {
 
 /** The measurements of one stretch of the map (see the head of the file). */
 async function measure(browser, url, scale, out, q = 2, budget = false) {
-  const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  const ctx = await browser.newContext({ viewport: { ...VIEWPORTS.mobile }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.error('[grey] pageerror', e.message));
   // the mysterious stars (src/game/mystery-stars.ts): held for the pictures; for --budget a star at every place of the
@@ -310,7 +310,7 @@ async function measure(browser, url, scale, out, q = 2, budget = false) {
  * game time apart. Then the cat: by her as she stands, and as she swims. Pictures swim-* and cat-*; their numbers too.
  */
 async function inWater(browser, url, q, out) {
-  const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  const ctx = await browser.newContext({ viewport: { ...VIEWPORTS.mobile }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.error('[grey] pageerror', e.message));
   await page.addInitScript(() => { for (const k of ['amw-gift-hold', 'amw-break-hold', 'amw-mystery-hold']) sessionStorage.setItem(k, '1'); });

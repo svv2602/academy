@@ -5,7 +5,7 @@
 // triangles in the frame pass). One frame is drawn with renderBufferDirect wrapped (as tools/calls.mjs); the sums
 // match the game's counter (`k tris` counts the shadow pass too), the frame pass alone is what docs/15-tech.md budgets.
 import { chromium } from 'playwright-core';
-import { chromePath, GL_ARGS } from './chrome.mjs';
+import { VIEWPORTS, chromePath, GL_ARGS } from './chrome.mjs';
 import { spawn } from 'node:child_process';
 import { GROUPS } from './e2e-saves.mjs';
 
@@ -28,7 +28,7 @@ try {
   for (const q of (arg('--q') ?? '0,1,2').split(',').map(Number)) {
     const url = `http://localhost:${port}/?debug&q=${q}`;
     for (let i = 0; i < 60; i++) { try { if ((await fetch(url)).ok) break; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 500)); /* clock: page-load */ }
-    const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: !desktop });
+    const ctx = await browser.newContext({ viewport: { ...VIEWPORTS.mobile }, hasTouch: !desktop });
     await ctx.addInitScript((s) => {
       if (!localStorage.getItem('amw-save')) localStorage.setItem('amw-save', s);
       try { for (const k of ['amw-gift-hold', 'amw-deal-hold', 'amw-break-hold', 'amw-mystery-hold']) sessionStorage.setItem(k, '1'); } catch { /* ignore */ }

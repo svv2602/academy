@@ -32,7 +32,7 @@ function faceTop(w: number, h: number, level: number) {
 }
 
 describe("Mertsal's clock face in its frame", () => {
-  it.each([[1280, 720, 'computer'], [1280, 800, 'computer'], [844, 390, 'phone']] as const)('%ix%i: the top of the face under the bubble', (w, h, on) => {
+  it.each([[1280, 720, 'computer'], [1280, 800, 'computer'], [832, 384, 'phone']] as const)('%ix%i: the top of the face under the bubble', (w, h, on) => {
     for (const level of [1, 3, 5]) {
       const f = faceTop(w, h, level);
       expect(f.n, 'the face and the example are shown').toBe(2);

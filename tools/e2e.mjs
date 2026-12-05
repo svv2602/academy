@@ -35,8 +35,8 @@ Steps: build -> preview server -> walkthrough mobile -> walkthrough desktop (off
 desktop-tall (no voice) -> walkthrough mobile-portrait -> silent walkthrough] -> [with the mobile size: failure screens
 -> update -> worlds] -> models used -> dist links -> dist size -> stop server.
 The exit code is non-zero if any step fails.
-Sizes: mobile 844x390 (touch), desktop 1280x720 (mouse and keyboard), desktop-tall 1280x800 (mouse and keyboard),
-mobile-portrait 390x844 (touch).
+Sizes: mobile 832x384 (touch; the installed game on the S22), desktop 1280x720 (mouse and keyboard), desktop-tall
+1280x800 (mouse and keyboard), mobile-portrait 390x844 (touch) - the windows of tools/chrome.mjs VIEWPORTS.
 Every walkthrough checks the layout of each screen it takes a picture of: nothing scrolls, every panel, button and
 input is inside the window, buttons do not overlap and are at least 44x44 px ("layout: <size> <screen>: …").
 The desktop walkthrough goes without network: after the first load it waits for the service worker and its cache,
@@ -51,7 +51,7 @@ whatever length git gave the build ("no-git" where git gives none; tools/commit.
 "failure screens" (tools/failures.mjs; once per run, only when the mobile size is played - in CI only its job plays it):
 Chrome with WebGL switched off shows the message with the advice to update the browser and has nothing in the console;
 with one model blocked the game asks for it 1 + 3 times, then shows the message and "try again"; the block lifted and
-the button pressed, the start screen with "Play" appears. Both screens are measured in 844x390 and 390x844.
+the button pressed, the start screen with "Play" appears. Both screens are measured in 832x384 and 390x844.
 "update" (tools/update.mjs; once per run, with the mobile size, like "failure screens"; a server of its own): a new
 build is published while the game is played - the new service worker installs and waits, the page keeps its worker
 (no controllerchange), is not navigated, and a task is still solved; a second page opened meanwhile keeps the old build;

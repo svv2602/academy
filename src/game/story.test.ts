@@ -184,8 +184,8 @@ describe('the pass of a frame', () => {
   });
 
   it('covers a window held sideways and shows the whole frame in an upright one', () => {
-    // a phone sideways (844x390) is wider than the frame: its top and bottom are cut
-    const [x, y] = fitOf(844, 390);
+    // a phone sideways (832x384) is wider than the frame: its top and bottom are cut
+    const [x, y] = fitOf(832, 384);
     expect(x).toBe(1);
     expect(y).toBeLessThan(1);
     expect(1 - y).toBeLessThan(2 * SAFE.top + 0.05);

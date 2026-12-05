@@ -147,7 +147,7 @@ describe('the probe world describes itself (ARCH-16, R28)', () => {
     for (const p of [{ x: FRIEND.x + 1.4, z: FRIEND.z + 1.4 }, { x: 7, z: 4.5 }]) expect(items.spots.filter((s) => covers(s, p))).toEqual([]);
     // the heroine stands beside the row of the task in the world (src/game/worldtasks/core.ts taskFrame): no other action spot there
     const row = showTallyInWorld(new THREE.Scene(), tallyPlace(KIT), listenNot(), { reach: 60, scope: createWorldScope(new THREE.Scene()) });
-    const { stand } = taskFrame(row, { fov: 50, aspect: 844 / 390 });
+    const { stand } = taskFrame(row, { fov: 50, aspect: 832 / 384 });
     expect(spots.filter((s) => s.label !== 'talk' && covers(s, stand)).map((s) => s.label)).toEqual([]);
     expect(Math.hypot(stand.x, stand.z), 'on the meadow').toBeLessThan(19);
     // the part lies away from every spot and from the spawn: nobody picks it up on the way

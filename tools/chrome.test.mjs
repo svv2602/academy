@@ -5,7 +5,8 @@ import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
-import { GL_ARGS, awakeCommand, chromePath, fontLine, fontOf, fontStyle, glArgs, weightOf } from './chrome.mjs';
+import { GL_ARGS, VIEWPORTS, awakeCommand, chromePath, fontLine, fontOf, fontStyle, glArgs, weightOf } from './chrome.mjs';
+import { SIZES } from './world-pieces.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -50,6 +51,21 @@ describe('tools/chrome.mjs', () => {
     const wrong = readdirSync(here)
       .filter((f) => f.endsWith('.mjs') && !f.endsWith('.test.mjs') && f !== 'chrome.mjs')
       .filter((f) => own.test(readFileSync(join(here, f), 'utf8')));
+    expect(wrong).toEqual([]);
+  });
+
+  // The phone lying is the installed game on the customer's S22 (2026-12-05): 832×384, not the 844×390 the tools had
+  // written each its own - the card of the magic board scrolled there and no walkthrough saw it.
+  it('gives the window of every size, the phone lying the S22\'s; no tool writes a window of its own', () => {
+    expect(Object.keys(VIEWPORTS)).toEqual(SIZES);
+    expect(VIEWPORTS.mobile).toEqual({ width: 832, height: 384 });
+    expect(VIEWPORTS['mobile-portrait']).toEqual({ width: 390, height: 844 });
+    // the phone lying written out (either size), as a window or as a list of the sizes; another window of a tool for a
+    // person (a close-up, the budget at 1280×720) is its own business
+    const own = [/\{\s*width:\s*(?:844|832)\s*,\s*height:\s*(?:390|384)\b/, /\[\s*'mobile'\s*,\s*\d{3,4}\s*,\s*\d{3,4}\s*\]/, /\b844\s*[x×]\s*390\b/];
+    const wrong = readdirSync(here)
+      .filter((f) => f.endsWith('.mjs') && f !== 'chrome.mjs' && f !== 'chrome.test.mjs')
+      .filter((f) => { const text = readFileSync(join(here, f), 'utf8'); return own.some((r) => r.test(text)); });
     expect(wrong).toEqual([]);
   });
 

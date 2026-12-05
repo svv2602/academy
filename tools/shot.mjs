@@ -19,7 +19,7 @@
 // with zero volume, and on every picture of a task and of its hint the bubble shows the question of that task.
 //
 // Screen sizes (the size is one thing, the way of control another — see SIZES below):
-//   mobile 844x390 (touch), desktop 1280x720 (mouse and keyboard), desktop-tall 1280x800 (mouse and keyboard),
+//   mobile 832x384 (touch; the installed game on the S22), desktop 1280x720 (mouse and keyboard), desktop-tall 1280x800 (mouse and keyboard),
 //   mobile-portrait 390x844 (touch). Screenshots are named <outDir>/<size>-<screen>.png.
 //
 // Exit code: 0 — the world was completed and nothing was reported;
@@ -78,7 +78,7 @@
 //                           group's friends and its blocks are played; the checks at the end count only what was played.
 //                           Pictures are named <outDir>/<size>-<group>-<screen>.png. Default: the whole world
 import { chromium } from 'playwright-core';
-import { chromePath, fontLine, fontOf, GL_ARGS, useFont } from './chrome.mjs';
+import { VIEWPORTS, chromePath, fontLine, fontOf, GL_ARGS, useFont } from './chrome.mjs';
 import { textOverButtons } from './layout-text.mjs';
 import { sameCommit } from './commit.mjs';
 import { gameWaits } from './game-wait.mjs';
@@ -102,11 +102,12 @@ const seed = process.env.E2E_SEED || '';   // ?seed= of the game (ARCH-08): the 
 if (!['', '1', '2', '3', '4', '5'].includes(level)) { console.error(`bad E2E_LEVEL="${level}": expected 1, 2, 3, 4 or 5`); process.exit(2); }
 const usage = (msg) => { console.error(msg); process.exit(2); };
 // The size of the window and the way of control are separate things: a new size only says which group it is in.
+// The windows are tools/chrome.mjs VIEWPORTS (the phone lying is the installed game on the S22, 832×384).
 const SIZES = {
-  mobile: { width: 844, height: 390, touch: true },
-  desktop: { width: 1280, height: 720, touch: false },
-  'desktop-tall': { width: 1280, height: 800, touch: false },
-  'mobile-portrait': { width: 390, height: 844, touch: true },
+  mobile: { ...VIEWPORTS.mobile, touch: true },
+  desktop: { ...VIEWPORTS.desktop, touch: false },
+  'desktop-tall': { ...VIEWPORTS['desktop-tall'], touch: false },
+  'mobile-portrait': { ...VIEWPORTS['mobile-portrait'], touch: true },
 };
 const size = SIZES[mode];
 if (!size) usage(`unknown size "${mode}": use one of ${Object.keys(SIZES).join(', ')}`);
@@ -6266,7 +6267,44 @@ try {
           const card = await g(() => { const c = document.querySelector('#board .bd-card'); return { offer: __game.hub.board().card.offer, h: c.scrollHeight, room: innerHeight - c.getBoundingClientRect().height, scrolls: c.scrollHeight > c.clientHeight + 1 }; });
           if (card.offer[0] !== 'feather') fail(`the finds to earn ${JSON.stringify(card.offer)}: the feather the speed potion lacks first`);
           if (card.scrolls || card.room < 24 + 16) fail(`the board's card leaves too little room in ${mode}: ${JSON.stringify(card)} (24 px to spare expected)`);
+          // a skill's name breaks between its words only (fitNames, src/ui/trainer.ts): no word left broken or sticking out
+          const names = () => g(() => [...document.querySelectorAll('#board .bd-skill .nm')].map((n) => ({ name: n.textContent, px: getComputedStyle(n).fontSize, squeezed: n.classList.contains('squeezed'), out: n.scrollWidth > n.clientWidth + 0.5 })));
+          const whole = async (l) => {
+            const all = await names(), bad = all.filter((n) => n.squeezed || n.out);
+            if (bad.length) fail(`a skill's name breaks in the middle of a word or sticks out of its button in ${mode} (${l}): ${JSON.stringify(bad)}`);
+            return all.filter((n) => n.px !== all[0].px).map((n) => `${n.name} ${n.px}`);
+          };
+          const smaller = await whole('uk');
           await shot('board-card');
+          // the card in the other language too - its names are as long («Закономерности», «Классификация»): the same room,
+          // no scroll, no word broken. Opened again only once the board's word is over (a line over a line is turned away)
+          {
+            const lang = await g(() => localStorage.getItem('amw-lang') ?? 'uk'), other = lang === 'uk' ? 'ru' : 'uk';
+            const setLang = (l) => g((x) => document.querySelector(`#langs button[data-lang="${x}"]`).click(), l);
+            const shut = async () => {
+              await tapOn('#boardClose').catch((e) => fail(`the cross of the card: ${why(e)}`));
+              await until(() => document.getElementById('board').classList.contains('hidden') && !__game.speaking, null, 'the card did not close, or the board\'s word goes on');
+            };
+            const reopen = async (l) => {
+              await g(() => __game.hub.board().open());
+              await until(() => document.querySelectorAll('#board .bd-earn .bd-find').length === 3, null, `the card in "${l}" does not show three finds to earn`);
+            };
+            await shut();
+            await setLang(other);
+            try {
+              await reopen(other);
+              const c = await g(() => { const c = document.querySelector('#board .bd-card'); return { h: c.scrollHeight, room: innerHeight - c.getBoundingClientRect().height, scrolls: c.scrollHeight > c.clientHeight + 1 }; });
+              if (c.scrolls || c.room < 24 + 16) fail(`the board's card leaves too little room in ${mode} (${other}): ${JSON.stringify(c)} (24 px to spare expected)`);
+              const smallerOther = await whole(other);
+              await shot(`board-card-${other}`);
+              told += `the card in "${other}": ${c.room} px to spare${smallerOther.length ? `, made smaller to keep a word whole: ${smallerOther.join(', ')}` : ''}; `;
+              await shut();
+            } finally {
+              await setLang(lang).catch(() => {});
+            }
+            await reopen(lang);
+          }
+          if (smaller.length) told += `names made smaller to keep a word whole: ${smaller.join(', ')}; `;
           await tapOn('#board .bd-skill[data-skill=add]').catch((e) => fail(`addition cannot be picked: ${why(e)}`));
           await until(() => !document.getElementById('task').classList.contains('hidden') && document.querySelector('#task .t-card #boardDots') !== null, null, 'no task with the dots over it', 30);
           const dots = await g(() => [...document.querySelectorAll('#boardDots i')].map((i) => i.className || 'off'));
@@ -6284,7 +6322,7 @@ try {
           await until(() => __game.hub.board().end === 'done' && !__game.busy && __game.hub.board().chalk === 1, null, 'the session did not end after the find taken', 60);
           const after = await g((k) => ({ got: __game.save.stash?.[k] ?? 0, drawn: __game.save.train?.drawn, picture: __game.hub.board().picture, dots: document.getElementById('boardDots') !== null }), take);
           if (after.got !== had + 2 || after.drawn !== 1 || after.picture.strokes !== 1 || after.dots) fail(`after the find "${take}" taken: ${had} -> ${JSON.stringify(after)}`);
-          told = `the card shows ${card.offer.join('/')} (${Math.round(card.room)} px to spare), the dots over the task, the card of the finds - ${take} taken by a tap (${had} -> ${after.got}), a stroke drawn`;
+          told += `the card shows ${card.offer.join('/')} (${Math.round(card.room)} px to spare), the dots over the task, the card of the finds - ${take} taken by a tap (${had} -> ${after.got}), a stroke drawn`;
         });
         await g((k) => {
           const was = JSON.parse(k), s = __game.save;

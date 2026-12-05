@@ -37,7 +37,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromePath, GL_ARGS } from './chrome.mjs';
+import { VIEWPORTS, chromePath, GL_ARGS } from './chrome.mjs';
 import { checkDistSize, sizeSummary } from './dist-size.mjs';
 import { BUDGET, BUDGET_WARM_S, budgetSettle, lengthOf, overBudget, pathBetween, routeLegs } from './grey-route.mjs';
 import { GREY_DIST, serveDir } from './hub-grey.mjs';
@@ -213,7 +213,7 @@ async function main() {
 
 /** The measurements of one stretch of the map (see the head of the file). */
 async function measure(browser, url, scale, out, q = 2, budget = false) {
-  const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  const ctx = await browser.newContext({ viewport: { ...VIEWPORTS.mobile }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.error('[grey] pageerror', e.message));
   // the mysterious stars (src/game/mystery-stars.ts): held for the pictures; for --budget a star at every place of the

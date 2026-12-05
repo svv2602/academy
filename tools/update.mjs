@@ -40,7 +40,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { chromium } from 'playwright-core';
-import { chromePath, GL_ARGS } from './chrome.mjs';
+import { VIEWPORTS, chromePath, GL_ARGS } from './chrome.mjs';
 import { gameWaits } from './game-wait.mjs';
 import { CLIP_BANKS, clipRevisions } from './clip-revisions.mjs';
 
@@ -168,7 +168,7 @@ let summary = '';
 try {
   const b = buildCopy();
   console.log(`[update] build B: index.html marked, its revision ${b.from} -> ${b.to}; served on ${origin}`);
-  const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+  const ctx = await browser.newContext({ viewport: { ...VIEWPORTS.mobile }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   await ctx.route((u) => !own(u.href), (route) => route.abort());   // nothing leaves for the internet
   // Every page of the game counts the changes of its controlling worker from its first line on.
   await ctx.addInitScript(() => {

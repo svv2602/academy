@@ -24,7 +24,7 @@ const quick = () => Promise.resolve() as Spoken;
 const hooks = { prompt() {}, good() {}, wrong: quick, hint: quick };
 const LINES = { prompt: 'pantsyr_half_start', way: 'sea_half_hint_1', together: 'sea_half_hint_2' } as unknown as { prompt: SpokenKey; way: SpokenKey; together: SpokenKey };
 /** The four sizes of the walkthrough: the width over the height, and the camera's fov there (src/core/renderer.ts). */
-const SIZES = { mobile: 844 / 390, 'mobile-portrait': 390 / 844, desktop: 1280 / 720, 'desktop-tall': 1280 / 800 };
+const SIZES = { mobile: 832 / 384, 'mobile-portrait': 390 / 844, desktop: 1280 / 720, 'desktop-tall': 1280 / 800 };
 
 const turtle = FRIENDS.find((f) => f.id === 'pantsyr')!;
 const sea = new THREE.Scene();

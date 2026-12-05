@@ -175,7 +175,7 @@ import { createServer } from 'node:http';
 import { createServer as createSocket } from 'node:net';
 import { dirname, extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromePath, GL_ARGS } from './chrome.mjs';
+import { VIEWPORTS, chromePath, GL_ARGS } from './chrome.mjs';
 import { sameCommit, sourceCommit } from './commit.mjs';
 import { checkDistSize, installedWorlds, sizeSummary } from './dist-size.mjs';
 import { WORLDS_LIST } from './vite-worlds.mjs';
@@ -1310,7 +1310,7 @@ async function hubScenarios({ url, shots, fail: report }) {
   try {
     /** A page of the game with `save` in a context of its own (the gift of a new day held, as in tools/shot.mjs). */
     const open = async (name, save) => {
-      const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+      const ctx = await browser.newContext({ viewport: { ...VIEWPORTS.mobile }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
       await ctx.addInitScript((s) => { if (!localStorage.getItem('amw-save')) localStorage.setItem('amw-save', s); sessionStorage.setItem('amw-gift-hold', '1'); }, JSON.stringify(save));
       await ctx.route((u) => !own(u.href), (route) => route.abort());
       const page = await ctx.newPage();
@@ -1659,8 +1659,8 @@ async function hubScenarios({ url, shots, fail: report }) {
         await p.page.locator('#cauldron .cd-recipe').first().waitFor({ timeout: 10000 }).catch(() => failAll('the cauldron did not open'));
         const seen = [];
         try {
-          for (const [name, w, h] of [['mobile', 844, 390], ['desktop', 1280, 720], ['desktop-tall', 1280, 800], ['mobile-portrait', 390, 844]]) {
-            await p.page.setViewportSize({ width: w, height: h });
+          for (const [name, view] of Object.entries(VIEWPORTS)) {
+            await p.page.setViewportSize(view);
             for (const tab of ['plain', 'strong']) {
               await p.page.locator(`#cauldron .cd-tab[data-page=${tab}]`).click({ force: true }).catch(() => failAll(`${name}: no tab ${tab}`));
               await p.gameSeconds(0.3);
@@ -1923,7 +1923,7 @@ async function travelScenarios({ url, shots, asked, list, fail: report, block, r
      * world in the background, so only the change of world itself can bring the probe world into the cache.
      */
     const open = async (name, lost, saving = false) => {
-      const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+      const ctx = await browser.newContext({ viewport: { ...VIEWPORTS.mobile }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
       // R61: the gift of a new day (PLAY-21) is held, as in tools/shot.mjs: the stars counted here are the tasks' alone.
       await ctx.addInitScript(() => { sessionStorage.setItem('amw-gift-hold', '1'); sessionStorage.setItem('amw-mystery-hold', '1'); });
       await ctx.route((u) => !own(u.href), (route) => route.abort());   // nothing leaves for the internet
@@ -2541,7 +2541,7 @@ async function transitionScenarios({ url, shots, fail: report }) {
     const closedOn = {};   // the closed frame of each path, to compare the two
     const times = {};
     for (const q of [2, 0]) {
-      const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+      const ctx = await browser.newContext({ viewport: { ...VIEWPORTS.mobile }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
       await ctx.addInitScript(() => { sessionStorage.setItem('amw-gift-hold', '1'); sessionStorage.setItem('amw-mystery-hold', '1'); });
       await ctx.route((u) => !own(u.href), (route) => route.abort());   // nothing leaves for the internet
       const page = await ctx.newPage();
@@ -2606,13 +2606,13 @@ async function transitionScenarios({ url, shots, fail: report }) {
           fail(`q0: the loading ring does not grow with the progress: ${none} px filled at 0, ${filled} px at 0.6, ${whole} px at 1`);
         }
         // the phone turned upright: the hole is still a circle
-        await page.setViewportSize({ width: 390, height: 844 });
+        await page.setViewportSize(VIEWPORTS['mobile-portrait']);
         await page.waitForFunction(() => __game.renderer.domElement.width < __game.renderer.domElement.height, null, { timeout: T(30000) })
           .catch(() => { throw new Error('q0: the canvas did not follow the screen turned upright'); });
         const upright = await hold(0.5, 0, 'transition-q0-portrait-mid'), uprightClosed = await hold(1, 0.6, 'transition-q0-portrait-loading');
         for (const p of closedProblems(uprightClosed)) fail(`q0, upright: the loading screen: ${p}`);
         for (const p of irisProblems(upright, uprightClosed)) fail(`q0, upright: the middle of the closing: ${p}`);
-        await page.setViewportSize({ width: 844, height: 390 });
+        await page.setViewportSize(VIEWPORTS.mobile);
         await page.waitForFunction(() => __game.renderer.domElement.width > __game.renderer.domElement.height, null, { timeout: T(30000) })
           .catch(() => { throw new Error('q0: the canvas did not follow the screen turned back'); });
       } else if (!(filled > 2000)) fail(`q${q}: the loading ring is not on the loading screen: ${filled} px of its colours`);
@@ -2651,7 +2651,7 @@ async function transitionScenarios({ url, shots, fail: report }) {
     if (apart > 6) fail(`the closed frame with the bloom (q2) is not the colour it is without (q0): they differ by ${apart} of 255 - the bloom or the tone curve reaches the layer`);
     if (failures) return '';
     return 'the transition: the layer is on the screen with the bloom (q2) and without (q0), one draw call a frame and none outside a transition; the hole is a circle '
-      + `(844x390 and 390x844), the loading screen is one colour on both paths, the ring grows with the progress; played for real it closed in ${times.closing.toFixed(2)} s `
+      + `(${VIEWPORTS.mobile.width}x${VIEWPORTS.mobile.height} and 390x844), the loading screen is one colour on both paths, the ring grows with the progress; played for real it closed in ${times.closing.toFixed(2)} s `
       + `and opened ${times.opening.toFixed(2)} s of game time after "ready"; pictures: ${shots}/transition-*.png`;
   } finally {
     await browser.close().catch(() => {});
@@ -2688,7 +2688,7 @@ async function cacheScenarios({ url, asked, list, fail: report }) {
     args: [...GL_ARGS[gl], '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
   });
   try {
-    const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+    const ctx = await browser.newContext({ viewport: { ...VIEWPORTS.mobile }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
     await ctx.addInitScript(() => { sessionStorage.setItem('amw-gift-hold', '1'); sessionStorage.setItem('amw-mystery-hold', '1'); });
     await ctx.route((u) => !own(u.href), (route) => route.abort());   // nothing leaves for the internet
     /** The game's page: console errors and warnings, page errors, failed requests and HTTP errors are failures. */

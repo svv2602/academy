@@ -266,7 +266,7 @@ describe('the house in its frame on a phone', () => {
     };
   }
 
-  it.each([[844, 390], [390, 844]])('%ix%i: the whole house and its pieces in the picture, under the bubble, every piece and place big enough to tap', (w, h) => {
+  it.each([[832, 384], [390, 844]])('%ix%i: the whole house and its pieces in the picture, under the bubble, every piece and place big enough to tap', (w, h) => {
     const f = framed(w, h);
     // the whole house in the picture, its top under a bubble of two lines (the hint's: about the top fifth of a phone held sideways)
     for (const p of f.corners) { expect(p.x).toBeGreaterThan(0); expect(p.x).toBeLessThan(1); expect(p.y).toBeGreaterThan(0.22); expect(p.y).toBeLessThan(0.97); }
@@ -277,7 +277,7 @@ describe('the house in its frame on a phone', () => {
   it('the house is the task\'s own: its tall facade is not taken for a thing in the way of the camera', () => {
     const scene = new THREE.Scene(), spec = generateHouse(5, createRng('frame')), d = drawHouse(scene, spec, [], () => 0);
     scene.updateMatrixWorld(true);
-    const { cam: c } = taskFrame(d, { fov: 55, aspect: 844 / 390 });
+    const { cam: c } = taskFrame(d, { fov: 55, aspect: 832 / 384 });
     const eye = new THREE.Vector3(c.target.x + Math.sin(c.yaw) * Math.cos(c.pitch) * c.dist, c.target.y + Math.sin(c.pitch) * c.dist, c.target.z + Math.cos(c.yaw) * Math.cos(c.pitch) * c.dist);
     const targets = () => [...spec.body.pieces.map((_, i) => d.piece(i).pos), ...spec.body.places.map((_, k) => d.place(k).pos)].map((pos) => ({ pos, right: false }));
     expect(d.own).toEqual([d.group]);

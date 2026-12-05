@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { VIEWPORTS } from './chrome.mjs';
 import {
   PART_MAGIC,
   ALL_KINDS, HOWS, ITEM_KINDS, OPTIONAL_KINDS, MAY_DROP, ONE_OF_EACH, OPENS, PLAYS, STARTS, STEP_STARS, TRIES, WORLD_TASK_STEPS, bookProblems, closeProblems, descriptionProblems, heldBack, itemName, laterBy, laterLine, markOf,
@@ -720,7 +721,7 @@ function standIn(o = {}) {
     async click(sel) { if (sel !== '#play' || !shown('play')) throw new Error(`cannot click ${sel}`); play(); },
     async reload() { boot(); },
     textContent: async (sel) => els[sel.replace(/^#/, '')].textContent,
-    viewportSize: () => ({ width: 844, height: 390 }),
+    viewportSize: () => ({ ...VIEWPORTS.mobile }),
     touchscreen: { tap: async (x, y) => { tapScreen(x, y); tapAt(); } },
     mouse: { click: async (x, y) => { log.taps.push(`mouse ${x},${y}`); tapScreen(x, y); tapAt(); } },
     keyboard: { down: async (k) => { if (k === 'KeyW') input.walk = true; }, up: async (k) => { if (k === 'KeyW') input.walk = false; } },
@@ -1055,7 +1056,7 @@ describe('the pass of a world by its description, on a stand-in page (ARCH-16)',
     const r = await pass({ defs: opening });
     expect(r.thrown).toBeNull();
     expect(r.errors).toEqual([]);
-    expect(r.log.taps, 'three pictures of the cutscene, then the secret').toEqual(['422,195', '422,195', '422,195', '422,195']);
+    expect(r.log.taps, 'three pictures of the cutscene, then the secret').toEqual(Array(4).fill(`${VIEWPORTS.mobile.width / 2},${VIEWPORTS.mobile.height / 2}`));
     expect(r.log.teleports.at(-1)).toBe('3,9');
     expect(r.log.shots).toEqual(expect.arrayContaining(['item-ending-on', 'item-bird']));
     // with a mouse the same taps are clicks

@@ -22,6 +22,7 @@ import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 import { HUB_SAVES } from './e2e-saves.mjs';
+import { VIEWPORTS } from './chrome.mjs';
 
 /** The folder of the grey build. */
 export const GREY_DIST = 'dist-grey';
@@ -107,7 +108,7 @@ export async function hubWay(browser, url, shots, { slow = false, next = ['fores
   mkdirSync(shots, { recursive: true });
   const problems = [], told = [];
   const open = async (name, save, { noForest = false } = {}) => {
-    const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+    const ctx = await browser.newContext({ viewport: { ...VIEWPORTS.mobile }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
     await ctx.addInitScript((s) => { if (!localStorage.getItem('amw-save')) localStorage.setItem('amw-save', s); for (const k of ['amw-gift-hold', 'amw-deal-hold', 'amw-break-hold', 'amw-mystery-hold']) sessionStorage.setItem(k, '1'); }, JSON.stringify(save));
     // the forest's own files never reach the page: its download (the next world's, while the hub is played) fails
     if (noForest) await ctx.route((u) => /\/(models|voice|frames)\/forest\//.test(u.pathname), (r) => r.abort());

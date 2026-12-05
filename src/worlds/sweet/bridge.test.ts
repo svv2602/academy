@@ -315,7 +315,7 @@ describe('the bridge in its frame on a phone', () => {
 
   // The bubble of the line over the picture: two lines take its top 0.22 on a phone held sideways (the rule's subtitle
   // is two lines there); the tiles must lie under it, and the places of the deck in the picture.
-  it.each([[844, 390], [390, 844]])('%ix%i, every level: every tile in the picture under the bubble, big enough to tap; the places of the new deck in the picture before the rail and under the bubble; she stands on the bank', (w, h) => {
+  it.each([[832, 384], [390, 844]])('%ix%i, every level: every tile in the picture under the bubble, big enough to tap; the places of the new deck in the picture before the rail and under the bubble; she stands on the bank', (w, h) => {
     for (const level of [1, 2, 3, 4, 5]) for (const seed of ['a', 'b', 'c']) {
       const f = framed(w, h, level, `frame-${level}-${seed}`);
       for (const p of f.edges) { expect(p.x, `level ${level}`).toBeGreaterThan(0.02); expect(p.x).toBeLessThan(0.98); expect(p.y, `level ${level}`).toBeGreaterThan(0.25); expect(p.y).toBeLessThan(0.97); }

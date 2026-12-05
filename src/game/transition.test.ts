@@ -108,7 +108,7 @@ describe('the timeline of the transition', () => {
 
 describe('the iris', () => {
   it('opens far enough to uncover every corner at any aspect ratio and centre', () => {
-    for (const [w, h] of [[844, 390], [390, 844], [1280, 720], [500, 500]]) {
+    for (const [w, h] of [[832, 384], [390, 844], [1280, 720], [500, 500]]) {
       const aspect = w / h;
       for (const [cx, cy] of [[0.5, 0.5], [0.2, 0.8], [0, 0], [1, 0.3]]) {
         const reach = irisReach(cx, cy, aspect);
@@ -116,7 +116,7 @@ describe('the iris', () => {
         for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) expect(reach + 1e-9, `${w}x${h} from ${cx},${cy}`).toBeGreaterThanOrEqual(Math.hypot((x - cx) * aspect, y - cy));
       }
     }
-    expect(irisReach(0.5, 0.5, 844 / 390)).toBeCloseTo(Math.hypot(422, 195) / 390, 9);                // no farther than the corner
+    expect(irisReach(0.5, 0.5, 832 / 384)).toBeCloseTo(Math.hypot(416, 192) / 384, 9);                // no farther than the corner
   });
 });
 

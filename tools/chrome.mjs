@@ -16,6 +16,21 @@ const PATHS = {
   linux: '/usr/bin/google-chrome',
 };
 
+/**
+ * The window of each size, CSS px - every tool that opens the game takes it from here (tools/chrome.test.mjs).
+ * `mobile` is the installed game on the customer's phone, a Galaxy S22: fullscreen and always lying (the manifest's
+ * «fullscreen» and «landscape»), 832×384 - measured 2026-12-05. It was 844×390 until then, a phone it is not: the card of
+ * the magic board had 3 px to spare there and scrolled on the S22. The pixel ratio stays the tools' own (2 for a phone):
+ * the game draws at most 2 (src/core/renderer.ts) and the layout is measured in CSS px - at 2 and at the S22's 2.8125 the
+ * same lines came out (2026-12-05). `mobile-portrait` is a tab of the browser held upright (the installed game has none).
+ */
+export const VIEWPORTS = {
+  mobile: { width: 832, height: 384 },
+  desktop: { width: 1280, height: 720 },
+  'desktop-tall': { width: 1280, height: 800 },
+  'mobile-portrait': { width: 390, height: 844 },
+};
+
 /** The browser to start: CHROME of the environment, else the usual place of this platform (Linux's for an unknown one). */
 export function chromePath(env = process.env, platform = process.platform) {
   return env.CHROME || PATHS[platform] || PATHS.linux;

@@ -10,7 +10,7 @@
 //     each standing foot over the ground is a slide. Printed: the mean slide of a standing foot, m/s, and its share of
 //     the speed of the body, by character.
 import { chromium } from 'playwright-core';
-import { chromePath, GL_ARGS } from './chrome.mjs';
+import { VIEWPORTS, chromePath, GL_ARGS } from './chrome.mjs';
 import { spawn } from 'node:child_process';
 import { endSlide, installFeet, startSlide } from './feet-lib.mjs';
 
@@ -21,7 +21,7 @@ const up = async () => { for (let i = 0; i < 60; i++) { try { if ((await fetch(u
 const browser = await chromium.launch({ executablePath: chromePath(), headless: true, args: [...GL_ARGS.gl, '--ignore-gpu-blocklist', '--mute-audio'] });
 try {
   await up();
-  const page = await (await browser.newContext({ viewport: { width: 844, height: 390 } })).newPage();
+  const page = await (await browser.newContext({ viewport: { ...VIEWPORTS.mobile } })).newPage();
   page.on('pageerror', (e) => console.log('page error:', e.message));
   await page.goto(url);
   await page.waitForSelector('#play', { state: 'visible', timeout: 90000 }); /* clock: page-load */

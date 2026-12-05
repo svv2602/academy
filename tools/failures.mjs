@@ -15,7 +15,7 @@
 //      the page once by itself and the game comes up to "Play" (two navigations, one reload in its log); blocked for
 //      good - after its one reload the message of a failed load with "try again" (Ukrainian, Russian after RU), measured
 //      in all four sizes; the block lifted, "try again" brings "Play".
-// Both screens are measured in the two phone sizes (844x390 and 390x844): nothing scrolls, the panel and every button
+// Both screens are measured in the two phone sizes (832x384 and 390x844): nothing scrolls, the panel and every button
 // are inside the window, buttons are at least 44x44 and do not overlap, every label is inside its button and no text lies
 // over a button not its own (tools/layout-text.mjs). Pictures: <outDir>/failure-<screen>-<size>.png.
 // Both run in contexts of their own without the service worker, so that no cache stands in for a blocked request.
@@ -25,7 +25,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
-import { chromePath, fontLine, fontOf, GL_ARGS, useFont } from './chrome.mjs';
+import { VIEWPORTS, chromePath, fontLine, fontOf, GL_ARGS, useFont } from './chrome.mjs';
 import { textOverButtons } from './layout-text.mjs';
 import { startSave } from './e2e-saves.mjs';
 
@@ -39,7 +39,7 @@ if (!GL_ARGS[gl]) usage(`unknown E2E_GL="${gl}": use "gl" or "swiftshader"`);
 const slow = Number(process.env.E2E_SLOW || 1);
 if (!(slow > 0)) usage(`bad E2E_SLOW="${process.env.E2E_SLOW}"`);
 const T = (ms) => Math.round(ms * slow);
-const SIZES = { mobile: { width: 844, height: 390 }, 'mobile-portrait': { width: 390, height: 844 }, desktop: { width: 1280, height: 720 }, 'desktop-tall': { width: 1280, height: 800 } };
+const SIZES = VIEWPORTS;
 const MIN_BUTTON = 44;
 // The model that is blocked: a quest character, loaded at the start like every model.
 const BLOCKED = 'models/animals_pack/Fox.glb';
