@@ -205,7 +205,10 @@ const usage = (msg) => { console.error(`[e2e] ${msg}\n\n${HELP}`); process.exit(
 // answered with "200 + index.html" and a 404 could never be noticed. Real static hosting answers 404, and so does this.
 if (argv[0] === '--serve') {
   const { preview } = await import('vite');
-  const srv = await preview({ root, appType: 'mpa', preview: { port: Number(argv[1]), strictPort: true } });
+  const { noteServed } = await import('./phone.mjs');
+  // on a run on the phone: Pip's models as served (tools/phone.mjs)
+  const plugins = [{ name: 'phone-requests', configurePreviewServer: (s) => { s.middlewares.use((req, res, next) => { noteServed(req, res); next(); }); } }];
+  const srv = await preview({ root, appType: 'mpa', plugins, preview: { port: Number(argv[1]), strictPort: true } });
   srv.printUrls();
   await new Promise(() => {});   // serve until killed
 }

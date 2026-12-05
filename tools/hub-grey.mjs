@@ -23,6 +23,7 @@ import { createServer } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 import { HUB_SAVES } from './e2e-saves.mjs';
 import { VIEWPORTS } from './chrome.mjs';
+import { noteServed } from './phone.mjs';
 
 /** The folder of the grey build. */
 export const GREY_DIST = 'dist-grey';
@@ -85,6 +86,7 @@ export async function serveDir(dir, port) {
   const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json',
     '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg' };
   const server = createServer((req, res) => {
+    noteServed(req, res);   // on a run on the phone: Pip's models as served (tools/phone.mjs)
     let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (path.endsWith('/')) path += 'index.html';
     const file = normalize(join(dir, path));

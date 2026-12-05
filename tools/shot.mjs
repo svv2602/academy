@@ -88,7 +88,7 @@ import { textOverButtons } from './layout-text.mjs';
 import { sameCommit } from './commit.mjs';
 import { gameWaits } from './game-wait.mjs';
 import { createHash } from 'crypto';
-import { appendFileSync, mkdirSync, writeFileSync } from 'fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { inflateRawSync } from 'zlib';
 import { ACH_WHOLE, GROUPS, PIECES_ONLY, WORLD_DONE, parentsData, startSave } from './e2e-saves.mjs';
 import { playWorld } from './world-pass.mjs';
@@ -97,7 +97,7 @@ import { blockerProblems, bubbleOverTask, bubbleProblems, hubNow, hubSettled, in
 import { MAGIC_DIFF, pictureDiffs } from './picture-diff.mjs';
 import { storySheets } from './story-sheet.mjs';
 import { LOGIC_QUESTIONS, logicBlock } from './shot-logic.mjs';
-import { connectPhone } from './phone.mjs';
+import { PHONE_REQUESTS, clockOf, connectPhone } from './phone.mjs';
 
 const [given = 'http://localhost:5173/', out = 'shots', mode = 'desktop'] = process.argv.slice(2);
 // on the phone (E2E_PHONE) the build is reached as http://localhost:<port> - the one origin its gate lets in (tools/phone.mjs);
@@ -348,6 +348,19 @@ try {
     errors.push(`request failed: ${r.url()} (${why})`);
   });
   ctx.on('response', (r) => { if (r.status() >= 400) errors.push(`request failed: ${r.url()} (HTTP ${r.status()})`); });
+  // on the phone, by the clock of the build's server (tools/phone.mjs, PHONE_REQUESTS): each navigation of a tab of ours
+  // and each request of Pip's models, asked and failed - only printed, the rule above stands
+  if (phoneRun) {
+    const at = () => clockOf(Date.now()); /* clock: log-time */
+    const path = (u) => { try { const x = new URL(u); return x.pathname + x.search; } catch { return u; } };
+    const pip = (r) => /\/models\/pip\//.test(r.url());
+    const main = (r) => { try { return r.isNavigationRequest() && r.frame() === r.frame().page().mainFrame(); } catch { return false; } };
+    ctx.on('request', (r) => {
+      if (main(r)) console.log(`phone requests: ${at()} page: the tab navigates to ${path(r.url())}`);
+      else if (pip(r)) console.log(`phone requests: ${at()} page: asks ${path(r.url())}${r.serviceWorker() ? ' (its service worker)' : ''}`);
+    });
+    ctx.on('requestfailed', (r) => { if (pip(r)) console.log(`phone requests: ${at()} page: ${path(r.url())} failed: ${r.failure()?.errorText}`); });
+  }
 
   // R61: the gift of the day (PLAY-21) is held in every tab of the walkthrough from its first page on - the saves of the
   // pieces (tools/e2e-saves.mjs) then play the same whatever the real date, and "play" brings the same-day welcome back.
@@ -8464,6 +8477,11 @@ try {
   // on the phone: our tabs closed, the gate's count of what it passed (nothing to other tabs), the adb ports removed
   if (phoneRun) {
     console.log(await phoneRun.close().catch((e) => `phone gate: not closed cleanly: ${e.message}`));
+    // the server's side of Pip's models since this run began (the same clock as the page's lines above)
+    const from = clockOf(t00);
+    const served = existsSync(PHONE_REQUESTS) ? readFileSync(PHONE_REQUESTS, 'utf8').split('\n').filter((l) => l && l.slice(0, 12) >= from) : [];
+    for (const l of served) console.log(`phone requests: ${l}`);
+    console.log(`phone requests: Pip's models served in this run: ${served.length}`);
     // a tab of ours that went off our origin is a failure, whatever it did there (the gate held it)
     const strayed = phoneRun.gate.report().strayed;
     if (strayed) errors.push(`phone: a tab of ours went off our origin ${strayed} time(s) - the gate held it; find the way it took`);

@@ -40,6 +40,29 @@ export const ofOrigin = (u, origin) => { if (u === 'about:blank' || u === '') re
  * game is among the other tabs. The others are the customer's own tabs: never printed, only counted.
  */
 export const PUBLISHED_ORIGIN = 'https://svv2602.github.io';
+
+/**
+ * The requests of Pip's models on a run on the phone, as the build's server saw them (2026-12-05: twice
+ * "request failed: models/pip/airship.glb (net::ERR_FAILED)" on the S22 near a reload, never on this machine - a
+ * request cut by the reload, or one the server never got or Chrome never took over adb reverse?). With E2E_PHONE set,
+ * `noteServed(req, res)` in a server of the build appends one line to PHONE_REQUESTS when the answer ends: when it
+ * began, the status, the bytes that reached the socket of all of them, finished or cut off by the client. Over adb
+ * reverse the server's client is adb, which takes a small file whole at once: "finished" with the page's "failed" is
+ * then the way between adb and Chrome or Chrome itself, and the page's line tells whether its tab was navigating;
+ * tools/shot.mjs prints the lines of its own run with the page's navigations and failures, by the same clock.
+ */
+export const PHONE_REQUESTS = 'shots-e2e/phone-requests.log';
+export const clockOf = (ms) => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(11, 23);   // local time
+export function noteServed(req, res) {
+  if (!process.env.E2E_PHONE || !/\/models\/pip\//.test(req.url ?? '')) return;
+  const t0 = Date.now(), sock = res.socket, was = sock?.bytesWritten ?? 0; /* clock: log-time */
+  res.on('close', () => {
+    const sent = (sock?.bytesWritten ?? 0) - was;
+    const how = res.writableFinished ? 'finished' : 'cut off by the client';
+    const line = `${clockOf(t0)} server: ${req.method} ${req.url} -> ${res.statusCode}, ${sent} bytes reached the socket (the body ${res.getHeader('content-length') ?? '?'}), ${how} after ${Date.now() - t0} ms\n`; /* clock: log-time */
+    import('node:fs').then((fs) => { fs.mkdirSync('shots-e2e', { recursive: true }); fs.appendFileSync(PHONE_REQUESTS, line); }).catch(() => {});
+  });
+}
 /** The origin of an address without its path (kept only to compare; never printed for another tab). */
 export const originOf = (u) => { if (u === 'about:blank' || u === '') return 'about:blank'; try { const x = new URL(u); return x.origin !== 'null' ? x.origin : `${x.protocol}//${x.host}`; } catch { return String(u).split(/[/?#]/)[0]; } };
 
