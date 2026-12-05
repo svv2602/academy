@@ -403,7 +403,10 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
   // first, as the S22 seemed to (2026-12-05) - or the rehearsal could never see the window restored
   const detachClears = local && process.env.E2E_PHONE_DETACH_CLEARS === '1';
   const onDetach = async () => {
-    for (const tab of [...mine.values()]) {
+    // a closing page's own session ends too: once it is closed it is left alone (a call to its session would be refused)
+    await new Promise((ok) => setTimeout(ok, 300));
+    for (const [page, tab] of [...mine.entries()]) {
+      if (page.isClosed()) continue;
       if (detachClears) await tab.cdp.send('Emulation.clearDeviceMetricsOverride').catch(() => {});
       if (override) tab.fit('restored after detach, ');
     }
