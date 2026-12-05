@@ -245,8 +245,11 @@ export const WALK_MINUTES = {
   // the piece tasks2 split in two (tasks2, tasks3; 2026-12-05), not measured yet: the mean of each size's last five runs
   // of tasks2 in ci.yml (CI 47391788626-47473237118: 541-1535 s) shared by the times of its blocks, its start (15-56 s)
   // to each, the setup's 3 minutes besides
-  'desktop-tall tasks3': 15.3, 'desktop tasks3': 14.7, 'desktop-tall tasks2': 14.1, 'desktop tasks2': 13.5,
-  'mobile tasks3': 12.0, 'mobile tasks2': 9.1,
+  'desktop-tall tasks3': 15.3, 'desktop tasks3': 14.7, 'mobile tasks3': 12.0,
+  // tasks2 with the block worst (2026-12-05): the longer of its two jobs of that day (CI 47506370367, 47511470120: mobile
+  // 503 and 497 s, desktop 476 and 797, desktop-tall 473 and 596) and the block, ~35 s on a Mac - 2.1 minutes on the
+  // runner, which plays the block cpa 3.5 times as long (106 s against 30), 2.5 on a computer's size
+  'desktop-tall tasks2': 12.4, 'desktop tasks2': 15.8, 'mobile tasks2': 10.5,
   // a phone held upright plays one piece (2026-12-05, «Один кусок»): the start screen, the introduction and the parents'
   // section - its trial x3 on the runner (try 47504813348): the walkthrough 130-152 s of 1800, the jobs 151-174 s
   'mobile-portrait portrait': 2.7,

@@ -5481,6 +5481,42 @@ try {
         await g(() => __game.cpa.hold(null));
         console.log(`cpa: ${told.join('; ')}`);
       }
+      // ---- the worst task of each kind (tools/worst-tasks.json, found by src/game/tasks/worst.test.ts): the most things of
+      // each band of levels - at each step «things → picture → numbers» for the number kinds - and the longest line in both
+      // languages, each opened by its seed and measured as every frame is (the layout, "close" and the help over the stage).
+      // A random task decided whether a gate was green: the ninth thing of a count lay under "close" on the S22's 832x384 in
+      // one run, not in the next (2026-12-05). Pictured only when the measure finds something. ----
+      if (has('worst')) {
+        const fail = (what) => { throw new Error(`worst: ${what}`); };
+        const table = JSON.parse(readFileSync(new URL('./worst-tasks.json', import.meta.url), 'utf8'));
+        const lang = await g(() => localStorage.getItem('amw-lang') ?? 'uk'), other = lang === 'uk' ? 'ru' : 'uk';
+        const setLang = (l) => g((x) => document.querySelector(`#langs button[data-lang="${x}"]`).click(), l);
+        let frames = 0;
+        const found = errors.length;
+        try {
+          for (const row of table.rows) {
+            for (const step of row.steps ?? [null]) {
+              for (const l of row.why === 'line' ? [lang, other] : [lang]) {
+                const name = `worst-${row.type}-${row.level}${step ? `-${step}` : ''}${row.why === 'line' ? `-line-${l}` : ''}`;
+                await setLang(l);
+                await g(([s, t, lv, seed]) => { __game.cpa.hold(s); window.__worst = null; void __game.task(t, lv, seed).then((r) => { window.__worst = r; }); }, [step, row.type, row.level, row.seed]);
+                await page.locator('#task:not(.hidden) #taskStage > *').first().waitFor({ timeout: 20000 }).catch(() => fail(`${name}: the task did not open`));
+                await calm();
+                const before = errors.length;
+                for (let i = 0; i < 3; i++) { await entered(); if (await checkLayout(name, i === 2)) break; }
+                if (errors.length > before) await picture(name);
+                frames++;
+                await g(() => document.getElementById('taskClose').click());
+                await gameFor(() => window.__worst !== null, null, 20).catch(() => fail(`${name}: the task did not close by its button`));
+              }
+            }
+          }
+        } finally {
+          await g(() => __game.cpa.hold(null));
+          await setLang(lang);
+        }
+        console.log(`worst: ${frames} frames of ${table.rows.length} rows of tools/worst-tasks.json (${table.seeds} seeds a kind and level), ${errors.length - found} problem(s)`);
+      }
       // ---- Pip (Season 2, step 2, part G): the save of the piece has the first world finished and Pip not met. In the hub
       // his lazy model comes and his meeting plays by itself once she is free (the five words of the hub in the book); back
       // in the fairies he waits at his feeder with the golden mark, a tap (the action button) is his request - en_tap,

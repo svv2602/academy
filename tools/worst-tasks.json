@@ -1,0 +1,636 @@
+{
+ "seeds": 200,
+ "bands": [
+  [
+   1,
+   3
+  ],
+  [
+   4,
+   5
+  ]
+ ],
+ "rows": [
+  {
+   "type": "count",
+   "why": "things",
+   "level": 3,
+   "seed": "w9",
+   "things": 20,
+   "line": 2,
+   "steps": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "type": "count",
+   "why": "things",
+   "level": 5,
+   "seed": "w9",
+   "things": 24,
+   "line": 2,
+   "steps": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "type": "add",
+   "why": "things",
+   "level": 3,
+   "seed": "w9",
+   "things": 14,
+   "line": 2,
+   "steps": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "type": "add",
+   "why": "things",
+   "level": 4,
+   "seed": "w9",
+   "things": 23,
+   "line": 2,
+   "steps": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "type": "sub",
+   "why": "things",
+   "level": 3,
+   "seed": "w10",
+   "things": 14,
+   "line": 2,
+   "steps": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "type": "sub",
+   "why": "things",
+   "level": 4,
+   "seed": "w10",
+   "things": 23,
+   "line": 2,
+   "steps": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "type": "compare",
+   "why": "things",
+   "level": 3,
+   "seed": "w9",
+   "things": 23,
+   "line": 2,
+   "steps": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "type": "compare",
+   "why": "things",
+   "level": 4,
+   "seed": "w0",
+   "things": 4,
+   "line": 1,
+   "steps": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "type": "order",
+   "why": "things",
+   "level": 2,
+   "seed": "w0",
+   "things": 10,
+   "line": 0
+  },
+  {
+   "type": "order",
+   "why": "things",
+   "level": 4,
+   "seed": "w0",
+   "things": 10,
+   "line": 0
+  },
+  {
+   "type": "pattern",
+   "why": "things",
+   "level": 3,
+   "seed": "w0",
+   "things": 14,
+   "line": 4
+  },
+  {
+   "type": "pattern",
+   "why": "things",
+   "level": 5,
+   "seed": "w0",
+   "things": 10,
+   "line": 12
+  },
+  {
+   "type": "pattern",
+   "why": "line",
+   "level": 5,
+   "seed": "w3",
+   "things": 10,
+   "line": 15,
+   "lang": "uk"
+  },
+  {
+   "type": "pairs",
+   "why": "things",
+   "level": 3,
+   "seed": "w0",
+   "things": 12,
+   "line": 2
+  },
+  {
+   "type": "pairs",
+   "why": "things",
+   "level": 4,
+   "seed": "w0",
+   "things": 12,
+   "line": 2
+  },
+  {
+   "type": "simon",
+   "why": "things",
+   "level": 3,
+   "seed": "w0",
+   "things": 11,
+   "line": 15
+  },
+  {
+   "type": "simon",
+   "why": "things",
+   "level": 5,
+   "seed": "w0",
+   "things": 13,
+   "line": 15
+  },
+  {
+   "type": "simon",
+   "why": "line",
+   "level": 1,
+   "seed": "w0",
+   "things": 7,
+   "line": 15,
+   "lang": "ru"
+  },
+  {
+   "type": "odd",
+   "why": "things",
+   "level": 3,
+   "seed": "w0",
+   "things": 5,
+   "line": 2
+  },
+  {
+   "type": "odd",
+   "why": "things",
+   "level": 4,
+   "seed": "w0",
+   "things": 5,
+   "line": 10
+  },
+  {
+   "type": "odd",
+   "why": "line",
+   "level": 4,
+   "seed": "w74",
+   "things": 5,
+   "line": 21,
+   "lang": "uk"
+  },
+  {
+   "type": "sort",
+   "why": "things",
+   "level": 3,
+   "seed": "w0",
+   "things": 12,
+   "line": 6
+  },
+  {
+   "type": "sort",
+   "why": "things",
+   "level": 4,
+   "seed": "w0",
+   "things": 12,
+   "line": 6
+  },
+  {
+   "type": "sort",
+   "why": "line",
+   "level": 5,
+   "seed": "w2",
+   "things": 12,
+   "line": 15,
+   "lang": "uk"
+  },
+  {
+   "type": "missing",
+   "why": "things",
+   "level": 1,
+   "seed": "w71",
+   "things": 13,
+   "line": 2,
+   "steps": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "type": "missing",
+   "why": "things",
+   "level": 4,
+   "seed": "w71",
+   "things": 13,
+   "line": 2,
+   "steps": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "type": "house",
+   "why": "things",
+   "level": 1,
+   "seed": "w0",
+   "things": 13,
+   "line": 0
+  },
+  {
+   "type": "house",
+   "why": "things",
+   "level": 4,
+   "seed": "w0",
+   "things": 13,
+   "line": 0
+  },
+  {
+   "type": "neighbors",
+   "why": "things",
+   "level": 1,
+   "seed": "w0",
+   "things": 9,
+   "line": 0,
+   "steps": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "type": "neighbors",
+   "why": "things",
+   "level": 4,
+   "seed": "w0",
+   "things": 9,
+   "line": 0,
+   "steps": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "type": "signs",
+   "why": "things",
+   "level": 1,
+   "seed": "w0",
+   "things": 3,
+   "line": 1
+  },
+  {
+   "type": "signs",
+   "why": "things",
+   "level": 4,
+   "seed": "w0",
+   "things": 3,
+   "line": 1
+  },
+  {
+   "type": "diff",
+   "why": "things",
+   "level": 2,
+   "seed": "w0",
+   "things": 15,
+   "line": 9
+  },
+  {
+   "type": "diff",
+   "why": "things",
+   "level": 5,
+   "seed": "w0",
+   "things": 17,
+   "line": 9
+  },
+  {
+   "type": "puzzle",
+   "why": "things",
+   "level": 3,
+   "seed": "w0",
+   "things": 12,
+   "line": 10
+  },
+  {
+   "type": "puzzle",
+   "why": "things",
+   "level": 5,
+   "seed": "w0",
+   "things": 20,
+   "line": 10
+  },
+  {
+   "type": "en_tap",
+   "why": "things",
+   "level": 3,
+   "seed": "w0",
+   "things": 4,
+   "line": 6
+  },
+  {
+   "type": "en_tap",
+   "why": "things",
+   "level": 4,
+   "seed": "w0",
+   "things": 4,
+   "line": 6
+  },
+  {
+   "type": "en_count",
+   "why": "things",
+   "level": 3,
+   "seed": "w9",
+   "things": 10,
+   "line": 2
+  },
+  {
+   "type": "en_count",
+   "why": "things",
+   "level": 5,
+   "seed": "w10",
+   "things": 24,
+   "line": 2
+  },
+  {
+   "type": "note",
+   "why": "things",
+   "level": 3,
+   "seed": "w18",
+   "things": 15,
+   "line": 53
+  },
+  {
+   "type": "note",
+   "why": "things",
+   "level": 4,
+   "seed": "w15",
+   "things": 15,
+   "line": 53
+  },
+  {
+   "type": "note",
+   "why": "line",
+   "level": 5,
+   "seed": "w10",
+   "things": 7,
+   "line": 75,
+   "lang": "uk"
+  },
+  {
+   "type": "sum3",
+   "why": "things",
+   "level": 1,
+   "seed": "w15",
+   "things": 28,
+   "line": 2
+  },
+  {
+   "type": "sum3",
+   "why": "things",
+   "level": 4,
+   "seed": "w15",
+   "things": 28,
+   "line": 2
+  },
+  {
+   "type": "gap",
+   "why": "things",
+   "level": 1,
+   "seed": "w10",
+   "things": 24,
+   "line": 2
+  },
+  {
+   "type": "gap",
+   "why": "things",
+   "level": 4,
+   "seed": "w10",
+   "things": 24,
+   "line": 2
+  },
+  {
+   "type": "chain",
+   "why": "things",
+   "level": 1,
+   "seed": "w59",
+   "things": 24,
+   "line": 2
+  },
+  {
+   "type": "chain",
+   "why": "things",
+   "level": 4,
+   "seed": "w59",
+   "things": 24,
+   "line": 2
+  },
+  {
+   "type": "exprs",
+   "why": "things",
+   "level": 1,
+   "seed": "w0",
+   "things": 5,
+   "line": 2
+  },
+  {
+   "type": "exprs",
+   "why": "things",
+   "level": 4,
+   "seed": "w0",
+   "things": 5,
+   "line": 2
+  },
+  {
+   "type": "story",
+   "why": "things",
+   "level": 1,
+   "seed": "w159",
+   "things": 34,
+   "line": 2
+  },
+  {
+   "type": "story",
+   "why": "things",
+   "level": 4,
+   "seed": "w159",
+   "things": 34,
+   "line": 2
+  },
+  {
+   "type": "en_give",
+   "why": "things",
+   "level": 3,
+   "seed": "w0",
+   "things": 9,
+   "line": 5
+  },
+  {
+   "type": "en_give",
+   "why": "things",
+   "level": 5,
+   "seed": "w2",
+   "things": 11,
+   "line": 5
+  },
+  {
+   "type": "tell",
+   "why": "things",
+   "level": 3,
+   "seed": "w9",
+   "things": 8,
+   "line": 19
+  },
+  {
+   "type": "tell",
+   "why": "things",
+   "level": 4,
+   "seed": "w11",
+   "things": 10,
+   "line": 21
+  },
+  {
+   "type": "tell",
+   "why": "line",
+   "level": 5,
+   "seed": "w71",
+   "things": 8,
+   "line": 28,
+   "lang": "uk"
+  },
+  {
+   "type": "en_letter",
+   "why": "things",
+   "level": 2,
+   "seed": "w0",
+   "things": 3,
+   "line": 6
+  },
+  {
+   "type": "en_letter",
+   "why": "things",
+   "level": 4,
+   "seed": "w0",
+   "things": 3,
+   "line": 6
+  },
+  {
+   "type": "en_word",
+   "why": "things",
+   "level": 1,
+   "seed": "w0",
+   "things": 3,
+   "line": 6
+  },
+  {
+   "type": "en_word",
+   "why": "things",
+   "level": 5,
+   "seed": "w9",
+   "things": 6,
+   "line": 6
+  },
+  {
+   "type": "en_word",
+   "why": "line",
+   "level": 4,
+   "seed": "w0",
+   "things": 3,
+   "line": 15,
+   "lang": "ru"
+  },
+  {
+   "type": "en_talk",
+   "why": "things",
+   "level": 1,
+   "seed": "w0",
+   "things": 2,
+   "line": 12
+  },
+  {
+   "type": "en_talk",
+   "why": "things",
+   "level": 4,
+   "seed": "w0",
+   "things": 3,
+   "line": 14
+  },
+  {
+   "type": "en_talk",
+   "why": "line",
+   "level": 1,
+   "seed": "w2",
+   "things": 2,
+   "line": 14,
+   "lang": "uk"
+  },
+  {
+   "type": "recipe",
+   "why": "things",
+   "level": 1,
+   "seed": "w0",
+   "things": 10,
+   "line": 22
+  },
+  {
+   "type": "recipe",
+   "why": "things",
+   "level": 5,
+   "seed": "w0",
+   "things": 16,
+   "line": 26
+  },
+  {
+   "type": "recipe",
+   "why": "line",
+   "level": 4,
+   "seed": "w38",
+   "things": 13,
+   "line": 36,
+   "lang": "uk"
+  }
+ ]
+}

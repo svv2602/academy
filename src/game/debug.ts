@@ -9,6 +9,7 @@ import { clipFor, dropped, inTask, laterLog, musicPlaying, soundHeld, speaking, 
 import { voiceNow } from '../core/voice';
 import { shardsSettled } from './dialogue';
 import { tuning } from '../core/tuning';
+import { createRng } from '../core/rng';
 import { canvasText } from '../core/canvas-text';
 import { CAT_TAP_Y } from './companion';
 import { uTime } from '../core/materials';
@@ -396,10 +397,12 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
      * promise settles with its result. Nothing is recorded: no level, no stars. It goes through `g.task`, as every
      * task of the game does: its end cuts its own lines off - a question or a hint left sounding would turn away the
      * story line said next (the cat's "deal of the day" of the shop opened right after, a run of 2026-11-21).
+     * `seed`: the task of that seed (src/core/rng.ts), not the game's next one - the walkthrough opens the worst task of a
+     * kind so (tools/worst-tasks.json, the block `worst` of tools/shot.mjs), whatever chance gave the run.
      */
-    task(type: TaskType, level: number): Promise<TaskResult> {
+    task(type: TaskType, level: number, seed?: string): Promise<TaskResult> {
       g.busy = true;
-      return g.task(() => runTask(type, level, g.hooksFor('🐱'), g.rng)).finally(() => { g.busy = false; });
+      return g.task(() => runTask(type, level, g.hooksFor('🐱'), seed === undefined ? g.rng : createRng(seed))).finally(() => { g.busy = false; });
     },
     /** Puts a thing of the pets on (src/game/petgear.ts; null: none), for the pictures of the fitting and the walkthrough. */
     wearPet(pet: PetWearer, id: PetGearId | null) { wearPetGear(g.petGear, pet, id); return Object.keys(g.petGear).length; },
