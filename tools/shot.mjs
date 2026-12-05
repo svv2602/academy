@@ -286,6 +286,12 @@ const phoneRun = phoneMode ? await connectPhone({ url, size, local: phoneMode.st
     console.log(`phone: ${phoneHidden}`);
     errors.push(`phone: ${phoneHidden} - the phone's screen left Chrome; not a failure of the game`);
     for (const p of phoneRun?.ctx.pages() ?? []) p.close().catch(() => {});
+  },
+  onSize: (seen, wanted) => {
+    phoneHidden = `the phone's window is ${seen}, not ${wanted}, at ${blocksPlayed.at(-1) ?? 'the start'}, ${((Date.now() - t00) / 1000).toFixed(0)} s`; /* clock: log-time */
+    console.log(`phone: ${phoneHidden}`);
+    errors.push(`phone: ${phoneHidden} - the size of the installed game did not take; not a failure of the game`);
+    for (const p of phoneRun?.ctx.pages() ?? []) p.close().catch(() => {});
   } }) : null;
 const browser = phoneRun ? phoneRun.browser : await chromium.launch(launchOptions);
 const errors = [];

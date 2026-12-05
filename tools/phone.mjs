@@ -345,7 +345,7 @@ export function portProblems(port, cdpPort, forwards, reverses) {
   return out;
 }
 
-export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local = false, log = console.log, onHidden = () => {} }) {
+export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local = false, log = console.log, onHidden = () => {}, onSize = () => {}, override = true }) {
   const { chromium } = await import('playwright-core');
   const origin = new URL(url).origin, port = new URL(url).port;
   // `local`: a rehearsal with this machine's Chrome on `cdpPort` standing for the phone (no adb)
@@ -375,11 +375,25 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
     const addPage = page.addInitScript.bind(page);
     page.addInitScript = (script, arg) => addPage(guardedInit(script, arg, origin));
     const cdp = await ctx.newCDPSession(page);
-    mine.set(page, cdp);
+    mine.set(page, { cdp, fit: () => fit(), want: () => want });
     if (!cleared) { cleared = true; await cdp.send('Storage.clearDataForOrigin', { origin, storageTypes: 'all' }); }
-    // the window of the installed game: the size in CSS px, the phone's own pixel ratio, lying
-    await cdp.send('Emulation.setDeviceMetricsOverride', { width: size.width, height: size.height, deviceScaleFactor: 0, mobile: true, screenOrientation: { type: 'landscapePrimary', angle: 90 } });
-    page.viewportSize = () => ({ width: size.width, height: size.height });
+    // the window of the installed game: the size in CSS px at the phone's own pixel ratio (read before any override: the
+    // S22 2.8125). Chrome on Android drops the override with every navigation (2026-12-05: the first run on the S22 played
+    // in the tab's own 784x297), so it is sent again as each document of the tab loads, and goto and reload return only
+    // after it. A rehearsal drops it too, at each navigation, as the phone does - or a rehearsal would never see it gone.
+    const dpr = (await cdp.send('Runtime.evaluate', { expression: 'devicePixelRatio', returnByValue: true }).catch(() => null))?.result?.value || 0;
+    let want = { width: size.width, height: size.height };
+    const fit = () => cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: want.width, height: want.height, deviceScaleFactor: dpr, mobile: true,
+      screenOrientation: want.width > want.height ? { type: 'landscapePrimary', angle: 90 } : { type: 'portraitPrimary', angle: 0 },
+    }).catch(() => {});
+    if (override && local) page.on('framenavigated', (f) => { if (f === page.mainFrame()) cdp.send('Emulation.clearDeviceMetricsOverride').catch(() => {}); });
+    if (override) page.on('domcontentloaded', fit);
+    if (override) page.on('load', fit);
+    if (override) for (const k of ['goto', 'reload']) { const was = page[k].bind(page); page[k] = async (...a) => { const r = await was(...a); await fit(); return r; }; }
+    page.setViewportSize = async (s) => { want = { width: s.width, height: s.height }; await fit(); };
+    page.viewportSize = () => ({ ...want });
+    if (override) await fit();
     // a tab of a Chrome that is not on the screen (the installed game or the home screen in front) draws no frames, and
     // every wait of the walkthrough would run out: Chrome is brought to the front once (am start of Chrome itself - the
     // installed game is not touched), and our tab is still hidden - the run stops at once, saying why
@@ -418,18 +432,26 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
   // and the run would only run out of time. Read every 2 s by the real getter of Document (a block of the walkthrough
   // pretends a hidden page on the document itself), hidden twice in a row - `onHidden`, once.
   const REAL = "Object.getOwnPropertyDescriptor(Document.prototype, 'visibilityState').get.call(document)";
-  let hiddenFor = 0, told = false;
+  let hiddenFor = 0, wrongFor = 0, told = false;
   const watch = setInterval(async () => {
-    const cdp = [...mine.values()].at(-1);
-    if (!cdp || told) return;
-    const v = (await cdp.send('Runtime.evaluate', { expression: REAL, returnByValue: true }).catch(() => null))?.result?.value;
-    hiddenFor = v === 'hidden' ? hiddenFor + 1 : 0;
-    if (hiddenFor >= 2) { told = true; onHidden(); }
+    const tab = [...mine.values()].at(-1);
+    if (!tab || told) return;
+    const v = (await tab.cdp.send('Runtime.evaluate', { expression: `[${REAL}, innerWidth, innerHeight]`, returnByValue: true }).catch(() => null))?.result?.value;
+    if (!v) return;
+    hiddenFor = v[0] === 'hidden' ? hiddenFor + 1 : 0;
+    if (hiddenFor >= 2) { told = true; onHidden(); return; }
+    // the window not the installed game's: sent again at once; still wrong three reads on - the run stops, saying the size
+    // (rather than layout lines of a window the game never has)
+    const w = tab.want();
+    wrongFor = v[1] === w.width && v[2] === w.height ? 0 : wrongFor + 1;
+    if (wrongFor === 1 && override) tab.fit();
+    if (!override) wrongFor = 0;
+    if (wrongFor >= 3) { told = true; onSize(`${v[1]}x${v[2]}`, `${w.width}x${w.height}`); }
   }, 2000);
   const close = async () => {
     clearInterval(watch);
     // nothing of the walkthrough stays on the phone: our origin's storage, workers and caches cleared again
-    const live = [...mine.values()].at(-1);
+    const live = [...mine.values()].at(-1)?.cdp;
     if (live) await live.send('Storage.clearDataForOrigin', { origin, storageTypes: 'all' }).catch(() => {});
     for (const p of [...mine.keys()]) await p.close().catch(() => {});
     await browser.close().catch(() => {});
