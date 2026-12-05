@@ -115,7 +115,9 @@ const NEST_GAP = 1.1;     // m between two nests across the gate
 const NEST_Y = 0.8;       // m over the floor: the row of nests in the gate
 const SIGN_Y = 2.0;       // m over the floor: the number over the gate (low enough to be seen under the bubble of the line)
 const SIGN = 0.8;         // m: its size (2026-12-04: smaller and lower - the bubble of the second rung lay over its top on a phone held sideways)
-const LABEL = 1.0;        // m: the size of a number over a shell on the floor (not smaller than a finger on a phone)
+// m: the size of a number over a shell on the floor (not smaller than a finger on a phone). 1.0 gave 48.0 px on the
+// S22's 832x384, exactly the norm, and the walkthrough read 47.x two seconds into the camera's glide (2026-12-05)
+const LABEL = 1.06;
 const NEST_LABEL = 0.55;  // m: the number of a shell in its nest, smaller and lower - under the number over the gate
 const NEST_LABEL_Y = 0.42;
 const LOOK_Y = 1.2;       // m over the floor where the camera looks

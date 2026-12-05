@@ -84,7 +84,9 @@ const GAP = 1.35;         // m between two mushrooms on the ground
 const FRONT = 1.5;        // m from the row to the mushrooms on the ground, toward the child
 const HOP = 0.5;          // s of game time a mushroom takes to hop onto its step
 const TAP_UP = 0.35;      // m over a mushroom's middle where a tap on it is measured from
-const SHROOM = 0.38;      // m: the radius of a mushroom on the ground
+// m: the radius of a mushroom on the ground - the size of the thing to tap. 0.38 gave 48.0 px on a phone held upright,
+// exactly the norm, with no room for the camera's glide the walkthrough measures in (frames.test.ts TAP_ROOM, 2026-12-05)
+const SHROOM = 0.4;
 
 export function showStepsInWorld(scene: THREE.Scene, spec: NeighborsSpec, at: StepsPlace, hooks: Pick<TaskHooks, 'prompt' | 'wrong' | 'hint' | 'good'>, o: WorldStepsOptions): WorldSteps {
   const st = neighbors.start(spec), { cells, gap, options, answer } = spec.body;

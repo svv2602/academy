@@ -5,9 +5,10 @@
  * it for the screen (src/core/renderer.ts fovFor). The walkthrough of a world plays it in one size only (the parts of
  * tools/worlds.mjs: mobile), so a frame too small upright was seen by nobody: Mertsal's gears, 24 px on a phone held
  * upright (2026-12-03). A new kind of task in the world (an exported show…InWorld) without its row here fails.
- * At the edge (2026-12-03): the mushrooms of the steps (showStepsInWorld) are 48 px upright, exactly the norm, and the
- * stones across the stream (showStonesInWorld) 49 px on a phone lying (levels 2-5) - a change of their frame or size is
- * to be measured here first.
+ * Closest to the norm (2026-12-05): the stones across the stream (showStonesInWorld) 48.6 px lying (832x384), Mertsal's
+ * hands (showHandsInWorld) 48.8 px upright, Tyanuchka's scales 49.1 px and Kakao's house 49.3 px lying - a change of their
+ * frame or size is to be measured here first. The mushrooms of the steps and the shells of Pantsyr's lock were exactly 48 and
+ * were made bigger then (TAP_ROOM).
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -41,6 +42,13 @@ import { generateWinds, showWindsInWorld } from './winds';
 /** The four sizes of the walkthrough (tools/shot.mjs). */
 const SIZES = { mobile: [832, 384], 'mobile-portrait': [390, 844], desktop: [1280, 720], 'desktop-tall': [1280, 800] } as const;
 const MIN_TAP_PX = 48;
+/**
+ * The room a frame keeps over MIN_TAP_PX. The walkthrough does not measure the frame itself: it measures two seconds of
+ * game time into the camera's glide (src/game/camera.ts, damp(3, dt) leaves e^-6, about 0.25 %, of each difference),
+ * so a frame of exactly 48 px reads under it. Pantsyr's lock was 48.02 px on 832x384 here and read 47.x in the
+ * walkthrough of the gate (2026-12-05). One per cent is about three times what the glide leaves.
+ */
+const TAP_ROOM = 1.01;
 const LEVELS = [1, 2, 3, 4, 5];
 
 const hooks = { prompt() {}, number() {}, good() {}, wrong: () => Promise.resolve(), hint: () => Promise.resolve() } as unknown as TaskHooks;
@@ -122,14 +130,14 @@ describe('every task in the world in its frame, in the four sizes', () => {
     expect(showsInSources().filter((n) => !NOT_A_CHILDS.includes(n))).toEqual(Object.keys(KINDS).sort());
   });
 
-  it(`each thing to tap in the picture and at least ${MIN_TAP_PX} px across, at every level, in every size`, () => {
+  it(`each thing to tap in the picture and at least ${MIN_TAP_PX} px across with ${Math.round((TAP_ROOM - 1) * 100)} % of room, at every level, in every size`, () => {
     const bad: string[] = [];
     for (const [kind, build] of Object.entries(KINDS)) {
       for (const level of LEVELS) {
         for (const [size, [w, h]] of Object.entries(SIZES)) {
           const { taps, shown } = measure(build(level, w < h), w, h);
-          const small = taps.filter((t) => t.px !== null && t.px < MIN_TAP_PX), out = [...taps, ...shown].filter((t) => !t.inside);
-          if (small.length || out.length) bad.push(`${kind} level ${level} ${size}: ${taps.map((t) => `${t.px === null ? 'no size' : Math.round(t.px)}${t.inside ? '' : ' (out)'}`).join(', ')} px`);
+          const small = taps.filter((t) => t.px !== null && t.px < MIN_TAP_PX * TAP_ROOM), out = [...taps, ...shown].filter((t) => !t.inside);
+          if (small.length || out.length) bad.push(`${kind} level ${level} ${size}: ${taps.map((t) => `${t.px === null ? 'no size' : t.px.toFixed(1)}${t.inside ? '' : ' (out)'}`).join(', ')} px`);
           const unseen = shown.filter((t) => t.px < MIN_SHOWN_PX);
           if (unseen.length) bad.push(`${kind} level ${level} ${size}: shown ${shown.map((t) => Math.round(t.px)).join(', ')} px, under ${MIN_SHOWN_PX}`);
         }
