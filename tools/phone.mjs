@@ -406,10 +406,16 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
     // after it. A rehearsal drops it too, at each navigation, as the phone does - or a rehearsal would never see it gone.
     const dpr = (await cdp.send('Runtime.evaluate', { expression: 'devicePixelRatio', returnByValue: true }).catch(() => null))?.result?.value || 0;
     let want = { width: size.width, height: size.height };
-    const fit = () => cdp.send('Emulation.setDeviceMetricsOverride', {
-      width: want.width, height: want.height, deviceScaleFactor: dpr, mobile: true,
-      screenOrientation: want.width > want.height ? { type: 'landscapePrimary', angle: 90 } : { type: 'portraitPrimary', angle: 0 },
-    }).catch(() => {});
+    // sent only while the window is not the one wanted: on the S22 the same override sent again over a window that already
+    // had it took it off (the probe of the window, 2026-12-05: 832x384 after a reload, 784x297 once sent again)
+    const fit = async () => {
+      const v = (await cdp.send('Runtime.evaluate', { expression: '[innerWidth, innerHeight]', returnByValue: true }).catch(() => null))?.result?.value;
+      if (v && v[0] === want.width && v[1] === want.height) return;
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: want.width, height: want.height, deviceScaleFactor: dpr, mobile: true,
+        screenOrientation: want.width > want.height ? { type: 'landscapePrimary', angle: 90 } : { type: 'portraitPrimary', angle: 0 },
+      }).catch(() => {});
+    };
     if (override && local) page.on('framenavigated', (f) => { if (f === page.mainFrame()) cdp.send('Emulation.clearDeviceMetricsOverride').catch(() => {}); });
     if (override) page.on('domcontentloaded', fit);
     if (override) page.on('load', fit);
