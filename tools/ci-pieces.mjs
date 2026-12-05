@@ -248,9 +248,8 @@ export const WALK_MINUTES = {
   'desktop-tall tasks3': 15.3, 'desktop tasks3': 14.7, 'desktop-tall tasks2': 14.1, 'desktop tasks2': 13.5,
   'mobile tasks3': 12.0, 'mobile tasks2': 9.1,
   // a phone held upright plays one piece (2026-12-05, «Один кусок»): the start screen, the introduction and the parents'
-  // section - not measured yet: the blocks story and intro of mobile-portrait world1 and parents of mobile-portrait finale
-  // in the last five runs of ci.yml (CI 47391788626-47473237118: 628 s on the mean, 720 at most), the setup's 3 minutes besides
-  'mobile-portrait portrait': 13.5,
+  // section - its trial x3 on the runner (try 47504813348): the walkthrough 130-152 s of 1800, the jobs 151-174 s
+  'mobile-portrait portrait': 2.7,
 };
 /**
  * How many times as long as on a fast runner a job takes on the slowest one seen (2026-12-03, CLAUDE.md: up to ×1.65):
