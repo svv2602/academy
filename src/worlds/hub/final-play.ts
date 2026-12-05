@@ -29,6 +29,7 @@ import type { WorldScope } from '../../game/scope';
 import { playScene } from '../../game/stage';
 import { stopPoint } from '../../game/stops';
 import { bindAchievements } from '../../ui/achieve';
+import { sceneHold } from '../../core/quality';
 import type { SpokenKey } from '../../ui/strings';
 import { RESIDENTS, TIMES, archOf, ownFile, placeOf, type Resident } from './final';
 import { NESTS, PORTALS, TREE, trunkR } from './layout';
@@ -128,6 +129,7 @@ export function createFinal(host: FinalHost, loaded: readonly Loaded[], scope: W
   g.scene.add(blobs);
   const added = () => { for (const x of actors) g.scene.add(x.a.root); };
   scope.own(() => {
+    sceneHold.on = false;
     for (const x of actors) x.a.root.removeFromParent();
     blobs.removeFromParent(); blobs.geometry.dispose(); (blobs.material as THREE.Material).dispose();
   });
@@ -156,6 +158,8 @@ export function createFinal(host: FinalHost, loaded: readonly Loaded[], scope: W
   };
 
   const play = async () => {
+    // the meter of the quality holds while the chapter draws its crowd (src/core/quality.ts sceneHold): no drop mid-scene
+    sceneHold.on = true;
     // 1. the light of the Star to its nest
     phase = 'light';
     const nest = NESTS[4], sky = archOf(4);
@@ -216,7 +220,7 @@ export function createFinal(host: FinalHost, loaded: readonly Loaded[], scope: W
       if (!started && host.free() && !speaking()) {
         started = true;
         // the stage of src/game/context.ts taken when wanted, as the board's: the hub's tests read the hub without the game's canvas
-        void import('../../game/context').then(({ createStage }) => playScene(createStage(g, () => { g.camTask = null; }), 'final chapter', play))
+        void import('../../game/context').then(({ createStage }) => playScene(createStage(g, () => { g.camTask = null; sceneHold.on = false; }), 'final chapter', play))
           .then(() => { if (phase === 'done') void stopPoint('finale'); });
       }
       if (bloomFrom !== null) {
@@ -250,7 +254,7 @@ export function createFinal(host: FinalHost, loaded: readonly Loaded[], scope: W
     /** For the walkthrough (?debug, `__game.final`). */
     debug: {
       state: () => ({
-        phase, said: [...said],
+        phase, said: [...said], held: sceneHold.on,
         residents: actors.map((x, i) => ({ world: x.r.world, id: x.r.id, figure: loaded[i].figure, shown: x.a.root.visible && !!x.a.root.parent, x: +x.a.root.position.x.toFixed(2), z: +x.a.root.position.z.toFixed(2) })),
       }),
       /** On a slow runner: every walk and wait of the chapter at once (its lines still said whole). */

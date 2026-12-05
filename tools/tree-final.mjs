@@ -89,6 +89,8 @@ export async function treeFinal(browser, url, shots, { slow = false } = {}) {
     // all of them on the glade, before the thanks: the picture and the draw calls of the frame
     await p.until(() => ['bloom', 'thanks', 'home', 'done'].includes(__game.final.state().phase), null, 'the residents did not all come out', 180000);
     const out = await p.g(() => __game.final.state());
+    // the meter of the quality held through the chapter (src/core/quality.ts sceneHold): no drop under the child's eyes
+    if (!out.held) problems.push(`${name}: the meter of the quality is not held as the Tree blooms`);
     const onGlade = out.residents.filter((r) => r.shown).length;
     if (out.phase === 'bloom' && onGlade !== out.residents.length) problems.push(`${name}: ${onGlade} of ${out.residents.length} residents on the glade as the Tree blooms`);
     if (out.residents.length !== RESIDENTS_N) problems.push(`${name}: ${out.residents.length} residents, not ${RESIDENTS_N}`);
@@ -108,6 +110,7 @@ export async function treeFinal(browser, url, shots, { slow = false } = {}) {
     const end = await p.g(() => ({ said: __game.final.state().said, left: __game.final.state().residents.filter((r) => r.shown).map((r) => r.id) }));
     if (JSON.stringify(end.said) !== JSON.stringify(CHAPTER_LINES)) problems.push(`${name}: the chapter said ${JSON.stringify(end.said)}, not ${JSON.stringify(CHAPTER_LINES)}`);
     if (end.left.length) problems.push(`${name}: still on the glade after the chapter: ${end.left.join(', ')}`);
+    if (await p.g(() => __game.final.state().held)) problems.push(`${name}: the meter of the quality still held after the chapter`);
     // the free play: the mark and the flag kept, the achievement's card shown and closed, the five arches open
     // granted at the chapter's end (its stop point); its card shows at a point - one card a point, so one earned before
     // and still waiting (this save brings some) may take the chapter's own: the next points are called until it is shown

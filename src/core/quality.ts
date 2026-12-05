@@ -56,6 +56,14 @@ export const meterTime = (real: number, still: boolean): number => (still ? 0 : 
 
 export const isTier = (v: unknown): v is Tier => v === 0 || v === 1 || v === 2;
 
+/**
+ * A scene that draws more than its world on purpose for a while holds the meter (`on`): its seconds count as a closed
+ * frame of a change of world - they say nothing of the tier, the tier neither drops nor rises in them, and its WARM_S
+ * start again after it. The final chapter at the Tree (src/worlds/hub/final-play.ts, WORLD-06: some 135 draw calls for
+ * its 45-60 s, the hub's own 80) - so that the chapter never lowers the quality under the child's eyes.
+ */
+export const sceneHold = { on: false };
+
 export interface StartTier {
   tier: Tier;
   /** The launch counter including this launch. */

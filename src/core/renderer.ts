@@ -3,7 +3,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { autoMayRaise, autoRaise, autoSecond, autoStart, startTier, type Tier } from './quality';
+import { autoMayRaise, autoRaise, autoSecond, autoStart, sceneHold, startTier, type Tier } from './quality';
 import { storeSave, type Save } from './save';
 import { setDrawRange } from './instancing';
 import { uTier } from './materials';
@@ -128,6 +128,8 @@ export function createQuality(o: {
     if (free && auto.tier !== tier) auto = autoStart(tier);
     // TECH-15: while the frame is closed for a change of world, a world is loaded and built behind it - slow frames that
     // say nothing of the tier (autoSecond starts over after it). A try up is made there, unseen: the frame is closed.
+    // a scene that holds the meter (`sceneHold`, the final chapter at the Tree): its seconds as a closed frame, no try up
+    if (sceneHold.on) closedInSecond = true;
     if (transition.active) {
       closedInSecond = true;
       if (free && transition.closed && autoMayRaise(auto)) { auto = autoRaise(auto); setTier(auto.tier, persist); }
