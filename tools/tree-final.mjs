@@ -16,6 +16,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { finalAlmost, finalDue } from './e2e-saves.mjs';
+import { VIEWPORTS } from './chrome.mjs';
 
 /** The lines of the chapter in their order (src/worlds/hub/final-play.ts). */
 export const CHAPTER_LINES = ['hub_sky_home', 'hub_final_gather', 'hub_final_bloom', 'hub_queen_thanks', 'hub_mudrena_thanks', 'hub_bulk_thanks',
@@ -33,7 +34,7 @@ export async function treeFinal(browser, url, shots, { slow = false } = {}) {
   /** ms of a wait: on the runners' software rendering four times as long. */
   const T = (ms) => (slow ? ms * 4 : ms);
   const open = async (name, save, { refuse = null } = {}) => {
-    const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+    const ctx = await browser.newContext({ viewport: { ...VIEWPORTS.mobile }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
     await ctx.addInitScript((s) => { if (!localStorage.getItem('amw-save')) localStorage.setItem('amw-save', s); for (const k of ['amw-gift-hold', 'amw-deal-hold', 'amw-break-hold', 'amw-mystery-hold']) sessionStorage.setItem(k, '1'); }, JSON.stringify(save));
     if (refuse) await ctx.route((u) => refuse.test(u.pathname), (r) => r.abort());
     const page = await ctx.newPage();
