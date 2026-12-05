@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { ANSWER_MUSHROOM, CRACK, GLADE_TREE } from './drawing-place';
 import { GLADE_FACE, GLADE_RING_R, gladeRocks } from './hiding';
 import { GLADE } from './layout';
+import { SHINE_R, SIGNS, fireflyPlaces } from './firefly';
 import { NICHE_R, TAKE_R, nichePlaces } from './niche';
 import { spotInReach } from '../../game/player';
 import { CHORD_STEP_S, CHORD_WAIT_S, KNOCK_R, STONES, SHOW_R, knock, mossAtStart, newVisit, stoneSpot, step, stoneInReach, type StonesVisit } from './stones';
@@ -60,6 +61,11 @@ describe('the singing stones: where', () => {
     }
     Object.assign(hero, GLADE);
     expect(spotInReach([spot], hero.x, hero.z)).toBeNull();
+  });
+
+  it('their buttons never meet the buttons of the wand of the fireflies (PLAY-57: a sign at the crack, one at the niche)', () => {
+    const W = fireflyPlaces();
+    for (const s of STONES) for (const sign of SIGNS) expect(dist(s, W.stands[sign]) - KNOCK_R - SHINE_R, sign).toBeGreaterThan(0.5);
   });
 
   it('one button at a time: the nearest stone in reach', () => {
