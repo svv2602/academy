@@ -272,9 +272,24 @@ export class Gate {
  */
 /** What E2E_PHONE_TRACE writes: the metrics of a window, and the sessions opened and ended. */
 export const TRACED = /^(Emulation\.(setDeviceMetricsOverride|clearDeviceMetricsOverride|setVisibleSize|resetPageScaleFactor)|Page\.setDeviceMetricsOverride|Browser\.setWindowBounds|Target\.(attachToTarget|detachFromTarget))$/;
-export async function startGate(upstream, origin, { log = () => {}, onDetach = () => {}, lag = 0 } = {}) {
+export async function startGate(upstream, origin, { log = () => {}, onDetach = () => {}, onFault = (e) => log(`phone: the phone mode failed (${e.message})`), lag = 0 } = {}) {
   const { WebSocketServer, WebSocket } = await import('ws');
   const gate = new Gate(origin);
+  // what went on in our tabs lately, by the clock: sessions begun and ended, navigations, the window's metrics - printed
+  // when the window goes off (2026-12-05: it went off three times, and the journal could only guess why)
+  const recent = (gate.recent = []);
+  const note = (s) => { recent.push(`${clockOf(Date.now())} ${s}`); if (recent.length > 60) recent.shift(); }; /* clock: log-time */
+  const tail = (id) => `…${String(id ?? 'browser').slice(-6)}`;
+  const pathOf = (u) => { try { const x = new URL(u); return x.origin === origin ? x.pathname + x.search : originOf(u) === 'about:blank' ? 'about:blank' : 'another origin'; } catch { return 'about:blank'; } };
+  const notePhone = (msg) => {
+    const p = msg.params ?? {};
+    if (msg.method === 'Target.attachedToTarget' && gate.sessions.has(p.sessionId)) note(`phone: session ${tail(p.sessionId)} attached to a ${p.targetInfo?.type} of ours${msg.sessionId ? ` under ${tail(msg.sessionId)}` : ''}`);
+    else if (msg.method === 'Target.detachedFromTarget' && gate.sessions.has(p.sessionId)) note(`phone: session ${tail(p.sessionId)} ended`);
+    else if (msg.method === 'Page.frameNavigated' && !p.frame?.parentId && gate.sessions.has(msg.sessionId)) note(`phone: session ${tail(msg.sessionId)} navigated to ${pathOf(p.frame?.url ?? '')}`);
+    else if (msg.method === 'Target.targetDestroyed' && gate.ours.has(p.targetId)) note('phone: a target of ours destroyed');
+  };
+  // a failure of the gate itself is said and ends the run with its own line, never a silent crash of the process
+  const guarded = (what, f) => (...a) => { try { return f(...a); } catch (e) { onFault(new Error(`${what}: ${e.message}`)); } };
   const server = new WebSocketServer({ host: '127.0.0.1', port: 0 });
   await new Promise((ok) => server.once('listening', ok));
   server.on('connection', (client) => {
@@ -283,35 +298,37 @@ export async function startGate(upstream, origin, { log = () => {}, onDetach = (
     const toPhone = (m) => { const s = JSON.stringify(m); if (phone.readyState === WebSocket.OPEN) phone.send(s); else queue.push(s); };
     const apply = (r) => { for (const m of r.toPhone) toPhone(m); for (const m of r.toClient) client.send(JSON.stringify(m)); };
     phone.on('open', () => { for (const s of queue.splice(0)) phone.send(s); });
-    const fromPhone = (data) => {
+    const fromPhone = guarded('a message of the phone', (data) => {
       const msg = JSON.parse(String(data));
+      notePhone(msg);
       // a session of a tab of ours ended (Playwright's, or one a walkthrough opened and detached): told after it is passed on
       const ended = msg.method === 'Target.detachedFromTarget' && gate.sessions.has(msg.params?.sessionId) ? gate.sessions.get(msg.params.sessionId) : null;
       apply(gate.phone(msg));
       if (ended) onDetach(ended);
-    };
+    });
     // `lag` (a rehearsal, E2E_PHONE_LAG): every message of the phone passed on `lag` ms after it came, in order - the
     // way over wireless adb is that slow (2026-12-05: the S22 answered in 11-93 ms), this machine's Chrome is not
     let line = Promise.resolve();
     phone.on('message', (data) => {
       if (!lag) return fromPhone(data);
       const due = Date.now() + lag; /* clock: log-time */
-      line = line.then(() => new Promise((ok) => setTimeout(ok, due - Date.now()))).then(() => fromPhone(data)); /* clock: log-time */
+      line = line.then(() => new Promise((ok) => setTimeout(ok, due - Date.now()))).then(() => fromPhone(data), () => {}); /* clock: log-time */
     });
     phone.on('close', () => client.close());
     phone.on('error', (e) => { log(`phone gate: the phone's socket: ${e.message}`); client.close(); });
-    client.on('message', (data) => {
+    client.on('message', guarded('a message of the walkthrough', (data) => {
       const msg = JSON.parse(String(data));
       const r = gate.client(msg);
+      if (TRACED.test(msg.method ?? '') || msg.method === 'Page.navigate' || msg.method === 'Page.reload') note(`walkthrough: ${msg.method} in session ${tail(msg.sessionId)}${msg.method.startsWith('Emulation.set') ? ` ${msg.params?.width}x${msg.params?.height}` : ''}${r.toClient.some((m) => m.error) ? ' - refused' : ''}`);
       // E2E_PHONE_TRACE: who sets or clears the window of a tab, opens or ends a session, and when (2026-12-05: nothing
       // of Playwright's touched it on this machine; a session opened and detached by the walkthrough came before it went off)
       if (process.env.E2E_PHONE_TRACE && TRACED.test(msg.method ?? '')) log(`phone trace: ${new Date().toISOString().slice(11, 23)} ${msg.method} session …${(msg.sessionId ?? 'browser').slice(-6)} ${JSON.stringify(msg.params ?? {}).slice(0, 160)}`);
       if (r.toClient.some((m) => m.error)) log(`phone gate: refused ${msg.method}: ${r.toClient[0].error.message}`);
       apply(r);
-    });
+    }));
     client.on('close', () => phone.close());
   });
-  return { endpoint: `ws://127.0.0.1:${server.address().port}/devtools/browser/gate`, gate, close: () => new Promise((ok) => server.close(() => ok())) };
+  return { endpoint: `ws://127.0.0.1:${server.address().port}/devtools/browser/gate`, gate, note, close: () => new Promise((ok) => server.close(() => ok())) };
 }
 
 /** The phone's browser: its socket and what it is (http://localhost:<cdp port>/json/version). */
@@ -379,6 +396,13 @@ export function screenState(power, windows) {
  * (adb forward). A port that adb already maps is someone else's: the run refuses rather than take or remove it.
  */
 export const PHONE_PORTS = [5300, 5399], PHONE_CDP_PORT = 9335;
+/**
+ * The adb ports a process of a run took and has not removed yet: { forward: [...], reverse: [...] } - written when it
+ * takes them, gone when it removes them. A process killed outright (SIGKILL) cannot remove them itself: tools/phone-run.mjs
+ * removes what this file names before the next part (2026-12-05: a part that crashed left both, and the next one refused
+ * to take ports already mapped).
+ */
+export const PHONE_PORTS_FILE = 'shots-e2e/phone-ports.json';
 /** The adb ports a run may set: [] when it may, else what is wrong. `forwards`, `reverses` - `adb forward/reverse --list`. */
 export function portProblems(port, cdpPort, forwards, reverses) {
   const out = [];
@@ -388,20 +412,37 @@ export function portProblems(port, cdpPort, forwards, reverses) {
   return out;
 }
 
-export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local = false, log = console.log, onHidden = () => {}, onSize = () => {}, override = true, where = () => '' }) {
+export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local = false, log = console.log, onHidden = () => {}, onSize = () => {}, onFault = () => {}, override = true, where = () => '' }) {
   const { chromium } = await import('playwright-core');
+  const { spawnSync } = await import('node:child_process');
+  const fs = await import('node:fs');
   const origin = new URL(url).origin, port = new URL(url).port;
   /** The window of a document of ours past its head, [width, height]; null on any other (about:blank, still loading). */
   const SIZED = `(location.origin === ${JSON.stringify(origin)} && document.readyState !== 'loading' ? [innerWidth, innerHeight] : null)`;
   // `local`: a rehearsal with this machine's Chrome on `cdpPort` standing for the phone (no adb)
   const model = local ? 'this machine (a rehearsal)' : await adb(['shell', 'getprop', 'ro.product.model']);
+  let freePorts = () => {};
   if (!local) {
     const state = screenState(await adb(['shell', 'dumpsys', 'power']), await adb(['shell', 'dumpsys', 'window', 'policy']).catch(() => ''));
     if (state) throw new Error(`phone: ${state} - unlock it and keep it on for the run`);
     const busy = portProblems(Number(port), cdpPort, await adb(['forward', '--list']), await adb(['reverse', '--list']));
     if (busy.length) throw new Error(`phone: ${busy.join('; ')}`);
+    // the ports this process takes are removed by it on any end - close(), an exception, a signal - and only they
+    const taken = { forward: [], reverse: [] };
+    const record = () => { fs.mkdirSync('shots-e2e', { recursive: true }); fs.writeFileSync(PHONE_PORTS_FILE, JSON.stringify(taken)); };
+    freePorts = () => {
+      for (const [k, list] of Object.entries(taken)) for (const p of list.splice(0)) spawnSync('adb', [k, '--remove', `tcp:${p}`], { timeout: 20000 });
+      fs.rmSync(PHONE_PORTS_FILE, { force: true });
+      process.off('exit', freePorts);
+      for (const [sig, f] of onSignal) process.off(sig, f);
+    };
+    const onSignal = ['SIGINT', 'SIGTERM', 'SIGHUP'].map((sig) => [sig, () => { freePorts(); process.exit(128 + ({ SIGHUP: 1, SIGINT: 2, SIGTERM: 15 })[sig]); }]);
+    process.on('exit', freePorts);
+    for (const [sig, f] of onSignal) process.on(sig, f);
     await adb(['forward', `tcp:${cdpPort}`, 'localabstract:chrome_devtools_remote']);
+    taken.forward.push(cdpPort); record();
     await adb(['reverse', `tcp:${port}`, `tcp:${port}`]);
+    taken.reverse.push(port); record();
   }
   const up = await phoneBrowser(cdpPort);
   const line = tabsLine({ model, browser: up.browser, tabs: await phoneTabs(cdpPort), origin });
@@ -410,18 +451,28 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
   // E2E_PHONE_DETACH_CLEARS (a rehearsal): this machine's Chrome keeps the override then, so the rehearsal clears it
   // first, as the S22 seemed to (2026-12-05) - or the rehearsal could never see the window restored
   const detachClears = local && process.env.E2E_PHONE_DETACH_CLEARS === '1';
+  // a failure of the mode itself (not the game's): said once, with its own line, and the run told to stop
+  let faulted = false;
+  const fault = (what, e) => {
+    if (faulted) return;
+    faulted = true;
+    log(`phone: the phone mode failed (${what}): ${e?.message ?? e}`);
+    onFault(`${what}: ${e?.message ?? e}`);
+  };
   const onDetach = async () => {
     // a closing page's own session ends too: once it is closed it is left alone (a call to its session would be refused)
     await new Promise((ok) => setTimeout(ok, 300));
     for (const [page, tab] of [...mine.entries()]) {
-      if (page.isClosed()) continue;
+      // (a tab still being made the phone's is left alone: its own first fit comes when it is ready - 2026-12-05 the S22
+      // ended the session of the closed probe tab while the first page was half made, and the mode crashed)
+      if (page.isClosed() || !tab.ready) continue;
       if (detachClears) await tab.cdp.send('Emulation.clearDeviceMetricsOverride').catch(() => {});
       if (override) tab.fit('restored after detach, ');
     }
   };
   // E2E_PHONE_LAG=<ms> (a rehearsal only): this machine's Chrome answers as slowly as the phone over wireless adb
   const lag = local ? Number(process.env.E2E_PHONE_LAG || 0) : 0;
-  const gate = await startGate(up.ws, origin, { log, onDetach: () => { onDetach(); }, lag });
+  const gate = await startGate(up.ws, origin, { log, onDetach: () => { onDetach().catch((e) => fault('after a session of ours ended', e)); }, onFault: (e) => fault('the gate', e), lag });
   const browser = await chromium.connectOverCDP(gate.endpoint);
   const ctx = browser.contexts()[0];
   if (!ctx) throw new Error('phone: no browser context through the gate');
@@ -436,7 +487,9 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
     const addPage = page.addInitScript.bind(page);
     page.addInitScript = (script, arg) => addPage(guardedInit(script, arg, origin));
     const cdp = await ctx.newCDPSession(page);
-    mine.set(page, { cdp, fit: (why) => fit(why), want: () => want });
+    let want = { width: size.width, height: size.height }, fit = null;
+    const tab = { cdp, ready: false, fit: (why) => (fit ? fit(why) : Promise.resolve()), want: () => want };
+    mine.set(page, tab);
     if (!cleared) { cleared = true; await cdp.send('Storage.clearDataForOrigin', { origin, storageTypes: 'all' }); }
     // the window of the installed game: the size in CSS px at the phone's own pixel ratio (read before any override: the
     // S22 2.8125). What the S22 showed (the probes of the window, 2026-12-05): one override a tab holds through reloads,
@@ -447,7 +500,6 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
     // (sessionOf), and after any session of a tab of ours ends the window is read again and sent if it is not ours.
     // A send at a time (goto, domcontentloaded and load ask at once), and after it a wait of up to 2 s for the window.
     const dpr = (await cdp.send('Runtime.evaluate', { expression: 'devicePixelRatio', returnByValue: true }).catch(() => null))?.result?.value || 0;
-    let want = { width: size.width, height: size.height };
     const read = async () => (await cdp.send('Runtime.evaluate', { expression: SIZED, returnByValue: true }).catch(() => null))?.result?.value;
     const right = (v) => v && v[0] === want.width && v[1] === want.height;
     let fitting = Promise.resolve();
@@ -464,7 +516,8 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
       // every send in the journal, with the window before and after it: a window that will not take is read, not guessed
       log(`phone: window: ${why}sent #${n} at ${where() || 'the start'}, before ${v.join('x')}, after ${after ? after.join('x') : 'not a document of ours'}`);
     };
-    const fit = (why) => (fitting = fitting.then(() => fitOnce(why), () => fitOnce(why)));
+    fit = (why) => (fitting = fitting.then(() => fitOnce(why), () => fitOnce(why)));
+    tab.ready = true;
     if (override && local) page.on('framenavigated', (f) => { if (f === page.mainFrame()) cdp.send('Emulation.clearDeviceMetricsOverride').catch(() => {}); });
     if (override) page.on('domcontentloaded', () => fit());
     if (override) page.on('load', () => fit());
@@ -511,9 +564,10 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
   // pretends a hidden page on the document itself), hidden twice in a row - `onHidden`, once.
   const REAL = "Object.getOwnPropertyDescriptor(Document.prototype, 'visibilityState').get.call(document)";
   let hiddenFor = 0, wrongFor = 0, told = false;
-  const watch = setInterval(async () => {
+  const watch = setInterval(() => look().catch((e) => fault('the watch of the screen', e)), 2000);
+  async function look() {
     const tab = [...mine.values()].at(-1);
-    if (!tab || told) return;
+    if (!tab?.ready || told || faulted) return;
     const r = (await tab.cdp.send('Runtime.evaluate', { expression: `[${REAL}, ${SIZED}]`, returnByValue: true }).catch(() => null))?.result?.value;
     if (!r) return;
     const v = [r[0], ...(r[1] ?? [])];
@@ -526,8 +580,14 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
     if (!r[1]) return;      // not a document of ours with its head read: no window to judge (see fit)
     wrongFor = v[1] === w.width && v[2] === w.height ? 0 : wrongFor + 1;
     if (!override) wrongFor = 0;
-    if (wrongFor >= 3) { told = true; onSize(`${v[1]}x${v[2]}`, `${w.width}x${w.height}`); }
-  }, 2000);
+    if (wrongFor >= 3) {
+      told = true;
+      // what went on in our tabs before it, so that the stop names a cause rather than leaves a guess
+      log(`phone: the last events of our tabs before the window went off (${gate.gate.recent.length}):`);
+      for (const e of gate.gate.recent) log(`phone:   ${e}`);
+      onSize(`${v[1]}x${v[2]}`, `${w.width}x${w.height}`);
+    }
+  }
   const close = async () => {
     clearInterval(watch);
     // nothing of the walkthrough stays on the phone: our origin's storage, workers and caches cleared again
@@ -536,10 +596,7 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
     for (const p of [...mine.keys()]) await p.close().catch(() => {});
     await browser.close().catch(() => {});
     await gate.close();
-    if (!local) {
-      await adb(['reverse', '--remove', `tcp:${port}`]).catch(() => {});
-      await adb(['forward', '--remove', `tcp:${cdpPort}`]).catch(() => {});
-    }
+    freePorts();
     const r = gate.gate.report();
     return gateLine(r);
   };

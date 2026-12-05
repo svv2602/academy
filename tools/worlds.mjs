@@ -1055,7 +1055,8 @@ async function main() {
     const stop = (s) => { phoneSaid.push(s); for (const pg of phoneNow?.ctx.pages() ?? []) pg.close().catch(() => {}); };
     const phoneOpen = phone ? async () => (phoneNow = await connectPhone({ url: `http://localhost:${port}/`, size: { ...VIEWPORTS.mobile }, local, cdpPort: local ? Number(phone.slice(6)) : undefined,
       onHidden: () => stop('our tab went hidden - the phone\'s screen left Chrome; not a failure of the game'),
-      onSize: (seen, wanted) => stop(`the phone's window is ${seen}, not ${wanted} - the size of the installed game did not take; not a failure of the game`) })) : null;
+      onSize: (seen, wanted) => stop(`the phone's window is ${seen}, not ${wanted} - the size of the installed game did not take; not a failure of the game`),
+      onFault: (why) => stop(`the phone mode failed: ${why} - not a failure of the game`) })) : null;
     const browser = phone ? null : await wayBrowser();
     try {
       const { problems: wrong, told } = await treeFinal(browser, `http://${phone ? 'localhost' : '127.0.0.1'}:${port}/`, join(root, 'shots-e2e', 'worlds-published', 'tree-final'), { slow: process.env.E2E_GL === 'swiftshader', phoneOpen });

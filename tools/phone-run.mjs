@@ -11,10 +11,11 @@
 // --local: a rehearsal, this machine's Chrome on a debugging port standing for the phone (E2E_PHONE=local:<port>).
 // Exit code: 0 - every part passed; 1 - a part failed; 3 - stopped (see above); 2 - bad arguments or sources not ready.
 import { execFileSync, spawn } from 'node:child_process';
-import { appendFileSync, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sourceCommit } from './commit.mjs';
+import { PHONE_PORTS_FILE } from './phone.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -52,6 +53,10 @@ export function stopReason(log) {
     [/phone: the phone is locked/, 'the phone is locked'],
     [/phone: our tab is not on the screen/, 'our tab is not on the screen'],
     [/phone: adb /, 'adb failed'],
+    [/phone: the phone mode failed \([^)]*\)/, null],
+    // an exception of the mode none of its guards caught (2026-12-05: a crash in tools/phone.mjs left the next part to stop
+    // on the ports): still the mode's, not the game's
+    [/^\s+at .*\/tools\/phone\.mjs:\d+/m, 'the phone mode crashed (tools/phone.mjs in the stack)'],
   ];
   for (const [re, why] of rules) { const m = log.match(re); if (m) return why ?? m[0]; }
   return null;
@@ -113,8 +118,10 @@ const main = async () => {
       child.on('close', (c) => { out.end(); ok(c ?? 1); });
     });
     const log = readFileSync(file, 'utf8');
+    const left = leftPorts();
     say(`${part}: ${code === 0 ? 'PASSED' : 'FAILED'} in ${Math.round((Date.now() - t0) / 1000)} s (journal ${file.slice(root.length + 1)})`); /* clock: log-time */
     for (const l of summaryOf(log)) say(`  ${l}`);
+    if (left) say(`  ${left}`);
     if (code !== 0) failed++;
     const stop = stopReason(log);
     if (stop) { say(`STOPPED after ${part}: ${stop} - not the game's; the parts after it not played`); done(3); }
@@ -130,6 +137,23 @@ function done(code) {
     say(`adb forward --list: ${list('forward')}; adb reverse --list: ${list('reverse')}`);
   }
   process.exit(code);
+}
+
+/**
+ * The adb ports a part took and did not remove (killed outright: it removes its own on any other end), by its record
+ * (PHONE_PORTS_FILE) - only those, so that the next part does not refuse ports a part of this run left. A line, or null.
+ */
+function leftPorts() {
+  const f = join(root, PHONE_PORTS_FILE);
+  if (!existsSync(f)) return null;
+  let taken = {};
+  try { taken = JSON.parse(readFileSync(f, 'utf8')); } catch { /* a record cut short: nothing named */ }
+  const names = [];
+  for (const k of ['forward', 'reverse']) for (const p of taken[k] ?? []) {
+    try { execFileSync('adb', [k, '--remove', `tcp:${p}`], { stdio: 'ignore' }); names.push(`${k} tcp:${p}`); } catch { names.push(`${k} tcp:${p} (not removed)`); }
+  }
+  rmSync(f, { force: true });
+  return `phone: the ports the part left removed: ${names.join(', ') || 'none named'}`;
 }
 
 function rmPhoneRequests() {

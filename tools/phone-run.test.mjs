@@ -27,6 +27,9 @@ describe('the run on the phone in one go', () => {
     expect(stopReason("phone: the phone's window is 784x297, not 832x384, at drawing, 6 s")).toBe("the phone's window is 784x297,");
     expect(stopReason('Error: phone: the screen is off - unlock it')).toMatch(/screen is off/);
     expect(stopReason('Error: phone: adb shell dumpsys power: spawnSync adb ENOBUFS')).toMatch(/adb/);
+    expect(stopReason('phone: the phone mode failed (after a session of ours ended): x is not defined')).toBe('phone: the phone mode failed (after a session of ours ended)');
+    expect(stopReason("ReferenceError: Cannot access 'fit' before initialization\n    at Object.fit (file:///w/tools/phone.mjs:429:41)")).toMatch(/crashed/);
+    expect(stopReason('    at main (file:///w/tools/shot.mjs:10:1)')).toBeNull();
   });
   it('keeps the phone lines, failed requests of Pip and the first errors', () => {
     const log = ['phone: SM-S906B, …', 'block x: 3s', GATE, 'phone requests: 14:08:05.482 page: asks /models/pip/airship.glb', 'phone requests: 14:08:06.000 page: /models/pip/airship.glb failed: net::ERR_FAILED', 'ERRORS:', 'layout: mobile 00-start: a', '[e2e] walkthrough …'].join('\n');

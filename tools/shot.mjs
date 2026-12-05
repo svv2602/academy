@@ -292,6 +292,12 @@ const phoneRun = phoneMode ? await connectPhone({ url, size, where: () => blocks
     console.log(`phone: ${phoneHidden}`);
     errors.push(`phone: ${phoneHidden} - the size of the installed game did not take; not a failure of the game`);
     for (const p of phoneRun?.ctx.pages() ?? []) p.close().catch(() => {});
+  },
+  // the mode itself failed (its line "phone: the phone mode failed (…)" is printed): the run ends, not the game's failure
+  onFault: (why) => {
+    phoneHidden = `the phone mode failed at ${blocksPlayed.at(-1) ?? 'the start'}: ${why}`;
+    errors.push(`phone: ${phoneHidden} - not a failure of the game`);
+    for (const p of phoneRun?.ctx.pages() ?? []) p.close().catch(() => {});
   } }) : null;
 // A DevTools session of a page for a part of the walkthrough that needs one, and its end. On the phone it is the run's
 // one session of the tab, never detached: a session opened and detached there came right before the window of the
