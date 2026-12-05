@@ -24,6 +24,12 @@ const PATHS = {
  * the game draws at most 2 (src/core/renderer.ts) and the layout is measured in CSS px - at 2 and at the S22's 2.8125 the
  * same lines came out (2026-12-05). `mobile-portrait` is a tab of the browser held upright (the installed game has none).
  */
+/**
+ * A tab of Chrome held sideways on the S22: its window less the browser's bars, 757×298 (measured 2026-12-05). Not a size
+ * of the walkthrough - only its start screen is measured there (the block tab-start; the customer: «Только стартовый
+ * экран»): the game is played installed, and a tab is where it is found before that.
+ */
+export const TAB_WINDOW = { width: 757, height: 298 };
 export const VIEWPORTS = {
   mobile: { width: 832, height: 384 },
   desktop: { width: 1280, height: 720 },

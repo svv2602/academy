@@ -18,6 +18,7 @@
 /** The blocks of tools/shot.mjs a group may play, in the order the whole walkthrough plays them. */
 export const BLOCKS = [
   'no-debug',       // the built game without ?debug: no window.__game, no frame counter, the quality lowered by itself
+  'tab-start',      // the start screen in a tab of Chrome held sideways (757×298, the phone size only): a new player's and a returning one's, both languages
   'story',          // the cut-scenes (WORLD-13): a new save's introduction before the tour - taps, skip, every frame; none for a save played; the return of the crystal after the finale; shown again from the book
   'flyover',        // the tour of the world: a new save flies it and a tap ends it, a picture per point, none on a second entry or an old save (WORLD-11)
   'hidden-page',    // a hidden page pauses the introduction (TECH-05)
@@ -165,7 +166,7 @@ export const ACH_WHOLE = [...ACH_BASE, 'secret_chest', 'three_secrets', 'all_ski
  */
 export const GROUPS = {
   // friends 1-2 from no save: the published game without ?debug, the introduction of the cut-scenes, the tour of the world, a hidden page, the introduction, the cat
-  world1: { save: null, friends: ['unicorn', 'fox'], blocks: ['no-debug', 'story', 'flyover', 'hidden-page', 'intro', 'cat', 'bed', 'stones', 'mystery', 'achievements'], ach: ACH_BASE },
+  world1: { save: null, friends: ['unicorn', 'fox'], blocks: ['no-debug', 'tab-start', 'story', 'flyover', 'hidden-page', 'intro', 'cat', 'bed', 'stones', 'mystery', 'achievements'], ach: ACH_BASE },
   // friends 3 and 5 (the mushroom king, the queen); then the debug show of "sort", a broken talk, the tuning panel,
   // the collisions, the three secrets, the creatures, the magic of four shards - none of them needs the finished world
   world2: {

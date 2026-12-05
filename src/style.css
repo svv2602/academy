@@ -157,6 +157,16 @@ h3 { margin: 2px 0 14px; font-size: clamp(16px, 2.6vw, 24px); color: #b07ad6; fo
   .link { margin-top: 5px; font-size: 12px; }
   #langs { top: 6px; right: 10px; } #langs button { font-size: 12px; padding: 2px 6px; }
 }
+/* A tab of Chrome held sideways (the S22 with the browser's bars: 757×298; the customer, 2026-12-05: «Только стартовый
+   экран»): the setup in that height - the panel wider, so that the title stays one line in either language beside the
+   language buttons (its line as high as they are: the name's row starts under them), the rows closer, «Почати спочатку»
+   beside "Play". Only below 320 px high: the installed game (832×384), a phone upright and the computer keep their own. */
+@media (max-height: 320px) and (min-aspect-ratio: 5/4) {
+  #start .panel { max-width: 62vw; padding: 4px 14px 6px; }
+  #start .row { margin: 3px 0; }
+  #start .big { margin-top: 4px; }
+  #restart { display: inline-block; margin: 4px 0 0 12px; vertical-align: top; }
+}
 /* Narrow and tall windows (a phone held upright): a label goes above its buttons, so that five colours fit in a row. */
 @media (max-aspect-ratio: 5/4) {
   #start .row { flex-wrap: wrap; gap: 4px 14px; } #start .row > span { min-width: 0; }

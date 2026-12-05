@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
-import { GL_ARGS, VIEWPORTS, awakeCommand, chromePath, fontLine, fontOf, fontStyle, glArgs, weightOf } from './chrome.mjs';
+import { GL_ARGS, TAB_WINDOW, VIEWPORTS, awakeCommand, chromePath, fontLine, fontOf, fontStyle, glArgs, weightOf } from './chrome.mjs';
 import { SIZES } from './world-pieces.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -60,6 +60,9 @@ describe('tools/chrome.mjs', () => {
     expect(Object.keys(VIEWPORTS)).toEqual(SIZES);
     expect(VIEWPORTS.mobile).toEqual({ width: 832, height: 384 });
     expect(VIEWPORTS['mobile-portrait']).toEqual({ width: 390, height: 844 });
+    // a tab of Chrome held sideways on the S22: no size of its own, only its start screen is measured (the block tab-start)
+    expect(TAB_WINDOW).toEqual({ width: 757, height: 298 });
+    expect(Object.values(VIEWPORTS)).not.toContainEqual(TAB_WINDOW);
     // the phone lying written out (either size), as a window or as a list of the sizes; another window of a tool for a
     // person (a close-up, the budget at 1280×720) is its own business
     const own = [/\{\s*width:\s*(?:844|832)\s*,\s*height:\s*(?:390|384)\b/, /\[\s*'mobile'\s*,\s*\d{3,4}\s*,\s*\d{3,4}\s*\]/, /\b844\s*[x×]\s*390\b/];

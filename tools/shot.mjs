@@ -78,7 +78,7 @@
 //                           group's friends and its blocks are played; the checks at the end count only what was played.
 //                           Pictures are named <outDir>/<size>-<group>-<screen>.png. Default: the whole world
 import { chromium } from 'playwright-core';
-import { VIEWPORTS, chromePath, fontLine, fontOf, GL_ARGS, useFont } from './chrome.mjs';
+import { TAB_WINDOW, VIEWPORTS, chromePath, fontLine, fontOf, GL_ARGS, useFont } from './chrome.mjs';
 import { textOverButtons } from './layout-text.mjs';
 import { sameCommit } from './commit.mjs';
 import { gameWaits } from './game-wait.mjs';
@@ -1317,6 +1317,37 @@ try {
     if (worldId) voiceUsed = await playWorld({ page, g, T, shot, tapOn, act, why, visible, gameUntil, fanfareUp, closeBook, checkLinks, checkQuestion, checkVoice, checkBank, errors, QUESTIONS, mode, touch, level, stuckMs, worldId, kept: { fairy: FAIRY_KEPT }, stars: STARS_KEPT });
     else {
       await calm(); await shot('00-start'); await checkLinks('start screen');
+      // ---- the start screen in a tab of Chrome held sideways: the S22 with the browser's bars, 757×298 (the customer,
+      // 2026-12-05: «Только стартовый экран»). A new player's and a returning one's (its «Почати спочатку» shown, no
+      // reload), in both languages - each picture measured by the check of every picture - then the size's window again ----
+      if (has('tab-start')) {
+        if (mode === 'mobile') {
+          const was = await g(() => ({ lang: localStorage.getItem('amw-lang') ?? 'uk', restart: document.getElementById('restart').classList.contains('hidden') }));
+          const told = [];
+          await page.setViewportSize(TAB_WINDOW); await calm();
+          try {
+            for (const lang of ['uk', 'ru']) {
+              await g((l) => document.querySelector(`#langs button[data-lang="${l}"]`).click(), lang); await calm();
+              for (const back of [false, true]) {
+                await g((b) => document.getElementById('restart').classList.toggle('hidden', !b), back); await calm();
+                await shot(`start-tab-${lang}${back ? '-again' : ''}`);
+                // the panel whole in the window with 8 px to spare at least: a bar of the browser a little higher must not
+                // make it scroll
+                const m = await g(() => {
+                  const p = document.querySelector('#start .panel');
+                  return { scrolls: p.scrollHeight > p.clientHeight + 1, spare: Math.round(innerHeight - p.scrollHeight) };
+                });
+                if (m.scrolls || m.spare < 8) errors.push(`start screen in a tab (${TAB_WINDOW.width}x${TAB_WINDOW.height}), ${lang}${back ? ', a returning player' : ''}: ${m.scrolls ? 'the panel scrolls' : `${m.spare} px to spare in the window, 8 expected`}`);
+                told.push(`${lang}${back ? ' again' : ''} ${m.spare} px to spare`);
+              }
+            }
+          } finally {
+            await g((w) => { document.querySelector(`#langs button[data-lang="${w.lang}"]`).click(); document.getElementById('restart').classList.toggle('hidden', w.restart); }, was);
+            await page.setViewportSize({ width: size.width, height: size.height }); await calm();
+          }
+          console.log(`start screen in a tab (${TAB_WINDOW.width}x${TAB_WINDOW.height}): ${told.join(', ')}`);
+        }
+      }
       let catRepeated = false;      // a tap on the cat repeated a line
       await page.click('#play');
       if (level) await page.evaluate((d) => { for (const k of Object.keys(__game.save.fixed)) __game.save.fixed[k] = d; }, Number(level));
