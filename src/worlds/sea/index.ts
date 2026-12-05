@@ -46,6 +46,7 @@ import { worldPip } from '../../game/pip-world';
 import type { SpokenKey } from '../../ui/strings';
 import { worldGrandpa, type WorldGrandpa } from '../../game/grandpa-world';
 import { EN_GIVEN, EN_PLACES, PIP_PLACE, READ_PLACES, buildBigShells } from './en-places';
+import { SEA_FIGURES, SEA_MODELS } from '../residents';
 
 /**
  * The Underwater Kingdom (WORLD-03), its grey build (WORLD-12): the map of docs/worlds/world-3.md in simple shapes at
@@ -86,13 +87,7 @@ export const FRIENDS: readonly CharacterDef[] = [
 ];
 
 /** The shape of each character in the grey build: its height (as it floats or stands), its colour, a mark of its kind. */
-const FIGURE: Record<string, { h: number; r: number; color: string; lift?: number; top?: string }> = {
-  khvylia: { h: 1.9, r: 0.32, color: '#7fb8d8', top: '#f0c75a' },    // a mermaid: tall, her crown
-  bulk: { h: 0.9, r: 0.35, color: '#3fc2b0', lift: 0.6 },             // a sea dragon floating over the corals
-  pantsyr: { h: 0.7, r: 0.6, color: '#6f9a6a' },                     // a turtle: low and wide
-  kleshnya: { h: 0.55, r: 0.45, color: '#d8503a' },                  // a crab
-  iskorka: { h: 0.35, r: 0.18, color: '#f2a640', lift: 1.0, top: '#fff6a0' },  // a little fish with its light
-};
+const FIGURE = SEA_FIGURES;
 
 /** The pearls that lie in the world (WORLD-08): whose chain says where, the flag of the pearl taken, how it is taken. */
 export const PEARLS = [
@@ -189,7 +184,7 @@ function buildSky(scene: THREE.Scene): WorldSky {
  */
 // m, the height of each in the world beside her 1.53 (the customer's word of 2026-11-24 on the proportions: Bulk her
 // height, a big friendly dragon; Pantsyr up to her chest; Kleshnya over the plain crabs; Iskorka small, a little more seen)
-const MODELS: Record<string, number> = { khvylia: 1.9, bulk: 1.6, pantsyr: 0.9, kleshnya: 1.05, iskorka: 0.6 };
+const MODELS = SEA_MODELS;
 
 /** The files of the grey build: the swimming clips (the heroine and the cat are the game's) and the characters' models. Null = failed (TECH-08). */
 async function loadSea(_scene: THREE.Scene, _save: Save, _touch: boolean, scope: WorldScope) {

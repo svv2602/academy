@@ -58,6 +58,7 @@ import { ROCK_WALL } from './hiding';
 import { OWLET_HEAP } from './owlet-hide';
 import { createOwletPlay, owletEpisode } from './owlet-play';
 import { createForkWonder } from './fork';
+import { FOREST_FIGURES, FOREST_MODELS } from '../residents';
 
 /**
  * The Enchanted Forest (WORLD-02), its grey build (WORLD-12): the map of docs/worlds/world-2.md in simple shapes at
@@ -106,13 +107,7 @@ export const WORLD_TASKS: readonly string[] = [STEPS];
  * «Размеры»): the gnome a head lower than her, through his own door (1.38 m); the owl clearly bigger than her owlet
  * (0.55 m); the squirrel a little over the cat (0.75 m), the hedgehog lower and longer - both seen from the game's camera.
  */
-export const FIGURE: Record<string, { h: number; r: number; color: string; hat?: string }> = {
-  borovik: { h: 1.1, r: 0.3, color: '#8a6a4a', hat: '#d8443a' },
-  mudrena: { h: 1.0, r: 0.43, color: '#9a8466' },
-  shustrik: { h: 0.8, r: 0.28, color: '#e07a2c' },
-  yasen: { h: 0, r: 0, color: '#000' },
-  kolyuchka: { h: 0.65, r: 0.36, color: '#6a5442' },
-};
+export const FIGURE = FOREST_FIGURES;
 
 /**
  * The characters' models (the customer's decision 2026-11-21: Meshy instead of the simple shapes; CREDITS.md), the
@@ -120,7 +115,7 @@ export const FIGURE: Record<string, { h: number; r: number; color: string; hat?:
  * Tropka in the village a step aside from Borovik (out of the way to him). The owlet, Mudrena's little one, is the pet
  * of the world (PLAY-09, src/game/pets.ts): its model is loaded as a pet's (`loadOwnPets`), not here.
  */
-const MODELS: Record<string, number> = { ...Object.fromEntries(['borovik', 'mudrena', 'shustrik', 'kolyuchka'].map((id) => [id, FIGURE[id].h])), tropka: 1.0 };
+const MODELS = FOREST_MODELS;
 export const BYSTANDERS = [
   { id: 'tropka', x: ZONES.village.x - 1.2, z: ZONES.village.z - 2.6, heading: 1.9, r: 0.3 },
 ] as const;

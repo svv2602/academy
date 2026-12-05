@@ -48,6 +48,7 @@ import { strings } from './strings';
 import CLIPS from './clips.json';
 import { buildGround, colliders, ground, islandAt, pathDist } from './terrain';
 import { TRADES } from './trade';
+import { CHIRIKA_COLOURS, GROMYKHALO_COLOURS, SKY_FIGURES, SKY_MODELS } from '../residents';
 
 /**
  * The Sky Islands (WORLD-05), the grey build (WORLD-12), step 1: the six islands of docs/worlds/world-5.md in simple
@@ -99,13 +100,7 @@ export const WORLD_TASKS: readonly string[] = [CLOUD_STEP, CLOCK_STEP, WINDS_STE
 export const LATER_IN_WORLD: readonly { owner: string; step: number; now: string; card: string; skill: string | null }[] = [];
 
 /** The shape of each character in the grey build: its height, its girth, its colour, the mark of its kind on its top. */
-const FIGURE: Record<string, { h: number; r: number; color: string; top: string }> = {
-  lazur: { h: 1.7, r: 0.3, color: '#cfe2ff', top: '#ffffff' },          // the cloud fairy, white and blue
-  gromykhalo: { h: 3.2, r: 1.1, color: '#5fae4a', top: '#ffd166' },     // the big good dragon, green and gold
-  mertsal: { h: 1.75, r: 0.32, color: '#4a3f8a', top: '#ffe27a' },      // the old stargazer: a starry mantle, a golden cap
-  veterok: { h: 1.35, r: 0.26, color: '#3c7fd0', top: '#e8483c' },      // the ship's boy: blue jacket, red cap
-  chirika: { h: 0.85, r: 0.22, color: '#2f3f6a', top: '#ff9a3c' },       // the swallow-postwoman, bigger than the birds
-};
+const FIGURE = SKY_FIGURES;
 
 /**
  * The rays that lie in the world (WORLD-08): whose chain says where, the flag of the ray taken (the id of its item),
@@ -158,10 +153,7 @@ function buildSky(scene: THREE.Scene): WorldSky {
  * bird, bigger (0.85 m: at 0.6 she did not read in the game, the lead's decision of 2026-11-25) and in her colours. The world's own files (models/sky/, TECH-09) by their height in metres - their figures' (FIGURE); the
  * bird is the core's (models/creatures/). Idle, Talk, and Cheer for the finale where a model has them.
  */
-export const MODELS: Readonly<Record<string, { path: string; h: number }>> = {
-  lazur: { path: 'sky/lazur', h: 1.7 }, gromykhalo: { path: 'sky/gromykhalo', h: 3.2 }, mertsal: { path: 'sky/mertsal', h: 1.75 },
-  veterok: { path: 'sky/veterok', h: 1.35 }, chirika: { path: 'creatures/bird', h: 0.85 },
-};
+export const MODELS = SKY_MODELS;
 
 /**
  * The files of the islands: the characters' models (the heroine and the cat are the game's) and the models of its
@@ -181,10 +173,8 @@ async function loadSky(_scene: THREE.Scene, _save: Save, _touch: boolean, scope:
   tint(rigs.gromykhalo.model, GROMYKHALO_COLOURS); tint(rigs.chirika.model, CHIRIKA_COLOURS);
   return { rigs, props };
 }
-/** Gromykhalo's colours by the materials of Dragon Evolved: its body green, its belly and wings' skin gold. */
-export const GROMYKHALO_COLOURS: Readonly<Record<string, string>> = { Dragon_Main: '#5fae4a', Dragon_Secondary: '#e8c35a' };
-/** Chirika's colours by the bird's materials: a swallow's dark blue back, her orange crest (her grey figure's). */
-export const CHIRIKA_COLOURS: Readonly<Record<string, string>> = { C_4488aa: '#2f3f6a', C_55aa00: '#ff9a3c' };
+/** Gromykhalo's and Chirika's colours (../residents.ts): the hub tints them the same at the final chapter. */
+export { CHIRIKA_COLOURS, GROMYKHALO_COLOURS };
 type SkyLoads = NonNullable<Awaited<ReturnType<typeof loadSky>>>;
 
 /**
