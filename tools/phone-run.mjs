@@ -23,6 +23,7 @@ export const PHONE_PARTS = {
   'fairy-ep': ['npm', ['run', 'e2e', '--', '--skip-build', '--mode', 'mobile', '--only', 'fairy-ep']],
   episodes: [process.execPath, ['tools/worlds.mjs', 'dist', '--only', 'episodes']],
   'sweet-episodes': [process.execPath, ['tools/worlds.mjs', 'dist', '--only', 'sweet-episodes']],
+  'tree-final': [process.execPath, ['tools/worlds.mjs', 'dist', '--only', 'tree-final']],
 };
 export const DEFAULT_PARTS = ['fairy-ep', 'episodes', 'sweet-episodes'];
 

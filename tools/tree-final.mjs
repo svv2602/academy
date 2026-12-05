@@ -27,18 +27,27 @@ export const RESIDENTS_N = 25;
 
 /**
  * Plays both; returns { problems, told } - what is wrong (empty: passed) and what was seen. `browser`: a playwright
- * browser; `url`: the published build served; `shots`: where its pictures go.
+ * browser; `url`: the published build served; `shots`: where its pictures go. `phoneOpen` (on the phone, E2E_PHONE):
+ * makes a run of tools/phone.mjs for each of the two, in place of a context of `browser` (null then) - the phone's one
+ * context, behind the gate, our origin cleared at its start and its end, so the second starts from its own save; it
+ * returns { ctx, close } and close() gives the gate's line.
  */
-export async function treeFinal(browser, url, shots, { slow = false } = {}) {
+export async function treeFinal(browser, url, shots, { slow = false, phoneOpen = null } = {}) {
   mkdirSync(shots, { recursive: true });
   const problems = [], told = [];
   /** ms of a wait: on the runners' software rendering four times as long. */
   const T = (ms) => (slow ? ms * 4 : ms);
   const open = async (name, save, { refuse = null } = {}) => {
-    const ctx = await browser.newContext({ viewport: { ...VIEWPORTS.mobile }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+    const phone = phoneOpen ? await phoneOpen() : null;
+    const ctx = phone ? phone.ctx : await browser.newContext({ viewport: { ...VIEWPORTS.mobile }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+    const close = async () => { if (phone) told.push(`${name}: ${await phone.close()}`); else await ctx.close(); };
     await ctx.addInitScript((s) => { if (!localStorage.getItem('amw-save')) localStorage.setItem('amw-save', s); for (const k of ['amw-gift-hold', 'amw-deal-hold', 'amw-break-hold', 'amw-mystery-hold']) sessionStorage.setItem(k, '1'); }, JSON.stringify(save));
     if (refuse) await ctx.route((u) => refuse.test(u.pathname), (r) => r.abort());
     const page = await ctx.newPage();
+    // on the phone the page's requests go through its service worker, which the gate keeps out of Playwright's sight
+    // (tools/phone.mjs): a route never sees them, and the refused files would come. The page asks the network itself
+    // then - what a context of this machine does for the route on its own
+    if (phone && refuse) { const s = await ctx.newCDPSession(page); await s.send('Network.enable'); await s.send('Network.setBypassServiceWorker', { bypass: true }); }
     page.on('pageerror', (e) => problems.push(`${name}: pageerror: ${e.message}`));
     page.on('console', (m) => {
       if (m.type() !== 'error' && m.type() !== 'warning') return;
@@ -79,7 +88,7 @@ export async function treeFinal(browser, url, shots, { slow = false } = {}) {
       await page.click('#play');
       await settle(world, slow);
     };
-    return { ctx, page, g, until, settle, act, start };
+    return { ctx, page, g, until, settle, act, start, close };
   };
 
   /** The chapter from its start to the free play, checked; returns what was seen. */
@@ -169,7 +178,7 @@ export async function treeFinal(browser, url, shots, { slow = false } = {}) {
       if (again.due || again.state !== null || again.stage !== 5) problems.push(`${name}: after a reload ${JSON.stringify(again)}: not the Tree in bloom with no chapter`);
       await p.page.screenshot({ path: join(shots, 'tree-in-bloom.png') });
       told.push(`${name}: after a reload the Tree in bloom (the fifth look), no chapter`);
-      await p.ctx.close();
+      await p.close();
     }
     // ---- 2. the forest's files not to be had: its residents as their figures ----
     {
@@ -178,7 +187,7 @@ export async function treeFinal(browser, url, shots, { slow = false } = {}) {
       await p.start('hub');
       const seen = await chapter(p, name, { figures: (w) => w === 'forest' });
       told.push(`${name}: the forest's ${seen.figures.length} residents as their figures (${seen.figures.join(', ')}), the others with their models, the chapter to its end`);
-      await p.ctx.close();
+      await p.close();
     }
   } catch (e) {
     problems.push(e.message);

@@ -184,6 +184,7 @@ import { ITEM_KINDS, reportProblems } from './world-pass.mjs';
 import { HUB_SAVES } from './e2e-saves.mjs';
 import { GREY_DIST, HUB_ARCH, HUB_ARRIVAL, buildWorlds, hubWay, serveDir } from './hub-grey.mjs';
 import { treeFinal } from './tree-final.mjs';
+import { connectPhone } from './phone.mjs';
 import { passEnv as forestPassEnv, passProblems as forestPassProblems, passTimeoutMs as forestPassTimeoutMs } from './forest-pass.mjs';
 import { passEnv as seaPassEnv, passProblems as seaPassProblems, passTimeoutMs as seaPassTimeoutMs } from './sea-pass.mjs';
 import { passEnv as sweetPubPassEnv, passProblems as sweetPubPassProblems, passTimeoutMs as sweetPubPassTimeoutMs } from './sweet-pass.mjs';
@@ -1045,12 +1046,27 @@ async function main() {
     const port = await freePort();
     const server = await serveDir(dist, port);
     console.log(`[worlds] the published build served on http://127.0.0.1:${port}/ for the final chapter at the Tree`);
-    const browser = await wayBrowser();
+    // on the phone (E2E_PHONE, tools/phone.mjs): each of its two through the gate to Chrome of the phone, no browser here;
+    // the phone's name of the address is localhost (adb reverse), what the gate takes for our origin
+    const phone = process.env.E2E_PHONE, local = phone?.startsWith('local:');
+    // (our tab gone hidden or a window not the installed game's: said, and its pages closed - the waits end at once)
+    const phoneSaid = [];
+    let phoneNow = null;
+    const stop = (s) => { phoneSaid.push(s); for (const pg of phoneNow?.ctx.pages() ?? []) pg.close().catch(() => {}); };
+    const phoneOpen = phone ? async () => (phoneNow = await connectPhone({ url: `http://localhost:${port}/`, size: { ...VIEWPORTS.mobile }, local, cdpPort: local ? Number(phone.slice(6)) : undefined,
+      onHidden: () => stop('our tab went hidden - the phone\'s screen left Chrome; not a failure of the game'),
+      onSize: (seen, wanted) => stop(`the phone's window is ${seen}, not ${wanted} - the size of the installed game did not take; not a failure of the game`) })) : null;
+    const browser = phone ? null : await wayBrowser();
     try {
-      const { problems: wrong, told } = await treeFinal(browser, `http://127.0.0.1:${port}/`, join(root, 'shots-e2e', 'worlds-published', 'tree-final'), { slow: process.env.E2E_GL === 'swiftshader' });
+      const { problems: wrong, told } = await treeFinal(browser, `http://${phone ? 'localhost' : '127.0.0.1'}:${port}/`, join(root, 'shots-e2e', 'worlds-published', 'tree-final'), { slow: process.env.E2E_GL === 'swiftshader', phoneOpen });
+      for (const p of phoneSaid) { console.log(`phone: ${p}`); fail(`the final chapter at the Tree: phone: ${p}`); }
+      for (const t of told.filter((t) => / phone gate: /.test(t))) {
+        console.log(t.replace(/^.*?: (phone gate: )/, '$1'));
+        if (/off our origin [1-9]/.test(t)) fail(`the final chapter at the Tree: phone: a tab of ours went off our origin - the gate held it; find the way it took`);
+      }
       for (const p of wrong) fail(`the final chapter at the Tree: ${p}`);
       if (!wrong.length) for (const t of told) console.log(`[worlds] the final chapter at the Tree: ${t}`);
-    } finally { await browser.close(); server.close(); }
+    } finally { await browser?.close(); server.close(); }
   } catch (e) { fail(e.message); }
   /**
    * The walkthrough of a whole world by its description (tools/shot.mjs, the phone size) in the build `dir`, served
