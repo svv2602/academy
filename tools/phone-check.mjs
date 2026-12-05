@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { chromePath } from './chrome.mjs';
-import { startGate, phoneBrowser, phoneTabs, tabsLine } from './phone.mjs';
+import { gateLine, startGate, phoneBrowser, phoneTabs, tabsLine } from './phone.mjs';
 
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const problems = [];
@@ -83,7 +83,7 @@ try {
   const after = await look();
   const r = gate.gate.report();
   console.log(`[phone-check] their tab before: ${JSON.stringify(before)}; after: ${JSON.stringify(after)}`);
-  console.log(`[phone-check] gate: tabs of ours ${r.ours}, messages to ours ${r.sentToOurs}, to others ${r.sentToOthers}; others seen: ${r.others.join(', ') || 'none'}; attached to others all the same: ${r.foreign.length}; held ${r.held}; refused: ${r.refused.map(([m, w]) => `${m} (${w})`).join('; ') || 'none'}`);
+  console.log(`[phone-check] ${gateLine(r)}`);
   console.log(`[phone-check] loads: theirs ${loads.theirs}, ours ${loads.ours}`);
   if (after.save !== 'THEIR SAVE' || after.keys !== before.keys || after.hold !== null) problems.push(`their storage changed: ${JSON.stringify(after)}`);
   if (after.born !== before.born || loads.theirs !== 1) problems.push(`their tab was reloaded (loads ${loads.theirs}, born ${before.born} -> ${after.born})`);

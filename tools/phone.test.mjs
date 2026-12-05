@@ -1,6 +1,6 @@
 // The gate in front of the phone's Chrome (tools/phone.mjs): closed by default, only our tabs, nothing for the installed game.
 import { describe, expect, it } from 'vitest';
-import { BROWSER_ANSWERED, BROWSER_METHODS, DENIED_IN_SESSION, Gate, guardedInit, ofOrigin, originOf, screenState, tabsLine } from './phone.mjs';
+import { BROWSER_ANSWERED, BROWSER_METHODS, DENIED_IN_SESSION, Gate, PHONE_CDP_PORT, gateLine, guardedInit, ofOrigin, originOf, portProblems, screenState, tabsLine } from './phone.mjs';
 
 const ORIGIN = 'http://localhost:5330';
 const INSTALLED = 'https://svv2602.github.io/academy/';
@@ -76,8 +76,8 @@ describe('tools/phone.mjs: the gate', () => {
     expect(g.phone({ sessionId: 'S-GAME', method: 'Runtime.consoleAPICalled', params: {} }).toClient).toEqual([]);
     const r = g.report();
     expect(r.sentToOthers).toBe(0);
-    expect(r.foreign).toEqual(['https://svv2602.github.io']);
-    expect(r.others).toEqual(['https://svv2602.github.io']);
+    expect(r.foreign).toEqual(['game']);
+    expect(r.others).toEqual(['game']);
   });
 
   it('in a session of ours: anything of the page, but nothing that clears or acts beyond one origin', () => {
@@ -119,8 +119,7 @@ describe('tools/phone.mjs: the gate', () => {
     expect(originOf('chrome://newtab/')).toBe('chrome://newtab');
     const line = tabsLine({ model: 'SM-S901B', browser: 'Chrome/143', origin: ORIGIN, tabs: [
       { type: 'page', origin: 'https://svv2602.github.io' }, { type: 'page', origin: ORIGIN }, { type: 'service_worker', origin: 'https://svv2602.github.io' }] });
-    expect(line).toBe('phone: SM-S901B, Chrome/143; tabs seen 2, ours 1; others, never attached: https://svv2602.github.io; 1 target(s) not a tab (workers, the browser\'s own), never attached; our origin http://localhost:5330');
-    expect(line).not.toMatch(/academy/);
+    expect(line).toBe('phone: SM-S901B, Chrome/143; tabs seen 2, ours 1; others 1, never attached; the installed game among them: yes; 1 target(s) not a tab (workers, the browser\'s own), never attached; our origin http://localhost:5330');
   });
 
   it('an init script of the walkthrough runs on our origin only (the second line), with its argument', () => {
@@ -169,5 +168,32 @@ describe('tools/phone.mjs: the gate', () => {
     g.phone({ method: 'Target.detachedFromTarget', params: { sessionId: 'S1' } });
     expect(g.client({ id: 50, method: 'Target.detachFromTarget', params: { sessionId: 'S1' } })).toEqual({ toPhone: [], toClient: [{ id: 50, result: {} }] });
     expect(g.client({ id: 51, method: 'Target.detachFromTarget', params: { sessionId: 'S-GAME' } }).toClient[0].error).toBeTruthy();
+  });
+
+  it('nothing the gate prints names a tab of the customer: numbers only, and whether the installed game is among them', () => {
+    const PRIVATE = ['https://mail.example.org/inbox?u=1', 'https://bank.example.com/', 'chrome://history/'];
+    const g = withTab(), said = [];
+    const keep = (r) => { for (const m of r.toClient) said.push(JSON.stringify(m.error ?? '')); };
+    PRIVATE.forEach((url, i) => {
+      g.phone({ method: 'Target.targetCreated', params: { targetInfo: { targetId: `P${i}`, type: 'page', url } } });
+      g.phone({ method: 'Target.attachedToTarget', params: { sessionId: `PS${i}`, targetInfo: { targetId: `P${i}`, type: 'page', url }, waitingForDebugger: false } });
+      keep(g.client({ id: 60 + i, method: 'Target.createTarget', params: { url } }));
+      keep(g.client({ id: 70 + i, method: 'Browser.grantPermissions', params: { origin: new URL(url).origin, permissions: [] } }));
+      keep(g.client({ id: 80 + i, sessionId: 'S1', method: 'Storage.clearDataForOrigin', params: { origin: new URL(url).origin, storageTypes: 'all' } }));
+    });
+    g.phone({ method: 'Target.targetCreated', params: { targetInfo: { targetId: 'GAME', type: 'page', url: INSTALLED } } });
+    said.push(gateLine(g.report()));
+    said.push(tabsLine({ model: 'SM-S901B', browser: 'Chrome/143', origin: ORIGIN, tabs: [...PRIVATE, INSTALLED].map((u) => ({ type: 'page', origin: originOf(u) })) }));
+    const text = said.join('\n');
+    for (const u of [...PRIVATE, INSTALLED]) expect(text, u).not.toContain(new URL(u).host || u);
+    expect(text).not.toMatch(/https?:\/\/(?!localhost:5330)/);
+    expect(text).toMatch(/the installed game among them/);
+  });
+
+  it('the adb ports: the build within 5300-5399, nothing adb maps already taken or removed', () => {
+    expect(PHONE_CDP_PORT).not.toBe(9333);
+    expect(portProblems(5330, PHONE_CDP_PORT, 'R58 tcp:9333 localabstract:chrome_devtools_remote', 'host-12 tcp:4400 tcp:4400\nhost-12 tcp:4440 tcp:4440')).toEqual([]);
+    expect(portProblems(4183, PHONE_CDP_PORT, '', '')).toEqual([expect.stringMatching(/not in 5300-5399/)]);
+    expect(portProblems(5330, PHONE_CDP_PORT, `R58 tcp:${PHONE_CDP_PORT} localabstract:x`, 'host-12 tcp:5330 tcp:5330')).toHaveLength(2);
   });
 });

@@ -277,7 +277,7 @@ const launchOptions = {
   ],
 };
 if (phoneMode && !/^(adb|local:\d+)$/.test(phoneMode)) usage(`bad E2E_PHONE="${phoneMode}": expected adb or local:<port>`);
-const phoneRun = phoneMode ? await connectPhone({ url, size, local: phoneMode.startsWith('local:'), cdpPort: phoneMode.startsWith('local:') ? Number(phoneMode.slice(6)) : 9333 }) : null;
+const phoneRun = phoneMode ? await connectPhone({ url, size, local: phoneMode.startsWith('local:'), cdpPort: phoneMode.startsWith('local:') ? Number(phoneMode.slice(6)) : undefined }) : null;
 const browser = phoneRun ? phoneRun.browser : await chromium.launch(launchOptions);
 const errors = [];
 let nRequests = 0;

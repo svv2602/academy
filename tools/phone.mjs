@@ -35,7 +35,12 @@ const OWN_ID = 1_000_000_000;
 
 /** `u` is an address of the origin `origin` exactly (or about:blank, a tab of ours before it goes there). */
 export const ofOrigin = (u, origin) => { if (u === 'about:blank' || u === '') return true; try { return new URL(u).origin === origin; } catch { return false; } };
-/** The origin of an address without its path (for the line about the tabs), or the address itself when it has none. */
+/**
+ * The published game (https://svv2602.github.io/academy/): the one other origin the gate may name - whether the installed
+ * game is among the other tabs. The others are the customer's own tabs: never printed, only counted.
+ */
+export const PUBLISHED_ORIGIN = 'https://svv2602.github.io';
+/** The origin of an address without its path (kept only to compare; never printed for another tab). */
 export const originOf = (u) => { if (u === 'about:blank' || u === '') return 'about:blank'; try { const x = new URL(u); return x.origin !== 'null' ? x.origin : `${x.protocol}//${x.host}`; } catch { return String(u).split(/[/?#]/)[0]; } };
 
 /**
@@ -79,7 +84,7 @@ export class Gate {
       const target = this.sessions.get(msg.sessionId);
       if (!target) return this.refuse(msg, 'not a session of ours');
       if (DENIED_IN_SESSION.includes(msg.method)) return this.refuse(msg, 'acts beyond our tab');
-      if (msg.method === 'Storage.clearDataForOrigin' && p.origin !== this.origin) return this.refuse(msg, `origin ${p.origin} is not ours`);
+      if (msg.method === 'Storage.clearDataForOrigin' && p.origin !== this.origin) return this.refuse(msg, 'not our origin');
       if (msg.method === 'Storage.clearDataForStorageKey' && !String(p.storageKey ?? '').startsWith(this.origin)) return this.refuse(msg, 'storage key is not ours');
       this.count(target);
       // the service worker is not attached under our tab: Playwright detaches it at once (it takes service workers from
@@ -93,7 +98,7 @@ export class Gate {
     if (!BROWSER_METHODS.includes(msg.method)) return this.refuse(msg, 'not on the white list of the browser level');
     switch (msg.method) {
       case 'Target.createTarget':
-        if (!ofOrigin(p.url ?? 'about:blank', this.origin)) return this.refuse(msg, `a tab of ${originOf(p.url)}`);
+        if (!ofOrigin(p.url ?? 'about:blank', this.origin)) return this.refuse(msg, 'a tab not of our origin');
         if (p.browserContextId) return this.refuse(msg, 'another browser context');
         this.creating.set(msg.id, true);
         return this.pass(msg);
@@ -113,10 +118,10 @@ export class Gate {
         this.answers.set(msg.id, 'filter');
         return this.pass(msg);
       case 'Browser.grantPermissions': case 'Browser.setPermission': case 'Browser.resetPermissions':
-        if (p.origin !== this.origin || p.browserContextId) return this.refuse(msg, `origin ${p.origin ?? 'none (all of Chrome)'} is not ours`);
+        if (p.origin !== this.origin || p.browserContextId) return this.refuse(msg, p.origin ? 'not our origin' : 'no origin (all of Chrome)');
         return this.pass(msg);
       case 'Storage.clearDataForOrigin':
-        if (p.origin !== this.origin) return this.refuse(msg, `origin ${p.origin} is not ours`);
+        if (p.origin !== this.origin) return this.refuse(msg, 'not our origin');
         return this.pass(msg);
       default:
         return this.pass(msg);   // Browser.getVersion, Target.setDiscoverTargets (its events are filtered), Target.getBrowserContexts
@@ -183,7 +188,7 @@ export class Gate {
           if (answer) { this.created.delete(info.targetId); out.toClient.push(answer); }
         } else {
           // never asked for: let it run if it waits, and leave it - counted
-          this.foreign.push(originOf(info.url));
+          this.foreign.push(originOf(info.url) === PUBLISHED_ORIGIN ? 'game' : 'other');
           if (p.waitingForDebugger) out.toPhone.push(this.mine('Runtime.runIfWaitingForDebugger', {}, p.sessionId));
           out.toPhone.push(this.mine('Target.detachFromTarget', { sessionId: p.sessionId }));
         }
@@ -213,7 +218,7 @@ export class Gate {
 
   /** What the gate did, for the log: our tabs, the messages to each, the other tabs never touched, what it refused. */
   report() {
-    const others = [...this.seen].filter(([t]) => !this.ours.has(t)).map(([, u]) => originOf(u));
+    const others = [...this.seen].filter(([t]) => !this.ours.has(t)).map(([, u]) => (originOf(u) === PUBLISHED_ORIGIN ? 'game' : 'other'));
     return {
       ours: this.ours.size, sentToOurs: [...this.sent.values()].reduce((a, b) => a + b, 0),
       sentToOthers: [...this.sent].filter(([t]) => !this.ours.has(t)).reduce((a, [, n]) => a + n, 0),
@@ -263,11 +268,18 @@ export async function phoneTabs(cdpPort) {
   return list.map((t) => ({ type: t.type, origin: originOf(t.url) }));
 }
 
+/** What the gate passed, as a line: numbers only - no address of another tab (the customer's own tabs). */
+export function gateLine(r) {
+  const game = r.others.includes('game') || r.foreign.includes('game');
+  return `phone gate: tabs of ours ${r.ours}, messages to ours ${r.sentToOurs}, to others ${r.sentToOthers}; other targets told about ${r.others.length}${game ? ' (the installed game among them)' : ''}; attached to others all the same ${r.foreign.length}; held ${r.held}; refused ${r.refused.length}${r.refused.length ? `: ${r.refused.map(([m, w]) => `${m} (${w})`).join('; ')}` : ''}`;
+}
+
 /** The line about the tabs at the start of a run on the phone. */
 export function tabsLine({ model, browser, tabs, origin }) {
   const pages = tabs.filter((t) => t.type === 'page'), rest = tabs.length - pages.length;
   const others = pages.filter((t) => t.origin !== origin);
-  return `phone: ${model}, ${browser}; tabs seen ${pages.length}, ours ${pages.length - others.length}; others, never attached: ${others.map((t) => t.origin).join(', ') || 'none'}${rest ? `; ${rest} target(s) not a tab (workers, the browser's own), never attached` : ''}; our origin ${origin}`;
+  const game = tabs.some((t) => t.origin === PUBLISHED_ORIGIN) ? 'yes' : 'no';
+  return `phone: ${model}, ${browser}; tabs seen ${pages.length}, ours ${pages.length - others.length}; others ${others.length}, never attached; the installed game among them: ${game}${rest ? `; ${rest} target(s) not a tab (workers, the browser's own), never attached` : ''}; our origin ${origin}`;
 }
 
 // ---- the walkthrough's side (tools/shot.mjs with E2E_PHONE): the phone over adb, the gate, our tabs made phone-like ----
@@ -303,7 +315,21 @@ export function screenState(power, windows) {
  * `prepare(page)` makes a page of ours the phone's (its size, real touches, the screen held awake); `close()` closes our
  * tabs, the gate and the adb ports and returns the gate's report line.
  */
-export async function connectPhone({ url, size, cdpPort = 9333, local = false, log = console.log }) {
+/**
+ * The ports of a run on the phone: the build's (adb reverse) within PHONE_PORTS, the phone's DevTools on PHONE_CDP_PORT
+ * (adb forward). A port that adb already maps is someone else's: the run refuses rather than take or remove it.
+ */
+export const PHONE_PORTS = [5300, 5399], PHONE_CDP_PORT = 9335;
+/** The adb ports a run may set: [] when it may, else what is wrong. `forwards`, `reverses` - `adb forward/reverse --list`. */
+export function portProblems(port, cdpPort, forwards, reverses) {
+  const out = [];
+  if (!(port >= PHONE_PORTS[0] && port <= PHONE_PORTS[1])) out.push(`the build's port ${port} is not in ${PHONE_PORTS.join('-')} (E2E_PORT)`);
+  if (new RegExp(`\\btcp:${cdpPort}\\b`).test(forwards)) out.push(`adb already forwards tcp:${cdpPort} - not ours to take or remove`);
+  if (new RegExp(`\\btcp:${port}\\b`).test(reverses)) out.push(`adb already reverses tcp:${port} - not ours to take or remove`);
+  return out;
+}
+
+export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local = false, log = console.log }) {
   const { chromium } = await import('playwright-core');
   const origin = new URL(url).origin, port = new URL(url).port;
   // `local`: a rehearsal with this machine's Chrome on `cdpPort` standing for the phone (no adb)
@@ -311,6 +337,8 @@ export async function connectPhone({ url, size, cdpPort = 9333, local = false, l
   if (!local) {
     const state = screenState(await adb(['shell', 'dumpsys', 'power']), await adb(['shell', 'dumpsys', 'window', 'policy']).catch(() => ''));
     if (state) throw new Error(`phone: ${state} - unlock it and keep it on for the run`);
+    const busy = portProblems(Number(port), cdpPort, await adb(['forward', '--list']), await adb(['reverse', '--list']));
+    if (busy.length) throw new Error(`phone: ${busy.join('; ')}`);
     await adb(['forward', `tcp:${cdpPort}`, 'localabstract:chrome_devtools_remote']);
     await adb(['reverse', `tcp:${port}`, `tcp:${port}`]);
   }
@@ -372,7 +400,7 @@ export async function connectPhone({ url, size, cdpPort = 9333, local = false, l
       await adb(['forward', '--remove', `tcp:${cdpPort}`]).catch(() => {});
     }
     const r = gate.gate.report();
-    return `phone gate: tabs of ours ${r.ours}, messages to ours ${r.sentToOurs}, to others ${r.sentToOthers}; others seen: ${r.others.join(', ') || 'none'}; attached to others all the same: ${r.foreign.length}; held ${r.held}; refused: ${r.refused.map(([m, w]) => `${m} (${w})`).join('; ') || 'none'}`;
+    return gateLine(r);
   };
   return { browser, ctx, line, prepare, close, gate: gate.gate };
 }
