@@ -325,12 +325,13 @@ export async function connectPhone({ url, size, cdpPort = 9333, local = false, l
   const addCtx = ctx.addInitScript.bind(ctx);
   ctx.addInitScript = (script, arg) => addCtx(guardedInit(script, arg, origin));
   let cleared = false;
-  const mine = new Set();
+  const mine = new Map();     // our page -> its DevTools session
   const prepare = async (page) => {
-    mine.add(page);
+
     const addPage = page.addInitScript.bind(page);
     page.addInitScript = (script, arg) => addPage(guardedInit(script, arg, origin));
     const cdp = await ctx.newCDPSession(page);
+    mine.set(page, cdp);
     if (!cleared) { cleared = true; await cdp.send('Storage.clearDataForOrigin', { origin, storageTypes: 'all' }); }
     // the window of the installed game: the size in CSS px, the phone's own pixel ratio, lying
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: size.width, height: size.height, deviceScaleFactor: 0, mobile: true, screenOrientation: { type: 'landscapePrimary', angle: 90 } });
@@ -360,7 +361,10 @@ export async function connectPhone({ url, size, cdpPort = 9333, local = false, l
   const newPage = ctx.newPage.bind(ctx);
   ctx.newPage = async () => { const p = await newPage(); await prepare(p); return p; };
   const close = async () => {
-    for (const p of [...mine]) await p.close().catch(() => {});
+    // nothing of the walkthrough stays on the phone: our origin's storage, workers and caches cleared again
+    const live = [...mine.values()].at(-1);
+    if (live) await live.send('Storage.clearDataForOrigin', { origin, storageTypes: 'all' }).catch(() => {});
+    for (const p of [...mine.keys()]) await p.close().catch(() => {});
     await browser.close().catch(() => {});
     await gate.close();
     if (!local) {
