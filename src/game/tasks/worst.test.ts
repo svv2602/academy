@@ -80,8 +80,14 @@ function search(): Row[] {
   return rows;
 }
 
+/**
+ * ms the search may take: 30,000 tasks generated, 1.9 s on a Mac alone, 6.1 s on the runner under the load of the whole
+ * suite (2026-12-05: past the default 5 s, the gate's unit tests failed on time, not on the table) - ten times that.
+ */
+const SEARCH_MS = 60_000;
+
 describe('the worst task of each kind (tools/worst-tasks.json)', () => {
-  it(`is the one the search of ${SEEDS} seeds finds`, () => {
+  it(`is the one the search of ${SEEDS} seeds finds`, { timeout: SEARCH_MS }, () => {
     const found = search();
     const text = `${JSON.stringify({ seeds: SEEDS, bands: BANDS, rows: found }, null, 1)}\n`;
     if (process.env.WORST_WRITE) writeFileSync(TABLE_FILE, text);
