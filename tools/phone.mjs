@@ -270,7 +270,9 @@ export class Gate {
  * Starts the gate on a local port in front of the phone's browser socket `upstream` (ws://…/devtools/browser/…).
  * Returns { endpoint, gate, close }: Playwright connects to `endpoint` (chromium.connectOverCDP).
  */
-export async function startGate(upstream, origin, { log = () => {} } = {}) {
+/** What E2E_PHONE_TRACE writes: the metrics of a window, and the sessions opened and ended. */
+export const TRACED = /^(Emulation\.(setDeviceMetricsOverride|clearDeviceMetricsOverride|setVisibleSize|resetPageScaleFactor)|Page\.setDeviceMetricsOverride|Browser\.setWindowBounds|Target\.(attachToTarget|detachFromTarget))$/;
+export async function startGate(upstream, origin, { log = () => {}, onDetach = () => {} } = {}) {
   const { WebSocketServer, WebSocket } = await import('ws');
   const gate = new Gate(origin);
   const server = new WebSocketServer({ host: '127.0.0.1', port: 0 });
@@ -281,12 +283,21 @@ export async function startGate(upstream, origin, { log = () => {} } = {}) {
     const toPhone = (m) => { const s = JSON.stringify(m); if (phone.readyState === WebSocket.OPEN) phone.send(s); else queue.push(s); };
     const apply = (r) => { for (const m of r.toPhone) toPhone(m); for (const m of r.toClient) client.send(JSON.stringify(m)); };
     phone.on('open', () => { for (const s of queue.splice(0)) phone.send(s); });
-    phone.on('message', (data) => apply(gate.phone(JSON.parse(String(data)))));
+    phone.on('message', (data) => {
+      const msg = JSON.parse(String(data));
+      // a session of a tab of ours ended (Playwright's, or one a walkthrough opened and detached): told after it is passed on
+      const ended = msg.method === 'Target.detachedFromTarget' && gate.sessions.has(msg.params?.sessionId) ? gate.sessions.get(msg.params.sessionId) : null;
+      apply(gate.phone(msg));
+      if (ended) onDetach(ended);
+    });
     phone.on('close', () => client.close());
     phone.on('error', (e) => { log(`phone gate: the phone's socket: ${e.message}`); client.close(); });
     client.on('message', (data) => {
       const msg = JSON.parse(String(data));
       const r = gate.client(msg);
+      // E2E_PHONE_TRACE: who sets or clears the window of a tab, opens or ends a session, and when (2026-12-05: nothing
+      // of Playwright's touched it on this machine; a session opened and detached by the walkthrough came before it went off)
+      if (process.env.E2E_PHONE_TRACE && TRACED.test(msg.method ?? '')) log(`phone trace: ${new Date().toISOString().slice(11, 23)} ${msg.method} session …${(msg.sessionId ?? 'browser').slice(-6)} ${JSON.stringify(msg.params ?? {}).slice(0, 160)}`);
       if (r.toClient.some((m) => m.error)) log(`phone gate: refused ${msg.method}: ${r.toClient[0].error.message}`);
       apply(r);
     });
@@ -387,7 +398,17 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
   const up = await phoneBrowser(cdpPort);
   const line = tabsLine({ model, browser: up.browser, tabs: await phoneTabs(cdpPort), origin });
   log(line);
-  const gate = await startGate(up.ws, origin, { log });
+  // a session of a tab of ours ended: each tab's window read again and sent if it is not ours ("restored after detach").
+  // E2E_PHONE_DETACH_CLEARS (a rehearsal): this machine's Chrome keeps the override then, so the rehearsal clears it
+  // first, as the S22 seemed to (2026-12-05) - or the rehearsal could never see the window restored
+  const detachClears = local && process.env.E2E_PHONE_DETACH_CLEARS === '1';
+  const onDetach = async () => {
+    for (const tab of [...mine.values()]) {
+      if (detachClears) await tab.cdp.send('Emulation.clearDeviceMetricsOverride').catch(() => {});
+      if (override) tab.fit('restored after detach, ');
+    }
+  };
+  const gate = await startGate(up.ws, origin, { log, onDetach: () => { onDetach(); } });
   const browser = await chromium.connectOverCDP(gate.endpoint);
   const ctx = browser.contexts()[0];
   if (!ctx) throw new Error('phone: no browser context through the gate');
@@ -402,25 +423,22 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
     const addPage = page.addInitScript.bind(page);
     page.addInitScript = (script, arg) => addPage(guardedInit(script, arg, origin));
     const cdp = await ctx.newCDPSession(page);
-    mine.set(page, { cdp, fit: () => fit(), want: () => want });
+    mine.set(page, { cdp, fit: (why) => fit(why), want: () => want });
     if (!cleared) { cleared = true; await cdp.send('Storage.clearDataForOrigin', { origin, storageTypes: 'all' }); }
     // the window of the installed game: the size in CSS px at the phone's own pixel ratio (read before any override: the
-    // S22 2.8125). Chrome on Android drops the override with every navigation (2026-12-05: the first run on the S22 played
-    // in the tab's own 784x297), so it is sent again as each document of the tab loads, and goto and reload return only
-    // after it. A rehearsal drops it too, at each navigation, as the phone does - or a rehearsal would never see it gone.
+    // S22 2.8125). What the S22 showed (the probes of the window, 2026-12-05): one override a tab holds through reloads,
+    // gotos and sends again; fullscreen does not change the window; about:blank and a page still loading have Chrome's
+    // default width of a page without <meta viewport> (980), so the window is judged only on a document of ours past its
+    // head. In a run it went off all the same (784x297, the size of a cleared override) - after the walkthrough's font
+    // check had opened a DevTools session of its own and detached it: on the phone no part of a walkthrough opens one
+    // (sessionOf), and after any session of a tab of ours ends the window is read again and sent if it is not ours.
+    // A send at a time (goto, domcontentloaded and load ask at once), and after it a wait of up to 2 s for the window.
     const dpr = (await cdp.send('Runtime.evaluate', { expression: 'devicePixelRatio', returnByValue: true }).catch(() => null))?.result?.value || 0;
     let want = { width: size.width, height: size.height };
-    // sent only while the window is not the one wanted: on the S22 the same override sent again over a window that already
-    // had it took it off (the probe of the window, 2026-12-05: 832x384 after a reload, 784x297 once sent again)
-    // judged only on a document of ours that has its head read (its <meta viewport>): about:blank and a page still loading
-    // have Chrome's default width of a page without one (980 on the S22, 2026-12-05: the watch stopped a run at its first
-    // load, and the override sent again over them took it off)
-    // one at a time (goto, domcontentloaded and load call it at once - two sends in a row, and the second took the
-    // override off on the S22, 2026-12-05), and after a send it waits up to 2 s for the window to be the one wanted
     const read = async () => (await cdp.send('Runtime.evaluate', { expression: SIZED, returnByValue: true }).catch(() => null))?.result?.value;
     const right = (v) => v && v[0] === want.width && v[1] === want.height;
     let fitting = Promise.resolve();
-    const fitOnce = async () => {
+    const fitOnce = async (why = '') => {
       const v = await read();
       if (!v || right(v)) return;
       const n = ++sent;
@@ -431,12 +449,12 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
       let after = await read();
       for (let i = 0; i < 20 && !right(after); i++) { await new Promise((ok) => setTimeout(ok, 100)); after = await read(); }
       // every send in the journal, with the window before and after it: a window that will not take is read, not guessed
-      log(`phone: window: sent #${n} at ${where() || 'the start'}, before ${v.join('x')}, after ${after ? after.join('x') : 'not a document of ours'}`);
+      log(`phone: window: ${why}sent #${n} at ${where() || 'the start'}, before ${v.join('x')}, after ${after ? after.join('x') : 'not a document of ours'}`);
     };
-    const fit = () => (fitting = fitting.then(fitOnce, fitOnce));
+    const fit = (why) => (fitting = fitting.then(() => fitOnce(why), () => fitOnce(why)));
     if (override && local) page.on('framenavigated', (f) => { if (f === page.mainFrame()) cdp.send('Emulation.clearDeviceMetricsOverride').catch(() => {}); });
-    if (override) page.on('domcontentloaded', fit);
-    if (override) page.on('load', fit);
+    if (override) page.on('domcontentloaded', () => fit());
+    if (override) page.on('load', () => fit());
     if (override) for (const k of ['goto', 'reload']) { const was = page[k].bind(page); page[k] = async (...a) => { const r = await was(...a); await fit(); return r; }; }
     page.setViewportSize = async (s) => { want = { width: s.width, height: s.height }; await fit(); };
     page.viewportSize = () => ({ ...want });
@@ -488,12 +506,12 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
     const v = [r[0], ...(r[1] ?? [])];
     hiddenFor = v[0] === 'hidden' ? hiddenFor + 1 : 0;
     if (hiddenFor >= 2) { told = true; onHidden(); return; }
-    // the window not the installed game's: sent again at once; still wrong three reads on - the run stops, saying the size
-    // (rather than layout lines of a window the game never has)
+    // the window not the installed game's three reads in a row: the run stops, saying the size (rather than layout lines of
+    // a window the game never has). Only a check: the window is put right by the loads and the ends of sessions, so a way
+    // it goes off that those miss stops the run instead of being mended unseen
     const w = tab.want();
     if (!r[1]) return;      // not a document of ours with its head read: no window to judge (see fit)
     wrongFor = v[1] === w.width && v[2] === w.height ? 0 : wrongFor + 1;
-    if (wrongFor === 1 && override) tab.fit();
     if (!override) wrongFor = 0;
     if (wrongFor >= 3) { told = true; onSize(`${v[1]}x${v[2]}`, `${w.width}x${w.height}`); }
   }, 2000);
@@ -512,5 +530,8 @@ export async function connectPhone({ url, size, cdpPort = PHONE_CDP_PORT, local 
     const r = gate.gate.report();
     return gateLine(r);
   };
-  return { browser, ctx, line, prepare, close, gate: gate.gate };
+  // the one DevTools session of a tab of ours for every part of a walkthrough that asks for one (DOM, CSS, Network, the
+  // lifecycle): on the phone no part opens a session of its own nor detaches one (see the window above)
+  const sessionOf = async (page) => mine.get(page)?.cdp ?? page.context().newCDPSession(page);
+  return { browser, ctx, line, prepare, close, sessionOf, gate: gate.gate };
 }

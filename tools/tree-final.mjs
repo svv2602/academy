@@ -47,7 +47,7 @@ export async function treeFinal(browser, url, shots, { slow = false, phoneOpen =
     // on the phone the page's requests go through its service worker, which the gate keeps out of Playwright's sight
     // (tools/phone.mjs): a route never sees them, and the refused files would come. The page asks the network itself
     // then - what a context of this machine does for the route on its own
-    if (phone && refuse) { const s = await ctx.newCDPSession(page); await s.send('Network.enable'); await s.send('Network.setBypassServiceWorker', { bypass: true }); }
+    if (phone && refuse) { const s = await phone.sessionOf(page); await s.send('Network.enable'); await s.send('Network.setBypassServiceWorker', { bypass: true }); }
     page.on('pageerror', (e) => problems.push(`${name}: pageerror: ${e.message}`));
     page.on('console', (m) => {
       if (m.type() !== 'error' && m.type() !== 'warning') return;

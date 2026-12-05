@@ -293,6 +293,11 @@ const phoneRun = phoneMode ? await connectPhone({ url, size, where: () => blocks
     errors.push(`phone: ${phoneHidden} - the size of the installed game did not take; not a failure of the game`);
     for (const p of phoneRun?.ctx.pages() ?? []) p.close().catch(() => {});
   } }) : null;
+// A DevTools session of a page for a part of the walkthrough that needs one, and its end. On the phone it is the run's
+// one session of the tab, never detached: a session opened and detached there came right before the window of the
+// installed game went off (2026-12-05, tools/phone.mjs); here a session of its own, as before.
+const sessionOf = (page) => (phoneRun ? phoneRun.sessionOf(page) : page.context().newCDPSession(page));
+const release = (s) => (phoneRun ? Promise.resolve() : s.detach().catch(() => {}));
 const browser = phoneRun ? phoneRun.browser : await chromium.launch(launchOptions);
 const errors = [];
 let nRequests = 0;
@@ -661,7 +666,7 @@ try {
   const devtools = new WeakMap();
   function devtoolsOf(page) {
     if (!devtools.has(page)) {
-      devtools.set(page, page.context().newCDPSession(page).then(async (s) => {
+      devtools.set(page, sessionOf(page).then(async (s) => {
         await s.send('Network.enable');
         // its own network domain on, the session must say "offline" too, as Playwright's says for the context
         if (networkOff && page.context() === ctx) await s.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
@@ -1292,7 +1297,7 @@ try {
     // offline state of the page later on (devtoolsOf above).
     if (font.faces.length) console.log(`font of the game: not asked - E2E_FONT draws everything in ${font.name}`);
     else {
-      const s = await page.context().newCDPSession(page);
+      const s = await sessionOf(page);
       try {
         // the faces of the signs load only when a text asks for them (their unicode-range): asked for here, then waited for
         await g(async () => {
@@ -1317,7 +1322,7 @@ try {
         console.log(`font of the game: "Play" in ${drawn['#play'].join(', ')}; a line with ✕ and → in ${drawn['#fontProbe'].join(', ')}`);
       } finally {
         await g(() => document.getElementById('fontProbe')?.remove()).catch(() => {});
-        await s.detach().catch(() => {});
+        await release(s);
       }
     }
     if (offline) {
@@ -2986,7 +2991,7 @@ try {
       if (has('stand')) {
         const fail = (what) => { throw new Error(`stand: ${what}`); };
         const until = async (pred, arg, what, seconds = 10) => { if (!(await gameUntil(pred, arg, seconds))) fail(`${what} (in ${seconds} s of game time)`); };
-        const cdp = touch ? await page.context().newCDPSession(page) : null;
+        const cdp = touch ? await sessionOf(page) : null;
         let finger = null;
         /** Forward held: W, or a finger landed on the joystick side and pushed up past the ring's 12 px. */
         const hold = async () => {
@@ -5778,7 +5783,7 @@ try {
           // (desktop-tall, 2026-11-29; the same page alone: 6 s). The game's page is frozen meanwhile (Chromium's
           // lifecycle, as a tab put away), so its frames take no CPU either; its clock stands, it goes on after.
           const said = [], refused = [];
-          const freezer = await page.context().newCDPSession(page);
+          const freezer = await sessionOf(page);
           await freezer.send('Page.setWebLifecycleState', { state: 'frozen' });
           let browser2 = null;
           try {
@@ -5837,13 +5842,13 @@ try {
           } finally {
             await browser2?.close().catch(() => {});
             await freezer.send('Page.setWebLifecycleState', { state: 'active' }).catch(() => {});
-            await freezer.detach().catch(() => {});
+            await release(freezer);
           }
           // the offline walkthrough: the page woken from its freeze may be online again (navigator.onLine true, 2026-12-01 -
           // the board's tasks asked for clips of the bank), and context.setOffline(true) once more does not change it:
           // the network is cut for the page by a session of its own, kept to the end
           if (networkOff && (await g(() => navigator.onLine))) {
-            const net = await page.context().newCDPSession(page);
+            const net = await sessionOf(page);
             await net.send('Network.enable');
             await net.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
             if (await g(() => navigator.onLine)) fail('the offline walkthrough: the page of the game is online after its freeze');
