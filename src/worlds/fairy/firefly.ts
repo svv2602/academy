@@ -47,6 +47,14 @@ export const SIGN_RING = 0.2;
 
 const flagOf = (s: Sign) => `firefly_${s}`;
 
+/**
+ * The walkthrough's lever (?debug only): held, the fireflies give nothing. Under ?debug it is held from the start, so
+ * that the blocks that walk her by the tree of the drawing found (the fox's hiding place, the niche's second half) are not
+ * met by the gift and its words; the block «firefly» lets it go (`__game.firefly.release()`) and holds it again. Never
+ * held in the game.
+ */
+export const fireflyHold = { held: typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug') };
+
 /** Where the signs are and where she stands to light each (pure: the test checks them against the trunks, the rocks and the niche). */
 export function fireflyPlaces() {
   const { dir, right } = treeView();
@@ -95,7 +103,9 @@ export interface Firefly {
   readonly spots: readonly Spot[];
   update(dt: number, canMove: boolean): void;
   readonly debug: {
-    state(): { mark: FireflyMark | null; owned: boolean; worn: boolean; calm: number; lit: Record<Sign, number>; shown: Record<Sign, boolean>; ever: Record<Sign, boolean>; tip: number };
+    state(): { mark: FireflyMark | null; owned: boolean; worn: boolean; held: boolean; calm: number; lit: Record<Sign, number>; shown: Record<Sign, boolean>; ever: Record<Sign, boolean>; tip: number };
+    hold(): void;
+    release(): void;
     places(): ReturnType<typeof fireflyPlaces>;
   };
 }
@@ -163,7 +173,7 @@ export function createFirefly(host: FireflyHost, scope: WorldScope): Firefly {
       t += dt;
       // the gift: near the tree found, a calm screen for GIVE_WAIT s
       const h = hp();
-      if (!owned() && h && markOf(ws, DRAWING_MARK)?.v === 'tree' && Math.hypot(h.x - P.tree.x, h.z - P.tree.z) < GIVE_R && calmScreen(g, canMove)) {
+      if (!owned() && !fireflyHold.held && h && markOf(ws, DRAWING_MARK)?.v === 'tree' && Math.hypot(h.x - P.tree.x, h.z - P.tree.z) < GIVE_R && calmScreen(g, canMove)) {
         if ((calm += dt) >= GIVE_WAIT) { calm = 0; give(); }
       } else calm = 0;
       // the fireflies swirl round her as they give it: a few shared sparkles, no mesh of their own
@@ -189,11 +199,13 @@ export function createFirefly(host: FireflyHost, scope: WorldScope): Firefly {
     },
     debug: {
       state: () => ({
-        mark: mark(), owned: owned(), worn: worn(), calm, lit: { ...lit }, tip,
+        mark: mark(), owned: owned(), worn: worn(), held: fireflyHold.held, calm, lit: { ...lit }, tip,
         shown: { bark: meshes.bark.visible, door: meshes.door.visible, crack: meshes.crack.visible },
         ever: { bark: !!ws.flags[flagOf('bark')], door: !!ws.flags[flagOf('door')], crack: !!ws.flags[flagOf('crack')] },
       }),
       places: () => P,
+      hold: () => { fireflyHold.held = true; },
+      release: () => { fireflyHold.held = false; },
     },
   };
 }

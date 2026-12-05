@@ -5021,8 +5021,11 @@ try {
         const fail = (what) => { throw new Error(`the wand of the fireflies: ${what}`); };
         const state = () => g(() => __game.firefly.state());
         const P = await g(() => __game.firefly.places());
-        const before = await g(() => ({ wand: __game.save.gear.wand, owned: __game.save.owned.includes('wand_firefly') }));
-        if (before.owned || (await state()).mark !== null) fail(`before the block the wand is already given: ${JSON.stringify(await state())}`);
+        // under ?debug the gift is held (src/worlds/fairy/firefly.ts fireflyHold): the blocks before it walk her by the tree
+        // of the drawing found, and the gift's words would meet theirs; it is let go here and held again at the end
+        if ((await state()).owned || (await state()).mark !== null) fail(`before the block the wand is already given: ${JSON.stringify(await state())}`);
+        if (!(await state()).held) fail('before the block the gift is not held by the walkthrough\'s lever');
+        const before = await g(() => ({ wand: __game.save.gear.wand }));
         if ((await g(() => __game.save.worlds.fairy.marks?.drawing?.v)) !== 'tree') fail('before the block the tree of the drawing is not found');
         // waits by game time for `pred`, closing the fanfare's achievement scenes on the way
         const through = async (pred, arg, what, seconds) => {
@@ -5035,6 +5038,7 @@ try {
         };
         await gameUntil(() => !__game.busy && !__game.speaking, null, 30);
         await g(([x, z]) => __game.teleport(x, z), [P.stands.bark.x, P.stands.bark.z]);
+        await g(() => __game.firefly.release());
         await through(() => __game.firefly.state().worn, null, 'the fireflies did not give the wand at the tree', 20);
         const given = await g(() => ({ owned: __game.save.owned.includes('wand_firefly'), saved: __game.save.gear.wand, worn: __game.gear.get('wand'), shown: __game.gear.parts.wand_firefly.object.visible, mark: __game.save.worlds.fairy.marks?.firefly?.v }));
         if (!given.owned || given.saved !== 'wand_firefly' || given.worn !== 'wand_firefly' || !given.shown || given.mark !== 'got') fail(`the wand is not given and in her hand: ${JSON.stringify(given)}`);
@@ -5061,7 +5065,7 @@ try {
         if (end.mark !== 'all' || !end.ever.bark || !end.ever.door || !end.ever.crack) fail(`after the three signs: ${JSON.stringify(end)}`);
         console.log(`the wand of the fireflies: given at the tree on a calm screen, in her hand, the cat's words started: ${(await g(() => Object.keys(window.__starts ?? {}).filter((k) => k.startsWith('firefly_')))).join(', ') || 'none'}; the signs bark, door, crack shown by «Посвітити» and faded; the mark «all»`);
         // put back what the block changed: the wand as it was, the gift not hers (the pieces after it play their own saves)
-        await g((w) => { __game.save.owned = __game.save.owned.filter((x) => x !== 'wand_firefly'); __game.save.gear.wand = w; __game.gear.set('wand', w); }, before.wand);
+        await g((w) => { __game.firefly.hold(); __game.save.owned = __game.save.owned.filter((x) => x !== 'wand_firefly'); __game.save.gear.wand = w; __game.gear.set('wand', w); }, before.wand);
       }
       // ---- «А складніше зможеш?» (LEARN-28; src/game/dare.ts, src/ui/dare.ts, src/game/dialogue.ts) ----
       // Addition on level 3 with its fast climb over, the unicorn's game played again and solved cleanly: the unicorn

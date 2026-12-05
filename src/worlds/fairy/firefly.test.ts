@@ -10,7 +10,7 @@ import { createWorldScope } from '../../game/scope';
 import { itemState } from '../../game/shop';
 import { treeTrunks } from './drawing-place';
 import { DRAWING_MARK } from './drawing';
-import { FIREFLY_MARK, GIVE_R, GIVE_WAIT, LIT_S, SHINE_R, SIGNS, createFirefly, fireflyPlaces } from './firefly';
+import { FIREFLY_MARK, GIVE_R, GIVE_WAIT, LIT_S, SHINE_R, SIGNS, createFirefly, fireflyHold, fireflyPlaces } from './firefly';
 import { gladeRocks } from './hiding';
 import { nichePlaces } from './niche';
 
@@ -80,6 +80,18 @@ describe('the wand and its signs', () => {
     t.run(3);
     expect(t.save.owned.filter((x) => x === 'wand_firefly')).toHaveLength(1);
     expect(t.lines).toHaveLength(2);
+  });
+
+  it('held by the walkthrough\'s lever (?debug only), nothing is given until it is let go', () => {
+    expect(fireflyHold.held, 'not held in a test, as in the game').toBe(false);
+    const t = world();
+    t.f.debug.hold();
+    t.go(t.P.stands.bark);
+    t.run(GIVE_WAIT + 1);
+    expect(t.f.debug.state()).toMatchObject({ owned: false, held: true });
+    t.f.debug.release();
+    t.run(GIVE_WAIT + 0.1);
+    expect(t.f.debug.state()).toMatchObject({ owned: true, held: false });
   });
 
   it('not before the tree is found', () => {
