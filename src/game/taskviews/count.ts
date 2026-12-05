@@ -11,6 +11,12 @@ import { markStep, things } from './cpa';
 import { CPA_PEEK_MS } from '../../core/tuning';
 import { t } from '../../ui/strings';
 
+/**
+ * The scatter of the step of the picture: px across and down for the thing at `i`. The same for the same task - from
+ * the place of each thing, no random number. Its stage keeps the moves inside (./cpa.css `.t-stage.cpa-scatter`).
+ */
+export const scatterAt = (i: number): [number, number] => [((i * 37) % 11 - 5) * 3, ((i * 53) % 9 - 4) * 5];
+
 export function countView(spec: CountSpec, c: PanelCtx) {
   const st = count.start(spec), { n } = spec.body, framed = spec.level >= FRAMES_FROM || c.framed === true;
   // the step of the world (src/game/tasks/cpa.ts): 2 - the things scattered, not in rows; 3 - shown for a moment
@@ -22,8 +28,7 @@ export function countView(spec: CountSpec, c: PanelCtx) {
   if (framed) tenFrames(box?.box ?? c.stage, list);   // c.framed: the abacus (src/game/helpers.ts)
   if (step === 2 && !framed) {
     c.stage.classList.add('cpa-scatter');
-    // the same scatter for the same task: from the place of each thing, no random number
-    list.forEach((b, i) => { b.style.setProperty('--dx', `${((i * 37) % 11 - 5) * 3}px`); b.style.setProperty('--dy', `${((i * 53) % 9 - 4) * 5}px`); });
+    list.forEach((b, i) => { const [dx, dy] = scatterAt(i); b.style.setProperty('--dx', `${dx}px`); b.style.setProperty('--dy', `${dy}px`); });
   }
   let peek: ReturnType<typeof setTimeout> | undefined, opened = false;
   const hide = () => { if (!opened && c.alive) box?.box.classList.add('hid'); };

@@ -4,6 +4,8 @@
  * world, one lower for a weak skill, the lever of the walkthrough; and the show of "sub" at each step - the picture
  * never gives the answer away before it is given, the hints show the things at every step.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mulberry32 } from '../../core/util';
 import type { Spoken } from '../../core/audio';
@@ -13,6 +15,8 @@ import { strings } from '../tasks/strings-cpa';
 import { cpaFor, cpaHold, cpaOf, setCpaWorld, worldCpa } from '../tasks/cpa';
 import { runTask, type TaskHooks } from './panel';
 import { sub } from '../tasks/sub';
+import { TOP } from '../tasks/count';
+import { scatterAt } from './count';
 
 addStrings(strings, false);
 const MARKUP = '<div id="task" class="hidden"><button id="taskClose"></button>'
@@ -221,5 +225,27 @@ describe('the other number tasks by the step', () => {
         expect(opts().querySelectorAll('.opt.no').length + stage().querySelectorAll('.no').length, `${type} ${step}`).toBe(0);
       }
     }
+  });
+});
+
+/**
+ * The scatter of the step of the picture (count) moves its things past their margins: its stage keeps the moves inside
+ * its own box, so the buttons on the panel's edge ("close", the help), which stop at the stage's top, never lie over a
+ * thing. The walkthrough sees a move over the stage's top only when the rows fill the stage - ten things on the runner,
+ * not on a Mac, whose emoji are narrower - so the room is held here by the numbers themselves (2026-12-05).
+ */
+describe('the scatter stays inside its stage', () => {
+  it('the padding of a scatter\'s stage covers the moves past the things\' margins and the number counted on a thing', () => {
+    const css = readFileSync(join(__dirname, 'cpa.css'), 'utf8'), main = readFileSync(join(__dirname, '../../style.css'), 'utf8');
+    const margin = /\.cpa-scatter \.it \{[^}]*margin: (\d+)px (\d+)px;/.exec(css), pad = /\.t-stage\.cpa-scatter \{ padding: (\d+)px (\d+)px (\d+)px; \}/.exec(css);
+    const badge = /\.it i, \.group em \{[^}]*right: -(\d+)px; top: -(\d+)px;/.exec(main);
+    expect([margin, pad, badge].every(Boolean)).toBe(true);
+    const [my, mx] = [Number(margin![1]), Number(margin![2])], [top, side, bottom] = [Number(pad![1]), Number(pad![2]), Number(pad![3])];
+    const [bx, by] = [Number(badge![1]), Number(badge![2])];
+    const moves = Array.from({ length: TOP }, (_, i) => scatterAt(i));
+    const up = Math.max(...moves.map(([, dy]) => -dy)), down = Math.max(...moves.map(([, dy]) => dy)), across = Math.max(...moves.map(([dx]) => Math.abs(dx)));
+    expect(top, `up ${up} px past a margin of ${my}, the counted number ${by} px over the thing`).toBeGreaterThanOrEqual(up - my + by);
+    expect(bottom, `down ${down} px past a margin of ${my}`).toBeGreaterThanOrEqual(down - my);
+    expect(side, `across ${across} px past a margin of ${mx}, the counted number ${bx} px out at the side`).toBeGreaterThanOrEqual(across - mx + bx);
   });
 });
