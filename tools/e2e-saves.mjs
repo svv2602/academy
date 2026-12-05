@@ -199,12 +199,10 @@ export const GROUPS = {
   },
   // the helpers of a task, the differences and the puzzle: a piece of their own from the shop's save (2026-11-21: with
   // them the shop's piece on desktop was killed at its 1350 s - the puzzle alone took 560 s there). Each of them sets up
-  // what it needs itself (its stars, its day, its lever): none needs the shop's blocks. And the worst task of each kind
-  // (tools/worst-tasks.json, 2026-12-05): 102 tasks opened by their seeds and measured, ~35 s on a Mac - the shortest of
-  // the pieces of tasks; it puts the step and the language back.
+  // what it needs itself (its stars, its day, its lever): none needs the shop's blocks.
   tasks2: {
     save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
-    friends: [], blocks: ['helpers', 'diff', 'puzzle', 'worst'], ach: [...ACH_BASE, 'first_artifact'],
+    friends: [], blocks: ['helpers', 'diff', 'puzzle'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // the steps of the number tasks, the English tasks and the trades of the characters: the second half of tasks2, from
   // the same save (2026-12-05: tasks2 came to 1535 s of its 1800 on desktop, 85 %, and 1470 on desktop-tall - the English
@@ -213,6 +211,15 @@ export const GROUPS = {
   tasks3: {
     save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
     friends: [], blocks: ['cpa', 'en-tasks', 'trade', 'trade-rare'], ach: [...ACH_BASE, 'first_artifact'],
+  },
+  // the worst task of each kind (tools/worst-tasks.json, src/game/tasks/worst.test.ts), opened by its seed and measured:
+  // a random task decided whether a gate was green (2026-12-05: the ninth thing of a count under "close" on 832x384 in one
+  // run, not in the next). 102 tasks, ~35 s on a Mac and 166-455 s on the runner, whose frames are slow: in tasks2 it took
+  // that piece to 1242 s of its 1800 on desktop, so it is a piece of its own. tasks3's save; the block puts the step and
+  // the language back. Not upright: the customer took the tasks out of the phone held upright («Один кусок», 2026-12-05).
+  worst: {
+    save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
+    friends: [], blocks: ['worst'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // Pip (Season 2, step 2, part G): the first world finished, Pip not met yet, English on - the shop's save. The block
   // goes to the hub (his meeting), back to the fairies (his request, note 2), to the forest (his place by the arch),
@@ -252,7 +259,7 @@ export const GROUPS = {
 };
 
 /** The groups that together play the whole world: CI plays each of them in each size but the phone held upright. */
-export const PIECES = ['world1', 'world2', 'finale', 'shop', 'tasks2', 'tasks3', 'collect', 'pip', 'pip2', 'logic', 'fairy-ep'];
+export const PIECES = ['world1', 'world2', 'finale', 'shop', 'tasks2', 'tasks3', 'collect', 'pip', 'pip2', 'logic', 'fairy-ep', 'worst'];
 /** The size of a tab of the browser held upright, and the one piece it plays (GROUPS.portrait). */
 export const UPRIGHT = 'mobile-portrait';
 export const UPRIGHT_PIECES = ['portrait'];

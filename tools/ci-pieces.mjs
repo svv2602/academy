@@ -222,7 +222,8 @@ export function verdict({ plan = '', build = '', walk = '', worlds = '' } = {}, 
 // Since 2026-12-05 the episodes of the fairies are a piece of their own (logic, fairy-ep): 40 walkthroughs (40 + 10 = 50),
 // the ten shortest wait and still end before the longest job. The same day tasks2 became two (tasks2, tasks3): 44
 // walkthroughs (44 + 10 = 54), the fourteen shortest wait; and a phone held upright came to one piece of its own (the
-// customer: «Один кусок»): 34 walkthroughs (34 + 10 = 44), the four shortest wait.
+// customer: «Один кусок»): 34 walkthroughs (34 + 10 = 44), the four shortest wait. The same day the worst task of each
+// kind became a piece (worst) in the three sizes lying: 37 walkthroughs (37 + 10 = 47), the seven shortest wait.
 /** How many jobs the account runs at once (seen 2026-12-01); the walkthroughs and the jobs of the probe world fit them. */
 export const RUNNERS = 40;
 /** Where the minutes below come from. */
@@ -246,10 +247,12 @@ export const WALK_MINUTES = {
   // of tasks2 in ci.yml (CI 47391788626-47473237118: 541-1535 s) shared by the times of its blocks, its start (15-56 s)
   // to each, the setup's 3 minutes besides
   'desktop-tall tasks3': 15.3, 'desktop tasks3': 14.7, 'mobile tasks3': 12.0,
-  // tasks2 with the block worst (2026-12-05): the longer of its two jobs of that day (CI 47506370367, 47511470120: mobile
-  // 503 and 497 s, desktop 476 and 797, desktop-tall 473 and 596) and the block, ~35 s on a Mac - 2.1 minutes on the
-  // runner, which plays the block cpa 3.5 times as long (106 s against 30), 2.5 on a computer's size
-  'desktop-tall tasks2': 12.4, 'desktop tasks2': 15.8, 'mobile tasks2': 10.5,
+  // tasks2 (2026-12-05): its trial x3 with the block worst on the runner (try 47520243200, 47520246663, 47520250812: the
+  // jobs 542-750, 948-1270 and 924-943 s), the block's longest time taken off (247, 455, 338 s)
+  'desktop-tall tasks2': 10.1, 'desktop tasks2': 13.6, 'mobile tasks2': 8.4,
+  // the piece worst (2026-12-05): the same trial - the block 166-247 s on mobile, 346-455 on desktop, 336-338 on
+  // desktop-tall, the start of the piece (before the blocks: 31-58 s) and the setup's 3 minutes besides
+  'desktop worst': 11.6, 'desktop-tall worst': 9.3, 'mobile worst': 7.7,
   // a phone held upright plays one piece (2026-12-05, «Один кусок»): the start screen, the introduction and the parents'
   // section - its trial x3 on the runner (try 47504813348): the walkthrough 130-152 s of 1800, the jobs 151-174 s
   'mobile-portrait portrait': 2.7,
