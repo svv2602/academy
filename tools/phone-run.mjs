@@ -7,7 +7,7 @@
 // "phone requests: …" of a failed request, and the first errors. It stops at once - the parts after not played - on what
 // is not the game's: a red line of the gate, our tab gone hidden, a window not the installed game's, the screen off or
 // locked.
-//   node tools/phone-run.mjs [--parts fairy-ep,episodes,sweet-episodes] [--port 5330] [--local <cdpPort>]
+//   node tools/phone-run.mjs [--parts fairy-ep,episodes,sweet-episodes,tree-final] [--port 5330] [--local <cdpPort>]
 // --local: a rehearsal, this machine's Chrome on a debugging port standing for the phone (E2E_PHONE=local:<port>).
 // Exit code: 0 - every part passed; 1 - a part failed; 3 - stopped (see above); 2 - bad arguments or sources not ready.
 import { execFileSync, spawn } from 'node:child_process';
@@ -25,7 +25,8 @@ export const PHONE_PARTS = {
   'sweet-episodes': [process.execPath, ['tools/worlds.mjs', 'dist', '--only', 'sweet-episodes']],
   'tree-final': [process.execPath, ['tools/worlds.mjs', 'dist', '--only', 'tree-final']],
 };
-export const DEFAULT_PARTS = ['fairy-ep', 'episodes', 'sweet-episodes'];
+// the final chapter at the Tree too: the content the customer publishes after the walkthrough on the phone
+export const DEFAULT_PARTS = ['fairy-ep', 'episodes', 'sweet-episodes', 'tree-final'];
 
 /**
  * The commit a build stamped (vite.config.ts: `git rev-parse --short HEAD`, 7 characters or more) found in the text of its
