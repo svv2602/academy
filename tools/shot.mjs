@@ -5014,7 +5014,7 @@ try {
         await g((head) => { __game.save.owned = __game.save.owned.filter((x) => x !== 'key_clip'); __game.save.gear.head = head; __game.gear.set('head', head); }, headBefore);
       }
       // ---- the wand of the fireflies (PLAY-57; src/worlds/fairy/firefly.ts): given at the tree of the drawing found, on a
-      // calm screen; then each of the three hidden signs lit by the action button «Посвітити», glowing and fading by game time ----
+      // calm screen; then each of the three hidden signs lit by the action button «Посвітити», its glow counting down ----
       // Waits are by game time; a card on the way (an achievement's scene) is closed and the wait goes on - on the slow
       // runner such a card stood over the button twice on 2026-12-04 (the figurine, the sky).
       if (has('firefly')) {
@@ -5059,11 +5059,14 @@ try {
             await gameFor(() => false, null, 1).catch(() => {});
             await shot('firefly-bark');
           }
-          await through((k) => !__game.firefly.state().shown[k], s, `the sign "${s}" did not fade`, 12);
+          // its glow counts down by game time (its fading after LIT_S s is held by src/worlds/fairy/firefly.test.ts: waiting
+          // 8 s of game time a sign here would cost minutes on the slow runner, where a second of game time takes ~25 of the clock)
+          const lit = await g((k) => __game.firefly.state().lit[k], s);
+          if (!(lit > 0 && lit < 8)) fail(`the sign "${s}" is not counting down its glow: ${JSON.stringify(await state())}`);
         }
         const end = await state();
         if (end.mark !== 'all' || !end.ever.bark || !end.ever.door || !end.ever.crack) fail(`after the three signs: ${JSON.stringify(end)}`);
-        console.log(`the wand of the fireflies: given at the tree on a calm screen, in her hand, the cat's words started: ${(await g(() => Object.keys(window.__starts ?? {}).filter((k) => k.startsWith('firefly_')))).join(', ') || 'none'}; the signs bark, door, crack shown by «Посвітити» and faded; the mark «all»`);
+        console.log(`the wand of the fireflies: given at the tree on a calm screen, in her hand, the cat's words started: ${(await g(() => Object.keys(window.__starts ?? {}).filter((k) => k.startsWith('firefly_')))).join(', ') || 'none'}; the signs bark, door, crack shown by «Посвітити», their glow counting down; the mark «all»`);
         // put back what the block changed: the wand as it was, the gift not hers (the pieces after it play their own saves)
         await g((w) => { __game.firefly.hold(); __game.save.owned = __game.save.owned.filter((x) => x !== 'wand_firefly'); __game.save.gear.wand = w; __game.gear.set('wand', w); }, before.wand);
       }
