@@ -65,6 +65,26 @@ export function statOf(s: Save, skill: SkillId): SkillStat {
   return s.skills[skill] ?? { level: startLevel(skill), streak: 0, tasks: 0, first: 0, errors: 0 };
 }
 
+/**
+ * «Рахунок у межах: 10 / 20» (the parents' section, Season 3, LEARN-43; the customer 2026-12-06 11:11: «11 - ок»): the numbers
+ * the child's class counts within, as the parent knows them. A new game starts every skill on its first level, and a
+ * skill gets a task or two a world: the numbers of the class are reached slowly. The band lifts the numerical
+ * skills once to the level of those numbers, by their generators: within 10 - level 3 (addition and take away to 10,
+ * counting 7-10, comparing to 10, a row of 1..10); within 20 - level 4 (to 20 without crossing the ten, counting 11-15,
+ * comparing in digits to 20, the neighbours of a number to 20). Level 5 (crossing the ten) the quick climb gives after
+ * one clean solve. A level above the band is not lowered, a level the parent fixed is left as it is: the band fixes
+ * nothing, the rule of levels goes on from there.
+ */
+export const BAND_SKILLS: readonly SkillId[] = ['count', 'add', 'sub', 'compare', 'series'];
+export const BAND_LEVEL: Readonly<Record<10 | 20, number>> = { 10: 3, 20: 4 };
+export function applyBand(s: Save, band: 10 | 20) {
+  for (const skill of BAND_SKILLS) {
+    const k = (s.skills[skill] ??= statOf(s, skill));
+    if (k.level < BAND_LEVEL[band]) { k.level = withinLevels(skill, BAND_LEVEL[band]); k.streak = 0; }
+  }
+  s.band = band;
+}
+
 /** A level brought within the skill's own levels. */
 export function withinLevels(skill: SkillId, level: number) {
   const [min, max] = LEVELS[skill];

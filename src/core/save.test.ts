@@ -1663,6 +1663,18 @@ describe('the deal of the day: `deal`, a field of version 4 without a new versio
   });
 });
 
+describe('the numbers the class counts within: `band`, a field of version 5 without a new version', () => {
+  const load = (fields: Record<string, unknown>) => {
+    storage.setItem(KEY, JSON.stringify({ ...defaultSave(), ...fields }));
+    return loadSave();
+  };
+  it('absent in a fresh save; 10 and 20 read and written as they are, anything else forgotten', () => {
+    expect('band' in defaultSave()).toBe(false);
+    for (const band of [10, 20]) { storeSave(load({ band })); expect(loadSave().band).toBe(band); }
+    for (const bad of [15, '20', null, [10], 0]) expect('band' in load({ band: bad }), JSON.stringify(bad)).toBe(false);
+  });
+});
+
 describe('the things the pets wear: `petGear`, a field of version 4 without a new version', () => {
   const load = (fields: Record<string, unknown>) => {
     storage.setItem(KEY, JSON.stringify({ ...defaultSave(), ...fields }));

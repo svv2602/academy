@@ -282,6 +282,11 @@ export interface Save {
   shares: Record<Subject, Share>;
   /** English is on (version 5, layout §4.4): off - no English task, Pip flies away, no golden stars. On by default. */
   english: boolean;
+  /**
+   * The numbers the child's class counts within, as the parent last chose them (src/game/skills.ts `applyBand`): shown in the
+   * parents' section. Absent until chosen. An optional field, no new version.
+   */
+  band?: 10 | 20;
   vol: { music: number; sfx: number; voice: number };
   // Graphics quality (TECH-04); a save without them gets the defaults.
   tier: Tier;                       // the tier the session runs on now, the next launch starts from it
@@ -715,6 +720,8 @@ function fromStored(s: Stored, d: Save): Save | null {
   // The answers of the skills and their days (src/game/answers.ts): what is not one of theirs is dropped.
   if (s.answers !== undefined) out.answers = answersOf(s.answers);
   // The ring of the last skills and the last replay of each place (LEARN-16): names of skills only, the last of the ring.
+  // The band of the numbers the parent chose (src/game/skills.ts applyBand): 10 or 20, anything else is forgotten.
+  if (s.band !== undefined) { if (s.band === 10 || s.band === 20) out.band = s.band; else delete out.band; }
   if (s.recentSkills !== undefined) {
     out.recentSkills = (Array.isArray(s.recentSkills) ? (s.recentSkills as unknown[]) : [])
       .filter((x): x is string => typeof x === 'string' && SKILL_NAME.test(x)).slice(-RECENT_SKILLS_KEPT);

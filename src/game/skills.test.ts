@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultSave, type Save } from '../core/save';
-import { LATE_SKILLS, LEVELS, SEASON2_SKILLS, SKILLS, START, WIDE, WIDE_MISSES, climbs, isOpen, isWide, levelFor, recordDare, recordTask, shownSkills, startLevel, statOf, withinLevels, type SkillId } from './skills';
+import { BAND_LEVEL, BAND_SKILLS, LATE_SKILLS, LEVELS, applyBand, SEASON2_SKILLS, SKILLS, START, WIDE, WIDE_MISSES, climbs, isOpen, isWide, levelFor, recordDare, recordTask, shownSkills, startLevel, statOf, withinLevels, type SkillId } from './skills';
 import { SKILL } from './taskviews/panel';
 
 /** Feeds a series of finished tasks (number of wrong answers in each, the step of the hint reached) through recordTask. */
@@ -300,6 +300,47 @@ describe('recordTask: the fast climb (LEARN-15, the amendment of 2026-11-27, dec
     play(s, 'add', 0, 0, 0);
     expect([levelFor(s, 'add'), s.skills.add.level]).toEqual([2, 4]);
   });
+});
+
+// the customer 2026-12-06 11:11, «11 - ок»: «Рахунок у межах: 10 / 20» in the parents' section
+describe('applyBand: the numbers the class counts within lift the numerical skills once', () => {
+  it('within 10 - level 3, within 20 - level 4, for counting, addition, take away, comparing and the row', () => {
+    expect(BAND_SKILLS).toEqual(['count', 'add', 'sub', 'compare', 'series']);
+    expect(BAND_LEVEL).toEqual({ 10: 3, 20: 4 });
+    for (const band of [10, 20] as const) {
+      const s = defaultSave();
+      applyBand(s, band);
+      for (const skill of BAND_SKILLS) expect(levelFor(s, skill), `${band} ${skill}`).toBe(BAND_LEVEL[band]);
+      expect(levelFor(s, 'pattern')).toBe(1);                 // the other skills are not touched
+      expect(s.band).toBe(band);
+    }
+  });
+
+  it('a level above the band stays; the run towards the next starts again only where the level was lifted', () => {
+    const s = defaultSave();
+    Object.assign(s.skills.add, { level: 5, streak: 1 });
+    Object.assign(s.skills.sub, { level: 2, streak: 1 });
+    applyBand(s, 20);
+    expect(s.skills.add).toMatchObject({ level: 5, streak: 1 });
+    expect(s.skills.sub).toMatchObject({ level: 4, streak: 0 });
+    applyBand(s, 10);                                          // a band lower than the levels lowers nothing
+    expect(s.skills.sub.level).toBe(4);
+    expect(s.band).toBe(10);
+  });
+
+  it('fixes nothing: a level the parent fixed is still the one played, the rule goes on from the band', () => {
+    const s = defaultSave();
+    s.fixed.add = 2;
+    applyBand(s, 20);
+    expect(levelFor(s, 'add')).toBe(2);
+    expect(s.fixed.add).toBe(2);
+    expect(s.fixed.count).toBe(0);
+    s.fixed.add = 0;
+    expect(levelFor(s, 'add')).toBe(4);
+    recordTask(s, 'add', 0);                                  // the quick climb: one clean solve - level 5
+    expect(levelFor(s, 'add')).toBe(5);
+  });
+
 });
 
 describe('levelFor: the level fixed by the parent for each skill (LEARN-15, R21, R38)', () => {
