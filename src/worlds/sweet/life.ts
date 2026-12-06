@@ -184,7 +184,7 @@ export function buildSweetLife(scene: THREE.Scene, blocked: readonly Collider[] 
  * edges of the ways; one InstancedMesh for the whole land (the meadow's grassTufts, range 'one'). Pale with the land.
  */
 export const GRASS = 5000;
-export const GRASS_LOOK: TuftLook = { base: '#57c49a', tip: '#d4fbe9', height: [0.18, 0.16], width: 0.04, hue: [0.42, 0.06], sat: 0.35, light: [0.8, 0.14], sway: 3.6 };
+export const GRASS_LOOK: TuftLook = { base: '#57c49a', tip: '#d4fbe9', height: [0.18, 0.16], width: 0.04, hue: [0.42, 0.06], sat: 0.45, light: [0.72, 0.14], sway: 3.6 };
 /** m off a way's middle line where the grass grows thickest (its edge), and the thickness there and elsewhere. */
 export const GRASS_EDGE = 3, GRASS_THICK = { edge: 1, field: 0.6 };
 

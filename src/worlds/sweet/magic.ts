@@ -131,7 +131,8 @@ function sweetened(base: THREE.MeshStandardMaterial, name: string, o: Sweeten = 
   m.defines = { ...m.defines, ...(o.sway ? { SWEET_SWAY: '' } : {}), ...(o.glow ? { SWEET_GLOW: '' } : {}), ...(o.flow ? { SWEET_FLOW: '' } : {}), ...(o.tint ? { SWEET_TINT: '' } : {}), ...(o.soft ? { SWEET_SOFT: '' } : {}) };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U, { uTime, uSweetKey: { value: key } });
-    sh.vertexShader = `uniform float uTime;\nuniform float uSweetSway;\nvarying vec2 vSweetAt;\n#ifdef SWEET_FLOW\nattribute vec2 flow;\nvarying vec2 vSweetFlow;\n#endif\n`
+    // (a shader of the material's own may declare the time already: once only, or the program does not compile)
+    sh.vertexShader = `${/uniform float uTime;/.test(sh.vertexShader) ? '' : 'uniform float uTime;\n'}uniform float uSweetSway;\nvarying vec2 vSweetAt;\n#ifdef SWEET_FLOW\nattribute vec2 flow;\nvarying vec2 vSweetFlow;\n#endif\n`
       + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         #if defined(SWEET_SWAY) && defined(USE_INSTANCING)
           // the top of a lollipop tree sways, its foot stays: each tree in its own time
