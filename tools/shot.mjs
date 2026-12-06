@@ -6982,6 +6982,29 @@ try {
               const want = pieces.map((q, i) => ({ item: q.id, cell: i, got: i <= 2 }));
               if (JSON.stringify(half.cells) !== JSON.stringify(want) || half.whole) fail(`the frame with 3 pieces set: ${JSON.stringify(half)}`);
               await shot('picture-half');
+              // the same page under the tallest head a session gives (2026-12-06: the line under the book's buttons in a
+              // whole session, not in this piece): the chest found and many stars, a tab more, both scenes to see again.
+              // Drawn over this save in the page only - the next opening of the book draws it anew from the save.
+              const tallestHead = () => page.evaluate(() => {
+                for (const d of document.querySelectorAll('#colStats > div')) d.textContent = d.textContent.replace(/\d+/, '9999').replace('?', '✔');
+                const tabs = document.getElementById('bookTabs'), last = tabs.lastElementChild;
+                if (tabs.children.length < 7 && last) { const b = last.cloneNode(true); b.classList.remove('sel'); delete b.dataset.tab; tabs.appendChild(b); }
+                const row = document.getElementById('bookStories');
+                for (const ic of ['📜', '💎'].slice(row.children.length)) {
+                  const b = document.createElement('button'); b.className = 'story-again'; b.textContent = `▶ ${ic}`; row.appendChild(b);
+                }
+              });
+              await tallestHead();
+              await shot('picture-half-full');
+              // and in Russian (its title and its stars are longer)
+              const lang = await g(() => localStorage.getItem('amw-lang') ?? 'uk'), setLang = (l) => g((x) => document.querySelector(`#langs button[data-lang="${x}"]`).click(), l);
+              try {
+                await closeBook().catch((e) => fail(`the book cannot be closed: ${why(e)}`));
+                await setLang(lang === 'ru' ? 'uk' : 'ru');
+                await bookPicture();
+                await tallestHead();
+                await shot(`picture-half-full-${lang === 'ru' ? 'uk' : 'ru'}`);
+              } finally { await setLang(lang).catch(() => {}); }
               await closeBook().catch((e) => fail(`the book cannot be closed: ${why(e)}`));
             }
           }
