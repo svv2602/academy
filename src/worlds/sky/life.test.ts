@@ -2,13 +2,17 @@
 /**
  * The life of the Sky Islands (./life.ts, WORLD-30): the grass grows on the islands' tops only, inside the rails, off the
  * ways, the colliders, the tasks and the finds, thicker by the ways - one instanced mesh with no shadow; the fluff and the
- * star-fireflies are one Points round her, AIR.base with no magic up to AIR.full.
+ * star-fireflies are one Points round her, AIR.base with no magic up to AIR.full; the clouds are one instanced mesh whose
+ * low clouds drift in lanes off the islands, under the bridges' decks, the magic lighting them from within.
  */
 import * as THREE from 'three';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FRIENDS } from './index';
 import { ISLANDS, RAIL } from './layout';
-import { AIR, GRASS, GRASS_EDGE, GRASS_MESH, buildSkyAir, buildSkyGrass, groundFree, keepPlaces } from './life';
+import {
+  AIR, CLOUDS, CLOUDS_MESH, CLOUD_GLOW, CLOUD_TOP, GRASS, GRASS_EDGE, GRASS_MESH, ROW_CLEAR, UNDER_DECK,
+  buildSkyAir, buildSkyClouds, buildSkyGrass, groundFree, keepPlaces, placeSkyClouds,
+} from './life';
 import { buildScenery } from './scenery';
 import { colliders, height, islandAt, pathDist, type Collider } from './terrain';
 
@@ -65,5 +69,38 @@ describe('the life of the Sky Islands (WORLD-30)', () => {
     air.follow(new THREE.Vector3(2, 5, -3), { domElement: { height: 400 } } as unknown as THREE.WebGLRenderer, new THREE.PerspectiveCamera(50));
     expect(u.uCenter.value.toArray()).toEqual([2, 5, -3]);
     expect(u.uScale.value).toBeGreaterThan(0);
+  });
+  it('the clouds: one instanced mesh with no shadow; the low ones in lanes off every island and under the decks, drifting with the wind', () => {
+    const all = placeSkyClouds();
+    expect(all).toHaveLength(CLOUDS.low.count + CLOUDS.high.count + CLOUDS.hills.count);
+    const lowestDeck = Math.min(...Object.values(ISLANDS).map((i) => i.top));
+    for (const c of all.filter((x) => x.kind === 'low')) {
+      // the whole of its lane, every x it drifts through, keeps off each island's rock and under every deck
+      for (const i of Object.values(ISLANDS)) expect(Math.abs(c.pos.z - i.z), `a low cloud's lane at z ${c.pos.z.toFixed(1)}`).toBeGreaterThan(ROW_CLEAR);
+      expect(c.pos.y + CLOUD_TOP * c.scale * 0.9).toBeLessThan(lowestDeck - UNDER_DECK + 1e-6);
+      expect(c.pos.y - c.scale).toBeGreaterThan(-22);
+      expect(c.speed).toBeGreaterThan(0);
+    }
+    for (const c of all.filter((x) => x.kind === 'hills')) { expect(Math.hypot(c.pos.x, c.pos.z)).toBeGreaterThan(200); expect(c.speed).toBe(0); }
+    const scene = new THREE.Scene();
+    const clouds = buildSkyClouds(scene);
+    expect(scene.children).toEqual([clouds.mesh]);
+    expect(clouds.mesh.name).toBe(CLOUDS_MESH);
+    expect(clouds.mesh.count).toBe(all.length);
+    expect(clouds.mesh.castShadow).toBe(false);
+    const at = (i: number) => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().fromArray(clouds.mesh.instanceMatrix.array, i * 16));
+    const low = all.findIndex((x) => x.kind === 'low'), hill = all.findIndex((x) => x.kind === 'hills');
+    const [low0, hill0] = [at(low), at(hill)];
+    clouds.update(1);
+    expect(at(low).x).not.toBeCloseTo(low0.x, 3);
+    expect(at(low).z).toBeCloseTo(low0.z, 5);
+    expect(at(hill).distanceTo(hill0)).toBeLessThan(1e-6);
+    // it wraps round and stays in its lane
+    clouds.update(2 * CLOUDS.wrap);
+    expect(Math.abs(at(low).x)).toBeLessThanOrEqual(CLOUDS.wrap);
+    const mat = clouds.mesh.material as THREE.MeshStandardMaterial;
+    clouds.glow(0); expect(mat.emissiveIntensity).toBeCloseTo(CLOUD_GLOW.base);
+    clouds.glow(1); expect(mat.emissiveIntensity).toBeCloseTo(CLOUD_GLOW.full);
+    clouds.glow(3); expect(mat.emissiveIntensity).toBeCloseTo(CLOUD_GLOW.full);
   });
 });

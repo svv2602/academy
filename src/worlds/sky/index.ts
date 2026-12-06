@@ -26,7 +26,7 @@ import { WINDS_STEP, createWinds, flightSeconds } from './ship';
 import { createSkyCreatures } from './creatures';
 import { SKY_DOME_NAME, SKY_STEPS, createSkyMagic } from './magic';
 import { skyDome, type SkyLook } from '../../game/meadow/meadow';
-import { buildSkyAir, buildSkyGrass } from './life';
+import { buildSkyAir, buildSkyClouds, buildSkyGrass } from './life';
 import { loadSkyProps, type SkyProps } from './props';
 import { CHEST_FLAG, SECRET_HOW, SKY_SECRETS, createSkySecrets } from './secrets';
 import { createSkyPotion, pathFoot } from './potion';
@@ -311,6 +311,8 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   // the life of the islands (WORLD-30, ./life.ts): grass on their tops, the fluff and the star-fireflies round her
   buildSkyGrass(scene);
   const air = buildSkyAir(scene);
+  // the clouds drifting with the wind between the islands and over them, the cloud mountains far away (K2)
+  const clouds = buildSkyClouds(scene);
   // the islands come alive with the rays (WORLD-09, ./magic.ts): it turns the windmills' sails too
   const magic = createSkyMagic(g, scope, { sky, scenery, characters: FRIENDS });
   const stage = createStage(g, () => g.speech.caption(null));
@@ -473,6 +475,8 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
         // the magic: the sky, the light, the clouds' drift, the sails, the glow (WORLD-09)
         magic.update(dt);
         air.grow(magic.value);
+        clouds.update(dt);
+        clouds.glow(magic.value);
       },
       // Pip's command she walks to leads over everything else while it runs (its sparkles only at its last rung)
       goal: pip.goal(() => {

@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { instancedPack, type Placement } from '../../core/instancing';
 import { fbm, mulberry32, vnoise } from '../../core/util';
-import { TUFT, motes, tuftParts, type MotesLook, type TuftLook } from '../../game/meadow/meadow';
+import { TUFT, cloudGeometry, motes, tuftParts, type MotesLook, type TuftLook } from '../../game/meadow/meadow';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { TASK_SPOTS, TASK_SPOT_CLEAR } from './creatures';
 import { PIP_PLACE, SIGN_POST } from './en-places';
-import { EASEL, ISLANDS, MYSTERY_SPOTS, RAIL } from './layout';
+import { APART, EASEL, ISLANDS, MYSTERY_SPOTS, RAIL, SCALE } from './layout';
 import { TASK_CLEAR } from './scenery';
 import { colliders, height, islandAt, pathDist, type Collider } from './terrain';
 
@@ -107,5 +107,88 @@ export function buildSkyAir(scene: THREE.Scene): SkyAir {
       m.uScale.value = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
     },
     grow: (k) => { points.geometry.setDrawRange(0, AIR.base + Math.round((AIR.full - AIR.base) * THREE.MathUtils.clamp(k, 0, 1))); },
+  };
+}
+
+/**
+ * The clouds of the sky (K2): one InstancedMesh of the meadow's cloud (cloudGeometry), three kinds - low ones drifting
+ * with the wind between the rows of islands, under the bridges' decks and over the sea of clouds; high ones over
+ * everything; and the far cloud mountains round the map, standing still in the haze. The wind blows along +x; a low
+ * cloud keeps to its lane (off every row of islands, where the bridges run along x), so drifting it never passes
+ * through an island's rock. The magic lights them a little from within.
+ */
+export const CLOUDS_MESH = 'sky-clouds';
+/** m: a cloud at scale 1 reaches this far up from its middle (cloudGeometry: about 3 m high, flat at -0.9). */
+export const CLOUD_TOP = 2.4;
+/** m: a low cloud keeps this far from a row of islands (its middle line along x); the rows lie at z = -APART, 0, APART. */
+export const ROW_CLEAR = 28;
+/** m: the top of a low cloud stays this far under the lowest deck (the far islet's top, -1). */
+export const UNDER_DECK = 4;
+export const CLOUDS = {
+  low: { count: 12, y: [-18, -10], size: [1, 1.6], speed: [0.7, 1.3] },
+  high: { count: 10, y: [34, 52], size: [1.6, 3], speed: [0.4, 0.8] },
+  hills: { count: 8, y: [-16, -4], size: [6, 9], radius: [240, 300] },
+  /** ±m along x where a drifting cloud wraps round; the lanes and the high clouds reach this far along z. */
+  wrap: 220, reach: 170, seed: 89,
+} as const;
+/** The light from within: no magic, full magic. */
+export const CLOUD_GLOW = { base: 0.12, full: 0.38, color: '#ffe9cf' } as const;
+
+export interface SkyCloud { pos: THREE.Vector3; scale: number; yaw: number; speed: number; kind: 'low' | 'high' | 'hills' }
+
+const ROWS = () => [-APART * SCALE, 0, APART * SCALE];
+/** Whether a low cloud's lane (z) keeps off every row of islands. */
+export const laneFree = (z: number) => ROWS().every((r) => Math.abs(z - r) > ROW_CLEAR);
+
+/** Where the clouds are at the start (seeded): the low ones in free lanes, the high ones anywhere, the hills on a far ring. */
+export function placeSkyClouds(): SkyCloud[] {
+  const rnd = mulberry32(CLOUDS.seed), o = CLOUDS;
+  const span = (r: readonly [number, number]) => r[0] + rnd() * (r[1] - r[0]);
+  const all: SkyCloud[] = [];
+  for (let k = 0; k < o.low.count;) {
+    const z = (rnd() * 2 - 1) * o.reach;
+    if (!laneFree(z)) continue;
+    all.push({ pos: new THREE.Vector3((rnd() * 2 - 1) * o.wrap, span(o.low.y), z), scale: span(o.low.size), yaw: rnd() * 0.6 - 0.3, speed: span(o.low.speed), kind: 'low' });
+    k++;
+  }
+  for (let k = 0; k < o.high.count; k++) {
+    all.push({ pos: new THREE.Vector3((rnd() * 2 - 1) * o.wrap, span(o.high.y), (rnd() * 2 - 1) * o.reach), scale: span(o.high.size), yaw: rnd() * 0.6 - 0.3, speed: span(o.high.speed), kind: 'high' });
+  }
+  for (let k = 0; k < o.hills.count; k++) {
+    const a = (k + rnd() * 0.6) / o.hills.count * Math.PI * 2, r = span(o.hills.radius);
+    all.push({ pos: new THREE.Vector3(Math.cos(a) * r, span(o.hills.y), Math.sin(a) * r), scale: span(o.hills.size), yaw: a + Math.PI / 2, speed: 0, kind: 'hills' });
+  }
+  return all;
+}
+
+export interface SkyClouds {
+  mesh: THREE.InstancedMesh;
+  /** Drift them with the wind. */
+  update(dt: number): void;
+  /** The magic (0..1): their light from within. */
+  glow(k: number): void;
+}
+
+/** The clouds in one call, no shadow, in the haze. */
+export function buildSkyClouds(scene: THREE.Scene): SkyClouds {
+  const all = placeSkyClouds();
+  const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: CLOUD_GLOW.color, emissiveIntensity: CLOUD_GLOW.base, roughness: 1 });
+  mat.name = 'sky-clouds';
+  const mesh = new THREE.InstancedMesh(cloudGeometry(), mat, all.length);
+  mesh.name = CLOUDS_MESH; mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false;
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  const put = () => {
+    all.forEach((c, i) => mesh.setMatrixAt(i, m.compose(c.pos, q.setFromAxisAngle(up, c.yaw), s.set(c.scale, c.scale * 0.9, c.scale))));
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  put();
+  scene.add(mesh);
+  return {
+    mesh,
+    update: (dt) => {
+      for (const c of all) if (c.speed) { c.pos.x += c.speed * dt; if (c.pos.x > CLOUDS.wrap) c.pos.x -= 2 * CLOUDS.wrap; }
+      put();
+    },
+    glow: (k) => { mat.emissiveIntensity = CLOUD_GLOW.base + (CLOUD_GLOW.full - CLOUD_GLOW.base) * THREE.MathUtils.clamp(k, 0, 1); },
   };
 }
