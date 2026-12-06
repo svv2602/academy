@@ -214,7 +214,9 @@ describe('tools/e2e.mjs and the local plan', () => {
   it('plays the parts one after another unless --parallel asks for more, and then by the lanes, each part with ports and a log of its own', () => {
     expect(src).toContain("worlds: null, changed: false, parallel: 1, base: '' };");
     expect(src).toContain('    const lanes = lanesOf(parts);\n');
-    expect(src).toContain('    await Promise.all(Array.from({ length: Math.min(opts.parallel, lanes.length) }, runner));\n');
+    // as many lanes at a time as --parallel asks and the memory available holds (tools/game-wait.mjs lanesFor)
+    expect(src).toContain('    atOnce = lanesFor(opts.parallel, available);\n');
+    expect(src).toContain('    await Promise.all(Array.from({ length: Math.min(atOnce, lanes.length) }, runner));\n');
     expect(src).toContain("E2E_PORT: String(firstPort + 10 * (1 + PARTS.indexOf(part)))");
     expect(src).toContain("const log = aside ? join(resultsDir, `worlds-${part}.log`) : '';");
     // every child is stopped when the run ends, not only the last one started
