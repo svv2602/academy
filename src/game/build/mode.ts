@@ -97,7 +97,9 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     return b;
   };
   const pick = new Map<string, HTMLButtonElement>();
-  for (const k of [...o.kinds(), 'erase']) { const b = button(k === 'erase' ? '🧽' : ICON[k] ?? k.slice(0, 2), () => { chosen = k; }, 'piece'); b.dataset.kind = k; pick.set(k, b); bar.append(b); }
+  const kinds = [...o.kinds(), 'erase'];
+  bar.style.setProperty('--n', String(kinds.length));       // the buttons share the bar's width (src/style.css)
+  for (const k of kinds) { const b = button(k === 'erase' ? '🧽' : ICON[k] ?? k.slice(0, 2), () => { chosen = k; }, 'piece'); b.dataset.kind = k; pick.set(k, b); bar.append(b); }
   side.append(button('✅', () => done(), 'end'), button('↩️', () => { quarter = (quarter + 1) % 4; frame(); }), button('↪️', () => { quarter = (quarter + 3) % 4; frame(); }));
   const mark = () => { for (const [k, b] of pick) b.classList.toggle('sel', k === chosen); };
   mark();

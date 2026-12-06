@@ -735,6 +735,9 @@ body:not(.touch) #supplies { right: max(22px, env(safe-area-inset-right)); botto
   max-height: calc(100vh - 12px); gap: 6px; z-index: 20; }
 #buildBar button, #buildSide button { min-width: 52px; height: 52px; border-radius: 16px; font: 800 26px var(--font); color: #fff;
   background: linear-gradient(#8a6bc0, #5b3d8a); box-shadow: 0 4px 0 #3e2766; border: 3px solid transparent; }
+/* the whole bar in the window without a scroll (a hidden 🧽 at the end is never found): the buttons share its width by
+   their number (--n, set by the building), 52 px where there is room, never under 44 (the tab of 757 px: 50) */
+#buildBar button { width: clamp(44px, calc((100vw - 80px - (var(--n, 12) - 1) * 6px) / var(--n, 12)), 52px); min-width: 44px; flex: none; padding: 0; }
 #buildBar button.sel { border-color: #ffd95e; }
 #buildSide button.end { background: linear-gradient(#b9f08b, #6fc24b); box-shadow: 0 4px 0 #3f8a2a; }
 /* The testing plot of «Моя галявина» (?debug&build-plot only, src/game/build/debug-plot.ts): 🔨 by the plot, 🌞 the next day,

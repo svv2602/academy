@@ -8986,6 +8986,9 @@ try {
             return { t: b.textContent, w: Math.round(r.width), h: Math.round(r.height), inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, mine: !!top && (top === b || b.contains(top)) };
           }).filter((x) => x.w < 52 || x.h < 52 || !x.inside || !x.mine));
           if (bad.length) fail(`buttons of the building: ${JSON.stringify(bad)}`);
+          // the bar whole without a scroll: a button past its end is cut, never found
+          const barScroll = await g(() => { const b = document.getElementById('buildBar'); return [b.scrollWidth, b.clientWidth]; });
+          if (barScroll[0] > barScroll[1] + 1) fail(`the bar of pieces scrolls: ${barScroll[0]} px in ${barScroll[1]}`);
           const cells = await g(() => __game.build.cells());
           const px = cells.map((c) => c.px), cellLine = `cells ${Math.round(Math.min(...px))}-${Math.round(Math.max(...px))} px`;
           if (cells.length !== 64) fail(`${cells.length} of the 64 cells on the screen`);
