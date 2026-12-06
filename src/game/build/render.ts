@@ -1,11 +1,11 @@
 /**
  * The building drawn (PLAY-64): one `InstancedMesh` a shape for the whole plot (./pieces.ts) - the colour of a kind is its
- * copy's tint - one for each glowing part, one for the roofs, six for what grows in the beds. 9 shapes + 2 glows + the roof
- * + 6 plants = 18 meshes; the
- * walls, windows, doors, the lantern and the roof cast shadows (the floor, the path, the bed and the fence do not), so a
- * plot costs at most 24 draw calls with shadows on and beds of every plant at every step (docs/perf.md: in a world the
- * calls are what is short, not the
- * triangles), whatever is built on it.
+ * copy's tint - one for each glowing part, one for the roofs, six for what grows in the beds. 11 shapes (the bench and
+ * the guest's house of the rewards among them, PLAY-65) + 2 glows + the roof + 6 plants = 20 meshes; the walls, windows,
+ * doors, the lantern and the roof cast shadows (the floor, the path, the bed, the fence, the bench and the guest's house do
+ * not), so a plot costs at most 19 draw calls with shadows on, 26 with beds of every plant at every step (the lead's word
+ * of 2026-12-06, raised from 24 for the two rewards: the glade's frame on q0 has 50 calls of the S22's 80; docs/perf.md:
+ * in a world the calls are what is short, not the triangles), whatever is built on it.
  *
  * The group is the world's: the place (WORLD-29) makes it as it builds itself (`buildView`), so it leaves and comes back
  * with the world; the building mode (./mode.ts) only redraws it - it adds nothing to the scene.

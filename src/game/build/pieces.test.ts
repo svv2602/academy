@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { PALETTE } from '../../core/style';
-import { PLAIN_KINDS, SHAPES, WALL_KINDS, shapeGeometry, shapeOf, tintOf } from './pieces';
+import { PLAIN_KINDS, PLOT_KINDS, REWARD_SHAPES, SHAPES, WALL_KINDS, shapeGeometry, shapeOf, tintOf } from './pieces';
+import { SOLID } from './collide';
+import { ICON } from './mode';
 
 const tris = (g?: THREE.BufferGeometry) => (g ? g.getAttribute('position').count / 3 : 0);
 
@@ -34,5 +36,15 @@ describe('the pieces of the building', () => {
   });
   it('what glows: the glass of the window, the lantern\'s light - nothing else', () => {
     expect(SHAPES.filter((s) => shapeGeometry(s).glow)).toEqual(['window', 'lamp']);
+  });
+  it('the rewards (PLAY-65): a bench and a guest\'s house, shapes of their own, not on the bar of the plain kinds; she cannot walk through them; an icon each', () => {
+    for (const s of REWARD_SHAPES) {
+      expect(SHAPES).toContain(s);
+      expect(shapeOf(s)).toBe(s);
+      expect(shapeOf(`${s}_rose`)).toBe(s);
+      expect([...PLAIN_KINDS, ...PLOT_KINDS]).not.toContain(s);
+      expect(SOLID).toContain(s);
+      expect(ICON[s]).toBeTruthy();
+    }
   });
 });

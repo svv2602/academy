@@ -10,7 +10,7 @@
 import type { Grid } from './grid';
 
 /** The kinds that stand in her way, by the start of their id (a colour after it: `wall_blue`). */
-export const SOLID = ['wall', 'fence', 'lamp', 'bench'];
+export const SOLID = ['wall', 'fence', 'lamp', 'bench', 'pethouse'];
 /** The kinds that let her through whatever stands with them in the column. */
 export const PASS = ['door'];
 /** The radius of a circle of a solid cell and its offset from the cell's middle, m. */

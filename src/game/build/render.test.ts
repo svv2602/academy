@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { emptyGrid, pieces, put } from './grid';
-import { SHAPES } from './pieces';
+import { REWARD_SHAPES, SHAPES } from './pieces';
 import { PLANTS, PLANT_SHAPES } from './plants';
 import { SHADOWED, createBuildView } from './render';
 
@@ -18,24 +18,26 @@ function calls(group: THREE.Group) {
 }
 
 describe('the building drawn', () => {
-  it('a plot full of every kind: one mesh a shape whatever the count; no more than 18 draw calls with the roof', () => {
+  it('a plot full of every kind: one mesh a shape whatever the count; no more than 19 draw calls with the roof', () => {
     const v = createBuildView({ w: 8, d: 8, h: 3 });
     const g = emptyGrid(8, 8, 3);
-    const kinds = ['floor', 'wall', 'wall_rose', 'wall_sky', 'wall_window', 'door', 'fence', 'path', 'flowerbed', 'lamp', 'bed'];
+    const kinds = ['floor', 'wall', 'wall_rose', 'wall_sky', 'wall_window', 'door', 'fence', 'path', 'flowerbed', 'lamp', 'bed', 'bench', 'pethouse'];
     for (let x = 0; x < 8; x++) for (let z = 0; z < 8; z++) for (let f = 0; f < 3; f++) put(g, x, z, kinds[(x + z * 3 + f) % kinds.length]);
     v.update(g);
     const meshes: THREE.Object3D[] = [];
     v.group.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o); });
-    expect(meshes).toHaveLength(SHAPES.length + 2 + 1 + PLANT_SHAPES.length);      // 9 shapes, 2 glows, the roof, 6 of the beds
-    expect(calls(v.group)).toBeLessThanOrEqual(18);
+    expect(meshes).toHaveLength(SHAPES.length + 2 + 1 + PLANT_SHAPES.length);      // 11 shapes, 2 glows, the roof, 6 of the beds
+    expect(calls(v.group)).toBeLessThanOrEqual(19);
     // and every plant at every step growing in beds: six calls more, none a shadow
     v.plants(PLANTS.flatMap((plant, i) => [0, 1, 2].map((stage) => ({ x: i, z: stage, plant, stage: stage as 0 | 1 | 2 }))));
-    expect(calls(v.group)).toBeLessThanOrEqual(24);
+    expect(calls(v.group)).toBeLessThanOrEqual(26);
     expect(v.counts()['plant-sprout']).toBe(4);
     expect(v.counts()['plant-sunflower']).toBe(1);
     const c = v.counts();
     expect(Object.entries(c).filter(([k]) => k !== 'roof' && !k.startsWith('plant-')).reduce((a, [, n]) => a + n, 0)).toBe(pieces(g).length);      // every piece drawn (a bed takes nothing on it)
     expect(SHADOWED).not.toContain('fence');
+    // the rewards (PLAY-65) cast no shadow: two calls, not four
+    for (const s of REWARD_SHAPES) expect(SHADOWED).not.toContain(s);
   });
   it('a hundred copies make no new material or geometry: the plot redrawn keeps its meshes', () => {
     const v = createBuildView({ w: 8, d: 8, h: 3 });

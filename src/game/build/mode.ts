@@ -24,6 +24,7 @@ export const REACH_PX = 60;
 /** The icon of each kind on the bar (a kind not here shows its first letters). */
 export const ICON: Record<string, string> = {
   floor: '🟫', bed: '🌱', wall: '🧱', wall_rose: '🌸', wall_sky: '🩵', wall_window: '🪟', door: '🚪', fence: '🪵', path: '🪨', flowerbed: '🌷', lamp: '🏮',
+  bench: '🪑', pethouse: '🛖',
 };
 
 export interface BuildOptions {

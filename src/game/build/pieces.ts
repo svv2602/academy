@@ -12,8 +12,14 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PALETTE } from '../../core/style';
 
-export type Shape = 'floor' | 'wall' | 'window' | 'door' | 'fence' | 'path' | 'flowerbed' | 'lamp' | 'bed';
-export const SHAPES: readonly Shape[] = ['floor', 'wall', 'window', 'door', 'fence', 'path', 'flowerbed', 'lamp', 'bed'];
+export type Shape = 'floor' | 'wall' | 'window' | 'door' | 'fence' | 'path' | 'flowerbed' | 'lamp' | 'bed' | 'bench' | 'pethouse';
+export const SHAPES: readonly Shape[] = ['floor', 'wall', 'window', 'door', 'fence', 'path', 'flowerbed', 'lamp', 'bed', 'bench', 'pethouse'];
+/**
+ * The pieces given for tasks (PLAY-65, the lead's word of 2026-12-06: «мебель, домики питомцам»): a bench and a little
+ * house for a guest of the glade (the rabbit, the mouse, the tit, the snail - ./guests.ts). Not of the first version:
+ * she gets them as rewards, so they are not on the bar of the plain kinds.
+ */
+export const REWARD_SHAPES = ['bench', 'pethouse'] as const;
 /** The kinds of the first version, the plain ones (no count, always hers - the customer's answer 4 of 2026-12-06). */
 export const PLAIN_KINDS = ['floor', 'wall', 'wall_window', 'door', 'fence', 'path', 'flowerbed', 'lamp', 'bed'] as const;
 /** The walls of the first version in three colours (the customer's plan: three colours of walls): plain, rose, sky. */
@@ -49,6 +55,9 @@ const box = (w: number, h: number, d: number, x: number, y: number, z: number, c
 const gem = (r: number, x: number, y: number, z: number, colour: string) => coloured(new THREE.OctahedronGeometry(r, 0).translate(x, y, z), colour);
 const post = (r: number, h: number, x: number, y: number, z: number, colour: string) => coloured(new THREE.CylinderGeometry(r, r, h, 6).translate(x, y + h / 2, z), colour);
 const merge = (parts: Part[]) => mergeGeometries(parts, false)!;
+/** A board turned round z (a roof's slope), its middle at x, y, z. */
+const slope = (w: number, h: number, d: number, x: number, y: number, z: number, rz: number, colour: string) =>
+  coloured(new THREE.BoxGeometry(w, h, d).rotateZ(rz).translate(x, y, z), colour);
 
 const P = PALETTE;
 /** The parts of a wall block: plaster between beams at its corners and along its top (the cottages of the valley). */
@@ -90,6 +99,23 @@ export function shapeGeometry(shape: Shape): { body: THREE.BufferGeometry; glow?
       // a garden bed: loose earth in a low wooden frame, its furrows; what grows there is the place's (./plants.ts)
       return { body: merge([box(0.96, 0.1, 0.08, 0, 0, -0.44, P.wood), box(0.96, 0.1, 0.08, 0, 0, 0.44, P.wood), box(0.08, 0.1, 0.8, -0.44, 0, 0, P.wood), box(0.08, 0.1, 0.8, 0.44, 0, 0, P.wood),
         box(0.8, 0.06, 0.8, 0, 0, 0, '#6b4a33'), ...[-0.24, 0, 0.24].map((z) => box(0.78, 0.03, 0.1, 0, 0.06, z, '#7d5a3f'))]) };
+    case 'bench':
+      // a garden bench of the valley, facing +z: a seat of two planks on four legs, a back of two planks between posts
+      return { body: merge([box(0.9, 0.05, 0.16, 0, 0.4, 0.06, P.wood), box(0.9, 0.05, 0.16, 0, 0.4, -0.12, P.wood),
+        ...[-0.38, 0.38].flatMap((x) => [box(0.07, 0.4, 0.07, x, 0, 0.1, P.woodDark), box(0.07, 0.84, 0.07, x, 0, -0.18, P.woodDark),
+          box(0.07, 0.04, 0.34, x, 0.6, -0.02, P.woodDark)]),
+        box(0.9, 0.12, 0.04, 0, 0.56, -0.19, P.wood), box(0.9, 0.12, 0.04, 0, 0.72, -0.19, P.wood)]) };
+    case 'pethouse': {
+      // a little house for a guest, door to +z: plank walls on a base, a gable roof of two slopes, a round dark way in
+      // with a step and a heart over it
+      const gable = coloured(new THREE.CylinderGeometry(0.4, 0.4, 0.6, 3).rotateX(-Math.PI / 2).translate(0, 0.66, 0), P.wood);
+      return { body: merge([box(0.8, 0.05, 0.72, 0, 0, 0, P.woodDark), box(0.68, 0.46, 0.6, 0, 0.05, 0, P.wood),
+        ...[-0.32, 0.32].map((x) => box(0.06, 0.46, 0.62, x, 0.05, 0, P.woodDark)), gable,
+        slope(0.5, 0.05, 0.74, -0.18, 0.77, 0, Math.PI / 3, P.rose), slope(0.5, 0.05, 0.74, 0.18, 0.77, 0, -Math.PI / 3, P.rose),
+        box(0.08, 0.05, 0.74, 0, 1.0, 0, P.woodDark),
+        coloured(new THREE.CylinderGeometry(0.12, 0.12, 0.02, 10).rotateX(Math.PI / 2).translate(0, 0.25, 0.305), '#3a2a22'),
+        box(0.3, 0.04, 0.12, 0, 0.05, 0.36, P.woodDark), gem(0.04, 0, 0.45, 0.31, P.rose)]) };
+    }
     case 'lamp':
       return { body: merge([post(0.05, 1.3, 0, 0, 0, P.woodDark), box(0.24, 0.04, 0.24, 0, 1.3, 0, P.woodDark), box(0.28, 0.06, 0.28, 0, 1.56, 0, P.woodDark),
         ...[-0.1, 0.1].flatMap((x) => [-0.1, 0.1].map((z) => box(0.03, 0.24, 0.03, x, 1.32, z, P.woodDark)))]),
