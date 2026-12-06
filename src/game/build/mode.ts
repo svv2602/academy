@@ -14,11 +14,17 @@ import * as THREE from 'three';
 import type { Game } from '../context';
 import { playScene, type Stage } from '../stage';
 import { counts, erase, heightAt, loadBuild, put, storeBuild, type Grid } from './grid';
+import { shapeOf } from './pieces';
 import { roofsOf, tallOf } from './roof';
 import type { BuildView } from './render';
 
 /** The camera of the building: its lens (deg; 0 - the game's own), how steeply it looks down (rad), the room of the bar (px). */
 export const FRAME = { lens: 30, slant: 1.1, bar: 64 };
+/**
+ * How many kinds a page of the gifts holds (PLAY-65): as many as the plain page has (PLOT_KINDS, ./pieces.ts), so the bar
+ * keeps its width - with the eraser and the 🎁 that turns the pages, 13 buttons: 50 px each in the browser's tab of 757 px.
+ */
+export const GIFT_PAGE = 11;
 /** px from a cell's top within which a tap is that cell's. */
 export const REACH_PX = 60;
 /** The icon of each kind on the bar (a kind not here shows its first letters). */
@@ -38,8 +44,17 @@ export interface BuildOptions {
   /** Where the plot's middle stands and how it is turned. */
   readonly origin: { x: number; y: number; z: number };
   readonly yaw: number;
-  /** The kinds she has now (the plain ones always, the rewards of the place). */
+  /** The plain kinds (always hers): the first page of the bar. */
   kinds(): readonly string[];
+  /**
+   * The kinds given to her for tasks (PLAY-65), in the place's order: pages of GIFT_PAGE after the plain one, turned by 🎁
+   * (plain → gifts → gifts 2 → plain); a gift is never hidden - one of which none is left shows dimmed with its 0.
+   */
+  gifts?(): readonly string[];
+  /** Whether a piece of `kind` may be put now (a gift none of which is left: no); by default yes. */
+  canPut?(kind: string): boolean;
+  /** The number on a kind's button: how many more may be put (a gift); null - none (a plain kind). */
+  count?(kind: string): number | null;
   /** Where she stands as the building ends (the place's gate); by default the plot's near edge. */
   readonly exit?: { x: number; z: number };
   /** After each piece put: its kind and how many of it stand now (the cat's words, the rewards). */
@@ -86,6 +101,7 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     g.persist();
     o.view.update(grid);
     if (kind) o.onPlaced?.(kind, counts(grid)[kind] ?? 0);
+    numbers();      // the numbers of the gifts left, after the place counted the piece
   };
 
   // ---- the bar of pieces, the turn, the end ----
@@ -97,13 +113,48 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); on(); mark(); });
     return b;
   };
+  // the pages of the bar: the plain kinds, then the gifts GIFT_PAGE at a time (PLAY-65); the eraser on each, the 🎁 last
+  const gifts = o.gifts?.() ?? [];
+  const pages: string[][] = [[...o.kinds()]];
+  for (let i = 0; i < gifts.length; i += GIFT_PAGE) pages.push(gifts.slice(i, i + GIFT_PAGE));
+  let page = 0;
+  const widest = Math.max(...pages.map((p) => p.length)) + 1 + (pages.length > 1 ? 1 : 0);
+  bar.style.setProperty('--n', String(widest));       // the buttons share the bar's width (src/style.css), the same on every page
   const pick = new Map<string, HTMLButtonElement>();
-  const kinds = [...o.kinds(), 'erase'];
-  bar.style.setProperty('--n', String(kinds.length));       // the buttons share the bar's width (src/style.css)
-  for (const k of kinds) { const b = button(k === 'erase' ? '🧽' : ICON[k] ?? k.slice(0, 2), () => { chosen = k; }, 'piece'); b.dataset.kind = k; pick.set(k, b); bar.append(b); }
+  const piece = (k: string) => {
+    const b = button(k === 'erase' ? '🧽' : ICON[k] ?? ICON[shapeOf(k) === 'window' ? 'wall_window' : shapeOf(k) ?? ''] ?? k.slice(0, 2), () => { chosen = k; }, 'piece');
+    b.dataset.kind = k; pick.set(k, b);
+    return b;
+  };
+  for (const k of [...pages.flat(), 'erase']) piece(k);
+  const turnPage = pages.length > 1 ? button('🎁', () => { page = (page + 1) % pages.length; lay(); }, 'pages') : null;
+  const numbers = () => {
+    for (const [k, b] of pick) {
+      const n = k === 'erase' ? null : o.count?.(k) ?? null;
+      let badge = b.querySelector('.n') as HTMLElement | null;
+      if (n === null) { badge?.remove(); b.classList.remove('none'); continue; }
+      if (!badge) { badge = document.createElement('b'); badge.className = 'n'; b.append(badge); }
+      badge.textContent = String(n);
+      b.classList.toggle('none', n <= 0);
+    }
+  };
+  // a page laid: its kinds, the eraser, the 🎁 that shows which page this is (a number on it on the pages of the gifts)
+  const lay = () => {
+    bar.replaceChildren(...pages[page].map((k) => pick.get(k)!), pick.get('erase')!, ...(turnPage ? [turnPage] : []));
+    bar.dataset.page = String(page);
+    if (turnPage) {
+      turnPage.classList.toggle('sel', page > 0);
+      let badge = turnPage.querySelector('.n') as HTMLElement | null;
+      if (page === 0) badge?.remove();
+      else { if (!badge) { badge = document.createElement('b'); badge.className = 'n'; turnPage.append(badge); } badge.textContent = String(page); }
+    }
+    numbers();
+  };
+  lay();
   side.append(button('✅', () => done(), 'end'), button('↩️', () => { quarter = (quarter + 1) % 4; frame(); }), button('↪️', () => { quarter = (quarter + 3) % 4; frame(); }));
   const mark = () => { for (const [k, b] of pick) b.classList.toggle('sel', k === chosen); };
   mark();
+  const may = (kind: string) => o.canPut?.(kind) ?? true;
 
   // ---- a tap on the plot: the nearest top of a column within REACH_PX ----
   const cells = () => {
@@ -122,14 +173,14 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     for (const c of cells()) { const d = Math.hypot(c.sx - e.clientX, c.sy - e.clientY); if (d < bd) { bd = d; best = c; } }
     if (!best) return;
     if (chosen === 'erase') { const p = erase(grid, best.x, best.z); if (p) { changed(); o.onErased?.(best.x, best.z, p.kind); } }
-    else if (put(grid, best.x, best.z, chosen, quarter)) changed(chosen);
+    else if (may(chosen) && put(grid, best.x, best.z, chosen, quarter)) changed(chosen);
   };
 
   const placed0 = counts(grid);
   let end: BuildEnd | null = null;
   const handle: BuildHandle = {
     grid,
-    put: (x, z, kind, rot = 0) => { const ok = put(grid, x, z, kind, rot); if (ok) changed(kind); return ok; },
+    put: (x, z, kind, rot = 0) => { const ok = may(kind) && put(grid, x, z, kind, rot); if (ok) changed(kind); return ok; },
     erase: (x, z) => { const p = erase(grid, x, z); if (p) { changed(); o.onErased?.(x, z, p.kind); } return !!p; },
     turn: (q) => { quarter = ((q % 4) + 4) % 4; frame(); },
     cells,

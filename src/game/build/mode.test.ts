@@ -76,6 +76,57 @@ describe('the building, a scene of the place', () => {
     b.close();
     await end;
   });
+  it('the gifts (PLAY-65): pages of the bar turned by 🎁, plain → gifts → gifts 2 → plain; a number on each gift, none left - dimmed and not put, never hidden', async () => {
+    const g = host(), view = createBuildView(SIZE), ws: Record<string, unknown> = {};
+    const plain = ['floor', 'wall', 'wall_rose', 'wall_sky', 'wall_window', 'door', 'fence', 'path', 'flowerbed', 'lamp', 'bed'];
+    const gifts = ['wall_lilac', 'wall_window_lilac', 'fence_rose', 'path_lilac', 'wall_leaf', 'fence_moss', 'path_gold', 'floor_gold', 'wall_window_sky', 'fence_sky', 'path_sky',
+      'floor_sky', 'wall_petal', 'wall_window_petal', 'fence_lilac', 'path_rose', 'wall_gold', 'wall_window_gold', 'fence_gold', 'floor_lilac', 'bench', 'pethouse'];
+    const left: Record<string, number> = Object.fromEntries(gifts.map((k) => [k, 1]));
+    const end = openBuild(g as never, {
+      ws, size: SIZE, view, stage: g.stage, origin: { x: 0, y: 0, z: 0 }, yaw: 0, kinds: () => plain, gifts: () => gifts,
+      canPut: (k) => !(k in left) || left[k] > 0, count: (k) => (k in left ? left[k] : null), onPlaced: (k) => { if (k in left) left[k]--; },
+    });
+    await vi.waitFor(() => expect(mode.building).not.toBeNull());
+    const bar = () => [...document.querySelectorAll('#buildBar button')] as HTMLElement[];
+    const shown = () => bar().map((b) => b.dataset.kind ?? 'pages');
+    const turn = () => (document.querySelector('#buildBar .pages') as HTMLElement).dispatchEvent(new Event('pointerdown'));
+    // every page as wide as the widest: 11 kinds, the eraser, the 🎁
+    expect(shown()).toEqual([...plain, 'erase', 'pages']);
+    expect(document.getElementById('buildBar')!.style.getPropertyValue('--n')).toBe('13');
+    expect(bar().some((b) => b.querySelector('.n'))).toBe(false);          // the plain kinds have no number, the 🎁 none on the plain page
+    turn();
+    expect(shown()).toEqual([...gifts.slice(0, 11), 'erase', 'pages']);
+    expect((document.querySelector('#buildBar .pages .n') as HTMLElement).textContent).toBe('1');
+    turn();
+    expect(shown()).toEqual([...gifts.slice(11), 'erase', 'pages']);
+    expect((document.querySelector('#buildBar .pages .n') as HTMLElement).textContent).toBe('2');
+    const bench = document.querySelector('#buildBar [data-kind="bench"]') as HTMLElement;
+    expect(bench.querySelector('.n')!.textContent).toBe('1');
+    expect(bench.textContent).toContain('🪑');
+    // one bench put: none left - its number 0, dimmed, still on its page; a second is not put, by a lever as by a tap
+    const b = mode.building!;
+    expect(b.put(0, 0, 'bench')).toBe(true);
+    expect(bench.querySelector('.n')!.textContent).toBe('0');
+    expect(bench.classList.contains('none')).toBe(true);
+    expect(b.put(1, 0, 'bench')).toBe(false);
+    expect(shown()).toContain('bench');
+    turn();
+    expect(shown()).toEqual([...plain, 'erase', 'pages']);
+    expect(document.querySelector('#buildBar .pages .n')).toBeNull();
+    // a kind of a gift drawn by its shape's icon (a window of a colour as the plain window)
+    expect((document.querySelector('[data-kind="wall_window_lilac"]') as HTMLElement | null)).toBeNull();
+    b.close();
+    await end;
+  });
+  it('no gifts: no 🎁, the plain kinds and the eraser only', async () => {
+    const g = host(), view = createBuildView(SIZE), ws: Record<string, unknown> = {};
+    const end = openBuild(g as never, { ws, size: SIZE, view, stage: g.stage, origin: { x: 0, y: 0, z: 0 }, yaw: 0, kinds: () => ['wall', 'door'], gifts: () => [] });
+    await vi.waitFor(() => expect(mode.building).not.toBeNull());
+    expect(document.querySelector('#buildBar .pages')).toBeNull();
+    expect(document.querySelectorAll('#buildBar button')).toHaveLength(3);
+    mode.building!.close();
+    await end;
+  });
   it('a field of a later version: the building does not open, nothing written over it', async () => {
     const g = host(), later = { v: BUILD_VERSION + 1, cells: 'x' }, ws: Record<string, unknown> = { build: later };
     expect(await openBuild(g as never, { ws, size: SIZE, view: createBuildView(SIZE), stage: g.stage, origin: { x: 0, y: 0, z: 0 }, yaw: 0, kinds: () => ['wall'] })).toBeNull();
