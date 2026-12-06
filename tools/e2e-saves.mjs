@@ -65,7 +65,7 @@ export const BLOCKS = [
   'worst',          // the worst task of each kind (tools/worst-tasks.json): the most things of each band of levels at each step, the longest line in both languages, measured
   'riddles',        // the funny word problems (LEARN-41): a story of each level and a catch closed, asked, read off and worked out again, three mistakes on their rungs, solved
   'riddle-day',     // the problem of the day (PLAY-63): the cat's card in the first world, ✕ to tomorrow, the next day solved, none again, none with the clock back
-  'tens',           // numbers to 100 (LEARN-44) and the answer typed in digits (LEARN-29): the widest strips of each kind and level 6-8 with the panel, three mistakes typed and their rungs, typed by taps; one in Russian
+  'tens',           // numbers to 100 (LEARN-44) and the answer typed in digits (LEARN-29): the widest strips of each kind with the panel; three mistakes and their rungs where the second changes the picture; typed by taps once; one in Russian
   'en-tasks',       // the English tasks (Season 2, D1): closed, asked on the screen, three mistakes on their rungs, solved
   'pip',            // Pip (Season 2, G): met in the hub, his request of the fairies whole, note 2 and its bookmark, by the forest's arch, gone with English off, his model missing
   'signpost',       // the signpost in the forest (LEARN-40): its card, three rungs at a wrong place, solved at the right one with read recorded; closed with the cross
@@ -245,7 +245,7 @@ export const GROUPS = {
   // the language back. Not upright: the customer took the tasks out of the phone held upright («Один кусок», 2026-12-05).
   worst: {
     save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
-    friends: [], blocks: ['worst', 'riddles', 'riddle-day', 'tens'], ach: [...ACH_BASE, 'first_artifact'],
+    friends: [], blocks: ['worst', 'riddles', 'riddle-day'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // Pip (Season 2, step 2, part G): the first world finished, Pip not met yet, English on - the shop's save. The block
   // goes to the hub (his meeting), back to the fairies (his request, note 2), to the forest (his place by the arch),
@@ -263,7 +263,9 @@ export const GROUPS = {
   // book under a whole session's head lay over its buttons, the parents' tables over theirs. pip2's save (the hub open: the
   // cauldron is there). A piece of its own: a picture of the book takes some 13 s on the runner, 24 of them took finale
   // and pip2 to the edge of 60 %; the next screens that grow (the season's) come here too.
-  grown: { save: () => withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))), friends: [], blocks: ['grown'] },
+  // and the numbers to 100 (LEARN-44, the block tens): worst had no room left for it - 1561 of 1800 s on the runner with it
+  // (desktop, 2026-12-06), past the share of a piece; grown had (desktop-tall 303-309 s)
+  grown: { save: () => withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))), friends: [], blocks: ['grown', 'tens'] },
   // «Моя галявина» (PLAY-64, PLAY-68, 2026-12-06): the building and the beds on the plot of the place itself
   // (?debug&world=glade&glade), later its guests. It opens after the first world (the customer's answer 5), so the first
   // world done; a piece of its own: the block build takes some 2.5 min on the runner (try 47641221662: 119-148 s), and

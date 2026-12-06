@@ -5867,20 +5867,21 @@ try {
         console.log(said);
       }
       // ---- numbers to 100 (LEARN-44) and the answer typed in digits (LEARN-29): levels 6-8 drawn as strips of ten and dots
-      // of one, the answer typed on the panel of digits. The widest picture of each kind and level (its seed: found over 400
-      // seeds by the width of its strips and dots), opened by `__game.task`, measured with the panel; where `full`, three
-      // deliberate mistakes typed - rung 1 gives nothing away, rung 2 plays on the strips to its end, rung 3 lights the
-      // answer in the window - then the answer typed by taps (one case) or by the cheat. One case in Russian too. The tasks
-      // are no part of a child's game yet: the ladder reaches them once the walkthrough knows them (TENS_OPEN).
+      // of one, the answer typed on the panel of digits. The widest picture of each kind (its level and seed: found over 400
+      // seeds a level by the width of its strips and dots), opened by `__game.task`, measured with the panel; in the three
+      // where the second rung changes the picture (a ten filled up, a strip broken, the strips of both numbers laid out),
+      // three deliberate mistakes - rung 1 gives nothing away, rung 2 plays out on the strips, rung 3 lights the answer -
+      // then the answer typed by real taps once. One in Russian too. Seven tasks, not every kind on every level: on the
+      // runner the block took 608 s with eighteen (desktop, 2026-12-06), past the share of its piece; the rungs of every kind
+      // and level play in the unit tests (src/game/taskviews/tens.test.ts).
       if (has('tens')) {
         const fail = (what) => { throw new Error(`tens: ${what}`); };
         const cases = [
-          { type: 'add', level: 6, seed: 'add-6-1', full: true }, { type: 'add', level: 7, seed: 'add-7-47' }, { type: 'add', level: 8, seed: 'add-8-11', full: true, ru: true, taps: true },
-          { type: 'sub', level: 6, seed: 'sub-6-12' }, { type: 'sub', level: 7, seed: 'sub-7-33', full: true }, { type: 'sub', level: 8, seed: 'sub-8-7', full: true },
-          { type: 'count', level: 6, seed: 'count-6-7' }, { type: 'count', level: 7, seed: 'count-7-22' }, { type: 'count', level: 8, seed: 'count-8-8', full: true },
-          { type: 'missing', level: 6, seed: 'missing-6-13', full: true }, { type: 'missing', level: 7, seed: 'missing-7-115' }, { type: 'missing', level: 8, seed: 'missing-8-18', full: true },
-          { type: 'signs', level: 6, seed: 'signs-6-19' }, { type: 'signs', level: 7, seed: 'signs-7-211', full: true }, { type: 'signs', level: 8, seed: 'signs-8-58' },
-          { type: 'order', level: 6, seed: 'order-6-0', full: true }, { type: 'neighbors', level: 7, seed: 'neighbors-7-0' }, { type: 'neighbors', level: 8, seed: 'neighbors-8-0', full: true },
+          { type: 'add', level: 8, seed: 'add-8-11', full: true, ru: true, taps: true },   // 87 + 7: a ten filled up
+          { type: 'sub', level: 8, seed: 'sub-8-7', full: true },                          // 96 - 7: a strip broken
+          { type: 'signs', level: 7, seed: 'signs-7-211', full: true },                    // 99 and 99: both laid out
+          { type: 'count', level: 8, seed: 'count-8-8' }, { type: 'missing', level: 7, seed: 'missing-7-115' },
+          { type: 'order', level: 6, seed: 'order-6-0' }, { type: 'neighbors', level: 8, seed: 'neighbors-8-0' },
         ].map((c) => ({ ...c, name: `${c.type}-${c.level}` }));
         const typedKinds = ['add', 'sub', 'count', 'missing', 'neighbors'];
         const open = async (c) => {
@@ -5910,8 +5911,10 @@ try {
         }, text);
         const mistake = async (answer) => {
           if (await g(() => !!document.querySelector('#taskOpts .np'))) { await typeIn(String(Number(answer) === 1 ? 2 : Number(answer) - 1)); return; }
+          // the signs have two wrong ones only: the third mistake taps one of them again
           const done = await g((a) => {
-            const other = [...document.querySelectorAll('#taskOpts .opt, #taskStage .opt')].find((b) => b.textContent !== a && !b.classList.contains('yes') && !b.classList.contains('no'));
+            const others = [...document.querySelectorAll('#taskOpts .opt, #taskStage .opt')].filter((b) => b.textContent !== a && !b.classList.contains('yes'));
+            const other = others.find((b) => !b.classList.contains('no')) ?? others[0];
             if (!other) return false;
             other.dispatchEvent(new PointerEvent('pointerdown')); return true;
           }, answer);
