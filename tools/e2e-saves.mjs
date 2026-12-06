@@ -208,7 +208,7 @@ export const GROUPS = {
       for (const [k, n, level] of [['attention', 2, 1], ['assemble', 2, 1], ['en_words', 3, 3], ['en_phrases', 2, 2], ['en_read', 1, 3], ['read', 2, 3], ['problems', 2, 1]]) s.skills[k] = skill(n, level);
       return { ...s, name: fin.name, dress: fin.dress, hair: fin.hair, ...parentsData(`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`) };
     },
-    friends: [], blocks: ['parents', 'code', 'leave', 'build', 'start-again'], ach: [...ACH_BASE, 'first_artifact'],
+    friends: [], blocks: ['parents', 'code', 'leave', 'start-again'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // the world done, the crystal restored, the 52 stars the whole walkthrough comes to the shop with: the star wand and
   // the hat, then too few for the sparkles. The heroine and her items go here (her look is still a new player's): the
@@ -263,6 +263,11 @@ export const GROUPS = {
   // cauldron is there). A piece of its own: a picture of the book takes some 13 s on the runner, 24 of them took finale
   // and pip2 to the edge of 60 %; the next screens that grow (the season's) come here too.
   grown: { save: () => withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))), friends: [], blocks: ['grown'] },
+  // «Моя галявина» (PLAY-64, PLAY-68, 2026-12-06): the building and the beds on the testing plot in the fairies' valley,
+  // later the place of its own and its guests. It opens after the first world (the customer's answer 5), so the first
+  // world done; a piece of its own: the block build takes some 2.5 min on the runner (try 47641221662: 119-148 s), and
+  // parents-code, where it was tried, is the parents' long lists' (45 % of its limit with it).
+  glade: { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['build'] },
   // the collections (PLAY-25), a piece of their own: in world1 the desktop run went past its 1080 s with them, and the
   // shop's on desktop has no room either (it came to them at 976 s). The unicorn's chain done, as in world2's save: "Play"
   // is a stop point and earns its achievements there; then no friend to play, the finds alone.
@@ -289,7 +294,7 @@ export const GROUPS = {
 };
 
 /** The groups that together play the whole world: CI plays each of them in each size but the phone held upright. */
-export const PIECES = ['world1', 'world2', 'finale', 'parents-code', 'shop', 'tasks2', 'tasks3', 'collect', 'pip', 'pip2', 'logic', 'fairy-ep', 'worst', 'grown'];
+export const PIECES = ['world1', 'world2', 'finale', 'parents-code', 'shop', 'tasks2', 'tasks3', 'collect', 'pip', 'pip2', 'logic', 'fairy-ep', 'worst', 'grown', 'glade'];
 /** The size of a tab of the browser held upright, and the one piece it plays (GROUPS.portrait). */
 export const UPRIGHT = 'mobile-portrait';
 export const UPRIGHT_PIECES = ['portrait'];
@@ -322,7 +327,7 @@ export function parentsData(today) {
  * and 5 only; the pieces (tasks2) play 1, 3, 5 and the twins of level 4 (tools/shot.mjs). The rule for a next world:
  * one block of it in the whole run, the rest in its pieces (docs/14-architecture.md).
  */
-export const PIECES_ONLY = ['worst', 'riddles', 'riddle-day', 'grown', 'hidden-page', 'tuning', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'scroll', 'trail', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'bed-kept', 'drawing', 'fox-cache', 'niche', 'firefly'];
+export const PIECES_ONLY = ['worst', 'riddles', 'riddle-day', 'grown', 'build', 'hidden-page', 'tuning', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'scroll', 'trail', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'bed-kept', 'drawing', 'fox-cache', 'niche', 'firefly'];
 
 /**
  * The save a group starts from, as the text to put into localStorage "amw-save", or '' for none. Without the voice

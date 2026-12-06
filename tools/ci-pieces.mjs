@@ -226,7 +226,8 @@ export function verdict({ plan = '', build = '', walk = '', worlds = '' } = {}, 
 // kind became a piece (worst) in the three sizes lying: 37 walkthroughs (37 + 10 = 47), the seven shortest wait; and
 // finale became two (finale, parents-code), the explorer's key going from shop to tasks2: 40 walkthroughs (40 + 10 = 50),
 // the ten shortest wait - the run's end at the longest job's 19.7 min (the minutes of all the pieces measured anew).
-// Since 2026-12-06 the screens grown full are a piece of their own (grown, PLAY-67): 43 walkthroughs (43 + 10 = 53).
+// Since 2026-12-06 the screens grown full are a piece of their own (grown, PLAY-67): 43 walkthroughs (43 + 10 = 53);
+// the same day «Моя галявина» too (glade, PLAY-64): 46 walkthroughs (46 + 10 = 56).
 /** How many jobs the account runs at once (seen 2026-12-01); the walkthroughs and the jobs of the probe world fit them. */
 export const RUNNERS = 40;
 /** Where the minutes below come from. */
@@ -263,6 +264,10 @@ export const WALK_MINUTES = {
   // mobile 3:47, desktop 3:58 (offline: no talking book, 20 pictures), desktop-tall 6:05 (its trial x2, 47639534535: the
   // walkthrough 303-309 s, the block 265-269 s); the first estimates were 8, 7.5 and 8.5
   'desktop-tall grown': 6.1, 'desktop grown': 4, 'mobile grown': 3.8,
+  // the piece glade (2026-12-06), no job of its own yet: its block build played in parents-code by a trial x2 in desktop-tall
+  // (try 47641221662: 119 and 148 s), the setup and start of a job (~1 min) and the game's first load; mobile has the
+  // smallest cells and the same taps - set by its own trial before the gate
+  'desktop-tall glade': 4.5, 'desktop glade': 4.5, 'mobile glade': 4,
 };
 /**
  * How many times as long as on a fast runner a job takes on the slowest one seen (2026-12-03, CLAUDE.md: up to ×1.65):
