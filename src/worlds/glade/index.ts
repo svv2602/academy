@@ -6,6 +6,7 @@ import { loadFailed } from '../../game/boot';
 import { staticGeo } from '../../core/assets';
 import { createGear } from '../../game/gear';
 import { foundPets } from '../../game/pets';
+import { residents } from './pet-homes';
 import { createCreatures, treeTops } from '../../game/meadow/creatures';
 import { cloudPack, grassTufts, motes, skyDome, type SkyLook } from '../../game/meadow/meadow';
 import { buildWicket } from '../../game/meadow/wicket';
@@ -133,6 +134,9 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   });
   flowerbeds.visit();
   const pets = createGladePets(g, scope, L.pets, heightAt);
+  // a pet of a world come to live here (PLAY-66, ./pets-here.ts): the cat's word once in the game - with the first of them
+  // she finds here (those found and not walking after her, ./pet-homes.ts residents)
+  if (residents(foundPets(g.save), g.pets?.follower ? (g.save.pet ?? null) : null).length) words.say('glade_pet');
   walls = plot.circles;
   // the creatures of no task, the first world's (../../game/meadow/creatures.ts): fairies at the drifts, birds on the
   // crowns round her; no pond here, so no fish - after the look, so the trees are there

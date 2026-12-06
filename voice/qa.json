@@ -10390,5 +10390,13 @@
   "style": "calm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_pet": {
+  "text": "Твій улюбленець тепер живе на галявині.",
+  "heard": "Твій улюбленець тепер живе на галявині.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

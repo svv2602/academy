@@ -9,7 +9,7 @@ import type { GuestId } from '../../game/build/guests';
  */
 export type GladeWord =
   | 'glade_hello_1' | 'glade_hello_2' | 'glade_first_piece' | 'glade_door' | 'glade_roof' | 'glade_first_bed' | 'glade_sprout'
-  | 'glade_ripe' | 'glade_first_crop' | 'glade_fed' | 'glade_tomorrow' | `glade_guest_${GuestId}`;
+  | 'glade_ripe' | 'glade_first_crop' | 'glade_fed' | 'glade_tomorrow' | 'glade_pet' | `glade_guest_${GuestId}`;
 
 export interface GladeWords {
   /** Asks for `key` once in the game: nothing if said before or waiting now. */

@@ -1064,6 +1064,15 @@ describe('recorded clips', () => {
       date: '2026-12-06', word: '«клипы - ок»', why: 'the question of a funny word problem heard back in Latin letters ("Pročitaj zadačku i porahuj."), 0.12',
       text: 'Прочитай задачку і порахуй!',
     },
+    // «Моя галявина» (VOICE-19): the customer heard all fifteen of the place, 2026-12-06 ≈21:07
+    'glade/glade_fed': {
+      date: '2026-12-06', word: '«клипы галявины - ок»', why: 'a short line heard back in Latin letters ("Smáčno, ďakuje tobi."), 0.11',
+      text: 'Смачно! Дякує тобі.',
+    },
+    'glade/glade_first_crop': {
+      date: '2026-12-06', word: '«клипы галявины - ок»', why: 'its first words heard back as "Та йрса юражай", 0.835',
+      text: 'Перший урожай! Хтось уже почув, як смачно пахне.',
+    },
   };
 
   it('every clip was heard back as its text (voice/qa.json has no score below 0.85), but those the customer took by ear', () => {
