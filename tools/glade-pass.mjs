@@ -60,6 +60,8 @@ export async function gladePass(browser, url, shots, { slow = false } = {}) {
     const button = async (p, press) => {
       await g(([x, z]) => { __game.teleport(x, z); }, [p.x, p.z]);
       const shown = await page.waitForFunction(() => !document.querySelector('#btnAct').classList.contains('hidden'), null, { timeout: T(6000), polling: 200 }).then(() => true, () => false); /* clock: helper */
+      // no button where one is wanted: its picture, to see what stood over it
+      if (!shown && press) await page.screenshot({ path: join(shots, `no-button-${name.replace(/\W+/g, '-')}.png`) }).catch(() => {});
       if (shown && press) await page.locator('#btnAct').dispatchEvent('pointerdown');
       return shown;
     };
@@ -67,6 +69,9 @@ export async function gladePass(browser, url, shots, { slow = false } = {}) {
     const start = async (world, glade = true) => {
       await page.goto(`${url}?debug&world=${world}&q=2${glade ? '&glade' : ''}`);
       await page.locator('#play').waitFor({ state: 'visible', timeout: T(240000) }); /* clock: page-load */
+      // the scenes of achievements held: a save of the first world played shows «Перша частинка» and the like on entering
+      // it - on a slow runner after she settled, over the wicket's button (the gate of b6e4004a, 2026-12-06)
+      await g(() => __game.ach.hold());
       await page.click('#play');
     };
     const settled = async (w) => { await inWorld(w); await until(() => !__game.busy && !__game.transitioning, null, `the world "${w}" did not settle`); };
