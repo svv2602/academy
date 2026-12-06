@@ -1,8 +1,13 @@
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import { WARN_LEFT, blockTimes, blocksOf, limitReport, readBlocks, reportToGitHub } from './run-limit.mjs';
+import { WORLDS_SHARE } from './ci-pieces.mjs';
+import { LOCAL_RUN_TIMEOUT_MS, LOCAL_SESSION_SECONDS, WARN_LEFT, blockTimes, blocksOf, limitReport, readBlocks, reportToGitHub } from './run-limit.mjs';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const dir = mkdtempSync(join(tmpdir(), 'run-limit-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -63,5 +68,21 @@ describe('on GitHub Actions', () => {
     reportToGitHub({ warn: true, line: 'x' }, {});
     expect(log).not.toHaveBeenCalled();
     log.mockRestore();
+  });
+});
+
+// 2026-12-06: the whole session of the phone came to 92-94 % of the local limit of the first e2e (1200 s) on the Mac
+describe('the limit of a walkthrough of tools/e2e.mjs without E2E_RUN_TIMEOUT_MS', () => {
+  it('is a piece\'s limit in CI (ci.yml), and the longest whole session seen here is within 80 % of it', () => {
+    const ci = [...readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8').matchAll(/E2E_RUN_TIMEOUT_MS: '(\d+)'/g)].map((m) => Number(m[1]));
+    expect(ci).toEqual([LOCAL_RUN_TIMEOUT_MS]);
+    expect(LOCAL_SESSION_SECONDS * 1000).toBeLessThanOrEqual(LOCAL_RUN_TIMEOUT_MS * WORLDS_SHARE);
+  });
+
+  it('is the one tools/e2e.mjs takes and names in its help', () => {
+    const help = spawnSync(process.execPath, [join(root, 'tools/e2e.mjs'), '--help'], { encoding: 'utf8' });
+    expect(help.status).toBe(0);
+    expect(help.stdout).toContain(`E2E_RUN_TIMEOUT_MS=<ms> hard limit for one walkthrough process (default ${LOCAL_RUN_TIMEOUT_MS}, as a piece's in CI)`);
+    expect(readFileSync(join(root, 'tools/e2e.mjs'), 'utf8')).toContain('Number(process.env.E2E_RUN_TIMEOUT_MS || LOCAL_RUN_TIMEOUT_MS)');
   });
 });

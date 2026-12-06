@@ -11,6 +11,17 @@ import { appendFileSync, readFileSync } from 'node:fs';
 /** Less than this share of the limit left: a warning. */
 export const WARN_LEFT = 0.15;
 
+/**
+ * ms: the limit of one walkthrough of tools/e2e.mjs when E2E_RUN_TIMEOUT_MS is not set - the same as a piece's in CI
+ * (ci.yml), so that a piece has the same limit here and in the gate. Until 2026-12-06 it was 1200000, from the first
+ * e2e (2026-11-13); the whole session of the phone came to 1098-1133 s of it on the Mac from 2026-12-03 on (92-94 %, a
+ * warning every time; the block en-tasks had grown from 69 to 182 s). The longest seen here (LOCAL_SESSION_SECONDS)
+ * is within 80 % of it, the rule of CI (tools/ci-pieces.mjs WORLDS_SHARE).
+ */
+export const LOCAL_RUN_TIMEOUT_MS = 30 * 60000;
+/** s: the longest whole session of the phone seen on a Mac (M5 Pro, its GPU), 2026-12-06, `npm run e2e` before a release. */
+export const LOCAL_SESSION_SECONDS = 1133;
+
 /** The blocks of a file of E2E_BLOCKS_OUT: [{ block, at }] in order, `at` - seconds since the start; a bad line is skipped. */
 export function readBlocks(text) {
   const out = [];

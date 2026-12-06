@@ -26,7 +26,7 @@ import { checkDistSize, sizeSummary } from './dist-size.mjs';
 import { splitRequested } from './models-split.mjs';
 import { ALL_PIECES, GROUPS, PIECES, UPRIGHT, piecesOf } from './e2e-saves.mjs';
 import { blockTexts, changedLocally, lanesOf, localPlan, partsOf } from './local-plan.mjs';
-import { blocksOf, limitReport, reportToGitHub } from './run-limit.mjs';
+import { LOCAL_RUN_TIMEOUT_MS, blocksOf, limitReport, reportToGitHub } from './run-limit.mjs';
 import { PART_TIMEOUT_MS, PARTS } from './worlds.mjs';
 
 const HELP = `Usage: npm run e2e [-- <flags>]      (same as: node tools/e2e.mjs <flags>)
@@ -157,7 +157,7 @@ Environment (this script):
   E2E_PORT=<n>            first port to try for the preview server (default 4183)
   E2E_WORLDS=<0|1>        0: the step "worlds" is skipped - the probe world is played elsewhere (CI: its own job);
                           1 or unset: the step is played with the mobile size, as always
-  E2E_RUN_TIMEOUT_MS=<ms> hard limit for one walkthrough process (default 1200000)`;
+  E2E_RUN_TIMEOUT_MS=<ms> hard limit for one walkthrough process (default ${LOCAL_RUN_TIMEOUT_MS}, as a piece's in CI)`;
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // The sizes themselves (pixels, touch or mouse) are defined in tools/shot.mjs; here only their names and order.
@@ -318,7 +318,7 @@ const bothMain = MAIN_MODES.every((m) => opts.modes.includes(m));
 if (opts.updateModels && !bothMain) usage('--update-models needs both sizes: do not combine it with --mode');
 if (opts.updateModels && !opts.modes.every(wholeWorld)) usage(`--update-models needs the whole world: with --only, every piece (${PIECES.join(', ')})`);
 const firstPort = Number(process.env.E2E_PORT || 4183);
-const runTimeoutMs = Number(process.env.E2E_RUN_TIMEOUT_MS || 1200000);
+const runTimeoutMs = Number(process.env.E2E_RUN_TIMEOUT_MS || LOCAL_RUN_TIMEOUT_MS);
 if (!Number.isInteger(firstPort) || firstPort < 1 || firstPort > 65000) usage(`bad E2E_PORT "${process.env.E2E_PORT}"`);
 if (!(runTimeoutMs > 0)) usage(`bad E2E_RUN_TIMEOUT_MS "${process.env.E2E_RUN_TIMEOUT_MS}"`);
 
