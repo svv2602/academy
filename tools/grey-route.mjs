@@ -23,8 +23,14 @@ export function pathBetween(paths, zones, a, b) {
   return null;
 }
 
-/** The frame budget of a point of a world of the shelf on q2 - worlds 2-5 (the lead's, 2026-11-21 and 2026-11-22): triangles and draw calls. */
-export const BUDGET = { tris: 600000, calls: 112 };
+/**
+ * The frame budget of a point of a world of the shelf on q2 - worlds 2-5: triangles and draw calls. The lead's, 2026-11-21
+ * and 2026-11-22: 600 thousand and 112; raised 2026-12-06 to 650 thousand and 140 for the life of worlds 2-5 (WORLD-30:
+ * grass, flowers, creatures busy with their own, clouds, motes - each one batch, no shadow): the first world holds 59-60
+ * frames a second on the customer's phone at 370-450 calls and about a million triangles (docs/perf.md), so a third of it
+ * stays far below; every world is measured on that phone after its additions.
+ */
+export const BUDGET = { tris: 650000, calls: 140 };
 /** The points of `views` and `tour` over BUDGET: their names and numbers. */
 export function overBudget(views, tour, budget = BUDGET) {
   return [...views.map((v) => ({ at: `${v.from} -> ${v.to}`, calls: v.calls, tris: v.tris })), ...tour.map((t) => ({ at: `tour ${t.point}`, calls: t.calls, tris: t.tris }))]

@@ -23,9 +23,9 @@ describe('tools/forest-grey.mjs: the walkthrough and the measurements of the gre
   });
 
   it('a point over the frame budget of q2 is named, by its triangles or its draw calls (WORLD-09: measured with the magic at 1)', () => {
-    expect(BUDGET).toEqual({ tris: 600000, calls: 112 });
-    const views = [{ from: 'a', to: 'b', calls: 112, tris: 600000 }, { from: 'b', to: 'c', calls: 113, tris: 1000 }];
-    const tour = [{ point: 1, calls: 50, tris: 600001 }, { point: 2, calls: 10, tris: 10 }];
+    expect(BUDGET).toEqual({ tris: 650000, calls: 140 });
+    const views = [{ from: 'a', to: 'b', calls: 140, tris: 650000 }, { from: 'b', to: 'c', calls: 141, tris: 1000 }];
+    const tour = [{ point: 1, calls: 50, tris: 650001 }, { point: 2, calls: 10, tris: 10 }];
     expect(overBudget(views, tour).map((p) => p.at)).toEqual(['b -> c', 'tour 1']);
     expect(overBudget(views.slice(0, 1), tour.slice(1))).toEqual([]);
   });
