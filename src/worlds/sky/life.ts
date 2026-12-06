@@ -8,6 +8,7 @@ import { PIP_PLACE, SIGN_POST } from './en-places';
 import { APART, EASEL, ISLANDS, MYSTERY_SPOTS, RAIL, SCALE } from './layout';
 import { TASK_CLEAR } from './scenery';
 import { colliders, height, islandAt, pathDist, type Collider } from './terrain';
+import { mat } from '../../core/style';
 
 /**
  * The life of the Sky Islands (WORLD-30, season 3): what the first world has and the sky did not - grass on the islands'
@@ -42,13 +43,13 @@ export function groundFree(x: number, z: number, blocked: readonly Collider[] = 
 }
 
 /** K3: light tufts on the islands' tops, swaying more than the fairies' (it is windy up there); thicker by the ways. */
-export const GRASS = 2500;
+export const GRASS = 5000;
 /**
- * The tufts' look: low and pale, near the ground's own pale green, so they read as a meadow like the first world's and not
- * as bright blades over the land (pictures of 2026-12-06: lime blades 0.2-0.38 m over the lilac-green tops looked tall and
- * sharp beside the first world's grass in the same camera).
+ * The tufts' look: low (0.12-0.26 m), a soft green seen on the lilac-green tops - not lime: lime blades 0.2-0.38 m looked
+ * tall and sharp beside the first world's grass in the same camera, and pale ones near the ground's own colour left the
+ * islands bare (pictures of 2026-12-06); this green is half way between the two.
  */
-export const GRASS_LOOK: TuftLook = { base: '#a9cf96', tip: '#dcefc8', height: [0.12, 0.14], width: 0.035, hue: [0.25, 0.06], sat: 0.18, light: [0.82, 0.1], sway: 5.5 };
+export const GRASS_LOOK: TuftLook = { base: '#8cc77c', tip: '#e0f3bc', height: [0.12, 0.14], width: 0.035, hue: [0.25, 0.07], sat: 0.24, light: [0.8, 0.12], sway: 5.5 };
 /** The tufts' sizes: the smallest and how much larger one may be. */
 export const GRASS_SIZE: readonly [number, number] = [0.6, 0.6];
 /** m off a way's middle line: the band by its edge, and the thickness there and elsewhere - the same, as in a field. */
@@ -198,4 +199,69 @@ export function buildSkyClouds(scene: THREE.Scene): SkyClouds {
     },
     glow: (k) => { mat.emissiveIntensity = CLOUD_GLOW.base + (CLOUD_GLOW.full - CLOUD_GLOW.base) * THREE.MathUtils.clamp(k, 0, 1); },
   };
+}
+
+/**
+ * The pebbles and the little star-crystals (K7): along the ways' edges and the islands' rails, one InstancedMesh of one
+ * faceted shape for both - flattened a pebble, stretched a crystal -, each copy its own tint (pale lilac and grey stones,
+ * violet, blue and gold crystals). Off the ways, the colliders, the tasks and the finds. No shadow.
+ */
+export const STONES = { count: 600, crystals: 0.3, seed: 101 } as const;
+export const STONES_MESH = 'sky-stones';
+/** m off a way's middle line: the band of its edge; m inside an island's rail: the band along it. */
+export const STONE_EDGE: readonly [number, number] = [1.5, 2.6];
+export const STONE_RAIL: readonly [number, number] = [0.3, 1.4];
+export const PEBBLE_TINTS = ['#d9d0e3', '#c8bfd6', '#e6e1ea', '#bfb6cc'] as const;
+export const CRYSTAL_TINTS = ['#c9a8ff', '#a8c8ff', '#ffe08a', '#f2c4ff'] as const;
+
+export interface SkyStone { x: number; y: number; z: number; crystal: boolean; size: number; yaw: number; tilt: number; tint: string }
+
+/** Whether a stone may lie at (x, z): on an island inside its rail, off the colliders and the places kept clear, by a way's edge or along the rail. */
+export function stoneSpot(x: number, z: number, blocked: readonly Collider[] = colliders): boolean {
+  const on = islandAt(x, z);
+  if (!on) return false;
+  const i = ISLANDS[on], inside = i.r - RAIL - Math.hypot(x - i.x, z - i.z), way = pathDist(x, z);
+  if (inside < STONE_RAIL[0] || way < STONE_EDGE[0]) return false;
+  if (!(way <= STONE_EDGE[1] || inside <= STONE_RAIL[1])) return false;
+  if (blocked.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + COLLIDER_CLEAR)) return false;
+  return !keepPlaces().some((p) => Math.hypot(x - p.x, z - p.z) < p.r);
+}
+
+/** Where the stones lie (seeded), island by island as many as its rim's share. */
+export function placeSkyStones(blocked: readonly Collider[] = colliders): SkyStone[] {
+  const rnd = mulberry32(STONES.seed), isles = Object.values(ISLANDS), round = isles.reduce((n, i) => n + i.r, 0);
+  const all: SkyStone[] = [];
+  for (const i of isles) {
+    const want = Math.round((STONES.count * i.r) / round);
+    for (let got = 0, tries = 0; got < want && tries < want * 40; tries++) {
+      const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * i.r, x = i.x + Math.cos(a) * r, z = i.z + Math.sin(a) * r;
+      if (!stoneSpot(x, z, blocked)) continue;
+      const crystal = rnd() < STONES.crystals, tints = crystal ? CRYSTAL_TINTS : PEBBLE_TINTS;
+      all.push({ x, y: height(x, z), z, crystal, size: crystal ? 0.07 + rnd() * 0.06 : 0.08 + rnd() * 0.12, yaw: rnd() * 6.28, tilt: (rnd() - 0.5) * 0.5, tint: tints[Math.floor(rnd() * tints.length)] });
+      got++;
+    }
+  }
+  return all;
+}
+
+/** The stones in one call: an octahedron of the stone's look, flattened for a pebble, stretched for a crystal. */
+export function buildSkyStones(scene: THREE.Scene, blocked: readonly Collider[] = colliders): THREE.InstancedMesh {
+  const all = placeSkyStones(blocked);
+  const material = mat.own('stone', '#ffffff');
+  material.name = STONES_MESH;
+  const mesh = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), material, Math.max(1, all.length));
+  mesh.name = STONES_MESH; mesh.castShadow = false; mesh.receiveShadow = false; mesh.count = all.length;
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color();
+  all.forEach((t, k) => {
+    // a pebble lies half in the ground, flat; a crystal stands up out of it, a little leaning
+    if (t.crystal) { s.set(t.size * 0.45, t.size * 1.6, t.size * 0.45); p.set(t.x, t.y + t.size * 0.9, t.z); }
+    else { s.set(t.size, t.size * 0.45, t.size * 0.8); p.set(t.x, t.y + t.size * 0.1, t.z); }
+    mesh.setMatrixAt(k, m.compose(p, q.setFromEuler(e.set(t.tilt, t.yaw, t.tilt * 0.5)), s));
+    mesh.setColorAt(k, c.set(t.tint));
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  mesh.computeBoundingSphere();
+  scene.add(mesh);
+  return mesh;
 }

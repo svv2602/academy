@@ -26,7 +26,7 @@ import { WINDS_STEP, createWinds, flightSeconds } from './ship';
 import { createSkyCreatures } from './creatures';
 import { SKY_DOME_NAME, SKY_STEPS, createSkyMagic } from './magic';
 import { skyDome, type SkyLook } from '../../game/meadow/meadow';
-import { buildSkyAir, buildSkyClouds, buildSkyGrass } from './life';
+import { buildSkyAir, buildSkyClouds, buildSkyGrass, buildSkyStones } from './life';
 import { loadSkyProps, type SkyProps } from './props';
 import { CHEST_FLAG, SECRET_HOW, SKY_SECRETS, createSkySecrets } from './secrets';
 import { createSkyPotion, pathFoot } from './potion';
@@ -310,6 +310,8 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   const letter = createSkyLetter(g, scope, () => (ws.quests.chirika ?? 0) >= chirika.steps.length);
   // the life of the islands (WORLD-30, ./life.ts): grass on their tops, the fluff and the star-fireflies round her
   buildSkyGrass(scene);
+  // the pebbles and the little star-crystals by the ways' edges and the rails (K7)
+  buildSkyStones(scene);
   const air = buildSkyAir(scene);
   // the clouds drifting with the wind between the islands and over them, the cloud mountains far away (K2)
   const clouds = buildSkyClouds(scene);

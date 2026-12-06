@@ -11,7 +11,8 @@ import { FRIENDS } from './index';
 import { ISLANDS, RAIL } from './layout';
 import {
   AIR, CLOUDS, CLOUDS_MESH, CLOUD_GLOW, CLOUD_TOP, GRASS, GRASS_EDGE, GRASS_LOOK, GRASS_MESH, GRASS_SIZE, GRASS_THICK, ROW_CLEAR, UNDER_DECK,
-  buildSkyAir, buildSkyClouds, buildSkyGrass, groundFree, keepPlaces, placeSkyClouds,
+  CRYSTAL_TINTS, PEBBLE_TINTS, STONES, STONES_MESH, STONE_EDGE, STONE_RAIL,
+  buildSkyAir, buildSkyClouds, buildSkyGrass, buildSkyStones, groundFree, keepPlaces, placeSkyClouds, placeSkyStones,
 } from './life';
 import { buildScenery } from './scenery';
 import { colliders, height, islandAt, pathDist, type Collider } from './terrain';
@@ -105,5 +106,36 @@ describe('the life of the Sky Islands (WORLD-30)', () => {
     clouds.glow(0); expect(mat.emissiveIntensity).toBeCloseTo(CLOUD_GLOW.base);
     clouds.glow(1); expect(mat.emissiveIntensity).toBeCloseTo(CLOUD_GLOW.full);
     clouds.glow(3); expect(mat.emissiveIntensity).toBeCloseTo(CLOUD_GLOW.full);
+  });
+  it('the pebbles and the star-crystals: one instanced mesh with no shadow, by the ways\' edges and the rails, off the ways, the colliders and the places kept clear', () => {
+    const all = placeSkyStones(blocked);
+    expect(all.length).toBeGreaterThan(STONES.count * 0.9);
+    const crystals = all.filter((t) => t.crystal).length / all.length;
+    expect(crystals).toBeGreaterThan(STONES.crystals - 0.08);
+    expect(crystals).toBeLessThan(STONES.crystals + 0.08);
+    const wrong: string[] = [], on = new Set<string>();
+    for (const t of all) {
+      const id = islandAt(t.x, t.z);
+      if (!id) { wrong.push(`a stone off the islands at ${t.x.toFixed(1)}, ${t.z.toFixed(1)}`); continue; }
+      on.add(id);
+      const i = ISLANDS[id], inside = i.r - RAIL - Math.hypot(t.x - i.x, t.z - i.z), way = pathDist(t.x, t.z);
+      if (inside < STONE_RAIL[0]) wrong.push('a stone on the rail');
+      if (way < STONE_EDGE[0]) wrong.push('a stone on a way');
+      if (way > STONE_EDGE[1] && inside > STONE_RAIL[1]) wrong.push('a stone in the middle of a field');
+      for (const c of blocked) if (Math.hypot(t.x - c.x, t.z - c.z) < c.r) wrong.push('a stone in a collider');
+      for (const k of keepPlaces()) if (Math.hypot(k.x - t.x, k.z - t.z) < k.r) wrong.push('a stone on a place kept clear');
+      if (Math.abs(t.y - height(t.x, t.z)) > 1e-6) wrong.push('a stone off the ground');
+      expect((t.crystal ? CRYSTAL_TINTS : PEBBLE_TINTS) as readonly string[]).toContain(t.tint);
+    }
+    expect([...new Set(wrong)]).toEqual([]);
+    expect(on.size).toBeGreaterThanOrEqual(Object.keys(ISLANDS).length - 1);
+    const scene = new THREE.Scene();
+    const mesh = buildSkyStones(scene, blocked);
+    expect(scene.children).toEqual([mesh]);
+    expect(mesh.name).toBe(STONES_MESH);
+    expect(mesh.count).toBe(all.length);
+    expect(mesh.castShadow).toBe(false);
+    expect(mesh.instanceColor).not.toBeNull();
+    expect(mesh.geometry.getAttribute('position').count).toBeLessThan(30);
   });
 });
