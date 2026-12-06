@@ -120,7 +120,7 @@ describe('what left the first view of a phone held upright is said in the views'
     expect([$('pUpdBuilt').textContent, $('pUpdCommit').textContent]).toEqual(['2026-12-02', 'abc1234']);
     expect(body().querySelectorAll('#pUpdSay, #pUpdDo, #pUpdDiag').length).toBe(0);
     $('pUpdBack').click();
-    expect(body().querySelector(':scope > .pskills')).not.toBeNull();
+    expect(body().querySelector(':scope > .pleft > .pskills')).not.toBeNull();
   });
 
   it('the report says the helpers of the week: the free hints and each helper, as the corner of the first view does', async () => {

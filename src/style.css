@@ -263,7 +263,22 @@ button.it { min-width: 44px; min-height: 44px; }
    side, under them the week's time with the note on the left and the settings on the right. A phone held sideways puts
    all that right of the tables, one held upright stacks everything. Nothing scrolls; every button is 44 px or more. */
 #parents .sheet { width: min(96vw, 900px); }
-#pBody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px 16px; align-items: center; }
+/* A list of any length (PLAY-67, the lead's word of 2026-12-06: more skills are coming - «Задачі», then more): the card
+   is a grid whose body row takes what the card's max-height leaves (minmax(0, 1fr) - Chrome sizes it by the max-height),
+   the tables of the skills and the report's rows scroll inside it (`scroll-area`, their header rows standing, the last
+   line fading while there is more below: src/ui/scroll-cue.ts); the views' buttons, the title, "close", the time and the
+   settings never move off the screen. */
+#parents .sheet { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
+#parents .sheet h2 { grid-row: 1; } #parents #gate { grid-row: 2; } #parents #pBody { grid-row: 3; align-self: stretch; } #parents .sheet > #pVersion { grid-row: 4; margin-top: 4px; } #parents .sheet-btns { grid-row: 5; }
+#pBody { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; min-height: 0; }
+.pleft { display: flex; flex-direction: column; min-height: 0; align-self: stretch; justify-content: center; }
+.pleft > .pskills { flex: 0 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; }
+.pleft > .pcoderow { flex: none; }
+#pBody > .pside { align-self: start; }
+.pskills .ptab tr:first-child th { position: sticky; top: 0; z-index: 1; background: #fff; }
+.scroll-area.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); }
+.prep { min-height: 0; align-self: stretch; grid-template-rows: minmax(0, 1fr) auto; }
+.prep > .prep-list { min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; }
 .pskills, .pside { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; align-items: start; }
 .pside { align-items: center; }
 .ptab { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 15px; }
@@ -391,7 +406,7 @@ button.it { min-width: 44px; min-height: 44px; }
   .pset .prow { margin: 2px 0; gap: 4px 8px; font-size: 14px; } .pvol label { font-size: 12px; } .prow.pvol { flex-wrap: nowrap; } .prow.pvol input[type=range] { width: 64px; }
   /* The version goes up to the free left end of the title's line ("close" holds the right one): the column of the settings
      has the height of a line more for the break (PLAY-20). */
-  #pVersion { position: absolute; top: 18px; left: 18px; max-width: 30%; text-align: left; font-size: 11px; line-height: 1.3; }
+  #parents .sheet > #pVersion { grid-area: 1 / 1; align-self: center; margin: 0; text-align: left; font-size: 11px; line-height: 1.3; min-width: 0; }
   /* The word of the update in the version's corner is not shown here: the corner has no line for it, the button's
      mark says it. */
   #pUpdate { display: none; }

@@ -2,7 +2,12 @@
 .prow .psubjbtn, .plow.psubjbtn { background: #fde8f1; color: #c0507f; }
 /* "subjects" stands beside "reset" (the line under the tables has no room for a fourth button on a phone held sideways) */
 .pcoderow .psubjbtn { display: none; } .preset .psubjbtn { display: inline-block; }
-.psubj { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 14px; grid-column: 1 / -1; align-items: start; }
+.psubj { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 4px 14px; grid-column: 1 / -1; align-items: start; align-self: stretch; min-height: 0; }
+/* the right column: the skills of Season 2 in an area that scrolls (a list that grows, PLAY-67), a setting under it */
+.psubj .pright { display: flex; flex-direction: column; min-height: 0; max-height: 100%; }
+.psubj .pright > .scroll-area { flex: 0 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; }
+.psubj .pright > .scroll-area .ptab tr:first-child th { position: sticky; top: 0; z-index: 1; background: #fff; }
+.psubj .pright > .prow { flex: none; margin: 4px 0 0; flex-wrap: nowrap; justify-content: center; gap: 10px; }
 /* The button of a subject's share fills its cell and never leaves it: it was 88 px at least in a column of 22 % - 75 px
    of a phone held upright - and lay over the first figure of the aim beside it (2026-12-02; every font). The column
    of the table of the subjects is the wider one now (its words - "as it is", "more" - are longer than a level), and
@@ -22,8 +27,7 @@
   #pBody .pset .preset button { flex: 0 1 auto; min-width: 0; padding: 4px 8px; line-height: 1.15; } #pBody .pset .preset #pReset { max-width: 96px; }
   .psubj .pnote { margin: 2px 0; }
   .psubj .pen { margin-top: 4px; font-size: 14px; }
-  /* "close" stands on the title's line, on the right: the table of the skills starts under it */
-  .psubj > .ptab { margin-top: 30px; }
+  /* ("close" stands on the title's line: the card's grid puts the body under that line, PLAY-67) */
 }
 @media (max-aspect-ratio: 5/4) {
   .psubj { grid-template-columns: minmax(0, 1fr); }

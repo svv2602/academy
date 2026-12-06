@@ -25,6 +25,7 @@ import type { BookInfo } from '../game/world';
 import { bookView, setBookStories, type BookStory } from './book';
 import { SUPPLY_LOOK } from './supplies';
 import { gateOpens, gateQuestion, type GateQuestion } from './gate';
+import { scrollCue } from './scroll-cue';
 import { addStrings, isSharedKey, lang, setChildName, setLang, t, tf, type Key } from './strings';
 import { strings as parentStrings } from '../s2/strings-parents';
 
@@ -332,7 +333,8 @@ export function initBook(save: Save, book: BookInfo, on: {
   // the browser lays out (the mark `upd` on the title; src/style.css), so nothing in that line lies over it whatever
   // the width of the words in the font of the device. Only in the section's first view, and only where a new version
   // can be asked for at all (no service worker on the development server - no button).
-  const dropUpdateButton = () => { document.getElementById('pUpd')?.remove(); $('pTitle').classList.remove('upd'); };
+  // the version's corner goes with the update's button: it stands in the title's line of the card (below), not in the body
+  const dropUpdateButton = () => { document.getElementById('pUpd')?.remove(); $('pTitle').classList.remove('upd'); document.querySelector('#parents .sheet > #pVersion')?.remove(); };
   // (Without service workers nothing can be asked for, but the button stays: on a phone held upright its view is
   // where the version and the state of the logic tasks are read - the first view has no room for them there.)
   const updateButton = () => {
@@ -345,7 +347,7 @@ export function initBook(save: Save, book: BookInfo, on: {
     $('pTitle').classList.add('upd');
   };
   // another view took the section's place: the button of the first view goes with it
-  new MutationObserver(() => { if (!$('pBody').querySelector(':scope > .pskills')) { dropUpdateButton(); dropLowButtons(); } }).observe($('pBody'), { childList: true });
+  new MutationObserver(() => { if (!$('pBody').querySelector(':scope > .pleft > .pskills')) { dropUpdateButton(); dropLowButtons(); } }).observe($('pBody'), { childList: true });
   // "Subjects" and "reset" once more, in the row of "close" - where a phone held upright shows them, one row the
   // browser lays out: [subjects][close][reset] (style.css; every other layout shows the two of the section itself).
   // The lower part of that phone's section stood on places given in pixels - "subjects" in a corner of the card, the
@@ -365,6 +367,8 @@ export function initBook(save: Save, book: BookInfo, on: {
   // Its first line is the build - the day, the commit, whether the logic tasks are on the device: on a phone held
   // upright this is where they are read (the corner of the first view lay over its buttons there, 2026-12-02).
   const renderUpdate = () => {
+    // the version's corner of the first view leaves at once: this view says the version itself (the observer below is later)
+    document.querySelector('#parents .sheet > #pVersion')?.remove();
     const i = updateInfo;
     const head = `<p class="pupd-ver"><b>${t('p_upd_title')}</b> · ${t('p_version')}: <span id="pUpdBuilt">${__BUILD_DATE__}</span> · <span id="pUpdCommit">${__BUILD_COMMIT__}</span>${packLine().replace('id="pPack"', 'id="pUpdPack"')}</p>`;
     const foot = (note: string) => `<div class="pcfoot">${note}<button id="pUpdBack">${t('p_code_back')}</button></div>`;
@@ -391,7 +395,10 @@ export function initBook(save: Save, book: BookInfo, on: {
     updateButton();
     // the skills of Season 2 have their rows in the view of the subjects (renderSubjects): a phone held sideways has no room
     const first = shownSkills(save).filter((k) => !SEASON2_SKILLS.includes(k));
-    $('pBody').innerHTML = `<div class="pskills">${skillTable(first.slice(0, 5))}<div class="pcol">${skillTable(first.slice(5))}<div class="prow pcoderow"><button id="pRep" class="prepbtn">${t('p_rep')}</button><button id="pCode" class="pcodebtn">${t('p_code')}</button><button id="pCtl" class="pctlbtn">${t('p_ctl')}</button><button id="pSubj" class="psubjbtn">${t('p2_subj')}</button></div></div></div>
+    // a list of any length (PLAY-67): the tables in an area that scrolls inside the card, their header rows standing;
+    // the views' buttons under it and everything else stay on the screen. Half of the skills in each table.
+    const half = Math.ceil(first.length / 2);
+    $('pBody').innerHTML = `<div class="pleft"><div id="pSkills" class="pskills scroll-area">${skillTable(first.slice(0, half))}<div class="pcol">${skillTable(first.slice(half))}</div></div><div class="prow pcoderow"><button id="pRep" class="prepbtn">${t('p_rep')}</button><button id="pCode" class="pcodebtn">${t('p_code')}</button><button id="pCtl" class="pctlbtn">${t('p_ctl')}</button><button id="pSubj" class="psubjbtn">${t('p2_subj')}</button></div></div>
       <div class="pside"><div class="pinfo">${timeBlock()}<p class="pnote"><b>${t('p_fix')}</b> · ${t('p_fix_note')}</p>
       ${hardBlock()}</div>
       <div class="pset"><div class="prow"><span>${t('p_quality')}</span><button id="pQuality" class="${save.pinTier === null ? '' : 'sel'}">${t(save.pinTier === null ? 'd0' : `q${save.pinTier}`)}</button></div>
@@ -422,6 +429,11 @@ export function initBook(save: Save, book: BookInfo, on: {
     $('pBody').querySelectorAll('.pcodebtn').forEach((b) => b.addEventListener('click', renderCode));
     $('pBody').querySelectorAll('.pctlbtn').forEach((b) => b.addEventListener('click', renderControls));
     $('pBody').querySelectorAll('.prepbtn').forEach((b) => b.addEventListener('click', renderReport));
+    scrollCue(document.getElementById('pSkills'));
+    // The version's corner is a cell of the card's grid, in the title's line (style.css), not a box laid over the body
+    // (PLAY-67): its lines grow that line, never over the tables - which now start at the top of the body.
+    const corner = document.getElementById('pVersion');
+    if (corner) { document.querySelector('#parents .sheet > #pVersion')?.remove(); $('pTitle').after(corner); }
     $('pBody').querySelectorAll('.psubjbtn').forEach((b) => b.addEventListener('click', renderSubjects));
   };
   // The subjects of Season 2 (part P, layout §4.4, R07, R09): a view of its own in place of the section, like the
@@ -441,8 +453,11 @@ export function initBook(save: Save, book: BookInfo, on: {
     // the subjects and English on or off in one column, the skills of Season 2 in the other: a phone held sideways has
     // the height of five rows
     $('pBody').innerHTML = `<div class="psubj"><div class="pcol"><table class="ptab"><tr><th>${t('p2_subject')}</th><th>${t('p2_share')}</th><th>${t('p2_target')}</th><th>${t('p2_now')}</th></tr>${rows}</table>
-      <div class="prow pen"><span>${t('p2_english')}</span><button id="pEnglish" class="${save.english ? 'sel' : ''}">${t(save.english ? 'p2_on' : 'p2_off')}</button></div></div>${skillTable(skills)}
+      <div class="prow pen"><span>${t('p2_english')}</span><button id="pEnglish" class="${save.english ? 'sel' : ''}">${t(save.english ? 'p2_on' : 'p2_off')}</button></div></div><div class="pright"><div id="pSubjSkills" class="scroll-area">${skillTable(skills)}</div></div>
       <div class="pcfoot"><p class="pnote">${t('p2_note')}</p><button id="pSubjBack">${t('p_code_back')}</button></div></div>`;
+    // the skills of Season 2 are a list that grows (PLAY-67): it scrolls inside its column, a setting of the subjects
+    // stands under it (.pright)
+    scrollCue(document.getElementById('pSubjSkills'));
     $('pBody').querySelectorAll<HTMLElement>('[data-share]').forEach((b) => b.addEventListener('click', () => {
       const k = b.dataset.share as (typeof SUBJECTS)[number];
       save.shares[k] = nextShare(save.shares[k] ?? 1); on.change(); renderSubjects();
@@ -473,9 +488,10 @@ export function initBook(save: Save, book: BookInfo, on: {
       + `<span class="prep-ms" data-slow="${r.slow}" data-away="${r.away}">${pace}</span>${trend}${hard}</div>`;
   };
   const renderReport = () => {
-    $('pBody').innerHTML = `<div class="prep"><div class="prep-list">${shownSkills(save).map(reportRow).join('')}</div>
+    $('pBody').innerHTML = `<div class="prep"><div id="pRepList" class="prep-list scroll-area">${shownSkills(save).map(reportRow).join('')}</div>
       <div class="pcfoot"><p class="pnote">${t('p_rep_note')}<span id="pRepHelps" title="${helpsTitle()}"> ${helpsWords()}.</span></p><button id="pRepBack">${t('p_code_back')}</button></div></div>`;
     $('pRepBack').addEventListener('click', renderParents);
+    scrollCue(document.getElementById('pRepList'));
   };
   // The save as a code (PLAY-16): a view of its own in place of the section - the section has no room for two fields.
   // The code is made and copied at the adult's tap only; a pasted one is checked at the first tap of "load", written
@@ -551,7 +567,7 @@ export function initBook(save: Save, book: BookInfo, on: {
   $('btnParents').addEventListener('click', () => {
     bookView(false, save); bookCard.classList.add('hidden');
     gate = gateQuestion(gate);
-    $('pTitle').textContent = t('p_title'); $('pTitle').classList.remove('upd'); dropLowButtons(); $('gateQ').textContent = tf('gate_q', { a: gate.a, b: gate.b }); $('parentsClose').textContent = t('close');
+    $('pTitle').textContent = t('p_title'); dropUpdateButton(); dropLowButtons(); $('gateQ').textContent = tf('gate_q', { a: gate.a, b: gate.b }); $('parentsClose').textContent = t('close');
     gateA.value = ''; $('gate').classList.remove('hidden'); $('pBody').classList.add('hidden');
     show(parents, true);
   });

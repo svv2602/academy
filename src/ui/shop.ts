@@ -13,6 +13,7 @@
  * The rules are src/game/shop.ts: this screen spends stars only through `buy`, on the child's tap, and stores the save
  * at once after every choice (`persist`). What is tried on never reaches the save.
  */
+import { scrollCue } from './scroll-cue';
 import { sfx, say } from '../core/audio';
 import type { Save } from '../core/save';
 import { GEAR, type Gear, type GearId } from '../game/gear';
@@ -306,6 +307,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): () => void {
     draw();
     items.scrollTop = top;
     drawn = tab;
+    scrollCue(items);
   }
   function draw() {
     tabs.innerHTML = '';
