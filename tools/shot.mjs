@@ -168,7 +168,7 @@ let noteTurned = null;
  * among the blocks played.
  */
 // build: «Моя галявина» is a world the game downloads (its plot is there since the testing plot of the first world went)
-const ONLINE_ONLY = ['pip3', 'build'];
+const ONLINE_ONLY = ['pip3', 'build', 'orders'];
 const skippedOffline = [];
 /** E2E_PHONE: the phone's Chrome has one context and one browser - a block that opens another of its own is not played there. */
 const phoneMode = process.env.E2E_PHONE || '';
@@ -9486,6 +9486,97 @@ try {
           await page.goto(base); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
         }
         console.log(`gifts: ${told.join('; ')}`);
+      }
+      // ---- The orders of the building on «Моя галявина» (LEARN-45, src/game/job-offer.ts), on the place itself
+      // (?debug&world=glade&glade; online only, as the building - the place is a downloaded world): on a calm screen, away
+      // from the plot, the cat's card and its line «glade_order_offer»; «Так!» - an order on the card of a funny word
+      // problem (its id job_…); two deliberate mistakes - rung 2 draws its numbers as groups and its example; solved -
+      // «Задачі» +1, the day's count in the place's state on the device and a card of a gift of the first world's pieces,
+      // one taken by a finger; no second order this visit; three solved today - none after a reload. Held under ?debug (as
+      // the problem of the day): let go here, held after; the place's state, the skills and the gifts as they were. ----
+      if (has('orders')) {
+        const fail = (what) => { throw new Error(`orders: ${what}`); };
+        const base = page.url(), withPlace = base + (base.includes('?') ? '&' : '?') + 'world=glade&glade';
+        const st = () => g(() => __game.jobs.state());
+        const cardUp = () => !!document.querySelector('#trade:not(.hidden) #jobCard');
+        const giftUp = () => !!document.querySelector('#trade:not(.hidden) #giftCard');
+        const FAIRY = ['wall_lilac', 'wall_window_lilac', 'fence_rose', 'path_lilac', 'bench_lilac', 'pethouse_rose'];
+        const open = async () => {
+          await page.goto(withPlace); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+          await g(() => { __game.ach.hold(); __game.jobs.day('2026-12-07'); __game.jobs.wait(1); __game.jobs.release(); __game.gifts.wait(1); __game.gifts.release(); });
+          await watchStars(); starDrops = 0; starUnsaved = 0;
+          await tapOn('#play');
+          await gameFor(() => !__game.busy && !__game.inTask && __game.ach.scene === null && __game.world === 'glade', null, 60).catch(async () => fail(`the place did not come to rest: ${await g(() => __game.world)}`));
+          // away from the plot and the wicket: no action button holds the card back
+          await g(() => { __game.teleport(8, 4); }); await calm();
+        };
+        const told = [];
+        let was = null;
+        try {
+          await open();
+          was = await g(() => JSON.stringify({ jobs: __game.save.worlds.glade?.jobs ?? null, problems: __game.save.skills.problems ?? null, answers: __game.save.answers?.problems ?? null }));
+          if (!(await gameUntil(cardUp, null, 20))) fail(`no card of an order in 20 s of game time: ${JSON.stringify(await st())}`);
+          // a line of the place is the place's clip: voice/glade/glade_order_offer.mp3
+          if (!(await g(() => window.__started.some((a) => window.__clip(a) === 'glade/glade_order_offer')))) fail(`the cat did not say its offer "glade_order_offer": ${JSON.stringify(await g(() => window.__started.map((a) => window.__clip(a)).slice(-5)))}`);
+          await calm(); await shot('order-card');
+          const tasks0 = await g(() => __game.save.skills.problems?.tasks ?? 0);
+          await tapOn('#jobYes').catch((e) => fail(`«Так!» cannot be pressed: ${why(e)}`));
+          await gameFor(() => !!document.querySelector('#task:not(.hidden) .riddle-card[data-riddle^="job_"]'), null, 30).catch(() => fail('«Так!» opened no order on the panel'));
+          await gameFor(() => __game.line === 't_riddle', null, 10).catch(async () => fail(`the question is "${await g(() => __game.line)}", not "t_riddle"`));
+          const id = await g(() => document.querySelector('.riddle-card').dataset.riddle);
+          // two deliberate mistakes: rung 2 draws the numbers of the order as groups and its example
+          for (let k = 1; k <= 2; k++) {
+            const wrong = await g(() => {
+              let right = null;
+              const swallow = (e) => { right ??= e.target; e.stopImmediatePropagation(); };
+              document.addEventListener('pointerdown', swallow, true);
+              try { __game.cheat(); } finally { document.removeEventListener('pointerdown', swallow, true); }
+              const other = [...document.querySelectorAll('#taskOpts .opt')].find((b) => b !== right && !b.contains(right) && !b.classList.contains('no'));
+              if (!other) return 'no other answer to tap';
+              other.dispatchEvent(new PointerEvent('pointerdown')); return '';
+            });
+            if (wrong) fail(`${id}: mistake ${k}: ${wrong}`);
+            await gameFor((n) => document.querySelector('#taskStage')?.dataset.shown === String(n), k, 60).catch(() => fail(`${id}: the hint of mistake ${k} did not run its course`));
+          }
+          const parts = await g(() => ({ groups: document.querySelectorAll('.riddle-parts .riddle-group').length, example: document.querySelector('.riddle-example')?.textContent ?? '' }));
+          if (parts.groups < 2 || !/^\d+( [+−] \d+)+ = \?$/.test(parts.example)) fail(`${id}: rung 2 drew ${parts.groups} group(s) and the example "${parts.example}"`);
+          await calm(); await shot('order-hint');
+          await g(() => __game.cheat());
+          await gameFor(() => __game.jobs.state().solved === 1 && !__game.jobs.state().playing, null, 30).catch(async () => fail(`the order was not solved: ${JSON.stringify(await st())}`));
+          await controlsBack(30, 'an order solved');
+          const now = await g(() => ({ tasks: __game.save.skills.problems?.tasks ?? 0, stored: JSON.parse(localStorage.getItem('amw-save') ?? '{}').worlds?.glade?.jobs ?? null, gift: __game.gifts.state() }));
+          if (now.tasks !== tasks0 + 1) fail(`${id} solved: ${now.tasks - tasks0} task(s) of «Задачі», 1 expected`);
+          if (now.stored?.day !== '2026-12-07' || now.stored?.n !== 1) fail(`${id} solved: the device holds ${JSON.stringify(now.stored)} of the orders of the day`);
+          if (now.gift.due !== 1 || now.gift.from !== 'fairy') fail(`${id} solved owes ${JSON.stringify(now.gift)}, one card of the first world's pieces expected`);
+          // the card of the gift: the first world's pieces (and a seed by the rule of the empty bed), one taken by a finger
+          if (!(await gameUntil(giftUp, null, 20))) fail(`no card of a gift after the order: ${JSON.stringify(await g(() => __game.gifts.state()))}`);
+          const three = await g(() => [...document.querySelectorAll('#giftCard button[data-gift]')].map((b) => b.dataset.gift));
+          if (three.length !== 3 || !three.some((x) => FAIRY.includes(x)) || three.some((x) => !FAIRY.includes(x) && !x.startsWith('seed_'))) fail(`the card after an order offers ${JSON.stringify(three)}: the first world's pieces expected`);
+          const pick = three.find((x) => FAIRY.includes(x));
+          await tapOn(`#giftCard button[data-gift="${pick}"]`).catch((e) => fail(`"${pick}" cannot be pressed: ${why(e)}`));
+          await gameFor(() => !document.querySelector('#trade:not(.hidden) #giftCard'), null, 5).catch(() => fail('the card of the gift did not go'));
+          if ((await g((k) => JSON.parse(localStorage.getItem('amw-save') ?? '{}').parts?.[k] ?? 0, pick)) !== 1) fail(`"${pick}" taken, not stored`);
+          if (await gameUntil(cardUp, null, 3)) fail('a second order came the same visit');
+          told.push(`${id} offered with its line, two mistakes (rung 2: ${parts.groups} groups, "${parts.example}"), solved: «Задачі» +1, the day's count stored, a card of the first world's pieces (${three.join(', ')}), "${pick}" taken; no second this visit`);
+          // three solved today: none after a reload
+          await g(() => { __game.save.worlds.glade.jobs = { day: '2026-12-07', n: 3 }; __game.persist?.(); });
+          await open();
+          if (await gameUntil(cardUp, null, 5)) fail('three orders solved today, and a fourth was offered');
+          told.push('three solved today - none after a reload');
+        } finally {
+          const restore = (w) => {
+            const put = (s) => { for (const k of ['parts', 'seeds', 'giftsDue']) delete s[k]; if (!w) return; const o = JSON.parse(w), gl = s.worlds?.glade;
+              if (gl) { if (o.jobs) gl.jobs = o.jobs; else delete gl.jobs; }
+              if (o.problems) s.skills.problems = o.problems; else if (s.skills) delete s.skills.problems;
+              if (s.answers) { if (o.answers) s.answers.problems = o.answers; else delete s.answers.problems; } };
+            __game.jobs.hold(); __game.jobs.day(null); __game.jobs.wait(null); __game.gifts.hold(); __game.gifts.wait(null);
+            put(__game.save); __game.persist?.();
+            const d = JSON.parse(localStorage.getItem('amw-save') || '{}'); put(d); localStorage.setItem('amw-save', JSON.stringify(d));
+          };
+          await g(restore, was).catch(() => {});
+          await page.goto(base); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+        }
+        console.log(`orders: ${told.join('; ')}`);
       }
       if (has('start-again')) {
         await calm(); await shot('40-start-again');
