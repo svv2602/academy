@@ -149,6 +149,22 @@ describe('the card (installGifts)', () => {
     giftsState.pretend = null;
   });
 
+  it('a card owed from a world (an order of the glade: the first world\'s) offers its pieces where she is; the next one the place\'s seeds', async () => {
+    const h = game('glade');
+    h.gifts.owe('fairy');
+    expect(h.gifts.state().from).toBe('fairy');
+    h.tick(2);
+    const ids = h.buttons().map((b) => b.dataset.gift!);
+    expect(ids.length).toBe(OFFER);
+    expect(ids.every((id) => GIFTS.fairy.includes(id) || id.startsWith('seed_'))).toBe(true);
+    expect(ids.some((id) => GIFTS.fairy.includes(id))).toBe(true);
+    h.buttons()[0].click(); await h.settle();
+    expect(h.gifts.state().from).toBeNull();
+    h.gifts.owe();
+    h.tick(2);
+    expect(h.buttons().every((b) => b.dataset.gift!.startsWith('seed_'))).toBe(true);
+  });
+
   it('the seeds of the hub: three plants', () => {
     const h = game('hub');
     h.gifts.owe();

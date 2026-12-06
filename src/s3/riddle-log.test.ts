@@ -10,6 +10,7 @@ import type { Spoken } from '../core/audio';
 import { RIDDLE_LOG_KEPT, defaultSave } from '../core/save';
 import { generate } from '../game/tasks/index';
 import { riddleExample } from '../game/tasks/riddle';
+import { jobOf } from '../game/tasks/jobs';
 import { cheatTask, showTask, type TaskHooks } from '../game/taskviews/panel';
 import { TALES } from './riddle-tales';
 import { noteRiddle, noteSolved, riddleEnded, riddleRows, riddleTitle } from './riddle-log';
@@ -53,6 +54,12 @@ describe('a story played is noted for the report', () => {
   it('a task of another kind is not noted', () => {
     const s: Parameters<typeof noteRiddle>[0] = {};
     riddleEnded(s, generate('add', 2, createRng('x')), { solved: true, wrong: 0 }, 1000);
+    expect(s).toEqual({});
+  });
+
+  it('an order of the building (LEARN-45) is no story: not in the report, not in the book, solved or closed', () => {
+    const s: Parameters<typeof noteRiddle>[0] & { riddlesSolved?: Record<string, number> } = {};
+    for (const solved of [true, false]) riddleEnded(s, jobOf(4, createRng('x')), { solved, wrong: 1 }, 1000);
     expect(s).toEqual({});
   });
 

@@ -25,6 +25,7 @@ import type { CharacterDef, WorldDef, WorldGround } from './world';
 import { el, setAct, setCounter, setCounterIcon } from '../ui/ui';
 import { riddleEnded } from '../s3/riddle-log';
 import { owe } from './gifts';
+import { isJob } from './tasks/jobs';
 import { gladeOpen } from './glade-flag';
 
 /** A walk the heroine makes by herself (a tap on the ground or on a spot); `then` runs when she gets there. */
@@ -298,7 +299,8 @@ export function createGame(o: {
     // one solved earns a card of a gift for «Моя галявина» (PLAY-65, ./gift-card.ts) while the glade is open to her
     ended: (spec, res, ms) => {
       riddleEnded(save, spec, res, ms);
-      if (spec.type === 'riddle' && res.solved && owe(save, gladeOpen())) persist();
+      // (an order of the building owes its own card, of the first world's pieces: ./job-offer.ts)
+      if (spec.type === 'riddle' && res.solved && !isJob(spec.body.id) && owe(save, gladeOpen())) persist();
     },
     helpers,
   });

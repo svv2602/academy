@@ -18,6 +18,7 @@ import { suppliesOf } from './supplyfx';
 import { exploreLeadOf } from './explore-lead';
 import { riddleDayOf } from './riddle-day';
 import { giftsOf } from './gift-card';
+import { jobsOf } from './job-offer';
 import { signpostOf } from './signpost-world';
 
 /**
@@ -118,6 +119,7 @@ export function startLoop(g: Game, q: Quality, world: WorldFrame): Loop {
     tickLater(dt, calmScreen(g, canMove));
     riddleDayOf(g)?.update(dt, canMove);     // the funny word problem of the day: the cat's card (src/game/riddle-day.ts)
     giftsOf(g)?.update(dt, canMove);         // a gift earned by a task: the card of three (src/game/gift-card.ts)
+    jobsOf(g)?.update(dt, canMove);          // an order of the building on the glade: the cat's card (src/game/job-offer.ts)
     exploreLeadOf(g)?.update(dt, canMove);   // the explorer's key: the cat's word of the points (src/game/explore-lead.ts)   // the potions: their time runs while she can walk (src/game/supplyfx.ts)
     // the lead to the easel after the world's first piece goes over the world's own goal for a while (src/game/easel.ts);
     // the world's own done, while the next arch dozes - to the nearest thing not found (src/game/explore-lead.ts)

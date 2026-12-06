@@ -22,6 +22,7 @@ import { startLoop } from './game/loop';
 import { installExploreLead } from './game/explore-lead';
 import { installRiddleDay } from './game/riddle-day';
 import { installGifts } from './game/gift-card';
+import { installJobs } from './game/job-offer';
 import { createSpeech } from './game/speech';
 import { enterWorld, initStartScreen } from './game/start';
 import { installSupplies } from './game/supplyfx';
@@ -236,6 +237,9 @@ async function boot() {
 
   // ---------- the cards of the gifts of tasks for «Моя галявина» (src/game/gift-card.ts, PLAY-65) ----------
   installGifts(g);
+
+  // ---------- the orders of the building on «Моя галявина» (src/game/job-offer.ts, LEARN-45) ----------
+  installJobs(g);
 
   // ---------- loop ----------
   // The parts of the loop every world shares are made inside shared(); the first frame is played outside it.

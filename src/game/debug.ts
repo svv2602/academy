@@ -17,6 +17,7 @@ import { cheatTask, runTask, showTask, type TaskResult } from './taskviews/panel
 import { riddleExample } from './tasks/riddle';
 import { riddleDayOf, riddleDayState } from './riddle-day';
 import { giftsOf, giftsState } from './gift-card';
+import { jobsOf, jobsState } from './job-offer';
 import { TALES } from '../s3/riddle-tales';
 import { dealState } from './deal';
 import { PET_GEAR, wearPetGear, type PetGearId, type PetWearer } from './petgear';
@@ -63,6 +64,8 @@ export const TRADE_HOLD = 'amw-trade-hold';
 export const RIDDLE_DAY_LET = 'amw-riddle-day-let';
 /** The cards of the gifts of tasks let go (sessionStorage): they stay so through a reload of the page. */
 export const GIFTS_LET = 'amw-gifts-let';
+/** The orders of the building let go (sessionStorage): they stay so through a reload of the page. */
+export const JOBS_LET = 'amw-jobs-let';
 /** The special days of the finds let go (PLAY-41): under ?debug they are held unless this is set (src/game/daily-find.ts specialHold). */
 export const SPECIAL_LET = 'amw-special-let';
 
@@ -106,6 +109,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
   try { riddleDayState.held = sessionStorage.getItem(RIDDLE_DAY_LET) !== '1'; } catch { /* ignore */ }
   giftsState.held = true;
   try { giftsState.held = sessionStorage.getItem(GIFTS_LET) !== '1'; } catch { /* ignore */ }
+  jobsState.held = true;
+  try { jobsState.held = sessionStorage.getItem(JOBS_LET) !== '1'; } catch { /* ignore */ }
   const { hero, cat, cam, save, flies, scene, camera, renderer } = g;
   let world = extras;
   // The description of the world played at the moment of the question (ARCH-16): null for a world that hands in no items.
@@ -220,6 +225,20 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       /** The gifts (ids, `seed_<plant>` for a seed) the next cards show instead of drawn ones; null - drawn again. */
       pretend(ids: string[] | null) { giftsState.pretend = ids; },
       state: () => giftsOf(g)?.state() ?? null,
+    },
+    /**
+     * The orders of the building on «Моя галявина» (LEARN-45, src/game/job-offer.ts): held under ?debug until `release()`,
+     * or the cat's card would come into the blocks of the building; `day(key)` - the day taken as today (null: the real
+     * one); `wait(s)` - the seconds of a calm screen before the card (null: the game's own); `state()` - today, solved
+     * today, offered this visit, the card open, the order played, the counts, the last order's id.
+     */
+    jobs: {
+      get held() { return jobsState.held; },
+      hold() { jobsState.held = true; try { sessionStorage.removeItem(JOBS_LET); } catch { /* ignore */ } },
+      release() { jobsState.held = false; try { sessionStorage.setItem(JOBS_LET, '1'); } catch { /* ignore */ } },
+      day(key: string | null) { jobsState.day = key; },
+      wait(s: number | null) { jobsState.wait = s; },
+      state: () => jobsOf(g)?.state() ?? null,
     },
     deal: {
       get held() { return dealState.held; },

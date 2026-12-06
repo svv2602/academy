@@ -4689,6 +4689,11 @@
   "tp": -4.0,
   "sha256": "808b0a6359dba1c27dcddbb61b852692b119e7f25323730911989a31cde3c07f"
  },
+ "worlds-data/glade/voice/glade/glade_order_offer.mp3": {
+  "lufs": -17.89,
+  "tp": -2.13,
+  "sha256": "0e214134200a3bdeeb0f9c8e35f16c4c63b5ed64089eef80ebe2822fa2035b82"
+ },
  "worlds-data/glade/voice/glade/glade_pet.mp3": {
   "lufs": -18.05,
   "tp": -1.9,

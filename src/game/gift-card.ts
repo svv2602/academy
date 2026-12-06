@@ -14,6 +14,10 @@
  * held until the walkthrough lets them go, as the problem of the day; `wait` - the seconds of a calm screen before one;
  * `pretend` - the gifts the next cards show instead of drawn ones (the longest words measured on the screen: the pieces of
  * a world are drawn in that world only).
+ *
+ * An order of the building solved on the glade (LEARN-45, ./job-offer.ts) owes a card of the first world's pieces, though
+ * the place itself gives seeds only (the lead's decision of 2026-12-06, reversible): `owe(from)` names the world whose
+ * pieces the next card offers. Kept for the session only - a reload before the card leaves it to the world she is in.
  */
 import type { Plant } from './build/plants';
 import { ICON } from './build/mode';
@@ -42,11 +46,14 @@ export const giftKey = (x: Gift): Key => (isSeed(x) ? `seed_${x.seed}` : `part_$
 /** The words on a gift's button; a kind with none (a later version's) shows its id. */
 const giftText = (x: Gift): string => { const k = giftKey(x); return isSharedKey(k) ? t(k) : giftId(x); };
 
-export interface GiftsState { due: number; open: boolean; held: boolean; offer: string[]; taken: string[]; declined: number; withdrawn: number }
+export interface GiftsState { due: number; open: boolean; held: boolean; from: string | null; offer: string[]; taken: string[]; declined: number; withdrawn: number }
 export interface Gifts {
   update(dt: number, canMove: boolean): void;
-  /** A task earned a card (one more owed, while the glade is open to her); false - none owed. */
-  owe(): boolean;
+  /**
+   * A task earned a card (one more owed, while the glade is open to her); false - none owed. `from` - the world whose
+   * pieces the next card offers (an order of the glade: the first world's), else those of the world she is in.
+   */
+  owe(from?: string): boolean;
   /** What the walkthrough reads (?debug). */
   state(): GiftsState;
 }
@@ -57,18 +64,19 @@ export const giftsOf = (g: Game): Gifts | undefined => installed.get(g);
 
 export function installGifts(g: Game): Gifts {
   let calm = 0, open = false, actionsAt = '', withdrawn = 0, declined = 0;
-  let drawn: { world: string; three: Gift[] } | null = null;
+  let drawn: { world: string; three: Gift[] } | null = null, from: string | null = null;
   const taken: string[] = [];
 
   const show = () => {
-    if (giftsState.pretend) drawn = { world: g.worldId, three: giftsState.pretend.map(giftOf) };
-    else if (drawn?.world !== g.worldId) drawn = { world: g.worldId, three: offerOf(g.save, g.worldId, Math.random) };
+    const world = from ?? g.worldId;
+    if (giftsState.pretend) drawn = { world, three: giftsState.pretend.map(giftOf) };
+    else if (drawn?.world !== world) drawn = { world, three: offerOf(g.save, world, Math.random) };
     const three = drawn.three;
     open = true; actionsAt = actionsNow();
     void chooseOne(GIFT_CARD, three.map((x, i) => ({ id: `gift_${i}`, icon: giftIcon(x), text: giftText(x), data: { gift: giftId(x) } }))).then((i) => {
       open = false; calm = 0;
       if (i === -2) { withdrawn++; return; }          // taken away: the same three at the next calm moment
-      drawn = null;
+      drawn = null; from = null;
       if (i >= 0) { give(g.save, three[i]); taken.push(giftId(three[i])); } else declined++;
       paid(g.save);
       g.persist();
@@ -85,8 +93,8 @@ export function installGifts(g: Game): Gifts {
       if (!due || !calmScreen(g, canMove) || cardsBusy() || cardsHeld() || actionShown() || speaking()) { calm = 0; return; }
       if ((calm += dt) >= (giftsState.wait ?? GIFT_WAIT_S)) show();
     },
-    owe: () => { const ok = owe(g.save, gladeOpen()); if (ok) g.persist(); return ok; },
-    state: () => ({ due: g.save.giftsDue ?? 0, open, held: giftsState.held, offer: drawn?.three.map(giftId) ?? [], taken: [...taken], declined, withdrawn }),
+    owe: (world) => { const ok = owe(g.save, gladeOpen()); if (ok) { if (world) from = world; g.persist(); } return ok; },
+    state: () => ({ due: g.save.giftsDue ?? 0, open, held: giftsState.held, from, offer: drawn?.three.map(giftId) ?? [], taken: [...taken], declined, withdrawn }),
   };
   installed.set(g, api);
   return api;

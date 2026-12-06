@@ -5,6 +5,7 @@
  * реакцию в игре»). Written at the end of every panel task (src/game/taskviews/panel.ts `TaskHooks.ended`), solved or
  * closed; a story closed is noted here only - no level, star or choice of the tasks moves by it (R44).
  */
+import { isJob } from '../game/tasks/jobs';
 import { RIDDLE_LOG_KEPT, type RiddleNote, type Save } from '../core/save';
 import { dayKey } from '../game/playtime';
 import type { TaskSpec } from '../game/tasks';
@@ -32,7 +33,8 @@ export function noteSolved(s: Pick<Save, 'riddlesSolved'>, id: string) {
 
 /** The end of a panel task: a funny word problem is noted (and, solved, laid in the book), any other task left as it is. */
 export function riddleEnded(s: Pick<Save, 'riddleLog' | 'riddlesSolved'>, spec: TaskSpec, res: { solved: boolean; wrong: number }, ms?: number) {
-  if (spec.type !== 'riddle') return;
+  // an order of the building (LEARN-45) is no story: it goes to «Задачі», not to the stories of the report and the book
+  if (spec.type !== 'riddle' || isJob(spec.body.id)) return;
   noteRiddle(s, spec.body.id, res, ms);
   if (res.solved) noteSolved(s, spec.body.id);
 }

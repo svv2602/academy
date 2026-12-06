@@ -10398,5 +10398,13 @@
   "style": "warm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_order_offer": {
+  "text": "Є замовлення! Порахуєш, скільки треба?",
+  "heard": "Є замовлення. Порахуєш, скільки треба?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

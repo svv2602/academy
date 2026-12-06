@@ -81,7 +81,7 @@ describe('the task of an order', () => {
       const s = jobExample(j.level, j, mulberry32(seed)), b = s.body;
       expect([s.type, s.prompt, b.trick, b.id]).toEqual(['riddle', 't_riddle', false, j.id]);
       for (const text of [b.uk, b.ru]) expect(text, j.id).not.toMatch(/[{}]/);
-      expect(s.hint.rungs.length).toBe(3);
+      expect(s.hint?.rungs.length).toBe(3);
     }
   });
   it('four different answers within 0..20, the right one among them, and the hasty one when it is another number', () => {
