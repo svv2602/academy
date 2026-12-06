@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SAVE_VERSION, defaultSave, defaultWorld, loadSave } from '../src/core/save';
 import { QUESTS } from '../src/worlds/fairy/quests';
+import { LATE_SKILLS } from '../src/game/skills';
 import { settleOldParts } from '../src/worlds/fairy/parts';
 import { ALL_PIECES, BED_KEPT, BED_MARK, BLOCKS, CHAINS, FRIENDS, GROUPS, PIECES, PIECES_ONLY, UPRIGHT, UPRIGHT_PIECES, baseSave, parentsData, piecesOf, startSave } from './e2e-saves.mjs';
 import { BED_MARK as GAME_BED_MARK, BED_MAX } from '../src/worlds/fairy/bed';
@@ -51,7 +52,10 @@ describe('tools/e2e-saves.mjs: the saves the groups of the walkthrough start fro
       const lent = group === 'parents-code' ? ['answers', 'helps'] : [];
       expect(keys(stored).filter((k) => k !== 'freeArches' && !lent.includes(k))).toEqual(keys(defaultSave()));
       for (const k of lent) expect(s[k], k).toEqual(stored[k]);
-      expect(keys(stored.skills)).toEqual(keys(defaultSave().skills));
+      // parents-code has every skill with a task, the late ones too (their field comes with the first task, LATE_SKILLS)
+      const late = group === 'parents-code' ? LATE_SKILLS : [];
+      expect(keys(stored.skills).filter((k) => !late.includes(k))).toEqual(keys(defaultSave().skills));
+      for (const k of late) expect(stored.skills[k].tasks, k).toBeGreaterThan(0);
       expect(keys(stored.vol)).toEqual(keys(defaultSave().vol));
       expect(keys(stored.fixed)).toEqual(keys(defaultSave().fixed));
       expect(keys(stored.gear)).toEqual(keys(defaultSave().gear));
@@ -79,6 +83,9 @@ describe('tools/e2e-saves.mjs: the saves the groups of the walkthrough start fro
     // the stars, the skills, the worlds of version 4 as they were, and what version 5 adds as a new player has it - Pip
     // too: met (pip2) is a mark of Season 2, which a save of version 4 cannot hold
     if (now.pip.met) { expect(s.pip.met).toBe(false); s.pip = now.pip; }
+    // the skills of Season 2 a save of version 4 cannot hold: as a new player has them (parents-code has them played)
+    const fresh = defaultSave();
+    for (const k of ['en_words', 'en_phrases', 'read']) { now.skills[k] = fresh.skills[k]; now.fixed[k] = fresh.fixed[k]; }
     expect(s).toEqual(now);
   });
 

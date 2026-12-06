@@ -1079,6 +1079,15 @@ try {
         }
       }
 
+      // 2b. an area that scrolls inside its card (class `scroll-area`: the shop's tiles, the parents' skills and report,
+      // PLAY-67) shows that there is more below while it is not at its end: the class `more` and its fading line
+      // (src/ui/scroll-cue.ts) - a list cut at a row's edge looks like the whole list
+      for (const a of document.querySelectorAll('.scroll-area')) {
+        if (!shown(a) || a.scrollHeight <= a.clientHeight + 1 || a.scrollTop + a.clientHeight >= a.scrollHeight - 1) continue;
+        const cs = getComputedStyle(a), mask = cs.maskImage || cs.webkitMaskImage || 'none';
+        if (!a.classList.contains('more') || mask === 'none') out.push(`${label(a)} scrolls (${a.scrollHeight - a.clientHeight - Math.round(a.scrollTop)} px more below) and nothing shows it`);
+      }
+
       // 3. buttons and inputs of this screen. Full-window layers: #start, #task, #book, #parents, #fanfare.
       const top = (e) => { while (e.parentElement && e.parentElement !== document.body) e = e.parentElement; return e; };
       const order = (e) => [Number(getComputedStyle(e).zIndex) || 0, [...document.body.children].indexOf(e)];
@@ -7874,7 +7883,12 @@ try {
                 const lines = [...range.getClientRects()].map(box).filter((r) => r.w > 0.5);
                 if (lines.length) texts.push({ own: e, lines, part: lines.map((l) => seen(l, e)).filter(Boolean), text: n.nodeValue.trim().slice(0, 24) });
               }
-              const buttons = [...sheet.querySelectorAll('button')].filter(shown);
+              // a button in a list that scrolls inside the card (`scroll-area`, PLAY-67) counts by its part inside the list;
+              // one scrolled out of sight is not on the screen at all
+              const inArea = (e) => e.parentElement?.closest('.scroll-area');
+              const clipTo = (e, b) => { const a = inArea(e); if (!a) return b; const r = a.getBoundingClientRect(), t = Math.max(b.t, r.top), bt = Math.min(b.b, r.bottom); return bt - t <= 1 ? null : { ...b, t, b: bt, h: bt - t }; };
+              const buttons = [...sheet.querySelectorAll('button')].filter(shown).filter((b) => clipTo(b, box(b.getBoundingClientRect())));
+              const bbox = (b) => clipTo(b, box(b.getBoundingClientRect()));
               const hard = [], fit = [];
               // (neighbours of one line - a part inside its own block, two parts of one block - are not "over" each other)
               for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) {
@@ -7884,10 +7898,10 @@ try {
                 if (pair) hard.push(`the text "${a.text}" of ${label(a.own)} lies over the text "${b.text}" of ${label(b.own)}: ${at(pair[0])} and ${at(pair[1])}`);
               }
               for (const b of buttons) { const r = b.getBoundingClientRect(); if (r.width < 43.5 || r.height < 43.5) hard.push(`${label(b)} is ${px(r.width)}x${px(r.height)}, smaller than 44x44`); }
-              for (let i = 0; i < buttons.length; i++) for (let j = i + 1; j < buttons.length; j++) { const a = box(buttons[i].getBoundingClientRect()), b = box(buttons[j].getBoundingClientRect()); if (over(a, b)) hard.push(`${label(buttons[i])} overlaps ${label(buttons[j])}: ${at(a)} and ${at(b)}`); }
+              for (let i = 0; i < buttons.length; i++) for (let j = i + 1; j < buttons.length; j++) { const a = bbox(buttons[i]), b = bbox(buttons[j]); if (over(a, b)) hard.push(`${label(buttons[i])} overlaps ${label(buttons[j])}: ${at(a)} and ${at(b)}`); }
               const card = box(sheet.getBoundingClientRect());
               if (sheet.scrollHeight - sheet.clientHeight > 1) fit.push(`the card scrolls by ${sheet.scrollHeight - sheet.clientHeight} px`);
-              for (const t of texts) { const l = t.lines.find((x) => x.l < card.l - 1 || x.r > card.r + 1 || x.t < card.t - 1 || x.b > card.b + 1); if (l) fit.push(`the text "${t.text}" of ${label(t.own)} is not whole inside the card: ${at(l)} in ${at(card)}`); }
+              for (const t of texts) { const l = (inArea(t.own) ? t.part : t.lines).find((x) => x.l < card.l - 1 || x.r > card.r + 1 || x.t < card.t - 1 || x.b > card.b + 1); if (l) fit.push(`the text "${t.text}" of ${label(t.own)} is not whole inside the card: ${at(l)} in ${at(card)}`); }
               return { hard: [...new Set(hard)], fit: [...new Set(fit)], texts: texts.length, buttons: buttons.length };
             }, ROOT);
             // the words of the section's buttons, labels and small print, k times as long (a text without a letter stays);
@@ -7930,11 +7944,37 @@ try {
                 // (the pictures of the language the walkthrough plays in are taken above: "31-parents", "31-subjects")
                 if (lang !== was) await shot(`31-parents-${lang}`);
                 const first = await view('the first view', lang);
+                // the longest list (PLAY-67: more skills are coming - «Задачі», then more): eight rows in each table; then
+                // the report of sixteen skills. Drawn in the page over this save; the views drawn anew from the save after.
+                await g(() => {
+                  for (const tb of document.querySelectorAll('#pSkills .ptab')) { const rows = [...tb.querySelectorAll('tr')].slice(1); while (tb.querySelectorAll('tr').length < 9) tb.querySelector('tbody, table').appendChild(rows[(tb.querySelectorAll('tr').length - 1) % rows.length].cloneNode(true)); }
+                  document.getElementById('pSkills').dispatchEvent(new Event('scroll'));
+                });
+                await calm();
+                await shot(`31-parents-longest-${lang}`);
+                const longest = await view('the first view, the longest list', lang);
+                await page.locator('.prepbtn:visible').first().click(); await calm();
+                await g(() => { const l = document.getElementById('pRepList'), rows = [...l.children]; while (l.children.length < 16) l.appendChild(rows[l.children.length % rows.length].cloneNode(true)); l.dispatchEvent(new Event('scroll')); });
+                await calm();
+                await shot(`31-report-longest-${lang}`);
+                const report = await view('the report, sixteen skills', lang);
+                await page.click('#pRepBack'); await calm();
                 await page.locator('.psubjbtn:visible').first().click(); await calm();
+                // a setting of the subjects to come (the lead's word of 2026-12-06: «Рахунок у межах: 10 / 20» stands in this
+                // view): a row under the skills of Season 2, in the language's words
+                await g((l) => {
+                  const row = document.querySelector('#pBody .psubj .pen').cloneNode(true);
+                  row.classList.remove('pen');
+                  row.querySelector('span').textContent = l === 'ru' ? 'Счёт в пределах:' : 'Рахунок у межах:';
+                  const b = row.querySelector('button'); b.removeAttribute('id'); b.textContent = '10 / 20';
+                  document.querySelector('#pBody .psubj .pright').appendChild(row);
+                  document.getElementById('pSubjSkills').dispatchEvent(new Event('scroll'));
+                }, lang);
+                await calm();
                 if (lang !== was) await shot(`31-subjects-${lang}`);
                 const subjects = await view('the subjects', lang);
                 await page.click('#pSubjBack'); await calm();
-                said.push(`${lang}: ${first}; ${subjects}`);
+                said.push(`${lang}: ${first}; ${longest}; ${report}; ${subjects}`);
               }
             } finally {
               // the language the walkthrough plays in, and the section open as the lines below expect it

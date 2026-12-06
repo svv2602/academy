@@ -199,6 +199,10 @@ export const GROUPS = {
       const fin = GROUPS.finale.save(), d = new Date(), p = (n) => String(n).padStart(2, '0');
       const s = played({ done: FRIENDS, stars: fin.stars + 6, tasks: PIP_TASKS, final: true });
       delete s.freeArches;      // the finale played gives no free pass: the section turns it on and off itself
+      // every skill with a task, as a child's game has them (2026-12-06): the late ones get their field with the first task,
+      // and the section shows a skill's row only then (src/game/skills.ts shownSkills) - with none of them the tables and
+      // the report were measured two rows short. English reading opens at the third level of the words.
+      for (const [k, n, level] of [['attention', 2, 1], ['assemble', 2, 1], ['en_words', 3, 3], ['en_phrases', 2, 2], ['en_read', 1, 3], ['read', 2, 3]]) s.skills[k] = skill(n, level);
       return { ...s, name: fin.name, dress: fin.dress, hair: fin.hair, ...parentsData(`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`) };
     },
     friends: [], blocks: ['parents', 'code', 'leave', 'start-again'], ach: [...ACH_BASE, 'first_artifact'],
