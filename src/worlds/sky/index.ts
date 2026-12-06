@@ -24,7 +24,8 @@ import { CLOUD_STEP, GAP_AT, createCloudBridge } from './cloud-bridge';
 import { CLOCK_STEP, createClock } from './clock';
 import { WINDS_STEP, createWinds, flightSeconds } from './ship';
 import { createSkyCreatures } from './creatures';
-import { createSkyMagic } from './magic';
+import { SKY_DOME_NAME, SKY_STEPS, createSkyMagic } from './magic';
+import { skyDome, type SkyLook } from '../../game/meadow/meadow';
 import { buildSkyAir, buildSkyGrass } from './life';
 import { loadSkyProps, type SkyProps } from './props';
 import { CHEST_FLAG, SECRET_HOW, SKY_SECRETS, createSkySecrets } from './secrets';
@@ -135,16 +136,21 @@ const MUSIC: MusicParams = {
 
 /** The sky of the islands: pale blue at the magic 0 over a haze of the sky's colour (docs/worlds/world-5.md «Край мира», «Мир оживает»). */
 export const SKY = { background: '#cfe6ff', haze: '#dcecff', sun: '#fff6e6', sunPower: 2.4, skyLight: '#f0f7ff', groundLight: '#c8d8e8', hemiPower: 1.6 };
+/** m: the radius of the dome of the sky (WORLD-30 K1), inside the camera's reach, round the camera as the first world's. */
+export const SKY_RADIUS = 400;
+/** The dome of the sky with no magic: the pale blue of the islands (./magic.ts SKY_STEPS leads it through the rays to the sunset). */
+const SKY_DOME: SkyLook = {
+  fog: [SKY.haze, SKY.haze], fogNear: HALF * 0.8, fogFar: [HALF * 2.2, HALF * 2.2], hemi: [SKY.hemiPower, SKY.hemiPower], sun: [SKY.sunPower, SKY.sunPower],
+  horizon: [SKY_STEPS.horizon[0], SKY_STEPS.horizon[0]], mid: [SKY_STEPS.mid[0], SKY_STEPS.mid[0]], top: [SKY_STEPS.top[0], SKY_STEPS.top[0]],
+  sunDir: [-20, 34, 16], disc: [1, 0.95, 0.85], warm: [1, 0.8, 0.55],
+  hemiSky: SKY.skyLight, hemiGround: SKY.groundLight, sunColor: SKY.sun, shadow: { half: 26, far: 120 },
+};
 function buildSky(scene: THREE.Scene): WorldSky {
+  // the colour behind everything stays (./magic.ts follows it); the dome (WORLD-30 K1) is drawn over it, named for the magic
   scene.background = new THREE.Color(SKY.background);
-  scene.fog = new THREE.Fog(SKY.haze, HALF * 0.8, HALF * 2.2);
-  const sun = new THREE.DirectionalLight(SKY.sun, SKY.sunPower);
-  sun.castShadow = true;
-  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05;
-  const cam = sun.shadow.camera;
-  cam.left = -26; cam.right = 26; cam.top = 26; cam.bottom = -26; cam.near = 1; cam.far = 120;
-  scene.add(new THREE.HemisphereLight(SKY.skyLight, SKY.groundLight, SKY.hemiPower), sun, sun.target);
-  return { sun, sunOffset: new THREE.Vector3(-20, 34, 16) };
+  const dome = skyDome(scene, SKY_DOME, SKY_RADIUS);
+  dome.sky.name = SKY_DOME_NAME;
+  return { sun: dome.sun, sunOffset: new THREE.Vector3(-20, 34, 16) };
 }
 
 /**

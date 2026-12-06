@@ -15,9 +15,10 @@ import { FRIENDS, RAYS, SKY } from './index';
 import { HALF } from './layout';
 import { paintMaterial } from './landmarks';
 import {
-  BACKGROUND, CRYSTAL_GLOW, HAZE, ISLAND_OF, ISLES, PUFF_GOLD, SAILS, SEA_GOLD, SUN_POWER, HEMI_POWER, createSkyMagic, skyLook, skyMagicOf, skyUniforms,
+  BACKGROUND, CRYSTAL_GLOW, HAZE, SKY_DOME_NAME, SKY_STEPS, ISLAND_OF, ISLES, PUFF_GOLD, SAILS, SEA_GOLD, SUN_POWER, HEMI_POWER, createSkyMagic, skyLook, skyMagicOf, skyUniforms,
 } from './magic';
 import { buildScenery } from './scenery';
+import { skyDome } from '../../game/meadow/meadow';
 import { buildGround, colliders } from './terrain';
 
 vi.mock('../../game/fx', () => ({ glowTex: null, Sparks: class {} }));
@@ -47,6 +48,9 @@ function islands(done: readonly string[] = [], final = false) {
   scene.fog = new THREE.Fog(SKY.haze, HALF * 0.8, HALF * 2.2);
   const sun = new THREE.DirectionalLight(SKY.sun, SKY.sunPower), hemi = new THREE.HemisphereLight(SKY.skyLight, SKY.groundLight, SKY.hemiPower);
   scene.add(sun, hemi, buildGround(4, 12));
+  // the dome of the sky as ./index.ts builds it (WORLD-30 K1): the meadow's, named for the magic
+  const dome = skyDome(new THREE.Scene(), { fog: [SKY.haze, SKY.haze], fogNear: 1, fogFar: [2, 2], hemi: [1, 1], sun: [1, 1] }, 400).sky;
+  dome.name = SKY_DOME_NAME; scene.add(dome);
   const built = buildScenery(scene);
   const turns: number[] = [];
   const scenery = { turn: (dt: number, speed: number) => { turns.push(speed); built.turn(dt, speed); } };
@@ -113,6 +117,25 @@ describe('the magic of the Sky Islands (WORLD-09): read from the rays the save a
     const floor = (f.named('cloud-sea').material as THREE.MeshBasicMaterial).color.clone();
     const puff = ((f.named('cloud-puffs') as THREE.Mesh).material as THREE.MeshStandardMaterial).color.clone();
     expect(luminance(SEA_GOLD)).toBeLessThanOrEqual(luminance(floor)); expect(luminance(PUFF_GOLD)).toBeLessThanOrEqual(luminance(puff));
+  });
+
+  it('the dome of the sky (WORLD-30 K1): no step lighter than with no magic, that one no lighter than the haze and the background; it follows the magic', () => {
+    const lum = (c: readonly number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    const raw = (hex: string) => new THREE.Color(hex).convertLinearToSRGB().toArray();
+    for (const band of [SKY_STEPS.horizon, SKY_STEPS.mid, SKY_STEPS.top]) for (const c of band) expect(lum(c)).toBeLessThanOrEqual(lum(band[0]) + 1e-9);
+    expect(lum(SKY_STEPS.horizon[0])).toBeLessThanOrEqual(lum(raw(SKY.haze)) + 1e-6);
+    expect(lum(SKY_STEPS.mid[0])).toBeLessThanOrEqual(lum(raw(SKY.background)) + 1e-6);
+    expect(lum(SKY_STEPS.top[0])).toBeLessThanOrEqual(lum(SKY_STEPS.mid[0]));
+    const u = (f: ReturnType<typeof islands>) => (f.named(SKY_DOME_NAME).material as THREE.ShaderMaterial).uniforms;
+    const pale = islands();
+    pale.magic.set(0); pale.magic.update(1);
+    expect((u(pale).uM0.value as THREE.Vector3).toArray().map((x) => +x.toFixed(4))).toEqual([...SKY_STEPS.mid[0]]);
+    expect(u(pale).uGlow.value).toBe(0);
+    const star = islands(FRIENDS.map((c) => c.id), true);
+    star.magic.set(1); star.magic.update(1);
+    expect((u(star).uT0.value as THREE.Vector3).toArray().map((x) => +x.toFixed(4))).toEqual([...SKY_STEPS.top[2]]);
+    expect(u(star).uT1.value).toEqual(u(star).uT0.value);
+    expect(u(star).uGlow.value).toBe(1);
   });
 
   it('every character has an island of its own, the far islet Veterok\'s', () => {

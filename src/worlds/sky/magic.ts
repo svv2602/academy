@@ -50,6 +50,18 @@ export const SUN_COLOUR: readonly [string, string] = ['#fff6e6', '#ffdcb0'];
 export const SKY_LIGHT: readonly [string, string] = ['#f0f7ff', '#fbe4cc'];
 /** The sea of clouds at the sunset: its floor and its puffs a warm grey-gold, darker than as built (./scenery.ts SEA_FLOOR, SEA_PUFF). */
 export const SEA_GOLD = '#e2cdb8', PUFF_GOLD = '#c4ad9a';
+/**
+ * The dome of the sky (WORLD-30 K1, the meadow's skyDome, named SKY_DOME_NAME): its horizon, middle and top (0..1 each, as
+ * its shader draws them) with no magic, with the rays and at the sunset - the pale blue, the clear blue, the gold; never
+ * lighter than the background as built (the bloom of tier 2 begins near white). The sunset's warm band and glare follow `star`.
+ */
+export const SKY_DOME_NAME = 'sky-dome';
+type Rgb3 = readonly [number, number, number];
+export const SKY_STEPS: { readonly horizon: readonly [Rgb3, Rgb3, Rgb3]; readonly mid: readonly [Rgb3, Rgb3, Rgb3]; readonly top: readonly [Rgb3, Rgb3, Rgb3] } = {
+  horizon: [[0.86, 0.92, 1.0], [0.78, 0.88, 0.98], [0.94, 0.85, 0.74]],
+  mid: [[0.81, 0.9, 1.0], [0.7, 0.85, 1.0], [0.93, 0.8, 0.68]],
+  top: [[0.65, 0.8, 0.95], [0.5, 0.71, 0.94], [0.72, 0.68, 0.88]],
+};
 /** rad/s: the sea of clouds turning round the middle of the map with all the magic (its far puffs some 1.5 m/s). */
 export const DRIFT = 0.007;
 /** rad/s: the windmills' sails with all the magic, a little faster than the finale of the grey build turned them (0.6). */
@@ -201,6 +213,7 @@ export function createSkyMagic(g: Pick<Game, 'scene' | 'ws'>, scope: WorldScope,
   const own: THREE.Material[] = [];
   const swap = (mesh: THREE.Mesh, next: THREE.MeshStandardMaterial) => { was.push({ mesh, material: mesh.material }); mesh.material = next; own.push(next); return next; };
   let hemi: THREE.HemisphereLight | null = null, crystal: THREE.MeshStandardMaterial | null = null;
+  let dome: THREE.ShaderMaterial | null = null;
   let seaFloor: THREE.MeshBasicMaterial | null = null, seaPuffs: THREE.MeshStandardMaterial | null = null, puffs: THREE.Object3D | null = null;
   scene.traverse((x) => {
     if (x instanceof THREE.HemisphereLight) hemi = x;
@@ -211,6 +224,7 @@ export function createSkyMagic(g: Pick<Game, 'scene' | 'ws'>, scope: WorldScope,
       crystal.name = 'sky-magic:crystal'; crystal.emissive.set(CRYSTAL_COLOUR); crystal.emissiveIntensity = 0;
     } else if (x.name === 'cloud-sea' && x.material instanceof THREE.MeshBasicMaterial) seaFloor = x.material;
     else if (x.name === 'cloud-puffs' && x.material instanceof THREE.MeshStandardMaterial) { seaPuffs = x.material; puffs = x; }
+    else if (x.name === SKY_DOME_NAME && x.material instanceof THREE.ShaderMaterial) dome = x.material;
   });
   const h = hemi as THREE.HemisphereLight | null, floor = seaFloor as THREE.MeshBasicMaterial | null;
   const puffMat = seaPuffs as THREE.MeshStandardMaterial | null, cloud = puffs as THREE.Object3D | null;
@@ -252,6 +266,17 @@ export function createSkyMagic(g: Pick<Game, 'scene' | 'ws'>, scope: WorldScope,
     isleWants().forEach((want, i) => { isles[i] = isles[i] < 0 ? want : isles[i] + (want - isles[i]) * k; U.uSkyBack.value[i] = isles[i]; });
     bg.copy(bg0).lerp(bg1, Math.min(1, l.sky)).lerp(bg2, Math.max(0, l.sky - 1));
     fog.color.copy(haze0).lerp(haze1, Math.min(1, l.sky)).lerp(haze2, Math.max(0, l.sky - 1));
+    // the dome: its three bands through the same steps; its warm band and glare with the Star
+    const d = dome as THREE.ShaderMaterial | null;
+    if (d) {
+      const at = (c: readonly [Rgb3, Rgb3, Rgb3], k: 0 | 1 | 2) => c[k];
+      for (const [band, u0, u1] of [[SKY_STEPS.horizon, 'uH0', 'uH1'], [SKY_STEPS.mid, 'uM0', 'uM1'], [SKY_STEPS.top, 'uT0', 'uT1']] as const) {
+        const v = d.uniforms[u0].value as THREE.Vector3, a = Math.min(1, l.sky), b = Math.max(0, l.sky - 1);
+        v.set(...at(band, 0)).lerp(new THREE.Vector3(...at(band, 1)), a).lerp(new THREE.Vector3(...at(band, 2)), b);
+        (d.uniforms[u1].value as THREE.Vector3).copy(v);
+      }
+      d.uniforms.uGlow.value = l.star;
+    }
     sun.intensity = l.sun; sun.color.copy(sun0).lerp(sun1, l.warm);
     if (h) { h.intensity = l.hemi; h.color.copy(light0).lerp(light1, l.warm); }
     if (floor) floor.color.copy(floor0).lerp(floor1, l.warm);
