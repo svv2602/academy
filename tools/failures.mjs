@@ -28,6 +28,7 @@ import { chromium } from 'playwright-core';
 import { VIEWPORTS, chromePath, fontLine, fontOf, GL_ARGS, useFont } from './chrome.mjs';
 import { textOverButtons } from './layout-text.mjs';
 import { startSave } from './e2e-saves.mjs';
+import { FOX_TYPES, prepareReplay } from './replay-prep.mjs';
 
 const [url, out = 'shots-e2e'] = process.argv.slice(2);
 const usage = (msg) => { console.error(`[failures] ${msg}\nUsage: node tools/failures.mjs <url> [outDir]`); process.exit(2); };
@@ -257,6 +258,9 @@ async function blockedPack() {
     if (!asked) fail(`${what}: the game never asked for the code of the pack`);
     /** The fox's game played again: the type of its task, solved through its own handlers. */
     const foxGame = async (when) => {
+      // the fox's replay is the patterns' (LEARN-42, ./replay-prep.mjs): weak by their last answers, "odd" and the pairs
+      // strong - not the draw of the rule, which once gave the patterns on a Mac and "odd" on the runner (2026-12-06)
+      await page.evaluate(prepareReplay, { place: 'fairy:fox', weak: 'pattern', strong: ['classify', 'memory'], before: 'add', types: FOX_TYPES });
       await page.evaluate(() => { void window.__game.talk('fox'); });
       if (!(await until(() => !!document.querySelector('#task:not(.hidden)')))) { fail(`${what}: ${when}: the fox's game opened no task`); return ''; }
       const type = await page.evaluate(() => [...document.querySelector('#taskStage').classList].find((c) => c.startsWith('t-') && c !== 't-stage')?.slice(2) ?? '');

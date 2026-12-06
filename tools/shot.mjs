@@ -91,6 +91,7 @@ import { createHash } from 'crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { inflateRawSync } from 'zlib';
 import { ACH_WHOLE, GROUPS, PIECES_ONLY, WORLD_DONE, parentsData, startSave } from './e2e-saves.mjs';
+import { FOX_TYPES, prepareReplay } from './replay-prep.mjs';
 import { playWorld } from './world-pass.mjs';
 import { checkCanvasText } from './canvas-text.mjs';
 import { blockerProblems, bubbleOverTask, bubbleProblems, hubNow, hubSettled, insideProblems, litProblems } from './world-pass.mjs';   // the first world's tasks in the world seen whole, as every other world's
@@ -2096,6 +2097,9 @@ try {
         // whose second question cuts the first one off by design.
         const other = quests.find((x) => x.id !== q.id && (done[x.id] ?? 0) >= x.chain);
         if (!other) fail('no character with a finished quest to talk to');
+        // its game is addition, asked by the clip of the bank (LEARN-42, ./replay-prep.mjs): not one of the rule's draw
+        if (other.id !== 'unicorn') fail(`the first finished quest is "${other.id}", not the unicorn's: its game is not made sure`);
+        await g(prepareReplay, { place: 'fairy:unicorn', weak: 'add', strong: ['compare'], before: 'pattern' });
         const mark = await g((id) => new Promise((res) => {
           const t0 = performance.now(), captions = window.__captions = [];
           const watch = () => {            // every line the bubble shows from now on
@@ -2191,6 +2195,9 @@ try {
         const done = await g(() => ({ ...__game.save.worlds.fairy.quests }));
         const other = quests.find((x) => x.id !== q.id && (done[x.id] ?? 0) >= x.chain);
         if (!other) fail('no character with a finished quest to talk to');
+        // its game is addition (LEARN-42, ./replay-prep.mjs): not one of the rule's draw
+        if (other.id !== 'unicorn') fail(`the first finished quest is "${other.id}", not the unicorn's: its game is not made sure`);
+        await g(prepareReplay, { place: 'fairy:unicorn', weak: 'add', strong: ['compare'], before: 'pattern' });
         const found = await g((id) => { __game.talk(id); return __game.search.found; }, other.id);
         await gameFor(() => !!document.querySelector('#task:not(.hidden)'), null, 20).catch(() => fail(`the task of "${other.id}" did not open`));
         await tapOn('#taskClose').catch((e) => fail(`the task cannot be closed: ${why(e)}`));
@@ -3470,7 +3477,8 @@ try {
         console.log(`the magic: ${shards} shards - ${want.toFixed(2)} (the page loaded again: block leave); point ${MAGIC_POINT + 1} of the tour: ${said} (${tag}-magic-0.png, ${tag}-magic-1.png)`);
       }
       if (has('finale')) {
-        // replay one finished quest
+        // replay one finished quest: the fox's patterns (LEARN-42, ./replay-prep.mjs), not one of the rule's draw
+        await g(prepareReplay, { place: 'fairy:fox', weak: 'pattern', strong: ['classify', 'memory'], before: 'add', types: FOX_TYPES });
         await g(() => __game.talk('fox')); await gameFor(() => !!document.querySelector('#task:not(.hidden)'), null, 20); await g(() => __game.cheat()); await solvedBack(30, 'a finished quest replayed');
         // finale
         await g(() => __game.teleport(21.2, -6.4)); await framesDrawn(3); await calm(); await shot('20-shrine');
@@ -4935,17 +4943,13 @@ try {
             Object.assign(s.skills.add, { level: 5, streak: 2, tasks: 4, first: 2, errors: 2, settled: true });
             delete s.skills.add.wideMiss;
             Object.assign(s.skills.compare, { tasks: 4, first: 4, errors: 0 });
-            // the replay reads the last answers (LEARN-42): addition weak (2 of 5 right at the first try), comparing strong;
-            // no skill just before and no last replay of the unicorn to leave out
-            const answers = (oks) => oks.map((ok) => ({ t: 'add', ok, d: '2026-12-06' }));
-            s.answers = { ...(s.answers ?? {}), add: answers([0, 1, 0, 1, 0]), compare: answers([1, 1, 1, 1]) };
-            s.recentSkills = [];
-            if (s.replayed) delete s.replayed['fairy:unicorn'];
             s.fixed.add = 0;
             return was;
           });
           const add = () => g(() => ({ ...__game.save.skills.add }));
           const meet = async (what) => {
+            // the unicorn's replay is addition (LEARN-42, ./replay-prep.mjs): weak by its last answers, comparing strong
+            await g(prepareReplay, { place: 'fairy:unicorn', weak: 'add', strong: ['compare'], before: 'pattern' });
             await g(() => __game.talk('unicorn'));
             await gameFor(() => !!document.querySelector('#task:not(.hidden)'), null, 30).catch(() => fail(`${what}: the unicorn's game did not open a task`));
             return typeNow();
@@ -4962,16 +4966,13 @@ try {
           if (k.level !== 5 || k.streak !== 2 || k.tasks !== 5 || k.errors !== 5 || k.first !== 2 || k.wideMiss !== 1) fail(`after "${type}" with three mistakes: addition is ${JSON.stringify(k)} - level 5, run 2, 5 tasks, 5 wrong answers, one such task counted expected`);
           const last = await g(() => __game.save.answers?.add?.at(-1) ?? null);
           if (last?.t !== type || last.ok !== 0) fail(`the parents' report holds ${JSON.stringify(last)} as the last answer of addition, not "${type}" with a mistake`);
-          // 2: the usual example. A replay gives no skill twice in a row (LEARN-42): a task of comparing between the two
-          // games - as one played elsewhere - and addition, still the weak one, is the unicorn's again
-          await g(() => { __game.save.recentSkills.push('compare'); });
+          // 2: the usual example
           type = await meet('the second game');
           if (type !== 'add') fail(`the game after one in breadth showed "${type}", not the usual example`);
           await finish('the usual example');
           k = await add();
           if (k.level !== 5 || k.streak !== 3 || k.wideMiss !== 1) fail(`after the usual example solved cleanly: addition is ${JSON.stringify(k)} - level 5, run 3 expected`);
           // 3: in breadth again - another kind than the first time - solved cleanly: the count of the ones that went badly starts again
-          await g(() => { __game.save.recentSkills.push('compare'); });          // again a task of comparing between (LEARN-42)
           type = await meet('the third game');
           if (!WIDE_OF.add.includes(type) || type === firstKind) fail(`the third game showed "${type}" after "${firstKind}": another kind of ${WIDE_OF.add.join(', ')} expected`);
           await finish(`"${type}" solved cleanly`);
@@ -5386,14 +5387,8 @@ try {
         };
         // The unicorn's game solved cleanly; then the card, or the end of the conversation without it.
         const game = async (what) => {
-          // the unicorn's replay is addition (LEARN-42): addition weak by its last answers, comparing strong, a task of
-          // comparing just before - as one played elsewhere - and no last replay of the unicorn to leave out
-          await g(() => {
-            const s = __game.save, answers = (oks) => oks.map((ok) => ({ t: 'add', ok, d: '2026-12-06' }));
-            s.answers = { ...(s.answers ?? {}), add: answers([0, 1, 0, 1, 0]), compare: answers([1, 1, 1, 1]) };
-            (s.recentSkills ??= []).push('compare');
-            if (s.replayed) delete s.replayed['fairy:unicorn'];
-          });
+          // the unicorn's replay is addition (LEARN-42, ./replay-prep.mjs): weak by its last answers, comparing strong
+          await g(prepareReplay, { place: 'fairy:unicorn', weak: 'add', strong: ['compare'], before: 'pattern' });
           await g(() => __game.talk('unicorn'));
           await taskOf(what);
           if (await framed()) fail(`${what}: the game is not of level 3 (its things stand in ten frames)`);

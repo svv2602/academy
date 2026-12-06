@@ -24,6 +24,8 @@
  * завдання», and the bubble shows the text of the task under it - which text, the block checks against the pack's own
  * table (`asks` below). A number row to go on is asked by the installation's recorded question.
  */
+import { FOX_TYPES, prepareReplay } from './replay-prep.mjs';
+
 export const LOGIC_QUESTIONS = { seq: ['t_pattern', 'lq_read'], rowfix: ['lq_read'], figcount: ['lq_read'], matrix: ['lq_read'], latin: ['lq_read'], sticks: ['lq_read'] };
 /** The lines of rungs 1 and 2 by the show, as the bubble shows them; null - a recorded line of the installation, said as it is. */
 const HINT_LINES = { seq: ['lh1_seq', 'lh2_seq'], rowfix: [null, null], figcount: ['lh1_fig', null], matrix: ['lh1_matrix', 'lh2_matrix'], latin: ['lh1_latin', 'lh2_latin'],
@@ -412,6 +414,8 @@ export async function logicBlock(x) {
     const typeNow = () => g(() => [...document.querySelector('#taskStage').classList].find((c) => c.startsWith('t-') && c !== 't-stage')?.slice(2) ?? '');
     const now = () => g(() => ({ k: { ...__game.save.skills.pattern }, stages: { ...(__game.save.stages ?? {}) } }));
     const meet = async (what) => {
+      // the fox's replay is the patterns' (LEARN-42, ./replay-prep.mjs): weak by their last answers, "odd" and the pairs strong
+      await g(prepareReplay, { place: 'fairy:fox', weak: 'pattern', strong: ['classify', 'memory'], before: 'add', types: FOX_TYPES });
       await g(() => __game.talk('fox'));
       await gameFor(() => !!document.querySelector('#task:not(.hidden)'), null, 30).catch(() => fail(`${what}: the fox's game did not open a task`));
       return typeNow();
