@@ -10,7 +10,7 @@ import type { Spoken } from '../core/audio';
 import { defaultSave, loadSave, storeSave, type Save } from '../core/save';
 import { joinPack, stagesFrom } from '../game/pack';
 import { createPlanner } from '../game/planner';
-import { STAGE_STEPS, WIDE, WIDE_PACK, isWide, recordTask, stageOf, type SkillId } from '../game/skills';
+import { LEVELS, STAGE_STEPS, WIDE, WIDE_PACK, isWide, recordTask, stageOf, type SkillId } from '../game/skills';
 import { LOGIC_TYPES, packType, type TaskType } from '../game/tasks/types';
 import { cheatTask, type TaskHooks } from '../game/taskviews/panel';
 import { WIDE_ROW, mixWide, wideKinds, wideOn } from '../game/wide';
@@ -22,10 +22,11 @@ const MARKUP = '<div id="task" class="hidden"><div class="t-card"><button id="ta
 /** A save with `skill` on its top level and a run of two clean solves: the tasks in breadth are on. */
 function onTop(...skills: SkillId[]): Save {
   const s = defaultSave();
-  for (const k of skills) s.skills[k] = { level: 5, streak: 2, tasks: 8, first: 8, errors: 0 };
+  // each on its own top level: 5, the number series and addition 8 with the numbers to 100 (LEARN-44)
+  for (const k of skills) s.skills[k] = { level: LEVELS[k][1], streak: 2, tasks: 8, first: 8, errors: 0 };
   return s;
 }
-const USUAL: Partial<Record<SkillId, TaskType>> = { series: 'order', pattern: 'pattern', classify: 'odd', assemble: 'puzzle', add: 'add' };
+const USUAL: Partial<Record<SkillId, TaskType>> = { series: 'neighbors', pattern: 'pattern', classify: 'odd', assemble: 'puzzle', add: 'add' };
 /** The next `n` tasks of `skill` where its usual one was due: 'u' for the usual one, else the kind given. */
 function turns(save: Save, skill: SkillId, n: number, seed = 1, usual = USUAL[skill]!) {
   const rng = mulberry32(seed);
@@ -87,15 +88,17 @@ describe('which skill gives the kinds of the pack', () => {
     expect(new Set(turns(onTop('series'), 'series', 30).filter((t) => t !== 'u'))).toEqual(new Set(['seq']));
   });
 
-  it('only in the place of the usual task of the skill: sorting gives them for the odd one out and for the baskets, the series not for the neighbours', () => {
+  it('only in the place of the usual task of the skill: sorting gives them for the odd one out and for the baskets, the series for the neighbours of its top level', () => {
     joinPack(pack);
     const classify = onTop('classify'), rng = mulberry32(3);
     expect(['figcount', 'latin']).toContain(mixWide(classify, 'classify', 'odd', rng));
     expect(['figcount', 'latin']).toContain(mixWide(classify, 'classify', 'sort', rng));
     expect(mixWide(classify, 'classify', 'sort', rng)).toBe('sort');
+    // the series on its top level (8, LEARN-44) plays the neighbours of a number: the row of numbers in their place, two of
+    // three; a type that is no task of the series is never replaced
     const series = onTop('series');
-    expect([mixWide(series, 'series', 'neighbors', rng), mixWide(series, 'series', 'neighbors', rng)]).toEqual(['neighbors', 'neighbors']);
-    expect(mixWide(series, 'series', 'order', rng)).toBe('seq');
+    expect([mixWide(series, 'series', 'neighbors', rng), mixWide(series, 'series', 'neighbors', rng), mixWide(series, 'series', 'neighbors', rng)]).toEqual(['seq', 'seq', 'neighbors']);
+    expect(mixWide(series, 'series', 'count', rng)).toBe('count');
   });
 });
 

@@ -12,7 +12,10 @@ import { mulberry32 } from '../core/util';
 import type { Spoken } from '../core/audio';
 import { createPlanner } from './planner';
 import { createMystery, mysteryHold, type MysteryHost } from './mystery-stars';
-import { statOf, type SkillId } from './skills';
+import { LEVELS, statOf, type SkillId } from './skills';
+
+/** The top level of the numerical skills - where the tasks in breadth come: 8 with the numbers to 100 (LEARN-44; the customer, «На 8-м, у потолка»). */
+const TOP = LEVELS.add[1];
 import { cheatTask, type TaskHooks, type TaskResult } from './taskviews/panel';
 import { WON_MAX_MS } from './taskviews/fly';
 
@@ -70,31 +73,31 @@ describe('an example in breadth at a mysterious star (LEARN-27)', () => {
   });
 
   it('a blue star with addition on its top level and a run of clean solves: an example in breadth, then the usual one; each star solved for 3 stars, the level unmoved', async () => {
-    const { save, stars, m, open } = world({ add: [5, 2] });
+    const { save, stars, m, open } = world({ add: [TOP, 2] });
     const given = [await open('add'), await open('add')];
     expect(KINDS.add as readonly string[]).toContain(given[0]);
     expect(given[1]).toBe('add');
     expect(stars).toEqual([3, 3]);
     expect(m.today.filter((s) => s.solved)).toHaveLength(2);
-    expect(save.skills.add).toMatchObject({ level: 5, streak: 3, tasks: 2, first: 2 });
+    expect(save.skills.add).toMatchObject({ level: TOP, streak: 3, tasks: 2, first: 2 });
     expect(save.answers?.add.map((a) => a.t)).toEqual(given);
   });
 
   it('a red star with take away on its top level: one of its kinds in breadth, then the usual example', async () => {
-    const { save, open } = world({ sub: [5, 4] });
+    const { save, open } = world({ sub: [TOP, 4] });
     const given = [await open('sub'), await open('sub')];
     expect(KINDS.sub as readonly string[]).toContain(given[0]);
     expect(given[1]).toBe('sub');
-    expect(save.skills.sub).toMatchObject({ level: 5, streak: 5, tasks: 2 });
+    expect(save.skills.sub).toMatchObject({ level: TOP, streak: 5, tasks: 2 });
   });
 
   it('below the top level, or with a short run: the usual examples', async () => {
-    const low = world({ add: [4, 3], sub: [5, 1] });
+    const low = world({ add: [4, 3], sub: [TOP, 1] });
     expect([await low.open('add'), await low.open('sub')]).toEqual(['add', 'sub']);
   });
 
   it('a green star is never replaced, however well its skill goes', async () => {
-    const { m, open } = world({ pattern: [5, 6], compare: [5, 6], add: [5, 2], sub: [5, 2] });
+    const { m, open } = world({ pattern: [5, 6], compare: [TOP, 6], add: [TOP, 2], sub: [TOP, 2] });
     const step = m.today.find((s) => s.step === 'pattern' || s.step === 'compare')!.step;
     expect(await open(step)).toBe(step === 'compare' ? 'signs' : 'pattern');
   });

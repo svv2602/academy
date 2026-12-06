@@ -13,7 +13,7 @@ import type { Spoken } from '../core/audio';
 import type { Game } from './context';
 import { createDialogue } from './dialogue';
 import { createPlanner } from './planner';
-import { statOf, type SkillId } from './skills';
+import { LEVELS, statOf, type SkillId } from './skills';
 import { cheatTask, type TaskHooks, type TaskResult } from './taskviews/panel';
 import { WON_MAX_MS } from './taskviews/fly';
 import type { CharacterDef, Npc, WorldTask } from './world';
@@ -36,6 +36,8 @@ const hooks: TaskHooks = { prompt: () => {}, number: () => {}, good: () => {}, w
 const shown = () => (document.getElementById('task')!.classList.contains('hidden') ? '' : document.getElementById('taskStage')!.className.split(' ')[1].slice(2));
 const tap = (e: HTMLElement) => { e.dispatchEvent(new PointerEvent('pointerdown')); };
 /** The answer the game accepts: the task's own solve with its tap swallowed on the way down, so nothing is answered. */
+/** The top level of the numerical skills - where the tasks in breadth come: 8 with the numbers to 100 (LEARN-44; the customer, «На 8-м, у потолка»). */
+const TOP = LEVELS.add[1];
 function rightAnswer(): HTMLElement {
   let right: HTMLElement | null = null;
   const swallow = (e: Event) => { right ??= e.target as HTMLElement; e.stopImmediatePropagation(); };
@@ -81,8 +83,14 @@ function world(steps: string[], skill: SkillId, level: number, streak: number) {
     const type = shown();
     if (type) {
       if (wrong > 0) {
-        const right = rightAnswer(), others = [...document.querySelectorAll<HTMLElement>('#taskOpts .opt')].filter((b) => b !== right);
-        for (let i = 0; i < wrong; i++) { tap(others[i % others.length]); await vi.advanceTimersByTimeAsync(LONG); }
+        // the numbers to 100 are typed (LEARN-29, ./taskviews/numpad.ts): a wrong number typed and given; else a wrong choice
+        const pad = document.querySelector('#taskOpts .np'), key = (k: string) => document.querySelector<HTMLElement>(`#taskOpts .np-key[data-key="${k}"]`)!;
+        const answer = pad?.querySelector('.np-ans')?.textContent ?? '';
+        const right = pad ? null : rightAnswer(), others = [...document.querySelectorAll<HTMLElement>('#taskOpts .opt')].filter((b) => b !== right);
+        for (let i = 0; i < wrong; i++) {
+          if (pad) { for (const d of String(Number(answer) + 1)) tap(key(d)); tap(key('✓')); } else tap(others[i % others.length]);
+          await vi.advanceTimersByTimeAsync(LONG);
+        }
       }
       if (close) document.getElementById('taskClose')!.click();
       else { cheatTask(); await vi.advanceTimersByTimeAsync(WON_MAX_MS); }
@@ -97,35 +105,35 @@ function world(steps: string[], skill: SkillId, level: number, streak: number) {
 
 describe('an example in breadth in a conversation (LEARN-27)', () => {
   it('the step "add" of a chain on the top level with a run of clean solves: an example in breadth; solved, the chain moves on and the level stays', async () => {
-    const { save, ws, stars, talk } = world(['add', 'nuts'], 'add', 5, 2);
+    const { save, ws, stars, talk } = world(['add', 'nuts'], 'add', TOP, 2);
     const type = await talk();
     expect(inBreadth('add', type), type).toBe(true);
     expect(ws.quests.elf).toBe(1);
     expect(stars).toEqual([3]);
-    expect(save.skills.add).toMatchObject({ level: 5, streak: 2, tasks: 1, first: 1, errors: 0 });
+    expect(save.skills.add).toMatchObject({ level: TOP, streak: 2, tasks: 1, first: 1, errors: 0 });
     expect(save.answers?.add.map((a) => [a.t, a.ok])).toEqual([[type, 1]]);
   });
 
   it('three wrong answers in it do not step the level down, as the same in a usual example would', async () => {
-    const breadth = world(['add', 'nuts'], 'add', 5, 2);
+    const breadth = world(['add', 'nuts'], 'add', TOP, 2);
     const type = await breadth.play(3);
     expect(inBreadth('add', type), type).toBe(true);
     expect(breadth.ws.quests.elf).toBe(1);
     expect(breadth.stars).toEqual([3]);                     // the same reward with or without mistakes
-    expect(breadth.save.skills.add).toMatchObject({ level: 5, streak: 2, tasks: 1, first: 0, errors: 3, wideMiss: 1 });
+    expect(breadth.save.skills.add).toMatchObject({ level: TOP, streak: 2, tasks: 1, first: 0, errors: 3, wideMiss: 1 });
     expect(breadth.save.answers?.add.map((a) => [a.t, a.ok])).toEqual([[type, 0]]);
   });
 
   it('with a shorter run, below the top level, or with the level fixed lower: the usual example', async () => {
-    expect(await world(['add', 'nuts'], 'add', 5, 1).talk()).toBe('add');
+    expect(await world(['add', 'nuts'], 'add', TOP, 1).talk()).toBe('add');
     expect(await world(['add', 'nuts'], 'add', 4, 2).talk()).toBe('add');
-    const fixed = world(['add', 'nuts'], 'add', 5, 4);
+    const fixed = world(['add', 'nuts'], 'add', TOP, 4);
     fixed.save.fixed.add = 3;
     expect(await fixed.talk()).toBe('add');
   });
 
   it('the game played again after the chain: every other time in breadth, the usual examples between', async () => {
-    const { save, ws, stars, talk } = world(['add'], 'add', 5, 2);
+    const { save, ws, stars, talk } = world(['add'], 'add', TOP, 2);
     ws.quests.elf = 1;
     const given: string[] = [];
     for (let i = 0; i < 7; i++) given.push(await talk());
@@ -135,20 +143,20 @@ describe('an example in breadth in a conversation (LEARN-27)', () => {
     for (let i = 1; i < kinds.length; i++) expect(kinds[i], `the kinds ${kinds.join(', ')}`).not.toBe(kinds[i - 1]);
     expect(stars).toEqual([1, 1, 1, 1, 1, 1, 1]);
     // the three usual ones, solved cleanly, went on with the run; the four in breadth moved nothing
-    expect(save.skills.add).toMatchObject({ level: 5, streak: 5, tasks: 7, first: 7 });
+    expect(save.skills.add).toMatchObject({ level: TOP, streak: 5, tasks: 7, first: 7 });
     expect(save.answers?.add.map((a) => a.t)).toEqual(given);
   });
 
   it('closed by the child: nothing is recorded, and the next one is a usual example (the turn was taken)', async () => {
-    const { save, ws, play, talk } = world(['add'], 'add', 5, 2);
+    const { save, ws, play, talk } = world(['add'], 'add', TOP, 2);
     ws.quests.elf = 1;
     expect(inBreadth('add', await play(0, true))).toBe(true);
-    expect(save.skills.add).toMatchObject({ level: 5, streak: 2, tasks: 0 });
+    expect(save.skills.add).toMatchObject({ level: TOP, streak: 2, tasks: 0 });
     expect(await talk()).toBe('add');
   });
 
   it('a task the game turns away takes no turn: the next one that opens is in breadth', async () => {
-    const { ws, gate, talk } = world(['add'], 'add', 5, 2);
+    const { ws, gate, talk } = world(['add'], 'add', TOP, 2);
     ws.quests.elf = 1;
     gate.open = false;
     expect(await talk()).toBe('');
@@ -157,11 +165,11 @@ describe('an example in breadth in a conversation (LEARN-27)', () => {
   });
 
   it('take away gives its kinds in breadth the same way', async () => {
-    const { save, ws, talk } = world(['sub'], 'sub', 5, 3);
+    const { save, ws, talk } = world(['sub'], 'sub', TOP, 3);
     ws.quests.elf = 1;
     const given = [await talk(), await talk()];
     expect([inBreadth('sub', given[0]), given[1]]).toEqual([true, 'sub']);
-    expect(save.skills.sub).toMatchObject({ level: 5, streak: 4, tasks: 2, first: 2 });
+    expect(save.skills.sub).toMatchObject({ level: TOP, streak: 4, tasks: 2, first: 2 });
     // a chain given by take away is recorded to take away, not to the skill it belongs to by itself
     expect(save.answers?.sub.map((a) => a.t)).toEqual(given);
     expect(save.skills.add.tasks).toBe(0);
@@ -169,7 +177,7 @@ describe('an example in breadth in a conversation (LEARN-27)', () => {
 
   it('every kind in breadth of both skills is met at a character and solved', async () => {
     for (const skill of ['add', 'sub'] as const) {
-      const { ws, talk } = world([skill], skill, 5, 2);
+      const { ws, talk } = world([skill], skill, TOP, 2);
       ws.quests.elf = 1;
       const met = new Set<string>();
       for (let i = 0; i < 40 && met.size < 3; i++) { const type = await talk(); if (inBreadth(skill, type)) met.add(type); }
@@ -178,7 +186,7 @@ describe('an example in breadth in a conversation (LEARN-27)', () => {
   });
 
   it('a step of another skill on its top level is never replaced', async () => {
-    const { ws, talk } = world(['count'], 'count', 5, 6);
+    const { ws, talk } = world(['count'], 'count', TOP, 6);
     ws.quests.elf = 1;
     expect([await talk(), await talk()]).toEqual(['count', 'count']);
   });

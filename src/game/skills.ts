@@ -52,7 +52,7 @@ export const TOP_100 = 8;
  * second claim of the part; the lead's word of 2026-12-06): the generators and the shows play those levels, a save
  * keeps them (src/core/save.ts), but no rule of the levels, no parent and no harder example takes a skill above TOP_20.
  */
-export const TENS_OPEN = false;
+export const TENS_OPEN = true;
 
 /**
  * The levels each skill has on the ladder (R38): 1 to 5, but the composition of a number, which starts at level 3 (it
@@ -209,7 +209,9 @@ const isFixed = (s: Save, skill: SkillId) => { const f = s.fixed[skill]; return 
  * The fast climb (the amendment of 2026-11-27, decision Q17): while the skill climbs, every clean solve steps the level
  * up, not every second one - a child for whom the tasks are easy gets to her level in a few tasks, not in a whole world.
  * One wrong answer neither ends the climb nor moves the level. A task with two wrong answers or more ends it for good
- * (`settled` in the counters) and is itself counted by the rule above, as is every task after it.
+ * (`settled` in the counters) and is itself counted by the rule above, as is every task after it. The climb goes as
+ * far as the ladder to 20 (TOP_20): the numbers to 100 (LEARN-44) are stepped into by the rule of the card, two clean
+ * solves a level, however easy the numbers to 20 were.
  *
  * A task in breadth (LEARN-27; `note.type` is one of `WIDE`) is counted - the task, its wrong answers, a clean solve,
  * its answer for the parents' report - and moves nothing: not the level, not the run of clean solves, not the end of the
@@ -296,7 +298,7 @@ export function recordTask(s: Save, skill: SkillId, wrong: number, helped = fals
     const held = heldLevel(skill, k);
     // in time, on the level long answers took her down from (or above it): she holds it now
     if (held && k.level >= held && paced === 'quick') { delete k.held; delete k.need; }
-    const need = held && k.level + 1 === held ? heldNeed(k) : climbs(k) ? 1 : 2;
+    const need = held && k.level + 1 === held ? heldNeed(k) : climbs(k) && k.level < TOP_20 ? 1 : 2;
     if (k.streak >= need && k.level < max) { k.level++; k.streak = 0; }
   } else if (wrong === 1) {
     k.streak = 0;

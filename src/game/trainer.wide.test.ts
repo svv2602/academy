@@ -9,7 +9,10 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { defaultSave } from '../core/save';
 import { joinPack } from './pack';
-import { statOf, type SkillId } from './skills';
+import { LEVELS, statOf, type SkillId } from './skills';
+
+/** The top level of the numerical skills - where the tasks in breadth come: 8 with the numbers to 100 (LEARN-44; the customer, «На 8-м, у потолка»). */
+const TOP = LEVELS.add[1];
 import { TRAIN_TASKS, runTraining, type TrainHost } from './trainer';
 import type { TaskResult } from './taskviews/panel';
 import type { TaskType } from './tasks/types';
@@ -38,7 +41,7 @@ describe('the board gives the kinds in breadth', () => {
   it('the session is four tasks', () => { expect(TRAIN_TASKS).toBe(4); });
 
   it('addition on its top level with a run of two: a kind in breadth every other time, another one the next time', async () => {
-    const h = host({ add: [5, 2] });
+    const h = host({ add: [TOP, 2] });
     expect(await runTraining(h.g, 'add')).toBe('done');
     const [a, b, c, d] = h.asked;
     expect(ADD).toContain(a);
@@ -49,7 +52,7 @@ describe('the board gives the kinds in breadth', () => {
   });
 
   it('below the top level, or with no run of clean solves there: the usual task every time', async () => {
-    const low = host({ add: [4, 3] }), fresh = host({ add: [5, 0] });
+    const low = host({ add: [4, 3] }), fresh = host({ add: [TOP, 0] });
     await runTraining(low.g, 'add');
     expect(low.asked.slice(0, 2)).toEqual(['add', 'add']);
     await runTraining(fresh.g, 'add');
@@ -73,14 +76,14 @@ describe('the board gives the kinds in breadth', () => {
   });
 
   it('the answers of a session are the skill\'s own, a kind in breadth or not: four tasks counted', async () => {
-    const h = host({ add: [5, 2] }), was = h.save.skills.add.tasks;
+    const h = host({ add: [TOP, 2] }), was = h.save.skills.add.tasks;
     await runTraining(h.g, 'add');
     expect(h.save.skills.add.tasks).toBe(was + 4);
-    expect(h.save.skills.add.level).toBe(5);
+    expect(h.save.skills.add.level).toBe(TOP);
   });
 
   it('a task the game turns away takes no turn: the session ends there, and the next one starts with a kind in breadth', async () => {
-    const h = host({ add: [5, 2] }, [0]);
+    const h = host({ add: [TOP, 2] }, [0]);
     expect(await runTraining(h.g, 'add')).toBe('closed');
     expect(h.asked).toEqual([]);
     await runTraining(h.g, 'add');

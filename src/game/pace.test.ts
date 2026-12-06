@@ -273,7 +273,7 @@ describe('recordTask: a clean solve that took long (LEARN-15, the amendment of 2
     s.fixed.add = 2; old.fixed.add = 2;
     for (let i = 0; i < 4; i++) { recordTask(s, 'add', 0, false, LONG); recordTask(old, 'add', 0); }
     expect(s.skills.add).toEqual(old.skills.add);
-    expect(s.skills.add.level).toBe(5);
+    expect(s.skills.add.level).toBe(6);                    // the climb to 5, then two clean solves a level (LEARN-44)
     expect(s.answers!.add.map((a) => a.p)).toEqual([1, 1, 1, 1]);
     // and with the level set free again the rule is back
     s.fixed.add = 0;

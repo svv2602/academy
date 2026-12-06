@@ -44,8 +44,11 @@ describe('mayDare: a harder example may be offered', () => {
     const s = from('add', 3, 0, false);
     expect(after(s)).toBe(false);
     expect(s.skills.add.level).toBe(4);
-    // on every level of the climb, whatever the run, up to the top - where it is not asked either
-    for (const level of [1, 2, 3, 4, 5]) for (const streak of [0, 1]) expect(after(from('add', level, streak, false)), `level ${level}, run ${streak}`).toBe(false);
+    // on every level of the quick climb, whatever the run (it steps a level a clean solve up to 5, LEARN-44)
+    for (const level of [1, 2, 3, 4]) for (const streak of [0, 1]) expect(after(from('add', level, streak, false)), `level ${level}, run ${streak}`).toBe(false);
+    // on 5 the climb steps no more by one clean solve (the numbers to 100 are the card's, two a level): the first one there
+    // is offered a harder example - one of 6
+    expect(after(from('add', 5, 0, false))).toBe(true);
     // the climb over, the level it got to: the next clean solve is offered a harder one
     s.skills.add.settled = true;
     expect(after(s)).toBe(true);
@@ -60,7 +63,7 @@ describe('mayDare: a harder example may be offered', () => {
   });
 
   it('not on the top level: there the tasks in breadth are what is harder', () => {
-    for (const streak of [0, 1, 5]) expect(after(from('add', 5, streak)), `run ${streak}`).toBe(false);
+    for (const streak of [0, 1, 5]) expect(after(from('add', LEVELS.add[1], streak)), `run ${streak}`).toBe(false);
     // the top of each skill is its own
     for (const skill of SKILLS) expect(after(from(skill, LEVELS[skill][1]), CLEAN, skill), skill).toBe(false);
   });

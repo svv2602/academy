@@ -910,8 +910,9 @@ describe('version 4 and on: the fixed levels and the minutes played as stored', 
     storeSave(s);
     const again = loadSave();
     expect([again.skills.add.level, again.skills.count.level, again.fixed.sub, again.fixed.series]).toEqual([7, TOP_100, 7, TOP_100]);
-    // while the ladder stops at 5 (TENS_OPEN), a level or a fixed level kept above it plays as the skill's top
-    expect([levelFor(again, 'add'), levelFor(again, 'sub'), levelFor(again, 'pattern')]).toEqual([5, 5, again.skills.pattern.level]);
+    // played as kept on the ladder to 100; a level fixed above the top of a skill to 20 plays as that top
+    again.fixed.pattern = 7;
+    expect([levelFor(again, 'add'), levelFor(again, 'sub'), levelFor(again, 'pattern')]).toEqual([7, 7, 5]);
     storage.setItem(KEY, JSON.stringify({ ...defaultSave(), fixed: { ...defaultSave().fixed, add: TOP_100 + 1 } }));
     expect(loadSave().fixed.add).toBe(0);
     // The game of before (main 2aa446d0, checked with its own loader outside the repository on 2026-12-06) reads such a

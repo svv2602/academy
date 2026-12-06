@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultSave, type Save } from '../core/save';
-import { BAND_LEVEL, BAND_SKILLS, LATE_SKILLS, LEVELS, applyBand, SEASON2_SKILLS, SKILLS, START, WIDE, WIDE_MISSES, climbs, isOpen, isWide, levelFor, recordDare, recordTask, shownSkills, startLevel, statOf, withinLevels, type SkillId } from './skills';
+import { BAND_LEVEL, BAND_SKILLS, LATE_SKILLS, LEVELS, TENS_SKILLS, TOP_100, TOP_20, applyBand, SEASON2_SKILLS, SKILLS, START, WIDE, WIDE_MISSES, climbs, isOpen, isWide, levelFor, recordDare, recordTask, shownSkills, startLevel, statOf, withinLevels, type SkillId } from './skills';
 import { SKILL } from './taskviews/panel';
 
 /** Feeds a series of finished tasks (number of wrong answers in each, the step of the hint reached) through recordTask. */
@@ -30,8 +30,8 @@ describe('the skills of the ladder (LEARN-03, R38)', () => {
     expect(SEASON2_SKILLS).toEqual(['en_words', 'en_phrases', 'en_read', 'read']);
   });
 
-  it('each has levels 1 to 5, but the composition of a number: 3 to 5 (it has no levels 1 and 2)', () => {
-    for (const k of SKILLS) expect(LEVELS[k], k).toEqual(k === 'compose' ? [3, 5] : [1, 5]);
+  it('each has levels 1 to 5, the numerical ones up to 8 (LEARN-44), the composition of a number from 3 (it has no levels 1 and 2)', () => {
+    for (const k of SKILLS) expect(LEVELS[k], k).toEqual([k === 'compose' ? 3 : 1, TENS_SKILLS.includes(k) ? TOP_100 : TOP_20]);
     expect(Object.keys(LEVELS).sort()).toEqual([...SKILLS].sort());
   });
 
@@ -161,16 +161,16 @@ describe('recordTask: the level rule on five levels once the fast climb is over 
     }
     const s = defaultSave();
     play(s, 'add', ...Array(20).fill(0));
-    expect(s.skills.add.level).toBe(5);
+    expect(s.skills.add.level).toBe(TOP_100);
     play(s, 'compose', ...Array(20).fill(3));
     expect(s.skills.compose.level).toBe(3);
   });
 
   it('a level outside the skill\'s own (a damaged save) is brought back within them by the next task', () => {
     const s = defaultSave();
-    s.skills.compose.level = 1; s.skills.count.level = 9;
-    play(s, 'compose', 1); play(s, 'count', 1);
-    expect([s.skills.compose.level, s.skills.count.level]).toEqual([3, 5]);
+    s.skills.compose.level = 1; s.skills.count.level = 9; s.skills.pattern.level = 7;
+    play(s, 'compose', 1); play(s, 'count', 1); play(s, 'pattern', 1);
+    expect([s.skills.compose.level, s.skills.count.level, s.skills.pattern.level]).toEqual([3, TOP_100, TOP_20]);
   });
 
   it('counts every task, first-try solves only when clean, and all wrong answers', () => {
@@ -224,10 +224,15 @@ const CLIMB: readonly { wrongs: number[]; moves: number[]; settled: boolean; why
 ];
 
 describe('recordTask: the fast climb (LEARN-15, the amendment of 2026-11-27, decision Q17)', () => {
+  // The climb goes as far as the ladder to 20 (TOP_20): the rows start on its levels, and a series that would climb past
+  // it, on a skill that goes on to 100, is the rule of the card's (below), not of this table.
   const rows = SKILLS.flatMap((skill) => {
-    const [min, max] = LEVELS[skill];
-    return Array.from({ length: max - min + 1 }, (_, i) => min + i)
-      .flatMap((level) => CLIMB.map((c) => ({ skill, level, ...c, want: c.moves.reduce((l, move) => Math.min(max, Math.max(min, l + move)), level) })));
+    const [min, max] = LEVELS[skill], top = Math.min(max, TOP_20);
+    return Array.from({ length: top - min + 1 }, (_, i) => min + i).flatMap((level) => CLIMB.flatMap((c) => {
+      let l = level, past = false;
+      for (const move of c.moves) { if (move > 0 && l >= TOP_20 && max > TOP_20) past = true; l = Math.min(max, Math.max(min, l + move)); }
+      return past ? [] : [{ skill, level, ...c, want: l }];
+    }));
   });
 
   it.each(rows)('$skill climbing at level $level, tasks with $wrongs wrong answers: $why', ({ skill, level, wrongs, want, settled }) => {
@@ -235,6 +240,23 @@ describe('recordTask: the fast climb (LEARN-15, the amendment of 2026-11-27, dec
     play(s, skill, ...wrongs);
     expect(s.skills[skill].level).toBe(want);
     expect(climbs(s.skills[skill])).toBe(!settled);
+  });
+
+  it('the climb ends its quick steps on the ladder to 20: past 5 two clean solves a level, the climb not over by it (LEARN-44)', () => {
+    const s = climbing('add', TOP_20);
+    play(s, 'add', 0);
+    expect(s.skills.add.level).toBe(TOP_20);                 // one clean solve on 5: no step yet
+    play(s, 'add', 0);
+    expect(s.skills.add.level).toBe(6);                      // the second in a row: 6
+    play(s, 'add', 0, 0, 0, 0);
+    expect(s.skills.add.level).toBe(TOP_100);
+    expect(climbs(s.skills.add)).toBe(true);
+    const n = defaultSave();
+    play(n, 'sub', ...Array(10).fill(0));
+    expect(n.skills.sub.level).toBe(TOP_100);                // a new game: 4 to reach 5, then 2 x 3 to reach 8
+    const m = defaultSave();
+    play(m, 'sub', ...Array(9).fill(0));
+    expect(m.skills.sub.level).toBe(7);
   });
 
   it('a new game climbs: four clean solves take a skill from level 1 to 5 (eight by the rule of the card)', () => {
@@ -253,7 +275,7 @@ describe('recordTask: the fast climb (LEARN-15, the amendment of 2026-11-27, dec
     play(s, 'sub', 2);
     expect(s.skills.sub).toEqual({ level: 3, streak: -1, tasks: 4, first: 2, errors: 3, settled: true });
     play(s, 'sub', 0, 0, 0, 0, 0, 0, 0, 0);
-    expect(s.skills.sub).toMatchObject({ level: 5, settled: true });
+    expect(s.skills.sub).toMatchObject({ level: 7, settled: true });        // two clean solves a level: 3 -> 7
   });
 
   it('only `true` ends it: a save without the field, or with a damaged one, climbs', () => {
@@ -474,12 +496,12 @@ describe('recordTask: a task in breadth is counted and moves nothing (LEARN-27, 
   });
 
   it('the usual tasks between two tasks in breadth do not start the count again: "in a row" is of the tasks in breadth', () => {
-    const s = from('add', 5, 2);
+    const s = from('add', TOP_100, 2);                        // the top level, where the tasks in breadth come (LEARN-44: 8)
     wide(s, 'add', 'sum3', 2);
     play(s, 'add', 0);
     expect(s.skills.add).toMatchObject({ streak: 3, wideMiss: 1 });
     wide(s, 'add', 'sum3', 2);
-    expect(s.skills.add).toMatchObject({ level: 5, streak: 0 });
+    expect(s.skills.add).toMatchObject({ level: TOP_100, streak: 0 });
     expect(s.skills.add.wideMiss).toBeUndefined();
   });
 
@@ -570,7 +592,7 @@ describe('recordDare: a harder example taken by her own wish (LEARN-28, decision
   it('never above the top of the skill, never a step down: a level asked past the top is the top, one not above her own changes nothing', () => {
     const top = from('add', 4, 1);
     recordDare(top, 'add', 9, 0);
-    expect(top.skills.add).toMatchObject({ level: 5, streak: 0 });
+    expect(top.skills.add).toMatchObject({ level: TOP_100, streak: 0 });
     const same = from('add', 4, 1);
     recordDare(same, 'add', 4, 0);
     expect(same.skills.add).toMatchObject({ level: 4, streak: 1, tasks: 1, first: 1 });

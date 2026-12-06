@@ -26,7 +26,7 @@
 import type { Rng } from '../core/rng';
 import { pick } from '../core/util';
 import type { Save } from '../core/save';
-import { LEVELS, TOP_20, WIDE, WIDE_PACK, levelFor, statOf, type SkillId } from './skills';
+import { LEVELS, WIDE, WIDE_PACK, levelFor, statOf, type SkillId } from './skills';
 import { packType, type LogicType, type TaskType } from './tasks/types';
 import { packHas } from './pack';
 
@@ -35,7 +35,8 @@ export const WIDE_FROM = 2;
 
 /** The usual kinds of task of each skill that has tasks in breadth: one in breadth takes the place of those kinds only. */
 const USUAL: Readonly<Record<keyof typeof WIDE | keyof typeof WIDE_PACK, readonly TaskType[]>> = {
-  add: ['add'], sub: ['sub'], series: ['order'], pattern: ['pattern'], classify: ['odd', 'sort'], assemble: ['puzzle'],
+  // the series plays the neighbours of a number on its top level 8 (BY_LEVEL of ./tasks/index.ts), the numbers in order below
+  add: ['add'], sub: ['sub'], series: ['order', 'neighbors'], pattern: ['pattern'], classify: ['odd', 'sort'], assemble: ['puzzle'],
 };
 const usualOf = (skill: SkillId): readonly TaskType[] => (USUAL as Partial<Record<SkillId, readonly TaskType[]>>)[skill] ?? [];
 /** How many tasks in breadth in a row a skill gives before a usual one; one where nothing is said. */
@@ -51,10 +52,12 @@ export function wideOn(save: Save, skill: SkillId): boolean {
   return wideKinds(skill).length > 0 && levelFor(save, skill) === wideLevel(skill) && statOf(save, skill).streak >= WIDE_FROM;
 }
 /**
- * The level a skill gives its tasks in breadth on: its top, but never above the ladder to 20 - the numbers to 100
- * (LEARN-44) go on above it, and the tasks in breadth stay with the numbers to 20 (examples to 20, not larger numbers).
+ * The level a skill gives its tasks in breadth on: its top - with the numbers to 100 (LEARN-44) level 8. Their numbers stay
+ * to 20: a step aside at the ceiling (the customer's choice of 2026-12-06 ≈19:20, «На 8-м, у потолка»; and his word of
+ * 2026-11-27: quickly up, sideways at the ceiling). Level 5 is no ceiling once the ladder goes on: the same two clean
+ * solves that would turn them on there step the skill up.
  */
-export const wideLevel = (skill: SkillId) => Math.min(LEVELS[skill][1], TOP_20);
+export const wideLevel = (skill: SkillId) => LEVELS[skill][1];
 
 /**
  * The last task of a skill given through `mixWide`: whether it was one in breadth - and then how many in a row it made

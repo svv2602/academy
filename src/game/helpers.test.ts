@@ -12,7 +12,7 @@ import { defaultSave, type Save } from '../core/save';
 import type { SpokenKey } from '../ui/strings';
 import { HELP_IDS, helpsOfWeek, noteHint, takeHelper, taskHelpers } from './helpers';
 import { buy, stock } from './shop';
-import { recordDare, recordTask } from './skills';
+import { LEVELS, recordDare, recordTask } from './skills';
 import { generate, type TaskSpec } from './tasks/index';
 import { createRng } from '../core/rng';
 import { abacusHelps, answerOf, hintFits, showTask, type TaskHooks } from './taskviews/panel';
@@ -141,11 +141,11 @@ describe('a task solved with the free hint alone (recordTask, `note.hint`)', () 
   });
 
   it('a task in breadth and «А складніше зможеш?» with the hint: counted, nothing moved, the run of the achievement goes on', () => {
-    Object.assign(s.skills.add, { level: 5, streak: 2, settled: true });
+    Object.assign(s.skills.add, { level: LEVELS.add[1], streak: 2, settled: true });   // the top level (LEARN-44: 8)
     recordTask(s, 'add', 0); 
     recordTask(s, 'add', 0, true, { type: 'sum3', ms: 9000, hint: true });
     expect(s.clean).toEqual({ run: 2, best: 2 });
-    expect(s.skills.add).toMatchObject({ level: 5, streak: 3, first: 1 });
+    expect(s.skills.add).toMatchObject({ level: LEVELS.add[1], streak: 3, first: 1 });
     recordTask(s, 'add', 0, true, { type: 'sum3', ms: 9000 });
     expect(s.clean).toEqual({ run: 0, best: 2 });
     const d = defaultSave();

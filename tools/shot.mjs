@@ -223,13 +223,16 @@ const BANK = { add: /^q_add_\d+_\d+$/, sub: /^q_sub_\d+_\d+$/, count: /^q_count_
 // A step of a chain whose kind follows the level of its skill (R34): the composition of a number (the deer's
 // "compose") is the missing addend on levels 3 and 5 and the number house on 4; the number series (the mushroom king's
 // "order") is the neighbours of a number on 4 and the numbers in order otherwise; comparing (the unicorn's and the
-// queen's "compare") is the signs on 5 and the groups or digits otherwise. A run meets the kind of its level.
+// queen's "compare") is the signs on 5 and the groups or digits otherwise. A run meets the kind of its level. Numbers to
+// 100 (LEARN-44, levels 6-8): the series is the neighbours on 7 and 8, comparing the signs from 5 on.
 const BY_STEP = {
   compose: { skill: 'compose', kinds: ['missing', 'house'], want: (level) => (level === 4 ? 'house' : 'missing') },
-  order: { skill: 'series', kinds: ['order', 'neighbors'], want: (level) => (level === 4 ? 'neighbors' : 'order') },
-  compare: { skill: 'compare', kinds: ['compare', 'signs'], want: (level) => (level === 5 ? 'signs' : 'compare') },
+  order: { skill: 'series', kinds: ['order', 'neighbors'], want: (level) => (level === 4 || level >= 7 ? 'neighbors' : 'order') },
+  compare: { skill: 'compare', kinds: ['compare', 'signs'], want: (level) => (level >= 5 ? 'signs' : 'compare') },
 };
 const BY_LEVEL_KINDS = Object.values(BY_STEP).flatMap((b) => b.kinds);
+// The top level of addition and take away (LEVELS of src/game/skills.ts): 8 with the numbers to 100 (LEARN-44).
+const ADD_TOP = 8;
 // The solution a task shows after its second mistake (rung 2 of the hint, HINTS.md), once "try again" and the line have
 // ended - what a child sees without the voice and without reading: numbers on the things counted, numbers (or dots)
 // over the groups, the repeating links of the row, the number track walked from 1, the gem trying the baskets until
@@ -4969,15 +4972,16 @@ try {
         {
           const chain = await g(() => ({ done: __game.save.worlds.fairy.quests.unicorn ?? 0, steps: __game.npcs.find((n) => n.def.id === 'unicorn').def.steps.length }));
           if (chain.done < chain.steps) fail(`the unicorn's chain is at ${chain.done} of ${chain.steps}: the block needs it finished`);
-          // a size played with a fixed level (E2E_LEVEL) lets addition go by her own level for this part
-          const fixedBefore = await g(() => {
+          // a size played with a fixed level (E2E_LEVEL) lets addition go by her own level for this part; the top level of
+          // addition, where the tasks in breadth come: 8 with the numbers to 100 (LEARN-44; the customer, «На 8-м, у потолка»)
+          const fixedBefore = await g((top) => {
             const s = __game.save, was = s.fixed.add;
-            Object.assign(s.skills.add, { level: 5, streak: 2, tasks: 4, first: 2, errors: 2, settled: true });
+            Object.assign(s.skills.add, { level: top, streak: 2, tasks: 4, first: 2, errors: 2, settled: true });
             delete s.skills.add.wideMiss;
             Object.assign(s.skills.compare, { tasks: 4, first: 4, errors: 0 });
             s.fixed.add = 0;
             return was;
-          });
+          }, ADD_TOP);
           const add = () => g(() => ({ ...__game.save.skills.add }));
           const meet = async (what) => {
             // the unicorn's replay is addition (LEARN-42, ./replay-prep.mjs): weak by its last answers, comparing strong
@@ -4989,13 +4993,13 @@ try {
           const finish = async (what) => { await g(() => __game.cheat()); await controlsBack(30, `wide: ${what}`); };
           // 1: a kind in breadth; three wrong answers; the level, the run and the end of the climb as they were
           let type = await meet('the first game');
-          if (!WIDE_OF.add.includes(type)) fail(`addition on level 5 with a run of two: the unicorn's game showed "${type}", none of ${WIDE_OF.add.join(', ')}`);
+          if (!WIDE_OF.add.includes(type)) fail(`addition on its top level ${ADD_TOP} with a run of two: the unicorn's game showed "${type}", none of ${WIDE_OF.add.join(', ')}`);
           const firstKind = type;
           // comparing two examples has two wrong signs only: the third mistake taps one of them again
           for (let k = 1; k <= 3; k++) { const wrong = await mistake(); if (wrong) fail(`"${type}" at the unicorn: no mistake ${k}: ${wrong}`); await framesDrawn(2); }
           await finish(`"${type}" with three mistakes`);
           let k = await add();
-          if (k.level !== 5 || k.streak !== 2 || k.tasks !== 5 || k.errors !== 5 || k.first !== 2 || k.wideMiss !== 1) fail(`after "${type}" with three mistakes: addition is ${JSON.stringify(k)} - level 5, run 2, 5 tasks, 5 wrong answers, one such task counted expected`);
+          if (k.level !== ADD_TOP || k.streak !== 2 || k.tasks !== 5 || k.errors !== 5 || k.first !== 2 || k.wideMiss !== 1) fail(`after "${type}" with three mistakes: addition is ${JSON.stringify(k)} - level ${ADD_TOP}, run 2, 5 tasks, 5 wrong answers, one such task counted expected`);
           const last = await g(() => __game.save.answers?.add?.at(-1) ?? null);
           if (last?.t !== type || last.ok !== 0) fail(`the parents' report holds ${JSON.stringify(last)} as the last answer of addition, not "${type}" with a mistake`);
           // 2: the usual example
@@ -5003,13 +5007,13 @@ try {
           if (type !== 'add') fail(`the game after one in breadth showed "${type}", not the usual example`);
           await finish('the usual example');
           k = await add();
-          if (k.level !== 5 || k.streak !== 3 || k.wideMiss !== 1) fail(`after the usual example solved cleanly: addition is ${JSON.stringify(k)} - level 5, run 3 expected`);
+          if (k.level !== ADD_TOP || k.streak !== 3 || k.wideMiss !== 1) fail(`after the usual example solved cleanly: addition is ${JSON.stringify(k)} - level ${ADD_TOP}, run 3 expected`);
           // 3: in breadth again - another kind than the first time - solved cleanly: the count of the ones that went badly starts again
           type = await meet('the third game');
           if (!WIDE_OF.add.includes(type) || type === firstKind) fail(`the third game showed "${type}" after "${firstKind}": another kind of ${WIDE_OF.add.join(', ')} expected`);
           await finish(`"${type}" solved cleanly`);
           k = await add();
-          if (k.level !== 5 || k.streak !== 3 || k.tasks !== 7 || k.first !== 4 || 'wideMiss' in k) fail(`after "${type}" solved cleanly: addition is ${JSON.stringify(k)} - level 5, run 3, 7 tasks, 4 clean expected`);
+          if (k.level !== ADD_TOP || k.streak !== 3 || k.tasks !== 7 || k.first !== 4 || 'wideMiss' in k) fail(`after "${type}" solved cleanly: addition is ${JSON.stringify(k)} - level ${ADD_TOP}, run 3, 7 tasks, 4 clean expected`);
           told.push(`at the unicorn: ${firstKind}, add, ${type}`);
           // the skills as they were: the blocks after this one read the save of the piece
           await g(([was, fixed]) => { __game.save.skills = JSON.parse(was); __game.save.fixed.add = fixed; }, [skillsBefore, fixedBefore]);

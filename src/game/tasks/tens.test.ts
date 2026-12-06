@@ -38,10 +38,10 @@ function choicesOk(options: readonly number[], answer: number, level: number, wh
 }
 
 describe('the ladder to 100 (LEARN-44)', () => {
-  it('shut until the answer is typed in digits: every skill up to TOP_20 now', () => {
-    expect(TENS_OPEN).toBe(false);
-    expect(LEVELS).toEqual(levelsWith(false));
-    for (const [k, [, max]] of Object.entries(LEVELS)) expect(max, k).toBe(TOP_20);
+  it('open (the answer is typed in digits, LEARN-29): the numerical skills up to TOP_100 now, the others up to TOP_20', () => {
+    expect(TENS_OPEN).toBe(true);
+    expect(LEVELS).toEqual(levelsWith(true));
+    for (const [k, [, max]] of Object.entries(LEVELS) as [SkillId, readonly [number, number]][]) expect(max, k).toBe(TENS_SKILLS.includes(k) ? TOP_100 : TOP_20);
   });
 
   it('open: the six numerical skills up to TOP_100 (the composition from 3), every other skill up to TOP_20', () => {

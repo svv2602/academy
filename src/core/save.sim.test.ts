@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SEASON2_SKILLS, SKILLS, levelFor, recordTask } from '../game/skills';
+import { LEVELS, SEASON2_SKILLS, SKILLS, levelFor, recordTask } from '../game/skills';
 import type { SkillId } from '../game/skills';
 import { defaultSave } from './save';
 import { mulberry32 } from './util';
@@ -16,9 +16,9 @@ import { mulberry32 } from './util';
  * up to 1. Levels 1 to 3 keep the odds of 2026-11-14 (no third step then: the answer was shown after the second).
  */
 type Odds = readonly [clean: number, oneWrong: number, twoWrong: number, threeWrong: number];
-/** Odds at levels 1 to 5. */
-type Profile = readonly [Odds, Odds, Odds, Odds, Odds];
-const LEVEL_COUNT = 5;
+/** Odds at levels 1 to 8 (6-8: the numbers to 100 of the numerical skills, LEARN-44; the others stop at 5). */
+type Profile = readonly [Odds, Odds, Odds, Odds, Odds, Odds, Odds, Odds];
+const LEVEL_COUNT = 8;
 type ChildId = 'confident' | 'average' | 'uneven' | 'guessing' | 'tiring';
 
 interface Child {
@@ -47,14 +47,23 @@ const ROUND: readonly SkillId[] = SKILLS.filter((k) => k !== 'compose' && k !== 
  * levels, from the same idea as levels 1 to 3: each level harder than the one below, the third step rare for a child
  * who is sure. Do not tune them to the table.
  */
-const CONFIDENT: Profile = [[0.97, 0.03, 0.00, 0], [0.93, 0.06, 0.01, 0], [0.88, 0.10, 0.02, 0], [0.85, 0.11, 0.03, 0.01], [0.80, 0.14, 0.04, 0.02]];
-const AVERAGE: Profile = [[0.95, 0.04, 0.01, 0], [0.85, 0.12, 0.03, 0], [0.50, 0.35, 0.15, 0], [0.35, 0.35, 0.20, 0.10], [0.20, 0.35, 0.25, 0.20]];
-const WEAK: Profile = [[0.70, 0.20, 0.10, 0], [0.40, 0.35, 0.25, 0], [0.20, 0.40, 0.40, 0], [0.10, 0.35, 0.35, 0.20], [0.05, 0.30, 0.35, 0.30]];
+/**
+ * Levels 6-8 (the numbers to 100, the answer typed in digits - LEARN-44, LEARN-29) were written down on 2026-12-06 before
+ * the first run on eight levels: each harder than 5 and than the one below; a typed number is no choice of four, so a
+ * guess is almost never right. Do not tune them to the table either.
+ */
+const CONFIDENT: Profile = [[0.97, 0.03, 0.00, 0], [0.93, 0.06, 0.01, 0], [0.88, 0.10, 0.02, 0], [0.85, 0.11, 0.03, 0.01], [0.80, 0.14, 0.04, 0.02],
+  [0.78, 0.15, 0.05, 0.02], [0.70, 0.19, 0.07, 0.04], [0.55, 0.25, 0.12, 0.08]];
+const AVERAGE: Profile = [[0.95, 0.04, 0.01, 0], [0.85, 0.12, 0.03, 0], [0.50, 0.35, 0.15, 0], [0.35, 0.35, 0.20, 0.10], [0.20, 0.35, 0.25, 0.20],
+  [0.12, 0.30, 0.30, 0.28], [0.08, 0.28, 0.30, 0.34], [0.05, 0.25, 0.30, 0.40]];
+const WEAK: Profile = [[0.70, 0.20, 0.10, 0], [0.40, 0.35, 0.25, 0], [0.20, 0.40, 0.40, 0], [0.10, 0.35, 0.35, 0.20], [0.05, 0.30, 0.35, 0.30],
+  [0.03, 0.22, 0.35, 0.40], [0.02, 0.18, 0.35, 0.45], [0.01, 0.14, 0.35, 0.50]];
 /**
  * Four options picked blindly, a wrong one never picked twice: 1/4 at once, 1/4 on the second try, on the third, and
  * the answer shown at the third step otherwise (on the ladder of three steps; before it, the second showed it).
  */
-const GUESS: Profile = [[0.25, 0.25, 0.25, 0.25], [0.25, 0.25, 0.25, 0.25], [0.25, 0.25, 0.25, 0.25], [0.25, 0.25, 0.25, 0.25], [0.25, 0.25, 0.25, 0.25]];
+const GUESS: Profile = [[0.25, 0.25, 0.25, 0.25], [0.25, 0.25, 0.25, 0.25], [0.25, 0.25, 0.25, 0.25], [0.25, 0.25, 0.25, 0.25], [0.25, 0.25, 0.25, 0.25],
+  [0.02, 0.02, 0.02, 0.94], [0.02, 0.02, 0.02, 0.94], [0.02, 0.02, 0.02, 0.94]];
 
 /** The odds were written down before the first run (LEARN-17 in docs/11-learning.md). Do not tune them to the table. */
 const CHILDREN: readonly Child[] = [
@@ -74,7 +83,7 @@ interface Stats {
   shakyRun: number;
   /** Share of clean solves, percent. */
   clean: number;
-  /** Tasks played below the top level: the way up and every dip (what the fast climb shortens for a child who is sure). */
+  /** Tasks played below the top level of their skill (8 or 5): the way up and every dip (what the fast climb shortens for a child who is sure). */
   belowTop: number;
   /** Level the most tasks 101…200 were played at. */
   settledLevel: number;
@@ -106,7 +115,7 @@ function simulate(child: Child, seed = child.seed): Stats {
   const atLevel = levels(), settledAtLevel = levels();
   const skill = Object.fromEntries(ROUND.map((id) => [id, { atLevel: levels(), changes: 0 }])) as
     Record<SkillId, { atLevel: number[]; changes: number }>;
-  let changes = 0, clean = 0, shaky = 0, shakyRun = 0;
+  let changes = 0, clean = 0, shaky = 0, shakyRun = 0, belowTop = 0;
   let settledChanges = 0, settledClean = 0, calm = 0, settledCalm = 0;
   for (let i = 0; i < TASKS; i++) {
     const id = ROUND[i % ROUND.length];
@@ -118,6 +127,7 @@ function simulate(child: Child, seed = child.seed): Stats {
     const changed = levelFor(save, id) !== level;
 
     atLevel[level - 1]++; skill[id].atLevel[level - 1]++;
+    if (level < LEVELS[id][1]) belowTop++;
     if (wrong === 0) { clean++; shaky = 0; } else { shaky++; shakyRun = Math.max(shakyRun, shaky); }
     if (changed) { changes++; skill[id].changes++; }
     if (i >= SETTLED_FROM) {
@@ -128,7 +138,7 @@ function simulate(child: Child, seed = child.seed): Stats {
   }
   const stats = Object.values(save.skills);
   return {
-    mainLevel: busiest(atLevel), changes, shakyRun, clean: percent(clean, TASKS), belowTop: TASKS - atLevel[LEVEL_COUNT - 1],
+    mainLevel: busiest(atLevel), changes, shakyRun, clean: percent(clean, TASKS), belowTop,
     settledLevel: busiest(settledAtLevel), settledChanges, settledCalm, settledClean: percent(settledClean, TASKS - SETTLED_FROM),
     bySkill: Object.fromEntries(ROUND.map((id) => [id, { mainLevel: busiest(skill[id].atLevel), changes: skill[id].changes }])) as Stats['bySkill'],
     recorded: { tasks: stats.reduce((sum, k) => sum + k.tasks, 0), first: stats.reduce((sum, k) => sum + k.first, 0) },
@@ -153,28 +163,32 @@ interface Limits { mainLevel: number; changes: Range; shakyRun: Range; clean: Ra
  * of their spread, rounded up (at least 2 for level changes, tasks and percent, at least 1 for the shaky run), and never
  * below 0. An exact number would break on any honest edit of the run; a corridor wider than two spreads would let
  * a different rule through. The numbers of 2026-11-16, before the climb, are kept in docs/11-learning.md (LEARN-17).
+ * Measured again on 2026-12-06 on eight levels (LEARN-44: the numerical skills up to 8, the quick climb to 5, then two
+ * clean solves a level): the confident child climbs on past 5 and comes and goes between 7 and 8, where it solves
+ * cleanly three tasks in four and more seldom; the others stay where they stood - the average one, the guessing one and
+ * the tiring one never get to 6.
  */
 const LIMITS: Record<ChildId, Limits> = {
   confident: {
-    mainLevel: 5,                 // 5 · 5 · 5 · 5 · 5 — the top level, where the child still solves four tasks in five
-    changes: [30, 45],            // 41 · 40 · 34 · 37 · 40 — mostly the climb: eight skills from 1 to 5 are 32 changes
-    shakyRun: [2, 5],             // 3 · 4 · 3 · 3 · 3
-    clean: [75, 90.5],            // 79 · 80 · 83 · 79 · 86.5
-    settledChanges: [0, 12],      // 7 · 4 · 0 · 3 · 8
+    mainLevel: 5,                 // 5 · 5 · 5 · 5 · 5 — where the way up runs: the logic skills stop there, the others pass it
+    changes: [53, 65],            // 61 · 62 · 56 · 58 · 58 — the climb (five skills to 8, three to 5: 47 changes) and 7 ⇄ 8
+    shakyRun: [3, 6],             // 4 · 4 · 4 · 5 · 4
+    clean: [68.5, 84],            // 72.5 · 73 · 76 · 72.5 · 80 — was 79…86.5 on five levels: the numbers to 100 are harder
+    settledChanges: [5, 21],      // 16 · 17 · 9 · 12 · 11 — was 0…8: it comes and goes between 7 and 8
   },
   average: {
     mainLevel: 4,                 // 4 · 4 · 4 · 3 · 3 — was 3 on all five before the climb: she gets to the hard levels sooner
-    changes: [38, 74],            // 65 · 64 · 65 · 47 · 59
+    changes: [40, 76],            // 67 · 64 · 67 · 49 · 59
     shakyRun: [4, 12],            // 6 · 8 · 10 · 10 · 9
-    clean: [34, 52.5],            // 45.5 · 44.5 · 47.5 · 39 · 43 — was 47.5…55 before the climb (finding, see Q12 below)
-    settledChanges: [12, 28],     // 24 · 22 · 22 · 16 · 20 — was 28…38 on the rule of 2026-11-14
+    clean: [35, 49.5],            // 45.5 · 44.5 · 45.5 · 39 · 43 — was 47.5…55 before the climb (finding, see Q12 below)
+    settledChanges: [12, 31],     // 26 · 22 · 22 · 17 · 20 — was 28…38 on the rule of 2026-11-14
   },
   uneven: {
-    mainLevel: 4,                 // 4 · 4 · 4 · 3 · 3
-    changes: [54, 65],            // 60 · 62 · 61 · 57 · 58
-    shakyRun: [2, 10],            // 5 · 7 · 8 · 4 · 7
-    clean: [42.5, 58.5],          // 46.5 · 53 · 54.5 · 50.5 · 48 — was 54…60.5 before the climb
-    settledChanges: [15, 26],     // 23 · 22 · 21 · 20 · 18
+    mainLevel: 3,                 // 3 · 4 · 4 · 3 · 3 — was 4 · 4 · 4 · 3 · 3 on five levels: its counting goes on to 8
+    changes: [57, 72],            // 64 · 65 · 68 · 61 · 63
+    shakyRun: [3, 10],            // 5 · 7 · 8 · 6 · 7
+    clean: [40.5, 59],            // 46.5 · 51.5 · 54 · 49 · 45.5 — was 54…60.5 before the climb
+    settledChanges: [16, 28],     // 25 · 23 · 25 · 21 · 19
   },
   guessing: {
     mainLevel: 1,                 // 1 · 1 · 1 · 1 · 1
@@ -185,7 +199,7 @@ const LIMITS: Record<ChildId, Limits> = {
   },
   tiring: {
     mainLevel: 3,                 // 3 · 4 · 3 · 3 · 3
-    changes: [48, 68],            // 53 · 58 · 63 · 59 · 59
+    changes: [48, 68],            // 53 · 58 · 63 · 59 · 61
     shakyRun: [4, 15],            // 12 · 9 · 11 · 11 · 7
     clean: [29, 44],              // 33 · 38.5 · 36 · 37 · 40 — was 41.5…46.5 before the climb
     settledChanges: [15, 30],     // 19 · 23 · 20 · 26 · 19
@@ -206,17 +220,17 @@ describe('the made-up children', () => {
     expect(new Set(CHILDREN.map((child) => child.seed)).size).toBe(CHILDREN.length);
   });
 
-  it('play every skill some kind of task trains, on all five levels', () => {
+  it('play every skill some kind of task trains, on all its levels (eight of the numerical ones, LEARN-44)', () => {
     expect(ROUND).toEqual(['count', 'add', 'sub', 'compare', 'series', 'pattern', 'memory', 'classify']);
     const levels = new Set<number>();
     const save = defaultSave();
-    for (const level of [1, 2, 3, 4, 5]) { save.fixed.count = level; levels.add(levelFor(save, 'count')); }
-    expect([...levels]).toEqual([1, 2, 3, 4, 5]);
+    for (const level of [1, 2, 3, 4, 5, 6, 7, 8]) { save.fixed.count = level; levels.add(levelFor(save, 'count')); }
+    expect([...levels]).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     expect(run('confident').mainLevel).toBe(5);       // the run itself gets to the top level
   });
 
   it.each(CHILDREN)('$id: the odds of every skill, level and task add up to 1 and none is negative', (child) => {
-    for (const skill of ROUND) for (const level of [1, 2, 3, 4, 5]) for (const i of [0, TASKS - 1]) {
+    for (const skill of ROUND) for (const level of [1, 2, 3, 4, 5, 6, 7, 8]) for (const i of [0, TASKS - 1]) {
       const odds = oddsAt(child, skill, level, i);
       expect(odds[0] + odds[1] + odds[2] + odds[3]).toBeCloseTo(1, 10);
       expect(Math.min(...odds)).toBeGreaterThanOrEqual(0);
@@ -224,7 +238,7 @@ describe('the made-up children', () => {
   });
 });
 
-describe.each(CHILDREN)('level rule over 200 tasks on five levels: $id child', (child) => {
+describe.each(CHILDREN)('level rule over 200 tasks on eight levels: $id child', (child) => {
   const stats = simulate(child);
   const limits = LIMITS[child.id];
 
@@ -242,7 +256,7 @@ describe.each(CHILDREN)('level rule over 200 tasks on five levels: $id child', (
   });
 });
 
-describe('level rule over 200 tasks on five levels: seesaw between levels', () => {
+describe('level rule over 200 tasks on eight levels: seesaw between levels', () => {
   it.each(['confident', 'guessing'] as const)('%s child does not seesaw (on all five seeds)', (id) => {
     const stats = run(id);
     expect(seesaws(stats), `${id}: ${stats.settledChanges} changes in tasks 101…200, longest calm stretch ${stats.settledCalm}`).toBe(false);
@@ -255,30 +269,32 @@ describe('level rule over 200 tasks on five levels: seesaw between levels', () =
    * uneven one on three, the tiring one on two. The test holds the measured corridors of the calm stretch, so that the
    * behaviour does not change unnoticed.
    */
-  it.each([['average', [8, 19]], ['uneven', [6, 18]], ['tiring', [4, 24]]] as const)('%s child: the longest calm stretch stays within the measured corridor (finding)', (id, corridor) => {
-    within(run(id).settledCalm, corridor, `${id}: settledCalm`);   // 16 · 11 · 13 · 16 · 14; 9 · 10 · 15 · 13 · 15; 16 · 19 · 19 · 9 · 10
+  it.each([['average', [7, 19]], ['uneven', [6, 18]], ['tiring', [4, 24]]] as const)('%s child: the longest calm stretch stays within the measured corridor (finding)', (id, corridor) => {
+    within(run(id).settledCalm, corridor, `${id}: settledCalm`);   // 10 · 11 · 13 · 16 · 14; 9 · 10 · 9 · 13 · 15; 16 · 19 · 19 · 9 · 10
   });
 
   it('uneven child: the strong skill gets to the top while the weak one stays low', () => {
     const { count, sub } = run('uneven').bySkill;
-    expect(count.mainLevel, 'uneven: main level of count').toBe(5);      // 5 on all five seeds
+    expect(count.mainLevel, 'uneven: main level of count').toBe(LEVELS.count[1]);   // 8 · 8 · 8 · 8 · 7 (5 on five levels)
     expect(sub.mainLevel, 'uneven: main level of sub').toBe(2);          // 2 · 2 · 2 · 3 · 2
-    within(count.changes, [2, 10], 'uneven: level changes of count');    // 8 · 4 · 4 · 5 · 6
+    within(count.changes, [5, 13], 'uneven: level changes of count');    // 11 · 7 · 9 · 9 · 11
     within(sub.changes, [1, 9], 'uneven: level changes of sub');         // 6 · 5 · 5 · 3 · 7
   });
 });
 
-describe('level rule over 200 tasks on five levels: what the fast climb changes (LEARN-15, the amendment of 2026-11-27)', () => {
+describe('level rule over 200 tasks on eight levels: what the fast climb changes (LEARN-15, the amendment of 2026-11-27)', () => {
   /**
-   * The child who is sure plays about half as many tasks below the top level: 48 · 46 · 35 · 41 · 46 of 200, against
-   * 95 · 87 · 76 · 83 · 80 by the rule of the card alone - the way up through eight skills takes 32 tasks, not 64.
+   * The child who is sure played about half as many tasks below the top level on five levels: 48 · 46 · 35 · 41 · 46 of
+   * 200, against 95 · 87 · 76 · 83 · 80 by the rule of the card alone - the way up through eight skills took 32 tasks,
+   * not 64. On eight levels (LEARN-44) the way is longer - the quick climb ends at 5, then two clean solves a level, and
+   * 7 and 8 are no sure thing: 105 · 117 · 91 · 97 · 87 below the top of each skill (2026-12-06).
    */
-  it('confident child: the tasks below the top level stay within the measured corridor, half of what they were', () => {
-    within(run('confident').belowTop, [28, 55], 'confident: belowTop');
+  it('confident child: the tasks below the top level of each skill stay within the measured corridor', () => {
+    within(run('confident').belowTop, [72, 132], 'confident: belowTop');
   });
 });
 
-describe('level rule over 200 tasks on five levels: share of clean solves once the level has settled (decision Q12)', () => {
+describe('level rule over 200 tasks on eight levels: share of clean solves once the level has settled (decision Q12)', () => {
   /**
    * FINDING of 2026-11-16, measured again on 2026-11-27: Q12 asks for 70–85 % of clean solves at the settled level; the
    * rule of LEARN-15 gives the average child 41 % on the fixed seed and 35…41 % over five seeds (41 · 41 · 39 · 35 · 37):
@@ -310,12 +326,13 @@ describe('level rule over 200 tasks on five levels: share of clean solves once t
  *   a wrong answer, 40 to 115 s, one answer in seven with the phone gone dark on the way (out of the measure). The pairs
  *   (memory) nobody asks about: she plays them by herself on every level.
  * - "slow": the average child of LEARN-17 who answers by herself and slowly - 12 s at level 1 to 34 s at level 5 by the
- *   median (above the bound of the type at the top), spread by a third.
+ *   median (above the bound of the type at the top), spread by a third; 40 to 52 s on levels 6-8, typed (written down
+ *   on 2026-12-06 before the run on eight levels, LEARN-44).
  * Each is played twice from the same seed: without the times (the rule as it was) and with them.
  */
 const OWN = 3;
 const TIMED_TYPE: Record<string, string> = { count: 'count', add: 'add', sub: 'sub', compare: 'compare', series: 'neighbors', pattern: 'pattern', memory: 'pairs', classify: 'odd' };
-const SLOW_MEDIAN = [12_000, 16_000, 22_000, 28_000, 34_000];
+const SLOW_MEDIAN = [12_000, 16_000, 22_000, 28_000, 34_000, 40_000, 46_000, 52_000];
 type TimedKind = 'asks' | 'slow';
 interface TimedStats {
   mainLevel: number; settledLevel: number; changes: number; settledChanges: number; settledCalm: number;
@@ -340,7 +357,8 @@ function simulateTimed(kind: TimedKind, timed: boolean, seed: number): TimedStat
       wrong = roll < pClean ? 0 : roll < pClean + pOne ? 1 : roll < pClean + pOne + pTwo ? 2 : 3;
       ms = (kind === 'asks' ? 8000 : SLOW_MEDIAN[level - 1]) * Math.exp(bell() / 3);
     }
-    recordTask(save, id, wrong, false, timed ? { type, ms, away } : undefined);
+    // from level 6 the answer is typed in digits (LEARN-29): its own bound of a long one
+    recordTask(save, id, wrong, false, timed ? { type, ms, away, ...(level >= 6 ? { typed: true } : {}) } : undefined);
     const now = levelFor(save, id);
     atLevel[level - 1]++;
     if (now !== level) changes++;
@@ -364,7 +382,9 @@ describe('level rule over 200 tasks: the time of an answer (LEARN-15, the amendm
    */
   it('"asks", by the mistakes alone: the rule takes her to the top level and keeps her there, every task of it asked', () => {
     for (const r of timedRuns('asks', false)) {
-      expect(r.mainLevel).toBe(5);                  // 5 · 5 · 5 · 5 · 5
+      // the level she is kept on: the numerical skills' top, 8 · 8 · 8 · 8 · 8 (5 on five levels); over the whole session the
+      // busiest is 8 · 5 · 5 · 8 · 8 - the logic skills stop at 5, and the climb to 8 is longer (LEARN-44)
+      expect(r.settledLevel).toBe(8);
       expect(r.settledAbove).toBe(87);              // all 87 tasks of tasks 101…200 that are not the pairs
       expect(r.downClean).toBe(0);
     }

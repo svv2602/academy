@@ -219,7 +219,7 @@ describe('«А складніше зможеш?» in a conversation (LEARN-28)',
   it.each([
     ['in the fast climb', () => world(['add', 'nuts'], 'add', 3, 0, false), {}],
     ['when the solve itself was a step up', () => world(['add', 'nuts'], 'add', 3, 1), {}],
-    ['on the top level', () => world(['add', 'nuts'], 'add', 5, 0), {}],
+    ['on the top level', () => world(['add', 'nuts'], 'add', LEVELS.add[1], 0), {}],   // 8 with the numbers to 100 (LEARN-44)
     ['after a mistake', () => world(['add', 'nuts'], 'add', 3), { tasks: [1] }],
     ['after a helper', () => world(['add', 'nuts'], 'add', 3), { helped: true }],
     ['with the level fixed by the parent', () => { const w = world(['add', 'nuts'], 'add', 3); w.save.fixed.add = 3; return w; }, {}],

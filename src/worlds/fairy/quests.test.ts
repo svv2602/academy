@@ -22,11 +22,11 @@ describe('the chains of the fairy kingdom', () => {
     expect(Object.fromEntries(QUESTS.map((q) => [q.id, q.steps.length]))).toEqual({ unicorn: 3, fox: 4, mushking: 4, deer: 3, queen: 3 });
   });
 
-  it('the step "compose" plays the task of its level: 3 the missing addend, 4 the house, 5 the missing addend to 20', () => {
+  it('the step "compose" plays the task of its level: 3 the missing addend, 4 the house, 5 the missing addend to 20, 6-8 to 100', () => {
     expect(isSkillStep('compose')).toBe(true);
     expect(isSkillStep('add')).toBe(false);
     const [min, max] = LEVELS.compose;
-    expect(Array.from({ length: max - min + 1 }, (_, i) => typeOf('compose', min + i))).toEqual(['missing', 'house', 'missing']);
+    expect(Array.from({ length: max - min + 1 }, (_, i) => typeOf('compose', min + i))).toEqual(['missing', 'house', 'missing', 'missing', 'missing', 'missing']);
     for (const type of ['missing', 'house'] as const) expect(SKILL[type]).toBe('compose');
     // a task type stays itself, whatever the level
     expect(typeOf('add', 4)).toBe('add');
