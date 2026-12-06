@@ -271,9 +271,12 @@ export const WALK_MINUTES = {
   'desktop-tall glade': 3.2, 'desktop glade': 3.2, 'mobile glade': 3.6,
   // collect split in two (collect, wide; 2026-12-06), no job of its own yet: the six green gates of collect 47679510234-
   // 47691814061 (its jobs 13.3-18.3 min, the walkthrough 615-1230 s), the mean of each piece's blocks there, its start
-  // before the first block and the job's setup beside the walkthrough; set by their trial on the runner
-  'desktop collect': 11.2, 'desktop-tall collect': 11.2, 'mobile collect': 7,
-  'desktop wide': 8.3, 'desktop-tall wide': 8, 'mobile wide': 7.2,
+  // before the first block and the job's setup beside the walkthrough (desktop-tall: 11.2 and 8 min)
+  'desktop collect': 11.2, 'mobile collect': 7,
+  'desktop wide': 8.3, 'mobile wide': 7.2,
+  // desktop-tall: the trial x2 of both on the runner (try 47698443192, 47698446949; 4 of 4 green), the mean of a job -
+  // collect 789 and 491 s (the walkthrough 767 and 467), wide 445 and 529 s (408 and 501)
+  'desktop-tall collect': 10.7, 'desktop-tall wide': 8.1,
 };
 /**
  * How many times as long as on a fast runner a job takes on the slowest one seen (2026-12-03, CLAUDE.md: up to ×1.65):
