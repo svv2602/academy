@@ -90,7 +90,7 @@ export const BLOCKS = [
   'looks',          // the four looks of the start screen, then the hair alone in the fitting room (PLAY-06)
   'build',          // the building of «Моя галявина» on its own plot (PLAY-64, PLAY-68): taps, budget, walls and door, reload, ripe beds
   'gifts',          // the gifts of tasks (PLAY-65): the problem of the day solved owes the card of three, a gift taken and stored, ✕, the book takes it away, the seed of an empty bed, the longest words in uk and ru
-  'orders',         // the orders of the building (LEARN-45): the cat's card on the glade, an order with two mistakes and rung 2, solved - «Задачі», the day's count, a card of the first world's pieces; three a day
+  'orders',         // the orders of the building (LEARN-45), in grown: the cat's card on the glade, an order with two mistakes and rung 2, solved - «Задачі», the day's count, a card of the first world's pieces; the save given back whole
   'start-again',    // "start again" clears the save
 ];
 
@@ -266,14 +266,16 @@ export const GROUPS = {
   // cauldron is there). A piece of its own: a picture of the book takes some 13 s on the runner, 24 of them took finale
   // and pip2 to the edge of 60 %; the next screens that grow (the season's) come here too.
   // and the numbers to 100 (LEARN-44, the block tens): worst had no room left for it - 1561 of 1800 s on the runner with it
-  // (desktop, 2026-12-06), past the share of a piece; grown had (desktop-tall 303-309 s)
-  grown: { save: () => withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))), friends: [], blocks: ['grown', 'tens'] },
+  // (desktop, 2026-12-06), past the share of a piece; grown had (desktop-tall 303-309 s). The orders of the building
+  // (LEARN-45, the block orders: online only, it opens the place itself) here too: glade had no room left within 60 %
+  // (desktop-tall 985-993 s with build and gifts, the lead's trials of 2026-12-06), grown had (556-563 s).
+  grown: { save: () => withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))), friends: [], blocks: ['grown', 'tens', 'orders'] },
   // «Моя галявина» (PLAY-64, PLAY-68, 2026-12-06): the building and the beds on the plot of the place itself
   // (?debug&world=glade&glade), later its guests. It opens after the first world (the customer's answer 5), so the first
   // world done; a piece of its own: the block build takes some 2.5 min on the runner (try 47641221662: 119-148 s), and
   // parents-code, where it was tried, is the parents' long lists' (45 % of its limit with it). The gifts of tasks (PLAY-65)
   // here too: the card needs the glade open (&glade) and the first world played, as this save has it.
-  glade: { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['build', 'gifts', 'orders'] },
+  glade: { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['build', 'gifts'] },
   // the collections (PLAY-25), a piece of their own: in world1 the desktop run went past its 1080 s with them, and the
   // shop's on desktop has no room either (it came to them at 976 s). The unicorn's chain done, as in world2's save: "Play"
   // is a stop point and earns its achievements there; then no friend to play, the finds alone.

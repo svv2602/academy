@@ -9492,8 +9492,10 @@ try {
       // from the plot, the cat's card and its line «glade_order_offer»; «Так!» - an order on the card of a funny word
       // problem (its id job_…); two deliberate mistakes - rung 2 draws its numbers as groups and its example; solved -
       // «Задачі» +1, the day's count in the place's state on the device and a card of a gift of the first world's pieces,
-      // one taken by a finger; no second order this visit; three solved today - none after a reload. Held under ?debug (as
-      // the problem of the day): let go here, held after; the place's state, the skills and the gifts as they were. ----
+      // one taken by a finger; no second order this visit (three a day: the unit test, src/game/job-offer.test.ts). Held
+      // under ?debug (as the problem of the day): let go here, held after. Played in the piece grown (the lead, 2026-12-06:
+      // glade had no room left within 60 % of its limit); the save is taken whole before and given back whole after - the
+      // place, its orders of the day, «Задачі», the gifts, the world she was in - so the next block notices nothing. ----
       if (has('orders')) {
         const fail = (what) => { throw new Error(`orders: ${what}`); };
         const base = page.url(), withPlace = base + (base.includes('?') ? '&' : '?') + 'world=glade&glade';
@@ -9511,10 +9513,10 @@ try {
           await g(() => { __game.teleport(8, 4); }); await calm();
         };
         const told = [];
-        let was = null;
+        // the save as the block found it, whole: given back at the end
+        const was = await g(() => JSON.stringify(__game.save));
         try {
           await open();
-          was = await g(() => JSON.stringify({ jobs: __game.save.worlds.glade?.jobs ?? null, problems: __game.save.skills.problems ?? null, answers: __game.save.answers?.problems ?? null }));
           if (!(await gameUntil(cardUp, null, 20))) fail(`no card of an order in 20 s of game time: ${JSON.stringify(await st())}`);
           // a line of the place is the place's clip: voice/glade/glade_order_offer.mp3
           if (!(await g(() => window.__started.some((a) => window.__clip(a) === 'glade/glade_order_offer')))) fail(`the cat did not say its offer "glade_order_offer": ${JSON.stringify(await g(() => window.__started.map((a) => window.__clip(a)).slice(-5)))}`);
@@ -9558,22 +9560,15 @@ try {
           if ((await g((k) => JSON.parse(localStorage.getItem('amw-save') ?? '{}').parts?.[k] ?? 0, pick)) !== 1) fail(`"${pick}" taken, not stored`);
           if (await gameUntil(cardUp, null, 3)) fail('a second order came the same visit');
           told.push(`${id} offered with its line, two mistakes (rung 2: ${parts.groups} groups, "${parts.example}"), solved: «Задачі» +1, the day's count stored, a card of the first world's pieces (${three.join(', ')}), "${pick}" taken; no second this visit`);
-          // three solved today: none after a reload
-          await g(() => { __game.save.worlds.glade.jobs = { day: '2026-12-07', n: 3 }; __game.persist?.(); });
-          await open();
-          if (await gameUntil(cardUp, null, 5)) fail('three orders solved today, and a fourth was offered');
-          told.push('three solved today - none after a reload');
         } finally {
-          const restore = (w) => {
-            const put = (s) => { for (const k of ['parts', 'seeds', 'giftsDue']) delete s[k]; if (!w) return; const o = JSON.parse(w), gl = s.worlds?.glade;
-              if (gl) { if (o.jobs) gl.jobs = o.jobs; else delete gl.jobs; }
-              if (o.problems) s.skills.problems = o.problems; else if (s.skills) delete s.skills.problems;
-              if (s.answers) { if (o.answers) s.answers.problems = o.answers; else delete s.answers.problems; } };
+          // the save given back whole, in the game and on the device (the page's leaving stores the game's own)
+          await g((w) => {
             __game.jobs.hold(); __game.jobs.day(null); __game.jobs.wait(null); __game.gifts.hold(); __game.gifts.wait(null);
-            put(__game.save); __game.persist?.();
-            const d = JSON.parse(localStorage.getItem('amw-save') || '{}'); put(d); localStorage.setItem('amw-save', JSON.stringify(d));
-          };
-          await g(restore, was).catch(() => {});
+            const s = __game.save, o = JSON.parse(w);
+            for (const k of Object.keys(s)) if (!(k in o)) delete s[k];
+            Object.assign(s, o);
+            localStorage.setItem('amw-save', w);
+          }, was).catch(() => {});
           await page.goto(base); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
         }
         console.log(`orders: ${told.join('; ')}`);
