@@ -51,16 +51,22 @@ export const SKY_LIGHT: readonly [string, string] = ['#f0f7ff', '#fbe4cc'];
 /** The sea of clouds at the sunset: its floor and its puffs a warm grey-gold, darker than as built (./scenery.ts SEA_FLOOR, SEA_PUFF). */
 export const SEA_GOLD = '#e2cdb8', PUFF_GOLD = '#c4ad9a';
 /**
- * The dome of the sky (WORLD-30 K1, the meadow's skyDome, named SKY_DOME_NAME): its horizon, middle and top (0..1 each, as
- * its shader draws them) with no magic, with the rays and at the sunset - the pale blue, the clear blue, the gold; never
- * lighter than the background as built (the bloom of tier 2 begins near white). The sunset's warm band and glare follow `star`.
+ * The dome of the sky (WORLD-30 K1, the meadow's skyDome, named SKY_DOME_NAME): its horizon, middle and top with no magic,
+ * with the rays and at the sunset - the pale blue, the clear blue, the gold. Given as colours on the screen (hex), handed to
+ * the dome's shader linear: it writes its colour as it is into the linear picture, so the screen's colours given as they
+ * are came out lighter - the pale sky near white, over the bloom's threshold (src/core/renderer.ts, 0.9): it glowed and
+ * blurred the clouds on it grey (pictures of 2026-12-06). Every step stays under that threshold, none lighter than the
+ * background as built. The sunset's warm band and glare follow `star`.
  */
 export const SKY_DOME_NAME = 'sky-dome';
 type Rgb3 = readonly [number, number, number];
+export const SKY_HEX = {
+  horizon: ['#dbeaff', '#c7e0fa', '#f0d9bd'], mid: ['#cfe6ff', '#b3d9ff', '#edccad'], top: ['#a6ccf2', '#80b5f0', '#b8ade0'],
+} as const;
+const linear = (hex: string): Rgb3 => new THREE.Color(hex).toArray() as unknown as Rgb3;
+const steps = (h: readonly [string, string, string]) => h.map(linear) as unknown as readonly [Rgb3, Rgb3, Rgb3];
 export const SKY_STEPS: { readonly horizon: readonly [Rgb3, Rgb3, Rgb3]; readonly mid: readonly [Rgb3, Rgb3, Rgb3]; readonly top: readonly [Rgb3, Rgb3, Rgb3] } = {
-  horizon: [[0.86, 0.92, 1.0], [0.78, 0.88, 0.98], [0.94, 0.85, 0.74]],
-  mid: [[0.81, 0.9, 1.0], [0.7, 0.85, 1.0], [0.93, 0.8, 0.68]],
-  top: [[0.65, 0.8, 0.95], [0.5, 0.71, 0.94], [0.72, 0.68, 0.88]],
+  horizon: steps(SKY_HEX.horizon), mid: steps(SKY_HEX.mid), top: steps(SKY_HEX.top),
 };
 /** rad/s: the sea of clouds turning round the middle of the map with all the magic (its far puffs some 1.5 m/s). */
 export const DRIFT = 0.007;

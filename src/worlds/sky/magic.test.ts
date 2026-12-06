@@ -119,21 +119,27 @@ describe('the magic of the Sky Islands (WORLD-09): read from the rays the save a
     expect(luminance(SEA_GOLD)).toBeLessThanOrEqual(luminance(floor)); expect(luminance(PUFF_GOLD)).toBeLessThanOrEqual(luminance(puff));
   });
 
-  it('the dome of the sky (WORLD-30 K1): no step lighter than with no magic, that one no lighter than the haze and the background; it follows the magic', () => {
+  it('the dome of the sky (WORLD-30 K1): no step lighter than with no magic, that one no lighter than the haze and the background, all under the bloom\'s threshold; it follows the magic', () => {
     const lum = (c: readonly number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-    const raw = (hex: string) => new THREE.Color(hex).convertLinearToSRGB().toArray();
-    for (const band of [SKY_STEPS.horizon, SKY_STEPS.mid, SKY_STEPS.top]) for (const c of band) expect(lum(c)).toBeLessThanOrEqual(lum(band[0]) + 1e-9);
-    expect(lum(SKY_STEPS.horizon[0])).toBeLessThanOrEqual(lum(raw(SKY.haze)) + 1e-6);
-    expect(lum(SKY_STEPS.mid[0])).toBeLessThanOrEqual(lum(raw(SKY.background)) + 1e-6);
+    // linear, as the shader writes them into the picture: the colours behind it read linear too
+    const lin = (hex: string) => new THREE.Color(hex).toArray();
+    for (const band of [SKY_STEPS.horizon, SKY_STEPS.mid, SKY_STEPS.top]) for (const c of band) {
+      expect(lum(c)).toBeLessThanOrEqual(lum(band[0]) + 1e-9);
+      // under the bloom's threshold (src/core/renderer.ts, 0.9) with room to spare: no step of the sky glows
+      expect(lum(c)).toBeLessThan(0.88);
+    }
+    expect(lum(SKY_STEPS.horizon[0])).toBeLessThanOrEqual(lum(lin(SKY.haze)) + 1e-6);
+    expect(lum(SKY_STEPS.mid[0])).toBeLessThanOrEqual(lum(lin(SKY.background)) + 1e-6);
     expect(lum(SKY_STEPS.top[0])).toBeLessThanOrEqual(lum(SKY_STEPS.mid[0]));
+    const round = (v: readonly number[]) => v.map((x) => +x.toFixed(4));
     const u = (f: ReturnType<typeof islands>) => (f.named(SKY_DOME_NAME).material as THREE.ShaderMaterial).uniforms;
     const pale = islands();
     pale.magic.set(0); pale.magic.update(1);
-    expect((u(pale).uM0.value as THREE.Vector3).toArray().map((x) => +x.toFixed(4))).toEqual([...SKY_STEPS.mid[0]]);
+    expect(round((u(pale).uM0.value as THREE.Vector3).toArray())).toEqual(round(SKY_STEPS.mid[0]));
     expect(u(pale).uGlow.value).toBe(0);
     const star = islands(FRIENDS.map((c) => c.id), true);
     star.magic.set(1); star.magic.update(1);
-    expect((u(star).uT0.value as THREE.Vector3).toArray().map((x) => +x.toFixed(4))).toEqual([...SKY_STEPS.top[2]]);
+    expect(round((u(star).uT0.value as THREE.Vector3).toArray())).toEqual(round(SKY_STEPS.top[2]));
     expect(u(star).uT1.value).toEqual(u(star).uT0.value);
     expect(u(star).uGlow.value).toBe(1);
   });
