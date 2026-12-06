@@ -525,7 +525,12 @@ Zephyr, шестой голос игры, только по-английски (
 - `src/main.ts` разобран (ARCH-05, 2026-11-15): в нём только запуск (≈ 70 строк). Общий объект игры — `src/game/context.ts`
   (`createGame`, флаги `g.busy` и т. п. читаются через `g` каждый раз), кадр — `src/game/loop.ts` (`startLoop` и `WorldFrame`),
   первый мир — `src/worlds/fairy/` (`buildFairy` в `index.ts`). Облик луга первого мира — небо с туманом и светом, искры, облака, трава, существа без заданий — общий модуль
-  `src/game/meadow/` (он не знает ни одного мира, `meadow.test.ts`); первый мир зовёт его своими числами, «Моя галявина» (WORLD-29) — своими. Общими для одной волны остаются `src/game/context.ts`
+  `src/game/meadow/` (он не знает ни одного мира, `meadow.test.ts`); первый мир зовёт его своими числами, «Моя галявина» (WORLD-29) — своими.
+  Числа облика мир даёт параметрами: трава — `grassTufts(scene, count, { …, seed, center, density, range, look })` с `TuftLook`
+  (цвета, высота, ширина, оттенок, качание; `range: 'one'` — одна пачка через `instancedPack`, `src/core/instancing.ts`), детали
+  травы отдельно — `tuftParts(look)`; искры — `motes(scene, count, extra, MotesLook)` (цвет, размер, высота, зерно, второй цвет
+  с долей). Без параметров — числа первого мира (`TUFT`, `MOTES`); их держит `src/game/meadow/params.test.ts`.
+  Общими для одной волны остаются `src/game/context.ts`
   и `src/game/loop.ts` (их читает почти всё) и `src/worlds/fairy/index.ts` (сборка мира).
 - `src/ui/strings.ts`, `src/core/save.ts`, `src/style.css`, `index.html` — тоже общие.
 - **Ведущая сессия** (решение заказчика 2026-11-16). Одна сессия ведёт доску работ, раздаёт работу, одна вливает
