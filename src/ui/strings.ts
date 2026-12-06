@@ -71,6 +71,8 @@ const S = sameKeys({
     t_sum3: 'Скільки буде всього разом?', t_chain: 'Порахуй по черзі. Скільки вийде?',
     t_exprs: 'Порахуй обидва приклади. Який знак поставимо?', t_gap: 'Скільки забрали?',
     t_story: 'Подивись, що сталося. Скільки стало?',
+    // the funny word problems (LEARN-41, PLAY-63): the cat's question of one, and its offer of the problem of the day
+    t_riddle: 'Прочитай задачку і порахуй!', riddle_offer: 'У мене є смішна задачка! Хочеш?',
     h1_sum3: 'Знайди два числа, які разом дають десять. Почни з них.',
     h1_chain: 'Спочатку зроби першу дію, а потім другу.', h2_chain: 'Рахуймо разом, дія за дією.',
     h1_exprs: 'Спочатку порахуй, скільки ліворуч, а потім — скільки праворуч.', h2_exprs: 'Порахуймо разом кожен бік і порівняємо.',
@@ -352,6 +354,7 @@ const S = sameKeys({
     t_sum3: 'Сколько будет всего вместе?', t_chain: 'Посчитай по порядку. Сколько получится?',
     t_exprs: 'Посчитай оба примера. Какой знак поставим?', t_gap: 'Сколько забрали?',
     t_story: 'Посмотри, что случилось. Сколько стало?',
+    t_riddle: 'Прочитай задачку и посчитай!', riddle_offer: 'У меня есть смешная задачка! Хочешь?',
     h1_sum3: 'Найди два числа, которые вместе дают десять. Начни с них.',
     h1_chain: 'Сначала сделай первое действие, а потом второе.', h2_chain: 'Считаем вместе, действие за действием.',
     h1_exprs: 'Сначала посчитай, сколько слева, а потом — сколько справа.', h2_exprs: 'Посчитаем вместе каждую сторону и сравним.',
@@ -631,6 +634,8 @@ const SPOKEN = {
   h2_odd: 'warm', t_diff: 'warm', h_diff: 'warm', h1_diff: 'warm', h2_diff: 'warm', t_puzzle: 'warm', h_puzzle: 'warm', h1_puzzle: 'warm', h2_sort: 'warm', h1_sort_two: 'warm', h2_sort_two: 'warm', h3_show: 'warm',
   // LEARN-27: the tasks "in breadth"
   t_sum3: 'warm', t_chain: 'warm', t_exprs: 'warm', t_gap: 'warm', t_story: 'warm',
+  // LEARN-41, PLAY-63: the funny word problems
+  t_riddle: 'warm', riddle_offer: 'joy',
   h1_sum3: 'warm', h1_chain: 'warm', h2_chain: 'warm', h1_exprs: 'warm', h2_exprs: 'warm', h1_gap: 'warm', h2_gap: 'warm',
   shop_hi: 'warm', shop_more: 'warm', shop_bought: 'joy', shop_deal: 'joy',
   sup_speed: 'joy', sup_jump: 'joy', sup_glow: 'joy', sup_tiny: 'joy', sup_giant: 'joy', sup_compass: 'warm', sup_all_found: 'warm',

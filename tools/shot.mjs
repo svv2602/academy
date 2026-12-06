@@ -204,7 +204,7 @@ const QUESTIONS = {
   note: ['q_note'],
   sum3: ['t_sum3'], gap: ['t_gap'], chain: ['t_chain'], exprs: ['t_exprs'], story: ['t_story'],
   // the funny word problems (LEARN-41): the cat's question of the story in pictures, until line A's lines are recorded
-  riddle: ['t_story'],
+  riddle: ['t_riddle'],
   // the kinds of Season 2, step 3, part A (docs/18): the English ones asked on the screen, the reading ones by the cat
   // (a scroll of the day read on the panel is "read it to the guest" asked by the scroll's question)
   en_give: ['q_en_give'], en_letter: ['q_en_letter'], en_word: ['q_en_word_read', 'q_en_word_which', 'q_en_word_build'], en_talk: ['q_en_talk'],
@@ -5771,6 +5771,57 @@ try {
         const timeless = log.filter((e, i) => (i === 0 ? e.ms !== undefined : !(Number.isInteger(e.ms) && e.ms > 0)) || !/^\d{4}-\d{2}-\d{2}$/.test(e.d));
         if (timeless.length) fail(`the log of the stories: a day or a time is wrong in ${JSON.stringify(timeless)} (the closed one has none, each solved one its ms)`);
         console.log(`riddles: the first closed with its button (nothing recorded); each asked, worked out again, pictured and solved, two with three mistakes on their rungs: ${told.join('; ')}; the log of the stories for the parents: ${log.length} entries, the first closed`);
+      }
+      // ---- the funny word problem of the day (PLAY-63, src/game/riddle-day.ts): once a day, in the first world, on a calm
+      // screen, the cat's card «У мене є смішна задачка! Хочеш?»; ✕ puts it off to tomorrow with nothing lost; the next day
+      // «Так!» opens it, solved it gives 3 ⭐ and «Задачі» once; no second that day, none when the clock is turned back.
+      // Held under ?debug (it would come into the blocks of every piece): let go here, held again after, the save as it was;
+      // the calm before the card 1 s of game time (a runner's game time is many times slower), no card again within 3 s.
+      if (has('riddle-day')) {
+        const fail = (what) => { throw new Error(`the problem of the day: ${what}`); };
+        const st = () => g(() => __game.riddleDay.state());
+        const cardUp = () => !!document.querySelector('#trade:not(.hidden) #riddleDayCard');
+        let said = '';
+        const was = await g(() => ({ mark: __game.save.riddleDay ?? null, world: __game.world }));
+        if (was.world !== 'fairy') fail(`the block plays in the first world, not in "${was.world}"`);
+        // a calm spot, no character near (the action button holds the card back)
+        await g(() => { __game.teleport(2.5, 12.5); delete __game.save.riddleDay; __game.riddleDay.day('2026-12-07'); __game.riddleDay.wait(1); __game.riddleDay.release(); });
+        try {
+          if (!(await gameUntil(cardUp, null, 20))) fail(`no card in 20 s of game time: ${JSON.stringify(await st())}`);
+          if (!(await g(() => window.__started.some((a) => window.__clip(a) === 'riddle_offer')))) fail('the cat did not say its offer "riddle_offer"');
+          await calm(); await shot('riddle-day-card');
+          // ✕: put off to tomorrow, nothing lost, no card again today
+          const stars0 = await g(() => __game.save.stars);
+          await tapOn('#riddleDayNo').catch((e) => fail(`its ✕ cannot be pressed: ${why(e)}`));
+          let s = await st();
+          if (s.mark?.end !== 'later' || s.due || (await g(() => __game.save.stars)) !== stars0) fail(`after ✕: ${JSON.stringify(s)}, stars ${stars0} -> ${await g(() => __game.save.stars)}`);
+          if (await gameUntil(cardUp, null, 3)) fail('after ✕ the card came again the same day');
+          // the next day: «Так!» - the problem on the panel, asked by «Прочитай задачку і порахуй!»
+          await g(() => __game.riddleDay.day('2026-12-08'));
+          if (!(await gameUntil(cardUp, null, 20))) fail(`the next day no card in 20 s of game time: ${JSON.stringify(await st())}`);
+          const tasks0 = await g(() => __game.save.skills.problems?.tasks ?? 0);
+          await tapOn('#riddleDayYes').catch((e) => fail(`«Так!» cannot be pressed: ${why(e)}`));
+          await gameFor(() => !!document.querySelector('#task:not(.hidden) .riddle-card'), null, 30).catch(() => fail('«Так!» opened no funny word problem'));
+          await gameFor(() => __game.line === 't_riddle', null, 10).catch(async () => fail(`the question is "${await g(() => __game.line)}", not "t_riddle"`));
+          await g(() => __game.cheat());
+          // the panel won, then the problem of the day ends: recorded, its stars, the praise (src/game/riddle-day.ts play)
+          await gameFor(() => { const r = __game.riddleDay.state(); return !r.playing && r.mark?.end === 'solved'; }, null, 30)
+            .catch(async () => fail(`not ended as solved in 30 s of game time: ${JSON.stringify(await st())}`));
+          await controlsBack(30, 'the problem of the day solved');
+          s = await st();
+          const now = await g(() => ({ stars: __game.save.stars, tasks: __game.save.skills.problems?.tasks ?? 0, stored: JSON.parse(localStorage.getItem('amw-save') ?? '{}').riddleDay ?? null }));
+          if (s.mark?.end !== 'solved' || s.mark.day !== '2026-12-08' || s.solved !== 1 || s.due) fail(`solved: ${JSON.stringify(s)}`);
+          if (now.stars - stars0 !== 3 || now.tasks !== tasks0 + 1) fail(`solved: ${now.stars - stars0} stars and ${now.tasks - tasks0} task of «Задачі», 3 and 1 expected`);
+          if (now.stored?.end !== 'solved' || now.stored.day !== '2026-12-08') fail(`the save on the device holds ${JSON.stringify(now.stored)}, not the problem of the day solved`);
+          if (await gameUntil(cardUp, null, 3)) fail('after the problem solved the card came again the same day');
+          // the clock turned back: no second problem
+          await g(() => __game.riddleDay.day('2026-12-05'));
+          if (await gameUntil(cardUp, null, 3)) fail('with the clock turned back a second problem was offered');
+          said = 'riddle of the day: offered (riddle_offer), put off with ✕, the next day solved (+3 ⭐, «Задачі» +1, kept on the device), none again, none with the clock back';
+        } finally {
+          await g((w) => { __game.riddleDay.hold(); __game.riddleDay.day(null); __game.riddleDay.wait(null); if (w.mark) __game.save.riddleDay = w.mark; else delete __game.save.riddleDay; }, was);
+        }
+        console.log(said);
       }
       // ---- Pip (Season 2, step 2, part G): the save of the piece has the first world finished and Pip not met. In the hub
       // his lazy model comes and his meeting plays by itself once she is free (the five words of the hub in the book); back

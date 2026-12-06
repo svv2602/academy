@@ -10214,5 +10214,21 @@
   "style": "joy",
   "voice": "Sulafat",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "t_riddle": {
+  "text": "Прочитай задачку і порахуй!",
+  "heard": "Pročitaj zadačku i porahuj.",
+  "score": 0.115,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "riddle_offer": {
+  "text": "У мене є смішна задачка! Хочеш?",
+  "heard": "У мене є смішна задачка. Хочеш?",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

@@ -7,8 +7,8 @@
  * The hint (LEARN-10): rung 1 - "read it again, slowly" and the question underlined, the words lit one by one (nothing
  * of the answer); rung 2 - "let us count together, step by step": the numbers of the story as groups of their pictures,
  * the number too many crossed out (in a catch, the sentences between the first and the question), the example of the
- * story without its answer; rung 3 - the answer pulses. The cat asks with a line recorded already (`t_story`) until the
- * lines of line A are recorded.
+ * story without its answer; rung 3 - the answer pulses. The cat asks «Прочитай задачку і порахуй!» (`t_riddle`, PLAY-63:
+ * the cat's voice only, src/worlds/fairy/voices.ts).
  */
 import { pick, randInt, shuffle } from '../../core/util';
 import type { Rng } from '../../core/rng';
@@ -89,7 +89,7 @@ export function riddleExample(level: number, tale: Tale, rng: Rng): RiddleSpec {
     const options = choicesOf(right, tempting, rng);
     body = { id: tale.id, uk: tell(tale.uk, 'uk', n), ru: tell(tale.ru, 'ru', n), parts, example: exampleOf(tale.answer, n), trick: false, options, answer: options.indexOf(right) };
   }
-  return { type: 'riddle', level, prompt: 't_story', hint: HINT, body };
+  return { type: 'riddle', level, prompt: 't_riddle', hint: HINT, body };
 }
 
 export function generate(level: number, rng: Rng): RiddleSpec {

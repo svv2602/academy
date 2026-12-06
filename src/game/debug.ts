@@ -15,6 +15,7 @@ import { CAT_TAP_Y } from './companion';
 import { uTime } from '../core/materials';
 import { cheatTask, runTask, showTask, type TaskResult } from './taskviews/panel';
 import { riddleExample } from './tasks/riddle';
+import { riddleDayOf, riddleDayState } from './riddle-day';
 import { TALES } from '../s3/riddle-tales';
 import { dealState } from './deal';
 import { PET_GEAR, wearPetGear, type PetGearId, type PetWearer } from './petgear';
@@ -57,6 +58,8 @@ export const MYSTERY_HOLD = 'amw-mystery-hold';
 export const MYSTERY_ALL = 'amw-mystery-all';
 /** The same for the walkthrough's lever of the trades of the characters (`__game.trade`). */
 export const TRADE_HOLD = 'amw-trade-hold';
+/** The problem of the day let go (PLAY-63): under ?debug it is held unless this is set (src/game/riddle-day.ts riddleDayState). */
+export const RIDDLE_DAY_LET = 'amw-riddle-day-let';
 /** The special days of the finds let go (PLAY-41): under ?debug they are held unless this is set (src/game/daily-find.ts specialHold). */
 export const SPECIAL_LET = 'amw-special-let';
 
@@ -96,6 +99,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
   try { tradeHold.held = sessionStorage.getItem(TRADE_HOLD) === '1'; } catch { /* ignore */ }
   specialHold.held = true;
   try { specialHold.held = sessionStorage.getItem(SPECIAL_LET) !== '1'; } catch { /* ignore */ }
+  riddleDayState.held = true;
+  try { riddleDayState.held = sessionStorage.getItem(RIDDLE_DAY_LET) !== '1'; } catch { /* ignore */ }
   const { hero, cat, cam, save, flies, scene, camera, renderer } = g;
   let world = extras;
   // The description of the world played at the moment of the question (ARCH-16): null for a world that hands in no items.
@@ -179,6 +184,21 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
      * The deal of the day (src/game/deal.ts): `hold()` - no deal, every price its own (all pieces, R61), `release()` -
      * the deal again; `day(key)` - the day taken as today (null: the real one); `today` - the deal now, or null.
      */
+    /**
+     * The funny word problem of the day (PLAY-63, src/game/riddle-day.ts): held under ?debug until `release()`, or its card
+     * would come into the blocks of every piece; `day(key)` - the day taken as today (null: the real one); `wait(s)` - the
+     * seconds of a calm screen before the card (null: the game's own); `state()` -
+     * today, whether it is due, the card open, the problem played, the save's mark, how many solved and withdrawn.
+     */
+    riddleDay: {
+      get held() { return riddleDayState.held; },
+      hold() { riddleDayState.held = true; try { sessionStorage.removeItem(RIDDLE_DAY_LET); } catch { /* ignore */ } },
+      release() { riddleDayState.held = false; try { sessionStorage.setItem(RIDDLE_DAY_LET, '1'); } catch { /* ignore */ } },
+      day(key: string | null) { riddleDayState.day = key; },
+      /** The seconds of a calm screen before the card (null: the game's own). */
+      wait(s: number | null) { riddleDayState.wait = s; },
+      state: () => riddleDayOf(g)?.state() ?? null,
+    },
     deal: {
       get held() { return dealState.held; },
       hold() { dealState.held = true; try { sessionStorage.setItem(DEAL_HOLD, '1'); } catch { /* ignore */ } },

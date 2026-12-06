@@ -305,6 +305,23 @@ describe('loadSave', () => {
     expect(loadSave().riddleLog).toEqual([]);
   });
 
+  it('the problem of the day (PLAY-63) is an optional field: absent in an old save, kept through a load and a store, a damaged one dropped', () => {
+    const before = defaultSave();
+    storage.setItem(KEY, JSON.stringify(before));
+    expect(loadSave()).not.toHaveProperty('riddleDay');
+    for (const m of [{ day: '2026-12-07', id: 'king_hats' }, { day: '2026-12-07', id: 'king_hats', end: 'solved' }, { day: '2026-12-07', id: 'king_hats', end: 'later' }]) {
+      storage.setItem(KEY, JSON.stringify({ ...before, riddleDay: m }));
+      const loaded = loadSave();
+      expect(loaded.riddleDay).toEqual(m);
+      storeSave(loaded);
+      expect(loadSave().riddleDay).toEqual(m);
+    }
+    for (const bad of ['king_hats', { day: 'today', id: 'king_hats' }, { day: '2026-12-07', id: 'Bad Id' }, { day: '2026-12-07', id: 'king_hats', end: 'never' }]) {
+      storage.setItem(KEY, JSON.stringify({ ...before, riddleDay: bad }));
+      expect(loadSave(), JSON.stringify(bad)).not.toHaveProperty('riddleDay');
+    }
+  });
+
   it('the garden by the Tree (src/game/garden.ts) is an optional field: a bed kept with its day, a damaged one dropped or mended', () => {
     const before = defaultSave();
     storage.setItem(KEY, JSON.stringify(before));

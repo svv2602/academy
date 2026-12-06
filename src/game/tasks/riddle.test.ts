@@ -126,7 +126,7 @@ describe('a funny word problem (src/game/tasks/riddle.ts, LEARN-41)', () => {
     const spec = generate(3, createRng('hint'));
     expect(spec.hint!.rungs.map((r) => r.key)).toEqual(['h2_note', 'h2_chain', 'h3_show']);
     expect(spec.hint!.rungs.map((r) => r.steps.map((s) => s.do))).toEqual([['readAlong', 'underlineQuestion'], ['showParts'], ['pulseAnswer']]);
-    expect(spec.prompt).toBe('t_story');
+    expect(spec.prompt).toBe('t_riddle');
   });
 });
 

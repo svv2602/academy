@@ -2959,16 +2959,6 @@
   "tp": -2.45,
   "sha256": "829e7a0a6adc21b4d3371b13fe85a9f1b4871b41c5994e96738086ff4db9900c"
  },
- "worlds-data/sweet/voice/sweet/pip_cat_go_cake.mp3": {
-  "lufs": -18.01,
-  "tp": -2.72,
-  "sha256": "30f13a24650a4800f9d34cd3c8cb60f085715796cc2f8238c48c11a07be1c890"
- },
- "worlds-data/sky/voice/sky/pip_cat_go_cloud.mp3": {
-  "lufs": -18.01,
-  "tp": -2.47,
-  "sha256": "54519837db405bc1173a89407d664acf23532ec97341a993aa11b15dd64f7fb1"
- },
  "public/voice/pip_cat_go_flower.mp3": {
   "lufs": -18.24,
   "tp": -2.84,
@@ -2983,16 +2973,6 @@
   "lufs": -18.07,
   "tp": -3.11,
   "sha256": "32b5bcaa6149941d596d9d713b662d1c40f149bb645630b5f9a014f475ad05a5"
- },
- "worlds-data/forest/voice/forest/pip_cat_go_mushroom.mp3": {
-  "lufs": -18.08,
-  "tp": -2.64,
-  "sha256": "1da1779765a9c58c4d37237870896cfa2d896e11c10d0a24d9c70de30125398c"
- },
- "worlds-data/sea/voice/sea/pip_cat_go_shell.mp3": {
-  "lufs": -18.04,
-  "tp": -2.25,
-  "sha256": "87ffe5380aad8763882bed498aed9c018486aa0c10e17d2e41f0c8bf38fabff5"
  },
  "public/voice/pip_cat_gp_hello.mp3": {
   "lufs": -18.29,
@@ -3149,20 +3129,10 @@
   "tp": -2.02,
   "sha256": "b7c503aa1edd15145472a0751947ffc1b6edfeda8d08e64e1ecee9aad22a4ec5"
  },
- "worlds-data/sea/voice/sea/remember_kleshnya.mp3": {
-  "lufs": -17.97,
-  "tp": -1.91,
-  "sha256": "57edd04b8b9491fc1931b374f88c64b442cd9da6fba85eef0402300567b07da6"
- },
- "worlds-data/forest/voice/forest/remember_mudrena.mp3": {
+ "public/voice/riddle_offer.mp3": {
   "lufs": -17.99,
-  "tp": -3.16,
-  "sha256": "94cd3bc9c3bf3b03bff014d2ed0e1529205e398124ad978fa2d66b37ab56bd60"
- },
- "worlds-data/sweet/voice/sweet/remember_pastila.mp3": {
-  "lufs": -18.11,
-  "tp": -2.38,
-  "sha256": "9ccbac4d706e0672eeec46b500e8aff44871db32dd0709c773342b7f4bf8eb3b"
+  "tp": -3.97,
+  "sha256": "048457e6e80036a1786091bae923113091eb1e86ac24e67684656c5eff5416f8"
  },
  "public/voice/satchel_got.mp3": {
   "lufs": -17.95,
@@ -3758,6 +3728,11 @@
   "lufs": -18.05,
   "tp": -2.06,
   "sha256": "ecf11d51351edf51ff7aba293dc9b9a9f8ac79281f4b8902616a558d28707e71"
+ },
+ "public/voice/t_riddle.mp3": {
+  "lufs": -18.19,
+  "tp": -2.11,
+  "sha256": "5968300f53a356099e0d1a1289ba1b491762a329f76d4b7ac60f34cfb45f0b51"
  },
  "public/voice/t_signs.mp3": {
   "lufs": -18.18,
@@ -4499,6 +4474,16 @@
   "tp": -2.86,
   "sha256": "66c6dfe977b81a08aac9e3e3d2b6ae33fd5b1a43a605ac44fded3446b8402492"
  },
+ "worlds-data/forest/voice/forest/pip_cat_go_mushroom.mp3": {
+  "lufs": -18.08,
+  "tp": -2.64,
+  "sha256": "1da1779765a9c58c4d37237870896cfa2d896e11c10d0a24d9c70de30125398c"
+ },
+ "worlds-data/forest/voice/forest/remember_mudrena.mp3": {
+  "lufs": -17.99,
+  "tp": -3.16,
+  "sha256": "94cd3bc9c3bf3b03bff014d2ed0e1529205e398124ad978fa2d66b37ab56bd60"
+ },
  "worlds-data/forest/voice/forest/shustrik_again_1@Leda.mp3": {
   "lufs": -17.99,
   "tp": -2.85,
@@ -4969,6 +4954,16 @@
   "tp": -5.4,
   "sha256": "1195beea86e86adf05332af9e2cf970b30b949e231c19b433c51858b3e2c7591"
  },
+ "worlds-data/sea/voice/sea/pip_cat_go_shell.mp3": {
+  "lufs": -18.04,
+  "tp": -2.25,
+  "sha256": "87ffe5380aad8763882bed498aed9c018486aa0c10e17d2e41f0c8bf38fabff5"
+ },
+ "worlds-data/sea/voice/sea/remember_kleshnya.mp3": {
+  "lufs": -17.97,
+  "tp": -1.91,
+  "sha256": "57edd04b8b9491fc1931b374f88c64b442cd9da6fba85eef0402300567b07da6"
+ },
  "worlds-data/sea/voice/sea/sea_all_pearls.mp3": {
   "lufs": -18.01,
   "tp": -3.28,
@@ -5333,6 +5328,11 @@
   "lufs": -18.02,
   "tp": -3.2,
   "sha256": "160cfd23641744440a6974e3ab2d62c96bbca8710aa25ccf160f4658da8306c3"
+ },
+ "worlds-data/sky/voice/sky/pip_cat_go_cloud.mp3": {
+  "lufs": -18.01,
+  "tp": -2.47,
+  "sha256": "54519837db405bc1173a89407d664acf23532ec97341a993aa11b15dd64f7fb1"
  },
  "worlds-data/sky/voice/sky/sky_all_rays.mp3": {
   "lufs": -18.05,
@@ -5844,6 +5844,11 @@
   "tp": -5.59,
   "sha256": "b3eaafb64a2910fc8088a87d1a18a4b4ecaa05e2629f66f0bbb997fcbe3f67b0"
  },
+ "worlds-data/sweet/voice/sweet/pip_cat_go_cake.mp3": {
+  "lufs": -18.01,
+  "tp": -2.72,
+  "sha256": "30f13a24650a4800f9d34cd3c8cb60f085715796cc2f8238c48c11a07be1c890"
+ },
  "worlds-data/sweet/voice/sweet/polosatik_again_1@Leda.mp3": {
   "lufs": -18.04,
   "tp": -5.04,
@@ -5878,6 +5883,11 @@
   "lufs": -18.03,
   "tp": -5.23,
   "sha256": "da7f522d5d04e100dd72a0d19f7c7685689b1f62abcd265b81ba44652bbb715e"
+ },
+ "worlds-data/sweet/voice/sweet/remember_pastila.mp3": {
+  "lufs": -18.11,
+  "tp": -2.38,
+  "sha256": "9ccbac4d706e0672eeec46b500e8aff44871db32dd0709c773342b7f4bf8eb3b"
  },
  "worlds-data/sweet/voice/sweet/sweet_all_rubies.mp3": {
   "lufs": -18.02,

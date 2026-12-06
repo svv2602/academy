@@ -238,6 +238,13 @@ export interface Save {
    */
   riddleLog?: RiddleNote[];
   /**
+   * The funny word problem of the day (PLAY-63, src/game/riddle-day.ts): the day it was offered, its story, and how it
+   * ended - solved, or put off (✕ on its card, or the problem closed); no end while it is still to be played that day.
+   * A day later than today (the clock turned back) gives no second one. Absent until the first. An optional field, no
+   * new version; a damaged one is dropped (the next calm moment offers the problem of today).
+   */
+  riddleDay?: RiddleDayMark;
+  /**
    * The stages of the kinds of the pack of the logic tasks (LEARN-33, src/game/skills.ts `stageOf`): per kind, the
    * steps she has climbed - two steps a stage. Kept by the kind, not by the skill: the sticks are given by two skills
    * and have one ladder. Absent or without a kind: its first stage. An optional field, no new version; a kind this
@@ -335,6 +342,8 @@ export interface Gear { head: string | null; wand: string | null; wings: string 
 export interface SkillAnswer { t: string; ok: 0 | 1; ms?: number; d: string; p?: 1 | 2 }
 /** A funny word problem played (Save.riddleLog): its story, its day, the wrong answers, the ms to the right one, closed. */
 export interface RiddleNote { id: string; d: string; w: number; ms?: number; x?: 1 }
+/** The problem of the day (Save.riddleDay): its day, its story, solved or put off. */
+export interface RiddleDayMark { day: string; id: string; end?: 'solved' | 'later' }
 /** The answers of a skill on one day (Save.skillDays): how many, right at the first try, the ms of the `k` timed ones. */
 export interface SkillDay { n: number; ok: number; ms: number; k: number }
 /** Most answers kept per skill; most days kept (src/game/answers.ts). */
@@ -733,6 +742,13 @@ function fromStored(s: Stored, d: Save): Save | null {
   // The log of the funny word problems: an entry with its story and day, the counts whole; the rest of a damaged one
   // dropped, the fields of a later version kept as they are.
   if (s.riddleLog !== undefined) out.riddleLog = riddleLogOf(s.riddleLog);
+  // The problem of the day: a sound day and story, its end one of the two; anything else is dropped.
+  if (s.riddleDay !== undefined) {
+    const m = isObject(s.riddleDay) ? s.riddleDay : {};
+    if (typeof m.day === 'string' && DAY.test(m.day) && typeof m.id === 'string' && /^[a-z][a-z0-9_]*$/.test(m.id) && (m.end === undefined || m.end === 'solved' || m.end === 'later')) {
+      out.riddleDay = { day: m.day, id: m.id, ...(m.end ? { end: m.end } : {}) };
+    } else delete out.riddleDay;
+  }
   // The stages of the kinds of the pack: whole steps above zero (a damaged one is the first stage again).
   if (s.stages !== undefined) out.stages = countsOf(s.stages, (n) => Number.isInteger(n) && n > 0);
   if (s.skillDays !== undefined) out.skillDays = skillDaysOf(s.skillDays);

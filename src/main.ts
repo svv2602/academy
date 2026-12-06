@@ -20,6 +20,7 @@ import { PACK_LIST, createPackLoader } from './game/pack-load';
 import { stageOf } from './game/skills';
 import { startLoop } from './game/loop';
 import { installExploreLead } from './game/explore-lead';
+import { installRiddleDay } from './game/riddle-day';
 import { createSpeech } from './game/speech';
 import { enterWorld, initStartScreen } from './game/start';
 import { installSupplies } from './game/supplyfx';
@@ -225,6 +226,9 @@ async function boot() {
   installExploreLead(g, { glimmer: () => travel.built?.glimmer?.() ?? [], 
     // the characters where they stand (each world gives them to window.__game as `debug.npcs`, def.id and pos)
     npcs: () => (travel.built?.debug.npcs as readonly { def: { id: string }; pos: import("three").Vector3 }[] | undefined) ?? [] });
+
+  // ---------- the funny word problem of the day (src/game/riddle-day.ts, PLAY-63): the cat's card in the hub and the first world ----------
+  installRiddleDay(g);
 
   // ---------- loop ----------
   // The parts of the loop every world shares are made inside shared(); the first frame is played outside it.

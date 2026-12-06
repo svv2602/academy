@@ -27,7 +27,9 @@ export const voices = {
    * shared lines of a conversation and the questions of the tasks (src/game/dialogue.ts, `hooksFor` in
    * src/game/context.ts). `t_stars_back` is the cat's hint after the star search (star-search.ts), not the deer's.
    */
-  voiced: ['own', 'npc_next', 'npc_again', 'npc_done', 'npc_harder', 't_*', '!t_stars_back'] as string[],
+  // `t_riddle`: the question of a funny word problem (LEARN-41) - only the cat asks one so far (the problem of the day,
+  // PLAY-63); a character who gives them later says the cat's clip until its own is recorded (the lead's word of 2026-12-06)
+  voiced: ['own', 'npc_next', 'npc_again', 'npc_done', 'npc_harder', 't_*', '!t_stars_back', '!t_riddle'] as string[],
   /**
    * Of the lines above, those only the characters of this world ever say, each in its own voice: the narrator's clip
    * of the same key is never played (src/core/voice.ts `clipFor`), so it is not recorded and not installed. The same
