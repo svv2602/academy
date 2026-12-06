@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { FLOOR_BITS, PLANKTON, bare, buildFloorLife, floorBitsGeometry, placeFloorBits } from './floor';
+import { insideOf } from '../../game/worldtasks/blockers';
 import { placeLife } from './scenery';
 import { colliders } from './terrain';
 
@@ -38,5 +39,12 @@ describe('the open floor of the sea', () => {
     g.getMatrixAt(0, m); expect(new THREE.Vector3().setFromMatrixPosition(m).y).toBeLessThan(p.y - 50);
     f.keepOff(null);
     g.getMatrixAt(0, m); expect(new THREE.Vector3().setFromMatrixPosition(m).toArray()).toEqual(p.toArray());
+    // judged as the world's check judges it (insideOf): a place whose middle stands a metre over the tufts' feet, which
+    // their boxes reach (the sea grass on Khvylia's lock, 2026-12-06) - nothing of them left on it
+    const high = { center: p.clone().setY(p.y + 1.05), facing: 0.4, extent: { side: 2.5, depth: 2 } } as never;
+    expect(insideOf(scene, high).length).toBeGreaterThan(0);
+    f.keepOff(high);
+    expect(insideOf(scene, high).filter((b) => /sea-grass|floor-bits/.test(b.name))).toEqual([]);
+    f.keepOff(null);
   });
 });

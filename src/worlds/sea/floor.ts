@@ -84,17 +84,21 @@ export function buildFloorLife(scene: THREE.Scene) {
   scene.add(bits);
   const plankton = motes(scene, PLANKTON, 0, PLANKTON_LOOK);
   // off the place of a task open in the world (tools/world-pass.mjs insideProblems: the sea grass stood on Khvylia's lock):
-  // the copies there go under the floor while it is open, and come back after (a copy of no size would still stand there)
+  // the copies there go under the floor while it is open, and come back after (a copy of no size would still stand there).
+  // A copy is judged as the check judges it: the middle of its box, not its foot (a tuft leans off its foot), and at any
+  // height (the floor under the place may lie a metre below its middle)
   const packs = [...grass, bits].map((m) => ({ m, rest: Float32Array.from(m.instanceMatrix.array as Float32Array) }));
   let was: WorldTaskShow | null = null;
-  const m4 = new THREE.Matrix4(), q = new THREE.Vector3();
+  const m4 = new THREE.Matrix4(), q = new THREE.Vector3(), box = new THREE.Box3();
   const keepOff = (task: WorldTaskShow | null) => {
     if (task === was) return;
     was = task;
     for (const { m, rest } of packs) {
       (m.instanceMatrix.array as Float32Array).set(rest);
+      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
       if (task) for (let i = 0; i < m.count; i++) {
-        m.getMatrixAt(i, m4); q.setFromMatrixPosition(m4);
+        m.getMatrixAt(i, m4);
+        box.copy(m.geometry.boundingBox!).applyMatrix4(m4).getCenter(q).setY(task.center.y);
         if (inTask(task, q)) { m4.elements[13] -= 100; m.setMatrixAt(i, m4); }
       }
       m.instanceMatrix.needsUpdate = true;
