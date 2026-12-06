@@ -277,9 +277,14 @@ export function createCritterHerd(h: CritterHabitat, seed = 83): CritterHerd {
 const BUNNY_ZONES: readonly Place[] = [ZONES.garden, ZONES.garden, ZONES.square, ZONES.square, ZONES.mill, ZONES.mill];
 /** m: the bunnies' homes from their zone's middle at most; their clearance from the colliders (their roam and a little). */
 const BUNNY_FROM = 13, BUNNY_CLEAR = BUNNY_ROAM + 0.5;
-/** The fish: how many, and m kept from the bridge and the river's ends (the waterfall at the mill, its south end). */
+/**
+ * The fish: how many; m every point of a fish's reach (its span and a leap) keeps from the bridge - Kakao's tiles float
+ * upstream of it, three rows deep, and his task's place must be free of them (the walkthrough, 2026-12-06) -; m its reach
+ * keeps from the river's ends (the waterfall at the mill, its south end).
+ */
 export const FISH = 5;
-const FISH_OFF_BRIDGE = FISH_SPAN + LEAP_LONG + 3, FISH_OFF_END = FISH_SPAN + LEAP_LONG + 2;
+export const FISH_OFF_BRIDGE = 9;
+const FISH_OFF_END = FISH_SPAN + LEAP_LONG + 2;
 /** The snails: on these zones' ways (one each), m off a way's middle line: on its edge, off its walking part. */
 const SNAIL_ZONES: readonly Place[] = [ZONES.garden, ZONES.market, ZONES.town, ZONES.mill];
 export const SNAIL_EDGE = 1.6;
@@ -299,14 +304,19 @@ export function critterHabitat(blocked: readonly Collider[] = colliders): Critte
       break;
     }
   }
-  // the fish: evenly along the river, off the bridge and the ends
+  // the fish: along the river from its north end, each as soon as its whole reach is off the bridge and the one before it
+  // (Kakao's tiles leave 3 + 2 places on the two sides of the bridge: a scan finds them, a scatter did not)
   const course = riverCourse(), length = courseLength(course), fish: number[] = [];
-  const v = new THREE.Vector3();
-  for (let k = 0; fish.length < FISH && k < 200; k++) {
-    const s = FISH_OFF_END + ((k * 0.618034) % 1) * (length - 2 * FISH_OFF_END);
-    const { at } = alongCourse(course, s, v);
-    if (Math.hypot(at.x - BRIDGE.x, at.z - BRIDGE.z) < FISH_OFF_BRIDGE || fish.some((f) => Math.abs(f - s) < 2 * FISH_SPAN + 1)) continue;
-    fish.push(s);
+  const v = new THREE.Vector3(), reach = FISH_SPAN + LEAP_LONG;
+  const offBridge = (s: number) => {
+    for (let d = -reach; d <= reach; d += 0.5) {
+      const { at } = alongCourse(course, s + d, v);
+      if (Math.hypot(at.x - BRIDGE.x, at.z - BRIDGE.z) < FISH_OFF_BRIDGE) return false;
+    }
+    return true;
+  };
+  for (let s = FISH_OFF_END; fish.length < FISH && s <= length - FISH_OFF_END; s += 0.25) {
+    if ((fish.length === 0 || s - fish[fish.length - 1] >= 2 * FISH_SPAN + 1) && offBridge(s)) fish.push(s);
   }
   // the snails: on a way's edge near a zone, crawling along it (the way's direction: across the slope of pathDist)
   const snails: SnailEdge[] = [];

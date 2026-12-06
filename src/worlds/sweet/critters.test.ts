@@ -2,13 +2,13 @@
 /**
  * The critters of the Sweet Land (./critters.ts, WORLD-30): three kinds, each does both of its actions, a tap starts its
  * own reaction and it goes back to what it did; they live where they belong - the bunnies on free ground by their home,
- * the fish in the river off the bridge, the snails on a way's edge -; with no magic the bunnies hop lower and the fish
+ * the fish in the river off the bridge and the tiles of Kakao before it, the snails on a way's edge -; with no magic the bunnies hop lower and the fish
  * never leap; a held one keeps still; three light instanced meshes casting no shadow.
  */
 import * as THREE from 'three';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
-  BUNNY_ROAM, CRITTER_ACTIONS, CRITTER_CALM, CRITTER_REACTION, CRITTER_REACTION_TIME, FISH, FISH_SPAN, LEAP_LONG, SNAIL_EDGE, SNAIL_SPAN,
+  BUNNY_ROAM, CRITTER_ACTIONS, CRITTER_CALM, CRITTER_REACTION, CRITTER_REACTION_TIME, FISH, FISH_OFF_BRIDGE, FISH_SPAN, LEAP_LONG, SNAIL_EDGE, SNAIL_SPAN,
   alongCourse, bunnyGeometry, courseLength, createCritterHerd, createSweetCritters, critterHabitat, fishGeometry, snailGeometry,
   type CritterHabitat, type CritterKind,
 } from './critters';
@@ -68,7 +68,7 @@ describe('the critters of the Sweet Land (WORLD-30)', () => {
     expect(herd.tap(() => 500, 50)).toBeNull();
   });
 
-  it('the bunnies stay on free ground within their roam, the fish in the river off the bridge, the snails on their way\'s edge', () => {
+  it('the bunnies stay on free ground within their roam, the fish in the river off the bridge and the tiles of Kakao before it, the snails on their way\'s edge', () => {
     const herd = createCritterHerd(hab);
     herd.share(1);
     const wrong: string[] = [];
@@ -80,7 +80,7 @@ describe('the critters of the Sweet Land (WORLD-30)', () => {
           if (c.pos.y < hab.ground(c.pos.x, c.pos.z) - 0.01) wrong.push('a bunny under the ground');
         } else if (c.kind === 'fish') {
           if (riverDist(c.pos.x, c.pos.z) > RIVER_HALF) wrong.push(`a fish out of the river at ${c.pos.x.toFixed(1)}, ${c.pos.z.toFixed(1)}`);
-          if (Math.hypot(c.pos.x - BRIDGE.x, c.pos.z - BRIDGE.z) < 4) wrong.push('a fish under the bridge');
+          if (Math.hypot(c.pos.x - BRIDGE.x, c.pos.z - BRIDGE.z) < FISH_OFF_BRIDGE) wrong.push('a fish by the bridge, on the place of Kakao\'s tiles');
         } else if (Math.abs(pathDist(c.pos.x, c.pos.z) - SNAIL_EDGE) > 0.5) wrong.push(`a snail ${pathDist(c.pos.x, c.pos.z).toFixed(2)} m from its way's middle`);
       }
     });
