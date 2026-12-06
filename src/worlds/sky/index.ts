@@ -25,6 +25,7 @@ import { CLOCK_STEP, createClock } from './clock';
 import { WINDS_STEP, createWinds, flightSeconds } from './ship';
 import { createSkyCreatures } from './creatures';
 import { createSkyMagic } from './magic';
+import { buildSkyAir, buildSkyGrass } from './life';
 import { loadSkyProps, type SkyProps } from './props';
 import { CHEST_FLAG, SECRET_HOW, SKY_SECRETS, createSkySecrets } from './secrets';
 import { createSkyPotion, pathFoot } from './potion';
@@ -301,6 +302,9 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   // white clouds of Pip's command are drawn in one mesh with its mailboxes
   const chirika = FRIENDS.find((c) => c.id === 'chirika')!;
   const letter = createSkyLetter(g, scope, () => (ws.quests.chirika ?? 0) >= chirika.steps.length);
+  // the life of the islands (WORLD-30, ./life.ts): grass on their tops, the fluff and the star-fireflies round her
+  buildSkyGrass(scene);
+  const air = buildSkyAir(scene);
   // the islands come alive with the rays (WORLD-09, ./magic.ts): it turns the windmills' sails too
   const magic = createSkyMagic(g, scope, { sky, scenery, characters: FRIENDS });
   const stage = createStage(g, () => g.speech.caption(null));
@@ -462,6 +466,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
         creatures.update(dt);
         // the magic: the sky, the light, the clouds' drift, the sails, the glow (WORLD-09)
         magic.update(dt);
+        air.grow(magic.value);
       },
       // Pip's command she walks to leads over everything else while it runs (its sparkles only at its last rung)
       goal: pip.goal(() => {
@@ -476,7 +481,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
       }),
       animate: (_dt, time) => { flies.update(time); hubWay.update(time); player.update(time); },
       focusDist: () => 6.5,
-      beforeRender: (hp) => { sky.sun.position.copy(hp).add(sky.sunOffset); sky.sun.target.position.copy(hp); },
+      beforeRender: (hp) => { sky.sun.position.copy(hp).add(sky.sunOffset); sky.sun.target.position.copy(hp); air.follow(hp, g.renderer, g.camera); },
     },
     debug: {
       npcs,

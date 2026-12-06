@@ -305,9 +305,9 @@ export function createSkyHerd(h: SkyHabitat, seed = 61): SkyHerd {
 const LAMB_CLEAR = LAMB_ROAM + 0.6, SUN_CLEAR = 1.2;
 /** m: a lamb or a basking little dragon keeps this much more inside an island's rail. */
 const EDGE_MARGIN = 0.4;
-/** The places of the tasks, the way in and the ways off: no creature lives within TASK_CLEAR m of them. */
-const TASK_SPOTS: readonly Place[] = [SPAWN, TREE_ARCH, SHRINE, CLOCK, CLOCK_AT, GANGWAY, WINDS_AT, LANDING, ISLET_GANGWAY, RAY_ISLET, ...GEARS];
-const TASK_CLEAR = 4.5;
+/** The places of the tasks, the way in and the ways off: no creature lives within TASK_SPOT_CLEAR m of them. */
+export const TASK_SPOTS: readonly Place[] = [SPAWN, TREE_ARCH, SHRINE, CLOCK, CLOCK_AT, GANGWAY, WINDS_AT, LANDING, ISLET_GANGWAY, RAY_ISLET, ...GEARS];
+export const TASK_SPOT_CLEAR = 4.5;
 
 /**
  * Whether a walker can live at (x, z) with `clear` m round it: on an island, inside its rail by that and a margin (never
@@ -318,7 +318,7 @@ export function freeSpot(x: number, z: number, clear: number, blocked: readonly 
   if (!on) return false;
   const i = ISLANDS[on];
   return Math.hypot(x - i.x, z - i.z) < i.r - RAIL - EDGE_MARGIN - clear && pathDist(x, z) > 1.5 + clear * 0.5
-    && blocked.every((c) => Math.hypot(c.x - x, c.z - z) > c.r + clear) && TASK_SPOTS.every((p) => Math.hypot(p.x - x, p.z - z) > TASK_CLEAR);
+    && blocked.every((c) => Math.hypot(c.x - x, c.z - z) > c.r + clear) && TASK_SPOTS.every((p) => Math.hypot(p.x - x, p.z - z) > TASK_SPOT_CLEAR);
 }
 
 /** m over its island's top: the birds' rings (over the castle's 11 m and the mills' sails), the pairs' circles (over the dragon's rock). */
