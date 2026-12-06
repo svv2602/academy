@@ -49,6 +49,8 @@ export type Gift = { readonly part: string } | { readonly seed: Plant };
 export const isSeed = (x: Gift): x is { readonly seed: Plant } => 'seed' in x;
 /** The id of a gift: the kind of a piece, `seed_<plant>` of a seed. */
 export const giftId = (x: Gift): string => (isSeed(x) ? `seed_${x.seed}` : x.part);
+/** The gift of an id (`giftId` back): `seed_<plant>` of a plant of the game is a seed, anything else a piece. */
+export const giftOf = (id: string): Gift => (id.startsWith('seed_') && (PLANTS as readonly string[]).includes(id.slice(5)) ? { seed: id.slice(5) as Plant } : { part: id });
 
 /** How many of each piece she was ever given (read, never written here). */
 export const partsOf = (s: Pick<Save, 'parts'>): Readonly<Record<string, number>> => s.parts ?? {};

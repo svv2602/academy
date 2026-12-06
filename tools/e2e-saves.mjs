@@ -89,6 +89,7 @@ export const BLOCKS = [
   'leave',          // leaving the page saves the spot; after the reload she wears what the shop sold
   'looks',          // the four looks of the start screen, then the hair alone in the fitting room (PLAY-06)
   'build',          // the building of «Моя галявина» on its own plot (PLAY-64, PLAY-68): taps, budget, walls and door, reload, ripe beds
+  'gifts',          // the gifts of tasks (PLAY-65): the problem of the day solved owes the card of three, a gift taken and stored, ✕, the book takes it away, the seed of an empty bed, the longest words in uk and ru
   'start-again',    // "start again" clears the save
 ];
 
@@ -269,8 +270,9 @@ export const GROUPS = {
   // «Моя галявина» (PLAY-64, PLAY-68, 2026-12-06): the building and the beds on the plot of the place itself
   // (?debug&world=glade&glade), later its guests. It opens after the first world (the customer's answer 5), so the first
   // world done; a piece of its own: the block build takes some 2.5 min on the runner (try 47641221662: 119-148 s), and
-  // parents-code, where it was tried, is the parents' long lists' (45 % of its limit with it).
-  glade: { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['build'] },
+  // parents-code, where it was tried, is the parents' long lists' (45 % of its limit with it). The gifts of tasks (PLAY-65)
+  // here too: the card needs the glade open (&glade) and the first world played, as this save has it.
+  glade: { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['build', 'gifts'] },
   // the collections (PLAY-25), a piece of their own: in world1 the desktop run went past its 1080 s with them, and the
   // shop's on desktop has no room either (it came to them at 976 s). The unicorn's chain done, as in world2's save: "Play"
   // is a stop point and earns its achievements there; then no friend to play, the finds alone.
@@ -330,7 +332,7 @@ export function parentsData(today) {
  * and 5 only; the pieces (tasks2) play 1, 3, 5 and the twins of level 4 (tools/shot.mjs). The rule for a next world:
  * one block of it in the whole run, the rest in its pieces (docs/14-architecture.md).
  */
-export const PIECES_ONLY = ['worst', 'riddles', 'riddle-day', 'tens', 'grown', 'build', 'hidden-page', 'tuning', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'scroll', 'trail', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'bed-kept', 'drawing', 'fox-cache', 'niche', 'firefly'];
+export const PIECES_ONLY = ['worst', 'riddles', 'riddle-day', 'tens', 'grown', 'build', 'gifts', 'hidden-page', 'tuning', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'scroll', 'trail', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'bed-kept', 'drawing', 'fox-cache', 'niche', 'firefly'];
 
 /**
  * The save a group starts from, as the text to put into localStorage "amw-save", or '' for none. Without the voice

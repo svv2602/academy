@@ -31,7 +31,7 @@ describe('each gift has its sign and its words', () => {
 });
 
 describe('the card (installGifts)', () => {
-  beforeEach(() => { document.body.innerHTML = ''; giftsState.held = false; giftsState.wait = null; holdCards('other', false); setGladeOpen(true); });
+  beforeEach(() => { document.body.innerHTML = ''; giftsState.held = false; giftsState.wait = null; giftsState.pretend = null; holdCards('other', false); setGladeOpen(true); });
   afterEach(() => { document.body.innerHTML = ''; setGladeOpen(false); });
 
   function game(world = 'forest', played = true) {
@@ -136,6 +136,17 @@ describe('the card (installGifts)', () => {
     giftsState.held = false;
     h.tick(2);
     expect(h.card()).not.toBeNull();
+  });
+
+  it('the walkthrough\'s pretend: the next card shows the gifts named (the longest words), taken as any other', async () => {
+    const h = game('fairy');
+    giftsState.pretend = ['wall_window_petal', 'part_unknown', 'seed_sunflower'];
+    h.gifts.owe();
+    h.tick(2);
+    expect(h.buttons().map((b) => b.dataset.gift)).toEqual(['wall_window_petal', 'part_unknown', 'seed_sunflower']);
+    h.buttons()[2].click(); await h.settle();
+    expect(h.save.seeds).toEqual({ sunflower: 1 });
+    giftsState.pretend = null;
   });
 
   it('the seeds of the hub: three plants', () => {

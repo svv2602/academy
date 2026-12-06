@@ -8,7 +8,7 @@ import { mulberry32 } from '../core/util';
 import { PLAIN_KINDS, PLOT_KINDS, shapeOf } from './build/pieces';
 import { PLANTS } from './build/plants';
 import { emptyGrid, put, writeBuild } from './build/grid';
-import { GIFTS, GIFTS_DUE_MAX, OFFER, emptyBeds, give, giftId, giftsOpen, giveSeed, isSeed, offerOf, owe, paid, partsOf, seedsOf, takeSeed } from './gifts';
+import { GIFTS, GIFTS_DUE_MAX, OFFER, emptyBeds, give, giftId, giftOf, giftsOpen, giveSeed, isSeed, offerOf, owe, paid, partsOf, seedsOf, takeSeed } from './gifts';
 import { FOREST_INFO } from '../worlds/forest/meta';
 import { SEA_INFO } from '../worlds/sea/meta';
 import { SWEET_INFO } from '../worlds/sweet/meta';
@@ -87,6 +87,13 @@ describe('the three of a card', () => {
   });
   it('the same save, world and draws give the same three', () => {
     expect(offerOf(withBeds(1), 'sky', mulberry32(7))).toEqual(offerOf(withBeds(1), 'sky', mulberry32(7)));
+  });
+});
+
+describe('the id of a gift', () => {
+  it('a seed and a piece read back from their ids; an id of no plant is a piece', () => {
+    for (const x of [{ part: 'fence_rose' }, { seed: 'pumpkin' as const }]) expect(giftOf(giftId(x))).toEqual(x);
+    expect(giftOf('seed_cactus')).toEqual({ part: 'seed_cactus' });
   });
 });
 

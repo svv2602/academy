@@ -11,17 +11,19 @@
  * she is still in the world they were drawn for - at the next calm moment.
  *
  * `giftsState` is the walkthrough's lever (window.__game.gifts, ?debug only, src/game/debug.ts): under ?debug the cards are
- * held until the walkthrough lets them go, as the problem of the day; `wait` - the seconds of a calm screen before one.
+ * held until the walkthrough lets them go, as the problem of the day; `wait` - the seconds of a calm screen before one;
+ * `pretend` - the gifts the next cards show instead of drawn ones (the longest words measured on the screen: the pieces of
+ * a world are drawn in that world only).
  */
 import type { Plant } from './build/plants';
 import { ICON } from './build/mode';
 import { speaking } from '../core/voice';
 import { actionShown, actionsNow, cardsBusy, cardsHeld, chooseOne, withdrawCard } from '../ui/choice-card';
-import { t, type Key } from '../ui/strings';
+import { isSharedKey, t, type Key } from '../ui/strings';
 import type { Game } from './context';
 import { gladeOpen } from './glade-flag';
 import { calmScreen } from './say-later';
-import { give, giftId, giftsOpen, isSeed, offerOf, owe, paid, type Gift } from './gifts';
+import { give, giftId, giftOf, giftsOpen, isSeed, offerOf, owe, paid, type Gift } from './gifts';
 
 /** The seconds of game time the screen stays calm before the card comes. */
 export const GIFT_WAIT_S = 1.5;
@@ -29,7 +31,7 @@ export const GIFT_WAIT_S = 1.5;
 export const GIFT_CARD = { id: 'giftCard', who: '🐱', cls: 'gift-card', closeId: 'giftNo' } as const;
 
 /** The walkthrough's lever; the game never pulls it. */
-export const giftsState: { held: boolean; wait: number | null } = { held: false, wait: null };
+export const giftsState: { held: boolean; wait: number | null; pretend: string[] | null } = { held: false, wait: null, pretend: null };
 
 const SEED_ICON: Record<Plant, string> = { carrot: '🥕', pumpkin: '🎃', sunflower: '🌻', strawberry: '🍓' };
 /** The sign of a gift on its button: the plant of a seed; the piece's shape as the bar of the building shows it. */
@@ -37,6 +39,8 @@ export const giftIcon = (x: Gift): string =>
   isSeed(x) ? SEED_ICON[x.seed] : ICON[x.part] ?? ICON[x.part.slice(0, x.part.lastIndexOf('_'))] ?? '🎁';
 /** The words of a gift on its button: `part_<kind>`, `seed_<plant>` (src/ui/strings.ts; not spoken). */
 export const giftKey = (x: Gift): Key => (isSeed(x) ? `seed_${x.seed}` : `part_${x.part}`) as Key;
+/** The words on a gift's button; a kind with none (a later version's) shows its id. */
+const giftText = (x: Gift): string => { const k = giftKey(x); return isSharedKey(k) ? t(k) : giftId(x); };
 
 export interface GiftsState { due: number; open: boolean; held: boolean; offer: string[]; taken: string[]; declined: number; withdrawn: number }
 export interface Gifts {
@@ -57,10 +61,11 @@ export function installGifts(g: Game): Gifts {
   const taken: string[] = [];
 
   const show = () => {
-    if (drawn?.world !== g.worldId) drawn = { world: g.worldId, three: offerOf(g.save, g.worldId, Math.random) };
+    if (giftsState.pretend) drawn = { world: g.worldId, three: giftsState.pretend.map(giftOf) };
+    else if (drawn?.world !== g.worldId) drawn = { world: g.worldId, three: offerOf(g.save, g.worldId, Math.random) };
     const three = drawn.three;
     open = true; actionsAt = actionsNow();
-    void chooseOne(GIFT_CARD, three.map((x, i) => ({ id: `gift_${i}`, icon: giftIcon(x), text: t(giftKey(x)), data: { gift: giftId(x) } }))).then((i) => {
+    void chooseOne(GIFT_CARD, three.map((x, i) => ({ id: `gift_${i}`, icon: giftIcon(x), text: giftText(x), data: { gift: giftId(x) } }))).then((i) => {
       open = false; calm = 0;
       if (i === -2) { withdrawn++; return; }          // taken away: the same three at the next calm moment
       drawn = null;

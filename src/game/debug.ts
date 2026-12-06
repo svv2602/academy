@@ -208,7 +208,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
      * The cards of the gifts of tasks for «Моя галявина» (PLAY-65, src/game/gift-card.ts): held under ?debug until
      * `release()`, or a card earned by a problem would come into the blocks of other pieces; `owe()` - a card earned, as
      * a task does (false while the glade is not open to her); `wait(s)` - the seconds of a calm screen before it (null:
-     * the game's own); `state()` - owed, open, held, the three drawn, what was taken, declined, withdrawn.
+     * the game's own); `pretend(ids)` - the gifts of the next cards (the longest words measured); `state()` - owed, open,
+     * held, the three drawn, what was taken, declined, withdrawn.
      */
     gifts: {
       get held() { return giftsState.held; },
@@ -216,6 +217,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       release() { giftsState.held = false; try { sessionStorage.setItem(GIFTS_LET, '1'); } catch { /* ignore */ } },
       owe: () => giftsOf(g)?.owe() ?? false,
       wait(s: number | null) { giftsState.wait = s; },
+      /** The gifts (ids, `seed_<plant>` for a seed) the next cards show instead of drawn ones; null - drawn again. */
+      pretend(ids: string[] | null) { giftsState.pretend = ids; },
       state: () => giftsOf(g)?.state() ?? null,
     },
     deal: {

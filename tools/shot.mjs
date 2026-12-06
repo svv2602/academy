@@ -9287,6 +9287,119 @@ try {
         }
         console.log(`build: ${told.join('; ')}`);
       }
+      // ---- The gifts of tasks for «Моя галявина» (PLAY-65, src/game/gift-card.ts), the glade open (?debug&glade) and the
+      // first world played: the problem of the day solved the real way owes a card, it comes on a calm screen - three gifts,
+      // the first world's pieces or seeds - and the one tapped by a finger is hers, on the device; ✕ declines one with
+      // nothing taken; the book over the card takes it away and, closed, the same three come back; an empty bed and no seed -
+      // a seed among the three every time; the longest words of the gifts measured on both languages. Held under ?debug
+      // (as the problem of the day): let go here, held after; the save's gifts, its problem of the day and the place as they
+      // were, the page back at its start screen. The hub's three seeds are the unit test's (src/game/gift-card.test.ts). ----
+      if (has('gifts')) {
+        const fail = (what) => { throw new Error(`gifts: ${what}`); };
+        const base = page.url(), withGlade = base + (base.includes('?') ? '&' : '?') + 'world=fairy&glade';
+        const st = () => g(() => __game.gifts.state());
+        const cardUp = () => !!document.querySelector('#trade:not(.hidden) #giftCard');
+        const cardGone = (what) => gameFor(() => !document.querySelector('#trade:not(.hidden) #giftCard'), null, 5).catch(() => fail(`the card did not go: ${what}`));
+        const ids = () => g(() => [...document.querySelectorAll('#giftCard button[data-gift]')].map((b) => b.dataset.gift));
+        const stored = () => g(() => { const s = JSON.parse(localStorage.getItem('amw-save') || '{}'); return { parts: s.parts ?? null, seeds: s.seeds ?? null, due: s.giftsDue ?? null }; });
+        const owed = async (what) => { await g(() => __game.gifts.owe()); if (!(await gameUntil(cardUp, null, 20))) fail(`no card in 20 s of game time ${what}: ${JSON.stringify(await st())}`); };
+        const FAIRY = ['wall_lilac', 'wall_window_lilac', 'fence_rose', 'path_lilac'];
+        const LONGEST = ['wall_window_petal', 'wall_petal', 'seed_sunflower'];
+        const lang0 = await g(() => localStorage.getItem('amw-lang') ?? 'uk');
+        const open = async () => {
+          await page.goto(withGlade); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+          await g(() => { __game.ach.hold(); __game.gifts.wait(1); __game.gifts.release(); });
+          await watchStars(); starDrops = 0; starUnsaved = 0;
+          await tapOn('#play');
+          await gameFor(() => !__game.busy && !__game.inTask && __game.ach.scene === null, null, 60).catch(() => fail('the game did not come to rest'));
+          // a calm spot, no character near (the action button holds a card back)
+          await g(() => { __game.teleport(2.5, 12.5); }); await calm();
+        };
+        const told = [];
+        let was = null;
+        try {
+          await open();
+          if ((await g(() => __game.world)) !== 'fairy') fail(`the block plays in the first world, not in "${await g(() => __game.world)}"`);
+          was = await g(() => JSON.stringify({ riddle: __game.save.riddleDay ?? null, glade: __game.save.worlds.glade ?? null }));
+          // the problem of the day solved the real way: «Так!», the panel, its answer - one card owed, kept on the device
+          await g(() => { delete __game.save.riddleDay; __game.riddleDay.day('2026-12-07'); __game.riddleDay.wait(1); __game.riddleDay.release(); });
+          if (!(await gameUntil(() => !!document.querySelector('#trade:not(.hidden) #riddleDayCard'), null, 20))) fail('no problem of the day to solve');
+          await tapOn('#riddleDayYes').catch((e) => fail(`«Так!» cannot be pressed: ${why(e)}`));
+          await gameFor(() => !!document.querySelector('#task:not(.hidden) .riddle-card'), null, 30).catch(() => fail('«Так!» opened no funny word problem'));
+          await g(() => { __game.riddleDay.hold(); __game.cheat(); });
+          await gameFor(() => __game.riddleDay.state().mark?.end === 'solved', null, 30).catch(async () => fail(`the problem was not solved: ${JSON.stringify(await g(() => __game.riddleDay.state()))}`));
+          const due = (await stored()).due;
+          if (due !== 1) fail(`the problem solved owes ${due} card(s) on the device, 1 expected`);
+          await controlsBack(30, 'the problem of the day solved');
+          if (!(await gameUntil(cardUp, null, 20))) fail(`no card of a gift in 20 s of game time after the problem: ${JSON.stringify(await st())}`);
+          await calm(); await shot('gift-card');
+          let three = await ids();
+          if (three.length !== 3 || new Set(three).size !== 3 || three.some((id) => !FAIRY.includes(id) && !id.startsWith('seed_'))) fail(`the card offers ${JSON.stringify(three)}: three different pieces of the first world or seeds expected`);
+          const pick = three.find((id) => !id.startsWith('seed_')) ?? three[0];
+          await tapOn(`#giftCard button[data-gift="${pick}"]`).catch((e) => fail(`"${pick}" cannot be pressed: ${why(e)}`));
+          await cardGone(`"${pick}" taken`);
+          let now = await stored();
+          if ((pick.startsWith('seed_') ? now.seeds?.[pick.slice(5)] : now.parts?.[pick]) !== 1 || now.due !== null) fail(`"${pick}" taken, and the device holds ${JSON.stringify(now)}`);
+          told.push(`the problem of the day solved owed a card: ${three.join(', ')}; "${pick}" taken by a finger, stored`);
+          // ✕ declines one: nothing given, nothing taken, no card again
+          const before = await stored();
+          await owed('owed after one taken');
+          await tapOn('#giftNo').catch((e) => fail(`its ✕ cannot be pressed: ${why(e)}`));
+          await cardGone('✕');
+          now = await stored();
+          if (JSON.stringify([now.parts, now.seeds, now.due]) !== JSON.stringify([before.parts, before.seeds, null])) fail(`after ✕: ${JSON.stringify(before)} -> ${JSON.stringify(now)}`);
+          if (await gameUntil(cardUp, null, 3)) fail('after ✕ the card came again');
+          // the book over the card takes it away; closed, the same three come back
+          await owed('owed before the book');
+          three = await ids();
+          await tapOn('#btnBook').catch((e) => fail(`the book cannot be opened over the card: ${why(e)}`));
+          await cardGone('the book opened over it');
+          await closeBook();
+          if (!(await gameUntil(cardUp, null, 20))) fail(`the card taken away by the book did not come back: ${JSON.stringify(await st())}`);
+          const back = await ids();
+          if (JSON.stringify(back) !== JSON.stringify(three)) fail(`back after the book the card offers ${JSON.stringify(back)}, not the same ${JSON.stringify(three)}`);
+          if ((await st()).withdrawn < 1) fail(`the book did not take the card away: ${JSON.stringify(await st())}`);
+          await tapOn('#giftNo'); await cardGone('✕ after the book');
+          // an empty bed of the place and no seed in her hands: a seed among the three, every time (the lead's rule, 2026-12-06)
+          await g(() => {
+            const s = __game.save; delete s.seeds;
+            s.worlds.glade = { ...(s.worlds.glade ?? { quests: {}, final: false, starsTaken: [], flags: {}, pos: null }), beds: {},
+              build: { v: 1, w: 8, d: 8, h: 3, kinds: ['bed'], cells: Array.from({ length: 192 }, (_, i) => (i === 0 ? '00' : '.0')).join('') } };
+          });
+          for (let i = 0; i < 3; i++) {
+            await owed(`owed with an empty bed (${i + 1})`);
+            const x = await ids();
+            if (!x.some((id) => id.startsWith('seed_'))) fail(`an empty bed and no seed, and the card offers ${JSON.stringify(x)}`);
+            if (i < 2) { await tapOn('#giftNo'); await cardGone('✕ by the empty bed'); continue; }
+            const seed = x.find((id) => id.startsWith('seed_'));
+            await tapOn(`#giftCard button[data-gift="${seed}"]`).catch((e) => fail(`"${seed}" cannot be pressed: ${why(e)}`));
+            await cardGone(`"${seed}" taken`);
+            if ((await stored()).seeds?.[seed.slice(5)] !== 1) fail(`"${seed}" taken, and the device holds ${JSON.stringify(await stored())}`);
+          }
+          told.push('✕ declined one with nothing taken; the book took the card away and it came back with the same three; an empty bed and no seed - a seed three times of three, one taken and stored');
+          // the longest words of the gifts, measured on the screen (every frame is) in both languages
+          for (const lang of [lang0, lang0 === 'uk' ? 'ru' : 'uk']) {
+            if (lang !== lang0) { await g((l) => localStorage.setItem('amw-lang', l), lang); await open(); }
+            await g((x) => { __game.gifts.pretend(x); }, LONGEST);
+            await owed(`of the longest words (${lang})`);
+            await calm(); await shot(`gift-card-longest-${lang}`);
+            await tapOn('#giftNo'); await cardGone(`✕ of the longest words (${lang})`);
+            await g(() => { __game.gifts.pretend(null); });
+          }
+          told.push(`the longest words (${LONGEST.join(', ')}) measured in uk and ru`);
+        } finally {
+          const restore = (w) => {
+            const put = (s) => { for (const k of ['parts', 'seeds', 'giftsDue']) delete s[k]; if (!w) return; const o = JSON.parse(w); if (o.riddle) s.riddleDay = o.riddle; else delete s.riddleDay; if (o.glade) s.worlds.glade = o.glade; else delete s.worlds?.glade; };
+            __game.gifts.hold(); __game.gifts.pretend(null); __game.gifts.wait(null); __game.riddleDay.hold(); __game.riddleDay.day(null); __game.riddleDay.wait(null);
+            put(__game.save); __game.persist?.();
+            const d = JSON.parse(localStorage.getItem('amw-save') || '{}'); put(d); localStorage.setItem('amw-save', JSON.stringify(d));
+          };
+          await g(restore, was).catch(() => {});
+          await g((l) => localStorage.setItem('amw-lang', l), lang0).catch(() => {});
+          await page.goto(base); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+        }
+        console.log(`gifts: ${told.join('; ')}`);
+      }
       if (has('start-again')) {
         await calm(); await shot('40-start-again');
         // The start screen of a returning player in the other language too (2026-12-04: no walkthrough measured it in

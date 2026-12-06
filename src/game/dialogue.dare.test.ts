@@ -19,6 +19,8 @@ import { cheatTask, type TaskHooks, type TaskResult } from './taskviews/panel';
 import { WON_MAX_MS } from './taskviews/fly';
 import type { TaskType } from './tasks/types';
 import { dareState } from '../ui/dare';
+import { installGifts } from './gift-card';
+import { setGladeOpen } from './glade-flag';
 import type { CharacterDef, Npc, WorldTask } from './world';
 
 vi.mock('../ui/achieve', () => ({ bindAchievements: () => {} }));
@@ -117,7 +119,7 @@ function world(steps: string[], skill: SkillId, level: number, streak = 0, settl
     await done;
     return cards;
   }
-  return { save, ws, stars, said, given, framed, talk, praised: () => praised, start: () => { (save.recentSkills ??= []).push('problems'); return d.talk(npc); } };
+  return { g, save, ws, stars, said, given, framed, talk, praised: () => praised, start: () => { (save.recentSkills ??= []).push('problems'); return d.talk(npc); } };
 }
 
 describe('«А складніше зможеш?» in a conversation (LEARN-28)', () => {
@@ -295,5 +297,29 @@ describe('«А складніше зможеш?» in a conversation (LEARN-28)',
     expect(w2.given).toEqual([['add', 4], ['add', 5]]);
     expect(w2.save.skills.add.level).toBe(5);
     expect(given[0]).toEqual(['add', 3]);
+  });
+});
+
+describe('a harder task solved earns a card of a gift for «Моя галявина» (PLAY-65, src/game/gift-card.ts)', () => {
+  afterEach(() => { setGladeOpen(false); });
+  const played = (steps: string[]) => {
+    const w = world(steps, 'add', 3);
+    w.save.worlds.fairy = { ...defaultWorld(), final: true };
+    installGifts(w.g);
+    return w;
+  };
+  it('solved - one card owed; put off, or taken and closed - none', async () => {
+    setGladeOpen(true);
+    const cases: [Play, number | undefined][] = [[{ card: 'yes' }, 1], [{ card: 'yes', tasks: [0, 2] }, 1], [{ card: 'no' }, undefined], [{ card: 'yes', tasks: [0, 'close'] }, undefined]];
+    for (const [how, owed] of cases) {
+      const w = played(['add', 'nuts']);
+      await w.talk(how);
+      expect(w.save.giftsDue, JSON.stringify(how)).toBe(owed);
+    }
+  });
+  it('the glade shut in this game: none owed', async () => {
+    const w = played(['add', 'nuts']);
+    await w.talk({ card: 'yes' });
+    expect(w.save).not.toHaveProperty('giftsDue');
   });
 });
