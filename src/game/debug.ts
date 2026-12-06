@@ -13,7 +13,9 @@ import { createRng } from '../core/rng';
 import { canvasText } from '../core/canvas-text';
 import { CAT_TAP_Y } from './companion';
 import { uTime } from '../core/materials';
-import { cheatTask, runTask, type TaskResult } from './taskviews/panel';
+import { cheatTask, runTask, showTask, type TaskResult } from './taskviews/panel';
+import { riddleExample } from './tasks/riddle';
+import { TALES } from '../s3/riddle-tales';
 import { dealState } from './deal';
 import { PET_GEAR, wearPetGear, type PetGearId, type PetWearer } from './petgear';
 import { WORLD_OF_POTION, dealOf } from './shop';
@@ -405,6 +407,16 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
     task(type: TaskType, level: number, seed?: string): Promise<TaskResult> {
       g.busy = true;
       return g.task(() => runTask(type, level, g.hooksFor('🐱'), seed === undefined ? g.rng : createRng(seed))).finally(() => { g.busy = false; });
+    },
+    /**
+     * A funny word problem of that very story (src/s3/riddle-tales.ts, LEARN-41), as `task` opens one: on its own level,
+     * its numbers from `seed`, nothing recorded - the walkthrough plays a catch so, whatever a seed would draw.
+     */
+    riddle(id: string, seed = id): Promise<TaskResult> {
+      const tale = TALES.find((t) => t.id === id);
+      if (!tale) return Promise.reject(new Error(`no story "${id}"`));
+      g.busy = true;
+      return g.task(() => showTask(riddleExample(tale.level, tale, createRng(seed)), g.hooksFor('🐱'))).finally(() => { g.busy = false; });
     },
     /** Puts a thing of the pets on (src/game/petgear.ts; null: none), for the pictures of the fitting and the walkthrough. */
     wearPet(pet: PetWearer, id: PetGearId | null) { wearPetGear(g.petGear, pet, id); return Object.keys(g.petGear).length; },

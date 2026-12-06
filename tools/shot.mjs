@@ -203,6 +203,8 @@ const QUESTIONS = {
   // the note (part D2): asked on the screen only
   note: ['q_note'],
   sum3: ['t_sum3'], gap: ['t_gap'], chain: ['t_chain'], exprs: ['t_exprs'], story: ['t_story'],
+  // the funny word problems (LEARN-41): the cat's question of the story in pictures, until line A's lines are recorded
+  riddle: ['t_story'],
   // the kinds of Season 2, step 3, part A (docs/18): the English ones asked on the screen, the reading ones by the cat
   // (a scroll of the day read on the panel is "read it to the guest" asked by the scroll's question)
   en_give: ['q_en_give'], en_letter: ['q_en_letter'], en_word: ['q_en_word_read', 'q_en_word_which', 'q_en_word_build'], en_talk: ['q_en_talk'],
@@ -244,18 +246,20 @@ const SHOWS = {
   en_give: '#taskStage .give-card', tell: '#taskStage .tell-w.key', en_letter: '#taskStage .letter-word', en_word: '#taskStage .wl.first, #taskStage .word-slot[data-ghost]',
   en_talk: '#taskStage .talk-mark', recipe: '#taskStage .recipe-n',
   sum3: '#taskStage .it i', gap: '#taskStage .it.gone i', chain: '#taskStage .group em', exprs: '#taskStage .side .tf > .pt', story: '#taskStage .group em',
+  // the numbers of the story as groups, the one too many crossed out; in a catch the sentences between crossed out
+  riddle: '#taskStage .riddle-parts, #taskStage .riddle-s.crossed',
 };
 // The kinds of task no chain of the first world asks (they belong to later worlds): each is closed with its button -
 // PLAY-02, nothing recorded - in the block that opens it, not in a chain; the block names itself here.
 const OWN_CLOSE = { diff: 'diff', en_tap: 'en-tasks', en_count: 'en-tasks', note: 'en-tasks',
-  en_give: 'en-tasks', tell: 'en-tasks', en_letter: 'en-tasks', en_word: 'en-tasks', en_talk: 'en-tasks', recipe: 'en-tasks', sum3: 'wide', gap: 'wide', chain: 'wide', exprs: 'wide', story: 'wide',
+  en_give: 'en-tasks', tell: 'en-tasks', en_letter: 'en-tasks', en_word: 'en-tasks', en_talk: 'en-tasks', recipe: 'en-tasks', sum3: 'wide', gap: 'wide', chain: 'wide', exprs: 'wide', story: 'wide', riddle: 'riddles',
   ...Object.fromEntries(Object.keys(LOGIC_QUESTIONS).map((t) => [t, 'logic'])) };
 // What gives the answer away (HINTS.md, "Проверка ступени 1"): after the first mistake none of it may be on screen (R16).
 const GIVEAWAY = ['#taskStage .it i', '#taskStage .group em', '#taskStage .dots', '#task .grow', '#task .shrink', '#task .alike', '#taskStage.units',
   '#task .pulse', '#taskStage.watch', '#taskStage .track', '#task .try', '#task .own', '#task .glow', '#task .away', '#taskStage .it.hit',
   '#taskStage .up', '#taskStage .dots-up', '#taskStage .cell.said', '#taskStage .side .tens', '#taskStage .en-pic.outline', '#taskStage .en-word', '#taskStage .note-w.key',
   '#taskStage .give-card', '#taskStage .tell-w.key', '#taskStage .letter-word', '#taskStage .wl.first', '#taskStage .word-slot[data-ghost]', '#taskStage .talk-mark',
-  '#taskStage .recipe-n', '#taskStage .recipe-find.outline'].join(', ');
+  '#taskStage .recipe-n', '#taskStage .recipe-find.outline', '#taskStage .riddle-parts', '#taskStage .riddle-s.crossed'].join(', ');
 let origin, host, basePath;
 try { ({ origin, hostname: host, pathname: basePath } = new URL('.', url)); } catch { usage(`bad url "${url}"`); }
 const T = (ms) => Math.round(ms * slow);
@@ -5645,6 +5649,114 @@ try {
           await setLang(lang);
         }
         console.log(`worst: ${frames} frames of ${table.rows.length} rows of tools/worst-tasks.json (${table.seeds} seeds a kind and level), ${errors.length - found} problem(s)`);
+      }
+      // ---- the funny word problems (LEARN-41): a story of each level and a catch, asked, read off the page and worked out
+      // again by its template, pictured and measured, solved; nothing recorded. The first closed with its button first.
+      // Three mistakes on their rungs once for the kind (LEARN-10) - a story with a number too many and a catch: rung 1
+      // the question underlined, nothing drawn; rung 2 the numbers drawn, the one too many crossed out - in a catch the
+      // sentences between; rung 3 the right answer alone pulses. Each level's mistakes took the block to 172 s on a Mac
+      // (2026-12-06), several times that on the runner. Nothing gives the kind yet: opened here.
+      if (has('riddles')) {
+        const fail = (what) => { throw new Error(`riddles: ${what}`); };
+        const tales = await import(new URL('../src/s3/riddle-tales.ts', import.meta.url).href).catch(() => null);
+        const mistake = () => g(() => {
+          let right = null;
+          const swallow = (e) => { right ??= e.target; e.stopImmediatePropagation(); };
+          document.addEventListener('pointerdown', swallow, true);
+          try { __game.cheat(); } finally { document.removeEventListener('pointerdown', swallow, true); }
+          if (!right) return 'the game did not show which answer is right';
+          const others = [...document.querySelectorAll('#taskOpts .opt')].filter((b) => b !== right && !b.contains(right));
+          const other = others.find((b) => !b.classList.contains('no')) ?? others[0];
+          if (!other) return 'no other answer to tap';
+          other.dispatchEvent(new PointerEvent('pointerdown')); return '';
+        });
+        const open = async (c) => {
+          await g((x) => { window.__riddle = null; void (x.trick ? __game.riddle(x.trick) : __game.task('riddle', x.level, x.seed)).then((r) => { window.__riddle = r; }); }, c);
+          await page.locator('#taskStage.t-riddle .riddle-card').waitFor({ timeout: T(20000) }).catch(() => fail(`${c.name}: its panel did not open`)); /* clock: page-load */
+        };
+        const ended = async (c, what) => {
+          await gameFor(() => window.__riddle !== null, null, 20).catch(() => fail(`${c.name}: ${what}: the task did not end`));
+          return g(() => window.__riddle);
+        };
+        const told = [];
+        const skillsBefore = await g(() => JSON.stringify(__game.save.skills));
+        const cases = [1, 2, 3, 4, 5].map((level) => ({ name: `riddle-${level}`, level, seed: `riddle-${level}`, close: level === 1, full: level === 3 }));
+        cases.push({ name: 'riddle-trick', trick: 'owlets_eyes', full: true });
+        for (const c of cases) {
+          if (c.close) {
+            await open(c);
+            await tapOn('#taskClose').catch((e) => fail(`${c.name}: #taskClose cannot be pressed: ${why(e)}`));
+            const shut = await ended(c, 'closed with its button');
+            if (shut.solved || shut.wrong !== 0) fail(`${c.name}: closed with its button: the result ${JSON.stringify(shut)}`);
+            await calm();
+          }
+          await open(c);
+          await calm(); await shot(`task-${c.name}`); await checkQuestion('riddle');
+          // the story as the page shows it: its sentences, its numbers, its answers
+          const read = await g(() => ({
+            id: document.querySelector('#taskStage .riddle-card').dataset.riddle,
+            sentences: [...document.querySelectorAll('#taskStage .riddle-s')].map((e) => e.textContent),
+            options: [...document.querySelectorAll('#taskOpts .opt')].map((b) => Number(b.textContent)),
+          }));
+          const story = read.sentences.join(' ');
+          if (/[{}]/.test(story)) fail(`${c.name}: a place of a number is left in "${story}"`);
+          const first = read.sentences.find((x) => /^\d/.test(x));
+          if (first) fail(`${c.name}: a sentence starts with a number: "${first}"`);
+          if (read.options.length !== 4 || new Set(read.options).size !== 4) fail(`${c.name}: the answers ${read.options.join(', ')}`);
+          // worked out again from its template: the numbers of the page in the order the template names them
+          const tale = tales?.TALES.find((t) => t.id === read.id);
+          if (!tale) fail(`${c.name}: the story "${read.id}" is none of src/s3/riddle-tales.ts`);
+          let answer;
+          if (tales.isFixedTale(tale)) answer = tale.answer;
+          else {
+            const digits = (story.match(/\d+/g) ?? []).map(Number), places = tales.placesOf(tale.uk);
+            if (digits.length !== places.length) fail(`${c.name}: ${digits.length} numbers in "${story}", its template names ${places.length}`);
+            answer = tales.sumOf(tale.answer, Object.fromEntries(places.map((x, i) => [x.slot, digits[i]]))).value;
+          }
+          if (read.options.filter((v) => v === answer).length !== 1) fail(`${c.name}: the answers ${read.options.join(', ')} for "${story}" (the answer is ${answer})`);
+          if (c.trick && !read.options.includes(tale.naive)) fail(`${c.name}: the naive answer ${tale.naive} is not among ${read.options.join(', ')}`);
+          for (let k = 1; c.full && k <= 3; k++) {
+            const wrong = await mistake();
+            if (wrong) fail(`${c.name}: no deliberate mistake ${k}: ${wrong}`);
+            if (!(await hintRan(`#taskStage[data-shown="${k}"]`))) fail(`${c.name}: the hint of mistake ${k} did not run its course`);
+            if (k === 1) {
+              const away = await g((sel) => [...document.querySelectorAll(sel)].map((e) => `${e.tagName.toLowerCase()}.${[...e.classList].join('.')}`), GIVEAWAY);
+              if (away.length) errors.push(`hint step 1: ${mode} ${c.name}: after the first mistake the screen gives the answer away: ${[...new Set(away)].join(', ')}`);
+              if (!(await g(() => !!document.querySelector('#taskStage .riddle-s.q')))) errors.push(`hint step 1: ${mode} ${c.name}: the question is not underlined`);
+              await shot(`hint1-${c.name}`); await checkHint('riddle');
+            } else if (k === 2) {
+              const drawn = await gameFor((sel) => !!document.querySelector(sel), SHOWS.riddle, 15).then(() => true, () => false);
+              if (!drawn) errors.push(`hint: ${mode} hint-${c.name}: the solution was not shown after the second mistake (no ${SHOWS.riddle})`);
+              if (await g(() => document.querySelectorAll('#task .pulse').length)) errors.push(`hint: ${mode} hint-${c.name}: the second mistake already lights the answer (.pulse)`);
+              const shown = await g(() => ({ groups: [...document.querySelectorAll('#taskStage .riddle-group')].map((e) => [Number(e.querySelector('.riddle-n').textContent), e.classList.contains('extra')]), crossed: document.querySelectorAll('#taskStage .riddle-s.crossed').length }));
+              if (c.trick && !shown.crossed) errors.push(`hint: ${mode} hint-${c.name}: the catch crosses out no sentence`);
+              if (!c.trick && !tales.isFixedTale(tale)) {
+                const digits = (story.match(/\d+/g) ?? []).map(Number);
+                if (shown.groups.map(([n]) => n).join() !== digits.join()) errors.push(`hint: ${mode} hint-${c.name}: the groups show ${shown.groups.map(([n]) => n).join(', ')} for the numbers ${digits.join(', ')}`);
+                if (shown.groups.filter(([, x]) => x).length !== (tale.extra ? 1 : 0)) errors.push(`hint: ${mode} hint-${c.name}: ${shown.groups.filter(([, x]) => x).length} group(s) crossed out, ${tale.extra ? 'the one too many' : 'none'} expected`);
+              }
+              await shot(`hint-${c.name}`); await checkHint('riddle');
+            } else {
+              const lit = await g(() => {
+                let right = null;
+                const swallow = (e) => { right ??= e.target; e.stopImmediatePropagation(); };
+                document.addEventListener('pointerdown', swallow, true);
+                try { __game.cheat(); } finally { document.removeEventListener('pointerdown', swallow, true); }
+                const p = [...document.querySelectorAll('#task .pulse')];
+                return { n: p.length, right: !!right && p.length === 1 && (p[0] === right || p[0].contains(right)), text: p[0]?.textContent };
+              });
+              if (!lit.right || Number(lit.text) !== answer) errors.push(`hint step 3: ${mode} ${c.name}: after the third mistake ${lit.n} element(s) pulse ("${lit.text}"), not the right answer ${answer} alone`);
+              await shot(`hint3-${c.name}`);
+            }
+          }
+          await g(() => __game.cheat());
+          const r = await ended(c, 'solved');
+          if (!(r.solved && r.wrong === (c.full ? 3 : 0))) fail(`${c.name}: the result ${JSON.stringify(r)}, expected solved after ${c.full ? 'three mistakes' : 'none'}`);
+          if (await g(() => JSON.stringify(__game.save.skills)) !== skillsBefore) fail(`${c.name}: a task opened by __game.task changed the skills`);
+          told.push(`${read.id} = ${answer}${c.full ? ' (three mistakes)' : ''}`);
+          await calm();
+        }
+        console.log(`riddles: the first closed with its button (nothing recorded); each asked, worked out again, pictured and solved, two with three mistakes on their rungs: ${told.join('; ')}`);
       }
       // ---- Pip (Season 2, step 2, part G): the save of the piece has the first world finished and Pip not met. In the hub
       // his lazy model comes and his meeting plays by itself once she is free (the five words of the hub in the book); back
