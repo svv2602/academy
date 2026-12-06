@@ -264,10 +264,10 @@ export const WALK_MINUTES = {
   // mobile 3:47, desktop 3:58 (offline: no talking book, 20 pictures), desktop-tall 6:05 (its trial x2, 47639534535: the
   // walkthrough 303-309 s, the block 265-269 s); the first estimates were 8, 7.5 and 8.5
   'desktop-tall grown': 6.1, 'desktop grown': 4, 'mobile grown': 3.8,
-  // the piece glade (2026-12-06), no job of its own yet: its block build played in parents-code by a trial x2 in desktop-tall
-  // (try 47641221662: 119 and 148 s), the setup and start of a job (~1 min) and the game's first load; mobile has the
-  // smallest cells and the same taps - set by its own trial before the gate
-  'desktop-tall glade': 4.5, 'desktop glade': 4.5, 'mobile glade': 4,
+  // the piece glade (2026-12-06): its trial x2 on the runner (try 47646531496, 47646531575; 4 of 4 green) - desktop-tall
+  // 126 and 103 s (the block build 95 and 77), mobile 155 and 101 s (114 and 73), the longest piece and a minute to set
+  // up a job; desktop (offline) not measured, taken as desktop-tall
+  'desktop-tall glade': 3.2, 'desktop glade': 3.2, 'mobile glade': 3.6,
 };
 /**
  * How many times as long as on a fast runner a job takes on the slowest one seen (2026-12-03, CLAUDE.md: up to ×1.65):
