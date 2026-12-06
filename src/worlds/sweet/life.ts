@@ -68,11 +68,14 @@ export function groundFree(x: number, z: number, blocked: readonly Collider[] = 
 /** A flower or a cluster: where, how big, turned how, and a flower's colour. */
 export interface Bloom { x: number; z: number; s: number; rot: number; colour: string }
 
-/** The flowers' colours by the zone they grow in: the zone's own sweets, pastel (a tint over the white petals). */
+/**
+ * The flowers' colours by the zone they grow in: the zone's own sweets (a tint over the white petals). Full colours: the
+ * magic pales them with the land, pastel ones were lost on the pale ground (the first pictures, 2026-12-06).
+ */
 export const ZONE_FLOWERS: Readonly<Record<ZoneId, readonly string[]>> = {
-  square: ['#ffc2d6', '#ffd9e8', '#fff0a8'], town: ['#ffd2b0', '#fff4e0', '#ffc2d6'], market: ['#fff0a8', '#c8f5b8', '#ffd2b0'],
-  mill: ['#ffd2b0', '#fff0a8', '#e8d2ff'], garden: ['#c8f5dc', '#ffc2d6', '#ffffff'], bridge: ['#e0ccff', '#ffc2d6', '#c8f5dc'],
-  palace: ['#ffd9e8', '#e0ccff', '#fff0a8'],
+  square: ['#ff8fb8', '#ffb3cf', '#ffe066'], town: ['#ffb07a', '#ffffff', '#ff8fb8'], market: ['#ffe066', '#8fe07a', '#ffb07a'],
+  mill: ['#ffb07a', '#ffe066', '#c9a2ff'], garden: ['#7fe0a8', '#ff8fb8', '#ffffff'], bridge: ['#c9a2ff', '#ff8fb8', '#7fe0a8'],
+  palace: ['#ffb3cf', '#c9a2ff', '#ffe066'],
 };
 const zoneOf = (x: number, z: number): ZoneId => (Object.keys(ZONES) as ZoneId[]).reduce((a, b) =>
   Math.hypot(ZONES[a].x - x, ZONES[a].z - z) <= Math.hypot(ZONES[b].x - x, ZONES[b].z - z) ? a : b);
@@ -109,18 +112,19 @@ export function placeSprinkles(blocked: readonly Collider[] = colliders, seed = 
 }
 
 /**
- * A candy flower, 0.34 m (drawn FLOWER_SIZE larger), standing on y 0: a green stem with a leaf, five marshmallow petals
- * (white: the instance's colour tints them) round a yellow gumdrop middle facing up.
+ * A candy flower, 0.3 m tall and 0.36 m across (drawn FLOWER_SIZE larger), standing on y 0: a green stem with a leaf, five
+ * marshmallow petals (white: the instance's colour tints them) round a yellow gumdrop middle facing up. The head is big for
+ * the stem: from the usual camera a small one read as a bare stalk (the first pictures, 2026-12-06).
  */
 export function flowerGeometry(): THREE.BufferGeometry {
-  const green = '#6fc25a', h = 0.26, bits: Bit[] = [
-    { geo: new THREE.CylinderGeometry(0.012, 0.016, h, 4).translate(0, h / 2, 0), colour: green },
-    { geo: new THREE.OctahedronGeometry(0.05, 0).scale(1, 0.25, 0.5).translate(0.045, 0.09, 0), colour: green },
-    { geo: new THREE.IcosahedronGeometry(0.035, 0).scale(1, 0.7, 1).translate(0, h + 0.01, 0), colour: '#ffd84a' },
+  const green = '#5fb84a', h = 0.22, bits: Bit[] = [
+    { geo: new THREE.CylinderGeometry(0.014, 0.018, h, 4).translate(0, h / 2, 0), colour: green },
+    { geo: new THREE.OctahedronGeometry(0.06, 0).scale(1, 0.25, 0.5).translate(0.05, 0.08, 0), colour: green },
+    { geo: new THREE.IcosahedronGeometry(0.05, 0).scale(1, 0.7, 1).translate(0, h + 0.015, 0), colour: '#ffd84a' },
   ];
   for (let k = 0; k < 5; k++) {
     const a = (k / 5) * Math.PI * 2;
-    bits.push({ geo: new THREE.OctahedronGeometry(0.045, 0).scale(1, 0.35, 1.5).translate(0, 0, 0.06).rotateY(a).translate(0, h, 0), colour: '#ffffff' });
+    bits.push({ geo: new THREE.OctahedronGeometry(0.075, 0).scale(1, 0.35, 1.4).translate(0, 0, 0.09).rotateY(a).translate(0, h, 0), colour: '#ffffff' });
   }
   return shape(bits);
 }
