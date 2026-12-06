@@ -200,7 +200,9 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         // Which game: the subject first, then the weakest skill within it (Season 2, part I; layout §4) - of its own
         // games and, once Pip is met, of the new subjects as well: a replay may be English or reading (R33).
         const own: PanelStep[] = q.steps.filter(isPanel);
-        const step = replayStep([...own, ...newSubjectKinds(save)], { skill: skillOf, subject: subjectOf }, save, g.rng), skill = skillOf(step), level = levelFor(save, skill);
+        // and not its own last replay, nor the skill of the task just before (LEARN-16, `weakest`)
+        const step = replayStep([...own, ...newSubjectKinds(save)], { skill: skillOf, subject: subjectOf }, save, g.rng, `${g.worldId}:${q.id}`);
+        const skill = skillOf(step), level = levelFor(save, skill);
         const res = await task(() => panelTask(step, skill, level, q.emoji));
         if (res.solved) {
           recordTask(save, skill, res.wrong, res.helped === true, answerOf(res)); addStars(1, above(hero.root.position, 1.4)); await praise();

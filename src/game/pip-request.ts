@@ -266,8 +266,9 @@ export function createPipRequest(env: PipRequestEnv): PipRequest {
     await env.scene('pip again', async () => {
       await capWord();
       await env.pip('pip_hi_world');
-      // the subject by the shares over the last tasks, then the weakest skill within it (as a finished chain's replay)
-      const s = replayStep(panelStepsOf(env.world), { skill: (x) => STEP_SKILL[x], subject: (x) => SUBJECT_OF[x] }, save, env.rng);
+      // the subject by the shares over the last tasks, then the weakest skill within it (as a finished chain's replay),
+      // not his own last one nor the skill of the task just before (LEARN-16)
+      const s = replayStep(panelStepsOf(env.world), { skill: (x) => STEP_SKILL[x], subject: (x) => SUBJECT_OF[x] }, save, env.rng, 'pip');
       step = s;
       const res = await env.panel(s, levelFor(save, STEP_SKILL[s]));
       if (res.solved) { await reward(s, res, 'again'); await env.stop(); }

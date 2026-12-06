@@ -219,6 +219,17 @@ export interface Save {
    */
   answers?: Record<string, SkillAnswer[]>;
   /**
+   * The skills of the last tasks recorded (src/game/skills.ts `recordTask`), the oldest first, at most RECENT_SKILLS_KEPT:
+   * a replay (src/game/planner.ts `weakest`, LEARN-16) does not give the skill of the task just before, and of skills
+   * alike the one played longest ago. Absent until the first task. An optional field, no new version.
+   */
+  recentSkills?: string[];
+  /**
+   * The skill each place replayed last (a character of a world, `<world>:<id>`; Pip's request, `pip`): its next replay is
+   * of another skill when it has one (LEARN-16). An optional field, no new version.
+   */
+  replayed?: Record<string, string>;
+  /**
    * The stages of the kinds of the pack of the logic tasks (LEARN-33, src/game/skills.ts `stageOf`): per kind, the
    * steps she has climbed - two steps a stage. Kept by the kind, not by the skill: the sticks are given by two skills
    * and have one ladder. Absent or without a kind: its first stage. An optional field, no new version; a kind this
@@ -313,6 +324,10 @@ export interface SkillAnswer { t: string; ok: 0 | 1; ms?: number; d: string; p?:
 export interface SkillDay { n: number; ok: number; ms: number; k: number }
 /** Most answers kept per skill; most days kept (src/game/answers.ts). */
 export const ANSWERS_KEPT = 20, SKILL_DAYS_KEPT = 14;
+/** Most skills kept in the ring of the last tasks (Save.recentSkills). */
+export const RECENT_SKILLS_KEPT = 10;
+/** A name of a skill as a save keeps it: lower-case letters and the underscore (a later version's skill is kept as well). */
+const SKILL_NAME = /^[a-z][a-z_]*$/;
 
 const whole = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0;
 /** The answers of a save mended: per skill an array of answers of the right shape, the last ANSWERS_KEPT. */
@@ -678,6 +693,15 @@ function fromStored(s: Stored, d: Save): Save | null {
   }
   // The answers of the skills and their days (src/game/answers.ts): what is not one of theirs is dropped.
   if (s.answers !== undefined) out.answers = answersOf(s.answers);
+  // The ring of the last skills and the last replay of each place (LEARN-16): names of skills only, the last of the ring.
+  if (s.recentSkills !== undefined) {
+    out.recentSkills = (Array.isArray(s.recentSkills) ? (s.recentSkills as unknown[]) : [])
+      .filter((x): x is string => typeof x === 'string' && SKILL_NAME.test(x)).slice(-RECENT_SKILLS_KEPT);
+  }
+  if (s.replayed !== undefined) {
+    out.replayed = Object.fromEntries(Object.entries(isObject(s.replayed) ? s.replayed : {})
+      .filter(([place, skill]) => place !== '' && typeof skill === 'string' && SKILL_NAME.test(skill))) as Record<string, string>;
+  }
   // The stages of the kinds of the pack: whole steps above zero (a damaged one is the first stage again).
   if (s.stages !== undefined) out.stages = countsOf(s.stages, (n) => Number.isInteger(n) && n > 0);
   if (s.skillDays !== undefined) out.skillDays = skillDaysOf(s.skillDays);

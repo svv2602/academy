@@ -4925,7 +4925,7 @@ try {
           await calm();
         }
         // With a character: the unicorn's chain is finished (the save of the piece), its game played again is the step
-        // of the skill with the lowest share of clean solves - addition here, comparing made the stronger one.
+        // of a weak skill (LEARN-42: by its last answers) - addition here, comparing made the stronger one.
         {
           const chain = await g(() => ({ done: __game.save.worlds.fairy.quests.unicorn ?? 0, steps: __game.npcs.find((n) => n.def.id === 'unicorn').def.steps.length }));
           if (chain.done < chain.steps) fail(`the unicorn's chain is at ${chain.done} of ${chain.steps}: the block needs it finished`);
@@ -4935,6 +4935,12 @@ try {
             Object.assign(s.skills.add, { level: 5, streak: 2, tasks: 4, first: 2, errors: 2, settled: true });
             delete s.skills.add.wideMiss;
             Object.assign(s.skills.compare, { tasks: 4, first: 4, errors: 0 });
+            // the replay reads the last answers (LEARN-42): addition weak (2 of 5 right at the first try), comparing strong;
+            // no skill just before and no last replay of the unicorn to leave out
+            const answers = (oks) => oks.map((ok) => ({ t: 'add', ok, d: '2026-12-06' }));
+            s.answers = { ...(s.answers ?? {}), add: answers([0, 1, 0, 1, 0]), compare: answers([1, 1, 1, 1]) };
+            s.recentSkills = [];
+            if (s.replayed) delete s.replayed['fairy:unicorn'];
             s.fixed.add = 0;
             return was;
           });
@@ -4956,13 +4962,16 @@ try {
           if (k.level !== 5 || k.streak !== 2 || k.tasks !== 5 || k.errors !== 5 || k.first !== 2 || k.wideMiss !== 1) fail(`after "${type}" with three mistakes: addition is ${JSON.stringify(k)} - level 5, run 2, 5 tasks, 5 wrong answers, one such task counted expected`);
           const last = await g(() => __game.save.answers?.add?.at(-1) ?? null);
           if (last?.t !== type || last.ok !== 0) fail(`the parents' report holds ${JSON.stringify(last)} as the last answer of addition, not "${type}" with a mistake`);
-          // 2: the usual example
+          // 2: the usual example. A replay gives no skill twice in a row (LEARN-42): a task of comparing between the two
+          // games - as one played elsewhere - and addition, still the weak one, is the unicorn's again
+          await g(() => { __game.save.recentSkills.push('compare'); });
           type = await meet('the second game');
           if (type !== 'add') fail(`the game after one in breadth showed "${type}", not the usual example`);
           await finish('the usual example');
           k = await add();
           if (k.level !== 5 || k.streak !== 3 || k.wideMiss !== 1) fail(`after the usual example solved cleanly: addition is ${JSON.stringify(k)} - level 5, run 3 expected`);
           // 3: in breadth again - another kind than the first time - solved cleanly: the count of the ones that went badly starts again
+          await g(() => { __game.save.recentSkills.push('compare'); });          // again a task of comparing between (LEARN-42)
           type = await meet('the third game');
           if (!WIDE_OF.add.includes(type) || type === firstKind) fail(`the third game showed "${type}" after "${firstKind}": another kind of ${WIDE_OF.add.join(', ')} expected`);
           await finish(`"${type}" solved cleanly`);
@@ -5377,6 +5386,14 @@ try {
         };
         // The unicorn's game solved cleanly; then the card, or the end of the conversation without it.
         const game = async (what) => {
+          // the unicorn's replay is addition (LEARN-42): addition weak by its last answers, comparing strong, a task of
+          // comparing just before - as one played elsewhere - and no last replay of the unicorn to leave out
+          await g(() => {
+            const s = __game.save, answers = (oks) => oks.map((ok) => ({ t: 'add', ok, d: '2026-12-06' }));
+            s.answers = { ...(s.answers ?? {}), add: answers([0, 1, 0, 1, 0]), compare: answers([1, 1, 1, 1]) };
+            (s.recentSkills ??= []).push('compare');
+            if (s.replayed) delete s.replayed['fairy:unicorn'];
+          });
           await g(() => __game.talk('unicorn'));
           await taskOf(what);
           if (await framed()) fail(`${what}: the game is not of level 3 (its things stand in ten frames)`);

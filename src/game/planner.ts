@@ -118,30 +118,59 @@ export function hardest(save: Save, n = 5): string[] {
   return [...save.hard.list].sort((x, y) => y.e - x.e || y.at - x.at).slice(0, n).map((h) => exampleText(h.k));
 }
 
-/** The share of clean solves of a skill; a skill never played counts as none solved cleanly yet. */
-const cleanShare = (save: Save, skill: SkillId) => {
-  const k = save.skills[skill];
-  return k && k.tasks > 0 ? k.first / k.tasks : 0;
+/** How many of a skill's last answers tell whether it is weak (LEARN-16): its share of answers right at the first try. */
+export const WEAK_ANSWERS = 10;
+/** With fewer answers than this a skill is not known yet: it takes its turn with the others, it is not the weakest. */
+export const WEAK_KNOWN = 3;
+/** A skill whose share of answers right at the first try, of its last WEAK_ANSWERS, is below this is weak. */
+export const WEAK_SHARE = 0.8;
+
+/** The share of answers right at the first try among the last WEAK_ANSWERS of `skill` (save.answers), or null with fewer than WEAK_KNOWN. */
+export function recentShare(save: Save, skill: SkillId): number | null {
+  const list = (save.answers?.[skill] ?? []).slice(-WEAK_ANSWERS);
+  return list.length < WEAK_KNOWN ? null : list.filter((a) => a.ok === 1).length / list.length;
+}
+
+/** How many tasks ago `skill` was last recorded (save.recentSkills); a skill not in the ring - longest ago of all. */
+const ago = (save: Save, skill: SkillId) => {
+  const ring = save.recentSkills ?? [], i = ring.lastIndexOf(skill);
+  return i < 0 ? Infinity : ring.length - 1 - i;
 };
 
 /**
- * The step to replay of a finished chain (LEARN-16): one whose skill has the lowest share of clean solves; of several
- * such steps one is picked by `rng` (always one draw, as the random pick of before).
+ * The step to replay of a finished chain, or of a place that replays its steps (LEARN-16, LEARN-42; `place` - see Save.replayed).
+ * Until 2026-12-06 the skill of the lowest share of clean solves over the whole game, and it stayed that one: one slip
+ * in a skill played a dozen times, against a few clean tasks of the others, made it the weakest at every replay of the
+ * characters that have it, for good - its share only nears 100 %. Now:
+ *   1. not the skill of the task just before in the game (the last of save.recentSkills), nor the one this place replayed
+ *      last - while another step is left; the place's own last is given up first: no skill twice in a row comes first;
+ *   2. of those, a weak skill (`recentShare` below WEAK_SHARE - by its last answers, not the whole game): the weakest;
+ *   3. none weak, or none known yet: they take turns - the one played longest ago;
+ * of steps alike, the one played longest ago, then one draw of `rng` (always one, as the random pick of before).
  */
-export function weakest<S>(steps: readonly S[], skillOf: (s: S) => SkillId, save: Save, rng: Rng): S {
-  const low = Math.min(...steps.map((s) => cleanShare(save, skillOf(s))));
-  return pick(steps.filter((s) => cleanShare(save, skillOf(s)) === low), rng);
+export function weakest<S>(steps: readonly S[], skillOf: (s: S) => SkillId, save: Save, rng: Rng, place?: string): S {
+  const last = save.recentSkills?.at(-1), here = place === undefined ? undefined : save.replayed?.[place];
+  const without = (...skills: (string | undefined)[]) => steps.filter((s) => !skills.includes(skillOf(s)));
+  const candidates = [without(last, here), without(last), without(here), steps].find((c) => c.length > 0) ?? steps;
+  const share = (s: S) => recentShare(save, skillOf(s));
+  const weak = candidates.filter((s) => { const v = share(s); return v !== null && v < WEAK_SHARE; });
+  const low = Math.min(...weak.map((s) => share(s)!));
+  const pool = weak.length ? weak.filter((s) => share(s) === low) : candidates;
+  const far = Math.max(...pool.map((s) => ago(save, skillOf(s))));
+  return pick(pool.filter((s) => ago(save, skillOf(s)) === far), rng);
 }
 
 /**
  * The step a place replays where the subjects alternate (layout §4): first the subject - of those the steps have, by
  * the rule of src/s2/subjects.ts `pickSubject` over the ring `save.recent` and the shares the parent set - then, of the
- * steps of that subject, the one whose skill has the lowest share of clean solves (`weakest`: one draw of `rng`, as a
- * replay always took). Steps of one subject: the weakest of them, as before.
+ * steps of that subject, the one `weakest` picks (one draw of `rng`, as a replay always took). `place` - the character
+ * (`<world>:<id>`) or `pip`: its pick is kept (save.replayed), and its next replay is of another skill when it has one.
  */
-export function replayStep<S>(steps: readonly S[], of: { skill: (s: S) => SkillId; subject: (s: S) => Subject }, save: Save, rng: Rng): S {
+export function replayStep<S>(steps: readonly S[], of: { skill: (s: S) => SkillId; subject: (s: S) => Subject }, save: Save, rng: Rng, place?: string): S {
   const subject = pickSubject(save.recent, targetShares(save), steps.map(of.subject));
-  return weakest(steps.filter((s) => of.subject(s) === subject), of.skill, save, rng);
+  const step = weakest(steps.filter((s) => of.subject(s) === subject), of.skill, save, rng, place);
+  if (place !== undefined) (save.replayed ??= {})[place] = of.skill(step);
+  return step;
 }
 
 export interface Planner {

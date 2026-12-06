@@ -14,10 +14,10 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRng } from '../core/rng';
 import { mulberry32, randInt } from '../core/util';
-import { HARD_MAX, defaultSave, storeSave, worldState, type Save } from '../core/save';
+import { HARD_MAX, defaultSave, loadSave, storeSave, worldState, type Save } from '../core/save';
 import type { Spoken } from '../core/audio';
 import { LEVELS, levelFor, recordTask, type SkillId } from './skills';
-import { CLEAN, GAP, createPlanner, exampleText, hardest, replayStep, sameness, weakest } from './planner';
+import { CLEAN, GAP, WEAK_ANSWERS, WEAK_KNOWN, WEAK_SHARE, createPlanner, exampleText, hardest, recentShare, replayStep, sameness, weakest } from './planner';
 import { generate, isSkillStep, typeOf, type SkillStep, type TaskSpec } from './tasks/index';
 import { SUBJECT_OF, newSubjectKinds } from '../s2/subjects';
 import { RECENT_KEPT, SUBJECTS, type Subject } from '../s2/types';
@@ -331,38 +331,93 @@ describe('no task twice in a row (LEARN-13, R19, R20)', () => {
   });
 });
 
-describe('replaying a finished chain trains the weakest skill (LEARN-16, R23, R24)', () => {
-  const stats = (by: Partial<Record<SkillId, [tasks: number, first: number]>>) => {
+describe('replaying a finished chain trains a weak skill, in turn (LEARN-16, R23, R24)', () => {
+  const skillOf = (step: string): SkillId => (step === 'compose' ? 'compose' : SKILL[step as TaskType]);
+  /** A save whose skills have these last answers, the oldest first: "1" right at the first try, "0" not. */
+  const answered = (by: Partial<Record<SkillId, string>>, ring: string[] = [], replayed: Record<string, string> = {}) => {
     const s = defaultSave();
-    for (const [k, [tasks, first]] of Object.entries(by)) Object.assign(s.skills[k], { tasks, first });
+    s.answers = Object.fromEntries(Object.entries(by).map(([k, oks]) => [k, [...oks!].map((c) => ({ t: 'add', ok: c === '1' ? 1 : 0, d: '2026-12-06' }))])) as Save['answers'];
+    s.recentSkills = ring;
+    s.replayed = replayed;
     return s;
   };
-  const skillOf = (step: string): SkillId => (step === 'compose' ? 'compose' : SKILL[step as TaskType]);
-  const picks = (steps: string[], save: Save) => new Set(Array.from({ length: 200 }, (_, i) => weakest(steps, skillOf, save, mulberry32(i))));
+  const picks = (steps: string[], save: Save, place?: string) => new Set(Array.from({ length: 200 }, (_, i) => weakest(steps, skillOf, save, mulberry32(i), place)));
 
-  it('the step of the lowest share of clean solves, whatever the rng', () => {
-    const save = stats({ count: [4, 4], add: [10, 9], sub: [10, 5], compare: [3, 2] });
-    expect(picks(['count', 'add', 'sub', 'compare'], save)).toEqual(new Set(['sub']));
-    expect(picks(['count', 'add', 'compare'], save)).toEqual(new Set(['compare']));   // 2/3 below 9/10
+  it('a weak skill - below 80 % right at the first try of its last ten answers: the weakest of them, whatever the rng', () => {
+    const save = answered({ add: '1111111111', sub: '1111100000', compare: '1111111100', count: '1110000000' });
+    expect(picks(['add', 'sub', 'compare', 'count'], save)).toEqual(new Set(['count']));
+    expect(picks(['add', 'sub', 'compare'], save)).toEqual(new Set(['sub']));        // 80 % is not weak
+    expect(WEAK_ANSWERS).toBe(10); expect(WEAK_SHARE).toBe(0.8); expect(WEAK_KNOWN).toBe(3);
   });
 
-  it('the share, not the number of mistakes: 1 of 4 clean is weaker than 6 of 20', () => {
-    expect(picks(['add', 'sub'], stats({ add: [4, 1], sub: [20, 6] }))).toEqual(new Set(['add']));
+  it('by the last ten answers, not the whole game: mistakes before them do not make a skill weak', () => {
+    const save = answered({ compare: '0000000000' + '1111111111', add: '1111111111' }, ['add', 'compare', 'sub']);
+    Object.assign(save.skills.compare, { tasks: 20, first: 10 });                    // half over the whole game
+    expect(recentShare(save, 'compare')).toBe(1);
+    expect(picks(['add', 'compare'], save)).toEqual(new Set(['add']));              // none weak: the one played longest ago
   });
 
-  it('two steps alike are both played, by the rng; a stronger one never', () => {
-    expect(picks(['count', 'add', 'sub'], stats({ count: [8, 8], add: [6, 3], sub: [4, 2] }))).toEqual(new Set(['add', 'sub']));
+  it('a skill with fewer than three answers is not known yet: it takes its turn, a weak one goes first', () => {
+    expect(recentShare(answered({ compose: '00' }), 'compose')).toBeNull();
+    expect(picks(['add', 'compose'], answered({ add: '1111110000', compose: '00' }))).toEqual(new Set(['add']));
+    expect(picks(['add', 'compose'], answered({ add: '1111111111' }, ['add']))).toEqual(new Set(['compose']));
   });
 
-  it('a skill never played counts as weakest (the composition of a number by its skill step)', () => {
-    expect(picks(['add', 'compose'], stats({ add: [5, 1] }))).toEqual(new Set(['compose']));
+  it('not the skill of the task just before, nor the one the place replayed last - while another step is left', () => {
+    const all = { add: '1111100000', sub: '1111100000', compare: '1111100000' };
+    expect(picks(['add', 'sub', 'compare'], answered(all, ['compare'], { 'fairy:unicorn': 'sub' }), 'fairy:unicorn')).toEqual(new Set(['add']));
+    // another place: its own last replay is not this one's
+    expect(picks(['add', 'sub', 'compare'], answered(all, ['compare'], { 'fairy:unicorn': 'sub' }), 'fairy:queen')).toEqual(new Set(['add', 'sub']));
+    // two steps: the place's own last is given up first - no skill twice in a row comes first; one step - that one
+    expect(picks(['add', 'compare'], answered(all, ['compare'], { p: 'add' }), 'p')).toEqual(new Set(['add']));
+    expect(picks(['compare'], answered(all, ['compare'], { p: 'compare' }), 'p')).toEqual(new Set(['compare']));
   });
 
-  it('draws the rng once, as the random pick before it', () => {
+  it('of skills alike, the one played longest ago; then one draw of the rng', () => {
+    expect(picks(['add', 'sub'], answered({ add: '1111100000', sub: '1111100000' }, ['sub', 'count', 'add', 'count']))).toEqual(new Set(['sub']));
+    expect(picks(['add', 'sub'], answered({ add: '1111100000', sub: '1111100000' }))).toEqual(new Set(['add', 'sub']));
     let draws = 0;
     const rng = () => { draws++; return 0.5; };
-    weakest(['add', 'sub', 'count'], skillOf, stats({ add: [2, 1], sub: [2, 1], count: [2, 2] }), rng);
+    weakest(['add', 'sub', 'count'], skillOf, answered({ add: '11', sub: '11', count: '11' }), rng);
     expect(draws).toBe(1);
+  });
+
+  // one slip in a skill played a dozen times, against a few clean tasks of the others: the rule of before made it the
+  // weakest of the whole game at every replay of the characters that have it, for good
+  it('one slip in a skill played often, the others clean and rare: ten replays of the unicorn and the queen take turns', () => {
+    const save = answered({ compare: '1111' + '0' + '1111111', add: '11', sub: '1', memory: '11' }, ['sub', 'compare', 'add', 'compare']);
+    // and the counts of the whole game alike (the rule of before read these)
+    for (const [k, tasks, first] of [['compare', 12, 11], ['add', 2, 2], ['sub', 1, 1], ['memory', 2, 2]] as const) Object.assign(save.skills[k], { tasks, first });
+    const of = { skill: (step: TaskType) => SKILL[step], subject: (step: TaskType) => SUBJECT_OF[step] };
+    const places: [string, TaskType[]][] = [['fairy:unicorn', ['add', 'compare']], ['fairy:queen', ['simon', 'compare', 'sub']]];
+    const rng = mulberry32(6), played: SkillId[] = [];
+    for (let i = 0; i < 10; i++) {
+      const [place, steps] = places[i % 2];
+      const step = replayStep(steps, of, save, rng, place);
+      played.push(SKILL[step]);
+      recordTask(save, SKILL[step], 0, false, { type: step, ms: 5000 });
+    }
+    expect(played.filter((s) => s === 'compare').length, played.join(' ')).toBeLessThanOrEqual(5);
+    for (let i = 1; i < played.length; i++) expect(played[i] === 'compare' && played[i - 1] === 'compare', played.join(' ')).toBe(false);
+    expect(new Set(played).size, played.join(' ')).toBeGreaterThanOrEqual(3);
+  });
+
+  it('the ring of the last skills and the last replay of each place are kept in the save and read back', () => {
+    const save = defaultSave();
+    for (let i = 0; i < 14; i++) recordTask(save, i % 2 ? 'add' : 'compare', 0, false);
+    expect(save.recentSkills).toHaveLength(10);
+    expect(save.recentSkills!.at(-1)).toBe('add');
+    replayStep(['add', 'compare'] as TaskType[], { skill: (s) => SKILL[s], subject: (s) => SUBJECT_OF[s] }, save, mulberry32(1), 'fairy:unicorn');
+    expect(save.replayed).toEqual({ 'fairy:unicorn': expect.stringMatching(/^(add|compare)$/) });
+    storeSave(save);
+    const back = loadSave();
+    expect(back.recentSkills).toEqual(save.recentSkills);
+    expect(back.replayed).toEqual(save.replayed);
+    // a damaged ring and record are mended: names of skills only, the last ten of the ring
+    storeSave({ ...save, recentSkills: ['add', 7, 'Bad!', ...Array(12).fill('sub')], replayed: { 'fairy:unicorn': 'add', '': 'sub', x: 5, y: 'Bad!' } } as unknown as Save);
+    const mended = loadSave();
+    expect(mended.recentSkills).toEqual(Array(10).fill('sub'));
+    expect(mended.replayed).toEqual({ 'fairy:unicorn': 'add' });
   });
 });
 
@@ -372,8 +427,9 @@ describe('the subjects alternate (Season 2, step 2, part I; layout §4)', () => 
   const subjectOf = (step: Step): Subject => SUBJECT_OF[typeOf(step, 1)];
   const of = { skill: skillOf, subject: subjectOf };
   const met = (save: Save, english = true) => { save.pip.met = true; save.english = english; return save; };
-  const stats = (save: Save, by: Partial<Record<SkillId, [tasks: number, first: number]>>) => {
-    for (const [k, [tasks, first]] of Object.entries(by)) Object.assign(save.skills[k], { tasks, first });
+  /** The last answers of the skills, the oldest first: "1" right at the first try, "0" not (LEARN-16 reads them). */
+  const answered = (save: Save, by: Partial<Record<SkillId, string>>) => {
+    save.answers = Object.fromEntries(Object.entries(by).map(([k, oks]) => [k, [...oks!].map((c) => ({ t: 'add', ok: c === '1' ? 1 : 0, d: '2026-12-06' }))])) as Save['answers'];
     return save;
   };
 
@@ -456,8 +512,8 @@ describe('the subjects alternate (Season 2, step 2, part I; layout §4)', () => 
   describe('a replay: the subject first, then the weakest skill', () => {
     const picks = (steps: Step[], save: Save) => new Set(Array.from({ length: 200 }, (_, i) => replayStep(steps, of, save, mulberry32(i))));
 
-    it('steps of one subject: the weakest of them, the very pick of before part I', () => {
-      const save = stats(defaultSave(), { count: [4, 4], add: [10, 9], sub: [10, 5], compare: [3, 2] });
+    it('steps of one subject: the pick of `weakest` among them', () => {
+      const save = answered(defaultSave(), { count: '1111', add: '1111111110', sub: '1111100000', compare: '110' });
       const steps: Step[] = ['count', 'add', 'sub', 'compare'];
       for (let i = 0; i < 50; i++) expect(replayStep(steps, of, save, mulberry32(i))).toBe(weakest(steps, skillOf, save, mulberry32(i)));
       expect(picks(steps, save)).toEqual(new Set(['sub']));
@@ -466,16 +522,16 @@ describe('the subjects alternate (Season 2, step 2, part I; layout §4)', () => 
     });
 
     it('a character of mathematics and logic: not the subject of the task before, though its skill is the weakest', () => {
-      const save = stats(defaultSave(), { add: [10, 1], pattern: [10, 10], sub: [10, 9] });
+      const save = answered(defaultSave(), { add: '1000000000', pattern: '1111111111', sub: '1111111110' });
       const steps: Step[] = ['add', 'pattern', 'sub'];
       save.recent = ['math'];
       expect(picks(steps, save)).toEqual(new Set(['pattern']));       // logic, however well she does it
       save.recent = ['math', 'logic'];
-      expect(picks(steps, save)).toEqual(new Set(['add']));           // mathematics: the weaker of its two steps
+      expect(picks(steps, save)).toEqual(new Set(['add']));           // mathematics: the weak one of its two steps
     });
 
-    it('nothing played yet: the subject of the largest share, and its weakest step', () => {
-      const save = stats(defaultSave(), { pattern: [10, 0], add: [10, 9], count: [10, 5] });
+    it('nothing played yet: the subject of the largest share, and its weak step', () => {
+      const save = answered(defaultSave(), { pattern: '0000000000', add: '1111111110', count: '1111100000' });
       expect(picks(['add', 'pattern', 'count'], save)).toEqual(new Set(['count']));
     });
 
@@ -570,7 +626,7 @@ describe('the conversations give their tasks through the planner', () => {
   const sources = import.meta.glob(['./dialogue.ts', './context.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
   const dialogue = sources['./dialogue.ts'];
 
-  it('both the step of a chain and the replay are planned; the replay picks the weakest step', () => {
+  it('both the step of a chain and the replay are planned; the replay picks a weak step, in turn', () => {
     // Both open their panel task through `panelTask`, which may first put an example in breadth in the place of the
     // usual one (LEARN-27, src/game/wide.ts); the harder example she asks for (LEARN-28, `dare`) is planned as well.
     const planned = [...dialogue.matchAll(/plan\.runTask\(/g)];
@@ -584,7 +640,8 @@ describe('the conversations give their tasks through the planner', () => {
     expect(dialogue).toMatch(/const \{ plan \} = g;/);
     expect(sources['./context.ts']).toMatch(/plan: createPlanner\(save\),/);
     // the replay: the subject first, then the weakest step of it (part I) - of its own games and of the new subjects
-    expect(dialogue).toMatch(/const own: PanelStep\[\] = q\.steps\.filter\(isPanel\);\n\s*const step = replayStep\(\[\.\.\.own, \.\.\.newSubjectKinds\(save\)\], \{ skill: skillOf, subject: subjectOf \}, save, g\.rng\)/);
+    // ... the character's own place (LEARN-16: not its own last replay)
+    expect(dialogue).toMatch(/const own: PanelStep\[\] = q\.steps\.filter\(isPanel\);\n(?:\s*\/\/[^\n]*\n)?\s*const step = replayStep\(\[\.\.\.own, \.\.\.newSubjectKinds\(save\)\], \{ skill: skillOf, subject: subjectOf \}, save, g\.rng, `\$\{g\.worldId\}:\$\{q\.id\}`\)/);
     expect(dialogue).toMatch(/const subjectOf = \(s: PanelStep\): Subject => SUBJECT_OF\[typeOf\(s, 1\)\];/);
     expect(dialogue).not.toMatch(/\bweakest\(/);                    // no replay past the subjects
     expect(dialogue).not.toMatch(/pick\(q\.steps/);

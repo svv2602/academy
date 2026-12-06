@@ -3,7 +3,7 @@
  * adaptive rule. The counters live in the save (src/core/save.ts, `save.skills[<skill id>]`, the parent's fixed levels
  * in `save.fixed`); this file is the rule that reads and moves them. The child never sees a "level".
  */
-import type { Save } from '../core/save';
+import { RECENT_SKILLS_KEPT, type Save } from '../core/save';
 import { noteAnswer, paceOf } from './answers';
 import { isLogicType, type LogicType, type TaskType } from './tasks/types';
 import { packStages } from './pack';
@@ -184,6 +184,10 @@ export function recordTask(s: Save, skill: SkillId, wrong: number, helped = fals
   // its answer for the parents' report (src/game/answers.ts): right when at the first try with no helper, as `first`;
   // `note` - the type of its task and its time (TaskResult of the panel; a task in the world names its step)
   if (note?.type) noteAnswer(s, skill, { type: note.type, ok: wrong === 0 && !helped, ms: note.ms, pace });
+  // the ring of the last skills (LEARN-16, src/game/planner.ts `weakest`): a replay does not give this one next
+  const ring = (s.recentSkills ??= []);
+  ring.push(skill);
+  if (ring.length > RECENT_SKILLS_KEPT) ring.splice(0, ring.length - RECENT_SKILLS_KEPT);
   const k = (s.skills[skill] ??= statOf(s, skill));
   const [min, max] = LEVELS[skill];
   k.tasks++; k.errors += wrong;
