@@ -211,6 +211,9 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         if (res.solved) {
           recordTask(save, skill, res.wrong, res.helped === true, answerOf(res)); addStars(1, above(hero.root.position, 1.4)); await praise();
           const told = await residentFind(false);        // and a find of its world (PLAY-40)
+          // and, once a day a world, a card of its world's pieces (PLAY-65: the residents give them for their games); a funny
+          // word problem owes its own card, as any (./gift-card.ts)
+          if (step !== 'riddle') giftsOf(g)?.oweWorld();
           // a harder example, if she wishes (LEARN-28): a star and the praise for it as for the game itself. Only after
           // a game of the character's own: a level up of English words or of reading is not a harder example of the same
           if (own.includes(step) && mayDare(save, skill, level, res) && await dare(n, step, skill, level)) { addStars(1, above(hero.root.position, 1.4)); await praise(); await residentFind(told, true); }

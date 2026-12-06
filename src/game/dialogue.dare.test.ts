@@ -317,6 +317,18 @@ describe('a harder task solved earns a card of a gift for «Моя галяви�
       expect(w.save.giftsDue, JSON.stringify(how)).toBe(owed);
     }
   });
+  it('the game played again after the chain, solved: once a day a card of the world\'s pieces; not twice the same day', async () => {
+    setGladeOpen(true);
+    const w = played(['add', 'nuts']);
+    (w.g as unknown as { worldId: string }).worldId = 'fairy';
+    w.ws.quests.elf = 2;
+    await w.talk({ card: 'no' });
+    expect(w.save.giftsDue).toBe(1);
+    expect((w.ws as unknown as Record<string, unknown>).giftDay).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    await w.talk({ card: 'no' });
+    expect(w.save.giftsDue).toBe(1);
+  });
+
   it('the glade shut in this game: none owed', async () => {
     const w = played(['add', 'nuts']);
     await w.talk({ card: 'yes' });

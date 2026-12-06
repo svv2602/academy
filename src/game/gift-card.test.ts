@@ -31,13 +31,14 @@ describe('each gift has its sign and its words', () => {
 });
 
 describe('the card (installGifts)', () => {
-  beforeEach(() => { document.body.innerHTML = ''; giftsState.held = false; giftsState.wait = null; giftsState.pretend = null; holdCards('other', false); setGladeOpen(true); });
+  beforeEach(() => { document.body.innerHTML = ''; giftsState.held = false; giftsState.wait = null; giftsState.pretend = null; giftsState.day = '2026-12-07'; holdCards('other', false); setGladeOpen(true); });
   afterEach(() => { document.body.innerHTML = ''; setGladeOpen(false); });
 
   function game(world = 'forest', played = true) {
     const save: Save = defaultSave();
     if (played) save.worlds.fairy = { ...defaultWorld(), final: true };
-    const g = { worldId: world, save, busy: false, paused: false, started: () => true, persist: vi.fn() };
+    const ws = (save.worlds[world] ??= defaultWorld());
+    const g = { worldId: world, save, ws, busy: false, paused: false, started: () => true, persist: vi.fn() };
     const gifts = installGifts(g as unknown as Game);
     const tick = (s = 1, canMove = true) => { for (let i = 0; i < s; i++) gifts.update(1, canMove); };
     const card = () => document.getElementById(GIFT_CARD.id);
@@ -163,6 +164,28 @@ describe('the card (installGifts)', () => {
     h.gifts.owe();
     h.tick(2);
     expect(h.buttons().every((b) => b.dataset.gift!.startsWith('seed_'))).toBe(true);
+  });
+
+  it('a resident\'s game played again: once a day a world, a card of its pieces; the day in the world\'s state; the hub and the shut glade none', async () => {
+    const h = game('sea');
+    expect(h.gifts.oweWorld()).toBe(true);
+    expect(h.save.worlds.sea).toMatchObject({ giftDay: '2026-12-07' });
+    expect([h.save.giftsDue, h.gifts.state().from]).toEqual([1, 'sea']);
+    expect(h.gifts.oweWorld()).toBe(false);                               // once a day
+    expect(h.save.giftsDue).toBe(1);
+    h.tick(2);
+    const ids = h.buttons().map((b) => b.dataset.gift!);
+    expect(ids.some((id) => GIFTS.sea.includes(id))).toBe(true);
+    expect(ids.every((id) => GIFTS.sea.includes(id) || id.startsWith('seed_'))).toBe(true);
+    h.buttons()[0].click(); await h.settle();
+    giftsState.day = '2026-12-08';                                       // the next day: again
+    expect(h.gifts.oweWorld()).toBe(true);
+    document.body.innerHTML = '';
+    expect(game('hub').gifts.oweWorld()).toBe(false);                    // the hub has no pieces of its own
+    setGladeOpen(false);
+    const shut = game('forest');
+    expect(shut.gifts.oweWorld()).toBe(false);
+    expect(shut.save.worlds.forest).not.toHaveProperty('giftDay');
   });
 
   it('the seeds of the hub: three plants', () => {

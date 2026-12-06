@@ -222,6 +222,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       release() { giftsState.held = false; try { sessionStorage.setItem(GIFTS_LET, '1'); } catch { /* ignore */ } },
       owe: () => giftsOf(g)?.owe() ?? false,
       wait(s: number | null) { giftsState.wait = s; },
+      /** The day the world's own cards take as today (null: the real one). */
+      day(key: string | null) { giftsState.day = key; },
       /** The gifts (ids, `seed_<plant>` for a seed) the next cards show instead of drawn ones; null - drawn again. */
       pretend(ids: string[] | null) { giftsState.pretend = ids; },
       state: () => giftsOf(g)?.state() ?? null,

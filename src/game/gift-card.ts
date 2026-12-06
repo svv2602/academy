@@ -18,6 +18,8 @@
  * An order of the building solved on the glade (LEARN-45, ./job-offer.ts) owes a card of the first world's pieces, though
  * the place itself gives seeds only (the lead's decision of 2026-12-06, reversible): `owe(from)` names the world whose
  * pieces the next card offers. Kept for the session only - a reload before the card leaves it to the world she is in.
+ * A resident's game played again and solved (src/game/dialogue.ts) owes, once a day a world, a card of that world's
+ * pieces (`oweWorld`; the day in the world's own state, ./gifts.ts `worldGiftDue`).
  */
 import type { Plant } from './build/plants';
 import { ICON } from './build/mode';
@@ -27,7 +29,8 @@ import { isSharedKey, t, type Key } from '../ui/strings';
 import type { Game } from './context';
 import { gladeOpen } from './glade-flag';
 import { calmScreen } from './say-later';
-import { give, giftId, giftOf, giftsOpen, isSeed, offerOf, owe, paid, type Gift } from './gifts';
+import { GIFTS, give, giftId, giftOf, giftsOpen, isSeed, markWorldGift, offerOf, owe, paid, worldGiftDue, type Gift } from './gifts';
+import { dayKey } from './playtime';
 
 /** The seconds of game time the screen stays calm before the card comes. */
 export const GIFT_WAIT_S = 1.5;
@@ -35,7 +38,9 @@ export const GIFT_WAIT_S = 1.5;
 export const GIFT_CARD = { id: 'giftCard', who: '🐱', cls: 'gift-card', closeId: 'giftNo' } as const;
 
 /** The walkthrough's lever; the game never pulls it. */
-export const giftsState: { held: boolean; wait: number | null; pretend: string[] | null } = { held: false, wait: null, pretend: null };
+export const giftsState: { held: boolean; wait: number | null; pretend: string[] | null; day: string | null } = { held: false, wait: null, pretend: null, day: null };
+/** Today as the world's own cards read it: the local date, or the day the walkthrough set. */
+export const giftsToday = (now = Date.now()): string => giftsState.day ?? dayKey(new Date(now));
 
 const SEED_ICON: Record<Plant, string> = { carrot: '🥕', pumpkin: '🎃', sunflower: '🌻', strawberry: '🍓' };
 /** The sign of a gift on its button: the plant of a seed; the piece's shape as the bar of the building shows it. */
@@ -54,6 +59,11 @@ export interface Gifts {
    * pieces the next card offers (an order of the glade: the first world's), else those of the world she is in.
    */
   owe(from?: string): boolean;
+  /**
+   * A resident's game played again and solved (src/game/dialogue.ts): once a day a world that has pieces of its own, a card
+   * of them owed (the day in the world's own state); false - none (given today, a world of none, the glade shut).
+   */
+  oweWorld(): boolean;
   /** What the walkthrough reads (?debug). */
   state(): GiftsState;
 }
@@ -92,6 +102,12 @@ export function installGifts(g: Game): Gifts {
       const due = !giftsState.held && (g.save.giftsDue ?? 0) > 0 && giftsOpen(g.save, gladeOpen()) && g.started();
       if (!due || !calmScreen(g, canMove) || cardsBusy() || cardsHeld() || actionShown() || speaking()) { calm = 0; return; }
       if ((calm += dt) >= (giftsState.wait ?? GIFT_WAIT_S)) show();
+    },
+    oweWorld: () => {
+      const ws = g.ws as unknown as Record<string, unknown>, day = giftsToday();
+      if (!GIFTS[g.worldId] || !worldGiftDue(ws, day) || !owe(g.save, gladeOpen())) return false;
+      markWorldGift(ws, day); from = g.worldId; g.persist();
+      return true;
     },
     owe: (world) => { const ok = owe(g.save, gladeOpen()); if (ok) { if (world) from = world; g.persist(); } return ok; },
     state: () => ({ due: g.save.giftsDue ?? 0, open, held: giftsState.held, from, offer: drawn?.three.map(giftId) ?? [], taken: [...taken], declined, withdrawn }),

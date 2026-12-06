@@ -8,7 +8,7 @@ import { mulberry32 } from '../core/util';
 import { PLAIN_KINDS, PLOT_KINDS, REWARD_SHAPES, shapeOf } from './build/pieces';
 import { PLANTS } from './build/plants';
 import { emptyGrid, put, writeBuild } from './build/grid';
-import { GIFTS, GIFTS_DUE_MAX, OFFER, emptyBeds, give, giftId, giftOf, giftsOpen, giveSeed, isSeed, offerOf, owe, paid, partsOf, seedsOf, takeSeed } from './gifts';
+import { GIFTS, GIFTS_DUE_MAX, OFFER, emptyBeds, give, giftId, giftOf, giftsOpen, markWorldGift, worldGiftDue, giveSeed, isSeed, offerOf, owe, paid, partsOf, seedsOf, takeSeed } from './gifts';
 import { FOREST_INFO } from '../worlds/forest/meta';
 import { SEA_INFO } from '../worlds/sea/meta';
 import { SWEET_INFO } from '../worlds/sweet/meta';
@@ -135,6 +135,19 @@ describe('the empty beds of the place, read only', () => {
     const before = JSON.stringify(s.worlds.glade);
     expect(emptyBeds(s)).toBe(0);
     expect(JSON.stringify(s.worlds.glade)).toBe(before);
+  });
+});
+
+describe('the world\'s own card of the day (a resident\'s game played again)', () => {
+  it('none given or an earlier day - due; the same day - not; a later day (the clock back) - not; a damaged one - due', () => {
+    const ws: Record<string, unknown> = {};
+    expect(worldGiftDue(ws, '2026-12-07')).toBe(true);
+    markWorldGift(ws, '2026-12-07');
+    expect(ws.giftDay).toBe('2026-12-07');
+    expect(worldGiftDue(ws, '2026-12-07')).toBe(false);
+    expect(worldGiftDue(ws, '2026-12-08')).toBe(true);
+    expect(worldGiftDue(ws, '2026-12-06')).toBe(false);
+    for (const bad of [7, null, {}]) expect(worldGiftDue({ giftDay: bad }, '2026-12-07')).toBe(true);
   });
 });
 

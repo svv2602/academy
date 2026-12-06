@@ -14,6 +14,9 @@
  *   and what she may still put is that less what stands on the plot (counted by the place, src/worlds/glade/); `seeds` -
  *   the seeds in her hands: the card gives one, planting takes one (`takeSeed`, the place's), the first comes with the
  *   first bed (`giveSeed`, the place's). Nothing given is ever taken back.
+ * - The residents' own (PLAY-65: «their world's pieces, given by its residents for its games»): a game of a resident
+ *   played again and solved, once a day a world, owes a card of that world's pieces (`worldGiftDue`, the day in the
+ *   world's own state `ws.giftDay`, src/game/dialogue.ts); a funny word problem owes its own card as any.
  * - What is owed (`giftsDue`): a card a task earned and not yet shown, kept in the save so a reload loses none; at most
  *   `GIFTS_DUE_MAX`, and owed only while the glade is open to her (`giftsOpen`).
  *
@@ -109,6 +112,14 @@ export function offerOf(s: Save, world: string, rng: Rng): Gift[] {
   const keep = Math.min(out.length, seedLast ? OFFER - 1 : OFFER);
   return [...out.slice(0, keep), ...seeds.slice(0, OFFER - keep)];
 }
+
+/** Whether the world's own card of the day is still to give: none given, or on an earlier day (a later day - the clock turned back - not today). */
+export function worldGiftDue(ws: Readonly<Record<string, unknown>>, day: string): boolean {
+  const d = ws.giftDay;
+  return typeof d !== 'string' || d < day;
+}
+/** The world's own card given on `day`. */
+export function markWorldGift(ws: Record<string, unknown>, day: string): void { ws.giftDay = day; }
 
 /** Whether a gift may be owed now: the glade is in this game (`open`, src/game/glade-flag.ts) and open to her - the first world played. */
 export const giftsOpen = (s: Pick<Save, 'worlds'>, open: boolean): boolean => open && s.worlds?.fairy?.final === true;

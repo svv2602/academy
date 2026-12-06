@@ -158,7 +158,8 @@ describe('stop points and the achievements\' scene (PLAY-08, R43)', () => {
     // Between the praise and the stop point only the harder example she may ask for stands (LEARN-28), with a praise of
     // its own: the game played again (the example offered after a game of the character's own only, Season 2 part I) ...
     // (the resident's find for it, and a rare one for the harder example, PLAY-40 and PLAY-41, before the stop point too)
-    expect(src).toMatch(/await praise\(\);\n\s*const told = await residentFind\(false\);[^\n]*\n(?:\s*\/\/[^\n]*\n){2}\s*if \(own\.includes\(step\) && [^\n]*await dare\([^\n]*await praise\(\); await residentFind\(told, true\); \}\n\s*await stopPoint\('task'\);\n\s*\}/);
+    // (and, once a day a world, a card of its world's pieces, PLAY-65 - owed there, shown later on a calm screen)
+    expect(src).toMatch(/await praise\(\);\n\s*const told = await residentFind\(false\);[^\n]*\n(?:\s*\/\/[^\n]*\n){2}\s*if \(step !== 'riddle'\) giftsOf\(g\)\?\.oweWorld\(\);\n(?:\s*\/\/[^\n]*\n){2}\s*if \(own\.includes\(step\) && [^\n]*await dare\([^\n]*await praise\(\); await residentFind\(told, true\); \}\n\s*await stopPoint\('task'\);\n\s*\}/);
     // ... and a step of a chain, whose stop point comes when another step follows
     expect(src).toMatch(/await praise\(\);\n(?:\s*\/\/[^\n]*\n){2}\s*if \([^\n]*mayDare\([^\n]*\n\s*dared = true;\n[^\n]*await dare\([^\n]*await praise\(\); \}\n\s*\}\n.*\n\s*if \(k < q\.steps\.length - 1\) \{ await stopPoint\('task'\);/);
     // after the card of a part; after the last one, once "every shard is back" has been said
