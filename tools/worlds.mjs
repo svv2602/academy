@@ -161,6 +161,10 @@
 //      arch to the Tree) to the free play: the residents of the five worlds, the bloom, the lines, the mark and the
 //      achievement, a reload; and the forest's files refused - its residents as their figures. Pictures
 //      shots-e2e/worlds-published/tree-final/. A job of both workflows, beside "episodes".
+//  21. The part "glade" (2026-12-06, WORLD-29, tools/glade-pass.mjs `gladePass`): «Моя галявина» in the published build,
+//      the phone size - the hub's wicket by the Tree to the glade and its wicket home, the line of its draw; the same
+//      without the network once the glade was downloaded while the hub was played (the first of the next worlds); the
+//      wicket shut with the first world not played. Pictures shots-e2e/worlds-published/glade/.
 // Without "walk" the published build is neither made nor read (1 is the check of that part).
 // Environment: E2E_PORT=<n> (the first port to try, default 4183; a busy one is skipped), E2E_GL, E2E_SLOW, Q,
 // E2E_LEVEL, E2E_STUCK_MS (passed on to tools/shot.mjs), E2E_RUN_TIMEOUT_MS (limit of one walkthrough, default 600000;
@@ -184,6 +188,7 @@ import { ITEM_KINDS, reportProblems } from './world-pass.mjs';
 import { HUB_SAVES } from './e2e-saves.mjs';
 import { GREY_DIST, HUB_ARCH, HUB_ARRIVAL, buildWorlds, hubWay, serveDir } from './hub-grey.mjs';
 import { treeFinal } from './tree-final.mjs';
+import { gladePass } from './glade-pass.mjs';
 import { connectPhone } from './phone.mjs';
 import { passEnv as forestPassEnv, passProblems as forestPassProblems, passTimeoutMs as forestPassTimeoutMs } from './forest-pass.mjs';
 import { passEnv as seaPassEnv, passProblems as seaPassProblems, passTimeoutMs as seaPassTimeoutMs } from './sea-pass.mjs';
@@ -215,7 +220,7 @@ export const PROBE_ARRIVAL_FACING = Math.atan2(7 - 0, 3 - 6);
  * and a part stays within 80 % of its limit there.
  */
 export const PART_TIMEOUT_MS = 40 * 60000;
-export const PARTS = ['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget', 'sweet-episodes', 'episodes', 'tree-final'];
+export const PARTS = ['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget', 'sweet-episodes', 'episodes', 'tree-final', 'glade'];
 /**
  * The worlds whose episodes the parts of episodes play (each world with `episodes` in its debug.more - the unit test
  * reads the sources): every one needs its save done in tools/e2e-saves.mjs WORLD_DONE.
@@ -329,7 +334,7 @@ export function episodesPassProblems(report, id, ids = null) {
   return out;
 }
 /** The parts that need no probe build (dist-probe/): the grey build's, and the way to the forest and the walkthroughs of the published worlds in the published one. */
-export const NO_PROBE_PARTS = [...GREY_PARTS, 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget', ...EPISODES_PARTS, 'tree-final'];
+export const NO_PROBE_PARTS = [...GREY_PARTS, 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget', ...EPISODES_PARTS, 'tree-final', 'glade'];
 /**
  * A request of the hub's part that failed only because the browser dropped a clip it no longer needed: a clip of the
  * voice (voice/, bank/) cut off by the next line or by a reload while it was still loading is cancelled by the browser
@@ -1068,6 +1073,20 @@ async function main() {
       for (const p of wrong) fail(`the final chapter at the Tree: ${p}`);
       if (!wrong.length) for (const t of told) console.log(`[worlds] the final chapter at the Tree: ${t}`);
     } finally { await browser?.close(); server.close(); }
+  } catch (e) { fail(e.message); }
+  // ---- the part "glade": «Моя галявина» in the published build (WORLD-29, tools/glade-pass.mjs) ----
+  if (play('glade')) try {
+    await publishedBuild();
+    if (!buildWorlds(dist).includes('glade')) throw new Error(`the published build ${dist} lacks the glade among its next worlds (worlds.json: ${JSON.stringify(buildWorlds(dist))})`);
+    const port = await freePort();
+    const server = await serveDir(dist, port);
+    console.log(`[worlds] the published build served on http://127.0.0.1:${port}/ for «Моя галявина»`);
+    const browser = await wayBrowser();
+    try {
+      const { problems: wrong, told } = await gladePass(browser, `http://127.0.0.1:${port}/`, join(root, 'shots-e2e', 'worlds-published', 'glade'), { slow: process.env.E2E_GL === 'swiftshader' });
+      for (const p of wrong) fail(`«Моя галявина»: ${p}`);
+      if (!wrong.length) for (const t of told) console.log(`[worlds] «Моя галявина»: ${t}`);
+    } finally { await browser.close(); server.close(); }
   } catch (e) { fail(e.message); }
   /**
    * The walkthrough of a whole world by its description (tools/shot.mjs, the phone size) in the build `dir`, served

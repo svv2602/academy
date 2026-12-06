@@ -175,7 +175,7 @@ describe('tools/local-plan.mjs: the lanes of --parallel', () => {
     const lanes = lanesOf(PARTS);
     expect(lanes).toEqual([
       ['hub-grey', 'sweet-grey', 'sky-grey', 'budget'],
-      ['hub-forest'], ['forest'], ['sea'], ['sweet'], ['sky'], ['sweet-episodes'], ['episodes'], ['tree-final'],
+      ['hub-forest'], ['forest'], ['sea'], ['sweet'], ['sky'], ['sweet-episodes'], ['episodes'], ['tree-final'], ['glade'],
       ['walk', 'cache', 'transition', 'travel', 'hub'],
     ]);
   });

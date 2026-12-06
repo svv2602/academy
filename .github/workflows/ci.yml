@@ -182,7 +182,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parts: ['forest', 'sweet', 'sweet-grey', 'sky-grey + cache', 'sky + transition', 'sea + budget', 'hub + hub-forest', 'episodes + tree-final', 'sweet-episodes', 'walk + travel + hub-grey']   # tools/ci-pieces.mjs WORLDS_JOBS (sweet-episodes, episodes: the episodes of the Sweet Land and of the other worlds from their saves done; hub-grey: the grey build's way to the forest; sweet-grey, sky-grey: the Sweet Land's and the Sky Islands' walkthroughs in it; hub-forest: the way to the forest and on in this run's build; forest, sea, sweet, sky: the published worlds' walkthroughs in it; budget: the draw calls of worlds 2-5 within their budget)
+        parts: ['forest', 'sweet', 'sweet-grey', 'sky-grey + cache', 'sky + transition', 'sea + budget', 'hub + hub-forest + glade', 'episodes + tree-final', 'sweet-episodes', 'walk + travel + hub-grey']   # tools/ci-pieces.mjs WORLDS_JOBS (sweet-episodes, episodes: the episodes of the Sweet Land and of the other worlds from their saves done; hub-grey: the grey build's way to the forest; sweet-grey, sky-grey: the Sweet Land's and the Sky Islands' walkthroughs in it; hub-forest: the way to the forest and on in this run's build; glade: «Моя галявина» through its wickets; forest, sea, sweet, sky: the published worlds' walkthroughs in it; budget: the draw calls of worlds 2-5 within their budget)
     steps:
       # The same checkout as in "build": tools/worlds.mjs compares the commit in the build with the one of the sources.
       - uses: actions/checkout@v4
