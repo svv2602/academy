@@ -80,7 +80,7 @@ describe('the building, a scene of the place', () => {
     const g = host(), view = createBuildView(SIZE), ws: Record<string, unknown> = {};
     const plain = ['floor', 'wall', 'wall_rose', 'wall_sky', 'wall_window', 'door', 'fence', 'path', 'flowerbed', 'lamp', 'bed'];
     const gifts = ['wall_lilac', 'wall_window_lilac', 'fence_rose', 'path_lilac', 'wall_leaf', 'fence_moss', 'path_gold', 'floor_gold', 'wall_window_sky', 'fence_sky', 'path_sky',
-      'floor_sky', 'wall_petal', 'wall_window_petal', 'fence_lilac', 'path_rose', 'wall_gold', 'wall_window_gold', 'fence_gold', 'floor_lilac', 'bench', 'pethouse'];
+      'floor_sky', 'wall_petal', 'wall_window_petal', 'fence_lilac', 'path_rose', 'wall_gold', 'wall_window_gold', 'fence_gold', 'floor_lilac', 'bench_lilac', 'pethouse_rose'];
     const left: Record<string, number> = Object.fromEntries(gifts.map((k) => [k, 1]));
     const end = openBuild(g as never, {
       ws, size: SIZE, view, stage: g.stage, origin: { x: 0, y: 0, z: 0 }, yaw: 0, kinds: () => plain, gifts: () => gifts,
@@ -100,19 +100,23 @@ describe('the building, a scene of the place', () => {
     turn();
     expect(shown()).toEqual([...gifts.slice(11), 'erase', 'pages']);
     expect((document.querySelector('#buildBar .pages .n') as HTMLElement).textContent).toBe('2');
-    const bench = document.querySelector('#buildBar [data-kind="bench"]') as HTMLElement;
+    const bench = document.querySelector('#buildBar [data-kind="bench_lilac"]') as HTMLElement;
     expect(bench.querySelector('.n')!.textContent).toBe('1');
     expect(bench.textContent).toContain('🪑');
+    // a gift bears its colour (its icon is its shape's: the lilac bench and the moss one alike)
+    expect(bench.classList.contains('gift')).toBe(true);
+    expect(bench.style.getPropertyValue('--tint')).toBe('#c79bff');
     // one bench put: none left - its number 0, dimmed, still on its page; a second is not put, by a lever as by a tap
     const b = mode.building!;
-    expect(b.put(0, 0, 'bench')).toBe(true);
+    expect(b.put(0, 0, 'bench_lilac')).toBe(true);
     expect(bench.querySelector('.n')!.textContent).toBe('0');
     expect(bench.classList.contains('none')).toBe(true);
-    expect(b.put(1, 0, 'bench')).toBe(false);
-    expect(shown()).toContain('bench');
+    expect(b.put(1, 0, 'bench_lilac')).toBe(false);
+    expect(shown()).toContain('bench_lilac');
     turn();
     expect(shown()).toEqual([...plain, 'erase', 'pages']);
     expect(document.querySelector('#buildBar .pages .n')).toBeNull();
+    expect(document.querySelector('#buildBar [data-kind="wall_rose"]')!.classList.contains('gift')).toBe(false);
     // a kind of a gift drawn by its shape's icon (a window of a colour as the plain window)
     expect((document.querySelector('[data-kind="wall_window_lilac"]') as HTMLElement | null)).toBeNull();
     b.close();

@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import type { Game } from '../context';
 import { playScene, type Stage } from '../stage';
 import { counts, erase, heightAt, loadBuild, put, storeBuild, type Grid } from './grid';
-import { shapeOf } from './pieces';
+import { shapeOf, tintOf } from './pieces';
 import { roofsOf, tallOf } from './roof';
 import type { BuildView } from './render';
 
@@ -124,6 +124,8 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
   const piece = (k: string) => {
     const b = button(k === 'erase' ? '🧽' : ICON[k] ?? ICON[shapeOf(k) === 'window' ? 'wall_window' : shapeOf(k) ?? ''] ?? k.slice(0, 2), () => { chosen = k; }, 'piece');
     b.dataset.kind = k; pick.set(k, b);
+    // a gift's colour on its button (the icon is its shape's: a lilac wall and a green one would look the same)
+    if (gifts.includes(k)) { b.classList.add('gift'); b.style.setProperty('--tint', `#${tintOf(k).getHexString()}`); }
     return b;
   };
   for (const k of [...pages.flat(), 'erase']) piece(k);

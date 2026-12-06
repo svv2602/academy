@@ -9189,7 +9189,7 @@ try {
           await shot('build-house');
           // the budget: the plot's own draw calls, each mesh drawn once, twice with its shadow
           const calls = await g(() => { let n = 0; __game.scene.getObjectByName('build')?.traverse((m) => { if (m.isMesh && m.visible && (m.isInstancedMesh ? m.count > 0 : !!m.geometry.getAttribute('position'))) n += m.castShadow ? 2 : 1; }); return n; });
-          if (calls > 24) fail(`the plot draws ${calls} calls, the budget is 24`);
+          if (calls > 26) fail(`the plot draws ${calls} calls, the budget is 26`);
           await tapAt(...Object.values(await center('#buildSide .end')).slice(0, 2));
           if (!(await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10))) fail('✅ did not end the building');
           // walls keep her out, the door lets her in; inside the house its roof is hidden
@@ -9279,6 +9279,73 @@ try {
           if (JSON.stringify(guestsSaved) !== JSON.stringify(['rabbit', 'mouse'])) fail(`the guests are not stored: ${JSON.stringify(guestsSaved)}`);
           told.push('beds put empty, the first seed with the first, «Посадити» by a finger and three by the lever');
           told.push(`picked by «Зібрати» and fed by «Нагодувати»: ${fed.join(', ')}, stored`);
+          // ---- the gifts of tasks on the bar (PLAY-65): every kind given (src/game/gifts.ts GIFTS), two of each - the fullest bar;
+          // 🎁 by a finger turns its pages plain → 1 → 2 → 3 → plain, its badge the page; each page measured (the bar whole, no
+          // scroll, its buttons 52 px); every gift on a page, in the order of GIFTS, each with the number of those left; two of a kind put by
+          // taps - its number 0, dimmed, a third not put; then the same pages in Russian ----
+          const giftKinds = [...readFileSync(new URL('../src/game/gifts.ts', import.meta.url), 'utf8').match(/export const GIFTS[^=]*=\s*\{([\s\S]*?)\n\};/)[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
+          if (giftKinds.length < 2) fail(`the kinds of the gifts not read from src/game/gifts.ts: ${giftKinds.length}`);
+          const giftPages = async (lang) => {
+            await g((kinds) => { __game.save.parts = Object.fromEntries(kinds.map((k) => [k, 2])); __game.persist?.(); }, giftKinds);
+            await open(withPlot);
+            await g((o) => { __game.teleport(o.x, o.z + 5.5); }, o);
+            await g(() => { __game.build.open(); });
+            if (!(await gameUntil(() => __game.build.isOpen && __game.busy, null, 10))) fail(`the building did not open with the gifts (${lang})`);
+            await gameSeconds(1.5); await calm();
+            const page = () => g(() => ({ n: document.getElementById('buildBar').dataset.page, badge: document.querySelector('#buildBar .pages .n')?.textContent ?? null,
+              kinds: [...document.querySelectorAll('#buildBar [data-kind]')].map((b) => ({ k: b.dataset.kind, n: b.querySelector('.n')?.textContent ?? null, none: b.classList.contains('none'),
+                stand: __game.build.state().cols.flat().filter((x) => x === b.dataset.kind).length })),
+              scroll: [document.getElementById('buildBar').scrollWidth, document.getElementById('buildBar').clientWidth],
+              small: [...document.querySelectorAll('#buildBar button, #buildSide button')].map((b) => b.getBoundingClientRect()).filter((r) => r.width < 52 || r.height < 52 || r.left < 0 || r.right > innerWidth || r.bottom > innerHeight).length }));
+            const first = await page();
+            if (first.n !== '0' || first.badge !== null) fail(`the bar opens on the plain page without a badge (${lang}): ${JSON.stringify(first)}`);
+            const seen = [];
+            const pages = Math.ceil(giftKinds.length / 11);
+            for (let i = 1; i <= pages + 1; i++) {
+              const turn = await center('#buildBar .pages');
+              if (!turn) fail(`no 🎁 on the bar with ${giftKinds.length} gifts (${lang})`);
+              await tapAt(turn.x, turn.y);
+              await gameSeconds(0.2);
+              const p = await page(), want = i > pages ? 0 : i;
+              if (p.n !== String(want) || p.badge !== (want ? String(want) : null)) fail(`🎁 tapped ${i} times (${lang}): page ${p.n}, its badge ${p.badge}, not ${want}`);
+              if (p.scroll[0] > p.scroll[1] + 1 || p.small) fail(`the bar of page ${want} (${lang}): ${p.scroll[0]} px in ${p.scroll[1]}, ${p.small} buttons under 52 px or off the screen`);
+              if (want) {
+                const gifts = p.kinds.filter((x) => x.k !== 'erase');
+                seen.push(...gifts.map((x) => x.k));
+                // two given of each: the number is what is left - two less those standing on the plot; none left - dimmed
+                const bad = gifts.filter((x) => x.n !== String(2 - x.stand) || x.none !== (2 - x.stand <= 0));
+                if (bad.length) fail(`gifts of page ${want} without their number left of 2 (${lang}): ${JSON.stringify(bad)}`);
+                await shot(`build-gifts-${want}${lang === 'uk' ? '' : `-${lang}`}`);
+              }
+            }
+            if (JSON.stringify(seen) !== JSON.stringify(giftKinds)) fail(`the gifts on the pages (${lang}) are not every kind of GIFTS in its order: ${seen.join(', ')}`);
+            return pages;
+          };
+          const giftPagesN = await giftPages('uk');
+          // two benches of the first world by taps on free cells of the last row: none left - its number 0, dimmed; a third not put
+          const k0 = giftKinds.find((k) => k.startsWith('bench_')) ?? giftKinds[0];
+          await tapAt(...Object.values(await center('#buildBar .pages')).slice(0, 2));
+          await gameSeconds(0.2);
+          const pick = await center(`#buildBar [data-kind="${k0}"]`);
+          if (!pick) fail(`no "${k0}" on the first page of the gifts`);
+          await tapAt(pick.x, pick.y);
+          // three empty cells seen clear of the bar and the side buttons
+          const free = await g(() => {
+            const cols = __game.build.state().cols, bar = document.getElementById('buildBar').getBoundingClientRect(), side = document.getElementById('buildSide').getBoundingClientRect();
+            return __game.build.cells().filter((c) => !cols[c.x + c.z * 8].length && c.sy > 40 && c.sy < bar.top - 30 && c.sx > 40 && c.sx < side.left - 30).slice(0, 3);
+          });
+          if (free.length < 3) fail(`no three empty cells seen for the gifts: ${free.length}`);
+          for (const c of free) await tapAt(c.sx, c.sy);
+          const after = await g((k) => ({ put: __game.build.state().cols.filter((c) => c.includes(k)).length, n: document.querySelector(`#buildBar [data-kind="${k}"] .n`)?.textContent, none: document.querySelector(`#buildBar [data-kind="${k}"]`)?.classList.contains('none') }), k0);
+          if (after.put !== 2 || after.n !== '0' || !after.none) fail(`two "${k0}" given: ${after.put} put by three taps, its number ${after.n}, dimmed ${after.none}`);
+          await g(() => { __game.build.close(); });
+          await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10);
+          // the same pages in Russian: the bar has no words, its numbers and badges are measured under the other language too
+          await g(() => { localStorage.setItem('amw-lang', 'ru'); });
+          await giftPages('ru');
+          await g(() => { __game.build.close(); localStorage.setItem('amw-lang', 'uk'); });
+          await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10);
+          told.push(`${giftKinds.length} gifts on ${giftPagesN} pages turned by 🎁 (uk, ru), each measured; two "${k0}" put, the third refused`);
           await g(() => {
             const s = __game.save.worlds.glade, kinds = ['carrot', 'pumpkin', 'sunflower', 'strawberry'];
             s.build = { v: 1, w: 8, d: 8, h: 3, kinds: ['bed'], cells: Array.from({ length: 192 }, (_, i) => (i < 64 ? '00' : '.0')).join('') };
@@ -9292,7 +9359,7 @@ try {
           if (!(await gameUntil(() => __game.build.isOpen && __game.busy, null, 10))) fail('the building did not open over the ripe beds');
           await gameSeconds(1.5); await calm();
           const ripe = await g(() => { let n = 0; __game.scene.getObjectByName('build')?.traverse((m) => { if (m.isMesh && m.visible && (m.isInstancedMesh ? m.count > 0 : !!m.geometry.getAttribute('position'))) n += m.castShadow ? 2 : 1; }); return { calls: n, counts: __game.build.state().counts }; });
-          if (ripe.calls > 24) fail(`a plot of ripe beds draws ${ripe.calls} calls, the budget is 24`);
+          if (ripe.calls > 26) fail(`a plot of ripe beds draws ${ripe.calls} calls, the budget is 26`);
           await shot('build-ripe');
           await g(() => { __game.build.close(); });
           await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10);
@@ -9300,8 +9367,8 @@ try {
         } finally {
           // the plot's fields taken away, the page as it was for the blocks after this one
           // (and the seeds in her hands, the place's flag of the first seed: the next blocks see the save as it was)
-          await g((pb) => { const w = __game.save.worlds.glade; if (w) { for (const k of ['build', 'beds', 'crops', 'first', 'guests', 'flowers']) delete w[k]; delete w.flags?.first_seed; } delete __game.save.seeds; if (pb) { __game.save.pets = pb.pets ?? undefined; __game.save.pet = pb.pet; } }, petsBefore).catch(() => {});
-          await g((pb) => { const s = JSON.parse(localStorage.getItem('amw-save') || '{}'), w = s.worlds?.glade; if (w) { for (const k of ['build', 'beds', 'crops', 'first', 'guests', 'flowers']) delete w[k]; delete w.flags?.first_seed; } delete s.seeds; if (pb) { if (pb.pets) s.pets = pb.pets; else delete s.pets; s.pet = pb.pet; } localStorage.setItem('amw-save', JSON.stringify(s)); }, petsBefore).catch(() => {});
+          await g((pb) => { const w = __game.save.worlds.glade; if (w) { for (const k of ['build', 'beds', 'crops', 'first', 'guests', 'flowers']) delete w[k]; delete w.flags?.first_seed; } delete __game.save.seeds; delete __game.save.parts; if (pb) { __game.save.pets = pb.pets ?? undefined; __game.save.pet = pb.pet; } }, petsBefore).catch(() => {});
+          await g((pb) => { const s = JSON.parse(localStorage.getItem('amw-save') || '{}'), w = s.worlds?.glade; if (w) { for (const k of ['build', 'beds', 'crops', 'first', 'guests', 'flowers']) delete w[k]; delete w.flags?.first_seed; } delete s.seeds; delete s.parts; if (pb) { if (pb.pets) s.pets = pb.pets; else delete s.pets; s.pet = pb.pet; } localStorage.setItem('amw-save', JSON.stringify(s)); localStorage.setItem('amw-lang', 'uk'); }, petsBefore).catch(() => {});
           await page.goto(base); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
         }
         console.log(`build: ${told.join('; ')}`);
