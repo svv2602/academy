@@ -12,8 +12,12 @@ import type { CollectKinds } from './collections';
  */
 /** `test`: a test world (WorldDef.test) - the hub puts it behind a free arch (src/worlds/hub/portals.ts). */
 /** `secrets`, `collect`: the world's secrets and collections (WorldDef) - the keepsakes of the hub's tree (src/worlds/hub/keepsakes.ts). */
+/**
+ * `place`: a place of her own, not a world of chains (WORLD-29, «Моя галявина»): no artifact, no place on the shelf, no
+ * arch, no world template, no explorer's key - she goes there through its wicket (src/worlds/glade/).
+ */
 export interface ArtifactWorld {
-  readonly id: string; readonly shelf?: number; readonly test?: boolean;
+  readonly id: string; readonly shelf?: number; readonly test?: boolean; readonly place?: boolean;
   readonly secrets?: readonly string[]; readonly collect?: CollectKinds;
 }
 

@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { kindsOf, itemsOf } from '../game/collections';
 import type { WorldDef, WorldInfo } from '../game/world';
 import { FOREST_INFO } from './forest/meta';
+import { GLADE_INFO } from './glade/meta';
 import { PROBE_INFO } from './probe/meta';
 import { SEA_INFO } from './sea/meta';
 import { SKY_INFO } from './sky/meta';
@@ -16,7 +17,7 @@ vi.mock('../game/fx', () => ({ glowTex: null, Sparks: class {} }));
 
 /** What the hub, its keepsakes and the shelf read of a world: its place, a test world or not, its secrets, its finds by kind. */
 const known = (w: WorldInfo) => ({
-  id: w.id, shelf: w.shelf, test: w.test ?? false, secrets: [...(w.secrets ?? [])],
+  id: w.id, shelf: w.shelf, test: w.test ?? false, place: w.place ?? false, secrets: [...(w.secrets ?? [])],
   finds: w.collect ? Object.fromEntries(kindsOf(w.collect).map((k) => [k, itemsOf(w.collect!, k)])) : null,
 });
 
@@ -25,7 +26,7 @@ describe('a next world as the registry knows it before its code (./<id>/meta.ts)
   // 5 s (276 ms alone against 26-59 for the others; timed out under three full runs at once). Paid here once, with a
   // limit of its own, as src/game/travel.test.ts does.
   beforeAll(async () => {
-    await Promise.all([import('./forest'), import('./sea'), import('./sweet'), import('./sky'), import('./probe')]);
+    await Promise.all([import('./forest'), import('./sea'), import('./sweet'), import('./sky'), import('./probe'), import('./glade')]);
   }, 60_000);
   it.each([
     ['forest', FOREST_INFO, async () => (await import('./forest')).forest],
@@ -33,6 +34,7 @@ describe('a next world as the registry knows it before its code (./<id>/meta.ts)
     ['sweet', SWEET_INFO, async () => (await import('./sweet')).sweet],
     ['sky', SKY_INFO, async () => (await import('./sky')).sky],
     ['probe', PROBE_INFO, async () => (await import('./probe')).probe],
+    ['glade', GLADE_INFO, async () => (await import('./glade')).glade],
   ] as const)('%s: says what its description says', async (_, info, load) => {
     const def = await load() as WorldDef;
     expect(known(info)).toEqual(known(def));
@@ -45,8 +47,9 @@ describe('a next world as the registry knows it before its code (./<id>/meta.ts)
     const { WORLDS } = await import('.');
     const lacking: string[] = [];
     for (const w of WORLDS) {
-      // the hub has a find of the day of its own, the feather of the Tree (src/worlds/hub/feathers.ts), not `daily`
-      if (w.test || w.id === 'hub') continue;
+      // the hub has a find of the day of its own, the feather of the Tree (src/worlds/hub/feathers.ts), not `daily`; a place
+      // of her own (WORLD-29, «Моя галявина») grows what she plants, it has no finds of a world
+      if (w.test || w.place || w.id === 'hub') continue;
       const def = await w.code();
       if (!def.collect) lacking.push(`${w.id}: no finds (collect)`);
       if (!def.daily?.places.length) lacking.push(`${w.id}: no places of the find of the day (daily)`);
@@ -59,7 +62,7 @@ describe('a next world as the registry knows it before its code (./<id>/meta.ts)
     const index = import.meta.glob('./*/index.ts');
     const meta = import.meta.glob('./*/meta.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
     const worlds = Object.keys(index).map((p) => p.split('/')[1]).filter((id) => !['fairy', 'hub'].includes(id));
-    expect(worlds.sort()).toEqual(['forest', 'probe', 'sea', 'sky', 'sweet']);
+    expect(worlds.sort()).toEqual(['forest', 'glade', 'probe', 'sea', 'sky', 'sweet']);
     for (const id of worlds) {
       const src = meta[`./${id}/meta.ts`];
       expect(src, `src/worlds/${id}/meta.ts`).toBeDefined();

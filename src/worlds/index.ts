@@ -5,6 +5,7 @@ import type { WorldDef, WorldMeta } from '../game/world';
 import { fairy } from './fairy';
 import { hub } from './hub';
 import { FOREST_INFO } from './forest/meta';
+import { GLADE_INFO } from './glade/meta';
 import { PROBE_INFO } from './probe/meta';
 import { SEA_INFO } from './sea/meta';
 import { SKY_INFO } from './sky/meta';
@@ -31,6 +32,8 @@ const installed = (w: WorldDef): WorldMeta => ({ id: w.id, shelf: w.shelf, test:
 export const WORLDS: readonly WorldMeta[] = [
   installed(fairy), installed(hub),
   ...(import.meta.env.MODE === 'probe' ? [{ ...PROBE_INFO, code: async () => (await import('./probe')).probe }] : []),
+  // «Моя галявина» (WORLD-29): open as soon as the first world is played, so it is downloaded first of the next worlds
+  { ...GLADE_INFO, code: async () => (await import('./glade')).glade },
   { ...FOREST_INFO, code: async () => (await import('./forest')).forest },
   { ...SEA_INFO, code: async () => (await import('./sea')).sea },
   { ...SWEET_INFO, code: async () => (await import('./sweet')).sweet },

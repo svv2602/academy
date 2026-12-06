@@ -279,6 +279,8 @@ export interface WorldDef<L = unknown, S extends WorldSky = WorldSky> {
    * a pet all the same (the template of a world asks for one).
    */
   readonly test?: boolean;
+  /** A place of her own, not a world of chains (WORLD-29; src/game/artifacts.ts ArtifactWorld `place`). */
+  readonly place?: boolean;
   /**
    * Before the quality tier is made: it needs the sun. `scope` (TECH-15, src/game/scope.ts), here and below, is the
    * owner of what the world adds to the scene and subscribes to: the world's handlers and timers go through it.

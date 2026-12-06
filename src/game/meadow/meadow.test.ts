@@ -12,8 +12,8 @@ const files = readdirSync(here).filter((f) => f.endsWith('.ts') && !f.endsWith('
 const imports = (f: string) => [...readFileSync(`${here}${f}`, 'utf8').matchAll(/^\s*(?:import|export)\b[^;]*?from\s+'([^']+)'/gm)].map((m) => m[1]);
 
 describe('the shared look of a meadow', () => {
-  it('is there: the sky, the motes, the clouds, the grass and the creatures', () => {
-    expect(files.sort()).toEqual(['creatures.ts', 'meadow.ts']);
+  it('is there: the sky, the motes, the clouds, the grass, the creatures and the wicket of the glade', () => {
+    expect(files.sort()).toEqual(['creatures.ts', 'meadow.ts', 'wicket.ts']);
   });
 
   it.each(files)('%s imports no world: only three, the core and the game (never ../../worlds/)', (f) => {

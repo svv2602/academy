@@ -47,8 +47,9 @@ describe('buildWorlds: the next worlds of a build', () => {
   it('the sources as they are: the hub is installed, so the published build has no next world, the probe build the probe world', () => {
     // the worlds of a mode as vite.config.ts names them (the grey forest, sea, Sweet Land and Sky Islands have folders of their own too)
     const modes = { probe: 'probe', forest: 'grey', sea: 'grey', sweet: 'grey', sky: 'grey' };
-    expect(buildWorlds('production', modes)).toEqual([]);
-    expect(buildWorlds('probe', modes)).toEqual(['probe']);
+    // «Моя галявина» (WORLD-29) is in no mode of this map: every build has it
+    expect(buildWorlds('production', modes)).toEqual(['glade']);
+    expect(buildWorlds('probe', modes)).toEqual(['glade', 'probe']);
   });
 
   it('a map of worlds and modes: each world of it only in its own mode (the grey forest, WORLD-12)', () => {
@@ -57,9 +58,9 @@ describe('buildWorlds: the next worlds of a build', () => {
     expect(buildWorlds('production', modes, more())).toEqual([]);
     expect(buildWorlds('grey', modes, more())).toEqual(['forest']);
     expect(buildWorlds('probe', modes, more())).toEqual(['probe']);
-    // the sources as they are: the grey build has the forest, the sea, the Sweet Land and the Sky Islands, the published one nothing
-    expect(buildWorlds('production', modes)).toEqual([]);
-    expect(buildWorlds('grey', modes)).toEqual(['forest', 'sea', 'sky', 'sweet']);
+    // the sources as they are: the grey build has the forest, the sea, the Sweet Land and the Sky Islands, every build the glade
+    expect(buildWorlds('production', modes)).toEqual(['glade']);
+    expect(buildWorlds('grey', modes)).toEqual(['forest', 'glade', 'sea', 'sky', 'sweet']);
   });
 });
 
