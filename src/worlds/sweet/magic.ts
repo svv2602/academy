@@ -115,14 +115,20 @@ const U = {
 };
 
 /** What a material of the land does besides its colour: sway (instanced), glow where its colour is `glow`, flow (the river). */
-interface Sweeten { sway?: boolean; glow?: string; flow?: boolean; tint?: boolean }
+interface Sweeten { sway?: boolean; glow?: string; flow?: boolean; tint?: boolean; soft?: boolean }
+/**
+ * How much of the land's paleness the life on the ground takes (`soft`, ./life.ts): with no magic the flowers and the
+ * sprinkles fully pale were grey stalks and grey litter (the pictures of 2026-12-06), and the child spends most of her time
+ * in the land before its rubies; half pale they stay pastel and come to full colour with the magic.
+ */
+export const SOFT_PALE = 0.5;
 
 /** `base` cloned with the magic's colour by zone (and what `o` adds): the clone is the magic's, the base stays as it was. */
 function sweetened(base: THREE.MeshStandardMaterial, name: string, o: Sweeten = {}): THREE.MeshStandardMaterial {
   const m = base.clone();
   m.name = `sweet-magic:${name}`;
   const key = new THREE.Color(o.glow ?? '#000000');
-  m.defines = { ...m.defines, ...(o.sway ? { SWEET_SWAY: '' } : {}), ...(o.glow ? { SWEET_GLOW: '' } : {}), ...(o.flow ? { SWEET_FLOW: '' } : {}), ...(o.tint ? { SWEET_TINT: '' } : {}) };
+  m.defines = { ...m.defines, ...(o.sway ? { SWEET_SWAY: '' } : {}), ...(o.glow ? { SWEET_GLOW: '' } : {}), ...(o.flow ? { SWEET_FLOW: '' } : {}), ...(o.tint ? { SWEET_TINT: '' } : {}), ...(o.soft ? { SWEET_SOFT: '' } : {}) };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U, { uTime, uSweetKey: { value: key } });
     sh.vertexShader = `uniform float uTime;\nuniform float uSweetSway;\nvarying vec2 vSweetAt;\n#ifdef SWEET_FLOW\nattribute vec2 flow;\nvarying vec2 vSweetFlow;\n#endif\n`
@@ -149,6 +155,9 @@ function sweetened(base: THREE.MeshStandardMaterial, name: string, o: Sweeten = 
         // pale by where it stands: the zone of a character whose ruby is back has its colour, the rest washed toward white
         float sweetPale = uSweetPale[5];
         for (int i = 0; i < 5; i++) sweetPale = mix(sweetPale, uSweetPale[i], 1.0 - smoothstep(${ZONE_R[0].toFixed(1)}, ${ZONE_R[1].toFixed(1)}, distance(vSweetAt, uSweetZones[i])));
+        #ifdef SWEET_SOFT
+          sweetPale *= sweetPale > 0.0 ? ${SOFT_PALE.toFixed(2)} : 1.0;
+        #endif
         float sweetShine = 1.0 - max(sweetPale, 0.0) / ${PALE.toFixed(3)};
         #ifdef SWEET_TINT
           // the light ground (not the golden ways) takes its zone's colour as the zone's ruby comes back
@@ -177,7 +186,7 @@ function sweetened(base: THREE.MeshStandardMaterial, name: string, o: Sweeten = 
           totalEmissiveRadiance += vColor.rgb * uSweetGlow * ${GLOW.toFixed(2)} * (1.0 - smoothstep(0.12, 0.3, distance(vColor.rgb, uSweetKey)));
         #endif`);
   };
-  m.customProgramCacheKey = () => `sweet-magic:${o.sway ? 's' : ''}${o.glow ? 'g' : ''}${o.flow ? 'f' : ''}${o.tint ? 't' : ''}`;
+  m.customProgramCacheKey = () => `sweet-magic:${o.sway ? 's' : ''}${o.glow ? 'g' : ''}${o.flow ? 'f' : ''}${o.tint ? 't' : ''}${o.soft ? 'o' : ''}`;
   return m;
 }
 
@@ -274,8 +283,8 @@ export function createSweetMagic(g: Pick<Game, 'scene' | 'ws' | 'groundY'>, scop
           : mine('paint', () => sweetened(paint, 'paint'));
     } else if (x.name === 'sweet-ground') next = mine('ground', () => sweetened(base, 'ground', { tint: true }));
     else if (x.name === 'chocolate-river') next = mine('river', () => sweetened(base, 'river', { flow: true }));
-    // the life on the ground (./life.ts): pale with the land by the zones, each its own material
-    else if ((LIFE_MESHES as readonly string[]).includes(x.name)) next = mine(x.name, () => sweetened(base, x.name));
+    // the life on the ground (./life.ts): pale with the land by the zones, half as much (SOFT_PALE), each its own material
+    else if ((LIFE_MESHES as readonly string[]).includes(x.name)) next = mine(x.name, () => sweetened(base, x.name, { soft: true }));
     else if (x.name === 'candies') {
       next = candies = mine('candies', () => { const c = sweetened(base, 'candies'); c.emissive.set(CANDY_GLOW_COLOUR); return c; });
     }
