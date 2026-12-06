@@ -14,6 +14,7 @@ import type { BuiltWorld, MusicParams, WorldDef, WorldGround, WorldLines } from 
 import CLIPS from './clips.json';
 import { PLOT, RADIUS, SPAWN, WICKET, kept } from './layout';
 import { HILLS_FROM, buildLook, groundMesh, heightAt } from './look';
+import { createPlot } from './plot';
 
 export { PLOT, RADIUS, SPAWN, WICKET, kept, onPlot } from './layout';
 import { strings } from './strings';
@@ -46,12 +47,13 @@ const MUSIC: MusicParams = {
   chords: [[130.8, 196, 329.6], [110, 164.8, 261.6]],
 };
 
-/** Flat ground: round obstacles and the edge of the meadow keep a walker in (the building adds its walls here). */
+/** Flat ground: round obstacles and the edge of the meadow keep a walker in; then the walls of what she built (./plot.ts). */
 const colliders: { x: number; z: number; r: number }[] = [];
+let walls: readonly { x: number; z: number; r: number }[] = [];
 export const ground: WorldGround = {
   height: heightAt,
   resolve(p, radius) {
-    for (const c of colliders) {
+    for (const c of [...colliders, ...walls]) {
       const dx = p.x - c.x, dz = p.z - c.z, min = c.r + radius, d = Math.hypot(dx, dz);
       if (d < min && d > 1e-3) { p.x = c.x + (dx / d) * min; p.z = c.z + (dz / d) * min; }
     }
@@ -95,10 +97,14 @@ type GladeLoads = NonNullable<Awaited<ReturnType<typeof loadGlade>>>;
 function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): BuiltWorld {
   const { scene, save, renderer, camera } = g;
   scope.own(() => { colliders.length = 0; });
+  scope.own(() => { walls = []; });
   scope.own(worldClips(glade.id, CLIPS));
   const gear = createGear(g.heroRig, g.heroRig.gear, [], g.sparks, () => false);
   buildWicket(scene, WICKET.x, WICKET.z, 0, ground.block);
   const wicket = new THREE.Vector3(WICKET.x, 0, WICKET.z);
+  // the plot (PLAY-64, PLAY-68): its building, its beds, the button «Будувати»
+  const plot = createPlot(g, scope);
+  walls = plot.circles;
   // the creatures of no task, the first world's (../../game/meadow/creatures.ts): fairies at the drifts, birds on the
   // crowns round her; no pond here, so no fish - after the look, so the trees are there
   const creatures = createCreatures(g, { bird: L.bird }, { ground: heightAt, flowers: L.look.fairySpots, perches: treeTops(scene, SPAWN, 7) });
@@ -111,10 +117,10 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
 
   return {
     frame: {
-      spots: [{ pos: wicket, r: 2.2, label: 'glade_home', on: () => true, run: () => { void travel(cameFrom); } }],
+      spots: [plot.spot, { pos: wicket, r: 2.2, label: 'glade_home', on: () => true, run: () => { void travel(cameFrom); } }],
       tap: (screenDist) => creatures.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
-      update: (dt) => { L.drift(dt); creatures.update(dt); },
+      update: (dt) => { L.drift(dt); creatures.update(dt); plot.update(); },
       goal: () => null,
       animate: (_dt, time) => { g.flies.update(time); },
       focusDist: () => 6.5,
@@ -124,7 +130,7 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
         L.light.uScale.value = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
       },
     },
-    debug: { npcs: [], more: { plot: PLOT, creatures: creatures.herd.all, trees: L.look.trees.length }, talk: () => {}, cheatWorld: () => '' },
+    debug: { npcs: [], more: { plot: PLOT, build: plot.levers, creatures: creatures.herd.all, trees: L.look.trees.length }, talk: () => {}, cheatWorld: () => '' },
     book: { parts: () => [], stats: () => [{ icon: '⭐', label: 'col_stars', value: String(save.stars) }] },
     lines: LINES,
     hud: () => '',

@@ -7,10 +7,10 @@
  */
 import type { WorldStrings } from '../../ui/strings';
 
-const uk = { subtitle: 'Моя галявина', glade_title: 'Моя галявина', glade_home: 'Додому' };
+const uk = { subtitle: 'Моя галявина', glade_title: 'Моя галявина', glade_home: 'Додому', glade_build: 'Будувати' };
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
-const ru: Record<keyof typeof uk, string> = { subtitle: 'Моя поляна', glade_title: 'Моя поляна', glade_home: 'Домой' };
+const ru: Record<keyof typeof uk, string> = { subtitle: 'Моя поляна', glade_title: 'Моя поляна', glade_home: 'Домой', glade_build: 'Строить' };
 
 export const strings = { id: 'glade', table: { uk, ru }, spoken: {} } satisfies WorldStrings;
 
