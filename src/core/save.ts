@@ -184,6 +184,16 @@ export interface Save {
   supplies?: Record<string, number>;
   /** The finds she may spend, by kind (src/game/stash.ts, PLAY-26): apart from the book's `ws.found`. Progress: carried by the code. */
   stash?: Record<string, number>;
+  /**
+   * The gifts of tasks for «Моя галявина» (PLAY-65, src/game/gifts.ts): `parts` - how many of each beautiful piece of the
+   * building she was ever given (it only grows: what she may still put is that less what stands on the plot, counted by
+   * the place); `seeds` - the seeds of the garden beds in her hands (planting takes one); `giftsDue` - the cards of a
+   * gift still to come. Absent until the first; a count that is not whole and above 0 is dropped, an unknown kind kept.
+   * Progress: carried by the code.
+   */
+  parts?: Record<string, number>;
+  seeds?: Record<string, number>;
+  giftsDue?: number;
   /** The finds bought in the shop today (src/game/findshop.ts, PLAY-40): the day (dayKey), how many, whether the cat told of the tab; absent until the first, mended where read. */
   findBuy?: { day: string; n: number; said?: true };
   /**
@@ -722,6 +732,10 @@ function fromStored(s: Stored, d: Save): Save | null {
   // The stock and the effects: only whole counts above zero and seconds above zero are kept (an unknown id too).
   if (s.supplies !== undefined) out.supplies = countsOf(s.supplies, (n) => Number.isInteger(n) && n > 0);
   if (s.stash !== undefined) out.stash = countsOf(s.stash, (n) => Number.isInteger(n) && n > 0);
+  // the gifts of tasks (PLAY-65): whole counts above zero; the cards due a whole number above zero, else none
+  if (s.parts !== undefined) out.parts = countsOf(s.parts, (n) => Number.isInteger(n) && n > 0);
+  if (s.seeds !== undefined) out.seeds = countsOf(s.seeds, (n) => Number.isInteger(n) && n > 0);
+  if (s.giftsDue !== undefined && !(Number.isInteger(s.giftsDue) && (s.giftsDue as number) > 0)) delete out.giftsDue;
   if (s.brewed !== undefined) out.brewed = idsOf(s.brewed);
   // a bed kept only with a day it was sown and a whole count picked (0-5); anything else dropped
   if (s.garden !== undefined) {

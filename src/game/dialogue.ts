@@ -11,6 +11,7 @@ import { stopPoint } from './stops';
 import { tf } from '../ui/strings';
 import type { Game } from './context';
 import { TOP_20, levelFor, recordDare, recordTask, type SkillId } from './skills';
+import { giftsOf } from './gift-card';
 import { dareLevel, mayDare } from './dare';
 import { askHarder } from '../ui/dare';
 import { playScene, type Stage } from './stage';
@@ -134,6 +135,7 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
     cam.focus = above(n.pos, 1.1);
     if (!res.solved) return false;                  // closed by the child: nothing is recorded, as for any task
     recordDare(save, skill, level, res.wrong, res.helped === true, answerOf(res));
+    giftsOf(g)?.owe();                              // a harder task solved earns a card of a gift (PLAY-65, ./gift-card.ts)
     return true;
   }
 

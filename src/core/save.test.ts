@@ -267,6 +267,27 @@ describe('loadSave', () => {
     expect(loadSave().stash).toEqual({ acorn: 3 });
   });
 
+  it('the gifts of tasks (PLAY-65) are optional fields: absent in an old save; read, stored and read again; a broken count dropped, an unknown kind kept', () => {
+    const before = defaultSave();
+    storage.setItem(KEY, JSON.stringify(before));
+    const old = loadSave();
+    for (const k of ['parts', 'seeds', 'giftsDue']) expect(old).not.toHaveProperty(k);
+    storage.setItem(KEY, JSON.stringify({ ...before, parts: { wall_lilac: 2, fence_rose: 0, path_sky: 'x', later_kind: 1 }, seeds: { carrot: 1, pumpkin: -2, sunflower: 1.5 }, giftsDue: 2, someLater: { a: 1 } }));
+    const loaded = loadSave();
+    expect(loaded.parts).toEqual({ wall_lilac: 2, later_kind: 1 });
+    expect(loaded.seeds).toEqual({ carrot: 1 });
+    expect(loaded.giftsDue).toBe(2);
+    storeSave(loaded);
+    const again = loadSave() as Save & { someLater?: unknown };
+    expect([again.parts, again.seeds, again.giftsDue, again.someLater]).toEqual([{ wall_lilac: 2, later_kind: 1 }, { carrot: 1 }, 2, { a: 1 }]);
+    for (const bad of [0, -1, 1.5, 'x', null]) {
+      storage.setItem(KEY, JSON.stringify({ ...before, giftsDue: bad, parts: 'broken', seeds: [1, 2] }));
+      const b = loadSave();
+      expect(b, String(bad)).not.toHaveProperty('giftsDue');
+      expect([b.parts, b.seeds]).toEqual([{}, {}]);
+    }
+  });
+
   it('the recipes brewed (the page «Рецепти» of the book) are an optional field: absent in an old save, a damaged list mended', () => {
     const before = defaultSave();
     storage.setItem(KEY, JSON.stringify(before));

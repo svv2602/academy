@@ -1,0 +1,88 @@
+/**
+ * The card of a gift of a task (PLAY-65, ./gifts.ts): a task that earned one (a funny word problem solved - the hook
+ * `ended` of src/game/context.ts; a harder task solved - src/game/dialogue.ts) owes a card (`owe`); at the next calm
+ * screen of hers the cat's card of a choice (src/ui/choice-card.ts) offers three gifts - a piece of the world she is in, or
+ * a seed - and she takes one; ✕ declines this one gift, with nothing given and nothing taken. While the glade is shut
+ * (src/game/glade-flag.ts) or not yet open to her, no card is owed and none comes.
+ *
+ * A card that comes by itself (the lesson of 2026-12-03): only on a calm screen (src/game/say-later.ts calmScreen) with
+ * the place of the cards free, no action button and the cat not talking; taken away with nothing picked once the screen
+ * is no longer hers (a book, a shop, a task, the action button come or gone) and offered again - the same three, while
+ * she is still in the world they were drawn for - at the next calm moment.
+ *
+ * `giftsState` is the walkthrough's lever (window.__game.gifts, ?debug only, src/game/debug.ts): under ?debug the cards are
+ * held until the walkthrough lets them go, as the problem of the day; `wait` - the seconds of a calm screen before one.
+ */
+import type { Plant } from './build/plants';
+import { ICON } from './build/mode';
+import { speaking } from '../core/voice';
+import { actionShown, actionsNow, cardsBusy, cardsHeld, chooseOne, withdrawCard } from '../ui/choice-card';
+import { t, type Key } from '../ui/strings';
+import type { Game } from './context';
+import { gladeOpen } from './glade-flag';
+import { calmScreen } from './say-later';
+import { give, giftId, giftsOpen, isSeed, offerOf, owe, paid, type Gift } from './gifts';
+
+/** The seconds of game time the screen stays calm before the card comes. */
+export const GIFT_WAIT_S = 1.5;
+/** The card: its box, who offers, its ✕ (src/ui/choice-card.ts). */
+export const GIFT_CARD = { id: 'giftCard', who: '🐱', cls: 'gift-card', closeId: 'giftNo' } as const;
+
+/** The walkthrough's lever; the game never pulls it. */
+export const giftsState: { held: boolean; wait: number | null } = { held: false, wait: null };
+
+const SEED_ICON: Record<Plant, string> = { carrot: '🥕', pumpkin: '🎃', sunflower: '🌻', strawberry: '🍓' };
+/** The sign of a gift on its button: the plant of a seed; the piece's shape as the bar of the building shows it. */
+export const giftIcon = (x: Gift): string =>
+  isSeed(x) ? SEED_ICON[x.seed] : ICON[x.part] ?? ICON[x.part.slice(0, x.part.lastIndexOf('_'))] ?? '🎁';
+/** The words of a gift on its button: `part_<kind>`, `seed_<plant>` (src/ui/strings.ts; not spoken). */
+export const giftKey = (x: Gift): Key => (isSeed(x) ? `seed_${x.seed}` : `part_${x.part}`) as Key;
+
+export interface GiftsState { due: number; open: boolean; held: boolean; offer: string[]; taken: string[]; declined: number; withdrawn: number }
+export interface Gifts {
+  update(dt: number, canMove: boolean): void;
+  /** A task earned a card (one more owed, while the glade is open to her); false - none owed. */
+  owe(): boolean;
+  /** What the walkthrough reads (?debug). */
+  state(): GiftsState;
+}
+
+const installed = new WeakMap<Game, Gifts>();
+/** The cards of gifts, once installed (src/main.ts); the loop updates them (src/game/loop.ts). */
+export const giftsOf = (g: Game): Gifts | undefined => installed.get(g);
+
+export function installGifts(g: Game): Gifts {
+  let calm = 0, open = false, actionsAt = '', withdrawn = 0, declined = 0;
+  let drawn: { world: string; three: Gift[] } | null = null;
+  const taken: string[] = [];
+
+  const show = () => {
+    if (drawn?.world !== g.worldId) drawn = { world: g.worldId, three: offerOf(g.save, g.worldId, Math.random) };
+    const three = drawn.three;
+    open = true; actionsAt = actionsNow();
+    void chooseOne(GIFT_CARD, three.map((x, i) => ({ id: `gift_${i}`, icon: giftIcon(x), text: t(giftKey(x)), data: { gift: giftId(x) } }))).then((i) => {
+      open = false; calm = 0;
+      if (i === -2) { withdrawn++; return; }          // taken away: the same three at the next calm moment
+      drawn = null;
+      if (i >= 0) { give(g.save, three[i]); taken.push(giftId(three[i])); } else declined++;
+      paid(g.save);
+      g.persist();
+    });
+  };
+
+  const api: Gifts = {
+    update(dt, canMove) {
+      if (open) {
+        if (!calmScreen(g, canMove) || actionsNow() !== actionsAt || cardsHeld(GIFT_CARD.id)) withdrawCard(GIFT_CARD.id);
+        return;
+      }
+      const due = !giftsState.held && (g.save.giftsDue ?? 0) > 0 && giftsOpen(g.save, gladeOpen()) && g.started();
+      if (!due || !calmScreen(g, canMove) || cardsBusy() || cardsHeld() || actionShown() || speaking()) { calm = 0; return; }
+      if ((calm += dt) >= (giftsState.wait ?? GIFT_WAIT_S)) show();
+    },
+    owe: () => { const ok = owe(g.save, gladeOpen()); if (ok) g.persist(); return ok; },
+    state: () => ({ due: g.save.giftsDue ?? 0, open, held: giftsState.held, offer: drawn?.three.map(giftId) ?? [], taken: [...taken], declined, withdrawn }),
+  };
+  installed.set(g, api);
+  return api;
+}

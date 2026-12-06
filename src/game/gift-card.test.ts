@@ -1,0 +1,150 @@
+// @vitest-environment happy-dom
+/**
+ * The card of a gift of a task (PLAY-65, ./gift-card.ts): owed only while the glade is open to her; it comes on a calm
+ * screen, three gifts of the world she is in; a gift taken is hers, ✕ declines it with nothing taken; a card taken away
+ * comes again with the same three; nothing at all under the walkthrough's hold. Every gift has its sign and its words.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('../core/voice', async (orig) => ({ ...(await orig<typeof import('../core/voice')>()), speaking: () => false }));
+import { defaultSave, defaultWorld, type Save } from '../core/save';
+import { holdCards, withdrawCard } from '../ui/choice-card';
+import { lang, setLang, t } from '../ui/strings';
+import { PLANTS } from './build/plants';
+import type { Game } from './context';
+import { setGladeOpen } from './glade-flag';
+import { GIFTS, OFFER, giftId, isSeed, type Gift } from './gifts';
+import { GIFT_CARD, GIFT_WAIT_S, giftIcon, giftKey, giftsState, installGifts } from './gift-card';
+
+const ALL: Gift[] = [...Object.values(GIFTS).flat().map((part) => ({ part })), ...PLANTS.map((seed) => ({ seed }))];
+
+describe('each gift has its sign and its words', () => {
+  it('a sign of its own shape or plant, never the stand-in; words in both languages', () => {
+    const was = lang;
+    for (const x of ALL) {
+      expect(giftIcon(x), giftId(x)).not.toBe('🎁');
+      for (const l of ['uk', 'ru'] as const) { setLang(l); expect(t(giftKey(x)), `${l} ${giftId(x)}`).toMatch(/^\S.+\S$/); }
+    }
+    setLang('uk');
+    expect(new Set(ALL.map((x) => t(giftKey(x)))).size, 'two gifts with the same words').toBe(ALL.length);
+    setLang(was);
+  });
+});
+
+describe('the card (installGifts)', () => {
+  beforeEach(() => { document.body.innerHTML = ''; giftsState.held = false; giftsState.wait = null; holdCards('other', false); setGladeOpen(true); });
+  afterEach(() => { document.body.innerHTML = ''; setGladeOpen(false); });
+
+  function game(world = 'forest', played = true) {
+    const save: Save = defaultSave();
+    if (played) save.worlds.fairy = { ...defaultWorld(), final: true };
+    const g = { worldId: world, save, busy: false, paused: false, started: () => true, persist: vi.fn() };
+    const gifts = installGifts(g as unknown as Game);
+    const tick = (s = 1, canMove = true) => { for (let i = 0; i < s; i++) gifts.update(1, canMove); };
+    const card = () => document.getElementById(GIFT_CARD.id);
+    const buttons = () => [...document.querySelectorAll<HTMLElement>(`#${GIFT_CARD.id} button[data-gift]`)];
+    const settle = () => new Promise<void>((r) => { setTimeout(r, 0); });
+    return { g, save, gifts, tick, card, buttons, settle };
+  }
+
+  it('none owed - no card; owed - after a calm while the card of three gifts of the world she is in', () => {
+    const h = game();
+    h.tick(10);
+    expect(h.card()).toBeNull();
+    expect(h.gifts.owe()).toBe(true);
+    expect(h.save.giftsDue).toBe(1);
+    h.tick(Math.ceil(GIFT_WAIT_S) - 1);
+    expect(h.card()).toBeNull();
+    h.tick();
+    expect(h.buttons().length).toBe(OFFER);
+    for (const b of h.buttons()) if (!b.dataset.gift!.startsWith('seed_')) expect(GIFTS.forest).toContain(b.dataset.gift);
+  });
+
+  it('a gift taken is hers and the card is paid; the next owed comes later', async () => {
+    const h = game();
+    h.gifts.owe(); h.gifts.owe();
+    h.tick(2);
+    const b = h.buttons()[0], id = b.dataset.gift!;
+    b.click(); await h.settle();
+    expect(h.card()?.closest('#trade:not(.hidden)') ?? null).toBeNull();
+    expect(h.save.giftsDue).toBe(1);
+    if (id.startsWith('seed_')) expect(h.save.seeds).toEqual({ [id.slice(5)]: 1 });
+    else expect(h.save.parts).toEqual({ [id]: 1 });
+    expect(h.gifts.state().taken).toEqual([id]);
+    expect(h.g.persist).toHaveBeenCalled();
+    h.tick(2);
+    expect(h.buttons().length).toBe(OFFER);
+  });
+
+  it('✕ declines this gift: nothing given, nothing taken, the card paid', async () => {
+    const h = game('sky');
+    h.save.parts = { wall_gold: 2 };
+    h.gifts.owe();
+    h.tick(2);
+    document.getElementById(GIFT_CARD.closeId)!.click(); await h.settle();
+    expect(h.save.parts).toEqual({ wall_gold: 2 });
+    expect(h.save).not.toHaveProperty('seeds');
+    expect(h.save).not.toHaveProperty('giftsDue');
+    expect(h.gifts.state().declined).toBe(1);
+    h.tick(10);
+    expect(h.buttons().length).toBe(0);
+  });
+
+  it('taken away with nothing picked: the same three at the next calm moment; in another world - three of that one', async () => {
+    const h = game('sea');
+    h.gifts.owe();
+    h.tick(2);
+    const first = h.buttons().map((b) => b.dataset.gift);
+    withdrawCard(GIFT_CARD.id); await h.settle();
+    expect(h.gifts.state().withdrawn).toBe(1);
+    expect(h.save.giftsDue).toBe(1);
+    h.tick(2);
+    expect(h.buttons().map((b) => b.dataset.gift)).toEqual(first);
+    withdrawCard(GIFT_CARD.id); await h.settle();
+    h.g.worldId = 'hub';                                         // she went to the hub before the card came again
+    h.tick(2);
+    expect(h.buttons().every((b) => b.dataset.gift!.startsWith('seed_'))).toBe(true);
+  });
+
+  it('the screen not hers (she cannot move) - no card; one up goes when it stops being hers', async () => {
+    const h = game();
+    h.gifts.owe();
+    h.tick(10, false);
+    expect(h.card()).toBeNull();
+    h.tick(2);
+    expect(h.card()).not.toBeNull();
+    h.tick(1, false); await h.settle();
+    expect(h.buttons().length).toBe(0);
+    expect(h.gifts.state().withdrawn).toBe(1);
+  });
+
+  it('owed only while the glade is open to her: shut in this game, or the first world not played - none, and no field', () => {
+    setGladeOpen(false);
+    const shut = game();
+    expect(shut.gifts.owe()).toBe(false);
+    setGladeOpen(true);
+    const early = game('fairy', false);
+    expect(early.gifts.owe()).toBe(false);
+    for (const h of [shut, early]) { h.tick(10); expect(h.card()).toBeNull(); expect(h.save).not.toHaveProperty('giftsDue'); }
+  });
+
+  it('under the walkthrough\'s hold no card comes, owed or not', () => {
+    giftsState.held = true;
+    const h = game();
+    h.gifts.owe();
+    h.tick(10);
+    expect(h.card()).toBeNull();
+    giftsState.held = false;
+    h.tick(2);
+    expect(h.card()).not.toBeNull();
+  });
+
+  it('the seeds of the hub: three plants', () => {
+    const h = game('hub');
+    h.gifts.owe();
+    h.tick(2);
+    const ids = h.buttons().map((b) => b.dataset.gift!);
+    expect(ids.length).toBe(OFFER);
+    expect(ids.every((id) => id.startsWith('seed_'))).toBe(true);
+    expect(ALL.filter(isSeed).map(giftId)).toEqual(expect.arrayContaining(ids));
+  });
+});

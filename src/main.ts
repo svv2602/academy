@@ -21,6 +21,7 @@ import { stageOf } from './game/skills';
 import { startLoop } from './game/loop';
 import { installExploreLead } from './game/explore-lead';
 import { installRiddleDay } from './game/riddle-day';
+import { installGifts } from './game/gift-card';
 import { createSpeech } from './game/speech';
 import { enterWorld, initStartScreen } from './game/start';
 import { installSupplies } from './game/supplyfx';
@@ -232,6 +233,9 @@ async function boot() {
 
   // ---------- the funny word problem of the day (src/game/riddle-day.ts, PLAY-63): the cat's card in the hub and the first world ----------
   installRiddleDay(g);
+
+  // ---------- the cards of the gifts of tasks for «Моя галявина» (src/game/gift-card.ts, PLAY-65) ----------
+  installGifts(g);
 
   // ---------- loop ----------
   // The parts of the loop every world shares are made inside shared(); the first frame is played outside it.

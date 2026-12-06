@@ -16,6 +16,7 @@ import { uTime } from '../core/materials';
 import { cheatTask, runTask, showTask, type TaskResult } from './taskviews/panel';
 import { riddleExample } from './tasks/riddle';
 import { riddleDayOf, riddleDayState } from './riddle-day';
+import { giftsOf, giftsState } from './gift-card';
 import { TALES } from '../s3/riddle-tales';
 import { dealState } from './deal';
 import { PET_GEAR, wearPetGear, type PetGearId, type PetWearer } from './petgear';
@@ -60,6 +61,8 @@ export const MYSTERY_ALL = 'amw-mystery-all';
 export const TRADE_HOLD = 'amw-trade-hold';
 /** The problem of the day let go (PLAY-63): under ?debug it is held unless this is set (src/game/riddle-day.ts riddleDayState). */
 export const RIDDLE_DAY_LET = 'amw-riddle-day-let';
+/** The cards of the gifts of tasks let go (sessionStorage): they stay so through a reload of the page. */
+export const GIFTS_LET = 'amw-gifts-let';
 /** The special days of the finds let go (PLAY-41): under ?debug they are held unless this is set (src/game/daily-find.ts specialHold). */
 export const SPECIAL_LET = 'amw-special-let';
 
@@ -101,6 +104,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
   try { specialHold.held = sessionStorage.getItem(SPECIAL_LET) !== '1'; } catch { /* ignore */ }
   riddleDayState.held = true;
   try { riddleDayState.held = sessionStorage.getItem(RIDDLE_DAY_LET) !== '1'; } catch { /* ignore */ }
+  giftsState.held = true;
+  try { giftsState.held = sessionStorage.getItem(GIFTS_LET) !== '1'; } catch { /* ignore */ }
   const { hero, cat, cam, save, flies, scene, camera, renderer } = g;
   let world = extras;
   // The description of the world played at the moment of the question (ARCH-16): null for a world that hands in no items.
@@ -198,6 +203,20 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       /** The seconds of a calm screen before the card (null: the game's own). */
       wait(s: number | null) { riddleDayState.wait = s; },
       state: () => riddleDayOf(g)?.state() ?? null,
+    },
+    /**
+     * The cards of the gifts of tasks for «Моя галявина» (PLAY-65, src/game/gift-card.ts): held under ?debug until
+     * `release()`, or a card earned by a problem would come into the blocks of other pieces; `owe()` - a card earned, as
+     * a task does (false while the glade is not open to her); `wait(s)` - the seconds of a calm screen before it (null:
+     * the game's own); `state()` - owed, open, held, the three drawn, what was taken, declined, withdrawn.
+     */
+    gifts: {
+      get held() { return giftsState.held; },
+      hold() { giftsState.held = true; try { sessionStorage.removeItem(GIFTS_LET); } catch { /* ignore */ } },
+      release() { giftsState.held = false; try { sessionStorage.setItem(GIFTS_LET, '1'); } catch { /* ignore */ } },
+      owe: () => giftsOf(g)?.owe() ?? false,
+      wait(s: number | null) { giftsState.wait = s; },
+      state: () => giftsOf(g)?.state() ?? null,
     },
     deal: {
       get held() { return dealState.held; },

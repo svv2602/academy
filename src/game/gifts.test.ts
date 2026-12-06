@@ -1,0 +1,150 @@
+/**
+ * The gifts of tasks (PLAY-65, ./gifts.ts): who gives which piece, the three of a card, the seed of an empty bed, the
+ * stock that only grows and the seeds in her hands, the cards owed.
+ */
+import { describe, expect, it } from 'vitest';
+import { defaultSave, defaultWorld, type Save } from '../core/save';
+import { mulberry32 } from '../core/util';
+import { PLAIN_KINDS, PLOT_KINDS, shapeOf } from './build/pieces';
+import { PLANTS } from './build/plants';
+import { emptyGrid, put, writeBuild } from './build/grid';
+import { GIFTS, GIFTS_DUE_MAX, OFFER, emptyBeds, give, giftId, giftsOpen, giveSeed, isSeed, offerOf, owe, paid, partsOf, seedsOf, takeSeed } from './gifts';
+import { FOREST_INFO } from '../worlds/forest/meta';
+import { SEA_INFO } from '../worlds/sea/meta';
+import { SWEET_INFO } from '../worlds/sweet/meta';
+import { SKY_INFO } from '../worlds/sky/meta';
+
+const SEEDS = Array.from({ length: 60 }, (_, i) => i + 1);
+/** A save with the place holding `beds` bed cells, the first `planted` of them planted. */
+function withBeds(beds: number, planted = 0, s: Save = defaultSave()): Save {
+  const g = emptyGrid(8, 8, 3);
+  for (let i = 0; i < beds; i++) put(g, i, 0, 'bed');
+  put(g, 0, 5, 'wall');
+  s.worlds.glade = { ...defaultWorld(), build: writeBuild(g), beds: Object.fromEntries(Array.from({ length: planted }, (_, i) => [`${i},0`, { plant: 'carrot', steps: 0, day: '2026-12-06' }])) } as Save['worlds'][string];
+  return s;
+}
+
+describe('who gives which piece', () => {
+  const kinds = Object.values(GIFTS).flat();
+  it('each kind is drawn by the building, is no plain one, and is given by one world only', () => {
+    for (const k of kinds) {
+      expect(shapeOf(k), k).not.toBeNull();
+      expect([...PLAIN_KINDS, ...PLOT_KINDS], k).not.toContain(k);
+    }
+    expect(new Set(kinds).size).toBe(kinds.length);
+  });
+  it('the worlds giving pieces are worlds of the registry, four pieces each; the hub and the place give none', () => {
+    // the first world by its id: a value import of the registry would bring every world along
+    const ids = ['fairy', ...[FOREST_INFO, SEA_INFO, SWEET_INFO, SKY_INFO].map((w) => w.id)];
+    for (const [w, ks] of Object.entries(GIFTS)) { expect(ids, w).toContain(w); expect(ks.length, w).toBe(4); }
+    expect(Object.keys(GIFTS).sort()).toEqual(['fairy', 'forest', 'sea', 'sky', 'sweet']);
+    expect(GIFTS.hub).toBeUndefined();
+    expect(GIFTS.glade).toBeUndefined();
+  });
+});
+
+describe('the three of a card', () => {
+  it('three different gifts; the pieces of a world only in that world', () => {
+    for (const world of Object.keys(GIFTS)) for (const seed of SEEDS) {
+      const three = offerOf(defaultSave(), world, mulberry32(seed));
+      expect(three.length).toBe(OFFER);
+      expect(new Set(three.map(giftId)).size, `${world} #${seed}`).toBe(OFFER);
+      for (const x of three) if (!isSeed(x)) expect(GIFTS[world], `${world} #${seed}`).toContain(x.part);
+    }
+  });
+  it('the hub, the place and a world with no pieces give three seeds of different plants', () => {
+    for (const world of ['hub', 'glade', 'probe']) for (const seed of SEEDS.slice(0, 10)) {
+      const three = offerOf(defaultSave(), world, mulberry32(seed));
+      expect(three.every(isSeed), world).toBe(true);
+      expect(new Set(three.map(giftId)).size).toBe(OFFER);
+      for (const x of three) expect(PLANTS).toContain((x as { seed: string }).seed);
+    }
+  });
+  it('an empty bed and no seed in her hands: a seed among the three, every time', () => {
+    const s = withBeds(2, 1);
+    expect(emptyBeds(s)).toBe(1);
+    for (const seed of SEEDS) expect(offerOf(s, 'forest', mulberry32(seed)).some(isSeed), `#${seed}`).toBe(true);
+  });
+  it('else a seed one time in three or so, and only in the last place', () => {
+    const s = withBeds(2, 2);
+    giveSeed(s, 'pumpkin');
+    const offers = SEEDS.map((seed) => offerOf(s, 'sea', mulberry32(seed)));
+    const some = offers.filter((o) => o.some(isSeed)).length;
+    expect(some).toBeGreaterThan(SEEDS.length / 6);
+    expect(some).toBeLessThan(SEEDS.length / 2);
+    for (const o of offers) expect(o.slice(0, OFFER - 1).some(isSeed)).toBe(false);
+  });
+  it('the pieces she was given fewest of come first; the seeds she holds fewest of', () => {
+    const s = defaultSave();
+    s.parts = { wall_lilac: 3, wall_window_lilac: 1 };
+    for (const seed of SEEDS) {
+      const parts = offerOf(s, 'fairy', mulberry32(seed)).filter((x) => !isSeed(x)).map(giftId);
+      expect(parts).not.toContain('wall_lilac');
+      if (parts.length === OFFER) expect(parts.sort()).toEqual(['fence_rose', 'path_lilac', 'wall_window_lilac']);
+    }
+    s.seeds = { carrot: 2, pumpkin: 1, sunflower: 1 };
+    for (const seed of SEEDS.slice(0, 10)) expect(offerOf(s, 'hub', mulberry32(seed)).map(giftId)).not.toContain('seed_carrot');
+  });
+  it('the same save, world and draws give the same three', () => {
+    expect(offerOf(withBeds(1), 'sky', mulberry32(7))).toEqual(offerOf(withBeds(1), 'sky', mulberry32(7)));
+  });
+});
+
+describe('the stock: what is given only grows; the seeds in her hands', () => {
+  it('a piece given is one more of its kind, never fewer; a seed given is one more in her hands', () => {
+    const s = defaultSave();
+    expect(partsOf(s)).toEqual({});
+    give(s, { part: 'fence_rose' }); give(s, { part: 'fence_rose' }); give(s, { part: 'wall_gold' });
+    give(s, { seed: 'sunflower' });
+    expect(s.parts).toEqual({ fence_rose: 2, wall_gold: 1 });
+    expect(seedsOf(s)).toEqual({ sunflower: 1 });
+  });
+  it('planting takes one seed: none - false and nothing changes; the last one leaves no zero behind', () => {
+    const s = defaultSave();
+    expect(takeSeed(s, 'carrot')).toBe(false);
+    expect(s).not.toHaveProperty('seeds');
+    giveSeed(s, 'carrot'); giveSeed(s, 'carrot');
+    expect(takeSeed(s, 'carrot')).toBe(true);
+    expect(s.seeds).toEqual({ carrot: 1 });
+    expect(takeSeed(s, 'carrot')).toBe(true);
+    expect(s.seeds).toEqual({});
+    expect(takeSeed(s, 'carrot')).toBe(false);
+  });
+});
+
+describe('the empty beds of the place, read only', () => {
+  it('a bed cell with nothing planted on it; none without a plot', () => {
+    expect(emptyBeds(defaultSave())).toBe(0);
+    expect(emptyBeds(withBeds(3))).toBe(3);
+    expect(emptyBeds(withBeds(3, 2))).toBe(1);
+    expect(emptyBeds(withBeds(3, 3))).toBe(0);
+  });
+  it('a damaged plot counts no bed and is left as it was (keeping it aside is the place\'s)', () => {
+    const s = withBeds(2);
+    (s.worlds.glade as unknown as Record<string, unknown>).build = { v: 1, w: 8, cells: 'broken' };
+    const before = JSON.stringify(s.worlds.glade);
+    expect(emptyBeds(s)).toBe(0);
+    expect(JSON.stringify(s.worlds.glade)).toBe(before);
+  });
+});
+
+describe('the cards owed', () => {
+  const played = () => { const s = defaultSave(); s.worlds.fairy = { ...defaultWorld(), final: true }; return s; };
+  it('owed only while the glade is open to her: in this game and the first world played', () => {
+    expect(giftsOpen(played(), false)).toBe(false);
+    expect(giftsOpen(defaultSave(), true)).toBe(false);
+    expect(giftsOpen(played(), true)).toBe(true);
+    const shut = defaultSave();
+    expect(owe(shut, true)).toBe(false);
+    expect(shut).not.toHaveProperty('giftsDue');
+  });
+  it('at most GIFTS_DUE_MAX owed; each card answered pays one; none left - no field', () => {
+    const s = played();
+    for (let i = 0; i < GIFTS_DUE_MAX + 2; i++) owe(s, true);
+    expect(s.giftsDue).toBe(GIFTS_DUE_MAX);
+    for (let i = 0; i < GIFTS_DUE_MAX; i++) paid(s);
+    expect(s).not.toHaveProperty('giftsDue');
+    paid(s);
+    expect(s).not.toHaveProperty('giftsDue');
+  });
+});
