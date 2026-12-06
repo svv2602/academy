@@ -8047,13 +8047,22 @@ try {
             // cells wrap and hyphenate them
             const longer = (k) => g(([root, k]) => {
               const sheet = document.querySelector(root), was = window.__parentsWords = [];
-              for (const e of sheet.querySelectorAll('#pTitle, button, .prow > span, label > span, #pVersion, .pcfoot .pnote')) {
+              for (const e of sheet.querySelectorAll('#pTitle, button, .prow > span, label > span, #pVersion, .pcfoot .pnote, .prep-tale')) {
                 const it = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
                 while (it.nextNode()) { const n = it.currentNode, w = n.nodeValue.trim(); if (!/\p{L}/u.test(w)) continue; was.push([n, n.nodeValue]); n.nodeValue = `${w} `.repeat(3).slice(0, Math.round(w.length * k)); }
               }
               return was.length;
             }, [ROOT, k]);
             const asWritten = () => g(() => { for (const [n, v] of window.__parentsWords ?? []) n.nodeValue = v; window.__parentsWords = null; });
+            // the five stories of the funny word problems whose first words are the longest in either language (the rule
+            // of src/s3/riddle-log.ts riddleTitle: up to four words, none a number to draw) - whichever the customer kept
+            const longestTales = async () => {
+              const m = await import(new URL('../src/s3/riddle-tales.ts', import.meta.url).href).catch(() => null);
+              if (!m?.TALES?.length) { errors.push(`report: ${mode}: the stories of src/s3/riddle-tales.ts cannot be read`); return []; }
+              const title = (text) => { const w = []; for (const x of text.split(/\s+/)) { if (w.length === 4 || x.includes('{')) break; w.push(x); } return w.join(' '); };
+              const len = (t) => Math.max(title(t.uk).length, title(t.ru).length);
+              return [...m.TALES].sort((a, b) => len(b) - len(a)).slice(0, 5).map((t) => t.id);
+            };
             // the section drawn anew in a language: the language's own button of the start screen, then the gate again
             const openIn = async (lang) => {
               await g((l) => document.querySelector(`#langs button[data-lang="${l}"]`).click(), lang);
@@ -8091,12 +8100,40 @@ try {
                 await calm();
                 await shot(`31-parents-longest-${lang}`);
                 const longest = await view('the first view, the longest list', lang);
+                // the stories of the funny word problems under «Задачі» (LEARN-41, src/s3/riddle-log.ts): the five whose first
+                // words are the longest, put in memory for the report and taken away after it; the longest of them with the
+                // longest mark («з першої спроби» / «с первой попытки»), the others solved at the tenth try, one closed
+                const tales = await longestTales();
+                const talesWas = await g((ids) => {
+                  const was = __game.save.riddleLog ?? null;
+                  __game.save.riddleLog = ids.map((id, i) => ({ id, d: '2026-12-06', w: i === 0 ? 0 : 9, ...(i === 3 ? { x: 1 } : {}) }));
+                  return was;
+                }, tales);
                 await page.locator('.prepbtn:visible').first().click(); await calm();
+                {
+                  const shown = await g(() => [...document.querySelectorAll('#pRepList .prep-tales .prep-tale')].map((e) => `${e.dataset.tale}:${e.dataset.mark}`));
+                  const want = [...tales].reverse().map((id, j) => `${id}:${['10', 'closed', '10', '10', 'first'][j]}`);
+                  if (JSON.stringify(shown) !== JSON.stringify(want)) errors.push(`report: ${mode} ${lang}: the stories under «Задачі» are ${JSON.stringify(shown)}, not ${JSON.stringify(want)}`);
+                }
                 await g(() => { const l = document.getElementById('pRepList'), rows = [...l.children]; while (l.children.length < 16) l.appendChild(rows[l.children.length % rows.length].cloneNode(true)); l.dispatchEvent(new Event('scroll')); });
                 await calm();
                 await shot(`31-report-longest-${lang}`);
                 const report = await view('the report, sixteen skills', lang);
+                // the stories scrolled into sight: the measures read the part of a list that scrolls that is shown
+                const inSight = await g(() => {
+                  const l = document.getElementById('pRepList'), c = l?.querySelector('.prep-tales');
+                  if (!c) return false;
+                  l.scrollTop += c.getBoundingClientRect().top - l.getBoundingClientRect().top - 4;
+                  l.dispatchEvent(new Event('scroll'));
+                  const r = c.getBoundingClientRect(), a = l.getBoundingClientRect();
+                  return r.top >= a.top - 1 && r.bottom <= a.bottom + 1;
+                });
+                if (!inSight) errors.push(`report: ${mode} ${lang}: the cell of the stories cannot be scrolled whole into sight`);
+                await calm();
+                await shot(`31-report-tales-${lang}`);
+                const talesView = await view('the report, the stories in sight', lang);
                 await page.click('#pRepBack'); await calm();
+                await g((was) => { if (was) __game.save.riddleLog = was; else delete __game.save.riddleLog; }, talesWas);
                 await page.locator('.psubjbtn:visible').first().click(); await calm();
                 // a setting of the subjects to come (the lead's word of 2026-12-06: «Рахунок у межах: 10 / 20» stands in this
                 // view): a row under the skills of Season 2, in the language's words
@@ -8112,7 +8149,7 @@ try {
                 if (lang !== was) await shot(`31-subjects-${lang}`);
                 const subjects = await view('the subjects', lang);
                 await page.click('#pSubjBack'); await calm();
-                said.push(`${lang}: ${first}; ${longest}; ${report}; ${subjects}`);
+                said.push(`${lang}: ${first}; ${longest}; ${report}; ${talesView}; ${subjects}`);
               }
             } finally {
               // the language the walkthrough plays in, and the section open as the lines below expect it

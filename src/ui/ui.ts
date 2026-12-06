@@ -21,6 +21,7 @@ import './bubble-en.css';
 // a table is added once).
 addStrings(parentStrings, false);
 import { skillReport } from '../game/answers';
+import { riddleRows, type RiddleMark } from '../s3/riddle-log';
 import type { BookInfo } from '../game/world';
 import { bookView, setBookStories, type BookStory } from './book';
 import { SUPPLY_LOOK } from './supplies';
@@ -487,8 +488,23 @@ export function initBook(save: Save, book: BookInfo, on: {
       + `<span class="prep-n">${tf('p_rep_of', { n: r.right, of: r.last.length })}</span>`
       + `<span class="prep-ms" data-slow="${r.slow}" data-away="${r.away}">${pace}</span>${trend}${hard}</div>`;
   };
+  // The stories of the funny word problems (LEARN-41, src/s3/riddle-log.ts; the customer's word of 2026-12-06: «строка об
+  // историях в отчёте родителей — делать»): the last five by their first words, each with how it ended, right under
+  // «Задачі» - the parent sees which stories she leaves, and strikes them out by that. A cell of the list of its own,
+  // not a row of a skill.
+  const markOf = (m: RiddleMark) => (m === 'first' ? t('p_rep_tale_first') : m === 'closed' ? t('p_rep_tale_closed') : tf('p_rep_tale_try', { n: m.try }));
+  const talesCell = () => {
+    const rows = riddleRows(save, lang);
+    if (!rows.length) return '';
+    return `<div class="prep-tales"><b>${t('p_rep_tales')}</b>${rows.map((r) => `<span class="prep-tale${r.mark === 'closed' ? ' closed' : ''}" `
+      + `data-tale="${r.id}" data-mark="${typeof r.mark === 'string' ? r.mark : r.mark.try}">${r.title} — ${markOf(r.mark)}</span>`).join('')}</div>`;
+  };
+  const reportCells = () => {
+    const skills = shownSkills(save), tales = talesCell();
+    return skills.map((k) => reportRow(k) + (k === 'problems' ? tales : '')).join('') + (skills.includes('problems') ? '' : tales);
+  };
   const renderReport = () => {
-    $('pBody').innerHTML = `<div class="prep"><div id="pRepList" class="prep-list scroll-area">${shownSkills(save).map(reportRow).join('')}</div>
+    $('pBody').innerHTML = `<div class="prep"><div id="pRepList" class="prep-list scroll-area">${reportCells()}</div>
       <div class="pcfoot"><p class="pnote">${t('p_rep_note')}<span id="pRepHelps" title="${helpsTitle()}"> ${helpsWords()}.</span></p><button id="pRepBack">${t('p_code_back')}</button></div></div>`;
     $('pRepBack').addEventListener('click', renderParents);
     scrollCue(document.getElementById('pRepList'));
