@@ -33,6 +33,8 @@ import { voices } from './voices';
 import CLIPS from './clips.json';
 import { buildGround, colliders, ground } from './terrain';
 import { createSweetCreatures } from './creatures';
+import { createSweetCritters } from './critters';
+import { buildSweetLife } from './life';
 import { createSweetMagic } from './magic';
 import { CAVE_FLAG, CHEST_FLAG, ROOM_FLAG, SECRET_HOW, SWEET_SECRETS, createSweetSecrets } from './secrets';
 import { createSweetPotion, cakeFoot } from './potion';
@@ -251,8 +253,13 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
     open: () => ws.flags.ruby_house === true,
     jar: { label: 'open', on: () => ws.flags[ROOM_FLAG] !== true, run: () => secrets.take(ROOM_FLAG, room.jarAt) },
   });
+  // the life of the land (WORLD-30): candy flowers and sprinkles on the ground, marshmallow bunnies, chocolate fish and
+  // gummy snails; after everything with a collider, before the magic, which pales the flowers and livens them all
+  const life = buildSweetLife(scene);
+  const critters = createSweetCritters(g);
+  const alive = { life: (k: number, butterflies: number) => { creatures.life(k, butterflies); critters.life(k); life.grow(k); } };
   // the magic of the Sweet Land (WORLD-09): from the rubies in the save; after the scenery, the characters and the creatures it touches
-  const magic = createSweetMagic(g, scope, { sky, scenery, characters: FRIENDS, dancers: npcs.map((n) => n.actor.model), creatures });
+  const magic = createSweetMagic(g, scope, { sky, scenery, characters: FRIENDS, dancers: npcs.map((n) => n.actor.model), creatures: alive });
   const npc = (id: string) => npcs.find((n) => n.def.id === id)!;
   /** The flag that Imbir has asked her into his room (once). */
   const INVITED = 'heard_room';
@@ -397,7 +404,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         { pos: shrine, r: SHRINE_R, label: 'place', on: () => !finaleItem.done() && ready(finaleItem, all), run: () => { void restore(); } },
         hubWay.spot,
       ],
-      tap: (screenDist) => player.tap(screenDist) || dance.tap(screenDist) || creatures.tap(screenDist),
+      tap: (screenDist) => player.tap(screenDist) || dance.tap(screenDist) || creatures.tap(screenDist) || critters.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt, time, canMove) => {
         const hp = hero.root.position;
@@ -451,6 +458,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         scenery.flame.visible = ws.final;
         scenery.flame.scale.setScalar(1 + Math.sin(time * 9) * 0.08);
         creatures.update(dt);
+        critters.update(dt);
         // the magic: the colours, the light, the river and the carousel, the butterflies, the sugar, the dance
         magic.update(dt);
         scenery.turn(dt, WINGS_TURN);
@@ -482,6 +490,8 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         magic, setMagic: (v: number | null) => magic.set(v),
         // the creatures of no task (kind, state, position, taps), the middle of one's body over its point, one held still
         creatures: creatures.herd.all,
+        // the critters of the life of the land (WORLD-30): bunnies, fish, snails
+        critters: critters.herd.all,
         creatureBody: (i: number) => creatures.bodyOf(creatures.herd.all[i]),
         holdCreature: (i: number, at: [number, number, number] | null) => creatures.herd.hold(creatures.herd.all[i], at && new THREE.Vector3(...at)),
         // the secrets (./secrets.ts): where each is found and its things, for their pictures and their draw calls

@@ -244,13 +244,11 @@ function riverMesh(): THREE.Mesh {
   // `flow`: m along the middle line from its south end, and -1 / 1 across - the magic's current runs along it (./magic.ts)
   const pos: number[] = [], idx: number[] = [], flow: number[] = [];
   let along = 0;
-  line.forEach((p, i) => {
-    if (i > 0) along += Math.hypot(p.x - line[i - 1].x, p.z - line[i - 1].z);
+  riverCourse().forEach(({ x, z, y, nx, nz }, i) => {
+    if (i > 0) along += Math.hypot(x - line[i - 1].x, z - line[i - 1].z);
     flow.push(along, 1, along, -1);
-    const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)];
-    const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, w = 2.6;
-    const y = Math.max(height(p.x, p.z), height(p.x + nx * w, p.z + nz * w) - 0.25, height(p.x - nx * w, p.z - nz * w) - 0.25) + 0.05;
-    pos.push(p.x + nx * w, y, p.z + nz * w, p.x - nx * w, y, p.z - nz * w);
+    const w = 2.6;
+    pos.push(x + nx * w, y, z + nz * w, x - nx * w, y, z - nz * w);
     if (i > 0) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); }
   });
   const geo = new THREE.BufferGeometry();
@@ -265,3 +263,17 @@ function riverMesh(): THREE.Mesh {
 
 /** Points along the river's middle line, RIVER_STEP m apart, the stretch under the bridge too (the deck lies over it). */
 const riverLine = (): Place[] => riverColliders(0).map((c) => ({ x: c.x, z: c.z }));
+
+/**
+ * The river's surface along its middle line (the points of riverLine): the height of the chocolate there, a little under
+ * the banks, and the unit across it (nx, nz). The river's mesh is laid on it, the chocolate fish swim in it (./critters.ts).
+ */
+export function riverCourse(): { x: number; z: number; y: number; nx: number; nz: number }[] {
+  const line = riverLine();
+  return line.map((p, i) => {
+    const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)];
+    const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, w = 2.6;
+    const y = Math.max(height(p.x, p.z), height(p.x + nx * w, p.z + nz * w) - 0.25, height(p.x - nx * w, p.z - nz * w) - 0.25) + 0.05;
+    return { x: p.x, z: p.z, y, nx, nz };
+  });
+}

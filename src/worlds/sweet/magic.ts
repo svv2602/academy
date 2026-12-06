@@ -8,6 +8,7 @@ import type { CharacterDef, WorldSky } from '../../game/world';
 import { HALF, SCALE, ZONES, type ZoneId } from './layout';
 import { paintMaterial } from './landmarks';
 import type { SweetCreatures } from './creatures';
+import { LIFE_MESHES } from './life';
 import type { Scenery } from './scenery';
 
 /**
@@ -273,6 +274,8 @@ export function createSweetMagic(g: Pick<Game, 'scene' | 'ws' | 'groundY'>, scop
           : mine('paint', () => sweetened(paint, 'paint'));
     } else if (x.name === 'sweet-ground') next = mine('ground', () => sweetened(base, 'ground', { tint: true }));
     else if (x.name === 'chocolate-river') next = mine('river', () => sweetened(base, 'river', { flow: true }));
+    // the life on the ground (./life.ts): pale with the land by the zones, each its own material
+    else if ((LIFE_MESHES as readonly string[]).includes(x.name)) next = mine(x.name, () => sweetened(base, x.name));
     else if (x.name === 'candies') {
       next = candies = mine('candies', () => { const c = sweetened(base, 'candies'); c.emissive.set(CANDY_GLOW_COLOUR); return c; });
     }

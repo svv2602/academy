@@ -329,8 +329,8 @@ const BEARS_CLEAR = BEAR_ROAM + 0.6, LEAF_CLEAR = 0.9;
 /** m: a butterfly's perches are the nearest three to its middle, none this much farther than the nearest. */
 const NEAR_MORE = 4;
 /** The places of the tasks, the way in and the way back: no creature lives within TASK_CLEAR m of them. */
-const TASK_SPOTS: readonly Place[] = [SPAWN, TREE_ARCH, HOUSE_FACADE, HOUSE_DOOR, SCALES_AT, BRIDGE, MILLSTONE, SHRINE];
-const TASK_CLEAR = 4.5;
+export const TASK_SPOTS: readonly Place[] = [SPAWN, TREE_ARCH, HOUSE_FACADE, HOUSE_DOOR, SCALES_AT, BRIDGE, MILLSTONE, SHRINE];
+export const TASK_CLEAR = 4.5;
 
 /** Whether a creature can live at (x, z) with `clear` m round it: on the land, off the river, the ways' middles, every collider and the tasks. */
 export function freeSpot(x: number, z: number, clear: number, blocked: readonly Collider[]): boolean {
@@ -389,8 +389,9 @@ export function sweetHabitat(blocked: readonly Collider[] = colliders, character
 
 // ---- the shapes: positions, a colour, which part moves (`part`) ----
 
-interface Bit { geo: THREE.BufferGeometry; colour: string; part?: number }
-function shape(bits: Bit[]): THREE.BufferGeometry {
+export interface Bit { geo: THREE.BufferGeometry; colour: string; part?: number }
+/** One geometry of `bits`: a colour by vertex, and `part` (which bit the shader moves). */
+export function shape(bits: Bit[]): THREE.BufferGeometry {
   const gs = bits.map(({ geo, colour, part = 0 }) => {
     const g = geo.index ? geo.toNonIndexed() : geo.clone();
     for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k);
@@ -404,8 +405,8 @@ function shape(bits: Bit[]): THREE.BufferGeometry {
   g.computeVertexNormals();
   return g;
 }
-const tri = (...p: number[]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); return g; };
-const DARK = '#2a1a1a';
+export const tri = (...p: number[]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); return g; };
+export const DARK = '#2a1a1a';
 
 /** A gummy bear, 0.5 m, standing on y 0, its front +z: a round body and head (white: the bear's colour), ears, dark eyes, arms (part 1), legs. */
 export function bearGeometry(): THREE.BufferGeometry {
@@ -462,7 +463,7 @@ export function leafGeometry(): THREE.BufferGeometry {
 }
 
 /** The material of a kind: lit, flat, its colour from the vertices times the instance's; `move` - GLSL that moves `transformed`. */
-function creatureMaterial(kind: string, move: string, extra: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial {
+export function creatureMaterial(kind: string, move: string, extra: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, flatShading: true, ...extra });
   m.name = `sweet-${kind}`;
   m.onBeforeCompile = (sh) => {

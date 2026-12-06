@@ -1,0 +1,175 @@
+import * as THREE from 'three';
+import { mulberry32, vnoise } from '../../core/util';
+import { COLLECT, DAILY_PLACES } from './collect';
+import { TASK_CLEAR, TASK_SPOTS, shape, type Bit } from './creatures';
+import { BIG_CAKES, PIP_PLACE } from './en-places';
+import { FIGURE_AT } from './figure';
+import { HIDE_HOME } from './hide';
+import { HALF, HOUSE, RIVER_HALF, ZONES, type ZoneId } from './layout';
+import { colliders, height, inRoom, onBridge, pathDist, riverDist, type Collider } from './terrain';
+
+/**
+ * The life on the ground of the Sweet Land (WORLD-30, the customer's word of 2026-12-06: the child likes the first world
+ * best, «более детализирован и интересен при движениях»): candy flowers in drifts over the meadows between the zones,
+ * thicker by the ways, and sprinkles with dragees by the ways' edges. Each is one instanced mesh of our own shape over the
+ * whole land, casting no shadow: two draw calls. The magic grows the flowers as the first world's (the first `base` of
+ * them with none of it, all of them with all of it: `mesh.count`), and pales them with the land by the zones (./magic.ts
+ * takes the meshes by their names, LIFE_MESHES). Off the ways, the river, the bridge, the colliders, the places of the
+ * tasks and the episodes, the finds and the places of the find of the day: nothing hides a find or stands on a tile.
+ */
+
+/** The flowers: with no magic, and with all of it (the magic draws the first of them). */
+export const FLOWERS = { base: 600, full: 1000 } as const;
+/** The clusters of sprinkles and dragees by the ways. */
+export const SPRINKLES = 900;
+/** m: the ways' edge the sprinkles lie along (from the middle line of a way), the flowers' band by the ways where they are thicker. */
+export const SPRINKLE_BAND: readonly [number, number] = [1.2, 2.8];
+export const FLOWER_BAND: readonly [number, number] = [1.3, 6];
+/** m: how far a thing of the ground keeps from a way's middle line, from the river's banks, from a collider's edge. */
+export const PATH_CLEAR = 1.1, RIVER_CLEAR = 0.8, COLLIDER_CLEAR = 0.3;
+/** m: the finds, the places of the find of the day, the tiles of the dance: nothing within this of them. */
+export const FIND_CLEAR = 2.5;
+/** m: the places of the episodes and Pip's: nothing within this of them (as the creatures keep from the places of the tasks). */
+export const PLACE_CLEAR = 3;
+/** How much larger than its shape a flower and a cluster of sprinkles are drawn (to read on a phone from the usual camera). */
+export const FLOWER_SIZE = 1.6, SPRINKLE_SIZE = 1.5;
+/** The names of the meshes: ./magic.ts pales them with the land. */
+export const LIFE_MESHES = ['sweet-flowers', 'sweet-sprinkles'] as const;
+
+/**
+ * The tiles of Imbir's dance (./dance.ts TILES, by his house: not imported - the dance brings the game's sound and marks
+ * here): a circle round them all (./life.test.ts holds every tile inside it, FIND_CLEAR from its edge).
+ */
+export const DANCE_AREA = { x: HOUSE.x - 0.35, z: HOUSE.z + 6.5, r: 2.6 + FIND_CLEAR } as const;
+/**
+ * The places nothing of the ground is put near: the tasks (the sign's pot and its spot of change are within TASK_CLEAR of
+ * the house's front), the dance, the finds, Pip, the big cakes of his command, the figurine, Imbir's hiding home.
+ */
+export function keepPlaces(): readonly { x: number; z: number; r: number }[] {
+  // made at the first call, not as the module loads: ./magic.ts imports this module and ./creatures.ts imports it
+  return keep ??= [
+    ...TASK_SPOTS.map((p) => ({ x: p.x, z: p.z, r: TASK_CLEAR })),
+    DANCE_AREA,
+    ...COLLECT.items.map((p) => ({ x: p.x, z: p.z, r: FIND_CLEAR })),
+    ...DAILY_PLACES.map((p) => ({ x: p.x, z: p.z, r: FIND_CLEAR })),
+    ...BIG_CAKES.map((p) => ({ x: p.x, z: p.z, r: PLACE_CLEAR })),
+    ...[PIP_PLACE, FIGURE_AT, HIDE_HOME].map((p) => ({ x: p.x, z: p.z, r: PLACE_CLEAR })),
+  ];
+}
+let keep: { x: number; z: number; r: number }[] | undefined;
+
+/** Whether a thing of the ground may lie at x, z (`blocked` - the colliders of the land and the characters, built before). */
+export function groundFree(x: number, z: number, blocked: readonly Collider[] = colliders): boolean {
+  return Math.hypot(x, z) < HALF - 4 && pathDist(x, z) > PATH_CLEAR && riverDist(x, z) > RIVER_HALF + RIVER_CLEAR
+    && !onBridge(x, z) && !inRoom(x, z)
+    && blocked.every((c) => Math.hypot(c.x - x, c.z - z) > c.r + COLLIDER_CLEAR) && keepPlaces().every((p) => Math.hypot(p.x - x, p.z - z) > p.r);
+}
+
+/** A flower or a cluster: where, how big, turned how, and a flower's colour. */
+export interface Bloom { x: number; z: number; s: number; rot: number; colour: string }
+
+/** The flowers' colours by the zone they grow in: the zone's own sweets, pastel (a tint over the white petals). */
+export const ZONE_FLOWERS: Readonly<Record<ZoneId, readonly string[]>> = {
+  square: ['#ffc2d6', '#ffd9e8', '#fff0a8'], town: ['#ffd2b0', '#fff4e0', '#ffc2d6'], market: ['#fff0a8', '#c8f5b8', '#ffd2b0'],
+  mill: ['#ffd2b0', '#fff0a8', '#e8d2ff'], garden: ['#c8f5dc', '#ffc2d6', '#ffffff'], bridge: ['#e0ccff', '#ffc2d6', '#c8f5dc'],
+  palace: ['#ffd9e8', '#e0ccff', '#fff0a8'],
+};
+const zoneOf = (x: number, z: number): ZoneId => (Object.keys(ZONES) as ZoneId[]).reduce((a, b) =>
+  Math.hypot(ZONES[a].x - x, ZONES[a].z - z) <= Math.hypot(ZONES[b].x - x, ZONES[b].z - z) ? a : b);
+
+/**
+ * The flowers, deterministic: in drifts (where a slow noise is high) and thicker in the band by the ways; FLOWERS.full of
+ * them, the first FLOWERS.base spread as evenly over the land as the rest (the magic adds to every drift, not a new one).
+ */
+export function placeFlowers(blocked: readonly Collider[] = colliders, seed = 61): Bloom[] {
+  const rnd = mulberry32(seed), out: Bloom[] = [];
+  for (let tries = 0; out.length < FLOWERS.full && tries < FLOWERS.full * 60; tries++) {
+    const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * (HALF - 4), x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const drift = vnoise(x * 0.11 + 7, z * 0.11 - 3), d = pathDist(x, z);
+    const byWay = d > FLOWER_BAND[0] && d < FLOWER_BAND[1];
+    // in a drift, or by a way (half of the tries there), or now and then alone
+    if (!(drift > 0.62 || (byWay && rnd() < 0.5) || rnd() < 0.04)) continue;
+    if (!groundFree(x, z, blocked)) continue;
+    const kinds = ZONE_FLOWERS[zoneOf(x, z)];
+    out.push({ x, z, s: 0.8 + rnd() * 0.5, rot: rnd() * 6.28, colour: kinds[Math.floor(rnd() * kinds.length)] });
+  }
+  return out;
+}
+
+/** The clusters of sprinkles, deterministic: in the band along the ways' edges, a few by the market's stalls. */
+export function placeSprinkles(blocked: readonly Collider[] = colliders, seed = 67): Bloom[] {
+  const rnd = mulberry32(seed), out: Bloom[] = [];
+  for (let tries = 0; out.length < SPRINKLES && tries < SPRINKLES * 80; tries++) {
+    const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * (HALF - 4), x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const d = pathDist(x, z);
+    if (d < SPRINKLE_BAND[0] || d > SPRINKLE_BAND[1] || !groundFree(x, z, blocked)) continue;
+    out.push({ x, z, s: 0.8 + rnd() * 0.4, rot: rnd() * 6.28, colour: '#ffffff' });
+  }
+  return out;
+}
+
+/**
+ * A candy flower, 0.34 m (drawn FLOWER_SIZE larger), standing on y 0: a green stem with a leaf, five marshmallow petals
+ * (white: the instance's colour tints them) round a yellow gumdrop middle facing up.
+ */
+export function flowerGeometry(): THREE.BufferGeometry {
+  const green = '#6fc25a', h = 0.26, bits: Bit[] = [
+    { geo: new THREE.CylinderGeometry(0.012, 0.016, h, 4).translate(0, h / 2, 0), colour: green },
+    { geo: new THREE.OctahedronGeometry(0.05, 0).scale(1, 0.25, 0.5).translate(0.045, 0.09, 0), colour: green },
+    { geo: new THREE.IcosahedronGeometry(0.035, 0).scale(1, 0.7, 1).translate(0, h + 0.01, 0), colour: '#ffd84a' },
+  ];
+  for (let k = 0; k < 5; k++) {
+    const a = (k / 5) * Math.PI * 2;
+    bits.push({ geo: new THREE.OctahedronGeometry(0.045, 0).scale(1, 0.35, 1.5).translate(0, 0, 0.06).rotateY(a).translate(0, h, 0), colour: '#ffffff' });
+  }
+  return shape(bits);
+}
+
+const SPRINKLE_COLOURS = ['#ff4d6d', '#ffe066', '#7bd36a', '#4fc3f7', '#d67bff', '#ff9f43', '#ffffff'];
+/** A cluster of sprinkles, 0.4 m across, lying on y 0: five open sticks (no ends: too small to see) every way in rainbow colours and two round dragees. */
+export function sprinklesGeometry(): THREE.BufferGeometry {
+  const rnd = mulberry32(71), bits: Bit[] = [];
+  for (let k = 0; k < 5; k++) {
+    const g = new THREE.CylinderGeometry(0.016, 0.016, 0.11, 4, 1, true).rotateZ(Math.PI / 2).rotateY(rnd() * Math.PI)
+      .translate((rnd() - 0.5) * 0.36, 0.016, (rnd() - 0.5) * 0.36);
+    bits.push({ geo: g, colour: SPRINKLE_COLOURS[k % SPRINKLE_COLOURS.length] });
+  }
+  for (let k = 0; k < 2; k++) {
+    bits.push({ geo: new THREE.OctahedronGeometry(0.032, 0).translate((rnd() - 0.5) * 0.3, 0.028, (rnd() - 0.5) * 0.3), colour: k ? '#ff8fb1' : '#a8e4ff' });
+  }
+  return shape(bits);
+}
+
+/** The life on the ground in the scene: its two meshes, and the magic's growth of the flowers (`alive` of ./magic.ts, 0-1). */
+export interface SweetLife {
+  readonly flowers: THREE.InstancedMesh;
+  readonly sprinkles: THREE.InstancedMesh;
+  grow(alive: number): void;
+}
+
+function lay(scene: THREE.Scene, name: string, geo: THREE.BufferGeometry, puts: readonly Bloom[], size: number, tint: boolean): THREE.InstancedMesh {
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, flatShading: true });
+  material.name = name;
+  const mesh = new THREE.InstancedMesh(geo, material, Math.max(1, puts.length));
+  mesh.name = name; mesh.count = puts.length;
+  mesh.castShadow = false; mesh.receiveShadow = true;
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color();
+  puts.forEach((t, i) => {
+    mesh.setMatrixAt(i, m.compose(p.set(t.x, height(t.x, t.z) - 0.02, t.z), q.setFromAxisAngle(up, t.rot), s.setScalar(t.s * size)));
+    if (tint) mesh.setColorAt(i, c.set(t.colour));
+  });
+  mesh.computeBoundingSphere();
+  scene.add(mesh);
+  return mesh;
+}
+
+/** The flowers and the sprinkles of the Sweet Land, built after everything with a collider (the characters, the secrets). */
+export function buildSweetLife(scene: THREE.Scene, blocked: readonly Collider[] = colliders): SweetLife {
+  const blooms = placeFlowers(blocked);
+  const flowers = lay(scene, LIFE_MESHES[0], flowerGeometry(), blooms, FLOWER_SIZE, true);
+  const sprinkles = lay(scene, LIFE_MESHES[1], sprinklesGeometry(), placeSprinkles(blocked), SPRINKLE_SIZE, false);
+  const base = Math.min(FLOWERS.base, blooms.length);
+  const grow = (k: number) => { flowers.count = base + Math.round((blooms.length - base) * THREE.MathUtils.clamp(k, 0, 1)); };
+  grow(0);
+  return { flowers, sprinkles, grow };
+}
