@@ -1,0 +1,38 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { PALETTE } from '../../core/style';
+import { PLAIN_KINDS, SHAPES, WALL_KINDS, shapeGeometry, shapeOf, tintOf } from './pieces';
+
+const tris = (g?: THREE.BufferGeometry) => (g ? g.getAttribute('position').count / 3 : 0);
+
+describe('the pieces of the building', () => {
+  it('each kind of the first version has its shape; the window is a wall of its own shape', () => {
+    expect(PLAIN_KINDS.map(shapeOf)).toEqual(['floor', 'wall', 'window', 'door', 'fence', 'path', 'flowerbed', 'lamp']);
+    expect(WALL_KINDS.map(shapeOf)).toEqual(['wall', 'wall', 'wall']);
+    expect(shapeOf('roof')).toBeNull();
+    expect(shapeOf('wall_window_rose')).toBe('window');
+  });
+  it('the colour of a kind is its copy\'s tint: plain white, rose and sky from the palette', () => {
+    expect(tintOf('wall').getHexString()).toBe('ffffff');
+    expect(`#${tintOf('wall_rose').getHexString()}`).toBe(PALETTE.rose);
+    expect(`#${tintOf('wall_sky').getHexString()}`).toBe(PALETTE.sky);
+    expect(tintOf('wall_window').getHexString()).toBe('ffffff');
+  });
+  it('a shape: within its cell of one metre, foot on the ground, coloured by vertex, at most 400 triangles', () => {
+    for (const s of SHAPES) {
+      const { body, glow } = shapeGeometry(s);
+      for (const g of [body, glow].filter(Boolean) as THREE.BufferGeometry[]) {
+        g.computeBoundingBox();
+        const b = g.boundingBox!;
+        expect(b.min.y, s).toBeGreaterThanOrEqual(-1e-6);
+        expect(Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z), s).toBeLessThanOrEqual(0.5 + 1e-6);
+        expect(g.getAttribute('color'), s).toBeTruthy();
+        expect(g.getAttribute('uv'), s).toBeUndefined();
+      }
+      expect(tris(body) + tris(glow), s).toBeLessThanOrEqual(400);
+    }
+  });
+  it('what glows: the glass of the window, the lantern\'s light - nothing else', () => {
+    expect(SHAPES.filter((s) => shapeGeometry(s).glow)).toEqual(['window', 'lamp']);
+  });
+});
