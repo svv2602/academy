@@ -69,7 +69,8 @@ function choicesOf(right: number, tempting: number[], rng: Rng): number[] {
   return [...set].sort((a, b) => a - b);
 }
 
-const HINT: Hint = { rungs: [
+/** The three rungs of the hint of a funny word problem (and of an order of the building, ./jobs.ts). */
+export const RIDDLE_HINT: Hint = { rungs: [
   { key: 'h2_note', steps: [{ do: 'readAlong' }, { do: 'underlineQuestion' }] },
   { key: 'h2_chain', steps: [{ do: 'showParts' }] },
   { key: 'h3_show', steps: [{ do: 'pulseAnswer' }] },
@@ -89,7 +90,7 @@ export function riddleExample(level: number, tale: Tale, rng: Rng): RiddleSpec {
     const options = choicesOf(right, tempting, rng);
     body = { id: tale.id, uk: tell(tale.uk, 'uk', n), ru: tell(tale.ru, 'ru', n), parts, example: exampleOf(tale.answer, n), trick: false, options, answer: options.indexOf(right) };
   }
-  return { type: 'riddle', level, prompt: 't_riddle', hint: HINT, body };
+  return { type: 'riddle', level, prompt: 't_riddle', hint: RIDDLE_HINT, body };
 }
 
 export function generate(level: number, rng: Rng): RiddleSpec {
