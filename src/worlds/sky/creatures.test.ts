@@ -13,15 +13,15 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createWorldScope } from '../../game/scope';
 import {
-  COUNTS, DRAKEY_CLIP, DRAKEY_LONG, FLY_MAX, LAMB_ROAM, REACTION_TIME, SKY_ACTIONS, SKY_CALM, SKY_REACTION, VANE_H,
-  birdGeometry, createSkyCreatures, createSkyHerd, drakeyModel, freeSpot, lambGeometry, roofTips, skyHabitat, vaneGeometry,
+  COUNTS, DRAKEY_CLIP, FLIGHT_UP, DRAKEY_LONG, FLY_MAX, LAMB_ROAM, REACTION_TIME, SKY_ACTIONS, SKY_CALM, SKY_REACTION, VANE_H,
+  birdGeometry, createSkyCreatures, flightPath, createSkyHerd, drakeyModel, freeSpot, lambGeometry, roofTips, skyHabitat, vaneGeometry,
   type SkyHabitat, type SkyKind,
 } from './creatures';
 import { FRIENDS } from './index';
-import { ISLANDS, RAIL } from './layout';
+import { BRIDGE_W, ISLANDS, RAIL } from './layout';
 import { PROP_PATHS } from './props';
 import { buildScenery } from './scenery';
-import { colliders, islandAt, type Collider } from './terrain';
+import { colliders, islandAt, pathDist, type Collider } from './terrain';
 
 vi.mock('../../game/fx', () => ({ glowTex: null, Sparks: class {} }));
 
@@ -47,14 +47,17 @@ describe('the creatures of the Sky Islands (PLAY-11)', () => {
   });
   afterAll(() => { colliders.length = 0; });
 
-  it('three kinds in their numbers: a ring of birds over the castle and one over the windmills, two pairs of little dragons, a flock of lambs on two islands', () => {
+  it('three kinds in their numbers: a ring of birds over the castle and one over the windmills, a flight over the bridges, two pairs of little dragons, a flock of lambs on three islands', () => {
     const herd = createSkyHerd(hab);
     const n = (k: SkyKind) => herd.all.filter((c) => c.kind === k).length;
-    expect(hab.rings.length).toBe(2);
-    expect(n('bird')).toBe(2 * COUNTS.birdsPerRing);
+    expect(hab.rings.length).toBe(3);
+    expect(hab.rings[2].path).toBeDefined();
+    expect(n('bird')).toBe(2 * COUNTS.birdsPerRing + COUNTS.flight);
     expect(n('drakey')).toBe(2 * COUNTS.pairs);
-    expect(hab.flocks.map((f) => f.length)).toEqual([COUNTS.lambsPerFlock, COUNTS.lambsPerFlock]);
-    expect(n('lamb')).toBe(2 * COUNTS.lambsPerFlock);
+    expect(hab.flocks.map((f) => f.length)).toEqual([...COUNTS.flocks]);
+    expect(n('lamb')).toBe(COUNTS.flocks.reduce((a, b) => a + b, 0));
+    expect(n('lamb')).toBe(10);
+    expect(hab.flocks[2].every((p) => islandAt(p.x, p.z) === 'pier')).toBe(true);
     // the castle's ring over the castle island, the mills' over the windmill island; the lambs on the dragon and the windmill islands
     expect(islandAt(hab.rings[0].centre.x, hab.rings[0].centre.z)).toBe('castle');
     expect(islandAt(hab.rings[1].centre.x, hab.rings[1].centre.z)).toBe('mills');
@@ -68,6 +71,17 @@ describe('the creatures of the Sky Islands (PLAY-11)', () => {
     const tips = roofTips();
     expect(hab.vanes.filter((v) => v.ring === 0).length).toBe(tips.castle.length);
     expect(hab.vanes.filter((v) => v.ring === 1).length).toBe(tips.mills.length);
+  });
+
+  it('the flight goes out along every bridge to its island and back over the castle, high over the castle\'s ring', () => {
+    const path = flightPath(), herd = createSkyHerd(hab), birds = herd.all.filter((c) => c.kind === 'bird' && c.group === 2);
+    for (const id of ['observatory', 'dragon', 'mills', 'pier'] as const) expect(path.some((p) => islandAt(p.x, p.z) === id), id).toBe(true);
+    for (const p of path) if (islandAt(p.x, p.z) === 'castle') expect(p.y - ISLANDS.castle.top).toBe(FLIGHT_UP.castle);
+    // the flock keeps together while it flies
+    let apart = 0;
+    run(herd, 60, () => { for (const b of birds) if (b.state === 'circle' && birds[0].state === 'circle') apart = Math.max(apart, b.pos.distanceTo(birds[0].pos)); });
+    expect(apart).toBeLessThan(8);
+    expect(apart).toBeGreaterThan(0.5);
   });
 
   it('every kind does both its actions', () => {
@@ -123,13 +137,20 @@ describe('the creatures of the Sky Islands (PLAY-11)', () => {
     run(herd, 150, () => {
       if (++frame % 97 === 0) { const c = herd.all[frame % herd.all.length]; herd.tap((x) => (x === c ? 1 : 999), 50); }
       for (const c of herd.all) {
+        if (c.kind === 'bird' && hab.rings[c.group].path) {
+          // the flight: over an island or over a bridge (its deck and a little beside it), never over the open void, in the air
+          const on = inside(c.pos.x, c.pos.z), what = `the flight's bird ${c.state} at ${c.pos.x.toFixed(1)},${c.pos.y.toFixed(1)},${c.pos.z.toFixed(1)}`;
+          want((on !== null && on.d < on.max + RAIL) || pathDist(c.pos.x, c.pos.z) < BRIDGE_W, `${what}: over the open void`);
+          if (c.state === 'circle') want(c.pos.y > 5, `${what}: low`);
+          continue;
+        }
         const at = inside(c.pos.x, c.pos.z), floor = hab.ground(c.pos.x, c.pos.z), what = `${c.kind} ${c.state} at ${c.pos.x.toFixed(1)},${c.pos.y.toFixed(1)},${c.pos.z.toFixed(1)}`;
         // on an island's disc (a bridge's deck starts past its edge): never over the void nor over a bridge
         want(at !== null, `${what}: over no island`);
         if (!at) continue;
         const over = c.pos.y - ISLANDS[at.id].top;
         if (c.kind === 'lamb') {
-          want(Math.hypot(c.pos.x - c.home.x, c.pos.z - c.home.z) < LAMB_ROAM + 1e-6 && at.d < at.max && at.id === (c.group === 0 ? 'dragon' : 'mills'), `${what}: off its grazing`);
+          want(Math.hypot(c.pos.x - c.home.x, c.pos.z - c.home.z) < LAMB_ROAM + 1e-6 && at.d < at.max && at.id === (['dragon', 'mills', 'pier'] as const)[c.group], `${what}: off its grazing`);
           want(c.pos.y >= floor - 1e-6 && c.pos.y < floor + 0.6, `${what}: ${(c.pos.y - floor).toFixed(2)} m over the ground`);
         } else {
           want(at.d < at.max, `${what}: past the rail`);

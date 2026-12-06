@@ -7,7 +7,7 @@ import { mulberry32 } from '../../core/util';
 import type { Game } from '../../game/context';
 import type { WorldScope } from '../../game/scope';
 import {
-  CASTLE, CLOCK, CLOCK_AT, GANGWAY, GEARS, ISLANDS, ISLET_GANGWAY, LANDING, MILL, MILLS, RAIL, RAY_ISLET, SHRINE, SPAWN, TREE_ARCH, WINDS_AT,
+  BRIDGES, CASTLE, CLOCK, CLOCK_AT, GANGWAY, GEARS, ISLANDS, ISLET_GANGWAY, LANDING, MILL, MILLS, RAIL, RAY_ISLET, SHRINE, SPAWN, TREE_ARCH, WINDS_AT,
   type Place, type ZoneId,
 } from './layout';
 import type { SkyProps } from './props';
@@ -43,8 +43,11 @@ export const SKY_CALM = { bird: 'perch', drakey: 'bask', lamb: 'graze' } as cons
 export type SkyState = (typeof SKY_ACTIONS)[SkyKind][number] | (typeof SKY_REACTION)[SkyKind];
 /** s each reaction lasts. */
 export const REACTION_TIME = { bird: 1.3, drakey: 1.5, lamb: 1.4 } as const;
-/** How many of each kind: the birds of each ring, the pairs of little dragons, the lambs of each flock. */
-export const COUNTS = { birdsPerRing: 3, pairs: 2, lambsPerFlock: 3 } as const;
+/**
+ * How many of each kind: the birds of each ring, the pairs of little dragons, the lambs of each flock (the dragon island,
+ * the windmill island, the pier), the birds of the flight from island to island over the bridges (WORLD-30: more life).
+ */
+export const COUNTS = { birdsPerRing: 4, pairs: 2, flocks: [4, 3, 3], flight: 5 } as const;
 
 export interface SkyCreature {
   readonly kind: SkyKind;
@@ -75,8 +78,11 @@ export interface SkyCreature {
   held: THREE.Vector3 | null;
 }
 
-/** A ring the birds fly round: its middle in the air, its radius, the way round (1 or -1). */
-export interface Ring { centre: THREE.Vector3; r: number; dir: number }
+/**
+ * A ring the birds fly round: its middle in the air, its radius, the way round (1 or -1). A flight (`path`) is a ring of
+ * another shape: a closed way through the air from island to island along the bridges; its birds keep together.
+ */
+export interface Ring { centre: THREE.Vector3; r: number; dir: number; path?: readonly THREE.Vector3[] }
 /** A weathervane on a roof's tip: the tip it stands on and the ring whose birds sit on it. */
 export interface Vane { tip: THREE.Vector3; ring: number }
 /** A pair of little dragons: the middle of their circle in the air, its radius, the way round; their two sunny spots. */
@@ -110,6 +116,8 @@ const JUMP_HIGH = 0.45, JUMP_T = 1.6;
 const BIRD_SPEED = 3, DRAKE_SPEED = 2.5;
 /** rad/s round a bird's ring and a pair's circle (times a little of each's own). */
 const BIRD_SPIN = 0.4, PAIR_SPIN = 0.3;
+/** m/s along a flight's way. */
+export const FLIGHT_SPEED = 4.5;
 /** s a flier blends from where it was back into its circle. */
 const BLEND = 1.2;
 /** m between the two little dragons of a pair, side by side. */
@@ -132,10 +140,16 @@ export function createSkyHerd(h: SkyHabitat, seed = 61): SkyHerd {
   });
   // the birds: each its own phase and pace round its ring
   const pace = new Map<SkyCreature, { phase: number; speed: number }>();
+  const curves = new Map<number, { curve: THREE.CatmullRomCurve3; length: number }>();
+  const flock = new Map<SkyCreature, THREE.Vector3>();
   h.rings.forEach((r, ring) => {
-    for (let i = 0; i < COUNTS.birdsPerRing; i++) {
+    if (r.path) { const curve = new THREE.CatmullRomCurve3([...r.path], true, 'centripetal'); curves.set(ring, { curve, length: curve.getLength() }); }
+    const n = r.path ? COUNTS.flight : COUNTS.birdsPerRing;
+    for (let i = 0; i < n; i++) {
       const c = make('bird', r.centre, 'circle', ring); c.dur = range(4, 10); c.act = 1;
-      pace.set(c, { phase: (i / COUNTS.birdsPerRing) * Math.PI * 2 + rnd() * 0.8, speed: BIRD_SPIN * (0.85 + rnd() * 0.3) * r.dir });
+      // a flight's birds keep together: one phase, each its own place in the flock
+      if (r.path) flock.set(c, new THREE.Vector3(range(-1, 1), range(-0.6, 0.6), range(-1, 1)));
+      pace.set(c, r.path ? { phase: i * 0.0015, speed: FLIGHT_SPEED } : { phase: (i / n) * Math.PI * 2 + rnd() * 0.8, speed: BIRD_SPIN * (0.85 + rnd() * 0.3) * r.dir });
       ringAt(c, c.pos);
       all.push(c);
     }
@@ -154,7 +168,12 @@ export function createSkyHerd(h: SkyHabitat, seed = 61): SkyHerd {
   const tmp = new THREE.Vector3();
   /** A bird's point of its ring now, with a little rise and fall. */
   function ringAt(c: SkyCreature, out: THREE.Vector3) {
-    const r = h.rings[c.group], p = pace.get(c)!, a = p.phase + clock * p.speed;
+    const r = h.rings[c.group], p = pace.get(c)!, a = p.phase + clock * p.speed, way = curves.get(c.group);
+    if (way) {
+      const k = (((p.phase + (clock * p.speed) / way.length) % 1) + 1) % 1;
+      way.curve.getPointAt(k, out).add(flock.get(c)!);
+      return out.setY(out.y + Math.sin(clock * 2.1 + p.phase * 900) * 0.2);
+    }
     return out.set(r.centre.x + Math.sin(a) * r.r, r.centre.y + Math.sin(a * 2.7 + p.phase) * 0.3, r.centre.z + Math.cos(a) * r.r);
   }
   /** A little dragon's place in its pair now: on the pair's circle, to its side of the way, bobbing. */
@@ -214,7 +233,7 @@ export function createSkyHerd(h: SkyHabitat, seed = 61): SkyHerd {
         const k = Math.min(1, c.t / Math.max(c.dur, 1e-3)), was = (c.t - dt) / Math.max(c.dur, 1e-3);
         switch (c.state) {
           case 'circle':           // round its ring, banked into the turn, wings beating
-            follow(c, dt, ringAt); c.act = 1; c.roll = -0.35 * h.rings[c.group].dir; c.pitch = 0;
+            follow(c, dt, ringAt); c.act = 1; c.roll = h.rings[c.group].path ? 0 : -0.35 * h.rings[c.group].dir; c.pitch = 0;
             if (k >= 1) perch(c);
             break;
           case 'perch': {          // over to a weathervane, a while on it looking about, back into the ring
@@ -341,10 +360,40 @@ export function roofTips(): { castle: THREE.Vector3[]; mills: THREE.Vector3[] } 
   return { castle, mills };
 }
 
+/** m over the islands' tops: the flight over an outer island and over the castle (over the castle's ring of birds). */
+export const FLIGHT_UP = { island: 8, castle: 16 } as const;
+/** m: the flight goes out and back this far to either side of a bridge's middle line (over its deck). */
+export const FLIGHT_ASIDE = 0.6;
+/**
+ * The flight's way: from the castle out along each bridge to its island, round over it and back - a star through the air
+ * over the bridges, never over the open void (the bridges all start at the castle island).
+ */
+export function flightPath(): THREE.Vector3[] {
+  const c = ISLANDS.castle, out: THREE.Vector3[] = [];
+  for (const [, to] of BRIDGES) {
+    const i = ISLANDS[to], dx = i.x - c.x, dz = i.z - c.z, len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len;
+    const y = i.top + FLIGHT_UP.island, mid = (c.r + (len - i.r)) / 2, at = (along: number, aside: number, h: number) =>
+      new THREE.Vector3(c.x + ux * along - uz * aside, h, c.z + uz * along + ux * aside);
+    // out over the bridge on its one side, round over the island, back over the bridge on its other side
+    out.push(at(c.r * 0.5, 0, c.top + FLIGHT_UP.castle));
+    out.push(at(c.r, -FLIGHT_ASIDE, c.top + FLIGHT_UP.castle - 1));
+    out.push(at(mid, -FLIGHT_ASIDE, (c.top + FLIGHT_UP.castle + y) / 2));
+    out.push(at(len - i.r, -FLIGHT_ASIDE, y));
+    out.push(at(len - i.r * 0.35, -i.r * 0.25, y));
+    out.push(at(len + i.r * 0.05, 0, y + 0.5));
+    out.push(at(len - i.r * 0.35, i.r * 0.25, y));
+    out.push(at(len - i.r, FLIGHT_ASIDE, y));
+    out.push(at(mid, FLIGHT_ASIDE, (c.top + FLIGHT_UP.castle + y) / 2));
+    out.push(at(c.r, FLIGHT_ASIDE, c.top + FLIGHT_UP.castle - 1));
+  }
+  return out;
+}
+
 /**
  * Where the Sky Islands' creatures live: a ring of birds over the castle and one over the windmills, their weathervanes
  * on the castle's towers and the mills' roofs; two pairs of little dragons circling over the dragon island, their sunny
- * spots on it; a flock of lambs on the dragon island and one on the windmill island. `blocked` - the colliders of the
+ * spots on it; a flock of lambs on the dragon island, one on the windmill island and one on the pier; a flight of
+ * birds from island to island over the bridges. `blocked` - the colliders of the
  * islands and the characters (built before): the lambs and the sunny spots stand clear of all of them.
  */
 export function skyHabitat(blocked: readonly Collider[] = colliders): SkyHabitat {
@@ -375,7 +424,9 @@ export function skyHabitat(blocked: readonly Collider[] = colliders): SkyHabitat
     sunny.push(b);
     return { centre: new THREE.Vector3(d.x, d.top + PAIR_UP[i], d.z), r, dir: i % 2 ? -1 : 1, sunny: [a, b] as const };
   });
-  const flocks = [spots(d, d.r, COUNTS.lambsPerFlock, LAMB_CLEAR, 4.5, sunny), spots(ISLANDS.mills, ISLANDS.mills.r, COUNTS.lambsPerFlock, LAMB_CLEAR, 4.5)];
+  const [onDragon, onMills, onPier] = COUNTS.flocks;
+  const flocks = [spots(d, d.r, onDragon, LAMB_CLEAR, 3.5, sunny), spots(ISLANDS.mills, ISLANDS.mills.r, onMills, LAMB_CLEAR, 3.5), spots(ISLANDS.pier, ISLANDS.pier.r, onPier, LAMB_CLEAR, 3)];
+  rings.push({ centre: new THREE.Vector3(ISLANDS.castle.x, top('castle') + FLIGHT_UP.castle, ISLANDS.castle.z), r: 0, dir: 1, path: flightPath() });
   return { ground: height, rings, vanes, pairs, flocks };
 }
 
