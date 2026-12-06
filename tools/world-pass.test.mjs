@@ -11,7 +11,7 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { VIEWPORTS } from './chrome.mjs';
 import {
   PART_MAGIC,
-  ALL_KINDS, HOWS, ITEM_KINDS, OPTIONAL_KINDS, MAY_DROP, ONE_OF_EACH, OPENS, PLAYS, STARTS, STEP_STARS, TRIES, WORLD_TASK_STEPS, bookProblems, closeProblems, descriptionProblems, heldBack, itemName, laterBy, laterLine, markOf,
+  ALL_KINDS, HOWS, ITEM_KINDS, OPTIONAL_KINDS, MAY_DROP, ONE_OF_EACH, OPENS, PLAYS, REACTS, STARTS, STEP_STARS, TRIES, WORLD_TASK_STEPS, bookProblems, closeProblems, descriptionProblems, heldBack, itemName, laterBy, laterLine, markOf,
   GREY_BUILD, MIN_TAP_PX, tapSizeProblems, blockerProblems, SEEN_WHOLE, marksProblems, nextItem, nextStep, openProblems, planFor, planLine, playWorld, readNeed, reloadProblems, reportProblems, restartProblems, solveProblems, stageProblems, startProblems,
   unmetWorldSteps, voiceProblems, travelProblems, TRAVEL_ROUNDS, worldStepOf, wrongProblems, halfProblems, recordedSkill, litProblems, bubbleOverTask, bubbleProblems, insideProblems, ON_THE_PLACE,
   hubSettled, hubNow,
@@ -20,6 +20,7 @@ import * as THREE from 'three';
 import { CLOCK_REASONS } from './clock-waits.mjs';
 import { gameWaits } from './game-wait.mjs';
 import { PART_MAGIC as GAME_PART_MAGIC } from '../src/game/magic.ts';
+import { WAIT_MAX_S } from '../src/worlds/sea/grotto-lead.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const one = (list) => { expect(list, list.join('; ')).toHaveLength(1); return list[0]; };
@@ -1023,6 +1024,22 @@ describe('the pass of a world by its description, on a stand-in page (ARCH-16)',
     expect(r.game().time).toBeLessThan(PLAYS + 30);
   });
 
+  // 2026-12-06: on a loaded Mac the chain of Khvylia (106 s on the runner) was cut at 240 s of the clock while every wait
+  // inside it was in game time - a slow machine is to play longer, not to fail
+  it('a loaded machine: the clock runs far past E2E_STUCK_MS while each item keeps to its game time - the pass passes', async () => {
+    // a minute of the clock at every look at it: the guard of before (240 s of the clock) cut an item after a few looks
+    let clock = Date.now();
+    vi.spyOn(Date, 'now').mockImplementation(() => (clock += 60000));
+    const r = await pass();
+    expect(r.thrown).toBeNull();
+  });
+
+  it('an item over E2E_STUCK_MS of game time fails with its id, its state and what holds the game', async () => {
+    const r = await pass({ fault: { cardStays: true }, helpers: { stuckMs: 5000 } });
+    expect(r.thrown).toMatch(/^world "meadow": item stuck: the item "[a-z_]+" \([a-z]+, done by "[a-z]+"[^)]*\) is not over after \d+ s of game time and \d+ s of the clock \(E2E_STUCK_MS: 5 s of game time, 20 s of the clock\): it is "card", \{"busy":(true|false),"voice":/);
+    expect(r.game().time).toBeLessThan(5 + 30);
+  });
+
   it('a chain that is never done: its character is asked again while the mark grows, and no longer', async () => {
     const r = await pass({ fault: { neverDone: 'owl' } });
     expect(r.thrown).toBe(`world "meadow": the item "owl" (chain, done by "act" at 0,-2) was not done in the game: its action was tried ${TRIES} times and its mark "quests.owl" stays 2`);
@@ -1165,7 +1182,9 @@ describe('the pass of a world by its description, on a stand-in page (ARCH-16)',
     expect(r.errors).toEqual([]);
     expect(r.log.achievements).toEqual(['the item "owl" (chain, done by "act" at 0,-2)']);
     expect(r.log.shots).toContain('card-owl');
-    expect((await pass({ fault: { cardStays: true } })).thrown).toBe('world "meadow": the item "owl" (chain, done by "act" at 0,-2): the card of the fanfare does not close');
+    // its own limit (20 tries) - the guard of the item (E2E_STUCK_MS of game time) is set longer here: each try takes some
+    // 12 s of the stand-in's game time, and 240 s of it would name the item stuck on its card first (the test below)
+    expect((await pass({ fault: { cardStays: true }, helpers: { stuckMs: 600000 } })).thrown).toBe('world "meadow": the item "owl" (chain, done by "act" at 0,-2): the card of the fanfare does not close');
   });
 
   it('a character\'s own request after its chain is heard by the end, though the walkthrough runs on at once', async () => {
@@ -1215,6 +1234,21 @@ describe('the pass of a world by its description, on a stand-in page (ARCH-16)',
 describe('tools/world-pass.mjs in the sources (R34, ARCH-16)', () => {
   const src = readFileSync(join(root, 'tools/world-pass.mjs'), 'utf8');
   const code = src.split('\n').filter((l) => !l.trim().startsWith('//') && !l.trim().startsWith('*') && !l.trim().startsWith('/**')).join('\n');
+
+  // 2026-12-06: she was home again ("waited") before the pass followed her - it spent up to 15 + 1 + 3 + 15 s of game time
+  // and a picture between her stop and the following, against her 20
+  it('a lead: from her stop to the following the pass spends less game time than she waits (WAIT_MAX_S), a picture besides', () => {
+    const lead = code.slice(code.indexOf('const leadEpisode'));
+    const span = lead.slice(lead.indexOf('const waited = await st()'), lead.indexOf("for (let n = 0; n < 60 && (await st()).phase !== 'inside'"));
+    expect(span.length).toBeGreaterThan(0);
+    const seconds = [...span.matchAll(/gameUntil\([^;]*?, (\d+(?:\.\d+)?)\);/g)].map((m) => Number(m[1]))
+      .concat([...span.matchAll(/gameSeconds\((\d+(?:\.\d+)?)\)/g)].map((m) => Number(m[1])))
+      .concat([...span.matchAll(/startedSince\(/g)].map(() => REACTS));
+    const spent = seconds.reduce((a, b) => a + b, 0);
+    expect(spent, `${seconds.join(' + ')} s of game time`).toBeLessThanOrEqual(WAIT_MAX_S / 2);
+    expect(span.match(/await shot\(/g), 'one picture, before the tap').toHaveLength(1);
+    expect(span.indexOf('await shot(')).toBeLessThan(span.indexOf('page.touchscreen.tap'));
+  });
 
   it('waits for states and for game time only: no pause by the clock', () => {
     expect(code).not.toMatch(/waitForTimeout/);

@@ -216,6 +216,15 @@ export const PART_MAGIC = 0.16;
 
 /** Seconds of game time an item may stay on (a cutscene, the tour, the finale), or the game may hold the controls. */
 export const PLAYS = 180;
+/**
+ * The guard of one item of the description (`drive`): E2E_STUCK_MS (240 s) counts the game's time - what an item does
+ * goes on in it - and this many times E2E_STUCK_MS of the clock end an item whose game time crawls without end. Until
+ * 2026-12-06 the clock alone: on a loaded Mac the chain of Khvylia, 106 s on the runner, was cut at its 240 s of the clock
+ * while every wait inside it was still in its own game time. A game that stands still fails at once in those waits
+ * (tools/game-wait.mjs STALL_MS). The limits of the walkthroughs of whole worlds (PASS_TIMEOUT_MS, 28-37 min) are longer
+ * than this ceiling (16 min); a shorter walkthrough (the probe world's, 10 min) ends on its own limit first.
+ */
+export const STUCK_CEILING = 4;
 /** How many times in a row the action of an item may leave its mark as it was before the item counts as not done. */
 export const TRIES = 2;
 /** The lines the planner of spoken lines may turn away in this pass (src/core/voice.ts). */
@@ -771,6 +780,8 @@ export async function playWorld(h, o = {}) {
   const shows = (what) => page.waitForFunction(() => !!window.__game?.save && window.__game.time > 0, null, { timeout: T(30000) }) /* clock: page-load */
     .catch(() => fail(`${what}: no window.__game with running frames - the game does not show itself with ?debug`));
   const stateOf = (id) => g(STATE, id);
+  /** s of the game's own clock (`__game.time`, ?debug): what an item does goes on in it. */
+  const gameNow = () => g(() => window.__game.time);
   /** The state of the item `id` is no longer `was`: true - it changed, false - `seconds` of game time passed first. */
   const leaves = (id, was, seconds) => gameUntil(LEFT, [id, was], seconds);
   const gameSeconds = (s) => gameUntil('() => false', null, s);
@@ -1129,7 +1140,12 @@ export async function playWorld(h, o = {}) {
     const waited = await st(), apart = dist(waited.iskorka, await heroAt());
     if (apart <= ep.lag) errors.push(`episodes: ${mode} ${worldId}: ${where}: she waits ${apart.toFixed(1)} m from the heroine, not farther than ${ep.lag}`);
     if (waited.home) errors.push(`episodes: ${mode} ${worldId}: ${where}: she counts as home while she waits on her way`);
-    await gameUntil(() => !window.__game.speaking, null, 15);
+    // She waits WAIT_MAX_S (20 s of game time, src/worlds/sea/grotto-lead.ts) and gives up: from here to the following
+    // the walkthrough spends at most 5 + 1 + its picture + REACTS of it. Its picture is taken before the tap, the
+    // following starts right after it - her call may still sound - and the silence before the tap is waited for 5 s at
+    // most: on a fast-frame Mac a picture's time is game time too, and a line that stalls held each silence 15 s - she was
+    // home again before she was followed (2026-12-06).
+    await gameUntil(() => !window.__game.speaking, null, 5);
     // a real tap on her, the camera turned to her: her call again, nothing opened
     await g((i) => { const s = window.__game.episodes[i].state(), h = window.__game.hero.root.position; window.__game.cam.yaw = Math.atan2(-(s.iskorka.x - h.x), -(s.iskorka.z - h.z)); }, ep.i);
     await gameSeconds(1);
@@ -1140,13 +1156,12 @@ export async function playWorld(h, o = {}) {
     }, ep.i);
     if (!onScreen.on) fail(`${where}: she is off the screen with the camera turned to her: ${JSON.stringify(onScreen)}`);
     if (onScreen.under !== 'c') fail(`${where}: she cannot be tapped at ${Math.round(onScreen.x)},${Math.round(onScreen.y)}: there is "${onScreen.under}"`);
+    await shot(`episode-${ep.id}-wait`);
     const call1 = await startsOf(ep.lines.call);
     if (touch) await page.touchscreen.tap(onScreen.x, onScreen.y); else await page.mouse.click(onScreen.x, onScreen.y);
     if (!(await startedSince(ep.lines.call, call1))) errors.push(`episodes: ${mode} ${worldId}: ${where}: a tap on her did not say "${ep.lines.call}" again`);
     if (await g(() => window.__game.busy || !document.getElementById('task').classList.contains('hidden'))) errors.push(`episodes: ${mode} ${worldId}: ${where}: a tap on her opened something`);
-    await shot(`episode-${ep.id}-wait`);
-    await gameUntil(() => !window.__game.speaking, null, 15);
-    // followed: the heroine a few metres behind her, again and again, until she is inside before the shell
+    // followed at once: the heroine a few metres behind her, again and again, until she is inside before the shell
     for (let n = 0; n < 60 && (await st()).phase !== 'inside'; n++) {
       const s = await st(), h = await heroAt(), d = dist(s.iskorka, h), k = d > 3 ? (d - 3) / d : 0;
       await stand({ x: h.x + (s.iskorka.x - h.x) * k, z: h.z + (s.iskorka.z - h.z) * k });
@@ -1850,13 +1865,20 @@ export async function playWorld(h, o = {}) {
    * the description has come on (the caller then does that item). `picture(name)` takes a picture once.
    */
   const drive = async (item, where, again, picture) => {
-    const id = item?.id ?? null, t0 = Date.now(); /* clock: stuck-guard */
+    const id = item?.id ?? null, g0 = await gameNow(), t0 = Date.now(); /* clock: stuck-guard */
     let was = item ? markOf(item, await partNow()) : null;
     let fruitless = 0, cheats = 0, moves = 0, taps = 0, cards = 0, played = false;
     for (;;) {
-      if (Date.now() - t0 > T(stuckMs)) fail(`item stuck: ${where} is not over after ${T(stuckMs)} ms (E2E_STUCK_MS)`); /* clock: stuck-guard */
       const s = await stateOf(id);
       if (s === 'over') return;
+      // the guard of the item (STUCK_CEILING): E2E_STUCK_MS of game time, or that times STUCK_CEILING of the clock
+      const game = (await gameNow()) - g0, wall = Date.now() - t0, ceiling = T(stuckMs) * STUCK_CEILING; /* clock: stuck-guard */
+      if (game > stuckMs / 1000 || wall > ceiling) {
+        const holds = await g(() => ({ busy: window.__game.busy, voice: window.__game.voiceNow ?? null }));
+        fail(`item stuck: ${where} is not over after ${Math.round(game)} s of game time and ${Math.round(wall / 1000)} s of the clock `
+          + `(E2E_STUCK_MS: ${stuckMs / 1000} s of game time, ${Math.round(ceiling / 1000)} s of the clock): it is "${s}", ${JSON.stringify(holds)}; `
+          + `the screen: ${JSON.stringify(await g(SCREEN_NOW).catch(() => null))}`);
+      }
       if (s === 'card') {
         if (++cards > 20) fail(`${where}: the card of the fanfare does not close`);
         await closeCard(where, () => picture(`card-${id}`));
