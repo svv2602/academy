@@ -131,6 +131,8 @@ describe('the magic of the Sky Islands (WORLD-09): read from the rays the save a
     expect(lum(SKY_STEPS.horizon[0])).toBeLessThanOrEqual(lum(lin(SKY.haze)) + 1e-6);
     expect(lum(SKY_STEPS.mid[0])).toBeLessThanOrEqual(lum(lin(SKY.background)) + 1e-6);
     expect(lum(SKY_STEPS.top[0])).toBeLessThanOrEqual(lum(SKY_STEPS.mid[0]));
+    // the sunset is gold where the camera sees the sky - at the horizon and in the middle -, and its haze is warm too
+    for (const c of [SKY_STEPS.horizon[2], SKY_STEPS.mid[2], lin(HAZE[2])]) expect(c[0] - c[2], 'warm: red over blue').toBeGreaterThan(0.4);
     const round = (v: readonly number[]) => v.map((x) => +x.toFixed(4));
     const u = (f: ReturnType<typeof islands>) => (f.named(SKY_DOME_NAME).material as THREE.ShaderMaterial).uniforms;
     const pale = islands();

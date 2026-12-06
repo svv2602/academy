@@ -42,7 +42,7 @@ type Colours = readonly [string, string, string];
  * Star whole - the sunset's gold. Each colour no lighter than the first (the unit test measures it).
  */
 export const BACKGROUND: Colours = ['#cfe6ff', '#b4d8ff', '#f4d4a6'];
-export const HAZE: Colours = ['#dcecff', '#c8e0fb', '#f0d8bc'];
+export const HAZE: Colours = ['#dcecff', '#c8e0fb', '#f6cfa6'];
 export const SUN_POWER: Steps = [2.3, 2.45, 2.45];
 export const HEMI_POWER: Steps = [1.5, 1.6, 1.6];
 /** The sun's colour and the sky's light of the hemisphere as built, and at the sunset: warmer, not brighter. */
@@ -56,12 +56,14 @@ export const SEA_GOLD = '#e2cdb8', PUFF_GOLD = '#c4ad9a';
  * the dome's shader linear: it writes its colour as it is into the linear picture, so the screen's colours given as they
  * are came out lighter - the pale sky near white, over the bloom's threshold (src/core/renderer.ts, 0.9): it glowed and
  * blurred the clouds on it grey (pictures of 2026-12-06). Every step stays under that threshold, none lighter than the
- * background as built. The sunset's warm band and glare follow `star`.
+ * background as built. The sunset's warm band and glare follow `star`. The camera looks at the sky only up to some 27 degrees
+ * over the horizon, where the dome is mostly its horizon and middle mixed with the haze: the sunset's gold is there, and
+ * the haze of the sunset (HAZE) is warm too - pale beige there left the sunset unseen (pictures of 2026-12-06).
  */
 export const SKY_DOME_NAME = 'sky-dome';
 type Rgb3 = readonly [number, number, number];
 export const SKY_HEX = {
-  horizon: ['#dbeaff', '#c7e0fa', '#f0d9bd'], mid: ['#cfe6ff', '#b3d9ff', '#edccad'], top: ['#a6ccf2', '#80b5f0', '#b8ade0'],
+  horizon: ['#dbeaff', '#c7e0fa', '#ffc88a'], mid: ['#cfe6ff', '#b3d9ff', '#f7c39a'], top: ['#a6ccf2', '#80b5f0', '#e8b4c8'],
 } as const;
 const linear = (hex: string): Rgb3 => new THREE.Color(hex).toArray() as unknown as Rgb3;
 const steps = (h: readonly [string, string, string]) => h.map(linear) as unknown as readonly [Rgb3, Rgb3, Rgb3];

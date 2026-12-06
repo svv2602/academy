@@ -43,9 +43,16 @@ export function groundFree(x: number, z: number, blocked: readonly Collider[] = 
 
 /** K3: light tufts on the islands' tops, swaying more than the fairies' (it is windy up there); thicker by the ways. */
 export const GRASS = 2500;
-export const GRASS_LOOK: TuftLook = { base: '#6fbf63', tip: '#e4f7b0', height: [0.2, 0.18], width: 0.04, hue: [0.25, 0.08], sat: 0.3, light: [0.78, 0.14], sway: 5.5 };
-/** m off a way's middle line where the grass grows thickest, and the thickness there and elsewhere. */
-export const GRASS_EDGE = 3.5, GRASS_THICK = { edge: 1, field: 0.6 };
+/**
+ * The tufts' look: low and pale, near the ground's own pale green, so they read as a meadow like the first world's and not
+ * as bright blades over the land (pictures of 2026-12-06: lime blades 0.2-0.38 m over the lilac-green tops looked tall and
+ * sharp beside the first world's grass in the same camera).
+ */
+export const GRASS_LOOK: TuftLook = { base: '#a9cf96', tip: '#dcefc8', height: [0.12, 0.14], width: 0.035, hue: [0.25, 0.06], sat: 0.18, light: [0.82, 0.1], sway: 5.5 };
+/** The tufts' sizes: the smallest and how much larger one may be. */
+export const GRASS_SIZE: readonly [number, number] = [0.6, 0.6];
+/** m off a way's middle line: the band by its edge, and the thickness there and elsewhere - the same, as in a field. */
+export const GRASS_EDGE = 3.5, GRASS_THICK = { edge: 0.6, field: 0.6 };
 export const GRASS_MESH = 'sky-grass';
 
 /**
@@ -62,7 +69,7 @@ export function placeSkyGrass(blocked: readonly Collider[] = colliders): Placeme
       const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * i.r, x = i.x + Math.cos(a) * r, z = i.z + Math.sin(a) * r;
       if (!groundFree(x, z, blocked)) continue;
       if (vnoise(x * 0.35, z * 0.35) < 1 - (pathDist(x, z) < GRASS_EDGE ? GRASS_THICK.edge : GRASS_THICK.field)) continue;
-      items.push({ x, z, s: 0.8 + rnd() * 0.9, rot: rnd() * 6.28 }); got++;
+      items.push({ x, z, s: GRASS_SIZE[0] + rnd() * GRASS_SIZE[1], rot: rnd() * 6.28 }); got++;
     }
   }
   return items;

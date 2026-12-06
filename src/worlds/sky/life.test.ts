@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FRIENDS } from './index';
 import { ISLANDS, RAIL } from './layout';
 import {
-  AIR, CLOUDS, CLOUDS_MESH, CLOUD_GLOW, CLOUD_TOP, GRASS, GRASS_EDGE, GRASS_MESH, ROW_CLEAR, UNDER_DECK,
+  AIR, CLOUDS, CLOUDS_MESH, CLOUD_GLOW, CLOUD_TOP, GRASS, GRASS_EDGE, GRASS_LOOK, GRASS_MESH, GRASS_SIZE, GRASS_THICK, ROW_CLEAR, UNDER_DECK,
   buildSkyAir, buildSkyClouds, buildSkyGrass, groundFree, keepPlaces, placeSkyClouds,
 } from './life';
 import { buildScenery } from './scenery';
@@ -28,7 +28,7 @@ describe('the life of the Sky Islands (WORLD-30)', () => {
   });
   afterAll(() => { colliders.length = 0; });
 
-  it('the grass: one instanced mesh of about GRASS tufts on free ground of the islands, thicker by the ways, no shadow', () => {
+  it('the grass: one instanced mesh of about GRASS tufts on free ground of the islands, low, by the ways as in the field, no shadow', () => {
     const scene = new THREE.Scene();
     const mesh = buildSkyGrass(scene, blocked)!;
     expect(scene.children).toEqual([mesh]);
@@ -51,6 +51,9 @@ describe('the life of the Sky Islands (WORLD-30)', () => {
     }
     expect([...new Set(wrong)]).toEqual([]);
     expect(edge).toBeGreaterThan(0);
+    // low like the first world's: the tallest tuft's blade under a knee, its size within GRASS_SIZE
+    expect((GRASS_LOOK.height![0] + GRASS_LOOK.height![1]) * (GRASS_SIZE[0] + GRASS_SIZE[1])).toBeLessThan(0.35);
+    expect(GRASS_THICK.edge).toBe(GRASS_THICK.field);
     expect(on.size, 'every island but the smallest has grass').toBeGreaterThanOrEqual(Object.keys(ISLANDS).length - 1);
   });
 
