@@ -13,11 +13,13 @@ const run = (herd: ReturnType<typeof createSeaHerd>, s: number, each?: () => voi
 describe('the creatures of the sea (PLAY-11, PLAY-12)', () => {
   const hab = seaHabitat();
 
-  it('four kinds, each in its numbers: four schools of fish, jellyfish, crabs, starfish', () => {
+  it('four kinds, each in its numbers: six schools of fish (56), jellyfish, twelve crabs, starfish', () => {
     const herd = createSeaHerd(hab);
     const n = (k: SeaKind) => herd.all.filter((c) => c.kind === k).length;
     expect(n('fish')).toBe(hab.schools.reduce((s, x) => s + x.n, 0));
-    expect(hab.schools.length).toBe(4);
+    expect(hab.schools.length).toBe(6);
+    expect(n('fish')).toBe(56);
+    expect(n('crab')).toBe(12);
     for (const k of ['jelly', 'crab', 'star'] as const) expect(n(k), k).toBeGreaterThanOrEqual(5);
   });
 

@@ -291,13 +291,18 @@ export function seaHabitat(): SeaHabitat {
       school(ZONES.garden, 5, -4, 3, 10, '#7fe0ff'),
       school(ZONES.square, -6, -6, 3.5, 10, '#ffe066'),
       school(ZONES.ship, -7, 3, 3, 8, '#c8a6ff'),
+      // the liveliness of worlds 2-5 (2026-12-06): two schools more, over the trench and before the castle's gate
+      school(ZONES.trench, 6, -5, 3, 8, '#9cffd8'),
+      school(ZONES.gate, -5, 7, 3, 8, '#ff9ccf'),
     ],
     jellies: [
       ...[0, 1, 2, 3].map((i) => near(ZONES.trench, Math.cos(i * 1.6) * 5, Math.sin(i * 1.6) * 5, 3 + (i % 2) * 0.7)),
       near(ZONES.gate, -8, -3, 3.2), near(ZONES.gate, 8, -3, 3.6),
       near(ZONES.garden, -6, -6, 3), near(ZONES.garden, 4, 6, 3.5),
     ],
-    crabs: [near(ZONES.grotto, -4, 3), near(ZONES.grotto, 2, 5), near(ZONES.grotto, 1, -4), near(ZONES.ship, 3, 2), near(ZONES.ship, -4, -2), near(ZONES.square, 4, 4)],
+    crabs: [near(ZONES.grotto, -4, 3), near(ZONES.grotto, 2, 5), near(ZONES.grotto, 1, -4), near(ZONES.ship, 3, 2), near(ZONES.ship, -4, -2), near(ZONES.square, 4, 4),
+      // six more on the open floor (2026-12-06): by the reef, the garden, the trench and the gate
+      near(ZONES.reef, -5, -4), near(ZONES.garden, -4, 5), near(ZONES.trench, -6, 3), near(ZONES.trench, 5, 6), near(ZONES.gate, 6, 5), near(ZONES.square, -5, -3)],
     starfish: [near(ZONES.garden, 2, 3), near(ZONES.garden, -3, -2), near(ZONES.garden, 5, -1), near(ZONES.reef, 3, -3), near(ZONES.reef, -2, 4), near(ZONES.square, -3, 3)],
   };
 }
