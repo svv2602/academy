@@ -3,7 +3,8 @@
  * The answer typed in digits (LEARN-29, ./numpad.ts): on levels 6-8 a numerical answer is typed - the window, 1-9, 0, ⌫,
  * ✓ - and not chosen; a right number solves the task, a wrong one is a mistake and the window empties; ⌫ takes a digit
  * back, ✓ on nothing does nothing, a leading 0 gives way, three digits at most; rung 3 lights the answer in the window.
- * Below level 6, and for an answer that is no number (the signs), the choices stay. A typed answer has its own bound of
+ * Below level 6, for an answer that is no number (the signs) and for a task in breadth (its numbers to 20 on level 8), the
+ * choices stay. A typed answer has its own bound of
  * a long answer (src/game/answers.ts TYPED_BOUND), the rule itself the same.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,6 +17,7 @@ import { add } from '../tasks/add';
 import { count } from '../tasks/count';
 import { paceOf, SLOW_BOUND, TYPED_BOUND } from '../answers';
 import type { TaskType } from '../tasks/types';
+import { WIDE } from '../skills';
 
 const MARKUP = '<div id="task" class="hidden"><div class="t-card"><button id="taskClose"></button>'
   + '<div id="taskStage" class="t-stage"></div><div id="taskOpts" class="t-opts"></div></div></div>';
@@ -47,6 +49,18 @@ describe('the panel of digits takes the place of the choices on levels 6-8', () 
       void runTask(t, level, hooks, mulberry32(3));
       expect(opts().querySelector('.np'), `${t} ${level}`).toBeNull();
       expect(opts().classList.contains('typed'), `${t} ${level}`).toBe(false);
+      vi.clearAllTimers();
+    }
+  });
+
+  it('a task in breadth comes on the top level 8 with its numbers to 20: its answers stay to choose', () => {
+    const kinds = [...new Set(Object.values(WIDE).flat())] as TaskType[];
+    expect(kinds.length).toBeGreaterThan(0);
+    for (const t of kinds) {
+      document.body.innerHTML = MARKUP;
+      void runTask(t, 8, hooks, mulberry32(3));
+      expect(opts().querySelector('.np'), t).toBeNull();
+      expect(opts().querySelectorAll('.opt').length, t).toBeGreaterThan(1);
       vi.clearAllTimers();
     }
   });

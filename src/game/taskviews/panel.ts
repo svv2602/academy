@@ -23,7 +23,7 @@ import type { SpokenKey } from '../../ui/strings';
 import { generate, type SpecOf, type TaskSpec } from '../tasks/index';
 import type { ScreenAsk, TaskType } from '../tasks/types';
 import { packShow, stageAsAsked } from '../pack';
-import type { SkillId } from '../skills';
+import { isWide, type SkillId } from '../skills';
 import type { TaskHelpers } from '../helpers';
 import type { HelperId } from '../shop';
 import { MS_MAX } from '../answers';
@@ -265,7 +265,8 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
       resolve(r);
     };
     const c: PanelCtx = {
-      stage, opts, hooks, wrongs: 0, alive: true, own: -1, hint: null, cheat: () => {}, typed: isTens(spec.level),
+      // a task in breadth comes on the top level 8 with its numbers to 20 (src/game/wide.ts): its answers stay to choose
+      stage, opts, hooks, wrongs: 0, alive: true, own: -1, hint: null, cheat: () => {}, typed: isTens(spec.level) && !isWide(spec.type),
       // The end is set before the sound: whatever the sound does, a right answer always ends the task (a panel left up
       // with its answer taken and no end - the walkthrough's "quest stuck" - was the one way a chain could stand still).
       right(later = 0) {
