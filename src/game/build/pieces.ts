@@ -18,6 +18,8 @@ export const SHAPES: readonly Shape[] = ['floor', 'wall', 'window', 'door', 'fen
 export const PLAIN_KINDS = ['floor', 'wall', 'wall_window', 'door', 'fence', 'path', 'flowerbed', 'lamp', 'bed'] as const;
 /** The walls of the first version in three colours (the customer's plan: three colours of walls): plain, rose, sky. */
 export const WALL_KINDS = ['wall', 'wall_rose', 'wall_sky'] as const;
+/** The kinds of a plot's bar: the plain ones of the first version, the walls in their three colours, the bed. */
+export const PLOT_KINDS: readonly string[] = [...new Set([...PLAIN_KINDS.slice(0, 1), ...WALL_KINDS, ...PLAIN_KINDS.slice(2), 'bed'])];
 
 /** The shape a kind is drawn with: by the start of its id. */
 export function shapeOf(kind: string): Shape | null {

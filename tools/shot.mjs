@@ -9000,15 +9000,15 @@ try {
         // back to the start screen for the blocks after this one
         await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
       }
-      // ---- The building of «Моя галявина» (PLAY-64, PLAY-68) on the testing plot of the fairies' valley (?debug&build-plot,
-      // src/game/build/debug-plot.ts) until the place of its own stands: 🔨 by a finger opens it - the bar of pieces and the
+      // ---- The building of «Моя галявина» (PLAY-64, PLAY-68) on the plot of the place itself (WORLD-29, ?debug&world=glade&glade,
+      // src/worlds/glade/plot.ts): its action button «Будувати» by a finger opens it - the bar of pieces and the
       // buttons whole on the screen (52 px), the cells measured; a house of walls with a door and windows, a fence, beds put
       // by taps on the cells, every one stored at once; the plot's draw calls within its budget; the walls keep her out and
       // the door lets her in, the roof hidden inside; the page loaded again - the same plot and beds; the next day twice -
       // ripe beds; a plot of ripe beds whole - its picture and budget. The plot's fields of the save taken away after. ----
       if (has('build')) {
         const fail = (what) => { throw new Error(`build: ${what}`); };
-        const base = page.url(), withPlot = base + (base.includes('?') ? '&' : '?') + 'build-plot';
+        const base = page.url(), withPlot = base + (base.includes('?') ? '&' : '?') + 'world=glade&glade';
         const open = async (u) => {
           await page.goto(u); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
           await g(() => __game.ach.hold());
@@ -9022,14 +9022,15 @@ try {
         try {
           await open(withPlot);
           const o = (await state()).origin;
-          await g((o) => { __game.teleport(o.x, o.z - 6); }, o);
+          // by the plot on the side of the wicket, within the reach of its button (6.5 m of the plot's middle)
+          await g((o) => { __game.teleport(o.x, o.z + 5.5); }, o);
           await calm();
-          // 🔨 by a finger (the probe's lesson: a button checked by a lever is not checked)
-          const hammer = await center('#buildPlotUi button:last-child');
-          if (!hammer) fail('no 🔨 by the plot');
+          // «Будувати» by a finger (the probe's lesson: a button checked by a lever is not checked)
+          if (!(await gameUntil(() => { const b = document.getElementById('btnAct'); return !!b && !b.classList.contains('hidden') && getComputedStyle(b).display !== 'none'; }, null, 10))) fail('no action button «Будувати» by the plot');
+          const hammer = await center('#btnAct');
           await tapAt(hammer.x, hammer.y);
           if (!(await gameUntil(() => __game.build.isOpen && __game.busy, null, 10))) {
-            fail(`🔨 did not open the building: ${JSON.stringify(await g((h) => { const b = document.querySelector('#buildPlotUi button:last-child'), top = document.elementFromPoint(h.x, h.y); return { text: b?.textContent, shown: b && getComputedStyle(b).display, top: top?.id || top?.textContent || top?.localName, busy: __game.busy, line: __game.line, hero: __game.hero.root.position, origin: __game.build.state().origin }; }, hammer))}`);
+            fail(`«Будувати» did not open the building: ${JSON.stringify(await g((h) => { const b = document.querySelector('#btnAct'), top = document.elementFromPoint(h.x, h.y); return { text: b?.textContent, shown: b && getComputedStyle(b).display, top: top?.id || top?.textContent || top?.localName, busy: __game.busy, line: __game.line, hero: __game.hero.root.position, origin: __game.build.state().origin }; }, hammer))}`);
           }
           await gameSeconds(1.5); await calm();
           // the bar and the side whole on the screen, each button 52 px at least, nothing over its middle
@@ -9089,7 +9090,7 @@ try {
             __game.persist?.();
           });
           await open(withPlot);
-          await g((o) => { __game.teleport(o.x, o.z - 6); }, o);
+          await g((o) => { __game.teleport(o.x, o.z + 5.5); }, o);
           // the whole plot from above: the building's own frame
           await g(() => { __game.build.open(); });
           if (!(await gameUntil(() => __game.build.isOpen && __game.busy, null, 10))) fail('the building did not open over the ripe beds');
@@ -9102,8 +9103,8 @@ try {
           told.push(`${cellLine}; a house of ${plan.length} pieces by taps, stored; ${calls} calls; the door lets her in, the walls do not, the roof hidden inside; the same after a reload; ripe in two days; 64 ripe beds ${ripe.calls} calls`);
         } finally {
           // the plot's fields taken away, the page as it was for the blocks after this one
-          await g(() => { delete __game.save.worlds.glade; }).catch(() => {});
-          await g(() => { const s = JSON.parse(localStorage.getItem('amw-save') || '{}'); if (s.worlds) delete s.worlds.glade; localStorage.setItem('amw-save', JSON.stringify(s)); }).catch(() => {});
+          await g(() => { const w = __game.save.worlds.glade; if (w) { delete w.build; delete w.beds; } }).catch(() => {});
+          await g(() => { const s = JSON.parse(localStorage.getItem('amw-save') || '{}'), w = s.worlds?.glade; if (w) { delete w.build; delete w.beds; } localStorage.setItem('amw-save', JSON.stringify(s)); }).catch(() => {});
           await page.goto(base); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
         }
         console.log(`build: ${told.join('; ')}`);

@@ -95,8 +95,8 @@ export function createPlot(g: Game, scope: WorldScope): GladePlot {
 }
 
 /**
- * The walkthrough's levers of the plot (`window.__game.build`, ?debug only; the names of the testing plot's, so its
- * block plays here as it did there): open the building, and while it is open put, erase, turn, read the cells on the
+ * The walkthrough's levers of the plot (`window.__game.build`, ?debug only; the names the testing plot of the fairies'
+ * valley had, so the walkthrough's block plays here as it did there): open the building, and while it is open put, erase, turn, read the cells on the
  * screen, close; the next day of the beds; the plot as it stands.
  */
 function leversOf(p: { open(): Promise<unknown>; nextDay(): void; origin: { x: number; y: number; z: number }; view: ReturnType<typeof createBuildView>; grid(): Grid; beds(): Record<string, BedState> }) {

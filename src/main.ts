@@ -10,7 +10,7 @@ import { createWorldCache, mayDownload } from './core/worldcache';
 import { createQuality, createRenderer } from './core/renderer';
 import { setTaskRenderer } from './game/taskviews/diff-scene';
 import { loadShared } from './game/boot';
-import { createGame, createStage, type WorldEntry } from './game/context';
+import { createGame, type WorldEntry } from './game/context';
 import { exposeDebug } from './game/debug';
 import { createGate, probeNetwork } from './game/gate';
 import { prefetchPip } from './game/pip-load';
@@ -237,14 +237,6 @@ async function boot() {
   // The parts of the loop every world shares are made inside shared(); the first frame is played outside it.
   const loop = opened.scope.shared(() => startLoop(g, quality, w.frame));
   loop.run();
-  // the testing plot of «Моя галявина» (PLAY-64, PLAY-68): only with ?debug&build-plot, a chunk of its own
-  if (debug && params.has('build-plot')) {
-    void import('./game/build/debug-plot').then((m) => {
-      const plot = m.installDebugPlot(g, () => createStage(g, () => {}));
-      const levers = m.plotLevers(plot), lay = () => { const w = (window as Window & { __game?: Record<string, unknown> }).__game; if (w) w.build = levers; else setTimeout(lay, 200); };
-      lay();
-    });
-  }
 
   // ---------- the picture lost (src/core/contextloss.ts, decision of 2026-11-21) ----------
   // The game stands as on a hidden page; back by itself, it goes on. Not back in time: the save is written first, then

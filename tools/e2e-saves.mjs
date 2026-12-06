@@ -87,7 +87,7 @@ export const BLOCKS = [
   'code',           // the save as a code: copied, loaded on a game started again, the same game after the reload, the previous one given back (PLAY-16)
   'leave',          // leaving the page saves the spot; after the reload she wears what the shop sold
   'looks',          // the four looks of the start screen, then the hair alone in the fitting room (PLAY-06)
-  'build',          // the building of «Моя галявина» on its testing plot (PLAY-64, PLAY-68): taps, budget, walls and door, reload, ripe beds
+  'build',          // the building of «Моя галявина» on its own plot (PLAY-64, PLAY-68): taps, budget, walls and door, reload, ripe beds
   'start-again',    // "start again" clears the save
 ];
 
@@ -263,8 +263,8 @@ export const GROUPS = {
   // cauldron is there). A piece of its own: a picture of the book takes some 13 s on the runner, 24 of them took finale
   // and pip2 to the edge of 60 %; the next screens that grow (the season's) come here too.
   grown: { save: () => withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))), friends: [], blocks: ['grown'] },
-  // «Моя галявина» (PLAY-64, PLAY-68, 2026-12-06): the building and the beds on the testing plot in the fairies' valley,
-  // later the place of its own and its guests. It opens after the first world (the customer's answer 5), so the first
+  // «Моя галявина» (PLAY-64, PLAY-68, 2026-12-06): the building and the beds on the plot of the place itself
+  // (?debug&world=glade&glade), later its guests. It opens after the first world (the customer's answer 5), so the first
   // world done; a piece of its own: the block build takes some 2.5 min on the runner (try 47641221662: 119-148 s), and
   // parents-code, where it was tried, is the parents' long lists' (45 % of its limit with it).
   glade: { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['build'] },

@@ -87,7 +87,7 @@ world, a broken talk, the tuning panel, collisions), finale (the deer and its st
 fawn), parents-code (the parents' section, the save moved by a code, leaving the page, "start again"), shop (the
 heroine and her items, the shop, its signboard, what she wears after a reload), grown (the screens grown full: the book
 under its tallest head with every world, both languages; the counters of 9999 stars; the cauldron of every world), glade
-(«Моя галявина» on its testing plot: the building by taps, its walls and door, the beds and their days),
+(«Моя галявина» on its own plot: the building by taps, its walls and door, the beds and their days),
 tasks (every friend from no save: every kind of task). world1, world2, finale and shop together
 are the whole world.
 Files of a group: summary-, models-requested-, voice-<size>-<group>.json, pictures <size>-<group>-<screen>.png.
