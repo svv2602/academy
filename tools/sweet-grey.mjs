@@ -118,7 +118,9 @@ export function readArgs(argv) {
  * npm ci and the build, tools/ci-pieces.test.mjs). A stopgap: the episodes go to a part of their own next.
  * 37 minutes since 2026-12-04 evening (the lead: a walkthrough on the slowest runner, 1.65 times its longest seen,
  * within 80 % of its limit - tools/ci-pieces.mjs PASS_SECONDS, WORLDS_SHARE): the grey build's 1050 s (the published one's, tools/sweet-pass.mjs, 941 s), some 28.9 min on the slowest, 78 % of 37; the part's limit (40) holds it
- * with the part's start.
+ * with the part's start. Since 2026-12-06 by the fast runner's shortest of 20 gates times 1.65 (the longest seen ran on
+ * a slow runner already): the grey build's 783 s, some 21.5 min on the slowest, 58 % of 37 (the published one's 777 s,
+ * 58 %; the longest seen 1047 and 1062 s).
  */
 export const PASS_TIMEOUT_MS = 37 * 60000;
 

@@ -33,7 +33,8 @@ export const WORLD_SKILLS = { 'mudrena 1': 'series' };
  * 0.2-1 min on a Mac (8:45 -> 8:59, 8:54 -> 9:23, 9:45 -> 10:45, forest / sea / sky): about 13 min of 26, 50 % on the runner now.
  * 35 minutes since 2026-12-04 evening (the lead: a walkthrough on the slowest runner, 1.65 times its longest seen,
  * within 80 % of its limit - tools/ci-pieces.mjs PASS_SECONDS, WORLDS_SHARE): the forest's 1003 s, some 27.6 min on the slowest, 79 % of 35; the part's limit (40) holds it
- * with the part's start.
+ * with the part's start. Since 2026-12-06 by the fast runner's shortest of 20 gates times 1.65 (the longest seen ran on
+ * a slow runner already): the forest's 759 s, some 20.9 min on the slowest, 60 % of 35 (the longest seen 1037 s, 49 %).
  */
 export const PASS_TIMEOUT_MS = 35 * 60000;
 

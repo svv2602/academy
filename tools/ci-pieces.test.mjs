@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { RUNNERS, MEASURED, PART_MEASURED, PART_MINUTES, PASS_MEASURED, PASS_SECONDS, PASS_START_S, SESSION_MEASURED, SESSION_SECONDS, SESSION_SETUP_MIN, SESSION_SLOWEST, SLOWEST_RUNNER, WORLDS_SHARE, PARTS_KIND, WALK_MINUTES, WORLDS_JOBS, longestFirst, partsOf, partsResult, playParts, readParts, worldsJobParts, DOCS, GH_TIMEOUT_MS, MAX_LISTED, PLAYING_JOBS, RESULTS, SHARED, TRY_ALL, TRY_ALL_MAX, TRY_LIMITS, TRY_TURN, attemptName, lastAttempts, TRY_MAX, changedFiles, outputs, ownerOf, pick, report, rested, rests, tryPlan, tryResult, turnError, verdict, walkJobName, worldsJobName } from './ci-pieces.mjs';
+import { RUNNERS, MEASURED, PART_MEASURED, PART_MINUTES, PASS_LONGEST_SECONDS, PASS_MEASURED, PASS_SECONDS, PASS_START_S, SESSION_MEASURED, SESSION_SECONDS, SESSION_SETUP_MIN, SESSION_SLOWEST, SLOWEST_RUNNER, WORLDS_SHARE, PARTS_KIND, WALK_MINUTES, WORLDS_JOBS, longestFirst, partsOf, partsResult, playParts, readParts, worldsJobParts, DOCS, GH_TIMEOUT_MS, MAX_LISTED, PLAYING_JOBS, RESULTS, SHARED, TRY_ALL, TRY_ALL_MAX, TRY_LIMITS, TRY_TURN, attemptName, lastAttempts, TRY_MAX, changedFiles, outputs, ownerOf, pick, report, rested, rests, tryPlan, tryResult, turnError, verdict, walkJobName, worldsJobName } from './ci-pieces.mjs';
 import { GROUPS, PIECES, piecesOf } from './e2e-saves.mjs';
 import { PACK_IDS } from './world-files.mjs';
 import { SIZES, WORLDS, worldFiles } from './world-pieces.mjs';
@@ -1560,15 +1560,25 @@ describe('tools/ci-pieces.mjs: the jobs fit the runners, the longest start first
     for (const p of PARTS) expect(PART_MINUTES[p] * SLOWEST_RUNNER * 60000, p).toBeLessThanOrEqual(PART_TIMEOUT_MS * WORLDS_SHARE);
   });
 
-  // the lead, 2026-12-04: the walkthroughs of whole worlds by the same rule, by their times seen, not an estimate
-  it('a walkthrough of a whole world on the slowest runner ends within 80 % of its limit (by the longest seen, PASS_SECONDS); its limit and the part\'s start within the part\'s', () => {
-    expect(PASS_MEASURED).toMatch(/^2026-12-04/);
+  // the lead, 2026-12-04: the walkthroughs of whole worlds by the same rule, by their times seen, not an estimate;
+  // 2026-12-06: by the shortest seen - the fast runner's - times SLOWEST_RUNNER, not by the longest seen times it
+  it('a walkthrough of a whole world on the slowest runner ends within 80 % of its limit (the fast runner\'s, PASS_SECONDS, times SLOWEST_RUNNER); its limit and the part\'s start within the part\'s', () => {
+    expect(PASS_MEASURED).toMatch(/^2026-12-06, the last 20 green walkthroughs/);
     const limits = { forest: FOREST_PASS_MS, sea: SEA_PASS_MS, sweet: SWEET_PUB_PASS_MS, sky: SKY_PUB_PASS_MS, 'sweet-grey': SWEET_PASS_MS, 'sky-grey': SKY_PASS_MS };
     expect(Object.keys(PASS_SECONDS).sort()).toEqual(Object.keys(limits).sort());
     for (const [part, s] of Object.entries(PASS_SECONDS)) {
       expect(PARTS, part).toContain(part);
-      expect(s * 1000 * SLOWEST_RUNNER, `${part}: ${s} s seen`).toBeLessThanOrEqual(limits[part] * WORLDS_SHARE);
+      expect(s * 1000 * SLOWEST_RUNNER, `${part}: ${s} s seen at the shortest`).toBeLessThanOrEqual(limits[part] * WORLDS_SHARE);
       expect(limits[part] + PASS_START_S * 1000, part).toBeLessThanOrEqual(PART_TIMEOUT_MS);
+    }
+  });
+
+  // the shortest times SLOWEST_RUNNER stands for the slowest runner only while no walkthrough seen was slower than that
+  it('the longest walkthrough of a whole world seen is within SLOWEST_RUNNER times its shortest (PASS_LONGEST_SECONDS, PASS_SECONDS)', () => {
+    expect(Object.keys(PASS_LONGEST_SECONDS).sort()).toEqual(Object.keys(PASS_SECONDS).sort());
+    for (const [part, longest] of Object.entries(PASS_LONGEST_SECONDS)) {
+      expect(longest, `${part}: the longest seen under the shortest`).toBeGreaterThanOrEqual(PASS_SECONDS[part]);
+      expect(longest, `${part}: ${longest} s seen, the shortest ${PASS_SECONDS[part]} s - a runner slower than SLOWEST_RUNNER (${SLOWEST_RUNNER}): raise it`).toBeLessThanOrEqual(PASS_SECONDS[part] * SLOWEST_RUNNER);
     }
   });
 

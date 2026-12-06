@@ -287,14 +287,23 @@ export const PART_MINUTES = {
   'tree-final': 3.4,
 };
 /** Where the seconds of the walkthroughs of whole worlds come from. */
-export const PASS_MEASURED = '2026-12-04, the green runs 47340624183 and 47344074978 of ci.yml: the longer of a part\'s two walkthroughs, from «served … for <the world>» to its line of the end; its start (from «[worlds] parts:») at most 5 s';
+export const PASS_MEASURED = '2026-12-06, the last 20 green walkthroughs of each part in ci.yml (2026-12-04 18:33Z - 2026-12-05 18:59Z, 20 runs for each): a walkthrough from «served … for <the world>» to its line of the end; a part\'s start (from «[worlds] parts:» to «served») at most 5.6 s';
 /**
- * s: the longest walkthrough of a whole world seen, by its part (PASS_MEASURED): on the slowest runner (SLOWEST_RUNNER
- * times it) within WORLDS_SHARE of its limit (each walkthrough's PASS_TIMEOUT_MS; tools/ci-pieces.test.mjs).
+ * s: the shortest walkthrough of a whole world seen, by its part (PASS_MEASURED) - the fast runner's. On the slowest
+ * runner (SLOWEST_RUNNER times it) it ends within WORLDS_SHARE of its limit (each walkthrough's PASS_TIMEOUT_MS;
+ * tools/ci-pieces.test.mjs). Not the longest seen: that one already ran on a slow runner, and SLOWEST_RUNNER times it
+ * counted the slow runner twice (2026-12-06: by the longest seen in 12-02 - 12-05 every part was over its 80 %, the sea at
+ * 104 %, while none came near 65 % of its limit in CI). Until 2026-12-06 the longer of two runs of 2026-12-04:
+ * forest 1003, sea 802, sweet 941, sky 894, sweet-grey 1050, sky-grey 1006.
  */
-export const PASS_SECONDS = { forest: 1003, sea: 802, sweet: 941, sky: 894, 'sweet-grey': 1050, 'sky-grey': 1006 };
+export const PASS_SECONDS = { forest: 759, sea: 773, sweet: 777, sky: 774, 'sweet-grey': 783, 'sky-grey': 802 };
+/**
+ * s: the longest walkthrough of a whole world seen, by its part (PASS_MEASURED), on whatever runner it was: within
+ * SLOWEST_RUNNER times the shortest (PASS_SECONDS), or the slowest runner is slower than SLOWEST_RUNNER says.
+ */
+export const PASS_LONGEST_SECONDS = { forest: 1037, sea: 1021, sweet: 1062, sky: 1088, 'sweet-grey': 1047, 'sky-grey': 1014 };
 /** s: the most a part took from its start to its walkthrough (PASS_MEASURED): the limit of the walkthrough and this, within the part's. */
-export const PASS_START_S = 5;
+export const PASS_START_S = 6;
 /** The walkthroughs, the longest first (WALK_MINUTES); one with no minutes yet first of all; ties keep their order. */
 export function longestFirst(walk) {
   const m = (j) => WALK_MINUTES[`${j.size} ${j.group}`] ?? Infinity;

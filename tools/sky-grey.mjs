@@ -100,7 +100,9 @@ export function readArgs(argv) {
  * 0.2-1 min on a Mac (8:45 -> 8:59, 8:54 -> 9:23, 9:45 -> 10:45, forest / sea / sky): about 15 min of 26, 58 % on the runner now.
  * 35 minutes since 2026-12-04 evening (the lead: a walkthrough on the slowest runner, 1.65 times its longest seen,
  * within 80 % of its limit - tools/ci-pieces.mjs PASS_SECONDS, WORLDS_SHARE): the grey build's 1006 s (the published one's, tools/sky-pass.mjs, 894 s), some 27.7 min on the slowest, 79 % of 35; the part's limit (40) holds it
- * with the part's start.
+ * with the part's start. Since 2026-12-06 by the fast runner's shortest of 20 gates times 1.65 (the longest seen ran on
+ * a slow runner already): the grey build's 802 s, some 22.1 min on the slowest, 63 % of 35 (the published one's 774 s,
+ * 61 %; the longest seen 1014 and 1088 s).
  */
 export const PASS_TIMEOUT_MS = 35 * 60000;
 

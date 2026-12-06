@@ -38,7 +38,9 @@ export const WORLD_SKILLS = { 'khvylia 2': 'compose', 'pantsyr 0': 'pattern' };
  * 0.2-1 min on a Mac (8:45 -> 8:59, 8:54 -> 9:23, 9:45 -> 10:45, forest / sea / sky): about 13 min of 26, 50 % on the runner now.
  * 28 minutes since 2026-12-04 evening (the lead: a walkthrough on the slowest runner, 1.65 times its longest seen,
  * within 80 % of its limit - tools/ci-pieces.mjs PASS_SECONDS, WORLDS_SHARE): the sea's 802 s, some 22 min on the slowest, 79 % of 28; the part's limit (40) holds it
- * with the part's start.
+ * with the part's start. Since 2026-12-06 by the fast runner's shortest of 20 gates times 1.65 (the longest seen ran on
+ * a slow runner already): the sea's 773 s, some 21.3 min on the slowest, 76 % of 28 (the longest seen 1021 s, 61 %) -
+ * the nearest of the worlds to its 80 %: some 815 s on the fast runner reach it.
  */
 export const PASS_TIMEOUT_MS = 28 * 60000;
 
