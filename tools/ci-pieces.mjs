@@ -227,7 +227,8 @@ export function verdict({ plan = '', build = '', walk = '', worlds = '' } = {}, 
 // finale became two (finale, parents-code), the explorer's key going from shop to tasks2: 40 walkthroughs (40 + 10 = 50),
 // the ten shortest wait - the run's end at the longest job's 19.7 min (the minutes of all the pieces measured anew).
 // Since 2026-12-06 the screens grown full are a piece of their own (grown, PLAY-67): 43 walkthroughs (43 + 10 = 53);
-// the same day «Моя галявина» too (glade, PLAY-64): 46 walkthroughs (46 + 10 = 56).
+// the same day «Моя галявина» too (glade, PLAY-64): 46 walkthroughs (46 + 10 = 56); and collect became two (collect,
+// wide: its longest of five gates 1230 s of 1800): 49 walkthroughs (49 + 10 = 59).
 /** How many jobs the account runs at once (seen 2026-12-01); the walkthroughs and the jobs of the probe world fit them. */
 export const RUNNERS = 40;
 /** Where the minutes below come from. */
@@ -238,10 +239,10 @@ export const MEASURED = '2026-12-05, the green runs 47491682961 (pages.yml), 475
  * where the piece was played as it is now; else what each row says.
  */
 export const WALK_MINUTES = {
-  'desktop-tall world2': 19.7, 'desktop world1': 18, 'desktop-tall collect': 18, 'desktop world2': 17.7, 'desktop collect': 16.9,
+  'desktop-tall world2': 19.7, 'desktop world1': 18, 'desktop world2': 17.7,
   'desktop-tall world1': 16.6, 'desktop-tall pip': 15, 'desktop pip': 14.5, 'desktop logic': 14.3, 'desktop-tall logic': 14.2,
   'desktop-tall pip2': 13.4, 'mobile world2': 12.1, 'desktop-tall fairy-ep': 11.9, 'mobile pip2': 11.9, 'mobile world1': 11.5,
-  'mobile collect': 11.5, 'desktop tasks3': 11.4, 'desktop-tall tasks3': 11.3, 'mobile logic': 10.8, 'mobile pip': 10.2,
+  'desktop tasks3': 11.4, 'desktop-tall tasks3': 11.3, 'mobile logic': 10.8, 'mobile pip': 10.2,
   'desktop fairy-ep': 8.7, 'mobile tasks3': 8.5, 'desktop pip2': 8.4, 'mobile fairy-ep': 6.7, 'mobile-portrait portrait': 4,
   // the explorer's key (block doze) from shop to tasks2 and finale split in two (finale, parents-code; 2026-12-05): the
   // jobs of MEASURED (their mean: shop desktop 16.35 min, desktop-tall 19.42, mobile 16.43; finale 18.66, 18.17, 15.73;
@@ -268,6 +269,11 @@ export const WALK_MINUTES = {
   // 126 and 103 s (the block build 95 and 77), mobile 155 and 101 s (114 and 73), the longest piece and a minute to set
   // up a job; desktop (offline) not measured, taken as desktop-tall
   'desktop-tall glade': 3.2, 'desktop glade': 3.2, 'mobile glade': 3.6,
+  // collect split in two (collect, wide; 2026-12-06), no job of its own yet: the six green gates of collect 47679510234-
+  // 47691814061 (its jobs 13.3-18.3 min, the walkthrough 615-1230 s), the mean of each piece's blocks there, its start
+  // before the first block and the job's setup beside the walkthrough; set by their trial on the runner
+  'desktop collect': 11.2, 'desktop-tall collect': 11.2, 'mobile collect': 7,
+  'desktop wide': 8.3, 'desktop-tall wide': 8, 'mobile wide': 7.2,
 };
 /**
  * How many times as long as on a fast runner a job takes on the slowest one seen (2026-12-03, CLAUDE.md: up to ×1.65):

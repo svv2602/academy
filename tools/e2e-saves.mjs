@@ -6,8 +6,8 @@
 // The world is cut into pieces that together are the whole walkthrough (PIECES): the first two friends, the next two
 // (the mushroom king and the queen: the deer's chain goes with its star search), the deer and the finale, the shop,
 // the tasks of the shop's world in two (the helpers, the differences and the puzzle; the steps of the number tasks, the
-// English tasks and the trades), the collections, Pip, the logic tasks of the pack, the episodes of the fairies behind
-// the waterfall.
+// English tasks and the trades), the collections, the tasks in breadth with the harder example, Pip, the logic tasks of
+// the pack, the episodes of the fairies behind the waterfall.
 // Every check of the whole walkthrough is in one of them. "tasks" is not a piece: it plays every friend from no save
 // (every kind of task once: closed with its cross, the picture, the question, the deliberate mistake, the hint).
 //
@@ -160,6 +160,8 @@ function played({ done, stars, tasks, final = false }) {
 const ACH_BASE = ['first_shard', 'first_task', 'try_again'];
 /** The skills of a save with the first world done (the pieces tasks2 and pip, pip2). */
 const PIP_TASKS = { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 };
+/** The unicorn's chain done: the save of the pieces collect and wide. */
+const unicornDone = () => played({ done: ['unicorn'], stars: 8, tasks: { count: 1, add: 1, compare: 1 } });
 /** The hub visited: its tour seen, the forest's arch awake (its flags as the hub marks them, tools/worlds.mjs part hub). */
 /** The fox's chain done, as in world2's save: the save of the pieces logic and fairy-ep. */
 const foxDone = () => played({ done: ['unicorn', 'fox'], stars: 8, tasks: { count: 1, add: 1, compare: 1, series: 1, pattern: 1, classify: 1 } });
@@ -279,10 +281,14 @@ export const GROUPS = {
   // the collections (PLAY-25), a piece of their own: in world1 the desktop run went past its 1080 s with them, and the
   // shop's on desktop has no room either (it came to them at 976 s). The unicorn's chain done, as in world2's save: "Play"
   // is a stop point and earns its achievements there; then no friend to play, the finds alone.
-  // The tasks in breadth (LEARN-27) and the harder example she may ask for (LEARN-28) are played here too, before the
-  // finds: the piece is the shortest one, and both blocks need a finished chain with addition in it (the unicorn's)
-  // and put the skills back as they were.
-  collect: { save: () => played({ done: ['unicorn'], stars: 8, tasks: { count: 1, add: 1, compare: 1 } }), friends: [], blocks: ['wide', 'dare', 'collect', 'satchel', 'regrow', 'special', 'context-loss'], ach: ['first_shard', 'first_task'] },
+  // The finds grown again and the special find of the day follow them.
+  collect: { save: () => unicornDone(), friends: [], blocks: ['collect', 'satchel', 'regrow', 'special'], ach: ['first_shard', 'first_task'] },
+  // The tasks in breadth (LEARN-27), the harder example she may ask for (LEARN-28) and the picture lost, a piece of their
+  // own from the save of collect (2026-12-06): with them collect came to 1207-1230 s of its 1800 in five gates (67-68 %,
+  // past the 60 % of TRY_LIMITS), the block collect alone 564-602 s of it on desktop and desktop-tall, these three
+  // 460 s. Both task blocks need a finished chain with addition in it (the unicorn's) and put the skills back as they
+  // were; the picture lost reads nothing of any block.
+  wide: { save: () => unicornDone(), friends: [], blocks: ['wide', 'dare', 'context-loss'], ach: ['first_shard', 'first_task'] },
   // The logic tasks of the pack (LEARN-33), a piece of their own: twenty stages of six kinds, eleven of them with three
   // mistakes each. The fox's chain done (world2's save): its game played again gives the kinds of the patterns.
   // the shelf's page of what changed in the worlds (PLAY-54) sets its own save: here, a piece with room (TRY_LIMITS, tools/ci-pieces.mjs)
@@ -302,7 +308,7 @@ export const GROUPS = {
 };
 
 /** The groups that together play the whole world: CI plays each of them in each size but the phone held upright. */
-export const PIECES = ['world1', 'world2', 'finale', 'parents-code', 'shop', 'tasks2', 'tasks3', 'collect', 'pip', 'pip2', 'logic', 'fairy-ep', 'worst', 'grown', 'glade'];
+export const PIECES = ['world1', 'world2', 'finale', 'parents-code', 'shop', 'tasks2', 'tasks3', 'collect', 'wide', 'pip', 'pip2', 'logic', 'fairy-ep', 'worst', 'grown', 'glade'];
 /** The size of a tab of the browser held upright, and the one piece it plays (GROUPS.portrait). */
 export const UPRIGHT = 'mobile-portrait';
 export const UPRIGHT_PIECES = ['portrait'];
