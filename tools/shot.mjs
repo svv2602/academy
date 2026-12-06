@@ -8135,19 +8135,36 @@ try {
                 await page.click('#pRepBack'); await calm();
                 await g((was) => { if (was) __game.save.riddleLog = was; else delete __game.save.riddleLog; }, talesWas);
                 await page.locator('.psubjbtn:visible').first().click(); await calm();
-                // a setting of the subjects to come (the lead's word of 2026-12-06: «Рахунок у межах: 10 / 20» stands in this
-                // view): a row under the skills of Season 2, in the language's words
-                await g((l) => {
-                  const row = document.querySelector('#pBody .psubj .pen').cloneNode(true);
-                  row.classList.remove('pen');
-                  row.querySelector('span').textContent = l === 'ru' ? 'Счёт в пределах:' : 'Рахунок у межах:';
-                  const b = row.querySelector('button'); b.removeAttribute('id'); b.textContent = '10 / 20';
-                  document.querySelector('#pBody .psubj .pright').appendChild(row);
-                  document.getElementById('pSubjSkills').dispatchEvent(new Event('scroll'));
-                }, lang);
+                // «Рахунок у межах» (LEARN-43): its row under the skills of Season 2, in the language's words, its button saying
+                // the band is not chosen - the longest of its labels; the view is measured so
+                {
+                  const band = await g(() => {
+                    const b = document.querySelector('#pBody .psubj .pright #pBand'), row = b?.closest('.prow');
+                    return b ? { label: row.querySelector('span').textContent, after: row.previousElementSibling?.id ?? '', band: b.dataset.band, text: b.textContent } : null;
+                  });
+                  const want = lang === 'ru' ? 'Счёт в пределах:' : 'Рахунок у межах:';
+                  if (!band || band.label !== want || band.after !== 'pSubjSkills' || band.band !== '') errors.push(`parents: ${mode} ${lang}: the row of the band is ${JSON.stringify(band)}, not "${want}" under #pSubjSkills, not chosen`);
+                }
                 await calm();
                 if (lang !== was) await shot(`31-subjects-${lang}`);
                 const subjects = await view('the subjects', lang);
+                // its button: within 10, then within 20 - the numerical skills lifted to 3, then to 4, none lowered, none
+                // fixed (src/game/skills.ts applyBand); then the save as it was
+                if (lang === was) {
+                  const before = await g(() => JSON.stringify({ skills: __game.save.skills, fixed: __game.save.fixed, band: __game.save.band ?? null }));
+                  const SK = ['count', 'add', 'sub', 'compare', 'series'];
+                  for (const [band, level] of [[10, 3], [20, 4]]) {
+                    await tapOn('#pBand').catch((e) => errors.push(`parents: ${mode}: the button of the band cannot be pressed: ${why(e)}`));
+                    await calm();
+                    const now = await g((sk) => ({ band: __game.save.band, shown: document.getElementById('pBand')?.dataset.band, levels: Object.fromEntries(sk.map((k) => [k, __game.save.skills[k]?.level])), fixed: JSON.stringify(__game.save.fixed) }), SK);
+                    const was0 = JSON.parse(before);
+                    const low = SK.filter((k) => now.levels[k] < Math.max(level, was0.skills[k]?.level ?? 1));
+                    if (now.band !== band || now.shown !== String(band) || low.length || now.fixed !== JSON.stringify(was0.fixed)) {
+                      errors.push(`parents: ${mode}: «до ${band}» gave ${JSON.stringify(now)} - the band ${band}, every numerical skill at ${level} or above as it was, nothing fixed expected`);
+                    }
+                  }
+                  await g((b) => { const v = JSON.parse(b); __game.save.skills = v.skills; __game.save.fixed = v.fixed; if (v.band === null) delete __game.save.band; else __game.save.band = v.band; }, before);
+                }
                 await page.click('#pSubjBack'); await calm();
                 said.push(`${lang}: ${first}; ${longest}; ${report}; ${talesView}; ${subjects}`);
               }

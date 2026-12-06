@@ -11,7 +11,7 @@ import { HELPER_IDS, dealOf } from '../game/shop';
 import { breakMinutes } from '../game/session';
 import { stopPoint } from '../game/stops';
 import { hardest } from '../game/planner';
-import { LEVELS, SEASON2_SKILLS, isOpen, levelFor, shownSkills, statOf, withinLevels, type SkillId } from '../game/skills';
+import { LEVELS, SEASON2_SKILLS, applyBand, isOpen, levelFor, shownSkills, statOf, withinLevels, type SkillId } from '../game/skills';
 import { SUBJECTS, type Share } from '../s2/types';
 import { actualShares, nextShare, percent, targetShares } from '../s2/shares';
 import './parents-s2.css';
@@ -443,6 +443,10 @@ export function initBook(save: Save, book: BookInfo, on: {
   // share is 0 (Pip leaving and the golden stars are parts G and I; the section only writes `save.english`). Beside them
   // the skills of Season 2, the rows of the main tables: reading English only once it is open (`isOpen`).
   const shareLabel = (s: Share): Key => (s === 0.5 ? 'p2_less' : s === 1.5 ? 'p2_more' : 'p2_same');
+  // «Рахунок у межах: 10 / 20» (LEARN-43; the customer's word of 2026-12-06: «11 - ок»): the numbers the child's class counts
+  // within, under the skills of Season 2 - a setting of the subjects, its button the band chosen
+  const bandRow = () => `<div class="prow pband"><span>${t('p2_band')}</span><button id="pBand" class="${save.band ? 'sel' : ''}" data-band="${save.band ?? ''}">`
+    + `${t(save.band === 10 ? 'p2_band_10' : save.band === 20 ? 'p2_band_20' : 'p2_band_none')}</button></div>`;
   const renderSubjects = () => {
     const aim = targetShares(save), now = actualShares(save.recent);
     const rows = SUBJECTS.map((k) => {
@@ -454,7 +458,7 @@ export function initBook(save: Save, book: BookInfo, on: {
     // the subjects and English on or off in one column, the skills of Season 2 in the other: a phone held sideways has
     // the height of five rows
     $('pBody').innerHTML = `<div class="psubj"><div class="pcol"><table class="ptab"><tr><th>${t('p2_subject')}</th><th>${t('p2_share')}</th><th>${t('p2_target')}</th><th>${t('p2_now')}</th></tr>${rows}</table>
-      <div class="prow pen"><span>${t('p2_english')}</span><button id="pEnglish" class="${save.english ? 'sel' : ''}">${t(save.english ? 'p2_on' : 'p2_off')}</button></div></div><div class="pright"><div id="pSubjSkills" class="scroll-area">${skillTable(skills)}</div></div>
+      <div class="prow pen"><span>${t('p2_english')}</span><button id="pEnglish" class="${save.english ? 'sel' : ''}">${t(save.english ? 'p2_on' : 'p2_off')}</button></div></div><div class="pright"><div id="pSubjSkills" class="scroll-area">${skillTable(skills)}</div>${bandRow()}</div>
       <div class="pcfoot"><p class="pnote">${t('p2_note')}</p><button id="pSubjBack">${t('p_code_back')}</button></div></div>`;
     // the skills of Season 2 are a list that grows (PLAY-67): it scrolls inside its column, a setting of the subjects
     // stands under it (.pright)
@@ -468,6 +472,9 @@ export function initBook(save: Save, book: BookInfo, on: {
       save.fixed[k] = nextFixed(k, save.fixed[k] ?? 0); on.change(); renderSubjects();
     }));
     $('pEnglish').addEventListener('click', () => { save.english = !save.english; on.change(); renderSubjects(); });
+    // the band of the numbers: not chosen - within 10 - within 20 - within 10 ...; each choice lifts the numerical skills once,
+    // lowers none and fixes none (src/game/skills.ts applyBand)
+    $('pBand').addEventListener('click', () => { applyBand(save, save.band === 10 ? 20 : 10); on.change(); renderSubjects(); });
     $('pSubjBack').addEventListener('click', renderParents);
   };
   // The report (the customer's word of 2026-11-26, src/game/answers.ts): a view of its own in place of the section, like

@@ -98,6 +98,25 @@ describe('the view of the subjects', () => {
     expect(changes()).toBe(3);
   });
 
+  it('«Рахунок у межах» (LEARN-43): under the skills of Season 2; not chosen, then within 10 and 20 - the numerical skills lifted, none lowered, nothing fixed', () => {
+    const save = defaultSave(), { changes } = open(save);
+    save.skills.compare.level = 5;
+    $('pSubj').click();
+    const btn = () => $('pBand');
+    expect(btn().closest('.prow')!.previousElementSibling!.id).toBe('pSubjSkills');
+    expect([btn().closest('.prow')!.querySelector('span')!.textContent, btn().textContent, save.band]).toEqual(['Рахунок у межах:', 'не вибрано', undefined]);
+    btn().click();
+    expect([btn().textContent, save.band]).toEqual(['до 10', 10]);
+    expect(['count', 'add', 'sub', 'compare', 'series'].map((k) => save.skills[k as 'add'].level)).toEqual([3, 3, 3, 5, 3]);
+    btn().click();
+    expect([btn().textContent, save.band]).toEqual(['до 20', 20]);
+    expect(['count', 'add', 'sub', 'compare', 'series'].map((k) => save.skills[k as 'add'].level)).toEqual([4, 4, 4, 5, 4]);
+    btn().click();
+    expect([btn().textContent, save.band, save.skills.add.level]).toEqual(['до 10', 10, 4]);
+    expect(Object.values(save.fixed).every((v) => v === 0)).toBe(true);
+    expect(changes()).toBe(3);
+  });
+
   it('English off writes the save: its aim 0, its step cannot be changed; on again, as before', () => {
     const save = defaultSave(), { changes } = open(save);
     $('pSubj').click();
