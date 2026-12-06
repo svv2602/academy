@@ -136,6 +136,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
     later: laterLog,
     /** Says a line as a story does, with its subtitle: the walkthrough's own way to have the cat speaking when an event comes. */
     say(key: SpokenKey) { return g.speech.line(key, 'story'); },
+    /** Draws the counters again from the save (the walkthrough's: stars it set itself, the bubble kept clear of the row). */
+    hud() { g.refreshHud(); },
     /** What holds the voice (src/core/voice.ts voiceNow, src/core/audio.ts soundHeld) and whether the picture is lost: for a report of a chain that stands. */
     get voiceNow() { return { ...voiceNow(), ...soundHeld(), dark: g.dark }; },
     clipFor,

@@ -3680,6 +3680,101 @@ try {
           await g((add) => { for (const w of add) delete __game.save.worlds[w]; }, added);
         }
       };
+      /**
+       * The full book (2026-12-06: a page measured under the head of a piece's save passed, and the same page under the head
+       * a whole session grows lay over the book's buttons): the tallest head - the stars in four digits and the chest open
+       * drawn in the head's line (the real chest would grant its achievement here), a seventh tab, both scenes to see
+       * again (the world's flags of the scenes, for the moment) -, every world open (as bookAllWorlds), a word met on every
+       * page of the talking book and the five pieces of Pip's map; then a picture of every tab and page in both languages,
+       * each with the layout check. Everything taken back after. The talking book only with the network: its first look
+       * greets in English, and a walkthrough without the network has no English clip to play.
+       */
+      const fullBook = async ({ tap, until }) => {
+        const fail = (what) => { throw new Error(`the full book: ${what}`); };
+        const kept = await g(() => {
+          const s = __game.save, f = s.worlds.fairy.flags;
+          const was = { worlds: ['hub', 'forest', 'sea', 'sweet', 'sky'].filter((w) => !s.worlds[w]), stories: ['story_intro', 'story_crystal'].filter((k) => f[k] !== true),
+            words: [...s.words], pip: JSON.stringify(s.pip) };
+          for (const w of was.worlds) s.worlds[w] = { quests: {}, final: false, starsTaken: [], flags: {}, pos: null };
+          for (const k of was.stories) f[k] = true;
+          // the first word of each page of the talking book (src/ui/wordbook.ts PAGES): every page open, each drawn whole
+          for (const w of ['hello', 'flower', 'owl', 'fish', 'cake', 'cloud']) if (!s.words.includes(w)) s.words.push(w);
+          s.pip = { ...s.pip, pieces: [0, 1, 2, 3, 4] };
+          return was;
+        });
+        const head = () => g(() => {
+          for (const d of document.querySelectorAll('#colStats > div')) d.textContent = d.textContent.replace(/\d+/, '9999').replace('?', '✔');
+        });
+        const lang0 = await g(() => localStorage.getItem('amw-lang') ?? 'uk'), setLang = (l) => g((x) => document.querySelector(`#langs button[data-lang="${x}"]`).click(), l);
+        const shots = [];
+        try {
+          for (const lang of [lang0, lang0 === 'uk' ? 'ru' : 'uk']) {
+            if (lang !== lang0) { await closeBook().catch((e) => fail(`the book cannot be closed: ${why(e)}`)); await setLang(lang); await tap('#btnBook'); }
+            const sfx = lang === lang0 ? '' : `-${lang}`;
+            await tap('#bookTabs [data-tab=shelf]');
+            const row = await g(() => ({ tabs: document.querySelectorAll('#bookTabs button').length, stories: document.querySelectorAll('#bookStories button').length }));
+            if (row.tabs < 7 || row.stories < 2) fail(`the head shows ${row.tabs} tabs and ${row.stories} scenes, not 7 and 2`);
+            await head();
+            const page = async (name, open, ready, arg = null) => {
+              await open();
+              await until(ready, arg, `the page ${name} does not open`);
+              await head(); await calm();
+              await shot(`book-full-${name}${sfx}`); shots.push(`${name}${sfx}`);
+            };
+            await page('shelf', () => tap('#shelfPages [data-page=shelf]').catch(() => {}), () => !document.getElementById('bookShelf').classList.contains('hidden'));
+            if (await g(() => !!document.querySelector('#shelfPages [data-page=changes]'))) {
+              await page('changes', () => tap('#shelfPages [data-page=changes]'), () => document.getElementById('bookShelf').dataset.page === 'changes');
+              await tap('#shelfPages [data-page=shelf]');
+            }
+            for (const tb of ['secrets', 'picture', 'pets', 'ach']) {
+              const pane = { secrets: 'bookSecrets', picture: 'bookPicture', pets: 'bookPets', ach: 'bookAch' }[tb];
+              await page(tb, () => tap(`#bookTabs [data-tab=${tb}]`), (id) => !document.getElementById(id).classList.contains('hidden'), pane);
+            }
+            // the achievements by pages (src/ui/book.ts ACH_PAGE): every page, back to the first after
+            for (const pg of (await g(() => [...document.querySelectorAll('#achPages button')].map((b) => b.dataset.page))).slice(1)) {
+              await page(`ach-${Number(pg) + 1}`, () => tap(`#achPages [data-page="${pg}"]`), (x) => document.querySelector(`#achPages [data-page="${x}"]`).classList.contains('sel'), pg);
+            }
+            await tap('#achPages [data-page="0"]').catch(() => {});
+            await tap('#bookTabs [data-tab=collect]');
+            for (const pg of await g(() => [...document.querySelectorAll('#collectPages button')].map((b) => b.dataset.page))) {
+              await page(`collect-${pg}`, () => tap(`#collectPages [data-page=${pg}]`), (x) => document.querySelector(`#collectPages [data-page=${x}]`).classList.contains('sel'), pg);
+            }
+            await tap('#collectPages [data-page=sets]');
+            if (mode !== 'desktop') {
+              await tap('#bookTabs [data-tab=words]');
+              for (const pg of ['hub', 'pip']) {
+                await page(`words-${pg}`, () => tap(`#wordPages [data-page=${pg}]`).catch(() => {}), (x) => document.querySelector(`#wordPages [data-page=${x}]`)?.classList.contains('sel') === true, pg);
+              }
+            }
+            await tap('#bookTabs [data-tab=shelf]');
+          }
+        } finally {
+          if ((await g(() => localStorage.getItem('amw-lang') ?? 'uk')) !== lang0) {
+            await closeBook().catch(() => {}); await setLang(lang0).catch(() => {}); await tapOn('#btnBook').catch(() => {});
+          }
+          await g((w) => {
+            const s = __game.save, f = s.worlds.fairy.flags;
+            for (const id of w.worlds) delete s.worlds[id];
+            for (const k of w.stories) delete f[k];
+            s.words = w.words; s.pip = JSON.parse(w.pip);
+          }, kept);
+          await tapOn('#bookTabs [data-tab=shelf]').catch(() => {});
+        }
+        console.log(`the full book: the head of 9999 stars, the chest open, 7 tabs and 2 scenes, every world: ${shots.length} pictures (${shots.join(', ')})`);
+      };
+      /**
+       * The counters with a thousand stars and more: the row wider than the stylesheet's room, the bubble kept clear of it
+       * (src/ui/ui.ts fitBubble) while the cat speaks. The stars are given, never taken back (they never go down).
+       */
+      const thousandStars = async () => {
+        await g(() => { const s = __game.save; s.stars = Math.max(s.stars, 9000) + 999; localStorage.setItem('amw-save', JSON.stringify(s)); __game.hud(); });
+        await g(() => { void __game.say('story_crystal_1'); });
+        await gameUntil(() => !document.getElementById('bubble').classList.contains('hidden'), null, 5);
+        await calm();
+        await shot('hud-stars-thousands');
+        await gameUntil(() => !__game.speaking, null, 30);
+        console.log(`the counters with ${await g(() => __game.save.stars)} stars: measured with the cat speaking`);
+      };
       // collection + parents
       if (has('book')) {
         const firstBook = await g(() => !__game.save.shelfSeen);
@@ -3705,8 +3800,15 @@ try {
         }
         // after the first world (R17): its artifact on the shelf, the four other places silhouettes
         await checkProfile('world1', 1).catch((e) => errors.push(`book: ${mode}: ${e.message}`));
+        await fullBook({
+          tap: (sel) => tapOn(sel).catch((e) => { throw new Error(`the full book: ${sel} cannot be pressed: ${why(e)}`); }),
+          until: (fn, arg, what) => gameFor(fn, arg, 15).catch(() => { throw new Error(`the full book: ${what}`); }),
+        }).catch((e) => errors.push(`book: ${mode}: ${e.message}`));
         // without the shop (which opens from the book) the book is closed again
-        if (!listed('shop')) await closeBook().catch((e) => { throw new Error(`book: it cannot be closed: ${why(e)}`); });
+        if (!listed('shop')) {
+          await closeBook().catch((e) => { throw new Error(`book: it cannot be closed: ${why(e)}`); });
+          await thousandStars().catch((e) => errors.push(`book: ${mode}: the counters with a thousand stars: ${why(e)}`));
+        }
       }
       // ---- the pet of the first world (PLAY-09, R18-R22): the fawn waits at its place once the deer's chain is done; the
       // action button there finds it (the world's flag `pet` and the species in save.pets, both stored at once), the book
@@ -6193,6 +6295,27 @@ try {
             await tapOn('#cauldronClose').catch((e) => fail(`the card cannot be closed: ${why(e)}`));
             if (!(await gameUntil(() => document.getElementById('cauldron').classList.contains('hidden') && !__game.busy, null, 10))) fail('the card closed, the game still stands');
             told.push('in the hub the cauldron calls to the fireflies, its card opens with them chosen and breathing, brewed by touches');
+            // the card with every world open (2026-12-06, the full book's lesson: a piece's save shows fewer recipes than a
+            // child's game): both its pages measured, the worlds taken back after
+            {
+              const added = await g(() => { const s = __game.save, add = ['forest', 'sea', 'sweet', 'sky'].filter((w) => !s.worlds[w]); for (const w of add) s.worlds[w] = { quests: {}, final: false, starsTaken: [], flags: {}, pos: null }; return add; });
+              try {
+                await gameUntil(() => !__game.busy, null, 10);
+                await act();
+                await page.locator('#cauldron .cd-recipe').first().waitFor({ timeout: 20000 }).catch(() => fail('the cauldron did not open again with every world'));
+                for (const pg of ['plain', 'strong']) {
+                  await tapOn(`#cauldron .cd-tab[data-page=${pg}]`).catch((e) => fail(`the cauldron's page ${pg} cannot be pressed: ${why(e)}`));
+                  if (!(await gameUntil((x) => document.querySelector(`#cauldron .cd-tab[data-page=${x}]`)?.classList.contains('sel') === true, pg, 5))) fail(`the cauldron's page ${pg} did not open`);
+                  await calm();
+                  await shot(`cauldron-all-${pg}`);
+                }
+                await tapOn('#cauldronClose').catch((e) => fail(`the card cannot be closed: ${why(e)}`));
+                if (!(await gameUntil(() => document.getElementById('cauldron').classList.contains('hidden') && !__game.busy, null, 10))) fail('the card with every world closed, the game still stands');
+              } finally {
+                await g((add) => { for (const w of add) delete __game.save.worlds[w]; }, added);
+              }
+              told.push('the card of the cauldron with every world open: both pages measured');
+            }
             // 3. back in the forest: the cat sends her to the burrow, the sparkles lead there
             await gameUntil(() => !__game.busy && !__game.speaking, null, 30);
             await enter('forest');
