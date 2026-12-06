@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { emptyGrid, pieces, put } from './grid';
 import { SHAPES } from './pieces';
+import { PLANTS, PLANT_SHAPES } from './plants';
 import { SHADOWED, createBuildView } from './render';
 
 /** The draw calls of the group as the renderer would count them: a mesh with copies (or any roof) once, twice if it casts a shadow. */
@@ -25,10 +26,15 @@ describe('the building drawn', () => {
     v.update(g);
     const meshes: THREE.Object3D[] = [];
     v.group.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o); });
-    expect(meshes).toHaveLength(SHAPES.length + 2 + 1);            // 9 shapes, 2 glows, the roof
+    expect(meshes).toHaveLength(SHAPES.length + 2 + 1 + PLANT_SHAPES.length);      // 9 shapes, 2 glows, the roof, 6 of the beds
     expect(calls(v.group)).toBeLessThanOrEqual(18);
+    // and every plant at every step growing in beds: six calls more, none a shadow
+    v.plants(PLANTS.flatMap((plant, i) => [0, 1, 2].map((stage) => ({ x: i, z: stage, plant, stage: stage as 0 | 1 | 2 }))));
+    expect(calls(v.group)).toBeLessThanOrEqual(24);
+    expect(v.counts()['plant-sprout']).toBe(4);
+    expect(v.counts()['plant-sunflower']).toBe(1);
     const c = v.counts();
-    expect(Object.values(c).reduce((a, b) => a + b, 0) - c.roof).toBe(pieces(g).length);      // every piece drawn (a bed takes nothing on it)
+    expect(Object.entries(c).filter(([k]) => k !== 'roof' && !k.startsWith('plant-')).reduce((a, [, n]) => a + n, 0)).toBe(pieces(g).length);      // every piece drawn (a bed takes nothing on it)
     expect(SHADOWED).not.toContain('fence');
   });
   it('a hundred copies make no new material or geometry: the plot redrawn keeps its meshes', () => {
