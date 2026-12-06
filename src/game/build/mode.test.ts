@@ -15,7 +15,7 @@ function host() {
   const g = {
     scene, camera, renderer: { domElement: document.getElementById('c')! },
     cat: { root: new THREE.Object3D() }, hero: { root: new THREE.Object3D(), heading: 0, play: () => {} },
-    groundY: () => 0, persist: vi.fn(), camTask: null as unknown, busy: false, auto: null, visit: 1, cam: { focus: null }, finale: 0,
+    groundY: () => 0, persist: vi.fn(), camTask: null as unknown, busy: false, auto: null, visit: 1, cam: { focus: null, yaw: 0 }, finale: 0,
   };
   const stage = { busy: () => g.busy, take: () => { g.busy = true; }, release: () => { g.busy = false; } };
   return Object.assign(g, { stage });
@@ -32,9 +32,11 @@ describe('the building, a scene of the place', () => {
     await vi.waitFor(() => expect(mode.building).not.toBeNull());
     expect(g.busy).toBe(true);
     expect(g.camTask).not.toBeNull();
+    expect(view.group.getObjectByName('build-roof')!.visible).toBe(false);      // the roofs hidden while she builds
     expect(g.camera.fov).toBe(FRAME.lens);
     expect(document.querySelectorAll('#buildBar button')).toHaveLength(3);          // wall, door, the eraser
     const b = mode.building!;
+    b.turn(2);
     b.put(0, 0, 'wall'); b.put(0, 0, 'wall'); b.put(1, 0, 'door');
     expect(placed).toEqual([['wall', 1], ['wall', 2], ['door', 1]]);
     expect(g.persist).toHaveBeenCalledTimes(3);
@@ -47,6 +49,10 @@ describe('the building, a scene of the place', () => {
     expect(g.busy).toBe(false);
     expect(g.camTask).toBeNull();
     expect(g.camera.fov).toBe(55);
+    expect(view.group.getObjectByName('build-roof')!.visible).toBe(true);
+    // she stands before the plot facing it, the camera behind her (whatever turn the view was left at)
+    expect(g.hero.root.position.z).toBeLessThan(-3);
+    expect(Math.cos(g.cam.yaw)).toBeCloseTo(-1);
     expect(document.getElementById('buildBar')).toBeNull();
     expect(g.scene.children).toEqual(children);
     expect(building).toBeNull();

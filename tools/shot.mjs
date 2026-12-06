@@ -8948,6 +8948,111 @@ try {
         // back to the start screen for the blocks after this one
         await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
       }
+      // ---- The building of «Моя галявина» (PLAY-64, PLAY-68) on the testing plot of the fairies' valley (?debug&build-plot,
+      // src/game/build/debug-plot.ts) until the place of its own stands: 🔨 by a finger opens it - the bar of pieces and the
+      // buttons whole on the screen (52 px), the cells measured; a house of walls with a door and windows, a fence, beds put
+      // by taps on the cells, every one stored at once; the plot's draw calls within its budget; the walls keep her out and
+      // the door lets her in, the roof hidden inside; the page loaded again - the same plot and beds; the next day twice -
+      // ripe beds; a plot of ripe beds whole - its picture and budget. The plot's fields of the save taken away after. ----
+      if (has('build')) {
+        const fail = (what) => { throw new Error(`build: ${what}`); };
+        const base = page.url(), withPlot = base + (base.includes('?') ? '&' : '?') + 'build-plot';
+        const open = async (u) => {
+          await page.goto(u); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+          await g(() => __game.ach.hold());
+          await tapOn('#play');
+          if (!(await gameUntil(() => !__game.busy && !!__game.build?.state().origin && __game.build.state().inScene, null, 60))) fail(`the plot did not come: ${JSON.stringify(await g(() => ({ busy: __game.busy, build: !!__game.build, line: __game.line })))}`);
+        };
+        const tapAt = async (x, y) => { if (touch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); }; /* clock: input-event */
+        const center = (sel) => g((s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height }; }, sel);
+        const state = () => g(() => __game.build.state());
+        const told = [];
+        try {
+          await open(withPlot);
+          const o = (await state()).origin;
+          await g((o) => { __game.teleport(o.x, o.z - 6); }, o);
+          await calm();
+          // 🔨 by a finger (the probe's lesson: a button checked by a lever is not checked)
+          const hammer = await center('#buildPlotUi button:last-child');
+          if (!hammer) fail('no 🔨 by the plot');
+          await tapAt(hammer.x, hammer.y);
+          if (!(await gameUntil(() => __game.build.isOpen && __game.busy, null, 10))) {
+            fail(`🔨 did not open the building: ${JSON.stringify(await g((h) => { const b = document.querySelector('#buildPlotUi button:last-child'), top = document.elementFromPoint(h.x, h.y); return { text: b?.textContent, shown: b && getComputedStyle(b).display, top: top?.id || top?.textContent || top?.localName, busy: __game.busy, line: __game.line, hero: __game.hero.root.position, origin: __game.build.state().origin }; }, hammer))}`);
+          }
+          await gameSeconds(1.5); await calm();
+          // the bar and the side whole on the screen, each button 52 px at least, nothing over its middle
+          const bad = await g(() => [...document.querySelectorAll('#buildBar button, #buildSide button')].map((b) => {
+            const r = b.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return { t: b.textContent, w: Math.round(r.width), h: Math.round(r.height), inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, mine: !!top && (top === b || b.contains(top)) };
+          }).filter((x) => x.w < 52 || x.h < 52 || !x.inside || !x.mine));
+          if (bad.length) fail(`buttons of the building: ${JSON.stringify(bad)}`);
+          const cells = await g(() => __game.build.cells());
+          const px = cells.map((c) => c.px), cellLine = `cells ${Math.round(Math.min(...px))}-${Math.round(Math.max(...px))} px`;
+          if (cells.length !== 64) fail(`${cells.length} of the 64 cells on the screen`);
+          await shot('build-open');
+          // a house by taps on the cells: walls round, a door, two windows; beds and a fence beside it
+          const plan = [[2, 2, 'wall'], [3, 2, 'wall_window'], [4, 2, 'wall_rose'], [5, 2, 'wall'], [2, 3, 'wall'], [5, 3, 'wall_sky'], [2, 4, 'wall'], [3, 4, 'door'], [4, 4, 'wall_window'], [5, 4, 'wall'],
+            [0, 6, 'bed'], [1, 6, 'bed'], [2, 6, 'bed'], [3, 6, 'bed'], [7, 5, 'fence'], [7, 6, 'fence'], [5, 6, 'flowerbed'], [4, 6, 'path'], [3, 3, 'floor']];
+          for (const [x, z, kind] of plan) {
+            const pick = await center(`#buildBar [data-kind="${kind}"]`);
+            if (!pick) fail(`no "${kind}" on the bar`);
+            await tapAt(pick.x, pick.y);
+            const c = (await g(() => __game.build.cells())).find((q) => q.x === x && q.z === z);
+            await tapAt(c.sx, c.sy);
+          }
+          const built = await state();
+          const at = (x, z) => built.cols[x + z * 8];
+          const missed = plan.filter(([x, z, kind]) => !at(x, z).includes(kind));
+          if (missed.length) fail(`not put by a tap: ${JSON.stringify(missed)} (the plot ${JSON.stringify(built.cols.map((c, i) => c.length ? `${i % 8},${Math.floor(i / 8)}:${c.join('+')}` : '').filter(Boolean))})`);
+          if (Object.keys(built.beds).length !== 4) fail(`4 beds put, ${Object.keys(built.beds).length} in the save's beds`);
+          const stored = await g(() => JSON.parse(localStorage.getItem('amw-save') || '{}').worlds?.glade?.build ?? null);
+          if (!stored || stored.v !== 1 || stored.cells.length !== 8 * 8 * 3 * 2) fail(`the plot is not stored as the agreement says: ${JSON.stringify(stored)?.slice(0, 120)}`);
+          await shot('build-house');
+          // the budget: the plot's own draw calls, each mesh drawn once, twice with its shadow
+          const calls = await g(() => { let n = 0; __game.scene.getObjectByName('build')?.traverse((m) => { if (m.isMesh && m.visible && (m.isInstancedMesh ? m.count > 0 : !!m.geometry.getAttribute('position'))) n += m.castShadow ? 2 : 1; }); return n; });
+          if (calls > 24) fail(`the plot draws ${calls} calls, the budget is 24`);
+          await tapAt(...Object.values(await center('#buildSide .end')).slice(0, 2));
+          if (!(await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10))) fail('✅ did not end the building');
+          // walls keep her out, the door lets her in; inside the house its roof is hidden
+          const cell = (x, z) => ({ x: o.x + x - 3.5, z: o.z + z - 3.5 });
+          const walk = await g(([d, w]) => ({ door: __game.free(d.x, d.z, 0.4), wall: __game.free(w.x, w.z, 0.4) }), [cell(3, 4), cell(2, 4)]);
+          if (!walk.door || walk.wall) fail(`the door lets her in: ${walk.door}, the wall keeps her out: ${!walk.wall}`);
+          await g((p) => { __game.teleport(p.x, p.z); }, cell(3, 3));
+          if (!(await gameUntil(() => !__game.scene.getObjectByName('build-roof').visible, null, 5))) fail('inside the house its roof stays');
+          await g((p) => { __game.teleport(p.x, p.z); }, cell(3, 0));
+          // the page loaded again: the same plot and beds
+          await open(withPlot);
+          const again = await state();
+          if (JSON.stringify([again.cols, again.beds]) !== JSON.stringify([built.cols, built.beds])) fail('the plot after the page was loaded again is not the one built');
+          // the next day twice: ripe; then a plot of ripe beds whole - its picture and its budget
+          await g(() => { __game.build.nextDay(); __game.build.nextDay(); });
+          if (Object.values((await state()).beds).some((b) => b.steps !== 2)) fail('two days on, a bed not ripe');
+          await g(() => {
+            const s = __game.save.worlds.glade, kinds = ['carrot', 'pumpkin', 'sunflower', 'strawberry'];
+            s.build = { v: 1, w: 8, d: 8, h: 3, kinds: ['bed'], cells: Array.from({ length: 192 }, (_, i) => (i < 64 ? '00' : '.0')).join('') };
+            s.beds = Object.fromEntries(Array.from({ length: 64 }, (_, i) => [`${i % 8},${Math.floor(i / 8)}`, { plant: kinds[i % 4], steps: 2, day: '2026-12-06' }]));
+            __game.persist?.();
+          });
+          await open(withPlot);
+          await g((o) => { __game.teleport(o.x, o.z - 6); }, o);
+          // the whole plot from above: the building's own frame
+          await g(() => { __game.build.open(); });
+          if (!(await gameUntil(() => __game.build.isOpen && __game.busy, null, 10))) fail('the building did not open over the ripe beds');
+          await gameSeconds(1.5); await calm();
+          const ripe = await g(() => { let n = 0; __game.scene.getObjectByName('build')?.traverse((m) => { if (m.isMesh && m.visible && (m.isInstancedMesh ? m.count > 0 : !!m.geometry.getAttribute('position'))) n += m.castShadow ? 2 : 1; }); return { calls: n, counts: __game.build.state().counts }; });
+          if (ripe.calls > 24) fail(`a plot of ripe beds draws ${ripe.calls} calls, the budget is 24`);
+          await shot('build-ripe');
+          await g(() => { __game.build.close(); });
+          await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10);
+          told.push(`${cellLine}; a house of ${plan.length} pieces by taps, stored; ${calls} calls; the door lets her in, the walls do not, the roof hidden inside; the same after a reload; ripe in two days; 64 ripe beds ${ripe.calls} calls`);
+        } finally {
+          // the plot's fields taken away, the page as it was for the blocks after this one
+          await g(() => { delete __game.save.worlds.glade; }).catch(() => {});
+          await g(() => { const s = JSON.parse(localStorage.getItem('amw-save') || '{}'); if (s.worlds) delete s.worlds.glade; localStorage.setItem('amw-save', JSON.stringify(s)); }).catch(() => {});
+          await page.goto(base); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+        }
+        console.log(`build: ${told.join('; ')}`);
+      }
       if (has('start-again')) {
         await calm(); await shot('40-start-again');
         // The start screen of a returning player in the other language too (2026-12-04: no walkthrough measured it in

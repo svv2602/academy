@@ -118,8 +118,9 @@ export function installDebugPlot(g: Host, stageOf: StageOf): DebugPlot {
   // the 🔨 near the plot only, and never over the building; the roof hidden while she is inside a house
   const near = () => !!origin && Math.hypot(g.hero.root.position.x - origin.x, g.hero.root.position.z - origin.z) < 9;
   const watch = () => {
-    build.style.display = near() && !building ? '' : 'none';
-    if (view && origin) {
+    ui.style.display = building ? 'none' : '';
+    build.style.display = near() ? '' : 'none';
+    if (view && origin && !building) {
       const p = g.hero.root.position, cx = Math.floor(p.x - origin.x + PLOT_SIZE.w / 2), cz = Math.floor(p.z - origin.z + PLOT_SIZE.d / 2);
       view.inside(roofsOf(grid).some((r) => cx >= r.x0 && cx <= r.x1 && cz >= r.z0 && cz <= r.z1));
     }

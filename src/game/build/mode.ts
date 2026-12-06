@@ -134,6 +134,8 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
   };
   await playScene(o.stage, 'build', async () => {
     building = handle;
+    // the roofs hidden while she builds: from above they would cover the very walls she puts
+    o.view.inside(true);
     // she stands at the plot's near edge, facing it
     const near = toWorld(local((grid.w - 1) / 2, -1.2));
     g.hero.root.position.set(near.x, g.groundY(near.x, near.z), near.z);
@@ -146,10 +148,15 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     canvas.removeEventListener('pointerdown', tap);
     removeEventListener('resize', frame);
     bar.remove(); side.remove();
+    o.view.inside(false);
     g.camTask = null;
     if (camera.fov !== fov0) { camera.fov = fov0; camera.updateProjectionMatrix(); }
     const exit = o.exit ?? toWorld(local((grid.w - 1) / 2, -1.6));
     g.hero.root.position.set(exit.x, g.groundY(exit.x, exit.z), exit.z);
+    // she faces the plot, the camera behind her: on a phone the camera does not turn after her by itself, and the view
+    // turned round the plot would look at her through the house (the testing plot, 2026-12-06)
+    g.hero.heading = Math.atan2(o.origin.x - exit.x, o.origin.z - exit.z);
+    g.cam.yaw = g.hero.heading + Math.PI;
     const now = counts(grid), placed: Record<string, number> = {};
     for (const [k, n] of Object.entries(now)) if (n > (placed0[k] ?? 0)) placed[k] = n - (placed0[k] ?? 0);
     end = { placed, roof: roofsOf(grid).length > 0 };

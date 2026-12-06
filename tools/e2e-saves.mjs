@@ -87,6 +87,7 @@ export const BLOCKS = [
   'code',           // the save as a code: copied, loaded on a game started again, the same game after the reload, the previous one given back (PLAY-16)
   'leave',          // leaving the page saves the spot; after the reload she wears what the shop sold
   'looks',          // the four looks of the start screen, then the hair alone in the fitting room (PLAY-06)
+  'build',          // the building of «Моя галявина» on its testing plot (PLAY-64, PLAY-68): taps, budget, walls and door, reload, ripe beds
   'start-again',    // "start again" clears the save
 ];
 
@@ -207,7 +208,7 @@ export const GROUPS = {
       for (const [k, n, level] of [['attention', 2, 1], ['assemble', 2, 1], ['en_words', 3, 3], ['en_phrases', 2, 2], ['en_read', 1, 3], ['read', 2, 3], ['problems', 2, 1]]) s.skills[k] = skill(n, level);
       return { ...s, name: fin.name, dress: fin.dress, hair: fin.hair, ...parentsData(`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`) };
     },
-    friends: [], blocks: ['parents', 'code', 'leave', 'start-again'], ach: [...ACH_BASE, 'first_artifact'],
+    friends: [], blocks: ['parents', 'code', 'leave', 'build', 'start-again'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // the world done, the crystal restored, the 52 stars the whole walkthrough comes to the shop with: the star wand and
   // the hat, then too few for the sparkles. The heroine and her items go here (her look is still a new player's): the
