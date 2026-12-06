@@ -4,6 +4,11 @@ import { TALES, TALE_MAX, formOf, holds, isFixedTale, placesOf, sumOf, tell, ter
 import { exampleOf, generate, riddleExample, talesFor } from './riddle';
 
 const SEEDS = 500;
+/**
+ * The limit of the test of every story over SEEDS seeds: 1.6 s on a Mac, 6.4 s on a runner of the gate (2026-12-06, red
+ * at the default 5 s) - its own limit, more than four times the runner's, as the generators' runs of ../taskviews/play.test.ts.
+ */
+const EVERY_STORY_MS = 30_000;
 const templates = TALES.filter((t): t is TaleTemplate => !isFixedTale(t));
 /** The sentences of a text, each up to its . ? or ! */
 const sentences = (text: string) => text.split(/(?<=[.?!][»”]?)\s+/);
@@ -62,7 +67,7 @@ describe('the stories of the funny word problems (src/s3/riddle-tales.ts, LEARN-
 });
 
 describe('a funny word problem (src/game/tasks/riddle.ts, LEARN-41)', () => {
-  it(`every story on its level, ${SEEDS} seeds: its numbers in range and conditions, the answer its sum, nothing on the way above ${TALE_MAX}`, () => {
+  it(`every story on its level, ${SEEDS} seeds: its numbers in range and conditions, the answer its sum, nothing on the way above ${TALE_MAX}`, { timeout: EVERY_STORY_MS }, () => {
     for (const t of TALES) for (let i = 0; i < SEEDS; i++) {
       const spec = riddleExample(t.level, t, createRng(`riddle:${t.id}:${i}`)), b = spec.body, where = `${t.id} #${i}`;
       const right = b.options[b.answer];
