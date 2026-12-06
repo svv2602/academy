@@ -9139,6 +9139,7 @@ try {
         const center = (sel) => g((s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height }; }, sel);
         const state = () => g(() => __game.build.state());
         const told = [];
+        let petsBefore = null;
         try {
           await open(withPlot);
           const o = (await state()).origin;
@@ -9196,13 +9197,30 @@ try {
           await g((p) => { __game.teleport(p.x, p.z); }, cell(3, 3));
           if (!(await gameUntil(() => !__game.scene.getObjectByName('build-roof').visible, null, 5))) fail('inside the house its roof stays');
           await g((p) => { __game.teleport(p.x, p.z); }, cell(3, 0));
+          // PLAY-66: two pets found - the fawn walks after her, the owlet comes to live on the glade (its model if the forest
+          // is in the cache, else its figure); the flowerbed put today is as put
+          petsBefore = await g(() => ({ pets: __game.save.pets ?? null, pet: __game.save.pet ?? null }));
+          await g(() => { __game.save.pets = ['fawn', 'owlet']; __game.save.pet = 'fawn'; __game.persist?.(); });
+          const bedNow = await g(() => __game.flowers.state()['5,6,0'] ?? null);
+          if (!bedNow || bedNow.steps !== 0) fail(`the flowerbed put is not noted as put: ${JSON.stringify(bedNow)}`);
           // the page loaded again: the same plot and beds
           await open(withPlot);
           const again = await state();
           if (JSON.stringify([again.cols, again.beds]) !== JSON.stringify([built.cols, built.beds])) fail('the plot after the page was loaded again is not the one built');
+          const living = await g(() => __game.gladePets.list());
+          const owl = living.find((p) => p.id === 'owlet');
+          if (!owl || living.some((p) => p.id === 'fawn')) fail(`after the reload the owlet lives on the glade and the fawn walks after her: ${JSON.stringify(living)}`);
+          if (Math.hypot(owl.at[0] - owl.home[0], owl.at[1] - owl.home[1]) > 0.85) fail(`the owlet is not at its place: ${JSON.stringify(owl)}`);
+          if (!(await g(() => __game.gladePets.joy('owlet'))) || (await g(() => __game.gladePets.list().find((p) => p.id === 'owlet').joys)) !== 1) fail('the owlet did not rejoice');
+          await g((h) => { __game.teleport(h[0] + 2.2, h[1] + 1.2); }, owl.home);
+          await gameSeconds(1); await calm();
+          await shot('glade-pet');
+          await g((p) => { __game.teleport(p.x, p.z); }, cell(3, 0));
           // the next day twice: ripe; then a plot of ripe beds whole - its picture and its budget
           await g(() => { __game.build.nextDay(); __game.build.nextDay(); });
           if (Object.values((await state()).beds).some((b) => b.steps !== 2)) fail('two days on, a bed not ripe');
+          const grown = await g(() => ({ bed: __game.flowers.state()['5,6,0'], drawn: __game.flowers.drawn() }));
+          if (grown.bed?.steps !== 2 || grown.drawn !== 8) fail(`two days on, the flowerbed did not grow its two steps: ${JSON.stringify(grown)}`);
           // ---- the harvest and the guests (PLAY-68, src/worlds/glade/harvest.ts, visitors.ts): «Зібрати» by a finger at a ripe
           // bed - its crop in the store, the bed off the plot; the first crop of a plant brings its guest to its place; with a
           // crop in the store «Нагодувати» by a finger at it - it eats, then it is glad, one crop less. Measured in both
@@ -9260,11 +9278,11 @@ try {
           await shot('build-ripe');
           await g(() => { __game.build.close(); });
           await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10);
-          told.push(`${cellLine}; a house of ${plan.length} pieces by taps, stored; ${calls} calls; the door lets her in, the walls do not, the roof hidden inside; the same after a reload; ripe in two days; 64 ripe beds ${ripe.calls} calls`);
+          told.push(`${cellLine}; a house of ${plan.length} pieces by taps, stored; ${calls} calls; the door lets her in, the walls do not, the roof hidden inside; the same after a reload; the owlet living on the glade, the fawn after her; ripe and the flowerbed grown in two days; 64 ripe beds ${ripe.calls} calls`);
         } finally {
           // the plot's fields taken away, the page as it was for the blocks after this one
-          await g(() => { const w = __game.save.worlds.glade; if (w) for (const k of ['build', 'beds', 'crops', 'first', 'guests']) delete w[k]; }).catch(() => {});
-          await g(() => { const s = JSON.parse(localStorage.getItem('amw-save') || '{}'), w = s.worlds?.glade; if (w) for (const k of ['build', 'beds', 'crops', 'first', 'guests']) delete w[k]; localStorage.setItem('amw-save', JSON.stringify(s)); }).catch(() => {});
+          await g((pb) => { const w = __game.save.worlds.glade; if (w) for (const k of ['build', 'beds', 'crops', 'first', 'guests', 'flowers']) delete w[k]; if (pb) { __game.save.pets = pb.pets ?? undefined; __game.save.pet = pb.pet; } }, petsBefore).catch(() => {});
+          await g((pb) => { const s = JSON.parse(localStorage.getItem('amw-save') || '{}'), w = s.worlds?.glade; if (w) for (const k of ['build', 'beds', 'crops', 'first', 'guests', 'flowers']) delete w[k]; if (pb) { if (pb.pets) s.pets = pb.pets; else delete s.pets; s.pet = pb.pet; } localStorage.setItem('amw-save', JSON.stringify(s)); }, petsBefore).catch(() => {});
           await page.goto(base); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
         }
         console.log(`build: ${told.join('; ')}`);

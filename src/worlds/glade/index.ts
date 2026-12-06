@@ -5,6 +5,7 @@ import type { Game } from '../../game/context';
 import { loadFailed } from '../../game/boot';
 import { staticGeo } from '../../core/assets';
 import { createGear } from '../../game/gear';
+import { foundPets } from '../../game/pets';
 import { createCreatures, treeTops } from '../../game/meadow/creatures';
 import { cloudPack, grassTufts, motes, skyDome, type SkyLook } from '../../game/meadow/meadow';
 import { buildWicket } from '../../game/meadow/wicket';
@@ -14,7 +15,9 @@ import type { BuiltWorld, MusicParams, WorldDef, WorldGround, WorldLines } from 
 import CLIPS from './clips.json';
 import { PLOT, RADIUS, SPAWN, WICKET, kept } from './layout';
 import { HILLS_FROM, buildLook, groundMesh, heightAt } from './look';
-import { createPlot } from './plot';
+import { createFlowerbeds } from './flowerbeds';
+import { createGladePets, gladePetModels } from './pets-here';
+import { createPlot, PLOT_SIZE } from './plot';
 import { createVisitors } from './visitors';
 
 export { PLOT, RADIUS, SPAWN, WICKET, kept, onPlot } from './layout';
@@ -80,18 +83,19 @@ function buildGladeSky(scene: THREE.Scene) {
 type GladeSky = ReturnType<typeof buildGladeSky>;
 
 /** The meadow and its look join the scene (./look.ts), the grass, the motes, the clouds (one pack); the bird's model. */
-async function loadGlade(scene: THREE.Scene, _save: Save, touch: boolean) {
+async function loadGlade(scene: THREE.Scene, save: Save, touch: boolean) {
   const plot = new THREE.Mesh(new THREE.PlaneGeometry(PLOT.w, PLOT.d), new THREE.MeshStandardMaterial({ color: '#9fd277', roughness: 1 }));
   plot.rotation.x = -Math.PI / 2; plot.position.set(PLOT.x, 0.005, PLOT.z); plot.receiveShadow = true;
   scene.add(groundMesh(), plot);
   const light = motes(scene, touch ? 120 : 180, 0);
   grassTufts(scene, touch ? 2200 : 3400, { ground: heightAt, radius: HILLS_FROM + 12, skip: (x, z) => kept(x, z, 0.6), range: 'one' });
   const drift = cloudPack(scene, { count: 12, radius: [50, 150], height: [36, 60], glowLevel: { base: 0.6, full: 0.6 } });
-  const loads = await Promise.all([buildLook(scene, kept, ground.block, touch ? 0.8 : 1), staticGeo('creatures/bird', 0.6)])
+  // the pets found (PLAY-66, ./pets-here.ts): their worlds' models from the cache, or figures of our own
+  const loads = await Promise.all([buildLook(scene, kept, ground.block, touch ? 0.8 : 1), staticGeo('creatures/bird', 0.6), gladePetModels(foundPets(save))])
     .catch((e: unknown) => { loadFailed(e); return null; });
   if (!loads) return null;
-  const [look, bird] = loads;
-  return { light, drift: drift.update, look, bird };
+  const [look, bird, pets] = loads;
+  return { light, drift: drift.update, look, bird, pets };
 }
 type GladeLoads = NonNullable<Awaited<ReturnType<typeof loadGlade>>>;
 
@@ -106,7 +110,11 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   // the plot (PLAY-64, PLAY-68): its building, its beds, the button «Будувати»
   // the guests (PLAY-68): the first crop of a plant brings its guest, fed with its crops
   const visitors = createVisitors(g, scope, heightAt);
-  const plot = createPlot(g, scope, { onPick: (plant, first) => visitors.picked(plant, first) });
+  // the flowerbeds grow by the days of her visits, the pets of the worlds live by the sides (PLAY-66)
+  const flowerbeds = createFlowerbeds(scene, scope, g.ws as unknown as Record<string, unknown>, { x: PLOT.x, y: 0, z: PLOT.z }, PLOT_SIZE, () => g.persist());
+  const plot = createPlot(g, scope, { onPick: (plant, first) => visitors.picked(plant, first), onGrid: (grid) => flowerbeds.sync(grid), onNextDay: () => flowerbeds.levers.nextDay() });
+  flowerbeds.visit();
+  const pets = createGladePets(g, scope, L.pets, heightAt);
   walls = plot.circles;
   // the creatures of no task, the first world's (../../game/meadow/creatures.ts): fairies at the drifts, birds on the
   // crowns round her; no pond here, so no fish - after the look, so the trees are there
@@ -121,9 +129,9 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   return {
     frame: {
       spots: [plot.spot, plot.pickSpot, ...visitors.spots, { pos: wicket, r: 2.2, label: 'glade_home', on: () => true, run: () => { void travel(cameFrom); } }],
-      tap: (screenDist) => creatures.tap(screenDist),
+      tap: (screenDist) => pets.tap(screenDist) || creatures.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
-      update: (dt) => { L.drift(dt); creatures.update(dt); plot.update(); visitors.update(dt); },
+      update: (dt) => { L.drift(dt); creatures.update(dt); plot.update(); visitors.update(dt); pets.update(dt); },
       goal: () => null,
       animate: (_dt, time) => { g.flies.update(time); },
       focusDist: () => 6.5,
@@ -133,7 +141,7 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
         L.light.uScale.value = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
       },
     },
-    debug: { npcs: [], more: { plot: PLOT, build: plot.levers, harvest: plot.harvest, guests: visitors.levers, creatures: creatures.herd.all, trees: L.look.trees.length }, talk: () => {}, cheatWorld: () => '' },
+    debug: { npcs: [], more: { plot: PLOT, build: plot.levers, harvest: plot.harvest, guests: visitors.levers, gladePets: pets.levers, flowers: flowerbeds.levers, creatures: creatures.herd.all, trees: L.look.trees.length }, talk: () => {}, cheatWorld: () => '' },
     book: { parts: () => [], stats: () => [{ icon: '⭐', label: 'col_stars', value: String(save.stars) }] },
     lines: LINES,
     hud: () => '',

@@ -42,8 +42,11 @@ export interface GladePlot {
   readonly harvest: { pick(x: number, z: number): { plant: Plant; first: boolean } | null; crops(): Record<string, number>; first(): Record<string, string> };
 }
 
-/** What the place does with a crop picked (its guests come with a first one, ./guests.ts). */
-export interface PlotHooks { onPick?(plant: Plant, first: boolean): void }
+/**
+ * What the place does with a crop picked (its guests come with a first one, ./guests.ts); with the plot drawn anew
+ * (`onGrid`: its flowerbeds grow by the days, ./flowerbeds.ts); with the walkthrough's next day (`onNextDay`).
+ */
+export interface PlotHooks { onPick?(plant: Plant, first: boolean): void; onGrid?(grid: Grid): void; onNextDay?(): void }
 
 export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): GladePlot {
   const ws = g.ws as unknown as Record<string, unknown>;
@@ -63,6 +66,7 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
     view.plants(Object.entries(beds()).map(([k, b]) => { const [x, z] = k.split(',').map(Number); return { x, z, plant: b.plant, stage: Math.min(2, b.steps) as Stage }; }));
     circles.length = 0;
     circles.push(...circlesOf(grid, origin, yaw));
+    hooks.onGrid?.(grid);
   };
   // her first visit of a new day: each bed a step on
   if (growBeds(beds(), dayKey(new Date()))) g.persist();
@@ -89,6 +93,7 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
   /** The next day, for the walkthrough: a step more on each bed (ripe stays ripe). */
   function nextDay() {
     for (const b of Object.values(beds())) { b.steps = Math.min(2, b.steps + 1); b.day = dayKey(new Date()); }
+    hooks.onNextDay?.();
     g.persist(); redraw();
   }
 
