@@ -70,9 +70,10 @@ function instancedCell(scene: THREE.Scene, height: Height, geo: THREE.BufferGeom
 /** Instances every part of a textured model at the same placements; returns the cells of every part. */
 /**
  * `saturation` below 1 greys the parts' colours toward their brightness (WORLD-10: a plant whose colour is louder than
- * the stars and the friends it would take the eye from).
+ * the stars and the friends it would take the eye from). `range: 'one'` - no cells: one pack of each part for all the
+ * placements (a small place, «Моя галявина»: its cells would only add draw calls).
  */
-export function instancedParts(scene: THREE.Scene, height: Height, parts: Part[], items: Placement[], sway: number, shadow: boolean, range = 0, saturation = 1): Cell[] {
+export function instancedParts(scene: THREE.Scene, height: Height, parts: Part[], items: Placement[], sway: number, shadow: boolean, range: number | 'one' = 0, saturation = 1): Cell[] {
   const out: Cell[] = [];
   for (const p of parts) {
     const key = `${p.map?.uuid}|${p.cutout}|${sway}|${saturation}`;
@@ -103,7 +104,9 @@ export function instancedParts(scene: THREE.Scene, height: Height, parts: Part[]
       partMats.set(key, mat);
     }
     const depth = p.cutout && shadow ? new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: p.map, alphaTest: 0.5 }) : undefined;
-    out.push(...instanced(scene, height, p.geo, mat, items, shadow, undefined, depth, range));
+    if (range !== 'one') { out.push(...instanced(scene, height, p.geo, mat, items, shadow, undefined, depth, range)); continue; }
+    const mesh = instancedPack(scene, height, p.geo, mat, items, shadow, undefined, depth);
+    if (mesh) out.push({ mesh, idx: items.map((_, i) => i) });
   }
   return out;
 }

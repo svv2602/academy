@@ -5,8 +5,8 @@
  */
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { COUNTS, createHerd, type Habitat } from './creatures';
-import { MOTES, SKY, TUFT, grassTufts, motes, skyDome, tuftParts, type SkyLook } from './meadow';
+import { COUNTS, createHerd, flowerGeometry, type Habitat } from './creatures';
+import { CLOUDS, MOTES, SKY, TUFT, cloudPack, driftSpots, grassTufts, inDrift, motes, skyDome, tuftParts, withMagic, type SkyLook } from './meadow';
 
 const field = { ground: () => 0, radius: 30, skip: () => false };
 const matrices = (ms: THREE.InstancedMesh[]) => ms.flatMap((m) => Array.from({ length: m.count }, (_, i) => { const x = new THREE.Matrix4(); m.getMatrixAt(i, x); return x.elements.map((e) => +e.toFixed(5)).join(','); }));
@@ -126,5 +126,39 @@ describe('the creatures', () => {
     expect(h.all).toHaveLength(COUNTS.fairy + COUNTS.bird);
     for (let i = 0; i < 200; i++) h.update(0.1);
     for (const c of h.all) expect(Number.isFinite(c.pos.x + c.pos.y + c.pos.z)).toBe(true);
+  });
+});
+
+describe('clouds in one pack, the fairies\' flower, the drifts', () => {
+  it('one InstancedMesh of its own soft geometry: count, height, colour, glow, haze; they drift and wrap round', () => {
+    const s = new THREE.Scene();
+    const c = cloudPack(s, { count: 5, height: [40, 41], color: '#ff0000', glow: '#00ff00', glowLevel: { base: 0.2, full: 0.9 }, fog: true, wrap: 50, speed: [10, 10] });
+    expect(s.children.filter((o) => (o as THREE.InstancedMesh).isInstancedMesh)).toHaveLength(1);
+    expect(c.mesh.count).toBe(5);
+    const mat = c.mesh.material as THREE.MeshStandardMaterial;
+    expect([mat.color.getHexString(), mat.emissive.getHexString(), mat.emissiveIntensity, mat.fog]).toEqual(['ff0000', '00ff00', 0.2, true]);
+    expect(mat.userData.magicGlow).toEqual({ base: 0.2, full: 0.9 });
+    const at = (i: number) => { const m = new THREE.Matrix4(); c.mesh.getMatrixAt(i, m); return new THREE.Vector3().setFromMatrixPosition(m); };
+    expect(at(0).y).toBeGreaterThanOrEqual(40);
+    for (let t = 0; t < 30; t++) c.update(1);
+    for (let i = 0; i < 5; i++) expect(Math.abs(at(i).x)).toBeLessThanOrEqual(50 + 10);
+    expect(c.mesh.geometry.index ? c.mesh.geometry.index.count / 3 : c.mesh.geometry.getAttribute('position').count / 3).toBeLessThan(1200);
+  });
+  it('by default the first world\'s sixteen with its glow', () => {
+    const c = cloudPack(new THREE.Scene());
+    expect(c.mesh.count).toBe(CLOUDS.count);
+    expect((c.mesh.material as THREE.MeshStandardMaterial).userData.magicGlow).toEqual(CLOUDS.glowLevel);
+  });
+  it('the fairies\' flower is shared: a stem and five petals', () => {
+    expect(flowerGeometry().getAttribute('position').count).toBeGreaterThan(30);
+  });
+  it('drift spots lie in the drifts, off what is skipped; withMagic shows the base until the magic', () => {
+    const spots = driftSpots(80, { radius: 40, skip: (x) => x < 0 });
+    expect(spots.length).toBeGreaterThan(20);
+    for (const p of spots) { expect(p.x).toBeGreaterThanOrEqual(0); expect(inDrift(p.x, p.z)).toBe(true); }
+    const mesh = new THREE.InstancedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial(), 6);
+    withMagic([{ mesh, idx: [0, 2, 4, 5] }], 3);
+    expect(mesh.count).toBe(2);
+    expect(mesh.userData.magicCount).toEqual({ base: 2, full: 4 });
   });
 });

@@ -405,8 +405,8 @@ function birdWings(): THREE.BufferGeometry {
   return tris(v, c, flap);
 }
 
-/** A little flower of the fairies, 0.36 m (drawn 1.5 times larger): a stem and a five-petal star facing up, white (tinted per instance). */
-function flowerGeometry(): THREE.BufferGeometry {
+/** A little flower of the fairies, 0.36 m (drawn 1.5 times larger): a stem and a five-petal star facing up, white (tinted per instance); shared, so the drifts of every world take one shape. */
+export function flowerGeometry(): THREE.BufferGeometry {
   const v: number[] = [], c: number[] = [], flap: number[] = [];
   const stem = new THREE.CylinderGeometry(0.012, 0.015, 0.32, 4, 1, true); stem.translate(0, 0.16, 0);
   shape(stem, new THREE.Color('#5aa84a'), v, c, flap);

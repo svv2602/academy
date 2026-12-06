@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { fadeAtCamera } from '../../core/materials';
 
 /**
  * The wicket of «Моя галявина» (WORLD-29): two posts and a bar of the first world's wood, in the hub by the Tree and on
@@ -9,6 +10,9 @@ export const WICKET_W = 1.6;
 export function buildWicket(scene: THREE.Object3D, x: number, z: number, facing: number, block: (x: number, z: number, r: number) => void): THREE.Group {
   const root = new THREE.Group();
   const wood = new THREE.MeshStandardMaterial({ color: '#b9793f', roughness: 0.9 });
+  // between the camera and her it dissolves, as the first world's buildings do: she arrives in front of it, the camera behind
+  wood.onBeforeCompile = (sh) => fadeAtCamera(sh);
+  wood.customProgramCacheKey = () => 'wicket|fade';
   const post = new THREE.CylinderGeometry(0.09, 0.11, 1.5, 8);
   const across = new THREE.Vector2(Math.cos(facing), -Math.sin(facing));
   for (const side of [-1, 1]) {

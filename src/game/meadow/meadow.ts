@@ -1,7 +1,8 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { staticGeo } from '../../core/assets';
 import { fbm, mulberry32, vnoise } from '../../core/util';
-import { instanced, instancedPack, type Placement } from '../../core/instancing';
+import { instanced, instancedPack, type Cell, type Placement } from '../../core/instancing';
 import { propMaterial, uTime } from '../../core/materials';
 
 /**
@@ -184,6 +185,100 @@ export async function clouds(scene: THREE.Scene) {
 }
 
 /** The look of grass tufts (grassTufts): the first world's numbers by default. */
+/** The clouds of one pack (cloudPack): the first world's look of its clouds by default, drawn in one call. */
+export interface CloudLook {
+  /** How many, how far from the middle (m), how high (m), how large (times the puff of about 9 m). */
+  count?: number; radius?: readonly [number, number]; height?: readonly [number, number]; size?: readonly [number, number];
+  /** Their colour, the colour and the strength of the light from within (the magic raises it: MagicGlow), the haze on them. */
+  color?: string; glow?: string; glowLevel?: MagicGlow; fog?: boolean;
+  /** m/s they drift along +x (each a little faster or slower), and where they wrap round (±m). */
+  speed?: readonly [number, number]; wrap?: number; seed?: number;
+}
+export const CLOUDS = { count: 16, radius: [60, 180], height: [38, 68], size: [1.5, 4], color: '#ffffff', glow: '#ffe9f2', glowLevel: { base: 0.35, full: 0.6 }, fog: false, speed: [0.4, 1], wrap: 200, seed: 8 } as const;
+
+/** A soft cloud of a few round puffs, flat underneath: about 9 m long, 3 m high, under 600 triangles. */
+export function cloudGeometry(): THREE.BufferGeometry {
+  const puffs: [number, number, number, number][] = [[0, 0, 0, 2.2], [2.3, -0.3, 0.3, 1.7], [-2.3, -0.4, -0.2, 1.6], [1, 0.9, -0.2, 1.5], [-1.1, 0.7, 0.4, 1.4], [3.9, -0.7, 0, 1.1], [-3.8, -0.8, 0.2, 1]];
+  const geo = mergeGeometries(puffs.map(([x, y, z, r]) => {
+    const g = new THREE.IcosahedronGeometry(r, 1);
+    g.deleteAttribute('uv');
+    const p = g.getAttribute('position');
+    // flattened underneath: what hangs under the cloud's floor is squashed onto it
+    for (let k = 0; k < p.count; k++) if (p.getY(k) + y < -0.9) p.setY(k, -0.9 - y + (p.getY(k) + y + 0.9) * 0.15);
+    g.translate(x, y, z);
+    return g;
+  }), false)!;
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * The clouds in one draw call (the worlds 2-5, 2026-12-06: 16 meshes were 16 calls): one InstancedMesh of cloudGeometry,
+ * lit softly from within; the magic of a world may raise the glow (`material.userData.magicGlow`). `update(dt)` drifts them.
+ */
+export function cloudPack(scene: THREE.Scene, look: CloudLook = {}) {
+  const o = { ...CLOUDS, ...look };
+  const mat = new THREE.MeshStandardMaterial({ color: o.color, emissive: o.glow, emissiveIntensity: o.glowLevel.base, roughness: 1, fog: o.fog, flatShading: false });
+  mat.userData.magicGlow = o.glowLevel;
+  const mesh = new THREE.InstancedMesh(cloudGeometry(), mat, Math.max(1, o.count));
+  mesh.count = o.count; mesh.frustumCulled = false; mesh.name = 'clouds';
+  const rnd = mulberry32(o.seed);
+  const all = Array.from({ length: o.count }, () => {
+    const a = rnd() * 6.28, r = o.radius[0] + rnd() * (o.radius[1] - o.radius[0]);
+    const pos = new THREE.Vector3(Math.cos(a) * r, o.height[0] + rnd() * (o.height[1] - o.height[0]), Math.sin(a) * r);
+    const s = o.size[0] + rnd() * (o.size[1] - o.size[0]);
+    return { pos, scale: new THREE.Vector3(s, s * (0.8 + rnd() * 0.3), s), rot: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 0.6 - 0.3), speed: o.speed[0] + rnd() * (o.speed[1] - o.speed[0]) };
+  });
+  const m = new THREE.Matrix4();
+  const update = (dt: number) => {
+    all.forEach((c, i) => {
+      c.pos.x += c.speed * dt;
+      if (c.pos.x > o.wrap) c.pos.x = -o.wrap;
+      mesh.setMatrixAt(i, m.compose(c.pos, c.rot, c.scale));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  update(0);
+  scene.add(mesh);
+  return { mesh, update };
+}
+
+/** Where a drift of flowers grows (driftSpots): open meadow in the noise's patches. The first world's by default. */
+export interface DriftField {
+  radius: number; center?: { x: number; z: number }; skip(x: number, z: number): boolean;
+  /** How large the patches are (the noise's frequency), how much of the ground they take (0..1, higher - less), its seed. */
+  scale?: number; edge?: number; offset?: readonly [number, number];
+}
+/** m: is (x, z) inside a drift of `f` (the noise of the first world's flower drifts, src/worlds/fairy/scenery.ts). */
+export const inDrift = (x: number, z: number, f: Pick<DriftField, 'scale' | 'edge' | 'offset'> = {}) => {
+  const k = f.scale ?? 0.09, [ox, oz] = f.offset ?? [5, 77];
+  return fbm(x * k + ox, z * k + oz, 2) > (f.edge ?? 0.5);
+};
+/** Up to `n` places in the drifts of `f` (tried at most 30 times each), each with its size and turn. */
+export function driftSpots(n: number, f: DriftField, rnd: () => number = mulberry32(3)): Placement[] {
+  const out: Placement[] = [], c = f.center ?? { x: 0, z: 0 };
+  for (let t = 0; out.length < n && t < n * 30; t++) {
+    const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * f.radius;
+    const x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
+    if (f.skip(x, z) || !inDrift(x, z, f)) continue;
+    out.push({ x, z, s: 0.7 + rnd() * 0.7, rot: rnd() * 6.28 });
+  }
+  return out;
+}
+/**
+ * The magic of a world grows more of a drift (src/worlds/fairy/magic.ts reads `userData.magicCount`): cells drawn of
+ * `[...base, ...more]` keep the base at their front; each draws only them until the magic comes. `base` - how many of the
+ * items were the base. Returns the cells.
+ */
+export function withMagic(cells: Cell[], base: number): Cell[] {
+  for (const { mesh, idx } of cells) {
+    const shown = idx.filter((i) => i < base).length;
+    mesh.userData.magicCount = { base: shown, full: idx.length } satisfies MagicCount;
+    mesh.count = shown;
+  }
+  return cells;
+}
+
 export interface TuftLook {
   /** The colour at the root and at the tip of a blade. */
   readonly base?: string; readonly tip?: string;

@@ -3,13 +3,19 @@ import type { Save } from '../../core/save';
 import { worldClips } from '../../core/voice';
 import type { Game } from '../../game/context';
 import { loadFailed } from '../../game/boot';
+import { staticGeo } from '../../core/assets';
 import { createGear } from '../../game/gear';
-import { clouds, grassTufts, motes, skyDome, type SkyLook } from '../../game/meadow/meadow';
+import { createCreatures, treeTops } from '../../game/meadow/creatures';
+import { cloudPack, grassTufts, motes, skyDome, type SkyLook } from '../../game/meadow/meadow';
 import { buildWicket } from '../../game/meadow/wicket';
 import type { WorldScope } from '../../game/scope';
 import { travel } from '../../game/travel';
 import type { BuiltWorld, MusicParams, WorldDef, WorldGround, WorldLines } from '../../game/world';
 import CLIPS from './clips.json';
+import { PLOT, RADIUS, SPAWN, WICKET, kept } from './layout';
+import { HILLS_FROM, buildLook, groundMesh, heightAt } from './look';
+
+export { PLOT, RADIUS, SPAWN, WICKET, kept, onPlot } from './layout';
 import { strings } from './strings';
 
 /**
@@ -18,16 +24,12 @@ import { strings } from './strings';
  * and grows (the building - src/game/build/, PLAY-64; the garden beds - PLAY-68) and a wicket home. Downloaded as the
  * next worlds are, the first after the first world (src/worlds/index.ts): open as soon as the first world is played.
  *
- * The skeleton: the meadow, the flat plot, the wicket. The building, the beds, the guests and the cat's lines come next.
+ * Its look (./look.ts): the first world's trees round the meadow, the hills behind them, bushes, ferns, clover, flower
+ * drifts, giant mushrooms; its fairies and birds (no pond, no fish), butterflies, motes and clouds in one pack, under the
+ * first world's sky with all its magic back (the first world is played before the place opens). The building, the beds,
+ * the guests and the cat's lines come next.
  */
 
-/** m: the radius of the meadow a walker keeps inside; the grass and the ground reach a little further. */
-export const RADIUS = 22;
-/** The plot (PLAY-64): 8×8 cells of a metre, its middle here; the ground under it is flat (heights of the building). */
-export const PLOT = { x: 0, z: -5, w: 8, d: 8 } as const;
-/** The wicket home: she arrives in front of it, facing the plot; its action button takes her back to the hub. */
-export const WICKET = { x: 0, z: 9, to: 'hub' } as const;
-export const SPAWN = { x: 0, z: 6.5 };
 const ARRIVAL = { x: SPAWN.x, z: SPAWN.z, facing: Math.atan2(PLOT.x - SPAWN.x, PLOT.z - SPAWN.z) };
 
 /** The sky of the first world with no magic back and with all of it (src/worlds/fairy/sky.ts SKY_LOOK, its numbers). */
@@ -45,7 +47,7 @@ const MUSIC: MusicParams = {
 /** Flat ground: round obstacles and the edge of the meadow keep a walker in (the building adds its walls here). */
 const colliders: { x: number; z: number; r: number }[] = [];
 export const ground: WorldGround = {
-  height: () => 0,
+  height: heightAt,
   resolve(p, radius) {
     for (const c of colliders) {
       const dx = p.x - c.x, dz = p.z - c.z, min = c.r + radius, d = Math.hypot(dx, dz);
@@ -62,26 +64,29 @@ export const ground: WorldGround = {
   block: (x, z, r) => { colliders.push({ x, z, r }); },
 };
 
-/** Inside the plot, with a margin `m` (m): no grass grows there, and the cells stay flat. */
-export const onPlot = (x: number, z: number, m = 0) => Math.abs(x - PLOT.x) < PLOT.w / 2 + m && Math.abs(z - PLOT.z) < PLOT.d / 2 + m;
-
+/** The first world's sky with all its magic (src/worlds/fairy/magic.ts at 1): its glow, haze and light, warmer and brighter. */
 function buildGladeSky(scene: THREE.Scene) {
-  return skyDome(scene, GLADE_SKY, SKY_RADIUS);
+  const sky = skyDome(scene, GLADE_SKY, SKY_RADIUS);
+  (sky.sky.material as THREE.ShaderMaterial).uniforms.uGlow.value = 1;
+  sky.fog.color.set(GLADE_SKY.fog[1]); sky.fog.far = GLADE_SKY.fogFar[1];
+  sky.hemi.intensity = GLADE_SKY.hemi[1]; sky.sun.intensity = GLADE_SKY.sun[1];
+  return sky;
 }
 type GladeSky = ReturnType<typeof buildGladeSky>;
 
-/** The meadow joins the scene at once (ground, plot's frame, grass, motes); the clouds are the core's models. */
+/** The meadow and its look join the scene (./look.ts), the grass, the motes, the clouds (one pack); the bird's model. */
 async function loadGlade(scene: THREE.Scene, _save: Save, touch: boolean) {
-  const meadow = new THREE.Mesh(new THREE.CircleGeometry(RADIUS + 14, 64), new THREE.MeshStandardMaterial({ color: '#86c95f', roughness: 0.95 }));
-  meadow.rotation.x = -Math.PI / 2; meadow.receiveShadow = true;
   const plot = new THREE.Mesh(new THREE.PlaneGeometry(PLOT.w, PLOT.d), new THREE.MeshStandardMaterial({ color: '#9fd277', roughness: 1 }));
   plot.rotation.x = -Math.PI / 2; plot.position.set(PLOT.x, 0.005, PLOT.z); plot.receiveShadow = true;
-  scene.add(meadow, plot);
+  scene.add(groundMesh(), plot);
   const light = motes(scene, touch ? 120 : 180, 0);
-  grassTufts(scene, touch ? 1800 : 3000, { ground: () => 0, radius: RADIUS + 10, skip: (x, z) => onPlot(x, z, 0.6) || Math.hypot(x - WICKET.x, z - WICKET.z) < 2.2 });
-  const drift = await clouds(scene).catch((e: unknown) => { loadFailed(e); return null; });
-  if (!drift) return null;
-  return { light, drift };
+  grassTufts(scene, touch ? 2200 : 3400, { ground: heightAt, radius: HILLS_FROM + 12, skip: (x, z) => kept(x, z, 0.6), range: 'one' });
+  const drift = cloudPack(scene, { count: 12, radius: [50, 150], height: [36, 60], glowLevel: { base: 0.6, full: 0.6 } });
+  const loads = await Promise.all([buildLook(scene, kept, ground.block, touch ? 0.8 : 1), staticGeo('creatures/bird', 0.6)])
+    .catch((e: unknown) => { loadFailed(e); return null; });
+  if (!loads) return null;
+  const [look, bird] = loads;
+  return { light, drift: drift.update, look, bird };
 }
 type GladeLoads = NonNullable<Awaited<ReturnType<typeof loadGlade>>>;
 
@@ -92,13 +97,22 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   const gear = createGear(g.heroRig, g.heroRig.gear, [], g.sparks, () => false);
   buildWicket(scene, WICKET.x, WICKET.z, 0, ground.block);
   const wicket = new THREE.Vector3(WICKET.x, 0, WICKET.z);
+  // the creatures of no task, the first world's (../../game/meadow/creatures.ts): fairies at the drifts, birds on the
+  // crowns round her; no pond here, so no fish - after the look, so the trees are there
+  const creatures = createCreatures(g, { bird: L.bird }, { ground: heightAt, flowers: L.look.fairySpots, perches: treeTops(scene, SPAWN, 7) });
+  // butterflies over the meadow, as over the first world's with its magic back; travel takes them all away (../../game/travel.ts)
+  const palette = ['#ffd1ec', '#fff2a8', '#bfe8ff', '#e2ccff', '#ffffff'];
+  for (let i = 0; i < 10; i++) {
+    const a = i * 2.1 + 0.7, r = 7 + ((i * 23) % 13);
+    g.flies.add(Math.cos(a) * r, Math.sin(a) * r, 2.5, palette[i % palette.length]);
+  }
 
   return {
     frame: {
       spots: [{ pos: wicket, r: 2.2, label: 'glade_home', on: () => true, run: () => { void travel(WICKET.to); } }],
-      tap: () => false,
+      tap: (screenDist) => creatures.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
-      update: (dt) => { L.drift(dt); },
+      update: (dt) => { L.drift(dt); creatures.update(dt); },
       goal: () => null,
       animate: (_dt, time) => { g.flies.update(time); },
       focusDist: () => 6.5,
@@ -108,7 +122,7 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
         L.light.uScale.value = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
       },
     },
-    debug: { npcs: [], more: { plot: PLOT }, talk: () => {}, cheatWorld: () => '' },
+    debug: { npcs: [], more: { plot: PLOT, creatures: creatures.herd.all, trees: L.look.trees.length }, talk: () => {}, cheatWorld: () => '' },
     book: { parts: () => [], stats: () => [{ icon: '⭐', label: 'col_stars', value: String(save.stars) }] },
     lines: LINES,
     hud: () => '',
