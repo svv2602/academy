@@ -7,6 +7,7 @@
 //   2. without the network: the glade downloaded while the hub was played (the first of the next worlds, `nextWorlds`),
 //      the network off, the page reloaded into the hub - the wicket takes her to the glade all the same, from the cache.
 //   3. the wicket of a save with the first world not played: no action button (the glade opens with the first world).
+//   4. the published game (no `&glade`, src/game/glade-flag.ts): no wicket in the hub, and the glade never downloaded.
 // A page error or an error or warning of the console fails it.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -57,8 +58,9 @@ export async function gladePass(browser, url, shots, { slow = false } = {}) {
       if (shown && press) await page.locator('#btnAct').dispatchEvent('pointerdown');
       return shown;
     };
-    const start = async (world) => {
-      await page.goto(`${url}?debug&world=${world}&q=2`);
+    // the glade is shut in the published game until it is published (src/game/glade-flag.ts): `&glade` opens it
+    const start = async (world, glade = true) => {
+      await page.goto(`${url}?debug&world=${world}&q=2${glade ? '&glade' : ''}`);
       await page.locator('#play').waitFor({ state: 'visible', timeout: T(240000) }); /* clock: page-load */
       await page.click('#play');
     };
@@ -112,6 +114,20 @@ export async function gladePass(browser, url, shots, { slow = false } = {}) {
     if (await p.button(HUB_WICKET, false)) problems.push('the hub: the wicket of the glade has an action button with the first world not played');
     else told.push('the first world not played: the wicket shut');
   } finally { await ctx3.close(); }
+  // ---- 4. the glade shut (no &glade): no wicket in the hub, nothing of it downloaded ----
+  const ctx4 = await ctxOf(GROUPS.grown.save());
+  try {
+    const p = await pageOf(ctx4, 'the glade shut');
+    await p.start('hub', false);
+    await p.settledHub();
+    if (await p.g(() => !!__game.scene.getObjectByName('glade-wicket'))) problems.push('the glade shut: its wicket is in the hub');
+    if (await p.button(HUB_WICKET, false)) problems.push('the glade shut: an action button at the place of its wicket');
+    // the download of the next worlds that "play" started ends; the glade is not among them
+    await p.until(() => { const s = __game.worlds.state(); return !s || !s.running; }, null, 'the download of the next worlds did not end', 180000);
+    const st = await p.g(async () => ({ status: await __game.worlds.status('glade'), state: __game.worlds.state() }));
+    if (st.status !== 'none' || st.state?.world === 'glade') problems.push(`the glade shut: it was downloaded all the same (${JSON.stringify(st)})`);
+    else told.push('the glade shut: no wicket in the hub, nothing of it downloaded');
+  } finally { await ctx4.close(); }
   return { problems, told };
 }
 
