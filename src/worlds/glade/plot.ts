@@ -61,7 +61,15 @@ export interface GladePlot {
  * What the place does with a crop picked (its guests come with a first one, ./guests.ts); with the plot drawn anew
  * (`onGrid`: its flowerbeds grow by the days, ./flowerbeds.ts); with the walkthrough's next day (`onNextDay`).
  */
-export interface PlotHooks { onPick?(plant: Plant, first: boolean): void; onGrid?(grid: Grid): void; onNextDay?(): void }
+export interface PlotHooks {
+  onPick?(plant: Plant, first: boolean): void;
+  onGrid?(grid: Grid): void;
+  onNextDay?(): void;
+  /** A piece put while building: its kind, and whether a roof stands now (the cat's words, ./words.ts). */
+  onPlaced?(kind: string, roofs: boolean): void;
+  /** The beds as they grew (on entering, and the walkthrough's next day): the most steps any bed has. */
+  onGrown?(most: number): void;
+}
 
 export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): GladePlot {
   const ws = g.ws as unknown as Record<string, unknown>;
@@ -86,6 +94,8 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
   // her first visit of a new day: each bed a step on
   if (growBeds(beds(), dayKey(new Date()))) g.persist();
   redraw();
+  const grown = () => hooks.onGrown?.(Math.max(-1, ...Object.values(beds()).map((b) => b.steps)));
+  grown();
 
   async function open() {
     if (building) return null;
@@ -98,6 +108,7 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
       count: (k) => (GIFT_KINDS.includes(k) ? free(k) : null),
       onPlaced: (kind) => {
         grid = building?.grid ?? grid;
+        hooks.onPlaced?.(kind, roofsOf(grid).length > 0);
         // the first seed comes with her first bed (once in the game)
         if (isBed(kind) && !ws.flags) ws.flags = {};
         const flags = ws.flags as Record<string, boolean>;
@@ -114,7 +125,7 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
   function nextDay() {
     for (const b of Object.values(beds())) { b.steps = Math.min(2, b.steps + 1); b.day = dayKey(new Date()); }
     hooks.onNextDay?.();
-    g.persist(); redraw();
+    g.persist(); redraw(); grown();
   }
 
   /** How many of a beautiful piece she may still put: given (save.parts) less those standing on the plot. */

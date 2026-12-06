@@ -4634,6 +4634,81 @@
   "tp": -2.91,
   "sha256": "ac874ef7bdd99da703b449c279326acec200ba673406fc8e136d0d19826144a6"
  },
+ "worlds-data/glade/voice/glade/glade_door.mp3": {
+  "lufs": -17.95,
+  "tp": -1.77,
+  "sha256": "735c608e310801a50bcc4f32f09360e167ffcf68d4f65a547ae8d5a3e1e2ebfe"
+ },
+ "worlds-data/glade/voice/glade/glade_fed.mp3": {
+  "lufs": -18.25,
+  "tp": -1.79,
+  "sha256": "ae1a5666eb5a80d6d8c9c36b213340f9ed856bb20ce8fa2119eabc8a97cda5c7"
+ },
+ "worlds-data/glade/voice/glade/glade_first_bed.mp3": {
+  "lufs": -18.28,
+  "tp": -2.74,
+  "sha256": "c1fd29b8d662753409ec7bc350c6474b8abda48cba5a29400f49a4949476383c"
+ },
+ "worlds-data/glade/voice/glade/glade_first_crop.mp3": {
+  "lufs": -18.01,
+  "tp": -1.84,
+  "sha256": "e4adf64bd1a4bcb1a1cb900673375c9e0d53d537599f4d1c6f213e4ac45091f5"
+ },
+ "worlds-data/glade/voice/glade/glade_first_piece.mp3": {
+  "lufs": -17.96,
+  "tp": -5.42,
+  "sha256": "ad1ab6daff62417df3ed945be49537a7f5d40ffe72d4af26d7be964877d82389"
+ },
+ "worlds-data/glade/voice/glade/glade_guest_mouse.mp3": {
+  "lufs": -18.0,
+  "tp": -5.42,
+  "sha256": "8ec7046c798cd90003f21d282277477910deaeccc2b08080d680cb693359afda"
+ },
+ "worlds-data/glade/voice/glade/glade_guest_rabbit.mp3": {
+  "lufs": -17.99,
+  "tp": -2.9,
+  "sha256": "5d5af0508a0a6fcadf6ca4521d194f2b7130e2a2011bdf4b4a2a38bd4307f18a"
+ },
+ "worlds-data/glade/voice/glade/glade_guest_snail.mp3": {
+  "lufs": -17.91,
+  "tp": -2.94,
+  "sha256": "98b9a7aba69f73468b142c13b9a3ccb8490474d8573c800d0b28cd69a4ca5894"
+ },
+ "worlds-data/glade/voice/glade/glade_guest_tit.mp3": {
+  "lufs": -18.01,
+  "tp": -2.39,
+  "sha256": "83bef3a5cb63122e78ae27d00edad0ff0ffb5024b91943d3fecc42fd28c7ece2"
+ },
+ "worlds-data/glade/voice/glade/glade_hello_1.mp3": {
+  "lufs": -18.13,
+  "tp": -2.59,
+  "sha256": "8cc6117f5bf5ba4d3c9ead1e8a71b4f369d4ed51e95436613f7ed97eae731e7b"
+ },
+ "worlds-data/glade/voice/glade/glade_hello_2.mp3": {
+  "lufs": -18.02,
+  "tp": -4.0,
+  "sha256": "808b0a6359dba1c27dcddbb61b852692b119e7f25323730911989a31cde3c07f"
+ },
+ "worlds-data/glade/voice/glade/glade_ripe.mp3": {
+  "lufs": -17.99,
+  "tp": -5.19,
+  "sha256": "a022d95a0a7acabfc31fe2cffaa4655e1c0366336655d79d09ccc64a3404ed55"
+ },
+ "worlds-data/glade/voice/glade/glade_roof.mp3": {
+  "lufs": -18.17,
+  "tp": -2.25,
+  "sha256": "600073e73688c445a06c2e4ae74be733f3d6dd1c70f39fa666ebce8e6b2c2254"
+ },
+ "worlds-data/glade/voice/glade/glade_sprout.mp3": {
+  "lufs": -18.05,
+  "tp": -2.13,
+  "sha256": "bdbb35ea76e336ed183e117ac284038e4fbe8f17116e58a8dfc608425367f363"
+ },
+ "worlds-data/glade/voice/glade/glade_tomorrow.mp3": {
+  "lufs": -18.03,
+  "tp": -2.1,
+  "sha256": "6fc376391348b43f6e5dce341ea7847fe32b00d3af03c1a7bf30ae2a7732f869"
+ },
  "worlds-data/logic/voice/logic/lh_read.mp3": {
   "lufs": -18.03,
   "tp": -1.66,

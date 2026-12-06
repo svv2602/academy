@@ -327,10 +327,11 @@ describe('vite.config.ts uses all of it', () => {
     expect(forest).toContain('models/forest/borovik.glb');
     expect(grey['models/forest/borovik.glb']).toBe('worlds-data/forest/models/forest/borovik.glb');
     for (const from of Object.values(grey)) expect(existsSync(join(root, from)), from).toBe(true);
-    // the published build (and the probe one) has the forest and the sea (published 2026-11-24), not the Sweet Land nor the Sky Islands
+    // the published build (and the probe one) has the forest and the sea (published 2026-11-24) and «Моя галявина» (its voice,
+    // VOICE-19; shut by its flag until it is published), not the Sweet Land nor the Sky Islands
     for (const mode of ['production', 'probe']) {
       const files = Object.keys(greyWorldFiles(buildWorlds(mode, modes), {}, root));
-      expect(files, mode).toEqual(Object.keys(grey).filter((p) => /^(models|voice|story)\/(forest|sea)\//.test(p)));
+      expect(files, mode).toEqual(Object.keys(grey).filter((p) => /^(models|voice|story)\/(forest|sea|glade)\//.test(p)));
       expect(files.filter((p) => /^(models|voice|story)\/sea\//.test(p)).length, mode).toBeGreaterThan(0);
       expect(files.filter((p) => /^(models|voice|story)\/sweet\//.test(p)), mode).toEqual([]);
     }

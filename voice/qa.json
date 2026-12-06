@@ -10270,5 +10270,125 @@
   "style": "warm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_hello_1": {
+  "text": "Це твоя галявина! Тут можна будувати й вирощувати все, що забажаєш.",
+  "heard": "Це твоя галявина. Тут можна будувати і вирощувати все, що забажаєш.",
+  "score": 0.984,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_hello_2": {
+  "text": "Підійди до ділянки й натисни «Будувати».",
+  "heard": "Підійди до ділянки і натисни «Будувати».",
+  "score": 0.973,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_first_piece": {
+  "text": "Перша деталь стоїть! Будуймо далі.",
+  "heard": "Перша деталь стоїть, будуймо далі!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_door": {
+  "text": "Є двері! Тепер можна зайти досередини.",
+  "heard": "Є двері! Тепер можна зайти до середини.",
+  "score": 0.986,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_roof": {
+  "text": "Над будиночком сам виріс дах. Як затишно!",
+  "heard": "Над будиночком сам виріс дах. Як затишно!",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_first_bed": {
+  "text": "Грядка готова! Посадимо насінинку.",
+  "heard": "Грядка готова. Посадимо насінинку.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_sprout": {
+  "text": "Дивись, зійшло! Завтра підросте ще.",
+  "heard": "Диви́сь, зійшло! Завтра підросте ще.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_ripe": {
+  "text": "Достигло! Можна збирати.",
+  "heard": "Дозрігло, можна збирати!",
+  "score": 0.864,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_first_crop": {
+  "text": "Перший урожай! Хтось уже почув, як смачно пахне.",
+  "heard": "Та йрса юражай, хтось уже почув, як смачно пахне.",
+  "score": 0.835,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_guest_rabbit": {
+  "text": "Прийшов кролик. Він дуже любить моркву!",
+  "heard": "Прийшов кролик, він дуже любить моркву.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_guest_mouse": {
+  "text": "Прибігла мишка. Їй до смаку гарбуз!",
+  "heard": "Прибігла мишка. Їй до смаку гарбуз!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_guest_tit": {
+  "text": "Прилетіла синичка. Вона любить насіння соняшника!",
+  "heard": "Прилетіла синичка. Вона любить насіння соняшника.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_guest_snail": {
+  "text": "Приповз равлик. Він ласує полуницею!",
+  "heard": "Приповз равлик, він ласує полуницею.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_fed": {
+  "text": "Смачно! Дякує тобі.",
+  "heard": "Smáčno, ďakuje tobi.",
+  "score": 0.114,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_tomorrow": {
+  "text": "Загляни завтра — все підросте!",
+  "heard": "Загляни завтра, все підросте.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

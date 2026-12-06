@@ -19,6 +19,7 @@ import { createFlowerbeds } from './flowerbeds';
 import { createGladePets, gladePetModels } from './pets-here';
 import { createPlot, PLOT_SIZE } from './plot';
 import { createVisitors } from './visitors';
+import { gladeWords } from './words';
 
 export { PLOT, RADIUS, SPAWN, WICKET, kept, onPlot } from './layout';
 import { strings } from './strings';
@@ -109,10 +110,27 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   const wicket = new THREE.Vector3(WICKET.x, 0, WICKET.z);
   // the plot (PLAY-64, PLAY-68): its building, its beds, the button «Будувати»
   // the guests (PLAY-68): the first crop of a plant brings its guest, fed with its crops
-  const visitors = createVisitors(g, scope, heightAt);
+  // the cat's words of the place (VOICE-19), each once in the game at a quiet moment: hello on the first visit
+  const words = gladeWords(g);
+  words.say('glade_hello_1', 2500); words.say('glade_hello_2');
+  const visitors = createVisitors(g, scope, heightAt, {
+    onArrived: (id) => words.say(`glade_guest_${id}`),
+    onFed: () => words.say('glade_fed'),
+  });
   // the flowerbeds grow by the days of her visits, the pets of the worlds live by the sides (PLAY-66)
   const flowerbeds = createFlowerbeds(scene, scope, g.ws as unknown as Record<string, unknown>, { x: PLOT.x, y: 0, z: PLOT.z }, PLOT_SIZE, () => g.persist());
-  const plot = createPlot(g, scope, { onPick: (plant, first) => visitors.picked(plant, first), onGrid: (grid) => flowerbeds.sync(grid), onNextDay: () => flowerbeds.levers.nextDay() });
+  const plot = createPlot(g, scope, {
+    onPick: (plant, first) => { if (first) words.say('glade_first_crop'); visitors.picked(plant, first); },
+    onGrid: (grid) => flowerbeds.sync(grid),
+    onNextDay: () => flowerbeds.levers.nextDay(),
+    onPlaced: (kind, roofs) => {
+      words.say('glade_first_piece');
+      if (kind === 'door') words.say('glade_door');
+      if (roofs) words.say('glade_roof');
+      if (kind === 'bed') { words.say('glade_first_bed'); words.say('glade_tomorrow'); }
+    },
+    onGrown: (most) => { if (most >= 1) words.say('glade_sprout'); if (most >= 2) words.say('glade_ripe'); },
+  });
   flowerbeds.visit();
   const pets = createGladePets(g, scope, L.pets, heightAt);
   walls = plot.circles;

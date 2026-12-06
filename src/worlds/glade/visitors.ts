@@ -39,7 +39,10 @@ export interface Visitors {
   };
 }
 
-export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z: number) => number): Visitors {
+/** What the place does as a guest comes to its place and as one is fed (the cat's words, ./words.ts). */
+export interface VisitorHooks { onArrived?(id: GuestId): void; onFed?(id: GuestId): void }
+
+export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z: number) => number, hooks: VisitorHooks = {}): Visitors {
   const ws = g.ws as unknown as Record<string, unknown>;
   const rnd = mulberry32(31);
   const all: Visitor[] = [];
@@ -97,7 +100,7 @@ export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z
     };
     let pose: GuestPose = 'stand';
     switch (v.doing) {
-      case 'come': pose = 'walk'; if (walkTo(SPEED)) { v.doing = 'stand'; v.t = 0; v.until = 1.5; g.sparks.burst(r.clone().setY(r.y + 0.4), '#fff2a8', 14, 1.6); } break;
+      case 'come': pose = 'walk'; if (walkTo(SPEED)) { v.doing = 'stand'; v.t = 0; v.until = 1.5; g.sparks.burst(r.clone().setY(r.y + 0.4), '#fff2a8', 14, 1.6); hooks.onArrived?.(v.id); } break;
       case 'walk': pose = 'walk'; if (walkTo(SPEED * 0.5) || v.t > 6) { v.doing = 'stand'; v.t = 0; v.until = 2 + rnd() * 3; } break;
       case 'stand':
         pose = v.t % 5 < 0.7 ? 'hop' : 'stand';
@@ -109,7 +112,7 @@ export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z
         break;
       case 'eat':
         pose = 'eat';
-        if (v.t > v.until) { bowl.visible = false; v.doing = 'joy'; v.t = 0; v.until = JOY_S * 2; v.joys++; sfx('good'); g.sparks.burst(r.clone().setY(r.y + 0.5), '#ffd1ec', 22, 2.2); }
+        if (v.t > v.until) { bowl.visible = false; v.doing = 'joy'; v.t = 0; v.until = JOY_S * 2; v.joys++; sfx('good'); hooks.onFed?.(v.id); g.sparks.burst(r.clone().setY(r.y + 0.5), '#ffd1ec', 22, 2.2); }
         break;
       case 'joy': pose = 'joy'; if (v.t > v.until) { v.doing = 'stand'; v.t = 0; v.until = 2 + rnd() * 2; } break;
     }
