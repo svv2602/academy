@@ -17,6 +17,8 @@ import { propMaterial, uTime } from '../../core/materials';
 import { mulberry32 } from '../../core/util';
 import type { Game } from '../../game/context';
 import { createHerd, type Creature, type Herd } from '../../game/meadow/creatures';
+import { inTask } from '../../game/worldtasks/blockers';
+import type { WorldTaskShow } from '../../game/worldtasks/core';
 import { HALF, ZONES, type ZoneId } from './layout';
 import { colliders, height, pathDist } from './terrain';
 
@@ -184,7 +186,9 @@ function movingMaterial(kind: 'wings' | 'tail'): THREE.MeshStandardMaterial {
 export interface Critters {
   readonly herds: Herd[];
   readonly squirrels: Squirrel[];
-  update(dt: number): void;
+  /** Every frame; `task` - the task open in the world: a robin or a squirrel on its place is put far under the ground
+   * (not drawn there; a copy of no size would still stand on the place for the walkthrough's check). */
+  update(dt: number, task?: WorldTaskShow | null): void;
   /** A tap no task took: true when it hit a robin or a squirrel (its reaction started). */
   tap(screenDist: (p: THREE.Vector3) => number): boolean;
 }
@@ -208,24 +212,24 @@ export function buildCritters(g: Game, trees: readonly Tree[]): Critters {
   const robinMesh = mesh(robinGeometry(), 'wings', robins.length, 'forest-robins');
   const squirrelMesh = mesh(squirrelGeometry(), 'tail', sq.all.length, 'forest-squirrels');
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), body = new THREE.Vector3();
-  const robinScale = new THREE.Vector3().setScalar(ROBIN_SIZE), squirrelScale = new THREE.Vector3().setScalar(SQUIRREL_SIZE);
+  const away = new THREE.Vector3(), robinScale = new THREE.Vector3().setScalar(ROBIN_SIZE), squirrelScale = new THREE.Vector3().setScalar(SQUIRREL_SIZE);
   const robinMid = 0.07 * ROBIN_SIZE, squirrelMid = 0.09 * SQUIRREL_SIZE;
 
   return {
     herds, squirrels: sq.all,
-    update(dt) {
+    update(dt, task = null) {
       for (const h of herds) h.update(dt);
       sq.update(dt);
       const rm = robinMesh.geometry.getAttribute('aMove') as THREE.InstancedBufferAttribute;
       robins.forEach((c: Creature, i) => {
         e.set(c.pitch, c.heading, c.roll, 'YXZ'); q.setFromEuler(e);
-        robinMesh.setMatrixAt(i, m4.compose(c.pos, q, robinScale));
+        robinMesh.setMatrixAt(i, m4.compose(task && inTask(task, c.pos) ? away.copy(c.pos).setY(c.pos.y - 100) : c.pos, q, robinScale));
         rm.setX(i, c.state === 'perch' ? 0 : 1);
       });
       const sm = squirrelMesh.geometry.getAttribute('aMove') as THREE.InstancedBufferAttribute;
       sq.all.forEach((s, i) => {
         q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, s.heading);
-        squirrelMesh.setMatrixAt(i, m4.compose(s.pos, q, squirrelScale));
+        squirrelMesh.setMatrixAt(i, m4.compose(task && inTask(task, s.pos) ? away.copy(s.pos).setY(s.pos.y - 100) : s.pos, q, squirrelScale));
         sm.setX(i, s.state === 'run' ? 0 : s.state === 'freeze' ? 2 : 1);
       });
       robinMesh.instanceMatrix.needsUpdate = true; squirrelMesh.instanceMatrix.needsUpdate = true;

@@ -34,6 +34,12 @@ describe('the grass of the forest', () => {
     const far = ZONES.grove;
     g.near(far.x, far.z);
     for (let i = 0; i < g.mesh.count; i++) { g.mesh.getMatrixAt(i, m); p.setFromMatrixPosition(m); expect(Math.hypot(p.x - far.x, p.z - far.z)).toBeLessThan(RADIUS); }
+    // a task open in the world: no tuft on its place; closed - the tufts back
+    const c2 = ZONES.center, task = { center: new THREE.Vector3(c2.x, 0, c2.z), facing: 0, extent: { side: 3, depth: 2 } } as never;
+    g.near(c2.x, c2.z, task);
+    for (let i = 0; i < g.mesh.count; i++) { g.mesh.getMatrixAt(i, m); p.setFromMatrixPosition(m); expect(Math.abs(p.x - c2.x) <= 3.3 && Math.abs(p.z - c2.z) <= 2.3).toBe(false); }
+    const without = g.mesh.count;
+    expect(g.near(c2.x, c2.z, null)).toBeGreaterThan(without);
     // the triangles drawn: the copies times a tuft's
     const tris = g.mesh.geometry.getAttribute('position').count / 3;
     expect(tris * POOL).toBeLessThanOrEqual(12_000);

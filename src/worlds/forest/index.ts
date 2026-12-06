@@ -27,7 +27,7 @@ import { NOTE_CLEAR, NOTE_PLACES } from './notes';
 import { createStage, type Game } from '../../game/context';
 import { declared, finaleWaits, marked, ready } from '../../game/describe';
 import { createDialogue } from '../../game/dialogue';
-import { worldTaskDoor } from '../../game/worldtasks/core';
+import { worldTaskDoor, worldTaskOf } from '../../game/worldtasks/core';
 import { worldTaskPlayer, worldTaskProblems } from '../../game/worldtasks/play';
 import { generateSteps, showStepsInWorld } from '../../game/worldtasks/steps';
 import { createNutsSearch } from './tracks';
@@ -243,7 +243,8 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   const critters = buildCritters(g, leafyTrees());
   // butterflies over the glades with no magic too (the liveliness of worlds 2-5): the game's one flock, no draw of their
   // own; added before the magic's (./magic.ts counts its own from the end) and before any task's (truncated from the end)
-  for (const [i, z] of AMBIENT_BUTTERFLIES.entries()) { const c = ZONES[z], a = i * 2.1; g.flies.add(c.x + Math.cos(a) * 4, c.z + Math.sin(a) * 4, 4, ['#ffd1ec', '#fff2a8', '#bfe8ff', '#e2ccff'][i % 4]); }
+  const ambientFlies = AMBIENT_BUTTERFLIES.map((z, i) => { const c = ZONES[z], a = i * 2.1; return g.flies.flies[g.flies.add(c.x + Math.cos(a) * 4, c.z + Math.sin(a) * 4, 4, ['#ffd1ec', '#fff2a8', '#bfe8ff', '#e2ccff'][i % 4])]; });
+  const flyHome = ambientFlies.map((f) => f.home.y);
   // the magic of the forest (WORLD-09): from the leaves in the save; after what it lights, before the frame moves the fireflies
   const magic = createForestMagic(g, scope, { sky, fireflies, characters: FRIENDS });
   // the camera reaches a little past the end of the haze, as in the valley of the fairy (src/worlds/fairy/sky.ts
@@ -483,7 +484,11 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
         heap.visible = !heapGone || owletPlay.on();
         fork.update(dt, time, canMove);
         fireflies.update(time);
-        critters.update(dt);
+        // what lives of no task keeps off the place of a task open in the world (tools/world-pass.mjs insideProblems)
+        const task = worldTaskOf(g);
+        critters.update(dt, task);
+        // a butterfly whose round comes near the task's place: its home under the ground while the task is open
+        for (const [i, f] of ambientFlies.entries()) f.home.y = flyHome[i] - (task && task.center.distanceTo(f.home) < Math.hypot(task.extent.side, task.extent.depth) + f.r + 2 ? 100 : 0);
         nuts.update(dt, time, canMove);
         secrets.update(dt, time, canMove);
         maze.update(dt, time, canMove);
@@ -512,7 +517,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
       }),
       animate: (dt, time) => { flies.update(time); player.update(time); hubWay.update(time); secrets.animate(dt); },
       focusDist: () => 6.5,
-      beforeRender: (hp) => { sky.sun.position.copy(hp).add(sky.sunOffset); sky.sun.target.position.copy(hp); scenery.shadows(hp.x, hp.z); undergrowth.near(hp.x, hp.z); grass.near(hp.x, hp.z); air.update(hp, g.renderer, g.camera); },
+      beforeRender: (hp) => { sky.sun.position.copy(hp).add(sky.sunOffset); sky.sun.target.position.copy(hp); scenery.shadows(hp.x, hp.z); undergrowth.near(hp.x, hp.z); grass.near(hp.x, hp.z, worldTaskOf(g)); air.update(hp, g.renderer, g.camera); },
     },
     debug: {
       npcs,

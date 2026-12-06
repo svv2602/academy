@@ -9,6 +9,8 @@
  */
 import * as THREE from 'three';
 import { tuftParts, type TuftLook } from '../../game/meadow/meadow';
+import { inTask } from '../../game/worldtasks/blockers';
+import type { WorldTaskShow } from '../../game/worldtasks/core';
 import { mulberry32 } from '../../core/util';
 import { HALF, OWL_TREE, ZONES, inMaze } from './layout';
 import { colliders, height, pathDist, streamDist } from './terrain';
@@ -43,8 +45,13 @@ export function placeGrass(clear: readonly { x: number; z: number; r: number }[]
 
 export interface Grass {
   readonly mesh: THREE.InstancedMesh;
-  /** Every frame: where she is; the pool is taken anew once she has gone STEP m. Returns how many copies are drawn. */
-  near(x: number, z: number): number;
+  /**
+   * Every frame: where she is, and the task open in the world (src/game/worldtasks/core.ts worldTaskOf), if any; the pool
+   * is taken anew once she has gone STEP m or the task changed. No tuft on the place of an open task: the steps of
+   * Mudrena lie on the ground (the walkthrough's check of what stands on a task, tools/world-pass.mjs insideProblems).
+   * Returns how many copies are drawn.
+   */
+  near(x: number, z: number, task?: WorldTaskShow | null): number;
 }
 
 export function buildGrass(scene: THREE.Scene, spots: readonly Spot[]): Grass {
@@ -56,14 +63,18 @@ export function buildGrass(scene: THREE.Scene, spots: readonly Spot[]): Grass {
   const grid = new Map<string, Spot[]>();
   for (const s of spots) { const k = `${Math.floor(s.x / CELL)},${Math.floor(s.z / CELL)}`; (grid.get(k) ?? grid.set(k, []).get(k)!).push(s); }
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), sc = new THREE.Vector3();
-  let lx = Infinity, lz = Infinity;
-  const near = (x: number, z: number) => {
-    if (Math.hypot(x - lx, z - lz) < STEP) return mesh.count;
-    lx = x; lz = z;
+  let lx = Infinity, lz = Infinity, was: WorldTaskShow | null = null;
+  const at = new THREE.Vector3();
+  const near = (x: number, z: number, task: WorldTaskShow | null = null) => {
+    if (Math.hypot(x - lx, z - lz) < STEP && task === was) return mesh.count;
+    lx = x; lz = z; was = task;
     const found: { s: Spot; d: number }[] = [];
     const c0 = Math.floor((x - RADIUS) / CELL), c1 = Math.floor((x + RADIUS) / CELL), r0 = Math.floor((z - RADIUS) / CELL), r1 = Math.floor((z + RADIUS) / CELL);
     for (let cx = c0; cx <= c1; cx++) for (let cz = r0; cz <= r1; cz++) {
-      for (const s of grid.get(`${cx},${cz}`) ?? []) { const d = Math.hypot(s.x - x, s.z - z); if (d < RADIUS) found.push({ s, d }); }
+      for (const s of grid.get(`${cx},${cz}`) ?? []) {
+        const d = Math.hypot(s.x - x, s.z - z);
+        if (d < RADIUS && !(task && inTask(task, at.set(s.x, height(s.x, s.z), s.z)))) found.push({ s, d });
+      }
     }
     // more places than copies: the nearest
     if (found.length > POOL) found.sort((a, b) => a.d - b.d);
