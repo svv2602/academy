@@ -671,6 +671,13 @@ describe('version 5: what it adds, read as stored (Season 2, step 2)', () => {
     const p = loadSave().pip;
     expect(p.grandpa).toBeUndefined(); expect(p.storyDay).toBeUndefined(); expect(p.home).toBeUndefined(); expect(p.visit).toBeUndefined(); expect(p.balloon).toBeUndefined();
     expect(p.stories).toEqual([]);
+    // the lines said once: their keys each once, read - written - read; a damaged list none
+    storage.setItem(KEY, JSON.stringify({ ...v5Played(), pip: { met: true, pieces: [], cap: 'purple', told: ['pip_cat_star', 'pip_cat_star', 7, ''] } }));
+    expect(loadSave().pip.told).toEqual(['pip_cat_star']);
+    storeSave(loadSave());
+    expect(JSON.parse(storage.data.get(KEY)!).pip.told).toEqual(['pip_cat_star']);
+    storage.setItem(KEY, JSON.stringify({ ...v5Played(), pip: { met: true, pieces: [], cap: 'purple', told: 'pip_cat_star' } }));
+    expect(loadSave().pip.told).toEqual([]);
     // a save of step 2: none of them
     storage.setItem(KEY, JSON.stringify({ ...v5Played(), pip: { met: true, pieces: [1], cap: 'purple' } }));
     expect(Object.keys(loadSave().pip).sort()).toEqual(['cap', 'met', 'pieces']);

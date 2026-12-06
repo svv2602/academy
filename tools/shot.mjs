@@ -6039,7 +6039,8 @@ try {
             const solve = async (s) => {
               await stand(s.pos.x, s.pos.z + 1.2);
               if (!(await gameUntil((id) => __game.mystery.today.some((x) => x.id === id) && !__game.busy && __game.mystery.open(id), s.id, 15))) fail(`the star ${s.id} did not open`);
-              await page.locator('#task:not(.hidden)').waitFor({ timeout: 20000 }).catch(() => fail(`the task of the star ${s.id} did not open`));
+              // (40 s: the first golden star says two lines before its task)
+              await page.locator('#task:not(.hidden)').waitFor({ timeout: 40000 }).catch(() => fail(`the task of the star ${s.id} did not open`));
               const kind = await g(() => document.querySelector('#taskStage')?.className ?? '');
               await g(() => __game.cheat());
               if (!(await gameUntil(() => !__game.busy && document.getElementById('task').classList.contains('hidden'), null, 30))) fail(`the star ${s.id}: solved, the panel or the scene stays`);
@@ -6060,7 +6061,14 @@ try {
             await dayTold('2030-03-01');
             if (!(await gameUntil(() => __game.mystery.today.some((s) => s.kind === 'gold'), null, 5))) fail('no golden star of the day with Pip met and English on');
             const gold = await g(() => { const s = __game.mystery.today.find((x) => x.kind === 'gold'); return { id: s.id, pos: { x: s.pos.x, z: s.pos.z } }; });
+            // the first golden star of the game: Pip's «A golden star! It's for you!» and the cat's word of the golden stars,
+            // once in a game (save.pip.told) - said before its task, never again at a later golden star
+            const goldWord = () => g(() => ({ told: (__game.save.pip.told ?? []).includes('pip_cat_star'), n: window.__starts.pip_cat_star ?? 0 }));
+            const w0 = await goldWord();
             await solve(gold);
+            const w1 = await goldWord();
+            if (!w1.told || w1.n !== w0.n + (w0.told ? 0 : 1)) fail(`the cat's word of the first golden star ${JSON.stringify({ before: w0, after: w1 })}: said once, before the task of the first golden star of the game`);
+            told.push(w0.told ? 'the word of the golden stars said before, not again' : 'the first golden star: Pip\'s «A golden star!» and the cat\'s word of the golden stars, once');
             if (!(await gameUntil(() => __game.mystery.trail?.day === '2030-03-01', null, 30))) fail(`a golden star solved, no adventure started: ${JSON.stringify(await state())}`);
             const t = await g(() => __game.mystery.trail);
             const says = PIP_SAYS[t.place];

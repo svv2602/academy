@@ -6,6 +6,7 @@ import { SKILL, answerOf, showTask } from './taskviews/panel';
 import { mixWide } from './wide';
 import { countMystery } from './explore';
 import { giveStardust } from './stardust';
+import { tellOnce } from './pip-told';
 import type { Game } from './context';
 import type { Spot } from './player';
 import { playScene, type Stage } from './stage';
@@ -248,6 +249,13 @@ export function createMystery(g: MysteryHost, geo: THREE.BufferGeometry | null, 
       await playScene(stage(), `mystery ${s.id}`, async () => {
         g.cam.focus = g.above(s.pos, -0.4);
         await g.speech.line('mystery_found', 'story');
+        // the first golden star of the game: Pip says it is for her, the cat what golden stars are (lines of step 2,
+        // season2-lines §3: pip_star, cat_star_gold) - once, before its task
+        if (s.kind === 'gold' && tellOnce(g.save, 'pip_cat_star')) {
+          g.persist();
+          await g.speech.english('pip_star', '🐦');
+          await g.speech.line('pip_cat_star', 'story');
+        }
         // a golden star plays the weakest of the open English skills (step 3, ./mystery.ts goldStep), chosen as it opens
         const step = s.kind === 'gold' ? goldStep(g.save, s.step, g.rng) : s.step;
         const type0 = typeOf(step, 1), skill = SKILL[type0], level = levelFor(g.save, skill);

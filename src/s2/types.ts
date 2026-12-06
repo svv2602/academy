@@ -33,7 +33,9 @@ export type Balloon = (typeof BALLOONS)[number];
  * Pip in the save (`save.pip`): whether she has met him, the pieces of his map she has found (their numbers, each once)
  * and the colour of his cap. Step 3 (WORLD-28, PLAY-43, PLAY-44) adds fields that are absent until they happen - the save
  * keeps version 5: his grandpa met, the grandpa's stories heard (their ids) and the day of the last new story in each
- * world, the day Pip flew home, the day of their last visit, the colour of the airship's balloon she chose.
+ * world, the day Pip flew home, the day of their last visit, the colour of the airship's balloon she chose. `told` - the
+ * keys of the lines about him said once in a game (the cat's word of the first golden star, of his flying off when English
+ * is switched off, of his new cap): a line in it is not said again.
  */
 export interface PipState {
   met: boolean; pieces: number[]; cap: PipCap;
@@ -43,6 +45,7 @@ export interface PipState {
   home?: string;
   visit?: string;
   balloon?: Balloon;
+  told?: string[];
 }
 
 /**

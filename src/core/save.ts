@@ -610,6 +610,7 @@ function pipOf(x: unknown): PipState {
   const set = <K extends keyof PipState>(k: K, v: PipState[K] | undefined) => { if (v === undefined) delete out[k]; else out[k] = v; };
   if ('grandpa' in p) set('grandpa', isObject(p.grandpa) ? { ...p.grandpa, met: p.grandpa.met === true } : undefined);
   if ('stories' in p) set('stories', idsOf(p.stories));
+  if ('told' in p) set('told', idsOf(p.told));
   if ('storyDay' in p) set('storyDay', isObject(p.storyDay) ? Object.fromEntries(Object.entries(p.storyDay).filter(([, v]) => day(v))) as Record<string, string> : undefined);
   if ('home' in p) set('home', day(p.home));
   if ('visit' in p) set('visit', day(p.visit));

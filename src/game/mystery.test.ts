@@ -159,7 +159,7 @@ function host(save: Save = defaultSave()) {
     scene: new THREE.Scene(), save, ws, world: { id: 'fairy', mystery: { spots: SPOTS } },
     ground: { resolve: () => {} }, groundY: () => 0,
     hero: { root: new THREE.Object3D() }, cam: { focus: null }, sparks: { burst: vi.fn() },
-    speech: { line: async (k: string) => { lines.push(k); } },
+    speech: { line: async (k: string) => { lines.push(k); }, english: async (id: string) => { lines.push(`en ${id}`); } },
     task: (open: () => Promise<TaskResult>) => open(), hooksFor: () => ({}),
     plan: { runTask: async (type: string, level: number) => { asked.push(type); levels.push(level); return answer; } }, rng: Math.random,
     addStars: vi.fn(), above: (p: THREE.Vector3, dy: number) => p.clone().setY(p.y + dy), praise: async () => {}, persist: vi.fn(),
@@ -297,6 +297,22 @@ describe('the stars in the world (src/game/mystery-stars.ts)', () => {
       expect(['en_give', 'en_talk']).toContain(h.asked[0]);
       expect(save.skills.en_phrases.tasks).toBe(1);
       expect(save.skills.en_words.tasks).toBe(5);
+    });
+
+    it('the first golden star of a game: Pip\'s «A golden star!» and the cat\'s word of the golden stars before its task, once', async () => {
+      mysteryHold.day = DAY;
+      const save = met();
+      const h = host(save), m = createMystery(h.g, geo, h.stage);
+      h.setAnswer({ solved: true, wrong: 0 });
+      const gold = m.today.map((s, i) => ({ s, i })).filter(({ s }) => s.kind === 'gold');
+      m.spots[gold[0].i].run();
+      await vi.waitFor(() => expect(h.lines).toContain('mystery_won'));
+      expect(h.lines.slice(0, 3)).toEqual(['mystery_found', 'en pip_star', 'pip_cat_star']);
+      expect(save.pip.told).toEqual(['pip_cat_star']);
+      expect(h.g.persist).toHaveBeenCalled();
+      m.spots[gold[1].i].run();
+      await vi.waitFor(() => expect(h.lines.filter((k) => k === 'mystery_won')).toHaveLength(2));
+      expect(h.lines.filter((k) => k === 'en pip_star' || k === 'pip_cat_star')).toHaveLength(2);
     });
 
     it('the parent turns English off in the middle of the day: at the next frame no star is golden, none has moved, a solved one stays solved; on again - golden again', async () => {
@@ -523,7 +539,7 @@ describe('the short adventure of a golden star (step 3, ./star-trail.ts)', () =>
   it('the first golden star solved: Pip names the place of his gift; she comes to it - found, his word; the next golden star that day starts none', async () => {
     mysteryHold.day = '2026-11-20';
     const save = defaultSave();
-    save.pip = { ...save.pip, met: true };
+    save.pip = { ...save.pip, met: true, told: ['pip_cat_star'] };      // the first golden star's word said before (its own test)
     const h = host(save), said: string[] = [];
     Object.assign(h.g.world, { readPlaces: READ_PLACES });
     Object.assign(h.g.speech, { english: async (id: string) => { said.push(id); } });
