@@ -1,0 +1,19 @@
+/* The panel of digits (numpad.ts, LEARN-29): the window of the number typed, then the keys 1-9, 0, ⌫, ✓ - in one row on a
+   phone held sideways (832 x 384: 88 + 12 x 44 + 12 x 5 = 676 px), wrapping to two rows of six on a phone held upright.
+   Every key 44 x 48 at least (the rule of 44 px of the layout check). */
+.t-opts.typed { width: 100%; }
+.np { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.np-win { min-width: 88px; height: 52px; padding: 0 10px; box-sizing: border-box; border-radius: 16px; background: #fff;
+  box-shadow: inset 0 0 0 3px #e2d2f1; font: 800 34px/52px var(--font); color: #4a2f7a; text-align: center; }
+.np-win .np-q { color: #c9b3e6; }
+.np-win:not(.empty) .np-q, .np-win:not(.empty) .np-ans, .np-ans:not(.pulse) { display: none; }
+.np-ans.pulse ~ .np-q { display: none; }
+.np-ans.pulse { color: #e08a00; outline: none; }
+.np-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+.np-key { width: 44px; height: 52px; padding: 0; border-radius: 14px; background: linear-gradient(#fff, #ffe9f6); box-shadow: 0 5px 0 #e59ccb;
+  color: #b0428a; font: 800 28px/1 var(--font); }
+.np-key:active { transform: translateY(4px); box-shadow: 0 1px 0 #e59ccb; }
+.np-ok { background: linear-gradient(#eaffd6, #b9f08b); box-shadow: 0 5px 0 #6fc24b; color: #2d7a1f; }
+.np-back { color: #7a4fb0; }
+@media (min-width: 700px) and (min-height: 600px) { .np-key { width: 54px; height: 58px; font-size: 32px; } .np-win { height: 58px; line-height: 58px; } }
+@media (orientation: portrait) { .np-keys { max-width: calc(6 * 44px + 5 * 5px); } }

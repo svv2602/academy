@@ -5866,6 +5866,111 @@ try {
         }
         console.log(said);
       }
+      // ---- numbers to 100 (LEARN-44) and the answer typed in digits (LEARN-29): levels 6-8 drawn as strips of ten and dots
+      // of one, the answer typed on the panel of digits. The widest picture of each kind and level (its seed: found over 400
+      // seeds by the width of its strips and dots), opened by `__game.task`, measured with the panel; where `full`, three
+      // deliberate mistakes typed - rung 1 gives nothing away, rung 2 plays on the strips to its end, rung 3 lights the
+      // answer in the window - then the answer typed by taps (one case) or by the cheat. One case in Russian too. The tasks
+      // are no part of a child's game yet: the ladder reaches them once the walkthrough knows them (TENS_OPEN).
+      if (has('tens')) {
+        const fail = (what) => { throw new Error(`tens: ${what}`); };
+        const cases = [
+          { type: 'add', level: 6, seed: 'add-6-1', full: true }, { type: 'add', level: 7, seed: 'add-7-47' }, { type: 'add', level: 8, seed: 'add-8-11', full: true, ru: true, taps: true },
+          { type: 'sub', level: 6, seed: 'sub-6-12' }, { type: 'sub', level: 7, seed: 'sub-7-33', full: true }, { type: 'sub', level: 8, seed: 'sub-8-7', full: true },
+          { type: 'count', level: 6, seed: 'count-6-7' }, { type: 'count', level: 7, seed: 'count-7-22' }, { type: 'count', level: 8, seed: 'count-8-8', full: true },
+          { type: 'missing', level: 6, seed: 'missing-6-13', full: true }, { type: 'missing', level: 7, seed: 'missing-7-115' }, { type: 'missing', level: 8, seed: 'missing-8-18', full: true },
+          { type: 'signs', level: 6, seed: 'signs-6-19' }, { type: 'signs', level: 7, seed: 'signs-7-211', full: true }, { type: 'signs', level: 8, seed: 'signs-8-58' },
+          { type: 'order', level: 6, seed: 'order-6-0', full: true }, { type: 'neighbors', level: 7, seed: 'neighbors-7-0' }, { type: 'neighbors', level: 8, seed: 'neighbors-8-0', full: true },
+        ].map((c) => ({ ...c, name: `${c.type}-${c.level}` }));
+        const typedKinds = ['add', 'sub', 'count', 'missing', 'neighbors'];
+        const open = async (c) => {
+          await g((x) => { window.__tens = null; void __game.task(x.type, x.level, x.seed).then((r) => { window.__tens = r; }); }, c);
+          await page.locator(`#taskStage.t-${c.type}`).waitFor({ timeout: T(20000) }).catch(() => fail(`${c.name}: its panel did not open`)); /* clock: page-load */
+          const pad = await g(() => !!document.querySelector('#taskOpts .np'));
+          if (pad !== typedKinds.includes(c.type)) fail(`${c.name}: the panel of digits is ${pad ? '' : 'not '}there`);
+        };
+        const ended = async (c) => {
+          await gameFor(() => window.__tens !== null, null, 30).catch(() => fail(`${c.name}: the task did not end`));
+          return g(() => window.__tens);
+        };
+        // the right answer as the page knows it: the cheat's tap (or the typed digits) caught, nothing given
+        const rightOf = () => g(() => {
+          const ans = document.querySelector('#taskOpts .np-ans');
+          if (ans) return ans.textContent;
+          let right = null;
+          const swallow = (e) => { right ??= e.target; e.stopImmediatePropagation(); };
+          document.addEventListener('pointerdown', swallow, true);
+          try { __game.cheat(); } finally { document.removeEventListener('pointerdown', swallow, true); }
+          return right?.textContent ?? null;
+        });
+        const typeIn = (text) => g((t) => {
+          const key = (k) => document.querySelector(`#taskOpts .np-key[data-key="${k}"]`);
+          for (const d of t) key(d).dispatchEvent(new PointerEvent('pointerdown'));
+          key('✓').dispatchEvent(new PointerEvent('pointerdown'));
+        }, text);
+        const mistake = async (answer) => {
+          if (await g(() => !!document.querySelector('#taskOpts .np'))) { await typeIn(String(Number(answer) === 1 ? 2 : Number(answer) - 1)); return; }
+          const done = await g((a) => {
+            const other = [...document.querySelectorAll('#taskOpts .opt, #taskStage .opt')].find((b) => b.textContent !== a && !b.classList.contains('yes') && !b.classList.contains('no'));
+            if (!other) return false;
+            other.dispatchEvent(new PointerEvent('pointerdown')); return true;
+          }, answer);
+          if (!done) fail('no other answer to tap');
+        };
+        const TENS_GIVEAWAY = '#taskStage .tn i, #taskStage .tn .hit, #taskStage .tn .pair, #taskStage .tn .extra, #taskStage .tn .up, #taskStage .tn-bar.made, #taskStage .track, #task .pulse';
+        const told = [];
+        const langWas = await g(() => localStorage.getItem('amw-lang') ?? 'uk');
+        const setLang = (l) => g((x) => document.querySelector(`#langs button[data-lang="${x}"]`)?.click(), l);
+        try {
+          for (const c of cases) {
+            for (const lang of c.ru ? [langWas, langWas === 'uk' ? 'ru' : 'uk'] : [langWas]) {
+              if (lang !== langWas) await setLang(lang);
+              const tag = lang === langWas ? c.name : `${c.name}-${lang}`;
+              await open(c);
+              await calm(); await shot(`task-${tag}`); await checkQuestion(c.type);
+              const answer = await rightOf();
+              if (answer === null) fail(`${tag}: the game did not show which answer is right`);
+              for (let k = 1; c.full && lang === langWas && k <= 3; k++) {
+                await mistake(answer);
+                if (!(await hintRan(`#taskStage[data-shown="${k}"]`))) fail(`${tag}: the hint of mistake ${k} did not run its course`);
+                if (k === 1) {
+                  const away = await g((sel) => [...document.querySelectorAll(sel)].map((e) => `${e.tagName.toLowerCase()}.${[...e.classList].join('.')}`), TENS_GIVEAWAY);
+                  if (away.length) errors.push(`hint step 1: ${mode} ${tag}: after the first mistake the screen gives the answer away: ${[...new Set(away)].join(', ')}`);
+                  await shot(`hint1-${tag}`); await checkHint(c.type);
+                } else if (k === 2) {
+                  // the strips counted to their end: the number on the last one is the answer (a count, a sum, what is left,
+                  // what was missing); the signs - the strips or dots over glow, or equal numbers matched whole
+                  const playedOut = c.type === 'signs' ? () => document.querySelectorAll('#taskStage .tn .extra').length > 0 || document.querySelectorAll('#taskStage .tn .pair').length > 0 && !document.querySelector('#taskStage .tn-bar:not(.pair), #taskStage .tn-dot:not(.pair)')
+                    : c.type === 'order' ? () => !!document.querySelector('#taskStage .track span.mark')
+                      : c.type === 'neighbors' ? () => !!document.querySelector('#taskStage .cell.said')
+                        : (a) => [...document.querySelectorAll('#taskStage .tn i')].some((e) => e.textContent === a);
+                  if (!(await gameUntil(playedOut, answer, 60))) errors.push(`hint: ${mode} hint-${tag}: rung 2 did not play out on the strips (${await g(() => [...document.querySelectorAll('#taskStage .tn i')].map((e) => e.textContent).join(' '))})`);
+                  if (await g(() => document.querySelectorAll('#task .pulse').length)) errors.push(`hint: ${mode} hint-${tag}: the second mistake already lights the answer (.pulse)`);
+                  await calm(); await shot(`hint-${tag}`); await checkHint(c.type);
+                } else {
+                  const lit = await g(() => [...document.querySelectorAll('#task .pulse')].map((e) => e.textContent));
+                  if (lit.length !== 1 || lit[0] !== answer) errors.push(`hint step 3: ${mode} ${tag}: lit ${JSON.stringify(lit)}, the answer is ${answer}`);
+                  await shot(`hint3-${tag}`);
+                }
+              }
+              if (c.taps && lang === langWas) {
+                // typed by real taps: every key of the answer and ✓, as a finger does
+                for (const d of answer) await tapOn(`#taskOpts .np-key[data-key="${d}"]`).catch((e) => fail(`${tag}: the key ${d} cannot be pressed: ${why(e)}`));
+                await tapOn('#taskOpts .np-key[data-key="✓"]').catch((e) => fail(`${tag}: ✓ cannot be pressed: ${why(e)}`));
+              } else if (typedKinds.includes(c.type)) await typeIn(answer);
+              else await g(() => __game.cheat());
+              const r = await ended(c);
+              if (!r.solved || r.wrong !== (c.full && lang === langWas ? 3 : 0)) fail(`${tag}: the result ${JSON.stringify(r)}`);
+              await calm();
+              told.push(tag);
+            }
+            if (c.ru) await setLang(langWas);
+          }
+        } finally {
+          await setLang(langWas).catch(() => {});
+        }
+        console.log(`tens: ${told.length} tasks of levels 6-8 measured with the panel (${told.join(', ')}); three mistakes typed in ${cases.filter((c) => c.full).length}`);
+      }
       // ---- Pip (Season 2, step 2, part G): the save of the piece has the first world finished and Pip not met. In the hub
       // his lazy model comes and his meeting plays by itself once she is free (the five words of the hub in the book); back
       // in the fairies he waits at his feeder with the golden mark, a tap (the action button) is his request - en_tap,

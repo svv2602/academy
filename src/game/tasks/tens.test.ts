@@ -210,3 +210,25 @@ describe('the composition to 100: the missing addend', () => {
     }
   });
 });
+
+describe('a task played in the world stays on the ladder to 20 (LEARN-44)', () => {
+  const sources = import.meta.glob(['../../worlds/*/*.ts', '!../../worlds/**/*.test.ts', '../dialogue.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+
+  it('worldLevel is the level brought within TOP_20', async () => {
+    const { worldLevel } = await import('../skills');
+    const { defaultSave } = await import('../../core/save');
+    const s = defaultSave();
+    s.skills.add.level = 3;
+    expect(worldLevel(s, 'add')).toBe(3);
+    s.skills.add.level = 7; s.fixed.count = 8;
+    expect([worldLevel(s, 'add'), worldLevel(s, 'count')]).toEqual([TOP_20, TOP_20]);
+  });
+
+  it('no world reads the level of a numerical skill but by worldLevel; a conversation plays a world\'s task within TOP_20', () => {
+    const reads = Object.entries(sources).filter(([p]) => p.includes('/worlds/')).flatMap(([p, src]) =>
+      [...src.matchAll(/levelFor\([^,]+,\s*'(\w+)'\)/g)].filter((m) => TENS_SKILLS.includes(m[1] as SkillId)).map((m) => `${p}: ${m[0]}`));
+    expect(reads).toEqual([]);
+    expect(Object.keys(sources).filter((p) => p.includes('/worlds/')).length).toBeGreaterThan(20);
+    expect(sources['../dialogue.ts']).toMatch(/const top = Math\.min\(level, TOP_20\);\n\s*const inWorld = !!wt\?\.run && \(level <= TOP_20 \|\| !isPanel\(step\)\) && \(wt\.inWorld\?\.\(top\) \?\? true\);/);
+  });
+});

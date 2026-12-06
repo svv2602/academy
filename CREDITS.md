@@ -215,7 +215,8 @@ Name. Each file is a subset of its font - only the signs the game needs, nothing
   ○ → ⇄ ▲ ● ▼ ↻, which Nunito lacks;
 - `symbols-2.woff2` - Noto Sans Symbols 2 (Copyright 2022 The Noto Project Authors, https://github.com/notofonts/symbols),
   `ofl/notosanssymbols2/NotoSansSymbols2-Regular.ttf`, SHA-256
-  7d5fb73b7ca67a6798101741f5d280a3d016a56a197afcd4199dbb57b4b82a21: ✕ (customer 2026-12-02: the eight signs from Noto).
+  7d5fb73b7ca67a6798101741f5d280a3d016a56a197afcd4199dbb57b4b82a21: ✕ (customer 2026-12-02: the eight signs from Noto), ⌫ and ✓
+  of the panel of digits (customer 2026-12-06, the plan of Season 3: «2 - ок»).
 The colour emoji and the digits drawn on the textures of the world (canvas) stay the device's.
 
 Code: Three.js (MIT).

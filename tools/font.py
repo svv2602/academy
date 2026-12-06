@@ -8,7 +8,7 @@
     ofl/nunito/Nunito[wght].ttf                         -> public/fonts/nunito.woff2    the text: Latin, Cyrillic of
                                                                                          Ukrainian and Russian, signs
     ofl/notosansmath/NotoSansMath-Regular.ttf           -> public/fonts/symbols-math.woff2   seven signs Nunito lacks
-    ofl/notosanssymbols2/NotoSansSymbols2-Regular.ttf   -> public/fonts/symbols-2.woff2      and the eighth, the cross
+    ofl/notosanssymbols2/NotoSansSymbols2-Regular.ttf   -> public/fonts/symbols-2.woff2      the cross, erase and done
 Each output is a subset of its font, nothing else changed (the variable axis of Nunito whole: the game asks for 400 to
 900). None of the three licences names a Reserved Font Name, so the subsets keep their names. The licences lie next
 to the files (public/fonts/OFL-*.txt) and in CREDITS.md. src/style.css declares the three as one family "Nunito",
@@ -35,10 +35,11 @@ SOURCES = {
 # Ukrainian and Russian with Ґґ, the apostrophe ʼ (U+02BC), dashes, quotes, the ellipsis, №, ™, the minus.
 NUNITO_RANGES = [(0x20, 0x7E), (0xA0, 0xFF), (0x2BC, 0x2BC), (0x400, 0x45F), (0x490, 0x491), (0x2010, 0x2027),
                  (0x2030, 0x203A), (0x2116, 0x2116), (0x2122, 0x2122), (0x2212, 0x2212)]
-# The eight signs Nunito lacks (customer 2026-12-02: «Взять эти восемь знаков из шрифта Noto»).
+# The signs Nunito lacks (customer 2026-12-02: «Взять эти восемь знаков из шрифта Noto»; and 2026-12-06, «2 - ок» to
+# the plan of Season 3: the numbers to 100 with the keys ⌫ and ✓ of the panel of digits, LEARN-29).
 SIGNS = {
     'symbols-math.woff2': ('NotoSansMath-Regular.ttf', '○→⇄▲●▼↻'),
-    'symbols-2.woff2': ('NotoSansSymbols2-Regular.ttf', '✕'),
+    'symbols-2.woff2': ('NotoSansSymbols2-Regular.ttf', '✕⌫✓'),
 }
 
 

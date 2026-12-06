@@ -124,6 +124,14 @@ export function levelFor(s: Save, skill: SkillId) {
 }
 
 /**
+ * The level of a skill for a task played in the world (LEARN-44): its level, never above the ladder to 20 - the world's
+ * own things (the nuts by the tracks, the hands of a clock, the clouds of a bridge, a lock) are counted to 20; the
+ * numbers to 100 are drawn as strips on the panel. The tasks in the world that a conversation gives get it there
+ * (src/game/dialogue.ts); the ones a world starts itself read it here.
+ */
+export const worldLevel = (s: Save, skill: SkillId) => Math.min(levelFor(s, skill), TOP_20);
+
+/**
  * The tasks in breadth (LEARN-27, decision Q18): the kinds of example a skill gives beside its usual one once the
  * child solves the usual ones of its top level cleanly - other examples within the same numbers, not larger numbers.
  * When they are given, and which of them: src/game/wide.ts. How they are counted: `recordTask`.
@@ -169,7 +177,7 @@ export const climbs = (k: SkillStat) => k.settled !== true;
  * What the panel tells of a solved task (src/game/taskviews/panel.ts `answerOf`): its type, the ms it was seen, `away` -
  * the page was hidden during it, `hint` - the only help taken was the free hint «Підкажи», no helper of the shop.
  */
-export interface TaskNote { type?: string; ms?: number; away?: boolean; hint?: boolean }
+export interface TaskNote { type?: string; ms?: number; away?: boolean; hint?: boolean; typed?: boolean }
 /**
  * Whether a task with help and no mistake keeps the run of clean solves of the achievement going: with the free hint
  * alone - yes (asking the game must not cost more than asking a grown-up, whose long answer keeps it too); with a

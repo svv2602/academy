@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { sfx } from '../../core/audio';
 import type { Game } from '../../game/context';
 import { createTracks, type Tracks } from '../../game/prints';
-import { levelFor, recordTask } from '../../game/skills';
+import { recordTask, worldLevel } from '../../game/skills';
 import type { CountSpec } from '../../game/tasks/count';
 import { OPTIONS } from '../../game/tasks/count';
 import { ladder } from '../../game/tasks/types';
@@ -95,7 +95,7 @@ export function createNutsSearch(g: Game): NutsSearch {
   /** The question: how many nuts - a task of counting on the panel; answered, it goes to "count" and the step is done. */
   async function ask() {
     state.asking = true;
-    const n = state.nuts.length, level = levelFor(g.save, 'count');
+    const n = state.nuts.length, level = worldLevel(g.save, 'count');
     const spec: CountSpec = {
       type: 'count', level, prompt: 't_count',
       hint: ladder('h1_count', { key: 'h_count', steps: [{ do: 'countAloud', which: 'all' }] }),
@@ -115,7 +115,7 @@ export function createNutsSearch(g: Game): NutsSearch {
     start(n, done) {
       owner = n; finished = done; idle = 0;
       for (const nut of state.nuts) scene.remove(nut.mesh);
-      const count = nutsFor(levelFor(g.save, 'count'));
+      const count = nutsFor(worldLevel(g.save, 'count'));
       const line = trackLine(n.pos);
       const len = line.slice(1).reduce((s, p, i) => s + Math.hypot(p.x - line[i].x, p.z - line[i].z), 0);
       // the nuts along the tracks, every one on a short branch to a side, the sides by the game's chance

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { sfx } from '../../core/audio';
 import { createRng } from '../../core/rng';
 import type { Game } from '../../game/context';
-import { levelFor } from '../../game/skills';
+import { worldLevel } from '../../game/skills';
 import type { TaskResult } from '../../game/taskviews/panel';
 import type { WorldScope } from '../../game/scope';
 import type { Npc, WorldTask } from '../../game/world';
@@ -66,7 +66,7 @@ export function createLock(g: Game, player: WorldTaskPlayer, scope: WorldScope):
   const build = (s: number, l: number) => { seed = s; level = lockLevel(l); spec = generateLock(level, createRng(`lock:${seed}`)); };
   const kept = () => keptOf(g.ws, LOCK);
   const k0 = kept();
-  if (k0.length === 2) build(k0[0], k0[1]); else build(Math.floor(g.rng() * 1e6), levelFor(g.save, 'compose'));
+  if (k0.length === 2) build(k0[0], k0[1]); else build(Math.floor(g.rng() * 1e6), worldLevel(g.save, 'compose'));
 
   let on = false, owner: Npc | null = null, finished: (played?: TaskResult) => void = () => {}, armed = true, playing = false;
   // On the way: a subtitle (`sea_lock`, no voice) under the line the queen has just said, what the step is about
@@ -100,7 +100,7 @@ export function createLock(g: Game, player: WorldTaskPlayer, scope: WorldScope):
     start(n, done) {
       owner = n; finished = done; armed = true;
       // a middle kept: that lock; else a new one for the level of now
-      if (kept().length !== 2) build(Math.floor(g.rng() * 1e6), levelFor(g.save, 'compose'));
+      if (kept().length !== 2) build(Math.floor(g.rng() * 1e6), worldLevel(g.save, 'compose'));
       on = true;
       keep(g.ws, LOCK, [seed, level]); g.persist();
       bubble();

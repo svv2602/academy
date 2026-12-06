@@ -21,6 +21,12 @@ export const MS_MAX = 120_000;
  */
 const SHORT = 30_000, LONG = 45_000;
 /**
+ * ms: the bound of an answer typed in digits (LEARN-29, the numbers to 100 from level 6): the digits are found and tapped
+ * one by one and given by ✓ - one bound for every type, as long as the longest of the table (the customer's «3 -
+ * понижается (не меняем)» of 2026-12-06: the rule of long answers stays, the panel only gets its own bound).
+ */
+export const TYPED_BOUND = LONG;
+/**
  * ms by the type of a task: an answer longer than this is long, unless her own usual time allows more (`slowAfter`).
  * One answer to give - SHORT; several numbers to work through, or a text to read - LONG. A type not named here is not
  * judged by the time at all (`UNTIMED` and the tasks in the world).
@@ -65,8 +71,9 @@ const median = (list: number[]) => { const a = [...list].sort((x, y) => x - y), 
  * one never moves it, so asking again and again cannot buy a wider bound; the level is not looked at, so the first
  * answers of a new level are judged by the bound of the type and what she needed a level below, never by less.
  */
-export function slowAfter(s: Pick<Save, 'answers'>, skill: string, type: string): number | null {
-  const bound = Object.hasOwn(SLOW_BOUND, type) ? SLOW_BOUND[type] : null;
+export function slowAfter(s: Pick<Save, 'answers'>, skill: string, type: string, typed = false): number | null {
+  const own0 = Object.hasOwn(SLOW_BOUND, type) ? SLOW_BOUND[type] : null;
+  const bound = own0 === null ? null : typed ? Math.max(own0, TYPED_BOUND) : own0;
   if (bound === null) return null;
   const own = (s.answers?.[skill] ?? []).flatMap((a) => (a.t === type && a.ok === 1 && a.ms !== undefined && a.p === undefined ? [a.ms] : []));
   return own.length < SLOW_SAMPLES ? bound : Math.min(SLOW_CAP, Math.max(bound, SLOW_TIMES * median(own)));
@@ -77,9 +84,9 @@ export function slowAfter(s: Pick<Save, 'answers'>, skill: string, type: string)
  * judged: a task in the world (no time), a type of UNTIMED. Out of the measure - the page was hidden during the answer
  * (`away`), or its time ran to MS_MAX: the level does not grow for it, and it is no long answer either.
  */
-export function paceOf(s: Pick<Save, 'answers'>, skill: string, note?: { type?: string; ms?: number; away?: boolean }): Pace | null {
+export function paceOf(s: Pick<Save, 'answers'>, skill: string, note?: { type?: string; ms?: number; away?: boolean; typed?: boolean }): Pace | null {
   if (!note?.type || note.ms === undefined || !Number.isFinite(note.ms) || note.ms < 0) return null;
-  const after = slowAfter(s, skill, note.type);
+  const after = slowAfter(s, skill, note.type, note.typed === true);
   if (after === null) return null;
   if (note.away === true || note.ms >= MS_MAX) return 'away';
   return note.ms > after ? 'slow' : 'quick';

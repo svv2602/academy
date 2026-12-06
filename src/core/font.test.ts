@@ -135,8 +135,9 @@ describe('the game\'s own font', () => {
     expect([...want].filter((ch) => !text.has(ch.codePointAt(0)!))).toEqual([]);
   });
 
-  it('takes from Noto only the eight signs the customer named, each in its own file, none of them in Nunito', () => {
-    expect([...signs].map((u) => String.fromCodePoint(u)).sort().join('')).toBe([...'✕↻▲●▼○→⇄'].sort().join(''));
+  // the eight signs of 2026-12-02, and ⌫ ✓ of the panel of digits (LEARN-29; the plan of Season 3, the customer's «2 - ок» of 2026-12-06)
+  it('takes from Noto only the signs the customer named, each in its own file, none of them in Nunito', () => {
+    expect([...signs].map((u) => String.fromCodePoint(u)).sort().join('')).toBe([...'✕↻▲●▼○→⇄⌫✓'].sort().join(''));
     expect([...signs].filter((u) => text.has(u))).toEqual([]);
   });
 

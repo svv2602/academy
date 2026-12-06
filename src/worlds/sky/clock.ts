@@ -3,7 +3,7 @@ import { sfx } from '../../core/audio';
 import { createRng } from '../../core/rng';
 import type { Game } from '../../game/context';
 import type { Spot } from '../../game/player';
-import { levelFor, recordTask } from '../../game/skills';
+import { levelFor, recordTask, worldLevel } from '../../game/skills';
 import type { WorldScope } from '../../game/scope';
 import type { Npc, WorldTask } from '../../game/world';
 import { GEAR_PAINT, generateGears, generateHands, showGearsInWorld, showHandsInWorld, type ClockPlace } from '../../game/worldtasks/clock';
@@ -117,7 +117,7 @@ export function createClock(g: Game, player: WorldTaskPlayer, scope: WorldScope,
     const gearsStep = stage === 1;
     const skill = gearsStep ? 'pattern' : 'add';
     const show = gearsStep ? showGearsInWorld(scene, generateGears(levelFor(g.save, 'pattern'), rng), at, hooks, o)
-      : showHandsInWorld(scene, generateHands(levelFor(g.save, 'add'), rng), at, hooks, o);
+      : showHandsInWorld(scene, generateHands(worldLevel(g.save, 'add'), rng), at, hooks, o);
     void g.task(() => player.play(show)).then((res) => {
       playing = false;
       // closed in the middle: the clock waits (the draft's f5_clock_exit)

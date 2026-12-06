@@ -1,12 +1,13 @@
 /* The game's own font (customer 2026-12-02: Nunito, OFL; public/fonts/, made by tools/font.py): the text in Nunito, and
-   the eight signs Nunito lacks from two Noto fonts in the same family, each by its unicode-range - with the same weights
+   the signs Nunito lacks (eight, and ⌫ ✓ of the panel of digits, LEARN-29) from two Noto fonts in the same family, each by its unicode-range - with the same weights
    as Nunito's, or a bold text would leave them to the machine (faces join only with equal descriptors). "block": no frame
    drawn in another font first (index.html preloads the text's file; the service worker keeps all three). Every rule
    draws with var(--font) - one family on a Mac, the CI runner and a phone alike (src/core/font.test.ts). */
 @font-face { font-family: "Nunito"; font-weight: 200 1000; font-display: block; src: url("/fonts/nunito.woff2") format("woff2"); }
 @font-face { font-family: "Nunito"; font-weight: 200 1000; font-display: block; src: url("/fonts/symbols-math.woff2") format("woff2");
   unicode-range: U+2192, U+21BB, U+21C4, U+25B2, U+25BC, U+25CB, U+25CF; }
-@font-face { font-family: "Nunito"; font-weight: 200 1000; font-display: block; src: url("/fonts/symbols-2.woff2") format("woff2"); unicode-range: U+2715; }
+@font-face { font-family: "Nunito"; font-weight: 200 1000; font-display: block; src: url("/fonts/symbols-2.woff2") format("woff2");
+  unicode-range: U+2713, U+2715, U+232B; }
 :root { --font: "Nunito", system-ui, sans-serif; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe6ff; touch-action: none; user-select: none; -webkit-user-select: none;

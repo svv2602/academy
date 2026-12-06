@@ -31,6 +31,8 @@ import { seenClock } from '../../core/seen';
 import { FRAMES_FROM } from './tenframe';
 import { afterMistake, type ShownHint } from './flow';
 import { WON_MS, clearFlights, flyRight, flyWrong, type Slot } from './fly';
+import { numpad } from './numpad';
+import { isTens } from '../tasks/tens';
 import { countView } from './count';
 import { addView } from './add';
 import { subView } from './sub';
@@ -88,12 +90,12 @@ export interface TaskResult { solved: boolean; wrong: number; helped?: boolean }
  * it - for the parents' report and the level rule (src/game/answers.ts). Kept by the result object, not in it: a result
  * is what every task gives back, of the panel or of the world (a task in the world has none of this).
  */
-const answered = new WeakMap<TaskResult, { type: string; ms?: number; away?: boolean; hint?: boolean }>();
+const answered = new WeakMap<TaskResult, { type: string; ms?: number; away?: boolean; hint?: boolean; typed?: boolean }>();
 /**
  * The type and the time of the task whose result is `res` (empty for a task closed or played in the world); `hint` -
- * the only help taken in it was the free hint (no helper of the shop).
+ * the only help taken in it was the free hint (no helper of the shop); `typed` - the answer was typed in digits (LEARN-29).
  */
-export const answerOf = (res: TaskResult): { type?: string; ms?: number; away?: boolean; hint?: boolean } => answered.get(res) ?? {};
+export const answerOf = (res: TaskResult): { type?: string; ms?: number; away?: boolean; hint?: boolean; typed?: boolean } => answered.get(res) ?? {};
 /**
  * What the game asks the cat to say. `wrong` and `hint` return the end of their line, so the next step can wait for it.
  * A line that is cut off by a newer one settles at once as well: a settled promise does not mean "heard to the end",
@@ -137,6 +139,8 @@ export interface PanelCtx {
   cheat: () => void;
   /** The abacus was taken: the show lays its things out in ten frames whatever the level. */
   framed?: boolean;
+  /** The numerical answer is typed in digits (levels 6 and up, LEARN-29, ./numpad.ts), not chosen: `options` gives the panel. */
+  typed?: boolean;
 }
 /** The show of one task type: draws the description on the panel and wires its taps. */
 export type PanelView<T extends TaskType> = (spec: SpecOf<T>, c: PanelCtx) => void;
@@ -163,6 +167,9 @@ export function badge(e: HTMLElement, n: number) { e.querySelector('i')?.remove(
  * answer given flies into it (./fly.ts); a wrong one flies back.
  */
 export function options<V extends number | string>(c: PanelCtx, values: readonly V[], right: (v: V) => boolean, slot?: Slot) {
+  // a number to 100 (levels 6 and up) is typed in digits, not chosen (LEARN-29)
+  const answer = values.find(right);
+  if (c.typed && typeof answer === 'number') return numpad(c, answer, right as (v: number) => boolean, slot);
   let ok!: HTMLElement;
   for (const v of values) {
     const b = el('button', 'opt', String(v));
@@ -232,7 +239,7 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
   if (!view) throw new Error(`no panel show for the task type "${spec.type}"`);
   const root = document.getElementById('task')!, stage = document.getElementById('taskStage')!, opts = document.getElementById('taskOpts')!;
   const close = document.getElementById('taskClose')!;
-  stage.className = 't-stage t-' + spec.type; stage.innerHTML = ''; opts.innerHTML = ''; stage.removeAttribute('style'); delete stage.dataset.shown;
+  stage.className = 't-stage t-' + spec.type; stage.innerHTML = ''; opts.innerHTML = ''; opts.classList.remove('typed'); stage.removeAttribute('style'); delete stage.dataset.shown;
   root.classList.remove('hidden', 'won'); clearFlights(root);
   const card = root.querySelector('.t-card') ?? root;
   card.querySelector('.t-helps')?.remove();
@@ -252,12 +259,13 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
       seen.stop(); sleep();
       const r: TaskResult = helped ? { solved, wrong: c.wrongs, helped } : { solved, wrong: c.wrongs };
       const hint = helped && !paid ? { hint: true } : {};
-      if (solved) answered.set(r, answeredMs === undefined ? { type: spec.type, ...hint } : { type: spec.type, ms: answeredMs, ...(away ? { away } : {}), ...hint });
+      const typed = c.typed ? { typed: true } : {};
+      if (solved) answered.set(r, answeredMs === undefined ? { type: spec.type, ...hint, ...typed } : { type: spec.type, ms: answeredMs, ...(away ? { away } : {}), ...hint, ...typed });
       hooks.ended?.(spec, r, solved ? answeredMs : undefined);
       resolve(r);
     };
     const c: PanelCtx = {
-      stage, opts, hooks, wrongs: 0, alive: true, own: -1, hint: null, cheat: () => {},
+      stage, opts, hooks, wrongs: 0, alive: true, own: -1, hint: null, cheat: () => {}, typed: isTens(spec.level),
       // The end is set before the sound: whatever the sound does, a right answer always ends the task (a panel left up
       // with its answer taken and no end - the walkthrough's "quest stuck" - was the one way a chain could stand still).
       right(later = 0) {

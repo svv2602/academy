@@ -38,13 +38,22 @@ function listen() {
 }
 /** The value of the strips and dots on the stage that are still there (not gone, not taken away). */
 const shown = (root: Element = stage()) => 10 * all(root, '.tn-bar:not(.away):not(.gone)').length + all(root, '.tn-dot:not(.away):not(.gone)').length;
+/** A wrong answer: a wrong number typed and given on the panel of digits (./numpad.ts), else a wrong choice. */
+function wrongOnce(answer: string) {
+  const opts = document.getElementById('taskOpts')!, down = (e: HTMLElement) => e.dispatchEvent(new PointerEvent('pointerdown'));
+  if (opts.querySelector('.np')) {
+    for (const d of answer === '1' ? '2' : '1') down(opts.querySelector<HTMLElement>(`.np-key[data-key="${d}"]`)!);
+    down(opts.querySelector<HTMLElement>('.np-key[data-key="✓"]')!);
+    return;
+  }
+  down(all(opts, '.opt').find((o) => o.textContent !== answer)!);
+}
 /** Two wrong answers: rung 1, then rung 2 played to its end. */
 async function twoMistakes(answer: string) {
-  const wrong = () => all(document.getElementById('taskOpts')!, '.opt').find((o) => o.textContent !== answer)!;
-  wrong().dispatchEvent(new PointerEvent('pointerdown'));
+  wrongOnce(answer);
   await vi.advanceTimersByTimeAsync(LONG);
   const afterOne = { badges: all(stage(), '.tn i').length, lit: all(stage(), '.tn .hit, .tn .pair, .tn .extra, .tn .up, .track').length };
-  wrong().dispatchEvent(new PointerEvent('pointerdown'));
+  wrongOnce(answer);
   await vi.advanceTimersByTimeAsync(LONG);
   return afterOne;
 }

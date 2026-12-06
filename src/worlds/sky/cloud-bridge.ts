@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { sfx } from '../../core/audio';
 import { createRng } from '../../core/rng';
 import type { Game } from '../../game/context';
-import { levelFor } from '../../game/skills';
+import { worldLevel } from '../../game/skills';
 import type { WorldScope } from '../../game/scope';
 import type { TaskResult } from '../../game/taskviews/panel';
 import type { Npc, WorldTask } from '../../game/world';
@@ -85,7 +85,7 @@ export function createCloudBridge(g: Game, player: WorldTaskPlayer, scope: World
   }
   function open() {
     // a new bridge each time: the level of addition now (the card keeps no middle)
-    spec = generateClouds('add', cloudsLevel(levelFor(g.save, 'add')), createRng(`clouds:${Math.floor(g.rng() * 1e6)}`));
+    spec = generateClouds('add', cloudsLevel(worldLevel(g.save, 'add')), createRng(`clouds:${Math.floor(g.rng() * 1e6)}`));
     // the cat's hints of the bridge (the draft's f5_bridge_hint_*) in place of the shared ones they say the same as: the
     // way through ten (level 5), counting together, the cloud that glows; the other rungs keep their shared lines
     // Lazur says how the clouds become steps (the draft's f5_bridge_start) before the first question
