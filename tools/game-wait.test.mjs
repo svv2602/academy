@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { gameWaits } from './game-wait.mjs';
+import { LANES_MIN_AVAILABLE, LANE_MEMORY, availableMemory, gameWaits, lanesFor } from './game-wait.mjs';
 
 /** A page stand-in: its scripts run here, against a made-up __game whose time the test moves (or holds). */
 function fakePage({ frames = true } = {}) {
@@ -65,5 +68,47 @@ describe('waits by the game\'s clock (tools/game-wait.mjs)', () => {
     const { gameUntil } = gameWaits(page, { ceiling: 3000, stall: 200 });
     const timer = setInterval(() => { __game.time += 0.01; if (__game.time > 1) __game.busy = true; }, 2);
     try { expect(await gameUntil(() => __game.busy, null, 5)).toBe(true); } finally { clearInterval(timer); }
+  });
+});
+
+
+const GB = 1024 ** 3;
+// 2026-12-06: os.freemem() said 2-4 GB of 64 on a Mac whose 13 parts of 15 passed beside 7 lanes - the system had most to give
+describe('the memory the system can give, and the lanes of worlds side by side (tools/e2e.mjs --parallel)', () => {
+  it('a Mac: its own percent available of the whole, not the free pages', () => {
+    const run = (cmd, args) => { expect([cmd, ...args]).toEqual(['sysctl', '-n', 'kern.memorystatus_level']); return '73\n'; };
+    expect(availableMemory({ platform: 'darwin', total: 64 * GB, free: 3 * GB, run })).toBe(Math.round(64 * GB * 0.73));
+  });
+
+  it('Linux: MemAvailable of /proc/meminfo', () => {
+    const read = (path) => { expect(path).toBe('/proc/meminfo'); return 'MemTotal:       16303428 kB\nMemFree:          812340 kB\nMemAvailable:   11534336 kB\n'; };
+    expect(availableMemory({ platform: 'linux', total: 16 * GB, free: 0.8 * GB, read })).toBe(11534336 * 1024);
+  });
+
+  it('no answer from the system, or another system: the free pages', () => {
+    const broken = () => { throw new Error('no sysctl'); };
+    expect(availableMemory({ platform: 'darwin', total: 64 * GB, free: 3 * GB, run: broken })).toBe(3 * GB);
+    expect(availableMemory({ platform: 'darwin', total: 64 * GB, free: 3 * GB, run: () => 'nonsense' })).toBe(3 * GB);
+    expect(availableMemory({ platform: 'linux', total: 16 * GB, free: 2 * GB, read: () => 'MemTotal: 1 kB\n' })).toBe(2 * GB);
+    expect(availableMemory({ platform: 'win32', total: 16 * GB, free: 5 * GB })).toBe(5 * GB);
+  });
+
+  it('as many lanes as asked with 8 GB available; with less, as many as it holds, one at least', () => {
+    expect(LANES_MIN_AVAILABLE).toBe(8 * GB);
+    expect(lanesFor(7, 47 * GB)).toBe(7);
+    expect(lanesFor(7, 8 * GB)).toBe(7);
+    expect(lanesFor(7, 7.9 * GB)).toBe(Math.floor(7.9 * GB / LANE_MEMORY));
+    expect(lanesFor(7, 5 * GB)).toBe(2);
+    expect(lanesFor(7, 1 * GB)).toBe(1);
+    expect(lanesFor(2, 7.5 * GB)).toBe(2);
+    expect(lanesFor(1, 0)).toBe(1);
+  });
+
+  it('tools/e2e.mjs plays its lanes by it, and the line of the machine tells the memory available', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const e2e = readFileSync(join(here, 'e2e.mjs'), 'utf8');
+    expect(e2e).toContain('atOnce = lanesFor(opts.parallel, available);');
+    expect(e2e).toContain('Array.from({ length: Math.min(atOnce, lanes.length) }, runner)');
+    expect(readFileSync(join(here, 'game-wait.mjs'), 'utf8')).toMatch(/MB free, \$\{mb\(availableMemory\(\)\)\} MB available/);
   });
 });

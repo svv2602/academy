@@ -26,6 +26,7 @@ import { checkDistSize, sizeSummary } from './dist-size.mjs';
 import { splitRequested } from './models-split.mjs';
 import { ALL_PIECES, GROUPS, PIECES, UPRIGHT, piecesOf } from './e2e-saves.mjs';
 import { blockTexts, changedLocally, lanesOf, localPlan, partsOf } from './local-plan.mjs';
+import { LANES_MIN_AVAILABLE, availableMemory, lanesFor } from './game-wait.mjs';
 import { LOCAL_RUN_TIMEOUT_MS, blocksOf, limitReport, reportToGitHub } from './run-limit.mjs';
 import { PART_TIMEOUT_MS, PARTS } from './worlds.mjs';
 
@@ -129,7 +130,8 @@ Flags:
   --base <commit>         with --changed: compare with this commit (the claim this branch stands on, not in dev yet)
                           instead of origin/dev, so that the files of that claim are not counted as this one's
   --parallel <n>          play up to n parts of "worlds" at the same time (default 1: one after another); parts that
-                          make the same build anew still go in turn; each part writes to shots-e2e/worlds-<part>.log
+                          make the same build anew still go in turn; each part writes to shots-e2e/worlds-<part>.log;
+                          with under 8 GB of memory available (the system's own measure) fewer, with a warning
   --worlds <parts>        the parts of tools/worlds.mjs the step "worlds" plays: all, none, or a list separated by
                           commas (${PARTS.join(', ')})
   --bail                  stop at the first failed step (default: run every step to show everything broken)
@@ -518,17 +520,25 @@ async function worlds() {
       if (timedOut || code !== 0) console.log(readFileSync(log, 'utf8').trimEnd().split('\n').slice(-60).map((l) => `  ${part} | ${l}`).join('\n'));
     }
   };
+  let atOnce = opts.parallel;
   if (opts.parallel > 1) {
     // Lanes side by side, the parts of a lane one after another (tools/local-plan.mjs lanesOf: parts that make the
     // same build anew must not meet); as many lanes at a time as --parallel allows.
     mkdirSync(resultsDir, { recursive: true });
     const lanes = lanesOf(parts);
+    // As many side by side as the memory the system can give holds (tools/game-wait.mjs lanesFor): fewer, and said so,
+    // with less than LANES_MIN_AVAILABLE available - a crowded machine plays the parts longer, not into false reds.
+    const available = availableMemory();
+    atOnce = lanesFor(opts.parallel, available);
+    if (atOnce < opts.parallel) {
+      console.log(`[e2e] worlds: WARNING - ${Math.round(available / 1048576)} MB of memory available, under ${LANES_MIN_AVAILABLE / 1024 ** 3} GB: ${atOnce} lane(s) at the same time, not ${opts.parallel}`);
+    }
     let next = 0;
     const runner = async () => { while (next < lanes.length) for (const part of lanes[next++]) await playPart(part); };
-    await Promise.all(Array.from({ length: Math.min(opts.parallel, lanes.length) }, runner));
+    await Promise.all(Array.from({ length: Math.min(atOnce, lanes.length) }, runner));
   } else for (const part of parts) await playPart(part);
   const played = parts.map((part) => took.get(part));
-  const how = opts.parallel > 1 ? `, up to ${opts.parallel} at the same time` : '';
+  const how = opts.parallel > 1 ? `, up to ${atOnce} at the same time${atOnce < opts.parallel ? ` (of ${opts.parallel} asked: too little memory available)` : ''}` : '';
   if (bad.length) throw new Error(`${bad.length} of ${parts.length} part(s) failed — ${bad.join('; ')} — see "worlds:" above (${played.join(', ')})`);
   return `${parts.length === PARTS.length ? `the ${PARTS.length} parts` : `${parts.length} of the ${PARTS.length} parts`} of tools/worlds.mjs passed, each alone with the limit of its CI job (${PART_TIMEOUT_MS / 60000} min)${how}: ${played.join(', ')}`;
 }

@@ -290,8 +290,14 @@ try {
   await gameFor((s) => __game.save.stars > s, stars0, 60).catch(async () => {
     throw new Error(`the task with "${TALK_TO}" was not solved after the update was found (cheat: "${did}"; now ${JSON.stringify(await state())}, stars before ${stars0})`);
   });
-  // The chain goes on to its next task: it is closed with its button (that changes nothing in the save).
-  await page.locator('#task:not(.hidden):not(.won) #taskClose').click({ timeout: T(30000) }); /* clock: input-event */
+  // The chain goes on to its next task: it is closed with its button (that changes nothing in the save). It comes after
+  // the show of the win, the praise and the chain's lines - game time and the voice - so it is waited for by game time;
+  // the 30 s of the wall clock the click had ran out on a loaded Mac (2026-12-06).
+  const next = '#task:not(.hidden):not(.won) #taskClose';
+  await gameFor((sel) => !!document.querySelector(sel), next, 60).catch(async () => {
+    throw new Error(`the next task of "${TALK_TO}" did not open in 60 s of game time (now ${JSON.stringify(await state())}; the voice: ${JSON.stringify(await page.evaluate(() => __game.voiceNow))})`);
+  });
+  await page.locator(next).click({ timeout: T(30000) }); /* clock: input-event */
   await gameFor(() => !__game.busy, null, 60).catch(async () => {
     throw new Error(`the game stayed busy after the next task was closed (${JSON.stringify(await state())})`);
   });

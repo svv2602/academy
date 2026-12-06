@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { freemem, loadavg, totalmem } from 'node:os';
 
 // Waiting for what the game does in its own time, by the game's clock (window.__game.time, ?debug only): on the slow CI
@@ -92,7 +93,39 @@ export function machineNow() {
     const rows = execFileSync('ps', ['-eo', 'rss,comm'], { encoding: 'utf8', timeout: 5000 }).split('\n').filter((l) => /chrom/i.test(l));
     chrome = `${rows.length} process(es) of Chrome, ${mb(rows.reduce((a, l) => a + Number(l.trim().split(/\s+/)[0]) * 1024, 0))} MB`;
   } catch { /* no ps */ }
-  return `memory ${mb(freemem())} of ${mb(totalmem())} MB free, load ${loadavg().map((v) => v.toFixed(1)).join(' ')}, ${chrome}`;
+  return `memory ${mb(freemem())} of ${mb(totalmem())} MB free, ${mb(availableMemory())} MB available, load ${loadavg().map((v) => v.toFixed(1)).join(' ')}, ${chrome}`;
+}
+
+/**
+ * Bytes of memory the system can give now without swapping: on a Mac its own share of memory available
+ * (`sysctl kern.memorystatus_level`, percent) of the whole, on Linux MemAvailable of /proc/meminfo, else os.freemem().
+ * Not os.freemem() itself: on a Mac it counts only the pages that hold nothing - 2-9 GB of 64 in a run whose 13 parts of
+ * 15 passed with 7 lanes at once (2026-12-06), 5 GB at rest while the system said 73 % was available. `run` and `read`
+ * stand in for the system in a test.
+ */
+export function availableMemory({
+  platform = process.platform, total = totalmem(), free = freemem(),
+  run = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', timeout: 5000 }), read = (path) => readFileSync(path, 'utf8'),
+} = {}) {
+  try {
+    if (platform === 'darwin') {
+      const percent = Number(String(run('sysctl', ['-n', 'kern.memorystatus_level'])).trim());
+      if (Number.isFinite(percent) && percent >= 0 && percent <= 100) return Math.round((total * percent) / 100);
+    } else if (platform === 'linux') {
+      const m = /^MemAvailable:\s+(\d+) kB$/m.exec(read('/proc/meminfo'));
+      if (m) return Number(m[1]) * 1024;
+    }
+  } catch { /* no answer: the free pages, as before */ }
+  return free;
+}
+/** Bytes: with less than this available, the parts of worlds are not played as many side by side as asked (tools/e2e.mjs --parallel). */
+export const LANES_MIN_AVAILABLE = 8 * 1024 ** 3;
+/** Bytes one lane of worlds takes: 2026-12-06, 7 lanes at once and a walkthrough - 107 processes of Chrome, 17.4 GB. */
+export const LANE_MEMORY = 2.5 * 1024 ** 3;
+/** How many lanes of worlds to play at once: `want`; with less than LANES_MIN_AVAILABLE available, as many as it holds, one at least. */
+export function lanesFor(want, available) {
+  if (available >= LANES_MIN_AVAILABLE) return want;
+  return Math.max(1, Math.min(want, Math.floor(available / LANE_MEMORY)));
 }
 /** ms of the clock a call into the page may take: a page.evaluate has no limit of its own, and a page that stopped answering hung the part to its end. */
 export const PAGE_CALL_MS = 120000;

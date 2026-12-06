@@ -575,6 +575,21 @@ try {
   // What the game does in its own time is waited for by its clock (tools/game-wait.mjs): gameUntil - true / false after
   // its seconds of game time, gameFor - the same as a promise that fails; a game that stands still fails at once.
   const { gameUntil, gameFor } = gameWaits(page, { ceiling: T(600000) }); /* clock: ceiling */
+  /**
+   * The game's own voice falls silent: its planner of spoken lines says nothing (`__game.speaking`), waited for by game
+   * time - a line ends with its clip, or, when the clip stalls, by the line's timer in the game (src/core/voice.ts
+   * lineTimer). True when it did within `seconds` of game time. A clip still playing then is told with its state - where it
+   * is, how far it has loaded - not waited for: `silence` above waits for every clip by the wall clock, and on a loaded
+   * Mac (2026-12-06) a clip of the introduction "sounded" over 40 s and its 20 s ran out, twice, with nothing said of it.
+   */
+  const quiet = async (what, seconds = 30) => {
+    const ok = await gameUntil(() => !window.__game.speaking, null, seconds);
+    const held = await g(() => window.__started.filter((a) => !a.paused && !a.ended).map((a) => ({
+      clip: window.__clip(a), at: +a.currentTime.toFixed(2), dur: +(a.duration || 0).toFixed(2), ready: a.readyState, net: a.networkState, err: a.error?.code ?? null,
+    })));
+    if (held.length) console.log(`${what}: ${ok ? 'the voice is silent, a clip still plays' : `the voice still speaks after ${seconds} s of game time`}: ${JSON.stringify(held)}`);
+    return ok;
+  };
   // `n` frames drawn by the page - an event, not a time: as many as it takes, however slow the frames are.
   // What the screen shows and holds, for a wait that ran out: the panels shown, the buttons and whether they can be
   // pressed, what holds the game. Asked with a limit of its own: a page that does not answer says so.
@@ -1731,7 +1746,7 @@ try {
       }
       if (has('intro')) {
         // the introduction: the cat's lines until they end (the voice's own clock), then the page at rest
-        await silence().catch(() => {}); await gameFor(() => !__game.busy, null, 30).catch(() => {}); await calm(); await shot('01-spawn');
+        await quiet('after the introduction'); await gameFor(() => !__game.busy, null, 30).catch(() => {}); await calm(); await shot('01-spawn');
         await checkVoice('after the introduction');
       }
       // ---- a tap on the cat says the line of the bubble once more, and the heroine does not walk to the cat (VOICE-08) ----
@@ -1757,14 +1772,15 @@ try {
           if (!(await visible('#bubble'))) fail(`"${cat.key}" is said without its subtitle`);
           return cat.key;
         };
-        await silence().catch(() => fail('the voice did not fall silent after the introduction'));
+        const voiceNow = () => g(() => window.__game.voiceNow);
+        if (!(await quiet('a tap on the cat'))) fail(`the voice did not fall silent after the introduction in 30 s of game time: ${JSON.stringify(await voiceNow())}`);
         // PLAY-21: with the bubble empty (its timer hid the last line) a tap says where we stopped - in the new world of
         // this piece "left_new_world" -; with a line in the bubble the tap repeats it (VOICE-08).
         let putBack = false;
         if (!(await visible('#bubble'))) {
           const stopped = await tapCat('left_new_world');
           console.log(`a tap on the cat with the bubble empty: "${stopped}" (where we stopped)`);
-          await silence().catch(() => fail(`the voice did not fall silent after "${stopped}"`));
+          if (!(await quiet(`a tap on the cat, after "${stopped}"`))) fail(`the voice did not fall silent after "${stopped}" in 30 s of game time: ${JSON.stringify(await voiceNow())}`);
           // Its bubble stays 8 s by the wall clock (welcome.ts LEFT_HOLD_MS): a slow runner can spend them before the
           // repeat below, even between a look at the bubble and the tap. So its timer is let run out, and the line is put
           // back in the bubble, as it was before the timer hid it - no timer is left to hide it under the tap.
