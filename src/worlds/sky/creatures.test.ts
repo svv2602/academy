@@ -18,7 +18,10 @@ import {
   type SkyHabitat, type SkyKind,
 } from './creatures';
 import { FRIENDS } from './index';
-import { BRIDGE_W, ISLANDS, RAIL } from './layout';
+import { fovFor } from '../../core/renderer';
+import { taskFrame } from '../../game/worldtasks/core';
+import { GAP_AT } from './cloud-bridge';
+import { BRIDGE_W, CLOUD_GAP, ISLANDS, RAIL } from './layout';
 import { PROP_PATHS } from './props';
 import { buildScenery } from './scenery';
 import { colliders, islandAt, pathDist, type Collider } from './terrain';
@@ -82,6 +85,33 @@ describe('the creatures of the Sky Islands (PLAY-11)', () => {
     run(herd, 60, () => { for (const b of birds) if (b.state === 'circle' && birds[0].state === 'circle') apart = Math.max(apart, b.pos.distanceTo(birds[0].pos)); });
     expect(apart).toBeLessThan(8);
     expect(apart).toBeGreaterThan(0.5);
+  });
+
+  it('the flight over the gap of the cloud bridge stays over the camera of its task: it never hides a cloud nor takes a tap there', () => {
+    // Why the rings keep off the bridges (cf29af02) and why the flight may go over them all the same: on the bridge to the
+    // dragon island is Lazur's cloud bridge (./cloud-bridge.ts), where she taps clouds over the gap. A tap while the task
+    // is open is the task's (src/game/worldtasks/play.ts: the world asks the task before its creatures), so a bird never
+    // takes it; and the task's camera looks down at FRAME_PITCH, steeper than half its view is tall, so it sees nothing
+    // over its own height - the flight there keeps higher than that camera in the widest frame of the task, on a phone held
+    // either way, with room for a bird's flock place, bob and size.
+    const curve = new THREE.CatmullRomCurve3(flightPath(), true, 'centripetal');
+    const fx = Math.sin(GAP_AT.facing), fz = Math.cos(GAP_AT.facing);
+    let low = Infinity;
+    for (let k = 0; k < 4000; k++) {
+      const p = curve.getPointAt(k / 4000), dx = p.x - GAP_AT.x, dz = p.z - GAP_AT.z, along = dx * fx + dz * fz, aside = Math.abs(dx * fz - dz * fx);
+      if (along > -2 && along < GAP_AT.length + 2 && aside < CLOUD_GAP.half + 2) low = Math.min(low, p.y);
+    }
+    expect(low).toBeLessThan(Infinity);
+    const center = new THREE.Vector3(GAP_AT.x + fx * GAP_AT.length / 2, GAP_AT.y, GAP_AT.z + fz * GAP_AT.length / 2);
+    // the widest frame: the clouds across the whole gap (`sideOf`), the longest step (one step: length / 2, `extent`)
+    const extent = { side: CLOUD_GAP.half + 0.75 + 0.6, depth: (GAP_AT.length / 2) * 0.6 + 1 };
+    for (const aspect of [832 / 384, 1280 / 720, 390 / 844]) {
+      const fov = fovFor(aspect), { cam } = taskFrame({ center, facing: GAP_AT.facing, extent, lookUp: 0.45 }, { fov, aspect });
+      // the frame looks down: its top edge too
+      expect(cam.pitch).toBeGreaterThan(((fov / 2) * Math.PI) / 180);
+      const camY = cam.target.y + Math.sin(cam.pitch) * cam.dist;
+      expect(low - 0.6 - 0.2 - 0.5, `the flight over the gap, aspect ${aspect.toFixed(2)}`).toBeGreaterThan(camY);
+    }
   });
 
   it('every kind does both its actions', () => {

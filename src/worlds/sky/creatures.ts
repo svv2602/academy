@@ -360,8 +360,11 @@ export function roofTips(): { castle: THREE.Vector3[]; mills: THREE.Vector3[] } 
   return { castle, mills };
 }
 
-/** m over the islands' tops: the flight over an outer island and over the castle (over the castle's ring of birds). */
-export const FLIGHT_UP = { island: 8, castle: 16 } as const;
+/**
+ * m over the islands' tops: the flight over an outer island, over the castle (over the castle's ring of birds), and over
+ * a bridge's middle - high over the cloud bridge's gap, over the camera of its task (creatures.test.ts says why).
+ */
+export const FLIGHT_UP = { island: 8, castle: 16, bridge: 18 } as const;
 /** m: the flight goes out and back this far to either side of a bridge's middle line (over its deck). */
 export const FLIGHT_ASIDE = 0.6;
 /**
@@ -377,13 +380,13 @@ export function flightPath(): THREE.Vector3[] {
     // out over the bridge on its one side, round over the island, back over the bridge on its other side
     out.push(at(c.r * 0.5, 0, c.top + FLIGHT_UP.castle));
     out.push(at(c.r, -FLIGHT_ASIDE, c.top + FLIGHT_UP.castle - 1));
-    out.push(at(mid, -FLIGHT_ASIDE, (c.top + FLIGHT_UP.castle + y) / 2));
+    out.push(at(mid, -FLIGHT_ASIDE, c.top + FLIGHT_UP.bridge));
     out.push(at(len - i.r, -FLIGHT_ASIDE, y));
     out.push(at(len - i.r * 0.35, -i.r * 0.25, y));
     out.push(at(len + i.r * 0.05, 0, y + 0.5));
     out.push(at(len - i.r * 0.35, i.r * 0.25, y));
     out.push(at(len - i.r, FLIGHT_ASIDE, y));
-    out.push(at(mid, FLIGHT_ASIDE, (c.top + FLIGHT_UP.castle + y) / 2));
+    out.push(at(mid, FLIGHT_ASIDE, c.top + FLIGHT_UP.bridge));
     out.push(at(c.r, FLIGHT_ASIDE, c.top + FLIGHT_UP.castle - 1));
   }
   return out;
