@@ -14,6 +14,13 @@ describe('the plot of the glade', () => {
     expect(growBeds(beds, '2026-12-06')).toBe(false);
     expect(beds['1,1'].steps).toBe(1);
   });
+  it('clocks put back: no step, nothing taken - a step only on a later day than the last one', () => {
+    const beds: Record<string, BedState> = { '1,1': { plant: 'carrot', steps: 1, day: '2026-12-06' } };
+    expect(growBeds(beds, '2026-12-05')).toBe(false);
+    expect(beds['1,1']).toEqual({ plant: 'carrot', steps: 1, day: '2026-12-06' });
+    expect(growBeds(beds, '2026-12-07')).toBe(true);
+    expect(beds['1,1'].steps).toBe(2);
+  });
   it('8×8, three high; the bar has the bed; the button reaches round the plot, not to where she arrives or the wicket', () => {
     expect(PLOT_SIZE).toEqual({ w: 8, d: 8, h: 3 });
     expect(PLOT_KINDS).toContain('bed');
