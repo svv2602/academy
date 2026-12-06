@@ -18,7 +18,7 @@ const fsModule = 'node:fs';
 const { existsSync } = await import(/* @vite-ignore */ fsModule) as { existsSync(path: URL): boolean };
 
 const TASKS = 1000;
-const LEVELS = [1, 2, 3, 4, 5, 6];
+const LEVELS = [1, 2, 3, 4, 5];
 const clip = (key: string) => existsSync(new URL(`../../../public/bank/${key}.mp3`, import.meta.url));
 /** The key if its clip is there, else nothing: what the generator must name. */
 const expected = (key: string) => (clip(key) ? key : undefined);

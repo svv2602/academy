@@ -8,8 +8,11 @@ import { FRAMES_FROM, countOn, fillTen, tenFrames } from './tenframe';
 import { hintOf } from './flow';
 import { cpaOf } from '../tasks/cpa';
 import { asNumber, markStep } from './cpa';
+import { isTens } from '../tasks/tens';
+import { countTens, fillTens, tensPic } from './tens';
 
 export function addView(spec: AddSpec, c: PanelCtx) {
+  if (isTens(spec.level)) { tensAddView(spec, c); return; }
   const st = add.start(spec), { a, thing, tilt } = spec.body, framed = spec.level >= FRAMES_FROM || c.framed === true;   // c.framed: the abacus
   const ga = el('div', framed ? 'group framed' : 'group'), gb = el('div', framed ? 'group framed' : 'group');
   const q = el('span', 'sign q', '?');
@@ -28,5 +31,28 @@ export function addView(spec: AddSpec, c: PanelCtx) {
     countAloud: () => { open(); void countAloud(c, all); },
     countOn: () => { open(); void countOn(c, all); },
     fillTen: () => { open(); const first = ga.querySelector<HTMLElement>('.tf'); if (first) void fillTen(c, first, a, all.slice(a)); },
+  });
+}
+
+/**
+ * Numbers to 100 (LEARN-44): each number as its strips of ten and dots of one (./tens.ts), "+", "=", "?". The steps of
+ * the world draw them as they draw things: 2 - the first number as its digits, 3 - both; the hint and the answer open
+ * the strips again. Rung 2 counts the strips by tens, then the dots (`countTens`); across a ten the second number's dots
+ * fill the first one's ten (`fillTens`).
+ */
+function tensAddView(spec: AddSpec, c: PanelCtx) {
+  const st = add.start(spec), { a, b } = spec.body;
+  const ga = el('div', 'group tens-of'), gb = el('div', 'group tens-of'), q = el('span', 'sign q', '?');
+  c.stage.append(ga, el('span', 'sign', '+'), gb, el('span', 'sign', '='), q);
+  const pa = tensPic(ga, a), pb = tensPic(gb, b);
+  const step = cpaOf(spec.level);
+  markStep(c.stage, step);
+  const backs = step === 1 ? [] : [asNumber(ga, a), ...(step === 3 ? [asNumber(gb, b)] : [])];
+  const open = () => backs.forEach((x) => x());
+  const ok = options(c, spec.body.options, (v) => add.answer(spec, st, v) === 'right', { at: () => q, row: () => [...c.stage.children] as HTMLElement[] });
+  ok.addEventListener('pointerdown', open);
+  c.hint = hintOf(spec.hint, pulseOf(ok), {
+    countTens: () => { open(); void countTens(c, [pa, pb]); },
+    fillTens: () => { open(); void fillTens(c, pa, pb); },
   });
 }

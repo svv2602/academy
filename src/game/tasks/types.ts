@@ -67,7 +67,14 @@ export type HintStep =
   // Season 3, the funny word problems (LEARN-41): `underlineQuestion` - the question of the story underlined (nothing of
   // the answer); `showParts` - the numbers of the story as groups of their pictures, the number too many crossed out (in
   // a catch, the sentences between the first and the question), the example of the story without its answer
-  | { do: 'underlineQuestion' } | { do: 'showParts' };
+  | { do: 'underlineQuestion' } | { do: 'showParts' }
+  // Numbers to 100 (LEARN-44, ./tens.ts), drawn as strips of ten and dots of one: `countTens` - the strips counted by
+  // tens (10, 20, ...), then the dots on by ones (`which: 'left'` - those not gone); `fillTens` (adding across a ten) - the
+  // dots of the second number fill the first one's ten up to a round number, the rest counted on; `takeTens` (taking away
+  // across a ten) - the ones go down to the round number, a strip breaks into dots and the rest of the gone ones go, what
+  // is left counted; `compareTens` (the signs) - both numbers as strips and dots, the tens matched, then the ones when the
+  // tens are alike; `countUpTens` (the missing addend) - from the known number on by tens, then by ones, up to the sum
+  | { do: 'countTens'; which: 'all' | 'left' } | { do: 'fillTens' } | { do: 'takeTens' } | { do: 'compareTens' } | { do: 'countUpTens' };
 /**
  * One rung of the hint: the line the cat says, and what is shown on screen once it has ended. `outline` (the English
  * words, Season 2): the right picture is outlined. `readAlong` (a note, Season 2): the words of the text light up one

@@ -2219,6 +2219,11 @@
   "tp": -3.14,
   "sha256": "13967f786108f742be1c99146f03071680a2c9680d83eec0a23f3d6d97d7f407"
  },
+ "public/voice/h1_add_tens.mp3": {
+  "lufs": -18.29,
+  "tp": -2.21,
+  "sha256": "3d43bb4fe9f3034066d234443f838e4536eee62639c0c778e34afd5143ff1292"
+ },
  "public/voice/h1_chain.mp3": {
   "lufs": -18.22,
   "tp": -2.18,
@@ -2324,6 +2329,11 @@
   "tp": -2.38,
   "sha256": "7ae7d48eae47eb60b15f7709e690e5633b3d69e8a7755158e08a97740c49e578"
  },
+ "public/voice/h1_sub_tens.mp3": {
+  "lufs": -18.02,
+  "tp": -1.98,
+  "sha256": "7cce77c959238b6af8b08788297d28ae1c853541dad33ac3675e04923b8233a7"
+ },
  "public/voice/h1_sum3.mp3": {
   "lufs": -18.27,
   "tp": -2.37,
@@ -2333,6 +2343,11 @@
   "lufs": -18.22,
   "tp": -2.11,
   "sha256": "bff1427dbd1c8a99be72eaf4c70dd48b995e43ffe3284e8db96a46fc79965934"
+ },
+ "public/voice/h1_tens.mp3": {
+  "lufs": -18.05,
+  "tp": -2.04,
+  "sha256": "1a28be2ced4281e6aca6e0f8fa035aea0774948df23cecd9be28d1ccd0cb0f5e"
  },
  "public/voice/h2_add_cross.mp3": {
   "lufs": -18.07,
@@ -2419,6 +2434,11 @@
   "tp": -2.33,
   "sha256": "12c919c3278f04fa2c3c5146277c3311fb8a1de48fa762f521e05c9ec665e6f1"
  },
+ "public/voice/h2_signs_tens.mp3": {
+  "lufs": -18.19,
+  "tp": -3.09,
+  "sha256": "01663bae0aa043ef4c023b966c25d03fc54d569f7633e358f425748b42f15fa8"
+ },
  "public/voice/h2_sort.mp3": {
   "lufs": -17.96,
   "tp": -2.04,
@@ -2438,6 +2458,11 @@
   "lufs": -18.12,
   "tp": -2.33,
   "sha256": "e9d919cb62ace17f0b9b66923d8bbf8ff9880c69398ea579d123e5c7ae8ac5a8"
+ },
+ "public/voice/h2_tens.mp3": {
+  "lufs": -18.01,
+  "tp": -2.38,
+  "sha256": "f9869607a4f28ff8e90dc134c12253e2285ff01f9a11ec5fb039c95c9a909650"
  },
  "public/voice/h3_note_1.mp3": {
   "lufs": -18.03,

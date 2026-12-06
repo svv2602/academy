@@ -17,12 +17,12 @@ const TASKS = 1000;
 describe('count generator', () => {
   it('runs without a page', () => { expect(typeof document).toBe('undefined'); });
 
-  it('the things of each level follow the ladder: 3-6, 5-9, 7-10, 11-15, 16-20 (a level above 5 is the fifth)', () => {
-    expect([1, 2, 3, 4, 5, 6, 9].map(RANGE)).toEqual([[3, 6], [5, 9], [7, 10], [11, 15], [16, 20], [16, 20], [16, 20]]);
+  it('the things of each level follow the ladder: 3-6, 5-9, 7-10, 11-15, 16-20 (levels 6-8 draw strips and dots, ./tens.test.ts)', () => {
+    expect([1, 2, 3, 4, 5].map(RANGE)).toEqual([[3, 6], [5, 9], [7, 10], [11, 15], [16, 20]]);
     expect(TOP).toBe(20);
   });
 
-  it.each([1, 2, 3, 4, 5, 6])(`level %i: ${TASKS} tasks stay within bounds and have one right answer`, (level) => {
+  it.each([1, 2, 3, 4, 5])(`level %i: ${TASKS} tasks stay within bounds and have one right answer`, (level) => {
     const [lo, hi] = RANGE(level), seen = new Set<number>();
     for (let i = 0; i < TASKS; i++) {
       const s = count.generate(level, mulberry32(level * 100_000 + i)), { n, thing, tilt, options, answer } = s.body, why = `seed #${i}: ${JSON.stringify(s.body)}`;

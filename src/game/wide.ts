@@ -26,7 +26,7 @@
 import type { Rng } from '../core/rng';
 import { pick } from '../core/util';
 import type { Save } from '../core/save';
-import { LEVELS, WIDE, WIDE_PACK, levelFor, statOf, type SkillId } from './skills';
+import { LEVELS, TOP_20, WIDE, WIDE_PACK, levelFor, statOf, type SkillId } from './skills';
 import { packType, type LogicType, type TaskType } from './tasks/types';
 import { packHas } from './pack';
 
@@ -48,8 +48,13 @@ export const wideKinds = (skill: SkillId): readonly TaskType[] => [
 
 /** Whether the tasks in breadth of `skill` are on for this save now. */
 export function wideOn(save: Save, skill: SkillId): boolean {
-  return wideKinds(skill).length > 0 && levelFor(save, skill) === LEVELS[skill][1] && statOf(save, skill).streak >= WIDE_FROM;
+  return wideKinds(skill).length > 0 && levelFor(save, skill) === wideLevel(skill) && statOf(save, skill).streak >= WIDE_FROM;
 }
+/**
+ * The level a skill gives its tasks in breadth on: its top, but never above the ladder to 20 - the numbers to 100
+ * (LEARN-44) go on above it, and the tasks in breadth stay with the numbers to 20 (examples to 20, not larger numbers).
+ */
+export const wideLevel = (skill: SkillId) => Math.min(LEVELS[skill][1], TOP_20);
 
 /**
  * The last task of a skill given through `mixWide`: whether it was one in breadth - and then how many in a row it made

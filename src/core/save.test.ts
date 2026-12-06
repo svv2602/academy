@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PETS } from '../game/pets';
-import { LATE_SKILLS, SKILLS as ALL_SKILLS, recordTask, startLevel } from '../game/skills';
+import { LATE_SKILLS, SKILLS as ALL_SKILLS, TOP_100, levelFor, recordTask, startLevel } from '../game/skills';
 /** The skills a save counts from its start: every one but the late ones, no field until their first task (attention). */
 const SKILLS = ALL_SKILLS.filter((k) => !LATE_SKILLS.includes(k));
 import type { SkillId } from '../game/skills';
@@ -902,6 +902,20 @@ describe('version 4 and on: the fixed levels and the minutes played as stored', 
       storage.setItem(KEY, JSON.stringify({ ...defaultSave(), fixed }));
       expect(loadSave().fixed, `fixed ${JSON.stringify(fixed)}`).toEqual(defaultSave().fixed);
     }
+  });
+
+  it('numbers to 100 (LEARN-44): a level 6-8 and a fixed level up to TOP_100 survive a store and a load; above it the fixed one is adaptive', () => {
+    const s = defaultSave();
+    s.skills.add.level = 7; s.skills.count.level = TOP_100; s.fixed.sub = 7; s.fixed.series = TOP_100;
+    storeSave(s);
+    const again = loadSave();
+    expect([again.skills.add.level, again.skills.count.level, again.fixed.sub, again.fixed.series]).toEqual([7, TOP_100, 7, TOP_100]);
+    // while the ladder stops at 5 (TENS_OPEN), a level or a fixed level kept above it plays as the skill's top
+    expect([levelFor(again, 'add'), levelFor(again, 'sub'), levelFor(again, 'pattern')]).toEqual([5, 5, again.skills.pattern.level]);
+    storage.setItem(KEY, JSON.stringify({ ...defaultSave(), fixed: { ...defaultSave().fixed, add: TOP_100 + 1 } }));
+    expect(loadSave().fixed.add).toBe(0);
+    // The game of before (main 2aa446d0, checked with its own loader outside the repository on 2026-12-06) reads such a
+    // save as its own: a fixed 6-8 adaptive (it keeps fixed levels up to 5), a level 6-8 played as 5, the rest whole.
   });
 
   it('a level fixed per skill and the minutes played survive a store and a load', () => {

@@ -42,7 +42,7 @@ function open(level: number, seed: number) {
 }
 
 describe('count to 20 in ten frames (LEARN-05)', () => {
-  it.each([4, 5, 6])('level %i: all the things stand in ten frames in a row, two rows of five each, the empty cells last', async (level) => {
+  it.each([4, 5])('level %i: all the things stand in ten frames in a row, two rows of five each, the empty cells last', async (level) => {
     for (const seed of SEEDS) {
       const { spec: { body: { n } } } = open(level, seed);
       const boxes = all(stage(), ':scope > .tens');

@@ -10,7 +10,7 @@ import { bindAchievements } from '../ui/achieve';
 import { stopPoint } from './stops';
 import { tf } from '../ui/strings';
 import type { Game } from './context';
-import { levelFor, recordDare, recordTask, type SkillId } from './skills';
+import { TOP_20, levelFor, recordDare, recordTask, type SkillId } from './skills';
 import { dareLevel, mayDare } from './dare';
 import { askHarder } from '../ui/dare';
 import { playScene, type Stage } from './stage';
@@ -230,8 +230,11 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
           return;
         }
         const skill = wt ? wt.skill : skillOf(step as PanelStep), level = levelFor(save, skill);
-        const inWorld = !!wt?.run && (wt.inWorld?.(level) ?? true);   // a task in the world plays some levels only (PLAY-01)
-        const res = await task(() => inWorld ? wt!.run!(n, level) : panelTask(step as PanelStep, skill, level, q.emoji));
+        // a task in the world plays some levels only (PLAY-01), and none above the ladder to 20 (LEARN-44): a step that
+        // is a task of the panel too plays its numbers to 100 there; one of the world alone plays them as its TOP_20
+        const top = Math.min(level, TOP_20);
+        const inWorld = !!wt?.run && (level <= TOP_20 || !isPanel(step)) && (wt.inWorld?.(top) ?? true);
+        const res = await task(() => inWorld ? wt!.run!(n, top) : panelTask(step as PanelStep, skill, level, q.emoji));
         cam.focus = above(n.pos, 1.1);
         if (!res.solved) return;                    // closed by the child: come back any time
         ws.quests[q.id] = k + 1;

@@ -415,8 +415,15 @@ const FIRST_LEVEL: Record<string, number> = { compose: 3 };
  * learns English, so words and phrases start at 2, and reading at 3 (PROPOSAL §3) - each may still go down to 1.
  */
 const START_LEVEL: Record<string, number> = { compose: 3, en_words: 2, en_phrases: 2, read: 3 };
-/** The highest level of every skill. */
+/** The highest level of every skill before the numbers to 100: what versions 3 and 4 knew, their moves keep within it. */
 const TOP_LEVEL = 5;
+/**
+ * The highest level a parent's fixed level may be: the top of the ladder to 100 (LEARN-44, TOP_100 of
+ * src/game/skills.ts; save.test.ts compares). A skill of the ladder to 20 plays a level fixed above its own top as that
+ * top (`withinLevels`), and the level of a skill is read as it is stored: a game of before (main up to LEARN-44) reads a
+ * fixed 6-8 as adaptive and plays a level 6-8 as its 5.
+ */
+const FIXED_TOP = 8;
 const firstLevel = (id: string) => FIRST_LEVEL[id] ?? 1;
 const startLevel = (id: string) => START_LEVEL[id] ?? firstLevel(id);
 /** The skills version 3 counted together as "logic": a version 3 save gives each of them a copy of its counters (R01). */
@@ -783,7 +790,7 @@ function fromStored(s: Stored, d: Save): Save | null {
   // A damaged fixed level of a skill is adaptive again.
   for (const id of SKILL_IDS) {
     const f = out.fixed[id];
-    if (!Number.isInteger(f) || f < 0 || f > TOP_LEVEL) out.fixed[id] = 0;
+    if (!Number.isInteger(f) || f < 0 || f > FIXED_TOP) out.fixed[id] = 0;
   }
   // A damaged list of purchases must not break the shop: only the ids it holds are kept.
   // A damaged wing colour gives the petals their old one.

@@ -10,6 +10,8 @@ import { hintOf } from './flow';
 import './compose.css';
 import { cpaOf } from '../tasks/cpa';
 import { asNumber, markStep } from './cpa';
+import { isTens } from '../tasks/tens';
+import { countUpTens, tensPic } from './tens';
 
 /**
  * Counting up (rung 2 of HINTS.md for the composition of a number): from the number that is there, dots come one by
@@ -33,6 +35,7 @@ export async function countUp(c: PanelCtx, from: number, to: number, put: (dot: 
 }
 
 export function missingView(spec: MissingSpec, c: PanelCtx) {
+  if (isTens(spec.level)) { tensMissingView(spec, c); return; }
   const st = missing.start(spec), { a, sum, thing, tilt } = spec.body, framed = sum > 10 || c.framed === true;   // c.framed: the abacus
   const known = el('div', framed ? 'group framed' : 'group'), gap = el('div', 'gap');
   const q = el('span', 'sign q', '?');
@@ -55,5 +58,26 @@ export function missingView(spec: MissingSpec, c: PanelCtx) {
       q.remove();
       void countUp(c, a, sum, (dot) => { const cell = known.querySelector('.tf-e'); if (cell) cell.replaceWith(dot); else gap.appendChild(dot); });
     },
+  });
+}
+
+/**
+ * Numbers to 100 (LEARN-44): the known addend as strips of ten and dots of one (./tens.ts), "+", "?", "=", the sum. The
+ * steps of the world draw the known addend as its number on 2 and 3; the hint opens it. Rung 2 counts up from it: the
+ * missing tens come as strips, the missing ones as dots, each with its number up to the sum, then what came is counted
+ * (`countUpTens`) - in the known number's own picture, so "?" gives its place up as the dots of a count up to 20 do.
+ */
+function tensMissingView(spec: MissingSpec, c: PanelCtx) {
+  const st = missing.start(spec), { a, sum } = spec.body;
+  const known = el('div', 'group tens-of'), gap = el('div', 'gap'), q = el('span', 'sign q', '?');
+  gap.appendChild(q);
+  c.stage.append(known, el('span', 'sign', '+'), gap, el('span', 'sign', '='), el('span', 'sign sum', String(sum)));
+  const pic = tensPic(known, a);
+  const step = cpaOf(spec.level);
+  markStep(c.stage, step);
+  const open = step === 1 ? () => {} : asNumber(known, a);
+  const ok = options(c, spec.body.options, (v) => missing.answer(spec, st, v) === 'right', { at: () => (q.isConnected ? q : null), row: () => [...c.stage.children] as HTMLElement[] });
+  c.hint = hintOf(spec.hint, pulseOf(ok), {
+    countUpTens: () => { open(); q.remove(); void countUpTens(c, pic, sum); },
   });
 }

@@ -1,0 +1,40 @@
+/* Numbers to 100 (tens.ts, LEARN-44): a ten is a strip of ten cells, a one a dot - the strips side by side, the dots
+   in columns of five beside them, so 34 reads as three tens and four ones at a glance. Nothing here is a button. The
+   number counted on a strip or a dot stands over it inside the box (its padding-top), never over the panel's edge.
+   Only scale, opacity and shadows move (as hints.css): nothing is laid out again while the hint plays, but a strip made
+   of ten dots or a strip or dot that comes to count up, which are new. */
+.tn { display: flex; align-items: flex-end; gap: 8px; padding: 20px 4px 2px; }
+.tn-bars { display: flex; align-items: flex-end; gap: 5px; }
+.tn-bars:empty, .tn-dots:empty { display: none; }
+.tn-bar { position: relative; width: 14px; height: 78px; box-sizing: border-box; border: 2px solid #8a5cc2; border-radius: 4px;
+  background: repeating-linear-gradient(to bottom, #d9c1f5 0 5.6px, #8a5cc2 5.6px 7.4px); }
+.tn-dots { display: grid; grid-template-rows: repeat(5, 12px); grid-auto-flow: column; grid-auto-columns: 12px; gap: 4px; }
+.tn-dot { position: relative; width: 12px; height: 12px; border-radius: 50%; background: #ff9f1c; box-shadow: 0 2px 0 #d97f00; }
+/* counted, matched, over, come to count up, made of ten dots, gone */
+.tn-bar.hit, .tn-dot.hit { box-shadow: 0 0 0 3px #ffd95e; }
+.tn-bar.pair, .tn-dot.pair { box-shadow: 0 0 0 3px #5cb8ff; }
+.tn-bar.extra, .tn-dot.extra { box-shadow: 0 0 0 3px #ffa62b; animation: tn-over 1.2s ease-in-out infinite; }
+.tn-bar.up { border-color: #2f86c9; background: repeating-linear-gradient(to bottom, #bfe2ff 0 5.6px, #2f86c9 5.6px 7.4px); }
+.tn-dot.up { background: #5cb8ff; box-shadow: 0 2px 0 #2f86c9; }
+.tn-bar.made { animation: tn-made .45s ease-out; }
+.tn .away { opacity: 0; }
+@keyframes tn-over { 50% { scale: 1.12; } }
+@keyframes tn-made { from { scale: .4; opacity: .3; } }
+/* the number counted: over the strip or dot, as `.it i` of a thing (src/style.css) but smaller - strips stand 19 px apart */
+.tn i { position: absolute; left: 50%; top: -19px; translate: -50% 0; min-width: 24px; height: 18px; padding: 0 3px; box-sizing: border-box;
+  border-radius: 9px; background: #ff7eb6; color: #fff; font: 800 13px/18px var(--font); font-style: normal; text-align: center; z-index: 1; }
+/* A group of the panel that holds strips gives them its room: a sum of two up to 100 has up to 18 strips in a row. */
+.group.tens-of { max-width: none; padding: 4px 8px; }
+/* The phone held sideways: the strips shorter, the cells 5.4 px, so two groups and the answers fit 832 x 384. */
+@media (max-height: 430px) {
+  .tn { padding-top: 18px; }
+  .tn-bar { height: 58px; background: repeating-linear-gradient(to bottom, #d9c1f5 0 4px, #8a5cc2 4px 5.4px); }
+  .tn-bar.up { background: repeating-linear-gradient(to bottom, #bfe2ff 0 4px, #2f86c9 4px 5.4px); }
+  .tn-dots { grid-template-rows: repeat(5, 9px); grid-auto-columns: 9px; gap: 3px; }
+  .tn-dot { width: 9px; height: 9px; }
+}
+/* taken away (sub): greyed as a thing gone (src/style.css `.it.gone`), and into the basket after the answer (cpa.css) */
+.tn .gone { opacity: .28; filter: grayscale(1); }
+.tn .taken { animation: cpa-take .55s ease-in var(--d, 0ms) forwards; }
+/* a count (count.ts): the whole picture is one button - each tap counts the next strip, then the next dot */
+.tn-tap { display: block; padding: 0; border-radius: 18px; background: #f6eefc; min-width: 44px; min-height: 44px; }

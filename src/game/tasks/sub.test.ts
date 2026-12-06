@@ -21,7 +21,7 @@ const tasks = (level: number) => Array.from({ length: TASKS }, (_, i) => sub.gen
 describe('sub generator', { timeout: 30_000 }, () => {
   it('runs without a page', () => { expect(typeof document).toBe('undefined'); });
 
-  it.each([1, 2, 3, 4, 5, 6])(`level %i: ${TASKS} tasks stay within bounds and have one right answer`, (level) => {
+  it.each([1, 2, 3, 4, 5])(`level %i: ${TASKS} tasks stay within bounds and have one right answer`, (level) => {
     const max = MAX(level);
     for (let i = 0; i < TASKS; i++) {
       const s = sub.generate(level, mulberry32(level * 100_000 + i)), { total, gone, thing, tilt, options, answer } = s.body, why = `seed #${i}: ${JSON.stringify(s.body)}`;
@@ -42,8 +42,8 @@ describe('sub generator', { timeout: 30_000 }, () => {
     }
   });
 
-  it('the largest number of things of each level: 5, 8, 10, then 20 (a level above 5 is the fifth)', () => {
-    expect([1, 2, 3, 4, 5, 6, 9].map(MAX)).toEqual([5, 8, 10, 20, 20, 20, 20]);
+  it('the largest number of things of each level: 5, 8, 10, then 20; 100 on levels 6-8 (LEARN-44)', () => {
+    expect([1, 2, 3, 4, 5, 6, 8].map(MAX)).toEqual([5, 8, 10, 20, 20, 100, 100]);
   });
 
   it(`level 4: ${TASKS} examples from 11..19, none crosses the ten (17 - 4)`, () => {
@@ -58,7 +58,7 @@ describe('sub generator', { timeout: 30_000 }, () => {
     expect(new Set(all.map((s) => s.body.gone)).size).toBe(9);
   });
 
-  it.each([5, 6])(`level %i: each of ${TASKS} examples crosses the ten (13 - 6), from 11..18`, (level) => {
+  it.each([5])(`level %i: each of ${TASKS} examples crosses the ten (13 - 6), from 11..18`, (level) => {
     const all = tasks(level);
     for (const { body: { total, gone } } of all) {
       const why = `${total} - ${gone}`;
@@ -69,14 +69,14 @@ describe('sub generator', { timeout: 30_000 }, () => {
     expect(new Set(all.map((s) => s.body.total))).toEqual(new Set([11, 12, 13, 14, 15, 16, 17, 18]));
   });
 
-  it.each([2, 3, 4, 5, 6])(`level %i: none of ${TASKS} examples is 1 - 1 (LEARN-13)`, (level) => {
+  it.each([2, 3, 4, 5])(`level %i: none of ${TASKS} examples is 1 - 1 (LEARN-13)`, (level) => {
     for (const { body: { total, gone } } of tasks(level)) expect(total === 1 && gone === 1, `${total} - ${gone}`).toBe(false);
   });
 
   it('the hint: the way (said only), then the things left counted together, then the answer pulses; past ten from ten, across ten down to it', () => {
     for (const level of [1, 2, 3]) expect(sub.generate(level, mulberry32(1)).hint).toEqual(LADDER('h1_sub', 'h_left', [{ do: 'countAloud', which: 'left' }]));
     expect(sub.generate(4, mulberry32(1)).hint).toEqual(LADDER('h1_sub', 'h2_ten', [{ do: 'countOn', which: 'left' }]));
-    for (const level of [5, 6]) expect(sub.generate(level, mulberry32(1)).hint).toEqual(LADDER('h1_sub_cross', 'h2_sub_cross', [{ do: 'takeToTen' }]));
+    for (const level of [5]) expect(sub.generate(level, mulberry32(1)).hint).toEqual(LADDER('h1_sub_cross', 'h2_sub_cross', [{ do: 'takeToTen' }]));
   });
 
   it.each([1, 2, 3, 4, 5])('level %i: the task of chosen numbers (an example brought back, LEARN-11) is the one the generator builds of them', (level) => {

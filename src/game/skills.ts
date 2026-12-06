@@ -37,14 +37,37 @@ export const shownSkills = (s: Save): SkillId[] => SKILLS.filter((k) => !(LATE_S
 export type SkillStat = Save['skills'][string];
 
 /**
- * The levels each skill has on the ladder (R38): 1 to 5, but the composition of a number, which starts at level 3
- * (it has no levels 1 and 2). Every generator plays every level of its skill (docs/11-learning.md, the ladder).
+ * Numbers to 100 (LEARN-44; the customer's «2 - ок» of 2026-12-06: in this season, after the funny word problems): the
+ * numerical skills go on to levels 6-8 - 6 round tens (30 + 40), 7 to 100 without crossing a ten (34 + 5, 34 + 20), 8
+ * crossing it (38 + 7, 45 - 8). Their numbers are drawn as tens and ones (a strip and dots, ./taskviews/tens.ts), not as
+ * things. The skills of the ladder to 20 stop at TOP_20.
  */
-export const LEVELS: Readonly<Record<SkillId, readonly [min: number, max: number]>> = {
-  count: [1, 5], add: [1, 5], sub: [1, 5], compare: [1, 5], series: [1, 5],
-  pattern: [1, 5], memory: [1, 5], classify: [1, 5], compose: [3, 5], attention: [1, 5], assemble: [1, 5],
-  en_words: [1, 5], en_phrases: [1, 5], en_read: [1, 5], read: [1, 5], problems: [1, 5],
-};
+export const TENS_SKILLS: readonly SkillId[] = ['count', 'add', 'sub', 'compare', 'series', 'compose'];
+/** The top of the ladder to 20 - and of every skill that has no numbers to 100. */
+export const TOP_20 = 5;
+/** The top of the ladder to 100. */
+export const TOP_100 = 8;
+/**
+ * Whether the ladder reaches levels 6-8 (LEARN-44). Shut until the answer on them is typed in digits (LEARN-29, the
+ * second claim of the part; the lead's word of 2026-12-06): the generators and the shows play those levels, a save
+ * keeps them (src/core/save.ts), but no rule of the levels, no parent and no harder example takes a skill above TOP_20.
+ */
+export const TENS_OPEN = false;
+
+/**
+ * The levels each skill has on the ladder (R38): 1 to 5, but the composition of a number, which starts at level 3 (it
+ * has no levels 1 and 2); with the numbers to 100 open (`open`), the numerical skills up to TOP_100. Every generator
+ * plays every level of its skill (docs/11-learning.md, the ladder).
+ */
+export function levelsWith(open: boolean): Readonly<Record<SkillId, readonly [min: number, max: number]>> {
+  const top = open ? TOP_100 : TOP_20;
+  return {
+    count: [1, top], add: [1, top], sub: [1, top], compare: [1, top], series: [1, top],
+    pattern: [1, 5], memory: [1, 5], classify: [1, 5], compose: [3, top], attention: [1, 5], assemble: [1, 5],
+    en_words: [1, 5], en_phrases: [1, 5], en_read: [1, 5], read: [1, 5], problems: [1, 5],
+  };
+}
+export const LEVELS = levelsWith(TENS_OPEN);
 
 /**
  * The level a skill starts at, when it is not its lowest (PROPOSAL §3): she already learns English, so words and phrases

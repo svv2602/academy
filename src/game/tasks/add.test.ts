@@ -20,7 +20,7 @@ const tasks = (level: number) => Array.from({ length: TASKS }, (_, i) => add.gen
 describe('add generator', () => {
   it('runs without a page', () => { expect(typeof document).toBe('undefined'); });
 
-  it.each([1, 2, 3, 4, 5, 6])(`level %i: ${TASKS} tasks stay within bounds and have one right answer`, (level) => {
+  it.each([1, 2, 3, 4, 5])(`level %i: ${TASKS} tasks stay within bounds and have one right answer`, (level) => {
     const max = MAX(level);
     for (let i = 0; i < TASKS; i++) {
       const s = add.generate(level, mulberry32(level * 100_000 + i)), { a, b, thing, tilt, options, answer } = s.body, why = `seed #${i}: ${JSON.stringify(s.body)}`;
@@ -41,8 +41,8 @@ describe('add generator', () => {
     }
   });
 
-  it('the largest sum of each level: 5, 8, 10, then 20 (a level above 5 is the fifth)', () => {
-    expect([1, 2, 3, 4, 5, 6, 9].map(MAX)).toEqual([5, 8, 10, 20, 20, 20, 20]);
+  it('the largest sum of each level: 5, 8, 10, then 20; 100 on levels 6-8 (LEARN-44)', () => {
+    expect([1, 2, 3, 4, 5, 6, 8].map(MAX)).toEqual([5, 8, 10, 20, 20, 100, 100]);
   });
 
   it(`level 4: ${TASKS} sums up to 20 with a ten in the first number, none crosses the ten (12 + 5)`, () => {
@@ -58,7 +58,7 @@ describe('add generator', () => {
     expect(new Set(all.map((s) => s.body.b)).size).toBe(9);
   });
 
-  it.each([5, 6])(`level %i: each of ${TASKS} examples crosses the ten (8 + 5), the sum 11..18`, (level) => {
+  it.each([5])(`level %i: each of ${TASKS} examples crosses the ten (8 + 5), the sum 11..18`, (level) => {
     const all = tasks(level);
     for (const { body: { a, b } } of all) {
       const why = `${a} + ${b}`;
@@ -69,7 +69,7 @@ describe('add generator', () => {
     expect(new Set(all.map((s) => s.body.a + s.body.b))).toEqual(new Set([11, 12, 13, 14, 15, 16, 17, 18]));
   });
 
-  it.each([2, 3, 4, 5, 6])(`level %i: none of ${TASKS} examples is 1 + 1 (LEARN-13)`, (level) => {
+  it.each([2, 3, 4, 5])(`level %i: none of ${TASKS} examples is 1 + 1 (LEARN-13)`, (level) => {
     for (const { body: { a, b } } of tasks(level)) expect(a === 1 && b === 1, `${a} + ${b}`).toBe(false);
   });
 
@@ -80,7 +80,7 @@ describe('add generator', () => {
   it('the hint: the way (said only), then solved together, then the answer pulses; past ten from ten, across ten by filling it', () => {
     for (const level of [1, 2, 3]) expect(add.generate(level, mulberry32(1)).hint).toEqual(LADDER('h1_add', 'h_count', [{ do: 'countAloud', which: 'all' }]));
     expect(add.generate(4, mulberry32(1)).hint).toEqual(LADDER('h1_ten', 'h2_ten', [{ do: 'countOn', which: 'all' }]));
-    for (const level of [5, 6]) expect(add.generate(level, mulberry32(1)).hint).toEqual(LADDER('h1_add_cross', 'h2_add_cross', [{ do: 'fillTen' }]));
+    for (const level of [5]) expect(add.generate(level, mulberry32(1)).hint).toEqual(LADDER('h1_add_cross', 'h2_add_cross', [{ do: 'fillTen' }]));
   });
 
   it.each([1, 2, 3, 4, 5])('level %i: the task of chosen numbers (an example brought back, LEARN-11) is the one the generator builds of them', (level) => {

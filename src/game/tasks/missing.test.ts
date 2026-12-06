@@ -15,7 +15,7 @@ const tasks = (level: number) => Array.from({ length: TASKS }, (_, i) => missing
 describe('missing addend generator', () => {
   it('runs without a page', () => { expect(typeof document).toBe('undefined'); });
 
-  it.each([3, 4, 5, 6])(`level %i: ${TASKS} tasks stay within bounds, the answer is sum - a and the only right option`, (level) => {
+  it.each([3, 4, 5])(`level %i: ${TASKS} tasks stay within bounds, the answer is sum - a and the only right option`, (level) => {
     for (const s of tasks(level)) {
       const { a, sum, thing, tilt, options, answer } = s.body, why = JSON.stringify(s.body);
       expect(s.type, why).toBe('missing'); expect(s.prompt, why).toBe('t_missing'); expect(s.level, why).toBe(level);
@@ -36,7 +36,7 @@ describe('missing addend generator', () => {
   });
 
   it('the largest sum: 10 up to level 4, then 20', () => {
-    expect([3, 4, 5, 6].map(MAX)).toEqual([10, 10, 20, 20]);
+    expect([3, 4, 5, 6, 8].map(MAX)).toEqual([10, 10, 20, 100, 100]);
   });
 
   it(`level 3: ${TASKS} sums 3..10, every sum and every known addend 1..9 come up`, () => {
@@ -45,7 +45,7 @@ describe('missing addend generator', () => {
     expect(new Set(all.map((s) => s.body.a)).size).toBe(9);
   });
 
-  it.each([5, 6])(`level %i: each of ${TASKS} crosses the ten (8 + ? = 13): one-digit numbers, the sum 11..18`, (level) => {
+  it.each([5])(`level %i: each of ${TASKS} crosses the ten (8 + ? = 13): one-digit numbers, the sum 11..18`, (level) => {
     const all = tasks(level);
     for (const { body: { a, sum, answer } } of all) {
       const why = `${a} + ? = ${sum}`;
@@ -57,7 +57,7 @@ describe('missing addend generator', () => {
 
   it('the hint: the way (count on from the known number; across the ten - first to ten), counting up together, the answer lit', () => {
     for (const level of [3, 4]) for (const s of tasks(level).slice(0, 50)) expect(s.hint).toEqual(LADDER('h1_missing'));
-    for (const level of [5, 6]) for (const s of tasks(level).slice(0, 50)) expect(s.hint).toEqual(LADDER('h1_missing_ten'));
+    for (const s of tasks(5).slice(0, 50)) expect(s.hint).toEqual(LADDER('h1_missing_ten'));
   });
 
   it.each([3, 4, 5])('level %i: the task of chosen numbers (an example brought back, LEARN-11) is the one the generator builds of them', (level) => {
@@ -69,7 +69,7 @@ describe('missing addend generator', () => {
     }
   });
 
-  it.each([3, 4, 5, 6])('level %i: no example has a one in both addends (1 + ? = 2, LEARN-13)', (level) => {
+  it.each([3, 4, 5])('level %i: no example has a one in both addends (1 + ? = 2, LEARN-13)', (level) => {
     for (const { body: { a, answer } } of tasks(level)) expect(a === 1 && answer === 1, `${a} + ${answer}`).toBe(false);
   });
 });

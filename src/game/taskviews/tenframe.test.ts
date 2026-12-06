@@ -78,7 +78,7 @@ describe('add and sub show ten frames from level 4 (LEARN-04)', () => {
 
   it('frames start at level 4', () => { expect(FRAMES_FROM).toBe(4); });
 
-  it.each([4, 5, 6])('add, level %i: each group is its own stack of frames, the things in order', async (level) => {
+  it.each([4, 5])('add, level %i: each group is its own stack of frames, the things in order', async (level) => {
     for (const seed of SEEDS) {
       document.body.innerHTML = MARKUP;
       const { a, b } = add.generate(level, mulberry32(seed)).body;
@@ -98,7 +98,7 @@ describe('add and sub show ten frames from level 4 (LEARN-04)', () => {
     await breathe();
   });
 
-  it.each([4, 5, 6])('sub, level %i: the things stand in frames, the last ones gone', async (level) => {
+  it.each([4, 5])('sub, level %i: the things stand in frames, the last ones gone', async (level) => {
     for (const seed of SEEDS) {
       document.body.innerHTML = MARKUP;
       const { total, gone } = sub.generate(level, mulberry32(seed)).body;
