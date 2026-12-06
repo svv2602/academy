@@ -17,6 +17,7 @@ import { setPuzzleWorld } from './tasks/puzzle';
 import { setCpaWorld } from './tasks/cpa';
 import type { Gear } from './gear';
 import { onSatchelWear, wearSatchel } from './satchel';
+import { tellOnce } from './pip-told';
 import type { BookInfo, WorldLines } from './world';
 
 /**
@@ -137,12 +138,25 @@ export function initStartScreen(g: Game, o: {
       else camera.setViewOffset(w, h, 0, h * 0.2, w, h);
     },
   });
+  // English switched off in the parents' section while Pip is about (PLAY-35, WORLD-26: then no Pip anywhere): as the
+  // card is closed, the cat's word of his flying off to his friends (step 2 lines §3, cat_en_off) - a word of an event,
+  // in a calm moment, once in a game; left unsaid if English is on again before it
+  let englishWas = save.english !== false, flewOffWaits = false;
+  const pipFlewOff = () => {
+    const pipThere = save.pip.met && typeof save.pip.home !== 'string';
+    if (!englishWas || save.english !== false || !pipThere || flewOffWaits || (save.pip.told ?? []).includes('pip_cat_en_off')) return;
+    flewOffWaits = true;
+    speech.later('pip_cat_en_off', 600, {
+      life: Infinity, still: () => save.english === false,
+      then: (said) => { flewOffWaits = false; if (said && tellOnce(save, 'pip_cat_en_off')) persist(); },
+    });
+  };
   initBook(save, o.book, {
     change: () => { o.applyVolume(); o.applyPin(); persist(); },
     // PLAY-22: the controls the parent chose apply at once (what the debug panel changed gives way to them)
     controls: () => { applyControls(save.controls); persist(); },
     reset: () => { clearSave(); location.reload(); },
-    open: (v) => { g.paused = v; },
+    open: (v) => { g.paused = v; if (v) englishWas = save.english !== false; else pipFlewOff(); },
     shop: openShop,
     // the world's cut-scenes already seen (WORLD-13): shown again from the book, nothing recorded
     stories: () => seenStories(g).map((s) => ({ id: s.id, icon: s.icon, title: s.title, play: () => { void playStory(g, s.id, { record: false }); } })),

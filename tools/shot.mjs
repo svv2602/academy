@@ -7797,6 +7797,33 @@ try {
         }
         await g(() => { Math.random = window.__random; });
         await page.click('#parentsClose');
+        // ---- English switched off while Pip is about (PLAY-35, WORLD-26: then no Pip anywhere): as the section is closed,
+        // the cat's word of his flying off to his friends (pip_cat_en_off) - a word of an event, said once in a game. Pip
+        // lent as met; English, Pip and the word put back after ----
+        {
+          const fail = (what) => { throw new Error(`Pip flying off: ${what}`); };
+          const pipWas = await g(() => JSON.stringify({ english: __game.save.english, pip: __game.save.pip }));
+          try {
+            await g(() => { const p = __game.save.pip; p.met = true; delete p.home; p.told = (p.told ?? []).filter((k) => k !== 'pip_cat_en_off'); __game.save.english = true; });
+            const n0 = await g(() => window.__starts.pip_cat_en_off ?? 0);
+            await page.click('#btnBook'); await calm(); await page.click('#btnParents'); await calm();
+            const q = await page.textContent('#gateQ'), m = /(\d+) × (\d+)/.exec(q);
+            if (!m) fail(`no multiplication in the gate "${q}"`);
+            await page.fill('#gateA', String(Number(m[1]) * Number(m[2]))); await calm();
+            await page.locator('.psubjbtn:visible').first().click(); await calm();
+            await page.click('#pEnglish'); await calm();
+            if (await g(() => __game.save.english !== false)) fail('the button did not switch English off');
+            await page.click('#pSubjBack'); await calm();
+            await page.click('#parentsClose'); await calm();
+            await page.waitForFunction((n) => (window.__starts.pip_cat_en_off ?? 0) === n + 1, n0, { timeout: T(30000) }) /* clock: audio */
+              .catch(async () => fail(`the cat's word was not said after the section closed: ${JSON.stringify(await g(() => ({ waiting: __game.waiting, later: __game.later, told: __game.save.pip.told })))}`));
+            if (!(await g(() => (__game.save.pip.told ?? []).includes('pip_cat_en_off')))) fail('said, but not written as said (save.pip.told)');
+            await page.waitForFunction(() => !window.__game.speaking, null, { timeout: T(20000) }); /* clock: audio */
+            console.log('Pip flying off: English switched off with Pip about, the section closed - the cat\'s word said once, written as told');
+          } finally {
+            await g((w) => { const o = JSON.parse(w); __game.save.english = o.english; __game.save.pip = o.pip; __game.persist?.(); }, pipWas);
+          }
+        }
         if (lent) await g((w) => { const s = __game.save; for (const [k, v] of Object.entries(JSON.parse(w))) { if (v === null) delete s[k]; else s[k] = v; } }, lent);
       }
       const s = await g(() => __game.save);
