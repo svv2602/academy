@@ -24,6 +24,8 @@ import { SEA_FLYOVER } from './flyover-path';
 import { HOLD_TOLD, createSeaHold, holdOf } from './hold';
 import { CABIN, CORAL_NEST, EASEL, HALF, LANDMARKS, MYSTERY_SPOTS, PATHS, ROUTE, SCALE, SHIP, SPAWN, THRONE, ZONES } from './layout';
 import { buildScenery, buildShafts } from './scenery';
+import { buildFloorLife } from './floor';
+import { buildBigOnes } from './big';
 import { LOCK, createLock } from './lock';
 import { CORALS, createCoralsSearch } from './corals';
 import { generateHalf, showHalfInWorld, type HalfPlace } from '../../game/worldtasks/half-show';
@@ -234,6 +236,10 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   scope.own(worldClips('sea', CLIPS));
   scene.add(buildGround(160));
   const floor = buildScenery(scene, L.wreck);
+  // the open floor brought to life (./floor.ts): sea grass, small things on the sand, plankton round her - after the scenery's colliders
+  const floorLife = buildFloorLife(scene);
+  // the turtles and the manta ray swimming wide rounds high over the floor (./big.ts): no task's, out of reach
+  const bigOnes = buildBigOnes(scene);
   // the chest in the hold: the world's secret `ship_chest` (./secrets.ts) opens it; its lid to the room
   const chest = new Actor(L.chest);
   chest.root.position.set(CHEST.x, groundY(CHEST.x, CHEST.z), CHEST.z);
@@ -481,10 +487,11 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         // the easel when every piece is found and the picture not set (src/game/easel.ts): after the friends, before the finale
         return g.easel.goal() ?? (finaleItem.done() ? null : throne);
       }),
-      animate: (_dt, time) => { flies.update(time); shafts.sway(time); floor.sway(time); bubbles.update(time); player.update(time); },
+      animate: (_dt, time) => { flies.update(time); shafts.sway(time); floor.sway(time); bigOnes.update(time); bubbles.update(time); player.update(time); },
       focusDist: () => 6.5,
       beforeRender: (hp) => {
         sky.sun.position.copy(hp).add(sky.sunOffset); sky.sun.target.position.copy(hp);
+        floorLife.update(hp, g.renderer, g.camera);
       },
     },
     debug: {

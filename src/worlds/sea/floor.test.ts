@@ -1,0 +1,34 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { FLOOR_BITS, PLANKTON, bare, buildFloorLife, floorBitsGeometry, placeFloorBits } from './floor';
+import { placeLife } from './scenery';
+import { colliders } from './terrain';
+
+describe('the open floor of the sea', () => {
+  it('the small things lie on the open floor only, never on a way, a zone\'s middle or the grotto; the same each time', () => {
+    const puts = placeFloorBits();
+    expect(puts.length).toBe(FLOOR_BITS);
+    for (const p of puts) expect(bare(p.x, p.z)).toBe(false);
+    expect(placeFloorBits()).toEqual(puts);
+  });
+  it('a cluster is low and light: under 0.15 m, a few hundred triangles', () => {
+    const g = floorBitsGeometry();
+    g.computeBoundingBox();
+    expect(g.boundingBox!.min.y).toBeGreaterThan(-0.05);
+    expect(g.boundingBox!.max.y).toBeLessThan(0.15);
+    expect(g.getAttribute('position').count / 3).toBeLessThan(200);
+  });
+  it('three draws in the scene, no shadow: the grass as one pack, the small things, the plankton round her', () => {
+    // the scenery's colliders first, as the world builds it (the corals and rocks: nothing lies in them)
+    if (!colliders.length) for (const c of placeLife().corals) colliders.push({ x: c.x, z: c.z, r: 0.35 * c.s });
+    const scene = new THREE.Scene(), f = buildFloorLife(scene);
+    expect(f.grass).toHaveLength(1);
+    const drawn = scene.children.filter((c) => (c as THREE.Mesh).isMesh || (c as THREE.Points).isPoints);
+    expect(drawn).toHaveLength(3);
+    expect(drawn.every((d) => !d.castShadow)).toBe(true);
+    const pts = drawn.find((d) => (d as THREE.Points).isPoints) as THREE.Points;
+    expect(pts.geometry.drawRange.count).toBe(PLANKTON);
+    f.update(new THREE.Vector3(3, 1, 4), { domElement: { height: 600 } }, new THREE.PerspectiveCamera(55, 2, 0.1, 500));
+    expect((pts.material as THREE.ShaderMaterial).uniforms.uCenter.value.toArray()).toEqual([3, 1, 4]);
+  });
+});
