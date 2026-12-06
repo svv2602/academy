@@ -1,14 +1,16 @@
 import * as THREE from 'three';
 import { createStage, type Game } from '../../game/context';
 import { circlesOf } from '../../game/build/collide';
-import { isBed, loadBuild, pieces, type Grid } from '../../game/build/grid';
+import { erase, isBed, loadBuild, pieces, storeBuild, topAt, type Grid } from '../../game/build/grid';
 import { building, openBuild } from '../../game/build/mode';
-import type { Stage } from '../../game/build/plants';
+import type { Plant, Stage } from '../../game/build/plants';
+import { sfx } from '../../core/audio';
 import { createBuildView } from '../../game/build/render';
 import { roofsOf } from '../../game/build/roof';
 import type { Spot } from '../../game/player';
 import { dayKey } from '../../game/playtime';
 import type { WorldScope } from '../../game/scope';
+import { cropsOf, firstsOf, pick, ripe } from './harvest';
 import { PLOT } from './layout';
 import { BUILD_REACH, PLOT_KINDS, PLOT_SIZE, growBeds, nextPlant, type BedState } from './plot-rules';
 
@@ -21,19 +23,29 @@ export { BUILD_REACH, PLOT_KINDS, PLOT_SIZE, growBeds, nextPlant, type BedState 
  * world's obstacles do; the roof over a house hides while she is inside it.
  *
  * The beds: a new one is planted at once with the next of the four plants (the seeds come later as the cat's card), and
- * each grows a step on her first visit of a new day (ripe stays ripe); one taken away is dropped.
+ * each grows a step on her first visit of a new day (ripe stays ripe); one taken away is dropped. A ripe one is picked by
+ * the action button «Зібрати» at it (./harvest.ts): the crop to the store, the bed taken off the plot.
  */
+/** m: the button «Зібрати» shows with her this near a ripe bed's middle (the nearest one of them is picked). */
+export const PICK_REACH = 1.4;
 export interface GladePlot {
   readonly spot: Spot;
+  /** «Зібрати» at the nearest ripe bed: after the build spot in the frame's list, so it wins where both reach. */
+  readonly pickSpot: Spot;
   /** Its walls as round obstacles (the world's ground resolves them after its own). */
   readonly circles: readonly { x: number; z: number; r: number }[];
   /** Each frame: the roof over the house she stands in hides. */
   update(): void;
   /** The walkthrough's levers (`__game.build`, ?debug only). */
   readonly levers: ReturnType<typeof leversOf>;
+  /** The harvest's levers (`__game.harvest`, ?debug only): pick the bed at a cell, the store, the first days. */
+  readonly harvest: { pick(x: number, z: number): { plant: Plant; first: boolean } | null; crops(): Record<string, number>; first(): Record<string, string> };
 }
 
-export function createPlot(g: Game, scope: WorldScope): GladePlot {
+/** What the place does with a crop picked (its guests come with a first one, ./guests.ts). */
+export interface PlotHooks { onPick?(plant: Plant, first: boolean): void }
+
+export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): GladePlot {
   const ws = g.ws as unknown as Record<string, unknown>;
   const beds = () => ((ws.beds ??= {}) as Record<string, BedState>);
   const origin = { x: PLOT.x, y: 0, z: PLOT.z }, yaw = 0;
@@ -80,9 +92,44 @@ export function createPlot(g: Game, scope: WorldScope): GladePlot {
     g.persist(); redraw();
   }
 
+  /** The middle of a cell in the world. */
+  const cellMid = (x: number, z: number) => new THREE.Vector3(origin.x + x - PLOT_SIZE.w / 2 + 0.5, origin.y, origin.z + z - PLOT_SIZE.d / 2 + 0.5);
+  /** Picks the ripe bed at (x, z): its crop to the store, its piece off the plot; null - nothing ripe there. */
+  function pickBed(x: number, z: number) {
+    const got = pick(ws, beds(), x, z, dayKey(new Date()));
+    if (!got) return null;
+    const top = topAt(grid, x, z);
+    if (top && isBed(top.kind)) { erase(grid, x, z); storeBuild(ws, grid); }
+    g.persist(); redraw();
+    g.sparks.burst(cellMid(x, z).setY(0.4), '#fff2a8', 18, 2);
+    sfx('chime');
+    hooks.onPick?.(got.plant, got.first);
+    return got;
+  }
+  const pickAt = new THREE.Vector3();
+  let pickCell: { x: number; z: number } | null = null;
+  const pickSpot: Spot = {
+    pos: pickAt, r: PICK_REACH, label: 'glade_pick',
+    // the nearest ripe bed to her: the spot moves to it here, as the frame weighs the button before its update
+    on: () => {
+      pickCell = null;
+      if (building) return false;
+      const p = g.hero.root.position;
+      let best = PICK_REACH;
+      for (const [k, b] of Object.entries(beds())) {
+        if (!ripe(b)) continue;
+        const [x, z] = k.split(',').map(Number), m = cellMid(x, z), d = Math.hypot(m.x - p.x, m.z - p.z);
+        if (d < best) { best = d; pickCell = { x, z }; pickAt.copy(m); }
+      }
+      return !!pickCell;
+    },
+    run: () => { if (pickCell) pickBed(pickCell.x, pickCell.z); },
+  };
+
   const middle = new THREE.Vector3(origin.x, origin.y, origin.z);
   const plot = {
     spot: { pos: middle, r: BUILD_REACH, label: 'glade_build', on: () => !building, run: () => { void open(); } } satisfies Spot,
+    pickSpot,
     circles,
     update() {
       if (building) return;
@@ -90,6 +137,11 @@ export function createPlot(g: Game, scope: WorldScope): GladePlot {
       view.inside(roofsOf(grid).some((r) => cx >= r.x0 && cx <= r.x1 && cz >= r.z0 && cz <= r.z1));
     },
     levers: leversOf({ open, nextDay, origin, view, grid: () => grid, beds }),
+    harvest: {
+      pick: (x: number, z: number) => pickBed(x, z),
+      crops: () => ({ ...cropsOf(ws) }) as Record<string, number>,
+      first: () => ({ ...firstsOf(ws) }) as Record<string, string>,
+    },
   };
   return plot;
 }

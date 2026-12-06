@@ -1,0 +1,149 @@
+import * as THREE from 'three';
+import { sfx } from '../../core/audio';
+import { mulberry32 } from '../../core/util';
+import { GUESTS, JOY_S, MOUTH, makeGuest, type Guest, type GuestId, type GuestPose } from '../../game/build/guests';
+import type { Plant } from '../../game/build/plants';
+import type { Game } from '../../game/context';
+import type { Spot } from '../../game/player';
+import type { WorldScope } from '../../game/scope';
+import { cropsOf, take } from './harvest';
+import { GUEST_OF, guestsOf, HOMES, PLANT_OF } from './visitor-rules';
+
+/**
+ * The guests of «Моя галявина» (PLAY-68; the customer's «по гостям - 2», 2026-12-06 12:50): the carrot's rabbit, the
+ * pumpkin's mouse, the sunflower's tit, the strawberry's snail - nameless. A guest comes when the first crop of its plant
+ * is picked: from the edge of the meadow to its own place by the plot, and stays (`worlds.glade.guests`), pottering about
+ * there. With a crop of its plant in the store, «Нагодувати» at it: a bowl at its nose, it eats, then it is glad.
+ * Their shapes are src/game/build/guests.ts; here - where they go, the bowl and their joy.
+ */
+
+/** m/s a guest walks (hops) to its place; m: how far from its place it potters; s of eating. */
+const SPEED = 1.1, POTTER = 1.3, EAT_S = 2.4;
+/** m: «Нагодувати» shows with her this near a guest. */
+export const FEED_REACH = 1.8;
+
+type Doing = 'come' | 'stand' | 'walk' | 'eat' | 'joy';
+interface Visitor {
+  id: GuestId; g: Guest; doing: Doing; t: number; until: number; to: THREE.Vector3; home: THREE.Vector3; heading: number; joys: number;
+}
+
+export interface Visitors {
+  readonly spots: Spot[];
+  update(dt: number): void;
+  /** A crop was picked: with the first of its plant, its guest comes. */
+  picked(plant: Plant, first: boolean): void;
+  readonly levers: {
+    list(): { id: GuestId; doing: Doing; at: [number, number]; home: [number, number] }[];
+    feed(id: GuestId): boolean;
+    arrive(id: GuestId): void;
+  };
+}
+
+export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z: number) => number): Visitors {
+  const ws = g.ws as unknown as Record<string, unknown>;
+  const rnd = mulberry32(31);
+  const all: Visitor[] = [];
+  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.1, 0.07, 12), new THREE.MeshStandardMaterial({ color: '#f2c38b', roughness: 0.8 }));
+  bowl.visible = false; bowl.name = 'guest-bowl';
+  g.scene.add(bowl);
+  scope.own(() => { bowl.removeFromParent(); bowl.geometry.dispose(); (bowl.material as THREE.Material).dispose(); });
+
+  const place = (id: GuestId, from: THREE.Vector3 | null) => {
+    const home = new THREE.Vector3(HOMES[id].x, 0, HOMES[id].z);
+    const g0 = makeGuest(id);
+    const at = from ?? home.clone().add(new THREE.Vector3(rnd() - 0.5, 0, rnd() - 0.5));
+    g0.root.position.set(at.x, ground(at.x, at.z), at.z);
+    g.scene.add(g0.root);
+    const v: Visitor = { id, g: g0, doing: from ? 'come' : 'stand', t: 0, until: 1 + rnd() * 2, to: home.clone(), home, heading: 0, joys: 0 };
+    all.push(v);
+    return v;
+  };
+  scope.own(() => { for (const v of all) { v.g.root.removeFromParent(); v.g.dispose(); } all.length = 0; });
+  // those who came before stand at their places
+  for (const id of guestsOf(ws)) place(id, null);
+
+  /** A new guest from the edge of the meadow, the side of its place. */
+  const arrive = (id: GuestId) => {
+    if (all.some((v) => v.id === id)) return;
+    const list = guestsOf(ws);
+    list.push(id); ws.guests = list; g.persist();
+    const h = HOMES[id], a = Math.atan2(h.z, h.x);
+    place(id, new THREE.Vector3(Math.cos(a) * 19, 0, Math.sin(a) * 19));
+  };
+  const feed = (v: Visitor) => {
+    if (v.doing === 'eat' || v.doing === 'joy' || v.doing === 'come' || !take(ws, PLANT_OF[v.id])) return false;
+    g.persist();
+    v.doing = 'eat'; v.t = 0; v.until = EAT_S;
+    // it turns to her; the bowl at its nose, a little ahead of it on the ground
+    const p = g.hero.root.position, r = v.g.root.position;
+    v.heading = Math.atan2(p.x - r.x, p.z - r.z);
+    const m = MOUTH[v.id], ahead = m[2] + 0.12;
+    bowl.position.set(r.x + Math.sin(v.heading) * ahead, ground(r.x, r.z) + 0.035, r.z + Math.cos(v.heading) * ahead);
+    bowl.visible = true;
+    sfx('pop');
+    return true;
+  };
+
+  const step = (v: Visitor, dt: number) => {
+    v.t += dt;
+    const r = v.g.root.position;
+    const walkTo = (speed: number) => {
+      const dx = v.to.x - r.x, dz = v.to.z - r.z, d = Math.hypot(dx, dz);
+      if (d < 0.05) return true;
+      v.heading = Math.atan2(dx, dz);
+      const s = Math.min(d, speed * dt);
+      r.x += (dx / d) * s; r.z += (dz / d) * s; r.y = ground(r.x, r.z);
+      return false;
+    };
+    let pose: GuestPose = 'stand';
+    switch (v.doing) {
+      case 'come': pose = 'walk'; if (walkTo(SPEED)) { v.doing = 'stand'; v.t = 0; v.until = 1.5; g.sparks.burst(r.clone().setY(r.y + 0.4), '#fff2a8', 14, 1.6); } break;
+      case 'walk': pose = 'walk'; if (walkTo(SPEED * 0.5) || v.t > 6) { v.doing = 'stand'; v.t = 0; v.until = 2 + rnd() * 3; } break;
+      case 'stand':
+        pose = v.t % 5 < 0.7 ? 'hop' : 'stand';
+        if (v.t > v.until) {
+          const a = rnd() * Math.PI * 2, d = rnd() * POTTER;
+          v.to.set(v.home.x + Math.cos(a) * d, 0, v.home.z + Math.sin(a) * d);
+          v.doing = 'walk'; v.t = 0;
+        }
+        break;
+      case 'eat':
+        pose = 'eat';
+        if (v.t > v.until) { bowl.visible = false; v.doing = 'joy'; v.t = 0; v.until = JOY_S * 2; v.joys++; sfx('good'); g.sparks.burst(r.clone().setY(r.y + 0.5), '#ffd1ec', 22, 2.2); }
+        break;
+      case 'joy': pose = 'joy'; if (v.t > v.until) { v.doing = 'stand'; v.t = 0; v.until = 2 + rnd() * 2; } break;
+    }
+    v.g.root.rotation.y = v.heading;
+    v.g.pose(pose, v.t);
+  };
+
+  const feedAt = new THREE.Vector3();
+  let near: Visitor | null = null;
+  const feedSpot: Spot = {
+    pos: feedAt, r: FEED_REACH, label: 'glade_feed',
+    // the nearest guest with a crop of its plant in the store, not busy eating: the spot moves to it here
+    on: () => {
+      near = null;
+      const p = g.hero.root.position, crops = cropsOf(ws);
+      let best = FEED_REACH;
+      for (const v of all) {
+        if (v.doing === 'eat' || v.doing === 'joy' || v.doing === 'come' || !(crops[PLANT_OF[v.id]] ?? 0)) continue;
+        const r = v.g.root.position, d = Math.hypot(r.x - p.x, r.z - p.z);
+        if (d < best) { best = d; near = v; feedAt.copy(r); }
+      }
+      return !!near;
+    },
+    run: () => { if (near) feed(near); },
+  };
+
+  return {
+    spots: [feedSpot],
+    update: (dt) => { for (const v of all) step(v, dt); },
+    picked: (plant, first) => { if (first) arrive(GUEST_OF[plant]); },
+    levers: {
+      list: () => all.map((v) => ({ id: v.id, doing: v.doing, at: [+v.g.root.position.x.toFixed(2), +v.g.root.position.z.toFixed(2)] as [number, number], home: [v.home.x, v.home.z] as [number, number] })),
+      feed: (id) => { const v = all.find((x) => x.id === id); return !!v && feed(v); },
+      arrive: (id) => { if ((GUESTS as readonly string[]).includes(id)) arrive(id); },
+    },
+  };
+}

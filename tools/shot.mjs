@@ -9087,6 +9087,46 @@ try {
           // the next day twice: ripe; then a plot of ripe beds whole - its picture and its budget
           await g(() => { __game.build.nextDay(); __game.build.nextDay(); });
           if (Object.values((await state()).beds).some((b) => b.steps !== 2)) fail('two days on, a bed not ripe');
+          // ---- the harvest and the guests (PLAY-68, src/worlds/glade/harvest.ts, visitors.ts): «Зібрати» by a finger at a ripe
+          // bed - its crop in the store, the bed off the plot; the first crop of a plant brings its guest to its place; with a
+          // crop in the store «Нагодувати» by a finger at it - it eats, then it is glad, one crop less. Measured in both
+          // languages: the carrot's rabbit in the game's language, the pumpkin's mouse in the other one. ----
+          const LABEL = { glade_pick: ['Зібрати', 'Собрать'], glade_feed: ['Нагодувати', 'Покормить'] };
+          const actionIs = (labels) => gameUntil((ls) => { const b = document.getElementById('btnAct'); return !!b && !b.classList.contains('hidden') && getComputedStyle(b).display !== 'none' && ls.includes(b.textContent.trim()); }, labels, 10);
+          const was = await g(() => localStorage.getItem('amw-lang') ?? 'uk'), other = was === 'uk' ? 'ru' : 'uk';
+          const fed = [];
+          for (const [bx, plant, guest, lang] of [[0, 'carrot', 'rabbit', was], [1, 'pumpkin', 'mouse', other]]) {
+            if (lang !== was) { await g((l) => localStorage.setItem('amw-lang', l), lang); await open(withPlot); }
+            // beside the ripe bed, on the plot's open side
+            const b = cell(bx, 6);
+            await g((p) => { __game.teleport(p.x, p.z + 1.1); }, b);
+            await calm();
+            if (!(await actionIs(LABEL.glade_pick))) fail(`${lang}: no «Зібрати» at the ripe ${plant}: ${await g(() => document.getElementById('btnAct')?.textContent)}`);
+            await shot(`glade-pick-${lang}`);
+            const pickAt = await center('#btnAct');
+            await tapAt(pickAt.x, pickAt.y);
+            if (!(await gameUntil((pl) => (__game.harvest.crops()[pl] ?? 0) === 1, plant, 10))) fail(`${lang}: «Зібрати» did not pick the ${plant}: ${JSON.stringify(await g(() => __game.harvest.crops()))}`);
+            const left = await state();
+            if (left.beds[`${bx},6`] || left.cols[bx + 6 * 8].includes('bed')) fail(`${lang}: the picked bed is still on the plot`);
+            // its guest comes from the edge of the meadow to its place
+            if (!(await gameUntil((id) => __game.guests.list().some((v) => v.id === id), guest, 5))) fail(`${lang}: the first ${plant} brought no ${guest}`);
+            if (!(await gameUntil((id) => __game.guests.list().find((v) => v.id === id).doing !== 'come', guest, 60))) fail(`${lang}: the ${guest} did not come to its place: ${JSON.stringify(await g(() => __game.guests.list()))}`);
+            const v = (await g(() => __game.guests.list())).find((x) => x.id === guest);
+            await g(([x, z]) => { __game.teleport(x - 1.2, z + 0.4); }, v.at);
+            await calm();
+            if (!(await actionIs(LABEL.glade_feed))) fail(`${lang}: no «Нагодувати» at the ${guest} with a ${plant} in the store`);
+            await shot(`glade-feed-${lang}`);
+            const feedAt = await center('#btnAct');
+            await tapAt(feedAt.x, feedAt.y);
+            if (!(await gameUntil((id) => __game.guests.list().find((x) => x.id === id).doing === 'eat', guest, 5))) fail(`${lang}: «Нагодувати» did not feed the ${guest}`);
+            if (!(await gameUntil((id) => __game.guests.list().find((x) => x.id === id).doing === 'stand', guest, 20))) fail(`${lang}: the ${guest} did not eat and rejoice`);
+            if ((await g((pl) => __game.harvest.crops()[pl] ?? 0, plant)) !== 0) fail(`${lang}: feeding took no ${plant} from the store`);
+            fed.push(`${guest} (${lang})`);
+          }
+          await g((l) => localStorage.setItem('amw-lang', l), was);
+          const guestsSaved = await g(() => JSON.parse(localStorage.getItem('amw-save') || '{}').worlds?.glade?.guests ?? null);
+          if (JSON.stringify(guestsSaved) !== JSON.stringify(['rabbit', 'mouse'])) fail(`the guests are not stored: ${JSON.stringify(guestsSaved)}`);
+          told.push(`picked by «Зібрати» and fed by «Нагодувати»: ${fed.join(', ')}, stored`);
           await g(() => {
             const s = __game.save.worlds.glade, kinds = ['carrot', 'pumpkin', 'sunflower', 'strawberry'];
             s.build = { v: 1, w: 8, d: 8, h: 3, kinds: ['bed'], cells: Array.from({ length: 192 }, (_, i) => (i < 64 ? '00' : '.0')).join('') };
@@ -9107,8 +9147,8 @@ try {
           told.push(`${cellLine}; a house of ${plan.length} pieces by taps, stored; ${calls} calls; the door lets her in, the walls do not, the roof hidden inside; the same after a reload; ripe in two days; 64 ripe beds ${ripe.calls} calls`);
         } finally {
           // the plot's fields taken away, the page as it was for the blocks after this one
-          await g(() => { const w = __game.save.worlds.glade; if (w) { delete w.build; delete w.beds; } }).catch(() => {});
-          await g(() => { const s = JSON.parse(localStorage.getItem('amw-save') || '{}'), w = s.worlds?.glade; if (w) { delete w.build; delete w.beds; } localStorage.setItem('amw-save', JSON.stringify(s)); }).catch(() => {});
+          await g(() => { const w = __game.save.worlds.glade; if (w) for (const k of ['build', 'beds', 'crops', 'first', 'guests']) delete w[k]; }).catch(() => {});
+          await g(() => { const s = JSON.parse(localStorage.getItem('amw-save') || '{}'), w = s.worlds?.glade; if (w) for (const k of ['build', 'beds', 'crops', 'first', 'guests']) delete w[k]; localStorage.setItem('amw-save', JSON.stringify(s)); }).catch(() => {});
           await page.goto(base); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
         }
         console.log(`build: ${told.join('; ')}`);

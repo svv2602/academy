@@ -15,6 +15,7 @@ import CLIPS from './clips.json';
 import { PLOT, RADIUS, SPAWN, WICKET, kept } from './layout';
 import { HILLS_FROM, buildLook, groundMesh, heightAt } from './look';
 import { createPlot } from './plot';
+import { createVisitors } from './visitors';
 
 export { PLOT, RADIUS, SPAWN, WICKET, kept, onPlot } from './layout';
 import { strings } from './strings';
@@ -103,7 +104,9 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   buildWicket(scene, WICKET.x, WICKET.z, 0, ground.block);
   const wicket = new THREE.Vector3(WICKET.x, 0, WICKET.z);
   // the plot (PLAY-64, PLAY-68): its building, its beds, the button «Будувати»
-  const plot = createPlot(g, scope);
+  // the guests (PLAY-68): the first crop of a plant brings its guest, fed with its crops
+  const visitors = createVisitors(g, scope, heightAt);
+  const plot = createPlot(g, scope, { onPick: (plant, first) => visitors.picked(plant, first) });
   walls = plot.circles;
   // the creatures of no task, the first world's (../../game/meadow/creatures.ts): fairies at the drifts, birds on the
   // crowns round her; no pond here, so no fish - after the look, so the trees are there
@@ -117,10 +120,10 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
 
   return {
     frame: {
-      spots: [plot.spot, { pos: wicket, r: 2.2, label: 'glade_home', on: () => true, run: () => { void travel(cameFrom); } }],
+      spots: [plot.spot, plot.pickSpot, ...visitors.spots, { pos: wicket, r: 2.2, label: 'glade_home', on: () => true, run: () => { void travel(cameFrom); } }],
       tap: (screenDist) => creatures.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
-      update: (dt) => { L.drift(dt); creatures.update(dt); plot.update(); },
+      update: (dt) => { L.drift(dt); creatures.update(dt); plot.update(); visitors.update(dt); },
       goal: () => null,
       animate: (_dt, time) => { g.flies.update(time); },
       focusDist: () => 6.5,
@@ -130,7 +133,7 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
         L.light.uScale.value = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
       },
     },
-    debug: { npcs: [], more: { plot: PLOT, build: plot.levers, creatures: creatures.herd.all, trees: L.look.trees.length }, talk: () => {}, cheatWorld: () => '' },
+    debug: { npcs: [], more: { plot: PLOT, build: plot.levers, harvest: plot.harvest, guests: visitors.levers, creatures: creatures.herd.all, trees: L.look.trees.length }, talk: () => {}, cheatWorld: () => '' },
     book: { parts: () => [], stats: () => [{ icon: '⭐', label: 'col_stars', value: String(save.stars) }] },
     lines: LINES,
     hud: () => '',
