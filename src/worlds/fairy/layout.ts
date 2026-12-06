@@ -18,6 +18,13 @@ export const CHEST = { x: -31, z: 6 };        // optional secret behind the birc
 export const SHOP_SIGN = { x: 4, z: 9.6 };   // the shop's signboard at the spawn meadow, right of the path (R10, R19)
 /** The arch to the Great Tree (./tree-way.ts): at the end of the path behind the spawn, facing the valley (-z). */
 export const TREE_WAY = { x: 0, z: 21.5, facing: Math.PI };
+/**
+ * The wicket to «Моя галявина» (WORLD-29, src/worlds/glade/): on the spawn meadow left of the path, on the way to the
+ * arch (the customer's answer 9: she goes back to the first world by herself - its way to her place starts here too).
+ * One walks through it westward; back from the glade she stands on the path side of it, facing the valley.
+ */
+export const GLADE_WICKET = { x: -4.5, z: 16, facing: -Math.PI / 2, world: 'glade' } as const;
+export const FROM_GLADE = { x: GLADE_WICKET.x + 1.8, z: GLADE_WICKET.z, facing: Math.PI };
 // The two secrets besides the chest (PLAY-10): a glade hidden behind a waterfall at the valley's south-east rim - its
 // curtain faces the valley, the rocks around close it - and the fairy house by the well, whose door leads into a room.
 export const GLADE = { x: 44, z: -40, r: 4.2 };

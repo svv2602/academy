@@ -8,6 +8,8 @@
 //      the network off, the page reloaded into the hub - the wicket takes her to the glade all the same, from the cache.
 //   3. the wicket of a save with the first world not played: no action button (the glade opens with the first world).
 //   4. the published game (no `&glade`, src/game/glade-flag.ts): no wicket in the hub, and the glade never downloaded.
+//   5. the first world's wicket (src/worlds/fairy/layout.ts GLADE_WICKET): to the glade, and its wicket home takes her back
+//      to the first world, in front of that wicket - home is where she came from.
 // A page error or an error or warning of the console fails it.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -22,6 +24,9 @@ export const HUB_WICKET = { x: Math.sin(A) * 5.5, z: Math.cos(A) * 5.5 };
 export const HUB_BACK = { x: Math.sin(A) * 3.9, z: Math.cos(A) * 3.9 };
 export const GLADE_WICKET = { x: 0, z: 9 };
 export const GLADE_SPAWN = { x: 0, z: 6.5 };
+/** The first world's wicket and where she comes back to it (src/worlds/fairy/layout.ts GLADE_WICKET, FROM_GLADE). */
+export const FAIRY_WICKET = { x: -4.5, z: 16 };
+export const FAIRY_BACK = { x: -2.7, z: 16 };
 
 /** Plays the three; returns { problems, told }. `browser`: a playwright browser; `url`: the build served; `shots`: its pictures. */
 export async function gladePass(browser, url, shots, { slow = false } = {}) {
@@ -64,7 +69,8 @@ export async function gladePass(browser, url, shots, { slow = false } = {}) {
       await page.locator('#play').waitFor({ state: 'visible', timeout: T(240000) }); /* clock: page-load */
       await page.click('#play');
     };
-    return { page, g, until, inWorld, settledHub, at, near, button, start };
+    const settled = async (w) => { await inWorld(w); await until(() => !__game.busy && !__game.transitioning, null, `the world "${w}" did not settle`); };
+    return { page, g, until, inWorld, settledHub, settled, at, near, button, start };
   };
 
   // ---- 1. there and back with the network ----
@@ -128,6 +134,25 @@ export async function gladePass(browser, url, shots, { slow = false } = {}) {
     if (st.status !== 'none' || st.state?.world === 'glade') problems.push(`the glade shut: it was downloaded all the same (${JSON.stringify(st)})`);
     else told.push('the glade shut: no wicket in the hub, nothing of it downloaded');
   } finally { await ctx4.close(); }
+  // ---- 5. the first world's wicket: there, and home is where she came from ----
+  const ctx5 = await ctxOf(GROUPS.grown.save());
+  try {
+    const p = await pageOf(ctx5, 'from the first world');
+    await p.start('fairy');
+    await p.settled('fairy');
+    if (!(await p.g(() => !!__game.scene.getObjectByName('glade-wicket')))) problems.push('the first world: no wicket of the glade');
+    // she stands a little back from it on the path, the wicket in the frame (its picture, for the claim)
+    await p.g(([x, z]) => { __game.teleport(x, z); }, [FAIRY_BACK.x + 1.2, FAIRY_BACK.z - 2]);
+    await p.g(() => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(() => r())); }));
+    await p.page.screenshot({ path: join(shots, 'fairy-wicket.png') });
+    if (!(await p.button(FAIRY_WICKET, true))) throw new Error('the first world: no action button at the wicket of the glade with it played');
+    await p.inWorld('glade');
+    if (!(await p.button(GLADE_WICKET, true))) throw new Error('the glade (from the first world): no action button at its wicket home');
+    await p.settled('fairy');
+    const back = await p.at();
+    if (!p.near(back, FAIRY_BACK)) problems.push(`the first world: back from the glade she stands at ${back.x.toFixed(1)},${back.z.toFixed(1)}, not by its wicket (${FAIRY_BACK.x},${FAIRY_BACK.z})`);
+    else told.push('the first world\'s wicket: to the glade, and home to the first world by its wicket');
+  } finally { await ctx5.close(); }
   return { problems, told };
 }
 

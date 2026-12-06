@@ -30,6 +30,8 @@ import { strings } from './strings';
  * the guests and the cat's lines come next.
  */
 
+/** Where she came from (the hub's wicket or the first world's): its wicket home takes her back there. */
+let cameFrom: string = WICKET.to;
 const ARRIVAL = { x: SPAWN.x, z: SPAWN.z, facing: Math.atan2(PLOT.x - SPAWN.x, PLOT.z - SPAWN.z) };
 
 /** The sky of the first world with no magic back and with all of it (src/worlds/fairy/sky.ts SKY_LOOK, its numbers). */
@@ -109,7 +111,7 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
 
   return {
     frame: {
-      spots: [{ pos: wicket, r: 2.2, label: 'glade_home', on: () => true, run: () => { void travel(WICKET.to); } }],
+      spots: [{ pos: wicket, r: 2.2, label: 'glade_home', on: () => true, run: () => { void travel(cameFrom); } }],
       tap: (screenDist) => creatures.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt) => { L.drift(dt); creatures.update(dt); },
@@ -136,7 +138,7 @@ export const glade: WorldDef<GladeLoads, GladeSky> = {
   id: 'glade',
   place: true,
   spawn: SPAWN,
-  arrive: () => ARRIVAL,
+  arrive: (from) => { cameFrom = from === 'fairy' ? 'fairy' : WICKET.to; return ARRIVAL; },
   ground,
   characters: [],
   strings,
