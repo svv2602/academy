@@ -20,9 +20,11 @@ export function magicOf(ws: Pick<Game['ws'], 'quests' | 'final'>): number {
 }
 
 /** Objects of which the magic draws more: `base` of them with no magic, `full` with all of it (InstancedMesh, Points). */
-export interface MagicCount { base: number; full: number }
+export type { MagicCount } from '../../game/meadow/meadow';
+import type { MagicCount } from '../../game/meadow/meadow';
 /** A glowing material: its emissive intensity with no magic and with all of it. */
-export interface MagicGlow { base: number; full: number }
+export type { MagicGlow } from '../../game/meadow/meadow';
+import type { MagicGlow } from '../../game/meadow/meadow';
 
 /** Butterflies the magic brings over the meadow, on top of the ambient ones (./butterflies-task.ts). */
 export const MAGIC_BUTTERFLIES = 10;

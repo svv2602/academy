@@ -10,6 +10,7 @@ import { instanced, instancedParts, type Placement } from '../../core/instancing
 import { SEE_THROUGH_NARROW, fadeAtCamera, propMaterial } from '../../core/materials';
 import type { MagicCount, MagicGlow } from './magic';
 import { buildRedFlowers } from './red-flowers';
+import { grassTufts } from '../../game/meadow/meadow';
 import { TREE_KIND, treeTrunks } from './drawing-place';
 
 /** How many more flowers (at the full density) the magic of the world grows over the drifts. */
@@ -281,34 +282,7 @@ export async function buildScenery(scene: THREE.Scene, density: number) {
   }
 }
 
-/** One draw call of wind-blown grass tufts around the meadow. */
-export function buildGrass(scene: THREE.Scene, count: number) {
-  const rnd = mulberry32(5);
-  const blades = 5, v: number[] = [], c: number[] = [], nrm: number[] = [];
-  const base = new THREE.Color('#6cc254'), tip = new THREE.Color('#c9ee7c');
-  for (let b = 0; b < blades; b++) {
-    const a = rnd() * 6.28, ox = (rnd() - 0.5) * 0.34, oz = (rnd() - 0.5) * 0.34, h = 0.16 + rnd() * 0.2, w = 0.035;
-    const lx = Math.cos(a) * 0.14, lz = Math.sin(a) * 0.14, px = -Math.sin(a) * w, pz = Math.cos(a) * w;
-    v.push(ox - px, 0, oz - pz, ox + px, 0, oz + pz, ox + lx, h, oz + lz, ox + px, 0, oz + pz, ox - px, 0, oz - pz, ox + lx, h, oz + lz);
-    for (let k = 0; k < 2; k++) {
-      c.push(base.r, base.g, base.b, base.r, base.g, base.b, tip.r, tip.g, tip.b);
-      nrm.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
-  const mat = propMaterial(3.2, { roughness: 1 });
-  const items: Placement[] = [];
-  let t = 0;
-  while (items.length < count && t++ < count * 8) {
-    const a = rnd() * 6.28, r = Math.sqrt(rnd()) * 58;
-    const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if (pathDist(x, z) < 1.5 || Math.hypot(x - POND.x, z - POND.z) < POND.r + 1.2) continue;
-    if (vnoise(x * 0.35, z * 0.35) < 0.3) continue;
-    items.push({ x, z, s: 0.8 + rnd() * 0.9, rot: rnd() * 6.28 });
-  }
-  const tints = items.map((it) => new THREE.Color().setHSL(0.24 + fbm(it.x * 0.06, it.z * 0.06, 2) * 0.1, 0.2, 0.86 + rnd() * 0.14));
-  instanced(scene, height, geo, mat, items, false, tints, undefined, 38);
-}
+/** One draw call of wind-blown grass tufts around the meadow (../../game/meadow/meadow.ts), off the path and the pond. */
+export const buildGrass = (scene: THREE.Scene, count: number) => grassTufts(scene, count, {
+  ground: height, radius: 58, skip: (x, z) => pathDist(x, z) < 1.5 || Math.hypot(x - POND.x, z - POND.z) < POND.r + 1.2,
+});
