@@ -16,12 +16,16 @@ describe('the sky of the forest', () => {
       // under the bloom's threshold (src/core/renderer.ts, 0.9) with room to spare: no step of the sky glows
       expect(lum(FOREST_SKY[k][i])).toBeLessThan(0.88);
     }
-    // the evening the customer took, and its gold with the magic: the dome's horizon is the haze, its middle the background
+    // the evening the customer took, and its gold with the magic: the dome's horizon is the haze; no step lighter than
+    // the flat sky it replaces with the same magic
     expect(FOREST_SKY_HEX.horizon).toEqual(MAGIC_LOOK.haze);
-    expect(FOREST_SKY_HEX.mid).toEqual(MAGIC_LOOK.background);
+    for (let i = 0; i < 2; i++) for (const k of ['mid', 'top'] as const) expect(lum(FOREST_SKY[k][i])).toBeLessThanOrEqual(lum(new THREE.Color(MAGIC_LOOK.background[i]).toArray()));
     // the top darker than the middle, with no magic and with all of it
     for (let i = 0; i < 2; i++) expect(lum(FOREST_SKY.top[i])).toBeLessThan(lum(FOREST_SKY.mid[i]));
     for (const c of [FOREST_SUN.disc, FOREST_SUN.warm]) for (const x of c) expect(x).toBeLessThanOrEqual(1);
+    // the sun's disc low, where her camera sees it over the crowns: 8-20 degrees up
+    const up = Math.atan2(FOREST_SUN.dir[1], Math.hypot(FOREST_SUN.dir[0], FOREST_SUN.dir[2])) * 180 / Math.PI;
+    expect(up).toBeGreaterThan(8); expect(up).toBeLessThan(20);
   });
 
   it('the dome takes the forest\'s numbers and its name; the clouds are one pack of a few, no shadow, high over the crowns, in the haze', () => {

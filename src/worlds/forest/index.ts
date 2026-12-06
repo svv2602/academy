@@ -176,7 +176,7 @@ function buildSky(scene: THREE.Scene): WorldSky {
   scene.background = new THREE.Color(SKY.background);
   const dome = skyDome(scene, {
     fog: [SKY.haze, SKY.haze], fogNear: HALF * 0.9, fogFar: [FOG_FAR, FOG_FAR], hemi: [SKY.hemiPower, SKY.hemiPower], sun: [SKY.sunPower, SKY.sunPower],
-    horizon: FOREST_SKY.horizon, mid: FOREST_SKY.mid, top: FOREST_SKY.top, sunDir: SUN_OFFSET, disc: FOREST_SUN.disc, warm: FOREST_SUN.warm,
+    horizon: FOREST_SKY.horizon, mid: FOREST_SKY.mid, top: FOREST_SKY.top, sunDir: FOREST_SUN.dir, disc: FOREST_SUN.disc, warm: FOREST_SUN.warm,
     hemiSky: SKY.skyLight, hemiGround: SKY.groundLight, sunColor: SKY.sun, shadow: { half: 26, far: 120 },
   }, FOG_FAR);
   dome.sky.name = FOREST_DOME_NAME;
