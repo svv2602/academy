@@ -23,7 +23,7 @@ export const FRAME = { lens: 30, slant: 1.1, bar: 64 };
 export const REACH_PX = 60;
 /** The icon of each kind on the bar (a kind not here shows its first letters). */
 export const ICON: Record<string, string> = {
-  floor: '🟫', wall: '🧱', wall_rose: '🌸', wall_sky: '🩵', wall_window: '🪟', door: '🚪', fence: '🪵', path: '🪨', flowerbed: '🌷', lamp: '🏮',
+  floor: '🟫', bed: '🌱', wall: '🧱', wall_rose: '🌸', wall_sky: '🩵', wall_window: '🪟', door: '🚪', fence: '🪵', path: '🪨', flowerbed: '🌷', lamp: '🏮',
 };
 
 export interface BuildOptions {
@@ -43,6 +43,8 @@ export interface BuildOptions {
   readonly exit?: { x: number; z: number };
   /** After each piece put: its kind and how many of it stand now (the cat's words, the rewards). */
   onPlaced?(kind: string, count: number): void;
+  /** After the eraser took a piece away (a bed: the place drops what grows there). */
+  onErased?(x: number, z: number, kind: string): void;
 }
 export interface BuildEnd { placed: Record<string, number>; roof: boolean }
 
@@ -116,7 +118,7 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     let best: { x: number; z: number } | null = null, bd = REACH_PX;
     for (const c of cells()) { const d = Math.hypot(c.sx - e.clientX, c.sy - e.clientY); if (d < bd) { bd = d; best = c; } }
     if (!best) return;
-    if (chosen === 'erase') { if (erase(grid, best.x, best.z)) changed(); }
+    if (chosen === 'erase') { const p = erase(grid, best.x, best.z); if (p) { changed(); o.onErased?.(best.x, best.z, p.kind); } }
     else if (put(grid, best.x, best.z, chosen, quarter)) changed(chosen);
   };
 
@@ -125,7 +127,7 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
   const handle: BuildHandle = {
     grid,
     put: (x, z, kind, rot = 0) => { const ok = put(grid, x, z, kind, rot); if (ok) changed(kind); return ok; },
-    erase: (x, z) => { const ok = !!erase(grid, x, z); if (ok) changed(); return ok; },
+    erase: (x, z) => { const p = erase(grid, x, z); if (p) { changed(); o.onErased?.(x, z, p.kind); } return !!p; },
     turn: (q) => { quarter = ((q % 4) + 4) % 4; frame(); },
     cells,
     close: () => done(),

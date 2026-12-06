@@ -27,8 +27,8 @@ describe('the building, a scene of the place', () => {
     const g = host(), view = createBuildView(SIZE), ws: Record<string, unknown> = {};
     g.scene.add(view.group);
     const children = [...g.scene.children];
-    const placed: [string, number][] = [];
-    const end = openBuild(g as never, { ws, size: SIZE, view, stage: g.stage, origin: { x: 0, y: 0, z: 0 }, yaw: 0, kinds: () => ['wall', 'door'], onPlaced: (k, n) => placed.push([k, n]) });
+    const placed: [string, number][] = [], erased: [number, number, string][] = [];
+    const end = openBuild(g as never, { ws, size: SIZE, view, stage: g.stage, origin: { x: 0, y: 0, z: 0 }, yaw: 0, kinds: () => ['wall', 'door'], onPlaced: (k, n) => placed.push([k, n]), onErased: (x, z, k) => erased.push([x, z, k]) });
     await vi.waitFor(() => expect(mode.building).not.toBeNull());
     expect(g.busy).toBe(true);
     expect(g.camTask).not.toBeNull();
@@ -41,6 +41,7 @@ describe('the building, a scene of the place', () => {
     expect((ws.build as { v: number }).v).toBe(BUILD_VERSION);
     b.erase(0, 0);
     expect(view.counts().wall).toBe(1);
+    expect(erased).toEqual([[0, 0, 'wall']]);
     (document.querySelector('#buildSide .end') as HTMLElement).dispatchEvent(new Event('pointerdown'));
     expect(await end).toEqual({ placed: { wall: 1, door: 1 }, roof: true });
     expect(g.busy).toBe(false);

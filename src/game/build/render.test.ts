@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { emptyGrid, put } from './grid';
+import { emptyGrid, pieces, put } from './grid';
 import { SHAPES } from './pieces';
 import { SHADOWED, createBuildView } from './render';
 
@@ -17,18 +17,18 @@ function calls(group: THREE.Group) {
 }
 
 describe('the building drawn', () => {
-  it('a plot full of every kind: one mesh a shape whatever the count; no more than 17 draw calls with the roof', () => {
+  it('a plot full of every kind: one mesh a shape whatever the count; no more than 18 draw calls with the roof', () => {
     const v = createBuildView({ w: 8, d: 8, h: 3 });
     const g = emptyGrid(8, 8, 3);
-    const kinds = ['floor', 'wall', 'wall_rose', 'wall_sky', 'wall_window', 'door', 'fence', 'path', 'flowerbed', 'lamp'];
+    const kinds = ['floor', 'wall', 'wall_rose', 'wall_sky', 'wall_window', 'door', 'fence', 'path', 'flowerbed', 'lamp', 'bed'];
     for (let x = 0; x < 8; x++) for (let z = 0; z < 8; z++) for (let f = 0; f < 3; f++) put(g, x, z, kinds[(x + z * 3 + f) % kinds.length]);
     v.update(g);
     const meshes: THREE.Object3D[] = [];
     v.group.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o); });
-    expect(meshes).toHaveLength(SHAPES.length + 2 + 1);            // 8 shapes, 2 glows, the roof
-    expect(calls(v.group)).toBeLessThanOrEqual(17);
+    expect(meshes).toHaveLength(SHAPES.length + 2 + 1);            // 9 shapes, 2 glows, the roof
+    expect(calls(v.group)).toBeLessThanOrEqual(18);
     const c = v.counts();
-    expect(Object.values(c).reduce((a, b) => a + b, 0) - c.roof).toBe(8 * 8 * 3);
+    expect(Object.values(c).reduce((a, b) => a + b, 0) - c.roof).toBe(pieces(g).length);      // every piece drawn (a bed takes nothing on it)
     expect(SHADOWED).not.toContain('fence');
   });
   it('a hundred copies make no new material or geometry: the plot redrawn keeps its meshes', () => {

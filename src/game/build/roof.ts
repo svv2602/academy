@@ -10,7 +10,7 @@ import type { Grid } from './grid';
 /** The kinds a house is made of, by the start of their id. */
 export const HOUSE = ['wall', 'door'];
 /** How tall each kind stands, m (the rest one metre). */
-export const TALL: Record<string, number> = { floor: 0.15, path: 0.05, flowerbed: 0.25 };
+export const TALL: Record<string, number> = { floor: 0.15, path: 0.05, flowerbed: 0.25, bed: 0.1 };
 /** The overhang of the roof, m; its rise over half its width. */
 export const EAVES = 0.2, PITCH = 0.75;
 

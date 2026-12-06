@@ -12,10 +12,10 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PALETTE } from '../../core/style';
 
-export type Shape = 'floor' | 'wall' | 'window' | 'door' | 'fence' | 'path' | 'flowerbed' | 'lamp';
-export const SHAPES: readonly Shape[] = ['floor', 'wall', 'window', 'door', 'fence', 'path', 'flowerbed', 'lamp'];
+export type Shape = 'floor' | 'wall' | 'window' | 'door' | 'fence' | 'path' | 'flowerbed' | 'lamp' | 'bed';
+export const SHAPES: readonly Shape[] = ['floor', 'wall', 'window', 'door', 'fence', 'path', 'flowerbed', 'lamp', 'bed'];
 /** The kinds of the first version, the plain ones (no count, always hers - the customer's answer 4 of 2026-12-06). */
-export const PLAIN_KINDS = ['floor', 'wall', 'wall_window', 'door', 'fence', 'path', 'flowerbed', 'lamp'] as const;
+export const PLAIN_KINDS = ['floor', 'wall', 'wall_window', 'door', 'fence', 'path', 'flowerbed', 'lamp', 'bed'] as const;
 /** The walls of the first version in three colours (the customer's plan: three colours of walls): plain, rose, sky. */
 export const WALL_KINDS = ['wall', 'wall_rose', 'wall_sky'] as const;
 
@@ -84,6 +84,10 @@ export function shapeGeometry(shape: Shape): { body: THREE.BufferGeometry; glow?
       return { body: merge([box(0.9, 0.18, 0.9, 0, 0, 0, P.woodDark), box(0.8, 0.04, 0.8, 0, 0.18, 0, '#6b4a33'),
         ...flowers.flatMap(([x, z, c]) => [post(0.015, 0.2, x, 0.2, z, P.leaf), gem(0.07, x, 0.42, z, c), box(0.1, 0.02, 0.05, x + 0.05, 0.27, z, P.moss, 0.6)])]) };
     }
+    case 'bed':
+      // a garden bed: loose earth in a low wooden frame, its furrows; what grows there is the place's (./plants.ts)
+      return { body: merge([box(0.96, 0.1, 0.08, 0, 0, -0.44, P.wood), box(0.96, 0.1, 0.08, 0, 0, 0.44, P.wood), box(0.08, 0.1, 0.8, -0.44, 0, 0, P.wood), box(0.08, 0.1, 0.8, 0.44, 0, 0, P.wood),
+        box(0.8, 0.06, 0.8, 0, 0, 0, '#6b4a33'), ...[-0.24, 0, 0.24].map((z) => box(0.78, 0.03, 0.1, 0, 0.06, z, '#7d5a3f'))]) };
     case 'lamp':
       return { body: merge([post(0.05, 1.3, 0, 0, 0, P.woodDark), box(0.24, 0.04, 0.24, 0, 1.3, 0, P.woodDark), box(0.28, 0.06, 0.28, 0, 1.56, 0, P.woodDark),
         ...[-0.1, 0.1].flatMap((x) => [-0.1, 0.1].map((z) => box(0.03, 0.24, 0.03, x, 1.32, z, P.woodDark)))]),

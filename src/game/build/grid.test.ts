@@ -37,6 +37,19 @@ describe('the plot: a column a cell, a piece on its top', () => {
   });
 });
 
+describe('a garden bed', () => {
+  it('lies on the ground only; nothing is put on it; the eraser takes it away', () => {
+    const g = emptyGrid(8, 8, 3);
+    expect(put(g, 0, 0, 'bed')).toBe(true);
+    expect(put(g, 0, 0, 'wall')).toBe(false);
+    expect(put(g, 0, 0, 'bed')).toBe(false);
+    put(g, 1, 0, 'floor');
+    expect(put(g, 1, 0, 'bed')).toBe(false);
+    expect(erase(g, 0, 0)).toEqual({ kind: 'bed', rot: 0 });
+    expect(put(g, 0, 0, 'wall')).toBe(true);
+  });
+});
+
 describe('the plot in the save', () => {
   it('written and read: the same plot; two characters a cell and floor, x first, then z, then the floor', () => {
     const g = emptyGrid(8, 8, 3);

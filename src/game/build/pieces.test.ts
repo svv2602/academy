@@ -7,7 +7,7 @@ const tris = (g?: THREE.BufferGeometry) => (g ? g.getAttribute('position').count
 
 describe('the pieces of the building', () => {
   it('each kind of the first version has its shape; the window is a wall of its own shape', () => {
-    expect(PLAIN_KINDS.map(shapeOf)).toEqual(['floor', 'wall', 'window', 'door', 'fence', 'path', 'flowerbed', 'lamp']);
+    expect(PLAIN_KINDS.map(shapeOf)).toEqual(['floor', 'wall', 'window', 'door', 'fence', 'path', 'flowerbed', 'lamp', 'bed']);
     expect(WALL_KINDS.map(shapeOf)).toEqual(['wall', 'wall', 'wall']);
     expect(shapeOf('roof')).toBeNull();
     expect(shapeOf('wall_window_rose')).toBe('window');
