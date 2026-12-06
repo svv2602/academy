@@ -111,6 +111,16 @@ export function placeTrees(seed = 7): { trees: Put[]; rim: Put[] } {
   return { trees, rim };
 }
 
+/**
+ * The leafy trees of the forest as they stand (the grove's 1.35 times larger): the robins sit on their crowns and the
+ * squirrels run between their feet (./critters.ts). A third of the trees are spruces (`buildScenery`: k = 1 when i % 3 = 0).
+ */
+export function leafyTrees(): Put[] {
+  const { trees } = placeTrees();
+  const grove = (t: Put) => Math.hypot(t.x - ZONES.grove.x, t.z - ZONES.grove.z) < 16 * SCALE;
+  return trees.flatMap((t, i) => (grove(t) ? [{ ...t, s: t.s * 1.35 }] : i % 3 === 0 ? [] : [t]));
+}
+
 /** Where the paths cross the stream (./terrain.ts): there the bridges lie. */
 export { bridges } from './terrain';
 

@@ -41,10 +41,12 @@ import type { BuiltWorld, CharacterDef, MusicParams, Npc, WorldDef, WorldItem, W
 import { FOREST_FLYOVER } from './flyover-path';
 import { ALTAR, CAVE, EASEL, FAIRY_RING, HALF, HOLLOW, LANDMARKS, MYSTERY_ROCKS, MYSTERY_SHOW_R, MYSTERY_SPOTS, ROOTS, SONG_TREE, TREE_ROOM, MAZE_END, MAZE_IN, OWL_TREE, PATHS, ROUTE, SCALE, SPAWN, ZONES } from './layout';
 import { MAZE, createMaze } from './maze';
-import { bridges, buildScenery, loadFlora, type Flora } from './scenery';
+import { bridges, buildScenery, leafyTrees, loadFlora, type Flora } from './scenery';
 import { FROM_HUB, arriveFrom, createHubWay } from './hub-way';
 import { buildDecor, loadDecor, type Decor } from './decor';
-import { FIND_CLEAR, buildUndergrowth, loadUndergrowth, placePlants } from './undergrowth';
+import { FIND_CLEAR, FLOWERS, buildUndergrowth, loadUndergrowth, placePlants } from './undergrowth';
+import { KERB_FLOWERS, kerbGeometries, placeKerb } from './kerb';
+import { buildCritters } from './critters';
 import { buildFireflies } from './fireflies';
 import { createForestMagic } from './magic';
 import { CAVE_FLAG, FOREST_SECRETS, HOLLOW_FLAG, SONG_FLAG, createForestSecrets } from './secrets';
@@ -223,9 +225,14 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   buildDecor(scene, L.decor, bridges());
   // no plant inside a boulder of the mysterious stars, nor on Pip's notes; the boulders' walls after the plants are
   // placed, so every plant stays where it grew
-  const undergrowth = buildUndergrowth(scene, L.plants, placePlants(undefined, [...FRIEND_CLEAR(), { x: ROOTS.x, z: ROOTS.z, r: ROOTS_R + 1.5 }, ...NOTE_CLEAR(), ...MYSTERY_ROCKS.map((p) => ({ ...p, r: ROCK_WALL + 0.4 }))]));
+  // the kerb of the paths (./kerb.ts): pebbles, mushrooms, leaves, clover and flowers baked into the same cells, after the plants
+  const clearOf = [...FRIEND_CLEAR(), { x: ROOTS.x, z: ROOTS.z, r: ROOTS_R + 1.5 }, ...NOTE_CLEAR(), ...MYSTERY_ROCKS.map((p) => ({ ...p, r: ROCK_WALL + 0.4 }))];
+  const undergrowth = buildUndergrowth(scene, [...L.plants, ...kerbGeometries()], [...placePlants(undefined, clearOf), ...placeKerb(L.plants.length, clearOf)],
+    new Set([FLOWERS, L.plants.length + KERB_FLOWERS]));
   for (const p of MYSTERY_ROCKS) colliders.push({ x: p.x, z: p.z, r: ROCK_WALL });
   const fireflies = buildFireflies(scene);
+  // the robins on the crowns round the glades and the squirrels between the trees' feet (./critters.ts): no task's
+  const critters = buildCritters(g, leafyTrees());
   // the magic of the forest (WORLD-09): from the leaves in the save; after what it lights, before the frame moves the fireflies
   const magic = createForestMagic(g, scope, { sky, fireflies, characters: FRIENDS });
   // the camera reaches a little past the end of the haze, as in the valley of the fairy (src/worlds/fairy/sky.ts
@@ -440,7 +447,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
         ...notes.spots,
       ],
       // a firefly of the hollow while they wait for her, else the tasks played in the world
-      tap: (screenDist) => secrets.tap(screenDist) || player.tap(screenDist),
+      tap: (screenDist) => secrets.tap(screenDist) || player.tap(screenDist) || critters.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt, time, canMove) => {
         pip.update(dt, time, canMove);
@@ -465,6 +472,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
         heap.visible = !heapGone || owletPlay.on();
         fork.update(dt, time, canMove);
         fireflies.update(time);
+        critters.update(dt);
         nuts.update(dt, time, canMove);
         secrets.update(dt, time, canMove);
         maze.update(dt, time, canMove);

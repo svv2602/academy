@@ -19,6 +19,7 @@ import { placeTrees, villageHouses } from './scenery';
 import { trampolineOf } from './secrets';
 import { lineDist, pathDist, streamDist } from './terrain';
 import { placePlants } from './undergrowth';
+import { placeKerb } from './kerb';
 
 type At = { x: number; z: number };
 const near = (r: number, what: string) => (p: At): Clear => ({ x: p.x, z: p.z, r, what });
@@ -95,11 +96,14 @@ describe('Pip\'s notes in the forest', () => {
     expect(Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) * 180 / Math.PI).toBeGreaterThan(90);
   });
 
-  it('no plant of the undergrowth grows on a note or a bookmark, and none of the squirrel\'s tracks run over one', () => {
+  it('no plant of the undergrowth nor a thing of the kerb lies on a note or a bookmark, and none of the squirrel\'s tracks run over one', () => {
     // the world takes them out (./index.ts), as it does round the characters
     const index = (import.meta.glob('./index.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)['./index.ts'];
-    expect(index).toMatch(/placePlants\(undefined, \[\.\.\.FRIEND_CLEAR\(\), [^;]*\.\.\.NOTE_CLEAR\(\)[,\]]/);
-    const plants = placePlants(undefined, [...FRIEND_CLEAR(), ...NOTE_CLEAR()]);
+    // the places taken out (`clearOf`) are the same for the plants and the kerb of the paths (./kerb.ts)
+    expect(index).toMatch(/const clearOf = \[\.\.\.FRIEND_CLEAR\(\), [^;]*\.\.\.NOTE_CLEAR\(\)[,\]]/);
+    expect(index).toMatch(/placePlants\(undefined, clearOf\)/);
+    expect(index).toMatch(/placeKerb\(L\.plants\.length, clearOf\)/);
+    const plants = [...placePlants(undefined, [...FRIEND_CLEAR(), ...NOTE_CLEAR()]), ...placeKerb(9, [...FRIEND_CLEAR(), ...NOTE_CLEAR()])];
     const bad = NOTE_CLEAR().flatMap((c) => plants.filter((p) => d(p, c) < NOTE_SPOT_R - 0.3).map((p) => `${c.x.toFixed(1)}, ${c.z.toFixed(1)}: a plant at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`));
     expect(bad).toEqual([]);
     for (const p of NOTE_PLACES) expect(lineDist(PATHS[PATHS.length - 1], p.x, p.z)).toBeGreaterThan(5);

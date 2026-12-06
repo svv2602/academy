@@ -74,8 +74,11 @@ function bloom(sh: THREE.WebGLProgramParametersWithUniforms) {
     'transformed = mix(aBloom.xyz, transformed, mix(1.0, uBloom, aBloom.w));\n#include <morphtarget_vertex>');
 }
 
-/** The undergrowth in the scene: its cells, and `near(x, z)` - every frame, which of them are drawn. */
-export function buildUndergrowth(scene: THREE.Scene, geos: THREE.BufferGeometry[], plants = placePlants()) {
+/**
+ * The undergrowth in the scene: its cells, and `near(x, z)` - every frame, which of them are drawn. `blooming`: the kinds
+ * (indices of `geos`) the magic opens - the pack's flowers, and the kerb's (./kerb.ts).
+ */
+export function buildUndergrowth(scene: THREE.Scene, geos: THREE.BufferGeometry[], plants = placePlants(), blooming: ReadonlySet<number> = new Set([FLOWERS])) {
   const cells = new Map<string, Plant[]>();
   for (const p of plants) {
     const key = `${Math.floor(p.x / CELL)},${Math.floor(p.z / CELL)}`;
@@ -93,7 +96,7 @@ export function buildUndergrowth(scene: THREE.Scene, geos: THREE.BufferGeometry[
       const foot = v.set(p.x, height(p.x, p.z) - 0.03, p.z), geo = geos[p.k].clone().applyMatrix4(m.compose(foot, q.setFromAxisAngle(up, p.rot), s.setScalar(p.s)));
       // every vertex: its plant's foot, and whether it is of a flower (the magic opens those from their foot)
       const n = geo.getAttribute('position').count, a = new Float32Array(n * 4);
-      for (let i = 0; i < n; i++) a.set([foot.x, foot.y, foot.z, p.k === FLOWERS ? 1 : 0], i * 4);
+      for (let i = 0; i < n; i++) a.set([foot.x, foot.y, foot.z, blooming.has(p.k) ? 1 : 0], i * 4);
       geo.setAttribute('aBloom', new THREE.BufferAttribute(a, 4));
       return geo;
     });
