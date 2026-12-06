@@ -2002,7 +2002,8 @@ try {
 
       // ---- stars never go down (LEARN-14): watched on every frame from here to the end of the world, read on every step ----
       // A star that is won is also stored at once, in the same frame: the save on a timer would lose it if the page died.
-      await g(() => {
+      // (A block that reloads the page before the end of the world watches anew: `watchStars`, its counts from zero.)
+      const watchStars = () => g(() => {
         const w = window.__stars = { last: __game.save.stars, drops: [], unsaved: [], frames: 0, buy: null, bought: [] };
         const look = () => {
           const n = __game.save.stars;
@@ -2020,6 +2021,7 @@ try {
         };
         look();
       });
+      await watchStars();
       let starDrops = 0, starUnsaved = 0;
       const starsKept = async (where) => {
         const w = await g(() => ({ drops: window.__stars.drops, unsaved: window.__stars.unsaved, frames: window.__stars.frames }));
@@ -2028,6 +2030,7 @@ try {
         starDrops = w.drops.length; starUnsaved = w.unsaved.length;
         return w.frames;
       };
+
       const seen = new Set();
       const mistakes = new Set();   // task types in which all three deliberate mistakes were made
       // An open task is known to the planner of spoken lines (VOICE-03): asked in one go, a task may close in between.
@@ -3712,7 +3715,10 @@ try {
        */
       const fullBook = async ({ tap, until }) => {
         const fail = (what) => { throw new Error(`the full book: ${what}`); };
-        const kept = await g(() => {
+        // every funny word problem solved (PLAY-63): the page «Розвʼязані задачки» full - its pages, a story read again
+        const tales = (await import(new URL('../src/s3/riddle-tales.ts', import.meta.url).href).catch(() => null))?.TALES ?? [];
+        if (!tales.length) fail('the stories of src/s3/riddle-tales.ts cannot be read');
+        const kept = await g((ids) => {
           const s = __game.save, f = s.worlds.fairy.flags;
           const was = { worlds: ['hub', 'forest', 'sea', 'sweet', 'sky'].filter((w) => !s.worlds[w]), stories: ['story_intro', 'story_crystal'].filter((k) => f[k] !== true),
             words: [...s.words], pip: JSON.stringify(s.pip) };
@@ -3721,8 +3727,11 @@ try {
           // the first word of each page of the talking book (src/ui/wordbook.ts PAGES): every page open, each drawn whole
           for (const w of ['hello', 'flower', 'owl', 'fish', 'cake', 'cloud']) if (!s.words.includes(w)) s.words.push(w);
           s.pip = { ...s.pip, pieces: [0, 1, 2, 3, 4] };
+          // a story solved twelve times now and then: the badge of two figures on its tile
+          was.solved = s.riddlesSolved === undefined ? null : JSON.stringify(s.riddlesSolved);
+          s.riddlesSolved = Object.fromEntries(ids.map((id, i) => [id, i % 5 === 0 ? 12 : 1]));
           return was;
-        });
+        }, tales.map((x) => x.id));
         const head = () => g(() => {
           for (const d of document.querySelectorAll('#colStats > div')) d.textContent = d.textContent.replace(/\d+/, '9999').replace('?', '✔');
         });
@@ -3747,6 +3756,23 @@ try {
               await page('changes', () => tap('#shelfPages [data-page=changes]'), () => document.getElementById('bookShelf').dataset.page === 'changes');
               await tap('#shelfPages [data-page=shelf]');
             }
+            // «Розвʼязані задачки» (PLAY-63): every page of its tiles; on the last, the story whose text is the longest in
+            // this language read again - the line under the tiles at its fullest
+            await page('riddles', () => tap('#shelfPages [data-page=riddles]'), () => document.getElementById('bookShelf').dataset.page === 'riddles');
+            for (const pg of (await g(() => [...document.querySelectorAll('#riddlePages button')].map((b) => b.dataset.page))).slice(1)) {
+              await page(`riddles-${Number(pg) + 1}`, () => tap(`#riddlePages [data-page="${pg}"]`), (x) => document.querySelector(`#riddlePages [data-page="${x}"]`).classList.contains('sel'), pg);
+            }
+            {
+              const longest = await g(() => [...document.querySelectorAll('#riddles .tile.rid')].sort((a, b) => b.getAttribute('aria-label').length - a.getAttribute('aria-label').length)[0]?.dataset.riddle ?? null);
+              if (!longest) fail('the page of the stories solved shows no story');
+              const pg = await g((id) => document.querySelector(`#riddles [data-riddle="${id}"]`).dataset.page, longest);
+              await tap(`#riddlePages [data-page="${pg}"]`).catch(() => {});
+              await page('riddles-read', () => tap(`#riddles [data-riddle="${longest}"]`), (id) => document.getElementById('riddleText').dataset.riddle === id, longest);
+              const text = await g(() => document.getElementById('riddleText').textContent);
+              if (!/\d/.test(text) || text.length < 20) fail(`the story read again shows "${text}" in place of the tiles`);
+              await tap('#riddleText');                                  // back to the tiles
+            }
+            await tap('#shelfPages [data-page=shelf]');
             for (const tb of ['secrets', 'picture', 'pets', 'ach']) {
               const pane = { secrets: 'bookSecrets', picture: 'bookPicture', pets: 'bookPets', ach: 'bookAch' }[tb];
               await page(tb, () => tap(`#bookTabs [data-tab=${tb}]`), (id) => !document.getElementById(id).classList.contains('hidden'), pane);
@@ -3778,6 +3804,7 @@ try {
             for (const id of w.worlds) delete s.worlds[id];
             for (const k of w.stories) delete f[k];
             s.words = w.words; s.pip = JSON.parse(w.pip);
+            if (w.solved === null) delete s.riddlesSolved; else s.riddlesSolved = JSON.parse(w.solved);
           }, kept);
           await tapOn('#bookTabs [data-tab=shelf]').catch(() => {});
         }
@@ -5817,7 +5844,22 @@ try {
           // the clock turned back: no second problem
           await g(() => __game.riddleDay.day('2026-12-05'));
           if (await gameUntil(cardUp, null, 3)) fail('with the clock turned back a second problem was offered');
-          said = 'riddle of the day: offered (riddle_offer), put off with ✕, the next day solved (+3 ⭐, «Задачі» +1, kept on the device), none again, none with the clock back';
+          // in the book after a reload (PLAY-63): the story solved lies on the page «Розвʼязані задачки», read again with a tap
+          const solvedId = s.mark.id;
+          await starsKept('before the reload of the problem of the day');
+          await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+          await g(() => { __game.ach.hold(); __game.riddleDay.hold(); });
+          await watchStars(); starDrops = 0; starUnsaved = 0;
+          await page.click('#play'); await calm();
+          await gameFor(() => !__game.busy && !__game.inTask && !__game.speaking && __game.ach.scene === null && document.querySelector('#fanfare').classList.contains('hidden'), null, 60)
+            .catch(() => fail('the game did not come to rest after the reload'));
+          await tapOn('#btnBook').catch((e) => fail(`the book cannot be opened after the reload: ${why(e)}`));
+          await tapOn('#shelfPages [data-page=riddles]').catch((e) => fail(`no page «Розвʼязані задачки» in the book after the reload: ${why(e)}`));
+          await tapOn(`#riddles [data-riddle="${solvedId}"]`).catch((e) => fail(`the story "${solvedId}" is not on the page after the reload: ${why(e)}`));
+          const read = await g(() => document.getElementById('riddleText').textContent);
+          if (!/\d/.test(read) || read.length < 20) fail(`the story "${solvedId}" read again shows "${read}"`);
+          await closeBook();
+          said = `riddle of the day: offered (riddle_offer), put off with ✕, the next day solved (+3 ⭐, «Задачі» +1, kept on the device), none again, none with the clock back; after a reload "${solvedId}" lies in the book and reads again`;
         } finally {
           await g((w) => { __game.riddleDay.hold(); __game.riddleDay.day(null); __game.riddleDay.wait(null); if (w.mark) __game.save.riddleDay = w.mark; else delete __game.save.riddleDay; }, was);
         }

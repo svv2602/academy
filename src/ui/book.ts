@@ -28,11 +28,14 @@ import { showPicture } from './picture';
 import { showDrawing } from './drawing-view';
 import { heroCloseup } from './shop';
 import { say } from '../core/audio';
-import { t, tf, voiceText, type Key, type SpokenKey } from './strings';
+import { lang, t, tf, voiceText, type Key, type SpokenKey } from './strings';
 import { pipOpen, renderMap, renderNotes, renderWords, wordbookState, wordbookView, wordsLeft, wordsOpened } from './wordbook';
 import { changedCount, changesOf, type Change } from '../game/changes';
 import { chooseSatchel, hasSatchel, satchelFindOf, satchelKinds, satchelWorn, wearSatchelNow } from '../game/satchel';
 import { dayKey } from '../game/playtime';
+import { createRng } from '../core/rng';
+import { riddleExample } from '../game/tasks/riddle';
+import { isFixedTale, TALES, type Tale } from '../s3/riddle-tales';
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 
@@ -189,8 +192,10 @@ function renderShelf(save: Save, world: WorldEntry | null) {
  * The pages of the shelf's tab (PLAY-54): the shelf, and «Що змінилось у світах» - what she changed in the worlds and
  * they keep (src/game/changes.ts), two buttons by the page as the collections' (a page and not an eighth tab: seven fill
  * the row of a small phone). The second is there once a world of its list is open; the book opens on the shelf.
+ * The third, «Розвʼязані задачки» (PLAY-63), once she has solved a funny word problem: the stories solved, each read again
+ * with a tap - no task, no reward, nothing recorded.
  */
-let shelfPage: 'shelf' | 'changes' = 'shelf';
+let shelfPage: 'shelf' | 'changes' | 'riddles' = 'shelf';
 let pickedChange: string | null = null;
 /** The things new today the page has been opened with since the page was loaded: its button glows until then. */
 let freshSeen = '';
@@ -205,21 +210,73 @@ const changeId = (c: Change) => `${c.world}/${c.key}`;
 const caption = (c: Change) => tf(c.caption, { n: c.n });
 
 function renderShelfPages(save: Save) {
-  const tiles = changesOf(save, dayKey(new Date()), shelfOrder()), box = $('shelfPages');
+  const tiles = changesOf(save, dayKey(new Date()), shelfOrder()), box = $('shelfPages'), solved = solvedTales(save);
   box.innerHTML = '';
-  if (!tiles.length) shelfPage = 'shelf';
+  if (!tiles.length && shelfPage === 'changes') shelfPage = 'shelf';
+  if (!solved.length && shelfPage === 'riddles') shelfPage = 'shelf';
   const fresh = tiles.filter((c) => c.fresh).map(changeId).join(' ');
   if (shelfPage === 'changes') freshSeen = fresh;
-  if (tiles.length) {
-    for (const [id, icon, label] of [['shelf', '🏆', t('shelf_title')], ['changes', '🌱', t('chg_title')]] as const) {
+  const pages = ([['shelf', '🏆', t('shelf_title')], ['changes', '🌱', t('chg_title')], ['riddles', '📜', t('book_riddles_t')]] as const)
+    .filter(([id]) => id === 'shelf' || (id === 'changes' ? tiles.length > 0 : solved.length > 0));
+  if (pages.length > 1) {
+    for (const [id, icon, label] of pages) {
       const b = button((id === shelfPage ? 'sel' : '') + (id === 'changes' && fresh && fresh !== freshSeen ? ' fresh' : ''), icon,
-        () => { shelfPage = id; pickedChange = null; renderProfile(save); });
+        () => { shelfPage = id; pickedChange = null; pickedRiddle = null; renderProfile(save); });
       b.dataset.page = id; b.setAttribute('aria-label', label); b.title = label;
       box.appendChild(b);
     }
   }
   $('bookShelf').dataset.page = shelfPage;
   if (shelfPage === 'changes') renderChanges(tiles);
+  renderRiddles(solved);
+}
+
+/** The stories solved, in the order first solved, with how many times; a story struck out since is not shown. */
+export function solvedTales(save: Save): { tale: Tale; n: number }[] {
+  return Object.entries(save.riddlesSolved ?? {}).flatMap(([id, n]) => { const tale = TALES.find((x) => x.id === id); return tale ? [{ tale, n }] : []; });
+}
+/** The stories solved by pages of this many: two rows of six (PLAY-63). */
+export const RIDDLE_PAGE = 12;
+let riddlePage = 0;
+let pickedRiddle: string | null = null;
+/** What the walkthrough reads of the page of the stories solved (?debug). */
+export const riddlePages = { page: () => riddlePage, picked: () => pickedRiddle };
+/** The picture of a story: the thing of its first number, a scroll for a story with no numbers to draw. */
+const riddleIcon = (tale: Tale) => (isFixedTale(tale) ? '📜' : Object.values(tale.emoji ?? {})[0] ?? '📜');
+/** A story read again: its text in the language of the game, its numbers those of the book (the same every time). */
+export const riddleText = (tale: Tale) => riddleExample(tale.level, tale, createRng(`book:${tale.id}`)).body[lang === 'ru' ? 'ru' : 'uk'];
+
+/**
+ * «Розвʼязані задачки»: a tile a story solved (×n when solved again), by pages of RIDDLE_PAGE - every tile drawn, those
+ * of other pages hidden, the pages' numbers at the side; a tap reads the story again in place of the tiles (the line
+ * under them counts them). Nothing here gives a star or records a task.
+ */
+function renderRiddles(solved: readonly { tale: Tale; n: number }[]) {
+  const box = $('riddles'), pagesBox = $('riddlePages');
+  box.innerHTML = ''; pagesBox.innerHTML = '';
+  if (shelfPage !== 'riddles') { pickedRiddle = null; delete $('bookShelf').dataset.read; return; }
+  const pages = Math.ceil(solved.length / RIDDLE_PAGE);
+  if (riddlePage >= pages) riddlePage = 0;
+  if (pages > 1) {
+    for (let i = 0; i < pages; i++) {
+      const b = button(i === riddlePage ? 'sel' : '', String(i + 1), () => { riddlePage = i; pickedRiddle = null; renderRiddles(solved); });
+      b.dataset.page = String(i); b.setAttribute('aria-label', `${t('book_riddles_t')} ${i + 1}`); b.title = b.getAttribute('aria-label')!;
+      pagesBox.appendChild(b);
+    }
+  }
+  solved.forEach(({ tale, n }, i) => {
+    const b = button('tile rid got' + (pickedRiddle === tale.id ? ' sel' : '') + (Math.floor(i / RIDDLE_PAGE) === riddlePage ? '' : ' hidden'),
+      `<span class="ic">${riddleIcon(tale)}</span>${n > 1 ? `<b class="xn">×${n}</b>` : ''}`, () => { pickedRiddle = tale.id; renderRiddles(solved); });
+    b.dataset.riddle = tale.id; b.dataset.page = String(Math.floor(i / RIDDLE_PAGE)); b.setAttribute('aria-label', riddleText(tale));
+    box.appendChild(b);
+  });
+  // the story picked read again in place of the tiles; a tap on its text - back to them
+  const picked = solved.find((x) => x.tale.id === pickedRiddle), read = $('riddleText');
+  read.textContent = picked ? riddleText(picked.tale) : '';
+  read.dataset.riddle = picked?.tale.id ?? '';
+  read.onclick = () => { pickedRiddle = null; renderRiddles(solved); };
+  if (picked) $('bookShelf').dataset.read = '1'; else delete $('bookShelf').dataset.read;
+  $('shelfSay').textContent = `${t('book_riddles_t')}: ${tf('book_count', { n: solved.length, of: TALES.length })}`;
 }
 
 /**
@@ -524,7 +581,7 @@ export function bookView(open: boolean, save: Save) {
   if (!document.getElementById('bookTabs')) return;
   wordbookView(open);
   if (!open) { sayLine(null); return; }
-  tab = 'shelf'; pickedPlace = -1; pickedAch = null; shelfPage = 'shelf'; pickedChange = null;
+  tab = 'shelf'; pickedPlace = -1; pickedAch = null; shelfPage = 'shelf'; pickedChange = null; riddlePage = 0; pickedRiddle = null;
   bookState.opened++;
   renderProfile(save);
   // The first opening is the save's (`shelfSeen`): "start again" clears it with everything else.

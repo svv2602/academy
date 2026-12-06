@@ -12,7 +12,7 @@ import { generate } from '../game/tasks/index';
 import { riddleExample } from '../game/tasks/riddle';
 import { cheatTask, showTask, type TaskHooks } from '../game/taskviews/panel';
 import { TALES } from './riddle-tales';
-import { noteRiddle, riddleEnded, riddleRows, riddleTitle } from './riddle-log';
+import { noteRiddle, noteSolved, riddleEnded, riddleRows, riddleTitle } from './riddle-log';
 
 const MARKUP = '<div id="task" class="hidden"><button id="taskClose"></button>'
   + '<div id="taskStage" class="t-stage"></div><div id="taskOpts" class="t-opts"></div></div>';
@@ -38,6 +38,16 @@ describe('a story played is noted for the report', () => {
     for (let i = 0; i < RIDDLE_LOG_KEPT + 3; i++) noteRiddle(s, TALES[i % TALES.length].id, { solved: true, wrong: i % 2 }, i, '2026-12-06');
     expect(s.riddleLog).toHaveLength(RIDDLE_LOG_KEPT);
     expect(s.riddleLog![0].ms).toBe(3);
+  });
+
+  it('a story solved lies in the book, counted, in the order first solved; one closed does not (PLAY-63)', () => {
+    const s: Parameters<typeof riddleEnded>[0] = {};
+    riddleEnded(s, riddleExample(1, tale('king_hats'), createRng('a')), { solved: true, wrong: 0 }, 1000);
+    riddleEnded(s, riddleExample(3, tale('owlets_eyes'), createRng('b')), { solved: false, wrong: 1 });
+    riddleEnded(s, riddleExample(3, tale('owlets_eyes'), createRng('c')), { solved: true, wrong: 2 }, 9000);
+    noteSolved(s, 'king_hats');
+    expect(s.riddlesSolved).toEqual({ king_hats: 2, owlets_eyes: 1 });
+    expect(Object.keys(s.riddlesSolved!)).toEqual(['king_hats', 'owlets_eyes']);
   });
 
   it('a task of another kind is not noted', () => {

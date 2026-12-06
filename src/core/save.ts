@@ -245,6 +245,13 @@ export interface Save {
    */
   riddleDay?: RiddleDayMark;
   /**
+   * The stories of the funny word problems she has solved (PLAY-63, the page «Розв'язані задачки» of the book): story -
+   * how many times, in the order first solved. Read again in the book with no reward. Absent until the first. An
+   * optional field, no new version; an entry that is not a story with a whole count above 0 is dropped, an id of a
+   * story struck out later is kept (the book does not show it).
+   */
+  riddlesSolved?: Record<string, number>;
+  /**
    * The stages of the kinds of the pack of the logic tasks (LEARN-33, src/game/skills.ts `stageOf`): per kind, the
    * steps she has climbed - two steps a stage. Kept by the kind, not by the skill: the sticks are given by two skills
    * and have one ladder. Absent or without a kind: its first stage. An optional field, no new version; a kind this
@@ -742,6 +749,11 @@ function fromStored(s: Stored, d: Save): Save | null {
   // The log of the funny word problems: an entry with its story and day, the counts whole; the rest of a damaged one
   // dropped, the fields of a later version kept as they are.
   if (s.riddleLog !== undefined) out.riddleLog = riddleLogOf(s.riddleLog);
+  // The stories solved: an id of a story, a whole count above 0; anything else is dropped.
+  if (s.riddlesSolved !== undefined) {
+    out.riddlesSolved = Object.fromEntries(Object.entries(isObject(s.riddlesSolved) ? s.riddlesSolved : {})
+      .filter(([id, n]) => /^[a-z][a-z0-9_]*$/.test(id) && Number.isInteger(n) && (n as number) > 0)) as Record<string, number>;
+  }
   // The problem of the day: a sound day and story, its end one of the two; anything else is dropped.
   if (s.riddleDay !== undefined) {
     const m = isObject(s.riddleDay) ? s.riddleDay : {};

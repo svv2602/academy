@@ -305,6 +305,20 @@ describe('loadSave', () => {
     expect(loadSave().riddleLog).toEqual([]);
   });
 
+  it('the stories solved (PLAY-63) are an optional field: absent in an old save, kept with their order through a load and a store, a damaged entry dropped', () => {
+    const before = defaultSave();
+    storage.setItem(KEY, JSON.stringify(before));
+    expect(loadSave()).not.toHaveProperty('riddlesSolved');
+    storage.setItem(KEY, JSON.stringify({ ...before, riddlesSolved: { owlets_eyes: 2, king_hats: 1, 'Bad Id': 3, cat_sleep: 0, rusalka_combs: 1.5, gone_story: 4 } }));
+    const loaded = loadSave();
+    expect(loaded.riddlesSolved).toEqual({ owlets_eyes: 2, king_hats: 1, gone_story: 4 });
+    expect(Object.keys(loaded.riddlesSolved!)).toEqual(['owlets_eyes', 'king_hats', 'gone_story']);
+    storeSave(loaded);
+    expect(Object.keys(loadSave().riddlesSolved!)).toEqual(['owlets_eyes', 'king_hats', 'gone_story']);
+    storage.setItem(KEY, JSON.stringify({ ...before, riddlesSolved: ['king_hats'] }));
+    expect(loadSave().riddlesSolved).toEqual({});
+  });
+
   it('the problem of the day (PLAY-63) is an optional field: absent in an old save, kept through a load and a store, a damaged one dropped', () => {
     const before = defaultSave();
     storage.setItem(KEY, JSON.stringify(before));

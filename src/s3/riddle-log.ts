@@ -24,9 +24,17 @@ export function noteRiddle(s: Pick<Save, 'riddleLog'>, id: string, res: { solved
   if (log.length > RIDDLE_LOG_KEPT) log.splice(0, log.length - RIDDLE_LOG_KEPT);
 }
 
-/** The end of a panel task: a funny word problem is noted, any other task left as it is. */
-export function riddleEnded(s: Pick<Save, 'riddleLog'>, spec: TaskSpec, res: { solved: boolean; wrong: number }, ms?: number) {
-  if (spec.type === 'riddle') noteRiddle(s, spec.body.id, res, ms);
+/** A story solved once more (PLAY-63): it lies on the page «Розв'язані задачки» of the book, counted. */
+export function noteSolved(s: Pick<Save, 'riddlesSolved'>, id: string) {
+  const all = (s.riddlesSolved ??= {});
+  all[id] = (all[id] ?? 0) + 1;
+}
+
+/** The end of a panel task: a funny word problem is noted (and, solved, laid in the book), any other task left as it is. */
+export function riddleEnded(s: Pick<Save, 'riddleLog' | 'riddlesSolved'>, spec: TaskSpec, res: { solved: boolean; wrong: number }, ms?: number) {
+  if (spec.type !== 'riddle') return;
+  noteRiddle(s, spec.body.id, res, ms);
+  if (res.solved) noteSolved(s, spec.body.id);
 }
 
 /** The words a title of a story is made of: its first words, up to the first number to draw. */
