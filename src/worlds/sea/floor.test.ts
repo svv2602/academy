@@ -30,5 +30,13 @@ describe('the open floor of the sea', () => {
     expect(pts.geometry.drawRange.count).toBe(PLANKTON);
     f.update(new THREE.Vector3(3, 1, 4), { domElement: { height: 600 } }, new THREE.PerspectiveCamera(55, 2, 0.1, 500));
     expect((pts.material as THREE.ShaderMaterial).uniforms.uCenter.value.toArray()).toEqual([3, 1, 4]);
+    // a task open in the world: nothing of the grass or the small things stands on its place; closed - back where they were
+    const g = f.grass[0], m = new THREE.Matrix4(), p = new THREE.Vector3();
+    g.getMatrixAt(0, m); p.setFromMatrixPosition(m);
+    const task = { center: p.clone(), facing: 0, extent: { side: 2, depth: 2 } } as never;
+    f.keepOff(task);
+    g.getMatrixAt(0, m); expect(new THREE.Vector3().setFromMatrixPosition(m).y).toBeLessThan(p.y - 50);
+    f.keepOff(null);
+    g.getMatrixAt(0, m); expect(new THREE.Vector3().setFromMatrixPosition(m).toArray()).toEqual(p.toArray());
   });
 });

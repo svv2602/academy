@@ -13,6 +13,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { propMaterial } from '../../core/materials';
 import { mulberry32 } from '../../core/util';
 import { grassTufts, motes, type MotesLook, type TuftLook } from '../../game/meadow/meadow';
+import { inTask } from '../../game/worldtasks/blockers';
+import type { WorldTaskShow } from '../../game/worldtasks/core';
 import { GROTTO, HALF, ZONES } from './layout';
 import { colliders, height, pathDist } from './terrain';
 
@@ -76,13 +78,30 @@ export function buildFloorLife(scene: THREE.Scene) {
   const puts = placeFloorBits();
   const bits = new THREE.InstancedMesh(floorBitsGeometry(), propMaterial(0, { roughness: 0.8 }), Math.max(1, puts.length));
   bits.name = 'floor-bits'; bits.count = puts.length; bits.receiveShadow = true;
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3();
-  puts.forEach((t, i) => bits.setMatrixAt(i, m4.compose(p.set(t.x, height(t.x, t.z) - 0.01, t.z), q.setFromAxisAngle(up, t.rot), s.setScalar(t.s))));
+  const put = new THREE.Matrix4(), qq = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3();
+  puts.forEach((t, i) => bits.setMatrixAt(i, put.compose(p.set(t.x, height(t.x, t.z) - 0.01, t.z), qq.setFromAxisAngle(up, t.rot), s.setScalar(t.s))));
   bits.computeBoundingSphere();
   scene.add(bits);
   const plankton = motes(scene, PLANKTON, 0, PLANKTON_LOOK);
+  // off the place of a task open in the world (tools/world-pass.mjs insideProblems: the sea grass stood on Khvylia's lock):
+  // the copies there go under the floor while it is open, and come back after (a copy of no size would still stand there)
+  const packs = [...grass, bits].map((m) => ({ m, rest: Float32Array.from(m.instanceMatrix.array as Float32Array) }));
+  let was: WorldTaskShow | null = null;
+  const m4 = new THREE.Matrix4(), q = new THREE.Vector3();
+  const keepOff = (task: WorldTaskShow | null) => {
+    if (task === was) return;
+    was = task;
+    for (const { m, rest } of packs) {
+      (m.instanceMatrix.array as Float32Array).set(rest);
+      if (task) for (let i = 0; i < m.count; i++) {
+        m.getMatrixAt(i, m4); q.setFromMatrixPosition(m4);
+        if (inTask(task, q)) { m4.elements[13] -= 100; m.setMatrixAt(i, m4); }
+      }
+      m.instanceMatrix.needsUpdate = true;
+    }
+  };
   return {
-    grass, bits,
+    grass, bits, keepOff,
     update(at: THREE.Vector3, renderer: { domElement: { height: number } }, camera: THREE.PerspectiveCamera) {
       plankton.uCenter.value.copy(at);
       plankton.uScale.value = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));

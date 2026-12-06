@@ -18,7 +18,7 @@ import { playScene } from '../../game/stage';
 import { playStory, setStories } from '../../game/story';
 import type { BuiltWorld, CharacterDef, MusicParams, Npc, WorldDef, WorldItem, WorldLines, WorldSky, WorldTask } from '../../game/world';
 import { waterOf } from '../../game/water';
-import { worldTaskDoor } from '../../game/worldtasks/core';
+import { worldTaskDoor, worldTaskOf } from '../../game/worldtasks/core';
 import { worldTaskPlayer, worldTaskProblems } from '../../game/worldtasks/play';
 import { SEA_FLYOVER } from './flyover-path';
 import { HOLD_TOLD, createSeaHold, holdOf } from './hold';
@@ -492,6 +492,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
       beforeRender: (hp) => {
         sky.sun.position.copy(hp).add(sky.sunOffset); sky.sun.target.position.copy(hp);
         floorLife.update(hp, g.renderer, g.camera);
+        floorLife.keepOff(worldTaskOf(g));
       },
     },
     debug: {
