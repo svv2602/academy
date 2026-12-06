@@ -1,5 +1,5 @@
 import { PLOT_KINDS } from '../../game/build/pieces';
-import { PLANTS, type Plant } from '../../game/build/plants';
+import type { Plant } from '../../game/build/plants';
 import { PLOT } from './layout';
 
 /** The numbers and rules of the plot of «Моя галявина» (./plot.ts), with nothing of three.js or the game: tested alone. */
@@ -17,6 +17,4 @@ export function growBeds(beds: Record<string, BedState>, today: string): boolean
   for (const b of Object.values(beds)) if (b.day !== today) { b.steps = Math.min(2, b.steps + 1); b.day = today; grew = true; }
   return grew;
 }
-/** The plant of a new bed: the next of the four, by how many beds there are (the seeds of the cat's card come later). */
-export const nextPlant = (beds: Record<string, BedState>): Plant => PLANTS[Object.keys(beds).length % PLANTS.length];
 

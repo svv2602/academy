@@ -128,7 +128,7 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
 
   return {
     frame: {
-      spots: [plot.spot, plot.pickSpot, ...visitors.spots, { pos: wicket, r: 2.2, label: 'glade_home', on: () => true, run: () => { void travel(cameFrom); } }],
+      spots: [plot.spot, plot.plantSpot, plot.pickSpot, ...visitors.spots, { pos: wicket, r: 2.2, label: 'glade_home', on: () => true, run: () => { void travel(cameFrom); } }],
       tap: (screenDist) => pets.tap(screenDist) || creatures.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt) => { L.drift(dt); creatures.update(dt); plot.update(); visitors.update(dt); pets.update(dt); },

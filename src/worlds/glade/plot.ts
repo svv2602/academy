@@ -12,9 +12,14 @@ import { dayKey } from '../../game/playtime';
 import type { WorldScope } from '../../game/scope';
 import { cropsOf, firstsOf, pick, ripe } from './harvest';
 import { PLOT } from './layout';
-import { BUILD_REACH, PLOT_KINDS, PLOT_SIZE, growBeds, nextPlant, type BedState } from './plot-rules';
+import { PLANTS } from '../../game/build/plants';
+import { GIFTS, giveSeed, partsOf, seedsOf, takeSeed } from '../../game/gifts';
+import { BUILD_REACH, PLOT_KINDS, PLOT_SIZE, growBeds, type BedState } from './plot-rules';
 
-export { BUILD_REACH, PLOT_KINDS, PLOT_SIZE, growBeds, nextPlant, type BedState } from './plot-rules';
+export { BUILD_REACH, PLOT_KINDS, PLOT_SIZE, growBeds, type BedState } from './plot-rules';
+
+/** Every beautiful piece a world gives (src/game/gifts.ts GIFTS), in the order of the worlds. */
+const GIFT_KINDS: readonly string[] = [...new Set(Object.values(GIFTS).flat())];
 
 /**
  * The plot of «Моя галявина» (WORLD-29; the building PLAY-64 and the beds PLAY-68 are src/game/build/): 8×8 cells of a
@@ -23,7 +28,11 @@ export { BUILD_REACH, PLOT_KINDS, PLOT_SIZE, growBeds, nextPlant, type BedState 
  * world's obstacles do; the roof over a house hides while she is inside it.
  *
  * The beds: a new one is planted at once with the next of the four plants (the seeds come later as the cat's card), and
- * each grows a step on her first visit of a new day (ripe stays ripe); one taken away is dropped. A ripe one is picked by
+ * each grows a step on her first visit of a new day (ripe stays ripe); one taken away is dropped. A bed is put empty and
+ * planted by the action button «Посадити» at it with a seed from her hands (PLAY-65, src/game/gifts.ts): the card «одна
+ * з трьох» gives seeds, the first comes with her first bed (a carrot - the rabbit's, first of the customer's list). The
+ * beautiful pieces she was given are on the bar's pages of gifts (🎁), each with how many are left to put (given less those
+ * standing): none left - it stays there, dim, and puts nothing. A ripe one is picked by
  * the action button «Зібрати» at it (./harvest.ts): the crop to the store, the bed taken off the plot.
  */
 /** m: the button «Зібрати» shows with her this near a ripe bed's middle (the nearest one of them is picked). */
@@ -32,6 +41,8 @@ export interface GladePlot {
   readonly spot: Spot;
   /** «Зібрати» at the nearest ripe bed: after the build spot in the frame's list, so it wins where both reach. */
   readonly pickSpot: Spot;
+  /** «Посадити» at the nearest empty bed while she holds a seed. */
+  readonly plantSpot: Spot;
   /** Its walls as round obstacles (the world's ground resolves them after its own). */
   readonly circles: readonly { x: number; z: number; r: number }[];
   /** Each frame: the roof over the house she stands in hides. */
@@ -39,7 +50,11 @@ export interface GladePlot {
   /** The walkthrough's levers (`__game.build`, ?debug only). */
   readonly levers: ReturnType<typeof leversOf>;
   /** The harvest's levers (`__game.harvest`, ?debug only): pick the bed at a cell, the store, the first days. */
-  readonly harvest: { pick(x: number, z: number): { plant: Plant; first: boolean } | null; crops(): Record<string, number>; first(): Record<string, string> };
+  readonly harvest: {
+    pick(x: number, z: number): { plant: Plant; first: boolean } | null; crops(): Record<string, number>; first(): Record<string, string>;
+    /** Plant the empty bed at a cell with a seed she holds; the seeds in her hands; one more seed (?debug: the block's); how many of a piece are left. */
+    plant(x: number, z: number): Plant | null; seeds(): Record<string, number>; seed(plant: Plant): void; free(kind: string): number;
+  };
 }
 
 /**
@@ -76,12 +91,17 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
     if (building) return null;
     const end = await openBuild(g, {
       ws, size: PLOT_SIZE, view, origin, yaw, stage, kinds: () => PLOT_KINDS,
-      onPlaced: () => {
+      // the beautiful pieces she was given, every one ever given (never hidden: none left to put - dim, with its 0),
+      // in the order of the worlds; one is put while some are left, its number on its button
+      gifts: () => GIFT_KINDS.filter((k) => (partsOf(g.save)[k] ?? 0) > 0),
+      canPut: (k) => !GIFT_KINDS.includes(k) || free(k) > 0,
+      count: (k) => (GIFT_KINDS.includes(k) ? free(k) : null),
+      onPlaced: (kind) => {
         grid = building?.grid ?? grid;
-        for (const { x, z, piece } of pieces(grid)) {
-          if (!isBed(piece.kind) || beds()[`${x},${z}`]) continue;
-          beds()[`${x},${z}`] = { plant: nextPlant(beds()), steps: 0, day: dayKey(new Date()) };
-        }
+        // the first seed comes with her first bed (once in the game)
+        if (isBed(kind) && !ws.flags) ws.flags = {};
+        const flags = ws.flags as Record<string, boolean>;
+        if (isBed(kind) && !flags.first_seed) { giveSeed(g.save, PLANTS[0]); flags.first_seed = true; }
         g.persist(); redraw();
       },
       onErased: (x, z, kind) => { if (isBed(kind)) { delete beds()[`${x},${z}`]; g.persist(); } grid = building?.grid ?? grid; redraw(); },
@@ -96,6 +116,43 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
     hooks.onNextDay?.();
     g.persist(); redraw();
   }
+
+  /** How many of a beautiful piece she may still put: given (save.parts) less those standing on the plot. */
+  function free(kind: string) {
+    const standing = pieces(grid).filter((p) => p.piece.kind === kind).length;
+    return (partsOf(g.save)[kind] ?? 0) - standing;
+  }
+  /** The first plant she holds a seed of (the order of PLANTS), or null. */
+  const seedHeld = () => PLANTS.find((p) => (seedsOf(g.save)[p] ?? 0) > 0) ?? null;
+  /** Plants the empty bed at (x, z) with a seed from her hands; null - no empty bed there or no seed. */
+  function plantBed(x: number, z: number) {
+    const top = topAt(grid, x, z), key = `${x},${z}`, plant = seedHeld();
+    if (!top || !isBed(top.kind) || beds()[key] || !plant || !takeSeed(g.save, plant)) return null;
+    beds()[key] = { plant, steps: 0, day: dayKey(new Date()) };
+    g.persist(); redraw();
+    g.sparks.burst(cellMid(x, z).setY(0.3), '#c9ee7c', 12, 1.4);
+    sfx('pop');
+    return plant;
+  }
+  const plantAt = new THREE.Vector3();
+  let plantCell: { x: number; z: number } | null = null;
+  const plantSpot: Spot = {
+    pos: plantAt, r: PICK_REACH, label: 'glade_plant',
+    // the nearest empty bed to her while she holds a seed: the spot moves to it here
+    on: () => {
+      plantCell = null;
+      if (building || !seedHeld()) return false;
+      const p = g.hero.root.position;
+      let best = PICK_REACH;
+      for (const { x, z, piece } of pieces(grid)) {
+        if (!isBed(piece.kind) || beds()[`${x},${z}`]) continue;
+        const m = cellMid(x, z), d = Math.hypot(m.x - p.x, m.z - p.z);
+        if (d < best) { best = d; plantCell = { x, z }; plantAt.copy(m); }
+      }
+      return !!plantCell;
+    },
+    run: () => { if (plantCell) plantBed(plantCell.x, plantCell.z); },
+  };
 
   /** The middle of a cell in the world. */
   const cellMid = (x: number, z: number) => new THREE.Vector3(origin.x + x - PLOT_SIZE.w / 2 + 0.5, origin.y, origin.z + z - PLOT_SIZE.d / 2 + 0.5);
@@ -135,6 +192,7 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
   const plot = {
     spot: { pos: middle, r: BUILD_REACH, label: 'glade_build', on: () => !building, run: () => { void open(); } } satisfies Spot,
     pickSpot,
+    plantSpot,
     circles,
     update() {
       if (building) return;
@@ -146,6 +204,10 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
       pick: (x: number, z: number) => pickBed(x, z),
       crops: () => ({ ...cropsOf(ws) }) as Record<string, number>,
       first: () => ({ ...firstsOf(ws) }) as Record<string, string>,
+      plant: (x: number, z: number) => plantBed(x, z),
+      seeds: () => ({ ...seedsOf(g.save) }) as Record<string, number>,
+      seed: (plant: Plant) => { giveSeed(g.save, plant); g.persist(); },
+      free: (kind: string) => free(kind),
     },
   };
   return plot;
