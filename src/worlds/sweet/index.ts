@@ -34,7 +34,7 @@ import CLIPS from './clips.json';
 import { buildGround, colliders, ground } from './terrain';
 import { createSweetCreatures } from './creatures';
 import { createSweetCritters } from './critters';
-import { buildSweetLife } from './life';
+import { buildSweetAir, buildSweetGrass, buildSweetLife } from './life';
 import { createSweetMagic } from './magic';
 import { CAVE_FLAG, CHEST_FLAG, ROOM_FLAG, SECRET_HOW, SWEET_SECRETS, createSweetSecrets } from './secrets';
 import { createSweetPotion, cakeFoot } from './potion';
@@ -256,8 +256,10 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
   // the life of the land (WORLD-30): candy flowers and sprinkles on the ground, marshmallow bunnies, chocolate fish and
   // gummy snails; after everything with a collider, before the magic, which pales the flowers and livens them all
   const life = buildSweetLife(scene);
+  buildSweetGrass(scene);
+  const air = buildSweetAir(scene);
   const critters = createSweetCritters(g);
-  const alive = { life: (k: number, butterflies: number) => { creatures.life(k, butterflies); critters.life(k); life.grow(k); } };
+  const alive = { life: (k: number, butterflies: number) => { creatures.life(k, butterflies); critters.life(k); life.grow(k); air.grow(k); } };
   // the magic of the Sweet Land (WORLD-09): from the rubies in the save; after the scenery, the characters and the creatures it touches
   const magic = createSweetMagic(g, scope, { sky, scenery, characters: FRIENDS, dancers: npcs.map((n) => n.actor.model), creatures: alive });
   const npc = (id: string) => npcs.find((n) => n.def.id === id)!;
@@ -476,7 +478,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
       }),
       animate: (_dt, time) => { flies.update(time); hubWay.update(time); player.update(time); },
       focusDist: () => 6.5,
-      beforeRender: (hp) => { sky.sun.position.copy(hp).add(sky.sunOffset); sky.sun.target.position.copy(hp); },
+      beforeRender: (hp) => { sky.sun.position.copy(hp).add(sky.sunOffset); sky.sun.target.position.copy(hp); air.follow(hp, g.renderer, g.camera); },
     },
     debug: {
       npcs,

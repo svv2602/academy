@@ -186,7 +186,12 @@ function sweetened(base: THREE.MeshStandardMaterial, name: string, o: Sweeten = 
           totalEmissiveRadiance += vColor.rgb * uSweetGlow * ${GLOW.toFixed(2)} * (1.0 - smoothstep(0.12, 0.3, distance(vColor.rgb, uSweetKey)));
         #endif`);
   };
-  m.customProgramCacheKey = () => `sweet-magic:${o.sway ? 's' : ''}${o.glow ? 'g' : ''}${o.flow ? 'f' : ''}${o.tint ? 't' : ''}${o.soft ? 'o' : ''}`;
+  // a material with a shader of its own (the meadow's swaying grass, src/core/materials.ts propMaterial): its change
+  // first, then the land's - a clone does not keep it
+  const own = Object.prototype.hasOwnProperty.call(base, 'onBeforeCompile') ? base.onBeforeCompile : null;
+  const ownKey = own ? `${base.customProgramCacheKey()}|` : '';
+  if (own) { const sweeten = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { own.call(base, sh, r); sweeten.call(m, sh, r); }; }
+  m.customProgramCacheKey = () => `${ownKey}sweet-magic:${o.sway ? 's' : ''}${o.glow ? 'g' : ''}${o.flow ? 'f' : ''}${o.tint ? 't' : ''}${o.soft ? 'o' : ''}`;
   return m;
 }
 

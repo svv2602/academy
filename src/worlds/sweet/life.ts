@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mulberry32, vnoise } from '../../core/util';
+import { grassTufts, motes, type MotesLook, type TuftLook } from '../../game/meadow/meadow';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { TASK_CLEAR, TASK_SPOTS, shape, type Bit } from './creatures';
 import { BIG_CAKES, PIP_PLACE } from './en-places';
@@ -34,7 +35,7 @@ export const PLACE_CLEAR = 3;
 /** How much larger than its shape a flower and a cluster of sprinkles are drawn (to read on a phone from the usual camera). */
 export const FLOWER_SIZE = 1.6, SPRINKLE_SIZE = 1.5;
 /** The names of the meshes: ./magic.ts pales them with the land. */
-export const LIFE_MESHES = ['sweet-flowers', 'sweet-sprinkles'] as const;
+export const LIFE_MESHES = ['sweet-flowers', 'sweet-sprinkles', 'sweet-grass'] as const;
 
 /**
  * The tiles of Imbir's dance (./dance.ts TILES, by his house: not imported - the dance brings the game's sound and marks
@@ -176,4 +177,57 @@ export function buildSweetLife(scene: THREE.Scene, blocked: readonly Collider[] 
   const grow = (k: number) => { flowers.count = base + Math.round((blooms.length - base) * THREE.MathUtils.clamp(k, 0, 1)); };
   grow(0);
   return { flowers, sprinkles, grow };
+}
+
+/**
+ * The sugar grass (S4): mint tufts swaying in the wind, on the free ground (groundFree, as the flowers), thicker along the
+ * edges of the ways; one InstancedMesh for the whole land (the meadow's grassTufts, range 'one'). Pale with the land.
+ */
+export const GRASS = 5000;
+export const GRASS_LOOK: TuftLook = { base: '#57c49a', tip: '#d4fbe9', height: [0.18, 0.16], width: 0.04, hue: [0.42, 0.06], sat: 0.35, light: [0.8, 0.14], sway: 3.6 };
+/** m off a way's middle line where the grass grows thickest (its edge), and the thickness there and elsewhere. */
+export const GRASS_EDGE = 3, GRASS_THICK = { edge: 1, field: 0.6 };
+
+export function buildSweetGrass(scene: THREE.Scene, blocked: readonly Collider[] = colliders): THREE.InstancedMesh | null {
+  const [mesh] = grassTufts(scene, GRASS, {
+    ground: height, radius: HALF - 4, seed: 73, look: GRASS_LOOK, range: 'one',
+    skip: (x, z) => !groundFree(x, z, blocked),
+    density: (x, z) => (pathDist(x, z) < GRASS_EDGE ? GRASS_THICK.edge : GRASS_THICK.field),
+  });
+  if (!mesh) return null;
+  mesh.name = LIFE_MESHES[2];
+  mesh.castShadow = false;
+  return mesh;
+}
+
+/**
+ * The sugar motes (S3): pink and golden specks of light round the heroine, as the first world's motes (the meadow's
+ * `motes`: one Points, wrapped round her in its shader); MOTES.base with no magic, up to MOTES.full with all of it.
+ * Not in Imbir's room.
+ */
+export const MOTES = { base: 300, full: 600 };
+export const MOTES_LOOK: MotesLook = { color: [1, 0.72, 0.86], second: { color: [1, 0.86, 0.45], share: 0.4 }, size: [0.09, 0.09], height: [0.3, 4], seed: 71 };
+
+export interface SweetAir {
+  readonly points: THREE.Points;
+  /** Each frame before the picture: round the heroine at `at`, sized for the screen. */
+  follow(at: THREE.Vector3, renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera): void;
+  /** 0..1 of the magic back: how many of them are drawn. */
+  grow(alive: number): void;
+}
+
+export function buildSweetAir(scene: THREE.Scene): SweetAir {
+  const before = new Set(scene.children);
+  const m = motes(scene, MOTES.base, MOTES.full / MOTES.base - 1, MOTES_LOOK);
+  const points = scene.children.find((o): o is THREE.Points => o instanceof THREE.Points && !before.has(o))!;
+  points.name = 'sweet-motes';
+  return {
+    points,
+    follow: (at, renderer, camera) => {
+      points.visible = !inRoom(at.x, at.z);
+      m.uCenter.value.copy(at);
+      m.uScale.value = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
+    },
+    grow: (k) => { points.geometry.setDrawRange(0, MOTES.base + Math.round((MOTES.full - MOTES.base) * THREE.MathUtils.clamp(k, 0, 1))); },
+  };
 }

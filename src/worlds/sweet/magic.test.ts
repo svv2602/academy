@@ -14,7 +14,7 @@ import { createWorldScope } from '../../game/scope';
 import { FRIENDS, RUBIES, SKY } from './index';
 import { ZONES } from './layout';
 import { paintMaterial } from './landmarks';
-import { LIFE_MESHES, buildSweetLife } from './life';
+import { LIFE_MESHES, buildSweetGrass, buildSweetLife } from './life';
 import {
   BACKGROUND, BUTTERFLIES, CREAM, RICH, BUTTERFLIES_RUBY, CAROUSEL_TURN, HEMI_POWER, PALE, SUN_POWER, ZONE_OF, ZONE_R, createSweetMagic, SOFT_PALE, sweetLook, sweetMagicOf, sweetUniforms,
 } from './magic';
@@ -71,6 +71,7 @@ function land(done: readonly string[] = [], final = false) {
   // the caramel butterflies are the creatures' (./creatures.ts): the magic says how many fly
   const creatures = createSweetCreatures(g, scope);
   buildSweetLife(scene);
+  buildSweetGrass(scene);
   const magic = createSweetMagic(g, scope, { sky: { sun, sunOffset: new THREE.Vector3() }, scenery, characters: FRIENDS, dancers, creatures });
   const named = (name: string) => scene.getObjectByName(name) as THREE.Mesh;
   return { scene, ws, sun, hemi, flies, scope, magic, dancers, before, named };
@@ -208,6 +209,11 @@ describe('the magic of the Sweet Land (WORLD-09): read from the rubies the save 
       expect(life.m.defines, name).toHaveProperty('SWEET_SOFT');
       expect(life.sh.fragmentShader, name).toContain(`sweetPale *= sweetPale > 0.0 ? ${SOFT_PALE.toFixed(2)} : 1.0;`);
     }
+    // the grass keeps its own sway (the meadow's propMaterial) under the land's paleness: a clone alone would lose it
+    const grass = patched('sweet-grass');
+    expect(grass.sh.vertexShader).toContain('float gust = sin(uTime');
+    expect(grass.sh.vertexShader).toContain('vSweetAt = (modelMatrix * sweetW).xz;');
+    expect(grass.m.customProgramCacheKey()).toMatch(/^sway[\d.]+\|sweet-magic:o$/);
     expect(patched('sweet-ground').m.defines).not.toHaveProperty('SWEET_SOFT');
     const river = patched('chocolate-river');
     expect(river.m.defines).toHaveProperty('SWEET_FLOW');

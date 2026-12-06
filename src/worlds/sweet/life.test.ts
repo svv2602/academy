@@ -11,12 +11,12 @@ import { COLLECT, DAILY_PLACES } from './collect';
 import { TILE_R, TILES } from './dance';
 import { FRIENDS } from './index';
 import {
-  DANCE_AREA, FIND_CLEAR, FLOWERS, LIFE_MESHES, PATH_CLEAR, RIVER_CLEAR, SPRINKLES, SPRINKLE_BAND, buildSweetLife, flowerGeometry,
-  groundFree, keepPlaces, placeFlowers, placeSprinkles, sprinklesGeometry,
+  DANCE_AREA, FIND_CLEAR, FLOWERS, GRASS, GRASS_EDGE, LIFE_MESHES, MOTES, PATH_CLEAR, RIVER_CLEAR, SPRINKLES, SPRINKLE_BAND, buildSweetAir,
+  buildSweetGrass, buildSweetLife, flowerGeometry, groundFree, keepPlaces, placeFlowers, placeSprinkles, sprinklesGeometry,
 } from './life';
 import { RIVER_HALF } from './layout';
 import { buildScenery } from './scenery';
-import { colliders, onBridge, pathDist, riverDist, type Collider } from './terrain';
+import { colliders, height, onBridge, pathDist, riverDist, type Collider } from './terrain';
 
 vi.mock('../../game/fx', () => ({ glowTex: null, Sparks: class {} }));
 
@@ -89,7 +89,7 @@ describe('the life on the ground of the Sweet Land (WORLD-30)', () => {
   it('two instanced meshes casting no shadow, named for the magic\'s paleness, light shapes', () => {
     const scene = new THREE.Scene(), life = buildSweetLife(scene, blocked);
     const meshes = scene.children.filter((o): o is THREE.InstancedMesh => o instanceof THREE.InstancedMesh);
-    expect(meshes.map((m) => m.name)).toEqual([...LIFE_MESHES]);
+    expect(meshes.map((m) => m.name)).toEqual(LIFE_MESHES.slice(0, 2));
     for (const m of [life.flowers, life.sprinkles]) {
       expect(m.castShadow).toBe(false);
       expect(m.material).toBeInstanceOf(THREE.MeshStandardMaterial);
@@ -101,5 +101,44 @@ describe('the life on the ground of the Sweet Land (WORLD-30)', () => {
     expect(tris(flowerGeometry())).toBeLessThan(120);
     expect(tris(sprinklesGeometry())).toBeLessThan(120);
     expect(tris(flowerGeometry()) * FLOWERS.full + tris(sprinklesGeometry()) * SPRINKLES).toBeLessThan(200000);
+  });
+
+  it('the sugar grass: one instanced mesh of GRASS tufts on free ground only, thicker by the ways, no shadow, named for the paleness', () => {
+    const scene = new THREE.Scene();
+    const mesh = buildSweetGrass(scene, blocked)!;
+    expect(scene.children.filter((o) => o instanceof THREE.InstancedMesh)).toEqual([mesh]);
+    expect(mesh.name).toBe(LIFE_MESHES[2]);
+    expect(mesh.castShadow).toBe(false);
+    expect(mesh.count).toBeGreaterThan(GRASS * 0.9);
+    expect(mesh.count).toBeLessThanOrEqual(GRASS);
+    const m4 = new THREE.Matrix4(), p = new THREE.Vector3(), wrong: string[] = [];
+    let edge = 0;
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, m4); p.setFromMatrixPosition(m4);
+      if (!groundFree(p.x, p.z, blocked)) wrong.push(`a tuft not on free ground at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
+      if (Math.abs(p.y - (height(p.x, p.z) - 0.05)) > 0.01) wrong.push('a tuft off the ground (its root 5 cm in it, src/core/instancing.ts)');
+      if (pathDist(p.x, p.z) < GRASS_EDGE) edge++;
+    }
+    expect([...new Set(wrong)]).toEqual([]);
+    expect(edge).toBeGreaterThan(0);
+  });
+
+  it('the sugar motes: one Points of MOTES.base with no magic up to MOTES.full with all of it, round her, not in the room', () => {
+    const scene = new THREE.Scene();
+    const air = buildSweetAir(scene);
+    expect(scene.children).toEqual([air.points]);
+    expect(air.points.name).toBe('sweet-motes');
+    expect(air.points.geometry.getAttribute('position').count).toBe(MOTES.full);
+    expect(air.points.geometry.drawRange.count).toBe(MOTES.base);
+    air.grow(0.5);
+    expect(air.points.geometry.drawRange.count).toBe((MOTES.base + MOTES.full) / 2);
+    air.grow(1);
+    expect(air.points.geometry.drawRange.count).toBe(MOTES.full);
+    const renderer = { domElement: { height: 400 } } as unknown as THREE.WebGLRenderer, camera = new THREE.PerspectiveCamera(50);
+    air.follow(new THREE.Vector3(3, 1, 4), renderer, camera);
+    const u = (air.points.material as THREE.ShaderMaterial).uniforms;
+    expect(u.uCenter.value.toArray()).toEqual([3, 1, 4]);
+    expect(u.uScale.value).toBeGreaterThan(0);
+    expect(air.points.visible).toBe(true);
   });
 });
