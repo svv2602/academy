@@ -31,6 +31,10 @@
 //      later; with a second page of the game open nothing happens ("other-page"); alone and free - exactly one reload
 //      into build E: its start screen, the same stars, the heroine's place stored, and "Play" puts her there.
 // Every wait is for an event or a state (the worker's state, a selector, the stars), with generous limits.
+// A failed request of a page of the game is a problem; one the browser cancelled itself (net::ERR_ABORTED,
+// tools/cancelled.mjs - the rule of tools/shot.mjs) is told with its page, step and the ms since the page's navigation
+// began, and counted: the page must still pass the next wait of its step (2026-12-05, CI 47475314495: the modulepreload
+// of player-*.js and say-later-*.js cancelled on the page of build B, every check after it passed).
 // Environment: E2E_GL=gl|swiftshader (as tools/shot.mjs), E2E_SLOW=<n> (multiplier for the limits), Q=<0|1|2> (fixed
 // graphics tier, as tools/shot.mjs).
 // Exit code: 0 — passed; 1 — a check failed (every failure is printed as "update: …"); 2 — bad arguments.
@@ -43,6 +47,7 @@ import { chromium } from 'playwright-core';
 import { VIEWPORTS, chromePath, GL_ARGS } from './chrome.mjs';
 import { gameWaits } from './game-wait.mjs';
 import { CLIP_BANKS, clipRevisions } from './clip-revisions.mjs';
+import { failedRequest } from './cancelled.mjs';
 
 const [distArg = 'dist'] = process.argv.slice(2);
 const usage = (msg) => { console.error(`[update] ${msg}\nUsage: node tools/update.mjs [distDir]`); process.exit(2); };
@@ -118,7 +123,15 @@ const own = (u) => { try { const x = new URL(u); return x.protocol === 'data:' |
  * any other failure, and this one before the network was ever cut, is a problem as before.
  */
 const CUT = 'ERR_INTERNET_DISCONNECTED';
-const cut = { was: false, excused: 0 };
+const cut = { was: false, excused: 0, text: CUT };
+/** The step of the scenario under way (its number and name, as the comments "---- N." below): told with a cancelled request. */
+let step = 'start';
+/**
+ * A request the browser cancelled itself (tools/cancelled.mjs, the rule of tools/shot.mjs) is no failure: it is told
+ * with its page, step and the time since the page's last navigation began, and counted; its page goes on to the next
+ * wait of its step, and a page that did not live after it fails there.
+ */
+const cancelled = [];
 function watch(page, name, log) {
   page.on('console', (m) => {
     if (m.type() !== 'error' && m.type() !== 'warning') return;
@@ -126,11 +139,16 @@ function watch(page, name, log) {
     fail(`${name}: console ${m.type()}: ${m.text()}`);
   });
   page.on('pageerror', (e) => fail(`${name}: pageerror: ${e.message}`));
-  page.on('requestfailed', (r) => {
-    if (!own(r.url())) return;
-    if (cut.was && (r.failure()?.errorText ?? '').includes(CUT)) { cut.excused++; return; }
-    fail(`${name}: request failed: ${r.url()} (${r.failure()?.errorText})`);
+  // when each navigation of the page's main frame began, for the line of a cancelled request
+  page.on('request', (r) => {
+    let main = false;
+    try { main = r.isNavigationRequest() && r.frame() === page.mainFrame(); } catch { /* a request of no frame */ }
+    if (main) { log.began = (log.began ?? 0) + 1; log.beganAt = Date.now(); } /* clock: log-time */
   });
+  page.on('requestfailed', failedRequest({
+    name, log, own, cut, step: () => step, cancelled, fail, say: (line) => console.log(`[update] ${line}`),
+    now: () => Date.now(), /* clock: log-time */
+  }));
   page.on('response', (r) => { if (r.status() >= 400) fail(`${name}: HTTP ${r.status()} for ${r.url()}`); });
   page.on('framenavigated', (f) => { if (f === page.mainFrame()) log.navigations++; });
 }
@@ -177,6 +195,7 @@ try {
   });
 
   // ---- 1. build A: the worker takes the page, "Play" ----
+  step = '1. build A';
   const log = { navigations: 0 };
   const page = await ctx.newPage();
   const { gameFor } = gameWaits(page, { ceiling: T(600000) }); /* clock: ceiling */
@@ -231,6 +250,7 @@ try {
   }
 
   // ---- 2. build B is published in the middle of the game ----
+  step = '2. build B published in the game';
   serving = copy;
   const found = await limit('reg.update()', T(120000), page.evaluate(async () => { /* clock: page-load */
     const reg = await navigator.serviceWorker.getRegistration();
@@ -282,6 +302,7 @@ try {
   if (held.state !== 'ready' || held.held !== 'playing') fail(`the played page: the update is "${held.state}", held back by "${held.held}" - not "ready" and "playing"`);
 
   // ---- 3. a second page of the game, opened while the first is played, keeps build A ----
+  step = '3. a second page keeps build A';
   {
     const log2 = { navigations: 0 };
     const second = await ctx.newPage();
@@ -298,6 +319,7 @@ try {
   }
 
   // ---- 4. the parents' section of the played page: the new version comes after a restart ----
+  step = '4. the parents\' section says ready';
   {
     await page.click('#btnBook');
     await page.click('#btnParents');
@@ -316,6 +338,7 @@ try {
   }
 
   // ---- 5. every page of the game is closed, a new one is opened ----
+  step = '5. every page closed, build B opened';
   const blank = await ctx.newPage();
   const sw = await versions(ctx, blank);
   const waitingB = () => [...sw.all.values()].find((v) => v.status === 'installed');
@@ -362,6 +385,7 @@ try {
   }
 
   // ---- 6. the start screen of build B: build C is found and switched on with one reload ----
+  step = '6. the start screen of build B takes build C';
   buildCopy(copyC, 'C');
   serving = copyC;
   await blank.waitForFunction(() => !!window.__game?.update && __game.update.state() === 'none', null, { timeout: T(30000) }) /* clock: page-load */
@@ -386,6 +410,7 @@ try {
   if (afterC.stars !== before.stars) fail(`build C opened the save with ${afterC.stars} star(s), build A left ${before.stars}`);
 
   // ---- 7. the grown-up's button: "check" and "update now" in the parents' section of the played page ----
+  step = '7. the grown-up\'s button, build D';
   let button = '';
   {
     const { gameFor: playedFor } = gameWaits(blank, { ceiling: T(600000) }); /* clock: ceiling */
@@ -456,6 +481,7 @@ try {
   }
 
   // ---- 8. a long absence is a launch: the played page back after half an hour takes the version that waited ----
+  step = '8. a long absence, build E';
   let absence = '';
   {
     const { gameFor: playedFor } = gameWaits(blank, { ceiling: T(600000) }); /* clock: ceiling */
@@ -580,5 +606,6 @@ try {
   rmSync(copyE, { recursive: true, force: true });
 }
 if (summary) console.log(`[update] ${summary}`);
+if (cancelled.length) console.log(`[update] requests cancelled by the browser: ${cancelled.length}, not an error (each told above with its step)`);
 console.log(problems.length ? `[update] FAILED: ${problems.length} problem(s)` : '[update] PASSED');
 process.exit(problems.length ? 1 : 0);
