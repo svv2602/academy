@@ -441,17 +441,33 @@ function renderPets(save: Save, persist: () => void) {
   $('petsSay').textContent = found.length ? t('book_pet_pick') : t('book_pet_none');
 }
 
+/**
+ * The achievements by pages of ACH_PAGE (two rows of five; the customer's lead, 2026-12-06): fifteen in rows of seven
+ * under the tallest head of a session ran into the book's buttons on a phone on its side, and more are coming. Every
+ * tile is drawn, those of other pages hidden; the pages are buttons at the side, as the collections' pages.
+ */
+export const ACH_PAGE = 10;
+let achPage = 0;
 function renderAch(save: Save) {
-  const box = $('achs');
-  box.innerHTML = '';
-  for (const a of ACHIEVEMENTS) {
+  const box = $('achs'), pagesBox = $('achPages');
+  box.innerHTML = ''; pagesBox.innerHTML = '';
+  const pages = Math.ceil(ACHIEVEMENTS.length / ACH_PAGE);
+  if (achPage >= pages) achPage = 0;
+  if (pages > 1) {
+    for (let i = 0; i < pages; i++) {
+      const b = button(i === achPage ? 'sel' : '', String(i + 1), () => { achPage = i; renderAch(save); });
+      b.dataset.page = String(i); b.setAttribute('aria-label', `${t('ach_book')} ${i + 1}`); b.title = b.getAttribute('aria-label')!;
+      pagesBox.appendChild(b);
+    }
+  }
+  ACHIEVEMENTS.forEach((a, i) => {
     const got = a.id in save.achievements;
-    const b = button('ach' + (got ? ' got' : ' sil') + (pickedAch === a.id ? ' sel' : ''),
+    const b = button('ach' + (got ? ' got' : ' sil') + (pickedAch === a.id ? ' sel' : '') + (Math.floor(i / ACH_PAGE) === achPage ? '' : ' hidden'),
       `<span class="ic">${a.icon}</span><span class="cap">${got ? t(`ach_${a.id}_t` as Key) : t('ach_locked')}</span>`,
       () => { pickedAch = a.id; renderAch(save); });
-    b.dataset.id = a.id; b.dataset.state = got ? 'got' : 'sil';
+    b.dataset.id = a.id; b.dataset.state = got ? 'got' : 'sil'; b.dataset.page = String(Math.floor(i / ACH_PAGE));
     box.appendChild(b);
-  }
+  });
   const a = ACHIEVEMENTS.find((x) => x.id === pickedAch);
   $('achSay').innerHTML = a
     ? `<b>${a.id in save.achievements ? t(`ach_${a.id}_t` as Key) : t('ach_locked')}</b> · ${t(`ach_${a.id}_d` as Key)}`

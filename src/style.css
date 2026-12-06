@@ -589,13 +589,15 @@ button.it { min-width: 44px; min-height: 44px; }
 #book .crow .cell { width: 30px; height: 30px; display: grid; place-items: center; font-size: 22px; line-height: 1; }
 #book .crow .cell.sil { filter: brightness(0); opacity: .25; }
 #book .crow .cn { width: 52px; font-size: 12px; font-weight: 800; color: #8a6bb0; text-align: right; }
-.ach-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; width: 100%; }
+/* a page of ten (src/ui/book.ts ACH_PAGE): two rows of five, its pages at the side as the collections' */
+.ach-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; width: 100%; }
+#book .collect-body > .ach-grid { flex: 1 1 auto; min-width: 0; }
+.ach.hidden { display: none; }
 .ach { min-height: 62px; border-radius: 14px; background: #f6eefc; box-shadow: 0 3px 0 #e2d2f1; display: flex; flex-direction: column;
   align-items: center; justify-content: center; padding: 2px; overflow: hidden; }
 .ach .ic { font-size: 24px; line-height: 1.1; } .ach .cap { font-size: 10px; font-weight: 800; color: #8a6bb0; line-height: 1.1; overflow-wrap: anywhere; }
 .ach.got { background: #fff7d6; box-shadow: 0 0 0 2px #ffd95e; } .ach.sel { outline: 3px solid #a56bff; }
-/* a phone on its side (390 px high): the fifteenth achievement (WORLD-06) takes the grid to a third row of 7 - its tiles
-   lower there, so that the line under them stays over the buttons of the book */
+/* a phone on its side (390 px high): lower tiles, two rows under the tallest head of the book */
 @media (max-height: 430px) and (min-aspect-ratio: 5/4) {
   .ach { min-height: 50px; padding: 1px 2px; }
   .ach .ic { font-size: 22px; line-height: 1.05; }
@@ -607,7 +609,6 @@ button.it { min-width: 44px; min-height: 44px; }
   #book { background: linear-gradient(180deg, rgba(120,90,180,0) 30%, rgba(120,90,180,.28)); }
   #book .book-card { top: auto; left: max(10px, env(safe-area-inset-left)); width: auto; min-height: 46vh; }
   #bookSay { width: auto; }
-  .ach-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .ach { min-height: 58px; }
   #book .big.small { padding: 6px 14px; font-size: 18px; }
 }
