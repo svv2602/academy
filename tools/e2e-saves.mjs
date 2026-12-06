@@ -69,6 +69,7 @@ export const BLOCKS = [
   'scroll',         // the scrolls of the day (PLAY-42): in the forest, Pip met - read on the panel (level 2) and found; a signpost with the scroll's words (level 4), closed
   'trail',          // the golden star's adventure (PLAY-34): in the forest, Pip met - a golden star, Pip names the place, a tap on him says it again, the gift found; English off - the cat names it
   'burrow',         // the burrow, the cauldron and back (PLAY-48): in the forest the eyes in the dark burrow, the cat wonders - wished; the hub's cauldron calls to the fireflies, its card opens with them chosen, brewed; back - the cat sends her, drunk at its foot - lit
+  'grown',          // the screens grown full (PLAY-67): the book under its tallest head with every world, every tab and page in both languages; the counters of 9999 stars; the cauldron with every world
   'pip3',           // Pip in the worlds 3-5 (WORLD-27/28): his request of each world, its piece, his grandpa met in the sea's scene of the piece, beside him in all three, his question; the map whole (online only)
   'farewell',       // the end of Pip's story (PLAY-43/44): the farewell at the hub with the map whole - home, his places empty; a visit at the hub, both in the world of the day (online)
   'board',          // the magic board in the hub (LEARN-32): the card with the finds to earn, the dots over a task, the card of the finds - one taken by a real tap, a stroke drawn; the layout of each
@@ -250,6 +251,11 @@ export const GROUPS = {
   // asks its star dust: shown only with the hub open). The blocks of the forest go there themselves (`toForest`,
   // tools/shot.mjs); Pip in the worlds 3-5 (online only, ONLINE_ONLY) and his farewell set their own save.
   pip2: { save: () => withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))), friends: [], blocks: ['scroll', 'trail', 'burrow', 'pip3', 'farewell'] },
+  // The screens grown full (PLAY-67, 2026-12-06): what a child's game fills and a piece's save leaves thin - a page of the
+  // book under a whole session's head lay over its buttons, the parents' tables over theirs. pip2's save (the hub open: the
+  // cauldron is there). A piece of its own: a picture of the book takes some 13 s on the runner, 24 of them took finale
+  // and pip2 to the edge of 60 %; the next screens that grow (the season's) come here too.
+  grown: { save: () => withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))), friends: [], blocks: ['grown'] },
   // the collections (PLAY-25), a piece of their own: in world1 the desktop run went past its 1080 s with them, and the
   // shop's on desktop has no room either (it came to them at 976 s). The unicorn's chain done, as in world2's save: "Play"
   // is a stop point and earns its achievements there; then no friend to play, the finds alone.
@@ -276,7 +282,7 @@ export const GROUPS = {
 };
 
 /** The groups that together play the whole world: CI plays each of them in each size but the phone held upright. */
-export const PIECES = ['world1', 'world2', 'finale', 'parents-code', 'shop', 'tasks2', 'tasks3', 'collect', 'pip', 'pip2', 'logic', 'fairy-ep', 'worst'];
+export const PIECES = ['world1', 'world2', 'finale', 'parents-code', 'shop', 'tasks2', 'tasks3', 'collect', 'pip', 'pip2', 'logic', 'fairy-ep', 'worst', 'grown'];
 /** The size of a tab of the browser held upright, and the one piece it plays (GROUPS.portrait). */
 export const UPRIGHT = 'mobile-portrait';
 export const UPRIGHT_PIECES = ['portrait'];
@@ -309,7 +315,7 @@ export function parentsData(today) {
  * and 5 only; the pieces (tasks2) play 1, 3, 5 and the twins of level 4 (tools/shot.mjs). The rule for a next world:
  * one block of it in the whole run, the rest in its pieces (docs/14-architecture.md).
  */
-export const PIECES_ONLY = ['worst', 'hidden-page', 'tuning', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'scroll', 'trail', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'bed-kept', 'drawing', 'fox-cache', 'niche', 'firefly'];
+export const PIECES_ONLY = ['worst', 'grown', 'hidden-page', 'tuning', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'scroll', 'trail', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'bed-kept', 'drawing', 'fox-cache', 'niche', 'firefly'];
 
 /**
  * The save a group starts from, as the text to put into localStorage "amw-save", or '' for none. Without the voice

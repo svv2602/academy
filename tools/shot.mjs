@@ -3800,15 +3800,8 @@ try {
         }
         // after the first world (R17): its artifact on the shelf, the four other places silhouettes
         await checkProfile('world1', 1).catch((e) => errors.push(`book: ${mode}: ${e.message}`));
-        await fullBook({
-          tap: (sel) => tapOn(sel).catch((e) => { throw new Error(`the full book: ${sel} cannot be pressed: ${why(e)}`); }),
-          until: (fn, arg, what) => gameFor(fn, arg, 15).catch(() => { throw new Error(`the full book: ${what}`); }),
-        }).catch((e) => errors.push(`book: ${mode}: ${e.message}`));
         // without the shop (which opens from the book) the book is closed again
-        if (!listed('shop')) {
-          await closeBook().catch((e) => { throw new Error(`book: it cannot be closed: ${why(e)}`); });
-          await thousandStars().catch((e) => errors.push(`book: ${mode}: the counters with a thousand stars: ${why(e)}`));
-        }
+        if (!listed('shop')) await closeBook().catch((e) => { throw new Error(`book: it cannot be closed: ${why(e)}`); });
       }
       // ---- the pet of the first world (PLAY-09, R18-R22): the fawn waits at its place once the deer's chain is done; the
       // action button there finds it (the world's flag `pet` and the species in save.pets, both stored at once), the book
@@ -6295,27 +6288,6 @@ try {
             await tapOn('#cauldronClose').catch((e) => fail(`the card cannot be closed: ${why(e)}`));
             if (!(await gameUntil(() => document.getElementById('cauldron').classList.contains('hidden') && !__game.busy, null, 10))) fail('the card closed, the game still stands');
             told.push('in the hub the cauldron calls to the fireflies, its card opens with them chosen and breathing, brewed by touches');
-            // the card with every world open (2026-12-06, the full book's lesson: a piece's save shows fewer recipes than a
-            // child's game): both its pages measured, the worlds taken back after
-            {
-              const added = await g(() => { const s = __game.save, add = ['forest', 'sea', 'sweet', 'sky'].filter((w) => !s.worlds[w]); for (const w of add) s.worlds[w] = { quests: {}, final: false, starsTaken: [], flags: {}, pos: null }; return add; });
-              try {
-                await gameUntil(() => !__game.busy, null, 10);
-                await act();
-                await page.locator('#cauldron .cd-recipe').first().waitFor({ timeout: 20000 }).catch(() => fail('the cauldron did not open again with every world'));
-                for (const pg of ['plain', 'strong']) {
-                  await tapOn(`#cauldron .cd-tab[data-page=${pg}]`).catch((e) => fail(`the cauldron's page ${pg} cannot be pressed: ${why(e)}`));
-                  if (!(await gameUntil((x) => document.querySelector(`#cauldron .cd-tab[data-page=${x}]`)?.classList.contains('sel') === true, pg, 5))) fail(`the cauldron's page ${pg} did not open`);
-                  await calm();
-                  await shot(`cauldron-all-${pg}`);
-                }
-                await tapOn('#cauldronClose').catch((e) => fail(`the card cannot be closed: ${why(e)}`));
-                if (!(await gameUntil(() => document.getElementById('cauldron').classList.contains('hidden') && !__game.busy, null, 10))) fail('the card with every world closed, the game still stands');
-              } finally {
-                await g((add) => { for (const w of add) delete __game.save.worlds[w]; }, added);
-              }
-              told.push('the card of the cauldron with every world open: both pages measured');
-            }
             // 3. back in the forest: the cat sends her to the burrow, the sparkles lead there
             await gameUntil(() => !__game.busy && !__game.speaking, null, 30);
             await enter('forest');
@@ -6345,6 +6317,55 @@ try {
           }
         });
         console.log(`burrow: ${told.join('; ')}`);
+      }
+      // ---- the screens grown full (PLAY-67, the piece grown): what a child's game fills that a piece's save leaves thin -
+      // the book under its tallest head with every world, every tab and page in both languages (fullBook above), the
+      // counters of a thousand stars with the cat speaking (thousandStars), the cauldron with every world open, both its
+      // pages. A piece of their own (the lead, 2026-12-06): on the runner a picture of the book takes some 13 s, and in
+      // finale and pip2 they took both to the edge of 60 %. Everything given back but the stars (they never go down).
+      if (has('grown')) {
+        const fail = (what) => { throw new Error(`grown: ${what}`); };
+        const told = [];
+        await holdAchDuring(async () => {
+          await tapOn('#btnBook').catch((e) => fail(`the book cannot be opened: ${why(e)}`));
+          await gameFor(() => !document.querySelector('#book').classList.contains('hidden') && document.querySelectorAll('#shelf .place').length === 5, null, 15).catch(() => fail('the book did not open'));
+          await calm();
+          await fullBook({
+            tap: (sel) => tapOn(sel).catch((e) => fail(`${sel} cannot be pressed: ${why(e)}`)),
+            until: (fn, arg, what) => gameFor(fn, arg, 15).catch(() => fail(what)),
+          });
+          await closeBook().catch((e) => fail(`the book cannot be closed: ${why(e)}`));
+          told.push('the full book in both languages');
+          await thousandStars();
+          told.push('the counters with a thousand stars');
+          // the cauldron with every world open (its card lists the recipes of the open worlds): in the hub, at its pot
+          if ((await g(() => __game.travel('hub'))) !== true) fail('the change of world to the hub was refused');
+          const free = await gameUntil(() => { const x = __game; if (x.story?.active) x.story.skip?.(); if (x.flyoverPlayer?.active) x.flyoverPlayer.skip();
+            if (!document.querySelector('#fanfare').classList.contains('hidden')) document.querySelector('#fanfareOk')?.click();
+            return x.world === 'hub' && !x.transitioning; }, null, 120);
+          if (!free || !(await gameUntil(hubSettled, null, 120))) fail('the hub did not settle in 120 s of game time');
+          const added = await g(() => { const s = __game.save, add = ['forest', 'sea', 'sweet', 'sky'].filter((w) => !s.worlds[w]); for (const w of add) s.worlds[w] = { quests: {}, final: false, starsTaken: [], flags: {}, pos: null }; return add; });
+          try {
+            const pot = await g(() => __game.hub.cauldron());
+            await g(([x, z]) => { const h = __game; h.teleport(x, z + 1.6); h.hero.heading = Math.PI; h.hero.root.rotation.y = Math.PI; h.cam.yaw = 0; }, [pot.x, pot.z]);
+            await framesDrawn(2); await cameraRests(10);
+            if (!(await gameUntil(() => !!document.getElementById('btnAct') && !document.getElementById('btnAct').classList.contains('hidden'), null, 10))) fail('no action button by the cauldron');
+            await act();
+            await page.locator('#cauldron .cd-recipe').first().waitFor({ timeout: 20000 }).catch(() => fail('the cauldron did not open with every world'));
+            for (const pg of ['plain', 'strong']) {
+              await tapOn(`#cauldron .cd-tab[data-page=${pg}]`).catch((e) => fail(`the cauldron's page ${pg} cannot be pressed: ${why(e)}`));
+              if (!(await gameUntil((x) => document.querySelector(`#cauldron .cd-tab[data-page=${x}]`)?.classList.contains('sel') === true, pg, 5))) fail(`the cauldron's page ${pg} did not open`);
+              await calm();
+              await shot(`cauldron-all-${pg}`);
+            }
+            await tapOn('#cauldronClose').catch((e) => fail(`the card cannot be closed: ${why(e)}`));
+            if (!(await gameUntil(() => document.getElementById('cauldron').classList.contains('hidden') && !__game.busy, null, 10))) fail('the card with every world closed, the game still stands');
+          } finally {
+            await g((add) => { for (const w of add) delete __game.save.worlds[w]; }, added);
+          }
+          told.push('the cauldron with every world open: both its pages');
+        });
+        console.log(`grown: ${told.join('; ')}`);
       }
       // ---- Pip in the worlds 3-5 and his grandpa (Season 2, step 3, part B: WORLD-27, WORLD-28): with the pieces 1 and 2 of his
       // map, his request in the sea (listen and touch, the bottle note, a big shell, things to give), its piece 3 and the

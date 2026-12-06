@@ -55,8 +55,8 @@ describe('tools/e2e-saves.mjs: the saves the groups of the walkthrough start fro
       expect(keys(stored.vol)).toEqual(keys(defaultSave().vol));
       expect(keys(stored.fixed)).toEqual(keys(defaultSave().fixed));
       expect(keys(stored.gear)).toEqual(keys(defaultSave().gear));
-      // the first world; pip2 the hub too (the fireflies' recipe asks its star dust: shown with the hub open)
-      expect(keys(stored.worlds)).toEqual(group === 'pip2' ? ['fairy', 'hub'] : ['fairy']);
+      // the first world; pip2 and grown the hub too (the fireflies' recipe asks its star dust: shown with the hub open; the cauldron is there)
+      expect(keys(stored.worlds)).toEqual(group === 'pip2' || group === 'grown' ? ['fairy', 'hub'] : ['fairy']);
       // the marks of what she changed (src/game/marks.ts) beside: the unicorn done has its flower bed (PLAY-49)
       expect(keys(stored.worlds.fairy).filter((k) => k !== 'marks')).toEqual(keys(defaultWorld()));
       expect(!!stored.worlds.fairy.marks?.flowerbed).toBe((stored.worlds.fairy.quests.unicorn ?? 0) > 0);

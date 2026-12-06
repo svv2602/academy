@@ -85,7 +85,9 @@ the world is played; the checks at the end count what it played. Groups: world1 
 without ?debug, a hidden page, the introduction, the cat), world2 (the mushroom king and the queen, "sort" in the
 world, a broken talk, the tuning panel, collisions), finale (the deer and its star search, the finale, the book, the
 fawn), parents-code (the parents' section, the save moved by a code, leaving the page, "start again"), shop (the
-heroine and her items, the shop, its signboard, what she wears after a reload), tasks (every friend from no save: every kind of task). world1, world2, finale and shop together
+heroine and her items, the shop, its signboard, what she wears after a reload), grown (the screens grown full: the book
+under its tallest head with every world, both languages; the counters of 9999 stars; the cauldron of every world),
+tasks (every friend from no save: every kind of task). world1, world2, finale and shop together
 are the whole world.
 Files of a group: summary-, models-requested-, voice-<size>-<group>.json, pictures <size>-<group>-<screen>.png.
 "failure screens" and "update" go with the mobile size of shop; "models used" needs both main sizes and the four

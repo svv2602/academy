@@ -226,6 +226,7 @@ export function verdict({ plan = '', build = '', walk = '', worlds = '' } = {}, 
 // kind became a piece (worst) in the three sizes lying: 37 walkthroughs (37 + 10 = 47), the seven shortest wait; and
 // finale became two (finale, parents-code), the explorer's key going from shop to tasks2: 40 walkthroughs (40 + 10 = 50),
 // the ten shortest wait - the run's end at the longest job's 19.7 min (the minutes of all the pieces measured anew).
+// Since 2026-12-06 the screens grown full are a piece of their own (grown, PLAY-67): 43 walkthroughs (43 + 10 = 53).
 /** How many jobs the account runs at once (seen 2026-12-01); the walkthroughs and the jobs of the probe world fit them. */
 export const RUNNERS = 40;
 /** Where the minutes below come from. */
@@ -258,6 +259,11 @@ export const WALK_MINUTES = {
   // the piece worst (2026-12-05), not in the runs of MEASURED: its trial x3 on the runner (try 47523831046, 47523835047,
   // 47523838293; 0 problems), the longest job of each size - mobile 238-242 s, desktop 295-475, desktop-tall 397-496
   'desktop-tall worst': 8.3, 'desktop worst': 7.9, 'mobile worst': 4,
+  // the piece grown (2026-12-06), no job of its own yet: its blocks played in finale and pip2 by their trial x2 in
+  // desktop-tall (try 47635687343, 47635687785: the full book 333-336 s, the cauldron of every world some 20 s), the setup and
+  // start of a job (~1 min) and the hub's change of world; desktop has no talking book (offline: 20 pictures, not 24) -
+  // set by its own trial before the gate
+  'desktop-tall grown': 8.5, 'desktop grown': 7.5, 'mobile grown': 8,
 };
 /**
  * How many times as long as on a fast runner a job takes on the slowest one seen (2026-12-03, CLAUDE.md: up to ×1.65):
