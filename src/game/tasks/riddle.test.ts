@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createRng } from '../../core/rng';
 import { TALES, TALE_MAX, formOf, holds, isFixedTale, placesOf, sumOf, tell, termsOf, type Noun, type Slot, type TaleTemplate } from '../../s3/riddle-tales';
 import { exampleOf, generate, riddleExample, talesFor } from './riddle';
+import { STRINGS, isSharedKey } from '../../ui/strings';
 
 const SEEDS = 500;
 /**
@@ -126,5 +127,12 @@ describe('a funny word problem (src/game/tasks/riddle.ts, LEARN-41)', () => {
     expect(spec.hint!.rungs.map((r) => r.key)).toEqual(['h2_note', 'h2_chain', 'h3_show']);
     expect(spec.hint!.rungs.map((r) => r.steps.map((s) => s.do))).toEqual([['readAlong', 'underlineQuestion'], ['showParts'], ['pulseAnswer']]);
     expect(spec.prompt).toBe('t_story');
+  });
+});
+
+describe('the parents\' report names the kind (LEARN-41)', () => {
+  it('a hard kind of the funny word problems is called by its name, not "a task in the world"', () => {
+    expect(isSharedKey('ty_riddle')).toBe(true);
+    expect([STRINGS.uk.ty_riddle, STRINGS.ru.ty_riddle]).toEqual(['смішні задачки', 'смешные задачки']);
   });
 });
