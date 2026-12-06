@@ -56,6 +56,24 @@ export const CREAM: readonly [string, string, string] = ['#dcdbe2', '#fff4ea', '
 type Steps = readonly [number, number, number];
 export const BACKGROUND: readonly [string, string, string] = ['#f3edf2', '#ffd6ea', '#ffc0de'];
 export const HAZE: readonly [string, string, string] = ['#e6e5ea', '#e6dcff', '#f4d2f2'];
+/**
+ * The dome of the sky (WORLD-30 S1, the meadow's skyDome, named SWEET_DOME_NAME): its horizon, middle and top with no
+ * magic - pale like the land -, with all the rubies - peach at the horizon, pink, lilac at the top -, and with the Ruby
+ * back - rosier; its warm band at the horizon and the glare round the sun come with the Ruby. Given as colours on the
+ * screen (hex), handed to the dome's shader linear - it writes its colour as it is into the linear picture, so a colour
+ * on the screen given as it is came out lighter, over the bloom's threshold: the sky glowed and blurred grey round the
+ * clouds (pictures of 2026-12-06). Every step stays under that threshold (src/core/renderer.ts, 0.9).
+ */
+type Rgb3 = readonly [number, number, number];
+export const SWEET_DOME_NAME = 'sweet-dome';
+export const SWEET_SKY_HEX = {
+  horizon: ['#ece7ea', '#ffd9c9', '#ffcbbf'], mid: ['#f3edf2', '#ffd6ea', '#ffc0de'], top: ['#e2e1ea', '#e6d4fa', '#dcc4f6'],
+} as const;
+const linear = (hex: string): Rgb3 => new THREE.Color(hex).toArray() as unknown as Rgb3;
+const steps = (h: readonly [string, string, string]) => h.map(linear) as unknown as readonly [Rgb3, Rgb3, Rgb3];
+export const SWEET_SKY_STEPS: { readonly horizon: readonly [Rgb3, Rgb3, Rgb3]; readonly mid: readonly [Rgb3, Rgb3, Rgb3]; readonly top: readonly [Rgb3, Rgb3, Rgb3] } = {
+  horizon: steps(SWEET_SKY_HEX.horizon), mid: steps(SWEET_SKY_HEX.mid), top: steps(SWEET_SKY_HEX.top),
+};
 export const SUN_POWER: Steps = [2.1, 2.4, 2.55];
 export const HEMI_POWER: Steps = [1.4, 1.5, 1.6];
 /** rad/s: the carousel with all the magic; m/s: the river's current. */
@@ -277,8 +295,10 @@ export function createSweetMagic(g: Pick<Game, 'scene' | 'ws' | 'groundY'>, scop
   let candies: THREE.MeshStandardMaterial | null = null;
   const creams: { material: THREE.MeshStandardMaterial; was: THREE.Color }[] = [];
   let hemi: THREE.HemisphereLight | null = null;
+  let dome: THREE.ShaderMaterial | null = null;
   scene.traverse((x) => {
     if (x instanceof THREE.HemisphereLight) hemi = x;
+    if (x instanceof THREE.Mesh && x.name === SWEET_DOME_NAME && x.material instanceof THREE.ShaderMaterial) dome = x.material;
     if (!(x instanceof THREE.Mesh) || !(x.material instanceof THREE.MeshStandardMaterial)) return;
     const base = x.material;
     if (x.name === 'cream-hills' || x.name === 'cream-rim') { creams.push({ material: base, was: base.color.clone() }); return; }
@@ -332,6 +352,16 @@ export function createSweetMagic(g: Pick<Game, 'scene' | 'ws' | 'groundY'>, scop
     U.uSweetFlow.value += dt * l.flow; U.uSweetStreak.value = l.life;
     if (candies) candies.emissiveIntensity = CANDY_GLOW * l.glow;
     bg.copy(bg0).lerp(bg1, Math.min(1, l.sky)).lerp(bg2, Math.max(0, l.sky - 1));
+    // the dome: its three bands through the same steps as the colour behind it; the warm band and the glare with the Ruby
+    const d = dome as THREE.ShaderMaterial | null;
+    if (d) {
+      for (const [band, u0, u1] of [[SWEET_SKY_STEPS.horizon, 'uH0', 'uH1'], [SWEET_SKY_STEPS.mid, 'uM0', 'uM1'], [SWEET_SKY_STEPS.top, 'uT0', 'uT1']] as const) {
+        const v = d.uniforms[u0].value as THREE.Vector3;
+        v.set(...band[0]).lerp(new THREE.Vector3(...band[1]), Math.min(1, l.sky)).lerp(new THREE.Vector3(...band[2]), Math.max(0, l.sky - 1));
+        (d.uniforms[u1].value as THREE.Vector3).copy(v);
+      }
+      d.uniforms.uGlow.value = l.ruby;
+    }
     for (const c of creams) c.material.color.copy(cream0).lerp(cream1, Math.min(1, l.cream)).lerp(cream2, Math.max(0, l.cream - 1));
     fog.color.copy(haze0).lerp(haze1, Math.min(1, l.sky)).lerp(haze2, Math.max(0, l.sky - 1));
     o.sky.sun.intensity = l.sun;

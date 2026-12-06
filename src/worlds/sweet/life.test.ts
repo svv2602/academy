@@ -13,6 +13,7 @@ import { FRIENDS } from './index';
 import {
   DANCE_AREA, FIND_CLEAR, FLOWERS, GRASS, GRASS_EDGE, LIFE_MESHES, MOTES, PATH_CLEAR, RIVER_CLEAR, SPRINKLES, SPRINKLE_BAND, buildSweetAir,
   buildSweetGrass, buildSweetLife, flowerGeometry, groundFree, keepPlaces, placeFlowers, placeSprinkles, sprinklesGeometry,
+  CLOUDS, CLOUDS_MESH, CLOUD_GLOW, buildSweetClouds,
 } from './life';
 import { RIVER_HALF } from './layout';
 import { buildScenery } from './scenery';
@@ -140,5 +141,26 @@ describe('the life on the ground of the Sweet Land (WORLD-30)', () => {
     expect(u.uCenter.value.toArray()).toEqual([3, 1, 4]);
     expect(u.uScale.value).toBeGreaterThan(0);
     expect(air.points.visible).toBe(true);
+  });
+  it('the cotton-candy clouds: one instanced mesh with no shadow, high over the hills, drifting; pale with no magic, pink and lit with it', () => {
+    const scene = new THREE.Scene();
+    const clouds = buildSweetClouds(scene);
+    expect(scene.children).toEqual([clouds.mesh]);
+    expect(clouds.mesh.name).toBe(CLOUDS_MESH);
+    expect(clouds.mesh.count).toBe(CLOUDS.count);
+    expect(clouds.mesh.castShadow).toBe(false);
+    const at = (i: number) => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().fromArray(clouds.mesh.instanceMatrix.array, i * 16));
+    for (let i = 0; i < CLOUDS.count; i++) expect(at(i).y).toBeGreaterThanOrEqual(CLOUDS.height[0]);
+    const x0 = at(0).x;
+    clouds.update(1);
+    expect(at(0).x).not.toBeCloseTo(x0, 3);
+    const mat = clouds.mesh.material as THREE.MeshStandardMaterial;
+    clouds.tint(0);
+    const pale = mat.color.clone();
+    expect(mat.emissiveIntensity).toBeCloseTo(CLOUD_GLOW.base);
+    clouds.tint(1);
+    expect(mat.emissiveIntensity).toBeCloseTo(CLOUD_GLOW.full);
+    const sat = (c: THREE.Color) => c.getHSL({ h: 0, s: 0, l: 0 }).s;
+    expect(sat(mat.color)).toBeGreaterThan(sat(pale));
   });
 });

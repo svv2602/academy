@@ -15,8 +15,9 @@ import { FRIENDS, RUBIES, SKY } from './index';
 import { ZONES } from './layout';
 import { paintMaterial } from './landmarks';
 import { LIFE_MESHES, buildSweetGrass, buildSweetLife } from './life';
+import { skyDome } from '../../game/meadow/meadow';
 import {
-  BACKGROUND, BUTTERFLIES, CREAM, RICH, BUTTERFLIES_RUBY, CAROUSEL_TURN, HEMI_POWER, PALE, SUN_POWER, ZONE_OF, ZONE_R, createSweetMagic, SOFT_PALE, sweetLook, sweetMagicOf, sweetUniforms,
+  BACKGROUND, SWEET_DOME_NAME, SWEET_SKY_STEPS, BUTTERFLIES, CREAM, RICH, BUTTERFLIES_RUBY, CAROUSEL_TURN, HEMI_POWER, PALE, SUN_POWER, ZONE_OF, ZONE_R, createSweetMagic, SOFT_PALE, sweetLook, sweetMagicOf, sweetUniforms,
 } from './magic';
 import { createSweetCreatures } from './creatures';
 import { buildScenery } from './scenery';
@@ -61,6 +62,9 @@ function land(done: readonly string[] = [], final = false) {
   scene.fog = new THREE.Fog(SKY.haze, 50, 150);
   const sun = new THREE.DirectionalLight(SKY.sun, SKY.sunPower), hemi = new THREE.HemisphereLight(SKY.skyLight, SKY.groundLight, SKY.hemiPower);
   scene.add(sun, hemi, buildGround(16));
+  // the dome of the sky as ./index.ts builds it (WORLD-30 S1): the meadow's, named for the magic
+  const dome = skyDome(new THREE.Scene(), { fog: [SKY.haze, SKY.haze], fogNear: 1, fogFar: [2, 2], hemi: [1, 1], sun: [1, 1] }, 400).sky;
+  dome.name = SWEET_DOME_NAME; scene.add(dome);
   const scenery = buildScenery(scene);
   const dancers = FRIENDS.map(() => { const m = new THREE.Group(); scene.add(m); return m; });
   const flies = new Butterflies(scene, 96, () => 0);
@@ -140,6 +144,31 @@ describe('the magic of the Sweet Land (WORLD-09): read from the rubies the save 
     expect(sweetLook(3 * PART_MAGIC, FRIENDS.map((_, i) => i < 3)).lively).toBeCloseTo(0.5);
     expect(sweetLook(4 * PART_MAGIC, FRIENDS.map((_, i) => i < 4)).butterflies).toBeCloseTo(BUTTERFLIES);
     expect(sweetLook(partsTop(5), FRIENDS.map(() => true))).toMatchObject({ ruby: 0, sparkle: 0, dance: 0 });
+  });
+
+  it('the dome of the sky (WORLD-30 S1): pale like the land with no magic, pinker with each step, never lighter, under the bloom\'s threshold; it follows the magic, its glare with the Ruby', () => {
+    const lum = (c: readonly number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    // the shader writes them into the linear picture as they are: no step of the sky over the bloom's threshold (0.9)
+    for (const band of [SWEET_SKY_STEPS.horizon, SWEET_SKY_STEPS.mid, SWEET_SKY_STEPS.top]) for (const c of band) expect(lum(c)).toBeLessThan(0.88);
+    // no lighter than the colour that was behind everything with no magic (./index.ts SKY, BACKGROUND), linear too
+    expect(lum(SWEET_SKY_STEPS.mid[0])).toBeLessThanOrEqual(lum(new THREE.Color(BACKGROUND[0]).toArray()) + 1e-6);
+    const tint = (c: readonly number[]) => Math.max(...c) - Math.min(...c);
+    for (const band of [SWEET_SKY_STEPS.horizon, SWEET_SKY_STEPS.mid, SWEET_SKY_STEPS.top]) {
+      for (const c of band) expect(lum(c)).toBeLessThanOrEqual(lum(band[0]) + 1e-9);
+      expect(tint(band[0])).toBeLessThan(tint(band[1]));
+      expect(tint(band[1])).toBeLessThanOrEqual(tint(band[2]) + 1e-9);
+      expect(tint(band[0])).toBeLessThan(0.08);
+    }
+    const u = (f: ReturnType<typeof land>) => (f.named(SWEET_DOME_NAME).material as THREE.ShaderMaterial).uniforms;
+    const pale = land();
+    pale.magic.set(0); pale.magic.update(1);
+    expect((u(pale).uM0.value as THREE.Vector3).toArray().map((x) => +x.toFixed(4))).toEqual(SWEET_SKY_STEPS.mid[0].map((x) => +x.toFixed(4)));
+    expect(u(pale).uGlow.value).toBe(0);
+    const ruby = land(FRIENDS.map((c) => c.id), true);
+    ruby.magic.set(1); ruby.magic.update(1);
+    expect((u(ruby).uH0.value as THREE.Vector3).toArray().map((x) => +x.toFixed(4))).toEqual(SWEET_SKY_STEPS.horizon[2].map((x) => +x.toFixed(4)));
+    expect(u(ruby).uH1.value).toEqual(u(ruby).uH0.value);
+    expect(u(ruby).uGlow.value).toBe(1);
   });
 
   it('every character stands in its zone, the one whose colour its ruby brings back', () => {

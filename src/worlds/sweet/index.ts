@@ -34,8 +34,9 @@ import CLIPS from './clips.json';
 import { buildGround, colliders, ground } from './terrain';
 import { createSweetCreatures } from './creatures';
 import { createSweetCritters } from './critters';
-import { buildSweetAir, buildSweetGrass, buildSweetLife } from './life';
-import { createSweetMagic } from './magic';
+import { buildSweetAir, buildSweetClouds, buildSweetGrass, buildSweetLife } from './life';
+import { SWEET_DOME_NAME, SWEET_SKY_STEPS, createSweetMagic } from './magic';
+import { skyDome, type SkyLook } from '../../game/meadow/meadow';
 import { CAVE_FLAG, CHEST_FLAG, ROOM_FLAG, SECRET_HOW, SWEET_SECRETS, createSweetSecrets } from './secrets';
 import { createSweetPotion, cakeFoot } from './potion';
 import { potionItems } from '../../game/potion-item';
@@ -136,16 +137,25 @@ const MUSIC: MusicParams = {
 
 /** The sky of the Sweet Land: pastel pink over a pink-blue haze at the edges (docs/worlds/world-4.md «Край мира»). */
 export const SKY = { background: '#ffd6ea', haze: '#e6dcff', sun: '#fff3e6', sunPower: 2.4, skyLight: '#fff0f6', groundLight: '#e8c8a8', hemiPower: 1.5 };
+/** m: the dome of the sky round the camera, inside its far plane. */
+export const SKY_RADIUS = 400;
+/**
+ * The dome of the sky (WORLD-30 S1, the meadow's skyDome, named SWEET_DOME_NAME): a pink and peach gradient with a soft
+ * sun instead of the flat colour; with no magic it is as pale as the land (./magic.ts SWEET_SKY_STEPS leads it through the
+ * rubies to the Ruby's rosy sky). The same haze, lights and shadow as before.
+ */
+const SWEET_DOME: SkyLook = {
+  fog: [SKY.haze, SKY.haze], fogNear: HALF * 0.9, fogFar: [HALF * 2.4, HALF * 2.4], hemi: [SKY.hemiPower, SKY.hemiPower], sun: [SKY.sunPower, SKY.sunPower],
+  horizon: [SWEET_SKY_STEPS.horizon[0], SWEET_SKY_STEPS.horizon[0]], mid: [SWEET_SKY_STEPS.mid[0], SWEET_SKY_STEPS.mid[0]], top: [SWEET_SKY_STEPS.top[0], SWEET_SKY_STEPS.top[0]],
+  sunDir: [-20, 34, 16], disc: [0.8, 0.72, 0.66], warm: [1, 0.72, 0.8],
+  hemiSky: SKY.skyLight, hemiGround: SKY.groundLight, sunColor: SKY.sun, shadow: { half: 26, far: 120 },
+};
 function buildSky(scene: THREE.Scene): WorldSky {
+  // the colour behind everything stays (./magic.ts follows it); the dome is drawn over it, named for the magic
   scene.background = new THREE.Color(SKY.background);
-  scene.fog = new THREE.Fog(SKY.haze, HALF * 0.9, HALF * 2.4);
-  const sun = new THREE.DirectionalLight(SKY.sun, SKY.sunPower);
-  sun.castShadow = true;
-  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05;
-  const cam = sun.shadow.camera;
-  cam.left = -26; cam.right = 26; cam.top = 26; cam.bottom = -26; cam.near = 1; cam.far = 120;
-  scene.add(new THREE.HemisphereLight(SKY.skyLight, SKY.groundLight, SKY.hemiPower), sun, sun.target);
-  return { sun, sunOffset: new THREE.Vector3(-20, 34, 16) };
+  const dome = skyDome(scene, SWEET_DOME, SKY_RADIUS);
+  dome.sky.name = SWEET_DOME_NAME;
+  return { sun: dome.sun, sunOffset: new THREE.Vector3(-20, 34, 16) };
 }
 
 /**
@@ -258,8 +268,10 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
   const life = buildSweetLife(scene);
   buildSweetGrass(scene);
   const air = buildSweetAir(scene);
+  // the cotton-candy clouds high over the hills (S2): pale with the land, pink with the rubies
+  const clouds = buildSweetClouds(scene);
   const critters = createSweetCritters(g);
-  const alive = { life: (k: number, butterflies: number) => { creatures.life(k, butterflies); critters.life(k); life.grow(k); air.grow(k); } };
+  const alive = { life: (k: number, butterflies: number) => { creatures.life(k, butterflies); critters.life(k); life.grow(k); air.grow(k); clouds.tint(k); } };
   // the magic of the Sweet Land (WORLD-09): from the rubies in the save; after the scenery, the characters and the creatures it touches
   const magic = createSweetMagic(g, scope, { sky, scenery, characters: FRIENDS, dancers: npcs.map((n) => n.actor.model), creatures: alive });
   const npc = (id: string) => npcs.find((n) => n.def.id === id)!;

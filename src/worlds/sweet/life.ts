@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mulberry32, vnoise } from '../../core/util';
-import { grassTufts, motes, type MotesLook, type TuftLook } from '../../game/meadow/meadow';
+import { cloudPack, grassTufts, motes, type MotesLook, type TuftLook } from '../../game/meadow/meadow';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { TASK_CLEAR, TASK_SPOTS, shape, type Bit } from './creatures';
 import { BIG_CAKES, PIP_PLACE } from './en-places';
@@ -229,5 +229,45 @@ export function buildSweetAir(scene: THREE.Scene): SweetAir {
       m.uScale.value = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
     },
     grow: (k) => { points.geometry.setDrawRange(0, MOTES.base + Math.round((MOTES.full - MOTES.base) * THREE.MathUtils.clamp(k, 0, 1))); },
+  };
+}
+
+/**
+ * The cotton-candy clouds (S2): the meadow's pack of clouds (one call, no shadow), high over the cream hills, slow on the
+ * wind. With no magic they are pale like the land; the rubies bring their pink and a soft light from within.
+ */
+export const CLOUDS_MESH = 'sweet-clouds';
+export const CLOUDS = { count: 16, radius: [25, 150], height: [32, 50], size: [1.6, 3], speed: [0.25, 0.55], wrap: 170, seed: 97 } as const;
+/**
+ * Their colour with no magic, with the rubies; the light from within (its colour and strength) with no magic, with the
+ * rubies. Seen from below they are in their own shade: the light from within keeps them light, not grey (0.1 drew them
+ * as grey smudges on the pale sky, pictures of 2026-12-06).
+ */
+export const CLOUD_COLOUR: readonly [string, string] = ['#f1edf1', '#ffe1ef'];
+export const CLOUD_GLOW = { color: ['#f4f0f4', '#ffd3e6'], base: 0.6, full: 0.75 } as const;
+
+export interface SweetClouds {
+  mesh: THREE.InstancedMesh;
+  /** Drift them on the wind. */
+  update(dt: number): void;
+  /** The magic's life (0..1): their pink and their light. */
+  tint(k: number): void;
+}
+
+export function buildSweetClouds(scene: THREE.Scene): SweetClouds {
+  const pack = cloudPack(scene, { ...CLOUDS, color: CLOUD_COLOUR[0], glow: CLOUD_GLOW.color[0], glowLevel: { base: CLOUD_GLOW.base, full: CLOUD_GLOW.full }, fog: true });
+  pack.mesh.name = CLOUDS_MESH;
+  pack.mesh.castShadow = false;
+  const mat = pack.mesh.material as THREE.MeshStandardMaterial;
+  const [c0, c1] = CLOUD_COLOUR.map((c) => new THREE.Color(c)), [g0, g1] = CLOUD_GLOW.color.map((c) => new THREE.Color(c));
+  return {
+    mesh: pack.mesh,
+    update: pack.update,
+    tint: (k) => {
+      const a = THREE.MathUtils.clamp(k, 0, 1);
+      mat.color.copy(c0).lerp(c1, a);
+      mat.emissive.copy(g0).lerp(g1, a);
+      mat.emissiveIntensity = CLOUD_GLOW.base + (CLOUD_GLOW.full - CLOUD_GLOW.base) * a;
+    },
   };
 }
