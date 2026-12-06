@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { instancedPack, type Placement } from '../../core/instancing';
 import { fbm, mulberry32, vnoise } from '../../core/util';
-import { TUFT, cloudGeometry, motes, tuftParts, type MotesLook, type TuftLook } from '../../game/meadow/meadow';
+import { TUFT, cloudGeometry, driftSpots, motes, tuftParts, type MotesLook, type TuftLook } from '../../game/meadow/meadow';
+import { flowerGeometry } from '../../game/meadow/creatures';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { TASK_SPOTS, TASK_SPOT_CLEAR } from './creatures';
 import { PIP_PLACE, SIGN_POST } from './en-places';
@@ -264,4 +265,89 @@ export function buildSkyStones(scene: THREE.Scene, blocked: readonly Collider[] 
   mesh.computeBoundingSphere();
   scene.add(mesh);
   return mesh;
+}
+
+/**
+ * The drifts of flowers (K4, the lead's word of 2026-12-06): as the first world's drifts (the meadow's driftSpots and its
+ * flower), island by island on free ground, in the sky's colours - white clover, dandelions, lilac, pale blue, pink. The
+ * magic grows more of them (`grow`): the first FLOWERS.base always, all FLOWERS.full with all of it. One InstancedMesh,
+ * lit (the first world's flower glows unlit; here a white petal would rise over the bloom's threshold), no shadow.
+ */
+/**
+ * `base`/`full` - the patches with no magic and with all of it; each patch is `clump` flowers of one colour within `spread` m
+ * (one flower alone was a thin stem nobody saw - pictures of 2026-12-06; the first world's drifts read as patches of colour).
+ */
+export const FLOWERS = { base: 220, full: 440, clump: [4, 7], spread: 0.55, seed: 103, size: 0.95 } as const;
+export const FLOWERS_MESH = 'sky-flowers';
+export const FLOWER_TINTS = ['#ffffff', '#fff2a8', '#e2d4ff', '#cfe4ff', '#ffd6e6'] as const;
+/** The drifts: how large the patches are and how much of the ground they take (the meadow's inDrift). */
+export const FLOWER_DRIFT = { scale: 0.16, edge: 0.48 } as const;
+
+/**
+ * The meadow's flower, made for a camera low over the ground: a shorter stem and a larger head, and every flower leans by
+ * `tilt` its own way, so the heads show their faces - the meadow's flat heads on tall stems were seen edge-on, as stems
+ * only (pictures of 2026-12-06). `stem` - the height kept, `head` - how much wider the petals grow.
+ */
+export const FLOWER_HEAD = { stem: 0.7, head: 1.8, tilt: 0.55 } as const;
+export function skyFlowerGeometry(): THREE.BufferGeometry {
+  const geo = flowerGeometry(), pos = geo.getAttribute('position') as THREE.BufferAttribute;
+  for (let k = 0; k < pos.count; k++) {
+    const top = pos.getY(k) > 0.3 ? FLOWER_HEAD.head : 1;
+    pos.setXYZ(k, pos.getX(k) * top, pos.getY(k) * FLOWER_HEAD.stem, pos.getZ(k) * top);
+  }
+  pos.needsUpdate = true;
+  return geo;
+}
+
+export interface SkyFlower { x: number; y: number; z: number; s: number; rot: number; tint: string }
+
+/** Where the flowers grow (seeded): patches island by island as many as its free ground's share, shuffled patch by patch, so the first patches spread over all. */
+export function placeSkyFlowers(blocked: readonly Collider[] = colliders): SkyFlower[][] {
+  const rnd = mulberry32(FLOWERS.seed), isles = Object.values(ISLANDS), area = isles.reduce((n, i) => n + i.r * i.r, 0);
+  const patches: { key: number; flowers: SkyFlower[] }[] = [];
+  for (const i of isles) {
+    const want = Math.round((FLOWERS.full * i.r * i.r) / area);
+    const spots = driftSpots(want, { radius: i.r, center: { x: i.x, z: i.z }, skip: (x, z) => !groundFree(x, z, blocked), ...FLOWER_DRIFT, offset: [i.x * 0.1, i.z * 0.1] }, rnd);
+    for (const p of spots) {
+      const tint = FLOWER_TINTS[Math.floor(rnd() * FLOWER_TINTS.length)], n = FLOWERS.clump[0] + Math.floor(rnd() * (FLOWERS.clump[1] - FLOWERS.clump[0] + 1));
+      const flowers: SkyFlower[] = [];
+      for (let k = 0; k < n; k++) {
+        const a = rnd() * 6.28, r = k === 0 ? 0 : Math.sqrt(rnd()) * FLOWERS.spread, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r;
+        if (k > 0 && !groundFree(x, z, blocked)) continue;
+        flowers.push({ x, y: height(x, z), z, s: (0.75 + rnd() * 0.5) * FLOWERS.size, rot: rnd() * 6.28, tint });
+      }
+      patches.push({ key: rnd(), flowers });
+    }
+  }
+  return patches.sort((a, b) => a.key - b.key).map((p) => p.flowers);
+}
+
+export interface SkyFlowers {
+  mesh: THREE.InstancedMesh;
+  /** The magic (0..1): how many of them show. */
+  grow(k: number): void;
+}
+
+export function buildSkyFlowers(scene: THREE.Scene, blocked: readonly Collider[] = colliders): SkyFlowers {
+  const patches = placeSkyFlowers(blocked), all = patches.flat();
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide });
+  material.name = FLOWERS_MESH;
+  // the meadow's flower is drawn unlit and has no normals: this one is lit from above, as the grass - a flat petal's own
+  // normal turned half of the heads dark from the camera
+  const geo = skyFlowerGeometry(), n = geo.getAttribute('position').count;
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(n * 3).map((_, k) => (k % 3 === 1 ? 1 : 0)), 3));
+  const mesh = new THREE.InstancedMesh(geo, material, Math.max(1, all.length));
+  mesh.name = FLOWERS_MESH; mesh.castShadow = false; mesh.receiveShadow = false;
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color();
+  all.forEach((f, k) => {
+    mesh.setMatrixAt(k, m.compose(p.set(f.x, f.y - 0.02, f.z), q.setFromEuler(e.set(FLOWER_HEAD.tilt, f.rot, 0, 'YXZ')), sc.setScalar(f.s)));
+    mesh.setColorAt(k, c.set(f.tint));
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  mesh.computeBoundingSphere();
+  const base = patches.slice(0, FLOWERS.base).reduce((n, p) => n + p.length, 0);
+  mesh.count = base;
+  scene.add(mesh);
+  return { mesh, grow: (k) => { mesh.count = base + Math.round((all.length - base) * THREE.MathUtils.clamp(k, 0, 1)); } };
 }

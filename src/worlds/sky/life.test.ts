@@ -11,7 +11,7 @@ import { FRIENDS } from './index';
 import { ISLANDS, RAIL } from './layout';
 import {
   AIR, CLOUDS, CLOUDS_MESH, CLOUD_GLOW, CLOUD_TOP, GRASS, GRASS_EDGE, GRASS_LOOK, GRASS_MESH, GRASS_SIZE, GRASS_THICK, ROW_CLEAR, UNDER_DECK,
-  CRYSTAL_TINTS, PEBBLE_TINTS, STONES, STONES_MESH, STONE_EDGE, STONE_RAIL,
+  CRYSTAL_TINTS, FLOWER_HEAD, FLOWERS, FLOWERS_MESH, FLOWER_TINTS, PEBBLE_TINTS, buildSkyFlowers, placeSkyFlowers, skyFlowerGeometry, STONES, STONES_MESH, STONE_EDGE, STONE_RAIL,
   buildSkyAir, buildSkyClouds, buildSkyGrass, buildSkyStones, groundFree, keepPlaces, placeSkyClouds, placeSkyStones,
 } from './life';
 import { buildScenery } from './scenery';
@@ -137,5 +137,51 @@ describe('the life of the Sky Islands (WORLD-30)', () => {
     expect(mesh.castShadow).toBe(false);
     expect(mesh.instanceColor).not.toBeNull();
     expect(mesh.geometry.getAttribute('position').count).toBeLessThan(30);
+  });
+  it('the drifts of flowers: patches of one colour on free ground of the islands, FLOWERS.base patches with no magic up to all with it, one lit mesh with no shadow', () => {
+    const patches = placeSkyFlowers(blocked), all = patches.flat();
+    expect(patches.length).toBeGreaterThan(FLOWERS.full * 0.85);
+    expect(patches.length).toBeLessThanOrEqual(FLOWERS.full + Object.keys(ISLANDS).length);
+    const wrong: string[] = [], on = new Set<string>(), firstOn = new Set<string>();
+    patches.forEach((p, k) => {
+      expect(p.length).toBeGreaterThanOrEqual(1);
+      expect(p.length).toBeLessThanOrEqual(FLOWERS.clump[1]);
+      expect(new Set(p.map((f) => f.tint)).size).toBe(1);
+      for (const f of p) {
+        if (Math.hypot(f.x - p[0].x, f.z - p[0].z) > FLOWERS.spread + 1e-9) wrong.push('a flower away from its patch');
+        const id = islandAt(f.x, f.z);
+        if (!id) { wrong.push('a flower off the islands'); continue; }
+        on.add(id); if (k < FLOWERS.base) firstOn.add(id);
+        if (!groundFree(f.x, f.z, blocked)) wrong.push(`a flower not on free ground at ${f.x.toFixed(1)}, ${f.z.toFixed(1)}`);
+        expect(FLOWER_TINTS as readonly string[]).toContain(f.tint);
+      }
+    });
+    expect([...new Set(wrong)]).toEqual([]);
+    // patches, not single stems
+    expect(all.length / patches.length).toBeGreaterThan(FLOWERS.clump[0] - 0.5);
+    expect(on.size).toBeGreaterThanOrEqual(Object.keys(ISLANDS).length - 1);
+    // the ones with no magic are spread over the islands too, not all on the first
+    expect(firstOn.size).toBe(on.size);
+    const scene = new THREE.Scene();
+    const flowers = buildSkyFlowers(scene, blocked);
+    expect(scene.children).toEqual([flowers.mesh]);
+    expect(flowers.mesh.name).toBe(FLOWERS_MESH);
+    expect(flowers.mesh.castShadow).toBe(false);
+    expect(flowers.mesh.material).toBeInstanceOf(THREE.MeshStandardMaterial);
+    // lit from above: every normal points up
+    const nrm = flowers.mesh.geometry.getAttribute('normal');
+    for (let k = 0; k < nrm.count; k++) expect(nrm.getY(k)).toBe(1);
+    // a short stem and a wide head: wider than tall at the head, and every flower leans its way
+    const box = new THREE.Box3().setFromBufferAttribute(skyFlowerGeometry().getAttribute('position') as THREE.BufferAttribute);
+    expect(box.max.y).toBeLessThan(0.3);
+    expect(box.max.x * 2).toBeGreaterThan(box.max.y * 1.4);
+    const q = new THREE.Quaternion(), mm = new THREE.Matrix4();
+    flowers.mesh.getMatrixAt(0, mm); mm.decompose(new THREE.Vector3(), q, new THREE.Vector3());
+    expect(new THREE.Vector3(0, 1, 0).applyQuaternion(q).angleTo(new THREE.Vector3(0, 1, 0))).toBeCloseTo(FLOWER_HEAD.tilt, 3);
+    const base = patches.slice(0, FLOWERS.base).flat().length;
+    expect(flowers.mesh.count).toBe(base);
+    flowers.grow(1); expect(flowers.mesh.count).toBe(all.length);
+    flowers.grow(0.5); expect(flowers.mesh.count).toBe(base + Math.round((all.length - base) / 2));
+    flowers.grow(0); expect(flowers.mesh.count).toBe(base);
   });
 });
