@@ -9012,6 +9012,9 @@ try {
         const open = async (u) => {
           await page.goto(u); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
           await g(() => __game.ach.hold());
+          // the ⚙ of ?debug (ARCH-11) stands at the right edge where the building's ✅ ↩️ ↪️ stand: the published game has
+          // none, so it is hidden here, as the testing plot of the fairies' valley hid it
+          await g(() => { const s = document.createElement('style'); s.textContent = '#tuneBtn, #tune { display: none !important; }'; document.head.append(s); });
           await tapOn('#play');
           if (!(await gameUntil(() => !__game.busy && !!__game.build?.state().origin && __game.build.state().inScene, null, 60))) fail(`the plot did not come: ${JSON.stringify(await g(() => ({ busy: __game.busy, build: !!__game.build, line: __game.line })))}`);
         };
