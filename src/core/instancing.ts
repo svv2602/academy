@@ -43,6 +43,11 @@ export function instanced(scene: THREE.Scene, height: Height, geo: THREE.BufferG
   return out;
 }
 
+/** One InstancedMesh for all `items` (no cells): a world's grass in one call, culled as a whole (src/game/meadow/meadow.ts). */
+export function instancedPack(scene: THREE.Scene, height: Height, geo: THREE.BufferGeometry, mat: THREE.Material, items: Placement[], shadow: boolean, tints?: THREE.Color[], depth?: THREE.Material) {
+  return instancedCell(scene, height, geo, mat, items, shadow, tints, depth);
+}
+
 function instancedCell(scene: THREE.Scene, height: Height, geo: THREE.BufferGeometry, mat: THREE.Material, items: Placement[], shadow: boolean, tints?: THREE.Color[], depth?: THREE.Material) {
   if (!items.length) return;
   const mesh = new THREE.InstancedMesh(geo, mat, items.length);

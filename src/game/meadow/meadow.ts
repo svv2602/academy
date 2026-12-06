@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { staticGeo } from '../../core/assets';
 import { fbm, mulberry32, vnoise } from '../../core/util';
-import { instanced, type Placement } from '../../core/instancing';
+import { instanced, instancedPack, type Placement } from '../../core/instancing';
 import { propMaterial, uTime } from '../../core/materials';
 
 /**
@@ -66,16 +66,36 @@ export function skyDome(scene: THREE.Scene, look: SkyLook, radius: number) {
   return { sky, sun, hemi, fog, sunOffset: new THREE.Vector3(0.45, 0.62, 0.35).multiplyScalar(60) };
 }
 
+/** The look of the motes of light (motes): the first world's numbers by default. */
+export interface MotesLook {
+  /** Their colour; m: the size of the smallest and how much larger one may be (before the screen's scale). */
+  readonly color?: MoteColour; readonly size?: readonly [number, number];
+  /** m: how high the lowest floats over the heroine, and how much higher one may. */
+  readonly height?: readonly [number, number];
+  /** The seed of their places (the first world's: 11). */
+  readonly seed?: number;
+  /** A second colour for a share of them (0..1): fireflies among the motes, say. */
+  readonly second?: { readonly color: MoteColour; readonly share: number } | null;
+}
+/**
+ * A colour of the motes: as the shader writes it (three numbers 0..1, not converted - the first world's warm white), or
+ * any colour of three.js (a CSS colour is taken as sRGB).
+ */
+export type MoteColour = readonly [number, number, number] | string;
+const moteColour = (c: MoteColour) => (typeof c === 'string' ? new THREE.Color(c) : new THREE.Color(c[0], c[1], c[2]));
+export const MOTES = { color: [1, 0.95, 0.7] as MoteColour, size: [0.1, 0.1] as const, height: [0.3, 5] as const, seed: 11 };
+
 /**
  * Floating motes of light that always surround the player (wrapped in the shader, no CPU work). `count` of them are
  * drawn with no magic; the buffer holds `extra` times more after them, drawn as the magic comes back.
  */
-export function motes(scene: THREE.Scene, count: number, extra: number) {
-  const rnd = mulberry32(11);
+export function motes(scene: THREE.Scene, count: number, extra: number, look: MotesLook = {}) {
+  const { color = MOTES.color, size = MOTES.size, height = MOTES.height, seed: seedOf = MOTES.seed, second = null } = look;
+  const rnd = mulberry32(seedOf);
   const all = count + Math.round(count * extra);
   const pos = new Float32Array(all * 3), seed = new Float32Array(all);
   for (let i = 0; i < all; i++) {
-    pos[i * 3] = rnd() * 60; pos[i * 3 + 1] = 0.3 + rnd() * 5; pos[i * 3 + 2] = rnd() * 60; seed[i] = rnd() * 100;
+    pos[i * 3] = rnd() * 60; pos[i * 3 + 1] = height[0] + rnd() * height[1]; pos[i * 3 + 2] = rnd() * 60; seed[i] = rnd() * 100;
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -83,9 +103,10 @@ export function motes(scene: THREE.Scene, count: number, extra: number) {
   const uCenter = { value: new THREE.Vector3() };
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
-    uniforms: { uTime, uCenter, uScale: { value: 1 } },
+    uniforms: { uTime, uCenter, uScale: { value: 1 }, uColor: { value: moteColour(color) }, uColor2: { value: moteColour(second?.color ?? color) },
+      uShare: { value: second?.share ?? 0 }, uSize: { value: new THREE.Vector2(size[0], size[1]) } },
     vertexShader: `
-      uniform float uTime; uniform vec3 uCenter; uniform float uScale; attribute float aSeed; varying float vA;
+      uniform float uTime; uniform vec3 uCenter; uniform float uScale; uniform float uShare; uniform vec2 uSize; attribute float aSeed; varying float vA; varying float vB;
       void main(){
         vec3 p = position;
         p.x += sin(uTime * 0.3 + aSeed) * 1.5; p.z += cos(uTime * 0.23 + aSeed * 1.3) * 1.5;
@@ -94,15 +115,16 @@ export function motes(scene: THREE.Scene, count: number, extra: number) {
         p.y += uCenter.y;
         vec4 mv = viewMatrix * vec4(p, 1.0);
         vA = (0.45 + 0.55 * sin(uTime * 2.0 + aSeed * 7.0)) * smoothstep(30.0, 18.0, length(p.xz - uCenter.xz));
-        gl_PointSize = uScale * (0.10 + 0.10 * fract(aSeed)) / -mv.z;
+        vB = step(fract(aSeed * 7.13), uShare - 0.0001);
+        gl_PointSize = uScale * (uSize.x + uSize.y * fract(aSeed)) / -mv.z;
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `
-      varying float vA;
+      uniform vec3 uColor; uniform vec3 uColor2; varying float vA; varying float vB;
       void main(){
         float d = length(gl_PointCoord - 0.5);
         float a = smoothstep(0.5, 0.0, d);
-        gl_FragColor = vec4(vec3(1.0, 0.95, 0.7) * a * a * vA, 1.0);
+        gl_FragColor = vec4(mix(uColor, uColor2, vB) * a * a * vA, 1.0);
       }`,
   });
   geo.setDrawRange(0, count);
@@ -136,16 +158,29 @@ export async function clouds(scene: THREE.Scene) {
   };
 }
 
+/** The look of grass tufts (grassTufts): the first world's numbers by default. */
+export interface TuftLook {
+  /** The colour at the root and at the tip of a blade. */
+  readonly base?: string; readonly tip?: string;
+  /** m: the shortest blade, and how much taller one may be; a blade's half width at its root. */
+  readonly height?: readonly [number, number]; readonly width?: number;
+  /** The hue of a tuft's tint (0..1) and how far it wanders over the meadow; its saturation and its lightness and their spread. */
+  readonly hue?: readonly [number, number]; readonly sat?: number; readonly light?: readonly [number, number];
+  /** How far the wind sways the tips (src/core/materials.ts propMaterial). */
+  readonly sway?: number;
+}
+export const TUFT: Required<TuftLook> = { base: '#6cc254', tip: '#c9ee7c', height: [0.16, 0.2], width: 0.035, hue: [0.24, 0.1], sat: 0.2, light: [0.86, 0.14], sway: 3.2 };
+
 /**
- * One draw call of wind-blown grass tufts around a meadow: within `radius` of its middle, on `ground`, never where `skip`
- * says (a path, a pond).
+ * The geometry of one tuft (five blades, their colours at the root and the tip) and its swaying material - for a world
+ * that places them itself (a pool round the heroine, say). `rnd` draws the blades: the first world's from mulberry32(5).
  */
-export function grassTufts(scene: THREE.Scene, count: number, o: { ground: (x: number, z: number) => number; radius: number; skip: (x: number, z: number) => boolean }) {
-  const rnd = mulberry32(5);
+export function tuftParts(look: TuftLook = {}, rnd: () => number = mulberry32(5)) {
+  const L = { ...TUFT, ...look };
   const blades = 5, v: number[] = [], c: number[] = [], nrm: number[] = [];
-  const base = new THREE.Color('#6cc254'), tip = new THREE.Color('#c9ee7c');
+  const base = new THREE.Color(L.base), tip = new THREE.Color(L.tip);
   for (let b = 0; b < blades; b++) {
-    const a = rnd() * 6.28, ox = (rnd() - 0.5) * 0.34, oz = (rnd() - 0.5) * 0.34, h = 0.16 + rnd() * 0.2, w = 0.035;
+    const a = rnd() * 6.28, ox = (rnd() - 0.5) * 0.34, oz = (rnd() - 0.5) * 0.34, h = L.height[0] + rnd() * L.height[1], w = L.width;
     const lx = Math.cos(a) * 0.14, lz = Math.sin(a) * 0.14, px = -Math.sin(a) * w, pz = Math.cos(a) * w;
     v.push(ox - px, 0, oz - pz, ox + px, 0, oz + pz, ox + lx, h, oz + lz, ox + px, 0, oz + pz, ox - px, 0, oz - pz, ox + lx, h, oz + lz);
     for (let k = 0; k < 2; k++) {
@@ -157,16 +192,53 @@ export function grassTufts(scene: THREE.Scene, count: number, o: { ground: (x: n
   geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
-  const mat = propMaterial(3.2, { roughness: 1 });
+  return { geo, mat: propMaterial(L.sway, { roughness: 1 }) };
+}
+
+/** Where and how grass tufts grow (grassTufts). */
+export interface TuftField {
+  /** The height of the ground. */
+  ground: (x: number, z: number) => number;
+  /** m: the meadow's radius round `center` (by default 0, 0). */
+  radius: number; center?: { x: number; z: number };
+  /** Where nothing grows (a path, a pond). */
+  skip: (x: number, z: number) => boolean;
+  /**
+   * How thick it grows here, 0..1 (by default 0.7 everywhere): a tuft stays where the meadow's noise is at least 1 minus
+   * this - 1 everywhere, 0 nowhere; thicker by a path, say.
+   */
+  density?: (x: number, z: number) => number;
+  /** The seed of the tufts and their places (the first world's: 5). */
+  seed?: number;
+  /** The tufts' look. */
+  look?: TuftLook;
+  /**
+   * m: tufts are drawn in small cells of the ground that vanish beyond this (the first world's: 38); 0 - in large cells
+   * that never vanish; `one` - in one InstancedMesh for the whole meadow (one call, frustum culled as a whole).
+   */
+  range?: number | 'one';
+}
+
+/**
+ * Wind-blown grass tufts round a meadow: `count` of them within `radius` of its middle, on `ground`, never where `skip`
+ * says, as thick as `density` lets; one call per cell of the ground (or one for all). Returns the meshes drawn.
+ */
+export function grassTufts(scene: THREE.Scene, count: number, o: TuftField): THREE.InstancedMesh[] {
+  const L = { ...TUFT, ...o.look };
+  const rnd = mulberry32(o.seed ?? 5);
+  const { geo, mat } = tuftParts(L, rnd);
+  const cx = o.center?.x ?? 0, cz = o.center?.z ?? 0;
   const items: Placement[] = [];
   let t = 0;
   while (items.length < count && t++ < count * 8) {
     const a = rnd() * 6.28, r = Math.sqrt(rnd()) * o.radius;
-    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
     if (o.skip(x, z)) continue;
-    if (vnoise(x * 0.35, z * 0.35) < 0.3) continue;
+    // (0.3 itself by default, not 1 - 0.7: the first world's tufts to the last bit)
+    if (vnoise(x * 0.35, z * 0.35) < (o.density ? 1 - o.density(x, z) : 0.3)) continue;
     items.push({ x, z, s: 0.8 + rnd() * 0.9, rot: rnd() * 6.28 });
   }
-  const tints = items.map((it) => new THREE.Color().setHSL(0.24 + fbm(it.x * 0.06, it.z * 0.06, 2) * 0.1, 0.2, 0.86 + rnd() * 0.14));
-  instanced(scene, o.ground, geo, mat, items, false, tints, undefined, 38);
+  const tints = items.map((it) => new THREE.Color().setHSL(L.hue[0] + fbm(it.x * 0.06, it.z * 0.06, 2) * L.hue[1], L.sat, L.light[0] + rnd() * L.light[1]));
+  if (o.range === 'one') { const m = instancedPack(scene, o.ground, geo, mat, items, false, tints); return m ? [m] : []; }
+  return instanced(scene, o.ground, geo, mat, items, false, tints, undefined, o.range ?? 38).map((c) => c.mesh);
 }
