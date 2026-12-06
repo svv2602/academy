@@ -726,3 +726,14 @@ body:not(.touch) #supplies { right: max(22px, env(safe-area-inset-right)); botto
 @media (max-height: 480px) and (min-aspect-ratio: 5/4) and (max-width: 720px) { #book .book-pane { overflow-y: auto; } #book .recipes { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 /* whatever does not fit goes down, never up over the row of the tabs */
 #book .book-pane { justify-content: safe center; }
+
+/* The building of «Моя галявина» (PLAY-64, src/game/build/mode.ts): the bar of pieces at the bottom, the turn and the end at
+   the right. Every button 52 px or more (the rule is 44), the chosen piece framed in gold. */
+#buildBar { position: fixed; left: 50%; bottom: max(6px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 6px;
+  z-index: 20; max-width: calc(100vw - 80px); overflow-x: auto; }
+#buildSide { position: fixed; right: max(6px, env(safe-area-inset-right)); top: 6px; display: flex; flex-direction: column; flex-wrap: wrap-reverse;
+  max-height: calc(100vh - 12px); gap: 6px; z-index: 20; }
+#buildBar button, #buildSide button { min-width: 52px; height: 52px; border-radius: 16px; font: 800 26px var(--font); color: #fff;
+  background: linear-gradient(#8a6bc0, #5b3d8a); box-shadow: 0 4px 0 #3e2766; border: 3px solid transparent; }
+#buildBar button.sel { border-color: #ffd95e; }
+#buildSide button.end { background: linear-gradient(#b9f08b, #6fc24b); box-shadow: 0 4px 0 #3f8a2a; }
