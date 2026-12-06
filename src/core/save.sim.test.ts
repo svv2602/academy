@@ -38,9 +38,9 @@ const SETTLED_FROM = TASKS / 2;
 /**
  * The skills some kind of task trains take turns, 25 tasks each (the composition of a number has no task yet; attention,
  * "find the differences", is played from the second world on - the runs were measured on the first world's skills; the
- * skills of Season 2 have no task yet).
+ * skills of Season 2 have no task yet; the word problems of Season 3, LEARN-41, are a skill of their own, given apart).
  */
-const ROUND: readonly SkillId[] = SKILLS.filter((k) => k !== 'compose' && k !== 'attention' && k !== 'assemble' && !SEASON2_SKILLS.includes(k));
+const ROUND: readonly SkillId[] = SKILLS.filter((k) => k !== 'compose' && k !== 'attention' && k !== 'assemble' && k !== 'problems' && !SEASON2_SKILLS.includes(k));
 
 /**
  * Levels 4 and 5 (numbers to 20, two features at once) were written down on 2026-11-16 before the first run on five

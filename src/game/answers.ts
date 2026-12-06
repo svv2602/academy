@@ -34,6 +34,8 @@ export const SLOW_BOUND: Readonly<Record<string, number>> = {
   // follow (LEARN-39)
   en_letter: SHORT,
   en_give: LONG, tell: LONG, en_word: LONG, en_talk: LONG, recipe: LONG,
+  // a story to read and work out (LEARN-41) - no data of hers yet: to be checked against save.answers
+  riddle: LONG,
   // the logic tasks of the pack (LEARN-33) with one answer to work out: a row of numbers, a row of figures, a table
   seq: LONG, rowfix: LONG, matrix: LONG,
 };

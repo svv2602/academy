@@ -23,6 +23,7 @@ import { NOTES, PINK } from '../../s2/notes';
 import { NOTE_TEXTS, type NoteId } from '../../s2/strings-book';
 import type { WordId } from '../../s2/types';
 import { PAIRS_PEEK_MS } from '../tasks/pairs';
+import { TALES, TALE_MAX, isFixedTale, placesOf, sumOf, type Slot } from '../../s3/riddle-tales';
 import { cheatTask, runTask, type TaskHooks } from './panel';
 
 /** A test stands in for the voice: only here a plain promise may pose as a spoken line. */
@@ -544,6 +545,33 @@ const PLAY: Record<TaskType, (level: number, heard: Heard) => void | Promise<voi
     must(all(stage(), 'button').length === 0, 'a thing of a picture is a button');
     must(buttons.length === 4, `${buttons.length} options, declared 4`);
     values.forEach((v) => between(v, 0, 20, 'an option'));
+    distinct(values, 'options');
+    once(values, answer, 'the answer');
+    must(Number(text(accepted(buttons))) === answer, 'the accepted option is not what the story comes to');
+  },
+  // the funny word problems (LEARN-41): the story is one of src/s3/riddle-tales.ts; its numbers are read off the screen
+  // in the order its template names them, and the answer is worked out from them - not taken from the task
+  riddle() {
+    const card = stage().querySelector<HTMLElement>('.riddle-card');
+    must(!!card, 'no card of the story');
+    const tale = TALES.find((t) => t.id === card!.dataset.riddle);
+    must(!!tale, `the story "${card!.dataset.riddle}" is none of the stories`);
+    const story = text(stage().querySelector<HTMLElement>('.riddle-text')!);
+    const buttons = all(opts(), '.opt'), values = buttons.map((b) => Number(text(b)));
+    seen = `${tale!.id}: ${story}; options ${values.join(' ')}`;
+    must(!/[{}]/.test(story), 'a place of a number is left in the story');
+    must(all(stage(), '.riddle-parts, .riddle-s.q, .riddle-s.crossed').length === 0, 'the story is drawn or marked before any hint');
+    let answer: number;
+    if (isFixedTale(tale!)) answer = tale!.answer;
+    else {
+      const digits = (story.match(/\d+/g) ?? []).map(Number), places = placesOf(tale!.uk);
+      must(digits.length === places.length, `${digits.length} numbers in the story, its template names ${places.length}`);
+      digits.forEach((d) => between(d, 0, TALE_MAX, 'a number of the story'));
+      answer = sumOf(tale!.answer, Object.fromEntries(places.map((p, i) => [p.slot, digits[i]])) as Partial<Record<Slot, number>>).value;
+    }
+    between(answer, 1, TALE_MAX, 'the answer');
+    must(buttons.length === 4, `${buttons.length} options, declared 4`);
+    values.forEach((v) => between(v, 0, TALE_MAX, 'an option'));
     distinct(values, 'options');
     once(values, answer, 'the answer');
     must(Number(text(accepted(buttons))) === answer, 'the accepted option is not what the story comes to');

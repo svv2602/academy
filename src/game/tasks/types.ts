@@ -17,7 +17,9 @@ export type TaskType = 'count' | 'add' | 'sub' | 'compare' | 'pattern' | 'odd' |
   // the kinds of Season 2, step 3, part A (docs/18-season-2-step3.md): English and reading
   | 'en_give' | 'tell' | 'en_letter' | 'en_word' | 'en_talk' | 'recipe'
   // the tasks in breadth (LEARN-27, src/game/wide.ts): given on the top level of addition and take away
-  | 'sum3' | 'gap' | 'chain' | 'exprs' | 'story';
+  | 'sum3' | 'gap' | 'chain' | 'exprs' | 'story'
+  // Season 3: the funny word problems (LEARN-41, ./riddle.ts), the skill "Задачі"
+  | 'riddle';
 /**
  * The logic tasks of the pack (LEARN-33, src/logic/): harder rows of numbers and of figures, counting figures, a table
  * of two rules, a square of pictures, sticks. Given in breadth on the top level of the logic skills (src/game/wide.ts).
@@ -61,7 +63,11 @@ export type HintStep =
   // guest) - what the question is about outlined (no picture: its translation written), a yes / no answer gets 👍 / 👎,
   // a number its dots; `numberSteps` (the recipe of the day) - the number of each step stands by its sentence
   | { do: 'askCard' } | { do: 'showWord' } | { do: 'spellOut' } | { do: 'sayWord' } | { do: 'firstLetters' } | { do: 'markAbout' }
-  | { do: 'numberSteps' };
+  | { do: 'numberSteps' }
+  // Season 3, the funny word problems (LEARN-41): `underlineQuestion` - the question of the story underlined (nothing of
+  // the answer); `showParts` - the numbers of the story as groups of their pictures, the number too many crossed out (in
+  // a catch, the sentences between the first and the question), the example of the story without its answer
+  | { do: 'underlineQuestion' } | { do: 'showParts' };
 /**
  * One rung of the hint: the line the cat says, and what is shown on screen once it has ended. `outline` (the English
  * words, Season 2): the right picture is outlined. `readAlong` (a note, Season 2): the words of the text light up one

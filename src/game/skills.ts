@@ -14,16 +14,18 @@ import { packStages } from './pack';
  * read, reading in Ukrainian.
  */
 export type SkillId = 'count' | 'add' | 'sub' | 'compare' | 'series' | 'pattern' | 'memory' | 'classify' | 'compose' | 'attention' | 'assemble'
-  | 'en_words' | 'en_phrases' | 'en_read' | 'read';
+  | 'en_words' | 'en_phrases' | 'en_read' | 'read'
+  // Season 3: the funny word problems (LEARN-41, src/game/tasks/riddle.ts), «Задачі»
+  | 'problems';
 /** Every skill, in the order the parents' section lists them. */
 export const SKILLS: readonly SkillId[] = ['count', 'add', 'sub', 'compare', 'series', 'pattern', 'memory', 'classify', 'compose', 'attention', 'assemble',
-  'en_words', 'en_phrases', 'en_read', 'read'];
+  'en_words', 'en_phrases', 'en_read', 'read', 'problems'];
 /**
  * The skills that are no field of a fresh save, until their first task is recorded: attention ("find the differences",
  * LEARN-18) and assembling a picture (the puzzle, LEARN-19) are played from the second world on; an English word read
  * opens only at level 3 of English words (`isOpen`).
  */
-export const LATE_SKILLS: readonly SkillId[] = ['attention', 'assemble', 'en_read'];
+export const LATE_SKILLS: readonly SkillId[] = ['attention', 'assemble', 'en_read', 'problems'];
 /** The skills of Season 2: none of them has a task yet in step 2's first wave (the parents' rows come with part P). */
 export const SEASON2_SKILLS: readonly SkillId[] = ['en_words', 'en_phrases', 'en_read', 'read'];
 /**
@@ -41,7 +43,7 @@ export type SkillStat = Save['skills'][string];
 export const LEVELS: Readonly<Record<SkillId, readonly [min: number, max: number]>> = {
   count: [1, 5], add: [1, 5], sub: [1, 5], compare: [1, 5], series: [1, 5],
   pattern: [1, 5], memory: [1, 5], classify: [1, 5], compose: [3, 5], attention: [1, 5], assemble: [1, 5],
-  en_words: [1, 5], en_phrases: [1, 5], en_read: [1, 5], read: [1, 5],
+  en_words: [1, 5], en_phrases: [1, 5], en_read: [1, 5], read: [1, 5], problems: [1, 5],
 };
 
 /**

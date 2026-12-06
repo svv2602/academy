@@ -1,0 +1,21 @@
+/* the funny word problems (./riddle.ts, LEARN-41): the story on a card, its words lit by the hint, the question
+   underlined, the numbers drawn as groups of pictures - the number too many crossed out */
+.t-riddle { flex-direction: column; gap: 10px; }
+.t-riddle .riddle-card { box-sizing: border-box; width: min(96%, 34em); flex: 0 0 auto; padding: 8px 16px; border-radius: 12px; background: #fffaf0; box-shadow: 0 3px 0 #eadcc2; text-align: left; }
+.t-riddle .riddle-text { margin: 0; font-size: 20px; line-height: 1.35; color: #4a3a2a; }
+.t-riddle .riddle-w { border-radius: 6px; padding: 0 1px; transition: background-color .15s; }
+.t-riddle .riddle-w.lit { background: #ffe58a; }
+.t-riddle .riddle-s.q { text-decoration: underline 3px #5cb8ff; text-underline-offset: 4px; }
+.t-riddle .riddle-s.crossed { text-decoration: line-through 2px #c0587a; opacity: .55; }
+.t-riddle .riddle-parts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; margin-top: 6px; }
+.t-riddle .riddle-group { position: relative; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 10px; background: #f3ecff; }
+.t-riddle .riddle-pics { font-size: 16px; letter-spacing: 1px; max-width: 9em; overflow-wrap: anywhere; line-height: 1.1; }
+.t-riddle .riddle-n { font-size: 18px; color: #6b4fa0; }
+.t-riddle .riddle-group.extra { opacity: .5; }
+.t-riddle .riddle-group.extra::after { content: ''; position: absolute; left: 4px; right: 4px; top: 50%; border-top: 3px solid #c0587a; transform: rotate(-12deg); }
+.t-riddle .riddle-example { font-size: 22px; font-weight: 700; color: #4a3a2a; white-space: nowrap; }
+@media (max-height: 480px) {
+  .t-riddle { gap: 6px; }
+  .t-riddle .riddle-text { font-size: 18px; line-height: 1.3; }
+  .t-riddle .riddle-card { padding: 6px 12px; }
+}

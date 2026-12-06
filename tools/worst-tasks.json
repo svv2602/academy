@@ -631,6 +631,31 @@
    "things": 13,
    "line": 36,
    "lang": "uk"
+  },
+  {
+   "type": "riddle",
+   "why": "things",
+   "level": 3,
+   "seed": "w0",
+   "things": 7,
+   "line": 122
+  },
+  {
+   "type": "riddle",
+   "why": "things",
+   "level": 5,
+   "seed": "w0",
+   "things": 8,
+   "line": 164
+  },
+  {
+   "type": "riddle",
+   "why": "line",
+   "level": 5,
+   "seed": "w9",
+   "things": 8,
+   "line": 185,
+   "lang": "uk"
   }
  ]
 }
