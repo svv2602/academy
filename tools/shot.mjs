@@ -167,7 +167,8 @@ let noteTurned = null;
  * its cache). Offline they are skipped, not played: "skipped offline" in the log and in the group's summary, never
  * among the blocks played.
  */
-const ONLINE_ONLY = ['pip3'];
+// build: «Моя галявина» is a world the game downloads (its plot is there since the testing plot of the first world went)
+const ONLINE_ONLY = ['pip3', 'build'];
 const skippedOffline = [];
 /** E2E_PHONE: the phone's Chrome has one context and one browser - a block that opens another of its own is not played there. */
 const phoneMode = process.env.E2E_PHONE || '';
