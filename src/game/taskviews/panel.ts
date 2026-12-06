@@ -114,6 +114,12 @@ export interface TaskHooks {
   wrong(): Spoken;                 // gentle "try again"
   hint(key: SpokenKey): Spoken;    // the cat says the hint aloud, with its subtitle
   good(): void;                    // right-answer chime
+  /**
+   * The task is over: solved, or closed with its cross; `ms` - from its showing to the right answer, when solved and
+   * measured. For what is noted of the end alone (the stories of the funny word problems in the parents' report,
+   * src/s3/riddle-log.ts); the result is the caller's as ever. Absent: nothing.
+   */
+  ended?(spec: TaskSpec, res: TaskResult, ms?: number): void;
   /** Her helpers (the owl, the abacus) and the count of the free hints; absent - no button of help on the panel. */
   helpers?: TaskHelpers;
 }
@@ -247,6 +253,7 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
       const r: TaskResult = helped ? { solved, wrong: c.wrongs, helped } : { solved, wrong: c.wrongs };
       const hint = helped && !paid ? { hint: true } : {};
       if (solved) answered.set(r, answeredMs === undefined ? { type: spec.type, ...hint } : { type: spec.type, ms: answeredMs, ...(away ? { away } : {}), ...hint });
+      hooks.ended?.(spec, r, solved ? answeredMs : undefined);
       resolve(r);
     };
     const c: PanelCtx = {

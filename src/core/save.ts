@@ -230,6 +230,14 @@ export interface Save {
    */
   replayed?: Record<string, string>;
   /**
+   * The funny word problems played last (LEARN-41, src/s3/riddle-log.ts), the oldest first, at most RIDDLE_LOG_KEPT: the
+   * story, its day, the wrong answers, the ms to the right one, and `x` when she closed it with its cross. For the
+   * parents' report only (the customer's word of 2026-12-06: «строка об историях в отчёте родителей — делать»): a story
+   * closed changes no level, star or choice of the tasks (R44). Absent until the first one. An optional field, no new
+   * version; a field of an entry a later version adds is kept.
+   */
+  riddleLog?: RiddleNote[];
+  /**
    * The stages of the kinds of the pack of the logic tasks (LEARN-33, src/game/skills.ts `stageOf`): per kind, the
    * steps she has climbed - two steps a stage. Kept by the kind, not by the skill: the sticks are given by two skills
    * and have one ladder. Absent or without a kind: its first stage. An optional field, no new version; a kind this
@@ -320,12 +328,16 @@ export interface Gear { head: string | null; wand: string | null; wings: string 
  * `p` - a right answer that took long (1) or was out of the measure (2); absent - in time, or not judged by the time.
  */
 export interface SkillAnswer { t: string; ok: 0 | 1; ms?: number; d: string; p?: 1 | 2 }
+/** A funny word problem played (Save.riddleLog): its story, its day, the wrong answers, the ms to the right one, closed. */
+export interface RiddleNote { id: string; d: string; w: number; ms?: number; x?: 1 }
 /** The answers of a skill on one day (Save.skillDays): how many, right at the first try, the ms of the `k` timed ones. */
 export interface SkillDay { n: number; ok: number; ms: number; k: number }
 /** Most answers kept per skill; most days kept (src/game/answers.ts). */
 export const ANSWERS_KEPT = 20, SKILL_DAYS_KEPT = 14;
 /** Most skills kept in the ring of the last tasks (Save.recentSkills). */
 export const RECENT_SKILLS_KEPT = 10;
+/** Most funny word problems kept in the log of the parents' report (Save.riddleLog). */
+export const RIDDLE_LOG_KEPT = 20;
 /** A name of a skill as a save keeps it: lower-case letters and the underscore (a later version's skill is kept as well). */
 const SKILL_NAME = /^[a-z][a-z_]*$/;
 
@@ -340,6 +352,15 @@ function answersOf(v: unknown): Record<string, SkillAnswer[]> {
       if (typeof t !== 'string' || (ok !== 0 && ok !== 1) || typeof d !== 'string' || !DAY.test(d)) return [];
       return [{ t, ok, d, ...(whole(ms) ? { ms } : {}), ...(p === 1 || p === 2 ? { p } : {}) }];
     }).slice(-ANSWERS_KEPT)]));
+}
+/** The log of the funny word problems mended (Save.riddleLog): the last RIDDLE_LOG_KEPT entries of a sound story and day. */
+function riddleLogOf(v: unknown): RiddleNote[] {
+  return (Array.isArray(v) ? v : []).flatMap((e): RiddleNote[] => {
+    if (!isObject(e)) return [];
+    const { id, d, w, ms, x, ...later } = e;
+    if (typeof id !== 'string' || !/^[a-z][a-z0-9_]*$/.test(id) || typeof d !== 'string' || !DAY.test(d)) return [];
+    return [{ ...later, id, d, w: whole(w) ? w : 0, ...(whole(ms) ? { ms } : {}), ...(x === 1 ? { x: 1 as const } : {}) }];
+  }).slice(-RIDDLE_LOG_KEPT);
 }
 /** The days of the answers mended: a day keyed by its date, each skill's counts whole; the last SKILL_DAYS_KEPT days. */
 function skillDaysOf(v: unknown): Record<string, Record<string, SkillDay>> {
@@ -702,6 +723,9 @@ function fromStored(s: Stored, d: Save): Save | null {
     out.replayed = Object.fromEntries(Object.entries(isObject(s.replayed) ? s.replayed : {})
       .filter(([place, skill]) => place !== '' && typeof skill === 'string' && SKILL_NAME.test(skill))) as Record<string, string>;
   }
+  // The log of the funny word problems: an entry with its story and day, the counts whole; the rest of a damaged one
+  // dropped, the fields of a later version kept as they are.
+  if (s.riddleLog !== undefined) out.riddleLog = riddleLogOf(s.riddleLog);
   // The stages of the kinds of the pack: whole steps above zero (a damaged one is the first stage again).
   if (s.stages !== undefined) out.stages = countsOf(s.stages, (n) => Number.isInteger(n) && n > 0);
   if (s.skillDays !== undefined) out.skillDays = skillDaysOf(s.skillDays);

@@ -280,6 +280,31 @@ describe('loadSave', () => {
     expect(loadSave().brewed).toEqual([]);
   });
 
+  it('the log of the funny word problems (LEARN-41) is an optional field: absent in an old save, a damaged entry mended or dropped, a field of a later version kept', () => {
+    const before = defaultSave();
+    storage.setItem(KEY, JSON.stringify(before));
+    expect(loadSave()).not.toHaveProperty('riddleLog');
+    const later = { id: 'cat_sleep', d: '2026-12-06', w: 1, ms: 9000, h: 2 };              // `h`: a field of a later version
+    storage.setItem(KEY, JSON.stringify({ ...before, riddleLog: [
+      { id: 'king_hats', d: '2026-12-05', w: 0, ms: 4100 }, later, { id: 'owlets_eyes', d: '2026-12-06', w: 3, x: 1 },
+      { id: 'Bad Id', d: '2026-12-06', w: 0 }, { id: 'king_hats', d: 'today', w: 0 }, 'king_hats',
+      { id: 'king_hats', d: '2026-12-06', w: -1, ms: 'long', x: true },
+    ], seen: 'a field of a later version' }));
+    const loaded = loadSave();
+    expect(loaded.riddleLog).toEqual([
+      { id: 'king_hats', d: '2026-12-05', w: 0, ms: 4100 }, later, { id: 'owlets_eyes', d: '2026-12-06', w: 3, x: 1 },
+      { id: 'king_hats', d: '2026-12-06', w: 0 },
+    ]);
+    storeSave(loaded);
+    const again = loadSave();
+    expect(again.riddleLog).toEqual(loaded.riddleLog);
+    expect((again as unknown as Record<string, unknown>).seen).toBe('a field of a later version');
+    storage.setItem(KEY, JSON.stringify({ ...before, riddleLog: Array.from({ length: 25 }, (_, i) => ({ id: 'king_hats', d: '2026-12-06', w: i })) }));
+    expect(loadSave().riddleLog!.map((e) => e.w)).toEqual(Array.from({ length: 20 }, (_, i) => i + 5));
+    storage.setItem(KEY, JSON.stringify({ ...before, riddleLog: 'king_hats' }));
+    expect(loadSave().riddleLog).toEqual([]);
+  });
+
   it('the garden by the Tree (src/game/garden.ts) is an optional field: a bed kept with its day, a damaged one dropped or mended', () => {
     const before = defaultSave();
     storage.setItem(KEY, JSON.stringify(before));

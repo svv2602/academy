@@ -5678,8 +5678,10 @@ try {
           await gameFor(() => window.__riddle !== null, null, 20).catch(() => fail(`${c.name}: ${what}: the task did not end`));
           return g(() => window.__riddle);
         };
-        const told = [];
+        const told = [], solvedIds = [], wrongs = [];
         const skillsBefore = await g(() => JSON.stringify(__game.save.skills));
+        // the log of the stories for the parents' report (src/s3/riddle-log.ts): empty for the block, given back after it
+        const logBefore = await g(() => { const was = __game.save.riddleLog ?? null; __game.save.riddleLog = []; return was; });
         const cases = [1, 2, 3, 4, 5].map((level) => ({ name: `riddle-${level}`, level, seed: `riddle-${level}`, close: level === 1, full: level === 3 }));
         // the first catch of the list - whichever the customer kept (a story struck out is its entry deleted)
         const catchId = tales?.TALES.find((t) => t.kind === 'trick')?.id;
@@ -5757,9 +5759,18 @@ try {
           if (!(r.solved && r.wrong === (c.full ? 3 : 0))) fail(`${c.name}: the result ${JSON.stringify(r)}, expected solved after ${c.full ? 'three mistakes' : 'none'}`);
           if (await g(() => JSON.stringify(__game.save.skills)) !== skillsBefore) fail(`${c.name}: a task opened by __game.task changed the skills`);
           told.push(`${read.id} = ${answer}${c.full ? ' (three mistakes)' : ''}`);
+          solvedIds.push(read.id); wrongs.push(c.full ? 3 : 0);
           await calm();
         }
-        console.log(`riddles: the first closed with its button (nothing recorded); each asked, worked out again, pictured and solved, two with three mistakes on their rungs: ${told.join('; ')}`);
+        // The log (LEARN-41, the customer's word of 2026-12-06): the one closed first - its story, no wrong answer, closed,
+        // no time - then each solved one with its wrong answers and the ms to its answer; nothing else moved (above)
+        const log = await g((was) => { const l = __game.save.riddleLog ?? []; if (was) __game.save.riddleLog = was; else delete __game.save.riddleLog; return l; }, logBefore);
+        const want = [{ id: solvedIds[0], w: 0, x: 1 }, ...solvedIds.map((id, i) => ({ id, w: wrongs[i] }))];
+        const got = log.map((e) => ({ id: e.id, w: e.w, ...(e.x === 1 ? { x: 1 } : {}) }));
+        if (JSON.stringify(got) !== JSON.stringify(want)) fail(`the log of the stories is ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
+        const timeless = log.filter((e, i) => (i === 0 ? e.ms !== undefined : !(Number.isInteger(e.ms) && e.ms > 0)) || !/^\d{4}-\d{2}-\d{2}$/.test(e.d));
+        if (timeless.length) fail(`the log of the stories: a day or a time is wrong in ${JSON.stringify(timeless)} (the closed one has none, each solved one its ms)`);
+        console.log(`riddles: the first closed with its button (nothing recorded); each asked, worked out again, pictured and solved, two with three mistakes on their rungs: ${told.join('; ')}; the log of the stories for the parents: ${log.length} entries, the first closed`);
       }
       // ---- Pip (Season 2, step 2, part G): the save of the piece has the first world finished and Pip not met. In the hub
       // his lazy model comes and his meeting plays by itself once she is free (the five words of the hub in the book); back

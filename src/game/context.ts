@@ -23,6 +23,7 @@ import { createEasel, type EaselInWorld } from './easel';
 import { createCollections, type CollectInWorld } from './collect-items';
 import type { CharacterDef, WorldDef, WorldGround } from './world';
 import { el, setAct, setCounter, setCounterIcon } from '../ui/ui';
+import { riddleEnded } from '../s3/riddle-log';
 
 /** A walk the heroine makes by herself (a tap on the ground or on a spot); `then` runs when she gets there. */
 export interface Auto { x: number; z: number; then?: () => void; stuck: number; last: number }
@@ -291,6 +292,8 @@ export function createGame(o: {
     hint: (key) => { const said = packReads(key); return said ? speech.hintLine(said as SpokenKey, t(key as Key)) : speech.hintLine(key); },
     screen: (a) => { void speech.screen(a); },
     good: () => sfx('pop'),
+    // the stories of the funny word problems, solved or closed, for the parents' report (LEARN-41, src/s3/riddle-log.ts)
+    ended: (spec, res, ms) => riddleEnded(save, spec, res, ms),
     helpers,
   });
 
