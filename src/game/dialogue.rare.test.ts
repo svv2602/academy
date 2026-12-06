@@ -65,6 +65,8 @@ function world(steps: TaskType[], prepare: (save: Save) => void = () => {}, done
 
   /** One conversation, every task solved cleanly, the card (if it comes) taken or put off by `card`; tells how often the card came up. */
   async function talk() {
+    // a funny word problem just before (LEARN-41): the replay is the character's own game, not a problem (src/s2/subjects.ts storyKinds)
+    (save.recentSkills ??= []).push('problems');
     const over = d.talk(npc);
     let ended = false, cards = 0;
     void over.then(() => { ended = true; });

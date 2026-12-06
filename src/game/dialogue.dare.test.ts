@@ -89,6 +89,8 @@ function world(steps: string[], skill: SkillId, level: number, streak = 0, settl
 
   /** One conversation played as `how` says; tells how often the card came up. */
   async function talk(how: Play = {}) {
+    // a funny word problem just before (LEARN-41): the replay is the character's own game, not a problem (src/s2/subjects.ts storyKinds)
+    (save.recentSkills ??= []).push('problems');
     const done = d.talk(npc);
     let ended = false, cards = 0, at = 0;
     void done.then(() => { ended = true; });
@@ -115,7 +117,7 @@ function world(steps: string[], skill: SkillId, level: number, streak = 0, settl
     await done;
     return cards;
   }
-  return { save, ws, stars, said, given, framed, talk, praised: () => praised, start: () => d.talk(npc) };
+  return { save, ws, stars, said, given, framed, talk, praised: () => praised, start: () => { (save.recentSkills ??= []).push('problems'); return d.talk(npc); } };
 }
 
 describe('«А складніше зможеш?» in a conversation (LEARN-28)', () => {

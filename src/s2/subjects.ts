@@ -38,6 +38,17 @@ export function newSubjectKinds(save: Save): (TaskType | SkillStep)[] {
   return [...en, 'note', 'tell'];
 }
 
+/**
+ * The kinds of Season 3 a place of replays may give beside its own (LEARN-41, the plan's part A4): a funny word problem
+ * where its own games are of mathematics - a story to read and count, of the subject it plays already, so the subjects
+ * alternate as before. Its skill «Задачі» takes its turn with the others by the rule of the replays (src/game/planner.ts
+ * `weakest`): not the skill of the task just before nor the place's own last, a weak one first. None where its games are
+ * of no mathematics: the problem would bring a subject the place never gave.
+ */
+export function storyKinds(own: readonly Subject[]): TaskType[] {
+  return own.includes('math') ? ['riddle'] : [];
+}
+
 /** Notes a solved task of `subject` among the last ones: the ring keeps RECENT_KEPT, the oldest first. */
 export function noteSubject(save: Pick<Save, 'recent'>, subject: Subject): void {
   save.recent.push(subject);

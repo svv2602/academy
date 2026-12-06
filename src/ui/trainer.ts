@@ -20,7 +20,7 @@ import './trainer.css';
 /** The picture of each skill on its button. */
 export const SKILL_ICON: Partial<Record<SkillId, string>> = {
   count: '🍎', add: '➕', sub: '➖', compare: '⚖️', series: '🔢', pattern: '🔁', memory: '🧠', classify: '🧺',
-  compose: '🏠', attention: '🔍', assemble: '🧩',
+  compose: '🏠', attention: '🔍', assemble: '🧩', problems: '📜',
 };
 
 /** `pick`: the skill chosen and the finds the card showed it may earn (none: the day's sessions pay no more). */

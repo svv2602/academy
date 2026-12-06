@@ -74,6 +74,8 @@ function world(steps: string[], skill: SkillId, level: number, streak: number) {
    * first, then it is solved - or closed, with `close`.
    */
   async function play(wrong = 0, close = false) {
+    // a funny word problem just before (LEARN-41): the replay is the character's own game, not a problem (src/s2/subjects.ts storyKinds)
+    (save.recentSkills ??= []).push('problems');
     const done = d.talk(npc);
     await vi.advanceTimersByTimeAsync(0);
     const type = shown();

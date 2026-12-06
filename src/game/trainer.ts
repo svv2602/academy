@@ -32,10 +32,12 @@ export const TRAIN_PAID = 4;
  * The task types of each skill the board can give: a skill whose type follows its level (compare, series, compose) is
  * played by that rule (src/game/tasks BY_LEVEL); a skill with two types of its own alternates them. A skill not here
  * (the second season's, until its tasks are on the panel) is not offered: its line here is all the board needs.
+ * «Задачі» (LEARN-41, the plan's part A4): the funny word problems, a story of its level each.
  */
 const TYPES: Partial<Record<SkillId, readonly TaskType[] | keyof typeof BY_LEVEL>> = {
   count: ['count'], add: ['add'], sub: ['sub'], compare: 'compare', series: 'series', pattern: ['pattern'],
   memory: ['pairs', 'simon'], classify: ['odd', 'sort'], compose: 'compose', attention: ['diff'], assemble: ['puzzle'],
+  problems: ['riddle'],
 };
 
 /** The skills the board offers: the ones the parents' section shows (a late skill once its first task is played) that it has tasks of. */

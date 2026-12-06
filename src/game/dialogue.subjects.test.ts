@@ -64,8 +64,13 @@ function world(steps: TaskType[], prepare: (save: Save) => void = () => {}, done
   const d = createDialogue(g, {} as never, { characters: [def], lines: { partGiven: 'npc_next', allParts: 'go_next', partTitle: 'go_next', partText: 'go_next' } as never, tasks: {} });
   const npc = { def, actor: { has: () => false }, pos: new THREE.Vector3() } as unknown as Npc;
 
-  /** One conversation, every task solved cleanly, the card (if it comes) put off; tells how often the card came up. */
-  async function talk() {
+  /**
+   * One conversation, every task solved cleanly, the card (if it comes) put off; tells how often the card came up.
+   * `story` - the replay may be a funny word problem (LEARN-41) by the rule; else one was the task just before, and the
+   * replay is the character's own game (src/s2/subjects.ts storyKinds).
+   */
+  async function talk(story = false) {
+    if (!story) (save.recentSkills ??= []).push('problems');
     const over = d.talk(npc);
     let ended = false, cards = 0;
     void over.then(() => { ended = true; });
@@ -146,6 +151,35 @@ describe('the replay of a finished chain alternates the subjects (Season 2, part
     const { given, talk } = world(['add', 'pattern'], (s) => { s.recent = Array<Subject>(10).fill('math'); });
     await talk();
     expect(subjects(given)).toEqual(['logic']);
+  });
+});
+
+describe('a funny word problem in the replay of a character of mathematics (LEARN-41, storyKinds)', () => {
+  it('in its turn with the character\'s own games, never twice in a row; recorded to «Задачі» at its level, a star as any replay', async () => {
+    const { given, save, stars, talk } = world(['add', 'sub']);
+    for (let i = 0; i < 9; i++) await talk(true);
+    const types = given.map(([t]) => t);
+    expect(types).toContain('riddle');
+    expect(new Set(types)).toEqual(new Set(['add', 'sub', 'riddle']));
+    for (let i = 1; i < types.length; i++) expect(types[i] === 'riddle' && types[i - 1] === 'riddle', `replay ${i}: ${types.join(', ')}`).toBe(false);
+    const riddles = types.filter((t) => t === 'riddle').length;
+    expect(statOf(save, 'problems').tasks).toBe(riddles);
+    expect(given.find(([t]) => t === 'riddle')?.[1]).toBe(1);               // «Задачі» starts on its first level
+    expect(subjects(given)).toEqual(Array<Subject>(9).fill('math'));         // of the subject the character gives already
+    expect(stars).toEqual(Array(9).fill(1));
+  });
+
+  it('the subjects alternate as before: a problem only in a turn of mathematics', async () => {
+    const { given, talk } = world(['add', 'pattern']);
+    for (let i = 0; i < 10; i++) await talk(true);
+    expect(subjects(given)).toEqual(['math', 'logic', 'math', 'logic', 'math', 'logic', 'math', 'logic', 'math', 'logic']);
+    expect(given.map(([t]) => t)).toContain('riddle');
+  });
+
+  it('a character of logic alone never gives one', async () => {
+    const { given, talk } = world(['pattern', 'odd']);
+    for (let i = 0; i < 8; i++) await talk(true);
+    expect(given.map(([t]) => t)).not.toContain('riddle');
   });
 });
 

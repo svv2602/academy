@@ -6798,14 +6798,23 @@ try {
           await until((w) => __game.world === w && !__game.transitioning && !__game.busy, id, `she is not in "${id}"`, 90);
           if (await gameUntil(() => __game.flyoverPlayer?.active === true, null, 3)) { await g(() => __game.flyoverPlayer.skip()); await until(() => !__game.busy, null, 'not given back after the tour'); }
         };
-        const kept = await g(() => JSON.stringify({ world: __game.world, stash: __game.save.stash ?? null, train: __game.save.train ?? null, add: __game.save.skills.add, answers: __game.save.answers?.add ?? null, pip: __game.save.pip }));
+        // the late skills the board has tasks of (src/game/trainer.ts TYPES): «Задачі» of Season 3 too (LEARN-41)
+        const LATE = ['attention', 'assemble', 'problems'];
+        const kept = await g((late) => JSON.stringify({ world: __game.world, stash: __game.save.stash ?? null, train: __game.save.train ?? null, add: __game.save.skills.add, answers: __game.save.answers?.add ?? null, pip: __game.save.pip,
+          late: Object.fromEntries(late.map((k) => [k, __game.save.skills[k] ?? null])) }), LATE);
         let told = '';
         await holdAchDuring(async () => {
-          // Pip met (no meeting over the board), a stash whose speed potion lacks a feather, no session yet today
-          await g(() => { const s = __game.save; s.pip = { ...s.pip, met: true }; s.stash = { mushroom: 2 }; delete s.train; });
+          // Pip met (no meeting over the board), a stash whose speed potion lacks a feather, no session yet today; every
+          // late skill of the board played once - the card at its fullest, as a child's who has played them (PLAY-67)
+          await g((late) => {
+            const s = __game.save; s.pip = { ...s.pip, met: true }; s.stash = { mushroom: 2 }; delete s.train;
+            for (const k of late) s.skills[k] ??= { level: 1, streak: 0, tasks: 1, first: 1, errors: 0 };
+          }, LATE);
           await go('hub');
           await g(() => __game.hub.board().open());
           await until(() => document.querySelectorAll('#board .bd-earn .bd-find').length === 3, null, 'the card does not show three finds to earn');
+          const offered = await g(() => __game.hub.board().card.skills);
+          if (LATE.some((k) => !offered.includes(k))) fail(`the card offers ${offered.join(', ')}: every late skill of the board expected (${LATE.join(', ')})`);
           const card = await g(() => { const c = document.querySelector('#board .bd-card'); return { offer: __game.hub.board().card.offer, h: c.scrollHeight, room: innerHeight - c.getBoundingClientRect().height, scrolls: c.scrollHeight > c.clientHeight + 1 }; });
           if (card.offer[0] !== 'feather') fail(`the finds to earn ${JSON.stringify(card.offer)}: the feather the speed potion lacks first`);
           if (card.scrolls || card.room < 24 + 16) fail(`the board's card leaves too little room in ${mode}: ${JSON.stringify(card)} (24 px to spare expected)`);
@@ -6864,7 +6873,7 @@ try {
           await until(() => __game.hub.board().end === 'done' && !__game.busy && __game.hub.board().chalk === 1, null, 'the session did not end after the find taken', 60);
           const after = await g((k) => ({ got: __game.save.stash?.[k] ?? 0, drawn: __game.save.train?.drawn, picture: __game.hub.board().picture, dots: document.getElementById('boardDots') !== null }), take);
           if (after.got !== had + 2 || after.drawn !== 1 || after.picture.strokes !== 1 || after.dots) fail(`after the find "${take}" taken: ${had} -> ${JSON.stringify(after)}`);
-          told += `the card shows ${card.offer.join('/')} (${Math.round(card.room)} px to spare), the dots over the task, the card of the finds - ${take} taken by a tap (${had} -> ${after.got}), a stroke drawn`;
+          told += `the card shows ${offered.length} skills and ${card.offer.join('/')} (${Math.round(card.room)} px to spare), the dots over the task, the card of the finds - ${take} taken by a tap (${had} -> ${after.got}), a stroke drawn`;
         });
         await g((k) => {
           const was = JSON.parse(k), s = __game.save;
@@ -6872,6 +6881,7 @@ try {
           if (was.train) s.train = was.train; else delete s.train;
           // the session's star stays: stars never go down (LEARN-14, the watch of the stars)
           s.skills.add = was.add; s.pip = was.pip;
+          for (const [k, v] of Object.entries(was.late)) if (v) s.skills[k] = v; else delete s.skills[k];
           if (was.answers) s.answers.add = was.answers; else if (s.answers) delete s.answers.add;
           localStorage.setItem('amw-save', JSON.stringify(s));
         }, kept);

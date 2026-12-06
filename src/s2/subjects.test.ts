@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SUBJECT_OF, newSubjectKinds, noteSubject, pickSubject } from './subjects';
+import { SUBJECT_OF, newSubjectKinds, noteSubject, pickSubject, storyKinds } from './subjects';
 import { BASE_SHARES, actualShares, targetShares } from './shares';
 import { RECENT_KEPT, SUBJECTS, type Share, type Subject } from './types';
 import { MODELS } from '../game/tasks/index';
@@ -70,6 +70,16 @@ describe('the kinds of the new subjects a place of replays may give (R33)', () =
 
   it('a new save gives none: Pip is not met yet', () => {
     expect(newSubjectKinds(defaultSave())).toEqual([]);
+  });
+});
+
+describe('the kinds of Season 3 a place of replays gives beside its own (storyKinds, LEARN-41)', () => {
+  it('a funny word problem where its games have mathematics - of the subject it gives already; none where they have none', () => {
+    expect(SUBJECT_OF.riddle).toBe('math');
+    expect(storyKinds(['math'])).toEqual(['riddle']);
+    expect(storyKinds(['logic', 'math'])).toEqual(['riddle']);
+    expect(storyKinds(['logic'])).toEqual([]);
+    expect(storyKinds([])).toEqual([]);
   });
 });
 

@@ -77,6 +77,13 @@ describe('the tasks of a skill', () => {
     expect(trainSkills(s)).not.toContain('en_words');
     expect(() => trainType('en_words', 2, 0, () => 0.5)).toThrow();
   });
+  it('«Задачі» (LEARN-41): offered once a funny word problem was played; its tasks are the problems on every level', () => {
+    const s = defaultSave();
+    expect(trainSkills(s)).not.toContain('problems');
+    s.skills.problems = { level: 1, streak: 0, tasks: 1, first: 1, errors: 0 };
+    expect(trainSkills(s)).toContain('problems');
+    for (let level = 1; level <= 5; level++) for (let i = 0; i < TRAIN_TASKS; i++) expect(trainType('problems', level, i, rng)).toBe('riddle');
+  });
 });
 
 /** A host whose tasks end as `results` say, one after another. */
@@ -107,6 +114,16 @@ describe('a session', () => {
     expect(h.stars).toEqual([1]);
     expect(h.praised).toBe(1);
     expect(h.save.train?.paid).toBe(1);
+  });
+
+  it('a session of «Задачі»: funny word problems at the skill\'s level, recorded in it - a late skill gets its field', async () => {
+    const h = host([]);
+    h.save.skills.problems = { level: 2, streak: 0, tasks: 1, first: 1, errors: 0, settled: true };
+    expect(await runTraining(h.g, 'problems')).toBe('done');
+    expect(h.asked.map((a) => a.type)).toEqual(Array(TRAIN_TASKS).fill('riddle'));
+    expect(h.asked[0].level).toBe(2);
+    expect(h.save.skills.problems.tasks).toBe(1 + TRAIN_TASKS);
+    expect(h.stars).toEqual([1]);
   });
 
   it('every task at the level the skill has then: two clean solves step it up once its fast climb is over', async () => {

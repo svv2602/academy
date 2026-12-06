@@ -15,7 +15,7 @@ import { dareLevel, mayDare } from './dare';
 import { askHarder } from '../ui/dare';
 import { playScene, type Stage } from './stage';
 import { replayStep } from './planner';
-import { SUBJECT_OF, newSubjectKinds } from '../s2/subjects';
+import { SUBJECT_OF, newSubjectKinds, storyKinds } from '../s2/subjects';
 import type { Subject } from '../s2/types';
 import { mixWide } from './wide';
 import { SKILL, answerOf } from './taskviews/panel';
@@ -198,10 +198,12 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         metAgain.set(q.id, (metAgain.get(q.id) ?? 0) + 1);
         await line(again, 'story', 0, q.emoji);
         // Which game: the subject first, then the weakest skill within it (Season 2, part I; layout §4) - of its own
-        // games and, once Pip is met, of the new subjects as well: a replay may be English or reading (R33).
+        // games and, once Pip is met, of the new subjects as well: a replay may be English or reading (R33). A character
+        // of mathematics may give a funny word problem too (LEARN-41, src/s2/subjects.ts `storyKinds`).
         const own: PanelStep[] = q.steps.filter(isPanel);
         // and not its own last replay, nor the skill of the task just before (LEARN-16, `weakest`)
-        const step = replayStep([...own, ...newSubjectKinds(save)], { skill: skillOf, subject: subjectOf }, save, g.rng, `${g.worldId}:${q.id}`);
+        const also = [...newSubjectKinds(save), ...storyKinds(own.map(subjectOf))];
+        const step = replayStep([...own, ...also], { skill: skillOf, subject: subjectOf }, save, g.rng, `${g.worldId}:${q.id}`);
         const skill = skillOf(step), level = levelFor(save, skill);
         const res = await task(() => panelTask(step, skill, level, q.emoji));
         if (res.solved) {
