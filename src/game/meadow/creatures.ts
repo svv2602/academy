@@ -56,12 +56,12 @@ export interface Creature {
   held: THREE.Vector3 | null;
 }
 
-/** Where the creatures live: flower spots (on the ground), perches (tree tops), the pond. */
+/** Where the creatures live: flower spots (on the ground), perches (tree tops), the pond (none - no fish). */
 export interface Habitat {
   ground(x: number, z: number): number;
   flowers: readonly THREE.Vector3[];
   perches: readonly THREE.Vector3[];
-  pond: { x: number; z: number; r: number; water: number };
+  pond?: { x: number; z: number; r: number; water: number };
 }
 
 /** What happened in a step, for the sparkles and the sounds: the creature and the event. */
@@ -83,8 +83,13 @@ export interface Herd {
 export const HOVER = 0.85, SWIM = 0.16;
 /** How many of each kind: fairies, birds, fish (half clownfish, half river fish). */
 export const COUNTS = { fairy: 4, bird: 4, fish: 6 };
+/** How many of each kind a world asks for: what it leaves out is the first world's (COUNTS). */
+export type Counts = Partial<Record<Kind, number>>;
 
-export function createHerd(h: Habitat, counts = COUNTS, seed = 77): Herd {
+export function createHerd(h: Habitat, counts: Counts = COUNTS, seed = 77): Herd {
+  const n = { ...COUNTS, ...counts };
+  // a meadow with no pond has no fish: the fish's circle is never drawn from this
+  const pond = h.pond ?? { x: 0, z: 0, r: 1, water: 0 };
   const rnd = mulberry32(seed);
   const range = (lo: number, hi: number) => lo + rnd() * (hi - lo);
   const all: Creature[] = [];
@@ -92,26 +97,26 @@ export function createHerd(h: Habitat, counts = COUNTS, seed = 77): Herd {
     kind, look, state, pos: new THREE.Vector3(), heading: rnd() * 6.28, pitch: 0, roll: 0, t: 0, dur: range(1, 3), taps: 0,
     from: new THREE.Vector3(), to: new THREE.Vector3(), spot, a: rnd() * 6.28, r: 0, back: state, held: null,
   });
-  for (let i = 0; i < counts.fairy && h.flowers.length; i++) {
+  for (let i = 0; i < n.fairy && h.flowers.length; i++) {
     const c = make('fairy', 0, 'gather', (i * 3) % h.flowers.length);
     c.pos.copy(h.flowers[c.spot]).setY(h.flowers[c.spot].y + HOVER);
     all.push(c);
   }
-  for (let i = 0; i < counts.bird && h.perches.length > 1; i++) {
+  for (let i = 0; i < n.bird && h.perches.length > 1; i++) {
     const c = make('bird', 0, 'perch', (i * 2) % h.perches.length);
     c.pos.copy(h.perches[c.spot]);
     all.push(c);
   }
-  for (let i = 0; i < counts.fish; i++) {
+  for (let i = 0; i < n.fish && h.pond; i++) {
     const c = make('fish', i % 2, 'swim', 0);
-    c.r = h.pond.r * range(0.25, 0.55); c.dur = range(2, 5);
+    c.r = pond.r * range(0.25, 0.55); c.dur = range(2, 5);
     fishAt(c);
     all.push(c);
   }
 
   /** The fish on its circle: under the surface, facing along the circle (it swims counter-clockwise). */
   function fishAt(c: Creature) {
-    c.pos.set(h.pond.x + Math.cos(c.a) * c.r, h.pond.water - SWIM, h.pond.z + Math.sin(c.a) * c.r);
+    c.pos.set(pond.x + Math.cos(c.a) * c.r, pond.water - SWIM, pond.z + Math.sin(c.a) * c.r);
     c.heading = Math.atan2(-Math.sin(c.a), Math.cos(c.a));
   }
   /** Starts a flight from where it is to `to`. */
@@ -179,9 +184,9 @@ export function createHerd(h: Habitat, counts = COUNTS, seed = 77): Herd {
             break;
           case 'leap': {                                        // out of the water in an arc and back in
             const fwd = 1.6 * k;
-            c.pos.set(c.from.x + Math.sin(c.heading) * fwd, h.pond.water - SWIM + Math.sin(k * Math.PI) * 1.1, c.from.z + Math.cos(c.heading) * fwd);
+            c.pos.set(c.from.x + Math.sin(c.heading) * fwd, pond.water - SWIM + Math.sin(k * Math.PI) * 1.1, c.from.z + Math.cos(c.heading) * fwd);
             c.pitch = -1.1 * Math.cos(k * Math.PI);
-            if (k >= 1) { c.a = Math.atan2(c.pos.z - h.pond.z, c.pos.x - h.pond.x); c.r = Math.min(h.pond.r * 0.55, Math.max(h.pond.r * 0.2, Math.hypot(c.pos.x - h.pond.x, c.pos.z - h.pond.z))); }
+            if (k >= 1) { c.a = Math.atan2(c.pos.z - pond.z, c.pos.x - pond.x); c.r = Math.min(pond.r * 0.55, Math.max(pond.r * 0.2, Math.hypot(c.pos.x - pond.x, c.pos.z - pond.z))); }
             break;
           }
           case 'spin':                                          // a fairy whirls up and back down
@@ -195,7 +200,7 @@ export function createHerd(h: Habitat, counts = COUNTS, seed = 77): Herd {
             if (k >= 1) endReaction(c);
             continue;
           case 'splash': {                                      // a fish jumps high with a flip
-            c.pos.copy(c.from); c.pos.y = h.pond.water - SWIM + Math.sin(k * Math.PI) * 1.8;
+            c.pos.copy(c.from); c.pos.y = pond.water - SWIM + Math.sin(k * Math.PI) * 1.8;
             c.pitch = -k * Math.PI * 2;
             if (k >= 1) { endReaction(c); onEvent(c, 'splash'); }
             continue;
@@ -252,8 +257,10 @@ export function treeTops(scene: THREE.Object3D, around: { x: number; z: number }
     .map((t) => t.setY(t.y - 0.1));
 }
 
-/** The models the creatures are drawn with (./load.ts loads them with the world). */
-export interface CreatureModels { bird: THREE.BufferGeometry; fish: [THREE.BufferGeometry, THREE.BufferGeometry]; }
+/** The models the creatures are drawn with (./load.ts loads them with the world); no fish models - no fish. */
+export interface CreatureModels { bird: THREE.BufferGeometry; fish?: [THREE.BufferGeometry, THREE.BufferGeometry]; }
+/** A world's numbers of its creatures: how many of each kind and the seed of their moves (the first world's by default). */
+export interface CreatureOptions { counts?: Counts; seed?: number }
 
 /** The world's part of the creatures: stepped by the frame, a tap passed to them last. */
 export interface Creatures {
@@ -272,9 +279,10 @@ const SOUND = { fairy: 'chime', bird: 'jump', fish: 'pop' } as const;
 /** The fairy (0.55 m), her flower (0.54 m) and the bird's flight wings (to the 0.6 m bird) are drawn this much larger. */
 const FAIRY_SIZE = new THREE.Vector3(1.8, 1.8, 1.8), FLOWER = new THREE.Vector3(1.5, 1.5, 1.5), WINGS = new THREE.Vector3(1.45, 1.45, 1.45);
 
-export function createCreatures(g: Game, models: CreatureModels, hab: Habitat): Creatures {
+export function createCreatures(g: Game, models: CreatureModels, hab: Habitat, o: CreatureOptions = {}): Creatures {
   const { scene, sparks } = g;
-  const herd = createHerd(hab);
+  const counts = models.fish ? o.counts : { ...o.counts, fish: 0 };
+  const herd = createHerd(hab, counts, o.seed);
   const kinds = (k: Kind, look = 0) => herd.all.filter((c) => c.kind === k && c.look === look);
   const fairies = kinds('fairy'), birds = kinds('bird'), fishes = [kinds('fish', 0), kinds('fish', 1)];
   const meshes: THREE.InstancedMesh[] = [];
@@ -309,7 +317,9 @@ export function createCreatures(g: Game, models: CreatureModels, hab: Habitat): 
   birdMesh.castShadow = true;
   const wingMesh = instanced(birdWings(), glowMaterial(16.0), birds.length);
   // ---- the fish: two models, centred on their middle; the tail wags in the vertex shader ----
+  // (a kind none of which lives here gets no mesh: no draw call for it)
   const fishMeshes = fishes.map((list, i) => {
+    if (!list.length || !models.fish) return null;
     const geo = models.fish[i];
     geo.computeBoundingBox();
     geo.translate(0, -(geo.boundingBox!.max.y + geo.boundingBox!.min.y) / 2, 0);
@@ -324,12 +334,12 @@ export function createCreatures(g: Game, models: CreatureModels, hab: Habitat): 
   const splashAt = new THREE.Vector3();
   const body = new THREE.Vector3();
   // the middle of each drawn body over its position: from the models and the sizes they are drawn at
-  const heights = { fairy: bodyHeight(fairyMesh.geometry, FAIRY_SIZE.y), bird: bodyHeight(models.bird), fish: fishMeshes.map((m) => bodyHeight(m.geometry)) };
+  const heights = { fairy: bodyHeight(fairyMesh.geometry, FAIRY_SIZE.y), bird: bodyHeight(models.bird), fish: fishMeshes.map((m) => (m ? bodyHeight(m.geometry) : 0)) };
   const bodyOf = (c: Creature) => (c.kind === 'fish' ? heights.fish[c.look] ?? 0 : heights[c.kind]);
   const onEvent = (c: Creature, ev: HerdEvent) => {
     if (c.pos.distanceToSquared(g.hero.root.position) > 40 * 40) return;
     if (ev === 'pollen') sparks.burst(c.pos, '#fff2a8', 6, 1.2);
-    else sparks.burst(splashAt.set(c.pos.x, hab.pond.water + 0.05, c.pos.z), '#d6f6ff', 10, 2);
+    else sparks.burst(splashAt.set(c.pos.x, (hab.pond?.water ?? c.pos.y) + 0.05, c.pos.z), '#d6f6ff', 10, 2);
   };
   return {
     herd, bodyOf,
@@ -337,7 +347,7 @@ export function createCreatures(g: Game, models: CreatureModels, hab: Habitat): 
       herd.update(dt, onEvent);
       fairies.forEach((c, i) => { place(fairyMesh, i, c, FAIRY_SIZE); glowPos.set([c.pos.x, c.pos.y + 0.25, c.pos.z], i * 3); });
       birds.forEach((c, i) => { place(birdMesh, i, c); place(wingMesh, i, c, c.state === 'perch' ? zero : WINGS); });
-      fishes.forEach((list, k) => list.forEach((c, i) => place(fishMeshes[k], i, c)));
+      fishes.forEach((list, k) => { const mesh = fishMeshes[k]; if (mesh) list.forEach((c, i) => place(mesh, i, c)); });
       for (const mesh of meshes) mesh.instanceMatrix.needsUpdate = true;
       glowGeo.attributes.position.needsUpdate = true;
     },

@@ -1,10 +1,12 @@
 /**
  * The numbers of the shared meadow (./meadow.ts) a world may give (the worlds 2-5 come alive by the first world's look,
- * 2026-12-06): grass tufts and motes of light. By default the first world's, to the last instance.
+ * 2026-12-06): grass tufts, motes of light, the sky and its lights, the creatures. By default the first world's, to the
+ * last instance.
  */
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { MOTES, TUFT, grassTufts, motes, tuftParts } from './meadow';
+import { COUNTS, createHerd, type Habitat } from './creatures';
+import { MOTES, SKY, TUFT, grassTufts, motes, skyDome, tuftParts, type SkyLook } from './meadow';
 
 const field = { ground: () => 0, radius: 30, skip: () => false };
 const matrices = (ms: THREE.InstancedMesh[]) => ms.flatMap((m) => Array.from({ length: m.count }, (_, i) => { const x = new THREE.Matrix4(); m.getMatrixAt(i, x); return x.elements.map((e) => +e.toFixed(5)).join(','); }));
@@ -63,5 +65,66 @@ describe('motes of light', () => {
     const s = new THREE.Scene(); motes(s, 200, 0, { height: [10, 1] });
     const y = ((s.children[0] as THREE.Points).geometry.getAttribute('position') as THREE.BufferAttribute);
     for (let i = 0; i < y.count; i++) expect(y.getY(i)).toBeGreaterThanOrEqual(10);
+  });
+});
+
+describe('the sky and its lights', () => {
+  const base: SkyLook = { fog: ['#d9ecf7', '#f9e0f0'], fogNear: 70, fogFar: [130, 140], hemi: [1.25, 1.55], sun: [2.6, 3.0] };
+  const read = (look: SkyLook) => {
+    const d = skyDome(new THREE.Scene(), look, 400);
+    const u = (d.sky.material as THREE.ShaderMaterial).uniforms;
+    const cam = d.sun.shadow.camera;
+    return {
+      grad: ['uH0', 'uH1', 'uM0', 'uM1', 'uT0', 'uT1', 'uSunDir', 'uDisc', 'uWarm'].map((k) => (u[k].value as THREE.Vector3).toArray().map((x) => +x.toFixed(6))),
+      lights: [d.hemi.color.getHexString(), d.hemi.groundColor.getHexString(), d.sun.color.getHexString()],
+      shadow: [cam.left, cam.right, cam.top, cam.bottom, cam.near, cam.far],
+      offset: d.sunOffset.toArray().map((x) => +x.toFixed(6)),
+    };
+  };
+  it('by default the first world\'s, as its shader and lights wrote them before (the numbers here are those)', () => {
+    const n = new THREE.Vector3(0.45, 0.62, 0.35).normalize().toArray().map((x) => +x.toFixed(6));
+    expect(read(base)).toEqual({
+      grad: [[1, 0.86, 0.8], [1, 0.86, 0.9], [0.62, 0.84, 1], [0.86, 0.8, 1], [0.3, 0.58, 0.98], [0.42, 0.56, 1], n, [1, 0.9, 0.7], [1, 0.82, 0.55]],
+      lights: [new THREE.Color('#d6ecff').getHexString(), new THREE.Color('#d2dcae').getHexString(), new THREE.Color('#fff1d6').getHexString()],
+      shadow: [-26, 26, 26, -26, 1, 120],
+      offset: [27, 37.2, 21],
+    });
+    expect(read({ ...base, ...SKY })).toEqual(read(base));
+  });
+  it('a world\'s own: colours of the sky, where the sun is, the lights, the reach of the shadow', () => {
+    const r = read({ ...base, horizon: [[0.1, 0.2, 0.3], [0.4, 0.5, 0.6]], sunDir: [0, 1, 0], disc: [1, 0, 0], hemiSky: '#ff0000', sunColor: '#00ff00', shadow: { half: 40, far: 200 } });
+    expect(r.grad.slice(0, 2)).toEqual([[0.1, 0.2, 0.3], [0.4, 0.5, 0.6]]);
+    expect(r.grad[6]).toEqual([0, 1, 0]);
+    expect(r.grad[7]).toEqual([1, 0, 0]);
+    expect([r.lights[0], r.lights[2]]).toEqual(['ff0000', '00ff00']);
+    expect(r.shadow).toEqual([-40, 40, 40, -40, 1, 200]);
+    expect(r.offset).toEqual([0, 60, 0]);
+  });
+});
+
+describe('the creatures', () => {
+  const hab = (pond: boolean): Habitat => ({
+    ground: () => 0,
+    flowers: Array.from({ length: 6 }, (_, i) => new THREE.Vector3(i * 2, 0, 0)),
+    perches: Array.from({ length: 5 }, (_, i) => new THREE.Vector3(0, 4, i * 3)),
+    ...(pond ? { pond: { x: 10, z: 10, r: 4, water: -0.3 } } : {}),
+  });
+  const kinds = (h: ReturnType<typeof createHerd>) => h.all.map((c) => c.kind).join(',');
+  const places = (h: ReturnType<typeof createHerd>) => h.all.map((c) => c.pos.toArray().map((x) => +x.toFixed(5)).join(','));
+  it('by default the first world\'s numbers and seed: the same herd in the same places', () => {
+    const a = createHerd(hab(true)), b = createHerd(hab(true), { ...COUNTS }, 77);
+    expect(places(b)).toEqual(places(a));
+    expect(a.all).toHaveLength(COUNTS.fairy + COUNTS.bird + COUNTS.fish);
+  });
+  it('counts of a world\'s own; what it leaves out is the first world\'s', () => {
+    const h = createHerd(hab(true), { bird: 2, fish: 0 });
+    expect(kinds(h)).toBe('fairy,fairy,fairy,fairy,bird,bird');
+  });
+  it('no pond: no fish, and the rest live and step as ever', () => {
+    const h = createHerd(hab(false));
+    expect(h.all.some((c) => c.kind === 'fish')).toBe(false);
+    expect(h.all).toHaveLength(COUNTS.fairy + COUNTS.bird);
+    for (let i = 0; i < 200; i++) h.update(0.1);
+    for (const c of h.all) expect(Number.isFinite(c.pos.x + c.pos.y + c.pos.z)).toBe(true);
   });
 });

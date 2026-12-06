@@ -15,35 +15,59 @@ import { propMaterial, uTime } from '../../core/materials';
 export interface MagicCount { base: number; full: number }
 /** How bright a material the magic lights from within: with none of it, and whole. */
 export interface MagicGlow { base: number; full: number }
+/** A colour of the sky's shader as it is drawn, 0..1 each (not converted: the first world's numbers as they were). */
+export type Rgb = readonly [number, number, number];
 /** The sky, the haze and the light of a meadow: with no magic and with all of it. */
 export interface SkyLook {
   readonly fog: readonly [string, string]; readonly fogNear: number; readonly fogFar: readonly [number, number];
   readonly hemi: readonly [number, number]; readonly sun: readonly [number, number];
+  /** The sky's colours at the horizon, in the middle and at the top: with no magic (`uGlow` 0) and with all of it (1). */
+  readonly horizon?: readonly [Rgb, Rgb]; readonly mid?: readonly [Rgb, Rgb]; readonly top?: readonly [Rgb, Rgb];
+  /** Where the sun is (from the ground towards it), its disc and glare, and the warm band of the magic at the horizon. */
+  readonly sunDir?: Rgb; readonly disc?: Rgb; readonly warm?: Rgb;
+  /** The lights' colours: the sky and the ground of the hemisphere light, the sun. */
+  readonly hemiSky?: string; readonly hemiGround?: string; readonly sunColor?: string;
+  /** The sun's shadow: half the side of the square it covers round the heroine and how deep it reaches, m. */
+  readonly shadow?: { readonly half: number; readonly far: number };
 }
+
+/** The first world's sky (src/worlds/fairy/sky.ts): what a look leaves out. */
+export const SKY = {
+  horizon: [[1.0, 0.86, 0.80], [1.0, 0.86, 0.90]], mid: [[0.62, 0.84, 1.0], [0.86, 0.80, 1.0]], top: [[0.30, 0.58, 0.98], [0.42, 0.56, 1.0]],
+  sunDir: [0.45, 0.62, 0.35], disc: [1.0, 0.9, 0.7], warm: [1.0, 0.82, 0.55],
+  hemiSky: '#d6ecff', hemiGround: '#d2dcae', sunColor: '#fff1d6', shadow: { half: 26, far: 120 },
+} as const satisfies Required<Omit<SkyLook, 'fog' | 'fogNear' | 'fogFar' | 'hemi' | 'sun'>>;
 
 /** The sky (its shader's `uGlow` is the magic of the world), the haze and the two lights. */
 export function skyDome(scene: THREE.Scene, look: SkyLook, radius: number) {
   const fog = new THREE.Fog(look.fog[0], look.fogNear, look.fogFar[0]);
+  const v = (c: Rgb) => new THREE.Vector3(c[0], c[1], c[2]);
+  const [h0, h1] = look.horizon ?? SKY.horizon, [m0, m1] = look.mid ?? SKY.mid, [t0, t1] = look.top ?? SKY.top;
+  const sunDir = v(look.sunDir ?? SKY.sunDir).normalize();
   const sky = new THREE.Mesh(
     new THREE.SphereGeometry(radius, 24, 16),
     new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
       // uFog is the haze's own colour (the magic changes it, ./magic.ts): the sky at and below the horizon is that
-      uniforms: { uGlow: { value: 0 }, uFog: { value: fog.color } },
+      uniforms: {
+        uGlow: { value: 0 }, uFog: { value: fog.color },
+        uH0: { value: v(h0) }, uH1: { value: v(h1) }, uM0: { value: v(m0) }, uM1: { value: v(m1) }, uT0: { value: v(t0) }, uT1: { value: v(t1) },
+        uSunDir: { value: sunDir }, uDisc: { value: v(look.disc ?? SKY.disc) }, uWarm: { value: v(look.warm ?? SKY.warm) },
+      },
       vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
       fragmentShader: `
         varying vec3 vDir; uniform float uGlow; uniform vec3 uFog;
+        uniform vec3 uH0, uH1, uM0, uM1, uT0, uT1, uSunDir, uDisc, uWarm;
         void main(){
           float h = clamp(vDir.y, -0.1, 1.0);
-          vec3 horizon = mix(vec3(1.0, 0.86, 0.80), vec3(1.0, 0.86, 0.90), uGlow);
-          vec3 mid = mix(vec3(0.62, 0.84, 1.0), vec3(0.86, 0.80, 1.0), uGlow);
-          vec3 top = mix(vec3(0.30, 0.58, 0.98), vec3(0.42, 0.56, 1.0), uGlow);
+          vec3 horizon = mix(uH0, uH1, uGlow);
+          vec3 mid = mix(uM0, uM1, uGlow);
+          vec3 top = mix(uT0, uT1, uGlow);
           vec3 c = mix(horizon, mid, smoothstep(0.0, 0.28, h));
           c = mix(c, top, smoothstep(0.25, 0.95, h));
-          vec3 sunDir = normalize(vec3(0.45, 0.62, 0.35));
-          float s = max(dot(normalize(vDir), sunDir), 0.0);
-          c += vec3(1.0, 0.9, 0.7) * (pow(s, 600.0) * 3.0 + pow(s, 12.0) * (0.28 + 0.3 * uGlow));
-          c += vec3(1.0, 0.82, 0.55) * uGlow * 0.12 * (1.0 - smoothstep(0.0, 0.35, h));
+          float s = max(dot(normalize(vDir), uSunDir), 0.0);
+          c += uDisc * (pow(s, 600.0) * 3.0 + pow(s, 12.0) * (0.28 + 0.3 * uGlow));
+          c += uWarm * uGlow * 0.12 * (1.0 - smoothstep(0.0, 0.35, h));
           c = mix(uFog, c, smoothstep(0.0, 0.16, vDir.y));
           gl_FragColor = vec4(c, 1.0);
         }`,
@@ -56,14 +80,15 @@ export function skyDome(scene: THREE.Scene, look: SkyLook, radius: number) {
   scene.add(sky);
   scene.fog = fog;
 
-  const hemi = new THREE.HemisphereLight('#d6ecff', '#d2dcae', look.hemi[0]);
-  const sun = new THREE.DirectionalLight('#fff1d6', look.sun[0]);
+  const hemi = new THREE.HemisphereLight(look.hemiSky ?? SKY.hemiSky, look.hemiGround ?? SKY.hemiGround, look.hemi[0]);
+  const sun = new THREE.DirectionalLight(look.sunColor ?? SKY.sunColor, look.sun[0]);
   sun.castShadow = true;
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05;
-  const cam = sun.shadow.camera;
-  cam.left = -26; cam.right = 26; cam.top = 26; cam.bottom = -26; cam.near = 1; cam.far = 120;
+  const cam = sun.shadow.camera, sh = look.shadow ?? SKY.shadow;
+  cam.left = -sh.half; cam.right = sh.half; cam.top = sh.half; cam.bottom = -sh.half; cam.near = 1; cam.far = sh.far;
   scene.add(hemi, sun, sun.target);
-  return { sky, sun, hemi, fog, sunOffset: new THREE.Vector3(0.45, 0.62, 0.35).multiplyScalar(60) };
+  // the light comes from where the sky draws the sun (the first world: 0.45, 0.62, 0.35 times 60, as it was)
+  return { sky, sun, hemi, fog, sunOffset: v(look.sunDir ?? SKY.sunDir).multiplyScalar(60) };
 }
 
 /** The look of the motes of light (motes): the first world's numbers by default. */
