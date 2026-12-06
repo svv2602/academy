@@ -5701,6 +5701,10 @@ try {
           if (!done.pip.pieces.includes(1) || !done.stored?.includes(1)) fail(`after his request the pieces are ${JSON.stringify(done.pip.pieces)} (stored ${JSON.stringify(done.stored)}), without the fairies' piece 1`);
           if (done.stars - stars0 - (done.ground - ground0) !== 12) fail(`his request gave ${done.stars - stars0} stars (${done.ground - ground0} of them from the ground on the way), not 3 for each of its 4 steps`);
           if (done.pip.mark || done.pip.waits) fail(`after his request the mark is ${done.pip.mark ? 'still shown' : 'gone'}, his request ${done.pip.waits ? 'still waits' : 'done'}`);
+          // the cat's word of his new cap (the customer's word of 2026-12-06: at the first meeting in the first world) -
+          // said once, before his first line, and written as told
+          const cap = await g(() => ({ n: window.__starts.pip_cat_cap ?? 0, told: (__game.save.pip.told ?? []).includes('pip_cat_cap') }));
+          if (cap.n !== 1 || !cap.told) fail(`the cat's word of his new cap at his first request in the fairies: ${JSON.stringify(cap)} - said once and told expected`);
           told.push(`fairies: at his feeder with the mark (${fairyCalls} draw calls), ${fairyFeet}; a tap - ${kinds.join(', ')}, a mistake on each panel; the piece 1, +${done.stars - stars0} stars, the mark gone`);
 
           // ---- c. note 2: read by its own button, its bookmark waits, found by walking up to it ----

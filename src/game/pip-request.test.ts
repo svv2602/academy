@@ -96,7 +96,24 @@ describe('the course of his request', () => {
     const r = rig();
     await tapped(r);
     expect(tasks(r.log)).toEqual(['en_tap', 'note', 'en_go', 'en_count']);
-    expect(r.log[0]).toBe('pip pip_look');
+    expect(r.log.slice(0, 3)).toEqual(['persist', 'cat pip_cat_cap', 'pip pip_look']);
+  });
+  it('the cat\'s word of his new cap: at the first meeting in the first world, before his first line, once in a game', async () => {
+    const r = rig();
+    await tapped(r);
+    expect(r.save.pip.told).toEqual(['pip_cat_cap']);
+    // the request again from its first task (closed before) or a replay: never again
+    const again = rig('fairy', r.save);
+    await tapped(again);
+    expect(again.log).not.toContain('cat pip_cat_cap');
+    // met in the forest first: not there; then the fairies' replay says it before his greeting
+    const forest = rig('forest');
+    await tapped(forest);
+    expect(forest.log).not.toContain('cat pip_cat_cap');
+    const save = met(); save.pip.pieces = [1];
+    const replay = rig('fairy', save);
+    await tapped(replay);
+    expect(replay.log.slice(0, 3)).toEqual(['persist', 'cat pip_cat_cap', 'pip pip_hi_world']);
   });
 
   it('each step to its skill, 3 stars and his praise for each; a command is a phrase (en_phrases)', async () => {

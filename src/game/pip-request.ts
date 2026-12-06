@@ -26,6 +26,7 @@ import { pick } from '../core/util';
 import type { SpokenKey } from '../ui/strings';
 import { MAP_PLACES } from '../ui/wordbook';
 import { replayStep } from './planner';
+import { tellOnce } from './pip-told';
 import { levelFor, recordTask, type SkillId } from './skills';
 import { answerOf, type TaskResult } from './taskviews/panel';
 import type { TaskType } from './tasks/types';
@@ -156,6 +157,13 @@ export const goFreeDue = (save: Save) => !freeTold.has(save) && (save.skills.en_
 
 export function createPipRequest(env: PipRequestEnv): PipRequest {
   const { save } = env;
+  // the cat's word of his new cap (the lines of step 2, cat_pip_cap; the customer's word of 2026-12-06: «Первая встреча») -
+  // at the first time she meets him in the first world, before his first line there; once in a game (save.pip.told)
+  const capWord = async () => {
+    if (env.world !== 'fairy' || !tellOnce(save, 'pip_cat_cap')) return;
+    env.persist();
+    await env.cat('pip_cat_cap');
+  };
   let step: RequestStep | null = null;
   let going: EnGoShow | null = null;
   let settled: Promise<void> = Promise.resolve();
@@ -241,7 +249,7 @@ export function createPipRequest(env: PipRequestEnv): PipRequest {
       const run = steps.slice(i, j) as PipPanelStep[], last = j === steps.length, opening = first;
       let on = true;
       const started = await env.scene(opening ? 'pip request' : 'pip request end', async () => {
-        if (opening) await env.pip('pip_look');
+        if (opening) { await capWord(); await env.pip('pip_look'); }
         for (const p of run) if (!(on = await panelStep(p))) return;
         if (last) await givePiece();
       });
@@ -256,6 +264,7 @@ export function createPipRequest(env: PipRequestEnv): PipRequest {
   /** The piece taken: one task of his - its subject by the shares, then the weaker skill (part I, LEARN-16) - for a star. */
   async function again() {
     await env.scene('pip again', async () => {
+      await capWord();
       await env.pip('pip_hi_world');
       // the subject by the shares over the last tasks, then the weakest skill within it (as a finished chain's replay)
       const s = replayStep(panelStepsOf(env.world), { skill: (x) => STEP_SKILL[x], subject: (x) => SUBJECT_OF[x] }, save, env.rng);
