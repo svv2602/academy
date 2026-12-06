@@ -49,6 +49,8 @@ import { KERB_FLOWERS, kerbGeometries, placeKerb } from './kerb';
 import { buildCritters } from './critters';
 import { buildGrass, placeGrass } from './grass';
 import { buildAir } from './air';
+import { FOREST_CLOUDS, FOREST_DOME_NAME, FOREST_SKY, FOREST_SUN } from './sky';
+import { cloudPack, skyDome } from '../../game/meadow/meadow';
 import { buildFireflies } from './fireflies';
 import { createForestMagic } from './magic';
 import { CAVE_FLAG, FOREST_SECRETS, HOLLOW_FLAG, SONG_FLAG, createForestSecrets } from './secrets';
@@ -166,17 +168,19 @@ export const FOREST_FAR = FOG_FAR + 10;
  * over a ground light of the moss. The same two lights as the grey build's - no new light, no new draw call.
  */
 export const SKY = { background: '#f4c79a', haze: '#ecc6a0', sun: '#ffc685', sunPower: 2.3, skyLight: '#ffe1bf', groundLight: '#5f7c54', hemiPower: 1.2 };
+/** Where the sun stands from her: lower than the grey build's (-20, 34, 16) - the long shadows of an evening, the light through the trunks. */
+const SUN_OFFSET = [-30, 24, 18] as const;
 function buildSky(scene: THREE.Scene): WorldSky {
+  // the colour behind everything stays (./magic.ts follows it); the dome (./sky.ts, Л7) is drawn over it, inside the
+  // camera's reach (FOREST_FAR), with the haze, the lights and the sun's shadow as they were
   scene.background = new THREE.Color(SKY.background);
-  scene.fog = new THREE.Fog(SKY.haze, HALF * 0.9, FOG_FAR);
-  const sun = new THREE.DirectionalLight(SKY.sun, SKY.sunPower);
-  sun.castShadow = true;
-  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05;
-  const cam = sun.shadow.camera;
-  cam.left = -26; cam.right = 26; cam.top = 26; cam.bottom = -26; cam.near = 1; cam.far = 120;
-  scene.add(new THREE.HemisphereLight(SKY.skyLight, SKY.groundLight, SKY.hemiPower), sun, sun.target);
-  // lower than the grey build's (-20, 34, 16): the long shadows of an evening, the light through the trunks
-  return { sun, sunOffset: new THREE.Vector3(-30, 24, 18) };
+  const dome = skyDome(scene, {
+    fog: [SKY.haze, SKY.haze], fogNear: HALF * 0.9, fogFar: [FOG_FAR, FOG_FAR], hemi: [SKY.hemiPower, SKY.hemiPower], sun: [SKY.sunPower, SKY.sunPower],
+    horizon: FOREST_SKY.horizon, mid: FOREST_SKY.mid, top: FOREST_SKY.top, sunDir: SUN_OFFSET, disc: FOREST_SUN.disc, warm: FOREST_SUN.warm,
+    hemiSky: SKY.skyLight, hemiGround: SKY.groundLight, sunColor: SKY.sun, shadow: { half: 26, far: 120 },
+  }, FOG_FAR);
+  dome.sky.name = FOREST_DOME_NAME;
+  return { sun: dome.sun, sunOffset: new THREE.Vector3(...SUN_OFFSET) };
 }
 
 /** The characters' models (the rest of the grey build is made of shapes; the heroine and the cat are the game's). */
@@ -246,7 +250,9 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   const ambientFlies = AMBIENT_BUTTERFLIES.map((z, i) => { const c = ZONES[z], a = i * 2.1; return g.flies.flies[g.flies.add(c.x + Math.cos(a) * 4, c.z + Math.sin(a) * 4, 4, ['#ffd1ec', '#fff2a8', '#bfe8ff', '#e2ccff'][i % 4])]; });
   const flyHome = ambientFlies.map((f) => f.home.y);
   // the magic of the forest (WORLD-09): from the leaves in the save; after what it lights, before the frame moves the fireflies
-  const magic = createForestMagic(g, scope, { sky, fireflies, characters: FRIENDS });
+  // the clouds of the evening (./sky.ts, Л7): one pack, drifting
+  const clouds = cloudPack(scene, FOREST_CLOUDS);
+  const magic = createForestMagic(g, scope, { sky, fireflies, characters: FRIENDS, clouds: clouds.mesh });
   // the camera reaches a little past the end of the haze, as in the valley of the fairy (src/worlds/fairy/sky.ts
   // VALLEY_FAR): what is cut is of the haze's colour already, and no cell of trees past it is drawn
   const worldFar = g.camera.far;
@@ -515,7 +521,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
         // the easel when every piece is found and the picture not set (src/game/easel.ts): after the friends, before the finale
         return g.easel.goal() ?? (finaleItem.done() ? null : altar);
       }),
-      animate: (dt, time) => { flies.update(time); player.update(time); hubWay.update(time); secrets.animate(dt); },
+      animate: (dt, time) => { clouds.update(dt); flies.update(time); player.update(time); hubWay.update(time); secrets.animate(dt); },
       focusDist: () => 6.5,
       beforeRender: (hp) => { sky.sun.position.copy(hp).add(sky.sunOffset); sky.sun.target.position.copy(hp); scenery.shadows(hp.x, hp.z); undergrowth.near(hp.x, hp.z); grass.near(hp.x, hp.z, worldTaskOf(g)); air.update(hp, g.renderer, g.camera); },
     },

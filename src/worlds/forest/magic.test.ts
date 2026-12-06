@@ -12,6 +12,8 @@ import { createWorldScope } from '../../game/scope';
 import { buildFireflies } from './fireflies';
 import { FRIENDS, SKY } from './index';
 import { BLOOM, FLY_SIZE, GLADE_OF, MAGIC_BUTTERFLIES, MAGIC_GLOW, MAGIC_LOOK, MAGIC_SWAY, PATH_FLIES, RAY_ALPHA, alive, createForestMagic, forestMagicOf } from './magic';
+import { FOREST_CLOUDS, FOREST_DOME_NAME, FOREST_SKY } from './sky';
+import { cloudPack, skyDome } from '../../game/meadow/meadow';
 import { uBloom } from './undergrowth';
 
 vi.mock('../../game/fx', () => ({ glowTex: null, Sparks: class {} }));
@@ -51,9 +53,14 @@ function forest(done: number, final = false) {
   const flies = new Butterflies(scene, 96, () => 0);
   const g = { scene, ws, save, flies, groundY: () => 0 } as unknown as Game;
   const scope = createWorldScope(scene);
-  const magic = createForestMagic(g, scope, { sky: { sun, sunOffset: new THREE.Vector3(-30, 24, 18) }, fireflies, characters: FRIENDS });
+  // the dome of the sky and the clouds (./sky.ts) as ./index.ts builds them
+  const dome = skyDome(new THREE.Scene(), { fog: [SKY.haze, SKY.haze], fogNear: 60, fogFar: [170, 170], hemi: [1, 1], sun: [1, 1], horizon: FOREST_SKY.horizon, mid: FOREST_SKY.mid, top: FOREST_SKY.top }, 170);
+  dome.sky.name = FOREST_DOME_NAME; scene.add(dome.sky);
+  const clouds = cloudPack(scene, FOREST_CLOUDS);
+  const magic = createForestMagic(g, scope, { sky: { sun, sunOffset: new THREE.Vector3(-30, 24, 18) }, fireflies, characters: FRIENDS, clouds: clouds.mesh });
   const lit = (pick: (i: number) => boolean) => [...fireflies.lit].filter((_, i) => pick(i));
-  return { scene, ws, sun, hemi, shared, fireflies, flies, scope, magic, lit, rays: scene.getObjectByName('forest-rays') as THREE.InstancedMesh };
+  return { scene, ws, sun, hemi, shared, fireflies, flies, scope, magic, lit, rays: scene.getObjectByName('forest-rays') as THREE.InstancedMesh,
+    glow: () => ((dome.sky.material as THREE.ShaderMaterial).uniforms.uGlow.value as number), cloudGlow: () => (clouds.mesh.material as THREE.MeshStandardMaterial).emissiveIntensity };
 }
 
 describe('the magic of the forest (WORLD-09): read from the progress the save already holds', () => {
@@ -93,6 +100,9 @@ describe('the magic of the forest (WORLD-09): read from the progress the save al
     expect(MAGIC_LOOK.hemiPower[0]).toBe(SKY.hemiPower);
     expect(uSway.value).toBe(1);
     expect(uBloom.value).toBe(BLOOM);
+    // the dome's own evening, the clouds at their glow of no magic
+    expect(f.glow()).toBe(0);
+    expect(f.cloudGlow()).toBe(FOREST_CLOUDS.glowLevel.base);
   });
 
   it('the magic adds: a brighter sun and sky light, the lights glow, the wind bends more, the flowers open', () => {
@@ -106,6 +116,9 @@ describe('the magic of the forest (WORLD-09): read from the progress the save al
       const m = (f.scene.getObjectByName(name) as THREE.Mesh).material as THREE.MeshStandardMaterial;
       expect(m.emissiveIntensity).toBe(glow[1]);
     }
+    // the dome goes to the gold of the Emerald, the clouds glow warmer
+    expect(f.glow()).toBe(1);
+    expect(f.cloudGlow()).toBe(FOREST_CLOUDS.glowLevel.full);
   });
 
   it('the lights get materials of their own: the style\'s shared glow is left as it was', () => {

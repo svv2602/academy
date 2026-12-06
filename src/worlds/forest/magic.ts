@@ -7,6 +7,7 @@ import type { WorldScope } from '../../game/scope';
 import type { CharacterDef, WorldSky } from '../../game/world';
 import type { buildFireflies } from './fireflies';
 import { HALF, ZONES, type ZoneId } from './layout';
+import { FOREST_CLOUDS, FOREST_DOME_NAME } from './sky';
 import { uBloom } from './undergrowth';
 
 /**
@@ -149,7 +150,7 @@ export function buildRays(scene: THREE.Scene, groundY: (x: number, z: number) =>
  * The magic of the forest: built after the scenery, the decor and the fireflies (it finds their lights by name and
  * gives each a material of its own - the style's are shared), before the frame updates the fireflies.
  */
-export function createForestMagic(g: Game, scope: WorldScope, o: { sky: WorldSky; fireflies: ReturnType<typeof buildFireflies>; characters: readonly CharacterDef[] }): Magic {
+export function createForestMagic(g: Game, scope: WorldScope, o: { sky: WorldSky; fireflies: ReturnType<typeof buildFireflies>; characters: readonly CharacterDef[]; clouds?: THREE.InstancedMesh }): Magic {
   const { scene, ws, flies } = g;
   const bg = scene.background as THREE.Color, fog = scene.fog as THREE.Fog;
   let hemi: THREE.HemisphereLight | null = null;
@@ -170,6 +171,9 @@ export function createForestMagic(g: Game, scope: WorldScope, o: { sky: WorldSky
   const look = (k: 'background' | 'haze' | 'sun') => MAGIC_LOOK[k].map((c) => new THREE.Color(c));
   const [bg0, bg1] = look('background'), [haze0, haze1] = look('haze'), [sun0, sun1] = look('sun');
   const rays = buildRays(scene, g.groundY, o.sky.sunOffset);
+  // the dome of the sky and its clouds (./sky.ts): the dome's own steps follow the magic, the clouds glow warmer
+  const dome = (scene.getObjectByName(FOREST_DOME_NAME) as THREE.Mesh | undefined)?.material as THREE.ShaderMaterial | undefined;
+  const cloudMat = o.clouds?.material as THREE.MeshStandardMaterial | undefined;
   scope.own(() => {
     uSway.value = 1; uBloom.value = 1; flies.mesh.visible = true;
     for (const m of own.values()) m.dispose();
@@ -209,6 +213,8 @@ export function createForestMagic(g: Game, scope: WorldScope, o: { sky: WorldSky
   const magic = followMagic(() => forestMagicOf(ws, o.characters), (m, dt) => {
     bg.copy(bg0).lerp(bg1, m);
     fog.color.copy(haze0).lerp(haze1, m);
+    if (dome) dome.uniforms.uGlow.value = m;
+    if (cloudMat) cloudMat.emissiveIntensity = lerp(FOREST_CLOUDS.glowLevel.base, FOREST_CLOUDS.glowLevel.full, m);
     o.sky.sun.color.copy(sun0).lerp(sun1, m);
     const a = alive(m);
     // the haze lifts with the lights: the forest is seen further, clearer
