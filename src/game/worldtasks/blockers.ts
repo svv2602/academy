@@ -6,7 +6,8 @@
  *
  * Not counted: the task's own things (those it names, WorldTaskShow.own, and whatever lies inside its footprint, `extent` around `center`, up to TASK_TOP over
  * it - a thing of the world lying right on the task is not caught here), the things the caller skips (the heroine and
- * the cat), what is hidden, points and lines (bubbles, sparkles), and what is all but transparent.
+ * the cat), what is hidden, points and lines (bubbles, sparkles), what is all but transparent, and a light that adds
+ * itself to what is behind (additive blending: a beacon, a glow).
  */
 import * as THREE from 'three';
 import type { WorldTaskShow } from './core';
@@ -27,7 +28,10 @@ function shown(o: THREE.Object3D | null): boolean {
 function solid(o: THREE.Object3D): boolean {
   const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
   if (!(o as THREE.Mesh).isMesh || !m) return false;
-  return (Array.isArray(m) ? m : [m]).some((x) => x.visible && x.colorWrite !== false && !(x.transparent && x.opacity < SEE_THROUGH));
+  // a light that adds itself to what is behind it (the cat's beacon over a goal, a glow) hides nothing: the colours behind
+  // stay seen through it (the gate of 2026-12-07: the beacon over the friend of a task of the first world stood "between the camera and" it)
+  return (Array.isArray(m) ? m : [m]).some((x) => x.visible && x.colorWrite !== false && x.blending !== THREE.AdditiveBlending
+    && !(x.transparent && x.opacity < SEE_THROUGH));
 }
 
 function nameOf(o: THREE.Object3D, root: THREE.Object3D): string {

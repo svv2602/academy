@@ -47,6 +47,7 @@ export function createRipple(scene: THREE.Scene) {
   mesh.renderOrder = 5;
   mesh.visible = false;
   mesh.frustumCulled = false;
+  mesh.name = 'tap-ripple';
   scene.add(mesh);
 
   return {

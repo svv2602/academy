@@ -58,6 +58,11 @@ describe('blockersOf', () => {
     expect(blockersOf(scene(smoke), EYE, show()).map((b) => b.name)).toEqual(['smoke']);
   });
 
+  it('a light added to what is behind it (the cat\'s beacon over a goal) is not in the way', () => {
+    const beacon = box(WAY, 'guide-beacon', 1, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    expect(blockersOf(scene(beacon), EYE, show())).toEqual([]);
+  });
+
   it('a thing only in front of one target crosses one line', () => {
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), new THREE.MeshBasicMaterial()); post.name = 'post';
     post.position.set(0.5, 2, -2);
