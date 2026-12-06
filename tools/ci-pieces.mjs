@@ -259,11 +259,10 @@ export const WALK_MINUTES = {
   // the piece worst (2026-12-05), not in the runs of MEASURED: its trial x3 on the runner (try 47523831046, 47523835047,
   // 47523838293; 0 problems), the longest job of each size - mobile 238-242 s, desktop 295-475, desktop-tall 397-496
   'desktop-tall worst': 8.3, 'desktop worst': 7.9, 'mobile worst': 4,
-  // the piece grown (2026-12-06), no job of its own yet: its blocks played in finale and pip2 by their trial x2 in
-  // desktop-tall (try 47635687343, 47635687785: the full book 333-336 s, the cauldron of every world some 20 s), the setup and
-  // start of a job (~1 min) and the hub's change of world; desktop has no talking book (offline: 20 pictures, not 24) -
-  // set by its own trial before the gate
-  'desktop-tall grown': 8.5, 'desktop grown': 7.5, 'mobile grown': 8,
+  // the piece grown (2026-12-06): its first gate, the green run 47641576445 (ci.yml), a job from its start to its end -
+  // mobile 3:47, desktop 3:58 (offline: no talking book, 20 pictures), desktop-tall 6:05 (its trial x2, 47639534535: the
+  // walkthrough 303-309 s, the block 265-269 s); the first estimates were 8, 7.5 and 8.5
+  'desktop-tall grown': 6.1, 'desktop grown': 4, 'mobile grown': 3.8,
 };
 /**
  * How many times as long as on a fast runner a job takes on the slowest one seen (2026-12-03, CLAUDE.md: up to ×1.65):
