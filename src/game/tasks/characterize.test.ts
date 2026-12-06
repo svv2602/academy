@@ -16,7 +16,14 @@ import type { Spoken } from '../../core/audio';
 const MARKUP = '<div id="task" class="hidden"><button id="taskClose"></button>'
   + '<div id="taskStage" class="t-stage"></div><div id="taskOpts" class="t-opts"></div></div>';
 const SEEDS = Array.from({ length: 10 }, (_, i) => `char-${i + 1}`);
-const TYPES = Object.keys(SKILL) as TaskType[];
+/**
+ * The funny word problems (LEARN-41) are left out: their prints follow the list of stories (src/s3/riddle-tales.ts), and
+ * the customer strikes a story out by deleting its entry - nothing else to write down again. Their own tests hold every
+ * story and that a seed gives the same task again (./riddle.test.ts).
+ */
+const UNPRINTED = ['riddle'] as const;
+type Printed = Exclude<TaskType, typeof UNPRINTED[number]>;
+const TYPES = (Object.keys(SKILL) as TaskType[]).filter((t): t is Printed => !(UNPRINTED as readonly string[]).includes(t));
 
 /** FNV-1a over the UTF-16 code units, as 8 hex digits (no node:crypto in the browser-typed sources). */
 function fnv(text: string) {
@@ -43,7 +50,7 @@ function shot(type: TaskType, level: number, seed: string) {
 }
 
 /** type → level 1..3 → the hashes of SEEDS in order. */
-const EXPECTED: Record<TaskType, [string, string, string]> = {
+const EXPECTED: Record<Printed, [string, string, string]> = {
   count: [
     'c3bc149d c16838fd 1d55013f f713fe56 9d2025a9 e3abd662 d692a3fe f940c952 9a8be378 a1e8ac68',
     '0272d039 8c853922 dcbef96a 7164709b 9957898e 348ab945 dc2f74cc d53caa75 329608a0 c2116f7d',
@@ -112,7 +119,6 @@ const EXPECTED: Record<TaskType, [string, string, string]> = {
   chain: ['3d40c30c cfd3c034 a6dcb15e 5021584a ae16d684 3a93675a 2c073b40 da760a33 724944ff 84ea57e9', '3d40c30c cfd3c034 a6dcb15e 5021584a ae16d684 3a93675a 2c073b40 da760a33 724944ff 84ea57e9', '3d40c30c cfd3c034 a6dcb15e 5021584a ae16d684 3a93675a 2c073b40 da760a33 724944ff 84ea57e9'],
   exprs: ['ad897a67 31fcabd9 daa3f8c0 7bc599ff b3da4a83 e998af7d 919fd7db fd329db5 94374910 22296b5c', 'ad897a67 31fcabd9 daa3f8c0 7bc599ff b3da4a83 e998af7d 919fd7db fd329db5 94374910 22296b5c', 'ad897a67 31fcabd9 daa3f8c0 7bc599ff b3da4a83 e998af7d 919fd7db fd329db5 94374910 22296b5c'],
   story: ['36c598a7 5960fb63 233f6921 a725e68e 5ee49bf0 0fb148a7 ef5c07bd 3a5dc487 29240b3c cae2cc29', '36c598a7 5960fb63 233f6921 a725e68e 5ee49bf0 0fb148a7 ef5c07bd 3a5dc487 29240b3c cae2cc29', '36c598a7 5960fb63 233f6921 a725e68e 5ee49bf0 0fb148a7 ef5c07bd 3a5dc487 29240b3c cae2cc29'],
-  riddle: ['c29116b4 4c8960d3 a1dfe204 6775d3f7 af143b67 8c531c8a c45870d3 dd32a55d fe58e433 8f2642b6', 'e61a0c27 70b998e4 37bfc3e1 06d94d41 e4d4b480 eab5f919 543ada14 da2ba635 1819ec0e a5974ad2', '17fb6288 13b73b98 263c03e1 c70bfb3b 883f673b ffdd1833 0bae51a9 25070312 dca4fd48 1c656861'],
   puzzle: ['9cf7312d 829f6a59 f9b1a967 7bfd990d 27b869fd 44db2f59 383850c9 d9ad0361 e1efe62f bfc920b9', '59cb0c6c a3f41d19 362ffb79 663deea6 33ce96e1 ce9dd92f 0b6e6a3b ce530c44 4b5b20a0 cc2259f0', 'd0697bf6 519e030b e3c0ef1d 92b9bf30 901c3dc9 743cec5b 39a05fd1 5b975010 517ebf86 532739b4'],
   // "listen and touch" and "how many" in English (Season 2, part D1) came after the split: recorded when they were made;
   // "listen and touch" again with the five special finds among its things (PLAY-41).

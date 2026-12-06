@@ -16,6 +16,10 @@
  * (src/game/shared-code.test.ts). LEARN-41 (docs/19-season-3.md). Levels (the skill "Задачі", src/game/skills.ts `problems`): 1 - one action within 10; 2 - one action within 20;
  * 3 - one action and a number too many; 4 - two actions; 5 - two actions and a number too many, or a catch.
  * No module of the voice is imported here: the tests of the panel would bring the English voice along (2026-12-02).
+ *
+ * A story the customer strikes out: delete its entry, then write the table of the worst tasks anew -
+ * `WORST_WRITE=1 npx vitest run src/game/tasks/worst.test.ts` (the walkthrough plays the worst of each level by its seed).
+ * Nothing else names a story: the walkthrough's catch is the first catch of the list.
  */
 
 /** The letters a template may use for its numbers. */

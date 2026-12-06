@@ -5681,7 +5681,10 @@ try {
         const told = [];
         const skillsBefore = await g(() => JSON.stringify(__game.save.skills));
         const cases = [1, 2, 3, 4, 5].map((level) => ({ name: `riddle-${level}`, level, seed: `riddle-${level}`, close: level === 1, full: level === 3 }));
-        cases.push({ name: 'riddle-trick', trick: 'owlets_eyes', full: true });
+        // the first catch of the list - whichever the customer kept (a story struck out is its entry deleted)
+        const catchId = tales?.TALES.find((t) => t.kind === 'trick')?.id;
+        if (!catchId) fail('no catch among the stories of src/s3/riddle-tales.ts');
+        cases.push({ name: 'riddle-trick', trick: catchId, full: true });
         for (const c of cases) {
           if (c.close) {
             await open(c);
