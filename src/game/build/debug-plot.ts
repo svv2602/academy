@@ -12,6 +12,8 @@
  */
 import * as THREE from 'three';
 import { worldState, type Save } from '../../core/save';
+import { cardsBusy } from '../../ui/choice-card';
+import { mat } from '../../core/style';
 import type { Game } from '../context';
 import type { Stage as SceneStage } from '../stage';
 import { dayKey } from '../playtime';
@@ -61,9 +63,13 @@ export function installDebugPlot(g: Host, stageOf: StageOf): DebugPlot {
     view.plants(Object.entries(beds()).map(([k, b]) => { const [x, z] = k.split(',').map(Number); return { x, z, plant: b.plant, stage: Math.min(2, b.steps) as Stage }; }));
     circles = origin ? circlesOf(grid, origin, yaw) : [];
   };
-  // a flat open place near the spawn: every cell's middle free of the world's obstacles and the ground within 0.4 m
+  // an open place near the spawn: every cell's middle free of the world's obstacles, the ground within 0.4 m; the plot
+  // stands at its highest point on a turf pad (the valley has no flat 8 x 8 anywhere: a scan of 2026-12-06 found the
+  // least rise 0.31 m, which buried the beds of the low side) - the place of its own will be flat
   const findPlace = () => {
-    for (const [cx, cz] of [[10, 22], [-10, 22], [12, 30], [-12, 30], [0, 34], [20, 14], [-20, 14]]) {
+    // (-6, 30): clear lawn - a ray down over each of its 64 cells meets nothing of the valley (scanned 2026-12-06); the
+    // rest only if a later valley puts something there
+    for (const [cx, cz] of [[-6, 30], [24, 30], [30, 12], [-24, 18], [10, 22]]) {
       let lo = Infinity, hi = -Infinity, free = true;
       for (let x = -4; x <= 4 && free; x++) for (let z = -4; z <= 4; z++) {
         const p = { x: cx + x, z: cz + z }, q = { ...p };
@@ -71,18 +77,30 @@ export function installDebugPlot(g: Host, stageOf: StageOf): DebugPlot {
         if (Math.hypot(q.x - p.x, q.z - p.z) > 0.01) { free = false; break; }
         const y = g.groundY(p.x, p.z); lo = Math.min(lo, y); hi = Math.max(hi, y);
       }
-      if (free && hi - lo < 0.4) return { x: cx, y: lo, z: cz };
+      if (free && hi - lo < 0.4) return { x: cx, y: hi, z: cz, rise: hi - lo };
     }
-    return { x: 10, y: g.groundY(10, 22), z: 22 };
+    return { x: -6, y: g.groundY(-6, 30), z: 30, rise: 0 };
   };
   const enter = () => {
     if (g.world.id !== PLOT_WORLD) return;
-    origin = findPlace(); yaw = 0;
+    const at = findPlace(); yaw = 0;
+    origin = { x: at.x, y: at.y, z: at.z };
     view = createBuildView(PLOT_SIZE);
     view.group.position.set(origin.x, origin.y, origin.z);
+    // the pad: its top the plot's ground, its foot under the lowest point; one draw call, the world's moss
+    const padH = at.rise + 0.2, pad = new THREE.Mesh(new THREE.BoxGeometry(PLOT_SIZE.w + 0.4, padH, PLOT_SIZE.d + 0.4), mat.moss());
+    pad.position.y = -padH / 2 + 0.001; pad.receiveShadow = true; pad.name = 'build-plot-pad';
+    view.group.add(pad);
     g.scene.add(view.group);
     // the walls keep her out: the world's ground resolves its own obstacles, then the plot's circles
-    const ground = g.ground, own = ground.resolve.bind(ground);
+    const ground = g.ground, own = ground.resolve.bind(ground), ownSupport = ground.support?.bind(ground);
+    // she stands on the pad: its top anywhere over it (she steps up its low edge, at most 0.4 m)
+    const halfW = PLOT_SIZE.w / 2 + 0.2, halfD = PLOT_SIZE.d / 2 + 0.2;
+    ground.support = (x, z, feet) => {
+      const o = origin;
+      if (o && Math.abs(x - o.x) <= halfW && Math.abs(z - o.z) <= halfD && feet > o.y - 0.45) return o.y;
+      return ownSupport ? ownSupport(x, z, feet) : null;
+    };
     ground.resolve = (p, r) => {
       own(p, r);
       for (const c of circles) { const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = c.r + r; if (d < m && d > 1e-6) { p.x = c.x + (dx / d) * m; p.z = c.z + (dz / d) * m; } }
@@ -90,7 +108,7 @@ export function installDebugPlot(g: Host, stageOf: StageOf): DebugPlot {
     redraw();
   };
   g.onWorld((now) => {
-    if (now === 'leave') { view?.dispose(); view = null; origin = null; circles = []; }
+    if (now === 'leave') { (view?.group.getObjectByName('build-plot-pad') as THREE.Mesh | undefined)?.geometry.dispose(); view?.dispose(); view = null; origin = null; circles = []; }
     else queueMicrotask(enter);
   });
   // installed after the first world was entered: that world's plot now
@@ -118,7 +136,8 @@ export function installDebugPlot(g: Host, stageOf: StageOf): DebugPlot {
   // the 🔨 near the plot only, and never over the building; the roof hidden while she is inside a house
   const near = () => !!origin && Math.hypot(g.hero.root.position.x - origin.x, g.hero.root.position.z - origin.z) < 9;
   const watch = () => {
-    ui.style.display = building ? 'none' : '';
+    // away while she builds, while a scene holds her and under a card of a choice (the cat's goals, a trade)
+    ui.style.display = building || g.busy || cardsBusy() ? 'none' : '';
     build.style.display = near() ? '' : 'none';
     if (view && origin && !building) {
       const p = g.hero.root.position, cx = Math.floor(p.x - origin.x + PLOT_SIZE.w / 2), cz = Math.floor(p.z - origin.z + PLOT_SIZE.d / 2);
