@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { staticGeo } from '../../core/assets';
 import { fadeAtCamera, propMaterial } from '../../core/materials';
+import { drawRangeOf } from '../../core/instancing';
 import { mulberry32 } from '../../core/util';
 import { EASEL, HALF, OWL_TREE, ZONES, inMaze } from './layout';
 import { colliders, height, pathDist, streamDist } from './terrain';
@@ -108,8 +109,9 @@ export function buildUndergrowth(scene: THREE.Scene, geos: THREE.BufferGeometry[
     scene.add(mesh);
     meshes.push(mesh);
   }
-  const reach = RANGE + (CELL * Math.SQRT2) / 2;
+  // as far as the quality's level draws the near things (src/core/instancing.ts: 1 / 0.8 / 0.62 of RANGE on q2 / q1 / q0)
   const near = (x: number, z: number) => {
+    const reach = RANGE * drawRangeOf() + (CELL * Math.SQRT2) / 2;
     for (const mesh of meshes) { const c = mesh.geometry.boundingSphere!.center; mesh.visible = Math.hypot(c.x - x, c.z - z) < reach; }
   };
   return { meshes, near };

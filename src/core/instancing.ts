@@ -11,6 +11,8 @@ const CELL = 44, SMALL_CELL = 20;
 const ranged: { mesh: THREE.Object3D; x: number; z: number; range: number }[] = [];
 let drawRange = 1;
 export function setDrawRange(k: number) { drawRange = k; }
+/** The draw range of the quality's level (1 / 0.8 / 0.62): a world that draws its own near things by distance reads it. */
+export const drawRangeOf = () => drawRange;
 export function updateRanged(px: number, pz: number) {
   for (const r of ranged) r.mesh.visible = Math.hypot(r.x - px, r.z - pz) < r.range * drawRange;
 }

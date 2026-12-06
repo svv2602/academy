@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { setDrawRange } from '../../core/instancing';
 import { CELL, FLOWERS, PATH_CLEAR, PLANTS, RANGE, buildUndergrowth, placePlants, uBloom } from './undergrowth';
 import { HALF, ZONES, inMaze } from './layout';
 import { pathDist, streamDist } from './terrain';
@@ -34,6 +35,12 @@ describe('the undergrowth of the forest', () => {
     u.near(1 + CELL * 4, 1 - RANGE * 0.5);
     expect(u.meshes.map((m) => m.visible)).toEqual([false, true]);
     expect(u.meshes.every((m) => !m.castShadow)).toBe(true);
+    // the quality's level draws it nearer: a cell at RANGE + a half-diagonal less 1 m is drawn on q2, not on q0 (0.62)
+    const d = RANGE + (CELL * Math.SQRT2) / 2 - 1, c = u.meshes[1].geometry.boundingSphere!.center;
+    u.near(c.x - d, c.z);
+    expect(u.meshes[1].visible).toBe(true);
+    setDrawRange(0.62);
+    try { u.near(c.x - d - 0.01, c.z); expect(u.meshes[1].visible).toBe(false); } finally { setDrawRange(1); }
   });
 
   it('marks every vertex of a flower with its plant\'s foot: the magic opens the flowers in the shader, no draw added', () => {
