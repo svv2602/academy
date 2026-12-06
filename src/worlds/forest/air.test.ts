@@ -1,0 +1,20 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { LEAVES_N, MOTES_N, buildAir } from './air';
+
+describe('the air of the forest', () => {
+  it('motes and falling leaves: two draws of points round her, no triangles, no shadow; they follow her', () => {
+    const scene = new THREE.Scene(), air = buildAir(scene);
+    const pts = scene.children.filter((c) => (c as THREE.Points).isPoints) as THREE.Points[];
+    expect(pts).toHaveLength(2);
+    expect(pts.every((p) => !p.castShadow && !p.frustumCulled)).toBe(true);
+    expect(pts.map((p) => p.geometry.drawRange.count === Infinity ? p.geometry.getAttribute('position').count : p.geometry.drawRange.count).sort((a, b) => a - b)).toEqual([LEAVES_N, MOTES_N].sort((a, b) => a - b));
+    const at = new THREE.Vector3(12, 1, -30), camera = new THREE.PerspectiveCamera(55, 2, 0.1, 500);
+    air.update(at, { domElement: { height: 768 } }, camera);
+    for (const p of pts) {
+      const u = (p.material as THREE.ShaderMaterial).uniforms;
+      expect(u.uCenter.value.toArray()).toEqual([12, 1, -30]);
+      expect(u.uScale.value).toBeCloseTo(768 / (2 * Math.tan((55 * Math.PI) / 360)));
+    }
+  });
+});

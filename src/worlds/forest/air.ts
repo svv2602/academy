@@ -1,0 +1,88 @@
+/**
+ * What floats in the forest's air (the liveliness of worlds 2-5, 2026-12-06): motes of light in the evening sun - the
+ * first world's (src/game/meadow/meadow.ts `motes`), warm gold with a share of pale green - and leaves falling round her,
+ * turning as they fall, ochre, orange and red as the forest's crowns. Both wrap round her in the shader (no work of the
+ * processor, no triangles: points), one draw call each, no shadow.
+ */
+import * as THREE from 'three';
+import { uTime } from '../../core/materials';
+import { mulberry32 } from '../../core/util';
+import { motes, type MotesLook } from '../../game/meadow/meadow';
+
+/** The motes of the forest: how many, and their look. */
+export const MOTES_N = 160;
+export const FOREST_MOTES: MotesLook = { color: '#ffd98a', size: [0.09, 0.08], height: [0.4, 5], seed: 17, second: { color: '#d8f0a8', share: 0.3 } };
+/** The falling leaves: how many round her; m the box they fall in (wrapped round her), from how high. */
+export const LEAVES_N = 70, LEAF_BOX = 36, LEAF_TOP = 9;
+const LEAF_COLOURS = ['#e0a040', '#e08a3c', '#c8553d', '#d9b65a'];
+
+/** The falling leaves: points that fall and sway, wrapped round `uCenter` in the shader. */
+export function fallingLeaves(scene: THREE.Scene, n = LEAVES_N, seed = 29) {
+  const rnd = mulberry32(seed);
+  const pos = new Float32Array(n * 3), aSeed = new Float32Array(n), col = new Float32Array(n * 3);
+  const c = new THREE.Color();
+  for (let i = 0; i < n; i++) {
+    pos.set([rnd() * LEAF_BOX, rnd() * LEAF_TOP, rnd() * LEAF_BOX], i * 3);
+    aSeed[i] = rnd() * 100;
+    c.set(LEAF_COLOURS[i % LEAF_COLOURS.length]);
+    col.set([c.r, c.g, c.b], i * 3);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aSeed', new THREE.BufferAttribute(aSeed, 1));
+  geo.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
+  const uCenter = { value: new THREE.Vector3() }, uScale = { value: 1 };
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { uTime, uCenter, uScale, uBox: { value: LEAF_BOX }, uTop: { value: LEAF_TOP } },
+    vertexShader: `
+      uniform float uTime; uniform vec3 uCenter; uniform float uScale; uniform float uBox; uniform float uTop;
+      attribute float aSeed; attribute vec3 aColor; varying vec3 vColor; varying float vA; varying float vTurn;
+      void main(){
+        vec3 p = position;
+        // falls about 0.5 m a second, sways side to side as a leaf does, from the top again when down
+        p.y = mod(p.y - uTime * (0.4 + fract(aSeed) * 0.3), uTop);
+        p.x += sin(uTime * 1.3 + aSeed) * 0.6; p.z += cos(uTime * 1.1 + aSeed * 1.7) * 0.6;
+        p.xz = uCenter.xz + mod(p.xz - uCenter.xz + uBox * 0.5, uBox) - uBox * 0.5;
+        p.y += uCenter.y;
+        vec4 mv = viewMatrix * vec4(p, 1.0);
+        // gone near the box's edges, near the ground and at the top (no leaf pops in or out)
+        float r = length(p.xz - uCenter.xz);
+        vA = smoothstep(uBox * 0.5, uBox * 0.3, r) * smoothstep(0.0, 0.6, p.y - uCenter.y) * smoothstep(uTop, uTop - 1.5, p.y - uCenter.y);
+        vColor = aColor;
+        vTurn = uTime * (1.5 + fract(aSeed * 3.1) * 2.0) + aSeed;
+        gl_PointSize = uScale * 0.16 / -mv.z;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      varying vec3 vColor; varying float vA; varying float vTurn;
+      void main(){
+        // a leaf: a pointed oval, turning as it falls (its width with the cosine of its turn)
+        vec2 q = gl_PointCoord - 0.5;
+        float s = sin(vTurn), c = cos(vTurn);
+        q = vec2(c * q.x - s * q.y, s * q.x + c * q.y);
+        q.x /= max(0.25, abs(cos(vTurn * 0.7)));
+        float d = abs(q.x) * 2.2 + abs(q.y) * 2.0 + q.y * q.y * 2.0;
+        if (d > 1.0) discard;
+        gl_FragColor = vec4(vColor * (0.85 + 0.15 * (1.0 - d)), vA);
+      }`,
+  });
+  const pts = new THREE.Points(geo, mat);
+  pts.name = 'forest-leaves'; pts.frustumCulled = false;
+  scene.add(pts);
+  return { pts, uCenter, uScale };
+}
+
+/** The motes and the leaves in the scene; `update` every frame: where she is, the screen's scale of a point. */
+export function buildAir(scene: THREE.Scene) {
+  const m = motes(scene, MOTES_N, 0, FOREST_MOTES);
+  const l = fallingLeaves(scene);
+  return {
+    leaves: l.pts,
+    update(at: THREE.Vector3, renderer: { domElement: { height: number } }, camera: THREE.PerspectiveCamera) {
+      const scale = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
+      m.uCenter.value.copy(at); m.uScale.value = scale;
+      l.uCenter.value.copy(at); l.uScale.value = scale;
+    },
+  };
+}

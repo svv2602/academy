@@ -39,7 +39,7 @@ import { playScene } from '../../game/stage';
 import { playStory, setStories } from '../../game/story';
 import type { BuiltWorld, CharacterDef, MusicParams, Npc, WorldDef, WorldItem, WorldLines, WorldSky, WorldTask } from '../../game/world';
 import { FOREST_FLYOVER } from './flyover-path';
-import { ALTAR, CAVE, EASEL, FAIRY_RING, HALF, HOLLOW, LANDMARKS, MYSTERY_ROCKS, MYSTERY_SHOW_R, MYSTERY_SPOTS, ROOTS, SONG_TREE, TREE_ROOM, MAZE_END, MAZE_IN, OWL_TREE, PATHS, ROUTE, SCALE, SPAWN, ZONES } from './layout';
+import { ALTAR, CAVE, EASEL, FAIRY_RING, HALF, HOLLOW, LANDMARKS, MYSTERY_ROCKS, MYSTERY_SHOW_R, MYSTERY_SPOTS, ROOTS, SONG_TREE, TREE_ROOM, MAZE_END, MAZE_IN, OWL_TREE, PATHS, ROUTE, SCALE, SPAWN, ZONES, type ZoneId } from './layout';
 import { MAZE, createMaze } from './maze';
 import { bridges, buildScenery, leafyTrees, loadFlora, type Flora } from './scenery';
 import { FROM_HUB, arriveFrom, createHubWay } from './hub-way';
@@ -47,6 +47,8 @@ import { buildDecor, loadDecor, type Decor } from './decor';
 import { FIND_CLEAR, FLOWERS, buildUndergrowth, loadUndergrowth, placePlants } from './undergrowth';
 import { KERB_FLOWERS, kerbGeometries, placeKerb } from './kerb';
 import { buildCritters } from './critters';
+import { buildGrass, placeGrass } from './grass';
+import { buildAir } from './air';
 import { buildFireflies } from './fireflies';
 import { createForestMagic } from './magic';
 import { CAVE_FLAG, FOREST_SECRETS, HOLLOW_FLAG, SONG_FLAG, createForestSecrets } from './secrets';
@@ -125,6 +127,8 @@ export const BYSTANDERS = [
  * The ground round each character where no plant grows, its body and the largest bush (./undergrowth.ts FIND_CLEAR):
  * at their sizes of 2026-11-24 a fern beside the hedgehog hid him from her camera.
  */
+/** The glades with butterflies of no magic (the liveliness of worlds 2-5, 2026-12-06): two each over five glades. */
+export const AMBIENT_BUTTERFLIES: readonly ZoneId[] = ['center', 'center', 'stream', 'stream', 'ash', 'ash', 'grove', 'grove', 'owl', 'owl'];
 export const FRIEND_CLEAR = () => [...FRIENDS.map((f) => ({ x: f.x, z: f.z, r: FIGURE[f.id].r + FIND_CLEAR })),
   ...BYSTANDERS.map((b) => ({ x: b.x, z: b.z, r: b.r + FIND_CLEAR }))];
 /**
@@ -231,8 +235,15 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
     new Set([FLOWERS, L.plants.length + KERB_FLOWERS]));
   for (const p of MYSTERY_ROCKS) colliders.push({ x: p.x, z: p.z, r: ROCK_WALL });
   const fireflies = buildFireflies(scene);
+  // the grass of the glades and the paths' edges (./grass.ts): a pool of tufts round her, one draw call
+  const grass = buildGrass(scene, placeGrass(clearOf));
+  // the motes of light and the falling leaves round her (./air.ts): points, wrapped in the shader
+  const air = buildAir(scene);
   // the robins on the crowns round the glades and the squirrels between the trees' feet (./critters.ts): no task's
   const critters = buildCritters(g, leafyTrees());
+  // butterflies over the glades with no magic too (the liveliness of worlds 2-5): the game's one flock, no draw of their
+  // own; added before the magic's (./magic.ts counts its own from the end) and before any task's (truncated from the end)
+  for (const [i, z] of AMBIENT_BUTTERFLIES.entries()) { const c = ZONES[z], a = i * 2.1; g.flies.add(c.x + Math.cos(a) * 4, c.z + Math.sin(a) * 4, 4, ['#ffd1ec', '#fff2a8', '#bfe8ff', '#e2ccff'][i % 4]); }
   // the magic of the forest (WORLD-09): from the leaves in the save; after what it lights, before the frame moves the fireflies
   const magic = createForestMagic(g, scope, { sky, fireflies, characters: FRIENDS });
   // the camera reaches a little past the end of the haze, as in the valley of the fairy (src/worlds/fairy/sky.ts
@@ -501,7 +512,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
       }),
       animate: (dt, time) => { flies.update(time); player.update(time); hubWay.update(time); secrets.animate(dt); },
       focusDist: () => 6.5,
-      beforeRender: (hp) => { sky.sun.position.copy(hp).add(sky.sunOffset); sky.sun.target.position.copy(hp); scenery.shadows(hp.x, hp.z); undergrowth.near(hp.x, hp.z); },
+      beforeRender: (hp) => { sky.sun.position.copy(hp).add(sky.sunOffset); sky.sun.target.position.copy(hp); scenery.shadows(hp.x, hp.z); undergrowth.near(hp.x, hp.z); grass.near(hp.x, hp.z); air.update(hp, g.renderer, g.camera); },
     },
     debug: {
       npcs,
