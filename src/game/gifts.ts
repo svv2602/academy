@@ -26,16 +26,17 @@ import { PLANTS, type Plant } from './build/plants';
 import { isBed, pieces, readBuild } from './build/grid';
 
 /**
- * The beautiful pieces each world gives: tints of the shapes of the first version (the list of the author of the
- * building, 2026-12-06 - a tint multiplies every colour of its shape, the glowing parts keep theirs, so no lamps; the beds
- * and flowerbeds are never tinted). No kind is given by two worlds; none is a plain one.
+ * The beautiful pieces each world gives (the list of the author of the building, 2026-12-06): tints of the shapes of the
+ * first version - a tint multiplies every colour of its shape, the glowing parts keep theirs, so no lamps; the beds and
+ * flowerbeds are never tinted - and a bench and a little house for a guest in the world's colour, shapes given for tasks
+ * only (REWARD_SHAPES of src/game/build/pieces.ts). No kind is given by two worlds; none is a plain one.
  */
 export const GIFTS: Readonly<Record<string, readonly string[]>> = {
-  fairy: ['wall_lilac', 'wall_window_lilac', 'fence_rose', 'path_lilac'],
-  forest: ['wall_leaf', 'fence_moss', 'path_gold', 'floor_gold'],
-  sea: ['wall_window_sky', 'fence_sky', 'path_sky', 'floor_sky'],
-  sweet: ['wall_petal', 'wall_window_petal', 'fence_lilac', 'path_rose'],
-  sky: ['wall_gold', 'wall_window_gold', 'fence_gold', 'floor_lilac'],
+  fairy: ['wall_lilac', 'wall_window_lilac', 'fence_rose', 'path_lilac', 'bench_lilac', 'pethouse_rose'],
+  forest: ['wall_leaf', 'fence_moss', 'path_gold', 'floor_gold', 'bench_moss', 'pethouse_gold'],
+  sea: ['wall_window_sky', 'fence_sky', 'path_sky', 'floor_sky', 'bench_sky', 'pethouse_sky'],
+  sweet: ['wall_petal', 'wall_window_petal', 'fence_lilac', 'path_rose', 'bench_petal', 'pethouse_petal'],
+  sky: ['wall_gold', 'wall_window_gold', 'fence_gold', 'floor_lilac', 'bench_gold', 'pethouse_lilac'],
 };
 /** How many gifts a card offers. */
 export const OFFER = 3;

@@ -9303,8 +9303,9 @@ try {
         const ids = () => g(() => [...document.querySelectorAll('#giftCard button[data-gift]')].map((b) => b.dataset.gift));
         const stored = () => g(() => { const s = JSON.parse(localStorage.getItem('amw-save') || '{}'); return { parts: s.parts ?? null, seeds: s.seeds ?? null, due: s.giftsDue ?? null }; });
         const owed = async (what) => { await g(() => __game.gifts.owe()); if (!(await gameUntil(cardUp, null, 20))) fail(`no card in 20 s of game time ${what}: ${JSON.stringify(await st())}`); };
-        const FAIRY = ['wall_lilac', 'wall_window_lilac', 'fence_rose', 'path_lilac'];
-        const LONGEST = ['wall_window_petal', 'wall_petal', 'seed_sunflower'];
+        const FAIRY = ['wall_lilac', 'wall_window_lilac', 'fence_rose', 'path_lilac', 'bench_lilac', 'pethouse_rose'];
+        // the longest words of the gifts: «Світло-рожевий будиночок», «Светло-розовая скамейка»
+        const LONGEST = ['pethouse_petal', 'bench_petal', 'wall_window_petal'];
         const lang0 = await g(() => localStorage.getItem('amw-lang') ?? 'uk');
         const open = async () => {
           await page.goto(withGlade); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
