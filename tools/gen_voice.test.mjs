@@ -1060,6 +1060,10 @@ describe('recorded clips', () => {
       date: '2026-12-04', word: '«записи по пряткам - ок»', why: 'the giggle «Хі-хі» not written by the transcription (heard back as "Я тут."), 0.625',
       text: 'Хі-хі! Я тут!',
     },
+    t_riddle: {
+      date: '2026-12-06', word: '«клипы - ок»', why: 'the question of a funny word problem heard back in Latin letters ("Pročitaj zadačku i porahuj."), 0.12',
+      text: 'Прочитай задачку і порахуй!',
+    },
   };
 
   it('every clip was heard back as its text (voice/qa.json has no score below 0.85), but those the customer took by ear', () => {
