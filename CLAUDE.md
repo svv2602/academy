@@ -529,7 +529,9 @@ Zephyr, шестой голос игры, только по-английски (
   Числа облика мир даёт параметрами: трава — `grassTufts(scene, count, { …, seed, center, density, range, look })` с `TuftLook`
   (цвета, высота, ширина, оттенок, качание; `range: 'one'` — одна пачка через `instancedPack`, `src/core/instancing.ts`), детали
   травы отдельно — `tuftParts(look)`; искры — `motes(scene, count, extra, MotesLook)` (цвет, размер, высота, зерно, второй цвет
-  с долей). Без параметров — числа первого мира (`TUFT`, `MOTES`); их держит `src/game/meadow/params.test.ts`.
+  с долей); небо — `SkyLook` (цвета горизонта, середины и верха без волшебства и с ним, солнце, цвета света, пределы тени;
+  умолчания — `SKY`); существа — `createCreatures(g, models, habitat, { counts, seed })`, пруд необязательный (без него нет
+  рыб). Без параметров — числа первого мира (`TUFT`, `MOTES`, `SKY`); их держит `src/game/meadow/params.test.ts`.
   Общими для одной волны остаются `src/game/context.ts`
   и `src/game/loop.ts` (их читает почти всё) и `src/worlds/fairy/index.ts` (сборка мира).
 - `src/ui/strings.ts`, `src/core/save.ts`, `src/style.css`, `index.html` — тоже общие.
