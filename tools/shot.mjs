@@ -5930,7 +5930,11 @@ try {
               if (lang !== langWas) await setLang(lang);
               const tag = lang === langWas ? c.name : `${c.name}-${lang}`;
               await open(c);
+              // a number to 100 is asked by the general question of its type, never by a clip of the bank (those are to
+              // 20): checked as a question, but left out of what the check of the bank reads at the end
+              const bankWas = asked[c.type];
               await calm(); await shot(`task-${tag}`); await checkQuestion(c.type);
+              if (bankWas) asked[c.type] = bankWas; else delete asked[c.type];
               const answer = await rightOf();
               if (answer === null) fail(`${tag}: the game did not show which answer is right`);
               for (let k = 1; c.full && lang === langWas && k <= 3; k++) {
