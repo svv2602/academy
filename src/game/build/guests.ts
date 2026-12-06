@@ -15,8 +15,15 @@ import { propMaterial } from '../../core/materials';
 
 export const GUESTS = ['rabbit', 'mouse', 'tit', 'snail'] as const;
 export type GuestId = (typeof GUESTS)[number];
-/** The same three poses for every guest; what each means is the kind's (a snail does not hop: `hop` is its `stand`). */
-export type GuestPose = 'stand' | 'hop' | 'walk';
+/**
+ * The same poses for every guest; what each means is the kind's (a snail does not hop: `hop` is its `stand`). `eat`: the
+ * nose down to the bowl and a chew (a tit pecks), a cycle a second; `joy`: fed, a short hop with a sway (a snail rocks its
+ * shell and horns), a cycle of JOY_S, as many as the place wants.
+ */
+export type GuestPose = 'stand' | 'hop' | 'walk' | 'eat' | 'joy';
+export const GUEST_POSES: readonly GuestPose[] = ['stand', 'hop', 'walk', 'eat', 'joy'];
+/** Seconds of one cycle of joy. */
+export const JOY_S = 1.2;
 export interface Guest {
   readonly root: THREE.Group;
   pose(p: GuestPose, t: number): void;
@@ -145,6 +152,9 @@ function snail(): Kind {
 const KINDS: Record<GuestId, () => Kind> = { rabbit, mouse, tit, snail };
 /** How much larger than life each is drawn: beside her (about 1.1 m) a life-size mouse or snail is a speck on the grass. */
 export const SIZE: Record<GuestId, number> = { rabbit: 1.35, mouse: 2, tit: 1.8, snail: 2.2 };
+/** The nose (the beak) at rest, in the root's own frame (the size counted): where the place sets the bowl and the sparks. */
+const NOSE: Record<GuestId, readonly [number, number, number]> = { rabbit: [0, 0.29, 0.235], mouse: [0, 0.115, 0.22], tit: [0, 0.21, 0.14], snail: [0, 0.07, 0.17] };
+export const MOUTH = Object.fromEntries(GUESTS.map((id) => [id, NOSE[id].map((v) => +(v * SIZE[id]).toFixed(3)) as [number, number, number]])) as unknown as Record<GuestId, readonly [number, number, number]>;
 /** One material for every guest (vertex colours): a guest never changes it, nothing of it is a guest's own to free. */
 let shared: THREE.Material | null = null;
 const material = () => (shared ??= propMaterial(0, { roughness: 0.9 }));
@@ -171,12 +181,31 @@ export function makeGuest(id: GuestId): Guest {
     rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0); rig.scale.set(1, 1, 1);
     for (const x of Object.values(part)) rest(x);
     const { head, ears, tail, shell, horns } = part;
+    if (shell) shell.position.z = -0.03;
     // a hop: up and down on a parabola, `rate` hops a second, `high` metres at the top; the body leans with it
     const hop = (rate: number, high: number, lean: number) => {
       const f = (t * rate) % 1, up = 4 * f * (1 - f);
       rig.position.y = high * up; rig.rotation.x = -lean * Math.sin(f * Math.PI * 2);
       return f;
     };
+    // eating: the nose down to the bowl and a chew, a cycle a second; joy: a short hop with a sway, a cycle of 1.2 s
+    const chew = Math.sin(t * Math.PI * 2 * 3), cycle = (t / JOY_S) % 1, sway = Math.sin(cycle * Math.PI * 4);
+    if (p === 'eat') {
+      if (id === 'tit') { const peck = Math.pow(Math.max(0, Math.sin(t * Math.PI * 2)), 3); rig.rotation.x = 0.35 * peck; head.rotation.x = 0.7 * peck; }
+      else if (id === 'snail') { horns.rotation.x = 0.55 + 0.08 * chew; rig.rotation.x = 0.06; }
+      else { rig.rotation.x = 0.18; head.rotation.x = 0.5 + 0.06 * chew; if (ears) ears.rotation.x = 0.1; if (tail) tail.rotation.y = 0.2 * Math.sin(t * 2); }
+      return;
+    }
+    if (p === 'joy') {
+      if (id === 'snail') { shell.rotation.z = 0.22 * sway; horns.rotation.z = 0.3 * sway; horns.rotation.x = -0.15 * Math.abs(sway); rig.position.y = 0.01 * Math.abs(sway); }
+      else {
+        hop(1 / JOY_S, id === 'rabbit' ? 0.16 : 0.1, 0.08); rig.rotation.z = 0.18 * sway;
+        if (ears) ears.rotation.x = -0.3 * Math.abs(sway);
+        if (tail) tail.rotation.y = 0.6 * Math.sin(t * 14);
+        if (id === 'tit') head.rotation.y = 0.4 * sway;
+      }
+      return;
+    }
     if (id === 'rabbit') {
       if (p === 'stand') { ears.rotation.x = 0.12 * Math.max(0, Math.sin(t * 7)) * (Math.sin(t * 0.9) > 0.3 ? 1 : 0.2); head.rotation.x = 0.04 * Math.sin(t * 1.3); }
       else { hop(p === 'hop' ? 1.2 : 2.2, p === 'hop' ? 0.22 : 0.08, p === 'hop' ? 0.25 : 0.15); ears.rotation.x = -0.25 * (rig.position.y > 0.01 ? 1 : 0); }
@@ -191,7 +220,6 @@ export function makeGuest(id: GuestId): Guest {
     } else {
       horns.rotation.z = 0.12 * Math.sin(t * 1.7); horns.rotation.x = 0.08 * Math.sin(t * 1.1);
       if (p === 'walk') { const s = Math.sin(t * 2.4); rig.scale.z = 1 + 0.08 * s; shell.rotation.z = 0.07 * Math.sin(t * 2.4 + 1); shell.position.z = -0.03 - 0.01 * s; }
-      else shell.position.z = -0.03;
     }
   };
   pose('stand', 0);
