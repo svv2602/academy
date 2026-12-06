@@ -9573,6 +9573,63 @@ try {
         }
         console.log(`orders: ${told.join('; ')}`);
       }
+      // ---- The residents' pieces of their world (PLAY-65, src/game/gift-card.ts `oweWorld`), the glade open (?debug&glade) in
+      // the first world: the fox's game played again (its patterns, ./replay-prep.mjs) and solved owes, once a day, a card of
+      // the first world's pieces; away from the fox it comes on a calm screen, one is taken by a finger and stored, the day
+      // of the world lies on the device. A second game the same day owing none is the unit tests' (src/game/gift-card.test.ts,
+      // src/game/dialogue.dare.test.ts). The save taken whole before and given back whole after; the cards held again. ----
+      if (has('world-gift')) {
+        const fail = (what) => { throw new Error(`world gift: ${what}`); };
+        const base = page.url(), withGlade = base + (base.includes('?') ? '&' : '?') + 'world=fairy&glade';
+        const FAIRY = ['wall_lilac', 'wall_window_lilac', 'fence_rose', 'path_lilac', 'bench_lilac', 'pethouse_rose'];
+        const giftUp = () => !!document.querySelector('#trade:not(.hidden) #giftCard');
+        const was = await g(() => JSON.stringify(__game.save));
+        let said = '';
+        try {
+          await starsKept('before the reload of the residents\' card');
+          await page.goto(withGlade); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+          await g(() => { __game.ach.hold(); __game.trade.hold(); __game.gifts.day('2026-12-07'); __game.gifts.wait(1); __game.gifts.release(); });
+          await watchStars(); starDrops = 0; starUnsaved = 0;
+          await tapOn('#play');
+          await gameFor(() => !__game.busy && !__game.inTask && __game.ach.scene === null && __game.world === 'fairy', null, 60).catch(async () => fail(`the first world did not come to rest: ${await g(() => __game.world)}`));
+          // the fox's game again: its patterns, not one of the rule's draw (LEARN-42)
+          await g(prepareReplay, { place: 'fairy:fox', weak: 'pattern', strong: ['classify', 'memory'], before: 'add', types: FOX_TYPES });
+          await g(() => __game.talk('fox'));
+          await gameFor(() => !!document.querySelector('#task:not(.hidden)'), null, 20).catch(() => fail('the fox gave no game'));
+          await g(() => __game.cheat());
+          await solvedBack(30, 'the fox\'s game for a piece of its world');
+          const owed = await g(() => ({ gift: __game.gifts.state(), day: __game.save.worlds.fairy.giftDay ?? null, stored: JSON.parse(localStorage.getItem('amw-save') ?? '{}').worlds?.fairy?.giftDay ?? null }));
+          if (owed.gift.due !== 1 || owed.gift.from !== 'fairy') fail(`the fox's game solved owes ${JSON.stringify(owed.gift)}, one card of the first world's pieces expected`);
+          if (owed.day !== '2026-12-07' || owed.stored !== '2026-12-07') fail(`the day of the world's card: ${owed.day} in the game, ${owed.stored} on the device`);
+          // away from the fox: no action button holds the card back
+          await g(() => { __game.teleport(2.5, 12.5); }); await calm();
+          if (!(await gameUntil(giftUp, null, 20))) fail(`no card of a gift in 20 s of game time: ${JSON.stringify(await g(() => __game.gifts.state()))}`);
+          await calm(); await shot('world-gift-card');
+          const three = await g(() => [...document.querySelectorAll('#giftCard button[data-gift]')].map((b) => b.dataset.gift));
+          if (three.length !== 3 || !three.some((x) => FAIRY.includes(x)) || three.some((x) => !FAIRY.includes(x) && !x.startsWith('seed_'))) fail(`the card offers ${JSON.stringify(three)}: the first world's pieces expected`);
+          const pick = three.find((x) => FAIRY.includes(x));
+          await tapOn(`#giftCard button[data-gift="${pick}"]`).catch((e) => fail(`"${pick}" cannot be pressed: ${why(e)}`));
+          await gameFor(() => !document.querySelector('#trade:not(.hidden) #giftCard'), null, 5).catch(() => fail('the card of the gift did not go'));
+          if ((await g((k) => JSON.parse(localStorage.getItem('amw-save') ?? '{}').parts?.[k] ?? 0, pick)) !== 1) fail(`"${pick}" taken, not stored`);
+          said = `the fox's game again solved: a card of the first world's pieces owed (the day of the world stored), on a calm screen ${three.join(', ')}; "${pick}" taken and stored`;
+        } finally {
+          // the save given back whole, in the game and on the device (the page's leaving stores the game's own) - but the
+          // star the fox's game won: stars only ever come (the watch of the stars)
+          await g((w) => {
+            __game.gifts.hold(); __game.gifts.wait(null); __game.gifts.day(null);
+            const s = __game.save, o = JSON.parse(w);
+            o.stars = s.stars;
+            for (const k of Object.keys(s)) if (!(k in o)) delete s[k];
+            Object.assign(s, o);
+            localStorage.setItem('amw-save', JSON.stringify(o));
+          }, was).catch(() => {});
+          await starsKept('in the block of the residents\' card');
+          await page.goto(base); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+          // the stars watched anew on the page loaded again (the end of the world reads them)
+          await watchStars(); starDrops = 0; starUnsaved = 0;
+        }
+        console.log(`world gift: ${said}`);
+      }
       if (has('start-again')) {
         await calm(); await shot('40-start-again');
         // The start screen of a returning player in the other language too (2026-12-04: no walkthrough measured it in
