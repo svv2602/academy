@@ -186,7 +186,7 @@ import { WORLDS_LIST } from './vite-worlds.mjs';
 import { isVoice, worldOf } from './world-files.mjs';
 import { ITEM_KINDS, reportProblems } from './world-pass.mjs';
 import { HUB_SAVES } from './e2e-saves.mjs';
-import { GREY_DIST, HUB_ARCH, HUB_ARRIVAL, buildWorlds, hubWay, serveDir } from './hub-grey.mjs';
+import { GREY_DIST, HUB_ARCH, HUB_ARRIVAL, HUB_BUDGET, buildWorlds, hubWay, serveDir } from './hub-grey.mjs';
 import { treeFinal } from './tree-final.mjs';
 import { gladePass } from './glade-pass.mjs';
 import { connectPhone } from './phone.mjs';
@@ -1857,7 +1857,7 @@ async function hubScenarios({ url, shots, fail: report }) {
       await p.close();
     }
 
-    // ----- "budget": the hub's 80 draw calls (TECH-06) on the stage of a child now, on the fourth and on the fifth (the
+    // ----- "budget": the hub's HUB_BUDGET (./hub-grey.mjs: draw calls and triangles, TECH-06) on the stage of a child now, on the fourth and on the fifth (the
     // Tree in bloom after the final chapter, WORLD-06), which the probe build reaches by no artifacts
     // (?debug&hubStage=N, src/worlds/hub/index.ts forcedStage): the fawn after her, every
     // keepsake of the fairy world, q2 (the tier a child plays the hub on) - the frame of the arrival at the fairies' arch
@@ -1883,9 +1883,10 @@ async function hubScenarios({ url, shots, fail: report }) {
         await p.g(() => { const g = __game; g.teleport(0, 6.5); g.hero.heading = Math.PI; g.hero.root.rotation.y = Math.PI; g.cam.yaw = 0; });
         // a game second (20 frames at least): the camera has come to her, the pet after her; the count is of that frame
         await p.gameSeconds(1);
-        const n = await p.g(() => __game.renderer.info.render.calls);
-        calls.push(`stage ${stage}: ${n}`);
-        if (n > 80) fail(`budget: stage ${stage} with the fawn and every keepsake, q2: ${n} draw calls at the arrival, more than 80`);
+        const { n, t } = await p.g(() => ({ n: __game.renderer.info.render.calls, t: __game.renderer.info.render.triangles }));
+        calls.push(`stage ${stage}: ${n} (${Math.round(t / 1000)}k triangles)`);
+        if (n > HUB_BUDGET.calls) fail(`budget: stage ${stage} with the fawn and every keepsake, q2: ${n} draw calls at the arrival, more than ${HUB_BUDGET.calls}`);
+        if (t > HUB_BUDGET.triangles) fail(`budget: stage ${stage} with the fawn and every keepsake, q2: ${t} triangles at the arrival, more than ${HUB_BUDGET.triangles}`);
         await p.close();
       }
       // the most an arch waking adds (its stone, veil and runes of its own, src/worlds/hub/arch-look.ts): the forest's arch
@@ -1905,11 +1906,11 @@ async function hubScenarios({ url, shots, fail: report }) {
         await p.gameSeconds(1);
         const n = await p.g(() => __game.renderer.info.render.calls);
         calls.push(`stage 1 while the forest's arch wakes: ${n}`);
-        if (n > 80) fail(`budget: stage 1 with the fawn and every keepsake, q2, while an arch wakes: ${n} draw calls, more than 80`);
+        if (n > HUB_BUDGET.calls) fail(`budget: stage 1 with the fawn and every keepsake, q2, while an arch wakes: ${n} draw calls, more than ${HUB_BUDGET.calls}`);
         await p.g(() => __game.hub.wake(null));
         await p.close();
       }
-      told.push(`the budget of the hub with the fawn and every keepsake, q2, at the arrival: ${calls.join(', ')} draw calls (80 at most)`);
+      told.push(`the budget of the hub with the fawn and every keepsake, q2, at the arrival: ${calls.join(', ')} draw calls (${HUB_BUDGET.calls} at most, ${HUB_BUDGET.triangles / 1000}k triangles)`);
     }
   } finally {
     await browser.close();

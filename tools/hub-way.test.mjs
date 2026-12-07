@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { buildWorlds, hubExpect, hubSpoken } from './hub-grey.mjs';
+import { HUB_BUDGET, buildWorlds, hubExpect, hubSpoken } from './hub-grey.mjs';
 import { GREY_PARTS, NO_PROBE_PARTS, PUBLISH_PARTS } from './worlds.mjs';
 import { openArches, portalWorlds, wakingArches, woke } from '../src/worlds/hub/portals.ts';
 
@@ -115,5 +115,18 @@ describe('the probe build: the probe world stands behind the forest\'s arch', ()
     expect(portalWorlds(registry(probeBuild))).toEqual(['fairy', 'probe', null, null, null]);
     // the forest put before it would take the place: what this test is for
     expect(portalWorlds(registry(['fairy', 'hub', 'forest', 'probe']))[1]).toBe('forest');
+  });
+});
+
+describe('the budget of the hub', () => {
+  // the lead's decision of 2026-12-07 (docs/perf.md «Предел хаба»): 85 calls and 240k triangles at q2
+  it('is 85 draw calls and 240k triangles, and every check of it reads that and no number of its own', () => {
+    expect(HUB_BUDGET).toEqual({ calls: 85, triangles: 240_000 });
+    for (const f of ['worlds.mjs', 'hub-grey.mjs']) {
+      const src = readFileSync(new URL(`./${f}`, import.meta.url), 'utf8');
+      expect(src).not.toMatch(/n > 80\b|more than 80\b/);
+      expect(src).toContain('HUB_BUDGET.calls');
+    }
+    expect(readFileSync(new URL('./worlds.mjs', import.meta.url), 'utf8')).toContain('HUB_BUDGET.triangles');
   });
 });

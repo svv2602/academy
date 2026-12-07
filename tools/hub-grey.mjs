@@ -14,7 +14,7 @@
 //     published): the sea's arch alone wakes, the cat says hub_sea_wake, through it into the sea;
 //   - with the Sweet Land in the build, the sea done: the Sweet Land's arch alone wakes, through it and back; with the
 //     Sky Islands too, the Sweet Land done: theirs alone wakes (woke4), through it and back;
-//   - in both, the hub's draw calls at the arrival at the fairies' arch, q2: 80 at most (TECH-06);
+//   - in both, the hub's draw calls at the arrival at the fairies' arch, q2: HUB_BUDGET.calls at most (TECH-06);
 //   - without network, the forest's files never cached (refused to the page from the start): the forest's arch
 //     refuses - the game stays in the hub, the frame never closes, the cat says "need_net" (src/main.ts `refuse`).
 // Pictures <shots>/way-*.png.
@@ -24,6 +24,14 @@ import { extname, join, normalize, sep } from 'node:path';
 import { HUB_SAVES } from './e2e-saves.mjs';
 import { VIEWPORTS } from './chrome.mjs';
 import { noteServed } from './phone.mjs';
+
+/**
+ * The budget of the hub at q2 (TECH-06; docs/perf.md «Предел хаба»): the lead's decision of 2026-12-07, reversible, with
+ * the hub's look (the ring of the forest, the ground, the hills, the birds) - 85 draw calls and 240k triangles on the
+ * stages 1, 4 and 5; before it 80 and 170k (the hub drew 175k on the fifth stage already). Its condition: a measure on
+ * the S22, q2, the fourth and the fifth stages.
+ */
+export const HUB_BUDGET = { calls: 85, triangles: 240_000 };
 
 /** The folder of the grey build. */
 export const GREY_DIST = 'dist-grey';
@@ -164,7 +172,7 @@ export async function hubWay(browser, url, shots, { slow = false, next = ['fores
       const goal = await p.g(() => __game.hub.goal());
       if (!goal || Math.hypot(goal.x - HUB_ARCH[1].x, goal.z - HUB_ARCH[1].z) > 2) problems.push(`${name}: the cat's sparkles lead to ${JSON.stringify(goal)}, not to the forest's arch`);
       const n = await p.calls();
-      if (n > 80) problems.push(`${name}: the hub draws ${n} calls at the arrival, more than 80`);
+      if (n > HUB_BUDGET.calls) problems.push(`${name}: the hub draws ${n} calls at the arrival, more than ${HUB_BUDGET.calls}`);
       await p.page.screenshot({ path: join(shots, 'way-hub-two-open.png') });
       await p.act(HUB_ARCH[1].x * 0.9, HUB_ARCH[1].z * 0.9, 'at the forest\'s arch');
       await p.inWorld('forest');
@@ -198,7 +206,7 @@ export async function hubWay(browser, url, shots, { slow = false, next = ['fores
       const open2 = await arches(p);
       if (!same(open2, want.forest.arches)) problems.push(`${name}: the arches lead to ${JSON.stringify(open2)}, not ${JSON.stringify(want.forest.arches)}`);
       const n = await p.calls();
-      if (n > 80) problems.push(`${name}: the hub draws ${n} calls at the arrival with ${want.forest.arches.filter(Boolean).length} arches open, more than 80`);
+      if (n > HUB_BUDGET.calls) problems.push(`${name}: the hub draws ${n} calls at the arrival with ${want.forest.arches.filter(Boolean).length} arches open, more than ${HUB_BUDGET.calls}`);
       await p.page.screenshot({ path: join(shots, 'way-hub-forest-done.png') });
       told.push(`the forest done: the arches ${JSON.stringify(want.forest.woke)} woke, the cat said hub_forest_wake, open ${JSON.stringify(open2)}, ${n} draw calls at the arrival`);
       await p.ctx.close();
@@ -240,7 +248,7 @@ export async function hubWay(browser, url, shots, { slow = false, next = ['fores
       const goal = await p.g(() => __game.hub.goal());
       if (!goal || Math.hypot(goal.x - HUB_ARCH[3].x, goal.z - HUB_ARCH[3].z) > 2) problems.push(`${name}: the cat's sparkles lead to ${JSON.stringify(goal)}, not to the Sweet Land's arch`);
       const n = await p.calls();
-      if (n > 80) problems.push(`${name}: the hub draws ${n} calls at the arrival with four arches open, more than 80`);
+      if (n > HUB_BUDGET.calls) problems.push(`${name}: the hub draws ${n} calls at the arrival with four arches open, more than ${HUB_BUDGET.calls}`);
       await p.page.screenshot({ path: join(shots, 'way-hub-sea-done.png') });
       // through it into the Sweet Land: she comes out of the Tree's arch on the square, facing away from it (src/worlds/sweet/hub-way.ts)
       await p.act(HUB_ARCH[3].x * 0.9, HUB_ARCH[3].z * 0.9, 'at the Sweet Land\'s arch');
@@ -273,7 +281,7 @@ export async function hubWay(browser, url, shots, { slow = false, next = ['fores
       const goal = await p.g(() => __game.hub.goal());
       if (!goal || Math.hypot(goal.x - HUB_ARCH[4].x, goal.z - HUB_ARCH[4].z) > 2) problems.push(`${name}: the cat's sparkles lead to ${JSON.stringify(goal)}, not to the Sky Islands' arch`);
       const n = await p.calls();
-      if (n > 80) problems.push(`${name}: the hub draws ${n} calls at the arrival with five arches open, more than 80`);
+      if (n > HUB_BUDGET.calls) problems.push(`${name}: the hub draws ${n} calls at the arrival with five arches open, more than ${HUB_BUDGET.calls}`);
       await p.page.screenshot({ path: join(shots, 'way-hub-sweet-done.png') });
       // through it into the Sky Islands: she comes out of the Tree's arch on the castle island, facing its middle (src/worlds/sky/hub-way.ts)
       await p.act(HUB_ARCH[4].x * 0.9, HUB_ARCH[4].z * 0.9, 'at the Sky Islands\' arch');

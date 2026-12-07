@@ -11,7 +11,7 @@ import { RADIUS } from './layout';
  * (`_far`) and its spruce, of different sizes, turns and shades - with the kit's rocks among them, where the grey build had
  * cones on cylinders and dodecahedra. The models are the first world's, in the installation (R31): nothing of its own.
  *
- * The budget (the hub is at its 80 draw calls on the fourth stage, docs/perf.md): the ring casts no shadow and is baked,
+ * The budget (the hub's, tools/hub-grey.mjs HUB_BUDGET, docs/perf.md): the ring casts no shadow and is baked,
  * colours in the vertices, into RING_SECTORS static meshes of one material - a twelfth of the ring each, so the frame
  * draws only the ones it sees (a whole ring, or a quarter, whose bounding sphere reaches behind the camera, would draw
  * all its triangles in every frame). The grey ring drew three instanced meshes, each twice with its shadow. Measured

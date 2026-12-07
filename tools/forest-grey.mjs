@@ -19,7 +19,7 @@
 //      through it by its action button into the forest, out of the arch of the Great Tree on its central glade
 //      (src/worlds/forest/hub-way.ts FROM_HUB), back through that arch to the hub at the forest's arch, facing the tree;
 //    - the forest done too: the sea's arch open as well;
-//    - in both, the hub's draw calls at the arrival at the fairies' arch, q2: 80 at most (TECH-06);
+//    - in both, the hub's draw calls at the arrival at the fairies' arch, q2: HUB_BUDGET.calls at most (./hub-grey.mjs, TECH-06);
 //    - without network, the forest's files never cached (refused to the page from the start): the forest's arch
 //      refuses - the game stays in the hub, the frame never closes, the cat says "need_net" (src/main.ts `refuse`).
 //    Pictures shots-e2e/forest-grey/way-*.png.
