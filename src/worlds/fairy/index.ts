@@ -31,7 +31,7 @@ import { generate as generateOrder } from '../../game/tasks/order';
 import { DIGITS, generate as generateCompare } from '../../game/tasks/compare';
 import { showGladesInWorld } from '../../game/worldtasks/glades';
 import { typeOf } from '../../game/tasks';
-import type { BookInfo, BuiltWorld, MusicParams, Npc, WorldDef, WorldGround, WorldItem, WorldLines, WorldTask } from '../../game/world';
+import type { BookInfo, BuiltWorld, CharacterDef, MusicParams, Npc, WorldDef, WorldGround, WorldItem, WorldLines, WorldTask } from '../../game/world';
 import { openShop } from '../../ui/shop';
 import { el } from '../../ui/ui';
 import { createBed } from './bed';
@@ -40,6 +40,7 @@ import { createDrawing } from './drawing';
 import { createFoxCache } from './fox-cache';
 import { createNiche } from './niche';
 import { createFirefly } from './firefly';
+import { createCaterpillar } from './caterpillar-play';
 import { createStones } from './stones-play';
 import { createButterfliesTask } from './butterflies-task';
 import { FRIENDS, createCharacters } from './characters';
@@ -128,6 +129,10 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
   const niche = createNiche({ g, ws, gear: characters.gear }, scope);
   // the wand of the fireflies given at that tree, and the three signs it shows (PLAY-57, ./firefly.ts)
   const firefly = createFirefly({ g, ws, gear: characters.gear }, scope);
+  // the unicorn and the fifth butterfly (./caterpillar-play.ts): after his chain, a caterpillar carried to a branch she
+  // picks, a chrysalis a day later, a butterfly on his nose a day after; his words of a meeting again tell of it
+  const unicornNpc = npc('unicorn');
+  const caterpillar = createCaterpillar({ g, ws, unicorn: unicornNpc, chainDone: () => chainDone(ws, unicornNpc.def), again: (keys) => { (unicornNpc.def as CharacterDef).again = keys ?? undefined; } }, scope);
   // the three singing stones of the glade behind the waterfall (PLAY-62, ./stones.ts)
   const stones = createStones(g, scope);
   const { bf } = butterflies;
@@ -280,6 +285,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     ...notes.spots,
     // before the niche's: where a half lies, «Підняти» is the button, not «Посвітити»
     ...firefly.spots,
+    ...caterpillar.spots,
     ...niche.spots,
     ...stones.spots,
   ];
@@ -333,6 +339,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
       drawing.update(dt, time);
       niche.update(dt);
       firefly.update(dt, canMove);
+      caterpillar.update(dt, time);
       stones.update(dt);
       magic.update(dt);
       bridge.update(dt, time);
@@ -373,7 +380,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     // gear: the heroine's items (src/game/gear.ts), worn and taken off by the walkthrough and the shop; shopSign: where
     // the walkthrough walks up to the shop's signboard; creatures: the creatures of no task (kind, state, position, taps), holdCreature: one of them held still.
     // treeWayOpen: the way to the Great Tree is open (./tree-way.ts) - the walkthrough after the finale follows it or "free"
-    more: { earlyBed: earlyBed.levers, treeWayOpen: TREE_WAY_OPEN, bridge: bridge.state, search, bf, bed: bed.debug, drawing: drawing.debug, foxCache: foxCache.debug, niche: niche.debug, firefly: firefly.debug, stones: stones.debug, sorting, gear: characters.gear, worldSort: () => { void worldSort(); }, shopSign: sign, creatures: creatures.herd.all,
+    more: { earlyBed: earlyBed.levers, treeWayOpen: TREE_WAY_OPEN, bridge: bridge.state, search, bf, bed: bed.debug, drawing: drawing.debug, foxCache: foxCache.debug, niche: niche.debug, firefly: firefly.debug, caterpillar: caterpillar.debug, stones: stones.debug, sorting, gear: characters.gear, worldSort: () => { void worldSort(); }, shopSign: sign, creatures: creatures.herd.all,
       // holds creature `i` calm at [x, y, z] until a tap (null lets it go): the walkthrough taps it there
       // creatureBody(i): m above creature i's position where its drawn body's middle is - the point a tap is measured from
       creatureBody: (i: number) => creatures.bodyOf(creatures.herd.all[i]),
