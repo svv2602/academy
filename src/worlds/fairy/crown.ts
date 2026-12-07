@@ -53,6 +53,11 @@ export function bushOf(day: string | null): number {
   const n = Math.round(Date.parse(`${day}T12:00:00Z`) / 86_400_000);
   return ((n % BUSHES.length) + BUSHES.length) % BUSHES.length;
 }
+/** The bush of a game on `today`: the day's own, but never the bush of the last game (`st`, played on its day). */
+export function bushFor(st: State | null, today: string): number {
+  const b = bushOf(today);
+  return st && bushOf(st.day) === b ? (b + 1) % BUSHES.length : b;
+}
 /** Behind a bush: the far side of it from the queen's home, where she stands hidden. */
 export function behind(i: number): Spot {
   const b = BUSHES[i], dx = b.x - QUEEN_AT.x, dz = b.z - QUEEN_AT.z, l = Math.hypot(dx, dz) || 1;

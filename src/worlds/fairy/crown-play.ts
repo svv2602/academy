@@ -27,7 +27,7 @@ import type { WorldScope } from '../../game/scope';
 import type { Npc } from '../../game/world';
 import { t, type SpokenKey } from '../../ui/strings';
 import {
-  BUSHES, CARRY_MAX, CROWN_MARK, COUNT_R, DEER_RING, FOUND_R, FOX_IN, HORNS_AT, HORNS_R, STUMP, STUMP_R, behind, bushOf, dayBefore, hidesToday, readState, valueOf,
+  BUSHES, bushFor, CARRY_MAX, CROWN_MARK, COUNT_R, DEER_RING, FOUND_R, FOX_IN, HORNS_AT, HORNS_R, STUMP, STUMP_R, behind, dayBefore, hidesToday, readState, valueOf,
   type Spot, type State, type Way,
 } from './crown';
 
@@ -83,7 +83,7 @@ function crownGeometry() {
  * hides the queen (the stump and the bushes still show). Under ?debug it is held from the start, so the pieces whose save
  * has the queen's chain done talk to her at her home; the block «crown» lets it go. Never held in the game.
  */
-export const crownHold = { held: typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug') };
+export const crownHold = { held: typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug'), pretend: false };
 
 export interface CrownHost {
   readonly g: Game;
@@ -103,6 +103,8 @@ type Phase = 'idle' | 'ask' | 'carry' | 'fox' | 'deer' | 'fly' | 'ready' | 'hidd
 
 export function createCrown(host: CrownHost, scope: WorldScope) {
   const { g, ws, queen, fox, deer } = host;
+  /** Her chain done - or the walkthrough's pretence (`pretend`: the save of the piece fairy-ep has only the first two chains done). */
+  const chainDone = () => crownHold.pretend || host.chainDone();
   const placeMesh = new THREE.Mesh(placeGeometry(g.groundY), material());
   const crown = new THREE.Mesh(crownGeometry(), material({ emissive: '#ffb300', emissiveIntensity: 0.25, roughness: 0.35, metalness: 0.3 }));
   for (const m of [placeMesh, crown]) { m.castShadow = false; m.visible = false; g.scene.add(m); }
@@ -139,7 +141,7 @@ export function createCrown(host: CrownHost, scope: WorldScope) {
   const home = () => { const h = homeOf(queen); puff(queen.pos); place(queen, h.x, h.z); turn(queen, queen.def.heading); puff(h); };
   /** The visit's step: a later day than the last game - the crown on the stump and the queen hidden at once. */
   const check = () => {
-    if (!crownHold.held && host.chainDone() && hidesToday(st, today()) && (phase === 'idle' || phase === 'done')) { hide(bushOf(today())); toldThisVisit = false; }
+    if (!crownHold.held && chainDone() && hidesToday(st, today()) && (phase === 'idle' || phase === 'done')) { hide(bushFor(st, today())); toldThisVisit = false; }
   };
   check();
 
@@ -169,7 +171,7 @@ export function createCrown(host: CrownHost, scope: WorldScope) {
       || (id === 'fox' && (phase === 'fox' || phase === 'deer' || phase === 'fly')) || (id === 'deer' && (phase === 'deer' || phase === 'fly')),
     update(dt: number, time: number) {
       if (gone) return;
-      const done = host.chainDone(), hp = g.hero.root.position;
+      const done = chainDone(), hp = g.hero.root.position;
       const near = (a: Spot, r: number) => Math.hypot(hp.x - a.x, hp.z - a.z) < r;
       const free = !crownHold.held && !g.busy && !speaking();
       if (!blocked && done) { blocked = true; g.ground.block(STUMP.x, STUMP.z, 0.5); for (const b of BUSHES) g.ground.block(b.x, b.z, 0.9); }
@@ -234,7 +236,7 @@ export function createCrown(host: CrownHost, scope: WorldScope) {
       // the game: she comes to the queen's place - the count, and the queen behind the first bush
       if (phase === 'ready' && free && near(homeOf(queen), COUNT_R)) {
         phase = 'found'; // no second count while it is said
-        void say('queen_count').then(() => { if (!gone) hide(0); });
+        void say('queen_count').then(() => { if (!gone) hide(bushFor(st, today())); });
       }
       if (phase === 'hidden' && !crownHold.held) {
         if (free && !toldThisVisit && !first && near(STUMP, TELL_R)) { toldThisVisit = true; void say('fairy_crown_stump', null); }
@@ -259,12 +261,16 @@ export function createCrown(host: CrownHost, scope: WorldScope) {
     },
     /** For the walkthrough (?debug, `__game.crown`). */
     debug: {
-      state: () => ({ done: host.chainDone(), phase, way, mark: markOf(ws, CROWN_MARK)?.v ?? null, day: markOf(ws, CROWN_MARK)?.day ?? null, bush, said: [...said], busy: g.busy, held: crownHold.held,
+      state: () => ({ done: chainDone(), phase, way, mark: markOf(ws, CROWN_MARK)?.v ?? null, day: markOf(ws, CROWN_MARK)?.day ?? null, bush, said: [...said], busy: g.busy, held: crownHold.held,
         crown: crown.visible, place: placeMesh.visible, queen: { x: +queen.pos.x.toFixed(2), z: +queen.pos.z.toFixed(2) }, fox: { x: +fox.pos.x.toFixed(2), z: +fox.pos.z.toFixed(2) }, deer: { x: +deer.pos.x.toFixed(2), z: +deer.pos.z.toFixed(2) } }),
       /** The day of the last game moved back by one, and the visit's step taken now (the queen hidden again). */
       nextDay: () => { const m = markOf(ws, CROWN_MARK); if (m) { ws.marks = { ...ws.marks, [CROWN_MARK]: { ...m, day: dayBefore(m.day) } }; g.persist(); st = readState(markOf(ws, CROWN_MARK)); } check(); },
       hold: () => { crownHold.held = true; },
       release: () => { crownHold.held = false; },
+      /** The block «crown» plays it on a save where the queen's chain is not done: as if it were (false - as it is). */
+      pretend: (on: boolean) => { crownHold.pretend = on; },
+      /** The game as never played: no mark, the queen home, the crown hers (the block «crown» plays the second way so). */
+      reset: () => { const m = { ...ws.marks }; delete m[CROWN_MARK]; ws.marks = m; g.persist(); st = null; first = true; way = null; askedThisVisit = false; if (phase === 'hidden' || phase === 'found') home(); phase = 'idle'; },
       labels: () => ({ stump: t('crown_stump'), horns: t('crown_horns') }),
       places: () => ({ stump: { ...STUMP }, bushes: BUSHES.map((b, i) => ({ ...b, behind: behind(i) })), horns: { ...HORNS_AT }, queen: homeOf(queen), deer: homeOf(deer) }),
     },

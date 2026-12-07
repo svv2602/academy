@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BED_R } from './bed';
 import { FIFTH, BRANCH_AT } from './caterpillar';
 import {
-  BUSHES, CARRY_MAX, DEER_AT, FOX_IN, FOUND_R, HORNS_AT, HORNS_R, QUEEN_AT, STUMP, STUMP_R, TALK_R, behind, bushOf, dayBefore, hidesToday, readState, valueOf,
+  BUSHES, bushFor, CARRY_MAX, DEER_AT, FOX_IN, FOUND_R, HORNS_AT, HORNS_R, QUEEN_AT, STUMP, STUMP_R, TALK_R, behind, bushOf, dayBefore, hidesToday, readState, valueOf,
 } from './crown';
 import { SEEDBED, SEEDBED_REACH } from './early-bed';
 import { MYSTERY_SPOTS } from './layout';
@@ -62,5 +62,7 @@ describe('the queen and the suspiciously important stump', () => {
     let day = '2026-12-31';
     for (let k = 0; k < 40; k++) { const prev = dayBefore(day); expect(bushOf(prev), day).not.toBe(bushOf(day)); day = prev; }
     expect(bushOf(null)).toBe(0);
+    // a game on a later day never behind the bush of the last one, however many days apart
+    for (let k = 1; k <= 9; k++) { let d2 = '2026-12-20'; for (let j = 0; j < k; j++) d2 = dayBefore(d2); expect(bushFor({ way: 'stump', day: d2 }, '2026-12-20'), String(k)).not.toBe(bushOf(d2)); }
   });
 });
