@@ -50,6 +50,14 @@ export const GIFTS: Readonly<Record<string, readonly string[]>> = {
 export const OFFER = 3;
 /** The cards owed at most: a run of problems solved on the board brings no flood of cards. */
 export const GIFTS_DUE_MAX = 3;
+/**
+ * The walls of the worlds come as a kit (the customer's «да, так» of 2026-12-07 ≈15:54): one card gives four sections of
+ * such a wall - a house needs many of them, a window or a bench one. The rest - one a card, as before.
+ */
+export const KIT = 4;
+export const KIT_KINDS: readonly string[] = ['wall_lilac', 'wall_leaf', 'wall_petal', 'wall_gold', 'logwall', 'gingerwall'];
+/** How many of its piece a card of `part` gives: `KIT` of a wall of a world, else one. */
+export const kitOf = (part: string): number => (KIT_KINDS.includes(part) ? KIT : 1);
 /** The place whose beds the seeds are for (its world's key in the save). */
 export const PLACE = 'glade';
 
@@ -67,10 +75,10 @@ export const partsOf = (s: Pick<Save, 'parts'>): Readonly<Record<string, number>
 export const seedsOf = (s: Pick<Save, 'seeds'>): Readonly<Partial<Record<Plant, number>>> => (s.seeds ?? {}) as Partial<Record<Plant, number>>;
 const seedsIn = (s: Pick<Save, 'seeds'>) => PLANTS.reduce((n, p) => n + (seedsOf(s)[p] ?? 0), 0);
 
-/** Gives her the gift picked: one more of its piece, or one seed into her hands. */
+/** Gives her the gift picked: its piece (`kitOf` of it), or one seed into her hands. */
 export function give(s: Save, x: Gift): void {
   if (isSeed(x)) giveSeed(s, x.seed);
-  else (s.parts ??= {})[x.part] = (s.parts[x.part] ?? 0) + 1;
+  else (s.parts ??= {})[x.part] = (s.parts[x.part] ?? 0) + kitOf(x.part);
 }
 /** One seed of `plant` into her hands (a card; the first one with the first bed - the place calls it). */
 export function giveSeed(s: Save, plant: Plant): void {
@@ -118,7 +126,8 @@ export function offerOf(s: Save, world: string, rng: Rng): Gift[] {
   const own = WORLD_PLANT[world];
   const seeds = [...(own ? [own] : []), ...fewestFirst(GARDEN_PLANTS, (p) => seedsOf(s)[p] ?? 0, rng)].map((seed): Gift => ({ seed }));
   if (!parts.length) return seeds.slice(0, OFFER);
-  const out: Gift[] = fewestFirst(parts, (k) => partsOf(s)[k] ?? 0, rng).map((part) => ({ part }));
+  // fewest cards first: a kit counts by its cards (a wall given once is four sections), not by its sections
+  const out: Gift[] = fewestFirst(parts, (k) => Math.ceil((partsOf(s)[k] ?? 0) / kitOf(k)), rng).map((part) => ({ part }));
   // a seed in the last place: an empty bed and no seed in her hands, one time in three besides; seeds fill what pieces lack
   const seedLast = rng() < 1 / 3 || (emptyBeds(s) > 0 && seedsIn(s) === 0);
   const keep = Math.min(out.length, seedLast ? OFFER - 1 : OFFER);

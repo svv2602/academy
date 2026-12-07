@@ -9619,7 +9619,7 @@ try {
         const owed = async (what) => { await g(() => __game.gifts.owe()); if (!(await gameUntil(cardUp, null, 20))) fail(`no card in 20 s of game time ${what}: ${JSON.stringify(await st())}`); };
         const FAIRY = ['wall_lilac', 'wall_window_lilac', 'fence_rose', 'path_lilac', 'bench_lilac', 'pethouse_rose', 'rosearch', 'belllamp'];
         // the longest words of the gifts: «Світло-рожевий будиночок», «Светло-розовая скамейка»
-        const LONGEST = ['pethouse_petal', 'bench_petal', 'wall_window_petal'];
+        const LONGEST = ['pethouse_petal', 'bench_petal', 'wall_petal'];   // the wall with its «×4» of a kit
         const lang0 = await g(() => localStorage.getItem('amw-lang') ?? 'uk');
         const open = async () => {
           await page.goto(withGlade); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
@@ -9651,10 +9651,12 @@ try {
           let three = await ids();
           if (three.length !== 3 || new Set(three).size !== 3 || three.some((id) => !FAIRY.includes(id) && !id.startsWith('seed_'))) fail(`the card offers ${JSON.stringify(three)}: three different pieces of the first world or seeds expected`);
           const pick = three.find((id) => !id.startsWith('seed_')) ?? three[0];
+          // a wall of a world is a kit (four sections a card): the number its button says is the number given
+          const kit = await g((k) => Number(/×(\d+)/.exec(document.querySelector(`#giftCard button[data-gift="${k}"]`)?.textContent ?? '')?.[1] ?? 1), pick);
           await tapOn(`#giftCard button[data-gift="${pick}"]`).catch((e) => fail(`"${pick}" cannot be pressed: ${why(e)}`));
           await cardGone(`"${pick}" taken`);
           let now = await stored();
-          if ((pick.startsWith('seed_') ? now.seeds?.[pick.slice(5)] : now.parts?.[pick]) !== 1 || now.due !== null) fail(`"${pick}" taken, and the device holds ${JSON.stringify(now)}`);
+          if ((pick.startsWith('seed_') ? now.seeds?.[pick.slice(5)] : now.parts?.[pick]) !== kit || now.due !== null) fail(`"${pick}" taken, and the device holds ${JSON.stringify(now)}`);
           told.push(`the problem of the day solved owed a card: ${three.join(', ')}; "${pick}" taken by a finger, stored`);
           // ✕ declines one: nothing given, nothing taken, no card again
           const before = await stored();
@@ -9796,9 +9798,11 @@ try {
           const three = await g(() => [...document.querySelectorAll('#giftCard button[data-gift]')].map((b) => b.dataset.gift));
           if (three.length !== 3 || !three.some((x) => FAIRY.includes(x)) || three.some((x) => !FAIRY.includes(x) && !x.startsWith('seed_'))) fail(`the card after an order offers ${JSON.stringify(three)}: the first world's pieces expected`);
           const pick = three.find((x) => FAIRY.includes(x));
+          // a wall of a world is a kit (four sections a card): the number its button says is the number given
+          const kit = await g((k) => Number(/×(\d+)/.exec(document.querySelector(`#giftCard button[data-gift="${k}"]`)?.textContent ?? '')?.[1] ?? 1), pick);
           await tapOn(`#giftCard button[data-gift="${pick}"]`).catch((e) => fail(`"${pick}" cannot be pressed: ${why(e)}`));
           await gameFor(() => !document.querySelector('#trade:not(.hidden) #giftCard'), null, 5).catch(() => fail('the card of the gift did not go'));
-          if ((await g((k) => JSON.parse(localStorage.getItem('amw-save') ?? '{}').parts?.[k] ?? 0, pick)) !== 1) fail(`"${pick}" taken, not stored`);
+          if ((await g((k) => JSON.parse(localStorage.getItem('amw-save') ?? '{}').parts?.[k] ?? 0, pick)) !== kit) fail(`"${pick}" taken, not ${kit} stored`);
           if (await gameUntil(cardUp, null, 3)) fail('a second order came the same visit');
           told.push(`${id} of her plot (two beds, one growing) offered with its line, two mistakes (rung 2: ${parts.groups} groups, "${parts.example}"), solved: the empty bed planted by the cat, his word of it, «Задачі» +1, the day's count stored, a card of the first world's pieces (${three.join(', ')}), "${pick}" taken; no second this visit`);
         } finally {
@@ -9849,9 +9853,11 @@ try {
           const three = await g(() => [...document.querySelectorAll('#giftCard button[data-gift]')].map((b) => b.dataset.gift));
           if (three.length !== 3 || !three.some((x) => FAIRY.includes(x)) || three.some((x) => !FAIRY.includes(x) && !x.startsWith('seed_'))) fail(`the card offers ${JSON.stringify(three)}: the first world's pieces expected`);
           const pick = three.find((x) => FAIRY.includes(x));
+          // a wall of a world is a kit (four sections a card): the number its button says is the number given
+          const kit = await g((k) => Number(/×(\d+)/.exec(document.querySelector(`#giftCard button[data-gift="${k}"]`)?.textContent ?? '')?.[1] ?? 1), pick);
           await tapOn(`#giftCard button[data-gift="${pick}"]`).catch((e) => fail(`"${pick}" cannot be pressed: ${why(e)}`));
           await gameFor(() => !document.querySelector('#trade:not(.hidden) #giftCard'), null, 5).catch(() => fail('the card of the gift did not go'));
-          if ((await g((k) => JSON.parse(localStorage.getItem('amw-save') ?? '{}').parts?.[k] ?? 0, pick)) !== 1) fail(`"${pick}" taken, not stored`);
+          if ((await g((k) => JSON.parse(localStorage.getItem('amw-save') ?? '{}').parts?.[k] ?? 0, pick)) !== kit) fail(`"${pick}" taken, not ${kit} stored`);
           said = `the fox's game again solved: a card of the first world's pieces owed (the day of the world stored), on a calm screen ${three.join(', ')}; "${pick}" taken and stored`;
         } finally {
           // the save given back whole, in the game and on the device (the page's leaving stores the game's own) - but the

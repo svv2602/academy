@@ -25,10 +25,10 @@ import type { Plant } from './build/plants';
 import { ICON } from './build/mode';
 import { speaking } from '../core/voice';
 import { actionShown, actionsNow, cardsBusy, cardsHeld, chooseOne, withdrawCard } from '../ui/choice-card';
-import { isSharedKey, t, type Key } from '../ui/strings';
+import { isSharedKey, t, tf, type Key } from '../ui/strings';
 import type { Game } from './context';
 import { calmScreen } from './say-later';
-import { GIFTS, give, giftId, giftOf, giftsOpen, isSeed, markWorldGift, offerOf, owe, paid, worldGiftDue, type Gift } from './gifts';
+import { GIFTS, give, kitOf, giftId, giftOf, giftsOpen, isSeed, markWorldGift, offerOf, owe, paid, worldGiftDue, type Gift } from './gifts';
 import { dayKey } from './playtime';
 
 /** The seconds of game time the screen stays calm before the card comes. */
@@ -47,8 +47,11 @@ export const giftIcon = (x: Gift): string =>
   isSeed(x) ? SEED_ICON[x.seed] : ICON[x.part] ?? ICON[x.part.slice(0, x.part.lastIndexOf('_'))] ?? '🎁';
 /** The words of a gift on its button: `part_<kind>`, `seed_<plant>` (src/ui/strings.ts; not spoken). */
 export const giftKey = (x: Gift): Key => (isSeed(x) ? `seed_${x.seed}` : `part_${x.part}`) as Key;
-/** The words on a gift's button; a kind with none (a later version's) shows its id. */
-const giftText = (x: Gift): string => { const k = giftKey(x); return isSharedKey(k) ? t(k) : giftId(x); };
+/** The words on a gift's button; a kind with none (a later version's) shows its id; a kit says how many («Бузкова стіна ×4»). */
+export const giftText = (x: Gift): string => {
+  const k = giftKey(x), name = isSharedKey(k) ? t(k) : giftId(x);
+  return !isSeed(x) && kitOf(x.part) > 1 ? tf('gift_kit', { x: name, n: kitOf(x.part) }) : name;
+};
 
 export interface GiftsState { due: number; open: boolean; held: boolean; from: string | null; offer: string[]; taken: string[]; declined: number; withdrawn: number }
 export interface Gifts {

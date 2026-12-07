@@ -11,8 +11,8 @@ import { holdCards, withdrawCard } from '../ui/choice-card';
 import { lang, setLang, t } from '../ui/strings';
 import { PLANTS } from './build/plants';
 import type { Game } from './context';
-import { GIFTS, OFFER, giftId, isSeed, type Gift } from './gifts';
-import { GIFT_CARD, GIFT_WAIT_S, giftIcon, giftKey, giftsState, installGifts } from './gift-card';
+import { GIFTS, KIT_KINDS, OFFER, kitOf, giftId, isSeed, type Gift } from './gifts';
+import { GIFT_CARD, GIFT_WAIT_S, giftIcon, giftKey, giftText, giftsState, installGifts } from './gift-card';
 
 const ALL: Gift[] = [...Object.values(GIFTS).flat().map((part) => ({ part })), ...PLANTS.map((seed) => ({ seed }))];
 
@@ -25,6 +25,22 @@ describe('each gift has its sign and its words', () => {
     }
     setLang('uk');
     expect(new Set(ALL.map((x) => t(giftKey(x)))).size, 'two gifts with the same words').toBe(ALL.length);
+    setLang(was);
+  });
+  it('a wall of a world says it is a kit of four on its button; the rest say their words only', () => {
+    const was = lang;
+    for (const l of ['uk', 'ru'] as const) {
+      setLang(l);
+      for (const x of ALL) {
+        const kit = !isSeed(x) && KIT_KINDS.includes(x.part);
+        expect(giftText(x), `${l} ${giftId(x)}`).toBe(kit ? `${t(giftKey(x))} ×4` : t(giftKey(x)));
+      }
+    }
+    setLang('uk');
+    expect(giftText({ part: 'wall_petal' })).toBe('Світло-рожева стіна ×4');
+    expect(giftText({ part: 'wall_window_petal' })).toBe('Світло-рожеве вікно');
+    setLang('ru');
+    expect(giftText({ part: 'gingerwall' })).toBe('Пряничная стена ×4');
     setLang(was);
   });
 });
@@ -68,7 +84,7 @@ describe('the card (installGifts)', () => {
     expect(h.card()?.closest('#trade:not(.hidden)') ?? null).toBeNull();
     expect(h.save.giftsDue).toBe(1);
     if (id.startsWith('seed_')) expect(h.save.seeds).toEqual({ [id.slice(5)]: 1 });
-    else expect(h.save.parts).toEqual({ [id]: 1 });
+    else expect(h.save.parts).toEqual({ [id]: kitOf(id) });
     expect(h.gifts.state().taken).toEqual([id]);
     expect(h.g.persist).toHaveBeenCalled();
     h.tick(2);
@@ -142,6 +158,17 @@ describe('the card (installGifts)', () => {
     expect(h.buttons().map((b) => b.dataset.gift)).toEqual(['wall_window_petal', 'part_unknown', 'seed_sunflower']);
     h.buttons()[2].click(); await h.settle();
     expect(h.save.seeds).toEqual({ sunflower: 1 });
+    giftsState.pretend = null;
+  });
+  it('a kit taken from the card: four sections of the wall in the save, «×4» on its button', async () => {
+    const h = game('fairy');
+    giftsState.pretend = ['wall_lilac', 'wall_window_lilac', 'seed_carrot'];
+    h.gifts.owe();
+    h.tick(2);
+    expect(h.buttons()[0].textContent).toContain('×4');
+    expect(h.buttons()[1].textContent).not.toContain('×');
+    h.buttons()[0].click(); await h.settle();
+    expect(h.save.parts).toEqual({ wall_lilac: 4 });
     giftsState.pretend = null;
   });
 

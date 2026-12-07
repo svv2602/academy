@@ -8,7 +8,7 @@ import { mulberry32 } from '../core/util';
 import { PLAIN_KINDS, PLOT_KINDS, REWARD_SHAPES, WORLD_FORMS, shapeOf } from './build/pieces';
 import { GARDEN_PLANTS, WORLD_PLANT } from './build/plants';
 import { emptyGrid, put, writeBuild } from './build/grid';
-import { GIFTS, GIFTS_DUE_MAX, OFFER, emptyBeds, give, giftId, giftOf, giftsOpen, markWorldGift, worldGiftDue, giveSeed, isSeed, offerOf, owe, paid, partsOf, seedsOf, takeSeed } from './gifts';
+import { GIFTS, GIFTS_DUE_MAX, KIT, KIT_KINDS, OFFER, kitOf, emptyBeds, give, giftId, giftOf, giftsOpen, markWorldGift, worldGiftDue, giveSeed, isSeed, offerOf, owe, paid, partsOf, seedsOf, takeSeed } from './gifts';
 import { FOREST_INFO } from '../worlds/forest/meta';
 import { SEA_INFO } from '../worlds/sea/meta';
 import { SWEET_INFO } from '../worlds/sweet/meta';
@@ -83,7 +83,7 @@ describe('the three of a card', () => {
   });
   it('the pieces she was given fewest of come first; the seeds she holds fewest of', () => {
     const s = defaultSave();
-    s.parts = { wall_lilac: 3, path_lilac: 2, wall_window_lilac: 1, fence_rose: 1, rosearch: 3, belllamp: 2 };     // none yet: the bench, the little house
+    s.parts = { wall_lilac: 12, path_lilac: 2, wall_window_lilac: 1, fence_rose: 1, rosearch: 3, belllamp: 2 };     // none yet: the bench, the little house
     for (const seed of SEEDS) {
       const parts = offerOf(s, 'fairy', mulberry32(seed)).filter((x) => !isSeed(x)).map(giftId);
       expect(parts.slice(0, 2).sort(), `#${seed}`).toEqual(['bench_lilac', 'pethouse_rose']);
@@ -122,8 +122,30 @@ describe('the stock: what is given only grows; the seeds in her hands', () => {
     expect(partsOf(s)).toEqual({});
     give(s, { part: 'fence_rose' }); give(s, { part: 'fence_rose' }); give(s, { part: 'wall_gold' });
     give(s, { seed: 'sunflower' });
-    expect(s.parts).toEqual({ fence_rose: 2, wall_gold: 1 });
+    expect(s.parts).toEqual({ fence_rose: 2, wall_gold: KIT });
     expect(seedsOf(s)).toEqual({ sunflower: 1 });
+  });
+  it('a wall of a world is a kit of four sections a card; its window, its fence and the rest - one', () => {
+    expect(KIT).toBe(4);
+    expect([...KIT_KINDS].sort()).toEqual(['gingerwall', 'logwall', 'wall_gold', 'wall_leaf', 'wall_lilac', 'wall_petal']);
+    for (const k of KIT_KINDS) expect(Object.values(GIFTS).flat(), k).toContain(k);
+    for (const k of Object.values(GIFTS).flat()) {
+      const s = defaultSave();
+      give(s, { part: k }); give(s, { part: k });
+      expect(s.parts![k], k).toBe(KIT_KINDS.includes(k) ? 2 * KIT : 2);
+      expect(kitOf(k), k).toBe(KIT_KINDS.includes(k) ? KIT : 1);
+    }
+    for (const k of ['wall_window_lilac', 'wall_window_gold', 'wall', 'wall_rose']) expect(kitOf(k), k).toBe(1);
+  });
+  it('a kit counts by its cards among the fewest: four sections given are one card, as one window', () => {
+    const s = defaultSave();
+    s.parts = { wall_lilac: KIT, wall_window_lilac: 1, fence_rose: 2, path_lilac: 2, bench_lilac: 2, pethouse_rose: 2, rosearch: 2, belllamp: 2 };
+    for (const seed of SEEDS) {
+      const parts = offerOf(s, 'fairy', mulberry32(seed)).filter((x) => !isSeed(x)).map(giftId);
+      expect(parts.slice(0, 2).sort(), `#${seed}`).toEqual(['wall_lilac', 'wall_window_lilac']);
+    }
+    s.parts.wall_lilac = 3;     // an old save: a section short of a card is a card all the same
+    expect(offerOf(s, 'fairy', mulberry32(SEEDS[0])).map(giftId).slice(0, 2).sort()).toEqual(['wall_lilac', 'wall_window_lilac']);
   });
   it('planting takes one seed: none - false and nothing changes; the last one leaves no zero behind', () => {
     const s = defaultSave();
