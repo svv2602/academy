@@ -3818,9 +3818,10 @@ try {
         if (!tales.length) fail('the stories of src/s3/riddle-tales.ts cannot be read');
         // every row of «Що змінилось у світах» changed today (src/game/changes.ts CHANGES): a game that has been everywhere
         // holds more of them than a page has room for - its pages, the ✨ and ×n badges, the longest caption picked
-        const rows = (await import(new URL('../src/game/changes.ts', import.meta.url).href).catch(() => null))?.CHANGES ?? [];
-        if (!rows.length) fail('the rows of src/game/changes.ts cannot be read');
-        const marks = rows.map((r) => ({ world: r.world, key: r.key, prefix: !!r.prefix, v: Object.keys(r.looks).find((k) => k !== '*') ?? '6:4+2' }));
+        // (read from the game: src/game/changes.ts imports its neighbours without an extension, Node does not load it)
+        const rows = await g(() => __game.bookNew.changeRows()).catch(() => []);
+        if (!rows.length) fail('the game gives no rows of «Що змінилось у світах» (__game.bookNew.changeRows)');
+        const marks = rows.map((r) => ({ world: r.world, key: r.key, prefix: r.prefix, v: r.values.find((k) => k !== '*') ?? '6:4+2' }));
         const kept = await g(([ids, rowMarks]) => {
           const s = __game.save, f = s.worlds.fairy.flags;
           // a tab comes with what fills it (src/ui/book.ts): a secret found, a cell of the picture set, the pet - all seven

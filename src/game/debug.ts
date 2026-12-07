@@ -21,6 +21,7 @@ import { jobsOf, jobsState } from './job-offer';
 import { EARLY_BED_LET, earlyBedState } from './early-bed-hold';
 import { bookNewState, freshOf } from '../ui/book-new';
 import { bookState, bookThings } from '../ui/book';
+import { CHANGES } from './changes';
 import { TALES } from '../s3/riddle-tales';
 import { dealState } from './deal';
 import { PET_GEAR, wearPetGear, type PetGearId, type PetWearer } from './petgear';
@@ -252,6 +253,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       hold() { bookNewState.held = true; try { sessionStorage.removeItem(BOOK_NEW_LET); } catch { /* ignore */ } },
       release() { bookNewState.held = false; try { sessionStorage.setItem(BOOK_NEW_LET, '1'); } catch { /* ignore */ } },
       state: () => ({ opensOn: bookState.opensOn, fresh: freshOf(g.save, bookThings(g.save)).map((x) => x.key), seen: g.save.bookSeen?.length ?? null }),
+      /** The rows of «Що змінилось у світах» (src/game/changes.ts CHANGES): the full book changes every one of them. */
+      changeRows: () => CHANGES.map((r) => ({ world: r.world, key: r.key, prefix: !!r.prefix, values: Object.keys(r.looks) })),
     },
     jobs: {
       get held() { return jobsState.held; },
