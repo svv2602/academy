@@ -82,6 +82,11 @@ export const CHANGES: readonly ChangeRow[] = [
   { world: 'sea', key: 'voyage', looks: { 'light,bubbles': { icon: '🚢', caption: 'chg_voyage' }, 'bubbles,light': { icon: '🚢', caption: 'chg_voyage' } } },
   // hide-and-seek with the owlet in the squirrel grove, found once at least (PLAY-60, src/worlds/forest/owlet-play.ts)
   { world: 'forest', key: 'owlet_hide', looks: { played: { icon: '🦉', caption: 'chg_owlet_hide_played' } } },
+  // Shustrik's accidental forest: the sprout she moved off his tracks, the saplings, his walk with the hedgehog among them
+  // (src/worlds/forest/sprouts-play.ts; its value `<place>:<stage>`)
+  { world: 'forest', key: 'sprouts', looks: Object.fromEntries((['brook', 'edge', 'ash'] as const).flatMap((p) => [
+    [`${p}:moved`, { icon: '🌱', caption: `chg_sprout_${p}` }], [`${p}:saplings`, { icon: '🌳', caption: 'chg_saplings' }], [`${p}:toured`, { icon: '🌳', caption: 'chg_sprouts_tour' }],
+  ])) },
   // the flag on the ledge by the pier shown to Veterok, his sail spread (PLAY-62, src/worlds/sky/ledge-play.ts)
   { world: 'sky', key: 'ledge', looks: { shown: { icon: '🚩', caption: 'chg_ledge_shown' } } },
   // Gromykhalo's first flight to the cloud she picked for him; he lives by the edge since (src/worlds/sky/flight-play.ts)
