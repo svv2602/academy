@@ -49,10 +49,10 @@ export function createEarlyBed(g: Game, scope: WorldScope): EarlyBed {
 
   /** A word of the cat once in the game, at the next quiet moment (the world's flag `said_<key>`). */
   const asked = new Set<string>();
-  const say = (key: SpokenKey, then?: () => void) => {
+  const say = (key: SpokenKey, then?: () => void, still?: () => boolean) => {
     if (flags[`said_${key}`] || asked.has(key)) return;
     asked.add(key);
-    g.speech.later(key, 1500, { life: Infinity, then: (done) => { asked.delete(key); if (done) { flags[`said_${key}`] = true; then?.(); g.persist(); } } });
+    g.speech.later(key, 1500, { life: Infinity, still, then: (done) => { asked.delete(key); if (done) { flags[`said_${key}`] = true; then?.(); g.persist(); } } });
   };
 
   let drawn = '';
@@ -104,7 +104,8 @@ export function createEarlyBed(g: Game, scope: WorldScope): EarlyBed {
     spot,
     update(dt) {
       // the unicorn's chain done: the cat's seed at a quiet moment - with it, the bed stands
-      if (seedDue(ws) && !earlyBedState.held) say('fairy_bed_seed', () => { giveSeed(g.save, 'carrot'); flags.bed_seed = true; draw(); });
+      // (asked in the first frames, before ?debug's hold was set, the word goes unsaid while held: `still`)
+      if (seedDue(ws) && !earlyBedState.held) say('fairy_bed_seed', () => { giveSeed(g.save, 'carrot'); flags.bed_seed = true; draw(); }, () => !earlyBedState.held && seedDue(ws));
       if (rabbit) { t += dt; rabbit.pose(t % 4 < 0.6 ? 'hop' : 'stand', t); }
       draw();
     },
