@@ -10454,5 +10454,37 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "fairy_bed_seed": {
+  "text": "Тримай насінинку! Посади її біля хвіртки.",
+  "heard": "Тримай насінинку. Посади її біля хвіртки.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "fairy_bed_sprout": {
+  "text": "Дивись, зійшла морквинка!",
+  "heard": "Дивись, зійшла морквинка!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "fairy_bed_rabbit": {
+  "text": "Морква достигла — і прибіг кролик!",
+  "heard": "Морква достигла, і прибіг кролик.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_bed_moved": {
+  "text": "Твоя грядка й кролик уже тут, на галявині!",
+  "heard": "Твоя грядка і кролик уже тут на галявині!",
+  "score": 0.975,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

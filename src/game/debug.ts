@@ -18,6 +18,7 @@ import { riddleExample } from './tasks/riddle';
 import { riddleDayOf, riddleDayState } from './riddle-day';
 import { giftsOf, giftsState } from './gift-card';
 import { jobsOf, jobsState } from './job-offer';
+import { EARLY_BED_LET, earlyBedState } from './early-bed-hold';
 import { TALES } from '../s3/riddle-tales';
 import { dealState } from './deal';
 import { PET_GEAR, wearPetGear, type PetGearId, type PetWearer } from './petgear';
@@ -111,6 +112,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
   try { giftsState.held = sessionStorage.getItem(GIFTS_LET) !== '1'; } catch { /* ignore */ }
   jobsState.held = true;
   try { jobsState.held = sessionStorage.getItem(JOBS_LET) !== '1'; } catch { /* ignore */ }
+  earlyBedState.held = true;
+  try { earlyBedState.held = sessionStorage.getItem(EARLY_BED_LET) !== '1'; } catch { /* ignore */ }
   const { hero, cat, cam, save, flies, scene, camera, renderer } = g;
   let world = extras;
   // The description of the world played at the moment of the question (ARCH-16): null for a world that hands in no items.

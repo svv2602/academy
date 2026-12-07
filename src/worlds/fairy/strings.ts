@@ -13,6 +13,8 @@ const uk = {
   intro: 'Привіт{, name}! Ми в Королівстві фей. Кристал світла розбився на пʼять уламків! Допоможеш їх зібрати?',
   // --- the tour of the world on the first entry (WORLD-11): the cat's one line while the camera flies
   tour: 'Подивись, яке гарне Королівство фей! Тут ставок, замок і чарівні галявини. Ходімо гуляти!',
+  // --- «своё» before the glade (./early-bed.ts): the bed by the wicket - the cat's seed, its sprout, the rabbit; its button
+  fairy_bed_seed: 'Тримай насінинку! Посади її біля хвіртки.', fairy_bed_sprout: 'Дивись, зійшла морквинка!', fairy_bed_rabbit: 'Морква достигла — і прибіг кролик!', fairy_bed_plant: 'Посадити',
   count_hint: 'Торкайся кожного метелика, і ми порахуємо разом.',
   pick_number: 'Скільки метеликів? Обери число.',
   chest: 'Ого, таємна скриня! У ній зірочки!', crystal_name: 'Кристал світла',
@@ -88,6 +90,7 @@ const ru: Record<keyof typeof uk, string> = {
   subtitle: 'Королевство фей',
   intro: 'Привет{, name}! Мы в Королевстве фей. Кристалл света разбился на пять осколков! Поможешь их собрать?',
   tour: 'Посмотри, какое красивое Королевство фей! Здесь пруд, замок и волшебные поляны. Пойдём гулять!',
+  fairy_bed_seed: 'Держи семечко! Посади его у калитки.', fairy_bed_sprout: 'Смотри, взошла морковка!', fairy_bed_rabbit: 'Морковка созрела — и прибежал кролик!', fairy_bed_plant: 'Посадить',
   count_hint: 'Касайся каждой бабочки, и мы посчитаем вместе.',
   pick_number: 'Сколько бабочек? Выбери число.',
   chest: 'Ого, тайный сундук! В нём звёздочки!', crystal_name: 'Кристалл света',
@@ -148,7 +151,7 @@ const ru: Record<keyof typeof uk, string> = {
 
 /** The lines of this world the game speaks, with the intonation of their recording (as `SPOKEN` in src/ui/strings.ts). */
 const spoken = {
-  intro: 'joy', tour: 'joy', chest: 'joy', free: 'warm', go_tree: 'joy', tree_calls: 'warm', secret_glade: 'joy', secret_house: 'warm', fox_part_hint: 'warm', mushking_part_hint: 'warm', drawing_find: 'warm', fox_cache_ask: 'warm', fox_cache_found: 'joy', fox_cache_empty: 'warm', niche_half: 'joy', niche_open: 'joy', firefly_gift: 'joy', firefly_hint: 'warm',
+  intro: 'joy', tour: 'joy', fairy_bed_seed: 'warm', fairy_bed_sprout: 'joy', fairy_bed_rabbit: 'joy', chest: 'joy', free: 'warm', go_tree: 'joy', tree_calls: 'warm', secret_glade: 'joy', secret_house: 'warm', fox_part_hint: 'warm', mushking_part_hint: 'warm', drawing_find: 'warm', fox_cache_ask: 'warm', fox_cache_found: 'joy', fox_cache_empty: 'warm', niche_half: 'joy', niche_open: 'joy', firefly_gift: 'joy', firefly_hint: 'warm',
   unicorn_hi: 'warm', fox_hi: 'warm', mushking_hi: 'warm', deer_hi: 'warm', queen_hi: 'warm',
   unicorn_trade_ask: 'warm', unicorn_trade_far: 'joy', unicorn_trade_thanks: 'joy', fox_trade_ask: 'warm', fox_trade_far: 'joy', fox_trade_thanks: 'joy',
   mushking_trade_ask: 'warm', mushking_trade_far: 'warm', mushking_trade_thanks: 'joy', deer_trade_ask: 'warm', deer_trade_far: 'warm', deer_trade_thanks: 'warm',

@@ -35,6 +35,7 @@ import type { BookInfo, BuiltWorld, MusicParams, Npc, WorldDef, WorldGround, Wor
 import { openShop } from '../../ui/shop';
 import { el } from '../../ui/ui';
 import { createBed } from './bed';
+import { createEarlyBed } from './early-bed';
 import { createDrawing } from './drawing';
 import { createFoxCache } from './fox-cache';
 import { createNiche } from './niche';
@@ -262,9 +263,12 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
   const gladeWicket = new THREE.Vector3(GLADE_WICKET.x, g.groundY(GLADE_WICKET.x, GLADE_WICKET.z), GLADE_WICKET.z);
   const wicket = buildWicket(scene, GLADE_WICKET.x, GLADE_WICKET.z, GLADE_WICKET.facing, g.ground.block);
   wicket.name = 'glade-wicket'; wicket.position.y = gladeWicket.y - 0.05;
+  // «своё» before the glade (./early-bed.ts): after the unicorn the cat's seed and a garden bed by the wicket
+  const earlyBed = createEarlyBed(g, scope);
 
   const spots: Spot[] = [
     { pos: gladeWicket, r: 1.8, label: 'open', on: () => ws.final, run: () => { void travel(GLADE_WICKET.world); } },
+    earlyBed.spot,
     // the fox's talk is at home only while she is there (away at the tree for her hiding place, ./fox-cache.ts)
     ...npcs.map((n) => { const s = talkSpot(n, () => chainDone(ws, n.def), () => { void talk(n); }); return n.def.id === 'fox' ? { ...s, on: () => foxCache.home() } : s; }),
     pip.spot(),
@@ -332,6 +336,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
       stones.update(dt);
       magic.update(dt);
       bridge.update(dt, time);
+      earlyBed.update(dt);
     },
     goal,
     animate: (dt, time) => {
@@ -368,7 +373,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     // gear: the heroine's items (src/game/gear.ts), worn and taken off by the walkthrough and the shop; shopSign: where
     // the walkthrough walks up to the shop's signboard; creatures: the creatures of no task (kind, state, position, taps), holdCreature: one of them held still.
     // treeWayOpen: the way to the Great Tree is open (./tree-way.ts) - the walkthrough after the finale follows it or "free"
-    more: { treeWayOpen: TREE_WAY_OPEN, bridge: bridge.state, search, bf, bed: bed.debug, drawing: drawing.debug, foxCache: foxCache.debug, niche: niche.debug, firefly: firefly.debug, stones: stones.debug, sorting, gear: characters.gear, worldSort: () => { void worldSort(); }, shopSign: sign, creatures: creatures.herd.all,
+    more: { earlyBed: earlyBed.levers, treeWayOpen: TREE_WAY_OPEN, bridge: bridge.state, search, bf, bed: bed.debug, drawing: drawing.debug, foxCache: foxCache.debug, niche: niche.debug, firefly: firefly.debug, stones: stones.debug, sorting, gear: characters.gear, worldSort: () => { void worldSort(); }, shopSign: sign, creatures: creatures.herd.all,
       // holds creature `i` calm at [x, y, z] until a tap (null lets it go): the walkthrough taps it there
       // creatureBody(i): m above creature i's position where its drawn body's middle is - the point a tap is measured from
       creatureBody: (i: number) => creatures.bodyOf(creatures.herd.all[i]),

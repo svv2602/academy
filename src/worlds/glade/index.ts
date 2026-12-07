@@ -22,6 +22,7 @@ import { createPlot, PLOT_SIZE } from './plot';
 import { createVisitors } from './visitors';
 import { createPetFeed } from './pet-feed';
 import { createGardenPlace } from './garden-place';
+import { moveSeedbed } from './early-move';
 import { setPlot } from '../../game/glade-plot';
 import { WORLD_SHAPES } from '../../game/build/pieces';
 import { gladeWords } from './words';
@@ -117,6 +118,9 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   // the guests (PLAY-68): the first crop of a plant brings its guest, fed with its crops
   // the cat's words of the place (VOICE-19), each once in the game at a quiet moment: hello on the first visit
   const words = gladeWords(g);
+  // the bed of «своё» by the first world's wicket moves onto the plot, with its rabbit (./early-move.ts): before the plot
+  // and the guests are made, so they stand as they are
+  if (moveSeedbed(save, g.ws as unknown as Record<string, unknown>)) { g.persist(); words.say('glade_bed_moved'); }
   words.say('glade_hello_1', 2500); words.say('glade_hello_2');
   const visitors = createVisitors(g, scope, heightAt, {
     onArrived: (id) => words.say(`glade_guest_${id}`),

@@ -2094,6 +2094,21 @@
   "tp": -3.78,
   "sha256": "988942f4f399443c998d4b30cc0a8da2ce08305ac7655ba8608cfff23f82e6e3"
  },
+ "public/voice/fairy_bed_rabbit.mp3": {
+  "lufs": -17.9,
+  "tp": -2.85,
+  "sha256": "a890943607a920af626880f0f6665e765c60f2695e005a94233c963eec99ad01"
+ },
+ "public/voice/fairy_bed_seed.mp3": {
+  "lufs": -17.99,
+  "tp": -2.18,
+  "sha256": "5d7ef645e4e113c2893a1cb9d76fb845b32229d4b93ba2334348f99d521b69a8"
+ },
+ "public/voice/fairy_bed_sprout.mp3": {
+  "lufs": -18.0,
+  "tp": -3.51,
+  "sha256": "d9bc7df8e10dcbb9de6e4d8fcce56a61d65bc63e4e97fd4a3db0cd7f341d793e"
+ },
  "public/voice/fairy_trail_flowers.mp3": {
   "lufs": -18.08,
   "tp": -2.62,
@@ -4633,6 +4648,11 @@
   "lufs": -18.0,
   "tp": -2.91,
   "sha256": "ac874ef7bdd99da703b449c279326acec200ba673406fc8e136d0d19826144a6"
+ },
+ "worlds-data/glade/voice/glade/glade_bed_moved.mp3": {
+  "lufs": -18.01,
+  "tp": -4.08,
+  "sha256": "17f7cb5c39965840a56bb5e3ac6a41af94f17b177ca549e8415df53c9170d44e"
  },
  "worlds-data/glade/voice/glade/glade_door.mp3": {
   "lufs": -17.95,
