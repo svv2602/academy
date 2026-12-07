@@ -606,6 +606,9 @@ button.it { min-width: 44px; min-height: 44px; }
 #bookShelf:not([data-page="changes"]) #changePages { display: none; }
 #book .collect-body > .changes { display: grid; grid-template-columns: repeat(5, 60px); gap: 6px; flex: 0 0 auto; }
 #bookShelf:not([data-page="changes"]) #changes { display: none; }
+/* the line of the changes over their tiles, as the achievements' (a column of three page buttons is taller than two rows
+   of tiles on a phone on its side, and the longest caption under them lay over it) */
+#bookShelf[data-page="changes"] #shelfSay { order: -1; }
 #book .tile.chg { position: relative; width: 60px; }
 #book .tile.chg.hidden { display: none; }
 #book .tile.chg.sil .ic { filter: brightness(0); opacity: .28; }

@@ -292,9 +292,6 @@ function renderShelfPages(save: Save) {
       box.appendChild(b);
     }
   }
-  // three pages two by two on a phone on its side (the collections' rule, `pairs`): a column of three is taller than two
-  // rows of tiles and ran into the line under them
-  box.classList.toggle('pairs', pages.length > 2);
   $('bookShelf').dataset.page = shelfPage;
   renderChanges(tiles, save);
   renderRiddles(solved, save);
@@ -365,7 +362,6 @@ function renderChanges(tiles: readonly Change[], save: Save) {
   if (shelfPage !== 'changes') return;
   const pages = Math.ceil(tiles.length / CHANGE_PAGE);
   if (changePage >= pages) changePage = 0;
-  pagesBox.classList.toggle('pairs', pages > 2);
   if (pages > 1) {
     for (let i = 0; i < pages; i++) {
       const b = button(i === changePage ? 'sel' : '', String(i + 1), () => { changePage = i; pickedChange = null; renderProfile(save); });
