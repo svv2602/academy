@@ -224,6 +224,8 @@ const S = sameKeys({
     goal_secret: 'Знайдімо таємне місце!', goal_piece: 'Знайдімо шматочок картини!', goal_find: 'Пошукаймо ще одну знахідку!', goal_star: 'Пошукаймо загадкову зірку!',
     collect_first: 'Ой, знахідка для колекції! Шукай таких ще.', collect_set: 'Колекцію зібрано! Ще пʼять зірочок!',
     satchel_got: 'Тепер у тебе є рюкзак для улюбленої знахідки!',
+    // the flight on bought wings (src/game/flight-wings.ts; the customer's words of 2026-12-07): the cat's two words, once each
+    fly_hint: 'Тримай кнопку — і злетиш!', fly_higher: 'Вище піднімуть крила цього світу!',
     satchel_t: 'Рюкзак', satchel_on: 'На рюкзаку — {name}', satchel_pick: 'Обери знахідку для рюкзака', satchel_off: 'Зняти рюкзак',
     // PLAY-26: the cauldron by the Great Tree and the find of the day of a world
     cauldron_hi: 'Це чарівний казан! Поклади в нього знахідки за рецептом.', board_hi: 'Це чарівна дошка! Обери, що потренуємо.', board_done: 'Чудове тренування! Так тримати!', board_again: 'Ти знову тут! Тренуємося щодня — це сила!', board_pick: 'Молодець! Обери знахідку собі!', board_picture: 'Малюнок на дошці готовий! Ось тобі зоряний пил!', cauldron_board: 'Бракує знахідки? На чарівній дошці можна її заробити!', cauldron_more: 'Ще трішки знахідок — і вийде зілля.',
@@ -527,6 +529,7 @@ const S = sameKeys({
     goal_secret: 'Найдём тайное место!', goal_piece: 'Найдём кусочек картины!', goal_find: 'Поищем ещё одну находку!', goal_star: 'Поищем загадочную звезду!',
     collect_first: 'Ой, находка для коллекции! Ищи такие ещё.', collect_set: 'Коллекция собрана! Ещё пять звёздочек!',
     satchel_got: 'Теперь у тебя есть рюкзак для любимой находки!',
+    fly_hint: 'Держи кнопку — и взлетишь!', fly_higher: 'Выше поднимут крылья этого мира!',
     satchel_t: 'Рюкзак', satchel_on: 'На рюкзаке — {name}', satchel_pick: 'Выбери находку для рюкзака', satchel_off: 'Снять рюкзак',
     cauldron_hi: 'Это волшебный котёл! Положи в него находки по рецепту.', board_hi: 'Это волшебная доска! Выбери, что потренируем.', board_done: 'Отличная тренировка! Так держать!', board_again: 'Ты снова здесь! Тренируемся каждый день — это сила!', board_pick: 'Молодец! Выбери находку себе!', board_picture: 'Рисунок на доске готов! Вот тебе звёздная пыль!', cauldron_board: 'Не хватает находки? На волшебной доске можно её заработать!', cauldron_more: 'Ещё немного находок — и получится зелье.',
     cauldron_done: 'Зелье готово! Оно уже среди твоих зелий внизу.', daily_find: 'Ой, новая находка дня!',
@@ -684,7 +687,7 @@ const SPOKEN = {
   npc_next: 'joy', npc_again: 'warm', npc_harder: 'warm', go_next: 'warm', need_net: 'warm',
   mystery_found: 'joy', mystery_won: 'joy', mystery_wait: 'warm', mystery_day: 'joy', explore_more: 'warm', explore_half: 'joy', explore_full: 'joy',
   explore_where: 'warm', explore_closer: 'joy', goal_secret: 'warm', goal_piece: 'joy', goal_find: 'joy', goal_star: 'joy',
-  collect_first: 'joy', cauldron_hi: 'warm', board_hi: 'warm', board_done: 'joy', board_again: 'joy', board_pick: 'joy', board_picture: 'joy', cauldron_board: 'warm', cauldron_more: 'warm', cauldron_done: 'joy', daily_find: 'joy', regrow_hi: 'joy', npc_finds: 'joy', special_hi: 'joy', special_got: 'joy', special_where: 'warm', npc_rare: 'joy', cauldron_three: 'joy', cauldron_dew: 'warm', board_dew: 'joy', shop_finds_hi: 'warm', shop_finds_limit: 'warm', trade_hi: 'warm', trade_rare: 'warm', trade_done: 'joy', pet_treat: 'joy', pet_trick: 'joy', sup_rainbow: 'joy', stardust_first: 'joy', sup_bubbles: 'joy', sup_firefly: 'joy', sup_light: 'joy', sup_cloud: 'joy', potion_place: 'warm', collect_set: 'joy', satchel_got: 'joy', collect_all: 'joy', piece_first: 'joy', picture_done: 'joy', easel_hi: 'warm', easel_some: 'joy',
+  collect_first: 'joy', cauldron_hi: 'warm', board_hi: 'warm', board_done: 'joy', board_again: 'joy', board_pick: 'joy', board_picture: 'joy', cauldron_board: 'warm', cauldron_more: 'warm', cauldron_done: 'joy', daily_find: 'joy', regrow_hi: 'joy', npc_finds: 'joy', special_hi: 'joy', special_got: 'joy', special_where: 'warm', npc_rare: 'joy', cauldron_three: 'joy', cauldron_dew: 'warm', board_dew: 'joy', shop_finds_hi: 'warm', shop_finds_limit: 'warm', trade_hi: 'warm', trade_rare: 'warm', trade_done: 'joy', pet_treat: 'joy', pet_trick: 'joy', sup_rainbow: 'joy', stardust_first: 'joy', sup_bubbles: 'joy', sup_firefly: 'joy', sup_light: 'joy', sup_cloud: 'joy', potion_place: 'warm', collect_set: 'joy', satchel_got: 'joy', fly_hint: 'joy', fly_higher: 'warm', collect_all: 'joy', piece_first: 'joy', picture_done: 'joy', easel_hi: 'warm', easel_some: 'joy',
   t_count: 'warm', t_add: 'warm', t_sub: 'warm', t_compare_more: 'warm', t_compare_less: 'warm', t_pattern: 'warm', t_odd: 'warm',
   t_pairs: 'warm', t_order: 'warm', t_sort: 'warm', t_simon_watch: 'calm', t_simon_repeat: 'warm',
   h_count: 'warm', h_left: 'warm', h_compare: 'warm', h_pattern: 'warm', h_odd: 'warm', h_order: 'warm', h_sort: 'warm', h_simon: 'warm',

@@ -10920,5 +10920,21 @@
   "style": "warm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "fly_hint": {
+  "text": "Тримай кнопку — і злетиш!",
+  "heard": "Тримай кнопку і злетиш.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "fly_higher": {
+  "text": "Вище піднімуть крила цього світу!",
+  "heard": "Ви ще піднімуть крила цього світу.",
+  "score": 0.985,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

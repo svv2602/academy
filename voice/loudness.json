@@ -2154,6 +2154,16 @@
   "tp": -2.52,
   "sha256": "f80c1a24d208d220fc2099b6689cf72b45ab3a723b9898651a8bea3a259176ee"
  },
+ "public/voice/fly_higher.mp3": {
+  "lufs": -18.09,
+  "tp": -2.42,
+  "sha256": "0ce27b57cda0c476ad1eedb312572b0b96c7f60cf9460a3f52d7a5b35a1f1eb6"
+ },
+ "public/voice/fly_hint.mp3": {
+  "lufs": -18.25,
+  "tp": -1.95,
+  "sha256": "2cd26466f558be5902ef44a0e63e6cd1a02c0d333310aab9dd904d0bd7d3c0e2"
+ },
  "public/voice/fox_cache_ask@Leda.mp3": {
   "lufs": -17.95,
   "tp": -1.71,
