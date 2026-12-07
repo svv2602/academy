@@ -159,7 +159,7 @@ const uk = {
   // --- Imbir and the case of the bitten fence (./fence-play.ts): the buttons (not spoken), his lines and the cat's
   sweet_fence_look: '🔍 Роздивитися планки', sweet_fence_done: '✅ Готово',
   imbir_fence_ask: 'Ой-ой! Хтось покусав мій паркан! Я сам знайду, хто це!',
-  sweet_fence_try: 'Приклади надкусані планки одна до одної.',
+  sweet_fence_try: 'Спробуй скласти надкусані планки разом.',
   imbir_fence_nose: 'Ой, а це хто визирає? Желейка!',
   imbir_fence_own: 'Гаразд, перші дві я покуштував. А третя справді була для краси.',
   sweet_fence_windows: 'Зробимо в паркані віконця? Торкайся планок, де їм бути.',
@@ -318,7 +318,7 @@ const ru: Record<keyof typeof uk, string> = {
   imbir_sign_seen: 'Твоя вывеска — лучшая на всей улице!',
   sweet_fence_look: '🔍 Рассмотреть планки', sweet_fence_done: '✅ Готово',
   imbir_fence_ask: 'Ой-ой! Кто-то покусал мой забор! Я сам найду, кто это!',
-  sweet_fence_try: 'Приложи надкусанные планки друг к другу.',
+  sweet_fence_try: 'Попробуй сложить надкусанные планки вместе.',
   imbir_fence_nose: 'Ой, а кто это выглядывает? Желейка!',
   imbir_fence_own: 'Ладно, первые две я попробовал. А третья правда была для красоты.',
   sweet_fence_windows: 'Сделаем в заборе окошки? Касайся планок, где им быть.',
