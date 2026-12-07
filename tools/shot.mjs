@@ -9197,6 +9197,14 @@ try {
           const at = (x, z) => built.cols[x + z * 8];
           const missed = plan.filter(([x, z, kind]) => !at(x, z).includes(kind));
           if (missed.length) fail(`not put by a tap: ${JSON.stringify(missed)} (the plot ${JSON.stringify(built.cols.map((c, i) => c.length ? `${i % 8},${Math.floor(i / 8)}:${c.join('+')}` : '').filter(Boolean))})`);
+          // the worlds' own (2026-12-07, src/game/build/pieces.ts WORLD_SHAPES): given, a wall, a stool and a step of three
+          // worlds put by the lever, drawn in the worlds' one batch; a bed for the forest's blueberry (its owlet eats it)
+          await g(() => { __game.save.parts = { ...(__game.save.parts ?? {}), logwall: 1, stump: 1, cloudstep: 1 }; __game.persist?.(); });
+          const worldPut = await g(() => [__game.build.put(0, 0, 'logwall'), __game.build.put(1, 0, 'stump'), __game.build.put(7, 0, 'cloudstep'), __game.build.put(6, 7, 'bed')]);
+          if (worldPut.some((ok) => !ok)) fail(`the worlds' own not put by the lever: ${JSON.stringify(worldPut)}`);
+          built = await state();
+          const worldDrawn = await g(() => { const c = __game.build.state().counts, b = __game.scene.getObjectByName('build-world'); return { c: [c.logwall, c.stump, c.cloudstep], shown: !!b?.visible }; });
+          if (JSON.stringify(worldDrawn) !== JSON.stringify({ c: [1, 1, 1], shown: true })) fail(`the worlds' own not drawn in their batch: ${JSON.stringify(worldDrawn)}`);
           // a bed is put empty (PLAY-65): nothing planted yet, and the first bed brought her first seed - a carrot
           if (Object.keys(built.beds).length !== 0) fail(`a bed planted with no seed: ${JSON.stringify(built.beds)}`);
           if ((await g(() => __game.harvest.seeds().carrot ?? 0)) !== 1) fail(`the first bed brought no seed: ${JSON.stringify(await g(() => __game.harvest.seeds()))}`);
@@ -9205,7 +9213,7 @@ try {
           await shot('build-house');
           // the budget: the plot's own draw calls, each mesh drawn once, twice with its shadow
           const calls = await g(() => { let n = 0; __game.scene.getObjectByName('build')?.traverse((m) => { if (m.isMesh && m.visible && (m.isInstancedMesh ? m.count > 0 : !!m.geometry.getAttribute('position'))) n += m.castShadow ? 2 : 1; }); return n; });
-          if (calls > 26) fail(`the plot draws ${calls} calls, the budget is 26`);
+          if (calls > 28) fail(`the plot draws ${calls} calls, the budget is 28`);
           await tapAt(...Object.values(await center('#buildSide .end')).slice(0, 2));
           if (!(await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10))) fail('✅ did not end the building');
           // walls keep her out, the door lets her in; inside the house its roof is hidden
@@ -9233,9 +9241,11 @@ try {
           if (!(await gameUntil(() => __game.build.state().beds['0,6']?.plant === 'carrot', null, 10))) fail(`«Посадити» did not plant the carrot: ${JSON.stringify((await state()).beds)}`);
           const planted = await g(() => [[1, 6], [2, 6], [3, 6]].map(([x, z]) => __game.harvest.plant(x, z)));
           if (JSON.stringify(planted) !== JSON.stringify(['pumpkin', 'sunflower', 'strawberry'])) fail(`the seeds planted ${JSON.stringify(planted)}`);
-          if (Object.keys(await g(() => __game.harvest.seeds())).length) fail('a seed left in her hands after four beds');
+          // the forest's own plant (its seed a card of the forest's, a lever here) in the bed at the back
+          if ((await g(() => { __game.harvest.seed('blueberry'); return __game.harvest.plant(6, 7); })) !== 'blueberry') fail('the blueberry not planted');
+          if (Object.keys(await g(() => __game.harvest.seeds())).length) fail('a seed left in her hands after five beds');
           built = await state();
-          if (Object.keys(built.beds).length !== 4) fail(`4 beds planted, ${Object.keys(built.beds).length} in the save's beds`);
+          if (Object.keys(built.beds).length !== 5) fail(`5 beds planted, ${Object.keys(built.beds).length} in the save's beds`);
           // the page loaded again: the same plot and beds
           await open(withPlot);
           const again = await state();
@@ -9295,6 +9305,23 @@ try {
           if (JSON.stringify(guestsSaved) !== JSON.stringify(['rabbit', 'mouse'])) fail(`the guests are not stored: ${JSON.stringify(guestsSaved)}`);
           told.push('beds put empty, the first seed with the first, «Посадити» by a finger and three by the lever');
           told.push(`picked by «Зібрати» and fed by «Нагодувати»: ${fed.join(', ')}, stored`);
+          // ---- the worlds' pets fed with their worlds' crops (the customer's «а - кормим питомцев миров», 2026-12-07,
+          // src/worlds/glade/pet-feed.ts): the ripe blueberry picked brings no guest; «Нагодувати» by a finger at the owlet
+          // living here - a bowl, it eats, it hops for joy, one blueberry less ----
+          if (!(await g(() => __game.harvest.pick(6, 7)))?.plant) fail('the ripe blueberry not picked');
+          if ((await g(() => __game.guests.list().length)) !== 2) fail(`the blueberry brought a guest: ${JSON.stringify(await g(() => __game.guests.list()))}`);
+          const owlNow = (await g(() => __game.gladePets.list())).find((p) => p.id === 'owlet');
+          const joysBefore = owlNow.joys;
+          await g(([x, z]) => { __game.teleport(x + 1.2, z + 0.4); }, owlNow.at);
+          await calm();
+          if (!(await actionIs(LABEL.glade_feed))) fail(`no «Нагодувати» at the owlet with a blueberry in the store: ${await g(() => document.getElementById('btnAct')?.textContent)}`);
+          await shot('glade-pet-feed');
+          const petFeedAt = await center('#btnAct');
+          await tapAt(petFeedAt.x, petFeedAt.y);
+          if (!(await gameUntil(() => __game.petFeed.eating() === 'owlet', null, 5))) fail('«Нагодувати» did not feed the owlet');
+          if (!(await gameUntil((n) => !__game.petFeed.eating() && __game.gladePets.list().find((p) => p.id === 'owlet').joys > n, joysBefore, 10))) fail('the owlet did not eat and rejoice');
+          if ((await g(() => __game.harvest.crops().blueberry ?? 0)) !== 0) fail('feeding took no blueberry from the store');
+          told.push('the worlds\' own: a log wall, a stump, a cloud step in one batch; the blueberry picked, the owlet fed by «Нагодувати»');
           // ---- the gifts of tasks on the bar (PLAY-65): every kind given (src/game/gifts.ts GIFTS), two of each - the fullest bar;
           // 🎁 by a finger turns its pages plain → 1 → 2 → 3 → plain, its badge the page; each page measured (the bar whole, no
           // scroll, its buttons 52 px); every gift on a page, in the order of GIFTS, each with the number of those left; two of a kind put by
@@ -9363,9 +9390,9 @@ try {
           await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10);
           told.push(`${giftKinds.length} gifts on ${giftPagesN} pages turned by 🎁 (uk, ru), each measured; two "${k0}" put, the third refused`);
           await g(() => {
-            const s = __game.save.worlds.glade, kinds = ['carrot', 'pumpkin', 'sunflower', 'strawberry'];
+            const s = __game.save.worlds.glade, kinds = ['carrot', 'pumpkin', 'sunflower', 'strawberry', 'raspberry', 'blueberry', 'watermelon', 'cottoncandy', 'starflower'];
             s.build = { v: 1, w: 8, d: 8, h: 3, kinds: ['bed'], cells: Array.from({ length: 192 }, (_, i) => (i < 64 ? '00' : '.0')).join('') };
-            s.beds = Object.fromEntries(Array.from({ length: 64 }, (_, i) => [`${i % 8},${Math.floor(i / 8)}`, { plant: kinds[i % 4], steps: 2, day: '2026-12-06' }]));
+            s.beds = Object.fromEntries(Array.from({ length: 64 }, (_, i) => [`${i % 8},${Math.floor(i / 8)}`, { plant: kinds[i % kinds.length], steps: 2, day: '2026-12-06' }]));
             __game.persist?.();
           });
           await open(withPlot);
@@ -9375,7 +9402,7 @@ try {
           if (!(await gameUntil(() => __game.build.isOpen && __game.busy, null, 10))) fail('the building did not open over the ripe beds');
           await gameSeconds(1.5); await calm();
           const ripe = await g(() => { let n = 0; __game.scene.getObjectByName('build')?.traverse((m) => { if (m.isMesh && m.visible && (m.isInstancedMesh ? m.count > 0 : !!m.geometry.getAttribute('position'))) n += m.castShadow ? 2 : 1; }); return { calls: n, counts: __game.build.state().counts }; });
-          if (ripe.calls > 26) fail(`a plot of ripe beds draws ${ripe.calls} calls, the budget is 26`);
+          if (ripe.calls > 28) fail(`a plot of ripe beds draws ${ripe.calls} calls, the budget is 28`);
           await shot('build-ripe');
           await g(() => { __game.build.close(); });
           await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10);
