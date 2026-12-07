@@ -6,6 +6,8 @@ import { el, setAct } from '../ui/ui';
 import { catTap } from '../ui/welcome';
 import { guideState } from './guide-rule';
 import { swimRise, swimY } from './swim';
+import { ceilingOf, flightStep } from './flight-wings';
+import { tellOnce } from './pip-told';
 import { CAT_TAP_Y } from './companion';
 import { SWIM_NAMES } from './hero';
 import { createRipple } from './ripple';
@@ -16,7 +18,11 @@ import type { WorldFrame } from './loop';
 import type { WorldGround } from './world';
 
 /** A place the heroine can do something at: the last one that fits wins (the world lists them in that order). */
-export interface Spot { pos: THREE.Vector3; r: number; label: Key; on: () => boolean; run: () => void; talker?: Talker }
+export interface Spot { pos: THREE.Vector3; r: number; label: Key; on: () => boolean; run: () => void; talker?: Talker;
+  /** Reached in flight too (a find up high): every other spot waits while she is higher than AIR_SPOTS over the ground. */
+  air?: boolean }
+/** m over the relief: higher than this in flight, the world's action buttons wait (they measure only x and z). */
+export const AIR_SPOTS = 1.5;
 
 /**
  * A character's spot of talk (`talkSpot`, src/game/talk-spot.ts): what a tap near it needs to know. A tap meant for the
@@ -132,7 +138,7 @@ export function rearmed(d: number, again: number): boolean {
 
 export function createPlayer(g: Game): Player {
   const { hero, cat, cam, camera, touch, groundY, started } = g;
-  let vy = 0, grounded = true, rise = 0;
+  let vy = 0, grounded = true, rise = 0, flying = false, hintAsked = false;
   // The clip this frame itself last put on her (Run, Walk, Jump, Idle): what a scene plays on her is the scene's own.
   let mine = '';
   const real = speedometer();   // her speed over the ground as it is (a wall stops her, the pace too)
@@ -226,18 +232,32 @@ export function createPlayer(g: Game): Player {
         // up while the button (Space) is held, down softly once let go (./swim.ts)
         vy = 0; grounded = true;
         const base = g.world.move!.height;
-        rise = swimRise(rise, input.jumpHeld && canMove, base, dt);
+        rise = swimRise(rise, input.jumpHeld && canMove, base, dt); flying = false;
         hp.y = swimY(ground, groundY(hp.x, hp.z), base, rise);
       }
       else {
         rise = 0;
-        if (input.jump && grounded && canMove) { vy = tuning.jump * (g.ground.jumpScale?.() ?? 1); grounded = false; sfx('jump'); }
-        [hp.y, vy] = jumpStep(hp.y, vy, dt);
+        if (input.jump && grounded && canMove) {
+          vy = tuning.jump * (g.ground.jumpScale?.() ?? 1); grounded = false; sfx('jump');
+          // the first jump in wings that fly: the cat's word of holding the button, once a game (./flight-wings.ts)
+          if (!hintAsked && ceilingOf(g.save?.gear?.wings, g.world?.id ?? '') > 0 && !(g.save?.pip?.told ?? []).includes('fly_hint')) {
+            hintAsked = true;
+            g.speech.later('fly_hint', 0, { then: (said) => { if (said) tellOnce(g.save, 'fly_hint'); else hintAsked = false; } });
+          }
+        }
+        // in bought wings a held jump is a flight: up to the ceiling over the relief, a glide once let go, down quickly
+        // when something takes the controls (./flight-wings.ts); the free petals only jump
+        const ceiling = grounded ? 0 : ceilingOf(g.save?.gear?.wings, g.world?.id ?? '');
+        if (ceiling > 0 && (flying || (input.jumpHeld && canMove))) {
+          flying = true;
+          ({ y: hp.y, vy } = flightStep({ y: hp.y, vy }, input.jumpHeld && canMove, groundY(hp.x, hp.z), ceiling, dt, !canMove));
+        } else [hp.y, vy] = jumpStep(hp.y, vy, dt);
         if (hp.y <= ground) {
           // landing on a springy top (WorldGround.bounce) from a jump or a fall throws her up again
           const spring = vy < -BOUNCE_FROM ? g.ground.bounce?.(hp.x, hp.z) ?? null : null;
           hp.y = ground;
           if (spring) { vy = spring; grounded = false; sfx('jump'); } else { vy = 0; grounded = true; }
+          flying = false;
         }
       }
       input.jump = false;
@@ -260,7 +280,9 @@ export function createPlayer(g: Game): Player {
     prompt: (canMove, spots) => {
       const hp = hero.root.position;
       for (const s of talked) if (rearmed(Math.hypot(s.pos.x - hp.x, s.pos.z - hp.z), tuning.talkAgain)) talked.delete(s);
-      const near = canMove ? spotInReach(spots, hp.x, hp.z) : null;
+      // high in flight only the spots up there (the world's buttons measure x and z alone, they would come under her)
+      const high = hp.y - groundY(hp.x, hp.z) > AIR_SPOTS;
+      const near = canMove ? spotInReach(high ? spots.filter((s) => s.air) : spots, hp.x, hp.z) : null;
       setAct(near ? near.label : null);
       // in the water the button takes her up (./swim.ts): shown there too
       el.btnJump.classList.toggle('hidden', !canMove);
