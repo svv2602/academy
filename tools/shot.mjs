@@ -3836,7 +3836,6 @@ try {
           was.solved = s.riddlesSolved === undefined ? null : JSON.stringify(s.riddlesSolved);
           s.riddlesSolved = Object.fromEntries(ids.map((id, i) => [id, i % 5 === 0 ? 12 : 1]));
           was.marks = JSON.stringify(Object.fromEntries(Object.entries(s.worlds).map(([id, w]) => [id, w?.marks ?? null])));
-          was.seen = s.bookSeen === undefined ? null : JSON.stringify(s.bookSeen);
           const d = new Date(), p = (n) => String(n).padStart(2, '0'), today = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
           for (const m of rowMarks) {
             const w = s.worlds[m.world]; if (!w) continue;
@@ -3941,7 +3940,6 @@ try {
             s.words = w.words; s.pip = JSON.parse(w.pip);
             if (w.solved === null) delete s.riddlesSolved; else s.riddlesSolved = JSON.parse(w.solved);
             for (const [id, m] of Object.entries(JSON.parse(w.marks))) if (s.worlds[id]) { if (m === null) delete s.worlds[id].marks; else s.worlds[id].marks = m; }
-            if (w.seen === null) delete s.bookSeen; else s.bookSeen = JSON.parse(w.seen);
           }, kept);
           await tapOn('#bookTabs [data-tab=shelf]').catch(() => {});
         }
