@@ -184,7 +184,7 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
     const got = pick(ws, beds(), x, z, dayKey(new Date()));
     if (!got) return null;
     const top = topAt(grid, x, z);
-    if (top && isBed(top.kind)) { erase(grid, x, z); storeBuild(ws, grid); }
+    if (top && isBed(top.kind)) { erase(grid, x, z); if (!storeBuild(ws, grid)) console.warn('the plot: the picked bed was not written off the plot in the save'); }
     g.persist(); redraw();
     g.sparks.burst(cellMid(x, z).setY(0.4), '#fff2a8', 18, 2);
     sfx('chime');

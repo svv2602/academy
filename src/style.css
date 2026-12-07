@@ -753,6 +753,9 @@ body:not(.touch) #supplies { right: max(22px, env(safe-area-inset-right)); botto
    their number (--n, set by the building), 52 px where there is room, never under 44 (the tab of 757 px: 50) */
 #buildBar button { width: clamp(44px, calc((100vw - 80px - (var(--n, 12) - 1) * 6px) / var(--n, 12)), 52px); min-width: 44px; flex: none; padding: 0; }
 #buildBar button.sel { border-color: #ffd95e; }
+/* why a kind was not put (the field names 62 kinds at most, src/game/build/grid.ts): over the plot, under the side's buttons */
+#buildNote { position: fixed; left: 50%; top: 8px; transform: translateX(-50%); max-width: calc(100vw - 160px); z-index: 21; padding: 8px 14px;
+  border-radius: 14px; background: #fff; color: #5b3d8a; font: 700 16px/1.3 var(--font); box-shadow: 0 3px 0 #3e2766; text-align: center; }
 /* the gifts (PLAY-65): how many more of a kind may be put, a badge on its corner; none left - dimmed, never hidden; the 🎁
    that turns the pages bears the number of the page of the gifts */
 #buildBar button { position: relative; }

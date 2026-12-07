@@ -13,7 +13,8 @@
 import * as THREE from 'three';
 import type { Game } from '../context';
 import { playScene, type Stage } from '../stage';
-import { counts, erase, heightAt, loadBuild, put, storeBuild, type Grid } from './grid';
+import { MAX_KINDS, counts, erase, heightAt, kindFits, loadBuild, put, storeBuild, type Grid } from './grid';
+import { tf } from '../../ui/strings';
 import { shapeOf, tintOf } from './pieces';
 import { roofsOf, tallOf } from './roof';
 import type { BuildView } from './render';
@@ -99,7 +100,9 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     g.camTask = { target, yaw: o.yaw + Math.PI + (quarter * Math.PI) / 2, pitch: FRAME.slant, dist, catAt: g.cat.root.position.clone() };
   };
   const changed = (kind?: string) => {
-    storeBuild(o.ws, grid);
+    // not written is never silent (it cannot be while `kindFits` holds the kinds and a later version keeps the building
+    // shut): the console says so, and the walkthrough fails on it
+    if (!storeBuild(o.ws, grid)) console.warn(`the building: the plot was not written into the save (${Object.keys(counts(grid)).length} kinds)`);
     g.persist();
     o.view.update(grid);
     if (kind) o.onPlaced?.(kind, counts(grid)[kind] ?? 0);
@@ -158,7 +161,17 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
   side.append(button('✅', () => done(), 'end'), button('↩️', () => { quarter = (quarter + 1) % 4; frame(); }), button('↪️', () => { quarter = (quarter + 3) % 4; frame(); }));
   const mark = () => { for (const [k, b] of pick) b.classList.toggle('sel', k === chosen); };
   mark();
-  const may = (kind: string) => o.canPut?.(kind) ?? true;
+  // a kind past the field's MAX_KINDS (./grid.ts) is not put, and she is told why: a note over the plot, no voice
+  const note = document.createElement('div'); note.id = 'buildNote'; note.className = 'hidden';
+  let noteTimer: ReturnType<typeof setTimeout> | null = null;
+  const full = (kind: string) => {
+    if (kindFits(grid, kind)) return false;
+    note.textContent = tf('build_kinds_full', { n: MAX_KINDS }); note.className = '';
+    if (noteTimer) clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => { note.className = 'hidden'; }, 3500);
+    return true;
+  };
+  const may = (kind: string) => (o.canPut?.(kind) ?? true) && !full(kind);
 
   // ---- a tap on the plot: the nearest top of a column within REACH_PX ----
   const cells = () => {
@@ -199,13 +212,13 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     g.hero.root.position.set(near.x, g.groundY(near.x, near.z), near.z);
     g.hero.heading = o.yaw;
     frame();
-    document.body.append(bar, side);
+    document.body.append(bar, side, note);
     canvas.addEventListener('pointerdown', tap);
     addEventListener('resize', frame);
     await new Promise<void>((ok) => { done = ok; });
     canvas.removeEventListener('pointerdown', tap);
     removeEventListener('resize', frame);
-    bar.remove(); side.remove();
+    bar.remove(); side.remove(); note.remove(); if (noteTimer) clearTimeout(noteTimer);
     o.view.inside(false);
     g.camTask = null;
     if (camera.fov !== fov0) { camera.fov = fov0; camera.updateProjectionMatrix(); }

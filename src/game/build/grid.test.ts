@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUILD_VERSION, MAX_KINDS, counts, emptyGrid, erase, heightAt, loadBuild, pieces, put, readBuild, storeBuild, topAt, writeBuild } from './grid';
+import { BUILD_VERSION, MAX_KINDS, counts, emptyGrid, erase, heightAt, kindFits, kindsOf, loadBuild, pieces, put, readBuild, storeBuild, topAt, writeBuild } from './grid';
 
 const SIZE = { w: 8, d: 8, h: 3 };
 
@@ -64,13 +64,54 @@ describe('the plot in the save', () => {
     expect(r.state).toBe('ok');
     expect(r.grid!.cols).toEqual(g.cols);
   });
-  it('only the kinds in use: one put and taken away takes no place of the 36', () => {
+  it('only the kinds in use: one put and taken away takes no place of the 62', () => {
     const g = emptyGrid(8, 8, 3);
     put(g, 0, 0, 'lamp'); erase(g, 0, 0); put(g, 0, 0, 'wall');
     expect(writeBuild(g)!.kinds).toEqual(['wall']);
     const many = emptyGrid(8, 8, 3);
     for (let i = 0; i < MAX_KINDS + 1; i++) put(many, i % 8, Math.floor(i / 8), `k${i}`);
     expect(writeBuild(many)).toBeNull();                          // more than the field can name: not written
+  });
+  it('62 kinds on one plot (2026-12-07: 51 kinds in the game, over the 36 of 0-9a-z): 37 to 62 written and read the same; the 63rd does not fit', () => {
+    expect(MAX_KINDS).toBe(62);
+    for (const n of [36, 37, 51, 62]) {
+      const g = emptyGrid(8, 8, 3);
+      for (let i = 0; i < n; i++) put(g, i % 8, Math.floor(i / 8), `k${i}`, i % 4);
+      const ws: Record<string, unknown> = {};
+      expect(storeBuild(ws, g), `${n}`).toBe(true);
+      const r = readBuild(JSON.parse(JSON.stringify(ws.build)), SIZE);
+      expect(r.state).toBe('ok');
+      expect(r.grid!.cols, `${n}`).toEqual(g.cols);
+      expect(kindsOf(r.grid!)).toHaveLength(n);
+    }
+    const full = emptyGrid(8, 8, 3);
+    for (let i = 0; i < 62; i++) put(full, i % 8, Math.floor(i / 8), `k${i}`);
+    expect(kindFits(full, 'k5')).toBe(true);                       // a kind standing already: always
+    expect(kindFits(full, 'k62')).toBe(false);                     // a 63rd: not put (the building says why)
+    erase(full, 0, 0);
+    expect(kindFits(full, 'k62')).toBe(true);                      // one kind taken away: room again
+  });
+  it('the reader of 36 digits (main before 2026-12-07) reads a field of 62 as a plot: the 36 kinds kept, those past them gone, nothing damaged', () => {
+    // the loop of readBuild as published (src/game/build/grid.ts at ba8123cb): DIGITS 0-9a-z, a digit it does not know - `continue`
+    const OLD = '0123456789abcdefghijklmnopqrstuvwxyz';
+    const oldRead = (f: { w: number; d: number; h: number; kinds: string[]; cells: string }) => {
+      const g = emptyGrid(f.w, f.d, f.h);
+      for (let fl = 0; fl < f.h; fl++) for (let z = 0; z < f.d; z++) for (let x = 0; x < f.w; x++) {
+        const i = ((fl * f.d + z) * f.w + x) * 2, k = f.cells[i], r = f.cells[i + 1];
+        if (k === '.') continue;
+        const kind = f.kinds[OLD.indexOf(k)];
+        if (!kind || !/^[0-3]$/.test(r)) continue;
+        g.cols[x + z * f.w].push({ kind, rot: Number(r) as 0 });
+      }
+      return g;
+    };
+    const g = emptyGrid(8, 8, 3);
+    for (let i = 0; i < 40; i++) put(g, i % 8, Math.floor(i / 8), `k${i}`);
+    const f = writeBuild(g)!;
+    expect(f.v).toBe(BUILD_VERSION);                                // the same version: the old code reads it
+    const old = oldRead(f);
+    expect(kindsOf(old)).toEqual(Array.from({ length: 36 }, (_, i) => `k${i}`));
+    expect(pieces(old)).toHaveLength(36);
   });
   it('no field: an empty plot of the size asked; damaged: empty, its text kept aside once', () => {
     expect(readBuild(undefined, SIZE)).toMatchObject({ state: 'none' });

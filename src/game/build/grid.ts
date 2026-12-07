@@ -10,16 +10,23 @@
  *
  * In the save (the agreement of 2026-12-06 with the place's part): `worlds.<id>.build = { v: 1, w, d, h, kinds, cells }`
  * - `kinds` the ids used, `cells` two characters a cell and floor, x first, then z, then the floor: the index of its kind
- * in `kinds` (`0-9`, `a-z`; `.` - empty) and its turn (`0-3`). A plot of 8x8x3 is 384 characters. A field of a later
+ * in `kinds` (`0-9`, `a-z`, `A-Z`: 62 kinds; `.` - empty) and its turn (`0-3`). The capitals came with the worlds' shapes
+ * (2026-12-07: 51 kinds by then, over the 36 of `0-9a-z`), in the same version: a reader of 36 digits reads such a field
+ * as a plot without the pieces of the kinds past the 36th (a digit it does not know is a piece gone, not a damaged field).
+ * A plot of 8x8x3 is 384 characters. A field of a later
  * version is neither read nor written (the building does not open over it); a damaged one reads as an empty plot, its
  * text kept beside it (`build_damaged`), as the save keeps a damaged save.
  */
 
 /** The version of the field this code reads and writes. */
 export const BUILD_VERSION = 1;
-/** The characters of the index of a kind: 36 kinds at most on one plot. */
-const DIGITS = '0123456789abcdefghijklmnopqrstuvwxyz';
+/** The characters of the index of a kind: 62 kinds at most on one plot. */
+const DIGITS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 export const MAX_KINDS = DIGITS.length;
+/** The kinds standing on the plot, each once. */
+export const kindsOf = (g: Grid): string[] => [...new Set(g.cols.flatMap((c) => c.map((p) => p.kind)))];
+/** Whether a piece of `kind` may be put so that the field can still name every kind: it stands already, or there is room. */
+export const kindFits = (g: Grid, kind: string): boolean => g.cols.some((c) => c.some((p) => p.kind === kind)) || kindsOf(g).length < MAX_KINDS;
 
 export interface Piece { kind: string; rot: 0 | 1 | 2 | 3 }
 export interface Grid {
@@ -79,7 +86,7 @@ export function counts(g: Grid): Record<string, number> {
 
 /**
  * The field of the save for a plot: only the kinds in use, in their first order (a kind put and taken away takes no
- * place of the 36); null when the plot uses more kinds than the field can name.
+ * place of the 62); null when the plot uses more kinds than the field can name (the building does not let it: `kindFits`).
  */
 export function writeBuild(g: Grid): BuildField | null {
   const kinds: string[] = [];

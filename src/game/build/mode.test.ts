@@ -57,6 +57,25 @@ describe('the building, a scene of the place', () => {
     expect(g.scene.children).toEqual(children);
     expect(building).toBeNull();
   });
+  it('a kind past the 62 the field names is not put, and a note says why (no voice); erased one - room again; nothing lost', async () => {
+    const g = host(), view = createBuildView({ w: 8, d: 8, h: 3 }), ws: Record<string, unknown> = {};
+    const end = openBuild(g as never, { ws, size: { w: 8, d: 8, h: 3 }, view, stage: g.stage, origin: { x: 0, y: 0, z: 0 }, yaw: 0, kinds: () => ['wall'] });
+    await vi.waitFor(() => expect(mode.building).not.toBeNull());
+    const b = mode.building!;
+    for (let i = 0; i < 62; i++) expect(b.put(i % 8, Math.floor(i / 8), `k${i}`)).toBe(true);
+    expect(document.getElementById('buildNote')!.className).toBe('hidden');
+    expect(b.put(6, 7, 'k62')).toBe(false);
+    const note = document.getElementById('buildNote')!;
+    expect(note.className).toBe('');
+    expect(note.textContent).toContain('62');
+    expect(b.put(6, 7, 'k3')).toBe(true);                          // a kind standing already goes on
+    b.erase(0, 0);                                                  // k0 gone: room for one more
+    expect(b.put(7, 7, 'k62')).toBe(true);
+    expect((ws.build as { kinds: string[] }).kinds).toHaveLength(62);
+    (document.querySelector('#buildSide .end') as HTMLElement).dispatchEvent(new Event('pointerdown'));
+    await end;
+    expect(document.getElementById('buildNote')).toBeNull();
+  });
   it('a tap on a cell puts the chosen piece on top of its column; the eraser takes the top one away', async () => {
     const g = host(), view = createBuildView(SIZE), ws: Record<string, unknown> = {};
     const end = openBuild(g as never, { ws, size: SIZE, view, stage: g.stage, origin: { x: 0, y: 0, z: 0 }, yaw: 0, kinds: () => ['wall'] });
