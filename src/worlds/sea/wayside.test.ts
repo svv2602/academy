@@ -104,3 +104,20 @@ describe('the shapes', () => {
     expect(waysideProps(waysidePlaces(), flat).getAttribute('position').count / 3).toBeLessThan(2000);
   });
 });
+
+describe('up high, met by swimming up (src/game/swim.ts)', () => {
+  it('the crow\'s nest: 6 m over the floor, within her reach; its shell opens at a tap and closes again', async () => {
+    const { NEST, OPEN_S, openOf, nestGeometry, lidGeometry } = await import('./crows-nest');
+    const { SWIM_TOP } = await import('../../game/swim');
+    expect(NEST.y - -0.16).toBeCloseTo(SWIM_TOP, 6);
+    expect([openOf(Infinity), openOf(-1), openOf(1), openOf(OPEN_S)]).toEqual([0, 0, 1, 0]);
+    expect(openOf(0.2)).toBeGreaterThan(0);
+    for (const geo of [nestGeometry(), lidGeometry()]) expect(geo.getAttribute('position').count / 3).toBeLessThan(1500);
+  });
+  it('the turtles and the ray swim within her reach now: under her top or just over it', async () => {
+    const { TURTLES, RAYS } = await import('./big');
+    const { SWIM_TOP } = await import('../../game/swim');
+    for (const r of TURTLES) expect(r.up).toBeLessThanOrEqual(SWIM_TOP);
+    for (const r of RAYS) expect(r.up).toBeLessThanOrEqual(SWIM_TOP + 1);
+  });
+});

@@ -35,6 +35,7 @@ import CLIPS from './clips.json';
 import { buildGround, colliders, ground } from './terrain';
 import { createSeaCreatures } from './creatures';
 import { createWayside } from './wayside';
+import { createCrowsNest } from './crows-nest';
 import { buildBubbles } from './bubbles';
 import { createSeaMagic } from './magic';
 import { SEA_STORIES } from './story';
@@ -245,8 +246,8 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   const floor = buildScenery(scene, L.wreck);
   // the open floor brought to life (./floor.ts): sea grass, small things on the sand, plankton round her - after the scenery's colliders
   const floorLife = buildFloorLife(scene);
-  // the turtles and the manta ray swimming wide rounds high over the floor (./big.ts): no task's, out of reach
-  const bigOnes = buildBigOnes(scene);
+  // the turtles and the manta ray swimming wide rounds over the floor (./big.ts): met up high, a tap makes one roll over
+  const bigOnes = buildBigOnes(scene, g);
   // the chest in the hold: the world's secret `ship_chest` (./secrets.ts) opens it; its lid to the room
   const chest = new Actor(L.chest);
   chest.root.position.set(CHEST.x, groundY(CHEST.x, CHEST.z), CHEST.z);
@@ -277,6 +278,8 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   const creatures = createSeaCreatures(g);
   // the life by the ways (./wayside.ts): the octopus in its burrow, the seahorse on its strand, the pufferfish
   const wayside = createWayside(g);
+  // the crow's nest on the ship's mast, 6 m up, a shell with a pearl to open (./crows-nest.ts): found by swimming up
+  const nest = createCrowsNest(g);
   const bubbles = buildBubbles(scene);
   // the magic of the sea (WORLD-09): from the pearls in the save; after everything it touches
   const magic = createSeaMagic(g, scope, { creatures, bubbles, characters: FRIENDS });
@@ -446,7 +449,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         { pos: cabin, r: CABIN_R, label: 'sea_cabin', on: () => waiting(cabinPearl), run: () => take(cabinPearl) },
         { pos: throne, r: THRONE_R, label: 'place', on: () => !finaleItem.done() && ready(finaleItem, all), run: () => { void restore(); } },
       ],
-      tap: (screenDist) => player.tap(screenDist) || voyage.tap(screenDist) || grottoLead.tap(screenDist) || echo.tap(screenDist) || corals.tap(screenDist) || secrets.tap(screenDist) || creatures.tap(screenDist) || wayside.tap(screenDist),
+      tap: (screenDist) => player.tap(screenDist) || voyage.tap(screenDist) || grottoLead.tap(screenDist) || echo.tap(screenDist) || corals.tap(screenDist) || secrets.tap(screenDist) || creatures.tap(screenDist) || wayside.tap(screenDist) || nest.tap(screenDist) || bigOnes.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt, time, canMove) => {
         const hp = hero.root.position;
@@ -502,7 +505,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         floor.throne.open(ws.final || lidShown ? 1 : finaleEnd ? 1 - finaleLeft / 2 : 0);
         chest.update(dt);
         creatures.update(dt);
-        wayside.update(dt);
+        wayside.update(dt); nest.update(dt);
         magic.update(dt);
         pearlOfDeep.rotation.y = time;
       },
@@ -547,6 +550,8 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         holdCreature: (i: number, at: [number, number, number] | null) => creatures.herd.hold(creatures.herd.all[i], at && new THREE.Vector3(...at)),
         // the life by the ways (./wayside.ts): kind, where, how far out or puffed, taps
         wayside: wayside.herd.all,
+        // up high (src/game/swim.ts): the crow's nest's shell, the turtles and the ray (where, rolling)
+        nest: nest.state, bigOnes: bigOnes.state,
         // the cut-scenes' player (./story.ts): the tools skip a scene on the way (tools/sea-grey.mjs)
         story,
         // the magic of the sea (WORLD-09): `magic.value` shown, `magic.target` the save's; setMagic(v) shows v at once, null the save's

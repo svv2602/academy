@@ -1,10 +1,13 @@
 /**
  * The big slow ones of the sea (the liveliness of worlds 2-5, 2026-12-06): two sea turtles and a manta ray swimming wide
  * slow rounds high over the floor, as the first world's birds fly over its trees - seen from far, rowing with their
- * flippers, the ray's wings beating slowly. They belong to no task and are out of a child's reach (no tap). Shapes of our
+ * flippers, the ray's wings beating slowly. They belong to no task. Since she can swim up (src/game/swim.ts) they swim low
+ * enough to meet her up there, and a tap makes one roll over with joy, with sparkles and a sound. Shapes of our
  * own (vertex colours), each kind one InstancedMesh, its flippers moved in the vertex shader; no shadow - two draw calls.
  */
 import * as THREE from 'three';
+import { sfx } from '../../core/audio';
+import type { Game } from '../../game/context';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { propMaterial, uTime } from '../../core/materials';
 import { ZONES, type ZoneId } from './layout';
@@ -12,8 +15,12 @@ import { height } from './terrain';
 
 /** A round: its middle (a zone), radius, height over the floor, m/s, which way round (1 or -1). */
 export interface Round { zone: ZoneId; r: number; up: number; speed: number; dir: 1 | -1 }
-export const TURTLES: readonly Round[] = [{ zone: 'reef', r: 14, up: 6, speed: 1.1, dir: 1 }, { zone: 'garden', r: 12, up: 7, speed: 0.9, dir: -1 }];
-export const RAYS: readonly Round[] = [{ zone: 'square', r: 18, up: 8, speed: 1.4, dir: 1 }];
+// within her reach when she swims up (src/game/swim.ts SWIM_TOP 6 m; the customer's «1 - да» of 2026-12-07): the turtles at
+// 5-5.5 m, the ray just over her at 6.5 m (they swam at 6-8 m, out of reach)
+export const TURTLES: readonly Round[] = [{ zone: 'reef', r: 14, up: 5, speed: 1.1, dir: 1 }, { zone: 'garden', r: 12, up: 5.5, speed: 0.9, dir: -1 }];
+export const RAYS: readonly Round[] = [{ zone: 'square', r: 18, up: 6.5, speed: 1.4, dir: 1 }];
+/** s a tapped one rolls over with joy; m over its point its body's middle is (for the tap). */
+export const JOY_S = 1.6;
 /** Drawn this much larger than the shapes (≈1 m): a turtle ≈1.6 m, the ray ≈3 m across - seen from the floor, far off. */
 export const TURTLE_SIZE = 1.6, RAY_SIZE = 2.6;
 
@@ -92,22 +99,47 @@ function rowMaterial(speed: number, amp: number): THREE.MeshStandardMaterial {
   return mat;
 }
 
-/** The turtles and the ray in the scene; `update(time)` every frame swims them round. */
-export function buildBigOnes(scene: THREE.Scene) {
+/** The turtles and the ray in the scene; `update(time)` every frame swims them round; `tap` - a tap on one makes it roll over. */
+export function buildBigOnes(scene: THREE.Scene, g?: Pick<Game, 'sparks' | 'busy' | 'started' | 'touch'>) {
   const make = (geo: THREE.BufferGeometry, rounds: readonly Round[], mat: THREE.Material, size: number, name: string) => {
     const m = new THREE.InstancedMesh(geo, mat, rounds.length);
     m.name = name; m.frustumCulled = false; m.castShadow = false;
     scene.add(m);
-    return { m, rounds, size };
+    return { m, rounds, size, joy: rounds.map(() => -Infinity), at: rounds.map(() => new THREE.Vector3()) };
   };
   const kinds = [make(turtleGeometry(), TURTLES, rowMaterial(1.6, 0.14), TURTLE_SIZE, 'sea-turtles'), make(rayGeometry(), RAYS, rowMaterial(1.1, 0.22), RAY_SIZE, 'sea-rays')];
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), s = new THREE.Vector3(), at = new THREE.Vector3();
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), at = new THREE.Vector3();
+  let now = 0;
+  /** How far over a tapped one has rolled now (rad), 0 when not rolling. */
+  const rollOf = (t0: number) => { const k = (now - t0) / JOY_S; return k >= 0 && k < 1 ? (k * k * (3 - 2 * k)) * Math.PI * 2 : 0; };
   const update = (time: number) => {
+    now = time;
     for (const k of kinds) {
-      k.rounds.forEach((r, i) => { const w = swimAt(r, time + i * 7, at); k.m.setMatrixAt(i, m4.compose(w.at, q.setFromAxisAngle(up, w.heading), s.setScalar(k.size))); });
+      k.rounds.forEach((r, i) => {
+        const w = swimAt(r, time + i * 7, at);
+        k.at[i].copy(w.at);
+        e.set(0, w.heading, rollOf(k.joy[i]), 'YXZ'); q.setFromEuler(e);
+        k.m.setMatrixAt(i, m4.compose(w.at, q, s.setScalar(k.size)));
+      });
       k.m.instanceMatrix.needsUpdate = true;
     }
   };
   update(0);
-  return { meshes: kinds.map((k) => k.m), update };
+  return {
+    meshes: kinds.map((k) => k.m), update,
+    /** The one a tap at `screenDist` hits: it rolls over (not again while rolling), sparkles and a sound; false - none. */
+    tap(screenDist: (p: THREE.Vector3) => number): boolean {
+      if (!g || g.busy || !g.started()) return false;
+      let best: { k: (typeof kinds)[number]; i: number } | null = null, bd = g.touch ? 80 : 56;
+      for (const k of kinds) k.at.forEach((p, i) => { const d = screenDist(p); if (d < bd) { bd = d; best = { k, i }; } });
+      if (!best) return false;
+      const { k, i } = best as { k: (typeof kinds)[number]; i: number };
+      if (rollOf(k.joy[i]) === 0) k.joy[i] = now;
+      g.sparks.burst(k.at[i].clone(), '#e6fbff', 22, 2.6);
+      sfx('chime');
+      return true;
+    },
+    /** What a walkthrough reads: where each is and whether it rolls now. */
+    state: () => kinds.map((k) => k.rounds.map((_, i) => ({ at: k.at[i].toArray(), rolling: rollOf(k.joy[i]) !== 0 }))),
+  };
 }

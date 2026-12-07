@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { RAYS, TURTLES, buildBigOnes, rayGeometry, swimAt, turtleGeometry } from './big';
+import { JOY_S, RAYS, TURTLES, buildBigOnes, rayGeometry, swimAt, turtleGeometry } from './big';
 import { ZONES } from './layout';
 import { height } from './terrain';
 
@@ -35,4 +35,22 @@ describe('the big slow ones of the sea', () => {
     b.meshes[0].getMatrixAt(0, m);
     expect(m.equals(before)).toBe(false);
   });
+  it('a tap on one makes it roll over once, with sparkles and a sound; not while the game is busy', () => {
+    const scene = new THREE.Scene(), bursts: unknown[] = [];
+    const g = { sparks: { burst: (...a: unknown[]) => bursts.push(a) }, busy: false, started: () => true, touch: true };
+    const b = buildBigOnes(scene, g as never);
+    b.update(10);
+    const first = new THREE.Vector3(...b.state()[0][0].at);
+    const at = (p: THREE.Vector3) => p.distanceTo(first) * 1000;
+    expect(b.tap(at)).toBe(true);
+    b.update(10.5);
+    expect(b.state()[0][0].rolling).toBe(true);
+    expect(bursts).toHaveLength(1);
+    b.update(10 + JOY_S + 0.1);
+    expect(b.state()[0][0].rolling).toBe(false);
+    g.busy = true;
+    expect(b.tap(at)).toBe(false);
+    expect(buildBigOnes(new THREE.Scene()).tap(at)).toBe(false);    // no game given: no taps
+  });
 });
+
