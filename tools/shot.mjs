@@ -9536,9 +9536,11 @@ try {
       }
       // ---- The orders of the building on «Моя галявина» (LEARN-45, src/game/job-offer.ts), on the place itself
       // (?debug&world=glade; online only, as the building - the place is a downloaded world): on a calm screen, away
-      // from the plot, the cat's card and its line «glade_order_offer»; «Так!» - an order on the card of a funny word
+      // from the plot, the cat's card and its line «glade_garden_offer» - her plot set to two beds, one growing, holds a task
+      // of it (src/game/tasks/plot-jobs.ts; the orders made up are the unit tests'); «Так!» - an order on the card of a funny word
       // problem (its id job_…); two deliberate mistakes - rung 2 draws its numbers as groups and its example; solved -
-      // «Задачі» +1, the day's count in the place's state on the device and a card of a gift of the first world's pieces,
+      // the empty bed planted by the cat (his seed, hers none spent) and his word of it, «Задачі» +1, the day's count in the
+      // place's state on the device and a card of a gift of the first world's pieces,
       // one taken by a finger; no second order this visit (three a day: the unit test, src/game/job-offer.test.ts). Held
       // under ?debug (as the problem of the day): let go here, held after. Played in the piece grown (the lead, 2026-12-06:
       // glade had no room left within 60 % of its limit); the save is taken whole before and given back whole after - the
@@ -9550,9 +9552,9 @@ try {
         const cardUp = () => !!document.querySelector('#trade:not(.hidden) #jobCard');
         const giftUp = () => !!document.querySelector('#trade:not(.hidden) #giftCard');
         const FAIRY = ['wall_lilac', 'wall_window_lilac', 'fence_rose', 'path_lilac', 'bench_lilac', 'pethouse_rose', 'rosearch', 'belllamp'];
-        const open = async () => {
+        const open = async (release = true) => {
           await page.goto(withPlace); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
-          await g(() => { __game.ach.hold(); __game.jobs.day('2026-12-07'); __game.jobs.wait(1); __game.jobs.release(); __game.gifts.wait(1); __game.gifts.release(); });
+          await g((r) => { __game.ach.hold(); if (!r) return; __game.jobs.day('2026-12-07'); __game.jobs.wait(1); __game.jobs.release(); __game.gifts.wait(1); __game.gifts.release(); }, release);
           await watchStars(); starDrops = 0; starUnsaved = 0;
           await tapOn('#play');
           await gameFor(() => !__game.busy && !__game.inTask && __game.ach.scene === null && __game.world === 'glade', null, 60).catch(async () => fail(`the place did not come to rest: ${await g(() => __game.world)}`));
@@ -9563,16 +9565,22 @@ try {
         // the save as the block found it, whole: given back at the end
         const was = await g(() => JSON.stringify(__game.save));
         try {
+          // her plot as a task of it holds (src/game/tasks/plot-jobs.ts): two beds, one growing, no seed, no guest - the
+          // customer's example «сколько ещё посадить?»; the place's lever (src/worlds/glade/garden-place.ts), the orders held
+          // till the page comes again with it
+          await open(false);
+          await g(() => __game.garden.set({ beds: 2, planted: 1, seeds: 0 }));
           await open();
           if (!(await gameUntil(cardUp, null, 20))) fail(`no card of an order in 20 s of game time: ${JSON.stringify(await st())}`);
-          // a line of the place is the place's clip: voice/glade/glade_order_offer.mp3
-          if (!(await g(() => window.__started.some((a) => window.__clip(a) === 'glade/glade_order_offer')))) fail(`the cat did not say its offer "glade_order_offer": ${JSON.stringify(await g(() => window.__started.map((a) => window.__clip(a)).slice(-5)))}`);
+          // a line of the place is the place's clip: voice/glade/glade_garden_offer.mp3 - the cat offers a task of her plot
+          if (!(await g(() => window.__started.some((a) => window.__clip(a) === 'glade/glade_garden_offer')))) fail(`the cat did not say its offer "glade_garden_offer": ${JSON.stringify(await g(() => window.__started.map((a) => window.__clip(a)).slice(-5)))}`);
           await calm(); await shot('order-card');
           const tasks0 = await g(() => __game.save.skills.problems?.tasks ?? 0);
           await tapOn('#jobYes').catch((e) => fail(`«Так!» cannot be pressed: ${why(e)}`));
           await gameFor(() => !!document.querySelector('#task:not(.hidden) .riddle-card[data-riddle^="job_"]'), null, 30).catch(() => fail('«Так!» opened no order on the panel'));
           await gameFor(() => __game.line === 't_riddle', null, 10).catch(async () => fail(`the question is "${await g(() => __game.line)}", not "t_riddle"`));
           const id = await g(() => document.querySelector('.riddle-card').dataset.riddle);
+          if (id !== 'job_plot_empty') fail(`the order is "${id}", not the task of her plot "job_plot_empty" (two beds, one growing)`);
           // two deliberate mistakes: rung 2 draws the numbers of the order as groups and its example
           for (let k = 1; k <= 2; k++) {
             const wrong = await g(() => {
@@ -9597,6 +9605,11 @@ try {
           if (now.tasks !== tasks0 + 1) fail(`${id} solved: ${now.tasks - tasks0} task(s) of «Задачі», 1 expected`);
           if (now.stored?.day !== '2026-12-07' || now.stored?.n !== 1) fail(`${id} solved: the device holds ${JSON.stringify(now.stored)} of the orders of the day`);
           if (now.gift.due !== 1 || now.gift.from !== 'fairy') fail(`${id} solved owes ${JSON.stringify(now.gift)}, one card of the first world's pieces expected`);
+          // the right answer changed the glade: the empty bed planted by the cat's seed, hers none the fewer; his word of it
+          const plot = await g(() => ({ now: __game.garden.state(), last: __game.garden.last(), stored: Object.keys(JSON.parse(localStorage.getItem('amw-save') ?? '{}').worlds?.glade?.beds ?? {}).length }));
+          if (plot.now.planted !== 2 || plot.now.empty !== 0 || plot.stored !== 2 || Object.keys(plot.now.seeds).length) fail(`${id} solved: the plot is ${JSON.stringify(plot.now)} (${plot.stored} beds on the device), both beds growing and no seed of hers spent expected`);
+          if (plot.last?.kind !== 'plant' || plot.last.done !== 1) fail(`${id} solved: the change made is ${JSON.stringify(plot.last)}, one bed planted expected`);
+          await gameFor(() => window.__started.some((a) => window.__clip(a) === 'glade/glade_garden_planted'), null, 15).catch(() => fail(`${id} solved: the cat did not say "glade_garden_planted"`));
           // the card of the gift: the first world's pieces (and a seed by the rule of the empty bed), one taken by a finger
           if (!(await gameUntil(giftUp, null, 20))) fail(`no card of a gift after the order: ${JSON.stringify(await g(() => __game.gifts.state()))}`);
           const three = await g(() => [...document.querySelectorAll('#giftCard button[data-gift]')].map((b) => b.dataset.gift));
@@ -9606,7 +9619,7 @@ try {
           await gameFor(() => !document.querySelector('#trade:not(.hidden) #giftCard'), null, 5).catch(() => fail('the card of the gift did not go'));
           if ((await g((k) => JSON.parse(localStorage.getItem('amw-save') ?? '{}').parts?.[k] ?? 0, pick)) !== 1) fail(`"${pick}" taken, not stored`);
           if (await gameUntil(cardUp, null, 3)) fail('a second order came the same visit');
-          told.push(`${id} offered with its line, two mistakes (rung 2: ${parts.groups} groups, "${parts.example}"), solved: «Задачі» +1, the day's count stored, a card of the first world's pieces (${three.join(', ')}), "${pick}" taken; no second this visit`);
+          told.push(`${id} of her plot (two beds, one growing) offered with its line, two mistakes (rung 2: ${parts.groups} groups, "${parts.example}"), solved: the empty bed planted by the cat, his word of it, «Задачі» +1, the day's count stored, a card of the first world's pieces (${three.join(', ')}), "${pick}" taken; no second this visit`);
         } finally {
           // the save given back whole, in the game and on the device (the page's leaving stores the game's own)
           await g((w) => {
