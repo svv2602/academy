@@ -294,7 +294,7 @@ const S = sameKeys({
     // the garden by the Tree (part C3): the count of a ripe bed she stands by, a picture with its count - no task
     garden_count: '{fruit} На кущі {of}, зібрала {n} — ще {left}',
     // the building (src/game/build/mode.ts): a kind past the field's limit not put - why (not spoken)
-    build_kinds_full: 'На ділянці вже {n} різних деталей. Прибери якусь, щоб поставити нову.',
+    build_kinds_full: 'На ділянці вже {n} різні деталі. Прибери якусь, щоб поставити нову.',
     // --- the picture of a world from its pieces (PLAY-29, src/ui/picture.ts)
     book_pic_t: 'Картинки', book_pic: 'Шматочки картинки: {n} з {of}', book_pic_done: 'Картинку складено! Торкнись, щоб вона ожила.',
     book_pic_none: 'У цьому світі картинки немає.', piece_first: 'Ой, шматочок картинки! Знайдемо решту?', picture_done: 'Картинку складено! Дивись, вона ожила!',
@@ -573,7 +573,7 @@ const S = sameKeys({
     chg_ledge_shown: 'Ты показала Ветерку флажок на уступе',
     potion_give: 'Отдать',
     garden_count: '{fruit} На кусте {of}, собрала {n} — ещё {left}',
-    build_kinds_full: 'На участке уже {n} разных деталей. Убери какую-нибудь, чтобы поставить новую.',
+    build_kinds_full: 'На участке уже {n} разные детали. Убери какую-нибудь, чтобы поставить новую.',
     book_pic_t: 'Картинки', book_pic: 'Кусочки картинки: {n} из {of}', book_pic_done: 'Картинка собрана! Коснись, чтобы она ожила.',
     book_pic_none: 'В этом мире картинки нет.', piece_first: 'Ой, кусочек картинки! Найдём остальные?', picture_done: 'Картинка собрана! Смотри, она ожила!',
     easel_hi: 'Тут картинка без кусочков. Поищем их в мире?', easel_some: 'Ты нашла кусочки! Поставь их на место.',

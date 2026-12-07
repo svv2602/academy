@@ -9220,6 +9220,42 @@ try {
           // the budget: the plot's own draw calls, each mesh drawn once, twice with its shadow
           const calls = await g(() => { let n = 0; __game.scene.getObjectByName('build')?.traverse((m) => { if (m.isMesh && m.visible && (m.isInstancedMesh ? m.count > 0 : !!m.geometry.getAttribute('position'))) n += m.castShadow ? 2 : 1; }); return n; });
           if (calls > 28) fail(`the plot draws ${calls} calls, the budget is 28`);
+          // ---- the field names 62 kinds at most (2026-12-07, src/game/build/grid.ts MAX_KINDS): the plot filled to 62 kinds by
+          // the lever (kinds of no shape: not drawn), a 63rd by a finger is not put and a note over the plot says why - measured
+          // on both languages; the lever's pieces taken off again, the plot as it was ----
+          {
+            const lang0 = await g(() => localStorage.getItem('amw-lang') ?? 'uk'), other = lang0 === 'uk' ? 'ru' : 'uk';
+            const setLang = (l) => g((x) => document.querySelector(`#langs button[data-lang="${x}"]`).click(), l);
+            const fill = await g(() => {
+              const kinds = new Set(__game.build.state().cols.flat()), put = [];
+              for (let i = 0, z = 0; z < 8 && kinds.size < 62; z++) for (let x = 0; x < 8 && kinds.size < 62; x++) {
+                const k = `fill${i++}`;
+                if (__game.build.put(x, z, k)) { kinds.add(k); put.push([x, z]); }
+              }
+              return { put, kinds: kinds.size };
+            });
+            if (fill.kinds !== 62) fail(`the plot not filled to 62 kinds by the lever: ${fill.kinds}`);
+            const here = new Set((await state()).cols.flat());
+            const k63 = await g((h) => [...document.querySelectorAll('#buildBar button[data-kind]')].map((b) => b.dataset.kind).find((k) => k !== 'erase' && !h.includes(k)) ?? null, [...here]);
+            if (!k63) fail('no kind on the bar that is not on the plot');
+            const cellFree = await g(() => { const s = __game.build.state(); return __game.build.cells().find((c) => { const col = s.cols[c.x + c.z * 8]; return col.length < 3 && !col.includes('bed'); }) ?? null; });
+            if (!cellFree) fail('no cell to put a 63rd kind on');
+            for (const lang of [lang0, other]) {
+              if (lang !== lang0) await setLang(lang);
+              const pick = await center(`#buildBar [data-kind="${k63}"]`);
+              await tapAt(pick.x, pick.y);
+              await tapAt(cellFree.sx, cellFree.sy);
+              if (!(await gameUntil(() => !document.getElementById('buildNote')?.classList.contains('hidden'), null, 5))) fail(`${lang}: a 63rd kind tapped, no note over the plot`);
+              if ((await state()).cols.flat().includes(k63)) fail(`${lang}: a 63rd kind was put`);
+              const text = await g(() => document.getElementById('buildNote').textContent);
+              if (!text.includes('62')) fail(`${lang}: the note says "${text}"`);
+              await shot(`build-kinds-full-${lang}`);
+            }
+            await setLang(lang0);
+            const off = await g((put) => put.reverse().map(([x, z]) => __game.build.erase(x, z)).every(Boolean), fill.put);
+            if (!off || JSON.stringify((await state()).cols) !== JSON.stringify(built.cols)) fail('the lever\'s pieces not taken off the plot again');
+            told.push(`62 kinds by the lever, a 63rd refused with its note on both languages`);
+          }
           await tapAt(...Object.values(await center('#buildSide .end')).slice(0, 2));
           if (!(await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10))) fail('✅ did not end the building');
           // walls keep her out, the door lets her in; inside the house its roof is hidden
