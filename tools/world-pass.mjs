@@ -92,11 +92,22 @@ export const GREY_BUILD = { chain: 5, part: 2, flyover: 1, finale: 1, secret: 0,
 export const MIN_TAP_PX = 48;
 
 /**
+ * Whether what a rung lights can be read from the door's targets `all`: a task shows no thing to tap while it plays a
+ * move of its own (the cloud bridge's hop back after a wrong cloud, src/game/worldtasks/clouds.ts `busy`) - an empty list
+ * then is no reading. The walkthrough waits for the things to come back (in game time) before it reads (the gate of
+ * 74aac8cd: a slow runner read the cloud bridge mid-hop - «the third rung lights nothing»).
+ */
+export const litReadable = (all) => Array.isArray(all) && all.length > 0;
+
+/**
  * What a rung of the hint lights (LEARN-10), by the door's targets `all` - [{ right, lit }]: on rung 1 nothing (the way,
  * not the answer), on rung 3 something and only right things (the answer); rung 2 shows the solution its own way. A kind
  * that does not say what it lights (`lit` null) is a problem on every rung.
  */
 export function litProblems(all, rung) {
+  // an empty list is no reading (litReadable): on the third rung it is a problem all the same - the walkthrough waits
+  // for the things to come back before it reads, so an empty list here is a task that never shows them again
+  if (!litReadable(all)) return rung === 3 ? ['no thing to tap is shown to read what the third rung lights'] : [];
   if (all.some((t) => t.lit === null || t.lit === undefined)) return ['the kind does not say what its hint lights (lit of its targets)'];
   const lit = all.filter((t) => t.lit);
   if (rung === 1 && lit.length) return [`the first rung lights ${lit.length} thing(s) to tap - it gives the answer away`];
@@ -1779,6 +1790,8 @@ export async function playWorld(h, o = {}) {
           }), v0);
           bad(n === 1 ? 'b) a wrong move' : `b) wrong move ${n}`, wrongProblems(await worldState(), voice, n));
           // what the rung lights (LEARN-10, `lit` of the door's targets): nothing after the first, only right things after the third
+          // read once the task shows its things to tap again (a move of its own may still play: a hop back, say)
+          await gameUntil(() => (window.__game.worldTask.targets()?.all?.length ?? 0) > 0, null, PLAYS);
           bad(`b) the rung ${rung}`, litProblems((await g(() => window.__game.worldTask.targets()))?.all ?? [], rung));
           await shot(`world-task-${first.kind}-hint${n}`); await cover(`hint${n}`);
         }

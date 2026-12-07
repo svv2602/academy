@@ -13,7 +13,7 @@ import {
   PART_MAGIC,
   ALL_KINDS, HOWS, ITEM_KINDS, OPTIONAL_KINDS, MAY_DROP, ONE_OF_EACH, OPENS, PLAYS, REACTS, STARTS, STEP_STARS, TRIES, WORLD_TASK_STEPS, bookProblems, closeProblems, descriptionProblems, heldBack, itemName, laterBy, laterLine, markOf,
   GREY_BUILD, MIN_TAP_PX, tapSizeProblems, blockerProblems, SEEN_WHOLE, marksProblems, nextItem, nextStep, openProblems, planFor, planLine, playWorld, readNeed, reloadProblems, reportProblems, restartProblems, solveProblems, stageProblems, startProblems,
-  unmetWorldSteps, voiceProblems, travelProblems, TRAVEL_ROUNDS, worldStepOf, wrongProblems, halfProblems, recordedSkill, litProblems, bubbleOverTask, bubbleProblems, insideProblems, ON_THE_PLACE,
+  unmetWorldSteps, voiceProblems, travelProblems, TRAVEL_ROUNDS, worldStepOf, wrongProblems, halfProblems, recordedSkill, litProblems, litReadable, bubbleOverTask, bubbleProblems, insideProblems, ON_THE_PLACE,
   hubSettled, hubNow,
 } from './world-pass.mjs';
 import * as THREE from 'three';
@@ -919,6 +919,13 @@ describe('the pass of a world by its description, on a stand-in page (ARCH-16)',
     expect(litProblems([{ right: false, lit: true }, { right: true, lit: true }], 3)[0]).toMatch(/lights a wrong thing/);
     expect(litProblems([{ right: true, lit: null }], 2)[0]).toMatch(/does not say what its hint lights/);
     expect(litProblems([{ right: true, lit: true }], 2), 'the second rung shows the solution its own way').toEqual([]);
+    // a task mid-move of its own shows no thing to tap: nothing to read - the walkthrough waits for them (litReadable)
+    expect(litReadable([])).toBe(false);
+    expect(litReadable(undefined)).toBe(false);
+    expect(litReadable([{ right: true, lit: true }])).toBe(true);
+    expect(litProblems([], 3)[0]).toMatch(/no thing to tap is shown/);
+    expect(litProblems([], 1)).toEqual([]);
+    expect(litProblems([], 3)[0]).not.toMatch(/third rung lights nothing/);
     const early = await pass({ defs: hare(), fault: { litEarly: true } });
     expect(early.thrown).toMatch(/b\) the rung 1: the first rung lights 1 thing/);
     const none = await pass({ defs: hare(), fault: { litNone: true } });

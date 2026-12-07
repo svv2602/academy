@@ -2459,6 +2459,8 @@ try {
             // nothing of the world stands on the task's own place (tools/world-pass.mjs insideProblems), seen once
             if (w0 === 0) for (const p of insideProblems(await g(() => __game.worldTask.inside?.() ?? null))) errors.push(`world task: ${mode}: "${st.kind}": ${p}`);
             // what the rung lights (LEARN-10): nothing on the first, only right things on the third (tools/world-pass.mjs litProblems)
+            // read once the task shows its things to tap again (a move of its own may still play), as tools/world-pass.mjs
+            await gameFor(() => (__game.worldTask.targets()?.all?.length ?? 0) > 0, null, 15).catch(() => {});
             for (const p of litProblems((await g(() => __game.worldTask.targets()))?.all ?? [], rung)) errors.push(`world task: ${mode}: "${st.kind}": rung ${rung}: ${p}`);
           }
           const end = await g(() => __game.worldTask.state);
