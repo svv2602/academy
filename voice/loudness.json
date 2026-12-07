@@ -3180,9 +3180,9 @@
   "sha256": "d2fac9eaaeb138f79db55e7fbd285f91e2d1e39e489c876f74519dac6e0f425a"
  },
  "public/voice/queen_giggle@Sulafat.mp3": {
-  "lufs": -17.99,
-  "tp": -4.54,
-  "sha256": "197139e9e19c8e414e6b4260d9fae3b8a4711c2ba6be99717cb2d0d2618faf38"
+  "lufs": -17.94,
+  "tp": -2.61,
+  "sha256": "d6c3dd7da5dc512e2686a7d861ad5221d073fb843472bc08d71c64d2d36486e0"
  },
  "public/voice/queen_hi@Sulafat.mp3": {
   "lufs": -17.79,

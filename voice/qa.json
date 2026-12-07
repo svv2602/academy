@@ -10899,8 +10899,8 @@
  },
  "queen_giggle@Sulafat": {
   "text": "Хі-хі-хі! Ой… це я сама себе видала.",
-  "heard": "Хе-хе-хе! Ой, це я сама себе видала!",
-  "score": 0.909,
+  "heard": "Хі-хі-хі, це я сама себе видала.",
+  "score": 0.952,
   "style": "joy",
   "voice": "Sulafat",
   "model": "gemini-2.5-flash-preview-tts"
