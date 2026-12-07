@@ -2034,6 +2034,16 @@
   "tp": -4.74,
   "sha256": "4bd30ee6a9afc27a1d9e4329ffb9acb9b5a23b296a26256fb1177d147d140c0c"
  },
+ "public/voice/deer_crown@Charon.mp3": {
+  "lufs": -18.29,
+  "tp": -2.36,
+  "sha256": "bb6ba6f6cb5a2662f8b890f7a49631a861f6ad0683a037d03a6ede424626a408"
+ },
+ "public/voice/deer_crown_off@Charon.mp3": {
+  "lufs": -18.23,
+  "tp": -2.59,
+  "sha256": "c512a2922f4a8b8662b19b43097bce7e7938f7c5914d85666214e5bef266d7af"
+ },
  "public/voice/deer_hi@Charon.mp3": {
   "lufs": -18.15,
   "tp": -2.05,
@@ -2109,6 +2119,11 @@
   "tp": -3.51,
   "sha256": "d9bc7df8e10dcbb9de6e4d8fcce56a61d65bc63e4e97fd4a3db0cd7f341d793e"
  },
+ "public/voice/fairy_crown_stump.mp3": {
+  "lufs": -18.0,
+  "tp": -1.69,
+  "sha256": "b07882c746b696e6fa4d19db290fc40fc3ac1cffc68c55915b33c421607f4a31"
+ },
  "public/voice/fairy_trail_flowers.mp3": {
   "lufs": -18.08,
   "tp": -2.62,
@@ -2154,6 +2169,11 @@
   "tp": -4.24,
   "sha256": "13e27fb08190e9a276c241727ccd6e9807e6df827617176783bb4e03e499536e"
  },
+ "public/voice/fox_deer_bow@Leda.mp3": {
+  "lufs": -18.09,
+  "tp": -3.33,
+  "sha256": "cd74f2249a63338f9ab07b01bc85dc990888787cd6e1db627f30e48f6c776ab3"
+ },
  "public/voice/fox_hi@Leda.mp3": {
   "lufs": -17.99,
   "tp": -2.02,
@@ -2163,6 +2183,11 @@
   "lufs": -18.06,
   "tp": -4.6,
   "sha256": "e0390a86c2e990cd649948dad17f5880cc6d172edea7f0a20dc305859e27b9a9"
+ },
+ "public/voice/fox_stump_bow@Leda.mp3": {
+  "lufs": -18.09,
+  "tp": -4.18,
+  "sha256": "b1c4794de8304ae16369310a98ef4a3405e36d24a90c395546b3b33307501428"
  },
  "public/voice/fox_trade_ask@Leda.mp3": {
   "lufs": -18.03,
@@ -3144,10 +3169,30 @@
   "tp": -2.59,
   "sha256": "f789b8bee31219a128d0691fb678a34942b160a75aff89437cd5f8475c7e03d8"
  },
+ "public/voice/queen_count@Sulafat.mp3": {
+  "lufs": -17.97,
+  "tp": -2.21,
+  "sha256": "38470796b003861964761fa37fc7b6034373dbb6ddbc25bc16ecf9ecaa9545ed"
+ },
+ "public/voice/queen_crown_give@Sulafat.mp3": {
+  "lufs": -17.98,
+  "tp": -4.09,
+  "sha256": "d2fac9eaaeb138f79db55e7fbd285f91e2d1e39e489c876f74519dac6e0f425a"
+ },
+ "public/voice/queen_giggle@Sulafat.mp3": {
+  "lufs": -17.99,
+  "tp": -4.54,
+  "sha256": "197139e9e19c8e414e6b4260d9fae3b8a4711c2ba6be99717cb2d0d2618faf38"
+ },
  "public/voice/queen_hi@Sulafat.mp3": {
   "lufs": -17.79,
   "tp": -2.19,
   "sha256": "fd82cf8d629221d50ff13b44e79ef858ff5f074dede1fc16a16c574cb1362971"
+ },
+ "public/voice/queen_hide_ask@Sulafat.mp3": {
+  "lufs": -18.0,
+  "tp": -1.94,
+  "sha256": "1818d019359198b8bab0b252cb9390796ffd19a6e0d6a1c91416d75b40ccad1d"
  },
  "public/voice/queen_trade_ask@Sulafat.mp3": {
   "lufs": -18.03,
@@ -3163,6 +3208,11 @@
   "lufs": -18.03,
   "tp": -2.87,
   "sha256": "8881c22fe4565322c2f1ee83cd4cc1d18a608e764e3899f249d6238d946abd2a"
+ },
+ "public/voice/queen_won@Sulafat.mp3": {
+  "lufs": -17.98,
+  "tp": -4.79,
+  "sha256": "a523e3177791871b190d40d0e9da7062125ffb5cd294076203588f1f6a4c784e"
  },
  "public/voice/regrow_hi.mp3": {
   "lufs": -18.1,

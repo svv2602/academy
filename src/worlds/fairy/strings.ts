@@ -92,6 +92,19 @@ const uk = {
   unicorn_cocoon: 'Тсс… На гілочці тепер лялечка. Вона спить і росте. Ходжу навшпиньки!',
   unicorn_butterfly: 'Ой! Сів мені на ніс… А я ж думав, ти забув, куди летіти!',
   unicorn_again_butterfly: 'Мій пʼятий метелик тепер щоранку прилітає до мене. Дякую, що допомогла йому!',
+  // --- the queen and the suspiciously important stump (./crown-play.ts; the customer's «по королеве - годится», 2026-12-07):
+  // the action buttons for her crown, the queen's hide-and-seek, the fox's bows, the deer's walk, the cat's word since
+  crown_stump: '👑 На пеньок', crown_horns: '👑 Підстав роги',
+  queen_hide_ask: 'Пограймо в хованки? Тільки щойно я визирну з-за куща — усі вклоняються. Я вже триста років жодного разу не виграла!',
+  queen_crown_give: 'Потримай мою корону, Хранителько. Тільки куди б її подіти?',
+  fox_stump_bow: 'Доброго дня, Ваша Величносте! Ви сьогодні якась… деревʼяна.',
+  deer_crown: 'Корона на рогах? Що ж, прогуляюся по-королівськи.',
+  fox_deer_bow: 'Ваша Величносте, зачекайте! Уклін! І ще уклін!',
+  deer_crown_off: 'Роги — не поличка. Нехай корона полежить на пеньку.',
+  queen_count: 'Раз, два, три — шукай!',
+  queen_giggle: 'Хі-хі-хі! Ой… це я сама себе видала.',
+  queen_won: 'Найкращі хованки за триста років! Ніхто жодного разу не вклонився.',
+  fairy_crown_stump: 'Корона на пеньку… Королева знову десь сховалася!',
 };
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
@@ -163,6 +176,17 @@ const ru: Record<keyof typeof uk, string> = {
   unicorn_cocoon: 'Тсс… На веточке теперь куколка. Она спит и растёт. Хожу на цыпочках!',
   unicorn_butterfly: 'Ой! Села мне на нос… А я-то думал, ты забыла, куда лететь!',
   unicorn_again_butterfly: 'Моя пятая бабочка теперь каждое утро прилетает ко мне. Спасибо, что помогла ей!',
+  crown_stump: '👑 На пенёк', crown_horns: '👑 Подставь рога',
+  queen_hide_ask: 'Поиграем в прятки? Только стоит мне выглянуть из-за куста — все кланяются. Я уже триста лет ни разу не выиграла!',
+  queen_crown_give: 'Подержи мою корону, Хранительница. Только куда бы её деть?',
+  fox_stump_bow: 'Добрый день, Ваше Величество! Вы сегодня какая-то… деревянная.',
+  deer_crown: 'Корона на рогах? Что ж, прогуляюсь по-королевски.',
+  fox_deer_bow: 'Ваше Величество, подождите! Поклон! И ещё поклон!',
+  deer_crown_off: 'Рога — не полочка. Пусть корона полежит на пеньке.',
+  queen_count: 'Раз, два, три — ищи!',
+  queen_giggle: 'Хи-хи-хи! Ой… это я сама себя выдала.',
+  queen_won: 'Лучшие прятки за триста лет! Никто ни разу не поклонился.',
+  fairy_crown_stump: 'Корона на пеньке… Королева опять где-то спряталась!',
 };
 
 /** The lines of this world the game speaks, with the intonation of their recording (as `SPOKEN` in src/ui/strings.ts). */
@@ -176,6 +200,8 @@ const spoken = {
   story_intro_1: 'warm', story_intro_2: 'calm', story_intro_3: 'warm', story_intro_4: 'joy', story_intro_5: 'joy',
   story_crystal_1: 'warm', story_crystal_2: 'joy', story_crystal_3: 'joy',
   unicorn_cat_hi: 'warm', unicorn_cat_where: 'joy', unicorn_cat_branch: 'warm', unicorn_cocoon: 'calm', unicorn_butterfly: 'joy', unicorn_again_butterfly: 'warm',
+  queen_hide_ask: 'warm', queen_crown_give: 'joy', fox_stump_bow: 'joy', deer_crown: 'warm', fox_deer_bow: 'joy', deer_crown_off: 'warm',
+  queen_count: 'joy', queen_giggle: 'joy', queen_won: 'joy', fairy_crown_stump: 'warm',
 } as const satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;
 
 export const strings = { id: 'fairy', table: { uk, ru }, spoken } satisfies WorldStrings;

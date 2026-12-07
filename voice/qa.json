@@ -10840,5 +10840,85 @@
   "style": "joy",
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "queen_hide_ask@Sulafat": {
+  "text": "Пограймо в хованки? Тільки щойно я визирну з-за куща — усі вклоняються. Я вже триста років жодного разу не виграла!",
+  "heard": "Пограймо в хованки. Тільки щойно я визирну з-за куща — усі вклоняються. Я вже триста років жодного разу не виграла!",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "queen_crown_give@Sulafat": {
+  "text": "Потримай мою корону, Хранителько. Тільки куди б її подіти?",
+  "heard": "Потримай мою короночку, хранителько, тільки куди б її подіти?",
+  "score": 0.973,
+  "style": "joy",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "fox_stump_bow@Leda": {
+  "text": "Доброго дня, Ваша Величносте! Ви сьогодні якась… деревʼяна.",
+  "heard": "Доброго дня, Ваша Величносте. Ви сьогодні якась... дерев'яна.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "deer_crown@Charon": {
+  "text": "Корона на рогах? Що ж, прогуляюся по-королівськи.",
+  "heard": "Корона на рогах? Що ж, прогуляюся по-королівськи.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "fox_deer_bow@Leda": {
+  "text": "Ваша Величносте, зачекайте! Уклін! І ще уклін!",
+  "heard": "Ваша Величносте, зачекайте: уклін і ще уклін!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "deer_crown_off@Charon": {
+  "text": "Роги — не поличка. Нехай корона полежить на пеньку.",
+  "heard": "Роги — не поличка, нехай корона полежить на пеньку.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "queen_count@Sulafat": {
+  "text": "Раз, два, три — шукай!",
+  "heard": "Раз, два, три, шукай!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "queen_giggle@Sulafat": {
+  "text": "Хі-хі-хі! Ой… це я сама себе видала.",
+  "heard": "Хе-хе-хе! Ой, це я сама себе видала!",
+  "score": 0.909,
+  "style": "joy",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "queen_won@Sulafat": {
+  "text": "Найкращі хованки за триста років! Ніхто жодного разу не вклонився.",
+  "heard": "Найкращий хованк із-за триста років — ніхто жодного разу не вклинився.",
+  "score": 0.931,
+  "style": "joy",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "fairy_crown_stump": {
+  "text": "Корона на пеньку… Королева знову десь сховалася!",
+  "heard": "Корона на пеньку, королева знову десь сховалася.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }
