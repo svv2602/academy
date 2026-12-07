@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { mulberry32 } from '../../core/util';
 import { CASTLE, LANDMARKS, SHIP, SQUARE_ARCH, THRONE, TOWERS, ZONES } from './layout';
 import { Paint, WOOD, paintMaterial, place } from './paint';
+import { createShipFish } from './ship-fish';
 import { sailGeometry, shipDressing } from './ship-look';
 import { colliders, height } from './terrain';
 import { coralGeometry } from './life';
@@ -237,9 +238,11 @@ function gardenShell(): Paint {
  * is planked by the painted material (WOOD), and what grows on it and lies round it is ./ship-look.ts (2026-12-07); its
  * torn sail is a mesh of its own, `sail`, set where its frame puts it.
  */
-function ship(model: THREE.Object3D | null): { p: Paint; sail: THREE.Mesh | null } {
+interface Wreck { p: Paint; sail: THREE.Mesh | null; holes: { at: THREE.Vector3; out: THREE.Vector3 }[]; mast: THREE.Vector3 | null }
+function ship(model: THREE.Object3D | null): Wreck {
   const p = new Paint();
-  let sail: THREE.Mesh | null = null;
+  let sail: THREE.Mesh | null = null, mast: THREE.Vector3 | null = null;
+  const holes: Wreck['holes'] = [];
   const yaw = 0.3, y = height(SHIP.x, SHIP.z);
   if (model) {
     model.updateMatrixWorld(true);
@@ -266,7 +269,10 @@ function ship(model: THREE.Object3D | null): { p: Paint; sail: THREE.Mesh | null
     geo.translate(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2).scale(k, k, k).rotateY(-Math.PI / 2);
     const frame = place(SHIP.x, y - 0.5, SHIP.z, yaw, 1, -0.16);
     p.keep(geo, frame);
-    p.keep(shipDressing(geo), frame);
+    const dressed = shipDressing(geo);
+    p.keep(dressed.geometry, frame);
+    for (const h of dressed.holes) holes.push({ at: h.at.clone().applyMatrix4(frame), out: h.out.clone().transformDirection(frame) });
+    mast = dressed.mast.clone().applyMatrix4(frame);
     // the torn sail: its own mesh (it sways), in the ship's frame, both its faces seen, no shadow
     const s = sailGeometry(geo), mat = new THREE.MeshStandardMaterial({ color: '#c9b893', roughness: 0.95, side: THREE.DoubleSide, flatShading: true });
     mat.name = 'ship-sail';
@@ -285,7 +291,7 @@ function ship(model: THREE.Object3D | null): { p: Paint; sail: THREE.Mesh | null
   p.add(new THREE.BoxGeometry(1.6, 2.2, 0.25).translate(0, 1.1, -0.05), '#7a5232', 0, place(doorX, cy, doorZ, yaw));
   p.add(new THREE.BoxGeometry(1.2, 1.8, 0.2).translate(0, 0.9, 0.06), '#5a3a22', 0, place(doorX, cy, doorZ, yaw));
   p.add(new THREE.SphereGeometry(0.1, 5, 3).translate(0.4, 0.9, 0.2), '#ffd36b', 0.6, place(doorX, cy, doorZ, yaw));
-  return { p, sail };
+  return { p, sail, holes, mast };
 }
 
 /** The arch of the way in on the square, in the castle's mother-of-pearl: twisted posts, its glowing ring. */
@@ -306,11 +312,14 @@ export function buildLandmarks(scene: THREE.Scene, wreck: THREE.Object3D | null)
     ['landmark-garden', gardenShell()], ['landmark-ship', wrecked.p], ['landmark-square', squareArch()]] as const) scene.add(p.mesh(name, material));
   const sail = wrecked.sail, still = sail?.quaternion.clone();
   if (sail) scene.add(sail);
+  // the little fish through its holes and over its mast (./ship-fish.ts)
+  const fish = wrecked.mast ? createShipFish(scene, wrecked.holes, wrecked.mast) : null;
   const swing = new THREE.Quaternion(), across = new THREE.Vector3(1, 0, 0);
   return {
     throne: throne(scene),
-    /** The torn sail sways with the water, slowly, round its yard. */
+    /** The torn sail sways with the water, slowly, round its yard; the little fish swim. */
     sway(time: number) {
+      fish?.update(time);
       if (!sail || !still) return;
       sail.quaternion.copy(still).multiply(swing.setFromAxisAngle(across, Math.sin(time * 0.7) * 0.12 + Math.sin(time * 1.9) * 0.03));
     },
