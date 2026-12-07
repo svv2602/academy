@@ -5,6 +5,7 @@ import { GRAVITY, tuning } from '../core/tuning';
 import { el, setAct } from '../ui/ui';
 import { catTap } from '../ui/welcome';
 import { guideState } from './guide-rule';
+import { swimRise, swimY } from './swim';
 import { CAT_TAP_Y } from './companion';
 import { SWIM_NAMES } from './hero';
 import { createRipple } from './ripple';
@@ -131,7 +132,7 @@ export function rearmed(d: number, again: number): boolean {
 
 export function createPlayer(g: Game): Player {
   const { hero, cat, cam, camera, touch, groundY, started } = g;
-  let vy = 0, grounded = true;
+  let vy = 0, grounded = true, rise = 0;
   // The clip this frame itself last put on her (Run, Walk, Jump, Idle): what a scene plays on her is the scene's own.
   let mine = '';
   const real = speedometer();   // her speed over the ground as it is (a wall stops her, the pace too)
@@ -217,12 +218,19 @@ export function createPlayer(g: Game): Player {
         g.ground.resolve(hp, 0.4 * hero.root.scale.x);
       } else if (cam.focus) hero.face(Math.atan2(cam.focus.x - hp.x, cam.focus.z - hp.z), dt, 5);
       const ground = groundUnder(g.ground, groundY(hp.x, hp.z), hp.x, hp.z, hp.y);
-      // In the water (WorldDef.move): no gravity and no jump, she keeps her height above the ground; standing, walking
-      // and running are played by the swimming clips (the swap is the heroine's own, Actor.rename).
+      // In the water (WorldDef.move): no gravity and no jump, she keeps her height above the ground - or rises while the
+      // button of the jump is held; standing, walking and running are played by the swimming clips (Actor.rename).
       const swim = swimming(g);
       hero.rename(swim ? SWIM_NAMES : null);
-      if (swim) { vy = 0; grounded = true; hp.y = ground + g.world.move!.height; }
+      if (swim) {
+        // up while the button (Space) is held, down softly once let go (./swim.ts)
+        vy = 0; grounded = true;
+        const base = g.world.move!.height;
+        rise = swimRise(rise, input.jumpHeld && canMove, base, dt);
+        hp.y = swimY(ground, groundY(hp.x, hp.z), base, rise);
+      }
       else {
+        rise = 0;
         if (input.jump && grounded && canMove) { vy = tuning.jump * (g.ground.jumpScale?.() ?? 1); grounded = false; sfx('jump'); }
         [hp.y, vy] = jumpStep(hp.y, vy, dt);
         if (hp.y <= ground) {
@@ -254,7 +262,8 @@ export function createPlayer(g: Game): Player {
       for (const s of talked) if (rearmed(Math.hypot(s.pos.x - hp.x, s.pos.z - hp.z), tuning.talkAgain)) talked.delete(s);
       const near = canMove ? spotInReach(spots, hp.x, hp.z) : null;
       setAct(near ? near.label : null);
-      el.btnJump.classList.toggle('hidden', !canMove || swimming(g));
+      // in the water the button takes her up (./swim.ts): shown there too
+      el.btnJump.classList.toggle('hidden', !canMove);
       if (input.act && near) run(near);
       input.act = false;
     },

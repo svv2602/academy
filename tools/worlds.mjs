@@ -2148,6 +2148,27 @@ async function travelScenarios({ url, shots, asked, list, fail: report, block, r
         return p.g(() => window.__jumpSample);
       };
       /**
+       * In the water: Space held for 0.8 s of game time, then let go; her height against the height she started at is
+       * followed until she is back at it (10 s of game time at most): how far up, below, where she ended, which clips.
+       */
+      const upSample = async () => {
+        await p.g(() => {
+          const h = __game.hero, from = h.root.position.y, s = window.__upSample = { t0: __game.time, rise: 0, fall: 0, end: 0, clips: [], over: false, let: false };
+          const tick = () => {
+            const dy = h.root.position.y - from;
+            s.rise = Math.max(s.rise, dy); s.fall = Math.max(s.fall, -dy); s.end = Math.abs(dy);
+            if (!s.clips.includes(h.current)) s.clips.push(h.current);
+            if (s.let && (s.end < 0.005 || __game.time - s.t0 > 11)) s.over = true; else requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        });
+        await p.page.keyboard.down('Space');
+        try { await p.until(() => __game.time - window.__upSample.t0 > 0.8, null, 'the game time did not run on with Space held'); } finally { await p.page.keyboard.up('Space'); }
+        await p.g(() => { window.__upSample.let = true; });
+        await p.until(() => window.__upSample.over, null, 'she did not come down to her height after Space was let go', 120000);
+        return p.g(() => window.__upSample);
+      };
+      /**
        * She swims: "forward" is held until she has moved half a step in the clip Swim at the height of the water; then
        * the game is held still and she is pictured from behind (the camera follows her) and from the side.
        */
@@ -2246,14 +2267,16 @@ async function travelScenarios({ url, shots, asked, list, fail: report, block, r
       if (Math.abs(wet.above - SWIM) > 0.01) fail(`${name}: in the probe world the heroine is ${wet.above.toFixed(3)} m above the ground, the world declares ${SWIM} m to swim at`);
       if (wet.clip !== 'Float') fail(`${name}: standing in the water of the probe world she plays "${wet.clip}", expected "Float"`);
       if (!same(wet.lent, ['Swim', 'Float'])) fail(`${name}: in the probe world the heroine has the swimming clips ${JSON.stringify(wet.lent)}, expected Swim and Float lent by the world`);
-      if (wet.jumpButton) fail(`${name}: the jump button is on the screen in the water of the probe world`);
+      // the button of the jump takes her up in the water (src/game/swim.ts, the customer's «1 - да» of 2026-12-07)
+      if (!wet.jumpButton) fail(`${name}: the jump button is not on the screen in the water of the probe world: it takes her up there`);
       if (wet.wand !== false || wet.petals !== 0 || wet.worn !== WAND) fail(`${name}: in the water the wand "${wet.worn}" (worn by the save: "${WAND}") is ${wet.wand ? 'seen' : 'hidden'} and ${wet.petals} petal(s) are seen, expected the wand worn and hidden, no petal seen`);
       // Her copies of the world's clips have the pelvis scaled as her copies of the shared ones (src/game/hero.ts).
       const packed = { idle: await pelvisKey(join(root, 'models-src/hero/anims.glb'), 'Idle_Loop'), float: await pelvisKey(join(root, PROBE_FILES, 'models/probe/swim.glb'), 'Swim_Idle_Loop') };
       const scale = { shared: wet.pelvis.Idle / packed.idle, world: wet.pelvis.Float / packed.float };
       if (!(Math.abs(scale.shared - 1) > 0.01) || !(Math.abs(scale.world - scale.shared) < 1e-4)) fail(`${name}: the pelvis of the heroine's clips is scaled ${scale.shared.toFixed(4)} in Idle and ${scale.world.toFixed(4)} in Float of the world: the clips of a world go through the scaling of the shared ones`);
-      const jumped = await jumpSample();
-      if (jumped.rise > 0.01 || jumped.fall > 0.01 || jumped.clips.includes('Jump')) fail(`${name}: the jump in the water of the probe world moved her ${jumped.rise.toFixed(3)} m up and ${jumped.fall.toFixed(3)} m down, with the clips ${JSON.stringify(jumped.clips)}: in the water there is no jump`);
+      // Space held: up with no jump (no clip Jump, no fall below her height); let go: down to her height again, softly
+      const swamUp = await upSample();
+      if (!(swamUp.rise > 0.8) || swamUp.fall > 0.01 || swamUp.end > 0.01 || swamUp.clips.includes('Jump')) fail(`${name}: Space held in the water of the probe world took her ${swamUp.rise.toFixed(3)} m up and ${swamUp.fall.toFixed(3)} m below her height, she ended ${swamUp.end.toFixed(3)} m off it, with the clips ${JSON.stringify(swamUp.clips)}: expected up, no jump, and down to her height again`);
       if (!(await swims())) fail(`${name}: the heroine does not swim in the probe world (the clip Swim at the height of the water while she moves)`);
       const fairyThen = await p.g((w) => JSON.stringify(__game.save.worlds[w]), FIRST);
       if (!same(JSON.parse(fairyThen).pos.map((v) => Math.round(v * 100) / 100), left)) fail(`${name}: the save holds ${JSON.parse(fairyThen).pos} as her place in the first world, she left it at ${left}: the game was not saved before the change`);

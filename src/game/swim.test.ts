@@ -123,19 +123,20 @@ function frames(p: ReturnType<typeof makeGame>, n: number, canMove = true) {
 }
 
 describe('the frame of the heroine in a water world (player.ts)', () => {
-  beforeEach(() => { Object.assign(input, { moveX: 0, moveY: 0, jump: false, act: false, tap: null }); jumpButton.hidden = false; });
+  beforeEach(() => { Object.assign(input, { moveX: 0, moveY: 0, jump: false, jumpHeld: false, act: false, tap: null }); jumpButton.hidden = false; });
 
   it('knows the mode by the world played', () => {
     expect(swimming({ world: { id: 'w', move: { kind: 'swim', height: 1 } } } as unknown as Game)).toBe(true);
     expect(swimming({ world: { id: 'w' } } as unknown as Game)).toBe(false);
   });
 
-  it('keeps her at the height above the ground: no gravity, the jump is not taken, no jump button', () => {
+  it('keeps her at the height above the ground: no gravity, a press of the jump is no jump; the button is there', () => {
     const p = makeGame({ kind: 'swim', height: 0.6 });
     const still = frames(p, 30);
     for (const y of still.ys) expect(y).toBeCloseTo(0.85, 6);
     expect(still.clips.at(-1), 'standing in the water: Float').toBe('Float');
-    expect(jumpButton.hidden).toBe(true);
+    // the button takes her up in the water (./swim.ts, the customer's «1 - да» of 2026-12-07): shown
+    expect(jumpButton.hidden).toBe(false);
     input.jump = true;
     const jumped = frames(p, 40);
     expect(Math.max(...jumped.ys)).toBeCloseTo(0.85, 6);
@@ -143,6 +144,19 @@ describe('the frame of the heroine in a water world (player.ts)', () => {
     expect(jumped.clips).not.toContain('Jump');
     expect(p.player.grounded).toBe(true);
     expect(input.jump, 'the press is used up, not kept for the shore').toBe(false);
+  });
+
+  it('held, the button takes her up with no jump; let go, she comes down to her height again', () => {
+    const p = makeGame({ kind: 'swim', height: 0.6 });
+    frames(p, 5);
+    input.jumpHeld = true;
+    const up = frames(p, 30);
+    input.jumpHeld = false;
+    expect(Math.max(...up.ys)).toBeGreaterThan(0.85 + 0.5);
+    expect(up.clips).not.toContain('Jump');
+    const down = frames(p, 600);
+    expect(down.ys.at(-1)).toBeCloseTo(0.85, 6);
+    for (let i = 1; i < down.ys.length; i++) expect(down.ys[i]).toBeLessThanOrEqual(down.ys[i - 1] + 1e-9);
   });
 
   // a stick pushed for a walk: below the run threshold (src/core/tuning.ts runFrom), whatever it is set to

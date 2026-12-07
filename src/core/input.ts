@@ -4,6 +4,7 @@ import { tuning } from './tuning';
 export const input = {
   moveX: 0, moveY: 0,          // camera-relative, -1..1 (Y forward)
   jump: false, act: false,     // edge-triggered, consumed by the game loop
+  jumpHeld: false,             // the button of the jump (Space) held now: up in the water (src/game/swim.ts), the wings' flight
   lookDX: 0, lookDY: 0,        // camera drag accumulated this frame (px): yaw and pitch
   tap: null as { x: number; y: number } | null,
   touch: false,
@@ -20,6 +21,7 @@ let dropStick = () => {};
  */
 export function dropHeld() {
   keys.clear();
+  input.jumpHeld = false;
   dropStick();
 }
 
@@ -63,11 +65,11 @@ export function initInput(canvas: HTMLElement, joy: HTMLElement, knob: HTMLEleme
   addEventListener('keydown', (e) => {
     if (e.repeat) return;
     keys.add(e.code);
-    if (e.code === 'Space') { input.jump = true; e.preventDefault(); }
+    if (e.code === 'Space') { input.jump = true; input.jumpHeld = true; e.preventDefault(); }
     if (e.code === 'KeyE' || e.code === 'Enter') input.act = true;
   });
-  addEventListener('keyup', (e) => keys.delete(e.code));
-  addEventListener('blur', () => keys.clear());
+  addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === 'Space') input.jumpHeld = false; });
+  addEventListener('blur', () => { keys.clear(); input.jumpHeld = false; });
 
   // One pointer may steer (left half on touch), another may look around; a short press is a tap. How short is told by the
   // times of the two events (`timeStamp`: when each came), not by the clock when their handlers run: a long frame between
@@ -131,7 +133,10 @@ export function initInput(canvas: HTMLElement, joy: HTMLElement, knob: HTMLEleme
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
   const press = (el: HTMLElement, fn: () => void) => el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
-  press(btnJump, () => { input.jump = true; });
+  press(btnJump, () => { input.jump = true; input.jumpHeld = true; });
+  // held until that finger lifts, wherever it is then
+  const letGo = () => { input.jumpHeld = false; };
+  btnJump.addEventListener('pointerup', letGo); btnJump.addEventListener('pointercancel', letGo); btnJump.addEventListener('pointerleave', letGo);
   press(btnAct, () => { input.act = true; });
 }
 
