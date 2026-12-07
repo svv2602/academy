@@ -46,13 +46,23 @@ const REACH = { touch: 110, mouse: 90 } as const;
 const CARD = { id: 'voyageCard', who: '🐢', cls: 'voyage-card', closeId: 'voyageClose' } as const;
 const ICON: Record<Act, string> = { light: '🗼', bubbles: '🫧' };
 
-/** The seaweed on the crab's head, then on the porthole's ring: three ribbons from a knot (one painted mesh). */
+/** The seaweed on the crab's head, then on the porthole's ring: a tuft with strands hanging round it (one painted mesh). */
 function weedGeometry(): THREE.BufferGeometry {
-  const p = new Paint(), m = new THREE.Matrix4();
-  p.add(new THREE.SphereGeometry(0.07, 6, 4), '#2f7a4c', 0.1);
-  for (const [a, l] of [[-0.5, 0.42], [0.1, 0.55], [0.6, 0.36]]) {
-    p.add(new THREE.BoxGeometry(0.07, l, 0.015).translate(0, -l / 2, 0), '#3f9a5c', 0.15, m.makeRotationZ(a), true);
-  }
+  const p = new Paint(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), down = new THREE.Vector3(0, -1, 0), one = new THREE.Vector3(1, 1, 1);
+  // a flat tuft on top, and thin strands hanging from round its edge: out a little, then down, each a little curled
+  p.add(new THREE.SphereGeometry(0.12, 8, 5).scale(1, 0.35, 1), '#2f7a4c', 0.1);
+  const strands = [[0.4, 0.2], [1.3, 0.26], [2.2, 0.18], [3.3, 0.24], [4.3, 0.2], [5.3, 0.27]] as const;
+  strands.forEach(([a, l], i) => {
+    const r = new THREE.Vector3(Math.sin(a), 0, Math.cos(a));
+    let at = r.clone().multiplyScalar(0.1);
+    for (const [len, out] of [[0.12, 0.6], [l, 0.12 * (i % 2 ? 1 : -1)]] as const) {
+      const d = r.clone().multiplyScalar(Math.sin(out)).setY(-Math.cos(out)).normalize();
+      q.setFromUnitVectors(down, d);
+      const mid = at.clone().addScaledVector(d, len / 2);
+      p.add(new THREE.BoxGeometry(0.04, len, 0.012), i % 2 ? '#5cb874' : '#3f9a5c', 0.15, m.compose(mid, q, one), true);
+      at = at.clone().addScaledVector(d, len);
+    }
+  });
   return p.geometry();
 }
 
@@ -82,7 +92,7 @@ export function createVoyagePlay(host: VoyageHost, scope: WorldScope) {
   // the seaweed: on the ring once the voyage is played (seen in the hold only, as the room)
   const weed = new THREE.Mesh(weedGeometry(), paintMaterial());
   weed.name = 'voyage-weed'; weed.castShadow = false;
-  const onRing = () => { weed.removeFromParent(); weed.position.set(glass.x + 0.66, glass.y + 0.42, glass.z + 0.12); weed.rotation.set(0, 0, -0.25); weed.scale.setScalar(0.75); g.scene.add(weed); };
+  const onRing = () => { weed.removeFromParent(); weed.position.set(glass.x + 0.5, glass.y + 0.5, glass.z + 0.14); weed.rotation.set(0, 0, 0); weed.scale.setScalar(0.85); g.scene.add(weed); };
   onRing();
   // the bubbles behind Bulk: a column of the sea's bubbles whose source goes with him
   const trailAt = new THREE.Vector3();
@@ -188,7 +198,7 @@ export function createVoyagePlay(host: VoyageHost, scope: WorldScope) {
     phase = 'monster';
     // he comes up from under the window, the seaweed over his cook's hat
     place(kleshnya, ...beyond('kleshnya', 0.2, -1.4).toArray(), 0);
-    weed.removeFromParent(); weed.position.set(0, host.middle.kleshnya * 2 + 0.08, 0.3); weed.rotation.set(0, 0, 0.2); weed.scale.setScalar(1.4);
+    weed.removeFromParent(); weed.position.set(0, host.middle.kleshnya * 2 + 0.14, 0.02); weed.rotation.set(0, 0, 0); weed.scale.setScalar(1.5);
     kleshnya.actor.root.add(weed);
     await swim(kleshnya, beyond('kleshnya', 0.2), 1.4);
     if (gone || me !== run) return;
