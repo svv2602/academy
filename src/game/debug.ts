@@ -19,6 +19,8 @@ import { riddleDayOf, riddleDayState } from './riddle-day';
 import { giftsOf, giftsState } from './gift-card';
 import { jobsOf, jobsState } from './job-offer';
 import { EARLY_BED_LET, earlyBedState } from './early-bed-hold';
+import { bookNewState, freshOf } from '../ui/book-new';
+import { bookState, bookThings } from '../ui/book';
 import { TALES } from '../s3/riddle-tales';
 import { dealState } from './deal';
 import { PET_GEAR, wearPetGear, type PetGearId, type PetWearer } from './petgear';
@@ -67,6 +69,8 @@ export const RIDDLE_DAY_LET = 'amw-riddle-day-let';
 export const GIFTS_LET = 'amw-gifts-let';
 /** The orders of the building let go (sessionStorage): they stay so through a reload of the page. */
 export const JOBS_LET = 'amw-jobs-let';
+/** The book let open on what is new (src/ui/book-new.ts): under ?debug it opens on the shelf unless this is set. */
+export const BOOK_NEW_LET = 'amw-book-new-let';
 /** The special days of the finds let go (PLAY-41): under ?debug they are held unless this is set (src/game/daily-find.ts specialHold). */
 export const SPECIAL_LET = 'amw-special-let';
 
@@ -114,6 +118,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
   try { jobsState.held = sessionStorage.getItem(JOBS_LET) !== '1'; } catch { /* ignore */ }
   earlyBedState.held = true;
   try { earlyBedState.held = sessionStorage.getItem(EARLY_BED_LET) !== '1'; } catch { /* ignore */ }
+  bookNewState.held = true;
+  try { bookNewState.held = sessionStorage.getItem(BOOK_NEW_LET) !== '1'; } catch { /* ignore */ }
   const { hero, cat, cam, save, flies, scene, camera, renderer } = g;
   let world = extras;
   // The description of the world played at the moment of the question (ARCH-16): null for a world that hands in no items.
@@ -237,6 +243,16 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
      * one); `wait(s)` - the seconds of a calm screen before the card (null: the game's own); `state()` - today, solved
      * today, offered this visit, the card open, the order played, the counts, the last order's id.
      */
+    /**
+     * The book opening on what is new (src/ui/book-new.ts): held under ?debug until `release()` - it opens on the shelf,
+     * nothing lit; `state()` - the thing it opened on last, and the keys new now.
+     */
+    bookNew: {
+      get held() { return bookNewState.held; },
+      hold() { bookNewState.held = true; try { sessionStorage.removeItem(BOOK_NEW_LET); } catch { /* ignore */ } },
+      release() { bookNewState.held = false; try { sessionStorage.setItem(BOOK_NEW_LET, '1'); } catch { /* ignore */ } },
+      state: () => ({ opensOn: bookState.opensOn, fresh: freshOf(g.save, bookThings(g.save)).map((x) => x.key), seen: g.save.bookSeen?.length ?? null }),
+    },
     jobs: {
       get held() { return jobsState.held; },
       hold() { jobsState.held = true; try { sessionStorage.removeItem(JOBS_LET); } catch { /* ignore */ } },

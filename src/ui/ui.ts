@@ -23,7 +23,7 @@ addStrings(parentStrings, false);
 import { skillReport } from '../game/answers';
 import { riddleRows, type RiddleMark } from '../s3/riddle-log';
 import type { BookInfo } from '../game/world';
-import { bookView, setBookStories, type BookStory } from './book';
+import { bookView, refreshBookDot, setBookStories, type BookStory } from './book';
 import { SUPPLY_LOOK } from './supplies';
 import { gateOpens, gateQuestion, type GateQuestion } from './gate';
 import { scrollCue } from './scroll-cue';
@@ -283,6 +283,9 @@ export function initBook(save: Save, book: BookInfo, on: {
   if (on.stories) setBookStories(on.stories, () => { bookView(false, save); show(bookCard, false); });
   $('btnBook').addEventListener('click', () => { renderBook(); bookView(true, save); show(bookCard, true); });
   $('bookClose').addEventListener('click', () => { bookView(false, save); show(bookCard, false); void stopPoint('book'); });
+  // the dot of the button of the book: something it holds is not shown yet (src/ui/book-new.ts) - read again every two
+  // seconds of the clock (a find, an achievement, a pet come from all over the game; reading is cheap)
+  setInterval(() => { if (bookCard.classList.contains('hidden')) refreshBookDot(save); }, 2000); /* clock: ui-poll */
   // The shop and the fitting room (PLAY-04, PLAY-05): a screen of its own over the game, which stays paused.
   $('btnShop').addEventListener('click', () => { bookView(false, save); bookCard.classList.add('hidden'); coverBubble('card', false); on.shop(); });
 

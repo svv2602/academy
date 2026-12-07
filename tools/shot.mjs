@@ -3661,7 +3661,13 @@ try {
         for (const x of b.secrets) if (x.got !== (b.flags[x.k] === true)) left.push(`the secret ${x.k}: ${x.got ? 'found' : 'a silhouette'}, the flag is ${b.flags[x.k]}`);
         if (left.length) fail(left.join('; '));
         await shot(`30-book-${when}`);
+        // a tab comes with what fills it (src/ui/book.ts): absent - nothing of it is got
+        const has = await g(() => ({ pets: !!document.querySelector('#pets [data-pet]:not(.sil):not([data-pet=none])') }));
+        const filled = { secrets: b.secrets.some((x) => x.got), pets: has.pets, ach: b.ach.some((a) => a.got) };
         for (const tb of ['secrets', 'pets', 'ach']) {
+          const here = await g((x) => !!document.querySelector(`#bookTabs [data-tab=${x}]`), tb);
+          if (here !== filled[tb]) fail(`the tab ${tb} is ${here ? 'there' : 'not there'} with ${filled[tb] ? 'something' : 'nothing'} of it got`);
+          if (!here) continue;
           await tap(`#bookTabs [data-tab=${tb}]`);
           await until((id) => !document.querySelector(`#book${{ secrets: 'Secrets', pets: 'Pets', ach: 'Ach' }[id]}`).classList.contains('hidden'), tb, `the tab ${tb} does not open`);
           await shot(`30-book-${when}-${tb}`);
@@ -3682,6 +3688,7 @@ try {
         // the choice of a pet (R20): a pet is marked found for the check (the block does not walk to the fawn), chosen by a tap -
         // save.pet and the stored save -, then left at home again and the mark taken back
         await g(() => { __game.save.worlds.fairy.flags.pet = true; });
+        await tap('#collectPages [data-page=sets]');           // the book drawn again: the tab of the pets comes with the pet
         await tap('#bookTabs [data-tab=pets]');
         await until(() => !!document.querySelector('#pets [data-pet=fawn]:not(.sil)'), null, 'a found pet is still a silhouette');
         await tap('#pets [data-pet=fawn]');
@@ -3739,6 +3746,71 @@ try {
        * each with the layout check. Everything taken back after. The talking book only with the network: its first look
        * greets in English, and a walkthrough without the network has no English clip to play.
        */
+      /**
+       * The book opens where the new thing lies (src/ui/book-new.ts; the customer's «…книгу начинаем» of 2026-12-07): the
+       * lever let go (under ?debug it opens on the shelf), an achievement not got earned after the book was last shut - the
+       * dot on the button of the book, the book on its tab and its page, its tile lit, and shown then: the dot gone (a
+       * picture in both languages, the achievement made new again for the second); then a story solved that lies on the
+       * second page of the stories: the shelf's page of them, its second page, its tile lit. Everything taken back after.
+       */
+      const bookNew = async () => {
+        const fail = (what) => { throw new Error(`the book on the new: ${what}`); };
+        const kept = await g(() => ({ ach: JSON.stringify(__game.save.achievements), solved: __game.save.riddlesSolved === undefined ? null : JSON.stringify(__game.save.riddlesSolved),
+          seen: __game.save.bookSeen === undefined ? null : JSON.stringify(__game.save.bookSeen) }));
+        const tales = (await import(new URL('../src/s3/riddle-tales.ts', import.meta.url).href).catch(() => null))?.TALES ?? [];
+        const lang0 = await g(() => localStorage.getItem('amw-lang') ?? 'uk'), setLang = (l) => g((x) => document.querySelector(`#langs button[data-lang="${x}"]`).click(), l);
+        const open = async () => {
+          await tapOn('#btnBook').catch((e) => fail(`the book cannot be opened: ${why(e)}`));
+          await gameFor(() => !document.querySelector('#book').classList.contains('hidden'), null, 15).catch(() => fail('the book did not open'));
+          await calm();
+        };
+        const told = [];
+        try {
+          await g(() => __game.bookNew.release());
+          // all she has taken in, then an achievement not got - the last one of the list, on the last page
+          await open(); await closeBook();
+          const id = await g(() => { const ids = [...document.querySelectorAll('#achs .ach.sil')].map((e) => e.dataset.id); return ids.at(-1) ?? null; });
+          if (!id) fail('every achievement is got: none to earn');
+          for (const lang of [lang0, lang0 === 'uk' ? 'ru' : 'uk']) {
+            if (lang !== lang0) await setLang(lang);
+            // got now, not shown by the book (the second language: made new again)
+            await g((x) => { const s = __game.save; s.achievements[x] = Date.now(); s.bookSeen = (s.bookSeen ?? []).filter((k) => k !== `ach:${x}`); }, id);
+            if (!(await gameFor(() => document.getElementById('btnBook').classList.contains('news'), null, 10).then(() => true, () => false))) fail(`the achievement ${id} got: no dot on the button of the book`);
+            await open();
+            const st = await g((x) => ({ on: __game.bookNew.state().opensOn, tab: document.getElementById('book').dataset.tab,
+              page: document.querySelector('#achPages button.sel')?.dataset.page ?? null, tilePage: document.querySelector(`#achs [data-id="${x}"]`)?.dataset.page ?? null,
+              lit: document.querySelector(`#achs [data-id="${x}"]`)?.classList.contains('new') === true, seen: (__game.save.bookSeen ?? []).includes(`ach:${x}`) }), id);
+            if (st.on !== `ach:${id}` || st.tab !== 'ach' || st.page !== st.tilePage || !st.lit || !st.seen) fail(`the achievement ${id} new: the book opened ${JSON.stringify(st)}`);
+            await shot(`book-new${lang === lang0 ? '' : `-${lang}`}`);
+            await closeBook();
+            if (await g(() => document.getElementById('btnBook').classList.contains('news'))) fail(`the achievement ${id} shown: the dot of the book stays`);
+          }
+          await setLang(lang0);
+          told.push(`an achievement got opened the book on its page ${await g((x) => document.querySelector(`#achs [data-id="${x}"]`)?.dataset.page, id)}, lit, the dot gone once shown (both languages)`);
+          // a story solved on the second page of the stories
+          if (tales.length < 14) fail(`${tales.length} stories: none lies on a second page`);
+          await g((ids) => { const s = __game.save; s.riddlesSolved = Object.fromEntries(ids.slice(0, 13).map((x) => [x, 1])); s.bookSeen = (s.bookSeen ?? []).filter((k) => k !== `rid:${ids[12]}`); }, tales.map((x) => x.id));
+          await open();
+          const rid = tales[12].id;
+          const st = await g((x) => ({ on: __game.bookNew.state().opensOn, tab: document.getElementById('book').dataset.tab, page: document.getElementById('bookShelf').dataset.page,
+            sub: document.querySelector('#riddlePages button.sel')?.dataset.page ?? null, lit: document.querySelector(`#riddles [data-riddle="${x}"]`)?.classList.contains('new') === true }), rid);
+          if (st.on !== `rid:${rid}` || st.tab !== 'shelf' || st.page !== 'riddles' || st.sub !== '1' || !st.lit) fail(`the story ${rid} new: the book opened ${JSON.stringify(st)}`);
+          await shot('book-new-riddle');
+          await closeBook();
+          told.push('a story solved opened the book on the second page of the stories, lit');
+        } finally {
+          await closeBook().catch(() => {});
+          await setLang(lang0).catch(() => {});
+          await g((k) => {
+            const s = __game.save; __game.bookNew.hold();
+            s.achievements = JSON.parse(k.ach);
+            if (k.solved === null) delete s.riddlesSolved; else s.riddlesSolved = JSON.parse(k.solved);
+            if (k.seen === null) delete s.bookSeen; else s.bookSeen = JSON.parse(k.seen);
+            __game.persist?.();
+          }, kept).catch(() => {});
+        }
+        return `the book on the new: ${told.join('; ')}`;
+      };
       const fullBook = async ({ tap, until }) => {
         const fail = (what) => { throw new Error(`the full book: ${what}`); };
         // every funny word problem solved (PLAY-63): the page «Розвʼязані задачки» full - its pages, a story read again
@@ -3746,7 +3818,8 @@ try {
         if (!tales.length) fail('the stories of src/s3/riddle-tales.ts cannot be read');
         const kept = await g((ids) => {
           const s = __game.save, f = s.worlds.fairy.flags;
-          const was = { worlds: ['hub', 'forest', 'sea', 'sweet', 'sky'].filter((w) => !s.worlds[w]), stories: ['story_intro', 'story_crystal'].filter((k) => f[k] !== true),
+          // a tab comes with what fills it (src/ui/book.ts): a secret found, a cell of the picture set, the pet - all seven
+          const was = { worlds: ['hub', 'forest', 'sea', 'sweet', 'sky'].filter((w) => !s.worlds[w]), stories: ['story_intro', 'story_crystal', 'glade', 'pic_0', 'pet'].filter((k) => f[k] !== true),
             words: [...s.words], pip: JSON.stringify(s.pip) };
           for (const w of was.worlds) s.worlds[w] = { quests: {}, final: false, starsTaken: [], flags: {}, pos: null };
           for (const k of was.stories) f[k] = true;
@@ -6858,6 +6931,7 @@ try {
           });
           await closeBook().catch((e) => fail(`the book cannot be closed: ${why(e)}`));
           told.push('the full book in both languages');
+          told.push(await bookNew());
           await thousandStars();
           told.push('the counters with a thousand stars');
           // the cauldron with every world open (its card lists the recipes of the open worlds): in the hub, at its pot
@@ -7622,6 +7696,8 @@ try {
         const bookPicture = async () => {
           await tapOn('#btnBook').catch((e) => fail(`the book cannot be opened: ${why(e)}`));
           await until(() => !document.querySelector('#book').classList.contains('hidden'), null, 'the book did not open', 5);
+          // the tab comes with what fills it (src/ui/book.ts): no piece in the frame - no tab of the picture
+          if (!(await g(() => !!document.querySelector('#bookTabs [data-tab=picture]')))) return { absent: true, cells: [], whole: false, found: await g(() => __game.save.worlds.fairy.found ?? []) };
           await tapOn('#bookTabs [data-tab=picture]').catch((e) => fail(`the tab of the picture cannot be pressed: ${why(e)}`));
           await until(() => !document.querySelector('#bookPicture').classList.contains('hidden'), null, 'the tab of the picture did not open', 5);
           return g(() => ({ cells: [...document.querySelectorAll('#picture .pcell')].map((c) => ({ item: +c.dataset.item, cell: +c.dataset.cell, got: c.classList.contains('got') })),
@@ -7656,7 +7732,8 @@ try {
             if (n === 2) {
               // found is not set: the frame of the book still empty; the easel shows the three lying by it
               const none = await bookPicture();
-              if (none.cells.some((c) => c.got) || none.whole) fail(`the frame with 3 pieces found and none set: ${JSON.stringify(none)}`);
+              // none set in the frame: the book has no tab of the picture yet (a tab comes with what fills it)
+              if (!none.absent) fail(`the frame with 3 pieces found and none set has its tab: ${JSON.stringify(none)}`);
               await closeBook().catch((e) => fail(`the book cannot be closed: ${why(e)}`));
               const card = await atEasel('3 pieces found');
               if (JSON.stringify(card.loose) !== '[0,1,2]' || card.set.length) fail(`the easel with 3 pieces found: ${JSON.stringify(card)}`);

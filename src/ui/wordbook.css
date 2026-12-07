@@ -7,9 +7,13 @@
 /* the talking book's tabs: no stars, no chest, no scenes of the shelf - the room is the words' */
 #book[data-tab="words"] #colStats, #book[data-tab="words"] #bookStories { display: none; }
 /* new words: a mark on the button of the book and on the tab of words */
-#btnBook.fresh, #bookTabs button.fresh { position: relative; }
-#btnBook.fresh::after, #bookTabs button.fresh::after { content: ''; position: absolute; top: 3px; right: 3px; width: 11px; height: 11px;
+#btnBook.fresh, #btnBook.news, #bookTabs button.fresh { position: relative; }
+#btnBook.fresh::after, #btnBook.news::after, #bookTabs button.fresh::after { content: ''; position: absolute; top: 3px; right: 3px; width: 11px; height: 11px;
   border-radius: 50%; background: #ffcf3a; box-shadow: 0 0 0 2px #fff, 0 0 6px #ffb100; }
+/* the things new as the book opened (src/ui/book-new.ts): lit where they lie - a gold ring inside the tile and a soft glow
+   that breathes; nothing of it leaves the tile's box (its own animation: the pictures of the walkthrough do not wait for it) */
+#book .new:not(.word) { box-shadow: inset 0 0 0 3px #ffd95e, 0 0 10px #ffcf3a; animation: book-new 1.6s ease-in-out 3; }
+@keyframes book-new { 50% { box-shadow: inset 0 0 0 3px #ffd95e, 0 0 2px #ffcf3a; } }
 
 /* the panes of the talking book: centred, but never spilling over the tabs above them; on a phone smaller than the
    checked 844x390 the rest scrolls inside the pane instead */

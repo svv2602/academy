@@ -185,7 +185,7 @@ describe('only for the fun of it (R21)', () => {
     s.words = ['hello', 'goodbye', 'cat', 'bird', 'tree'];
     s.shelfSeen = true;
     game.save = s; game.addStars.mockClear();
-    const before = JSON.stringify(s);
+    const before = JSON.stringify({ ...s, bookSeen: undefined });
     for (const kind of ['listen', 'yesno', 'read'] as const) {
       book.bookView(true, s);
       await tap(q('#bookTabs [data-tab=words]'));
@@ -201,7 +201,8 @@ describe('only for the fun of it (R21)', () => {
       expect(games.gameState.done, kind).toBe(true);
       book.bookView(false, s);
     }
-    expect(JSON.stringify(s)).toBe(before);
+    // what the book has shown aside (src/ui/book-new.ts)
+    expect(JSON.stringify({ ...s, bookSeen: undefined })).toBe(before);
     expect(recordTask).not.toHaveBeenCalled();
     expect(game.addStars).not.toHaveBeenCalled();
   });

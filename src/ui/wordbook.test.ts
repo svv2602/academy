@@ -107,17 +107,17 @@ describe('a word met lies in the book (wordbook §2.1)', () => {
     expect(said).toEqual([]);
   });
 
-  it('the tab of words comes with the first word; the mark goes once the page is looked at, not while another tab is open', async () => {
+  it('the tab of words comes with the first word; the book opens on it (the newest), and the mark goes as it is looked at', async () => {
     const s = save();
     book.bookView(true, s);
     expect(tabs()).not.toContain('words');
     book.bookView(false, s);
     for (const w of HUB) wb.meetWord(s, w, true);
+    expect($('btnBook').classList.contains('fresh'), 'the words not seen yet').toBe(true);
     await open(s);
     expect(tabs()).toContain('words');
-    expect(q('#bookTabs [data-tab=words]').classList.contains('fresh')).toBe(true);
-    expect($('btnBook').classList.contains('fresh'), 'the shelf open: the words not seen yet').toBe(true);
-    await tap('#bookTabs [data-tab=words]');
+    // the words are what is new (src/ui/book-new.ts): the book opens on their tab, and they are seen
+    expect(book.bookState.tab).toBe('words');
     expect($('btnBook').classList.contains('fresh')).toBe(false);
     expect(q('#bookTabs [data-tab=words]').classList.contains('fresh')).toBe(false);
   });
@@ -271,15 +271,20 @@ describe('the page of words', () => {
 });
 
 describe('the tabs of the book', () => {
-  it('without Season 2 the six of before; the talking book\'s tab comes with a word or with Pip: seven fit a row', () => {
+  it('a tab comes with what fills it; the talking book\'s with a word or with Pip; seven fit a row', () => {
+    // a new game: the shelf alone - no row of one tab
     book.bookView(true, save());
-    expect(tabs()).toEqual(['shelf', 'secrets', 'collect', 'picture', 'pets', 'ach']);
-    expect($('bookTabs').classList.contains('many')).toBe(false);
+    expect(tabs()).toEqual([]);
     book.bookView(false, save());
     const s = save(HUB, { pip: { met: true, pieces: [], cap: 'purple' } });
     book.bookView(true, s);
-    expect(tabs()).toEqual(['shelf', 'secrets', 'collect', 'picture', 'pets', 'ach', 'words']);
-    expect($('bookTabs').classList.contains('many')).toBe(true);
+    expect(tabs()).toEqual(['shelf', 'words']);
+    book.bookView(false, s);
+    // with a pet and an achievement too: their tabs come, in their order
+    const full = save(HUB, { pip: { met: true, pieces: [], cap: 'purple' }, achievements: { first_shard: 1 } });
+    full.worlds.fairy = { ...full.worlds.fairy, flags: { ...(full.worlds.fairy?.flags ?? {}), pet: true } } as Save['worlds'][string];
+    book.bookView(true, full);
+    expect(tabs()).toEqual(['shelf', 'collect', 'pets', 'ach', 'words']);   // the first world open: its recipes to read
     book.bookView(false, s);
     // Pip met, no word yet: the tab is there for his page
     book.bookView(true, save([], { pip: { met: true, pieces: [], cap: 'purple' } }));
@@ -372,15 +377,15 @@ describe('the map of Pip and the notes (R05, R16: minimal)', () => {
   });
 });
 
-describe('opening the book changes nothing in the save', () => {
-  it('the pages of words, the map, the notes: drawn and tapped, the save is as it was', async () => {
-    const s = save(HUB, { pip: { met: true, pieces: [1], cap: 'purple' }, notes: ['note_1'], shelfSeen: true });
-    const before = JSON.stringify(s);
+describe('opening the book changes nothing in the save but what it has shown', () => {
+  it('the pages of words, the map, the notes: drawn and tapped, the save is as it was (its `bookSeen` aside)', async () => {
+    const s = save(HUB, { pip: { met: true, pieces: [1], cap: 'purple' }, notes: ['note_1'], shelfSeen: true, bookSeen: [] });
+    const before = JSON.stringify({ ...s, bookSeen: undefined });
     await open(s, 'words');
     await tap('#words [data-word=cat]'); await tick(500);
     await tap('#wordPages [data-page=pip]');
     await tap('#pipMap [data-piece="1"]');
     await tap('#notes [data-note=note_1]');
-    expect(JSON.stringify(s)).toBe(before);
+    expect(JSON.stringify({ ...s, bookSeen: undefined })).toBe(before);
   });
 });

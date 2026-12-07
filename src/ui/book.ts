@@ -36,6 +36,7 @@ import { dayKey } from '../game/playtime';
 import { createRng } from '../core/rng';
 import { riddleExample } from '../game/tasks/riddle';
 import { isFixedTale, TALES, type Tale } from '../s3/riddle-tales';
+import { bookNewState, firstOf, freshOf, markSeen, onPage, takeIn, type BookThing, type BookTab } from './book-new';
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 
@@ -93,10 +94,13 @@ export const PET_ICON: Record<string, string> = { fawn: '🦌', owlet: '🦉', b
 /** The pictures of a world's secrets: the chest has its own. */
 const SECRET_ICON = '✨', CHEST_ICON = '🎁';
 
-type Tab = 'shelf' | 'secrets' | 'collect' | 'picture' | 'pets' | 'ach' | 'words';
+type Tab = BookTab;
 /**
- * The tabs and the panes of each. The talking book's (Season 2, src/ui/wordbook.ts) comes with what fills it:
- * the words once she has met one, the map of Pip and the notes once she has met Pip.
+ * The tabs and the panes of each. A tab comes with what fills it (the customer's «…книгу начинаем» of 2026-12-07: a tab
+ * of nothing is a riddle of icons): the shelf always - her home in the book; the secrets, the collections and the picture
+ * once the world she is in has one of them (they are that world's, as the book shows them), the pets and the
+ * achievements once she has one; the talking book's (Season 2, src/ui/wordbook.ts) the words once she has met one, the
+ * map of Pip and the notes once she has met Pip.
  */
 const TABS: readonly { id: Tab; icon: string; label: Key; panes: readonly string[]; when?: (s: Save) => boolean }[] = [
   { id: 'shelf', icon: '🏆', label: 'shelf_title', panes: ['bookShelf'] }, { id: 'secrets', icon: '🗝️', label: 'book_secrets_t', panes: ['bookSecrets'] },
@@ -106,11 +110,18 @@ const TABS: readonly { id: Tab; icon: string; label: Key; panes: readonly string
   // a small phone too (667 wide: eight do not, and the shelf would leave the card)
   { id: 'words', icon: '🔤', label: 'book_words_t', panes: ['bookWords'], when: (s) => s.words.length > 0 || pipOpen(s) },
 ];
-/** The tabs the book shows for `save`. */
-export const bookTabs = (save: Save): Tab[] => TABS.filter((tb) => !tb.when || tb.when(save)).map((tb) => tb.id);
+/**
+ * The tabs filled by what they show (`bookThings`): the rest have their own rule or are always there. The collections'
+ * tab is there too while the cauldron's recipes of the open worlds are to be read - they tell what to brew before any is.
+ */
+const BY_THINGS: readonly Tab[] = ['secrets', 'collect', 'picture', 'pets', 'ach'];
+/** The tabs the book shows for `save` in the world played now. */
+export const bookTabs = (save: Save, things: readonly BookThing[] = bookThings(save)): Tab[] =>
+  TABS.filter((tb) => (BY_THINGS.includes(tb.id) ? things.some((x) => x.tab === tb.id) || (tb.id === 'collect' && shownRecipes(save).length > 0)
+    : !tb.when || tb.when(save))).map((tb) => tb.id);
 
 /** What window.__game reads of the book (src/game/debug.ts does not: the walkthrough reads the DOM and this). */
-export const bookState = { opened: 0, firstSaid: false, tab: 'shelf' as Tab };
+export const bookState = { opened: 0, firstSaid: false, tab: 'shelf' as Tab, opensOn: null as string | null };
 
 
 const button = (cls: string, html: string, on: (() => void) | null) => {
@@ -124,6 +135,55 @@ let tab: Tab = 'shelf';
 let pickedPlace = -1;
 let pickedAch: string | null = null;
 
+/** The things new as the book opened this time: their tiles lit while it stays open (./book-new.ts). */
+let freshNow = new Set<string>();
+const isNew = (key: string) => freshNow.has(key);
+const lit = (key: string) => (isNew(key) ? ' new' : '');
+
+/**
+ * What the book shows, a key a thing (./book-new.ts): the achievements, the pets, the shelf (artifacts back, the chains
+ * done of the world played), the changes in the worlds, the stories solved, the world played's secrets, finds and
+ * picture, the special finds, the recipes brewed, the satchel, the words. Read from the save and the world played now.
+ */
+export function bookThings(save: Save, world: WorldEntry | null = achGame?.world ?? null, ws: WorldState | null = achGame?.ws ?? null): BookThing[] {
+  const out: BookThing[] = [];
+  ACHIEVEMENTS.forEach((a, i) => { if (a.id in save.achievements) out.push({ key: `ach:${a.id}`, tab: 'ach', sub: Math.floor(i / ACH_PAGE), at: save.achievements[a.id] }); });
+  for (const p of foundPets(save)) out.push({ key: `pet:${p}`, tab: 'pets' });
+  const states = shelfState(save, world);
+  SHELF.forEach((p, i) => {
+    const id = shelfWorld(p, i), s = states[i];
+    if (id && s.kind === 'found') out.push({ key: `art:${id}`, tab: 'shelf', page: 'shelf' });
+    else if (id && s.kind === 'parts') out.push({ key: `shelf:${id}:${s.n}`, tab: 'shelf', page: 'shelf' });
+  });
+  for (const c of changesOf(save, dayKey(new Date()), shelfOrder())) if (c.got) out.push({ key: `chg:${changeId(c)}:${c.n}`, tab: 'shelf', page: 'changes' });
+  solvedTales(save).forEach(({ tale }, i) => out.push({ key: `rid:${tale.id}`, tab: 'shelf', page: 'riddles', sub: Math.floor(i / RIDDLE_PAGE) }));
+  if (world && ws) {
+    for (const k of world.secrets ?? []) if (ws.flags[k] === true) out.push({ key: `sec:${world.id}:${k}`, tab: 'secrets' });
+    const def = world.collect;
+    if (def) {
+      const found = foundOf(ws);
+      for (const k of setKindsOf(def)) for (const i of itemsOf(def, k)) if (found.includes(i)) out.push({ key: `find:${world.id}:${i}`, tab: 'collect', page: 'sets' });
+      for (const cell of pictureShown(world, ws)) out.push({ key: `pic:${world.id}:${cell}`, tab: 'picture' });
+    }
+  }
+  for (const k of (Object.keys(COLLECT_KINDS) as CollectKind[]).filter(isSpecial)) {
+    if (save.worlds[COLLECT_KINDS[k].world]?.flags?.[gotFlag(k)] === true) out.push({ key: `spec:${k}`, tab: 'collect', page: 'sets' });
+  }
+  for (const r of shownRecipes(save)) if (wasBrewed(save, r)) out.push({ key: `rec:${r.id}`, tab: 'collect', page: r.makes ? 'strong' : 'recipes' });
+  if (hasSatchel(save)) out.push({ key: 'satchel', tab: 'collect', page: 'satchel' });
+  for (const w of save.words) out.push({ key: `word:${w}`, tab: 'words' });
+  return out;
+}
+
+/** Whether the book holds something not shown yet (the dot of its button): the things, and the words met new. */
+export const bookHasNew = (save: Save): boolean => freshOf(save, bookThings(save)).length > 0 || wordbookState.fresh.size > 0;
+/** The dot of the button of the book, read again (the game calls it as things come; the book as it closes). */
+export function refreshBookDot(save: Save) { document.getElementById('btnBook')?.classList.toggle('news', bookHasNew(save)); }
+
+/** The page of the tab open now, and its numbered page: where a thing shown now lies. */
+const pageNow = (): { page?: string; sub?: number } => (tab === 'shelf' ? { page: shelfPage, sub: shelfPage === 'riddles' ? riddlePage : undefined }
+  : tab === 'collect' ? { page: collectPage } : tab === 'ach' ? { sub: achPage } : {});
+
 /** The line of the cat on the free side, over the heroine: its text there and its clip (no bubble under the book). */
 function sayLine(key: SpokenKey | null) {
   const box = $('bookSay');
@@ -132,16 +192,20 @@ function sayLine(key: SpokenKey | null) {
   if (key) void say(key, voiceText(key), 'story');
 }
 
-function renderTabs(save: Save) {
+function renderTabs(save: Save, things: readonly BookThing[]) {
   const box = $('bookTabs');
   box.innerHTML = '';
-  const shown = bookTabs(save);
+  const shown = bookTabs(save, things), unseen = new Set(freshOf(save, things).map((x) => x.tab));
   if (!shown.includes(tab)) tab = 'shelf';
-  for (const tb of TABS) {
-    if (!shown.includes(tb.id)) continue;
-    const b = button((tb.id === tab ? 'sel' : '') + (tb.id === 'words' && wordbookState.fresh.size ? ' fresh' : ''), tb.icon, () => openTab(save, tb.id));
-    b.dataset.tab = tb.id; b.setAttribute('aria-label', t(tb.label)); b.title = t(tb.label);
-    box.appendChild(b);
+  // one tab alone (a new game: the shelf) is no row of tabs
+  if (shown.length > 1) {
+    for (const tb of TABS) {
+      if (!shown.includes(tb.id)) continue;
+      const fresh = unseen.has(tb.id) || (tb.id === 'words' && wordbookState.fresh.size > 0);
+      const b = button((tb.id === tab ? 'sel' : '') + (fresh ? ' fresh' : ''), tb.icon, () => openTab(save, tb.id));
+      b.dataset.tab = tb.id; b.setAttribute('aria-label', t(tb.label)); b.title = t(tb.label);
+      box.appendChild(b);
+    }
   }
   box.classList.toggle('many', shown.length > 6);
   for (const tb of TABS) for (const pane of tb.panes) document.getElementById(pane)?.classList.toggle('hidden', tb.id !== tab);
@@ -173,7 +237,8 @@ function renderShelf(save: Save, world: WorldEntry | null) {
     const pw = knownWorlds().find((k) => k.id === shelfWorld(p, i));
     // every point of its world got: the gold frame, as by its nest on the Great Tree (PLAY-36)
     const gold = !!pw && fullyExplored(exploreOf(save, pw));
-    const cls = 'place' + (s.kind === 'found' ? ' found' : s.kind === 'parts' ? ' parts' : ' sil') + (gold ? ' gold' : '') + (i === pickedPlace ? ' sel' : '');
+    const wid = shelfWorld(p, i), key = !wid ? '' : s.kind === 'found' ? `art:${wid}` : s.kind === 'parts' ? `shelf:${wid}:${s.n}` : '';
+    const cls = 'place' + (s.kind === 'found' ? ' found' : s.kind === 'parts' ? ' parts' : ' sil') + (gold ? ' gold' : '') + (i === pickedPlace ? ' sel' : '') + lit(key);
     const b = button(cls, `<span class="ic">${p.icon}</span><span class="cap">${cap}</span>`, () => { pickedPlace = i; renderShelf(save, world); });
     const id = shelfWorld(p, i);
     b.dataset.place = String(i); b.dataset.state = s.kind; if (id) b.dataset.world = id;
@@ -265,7 +330,7 @@ function renderRiddles(solved: readonly { tale: Tale; n: number }[]) {
     }
   }
   solved.forEach(({ tale, n }, i) => {
-    const b = button('tile rid got' + (pickedRiddle === tale.id ? ' sel' : '') + (Math.floor(i / RIDDLE_PAGE) === riddlePage ? '' : ' hidden'),
+    const b = button('tile rid got' + (pickedRiddle === tale.id ? ' sel' : '') + lit(`rid:${tale.id}`) + (Math.floor(i / RIDDLE_PAGE) === riddlePage ? '' : ' hidden'),
       `<span class="ic">${riddleIcon(tale)}</span>${n > 1 ? `<b class="xn">×${n}</b>` : ''}`, () => { pickedRiddle = tale.id; renderRiddles(solved); });
     b.dataset.riddle = tale.id; b.dataset.page = String(Math.floor(i / RIDDLE_PAGE)); b.setAttribute('aria-label', riddleText(tale));
     box.appendChild(b);
@@ -290,7 +355,7 @@ function renderChanges(tiles: readonly Change[]) {
     const id = changeId(c), badge = `<span class="wb">${worldIcon(c.world)}</span>`;
     let el: HTMLElement;
     if (c.got) {
-      el = button('tile chg got' + (pickedChange === id ? ' sel' : ''),
+      el = button('tile chg got' + (pickedChange === id ? ' sel' : '') + lit(`chg:${id}:${c.n}`),
         `<span class="ic">${c.icon}</span>${badge}${c.n > 1 ? `<b class="xn">×${c.n}</b>` : ''}${c.fresh ? '<span class="nw">✨</span>' : ''}`,
         () => { pickedChange = id; renderChanges(tiles); if (c.view === 'drawing') showDrawing(); });
       el.setAttribute('aria-label', caption(c));
@@ -315,7 +380,7 @@ function renderSecrets(world: WorldEntry | null, ws: { flags: Record<string, boo
     const got = ws?.flags[k] === true;
     if (got) n++;
     const d = document.createElement('div');
-    d.className = 'tile secret' + (got ? ' got' : ' sil');
+    d.className = 'tile secret' + (got ? ` got${lit(`sec:${world!.id}:${k}`)}` : ' sil');
     d.dataset.flag = k;
     d.innerHTML = `<span class="ic">${k === world?.chest ? CHEST_ICON : SECRET_ICON}</span>${got ? `<span class="cap">${t('found')}</span>` : ''}`;
     box.appendChild(d);
@@ -339,7 +404,7 @@ function renderCollect(world: WorldEntry | null, ws: WorldState | null, save: Sa
     row.className = 'crow' + (got === ids.length ? ' whole' : '');
     row.dataset.kind = k; row.dataset.got = String(got);
     row.innerHTML = `<span class="cname">${t(`collect_${k}` as Key)}</span>`
-      + ids.map((i) => `<span class="cell${found.includes(i) ? ' got' : ' sil'}" data-item="${i}">${findIcon(k)}</span>`).join('')
+      + ids.map((i) => `<span class="cell${found.includes(i) ? ` got${lit(`find:${world!.id}:${i}`)}` : ' sil'}" data-item="${i}">${findIcon(k)}</span>`).join('')
       + `<span class="cn">${tf('book_count', { n: got, of: ids.length })}</span>`;
     box.appendChild(row);
   }
@@ -352,7 +417,7 @@ function renderCollect(world: WorldEntry | null, ws: WorldState | null, save: Sa
     const got = specials.filter((k) => save.worlds[COLLECT_KINDS[k].world]?.flags?.[gotFlag(k)] === true);
     row.dataset.got = String(got.length);
     row.innerHTML = `<span class="cname" title="${t('collect_specials')}">✨</span>` + specials.map((k) => got.includes(k)
-      ? `<span class="cell got" data-kind="${k}" title="${t(`collect_${k}` as Key)}">${findIcon(k)}<b class="xn">×${inStash(save, k)}</b></span>`
+      ? `<span class="cell got${lit(`spec:${k}`)}" data-kind="${k}" title="${t(`collect_${k}` as Key)}">${findIcon(k)}<b class="xn">×${inStash(save, k)}</b></span>`
       : `<span class="cell sil" data-kind="${k}">${findIcon(k)}</span>`).join('');
     box.appendChild(row);
   }
@@ -424,7 +489,7 @@ function renderRecipes(save: Save, strong = false) {
   box.innerHTML = '';
   for (const r of list) {
     const done = wasBrewed(save, r), d = document.createElement('div');
-    d.className = 'recipe' + (done ? ' got' : ' sil');
+    d.className = 'recipe' + (done ? ` got${lit(`rec:${r.id}`)}` : ' sil');
     d.dataset.recipe = r.id;
     d.title = t(`supn_${r.gives}` as Key);
     d.innerHTML = `<span class="need">${kindsOfRecipe(r).map((k) => `${findIcon(k)}${r.alt?.[k] ? `/${findIcon(r.alt[k]!)}` : ''}${r.need[k]}`).join(' ')}</span><span class="ic">${SUPPLY_LOOK[r.gives].icon}${r.makes ? `<sup class="x3">×${r.makes}</sup>` : ''}</span>`;
@@ -447,6 +512,14 @@ function renderRecipes(save: Save, strong = false) {
  * The picture of the world played (PLAY-29): its frame cut into cells; a piece found lies in its cell (the part of the
  * frame that is its), one not found is a silhouette (R14). Whole, a tap on it plays its scene again: it comes alive.
  */
+/** The cells of the picture of the world played that are in its frame: set there with an easel, else found. */
+function pictureShown(world: WorldEntry, ws: WorldState): number[] {
+  const def = world.collect;
+  if (!def?.picture) return [];
+  const found = foundOf(ws), cells = world.easel ? setCells(def, ws.flags ?? {}) : null;
+  return piecesOf(def).flatMap((id, i) => ((cells ? cells.includes(i) : found.includes(id)) ? [i] : []));
+}
+
 function renderPicture(world: WorldEntry | null, ws: WorldState | null) {
   const def = world?.collect, pic = def?.picture, box = document.getElementById('picture');
   if (!box) return;
@@ -462,7 +535,7 @@ function renderPicture(world: WorldEntry | null, ws: WorldState | null) {
   box.classList.toggle('whole', whole);
   ids.forEach((id, i) => {
     const c = document.createElement('span'), got = shown(id, i), col = i % pic.cols, row = Math.floor(i / pic.cols);
-    c.className = 'pcell' + (got ? ' got' : ' sil');
+    c.className = 'pcell' + (got ? ` got${lit(`pic:${world!.id}:${i}`)}` : ' sil');
     c.dataset.item = String(id); c.dataset.cell = String(i);
     if (got) {
       c.style.backgroundImage = `url("${url}")`;
@@ -483,7 +556,7 @@ function renderPets(save: Save, persist: () => void) {
   const pick = (id: string | null) => { if (choosePet(save, id)) { persist(); if (id) sayLine('pet_chosen'); } renderPets(save, persist); };
   for (const p of PETS) {
     const got = found.includes(p.id);
-    const b = button('tile pet' + (got ? '' : ' sil') + (got && save.pet === p.id ? ' sel' : ''),
+    const b = button('tile pet' + (got ? lit(`pet:${p.id}`) : ' sil') + (got && save.pet === p.id ? ' sel' : ''),
       `<span class="ic">${PET_ICON[p.id] ?? '❔'}</span><span class="cap">${got ? t(`pet_${p.id}` as Key) : t('ach_locked')}</span>`,
       got ? () => pick(p.id) : null);
     b.dataset.pet = p.id;
@@ -519,7 +592,7 @@ function renderAch(save: Save) {
   }
   ACHIEVEMENTS.forEach((a, i) => {
     const got = a.id in save.achievements;
-    const b = button('ach' + (got ? ' got' : ' sil') + (pickedAch === a.id ? ' sel' : '') + (Math.floor(i / ACH_PAGE) === achPage ? '' : ' hidden'),
+    const b = button('ach' + (got ? ` got${lit(`ach:${a.id}`)}` : ' sil') + (pickedAch === a.id ? ' sel' : '') + (Math.floor(i / ACH_PAGE) === achPage ? '' : ' hidden'),
       `<span class="ic">${a.icon}</span><span class="cap">${got ? t(`ach_${a.id}_t` as Key) : t('ach_locked')}</span>`,
       () => { pickedAch = a.id; renderAch(save); });
     b.dataset.id = a.id; b.dataset.state = got ? 'got' : 'sil'; b.dataset.page = String(Math.floor(i / ACH_PAGE));
@@ -556,7 +629,10 @@ function renderStories() {
  */
 export function renderProfile(save: Save, persist: () => void = () => achGame?.persist()) {
   const g = achGame, world = g?.world ?? null, ws = g?.ws ?? null;
-  renderTabs(save);
+  const things = bookThings(save, world, ws), { page, sub } = pageNow();
+  // what lies on the tab and page open now is shown: no longer new (its tile stays lit while the book is open)
+  if (markSeen(save, things.filter((x) => onPage(x, tab, page, sub)))) persist();
+  renderTabs(save, things);
   renderShelf(save, world);
   renderShelfPages(save);   // after the shelf: its page of the changes writes the line under them
   renderSecrets(world, ws);
@@ -580,10 +656,26 @@ export function bookView(open: boolean, save: Save) {
   // A page without the profile's markup (a unit test of the parents' section builds only its own ids): nothing to draw.
   if (!document.getElementById('bookTabs')) return;
   wordbookView(open);
-  if (!open) { sayLine(null); return; }
+  if (!open) { sayLine(null); freshNow = new Set(); refreshBookDot(save); return; }
   tab = 'shelf'; pickedPlace = -1; pickedAch = null; shelfPage = 'shelf'; pickedChange = null; riddlePage = 0; pickedRiddle = null;
+  collectPage = 'sets'; achPage = 0;
+  // where the newest thing not shown yet lies: the book opens there, the new tiles lit (./book-new.ts); the first opening
+  // with this takes in all she has quietly
+  const things = bookThings(save);
+  if (takeIn(save, things)) achGame?.persist();
+  const fresh = bookNewState.held ? [] : freshOf(save, things), first = firstOf(fresh);
+  freshNow = new Set(fresh.map((x) => x.key));
+  bookState.opensOn = first?.key ?? null;
+  if (first) {
+    tab = first.tab;
+    if (first.tab === 'shelf') { shelfPage = first.page as typeof shelfPage; riddlePage = first.sub ?? 0; }
+    if (first.tab === 'collect') collectPage = first.page as typeof collectPage;
+    if (first.tab === 'ach') achPage = first.sub ?? 0;
+  }
   bookState.opened++;
   renderProfile(save);
   // The first opening is the save's (`shelfSeen`): "start again" clears it with everything else.
   if (!save.shelfSeen) { save.shelfSeen = true; bookState.firstSaid = true; sayLine('shelf_first'); } else sayLine(null);
+  // opened on the words (they are what is new): the page looked at, as a tap on its tab does
+  if (tab === 'words') wordsOpened(save);
 }
