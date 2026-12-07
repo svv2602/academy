@@ -4699,6 +4699,11 @@
   "tp": -1.9,
   "sha256": "1dfaf59e6fae210b79486ee5ead1faf8470d58222f9cb6f8524f6c332aa47b1f"
  },
+ "worlds-data/glade/voice/glade/glade_pet_fed.mp3": {
+  "lufs": -18.05,
+  "tp": -2.94,
+  "sha256": "a6b47841f5fa2938a0b065c0a21684424756a8783a56793ac9665f14172cc86f"
+ },
  "worlds-data/glade/voice/glade/glade_ripe.mp3": {
   "lufs": -17.99,
   "tp": -5.19,
@@ -4718,6 +4723,11 @@
   "lufs": -18.03,
   "tp": -2.1,
   "sha256": "6fc376391348b43f6e5dce341ea7847fe32b00d3af03c1a7bf30ae2a7732f869"
+ },
+ "worlds-data/glade/voice/glade/glade_world_piece.mp3": {
+  "lufs": -17.99,
+  "tp": -3.02,
+  "sha256": "444f2eabaefa3f9eacf3c9f98e25e6326e80384ff08ffad8dfe563966b5903f8"
  },
  "worlds-data/logic/voice/logic/lh_read.mp3": {
   "lufs": -18.03,

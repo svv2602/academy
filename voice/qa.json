@@ -10406,5 +10406,21 @@
   "style": "warm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_world_piece": {
+  "text": "Ого, це ж дарунок з іншого світу! Тепер на галявині трохи його чарів.",
+  "heard": "Ого, це ж дарунок з іншого світу! Тепер на галявині трохи його чарів!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_pet_fed": {
+  "text": "Смакота з рідного світу! Дивись, яка радість!",
+  "heard": "Смакота з рідного світу – дивись, яка радість!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }
