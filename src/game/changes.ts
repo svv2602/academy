@@ -68,8 +68,8 @@ export const CHANGES: readonly ChangeRow[] = [
     'pond:cocoon': { icon: '🌿', caption: 'chg_cocoon_pond' }, 'gazebo:cocoon': { icon: '🌿', caption: 'chg_cocoon_gazebo' },
     'pond:flown': { icon: '🦋', caption: 'chg_butterfly_flown' }, 'gazebo:flown': { icon: '🦋', caption: 'chg_butterfly_flown' },
   } },
-  // the queen's crown on the stump or on the deer's antlers, her first hide-and-seek won by her own giggle (src/worlds/fairy/crown-play.ts)
-  { world: 'fairy', key: 'crown', looks: { 'stump:played': { icon: '👑', caption: 'chg_crown_stump' }, 'deer:played': { icon: '👑', caption: 'chg_crown_deer' } } },
+  // the crown of the first world's story on a stump or ridden on antlers, then hide-and-seek by the stump (src/worlds/fairy/crown-play.ts)
+  { world: 'fairy', key: 'crown', looks: { 'stump:played': { icon: '👑', caption: 'chg_crown_stump' }, 'horns:played': { icon: '👑', caption: 'chg_crown_horns' } } },
   // Zheleyka's dance on the cookie tiles by Imbir's house (PLAY-53, src/worlds/sweet/dance.ts): its value the order, «2-3-1»
   { world: 'sweet', key: 'dance', looks: Object.fromEntries(['1-2-3', '1-3-2', '2-1-3', '2-3-1', '3-1-2', '3-2-1'].map((v) => [v, { icon: '🧸', caption: 'chg_dance' }])) },
   // hide-and-seek with Imbir, found once at least (PLAY-52, src/worlds/sweet/hide-play.ts)

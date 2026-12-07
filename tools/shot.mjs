@@ -5229,7 +5229,7 @@ try {
             const firefly = m.firefly?.v === 'got' || m.firefly?.v === 'all' ? m.firefly.v : null;
             const stones = m.stones?.v === 'sung';
             const cat = /^(pond|gazebo):(leaf|cocoon|flown)$/.test(m.caterpillar?.v ?? '') ? m.caterpillar.v.split(':')[1] : null;
-            const crown = /^(stump|deer):played$/.test(m.crown?.v ?? '');
+            const crown = /^(stump|horns):played$/.test(m.crown?.v ?? '');
             return { hub: !!__game.save.worlds.hub, bed: bedOk, bedFresh: bedOk && m.flowerbed.day === today, drawing, drawingFresh: !!drawing && m.drawing.day === today, fox, foxFresh: !!fox && m.ribbon.day === today, niche, nicheFresh: !!niche && m.niche.day === today, firefly, fireflyFresh: !!firefly && m.firefly.day === today, stones, stonesFresh: stones && m.stones.day === today, cat, catFresh: !!cat && m.caterpillar.day === today, crown, crownFresh: crown && m.crown.day === today };
           });
           const bed = (fairy.bed ? 1 : 0) + (fairy.drawing ? 1 : 0) + (fairy.fox ? 1 : 0) + (fairy.niche ? 1 : 0) + (fairy.firefly ? 1 : 0) + (fairy.stones ? 1 : 0) + (fairy.cat ? 1 : 0) + (fairy.crown ? 1 : 0);
@@ -5712,13 +5712,13 @@ try {
         await g(([x, z]) => __game.teleport(x, z), [b3.x + (b3.x < P.stump.x ? 2.4 : -2.4), b3.z]);
         await through(() => __game.crown.state().phase === 'done', null, 'the second time her giggle did not give her away', 30);
         const end = await state();
-        if (end.mark !== 'deer:played') fail(`the mark after the deer's way: ${JSON.stringify(end)}`);
+        if (end.mark !== 'horns:played') fail(`the mark after the deer's way: ${JSON.stringify(end)}`);
         const lines = ['queen_hide_ask', 'queen_crown_give', 'fox_stump_bow', 'queen_count', 'queen_giggle', 'queen_won', 'fairy_crown_stump', 'deer_crown', 'fox_deer_bow', 'deer_crown_off'].filter((k) => !end.said.includes(k));
         if (lines.length) fail(`their words not said: ${lines.join(', ')}`);
         await gameUntil(() => !__game.speaking, null, 20);
         // put back: no mark, held, as it was
         await g(() => { __game.crown.reset(); __game.crown.hold(); __game.crown.pretend(false); });
-        console.log(`the queen's crown: her ask and her crown; on the stump - the fox greeted it; her count, hidden, given away by her giggle - stump:played; a later day behind another bush, the cat's word, found; the other way - the deer's ring with the fox bowing, the crown to the stump, found - deer:played; said: ${end.said.join(', ')}`);
+        console.log(`the queen's crown: her ask and her crown; on the stump - the fox greeted it; her count, hidden, given away by her giggle - stump:played; a later day behind another bush, the cat's word, found; the other way - the deer's ring with the fox bowing, the crown to the stump, found - horns:played; said: ${end.said.join(', ')}`);
       }
       // ---- «Своё» before the glade (the customer's «да, делаем 2, потом 1», 2026-12-07; src/worlds/fairy/early-bed.ts):
       // the unicorn's chain done, no finale - under ?debug the cat's seed is held; let go by the wicket to the glade, the cat

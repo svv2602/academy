@@ -155,7 +155,7 @@ export function createCrown(host: CrownHost, scope: WorldScope) {
     else phase = 'ready';
   } };
   const hornsSpot: ActionSpot = { pos: new THREE.Vector3(HORNS_AT.x, g.groundY(HORNS_AT.x, HORNS_AT.z), HORNS_AT.z), r: HORNS_R, label: 'crown_horns', on: () => phase === 'carry' && !g.busy && host.deerFree(), run: () => {
-    way = 'deer'; phase = 'deer'; k = 0; sfx('chime');
+    way = 'horns'; phase = 'deer'; k = 0; sfx('chime');
     hold(deer.pos.clone().setY(deer.pos.y + 1.2));
     if (host.foxFree()) { const h = homeOf(deer); place(fox, h.x - DEER_RING - 6, h.z); clip(fox, true); }
     void say('deer_crown', 'deer');

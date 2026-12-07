@@ -7,12 +7,12 @@
  * greets the stump most properly; or on the deer's antlers - the crown rides off round his meadow with the fox bowing
  * after it, and then it lies on the stump all the same. The queen hides behind one of three bushes by the stump and is
  * given away by her own giggle. Since then, on the first visit of each later day, the crown lies on the stump and she is
- * hidden again near it - behind another bush each time. The world's mark `crown` (src/game/marks.ts): `<stump|deer>:played`.
+ * hidden again near it - behind another bush each time. The world's mark `crown` (src/game/marks.ts): `<stump|horns>:played`.
  */
 export interface Spot { x: number; z: number }
 export const CROWN_MARK = 'crown';
-export type Way = 'stump' | 'deer';
-export const WAYS: readonly Way[] = ['stump', 'deer'];
+export type Way = 'stump' | 'horns';
+export const WAYS: readonly Way[] = ['stump', 'horns'];
 
 /** The queen's home (./quests.ts) - a copy, so that this module stays pure (the test holds them the same). */
 export const QUEEN_AT = { x: -7.2, z: -46.5 };

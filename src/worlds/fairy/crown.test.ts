@@ -48,8 +48,8 @@ describe('the queen and the suspiciously important stump', () => {
   });
 
   it('reads the mark of a way played, nothing else', () => {
-    for (const w of ['stump', 'deer'] as const) expect(readState({ v: valueOf(w), day: '2026-12-07' })).toEqual({ way: w, day: '2026-12-07' });
-    for (const v of ['stump', 'stump:placed', 'tree:played', '', 'deer:played:x']) expect(readState({ v, day: '2026-12-07' })).toBeNull();
+    for (const w of ['stump', 'horns'] as const) expect(readState({ v: valueOf(w), day: '2026-12-07' })).toEqual({ way: w, day: '2026-12-07' });
+    for (const v of ['stump', 'stump:placed', 'deer:played', '', 'horns:played:x']) expect(readState({ v, day: '2026-12-07' })).toBeNull();
     expect(readState(null)).toBeNull();
   });
 
