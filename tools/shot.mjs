@@ -9212,6 +9212,8 @@ try {
         const state = () => g(() => __game.build.state());
         const told = [];
         let petsBefore = null;
+        // the language of the pass, given back after the block (a pass in Russian stays in Russian)
+        const langBack = await g(() => localStorage.getItem('amw-lang') ?? 'uk'), langOther = langBack === 'uk' ? 'ru' : 'uk';
         try {
           await open(withPlot);
           const o = (await state()).origin;
@@ -9567,9 +9569,9 @@ try {
           await g(() => { __game.build.close(); });
           await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10);
           // the same pages in Russian: the bar has no words, its numbers and badges are measured under the other language too
-          await g(() => { localStorage.setItem('amw-lang', 'ru'); });
-          await giftPages('ru');
-          await g(() => { __game.build.close(); localStorage.setItem('amw-lang', 'uk'); });
+          await g((l) => { localStorage.setItem('amw-lang', l); }, langOther);
+          await giftPages(langOther);
+          await g((l) => { __game.build.close(); localStorage.setItem('amw-lang', l); }, langBack);
           await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10);
           told.push(`${giftKinds.length} gifts on ${giftPagesN} pages turned by 🎁 (uk, ru), each measured; two "${k0}" put, the third refused`);
           await g(() => {
@@ -9594,7 +9596,7 @@ try {
           // the plot's fields taken away, the page as it was for the blocks after this one
           // (and the seeds in her hands, the place's flag of the first seed: the next blocks see the save as it was)
           await g((pb) => { const w = __game.save.worlds.glade; if (w) { for (const k of ['build', 'beds', 'crops', 'first', 'guests', 'flowers']) delete w[k]; delete w.flags?.first_seed; } delete __game.save.seeds; delete __game.save.parts; if (pb) { __game.save.pets = pb.pets ?? undefined; __game.save.pet = pb.pet; } }, petsBefore).catch(() => {});
-          await g((pb) => { const s = JSON.parse(localStorage.getItem('amw-save') || '{}'), w = s.worlds?.glade; if (w) { for (const k of ['build', 'beds', 'crops', 'first', 'guests', 'flowers']) delete w[k]; delete w.flags?.first_seed; } delete s.seeds; delete s.parts; if (pb) { if (pb.pets) s.pets = pb.pets; else delete s.pets; s.pet = pb.pet; } localStorage.setItem('amw-save', JSON.stringify(s)); localStorage.setItem('amw-lang', 'uk'); }, petsBefore).catch(() => {});
+          await g(([pb, lang]) => { const s = JSON.parse(localStorage.getItem('amw-save') || '{}'), w = s.worlds?.glade; if (w) { for (const k of ['build', 'beds', 'crops', 'first', 'guests', 'flowers']) delete w[k]; delete w.flags?.first_seed; } delete s.seeds; delete s.parts; if (pb) { if (pb.pets) s.pets = pb.pets; else delete s.pets; s.pet = pb.pet; } localStorage.setItem('amw-save', JSON.stringify(s)); localStorage.setItem('amw-lang', lang); }, [petsBefore, langBack]).catch(() => {});
           await page.goto(base); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
         }
         console.log(`build: ${told.join('; ')}`);
