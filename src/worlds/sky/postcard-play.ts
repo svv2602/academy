@@ -226,6 +226,8 @@ export function createPostcardPlay(host: PostcardHost, scope: WorldScope) {
 
   return {
     spot,
+    /** She is in the scene: her talk waits. */
+    on: () => phase !== 'idle' && phase !== 'done',
     /** A tap no task took: the bag at her side, while she wonders whose it is. */
     tap(screenDist: (p: THREE.Vector3) => number): boolean {
       if (phase !== 'bag') return false;

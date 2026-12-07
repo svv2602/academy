@@ -432,7 +432,9 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
         ...npcs.map((n) => {
           const spot = talkSpot(n, () => finished(n), () => { void dialogue.talk(n); }, n.def.id === 'gromykhalo' ? 4.2 : 3.0);
           // Gromykhalo's talk is off while his flight's scene goes on: it walks with him to the edge, where «💪 Ти зможеш!» is
-          return n.def.id === 'gromykhalo' ? { ...spot, on: () => !flight.on() && spot.on() } : spot;
+          if (n.def.id === 'gromykhalo') return { ...spot, on: () => !flight.on() && spot.on() };
+          // and Chirika's while her own letter's scene goes on (./postcard-play.ts): her bag is tapped, not her talk
+          return n.def.id === 'chirika' ? { ...spot, on: () => !postcard.on() && spot.on() } : spot;
         }),
         pip.spot(),
         grandpa.spot(),
