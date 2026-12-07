@@ -27,6 +27,8 @@ interface Visitor {
   id: GuestId; g: Guest; doing: Doing; t: number; until: number; to: THREE.Vector3; home: THREE.Vector3; heading: number; joys: number;
   /** Its bowl; whether this meal is the cat's treat (nothing taken, no word of feeding). */
   bowl: THREE.Mesh; treat: boolean;
+  /** Its house's door (./houses.ts), if it lives in one: it stands there facing out, now and then a step out and back. */
+  house: { x: number; z: number; facing: number } | null; out: boolean;
 }
 
 export interface Visitors {
@@ -38,8 +40,10 @@ export interface Visitors {
   treat(who: readonly string[] | 'all'): number;
   /** The guests here now. */
   ids(): GuestId[];
+  /** A guest's house (./houses.ts): it goes to its door and lives there; null - back to its place by the plot. */
+  house(id: string, door: { x: number; z: number; facing: number } | null): void;
   readonly levers: {
-    list(): { id: GuestId; doing: Doing; at: [number, number]; home: [number, number] }[];
+    list(): { id: GuestId; doing: Doing; house: { x: number; z: number; facing: number } | null; at: [number, number]; home: [number, number] }[];
     feed(id: GuestId): boolean;
     arrive(id: GuestId): void;
   };
@@ -65,7 +69,7 @@ export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z
     const bowl = new THREE.Mesh(bowlGeo, bowlMat);
     bowl.visible = false; bowl.name = 'guest-bowl';
     g.scene.add(bowl);
-    const v: Visitor = { id, g: g0, doing: from ? 'come' : 'stand', t: 0, until: 1 + rnd() * 2, to: home.clone(), home, heading: 0, joys: 0, bowl, treat: false };
+    const v: Visitor = { id, g: g0, doing: from ? 'come' : 'stand', t: 0, until: 1 + rnd() * 2, to: home.clone(), home, heading: 0, joys: 0, bowl, treat: false, house: null, out: false };
     all.push(v);
     return v;
   };
@@ -110,10 +114,25 @@ export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z
     let pose: GuestPose = 'stand';
     switch (v.doing) {
       case 'come': pose = 'walk'; if (walkTo(SPEED)) { v.doing = 'stand'; v.t = 0; v.until = 1.5; g.sparks.burst(r.clone().setY(r.y + 0.4), '#fff2a8', 14, 1.6); hooks.onArrived?.(v.id); } break;
-      case 'walk': pose = 'walk'; if (walkTo(SPEED * 0.5) || v.t > 6) { v.doing = 'stand'; v.t = 0; v.until = 2 + rnd() * 3; } break;
+      case 'walk':
+        pose = 'walk';
+        if (walkTo(SPEED * 0.5) || (!v.house && v.t > 6)) {
+          v.doing = 'stand'; v.t = 0;
+          v.until = v.house ? (v.out ? 1.5 : 6 + rnd() * 4) : 2 + rnd() * 3;
+          if (v.house && !v.out) v.heading = v.house.facing;
+        }
+        break;
       case 'stand':
         pose = v.t % 5 < 0.7 ? 'hop' : 'stand';
-        if (v.t > v.until) {
+        if (v.house) {
+          // at its door, facing out; now and then a step out of it and back
+          if (v.t > v.until) {
+            v.out = !v.out;
+            const d = v.out ? 0.7 : 0;
+            v.to.set(v.house.x + Math.sin(v.house.facing) * d, 0, v.house.z + Math.cos(v.house.facing) * d);
+            v.doing = 'walk'; v.t = 0;
+          }
+        } else if (v.t > v.until) {
           const a = rnd() * Math.PI * 2, d = rnd() * POTTER;
           v.to.set(v.home.x + Math.cos(a) * d, 0, v.home.z + Math.sin(a) * d);
           v.doing = 'walk'; v.t = 0;
@@ -153,9 +172,19 @@ export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z
     update: (dt) => { for (const v of all) step(v, dt); },
     treat: (who) => all.filter((v) => who === 'all' || who.includes(v.id)).reduce((n, v) => n + (feed(v, true) ? 1 : 0), 0),
     ids: () => all.map((v) => v.id),
+    house: (id, door) => {
+      const v = all.find((x) => x.id === id);
+      if (!v) return;
+      const same = (v.house && door && v.house.x === door.x && v.house.z === door.z) || (!v.house && !door);
+      if (same) return;
+      v.house = door ? { ...door } : null; v.out = false;
+      if (v.doing === 'come' || v.doing === 'eat' || v.doing === 'joy') return;
+      if (door) v.to.set(door.x, 0, door.z); else v.to.copy(v.home);
+      v.doing = 'walk'; v.t = 0;
+    },
     picked: (plant, first) => { const id = guestOf(plant); if (first && id) arrive(id); },
     levers: {
-      list: () => all.map((v) => ({ id: v.id, doing: v.doing, at: [+v.g.root.position.x.toFixed(2), +v.g.root.position.z.toFixed(2)] as [number, number], home: [v.home.x, v.home.z] as [number, number] })),
+      list: () => all.map((v) => ({ id: v.id, doing: v.doing, house: v.house ? { ...v.house } : null, at: [+v.g.root.position.x.toFixed(2), +v.g.root.position.z.toFixed(2)] as [number, number], home: [v.home.x, v.home.z] as [number, number] })),
       feed: (id) => { const v = all.find((x) => x.id === id); return !!v && feed(v); },
       arrive: (id) => { if ((GUESTS as readonly string[]).includes(id)) arrive(id); },
     },

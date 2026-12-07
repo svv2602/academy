@@ -10486,5 +10486,13 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_house_found": {
+  "text": "Дивись — у домику хтось оселився!",
+  "heard": "Дивись, у домику хтось оселився.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

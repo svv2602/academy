@@ -4729,6 +4729,11 @@
   "tp": -4.0,
   "sha256": "808b0a6359dba1c27dcddbb61b852692b119e7f25323730911989a31cde3c07f"
  },
+ "worlds-data/glade/voice/glade/glade_house_found.mp3": {
+  "lufs": -17.99,
+  "tp": -6.24,
+  "sha256": "2a65a2ae5154467593cb7618a3fbc84b1293729792e69e62e7c84d7027ef9376"
+ },
  "worlds-data/glade/voice/glade/glade_order_offer.mp3": {
   "lufs": -17.89,
   "tp": -2.13,

@@ -65,6 +65,11 @@ export interface GladePets {
   update(dt: number): void;
   /** A tap near a pet living here: its hop of joy (true); false - none near. */
   tap(screenDist: (p: THREE.Vector3) => number): boolean;
+  /**
+   * A pet's house on the plot (./houses.ts): its place becomes the house's door, it goes there and potters about it;
+   * null - back to its own place by the arrival (./pet-homes.ts).
+   */
+  house(id: string, door: { x: number; z: number; facing: number } | null): void;
   /** The walkthrough's levers (`__game.gladePets`, ?debug only). */
   readonly levers: { list(): { id: string; look: 'model' | 'figure'; at: [number, number]; home: [number, number]; joys: number }[]; joy(id: string): boolean };
 }
@@ -173,6 +178,16 @@ export function createGladePets(g: Game, scope: WorldScope, looks: Readonly<Reco
       if (!best) return false;
       joy(best);
       return true;
+    },
+    house(id, door) {
+      const r = all.get(id);
+      if (!r) return;
+      const h = door ?? homeOf(id), y = ground(h.x, h.z) + r.rest;
+      if (Math.hypot(r.home.x - h.x, r.home.z - h.z) < 0.01) return;
+      r.home.set(h.x, y, h.z);
+      r.to = new THREE.Vector3(h.x, 0, h.z);
+      const walk = r.sp.fly?.clip ?? 'Walk';
+      if (r.actor?.has(walk)) r.actor.play(walk);
     },
     levers: {
       list: () => [...all.values()].filter((r) => r.root.parent).map((r) => ({ id: r.id, look: r.actor ? 'model' as const : 'figure' as const, at: [r.root.position.x, r.root.position.z] as [number, number], home: [r.home.x, r.home.z] as [number, number], joys: r.joys })),

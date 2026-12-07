@@ -9414,6 +9414,27 @@ try {
           if (!(await gameUntil((n) => !__game.petFeed.eating() && __game.gladePets.list().find((p) => p.id === 'owlet').joys > n, joysBefore, 10))) fail('the owlet did not eat and rejoice');
           if ((await g(() => __game.harvest.crops().blueberry ?? 0)) !== 0) fail('feeding took no blueberry from the store');
           told.push('the worlds\' own: a log wall, a stump, a cloud step in one batch; the blueberry picked, the owlet fed by «Нагодувати»');
+          // ---- a guest at home (2026-12-07, src/worlds/glade/houses.ts): a little house put by the rabbit's place, a carrot in the
+          // store - the rabbit goes to its door and lives there; the cat's word of it asked ----
+          {
+            await g(() => { const w = __game.save.worlds.glade; w.crops = { ...(w.crops ?? {}), carrot: 1 }; __game.save.parts = { ...(__game.save.parts ?? {}), pethouse_rose: 1 }; __game.persist?.(); });
+            await g(() => { __game.build.open(); });
+            if (!(await gameUntil(() => __game.build.isOpen, null, 10))) fail('the building did not open for the house');
+            if (!(await g(() => __game.build.put(7, 3, 'pethouse_rose', 1)))) fail('the house not put by the lever');
+            await g(() => { __game.build.close(); });
+            await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10);
+            const lodged = await g(() => __game.houses.now());
+            if (!lodged.rabbit) fail(`the rabbit does not live in the house by its carrot: ${JSON.stringify(lodged)}`);
+            if (!(await gameUntil((d) => { const v = __game.guests.list().find((x) => x.id === 'rabbit'); return !!v?.house && Math.hypot(v.at[0] - d.x, v.at[1] - d.z) < 0.3; }, lodged.rabbit, 40))) {
+              fail(`the rabbit did not come to its door: ${JSON.stringify(await g(() => __game.guests.list()))}`);
+            }
+            // she stands before its door, the house between her and the plot
+            await g((d) => { __game.teleport(d.x + Math.sin(d.facing) * 2.4, d.z + Math.cos(d.facing) * 2.4); }, lodged.rabbit);
+            await gameSeconds(1); await calm();
+            await shot('glade-house');
+            if (!(await g(() => (__game.waiting ?? []).includes('glade_house_found') || __game.save.worlds.glade.flags?.said_glade_house_found || (window.__starts?.glade_house_found ?? 0) > 0))) fail('the cat\'s word of a house settled was not asked');
+            told.push('a house by the rabbit\'s place and a carrot in the store: the rabbit lives at its door');
+          }
           // ---- the gifts of tasks on the bar (PLAY-65): every kind given (src/game/gifts.ts GIFTS), two of each - the fullest bar;
           // 🎁 by a finger turns its pages plain → 1 → 2 → 3 → plain, its badge the page; each page measured (the bar whole, no
           // scroll, its buttons 52 px); every gift on a page, in the order of GIFTS, each with the number of those left; two of a kind put by

@@ -23,6 +23,13 @@ import { createVisitors } from './visitors';
 import { createPetFeed } from './pet-feed';
 import { createGardenPlace } from './garden-place';
 import { moveSeedbed } from './early-move';
+import { doorOf, housesOf, lodge, type Lodger } from './houses';
+import { HOMES, PLANT_OF } from './visitor-rules';
+import { homeOf } from './pet-homes';
+import { plantOfPet } from './pet-food';
+import { cropsOf } from './harvest';
+import type { Grid } from '../../game/build/grid';
+import type { BedState } from './plot-rules';
 import { setPlot } from '../../game/glade-plot';
 import { WORLD_SHAPES } from '../../game/build/pieces';
 import { gladeWords } from './words';
@@ -118,6 +125,7 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   // the guests (PLAY-68): the first crop of a plant brings its guest, fed with its crops
   // the cat's words of the place (VOICE-19), each once in the game at a quiet moment: hello on the first visit
   const words = gladeWords(g);
+  let lastGrid: Grid | null = null;
   // the bed of «своё» by the first world's wicket moves onto the plot, with its rabbit (./early-move.ts): before the plot
   // and the guests are made, so they stand as they are
   if (moveSeedbed(save, g.ws as unknown as Record<string, unknown>)) { g.persist(); words.say('glade_bed_moved'); }
@@ -130,7 +138,7 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   const flowerbeds = createFlowerbeds(scene, scope, g.ws as unknown as Record<string, unknown>, { x: PLOT.x, y: 0, z: PLOT.z }, PLOT_SIZE, () => g.persist());
   const plot = createPlot(g, scope, {
     onPick: (plant, first) => { if (first) words.say('glade_first_crop'); visitors.picked(plant, first); },
-    onGrid: (grid) => flowerbeds.sync(grid),
+    onGrid: (grid) => { flowerbeds.sync(grid); lastGrid = grid; },
     onNextDay: () => flowerbeds.levers.nextDay(),
     onPlaced: (kind, roofs) => {
       words.say('glade_first_piece');
@@ -145,6 +153,22 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   const pets = createGladePets(g, scope, L.pets, heightAt);
   // the worlds' own crops feed the worlds' pets living here (the customer's «а - кормим питомцев миров», 2026-12-07)
   const petFeed = createPetFeed(g, scope, pets, heightAt, { onFed: () => words.say('glade_pet_fed') });
+  // the little houses of the plot (./houses.ts): a guest or a pet whose plant's crop is by one lives at its door; the
+  // cat's word with the first who settles. Weighed again each second (the plot, the beds, the store change by her hand).
+  let lodged: Record<string, { x: number; z: number; facing: number }> = {}, lodgeT = 1;
+  const lodgeNow = () => {
+    if (!lastGrid) return;
+    const gws = g.ws as unknown as Record<string, unknown>;
+    const lodgers: Lodger[] = [
+      ...visitors.ids().map((id) => ({ id, plant: PLANT_OF[id] ?? null, home: HOMES[id] })),
+      ...pets.levers.list().map((p) => ({ id: p.id, plant: plantOfPet(p.id), home: homeOf(p.id) })),
+    ];
+    const by = lodge(lodgers, housesOf(lastGrid), (gws.beds ?? {}) as Record<string, BedState>, cropsOf(gws));
+    lodged = Object.fromEntries(Object.entries(by).map(([id, h]) => [id, doorOf(h)]));
+    for (const id of visitors.ids()) visitors.house(id, lodged[id] ?? null);
+    for (const p of pets.levers.list()) pets.house(p.id, lodged[p.id] ?? null);
+    if (Object.keys(lodged).length) words.say('glade_house_found');
+  };
   // the tasks of her plot (src/game/glade-plot.ts): their right answer changes the glade while she is here
   const garden = createGardenPlace(g, plot, visitors, pets, petFeed);
   setPlot(g, garden.place);
@@ -168,7 +192,7 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
       spots: [plot.spot, plot.plantSpot, plot.pickSpot, ...visitors.spots, petFeed.spot, { pos: wicket, r: 2.2, label: 'glade_home', on: () => true, run: () => { void travel(cameFrom); } }],
       tap: (screenDist) => pets.tap(screenDist) || creatures.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
-      update: (dt) => { L.drift(dt); creatures.update(dt); plot.update(); visitors.update(dt); pets.update(dt); petFeed.update(dt); },
+      update: (dt) => { L.drift(dt); creatures.update(dt); plot.update(); visitors.update(dt); pets.update(dt); petFeed.update(dt); lodgeT += dt; if (lodgeT >= 1) { lodgeT = 0; lodgeNow(); } },
       goal: () => null,
       animate: (_dt, time) => { g.flies.update(time); },
       focusDist: () => 6.5,
@@ -178,7 +202,7 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
         L.light.uScale.value = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
       },
     },
-    debug: { npcs: [], more: { plot: PLOT, build: plot.levers, harvest: plot.harvest, guests: visitors.levers, gladePets: pets.levers, petFeed: petFeed.levers, garden: garden.levers, flowers: flowerbeds.levers, creatures: creatures.herd.all, trees: L.look.trees.length }, talk: () => {}, cheatWorld: () => '' },
+    debug: { npcs: [], more: { plot: PLOT, build: plot.levers, harvest: plot.harvest, guests: visitors.levers, gladePets: pets.levers, petFeed: petFeed.levers, houses: { state: () => ({ ...lodged }), now: () => { lodgeNow(); return { ...lodged }; } }, garden: garden.levers, flowers: flowerbeds.levers, creatures: creatures.herd.all, trees: L.look.trees.length }, talk: () => {}, cheatWorld: () => '' },
     book: { parts: () => [], stats: () => [{ icon: '⭐', label: 'col_stars', value: String(save.stars) }] },
     lines: LINES,
     hud: () => '',
