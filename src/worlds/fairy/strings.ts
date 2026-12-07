@@ -83,6 +83,15 @@ const uk = {
   story_intro: 'Початок історії', story_crystal: 'Кристал світла повернувся',
   // --- the book
   col_shards: 'Уламки кристала', col_chest: 'Таємна скриня',
+  // --- the unicorn and the fifth butterfly (./caterpillar-play.ts; the customer's «тексты - ок», 2026-12-07): the action
+  // buttons by the fifth flower and by a branch, the unicorn's words of its three days, and of a meeting again after it
+  cat_leaf: '🍃 Підстав листочок', cat_branch: '🌿 Посади тут',
+  unicorn_cat_hi: 'Я приготував пʼять квіток для метеликів. Прилетіли чотири, а на пʼятій — гусінь! Я їй уже двічі показав, як махати крилами.',
+  unicorn_cat_where: 'Ой, вона на листочку! Знайдімо їй тиху гілочку — біля ставка чи біля альтанки?',
+  unicorn_cat_branch: 'Тут їй затишно. Приходь завтра — подивимось, що буде!',
+  unicorn_cocoon: 'Тсс… На гілочці тепер лялечка. Вона спить і росте. Ходжу навшпиньки!',
+  unicorn_butterfly: 'Ой! Сів мені на ніс… А я ж думав, ти забув, куди летіти!',
+  unicorn_again_butterfly: 'Мій пʼятий метелик тепер щоранку прилітає до мене. Дякую, що допомогла йому!',
 };
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
@@ -147,6 +156,13 @@ const ru: Record<keyof typeof uk, string> = {
   story_crystal_3: 'Королевство снова расцвело! А вдали нас ждёт Великое Древо.',
   story_intro: 'Начало истории', story_crystal: 'Кристалл света вернулся',
   col_shards: 'Осколки кристалла', col_chest: 'Тайный сундук',
+  cat_leaf: '🍃 Подставь листочек', cat_branch: '🌿 Посади здесь',
+  unicorn_cat_hi: 'Я приготовил пять цветков для бабочек. Прилетели четыре, а на пятом — гусеница! Я ей уже дважды показал, как махать крыльями.',
+  unicorn_cat_where: 'Ой, она на листочке! Найдём ей тихую веточку — у пруда или у беседки?',
+  unicorn_cat_branch: 'Здесь ей уютно. Приходи завтра — посмотрим, что будет!',
+  unicorn_cocoon: 'Тсс… На веточке теперь куколка. Она спит и растёт. Хожу на цыпочках!',
+  unicorn_butterfly: 'Ой! Села мне на нос… А я-то думал, ты забыла, куда лететь!',
+  unicorn_again_butterfly: 'Моя пятая бабочка теперь каждое утро прилетает ко мне. Спасибо, что помогла ей!',
 };
 
 /** The lines of this world the game speaks, with the intonation of their recording (as `SPOKEN` in src/ui/strings.ts). */
@@ -159,6 +175,7 @@ const spoken = {
   npc_done: 'joy', t_stars: 'warm', t_stars_back: 'joy', all_shards: 'joy', final_text: 'joy',
   story_intro_1: 'warm', story_intro_2: 'calm', story_intro_3: 'warm', story_intro_4: 'joy', story_intro_5: 'joy',
   story_crystal_1: 'warm', story_crystal_2: 'joy', story_crystal_3: 'joy',
+  unicorn_cat_hi: 'warm', unicorn_cat_where: 'joy', unicorn_cat_branch: 'warm', unicorn_cocoon: 'calm', unicorn_butterfly: 'joy', unicorn_again_butterfly: 'warm',
 } as const satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;
 
 export const strings = { id: 'fairy', table: { uk, ru }, spoken } satisfies WorldStrings;

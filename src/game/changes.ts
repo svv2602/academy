@@ -61,6 +61,13 @@ export const CHANGES: readonly ChangeRow[] = [
   { world: 'fairy', key: 'firefly', looks: { got: { icon: '💫', caption: 'chg_firefly_got' }, all: { icon: '💫', caption: 'chg_firefly_all' } } },
   // the three singing stones of the glade behind the waterfall, all three sung once (PLAY-62, src/worlds/fairy/stones-play.ts)
   { world: 'fairy', key: 'stones', looks: { sung: { icon: '🎵', caption: 'chg_stones_sung' } } },
+  // the fifth butterfly of the first world: the caterpillar she put on a branch, its chrysalis, the butterfly out of it
+  // (src/worlds/fairy/caterpillar-play.ts; its value `<branch>:<stage>`)
+  { world: 'fairy', key: 'caterpillar', looks: {
+    'pond:leaf': { icon: '🐛', caption: 'chg_caterpillar_pond' }, 'gazebo:leaf': { icon: '🐛', caption: 'chg_caterpillar_gazebo' },
+    'pond:cocoon': { icon: '🌿', caption: 'chg_cocoon_pond' }, 'gazebo:cocoon': { icon: '🌿', caption: 'chg_cocoon_gazebo' },
+    'pond:flown': { icon: '🦋', caption: 'chg_butterfly_flown' }, 'gazebo:flown': { icon: '🦋', caption: 'chg_butterfly_flown' },
+  } },
   // Zheleyka's dance on the cookie tiles by Imbir's house (PLAY-53, src/worlds/sweet/dance.ts): its value the order, «2-3-1»
   { world: 'sweet', key: 'dance', looks: Object.fromEntries(['1-2-3', '1-3-2', '2-1-3', '2-3-1', '3-1-2', '3-2-1'].map((v) => [v, { icon: '🧸', caption: 'chg_dance' }])) },
   // hide-and-seek with Imbir, found once at least (PLAY-52, src/worlds/sweet/hide-play.ts)

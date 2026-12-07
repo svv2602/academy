@@ -447,9 +447,11 @@ describe('the world of a line to record (the voice of a next world)', () => {
     const alone = Object.keys(recordingList(worlds, bank, casts.map((c) => (c.id === FIRST ? { ...c, only: [] } : c)), FIRST)).filter((k) => !k.includes('@') && !Object.hasOwn(file, k));
     const residents = ['unicorn', 'fox', 'mushking', 'deer', 'queen'];
     // the greetings and the trades of the residents, the hints of the parts, the thanks for a shard, the star search,
-    // the fox's words of her hiding place (PLAY-55)
+    // the fox's words of her hiding place (PLAY-55), the unicorn's of his fifth butterfly
     const own = residents.flatMap((r) => [`${r}_hi`, `${r}_trade_ask`, `${r}_trade_far`, `${r}_trade_thanks`]);
-    expect(alone.sort()).toEqual([...own, 'fox_part_hint', 'mushking_part_hint', 'npc_done', 't_stars', 'fox_cache_ask', 'fox_cache_found', 'fox_cache_empty'].sort());
+    expect(alone.sort()).toEqual([...own, 'fox_part_hint', 'mushking_part_hint', 'npc_done', 't_stars', 'fox_cache_ask', 'fox_cache_found', 'fox_cache_empty',
+      // the unicorn's words of his fifth butterfly (src/worlds/fairy/caterpillar-play.ts)
+      'unicorn_cat_hi', 'unicorn_cat_where', 'unicorn_cat_branch', 'unicorn_cocoon', 'unicorn_butterfly', 'unicorn_again_butterfly'].sort());
     for (const k of alone) expect(Object.keys(file).filter((f) => f.startsWith(`${k}@`)).length, k).toBeGreaterThan(0);
   });
 });

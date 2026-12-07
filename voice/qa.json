@@ -10598,5 +10598,54 @@
   "style": "warm",
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "unicorn_cat_hi@Sulafat": {
+  "text": "Я приготував пʼять квіток для метеликів. Прилетіли чотири, а на пʼятій — гусінь! Я їй уже двічі показав, як махати крилами.",
+  "heard": "Я приготував п'ять квіток для метеликів. Прилетіли чотири, а на п'ятій - гусінь. Я їй уже двічі показав, як махати крилами.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts",
+  "note": "the start leaked the intonation («Тепло і лагідно.»): cut off at its first two pauses by cut_lead (tools/gen_voice.py) from the raw audio of the request, heard again; accepted by ear 2026-12-07"
+ },
+ "unicorn_cat_where@Sulafat": {
+  "text": "Ой, вона на листочку! Знайдімо їй тиху гілочку — біля ставка чи біля альтанки?",
+  "heard": "Ой, вона на листочку! Знайдімо їй тиху гілочку. Біля ставка чи біля альтанки?",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "unicorn_cat_branch@Sulafat": {
+  "text": "Тут їй затишно. Приходь завтра — подивимось, що буде!",
+  "heard": "Тут їй затишно. Приходь завтра, подивимось, що буде.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "unicorn_cocoon@Sulafat": {
+  "text": "Тсс… На гілочці тепер лялечка. Вона спить і росте. Ходжу навшпиньки!",
+  "heard": "На ялиночці тепер лялечка. Вона спить і росте. Ходжу навшпиньки.",
+  "score": 0.928,
+  "style": "calm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "unicorn_butterfly@Sulafat": {
+  "text": "Ой! Сів мені на ніс… А я ж думав, ти забув, куди летіти!",
+  "heard": "Ой, сів мені на ніс. А я ж думав, ти забув, куди летіти.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "unicorn_again_butterfly@Sulafat": {
+  "text": "Мій пʼятий метелик тепер щоранку прилітає до мене. Дякую, що допомогла йому!",
+  "heard": "Мій п'ятий метелик тепер щоранку прилітає до мене. Дякую, що допомогла йому.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }
