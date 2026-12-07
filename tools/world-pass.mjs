@@ -1439,7 +1439,11 @@ export async function playWorld(h, o = {}) {
     await said(ep.lines.windows, win0, 'the windows');
     if ((await st()).icing) errors.push(`episodes: ${mode} ${worldId}: ${where}: the icing still on his cheek after he owned up`);
     await gameUntil(() => !window.__game.speaking, null, 15);
-    for (const n of [1, 4]) await tapAtPoint((await st()).planks[n], `the plank ${n} of the fence`);
+    // a tap is taken by the next frame of the game: each one waited for before the next
+    for (const n of [1, 4]) {
+      await tapAtPoint((await st()).planks[n], `the plank ${n} of the fence`);
+      if (!(await gameUntil(([i, n]) => window.__game.episodes[i].state().windows.includes(n), [ep.i, n], REACTS))) fail(`${where}: the plank ${n} tapped, no window in it: ${JSON.stringify(await st())}`);
+    }
     if (JSON.stringify((await st()).windows) !== '[1,4]') fail(`${where}: two planks tapped, the windows ${JSON.stringify((await st()).windows)}`);
     await shot(`episode-${ep.id}-windows`);
     await stand(ep.meet);
