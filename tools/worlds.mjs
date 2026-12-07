@@ -255,7 +255,7 @@ export const EPISODES_PASSES = [
   { part: 'sweet-episodes', world: 'sweet', episodes: ['sign', 'hide'] },
   { part: 'sweet-episodes', world: 'sweet', episodes: ['scales', 'dance'] },
   // Pastila's figurine turned till its picture is whole (PLAY-62): a pass of its own - the two above are near 60 % each
-  { part: 'sweet-episodes', world: 'sweet', episodes: ['figure'] },
+  { part: 'sweet-episodes', world: 'sweet', episodes: ['figure', 'fence'] },
   // the sea: Iskorka's lead to the grotto (PLAY-58) and Bulk's call on the echo shells (PLAY-59), a pass of their own
   { part: 'episodes', world: 'sea', episodes: ['sea_grotto', 'echo'] },
   // the owlet's hide-and-seek in the forest (PLAY-60): a pass of its own, its places pictured (tools/world-pass.mjs seekPlaces)
@@ -287,7 +287,8 @@ export const EPISODES_SLOWEST_S = {
   'sweet:sign,hide': 462, 'sweet:scales,dance': 430,
   // Pastila's figurine (PLAY-62): 314 s, 237 s and 233 s in the probe 47395216859 (3 of 3 green, 2026-12-04); before it 252 s
   // on a slow runner in the probe 47389019735, stopped at its check after the reload
-  'sweet:figure': 314,
+  // with Imbir's fence (2026-12-07) estimated before its first run on a runner: its scene twice, some 50 s of game time
+  'sweet:figure,fence': 480,
   // the sea's (PLAY-58, PLAY-59): 224 s times 1.65 (215 s estimated before its first run)
   'sea:sea_grotto,echo': 370,
   // the forest's (PLAY-60): 338 s on the runner 1.14 times as long, some 296 s on the faster, times 1.65 (320 s estimated)

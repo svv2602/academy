@@ -72,6 +72,8 @@ export const CHANGES: readonly ChangeRow[] = [
   { world: 'sweet', key: 'dance', looks: Object.fromEntries(['1-2-3', '1-3-2', '2-1-3', '2-3-1', '3-1-2', '3-2-1'].map((v) => [v, { icon: '🧸', caption: 'chg_dance' }])) },
   // hide-and-seek with Imbir, found once at least (PLAY-52, src/worlds/sweet/hide-play.ts)
   { world: 'sweet', key: 'hide', looks: { played: { icon: '🙈', caption: 'chg_hide_played' } } },
+  // Imbir's fence with the round windows she put in it after the case of the bites (src/worlds/sweet/fence-play.ts)
+  { world: 'sweet', key: 'fence', looks: { '*': { icon: '🍪', caption: 'chg_fence' } } },
   // Pastila's figurine turned till its picture was whole, once at least (PLAY-62, src/worlds/sweet/figure-play.ts)
   { world: 'sweet', key: 'figure', looks: { matched: { icon: '🧩', caption: 'chg_figure_matched' } } },
   // Bulk's call on the echo shells answered (PLAY-59, src/worlds/sea/echo-call-play.ts)

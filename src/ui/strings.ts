@@ -296,6 +296,7 @@ const S = sameKeys({
     chg_caterpillar_pond: 'Гусінь на гілочці біля ставка', chg_caterpillar_gazebo: 'Гусінь на гілочці біля альтанки',
     chg_cocoon_pond: 'На гілочці біля ставка — лялечка', chg_cocoon_gazebo: 'На гілочці біля альтанки — лялечка',
     chg_butterfly_flown: 'Пʼятий метелик сів єдинорогу на ніс',
+    chg_fence: 'У паркані Імбира — твої віконця',
     potion_give: 'Віддати',
     // the garden by the Tree (part C3): the count of a ripe bed she stands by, a picture with its count - no task
     garden_count: '{fruit} На кущі {of}, зібрала {n} — ще {left}',
@@ -583,6 +584,7 @@ const S = sameKeys({
     chg_caterpillar_pond: 'Гусеница на веточке у пруда', chg_caterpillar_gazebo: 'Гусеница на веточке у беседки',
     chg_cocoon_pond: 'На веточке у пруда — куколка', chg_cocoon_gazebo: 'На веточке у беседки — куколка',
     chg_butterfly_flown: 'Пятая бабочка села единорогу на нос',
+    chg_fence: 'В заборе Имбиря — твои окошки',
     potion_give: 'Отдать',
     garden_count: '{fruit} На кусте {of}, собрала {n} — ещё {left}',
     build_kinds_full: 'На участке уже {n} разные детали. Убери какую-нибудь, чтобы поставить новую.',

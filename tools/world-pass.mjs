@@ -1374,6 +1374,95 @@ export async function playWorld(h, o = {}) {
     console.log(`episode ${ep.id}: open at ${ep.meet.x.toFixed(1)}, ${ep.meet.z.toFixed(1)}, seen at ${on.x}, ${on.y}; «${ep.showLabel}» - "${ep.lines.show}", the mark "${marked?.v}", the sail spread; closed as she walked away, open again with no button in the visit`);
   };
   /**
+   * An episode "fence" (Imbir and the case of the bitten fence, the Sweet Land, 2026-12-07; src/worlds/sweet/fence-play.ts):
+   * at `meet` the action button `lookLabel` - his ask (`lines.ask`), the three bitten planks float out (`lines.try`); real
+   * taps: the one bitten for beauty and one of the pair - they do not fit, back in their places; walked `away` - it starts
+   * over (no mark). Again: the pair - the round window, Zheleyka's nose (`lines.nose`), his owning up (`lines.own`), the
+   * icing gone; `lines.windows`, two planks of the fence tapped - their windows; `doneLabel` - his cookie through a window
+   * (`lines.cookie`), the mark (the planks' numbers), the controls hers. state() -> { due, phase, picked, joined, mark,
+   * windows, said, busy, icing, nose, floats, planks }. After the reload (step 6b): the windows kept, not due.
+   */
+  const fenceEpisode = async (ep, where) => {
+    const st = () => epState(ep.i);
+    const said = async (k, n0, what) => {
+      if (!(await gameUntil(([k, n]) => Object.entries(window.__starts ?? {}).filter(([c]) => c.includes(k)).reduce((a, [, m]) => a + m, 0) > n, [k, n0], REACTS + 8))) {
+        errors.push(`episodes: ${mode} ${worldId}: ${where}: ${what}: "${k}" was not said`);
+      }
+    };
+    // a real tap on a point of the world: the camera turned to it, on the screen and on the canvas
+    const tapAtPoint = async (p, what) => {
+      await g((p) => { const h = window.__game.hero.root.position; window.__game.cam.yaw = Math.atan2(-(p.x - h.x), -(p.z - h.z)); }, p);
+      await gameSeconds(0.6);
+      const on = await g((p) => {
+        const q = new window.__game.THREE.Vector3(p.x, p.y, p.z).project(window.__game.camera);
+        const x = (q.x * 0.5 + 0.5) * innerWidth, y = (-q.y * 0.5 + 0.5) * innerHeight, e = q.z < 1 ? document.elementFromPoint(x, y) : null;
+        return { x, y, on: q.z < 1 && Math.abs(q.x) <= 1 && Math.abs(q.y) <= 1, under: e ? e.id || e.localName : 'nothing' };
+      }, p);
+      if (!on.on) fail(`${where}: ${what}: off the screen: ${JSON.stringify(on)}`);
+      if (on.under !== 'c') fail(`${where}: ${what}: cannot be tapped at ${Math.round(on.x)},${Math.round(on.y)}: there is "${on.under}"`);
+      if (touch) await page.touchscreen.tap(on.x, on.y); else await page.mouse.click(on.x, on.y);
+    };
+    const floatOf = async (plank) => (await st()).floats.find((f) => f.plank === plank);
+    const look = async (what) => {
+      await stand(ep.meet);
+      if (!(await button())) fail(`${where}: ${what}: no action button before the fence at ${JSON.stringify(ep.meet)}: ${JSON.stringify(await st())}`);
+      const label = await g(() => document.getElementById('btnAct').textContent);
+      if (label !== ep.lookLabel) fail(`${where}: ${what}: the action button says "${label}", "${ep.lookLabel}" expected`);
+      const ask0 = await startsOf(ep.lines.ask), try0 = await startsOf(ep.lines.try);
+      await act();
+      await said(ep.lines.ask, ask0, what);
+      if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'try', ep.i, REACTS + 10))) fail(`${where}: ${what}: the planks did not float out: ${JSON.stringify(await st())}`);
+      await said(ep.lines.try, try0, what);
+      await gameUntil(() => !window.__game.speaking, null, 15);
+    };
+    // ---- the first: a pair that does not fit, then she walks away - it starts over ----
+    await look('the first look');
+    await tapAtPoint(await floatOf(ep.beauty), 'the plank bitten for beauty');
+    await tapAtPoint(await floatOf(ep.pair[0]), 'a plank of the pair');
+    await gameSeconds(0.6);
+    if ((await st()).joined || (await st()).phase !== 'try') errors.push(`episodes: ${mode} ${worldId}: ${where}: a pair that does not fit made a window: ${JSON.stringify(await st())}`);
+    await shot(`episode-${ep.id}-planks`);
+    await stand(ep.away);
+    if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'idle', ep.i, REACTS))) fail(`${where}: walked away, it did not start over: ${JSON.stringify(await st())}`);
+    if ((await st()).mark !== null) errors.push(`episodes: ${mode} ${worldId}: ${where}: a mark left by a scene given up`);
+    // ---- again, to the end ----
+    await look('the second look');
+    const nose0 = await startsOf(ep.lines.nose), own0 = await startsOf(ep.lines.own), win0 = await startsOf(ep.lines.windows);
+    await tapAtPoint(await floatOf(ep.pair[0]), 'the first of the pair');
+    await tapAtPoint(await floatOf(ep.pair[1]), 'the second of the pair');
+    if (!(await gameUntil((i) => window.__game.episodes[i].state().joined, ep.i, REACTS))) fail(`${where}: the pair did not make a window: ${JSON.stringify(await st())}`);
+    await gameSeconds(0.4);
+    await shot(`episode-${ep.id}-nose`);
+    await said(ep.lines.nose, nose0, 'Zheleyka\'s nose');
+    await said(ep.lines.own, own0, 'his owning up');
+    if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'windows', ep.i, 25))) fail(`${where}: no windows to set: ${JSON.stringify(await st())}`);
+    await said(ep.lines.windows, win0, 'the windows');
+    if ((await st()).icing) errors.push(`episodes: ${mode} ${worldId}: ${where}: the icing still on his cheek after he owned up`);
+    await gameUntil(() => !window.__game.speaking, null, 15);
+    for (const n of [1, 4]) await tapAtPoint((await st()).planks[n], `the plank ${n} of the fence`);
+    if (JSON.stringify((await st()).windows) !== '[1,4]') fail(`${where}: two planks tapped, the windows ${JSON.stringify((await st()).windows)}`);
+    await shot(`episode-${ep.id}-windows`);
+    await stand(ep.meet);
+    if (!(await button())) fail(`${where}: no «${ep.doneLabel}» with windows set: ${JSON.stringify(await st())}`);
+    const label = await g(() => document.getElementById('btnAct').textContent);
+    if (label !== ep.doneLabel) fail(`${where}: the action button says "${label}", "${ep.doneLabel}" expected`);
+    const cookie0 = await startsOf(ep.lines.cookie);
+    await act();
+    await said(ep.lines.cookie, cookie0, 'his cookie');
+    await gameSeconds(0.5);
+    await shot(`episode-${ep.id}-cookie`);
+    if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'done', ep.i, 30))) fail(`${where}: the scene did not end: ${JSON.stringify(await st())}`);
+    const s = await st();
+    const marked = await g(([w, id]) => window.__game.save.worlds[w]?.marks?.[id] ?? null, [worldId, ep.id]);
+    if (marked?.v !== '1,4' || s.mark !== '1,4') errors.push(`episodes: ${mode} ${worldId}: ${where}: the save's mark is ${JSON.stringify(marked)}, "1,4" expected`);
+    if (s.busy) errors.push(`episodes: ${mode} ${worldId}: ${where}: the controls not hers after the case`);
+    const order = [ep.lines.ask, ep.lines.try, ep.lines.nose, ep.lines.own, ep.lines.windows, ep.lines.cookie];
+    if (JSON.stringify(s.said) !== JSON.stringify(order)) errors.push(`episodes: ${mode} ${worldId}: ${where}: the words came ${JSON.stringify(s.said)}, ${JSON.stringify(order)} expected`);
+    if (s.due) errors.push(`episodes: ${mode} ${worldId}: ${where}: still due once the windows are set`);
+    await gameUntil(() => !window.__game.speaking, null, 15);
+    console.log(`episode ${ep.id}: «${ep.lookLabel}» - "${ep.lines.ask}", the planks; a pair that does not fit swayed back; walked away it started over; again: the pair - a round window, Zheleyka's nose, "${ep.lines.own}", two windows by taps, «${ep.doneLabel}» - "${ep.lines.cookie}", the mark "${marked?.v}"`);
+  };
+  /**
    * An episode "postcard" (Chirika's own letter of the Sky Islands, 2026-12-07; src/worlds/sky/postcard-play.ts): at `meet`
    * the action button `helpLabel` - her sadness (`lines.ask`), the cat (`lines.pick`) and the card of three pictures; a
    * real tap on one - the envelope with its signs (`lines.signs`), her map (`lines.map`); walked `away` then, it starts
@@ -1651,7 +1740,7 @@ export async function playWorld(h, o = {}) {
       close: e.close, choices: e.choices, values: e.values, view: e.view ?? null, change: e.change ?? null, remark: e.remark ?? null,
       ways: e.ways ?? null, lines: e.lines ?? null, look: e.look ?? null, order: e.order ?? null, value: e.value ?? null, home: e.home ?? null, signLabel: e.signLabel ?? null, found: e.found ?? null, away: e.away ?? null,
       lag: e.lag ?? null, talk: e.talk ?? null, pearl: e.pearl ?? null, talkLabel: e.talkLabel ?? null, hide: e.hide ?? null, peek: e.peek ?? null, rounds: e.rounds ?? null, places: e.places ?? null, showLabel: e.showLabel ?? null, after: e.after ?? null, turnLabel: e.turnLabel ?? null,
-      helpLabel: e.helpLabel ?? null, cheerLabel: e.cheerLabel ?? null, edge: e.edge ?? null })));
+      helpLabel: e.helpLabel ?? null, cheerLabel: e.cheerLabel ?? null, edge: e.edge ?? null, lookLabel: e.lookLabel ?? null, doneLabel: e.doneLabel ?? null, pair: e.pair ?? null, beauty: e.beauty ?? null })));
     // E2E_WORLD_EPISODES=<id>,<id>: one pass of a world's episodes split in passes (tools/worlds.mjs EPISODES_PASSES):
     // only these are played; one with a card left out is settled as if picked (its first value kept in the save, as the
     // pass of its own would leave it), so that its card neither comes in the way nor holds another episode that waits
@@ -1684,6 +1773,7 @@ export async function playWorld(h, o = {}) {
       if (ep.kind === 'turn') { await calmBefore(where); await turnEpisode(ep, where); continue; }
       if (ep.kind === 'flight') { await calmBefore(where); await flightEpisode(ep, where); continue; }
       if (ep.kind === 'postcard') { await calmBefore(where); await postcardEpisode(ep, where); continue; }
+      if (ep.kind === 'fence') { await calmBefore(where); await fenceEpisode(ep, where); continue; }
       await calmBefore(where);
       await stand(ep.meet);
       if (!(await comesClosingCards((i) => window.__game.episodes[i].state().open, ep.i, 15, where))) fail(`${where}: its card did not come at ${JSON.stringify(ep.meet)}: ${JSON.stringify(await epState(ep.i))}; the screen: ${JSON.stringify(await g(SCREEN_NOW))}`);
@@ -1734,8 +1824,8 @@ export async function playWorld(h, o = {}) {
     // screen, where the steps after this one begin
     const remarks = episodes.filter((e) => e.due && e.remark), plays = episodes.filter((e) => e.due && e.kind === 'play'), dances = episodes.filter((e) => e.due && e.kind === 'dance');
     const seeks = episodes.filter((e) => e.due && e.kind === 'seek'), leads = episodes.filter((e) => e.due && e.kind === 'lead'), echoes = episodes.filter((e) => e.due && e.kind === 'echo');
-    const showsDue = episodes.filter((e) => e.due && e.kind === 'show'), turns = episodes.filter((e) => e.due && e.kind === 'turn'), flights = episodes.filter((e) => e.due && e.kind === 'flight'), posts = episodes.filter((e) => e.due && e.kind === 'postcard');
-    if (remarks.length || plays.length || dances.length || seeks.length || leads.length || echoes.length || showsDue.length || turns.length || flights.length || posts.length) {
+    const showsDue = episodes.filter((e) => e.due && e.kind === 'show'), turns = episodes.filter((e) => e.due && e.kind === 'turn'), flights = episodes.filter((e) => e.due && e.kind === 'flight'), posts = episodes.filter((e) => e.due && e.kind === 'postcard'), fences = episodes.filter((e) => e.due && e.kind === 'fence');
+    if (remarks.length || plays.length || dances.length || seeks.length || leads.length || echoes.length || showsDue.length || turns.length || flights.length || posts.length || fences.length) {
       await page.click('#play');
       await gameUntil(() => window.__game.started?.() !== false && document.querySelector('#start')?.classList.contains('hidden'), null, OPENS);
       // the stop point of "play" brings the achievements earned and not shown yet: their cards closed as a child does
@@ -1815,6 +1905,11 @@ export async function playWorld(h, o = {}) {
         errors.push(`episodes: ${mode} ${worldId}: episode "${ep.id}" after the reload: ${JSON.stringify(s)}; "${ep.values[0]}", not due and him at ${JSON.stringify(ep.home)} expected`);
       } else console.log(`episode ${ep.id} after the reload: "${ep.values[0]}" kept, he at his new home by the edge, not due`);
     }
+    for (const ep of fences) {
+      const s = await epState(ep.i);
+      if (s.mark !== '1,4' || JSON.stringify(s.windows) !== '[1,4]' || s.due) errors.push(`episodes: ${mode} ${worldId}: episode "${ep.id}" after the reload: ${JSON.stringify(s)}; the windows 1 and 4, not due expected`);
+      else console.log(`episode ${ep.id} after the reload: the windows "1,4" kept, not due`);
+    }
     for (const ep of posts) {
       // the postcard is hers: the mark, the corner in her bag, nothing due
       const s = await epState(ep.i);
@@ -1829,7 +1924,7 @@ export async function playWorld(h, o = {}) {
         errors.push(`episodes: ${mode} ${worldId}: episode "${ep.id}" after the reload: ${JSON.stringify(await epState(ep.i))}; "${ep.values[0]}" and the sail expected`);
       } else console.log(`episode ${ep.id} after the reload: "${ep.values[0]}" kept, the sail spread`);
     }
-    if (remarks.length || plays.length || dances.length || seeks.length || leads.length || echoes.length || showsDue.length || turns.length || flights.length || posts.length) { await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */ await shows('after the episodes'); }
+    if (remarks.length || plays.length || dances.length || seeks.length || leads.length || echoes.length || showsDue.length || turns.length || flights.length || posts.length || fences.length) { await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */ await shows('after the episodes'); }
   };
 
   // ---- 1. the start screen ----

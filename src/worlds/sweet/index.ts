@@ -52,6 +52,9 @@ import { createSign, signEpisode } from './sign';
 import { createDance, danceEpisode } from './dance';
 import { createFigurePlay, figureEpisode } from './figure-play';
 import { createHidePlay, hideEpisode } from './hide-play';
+import { createFencePlay, fenceEpisode } from './fence-play';
+import { FENCE_MARK, windowsOf } from './fence';
+import { markOf } from '../../game/marks';
 import { SWEET_FIGURES } from '../residents';
 
 /**
@@ -74,11 +77,13 @@ import { SWEET_FIGURES } from '../residents';
  * the millstone; WORLD-08), and she takes it there by the action button (RUBIES); ruby 2 is seen in the doorway once the
  * house is assembled and its door opens.
  */
+/** Imbir's words of a meeting again before the case of his fence (after it: ./fence-play.ts, `imbir_fence_again`). */
+const IMBIR_AGAIN: readonly SpokenKey[] = ['imbir_again_1', 'imbir_again_2'];
 export const FRIENDS: readonly CharacterDef[] = [
   { id: 'pastila', emoji: '🧁', x: ZONES.square.x + 2.5, z: ZONES.square.z - 3, heading: 0.06, steps: ['add', 'compose', 'compare'], shard: '#ff4d6d',
     hi: 'pastila_hi', asks: ['pastila_t1', 'pastila_t2', 'pastila_t3'], thanks: 'pastila_done', again: ['pastila_again_1', 'pastila_again_2'] },
   { id: 'imbir', emoji: '🍪', x: ZONES.town.x - 2.5, z: ZONES.town.z - 1, heading: 1.3, steps: ['count', 'pattern', HOUSE_STEP, 'part'], shard: '#e8364f',
-    hi: 'imbir_hi', asks: ['imbir_t1', 'imbir_t2', 'imbir_t3', null], thanks: 'imbir_done', again: ['imbir_again_1', 'imbir_again_2'] },
+    hi: 'imbir_hi', asks: ['imbir_t1', 'imbir_t2', 'imbir_t3', null], thanks: 'imbir_done', again: IMBIR_AGAIN },
   { id: 'tyanuchka', emoji: '🍬', x: ZONES.market.x - 1.5, z: ZONES.market.z + 2.5, heading: 2.6, steps: ['sub', 'sort', SCALES_STEP], shard: '#ff6b8a',
     hi: 'tyanuchka_hi', asks: ['tyanuchka_t1', 'tyanuchka_t2', 'tyanuchka_t3'], thanks: 'tyanuchka_done', again: ['tyanuchka_again_1', 'tyanuchka_again_2'],
     after: 'tyanuchka_pet_ask' },
@@ -318,7 +323,11 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
   const dance = createDance(g, scope, () => g.pets.follower);
   // hide-and-seek (PLAY-52): then he asks for a game, hides behind a house of the town, is found (./hide-play.ts)
   const hide = createHidePlay({ g, ws, steps: imbir.steps.length, imbir: npc('imbir'),
-    signWaits: () => { const s = sign.debug.state(); return (s.due && !s.declined) || s.seenDue; } }, scope);
+    signWaits: () => { const s = sign.debug.state(); return (s.due && !s.declined) || s.seenDue || fence.on(); } }, scope);
+  // the case of his bitten fence (a story of a deed, 2026-12-07, ./fence-play.ts): once his chain is done; not while he hides
+  const fenceAgain = () => { imbir.again = windowsOf(markOf(ws, FENCE_MARK)?.v)?.length ? ['imbir_again_1', 'imbir_fence_again'] : IMBIR_AGAIN; };
+  fenceAgain();
+  const fence = createFencePlay({ g, ws, imbir: npc('imbir'), chainDone: () => (ws.quests.imbir ?? 0) >= imbir.steps.length, busy: () => !hide.home(), done: fenceAgain }, scope);
   // Pastila's figurine (PLAY-62, ./figure-play.ts): once her chain is done it grows by her and turns to make a picture whole
   const pastila = FRIENDS.find((c) => c.id === 'pastila')!;
   const figurine = createFigurePlay({ g, ws, due: () => (ws.quests.pastila ?? 0) >= pastila.steps.length,
@@ -404,6 +413,8 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         // «Подай знак!» of hide-and-seek before them all - anywhere in the town while Imbir hides, any other button wins;
         // then the button of Imbir's sign - the door's ruby and room win where their reach meets it
         hide.spot,
+        // «🔍 Роздивитися планки» and «✅ Готово» before his fence (./fence-play.ts)
+        ...fence.spots,
         sign.spot,
         // «🔄 Поверни фігурку» before the square's middle: Pastila's talk wins where their reaches meet
         figurine.spot,
@@ -411,14 +422,14 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         ...room.spots,
         ...secrets.spots,
         // Imbir's talk is off while he hides
-        ...npcs.map((n) => { const s = talkSpot(n, () => finished(n), () => { void dialogue.talk(n); }); return n.def.id === 'imbir' ? { ...s, on: () => hide.home() } : s; }),
+        ...npcs.map((n) => { const s = talkSpot(n, () => finished(n), () => { void dialogue.talk(n); }); return n.def.id === 'imbir' ? { ...s, on: () => hide.home() && !fence.on() } : s; }),
         pip.spot(),
         grandpa.spot(),
         ...rubySpots,
         { pos: shrine, r: SHRINE_R, label: 'place', on: () => !finaleItem.done() && ready(finaleItem, all), run: () => { void restore(); } },
         hubWay.spot,
       ],
-      tap: (screenDist) => player.tap(screenDist) || dance.tap(screenDist) || creatures.tap(screenDist) || critters.tap(screenDist),
+      tap: (screenDist) => player.tap(screenDist) || fence.tap(screenDist) || dance.tap(screenDist) || creatures.tap(screenDist) || critters.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt, time, canMove) => {
         const hp = hero.root.position;
@@ -447,6 +458,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         sign.update(dt, canMove);
         dance.update(dt);
         hide.update(dt, canMove);
+        fence.update(dt, time);
         figurine.update(dt, canMove);
         // Imbir asks her in once his door leads into the room: the first time she comes near it free
         if (ws.flags.ruby_house === true && ws.flags[INVITED] !== true && canMove && !speaking()
@@ -496,7 +508,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
       npcs,
       // the tour as the first world's: played without a mark, its points with the moment each is passed, its player
       // the cut-scenes' player (./story.ts): the tools skip a scene on the way (tools/sweet-grey.mjs)
-      more: { pip: pip.debug, grandpa: grandpa.debug, sign: sign.debug, dance: dance.debug, episodes: [signEpisode(sign, npcs.find((n) => n.def.id === 'imbir')!), freeScalesEpisode(freeScales), danceEpisode(dance), hideEpisode(hide), figureEpisode(figurine, groundY)], story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SWEET_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { pip: pip.debug, grandpa: grandpa.debug, sign: sign.debug, dance: dance.debug, episodes: [signEpisode(sign, npcs.find((n) => n.def.id === 'imbir')!), freeScalesEpisode(freeScales), danceEpisode(dance), hideEpisode(hide), figureEpisode(figurine, groundY), fenceEpisode(fence)], story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SWEET_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // the map as the measurements of the grey build read it (tools/sweet-grey.mjs): its stretch, zones, ways,
         // landmarks, the route, the river and its bridge
         sweetMap: { scale: SCALE, zones: ZONES, paths: PATHS, landmarks: LANDMARKS, route: ROUTE, river: RIVER, bridge: BRIDGE, ground: (x: number, z: number) => groundY(x, z) },

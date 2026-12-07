@@ -156,6 +156,15 @@ const uk = {
   imbir_hide_go: 'Заплющ очі! Раз, два, три — шукай мене!',
   imbir_hide_here: 'Хі-хі! Я тут!',
   imbir_hide_found: 'Знайшла! Ти найкраща шукачка!',
+  // --- Imbir and the case of the bitten fence (./fence-play.ts): the buttons (not spoken), his lines and the cat's
+  sweet_fence_look: '🔍 Роздивитися планки', sweet_fence_done: '✅ Готово',
+  imbir_fence_ask: 'Ой-ой! Хтось покусав мій паркан! Я сам знайду, хто це!',
+  sweet_fence_try: 'Приклади надкусані планки одна до одної.',
+  imbir_fence_nose: 'Ой, а це хто визирає? Желейка!',
+  imbir_fence_own: 'Гаразд, перші дві я покуштував. А третя справді була для краси.',
+  sweet_fence_windows: 'Зробимо в паркані віконця? Торкайся планок, де їм бути.',
+  imbir_fence_cookie: 'Свіже печиво — гостям! Через віконце, кожному!',
+  imbir_fence_again: 'Тепер у мого паркану віконця. Кусати не буду… майже.',
   // its card and the action button while he hides: not spoken
   sweet_hide_play: 'Грати', sweet_hide_sign: '📣 Подай знак!',
   sweet_scales_free: 'Терези',
@@ -307,6 +316,14 @@ const ru: Record<keyof typeof uk, string> = {
   sweet_ruby_mill_found: 'Вот он, рубинчик в жерновах! Какао знал, где искать.',
   imbir_sign_ask: 'Выбери вывеску для моего домика!',
   imbir_sign_seen: 'Твоя вывеска — лучшая на всей улице!',
+  sweet_fence_look: '🔍 Рассмотреть планки', sweet_fence_done: '✅ Готово',
+  imbir_fence_ask: 'Ой-ой! Кто-то покусал мой забор! Я сам найду, кто это!',
+  sweet_fence_try: 'Приложи надкусанные планки друг к другу.',
+  imbir_fence_nose: 'Ой, а кто это выглядывает? Желейка!',
+  imbir_fence_own: 'Ладно, первые две я попробовал. А третья правда была для красоты.',
+  sweet_fence_windows: 'Сделаем в заборе окошки? Касайся планок, где им быть.',
+  imbir_fence_cookie: 'Свежее печенье — гостям! Через окошко, каждому!',
+  imbir_fence_again: 'Теперь у моего забора окошки. Кусать не буду… почти.',
   sweet_sign: 'Вывеска', sweet_sign_star: 'Звёздочка', sweet_sign_heart: 'Сердечко',
   imbir_hide_ask: 'Поиграем в прятки? Я спрячусь, а ты ищи!',
   imbir_hide_go: 'Закрой глаза! Раз, два, три — ищи меня!',
@@ -342,6 +359,7 @@ const ru: Record<keyof typeof uk, string> = {
 
 /** The lines spoken, with the intonation of their recording. */
 const spoken = {
+  imbir_fence_ask: 'joy', sweet_fence_try: 'warm', imbir_fence_nose: 'joy', imbir_fence_own: 'warm', sweet_fence_windows: 'warm', imbir_fence_cookie: 'joy', imbir_fence_again: 'warm',
   remember_pastila: 'warm',
   pip_cat_go_cake: 'warm',
   sweet_story_intro_1: 'warm',
