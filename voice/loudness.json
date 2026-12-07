@@ -4449,6 +4449,11 @@
   "tp": -6.2,
   "sha256": "4e3b75c092e364c21d0451f6ff5fe024ba4cafe2373b3d42d6475eb0f04fb8f9"
  },
+ "worlds-data/forest/voice/forest/kolyuchka_tour@Leda.mp3": {
+  "lufs": -17.9,
+  "tp": -5.05,
+  "sha256": "e1c15ee165df1651b73e883f295ea13f677e918556d180deb78afce383e860b6"
+ },
  "worlds-data/forest/voice/forest/kolyuchka_trade_ask@Leda.mp3": {
   "lufs": -17.88,
   "tp": -5.05,
@@ -4564,6 +4569,11 @@
   "tp": -2.4,
   "sha256": "7eeeea9bb6106b42652833ae846fcbeff7cbc9401ca9703751fecc26ce33fe6d"
  },
+ "worlds-data/forest/voice/forest/shustrik_again_grove@Leda.mp3": {
+  "lufs": -18.01,
+  "tp": -7.54,
+  "sha256": "f1bb299589fc32ba40f8a51f1b60f1b812a3ab5aae1db2f81d3875634ffc92bc"
+ },
  "worlds-data/forest/voice/forest/shustrik_done@Leda.mp3": {
   "lufs": -18.03,
   "tp": -4.5,
@@ -4573,6 +4583,26 @@
   "lufs": -18.02,
   "tp": -4.71,
   "sha256": "a4a6a10d97512fc31cba01d1cf50673e731593eb30a0dca53ab89e9af584dcec"
+ },
+ "worlds-data/forest/voice/forest/shustrik_saplings@Leda.mp3": {
+  "lufs": -18.03,
+  "tp": -5.51,
+  "sha256": "290572b82c2b7e58095d0a9053ea6fa3c8773346ed71f366a8f531cdb05afc0d"
+ },
+ "worlds-data/forest/voice/forest/shustrik_sprout_hi@Leda.mp3": {
+  "lufs": -17.99,
+  "tp": -3.45,
+  "sha256": "3cc0e7fba6aab7a24cb81a1c0466bc921889a80f15c5b324353a5ee83c1708cc"
+ },
+ "worlds-data/forest/voice/forest/shustrik_sprout_path@Leda.mp3": {
+  "lufs": -17.98,
+  "tp": -2.56,
+  "sha256": "1ece7b7dceca0e7b1f0ffccf21927abe6cffbfdd87d72c7a7c0fcc622d1e061c"
+ },
+ "worlds-data/forest/voice/forest/shustrik_sprout_where@Leda.mp3": {
+  "lufs": -17.99,
+  "tp": -5.83,
+  "sha256": "7c7e4a1528390196407492ae551c96abe7b3ab8feb608beb8d2ac917b098a66a"
  },
  "worlds-data/forest/voice/forest/shustrik_t1@Leda.mp3": {
   "lufs": -18.04,
@@ -4588,6 +4618,11 @@
   "lufs": -17.99,
   "tp": -5.47,
   "sha256": "99552decd611a200fa14d6e6724147560810a9effb99bf43cc86bfd3ff2baa84"
+ },
+ "worlds-data/forest/voice/forest/shustrik_tour@Leda.mp3": {
+  "lufs": -18.04,
+  "tp": -4.11,
+  "sha256": "50a0419609eb35efedb277c4a9a889f62d7904fdfa9513490f4a98095a47e6aa"
  },
  "worlds-data/forest/voice/forest/shustrik_tracks_all@Leda.mp3": {
   "lufs": -17.98,

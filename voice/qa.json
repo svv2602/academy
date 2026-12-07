@@ -10784,5 +10784,61 @@
   "style": "calm",
   "voice": "Charon",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/shustrik_sprout_hi@Leda": {
+  "text": "Ой! З моїх схованок щось зелене стирчить… Здається, мій сніданок росте!",
+  "heard": "Ой, з моїх схованок щось зелене стирчить. Здається, мій сніданок росте.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/shustrik_sprout_path@Leda": {
+  "text": "А цей паросток — просто на стежці. Його ж затопчуть! Пересадиш?",
+  "heard": "А цей паросток просто на стежці, його ж затопчуть. Пересадиш?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/shustrik_sprout_where@Leda": {
+  "text": "Обери місце, де світиться. Тільки не на стежці!",
+  "heard": "Купери місце, де світиться, тільки не на стежці.",
+  "score": 0.944,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/shustrik_saplings@Leda": {
+  "text": "Дивись, мої горішки стали деревцями! Я так і задумав. Майже.",
+  "heard": "Дивись, мої горішки стали деревцями! Я так і задумав. Майже.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/shustrik_tour@Leda": {
+  "text": "Цей ліс ми виростили вдвох. Я відповідав за те, щоб забути горіхи.",
+  "heard": "Цей ліс ми виростили вдвох. Я відповідав за те, щоб забути горіхи.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/kolyuchka_tour@Leda": {
+  "text": "Гарний ліс! І стежка вільна — я жодного разу не спіткнувся.",
+  "heard": "Гарний ліс, і стежка вільна, я жодного разу не спіткнувся.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/shustrik_again_grove@Leda": {
+  "text": "Мій ліс росте! Я в ньому вже двічі заблукав. Від радості.",
+  "heard": "Мій ліс росте, я в ньому вже двічі заблукав від радості.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }
