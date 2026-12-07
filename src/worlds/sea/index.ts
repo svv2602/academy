@@ -23,7 +23,8 @@ import { worldTaskPlayer, worldTaskProblems } from '../../game/worldtasks/play';
 import { SEA_FLYOVER } from './flyover-path';
 import { HOLD_TOLD, createSeaHold, holdOf } from './hold';
 import { CABIN, CORAL_NEST, EASEL, HALF, LANDMARKS, MYSTERY_SPOTS, PATHS, ROUTE, SCALE, SHIP, SPAWN, THRONE, ZONES } from './layout';
-import { buildScenery, buildShafts } from './scenery';
+import { buildScenery } from './scenery';
+import { buildRays, buildSurface } from './sea-light';
 import { buildFloorLife } from './floor';
 import { buildBigOnes } from './big';
 import { LOCK, createLock } from './lock';
@@ -169,10 +170,8 @@ export const WATER_COLOR = '#2fb0d6';
 /** The haze of the water, from and to, in halves of the map: it begins a few metres from her - the floor goes turquoise
  * there (the customer, 2026-11-21: "the turquoise haze nearer") - and the far landmarks are still seen. */
 export const FOG_NEAR = 0.12, FOG_FAR = 2;
-/** Shafts of light from the surface: how many, swaying slowly; one mesh (one draw call). */
-export const SHAFTS = 8;
 
-/** Light water: its colour, its haze, light from above (the shafts are in ./scenery.ts `buildShafts`). */
+/** Light water: its colour, its haze, light from above (the rays and the surface over her are ./sea-light.ts). */
 function buildSky(scene: THREE.Scene): WorldSky {
   scene.background = new THREE.Color(WATER_COLOR);
   scene.fog = new THREE.Fog(WATER_COLOR, HALF * FOG_NEAR, HALF * FOG_FAR);
@@ -255,7 +254,9 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   chest.root.traverse((o) => { o.castShadow = true; });
   scene.add(chest.root);
   g.ground.block(CHEST.x, CHEST.z, 0.6);
-  const shafts = buildShafts(scene, SHAFTS);
+  // the light from above (./sea-light.ts): rays round her, the surface over her seen from below
+  const shafts = buildRays(scene, () => hero.root.position);
+  const surface = buildSurface(scene, () => hero.root.position, () => groundY(hero.root.position.x, hero.root.position.z), sky.sunOffset);
   // the secrets (PLAY-07, ./secrets.ts): the chest, the bubble lift, the echo shells, the whale from the lookout
   // the hold behind the cabin's door, open once Pantsyr's pearl is back (./hold.ts); the chest in it with it
   const holdOpen = () => ws.flags.pearl_ship === true;
@@ -520,7 +521,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         // the easel when every piece is found and the picture not set (src/game/easel.ts): after the friends, before the finale
         return g.easel.goal() ?? (finaleItem.done() ? null : throne);
       }),
-      animate: (_dt, time) => { flies.update(time); shafts.sway(time); floor.sway(time); bigOnes.update(time); bubbles.update(time); player.update(time); },
+      animate: (_dt, time) => { flies.update(time); shafts.sway(time); surface.update(time); floor.sway(time); bigOnes.update(time); bubbles.update(time); player.update(time); },
       focusDist: () => 6.5,
       beforeRender: (hp) => {
         sky.sun.position.copy(hp).add(sky.sunOffset); sky.sun.target.position.copy(hp);

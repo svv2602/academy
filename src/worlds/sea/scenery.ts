@@ -167,23 +167,3 @@ export function buildScenery(scene: THREE.Scene, wreck: THREE.Object3D | null = 
   instances(scene, 'shells-spiral', shellGeometry('spiral'), pearl, shells.filter((_, i) => i % 3 === 2), 0, true, SHELL_COLOURS);
   return { sway: (time: number) => { for (const m of [kelpMat, rimMat, coralSway, anemoneSway]) m.time.value = time; shipSway(time); }, throne };
 }
-
-/**
- * Shafts of light from the surface (docs/worlds/world-3.md: light, sun through the water): tall pale beams, slanted,
- * swaying slowly, added over what is behind them. One instanced mesh - one draw call; no light of their own.
- */
-export function buildShafts(scene: THREE.Scene, n: number) {
-  const geo = new THREE.CylinderGeometry(1.4, 2.6, 30, 10, 1, true).translate(0, 15, 0);
-  const mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: '#fff8e4', transparent: true, opacity: 0.035, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), n);
-  mesh.name = 'light-shafts'; mesh.frustumCulled = false;
-  const zones = Object.values(ZONES);
-  const at = Array.from({ length: n }, (_, i) => { const z = zones[i % zones.length]; return { x: z.x + Math.sin(i * 2.7) * 6, z: z.z + Math.cos(i * 2.7) * 6, ph: i * 1.3 }; });
-  const m4 = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(1, 1, 1);
-  const sway = (time: number) => {
-    at.forEach((a, i) => mesh.setMatrixAt(i, m4.compose(p.set(a.x, height(a.x, a.z) - 1, a.z), q.setFromEuler(e.set(0.25 + Math.sin(time * 0.3 + a.ph) * 0.05, 0.6, 0.1)), s)));
-    mesh.instanceMatrix.needsUpdate = true;
-  };
-  sway(0);
-  scene.add(mesh);
-  return { mesh, sway };
-}
