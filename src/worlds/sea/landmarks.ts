@@ -11,7 +11,8 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../../core/util';
 import { CASTLE, LANDMARKS, SHIP, SQUARE_ARCH, THRONE, TOWERS, ZONES } from './layout';
-import { Paint, paintMaterial, place } from './paint';
+import { Paint, WOOD, paintMaterial, place } from './paint';
+import { sailGeometry, shipDressing } from './ship-look';
 import { colliders, height } from './terrain';
 import { coralGeometry } from './life';
 
@@ -232,10 +233,13 @@ function gardenShell(): Paint {
 /**
  * The sunken ship: Kenney's "Ship Wreck" (CC0 1.0) as one painted shape - its materials' colours into its vertices,
  * a little greener and darker under the water - lying a little on its side along SHIP (its stern at the cabin, its
- * hull SHIP.len long), sunk into the sand; the door of the captain's cabin our own, where it was (WORLD-08).
+ * hull SHIP.len long), sunk into the sand; the door of the captain's cabin our own, where it was (WORLD-08). Its wood
+ * is planked by the painted material (WOOD), and what grows on it and lies round it is ./ship-look.ts (2026-12-07); its
+ * torn sail is a mesh of its own, `sail`, set where its frame puts it.
  */
-function ship(model: THREE.Object3D | null): Paint {
+function ship(model: THREE.Object3D | null): { p: Paint; sail: THREE.Mesh | null } {
   const p = new Paint();
+  let sail: THREE.Mesh | null = null;
   const yaw = 0.3, y = height(SHIP.x, SHIP.z);
   if (model) {
     model.updateMatrixWorld(true);
@@ -253,14 +257,23 @@ function ship(model: THREE.Object3D | null): Paint {
         part.setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: gr.count * 3 }, (_, i) => pos.getComponent(gr.start + Math.floor(i / 3), i % 3)), 3));
         const mat = mats[gr.materialIndex ?? 0] as THREE.MeshStandardMaterial;
         const c = mat.color.clone().multiply(water);
-        own.add(part, c, mat.name === 'window' ? 0.35 : 0);
+        own.add(part, c, mat.name === 'window' ? 0.35 : mat.name.startsWith('wood') ? WOOD.wall : 0);
       }
     });
     const geo = own.geometry(), box = new THREE.Box3().setFromBufferAttribute(geo.getAttribute('position') as THREE.BufferAttribute);
     const size = box.getSize(new THREE.Vector3()), k = SHIP.len / size.z;
     // its length on z, its stern at +z: centred, standing on its keel, the stern turned to -x, then along SHIP
     geo.translate(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2).scale(k, k, k).rotateY(-Math.PI / 2);
-    p.keep(geo, place(SHIP.x, y - 0.5, SHIP.z, yaw, 1, -0.16));
+    const frame = place(SHIP.x, y - 0.5, SHIP.z, yaw, 1, -0.16);
+    p.keep(geo, frame);
+    p.keep(shipDressing(geo), frame);
+    // the torn sail: its own mesh (it sways), in the ship's frame, both its faces seen, no shadow
+    const s = sailGeometry(geo), mat = new THREE.MeshStandardMaterial({ color: '#c9b893', roughness: 0.95, side: THREE.DoubleSide, flatShading: true });
+    mat.name = 'ship-sail';
+    sail = new THREE.Mesh(s.geometry, mat);
+    sail.name = 'ship-sail'; sail.castShadow = false;
+    sail.position.copy(s.at).applyMatrix4(frame);
+    sail.quaternion.setFromRotationMatrix(frame);
   } else {
     // without its file (TECH-08 does not stop the world for it): the grey build's hull and mast
     p.add(new THREE.BoxGeometry(SHIP.len, 3, 4).translate(0, 1.2, 0), '#9a6a40', 0, place(SHIP.x, y, SHIP.z, yaw, 1, 0, 0.25));
@@ -272,7 +285,7 @@ function ship(model: THREE.Object3D | null): Paint {
   p.add(new THREE.BoxGeometry(1.6, 2.2, 0.25).translate(0, 1.1, -0.05), '#7a5232', 0, place(doorX, cy, doorZ, yaw));
   p.add(new THREE.BoxGeometry(1.2, 1.8, 0.2).translate(0, 0.9, 0.06), '#5a3a22', 0, place(doorX, cy, doorZ, yaw));
   p.add(new THREE.SphereGeometry(0.1, 5, 3).translate(0.4, 0.9, 0.2), '#ffd36b', 0.6, place(doorX, cy, doorZ, yaw));
-  return p;
+  return { p, sail };
 }
 
 /** The arch of the way in on the square, in the castle's mother-of-pearl: twisted posts, its glowing ring. */
@@ -288,8 +301,18 @@ function squareArch(): Paint {
  * the throne's `open`. The colliders of the grey build stay (./scenery.ts), the hall's columns add theirs.
  */
 export function buildLandmarks(scene: THREE.Scene, wreck: THREE.Object3D | null) {
-  const material = paintMaterial();
+  const material = paintMaterial(), wrecked = ship(wreck);
   for (const [name, p] of [['castle', castle()], ['landmark-reef', reefFans()], ['landmark-grotto', grotto()], ['landmark-trench', trenchArch()],
-    ['landmark-garden', gardenShell()], ['landmark-ship', ship(wreck)], ['landmark-square', squareArch()]] as const) scene.add(p.mesh(name, material));
-  return throne(scene);
+    ['landmark-garden', gardenShell()], ['landmark-ship', wrecked.p], ['landmark-square', squareArch()]] as const) scene.add(p.mesh(name, material));
+  const sail = wrecked.sail, still = sail?.quaternion.clone();
+  if (sail) scene.add(sail);
+  const swing = new THREE.Quaternion(), across = new THREE.Vector3(1, 0, 0);
+  return {
+    throne: throne(scene),
+    /** The torn sail sways with the water, slowly, round its yard. */
+    sway(time: number) {
+      if (!sail || !still) return;
+      sail.quaternion.copy(still).multiply(swing.setFromAxisAngle(across, Math.sin(time * 0.7) * 0.12 + Math.sin(time * 1.9) * 0.03));
+    },
+  };
 }

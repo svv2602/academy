@@ -78,15 +78,46 @@ export class Paint {
 
 let shared: THREE.MeshStandardMaterial | null = null;
 
-/** The material of every painted shape: its colour from the vertices, its glow from the vertices too. One for the world. */
+/**
+ * Wood (the customer's «оба», 2026-12-07, of the ship in more detail): a painted part given a glow below zero is wood of
+ * that code - its planks' seams, each plank a tone of its own and a soft grain along it, drawn by the material from the
+ * place in the world, so the planks cost no triangles. `floor` - planks lying along z (floors, ceilings, decks: seams
+ * across x), `wall` - planks lying flat one over another (walls, a hull: seams up y), `beam` - beams and posts (grain only).
+ */
+export const WOOD = { floor: -1, wall: -2, beam: -3 } as const;
+/** m: the planks' widths - the floors' (along x), the walls' (up y). */
+export const PLANK = { floor: 0.55, wall: 0.32 } as const;
+/** The vertex part of the painted materials: the glow, and the place in the world (for the wood). */
+export const PAINT_VERTEX = (vs: string) => 'attribute float glow;\nvarying float vGlow;\nvarying vec3 vWPos;\n' + vs.replace('#include <begin_vertex>',
+  '#include <begin_vertex>\n  vGlow = glow;\n  vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+/** The fragment's head of the painted materials. */
+export const PAINT_FRAGMENT_HEAD = 'varying float vGlow;\nvarying vec3 vWPos;\nfloat paintHash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }\n';
+/** The wood of a part whose glow is a code of WOOD (in the place of the emissive map, before the light). */
+export const WOOD_FRAGMENT = `
+  if (vGlow < -0.5) {
+    float code = floor(-vGlow + 0.5);
+    float across = code < 1.5 ? vWPos.x / ${PLANK.floor.toFixed(2)} : code < 2.5 ? vWPos.y / ${PLANK.wall.toFixed(2)} : 0.0;
+    float along = code < 1.5 ? vWPos.z : code < 2.5 ? vWPos.x + vWPos.z : vWPos.y + vWPos.x * 0.7 + vWPos.z * 0.7;
+    float id = floor(across), f = fract(across);
+    float seam = code < 2.5 ? smoothstep(0.0, 0.05, f) * smoothstep(1.0, 0.95, f) : 1.0;
+    // a floor plank's ends: a seam across it every 3.2 m, staggered plank by plank (the walls' planks run whole)
+    float ends = code < 1.5 ? smoothstep(0.0, 0.01, abs(fract(along / 3.2 + paintHash(id)) - 0.5) - 0.49) : 1.0;
+    // a soft grain along the plank: long waves, a plank's own
+    float grain = 0.5 + 0.5 * sin(along * 3.2 + sin(along * 0.9 + id * 5.3) * 1.6 + id * 3.1);
+    float tone = 0.84 + 0.26 * paintHash(id + code * 17.0);
+    diffuseColor.rgb *= mix(0.5, 1.0, seam * ends) * tone * (0.92 + 0.1 * grain);
+  }
+  totalEmissiveRadiance += diffuseColor.rgb * max(vGlow, 0.0);`;
+
+/** The material of every painted shape: its colour from the vertices, its glow from the vertices too (or its wood). One for the world. */
 export function paintMaterial(): THREE.MeshStandardMaterial {
   if (shared) return shared;
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true });
   m.onBeforeCompile = (sh) => {
-    sh.vertexShader = 'attribute float glow;\nvarying float vGlow;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vGlow = glow;');
-    sh.fragmentShader = 'varying float vGlow;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * vGlow;');
+    sh.vertexShader = PAINT_VERTEX(sh.vertexShader);
+    sh.fragmentShader = PAINT_FRAGMENT_HEAD + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + WOOD_FRAGMENT);
   };
-  m.customProgramCacheKey = () => 'sea-paint|glow';
+  m.customProgramCacheKey = () => 'sea-paint|glow|wood';
   shared = m;
   return m;
 }

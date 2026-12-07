@@ -153,7 +153,7 @@ export function buildScenery(scene: THREE.Scene, wreck: THREE.Object3D | null = 
   for (const sx of [-2.2, 2.2]) colliders.push({ x: LANDMARKS.gate.x + sx, z: LANDMARKS.gate.z, r: 0.55 });
   for (let i = -2; i <= 2; i++) colliders.push({ x: SHIP.x + Math.cos(0.3) * i * (SHIP.len / 5), z: SHIP.z - Math.sin(0.3) * i * (SHIP.len / 5), r: 2 });
   colliders.push({ x: LANDMARKS.grotto.x, z: LANDMARKS.grotto.z, r: 3.6 }, { x: LANDMARKS.garden.x, z: LANDMARKS.garden.z, r: 1.8 });
-  const throne = buildLandmarks(scene, wreck);
+  const { throne, sway: shipSway } = buildLandmarks(scene, wreck);
 
   // the trench: turquoise lights round its bowl
   const lights = Array.from({ length: 16 }, (_, i) => ({ x: ZONES.trench.x + Math.cos(i * 2.3) * (2 + (i % 5) * 1.3), z: ZONES.trench.z + Math.sin(i * 2.3) * (2 + (i % 5) * 1.3), s: 1 }));
@@ -165,7 +165,7 @@ export function buildScenery(scene: THREE.Scene, wreck: THREE.Object3D | null = 
   const pearl = style.glow('#ffffff', 0.12, { emissive: '#e8d8f0', flatShading: true });
   instances(scene, 'shells', shellGeometry('fan'), pearl, shells.filter((_, i) => i % 3 !== 2), 0, true, SHELL_COLOURS);
   instances(scene, 'shells-spiral', shellGeometry('spiral'), pearl, shells.filter((_, i) => i % 3 === 2), 0, true, SHELL_COLOURS);
-  return { sway: (time: number) => { for (const m of [kelpMat, rimMat, coralSway, anemoneSway]) m.time.value = time; }, throne };
+  return { sway: (time: number) => { for (const m of [kelpMat, rimMat, coralSway, anemoneSway]) m.time.value = time; shipSway(time); }, throne };
 }
 
 /**

@@ -6,8 +6,8 @@ import type { Spot } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
 import { HOLD } from './layout';
 import { PORTHOLE } from './voyage';
-import { holdLook, WOOD } from './hold-look';
-import { Paint } from './paint';
+import { holdLook } from './hold-look';
+import { Paint, WOOD } from './paint';
 import { colliders, inHold } from './terrain';
 
 /**
@@ -48,7 +48,7 @@ export function holdOf() {
 
 /**
  * The room in one painted geometry: floor, walls and ribs, deck beams, the door inside, portholes, lantern, map, barrels;
- * the planks' faces carry a code of wood in their glow (./hold-look.ts WOOD: the material draws seams and grain); iron
+ * the planks' faces carry a code of wood in their glow (./paint.ts WOOD: the material draws seams and grain); iron
  * brackets on the ribs, rivets round the brass rings, the captain's table with a candle, a coil of rope, a hammock, a net
  * with shells (the customer's «оба», 2026-12-07, of the ship in more detail).
  */

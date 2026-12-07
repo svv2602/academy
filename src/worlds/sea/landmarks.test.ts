@@ -14,7 +14,7 @@ const LANDMARK_NAMES = ['castle', 'landmark-reef', 'landmark-grotto', 'landmark-
 function built() {
   const scene = new THREE.Scene();
   colliders.length = 0;
-  const throne = buildLandmarks(scene, null);
+  const { throne } = buildLandmarks(scene, null);
   return { scene, throne };
 }
 
