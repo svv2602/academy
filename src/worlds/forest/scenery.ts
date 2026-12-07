@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { staticGeo } from '../../core/assets';
-import { instanced } from '../../core/instancing';
+import { staticGeo, texturedParts, type Part } from '../../core/assets';
+import { instanced, instancedPack, instancedParts, type Cell, type Placement } from '../../core/instancing';
+import { footGeometry, footVariant } from './tree-feet';
 import { fadeAtCamera, propMaterial } from '../../core/materials';
 import { mulberry32 } from '../../core/util';
 import { ALTAR, ARRIVAL, HALF, HOLLOW, LANDMARKS, OAK, OWL_TREE, PATHS, ROUTE, SCALE, SECRET_CLEARINGS, STREAM, STREAM_HALF, ZONES, inMaze, type Place } from './layout';
@@ -19,10 +20,44 @@ export const TREE_KINDS = [['nature_pack/CommonTree_4', 7], ['nature_pack/PineTr
 /** The leaves of an evening forest, deeper than the packs' spring green; the grove's orange (its accent). */
 const LEAVES: readonly Record<string, string>[] = [{ Green: '#4f8a4a', DarkGreen: '#3c7442' }, { Green: '#2f6b4c' }];
 const GROVE_LEAVES = { Green: '#e8913a', DarkGreen: '#d4731f' };
-export interface Flora { trees: THREE.BufferGeometry[]; grove: THREE.BufferGeometry }
+/**
+ * The trees near her, as the first world's valley has them (the customer's word of 2026-12-07, «да, лес и небо»): the
+ * textured trees of the core's kit (nature2, MegaKit CC0 - nothing new is downloaded), three leafy kinds and two
+ * spruces, each at the height of the flat tree it stands for (the robins sit on a crown 7 m high, ./critters.ts). Within
+ * NEAR_R m of her a tree is drawn by them, farther by the flat one of TREE_KINDS: one pack a kind and a part for the near
+ * ones (`nearTrees`), so the frame draws a few calls more however many trees are near.
+ */
+export const NEAR_LEAFY: readonly (readonly [string, number])[] = [['CommonTree3', 7], ['CommonTree5', 7]];
+export const NEAR_SPRUCE: readonly (readonly [string, number])[] = [['Pine5', 8.5]];
+/** m from her: the trees drawn textured; she moves NEAR_STEP m before the near ones are chosen again. */
+export const NEAR_R = 20, NEAR_STEP = 2;
+/**
+ * The tints of the near trees (the texture's colour times this): the leaves of an evening forest, each tree a little
+ * other than its neighbour; the grove's leaves are the texture's greys tinted orange (its accent, WORLD-10).
+ */
+const LEAF_TINT = new THREE.Color('#7fa36e'), SPRUCE_TINT = new THREE.Color('#6f9a7c'), GROVE_TINT = new THREE.Color('#ffa24a'), GROVE_LIFT = 1.9;
+export interface Flora { trees: THREE.BufferGeometry[]; grove: THREE.BufferGeometry; leafy: Part[][]; spruce: Part[][] }
 export async function loadFlora(): Promise<Flora> {
-  const [trees, grove] = await Promise.all([Promise.all(TREE_KINDS.map(([p, h], k) => staticGeo(p, h, LEAVES[k]))), staticGeo('nature_pack/CommonTree_4', 7, GROVE_LEAVES)]);
-  return { trees, grove };
+  const N = (n: string, h: number) => texturedParts('nature2/' + n, h, 'sphere');
+  const [trees, grove, leafy, spruce] = await Promise.all([
+    Promise.all(TREE_KINDS.map(([p, h], k) => staticGeo(p, h, LEAVES[k]))), staticGeo('nature_pack/CommonTree_4', 7, GROVE_LEAVES),
+    Promise.all(NEAR_LEAFY.map(([n, h]) => N(n, h))), Promise.all(NEAR_SPRUCE.map(([n, h]) => N(n, h))),
+  ]);
+  return { trees, grove, leafy, spruce };
+}
+
+/** The near kind of the i-th tree of placeTrees: a spruce (i % 3 = 0, as the flat ones) or a leafy one, mixed. */
+export function nearKind(i: number): { spruce: boolean; k: number } {
+  if (i % 3 === 0) return { spruce: true, k: Math.floor(i / 3) % NEAR_SPRUCE.length };
+  // a hash, not i % 3: the neighbours of a glade are not one kind in a row
+  return { spruce: false, k: ((i * 2654435761) >>> 0) % NEAR_LEAFY.length };
+}
+
+/** The indices of the trees within `r` of (x, z). Pure: the test holds what is near. */
+export function nearOf(trees: readonly { x: number; z: number }[], x: number, z: number, r = NEAR_R): number[] {
+  const out: number[] = [];
+  trees.forEach((t, i) => { if (Math.hypot(t.x - x, t.z - z) < r) out.push(i); });
+  return out;
 }
 
 /**
@@ -137,6 +172,82 @@ function instances(scene: THREE.Scene, name: string, geo: THREE.BufferGeometry, 
   return mesh;
 }
 
+/**
+ * The near trees (NEAR_LEAFY, NEAR_SPRUCE): a pack a kind and a part, with room for every tree of its kind, drawing only
+ * the ones within NEAR_R of her; each of them is left out of its flat cell (`far`) while it is near. Returns the update: a call a frame, it chooses again only after she moved NEAR_STEP m.
+ */
+function nearPacks(scene: THREE.Scene, flora: Flora, trees: readonly (Placement & { grove: boolean })[], far: readonly { mesh: THREE.InstancedMesh; slot: number }[]) {
+  const SWAY = 0.0035, q =new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), sv = new THREE.Vector3();
+  const base = trees.map((t) => new THREE.Matrix4().compose(v.set(t.x, height(t.x, t.z) - 0.05, t.z), q.setFromAxisAngle(up, t.rot), sv.setScalar(t.s)));
+  // each tree a little other than its neighbour: the hue and the light of its leaves, the light of its bark
+  // (lifted after the shift: a colour over 1 has its lightness clipped by HSL - it came out white)
+  const jitter = (i: number, c: THREE.Color, dh: number, dl: number, lift = 1) => { const r = mulberry32(1000 + i); return c.clone().offsetHSL((r() - 0.5) * dh, 0, (r() - 0.5) * dl).multiplyScalar(lift); };
+  interface Pack { mesh: THREE.InstancedMesh; trees: number[]; tints: THREE.Color[] | null }
+  const packs: Pack[] = [];
+  const add = (parts: Part[], list: number[], tint: (i: number) => THREE.Color, saturation = 1) => {
+    if (!list.length || !parts.length) return;
+    const tints = list.map(tint);
+    for (const c of instancedParts(scene, height, parts, list.map((i) => trees[i]), SWAY, true, 'one', saturation)) {
+      // the colours set before the first frame: the program is built with them
+      tints.forEach((t, j) => c.mesh.setColorAt(j, t));
+      c.mesh.count = 0; c.mesh.visible = false;
+      c.mesh.name = 'trees-near';
+      packs.push({ mesh: c.mesh, trees: list, tints });
+    }
+  };
+  const bark = (i: number) => jitter(i, new THREE.Color('#d8cfc4'), 0, 0.12);
+  const kinds = [...flora.leafy.map((parts, k) => ({ parts, spruce: false, k })), ...flora.spruce.map((parts, k) => ({ parts, spruce: true, k }))];
+  for (const { parts, spruce, k } of kinds) {
+    const mine = trees.map((_, i) => i).filter((i) => { const n = nearKind(i); return n.spruce === spruce && n.k === k; });
+    const leaves = parts.filter((p) => p.cutout), wood = parts.filter((p) => !p.cutout);
+    add(wood, mine, bark);
+    add(leaves, mine.filter((i) => !trees[i].grove), (i) => jitter(i, spruce ? SPRUCE_TINT : LEAF_TINT, 0.06, 0.1));
+    // the grove's leaves: the texture's greys tinted orange (`saturation` 0: the green would make it brown)
+    add(leaves, mine.filter((i) => trees[i].grove), (i) => jitter(i, GROVE_TINT, 0.04, 0.12, GROVE_LIFT), 0);
+  }
+  // their feet: roots, moss, on half of them mushrooms (./tree-feet.ts); no shadow - they lie on the ground
+  const footMat = propMaterial();
+  for (const v of [0, 1] as const) {
+    const list = trees.map((_, i) => i).filter((i) => footVariant(i) === v), mesh = instancedPack(scene, height, footGeometry(v === 1), footMat, list.map((i) => trees[i]), false);
+    if (!mesh) continue;
+    mesh.count = 0; mesh.visible = false; mesh.name = 'tree-feet';
+    packs.push({ mesh, trees: list, tints: null });
+  }
+  // the flat cells: the trees of each in their slots' order; a cell draws its trees that are not near, packed to its
+  // front (a matrix scaled to nothing is drawn all the same, its triangles counted), none - not at all
+  const cellsOf = new Map<THREE.InstancedMesh, number[]>();
+  far.forEach((f, i) => { if (!f) return; const l = cellsOf.get(f.mesh) ?? cellsOf.set(f.mesh, []).get(f.mesh)!; l[f.slot] = i; });
+  let shown = new Set<number>(), lx = Infinity, lz = Infinity;
+  return (x: number, z: number) => {
+    if (Math.hypot(x - lx, z - lz) < NEAR_STEP) return;
+    lx = x; lz = z;
+    const now = new Set(nearOf(trees, x, z));
+    const touched = new Set<THREE.InstancedMesh>();
+    for (const i of shown) if (!now.has(i) && far[i]) touched.add(far[i].mesh);
+    for (const i of now) if (!shown.has(i) && far[i]) touched.add(far[i].mesh);
+    for (const mesh of touched) {
+      let n = 0;
+      for (const i of cellsOf.get(mesh)!) if (!now.has(i)) mesh.setMatrixAt(n++, base[i]);
+      mesh.count = n; mesh.visible = n > 0;
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    shown = now;
+    for (const p of packs) {
+      let n = 0;
+      p.trees.forEach((i, j) => {
+        if (!now.has(i)) return;
+        p.mesh.setMatrixAt(n, base[i]);
+        if (p.tints) p.mesh.setColorAt(n, p.tints[j]);
+        n++;
+      });
+      p.mesh.count = n; p.mesh.visible = n > 0;
+      p.mesh.instanceMatrix.needsUpdate = true;
+      if (p.mesh.instanceColor) p.mesh.instanceColor.needsUpdate = true;
+      if (n) p.mesh.computeBoundingSphere();
+    }
+  };
+}
+
 /** The forest in the scene, and its colliders. */
 export function buildScenery(scene: THREE.Scene, flora: Flora) {
   const { trees, rim } = placeTrees();
@@ -148,10 +259,16 @@ export function buildScenery(scene: THREE.Scene, flora: Flora) {
   const sway = treeMat.onBeforeCompile.bind(treeMat);
   treeMat.onBeforeCompile = (sh, r) => { sway(sh, r); fadeAtCamera(sh); };
   treeMat.customProgramCacheKey = () => 'forest-tree|sway|fade';
-  const at = (t: Put) => ({ x: t.x, z: t.z, s: t.s, rot: t.rot ?? 0 });
-  const cells = flora.trees.flatMap((geo, k) => instanced(scene, height, geo, treeMat, trees.filter((t, i) => !grove(t) && (i % 3 === 0 ? 1 : 0) === k).map(at), true)
-    .map((c) => { c.mesh.name = `trees-${k}`; return c.mesh; }));
-  cells.push(...instanced(scene, height, flora.grove, treeMat, trees.filter(grove).map((t) => at({ ...t, s: t.s * 1.35 })), true).map((c) => { c.mesh.name = 'trees-grove'; return c.mesh; }));
+  // the grove's trees are 1.35 times larger, near and far
+  const at = (i: number) => { const t = trees[i]; return { x: t.x, z: t.z, s: grove(t) ? t.s * 1.35 : t.s, rot: t.rot ?? 0 }; };
+  const all = trees.map((_, i) => i);
+  // the flat trees, by ground cells; `far[i]` - the cell and the slot of the i-th tree, to hide it while it is drawn near
+  const far: { mesh: THREE.InstancedMesh; slot: number }[] = [];
+  const flat = (geo: THREE.BufferGeometry, list: number[], name: string) => instanced(scene, height, geo, treeMat, list.map(at), true)
+    .map((c: Cell) => { c.mesh.name = name; c.idx.forEach((j, slot) => { far[list[j]] = { mesh: c.mesh, slot }; }); return c.mesh; });
+  const cells = flora.trees.flatMap((geo, k) => flat(geo, all.filter((i) => !grove(trees[i]) && (i % 3 === 0 ? 1 : 0) === k), `trees-${k}`));
+  cells.push(...flat(flora.grove, all.filter((i) => grove(trees[i])), 'trees-grove'));
+  const near = nearPacks(scene, flora, trees.map((t, i) => ({ ...at(i), grove: grove(t) })), far);
   // the big mushrooms of Pip's command round the central glade (LEARN-23, ./en-places.ts): a mesh each, drawn only
   // while she is near it - the forest's frame is close to its budget of draw calls (TECH-06)
   const mushrooms = buildBigMushrooms(BIG_MUSHROOM.h, BIG_MUSHROOM.r, BIG_MUSHROOMS.map((p) => ({ x: p.x, y: height(p.x, p.z), z: p.z, rot: p.rot })));
@@ -162,6 +279,7 @@ export function buildScenery(scene: THREE.Scene, flora: Flora) {
    * her; each big mushroom is drawn, and casts its shadow, by where she is (./en-places.ts bigMushroomAt).
    */
   const shadows = (x: number, z: number) => {
+    near(x, z);
     for (const m of cells) { const b = m.boundingSphere!; m.castShadow = Math.hypot(b.center.x - x, b.center.z - z) < TREE_SHADOW + b.radius; }
     mushrooms.forEach((m, i) => { const near = bigMushroomAt(i, x, z); m.visible = near.shown; m.castShadow = near.shadow; });
   };
