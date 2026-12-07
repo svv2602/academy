@@ -47,7 +47,9 @@ import { note, sfx, speaking } from '../../core/audio';
 import { WAKE_S, buildArches, buildNestLook, loadArchLook, type ArchLoads } from './arch-look';
 import { tf, type SpokenKey } from '../../ui/strings';
 import { buildGladeLook, loadGladeLook, type GladeLoads } from './glade-look';
-import { buildRingLook, loadRingLook, type RingLoads } from './ring-look';
+import { buildRingLook, loadRingLook, placeRing, type RingLoads } from './ring-look';
+import { buildLife } from './life-look';
+import { staticGeo } from '../../core/assets';
 import { buildGroundLook } from './ground-look';
 import { hubPip } from './pip-meet';
 import { meetsPip } from '../../game/pip';
@@ -217,9 +219,9 @@ function buildSky(scene: THREE.Scene): WorldSky {
 
 /** What the hub loads: models already in the installation (the first world's), its look made of its own shapes (H). */
 /** `residents`: the final chapter's (WORLD-06, ./final-play.ts), loaded only while it is due; null - not due. */
-interface HubLoads { tree: TreeLoads; arch: ArchLoads; glade: GladeLoads; ring: RingLoads; residents: Loaded[] | null }
+interface HubLoads { tree: TreeLoads; arch: ArchLoads; glade: GladeLoads; ring: RingLoads; bird: THREE.BufferGeometry; residents: Loaded[] | null }
 const loadHub = async (_scene: THREE.Scene, save: Save, _touch: boolean, scope: WorldScope): Promise<HubLoads> => {
-  const [tree, arch, glade, ring, , residents] = await Promise.all([loadTreeLook(), loadArchLook(), loadGladeLook(), loadRingLook(),
+  const [tree, arch, glade, ring, bird, , residents] = await Promise.all([loadTreeLook(), loadArchLook(), loadGladeLook(), loadRingLook(), staticGeo('creatures/bird', 0.6),
     // the pets found whose model is a file of their world (the owlet of the forest): from that world's files, already
     // in the cache; one that does not come stays at home (src/game/pets.ts loadOwnPets)
     loadOwnPets('hub', ownFound(save), scope),
@@ -227,7 +229,7 @@ const loadHub = async (_scene: THREE.Scene, save: Save, _touch: boolean, scope: 
     // the network is there, their figures where not (./final-play.ts loadResidents)
     chapterDue(save) ? loadResidents((w) => createWorldCache().status(w), () => navigator.onLine) : Promise.resolve(null)]);
   // Pip is not waited for here: his model comes on its own once the hub is built (./pip-meet.ts, src/game/pip-load.ts)
-  return { tree, arch, glade, ring, residents };
+  return { tree, arch, glade, ring, bird, residents };
 };
 
 /**
@@ -409,7 +411,10 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   const ripeBed = () => { const i = GARDEN_BEDS.findIndex((b) => save.worlds[b.world] !== undefined && fruitsLeft(save, b.world, dailyDay()) > 0); return i < 0 ? null : bedsAt[i]; };
   // the glade dressed (./glade-look.ts): paths to the tree from the open arches, bushes, rocks, ferns, the motes
   const dressed = buildGladeLook(scene, L.glade, portals.filter((p) => p.world !== null), ground.block);
-  buildRingLook(scene, L.ring);
+  const ringItems = placeRing();
+  buildRingLook(scene, L.ring, ringItems);
+  // birds on the crowns of the ring, butterflies over the glade (./life-look.ts)
+  const life = buildLife(g, L.bird, ringItems);
 
   // The light of each artifact back, in the nest of its place (read from the save: it comes back with the final).
   const shelfOf = (shelf: number) => knownWorlds().find((w) => w.shelf === shelf)?.id ?? null;
@@ -442,7 +447,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
       tap: (screenDist) => {
         if (g.busy || !g.started()) return false;
         const i = ringTapped(tree.ring.tops, screenDist, g.touch ? 56 : 40);
-        if (i === null) return false;
+        if (i === null) return life.tap(screenDist);
         tree.ring.flash(i); note(ringNote(i, tree.ring.tops.length)); notes.push(i);
         return true;
       },
@@ -450,6 +455,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
       // By a sleeping arch the cat says its world sleeps (D) - once as she comes near, not while something else is said.
       update: (dt, time, canMove) => {
         watchFeathers();
+        life.update(dt);
         // the call read again twice a second (a potion brewed, a feather taken): its vertices written again as it changes
         if ((callSince += dt) >= 0.5) { callSince = 0; const c = callColour(); if (c !== calling) { calling = c; paintCall(nestMesh.geometry, extraAt[1], c); } repaintBeds(); }
         // the board's stroke coming (LEARN-32): the picture as the save has it, its last stroke from trace to chalk

@@ -260,7 +260,11 @@ export function treeTops(scene: THREE.Object3D, around: { x: number; z: number }
 /** The models the creatures are drawn with (./load.ts loads them with the world); no fish models - no fish. */
 export interface CreatureModels { bird: THREE.BufferGeometry; fish?: [THREE.BufferGeometry, THREE.BufferGeometry]; }
 /** A world's numbers of its creatures: how many of each kind and the seed of their moves (the first world's by default). */
-export interface CreatureOptions { counts?: Counts; seed?: number }
+export interface CreatureOptions {
+  counts?: Counts; seed?: number;
+  /** Whether the birds cast a shadow (true by default; a place at its budget of draw calls leaves it out: one call less). */
+  birdShadow?: boolean;
+}
 
 /** The world's part of the creatures: stepped by the frame, a tap passed to them last. */
 export interface Creatures {
@@ -288,7 +292,8 @@ export function createCreatures(g: Game, models: CreatureModels, hab: Habitat, o
   const meshes: THREE.InstancedMesh[] = [];
   const instanced = (geo: THREE.BufferGeometry, mat: THREE.Material, n: number) => {
     const mesh = new THREE.InstancedMesh(geo, mat, Math.max(1, n));
-    mesh.count = n; mesh.frustumCulled = false;
+    // a kind none of which lives here draws nothing (an empty instanced mesh is still a draw call)
+    mesh.count = n; mesh.frustumCulled = false; mesh.visible = n > 0;
     scene.add(mesh); meshes.push(mesh);
     return mesh;
   };
@@ -300,7 +305,7 @@ export function createCreatures(g: Game, models: CreatureModels, hab: Habitat, o
     flowers.setMatrixAt(i, m.makeRotationY(i * 2.1).scale(FLOWER).setPosition(f.x, f.y - 0.02, f.z));
     flowers.setColorAt(i, new THREE.Color(FAIRY[(i + 1) % FAIRY.length]));
   });
-  flowers.count = hab.flowers.length;
+  flowers.count = hab.flowers.length; flowers.visible = hab.flowers.length > 0;
   scene.add(flowers);
   // ---- the fairies: a glowing body and two pairs of wings that flap in the vertex shader (as the butterflies') ----
   const fairyMesh = instanced(fairyGeometry(), glowMaterial(14.0), fairies.length);
@@ -310,11 +315,11 @@ export function createCreatures(g: Game, models: CreatureModels, hab: Habitat, o
   const glowGeo = new THREE.BufferGeometry();
   glowGeo.setAttribute('position', new THREE.BufferAttribute(glowPos, 3));
   const glow = new THREE.Points(glowGeo, new THREE.PointsMaterial({ map: glowTexture(), size: 1.2, color: '#fff3c4', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
-  glow.frustumCulled = false;
+  glow.frustumCulled = false; glow.visible = fairies.length > 0;
   scene.add(glow);
   // ---- the birds: the model (it stands on its feet at y = 0), and wings that show only off the perch ----
   const birdMesh = instanced(models.bird, propMaterial(0), birds.length);
-  birdMesh.castShadow = true;
+  birdMesh.castShadow = o.birdShadow ?? true;
   const wingMesh = instanced(birdWings(), glowMaterial(16.0), birds.length);
   // ---- the fish: two models, centred on their middle; the tail wags in the vertex shader ----
   // (a kind none of which lives here gets no mesh: no draw call for it)
