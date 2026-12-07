@@ -34,6 +34,7 @@ import { voices } from './voices';
 import CLIPS from './clips.json';
 import { buildGround, colliders, ground } from './terrain';
 import { createSeaCreatures } from './creatures';
+import { createWayside } from './wayside';
 import { buildBubbles } from './bubbles';
 import { createSeaMagic } from './magic';
 import { SEA_STORIES } from './story';
@@ -274,6 +275,8 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   const hold = createSeaHold(g, scope, { door: new THREE.Vector3(CABIN.x, groundY(CABIN.x, CABIN.z), CABIN.z), facing: Math.atan2(CABIN.x - SHIP.x, CABIN.z - SHIP.z), open: holdOpen });
   // the creatures of no task (PLAY-11, PLAY-12): schools of fish, jellyfish, crabs, starfish; the columns of bubbles
   const creatures = createSeaCreatures(g);
+  // the life by the ways (./wayside.ts): the octopus in its burrow, the seahorse on its strand, the pufferfish
+  const wayside = createWayside(g);
   const bubbles = buildBubbles(scene);
   // the magic of the sea (WORLD-09): from the pearls in the save; after everything it touches
   const magic = createSeaMagic(g, scope, { creatures, bubbles, characters: FRIENDS });
@@ -443,7 +446,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         { pos: cabin, r: CABIN_R, label: 'sea_cabin', on: () => waiting(cabinPearl), run: () => take(cabinPearl) },
         { pos: throne, r: THRONE_R, label: 'place', on: () => !finaleItem.done() && ready(finaleItem, all), run: () => { void restore(); } },
       ],
-      tap: (screenDist) => player.tap(screenDist) || voyage.tap(screenDist) || grottoLead.tap(screenDist) || echo.tap(screenDist) || corals.tap(screenDist) || secrets.tap(screenDist) || creatures.tap(screenDist),
+      tap: (screenDist) => player.tap(screenDist) || voyage.tap(screenDist) || grottoLead.tap(screenDist) || echo.tap(screenDist) || corals.tap(screenDist) || secrets.tap(screenDist) || creatures.tap(screenDist) || wayside.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt, time, canMove) => {
         const hp = hero.root.position;
@@ -499,6 +502,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         floor.throne.open(ws.final || lidShown ? 1 : finaleEnd ? 1 - finaleLeft / 2 : 0);
         chest.update(dt);
         creatures.update(dt);
+        wayside.update(dt);
         magic.update(dt);
         pearlOfDeep.rotation.y = time;
       },
@@ -541,6 +545,8 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         creatures: creatures.herd.all,
         creatureBody: (i: number) => creatures.bodyOf(creatures.herd.all[i]),
         holdCreature: (i: number, at: [number, number, number] | null) => creatures.herd.hold(creatures.herd.all[i], at && new THREE.Vector3(...at)),
+        // the life by the ways (./wayside.ts): kind, where, how far out or puffed, taps
+        wayside: wayside.herd.all,
         // the cut-scenes' player (./story.ts): the tools skip a scene on the way (tools/sea-grey.mjs)
         story,
         // the magic of the sea (WORLD-09): `magic.value` shown, `magic.target` the save's; setMagic(v) shows v at once, null the save's

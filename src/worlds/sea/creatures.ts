@@ -68,7 +68,11 @@ export interface SeaHabitat {
 
 export interface SeaHerd {
   readonly all: SeaCreature[];
-  update(dt: number, onEvent?: (c: SeaCreature, e: 'hide' | 'dig') => void): void;
+  /**
+   * One step; `near` - where the heroine is (null - nowhere to mind): a school she swims into parts round her and closes
+   * behind her (the customer's «делаем все» of 2026-12-07, «живое по пути»), with no tap.
+   */
+  update(dt: number, onEvent?: (c: SeaCreature, e: 'hide' | 'dig') => void, near?: THREE.Vector3 | null): void;
   /** The creature a tap at `dist` hits (within `reach`), its reaction started (a fish's: its whole school's); null - none. */
   tap(dist: (c: SeaCreature) => number, reach: number): SeaCreature | null;
   /** Debug: holds `c` at `at` in its calm action until a tap; null lets it go. */
@@ -83,6 +87,9 @@ const SCHOOL_SPEED = 1.1, CRAB_SPEED = 1.2, STAR_SPEED = 0.12;
 export const SCHOOL_LEAST = 0.5;
 /** m a jellyfish rises and sinks round its middle; a crab digs this deep; a crab runs this far from home. */
 const JELLY_SPAN = 0.8, DIG = 0.3, CRAB_ROAM = 2.5;
+/** m from the heroine within which a school's fish move aside (the drawn fish are 0.6 m), how far at most, how fast the
+ * school minds her (1/s): it parts quicker than it closes. */
+export const PART_R = 3, PART_M = 1.6, PART_IN = 4, PART_OUT = 1.2;
 
 const ease = (k: number) => k * k * (3 - 2 * k);
 
@@ -95,7 +102,7 @@ export function createSeaHerd(h: SeaHabitat, seed = 41): SeaHerd {
     taps: 0, from: home.clone(), to: home.clone(), back: state, act: 0, shown: true, held: null,
   });
   // the schools: their own state, the fish follow it
-  const schools = h.schools.map((s) => ({ s, a: rnd() * 6.28, state: 'school' as SeaState, t: 0, dur: range(6, 10), centre: new THREE.Vector3(), from: new THREE.Vector3(), heading: 0, k: 1 }));
+  const schools = h.schools.map((s) => ({ s, a: rnd() * 6.28, state: 'school' as SeaState, t: 0, dur: range(6, 10), centre: new THREE.Vector3(), from: new THREE.Vector3(), heading: 0, k: 1, part: 0 }));
   schools.forEach((sc, i) => {
     circle(sc);
     for (let f = 0; f < sc.s.n; f++) {
@@ -167,6 +174,25 @@ export function createSeaHerd(h: SeaHabitat, seed = 41): SeaHerd {
       }
     }
   }
+  /**
+   * The school parts round the heroine: how much it minds her eases in as she comes into PART_R of its middle and out as
+   * she leaves; each fish moves away from her by up to PART_M, the nearer the more. A scattered school and a held fish
+   * are left as they are.
+   */
+  const away = new THREE.Vector3();
+  function partFor(sc: (typeof schools)[number], i: number, dt: number, near: THREE.Vector3 | null) {
+    const close = !!near && sc.state !== 'scatter' && sc.centre.distanceTo(near) < PART_R + 1.5;
+    sc.part = close ? Math.min(1, sc.part + dt * PART_IN) : Math.max(0, sc.part - dt * PART_OUT);
+    if (sc.part <= 0 || !near) return;
+    for (const c of fishOf(i)) {
+      if (c.held || c.state === 'scatter') continue;
+      away.copy(c.pos).sub(near);
+      const d = away.length();
+      if (d >= PART_R) continue;
+      if (d < 1e-3) away.set(Math.cos(c.slot.x * 7), 0, Math.sin(c.slot.x * 7)); else away.divideScalar(d);
+      c.pos.addScaledVector(away, PART_M * (1 - d / PART_R) * ease(sc.part));
+    }
+  }
   function roamTo(c: SeaCreature) {
     const a = rnd() * 6.28, r = rnd() * CRAB_ROAM;
     c.from.copy(c.pos);
@@ -176,9 +202,9 @@ export function createSeaHerd(h: SeaHabitat, seed = 41): SeaHerd {
 
   return {
     all,
-    update(dt, onEvent = () => {}) {
+    update(dt, onEvent = () => {}, near = null) {
       clock += dt;
-      schools.forEach((sc, i) => stepSchool(sc, i, dt, onEvent));
+      schools.forEach((sc, i) => { stepSchool(sc, i, dt, onEvent); partFor(sc, i, dt, near); });
       for (const c of all) {
         if (c.kind === 'fish') continue;
         c.t += dt;
@@ -309,8 +335,9 @@ export function seaHabitat(): SeaHabitat {
 
 // ---- the shapes: positions, a colour, which part moves (`part`) and how much shines (`glow`) in each vertex ----
 
-interface Bit { geo: THREE.BufferGeometry; colour: string; part?: number; glow?: number }
-function shape(bits: Bit[]): THREE.BufferGeometry {
+export interface Bit { geo: THREE.BufferGeometry; colour: string; part?: number; glow?: number }
+/** One geometry of bits, each its colour, moving part and glow in the vertices (the sea's own shapes: ./wayside.ts too). */
+export function shape(bits: Bit[]): THREE.BufferGeometry {
   const gs = bits.map(({ geo, colour, part = 0, glow = 0 }) => {
     const g = geo.index ? geo.toNonIndexed() : geo.clone();
     for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k);
@@ -325,7 +352,7 @@ function shape(bits: Bit[]): THREE.BufferGeometry {
   g.computeVertexNormals();
   return g;
 }
-const tri = (...p: number[]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); return g; };
+export const tri = (...p: number[]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); return g; };
 
 /** A little fish, 0.34 m, +z ahead, its middle at the origin: a faceted body (white: the school's colour), dark eyes, a tail (part 1) and a fin. */
 export function fishGeometry(): THREE.BufferGeometry {
@@ -381,7 +408,7 @@ export function starGeometry(): THREE.BufferGeometry {
 }
 
 /** The material of a kind: lit, flat, its colour from the vertices times the instance's; `move` - GLSL that moves `transformed`. */
-function creatureMaterial(kind: SeaKind, move: string, extra: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial {
+export function creatureMaterial(kind: string, move: string, extra: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, flatShading: true, ...extra });
   m.name = `sea-${kind}`;
   m.onBeforeCompile = (sh) => {
@@ -470,7 +497,7 @@ export function createSeaCreatures(g: Pick<Game, 'scene' | 'sparks' | 'busy' | '
       herd.update(dt, (c, ev) => {
         // a crab digging in throws a little sand, near her only
         if (ev === 'dig' && c.pos.distanceToSquared(g.hero.root.position) < 30 * 30) sparks.burst(c.pos, '#f3e2b8', 6, 0.8);
-      });
+      }, g.started() ? g.hero.root.position : null);
       for (const k of kinds) {
         // only the shown ones, packed at the front: the rest are not drawn
         let i = 0;
