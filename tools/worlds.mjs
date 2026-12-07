@@ -262,6 +262,8 @@ export const EPISODES_PASSES = [
   { part: 'episodes', world: 'sea', episodes: ['voyage'] },
   // the owlet's hide-and-seek in the forest (PLAY-60): a pass of its own, its places pictured (tools/world-pass.mjs seekPlaces)
   { part: 'episodes', world: 'forest', episodes: ['owlet_hide'] },
+  // Shustrik's accidental forest (2026-12-07): a pass of its own - the owlet's is near 60 % of its limit
+  { part: 'episodes', world: 'forest', episodes: ['sprouts'] },
   // the ledge by the pier shown to Veterok (PLAY-62), Gromykhalo's first flight and Chirika's own letter (2026-12-07): a pass of their own
   { part: 'episodes', world: 'sky', episodes: ['ledge', 'flight', 'postcard'] },
 ];
@@ -298,6 +300,9 @@ export const EPISODES_SLOWEST_S = {
   'sea:voyage': 420,
   // the forest's (PLAY-60): 338 s on the runner 1.14 times as long, some 296 s on the faster, times 1.65 (320 s estimated)
   'forest:owlet_hide': 489,
+  // Shustrik's accidental forest (2026-12-07): estimated before its first run on a runner - the forest's start and
+  // reload as in the owlet's pass (some 250 s there), its scene some 70 s of game time with three days, times 1.65 and more
+  'forest:sprouts': 420,
   // the sky's (PLAY-62): the whole pass 87 s, 70 s, 88 s on the runners of the probe 47374891403 (f0e5ec65), the
   // slowest of them plus a quarter; with Gromykhalo's first flight (2026-12-07) estimated before its first run on a
   // runner: its scene twice (given up once), some 60 s of game time, times the runner's 1.65 and more; Chirika's own

@@ -23,7 +23,7 @@ import type { Spot } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
 import type { Npc } from '../../game/world';
 import { t, type SpokenKey } from '../../ui/strings';
-import type { Place } from './layout';
+import { ZONES, type Place } from './layout';
 import {
   CARRY_MAX, HEDGEHOG_IN, HI_R, ON_PATH, PLACES, PLANT_AT, PLANT_R, SPROUTS_MARK, SPROUT_R, TOUR_R, dayBefore, dayStep, readState, treesAt, valueOf,
   type PlantPlace, type State,
@@ -275,7 +275,7 @@ export function sproutsEpisode(play: SproutsPlay, shustrik: Place) {
     near: { ...shustrik },
     places: PLACES.map((pl) => ({ id: pl, ...PLANT_AT[pl] })),
     values: PLACES.map((pl) => valueOf(pl, 'toured')),
-    away: { x: ON_PATH.x + CARRY_MAX + 6, z: ON_PATH.z },
+    away: { ...ZONES.center },
     get helpLabel() { return play.debug.labels().move; },
     get cheerLabel() { return play.debug.labels().plant; },
     lines: { hi: 'shustrik_sprout_hi', path: 'shustrik_sprout_path', where: 'shustrik_sprout_where', saplings: 'shustrik_saplings', tour: 'shustrik_tour', answer: 'kolyuchka_tour', again: 'shustrik_again_grove' },

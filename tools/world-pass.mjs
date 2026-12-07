@@ -1731,6 +1731,100 @@ export async function playWorld(h, o = {}) {
     console.log(`episode ${ep.id}: «${ep.helpLabel}» - "${ep.lines.ask}", three clouds, one picked by a tap; walked away it started over; again: the near cloud, to the edge with him - "${ep.lines.edge}", «${ep.cheerLabel}» - "${ep.lines.go}", his flight with the controls held, "${ep.lines.done}", the mark "${marked?.v}", he at his new home by the edge`);
   };
   /**
+   * An episode "sprouts" (step 4e, Shustrik's accidental forest of the Enchanted Forest, 2026-12-07;
+   * src/worlds/forest/sprouts-play.ts): held under ?debug, its `release` lets it go. Near the squirrel (`near`) his word of
+   * the sprouts (`lines.hi`); at `meet`, the sprout on his tracks, his word of it (`lines.path`) and the action button
+   * `helpLabel`: the sprout in her hands (`lines.where`), the `places` glow; walked `away` it goes back to the path (no
+   * mark). Again, carried to the second place, the button `cheerLabel` there plants it (`<place>:moved`). `nextDay`: the
+   * saplings, his word of them by him (`lines.saplings`, his word of a meeting again); away and `nextDay` again: as she comes
+   * to him the hedgehog walks in, the controls held, his `lines.tour` and the hedgehog's `lines.answer`, the mark
+   * `<place>:toured`, both home, the controls back. state() -> { done, phase, mark, tourDue, said, again, busy, held,
+   * sprouts, trees, carried, glows, shustrik, kolyuchka }. After the reload: the mark kept, nothing due.
+   */
+  const sproutsEpisode = async (ep, where) => {
+    const st = () => epState(ep.i);
+    const said = async (k, n0, what, s = REACTS + 5) => {
+      if (!(await gameUntil(([k, n]) => Object.entries(window.__starts ?? {}).filter(([c]) => c.includes(k)).reduce((a, [, m]) => a + m, 0) > n, [k, n0], s))) {
+        errors.push(`episodes: ${mode} ${worldId}: ${where}: ${what}: "${k}" was not said`);
+      }
+    };
+    const quiet = () => gameUntil(() => !window.__game.busy && !window.__game.speaking, null, 20);
+    const by = (p, d) => { const dx = ep.meet.x - p.x, dz = ep.meet.z - p.z, l = Math.hypot(dx, dz) || 1; return { x: p.x + (dx / l) * d, z: p.z + (dz / l) * d }; };
+    await g((i) => window.__game.episodes[i].release(), ep.i);
+    // ---- his word, by him; the sprout on the path, its word and button ----
+    const hi0 = await startsOf(ep.lines.hi);
+    await stand(by(ep.near, 4.5));
+    await said(ep.lines.hi, hi0, 'by him');
+    await quiet();
+    const path0 = await startsOf(ep.lines.path);
+    await stand(ep.meet);
+    await said(ep.lines.path, path0, 'by the sprout on the path');
+    await quiet();
+    await shot(`episode-${ep.id}-sprouts`);
+    const take = async (what) => {
+      if (!(await button())) fail(`${where}: ${what}: no action button by the sprout on the path: ${JSON.stringify(await st())}`);
+      const label = await g(() => document.getElementById('btnAct').textContent);
+      if (label !== ep.helpLabel) fail(`${where}: ${what}: the action button by the sprout says "${label}", "${ep.helpLabel}" expected`);
+      const n0 = await startsOf(ep.lines.where);
+      await act();
+      if (!(await gameUntil((i) => { const s = window.__game.episodes[i].state(); return s.phase === 'carry' && s.carried && s.glows; }, ep.i, REACTS))) fail(`${where}: ${what}: the sprout is not in her hands: ${JSON.stringify(await st())}`);
+      await said(ep.lines.where, n0, what);
+    };
+    await take('the first time');
+    await quiet();
+    await shot(`episode-${ep.id}-carry`);
+    await stand(ep.away);
+    if (!(await gameUntil((i) => { const s = window.__game.episodes[i].state(); return s.phase === 'wait' && !s.carried; }, ep.i, REACTS))) fail(`${where}: walked away with the sprout, it did not go back: ${JSON.stringify(await st())}`);
+    if ((await st()).mark !== null) errors.push(`episodes: ${mode} ${worldId}: ${where}: a mark left by a sprout carried away: ${JSON.stringify(await st())}`);
+    // ---- again, to the second place: planted ----
+    await stand(ep.meet);
+    await quiet();
+    await take('the second time');
+    const to = ep.places[1];
+    await stand(to);
+    await quiet();
+    if (!(await button())) fail(`${where}: no action button at the place "${to.id}": ${JSON.stringify(await st())}`);
+    const plant = await g(() => document.getElementById('btnAct').textContent);
+    if (plant !== ep.cheerLabel) fail(`${where}: the action button at the place says "${plant}", "${ep.cheerLabel}" expected`);
+    await act();
+    if (!(await gameUntil(([i, v]) => window.__game.episodes[i].state().mark === v, [ep.i, `${to.id}:moved`], REACTS))) fail(`${where}: planting did not leave "${to.id}:moved": ${JSON.stringify(await st())}`);
+    const moved = await g(([w, id]) => window.__game.save.worlds[w]?.marks?.[id] ?? null, [worldId, ep.id]);
+    if (moved?.v !== `${to.id}:moved`) errors.push(`episodes: ${mode} ${worldId}: ${where}: the save's mark is ${JSON.stringify(moved)}, "${to.id}:moved" expected`);
+    // ---- a day later: the saplings and his word of them ----
+    await g((i) => window.__game.episodes[i].nextDay(), ep.i);
+    if ((await st()).mark !== `${to.id}:saplings`) fail(`${where}: a day later no saplings: ${JSON.stringify(await st())}`);
+    const grown0 = await startsOf(ep.lines.saplings);
+    await stand(by(ep.near, 4.5));
+    await said(ep.lines.saplings, grown0, 'by the saplings');
+    const s1 = await st();
+    if (!s1.trees || JSON.stringify(s1.again) !== JSON.stringify([ep.lines.saplings])) errors.push(`episodes: ${mode} ${worldId}: ${where}: the saplings: ${JSON.stringify(s1)}`);
+    await quiet();
+    await g(() => { const h = window.__game.hero.root.position; window.__game.cam.yaw = Math.atan2(-(-22 - h.x), -(52 - h.z)); });
+    await gameSeconds(1);
+    await shot(`episode-${ep.id}-saplings`);
+    // ---- a day after that: the walk with the hedgehog as she comes ----
+    await stand(ep.away);
+    await g((i) => window.__game.episodes[i].nextDay(), ep.i);
+    if (!(await st()).tourDue) fail(`${where}: two days later the walk is not due: ${JSON.stringify(await st())}`);
+    const tour0 = await startsOf(ep.lines.tour), answer0 = await startsOf(ep.lines.answer);
+    await stand(by(ep.near, 4.5));
+    if (!(await gameUntil((i) => window.__game.episodes[i].state().busy, ep.i, REACTS))) errors.push(`episodes: ${mode} ${worldId}: ${where}: the controls were not held for the walk`);
+    await said(ep.lines.tour, tour0, 'the walk', 40);
+    if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'answer', ep.i, 40))) fail(`${where}: they did not come to the path: ${JSON.stringify(await st())}`);
+    await shot(`episode-${ep.id}-tour`);
+    await said(ep.lines.answer, answer0, 'the hedgehog', 30);
+    if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'done', ep.i, 60))) fail(`${where}: they did not go home: ${JSON.stringify(await st())}`);
+    const s = await st();
+    const marked = await g(([w, id]) => window.__game.save.worlds[w]?.marks?.[id] ?? null, [worldId, ep.id]);
+    if (marked?.v !== `${to.id}:toured` || s.mark !== `${to.id}:toured`) errors.push(`episodes: ${mode} ${worldId}: ${where}: the save's mark is ${JSON.stringify(marked)}, "${to.id}:toured" expected`);
+    if (await g(() => window.__game.busy)) errors.push(`episodes: ${mode} ${worldId}: ${where}: the controls not given back after the walk`);
+    if (JSON.stringify(s.again) !== JSON.stringify([ep.lines.again])) errors.push(`episodes: ${mode} ${worldId}: ${where}: his word of a meeting again is ${JSON.stringify(s.again)}`);
+    const order = [ep.lines.hi, ep.lines.path, ep.lines.where, ep.lines.where, ep.lines.saplings, ep.lines.tour, ep.lines.answer];
+    if (JSON.stringify(s.said) !== JSON.stringify(order)) errors.push(`episodes: ${mode} ${worldId}: ${where}: the words came ${JSON.stringify(s.said)}, ${JSON.stringify(order)} expected`);
+    await quiet();
+    console.log(`episode ${ep.id}: by him "${ep.lines.hi}", by the path "${ep.lines.path}", «${ep.helpLabel}» - "${ep.lines.where}"; walked away it went back; again, to "${to.id}", «${ep.cheerLabel}»; a day later the saplings - "${ep.lines.saplings}"; a day after that the walk with the hedgehog, the controls held - "${ep.lines.tour}", "${ep.lines.answer}"; the mark "${marked?.v}"`);
+  };
+  /**
    * An episode "turn" (step 4e, Pastila's figurine in the Sweet Land, PLAY-62): a thing that grows as she comes to `meet`
    * (in game time) and an action button there (`turnLabel`) that turns it a quarter round, till the half of a picture on
    * its side and the half on the tablet by it make the picture whole. Its resident asks once it has grown (`lines.ask`) and
@@ -1849,7 +1943,7 @@ export async function playWorld(h, o = {}) {
       close: e.close, choices: e.choices, values: e.values, view: e.view ?? null, change: e.change ?? null, remark: e.remark ?? null,
       ways: e.ways ?? null, lines: e.lines ?? null, look: e.look ?? null, order: e.order ?? null, value: e.value ?? null, home: e.home ?? null, signLabel: e.signLabel ?? null, found: e.found ?? null, away: e.away ?? null,
       lag: e.lag ?? null, talk: e.talk ?? null, pearl: e.pearl ?? null, talkLabel: e.talkLabel ?? null, hide: e.hide ?? null, peek: e.peek ?? null, rounds: e.rounds ?? null, places: e.places ?? null, showLabel: e.showLabel ?? null, after: e.after ?? null, turnLabel: e.turnLabel ?? null,
-      helpLabel: e.helpLabel ?? null, cheerLabel: e.cheerLabel ?? null, edge: e.edge ?? null, lookLabel: e.lookLabel ?? null, doneLabel: e.doneLabel ?? null, pair: e.pair ?? null, beauty: e.beauty ?? null, inviteLabel: e.inviteLabel ?? null, seat: e.seat ?? null })));
+      helpLabel: e.helpLabel ?? null, cheerLabel: e.cheerLabel ?? null, edge: e.edge ?? null, lookLabel: e.lookLabel ?? null, doneLabel: e.doneLabel ?? null, pair: e.pair ?? null, beauty: e.beauty ?? null, inviteLabel: e.inviteLabel ?? null, seat: e.seat ?? null, near: e.near ?? null })));
     // E2E_WORLD_EPISODES=<id>,<id>: one pass of a world's episodes split in passes (tools/worlds.mjs EPISODES_PASSES):
     // only these are played; one with a card left out is settled as if picked (its first value kept in the save, as the
     // pass of its own would leave it), so that its card neither comes in the way nor holds another episode that waits
@@ -1884,6 +1978,7 @@ export async function playWorld(h, o = {}) {
       if (ep.kind === 'postcard') { await calmBefore(where); await postcardEpisode(ep, where); continue; }
       if (ep.kind === 'fence') { await calmBefore(where); await fenceEpisode(ep, where); continue; }
       if (ep.kind === 'voyage') { await calmBefore(where); await voyageEpisode(ep, where); continue; }
+      if (ep.kind === 'sprouts') { await calmBefore(where); await sproutsEpisode(ep, where); continue; }
       await calmBefore(where);
       await stand(ep.meet);
       if (!(await comesClosingCards((i) => window.__game.episodes[i].state().open, ep.i, 15, where))) fail(`${where}: its card did not come at ${JSON.stringify(ep.meet)}: ${JSON.stringify(await epState(ep.i))}; the screen: ${JSON.stringify(await g(SCREEN_NOW))}`);
@@ -1935,8 +2030,9 @@ export async function playWorld(h, o = {}) {
     const remarks = episodes.filter((e) => e.due && e.remark), plays = episodes.filter((e) => e.due && e.kind === 'play'), dances = episodes.filter((e) => e.due && e.kind === 'dance');
     const seeks = episodes.filter((e) => e.due && e.kind === 'seek'), leads = episodes.filter((e) => e.due && e.kind === 'lead'), echoes = episodes.filter((e) => e.due && e.kind === 'echo');
     const showsDue = episodes.filter((e) => e.due && e.kind === 'show'), turns = episodes.filter((e) => e.due && e.kind === 'turn'), flights = episodes.filter((e) => e.due && e.kind === 'flight'), posts = episodes.filter((e) => e.due && e.kind === 'postcard'), fences = episodes.filter((e) => e.due && e.kind === 'fence');
+    const sproutsDue = episodes.filter((e) => e.due && e.kind === 'sprouts');
     const voyages = episodes.filter((e) => e.due && e.kind === 'voyage');
-    if (remarks.length || plays.length || dances.length || seeks.length || leads.length || echoes.length || showsDue.length || turns.length || flights.length || posts.length || fences.length || voyages.length) {
+    if (remarks.length || plays.length || dances.length || seeks.length || leads.length || echoes.length || showsDue.length || turns.length || flights.length || posts.length || fences.length || voyages.length || sproutsDue.length) {
       await page.click('#play');
       await gameUntil(() => window.__game.started?.() !== false && document.querySelector('#start')?.classList.contains('hidden'), null, OPENS);
       // the stop point of "play" brings the achievements earned and not shown yet: their cards closed as a child does
@@ -2021,6 +2117,12 @@ export async function playWorld(h, o = {}) {
       if (s.mark !== '1,4' || JSON.stringify(s.windows) !== '[1,4]' || s.due) errors.push(`episodes: ${mode} ${worldId}: episode "${ep.id}" after the reload: ${JSON.stringify(s)}; the windows 1 and 4, not due expected`);
       else console.log(`episode ${ep.id} after the reload: the windows "1,4" kept, not due`);
     }
+    for (const ep of sproutsDue) {
+      // the little forest stays: the mark of the walk kept, nothing due
+      const s = await epState(ep.i);
+      if (!/^[a-z]+:toured$/.test(s.mark ?? '') || s.tourDue) errors.push(`episodes: ${mode} ${worldId}: episode "${ep.id}" after the reload: ${JSON.stringify(s)}; "<place>:toured" and nothing due expected`);
+      else console.log(`episode ${ep.id} after the reload: "${s.mark}" kept, nothing due`);
+    }
     for (const ep of posts) {
       // the postcard is hers: the mark, the corner in her bag, nothing due
       const s = await epState(ep.i);
@@ -2045,6 +2147,7 @@ export async function playWorld(h, o = {}) {
       } else console.log(`episode ${ep.id} after the reload: "${ep.values[0]}" kept, the sail spread`);
     }
     if (remarks.length || plays.length || dances.length || seeks.length || leads.length || echoes.length || showsDue.length || turns.length || flights.length || posts.length || fences.length) { await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */ await shows('after the episodes'); }
+    if (remarks.length || plays.length || dances.length || seeks.length || leads.length || echoes.length || showsDue.length || turns.length || flights.length || posts.length || sproutsDue.length) { await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */ await shows('after the episodes'); }
   };
 
   // ---- 1. the start screen ----

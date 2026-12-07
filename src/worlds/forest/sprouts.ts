@@ -40,8 +40,8 @@ export const PLANT_AT: Readonly<Record<PlantPlace, Place>> = {
 export const SPROUT_R = 1.4, PLANT_R = 2.2, HI_R = 7;
 /** m: the reach of a character's talk spot (src/game/talk-spot.ts `talkSpot`): no button of the scene overlaps it. */
 export const TALK_R = 3.0;
-/** m from the path's sprout: further than this with it in her hands, it goes back to its place (the Ash's place and a margin). */
-export const CARRY_MAX = 64;
+/** m from the path's sprout: further than this with it in her hands, it goes back to its place (the Ash's place, 46 m, and a margin). */
+export const CARRY_MAX = 52;
 /** m from Shustrik: the walk with the hedgehog starts once she is this near (on the day it is due). */
 export const TOUR_R = 12;
 /** Where the hedgehog comes into the grove from (the way from the maze, out of sight of the glade) and goes back to. */
