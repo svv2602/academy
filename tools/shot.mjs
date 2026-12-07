@@ -9393,6 +9393,9 @@ try {
             fed.push(`${guest} (${lang})`);
           }
           await g((l) => localStorage.setItem('amw-lang', l), was);
+          // and the page's own language back at once (the steps after this one and their frames are in the game's language)
+          await g((l) => document.querySelector(`#langs button[data-lang="${l}"]`)?.click(), was);
+          if (!(await gameUntil((l) => document.querySelector('#langs button.sel')?.dataset.lang === l, was, 5))) fail(`the language not back to ${was}`);
           const guestsSaved = await g(() => JSON.parse(localStorage.getItem('amw-save') || '{}').worlds?.glade?.guests ?? null);
           if (JSON.stringify(guestsSaved) !== JSON.stringify(['rabbit', 'mouse'])) fail(`the guests are not stored: ${JSON.stringify(guestsSaved)}`);
           told.push('beds put empty, the first seed with the first, «Посадити» by a finger and three by the lever');
