@@ -5667,7 +5667,9 @@ try {
         const byStump = { x: P.stump.x + 1, z: P.stump.z + 0.5 };
         await press(byStump, L.stump, 'the stump');
         await through(() => __game.crown.state().said.includes('fox_stump_bow'), null, 'the fox did not greet the stump', 30);
-        await look({ x: P.stump.x + 3.5, z: P.stump.z + 3.5 }, P.stump);
+        // she stands aside, the camera past her at the stump: the fox, the crown on it
+        await g(([x, z]) => __game.teleport(x, z), [P.stump.x + 3.2, P.stump.z + 2.2]);
+        await look({ x: P.stump.x + 3.2, z: P.stump.z + 2.2 }, P.stump);
         await shot('crown-stump');
         await through(() => __game.crown.state().phase === 'ready' && !__game.busy, null, 'after the fox the controls are not given back', 40);
         // at the queen's place: her count, she hides behind the first bush; near it her giggle

@@ -64,9 +64,10 @@ export function behind(i: number): Spot {
   return { x: b.x + (dx / l) * 0.9, z: b.z + (dz / l) * 0.9 };
 }
 
-/** The day before `day` (YYYY-MM-DD): the walkthrough's lever moves the day of the game back, so today is a later one. */
-export function dayBefore(day: string): string {
+/** The day `n` days after `day` (YYYY-MM-DD; n < 0 - before): the walkthrough's lever lives a day ahead. */
+export function dayAfter(day: string, n = 1): string {
   const d = new Date(`${day}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - 1);
+  d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 }
+export const dayBefore = (day: string) => dayAfter(day, -1);

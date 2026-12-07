@@ -27,7 +27,7 @@ import type { WorldScope } from '../../game/scope';
 import type { Npc } from '../../game/world';
 import { t, type SpokenKey } from '../../ui/strings';
 import {
-  BUSHES, bushFor, CARRY_MAX, CROWN_MARK, COUNT_R, DEER_RING, FOUND_R, FOX_IN, HORNS_AT, HORNS_R, STUMP, STUMP_R, behind, dayBefore, hidesToday, readState, valueOf,
+  BUSHES, bushFor, CARRY_MAX, CROWN_MARK, COUNT_R, DEER_RING, FOUND_R, FOX_IN, HORNS_AT, HORNS_R, STUMP, STUMP_R, behind, dayAfter, hidesToday, readState, valueOf,
   type Spot, type State, type Way,
 } from './crown';
 
@@ -120,7 +120,9 @@ export function createCrown(host: CrownHost, scope: WorldScope) {
   let phase: Phase = 'idle', askedThisVisit = false, toldThisVisit = false, held = false, way: Way | null = null, k = 0, bush = 0, first = !st;
   const said: string[] = [];
   const say = (key: SpokenKey, who: keyof typeof EMOJI | null = 'queen') => { said.push(key); return g.speech.line(key, 'story', 0, who ? EMOJI[who] : undefined); };
-  const today = () => dayKey(new Date());
+  /** Days the walkthrough's lever lives ahead of the clock (0 in the game): a game's bush and day are of that same day. */
+  let ahead = 0;
+  const today = () => dayAfter(dayKey(new Date()), ahead);
   const homeOf = (n: Npc) => ({ x: n.def.x, z: n.def.z });
   const place = (n: Npc, x: number, z: number) => { n.actor.root.position.set(x, g.groundY(x, z), z); n.pos.copy(n.actor.root.position); };
   const turn = (n: Npc, h: number) => { n.actor.heading = h; n.actor.root.rotation.y = h; };
@@ -161,7 +163,7 @@ export function createCrown(host: CrownHost, scope: WorldScope) {
 
   const head = deer.actor.model.getObjectByName('Head');
   const from = new THREE.Vector3();
-  const onAntlers = (out: THREE.Vector3) => (head ? head.getWorldPosition(out).setY(out.y + 0.35) : out.copy(deer.actor.root.position).setY(deer.actor.root.position.y + 2.1));
+  const onAntlers = (out: THREE.Vector3) => (head ? head.getWorldPosition(out).setY(out.y + 0.12) : out.copy(deer.actor.root.position).setY(deer.actor.root.position.y + 2.1));
   let foxBowed = false, deerOff = false;
 
   return {
@@ -263,14 +265,14 @@ export function createCrown(host: CrownHost, scope: WorldScope) {
     debug: {
       state: () => ({ done: chainDone(), phase, way, mark: markOf(ws, CROWN_MARK)?.v ?? null, day: markOf(ws, CROWN_MARK)?.day ?? null, bush, said: [...said], busy: g.busy, held: crownHold.held,
         crown: crown.visible, place: placeMesh.visible, queen: { x: +queen.pos.x.toFixed(2), z: +queen.pos.z.toFixed(2) }, fox: { x: +fox.pos.x.toFixed(2), z: +fox.pos.z.toFixed(2) }, deer: { x: +deer.pos.x.toFixed(2), z: +deer.pos.z.toFixed(2) } }),
-      /** The day of the last game moved back by one, and the visit's step taken now (the queen hidden again). */
-      nextDay: () => { const m = markOf(ws, CROWN_MARK); if (m) { ws.marks = { ...ws.marks, [CROWN_MARK]: { ...m, day: dayBefore(m.day) } }; g.persist(); st = readState(markOf(ws, CROWN_MARK)); } check(); },
+      /** A day later for the scene (it lives a day ahead of the clock), and the visit's step taken now (the queen hidden again). */
+      nextDay: () => { ahead++; check(); },
       hold: () => { crownHold.held = true; },
       release: () => { crownHold.held = false; },
       /** The block «crown» plays it on a save where the queen's chain is not done: as if it were (false - as it is). */
       pretend: (on: boolean) => { crownHold.pretend = on; },
       /** The game as never played: no mark, the queen home, the crown hers (the block «crown» plays the second way so). */
-      reset: () => { const m = { ...ws.marks }; delete m[CROWN_MARK]; ws.marks = m; g.persist(); st = null; first = true; way = null; askedThisVisit = false; if (phase === 'hidden' || phase === 'found') home(); phase = 'idle'; },
+      reset: () => { ahead = 0; const m = { ...ws.marks }; delete m[CROWN_MARK]; ws.marks = m; g.persist(); st = null; first = true; way = null; askedThisVisit = false; if (phase === 'hidden' || phase === 'found') home(); phase = 'idle'; },
       labels: () => ({ stump: t('crown_stump'), horns: t('crown_horns') }),
       places: () => ({ stump: { ...STUMP }, bushes: BUSHES.map((b, i) => ({ ...b, behind: behind(i) })), horns: { ...HORNS_AT }, queen: homeOf(queen), deer: homeOf(deer) }),
     },
