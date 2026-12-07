@@ -1,0 +1,138 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { uTier, uTime } from '../../core/materials';
+import { mulberry32 } from '../../core/util';
+import { MUTE_GLSL, uCaustic, uMute } from './terrain';
+
+/**
+ * The look of the sea's floor (the customer's «делаем все», 2026-12-07 ≈21:46: «камни», «кораллы», «водоросли», «даль»;
+ * the look aimed at - «ок» 23:18 to a picture of an abyssal garden - lighter, in our faceted style):
+ * - the rocks: faceted lumps in several shades with what grows on them - sponges, an anemone, barnacles - in their own
+ *   geometry; their material draws their detail at three scales (blotches, cracks, chips; the finer ones fade with the
+ *   distance, so nothing shimmers far off; the customer's «ок» 23:48 to the idea) and the sea's caustics on their tops;
+ * - the open floor's corals: all five kinds of the reef, in lively colours (FLOOR_LIVELY);
+ * All in the meshes there were: no draw call more for them.
+ */
+
+/** The open floor's corals: the reef's warmth, a little softer (the reef stays the brightest). */
+export const FLOOR_LIVELY = ['#ff8fab', '#ffa86b', '#ffc65c', '#c9a0ff', '#7fe0d0', '#ff7fbf', '#ffe08a'] as const;
+
+/** Each triangle its own corners (faceted), the colour of `c` on all of them. */
+function painted(g: THREE.BufferGeometry, c: THREE.ColorRepresentation): THREE.BufferGeometry {
+  const p = g.index ? g.toNonIndexed() : g.clone();
+  for (const k of Object.keys(p.attributes)) if (k !== 'position') p.deleteAttribute(k);
+  const col = new THREE.Color(c), n = p.getAttribute('position').count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) a.set([col.r, col.g, col.b], i * 3);
+  p.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  return p;
+}
+function merged(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const g = mergeGeometries(parts);
+  if (!g) throw new Error('sea look: the parts did not merge');
+  g.computeVertexNormals();
+  return g;
+}
+
+/** The shades of a rock's faces: grey-teal, sandy, the green of what grows on its top. */
+const ROCK_SHADES = ['#9fb0b4', '#8ea3a8', '#b7b4a2', '#a6b7ae', '#93a49c'];
+const TOP_GREEN = '#7fa37f';
+
+/** A rock with what grows on it, about the old rock's size (./life.ts rockGeometry: wider than high, 1 m round). */
+export function richRockGeometry(seed = 5): THREE.BufferGeometry {
+  const rnd = mulberry32(seed), g = new THREE.IcosahedronGeometry(1, 1);
+  const pos = g.getAttribute('position') as THREE.BufferAttribute, seen = new Map<string, number>();
+  for (let i = 0; i < pos.count; i++) {
+    const k = `${pos.getX(i).toFixed(3)},${pos.getY(i).toFixed(3)},${pos.getZ(i).toFixed(3)}`;
+    let f = seen.get(k);
+    if (f === undefined) { f = 0.78 + rnd() * 0.4; seen.set(k, f); }
+    pos.setXYZ(i, pos.getX(i) * f * 1.15, pos.getY(i) * f * 0.7, pos.getZ(i) * f);
+  }
+  const body = (g.index ? g.toNonIndexed() : g).translate(0, 0.35, 0);
+  body.computeVertexNormals();
+  // each face its shade; a face looking up a little greener (what grows on a stone's top)
+  const bp = body.getAttribute('position'), bn = body.getAttribute('normal'), col = new Float32Array(bp.count * 3), c = new THREE.Color();
+  for (let t = 0; t < bp.count; t += 3) {
+    const up = (bn.getY(t) + bn.getY(t + 1) + bn.getY(t + 2)) / 3;
+    c.set(ROCK_SHADES[Math.floor(rnd() * ROCK_SHADES.length)]);
+    if (up > 0.55) c.lerp(new THREE.Color(TOP_GREEN), 0.45);
+    for (let k = 0; k < 3; k++) col.set([c.r, c.g, c.b], (t + k) * 3);
+  }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  body.deleteAttribute('uv'); body.deleteAttribute('normal');
+  const parts = [body];
+  // on its top: two or three sponge tubes, an anemone, barnacles - each turned out of the rock
+  const top = (x: number, z: number) => new THREE.Vector3(x, 0.35 + 0.62 * Math.sqrt(Math.max(0, 1 - (x * x) / 1.3 - z * z)), z);
+  for (const [x, z, h, c2] of [[0.25, 0.15, 0.32, '#ffb347'], [0.38, -0.05, 0.22, '#ff8c5a'], [-0.1, 0.35, 0.26, '#ffd166']] as const) {
+    const at = top(x, z);
+    parts.push(painted(new THREE.CylinderGeometry(0.07, 0.09, h, 6, 1, true).translate(at.x, at.y + h / 2 - 0.04, at.z), c2));
+    parts.push(painted(new THREE.TorusGeometry(0.07, 0.02, 3, 6).rotateX(Math.PI / 2).translate(at.x, at.y + h - 0.04, at.z), c2));
+  }
+  const an = top(-0.35, -0.2);
+  parts.push(painted(new THREE.CylinderGeometry(0.06, 0.08, 0.1, 6).translate(an.x, an.y + 0.03, an.z), '#ff7fbf'));
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    parts.push(painted(new THREE.ConeGeometry(0.02, 0.16, 3).translate(0, 0.08, 0).rotateZ(0.6).rotateY(a).translate(an.x + Math.cos(a) * 0.05, an.y + 0.08, an.z + Math.sin(a) * 0.05), '#ff9fd0'));
+  }
+  for (let i = 0; i < 6; i++) {
+    const b = top(-0.4 + rnd() * 0.8, -0.45 + rnd() * 0.3);
+    parts.push(painted(new THREE.ConeGeometry(0.045, 0.05, 5).translate(b.x, b.y, b.z), '#f2eee4'));
+  }
+  return merged(parts);
+}
+
+/**
+ * The rocks' material: their colours from the vertices; their detail at three scales by the place in the world -
+ * blotches (some 2 m), cracks (thin dark lines), chips (small light specks) - the finer ones fading out with the
+ * distance (no shimmer far off); the sea's caustics on the faces looking up, as on the sand (./terrain.ts), muted with
+ * the floor by the magic.
+ */
+export function rockMaterial(): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true });
+  m.name = 'sea-rock';
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uTime = uTime; sh.uniforms.uTier = uTier; sh.uniforms.uCaustic = uCaustic; sh.uniforms.uMute = uMute;
+    sh.vertexShader = 'varying vec3 vRockW;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+      `#include <begin_vertex>
+  #ifdef USE_INSTANCING
+    vRockW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+  #else
+    vRockW = (modelMatrix * vec4(transformed, 1.0)).xyz;
+  #endif`);
+    sh.fragmentShader = `uniform float uTime;\nuniform float uTier;\nuniform float uCaustic;\nuniform float uMute;\nvarying vec3 vRockW;
+float rockHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+float rockNoise(vec3 p) {
+  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  float a = mix(mix(rockHash(i), rockHash(i + vec3(1, 0, 0)), f.x), mix(rockHash(i + vec3(0, 1, 0)), rockHash(i + vec3(1, 1, 0)), f.x), f.y);
+  float b = mix(mix(rockHash(i + vec3(0, 0, 1)), rockHash(i + vec3(1, 0, 1)), f.x), mix(rockHash(i + vec3(0, 1, 1)), rockHash(i + vec3(1, 1, 1)), f.x), f.y);
+  return mix(a, b, f.z);
+}
+` + sh.fragmentShader
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  {
+    float dist = distance(vRockW, cameraPosition);
+    // blotches: some 2 m across, darker and lighter patches
+    float big = rockNoise(vRockW * 0.55);
+    diffuseColor.rgb *= 0.84 + 0.3 * big;
+    // cracks: thin dark lines where a warped noise crosses its middle, gone by 25 m
+    float mid = smoothstep(25.0, 9.0, dist);
+    float cr = abs(rockNoise(vRockW * 2.3 + rockNoise(vRockW * 1.1) * 1.5) - 0.5);
+    diffuseColor.rgb *= 1.0 - mid * 0.35 * (1.0 - smoothstep(0.0, 0.04, cr));
+    // chips: small light specks, gone by 12 m
+    float fine = smoothstep(12.0, 4.0, dist);
+    diffuseColor.rgb *= 1.0 + fine * 0.18 * step(0.86, rockNoise(vRockW * 9.0));
+  }`)
+      .replace('#include <opaque_fragment>', `{
+    // the caustics on its top, as on the sand
+    float up = smoothstep(0.4, 0.8, normalize(cross(dFdx(vRockW), dFdy(vRockW))).y);
+    vec2 p = vRockW.xz * 0.42;
+    vec2 q = p + vec2(sin(uTime * 0.31 + p.y * 1.3), cos(uTime * 0.27 + p.x * 1.1)) * 0.55;
+    float a = sin(q.x * 2.1 + uTime * 0.45) + sin(q.y * 2.3 - uTime * 0.38) + sin((q.x + q.y) * 1.6 + uTime * 0.29);
+    float c = pow(clamp(1.0 - abs(a) * 0.9, 0.0, 1.0), 5.0);
+    if (uTier > 0.5) outgoingLight = mix(outgoingLight, vec3(0.31, 0.84, 0.82) * 1.2, c * uCaustic * up);
+  }
+  ${MUTE_GLSL}
+  #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'sea-rock|detail|caustics';
+  return m;
+}

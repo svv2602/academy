@@ -5,7 +5,8 @@ import { SPIRE_WALL } from './hiding';
 import { colliders, height, lineDist, pathDist } from './terrain';
 import { mat as style } from '../../core/style';
 import { buildLandmarks } from './landmarks';
-import { ANEMONE_COLOURS, FLOOR_COLOURS, FLOOR_KINDS, KELP_COLOURS, REEF_COLOURS, REEF_KINDS, SHELL_COLOURS, anemoneGeometry, coralGeometry, kelpGeometry, rockGeometry, shellGeometry, swayMaterial, type CoralKind } from './life';
+import { FLOOR_LIVELY, richRockGeometry, rockMaterial } from './sea-look';
+import { ANEMONE_COLOURS, KELP_COLOURS, REEF_COLOURS, REEF_KINDS, SHELL_COLOURS, anemoneGeometry, coralGeometry, kelpGeometry, shellGeometry, swayMaterial, type CoralKind } from './life';
 
 /**
  * The sea of the grey build in simple shapes at their real sizes (WORLD-12): corals as cones and balls, kelp as thin
@@ -128,7 +129,8 @@ export function buildScenery(scene: THREE.Scene, wreck: THREE.Object3D | null = 
   // a coral of ./life.ts is about 1 m: the floor's as large as the grey cones they replace (1.6 m), the reef's a little less
   const grow = (puts: readonly Put[], k: number) => puts.map((t) => ({ ...t, s: t.s * k }));
   for (const [kind, puts] of byKind(reef, REEF_KINDS)) instances(scene, `reef-${kind}`, coralGeometry(kind), coralSway.material, grow(puts, 1.3), 0, true, REEF_COLOURS);
-  for (const [kind, puts] of byKind([...grow(corals, 1.6), ...grow(sprinkle, 1.6)], FLOOR_KINDS)) instances(scene, `corals-${kind}`, coralGeometry(kind), coralSway.material, puts, 0, true, FLOOR_COLOURS);
+  // the open floor's corals as lively as the reef's (2026-12-07, «живые цвета, пышные формы»): its five kinds, the floor's own brighter colours
+  for (const [kind, puts] of byKind([...grow(corals, 1.6), ...grow(sprinkle, 1.6)], REEF_KINDS)) instances(scene, `corals-${kind}`, coralGeometry(kind), coralSway.material, puts, 0, true, FLOOR_LIVELY);
   instances(scene, 'anemones', anemoneGeometry(), anemoneSway.material, anemones, 0, false, ANEMONE_COLOURS);
   // the kelp sways with the water (its shader bends it by height); the tall kelp past the edge too, slower and wider
   const kelpMat = swayMaterial(style.own('moss', '#ffffff') as THREE.MeshStandardMaterial, 0.35), rimMat = swayMaterial(style.own('moss', '#ffffff') as THREE.MeshStandardMaterial, 0.9);
@@ -137,7 +139,8 @@ export function buildScenery(scene: THREE.Scene, wreck: THREE.Object3D | null = 
   instances(scene, 'rim-kelp', kelpGeometry(9, 3), rimMat.material, rim, 0, false, ['#4c7f63', '#5a8f6c', '#467a5c']);
   // the rocks, and with them the spires the mysterious stars hide behind (./hiding.ts): no draw of their own
   const spires = MYSTERY_ROCKS.map((p, i) => ({ x: p.x, z: p.z, s: 1, rot: i * 1.9 }));
-  const rockMesh = instances(scene, 'rocks', rockGeometry(), style.stone('#a9b3b8'), [...rocks, ...spires]);
+  // the rocks with what grows on them, their detail and the caustics on their tops (./sea-look.ts, 2026-12-07)
+  const rockMesh = instances(scene, 'rocks', richRockGeometry(), rockMaterial(), [...rocks, ...spires]);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3(), size = new THREE.Vector3(MYSTERY_ROCK.w, MYSTERY_ROCK.h, MYSTERY_ROCK.w);
   spires.forEach((t, i) => rockMesh.setMatrixAt(rocks.length + i, m4.compose(at.set(t.x, height(t.x, t.z), t.z), q.setFromAxisAngle(up, t.rot), size)));
   for (const t of spires) colliders.push({ x: t.x, z: t.z, r: SPIRE_WALL });
