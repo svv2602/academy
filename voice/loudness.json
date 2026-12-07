@@ -4904,6 +4904,11 @@
   "tp": -6.06,
   "sha256": "b6075f28efe4f7fb048877c53c6714d9362cb1b999a13be31af4619ad0dba2ab"
  },
+ "worlds-data/sea/voice/sea/bulk_trip_bubbles@Leda.mp3": {
+  "lufs": -18.05,
+  "tp": -6.42,
+  "sha256": "9273863399923bd4e0fe8f8c5b70db2d10b8c3ce016d9dd1fb572fc95fb9a7ae"
+ },
  "worlds-data/sea/voice/sea/iskorka_again_1@Leda.mp3": {
   "lufs": -17.97,
   "tp": -3.42,
@@ -4958,6 +4963,11 @@
   "lufs": -18.0,
   "tp": -4.43,
   "sha256": "8670d60b58c3452ffc43ad0ca49c70b51bfdfb9a45aec8d1d0c5f2032c8c3f33"
+ },
+ "worlds-data/sea/voice/sea/iskorka_trip_light@Leda.mp3": {
+  "lufs": -17.98,
+  "tp": -5.09,
+  "sha256": "5f67df28a04e8fc3d22d59b2cd34aede92af7200347c803d4123c6995287d552"
  },
  "worlds-data/sea/voice/sea/khvylia_again_1@Sulafat.mp3": {
   "lufs": -18.03,
@@ -5084,6 +5094,11 @@
   "tp": -3.92,
   "sha256": "467245d738dff341de041d367e34be02cdce98913e348b77980883cd27cab90b"
  },
+ "worlds-data/sea/voice/sea/kleshnya_trip_monster@Orus.mp3": {
+  "lufs": -18.17,
+  "tp": -2.24,
+  "sha256": "37e182a77586317a1ca01053e3980cb12cf8b48209f1303325f7e3b3291759f6"
+ },
  "worlds-data/sea/voice/sea/pantsyr_again_1@Charon.mp3": {
   "lufs": -18.21,
   "tp": -2.8,
@@ -5148,6 +5163,36 @@
   "lufs": -17.96,
   "tp": -5.4,
   "sha256": "1195beea86e86adf05332af9e2cf970b30b949e231c19b433c51858b3e2c7591"
+ },
+ "worlds-data/sea/voice/sea/pantsyr_trip_again@Charon.mp3": {
+  "lufs": -18.0,
+  "tp": -2.04,
+  "sha256": "a770df4a8ffcea819504b65dc180893c5f090f9638ec746967730b03c974aca5"
+ },
+ "worlds-data/sea/voice/sea/pantsyr_trip_ask@Charon.mp3": {
+  "lufs": -17.97,
+  "tp": -2.15,
+  "sha256": "1089ef1cc67d8b72a0d77417c752a84f88ca752a225431f4ed70d6b77c136c1f"
+ },
+ "worlds-data/sea/voice/sea/pantsyr_trip_bubbles@Charon.mp3": {
+  "lufs": -17.82,
+  "tp": -1.63,
+  "sha256": "d36ddc2c74e4f8155da0e4c9afbcdf3fd93713348b1d26db9b6bfde4638cd3c7"
+ },
+ "worlds-data/sea/voice/sea/pantsyr_trip_light@Charon.mp3": {
+  "lufs": -18.26,
+  "tp": -3.36,
+  "sha256": "82e961367f9d96d63bd10a60d50527a8f8d96d84e260a46d77e4f3c59d1b2969"
+ },
+ "worlds-data/sea/voice/sea/pantsyr_trip_monster@Charon.mp3": {
+  "lufs": -18.0,
+  "tp": -3.76,
+  "sha256": "8c451185f02a60f37559861aab5cf19333799735a4c84b09df936adfe5e8ef97"
+ },
+ "worlds-data/sea/voice/sea/pantsyr_trip_turn@Charon.mp3": {
+  "lufs": -18.04,
+  "tp": -2.68,
+  "sha256": "ba3408d7bf31e109cd787bc427f8f3e27a21e85bf9f6d034a270c68820945a75"
  },
  "worlds-data/sea/voice/sea/pip_cat_go_shell.mp3": {
   "lufs": -18.04,
@@ -5323,6 +5368,11 @@
   "lufs": -18.29,
   "tp": -3.91,
   "sha256": "f53b735225beb339ffc72b5dbf267b413b55bfd69b9cfdc2389508f8e5f73d1d"
+ },
+ "worlds-data/sea/voice/sea/sea_trip_pick.mp3": {
+  "lufs": -18.09,
+  "tp": -2.99,
+  "sha256": "53a39768e27cbcea22eeb9899e3e479b9894bb98770c30e7f012f800beb59f82"
  },
  "worlds-data/sky/voice/sky/chirika_again_1@Leda.mp3": {
   "lufs": -18.05,

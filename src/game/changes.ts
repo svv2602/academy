@@ -78,6 +78,8 @@ export const CHANGES: readonly ChangeRow[] = [
   { world: 'sweet', key: 'figure', looks: { matched: { icon: '🧩', caption: 'chg_figure_matched' } } },
   // Bulk's call on the echo shells answered (PLAY-59, src/worlds/sea/echo-call-play.ts)
   { world: 'sea', key: 'echo', looks: { played: { icon: '🎵', caption: 'chg_echo_played' } } },
+  // Pantsyr's voyage at the captain's porthole, its value the order of the two acts she chose (src/worlds/sea/voyage-play.ts)
+  { world: 'sea', key: 'voyage', looks: { 'light,bubbles': { icon: '🚢', caption: 'chg_voyage' }, 'bubbles,light': { icon: '🚢', caption: 'chg_voyage' } } },
   // hide-and-seek with the owlet in the squirrel grove, found once at least (PLAY-60, src/worlds/forest/owlet-play.ts)
   { world: 'forest', key: 'owlet_hide', looks: { played: { icon: '🦉', caption: 'chg_owlet_hide_played' } } },
   // the flag on the ledge by the pier shown to Veterok, his sail spread (PLAY-62, src/worlds/sky/ledge-play.ts)

@@ -1064,6 +1064,10 @@ describe('recorded clips', () => {
       date: '2026-12-04', word: '«записи по пряткам - ок»', why: 'the giggle «Хі-хі» not written by the transcription (heard back as "Я тут."), 0.625',
       text: 'Хі-хі! Я тут!',
     },
+    'sea/kleshnya_trip_monster@Orus': {
+      date: '2026-12-07', word: '«по клипам панциря - годится»', why: 'the crab\'s growl heard back in Latin letters ("Hyrr, biite se menee."), 0.16',
+      text: 'Гр-р-р! Бійтеся мене!',
+    },
     t_riddle: {
       date: '2026-12-06', word: '«клипы - ок»', why: 'the question of a funny word problem heard back in Latin letters ("Pročitaj zadačku i porahuj."), 0.12',
       text: 'Прочитай задачку і порахуй!',

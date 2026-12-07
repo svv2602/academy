@@ -129,8 +129,8 @@ describe('what changed in the worlds (PLAY-54)', () => {
     const sil = changesOf(saveOf({ ...BED, hub: world({ flags: { toured: true } }) }), TODAY, ORDER);
     expect(sil.at(-1)).toEqual({ world: 'hub', key: 'tree', icon: '🌸', caption: 'chg_tree_bloomed', n: 0, got: false, day: null, fresh: false });
     const got = changesOf(saveOf({ sea: world(), hub: world({ marks: { tree: { v: 'bloomed', day: TODAY } } }) }), TODAY, ORDER);
-    expect(got.map((c) => `${c.world}/${c.key}`)).toEqual(['sea/echo', 'hub/tree']);
-    expect(got[1]).toMatchObject({ got: true, n: 1, fresh: true });
+    expect(got.map((c) => `${c.world}/${c.key}`)).toEqual(['sea/echo', 'sea/voyage', 'hub/tree']);
+    expect(got[2]).toMatchObject({ got: true, n: 1, fresh: true });
   });
 
   it('reads the save without changing it', () => {
@@ -163,6 +163,7 @@ describe('the list of the things that changed', () => {
     expect(keys).toContainEqual({ path: '/src/worlds/forest/burrow.ts', world: 'forest', key: 'burrow' });
     expect(keys).toContainEqual({ path: '/src/worlds/sweet/hide-play.ts', world: 'sweet', key: 'hide' });
     expect(keys).toContainEqual({ path: '/src/worlds/sea/echo-call-play.ts', world: 'sea', key: 'echo' });
+    expect(keys).toContainEqual({ path: '/src/worlds/sea/voyage.ts', world: 'sea', key: 'voyage' });
   });
 
   it('the sea: Bulk\'s call answered is a tile (PLAY-59), its silhouette until then', () => {

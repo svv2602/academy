@@ -5,6 +5,7 @@ import { petPlace } from '../../game/pets';
 import type { Spot } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
 import { HOLD } from './layout';
+import { PORTHOLE } from './voyage';
 import { Paint, paintMaterial } from './paint';
 import { colliders, inHold } from './terrain';
 
@@ -23,6 +24,8 @@ import { colliders, inHold } from './terrain';
 
 /** m: the room's walls are this high; the camera's distance behind her inside; how far the camera sees inside. */
 export const HOLD_H = 3.2, HOLD_CAM = 4.2, HOLD_FAR = 24;
+/** m from the back wall to the wall of deep water seen through the big porthole. */
+export const SEA_BEYOND = 5;
 /** m from the front wall to where she stands inside its door (and its spot), the spot's reach there. */
 export const DOOR_IN = 1.1, DOOR_IN_R = 1.6;
 /** m out from the cabin's door where she comes out, facing away from the ship; the camera turned by EXIT_CAM_TURN round her, beside the hull, not in it. */
@@ -50,7 +53,11 @@ export function holdGeometry(): THREE.BufferGeometry {
   // the walls, seen from inside (planes turned in), and the ceiling of deck planks seen from under it only: the camera
   // behind her, when it stands outside, sees her through them (the first world's room)
   const wall = (ry: number) => new THREE.PlaneGeometry(S * 2, H).translate(0, H / 2, -S).rotateY(ry);
-  [[0, '#7a5534'], [Math.PI / 2, '#74502f'], [Math.PI, '#7a5534'], [-Math.PI / 2, '#74502f']].forEach(([ry, c]) => p.add(wall(ry as number), c as string, 0, at(0, 0, 0)));
+  [[Math.PI / 2, '#74502f'], [Math.PI, '#7a5534'], [-Math.PI / 2, '#74502f']].forEach(([ry, c]) => p.add(wall(ry as number), c as string, 0, at(0, 0, 0)));
+  // the back wall with the captain's big porthole cut through it (Pantsyr's voyage, ./voyage.ts): the sea seen beyond
+  const back = new THREE.Shape().moveTo(-S, 0).lineTo(S, 0).lineTo(S, H).lineTo(-S, H).closePath();
+  back.holes.push(new THREE.Path().absarc(PORTHOLE.x - HOLD.x, PORTHOLE.y, PORTHOLE.r, 0, Math.PI * 2, true));
+  p.add(new THREE.ShapeGeometry(back, 24).translate(0, 0, -S), '#7a5534', 0, at(0, 0, 0));
   p.add(new THREE.PlaneGeometry(S * 2, S * 2).rotateX(Math.PI / 2), '#6b4a2c', 0, at(0, H, 0));
   // the ribs of the hull up the side walls, the deck beams across over them
   for (let z = -S + 0.9; z < S - 0.5; z += 1.6) {
@@ -61,6 +68,14 @@ export function holdGeometry(): THREE.BufferGeometry {
   p.add(new THREE.BoxGeometry(1.5, 2.3, 0.08), '#4a3020', 0, at(0, 1.15, S - 0.05));
   p.add(new THREE.BoxGeometry(1.2, 1.9, 0.06), '#5e3d26', 0, at(0, 1.0, S - 0.09));
   p.add(new THREE.SphereGeometry(0.07, 8, 6), '#f2c45a', 0.6, at(0.42, 1.0, S - 0.14));
+  // the big porthole's brass ring, thick, both its faces seen (the camera looks through it)
+  p.add(new THREE.TorusGeometry(PORTHOLE.r + 0.06, 0.09, 8, 28), '#c79a4a', 0.15, at(PORTHOLE.x - HOLD.x, PORTHOLE.y, -S + 0.02));
+  // the sea beyond it: sand going away under it, and a wall of deep water lit from above, kelp before it, far enough
+  // that the friends swim between (./voyage.ts OUT)
+  const far = SEA_BEYOND;
+  p.shade(new THREE.PlaneGeometry(14, far).rotateX(-Math.PI / 2), (_x, _y, z, c) => c.set('#d9c48e').lerp(new THREE.Color('#5c8f96'), Math.min(1, -z / far + 0.5)), 0.25, at(0, -0.02, -S - far / 2));
+  p.shade(new THREE.PlaneGeometry(14, 7), (_x, y, _z, c) => c.set('#0d4f6e').lerp(new THREE.Color('#5fd0e0'), Math.min(1, Math.max(0, (y + 3.5) / 7))), 0.8, at(0, 3.0, -S - far));
+  for (const [x, h] of [[-2.6, 2.4], [-1.7, 1.6], [1.5, 2.0], [2.4, 2.8], [-0.4, 1.1]]) p.add(new THREE.ConeGeometry(0.16, h, 5), '#2f7a4c', 0.2, at(x, h / 2, -S - far + 0.4));
   // two portholes in the back wall: brass rings, the light of the sea in them
   for (const x of [-1.4, 1.4]) {
     p.add(new THREE.TorusGeometry(0.38, 0.07, 6, 16), '#c79a4a', 0.15, at(x, 1.9, -S + 0.06));
@@ -92,6 +107,8 @@ export interface SeaHold {
   readonly doorOut: THREE.Vector3;
   readonly doorIn: THREE.Vector3;
   update(dt: number, time: number): void;
+  /** Takes her into the hold to `to`, facing `facing`, under the fade (a scene's way in: Pantsyr's voyage); false - a move goes on already. `moved` - when she is there. */
+  enter(to: { x: number; z: number }, facing: number, moved: () => void): boolean;
 }
 
 /**
@@ -114,8 +131,8 @@ export function createSeaHold(g: Game, scope: WorldScope, o: { door: THREE.Vecto
   document.body.appendChild(veil);
   scope.own(() => { veil.remove(); });
   let moving = false;
-  function moveTo(to: { x: number; z: number }, y: number, facing: number, inside: boolean, camTurn = 0) {
-    if (moving) return;
+  function moveTo(to: { x: number; z: number }, y: number, facing: number, inside: boolean, camTurn = 0, then?: () => void) {
+    if (moving) return false;
     moving = true; g.busy = true;
     veil.style.opacity = '1';
     scope.timeout(() => {
@@ -129,8 +146,10 @@ export function createSeaHold(g: Game, scope: WorldScope, o: { door: THREE.Vecto
       scope.timeout(() => {
         moving = false; g.busy = false;
         if (inside && ws.flags[HOLD_TOLD] !== true) { ws.flags[HOLD_TOLD] = true; g.persist(); tell(); }
+        then?.();
       }, 250);
     }, 300);
+    return true;
   }
   /** The cat's word of the hold: after the line that sounds now, not over it. */
   function tell() {
@@ -155,6 +174,7 @@ export function createSeaHold(g: Game, scope: WorldScope, o: { door: THREE.Vecto
     ],
     inside: () => inHold(hp.x, hp.z),
     doorOut: o.door, doorIn,
+    enter: (to, facing, moved) => moveTo(to, HOLD.y, facing, true, 0, moved),
     update() {
       const inside = inHold(hp.x, hp.z);
       room.visible = inside;

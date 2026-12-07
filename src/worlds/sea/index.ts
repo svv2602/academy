@@ -42,6 +42,9 @@ import { TRADES } from './trade';
 import { CHEST_FLAG, SEA_SECRETS, SECRET_HOW, SHELLS_FLAG, createSeaSecrets } from './secrets';
 import { createGrottoLeadPlay, grottoLeadEpisode } from './grotto-lead-play';
 import { createEchoPlay, echoEpisode } from './echo-call-play';
+import { createVoyagePlay, voyageEpisode } from './voyage-play';
+import { voyageOf } from './voyage';
+import { markOf } from '../../game/marks';
 import { createSeaPotion, deepFoot } from './potion';
 import { potionItems } from '../../game/potion-item';
 import { worldPip } from '../../game/pip-world';
@@ -74,6 +77,9 @@ import { SEA_FIGURES, SEA_MODELS } from '../residents';
 /** The step of Pantsyr's chain played in the world: the second half of a shell (WORLD-18). */
 export const HALF_STEP = 'half';
 
+/** Pantsyr's words of a meeting again before his voyage (after it: ./voyage-play.ts, `pantsyr_trip_again`). */
+const PANTSYR_AGAIN: readonly SpokenKey[] = ['pantsyr_again_1', 'pantsyr_again_2'];
+
 export const FRIENDS: readonly CharacterDef[] = [
   { id: 'khvylia', emoji: '🧜‍♀️', x: ZONES.square.x + 2.5, z: ZONES.square.z - 2.5, heading: -2.4, steps: ['compare', 'missing', LOCK], shard: '#a8e4ff',
     hi: 'khvylia_hi', asks: ['khvylia_t1', 'khvylia_t2', 'khvylia_t3'], thanks: 'khvylia_done', again: ['khvylia_again_1', 'khvylia_again_2'] },
@@ -81,7 +87,7 @@ export const FRIENDS: readonly CharacterDef[] = [
     hi: 'bulk_hi', asks: ['bulk_t1', 'bulk_t2', 'bulk_t3', null], thanks: 'bulk_done', again: ['bulk_again_1', 'bulk_again_2'],
     after: 'bulk_pet_ask' },
   { id: 'pantsyr', emoji: '🐢', x: ZONES.ship.x - 2, z: ZONES.ship.z + 4, heading: 2.6, steps: [HALF_STEP, 'simon', 'sub', 'part'], shard: '#9fd0a8',
-    hi: 'pantsyr_hi', asks: ['pantsyr_t1', 'pantsyr_t2', 'pantsyr_t3', 'pantsyr_hint'], thanks: 'pantsyr_done', again: ['pantsyr_again_1', 'pantsyr_again_2'] },
+    hi: 'pantsyr_hi', asks: ['pantsyr_t1', 'pantsyr_t2', 'pantsyr_t3', 'pantsyr_hint'], thanks: 'pantsyr_done', again: PANTSYR_AGAIN },
   { id: 'kleshnya', emoji: '🦀', x: ZONES.grotto.x - 2, z: ZONES.grotto.z - 1, heading: -1.8, steps: ['add', 'sort', 'compare'], shard: '#ffb0a0',
     hi: 'kleshnya_hi', asks: ['kleshnya_t1', 'kleshnya_t2', 'kleshnya_t3'], thanks: 'kleshnya_done', again: ['kleshnya_again_1', 'kleshnya_again_2'] },
   { id: 'iskorka', emoji: '🐟', x: ZONES.trench.x + 2, z: ZONES.trench.z + 2, heading: 0.8, steps: ['pairs', 'order', 'add'], shard: '#fff0a0',
@@ -302,6 +308,18 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   const echo = createEchoPlay({ g, ws, bulk, steps: bulk.def.steps.length, middle: (FIGURE.bulk.lift ?? 0) + MODELS.bulk / 2, shells: secrets.shells,
     tuneOn: () => secrets.active(SHELLS_FLAG) }, scope);
   echoClaims = echo.claims; echoTouch = echo.touch;
+  // Pantsyr's voyage at the captain's porthole once his chain is done and the hold open (./voyage-play.ts): Iskorka, Bulk
+  // and Kleshnya play in its window; after it his word of a meeting again may be of it
+  const pantsyr = npc('pantsyr'), middleOf = (id: string) => (FIGURE[id].lift ?? 0) + MODELS[id] / 2;
+  const pantsyrDef = FRIENDS.find((c) => c.id === 'pantsyr')!;
+  const tripAgain = () => { pantsyrDef.again = voyageOf((k) => markOf(ws, k)) ? ['pantsyr_again_1', 'pantsyr_trip_again'] : PANTSYR_AGAIN; };
+  tripAgain();
+  scope.own(() => { pantsyrDef.again = PANTSYR_AGAIN; });
+  const voyage = createVoyagePlay({
+    g, ws, hold, pantsyr, iskorka, bulk, kleshnya: npc('kleshnya'),
+    middle: { iskorka: middleOf('iskorka'), bulk: middleOf('bulk'), kleshnya: middleOf('kleshnya') },
+    chainDone: () => finished(pantsyr), holdOpen, recall: () => { grottoLead.recall(); echo.recall(); }, done: tripAgain,
+  }, scope);
   // the residents an episode takes from home: their talk on only at home, called home before any talk
   const awayOf = (n: Npc) => (n === iskorka ? grottoLead : n === bulk ? echo : null);
 
@@ -412,19 +430,26 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         // the secrets' first: where one's reach meets a character's or the cabin's, theirs is the button
         ...secrets.spots,
         ...hold.spots,
-        ...npcs.map((n) => { const s = talkSpot(n, () => finished(n), () => talkTo(n)), a = awayOf(n); return a ? { ...s, on: () => a.home() } : s; }),
+        // «🪟 До ілюмінатора» behind Pantsyr, out of his talk's reach (./voyage-play.ts)
+        voyage.spot,
+        // a resident the voyage holds (in the hold, in its window) has no talk; Pantsyr none while it goes on
+        ...npcs.map((n) => {
+          const s = talkSpot(n, () => finished(n), () => talkTo(n)), a = awayOf(n);
+          const free = () => !voyage.holds(n) && !(n === pantsyr && voyage.on());
+          return a ? { ...s, on: () => a.home() && free() } : { ...s, on: () => free() };
+        }),
         pip.spot(),
         grandpa.spot(),
         { pos: cabin, r: CABIN_R, label: 'sea_cabin', on: () => waiting(cabinPearl), run: () => take(cabinPearl) },
         { pos: throne, r: THRONE_R, label: 'place', on: () => !finaleItem.done() && ready(finaleItem, all), run: () => { void restore(); } },
       ],
-      tap: (screenDist) => player.tap(screenDist) || grottoLead.tap(screenDist) || echo.tap(screenDist) || corals.tap(screenDist) || secrets.tap(screenDist) || creatures.tap(screenDist),
+      tap: (screenDist) => player.tap(screenDist) || voyage.tap(screenDist) || grottoLead.tap(screenDist) || echo.tap(screenDist) || corals.tap(screenDist) || secrets.tap(screenDist) || creatures.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt, time, canMove) => {
         const hp = hero.root.position;
         for (const n of npcs) {
           // a resident away for an episode (Iskorka leading, Bulk calling): the episode turns them, not the heroine
-          if (awayOf(n)?.home() === false) { n.mark.visible = false; n.actor.update(dt); continue; }
+          if (awayOf(n)?.home() === false || voyage.holds(n)) { n.mark.visible = false; n.actor.update(dt); continue; }
           n.actor.face(Math.hypot(n.pos.x - hp.x, n.pos.z - hp.z) < 7 ? Math.atan2(hp.x - n.pos.x, hp.z - n.pos.z) : n.def.heading, dt, 3);
           n.mark.visible = !finished(n) && !g.busy;
           n.mark.rotation.y = time * 2;
@@ -452,6 +477,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         echo.update(dt, canMove);
         potion.update(dt, time, canMove);
         hold.update(dt, time);
+        voyage.update(dt);
         // the cat's words of the first visit (ONCE): only while she is free and nobody speaks, so no line is cut
         // and never while a task in the world is open: closing one must leave the save as it was
         // and only after QUIET s of game time free so: never in the moment a task or a talk has just ended or begins
@@ -500,7 +526,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
       // the tour as the first world's: played without a mark, its points with the moment each is passed, its player
       // the episodes of the world for the walkthrough (tools/world-pass.mjs step 4e): Iskorka's lead to the grotto (PLAY-58),
       // Bulk's call on the echo shells (PLAY-59)
-      more: { episodes: [grottoLeadEpisode(grottoLead), echoEpisode(echo, bulk.pos, secrets.shells)], flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SEA_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { episodes: [grottoLeadEpisode(grottoLead), echoEpisode(echo, bulk.pos, secrets.shells), voyageEpisode(voyage, pantsyr.pos)], flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SEA_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // the map as the measurements of the grey build read it (tools/sea-grey.mjs): its stretch, zones, ways, landmarks
         seaMap: { scale: SCALE, zones: ZONES, paths: PATHS, landmarks: LANDMARKS, route: ROUTE, swim: SWIM_HEIGHT, ground: (x: number, z: number) => groundY(x, z) },
         bubbles: () => ({ cat: waterOf(g)?.catBubble.visible === true }),

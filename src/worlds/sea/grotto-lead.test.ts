@@ -202,7 +202,8 @@ describe('the sea calls home whoever an episode took away before any talk (./ind
     expect(src).toMatch(/talk: \(id\) => talkTo\(npc\(id\)\)/);
   });
   it('their talk is on only at home; a tap on them while away is their episode\'s, before anything else of the world', () => {
-    expect(src).toMatch(/a = awayOf\(n\); return a \? \{ \.\.\.s, on: \(\) => a\.home\(\) \} : s/);
-    expect(src).toMatch(/tap: \(screenDist\) => player\.tap\(screenDist\) \|\| grottoLead\.tap\(screenDist\) \|\| echo\.tap\(screenDist\)/);
+    // (and none while Pantsyr's voyage holds them, ./voyage-play.ts)
+    expect(src).toMatch(/a = awayOf\(n\);[\s\S]{0,200}return a \? \{ \.\.\.s, on: \(\) => a\.home\(\) && free\(\) \}/);
+    expect(src).toMatch(/tap: \(screenDist\) => player\.tap\(screenDist\) \|\| voyage\.tap\(screenDist\) \|\| grottoLead\.tap\(screenDist\) \|\| echo\.tap\(screenDist\)/);
   });
 });

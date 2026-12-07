@@ -258,6 +258,8 @@ export const EPISODES_PASSES = [
   { part: 'sweet-episodes', world: 'sweet', episodes: ['figure', 'fence'] },
   // the sea: Iskorka's lead to the grotto (PLAY-58) and Bulk's call on the echo shells (PLAY-59), a pass of their own
   { part: 'episodes', world: 'sea', episodes: ['sea_grotto', 'echo'] },
+  // Pantsyr's voyage at the captain's porthole (2026-12-07): a pass of its own - its scene twice in the hold
+  { part: 'episodes', world: 'sea', episodes: ['voyage'] },
   // the owlet's hide-and-seek in the forest (PLAY-60): a pass of its own, its places pictured (tools/world-pass.mjs seekPlaces)
   { part: 'episodes', world: 'forest', episodes: ['owlet_hide'] },
   // the ledge by the pier shown to Veterok (PLAY-62), Gromykhalo's first flight and Chirika's own letter (2026-12-07): a pass of their own
@@ -291,6 +293,9 @@ export const EPISODES_SLOWEST_S = {
   'sweet:figure,fence': 480,
   // the sea's (PLAY-58, PLAY-59): 224 s times 1.65 (215 s estimated before its first run)
   'sea:sea_grotto,echo': 370,
+  // Pantsyr's voyage (2026-12-07): estimated before its first run on a runner - the start and the reload of a pass (some
+  // 220 s on a slow runner) and its scene twice, some 100 s of game time, times the runner's 1.65
+  'sea:voyage': 420,
   // the forest's (PLAY-60): 338 s on the runner 1.14 times as long, some 296 s on the faster, times 1.65 (320 s estimated)
   'forest:owlet_hide': 489,
   // the sky's (PLAY-62): the whole pass 87 s, 70 s, 88 s on the runners of the probe 47374891403 (f0e5ec65), the

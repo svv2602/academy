@@ -121,7 +121,18 @@ const uk = { subtitle: 'Підводне королівство', sea_part: 'П�
   // of Pip's gift by its form of ./en-places.ts
   sea_trail_pink_shell: 'Подивись біля рожевої мушлі!',
   sea_trail_white_shell: 'Подивись біля білої мушлі!',
-  sea_trail_gold_shell: 'Подивись біля золотої мушлі!',
+  sea_trail_gold_shell: 'Подивись біля золотої мушлі!',  // Pantsyr's voyage at the captain's porthole (./voyage-play.ts; the customer's «тексты ок, предел 13», 2026-12-07)
+  sea_trip_invite: '🪟 До ілюмінатора', sea_trip_light: 'Маяк', sea_trip_bubbles: 'Бульбашки',
+  pantsyr_trip_ask: 'Я знаю на цьому кораблі кожну дошку… А як виглядає справжня подорож — жодного разу не бачив.',
+  sea_trip_pick: 'Обери, що Панцир побачить першим, і постукай у скло — це знак друзям.',
+  iskorka_trip_light: 'Я — далекий маяк! Блим-блим!',
+  pantsyr_trip_light: 'Маяк… Отже, берег уже близько.',
+  bulk_trip_bubbles: 'Буль-буль-буль! Повний вперед!',
+  pantsyr_trip_bubbles: 'Чуєш? Ми пливемо… Вперше за сто років.',
+  kleshnya_trip_monster: 'Гр-р-р! Бійтеся мене!',
+  pantsyr_trip_monster: 'Ого. Морське чудовисько.',
+  pantsyr_trip_turn: 'Тепер сідай ти. У мене теж є одна задумка.',
+  pantsyr_trip_again: 'Мені тепер щоночі сниться, що корабель пливе.',
 };
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
@@ -230,7 +241,17 @@ const ru: Record<keyof typeof uk, string> = { subtitle: 'Подводное ко
   sea_magic_5: 'Какое солнце сквозь воду! Море почти проснулось.',
   sea_trail_pink_shell: 'Посмотри у розовой ракушки!',
   sea_trail_white_shell: 'Посмотри у белой ракушки!',
-  sea_trail_gold_shell: 'Посмотри у золотой ракушки!',
+  sea_trail_gold_shell: 'Посмотри у золотой ракушки!',  sea_trip_invite: '🪟 К иллюминатору', sea_trip_light: 'Маяк', sea_trip_bubbles: 'Пузырьки',
+  pantsyr_trip_ask: 'Я знаю на этом корабле каждую доску… А как выглядит настоящее путешествие — ни разу не видел.',
+  sea_trip_pick: 'Выбери, что Панцирь увидит первым, и постучи в стекло — это знак друзьям.',
+  iskorka_trip_light: 'Я — далёкий маяк! Миг-миг!',
+  pantsyr_trip_light: 'Маяк… Значит, берег уже близко.',
+  bulk_trip_bubbles: 'Буль-буль-буль! Полный вперёд!',
+  pantsyr_trip_bubbles: 'Слышишь? Мы плывём… Впервые за сто лет.',
+  kleshnya_trip_monster: 'Гр-р-р! Бойтесь меня!',
+  pantsyr_trip_monster: 'Ого. Морское чудовище.',
+  pantsyr_trip_turn: 'Теперь садись ты. У меня тоже есть одна задумка.',
+  pantsyr_trip_again: 'Мне теперь каждую ночь снится, что корабль плывёт.',
 };
 
 /** The lines spoken, with the intonation of their recording. */
@@ -320,6 +341,8 @@ const spoken = {
   sea_magic_3: 'joy',
   sea_magic_5: 'joy',
   sea_trail_pink_shell: 'warm', sea_trail_white_shell: 'warm', sea_trail_gold_shell: 'warm',
+  pantsyr_trip_ask: 'calm', sea_trip_pick: 'warm', iskorka_trip_light: 'joy', pantsyr_trip_light: 'calm', bulk_trip_bubbles: 'joy',
+  pantsyr_trip_bubbles: 'warm', kleshnya_trip_monster: 'joy', pantsyr_trip_monster: 'calm', pantsyr_trip_turn: 'warm', pantsyr_trip_again: 'calm',
 } as const satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;
 
 export const strings = { id: 'sea', table: { uk, ru }, spoken } satisfies WorldStrings;
