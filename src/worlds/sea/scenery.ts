@@ -5,7 +5,7 @@ import { SPIRE_WALL } from './hiding';
 import { colliders, height, lineDist, pathDist } from './terrain';
 import { mat as style } from '../../core/style';
 import { buildLandmarks } from './landmarks';
-import { FLOOR_LIVELY, laminariaGeometry, richRockGeometry, rockMaterial, type Grove } from './sea-look';
+import { FAR_RIDGES as FAR_RIDGES_N, FLOOR_LIVELY, farRidgeGeometry, farRidges, laminariaGeometry, richRockGeometry, rockMaterial, type Grove } from './sea-look';
 import { ANEMONE_COLOURS, KELP_COLOURS, REEF_COLOURS, REEF_KINDS, SHELL_COLOURS, anemoneGeometry, coralGeometry, kelpGeometry, shellGeometry, swayMaterial, type CoralKind } from './life';
 
 /**
@@ -169,6 +169,14 @@ export function buildScenery(scene: THREE.Scene, wreck: THREE.Object3D | null = 
   for (const m of [kelpMat.material, rimMat.material]) m.side = THREE.DoubleSide;
   instances(scene, 'kelp', kelpGeometry(3.2), kelpMat.material, kelp, 0, false, KELP_COLOURS);
   instances(scene, 'rim-kelp', kelpGeometry(9, 3), rimMat.material, rim, 0, false, ['#4c7f63', '#5a8f6c', '#467a5c']);
+  // the far cliffs past the rim (2026-12-07, «даль»): the haze makes them blue silhouettes; one draw, no shadow
+  const farMat = new THREE.MeshStandardMaterial({ color: '#7aa6b2', roughness: 1, flatShading: true, emissive: '#2fb0d6', emissiveIntensity: 0.35 });
+  farMat.name = 'sea-far';
+  const far = new THREE.InstancedMesh(farRidgeGeometry(), farMat, FAR_RIDGES_N);
+  far.name = 'far-ridges'; far.castShadow = false; far.receiveShadow = false;
+  { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3();
+    farRidges(HALF).forEach((t, i) => far.setMatrixAt(i, m4.compose(p.set(t.x, height(t.x, t.z) - 1, t.z), q.setFromAxisAngle(up, t.rot), s.set(t.w, t.h, t.w * 0.6)))); }
+  scene.add(far);
   // the groves of tall laminaria (2026-12-07): their leaves and floats sway, and they part round her (`partAt`, her place)
   const partAt = { value: new THREE.Vector3(1e4, 0, 1e4) };
   const groveMat = swayMaterial(style.own('moss', '#ffffff') as THREE.MeshStandardMaterial, 0.5, partAt);

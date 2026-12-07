@@ -31,3 +31,16 @@ describe('the shapes of the look', () => {
     expect(laminariaGeometry(7).getAttribute('position').count / 3).toBeLessThan(400);
   });
 });
+
+describe('the far cliffs', () => {
+  it('ring the sea past its rim, on the ground, as many as said', async () => {
+    const { FAR_RIDGES, farRidges } = await import('./sea-look');
+    const all = farRidges(HALF);
+    expect(all.length).toBe(FAR_RIDGES);
+    for (const t of all) {
+      const r = Math.hypot(t.x, t.z);
+      expect(r).toBeGreaterThan(HALF + 12);       // past the rim's kelp, where nobody swims
+      expect(r + t.w * 0.8).toBeLessThan(HALF + 40);   // its depth (0.6 of its width, facets 1.25) on the ground (./terrain.ts buildGround: HALF + 40)
+    }
+  });
+});

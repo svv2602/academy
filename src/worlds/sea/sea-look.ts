@@ -157,3 +157,33 @@ export function laminariaGeometry(h = 7, seed = 3): THREE.BufferGeometry {
 
 /** The groves of laminaria: their middles and radii (m), away from the ways, the zones, the ship and the wayside's places. */
 export interface Grove { x: number; z: number; r: number }
+
+/**
+ * The far ridges (the customer's «даль»): a ring of big faceted cliffs and stacks past the rim, where nobody swims, that
+ * the water's haze turns into soft blue silhouettes - the sea goes on beyond the edge. 1 m round, wider than deep; the
+ * places scale them to 6-16 m.
+ */
+export function farRidgeGeometry(seed = 9): THREE.BufferGeometry {
+  const rnd = mulberry32(seed), g = new THREE.IcosahedronGeometry(1, 1), pos = g.getAttribute('position') as THREE.BufferAttribute, seen = new Map<string, number>();
+  for (let i = 0; i < pos.count; i++) {
+    const k = `${pos.getX(i).toFixed(3)},${pos.getY(i).toFixed(3)},${pos.getZ(i).toFixed(3)}`;
+    let f = seen.get(k);
+    if (f === undefined) { f = 0.75 + rnd() * 0.5; seen.set(k, f); }
+    // a cliff: its top narrower, its foot wide and sunk in the sand
+    const y = pos.getY(i), narrow = 1 - Math.max(0, y) * 0.35;
+    pos.setXYZ(i, pos.getX(i) * f * 1.6 * narrow, y * f + 0.55, pos.getZ(i) * f * narrow);
+  }
+  const p = g.index ? g.toNonIndexed() : g;
+  p.deleteAttribute('uv'); p.computeVertexNormals();
+  return p;
+}
+/** How many far cliffs ring the sea; how far past the edge (m) they begin and how deep their band is. */
+export const FAR_RIDGES = 34, FAR_FROM = 16, FAR_BAND = 10;
+/** The far cliffs' places round a sea of half-size `half`: deterministic, every third a tall stack. */
+export function farRidges(half: number, seed = 21): { x: number; z: number; w: number; h: number; rot: number }[] {
+  const rnd = mulberry32(seed);
+  return Array.from({ length: FAR_RIDGES }, (_, i) => {
+    const a = (i / FAR_RIDGES) * Math.PI * 2 + rnd() * 0.12, r = half + FAR_FROM + rnd() * FAR_BAND, stack = i % 3 === 0;
+    return { x: Math.cos(a) * r, z: Math.sin(a) * r, w: stack ? 3 + rnd() * 2 : 7 + rnd() * 6, h: stack ? 11 + rnd() * 5 : 5 + rnd() * 5, rot: a + Math.PI / 2 };
+  });
+}

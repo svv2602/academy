@@ -179,7 +179,16 @@ float caustic(vec2 p, float t) {
   float a = sin(q.x * 2.1 + t * 0.45) + sin(q.y * 2.3 - t * 0.38) + sin((q.x + q.y) * 1.6 + t * 0.29);
   return pow(clamp(1.0 - abs(a) * 0.9, 0.0, 1.0), 5.0);
 }
-` + sh.fragmentShader.replace('#include <opaque_fragment>', `if (uTier > 0.5) outgoingLight = mix(outgoingLight, vec3(${color.r.toFixed(4)}, ${color.g.toFixed(4)}, ${color.b.toFixed(4)}) * 1.2, caustic(vCausticAt, uTime) * uCaustic);
+// the sand's ripples (2026-12-07, «даль»): long low crests across the floor, bent by a slow warp, in patches; fading
+// out by 30 m so nothing shimmers far off. A crest lighter, its trough darker - a few per cent either way.
+float ripple(vec2 p) {
+  vec2 w = p + vec2(sin(p.y * 0.17 + 1.3), cos(p.x * 0.13 + 0.4)) * 2.6;
+  float crest = sin(dot(w, vec2(0.82, 0.57)) * 5.2 + sin(w.x * 0.35 + w.y * 0.21) * 1.8);
+  float spots = smoothstep(-0.2, 0.6, sin(p.x * 0.09 + 2.0) * sin(p.y * 0.11 + 1.0) + 0.35);
+  return crest * spots;
+}
+` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  diffuseColor.rgb *= 1.0 + 0.07 * ripple(vCausticAt) * smoothstep(30.0, 8.0, distance(vCausticAt, cameraPosition.xz));`).replace('#include <opaque_fragment>', `if (uTier > 0.5) outgoingLight = mix(outgoingLight, vec3(${color.r.toFixed(4)}, ${color.g.toFixed(4)}, ${color.b.toFixed(4)}) * 1.2, caustic(vCausticAt, uTime) * uCaustic);
   ${MUTE_GLSL}
   #include <opaque_fragment>`);
   };
