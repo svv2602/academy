@@ -30,8 +30,11 @@ import {
 } from './caterpillar';
 
 const EMOJI = '🦄';
-/** m: drawn within this of her. */
+/** m: the glowing branches, her way while she carries the leaf, are drawn within this of her. */
 const SHOW_R = 32;
+/** m: the small things (the flowers, the caterpillar, the chrysalis) - within this only: from the mushroom king (25 m off
+ * the unicorn, the heaviest point of the S22, docs/perf.md) they would be two calls more and too small to see. */
+export const SMALL_R = 16;
 /** s of game time: the caterpillar's crawl onto the leaf and onto the branch; the butterfly's flight to the unicorn. */
 const CRAWL_S = 1.2, FLY_S = 6;
 const C = { stem: '#4f9a3c', petal: ['#ff8fc8', '#ffd25e', '#a98bff', '#7fd0ff', '#ffffff'], heart: '#ffd84a', body: '#8ed14f', body2: '#6fb83c', eye: '#222222', leaf: '#5fbf4a', bark: '#7a5236', twig: '#5a9a44', cocoon: '#c9b27a', wing: '#ff9a3c', wing2: '#6a4cff', dot: '#fff4c2' };
@@ -206,7 +209,7 @@ export function createCaterpillar(host: CaterpillarHost, scope: WorldScope) {
     update(dt: number, time: number) {
       if (gone) return;
       const done = host.chainDone();
-      const hp = g.hero.root.position, near = (p: { x: number; z: number }) => Math.hypot(hp.x - p.x, hp.z - p.z) < SHOW_R;
+      const hp = g.hero.root.position, near = (p: { x: number; z: number }, r = SMALL_R) => Math.hypot(hp.x - p.x, hp.z - p.z) < r;
       const atUnicorn = Math.hypot(hp.x - unicorn.pos.x, hp.z - unicorn.pos.z);
       flowers.visible = done && near(unicorn.pos);
       if (flowers.visible && !swarm) { swarm = true; FLOWERS.slice(0, 4).forEach((f, i) => g.flies.add(f.x, f.z, 0.6, C.petal[i])); }
@@ -234,7 +237,7 @@ export function createCaterpillar(host: CaterpillarHost, scope: WorldScope) {
       // the branches: both glow while she carries it; the one picked stays (others hidden once picked)
       for (const b of BRANCHES) {
         const m = branches[b], picked = st?.branch === b;
-        m.visible = done && near(BRANCH_AT[b]) && (phase === 'carry' || picked);
+        m.visible = done && near(BRANCH_AT[b], phase === 'carry' ? SHOW_R : SMALL_R) && (phase === 'carry' || picked);
         (m.material as THREE.MeshStandardMaterial).emissiveIntensity = phase === 'carry' ? 0.35 + Math.sin(time * 3) * 0.2 : 0;
       }
       // the chrysalis: on the picked branch from the day after, till the butterfly flies out

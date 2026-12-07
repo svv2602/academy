@@ -4,6 +4,7 @@ import { BED_R } from './bed';
 import {
   BRANCHES, BRANCH_AT, BRANCH_R, CARRY_MAX, TALK_R, FIFTH, FLOWERS, FLOWER_R, STAGES, dayBefore, dayStep, readState, valueOf, type State,
 } from './caterpillar';
+import { SMALL_R } from './caterpillar-play';
 import { SEEDBED, SEEDBED_REACH } from './early-bed';
 import { CRYSTAL, EASEL, MYSTERY_SPOTS, PATCH, POND, UNICORN } from './layout';
 import { QUESTS, SHRINE } from './quests';
@@ -44,6 +45,10 @@ describe('the unicorn and the fifth butterfly', () => {
     for (const q of QUESTS) for (const b of buttons) expect(d(b.at, q), `${q.id} by ${JSON.stringify(b.at)}`).toBeGreaterThan(TALK_R + b.r);
     // and off the bed by the wicket (./early-bed.ts): its «Посадити» shows at the same time, after his chain
     for (const b of buttons) expect(d(b.at, SEEDBED)).toBeGreaterThan(SEEDBED_REACH + b.r + 2);
+  });
+
+  it('draws its small things by the unicorn only close: not from the other characters, the heaviest points', () => {
+    for (const q of QUESTS.filter((x) => x.id !== 'unicorn')) for (const p of [UNICORN, FIFTH]) expect(d(q, p), q.id).toBeGreaterThan(SMALL_R + 2);
   });
 
   it('reads the mark of a branch and a stage, nothing else', () => {
