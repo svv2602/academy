@@ -1408,6 +1408,8 @@ export async function playWorld(h, o = {}) {
       if (touch) await page.touchscreen.tap(at.x, at.y); else await page.mouse.click(at.x, at.y);
       if (!(await gameUntil(([i, k]) => window.__game.episodes[i].state().picked === ['sun', 'flower', 'heart'][k], [ep.i, k], REACTS))) fail(`${where}: ${what}: a tap on the picture ${k} did not pick it: ${JSON.stringify(await st())}`);
       await said(ep.lines.signs, signs0, what);
+      // her map comes after the cat's line of the signs is over (some 6 s of its clip): wait for its step first
+      if (!(await gameUntil((i) => ['map', 'bag'].includes(window.__game.episodes[i].state().phase), ep.i, 25))) fail(`${where}: ${what}: her map did not come: ${JSON.stringify(await st())}`);
       await said(ep.lines.map, map0, what);
       if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'bag', ep.i, 25))) fail(`${where}: ${what}: she did not wait for the bag: ${JSON.stringify(await st())}`);
     };
