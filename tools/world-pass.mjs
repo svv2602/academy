@@ -1374,6 +1374,79 @@ export async function playWorld(h, o = {}) {
     console.log(`episode ${ep.id}: open at ${ep.meet.x.toFixed(1)}, ${ep.meet.z.toFixed(1)}, seen at ${on.x}, ${on.y}; «${ep.showLabel}» - "${ep.lines.show}", the mark "${marked?.v}", the sail spread; closed as she walked away, open again with no button in the visit`);
   };
   /**
+   * An episode "postcard" (Chirika's own letter of the Sky Islands, 2026-12-07; src/worlds/sky/postcard-play.ts): at `meet`
+   * the action button `helpLabel` - her sadness (`lines.ask`), the cat (`lines.pick`) and the card of three pictures; a
+   * real tap on one - the envelope with its signs (`lines.signs`), her map (`lines.map`); walked `away` then, it starts
+   * over (no mark). Again: the third picture, and a real tap on the bag at her side - after a breath her «Мені?..»
+   * (`lines.mine`), the picture shown, her joy (`lines.open`), the mark (that picture), the corner in her bag, the
+   * controls hers. state() -> { due, phase, picked, mark, said, busy, bag, corner, glowing }. After the reload (step 6b):
+   * the mark, the corner, not due.
+   */
+  const postcardEpisode = async (ep, where) => {
+    const st = () => epState(ep.i);
+    const said = async (k, n0, what) => {
+      if (!(await gameUntil(([k, n]) => Object.entries(window.__starts ?? {}).filter(([c]) => c.includes(k)).reduce((a, [, m]) => a + m, 0) > n, [k, n0], REACTS + 5))) {
+        errors.push(`episodes: ${mode} ${worldId}: ${where}: ${what}: "${k}" was not said`);
+      }
+    };
+    // the button, her sadness, the card; a real tap on the picture `k`; the envelope and her map
+    const toTheBag = async (k, what) => {
+      await stand(ep.meet);
+      if (!(await button())) fail(`${where}: ${what}: no action button before her at ${JSON.stringify(ep.meet)}: ${JSON.stringify(await st())}`);
+      const label = await g(() => document.getElementById('btnAct').textContent);
+      if (label !== ep.helpLabel) fail(`${where}: ${what}: the action button before her says "${label}", "${ep.helpLabel}" expected`);
+      const ask0 = await startsOf(ep.lines.ask), pick0 = await startsOf(ep.lines.pick);
+      await act();
+      await said(ep.lines.ask, ask0, what);
+      if (!(await gameUntil(() => !!document.querySelector('#trade:not(.hidden) #postCard'), null, REACTS + 15))) fail(`${where}: ${what}: no card of the pictures: ${JSON.stringify(await st())}`);
+      await said(ep.lines.pick, pick0, what);
+      await gameSeconds(1);
+      await shot(`episode-${ep.id}-card`);
+      const signs0 = await startsOf(ep.lines.signs), map0 = await startsOf(ep.lines.map);
+      const at = await g((k) => { const b = document.querySelectorAll('#postCard button[data-picture]')[k]?.getBoundingClientRect(); return b ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : null; }, k);
+      if (!at) fail(`${where}: ${what}: no picture ${k} on the card`);
+      if (touch) await page.touchscreen.tap(at.x, at.y); else await page.mouse.click(at.x, at.y);
+      if (!(await gameUntil(([i, k]) => window.__game.episodes[i].state().picked === ['sun', 'flower', 'heart'][k], [ep.i, k], REACTS))) fail(`${where}: ${what}: a tap on the picture ${k} did not pick it: ${JSON.stringify(await st())}`);
+      await said(ep.lines.signs, signs0, what);
+      await said(ep.lines.map, map0, what);
+      if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'bag', ep.i, 25))) fail(`${where}: ${what}: she did not wait for the bag: ${JSON.stringify(await st())}`);
+    };
+    // ---- the first: to the bag, then she walks away - it starts over ----
+    await toTheBag(0, 'the first letter');
+    await stand(ep.away);
+    if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'idle', ep.i, REACTS))) fail(`${where}: walked away at the bag, it did not start over: ${JSON.stringify(await st())}`);
+    if ((await st()).mark !== null) errors.push(`episodes: ${mode} ${worldId}: ${where}: a mark left by a scene given up: ${JSON.stringify(await st())}`);
+    // ---- again, to the end: the heart, a real tap on her bag ----
+    await toTheBag(2, 'the second letter');
+    await gameUntil(() => !window.__game.speaking, null, 15);
+    const on = await g((i) => {
+      const b = window.__game.episodes[i].state().bag, p = new window.__game.THREE.Vector3(b.x, b.y, b.z).project(window.__game.camera);
+      const x = (p.x * 0.5 + 0.5) * innerWidth, y = (-p.y * 0.5 + 0.5) * innerHeight, e = p.z < 1 ? document.elementFromPoint(x, y) : null;
+      return { x, y, on: p.z < 1 && Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1, under: e ? e.id || e.localName : 'nothing' };
+    }, ep.i);
+    if (!on.on) fail(`${where}: her bag is off the screen: ${JSON.stringify(on)}`);
+    if (on.under !== 'c') fail(`${where}: her bag cannot be tapped at ${Math.round(on.x)},${Math.round(on.y)}: there is "${on.under}"`);
+    await shot(`episode-${ep.id}-bag`);
+    const mine0 = await startsOf(ep.lines.mine), open0 = await startsOf(ep.lines.open);
+    if (touch) await page.touchscreen.tap(on.x, on.y); else await page.mouse.click(on.x, on.y);
+    if (!(await gameUntil((i) => window.__game.episodes[i].state().phase !== 'bag', ep.i, REACTS))) fail(`${where}: a tap on her bag did not take: ${JSON.stringify(await st())}`);
+    await said(ep.lines.mine, mine0, 'her «Мені?»');
+    await said(ep.lines.open, open0, 'the letter opened');
+    await gameSeconds(0.5);
+    await shot(`episode-${ep.id}-open`);
+    if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'done', ep.i, 40))) fail(`${where}: the scene did not end: ${JSON.stringify(await st())}`);
+    const s = await st();
+    const marked = await g(([w, id]) => window.__game.save.worlds[w]?.marks?.[id] ?? null, [worldId, ep.id]);
+    if (marked?.v !== 'heart' || s.mark !== 'heart') errors.push(`episodes: ${mode} ${worldId}: ${where}: the save's mark is ${JSON.stringify(marked)}, "heart" expected`);
+    if (!s.corner) errors.push(`episodes: ${mode} ${worldId}: ${where}: no corner of the picture in her bag`);
+    if (s.busy) errors.push(`episodes: ${mode} ${worldId}: ${where}: the controls not hers after the letter`);
+    const order = [ep.lines.ask, ep.lines.pick, ep.lines.signs, ep.lines.map, ep.lines.mine, ep.lines.open];
+    if (JSON.stringify(s.said) !== JSON.stringify(order)) errors.push(`episodes: ${mode} ${worldId}: ${where}: the words came ${JSON.stringify(s.said)}, ${JSON.stringify(order)} expected`);
+    if (s.due) errors.push(`episodes: ${mode} ${worldId}: ${where}: still due once the postcard is hers`);
+    await gameUntil(() => !window.__game.speaking, null, 15);
+    console.log(`episode ${ep.id}: «${ep.helpLabel}» - "${ep.lines.ask}", the card of three pictures, one by a tap, the signs, her map; walked away it started over; again: the heart, a tap on her bag - "${ep.lines.mine}", "${ep.lines.open}", the mark "${marked?.v}", the corner in her bag`);
+  };
+  /**
    * An episode "flight" (step 4e, Gromykhalo's first flight of the Sky Islands, 2026-12-07; src/worlds/sky/flight-play.ts):
    * at `meet` by him the action button `helpLabel` - his ask (`lines.ask`) and three little clouds off the edge; a real tap
    * on one - it glides to the edge (`lines.pick`); walked `away` then, it starts over (no cloud, the button by him again).
@@ -1569,6 +1642,9 @@ export async function playWorld(h, o = {}) {
     // `lines` { ask, pick, edge, go, done }, `edge` - where she stands with him, `home` - his place after it, `away`,
     // `values` [the mark]; state() -> { due, phase, picked, mark, said, busy, dragon, clouds }. The pass: see
     // flightEpisode; after the reload the mark stands, he is at `home`, none is due.
+    // An episode of the kind "postcard" (Chirika's own letter, 2026-12-07): `meet` - before her, `helpLabel`, `lines`
+    // { ask, pick, signs, map, mine, open, again }, `away`, `values` [the pictures]; state() -> { due, phase, picked, mark,
+    // said, busy, bag, corner, glowing }. The pass: see postcardEpisode; after the reload the mark, the corner, none due.
     let episodes = await g(() => (window.__game.episodes ?? []).map((e, i) => ({ i, id: e.id, kind: e.kind ?? 'card', due: e.due(), meet: e.meet, card: e.card,
       close: e.close, choices: e.choices, values: e.values, view: e.view ?? null, change: e.change ?? null, remark: e.remark ?? null,
       ways: e.ways ?? null, lines: e.lines ?? null, look: e.look ?? null, order: e.order ?? null, value: e.value ?? null, home: e.home ?? null, signLabel: e.signLabel ?? null, found: e.found ?? null, away: e.away ?? null,
@@ -1605,6 +1681,7 @@ export async function playWorld(h, o = {}) {
       if (ep.kind === 'echo') { await calmBefore(where); await echoEpisode(ep, where); continue; }
       if (ep.kind === 'turn') { await calmBefore(where); await turnEpisode(ep, where); continue; }
       if (ep.kind === 'flight') { await calmBefore(where); await flightEpisode(ep, where); continue; }
+      if (ep.kind === 'postcard') { await calmBefore(where); await postcardEpisode(ep, where); continue; }
       await calmBefore(where);
       await stand(ep.meet);
       if (!(await comesClosingCards((i) => window.__game.episodes[i].state().open, ep.i, 15, where))) fail(`${where}: its card did not come at ${JSON.stringify(ep.meet)}: ${JSON.stringify(await epState(ep.i))}; the screen: ${JSON.stringify(await g(SCREEN_NOW))}`);
@@ -1655,8 +1732,8 @@ export async function playWorld(h, o = {}) {
     // screen, where the steps after this one begin
     const remarks = episodes.filter((e) => e.due && e.remark), plays = episodes.filter((e) => e.due && e.kind === 'play'), dances = episodes.filter((e) => e.due && e.kind === 'dance');
     const seeks = episodes.filter((e) => e.due && e.kind === 'seek'), leads = episodes.filter((e) => e.due && e.kind === 'lead'), echoes = episodes.filter((e) => e.due && e.kind === 'echo');
-    const showsDue = episodes.filter((e) => e.due && e.kind === 'show'), turns = episodes.filter((e) => e.due && e.kind === 'turn'), flights = episodes.filter((e) => e.due && e.kind === 'flight');
-    if (remarks.length || plays.length || dances.length || seeks.length || leads.length || echoes.length || showsDue.length || turns.length || flights.length) {
+    const showsDue = episodes.filter((e) => e.due && e.kind === 'show'), turns = episodes.filter((e) => e.due && e.kind === 'turn'), flights = episodes.filter((e) => e.due && e.kind === 'flight'), posts = episodes.filter((e) => e.due && e.kind === 'postcard');
+    if (remarks.length || plays.length || dances.length || seeks.length || leads.length || echoes.length || showsDue.length || turns.length || flights.length || posts.length) {
       await page.click('#play');
       await gameUntil(() => window.__game.started?.() !== false && document.querySelector('#start')?.classList.contains('hidden'), null, OPENS);
       // the stop point of "play" brings the achievements earned and not shown yet: their cards closed as a child does
@@ -1736,6 +1813,12 @@ export async function playWorld(h, o = {}) {
         errors.push(`episodes: ${mode} ${worldId}: episode "${ep.id}" after the reload: ${JSON.stringify(s)}; "${ep.values[0]}", not due and him at ${JSON.stringify(ep.home)} expected`);
       } else console.log(`episode ${ep.id} after the reload: "${ep.values[0]}" kept, he at his new home by the edge, not due`);
     }
+    for (const ep of posts) {
+      // the postcard is hers: the mark, the corner in her bag, nothing due
+      const s = await epState(ep.i);
+      if (s.mark !== 'heart' || !s.corner || s.due) errors.push(`episodes: ${mode} ${worldId}: episode "${ep.id}" after the reload: ${JSON.stringify(s)}; "heart", the corner and not due expected`);
+      else console.log(`episode ${ep.id} after the reload: "heart" kept, the corner in her bag, not due`);
+    }
     for (const ep of showsDue) {
       // what she showed is kept: the mark, and by its place what it changed (the sail spread)
       await stand(ep.meet);
@@ -1744,7 +1827,7 @@ export async function playWorld(h, o = {}) {
         errors.push(`episodes: ${mode} ${worldId}: episode "${ep.id}" after the reload: ${JSON.stringify(await epState(ep.i))}; "${ep.values[0]}" and the sail expected`);
       } else console.log(`episode ${ep.id} after the reload: "${ep.values[0]}" kept, the sail spread`);
     }
-    if (remarks.length || plays.length || dances.length || seeks.length || leads.length || echoes.length || showsDue.length || turns.length || flights.length) { await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */ await shows('after the episodes'); }
+    if (remarks.length || plays.length || dances.length || seeks.length || leads.length || echoes.length || showsDue.length || turns.length || flights.length || posts.length) { await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */ await shows('after the episodes'); }
   };
 
   // ---- 1. the start screen ----

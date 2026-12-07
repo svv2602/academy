@@ -75,6 +75,8 @@ export const CHANGES: readonly ChangeRow[] = [
   { world: 'sky', key: 'ledge', looks: { shown: { icon: '🚩', caption: 'chg_ledge_shown' } } },
   // Gromykhalo's first flight to the cloud she picked for him; he lives by the edge since (src/worlds/sky/flight-play.ts)
   { world: 'sky', key: 'flight', looks: { flown: { icon: '🐉', caption: 'chg_flight_flown' } } },
+  // Chirika's own letter, the picture she chose for it in her bag since (src/worlds/sky/postcard-play.ts)
+  { world: 'sky', key: 'postcard', looks: { sun: { icon: '✉️', caption: 'chg_postcard' }, flower: { icon: '✉️', caption: 'chg_postcard' }, heart: { icon: '✉️', caption: 'chg_postcard' } } },
   // Chirika's letters delivered by a picture, a mark an island (PLAY-51, src/worlds/sky/letter-rule.ts `letter_<island>`)
   { world: 'sky', key: 'letter_', prefix: true, looks: { delivered: { icon: '✉️', caption: 'chg_letter_delivered' } } },
   // the Great Tree in bloom: all five artifacts back, the final chapter played (WORLD-06, ./bloom.ts); the hub is on no

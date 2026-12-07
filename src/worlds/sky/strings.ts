@@ -161,6 +161,15 @@ const uk = {
   gromykhalo_fly_go: 'Раз… два… три… ЛЕЧУ-У-У!',
   gromykhalo_fly_done: 'Я перелетів! Сам! Ну… майже сам — разом із тобою. Дякую!',
   gromykhalo_again_flown: 'Памʼятаєш мою хмаринку? Тепер я щоранку туди літаю!',
+  // --- Chirika's own letter (./postcard-play.ts): the button, the pictures of the card (not spoken), her lines and the cat's
+  sky_post_help: '✉️ Лист для Цвіріньки', sky_post_sun: 'Сонечко', sky_post_flower: 'Квітка', sky_post_heart: 'Серце',
+  chirika_post_ask: 'Я знаю адресу кожного на острові… А мені ніхто ніколи не писав.',
+  sky_post_pick: 'Давай напишемо їй листівку! Обери малюнок.',
+  sky_post_signs: 'Замість адреси намалюємо прикмети: крила, хвіст вилочкою і сумку.',
+  chirika_post_map: 'Крила тут у половини острова. Хвіст вилочкою… вже цікавіше. А сумка в кого?',
+  chirika_post_mine: 'Мені? А можна я сама відкрию?',
+  chirika_post_open: 'Це найкращий лист у моєму житті! Носитиму його з собою.',
+  chirika_post_again: 'Твоя листівка в мене в сумці. Я щодня на неї дивлюся!',
 };
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
@@ -278,6 +287,14 @@ const ru: Record<keyof typeof uk, string> = {
   gromykhalo_fly_go: 'Раз… два… три… ЛЕЧУ-У-У!',
   gromykhalo_fly_done: 'Я перелетел! Сам! Ну… почти сам — вместе с тобой. Спасибо!',
   gromykhalo_again_flown: 'Помнишь моё облачко? Теперь я каждое утро туда летаю!',
+  sky_post_help: '✉️ Письмо для Чирики', sky_post_sun: 'Солнышко', sky_post_flower: 'Цветок', sky_post_heart: 'Сердце',
+  chirika_post_ask: 'Я знаю адрес каждого на острове… А мне никто никогда не писал.',
+  sky_post_pick: 'Давай напишем ей открытку! Выбери рисунок.',
+  sky_post_signs: 'Вместо адреса нарисуем приметы: крылья, хвост вилочкой и сумку.',
+  chirika_post_map: 'Крылья тут у половины острова. Хвост вилочкой… уже интереснее. А сумка у кого?',
+  chirika_post_mine: 'Мне? А можно я сама открою?',
+  chirika_post_open: 'Это лучшее письмо в моей жизни! Буду носить его с собой.',
+  chirika_post_again: 'Твоя открытка у меня в сумке. Я каждый день на неё смотрю!',
 };
 
 export const strings = { id: 'sky', table: { uk, ru }, spoken: {
@@ -368,6 +385,7 @@ export const strings = { id: 'sky', table: { uk, ru }, spoken: {
   veterok_ledge_show: 'joy',
   gromykhalo_fly_ask: 'warm', gromykhalo_fly_pick: 'warm', gromykhalo_fly_edge: 'warm', gromykhalo_fly_go: 'joy', gromykhalo_fly_done: 'joy',
   gromykhalo_again_flown: 'joy',
+  chirika_post_ask: 'warm', sky_post_pick: 'warm', sky_post_signs: 'warm', chirika_post_map: 'joy', chirika_post_mine: 'calm', chirika_post_open: 'joy', chirika_post_again: 'warm',
 } } satisfies WorldStrings;
 
 declare module '../../ui/strings' {

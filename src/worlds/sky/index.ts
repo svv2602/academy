@@ -1,5 +1,8 @@
 import { createLedgePlay, ledgeEpisode } from './ledge-play';
 import { createFlightPlay, flightEpisode, flown } from './flight-play';
+import { createPostcardPlay, postcardEpisode } from './postcard-play';
+import { postcardOf } from './postcard';
+import { markOf } from '../../game/marks';
 import { FLOWN_HEADING, FLOWN_HOME } from './flight';
 import * as THREE from 'three';
 import { rig, tint, type Rig } from '../../core/assets';
@@ -76,6 +79,8 @@ import { CHIRIKA_COLOURS, GROMYKHALO_COLOURS, SKY_FIGURES, SKY_MODELS } from '..
  */
 /** Gromykhalo's words of a meeting again before his first flight (after it: ./flight-play.ts, `gromykhalo_again_flown`). */
 const GROMYKHALO_AGAIN: readonly SpokenKey[] = ['gromykhalo_again_1', 'gromykhalo_again_2'];
+/** Chirika's words of a meeting again before her own letter (after it: ./postcard-play.ts, `chirika_post_again`). */
+const CHIRIKA_AGAIN: readonly SpokenKey[] = ['chirika_again_1', 'chirika_again_2'];
 export const FRIENDS: readonly CharacterDef[] = [
   { id: 'lazur', emoji: '☁️', x: ZONES.castle.x - 3, z: ZONES.castle.z + 1, heading: 0.4, steps: ['compare', 'add', CLOUD_STEP], shard: '#ffd54a',
     hi: 'lazur_hi', asks: ['lazur_t1', 'lazur_t2', 'lazur_t3'], thanks: 'lazur_done', again: ['lazur_again_1', 'lazur_again_2'] },
@@ -86,7 +91,7 @@ export const FRIENDS: readonly CharacterDef[] = [
   { id: 'veterok', emoji: '🧭', x: ZONES.pier.x - 3, z: ZONES.pier.z + 1.5, heading: 2.8, steps: ['order', 'compose', WINDS_STEP, 'part'], shard: '#ffb84a',
     hi: 'veterok_hi', asks: ['veterok_t1', 'veterok_t2', 'veterok_t3', null], thanks: 'veterok_done', again: ['veterok_again_1', 'veterok_again_2'] },
   { id: 'chirika', emoji: '🐦', x: ZONES.mills.x - 3, z: ZONES.mills.z + 3, heading: 4.4, steps: ['pairs', 'add', 'sort'], shard: '#fff09a',
-    hi: 'chirika_hi', asks: ['chirika_t1', 'chirika_t2', 'chirika_t3'], thanks: 'chirika_done', again: ['chirika_again_1', 'chirika_again_2'],
+    hi: 'chirika_hi', asks: ['chirika_t1', 'chirika_t2', 'chirika_t3'], thanks: 'chirika_done', again: CHIRIKA_AGAIN,
     after: 'chirika_pet_ask' },
 ];
 
@@ -353,6 +358,11 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   const flightAgain = () => { gromykhalo.again = flown(ws) ? ['gromykhalo_again_1', 'gromykhalo_again_flown'] : GROMYKHALO_AGAIN; };
   flightAgain();
   const flight = createFlightPlay({ g, ws, npc: npc('gromykhalo'), chainDone: () => finished(npc('gromykhalo')), done: flightAgain }, scope);
+  // Chirika's own letter (./postcard-play.ts): once her chain is done and a letter of hers delivered; after it her word of
+  // a meeting again is of the postcard in her bag
+  const postAgain = () => { chirika.again = postcardOf((k) => markOf(ws, k)) ? ['chirika_again_1', 'chirika_post_again'] : CHIRIKA_AGAIN; };
+  postAgain();
+  const postcard = createPostcardPlay({ g, ws, npc: npc('chirika'), chainDone: () => finished(npc('chirika')), done: postAgain }, scope);
   const tasks: Record<string, WorldTask> = { part, [CLOUD_STEP]: bridge, [CLOCK_STEP]: clock, [WINDS_STEP]: winds };
   const wrongTasks = worldTaskProblems(WORLD_TASKS, tasks);
   if (wrongTasks.length) throw new Error(`the Sky Islands: ${wrongTasks.join('; ')}`);
@@ -416,6 +426,8 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
         // «☁️ Допоможи Громихалу» on his way to the edge once his chain is done, out of his talk's reach, and «💪 Ти
         // зможеш!» at the edge (./flight-play.ts)
         ...flight.spots,
+        // «✉️ Лист для Цвіріньки» before her, out of her talk's reach (./postcard-play.ts)
+        postcard.spot,
         ...secrets.spots,
         ...npcs.map((n) => {
           const spot = talkSpot(n, () => finished(n), () => { void dialogue.talk(n); }, n.def.id === 'gromykhalo' ? 4.2 : 3.0);
@@ -431,7 +443,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
         { pos: shrine, r: SHRINE_R, label: 'place', on: () => !finaleItem.done() && ready(finaleItem, all), run: () => { void restore(); } },
         hubWay.spot,
       ],
-      tap: (screenDist) => winds.tap() || flight.tap(screenDist) || player.tap(screenDist) || creatures.tap(screenDist),
+      tap: (screenDist) => winds.tap() || flight.tap(screenDist) || postcard.tap(screenDist) || player.tap(screenDist) || creatures.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt, time, canMove) => {
         bridge.update(dt, time, canMove);
@@ -444,6 +456,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
         const hp = hero.root.position;
         ledge.update(dt, canMove);
         flight.update(dt, time);
+        postcard.update(dt);
         for (const n of npcs) {
           // Veterok looks at the flag on the ledge a while once she has shown it to him (PLAY-62)
           const lookAt = n.def.id === 'veterok' ? ledge.look(n.pos) : null;
@@ -524,7 +537,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
       // the cut-scenes' player (./story.ts): the tools skip a scene on the way (tools/sky-grey.mjs)
       // Pip and the signpost of his request (WORLD-27, LEARN-40): start() taps him; signpost.start(level, id?) sets a post at SIGN_POST
       // episodes: the world's (tools/world-pass.mjs step 4e) - the ledge shown to Veterok (PLAY-62)
-      more: { episodes: [ledgeEpisode(ledge), flightEpisode(flight)], pip: pip.debug, grandpa: grandpa.debug, letter: letter.debug, signpost: signpostDebug(g, scope, SIGN_POST), story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SKY_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { episodes: [ledgeEpisode(ledge), flightEpisode(flight), postcardEpisode(postcard)], pip: pip.debug, grandpa: grandpa.debug, letter: letter.debug, signpost: signpostDebug(g, scope, SIGN_POST), story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SKY_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // the map as the measurements of the grey build read it (tools/sky-grey.mjs): its stretch, zones, ways,
         // landmarks, the route, the islands and the bridges, the airship's stand-in
         skyMap: { scale: SCALE, zones: ZONES, paths: PATHS, landmarks: LANDMARKS, route: ROUTE, islands: ISLANDS, bridges: BRIDGES, gangway: GANGWAY, landing: LANDING, ground: (x: number, z: number) => groundY(x, z) },
