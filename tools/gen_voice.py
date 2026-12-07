@@ -113,6 +113,8 @@ MOOD = {'warm': ' Тепло і лагідно.', 'joy': ' Радісно і з�
 # made it a question: the calm `warm` of every question of the game, and a dash - the last word is said after a
 # pause, from below upwards.
 SAY_AS = {'npc_harder': 'Оце так! А складніше — зможеш?',
+          # «надку́сані», not «ненакусані» (the customer's ear, 2026-12-07): the stress mark on its third syllable
+          'sweet_fence_try': 'Приклади надку\u0301сані планки одна до одної.',
           # «А́рка», not «аркА» (the customer's ear, 2026-11-28): the stress mark on its first syllable
           'hub_doze_fairy': 'А\u0301рка ще дрімає — давай ще трохи дослідимо Королівство фей!',
           'hub_doze_forest': 'А\u0301рка ще дрімає — давай ще трохи дослідимо Зачарований ліс!',

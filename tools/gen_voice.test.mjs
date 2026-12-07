@@ -1048,6 +1048,10 @@ describe('recorded clips', () => {
       text: 'Дерево розквітло!',
     },
     // a line of a next world: by its name in voice/qa.json (`<world>/<key>`)
+    'sweet/imbir_fence_nose@Leda': {
+      date: '2026-12-07', word: '«все ок, кроме sweet_fence_try.mp3»', why: 'Imbir\'s quick voice heard back in Latin letters ("Oj, a cehto vyzeraje želejka"), 0.15',
+      text: 'Ой, а це хто визирає? Желейка!',
+    },
     'sky/chirika_letter_done@Leda': {
       date: '2026-12-03', word: '«клипы 1, 2, 3 - годятся»', why: 'Chirika\'s quick childlike voice heard back as Belarusian-like words ("Поліз дійсов, бацюш прапарец"), 0.75',
       text: 'Лист дійшов! Бачиш прапорець? Дякую!',
