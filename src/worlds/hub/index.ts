@@ -47,6 +47,7 @@ import { note, sfx, speaking } from '../../core/audio';
 import { WAKE_S, buildArches, buildNestLook, loadArchLook, type ArchLoads } from './arch-look';
 import { tf, type SpokenKey } from '../../ui/strings';
 import { buildGladeLook, loadGladeLook, type GladeLoads } from './glade-look';
+import { buildRingLook, loadRingLook, type RingLoads } from './ring-look';
 import { hubPip } from './pip-meet';
 import { meetsPip } from '../../game/pip';
 import { bloomedIn } from '../../game/bloom';
@@ -215,9 +216,9 @@ function buildSky(scene: THREE.Scene): WorldSky {
 
 /** What the hub loads: models already in the installation (the first world's), its look made of its own shapes (H). */
 /** `residents`: the final chapter's (WORLD-06, ./final-play.ts), loaded only while it is due; null - not due. */
-interface HubLoads { tree: TreeLoads; arch: ArchLoads; glade: GladeLoads; residents: Loaded[] | null }
+interface HubLoads { tree: TreeLoads; arch: ArchLoads; glade: GladeLoads; ring: RingLoads; residents: Loaded[] | null }
 const loadHub = async (_scene: THREE.Scene, save: Save, _touch: boolean, scope: WorldScope): Promise<HubLoads> => {
-  const [tree, arch, glade, , residents] = await Promise.all([loadTreeLook(), loadArchLook(), loadGladeLook(),
+  const [tree, arch, glade, ring, , residents] = await Promise.all([loadTreeLook(), loadArchLook(), loadGladeLook(), loadRingLook(),
     // the pets found whose model is a file of their world (the owlet of the forest): from that world's files, already
     // in the cache; one that does not come stays at home (src/game/pets.ts loadOwnPets)
     loadOwnPets('hub', ownFound(save), scope),
@@ -225,39 +226,10 @@ const loadHub = async (_scene: THREE.Scene, save: Save, _touch: boolean, scope: 
     // the network is there, their figures where not (./final-play.ts loadResidents)
     chapterDue(save) ? loadResidents((w) => createWorldCache().status(w), () => navigator.onLine) : Promise.resolve(null)]);
   // Pip is not waited for here: his model comes on its own once the hub is built (./pip-meet.ts, src/game/pip-load.ts)
-  return { tree, arch, glade, residents };
+  return { tree, arch, glade, ring, residents };
 };
 
 const std = (color: string, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, flatShading: true, ...o });
-
-/** The ring that closes the edge (WORLD-10): trees and rocks just outside the glade, two rows deep. */
-function buildRing(scene: THREE.Scene) {
-  const trunks: THREE.Matrix4[] = [], tops: THREE.Matrix4[] = [], rocks: THREE.Matrix4[] = [];
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), at = new THREE.Vector3();
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (const [r, n] of [[RADIUS + 2.5, 34], [RADIUS + 7, 40]] as const) {
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + rnd() * 0.12, rr = r + rnd() * 2.5, k = 0.8 + rnd() * 0.6;
-      at.set(Math.sin(a) * rr, 0, Math.cos(a) * rr);
-      if (i % 5 === 2) {
-        rocks.push(m.compose(at.clone().setY(0.4), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), a), s.set(1.6 * k, 1.1 * k, 1.4 * k)).clone());
-        continue;
-      }
-      trunks.push(m.compose(at.clone().setY(1.2 * k), q.identity(), s.set(k, k, k)).clone());
-      tops.push(m.compose(at.clone().setY(4.4 * k), q.identity(), s.set(k, k * (0.9 + rnd() * 0.4), k)).clone());
-    }
-  }
-  const put = (geo: THREE.BufferGeometry, mat: THREE.Material, list: THREE.Matrix4[]) => {
-    const im = new THREE.InstancedMesh(geo, mat, list.length);
-    list.forEach((x, i) => im.setMatrixAt(i, x));
-    im.castShadow = true; im.receiveShadow = true;
-    scene.add(im);
-  };
-  put(new THREE.CylinderGeometry(0.3, 0.42, 2.4, 6), std('#7a5a3e'), trunks);
-  put(new THREE.ConeGeometry(2.1, 6, 7), std('#3f7d4a'), tops);
-  put(new THREE.DodecahedronGeometry(1, 0), std('#8f8c86'), rocks);
-}
 
 /**
  * The stage of the Tree the walkthrough asks for (`?debug&hubStage=N`, 1-5): the budget of the hub is checked on the
@@ -439,7 +411,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   const ripeBed = () => { const i = GARDEN_BEDS.findIndex((b) => save.worlds[b.world] !== undefined && fruitsLeft(save, b.world, dailyDay()) > 0); return i < 0 ? null : bedsAt[i]; };
   // the glade dressed (./glade-look.ts): paths to the tree from the open arches, bushes, rocks, ferns, the motes
   const dressed = buildGladeLook(scene, L.glade, portals.filter((p) => p.world !== null), ground.block);
-  buildRing(scene);
+  buildRingLook(scene, L.ring);
 
   // The light of each artifact back, in the nest of its place (read from the save: it comes back with the final).
   const shelfOf = (shelf: number) => knownWorlds().find((w) => w.shelf === shelf)?.id ?? null;
