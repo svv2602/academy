@@ -67,3 +67,17 @@ export const budgetSettle = (page, s = 1.2) => page.evaluate(([n, s]) => new Pro
 
 /** m along a line of points. */
 export const lengthOf = (line) => line.slice(1).reduce((n, p, i) => n + Math.hypot(p.x - line[i].x, p.z - line[i].z), 0);
+
+/**
+ * E2E_LIFT=<m> (the wings, 2026-12-07): every frame of the scene's camera drawn that many metres higher, as it follows
+ * her in flight - what more the worlds' heaviest points draw seen from above (the step 0 of the flight). 0 or unset: as is.
+ */
+export async function liftCamera(page, m = Number(process.env.E2E_LIFT ?? 0)) {
+  if (!(m > 0)) return 0;
+  await page.evaluate((m) => {
+    const { renderer, camera } = window.__game, draw = renderer.render.bind(renderer);
+    renderer.render = (sc, cam) => { if (cam !== camera) return draw(sc, cam); cam.position.y += m; cam.updateMatrixWorld(); try { return draw(sc, cam); } finally { cam.position.y -= m; cam.updateMatrixWorld(); } };
+  }, m);
+  console.log(`[grey] the camera drawn ${m} m higher (E2E_LIFT)`);
+  return m;
+}

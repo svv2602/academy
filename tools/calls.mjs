@@ -1,4 +1,4 @@
-// node tools/calls.mjs [port] [--raw] [--q 0,1,2] : what the draw calls and triangles of the first world are spent on (a tool for a
+// node tools/calls.mjs [port] [--raw] [--q 0,1,2] [--lift <m>] : what the draw calls and triangles of the first world are spent on (a tool for a
 // person, docs/perf.md). Plays the built game (dist/) with ?debug on this computer, at q1 and q2, in the points of the
 // measures on the S22: the start, the pond with the shrine, the mushroom king, the glade behind the waterfall - and the
 // room of the fairy house (a secret of its own, far beyond the valley).
@@ -17,6 +17,10 @@ import { GROUPS } from './e2e-saves.mjs';
 
 const port = Number(process.argv.find((a) => /^\d+$/.test(a)) || 4239);
 const raw = process.argv.includes('--raw');
+// --lift <m>: the camera drawn that many metres higher, as it follows her in flight (the wings, 2026-12-07): what more is seen from above
+const li = process.argv.indexOf('--lift');
+const lift = li > 0 ? Number(process.argv[li + 1]) : 0;
+if (!(lift >= 0 && lift <= 20)) throw new Error(`--lift ${process.argv[li + 1]}: metres from 0 to 20`);
 const server = spawn(process.execPath, ['tools/e2e.mjs', '--serve', String(port)], { stdio: 'ignore', detached: true });
 // the server goes with the measure, also when the measure is stopped (a `timeout`, Ctrl+C): else it is left serving
 const stopServer = () => { try { process.kill(-server.pid); } catch { /* gone */ } };
@@ -64,6 +68,11 @@ try {
     });
     await page.waitForTimeout(4000); /* clock: measure */
     await installCount(page);
+    if (lift) await page.evaluate((m) => {
+      // every frame of the scene's camera drawn from `m` higher; the game's own camera is put back after each draw
+      const { renderer, camera } = __game, draw = renderer.render.bind(renderer);
+      renderer.render = (sc, cam) => { if (cam !== camera) return draw(sc, cam); cam.position.y += m; cam.updateMatrixWorld(); try { return draw(sc, cam); } finally { cam.position.y -= m; cam.updateMatrixWorld(); } };
+    }, lift);
     for (const [name, at0] of Object.entries(POINTS)) {
       const at = at0 ?? await page.evaluate(() => { const n = __game.npcs.find((x) => /mush/.test(x.def.id)); return [n.pos.x + 2, n.pos.z + 2]; });
       await page.evaluate(([x, z]) => __game.teleport(x, z), at);
@@ -156,7 +165,7 @@ async function installCount(page) {
 }
 
 function report(q, name, best) {
-  console.log(`\n=== q${q} · ${name} · the heaviest way ${best.yaw}/8: ${best.calls} calls, ${Math.round(best.tris / 1000)}k triangles (the counter beside: ${best.fps})`);
+  console.log(`\n=== q${q} · ${name}${lift ? ` · lifted ${lift} m` : ''} · the heaviest way ${best.yaw}/8: ${best.calls} calls, ${Math.round(best.tris / 1000)}k triangles (the counter beside: ${best.fps})`);
   const by = new Map();
   for (const r of best.list) {
     const k = r.pass === 'post' ? 'post-processing (bloom)' : r.kind;
