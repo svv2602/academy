@@ -9466,6 +9466,9 @@ try {
             await g(() => { __game.build.close(); });
             await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10);
             const gm = { x: o.x + 7 - 3.5, z: o.z + 4 - 3.5 };
+            await g((c) => { __game.teleport(c.x + 2.2, c.z + 0.3); }, gm);
+            await gameSeconds(0.6); await calm();
+            await shot('glade-gate-shut');
             await g((c) => { __game.teleport(c.x + 4, c.z); }, gm);
             await gameSeconds(0.6);
             if (await g((c) => __game.free(c.x, c.z, 0.4), gm)) fail('the gate shut lets her through');
