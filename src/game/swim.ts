@@ -10,7 +10,7 @@ export const SWIM_TOP = 6;
 /** m/s up while held. */
 export const RISE_SPEED = 1.8;
 /** m/s down at the least and per metre of height: she sinks quicker high up, softly into her height. */
-export const SINK_LEAST = 0.35, SINK_PER_M = 0.45;
+export const SINK_LEAST = 0.35, SINK_PER_M = 0.25;
 
 /**
  * How high above her height of swimming (`base` m over the floor) she is after `dt` s: `rise` now, `up` - the button

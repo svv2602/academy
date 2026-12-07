@@ -106,13 +106,14 @@ describe('the shapes', () => {
 });
 
 describe('up high, met by swimming up (src/game/swim.ts)', () => {
-  it('the crow\'s nest: 6 m over the floor, within her reach; its shell opens at a tap and closes again', async () => {
-    const { NEST, OPEN_S, openOf, nestGeometry, lidGeometry } = await import('./crows-nest');
+  it('the shell on the yard: within her reach (her top and her height over it); it opens at a tap and closes again', async () => {
+    const { SHELL_UP, OPEN_S, openOf, nestGeometry, lidGeometry } = await import('./yard-shell');
     const { SWIM_TOP } = await import('../../game/swim');
-    expect(NEST.y - -0.16).toBeCloseTo(SWIM_TOP, 6);
+    expect(SHELL_UP).toBeGreaterThan(SWIM_TOP);
+    expect(SHELL_UP).toBeLessThan(SWIM_TOP + 1.2);                   // at her head when she is up
     expect([openOf(Infinity), openOf(-1), openOf(1), openOf(OPEN_S)]).toEqual([0, 0, 1, 0]);
     expect(openOf(0.2)).toBeGreaterThan(0);
-    for (const geo of [nestGeometry(), lidGeometry()]) expect(geo.getAttribute('position').count / 3).toBeLessThan(1500);
+    for (const geo of [nestGeometry(), lidGeometry()]) expect(geo.getAttribute('position').count / 3).toBeLessThan(500);
   });
   it('the turtles and the ray swim within her reach now: under her top or just over it', async () => {
     const { TURTLES, RAYS } = await import('./big');

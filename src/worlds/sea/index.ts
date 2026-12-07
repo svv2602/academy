@@ -35,7 +35,7 @@ import CLIPS from './clips.json';
 import { buildGround, colliders, ground } from './terrain';
 import { createSeaCreatures } from './creatures';
 import { createWayside } from './wayside';
-import { createCrowsNest } from './crows-nest';
+import { createYardShell } from './yard-shell';
 import { buildBubbles } from './bubbles';
 import { createSeaMagic } from './magic';
 import { SEA_STORIES } from './story';
@@ -278,8 +278,8 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   const creatures = createSeaCreatures(g);
   // the life by the ways (./wayside.ts): the octopus in its burrow, the seahorse on its strand, the pufferfish
   const wayside = createWayside(g);
-  // the crow's nest on the ship's mast, 6 m up, a shell with a pearl to open (./crows-nest.ts): found by swimming up
-  const nest = createCrowsNest(g);
+  // a shell with a pearl on the ship's yard, 6.7 m up (./yard-shell.ts): found by swimming up
+  const nest = createYardShell(g);
   const bubbles = buildBubbles(scene);
   // the magic of the sea (WORLD-09): from the pearls in the save; after everything it touches
   const magic = createSeaMagic(g, scope, { creatures, bubbles, characters: FRIENDS });
@@ -550,7 +550,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         holdCreature: (i: number, at: [number, number, number] | null) => creatures.herd.hold(creatures.herd.all[i], at && new THREE.Vector3(...at)),
         // the life by the ways (./wayside.ts): kind, where, how far out or puffed, taps
         wayside: wayside.herd.all,
-        // up high (src/game/swim.ts): the crow's nest's shell, the turtles and the ray (where, rolling)
+        // up high (src/game/swim.ts): the shell on the yard, the turtles and the ray (where, rolling)
         nest: nest.state, bigOnes: bigOnes.state,
         // the cut-scenes' player (./story.ts): the tools skip a scene on the way (tools/sea-grey.mjs)
         story,
