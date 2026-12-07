@@ -246,8 +246,8 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   scope.own(worldClips(hub.id, CLIPS));
   const gear = createGear(g.heroRig, g.heroRig.gear, [], g.sparks);
 
-  // the ground in patches of shades and the grass in tufts (./ground-look.ts)
-  buildGroundLook(scene, g.touch);
+  // the ground in patches of shades, the grass in tufts, the hills behind the ring and the clouds (./ground-look.ts)
+  const groundLook = buildGroundLook(scene, g.touch);
   // The Great Tree in the stage of the artifacts back (R33), the arches round it, the nests on its trunk.
   // the fifth (in bloom) only once the final chapter was played to its end (WORLD-06, src/game/bloom.ts); with the chapter
   // due the fifth is built closed, and it blooms in the chapter (./final-play.ts)
@@ -487,7 +487,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
       goal: frameGoal,
       animate: (_dt, time) => {
         flies.update(time);
-        tree.update(time); breathe(time); glow(time); dressed.update(time);
+        tree.update(time); breathe(time); glow(time); dressed.update(time); groundLook.update(_dt);
         blob?.place(g.pets.follower?.root.position ?? null);
       },
       focusDist: () => 6.5,
