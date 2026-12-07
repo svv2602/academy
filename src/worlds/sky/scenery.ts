@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mulberry32 } from '../../core/util';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { BRIDGES, BRIDGE_W, CASTLE, CLOCK_AT, CLOUD_GAP, EASEL, HALF, ISLANDS, LANDMARKS, MILL, MILLS, MYSTERY_ROCK, MYSTERY_ROCKS, NOOK_ENDS, OBSERVATORY, RAIL, ROUTE, SHIP, SHRINE, TREE_ARCH, WINDS_AT, ZONES, type Island, type Place, type ZoneId } from './layout';
-import { BUSH_WALL } from './hiding';
+import { BUSH_WALL, bushHeart } from './hiding';
 import { buildLandmarks, paint, paintMaterial, paintedAt, type Landmarks, type Part } from './landmarks';
 import { SAIL_COLOURS, WINDMILL_COLOURS, bake, isBlades, type SkyFlora, type SkyProps } from './props';
 import { instancedParts, type Cell, type Placement } from '../../core/instancing';
@@ -63,6 +63,25 @@ function blossomTrees(scene: THREE.Scene, flora: SkyFlora, trees: readonly Put[]
     const at = bushes.filter((_, i) => i % flora.bushes.length === k).map(put);
     tinted(instancedParts(scene, height, parts, at, 0.03, true, 'one', 0.6), (j) => jitter(j, BUSH_TINT, 1.15));
   });
+}
+
+/**
+ * The cloud bushes the mysterious stars hide behind (MYSTERY_ROCKS), drawn by the kit's flowering bush round a solid heart
+ * (./hiding.ts bushHeart): the bush (1.1 m high, ./props.ts SKY_BUSHES) stretched to BIG_BUSH (width, height in m) - the
+ * size of the faceted bush they were (its widest 0.84 w, its top 1.01 h), so no more of the view is taken. One pack a
+ * part, like the islands' bushes.
+ */
+export const BIG_BUSH = { w: 2 * 0.84 * MYSTERY_ROCK.w, h: (0.45 + 0.56) * MYSTERY_ROCK.h } as const;
+/** The heart in the shade of the leaves round it. */
+export const BIG_BUSH_HEART = '#86b273';
+function bigBushes(scene: THREE.Scene, flora: SkyFlora, big: readonly Put[]) {
+  const parts = flora.bushes[0], box = new THREE.Box3();
+  for (const p of parts) { p.geo.computeBoundingBox(); box.union(p.geo.boundingBox!); }
+  const kx = BIG_BUSH.w / Math.max(box.max.x - box.min.x, box.max.z - box.min.z), ky = BIG_BUSH.h / (box.max.y - box.min.y);
+  const stretched = parts.map((p) => ({ ...p, geo: p.geo.clone().scale(kx, ky, kx) }));
+  const at = big.map((t): Placement => ({ x: t.x, z: t.z, s: 1, rot: t.rot ?? 0 }));
+  const cells = instancedParts(scene, height, stretched, at, 0.01, true, 'one', 0.6);
+  for (const c of cells) c.idx.forEach((j, n) => c.mesh.setColorAt(n, new THREE.Color(BUSH_TINT).offsetHSL((mulberry32(900 + j)() - 0.5) * 0.03, 0, 0).multiplyScalar(1.15)));
 }
 
 /** Where a bridge meets the edge of the island `id`: the points of its middle line on that edge. */
@@ -286,10 +305,17 @@ export function buildScenery(scene: THREE.Scene, props?: Pick<SkyProps, 'airship
   // the bushes, and with them the cloud bushes the mysterious stars hide behind (./hiding.ts): no draw of their own
   const big = MYSTERY_ROCKS.map((p, i) => ({ x: p.x, z: p.z, s: 1, rot: i * 1.3 }));
   const small = flora ? [] : bushes;
-  const bushMesh = instances(scene, 'bushes', new THREE.IcosahedronGeometry(0.7, 0).scale(1.2, 0.8, 1.2).translate(0, 0.45, 0), mat('#a6d98a'), [...small, ...big]);
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3(), size = new THREE.Vector3(MYSTERY_ROCK.w, MYSTERY_ROCK.h, MYSTERY_ROCK.w);
-  big.forEach((t, i) => bushMesh.setMatrixAt(small.length + i, m4.compose(at.set(t.x, height(t.x, t.z), t.z), q.setFromAxisAngle(up, t.rot), size)));
+  // with the models: a kit bush round a solid heart in the shade of its leaves (bigBushes; the leaves are cut out and let
+  // light through, the heart is what surely hides); without them the faceted bush, larger
   for (const t of big) colliders.push({ x: t.x, z: t.z, r: BUSH_WALL });
+  if (flora) {
+    instances(scene, 'bushes', bushHeart(), mat(BIG_BUSH_HEART), big);
+    bigBushes(scene, flora, big);
+  } else {
+    const bushMesh = instances(scene, 'bushes', new THREE.IcosahedronGeometry(0.7, 0).scale(1.2, 0.8, 1.2).translate(0, 0.45, 0), mat('#a6d98a'), [...small, ...big]);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3(), size = new THREE.Vector3(MYSTERY_ROCK.w, MYSTERY_ROCK.h, MYSTERY_ROCK.w);
+    big.forEach((t, i) => bushMesh.setMatrixAt(small.length + i, m4.compose(at.set(t.x, height(t.x, t.z), t.z), q.setFromAxisAngle(up, t.rot), size)));
+  }
 
   // ----- the cloud castle: white walls, blue roofs (the first world's castle later) -----
   const towers: Part[] = [[new THREE.BoxGeometry(CASTLE.r * 1.6, 4.5, CASTLE.r * 1.6).translate(0, 2.25, 0), '#f6f9ff']];

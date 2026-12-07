@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { ISLANDS } from './layout';
-import { BLOSSOM, STRATA, UNDER_CRYSTALS, islandStrata, underCrystals } from './scenery';
+import { bushHeart, bushOccluders } from './hiding';
+import { BIG_BUSH, BLOSSOM, STRATA, UNDER_CRYSTALS, islandStrata, underCrystals } from './scenery';
 import { buildGround, groundColor, islandAt } from './terrain';
 
 describe('the islands in detail (2026-12-07)', () => {
@@ -48,6 +49,21 @@ describe('the islands in detail (2026-12-07)', () => {
   it('turns the ground of the islands up to the sky (it faced down: from above only the rock under it was seen)', () => {
     const n = buildGround(4, 12).geometry.getAttribute('normal');
     for (let i = 0; i < n.count; i++) expect(n.getY(i)).toBeGreaterThan(0);
+  });
+
+  it('gives the kit bush of a hiding place a solid heart round all that hides of it, and inside the bush it was', () => {
+    const heart = new THREE.Mesh(bushHeart(), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), ray = new THREE.Raycaster();
+    for (const o of bushOccluders({ x: 0, z: 0 })) {
+      for (let y = 0; y <= o.top; y += o.top / 8) for (let a = 0; a < 72; a++) {
+        const d = new THREE.Vector3(Math.cos((a / 72) * Math.PI * 2), 0, Math.sin((a / 72) * Math.PI * 2));
+        ray.set(new THREE.Vector3(0, y, 0), d);
+        const hits = ray.intersectObject(heart);
+        expect(Math.max(...hits.map((h) => h.distance))).toBeGreaterThanOrEqual(o.r);
+      }
+    }
+    const box = new THREE.Box3().setFromObject(heart);
+    expect(box.max.x - box.min.x).toBeLessThan(BIG_BUSH.w);
+    expect(box.max.y).toBeLessThan(BIG_BUSH.h);
   });
 
   it('blossoms in four colours of the islands', () => {
