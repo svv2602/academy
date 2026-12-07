@@ -112,3 +112,16 @@ describe('the flash of stars and the pop of the gift', () => {
     cards.withdrawCard('other');
   });
 });
+
+describe('the pieces held still (the walkthrough\'s picture)', () => {
+  it('stand in the air while still, and fly out after', () => {
+    j.pop(50, 50);
+    j.juiceState.still = true;
+    run(40);
+    expect(j.juiceState.live).toBe(j.POP[0]);
+    j.juiceState.still = false;
+    run(40);
+    expect(j.juiceState.live).toBe(0);
+    expect(j.juiceState.running).toBe(false);
+  });
+});

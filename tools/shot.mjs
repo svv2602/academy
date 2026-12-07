@@ -10398,9 +10398,13 @@ try {
           // the gift card the game owes now: it opens with a pop; a picture with the confetti in the air
           await g(() => { __game.teleport(2.5, 12.5); }); await calm();
           if (!(await gameUntil(giftUp, null, 20))) fail(`no card of a gift in 20 s of game time: ${JSON.stringify(await g(() => __game.gifts.state()))}`);
+          // the confetti held in the air for the picture (it flies 0.95 s, the picture's measure takes longer)
+          await g(() => __game.juice.still(true));
           const popped = await juice();
           if (popped.pops < 1) fail(`the gift card opened without its pop: ${JSON.stringify(popped)}`);
+          if (popped.live < 1) fail(`the pop's confetti was gone before the picture: ${JSON.stringify(popped)}`);
           await shot('juice-pop');
+          await g(() => __game.juice.still(false));
           await rests('after the pop');
           const pick = await g(() => document.querySelector('#giftCard button[data-gift]')?.dataset.gift);
           await tapOn(`#giftCard button[data-gift="${pick}"]`).catch((e) => fail(`"${pick}" cannot be pressed: ${why(e)}`));

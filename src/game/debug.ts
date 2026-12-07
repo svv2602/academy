@@ -276,7 +276,9 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
      */
     juice: {
       on() { juiceState.on = true; try { sessionStorage.setItem(JUICE_ON, '1'); } catch { /* ignore */ } },
-      off() { juiceState.on = false; try { sessionStorage.removeItem(JUICE_ON); } catch { /* ignore */ } },
+      off() { juiceState.on = false; juiceState.still = false; try { sessionStorage.removeItem(JUICE_ON); } catch { /* ignore */ } },
+      /** The pieces stand still in the air (true) for a picture of them, or fly on (false). */
+      still(v: boolean) { juiceState.still = v; },
       get state() { const s = juiceState; return { on: s.on, springs: s.springs, bursts: s.bursts, flashes: s.flashes, pops: s.pops, live: s.live, running: s.running, reduced: reducedMotion() }; },
     },
     bookNew: {

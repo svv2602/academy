@@ -18,6 +18,8 @@ export const JUICE_ON = 'amw-juice-on';
 
 export const juiceState = {
   on: true,
+  /** The pieces stand where they are (the walkthrough's picture of them; ?debug only). */
+  still: false,
   /** How many of each were shown since the page loaded (for the walkthrough's block). */
   springs: 0, bursts: 0, flashes: 0, pops: 0,
   /** Pieces flying now, and whether the frame loop runs. */
@@ -97,7 +99,7 @@ function draw(c: CanvasRenderingContext2D, p: Part) {
 }
 
 function frame(now: number) {
-  const dt = Math.min(0.05, (now - last) / 1000);
+  const dt = juiceState.still ? 0 : Math.min(0.05, (now - last) / 1000);
   last = now;
   const c = ctx;
   if (!c || !canvas) { parts = []; raf = 0; return; }
