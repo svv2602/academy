@@ -299,7 +299,9 @@ export const PART_MINUTES = {
   // (265 + 250 s and 303 + 290 s); the sea's (224 s, 266 s) and the forest's (338 s, one run); the sky's (PLAY-62: 87 s,
   // 70 s, 88 s in the probe 47374891403 - 1.5 min more). The Sweet Land's three with Pastila's figurine (PLAY-62) on the
   // fast runner of the probe 47389019735: 308 + 288 + 156 s
-  'sweet-episodes': 12.8, episodes: 11.5,
+  // 2026-12-08: "episodes" the sea's two and the owlet's (the gate 47916720318: 202 + 143 + 211 s), "episodes-2" the
+  // forest's sprouts and the sky's two (the probe 47930394254: 279 s; the gate: 328 s for the sky's three, a start more)
+  'sweet-episodes': 12.8, episodes: 9.5, 'episodes-2': 11,
   // the final chapter at the Tree (WORLD-06, tools/tree-final.mjs): the Sky Islands' finale and the chapter twice, its
   // walks at once on a slow runner (`quick`), its lines said whole - 196-204 s a job in its trial on the runner (3 of 3,
   // try/probe/tree-final/x3 on 43d2c19c, 2026-12-05)
@@ -337,7 +339,7 @@ export function longestFirst(walk) {
  * not hang on one another: each builds what it plays anew (dist-probe/, dist-grey/) as it did alone, so a job plays
  * them in the order written here, its longest first.
  */
-export const WORLDS_JOBS = [['forest'], ['sweet'], ['sweet-grey'], ['sky-grey', 'cache'], ['sky', 'transition'], ['sea', 'budget'], ['hub', 'hub-forest', 'glade'], ['episodes', 'tree-final'], ['sweet-episodes'], ['walk', 'travel', 'hub-grey']];
+export const WORLDS_JOBS = [['forest'], ['sweet'], ['sweet-grey'], ['sky-grey', 'cache'], ['sky', 'transition'], ['sea', 'budget'], ['hub', 'hub-forest', 'glade'], ['episodes', 'tree-final'], ['episodes-2'], ['sweet-episodes'], ['walk', 'travel', 'hub-grey']];
 /** A job of the probe world as ci.yml names it in its matrix: its parts joined by " + " (tools/ci-pieces.test.mjs holds the two together). */
 export const worldsJobParts = (parts) => [].concat(parts).join(' + ');
 /** The parts of a matrix entry of the job "worlds" ("sky-grey + cache", or one part), or null when one is not a part. */

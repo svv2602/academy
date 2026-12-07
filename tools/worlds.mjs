@@ -156,6 +156,8 @@
 //      6b of tools/world-pass.mjs; the walkthroughs of the whole worlds play their chains and not the episodes.
 //  19. The part "sweet-episodes" (2026-12-04, the part "episodes" came to the limit of a job of the publication with the
 //      forest's): the Sweet Land's passes of episodes; "episodes" plays the other worlds' (EPISODES_PASSES `part`).
+//      The part "episodes-2" (2026-12-08, Shustrik's accidental forest came over 80 % of "episodes" on the slowest
+//      runner): the forest's sprouts and the sky's passes; "episodes" the sea's two and the owlet's.
 //  20. The part "tree-final" (2026-12-05, WORLD-06, tools/tree-final.mjs `treeFinal`): the final chapter at the Tree
 //      in the published build, the phone size - from four artifacts and the fifth almost (the Sky Islands' finale, its
 //      arch to the Tree) to the free play: the residents of the five worlds, the bloom, the lines, the mark and the
@@ -220,7 +222,7 @@ export const PROBE_ARRIVAL_FACING = Math.atan2(7 - 0, 3 - 6);
  * and a part stays within 80 % of its limit there.
  */
 export const PART_TIMEOUT_MS = 40 * 60000;
-export const PARTS = ['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget', 'sweet-episodes', 'episodes', 'tree-final', 'glade'];
+export const PARTS = ['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget', 'sweet-episodes', 'episodes', 'episodes-2', 'tree-final', 'glade'];
 /**
  * The worlds whose episodes the parts of episodes play (each world with `episodes` in its debug.more - the unit test
  * reads the sources): every one needs its save done in tools/e2e-saves.mjs WORLD_DONE.
@@ -231,7 +233,7 @@ export const WORLDS_EPISODES = ['sweet', 'sea', 'forest', 'sky'];
  * Sweet Land's passes, and the other worlds'. One part of all of them took 20 min on a runner 1.14 times as long as a
  * fast one (CI 47344074978): some 29 min on the slowest, at the 30 min of a job of pages.yml, and past it with the next.
  */
-export const EPISODES_PARTS = ['sweet-episodes', 'episodes'];
+export const EPISODES_PARTS = ['sweet-episodes', 'episodes', 'episodes-2'];
 /**
  * The limit of one pass of episodes, from "play" on its world's save done to the start screen after the remarks: ms.
  * 15 min since 2026-12-04 (13 before): the forest's pass of one episode (PLAY-60, it does not split) takes some 489 s on
@@ -263,9 +265,12 @@ export const EPISODES_PASSES = [
   // the owlet's hide-and-seek in the forest (PLAY-60): a pass of its own, its places pictured (tools/world-pass.mjs seekPlaces)
   { part: 'episodes', world: 'forest', episodes: ['owlet_hide'] },
   // Shustrik's accidental forest (2026-12-07): a pass of its own - the owlet's is near 60 % of its limit
-  { part: 'episodes', world: 'forest', episodes: ['sprouts'] },
+  { part: 'episodes-2', world: 'forest', episodes: ['sprouts'] },
   // the ledge by the pier shown to Veterok (PLAY-62), Gromykhalo's first flight and Chirika's own letter (2026-12-07): a pass of their own
-  { part: 'episodes', world: 'sky', episodes: ['ledge', 'flight', 'postcard'] },
+  // the sky's: Veterok's ledge with Gromykhalo's flight, then Chirika's letter apart (2026-12-08: the three were 328 s on the
+  // fastest runner seen, times 1.65 past 60 % of a pass)
+  { part: 'episodes-2', world: 'sky', episodes: ['ledge', 'flight'] },
+  { part: 'episodes-2', world: 'sky', episodes: ['postcard'] },
 ];
 /** The share of its limit a pass of episodes may take at most on the slowest runner measured (the rule of the pieces). */
 export const EPISODES_SHARE = 0.6;
@@ -301,14 +306,17 @@ export const EPISODES_SLOWEST_S = {
   'sea:voyage': 240,
   // the forest's (PLAY-60): 338 s on the runner 1.14 times as long, some 296 s on the faster, times 1.65 (320 s estimated)
   'forest:owlet_hide': 489,
-  // Shustrik's accidental forest (2026-12-07): estimated before its first run on a runner - the forest's start and
-  // reload as in the owlet's pass (some 250 s there), its scene some 70 s of game time with three days, times 1.65 and more
-  'forest:sprouts': 420,
+  // Shustrik's accidental forest (2026-12-07): 279 s and 295 s in the probe 47930394254 (2026-12-08), its fastest seen
+  // times 1.65
+  'forest:sprouts': 460,
   // the sky's (PLAY-62): the whole pass 87 s, 70 s, 88 s on the runners of the probe 47374891403 (f0e5ec65), the
   // slowest of them plus a quarter; with Gromykhalo's first flight (2026-12-07) estimated before its first run on a
   // runner: its scene twice (given up once), some 60 s of game time, times the runner's 1.65 and more; Chirika's own
   // letter (2026-12-07) estimated the same way before its first run: its scene twice, some 45 s of game time
-  'sky:ledge,flight,postcard': 420 };
+  // the sky's two passes since 2026-12-08: in the gates of 2026-12-07 (47916720318, 47921696179) the start and the ledge
+  // 74-130 s, the flight 156-248 s, the letter 89-126 s, the reload's remarks 9-16 s; the fastest times 1.65 (a start
+  // of its own for the letter)
+  'sky:ledge,flight': 400, 'sky:postcard': 250 };
 /**
  * The worlds the part "budget" measures (each its tools/<id>-grey.mjs --budget): the shelf's worlds 2-5, whose points
  * hold BUDGET on q2 (tools/grey-route.mjs). The first world holds its own, in the walkthroughs (docs/perf.md).
@@ -1193,6 +1201,7 @@ async function main() {
   };
   if (play('sweet-episodes')) try { await episodesPart('sweet-episodes'); } catch (e) { fail(e.message); }
   if (play('episodes')) try { await episodesPart('episodes'); } catch (e) { fail(e.message); }
+  if (play('episodes-2')) try { await episodesPart('episodes-2'); } catch (e) { fail(e.message); }
   // ---- the part "sky": the walkthrough of the published Sky Islands in the published build (tools/sky-pass.mjs) ----
   // as the Sweet Land's, held to the numbers of the template; its own limit, the grey walkthrough's (tools/sky-grey.mjs)
   if (play('sky')) try {

@@ -1056,7 +1056,7 @@ describe('node tools/worlds.mjs', () => {
   }, 60000);   // seven starts of node: seconds on a busy machine
 
   it('readArgs: without --only every part is played, in the order of the run', () => {
-    expect(PARTS).toEqual(['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget', 'sweet-episodes', 'episodes', 'tree-final', 'glade']);
+    expect(PARTS).toEqual(['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget', 'sweet-episodes', 'episodes', 'episodes-2', 'tree-final', 'glade']);
     expect(readArgs([])).toEqual({ dist: null, parts: PARTS });
     expect(readArgs(['dist'])).toEqual({ dist: 'dist', parts: PARTS });
   });
@@ -1072,7 +1072,7 @@ describe('node tools/worlds.mjs', () => {
   it('readArgs: a mistake is said, never guessed around - no part is played by a mistyped name', () => {
     expect(readArgs(['--only']).error).toContain('--only needs a part');
     expect(readArgs(['--only', '--x']).error).toContain('--only needs a part');
-    expect(readArgs(['--only', 'walk,rounds']).error).toBe('unknown part "rounds" of --only: use walk, cache, transition, travel, hub, hub-grey, sweet-grey, sky-grey, hub-forest, forest, sea, sweet, sky, budget, sweet-episodes, episodes, tree-final, glade');
+    expect(readArgs(['--only', 'walk,rounds']).error).toBe('unknown part "rounds" of --only: use walk, cache, transition, travel, hub, hub-grey, sweet-grey, sky-grey, hub-forest, forest, sea, sweet, sky, budget, sweet-episodes, episodes, episodes-2, tree-final, glade');
     expect(readArgs(['--only', '']).error).toContain('unknown part ""');
     expect(readArgs(['--only', 'walk', '--only', 'cache']).error).toBe('--only is given twice');
     expect(readArgs(['--frobnicate']).error).toBe('unknown flag "--frobnicate"');
@@ -1189,10 +1189,11 @@ describe('the passes of the parts of episodes (tools/worlds.mjs EPISODES_PASSES)
   });
 
   // the lead's choice of 2026-12-04: the Sweet Land's passes a job, the other worlds' another (ci.yml, pages.yml)
-  it('the parts of episodes: the Sweet Land\'s passes in "sweet-episodes", every other world\'s in "episodes"; each part on the slowest runner within 80 % of the limit of a part', () => {
-    expect(EPISODES_PARTS).toEqual(['sweet-episodes', 'episodes']);
+  // 2026-12-08 (the lead): the sea's and the owlet's in "episodes", the forest's sprouts and the sky's in "episodes-2"
+  it('the parts of episodes: the Sweet Land\'s passes in "sweet-episodes", every other world\'s in "episodes" or "episodes-2"; each part on the slowest runner within 80 % of the limit of a part', () => {
+    expect(EPISODES_PARTS).toEqual(['sweet-episodes', 'episodes', 'episodes-2']);
     for (const part of EPISODES_PARTS) expect(PARTS, part).toContain(part);
-    for (const p of EPISODES_PASSES) expect(p.part, `${p.world}:${p.episodes.join(',')}`).toBe(p.world === 'sweet' ? 'sweet-episodes' : 'episodes');
+    for (const p of EPISODES_PASSES) expect(p.part, `${p.world}:${p.episodes.join(',')}`).toBe(p.world === 'sweet' ? 'sweet-episodes' : p.world === 'sky' || (p.world === 'forest' && p.episodes.includes('sprouts')) ? 'episodes-2' : 'episodes');
     for (const part of EPISODES_PARTS) {
       const passes = EPISODES_PASSES.filter((p) => p.part === part);
       expect(passes.length, part).toBeGreaterThan(0);
