@@ -48,6 +48,7 @@ import { WAKE_S, buildArches, buildNestLook, loadArchLook, type ArchLoads } from
 import { tf, type SpokenKey } from '../../ui/strings';
 import { buildGladeLook, loadGladeLook, type GladeLoads } from './glade-look';
 import { buildRingLook, loadRingLook, type RingLoads } from './ring-look';
+import { buildGroundLook } from './ground-look';
 import { hubPip } from './pip-meet';
 import { meetsPip } from '../../game/pip';
 import { bloomedIn } from '../../game/bloom';
@@ -229,8 +230,6 @@ const loadHub = async (_scene: THREE.Scene, save: Save, _touch: boolean, scope: 
   return { tree, arch, glade, ring, residents };
 };
 
-const std = (color: string, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, flatShading: true, ...o });
-
 /**
  * The stage of the Tree the walkthrough asks for (`?debug&hubStage=N`, 1-5): the budget of the hub is checked on the
  * fourth and the fifth stages, which the probe build reaches by no artifacts (tools/worlds.mjs, the hub's budget). Without ?debug - none.
@@ -247,9 +246,8 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   scope.own(worldClips(hub.id, CLIPS));
   const gear = createGear(g.heroRig, g.heroRig.gear, [], g.sparks);
 
-  const glade = new THREE.Mesh(new THREE.CircleGeometry(RADIUS + 14, 56), std('#8fcf6a', { flatShading: false }));
-  glade.rotation.x = -Math.PI / 2; glade.receiveShadow = true;
-  scene.add(glade);
+  // the ground in patches of shades and the grass in tufts (./ground-look.ts)
+  buildGroundLook(scene, g.touch);
   // The Great Tree in the stage of the artifacts back (R33), the arches round it, the nests on its trunk.
   // the fifth (in bloom) only once the final chapter was played to its end (WORLD-06, src/game/bloom.ts); with the chapter
   // due the fifth is built closed, and it blooms in the chapter (./final-play.ts)
