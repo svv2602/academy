@@ -251,6 +251,7 @@ const S = sameKeys({
     part_bench_lilac: 'Бузкова лавочка', part_bench_moss: 'Салатова лавочка', part_bench_sky: 'Блакитна лавочка', part_bench_petal: 'Світло-рожева лавочка', part_bench_gold: 'Золота лавочка',
     part_pethouse_rose: 'Рожевий будиночок', part_pethouse_gold: 'Золотий будиночок', part_pethouse_sky: 'Блакитний будиночок', part_pethouse_petal: 'Світло-рожевий будиночок', part_pethouse_lilac: 'Бузковий будиночок',
     seed_carrot: 'Насіння моркви', seed_pumpkin: 'Насіння гарбуза', seed_sunflower: 'Насіння соняшника', seed_strawberry: 'Насіння полуниці',
+    seed_raspberry: 'Насіння малини', seed_blueberry: 'Насіння чорниці', seed_watermelon: 'Насіння кавуна', seed_cottoncandy: 'Насіння цукрової вати', seed_starflower: 'Насіння зоряної квітки',
     talk_play: 'Грати', talk_trade: 'Обмін', talk_bye: 'Бувай', trade_go: 'Обміняти', trade_later: 'Не зараз',
     trade_have: 'у тебе {n}', trade_left: 'залишиться {n}', trade_short: 'ще {n}', shop_trade: 'від жителя', shop_trade_get: 'Подарунок жителя — за обмін знахідками',
     // PLAY-27: the pet's treat and its trick learnt; PLAY-26: the rainbow drunk
@@ -532,6 +533,7 @@ const S = sameKeys({
     part_bench_lilac: 'Сиреневая скамейка', part_bench_moss: 'Салатовая скамейка', part_bench_sky: 'Голубая скамейка', part_bench_petal: 'Светло-розовая скамейка', part_bench_gold: 'Золотая скамейка',
     part_pethouse_rose: 'Розовый домик', part_pethouse_gold: 'Золотой домик', part_pethouse_sky: 'Голубой домик', part_pethouse_petal: 'Светло-розовый домик', part_pethouse_lilac: 'Сиреневый домик',
     seed_carrot: 'Семена моркови', seed_pumpkin: 'Семена тыквы', seed_sunflower: 'Семена подсолнуха', seed_strawberry: 'Семена клубники',
+    seed_raspberry: 'Семена малины', seed_blueberry: 'Семена черники', seed_watermelon: 'Семена арбуза', seed_cottoncandy: 'Семена сахарной ваты', seed_starflower: 'Семена звёздного цветка',
     talk_play: 'Играть', talk_trade: 'Обмен', talk_bye: 'Пока', trade_go: 'Обменять', trade_later: 'Не сейчас',
     trade_have: 'у тебя {n}', trade_left: 'останется {n}', trade_short: 'ещё {n}', shop_trade: 'от жителя', shop_trade_get: 'Подарок жителя — за обмен находками',
     pet_treat: 'Ням-ням! Как вкусно!', pet_trick: 'Смотри, твой любимец научился новому!', sup_rainbow: 'Ого, за тобой бежит радуга!',

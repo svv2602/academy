@@ -8,15 +8,17 @@
  * (their circles touch), a door between two walls leaves its whole metre - she (0.4 m) passes with 0.1 m each side.
  */
 import type { Grid } from './grid';
+import { roleOf } from './pieces';
 
-/** The kinds that stand in her way, by the start of their id (a colour after it: `wall_blue`). */
+/** The kinds that stand in her way, by their role (./pieces.ts `roleOf`: the start of their id - a colour after it, `wall_blue` -
+ * or a world shape's role: the log wall is a wall, the stump a bench). */
 export const SOLID = ['wall', 'fence', 'lamp', 'bench', 'pethouse'];
 /** The kinds that let her through whatever stands with them in the column. */
 export const PASS = ['door'];
 /** The radius of a circle of a solid cell and its offset from the cell's middle, m. */
 export const CELL_R = 0.3, CELL_OFF = 0.2;
 
-const isKind = (kind: string, of: readonly string[]) => of.some((k) => kind === k || kind.startsWith(`${k}_`));
+const isKind = (kind: string, of: readonly string[]) => of.includes(roleOf(kind));
 
 /** Whether the cell keeps her out. */
 export function solidAt(g: Grid, x: number, z: number): boolean {

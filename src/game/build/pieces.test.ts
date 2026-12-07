@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { PALETTE } from '../../core/style';
-import { PLAIN_KINDS, PLOT_KINDS, REWARD_SHAPES, SHAPES, WALL_KINDS, shapeGeometry, shapeOf, tintOf } from './pieces';
+import { PLAIN_KINDS, PLOT_KINDS, REWARD_SHAPES, ROLE, SHAPES, WALL_KINDS, WORLD_FORMS, WORLD_SHAPES, lampGlow, roleOf, shapeGeometry, shapeOf, tintOf } from './pieces';
+import { emptyGrid, put } from './grid';
+import { solidAt } from './collide';
+import { roofsOf, tallOf } from './roof';
 import { SOLID } from './collide';
 import { ICON } from './mode';
 
@@ -21,7 +24,7 @@ describe('the pieces of the building', () => {
     expect(tintOf('wall_window').getHexString()).toBe('ffffff');
   });
   it('a shape: within its cell of one metre, foot on the ground, coloured by vertex, at most 400 triangles', () => {
-    for (const s of SHAPES) {
+    for (const s of [...SHAPES, ...WORLD_SHAPES]) {
       const { body, glow } = shapeGeometry(s);
       for (const g of [body, glow].filter(Boolean) as THREE.BufferGeometry[]) {
         g.computeBoundingBox();
@@ -46,5 +49,34 @@ describe('the pieces of the building', () => {
       expect(SOLID).toContain(s);
       expect(ICON[s]).toBeTruthy();
     }
+  });
+  it('the worlds\' own (2026-12-07): two a world, each its own shape and icon, white unless coloured', () => {
+    expect(Object.values(WORLD_FORMS).flat().sort()).toEqual([...WORLD_SHAPES].sort());
+    for (const s of WORLD_SHAPES) {
+      expect(s).not.toContain('_');
+      expect(shapeOf(s)).toBe(s);
+      expect(tintOf(s).getHexString()).toBe('ffffff');
+      expect(ICON[s], s).toBeTruthy();
+      expect(ROLE[s], s).toBeTruthy();
+    }
+  });
+  it('a world\'s shape does what the shape it stands for does: walls keep her out and get a roof, lanterns light with the lantern\'s light', () => {
+    expect(roleOf('logwall')).toBe('wall'); expect(roleOf('gingerwall')).toBe('wall'); expect(roleOf('wall_rose')).toBe('wall');
+    const g = emptyGrid(8, 8, 3);
+    for (const x of [0, 1, 2]) put(g, x, 0, x === 1 ? 'gingerwall' : 'logwall');
+    expect(roofsOf(g)).toHaveLength(1);
+    for (const [k, solid] of [['logwall', true], ['stump', true], ['shellfence', true], ['belllamp', true], ['candylamp', true], ['vane', true],
+      ['rosearch', false], ['coralbed', false], ['cloudstep', false]] as const) {
+      const c = emptyGrid(2, 2, 3);
+      put(c, 0, 0, k);
+      expect(solidAt(c, 0, 0), k).toBe(solid);
+    }
+    expect(tallOf('cloudstep')).toBeLessThan(0.5); expect(tallOf('stump')).toBeLessThan(0.5); expect(tallOf('logwall')).toBe(1);
+    const light = lampGlow().getAttribute('position').array;
+    for (const s of WORLD_SHAPES) {
+      const glow = shapeGeometry(s).glow;
+      if (glow) expect([...glow.getAttribute('position').array], s).toEqual([...light]);
+    }
+    expect(WORLD_SHAPES.filter((s) => shapeGeometry(s).glow)).toEqual(['belllamp', 'candylamp']);
   });
 });

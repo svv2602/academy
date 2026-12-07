@@ -1,14 +1,18 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { PLANTS, PLANT_SHAPES, plantGeometry, plantShape } from './plants';
+import { PLANTS, PLANT_SHAPES, WORLD_PLANT, WORLD_PLANTS, plantGeometry, plantShape } from './plants';
 
 describe('what grows in the beds', () => {
   it('three steps: a sprout and a bush shared by every plant, the ripe step each plant\'s own', () => {
     for (const p of PLANTS) expect([0, 1, 2].map((s) => plantShape(p, s as 0 | 1 | 2))).toEqual(['sprout', 'bush', p]);
-    expect(PLANTS).toEqual(['carrot', 'pumpkin', 'sunflower', 'strawberry']);
+    expect(PLANTS).toEqual(['carrot', 'pumpkin', 'sunflower', 'strawberry', 'raspberry', 'blueberry', 'watermelon', 'cottoncandy', 'starflower']);
+  });
+  it('each world has its own plant (the customer\'s «да, делаем после публикации», 2026-12-07)', () => {
+    expect(WORLD_PLANT).toEqual({ fairy: 'raspberry', forest: 'blueberry', sea: 'watermelon', sweet: 'cottoncandy', sky: 'starflower' });
+    expect(new Set(Object.values(WORLD_PLANT))).toEqual(new Set(WORLD_PLANTS));
   });
   it('each shape within its bed of one metre, over its earth, coloured by vertex, at most 400 triangles', () => {
-    for (const s of PLANT_SHAPES) {
+    for (const s of [...PLANT_SHAPES, ...WORLD_PLANTS]) {
       const g = plantGeometry(s);
       g.computeBoundingBox();
       const b = g.boundingBox!;

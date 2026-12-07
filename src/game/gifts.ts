@@ -25,7 +25,7 @@
 import type { Save } from '../core/save';
 import type { Rng } from '../core/rng';
 import { shuffle } from '../core/util';
-import { PLANTS, type Plant } from './build/plants';
+import { GARDEN_PLANTS, PLANTS, type Plant } from './build/plants';
 import { isBed, pieces, readBuild } from './build/grid';
 
 /**
@@ -104,7 +104,7 @@ const fewestFirst = <T>(xs: readonly T[], have: (x: T) => number, rng: Rng): T[]
  */
 export function offerOf(s: Save, world: string, rng: Rng): Gift[] {
   const parts = GIFTS[world] ?? [];
-  const seeds = fewestFirst(PLANTS, (p) => seedsOf(s)[p] ?? 0, rng).map((seed): Gift => ({ seed }));
+  const seeds = fewestFirst(GARDEN_PLANTS, (p) => seedsOf(s)[p] ?? 0, rng).map((seed): Gift => ({ seed }));
   if (!parts.length) return seeds.slice(0, OFFER);
   const out: Gift[] = fewestFirst(parts, (k) => partsOf(s)[k] ?? 0, rng).map((part) => ({ part }));
   // a seed in the last place: an empty bed and no seed in her hands, one time in three besides; seeds fill what pieces lack

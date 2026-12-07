@@ -41,7 +41,7 @@ export const giftsState: { held: boolean; wait: number | null; pretend: string[]
 /** Today as the world's own cards read it: the local date, or the day the walkthrough set. */
 export const giftsToday = (now = Date.now()): string => giftsState.day ?? dayKey(new Date(now));
 
-const SEED_ICON: Record<Plant, string> = { carrot: '🥕', pumpkin: '🎃', sunflower: '🌻', strawberry: '🍓' };
+const SEED_ICON: Record<Plant, string> = { carrot: '🥕', pumpkin: '🎃', sunflower: '🌻', strawberry: '🍓', raspberry: '🍒', blueberry: '🫐', watermelon: '🍉', cottoncandy: '🍭', starflower: '🌟' };
 /** The sign of a gift on its button: the plant of a seed; the piece's shape as the bar of the building shows it. */
 export const giftIcon = (x: Gift): string =>
   isSeed(x) ? SEED_ICON[x.seed] : ICON[x.part] ?? ICON[x.part.slice(0, x.part.lastIndexOf('_'))] ?? '🎁';

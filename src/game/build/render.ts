@@ -7,6 +7,12 @@
  * of 2026-12-06, raised from 24 for the two rewards: the glade's frame on q0 has 50 calls of the S22's 80; docs/perf.md:
  * in a world the calls are what is short, not the triangles), whatever is built on it.
  *
+ * The worlds' own shapes (./pieces.ts WORLD_SHAPES) and the worlds' own ripe plants (./plants.ts WORLD_PLANTS) are one
+ * `BatchedMesh` (its own copy of the body's material: one material shared by batched and instanced meshes would switch
+ * programs every frame): one draw call and one of its shadow for all fifteen, however many she puts - a plot costs at
+ * most 21 draw calls with shadows on, 28 with beds of every plant. Their lanterns light in the lantern's glowing mesh
+ * (their light is the lantern's, ./pieces.ts `lampGlow`).
+ *
  * The group is the world's: the place (WORLD-29) makes it as it builds itself (`buildView`), so it leaves and comes back
  * with the world; the building mode (./mode.ts) only redraws it - it adds nothing to the scene.
  */
@@ -14,13 +20,15 @@ import * as THREE from 'three';
 import { propMaterial } from '../../core/materials';
 import { mat } from '../../core/style';
 import { pieces, type Grid } from './grid';
-import { SHAPES, shapeGeometry, shapeOf, tintOf, type Shape } from './pieces';
+import { SHAPES, WORLD_SHAPES, shapeGeometry, shapeOf, tintOf, type BaseShape, type Shape, type WorldShape } from './pieces';
 import { roofGeometry, roofsOf, tallOf } from './roof';
-import { PLANT_SHAPES, leafOf, plantGeometry, plantShape, type Plant, type PlantShape, type Stage } from './plants';
+import { PLANT_SHAPES, WORLD_PLANTS, isWorldPlant, leafOf, plantGeometry, plantShape, type Plant, type PlantShape, type Stage, type WorldPlant } from './plants';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /** The shapes that cast a shadow. */
-export const SHADOWED: readonly Shape[] = ['wall', 'window', 'door', 'lamp'];
+export const SHADOWED: readonly BaseShape[] = ['wall', 'window', 'door', 'lamp'];
+/** The world shapes whose light is the lantern's. */
+const LIT: readonly WorldShape[] = ['belllamp', 'candylamp'];
 
 export interface BuildView {
   /** The plot's group: its middle at the plot's middle, turned with it (the world places it). */
@@ -41,7 +49,7 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
   group.name = 'build';
   const cap = size.w * size.d * size.h;
   const body = propMaterial(0, { roughness: 0.9, flatShading: true });
-  const meshes = new Map<Shape, { body: THREE.InstancedMesh; glow?: THREE.InstancedMesh }>();
+  const meshes = new Map<BaseShape, { body: THREE.InstancedMesh; glow?: THREE.InstancedMesh }>();
   for (const s of SHAPES) {
     const geo = shapeGeometry(s);
     const m = new THREE.InstancedMesh(geo.body, body, cap);
@@ -62,6 +70,23 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
     m.count = 0; m.frustumCulled = false; m.name = `build-plant-${s}`;
     group.add(m); plantMeshes.set(s, m);
   }
+  // the worlds' own shapes and ripe plants: one batch, its geometries added once, its copies laid anew on every redraw
+  const batchGeo = new Map<WorldShape | WorldPlant, THREE.BufferGeometry>([
+    ...WORLD_SHAPES.map((s) => [s, shapeGeometry(s).body] as const), ...WORLD_PLANTS.map((p) => [p, plantGeometry(p)] as const)]);
+  const verts = [...batchGeo.values()].reduce((n, g) => n + g.getAttribute('position').count, 0);
+  const batchBody = propMaterial(0, { roughness: 0.9, flatShading: true });
+  const batch = new THREE.BatchedMesh(cap + size.w * size.d, verts, verts * 2, batchBody);
+  batch.castShadow = true; batch.receiveShadow = true; batch.frustumCulled = false; batch.perObjectFrustumCulled = false; batch.sortObjects = false;
+  batch.name = 'build-world';
+  const batchId = new Map([...batchGeo].map(([k, g]) => [k, batch.addGeometry(g)]));
+  for (const g of batchGeo.values()) g.dispose();
+  batch.visible = false;
+  group.add(batch);
+  let formCopies: number[] = [], plantCopies: number[] = [];
+  const lay = (old: number[], list: readonly { key: WorldShape | WorldPlant; m: THREE.Matrix4; tint: THREE.Color }[]) => {
+    for (const id of old) batch.deleteInstance(id);
+    return list.map(({ key, m, tint }) => { const id = batch.addInstance(batchId.get(key)!); batch.setMatrixAt(id, m); batch.setColorAt(id, tint); return id; });
+  };
   const roof = new THREE.Mesh(new THREE.BufferGeometry(), mat.stone('#c9746b'));
   roof.castShadow = true; roof.receiveShadow = true; roof.name = 'build-roof';
   group.add(roof);
@@ -71,42 +96,55 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
   return {
     group,
     update(g) {
-      const n = new Map<Shape, number>(SHAPES.map((s) => [s, 0]));
+      const n = new Map<Shape, number>([...SHAPES, ...WORLD_SHAPES].map((s) => [s, 0]));
+      const glowN = new Map<BaseShape, number>(SHAPES.map((s) => [s, 0]));
+      const forms: { key: WorldShape; m: THREE.Matrix4; tint: THREE.Color }[] = [];
       const below = new Map<number, number>();      // the height reached in each cell so far
       for (const { x, z, piece } of pieces(g)) {
         const s = shapeOf(piece.kind);
         const cell = x + z * g.w, y = below.get(cell) ?? 0;
         below.set(cell, y + tallOf(piece.kind));
         if (!s) continue;
-        const { body: b, glow } = meshes.get(s)!, i = n.get(s)!;
+        const i = n.get(s)!;
         if (i >= cap) continue;
         at.set(x - g.w / 2 + 0.5, y, z - g.d / 2 + 0.5);
         m4.compose(at, q.setFromAxisAngle(up, (piece.rot * Math.PI) / 2), one);
-        b.setMatrixAt(i, m4); b.setColorAt(i, tintOf(piece.kind));
-        glow?.setMatrixAt(i, m4);
         n.set(s, i + 1);
+        const lit: BaseShape | null = (SHAPES as readonly string[]).includes(s) ? s as BaseShape : LIT.includes(s as WorldShape) ? 'lamp' : null;
+        if ((SHAPES as readonly string[]).includes(s)) { const b = meshes.get(s as BaseShape)!.body; b.setMatrixAt(i, m4); b.setColorAt(i, tintOf(piece.kind)); }
+        else if (forms.length < cap) forms.push({ key: s as WorldShape, m: m4.clone(), tint: tintOf(piece.kind) });
+        const glow = lit ? meshes.get(lit)!.glow : undefined;
+        if (lit && glow) { const k = glowN.get(lit)!; glow.setMatrixAt(k, m4); glowN.set(lit, k + 1); }
       }
       for (const [s, { body: b, glow }] of meshes) {
         b.count = n.get(s)!; b.instanceMatrix.needsUpdate = true;
         if (b.instanceColor) b.instanceColor.needsUpdate = true;
-        if (glow) { glow.count = b.count; glow.instanceMatrix.needsUpdate = true; }
+        if (glow) { glow.count = Math.min(cap, glowN.get(s)!); glow.instanceMatrix.needsUpdate = true; }
         drawn[s] = b.count;
       }
+      formCopies = lay(formCopies, forms);
+      batch.visible = formCopies.length + plantCopies.length > 0;
+      for (const s of WORLD_SHAPES) drawn[s] = n.get(s)!;
       const roofs = roofsOf(g).map((r) => roofGeometry(r, g));
       roof.geometry.dispose();
       roof.geometry = roofs.length ? mergeGeometries(roofs, false)! : new THREE.BufferGeometry();
       drawn.roof = roofs.length;
     },
     plants(list) {
-      const n = new Map<PlantShape, number>(PLANT_SHAPES.map((s) => [s, 0]));
+      const n = new Map<PlantShape, number>([...PLANT_SHAPES, ...WORLD_PLANTS].map((s) => [s, 0]));
+      const ripe: { key: WorldPlant; m: THREE.Matrix4; tint: THREE.Color }[] = [];
       for (const p of list) {
-        const s = plantShape(p.plant, p.stage), m = plantMeshes.get(s)!, i = n.get(s)!;
+        const s = plantShape(p.plant, p.stage), i = n.get(s)!;
         if (i >= size.w * size.d) continue;
         at.set(p.x - size.w / 2 + 0.5, 0, p.z - size.d / 2 + 0.5);
         m4.compose(at, q.identity(), one);
-        m.setMatrixAt(i, m4); m.setColorAt(i, p.stage < 2 ? leafOf(p.plant) : new THREE.Color('#ffffff'));
         n.set(s, i + 1);
+        if (isWorldPlant(s)) { ripe.push({ key: s, m: m4.clone(), tint: new THREE.Color('#ffffff') }); continue; }
+        plantMeshes.get(s)!.setMatrixAt(i, m4); plantMeshes.get(s)!.setColorAt(i, p.stage < 2 ? leafOf(p.plant) : new THREE.Color('#ffffff'));
       }
+      plantCopies = lay(plantCopies, ripe);
+      batch.visible = formCopies.length + plantCopies.length > 0;
+      for (const s of WORLD_PLANTS) drawn[`plant-${s}`] = n.get(s)!;
       for (const [s, m] of plantMeshes) {
         m.count = n.get(s)!; m.instanceMatrix.needsUpdate = true;
         if (m.instanceColor) m.instanceColor.needsUpdate = true;
@@ -118,6 +156,7 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
     dispose() {
       for (const { body: b, glow } of meshes.values()) { b.geometry.dispose(); b.dispose(); if (glow) { glow.geometry.dispose(); glow.dispose(); } }
       for (const m of plantMeshes.values()) { m.geometry.dispose(); m.dispose(); }
+      batch.dispose(); batchBody.dispose();
       roof.geometry.dispose(); body.dispose();
       group.removeFromParent();
     },

@@ -7,7 +7,7 @@ import type { Game } from '../../game/context';
 import type { Spot } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
 import { cropsOf, take } from './harvest';
-import { GUEST_OF, guestsOf, HOMES, PLANT_OF } from './visitor-rules';
+import { guestOf, guestsOf, HOMES, PLANT_OF } from './visitor-rules';
 
 /**
  * The guests of «Моя галявина» (PLAY-68; the customer's «по гостям - 2», 2026-12-06 12:50): the carrot's rabbit, the
@@ -142,7 +142,7 @@ export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z
   return {
     spots: [feedSpot],
     update: (dt) => { for (const v of all) step(v, dt); },
-    picked: (plant, first) => { if (first) arrive(GUEST_OF[plant]); },
+    picked: (plant, first) => { const id = guestOf(plant); if (first && id) arrive(id); },
     levers: {
       list: () => all.map((v) => ({ id: v.id, doing: v.doing, at: [+v.g.root.position.x.toFixed(2), +v.g.root.position.z.toFixed(2)] as [number, number], home: [v.home.x, v.home.z] as [number, number] })),
       feed: (id) => { const v = all.find((x) => x.id === id); return !!v && feed(v); },

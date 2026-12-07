@@ -31,6 +31,8 @@ export const REACH_PX = 60;
 export const ICON: Record<string, string> = {
   floor: '🟫', bed: '🌱', wall: '🧱', wall_rose: '🌸', wall_sky: '🩵', wall_window: '🪟', door: '🚪', fence: '🪵', path: '🪨', flowerbed: '🌷', lamp: '🏮',
   bench: '🪑', pethouse: '🛖',
+  // the worlds' own (./pieces.ts WORLD_SHAPES)
+  rosearch: '🌹', belllamp: '🔔', logwall: '🌲', stump: '🪵', shellfence: '🐚', coralbed: '🪸', gingerwall: '🍪', candylamp: '🍭', cloudstep: '☁️', vane: '🧭',
 };
 
 export interface BuildOptions {

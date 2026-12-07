@@ -4,15 +4,19 @@
  */
 import { describe, expect, it } from 'vitest';
 import { GUESTS } from '../../game/build/guests';
-import { PLANTS } from '../../game/build/plants';
+import { GARDEN_PLANTS as PLANTS, WORLD_PLANTS } from '../../game/build/plants';
 import { RADIUS, kept } from './layout';
-import { GUEST_OF, HOMES, PLANT_OF, guestsOf } from './visitor-rules';
+import { GUEST_OF, guestOf, HOMES, PLANT_OF, guestsOf } from './visitor-rules';
 
 describe('the guests of the glade', () => {
   it('the customer\'s pairs: carrot - rabbit, pumpkin - mouse, sunflower - tit, strawberry - snail; one each way', () => {
     expect(GUEST_OF).toEqual({ carrot: 'rabbit', pumpkin: 'mouse', sunflower: 'tit', strawberry: 'snail' });
     expect(new Set(PLANTS.map((p) => GUEST_OF[p]))).toEqual(new Set(GUESTS));
     for (const p of PLANTS) expect(PLANT_OF[GUEST_OF[p]]).toBe(p);
+  });
+  it('the worlds\' own plants bring no guest (their crops feed the worlds\' pets)', () => {
+    for (const p of WORLD_PLANTS) expect(guestOf(p), p).toBeNull();
+    for (const p of PLANTS) expect(guestOf(p)).toBe(GUEST_OF[p]);
   });
   it('each lives on the meadow, off the plot and the way to the wicket (1 m clear), 3 m from another', () => {
     for (const id of GUESTS) {

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { emptyGrid, pieces, put } from './grid';
-import { REWARD_SHAPES, SHAPES } from './pieces';
-import { PLANTS, PLANT_SHAPES } from './plants';
+import { REWARD_SHAPES, SHAPES, WORLD_SHAPES } from './pieces';
+import { PLANTS, PLANT_SHAPES, WORLD_PLANTS } from './plants';
 import { SHADOWED, createBuildView } from './render';
 
 /** The draw calls of the group as the renderer would count them: a mesh with copies (or any roof) once, twice if it casts a shadow. */
@@ -11,27 +11,29 @@ function calls(group: THREE.Group) {
   group.traverse((o) => {
     const m = o as THREE.Mesh & { count?: number };
     if (!m.isMesh || !m.visible) return;
-    const drawn = (m as THREE.InstancedMesh).isInstancedMesh ? m.count! > 0 : m.geometry.getAttribute('position') !== undefined;
+    const drawn = (m as THREE.InstancedMesh).isInstancedMesh ? m.count! > 0 : (m as unknown as THREE.BatchedMesh).isBatchedMesh ? true : m.geometry.getAttribute('position') !== undefined;
     if (drawn) n += m.castShadow ? 2 : 1;
   });
   return n;
 }
 
 describe('the building drawn', () => {
-  it('a plot full of every kind: one mesh a shape whatever the count; no more than 19 draw calls with the roof', () => {
+  it('a plot full of every kind: one mesh a shape whatever the count, the worlds\' own all in one; no more than 21 draw calls with the roof', () => {
     const v = createBuildView({ w: 8, d: 8, h: 3 });
     const g = emptyGrid(8, 8, 3);
-    const kinds = ['floor', 'wall', 'wall_rose', 'wall_sky', 'wall_window', 'door', 'fence', 'path', 'flowerbed', 'lamp', 'bed', 'bench', 'pethouse'];
+    const kinds = ['floor', 'wall', 'wall_rose', 'wall_sky', 'wall_window', 'door', 'fence', 'path', 'flowerbed', 'lamp', 'bed', 'bench', 'pethouse', ...WORLD_SHAPES];
     for (let x = 0; x < 8; x++) for (let z = 0; z < 8; z++) for (let f = 0; f < 3; f++) put(g, x, z, kinds[(x + z * 3 + f) % kinds.length]);
     v.update(g);
     const meshes: THREE.Object3D[] = [];
     v.group.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o); });
-    expect(meshes).toHaveLength(SHAPES.length + 2 + 1 + PLANT_SHAPES.length);      // 11 shapes, 2 glows, the roof, 6 of the beds
-    expect(calls(v.group)).toBeLessThanOrEqual(19);
-    // and every plant at every step growing in beds: six calls more, none a shadow
+    expect(meshes).toHaveLength(SHAPES.length + 2 + 1 + PLANT_SHAPES.length + 1);      // 11 shapes, 2 glows, the roof, 6 of the beds, the worlds' batch
+    expect(calls(v.group)).toBeLessThanOrEqual(21);
+    // and every plant at every step growing in beds: six calls more, none a shadow; the worlds' ripe plants in the batch
     v.plants(PLANTS.flatMap((plant, i) => [0, 1, 2].map((stage) => ({ x: i, z: stage, plant, stage: stage as 0 | 1 | 2 }))));
-    expect(calls(v.group)).toBeLessThanOrEqual(26);
-    expect(v.counts()['plant-sprout']).toBe(4);
+    expect(calls(v.group)).toBeLessThanOrEqual(28);
+    for (const p of WORLD_PLANTS) expect(v.counts()[`plant-${p}`]).toBe(1);
+    for (const s of WORLD_SHAPES) expect(v.counts()[s], s).toBeGreaterThan(0);
+    expect(v.counts()['plant-sprout']).toBe(PLANTS.length);
     expect(v.counts()['plant-sunflower']).toBe(1);
     const c = v.counts();
     expect(Object.entries(c).filter(([k]) => k !== 'roof' && !k.startsWith('plant-')).reduce((a, [, n]) => a + n, 0)).toBe(pieces(g).length);      // every piece drawn (a bed takes nothing on it)

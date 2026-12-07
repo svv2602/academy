@@ -12,8 +12,37 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PALETTE } from '../../core/style';
 
-export type Shape = 'floor' | 'wall' | 'window' | 'door' | 'fence' | 'path' | 'flowerbed' | 'lamp' | 'bed' | 'bench' | 'pethouse';
-export const SHAPES: readonly Shape[] = ['floor', 'wall', 'window', 'door', 'fence', 'path', 'flowerbed', 'lamp', 'bed', 'bench', 'pethouse'];
+export type BaseShape = 'floor' | 'wall' | 'window' | 'door' | 'fence' | 'path' | 'flowerbed' | 'lamp' | 'bed' | 'bench' | 'pethouse';
+/** The shapes of the first version and the rewards: one `InstancedMesh` each (./render.ts). */
+export const SHAPES: readonly BaseShape[] = ['floor', 'wall', 'window', 'door', 'fence', 'path', 'flowerbed', 'lamp', 'bed', 'bench', 'pethouse'];
+/**
+ * The worlds' own shapes (the customer's «да, делаем после публикации», 2026-12-07: the building with each world's own
+ * pieces): two a world, given by its residents (src/game/gifts.ts GIFTS) - the first world's arch of roses and bell
+ * lantern, the forest's log wall and stump stool, the sea's fence of shells and coral bed, the Sweet Land's gingerbread
+ * wall and candy lantern, the sky's cloud step and weathervane. Their ids have no «_» (a colour after it would be read).
+ * All of them are drawn by one `BatchedMesh` (./render.ts): one draw call and its shadow, however many kinds.
+ */
+export const WORLD_SHAPES = ['rosearch', 'belllamp', 'logwall', 'stump', 'shellfence', 'coralbed', 'gingerwall', 'candylamp', 'cloudstep', 'vane'] as const;
+export type WorldShape = (typeof WORLD_SHAPES)[number];
+export type Shape = BaseShape | WorldShape;
+/** The world's own shapes of each world, in the order its residents give them. */
+export const WORLD_FORMS: Readonly<Record<string, readonly [WorldShape, WorldShape]>> = {
+  fairy: ['rosearch', 'belllamp'], forest: ['logwall', 'stump'], sea: ['shellfence', 'coralbed'], sweet: ['gingerwall', 'candylamp'], sky: ['cloudstep', 'vane'],
+};
+/**
+ * What a world's shape does on the plot - the shape of the first version it stands for: a wall (a house of it gets a
+ * roof, she does not walk through), a fence, a lantern, a bench (in her way); its own word - in nobody's way (the arch
+ * she walks under, the coral bed, the cloud step she walks over).
+ */
+export const ROLE: Readonly<Record<WorldShape, string>> = {
+  rosearch: 'rosearch', belllamp: 'lamp', logwall: 'wall', stump: 'bench', shellfence: 'fence', coralbed: 'coralbed',
+  gingerwall: 'wall', candylamp: 'lamp', cloudstep: 'cloudstep', vane: 'lamp',
+};
+/** The role of a kind on the plot: its world shape's role, else the start of its id (`wall_rose` - a wall). */
+export function roleOf(kind: string): string {
+  const base = kind.split('_')[0];
+  return (ROLE as Record<string, string>)[base] ?? base;
+}
 /**
  * The pieces given for tasks (PLAY-65, the lead's word of 2026-12-06: «мебель, домики питомцам»): a bench and a little
  * house for a guest of the glade (the rabbit, the mouse, the tit, the snail - ./guests.ts). Not of the first version:
@@ -31,7 +60,7 @@ export const PLOT_KINDS: readonly string[] = [...new Set([...PLAIN_KINDS.slice(0
 export function shapeOf(kind: string): Shape | null {
   if (kind === 'wall_window' || kind.startsWith('wall_window_')) return 'window';
   const base = kind.split('_')[0];
-  return (SHAPES as readonly string[]).includes(base) ? (base as Shape) : null;
+  return (SHAPES as readonly string[]).includes(base) || (WORLD_SHAPES as readonly string[]).includes(base) ? (base as Shape) : null;
 }
 
 /** The tint of a kind's copy: the palette's colour after its shape's name (`wall_rose`), else white. */
@@ -55,6 +84,13 @@ const box = (w: number, h: number, d: number, x: number, y: number, z: number, c
 const gem = (r: number, x: number, y: number, z: number, colour: string) => coloured(new THREE.OctahedronGeometry(r, 0).translate(x, y, z), colour);
 const post = (r: number, h: number, x: number, y: number, z: number, colour: string) => coloured(new THREE.CylinderGeometry(r, r, h, 6).translate(x, y + h / 2, z), colour);
 const merge = (parts: Part[]) => mergeGeometries(parts, false)!;
+const ball = (r: number, x: number, y: number, z: number, colour: string, sx = 1, sy = 1, sz = 1) =>
+  coloured(new THREE.IcosahedronGeometry(r, 0).scale(sx, sy, sz).translate(x, y, z), colour);
+/** A log along x (or z), its middle at x, y, z. */
+const log = (len: number, r: number, x: number, y: number, z: number, colour: string, alongZ = false) =>
+  coloured(new THREE.CylinderGeometry(r, r, len, 5).rotateZ(Math.PI / 2).rotateY(alongZ ? Math.PI / 2 : 0).translate(x, y, z), colour);
+/** The lantern's light: one place for every lantern, so the world's lanterns light in the lantern's glowing mesh (./render.ts). */
+export const lampGlow = () => gem(0.09, 0, 1.44, 0, P.goldGlow);
 /** A board turned round z (a roof's slope), its middle at x, y, z. */
 const slope = (w: number, h: number, d: number, x: number, y: number, z: number, rz: number, colour: string) =>
   coloured(new THREE.BoxGeometry(w, h, d).rotateZ(rz).translate(x, y, z), colour);
@@ -119,6 +155,76 @@ export function shapeGeometry(shape: Shape): { body: THREE.BufferGeometry; glow?
     case 'lamp':
       return { body: merge([post(0.05, 1.3, 0, 0, 0, P.woodDark), box(0.24, 0.04, 0.24, 0, 1.3, 0, P.woodDark), box(0.28, 0.06, 0.28, 0, 1.56, 0, P.woodDark),
         ...[-0.1, 0.1].flatMap((x) => [-0.1, 0.1].map((z) => box(0.03, 0.24, 0.03, x, 1.32, z, P.woodDark)))]),
-        glow: gem(0.09, 0, 1.44, 0, P.goldGlow) };
+        glow: lampGlow() };
+    default:
+      return worldShape(shape);
+  }
+}
+
+/** The worlds' own shapes (`WORLD_SHAPES`): their light, if any, is the lantern's (`lampGlow`). */
+function worldShape(shape: WorldShape): { body: THREE.BufferGeometry; glow?: THREE.BufferGeometry } {
+  switch (shape) {
+    case 'rosearch': {
+      // two green posts and a half ring of leaves over the path, roses along it: she walks under it
+      const ring = coloured(new THREE.TorusGeometry(0.4, 0.05, 4, 10, Math.PI).translate(0, 1.0, 0), P.leaf);
+      const roses = [0.2, 0.6, 1, 1.4, 1.8, 2.2, 2.6, 2.94].map((a, i) => gem(0.065, Math.cos(a) * 0.4, 1.0 + Math.sin(a) * 0.4, 0, i % 2 ? P.rose : P.petal));
+      return { body: merge([post(0.05, 1.0, -0.4, 0, 0, P.leaf), post(0.05, 1.0, 0.4, 0, 0, P.leaf), ring, ...roses,
+        box(0.16, 0.05, 0.16, -0.4, 0, 0, P.woodDark), box(0.16, 0.05, 0.16, 0.4, 0, 0, P.woodDark)]) };
+    }
+    case 'belllamp':
+      // a lantern of the valley: a curved post and a lilac bell over the light
+      return { body: merge([post(0.045, 1.25, 0, 0, 0, P.woodDark), box(0.2, 0.05, 0.2, 0, 0, 0, P.woodDark), box(0.04, 0.04, 0.2, 0, 1.6, 0.05, P.woodDark),
+        coloured(new THREE.CylinderGeometry(0.05, 0.17, 0.22, 8).translate(0, 1.52, 0), P.lilac), gem(0.035, 0, 1.68, 0, P.lilac),
+        coloured(new THREE.TorusGeometry(0.16, 0.02, 3, 8).rotateX(Math.PI / 2).translate(0, 1.41, 0), P.gold)]), glow: lampGlow() };
+    case 'logwall': {
+      // a block of the forest's logs: lying along each face, crossing at the corners
+      const logs: Part[] = [];
+      for (let i = 0; i < 4; i++) {
+        const y = 0.11 + i * 0.22;
+        logs.push(log(1, 0.11, 0, y, -0.38, i % 2 ? P.wood : P.woodDark), log(1, 0.11, 0, y, 0.38, i % 2 ? P.wood : P.woodDark));
+        logs.push(log(0.76, 0.1, -0.38, y + 0.11, 0, i % 2 ? P.woodDark : P.wood, true), log(0.76, 0.1, 0.38, y + 0.11, 0, i % 2 ? P.woodDark : P.wood, true));
+      }
+      return { body: merge([box(0.7, 0.96, 0.7, 0, 0, 0, '#a0714d'), ...logs]) };
+    }
+    case 'stump':
+      // a stump to sit on: rings on its cut, three roots
+      return { body: merge([coloured(new THREE.CylinderGeometry(0.26, 0.31, 0.42, 9).translate(0, 0.21, 0), P.woodDark),
+        coloured(new THREE.CylinderGeometry(0.25, 0.25, 0.03, 9).translate(0, 0.42, 0), '#e8c79a'),
+        coloured(new THREE.TorusGeometry(0.14, 0.012, 3, 9).rotateX(Math.PI / 2).translate(0, 0.445, 0), P.wood),
+        ...[0, 2.1, 4.2].map((a) => box(0.1, 0.08, 0.2, Math.sin(a) * 0.3, 0, Math.cos(a) * 0.3, P.woodDark, a)), gem(0.05, 0.12, 0.47, 0.05, P.moss)]) };
+    case 'shellfence': {
+      // a low fence of the sea: a rail of sand stone, scallop shells standing on it, a pearl between
+      const shell = (x: number, colour: string) => coloured(new THREE.CylinderGeometry(0.15, 0.15, 0.04, 7, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2).translate(x, 0.33, 0), colour);
+      return { body: merge([box(1, 0.3, 0.16, 0, 0, 0, '#e9dcc8'), box(1, 0.04, 0.2, 0, 0.3, 0, '#d8c7ad'),
+        shell(-0.33, '#ffd6c2'), shell(0, P.petal), shell(0.33, '#fff0dc'), ...[-0.165, 0.165].map((x) => ball(0.04, x, 0.38, 0, P.white))]) };
+    }
+    case 'coralbed': {
+      // a bed of the sea: sand in a frame of blue stones, corals branching up, a starfish
+      const coral = (x: number, z: number, colour: string, h: number) => [post(0.025, h, x, 0.16, z, colour), post(0.02, h * 0.6, x + 0.06, 0.16 + h * 0.4, z, colour),
+        gem(0.035, x, 0.16 + h, z, colour), gem(0.025, x + 0.06, 0.16 + h, z, colour)];
+      return { body: merge([box(0.9, 0.14, 0.9, 0, 0, 0, P.sky), box(0.8, 0.04, 0.8, 0, 0.14, 0, '#f3e2b5'),
+        ...coral(-0.22, -0.2, '#ff7f6e', 0.36), ...coral(0.2, -0.15, P.rose, 0.3), ...coral(-0.1, 0.22, P.lilac, 0.26), ...coral(0.24, 0.24, '#ff9a5c', 0.22),
+        ...[0, 1.26, 2.51, 3.77, 5.03].map((a) => box(0.04, 0.02, 0.12, 0.02 + Math.sin(a) * 0.05, 0.18, 0.02 + Math.cos(a) * 0.05, P.gold, a))]) };
+    }
+    case 'gingerwall': {
+      // a block of gingerbread: icing along its top edges and in a zigzag on its faces, sweets stuck on
+      const icing = [-0.46, 0.46].flatMap((z) => [box(0.96, 0.06, 0.04, 0, 0.88, z, P.white), ...[-0.3, 0, 0.3].map((x, i) => coloured(new THREE.BoxGeometry(0.04, 0.22, 0.04).rotateZ(i % 2 ? 0.5 : -0.5).translate(x, 0.66, z), P.white))]);
+      const sweets = [-0.46, 0.46].flatMap((z) => [gem(0.04, -0.25, 0.35, z, P.rose), gem(0.04, 0.25, 0.35, z, P.sky), gem(0.04, 0, 0.2, z, P.gold)]);
+      return { body: merge([box(0.94, 0.96, 0.94, 0, 0, 0, '#c8834a'), ...[-0.46, 0.46].map((x) => box(0.04, 0.06, 0.96, x, 0.88, 0, P.white)), ...icing, ...sweets]) };
+    }
+    case 'candylamp':
+      // a lantern of candy: a striped stick, a cage of rose sticks round the light, a sweet on its top
+      return { body: merge([...Array.from({ length: 6 }, (_, i) => post(0.05, 0.215, 0, i * 0.215, 0, i % 2 ? P.rose : P.white)),
+        box(0.24, 0.04, 0.24, 0, 1.3, 0, P.rose), box(0.28, 0.06, 0.28, 0, 1.56, 0, P.petal),
+        ...[-0.1, 0.1].flatMap((x) => [-0.1, 0.1].map((z) => box(0.03, 0.24, 0.03, x, 1.32, z, P.rose))), ball(0.07, 0, 1.68, 0, P.sky)]), glow: lampGlow() };
+    case 'cloudstep':
+      // a step of cloud to walk over: puffs, flat on top
+      return { body: merge([[-0.22, -0.2, 0.26], [0.2, -0.22, 0.24], [-0.2, 0.22, 0.25], [0.22, 0.2, 0.27], [0, 0, 0.3]].map(([x, z, r], i) =>
+        ball(r, x, 0.15, z, i % 2 ? '#eef6ff' : P.white, 1, 0.55, 1))) };
+    case 'vane':
+      // a weathervane: a post, the four arms of the winds, a golden arrow with a tail on its top
+      return { body: merge([post(0.035, 1.2, 0, 0, 0, P.woodDark), box(0.18, 0.06, 0.18, 0, 0, 0, P.woodDark),
+        box(0.5, 0.025, 0.025, 0, 1.0, 0, P.woodDark), box(0.025, 0.025, 0.5, 0, 1.0, 0, P.woodDark), ...[[0.25, 0], [-0.25, 0], [0, 0.25], [0, -0.25]].map(([x, z]) => gem(0.03, x, 1.01, z, P.gold)),
+        box(0.7, 0.03, 0.03, 0, 1.25, 0, P.gold), gem(0.07, 0.36, 1.265, 0, P.gold), box(0.16, 0.14, 0.02, -0.3, 1.2, 0, P.gold), ball(0.05, 0, 1.3, 0, P.gold)]) };
   }
 }
