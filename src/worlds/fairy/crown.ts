@@ -1,0 +1,67 @@
+/**
+ * The queen and the suspiciously important stump (a story of a deed; the customer's word of 2026-12-07 ≈14:42 «давай
+ * делаем все по очереди», 19:45 «по королеве - годится»; the scene: ./crown-play.ts): the places and the days, pure.
+ *
+ * The queen wants to play hide-and-seek, but as soon as she peeps out of a bush everyone bows: «I have not won once in
+ * three hundred years». She takes off her crown and gives it to the Keeper. Where to put it? On a stump - and the fox
+ * greets the stump most properly; or on the deer's antlers - the crown rides off round his meadow with the fox bowing
+ * after it, and then it lies on the stump all the same. The queen hides behind one of three bushes by the stump and is
+ * given away by her own giggle. Since then, on the first visit of each later day, the crown lies on the stump and she is
+ * hidden again near it - behind another bush each time. The world's mark `crown` (src/game/marks.ts): `<stump|deer>:played`.
+ */
+export interface Spot { x: number; z: number }
+export const CROWN_MARK = 'crown';
+export type Way = 'stump' | 'deer';
+export const WAYS: readonly Way[] = ['stump', 'deer'];
+
+/** The queen's home (./quests.ts) - a copy, so that this module stays pure (the test holds them the same). */
+export const QUEEN_AT = { x: -7.2, z: -46.5 };
+/** The deer's home (./quests.ts), a copy as the queen's. */
+export const DEER_AT = { x: 29, z: 7 };
+/** The suspiciously important stump: west of the queen on her hill, off the path to the castle. */
+export const STUMP = { x: -13.5, z: -46.5 };
+/** The three bushes by the stump she hides behind, each 4.5-5.5 m off it; the queen stands on the far side of one. */
+export const BUSHES: readonly Spot[] = [{ x: -17, z: -50 }, { x: -17.5, z: -43 }, { x: -12.5, z: -41.5 }];
+/** Where the button «Підстав роги» stands: 5 m east of the deer, out of his talk. */
+export const HORNS_AT = { x: DEER_AT.x + 5, z: DEER_AT.z };
+/** Where the fox comes running in from to the stump (out of the glade's sight, down the hill). */
+export const FOX_IN = { x: STUMP.x, z: STUMP.z + 12 };
+/** m: the reach of the buttons by the stump and by the deer; she finds the queen this near her bush; the queen counts as she comes this near. */
+export const STUMP_R = 1.3, HORNS_R = 1.5, FOUND_R = 2.6, COUNT_R = 9;
+/** m: the reach of a character's talk spot (src/game/talk-spot.ts `talkSpot`): no button of the scene overlaps it. */
+export const TALK_R = 3.0;
+/** m from the queen: further than this with the crown in her hands, it goes back to her (as far as the deer and a margin). */
+export const CARRY_MAX = 80;
+/** m: the deer's walk with the crown, a ring round his home. */
+export const DEER_RING = 4;
+
+export interface State { way: Way; day: string }
+/** The mark read: null - not played yet (or a value of another kind). */
+export function readState(m: { v: string; day: string } | null): State | null {
+  if (!m) return null;
+  const parts = m.v.split(':'), [w, s] = parts;
+  return parts.length === 2 && WAYS.includes(w as Way) && s === 'played' ? { way: w as Way, day: m.day } : null;
+}
+export const valueOf = (way: Way) => `${way}:played`;
+
+/** She hides again today: played on an earlier day (not on a day later than today - the clock back). */
+export const hidesToday = (st: State | null, today: string): boolean => !!st && today > st.day;
+
+/** The bush of the hiding on `day`: never the same two days running (by the day's number), the first game's the first bush. */
+export function bushOf(day: string | null): number {
+  if (!day) return 0;
+  const n = Math.round(Date.parse(`${day}T12:00:00Z`) / 86_400_000);
+  return ((n % BUSHES.length) + BUSHES.length) % BUSHES.length;
+}
+/** Behind a bush: the far side of it from the queen's home, where she stands hidden. */
+export function behind(i: number): Spot {
+  const b = BUSHES[i], dx = b.x - QUEEN_AT.x, dz = b.z - QUEEN_AT.z, l = Math.hypot(dx, dz) || 1;
+  return { x: b.x + (dx / l) * 0.9, z: b.z + (dz / l) * 0.9 };
+}
+
+/** The day before `day` (YYYY-MM-DD): the walkthrough's lever moves the day of the game back, so today is a later one. */
+export function dayBefore(day: string): string {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
