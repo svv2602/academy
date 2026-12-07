@@ -21,6 +21,8 @@ import { createGladePets, gladePetModels } from './pets-here';
 import { createPlot, PLOT_SIZE } from './plot';
 import { createVisitors } from './visitors';
 import { createPetFeed } from './pet-feed';
+import { createGardenPlace } from './garden-place';
+import { setPlot } from '../../game/glade-plot';
 import { WORLD_SHAPES } from '../../game/build/pieces';
 import { gladeWords } from './words';
 
@@ -139,6 +141,10 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   const pets = createGladePets(g, scope, L.pets, heightAt);
   // the worlds' own crops feed the worlds' pets living here (the customer's «а - кормим питомцев миров», 2026-12-07)
   const petFeed = createPetFeed(g, scope, pets, heightAt, { onFed: () => words.say('glade_pet_fed') });
+  // the tasks of her plot (src/game/glade-plot.ts): their right answer changes the glade while she is here
+  const garden = createGardenPlace(g, plot, visitors, pets, petFeed);
+  setPlot(g, garden.place);
+  scope.own(() => setPlot(g, null));
   // a pet of a world come to live here (PLAY-66, ./pets-here.ts): the cat's word once in the game - with the first of them
   // she finds here (those found and not walking after her, ./pet-homes.ts residents)
   if (residents(foundPets(g.save), g.pets?.follower ? (g.save.pet ?? null) : null).length) words.say('glade_pet');
@@ -168,7 +174,7 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
         L.light.uScale.value = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
       },
     },
-    debug: { npcs: [], more: { plot: PLOT, build: plot.levers, harvest: plot.harvest, guests: visitors.levers, gladePets: pets.levers, petFeed: petFeed.levers, flowers: flowerbeds.levers, creatures: creatures.herd.all, trees: L.look.trees.length }, talk: () => {}, cheatWorld: () => '' },
+    debug: { npcs: [], more: { plot: PLOT, build: plot.levers, harvest: plot.harvest, guests: visitors.levers, gladePets: pets.levers, petFeed: petFeed.levers, garden: garden.levers, flowers: flowerbeds.levers, creatures: creatures.herd.all, trees: L.look.trees.length }, talk: () => {}, cheatWorld: () => '' },
     book: { parts: () => [], stats: () => [{ icon: '⭐', label: 'col_stars', value: String(save.stars) }] },
     lines: LINES,
     hud: () => '',

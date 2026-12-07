@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createStage, type Game } from '../../game/context';
 import { circlesOf } from '../../game/build/collide';
-import { erase, isBed, loadBuild, pieces, storeBuild, topAt, type Grid } from '../../game/build/grid';
+import { emptyGrid, erase, isBed, loadBuild, pieces, put, storeBuild, topAt, type Grid } from '../../game/build/grid';
 import { building, openBuild } from '../../game/build/mode';
 import type { Plant, Stage } from '../../game/build/plants';
 import { sfx } from '../../core/audio';
@@ -55,6 +55,18 @@ export interface GladePlot {
     /** Plant the empty bed at a cell with a seed she holds; the seeds in her hands; one more seed (?debug: the block's); how many of a piece are left. */
     plant(x: number, z: number): Plant | null; seeds(): Record<string, number>; seed(plant: Plant): void; free(kind: string): number;
   };
+  /**
+   * The cat plants up to `n` empty beds with `plant`, seeds of his own (hers are not taken): a sprout of today on each,
+   * nearest the plot's front first. How many he planted (the tasks of her plot, src/game/glade-plot.ts).
+   */
+  catPlant(n: number, plant: Plant): number;
+  /** The beds of the plot: how many stand, how many are planted. */
+  beds(): { all: number; planted: number };
+  /**
+   * The walkthrough's plot (`__game.garden.set`, ?debug only): the plot cleared, `beds` beds in the row at its front,
+   * the first `planted` of them with a carrot of today. Written to the save; drawn now.
+   */
+  setBeds(beds: number, planted: number): void;
 }
 
 /**
@@ -199,6 +211,31 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
     run: () => { if (pickCell) pickBed(pickCell.x, pickCell.z); },
   };
 
+  /** The empty beds, nearest the plot's front (its high z, the side she comes from) first. */
+  const emptyCells = () => pieces(grid).filter(({ x, z, piece }) => isBed(piece.kind) && !beds()[`${x},${z}`])
+    .map(({ x, z }) => ({ x, z })).sort((a, b) => b.z - a.z || a.x - b.x);
+  function catPlant(n: number, plant: Plant) {
+    const cells = emptyCells().slice(0, Math.max(0, Math.floor(n))), today = dayKey(new Date());
+    for (const { x, z } of cells) {
+      beds()[`${x},${z}`] = { plant, steps: 0, day: today };
+      g.sparks.burst(cellMid(x, z).setY(0.3), '#c9ee7c', 12, 1.4);
+    }
+    if (cells.length) { g.persist(); redraw(); sfx('pop'); }
+    return cells.length;
+  }
+  function setBeds(n: number, planted: number) {
+    grid = emptyGrid(PLOT_SIZE.w, PLOT_SIZE.d, PLOT_SIZE.h);
+    for (const k of Object.keys(beds())) delete beds()[k];
+    const today = dayKey(new Date());
+    for (let i = 0; i < n; i++) {
+      const x = i % PLOT_SIZE.w, z = PLOT_SIZE.d - 1 - Math.floor(i / PLOT_SIZE.w);
+      put(grid, x, z, 'bed');
+      if (i < planted) beds()[`${x},${z}`] = { plant: 'carrot', steps: 0, day: today };
+    }
+    storeBuild(ws, grid);
+    g.persist(); redraw();
+  }
+
   const middle = new THREE.Vector3(origin.x, origin.y, origin.z);
   const plot = {
     spot: { pos: middle, r: BUILD_REACH, label: 'glade_build', on: () => !building, run: () => { void open(); } } satisfies Spot,
@@ -220,6 +257,9 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
       seed: (plant: Plant) => { giveSeed(g.save, plant); g.persist(); },
       free: (kind: string) => free(kind),
     },
+    catPlant,
+    beds: () => ({ all: pieces(grid).filter((p) => isBed(p.piece.kind)).length, planted: Object.keys(beds()).length }),
+    setBeds,
   };
   return plot;
 }

@@ -25,6 +25,8 @@ export const FEED_REACH = 1.8;
 type Doing = 'come' | 'stand' | 'walk' | 'eat' | 'joy';
 interface Visitor {
   id: GuestId; g: Guest; doing: Doing; t: number; until: number; to: THREE.Vector3; home: THREE.Vector3; heading: number; joys: number;
+  /** Its bowl; whether this meal is the cat's treat (nothing taken, no word of feeding). */
+  bowl: THREE.Mesh; treat: boolean;
 }
 
 export interface Visitors {
@@ -32,6 +34,10 @@ export interface Visitors {
   update(dt: number): void;
   /** A crop was picked: with the first of its plant, its guest comes. */
   picked(plant: Plant, first: boolean): void;
+  /** The cat's treat for the guests named (or all of them) at their places: each not busy eats from its bowl and is glad; nothing written. How many. */
+  treat(who: readonly string[] | 'all'): number;
+  /** The guests here now. */
+  ids(): GuestId[];
   readonly levers: {
     list(): { id: GuestId; doing: Doing; at: [number, number]; home: [number, number] }[];
     feed(id: GuestId): boolean;
@@ -46,10 +52,9 @@ export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z
   const ws = g.ws as unknown as Record<string, unknown>;
   const rnd = mulberry32(31);
   const all: Visitor[] = [];
-  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.1, 0.07, 12), new THREE.MeshStandardMaterial({ color: '#f2c38b', roughness: 0.8 }));
-  bowl.visible = false; bowl.name = 'guest-bowl';
-  g.scene.add(bowl);
-  scope.own(() => { bowl.removeFromParent(); bowl.geometry.dispose(); (bowl.material as THREE.Material).dispose(); });
+  // a bowl each (the cat's treat feeds them all at once, src/game/glade-plot.ts), one geometry and material for all
+  const bowlGeo = new THREE.CylinderGeometry(0.14, 0.1, 0.07, 12), bowlMat = new THREE.MeshStandardMaterial({ color: '#f2c38b', roughness: 0.8 });
+  scope.own(() => { bowlGeo.dispose(); bowlMat.dispose(); });
 
   const place = (id: GuestId, from: THREE.Vector3 | null) => {
     const home = new THREE.Vector3(HOMES[id].x, 0, HOMES[id].z);
@@ -57,11 +62,14 @@ export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z
     const at = from ?? home.clone().add(new THREE.Vector3(rnd() - 0.5, 0, rnd() - 0.5));
     g0.root.position.set(at.x, ground(at.x, at.z), at.z);
     g.scene.add(g0.root);
-    const v: Visitor = { id, g: g0, doing: from ? 'come' : 'stand', t: 0, until: 1 + rnd() * 2, to: home.clone(), home, heading: 0, joys: 0 };
+    const bowl = new THREE.Mesh(bowlGeo, bowlMat);
+    bowl.visible = false; bowl.name = 'guest-bowl';
+    g.scene.add(bowl);
+    const v: Visitor = { id, g: g0, doing: from ? 'come' : 'stand', t: 0, until: 1 + rnd() * 2, to: home.clone(), home, heading: 0, joys: 0, bowl, treat: false };
     all.push(v);
     return v;
   };
-  scope.own(() => { for (const v of all) { v.g.root.removeFromParent(); v.g.dispose(); } all.length = 0; });
+  scope.own(() => { for (const v of all) { v.g.root.removeFromParent(); v.g.dispose(); v.bowl.removeFromParent(); } all.length = 0; });
   // those who came before stand at their places
   for (const id of guestsOf(ws)) place(id, null);
 
@@ -73,16 +81,17 @@ export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z
     const h = HOMES[id], a = Math.atan2(h.z, h.x);
     place(id, new THREE.Vector3(Math.cos(a) * 19, 0, Math.sin(a) * 19));
   };
-  const feed = (v: Visitor) => {
-    if (v.doing === 'eat' || v.doing === 'joy' || v.doing === 'come' || !take(ws, PLANT_OF[v.id])) return false;
-    g.persist();
-    v.doing = 'eat'; v.t = 0; v.until = EAT_S;
+  /** Feeds a guest: with a crop of its plant taken from the store, or (`treat`) the cat's treat - nothing taken. */
+  const feed = (v: Visitor, treat = false) => {
+    if (v.doing === 'eat' || v.doing === 'joy' || v.doing === 'come') return false;
+    if (!treat) { if (!take(ws, PLANT_OF[v.id])) return false; g.persist(); }
+    v.doing = 'eat'; v.t = 0; v.until = EAT_S; v.treat = treat;
     // it turns to her; the bowl at its nose, a little ahead of it on the ground
     const p = g.hero.root.position, r = v.g.root.position;
     v.heading = Math.atan2(p.x - r.x, p.z - r.z);
     const m = MOUTH[v.id], ahead = m[2] + 0.12;
-    bowl.position.set(r.x + Math.sin(v.heading) * ahead, ground(r.x, r.z) + 0.035, r.z + Math.cos(v.heading) * ahead);
-    bowl.visible = true;
+    v.bowl.position.set(r.x + Math.sin(v.heading) * ahead, ground(r.x, r.z) + 0.035, r.z + Math.cos(v.heading) * ahead);
+    v.bowl.visible = true;
     sfx('pop');
     return true;
   };
@@ -112,7 +121,7 @@ export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z
         break;
       case 'eat':
         pose = 'eat';
-        if (v.t > v.until) { bowl.visible = false; v.doing = 'joy'; v.t = 0; v.until = JOY_S * 2; v.joys++; sfx('good'); hooks.onFed?.(v.id); g.sparks.burst(r.clone().setY(r.y + 0.5), '#ffd1ec', 22, 2.2); }
+        if (v.t > v.until) { v.bowl.visible = false; v.doing = 'joy'; v.t = 0; v.until = JOY_S * 2; v.joys++; sfx('good'); if (!v.treat) hooks.onFed?.(v.id); g.sparks.burst(r.clone().setY(r.y + 0.5), '#ffd1ec', 22, 2.2); }
         break;
       case 'joy': pose = 'joy'; if (v.t > v.until) { v.doing = 'stand'; v.t = 0; v.until = 2 + rnd() * 2; } break;
     }
@@ -142,6 +151,8 @@ export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z
   return {
     spots: [feedSpot],
     update: (dt) => { for (const v of all) step(v, dt); },
+    treat: (who) => all.filter((v) => who === 'all' || who.includes(v.id)).reduce((n, v) => n + (feed(v, true) ? 1 : 0), 0),
+    ids: () => all.map((v) => v.id),
     picked: (plant, first) => { const id = guestOf(plant); if (first && id) arrive(id); },
     levers: {
       list: () => all.map((v) => ({ id: v.id, doing: v.doing, at: [+v.g.root.position.x.toFixed(2), +v.g.root.position.z.toFixed(2)] as [number, number], home: [v.home.x, v.home.z] as [number, number] })),

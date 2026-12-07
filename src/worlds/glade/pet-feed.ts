@@ -24,26 +24,30 @@ export interface PetFeed {
   readonly spot: Spot;
   update(dt: number): void;
   /** The walkthrough's lever (`__game.petFeed`, ?debug only): feed a pet living here, as the button does. */
+  /** The cat's treat for the pets named (or all living here): each not eating eats from its bowl and hops; nothing written. How many. */
+  treat(who: readonly string[] | 'all'): number;
   readonly levers: { feed(id: string): boolean; eating(): string | null };
 }
 
 export function createPetFeed(g: Game, scope: WorldScope, pets: GladePets, ground: (x: number, z: number) => number, hooks: { onFed?(id: string): void } = {}): PetFeed {
   const ws = g.ws as unknown as Record<string, unknown>;
-  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.1, 0.07, 12), new THREE.MeshStandardMaterial({ color: '#c8e6ff', roughness: 0.8 }));
-  bowl.visible = false; bowl.name = 'pet-bowl';
-  g.scene.add(bowl);
-  scope.own(() => { bowl.removeFromParent(); bowl.geometry.dispose(); (bowl.material as THREE.Material).dispose(); });
-  let eating: { id: string; t: number } | null = null;
+  // a bowl a pet eating (the cat's treat feeds them all at once), one geometry and material for all
+  const bowlGeo = new THREE.CylinderGeometry(0.14, 0.1, 0.07, 12), bowlMat = new THREE.MeshStandardMaterial({ color: '#c8e6ff', roughness: 0.8 });
+  const eating = new Map<string, { t: number; bowl: THREE.Mesh; treat: boolean }>();
+  scope.own(() => { for (const e of eating.values()) e.bowl.removeFromParent(); eating.clear(); bowlGeo.dispose(); bowlMat.dispose(); });
 
-  const feed = (id: string) => {
+  /** Feeds a pet: with a crop of its world's plant taken from the store, or (`treat`) the cat's treat - nothing taken. */
+  const feed = (id: string, treat = false) => {
     const plant = plantOfPet(id), pet = pets.levers.list().find((p) => p.id === id);
-    if (eating || !plant || !pet || !take(ws, plant)) return false;
-    g.persist();
+    if (eating.has(id) || !pet || (!treat && (!plant || !take(ws, plant)))) return false;
+    if (!treat) g.persist();
     // the bowl on the ground between the pet and her, a little ahead of the pet
     const h = g.hero.root.position, [x, z] = pet.at, d = Math.hypot(h.x - x, h.z - z) || 1;
+    const bowl = new THREE.Mesh(bowlGeo, bowlMat);
+    bowl.name = 'pet-bowl';
     bowl.position.set(x + ((h.x - x) / d) * 0.4, ground(x, z) + 0.035, z + ((h.z - z) / d) * 0.4);
-    bowl.visible = true;
-    eating = { id, t: 0 };
+    g.scene.add(bowl);
+    eating.set(id, { t: 0, bowl, treat });
     sfx('pop');
     return true;
   };
@@ -56,7 +60,7 @@ export function createPetFeed(g: Game, scope: WorldScope, pets: GladePets, groun
     // button before its update)
     on: () => {
       near = null;
-      if (eating) return false;
+      if (eating.size) return false;
       const h = g.hero.root.position, crops = cropsOf(ws);
       let best = PET_FEED_REACH;
       for (const p of pets.levers.list()) {
@@ -73,15 +77,16 @@ export function createPetFeed(g: Game, scope: WorldScope, pets: GladePets, groun
   return {
     spot,
     update(dt) {
-      if (!eating) return;
-      eating.t += dt;
-      if (eating.t < PET_EAT_S) return;
-      const id = eating.id;
-      eating = null; bowl.visible = false;
-      pets.levers.joy(id);
-      sfx('good');
-      hooks.onFed?.(id);
+      for (const [id, e] of eating) {
+        e.t += dt;
+        if (e.t < PET_EAT_S) continue;
+        eating.delete(id); e.bowl.removeFromParent();
+        pets.levers.joy(id);
+        sfx('good');
+        if (!e.treat) hooks.onFed?.(id);
+      }
     },
-    levers: { feed, eating: () => eating?.id ?? null },
+    treat: (who) => pets.levers.list().filter((p) => who === 'all' || who.includes(p.id)).reduce((n, p) => n + (feed(p.id, true) ? 1 : 0), 0),
+    levers: { feed: (id) => feed(id), eating: () => eating.keys().next().value ?? null },
   };
 }
