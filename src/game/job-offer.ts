@@ -28,7 +28,7 @@ import { dayKey } from './playtime';
 import { calmScreen } from './say-later';
 import { levelFor, recordTask } from './skills';
 import { jobOf } from './tasks/jobs';
-import { plotJobOf, plotNow, type PlotDo } from './tasks/plot-jobs';
+import { plotJobOf, plotNow, type PlotDo, type PlotTask } from './tasks/plot-jobs';
 import { plotOf } from './glade-plot';
 import { answerOf, showTask } from './taskviews/panel';
 
@@ -42,6 +42,9 @@ export const JOBS_A_DAY = 3;
 export const JOB_WAIT_S = 8;
 /** The card: its box, who asks, its ✕ (src/ui/choice-card.ts). */
 export const JOB_CARD = { id: 'jobCard', who: '🐱', cls: 'job-card', closeId: 'jobNo' } as const;
+
+/** The cat's word of the change a task of her plot made (the customer's «ок, взять последний вариант» of 2026-12-07). */
+const DONE_LINE = { plant: 'glade_garden_planted', seeds: 'glade_garden_seeds', treat: 'glade_garden_treat' } as const;
 
 /** The walkthrough's lever; the game never pulls it. */
 export const jobsState: { held: boolean; day: string | null; wait: number | null } = { held: false, day: null, wait: null };
@@ -79,11 +82,16 @@ export function installJobs(g: Game): Jobs {
   let solved = 0, declined = 0, withdrawn = 0, last: string | null = null, change: (PlotDo & { done: number }) | null = null;
   const ws = () => g.ws as unknown as Record<string, unknown>;
 
+  // a task of her own plot when it holds one (the customer's «да, делаем 2…» of 2026-12-07), else an order: drawn as the
+  // card comes, so that the cat's line offers what it is
+  let own: PlotTask | null = null;
+  const draw = () => {
+    const place = plotOf(g);
+    own = place ? plotJobOf(levelFor(g.save, 'problems'), plotNow(g.save, place.pets()), g.rng, last) : null;
+  };
+
   const play = async () => {
-    // a task of her own plot when it holds one (the customer's «да, делаем 2…» of 2026-12-07), else an order
-    const s = g.save, level = levelFor(s, 'problems'), place = plotOf(g);
-    const own = place ? plotJobOf(level, plotNow(s, place.pets()), g.rng, last) : null;
-    const spec = own?.spec ?? jobOf(level, g.rng);
+    const s = g.save, place = plotOf(g), spec = own?.spec ?? jobOf(levelFor(s, 'problems'), g.rng);
     last = spec.body.id; change = null;
     const res = await g.task(() => showTask(spec, g.hooksFor('🐱')));
     g.plan.done(spec, res);
@@ -92,15 +100,19 @@ export function installJobs(g: Game): Jobs {
     jobSolved(ws(), jobsToday());
     solved++;
     // the right answer changes the glade: what the question asked, only added (src/game/glade-plot.ts)
-    if (own && place) change = { ...own.change, done: place.reward(own.change.kind, own.change.n, { plant: own.change.plant, who: own.change.who }).done };
+    if (own && place) {
+      change = { ...own.change, done: place.reward(own.change.kind, own.change.n, { plant: own.change.plant, who: own.change.who }).done };
+      void g.speech.line(DONE_LINE[own.change.kind], 'hint', 6000);
+    }
     giftsOf(g)?.owe(JOB_GIFTS_OF);
     g.persist();
-    void g.praise();
+    if (!change) void g.praise();
   };
 
   const offer = () => {
     offered = true; open = true; actionsAt = actionsNow();
-    void g.speech.line('glade_order_offer', 'hint', 6000);
+    draw();
+    void g.speech.line(own ? 'glade_garden_offer' : 'glade_order_offer', 'hint', 6000);
     void chooseOne(JOB_CARD, [{ id: 'jobYes', icon: '🔨', text: t('dare_yes') }]).then(async (i) => {
       open = false; calm = 0;
       if (i === -2) { withdrawn++; offered = false; return; }       // taken away: offered again at the next calm moment

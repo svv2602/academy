@@ -176,6 +176,9 @@ describe('the cat\'s card of an order (installJobs)', () => {
       expect(h.save.skills.problems?.tasks).toBe(1);
       expect(h.ws.jobs).toEqual({ day: DAY, n: 1 });
       expect(h.save.giftsDue).toBe(1);
+      // the cat offers what it is, and says the change in place of the praise
+      expect(h.lines).toEqual(['glade_garden_offer', 'glade_garden_planted']);
+      expect(h.g.praise).not.toHaveBeenCalled();
     });
     it('closed - nothing changes on the glade', async () => {
       const h = onPlot({ solved: false, wrong: 1 });
@@ -191,6 +194,7 @@ describe('the cat\'s card of an order (installJobs)', () => {
       document.getElementById('jobYes')!.click(); await h.settle();
       expect(h.specs[0].body.id).not.toMatch(/^job_plot_/);
       expect(h.jobs.state().change).toBeNull();
+      expect(h.lines).toEqual(['glade_order_offer']);
     });
   });
 });

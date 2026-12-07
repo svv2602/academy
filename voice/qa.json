@@ -10422,5 +10422,37 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_garden_offer": {
+  "text": "Подивись на свою ділянку — тут є задачка!",
+  "heard": "Подивись на свою ділянку, тут є задачка.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_garden_planted": {
+  "text": "Готово! Тепер на грядках усе росте.",
+  "heard": "Готово! Тепер на грядках усе росте.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_garden_seeds": {
+  "text": "Тримай насінинки — сади, де захочеш!",
+  "heard": "Тримай насінинки, сади де захочеш.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_garden_treat": {
+  "text": "Ням-ням! Усі пригостилися!",
+  "heard": "Ням-ням, усі пригостилися.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

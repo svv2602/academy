@@ -4659,6 +4659,26 @@
   "tp": -5.42,
   "sha256": "ad1ab6daff62417df3ed945be49537a7f5d40ffe72d4af26d7be964877d82389"
  },
+ "worlds-data/glade/voice/glade/glade_garden_offer.mp3": {
+  "lufs": -18.03,
+  "tp": -2.31,
+  "sha256": "0836a21d13b5b933dcd7505e8de6ac64c5c285efe8671372d7ee5047b2549c1c"
+ },
+ "worlds-data/glade/voice/glade/glade_garden_planted.mp3": {
+  "lufs": -18.16,
+  "tp": -2.61,
+  "sha256": "47cf1dd72005fca3e33d29fbb90d95a5ffc524600e5afd5bc32ac65cfd5a9828"
+ },
+ "worlds-data/glade/voice/glade/glade_garden_seeds.mp3": {
+  "lufs": -18.14,
+  "tp": -2.22,
+  "sha256": "dae0ff34857279ce3d46518b9c83d063ca2502a54ba6286a98d2446d729c12ca"
+ },
+ "worlds-data/glade/voice/glade/glade_garden_treat.mp3": {
+  "lufs": -18.0,
+  "tp": -3.99,
+  "sha256": "3665ae8c9e8083025ceaafdd20e162951857527b44290ebd92a3ea0de3f990c2"
+ },
  "worlds-data/glade/voice/glade/glade_guest_mouse.mp3": {
   "lufs": -18.0,
   "tp": -5.42,
