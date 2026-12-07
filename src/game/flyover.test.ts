@@ -7,7 +7,7 @@ import type { Game } from './context';
 import { BACK_SECONDS, POINTS, SECONDS, createFlyover, ease, easeInv, pathProblems, setTour, tour, type FlyoverPath } from './flyover';
 
 // The controls the tour hides, in the page before src/ui/ui.ts looks them up at import.
-vi.hoisted(() => { for (const id of ['joy', 'btnJump', 'btnAct']) document.body.appendChild(document.createElement('div')).id = id; });
+vi.hoisted(() => { for (const id of ['joy', 'btnJump', 'btnDown', 'btnAct']) document.body.appendChild(document.createElement('div')).id = id; });
 
 /** Runs the player for `seconds` of game time in frames of `dt`. */
 const run = (f: ReturnType<typeof createFlyover>, seconds: number, dt = 0.05) => { for (let t = 0; t < seconds - 1e-9; t += dt) f.update(dt); };

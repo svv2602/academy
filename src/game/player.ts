@@ -23,6 +23,8 @@ export interface Spot { pos: THREE.Vector3; r: number; label: Key; on: () => boo
   air?: boolean }
 /** m over the relief: higher than this in flight, the world's action buttons wait (they measure only x and z). */
 export const AIR_SPOTS = 1.5;
+/** m over her height of swimming from which the button down shows in the water. */
+export const ALOFT = 0.3;
 
 /**
  * A character's spot of talk (`talkSpot`, src/game/talk-spot.ts): what a tap near it needs to know. A tap meant for the
@@ -138,7 +140,7 @@ export function rearmed(d: number, again: number): boolean {
 
 export function createPlayer(g: Game): Player {
   const { hero, cat, cam, camera, touch, groundY, started } = g;
-  let vy = 0, grounded = true, rise = 0, flying = false, hintAsked = false;
+  let vy = 0, grounded = true, rise = 0, flying = false, hintAsked = false, aloft = false;
   // The clip this frame itself last put on her (Run, Walk, Jump, Idle): what a scene plays on her is the scene's own.
   let mine = '';
   const real = speedometer();   // her speed over the ground as it is (a wall stops her, the pace too)
@@ -232,7 +234,8 @@ export function createPlayer(g: Game): Player {
         // up while the button (Space) is held, down softly once let go (./swim.ts)
         vy = 0; grounded = true;
         const base = g.world.move!.height;
-        rise = swimRise(rise, input.jumpHeld && canMove, base, dt); flying = false;
+        rise = swimRise(rise, input.jumpHeld && canMove, base, dt, input.downHeld && canMove); flying = false;
+        aloft = rise > ALOFT;
         hp.y = swimY(ground, groundY(hp.x, hp.z), base, rise);
       }
       else {
@@ -246,11 +249,13 @@ export function createPlayer(g: Game): Player {
           }
         }
         // in bought wings a held jump is a flight: up to the ceiling over the relief, a glide once let go, down quickly
-        // when something takes the controls (./flight-wings.ts); the free petals only jump
+        // when something takes the controls (./flight-wings.ts), quickly and softly down while the button down is held;
+        // the free petals only jump
         const ceiling = grounded ? 0 : ceilingOf(g.save?.gear?.wings, g.world?.id ?? '');
-        if (ceiling > 0 && (flying || (input.jumpHeld && canMove))) {
+        const down = input.downHeld && canMove;
+        if (ceiling > 0 && (flying || ((input.jumpHeld || down) && canMove))) {
           flying = true;
-          ({ y: hp.y, vy } = flightStep({ y: hp.y, vy }, input.jumpHeld && canMove, groundY(hp.x, hp.z), ceiling, dt, !canMove));
+          ({ y: hp.y, vy } = flightStep({ y: hp.y, vy }, input.jumpHeld && canMove, groundY(hp.x, hp.z), ceiling, dt, !canMove, down));
         } else [hp.y, vy] = jumpStep(hp.y, vy, dt);
         if (hp.y <= ground) {
           // landing on a springy top (WorldGround.bounce) from a jump or a fall throws her up again
@@ -259,6 +264,7 @@ export function createPlayer(g: Game): Player {
           if (spring) { vy = spring; grounded = false; sfx('jump'); } else { vy = 0; grounded = true; }
           flying = false;
         }
+        aloft = ceiling > 0 && !grounded;
       }
       input.jump = false;
       const v = real(hp.x, hp.z, dt);
@@ -286,6 +292,8 @@ export function createPlayer(g: Game): Player {
       setAct(near ? near.label : null);
       // in the water the button takes her up (./swim.ts): shown there too
       el.btnJump.classList.toggle('hidden', !canMove);
+      // the button down beside it only in the air in wings and high in the water (the customer's «да» of 2026-12-08)
+      el.btnDown?.classList.toggle('hidden', !(canMove && aloft));
       if (input.act && near) run(near);
       input.act = false;
     },

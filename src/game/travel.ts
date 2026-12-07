@@ -250,7 +250,7 @@ export function createTravel(host: TravelHost): Travel {
   }
 
   /** The counters, the stick and the jump button lie over the canvas: they would stay on the screen over the closed frame. */
-  const hideControls = () => { for (const e of [el.hud, el.joy, el.btnJump]) e.classList.add('hidden'); };
+  const hideControls = () => { for (const e of [el.hud, el.joy, el.btnJump, el.btnDown]) e.classList.add('hidden'); };
 
   /**
    * Whatever a scene of the world left had on the screen, in the air or in its hold is cleared: that scene will not do

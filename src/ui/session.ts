@@ -91,7 +91,7 @@ export async function breakCard(g: Host, _where: StopWhere): Promise<void> {
 async function asleep(): Promise<void> {
   const start = $('start'), sleep = $('sleep');
   // What the start screen and the game show now, given back as it was after "Continue".
-  const was = ['setup', 'loading', 'notice', 'hud', 'btnJump', 'btnAct'].map((id) => [$(id), $(id).classList.contains('hidden')] as const);
+  const was = ['setup', 'loading', 'notice', 'hud', 'btnJump', 'btnDown', 'btnAct'].map((id) => [$(id), $(id).classList.contains('hidden')] as const);
   for (const [node] of was) hide(node, true);
   bubble(null);
   const bye = pickOther(GOODBYE, null);

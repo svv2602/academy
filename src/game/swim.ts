@@ -13,11 +13,18 @@ export const RISE_SPEED = 1.8;
 export const SINK_LEAST = 0.35, SINK_PER_M = 0.25;
 
 /**
- * How high above her height of swimming (`base` m over the floor) she is after `dt` s: `rise` now, `up` - the button
- * held (and she is free to move).
+ * m/s down at most while the button down is held (the customer's «да» of 2026-12-08 ≈01:45 to two buttons); per metre
+ * of height over her height of swimming: the last metre is soft, she settles into it, not onto it.
  */
-export function swimRise(rise: number, up: boolean, base: number, dt: number): number {
+export const DIVE_SPEED = 3, DIVE_PER_M = 3;
+
+/**
+ * How high above her height of swimming (`base` m over the floor) she is after `dt` s: `rise` now, `up` - the button
+ * held (and she is free to move), `down` - the button down held (it wins over `up`).
+ */
+export function swimRise(rise: number, up: boolean, base: number, dt: number, down = false): number {
   const top = Math.max(0, SWIM_TOP - base);
+  if (down) return Math.max(0, rise - dt * Math.min(DIVE_SPEED, SINK_LEAST + DIVE_PER_M * rise));
   if (up) return Math.min(top, rise + RISE_SPEED * dt);
   return Math.max(0, rise - dt * (SINK_LEAST + SINK_PER_M * rise));
 }

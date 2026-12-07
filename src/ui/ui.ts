@@ -35,7 +35,7 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 export const el = {
   canvas: $<HTMLCanvasElement>('c'), hud: $('hud'), stars: $('stars'), crystals: $('crystals'), fps: $('fps'),
   bubble: $('bubble'), bubbleText: $('bubbleText'), answers: $('answers'), answersClose: $('answersClose'),
-  joy: $('joy'), knob: $('knob'), btnJump: $('btnJump'), btnAct: $('btnAct'),
+  joy: $('joy'), knob: $('knob'), btnJump: $('btnJump'), btnDown: $('btnDown'), btnAct: $('btnAct'),
   fanfare: $('fanfare'), fanfareTitle: $('fanfareTitle'), fanfareText: $('fanfareText'), fanfareOk: $('fanfareOk'),
   start: $('start'), loading: $('loading'), bar: $('bar'), setup: $('setup'), play: $('play'), restart: $('restart'),
   notice: $('notice'), noticeText: $('noticeText'), retry: $('retry'),

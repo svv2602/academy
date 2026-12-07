@@ -161,7 +161,7 @@ export function initStartScreen(g: Game, o: {
     // the world's cut-scenes already seen (WORLD-13): shown again from the book, nothing recorded
     stories: () => seenStories(g).map((s) => ({ id: s.id, icon: s.icon, title: s.title, play: () => { void playStory(g, s.id, { record: false }); } })),
   });
-  initInput(el.canvas, el.joy, el.knob, el.btnJump, el.btnAct);
+  initInput(el.canvas, el.joy, el.knob, el.btnJump, el.btnAct, el.btnDown);
   el.bubble.addEventListener('click', speech.repeat);
   setInterval(persist, 10000);
   addEventListener('pagehide', persist);

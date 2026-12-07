@@ -9,7 +9,11 @@ import { OTHER_CEILING, OWN_CEILING } from './flight-wings';
 import { createPlayer, type Spot } from './player';
 
 const act: (string | null)[] = [];
-vi.mock('../ui/ui', () => ({ el: { btnJump: { classList: { toggle: () => {} } } }, setAct: (k: string | null) => { act.push(k); } }));
+const down = vi.hoisted(() => ({ hidden: true }));
+vi.mock('../ui/ui', () => ({
+  el: { btnJump: { classList: { toggle: () => {} } }, btnDown: { classList: { toggle: (_c: string, on: boolean) => { down.hidden = on; } } } },
+  setAct: (k: string | null) => { act.push(k); },
+}));
 vi.mock('../core/audio', () => ({ sfx: () => {} }));
 vi.mock('./ripple', () => ({ createRipple: () => ({ play() {}, update() {} }) }));
 
@@ -36,7 +40,7 @@ const run = (p: ReturnType<typeof makeGame>, s: number, canMove = true) => {
 const jumpTop = (tuning.jump * tuning.jump) / (2 * GRAVITY);
 
 describe('the flight on bought wings in the player', () => {
-  beforeEach(() => { Object.assign(input, { moveX: 0, moveY: 0, jump: false, jumpHeld: false, act: false, tap: null }); act.length = 0; });
+  beforeEach(() => { Object.assign(input, { moveX: 0, moveY: 0, jump: false, jumpHeld: false, downHeld: false, act: false, tap: null }); act.length = 0; down.hidden = true; });
 
   it('the butterfly\'s wings, the button held: up to 6 m in the first world, 4 m in another, 6 m in the hub', () => {
     for (const [world, ceiling] of [['fairy', OWN_CEILING], ['forest', OTHER_CEILING], ['hub', OWN_CEILING]] as const) {
@@ -95,5 +99,30 @@ describe('the flight on bought wings in the player', () => {
     const r = makeGame('wings_petals');
     input.jump = true; run(r, 0.1);
     expect(r.later).toEqual([]);
+  });
+
+  it('the button down: shown in the air in wings, hidden on the ground and while the controls are taken; held - quickly down', () => {
+    const p = makeGame('wings_butterfly');
+    p.player.prompt(true, []);
+    expect(down.hidden).toBe(true);
+    input.jump = true; input.jumpHeld = true;
+    run(p, 6);
+    p.player.prompt(true, []);
+    expect(down.hidden).toBe(false);
+    p.player.prompt(false, []);
+    expect(down.hidden).toBe(true);
+    input.jumpHeld = false; input.downHeld = true;
+    run(p, 1);
+    const dived = p.hero.root.position.y;
+    expect(dived).toBeLessThan(OWN_CEILING - 1.5);     // a glide would have lost ~1 m
+    run(p, 3);
+    expect(p.player.grounded).toBe(true);
+    p.player.prompt(true, []);
+    expect(down.hidden).toBe(true);
+    // the free petals: a jump is not a flight, no button down
+    const q = makeGame('wings_petals');
+    input.downHeld = false; input.jump = true; input.jumpHeld = true;
+    run(q, 0.3); q.player.prompt(true, []);
+    expect(down.hidden).toBe(true);
   });
 });

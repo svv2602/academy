@@ -22,7 +22,7 @@ vi.mock('../../core/audio', async (orig) => ({ ...(await orig<object>()), sfx: v
 // The particles draw their sprite on a canvas at import; the page of the tests has no 2D context.
 vi.mock('../../game/fx', () => ({ glowTex: null, Sparks: class {} }));
 // The controls the tour hides, in the page before src/ui/ui.ts looks them up at import.
-vi.hoisted(() => { for (const id of ['joy', 'btnJump', 'btnAct']) document.body.appendChild(document.createElement('div')).id = id; });
+vi.hoisted(() => { for (const id of ['joy', 'btnJump', 'btnDown', 'btnAct']) document.body.appendChild(document.createElement('div')).id = id; });
 
 /** The places the world hands its items (src/worlds/probe/index.ts): the stump and the signboard. */
 const STUMP = { x: 5, z: -2 }, SIGN = { x: -4, z: -3 };

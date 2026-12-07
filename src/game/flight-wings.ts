@@ -17,6 +17,8 @@ export const RISE = 2.6, GLIDE = 1.2, EASE = 6;
 export const SOFT = 0.6;
 /** m/s: the landing before a scene, a talk, a task - quick, still not a fall. */
 export const SETTLE = 5;
+/** m/s: down while the button down is held (the customer's «да» of 2026-12-08 ≈01:45 to two buttons): quick, soft. */
+export const DIVE = 3;
 
 /** The wings that only jump: the free petals (and none). */
 export const JUMP_ONLY: readonly (string | null)[] = [null, 'wings_petals'];
@@ -38,13 +40,15 @@ export function ceilingOf(wings: string | null | undefined, world: string): numb
 export interface Air { y: number; vy: number }
 /**
  * One step of flight in the air: `held` - the jump button held; `relief` - the ground's height under her (not a roof);
- * `ceiling` - m over it; `settle` - something wants her on the ground (a scene, a talk, a task): she comes down quickly.
+ * `ceiling` - m over it; `settle` - something wants her on the ground (a scene, a talk, a task): she comes down quickly;
+ * `down` - the button down held: down at DIVE (it wins over `held`).
  * The landing itself stays the player's (as after a jump): this only moves her up and down in the air.
  */
-export function flightStep(a: Air, held: boolean, relief: number, ceiling: number, dt: number, settle = false): Air {
+export function flightStep(a: Air, held: boolean, relief: number, ceiling: number, dt: number, settle = false, down = false): Air {
   const top = relief + ceiling;
   let want: number;
   if (settle) want = -SETTLE;
+  else if (down) want = -DIVE;
   else if (held) {
     const left = top - a.y;
     want = left <= 0 ? 0 : left < SOFT ? RISE * (left / SOFT) : RISE;

@@ -15,7 +15,7 @@ import {
 
 // The overlay and the controls the scene hides, in the page before src/ui/ui.ts looks them up at import.
 vi.hoisted(() => {
-  for (const id of ['joy', 'btnJump', 'btnAct']) document.body.appendChild(document.createElement('div')).id = id;
+  for (const id of ['joy', 'btnJump', 'btnDown', 'btnAct']) document.body.appendChild(document.createElement('div')).id = id;
   const root = document.body.appendChild(document.createElement('div'));
   root.id = 'story'; root.className = 'hidden';
   root.appendChild(document.createElement('p')).id = 'storySub';

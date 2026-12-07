@@ -2169,6 +2169,40 @@ async function travelScenarios({ url, shots, asked, list, fail: report, block, r
         return p.g(() => window.__upSample);
       };
       /**
+       * In the water, the button down (the customer's «да» of 2026-12-08 ≈01:45 to two buttons): hidden at her height;
+       * Space held until she is 1.5 m up - the button down is on the screen beside the jump button (both whole in the
+       * window, 44 px at least, over nothing: a picture of it); then C held instead: her way back to her height in game
+       * seconds, how far below it she went, the clips, and the button hidden again once she is there.
+       */
+      const downSample = async () => {
+        const buttons = () => p.g(() => {
+          const r = (id) => { const e = document.getElementById(id); if (e.classList.contains('hidden')) return null; const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
+          return { down: r('btnDown'), jump: r('btnJump'), act: r('btnAct'), vw: innerWidth, vh: innerHeight };
+        });
+        const before = await buttons();
+        const from = await p.g(() => __game.hero.root.position.y);
+        await p.page.keyboard.down('Space');
+        try { await p.until((f) => __game.hero.root.position.y - f > 1.5, from, 'she did not swim 1.5 m up with Space held', 60000); } finally { await p.page.keyboard.up('Space'); }
+        const up = await buttons();
+        await p.page.screenshot({ path: join(shots, 'travel-swim-down.png') });
+        await p.g((f) => {
+          const h = __game.hero, s = window.__downSample = { t0: __game.time, t: null, fall: 0, clips: [], over: false };
+          const tick = () => {
+            const dy = h.root.position.y - f;
+            s.fall = Math.max(s.fall, -dy);
+            if (!s.clips.includes(h.current)) s.clips.push(h.current);
+            if (s.t === null && dy < 0.005) s.t = __game.time - s.t0;
+            if (s.t !== null || __game.time - s.t0 > 8) s.over = true; else requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }, from);
+        await p.page.keyboard.down('KeyC');
+        try { await p.until(() => window.__downSample.over, null, 'the game time did not run on with C held', 120000); } finally { await p.page.keyboard.up('KeyC'); }
+        const s = await p.g(() => window.__downSample);
+        await p.until(() => document.getElementById('btnDown').classList.contains('hidden'), null, 'the button down stayed on the screen at her height', 30000).catch(() => {});
+        return { ...s, before, up, after: await buttons() };
+      };
+      /**
        * She swims: "forward" is held until she has moved half a step in the clip Swim at the height of the water; then
        * the game is held still and she is pictured from behind (the camera follows her) and from the side.
        */
@@ -2277,6 +2311,15 @@ async function travelScenarios({ url, shots, asked, list, fail: report, block, r
       // Space held: up with no jump (no clip Jump, no fall below her height); let go: down to her height again, softly
       const swamUp = await upSample();
       if (!(swamUp.rise > 0.8) || swamUp.fall > 0.01 || swamUp.end > 0.01 || swamUp.clips.includes('Jump')) fail(`${name}: Space held in the water of the probe world took her ${swamUp.rise.toFixed(3)} m up and ${swamUp.fall.toFixed(3)} m below her height, she ended ${swamUp.end.toFixed(3)} m off it, with the clips ${JSON.stringify(swamUp.clips)}: expected up, no jump, and down to her height again`);
+      // the button down: shown only up in the water, whole, beside the jump button; C held - quickly back to her height
+      const dived = await downSample();
+      const whole = (b, vw, vh) => b && b.x >= 0 && b.y >= 0 && b.x + b.w <= vw && b.y + b.h <= vh && b.w >= 44 && b.h >= 44;
+      const over = (a, b) => a && b && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+      if (dived.before.down) fail(`${name}: the button down is on the screen with her at her height in the water: it shows only up there`);
+      if (!whole(dived.up.down, dived.up.vw, dived.up.vh) || over(dived.up.down, dived.up.jump) || over(dived.up.down, dived.up.act)) fail(`${name}: 1.5 m up in the water the button down is ${JSON.stringify(dived.up.down)} (the jump button ${JSON.stringify(dived.up.jump)}, the action button ${JSON.stringify(dived.up.act)}, the window ${dived.up.vw}x${dived.up.vh}): expected it whole in the window, 44 px at least, over neither`);
+      if (dived.t === null || dived.t > 1.6 || dived.fall > 0.01 || dived.clips.includes('Jump')) fail(`${name}: C held 1.5 m up in the water took her back to her height in ${dived.t === null ? 'more than 8' : dived.t.toFixed(2)} s of game time, ${dived.fall.toFixed(3)} m below it, with the clips ${JSON.stringify(dived.clips)}: expected 1.6 s at most (let go she sinks in about 3), no jump, not below`);
+      if (dived.after.down) fail(`${name}: back at her height in the water the button down is still on the screen`);
+      console.log(`[worlds] ${name}: the button down in the water: back from 1.5 m up in ${dived.t?.toFixed(2)} s of game time`);
       if (!(await swims())) fail(`${name}: the heroine does not swim in the probe world (the clip Swim at the height of the water while she moves)`);
       const fairyThen = await p.g((w) => JSON.stringify(__game.save.worlds[w]), FIRST);
       if (!same(JSON.parse(fairyThen).pos.map((v) => Math.round(v * 100) / 100), left)) fail(`${name}: the save holds ${JSON.parse(fairyThen).pos} as her place in the first world, she left it at ${left}: the game was not saved before the change`);

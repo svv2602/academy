@@ -19,7 +19,7 @@ import type { BuiltWorld, WorldDef, WorldMeta, WorldSky } from './world';
  */
 const h = vi.hoisted(() => {
   // The elements src/ui/ui.ts looks up at import, and the panel of a task.
-  for (const id of ['c', 'hud', 'stars', 'crystals', 'fps', 'bubble', 'bubbleText', 'speaker', 'answers', 'answersClose', 'joy', 'knob', 'btnJump', 'btnAct',
+  for (const id of ['c', 'hud', 'stars', 'crystals', 'fps', 'bubble', 'bubbleText', 'speaker', 'answers', 'answersClose', 'joy', 'knob', 'btnJump', 'btnDown', 'btnAct',
     'fanfare', 'fanfareTitle', 'fanfareText', 'fanfareOk', 'start', 'loading', 'bar', 'setup', 'play', 'restart', 'notice', 'noticeText', 'retry', 'task', 'taskClose']) {
     const e = document.createElement(id === 'retry' || id.endsWith('Close') ? 'button' : 'div');
     e.id = id;

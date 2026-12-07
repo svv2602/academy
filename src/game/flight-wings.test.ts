@@ -1,6 +1,6 @@
 /** Flight on bought wings (./flight-wings.ts): which wings fly, how high, the rise, the glide, the settle. */
 import { describe, expect, it } from 'vitest';
-import { GLIDE, OTHER_CEILING, OWN_CEILING, RISE, SETTLE, ceilingOf, flies, flightStep, type Air } from './flight-wings';
+import { DIVE, GLIDE, OTHER_CEILING, OWN_CEILING, RISE, SETTLE, ceilingOf, flies, flightStep, type Air } from './flight-wings';
 
 const run = (a: Air, held: boolean, relief: number, ceiling: number, seconds: number, settle = false) => {
   let s = a;
@@ -55,5 +55,14 @@ describe('flight on bought wings', () => {
     const s = flightStep({ y: 0.5, vy: 6.4 }, true, 0, 6, 1 / 60);
     expect(s.vy).toBeGreaterThan(RISE);
     expect(s.vy).toBeLessThan(6.4);
+  });
+
+  it('the button down held: down at DIVE - quicker than the glide, slower than a fall; it wins over the button up', () => {
+    let s: Air = { y: 6, vy: 0 };
+    for (let t = 0; t < 1.5; t += 1 / 60) s = flightStep(s, true, 0, 6, 1 / 60, false, true);
+    expect(s.vy).toBeLessThan(-GLIDE);
+    expect(s.vy).toBeGreaterThan(-DIVE - 1e-6);
+    expect(s.y).toBeLessThan(6 - GLIDE * 1.5);
+    expect(DIVE).toBe(3);
   });
 });
