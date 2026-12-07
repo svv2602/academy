@@ -5329,6 +5329,31 @@
   "tp": -3.93,
   "sha256": "dcc3f8001d9d4754fb3b2c5ecf0c39b9ffdc57637ca6ef305f13348d1e65e3da"
  },
+ "worlds-data/sky/voice/sky/chirika_post_again@Leda.mp3": {
+  "lufs": -18.04,
+  "tp": -3.29,
+  "sha256": "0ba76c1d172c4fa4a195d22545695ad616a71f42fd9611582e463445d626c3de"
+ },
+ "worlds-data/sky/voice/sky/chirika_post_ask@Leda.mp3": {
+  "lufs": -18.01,
+  "tp": -3.48,
+  "sha256": "8ad2ff53564822c85db72e1c827d308e8724c5ae37d0039c364c4752c350f5df"
+ },
+ "worlds-data/sky/voice/sky/chirika_post_map@Leda.mp3": {
+  "lufs": -18.0,
+  "tp": -3.13,
+  "sha256": "b94ff178ebcac8696ac0d9e12f091fd3705997ab064d73df9230c498f53ed152"
+ },
+ "worlds-data/sky/voice/sky/chirika_post_mine@Leda.mp3": {
+  "lufs": -17.97,
+  "tp": -4.05,
+  "sha256": "4b6c99100424faa8760c62fed3ea40bb0cd8bebd3aeb36a86ff78152bddc8464"
+ },
+ "worlds-data/sky/voice/sky/chirika_post_open@Leda.mp3": {
+  "lufs": -18.01,
+  "tp": -5.55,
+  "sha256": "b6678af1653c96f2e467ba5fd720b2b4d58437282ff71c8c2cf8590f9d432675"
+ },
  "worlds-data/sky/voice/sky/chirika_t1@Leda.mp3": {
   "lufs": -18.09,
   "tp": -4.84,
@@ -5593,6 +5618,16 @@
   "lufs": -18.03,
   "tp": -2.54,
   "sha256": "7dcb04cb61588c8c0b76ae47253fd4c5fbee85ceb554d7459ac814de0187e7fb"
+ },
+ "worlds-data/sky/voice/sky/sky_post_pick.mp3": {
+  "lufs": -17.94,
+  "tp": -4.53,
+  "sha256": "4d939be21c019b94ea276644175e93425681fa485301bd3aa1f88d6461e4d017"
+ },
+ "worlds-data/sky/voice/sky/sky_post_signs.mp3": {
+  "lufs": -18.12,
+  "tp": -3.26,
+  "sha256": "18c88279dcb94a8ab9c85640be8fa9be65c6e9aa3351d567607d9b7d6f5d9df4"
  },
  "worlds-data/sky/voice/sky/sky_ray_clock_found.mp3": {
   "lufs": -18.02,
