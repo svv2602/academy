@@ -260,8 +260,8 @@ export const EPISODES_PASSES = [
   { part: 'episodes', world: 'sea', episodes: ['sea_grotto', 'echo'] },
   // the owlet's hide-and-seek in the forest (PLAY-60): a pass of its own, its places pictured (tools/world-pass.mjs seekPlaces)
   { part: 'episodes', world: 'forest', episodes: ['owlet_hide'] },
-  // the ledge by the pier shown to Veterok (PLAY-62): a pass of its own
-  { part: 'episodes', world: 'sky', episodes: ['ledge'] },
+  // the ledge by the pier shown to Veterok (PLAY-62) and Gromykhalo's first flight (2026-12-07): a pass of their own
+  { part: 'episodes', world: 'sky', episodes: ['ledge', 'flight'] },
 ];
 /** The share of its limit a pass of episodes may take at most on the slowest runner measured (the rule of the pieces). */
 export const EPISODES_SHARE = 0.6;
@@ -293,8 +293,9 @@ export const EPISODES_SLOWEST_S = {
   // the forest's (PLAY-60): 338 s on the runner 1.14 times as long, some 296 s on the faster, times 1.65 (320 s estimated)
   'forest:owlet_hide': 489,
   // the sky's (PLAY-62): the whole pass 87 s, 70 s, 88 s on the runners of the probe 47374891403 (f0e5ec65), the
-  // slowest of them plus a quarter
-  'sky:ledge': 110 };
+  // slowest of them plus a quarter; with Gromykhalo's first flight (2026-12-07) estimated before its first run on a
+  // runner: its scene twice (given up once), some 60 s of game time, times the runner's 1.65 and more
+  'sky:ledge,flight': 300 };
 /**
  * The worlds the part "budget" measures (each its tools/<id>-grey.mjs --budget): the shelf's worlds 2-5, whose points
  * hold BUDGET on q2 (tools/grey-route.mjs). The first world holds its own, in the walkthroughs (docs/perf.md).

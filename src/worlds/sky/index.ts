@@ -1,4 +1,6 @@
 import { createLedgePlay, ledgeEpisode } from './ledge-play';
+import { createFlightPlay, flightEpisode, flown } from './flight-play';
+import { FLOWN_HEADING, FLOWN_HOME } from './flight';
 import * as THREE from 'three';
 import { rig, tint, type Rig } from '../../core/assets';
 import { setCast, sfx, speaking, willSay } from '../../core/audio';
@@ -72,11 +74,13 @@ import { CHIRIKA_COLOURS, GROMYKHALO_COLOURS, SKY_FIGURES, SKY_MODELS } from '..
  * over - the character says where it lies (in the clock, on the far islet; WORLD-08), and she takes it there by the
  * action button (RAYS). The colours of the rays: the Star's gold, each a little its own.
  */
+/** Gromykhalo's words of a meeting again before his first flight (after it: ./flight-play.ts, `gromykhalo_again_flown`). */
+const GROMYKHALO_AGAIN: readonly SpokenKey[] = ['gromykhalo_again_1', 'gromykhalo_again_2'];
 export const FRIENDS: readonly CharacterDef[] = [
   { id: 'lazur', emoji: '☁️', x: ZONES.castle.x - 3, z: ZONES.castle.z + 1, heading: 0.4, steps: ['compare', 'add', CLOUD_STEP], shard: '#ffd54a',
     hi: 'lazur_hi', asks: ['lazur_t1', 'lazur_t2', 'lazur_t3'], thanks: 'lazur_done', again: ['lazur_again_1', 'lazur_again_2'] },
   { id: 'gromykhalo', emoji: '🐉', x: ZONES.dragon.x + 3, z: ZONES.dragon.z + 2.5, heading: 1.3, steps: ['count', 'sub', 'pattern'], shard: '#ffc93c',
-    hi: 'gromykhalo_hi', asks: ['gromykhalo_t1', 'gromykhalo_t2', 'gromykhalo_t3'], thanks: 'gromykhalo_done', again: ['gromykhalo_again_1', 'gromykhalo_again_2'] },
+    hi: 'gromykhalo_hi', asks: ['gromykhalo_t1', 'gromykhalo_t2', 'gromykhalo_t3'], thanks: 'gromykhalo_done', again: GROMYKHALO_AGAIN },
   { id: 'mertsal', emoji: '🔭', x: ZONES.observatory.x - 3, z: ZONES.observatory.z + 3, heading: 0.3, steps: ['simon', 'pattern', CLOCK_STEP, 'part'], shard: '#ffe27a',
     hi: 'mertsal_hi', asks: ['mertsal_t1', 'mertsal_t2', 'mertsal_t3', null], thanks: 'mertsal_done', again: ['mertsal_again_1', 'mertsal_again_2'] },
   { id: 'veterok', emoji: '🧭', x: ZONES.pier.x - 3, z: ZONES.pier.z + 1.5, heading: 2.8, steps: ['order', 'compose', WINDS_STEP, 'part'], shard: '#ffb84a',
@@ -253,9 +257,11 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
     // a character on a perch (PERCH) stands on its top: her point, her talk's camera and her mark all up with her
     const up = PERCH[def.id] ?? 0;
     if (up) mailbox(scene, def, up, groundY(def.x, def.z));
-    const pos = point(def, up);
-    actor.root.position.copy(pos); actor.heading = def.heading; actor.root.rotation.y = def.heading;
-    g.ground.block(def.x, def.z, FIGURE[def.id].r + 0.3);
+    // Gromykhalo lives by the edge once he has flown (./flight-play.ts)
+    const by = def.id === 'gromykhalo' && flown(ws) ? { x: FLOWN_HOME.x, z: FLOWN_HOME.z, heading: FLOWN_HEADING } : def;
+    const pos = point(by, up);
+    actor.root.position.copy(pos); actor.heading = by.heading; actor.root.rotation.y = by.heading;
+    g.ground.block(by.x, by.z, FIGURE[def.id].r + 0.3);
     const mark = new THREE.Mesh(markGeo, starMat);
     scene.add(actor.root, mark);
     return { def, actor, pos, mark, idle: 'Idle', timer: 0 };
@@ -342,6 +348,11 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   winds.opened((ws.quests.veterok ?? 0) > veterok.steps.indexOf(WINDS_STEP));
   // the wonder of the sky (PLAY-62, ./ledge-play.ts): once his chain is done, the ledge by the pier's west edge and his sail
   const ledge = createLedgePlay({ g, ws, ship: scenery.ship, chainDone: () => (ws.quests.veterok ?? 0) >= veterok.steps.length }, scope);
+  // Gromykhalo's first flight (./flight-play.ts): once his chain is done; after it his word of a meeting again is of it
+  const gromykhalo = FRIENDS.find((c) => c.id === 'gromykhalo')!;
+  const flightAgain = () => { gromykhalo.again = flown(ws) ? ['gromykhalo_again_1', 'gromykhalo_again_flown'] : GROMYKHALO_AGAIN; };
+  flightAgain();
+  const flight = createFlightPlay({ g, ws, npc: npc('gromykhalo'), chainDone: () => finished(npc('gromykhalo')), done: flightAgain }, scope);
   const tasks: Record<string, WorldTask> = { part, [CLOUD_STEP]: bridge, [CLOCK_STEP]: clock, [WINDS_STEP]: winds };
   const wrongTasks = worldTaskProblems(WORLD_TASKS, tasks);
   if (wrongTasks.length) throw new Error(`the Sky Islands: ${wrongTasks.join('; ')}`);
@@ -402,8 +413,15 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
       spots: [
         // «👉 Покажи Вітерцю» by the pier's west edge while its ledge is open (PLAY-62): before Veterok's own talk
         ledge.spot,
+        // «☁️ Допоможи Громихалу» on his way to the edge once his chain is done, out of his talk's reach, and «💪 Ти
+        // зможеш!» at the edge (./flight-play.ts)
+        ...flight.spots,
         ...secrets.spots,
-        ...npcs.map((n) => talkSpot(n, () => finished(n), () => { void dialogue.talk(n); }, n.def.id === 'gromykhalo' ? 4.2 : 3.0)),
+        ...npcs.map((n) => {
+          const spot = talkSpot(n, () => finished(n), () => { void dialogue.talk(n); }, n.def.id === 'gromykhalo' ? 4.2 : 3.0);
+          // Gromykhalo's talk is off while his flight's scene goes on: it walks with him to the edge, where «💪 Ти зможеш!» is
+          return n.def.id === 'gromykhalo' ? { ...spot, on: () => !flight.on() && spot.on() } : spot;
+        }),
         pip.spot(),
         grandpa.spot(),
         ...letter.spots,
@@ -413,7 +431,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
         { pos: shrine, r: SHRINE_R, label: 'place', on: () => !finaleItem.done() && ready(finaleItem, all), run: () => { void restore(); } },
         hubWay.spot,
       ],
-      tap: (screenDist) => winds.tap() || player.tap(screenDist) || creatures.tap(screenDist),
+      tap: (screenDist) => winds.tap() || flight.tap(screenDist) || player.tap(screenDist) || creatures.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt, time, canMove) => {
         bridge.update(dt, time, canMove);
@@ -425,10 +443,12 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
         if (player.open?.kind === 'clouds') g.camTask = { ...taskFrame(player.open, g.camera).cam, pitch: CLOUDS_PITCH };
         const hp = hero.root.position;
         ledge.update(dt, canMove);
+        flight.update(dt, time);
         for (const n of npcs) {
           // Veterok looks at the flag on the ledge a while once she has shown it to him (PLAY-62)
           const lookAt = n.def.id === 'veterok' ? ledge.look(n.pos) : null;
-          n.actor.face(lookAt ?? (Math.hypot(n.pos.x - hp.x, n.pos.z - hp.z) < 7 ? Math.atan2(hp.x - n.pos.x, hp.z - n.pos.z) : n.def.heading), dt, 3);
+          // Gromykhalo in his flight's scene: it turns and moves him
+          if (!(n.def.id === 'gromykhalo' && flight.on())) n.actor.face(lookAt ?? (Math.hypot(n.pos.x - hp.x, n.pos.z - hp.z) < 7 ? Math.atan2(hp.x - n.pos.x, hp.z - n.pos.z) : n.def.id === 'gromykhalo' && flown(ws) ? FLOWN_HEADING : n.def.heading), dt, 3);
           n.mark.visible = !finished(n) && !g.busy;
           n.mark.rotation.y = time * 2;
           n.mark.position.set(n.pos.x, n.pos.y + Math.max(1.4, FIGURE[n.def.id].h + 0.7) + Math.sin(time * 2.5) * 0.15, n.pos.z);
@@ -504,7 +524,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
       // the cut-scenes' player (./story.ts): the tools skip a scene on the way (tools/sky-grey.mjs)
       // Pip and the signpost of his request (WORLD-27, LEARN-40): start() taps him; signpost.start(level, id?) sets a post at SIGN_POST
       // episodes: the world's (tools/world-pass.mjs step 4e) - the ledge shown to Veterok (PLAY-62)
-      more: { episodes: [ledgeEpisode(ledge)], pip: pip.debug, grandpa: grandpa.debug, letter: letter.debug, signpost: signpostDebug(g, scope, SIGN_POST), story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SKY_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { episodes: [ledgeEpisode(ledge), flightEpisode(flight)], pip: pip.debug, grandpa: grandpa.debug, letter: letter.debug, signpost: signpostDebug(g, scope, SIGN_POST), story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SKY_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // the map as the measurements of the grey build read it (tools/sky-grey.mjs): its stretch, zones, ways,
         // landmarks, the route, the islands and the bridges, the airship's stand-in
         skyMap: { scale: SCALE, zones: ZONES, paths: PATHS, landmarks: LANDMARKS, route: ROUTE, islands: ISLANDS, bridges: BRIDGES, gangway: GANGWAY, landing: LANDING, ground: (x: number, z: number) => groundY(x, z) },

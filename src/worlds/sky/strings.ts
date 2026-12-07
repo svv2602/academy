@@ -152,6 +152,15 @@ const uk = {
   // flag; the action button by the edge, and Veterok's word as she shows it to him
   sky_ledge_show: '👉 Покажи Вітерцю',
   veterok_ledge_show: 'Ого, прапорець! Звідти дме вітер — розправляю парус!',
+  // Gromykhalo's first flight (./flight-play.ts; the customer's «тексти - ок», 2026-12-07): the action buttons - by him,
+  // and at the edge; his words of the scene, and his word of a meeting again after it
+  sky_flight_help: '☁️ Допоможи Громихалу', sky_flight_cheer: '💪 Ти зможеш!',
+  gromykhalo_fly_ask: 'Знаєш… я хочу перелетіти на хмаринку. Сам. Тільки дуже боюся. Обереш мені хмаринку?',
+  gromykhalo_fly_pick: 'Оцю? Вона така мʼяка… Підеш зі мною до краю?',
+  gromykhalo_fly_edge: 'Ой, як високо… Лапки тремтять. Скажеш, що я зможу?',
+  gromykhalo_fly_go: 'Раз… два… три… ЛЕЧУ-У-У!',
+  gromykhalo_fly_done: 'Я перелетів! Сам! Ну… майже сам — разом із тобою. Дякую!',
+  gromykhalo_again_flown: 'Памʼятаєш мою хмаринку? Тепер я щоранку туди літаю!',
 };
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
@@ -262,6 +271,13 @@ const ru: Record<keyof typeof uk, string> = {
   sky_trail_observatory: 'Беги к обсерватории!',
   sky_ledge_show: '👉 Покажи Ветерку',
   veterok_ledge_show: 'Ого, флажок! Оттуда дует ветер — расправляю парус!',
+  sky_flight_help: '☁️ Помоги Громыхало', sky_flight_cheer: '💪 Ты сможешь!',
+  gromykhalo_fly_ask: 'Знаешь… я хочу перелететь на облачко. Сам. Только очень боюсь. Выберешь мне облачко?',
+  gromykhalo_fly_pick: 'Вот это? Оно такое мягкое… Пойдёшь со мной к краю?',
+  gromykhalo_fly_edge: 'Ой, как высоко… Лапки дрожат. Скажешь, что я смогу?',
+  gromykhalo_fly_go: 'Раз… два… три… ЛЕЧУ-У-У!',
+  gromykhalo_fly_done: 'Я перелетел! Сам! Ну… почти сам — вместе с тобой. Спасибо!',
+  gromykhalo_again_flown: 'Помнишь моё облачко? Теперь я каждое утро туда летаю!',
 };
 
 export const strings = { id: 'sky', table: { uk, ru }, spoken: {
@@ -350,6 +366,8 @@ export const strings = { id: 'sky', table: { uk, ru }, spoken: {
   sky_magic_5: 'joy',
   sky_trail_mills: 'warm', sky_trail_pier: 'warm', sky_trail_observatory: 'warm',
   veterok_ledge_show: 'joy',
+  gromykhalo_fly_ask: 'warm', gromykhalo_fly_pick: 'warm', gromykhalo_fly_edge: 'warm', gromykhalo_fly_go: 'joy', gromykhalo_fly_done: 'joy',
+  gromykhalo_again_flown: 'joy',
 } } satisfies WorldStrings;
 
 declare module '../../ui/strings' {

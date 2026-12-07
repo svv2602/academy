@@ -73,6 +73,8 @@ export const CHANGES: readonly ChangeRow[] = [
   { world: 'forest', key: 'owlet_hide', looks: { played: { icon: '🦉', caption: 'chg_owlet_hide_played' } } },
   // the flag on the ledge by the pier shown to Veterok, his sail spread (PLAY-62, src/worlds/sky/ledge-play.ts)
   { world: 'sky', key: 'ledge', looks: { shown: { icon: '🚩', caption: 'chg_ledge_shown' } } },
+  // Gromykhalo's first flight to the cloud she picked for him; he lives by the edge since (src/worlds/sky/flight-play.ts)
+  { world: 'sky', key: 'flight', looks: { flown: { icon: '🐉', caption: 'chg_flight_flown' } } },
   // Chirika's letters delivered by a picture, a mark an island (PLAY-51, src/worlds/sky/letter-rule.ts `letter_<island>`)
   { world: 'sky', key: 'letter_', prefix: true, looks: { delivered: { icon: '✉️', caption: 'chg_letter_delivered' } } },
   // the Great Tree in bloom: all five artifacts back, the final chapter played (WORLD-06, ./bloom.ts); the hub is on no

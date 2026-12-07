@@ -1374,6 +1374,93 @@ export async function playWorld(h, o = {}) {
     console.log(`episode ${ep.id}: open at ${ep.meet.x.toFixed(1)}, ${ep.meet.z.toFixed(1)}, seen at ${on.x}, ${on.y}; «${ep.showLabel}» - "${ep.lines.show}", the mark "${marked?.v}", the sail spread; closed as she walked away, open again with no button in the visit`);
   };
   /**
+   * An episode "flight" (step 4e, Gromykhalo's first flight of the Sky Islands, 2026-12-07; src/worlds/sky/flight-play.ts):
+   * at `meet` by him the action button `helpLabel` - his ask (`lines.ask`) and three little clouds off the edge; a real tap
+   * on one - it glides to the edge (`lines.pick`); walked `away` then, it starts over (no cloud, the button by him again).
+   * Again, she at `edge`: he comes there too, his fear (`lines.edge`) and the action button `cheerLabel` - his go
+   * (`lines.go`), the controls held while he flies to the cloud, his cheer (`lines.done`), the mark (`values[0]`), he at
+   * `home` (by the edge) and the controls back. state() -> { due, phase, picked, mark, said, busy, dragon, clouds }. After
+   * the reload (step 6b): the mark, he at `home`, not due.
+   */
+  const flightEpisode = async (ep, where) => {
+    const st = () => epState(ep.i);
+    const said = async (k, n0, what) => {
+      if (!(await gameUntil(([k, n]) => Object.entries(window.__starts ?? {}).filter(([c]) => c.includes(k)).reduce((a, [, m]) => a + m, 0) > n, [k, n0], REACTS + 5))) {
+        errors.push(`episodes: ${mode} ${worldId}: ${where}: ${what}: "${k}" was not said`);
+      }
+    };
+    const help = async (what) => {
+      await stand(ep.meet);
+      if (!(await button())) fail(`${where}: ${what}: no action button by him at ${JSON.stringify(ep.meet)}: ${JSON.stringify(await st())}`);
+      const label = await g(() => document.getElementById('btnAct').textContent);
+      if (label !== ep.helpLabel) fail(`${where}: ${what}: the action button by him says "${label}", "${ep.helpLabel}" expected`);
+      const n0 = await startsOf(ep.lines.ask);
+      await act();
+      if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'ask', ep.i, REACTS))) fail(`${where}: ${what}: no clouds after «${ep.helpLabel}»: ${JSON.stringify(await st())}`);
+      await said(ep.lines.ask, n0, what);
+      const s = await st();
+      if (s.clouds.filter((c) => c.shown).length !== 3) errors.push(`episodes: ${mode} ${worldId}: ${where}: ${what}: ${s.clouds.filter((c) => c.shown).length} clouds shown, 3 expected`);
+    };
+    // the camera turned to the cloud `k`, a real tap on it once she is free: it is picked
+    const tapCloud = async (k, what) => {
+      await gameUntil(() => !window.__game.busy && !window.__game.speaking, null, 15);
+      await g(([i, k]) => { const c = window.__game.episodes[i].state().clouds[k], h = window.__game.hero.root.position; window.__game.cam.yaw = Math.atan2(-(c.x - h.x), -(c.z - h.z)); }, [ep.i, k]);
+      await gameSeconds(1);
+      const on = await g(([i, k]) => {
+        const c = window.__game.episodes[i].state().clouds[k], p = new window.__game.THREE.Vector3(c.x, c.y, c.z).project(window.__game.camera);
+        const x = (p.x * 0.5 + 0.5) * innerWidth, y = (-p.y * 0.5 + 0.5) * innerHeight, e = p.z < 1 ? document.elementFromPoint(x, y) : null;
+        return { x, y, on: p.z < 1 && Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1, under: e ? e.id || e.localName : 'nothing' };
+      }, [ep.i, k]);
+      if (!on.on) fail(`${where}: ${what}: the cloud ${k} is off the screen with the camera turned to it: ${JSON.stringify(on)}`);
+      if (on.under !== 'c') fail(`${where}: ${what}: the cloud ${k} cannot be tapped at ${Math.round(on.x)},${Math.round(on.y)}: there is "${on.under}"`);
+      await shot(`episode-${ep.id}-clouds`);
+      const n0 = await startsOf(ep.lines.pick);
+      if (touch) await page.touchscreen.tap(on.x, on.y); else await page.mouse.click(on.x, on.y);
+      if (!(await gameUntil(([i, k]) => { const s = window.__game.episodes[i].state(); return s.phase !== 'ask' && s.picked === k; }, [ep.i, k], REACTS))) fail(`${where}: ${what}: a tap on the cloud ${k} did not pick it: ${JSON.stringify(await st())}`);
+      await said(ep.lines.pick, n0, what);
+    };
+    // ---- the first: help, a cloud picked, then she walks away - it starts over ----
+    await help('the first help');
+    await tapCloud(1, 'the first help');
+    await stand(ep.away);
+    if (!(await gameUntil((i) => { const s = window.__game.episodes[i].state(); return s.phase === 'idle' && s.clouds.every((c) => !c.shown); }, ep.i, REACTS))) {
+      fail(`${where}: walked away with the cloud picked, it did not start over: ${JSON.stringify(await st())}`);
+    }
+    if ((await st()).mark !== null) errors.push(`episodes: ${mode} ${worldId}: ${where}: a mark left by a scene given up: ${JSON.stringify(await st())}`);
+    // ---- again, to the end: help, the near cloud, to the edge, «you can do it», his flight ----
+    await help('the second help');
+    await tapCloud(0, 'the second help');
+    const edge0 = await startsOf(ep.lines.edge);
+    await stand(ep.edge);
+    if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'edge', ep.i, 25))) fail(`${where}: at the edge he did not come to her: ${JSON.stringify(await st())}`);
+    await said(ep.lines.edge, edge0, 'at the edge');
+    await gameUntil(() => !window.__game.busy && !window.__game.speaking, null, 15);
+    if (!(await button())) fail(`${where}: no action button at the edge: ${JSON.stringify(await st())}`);
+    const cheer = await g(() => document.getElementById('btnAct').textContent);
+    if (cheer !== ep.cheerLabel) fail(`${where}: the action button at the edge says "${cheer}", "${ep.cheerLabel}" expected`);
+    await shot(`episode-${ep.id}-edge`);
+    const go0 = await startsOf(ep.lines.go), done0 = await startsOf(ep.lines.done);
+    await act();
+    if (!(await gameUntil((i) => window.__game.episodes[i].state().busy, ep.i, REACTS))) errors.push(`episodes: ${mode} ${worldId}: ${where}: the controls were not held for his flight`);
+    await said(ep.lines.go, go0, 'his go');
+    if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'flight', ep.i, 15))) fail(`${where}: he did not fly: ${JSON.stringify(await st())}`);
+    await gameSeconds(1.2);
+    await shot(`episode-${ep.id}-flight`);
+    await said(ep.lines.done, done0, 'on the cloud');
+    if (!(await gameUntil((i) => window.__game.episodes[i].state().phase === 'done', ep.i, 40))) fail(`${where}: the scene did not end: ${JSON.stringify(await st())}`);
+    const s = await st();
+    const marked = await g(([w, id]) => window.__game.save.worlds[w]?.marks?.[id] ?? null, [worldId, ep.id]);
+    if (marked?.v !== ep.values[0]) errors.push(`episodes: ${mode} ${worldId}: ${where}: the save's mark is ${JSON.stringify(marked)}, "${ep.values[0]}" expected`);
+    if (Math.hypot(s.dragon.x - ep.home.x, s.dragon.z - ep.home.z) > 0.3) errors.push(`episodes: ${mode} ${worldId}: ${where}: he stands at ${s.dragon.x}, ${s.dragon.z}, not at his new home ${JSON.stringify(ep.home)}`);
+    if (await g(() => window.__game.busy)) errors.push(`episodes: ${mode} ${worldId}: ${where}: the controls not given back after his flight`);
+    const order = [ep.lines.edge, ep.lines.go, ep.lines.done];
+    if (JSON.stringify(s.said.slice(-3)) !== JSON.stringify(order)) errors.push(`episodes: ${mode} ${worldId}: ${where}: his words came ${JSON.stringify(s.said)}, ending ${JSON.stringify(order)} expected`);
+    if (s.due) errors.push(`episodes: ${mode} ${worldId}: ${where}: still due once he has flown`);
+    await gameUntil(() => !window.__game.speaking, null, 15);
+    await shot(`episode-${ep.id}-flown`);
+    console.log(`episode ${ep.id}: «${ep.helpLabel}» - "${ep.lines.ask}", three clouds, one picked by a tap; walked away it started over; again: the near cloud, to the edge with him - "${ep.lines.edge}", «${ep.cheerLabel}» - "${ep.lines.go}", his flight with the controls held, "${ep.lines.done}", the mark "${marked?.v}", he at his new home by the edge`);
+  };
+  /**
    * An episode "turn" (step 4e, Pastila's figurine in the Sweet Land, PLAY-62): a thing that grows as she comes to `meet`
    * (in game time) and an action button there (`turnLabel`) that turns it a quarter round, till the half of a picture on
    * its side and the half on the tablet by it make the picture whole. Its resident asks once it has grown (`lines.ask`) and
@@ -1478,10 +1565,15 @@ export async function playWorld(h, o = {}) {
     // `lines` { ask, done }, `values` [the mark], `look` - where the two halves meet; state() -> { due, grown, asked,
     // turning, presses, front, picture, need, matched, mark, shown }. The pass: see turnEpisode; after the reload the
     // mark stands, it grows again and its button is on again.
+    // An episode of the kind "flight" (Gromykhalo's first flight, 2026-12-07): `meet` - by him, `helpLabel`, `cheerLabel`,
+    // `lines` { ask, pick, edge, go, done }, `edge` - where she stands with him, `home` - his place after it, `away`,
+    // `values` [the mark]; state() -> { due, phase, picked, mark, said, busy, dragon, clouds }. The pass: see
+    // flightEpisode; after the reload the mark stands, he is at `home`, none is due.
     let episodes = await g(() => (window.__game.episodes ?? []).map((e, i) => ({ i, id: e.id, kind: e.kind ?? 'card', due: e.due(), meet: e.meet, card: e.card,
       close: e.close, choices: e.choices, values: e.values, view: e.view ?? null, change: e.change ?? null, remark: e.remark ?? null,
       ways: e.ways ?? null, lines: e.lines ?? null, look: e.look ?? null, order: e.order ?? null, value: e.value ?? null, home: e.home ?? null, signLabel: e.signLabel ?? null, found: e.found ?? null, away: e.away ?? null,
-      lag: e.lag ?? null, talk: e.talk ?? null, pearl: e.pearl ?? null, talkLabel: e.talkLabel ?? null, hide: e.hide ?? null, peek: e.peek ?? null, rounds: e.rounds ?? null, places: e.places ?? null, showLabel: e.showLabel ?? null, after: e.after ?? null, turnLabel: e.turnLabel ?? null })));
+      lag: e.lag ?? null, talk: e.talk ?? null, pearl: e.pearl ?? null, talkLabel: e.talkLabel ?? null, hide: e.hide ?? null, peek: e.peek ?? null, rounds: e.rounds ?? null, places: e.places ?? null, showLabel: e.showLabel ?? null, after: e.after ?? null, turnLabel: e.turnLabel ?? null,
+      helpLabel: e.helpLabel ?? null, cheerLabel: e.cheerLabel ?? null, edge: e.edge ?? null })));
     // E2E_WORLD_EPISODES=<id>,<id>: one pass of a world's episodes split in passes (tools/worlds.mjs EPISODES_PASSES):
     // only these are played; one with a card left out is settled as if picked (its first value kept in the save, as the
     // pass of its own would leave it), so that its card neither comes in the way nor holds another episode that waits
@@ -1512,6 +1604,7 @@ export async function playWorld(h, o = {}) {
       if (ep.kind === 'lead') { await calmBefore(where); await leadEpisode(ep, where); continue; }
       if (ep.kind === 'echo') { await calmBefore(where); await echoEpisode(ep, where); continue; }
       if (ep.kind === 'turn') { await calmBefore(where); await turnEpisode(ep, where); continue; }
+      if (ep.kind === 'flight') { await calmBefore(where); await flightEpisode(ep, where); continue; }
       await calmBefore(where);
       await stand(ep.meet);
       if (!(await comesClosingCards((i) => window.__game.episodes[i].state().open, ep.i, 15, where))) fail(`${where}: its card did not come at ${JSON.stringify(ep.meet)}: ${JSON.stringify(await epState(ep.i))}; the screen: ${JSON.stringify(await g(SCREEN_NOW))}`);
@@ -1562,8 +1655,8 @@ export async function playWorld(h, o = {}) {
     // screen, where the steps after this one begin
     const remarks = episodes.filter((e) => e.due && e.remark), plays = episodes.filter((e) => e.due && e.kind === 'play'), dances = episodes.filter((e) => e.due && e.kind === 'dance');
     const seeks = episodes.filter((e) => e.due && e.kind === 'seek'), leads = episodes.filter((e) => e.due && e.kind === 'lead'), echoes = episodes.filter((e) => e.due && e.kind === 'echo');
-    const showsDue = episodes.filter((e) => e.due && e.kind === 'show'), turns = episodes.filter((e) => e.due && e.kind === 'turn');
-    if (remarks.length || plays.length || dances.length || seeks.length || leads.length || echoes.length || showsDue.length || turns.length) {
+    const showsDue = episodes.filter((e) => e.due && e.kind === 'show'), turns = episodes.filter((e) => e.due && e.kind === 'turn'), flights = episodes.filter((e) => e.due && e.kind === 'flight');
+    if (remarks.length || plays.length || dances.length || seeks.length || leads.length || echoes.length || showsDue.length || turns.length || flights.length) {
       await page.click('#play');
       await gameUntil(() => window.__game.started?.() !== false && document.querySelector('#start')?.classList.contains('hidden'), null, OPENS);
       // the stop point of "play" brings the achievements earned and not shown yet: their cards closed as a child does
@@ -1636,6 +1729,13 @@ export async function playWorld(h, o = {}) {
       } else console.log(`episode ${ep.id} after the reload: "${ep.values[0]}" kept; it grew again, «${ep.turnLabel}» on again for the visit`);
     }
     for (const ep of dances) await danceAtTheTree(ep, `episode "${ep.id}"`);
+    for (const ep of flights) {
+      // he has flown: the mark, and he lives at his new home by the edge, nothing due
+      const s = await epState(ep.i);
+      if (s.mark !== ep.values[0] || s.due || Math.hypot(s.dragon.x - ep.home.x, s.dragon.z - ep.home.z) > 0.3) {
+        errors.push(`episodes: ${mode} ${worldId}: episode "${ep.id}" after the reload: ${JSON.stringify(s)}; "${ep.values[0]}", not due and him at ${JSON.stringify(ep.home)} expected`);
+      } else console.log(`episode ${ep.id} after the reload: "${ep.values[0]}" kept, he at his new home by the edge, not due`);
+    }
     for (const ep of showsDue) {
       // what she showed is kept: the mark, and by its place what it changed (the sail spread)
       await stand(ep.meet);
@@ -1644,7 +1744,7 @@ export async function playWorld(h, o = {}) {
         errors.push(`episodes: ${mode} ${worldId}: episode "${ep.id}" after the reload: ${JSON.stringify(await epState(ep.i))}; "${ep.values[0]}" and the sail expected`);
       } else console.log(`episode ${ep.id} after the reload: "${ep.values[0]}" kept, the sail spread`);
     }
-    if (remarks.length || plays.length || dances.length || seeks.length || leads.length || echoes.length || showsDue.length || turns.length) { await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */ await shows('after the episodes'); }
+    if (remarks.length || plays.length || dances.length || seeks.length || leads.length || echoes.length || showsDue.length || turns.length || flights.length) { await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */ await shows('after the episodes'); }
   };
 
   // ---- 1. the start screen ----

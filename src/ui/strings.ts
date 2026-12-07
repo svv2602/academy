@@ -290,6 +290,7 @@ const S = sameKeys({
     chg_echo_played: 'Ти повторила пісеньку Булька',
     chg_owlet_hide_played: 'Ти знайшла совеня у хованках',
     chg_ledge_shown: 'Ти показала Вітерцю прапорець на уступі',
+    chg_flight_flown: 'Громихало вперше перелетів на хмаринку — ти допомогла',
     potion_give: 'Віддати',
     // the garden by the Tree (part C3): the count of a ripe bed she stands by, a picture with its count - no task
     garden_count: '{fruit} На кущі {of}, зібрала {n} — ще {left}',
@@ -571,6 +572,7 @@ const S = sameKeys({
     chg_echo_played: 'Ты повторила песенку Булька',
     chg_owlet_hide_played: 'Ты нашла совёнка в прятках',
     chg_ledge_shown: 'Ты показала Ветерку флажок на уступе',
+    chg_flight_flown: 'Громыхало впервые перелетел на облачко — ты помогла',
     potion_give: 'Отдать',
     garden_count: '{fruit} На кусте {of}, собрала {n} — ещё {left}',
     build_kinds_full: 'На участке уже {n} разные детали. Убери какую-нибудь, чтобы поставить новую.',

@@ -10494,5 +10494,53 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/gromykhalo_fly_ask@Orus": {
+  "text": "Знаєш… я хочу перелетіти на хмаринку. Сам. Тільки дуже боюся. Обереш мені хмаринку?",
+  "heard": "Знаєш, я хочу перелетіти на хмаринку. Сам, тільки дуже боюся. Обереш мені хмаринку?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/gromykhalo_fly_pick@Orus": {
+  "text": "Оцю? Вона така мʼяка… Підеш зі мною до краю?",
+  "heard": "Оцю, вона така м'яка? Підеш зі мною до краю?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/gromykhalo_fly_edge@Orus": {
+  "text": "Ой, як високо… Лапки тремтять. Скажеш, що я зможу?",
+  "heard": "Ой, як високо! Лапки тремтять... Скажеш, що я зможу?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/gromykhalo_fly_go@Orus": {
+  "text": "Раз… два… три… ЛЕЧУ-У-У!",
+  "heard": "Раз, два, три, лечу!",
+  "score": 0.889,
+  "style": "joy",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/gromykhalo_fly_done@Orus": {
+  "text": "Я перелетів! Сам! Ну… майже сам — разом із тобою. Дякую!",
+  "heard": "Я перелетів сам. Ну, майже сам, разом із тобою. Дякую!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/gromykhalo_again_flown@Orus": {
+  "text": "Памʼятаєш мою хмаринку? Тепер я щоранку туди літаю!",
+  "heard": "Пам'ятаєш мою хмаринку? Тепер я щоранку туди літаю.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

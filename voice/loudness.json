@@ -5354,10 +5354,40 @@
   "tp": -5.27,
   "sha256": "be9e0ddc66b64380a1ee0aff5d1eec92856795b7abe06312bec6d7102fcb1d91"
  },
+ "worlds-data/sky/voice/sky/gromykhalo_again_flown@Orus.mp3": {
+  "lufs": -17.97,
+  "tp": -3.1,
+  "sha256": "3be9db0f0cbfbd576780a24814e4b5675886af142acd612f0578b8d729a9a635"
+ },
  "worlds-data/sky/voice/sky/gromykhalo_done@Orus.mp3": {
   "lufs": -17.99,
   "tp": -2.19,
   "sha256": "e27d54929e11f8cce08c16a1b6f74a497c92d3ba8268c51f6d490a00aedac18d"
+ },
+ "worlds-data/sky/voice/sky/gromykhalo_fly_ask@Orus.mp3": {
+  "lufs": -18.02,
+  "tp": -1.67,
+  "sha256": "d55e89f73a82fed91bb8dfeba3bebccf150455c89b95baeea7f70cd3feea0ec5"
+ },
+ "worlds-data/sky/voice/sky/gromykhalo_fly_done@Orus.mp3": {
+  "lufs": -18.06,
+  "tp": -1.83,
+  "sha256": "12ba37d47be53b9559db4218249d7385fce169028c4a1e516ab8a9316a68cef1"
+ },
+ "worlds-data/sky/voice/sky/gromykhalo_fly_edge@Orus.mp3": {
+  "lufs": -17.97,
+  "tp": -1.76,
+  "sha256": "84a7db1a5d68c2b299236b434ea8113738dc887b9d9e868c47750c0e2cb7cf46"
+ },
+ "worlds-data/sky/voice/sky/gromykhalo_fly_go@Orus.mp3": {
+  "lufs": -18.21,
+  "tp": -5.76,
+  "sha256": "7a00e89f43eaebee023ed60f676fc1c85e8b18f29ee9aad92fc6e896ee879ba4"
+ },
+ "worlds-data/sky/voice/sky/gromykhalo_fly_pick@Orus.mp3": {
+  "lufs": -18.14,
+  "tp": -2.46,
+  "sha256": "e0d13495f5429aa79d27f492f135d8e7306ff8346886b4916dcdf9d36b25fbcd"
  },
  "worlds-data/sky/voice/sky/gromykhalo_hi@Orus.mp3": {
   "lufs": -17.93,
