@@ -30,7 +30,7 @@ import type { SeaHold } from './hold';
 import { HOLD } from './layout';
 import { Paint, paintMaterial } from './paint';
 import {
-  ACTS, ASIDE, FROM_X, GLOW_S, HIS_SEAT, INVITE_R, OUT, PORTHOLE, SEAT, SWIM_S, TO_X, VIEW_DIST, VIEW_PITCH, VOYAGE_MARK, WAVE_S,
+  ACTS, ASIDE, CAT_SEAT, FROM_X, GLOW_S, HIS_SEAT, INVITE_R, OUT, PORTHOLE, SEAT, SWIM_S, TO_X, VIEW_DIST, VIEW_PITCH, VOYAGE_MARK, WAVE_S,
   givenUp, inviteAt, voyageDue, voyageOf, voyageValue, type Act, type Phase,
 } from './voyage';
 
@@ -82,7 +82,7 @@ export function createVoyagePlay(host: VoyageHost, scope: WorldScope) {
   // the seaweed: on the ring once the voyage is played (seen in the hold only, as the room)
   const weed = new THREE.Mesh(weedGeometry(), paintMaterial());
   weed.name = 'voyage-weed'; weed.castShadow = false;
-  const onRing = () => { weed.removeFromParent(); weed.position.set(glass.x + 0.45, glass.y + 0.5, glass.z + 0.08); weed.rotation.set(0, 0, -0.5); g.scene.add(weed); };
+  const onRing = () => { weed.removeFromParent(); weed.position.set(glass.x + 0.66, glass.y + 0.42, glass.z + 0.12); weed.rotation.set(0, 0, -0.25); weed.scale.setScalar(0.75); g.scene.add(weed); };
   onRing();
   // the bubbles behind Bulk: a column of the sea's bubbles whose source goes with him
   const trailAt = new THREE.Vector3();
@@ -122,7 +122,7 @@ export function createVoyagePlay(host: VoyageHost, scope: WorldScope) {
   });
   const view = () => {
     ourCam = true;
-    g.camTask = { target: glass.clone(), yaw: 0, pitch: VIEW_PITCH, dist: VIEW_DIST, catAt: g.cat.root.position.clone() };
+    g.camTask = { target: glass.clone(), yaw: 0, pitch: VIEW_PITCH, dist: VIEW_DIST, catAt: new THREE.Vector3(CAT_SEAT.x, HOLD.y, CAT_SEAT.z) };
   };
   const unview = () => { if (ourCam) { g.camTask = null; ourCam = false; } };
   const blink = (on: boolean) => { blinking = on; if (!on) lights.forEach((m, i) => { m.emissiveIntensity = lightWas[i]; }); };
@@ -186,9 +186,9 @@ export function createVoyagePlay(host: VoyageHost, scope: WorldScope) {
   };
   const monster = async (me: number) => {
     phase = 'monster';
-    // he comes up from under the window, the seaweed on his head
+    // he comes up from under the window, the seaweed over his cook's hat
     place(kleshnya, ...beyond('kleshnya', 0.2, -1.4).toArray(), 0);
-    weed.removeFromParent(); weed.position.set(0.05, host.middle.kleshnya * 2 - 0.05, 0); weed.rotation.set(0, 0, 0.2);
+    weed.removeFromParent(); weed.position.set(0, host.middle.kleshnya * 2 + 0.08, 0.3); weed.rotation.set(0, 0, 0.2); weed.scale.setScalar(1.4);
     kleshnya.actor.root.add(weed);
     await swim(kleshnya, beyond('kleshnya', 0.2), 1.4);
     if (gone || me !== run) return;

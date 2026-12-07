@@ -39,12 +39,14 @@ export const PORTHOLE = { x: HOLD.x, y: 1.6, z: HOLD.z - HOLD.half, r: 0.55 } as
  * Where she stands at it (to its right, out of the reach of the chest's button: a card goes while a button shows), and he
  * (to its left, low, between it and the chest); the camera between them sees through it.
  */
-export const SEAT = { x: HOLD.x + 0.75, z: HOLD.z - HOLD.half + 1.4 } as const;
+export const SEAT = { x: HOLD.x + 1.15, z: HOLD.z - HOLD.half + 1.5 } as const;
 export const HIS_SEAT = { x: HOLD.x - 0.95, z: HOLD.z - HOLD.half + 0.95 } as const;
 /** Where he steps back to when he gives her his seat. */
 export const ASIDE = { x: HOLD.x - 0.9, z: HOLD.z - HOLD.half + 2.0 } as const;
 /** The camera of the scene: m behind the porthole's middle, its pitch down. */
-export const VIEW_DIST = 2.8, VIEW_PITCH = 0.12;
+export const VIEW_DIST = 3.3, VIEW_PITCH = 0.12;
+/** Where the cat sits in the scene: behind her, out of the camera's line to the porthole. */
+export const CAT_SEAT = { x: HOLD.x + 1.9, z: HOLD.z - HOLD.half + 2.6 } as const;
 /** m beyond the glass the friends swim across; from and to (x off the porthole's middle). */
 export const OUT = 1.6, FROM_X = -3.2, TO_X = 3.2;
 /** s of game time: a swim from the side to the middle, and away. */
