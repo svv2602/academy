@@ -9478,6 +9478,21 @@ try {
             if (!(await gameUntil(() => !__game.gates().open.includes('7,4') && (__game.gates().swing['7,4'] ?? 0) === 0, null, 5))) fail(`the gate did not shut as she went off: ${JSON.stringify(await g(() => __game.gates()))}`);
             told.push('a gate of the yard: shut it keeps her out, near it swings open and lets her through, then shuts');
           }
+          // ---- a bed and a table in her house (2026-12-07, the home's plain kinds): put in its two free cells, drawn in the batch,
+          // seen from the building's frame (the roofs hidden while she builds) ----
+          {
+            await g(() => { __game.build.open(); });
+            if (!(await gameUntil(() => __game.build.isOpen && __game.busy, null, 10))) fail('the building did not open for the bed and the table');
+            const putIn = await g(() => [__game.build.put(3, 3, 'cot', 2), __game.build.put(4, 3, 'table')]);
+            if (putIn.some((ok) => !ok)) fail(`the bed and the table not put in the house: ${JSON.stringify(putIn)}`);
+            const drawnIn = await g(() => { const c = __game.build.state().counts; return [c.cot, c.table]; });
+            if (JSON.stringify(drawnIn) !== '[1,1]') fail(`the bed and the table not drawn: ${JSON.stringify(drawnIn)}`);
+            await gameSeconds(1); await calm();
+            await shot('build-home');
+            await g(() => { __game.build.close(); });
+            await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10);
+            told.push('a bed and a table in her house, in the batch');
+          }
           // ---- the gifts of tasks on the bar (PLAY-65): every kind given (src/game/gifts.ts GIFTS), two of each - the fullest bar;
           // 🎁 by a finger turns its pages plain → 1 → 2 → 3 → plain, its badge the page; each page measured (the bar whole, no
           // scroll, its buttons 52 px); every gift on a page, in the order of GIFTS, each with the number of those left; two of a kind put by

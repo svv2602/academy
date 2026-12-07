@@ -26,10 +26,11 @@ export const WORLD_SHAPES = ['rosearch', 'belllamp', 'logwall', 'stump', 'shellf
 export type WorldShape = (typeof WORLD_SHAPES)[number];
 /**
  * The shapes of a home (the customer's «да, так» of 2026-12-07 on the lead's plan): the feeder, the gate of a yard
- * (its leaf swings open as she comes near: `gateLeafGeometry`, ./collide.ts lets her through then) (./render.ts draws them
+ * (its leaf swings open as she comes near: `gateLeafGeometry`, ./collide.ts lets her through then), a bed to sleep in
+ * (`cot`: the garden's is `bed`) and a table - «здесь я сплю» in her house (./render.ts draws them
  * in the worlds' batch too). Plain kinds, always hers (PLOT_KINDS); their roles in ROLE.
  */
-export const HOME_SHAPES = ['feeder', 'gate'] as const;
+export const HOME_SHAPES = ['feeder', 'gate', 'cot', 'table'] as const;
 export type HomeShape = (typeof HOME_SHAPES)[number];
 /** The shapes the one `BatchedMesh` of ./render.ts draws: the worlds' own and the home's. */
 export const BATCH_SHAPES = [...WORLD_SHAPES, ...HOME_SHAPES] as const;
@@ -45,7 +46,7 @@ export const WORLD_FORMS: Readonly<Record<string, readonly [WorldShape, WorldSha
  * she walks under, the coral bed, the cloud step she walks over).
  */
 export const ROLE: Readonly<Record<BatchShape, string>> = {
-  feeder: 'bench', gate: 'gate',
+  feeder: 'bench', gate: 'gate', cot: 'bench', table: 'bench',
   rosearch: 'rosearch', belllamp: 'lamp', logwall: 'wall', stump: 'bench', shellfence: 'fence', coralbed: 'coralbed',
   gingerwall: 'wall', candylamp: 'lamp', cloudstep: 'cloudstep', vane: 'lamp',
 };
@@ -183,6 +184,19 @@ export function gateLeafGeometry(): THREE.BufferGeometry {
 /** The worlds' own shapes (`WORLD_SHAPES`) and the home's (`HOME_SHAPES`): their light, if any, is the lantern's (`lampGlow`). */
 function worldShape(shape: BatchShape): { body: THREE.BufferGeometry; glow?: THREE.BufferGeometry } {
   switch (shape) {
+    case 'cot': {
+      // a bed for her in the house, its head to -z: a wooden frame on four legs, a mattress, a pillow, a quilt folded back
+      return { body: merge([...[-0.38, 0.38].flatMap((x) => [-0.4, 0.4].map((z) => box(0.07, 0.2, 0.07, x, 0, z, P.woodDark))),
+        box(0.84, 0.08, 0.9, 0, 0.2, 0, P.wood), box(0.84, 0.36, 0.07, 0, 0.2, -0.44, P.woodDark), box(0.84, 0.18, 0.07, 0, 0.2, 0.44, P.woodDark),
+        box(0.78, 0.09, 0.82, 0, 0.28, 0, P.plaster), box(0.42, 0.08, 0.2, 0, 0.37, -0.3, P.white),
+        box(0.8, 0.06, 0.52, 0, 0.37, 0.14, P.rose), box(0.8, 0.07, 0.12, 0, 0.38, -0.08, P.petal), gem(0.04, 0.18, 0.44, 0.2, P.gold)]) };
+    }
+    case 'table': {
+      // a round-cornered table of the valley with a cloth, a cup and a little vase on it
+      return { body: merge([...[-0.34, 0.34].flatMap((x) => [-0.34, 0.34].map((z) => post(0.035, 0.66, x, 0, z, P.woodDark))),
+        box(0.84, 0.06, 0.84, 0, 0.66, 0, P.wood), box(0.6, 0.015, 0.6, 0, 0.72, 0, P.petal), box(0.86, 0.12, 0.02, 0, 0.62, 0.41, P.petal),
+        post(0.045, 0.08, 0.15, 0.735, 0.1, P.white), post(0.035, 0.12, -0.16, 0.735, -0.12, P.sky), gem(0.05, -0.16, 0.89, -0.12, P.rose)]) };
+    }
     case 'gate':
       // the posts of a gate in a fence, its arch over them; the leaf is its own (`gateLeafGeometry`): it swings
       return { body: merge([box(0.12, 0.85, 0.12, -0.44, 0, 0, P.woodDark), box(0.12, 0.85, 0.12, 0.44, 0, 0, P.woodDark),
