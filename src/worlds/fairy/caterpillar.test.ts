@@ -2,10 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { BED_R } from './bed';
 import {
-  BRANCHES, BRANCH_AT, CARRY_MAX, FIFTH, FLOWERS, FLOWER_R, STAGES, dayBefore, dayStep, readState, valueOf, type State,
+  BRANCHES, BRANCH_AT, BRANCH_R, CARRY_MAX, TALK_R, FIFTH, FLOWERS, FLOWER_R, STAGES, dayBefore, dayStep, readState, valueOf, type State,
 } from './caterpillar';
 import { CRYSTAL, EASEL, MYSTERY_SPOTS, PATCH, POND, UNICORN } from './layout';
-import { SHRINE } from './quests';
+import { QUESTS, SHRINE } from './quests';
 import { height, pathDist } from './terrain';
 
 const d = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -15,7 +15,7 @@ describe('the unicorn and the fifth butterfly', () => {
     expect(FLOWERS).toHaveLength(5);
     expect(FIFTH).toBe(FLOWERS[4]);
     for (const f of FLOWERS) {
-      expect(d(f, UNICORN)).toBeGreaterThan(2.2); expect(d(f, UNICORN)).toBeLessThan(3.4);
+      expect(d(f, UNICORN)).toBeGreaterThan(2.2); expect(d(f, UNICORN)).toBeLessThan(4.5);
       expect(d(f, CRYSTAL)).toBeGreaterThan(2); expect(d(f, PATCH)).toBeGreaterThan(3);
       expect(d(f, POND)).toBeGreaterThan(POND.r + 1);
       expect(pathDist(f.x, f.z)).toBeGreaterThan(1);
@@ -36,6 +36,11 @@ describe('the unicorn and the fifth butterfly', () => {
       expect(d(b, UNICORN)).toBeLessThan(CARRY_MAX - 4);   // she can carry the leaf there
     }
     expect(d(FIFTH, UNICORN) + FLOWER_R).toBeLessThan(CARRY_MAX);
+  });
+
+  it('keeps every button of the scene out of every character\'s talk', () => {
+    const buttons = [{ at: FIFTH, r: FLOWER_R }, ...BRANCHES.map((b) => ({ at: BRANCH_AT[b], r: BRANCH_R }))];
+    for (const q of QUESTS) for (const b of buttons) expect(d(b.at, q), `${q.id} by ${JSON.stringify(b.at)}`).toBeGreaterThan(TALK_R + b.r);
   });
 
   it('reads the mark of a branch and a stage, nothing else', () => {

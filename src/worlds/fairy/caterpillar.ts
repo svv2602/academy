@@ -20,11 +20,16 @@ export type Stage = 'leaf' | 'cocoon' | 'flown';
 export const BRANCHES: readonly Branch[] = ['pond', 'gazebo'];
 export const STAGES: readonly Stage[] = ['leaf', 'cocoon', 'flown'];
 
-/** The unicorn's five flowers: a little arc on his north-east side (the pond lies south-east, his crystal north-west), 2.6-3 m off him; the caterpillar on the fifth. */
-export const FLOWERS: readonly Spot[] = [-0.8, -0.4, 0, 0.4, 0.8].map((a, i) => {
-  const r = 2.6 + (i % 2) * 0.35, dir = 0.6 + a;   // atan2(dx, dz): between his crystal (north-west) and the pond (south-east)
-  return { x: UNICORN.x + Math.sin(dir) * r, z: UNICORN.z + Math.cos(dir) * r };
-});
+/**
+ * The unicorn's five flowers on his north-east side (the pond lies south-east, his crystal north-west): four in a little arc
+ * 2.6-3 m off him, the fifth - the caterpillar's - a step apart, 4.3 m off, so that its action button lies outside his
+ * talk (a character's talk spot reaches 3 m, src/game/talk-spot.ts; where two spots overlap the later one wins, and
+ * every walkthrough's talk to him after his chain would get «Підстав листочок» instead).
+ */
+export const FLOWERS: readonly Spot[] = [
+  ...[-0.8, -0.4, 0, 0.4].map((a, i) => ({ dir: 0.6 + a, r: 2.6 + (i % 2) * 0.35 })),
+  { dir: 1.1, r: 4.3 },
+].map(({ dir, r }) => ({ x: UNICORN.x + Math.sin(dir) * r, z: UNICORN.z + Math.cos(dir) * r }));   // dir: atan2(dx, dz)
 /** The fifth flower, the caterpillar's; where she stands for its action button. */
 export const FIFTH = FLOWERS[4];
 /**
@@ -36,7 +41,9 @@ export const BRANCH_AT: Readonly<Record<Branch, Spot & { facing: number }>> = {
   gazebo: { x: SHRINE.x + 4.4, z: SHRINE.z + 1.6, facing: -Math.PI / 2 },
 };
 /** m: the reach of the button by the fifth flower, by a branch; how far from the unicorn the butterfly's flight starts. */
-export const FLOWER_R = 1.8, BRANCH_R = 2.2, HATCH_R = 10;
+export const FLOWER_R = 1.2, BRANCH_R = 2.2, HATCH_R = 10;
+/** m: the reach of a character's talk spot (src/game/talk-spot.ts `talkSpot`): no button of the scene overlaps it. */
+export const TALK_R = 3.0;
 /** m from the unicorn's middle: further than this with the leaf in her hands, it goes back to its flower (as far as either branch and a margin). */
 export const CARRY_MAX = 32;
 

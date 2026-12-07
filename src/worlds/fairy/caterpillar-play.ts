@@ -101,8 +101,17 @@ function butterflyGeometry() {
     parts.push(paint(new THREE.CircleGeometry(0.05, 8).rotateX(-Math.PI / 2).translate(s * 0.06, 0.001, -0.06), C.wing2));
     parts.push(paint(new THREE.CircleGeometry(0.018, 6).rotateX(-Math.PI / 2).translate(s * 0.09, 0.002, 0.03), C.dot));
   }
-  return merge(parts);
+  // half as big again as a real one: it has to be seen on his nose from where she stands
+  const geo = merge(parts).scale(1.7, 1.7, 1.7); geo.computeBoundingSphere(); return geo;
 }
+
+/**
+ * The walkthrough's lever (?debug only): held, the scene neither speaks nor offers its button nor lets the butterfly out
+ * (the figures still show). Under ?debug it is held from the start, so the pieces whose save has the unicorn's chain done
+ * (collect, wide, world2 and others) talk to him without his word of the caterpillar meeting theirs; the block
+ * «butterfly5» lets it go (`__game.caterpillar.release()`) and holds it again. Never held in the game.
+ */
+export const caterpillarHold = { held: typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug') };
 
 export interface CaterpillarHost {
   readonly g: Game;
@@ -148,7 +157,8 @@ export function createCaterpillar(host: CaterpillarHost, scope: WorldScope) {
   const say = (key: SpokenKey) => { said.push(key); return g.speech.line(key, 'story', 0, EMOJI); };
   const today = () => dayKey(new Date());
   const mark = (b: Branch, s: State['stage']) => { if (setMark(ws, CATERPILLAR_MARK, valueOf(b, s), today())) g.persist(); st = readState(markOf(ws, CATERPILLAR_MARK)); };
-  const againNow = () => host.again(st?.stage === 'cocoon' ? ['unicorn_cocoon'] : st?.stage === 'flown' ? ['unicorn_again_butterfly'] : null);
+  let again: readonly SpokenKey[] | null = null;
+  const againNow = () => { again = st?.stage === 'cocoon' ? ['unicorn_cocoon'] : st?.stage === 'flown' ? ['unicorn_again_butterfly'] : null; host.again(again); };
   /** The step of a day, as she comes (and at the walkthrough's lever). */
   const check = () => {
     const step = dayStep(st, today());
@@ -159,7 +169,7 @@ export function createCaterpillar(host: CaterpillarHost, scope: WorldScope) {
   };
   check();
 
-  const flowerSpot: Spot = { pos: new THREE.Vector3(FIFTH.x, g.groundY(FIFTH.x, FIFTH.z), FIFTH.z), r: FLOWER_R, label: 'cat_leaf', on: () => host.chainDone() && st === null && phase === 'wait' && !g.busy, run: () => {
+  const flowerSpot: Spot = { pos: new THREE.Vector3(FIFTH.x, g.groundY(FIFTH.x, FIFTH.z), FIFTH.z), r: FLOWER_R, label: 'cat_leaf', on: () => !caterpillarHold.held && host.chainDone() && st === null && phase === 'wait' && !g.busy, run: () => {
     phase = 'carry'; k = 0; sfx('pop');
     void say('unicorn_cat_where');
   } };
@@ -201,7 +211,7 @@ export function createCaterpillar(host: CaterpillarHost, scope: WorldScope) {
       flowers.visible = done && near(unicorn.pos);
       if (flowers.visible && !swarm) { swarm = true; FLOWERS.slice(0, 4).forEach((f, i) => g.flies.add(f.x, f.z, 0.6, C.petal[i])); }
       // his word of the caterpillar, once a visit, as she comes near (not while anything else is said)
-      if (done && st === null && phase === 'wait' && !hiSaid && atUnicorn < 7 && !g.busy && !speaking()) { hiSaid = true; void say('unicorn_cat_hi'); }
+      if (!caterpillarHold.held && done && st === null && phase === 'wait' && !hiSaid && atUnicorn < 7 && !g.busy && !speaking()) { hiSaid = true; void say('unicorn_cat_hi'); }
       // the caterpillar: chewing on the fifth flower, on the leaf in her hands, crawling to the branch, on it
       leaf.visible = phase === 'carry' || phase === 'crawl';
       if (phase === 'carry') {
@@ -231,7 +241,7 @@ export function createCaterpillar(host: CaterpillarHost, scope: WorldScope) {
       cocoon.visible = !!st && st.stage === 'cocoon' && phase !== 'fly' && near(BRANCH_AT[st.branch]);
       if (cocoon.visible && st) { tip(st.branch, cocoon.position); cocoon.rotation.z = Math.sin(time * 1.4) * 0.12; }
       // the butterfly: out of the chrysalis as she comes to the unicorn, on his nose since
-      if (hatchDue && phase !== 'fly' && phase !== 'home' && atUnicorn < HATCH_R && !g.busy && !speaking()) void hatch();
+      if (!caterpillarHold.held && hatchDue && phase !== 'fly' && phase !== 'home' && atUnicorn < HATCH_R && !g.busy && !speaking()) void hatch();
       if (phase === 'fly' && st) {
         k = Math.min(1, k + dt / FLY_S);
         tip(st.branch, v);
@@ -247,12 +257,14 @@ export function createCaterpillar(host: CaterpillarHost, scope: WorldScope) {
     },
     /** For the walkthrough (?debug, `__game.caterpillar`). */
     debug: {
-      state: () => ({ done: host.chainDone(), phase, mark: markOf(ws, CATERPILLAR_MARK)?.v ?? null, day: markOf(ws, CATERPILLAR_MARK)?.day ?? null, hatchDue, said: [...said], busy: g.busy,
+      state: () => ({ done: host.chainDone(), phase, mark: markOf(ws, CATERPILLAR_MARK)?.v ?? null, day: markOf(ws, CATERPILLAR_MARK)?.day ?? null, hatchDue, said: [...said], again, busy: g.busy, held: caterpillarHold.held,
         caterpillar: caterpillar.visible, leaf: leaf.visible, cocoon: cocoon.visible, butterfly: butterfly.visible, branches: BRANCHES.filter((b) => branches[b].visible),
         nose: (() => { const p = nose(new THREE.Vector3()); return { x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2) }; })(),
         onNose: phase === 'home' && butterfly.position.distanceTo(nose(new THREE.Vector3())) < 0.05 }),
-      /** The step's day moved back by one (the next visit is on a later day), and the day's step taken now. */
-      nextDay: () => { const m = markOf(ws, CATERPILLAR_MARK); if (m) { setMark(ws, CATERPILLAR_MARK, m.v, dayBefore(m.day)); g.persist(); st = readState(markOf(ws, CATERPILLAR_MARK)); } check(); },
+      /** The step's day moved back by one (the next visit is on a later day), and the day's step taken now. Written as is: setMark keeps a mark of the same value. */
+      nextDay: () => { const m = markOf(ws, CATERPILLAR_MARK); if (m) { ws.marks = { ...ws.marks, [CATERPILLAR_MARK]: { ...m, day: dayBefore(m.day) } }; g.persist(); st = readState(markOf(ws, CATERPILLAR_MARK)); } check(); },
+      hold: () => { caterpillarHold.held = true; },
+      release: () => { caterpillarHold.held = false; },
       labels: () => ({ leaf: t('cat_leaf'), branch: t('cat_branch') }),
       places: () => ({ fifth: { ...FIFTH }, branches: { ...BRANCH_AT }, unicorn: { x: unicorn.pos.x, z: unicorn.pos.z } }),
     },

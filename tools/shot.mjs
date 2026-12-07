@@ -5414,6 +5414,98 @@ try {
         // put back what the block changed: the wand as it was, the gift not hers (the pieces after it play their own saves)
         await g((w) => { __game.firefly.hold(); __game.save.owned = __game.save.owned.filter((x) => x !== 'wand_firefly'); __game.save.gear.wand = w; __game.gear.set('wand', w); }, before.wand);
       }
+      // ---- the unicorn and the fifth butterfly (a story of a deed; src/worlds/fairy/caterpillar.ts, caterpillar-play.ts) ----
+      // His chain done: by the fifth flower he tells of the caterpillar; «Підстав листочок» - it is on the leaf in her hands;
+      // walked too far, it goes back to its flower; again, and by the branch at the pond «Посади тут» - the mark pond:leaf.
+      // The walkthrough's lever moves the step's day back: a chrysalis on that branch (his word of a meeting again is of it);
+      // once more, and as she comes to him a butterfly flies out of it to his nose (the controls held, given back) - pond:flown.
+      // Waits by game time, closing the fanfare's cards on the way (as the block firefly). No reload: a block before the end
+      // checks of the world must not reload the page; the mark read anew is held by src/worlds/fairy/caterpillar.test.ts.
+      if (has('butterfly5')) {
+        const fail = (what) => { throw new Error(`the fifth butterfly: ${what}`); };
+        const state = () => g(() => __game.caterpillar.state());
+        const P = await g(() => __game.caterpillar.places());
+        const L = await g(() => __game.caterpillar.labels());
+        const through = async (pred, arg, what, seconds) => {
+          for (let left = seconds; left > 0; left -= 5) {
+            await fanfareUp(`the fifth butterfly: ${what}`);
+            if (await gameUntil(pred, arg, Math.min(5, left))) return;
+          }
+          fail(`${what} (in ${seconds} s of game time): ${JSON.stringify(await state())}`);
+        };
+        const label = () => g(() => document.querySelector('#btnAct:not(.hidden)')?.textContent ?? null);
+        // she stands at `at`, the action button says `want`, a press
+        const press = async (at, want, what) => {
+          await g(([x, z]) => __game.teleport(x, z), [at.x, at.z]);
+          if (!(await gameUntil((w) => { const b = document.querySelector('#btnAct'); return !b.classList.contains('hidden') && !__game.busy && b.textContent.includes(w); }, want, 10))) {
+            fail(`the action button at ${what} says "${await label()}", not "${want}": ${JSON.stringify(await state())}`);
+          }
+          await act();
+        };
+        const begin = await state();
+        if (!begin.done || begin.mark !== null) fail(`before the block the unicorn's chain is not done or the caterpillar is moved: ${JSON.stringify(begin)}`);
+        // under ?debug the scene is held (src/worlds/fairy/caterpillar-play.ts caterpillarHold): let go here, held again at the end
+        if (!begin.held) fail('before the block the scene is not held by the walkthrough\'s lever');
+        await gameUntil(() => !__game.busy && !__game.speaking, null, 30);
+        await g(() => __game.caterpillar.release());
+        // by the fifth flower: his word of the caterpillar, the caterpillar on it
+        await g(([x, z]) => __game.teleport(x, z), [P.fifth.x, P.fifth.z]);
+        await through(() => __game.caterpillar.state().said.includes('unicorn_cat_hi'), null, 'the unicorn did not tell of the caterpillar', 15);
+        if (!(await state()).caterpillar) fail('no caterpillar on the fifth flower');
+        await g(([s, t]) => { __game.cam.yaw = Math.atan2(-(t.x - s.x), -(t.z - s.z)); }, [P.fifth, P.unicorn]);
+        await gameUntil(() => !__game.speaking, null, 20);
+        await shot('butterfly5-flower');
+        // the leaf: the caterpillar in her hands; walked too far, back to its flower
+        await press(P.fifth, L.leaf, 'the fifth flower');
+        await through(() => __game.caterpillar.state().phase === 'carry' && __game.caterpillar.state().leaf, null, 'the leaf did not take the caterpillar', 10);
+        await g(([x, z]) => __game.teleport(x, z), [P.unicorn.x - 36, P.unicorn.z]);
+        await through(() => __game.caterpillar.state().phase === 'wait' && !__game.caterpillar.state().leaf, null, 'walked away with the leaf, the caterpillar did not go back', 5);
+        if ((await state()).mark !== null) fail('walked away with the leaf, a branch is marked');
+        await gameUntil(() => !__game.busy && !__game.speaking, null, 20);
+        await press(P.fifth, L.leaf, 'the fifth flower again');
+        await through(() => __game.caterpillar.state().phase === 'carry', null, 'the leaf did not take the caterpillar the second time', 10);
+        await gameUntil(() => !__game.speaking, null, 20);
+        const pond = P.branches.pond;
+        await g(([x, z]) => __game.teleport(x, z), [pond.x + 1.2, pond.z]);
+        if (!(await gameUntil(() => __game.caterpillar.state().branches.length === 2, null, 5))) fail(`carrying it, the two branches are not shown: ${JSON.stringify(await state())}`);
+        await g(([s, t]) => { __game.cam.yaw = Math.atan2(-(t.x - s.x), -(t.z - s.z)); }, [{ x: pond.x + 1.2, z: pond.z }, pond]);
+        await gameFor(() => false, null, 0.5).catch(() => {});
+        await shot('butterfly5-carry');
+        await press({ x: pond.x + 1.2, z: pond.z }, L.branch, 'the branch by the pond');
+        await through(() => __game.caterpillar.state().mark === 'pond:leaf' && __game.caterpillar.state().phase === 'wait', null, 'the caterpillar is not on the branch by the pond', 10);
+        if ((await g(() => __game.save.worlds.fairy.marks?.caterpillar?.v)) !== 'pond:leaf') fail(`the save keeps ${JSON.stringify(await g(() => __game.save.worlds.fairy.marks?.caterpillar ?? null))}, not «pond:leaf»`);
+        await gameUntil(() => !__game.speaking, null, 20);
+        // a later day: the chrysalis, his word of a meeting again of it
+        await g(() => __game.caterpillar.nextDay());
+        // the figures follow the mark in the next frame
+        await through(() => { const c = __game.caterpillar.state(); return c.mark === 'pond:cocoon' && c.cocoon && !c.caterpillar && JSON.stringify(c.again) === '["unicorn_cocoon"]'; }, null, 'a day later no chrysalis on the branch', 5);
+        // looked at from the meadow side, a few steps off, the chrysalis under the branch's tip
+        await g(([s, t]) => { __game.teleport(s.x, s.z); __game.cam.yaw = Math.atan2(-(t.x - s.x), -(t.z - s.z)); }, [{ x: pond.x + 3.2, z: pond.z + 1.6 }, pond]);
+        await gameFor(() => false, null, 0.5).catch(() => {});
+        await shot('butterfly5-cocoon');
+        // a day after that: as she comes to him, the butterfly flies out to his nose
+        await g(([x, z]) => __game.teleport(x, z), [P.unicorn.x - 30, P.unicorn.z]);
+        await g(() => __game.caterpillar.nextDay());
+        if (!(await state()).hatchDue) fail(`a day after the chrysalis the butterfly is not due: ${JSON.stringify(await state())}`);
+        await g(([x, z]) => __game.teleport(x, z), [P.fifth.x, P.fifth.z]);
+        await through(() => __game.caterpillar.state().phase === 'fly', null, 'the butterfly did not fly out as she came to the unicorn', 10);
+        if (!(await state()).busy) fail('the controls are not held while the butterfly flies');
+        await through(() => __game.caterpillar.state().onNose, null, 'the butterfly did not sit on his nose', 30);
+        await through(() => !__game.busy, null, 'after the butterfly the controls are not given back', 30);
+        // before his face, looking at the butterfly on his nose
+        const face = await g(() => { const n = __game.caterpillar.state().nose, u = __game.caterpillar.places().unicorn, d = Math.hypot(n.x - u.x, n.z - u.z) || 1; return { at: { x: u.x + (n.x - u.x) / d * 2.8, z: u.z + (n.z - u.z) / d * 2.8 }, nose: n }; });
+        await g(([s, t]) => { __game.teleport(s.x, s.z); __game.cam.yaw = Math.atan2(-(t.x - s.x), -(t.z - s.z)); }, [face.at, face.nose]);
+        await gameFor(() => false, null, 0.5).catch(() => {});
+        await shot('butterfly5-nose');
+        await through(() => !__game.speaking, null, 'his word of the butterfly did not end', 30);
+        const end = await state();
+        if (end.mark !== 'pond:flown' || !end.butterfly || JSON.stringify(end.again) !== '["unicorn_again_butterfly"]') fail(`after the flight: ${JSON.stringify(end)}`);
+        if ((await g(() => __game.save.worlds.fairy.marks?.caterpillar?.v)) !== 'pond:flown') fail('the save does not keep «pond:flown»');
+        const lines = ['unicorn_cat_hi', 'unicorn_cat_where', 'unicorn_cat_branch', 'unicorn_butterfly'].filter((k) => !end.said.includes(k));
+        if (lines.length) fail(`his words not said: ${lines.join(', ')}`);
+        await g(() => __game.caterpillar.hold());
+        console.log(`the fifth butterfly: told of by the fifth flower; on the leaf, back to its flower when walked away, on the leaf again; put on the branch by the pond - pond:leaf; a day later the chrysalis, his word of it; a day after that flown to his nose with the controls held and given back - pond:flown; said: ${end.said.join(', ')}`);
+      }
       // ---- «Своё» before the glade (the customer's «да, делаем 2, потом 1», 2026-12-07; src/worlds/fairy/early-bed.ts):
       // the unicorn's chain done, no finale - under ?debug the cat's seed is held; let go by the wicket to the glade, the cat
       // gives the seed at a quiet moment and the bed stands; «Посадити» by a finger plants the carrot; two days (the lever)

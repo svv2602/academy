@@ -31,6 +31,7 @@ export const BLOCKS = [
   'fox-cache',      // the fox's hiding place at the tree of the drawing: the ribbon hidden, a hint empty, then found; the wonder (PLAY-55)
   'niche',          // the niche by the waterfall: the two halves of the little key picked up, put in, the niche open (PLAY-56)
   'firefly',        // the wand of the fireflies given at the tree of the drawing, its three hidden signs lit (PLAY-57)
+  'butterfly5',     // the unicorn's fifth butterfly: the caterpillar on a leaf to a branch, the chrysalis, the butterfly on his nose
   'early-bed',      // «своё» before the glade: the cat's seed, the bed by the wicket planted, ripe, the rabbit by it (2026-12-07)
   'heroine',        // the heroine's model, her clips, her items (TECH-14, PLAY-04, PLAY-05)
   'world-sort',     // "sort" in the world (ARCH-09)
@@ -300,7 +301,7 @@ export const GROUPS = {
   // the wand of the fireflies), a piece of their own from the save of logic: with them logic came to 1424 s of its 1800
   // on desktop-tall and 1440 on desktop (2026-12-05, past the 60 % of TRY_LIMITS), 612 s of it theirs. Each block sets up
   // what it needs itself and keeps its marks; none reads a block of logic.
-  'fairy-ep': { save: () => foxDone(), friends: [], blocks: ['drawing', 'fox-cache', 'niche', 'firefly', 'early-bed'] },
+  'fairy-ep': { save: () => foxDone(), friends: [], blocks: ['drawing', 'fox-cache', 'niche', 'firefly', 'butterfly5', 'early-bed'] },
   // every friend from no save, nothing else: every kind of task once (not a piece of the world: the pieces have it all)
   tasks: { save: null, friends: FRIENDS, blocks: [] },
   // A phone held upright is a tab of the browser: the installed game is always lying (the manifest's «landscape»). Upright
@@ -344,7 +345,7 @@ export function parentsData(today) {
  * and 5 only; the pieces (tasks2) play 1, 3, 5 and the twins of level 4 (tools/shot.mjs). The rule for a next world:
  * one block of it in the whole run, the rest in its pieces (docs/14-architecture.md).
  */
-export const PIECES_ONLY = ['worst', 'riddles', 'riddle-day', 'tens', 'grown', 'build', 'gifts', 'orders', 'world-gift', 'hidden-page', 'tuning', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'scroll', 'trail', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'bed-kept', 'drawing', 'fox-cache', 'niche', 'firefly', 'early-bed'];
+export const PIECES_ONLY = ['worst', 'riddles', 'riddle-day', 'tens', 'grown', 'build', 'gifts', 'orders', 'world-gift', 'hidden-page', 'tuning', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'scroll', 'trail', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'bed-kept', 'drawing', 'fox-cache', 'niche', 'firefly', 'butterfly5', 'early-bed'];
 
 /**
  * The save a group starts from, as the text to put into localStorage "amw-save", or '' for none. Without the voice
