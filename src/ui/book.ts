@@ -348,11 +348,11 @@ function renderRiddles(solved: readonly { tale: Tale; n: number }[], save: Save)
 /**
  * «Що змінилось у світах»: a tile a thing - in colour with its world's badge once changed (✨ the day it changed), a
  * silhouette until then; a tap on a changed one tells it in the line under them, which counts them otherwise. By pages
- * of CHANGE_PAGE (two rows of six, as the stories solved): every world's episodes add their rows, and a game that has
+ * of CHANGE_PAGE (two rows of five, as the achievements): every world's episodes add their rows, and a game that has
  * been to all the worlds holds more of them than a phone on its side has room for - every tile drawn, those of other
  * pages hidden, the pages' numbers at the side.
  */
-export const CHANGE_PAGE = 12;
+export const CHANGE_PAGE = 10;
 let changePage = 0;
 /** What the walkthrough reads of the page of the changes (?debug). */
 export const changePages = { page: () => changePage };

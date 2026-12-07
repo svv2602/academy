@@ -120,7 +120,7 @@ describe('the book opens where the new thing lies', () => {
     expect(s.bookSeen).toEqual([`ach:${ach.ACHIEVEMENTS[0].id}`]);
     expect(document.querySelectorAll('#book .new').length).toBe(0);
   });
-  it('every world been to: the changes by pages of twelve; a new one on the second page opens the book there, lit', () => {
+  it('every world been to: the changes by pages of CHANGE_PAGE; a new one on the second page opens the book there, lit', () => {
     const { s } = earned(0);
     delete s.achievements[ach.ACHIEVEMENTS[0].id];
     for (const w of new Set(CHANGES.map((r) => r.world))) s.worlds[w] ??= defaultWorld();
@@ -128,11 +128,13 @@ describe('the book opens where the new thing lies', () => {
     expect(CHANGES.length).toBeGreaterThan(book.CHANGE_PAGE);
     setMark(s.worlds.hub, 'tree', 'bloomed', '2026-01-01');          // the last row - on the last page
     book.bookView(true, s);
-    expect([book.bookState.tab, book.shelfPages.page(), book.changePages.page()]).toEqual(['shelf', 'changes', 1]);
+    const last = Math.ceil(document.querySelectorAll('#changes .tile').length / book.CHANGE_PAGE) - 1;
+    expect(last).toBeGreaterThan(0);
+    expect([book.bookState.tab, book.shelfPages.page(), book.changePages.page()]).toEqual(['shelf', 'changes', last]);
     const tile = q('#changes [data-change="hub/tree"]')!;
     expect(tile.classList.contains('new')).toBe(true);
     expect(tile.classList.contains('hidden')).toBe(false);
-    expect(q('#changePages [data-page="1"]')!.classList.contains('sel')).toBe(true);
+    expect(q(`#changePages [data-page="${last}"]`)!.classList.contains('sel')).toBe(true);
     const shown = [...document.querySelectorAll('#changes .tile')].filter((x) => !x.classList.contains('hidden'));
     expect(shown.length).toBeLessThanOrEqual(book.CHANGE_PAGE);
     expect(document.querySelectorAll('#changePages button').length).toBe(Math.ceil(document.querySelectorAll('#changes .tile').length / book.CHANGE_PAGE));

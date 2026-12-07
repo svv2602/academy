@@ -5176,7 +5176,7 @@ try {
         const setLang = (l) => g((x) => document.querySelector(`#langs button[data-lang="${x}"]`).click(), l);
         const tiles = () => g(() => [...document.querySelectorAll('#changes .chg')].map((e) => ({ id: e.dataset.change, state: e.dataset.state, fresh: e.dataset.fresh === '1', icon: e.querySelector('.ic').textContent })));
         const line = () => g(() => document.querySelector('#shelfSay').textContent);
-        // the page of the changes is by pages of twelve (src/ui/book.ts CHANGE_PAGE): a tile is tapped on its own page
+        // the page of the changes is by pages (src/ui/book.ts CHANGE_PAGE): a tile is tapped on its own page
         const tapTile = async (id) => {
           const pg = await g((x) => document.querySelector(`#changes [data-change="${x}"]`)?.dataset.page ?? null, id);
           if (pg === null) fail(`no tile "${id}" on the page of the changes`);
