@@ -5492,9 +5492,9 @@ try {
         if (!(await state()).busy) fail('the controls are not held while the butterfly flies');
         await through(() => __game.caterpillar.state().onNose, null, 'the butterfly did not sit on his nose', 30);
         await through(() => !__game.busy, null, 'after the butterfly the controls are not given back', 30);
-        // before his face, looking at the butterfly on his nose
-        const face = await g(() => { const n = __game.caterpillar.state().nose, u = __game.caterpillar.places().unicorn, d = Math.hypot(n.x - u.x, n.z - u.z) || 1; return { at: { x: u.x + (n.x - u.x) / d * 2.8, z: u.z + (n.z - u.z) / d * 2.8 }, nose: n }; });
-        await g(([s, t]) => { __game.teleport(s.x, s.z); __game.cam.yaw = Math.atan2(-(t.x - s.x), -(t.z - s.z)); }, [face.at, face.nose]);
+        // by his side, the camera past her shoulder at the butterfly on his nose: she does not hide him in the frame
+        const face = await g(() => { const n = __game.caterpillar.state().nose, u = __game.caterpillar.places().unicorn, d = Math.hypot(n.x - u.x, n.z - u.z) || 1, fx = (n.x - u.x) / d, fz = (n.z - u.z) / d; return { at: { x: u.x + fx * 1.6 + fz * 2.6, z: u.z + fz * 1.6 - fx * 2.6 }, nose: n }; });
+        await g(([s, t]) => { __game.teleport(s.x, s.z); __game.cam.yaw = Math.atan2(-(t.x - s.x), -(t.z - s.z)) + 0.45; }, [face.at, face.nose]);
         await gameFor(() => false, null, 0.5).catch(() => {});
         await shot('butterfly5-nose');
         await through(() => !__game.speaking, null, 'his word of the butterfly did not end', 30);
