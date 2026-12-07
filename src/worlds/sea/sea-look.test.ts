@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest';
+import { CASTLE, HALF, MYSTERY_ROCKS, SHIP, ZONES } from './layout';
+import { GROVES, GROVE_GAP, WAYSIDE_KEEP, kelpGroves, sightLines, SIGHT } from './scenery';
+import { lineDist, pathDist } from './terrain';
+import { laminariaGeometry, richRockGeometry } from './sea-look';
+
+describe('the groves of laminaria', () => {
+  const groves = kelpGroves();
+  it('are there, as many as asked, far apart, where she swims', () => {
+    expect(groves.length).toBe(GROVES);
+    for (const [i, a] of groves.entries()) {
+      expect(Math.hypot(a.x, a.z)).toBeLessThan(HALF * 0.72);
+      for (const b of groves.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(GROVE_GAP);
+    }
+  });
+  it('stand off the ways, the lines of sight, the zones, the castle, the ship, the mystery rocks and the wayside', () => {
+    for (const g of groves) {
+      expect(pathDist(g.x, g.z)).toBeGreaterThan(g.r);
+      for (const l of sightLines()) expect(lineDist(l, g.x, g.z)).toBeGreaterThan(SIGHT + g.r);
+      for (const z of Object.values(ZONES)) expect(Math.hypot(z.x - g.x, z.z - g.z)).toBeGreaterThan(g.r + 8);
+      expect(Math.hypot(CASTLE.x - g.x, CASTLE.z - g.z)).toBeGreaterThan(CASTLE.ring + g.r);
+      expect(Math.hypot(SHIP.x - g.x, SHIP.z - g.z)).toBeGreaterThan(SHIP.len / 2 + g.r);
+      for (const p of [...MYSTERY_ROCKS, ...WAYSIDE_KEEP]) expect(Math.hypot(p.x - g.x, p.z - g.z)).toBeGreaterThan(g.r + 3);
+    }
+  });
+});
+
+describe('the shapes of the look', () => {
+  it('stay light: a rock and a laminaria', () => {
+    expect(richRockGeometry().getAttribute('position').count / 3).toBeLessThan(400);
+    expect(laminariaGeometry(7).getAttribute('position').count / 3).toBeLessThan(400);
+  });
+});

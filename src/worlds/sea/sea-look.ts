@@ -136,3 +136,24 @@ float rockNoise(vec3 p) {
   m.customProgramCacheKey = () => 'sea-rock|detail|caustics';
   return m;
 }
+
+/**
+ * A laminaria, `h` m tall: a thin stem in segments (so it sways), its long leaves along it on alternate sides, each
+ * with a golden float at its foot; its colours from its vertices. About 1 m wide at its leaves.
+ */
+export function laminariaGeometry(h = 7, seed = 3): THREE.BufferGeometry {
+  const rnd = mulberry32(seed), parts: THREE.BufferGeometry[] = [];
+  parts.push(painted(new THREE.CylinderGeometry(0.03, 0.05, h, 4, 10).translate(0, h / 2, 0), '#5e8f4f'));
+  const GREENS = ['#6fae5c', '#5c9e54', '#86bb62', '#7aa94f'];
+  for (let y = 0.9, i = 0; y < h - 0.3; y += 0.5 + rnd() * 0.2, i++) {
+    const turn = i * 2.4 + rnd() * 0.5, len = 0.55 + (1 - y / h) * 0.35;
+    // a leaf: long and narrow, out and drooping, a little twisted
+    const leaf = new THREE.PlaneGeometry(0.26, len, 1, 3).translate(0, len / 2, 0).rotateZ(-1.0 - rnd() * 0.3).rotateX(0.2).rotateY(turn).translate(0, y, 0);
+    parts.push(painted(leaf, GREENS[i % GREENS.length]));
+    parts.push(painted(new THREE.SphereGeometry(0.045, 5, 3).translate(Math.cos(turn) * 0.05, y, -Math.sin(turn) * 0.05), '#e0c050'));
+  }
+  return merged(parts);
+}
+
+/** The groves of laminaria: their middles and radii (m), away from the ways, the zones, the ship and the wayside's places. */
+export interface Grove { x: number; z: number; r: number }

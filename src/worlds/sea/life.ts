@@ -148,6 +148,9 @@ export function shellGeometry(kind: 'fan' | 'spiral'): THREE.BufferGeometry {
 /** How much harder than its `strength` the water sways the kelp now: the magic's (./magic.ts), 1 with none. One for all the kelp. */
 export const uKelpSway = { value: 1 };
 
+/** m round her: kelp that parts (swayMaterial's `part`) bends away from her within it. */
+export const PART_R = 2.6;
+
 /** m from the camera: kelp nearer than `out` thins, nearer than `in` is gone (the camera's own window, see swayMaterial). */
 export const KELP_FADE = { in: 2.5, out: 5.5 };
 
@@ -157,15 +160,16 @@ export const KELP_FADE = { in: 2.5, out: 5.5 };
  * Kelp at the lens or between the camera and her dissolves (src/core/materials.ts fadeAtCamera), as the forest's trees:
  * a clump by the camera never fills half the picture.
  */
-export function swayMaterial(base: THREE.MeshStandardMaterial, strength = 0.35): { material: THREE.MeshStandardMaterial; time: { value: number } } {
+export function swayMaterial(base: THREE.MeshStandardMaterial, strength = 0.35, part?: { value: THREE.Vector3 }): { material: THREE.MeshStandardMaterial; time: { value: number } } {
   const time = { value: 0 };
   const m = base.clone();
   m.onBeforeCompile = (s) => {
     s.uniforms.uSwayTime = time;
     s.uniforms.uKelpSway = uKelpSway;
     s.uniforms.uMute = uMute;
+    if (part) s.uniforms.uPartAt = part;
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uSwayTime;\nuniform float uKelpSway;')
+      .replace('#include <common>', `#include <common>\nuniform float uSwayTime;\nuniform float uKelpSway;${part ? '\nuniform vec3 uPartAt;' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef USE_INSTANCING
           float swPh = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.23;
@@ -174,7 +178,18 @@ export function swayMaterial(base: THREE.MeshStandardMaterial, strength = 0.35):
         #endif
         float swK = max(0.0, transformed.y) / 3.0 * sqrt(uKelpSway);
         transformed.x += sin(uSwayTime * 0.9 + swPh) * ${strength.toFixed(3)} * swK * swK;
-        transformed.z += cos(uSwayTime * 0.7 + swPh * 1.3) * ${(strength * 0.6).toFixed(3)} * swK * swK;`);
+        transformed.z += cos(uSwayTime * 0.7 + swPh * 1.3) * ${(strength * 0.6).toFixed(3)} * swK * swK;${part ? `
+        // it parts round her (the kelp groves, ./sea-look.ts): pushed away from her, more the higher, within PART_R m
+        #ifdef USE_INSTANCING
+        {
+          mat3 swM = mat3(instanceMatrix);
+          vec2 swAt = instanceMatrix[3].xz + (swM * transformed).xz;
+          vec2 swAway = swAt - uPartAt.xz;
+          float swD = length(swAway);
+          float swAmt = (1.0 - smoothstep(0.6, ${PART_R.toFixed(1)}, swD)) * 1.4 * clamp(transformed.y / 2.5, 0.0, 1.0) * step(abs(uPartAt.y - instanceMatrix[3].y), 12.0);
+          if (swD > 0.01) transformed += inverse(swM) * vec3(swAway.x / swD, 0.0, swAway.y / swD) * swAmt;
+        }
+        #endif` : ''}`);
     fadeAtCamera(s);
     // and wider than the forest's lens (NEAR_FADE): she swims low, the ribbons stand as high as the camera - a clump
     // nearer than KELP_FADE.out thins into dots, nearer than `in` it is gone
@@ -191,6 +206,6 @@ export function swayMaterial(base: THREE.MeshStandardMaterial, strength = 0.35):
   #include <opaque_fragment>`);
     s.fragmentShader = 'uniform float uMute;\n' + s.fragmentShader;
   };
-  m.customProgramCacheKey = () => `sea-sway-${strength}|fade|kelp|mute`;
+  m.customProgramCacheKey = () => `sea-sway-${strength}|fade|kelp|mute${part ? '|part' : ''}`;
   return { material: m, time };
 }

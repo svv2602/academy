@@ -5,7 +5,7 @@ import { SPIRE_WALL } from './hiding';
 import { colliders, height, lineDist, pathDist } from './terrain';
 import { mat as style } from '../../core/style';
 import { buildLandmarks } from './landmarks';
-import { FLOOR_LIVELY, richRockGeometry, rockMaterial } from './sea-look';
+import { FLOOR_LIVELY, laminariaGeometry, richRockGeometry, rockMaterial, type Grove } from './sea-look';
 import { ANEMONE_COLOURS, KELP_COLOURS, REEF_COLOURS, REEF_KINDS, SHELL_COLOURS, anemoneGeometry, coralGeometry, kelpGeometry, shellGeometry, swayMaterial, type CoralKind } from './life';
 
 /**
@@ -35,6 +35,38 @@ export const sightLines = (): Place[][] => ROUTE.slice(1).map((b, i) => {
   const from = ZONES[ROUTE[i]], to = LANDMARKS[b], d = Math.hypot(to.x - from.x, to.z - from.z) || 1, k = Math.max(0, d - SIGHT_SHORT) / d;
   return [from, { x: from.x + (to.x - from.x) * k, z: from.z + (to.z - from.z) * k }];
 });
+
+/**
+ * The wayside's places of the sea (another stream's `waysidePlaces()`, src/worlds/sea/wayside.ts, 2026-12-07: the
+ * octopus's burrows, the seahorses' weeds, the puffers' rocks): no grove of kelp covers them.
+ */
+export const WAYSIDE_KEEP: readonly Place[] = [
+  { x: 37, z: -18 }, { x: -29, z: 33 }, { x: -32, z: -39 }, { x: 30, z: -37 }, { x: -11, z: 31 }, { x: 20, z: -7 }, { x: -9, z: -9 }, { x: 13, z: 40 }, { x: -22, z: -16 },
+];
+/** The groves of tall laminaria (2026-12-07, «заросли»): how many at most, their radius, how far apart. */
+export const GROVES = 5, GROVE_R = 4.2, GROVE_GAP = 16;
+/**
+ * The groves' middles, deterministic: on the open floor, off the ways and the lines of sight (they stand tall), the
+ * zones, the castle, the ship, the mystery rocks and the wayside's places; as far apart as they go.
+ */
+export function kelpGroves(): Grove[] {
+  const zones = Object.values(ZONES), sights = sightLines(), r = GROVE_R;
+  const ok = (x: number, z: number) => Math.hypot(x, z) < HALF * 0.72 && pathDist(x, z) > r + 2.5 && sights.every((l) => lineDist(l, x, z) > SIGHT + r)
+    && zones.every((p) => Math.hypot(p.x - x, p.z - z) > r + 8) && Math.hypot(CASTLE.x - x, CASTLE.z - z) > CASTLE.ring + r + 4
+    && Math.hypot(SHIP.x - x, SHIP.z - z) > SHIP.len / 2 + r + 5 && MYSTERY_ROCKS.every((p) => Math.hypot(p.x - x, p.z - z) > r + 3)
+    && WAYSIDE_KEEP.every((p) => Math.hypot(p.x - x, p.z - z) > r + 4);
+  const free: Grove[] = [];
+  for (let x = -HALF; x <= HALF; x += 2) for (let z = -HALF; z <= HALF; z += 2) if (ok(x, z)) free.push({ x, z, r });
+  // where she swims (within 72 % of the map): the first the nearest the middle, then each the farthest from those taken
+  const out: Grove[] = [];
+  while (out.length < GROVES && free.length) {
+    let best = -1, bd = -1;
+    free.forEach((g, i) => { const d = out.length ? Math.min(...out.map((o) => Math.hypot(o.x - g.x, o.z - g.z))) : -Math.hypot(g.x, g.z); if (d > bd) { bd = d; best = i; } });
+    if (out.length && bd < GROVE_GAP) break;
+    out.push(free.splice(best, 1)[0]);
+  }
+  return out;
+}
 
 /** A placed thing: where, how big, turned how. */
 interface Put { x: number; z: number; s: number; rot?: number }
@@ -116,7 +148,7 @@ const byKind = (puts: readonly Put[], kinds: readonly CoralKind[]) => {
   return out;
 };
 
-/** The sea in the scene, and its colliders; `sway(time)` moves the kelp with the water; `throne.open(k)` opens the throne's lid. `wreck`: the ship's model. */
+/** The sea in the scene, and its colliders; `sway(time)` moves the kelp with the water; `throne.open(k)` opens the throne's lid; `partAt` - her place, the groves part round it (set each frame). `wreck`: the ship's model. */
 export function buildScenery(scene: THREE.Scene, wreck: THREE.Object3D | null = null) {
   const { corals, kelp, rocks, rim, reef, anemones, sprinkle } = placeLife();
   for (const c of [...corals, ...reef]) colliders.push({ x: c.x, z: c.z, r: 0.35 * c.s });
@@ -137,6 +169,15 @@ export function buildScenery(scene: THREE.Scene, wreck: THREE.Object3D | null = 
   for (const m of [kelpMat.material, rimMat.material]) m.side = THREE.DoubleSide;
   instances(scene, 'kelp', kelpGeometry(3.2), kelpMat.material, kelp, 0, false, KELP_COLOURS);
   instances(scene, 'rim-kelp', kelpGeometry(9, 3), rimMat.material, rim, 0, false, ['#4c7f63', '#5a8f6c', '#467a5c']);
+  // the groves of tall laminaria (2026-12-07): their leaves and floats sway, and they part round her (`partAt`, her place)
+  const partAt = { value: new THREE.Vector3(1e4, 0, 1e4) };
+  const groveMat = swayMaterial(style.own('moss', '#ffffff') as THREE.MeshStandardMaterial, 0.5, partAt);
+  groveMat.material.side = THREE.DoubleSide; groveMat.material.vertexColors = true;
+  const plants = kelpGroves().flatMap((g, gi) => Array.from({ length: 9 }, (_, i) => {
+    const a = i * 2.399 + gi, d = g.r * Math.sqrt((i + 0.5) / 9);
+    return { x: g.x + Math.cos(a) * d, z: g.z + Math.sin(a) * d, s: 0.85 + ((i * 7 + gi * 3) % 5) * 0.1, rot: a };
+  }));
+  instances(scene, 'kelp-groves', laminariaGeometry(7), groveMat.material, plants, 0, false);
   // the rocks, and with them the spires the mysterious stars hide behind (./hiding.ts): no draw of their own
   const spires = MYSTERY_ROCKS.map((p, i) => ({ x: p.x, z: p.z, s: 1, rot: i * 1.9 }));
   // the rocks with what grows on them, their detail and the caustics on their tops (./sea-look.ts, 2026-12-07)
@@ -168,5 +209,5 @@ export function buildScenery(scene: THREE.Scene, wreck: THREE.Object3D | null = 
   const pearl = style.glow('#ffffff', 0.12, { emissive: '#e8d8f0', flatShading: true });
   instances(scene, 'shells', shellGeometry('fan'), pearl, shells.filter((_, i) => i % 3 !== 2), 0, true, SHELL_COLOURS);
   instances(scene, 'shells-spiral', shellGeometry('spiral'), pearl, shells.filter((_, i) => i % 3 === 2), 0, true, SHELL_COLOURS);
-  return { sway: (time: number) => { for (const m of [kelpMat, rimMat, coralSway, anemoneSway]) m.time.value = time; shipSway(time); }, throne };
+  return { sway: (time: number) => { for (const m of [kelpMat, rimMat, coralSway, anemoneSway, groveMat]) m.time.value = time; shipSway(time); }, throne, partAt: partAt.value };
 }

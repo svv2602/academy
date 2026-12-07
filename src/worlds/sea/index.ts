@@ -484,6 +484,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         echo.update(dt, canMove);
         potion.update(dt, time, canMove);
         hold.update(dt, time);
+        floor.partAt.copy(hp);
         voyage.update(dt);
         // the cat's words of the first visit (ONCE): only while she is free and nobody speaks, so no line is cut
         // and never while a task in the world is open: closing one must leave the save as it was
