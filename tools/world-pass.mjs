@@ -2146,8 +2146,7 @@ export async function playWorld(h, o = {}) {
         errors.push(`episodes: ${mode} ${worldId}: episode "${ep.id}" after the reload: ${JSON.stringify(await epState(ep.i))}; "${ep.values[0]}" and the sail expected`);
       } else console.log(`episode ${ep.id} after the reload: "${ep.values[0]}" kept, the sail spread`);
     }
-    if (remarks.length || plays.length || dances.length || seeks.length || leads.length || echoes.length || showsDue.length || turns.length || flights.length || posts.length || fences.length) { await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */ await shows('after the episodes'); }
-    if (remarks.length || plays.length || dances.length || seeks.length || leads.length || echoes.length || showsDue.length || turns.length || flights.length || posts.length || sproutsDue.length) { await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */ await shows('after the episodes'); }
+    if (remarks.length || plays.length || dances.length || seeks.length || leads.length || echoes.length || showsDue.length || turns.length || flights.length || posts.length || fences.length || sproutsDue.length) { await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */ await shows('after the episodes'); }
   };
 
   // ---- 1. the start screen ----

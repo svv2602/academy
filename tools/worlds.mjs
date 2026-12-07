@@ -297,7 +297,8 @@ export const EPISODES_SLOWEST_S = {
   'sea:sea_grotto,echo': 370,
   // Pantsyr's voyage (2026-12-07): estimated before its first run on a runner - the start and the reload of a pass (some
   // 220 s on a slow runner) and its scene twice, some 100 s of game time, times the runner's 1.65
-  'sea:voyage': 420,
+  // the sea's voyage: measured 143 s in the gate of 2026-12-07 (run 47916720318), × 1.65
+  'sea:voyage': 240,
   // the forest's (PLAY-60): 338 s on the runner 1.14 times as long, some 296 s on the faster, times 1.65 (320 s estimated)
   'forest:owlet_hide': 489,
   // Shustrik's accidental forest (2026-12-07): estimated before its first run on a runner - the forest's start and
