@@ -94,14 +94,16 @@ describe('the hold of the sunken ship', () => {
     expect([t.g.camera.far, t.g.camOverride]).toEqual([600, null]);
   });
 
-  it('the chest and the barrels stand inside, clear of the door; the room is one light mesh with no shadow', () => {
+  it('the chest, the barrels, the table and the rope stand inside, clear of the door; the room is one light mesh with no shadow', () => {
     const h = holdOf();
-    for (const p of [h.chest, ...h.barrels]) {
+    for (const p of [h.chest, ...h.barrels, h.table, h.rope]) {
       expect(Math.abs(p.x - HOLD.x)).toBeLessThan(HOLD.half - 0.6);
       expect(Math.abs(p.z - HOLD.z)).toBeLessThan(HOLD.half - 0.6);
       expect(Math.hypot(p.x - h.doorIn.x, p.z - h.doorIn.z)).toBeGreaterThan(3);
     }
-    expect(holdGeometry().getAttribute('position').count / 3).toBeLessThan(4000);
+    // its things (the table, the rope, the hammock, the net, rivets and brackets: 2026-12-07) - some 4.8k triangles; the
+    // planks are drawn by its material, not its triangles (./hold-look.ts); the frame in it - some 114k
+    expect(holdGeometry().getAttribute('position').count / 3).toBeLessThan(6000);
     const t = game(() => true);
     expect((t.g.scene.getObjectByName('sea-hold') as THREE.Mesh).castShadow).toBe(false);
   });
