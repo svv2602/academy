@@ -2866,6 +2866,9 @@ export async function playWorld(h, o = {}) {
     console.log(`lines turned away by the planner: ${voice.dropped.join(' ') || 'none'}`);
     console.log(laterLine(voice.later));
     await laterNote('the checks after the last item');
+    // the jank of the whole pass of the world (src/game/frame-times.ts, «без рывков»): printed only
+    const st = await g(() => window.__game?.frames?.since(0) ?? null).catch(() => null);
+    if (st?.n) console.log(`jank in the world "${worldId}": ${st.over} of ${st.n} frames over 60 ms (the last ${st.n} of the page), longest ${st.longest} ms, median ${st.median} ms${st.median > 60 ? ' (slow machine: its median is over 60 ms, the count says nothing of jank)' : ''}`);
     errors.push(...voiceProblems({ ...voice, laterBy: lostBy }));
     // a character's own request after its chain (CharacterDef.after: Tyanuchka's ask for Zheleyka) is heard, even though
     // the walkthrough runs on at once as a quick child does: the game keeps it owed (src/game/dialogue.ts), never lost

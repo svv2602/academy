@@ -163,6 +163,8 @@ const blocksPlayed = [];     // the blocks the walkthrough came to, in order
  */
 const turnedAt = [];
 let noteTurned = null;
+/** Prints the jank of the last block and the blocks with the most (set once the page is there; see `jankLine`). */
+let jankEnd = async () => {};
 /**
  * The blocks that need the network (worlds the game downloads as she plays: the offline walkthrough has none of them in
  * its cache). Offline they are skipped, not played: "skipped offline" in the log and in the group's summary, never
@@ -680,7 +682,31 @@ try {
   // triangles and calls of the last frame): a walkthrough slower in every block at the same frames is a slow runner, one
   // slower block is its own (2026-12-03: desktop-tall pip 448 s on one runner and 743 s on another, 6-7 fps against 4
   // with the same triangles and calls - read only at the end of the piece, so a piece killed at its limit told nothing).
+  // The jank of each block (src/game/frame-times.ts, «без рывков» 2026-12-07): as the next block begins - and at the end
+  // of the walkthrough - the frames of the block before: how many over 60 ms, the longest and when, the median.
+  // Printed only, nothing fails on it; a machine whose median frame is over 60 ms (the runner's software drawing) says so.
+  const jank = { block: null, from: 0, all: [], told: 0 };
+  const jankLine = async (next) => {
+    const now = await g(() => window.__game?.frames?.count() ?? null).catch(() => null);
+    if (now === null) return;
+    if (jank.block !== null) {
+      const st = await g((f) => window.__game.frames.since(f), jank.from).catch(() => null);
+      if (st && st.n) {
+        jank.all.push({ block: jank.block, ...st });
+        console.log(`jank in ${jank.block}: ${st.over} of ${st.n} frames over 60 ms, longest ${st.longest} ms (${st.at} s in), median ${st.median} ms${st.median > 60 ? ' (slow machine: its median is over 60 ms, the count says nothing of jank)' : ''}`);
+      }
+    }
+    jank.block = next; jank.from = now;
+  };
+  jankEnd = async () => {
+    await jankLine(null);
+    if (jank.all.length === jank.told) return;
+    jank.told = jank.all.length;
+    const top = [...jank.all].sort((a, b) => b.over - a.over || b.longest - a.longest).slice(0, 5);
+    if (top.length) console.log(`jank: the blocks with the most frames over 60 ms - ${top.map((x) => `${x.block} ${x.over}/${x.n} (longest ${x.longest} ms)`).join(', ')}`);
+  };
   noteTurned = (block) => {
+    void jankLine(block);
     g(() => ({
       n: window.__game?.dropped ? [window.__game.dropped.length, window.__game.later?.expired.length ?? 0, window.__game.later?.crowded.length ?? 0] : null,
       fps: document.querySelector('#fps')?.textContent ?? '',
@@ -8935,6 +8961,7 @@ try {
       // after the fifth star, and the cat's "go on" after a shard when the next conversation has already begun.
       const turned = {};
       for (const id of voice.dropped) turned[id] = (turned[id] ?? 0) + 1;
+      await jankEnd();
       console.log(`lines turned away by the planner: ${Object.entries(turned).map(([id, n]) => `${id} x${n}`).join(' ') || 'none'}`);
       // Nothing else: the words of events - a find walked into on the way, a set gathered, a piece of the picture - wait
       // for a quiet moment instead (VOICE-17, src/core/voice.ts `sayLater`) and are never among the turned away.
@@ -10378,6 +10405,8 @@ try {
     errors.push('scenario failed: ' + e.message);
     await picture('99-failure').catch(() => {});
   }
+  // the jank of the blocks after the end checks (build, gifts, orders, ...), and the whole walkthrough's top five again
+  await jankEnd().catch(() => {});
   // the start watchdog of index.html (TECH-08): the reloads it made by itself in this tab, and when the code of the last
   // page ran against its load (performance.now() of that page) - not a failure, but its count is kept (tools/e2e.mjs)
   watchdog = await page.evaluate(() => ({ log: JSON.parse(sessionStorage.getItem('amw-start-watchdog') || '[]'), ran: window.amwStartedAt ?? null, load: window.amwLoadAt ?? null }))

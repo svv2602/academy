@@ -22,6 +22,7 @@ import { EARLY_BED_LET, earlyBedState } from './early-bed-hold';
 import { bookNewState, freshOf } from '../ui/book-new';
 import { bookState, bookThings } from '../ui/book';
 import { CHANGES } from './changes';
+import { frameTimes } from './frame-times';
 import { TALES } from '../s3/riddle-tales';
 import { dealState } from './deal';
 import { PET_GEAR, wearPetGear, type PetGearId, type PetWearer } from './petgear';
@@ -248,6 +249,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
      * The book opening on what is new (src/ui/book-new.ts): held under ?debug until `release()` - it opens on the shelf,
      * nothing lit; `state()` - the thing it opened on last, and the keys new now.
      */
+    /** The times of the frames (./frame-times.ts): how many so far, and what they were since a count. */
+    frames: { count: () => frameTimes.count, since: (from: number) => frameTimes.since(from) },
     bookNew: {
       get held() { return bookNewState.held; },
       hold() { bookNewState.held = true; try { sessionStorage.removeItem(BOOK_NEW_LET); } catch { /* ignore */ } },
