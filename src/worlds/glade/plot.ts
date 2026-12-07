@@ -37,6 +37,8 @@ const GIFT_KINDS: readonly string[] = [...new Set(Object.values(GIFTS).flat())];
  */
 /** m: the button «Зібрати» shows with her this near a ripe bed's middle (the nearest one of them is picked). */
 export const PICK_REACH = 1.4;
+/** m: a gate opens with her this near its cell's middle; rad its leaf turns; s it takes. */
+export const GATE_NEAR = 1.3, GATE_OPEN = 1.45, GATE_S = 0.4;
 export interface GladePlot {
   readonly spot: Spot;
   /** «Зібрати» at the nearest ripe bed: after the build spot in the frame's list, so it wins where both reach. */
@@ -45,8 +47,10 @@ export interface GladePlot {
   readonly plantSpot: Spot;
   /** Its walls as round obstacles (the world's ground resolves them after its own). */
   readonly circles: readonly { x: number; z: number; r: number }[];
-  /** Each frame: the roof over the house she stands in hides. */
-  update(): void;
+  /** Each frame: the roof over the house she stands in hides; the gates swing open as she comes near, shut as she goes. */
+  update(dt?: number): void;
+  /** The gates (the walkthrough's, ?debug): how far each is open, and those she may pass. */
+  gates(): { swing: Record<string, number>; open: string[] };
   /** The walkthrough's levers (`__game.build`, ?debug only). */
   readonly levers: ReturnType<typeof leversOf>;
   /** The harvest's levers (`__game.harvest`, ?debug only): pick the bed at a cell, the store, the first days. */
@@ -90,6 +94,8 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
   const stage = createStage(g, () => {});
   let grid: Grid = loadBuild(ws, PLOT_SIZE).grid ?? loadBuild({}, PLOT_SIZE).grid!;
   const circles: { x: number; z: number; r: number }[] = [];
+  // the gates of a yard (`gates` below): how far each is open (rad), and those open enough to pass
+  const swing: Record<string, number> = {}, openGates = new Set<string>();
 
   const view = createBuildView(PLOT_SIZE);
   view.group.position.set(origin.x, origin.y, origin.z);
@@ -100,7 +106,7 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
     view.update(grid);
     view.plants(Object.entries(beds()).map(([k, b]) => { const [x, z] = k.split(',').map(Number); return { x, z, plant: b.plant, stage: Math.min(2, b.steps) as Stage }; }));
     circles.length = 0;
-    circles.push(...circlesOf(grid, origin, yaw));
+    circles.push(...circlesOf(grid, origin, yaw, openGates));
     hooks.onGrid?.(grid);
   };
   // her first visit of a new day: each bed a step on
@@ -236,17 +242,41 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
     g.persist(); redraw();
   }
 
+  /**
+   * The gates of a yard (the lead's plan (3), 2026-12-07): she comes within GATE_NEAR of one - its leaf swings open in
+   * GATE_S and lets her through; she goes off - it swings shut. Nothing is kept.
+   */
+  function gates(dt: number) {
+    const h = g.hero.root.position;
+    let moved = false, passChanged = false;
+    for (const { x, z, piece } of pieces(grid)) {
+      if (piece.kind.split('_')[0] !== 'gate') continue;
+      const key = `${x},${z}`, m = cellMid(x, z), near = Math.hypot(m.x - h.x, m.z - h.z) < GATE_NEAR;
+      const a = swing[key] ?? 0, to = near ? GATE_OPEN : 0;
+      if (a === to) continue;
+      const next = to > a ? Math.min(to, a + (GATE_OPEN / GATE_S) * dt) : Math.max(to, a - (GATE_OPEN / GATE_S) * dt);
+      swing[key] = next; moved = true;
+      const pass = next > GATE_OPEN * 0.5;
+      if (pass !== openGates.has(key)) { if (pass) openGates.add(key); else openGates.delete(key); passChanged = true; }
+      if (a === 0 || next === 0) sfx('pop');
+    }
+    if (moved) view.swing(swing);
+    if (passChanged) { circles.length = 0; circles.push(...circlesOf(grid, origin, yaw, openGates)); }
+  }
+
   const middle = new THREE.Vector3(origin.x, origin.y, origin.z);
   const plot = {
     spot: { pos: middle, r: BUILD_REACH, label: 'glade_build', on: () => !building, run: () => { void open(); } } satisfies Spot,
     pickSpot,
     plantSpot,
     circles,
-    update() {
+    update(dt = 1 / 60) {
       if (building) return;
+      gates(dt);
       const p = g.hero.root.position, cx = Math.floor(p.x - origin.x + PLOT_SIZE.w / 2), cz = Math.floor(p.z - origin.z + PLOT_SIZE.d / 2);
       view.inside(roofsOf(grid).some((r) => cx >= r.x0 && cx <= r.x1 && cz >= r.z0 && cz <= r.z1));
     },
+    gates: () => ({ swing: { ...swing }, open: [...openGates] }),
     levers: leversOf({ open, nextDay, origin, view, grid: () => grid, beds }),
     harvest: {
       pick: (x: number, z: number) => pickBed(x, z),

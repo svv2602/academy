@@ -9457,6 +9457,27 @@ try {
             if ((await g(() => __game.feeders.state().feeders['6,2']?.carrot ?? 0)) !== 0) fail('the meal at the feeder took no carrot from it');
             told.push('a feeder filled by «Насипати» from the store, the rabbit came by itself and ate');
           }
+          // ---- a gate of a yard (2026-12-07, src/worlds/glade/plot.ts gates): shut it keeps her out as a fence; she comes near -
+          // it swings open and lets her through; she goes off - it swings shut ----
+          {
+            await g(() => { __game.build.open(); });
+            if (!(await gameUntil(() => __game.build.isOpen, null, 10))) fail('the building did not open for the gate');
+            if (!(await g(() => __game.build.put(7, 4, 'gate', 1)))) fail('the gate not put by the lever');
+            await g(() => { __game.build.close(); });
+            await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10);
+            const gm = { x: o.x + 7 - 3.5, z: o.z + 4 - 3.5 };
+            await g((c) => { __game.teleport(c.x + 4, c.z); }, gm);
+            await gameSeconds(0.6);
+            if (await g((c) => __game.free(c.x, c.z, 0.4), gm)) fail('the gate shut lets her through');
+            await g((c) => { __game.teleport(c.x + 1.0, c.z + 0.3); }, gm);
+            if (!(await gameUntil(() => __game.gates().open.includes('7,4'), null, 5))) fail(`the gate did not open as she came near: ${JSON.stringify(await g(() => __game.gates()))}`);
+            if (!(await g((c) => __game.free(c.x, c.z, 0.4), gm))) fail('the gate open keeps her out');
+            await gameSeconds(0.6); await calm();
+            await shot('glade-gate');
+            await g((c) => { __game.teleport(c.x + 4, c.z); }, gm);
+            if (!(await gameUntil(() => !__game.gates().open.includes('7,4') && (__game.gates().swing['7,4'] ?? 0) === 0, null, 5))) fail(`the gate did not shut as she went off: ${JSON.stringify(await g(() => __game.gates()))}`);
+            told.push('a gate of the yard: shut it keeps her out, near it swings open and lets her through, then shuts');
+          }
           // ---- the gifts of tasks on the bar (PLAY-65): every kind given (src/game/gifts.ts GIFTS), two of each - the fullest bar;
           // 🎁 by a finger turns its pages plain → 1 → 2 → 3 → plain, its badge the page; each page measured (the bar whole, no
           // scroll, its buttons 52 px); every gift on a page, in the order of GIFTS, each with the number of those left; two of a kind put by

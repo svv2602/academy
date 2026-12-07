@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { PALETTE } from '../../core/style';
-import { PLAIN_KINDS, PLOT_KINDS, REWARD_SHAPES, ROLE, SHAPES, WALL_KINDS, WORLD_FORMS, WORLD_SHAPES, lampGlow, roleOf, shapeGeometry, shapeOf, tintOf } from './pieces';
+import { HOME_SHAPES, PLAIN_KINDS, PLOT_KINDS, REWARD_SHAPES, ROLE, SHAPES, WALL_KINDS, WORLD_FORMS, WORLD_SHAPES, gateLeafGeometry, lampGlow, roleOf, shapeGeometry, shapeOf, tintOf } from './pieces';
 import { emptyGrid, put } from './grid';
 import { solidAt } from './collide';
 import { roofsOf, tallOf } from './roof';
@@ -24,7 +24,7 @@ describe('the pieces of the building', () => {
     expect(tintOf('wall_window').getHexString()).toBe('ffffff');
   });
   it('a shape: within its cell of one metre, foot on the ground, coloured by vertex, at most 400 triangles', () => {
-    for (const s of [...SHAPES, ...WORLD_SHAPES]) {
+    for (const s of [...SHAPES, ...WORLD_SHAPES, ...HOME_SHAPES]) {
       const { body, glow } = shapeGeometry(s);
       for (const g of [body, glow].filter(Boolean) as THREE.BufferGeometry[]) {
         g.computeBoundingBox();
@@ -78,5 +78,16 @@ describe('the pieces of the building', () => {
       if (glow) expect([...glow.getAttribute('position').array], s).toEqual([...light]);
     }
     expect(WORLD_SHAPES.filter((s) => shapeGeometry(s).glow)).toEqual(['belllamp', 'candylamp']);
+  });
+  it('the home\'s (2026-12-07): the feeder and the gate, plain kinds with an icon each; a gate keeps her out shut and lets her through open', () => {
+    for (const s of HOME_SHAPES) { expect(PLOT_KINDS).toContain(s); expect(ICON[s], s).toBeTruthy(); expect(shapeOf(s)).toBe(s); }
+    const g = emptyGrid(3, 3, 3);
+    put(g, 1, 1, 'gate');
+    expect(solidAt(g, 1, 1)).toBe(true);
+    expect(solidAt(g, 1, 1, new Set(['1,1']))).toBe(false);
+    put(g, 1, 1, 'wall');                                           // a wall over a gate keeps her out, open or not
+    expect(solidAt(g, 1, 1, new Set(['1,1']))).toBe(true);
+    const leaf = gateLeafGeometry(); leaf.computeBoundingBox();
+    expect(leaf.boundingBox!.max.x).toBeLessThanOrEqual(0.5); expect(leaf.boundingBox!.min.x).toBeGreaterThanOrEqual(-0.5);
   });
 });

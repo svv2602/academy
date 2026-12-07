@@ -33,7 +33,7 @@ export const ICON: Record<string, string> = {
   floor: '🟫', bed: '🌱', wall: '🧱', wall_rose: '🌸', wall_sky: '🩵', wall_window: '🪟', door: '🚪', fence: '🪵', path: '🪨', flowerbed: '🌷', lamp: '🏮',
   bench: '🪑', pethouse: '🛖',
   // the home's (./pieces.ts HOME_SHAPES)
-  feeder: '🥣',
+  feeder: '🥣', gate: '🚧',
   // the worlds' own (./pieces.ts WORLD_SHAPES)
   rosearch: '🌹', belllamp: '🔔', logwall: '🌲', stump: '🟤', shellfence: '🐚', coralbed: '🪸', gingerwall: '🍪', candylamp: '🍭', cloudstep: '☁️', vane: '🧭',
 };

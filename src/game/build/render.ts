@@ -20,7 +20,7 @@ import * as THREE from 'three';
 import { propMaterial } from '../../core/materials';
 import { mat } from '../../core/style';
 import { pieces, type Grid } from './grid';
-import { BATCH_SHAPES, SHAPES, shapeGeometry, shapeOf, tintOf, type BaseShape, type BatchShape, type Shape } from './pieces';
+import { BATCH_SHAPES, GATE_HINGE, SHAPES, gateLeafGeometry, shapeGeometry, shapeOf, tintOf, type BaseShape, type BatchShape, type Shape } from './pieces';
 import { roofGeometry, roofsOf, tallOf } from './roof';
 import { PLANT_SHAPES, WORLD_PLANTS, isWorldPlant, leafOf, plantGeometry, plantShape, type Plant, type PlantShape, type Stage, type WorldPlant } from './plants';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -37,6 +37,8 @@ export interface BuildView {
   update(g: Grid): void;
   /** What grows in the beds, as the place keeps it (PLAY-68): a plant a bed cell, at its step. */
   plants(list: readonly { x: number; z: number; plant: Plant; stage: Stage }[]): void;
+  /** The gates' leaves turned open by `angle` rad (`"x,z"` of the cell: 0 shut); the others shut. */
+  swing(open: Readonly<Record<string, number>>): void;
   /** She is inside a house: its roof hidden, so that she is seen. */
   inside(v: boolean): void;
   /** The meshes, for the walkthrough's measure: the copies drawn of each. */
@@ -71,8 +73,8 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
     group.add(m); plantMeshes.set(s, m);
   }
   // the worlds' own shapes and ripe plants: one batch, its geometries added once, its copies laid anew on every redraw
-  const batchGeo = new Map<BatchShape | WorldPlant, THREE.BufferGeometry>([
-    ...BATCH_SHAPES.map((s) => [s, shapeGeometry(s).body] as const), ...WORLD_PLANTS.map((p) => [p, plantGeometry(p)] as const)]);
+  const batchGeo = new Map<BatchShape | WorldPlant | 'gateleaf', THREE.BufferGeometry>([
+    ...BATCH_SHAPES.map((s) => [s, shapeGeometry(s).body] as const), ...WORLD_PLANTS.map((p) => [p, plantGeometry(p)] as const), ['gateleaf', gateLeafGeometry()]]);
   const verts = [...batchGeo.values()].reduce((n, g) => n + g.getAttribute('position').count, 0);
   const batchBody = propMaterial(0, { roughness: 0.9, flatShading: true });
   const batch = new THREE.BatchedMesh(cap + size.w * size.d, verts, verts * 2, batchBody);
@@ -83,7 +85,8 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
   batch.visible = false;
   group.add(batch);
   let formCopies: number[] = [], plantCopies: number[] = [];
-  const lay = (old: number[], list: readonly { key: BatchShape | WorldPlant; m: THREE.Matrix4; tint: THREE.Color }[]) => {
+  let last: Grid | null = null, swung: Readonly<Record<string, number>> = {};
+  const lay = (old: number[], list: readonly { key: BatchShape | WorldPlant | 'gateleaf'; m: THREE.Matrix4; tint: THREE.Color }[]) => {
     for (const id of old) batch.deleteInstance(id);
     return list.map(({ key, m, tint }) => { const id = batch.addInstance(batchId.get(key)!); batch.setMatrixAt(id, m); batch.setColorAt(id, tint); return id; });
   };
@@ -98,7 +101,8 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
     update(g) {
       const n = new Map<Shape, number>([...SHAPES, ...BATCH_SHAPES].map((s) => [s, 0]));
       const glowN = new Map<BaseShape, number>(SHAPES.map((s) => [s, 0]));
-      const forms: { key: BatchShape; m: THREE.Matrix4; tint: THREE.Color }[] = [];
+      const forms: { key: BatchShape | 'gateleaf'; m: THREE.Matrix4; tint: THREE.Color }[] = [];
+      last = g;
       const below = new Map<number, number>();      // the height reached in each cell so far
       for (const { x, z, piece } of pieces(g)) {
         const s = shapeOf(piece.kind);
@@ -112,7 +116,15 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
         n.set(s, i + 1);
         const lit: BaseShape | null = (SHAPES as readonly string[]).includes(s) ? s as BaseShape : LIT.includes(s as BatchShape) ? 'lamp' : null;
         if ((SHAPES as readonly string[]).includes(s)) { const b = meshes.get(s as BaseShape)!.body; b.setMatrixAt(i, m4); b.setColorAt(i, tintOf(piece.kind)); }
-        else if (forms.length < cap) forms.push({ key: s as BatchShape, m: m4.clone(), tint: tintOf(piece.kind) });
+        else if (forms.length < cap) {
+          forms.push({ key: s as BatchShape, m: m4.clone(), tint: tintOf(piece.kind) });
+          // a gate's leaf, turned about its hinge by how far it is open
+          if (s === 'gate') {
+            const a = swung[`${x},${z}`] ?? 0;
+            const leaf = m4.clone().multiply(new THREE.Matrix4().makeTranslation(GATE_HINGE, 0, 0)).multiply(new THREE.Matrix4().makeRotationY(a)).multiply(new THREE.Matrix4().makeTranslation(-GATE_HINGE, 0, 0));
+            forms.push({ key: 'gateleaf', m: leaf, tint: tintOf(piece.kind) });
+          }
+        }
         const glow = lit ? meshes.get(lit)!.glow : undefined;
         if (lit && glow) { const k = glowN.get(lit)!; glow.setMatrixAt(k, m4); glowN.set(lit, k + 1); }
       }
@@ -151,6 +163,7 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
         drawn[`plant-${s}`] = m.count;
       }
     },
+    swing(open) { swung = { ...open }; if (last) this.update(last); },
     inside(v) { roof.visible = !v; },
     counts: () => ({ ...drawn }),
     dispose() {

@@ -25,10 +25,11 @@ export const SHAPES: readonly BaseShape[] = ['floor', 'wall', 'window', 'door', 
 export const WORLD_SHAPES = ['rosearch', 'belllamp', 'logwall', 'stump', 'shellfence', 'coralbed', 'gingerwall', 'candylamp', 'cloudstep', 'vane'] as const;
 export type WorldShape = (typeof WORLD_SHAPES)[number];
 /**
- * The shapes of a home (the customer's «да, так» of 2026-12-07 on the lead's plan): the feeder (./render.ts draws them
+ * The shapes of a home (the customer's «да, так» of 2026-12-07 on the lead's plan): the feeder, the gate of a yard
+ * (its leaf swings open as she comes near: `gateLeafGeometry`, ./collide.ts lets her through then) (./render.ts draws them
  * in the worlds' batch too). Plain kinds, always hers (PLOT_KINDS); their roles in ROLE.
  */
-export const HOME_SHAPES = ['feeder'] as const;
+export const HOME_SHAPES = ['feeder', 'gate'] as const;
 export type HomeShape = (typeof HOME_SHAPES)[number];
 /** The shapes the one `BatchedMesh` of ./render.ts draws: the worlds' own and the home's. */
 export const BATCH_SHAPES = [...WORLD_SHAPES, ...HOME_SHAPES] as const;
@@ -44,7 +45,7 @@ export const WORLD_FORMS: Readonly<Record<string, readonly [WorldShape, WorldSha
  * she walks under, the coral bed, the cloud step she walks over).
  */
 export const ROLE: Readonly<Record<BatchShape, string>> = {
-  feeder: 'bench',
+  feeder: 'bench', gate: 'gate',
   rosearch: 'rosearch', belllamp: 'lamp', logwall: 'wall', stump: 'bench', shellfence: 'fence', coralbed: 'coralbed',
   gingerwall: 'wall', candylamp: 'lamp', cloudstep: 'cloudstep', vane: 'lamp',
 };
@@ -171,9 +172,21 @@ export function shapeGeometry(shape: Shape): { body: THREE.BufferGeometry; glow?
   }
 }
 
+/** m: where a gate's leaf turns, from its cell's middle (its left post). */
+export const GATE_HINGE = -0.38;
+/** The leaf of a gate, shut, its hinge at x GATE_HINGE: a frame of boards and a cross brace (vertex colours). */
+export function gateLeafGeometry(): THREE.BufferGeometry {
+  return merge([box(0.74, 0.08, 0.05, 0.01, 0.15, 0, P.wood), box(0.74, 0.08, 0.05, 0.01, 0.6, 0, P.wood),
+    ...[-0.3, -0.15, 0, 0.15, 0.3].map((x) => box(0.07, 0.62, 0.04, x, 0.08, 0, P.wood)), gem(0.035, 0.3, 0.42, 0.04, P.gold)]);
+}
+
 /** The worlds' own shapes (`WORLD_SHAPES`) and the home's (`HOME_SHAPES`): their light, if any, is the lantern's (`lampGlow`). */
 function worldShape(shape: BatchShape): { body: THREE.BufferGeometry; glow?: THREE.BufferGeometry } {
   switch (shape) {
+    case 'gate':
+      // the posts of a gate in a fence, its arch over them; the leaf is its own (`gateLeafGeometry`): it swings
+      return { body: merge([box(0.12, 0.85, 0.12, -0.44, 0, 0, P.woodDark), box(0.12, 0.85, 0.12, 0.44, 0, 0, P.woodDark),
+        box(1, 0.06, 0.1, 0, 0.85, 0, P.woodDark), gem(0.05, -0.44, 0.9, 0, P.rose), gem(0.05, 0.44, 0.9, 0, P.rose)]) };
     case 'feeder': {
       // a feeder for the guests and the pets: a post, a tray with a rim on it, a little roof over it; grain in the tray
       const grain = [[-0.12, -0.08, P.gold], [0.1, -0.1, '#e8c79a'], [0.0, 0.08, P.gold], [-0.14, 0.1, '#ff8c2e'], [0.14, 0.06, P.leaf]] as const;
