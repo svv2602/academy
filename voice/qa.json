@@ -10647,5 +10647,61 @@
   "style": "warm",
   "voice": "Sulafat",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/imbir_fence_ask@Leda": {
+  "text": "Ой-ой! Хтось покусав мій паркан! Я сам знайду, хто це!",
+  "heard": "Ой-ой, хтось покусав мій паркан! Я сам знайду хто це!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/sweet_fence_try": {
+  "text": "Приклади надкусані планки одна до одної.",
+  "heard": "Приклади ненакусані планки одна до одної.",
+  "score": 0.962,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/imbir_fence_nose@Leda": {
+  "text": "Ой, а це хто визирає? Желейка!",
+  "heard": "Oj, a cehto vyzeraje želejka.",
+  "score": 0.148,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/imbir_fence_own@Leda": {
+  "text": "Гаразд, перші дві я покуштував. А третя справді була для краси.",
+  "heard": "Гаразд, перші дві я покуштував, а третя справді була для краси.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/sweet_fence_windows": {
+  "text": "Зробимо в паркані віконця? Торкайся планок, де їм бути.",
+  "heard": "Зробимо в паркані віконця. Торкайся планок, де їм бути.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/imbir_fence_cookie@Leda": {
+  "text": "Свіже печиво — гостям! Через віконце, кожному!",
+  "heard": "Свіже печиво гостям, через віконце кожному!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/imbir_fence_again@Leda": {
+  "text": "Тепер у мого паркану віконця. Кусати не буду… майже.",
+  "heard": "Тепер у мого паркану віконця. Кусати не буду. Майже.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

@@ -5869,6 +5869,31 @@
   "tp": -3.96,
   "sha256": "25d4f739f60744f1eaff089ec64bdfbdcdecbaf4d3b7a0f2f9373aca9574eb75"
  },
+ "worlds-data/sweet/voice/sweet/imbir_fence_again@Leda.mp3": {
+  "lufs": -18.04,
+  "tp": -4.82,
+  "sha256": "0b98860f84747171c9d445576b6704fee31603cce2db461d3be24b962157dad1"
+ },
+ "worlds-data/sweet/voice/sweet/imbir_fence_ask@Leda.mp3": {
+  "lufs": -18.0,
+  "tp": -3.53,
+  "sha256": "f52d905fe7ed726e4aea85493538212a18a104a7c38785ab5eb377491f9f2b52"
+ },
+ "worlds-data/sweet/voice/sweet/imbir_fence_cookie@Leda.mp3": {
+  "lufs": -17.99,
+  "tp": -2.9,
+  "sha256": "c46afc2a34548cd7663de2ba9bdeebf1153dbaf1c75fccbe0eb89d31d1363e11"
+ },
+ "worlds-data/sweet/voice/sweet/imbir_fence_nose@Leda.mp3": {
+  "lufs": -18.0,
+  "tp": -4.94,
+  "sha256": "a07254032d60f5d70f26f0d10ac6dcba24b6696b0fc1962b7a951bb2ba6fd419"
+ },
+ "worlds-data/sweet/voice/sweet/imbir_fence_own@Leda.mp3": {
+  "lufs": -18.04,
+  "tp": -2.47,
+  "sha256": "982a0dd81fb3ceccac25f18d797db602133814e455a09fc2e609b296ef9c9dae"
+ },
  "worlds-data/sweet/voice/sweet/imbir_hi@Leda.mp3": {
   "lufs": -18.04,
   "tp": -3.39,
@@ -6168,6 +6193,16 @@
   "lufs": -18.08,
   "tp": -3.48,
   "sha256": "614e137db04cd8b0197acaea64a9e69d8a2139dca22e033780aa05b13ffae0ff"
+ },
+ "worlds-data/sweet/voice/sweet/sweet_fence_try.mp3": {
+  "lufs": -18.22,
+  "tp": -3.15,
+  "sha256": "2d9fddb2aef8d8f631f57e4828032c37868ba171e4d58731d9be3c9f40c1a3bc"
+ },
+ "worlds-data/sweet/voice/sweet/sweet_fence_windows.mp3": {
+  "lufs": -18.06,
+  "tp": -2.64,
+  "sha256": "e544ec7bf869c89103f13234d9dbd97d1879efd28f732ac4c151da5e53c0c1d7"
  },
  "worlds-data/sweet/voice/sweet/sweet_final_text.mp3": {
   "lufs": -18.04,
