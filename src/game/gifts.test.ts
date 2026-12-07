@@ -5,8 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import { defaultSave, defaultWorld, type Save } from '../core/save';
 import { mulberry32 } from '../core/util';
-import { PLAIN_KINDS, PLOT_KINDS, REWARD_SHAPES, shapeOf } from './build/pieces';
-import { PLANTS } from './build/plants';
+import { PLAIN_KINDS, PLOT_KINDS, REWARD_SHAPES, WORLD_FORMS, shapeOf } from './build/pieces';
+import { GARDEN_PLANTS, WORLD_PLANT } from './build/plants';
 import { emptyGrid, put, writeBuild } from './build/grid';
 import { GIFTS, GIFTS_DUE_MAX, OFFER, emptyBeds, give, giftId, giftOf, giftsOpen, markWorldGift, worldGiftDue, giveSeed, isSeed, offerOf, owe, paid, partsOf, seedsOf, takeSeed } from './gifts';
 import { FOREST_INFO } from '../worlds/forest/meta';
@@ -36,13 +36,17 @@ describe('who gives which piece', () => {
   it('each shape given for tasks only (a bench, a little house) is given by every world, in its colour', () => {
     for (const shape of REWARD_SHAPES) for (const [w, ks] of Object.entries(GIFTS)) expect(ks.filter((k) => shapeOf(k) === shape).length, `${w} ${shape}`).toBe(1);
   });
-  it('the worlds giving pieces are worlds of the registry, six pieces each; the hub and the place give none', () => {
+  it('the worlds giving pieces are worlds of the registry, eight pieces each; the hub and the place give none', () => {
     // the first world by its id: a value import of the registry would bring every world along
     const ids = ['fairy', ...[FOREST_INFO, SEA_INFO, SWEET_INFO, SKY_INFO].map((w) => w.id)];
-    for (const [w, ks] of Object.entries(GIFTS)) { expect(ids, w).toContain(w); expect(ks.length, w).toBe(6); }
+    for (const [w, ks] of Object.entries(GIFTS)) { expect(ids, w).toContain(w); expect(ks.length, w).toBe(8); }
     expect(Object.keys(GIFTS).sort()).toEqual(['fairy', 'forest', 'sea', 'sky', 'sweet']);
     expect(GIFTS.hub).toBeUndefined();
     expect(GIFTS.glade).toBeUndefined();
+  });
+  it("the last two of a world are its own two shapes, given by that world only", () => {
+    for (const [w, ks] of Object.entries(GIFTS)) expect(ks.slice(-2), w).toEqual([...WORLD_FORMS[w]]);
+    expect(Object.keys(WORLD_FORMS).sort()).toEqual(Object.keys(GIFTS).sort());
   });
 });
 
@@ -60,7 +64,7 @@ describe('the three of a card', () => {
       const three = offerOf(defaultSave(), world, mulberry32(seed));
       expect(three.every(isSeed), world).toBe(true);
       expect(new Set(three.map(giftId)).size).toBe(OFFER);
-      for (const x of three) expect(PLANTS).toContain((x as { seed: string }).seed);
+      for (const x of three) expect(GARDEN_PLANTS).toContain((x as { seed: string }).seed);
     }
   });
   it('an empty bed and no seed in her hands: a seed among the three, every time', () => {
@@ -79,7 +83,7 @@ describe('the three of a card', () => {
   });
   it('the pieces she was given fewest of come first; the seeds she holds fewest of', () => {
     const s = defaultSave();
-    s.parts = { wall_lilac: 3, path_lilac: 2, wall_window_lilac: 1, fence_rose: 1 };     // none yet: the bench, the little house
+    s.parts = { wall_lilac: 3, path_lilac: 2, wall_window_lilac: 1, fence_rose: 1, rosearch: 3, belllamp: 2 };     // none yet: the bench, the little house
     for (const seed of SEEDS) {
       const parts = offerOf(s, 'fairy', mulberry32(seed)).filter((x) => !isSeed(x)).map(giftId);
       expect(parts.slice(0, 2).sort(), `#${seed}`).toEqual(['bench_lilac', 'pethouse_rose']);
@@ -87,6 +91,18 @@ describe('the three of a card', () => {
     }
     s.seeds = { carrot: 2, pumpkin: 1, sunflower: 1 };
     for (const seed of SEEDS.slice(0, 10)) expect(offerOf(s, 'hub', mulberry32(seed)).map(giftId)).not.toContain('seed_carrot');
+  });
+  it("the seed of a world's card is its own plant; another world's plant never comes", () => {
+    const s = withBeds(2, 1);     // an empty bed, no seed in her hands: a seed every time
+    for (const [w, own] of Object.entries(WORLD_PLANT)) for (const seed of SEEDS) {
+      const got = offerOf(s, w, mulberry32(seed)).filter(isSeed).map((x) => x.seed);
+      expect(got, `${w} #${seed}`).toEqual([own]);
+    }
+    for (const seed of SEEDS) {
+      const plants = offerOf(withBeds(2, 1), 'hub', mulberry32(seed)).map(giftId);
+      for (const own of Object.values(WORLD_PLANT)) expect(plants, `hub #${seed}`).not.toContain(`seed_${own}`);
+    }
+    expect(Object.keys(WORLD_PLANT).sort()).toEqual(Object.keys(GIFTS).sort());
   });
   it('the same save, world and draws give the same three', () => {
     expect(offerOf(withBeds(1), 'sky', mulberry32(7))).toEqual(offerOf(withBeds(1), 'sky', mulberry32(7)));

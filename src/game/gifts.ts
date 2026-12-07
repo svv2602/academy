@@ -9,7 +9,9 @@
  * - The three (`offerOf`): different pieces of the world, the ones she was given fewest of first; a seed takes the last
  *   place when she has an empty bed and no seed in her hands (the lead's rule of 2026-12-06 12:38), and one time in three
  *   besides, so the seeds are known as a gift. With no pieces of the world - three seeds of different plants, the ones she
- *   holds fewest of first.
+ *   holds fewest of first. The seed of a world's card is its own plant (WORLD_PLANT of src/game/build/plants.ts: the
+ *   first world's raspberry, the forest's blueberry, …), first of its seeds; the others, and all of the hub and the place,
+ *   are the old four of the garden (GARDEN_PLANTS).
  * - The stock (src/core/save.ts, optional fields): `parts` - how many of each piece she was ever given; it only grows,
  *   and what she may still put is that less what stands on the plot (counted by the place, src/worlds/glade/); `seeds` -
  *   the seeds in her hands: the card gives one, planting takes one (`takeSeed`, the place's), the first comes with the
@@ -25,21 +27,24 @@
 import type { Save } from '../core/save';
 import type { Rng } from '../core/rng';
 import { shuffle } from '../core/util';
-import { GARDEN_PLANTS, PLANTS, type Plant } from './build/plants';
+import { GARDEN_PLANTS, PLANTS, WORLD_PLANT, type Plant } from './build/plants';
 import { isBed, pieces, readBuild } from './build/grid';
 
 /**
  * The beautiful pieces each world gives (the list of the author of the building, 2026-12-06): tints of the shapes of the
  * first version - a tint multiplies every colour of its shape, the glowing parts keep theirs, so no lamps; the beds and
  * flowerbeds are never tinted - and a bench and a little house for a guest in the world's colour, shapes given for tasks
- * only (REWARD_SHAPES of src/game/build/pieces.ts). No kind is given by two worlds; none is a plain one.
+ * only (REWARD_SHAPES of src/game/build/pieces.ts); last, the two shapes of the world's own (WORLD_FORMS of
+ * src/game/build/pieces.ts, the customer's «да, делаем после публикации» of 2026-12-07; written out, as the walkthrough
+ * reads this table from the source, and held equal to WORLD_FORMS by ./gifts.test.ts). No kind is given by two worlds;
+ * none is a plain one.
  */
 export const GIFTS: Readonly<Record<string, readonly string[]>> = {
-  fairy: ['wall_lilac', 'wall_window_lilac', 'fence_rose', 'path_lilac', 'bench_lilac', 'pethouse_rose'],
-  forest: ['wall_leaf', 'fence_moss', 'path_gold', 'floor_gold', 'bench_moss', 'pethouse_gold'],
-  sea: ['wall_window_sky', 'fence_sky', 'path_sky', 'floor_sky', 'bench_sky', 'pethouse_sky'],
-  sweet: ['wall_petal', 'wall_window_petal', 'fence_lilac', 'path_rose', 'bench_petal', 'pethouse_petal'],
-  sky: ['wall_gold', 'wall_window_gold', 'fence_gold', 'floor_lilac', 'bench_gold', 'pethouse_lilac'],
+  fairy: ['wall_lilac', 'wall_window_lilac', 'fence_rose', 'path_lilac', 'bench_lilac', 'pethouse_rose', 'rosearch', 'belllamp'],
+  forest: ['wall_leaf', 'fence_moss', 'path_gold', 'floor_gold', 'bench_moss', 'pethouse_gold', 'logwall', 'stump'],
+  sea: ['wall_window_sky', 'fence_sky', 'path_sky', 'floor_sky', 'bench_sky', 'pethouse_sky', 'shellfence', 'coralbed'],
+  sweet: ['wall_petal', 'wall_window_petal', 'fence_lilac', 'path_rose', 'bench_petal', 'pethouse_petal', 'gingerwall', 'candylamp'],
+  sky: ['wall_gold', 'wall_window_gold', 'fence_gold', 'floor_lilac', 'bench_gold', 'pethouse_lilac', 'cloudstep', 'vane'],
 };
 /** How many gifts a card offers. */
 export const OFFER = 3;
@@ -104,7 +109,9 @@ const fewestFirst = <T>(xs: readonly T[], have: (x: T) => number, rng: Rng): T[]
  */
 export function offerOf(s: Save, world: string, rng: Rng): Gift[] {
   const parts = GIFTS[world] ?? [];
-  const seeds = fewestFirst(GARDEN_PLANTS, (p) => seedsOf(s)[p] ?? 0, rng).map((seed): Gift => ({ seed }));
+  // a world's own plant is always among its seeds and first (WORLD_PLANT); the rest of the old four of the garden
+  const own = WORLD_PLANT[world];
+  const seeds = [...(own ? [own] : []), ...fewestFirst(GARDEN_PLANTS, (p) => seedsOf(s)[p] ?? 0, rng)].map((seed): Gift => ({ seed }));
   if (!parts.length) return seeds.slice(0, OFFER);
   const out: Gift[] = fewestFirst(parts, (k) => partsOf(s)[k] ?? 0, rng).map((part) => ({ part }));
   // a seed in the last place: an empty bed and no seed in her hands, one time in three besides; seeds fill what pieces lack

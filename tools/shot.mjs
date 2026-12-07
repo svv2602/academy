@@ -9405,7 +9405,7 @@ try {
         const ids = () => g(() => [...document.querySelectorAll('#giftCard button[data-gift]')].map((b) => b.dataset.gift));
         const stored = () => g(() => { const s = JSON.parse(localStorage.getItem('amw-save') || '{}'); return { parts: s.parts ?? null, seeds: s.seeds ?? null, due: s.giftsDue ?? null }; });
         const owed = async (what) => { await g(() => __game.gifts.owe()); if (!(await gameUntil(cardUp, null, 20))) fail(`no card in 20 s of game time ${what}: ${JSON.stringify(await st())}`); };
-        const FAIRY = ['wall_lilac', 'wall_window_lilac', 'fence_rose', 'path_lilac', 'bench_lilac', 'pethouse_rose'];
+        const FAIRY = ['wall_lilac', 'wall_window_lilac', 'fence_rose', 'path_lilac', 'bench_lilac', 'pethouse_rose', 'rosearch', 'belllamp'];
         // the longest words of the gifts: «Світло-рожевий будиночок», «Светло-розовая скамейка»
         const LONGEST = ['pethouse_petal', 'bench_petal', 'wall_window_petal'];
         const lang0 = await g(() => localStorage.getItem('amw-lang') ?? 'uk');
@@ -9518,7 +9518,7 @@ try {
         const st = () => g(() => __game.jobs.state());
         const cardUp = () => !!document.querySelector('#trade:not(.hidden) #jobCard');
         const giftUp = () => !!document.querySelector('#trade:not(.hidden) #giftCard');
-        const FAIRY = ['wall_lilac', 'wall_window_lilac', 'fence_rose', 'path_lilac', 'bench_lilac', 'pethouse_rose'];
+        const FAIRY = ['wall_lilac', 'wall_window_lilac', 'fence_rose', 'path_lilac', 'bench_lilac', 'pethouse_rose', 'rosearch', 'belllamp'];
         const open = async () => {
           await page.goto(withPlace); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
           await g(() => { __game.ach.hold(); __game.jobs.day('2026-12-07'); __game.jobs.wait(1); __game.jobs.release(); __game.gifts.wait(1); __game.gifts.release(); });
@@ -9597,7 +9597,7 @@ try {
       if (has('world-gift')) {
         const fail = (what) => { throw new Error(`world gift: ${what}`); };
         const base = page.url(), withGlade = base + (base.includes('?') ? '&' : '?') + 'world=fairy';
-        const FAIRY = ['wall_lilac', 'wall_window_lilac', 'fence_rose', 'path_lilac', 'bench_lilac', 'pethouse_rose'];
+        const FAIRY = ['wall_lilac', 'wall_window_lilac', 'fence_rose', 'path_lilac', 'bench_lilac', 'pethouse_rose', 'rosearch', 'belllamp'];
         const giftUp = () => !!document.querySelector('#trade:not(.hidden) #giftCard');
         const was = await g(() => JSON.stringify(__game.save));
         let said = '';
