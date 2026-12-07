@@ -132,7 +132,14 @@ export function height(x: number, z: number): number {
 }
 
 const C = (hex: string) => new THREE.Color(hex);
-const grass = C('#cfe8b4'), grass2 = C('#e6f0c8'), stone = C('#d9d4e8'), cloud = C('#ffffff');
+// the grass greener than the grey build's pale one: under the islands' warm light that one read as sand (2026-12-07)
+const grass = C('#a6d88c'), grass2 = C('#c4e7a6'), stone = C('#d9d4e8'), cloud = C('#ffffff');
+/**
+ * The ground of an island not of one colour (the customer's word of 2026-12-07, «да, лес и небо»): patches of deeper
+ * clover and of pale meadow by two noises, a trodden cream edge along the paths before their cloud-white middle.
+ */
+const clover = C('#7fbf6c'), meadow = C('#eef3c4'), trodden = C('#efe2c6');
+export const PATCH_FREQ = 0.19, PATCH_AT = [0.58, 0.68] as const;
 /** The accent of each island's top (docs/worlds/world-5.md «Карта»): the castle white and blue, the dragons' green and gold… */
 const ACCENT: Record<ZoneId, string> = { castle: '#dbe9ff', observatory: '#e4dcff', dragon: '#c8e6a0', mills: '#ffe2b8', pier: '#ffd6d0', far: '#e8d0ff' };
 /** The colour of the ground: soft grass with the island's accent, its edge stone, the bridges cloud-white (grey build). */
@@ -141,7 +148,11 @@ export function groundColor(x: number, z: number, out: THREE.Color): THREE.Color
   if (!on) return out.copy(cloud);
   const i = ISLANDS[on];
   out.copy(grass).lerp(grass2, smoothstep(0.35, 0.7, fbm(x * 0.08, z * 0.08, 2))).lerp(C(ACCENT[on]), 0.45);
-  out.lerp(cloud, 1 - smoothstep(1.2, 2.2, pathDist(x, z)));
+  out.lerp(clover, 0.9 * smoothstep(PATCH_AT[0], PATCH_AT[1], fbm(x * PATCH_FREQ + 7, z * PATCH_FREQ - 3, 2)));
+  out.lerp(meadow, 0.8 * smoothstep(PATCH_AT[0], PATCH_AT[1], fbm(x * PATCH_FREQ - 11, z * PATCH_FREQ + 5, 2)));
+  const p = pathDist(x, z);
+  out.lerp(trodden, 0.6 * (1 - smoothstep(2.2, 3.2, p)));
+  out.lerp(cloud, 1 - smoothstep(1.2, 2.2, p));
   return out.lerp(stone, smoothstep(i.r - RAIL - 0.6, i.r - 0.2, Math.hypot(x - i.x, z - i.z)));
 }
 
@@ -245,7 +256,8 @@ export const ground: WorldGround = {
 };
 
 /** The tops of the islands as one mesh, coloured by vertex: a disc of rings for each, at its relief. */
-export function buildGround(rings = 14, sectors = 40): THREE.Mesh {
+// rings and sectors fine enough for the patches of the ground (a ring some 0.8 m on the largest island)
+export function buildGround(rings = 26, sectors = 64): THREE.Mesh {
   const pos: number[] = [], col: number[] = [], idx: number[] = [], c = new THREE.Color();
   for (const [, i] of islands) {
     const base = pos.length / 3;
@@ -256,8 +268,10 @@ export function buildGround(rings = 14, sectors = 40): THREE.Mesh {
       put(i.x + Math.sin(a) * d, i.z + Math.cos(a) * d);
     }
     const at = (r: number, s: number) => base + 1 + (r - 1) * sectors + (s % sectors);
-    for (let s = 0; s < sectors; s++) idx.push(base, at(1, s + 1), at(1, s));
-    for (let r = 1; r < rings; r++) for (let s = 0; s < sectors; s++) idx.push(at(r, s), at(r, s + 1), at(r + 1, s + 1), at(r, s), at(r + 1, s + 1), at(r + 1, s));
+    // counter-clockwise seen from above (the sectors go round from +z toward +x): the ground faces up. It faced down
+    // till 2026-12-07 - culled from above, the islands' tops were the lilac cap of the rock under them
+    for (let s = 0; s < sectors; s++) idx.push(base, at(1, s), at(1, s + 1));
+    for (let r = 1; r < rings; r++) for (let s = 0; s < sectors; s++) idx.push(at(r, s), at(r + 1, s + 1), at(r, s + 1), at(r, s), at(r + 1, s), at(r + 1, s + 1));
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

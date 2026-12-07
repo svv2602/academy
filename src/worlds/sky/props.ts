@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { gltf } from '../../core/assets';
+import { gltf, texturedParts, type Part as TexturedPart } from '../../core/assets';
 
 /** The files of the three models, under models/. */
 export const PROP_PATHS = { airship: 'sky/airship', windmill: 'sky/windmill', drakey: 'sky/drakey' } as const;
@@ -19,12 +19,26 @@ export interface SkyProps {
   airship: THREE.Object3D;
   windmill: THREE.Object3D;
   drakey: Pick<GLTF, 'scene' | 'animations'>;
+  /** The trees and the bushes of the islands (./scenery.ts SKY_TREES, SKY_BUSHES): the core's kit, nothing new downloaded. */
+  flora?: SkyFlora;
 }
+export interface SkyFlora { trees: TexturedPart[][]; bushes: TexturedPart[][] }
+/**
+ * The core kit's trees and bushes of the islands (the customer's word of 2026-12-07, «да, лес и небо»): two leafy trees
+ * their leaves made blossom by ./scenery.ts, two bushes; their height in metres.
+ */
+export const SKY_TREES: readonly (readonly [string, number])[] = [['CommonTree5', 5], ['CommonTree3', 5.4]];
+export const SKY_BUSHES: readonly (readonly [string, number])[] = [['BushCommonFlowers', 1.1], ['BushCommon', 1]];
+export const loadSkyFlora = async (): Promise<SkyFlora> => {
+  const N = (n: string, h: number) => texturedParts('nature2/' + n, h, 'sphere');
+  const [trees, bushes] = await Promise.all([Promise.all(SKY_TREES.map(([n, h]) => N(n, h))), Promise.all(SKY_BUSHES.map(([n, h]) => N(n, h)))]);
+  return { trees, bushes };
+};
 
 /** Loads the three models; a failure rejects (./index.ts hands it to `loadFailed`, TECH-08). */
 export async function loadSkyProps(): Promise<SkyProps> {
-  const [airship, windmill, drakey] = await Promise.all([gltf(PROP_PATHS.airship), gltf(PROP_PATHS.windmill), gltf(PROP_PATHS.drakey)]);
-  return { airship: airship.scene, windmill: windmill.scene, drakey };
+  const [airship, windmill, drakey, flora] = await Promise.all([gltf(PROP_PATHS.airship), gltf(PROP_PATHS.windmill), gltf(PROP_PATHS.drakey), loadSkyFlora()]);
+  return { airship: airship.scene, windmill: windmill.scene, drakey, flora };
 }
 
 /** A material's colour lifted out of the dark the packs are authored in (src/core/assets.ts does the same to its props). */

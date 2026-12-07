@@ -4,7 +4,8 @@ import { COLLECT, DAILY_PLACES } from './collect';
 import { BRIDGES, BRIDGE_W, CASTLE, CLOCK_AT, CLOUD_GAP, EASEL, HALF, ISLANDS, LANDMARKS, MILL, MILLS, MYSTERY_ROCK, MYSTERY_ROCKS, NOOK_ENDS, OBSERVATORY, RAIL, ROUTE, SHIP, SHRINE, TREE_ARCH, WINDS_AT, ZONES, type Island, type Place, type ZoneId } from './layout';
 import { BUSH_WALL } from './hiding';
 import { buildLandmarks, paint, paintMaterial, paintedAt, type Landmarks, type Part } from './landmarks';
-import { SAIL_COLOURS, WINDMILL_COLOURS, bake, isBlades, type SkyProps } from './props';
+import { SAIL_COLOURS, WINDMILL_COLOURS, bake, isBlades, type SkyFlora, type SkyProps } from './props';
+import { instancedParts, type Cell, type Placement } from '../../core/instancing';
 import { CLOUD_SEA, SEA_REACH, colliders, height, inCloudGap, lineDist, pathDist } from './terrain';
 
 /**
@@ -38,6 +39,31 @@ export const RAIL_STEP = 1.4;
 const GAP = BRIDGE_W / 2 + 0.6;
 
 const islandList = Object.entries(ISLANDS) as [ZoneId, Island][];
+
+/**
+ * The leaves of the islands' trees, each tree one (the customer's word of 2026-12-07, «да, лес и небо»): the kit's leaves
+ * greyed and tinted - pink, lilac, white and pale gold blossom, the colours of the islands (docs/worlds/world-5.md). The
+ * texture's greys are dark: the tint lifts them (still under the bloom's threshold, src/core/renderer.ts).
+ */
+export const BLOSSOM = ['#ffb9d6', '#d4bcff', '#fff0f7', '#ffe39a'] as const;
+const BLOSSOM_LIFT = 1.75, BARK = '#e6d6c4', BUSH_TINT = '#e8f6d6';
+/** The trees and the bushes of the islands drawn by the kit's textured models: a pack a kind and a part, no cells. */
+function blossomTrees(scene: THREE.Scene, flora: SkyFlora, trees: readonly Put[], bushes: readonly Put[]) {
+  const put = (t: Put): Placement => ({ x: t.x, z: t.z, s: t.s, rot: t.rot ?? 0 });
+  const tinted = (cells: Cell[], colour: (j: number) => THREE.Color) => { for (const c of cells) c.idx.forEach((j, n) => c.mesh.setColorAt(n, colour(j))); };
+  const jitter = (j: number, hex: string, lift: number) => { const r = mulberry32(700 + j); return new THREE.Color(hex).offsetHSL((r() - 0.5) * 0.03, 0, (r() - 0.5) * 0.08).multiplyScalar(lift); };
+  flora.trees.forEach((parts, k) => {
+    const mine = trees.filter((_, i) => i % flora.trees.length === k), at = mine.map(put);
+    const n0 = trees.indexOf(mine[0]);
+    tinted(instancedParts(scene, height, parts.filter((p) => !p.cutout), at, 0.004, true, 'one'), (j) => jitter(n0 + j, BARK, 1));
+    // the blossom of each tree its own of BLOSSOM, by its place in the list (the same tree, the same colour)
+    tinted(instancedParts(scene, height, parts.filter((p) => p.cutout), at, 0.004, true, 'one', 0), (j) => jitter(j, BLOSSOM[(trees.indexOf(mine[j]) * 3 + k) % BLOSSOM.length], BLOSSOM_LIFT));
+  });
+  flora.bushes.forEach((parts, k) => {
+    const at = bushes.filter((_, i) => i % flora.bushes.length === k).map(put);
+    tinted(instancedParts(scene, height, parts, at, 0.03, true, 'one', 0.6), (j) => jitter(j, BUSH_TINT, 1.15));
+  });
+}
 
 /** Where a bridge meets the edge of the island `id`: the points of its middle line on that edge. */
 function bridgeEnds(id: ZoneId): Place[] {
@@ -125,7 +151,53 @@ function instances(scene: THREE.Scene, name: string, geo: THREE.BufferGeometry, 
 }
 
 /** The accents of the islands (docs/worlds/world-5.md): the rock under each, and what grows on the top. */
-const ROCK = '#b9aecb', ROCK_DARK = '#8f84a8', CLOUD = '#ffffff';
+const ROCK_DARK = '#8f84a8', CLOUD = '#ffffff';
+/**
+ * The rock under an island in layers (the customer's word of 2026-12-07): STRATA bands from the top down to its point,
+ * each its own shade of the islands' lilac stone, their rims ragged - not one cone of one colour. As deep as the cone was.
+ */
+export const STRATA = ['#c3b7d3', '#a597bb', '#b9a9c9', '#9184a8', '#8a7ea2'] as const;
+const ISLAND_SEED: Record<ZoneId, number> = { castle: 11, observatory: 23, dragon: 37, mills: 41, pier: 53, far: 67 };
+export function islandStrata(i: Island, seed: number): Part[] {
+  const rnd = mulberry32(seed), deep = i.r * 1.1, top = i.top - 0.15, out: Part[] = [];
+  // the bands' heights: thin near the top, longer down to the point; the radius of the cone at a depth
+  const cuts = [0, 0.14, 0.32, 0.52, 0.75, 1], at = (f: number) => i.r * 0.98 * (1 - f);
+  for (let b = 0; b < STRATA.length; b++) {
+    const f0 = cuts[b], f1 = cuts[b + 1], h = (f1 - f0) * deep;
+    // open at both ends: a cap under the ground's relief (down to 0.4 m below the top) came through the grass - the
+    // islands' tops were lilac stone wherever the ground dipped; the point closes the cone below, the ground above
+    const g = new THREE.CylinderGeometry(at(f0), Math.max(0.05, at(f1)), h, 16, 1, true);
+    // a ragged rim: every vertex of the band's lower ring pushed in or out a little (the upper ring meets the band above)
+    const pos = g.getAttribute('position');
+    for (let v = 0; v < pos.count; v++) if (pos.getY(v) < 0 && b < STRATA.length - 1) {
+      const k = 1 + (rnd() - 0.5) * 0.12;
+      pos.setX(v, pos.getX(v) * k); pos.setZ(v, pos.getZ(v) * k);
+    }
+    g.computeVertexNormals();
+    out.push([g.translate(i.x, top - f0 * deep - h / 2, i.z), STRATA[b]]);
+  }
+  return out;
+}
+
+/** The crystals under an island: a few clusters on the rock, pointing down and out (violet, blue, pale gold). */
+export const UNDER_CRYSTALS = ['#c9a8ff', '#9fc4ff', '#ffe4a8'] as const;
+export function underCrystals(i: Island, seed: number): Part[] {
+  const rnd = mulberry32(seed * 7 + 1), deep = i.r * 1.1, top = i.top - 0.15, out: Part[] = [];
+  const clusters = Math.max(2, Math.round(i.r / 5));
+  for (let c = 0; c < clusters; c++) {
+    const a = rnd() * Math.PI * 2, f = 0.25 + rnd() * 0.45, r = i.r * 0.98 * (1 - f);
+    const x = i.x + Math.cos(a) * r, z = i.z + Math.sin(a) * r, y = top - f * deep;
+    for (let k = 0; k < 4; k++) {
+      const len = 0.8 + rnd() * 1.4, w = 0.18 + rnd() * 0.14;
+      const g = new THREE.OctahedronGeometry(1, 0).scale(w, len, w).translate(0, -len, 0)
+        .rotateZ((rnd() - 0.5) * 0.9).rotateX((rnd() - 0.5) * 0.9).rotateY(-a);
+      // tilted out from the rock along the way it faces
+      out.push([g.translate(x + Math.cos(a) * 0.2, y, z + Math.sin(a) * 0.2), UNDER_CRYSTALS[(c + k) % UNDER_CRYSTALS.length]]);
+    }
+  }
+  return out;
+}
+
 /** The sea of clouds below the islands: its floor (unlit) and its puffs (lit), both under the bloom's threshold. */
 const SEA_FLOOR = '#c9d9ee', SEA_PUFF = '#9fb4d2';
 
@@ -152,18 +224,24 @@ export function windmill(model: THREE.Object3D): { tower: THREE.BufferGeometry; 
 }
 
 /** The Sky Islands in the scene, and their colliders; `props` - the models of ./props.ts (the grey build's shapes without). */
-export function buildScenery(scene: THREE.Scene, props?: Pick<SkyProps, 'airship' | 'windmill'>): Scenery {
+export function buildScenery(scene: THREE.Scene, props?: Pick<SkyProps, 'airship' | 'windmill' | 'flora'>): Scenery {
   const rails = placeRails(), { trees, bushes } = placeTrees();
   for (const t of trees) colliders.push({ x: t.x, z: t.z, r: 0.5 * t.s });
 
   // ----- the islands: a rock turned upside down under each top (one mesh for all six) -----
-  const rocks: Part[] = [];
-  for (const [, i] of islandList) {
-    const deep = i.r * 1.1;
-    rocks.push([new THREE.ConeGeometry(i.r * 0.98, deep, 14, 2).rotateX(Math.PI).translate(i.x, i.top - 0.15 - deep / 2, i.z), ROCK]);
-    rocks.push([new THREE.CylinderGeometry(i.r, i.r * 0.98, 0.5, 20).translate(i.x, i.top - 0.4, i.z), ROCK_DARK]);
+  const rocks: Part[] = [], crystals: Part[] = [];
+  for (const [id, i] of islandList) {
+    rocks.push(...islandStrata(i, ISLAND_SEED[id]));
+    // the island's lip up to the ground's edge (the relief is none there): its side only - its top would come through
+    // the ground where the relief dips, as the strata's
+    rocks.push([new THREE.CylinderGeometry(i.r, i.r * 0.98, 0.5, 20, 1, true).translate(i.x, i.top - 0.25, i.z), ROCK_DARK]);
+    crystals.push(...underCrystals(i, ISLAND_SEED[id]));
   }
   paintedAt(scene, 'island-rocks', 0, 0, rocks, 0, 0);
+  // the crystals under the islands glow a little of themselves (no light of their own, WORLD-09)
+  const glow = new THREE.Mesh(paint(crystals), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, flatShading: true, emissive: '#b79cff', emissiveIntensity: 0.35 }));
+  glow.name = 'island-crystals';
+  scene.add(glow);
   // the cloud rails on the edges and along the bridges (one instanced mesh)
   instances(scene, 'cloud-rails', new THREE.IcosahedronGeometry(0.75, 1).scale(1.3, 0.8, 1), mat(CLOUD, { roughness: 1 }), rails, 0.4, false);
   // the bridges' decks: white cloud slabs from edge to edge, at the height of the ground under them
@@ -198,15 +276,19 @@ export function buildScenery(scene: THREE.Scene, props?: Pick<SkyProps, 'airship
   instances(scene, 'cloud-puffs', new THREE.IcosahedronGeometry(2, 1).scale(1.6, 0.6, 1.2), mat(SEA_PUFF, { roughness: 1 }), puffs, 0, false, () => CLOUD_SEA);
 
   // ----- the trees and bushes of the islands -----
-  instances(scene, 'trees', paint([
+  // with the models: blossom trees and bushes of the core's kit (blossomTrees); the unit tests build the grey shapes
+  const flora = props?.flora;
+  if (flora) blossomTrees(scene, flora, trees, bushes);
+  else instances(scene, 'trees', paint([
     [new THREE.CylinderGeometry(0.18, 0.25, 2.2, 6).translate(0, 1.1, 0), '#8a6a4a'],
     [new THREE.IcosahedronGeometry(1.4, 0).translate(0, 3, 0), '#8fcf7a'],
   ]), paintMaterial(), trees);
   // the bushes, and with them the cloud bushes the mysterious stars hide behind (./hiding.ts): no draw of their own
   const big = MYSTERY_ROCKS.map((p, i) => ({ x: p.x, z: p.z, s: 1, rot: i * 1.3 }));
-  const bushMesh = instances(scene, 'bushes', new THREE.IcosahedronGeometry(0.7, 0).scale(1.2, 0.8, 1.2).translate(0, 0.45, 0), mat('#a6d98a'), [...bushes, ...big]);
+  const small = flora ? [] : bushes;
+  const bushMesh = instances(scene, 'bushes', new THREE.IcosahedronGeometry(0.7, 0).scale(1.2, 0.8, 1.2).translate(0, 0.45, 0), mat('#a6d98a'), [...small, ...big]);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3(), size = new THREE.Vector3(MYSTERY_ROCK.w, MYSTERY_ROCK.h, MYSTERY_ROCK.w);
-  big.forEach((t, i) => bushMesh.setMatrixAt(bushes.length + i, m4.compose(at.set(t.x, height(t.x, t.z), t.z), q.setFromAxisAngle(up, t.rot), size)));
+  big.forEach((t, i) => bushMesh.setMatrixAt(small.length + i, m4.compose(at.set(t.x, height(t.x, t.z), t.z), q.setFromAxisAngle(up, t.rot), size)));
   for (const t of big) colliders.push({ x: t.x, z: t.z, r: BUSH_WALL });
 
   // ----- the cloud castle: white walls, blue roofs (the first world's castle later) -----
