@@ -292,9 +292,9 @@ function renderShelfPages(save: Save) {
       box.appendChild(b);
     }
   }
-  // three pages two by two on a phone on its side (the collections' rule, `pairs`): a column of three is taller than two
-  // rows of tiles there
-  box.classList.toggle('pairs', pages.length > 2);
+  // on the page of the changes three pages two by two on a phone on its side (the collections' rule, `pairs`): a column of
+  // three is taller than its two rows of tiles there (the stories' six columns need the width: theirs stays a column)
+  box.classList.toggle('pairs', pages.length > 2 && shelfPage === 'changes');
   $('bookShelf').dataset.page = shelfPage;
   renderChanges(tiles, save);
   renderRiddles(solved, save);
