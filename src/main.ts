@@ -8,6 +8,7 @@ import { applyControls } from './core/tuning';
 import { startUpdater, type UpdateInfo } from './core/update';
 import { createWorldCache, mayDownload } from './core/worldcache';
 import { createQuality, createRenderer } from './core/renderer';
+import { loadingGuard, watchLoading } from './core/crash-guard';
 import { setTaskRenderer } from './game/taskviews/diff-scene';
 import { loadShared } from './game/boot';
 import { createGame, type WorldEntry } from './game/context';
@@ -142,6 +143,9 @@ const opened = openWorld(world, scene);
 // The tier, the launch counter and the frame meter (core/renderer.ts): the tier is chosen and stored right here.
 const quality = createQuality({ renderer, scene, camera, sun: opened.sky.sun, save, param: params.get('q'), touch, debug });
 addEventListener('resize', () => quality.apply());
+// the build of the first world is marked until it has been played a while (src/core/crash-guard.ts)
+watchLoading();
+loadingGuard.mark(world.id, quality.tier);
 
 // ---------- boot ----------
 setProgressHandler((f) => { el.bar.style.width = `${Math.round((barFrom + (1 - barFrom) * f) * 100)}%`; });
@@ -206,6 +210,7 @@ async function boot() {
   });
   // The world: its objects, tasks, conversations and parts of the frame (src/worlds/<id>/index.ts).
   const w = travel.begin(opened, L);
+  loadingGuard.done();
 
   // ---------- start screen & menus ----------
   // The book and the heroine's items are the ones of the world played at the moment they are asked for.

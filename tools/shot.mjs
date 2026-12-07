@@ -9415,6 +9415,43 @@ try {
           console.log('code: "give the previous game back" gave the game started again, the button stayed; once more - the game of the code');
         }).finally(() => page.context().clearPermissions().catch(() => {}));
       }
+      // ---- The tab that fell while a world was built (src/core/crash-guard.ts; the customer's «ок» of 2026-12-07): the
+      // mark of a build left as a killed page leaves it - the next launch starts one tier lower and keeps it, says so under
+      // ?debug; then the tier given back (a reload is a pagehide: it takes no mark for a fall) ----
+      if (has('crash-guard')) {
+        const fail = (what) => { throw new Error(`crash guard: ${what}`); };
+        const said = [];
+        const listen = (m) => { if (m.text().startsWith('crash guard:')) said.push(m.text()); };
+        page.on('console', listen);
+        try {
+          const before = await g(() => __game.save.tier);
+          // the mark as a page killed in the middle of a build leaves it; the reload's own pagehide would take it away,
+          // so it is put back on the page that is going (the last thing before the new one starts)
+          // (the page going hides it too: the game takes the mark away on both, so it is put back after both)
+          await g(() => {
+            const leave = () => localStorage.setItem('amw-loading', JSON.stringify({ world: 'fairy', tier: 2, at: Date.now() })); /* clock: day-mark */
+            addEventListener('pagehide', leave);
+            document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') leave(); });
+          });
+          await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+          const after = await g(() => ({ tier: __game.save.tier, stored: JSON.parse(localStorage.getItem('amw-save') || '{}').tier, mark: localStorage.getItem('amw-loading') !== null }));
+          const want = Math.max(0, before - 1);
+          if (after.tier !== want || after.stored !== want) fail(`a launch after a fall: the tier ${JSON.stringify(after)}, ${want} expected (${before} before)`);
+          if (!said.some((t) => t.includes('fell'))) fail(`a launch after a fall said nothing under ?debug: ${JSON.stringify(said)}`);
+          if (!after.mark) fail('the new launch does not mark its own build');
+          // given back: the tier as it was, through a reload (its pagehide takes the new mark away - no second fall)
+          // (the game keeps it as the page goes; the stored copy is written too, whatever the order of the two)
+          await g((t) => {
+            __game.save.tier = t;
+            const s = JSON.parse(localStorage.getItem('amw-save') || '{}'); s.tier = t; localStorage.setItem('amw-save', JSON.stringify(s));
+          }, before);
+          said.length = 0;
+          await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+          const back = await g(() => __game.save.tier);
+          if (back !== before || said.length) fail(`given back: the tier ${back} (${before} before), the guard said ${JSON.stringify(said)}`);
+          console.log(`crash guard: a mark left by a fallen build - the next launch at tier ${want} (${before} before), said and kept; a reload is no fall; the tier given back`);
+        } finally { page.off('console', listen); }
+      }
       if (has('leave')) {
         // the start screen of a returning player: the saved game adds the "start again" button
         // Leaving the page saves where she stands (pagehide): the save on a timer alone would lose up to ten seconds of walk.

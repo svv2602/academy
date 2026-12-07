@@ -1,3 +1,4 @@
+import { loadingGuard } from '../core/crash-guard';
 import type * as THREE from 'three';
 import { release, resetProgress, setProgressHandler, withScope } from '../core/assets';
 import { beginTask, clearLater, endTask, setMusic } from '../core/audio';
@@ -330,6 +331,7 @@ export function createTravel(host: TravelHost): Travel {
     close(was.opening, was.undo);
     // ---- 5. the new world under the loading ring (downloaded first when it comes from the network); if it cannot
     // be had or opened, the world left again ----
+    loadingGuard.mark(id, save.tier ?? 2);           // its build marked until it has been played a while (src/core/crash-guard.ts)
     const first = save.worlds[id]?.pos == null;
     const fetched = gate.from === 'network' ? await download(id) : true;
     if (!fetched && host.cache.state()?.world === id && host.cache.state()?.error === 'changed') {
@@ -358,6 +360,7 @@ export function createTravel(host: TravelHost): Travel {
       // Neither world could be opened (no network and nothing in the cache): the game says so, with "try again".
       endTask();
       active = false;
+      loadingGuard.clear();                      // nothing was built: no fall to remember
       el.start.classList.remove('hidden');
       showNotice('load_failed', () => location.reload());
       return false;
@@ -382,6 +385,7 @@ export function createTravel(host: TravelHost): Travel {
     await transition.whenDone();
     g.busy = false;
     active = false;
+    loadingGuard.done();
     if (!fetched) {
       // Back in the world before: the world could not be downloaded - as without network, the cat says so.
       host.refuse();

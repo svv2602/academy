@@ -4,6 +4,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { autoMayRaise, autoRaise, autoSecond, autoStart, sceneHold, startTier, type Tier } from './quality';
+import { crashTier, loadingGuard } from './crash-guard';
 import { storeSave, type Save } from './save';
 import { setDrawRange } from './instancing';
 import { uTier } from './materials';
@@ -65,7 +66,10 @@ export function createQuality(o: {
   const last = save.session?.last;
   const start = startTier({ param: o.param, pinned: save.pinTier, saved: save.tier, launches: save.launches,
     gapMs: typeof last === 'number' && Number.isFinite(last) ? Date.now() - last : null });
-  let tier: Tier = start.tier;
+  // the launch before fell while it built a world (src/core/crash-guard.ts): one tier lower, kept as the game's own
+  const crash = crashTier(start, save.tier, loadingGuard.read(), Date.now());
+  if (crash.fell && debug) console.log(`crash guard: the launch before fell while a world was built; the tier ${start.tier} -> ${crash.tier}`);
+  let tier: Tier = crash.tier;
   const byParam = start.by === 'param';         // ?q= fixes the tier for this page and leaves the remembered one alone
   save.launches = start.launches;
   if (!byParam) save.tier = tier;
@@ -73,7 +77,7 @@ export function createQuality(o: {
   let composer: EffectComposer | null = null;
   let fpsT = 0, fpsN = 0;
   /** What the game keeps of its own tier (src/core/quality.ts); a raise at the launch starts on trial. */
-  let auto = autoStart(tier, start.raised);
+  let auto = autoStart(tier, start.raised && tier === start.tier);
   /** The frame of a change of world was closed in the second being counted. */
   let closedInSecond = false;
 

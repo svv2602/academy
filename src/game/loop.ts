@@ -1,3 +1,4 @@
+import { loadingGuard } from '../core/crash-guard';
 import * as THREE from 'three';
 import { tickLater } from '../core/audio';
 import { dropHeld, pollInput } from '../core/input';
@@ -92,6 +93,7 @@ export function startLoop(g: Game, q: Quality, world: WorldFrame): Loop {
     // from hidden, the tab slept) counted as one second at most. The usual saving writes it, not this frame.
     tickPlayTime(g.save, Math.min(real, 1), g.started() && !document.hidden);
     tickSession(g.save, Math.min(real, 1), g.started() && !document.hidden);   // PLAY-20, R56: the minutes of the session
+    loadingGuard.tick(dt, g.started() && !document.hidden);   // the world built and played a while: no fall (src/core/crash-guard.ts)
     pollInput();
     const hp = hero.root.position;
     const canMove = g.started() && !g.busy && !g.paused;
