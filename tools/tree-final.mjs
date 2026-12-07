@@ -18,6 +18,7 @@ import { join } from 'node:path';
 import { finalAlmost, finalDue } from './e2e-saves.mjs';
 import { hubNow, hubSettled } from './world-pass.mjs';
 import { VIEWPORTS } from './chrome.mjs';
+import { preloadWatch } from './preload-unused.mjs';
 
 /** The lines of the chapter in their order (src/worlds/hub/final-play.ts). */
 export const CHAPTER_LINES = ['hub_sky_home', 'hub_final_gather', 'hub_final_bloom', 'hub_queen_thanks', 'hub_mudrena_thanks', 'hub_bulk_thanks',
@@ -49,6 +50,8 @@ export async function treeFinal(browser, url, shots, { slow = false, phoneOpen =
     // then - what a context of this machine does for the route on its own
     if (phone && refuse) { const s = await phone.sessionOf(page); await s.send('Network.enable'); await s.send('Network.setBypassServiceWorker', { bypass: true }); }
     page.on('pageerror', (e) => problems.push(`${name}: pageerror: ${e.message}`));
+    // an unused preload: one line a resource and a document, its repeats counted, and what the page knew of its preloads
+    const preloads = preloadWatch(page, problems, `${name}: `);
     page.on('console', (m) => {
       if (m.type() !== 'error' && m.type() !== 'warning') return;
       const where = m.location()?.url ?? '';
@@ -56,6 +59,7 @@ export async function treeFinal(browser, url, shots, { slow = false, phoneOpen =
       if (refuse && /Failed to load resource/.test(m.text())) return;
       // the refused world's pet that walks after her (the forest's owlet, a file of its world) stays at home
       if (refuse && /^the pet "\w+" did not load, it stays at home/.test(m.text())) return;
+      if (preloads.take(m.text(), `${name}: console ${m.type()}: ${m.text()}`)) return;
       problems.push(`${name}: console ${m.type()}: ${m.text()}`);
     });
     const g = (fn, arg) => page.evaluate(fn, arg);

@@ -99,6 +99,7 @@ import { MAGIC_DIFF, pictureDiffs } from './picture-diff.mjs';
 import { storySheets } from './story-sheet.mjs';
 import { LOGIC_QUESTIONS, logicBlock } from './shot-logic.mjs';
 import { PHONE_REQUESTS, clockOf, connectPhone } from './phone.mjs';
+import { preloadWatch } from './preload-unused.mjs';
 
 const [given = 'http://localhost:5173/', out = 'shots', mode = 'desktop'] = process.argv.slice(2);
 // on the phone (E2E_PHONE) the build is reached as http://localhost:<port> - the one origin its gate lets in (tools/phone.mjs);
@@ -649,10 +650,13 @@ try {
   // The first line is the message; the lines after it are the stack of the error, different in every build.
   const sceneFault = (name) => `error: scene "${name}" failed: Error: broken on purpose by __game.failNext()`;
   const fault = { text: '', expected: 0, seen: 0 };
+  // an unused preload: one line a resource and a document, its repeats counted, and what the page knew (tools/preload-unused.mjs)
+  const preloads = preloadWatch(page, errors);
   page.on('console', (m) => {
     if (m.type() !== 'error' && m.type() !== 'warning') return;
     const text = `${m.type()}: ${m.text()}`;
     if (fault.seen < fault.expected && text.split('\n')[0] === fault.text) { fault.seen++; return; }
+    if (preloads.take(m.text(), text)) return;
     errors.push(text);
   });
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
