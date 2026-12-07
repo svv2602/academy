@@ -3774,7 +3774,7 @@ try {
           for (const lang of [lang0, lang0 === 'uk' ? 'ru' : 'uk']) {
             if (lang !== lang0) await setLang(lang);
             // got now, not shown by the book (the second language: made new again)
-            await g((x) => { const s = __game.save; s.achievements[x] = Date.now(); s.bookSeen = (s.bookSeen ?? []).filter((k) => k !== `ach:${x}`); }, id);
+            await g((x) => { const s = __game.save; s.achievements[x] = Math.max(0, ...Object.values(s.achievements)) + 1;   /* the newest got: later than all */ s.bookSeen = (s.bookSeen ?? []).filter((k) => k !== `ach:${x}`); }, id);
             if (!(await gameFor(() => document.getElementById('btnBook').classList.contains('news'), null, 10).then(() => true, () => false))) fail(`the achievement ${id} got: no dot on the button of the book`);
             await open();
             const st = await g((x) => ({ on: __game.bookNew.state().opensOn, tab: document.getElementById('book').dataset.tab,
@@ -3816,7 +3816,12 @@ try {
         // every funny word problem solved (PLAY-63): the page «Розвʼязані задачки» full - its pages, a story read again
         const tales = (await import(new URL('../src/s3/riddle-tales.ts', import.meta.url).href).catch(() => null))?.TALES ?? [];
         if (!tales.length) fail('the stories of src/s3/riddle-tales.ts cannot be read');
-        const kept = await g((ids) => {
+        // every row of «Що змінилось у світах» changed today (src/game/changes.ts CHANGES): a game that has been everywhere
+        // holds more of them than a page has room for - its pages, the ✨ and ×n badges, the longest caption picked
+        const rows = (await import(new URL('../src/game/changes.ts', import.meta.url).href).catch(() => null))?.CHANGES ?? [];
+        if (!rows.length) fail('the rows of src/game/changes.ts cannot be read');
+        const marks = rows.map((r) => ({ world: r.world, key: r.key, prefix: !!r.prefix, v: Object.keys(r.looks).find((k) => k !== '*') ?? '6:4+2' }));
+        const kept = await g(([ids, rowMarks]) => {
           const s = __game.save, f = s.worlds.fairy.flags;
           // a tab comes with what fills it (src/ui/book.ts): a secret found, a cell of the picture set, the pet - all seven
           const was = { worlds: ['hub', 'forest', 'sea', 'sweet', 'sky'].filter((w) => !s.worlds[w]), stories: ['story_intro', 'story_crystal', 'glade', 'pic_0', 'pet'].filter((k) => f[k] !== true),
@@ -3829,8 +3834,17 @@ try {
           // a story solved twelve times now and then: the badge of two figures on its tile
           was.solved = s.riddlesSolved === undefined ? null : JSON.stringify(s.riddlesSolved);
           s.riddlesSolved = Object.fromEntries(ids.map((id, i) => [id, i % 5 === 0 ? 12 : 1]));
+          was.marks = JSON.stringify(Object.fromEntries(Object.entries(s.worlds).map(([id, w]) => [id, w?.marks ?? null])));
+          was.seen = s.bookSeen === undefined ? null : JSON.stringify(s.bookSeen);
+          const d = new Date(), p = (n) => String(n).padStart(2, '0'), today = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+          for (const m of rowMarks) {
+            const w = s.worlds[m.world]; if (!w) continue;
+            w.marks = { ...(w.marks ?? {}) };
+            if (m.prefix) for (const x of ['a', 'b', 'c']) w.marks[`${m.key}${x}`] = { v: m.v, day: today };
+            else w.marks[m.key] = { v: m.v, day: today };
+          }
           return was;
-        }, tales.map((x) => x.id));
+        }, [tales.map((x) => x.id), marks]);
         const head = () => g(() => {
           for (const d of document.querySelectorAll('#colStats > div')) d.textContent = d.textContent.replace(/\d+/, '9999').replace('?', '✔');
         });
@@ -3851,8 +3865,29 @@ try {
               await shot(`book-full-${name}${sfx}`); shots.push(`${name}${sfx}`);
             };
             await page('shelf', () => tap('#shelfPages [data-page=shelf]').catch(() => {}), () => !document.getElementById('bookShelf').classList.contains('hidden'));
-            if (await g(() => !!document.querySelector('#shelfPages [data-page=changes]'))) {
+            {
+              // «Що змінилось у світах» with every row changed: every page, then the tile whose caption is the longest in this
+              // language picked on its page - the line under the tiles at its fullest
               await page('changes', () => tap('#shelfPages [data-page=changes]'), () => document.getElementById('bookShelf').dataset.page === 'changes');
+              const all = await g(() => ({ got: document.querySelectorAll('#changes .tile.got').length, pages: [...document.querySelectorAll('#changePages button')].map((b) => b.dataset.page) }));
+              if (all.got !== rows.length) fail(`the page of the changes shows ${all.got} things changed, not the ${rows.length} rows of the list`);
+              if (all.pages.length < 2) fail(`${rows.length} things changed on ${all.pages.length || 1} page(s): more than a page holds expected`);
+              for (const pg of all.pages.slice(1)) {
+                await page(`changes-${Number(pg) + 1}`, () => tap(`#changePages [data-page="${pg}"]`), (x) => document.querySelector(`#changePages [data-page="${x}"]`).classList.contains('sel'), pg);
+              }
+              const pick = await g(() => { const t = [...document.querySelectorAll('#changes .tile.got')].sort((a, b) => b.getAttribute('aria-label').length - a.getAttribute('aria-label').length)[0]; return { id: t.dataset.change, page: t.dataset.page }; });
+              await tap(`#changePages [data-page="${pick.page}"]`);
+              // a tap on the drawing's tile opens it large over the book (src/ui/drawing-view.ts): a tap on it closes it, the
+              // caption stays in the line
+              const pickIt = async () => {
+                await tap(`#changes [data-change="${pick.id}"]`);
+                if (await g(() => !!document.querySelector('#drawingView:not(.hidden)'))) {   // shown at once by the tap
+                  await tap('#drawingView');
+                  await until(() => !document.querySelector('#drawingView:not(.hidden)'), null, 'a tap did not close the drawing');
+                }
+              };
+              await page('changes-picked', pickIt, (id) => document.querySelector(`#changes [data-change="${id}"]`).classList.contains('sel'), pick.id);
+              await tap('#changePages [data-page="0"]');
               await tap('#shelfPages [data-page=shelf]');
             }
             // «Розвʼязані задачки» (PLAY-63): every page of its tiles; on the last, the story whose text is the longest in
@@ -3904,6 +3939,8 @@ try {
             for (const k of w.stories) delete f[k];
             s.words = w.words; s.pip = JSON.parse(w.pip);
             if (w.solved === null) delete s.riddlesSolved; else s.riddlesSolved = JSON.parse(w.solved);
+            for (const [id, m] of Object.entries(JSON.parse(w.marks))) if (s.worlds[id]) { if (m === null) delete s.worlds[id].marks; else s.worlds[id].marks = m; }
+            if (w.seen === null) delete s.bookSeen; else s.bookSeen = JSON.parse(w.seen);
           }, kept);
           await tapOn('#bookTabs [data-tab=shelf]').catch(() => {});
         }
@@ -5138,6 +5175,13 @@ try {
         const setLang = (l) => g((x) => document.querySelector(`#langs button[data-lang="${x}"]`).click(), l);
         const tiles = () => g(() => [...document.querySelectorAll('#changes .chg')].map((e) => ({ id: e.dataset.change, state: e.dataset.state, fresh: e.dataset.fresh === '1', icon: e.querySelector('.ic').textContent })));
         const line = () => g(() => document.querySelector('#shelfSay').textContent);
+        // the page of the changes is by pages of twelve (src/ui/book.ts CHANGE_PAGE): a tile is tapped on its own page
+        const tapTile = async (id) => {
+          const pg = await g((x) => document.querySelector(`#changes [data-change="${x}"]`)?.dataset.page ?? null, id);
+          if (pg === null) fail(`no tile "${id}" on the page of the changes`);
+          if (await g(() => !!document.querySelector('#changePages button'))) await tap(`#changePages [data-page="${pg}"]`);
+          await tap(`#changes [data-change="${id}"]`);
+        };
         const glows = () => g(() => document.querySelector('#shelfPages [data-page=changes]')?.classList.contains('fresh') ?? null);
         const close = async () => { if (await visible('#book')) { await tap('#bookClose'); await until(() => document.getElementById('book').classList.contains('hidden') && !__game.busy, null, 'the book did not close'); } };
         // the book opened on the shelf, its two pages there; then the page of the changes
@@ -5210,7 +5254,7 @@ try {
           const second = (await tiles()).filter((c) => !c.id.startsWith('fairy/')), tile = (id) => second.find((c) => c.id === id);
           if (tile('forest/burrow')?.state !== 'got' || tile('forest/burrow').fresh || tile('sweet/sign')?.state !== 'got') fail(`with the place of the forest's potion taken: ${JSON.stringify(second)}`);
           if (!count(2).test(await line())) fail(`the line "${await line()}" does not count ${2 + bed} things changed`);
-          await tap('#changes [data-change="sweet/sign"]');
+          await tapTile('sweet/sign');
           await until(() => document.querySelector('#changes [data-change="sweet/sign"]').classList.contains('sel') && /Імбир|Имбир/.test(document.querySelector('#shelfSay').textContent), null, 'a tap on the sign did not tell it in the line');
           await shot('changes');
           told.push(`the burrow known by its place taken, in colour, not new; a tap on the sign: "${await line()}"`);
@@ -5223,7 +5267,7 @@ try {
           // 4. the other language
           await setLang(other);
           await openChanges();
-          await tap('#changes [data-change="sweet/sign"]');
+          await tapTile('sweet/sign');
           await until((l) => (l === 'ru' ? /Имбир/ : /Імбир/).test(document.querySelector('#shelfSay').textContent), other, `the line of the sign is not in "${other}"`);
           await shot(`changes-${other}`);
           told.push(`in "${other}": "${await line()}"; eight tiles measured`);

@@ -6,7 +6,9 @@
  * none; on the page's own markup (index.html).
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { defaultSave, loadSave, type Save } from '../core/save';
+import { defaultSave, defaultWorld, loadSave, type Save } from '../core/save';
+import { CHANGES } from '../game/changes';
+import { setMark } from '../game/marks';
 import { firstOf, freshOf, markSeen, onPage, seenOf, takeIn, type BookThing } from './book-new';
 
 vi.mock('../core/audio', async (orig) => ({ ...(await orig<typeof import('../core/audio')>()), say: vi.fn(() => Promise.resolve()) }));
@@ -117,5 +119,38 @@ describe('the book opens where the new thing lies', () => {
     expect(book.bookState.tab).toBe('shelf');
     expect(s.bookSeen).toEqual([`ach:${ach.ACHIEVEMENTS[0].id}`]);
     expect(document.querySelectorAll('#book .new').length).toBe(0);
+  });
+  it('every world been to: the changes by pages of twelve; a new one on the second page opens the book there, lit', () => {
+    const { s } = earned(0);
+    delete s.achievements[ach.ACHIEVEMENTS[0].id];
+    for (const w of new Set(CHANGES.map((r) => r.world))) s.worlds[w] ??= defaultWorld();
+    book.bookView(true, s); book.bookView(false, s);                 // nothing new yet: the silhouettes are not things
+    expect(CHANGES.length).toBeGreaterThan(book.CHANGE_PAGE);
+    setMark(s.worlds.hub, 'tree', 'bloomed', '2026-01-01');          // the last row - on the last page
+    book.bookView(true, s);
+    expect([book.bookState.tab, book.shelfPages.page(), book.changePages.page()]).toEqual(['shelf', 'changes', 1]);
+    const tile = q('#changes [data-change="hub/tree"]')!;
+    expect(tile.classList.contains('new')).toBe(true);
+    expect(tile.classList.contains('hidden')).toBe(false);
+    expect(q('#changePages [data-page="1"]')!.classList.contains('sel')).toBe(true);
+    const shown = [...document.querySelectorAll('#changes .tile')].filter((x) => !x.classList.contains('hidden'));
+    expect(shown.length).toBeLessThanOrEqual(book.CHANGE_PAGE);
+    expect(document.querySelectorAll('#changePages button').length).toBe(Math.ceil(document.querySelectorAll('#changes .tile').length / book.CHANGE_PAGE));
+    expect(s.bookSeen).toContain('chg:hub/tree:1');
+    q('#changePages [data-page="0"]')!.click();
+    expect(q('#changes [data-change="hub/tree"]')!.classList.contains('hidden')).toBe(true);
+  });
+  it('a thing on another numbered page is shown when that page is opened by its button, not before', () => {
+    const { s, id } = earned(book.ACH_PAGE + 1);                 // on the second page, got earlier
+    s.achievements[id] = 1;
+    const first = ach.ACHIEVEMENTS[0].id;
+    s.achievements[first] = 2000;                                    // the newest, on the first page: the book opens there
+    book.bookView(true, s);
+    expect([book.bookState.opensOn, s.bookSeen!.includes(`ach:${id}`)]).toEqual([`ach:${first}`, false]);
+    expect(q('#bookTabs [data-tab=ach]')!.classList.contains('fresh')).toBe(true);
+    q('#achPages [data-page="1"]')!.click();
+    expect(s.bookSeen).toContain(`ach:${id}`);
+    expect(q(`#achs [data-id=${id}]`)!.classList.contains('new')).toBe(true);
+    expect(q('#bookTabs [data-tab=ach]')!.classList.contains('fresh')).toBe(false);
   });
 });
