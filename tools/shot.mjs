@@ -9435,6 +9435,28 @@ try {
             if (!(await g(() => (__game.waiting ?? []).includes('glade_house_found') || __game.save.worlds.glade.flags?.said_glade_house_found || (window.__starts?.glade_house_found ?? 0) > 0))) fail('the cat\'s word of a house settled was not asked');
             told.push('a house by the rabbit\'s place and a carrot in the store: the rabbit lives at its door');
           }
+          // ---- a feeder (2026-12-07, src/worlds/glade/feeders.ts): put by the house, «Насипати» by a finger fills it from the store,
+          // and the rabbit comes by itself and eats from it ----
+          {
+            await g(() => { const w = __game.save.worlds.glade; w.crops = { ...(w.crops ?? {}), carrot: 2 }; __game.persist?.(); });
+            await g(() => { __game.build.open(); });
+            if (!(await gameUntil(() => __game.build.isOpen, null, 10))) fail('the building did not open for the feeder');
+            if (!(await g(() => __game.build.put(6, 2, 'feeder')))) fail('the feeder not put by the lever');
+            await g(() => { __game.build.close(); });
+            await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10);
+            await g((c) => { __game.teleport(c.x, c.z); }, { x: o.x + 6 - 3.5, z: o.z + 2 - 3.5 + 1.2 });
+            await calm();
+            if (!(await actionIs(['Насипати', 'Насыпать']))) fail(`no «Насипати» at the feeder with carrots in the store: ${await g(() => document.getElementById('btnAct')?.textContent)}`);
+            await shot('glade-feeder');
+            const fillAt = await center('#btnAct');
+            await tapAt(fillAt.x, fillAt.y);
+            if (!(await gameUntil(() => (__game.feeders.state().feeders['6,2']?.carrot ?? 0) === 1, null, 10))) fail(`«Насипати» did not fill the feeder: ${JSON.stringify(await g(() => __game.feeders.state()))}`);
+            if ((await g(() => __game.harvest.crops().carrot ?? 0)) !== 1) fail('the fill took no carrot from the store');
+            await g(() => __game.feeders.hungry());
+            if (!(await gameUntil(() => __game.feeders.state().eaten >= 1, null, 60))) fail(`the rabbit did not come to eat at the feeder: ${JSON.stringify(await g(() => [__game.feeders.state(), __game.guests.list()]))}`);
+            if ((await g(() => __game.feeders.state().feeders['6,2']?.carrot ?? 0)) !== 0) fail('the meal at the feeder took no carrot from it');
+            told.push('a feeder filled by «Насипати» from the store, the rabbit came by itself and ate');
+          }
           // ---- the gifts of tasks on the bar (PLAY-65): every kind given (src/game/gifts.ts GIFTS), two of each - the fullest bar;
           // 🎁 by a finger turns its pages plain → 1 → 2 → 3 → plain, its badge the page; each page measured (the bar whole, no
           // scroll, its buttons 52 px); every gift on a page, in the order of GIFTS, each with the number of those left; two of a kind put by
@@ -9456,22 +9478,28 @@ try {
             const first = await page();
             if (first.n !== '0' || first.badge !== null) fail(`the bar opens on the plain page without a badge (${lang}): ${JSON.stringify(first)}`);
             const seen = [];
-            const pages = Math.ceil(giftKinds.length / 11);
-            for (let i = 1; i <= pages + 1; i++) {
+            // the plain kinds on pages of 11 first (12 with the home's feeder, 2026-12-07), then the gifts
+            const pages = Math.ceil(giftKinds.length / 11), plainPages = await g(() => Math.ceil(__game.build.plainKinds / 11));
+            for (let i = 1; i <= plainPages - 1 + pages + 1; i++) {
               const turn = await center('#buildBar .pages');
               if (!turn) fail(`no 🎁 on the bar with ${giftKinds.length} gifts (${lang})`);
               await tapAt(turn.x, turn.y);
               await gameSeconds(0.2);
-              const p = await page(), want = i > pages ? 0 : i;
+              const p = await page(), want = i > plainPages - 1 + pages ? 0 : i;
               if (p.n !== String(want) || p.badge !== (want ? String(want) : null)) fail(`🎁 tapped ${i} times (${lang}): page ${p.n}, its badge ${p.badge}, not ${want}`);
               if (p.scroll[0] > p.scroll[1] + 1 || p.small) fail(`the bar of page ${want} (${lang}): ${p.scroll[0]} px in ${p.scroll[1]}, ${p.small} buttons under 52 px or off the screen`);
-              if (want) {
+              if (want && want < plainPages) {
+                // a page of the plain kinds: no number on them, none dimmed
+                const plain = p.kinds.filter((x) => x.k !== 'erase');
+                if (!plain.length || plain.some((x) => x.n !== null || x.none || giftKinds.includes(x.k))) fail(`the plain page ${want + 1} (${lang}): ${JSON.stringify(plain)}`);
+                await shot(`build-plain-${want + 1}${lang === 'uk' ? '' : `-${lang}`}`);
+              } else if (want) {
                 const gifts = p.kinds.filter((x) => x.k !== 'erase');
                 seen.push(...gifts.map((x) => x.k));
                 // two given of each: the number is what is left - two less those standing on the plot; none left - dimmed
                 const bad = gifts.filter((x) => x.n !== String(2 - x.stand) || x.none !== (2 - x.stand <= 0));
                 if (bad.length) fail(`gifts of page ${want} without their number left of 2 (${lang}): ${JSON.stringify(bad)}`);
-                await shot(`build-gifts-${want}${lang === 'uk' ? '' : `-${lang}`}`);
+                await shot(`build-gifts-${want - plainPages + 1}${lang === 'uk' ? '' : `-${lang}`}`);
               }
             }
             if (JSON.stringify(seen) !== JSON.stringify(giftKinds)) fail(`the gifts on the pages (${lang}) are not every kind of GIFTS in its order: ${seen.join(', ')}`);
@@ -9480,8 +9508,8 @@ try {
           const giftPagesN = await giftPages('uk');
           // two benches of the first world by taps on free cells of the last row: none left - its number 0, dimmed; a third not put
           const k0 = giftKinds.find((k) => k.startsWith('bench_')) ?? giftKinds[0];
-          await tapAt(...Object.values(await center('#buildBar .pages')).slice(0, 2));
-          await gameSeconds(0.2);
+          // 🎁 turned till the page with it (past the plain ones)
+          for (let i = 0; i < 6 && !(await center(`#buildBar [data-kind="${k0}"]`)); i++) { await tapAt(...Object.values(await center('#buildBar .pages')).slice(0, 2)); await gameSeconds(0.2); }
           const pick = await center(`#buildBar [data-kind="${k0}"]`);
           if (!pick) fail(`no "${k0}" on the first page of the gifts`);
           await tapAt(pick.x, pick.y);

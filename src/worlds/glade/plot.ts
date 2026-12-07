@@ -279,6 +279,8 @@ function leversOf(p: { open(): Promise<unknown>; nextDay(): void; origin: { x: n
     turn: (q: number) => building?.turn(q),
     cells: () => building?.cells() ?? [],
     nextDay: () => p.nextDay(),
+    /** How many plain kinds the bar has (its pages of the plain ones, the walkthrough's count). */
+    plainKinds: PLOT_KINDS.length,
     state: () => ({
       origin: { ...p.origin }, inScene: !!p.view.group.parent, counts: p.view.counts(),
       cols: p.grid().cols.map((c) => c.map((q) => q.kind)), beds: JSON.parse(JSON.stringify(p.beds())) as Record<string, BedState>,

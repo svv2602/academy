@@ -59,6 +59,8 @@ function lighten(r: Rig, by: number): void {
 interface Resident {
   id: string; sp: PetSpecies; root: THREE.Object3D; actor: Actor | null; home: THREE.Vector3; heading: number; rest: number;
   t: number; until: number; to: THREE.Vector3 | null; hop: number; joys: number;
+  /** A meal at a feeder it walks to (./feeders.ts): eaten as it gets there, a hop of joy, then home. */
+  meal: (() => boolean) | null;
 }
 
 export interface GladePets {
@@ -70,6 +72,8 @@ export interface GladePets {
    * null - back to its own place by the arrival (./pet-homes.ts).
    */
   house(id: string, door: { x: number; z: number; facing: number } | null): void;
+  /** A pet goes to eat at a feeder (./feeders.ts); false - it is on its way somewhere already, or not here. */
+  visit(id: string, at: { x: number; z: number }, eaten: () => boolean): boolean;
   /** The walkthrough's levers (`__game.gladePets`, ?debug only). */
   readonly levers: { list(): { id: string; look: 'model' | 'figure'; at: [number, number]; home: [number, number]; joys: number }[]; joy(id: string): boolean };
 }
@@ -105,7 +109,7 @@ export function createGladePets(g: Game, scope: WorldScope, looks: Readonly<Reco
     root.name = `glade-pet:${id}`;
     const home = new THREE.Vector3(h.x, ground(h.x, h.z) + rest, h.z);
     root.position.copy(home); root.rotation.y = h.facing;
-    return { id, sp, root, actor, home, heading: h.facing, rest, t: 0, until: 2 + rnd() * 4, to: null, hop: 0, joys: 0 };
+    return { id, sp, root, actor, home, heading: h.facing, rest, t: 0, until: 2 + rnd() * 4, to: null, hop: 0, joys: 0, meal: null };
   };
 
   /** Who lives here now: those found but the one walking after her (she may choose another in the book here). */
@@ -156,7 +160,10 @@ export function createGladePets(g: Game, scope: WorldScope, looks: Readonly<Reco
         if (r.to) {
           const dx = r.to.x - p.x, dz = r.to.z - p.z, d = Math.hypot(dx, dz);
           face(r, r.to.x, r.to.z, dt);
-          if (d < 0.05) { r.to = null; r.actor?.play('Idle'); }
+          if (d < 0.05) {
+            r.to = null; r.actor?.play('Idle');
+            if (r.meal) { const m = r.meal; r.meal = null; if (m()) joy(r); r.until = r.t + 1.5; r.to = new THREE.Vector3(r.home.x, 0, r.home.z); }
+          }
           else { const s = Math.min(d, POTTER * dt); p.x += (dx / d) * s; p.z += (dz / d) * s; }
         } else if (r.t > r.until) {
           r.t = 0; r.until = 3 + rnd() * 5;
@@ -177,6 +184,14 @@ export function createGladePets(g: Game, scope: WorldScope, looks: Readonly<Reco
       }
       if (!best) return false;
       joy(best);
+      return true;
+    },
+    visit(id, at, eaten) {
+      const r = all.get(id);
+      if (!r?.root.parent || r.meal || r.hop > 0) return false;
+      r.meal = eaten; r.to = new THREE.Vector3(at.x, 0, at.z);
+      const walk = r.sp.fly?.clip ?? 'Walk';
+      if (r.actor?.has(walk)) r.actor.play(walk);
       return true;
     },
     house(id, door) {

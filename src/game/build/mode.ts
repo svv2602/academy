@@ -32,6 +32,8 @@ export const REACH_PX = 60;
 export const ICON: Record<string, string> = {
   floor: '🟫', bed: '🌱', wall: '🧱', wall_rose: '🌸', wall_sky: '🩵', wall_window: '🪟', door: '🚪', fence: '🪵', path: '🪨', flowerbed: '🌷', lamp: '🏮',
   bench: '🪑', pethouse: '🛖',
+  // the home's (./pieces.ts HOME_SHAPES)
+  feeder: '🥣',
   // the worlds' own (./pieces.ts WORLD_SHAPES)
   rosearch: '🌹', belllamp: '🔔', logwall: '🌲', stump: '🟤', shellfence: '🐚', coralbed: '🪸', gingerwall: '🍪', candylamp: '🍭', cloudstep: '☁️', vane: '🧭',
 };
@@ -118,9 +120,12 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); on(); mark(); });
     return b;
   };
-  // the pages of the bar: the plain kinds, then the gifts GIFT_PAGE at a time (PLAY-65); the eraser on each, the 🎁 last
-  const gifts = o.gifts?.() ?? [];
-  const pages: string[][] = [[...o.kinds()]];
+  // the pages of the bar: the plain kinds, then the gifts (PLAY-65), GIFT_PAGE at a time each (the plain ones grew past
+  // a page with the home's, 2026-12-07); the eraser on each, the 🎁 last - it turns them all, its badge the page's number
+  const gifts = o.gifts?.() ?? [], plain = [...o.kinds()];
+  const pages: string[][] = [];
+  for (let i = 0; i < plain.length; i += GIFT_PAGE) pages.push(plain.slice(i, i + GIFT_PAGE));
+  if (!pages.length) pages.push([]);
   for (let i = 0; i < gifts.length; i += GIFT_PAGE) pages.push(gifts.slice(i, i + GIFT_PAGE));
   let page = 0;
   const widest = Math.max(...pages.map((p) => p.length)) + 1 + (pages.length > 1 ? 1 : 0);

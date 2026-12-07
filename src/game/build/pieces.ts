@@ -24,7 +24,16 @@ export const SHAPES: readonly BaseShape[] = ['floor', 'wall', 'window', 'door', 
  */
 export const WORLD_SHAPES = ['rosearch', 'belllamp', 'logwall', 'stump', 'shellfence', 'coralbed', 'gingerwall', 'candylamp', 'cloudstep', 'vane'] as const;
 export type WorldShape = (typeof WORLD_SHAPES)[number];
-export type Shape = BaseShape | WorldShape;
+/**
+ * The shapes of a home (the customer's «да, так» of 2026-12-07 on the lead's plan): the feeder (./render.ts draws them
+ * in the worlds' batch too). Plain kinds, always hers (PLOT_KINDS); their roles in ROLE.
+ */
+export const HOME_SHAPES = ['feeder'] as const;
+export type HomeShape = (typeof HOME_SHAPES)[number];
+/** The shapes the one `BatchedMesh` of ./render.ts draws: the worlds' own and the home's. */
+export const BATCH_SHAPES = [...WORLD_SHAPES, ...HOME_SHAPES] as const;
+export type BatchShape = (typeof BATCH_SHAPES)[number];
+export type Shape = BaseShape | BatchShape;
 /** The world's own shapes of each world, in the order its residents give them. */
 export const WORLD_FORMS: Readonly<Record<string, readonly [WorldShape, WorldShape]>> = {
   fairy: ['rosearch', 'belllamp'], forest: ['logwall', 'stump'], sea: ['shellfence', 'coralbed'], sweet: ['gingerwall', 'candylamp'], sky: ['cloudstep', 'vane'],
@@ -34,7 +43,8 @@ export const WORLD_FORMS: Readonly<Record<string, readonly [WorldShape, WorldSha
  * roof, she does not walk through), a fence, a lantern, a bench (in her way); its own word - in nobody's way (the arch
  * she walks under, the coral bed, the cloud step she walks over).
  */
-export const ROLE: Readonly<Record<WorldShape, string>> = {
+export const ROLE: Readonly<Record<BatchShape, string>> = {
+  feeder: 'bench',
   rosearch: 'rosearch', belllamp: 'lamp', logwall: 'wall', stump: 'bench', shellfence: 'fence', coralbed: 'coralbed',
   gingerwall: 'wall', candylamp: 'lamp', cloudstep: 'cloudstep', vane: 'lamp',
 };
@@ -54,13 +64,13 @@ export const PLAIN_KINDS = ['floor', 'wall', 'wall_window', 'door', 'fence', 'pa
 /** The walls of the first version in three colours (the customer's plan: three colours of walls): plain, rose, sky. */
 export const WALL_KINDS = ['wall', 'wall_rose', 'wall_sky'] as const;
 /** The kinds of a plot's bar: the plain ones of the first version, the walls in their three colours, the bed. */
-export const PLOT_KINDS: readonly string[] = [...new Set([...PLAIN_KINDS.slice(0, 1), ...WALL_KINDS, ...PLAIN_KINDS.slice(2), 'bed'])];
+export const PLOT_KINDS: readonly string[] = [...new Set([...PLAIN_KINDS.slice(0, 1), ...WALL_KINDS, ...PLAIN_KINDS.slice(2), 'bed', ...HOME_SHAPES])];
 
 /** The shape a kind is drawn with: by the start of its id. */
 export function shapeOf(kind: string): Shape | null {
   if (kind === 'wall_window' || kind.startsWith('wall_window_')) return 'window';
   const base = kind.split('_')[0];
-  return (SHAPES as readonly string[]).includes(base) || (WORLD_SHAPES as readonly string[]).includes(base) ? (base as Shape) : null;
+  return (SHAPES as readonly string[]).includes(base) || (BATCH_SHAPES as readonly string[]).includes(base) ? (base as Shape) : null;
 }
 
 /** The tint of a kind's copy: the palette's colour after its shape's name (`wall_rose`), else white. */
@@ -161,9 +171,18 @@ export function shapeGeometry(shape: Shape): { body: THREE.BufferGeometry; glow?
   }
 }
 
-/** The worlds' own shapes (`WORLD_SHAPES`): their light, if any, is the lantern's (`lampGlow`). */
-function worldShape(shape: WorldShape): { body: THREE.BufferGeometry; glow?: THREE.BufferGeometry } {
+/** The worlds' own shapes (`WORLD_SHAPES`) and the home's (`HOME_SHAPES`): their light, if any, is the lantern's (`lampGlow`). */
+function worldShape(shape: BatchShape): { body: THREE.BufferGeometry; glow?: THREE.BufferGeometry } {
   switch (shape) {
+    case 'feeder': {
+      // a feeder for the guests and the pets: a post, a tray with a rim on it, a little roof over it; grain in the tray
+      const grain = [[-0.12, -0.08, P.gold], [0.1, -0.1, '#e8c79a'], [0.0, 0.08, P.gold], [-0.14, 0.1, '#ff8c2e'], [0.14, 0.06, P.leaf]] as const;
+      return { body: merge([post(0.05, 0.62, 0, 0, 0, P.woodDark), box(0.24, 0.05, 0.24, 0, 0, 0, P.woodDark),
+        box(0.6, 0.05, 0.46, 0, 0.62, 0, P.wood), ...[-0.28, 0.28].map((x) => box(0.04, 0.07, 0.46, x, 0.67, 0, P.woodDark)), ...[-0.21, 0.21].map((z) => box(0.6, 0.07, 0.04, 0, 0.67, z, P.woodDark)),
+        ...grain.map(([x, z, c]) => gem(0.04, x, 0.7, z, c)),
+        ...[-0.25, 0.25].map((x) => box(0.04, 0.42, 0.04, x, 0.67, -0.2, P.woodDark)),
+        slope(0.42, 0.04, 0.56, -0.16, 1.15, -0.05, 0.6, P.rose), slope(0.42, 0.04, 0.56, 0.16, 1.15, -0.05, -0.6, P.rose)]) };
+    }
     case 'rosearch': {
       // two green posts and a half ring of leaves over the path, roses along it: she walks under it
       const ring = coloured(new THREE.TorusGeometry(0.4, 0.05, 4, 10, Math.PI).translate(0, 1.0, 0), P.leaf);

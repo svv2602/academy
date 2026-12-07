@@ -29,6 +29,8 @@ interface Visitor {
   bowl: THREE.Mesh; treat: boolean;
   /** Its house's door (./houses.ts), if it lives in one: it stands there facing out, now and then a step out and back. */
   house: { x: number; z: number; facing: number } | null; out: boolean;
+  /** A meal at a feeder it walks to (./feeders.ts): eaten as it gets there; then back to its place. */
+  meal: { at: THREE.Vector3; eaten(): boolean } | null; back: boolean;
 }
 
 export interface Visitors {
@@ -40,6 +42,13 @@ export interface Visitors {
   treat(who: readonly string[] | 'all'): number;
   /** The guests here now. */
   ids(): GuestId[];
+  /**
+   * A guest goes to eat at a feeder (./feeders.ts): `eaten` takes the crop as it gets there (false - none left: it goes
+   * back with nothing). False - it is busy now (coming, eating, glad, on its way).
+   */
+  visit(id: string, at: { x: number; z: number }, eaten: () => boolean): boolean;
+  /** The guests free to go to a feeder now. */
+  idle(): GuestId[];
   /** A guest's house (./houses.ts): it goes to its door and lives there; null - back to its place by the plot. */
   house(id: string, door: { x: number; z: number; facing: number } | null): void;
   readonly levers: {
@@ -69,7 +78,7 @@ export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z
     const bowl = new THREE.Mesh(bowlGeo, bowlMat);
     bowl.visible = false; bowl.name = 'guest-bowl';
     g.scene.add(bowl);
-    const v: Visitor = { id, g: g0, doing: from ? 'come' : 'stand', t: 0, until: 1 + rnd() * 2, to: home.clone(), home, heading: 0, joys: 0, bowl, treat: false, house: null, out: false };
+    const v: Visitor = { id, g: g0, doing: from ? 'come' : 'stand', t: 0, until: 1 + rnd() * 2, to: home.clone(), home, heading: 0, joys: 0, bowl, treat: false, house: null, out: false, meal: null, back: false };
     all.push(v);
     return v;
   };
@@ -116,6 +125,14 @@ export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z
       case 'come': pose = 'walk'; if (walkTo(SPEED)) { v.doing = 'stand'; v.t = 0; v.until = 1.5; g.sparks.burst(r.clone().setY(r.y + 0.4), '#fff2a8', 14, 1.6); hooks.onArrived?.(v.id); } break;
       case 'walk':
         pose = 'walk';
+        if (v.meal) {
+          // to a feeder: there it eats (no bowl - the feeder is its bowl), is glad, and goes back
+          if (walkTo(SPEED * 0.6)) {
+            const m = v.meal; v.meal = null;
+            if (m.eaten()) { v.doing = 'eat'; v.t = 0; v.until = EAT_S; v.treat = true; v.back = true; } else { v.back = true; v.doing = 'joy'; v.t = 0; v.until = 0.1; }
+          }
+          break;
+        }
         if (walkTo(SPEED * 0.5) || (!v.house && v.t > 6)) {
           v.doing = 'stand'; v.t = 0;
           v.until = v.house ? (v.out ? 1.5 : 6 + rnd() * 4) : 2 + rnd() * 3;
@@ -142,7 +159,17 @@ export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z
         pose = 'eat';
         if (v.t > v.until) { v.bowl.visible = false; v.doing = 'joy'; v.t = 0; v.until = JOY_S * 2; v.joys++; sfx('good'); if (!v.treat) hooks.onFed?.(v.id); g.sparks.burst(r.clone().setY(r.y + 0.5), '#ffd1ec', 22, 2.2); }
         break;
-      case 'joy': pose = 'joy'; if (v.t > v.until) { v.doing = 'stand'; v.t = 0; v.until = 2 + rnd() * 2; } break;
+      case 'joy':
+        pose = 'joy';
+        if (v.t > v.until) {
+          if (v.back) {
+            // back from a feeder: to its door, or its place
+            v.back = false;
+            const to = v.house ?? v.home;
+            v.to.set(to.x, 0, to.z); v.doing = 'walk'; v.t = 0;
+          } else { v.doing = 'stand'; v.t = 0; v.until = 2 + rnd() * 2; }
+        }
+        break;
     }
     v.g.root.rotation.y = v.heading;
     v.g.pose(pose, v.t);
@@ -172,6 +199,14 @@ export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z
     update: (dt) => { for (const v of all) step(v, dt); },
     treat: (who) => all.filter((v) => who === 'all' || who.includes(v.id)).reduce((n, v) => n + (feed(v, true) ? 1 : 0), 0),
     ids: () => all.map((v) => v.id),
+    idle: () => all.filter((v) => !v.meal && !v.back && (v.doing === 'stand' || (v.doing === 'walk' && !v.house))).map((v) => v.id),
+    visit: (id, at, eaten) => {
+      const v = all.find((x) => x.id === id);
+      if (!v || v.meal || v.back || v.doing === 'come' || v.doing === 'eat' || v.doing === 'joy') return false;
+      v.meal = { at: new THREE.Vector3(at.x, 0, at.z), eaten }; v.out = false;
+      v.to.set(at.x, 0, at.z); v.doing = 'walk'; v.t = 0;
+      return true;
+    },
     house: (id, door) => {
       const v = all.find((x) => x.id === id);
       if (!v) return;
