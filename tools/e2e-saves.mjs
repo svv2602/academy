@@ -85,6 +85,7 @@ export const BLOCKS = [
   'trade',          // the trades of the characters (PLAY-28): the choice, a trade, "not now", too few finds, "goodbye", the gift in the shop
   'trade-rare',     // three common finds for a rare one (PLAY-41): the card with the rare find, the trade, no room for the rare one
   'world-gift',     // the residents' pieces of their world (PLAY-65): the fox's game again, solved, owes a card of the first world's pieces once a day, one taken; the save given back whole
+  'juice',          // the juice of the screen (src/ui/juice.ts): off under ?debug, on here - a press springs and throws pieces, stars flash, the gift card pops, «reduce motion» quieter; the save given back whole
   'shop-sign',      // the signboard of the shop
   'parents',        // the gate, the version, the voice slider, the quality button
   'achievements',   // the set of achievements the piece earned; the scene of one at a stop point, ended by one tap (PLAY-08)
@@ -247,7 +248,7 @@ export const GROUPS = {
   // residents' pieces of their world (PLAY-65, block world-gift) last: this piece had room (the gates of 2026-12-06: 504-807 s).
   tasks3: {
     save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
-    friends: [], blocks: ['cpa', 'en-tasks', 'trade', 'trade-rare', 'world-gift'], ach: [...ACH_BASE, 'first_artifact'],
+    friends: [], blocks: ['cpa', 'en-tasks', 'trade', 'trade-rare', 'world-gift', 'juice'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // the worst task of each kind (tools/worst-tasks.json, src/game/tasks/worst.test.ts), opened by its seed and measured:
   // a random task decided whether a gate was green (2026-12-05: the ninth thing of a count under "close" on 832x384 in one
@@ -348,7 +349,7 @@ export function parentsData(today) {
  * and 5 only; the pieces (tasks2) play 1, 3, 5 and the twins of level 4 (tools/shot.mjs). The rule for a next world:
  * one block of it in the whole run, the rest in its pieces (docs/14-architecture.md).
  */
-export const PIECES_ONLY = ['worst', 'riddles', 'riddle-day', 'tens', 'grown', 'build', 'gifts', 'orders', 'world-gift', 'hidden-page', 'tuning', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'scroll', 'trail', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'bed-kept', 'drawing', 'fox-cache', 'niche', 'firefly', 'butterfly5', 'crown', 'early-bed'];
+export const PIECES_ONLY = ['worst', 'riddles', 'riddle-day', 'tens', 'grown', 'build', 'gifts', 'orders', 'world-gift', 'juice', 'hidden-page', 'tuning', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'scroll', 'trail', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'bed-kept', 'drawing', 'fox-cache', 'niche', 'firefly', 'butterfly5', 'crown', 'early-bed'];
 
 /**
  * The save a group starts from, as the text to put into localStorage "amw-save", or '' for none. Without the voice

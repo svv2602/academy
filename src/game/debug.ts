@@ -21,6 +21,7 @@ import { jobsOf, jobsState } from './job-offer';
 import { EARLY_BED_LET, earlyBedState } from './early-bed-hold';
 import { bookNewState, freshOf } from '../ui/book-new';
 import { bookState, bookThings } from '../ui/book';
+import { JUICE_ON, juiceState, reducedMotion } from '../ui/juice';
 import { CHANGES } from './changes';
 import { frameTimes } from './frame-times';
 import { warm } from '../core/warm';
@@ -124,6 +125,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
   try { earlyBedState.held = sessionStorage.getItem(EARLY_BED_LET) !== '1'; } catch { /* ignore */ }
   bookNewState.held = true;
   try { bookNewState.held = sessionStorage.getItem(BOOK_NEW_LET) !== '1'; } catch { /* ignore */ }
+  juiceState.on = false;
+  try { juiceState.on = sessionStorage.getItem(JUICE_ON) === '1'; } catch { /* ignore */ }
   const { hero, cat, cam, save, flies, scene, camera, renderer } = g;
   let world = extras;
   // The description of the world played at the moment of the question (ARCH-16): null for a world that hands in no items.
@@ -266,6 +269,15 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
         auto: (on = true) => { res.on = on; res.apply(); },
         hold: (s: number | null) => { res.held = s === null ? null : Math.min(100, Math.max(RES_LOW, Math.round(s))); res.apply(); },
       },
+    },
+    /**
+     * The juice of the screen (src/ui/juice.ts): off under ?debug - the walkthrough taps hundreds of times - until `on()`;
+     * `state` - on or off, how many springs, bursts, flashes and pops were shown, pieces flying, the frame loop running.
+     */
+    juice: {
+      on() { juiceState.on = true; try { sessionStorage.setItem(JUICE_ON, '1'); } catch { /* ignore */ } },
+      off() { juiceState.on = false; try { sessionStorage.removeItem(JUICE_ON); } catch { /* ignore */ } },
+      get state() { const s = juiceState; return { on: s.on, springs: s.springs, bursts: s.bursts, flashes: s.flashes, pops: s.pops, live: s.live, running: s.running, reduced: reducedMotion() }; },
     },
     bookNew: {
       get held() { return bookNewState.held; },

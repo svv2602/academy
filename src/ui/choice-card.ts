@@ -9,6 +9,7 @@
  * it covers the bottom of the screen, where the action button and the row of potions are (the red gates of 2026-12-02).
  * One card at a time: whoever opens one first holds the place, the other waits (`cardsBusy`).
  */
+import { middleOf, pop } from './juice';
 import { t } from './strings';
 import './trade.css';
 
@@ -67,6 +68,8 @@ export function chooseOne(card: Card, choices: readonly Choice[]): Promise<numbe
   box.appendChild(row);
   place.appendChild(box);
   cardState.open = card.id;
+  // the gift card opens with a pop (src/ui/juice.ts)
+  if (card.cls.split(' ').includes('gift-card')) pop(...middleOf(box));
   return new Promise((done) => {
     const end = (i: number) => {
       withdraws.delete(card.id);

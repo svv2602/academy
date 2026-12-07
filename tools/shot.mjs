@@ -10362,6 +10362,77 @@ try {
         }
         console.log(`world gift: ${said}`);
       }
+      if (has('juice')) {
+        // The juice of the screen (src/ui/juice.ts; the customer's «ок» 2026-12-07 23:48): off under ?debug, turned on here.
+        // A press springs its button and throws pieces; the stars of a solved game flash at the counter; the gift card
+        // opens with a pop; with «reduce motion» a third of the pieces; once all have flown the frame loop stands.
+        const fail = (what) => { throw new Error(`juice: ${what}`); };
+        const base = page.url(), withFairy = base + (base.includes('?') ? '&' : '?') + 'world=fairy';
+        const juice = () => g(() => __game.juice.state);
+        const giftUp = () => !!document.querySelector('#trade:not(.hidden) #giftCard');
+        const rests = (what) => page.waitForFunction(() => !__game.juice.state.running && __game.juice.state.live === 0, null, { timeout: T(20000) }) /* clock: dom-anim */
+          .catch(async () => fail(`${what}: the pieces still fly - ${JSON.stringify(await juice())}`));
+        const was = await g(() => JSON.stringify(__game.save));
+        const t0 = Date.now(); /* clock: log-time */
+        let said = '';
+        try {
+          await starsKept('before the reload of the juice');
+          await page.goto(withFairy); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+          const off = await juice();
+          if (off.on || off.springs || off.bursts) fail(`under ?debug the juice is not off: ${JSON.stringify(off)}`);
+          await g(() => { __game.ach.hold(); __game.trade.hold(); __game.gifts.day('2026-12-07'); __game.gifts.wait(1); __game.gifts.release(); __game.juice.on(); });
+          await watchStars(); starDrops = 0; starUnsaved = 0;
+          // a press: the button «Грати» springs, its pieces fly
+          await tapOn('#play');
+          const pressed = await juice();
+          if (pressed.springs < 1 || pressed.bursts < 1) fail(`a press of «Грати»: ${JSON.stringify(pressed)}`);
+          await gameFor(() => !__game.busy && !__game.inTask && __game.ach.scene === null && __game.world === 'fairy', null, 60).catch(async () => fail(`the first world did not come to rest: ${await g(() => __game.world)}`));
+          await rests('after «Грати»');
+          // the stars of a solved game: the fox's game again (its patterns), solved - a flash at the star counter
+          await g(prepareReplay, { place: 'fairy:fox', weak: 'pattern', strong: ['classify', 'memory'], before: 'add', types: FOX_TYPES });
+          await g(() => __game.talk('fox'));
+          await gameFor(() => !!document.querySelector('#task:not(.hidden)'), null, 20).catch(() => fail('the fox gave no game'));
+          await g(() => __game.cheat());
+          await solvedBack(30, 'the fox\'s game for the flash of stars');
+          if ((await juice()).flashes < 1) fail(`the stars of a solved game did not flash: ${JSON.stringify(await juice())}`);
+          // the gift card the game owes now: it opens with a pop; a picture with the confetti in the air
+          await g(() => { __game.teleport(2.5, 12.5); }); await calm();
+          if (!(await gameUntil(giftUp, null, 20))) fail(`no card of a gift in 20 s of game time: ${JSON.stringify(await g(() => __game.gifts.state()))}`);
+          const popped = await juice();
+          if (popped.pops < 1) fail(`the gift card opened without its pop: ${JSON.stringify(popped)}`);
+          await shot('juice-pop');
+          await rests('after the pop');
+          const pick = await g(() => document.querySelector('#giftCard button[data-gift]')?.dataset.gift);
+          await tapOn(`#giftCard button[data-gift="${pick}"]`).catch((e) => fail(`"${pick}" cannot be pressed: ${why(e)}`));
+          await gameFor(() => !document.querySelector('#trade:not(.hidden) #giftCard'), null, 5).catch(() => fail('the card of the gift did not go'));
+          await rests('after the gift taken');
+          // «reduce motion»: a press throws a third of the pieces
+          await page.emulateMedia({ reducedMotion: 'reduce' });
+          const b0 = (await juice()).bursts;
+          await tapOn('#btnBook');
+          const quiet = await juice();
+          if (!quiet.reduced || quiet.bursts !== b0 + 1 || quiet.live > 3) fail(`a press with «reduce motion»: ${JSON.stringify(quiet)}`);
+          await tapOn('#bookClose');
+          await rests('with «reduce motion»');
+          const end = await juice();
+          said = `off under ?debug; on: ${end.springs} springs, ${end.bursts} bursts, ${end.flashes} flash(es) of stars, ${end.pops} pop(s) of the gift; «reduce motion» quieter; the loop stands after each (${Math.round((Date.now() - t0) / 1000)} s)`; /* clock: log-time */
+        } finally {
+          await page.emulateMedia({ reducedMotion: null }).catch(() => {});
+          // the save given back whole, but the star the fox's game won (stars only ever come)
+          await g((w) => {
+            __game.juice.off(); __game.gifts.hold(); __game.gifts.wait(null); __game.gifts.day(null);
+            const s = __game.save, o = JSON.parse(w);
+            o.stars = s.stars;
+            for (const k of Object.keys(s)) if (!(k in o)) delete s[k];
+            Object.assign(s, o);
+            localStorage.setItem('amw-save', JSON.stringify(o));
+          }, was).catch(() => {});
+          await starsKept('in the block of the juice');
+          await page.goto(base); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+          await watchStars(); starDrops = 0; starUnsaved = 0;
+        }
+        console.log(`juice: ${said}`);
+      }
       if (has('start-again')) {
         await calm(); await shot('40-start-again');
         // The start screen of a returning player in the other language too (2026-12-04: no walkthrough measured it in

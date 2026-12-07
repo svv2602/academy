@@ -1,4 +1,5 @@
 import { HINTS, type HintsChoice, type Save } from '../core/save';
+import { flash, installJuice, middleOf } from './juice';
 import { CONTROL_IDS, CONTROL_STEPS, type ControlId, type ControlStep, type Controls } from '../core/tuning';
 import type { UpdateInfo, UpdateState } from '../core/update';
 import { coverBubble } from './bubble-cover';
@@ -121,10 +122,15 @@ export function fitBubble() {
   el.bubble.style.setProperty('--hud', `max(268px + max(12px, env(safe-area-inset-left)), ${el.hud.offsetLeft + w + HUD_GAP}px)`);
 }
 
+/** The star count was shown once (the first number set is the save's, not stars won). */
+let starsShown = false;
 export function setCounter(which: 'stars' | 'crystals', text: string) {
   const node = el[which];
   if (node.textContent === text) return;
+  const before = Number(node.textContent);
   node.textContent = text;
+  // stars won: a flash at the counter (src/ui/juice.ts)
+  if (which === 'stars') { if (starsShown && Number(text) > before) flash(...middleOf(node.parentElement!)); starsShown = true; }
   fitBubble();
   const pill = node.parentElement!;
   pill.classList.remove('bump'); void pill.offsetWidth; pill.classList.add('bump');
@@ -204,6 +210,7 @@ export const DRESS = ['#ff7eb6', '#b388ff', '#5cc8ff', '#ffd54f', '#6ee7a8'];
 export const HAIR = ['#8a5a3a', '#f5d16b', '#3b2a3a', '#ff8a5c', '#ff9ed2'];
 
 export function initStart(sel: { dress: string; hair: string; name: string }, hasSave: boolean, onChange: () => void) {
+  installJuice();
   const applyText = () => {
     $('title').textContent = t('title'); $('subtitle').textContent = t('subtitle');
     $('loadingText').textContent = t('loading'); $('lblDress').textContent = t('dress');
