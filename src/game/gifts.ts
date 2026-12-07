@@ -85,18 +85,23 @@ export function takeSeed(s: Save, plant: Plant): boolean {
 }
 
 /**
- * The empty beds of the place: the cells whose piece is a bed (src/game/build/grid.ts) with nothing planted there
- * (`worlds.glade.beds` has no entry for them). Read only - the card comes in other worlds too, and a damaged field of the
+ * The beds of the place: the cells whose piece is a bed (src/game/build/grid.ts) - all of them, and those planted
+ * (`worlds.glade.beds` has an entry for them). Read only - the card comes in other worlds too, and a damaged field of the
  * plot is the place's to keep aside; it counts no bed here.
  */
-export function emptyBeds(s: Pick<Save, 'worlds'>): number {
+export function bedsOf(s: Pick<Save, 'worlds'>): { all: number; planted: number } {
   const ws = s.worlds?.[PLACE] as unknown as Record<string, unknown> | undefined;
-  if (!ws) return 0;
+  if (!ws) return { all: 0, planted: 0 };
   const r = readBuild(ws.build, { w: 1, d: 1, h: 1 });
-  if (r.state !== 'ok') return 0;
+  if (r.state !== 'ok') return { all: 0, planted: 0 };
   const beds = ws.beds && typeof ws.beds === 'object' && !Array.isArray(ws.beds) ? ws.beds as Record<string, unknown> : {};
-  const cells = new Set(pieces(r.grid).filter((p) => isBed(p.piece.kind)).map((p) => `${p.x},${p.z}`));
-  return [...cells].filter((k) => !beds[k]).length;
+  const cells = [...new Set(pieces(r.grid).filter((p) => isBed(p.piece.kind)).map((p) => `${p.x},${p.z}`))];
+  return { all: cells.length, planted: cells.filter((k) => beds[k]).length };
+}
+/** The empty beds of the place: bed cells with nothing planted there (`bedsOf`). */
+export function emptyBeds(s: Pick<Save, 'worlds'>): number {
+  const b = bedsOf(s);
+  return b.all - b.planted;
 }
 
 /** `xs` with the ones of fewest `have` first, those of the same count in the order of `rng`. */

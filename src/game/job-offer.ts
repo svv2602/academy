@@ -7,6 +7,10 @@
  * closed, leaves the next to the next visit; at most `JOBS_A_DAY` solved a day. A card taken away because the screen is
  * no longer hers is offered again at the next calm moment. Nothing is lost by an order not taken or not solved.
  *
+ * A task of her own plot (./tasks/plot-jobs.ts) comes in place of an order whenever her plot holds one: its numbers are
+ * hers, and solved, it changes the glade by the place's handler (./glade-plot.ts) - before the card of the gift, which
+ * stays. A new glade holds none: the orders then.
+ *
  * Only at the glade: it is the only place of the orders. The day's
  * count lies in the place's own state, `worlds.glade.jobs = { day, n }` - an optional field of the place, unknown to
  * src/core/save.ts; a damaged one is none, a day later than today (the clock turned back) gives no more that day.
@@ -24,6 +28,8 @@ import { dayKey } from './playtime';
 import { calmScreen } from './say-later';
 import { levelFor, recordTask } from './skills';
 import { jobOf } from './tasks/jobs';
+import { plotJobOf, plotNow, type PlotDo } from './tasks/plot-jobs';
+import { plotOf } from './glade-plot';
 import { answerOf, showTask } from './taskviews/panel';
 
 /** The place of the orders (its world's id: named here, a value import of the registry would bring every world along). */
@@ -57,7 +63,11 @@ export function jobSolved(ws: Record<string, unknown>, day: string): void {
 export interface Jobs {
   update(dt: number, canMove: boolean): void;
   /** What the walkthrough reads (?debug). */
-  state(): { today: string; solvedToday: number; offered: boolean; open: boolean; playing: boolean; held: boolean; solved: number; declined: number; withdrawn: number; last: string | null };
+  state(): {
+    today: string; solvedToday: number; offered: boolean; open: boolean; playing: boolean; held: boolean; solved: number; declined: number; withdrawn: number; last: string | null;
+    /** The change the last task of her plot asked for, and how many the place did (none - an order of ./tasks/jobs.ts). */
+    change: (PlotDo & { done: number }) | null;
+  };
 }
 
 const installed = new WeakMap<Game, Jobs>();
@@ -66,18 +76,23 @@ export const jobsOf = (g: Game): Jobs | undefined => installed.get(g);
 
 export function installJobs(g: Game): Jobs {
   let calm = 0, open = false, playing = false, offered = false, world = '', actionsAt = '';
-  let solved = 0, declined = 0, withdrawn = 0, last: string | null = null;
+  let solved = 0, declined = 0, withdrawn = 0, last: string | null = null, change: (PlotDo & { done: number }) | null = null;
   const ws = () => g.ws as unknown as Record<string, unknown>;
 
   const play = async () => {
-    const s = g.save, spec = jobOf(levelFor(s, 'problems'), g.rng);
-    last = spec.body.id;
+    // a task of her own plot when it holds one (the customer's «да, делаем 2…» of 2026-12-07), else an order
+    const s = g.save, level = levelFor(s, 'problems'), place = plotOf(g);
+    const own = place ? plotJobOf(level, plotNow(s, place.pets()), g.rng, last) : null;
+    const spec = own?.spec ?? jobOf(level, g.rng);
+    last = spec.body.id; change = null;
     const res = await g.task(() => showTask(spec, g.hooksFor('🐱')));
     g.plan.done(spec, res);
     if (!res.solved) return;                         // closed: nothing recorded, nothing lost
     recordTask(s, 'problems', res.wrong, res.helped === true, { type: 'riddle', ...answerOf(res) });
     jobSolved(ws(), jobsToday());
     solved++;
+    // the right answer changes the glade: what the question asked, only added (src/game/glade-plot.ts)
+    if (own && place) change = { ...own.change, done: place.reward(own.change.kind, own.change.n, { plant: own.change.plant, who: own.change.who }).done };
     giftsOf(g)?.owe(JOB_GIFTS_OF);
     g.persist();
     void g.praise();
@@ -111,7 +126,7 @@ export function installJobs(g: Game): Jobs {
     },
     state: () => {
       const today = jobsToday();
-      return { today, solvedToday: jobsSolved(ws(), today), offered, open, playing, held: jobsState.held, solved, declined, withdrawn, last };
+      return { today, solvedToday: jobsSolved(ws(), today), offered, open, playing, held: jobsState.held, solved, declined, withdrawn, last, change };
     },
   };
   installed.set(g, api);

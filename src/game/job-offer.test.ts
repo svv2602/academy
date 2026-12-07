@@ -14,6 +14,8 @@ import type { Game } from './context';
 import { giftsState, installGifts } from './gift-card';
 import { JOBS_A_DAY, JOB_CARD, JOB_GIFTS_OF, JOB_WAIT_S, installJobs, jobSolved, jobsSolved, jobsState } from './job-offer';
 import { isJob } from './tasks/jobs';
+import { emptyGrid, put, writeBuild } from './build/grid';
+import { setPlot, type GladePlace } from './glade-plot';
 import type { TaskResult } from './taskviews/panel';
 
 const DAY = '2026-12-07';
@@ -148,5 +150,47 @@ describe('the cat\'s card of an order (installJobs)', () => {
     jobsState.held = false;
     h.tick(JOB_WAIT_S);
     expect(h.card()).not.toBeNull();
+  });
+
+  describe('a task of her own plot', () => {
+    /** Her plot: six beds, four of them planted, the rabbit come; the place's handler counts what it was asked. */
+    function onPlot(result?: TaskResult) {
+      const h = game('glade', result);
+      const g = emptyGrid(8, 8, 3);
+      for (let i = 0; i < 6; i++) put(g, i, 0, 'bed');
+      h.ws.build = writeBuild(g);
+      h.ws.beds = Object.fromEntries([0, 1, 2, 3].map((i) => [`${i},0`, { plant: 'carrot', steps: 0, day: DAY }]));
+      h.ws.guests = ['rabbit'];
+      const asked: unknown[][] = [];
+      const place: GladePlace = { reward: (...a) => { asked.push(a); return { done: a[1] }; }, pets: () => [] };
+      setPlot(h.g as unknown as Game, place);
+      return { ...h, asked };
+    }
+    it('held - it comes in place of an order; solved - the change asked made, then as an order: recorded, counted, the card owed', async () => {
+      const h = onPlot();
+      h.tick(JOB_WAIT_S);
+      document.getElementById('jobYes')!.click(); await h.settle();
+      expect(h.specs[0].body.id).toBe('job_plot_empty');
+      expect(h.asked).toEqual([['plant', 2, { plant: 'carrot', who: undefined }]]);
+      expect(h.jobs.state().change).toEqual({ kind: 'plant', n: 2, plant: 'carrot', done: 2 });
+      expect(h.save.skills.problems?.tasks).toBe(1);
+      expect(h.ws.jobs).toEqual({ day: DAY, n: 1 });
+      expect(h.save.giftsDue).toBe(1);
+    });
+    it('closed - nothing changes on the glade', async () => {
+      const h = onPlot({ solved: false, wrong: 1 });
+      h.tick(JOB_WAIT_S);
+      document.getElementById('jobYes')!.click(); await h.settle();
+      expect(h.specs[0].body.id).toBe('job_plot_empty');
+      expect(h.asked).toEqual([]);
+      expect(h.jobs.state().change).toBeNull();
+    });
+    it('no handler of the place (or a plot that holds none) - an order, as before', async () => {
+      const h = game();
+      h.tick(JOB_WAIT_S);
+      document.getElementById('jobYes')!.click(); await h.settle();
+      expect(h.specs[0].body.id).not.toMatch(/^job_plot_/);
+      expect(h.jobs.state().change).toBeNull();
+    });
   });
 });

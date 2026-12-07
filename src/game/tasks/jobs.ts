@@ -48,6 +48,16 @@ export const WORDS: Readonly<Record<string, Word>> = {
   pane: { uk: ['вікно', 'вікна', 'вікон'], ru: ['окно', 'окна', 'окон'] },
   section: { uk: ['секція', 'секції', 'секцій'], ru: ['секция', 'секции', 'секций'] },
   nail: { uk: ['цвях', 'цвяхи', 'цвяхів'], ru: ['гвоздь', 'гвоздя', 'гвоздей'] },
+  // the tasks of her own plot (./plot-jobs.ts)
+  bed: { uk: ['грядка', 'грядки', 'грядок'], ru: ['грядка', 'грядки', 'грядок'] },
+  seed: { uk: ['насінина', 'насінини', 'насінин'], ru: ['семечко', 'семечка', 'семечек'] },
+  guest: { uk: ['гість', 'гості', 'гостей'], ru: ['гость', 'гостя', 'гостей'] },
+  pet: { uk: ['улюбленець', 'улюбленці', 'улюбленців'], ru: ['питомец', 'питомца', 'питомцев'] },
+  treat: { uk: ['смаколик', 'смаколики', 'смаколиків'], ru: ['угощение', 'угощения', 'угощений'] },
+  carrot: { uk: ['морквина', 'морквини', 'морквин'], ru: ['морковка', 'морковки', 'морковок'] },
+  pumpkin: { uk: ['гарбуз', 'гарбузи', 'гарбузів'], ru: ['тыква', 'тыквы', 'тыкв'] },
+  sunflower: { uk: ['соняшник', 'соняшники', 'соняшників'], ru: ['подсолнух', 'подсолнуха', 'подсолнухов'] },
+  strawberry: { uk: ['полуничка', 'полунички', 'полуничок'], ru: ['клубничка', 'клубнички', 'клубничек'] },
 };
 
 /** The pictures of the things counted (rung 2 of the hint). */
@@ -168,15 +178,23 @@ export function jobsFor(level: number): readonly Job[] {
 
 /** The task of the order `job` on `level`: the card of a funny word problem, its numbers and its answers from `rng`. */
 export function jobExample(level: number, job: Job, rng: Rng): RiddleSpec {
-  const n = numbersOf(job, rng), terms = job.terms(n), right = answerOf(terms);
-  const tempting = (job.tempting?.(n) ?? []).filter((v) => v >= 0 && v <= JOB_MAX && v !== right);
-  const set = new Set([right, ...tempting].slice(0, 3));
+  const n = numbersOf(job, rng);
+  return jobSpec(level, job.id, textOf(job.uk, 'uk', n), textOf(job.ru, 'ru', n), job.terms(n), job.tempting?.(n) ?? [], rng);
+}
+
+/**
+ * The card of an order (and of a task of her plot, ./plot-jobs.ts): its texts with the numbers in place, its terms, the
+ * hasty one's answers; the four choices from `rng` - the right one, up to two tempting ones, the rest near it.
+ */
+export function jobSpec(level: number, id: string, uk: string, ru: string, terms: readonly Term[], tempting: readonly number[], rng: Rng): RiddleSpec {
+  const right = answerOf(terms);
+  const set = new Set([right, ...tempting.filter((v) => v >= 0 && v <= JOB_MAX && v !== right)].slice(0, 3));
   for (const v of shuffle(numberChoices(rng, right, JOB_MAX, 6), rng)) if (set.size < 4) set.add(v);
   const options = [...set].sort((a, b) => a - b);
   const parts: RiddlePart[] = terms.map((t) => ({ n: t.n, emoji: t.emoji, extra: t.extra === true }));
   return {
     type: 'riddle', level, prompt: 't_riddle', hint: RIDDLE_HINT,
-    body: { id: job.id, uk: textOf(job.uk, 'uk', n), ru: textOf(job.ru, 'ru', n), parts, example: exampleOf(terms), trick: false, options, answer: options.indexOf(right) },
+    body: { id, uk, ru, parts, example: exampleOf(terms), trick: false, options, answer: options.indexOf(right) },
   };
 }
 
