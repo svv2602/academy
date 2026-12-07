@@ -275,10 +275,10 @@ export const GROUPS = {
   // (desktop-tall 985-993 s with build and gifts, the lead's trials of 2026-12-06), grown had (556-563 s).
   grown: { save: () => withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))), friends: [], blocks: ['grown', 'tens', 'orders'] },
   // «Моя галявина» (PLAY-64, PLAY-68, 2026-12-06): the building and the beds on the plot of the place itself
-  // (?debug&world=glade&glade), later its guests. It opens after the first world (the customer's answer 5), so the first
+  // (?debug&world=glade), later its guests. It opens after the first world (the customer's answer 5), so the first
   // world done; a piece of its own: the block build takes some 2.5 min on the runner (try 47641221662: 119-148 s), and
   // parents-code, where it was tried, is the parents' long lists' (45 % of its limit with it). The gifts of tasks (PLAY-65)
-  // here too: the card needs the glade open (&glade) and the first world played, as this save has it.
+  // here too: the card needs the glade open - the first world played, as this save has it.
   glade: { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['build', 'gifts'] },
   // the collections (PLAY-25), a piece of their own: in world1 the desktop run went past its 1080 s with them, and the
   // shop's on desktop has no room either (it came to them at 976 s). The unicorn's chain done, as in world2's save: "Play"

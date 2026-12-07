@@ -11,7 +11,6 @@ import { holdCards, withdrawCard } from '../ui/choice-card';
 import { lang, setLang, t } from '../ui/strings';
 import { PLANTS } from './build/plants';
 import type { Game } from './context';
-import { setGladeOpen } from './glade-flag';
 import { GIFTS, OFFER, giftId, isSeed, type Gift } from './gifts';
 import { GIFT_CARD, GIFT_WAIT_S, giftIcon, giftKey, giftsState, installGifts } from './gift-card';
 
@@ -31,8 +30,8 @@ describe('each gift has its sign and its words', () => {
 });
 
 describe('the card (installGifts)', () => {
-  beforeEach(() => { document.body.innerHTML = ''; giftsState.held = false; giftsState.wait = null; giftsState.pretend = null; giftsState.day = '2026-12-07'; holdCards('other', false); setGladeOpen(true); });
-  afterEach(() => { document.body.innerHTML = ''; setGladeOpen(false); });
+  beforeEach(() => { document.body.innerHTML = ''; giftsState.held = false; giftsState.wait = null; giftsState.pretend = null; giftsState.day = '2026-12-07'; holdCards('other', false); });
+  afterEach(() => { document.body.innerHTML = ''; });
 
   function game(world = 'forest', played = true) {
     const save: Save = defaultSave();
@@ -118,14 +117,10 @@ describe('the card (installGifts)', () => {
     expect(h.gifts.state().withdrawn).toBe(1);
   });
 
-  it('owed only while the glade is open to her: shut in this game, or the first world not played - none, and no field', () => {
-    setGladeOpen(false);
-    const shut = game();
-    expect(shut.gifts.owe()).toBe(false);
-    setGladeOpen(true);
+  it('owed only while the glade is open to her: the first world not played - none, and no field', () => {
     const early = game('fairy', false);
     expect(early.gifts.owe()).toBe(false);
-    for (const h of [shut, early]) { h.tick(10); expect(h.card()).toBeNull(); expect(h.save).not.toHaveProperty('giftsDue'); }
+    early.tick(10); expect(early.card()).toBeNull(); expect(early.save).not.toHaveProperty('giftsDue');
   });
 
   it('under the walkthrough\'s hold no card comes, owed or not', () => {
@@ -182,10 +177,10 @@ describe('the card (installGifts)', () => {
     expect(h.gifts.oweWorld()).toBe(true);
     document.body.innerHTML = '';
     expect(game('hub').gifts.oweWorld()).toBe(false);                    // the hub has no pieces of its own
-    setGladeOpen(false);
-    const shut = game('forest');
-    expect(shut.gifts.oweWorld()).toBe(false);
-    expect(shut.save.worlds.forest).not.toHaveProperty('giftDay');
+    document.body.innerHTML = '';
+    const early = game('forest', false);
+    expect(early.gifts.oweWorld()).toBe(false);
+    expect(early.save.worlds.forest).not.toHaveProperty('giftDay');
   });
 
   it('the seeds of the hub: three plants', () => {

@@ -121,11 +121,11 @@ export function worldGiftDue(ws: Readonly<Record<string, unknown>>, day: string)
 /** The world's own card given on `day`. */
 export function markWorldGift(ws: Record<string, unknown>, day: string): void { ws.giftDay = day; }
 
-/** Whether a gift may be owed now: the glade is in this game (`open`, src/game/glade-flag.ts) and open to her - the first world played. */
-export const giftsOpen = (s: Pick<Save, 'worlds'>, open: boolean): boolean => open && s.worlds?.fairy?.final === true;
+/** Whether a gift may be owed now: the glade is open to her - the first world played. */
+export const giftsOpen = (s: Pick<Save, 'worlds'>): boolean => s.worlds?.fairy?.final === true;
 /** A task earned a card: one more owed, up to `GIFTS_DUE_MAX`; nothing while the glade is not open to her. */
-export function owe(s: Save, open: boolean): boolean {
-  if (!giftsOpen(s, open)) return false;
+export function owe(s: Save): boolean {
+  if (!giftsOpen(s)) return false;
   s.giftsDue = Math.min(GIFTS_DUE_MAX, (s.giftsDue ?? 0) + 1);
   return true;
 }

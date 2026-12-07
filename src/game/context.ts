@@ -26,7 +26,6 @@ import { el, setAct, setCounter, setCounterIcon } from '../ui/ui';
 import { riddleEnded } from '../s3/riddle-log';
 import { owe } from './gifts';
 import { isJob } from './tasks/jobs';
-import { gladeOpen } from './glade-flag';
 
 /** A walk the heroine makes by herself (a tap on the ground or on a spot); `then` runs when she gets there. */
 export interface Auto { x: number; z: number; then?: () => void; stuck: number; last: number }
@@ -300,7 +299,7 @@ export function createGame(o: {
     ended: (spec, res, ms) => {
       riddleEnded(save, spec, res, ms);
       // (an order of the building owes its own card, of the first world's pieces: ./job-offer.ts)
-      if (spec.type === 'riddle' && res.solved && !isJob(spec.body.id) && owe(save, gladeOpen())) persist();
+      if (spec.type === 'riddle' && res.solved && !isJob(spec.body.id) && owe(save)) persist();
     },
     helpers,
   });

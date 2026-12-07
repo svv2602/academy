@@ -2,8 +2,8 @@
  * The card of a gift of a task (PLAY-65, ./gifts.ts): a task that earned one (a funny word problem solved - the hook
  * `ended` of src/game/context.ts; a harder task solved - src/game/dialogue.ts) owes a card (`owe`); at the next calm
  * screen of hers the cat's card of a choice (src/ui/choice-card.ts) offers three gifts - a piece of the world she is in, or
- * a seed - and she takes one; ✕ declines this one gift, with nothing given and nothing taken. While the glade is shut
- * (src/game/glade-flag.ts) or not yet open to her, no card is owed and none comes.
+ * a seed - and she takes one; ✕ declines this one gift, with nothing given and nothing taken. While the glade is not yet
+ * open to her (the first world not played), no card is owed and none comes.
  *
  * A card that comes by itself (the lesson of 2026-12-03): only on a calm screen (src/game/say-later.ts calmScreen) with
  * the place of the cards free, no action button and the cat not talking; taken away with nothing picked once the screen
@@ -27,7 +27,6 @@ import { speaking } from '../core/voice';
 import { actionShown, actionsNow, cardsBusy, cardsHeld, chooseOne, withdrawCard } from '../ui/choice-card';
 import { isSharedKey, t, type Key } from '../ui/strings';
 import type { Game } from './context';
-import { gladeOpen } from './glade-flag';
 import { calmScreen } from './say-later';
 import { GIFTS, give, giftId, giftOf, giftsOpen, isSeed, markWorldGift, offerOf, owe, paid, worldGiftDue, type Gift } from './gifts';
 import { dayKey } from './playtime';
@@ -99,17 +98,17 @@ export function installGifts(g: Game): Gifts {
         if (!calmScreen(g, canMove) || actionsNow() !== actionsAt || cardsHeld(GIFT_CARD.id)) withdrawCard(GIFT_CARD.id);
         return;
       }
-      const due = !giftsState.held && (g.save.giftsDue ?? 0) > 0 && giftsOpen(g.save, gladeOpen()) && g.started();
+      const due = !giftsState.held && (g.save.giftsDue ?? 0) > 0 && giftsOpen(g.save) && g.started();
       if (!due || !calmScreen(g, canMove) || cardsBusy() || cardsHeld() || actionShown() || speaking()) { calm = 0; return; }
       if ((calm += dt) >= (giftsState.wait ?? GIFT_WAIT_S)) show();
     },
     oweWorld: () => {
       const ws = g.ws as unknown as Record<string, unknown>, day = giftsToday();
-      if (!GIFTS[g.worldId] || !worldGiftDue(ws, day) || !owe(g.save, gladeOpen())) return false;
+      if (!GIFTS[g.worldId] || !worldGiftDue(ws, day) || !owe(g.save)) return false;
       markWorldGift(ws, day); from = g.worldId; g.persist();
       return true;
     },
-    owe: (world) => { const ok = owe(g.save, gladeOpen()); if (ok) { if (world) from = world; g.persist(); } return ok; },
+    owe: (world) => { const ok = owe(g.save); if (ok) { if (world) from = world; g.persist(); } return ok; },
     state: () => ({ due: g.save.giftsDue ?? 0, open, held: giftsState.held, from, offer: drawn?.three.map(giftId) ?? [], taken: [...taken], declined, withdrawn }),
   };
   installed.set(g, api);

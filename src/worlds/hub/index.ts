@@ -17,7 +17,6 @@ import type { BuiltWorld, MusicParams, WorldDef, WorldGround, WorldLines, WorldS
 import { HUB_FLYOVER } from './flyover-path';
 import { PORTALS, RADIUS, WICKET, WICKET_ARRIVAL, arrivalAt } from './layout';
 import { buildWicket } from '../../game/meadow/wicket';
-import { gladeOpen } from '../../game/glade-flag';
 import { dozingArches, openArches, portalWorlds, sleepingToSpeakOf, somethingNew, wakingArches, woke } from './portals';
 import { exploreOf, halfExplored } from '../../game/explore';
 import { goldFrames, goldShelves } from './gold-frame';
@@ -293,12 +292,9 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   // the nests' call (below)
   const keepsakes = buildKeepsakes(save);
   // the cauldron by the roots (PLAY-26, ./cauldron-look.ts): drawn in the nests' call (below), walked round, brewed at
-  // the wicket of «Моя галявина» (WORLD-29): open once the first world is played (the customer's «5 - да»); not in the
-  // published game until the glade is published (../../game/glade-flag.ts)
+  // the wicket of «Моя галявина» (WORLD-29): open once the first world is played (the customer's «5 - да»)
   const wicketAt = new THREE.Vector3(WICKET.x, 0, WICKET.z);
-  if (gladeOpen()) {
-    buildWicket(scene, WICKET.x, WICKET.z, WICKET.facing, ground.block).name = 'glade-wicket';
-  }
+  buildWicket(scene, WICKET.x, WICKET.z, WICKET.facing, ground.block).name = 'glade-wicket';
   ground.block(CAULDRON.x, CAULDRON.z, CAULDRON.r);
   const cauldronAt = new THREE.Vector3(CAULDRON.x, 0, CAULDRON.z);
   const openPot = () => openCauldron({ save, persist: () => g.persist(), pause: (v) => { g.paused = v; if (v) g.speech.caption(null); }, say: (k, text) => { void g.speech.line(k, 'hint', 5000, undefined, text); },
@@ -469,7 +465,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
     frame: {
       spots: [...open.map((p): Spot => ({ pos: p.at, r: PORTAL_SPOT, label: 'open', on: () => true, run: () => { void travel(p.world!); } })),
         { pos: cauldronAt, r: 2.2, label: 'brew', on: () => shownRecipes(save).length > 0, run: openPot },
-        ...(gladeOpen() ? [{ pos: wicketAt, r: 1.8, label: 'open', on: () => save.worlds.fairy?.final === true, run: () => { void travel(WICKET.world); } } satisfies Spot] : []),
+        { pos: wicketAt, r: 1.8, label: 'open', on: () => save.worlds.fairy?.final === true, run: () => { void travel(WICKET.world); } },
         { pos: boardAt, r: 2.2, label: 'board', on: () => training.skill === null, run: openTrainer },
         ...bedsAt.map((pos, i): Spot => ({ pos, r: 1.3, label: 'take', on: () => fruitsLeft(save, GARDEN_BEDS[i].world, dailyDay()) > 0, run: () => pickBed(i) }))],
       // a tap on a mushroom of the ring round the stump: its note and its flash (./ring-notes.ts); only while she is free

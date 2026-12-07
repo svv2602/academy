@@ -12,7 +12,6 @@ import { mulberry32 } from '../core/util';
 import { holdCards, withdrawCard } from '../ui/choice-card';
 import type { Game } from './context';
 import { giftsState, installGifts } from './gift-card';
-import { setGladeOpen } from './glade-flag';
 import { JOBS_A_DAY, JOB_CARD, JOB_GIFTS_OF, JOB_WAIT_S, installJobs, jobSolved, jobsSolved, jobsState } from './job-offer';
 import { isJob } from './tasks/jobs';
 import type { TaskResult } from './taskviews/panel';
@@ -36,9 +35,9 @@ describe('the orders of the day in the place\'s state', () => {
 describe('the cat\'s card of an order (installJobs)', () => {
   beforeEach(() => {
     document.body.innerHTML = ''; jobsState.held = false; jobsState.day = DAY; jobsState.wait = null;
-    giftsState.held = true; holdCards('other', false); setGladeOpen(true);
+    giftsState.held = true; holdCards('other', false);
   });
-  afterEach(() => { jobsState.day = null; giftsState.held = false; document.body.innerHTML = ''; setGladeOpen(false); });
+  afterEach(() => { jobsState.day = null; giftsState.held = false; document.body.innerHTML = ''; });
 
   function game(world = 'glade', result: TaskResult = { solved: true, wrong: 1 }) {
     const save: Save = defaultSave(), lines: string[] = [], specs: { type: string; body: { id: string } }[] = [];
@@ -67,9 +66,6 @@ describe('the cat\'s card of an order (installJobs)', () => {
     expect(h.card()).not.toBeNull();
     expect(h.lines).toEqual(['glade_order_offer']);
     for (const w of ['fairy', 'hub']) { document.body.innerHTML = ''; const o = game(w); o.tick(30); expect(o.card(), w).toBeNull(); }
-    document.body.innerHTML = ''; setGladeOpen(false);
-    const shut = game(); shut.tick(30);
-    expect(shut.card()).toBeNull();
   });
 
   it('«Так!»: an order on the panel; solved - «Задачі» recorded, counted for the day, a card of the first world\'s pieces owed, the praise', async () => {

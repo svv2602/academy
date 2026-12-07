@@ -7,7 +7,7 @@
  * closed, leaves the next to the next visit; at most `JOBS_A_DAY` solved a day. A card taken away because the screen is
  * no longer hers is offered again at the next calm moment. Nothing is lost by an order not taken or not solved.
  *
- * Only while the glade is open in this game (src/game/glade-flag.ts): it is the only place of the orders. The day's
+ * Only at the glade: it is the only place of the orders. The day's
  * count lies in the place's own state, `worlds.glade.jobs = { day, n }` - an optional field of the place, unknown to
  * src/core/save.ts; a damaged one is none, a day later than today (the clock turned back) gives no more that day.
  *
@@ -20,7 +20,6 @@ import { actionShown, actionsNow, cardsBusy, cardsHeld, chooseOne, withdrawCard 
 import { t } from '../ui/strings';
 import type { Game } from './context';
 import { giftsOf } from './gift-card';
-import { gladeOpen } from './glade-flag';
 import { dayKey } from './playtime';
 import { calmScreen } from './say-later';
 import { levelFor, recordTask } from './skills';
@@ -105,7 +104,7 @@ export function installJobs(g: Game): Jobs {
         if (!calmScreen(g, canMove) || actionsNow() !== actionsAt || cardsHeld(JOB_CARD.id)) withdrawCard(JOB_CARD.id);
         return;
       }
-      const due = !playing && !offered && !jobsState.held && g.worldId === JOB_PLACE && gladeOpen() && g.started()
+      const due = !playing && !offered && !jobsState.held && g.worldId === JOB_PLACE && g.started()
         && jobsSolved(ws(), jobsToday()) < JOBS_A_DAY;
       if (!due || !calmScreen(g, canMove) || cardsBusy() || cardsHeld() || actionShown() || speaking()) { calm = 0; return; }
       if ((calm += dt) >= (jobsState.wait ?? JOB_WAIT_S)) offer();

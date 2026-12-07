@@ -38,7 +38,6 @@ import { bindUpdate, el, hideNotice, initStart, showNotice, showPack, showUpdate
 import { initSupplyRow } from './ui/supplies';
 import { initTuningPanel } from './ui/tuning';
 import { DEFAULT_WORLD, INSTALLED, WORLDS, nextWorlds } from './worlds';
-import { gladeAsked, setGladeOpen, withGlade } from './game/glade-flag';
 import { knowWorlds } from './game/artifacts';
 
 // The code of the game ran: the start watchdog of index.html stands down (TECH-08).
@@ -49,8 +48,6 @@ const LAUNCH_DOWNLOAD_SHARE = 0.8;
 // Debug tools (ARCH-11, ARCH-14): the frame counter, window.__game and the tuning panel exist only with ?debug in the
 // address or on the development server. The frames are measured either way: the quality fallback needs them.
 const debug = params.has('debug') || import.meta.env.DEV;
-// «Моя галявина» shut until it is published (./game/glade-flag.ts): open only with ?debug&glade
-setGladeOpen(gladeAsked(debug, params));
 // ARCH-08: ?seed=<text> makes the tasks repeat (the same tasks in the same order); without it they are random.
 const rng = createRng(params.get('seed'));
 const save = loadSave();
@@ -204,7 +201,7 @@ async function boot() {
     show: (built, sky) => { quality.setSun(sky.sun); showDebug?.(built.debug); },
     drawn: () => loop.drawn(),
     welcome: (first) => enterWorld(g, first, 'travel'),
-    arrived: (id) => { void packs.ensure().finally(() => { void worlds.downloadNext(withGlade(nextWorlds(id))); }); void prefetchPip(save); },
+    arrived: (id) => { void packs.ensure().finally(() => { void worlds.downloadNext(nextWorlds(id)); }); void prefetchPip(save); },
     gate, cache: worlds, refuse, renew,
   });
   // The world: its objects, tasks, conversations and parts of the frame (src/worlds/<id>/index.ts).
@@ -268,7 +265,7 @@ async function boot() {
   // From there on every change of world starts it again from the world entered (`arrived` above).
   // The pack of the logic tasks (LEARN-33) first: it is small, and the downloads go one at a time, the caches of the
   // worlds and of the packs alike - so the next world starts once the pack has ended, however it did.
-  el.play.addEventListener('click', () => { void packs.ensure().finally(() => { void worlds.downloadNext(withGlade(nextWorlds(world.id))); }); void prefetchPip(save); }, { once: true });
+  el.play.addEventListener('click', () => { void packs.ensure().finally(() => { void worlds.downloadNext(nextWorlds(world.id)); }); void prefetchPip(save); }, { once: true });
 
   const showDebug = debug ? exposeDebug(g, w.debug, travel) : null;
   // The walkthrough of the cache (tools/worlds.mjs) reads the download and the cache through these.

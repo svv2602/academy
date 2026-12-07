@@ -9133,7 +9133,7 @@ try {
         // back to the start screen for the blocks after this one
         await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
       }
-      // ---- The building of «Моя галявина» (PLAY-64, PLAY-68) on the plot of the place itself (WORLD-29, ?debug&world=glade&glade,
+      // ---- The building of «Моя галявина» (PLAY-64, PLAY-68) on the plot of the place itself (WORLD-29, ?debug&world=glade,
       // src/worlds/glade/plot.ts): its action button «Будувати» by a finger opens it - the bar of pieces and the
       // buttons whole on the screen (52 px), the cells measured; a house of walls with a door and windows, a fence, beds put
       // by taps on the cells, every one stored at once; the plot's draw calls within its budget; the walls keep her out and
@@ -9141,7 +9141,7 @@ try {
       // ripe beds; a plot of ripe beds whole - its picture and budget. The plot's fields of the save taken away after. ----
       if (has('build')) {
         const fail = (what) => { throw new Error(`build: ${what}`); };
-        const base = page.url(), withPlot = base + (base.includes('?') ? '&' : '?') + 'world=glade&glade';
+        const base = page.url(), withPlot = base + (base.includes('?') ? '&' : '?') + 'world=glade';
         const open = async (u) => {
           await page.goto(u); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
           await g(() => __game.ach.hold());
@@ -9389,7 +9389,7 @@ try {
         }
         console.log(`build: ${told.join('; ')}`);
       }
-      // ---- The gifts of tasks for «Моя галявина» (PLAY-65, src/game/gift-card.ts), the glade open (?debug&glade) and the
+      // ---- The gifts of tasks for «Моя галявина» (PLAY-65, src/game/gift-card.ts), the glade open - the
       // first world played: the problem of the day solved the real way owes a card, it comes on a calm screen - three gifts,
       // the first world's pieces or seeds - and the one tapped by a finger is hers, on the device; ✕ declines one with
       // nothing taken; the book over the card takes it away and, closed, the same three come back; an empty bed and no seed -
@@ -9398,7 +9398,7 @@ try {
       // were, the page back at its start screen. The hub's three seeds are the unit test's (src/game/gift-card.test.ts). ----
       if (has('gifts')) {
         const fail = (what) => { throw new Error(`gifts: ${what}`); };
-        const base = page.url(), withGlade = base + (base.includes('?') ? '&' : '?') + 'world=fairy&glade';
+        const base = page.url(), withGlade = base + (base.includes('?') ? '&' : '?') + 'world=fairy';
         const st = () => g(() => __game.gifts.state());
         const cardUp = () => !!document.querySelector('#trade:not(.hidden) #giftCard');
         const cardGone = (what) => gameFor(() => !document.querySelector('#trade:not(.hidden) #giftCard'), null, 5).catch(() => fail(`the card did not go: ${what}`));
@@ -9504,7 +9504,7 @@ try {
         console.log(`gifts: ${told.join('; ')}`);
       }
       // ---- The orders of the building on «Моя галявина» (LEARN-45, src/game/job-offer.ts), on the place itself
-      // (?debug&world=glade&glade; online only, as the building - the place is a downloaded world): on a calm screen, away
+      // (?debug&world=glade; online only, as the building - the place is a downloaded world): on a calm screen, away
       // from the plot, the cat's card and its line «glade_order_offer»; «Так!» - an order on the card of a funny word
       // problem (its id job_…); two deliberate mistakes - rung 2 draws its numbers as groups and its example; solved -
       // «Задачі» +1, the day's count in the place's state on the device and a card of a gift of the first world's pieces,
@@ -9514,7 +9514,7 @@ try {
       // place, its orders of the day, «Задачі», the gifts, the world she was in - so the next block notices nothing. ----
       if (has('orders')) {
         const fail = (what) => { throw new Error(`orders: ${what}`); };
-        const base = page.url(), withPlace = base + (base.includes('?') ? '&' : '?') + 'world=glade&glade';
+        const base = page.url(), withPlace = base + (base.includes('?') ? '&' : '?') + 'world=glade';
         const st = () => g(() => __game.jobs.state());
         const cardUp = () => !!document.querySelector('#trade:not(.hidden) #jobCard');
         const giftUp = () => !!document.querySelector('#trade:not(.hidden) #giftCard');
@@ -9589,14 +9589,14 @@ try {
         }
         console.log(`orders: ${told.join('; ')}`);
       }
-      // ---- The residents' pieces of their world (PLAY-65, src/game/gift-card.ts `oweWorld`), the glade open (?debug&glade) in
+      // ---- The residents' pieces of their world (PLAY-65, src/game/gift-card.ts `oweWorld`), the glade open in
       // the first world: the fox's game played again (its patterns, ./replay-prep.mjs) and solved owes, once a day, a card of
       // the first world's pieces; away from the fox it comes on a calm screen, one is taken by a finger and stored, the day
       // of the world lies on the device. A second game the same day owing none is the unit tests' (src/game/gift-card.test.ts,
       // src/game/dialogue.dare.test.ts). The save taken whole before and given back whole after; the cards held again. ----
       if (has('world-gift')) {
         const fail = (what) => { throw new Error(`world gift: ${what}`); };
-        const base = page.url(), withGlade = base + (base.includes('?') ? '&' : '?') + 'world=fairy&glade';
+        const base = page.url(), withGlade = base + (base.includes('?') ? '&' : '?') + 'world=fairy';
         const FAIRY = ['wall_lilac', 'wall_window_lilac', 'fence_rose', 'path_lilac', 'bench_lilac', 'pethouse_rose'];
         const giftUp = () => !!document.querySelector('#trade:not(.hidden) #giftCard');
         const was = await g(() => JSON.stringify(__game.save));

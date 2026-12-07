@@ -48,7 +48,6 @@ import { createCreatures } from './creatures';
 import { FAIRY_FLYOVER } from './flyover-path';
 import { HOUSE, MYSTERY_SPOTS, ROOM, SHOP_SIGN, EASEL, FROM_GLADE, GLADE_WICKET } from './layout';
 import { buildWicket } from '../../game/meadow/wicket';
-import { gladeOpen } from '../../game/glade-flag';
 import { loadFairy, type FairyLoads, type FairyOwnLoads } from './load';
 import { createMagic } from './magic';
 import { uSway } from '../../core/materials';
@@ -258,16 +257,14 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
   badge.position.set(sign.x, sign.y + SIGN_H + 0.7, sign.z);
   scene.add(badge);
 
-  // The wicket to «Моя галявина» (WORLD-29, ./layout.ts GLADE_WICKET): only while the place is open (src/game/glade-flag.ts),
-  // its button once the first world is played - the place opens with it, as the hub's wicket does.
+  // The wicket to «Моя галявина» (WORLD-29, ./layout.ts GLADE_WICKET): its button once the first world is played - the
+  // place opens with it, as the hub's wicket does.
   const gladeWicket = new THREE.Vector3(GLADE_WICKET.x, g.groundY(GLADE_WICKET.x, GLADE_WICKET.z), GLADE_WICKET.z);
-  if (gladeOpen()) {
-    const w = buildWicket(scene, GLADE_WICKET.x, GLADE_WICKET.z, GLADE_WICKET.facing, g.ground.block);
-    w.name = 'glade-wicket'; w.position.y = gladeWicket.y - 0.05;
-  }
+  const wicket = buildWicket(scene, GLADE_WICKET.x, GLADE_WICKET.z, GLADE_WICKET.facing, g.ground.block);
+  wicket.name = 'glade-wicket'; wicket.position.y = gladeWicket.y - 0.05;
 
   const spots: Spot[] = [
-    ...(gladeOpen() ? [{ pos: gladeWicket, r: 1.8, label: 'open', on: () => ws.final, run: () => { void travel(GLADE_WICKET.world); } } satisfies Spot] : []),
+    { pos: gladeWicket, r: 1.8, label: 'open', on: () => ws.final, run: () => { void travel(GLADE_WICKET.world); } },
     // the fox's talk is at home only while she is there (away at the tree for her hiding place, ./fox-cache.ts)
     ...npcs.map((n) => { const s = talkSpot(n, () => chainDone(ws, n.def), () => { void talk(n); }); return n.def.id === 'fox' ? { ...s, on: () => foxCache.home() } : s; }),
     pip.spot(),

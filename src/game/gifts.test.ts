@@ -153,17 +153,16 @@ describe('the world\'s own card of the day (a resident\'s game played again)', (
 
 describe('the cards owed', () => {
   const played = () => { const s = defaultSave(); s.worlds.fairy = { ...defaultWorld(), final: true }; return s; };
-  it('owed only while the glade is open to her: in this game and the first world played', () => {
-    expect(giftsOpen(played(), false)).toBe(false);
-    expect(giftsOpen(defaultSave(), true)).toBe(false);
-    expect(giftsOpen(played(), true)).toBe(true);
+  it('owed only while the glade is open to her: the first world played', () => {
+    expect(giftsOpen(defaultSave())).toBe(false);
+    expect(giftsOpen(played())).toBe(true);
     const shut = defaultSave();
-    expect(owe(shut, true)).toBe(false);
+    expect(owe(shut)).toBe(false);
     expect(shut).not.toHaveProperty('giftsDue');
   });
   it('at most GIFTS_DUE_MAX owed; each card answered pays one; none left - no field', () => {
     const s = played();
-    for (let i = 0; i < GIFTS_DUE_MAX + 2; i++) owe(s, true);
+    for (let i = 0; i < GIFTS_DUE_MAX + 2; i++) owe(s);
     expect(s.giftsDue).toBe(GIFTS_DUE_MAX);
     for (let i = 0; i < GIFTS_DUE_MAX; i++) paid(s);
     expect(s).not.toHaveProperty('giftsDue');

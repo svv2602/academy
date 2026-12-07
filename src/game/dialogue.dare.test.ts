@@ -20,7 +20,6 @@ import { WON_MAX_MS } from './taskviews/fly';
 import type { TaskType } from './tasks/types';
 import { dareState } from '../ui/dare';
 import { installGifts } from './gift-card';
-import { setGladeOpen } from './glade-flag';
 import type { CharacterDef, Npc, WorldTask } from './world';
 
 vi.mock('../ui/achieve', () => ({ bindAchievements: () => {} }));
@@ -301,7 +300,6 @@ describe('«А складніше зможеш?» in a conversation (LEARN-28)',
 });
 
 describe('a harder task solved earns a card of a gift for «Моя галявина» (PLAY-65, src/game/gift-card.ts)', () => {
-  afterEach(() => { setGladeOpen(false); });
   const played = (steps: string[]) => {
     const w = world(steps, 'add', 3);
     w.save.worlds.fairy = { ...defaultWorld(), final: true };
@@ -309,7 +307,6 @@ describe('a harder task solved earns a card of a gift for «Моя галяви�
     return w;
   };
   it('solved - one card owed; put off, or taken and closed - none', async () => {
-    setGladeOpen(true);
     const cases: [Play, number | undefined][] = [[{ card: 'yes' }, 1], [{ card: 'yes', tasks: [0, 2] }, 1], [{ card: 'no' }, undefined], [{ card: 'yes', tasks: [0, 'close'] }, undefined]];
     for (const [how, owed] of cases) {
       const w = played(['add', 'nuts']);
@@ -318,7 +315,6 @@ describe('a harder task solved earns a card of a gift for «Моя галяви�
     }
   });
   it('the game played again after the chain, solved: once a day a card of the world\'s pieces; not twice the same day', async () => {
-    setGladeOpen(true);
     const w = played(['add', 'nuts']);
     (w.g as unknown as { worldId: string }).worldId = 'fairy';
     w.ws.quests.elf = 2;
@@ -329,8 +325,9 @@ describe('a harder task solved earns a card of a gift for «Моя галяви�
     expect(w.save.giftsDue).toBe(1);
   });
 
-  it('the glade shut in this game: none owed', async () => {
-    const w = played(['add', 'nuts']);
+  it('the glade not yet open to her (the first world not played): none owed', async () => {
+    const w = world(['add', 'nuts'], 'add', 3);
+    installGifts(w.g);
     await w.talk({ card: 'yes' });
     expect(w.save).not.toHaveProperty('giftsDue');
   });
