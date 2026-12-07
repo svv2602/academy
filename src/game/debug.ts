@@ -314,7 +314,7 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
      * asked for the way; `choice(c)` sets the parent's choice (Save.hints), `ask()` asks as a tap on the cat does.
      */
     guide: {
-      get state() { const { show, quiet, asked, choice } = guideState; return { show, quiet, asked, choice }; },
+      get state() { const { show, a, fresh, quiet, asked, choice } = guideState; return { show, a, fresh, quiet, asked, choice }; },
       choice: (c: HintsChoice) => { if (c === 'world') delete g.save.hints; else g.save.hints = c; },
       ask: () => guideState.ask(),
     },

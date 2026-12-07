@@ -116,22 +116,24 @@ export function tuningText() {
 }
 
 /**
- * The cat's sparkles to the next goal (src/game/guide.ts, the customer's word of 2026-11-27: «да, делаем»): how they
- * fade world by world. `trail` - shown whenever there is a goal (the fairies, the forest, the hub); `idle` - only after
- * `idleS` seconds of game time with no progress (a step of a chain, a find, a task); `flash` - after `idleS`, not the
- * trail but a short flash towards the goal, `flashS` out of every `flashEveryS`, `flashM` metres long. A tap on the cat
- * shows the whole trail at once for `askedS`. Not sliders of the panel: plain numbers.
+ * The cat's sparkles to the next goal (src/game/guide.ts): the same in every world and the hub (the customer's «ок» of
+ * 2026-12-07 ≈20:38 to «show and fade» - she wants to walk the world, the sparkles were in her way; it replaces the
+ * fading world by world of 2026-11-27). A new goal: the beam and the trail for `goalS` seconds of game time, the last
+ * `fadeS` of them fading out. Then nothing while she makes progress (a step of a chain, a find, a task, a flag); after
+ * `idleS` with none, a short flash towards the goal, `flashS` out of every `flashEveryS` (once in 90 s - the customer's
+ * 20:39), `flashM` metres long. A goal
+ * is new when it moves more than `newGoalM` metres from one frame of a goal to the next. A tap on the cat shows the
+ * whole trail for `askedS`. Not sliders of the panel: plain numbers (5 s and 90 s - the customer's «ок»).
  */
 export const GUIDE = {
-  worlds: {
-    sea: { mode: 'idle', idleS: 30 },
-    sweet: { mode: 'flash', idleS: 60 },
-    sky: { mode: 'flash', idleS: 60 },
-  } as Record<string, { mode: 'idle' | 'flash'; idleS: number }>,
-  askedS: 20,
+  goalS: 5,
+  fadeS: 1.5,
+  idleS: 90,
   flashS: 1.5,
-  flashEveryS: 8,
+  flashEveryS: 90,
   flashM: 4,
+  askedS: 20,
+  newGoalM: 2,
 } as const;
 
 /**
