@@ -1,24 +1,37 @@
-/* The trades of the characters (PLAY-28): a card over the conversation, low on the screen so the character stays seen.
-   Every button is 48 px at least. */
-#trade { position: fixed; inset: 0; z-index: 6; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 12px; pointer-events: none; }
+/* The cards of a choice and the trades of the characters (PLAY-28): low on the screen, as small as their content - the
+   world stays seen over them (the customer's «делаем», 2026-12-08: the cards were very big). Every button is 48 px high
+   (44 at least), its words wrap inside it rather than the buttons into a second row; ✕ is a round 44 px button at the
+   card's right edge. Round every button the same 10 px of the card to its edge - its step (the shadow under it) counted:
+   the customer's «кнопки нижним краем упираются в границу белой плашки» (2026-12-08). */
+#trade { position: fixed; inset: 0; z-index: 6; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; pointer-events: none; }
 #trade.hidden { display: none; }
-.tr-card { pointer-events: auto; width: min(96vw, 720px); max-height: calc(100vh - 16px); overflow: auto; box-sizing: border-box;
-  background: #fffdf8; border-radius: 26px; padding: 10px 14px; display: flex; flex-direction: column; gap: 10px;
-  box-shadow: 0 16px 50px #0004; font: 700 20px/1.2 var(--font); color: #4a2f7a; }
-.tr-choice { flex-direction: row; align-items: center; width: auto; }
-.tr-who { font-size: 40px; }
-.tr-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-.tr-row button { min-height: 52px; min-width: 120px; }
-.tr-deal { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.tr-card { pointer-events: auto; width: auto; max-width: min(96vw, 800px); max-height: calc(100vh - 16px); overflow: auto; box-sizing: border-box;
+  background: #fffdf8; border-radius: 22px; display: flex; flex-direction: column; gap: 8px; position: relative;
+  box-shadow: 0 16px 50px #0004; font: 700 17px/1.2 var(--font); color: #4a2f7a; }
+/* the bottom: 10 px under the buttons' 5 px step - over src/style.css's foot of the cards (#trade .tr-card, 18 px, comes later
+   in the build: a selector stronger than it), the safe area of a phone kept */
+body #trade .tr-card { padding: 10px 10px max(15px, calc(env(safe-area-inset-bottom, 0px) + 10px)); }
+body #trade .tr-card.tr-has-x { padding-right: 62px; }
+.tr-choice { flex-direction: row; align-items: center; }
+.tr-who { font-size: 26px; line-height: 1; }
+.tr-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.tr-row button.big { margin-top: 0; min-height: 48px; min-width: 0; max-width: 210px; padding: 4px 18px; font-size: 20px; line-height: 1.1; white-space: normal;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-align: left; box-shadow: 0 5px 0 #d43f86; }
+.tr-row button.big:active { transform: translateY(3px); box-shadow: 0 2px 0 #d43f86; }
+.tr-row .ic { font-size: 22px; }
+.tr-row button.big.tr-x { position: absolute; top: 50%; right: 10px; transform: translateY(calc(-50% - 2.5px)); width: 44px; height: 44px; min-height: 44px;
+  max-width: none; padding: 0; font-size: 18px; border-radius: 50%; }
+.tr-row button.big.tr-x:active { transform: translateY(calc(-50% + 0.5px)); }
+.tr-deal { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .tr-take { display: flex; gap: 10px; flex-wrap: wrap; }
-.tr-kind { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 10px; border-radius: 16px; background: #f6f0fb; }
-.tr-need { font-size: 26px; }
+.tr-kind { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px 8px; border-radius: 16px; background: #f6f0fb; }
+.tr-need { font-size: 20px; }
 .tr-kind .dots { display: flex; gap: 2px; }
 .tr-kind .dots i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid #7fc96a; box-sizing: border-box; }
 .tr-kind .dots i.have { background: #7fc96a; }
-.tr-sum { font-size: 15px; font-weight: 600; color: #5d4a7f; }
+.tr-sum { font-size: 13px; font-weight: 600; color: #5d4a7f; }
 .tr-gift { display: flex; align-items: center; gap: 8px; }
-.tr-arrow { font-size: 30px; color: #9b7fd0; }
-.tr-gives { font-size: 34px; }
+.tr-arrow { font-size: 22px; color: #9b7fd0; }
+.tr-gives { font-size: 26px; }
 .tr-from { font-size: 14px; padding: 2px 8px; border-radius: 10px; background: #ffe9b8; color: #8a5a00; }
 .tr-go:disabled { opacity: .45; }

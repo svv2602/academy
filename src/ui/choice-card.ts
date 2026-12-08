@@ -2,7 +2,7 @@
  * A card of a choice the game offers by itself, outside a conversation (the cat's two goals after the final, PLAY-36 -
  * ./explore-choice.ts; Imbir's sign, PLAY-46 - src/worlds/sweet/sign.ts): who asks, a button for each choice - its sign
  * and its words - and ✕. Drawn as the dare's card (./dare.ts, ./trade.css: the same place on the screen, the bottom);
- * each button is 52 px high.
+ * each button is 48 px high, ✕ a round 44 px one at its right edge.
  *
  * Such a card comes only on a calm screen (src/game/say-later.ts calmScreen) with the place of the cards free and no
  * action button shown, and it is taken away with nothing picked (`withdrawCard`, not a decline) once that is no longer so:
@@ -62,7 +62,7 @@ export function chooseOne(card: Card, choices: readonly Choice[]): Promise<numbe
   if (!root) { root = make('div'); root.id = 'trade'; document.body.appendChild(root); }
   const place = root;
   place.className = ''; place.innerHTML = '';
-  const box = make('div', `tr-card tr-choice ${card.cls}`), row = make('div', 'tr-row');
+  const box = make('div', `tr-card tr-choice tr-has-x ${card.cls}`), row = make('div', 'tr-row');
   box.id = card.id;
   box.appendChild(make('div', 'tr-who', card.who));
   box.appendChild(row);
@@ -86,8 +86,8 @@ export function chooseOne(card: Card, choices: readonly Choice[]): Promise<numbe
       b.addEventListener('click', () => end(i));
       row.appendChild(b);
     });
-    // ✕ as the trade's «bye»: a button of the row, as big as the choices
-    const x = make('button', 'big tr-bye', '✕');
+    // ✕: a small round button at the card's right edge (./trade.css .tr-x), not a choice as big as the others
+    const x = make('button', 'big tr-bye tr-x', '✕');
     x.id = card.closeId; x.setAttribute('aria-label', t('close'));
     x.addEventListener('click', () => end(-1));
     row.appendChild(x);

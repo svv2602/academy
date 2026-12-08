@@ -1227,6 +1227,26 @@ try {
           if (shown(e) && box(e).t < st - 1) out.push(`${label(e)} is drawn over the top of the stage of the task: ${at(box(e))}, the stage's top at ${px(st)}`);
         }
       }
+      // 3c. a card of a choice or a trade (#trade, src/ui/trade.css; the customer, 2026-12-08: «кнопки нижним краем упираются
+      //     в границу белой плашки»): every button - its step, the shadow under it, counted - keeps 8 px at least to each
+      //     edge of its card, and a card of one row has the same room over its buttons as under them (2 px either way)
+      for (const c of document.querySelectorAll('#trade .tr-card')) {
+        if (!shown(c)) continue;
+        const cb = c.getBoundingClientRect();
+        const kids = [...c.querySelectorAll('button')].filter(shown).map((e) => {
+          const q = e.getBoundingClientRect(), step = parseFloat(getComputedStyle(e).boxShadow.split(' ').filter((x) => x.endsWith('px'))[1]) || 0;
+          return { e, t: q.top, b: q.bottom + Math.max(0, step), l: q.left, r: q.right };
+        });
+        if (!kids.length) continue;
+        for (const k of kids) {
+          const room = Math.min(k.t - cb.top, cb.bottom - k.b, k.l - cb.left, cb.right - k.r);
+          if (room < 8 - 0.5) out.push(`${label(k.e)} comes within ${px(room)} of the edge of its card (its step counted; 8 px at least): ${at({ w: k.r - k.l, h: k.b - k.t, l: k.l, t: k.t })} in ${at({ w: cb.width, h: cb.height, l: cb.left, t: cb.top })}`);
+        }
+        if (c.classList.contains('tr-choice')) {
+          const over = Math.min(...kids.map((k) => k.t)) - cb.top, under = cb.bottom - Math.max(...kids.map((k) => k.b));
+          if (Math.abs(over - under) > 2) out.push(`${label(c)}: ${px(over)} over its buttons and ${px(under)} under them (their step counted), not the same`);
+        }
+      }
       // 4. the speech bubble lies over the game on purpose, but it may not cover a button of the screen
       const bubble = panels.find((p) => p.id === 'bubble');
       if (bubble) for (const e of els) {
