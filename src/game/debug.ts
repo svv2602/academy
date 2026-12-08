@@ -55,6 +55,7 @@ import type { WorldItem } from './world';
 import { tradeHold, tradeHooks } from './trade';
 import { dailyDay, dailyState, specialHold } from './daily-find';
 import { tradeState } from '../ui/trade';
+import { natureState } from '../core/nature';
 import { carry, perform } from './hero-acts';
 import { wingsGiven, wingsNow } from './world-wings';
 
@@ -494,13 +495,6 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       get card() { return { open: tradeState.open, offer: tradeState.offer }; },
     },
     /**
-     * The potions of the worlds and the residents' asks (part C2 of the cauldron, src/game/potion-ask.ts): `on(v)` - shown
-     * or not (WORLD_POTIONS, on since every place is in); `stage(who)` - off, hint, ask or given; `flags(who)` - its
-     * marks in the save of its world (hint, told, asked, given); `place(world)` - the place of its potion (its potion,
-     * whether its recipe is shown, taken, acting, near, at its foot, where it is), null - none made; `ask(world)` - its
-     * resident's ask (who, the potion, whether it hints, the stage), null - none.
-     */
-    /**
      * The wings of the world played (src/game/world-wings.ts): its resident, the wings, the potion and the price, whether
      * they are hers, whether its words of offering were said, the mark of the book; null - a world with none.
      */
@@ -508,6 +502,15 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       const o = wingsNow.offer;
       return o ? { ...o, given: wingsGiven(g.save, o), offered: g.ws.flags[`wings_offered_${o.who}`] === true, mark: g.ws.marks?.wings?.v ?? null } : null;
     },
+    /** The sounds of nature (src/core/nature.ts): the place playing, made by a worker or not, in how long, how many MB. */
+    nature: () => ({ ...natureState, made: [...natureState.made] }),
+    /**
+     * The potions of the worlds and the residents' asks (part C2 of the cauldron, src/game/potion-ask.ts): `on(v)` - shown
+     * or not (WORLD_POTIONS, on since every place is in); `stage(who)` - off, hint, ask or given; `flags(who)` - its
+     * marks in the save of its world (hint, told, asked, given); `place(world)` - the place of its potion (its potion,
+     * whether its recipe is shown, taken, acting, near, at its foot, where it is), null - none made; `ask(world)` - its
+     * resident's ask (who, the potion, whether it hints, the stage), null - none.
+     */
     potions: {
       on(v: boolean) { WORLD_POTIONS.on = v; },
       get isOn() { return WORLD_POTIONS.on; },

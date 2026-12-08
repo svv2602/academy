@@ -719,6 +719,10 @@ try {
     // the warm-ups of the worlds drawn (src/core/warm.ts): what each cost, behind the start screen or the closed frame
     const w = await g(() => window.__game?.warm?.done() ?? []).catch(() => []);
     if (w.length) console.log(`warm-ups of the worlds drawn: ${w.map((m) => `${m.ms} ms (${m.shown} hidden shown, ${m.unculled} drawn uncut, programs ${m.programs[0]} -> ${m.programs[1]})`).join(', ')}`);
+    // the sounds of nature (src/core/nature.ts): each place made - by a worker or not, in how long, how big (print only;
+    // the world pass, tools/world-pass.mjs, fails a place made on the page)
+    const nat = await g(() => window.__game?.nature?.() ?? null).catch(() => null);
+    if (nat) console.log(`nature: ${nat.made.map((m) => `${m.place} ${m.ms} ms ${m.inWorker ? 'in a worker' : 'ON THE PAGE'}, ${m.mb} MB`).join('; ') || 'nothing made'}; playing ${nat.place ?? 'none'} (${nat.ready ? `${nat.beds} beds, ${nat.calls} calls, ${nat.played} played` : 'not ready'})`);
     if (resAuto) {
       const r = await g(() => ({ s: window.__game.quality.res.s, changes: window.__game.quality.res.changes() })).catch(() => null);
       if (r) console.log(`quality: res ${r.s / 100} (changes: ${r.changes.map((c) => `q${c.tier} ${c.s / 100}`).join(', ') || 'none'})`);

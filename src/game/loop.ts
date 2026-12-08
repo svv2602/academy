@@ -2,7 +2,8 @@ import { loadingGuard } from '../core/crash-guard';
 import { daytime } from './daytime';
 import { frameTimes } from './frame-times';
 import * as THREE from 'three';
-import { tickLater } from '../core/audio';
+import { speaking, tickLater } from '../core/audio';
+import { tickNature } from '../core/nature';
 import { dropHeld, pollInput } from '../core/input';
 import type { Quality } from '../core/renderer';
 import { meterTime } from '../core/quality';
@@ -142,6 +143,8 @@ export function startLoop(g: Game, q: Quality, world: WorldFrame): Loop {
     water.update(dt, mag > 0.08, q.tier);   // after the cat and the camera: its bubble and the motes follow them
     world.beforeRender(hp);
     daytime.apply(g.scene, g.save.daytime === 'day');   // the hour of the device's clock over the world's own light (./daytime.ts)
+    // the sounds of nature of the place, by the hour, down under a line (src/core/nature.ts)
+    tickNature(g.world.id, g.save.daytime === 'day' ? 0 : daytime.state.night, speaking());
     // the scenery between the camera and the heroine's middle dissolves (src/core/materials.ts SEE_THROUGH)
     g.camera.updateMatrixWorld();
     seeThrough(g.camera, middle.copy(hp).setY(hp.y + 0.7 * hero.root.scale.y));

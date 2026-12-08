@@ -2960,6 +2960,13 @@ export async function playWorld(h, o = {}) {
     const w = await g(() => window.__game?.warm?.done() ?? []).catch(() => []);
     if (w.length) console.log(`warm-ups of the worlds drawn: ${w.map((m) => `${m.ms} ms (${m.shown} hidden shown, ${m.unculled} drawn uncut, programs ${m.programs[0]} -> ${m.programs[1]})`).join(', ')}`);
     if (st?.n) console.log(`jank in the world "${worldId}": ${st.over} of ${st.n} frames over 60 ms (the last ${st.n} of the page), longest ${st.longest} ms, median ${st.median} ms${st.median > 60 ? ' (slow machine: its median is over 60 ms, the count says nothing of jank)' : ''}`);
+    // the sounds of nature (src/core/nature.ts): what each place made, by a worker, in how long and how big - printed;
+    // a place made on the page's own thread (no worker in a browser) is an error: it would take a frame
+    const nat = await g(() => window.__game?.nature?.() ?? null).catch(() => null);
+    if (nat) {
+      console.log(`nature: ${nat.made.map((m) => `${m.place} ${m.ms} ms ${m.inWorker ? 'in a worker' : 'ON THE PAGE'}, ${m.mb} MB`).join('; ') || 'nothing made'}; playing ${nat.place ?? 'none'} (${nat.ready ? `${nat.beds} beds, ${nat.calls} calls, ${nat.played} played` : 'not ready'})`);
+      for (const m of nat.made) if (!m.inWorker) errors.push(`nature: the sounds of "${m.place}" were made on the page's own thread, not in a worker`);
+    }
     errors.push(...voiceProblems({ ...voice, laterBy: lostBy }));
     // a character's own request after its chain (CharacterDef.after: Tyanuchka's ask for Zheleyka) is heard, even though
     // the walkthrough runs on at once as a quick child does: the game keeps it owed (src/game/dialogue.ts), never lost

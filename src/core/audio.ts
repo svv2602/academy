@@ -10,7 +10,7 @@ export {
 } from './voice';
 
 let ctx: AudioContext | null = null;
-let musicGain: GainNode, sfxGain: GainNode;
+let musicGain: GainNode, sfxGain: GainNode, natureGain: GainNode;
 /** The page is hidden (TECH-05): sound is paused; src/core/voice.ts holds the lines until it is shown again. */
 let hidden = false;
 
@@ -59,8 +59,14 @@ export function unlockAudio() {
   ctx = new AC();
   musicGain = ctx.createGain(); musicGain.gain.value = volume.music * 0.22; musicGain.connect(ctx.destination);
   sfxGain = ctx.createGain(); sfxGain.gain.value = volume.sfx * 0.5; sfxGain.connect(ctx.destination);
+  natureGain = ctx.createGain(); natureGain.gain.value = volume.sfx * NATURE_SHARE; natureGain.connect(ctx.destination);
   startMusic();
 }
+
+/** The sounds of nature (src/core/nature.ts) at this share of the effects' volume: under the music, under every line. */
+export const NATURE_SHARE = 0.25;
+/** The context and the bus of the sounds of nature, once the first tap unlocked the sound; null before. */
+export const natureOut = (): { ctx: AudioContext; out: AudioNode } | null => (ctx ? { ctx, out: natureGain } : null);
 
 function tone(freq: number, t0: number, dur: number, type: OscillatorType, peak: number, out: AudioNode) {
   if (!ctx) return;
@@ -160,4 +166,5 @@ export function setVolumes() {
   if (!ctx) return;
   musicGain.gain.value = volume.music * 0.22;
   sfxGain.gain.value = volume.sfx * 0.5;
+  natureGain.gain.value = volume.sfx * NATURE_SHARE;
 }
