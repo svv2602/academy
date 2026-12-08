@@ -67,6 +67,10 @@ import { createForkWonder } from './fork';
 import { createSprouts, sproutsEpisode } from './sprouts-play';
 import { FOREST_FIGURES, FOREST_MODELS } from '../residents';
 import { perform } from '../../game/hero-acts';
+import type { WingsOffer } from '../../game/world-wings';
+
+/** The world's wings (src/game/world-wings.ts): yasen gives them for a potion of the world and 20 stars, once the chain is done. */
+const WINGS: WingsOffer = { who: 'yasen', wings: 'wings_leaf', potion: 'firefly', price: 20 };
 
 /**
  * The Enchanted Forest (WORLD-02), its grey build (WORLD-12): the map of docs/worlds/world-2.md in simple shapes at
@@ -423,7 +427,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   const tasks: Record<string, WorldTask> = { part, [STEPS]: stepsTask, [TRACKS]: nuts, [MAZE]: mazeTask };
   const wrongTasks = worldTaskProblems(forest.worldTasks, tasks);
   if (wrongTasks.length) throw new Error(`the forest: ${wrongTasks.join('; ')}`);
-  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES });
+  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES, wings: WINGS });
   stepDone = dialogue.stepDone;
 
   // ----- the tour, the finale -----

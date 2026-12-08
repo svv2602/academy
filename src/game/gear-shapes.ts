@@ -405,9 +405,86 @@ function satchel(): THREE.Group {
   return g;
 }
 
+/**
+ * The wings of the worlds (the customer's words of 2026-12-07 21:58 and 2026-12-08 08:5x: a resident of each world 2-5
+ * gives its wings for the world's potion and stars, src/game/world-wings.ts): two halves named `wing_l` and `wing_r`, as
+ * the butterfly's model has them (so src/game/gear.ts beats them the same way), hung where its are - 0.6 m up her back,
+ * 0.16 m behind it - each about a third of a metre out to its side. Built in the model's own axes (y up, the back to -z):
+ * `half` gives the parts of the left one (out to +x, flat in x-y); the right is its mirror. Each half is one mesh a material.
+ */
+const WING_AT = [0, 0.6, -0.16] as const;
+type HalfPart = { geo: THREE.BufferGeometry; mat: THREE.Material };
+function wingPair(name: string, half: () => HalfPart[]): THREE.Group {
+  const g = new THREE.Group();
+  g.name = name;
+  for (const side of [1, -1]) {
+    const w = new THREE.Group();
+    w.name = side > 0 ? 'wing_l' : 'wing_r';
+    w.position.set(WING_AT[0], WING_AT[1], WING_AT[2]);
+    const byMat = new Map<THREE.Material, THREE.BufferGeometry[]>();
+    for (const p of half()) {
+      const geo = p.geo.toNonIndexed();
+      if (side < 0) { geo.scale(-1, 1, 1); const pos = geo.getAttribute('position') as THREE.BufferAttribute; for (let i = 0; i < pos.count; i += 3) { const ax = pos.getX(i), ay = pos.getY(i), az = pos.getZ(i); pos.setXYZ(i, pos.getX(i + 1), pos.getY(i + 1), pos.getZ(i + 1)); pos.setXYZ(i + 1, ax, ay, az); } }
+      (byMat.get(p.mat) ?? byMat.set(p.mat, []).get(p.mat)!).push(geo);
+    }
+    for (const [m, geos] of byMat) {
+      const geo = mergeGeometries(geos)!;
+      geo.computeVertexNormals(); geo.computeBoundingSphere();
+      const mesh = new THREE.Mesh(geo, m);
+      mesh.castShadow = true;
+      w.add(mesh);
+    }
+    g.add(w);
+  }
+  return g;
+}
+/** A flat blade: an ellipsoid of half-length `l` and half-width `w` (thin in z), its root at the origin, out at `deg` from +x. */
+function blade(l: number, w: number, deg: number, thick = 0.008, n = 10): THREE.BufferGeometry {
+  const a = THREE.MathUtils.degToRad(deg);
+  return new THREE.SphereGeometry(1, n, Math.max(3, Math.round(n / 2))).scale(l, w, thick).translate(l, 0, 0).rotateZ(a);
+}
+/** The forest's: two leaves a side, the upper long, the lower short, a darker vein along each. */
+function wingsLeaf(): THREE.Group {
+  return wingPair('wings_leaf', () => {
+    const leaf = mat.cloth('#6fc25a'), vein = mat.cloth('#3e8a3a');
+    return [
+      { geo: blade(0.17, 0.085, 28), mat: leaf }, { geo: blade(0.12, 0.06, -32), mat: leaf },
+      { geo: blade(0.16, 0.008, 28, 0.012, 6), mat: vein }, { geo: blade(0.11, 0.007, -32, 0.012, 6), mat: vein },
+    ];
+  });
+}
+/** The sea's: a fan of a fin, translucent turquoise, five rays across it. */
+function wingsFin(): THREE.Group {
+  return wingPair('wings_fin', () => {
+    const fin = mat.glow('#7fe3dc', 0.25), ray = mat.cloth('#2f9fa8');
+    const parts: HalfPart[] = [{ geo: blade(0.16, 0.13, 8), mat: fin }];
+    for (const d of [-36, -16, 4, 24, 44]) parts.push({ geo: blade(0.15, 0.006, d * 0.85, 0.012, 6), mat: ray });
+    return parts;
+  });
+}
+/** The Sweet Land's: two drops of caramel a side, amber and glossy, a lighter glint on each. */
+function wingsCaramel(): THREE.Group {
+  return wingPair('wings_caramel', () => {
+    const amber = mat.glow('#e8a33c', 0.2), glint = mat.glow('#ffe2a0', 0.5);
+    return [
+      { geo: blade(0.16, 0.1, 22, 0.02), mat: amber }, { geo: blade(0.11, 0.07, -30, 0.02), mat: amber },
+      { geo: blade(0.05, 0.02, 26, 0.024, 6).translate(0.06, 0.03, 0), mat: glint },
+    ];
+  });
+}
+/** The sky's: a little cloud a side - puffs along an arc, white with a faint glow. */
+function wingsCloud(): THREE.Group {
+  return wingPair('wings_cloud', () => {
+    const puff = mat.glow('#ffffff', 0.15);
+    const at = [[0.05, 0.02, 0.06], [0.13, 0.09, 0.075], [0.22, 0.13, 0.065], [0.29, 0.1, 0.05], [0.12, -0.04, 0.055], [0.2, 0.0, 0.05]];
+    return at.map(([x, y, r]) => ({ geo: new THREE.SphereGeometry(r, facets(2 * r), Math.max(3, Math.round(facets(2 * r) / 2))).scale(1, 1, 0.55).translate(x, y, 0), mat: puff }));
+  });
+}
+
 export const BUILT: Readonly<Record<string, () => THREE.Group>> = {
   satchel,
   fairy_flower_clip: fairyFlowerClip, sugar_wreath: sugarWreath, wand_seaberry: wandSeaberry, wand_cloudpeach: wandCloudpeach, owlet_berry_beret: owletBerryBeret,
   feather_crown: featherCrown, acorn_cap: acornCap, mushroom_hat: mushroomHat, shell_tiara: shellTiara, fawn_leaf_bow: fawnLeafBow, owlet_leaf_scarf: owletLeafScarf,
   bulchik_coral_necklace: bulchikCoralNecklace, key_clip: keyClip, wand_firefly: wandFirefly,
+  wings_leaf: wingsLeaf, wings_fin: wingsFin, wings_caramel: wingsCaramel, wings_cloud: wingsCloud,
 };

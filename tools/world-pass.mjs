@@ -2708,6 +2708,53 @@ export async function playWorld(h, o = {}) {
     }
   }
 
+  // ---- 4b'''. the world's wings (src/game/world-wings.ts): its resident, its chain done, offers them in the choice of
+  // its talk, its words of offering once. With the stars but not the potion the card's «Обміняти» is off - «Не зараз»,
+  // nothing goes; with the potion «Обміняти» takes the potion and the price, the wings are hers, its words of giving, the
+  // book's mark. The pass gives the save the stars of the price and the potion (the price is paid out of them).
+  {
+    const w = await g(() => window.__game.wings?.() ?? null);
+    if (w && !w.given) {
+      const where = `the wings of ${w.who} (${w.wings})`, now = () => g(() => window.__game.wings());
+      const quiet = () => gameUntil(() => !window.__game.busy && !window.__game.speaking, null, 30);
+      const toChoice = async () => {
+        await g((who) => window.__game.talk(who), w.who);
+        if (!(await gameUntil(() => !!document.querySelector('#trade:not(.hidden) #talk_trade'), null, PLAYS))) fail(`${where}: no choice (play, trade, bye) in a talk after its chain`);
+        await tapOn('#talk_trade').catch((e) => fail(`${where}: «Обмін» cannot be pressed: ${why(e)}`));
+        if (!(await gameUntil(() => !!document.querySelector('#trade:not(.hidden) #tradeGo'), null, REACTS))) fail(`${where}: «Обмін» shows no card of the wings`);
+      };
+      await quiet();
+      const held = await g(() => window.__game.trade?.held === true);
+      if (held) await g(() => window.__game.trade.release());
+      try {
+        await g(({ price, potion }) => { const s = window.__game.save; s.stars += price; s.supplies = { ...(s.supplies ?? {}) }; delete s.supplies[potion]; }, w);
+        const stars0 = await g(() => window.__game.save.stars);
+        await toChoice();
+        if (!(await now()).offered) fail(`${where}: the choice came, its words of offering not marked as said`);
+        if (!(await g(() => document.querySelector('#tradeGo').disabled))) fail(`${where}: no potion in her stock, «Обміняти» is on`);
+        await shot('wings-short');
+        await tapOn('#tradeLater').catch((e) => fail(`${where}: «Не зараз» cannot be pressed: ${why(e)}`));
+        await drive(null, where, async () => {}, async () => {});
+        await quiet();
+        if ((await now()).given || (await g(() => window.__game.save.stars)) !== stars0) fail(`${where}: «Не зараз» with the potion short - something went`);
+        await g((potion) => { const s = window.__game.save; s.supplies = { ...(s.supplies ?? {}), [potion]: 1 }; }, w.potion);
+        await toChoice();
+        await shot('wings-card');
+        await tapOn('#tradeGo').catch((e) => fail(`${where}: «Обміняти» cannot be pressed: ${why(e)}`));
+        if (!(await gameUntil(() => window.__game.wings().given, null, REACTS))) fail(`${where}: «Обміняти» pressed, the wings are not hers`);
+        await drive(null, where, async () => {}, async () => {});
+        await quiet();
+        const after = await now(), paid = stars0 - (await g(() => window.__game.save.stars)), left = await g((id) => window.__game.save.supplies?.[id] ?? 0, w.potion);
+        if (paid !== w.price) fail(`${where}: given, ${paid} stars paid (${w.price} asked)`);
+        if (left !== 0) fail(`${where}: given, but the potion is still in her stock (${left})`);
+        if (after.mark !== 'given') fail(`${where}: given, the book's mark is ${after.mark}`);
+        console.log(`wings: ${w.who} offered ${w.wings} for ${w.potion} and ${w.price} stars; short of the potion - «Обміняти» off, nothing went; with it - hers, ${paid} stars paid, the book's mark kept`);
+      } finally {
+        if (held) await g(() => window.__game.trade.hold());
+      }
+    }
+  }
+
   // ---- 4c. the mysterious stars (PLAY-24, src/game/mystery.ts), in a world that names their places ----
   // The hold of the walkthrough (R61) is let go for the step, the day set by the lever: the places do not depend on the
   // real date. Ten stars of the day, the cat's line of the day; with a `showR` the stars are drawn by one of them and

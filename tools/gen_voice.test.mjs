@@ -1081,6 +1081,11 @@ describe('recorded clips', () => {
       date: '2026-12-06', word: '«клипы галявины - ок»', why: 'its first words heard back as "Та йрса юражай", 0.835',
       text: 'Перший урожай! Хтось уже почув, як смачно пахне.',
     },
+    // the wings of the worlds (src/game/world-wings.ts): the customer heard all eight, 2026-12-08 13:45
+    'sea/iskorka_wings_offer@Leda': {
+      date: '2026-12-08', word: '«годятся»', why: 'heard back in a Belarusian way ("Хочеш плаўцяві крылы? Прынясі зельля бульбашок…"), 0.77',
+      text: 'Хочеш плавцеві крила? Принеси зілля бульбашок і двадцять пʼять зірочок!',
+    },
   };
 
   it('every clip was heard back as its text (voice/qa.json has no score below 0.85), but those the customer took by ear', () => {

@@ -51,10 +51,16 @@ const ADD_STARS = /const addStars = \(n: number\b[^)]*\) => \{ save\.stars \+= n
 const BUY = /export function buy\(s: Save, id: string\): boolean \{\n\s*if \(!canBuy\(s, id\)\) return false;\n\s*const it = goods\(id\)!, day = dealDay\(\), deal = dealOf\(s, day\), price = priceOf\(s, id, day\)!;\n\s*s\.stars -= price;\n/;
 /** The third (PLAY-40): buyFind in src/game/findshop.ts, which refuses first unless the find is for sale and may be bought, then takes its price. */
 const BUY_FIND = /export function buyFind\(s: Save, worlds: FindWorlds, kind: CollectKind, day: string\): boolean \{\n\s*if \(!findsForSale\(s, worlds\)\.includes\(kind\) \|\| cannotBuyFind\(s, kind, day\) !== null\) return false;\n\s*s\.stars -= findPrice\(kind\);\n/;
+/**
+ * The fourth (the wings of the worlds, 2026-12-08): takeWings in src/game/world-wings.ts, which refuses first unless
+ * canTakeWings says yes (the potion and the stars are there), then takes the stars the resident asks.
+ */
+const TAKE_WINGS = /export function takeWings\(s: Save, o: WingsOffer\): boolean \{\n\s*if \(!canTakeWings\(s, o\)\) return false;\n\s*s\.stars -= o\.price;\n/;
 const ALLOWED = [
   { file: 'src/game/context.ts', text: 'save.stars += n' },
   { file: 'src/game/shop.ts', text: 's.stars -= price' },
   { file: 'src/game/findshop.ts', text: 's.stars -= findPrice(kind)' },
+  { file: 'src/game/world-wings.ts', text: 's.stars -= o.price' },
 ];
 
 describe('stars are only ever added (LEARN-14, R13)', () => {
@@ -68,7 +74,7 @@ describe('stars are only ever added (LEARN-14, R13)', () => {
     expect(names).toContain('src/game/shop.ts');
   });
 
-  it('the save field of the stars is written only by addStars, which only adds, and by the shop\'s buy (PLAY-04) and buyFind (PLAY-40)', () => {
+  it('the save field of the stars is written only by addStars, which only adds, and by the shop\'s buy (PLAY-04), buyFind (PLAY-40) and the wings of the worlds (takeWings)', () => {
     const writes = STAR_WRITES.flatMap(find);
     const others = writes.filter((w) => !ALLOWED.some((a) => a.file === w.file && a.text === w.text));
     expect(others, `stars are written outside addStars and buy: ${where(others)}`).toEqual([]);
@@ -78,7 +84,9 @@ describe('stars are only ever added (LEARN-14, R13)', () => {
     expect(BUY.test(shop), 'buy in src/game/shop.ts does not take the price canBuy checked right after it ("s.stars -= price", price = priceOf)').toBe(true);
     const findshop = SOURCES.find((s) => s.path === 'src/game/findshop.ts')?.text ?? '';
     expect(BUY_FIND.test(findshop), 'buyFind in src/game/findshop.ts does not refuse first and then take the price of the kind (findPrice)').toBe(true);
-    expect(writes.length, `addStars, buy and buyFind must be the only writers of the stars, found: ${where(writes)}`).toBe(3);
+    const wings = SOURCES.find((s) => s.path === 'src/game/world-wings.ts')?.text ?? '';
+    expect(TAKE_WINGS.test(wings), 'takeWings in src/game/world-wings.ts does not refuse first (canTakeWings) and then take the stars asked').toBe(true);
+    expect(writes.length, `addStars, buy, buyFind and takeWings must be the only writers of the stars, found: ${where(writes)}`).toBe(4);
   });
 
   it('a "stars" field is set in an object only by the fresh save', () => {

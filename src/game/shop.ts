@@ -66,6 +66,11 @@ export const CATALOG: readonly Item[] = [
   { id: 'key_clip', slot: 'head', reward: 'niche' },
   // the gift of the fireflies at the tree of the drawing (PLAY-57, src/worlds/fairy/firefly.ts): hers once given
   { id: 'wand_firefly', slot: 'wand', reward: 'fireflies' },
+  // the wings of the worlds 2-5 (src/game/world-wings.ts): a resident's, for its world's potion and stars, "від жителя"
+  { id: 'wings_leaf', slot: 'wings', reward: 'trade' },
+  { id: 'wings_fin', slot: 'wings', reward: 'trade' },
+  { id: 'wings_caramel', slot: 'wings', reward: 'trade' },
+  { id: 'wings_cloud', slot: 'wings', reward: 'trade' },
   { id: 'wings_petals', slot: 'wings', free: true },
   // The things of the four looks (PLAY-06, decision 3 of 2026-11-15): simple versions, free, never sold; the full ones
   // (the crown, the hat with stars, the star and crystal wands) stay in the shop and the rewards.

@@ -135,6 +135,9 @@ const uk = { subtitle: 'Зачарований ліс', forest_to_tree: 'До Д
   forest_owlet_here: 'Чуєш? Ух-ух! Воно десь тут.',
   forest_owlet_found: 'Ось де воно сховалося! Знайшла!',
   forest_owlet_play: 'Грати', forest_owlet_sign: '📣 Подай знак!',
+  // the world's wings, given by yasen for the potion and stars (src/game/world-wings.ts; the customer's «годятся» of 2026-12-08)
+  yasen_wings_offer: 'Ох… крила… з листя. Принеси зілля світлячків… і двадцять зірочок.',
+  yasen_wings_give: 'Тримай… листяні крила. У моєму лісі… вони піднімуть найвище.',
 };
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
@@ -248,10 +251,13 @@ const ru: Record<keyof typeof uk, string> = { subtitle: 'Зачарованны�
   forest_owlet_here: 'Слышишь? Ух-ух! Он где-то здесь.',
   forest_owlet_found: 'Вот где он спрятался! Нашла!',
   forest_owlet_play: 'Играть', forest_owlet_sign: '📣 Подай знак!',
+  yasen_wings_offer: 'Ох… крылья… из листьев. Принеси зелье светлячков… и двадцать звёздочек.',
+  yasen_wings_give: 'Держи… лиственные крылья. В моём лесу… они поднимут выше всех.',
 };
 
 /** The lines spoken, with the intonation of their recording. */
 const spoken = {
+  yasen_wings_offer: 'calm', yasen_wings_give: 'calm',
   remember_mudrena: 'warm',
   pip_cat_go_mushroom: 'warm',
   forest_story_intro_1: 'calm', forest_story_intro_2: 'calm', forest_story_intro_3: 'joy',

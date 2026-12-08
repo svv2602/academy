@@ -22,8 +22,13 @@ export const DIVE = 3;
 
 /** The wings that only jump: the free petals (and none). */
 export const JUMP_ONLY: readonly (string | null)[] = [null, 'wings_petals'];
-/** The world whose wings these are (the butterfly's are the first world's until each world has its own). */
-export const WINGS_WORLD: Readonly<Record<string, string>> = { wings_butterfly: 'fairy' };
+/**
+ * The world whose wings these are: the butterfly's - the first world's (sold in the shop); the others - given by a
+ * resident of their world (src/game/world-wings.ts).
+ */
+export const WINGS_WORLD: Readonly<Record<string, string>> = {
+  wings_butterfly: 'fairy', wings_leaf: 'forest', wings_fin: 'sea', wings_caramel: 'sweet', wings_cloud: 'sky',
+};
 /** The places with no wings of their own: any wings lift to OWN_CEILING there. */
 export const OPEN_SKY: readonly string[] = ['hub', 'glade'];
 

@@ -56,6 +56,10 @@ import CLIPS from './clips.json';
 import { buildGround, colliders, ground, islandAt, pathDist } from './terrain';
 import { TRADES } from './trade';
 import { CHIRIKA_COLOURS, GROMYKHALO_COLOURS, SKY_FIGURES, SKY_MODELS } from '../residents';
+import type { WingsOffer } from '../../game/world-wings';
+
+/** The world's wings (src/game/world-wings.ts): mertsal gives them for a potion of the world and 40 stars, once the chain is done. */
+const WINGS: WingsOffer = { who: 'mertsal', wings: 'wings_cloud', potion: 'cloud', price: 40 };
 
 /**
  * The Sky Islands (WORLD-05), the grey build (WORLD-12), step 1: the six islands of docs/worlds/world-5.md in simple
@@ -368,7 +372,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   const tasks: Record<string, WorldTask> = { part, [CLOUD_STEP]: bridge, [CLOCK_STEP]: clock, [WINDS_STEP]: winds };
   const wrongTasks = worldTaskProblems(WORLD_TASKS, tasks);
   if (wrongTasks.length) throw new Error(`the Sky Islands: ${wrongTasks.join('; ')}`);
-  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES });
+  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES, wings: WINGS });
   stepDone = dialogue.stepDone;
 
   // ----- the cut-scenes, the tour, the finale -----

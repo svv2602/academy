@@ -26,7 +26,9 @@ import type { TaskResult } from './taskviews/panel';
 import type { CharacterDef, Npc, WorldLines, WorldTask } from './world';
 import { isRareTrade, todayOffer, trade, tradeHold, tradeHooks, type Offer, type Trades } from './trade';
 import { dailyDay } from './daily-find';
-import { chooseTalk, openPotionAsk, openTrade } from '../ui/trade';
+import { chooseTalk, openPotionAsk, openTrade, openWingsAsk } from '../ui/trade';
+import { setMark } from './marks';
+import { offerNow, takeWings, wingsGiven, wingsNow, type WingsOffer } from './world-wings';
 import { sowFirst } from './garden';
 import { COLLECT_KINDS, setKindsOf, tierOf } from './collections';
 import { addToStash, leastInStash } from './stash';
@@ -52,6 +54,8 @@ export interface DialogueWorld {
   readonly tasks: Readonly<Record<string, WorldTask>>;
   /** The asks of its characters for a trade (PLAY-28, src/game/trade.ts), by their ids; none - no trades in this world. */
   readonly trades?: Trades;
+  /** Its resident who gives the world's wings for its potion and stars (./world-wings.ts); none - no wings of its own. */
+  readonly wings?: WingsOffer;
 }
 
 /**
@@ -63,10 +67,11 @@ export interface DialogueWorld {
 export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dialogue {
   const { save, ws, hero, cat, cam, sparks, persist, refreshHud, addStars, above, fault, praise, task, hooksFor } = g;
   const { line } = g.speech;
-  const { characters, lines, tasks, trades } = world;
+  const { characters, lines, tasks, trades, wings } = world;
   /** The cat tells what a trade is the first time a character offers one in a session. */
   let tradeTold = false;
   tradeHooks.offer = trades ? (who, day) => (trades[who] ? todayOffer(save, ws, who, trades[who], day) : null) : null;
+  wingsNow.offer = wings ?? null;
   const background = Object.values(tasks).filter((t) => t.start);
   // Every panel task of the conversations is planned (src/game/planner.ts, one planner for the session, `g.plan`): the
   // examples with mistakes come back, the same task never twice in a row.
@@ -186,7 +191,14 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         if (pa && stage === 'hint' && pa.hint !== false && ws.flags[`potion_hint_${q.id}`] !== true) { markHint(ws, pa); persist(); await line(`${q.id}_potion_hint` as SpokenKey, 'story', 0, q.emoji); }
         // a trade asked today (PLAY-28): the choice first - play, trade or goodbye; without an ask, as it always was
         const offer = trades?.[q.id] && !tradeHold.held ? todayOffer(save, ws, q.id, trades[q.id], dailyDay()) : null;
-        if (offer || stage === 'ask') {
+        // its world's wings (./world-wings.ts): offered in the choice until they are hers, its words of offering once a game
+        const wo = wings?.who === q.id && !tradeHold.held && !wingsGiven(save, wings) ? wings : undefined;
+        if (wo && stage !== 'ask') {
+          if (offerNow(ws, wo)) { persist(); await line(`${q.id}_wings_offer` as SpokenKey, 'story', 0, q.emoji); }
+          const pick = await chooseTalk(q.emoji);
+          if (pick === 'bye') return;
+          if (pick === 'trade') { await wingsWith(n, wo); return; }
+        } else if (offer || stage === 'ask') {
           if (stage === 'ask') {
             // its ask said once (the sparkles after the cat's reminder lead here until then, src/game/explore-lead.ts)
             if (ws.flags[`potion_asked_${q.id}`] !== true) { ws.flags[`potion_asked_${q.id}`] = true; persist(); await line(`${q.id}_potion_ask` as SpokenKey, 'story', 0, q.emoji); }
@@ -301,6 +313,24 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
     hero.play('Dance');
     if (n.actor.has('Yes')) n.actor.once('Yes', 'Idle');
     await line(`${q.id}_potion_thanks` as SpokenKey, 'story', 0, q.emoji);
+    await line('trade_done', 'story');
+    hero.play('Idle');
+  }
+
+  /**
+   * A resident's wings of its world (./world-wings.ts): the card shows the potion and the stars that go and the wings that
+   * come; on «Обміняти» they go, the wings are hers, its words of giving, the cat says it is done.
+   */
+  async function wingsWith(n: Npc, o: WingsOffer) {
+    const q = n.def;
+    if (!await openWingsAsk(save, q.emoji, o)) return;
+    if (!takeWings(save, o)) return;
+    setMark(ws, 'wings', 'given', dailyDay());      // what she has from this world since today: a tile of the book (./changes.ts)
+    sfx('chime'); sparks.burst(above(hero.root.position, 1.6), '#ffd36b', 40, 4);
+    refreshHud(); persist();
+    hero.play('Dance');
+    if (n.actor.has('Yes')) n.actor.once('Yes', 'Idle');
+    await line(`${q.id}_wings_give` as SpokenKey, 'story', 0, q.emoji);
     await line('trade_done', 'story');
     hero.play('Idle');
   }

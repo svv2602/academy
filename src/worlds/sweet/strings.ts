@@ -202,6 +202,9 @@ const uk = {
   sweet_trail_pink_cake: 'Подивись біля рожевого торта!',
   sweet_trail_chocolate_cake: 'Подивись біля шоколадного торта!',
   sweet_trail_yellow_cake: 'Подивись біля жовтого торта!',
+  // the world's wings, given by tyanuchka for the potion and stars (src/game/world-wings.ts; the customer's «годятся» of 2026-12-08)
+  tyanuchka_wings_offer: 'Карамельні крила! Міцні, як я! Зілля легкості й тридцять зірочок — і вони твої.',
+  tyanuchka_wings_give: 'Тримай! Трошки липкі, зате тримають міцно!',
 };
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
@@ -355,10 +358,13 @@ const ru: Record<keyof typeof uk, string> = {
   sweet_trail_pink_cake: 'Посмотри у розового торта!',
   sweet_trail_chocolate_cake: 'Посмотри у шоколадного торта!',
   sweet_trail_yellow_cake: 'Посмотри у жёлтого торта!',
+  tyanuchka_wings_offer: 'Карамельные крылья! Крепкие, как я! Зелье лёгкости и тридцать звёздочек — и они твои.',
+  tyanuchka_wings_give: 'Держи! Немножко липкие, зато держат крепко!',
 };
 
 /** The lines spoken, with the intonation of their recording. */
 const spoken = {
+  tyanuchka_wings_offer: 'joy', tyanuchka_wings_give: 'joy',
   imbir_fence_ask: 'joy', sweet_fence_try: 'warm', imbir_fence_nose: 'joy', imbir_fence_own: 'warm', sweet_fence_windows: 'warm', imbir_fence_cookie: 'joy', imbir_fence_again: 'warm',
   remember_pastila: 'warm',
   pip_cat_go_cake: 'warm',

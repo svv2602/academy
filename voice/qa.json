@@ -10944,5 +10944,69 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/yasen_wings_offer@Charon": {
+  "text": "Ох… крила… з листя. Принеси зілля світлячків… і двадцять зірочок.",
+  "heard": "Ох, крила, злистя, принеси зілля світлячків і двадцять зірочок.",
+  "score": 0.992,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/yasen_wings_give@Charon": {
+  "text": "Тримай… листяні крила. У моєму лісі… вони піднімуть найвище.",
+  "heard": "Тримай, листя не крила. У моєму лісі вони піднімуть найвище.",
+  "score": 0.973,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/iskorka_wings_offer@Leda": {
+  "text": "Хочеш плавцеві крила? Принеси зілля бульбашок і двадцять пʼять зірочок!",
+  "heard": "Хочеш плаўцяві крылы? Прынясі зельля бульбашок і дваццаць пяць зорачак.",
+  "score": 0.768,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/iskorka_wings_give@Leda": {
+  "text": "Ура, плавцеві крила твої! Помахай ними — як рибка хвостиком!",
+  "heard": "Ура, пливцеві крила твої! Помахай ними, як рибка хвостиком!",
+  "score": 0.982,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/mertsal_wings_offer@Charon": {
+  "text": "Хмаринкові крила піднімуть тебе до самих зір. Принеси хмаринкове зілля й сорок зірочок.",
+  "heard": "Хмаринкові крила піднімуть тебе до самих зір. Принеси хмаринкове зілля і сорок зірочок.",
+  "score": 0.988,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/mertsal_wings_give@Charon": {
+  "text": "Ось вони, хмаринкові крила. На наших островах вони піднімуть найвище.",
+  "heard": "Ось вони, хмаринкові крила! На наших островах вони піднімуть найвище!",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/tyanuchka_wings_offer@Orus": {
+  "text": "Карамельні крила! Міцні, як я! Зілля легкості й тридцять зірочок — і вони твої.",
+  "heard": "Карамельні крила, міцні як я, зілля легкості і тридцять зірочок, і вони твої!",
+  "score": 0.986,
+  "style": "joy",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/tyanuchka_wings_give@Orus": {
+  "text": "Тримай! Трошки липкі, зате тримають міцно!",
+  "heard": "Тримай, трошки липкі, зате тримають міцно.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

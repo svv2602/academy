@@ -39,6 +39,7 @@ describe('what changed in the worlds (PLAY-54)', () => {
       { world: 'sweet', key: 'hide', icon: '🙈', caption: 'chg_hide_played', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'fence', icon: '🍪', caption: 'chg_fence', n: 0, got: false, day: null, fresh: false },
       { world: 'sweet', key: 'figure', icon: '🧩', caption: 'chg_figure_matched', n: 0, got: false, day: null, fresh: false },
+      { world: 'sweet', key: 'wings', icon: '🍯', caption: 'chg_wings_caramel', n: 0, got: false, day: null, fresh: false },
     ]);
     expect(changedCount(tiles)).toBe(1);
   });
@@ -130,8 +131,8 @@ describe('what changed in the worlds (PLAY-54)', () => {
     const sil = changesOf(saveOf({ ...BED, hub: world({ flags: { toured: true } }) }), TODAY, ORDER);
     expect(sil.at(-1)).toEqual({ world: 'hub', key: 'tree', icon: '🌸', caption: 'chg_tree_bloomed', n: 0, got: false, day: null, fresh: false });
     const got = changesOf(saveOf({ sea: world(), hub: world({ marks: { tree: { v: 'bloomed', day: TODAY } } }) }), TODAY, ORDER);
-    expect(got.map((c) => `${c.world}/${c.key}`)).toEqual(['sea/echo', 'sea/voyage', 'hub/tree']);
-    expect(got[2]).toMatchObject({ got: true, n: 1, fresh: true });
+    expect(got.map((c) => `${c.world}/${c.key}`)).toEqual(['sea/echo', 'sea/voyage', 'sea/wings', 'hub/tree']);
+    expect(got[3]).toMatchObject({ got: true, n: 1, fresh: true });
   });
 
   it('reads the save without changing it', () => {

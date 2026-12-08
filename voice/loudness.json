@@ -4779,6 +4779,16 @@
   "tp": -2.91,
   "sha256": "ac874ef7bdd99da703b449c279326acec200ba673406fc8e136d0d19826144a6"
  },
+ "worlds-data/forest/voice/forest/yasen_wings_give@Charon.mp3": {
+  "lufs": -18.0,
+  "tp": -3.08,
+  "sha256": "4d6ae35a036f832819d2c7e56f8a5951b93ac77f4f275cb306335013e524b68b"
+ },
+ "worlds-data/forest/voice/forest/yasen_wings_offer@Charon.mp3": {
+  "lufs": -17.86,
+  "tp": -2.44,
+  "sha256": "8cd157fea880f8af1dba7431cfaa7a7a45226b0406b19cc55ffc5bfb6d165158"
+ },
  "worlds-data/glade/voice/glade/glade_bed_moved.mp3": {
   "lufs": -18.01,
   "tp": -4.08,
@@ -5068,6 +5078,16 @@
   "lufs": -17.98,
   "tp": -5.09,
   "sha256": "5f67df28a04e8fc3d22d59b2cd34aede92af7200347c803d4123c6995287d552"
+ },
+ "worlds-data/sea/voice/sea/iskorka_wings_give@Leda.mp3": {
+  "lufs": -18.01,
+  "tp": -4.11,
+  "sha256": "da1b6334ad8b65de497f042a2ef17637b28a3c1e31ffd5e50ecfe0bfc6d3ae80"
+ },
+ "worlds-data/sea/voice/sea/iskorka_wings_offer@Leda.mp3": {
+  "lufs": -17.98,
+  "tp": -3.36,
+  "sha256": "98dbeecaef0eff8195d97154684d031cb74035a84783422244f61ff9f9b27f49"
  },
  "worlds-data/sea/voice/sea/khvylia_again_1@Sulafat.mp3": {
   "lufs": -18.03,
@@ -5728,6 +5748,16 @@
   "lufs": -18.02,
   "tp": -3.2,
   "sha256": "160cfd23641744440a6974e3ab2d62c96bbca8710aa25ccf160f4658da8306c3"
+ },
+ "worlds-data/sky/voice/sky/mertsal_wings_give@Charon.mp3": {
+  "lufs": -18.23,
+  "tp": -2.15,
+  "sha256": "05805510d485462afab094f463344df4c727e9c475b6a96d492b481b669324b5"
+ },
+ "worlds-data/sky/voice/sky/mertsal_wings_offer@Charon.mp3": {
+  "lufs": -18.0,
+  "tp": -1.96,
+  "sha256": "8dea8784fafbedeb300f73212730ac9725fc73b70a542c2e9df0bc9f69d5f7e2"
  },
  "worlds-data/sky/voice/sky/pip_cat_go_cloud.mp3": {
   "lufs": -18.01,
@@ -6578,6 +6608,16 @@
   "lufs": -17.97,
   "tp": -2.5,
   "sha256": "912089d3372f60f1cd876889d0c792429cb913d6562c4cf2e7659f786f324b2b"
+ },
+ "worlds-data/sweet/voice/sweet/tyanuchka_wings_give@Orus.mp3": {
+  "lufs": -18.04,
+  "tp": -1.64,
+  "sha256": "4332337dd3b40c214f4dd3e82031f8c0a24da28377790c5e4118155947a1cc85"
+ },
+ "worlds-data/sweet/voice/sweet/tyanuchka_wings_offer@Orus.mp3": {
+  "lufs": -18.2,
+  "tp": -3.3,
+  "sha256": "3ccc30a04f058820b194a8378f81878c570a07abf64dd77189b2585580404bd2"
  },
  "worlds-test/probe/voice/probe/probe_hi.mp3": {
   "lufs": -18.47,

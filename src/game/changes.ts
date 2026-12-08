@@ -97,6 +97,11 @@ export const CHANGES: readonly ChangeRow[] = [
   { world: 'sky', key: 'postcard', looks: { sun: { icon: '✉️', caption: 'chg_postcard' }, flower: { icon: '✉️', caption: 'chg_postcard' }, heart: { icon: '✉️', caption: 'chg_postcard' } } },
   // Chirika's letters delivered by a picture, a mark an island (PLAY-51, src/worlds/sky/letter-rule.ts `letter_<island>`)
   { world: 'sky', key: 'letter_', prefix: true, looks: { delivered: { icon: '✉️', caption: 'chg_letter_delivered' } } },
+  // the wings of each world 2-5, given by its resident for the world's potion and stars (src/game/world-wings.ts)
+  { world: 'forest', key: 'wings', looks: { given: { icon: '🍃', caption: 'chg_wings_leaf' } } },
+  { world: 'sea', key: 'wings', looks: { given: { icon: '🐠', caption: 'chg_wings_fin' } } },
+  { world: 'sweet', key: 'wings', looks: { given: { icon: '🍯', caption: 'chg_wings_caramel' } } },
+  { world: 'sky', key: 'wings', looks: { given: { icon: '☁️', caption: 'chg_wings_cloud' } } },
   // the Great Tree in bloom: all five artifacts back, the final chapter played (WORLD-06, ./bloom.ts); the hub is on no
   // place of the shelf, so its row comes after the worlds'
   { world: 'hub', key: 'tree', looks: { bloomed: { icon: '🌸', caption: 'chg_tree_bloomed' } } },

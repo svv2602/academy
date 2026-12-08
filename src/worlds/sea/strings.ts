@@ -133,6 +133,9 @@ const uk = { subtitle: 'Підводне королівство', sea_part: 'П�
   pantsyr_trip_monster: 'Ого. Морське чудовисько.',
   pantsyr_trip_turn: 'Тепер сідай ти. У мене теж є одна задумка.',
   pantsyr_trip_again: 'Мені тепер щоночі сниться, що корабель пливе.',
+  // the world's wings, given by iskorka for the potion and stars (src/game/world-wings.ts; the customer's «годятся» of 2026-12-08)
+  iskorka_wings_offer: 'Хочеш плавцеві крила? Принеси зілля бульбашок і двадцять пʼять зірочок!',
+  iskorka_wings_give: 'Ура, плавцеві крила твої! Помахай ними — як рибка хвостиком!',
 };
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
@@ -252,10 +255,13 @@ const ru: Record<keyof typeof uk, string> = { subtitle: 'Подводное ко
   pantsyr_trip_monster: 'Ого. Морское чудовище.',
   pantsyr_trip_turn: 'Теперь садись ты. У меня тоже есть одна задумка.',
   pantsyr_trip_again: 'Мне теперь каждую ночь снится, что корабль плывёт.',
+  iskorka_wings_offer: 'Хочешь плавниковые крылья? Принеси зелье пузырьков и двадцать пять звёздочек!',
+  iskorka_wings_give: 'Ура, плавниковые крылья твои! Помаши ими — как рыбка хвостиком!',
 };
 
 /** The lines spoken, with the intonation of their recording. */
 const spoken = {
+  iskorka_wings_offer: 'joy', iskorka_wings_give: 'joy',
   remember_kleshnya: 'warm',
   pip_cat_go_shell: 'warm',
   sea_story_intro_1: 'calm',

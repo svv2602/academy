@@ -37,6 +37,8 @@ describe('the catalog of the first shop (PLAY-04, decisions of 2026-11-15)', () 
       // the residents' gifts for a fruit of the garden by the Tree (part C3 of the cauldron): never sold
       fairy_flower_clip: ['head', 'trade'], sugar_wreath: ['head', 'trade'], wand_seaberry: ['wand', 'trade'], wand_cloudpeach: ['wand', 'trade'],
       key_clip: ['head', 'niche'], wand_firefly: ['wand', 'fireflies'],
+      // the wings of the worlds 2-5, a resident's for its world's potion and stars (the customer's word of 2026-12-07 21:58)
+      wings_leaf: ['wings', 'trade'], wings_fin: ['wings', 'trade'], wings_caramel: ['wings', 'trade'], wings_cloud: ['wings', 'trade'],
     });
   });
 

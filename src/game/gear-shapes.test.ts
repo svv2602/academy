@@ -14,7 +14,7 @@ const tris = (o: THREE.Object3D) => {
 
 describe('the things built by code (the gifts of a trade, PLAY-28)', () => {
   it('are the seven gifts and the five of the garden, each a thing of the heroine or of a pet hung under a bone (the head, her right hand; the owlet\'s scarf and Bulchik\'s of the body)', () => {
-    expect(Object.keys(BUILT).sort()).toEqual(['acorn_cap', 'bulchik_coral_necklace', 'fairy_flower_clip', 'fawn_leaf_bow', 'feather_crown', 'key_clip', 'mushroom_hat', 'owlet_berry_beret', 'owlet_leaf_scarf', 'satchel', 'shell_tiara', 'sugar_wreath', 'wand_cloudpeach', 'wand_firefly', 'wand_seaberry']);
+    expect(Object.keys(BUILT).sort()).toEqual(['acorn_cap', 'bulchik_coral_necklace', 'fairy_flower_clip', 'fawn_leaf_bow', 'feather_crown', 'key_clip', 'mushroom_hat', 'owlet_berry_beret', 'owlet_leaf_scarf', 'satchel', 'shell_tiara', 'sugar_wreath', 'wand_cloudpeach', 'wand_firefly', 'wand_seaberry', 'wings_caramel', 'wings_cloud', 'wings_fin', 'wings_leaf']);
     for (const id of ['fairy_flower_clip', 'sugar_wreath', 'key_clip'] as const) { expect(GEAR[id]).toEqual({ slot: 'head', bone: 'Head' }); expect(MODEL_IDS).toContain(id); }
     for (const id of ['wand_seaberry', 'wand_cloudpeach', 'wand_firefly'] as const) { expect(GEAR[id]).toEqual({ slot: 'wand', bone: 'hand_r' }); expect(MODEL_IDS).toContain(id); }
     expect(PET_GEAR.owlet_berry_beret).toEqual({ pet: 'owlet', bone: 'Head' });
@@ -32,7 +32,7 @@ describe('the things built by code (the gifts of a trade, PLAY-28)', () => {
 
   it('are a mesh a material, of the style\'s materials, casting a shadow, under 1000 triangles', () => {
     // the satchel is one mesh coloured by vertex, with no shadow - its own test below
-    for (const [id, build] of Object.entries(BUILT).filter(([id]) => id !== 'satchel')) {
+    for (const [id, build] of Object.entries(BUILT).filter(([id]) => id !== 'satchel' && !id.startsWith('wings_'))) {
       const g = build(), meshes = g.children as THREE.Mesh[];
       expect(g.name).toBe(id);
       expect(new Set(meshes.map((m) => m.material)).size, id).toBe(meshes.length);
@@ -42,6 +42,25 @@ describe('the things built by code (the gifts of a trade, PLAY-28)', () => {
       }
       expect(tris(g), id).toBeGreaterThan(50);
       expect(tris(g), id).toBeLessThan(1000);
+    }
+  });
+
+  it('the wings of the worlds: two halves, wing_l and wing_r, where the butterfly\'s hang, each a mesh a material of the style, the left out to +x', () => {
+    for (const id of ['wings_leaf', 'wings_fin', 'wings_caramel', 'wings_cloud']) {
+      const g = BUILT[id]();
+      expect(g.name).toBe(id);
+      expect(g.children.map((c) => c.name)).toEqual(['wing_l', 'wing_r']);
+      for (const half of g.children) {
+        expect(half.position.toArray(), id).toEqual([0, 0.6, -0.16]);
+        const meshes = half.children as THREE.Mesh[];
+        expect(new Set(meshes.map((m) => m.material)).size, id).toBe(meshes.length);
+        for (const m of meshes) { expect((m.material as THREE.Material).name, id).toMatch(/^style:/); expect(m.castShadow).toBe(true); }
+        expect(tris(half), id).toBeGreaterThan(50);
+        expect(tris(half), id).toBeLessThan(1000);
+      }
+      const l = new THREE.Box3().setFromObject(g.children[0]), r = new THREE.Box3().setFromObject(g.children[1]);
+      expect(l.min.x, id).toBeGreaterThan(-0.01); expect(r.max.x, id).toBeLessThan(0.01);
+      expect(l.max.x, id).toBeLessThan(0.4); expect(l.max.x, id).toBeGreaterThan(0.2);
     }
   });
 

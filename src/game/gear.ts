@@ -37,6 +37,11 @@ export const GEAR = {
   wand_moon: { slot: 'wand', bone: 'hand_r' },
   wand_leaf: { slot: 'wand', bone: 'hand_r' },
   wings_butterfly: { slot: 'wings', bone: 'spine_03' },
+  // the wings of the worlds 2-5 (src/game/world-wings.ts): a resident gives them for its world's potion and stars, never sold
+  wings_leaf: { slot: 'wings', bone: 'spine_03' },
+  wings_fin: { slot: 'wings', bone: 'spine_03' },
+  wings_caramel: { slot: 'wings', bone: 'spine_03' },
+  wings_cloud: { slot: 'wings', bone: 'spine_03' },
   /** The procedural petals the heroine always had (src/worlds/fairy/characters.ts): free, worn by default. */
   wings_petals: { slot: 'wings', bone: null },
   /** Sparkles behind the walking heroine, from the shared burst pool: no model, no draw call of its own. */
@@ -107,7 +112,7 @@ export interface Gear {
   readonly color: string;
   /** The modelled items as they hang on the heroine (window.__game reads them in the walkthrough). */
   readonly parts: GearModels;
-  /** After the heroine has moved: the butterfly wings beat (fast in the air), the trail sparkles while she walks. */
+  /** After the heroine has moved: the wings beat (the butterfly's, the worlds'; fast in the air), the trail sparkles while she walks. */
   update(time: number, grounded: boolean): void;
   /** The find on the satchel's flap (PLAY-61): a kind of find, or null - an empty flap. */
   setFind(kind: CollectKind | null): void;
@@ -142,7 +147,13 @@ export function createGear(rig: Rig, parts: GearModels, petals: readonly THREE.O
   satchel.castShadow = false;
   let find: CollectKind | null = null;
 
-  const butterfly = ['wing_l', 'wing_r'].map((n, i) => ({ node: parts.wings_butterfly.object.getObjectByName(n)!, side: i ? -1 : 1 }));
+  // the wings that beat: every pair whose halves are `wing_l` and `wing_r` (the butterfly's model, the worlds' built ones)
+  const beating = new Map<GearId, { node: THREE.Object3D; side: number }[]>();
+  for (const id of MODEL_IDS) {
+    if (GEAR[id].slot !== 'wings') continue;
+    const halves = ['wing_l', 'wing_r'].map((n, i) => ({ node: parts[id].object.getObjectByName(n), side: i ? -1 : 1 }));
+    if (halves.every((h) => h.node)) beating.set(id, halves as { node: THREE.Object3D; side: number }[]);
+  }
   const last = new THREE.Vector3().copy(rig.root.position), at = new THREE.Vector3();
   let lastTime = -1, sinceSpark = 0, sparkN = 0;
   // The butterfly's own materials, each with its colour as modelled: a tint mixes the chosen colour into that one.
@@ -184,9 +195,8 @@ export function createGear(rig: Rig, parts: GearModels, petals: readonly THREE.O
       if (water() !== wet) { wet = !wet; for (const slot of ['wand', 'wings', 'side'] as const) show(worn[slot], true); }
       const dt = lastTime < 0 ? 0 : Math.min(0.1, time - lastTime);
       lastTime = time;
-      if (worn.wings === 'wings_butterfly') {
-        for (const w of butterfly) w.node.rotation.y = w.side * (0.15 + Math.sin(time * (grounded ? 4 : 18)) * 0.3);
-      }
+      const pair = worn.wings ? beating.get(worn.wings) : undefined;
+      if (pair) for (const w of pair) w.node.rotation.y = w.side * (0.15 + Math.sin(time * (grounded ? 4 : 18)) * 0.3);
       const pos = rig.root.position, moved = Math.hypot(pos.x - last.x, pos.z - last.z);
       last.copy(pos);
       if (worn.trail !== 'trail_sparkle' || moved < 0.002) return;

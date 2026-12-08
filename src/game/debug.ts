@@ -56,6 +56,7 @@ import { tradeHold, tradeHooks } from './trade';
 import { dailyDay, dailyState, specialHold } from './daily-find';
 import { tradeState } from '../ui/trade';
 import { carry, perform } from './hero-acts';
+import { wingsGiven, wingsNow } from './world-wings';
 
 /** The key of the tab's storage that keeps the walkthrough's lever of the gift (`__game.gift`) over a reload. */
 export const GIFT_HOLD = 'amw-gift-hold';
@@ -499,6 +500,14 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
      * whether its recipe is shown, taken, acting, near, at its foot, where it is), null - none made; `ask(world)` - its
      * resident's ask (who, the potion, whether it hints, the stage), null - none.
      */
+    /**
+     * The wings of the world played (src/game/world-wings.ts): its resident, the wings, the potion and the price, whether
+     * they are hers, whether its words of offering were said, the mark of the book; null - a world with none.
+     */
+    wings: () => {
+      const o = wingsNow.offer;
+      return o ? { ...o, given: wingsGiven(g.save, o), offered: g.ws.flags[`wings_offered_${o.who}`] === true, mark: g.ws.marks?.wings?.v ?? null } : null;
+    },
     potions: {
       on(v: boolean) { WORLD_POTIONS.on = v; },
       get isOn() { return WORLD_POTIONS.on; },

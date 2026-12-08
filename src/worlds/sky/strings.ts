@@ -170,6 +170,9 @@ const uk = {
   chirika_post_mine: 'Мені? А можна я сама відкрию?',
   chirika_post_open: 'Це найкращий лист у моєму житті! Носитиму його з собою.',
   chirika_post_again: 'Твоя листівка в мене в сумці. Я щодня на неї дивлюся!',
+  // the world's wings, given by mertsal for the potion and stars (src/game/world-wings.ts; the customer's «годятся» of 2026-12-08)
+  mertsal_wings_offer: 'Хмаринкові крила піднімуть тебе до самих зір. Принеси хмаринкове зілля й сорок зірочок.',
+  mertsal_wings_give: 'Ось вони, хмаринкові крила. На наших островах вони піднімуть найвище.',
 };
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
@@ -295,9 +298,12 @@ const ru: Record<keyof typeof uk, string> = {
   chirika_post_mine: 'Мне? А можно я сама открою?',
   chirika_post_open: 'Это лучшее письмо в моей жизни! Буду носить его с собой.',
   chirika_post_again: 'Твоя открытка у меня в сумке. Я каждый день на неё смотрю!',
+  mertsal_wings_offer: 'Облачные крылья поднимут тебя к самым звёздам. Принеси облачное зелье и сорок звёздочек.',
+  mertsal_wings_give: 'Вот они, облачные крылья. На наших островах они поднимут выше всех.',
 };
 
 export const strings = { id: 'sky', table: { uk, ru }, spoken: {
+  mertsal_wings_offer: 'calm', mertsal_wings_give: 'calm',
   pip_cat_go_cloud: 'warm',
   sky_pet_found: 'joy', sky_pet_follow: 'warm',
   sky_story_intro_1: 'calm', sky_story_intro_2: 'calm', sky_story_intro_3: 'joy',

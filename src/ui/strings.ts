@@ -305,6 +305,9 @@ const S = sameKeys({
     chg_cocoon_pond: 'На гілочці біля ставка — лялечка', chg_cocoon_gazebo: 'На гілочці біля альтанки — лялечка',
     chg_butterfly_flown: 'Пʼятий метелик сів єдинорогу на ніс',
     chg_fence: 'У паркані Імбира — твої віконця',
+    // the wings of the worlds (src/game/world-wings.ts), not spoken
+    chg_wings_leaf: 'Листяні крила від Ясена — твої', chg_wings_fin: 'Плавцеві крила від Іскорки — твої',
+    chg_wings_caramel: 'Карамельні крила від Тягучки — твої', chg_wings_cloud: 'Хмаринкові крила від Мерехтія — твої',
     chg_crown_stump: 'Корона королеви на пеньку — а сама вона сховалася', chg_crown_horns: 'Корона покаталася на рогах оленя — а королева сховалася',
     potion_give: 'Віддати',
     // the garden by the Tree (part C3): the count of a ripe bed she stands by, a picture with its count - no task
@@ -601,6 +604,8 @@ const S = sameKeys({
     chg_cocoon_pond: 'На веточке у пруда — куколка', chg_cocoon_gazebo: 'На веточке у беседки — куколка',
     chg_butterfly_flown: 'Пятая бабочка села единорогу на нос',
     chg_fence: 'В заборе Имбиря — твои окошки',
+    chg_wings_leaf: 'Лиственные крылья от Ясеня — твои', chg_wings_fin: 'Плавниковые крылья от Искорки — твои',
+    chg_wings_caramel: 'Карамельные крылья от Тянучки — твои', chg_wings_cloud: 'Облачные крылья от Мерцала — твои',
     chg_crown_stump: 'Корона королевы на пеньке — а сама она спряталась', chg_crown_horns: 'Корона покаталась на рогах оленя — а королева спряталась',
     potion_give: 'Отдать',
     garden_count: '{fruit} На кусте {of}, собрала {n} — ещё {left}',

@@ -56,6 +56,10 @@ import { createFencePlay, fenceEpisode } from './fence-play';
 import { FENCE_MARK, windowsOf } from './fence';
 import { markOf } from '../../game/marks';
 import { SWEET_FIGURES } from '../residents';
+import type { WingsOffer } from '../../game/world-wings';
+
+/** The world's wings (src/game/world-wings.ts): tyanuchka gives them for a potion of the world and 30 stars, once the chain is done. */
+const WINGS: WingsOffer = { who: 'tyanuchka', wings: 'wings_caramel', potion: 'light', price: 30 };
 
 /**
  * The Sweet Land (WORLD-04), its grey build (WORLD-12), step 1: the map of docs/worlds/world-4.md in simple shapes at
@@ -353,7 +357,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
   const tasks: Record<string, WorldTask> = { part, [HOUSE_STEP]: house, [SCALES_STEP]: scales, [BRIDGE_STEP]: bridge };
   const wrongTasks = worldTaskProblems(sweet.worldTasks, tasks);
   if (wrongTasks.length) throw new Error(`the Sweet Land: ${wrongTasks.join('; ')}`);
-  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES });
+  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES, wings: WINGS });
   stepDone = dialogue.stepDone;
 
   // ----- the cut-scenes, the tour, the finale -----

@@ -55,6 +55,10 @@ import type { SpokenKey } from '../../ui/strings';
 import { worldGrandpa, type WorldGrandpa } from '../../game/grandpa-world';
 import { EN_GIVEN, EN_PLACES, PIP_PLACE, READ_PLACES, buildBigShells } from './en-places';
 import { SEA_FIGURES, SEA_MODELS } from '../residents';
+import type { WingsOffer } from '../../game/world-wings';
+
+/** The world's wings (src/game/world-wings.ts): iskorka gives them for a potion of the world and 25 stars, once the chain is done. */
+const WINGS: WingsOffer = { who: 'iskorka', wings: 'wings_fin', potion: 'bubbles', price: 25 };
 
 /**
  * The Underwater Kingdom (WORLD-03), its grey build (WORLD-12): the map of docs/worlds/world-3.md in simple shapes at
@@ -384,7 +388,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   const tasks: Record<string, WorldTask> = { part, [LOCK]: lock, [CORALS]: corals, [HALF_STEP]: halfStep };
   const wrongTasks = worldTaskProblems(sea.worldTasks, tasks);
   if (wrongTasks.length) throw new Error(`the sea: ${wrongTasks.join('; ')}`);
-  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES });
+  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES, wings: WINGS });
   stepDone = dialogue.stepDone;
   // whatever calls a character to talk: Iskorka is called home first when she is away leading (PLAY-58)
   const talkTo = (n: Npc) => { awayOf(n)?.recall(); void dialogue.talk(n); };
