@@ -13,16 +13,17 @@ const fakeRenderer = () => ({
   info: { reset: vi.fn(), render: { triangles: 0, calls: 0 } }, domElement: { width: 800, height: 400 }, autoClear: true,
 }) as unknown as THREE.WebGLRenderer;
 
-async function quality(o: { param: string | null; tier: number; last?: number; pin?: number | null }) {
+/** `res` - the resolution moves first (src/core/quality.ts `res`); off here unless asked: these tests are of the tier. */
+async function quality(o: { param: string | null; tier: number; last?: number; pin?: number | null; res?: boolean }) {
   vi.resetModules();   // the transition is one per page
-  const [{ createQuality }, { transition }] = await Promise.all([import('./renderer'), import('../game/transition')]);
+  const [{ createQuality }, { transition }, { res }] = await Promise.all([import('./renderer'), import('../game/transition'), import('./quality')]);
   const save = { tier: o.tier, launches: 1, pinTier: o.pin ?? null, ...(o.last !== undefined ? { session: { min: 3, last: o.last, quiet: 0 } } : {}) } as unknown as Save;
   const sun = new THREE.DirectionalLight();
   const scene = new THREE.Scene();
   scene.add(sun);
-  const q = createQuality({ renderer: fakeRenderer(), scene, camera: new THREE.PerspectiveCamera(), sun, save, param: o.param, touch: true, debug: false });
+  const q = createQuality({ renderer: fakeRenderer(), scene, camera: new THREE.PerspectiveCamera(), sun, save, param: o.param, touch: true, debug: false, resAuto: o.res ?? false });
   q.apply();
-  return { q, sun, save, transition };
+  return { q, sun, save, transition, res };
 }
 /** `seconds` of slow frames: 20 a second, well under what the fallback takes for slow. */
 function slowFrames(q: { meter(dt: number, persist: () => void): void }, seconds: number, each: () => void = () => {}) {
@@ -155,5 +156,50 @@ describe('the game raises its own tier (TECH-16)', () => {
     expect((await quality({ param: null, tier: 0, last: Date.now() - 31 * 60_000 })).q.tier).toBe(1);
     expect((await quality({ param: null, tier: 0, last: Date.now() - 10 * 60_000 })).q.tier).toBe(0);
     expect((await quality({ param: null, tier: 0 })).q.tier).toBe(0);
+  });
+});
+
+describe('the resolution before the tier (src/core/quality.ts res)', () => {
+  const ratios = (q: { meter(dt: number, persist: () => void): void }, r: { s: number }, seconds: number, slow: boolean) => {
+    const seen: number[] = [];
+    for (let i = 0; i < seconds; i++) { if (slow) slowFrames(q, 1); else fastFrames(q, 1); if (seen.at(-1) !== r.s) seen.push(r.s); }
+    return seen;
+  };
+  it('slow frames take the canvas down 100 -> 90 -> 80 -> 70 first, then the tier falls and the canvas is whole again', async () => {
+    const { q, res, save } = await quality({ param: null, tier: 1, res: true });
+    expect(ratios(q, res, 10, true)).toEqual([100, 90, 80, 70]);
+    expect(q.tier).toBe(1);
+    ratios(q, res, 5, true);
+    expect(q.tier).toBe(0);
+    expect(save.tier).toBe(0);
+    expect(res.s).toBe(100);
+    expect(res.changes.map((c) => `${c.tier}:${c.s}`)).toEqual(['1:90', '1:80', '1:70', '0:100']);
+  });
+  it('good frames bring it back a step in ten seconds; nothing is stored', async () => {
+    const { q, res, save } = await quality({ param: null, tier: 1, res: true });
+    ratios(q, res, 8, true);
+    expect(res.s).toBe(80);
+    ratios(q, res, 10, false);
+    expect(res.s).toBe(85);
+    expect(JSON.stringify(save)).not.toContain('85');
+  });
+  it('off (?debug without &res=auto), a tier fixed by ?q= or by the parent, a held share: the canvas does not move by itself', async () => {
+    for (const o of [{ param: null, tier: 1, res: false }, { param: '1', tier: 1, res: true }, { param: null, tier: 1, pin: 1, res: true }]) {
+      const { q, res } = await quality(o);
+      ratios(q, res, 10, true);
+      expect(res.s).toBe(100);
+    }
+    const { q, res } = await quality({ param: null, tier: 1, res: true });
+    res.held = 75; res.apply();
+    ratios(q, res, 20, true);
+    expect(res.s).toBe(75);
+    expect(q.tier).toBe(0);                   // held: the tier keeps its own count
+  });
+  it('the seconds of a closed frame of a change of world move nothing', async () => {
+    const { q, res, transition } = await quality({ param: null, tier: 1, res: true });
+    slowFrames(q, 4);
+    transition.start();
+    slowFrames(q, 20, () => { transition.frame(0.05); });
+    expect(res.s).toBe(100);
   });
 });

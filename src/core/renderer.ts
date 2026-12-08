@@ -3,7 +3,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { autoMayRaise, autoRaise, autoSecond, autoStart, sceneHold, startTier, type Tier } from './quality';
+import { autoMayRaise, autoRaise, autoSecond, autoStart, res, sceneHold, startTier, type Tier } from './quality';
 import { crashTier, loadingGuard } from './crash-guard';
 import { storeSave, type Save } from './save';
 import { setDrawRange } from './instancing';
@@ -59,6 +59,8 @@ export interface Quality {
 export function createQuality(o: {
   renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera; sun: THREE.DirectionalLight;
   save: Save; param: string | null; touch: boolean; debug: boolean;
+  /** The game moves the resolution by itself (`res` of src/core/quality.ts); by default - without ?debug (main.ts adds `&res=auto`). */
+  resAuto?: boolean;
 }): Quality {
   const { renderer, scene, camera, save, touch, debug } = o;
   let sun = o.sun;
@@ -80,11 +82,11 @@ export function createQuality(o: {
   let auto = autoStart(tier, start.raised && tier === start.tier);
   /** The frame of a change of world was closed in the second being counted. */
   let closedInSecond = false;
+  res.on = o.resAuto ?? !debug; res.held = null; res.s = 100; res.changes = [];
 
   function apply() {
     uTier.value = tier;
-    const dpr = Math.min(devicePixelRatio, tier === 2 ? 2 : tier === 1 ? 1.5 : 1);
-    renderer.setPixelRatio(dpr);
+    renderer.setPixelRatio(ratio());
     renderer.setSize(innerWidth, innerHeight, false);
     camera.aspect = innerWidth / innerHeight;
     camera.fov = fovFor(camera.aspect);
@@ -106,9 +108,33 @@ export function createQuality(o: {
     scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m && !Array.isArray(m)) m.needsUpdate = true; });
   }
 
+  /** The pixel ratio drawn: the tier's, times the share of the resolution (`res`, src/core/quality.ts). */
+  function ratio() {
+    return Math.min(devicePixelRatio, tier === 2 ? 2 : tier === 1 ? 1.5 : 1) * res.s / 100;
+  }
+
+  /** The share of the resolution changed: the canvas and the bloom's targets resized, nothing else built again. */
+  function applyRes() {
+    renderer.setPixelRatio(ratio());
+    renderer.setSize(innerWidth, innerHeight, false);
+    if (composer) { composer.setPixelRatio(ratio()); composer.setSize(innerWidth, innerHeight); }
+  }
+
+  /** The share the game draws now: the lever's, the game's own (only while it keeps its tier itself), else 100. */
+  function share(free: boolean) {
+    return res.held ?? (free && res.on ? auto.res : 100);
+  }
+
+  function setShare(s: number) {
+    if (s === res.s) return;
+    res.s = s; applyRes();
+    res.changes.push({ s, tier }); if (res.changes.length > 50) res.changes.shift();
+  }
+  res.apply = () => setShare(share(!byParam && save.pinTier === null));
+
   function applyPin() {
     if (byParam || save.pinTier === null || save.pinTier === tier) return;
-    tier = save.pinTier; save.tier = tier; apply();
+    tier = save.pinTier; save.tier = tier; res.s = res.held ?? 100; apply();
   }
 
   function render(dt: number) {
@@ -121,7 +147,8 @@ export function createQuality(o: {
 
   /** A tier the game chose by itself: applied, and stored at once - the next launch starts from it (TECH-04). */
   function setTier(next: Tier, persist: () => void) {
-    tier = next; apply(); save.tier = tier; persist();
+    tier = next; res.s = res.held ?? 100; apply(); save.tier = tier; persist();
+    res.changes.push({ s: res.s, tier }); if (res.changes.length > 50) res.changes.shift();
   }
 
   // fps meter + the game's own tier (TECH-16). The frames are measured with or without ?debug: the tier needs them.
@@ -140,11 +167,12 @@ export function createQuality(o: {
     }
     if (fpsT >= 1) {
       const fps = fpsN / fpsT; fpsT = 0; fpsN = 0;
-      if (debug) el.fps.textContent = `${fps.toFixed(0)} fps · q${tier} · ${(renderer.info.render.triangles / 1000).toFixed(0)}k tris · ${renderer.info.render.calls} calls · ${voiceText()}`;
+      if (debug) el.fps.textContent = `${fps.toFixed(0)} fps · q${tier}${res.s < 100 ? ` ×${(res.s / 100).toFixed(2)}` : ''} · ${(renderer.info.render.triangles / 1000).toFixed(0)}k tris · ${renderer.info.render.calls} calls · ${voiceText()}`;
       if (free) {
-        auto = autoSecond(auto, fps, { closed: closedInSecond, hidden: document.hidden });
+        auto = autoSecond(auto, fps, { closed: closedInSecond, hidden: document.hidden, res: res.on && res.held === null });
         if (auto.tier !== tier) setTier(auto.tier, persist);
       }
+      setShare(share(free));
       closedInSecond = false;
     }
   }

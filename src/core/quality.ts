@@ -56,6 +56,39 @@ export const meterTime = (real: number, still: boolean): number => (still ? 0 : 
 
 export const isTier = (v: unknown): v is Tier => v === 0 || v === 1 || v === 2;
 
+/*
+ * The resolution before the tier (the customer's «берем» of 2026-12-07 ≈22:45; the idea of threejs-nanites): the canvas
+ * draws a share `s` of the tier's pixel ratio, in percent - slow frames take it down a step at a time before the tier
+ * falls, good ones bring it back. The tier falls only once `s` is at its floor and the frames are still slow
+ * DOWN_SECONDS in a row; a change of tier starts it at 100 again. Not stored: every launch starts at 100. The layout
+ * never changes - only the canvas.
+ */
+/** The floor of `s`, percent. */
+export const RES_LOW = 70;
+/** A step of `s` down, percent... */
+export const RES_DOWN = 10;
+/** ...after this many seconds in a row below DOWN_FPS (so never more often than once in that many seconds). */
+export const RES_DOWN_S = 2;
+/** A step of `s` up, percent... */
+export const RES_UP = 5;
+/** ...after this many seconds in a row at RES_UP_FPS or more. */
+export const RES_UP_S = 10;
+export const RES_UP_FPS = 56;
+
+/**
+ * The resolution's state shared with ?debug (window.__game.quality.res, src/game/debug.ts): `on` - the game moves `s`
+ * by itself (always without ?debug; under ?debug only with `&res=auto` or the lever, so that the frames of a walkthrough
+ * stay as they were); `held` - a share the lever holds (null - none); `s` - the share drawn now; `changes` - the last
+ * changes, the oldest first; `apply` - draws the canvas at the current share (set by src/core/renderer.ts).
+ */
+export const res = {
+  on: true,
+  held: null as number | null,
+  s: 100,
+  changes: [] as { s: number; tier: Tier }[],
+  apply: () => {},
+};
+
 /**
  * A scene that draws more than its world on purpose for a while holds the meter (`on`): its seconds count as a closed
  * frame of a change of world - they say nothing of the tier, the tier neither drops nor rises in them, and its WARM_S
@@ -108,30 +141,46 @@ export interface Auto {
   readonly fails: number;
   /** Open, counted seconds since a raise still on trial; null - none on trial. */
   readonly trial: number | null;
+  /** The share of the tier's pixel ratio drawn, percent (RES_LOW..100). */
+  readonly res: number;
+  /** Seconds in a row below DOWN_FPS for the resolution / at RES_UP_FPS or more. */
+  readonly resSlow: number;
+  readonly resGood: number;
 }
 
 /** The start of a session at `tier`; `raised` - the launch raised it (`StartTier.raised`): on trial from the start. */
-export const autoStart = (tier: Tier, raised = false): Auto => ({ tier, warm: 0, slow: 0, recent: [], since: 0, fails: 0, trial: raised ? 0 : null });
+export const autoStart = (tier: Tier, raised = false): Auto =>
+  ({ tier, warm: 0, slow: 0, recent: [], since: 0, fails: 0, trial: raised ? 0 : null, res: 100, resSlow: 0, resGood: 0 });
 
 /**
  * One second of frames: `fps` of it, `closed` - the frame of a change of world was closed in it (a world loaded and
- * built behind it: its slow frames say nothing of the tier), `hidden` - the page was hidden (nothing counts).
- * Lowers the tier after DOWN_SECONDS slow seconds in a row; a fall within the trial of a raise is a failed try.
+ * built behind it: its slow frames say nothing of the tier), `hidden` - the page was hidden (nothing counts), `res` -
+ * the resolution moves first (`res`, above). Lowers the tier after DOWN_SECONDS slow seconds in a row (with `res`: in
+ * a row with the resolution at its floor); a fall within the trial of a raise is a failed try.
  */
-export function autoSecond(a: Auto, fps: number, o: { closed?: boolean; hidden?: boolean } = {}): Auto {
+export function autoSecond(a: Auto, fps: number, o: { closed?: boolean; hidden?: boolean; res?: boolean } = {}): Auto {
   if (o.hidden) return a;
   const since = a.since + 1;
-  if (o.closed) return { ...a, since, warm: 0, slow: 0 };
+  if (o.closed) return { ...a, since, warm: 0, slow: 0, resSlow: 0, resGood: 0 };
   const warm = a.warm + 1;
   if (warm <= WARM_S) return { ...a, since, warm };
-  const slow = fps < DOWN_FPS ? a.slow + 1 : 0;
+  const slowNow = fps < DOWN_FPS;
+  // the resolution first: the tier counts its slow seconds only once the resolution is at its floor
+  let res = 100, resSlow = 0, resGood = 0;
+  if (o.res) {
+    res = a.res; resSlow = slowNow ? a.resSlow + 1 : 0; resGood = fps >= RES_UP_FPS ? a.resGood + 1 : 0;
+    if (resSlow >= RES_DOWN_S && res > RES_LOW) { res = Math.max(RES_LOW, res - RES_DOWN); resSlow = 0; resGood = 0; }
+    else if (resGood >= RES_UP_S && res < 100) { res = Math.min(100, res + RES_UP); resGood = 0; }
+  }
+  const floor = !o.res || a.res <= RES_LOW;
+  const slow = slowNow && floor ? a.slow + 1 : 0;
   const recent = [...a.recent, fps].slice(-UP_SECONDS);
   const trial = a.trial === null ? null : a.trial + 1;
   if (slow >= DOWN_SECONDS && a.tier > 0) {
     const failed = trial !== null && trial <= TRIAL_S;
-    return { tier: (a.tier - 1) as Tier, warm: 0, slow: 0, recent: [], since: 0, fails: a.fails + (failed ? 1 : 0), trial: null };
+    return { tier: (a.tier - 1) as Tier, warm: 0, slow: 0, recent: [], since: 0, fails: a.fails + (failed ? 1 : 0), trial: null, res: 100, resSlow: 0, resGood: 0 };
   }
-  return { ...a, since, warm, slow, recent, trial: trial !== null && trial > TRIAL_S ? null : trial };
+  return { ...a, since, warm, slow, recent, trial: trial !== null && trial > TRIAL_S ? null : trial, res, resSlow, resGood };
 }
 
 /** The gap before a try up: UP_GAP_S, doubled for each failed try (3, 6 minutes). */
@@ -149,5 +198,5 @@ export function autoMayRaise(a: Auto): boolean {
 
 /** The try up: one tier higher, on trial. */
 export function autoRaise(a: Auto): Auto {
-  return { ...a, tier: Math.min(2, a.tier + 1) as Tier, warm: 0, slow: 0, recent: [], since: 0, trial: 0 };
+  return { ...a, tier: Math.min(2, a.tier + 1) as Tier, warm: 0, slow: 0, recent: [], since: 0, trial: 0, res: 100, resSlow: 0, resGood: 0 };
 }

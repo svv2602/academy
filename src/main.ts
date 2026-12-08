@@ -141,7 +141,8 @@ const touch = matchMedia('(pointer: coarse)').matches;
 // the sun are the world's too. What the game adds itself is marked with shared().
 const opened = openWorld(world, scene);
 // The tier, the launch counter and the frame meter (core/renderer.ts): the tier is chosen and stored right here.
-const quality = createQuality({ renderer, scene, camera, sun: opened.sky.sun, save, param: params.get('q'), touch, debug });
+const quality = createQuality({ renderer, scene, camera, sun: opened.sky.sun, save, param: params.get('q'), touch, debug,
+  resAuto: !debug || params.get('res') === 'auto' });
 addEventListener('resize', () => quality.apply());
 // the build of the first world is marked until it has been played a while (src/core/crash-guard.ts)
 watchLoading();

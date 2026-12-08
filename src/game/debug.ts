@@ -23,6 +23,7 @@ import { bookNewState, freshOf } from '../ui/book-new';
 import { bookState, bookThings } from '../ui/book';
 import { CHANGES } from './changes';
 import { frameTimes } from './frame-times';
+import { RES_LOW, res } from '../core/quality';
 import { TALES } from '../s3/riddle-tales';
 import { dealState } from './deal';
 import { PET_GEAR, wearPetGear, type PetGearId, type PetWearer } from './petgear';
@@ -251,6 +252,18 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
      */
     /** The times of the frames (./frame-times.ts): how many so far, and what they were since a count. */
     frames: { count: () => frameTimes.count, since: (from: number) => frameTimes.since(from) },
+    /**
+     * The resolution before the tier (src/core/quality.ts `res`): `s` drawn now (percent), the last `changes`, `auto(on)` -
+     * the game moves it by itself (under ?debug off unless `&res=auto`), `hold(s)` - draw this share (null - let go).
+     */
+    quality: {
+      res: {
+        get s() { return res.s; }, get on() { return res.on; }, get held() { return res.held; },
+        changes: () => res.changes.slice(),
+        auto: (on = true) => { res.on = on; res.apply(); },
+        hold: (s: number | null) => { res.held = s === null ? null : Math.min(100, Math.max(RES_LOW, Math.round(s))); res.apply(); },
+      },
+    },
     bookNew: {
       get held() { return bookNewState.held; },
       hold() { bookNewState.held = true; try { sessionStorage.removeItem(BOOK_NEW_LET); } catch { /* ignore */ } },
