@@ -2868,6 +2868,9 @@ export async function playWorld(h, o = {}) {
     await laterNote('the checks after the last item');
     // the jank of the whole pass of the world (src/game/frame-times.ts, «без рывков»): printed only
     const st = await g(() => window.__game?.frames?.since(0) ?? null).catch(() => null);
+    // the warm-ups of the worlds drawn (src/core/warm.ts): what each cost, behind the start screen or the closed frame
+    const w = await g(() => window.__game?.warm?.done() ?? []).catch(() => []);
+    if (w.length) console.log(`warm-ups of the worlds drawn: ${w.map((m) => `${m.ms} ms (${m.shown} hidden shown, ${m.unculled} drawn uncut, programs ${m.programs[0]} -> ${m.programs[1]})`).join(', ')}`);
     if (st?.n) console.log(`jank in the world "${worldId}": ${st.over} of ${st.n} frames over 60 ms (the last ${st.n} of the page), longest ${st.longest} ms, median ${st.median} ms${st.median > 60 ? ' (slow machine: its median is over 60 ms, the count says nothing of jank)' : ''}`);
     errors.push(...voiceProblems({ ...voice, laterBy: lostBy }));
     // a character's own request after its chain (CharacterDef.after: Tyanuchka's ask for Zheleyka) is heard, even though

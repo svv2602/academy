@@ -1,4 +1,5 @@
 import { loadingGuard } from '../core/crash-guard';
+import { warm } from '../core/warm';
 import type * as THREE from 'three';
 import { release, resetProgress, setProgressHandler, withScope } from '../core/assets';
 import { beginTask, clearLater, endTask, setMusic } from '../core/audio';
@@ -371,6 +372,7 @@ export function createTravel(host: TravelHost): Travel {
     host.show(now.built, now.opening.sky);
     host.setFrame(now.built.frame);
     g.refreshHud();
+    warm.pending = true;                         // that frame warms the world up: what it shows later drawn once (src/core/warm.ts)
     await host.drawn();                          // one frame of the new world behind the closed frame
     quiet();                                     // what a scene of the world left started meanwhile; the planner is free again
     const at = heroOnScreen();

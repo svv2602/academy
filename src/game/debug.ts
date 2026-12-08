@@ -23,6 +23,7 @@ import { bookNewState, freshOf } from '../ui/book-new';
 import { bookState, bookThings } from '../ui/book';
 import { CHANGES } from './changes';
 import { frameTimes } from './frame-times';
+import { warm } from '../core/warm';
 import { RES_LOW, res } from '../core/quality';
 import { TALES } from '../s3/riddle-tales';
 import { dealState } from './deal';
@@ -252,6 +253,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
      */
     /** The times of the frames (./frame-times.ts): how many so far, and what they were since a count. */
     frames: { count: () => frameTimes.count, since: (from: number) => frameTimes.since(from) },
+    /** The warm-ups of the worlds drawn (src/core/warm.ts): ms, things shown and drawn uncut, programs before and after. */
+    warm: { done: () => warm.done.slice() },
     /**
      * The resolution before the tier (src/core/quality.ts `res`): `s` drawn now (percent), the last `changes`, `auto(on)` -
      * the game moves it by itself (under ?debug off unless `&res=auto`), `hold(s)` - draw this share (null - let go).

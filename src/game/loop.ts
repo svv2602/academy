@@ -5,6 +5,7 @@ import { tickLater } from '../core/audio';
 import { dropHeld, pollInput } from '../core/input';
 import type { Quality } from '../core/renderer';
 import { meterTime } from '../core/quality';
+import { warm, warmScene } from '../core/warm';
 import { seeThrough, uTime } from '../core/materials';
 import { createCamera } from './camera';
 import { createCompanion } from './companion';
@@ -144,6 +145,8 @@ export function startLoop(g: Game, q: Quality, world: WorldFrame): Loop {
     // A cut-scene covers the whole screen with its own canvas (./story.ts): the world under it is neither drawn nor
     // measured - drawing both lost frames on the S22, and the quality would be judged by the scene's frames.
     if (storyOf(g)?.active !== true) {
+      // the first draw of a world: everything it shows later drawn once, unseen - the draw below covers it (src/core/warm.ts)
+      if (warm.pending) { warm.pending = false; warmScene(g.renderer, g.scene, g.camera); }
       q.render(dt);
       q.meter(meterTime(real, g.still), g.persist);   // the real time of the frame, not the game's cut one
     }

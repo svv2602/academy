@@ -9,6 +9,7 @@ import { startUpdater, type UpdateInfo } from './core/update';
 import { createWorldCache, mayDownload } from './core/worldcache';
 import { createQuality, createRenderer } from './core/renderer';
 import { loadingGuard, watchLoading } from './core/crash-guard';
+import { warm } from './core/warm';
 import { setTaskRenderer } from './game/taskviews/diff-scene';
 import { loadShared } from './game/boot';
 import { createGame, type WorldEntry } from './game/context';
@@ -247,6 +248,7 @@ async function boot() {
   // ---------- loop ----------
   // The parts of the loop every world shares are made inside shared(); the first frame is played outside it.
   const loop = opened.scope.shared(() => startLoop(g, quality, w.frame));
+  warm.pending = true;   // the first frame, behind the start screen, warms the first world up (src/core/warm.ts)
   loop.run();
 
   // ---------- the picture lost (src/core/contextloss.ts, decision of 2026-11-21) ----------

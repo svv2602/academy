@@ -707,6 +707,9 @@ try {
     jank.told = jank.all.length;
     const top = [...jank.all].sort((a, b) => b.over - a.over || b.longest - a.longest).slice(0, 5);
     if (top.length) console.log(`jank: the blocks with the most frames over 60 ms - ${top.map((x) => `${x.block} ${x.over}/${x.n} (longest ${x.longest} ms)`).join(', ')}`);
+    // the warm-ups of the worlds drawn (src/core/warm.ts): what each cost, behind the start screen or the closed frame
+    const w = await g(() => window.__game?.warm?.done() ?? []).catch(() => []);
+    if (w.length) console.log(`warm-ups of the worlds drawn: ${w.map((m) => `${m.ms} ms (${m.shown} hidden shown, ${m.unculled} drawn uncut, programs ${m.programs[0]} -> ${m.programs[1]})`).join(', ')}`);
     if (resAuto) {
       const r = await g(() => ({ s: window.__game.quality.res.s, changes: window.__game.quality.res.changes() })).catch(() => null);
       if (r) console.log(`quality: res ${r.s / 100} (changes: ${r.changes.map((c) => `q${c.tier} ${c.s / 100}`).join(', ') || 'none'})`);
