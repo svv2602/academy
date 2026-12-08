@@ -16,8 +16,8 @@ export const PERCH_MIN = 1.5;
 export const PERCH_CAM = { dist: 8.5, pitch: 0.55 } as const;
 /** m: how far she looks for an edge of the top round her, and in steps of how much. */
 export const EDGE_FAR = 4, EDGE_STEP = 0.05;
-/** m: a drop this deep past the top is its edge; she sits this far in from it. */
-export const EDGE_DROP = 0.3, EDGE_IN = 0.18;
+/** m: a drop this deep past the top is its edge (a ledge, not the slope of a round roof); she sits this far in from it. */
+export const EDGE_DROP = 1, EDGE_IN = 0.18;
 /** m: her pelvis over the top when sitting on it. */
 export const SEAT = 0.06;
 /** The speed the getting up plays at: quick, the child asked to move. */
