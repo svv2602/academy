@@ -399,7 +399,7 @@ button.it { min-width: 44px; min-height: 44px; }
 .pupdv .pupd-ver { font-size: 14px; font-weight: 600; color: #7a6a90; } .pupdv #pUpdSay { font-size: 18px; font-weight: 700; color: #4a2f7a; }
 #pUpdDo { min-height: 44px; padding: 8px 22px; border-radius: 999px; background: #a37bff; color: #fff; font-size: 18px; font-weight: 700; } #pUpdDo:disabled { opacity: .45; }
 #pUpdDiag { overflow-wrap: anywhere; } .pupdv .pcfoot { width: 100%; }
-.pupdv .pcfoot button { min-height: 44px; background: #f1e6fa; border-radius: 999px; padding: 6px 14px; font-weight: 700; color: #a07ac0; }
+.pupdv .pcfoot button, .perr .pcfoot button { min-height: 44px; background: #f1e6fa; border-radius: 999px; padding: 6px 14px; font-weight: 700; color: #a07ac0; }
 @media (max-height: 480px) {
   .t-card { padding: 8px 12px 10px; border-radius: 22px; } .t-stage { min-height: 30vh; padding: 2px 4px 6px; }
   #taskClose { bottom: calc(100% - 8px); }
