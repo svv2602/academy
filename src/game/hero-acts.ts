@@ -82,7 +82,10 @@ export const heroActs: { now: HeroActs | null } = { now: null };
 export const faceCamera = (on: boolean) => heroActs.now?.faceCamera(on);
 /** A short nod (the library's Yes): her answer to a choice made - on the start screen, in the shop, «Так!» on a card. */
 export const cheer = () => heroActs.now?.perform(['Nod'], undefined, true);
-/** Plays a pose of the heroine (`names`, the game names of her clips), if her frame is there. */
-export const perform = (names: readonly string[], at?: { x: number; z: number }) => heroActs.now?.perform(names, at);
+/**
+ * Plays a pose of the heroine (`names`, the game names of her clips), if her frame is there; `keep` - a panel or a scene
+ * that takes the controls right after does not end it (HeroActs.perform).
+ */
+export const perform = (names: readonly string[], at?: { x: number; z: number }, keep = false) => heroActs.now?.perform(names, at, keep);
 /** Has her carry something in her hands for the scene `who` (`on`), or no longer (see HeroActs.carry). */
 export const carry = (who: string, on: boolean) => heroActs.now?.carry(who, on);

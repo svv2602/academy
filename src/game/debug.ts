@@ -55,7 +55,7 @@ import type { WorldItem } from './world';
 import { tradeHold, tradeHooks } from './trade';
 import { dailyDay, dailyState, specialHold } from './daily-find';
 import { tradeState } from '../ui/trade';
-import { carry } from './hero-acts';
+import { carry, perform } from './hero-acts';
 
 /** The key of the tab's storage that keeps the walkthrough's lever of the gift (`__game.gift`) over a reload. */
 export const GIFT_HOLD = 'amw-gift-hold';
@@ -454,6 +454,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
     pitchMin(p: number | null) { g.camPitchMin = p; },
     /** She carries something in her hands (`true`) or no longer: the carrying clips without a scene (src/game/hero-acts.ts carry). */
     carry(on: boolean) { carry('debug', on); },
+    /** Plays a pose of hers by the game names of her clips (src/game/hero-acts.ts perform), the controls taken not ending it. */
+    pose(names: string[]) { perform(names, undefined, true); },
     /** The camera behind her at once where it glides to, the next frame (the budget's measures, tools/grey-route.mjs). */
     settleCamera() { g.camSnap = true; },
     /** s of game time each frame steps from now (null: the real time again), the budget's measure (src/game/context.ts frameStep). */

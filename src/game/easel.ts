@@ -8,6 +8,7 @@ import { COLLECT_KINDS, EASEL_ITEM, EASEL_LED, cellFlag, easelSign, easelWaits, 
 import type { Game } from './context';
 import { easelStand } from './easel-place';
 import type { Spot } from './player';
+import { perform } from './hero-acts';
 
 /**
  * The easel of a world (PLAY-29, the customer's word of 2026-11-26: «кусочки пазла спрятаны по миру … у мольберта
@@ -159,7 +160,7 @@ export function createEasel(g: EaselHost): EaselInWorld {
     return true;
   };
   const at = easelStand(def);
-  const spot: Spot = { pos: new THREE.Vector3(at.x, g.groundY(at.x, at.z), at.z), r: EASEL_SPOT_R, label: 'easel_open', on: () => !opened, run: () => { open(); } };
+  const spot: Spot = { pos: new THREE.Vector3(at.x, g.groundY(at.x, at.z), at.z), r: EASEL_SPOT_R, label: 'easel_open', on: () => !opened, run: () => { if (open()) perform(['Kneel'], at, true); } };
 
   // the lead after the world's first piece: the pieces found as the world was entered; a rise from none starts it
   let before = piecesFound(collect, foundOf(g.ws)), leadUntil = -1, now = 0;

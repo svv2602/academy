@@ -17,6 +17,8 @@ const CLIPS: Record<string, string> = {
   Nod: 'Yes', Drink: 'Consume', OpenChest: 'Chest_Open',
   // walking with something in her hands (a scene's leaf, sprout, crown: src/game/hero-acts.ts carry)
   Carry: 'Walk_Carry_Loop',
+  // bending down: the find of the day picked up, a look into a burrow, kneeling at the easel and at a fence
+  PickUp: 'PickUp_Table', Crouch: 'Crouch_Idle_Loop', Kneel: 'Fixing_Kneeling',
 };
 /**
  * Game names -> clips of the same library that a world may bring for the heroine in a file of its own (her "world
@@ -50,6 +52,44 @@ export function carryIdle(idle: THREE.AnimationClip, carry: THREE.AnimationClip)
     return new T(t.name, [0, idle.duration], [...first, ...first]);
   });
   return new THREE.AnimationClip('CarryIdle', idle.duration, tracks);
+}
+
+/**
+ * Her clips whose feet the scaled pelvis leaves off the ground: the pelvis is scaled by her legs (`scaledPelvis`), but a
+ * child's legs are not the library's in proportion, and with the knees bent deep (a crouch) the feet came 4.5 cm over the
+ * ground. `groundClips` puts each down by its lowest foot against Idle's.
+ */
+const GROUNDED = ['Crouch'];
+/** The foot bones a pose stands on (the measure of the block heroine of tools/shot.mjs). */
+const FEET = ['foot_l', 'foot_r', 'ball_l', 'ball_r'];
+/**
+ * Puts the clips `names` down on the ground of Idle: the lowest of her feet over 13 times of each clip, against Idle's,
+ * taken off the pelvis's track (in its parent's units: the library's z up).
+ */
+export function groundClips(model: THREE.Object3D, clips: Map<string, THREE.AnimationClip>, names: readonly string[]) {
+  const pelvis = model.getObjectByName('pelvis'), feet = FEET.map((n) => model.getObjectByName(n)).filter((b): b is THREE.Object3D => !!b);
+  if (!pelvis?.parent || !feet.length || !clips.has('Idle')) return;
+  const mixer = new THREE.AnimationMixer(model), v = new THREE.Vector3();
+  const lowest = (clip: THREE.AnimationClip) => {
+    const a = mixer.clipAction(clip); a.play();
+    let low = Infinity;
+    for (let k = 0; k <= 12; k++) {
+      mixer.setTime(clip.duration * k / 12); model.updateMatrixWorld(true);
+      for (const f of feet) low = Math.min(low, f.getWorldPosition(v).y);
+    }
+    a.stop(); mixer.uncacheAction(clip);
+    return low;
+  };
+  const ground = lowest(clips.get('Idle')!);
+  for (const name of names) {
+    const clip = clips.get(name), track = clip?.tracks.find((t) => t.name === 'pelvis.position');
+    if (!clip || !track) continue;
+    const up = v.setFromMatrixColumn(pelvis.parent.matrixWorld, 2).y;      // world y of one unit of the pelvis's z
+    if (Math.abs(up) < 1e-9) continue;
+    const by = (lowest(clip) - ground) / up;
+    for (let i = 2; i < track.values.length; i += 3) track.values[i] -= by;
+  }
+  mixer.stopAllAction(); mixer.uncacheRoot(model);
 }
 
 /** Crown height of the heroine standing in Idle: the same as the adult-body heroine had before TECH-14 (R17). */
@@ -214,6 +254,7 @@ export async function buildHero(look: Look): Promise<Rig & {
     for (const t of clip.tracks) if (t.name === 'pelvis.position') t.values = t.values.map((v) => v * by);
   };
   const clips = gameClips(anims.animations, scaledPelvis(restPelvis / restY(anims.scene)));
+  groundClips(model, clips, GROUNDED);
   const carry = clips.get('Carry'), idleClip = clips.get('Idle');
   if (carry && idleClip) clips.set('CarryIdle', carryIdle(idleClip, carry));
   // A world's file of clips has the same UAL skeleton: its pelvis goes through the same scaling, by its own rest pose.

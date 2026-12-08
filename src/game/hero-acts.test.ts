@@ -5,7 +5,7 @@ import { input } from '../core/input';
 import { Actor } from './actor';
 import type { Game } from './context';
 import { carry, cheer, createHeroActs, faceCamera, heroActs, perform } from './hero-acts';
-import { carryIdle } from './hero';
+import { carryIdle, groundClips } from './hero';
 import { createPlayer } from './player';
 
 vi.mock('../ui/ui', () => ({ el: { btnJump: { classList: { toggle: () => {} } }, btnDown: { classList: { toggle: () => {} } } }, setAct: () => {} }));
@@ -120,5 +120,21 @@ describe('standing with something in her hands', () => {
     expect(Array.from(arm.values)).toEqual([...q(1), ...q(1)].map((v) => Math.fround(v)));
     expect(Array.from(c.tracks.find((t) => t.name === 'thigh_l.quaternion')!.values)).toEqual(Array.from(idle.tracks[1].values));
     expect(c.tracks.find((t) => t.name === 'pelvis.position')).toBeDefined();
+  });
+});
+
+describe('her clips put down on the ground', () => {
+  it('a clip whose feet stand over Idle\'s ground goes down by that much, on the pelvis\'s z (the library\'s up)', () => {
+    const model = new THREE.Object3D(), parent = new THREE.Object3D(), pelvis = new THREE.Object3D(), foot = new THREE.Object3D();
+    parent.rotation.x = -Math.PI / 2; parent.scale.setScalar(0.01);     // z up, centimetres, as the library's armature
+    pelvis.name = 'pelvis'; foot.name = 'foot_l'; foot.position.set(0, 0, -90);
+    model.add(parent); parent.add(pelvis); pelvis.add(foot);
+    const at = (name: string, z: number) => new THREE.AnimationClip(name, 1, [new THREE.VectorKeyframeTrack('pelvis.position', [0, 1], [0, 0, z, 0, 0, z])]);
+    const clips = new Map([['Idle', at('Idle', 90)], ['Crouch', at('Crouch', 95)], ['Walk', at('Walk', 97)]]);
+    groundClips(model, clips, ['Crouch']);
+    expect(clips.get('Crouch')!.tracks[0].values[2]).toBeCloseTo(90, 4);
+    expect(clips.get('Crouch')!.tracks[0].values[5]).toBeCloseTo(90, 4);
+    expect(clips.get('Walk')!.tracks[0].values[2]).toBe(97);      // not named: as it was
+    expect(clips.get('Idle')!.tracks[0].values[2]).toBe(90);
   });
 });

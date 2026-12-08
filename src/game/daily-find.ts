@@ -14,6 +14,7 @@ import { dayKey } from './playtime';
 import { addToStash } from './stash';
 import { sowFirst } from './garden';
 import type { Game } from './context';
+import { perform } from './hero-acts';
 
 /** A world's places for its find of the day (the map's metres). */
 export interface DailyDef { readonly places: readonly { readonly x: number; readonly z: number }[] }
@@ -110,6 +111,7 @@ export function createDaily(g: DailyHost, shapeOf: (kind: CollectKind) => THREE.
         sowFirst(g.save, g.world.id, day);      // the first seed of the world's bed by the Tree, if none yet (./garden.ts)
         g.ws.daily = day;
         sfx('good');
+        perform(['PickUp'], pos);       // she bends for it (shown only: a move on ends it at once, ./hero-acts.ts)
         g.sparks.burst(pos.clone(), '#fff6c8', 26, 3);
         g.persist();
         g.speech.later(special ? 'special_got' : 'daily_find', 4000);      // a word of an event: at the next quiet moment (VOICE-17)

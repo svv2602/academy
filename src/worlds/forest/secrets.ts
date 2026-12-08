@@ -14,6 +14,7 @@ import { FIND_R, ROOTLET_TOP, ROOTS_CAM_OUT, ROOTS_PITCH, ROOTS_R, glowGeometry,
 import { HOUSE_STEM_TOP, villageHouses } from './scenery';
 import { createTreeRoom, roomOf, treeDoorOf } from './tree-room';
 import { colliders, height, tops } from './terrain';
+import { perform } from '../../game/hero-acts';
 
 /**
  * The secrets of the Enchanted Forest (PLAY-10, docs/worlds/world-2.md «Секреты»): optional, not needed by the story,
@@ -428,7 +429,7 @@ export function createForestSecrets(g: Game, scope: WorldScope, chestRig: Rig, o
 
   const spots: Spot[] = [
     ...room.spots,
-    { pos: chestFront, r: 2.2, label: 'open', on: () => !found(CAVE_FLAG), run: openChest },
+    { pos: chestFront, r: 2.2, label: 'open', on: () => !found(CAVE_FLAG), run: () => { openChest(); perform(['OpenChest'], { x: cx, z: cz }); } },
     { pos: songAt, r: 2.4, label: 'forest_listen', on: () => song.phase === 'rest', run: begin },
   ];
   const here = (p: { x: number; z: number }, r: number) => Math.hypot(hero.root.position.x - p.x, hero.root.position.z - p.z) < r;

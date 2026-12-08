@@ -16,7 +16,9 @@ const src = process.argv[2], out = 'models-src/hero', animsOnly = process.argv.i
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const KEEP_ANIMS = ['Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Jump_Loop', 'Jump_Land', 'Interact', 'Dance_Loop', 'Idle_Talking_Loop', 'Spell_Simple_Shoot',
   // sitting on a top up high (src/game/perch.ts; the customer's word of 2026-12-08: the poses of the library, not by code)
-  'Sitting_Enter', 'Sitting_Idle_Loop', 'Sitting_Exit'];
+  'Sitting_Enter', 'Sitting_Idle_Loop', 'Sitting_Exit',
+  // bending down: picking up the find of the day, crouching at a burrow, kneeling at the easel and a fence (src/game/hero-acts.ts)
+  'PickUp_Table', 'Crouch_Idle_Loop', 'Fixing_Kneeling'];
 /** The clips taken from the second library (UAL2.glb, the same skeleton): merged into the first's by the names of the bones. */
 const KEEP_ANIMS_2 = [
   // the beds: «Посадити» plants and waters, «Зібрати» picks (src/game/hero-acts.ts)

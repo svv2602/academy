@@ -8,6 +8,7 @@ import { paint, paintMaterial, type Part } from './landmarks';
 import { caveOf } from './cave';
 import { roomOf } from './room';
 import { colliders, height, tops } from './terrain';
+import { perform } from '../../game/hero-acts';
 
 /**
  * The secrets of the Sweet Land (PLAY-07, docs/worlds/world-4.md «Секреты»), as the sea's (src/worlds/sea/secrets.ts):
@@ -295,7 +296,7 @@ export function createSweetSecrets(g: Pick<Game, 'scene' | 'ws' | 'hero' | 'cat'
   const mouthAt = () => mouth.set(hp.x + Math.sin(hero.heading) * 0.32, hp.y + 1.02 * hero.root.scale.y, hp.z + Math.cos(hero.heading) * 0.32);
 
   const spots: Spot[] = [
-    { pos: boxFront, r: 2, label: 'open', on: () => !found(CHEST_FLAG), run: openBox },
+    { pos: boxFront, r: 2, label: 'open', on: () => !found(CHEST_FLAG), run: () => { openBox(); perform(['OpenChest'], boxAt); } },
     { pos: fountainFront, r: 2.2, label: 'sweet_lemonade', on: () => splash < 0, run: splashUp },
   ];
 

@@ -66,6 +66,7 @@ import { createOwletPlay, owletEpisode } from './owlet-play';
 import { createForkWonder } from './fork';
 import { createSprouts, sproutsEpisode } from './sprouts-play';
 import { FOREST_FIGURES, FOREST_MODELS } from '../residents';
+import { perform } from '../../game/hero-acts';
 
 /**
  * The Enchanted Forest (WORLD-02), its grey build (WORLD-12): the map of docs/worlds/world-2.md in simple shapes at
@@ -314,6 +315,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
     potion: 'firefly', at: burrow.mouth, r: BURROW_R,
     open: () => {
       burrow.light(true);
+      perform(['Crouch'], burrow.mouth);      // she crouches to look into it
       // what she changed and it keeps (PLAY-46): the burrow lit since today - the place persists it right after
       setMark(ws, BURROW_MARK, BURROW_LIT, dayKey(new Date()));
       g.sparks.burst(g.above(burrow.mouth, 0.4), LIT, 50, 4);

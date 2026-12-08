@@ -24,6 +24,7 @@ import {
   BEAUTY, BITTEN, BITTEN_PAIR, FENCE, FENCE_MARK, LOOK_AT, LOOK_R, PLANKS, PLANK_H, PLANK_W, fenceDue, fits, givenUp, plankAt, windowsOf, windowsValue,
   type Phase,
 } from './fence';
+import { perform } from '../../game/hero-acts';
 
 export const FENCE_LINES = {
   ask: 'imbir_fence_ask', try: 'sweet_fence_try', nose: 'imbir_fence_nose', own: 'imbir_fence_own', windows: 'sweet_fence_windows', cookie: 'imbir_fence_cookie', again: 'imbir_fence_again',
@@ -157,6 +158,7 @@ export function createFencePlay(host: FenceHost, scope: WorldScope) {
     const me = ++run;
     phase = 'ask'; said = [];
     sfx('chime');
+    perform(['Kneel'], { x: LOOK_AT.x, z: FENCE.z }, true);      // she kneels at the planks (the scene keeps her where she is)
     await say(FENCE_LINES.ask, IMBIR);
     if (gone || me !== run) return;
     phase = 'try'; draw(); lay();
