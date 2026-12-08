@@ -21,7 +21,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** The parts a run on the phone plays and the command of each (run in the root of the copy). */
 export const PHONE_PARTS = {
-  'fairy-ep': ['npm', ['run', 'e2e', '--', '--skip-build', '--mode', 'mobile', '--only', 'fairy-ep']],
+  'fairy-ep': ['npm', ['run', 'e2e', '--', '--skip-build', '--mode', 'mobile', '--only', 'fairy-ep,fairy-ep2']],   // both pieces of the fairies' episodes
   episodes: [process.execPath, ['tools/worlds.mjs', 'dist', '--only', 'episodes']],
   'sweet-episodes': [process.execPath, ['tools/worlds.mjs', 'dist', '--only', 'sweet-episodes']],
   'tree-final': [process.execPath, ['tools/worlds.mjs', 'dist', '--only', 'tree-final']],

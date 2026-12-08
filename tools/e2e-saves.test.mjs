@@ -61,8 +61,10 @@ describe('tools/e2e-saves.mjs: the saves the groups of the walkthrough start fro
       expect(keys(stored.gear)).toEqual(keys(defaultSave().gear));
       // the first world; pip2 and grown the hub too (the fireflies' recipe asks its star dust: shown with the hub open; the cauldron is there)
       expect(keys(stored.worlds)).toEqual(group === 'pip2' || group === 'grown' ? ['fairy', 'hub'] : ['fairy']);
-      // the marks of what she changed (src/game/marks.ts) beside: the unicorn done has its flower bed (PLAY-49)
-      expect(keys(stored.worlds.fairy).filter((k) => k !== 'marks')).toEqual(keys(defaultWorld()));
+      // the marks of what she changed (src/game/marks.ts) beside: the unicorn done has its flower bed (PLAY-49); and the
+      // day of the find of the day taken (src/game/daily-find.ts) - the fairies' episodes start with it taken today
+      expect(keys(stored.worlds.fairy).filter((k) => k !== 'marks' && k !== 'daily')).toEqual(keys(defaultWorld()));
+      expect('daily' in stored.worlds.fairy).toBe(group.startsWith('fairy-ep'));
       expect(!!stored.worlds.fairy.marks?.flowerbed).toBe((stored.worlds.fairy.quests.unicorn ?? 0) > 0);
       // what the game holds is what the save says: nothing replaced by a default
       expect(s).toEqual(stored);

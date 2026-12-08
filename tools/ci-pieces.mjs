@@ -229,6 +229,8 @@ export function verdict({ plan = '', build = '', walk = '', worlds = '' } = {}, 
 // Since 2026-12-06 the screens grown full are a piece of their own (grown, PLAY-67): 43 walkthroughs (43 + 10 = 53);
 // the same day «Моя галявина» too (glade, PLAY-64): 46 walkthroughs (46 + 10 = 56); and collect became two (collect,
 // wide: its longest of five gates 1230 s of 1800): 49 walkthroughs (49 + 10 = 59).
+// Since 2026-12-08 the episodes of the fairies are two pieces (fairy-ep, fairy-ep2: the gate's desktop-tall job of
+// 1213-1772 s on five runs): 52 walkthroughs.
 /** How many jobs the account runs at once (seen 2026-12-01); the walkthroughs and the jobs of the probe world fit them. */
 export const RUNNERS = 40;
 /** Where the minutes below come from. */
@@ -241,9 +243,9 @@ export const MEASURED = '2026-12-05, the green runs 47491682961 (pages.yml), 475
 export const WALK_MINUTES = {
   'desktop-tall world2': 19.7, 'desktop world1': 18, 'desktop world2': 17.7,
   'desktop-tall world1': 16.6, 'desktop-tall pip': 15, 'desktop pip': 14.5, 'desktop logic': 14.3, 'desktop-tall logic': 14.2,
-  'desktop-tall pip2': 13.4, 'mobile world2': 12.1, 'desktop-tall fairy-ep': 11.9, 'mobile pip2': 11.9, 'mobile world1': 11.5,
+  'desktop-tall pip2': 13.4, 'mobile world2': 12.1, 'mobile pip2': 11.9, 'mobile world1': 11.5,
   'desktop tasks3': 11.4, 'desktop-tall tasks3': 11.3, 'mobile logic': 10.8, 'mobile pip': 10.2,
-  'desktop fairy-ep': 8.7, 'mobile tasks3': 8.5, 'desktop pip2': 8.4, 'mobile fairy-ep': 6.7, 'mobile-portrait portrait': 4,
+  'mobile tasks3': 8.5, 'desktop pip2': 8.4, 'mobile-portrait portrait': 4,
   // the explorer's key (block doze) from shop to tasks2 and finale split in two (finale, parents-code; 2026-12-05): the
   // jobs of MEASURED (their mean: shop desktop 16.35 min, desktop-tall 19.42, mobile 16.43; finale 18.66, 18.17, 15.73;
   // tasks2 12.3, 11.8, 8.5), the mean time of the blocks that left them taken off or put on (doze: 4.84, 5.77, 3.25 min;
@@ -277,6 +279,11 @@ export const WALK_MINUTES = {
   // desktop-tall: the trial x2 of both on the runner (try 47698443192, 47698446949; 4 of 4 green), the mean of a job -
   // collect 789 and 491 s (the walkthrough 767 and 467), wide 445 and 529 s (408 and 501)
   'desktop-tall collect': 10.7, 'desktop-tall wide': 8.1,
+  // fairy-ep split in two (2026-12-08; the lead's measure of the fast runner 48022090876, desktop-tall: drawing 205 s,
+  // niche 39, butterfly5 199, firefly 53 - 496 s; fox-cache 172, crown 401, early-bed 64 - 637 s): the piece's minutes of
+  // MEASURED (desktop-tall 11.9, desktop 8.7, mobile 6.7) shared by these sums, a start and the job's setup (~1 min) each
+  'desktop-tall fairy-ep': 6.1, 'desktop-tall fairy-ep2': 7.4, 'desktop fairy-ep': 4.5, 'desktop fairy-ep2': 5.3,
+  'mobile fairy-ep': 3.6, 'mobile fairy-ep2': 4.2,
 };
 /**
  * How many times as long as on a fast runner a job takes on the slowest one seen (2026-12-03, CLAUDE.md: up to ×1.65):

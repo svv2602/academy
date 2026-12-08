@@ -103,7 +103,7 @@ type Phase = 'idle' | 'ask' | 'carry' | 'fox' | 'deer' | 'fly' | 'ready' | 'hidd
 
 export function createCrown(host: CrownHost, scope: WorldScope) {
   const { g, ws, queen, fox, deer } = host;
-  /** Her chain done - or the walkthrough's pretence (`pretend`: the save of the piece fairy-ep has only the first two chains done). */
+  /** Her chain done - or the walkthrough's pretence (`pretend`: the save of the piece fairy-ep2 has only the first two chains done). */
   const chainDone = () => crownHold.pretend || host.chainDone();
   const placeMesh = new THREE.Mesh(placeGeometry(g.groundY), material());
   const crown = new THREE.Mesh(crownGeometry(), material({ emissive: '#ffb300', emissiveIntensity: 0.25, roughness: 0.35, metalness: 0.3 }));

@@ -171,8 +171,21 @@ const PIP_TASKS = { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2,
 /** The unicorn's chain done: the save of the pieces collect and wide. */
 const unicornDone = () => played({ done: ['unicorn'], stars: 8, tasks: { count: 1, add: 1, compare: 1 } });
 /** The hub visited: its tour seen, the forest's arch awake (its flags as the hub marks them, tools/worlds.mjs part hub). */
-/** The fox's chain done, as in world2's save: the save of the pieces logic and fairy-ep. */
+/** The fox's chain done, as in world2's save: the save of the pieces logic, fairy-ep and fairy-ep2. */
 const foxDone = () => played({ done: ['unicorn', 'fox'], stars: 8, tasks: { count: 1, add: 1, compare: 1, series: 1, pattern: 1, classify: 1 } });
+/**
+ * The fox's chain done, the find of the day taken today (src/game/daily-find.ts: none lies out) - the save of the pieces
+ * of the fairies' episodes. Where the day's find lies depends on the date, and a block that walks her over it picks it
+ * up; its word (daily_find) then waits for a quiet moment its scene does not give, and is lost after 20 s - in one order
+ * of the blocks or another, depending on the day (the split of 2026-12-08). The day as the game keeps it (local time,
+ * src/game/playtime.ts dayKey): a piece started at midnight may still meet it.
+ */
+const fairiesDay = () => { const s = foxDone(), d = new Date(); s.worlds.fairy.daily = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return s; };
+/**
+ * The fox's chain done and the tree of the fairies' drawing found (its mark, as the block "drawing" leaves it): the save
+ * of the piece fairy-ep2, whose fox's hiding place is by that tree.
+ */
+const drawingFound = () => { const s = fairiesDay(); s.worlds.fairy.marks = { ...(s.worlds.fairy.marks ?? {}), drawing: { v: 'tree', day: '2026-12-01', told: true } }; return s; };
 const withHub = (s) => { s.worlds.hub = { quests: {}, final: false, starsTaken: [], flags: { toured: true, woke1: true }, pos: null }; return s; };
 /** The whole world from no save (no group): every piece's. */
 export const ACH_WHOLE = [...ACH_BASE, 'secret_chest', 'three_secrets', 'all_skills', 'first_artifact'];
@@ -306,7 +319,13 @@ export const GROUPS = {
   // the wand of the fireflies), a piece of their own from the save of logic: with them logic came to 1424 s of its 1800
   // on desktop-tall and 1440 on desktop (2026-12-05, past the 60 % of TRY_LIMITS), 612 s of it theirs. Each block sets up
   // what it needs itself and keeps its marks; none reads a block of logic.
-  'fairy-ep': { save: () => foxDone(), friends: [], blocks: ['drawing', 'fox-cache', 'niche', 'firefly', 'butterfly5', 'crown', 'early-bed'] },
+  // the episodes of the fairies, in two pieces since 2026-12-08 (the gate's desktop-tall job of 1213-1772 s on five runs,
+  // past the 60 % of 1800): the drawing first (its book closed is where the save's scenes of achievements come) and the
+  // niche after it (it is found by the drawing's crack); the fifth butterfly not last (the word of the day's find it
+  // queues is said in the calm of the block after it); the early bed last
+  'fairy-ep': { save: () => fairiesDay(), friends: [], blocks: ['drawing', 'niche', 'butterfly5', 'firefly'] },
+  // the fox's hiding place is by the drawing's tree: the piece starts with it found
+  'fairy-ep2': { save: () => drawingFound(), friends: [], blocks: ['fox-cache', 'crown', 'early-bed'] },
   // every friend from no save, nothing else: every kind of task once (not a piece of the world: the pieces have it all)
   tasks: { save: null, friends: FRIENDS, blocks: [] },
   // A phone held upright is a tab of the browser: the installed game is always lying (the manifest's «landscape»). Upright
@@ -317,7 +336,7 @@ export const GROUPS = {
 };
 
 /** The groups that together play the whole world: CI plays each of them in each size but the phone held upright. */
-export const PIECES = ['world1', 'world2', 'finale', 'parents-code', 'shop', 'tasks2', 'tasks3', 'collect', 'wide', 'pip', 'pip2', 'logic', 'fairy-ep', 'worst', 'grown', 'glade'];
+export const PIECES = ['world1', 'world2', 'finale', 'parents-code', 'shop', 'tasks2', 'tasks3', 'collect', 'wide', 'pip', 'pip2', 'logic', 'fairy-ep', 'fairy-ep2', 'worst', 'grown', 'glade'];
 /** The size of a tab of the browser held upright, and the one piece it plays (GROUPS.portrait). */
 export const UPRIGHT = 'mobile-portrait';
 export const UPRIGHT_PIECES = ['portrait'];
