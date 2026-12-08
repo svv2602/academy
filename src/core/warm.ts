@@ -9,6 +9,10 @@
  * nothing culled, and then, in the same frame, draws it as it is - so the picture of the warm-up never reaches the
  * screen. It is asked for by the first frame of the session (behind the start screen) and by the frame drawn behind the
  * closed frame of a change of world (src/game/travel.ts).
+ *
+ * Off until it is measured on the customer's phone (the lead's word of 2026-12-08: what drawing a whole scene uncut
+ * costs there - seconds, or memory - is not known): `on` only with `&warm=1` in the address (the walkthrough:
+ * E2E_WARM=1); turned on for everyone by one line once the measure says so.
  */
 import type * as THREE from 'three';
 
@@ -23,6 +27,8 @@ export interface WarmMeasure {
 }
 
 export const warm = {
+  /** The warm-up is made at all (`&warm=1`). */
+  on: false,
   pending: false,
   /** The warm-ups of the page, the latest last (at most 20). */
   done: [] as WarmMeasure[],

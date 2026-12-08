@@ -155,6 +155,8 @@ Environment (passed on to tools/shot.mjs unchanged):
                           mobile 3, desktop adaptive, desktop-tall 2, mobile-portrait 3)
   E2E_SEED=<text>         ?seed= of the game (ARCH-08): the tasks are drawn from that seed; every walkthrough prints
                           "task sequence (seed …): N tasks, <fingerprint>" and writes shots-e2e/<size>-tasks.txt
+  E2E_WARM=1              the game warms each world up as it is first drawn (&warm=1): the measure of it on S22;
+                          it prints "warm-ups of the worlds drawn: …" (default: off, as the published game)
   E2E_RES=auto            the game moves its resolution by itself under ?debug too (&res=auto): the measure of it
                           on S22; it prints "quality: res …" at the end (default: the whole canvas of the tier)
   E2E_MUTE=<0|1>          1: every size is played without the voice, 0: every size with it (default: desktop-tall

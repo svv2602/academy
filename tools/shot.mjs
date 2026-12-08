@@ -113,6 +113,8 @@ const seed = process.env.E2E_SEED || '';   // ?seed= of the game (ARCH-08): the 
 // E2E_RES=auto: the game moves its resolution by itself under ?debug too (&res=auto, src/core/quality.ts res) - the measure
 // on S22; else it draws the whole of its tier, as the frames of a walkthrough always did
 const resAuto = process.env.E2E_RES === 'auto';
+// E2E_WARM=1: the game warms each world up as it is first drawn (&warm=1, src/core/warm.ts) - off until measured on S22
+const warmOn = process.env.E2E_WARM === '1';
 if (!['', '1', '2', '3', '4', '5'].includes(level)) { console.error(`bad E2E_LEVEL="${level}": expected 1, 2, 3, 4 or 5`); process.exit(2); }
 const usage = (msg) => { console.error(msg); process.exit(2); };
 // The size of the window and the way of control are separate things: a new size only says which group it is in.
@@ -1380,7 +1382,7 @@ try {
       } finally { await plain.close().catch(() => {}); }
     }
     // Everything below plays with ?debug: the reloads keep the address.
-    await page.goto(url + '?debug' + (process.env.Q ? `&q=${process.env.Q}` : '') + (seed ? `&seed=${encodeURIComponent(seed)}` : '') + (resAuto ? '&res=auto' : '')
+    await page.goto(url + '?debug' + (process.env.Q ? `&q=${process.env.Q}` : '') + (seed ? `&seed=${encodeURIComponent(seed)}` : '') + (resAuto ? '&res=auto' : '') + (warmOn ? '&warm=1' : '')
       + (worldId ? `&world=${encodeURIComponent(worldId)}` : ''));
     await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
     // The game's own font (src/style.css, public/fonts/): what Chrome really draws "Play" and a line with two of the

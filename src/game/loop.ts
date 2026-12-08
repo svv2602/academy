@@ -146,7 +146,7 @@ export function startLoop(g: Game, q: Quality, world: WorldFrame): Loop {
     // measured - drawing both lost frames on the S22, and the quality would be judged by the scene's frames.
     if (storyOf(g)?.active !== true) {
       // the first draw of a world: everything it shows later drawn once, unseen - the draw below covers it (src/core/warm.ts)
-      if (warm.pending) { warm.pending = false; warmScene(g.renderer, g.scene, g.camera); }
+      if (warm.pending) { warm.pending = false; if (warm.on) warmScene(g.renderer, g.scene, g.camera); }
       q.render(dt);
       q.meter(meterTime(real, g.still), g.persist);   // the real time of the frame, not the game's cut one
     }

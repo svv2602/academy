@@ -248,6 +248,7 @@ async function boot() {
   // ---------- loop ----------
   // The parts of the loop every world shares are made inside shared(); the first frame is played outside it.
   const loop = opened.scope.shared(() => startLoop(g, quality, w.frame));
+  warm.on = params.get('warm') === '1';   // off until measured on the phone (src/core/warm.ts)
   warm.pending = true;   // the first frame, behind the start screen, warms the first world up (src/core/warm.ts)
   loop.run();
 

@@ -46,6 +46,10 @@ describe('the wiring', () => {
   it('the first frame and the frame behind a change of world ask for it; the frame draws it right before its own draw', () => {
     expect(src['../main.ts']).toMatch(/warm\.pending = true;[^\n]*\n\s*loop\.run\(\)/);
     expect(src['../game/travel.ts']).toMatch(/warm\.pending = true;[^\n]*\n\s*await host\.drawn\(\)/);
-    expect(src['../game/loop.ts']).toMatch(/warmScene\(g\.renderer, g\.scene, g\.camera\); }\n\s*q\.render\(dt\)/);
+    expect(src['../game/loop.ts']).toMatch(/if \(warm\.on\) warmScene\(g\.renderer, g\.scene, g\.camera\); }\n\s*q\.render\(dt\)/);
+  });
+  it('off unless the address has &warm=1 (until the measure on the phone)', () => {
+    expect(warm.on).toBe(false);
+    expect(src['../main.ts']).toContain("warm.on = params.get('warm') === '1';");
   });
 });
