@@ -2746,7 +2746,9 @@ export async function playWorld(h, o = {}) {
         if (!(await gameUntil(() => window.__game.wings().given, null, REACTS))) fail(`${where}: «Обміняти» pressed, the wings are not hers`);
         // the price paid is the one fall of the stars the watch may see here (a purchase, as the shop's): exactly that one is struck out
         const fall = `${stars0} -> ${stars0 - w.price}`;
-        if (!(await g((f) => { const d = window.__stars.drops, i = d.indexOf(f); if (i >= 0) d.splice(i, 1); return i >= 0; }, fall))) fail(`${where}: given, but the stars did not fall by the price once (${fall})`);
+        // the watch writes the fall in a frame of its own: waited for, then struck out
+        if (!(await gameUntil((f) => window.__stars.drops.includes(f), fall, REACTS))) fail(`${where}: given, but the stars did not fall by the price once (${fall})`);
+        await g((f) => { const d = window.__stars.drops; d.splice(d.indexOf(f), 1); }, fall);
         await drive(null, where, async () => {}, async () => {});
         await quiet();
         const after = await now(), paid = stars0 - (await g(() => window.__game.save.stars)), left = await g((id) => window.__game.save.supplies?.[id] ?? 0, w.potion);
