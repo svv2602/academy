@@ -229,3 +229,9 @@ Name. Each file is a subset of its font - only the signs the game needs, nothing
 The colour emoji and the digits drawn on the textures of the world (canvas) stay the device's.
 
 Code: Three.js (MIT).
+The ways of synthesizing the sounds of nature (`src/core/nature-dsp.ts`: a seeded noise, a smooth random curve, one-pole
+filters, the RBJ band-pass, a two-pole resonator, the Chamberlin state-variable filter, a train of decaying sparks, the
+fold of a loop's tail over its head) follow the sound bank of "Sunward Roads"
+(https://github.com/Cryptopiy/Claude-Opus-5.5-Effort-Test-Racing-Games, `games/6-ultracode-sunward-roads/scripts/audio/
+sfx_bank.gd`, MIT, read 2026-12-08), rewritten in TypeScript. Its sounds, models and textures (CC BY 4.0) are not taken:
+every bed and call of our nature is our own, made by code (the customer's word of 2026-12-08: «звуки природы из кода»).
