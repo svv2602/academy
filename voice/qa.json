@@ -10936,5 +10936,13 @@
   "style": "warm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "drop_first": {
+  "text": "Нагорі теж бувають скарби!",
+  "heard": "На горі теж бувають скарби.",
+  "score": 0.98,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

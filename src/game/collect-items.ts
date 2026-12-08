@@ -356,7 +356,9 @@ export function createCollections(g: CollectHost): CollectInWorld {
     // the others of its flock fly up for a moment
     if (it.flock !== undefined) for (const o of items) if (o !== it && o.flock === it.flock && !o.taken) o.fly = 2;
     if (isHigh(it.kind)) {
-      // a rainbow drop up high: a star, nothing more (the cat's word of the first waits for the customer's word on it)
+      // a rainbow drop up high: a star; the first of the game - the cat's word that up there are treasures too (once a
+      // game: pip.told, the customer's «3 - ок» of 2026-12-08), a word of an event that waits for a quiet moment
+      if (!(g.save.pip?.told ?? []).includes('drop_first')) g.speech.later('drop_first', 4000, { then: (said) => { if (said) tellOnce(g.save, 'drop_first'); } });
     } else if (!isSet(it.kind)) {
       // a piece of the picture (PLAY-29): no set, no stars of one. With an easel in the world (src/game/easel.ts) she sets
       // the pieces on it herself: the last one found, the cat sends her there; without one the picture comes alive at once

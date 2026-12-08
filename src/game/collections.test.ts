@@ -403,7 +403,13 @@ describe('the rainbow drops up high (src/game/collect-items.ts)', () => {
     expect(h.ws.found).toEqual([0]);
     expect(h.g.addStars).toHaveBeenCalledTimes(1);
     expect(h.save.stash ?? {}).toEqual({});
-    expect(h.lines).toEqual([]);
+    // the first of the game: the cat's word that up there are treasures too, once (pip.told)
+    expect(h.lines).toEqual(['drop_first']);
+    expect(h.save.pip.told).toContain('drop_first');
+    h.g.hero.root.position.set(20, OTHER_CEILING, 0);
+    c.update(0.016, 0, true);
+    expect(h.ws.found).toEqual([0, 1]);
+    expect(h.lines).toEqual(['drop_first']);
   });
 
   it('the drop at the top: out of the hands of wings of another world; there the cat says once the world\'s wings lift higher', () => {
@@ -420,6 +426,6 @@ describe('the rainbow drops up high (src/game/collect-items.ts)', () => {
     own.h.g.hero.root.position.set(40, OWN_CEILING, 0);
     own.c.update(0.016, 0, true);
     expect(own.h.ws.found).toEqual([2]);
-    expect(own.h.lines).toEqual([]);
+    expect(own.h.lines).toEqual(['drop_first']);    // no fly_higher: the word of the first drop only
   });
 });
