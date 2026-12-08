@@ -195,6 +195,20 @@ describe('the resolution before the tier (src/core/quality.ts res)', () => {
     expect(res.s).toBe(75);
     expect(q.tier).toBe(0);                   // held: the tier keeps its own count
   });
+  it('off by default (S22 2026-12-08): no resAuto - the canvas does not move, the tier alone falls; main.ts turns it on by &res=auto only', async () => {
+    vi.resetModules();
+    const [{ createQuality }, { res }] = await Promise.all([import('./renderer'), import('./quality')]);
+    const save = { tier: 1, launches: 1, pinTier: null } as unknown as Save;
+    const sun = new THREE.DirectionalLight(); const scene = new THREE.Scene(); scene.add(sun);
+    const q = createQuality({ renderer: fakeRenderer(), scene, camera: new THREE.PerspectiveCamera(), sun, save, param: null, touch: true, debug: false });
+    q.apply();
+    const seen = new Set<number>();
+    for (let i = 0; i < 12; i++) { slowFrames(q, 1); seen.add(res.s); }
+    expect([...seen]).toEqual([100]);
+    expect(q.tier).toBe(0);
+    const main = Object.values(import.meta.glob('../main.ts', { query: '?raw', import: 'default', eager: true }))[0] as string;
+    expect(main).toContain("resAuto: params.get('res') === 'auto' })");
+  });
   it('the seconds of a closed frame of a change of world move nothing', async () => {
     const { q, res, transition } = await quality({ param: null, tier: 1, res: true });
     slowFrames(q, 4);

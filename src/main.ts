@@ -143,7 +143,7 @@ const touch = matchMedia('(pointer: coarse)').matches;
 const opened = openWorld(world, scene);
 // The tier, the launch counter and the frame meter (core/renderer.ts): the tier is chosen and stored right here.
 const quality = createQuality({ renderer, scene, camera, sun: opened.sky.sun, save, param: params.get('q'), touch, debug,
-  resAuto: !debug || params.get('res') === 'auto' });
+  resAuto: params.get('res') === 'auto' });   // off until measured again on the phone (src/core/quality.ts res)
 addEventListener('resize', () => quality.apply());
 // the build of the first world is marked until it has been played a while (src/core/crash-guard.ts)
 watchLoading();

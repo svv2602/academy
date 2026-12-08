@@ -1341,28 +1341,16 @@ try {
           const w0 = await p.evaluate(() => document.querySelector('#c').width);
           const m0 = await p.evaluate(() => ({ s: window.__meterSeconds.s, frames: window.__meterSeconds.frames }));
           const t0 = Date.now(); /* clock: log-time */
-          // The resolution goes first (src/core/quality.ts res: the customer's «берем» of 2026-12-07): the canvas shrinks a
-          // step at a time to 70 % of the tier's, and only then the tier falls - the canvas of the lower tier is whole again,
-          // wider than the floor of the top one (q2 x0.7 = 1.4 device pixels a pixel, q1 = 1.5). The page keeps the widths it
-          // drew; the wait ends at the first one wider than the narrowest after the floor.
-          await p.evaluate(() => {
-            const seen = [document.querySelector('#c').width];
-            Object.defineProperty(window, '__widths', { value: seen });
-            setInterval(() => { const w = document.querySelector('#c').width; if (w !== seen.at(-1)) seen.push(w); }, 50); /* clock: no-debug */
-          });
-          const METER_S = 40;
-          await p.waitForFunction(([w, s0, max]) => {
-            const seen = window.__widths, low = Math.min(...seen);
-            return (low <= w * 0.71 && seen.at(-1) > low) || window.__meterSeconds.s - s0 >= max;
-          }, [w0, m0.s, METER_S], { timeout: T(600000), polling: 250 }).catch(() => {}); /* clock: ceiling */
-          const end = await p.evaluate(() => ({ w: document.querySelector('#c').width, s: window.__meterSeconds.s, frames: window.__meterSeconds.frames, seen: window.__widths.slice() }));
+          // The resolution moves only with &res=auto (src/core/quality.ts res, off by default until it is measured again on the
+          // phone: on S22 2026-12-08 its changes of the canvas cost long frames): here the tier alone lowers the quality.
+          const METER_S = 30;
+          await p.waitForFunction(([w, s0, max]) => document.querySelector('#c').width < w || window.__meterSeconds.s - s0 >= max, [w0, m0.s, METER_S],
+            { timeout: T(600000), polling: 250 }).catch(() => {}); /* clock: ceiling */
+          const end = await p.evaluate(() => ({ w: document.querySelector('#c').width, s: window.__meterSeconds.s, frames: window.__meterSeconds.frames }));
           const took = `${(end.s - m0.s).toFixed(1)} s of the meter, ${end.frames - m0.frames} frames, ${((Date.now() - t0) / 1000).toFixed(0)} s of the wall`; /* clock: log-time */
-          const low = Math.min(...end.seen);
-          const steps = end.seen.slice(0, end.seen.indexOf(low) + 1);
-          const stepped = steps.length >= 4 && steps.every((w, i) => i === 0 || w < steps[i - 1]) && low <= w0 * 0.71;
-          const lowered = stepped && end.w > low && end.w < w0;
-          if (lowered) console.log(`without ?debug: slow frames took the canvas down first (${steps.join(' -> ')} px wide), then lowered the quality by itself (${end.w} px; ${took})`);
-          else errors.push(`without ?debug: slow frames did not take the resolution down step by step and then the tier (the canvas: ${end.seen.join(' -> ')} px wide; ${took})`);
+          const lowered = end.w < w0;
+          if (lowered) console.log(`without ?debug: slow frames lowered the quality by itself (canvas ${w0} -> ${end.w} px wide; ${took})`);
+          else errors.push(`without ?debug: slow frames did not lower the quality (the canvas stayed ${w0} px wide; ${took})`);
           // TECH-04: the lowered tier is remembered, so the next launch starts with it, not with the top one again.
           // Read as soon as the start button shows: the game's own fallback needs seconds of frames before it acts.
           if (lowered) {

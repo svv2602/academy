@@ -82,7 +82,7 @@ export function createQuality(o: {
   let auto = autoStart(tier, start.raised && tier === start.tier);
   /** The frame of a change of world was closed in the second being counted. */
   let closedInSecond = false;
-  res.on = o.resAuto ?? !debug; res.held = null; res.s = 100; res.changes = [];
+  res.on = o.resAuto ?? false; res.held = null; res.s = 100; res.changes = [];
 
   function apply() {
     uTier.value = tier;

@@ -77,12 +77,12 @@ export const RES_UP_FPS = 56;
 
 /**
  * The resolution's state shared with ?debug (window.__game.quality.res, src/game/debug.ts): `on` - the game moves `s`
- * by itself (always without ?debug; under ?debug only with `&res=auto` or the lever, so that the frames of a walkthrough
- * stay as they were); `held` - a share the lever holds (null - none); `s` - the share drawn now; `changes` - the last
+ * by itself - only with `&res=auto` or the lever, with ?debug or without (off by default: on S22 2026-12-08 each change of
+ * the canvas cost a long frame and the run went down to q0 - measured again before it is on); `held` - a share the lever holds (null - none); `s` - the share drawn now; `changes` - the last
  * changes, the oldest first; `apply` - draws the canvas at the current share (set by src/core/renderer.ts).
  */
 export const res = {
-  on: true,
+  on: false,
   held: null as number | null,
   s: 100,
   changes: [] as { s: number; tier: Tier }[],
