@@ -3,6 +3,7 @@ import { CASTLE, HALF, MYSTERY_ROCKS, SHIP, ZONES } from './layout';
 import { GROVES, GROVE_GAP, WAYSIDE_KEEP, kelpGroves, sightLines, SIGHT } from './scenery';
 import { lineDist, pathDist } from './terrain';
 import { laminariaGeometry, richRockGeometry } from './sea-look';
+import { waysidePlaces } from './wayside';
 
 describe('the groves of laminaria', () => {
   const groves = kelpGroves();
@@ -22,6 +23,13 @@ describe('the groves of laminaria', () => {
       expect(Math.hypot(SHIP.x - g.x, SHIP.z - g.z)).toBeGreaterThan(SHIP.len / 2 + g.r);
       for (const p of [...MYSTERY_ROCKS, ...WAYSIDE_KEEP]) expect(Math.hypot(p.x - g.x, p.z - g.z)).toBeGreaterThan(g.r + 3);
     }
+  });
+});
+
+describe('the wayside the groves keep clear of', () => {
+  it('is where the wayside of the sea puts its creatures now (WAYSIDE_KEEP follows waysidePlaces)', () => {
+    const now = waysidePlaces().map((p) => [Math.round(p.x), Math.round(p.z)]).sort();
+    expect(WAYSIDE_KEEP.map((p) => [Math.round(p.x), Math.round(p.z)]).sort()).toEqual(now);
   });
 });
 
