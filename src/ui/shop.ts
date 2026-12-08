@@ -17,6 +17,7 @@ import { scrollCue } from './scroll-cue';
 import { sfx, say } from '../core/audio';
 import type { Save } from '../core/save';
 import { GEAR, type Gear, type GearId } from '../game/gear';
+import { cheer, faceCamera } from '../game/hero-acts';
 import { LOOKS, applyLook as putOnLook, lookOf } from '../game/looks';
 import { CATALOG, PET_ITEMS, PET_WEARERS, STOCK_MAX, SUPPLIES, buy, canBuy, dealOf, equip, equipPet, has, item, itemState, petItem, petItemState, petOpen, petWorn, priceOf, stock, type PetWearer, type Slot, type SupplyId } from '../game/shop';
 import { dealDay } from '../game/deal';
@@ -144,7 +145,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): () => void {
     const box = document.createElement('div');
     box.className = 'swatches';
     for (const c of colors) {
-      const b = button(c === now ? 'sel' : '', '', () => { pick(c); render(); });
+      const b = button(c === now ? 'sel' : '', '', () => { pick(c); cheer(); render(); });
       b.style.background = c; b.dataset.color = c;
       box.appendChild(b);
     }
@@ -343,7 +344,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): () => void {
       const cap = !st || st.kind === 'owned' ? '' : st.kind === 'price' ? priceCap(st.price, st.was) : st.kind === 'reward' ? (st.reward === 'trade' ? t('shop_trade') : '🎁') : t('shop_achieve');
       const cls = 'tile' + (shown(slot) === id && peek === null ? ' sel' : '') + (st?.kind === 'silhouette' ? ' sil' : '') + (peek !== null && peek === id ? ' sel' : '')
         + (st?.kind === 'price' && st.was ? ' deal' : '');
-      const b = button(cls, `<span class="ic">${ICON[id ?? 'none'] ?? '❔'}</span>${cap ? `<span class="cap">${cap}</span>` : ''}`, () => { tapThing(slot, id); render(); });
+      const b = button(cls, `<span class="ic">${ICON[id ?? 'none'] ?? '❔'}</span>${cap ? `<span class="cap">${cap}</span>` : ''}`, () => { tapThing(slot, id); cheer(); render(); });
       b.dataset.id = id ?? 'none';
       row.appendChild(b);
     }
@@ -365,6 +366,8 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): () => void {
     render();
     root.classList.remove('hidden');
     hooks.pause(true); hooks.closeup(CLOSEUP);
+    // she turns to the one dressing her while the shop is open, and nods at each choice (src/game/hero-acts.ts, 2026-12-08)
+    faceCamera(true);
     speak(tell ? 'shop_deal' : 'shop_hi');
   };
   const close = () => {
@@ -374,6 +377,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): () => void {
     wearSaved(save, gear);
     wearSavedPets(save, hooks.wearPet);
     root.classList.add('hidden');
+    faceCamera(false);
     hooks.closeup(null); hooks.pause(false);
   };
   $('shopDone').addEventListener('click', close);
@@ -415,7 +419,7 @@ function initLooks(save: Save, gear: Gear, hooks: ShopHooks): void {
     b.addEventListener('click', () => {
       if (!putOnLook(save, l.id)) return;
       wearSaved(save, gear); hooks.applyLook(); hooks.persist();
-      mark();
+      mark(); cheer();
     });
     row.appendChild(b);
   }

@@ -30,6 +30,7 @@ import { gateOpens, gateQuestion, type GateQuestion } from './gate';
 import { scrollCue } from './scroll-cue';
 import { addStrings, isSharedKey, lang, setChildName, setLang, t, tf, type Key } from './strings';
 import { strings as parentStrings } from '../s2/strings-parents';
+import { cheer } from '../game/hero-acts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -235,7 +236,7 @@ export function initStart(sel: { dress: string; hair: string; name: string }, ha
       b.addEventListener('click', () => {
         sel[key] = c;
         box.querySelectorAll('button').forEach((x) => x.classList.toggle('sel', x === b));
-        onChange();
+        onChange(); cheer();   // her nod at the choice (src/game/hero-acts.ts)
       });
       box.appendChild(b);
     }
