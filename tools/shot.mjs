@@ -10370,7 +10370,7 @@ try {
         const base = page.url(), withFairy = base + (base.includes('?') ? '&' : '?') + 'world=fairy';
         const juice = () => g(() => __game.juice.state);
         const giftUp = () => !!document.querySelector('#trade:not(.hidden) #giftCard');
-        const rests = (what) => page.waitForFunction(() => !__game.juice.state.running && __game.juice.state.live === 0, null, { timeout: T(20000) }) /* clock: dom-anim */
+        const rests = (what) => page.waitForFunction(() => !__game.juice.state.running && __game.juice.state.live === 0, null, { timeout: T(60000) }) /* clock: dom-anim */
           .catch(async () => fail(`${what}: the pieces still fly - ${JSON.stringify(await juice())}`));
         const was = await g(() => JSON.stringify(__game.save));
         const t0 = Date.now(); /* clock: log-time */

@@ -33,6 +33,8 @@ export const MAX_PARTS = 60;
 export const BURST = [9, 3] as const, RAYS = [8, 0] as const, POP = [26, 9] as const;
 /** s a piece of a press lives; a flash; the pop's confetti. */
 const LIFE = { burst: 0.55, flash: 0.45, pop: 0.95 };
+/** s of the clock one frame moves the pieces at most. */
+export const MAX_STEP = 0.25;
 /** px/s² that pull the pieces down. */
 const GRAVITY = 900;
 const CONFETTI = ['#ffd23f', '#ff7fbf', '#7fd8ff', '#9be37a', '#c9a0ff', '#ffa86b'];
@@ -99,7 +101,9 @@ function draw(c: CanvasRenderingContext2D, p: Part) {
 }
 
 function frame(now: number) {
-  const dt = juiceState.still ? 0 : Math.min(0.05, (now - last) / 1000);
+  // the pieces live by the clock, a long frame at most MAX_STEP of it: on a slow device (the CI runner draws 1-2 frames
+  // a second) they still fly out in a few frames, not in twenty (the red gate of 96d496d3, 2026-12-08)
+  const dt = juiceState.still ? 0 : Math.min(MAX_STEP, (now - last) / 1000);
   last = now;
   const c = ctx;
   if (!c || !canvas) { parts = []; raf = 0; return; }

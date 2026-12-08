@@ -125,3 +125,12 @@ describe('the pieces held still (the walkthrough\'s picture)', () => {
     expect(j.juiceState.running).toBe(false);
   });
 });
+
+describe('on a slow device (1-2 frames a second)', () => {
+  it('the pieces still fly out in a few frames, not in twenty', () => {
+    j.pop(50, 50);
+    run(Math.ceil(0.95 / j.MAX_STEP) + 1, 700);                // frames 0.7 s apart
+    expect(j.juiceState.live).toBe(0);
+    expect(j.juiceState.running).toBe(false);
+  });
+});
