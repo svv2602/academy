@@ -2711,7 +2711,8 @@ export async function playWorld(h, o = {}) {
   // ---- 4b'''. the world's wings (src/game/world-wings.ts): its resident, its chain done, offers them in the choice of
   // its talk, its words of offering once. With the stars but not the potion the card's «Обміняти» is off - «Не зараз»,
   // nothing goes; with the potion «Обміняти» takes the potion and the price, the wings are hers, its words of giving, the
-  // book's mark. The pass gives the save the stars of the price and the potion (the price is paid out of them).
+  // book's mark. The pass gives the save the stars of the price and the potion (the price is paid out of them); the one
+  // fall of the stars by the price is struck out of the watch (window.__stars), any other fall stays an error.
   {
     const w = await g(() => window.__game.wings?.() ?? null);
     if (w && !w.given) {
@@ -2724,6 +2725,7 @@ export async function playWorld(h, o = {}) {
         if (!(await gameUntil(() => !!document.querySelector('#trade:not(.hidden) #tradeGo'), null, REACTS))) fail(`${where}: «Обмін» shows no card of the wings`);
       };
       await quiet();
+      await starsKept(`before ${where}`);
       const held = await g(() => window.__game.trade?.held === true);
       if (held) await g(() => window.__game.trade.release());
       try {
@@ -2742,6 +2744,9 @@ export async function playWorld(h, o = {}) {
         await shot('wings-card');
         await tapOn('#tradeGo').catch((e) => fail(`${where}: «Обміняти» cannot be pressed: ${why(e)}`));
         if (!(await gameUntil(() => window.__game.wings().given, null, REACTS))) fail(`${where}: «Обміняти» pressed, the wings are not hers`);
+        // the price paid is the one fall of the stars the watch may see here (a purchase, as the shop's): exactly that one is struck out
+        const fall = `${stars0} -> ${stars0 - w.price}`;
+        if (!(await g((f) => { const d = window.__stars.drops, i = d.indexOf(f); if (i >= 0) d.splice(i, 1); return i >= 0; }, fall))) fail(`${where}: given, but the stars did not fall by the price once (${fall})`);
         await drive(null, where, async () => {}, async () => {});
         await quiet();
         const after = await now(), paid = stars0 - (await g(() => window.__game.save.stars)), left = await g((id) => window.__game.save.supplies?.[id] ?? 0, w.potion);
