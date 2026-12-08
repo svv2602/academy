@@ -30,9 +30,9 @@ export const EN_PLACES: readonly EnPlace[] = BIG_SHELLS.map((p): EnPlace => ({ x
  * alike to read (a signpost of level 5), each its own to find.
  */
 export const READ_PLACES: readonly ReadPlace[] = [
-  { id: 'pink_shell', x: BIG_SHELLS[0].x, z: BIG_SHELLS[0].z, kind: 'shell', near: { uk: 'біля рожевої мушлі', ru: 'у розовой ракушки' }, to: { uk: 'до рожевої мушлі', ru: 'к розовой ракушке' } },
-  { id: 'white_shell', x: BIG_SHELLS[1].x, z: BIG_SHELLS[1].z, kind: 'shell', near: { uk: 'біля білої мушлі', ru: 'у белой ракушки' }, to: { uk: 'до білої мушлі', ru: 'к белой ракушке' } },
-  { id: 'gold_shell', x: BIG_SHELLS[2].x, z: BIG_SHELLS[2].z, kind: 'shell', near: { uk: 'біля золотої мушлі', ru: 'у золотой ракушки' }, to: { uk: 'до золотої мушлі', ru: 'к золотой ракушке' } },
+  { id: 'pink_shell', x: BIG_SHELLS[0].x, z: BIG_SHELLS[0].z, kind: 'shell', near: { uk: 'біля рожевої мушлі' }, to: { uk: 'до рожевої мушлі' } },
+  { id: 'white_shell', x: BIG_SHELLS[1].x, z: BIG_SHELLS[1].z, kind: 'shell', near: { uk: 'біля білої мушлі' }, to: { uk: 'до білої мушлі' } },
+  { id: 'gold_shell', x: BIG_SHELLS[2].x, z: BIG_SHELLS[2].z, kind: 'shell', near: { uk: 'біля золотої мушлі' }, to: { uk: 'до золотої мушлі' } },
 ];
 
 /** The big shells on the ground `groundY`: one geometry, a mesh each in its colour of mother-of-pearl (the style's glow). */

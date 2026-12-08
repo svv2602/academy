@@ -23,7 +23,7 @@ export interface RecipeBody {
   recipe: string;
   steps: RecipeStep[];
   /** The recipe written out, a sentence a step. */
-  uk: string[]; ru: string[];
+  uk: string[];
   /** The finds on the panel, in their order: those of the recipe and one or two more. */
   options: RecipeKind[];
   /** The skill noted besides `read` (its level not moved): the order of things. */
@@ -46,7 +46,7 @@ export const WRITTEN = RECIPES.filter((r) => kindsOfRecipe(r).every(isWritten));
 export const stepsAt = (level: number) => Math.min(4, Math.max(2, level - 1));
 
 /** The sentences of `steps` in `lang`. */
-export function writeOut(steps: readonly RecipeStep[], lang: 'uk' | 'ru'): string[] {
+export function writeOut(steps: readonly RecipeStep[], lang: 'uk'): string[] {
   const when = STEP_WORDS[lang][steps.length];
   return steps.map((s, i) => `${when[i]} — ${(RECIPE_WORDS[s.kind][lang] as FindForms)[s.form]}.`);
 }
@@ -78,7 +78,7 @@ export function recipeExample(level: number, recipe: Recipe, rng: Rng, known: re
   const more = shuffle(known.filter((k): k is RecipeKind => isWritten(k) && !mine.includes(k)), rng).slice(0, mine.length >= 3 ? 1 : 2);
   return {
     type: 'recipe', level, prompt: 'q_recipe', hint: HINT,
-    body: { recipe: recipe.id, steps, uk: writeOut(steps, 'uk'), ru: writeOut(steps, 'ru'), options: shuffle([...mine, ...more], rng), also: 'series' },
+    body: { recipe: recipe.id, steps, uk: writeOut(steps, 'uk'), options: shuffle([...mine, ...more], rng), also: 'series' },
   };
 }
 

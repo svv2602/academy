@@ -18,7 +18,7 @@ import { EN } from '../s2/strings-en';
 import { NOTE_IDS, NOTE_TEXTS } from '../s2/strings-book';
 import { wordIcon } from './finds';
 import { GAMES, canPlay, hush, sayWord, speak, startGame, stopGame, gameState, type GameKind } from './wordbook-games';
-import { lang, t, tf, type Key } from './strings';
+import { t, tf, type Key } from './strings';
 import './wordbook.css';
 
 /** A page of the book: a world (`hub` - the Great Tree) and its words, in the order of WORDS (wordbook §1). */
@@ -65,7 +65,7 @@ export const wordbookState = {
 const $ = (id: string) => document.getElementById(id);
 const say = (k: Key) => t(k);
 /** A frame of the book in the language of the game: its English is the clip, this the line under the pictures. */
-const frame = (id: string) => { const l = EN.get(id); return l ? (lang === 'ru' ? l.ru : l.uk) : ''; };
+const frame = (id: string) => { const l = EN.get(id); return l ? l.uk : ''; };
 
 /** The mark of new words on the button of the book (and on the tab of words, src/ui/book.ts). */
 function mark() { $('btnBook')?.classList.toggle('fresh', wordbookState.fresh.size > 0); }
@@ -224,7 +224,7 @@ export function renderNotes(save: Save) {
   });
   const i = wordbookState.note, id = NOTE_IDS[i];
   text.classList.toggle('hidden', !(id && found(id)));
-  text.innerHTML = id && found(id) ? `<span class="uk">${NOTE_TEXTS[id].uk}</span>` + (lang === 'ru' ? `<span class="ru">${NOTE_TEXTS[id].ru}</span>` : '') : '';
+  text.innerHTML = id && found(id) ? `<span class="uk">${NOTE_TEXTS[id].uk}</span>` : '';
   // a note open: its text instead of the line (the page of Pip fits 844x390 without scrolling)
   line.classList.toggle('hidden', !!(id && found(id)));
   const pieces = MAP_PLACES.filter((_, k) => save.pip.pieces.includes(k + 1)).length;

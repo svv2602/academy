@@ -35,27 +35,6 @@ const uk = {
 } satisfies Record<string, string>;
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
-const ru: Record<keyof typeof uk, string> = {
-  pip_cat_who: 'Это Пип. Он прилетел из-за моря и говорит по-английски.',
-  pip_cat_hello: '«Hello» — это «привет». Помаши ему!',
-  pip_cat_lost: 'Пип потерялся. Его дом далеко-далеко.',
-  pip_cat_map: 'Ветер разнёс его карту по мирам. Поможем собрать?',
-  pip_cat_learn: 'Пип будет говорить по-английски, а я подскажу, если нужно.',
-  pip_cat_piece: 'Ещё кусочек — и Пип ближе к дому.',
-  pip_cat_cap: 'Смотри, у Пипа новая шапочка! Ему очень идёт.',
-  pip_cat_star: 'Золотые звёзды — это просьбы Пипа. Каждый день новые!',
-  pip_cat_en_off: 'Пип полетел в гости к друзьям.',
-  pip_cat_go_free: 'Иди сама, дорожки искорок не будет. Слушай Пипа!',
-  pip_cat_go_flower: 'Пип просит: найди красный цветок!',
-  pip_cat_go_house: 'Пип просит: иди к маленькому домику!',
-  pip_cat_gp_who: 'Это дедушка Пипа — капитан воздушного кораблика!',
-  pip_cat_gp_map: 'Без целой карты даже капитан не найдёт дорогу домой.',
-  pip_cat_gp_story: 'Дедушка рассказывает, что видел. Послушай и найди!',
-  pip_cat_gp_hello: '«Ahoy» — так здороваются моряки.',
-  pip_cat_ready: 'Карта собрана! Пип полетит домой от Великого Древа.',
-  pip_cat_bye: 'Пип полетел домой. Но он обещал вернуться!',
-  pip_cat_visit: 'Смотри, кто прилетел в гости!',
-};
 
 const spoken = {
   pip_cat_who: 'warm', pip_cat_hello: 'joy', pip_cat_lost: 'calm', pip_cat_map: 'warm', pip_cat_learn: 'warm',
@@ -65,7 +44,7 @@ const spoken = {
   pip_cat_gp_story: 'warm', pip_cat_gp_hello: 'warm', pip_cat_ready: 'joy', pip_cat_bye: 'warm', pip_cat_visit: 'joy',
 } as const satisfies Record<keyof typeof uk, VoiceStyle>;
 
-export const strings = { id: 's2-pip', table: { uk, ru }, spoken } satisfies PartStrings;
+export const strings = { id: 's2-pip', table: { uk }, spoken } satisfies PartStrings;
 
 declare module '../ui/strings' {
   interface WorldTables { 's2-pip': typeof strings }

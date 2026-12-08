@@ -34,7 +34,7 @@ describe('a task of her plot', () => {
       expect(right).toBeLessThanOrEqual(cap);
       expect(body.options.length).toBe(4);
       for (const part of body.parts) expect(part.n).toBeLessThanOrEqual(cap);
-      for (const text of [body.uk, body.ru]) expect(text, body.id).not.toMatch(/[{}@]/);
+      for (const text of [body.uk]) expect(text, body.id).not.toMatch(/[{}@]/);
     }
   });
   it('every task is held by some plot of the list', () => {
@@ -54,7 +54,6 @@ describe('a task of her plot', () => {
       expect(t.spec.body.options[t.spec.body.answer]).toBe(2);
       expect(t.change).toEqual({ kind: 'plant', n: 2, plant: 'carrot' });
       expect(t.spec.body.uk).toBe('Кролик хоче, щоб на всіх грядках щось росло. На ділянці 6 грядок, на 4 уже росте. На скількох грядках ще посадити?');
-      expect(t.spec.body.ru).toBe('Кролик хочет, чтобы на всех грядках что-то росло. На участке 6 грядок, на 4 уже растёт. На скольких грядках ещё посадить?');
     }
   });
   it('the change gives what was asked: the seeds that lack, the treat to the ones counted', () => {

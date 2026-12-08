@@ -28,7 +28,7 @@ export const notesFor = (level: number): NoteId[] => NOTE_IDS.filter((id) => NOT
 export interface NoteBody {
   id: NoteId;
   /** The text read, Ukrainian, and its Russian caption. */
-  uk: string; ru: string;
+  uk: string;
   /** The words of the text lit on rung 2. */
   key: readonly string[];
   /** The answers in their order on the panel: pictures, or numbers in order. */
@@ -69,7 +69,7 @@ export function noteExample(level: number, id: NoteId, rng: Rng): NoteSpec {
   return {
     type: 'note', level, prompt: 'q_note', hint: hintOf(id),
     body: {
-      id, uk: NOTE_TEXTS[id].uk, ru: NOTE_TEXTS[id].ru, key: def.key, options, answer: options.indexOf(right),
+      id, uk: NOTE_TEXTS[id].uk, key: def.key, options, answer: options.indexOf(right),
       ...(pebbles ? { pebbles } : {}), ...(q.ask === 'number' ? { also: q.also } : {}),
     },
   };

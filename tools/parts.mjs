@@ -50,7 +50,7 @@ export async function partStrings(src = SRC, mark = MARK) {
     const shown = relative(src, file);
     const { strings } = await import(pathToFileURL(file).href);
     if (!isTable(strings) || typeof strings.id !== 'string' || strings.id === ''
-      || !isTable(strings.table) || !isTable(strings.table.uk) || !isTable(strings.table.ru) || !isTable(strings.spoken)) {
+      || !isTable(strings.table) || !isTable(strings.table.uk) || !isTable(strings.spoken)) {
       throw new Error(`${shown} says it holds ${what} and exports no \`strings\` of that form`);
     }
     if (seen.has(strings.id)) throw new Error(`${shown}: the part "${strings.id}" is already in ${seen.get(strings.id)}`);

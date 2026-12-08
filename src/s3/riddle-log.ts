@@ -46,7 +46,7 @@ export const TITLE_WORDS = 4;
  * A story named by its first words in `lang` (up to TITLE_WORDS, never a number to draw, its last mark taken off) and
  * «…» - no line of its own to translate: the text is the story's. A story no longer in the list (struck out): null.
  */
-export function riddleTitle(id: string, lang: 'uk' | 'ru'): string | null {
+export function riddleTitle(id: string, lang: 'uk'): string | null {
   const tale = TALES.find((t) => t.id === id);
   if (!tale) return null;
   const words: string[] = [];
@@ -58,7 +58,7 @@ export function riddleTitle(id: string, lang: 'uk' | 'ru'): string | null {
 }
 
 /** The last `n` stories of the log, the newest first, each with its title and how it ended; a story struck out is left out. */
-export function riddleRows(s: Pick<Save, 'riddleLog'>, lang: 'uk' | 'ru', n = 5): RiddleRow[] {
+export function riddleRows(s: Pick<Save, 'riddleLog'>, lang: 'uk', n = 5): RiddleRow[] {
   const rows: RiddleRow[] = [];
   for (const e of [...(s.riddleLog ?? [])].reverse()) {
     const title = riddleTitle(e.id, lang);

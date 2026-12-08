@@ -17,9 +17,9 @@ describe('the forms of a word by its number', () => {
     expect([2, 3, 4, 22, 24].map(formOf)).toEqual([1, 1, 1, 1, 1]);
     expect([0, 5, 9, 10, 11, 12, 14, 15, 20, 25].map(formOf)).toEqual([2, 2, 2, 2, 2, 2, 2, 2, 2, 2]);
   });
-  it('the text takes the word in its form, in both languages', () => {
+  it('the text takes the word in its form', () => {
     expect(textOf('{r:row} по {n:board}', 'uk', { r: 2, n: 5 })).toBe('2 ряди по 5 дощок');
-    expect(textOf('{r:row} по {n:board}', 'ru', { r: 3, n: 4 })).toBe('3 ряда по 4 доски');
+    expect(textOf('{r:row} по {n:board}', 'uk', { r: 3, n: 4 })).toBe('3 ряди по 4 дошки');
     expect(textOf('{a:nail}, {b}', 'uk', { a: 1, b: 7 })).toBe('1 цвях, 7');
     expect(() => textOf('{z}', 'uk', { a: 1 })).toThrow();
     expect(() => textOf('{a:spoon}', 'uk', { a: 1 })).toThrow();
@@ -34,12 +34,11 @@ describe('the list of the orders', () => {
     for (const t of TALES) expect(isJob(t.id), t.id).toBe(false);
     for (let l = 1; l <= 5; l++) expect(JOBS.filter((j) => j.level === l).length, `level ${l}`).toBeGreaterThanOrEqual(2);
   });
-  it('both languages: every number and word of one in the other, the question last, no number at a sentence\'s start', () => {
+  it('every word of a number is known, the question last, no number at a sentence\'s start', () => {
     const marks = (s: string) => [...s.matchAll(/\{(\w+)(?::(\w+))?\}/g)].map((m) => m[0]).sort();
     for (const j of JOBS) {
-      expect(marks(j.ru), j.id).toEqual(marks(j.uk));
       for (const [, w] of [...j.uk.matchAll(/\{\w+:(\w+)\}/g)]) expect(WORDS[w], `${j.id}: ${w}`).toBeDefined();
-      for (const text of [j.uk, j.ru]) {
+      for (const text of [j.uk]) {
         const s = sentencesOf(text);
         expect(s.at(-1), j.id).toMatch(/\?$/);
         for (const x of s) expect(x, j.id).not.toMatch(/^\{/);
@@ -80,7 +79,7 @@ describe('the task of an order', () => {
     for (const j of JOBS) for (const seed of SEEDS.slice(0, 40)) {
       const s = jobExample(j.level, j, mulberry32(seed)), b = s.body;
       expect([s.type, s.prompt, b.trick, b.id]).toEqual(['riddle', 't_riddle', false, j.id]);
-      for (const text of [b.uk, b.ru]) expect(text, j.id).not.toMatch(/[{}]/);
+      for (const text of [b.uk]) expect(text, j.id).not.toMatch(/[{}]/);
       expect(s.hint?.rungs.length).toBe(3);
     }
   });

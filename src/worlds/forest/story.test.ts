@@ -31,19 +31,19 @@ describe('the cut-scenes of the forest (WORLD-13)', () => {
     expect(storyProblems(FOREST_STORIES)).toEqual([]);
   });
 
-  it('every frame has one line of the cat, spoken, in both languages, at most 12 words; the titles are not spoken', () => {
-    const { uk, ru } = strings.table as Record<'uk' | 'ru', Record<string, string>>;
+  it('every frame has one line of the cat, spoken, at most 12 words; the titles are not spoken', () => {
+    const { uk } = strings.table as Record<'uk', Record<string, string>>;
     const spoken = strings.spoken as Record<string, string>;
     expect(new Set(shots.map((s) => s.line)).size).toBe(shots.length);
     for (const s of shots) {
-      for (const text of [uk[s.line], ru[s.line]]) {
+      for (const text of [uk[s.line]]) {
         expect(text, s.line).toBeTruthy();
         expect(text, s.line).not.toMatch(/[0-9{}]/);
         expect(text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length, s.line).toBeLessThanOrEqual(LINE_WORDS);
       }
       expect(spoken[s.line], `${s.line} is not listed for recording`).toBeTruthy();
     }
-    for (const s of FOREST_STORIES) { expect(uk[s.title]).toBeTruthy(); expect(ru[s.title]).toBeTruthy(); expect(spoken[s.title]).toBeUndefined(); }
+    for (const s of FOREST_STORIES) { expect(uk[s.title]).toBeTruthy(); expect(spoken[s.title]).toBeUndefined(); }
   });
 
   it('the frames are the world\'s own files: story/forest/, each with its depth map at most 100 KB, all at most 1 MB', () => {

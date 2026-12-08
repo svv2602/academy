@@ -15,16 +15,15 @@ const templates = TALES.filter((t): t is TaleTemplate => !isFixedTale(t));
 const sentences = (text: string) => text.split(/(?<=[.?!][»”]?)\s+/);
 
 describe('the stories of the funny word problems (src/s3/riddle-tales.ts, LEARN-41)', () => {
-  it('every level of the skill has stories; ids are unique; every story is told in both languages', () => {
+  it('every level of the skill has stories; ids are unique; every story is told', () => {
     for (const level of [1, 2, 3, 4, 5]) expect(TALES.filter((t) => t.level === level).length, `level ${level}`).toBeGreaterThanOrEqual(3);
     expect(new Set(TALES.map((t) => t.id)).size).toBe(TALES.length);
-    for (const t of TALES) { expect(t.uk.trim(), t.id).not.toBe(''); expect(t.ru.trim(), t.id).not.toBe(''); }
+    for (const t of TALES) expect(t.uk.trim(), t.id).not.toBe('');
   });
 
-  it('a template names the same numbers in the same order in both languages, each with its range and its picture', () => {
+  it('a template names each number once, each with its range and its picture', () => {
     for (const t of templates) {
-      const uk = placesOf(t.uk).map((p) => p.slot), ru = placesOf(t.ru).map((p) => p.slot);
-      expect(ru, t.id).toEqual(uk);
+      const uk = placesOf(t.uk).map((p) => p.slot);
       expect(new Set(uk).size, `${t.id}: a number named twice`).toBe(uk.length);
       expect(Object.keys(t.range).sort(), t.id).toEqual([...uk].sort());
       for (const s of uk) expect(t.emoji?.[s], `${t.id}: the picture of ${s}`).toBeTruthy();
@@ -48,9 +47,9 @@ describe('the stories of the funny word problems (src/s3/riddle-tales.ts, LEARN-
 
   it('the form of a word by its number: 1 (21) / 2–4 (22–24) / 5 and more, and 11–14', () => {
     expect([1, 2, 3, 4, 5, 9, 10, 11, 12, 14, 15, 20, 21, 22, 24, 25, 111, 112].map(formOf)).toEqual([0, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 0, 1, 1, 2, 2, 2]);
-    const nouns: Record<string, Noun> = { кіт: { uk: ['кіт', 'коти', 'котів'], ru: ['кот', 'кота', 'котов'], emoji: '🐱' } };
+    const nouns: Record<string, Noun> = { кіт: { uk: ['кіт', 'коти', 'котів'], emoji: '🐱' } };
     expect(tell('Було {a:кіт} і ще {b}.', 'uk', { a: 1, b: 5 }, nouns)).toBe('Було 1 кіт і ще 5.');
-    expect(tell('Было {a:кіт}.', 'ru', { a: 3 }, nouns)).toBe('Было 3 кота.');
+    expect(tell('Було {a:кіт}.', 'uk', { a: 3 }, nouns)).toBe('Було 3 коти.');
     expect(tell('Було {a:кіт}.', 'uk', { a: 12 }, nouns)).toBe('Було 12 котів.');
     expect(() => tell('{a:пес}', 'uk', { a: 2 }, nouns)).toThrow(/пес/);
   });
@@ -76,7 +75,7 @@ describe('a funny word problem (src/game/tasks/riddle.ts, LEARN-41)', () => {
       expect(new Set(b.options).size, where).toBe(4);
       for (const v of b.options) { expect(v, where).toBeGreaterThanOrEqual(0); expect(v, where).toBeLessThanOrEqual(TALE_MAX); }
       expect([...b.options].sort((x, y) => x - y), where).toEqual(b.options);
-      for (const text of [b.uk, b.ru]) {
+      for (const text of [b.uk]) {
         expect(text, where).not.toMatch(/[{}]/);
         for (const s of sentences(text)) expect(s, `${where}: a sentence starts with a number`).not.toMatch(/^\d/);
       }
@@ -99,8 +98,6 @@ describe('a funny word problem (src/game/tasks/riddle.ts, LEARN-41)', () => {
       expect(sum.value, where).toBeGreaterThanOrEqual(1);
       expect(sum.low, where).toBeGreaterThanOrEqual(0);
       expect(sum.high, where).toBeLessThanOrEqual(TALE_MAX);
-      // the numbers of the Russian story are the Ukrainian one's, in the same order
-      expect((b.ru.match(/\d+/g) ?? []).map(Number), where).toEqual(digits);
       expect(b.parts.map((p) => p.n), where).toEqual(digits);
       expect(b.parts.filter((p) => p.extra).length, where).toBe(t.extra ? 1 : 0);
       expect(b.example, where).toBe(exampleOf(t.answer, n));

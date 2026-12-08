@@ -61,7 +61,7 @@ interface PlotJob {
   /** The levels of «Задачі» it is offered on: on 1 every number and sum is 10 at most, else 20. */
   levels: readonly number[];
   /** `{who}` - the guest's name (or the cat's); `{a:@A}` - the word of `words.A`; else as ./jobs.ts `textOf`. */
-  uk: string; ru: string;
+  uk: string;
   /** Her numbers for it, and the cat's drawn from `rng`; null - her plot does not hold it. */
   draw(p: PlotNow, rng: Rng): Drawn | null;
   terms(n: Numbers, d: Drawn): Term[];
@@ -73,9 +73,9 @@ const BED = '🟫', SPROUT = '🌱', SEED = '🌰', PET = '🐾', TREAT = '🍪'
 const GUEST_EMOJI: Readonly<Record<GuestId, string>> = { rabbit: '🐰', mouse: '🐭', tit: '🐦', snail: '🐌' };
 const CROP_EMOJI: Readonly<Record<GardenPlant, string>> = { carrot: '🥕', pumpkin: '🎃', sunflower: '🌻', strawberry: '🍓' };
 /** The names of the guests in the texts; the cat's when a task tells of no guest. */
-const NAMES: Readonly<Record<GuestId | 'cat', { uk: string; ru: string }>> = {
-  rabbit: { uk: 'Кролик', ru: 'Кролик' }, mouse: { uk: 'Мишка', ru: 'Мышка' }, tit: { uk: 'Синичка', ru: 'Синичка' },
-  snail: { uk: 'Равлик', ru: 'Улитка' }, cat: { uk: 'Кіт', ru: 'Кот' },
+const NAMES: Readonly<Record<GuestId | 'cat', { uk: string }>> = {
+  rabbit: { uk: 'Кролик' }, mouse: { uk: 'Мишка' }, tit: { uk: 'Синичка' },
+  snail: { uk: 'Равлик' }, cat: { uk: 'Кіт' },
 };
 
 const pickOf = <T>(xs: readonly T[], rng: Rng): T => xs[Math.floor(rng() * xs.length)];
@@ -91,26 +91,22 @@ export const PLOT_JOBS: readonly PlotJob[] = [
     draw: (p, rng) => (p.planted >= 1 && p.beds > p.planted ? { n: { n: p.beds, m: p.planted }, who: p.guests.length ? pickOf(p.guests, rng) : null } : null),
     terms: (n) => [{ n: n.n, sign: 1, emoji: BED }, { n: n.m, sign: -1, emoji: SPROUT }],
     change: (d) => ({ kind: 'plant', n: d.n.n - d.n.m, plant: d.who ? GUEST_PLANT[d.who] : 'carrot' }),
-    uk: '{who} хоче, щоб на всіх грядках щось росло. На ділянці {n:bed}, на {m} уже росте. На скількох грядках ще посадити?',
-    ru: '{who} хочет, чтобы на всех грядках что-то росло. На участке {n:bed}, на {m} уже растёт. На скольких грядках ещё посадить?' },
+    uk: '{who} хоче, щоб на всіх грядках щось росло. На ділянці {n:bed}, на {m} уже росте. На скількох грядках ще посадити?' },
   { id: 'job_plot_seeds', levels: [1, 2],
     draw: (p, rng) => (seedsIn(p) >= 1 ? { n: { s: seedsIn(p), k: randInt(2, 5, rng) } } : null),
     terms: (n) => [{ n: n.s, sign: 1, emoji: SEED }, { n: n.k, sign: 1, emoji: SEED }],
     change: (d, p) => ({ kind: 'seeds', n: d.n.k, plant: mostHeld(p) }),
-    uk: 'У тебе {s:seed}. Кіт дає ще {k}. Скільки насінин у тебе буде?',
-    ru: 'У тебя {s:seed}. Кот даёт ещё {k}. Сколько семечек у тебя будет?' },
+    uk: 'У тебе {s:seed}. Кіт дає ще {k}. Скільки насінин у тебе буде?' },
   { id: 'job_plot_need', levels: [1, 2],
     draw: (p) => { const e = p.beds - p.planted, s = seedsIn(p); return s >= 1 && e > s ? { n: { e, s } } : null; },
     terms: (n) => [{ n: n.e, sign: 1, emoji: BED }, { n: n.s, sign: -1, emoji: SEED }],
     change: (d, p) => ({ kind: 'seeds', n: d.n.e - d.n.s, plant: mostHeld(p) }),
-    uk: 'Порожніх грядок — {e}, а насінин у тебе {s}. Скільки насінин не вистачає, щоб засадити всі?',
-    ru: 'Пустых грядок — {e}, а семечек у тебя {s}. Сколько семечек не хватает, чтобы засадить все?' },
+    uk: 'Порожніх грядок — {e}, а насінин у тебе {s}. Скільки насінин не вистачає, щоб засадити всі?' },
   { id: 'job_plot_crowd', levels: [1, 2],
     draw: (p) => (p.guests.length >= 1 && p.pets.length >= 1 ? { n: { g: p.guests.length, p: p.pets.length }, who: p.guests[0] } : null),
     terms: (n, d) => [{ n: n.g, sign: 1, emoji: GUEST_EMOJI[d.who!] }, { n: n.p, sign: 1, emoji: PET }],
     change: () => ({ kind: 'treat', n: 0, who: 'all' }),
-    uk: 'На галявині живуть {g:guest} і {p:pet}. Кіт хоче пригостити кожного. Скільки смаколиків треба?',
-    ru: 'На поляне живут {g:guest} и {p:pet}. Кот хочет угостить каждого. Сколько угощений нужно?' },
+    uk: 'На галявині живуть {g:guest} і {p:pet}. Кіт хоче пригостити кожного. Скільки смаколиків треба?' },
   { id: 'job_plot_store', levels: [1, 2],
     draw: (p, rng) => {
       // two plants in the store whose guests have come: the treat goes to them
@@ -121,23 +117,20 @@ export const PLOT_JOBS: readonly PlotJob[] = [
     },
     terms: (n, d) => [{ n: n.a, sign: 1, emoji: CROP_EMOJI[d.words!.A as GardenPlant] }, { n: n.b, sign: 1, emoji: CROP_EMOJI[d.words!.B as GardenPlant] }],
     change: (d, p) => ({ kind: 'treat', n: 0, who: p.guests.filter((g) => GUEST_PLANT[g] === d.words!.A || GUEST_PLANT[g] === d.words!.B) }),
-    uk: 'У коморі {a:@A} і {b:@B}. Скільки їх разом?',
-    ru: 'В кладовой {a:@A} и {b:@B}. Сколько их вместе?' },
+    uk: 'У коморі {a:@A} і {b:@B}. Скільки їх разом?' },
   // ---------- level 3: equal parts ----------
   { id: 'job_plot_each', levels: [3],
     draw: (p, rng) => (p.guests.length >= 2 ? { n: { g: p.guests.length, k: randInt(2, 5, rng) } } : null),
     terms: (n) => times(n.g, { n: n.k, sign: 1, emoji: TREAT }), tempting: (n) => [n.g + n.k],
     change: () => ({ kind: 'treat', n: 0, who: 'all' }),
-    uk: 'Кожен із {g} гостей хоче по {k:treat}. Скільки смаколиків приготувати?',
-    ru: 'Каждый из {g} гостей хочет по {k:treat}. Сколько угощений приготовить?' },
+    uk: 'Кожен із {g} гостей хоче по {k:treat}. Скільки смаколиків приготувати?' },
   // ---------- level 4: two actions ----------
   { id: 'job_plot_plan', levels: [4],
     draw: (p) => { const s = seedsIn(p); return p.planted >= 1 && s >= 1 && p.beds - p.planted > s ? { n: { n: p.beds, m: p.planted, s } } : null; },
     terms: (n) => [{ n: n.n, sign: 1, emoji: BED }, { n: n.m, sign: -1, emoji: SPROUT }, { n: n.s, sign: -1, emoji: SEED }],
     tempting: (n) => [n.n - n.m, n.n - n.s],
     change: (d, p) => ({ kind: 'seeds', n: d.n.n - d.n.m - d.n.s, plant: mostHeld(p) }),
-    uk: 'На ділянці {n:bed}, на {m} уже росте. У тебе {s:seed}. Скільки насінин ще треба, щоб засадити всі грядки?',
-    ru: 'На участке {n:bed}, на {m} уже растёт. У тебя {s:seed}. Сколько семечек ещё нужно, чтобы засадить все грядки?' },
+    uk: 'На ділянці {n:bed}, на {m} уже росте. У тебе {s:seed}. Скільки насінин ще треба, щоб засадити всі грядки?' },
   // ---------- level 5: two actions and a number too many (her pets, or her guests) ----------
   { id: 'job_plot_plan_extra', levels: [5],
     draw: (p) => {
@@ -148,12 +141,11 @@ export const PLOT_JOBS: readonly PlotJob[] = [
     terms: (n) => [{ n: n.n, sign: 1, emoji: BED }, { n: n.m, sign: -1, emoji: SPROUT }, { n: n.s, sign: -1, emoji: SEED }, { n: n.x, sign: 1, emoji: PET, extra: true }],
     tempting: (n) => [n.n - n.m - n.s + n.x, n.n - n.m],
     change: (d, p) => ({ kind: 'seeds', n: d.n.n - d.n.m - d.n.s, plant: mostHeld(p) }),
-    uk: 'На ділянці {n:bed}, на {m} уже росте. У тебе {s:seed}. А ще на галявині живуть {x:@X}. Скільки насінин ще треба, щоб засадити всі грядки?',
-    ru: 'На участке {n:bed}, на {m} уже растёт. У тебя {s:seed}. А ещё на поляне живут {x:@X}. Сколько семечек ещё нужно, чтобы засадить все грядки?' },
+    uk: 'На ділянці {n:bed}, на {m} уже росте. У тебе {s:seed}. А ще на галявині живуть {x:@X}. Скільки насінин ще треба, щоб засадити всі грядки?' },
 ];
 
 /** The text of a task of her plot: the guest's name, the words of its plants, then the numbers (./jobs.ts `textOf`). */
-function plotText(text: string, lang: 'uk' | 'ru', d: Drawn): string {
+function plotText(text: string, lang: 'uk', d: Drawn): string {
   const named = text.replace('{who}', NAMES[d.who ?? 'cat'][lang]).replace(/@(\w+)/g, (_, k: string) => {
     const w = d.words?.[k];
     if (!w) throw new Error(`no word "${k}" for the text "${text}"`);
@@ -196,7 +188,7 @@ export function plotJobOf(level: number, p: PlotNow, rng: Rng, avoid: string | n
     if (!held.length) continue;
     const others = held.filter((h) => h.job.id !== avoid);
     const { job, d, terms } = pickOf(others.length ? others : held, rng);
-    const spec = jobSpec(level, job.id, plotText(job.uk, 'uk', d), plotText(job.ru, 'ru', d), terms, job.tempting?.(d.n) ?? [], rng);
+    const spec = jobSpec(level, job.id, plotText(job.uk, 'uk', d), terms, job.tempting?.(d.n) ?? [], rng);
     return { spec, change: job.change(d, p) };
   }
   return null;

@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { noteSubject } from '../s2/subjects';
 import { canvasFont, labelTexture } from '../core/canvas-text';
-import { lang, type SpokenKey } from '../ui/strings';
+import { type SpokenKey } from '../ui/strings';
 import { el, hideAnswers, showClose } from '../ui/ui';
 import type { Game } from './context';
 import type { WorldScope } from './scope';
@@ -109,7 +109,7 @@ function lightCard(s: Standing, time: number) {
 
 /** A board's texture: its words in the game's font (../core/canvas-text.ts), on the wood of the board. */
 function boardTexture(p: ReadPlace): THREE.Texture | null {
-  const text = boardText(p, lang === 'ru' ? 'ru' : 'uk');
+  const text = boardText(p, 'uk');
   return labelTexture(512, 128, canvasFont(800, 60), text, (x) => {
     x.fillStyle = '#c99a5b'; x.fillRect(0, 0, 512, 128);
     x.fillStyle = '#4a2c12'; x.textAlign = 'center'; x.textBaseline = 'middle';
@@ -147,7 +147,7 @@ function buildPost(g: Game, show: SignpostShow, at: { x: number; z: number }): T
 }
 
 /** The card of the boards: the goal's picture, then the boards top to bottom, as the post has them. */
-function buildCard(show: SignpostShow, goalText?: { uk: string; ru: string }): HTMLElement {
+function buildCard(show: SignpostShow, goalText?: { uk: string }): HTMLElement {
   const card = document.createElement('div');
   card.id = 'signCard';
   card.className = 'hidden';
@@ -160,7 +160,7 @@ function buildCard(show: SignpostShow, goalText?: { uk: string; ru: string }): H
   const goal = document.createElement('div');
   goal.className = 'sign-goal';
   // a scroll of the day (PLAY-42) names the place in words: its text, not the picture that would give it away
-  goal.textContent = goalText ? goalText[lang === 'ru' ? 'ru' : 'uk'] : READ_PICTURE[show.target.kind];
+  goal.textContent = goalText ? goalText.uk : READ_PICTURE[show.target.kind];
   goal.style.fontSize = goalText ? '22px' : '28px';
   if (goalText) card.style.maxWidth = '86vw';      // a sentence to read is wider than a picture: upright it would run tall
   card.append(goal);
@@ -168,7 +168,7 @@ function buildCard(show: SignpostShow, goalText?: { uk: string; ru: string }): H
     const row = document.createElement('div');
     row.dataset.board = p.id;
     row.style.borderRadius = '8px'; row.style.padding = '2px 8px'; row.style.margin = '2px 0';
-    row.textContent = `${show.pictures ? `${READ_PICTURE[p.kind]} ` : ''}${boardText(p, lang === 'ru' ? 'ru' : 'uk')}`;
+    row.textContent = `${show.pictures ? `${READ_PICTURE[p.kind]} ` : ''}${boardText(p, 'uk')}`;
     card.append(row);
   }
   document.body.append(card);
@@ -182,7 +182,7 @@ function buildCard(show: SignpostShow, goalText?: { uk: string; ru: string }): H
  * in place of the picture of the place - and `ask`, the cat's question in place of the signpost's.
  */
 export async function runSignpost(g: Game, scope: WorldScope, o: {
-  place: ReadPlace; level: number; from?: { x: number; z: number }; goal?: { uk: string; ru: string }; ask?: SpokenKey;
+  place: ReadPlace; level: number; from?: { x: number; z: number }; goal?: { uk: string }; ask?: SpokenKey;
 }): Promise<SignpostRun> {
   const places = g.world.readPlaces ?? [];
   if (standing.has(g) || !places.some((p) => p.id === o.place.id)) return { solved: false, wrong: 0 };

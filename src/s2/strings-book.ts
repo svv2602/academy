@@ -34,15 +34,15 @@ export type NoteId = (typeof NOTE_IDS)[number];
  * interface its Russian is a small caption under it. No numbers in figures (they are words, like the spoken lines) and no
  * name of the child. The one source of these texts: the task `note` (part D2) reads them from here.
  */
-export const NOTE_TEXTS: Record<NoteId, { uk: string; ru: string }> = {
-  note_1: { uk: 'Привіт! Я Піп. Я загубив карту.', ru: 'Привет! Я Пип. Я потерял карту.' },
-  note_2: { uk: 'Шукай під грибом біля будиночка.', ru: 'Ищи под грибом у домика.' },
-  note_3: { uk: 'Тут живуть рибки. Порахуй рожеві камінчики на березі!', ru: 'Тут живут рыбки. Посчитай розовые камешки на берегу!' },
-  note_4: { uk: 'Скарб там, де вода. Шукай біля ставка, під кущиком.', ru: 'Клад там, где вода. Ищи у пруда, под кустиком.' },
-  note_5: { uk: 'Ліс великий. Іди туди, де червоні грибочки.', ru: 'Лес большой. Иди туда, где красные грибочки.' },
-  note_6: { uk: 'Я біжу і дзюркочу, а спати не хочу. Хто я?', ru: 'Я бегу и журчу, а спать не хочу. Кто я?' },
-  note_7: { uk: 'Сова не любить шуму. Підійди тихенько і подивися вгору.', ru: 'Сова не любит шума. Подойди тихонько и посмотри вверх.' },
-  note_8: { uk: 'Білочка сховала горішки. Три — під кущем, один — на пеньку. Скільки всього?', ru: 'Белочка спрятала орешки. Три — под кустом, один — на пеньке. Сколько всего?' },
+export const NOTE_TEXTS: Record<NoteId, { uk: string }> = {
+  note_1: { uk: 'Привіт! Я Піп. Я загубив карту.' },
+  note_2: { uk: 'Шукай під грибом біля будиночка.' },
+  note_3: { uk: 'Тут живуть рибки. Порахуй рожеві камінчики на березі!' },
+  note_4: { uk: 'Скарб там, де вода. Шукай біля ставка, під кущиком.' },
+  note_5: { uk: 'Ліс великий. Іди туди, де червоні грибочки.' },
+  note_6: { uk: 'Я біжу і дзюркочу, а спати не хочу. Хто я?' },
+  note_7: { uk: 'Сова не любить шуму. Підійди тихенько і подивися вгору.' },
+  note_8: { uk: 'Білочка сховала горішки. Три — під кущем, один — на пеньку. Скільки всього?' },
 };
 
 /** A text a note may carry: no digit (numbers are words) and no placeholder (the name of the child is never in a note). */
@@ -70,28 +70,8 @@ const uk = {
 } satisfies Record<string, string>;
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
-const ru: Record<keyof typeof uk, string> = {
-  book_words_t: 'Мои слова', book_pip_t: 'Карта Пипа и записки',
-  book_words_none: 'Слова появятся в книжке, когда ты их встретишь.',
-  book_page_hub: 'Великое Древо', book_page_fairy: 'Мир фей', book_page_forest: 'Зачарованный лес',
-  book_page_sea: 'Подводное королевство', book_page_sweet: 'Сладкая страна', book_page_sky: 'Небесные острова',
-  book_g_listen: 'Послушай и найди', book_g_yesno: 'Да или нет?', book_g_read: 'Прочитай и соедини', book_g_letter: 'Первая буква',
-  book_g_step: 'Вопрос {n} из {of}', book_g_done: 'Пять вопросов позади. Отличная игра!', book_g_back: 'К странице',
-  book_map: 'Кусочки карты Пипа: {n} из {of}', book_map_wait: 'Этот кусочек ещё ждёт тебя.',
-  book_map_home: 'Пип улетел домой на кораблике.',
-  book_notes: 'Записки: {n} из {of}', book_note_wait: 'Эту записку ещё не нашли.', book_note_n: 'Записка {n}',
-  book_w_hello: 'привет', book_w_goodbye: 'пока', book_w_cat: 'кот', book_w_bird: 'птица', book_w_tree: 'дерево',
-  book_w_flower: 'цветок', book_w_butterfly: 'бабочка', book_w_bee: 'пчела', book_w_house: 'домик', book_w_red: 'красный',
-  book_w_yellow: 'жёлтый', book_w_pink: 'розовый', book_w_one: 'один', book_w_two: 'два', book_w_three: 'три',
-  book_w_owl: 'сова', book_w_fox: 'лиса', book_w_hedgehog: 'ёжик', book_w_rabbit: 'кролик', book_w_frog: 'лягушка',
-  book_w_mushroom: 'гриб', book_w_green: 'зелёный', book_w_four: 'четыре', book_w_five: 'пять',
-  book_w_fish: 'рыба', book_w_crab: 'краб', book_w_shell: 'ракушка', book_w_boat: 'кораблик', book_w_blue: 'синий', book_w_sun: 'солнце',
-  book_w_cake: 'торт', book_w_sweet: 'конфета', book_w_ice_cream: 'мороженое', book_w_biscuit: 'печенье', book_w_apple: 'яблоко',
-  book_w_clover: 'клевер', book_w_fern_flower: 'цветок папоротника', book_w_pearl: 'жемчужина', book_w_candy: 'конфетка', book_w_kite: 'воздушный змей',
-  book_w_cloud: 'облачко', book_w_rainbow: 'радуга', book_w_star: 'звезда', book_w_balloon: 'воздушный шарик', book_w_sheep: 'овечка',
-};
 
-export const strings = { id: 's2-book', table: { uk, ru }, spoken: {} } satisfies PartStrings;
+export const strings = { id: 's2-book', table: { uk }, spoken: {} } satisfies PartStrings;
 
 declare module '../ui/strings' {
   interface WorldTables { 's2-book': typeof strings }

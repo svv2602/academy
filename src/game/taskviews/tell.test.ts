@@ -55,7 +55,6 @@ describe('the signs (src/s2/tells.ts)', () => {
       expect(new Set([d.right, ...d.wrong]).size, id).toBe(1 + d.wrong.length);
       expect(d.wrong.length, id).toBeGreaterThanOrEqual(3);
       expect(d.uk, id).not.toMatch(/\d/);                 // numbers in words, as in every note
-      expect(d.ru.trim(), id).not.toBe('');
       // a sign of one word is its own picture
       if (d.level <= 2) expect(d.right, id).toBe(emoji(d.word));
     }
@@ -88,15 +87,14 @@ describe('"read it to the guest" (tell): the task', () => {
 });
 
 describe('"read it to the guest" (tell): on the panel', () => {
-  it('the sign is Ukrainian, with the Russian game a small caption under it; the cat asks; Pip says the word and thanks her, the panel ending as ever', async () => {
-    setLang('ru');
+  it('the sign is Ukrainian, with no caption under it; the cat asks; Pip says the word and thanks her, the panel ending as ever', async () => {
     const { hooks, heard } = listen();
     const s = tellExample(3, 'tell_crab_lives', createRng('ru'));
     const done = showTask(s, hooks);
     expect(heard.prompts).toEqual(['q_tell']);
     expect(heard.screens).toEqual([]);
     expect(stage().querySelector('.tell-read')!.textContent).toBe('Тут живе краб');
-    expect(stage().querySelector('.tell-ru')!.textContent).toBe('Здесь живёт краб');
+    expect(stage().querySelector('.tell-ru')).toBeNull();
     tap(pics()[s.body.answer]);
     expect(said.at(-1)).toEqual(['wb_p_crab', 'pip_tell_thanks']);
     vi.advanceTimersByTime(WON_MAX_MS);

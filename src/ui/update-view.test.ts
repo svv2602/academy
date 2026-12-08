@@ -31,12 +31,6 @@ describe('the view "update": what is said and what the button does', () => {
     expect(words({ state: 'ready', checking: true }).slice(1)).toEqual(['Оновити зараз', 'apply', true, true]);
   });
 
-  it('in Russian too', () => {
-    setLang('ru');
-    expect(words({ last: { at: 1, result: 'latest' } })).toEqual(['проверено в 21:40 — версия последняя', 'Проверить обновление', 'check', true, false]);
-    expect(words({ state: 'ready' }).slice(0, 2)).toEqual(['новая версия готова', 'Обновить сейчас']);
-    setLang('uk');
-  });
 
   it('the lines of diagnosis name the build, the page\'s script, its worker\'s, what waits or downloads - then the last asking and the last return', () => {
     setLang('uk');
@@ -48,23 +42,18 @@ describe('the view "update": what is said and what the button does', () => {
       'версія abc1234 · сторінка — · воркер — · чекає − · завантажується +',
       'перевірка: 21:40 помилка · повернення: 21:40, 45 хв, зайнято',
     ]);
-    setLang('ru');
-    expect(updateDiag({ ...base, last: { at: 1, result: 'latest' }, back: { at: 2, hiddenMs: 26 * 3600_000, did: 'taken' } }, 'abc1234', at)[1])
-      .toBe('проверка: 21:40 последняя · возврат: 21:40, 26 ч, обновление');
-    setLang('uk');
   });
 
-  it('every outcome of an asking and of a return has its short word, in both languages', () => {
-    const words = (lang: 'uk' | 'ru') => {
+  it('every outcome of an asking and of a return has its short word', () => {
+    const words = (lang: 'uk') => {
       setLang(lang);
       return [
         ...(['latest', 'found', 'offline', 'failed'] as const).map((result) => updateDiag({ ...base, last: { at: 1, result } }, 'c', at)[1]),
         ...(['short', 'start', 'asking', 'nothing', 'busy', 'other-page', 'taken'] as const).map((did) => updateDiag({ ...base, back: { at: 1, hiddenMs: 0, did } }, 'c', at)[1]),
       ];
     };
-    const uk = words('uk'), ru = words('ru');
-    setLang('uk');
-    for (const list of [uk, ru]) {
+    const uk = words('uk');
+    for (const list of [uk]) {
       expect(new Set(list).size).toBe(list.length);
       for (const line of list) expect(line).not.toMatch(/p_upd_|undefined/);
     }

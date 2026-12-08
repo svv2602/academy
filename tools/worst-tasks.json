@@ -178,7 +178,7 @@
    "level": 3,
    "seed": "w0",
    "things": 11,
-   "line": 15
+   "line": 14
   },
   {
    "type": "simon",
@@ -186,7 +186,7 @@
    "level": 5,
    "seed": "w0",
    "things": 13,
-   "line": 15
+   "line": 14
   },
   {
    "type": "simon",
@@ -194,8 +194,8 @@
    "level": 1,
    "seed": "w0",
    "things": 7,
-   "line": 15,
-   "lang": "ru"
+   "line": 14,
+   "lang": "uk"
   },
   {
    "type": "odd",
@@ -522,7 +522,7 @@
    "level": 3,
    "seed": "w9",
    "things": 8,
-   "line": 19
+   "line": 18
   },
   {
    "type": "tell",
@@ -536,9 +536,9 @@
    "type": "tell",
    "why": "line",
    "level": 5,
-   "seed": "w71",
-   "things": 8,
-   "line": 28,
+   "seed": "w22",
+   "things": 9,
+   "line": 27,
    "lang": "uk"
   },
   {
@@ -579,8 +579,8 @@
    "level": 4,
    "seed": "w0",
    "things": 3,
-   "line": 15,
-   "lang": "ru"
+   "line": 14,
+   "lang": "uk"
   },
   {
    "type": "en_talk",
@@ -612,7 +612,7 @@
    "why": "things",
    "level": 1,
    "seed": "w0",
-   "things": 10,
+   "things": 8,
    "line": 22
   },
   {
@@ -620,15 +620,15 @@
    "why": "things",
    "level": 5,
    "seed": "w0",
-   "things": 16,
-   "line": 26
+   "things": 12,
+   "line": 25
   },
   {
    "type": "recipe",
    "why": "line",
    "level": 4,
    "seed": "w38",
-   "things": 13,
+   "things": 10,
    "line": 36,
    "lang": "uk"
   },
@@ -646,7 +646,7 @@
    "level": 5,
    "seed": "w0",
    "things": 8,
-   "line": 164
+   "line": 161
   },
   {
    "type": "riddle",

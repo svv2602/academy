@@ -79,7 +79,6 @@ describe('the words of the book (wordbook §1, R22)', () => {
       expect(EN.has(`wb_p_${w}`) || VARIANTS.has(`wb_p_${w}`), `the phrase of ${w}`).toBe(true);
       const k = `book_w_${w}` as keyof typeof table.uk;
       expect(table.uk[k], w).toBeTruthy();
-      expect(table.ru[k], w).toBeTruthy();
       // the syllables of "read and match" are the Ukrainian caption cut
       expect(SYLLABLES[w].replace(/-/g, ''), w).toBe(table.uk[k]);
     }
@@ -133,11 +132,6 @@ describe('the page of words', () => {
     expect(q('#words [data-word=cat] .en').textContent).toBe('Cat');
     expect(q('#words [data-word=cat] .tr').textContent).toBe('кіт');
     expect(q('#words [data-word=bird] .en')).toBeNull();
-    // the Russian interface: the caption in Russian, the English the same
-    strings.setLang('ru');
-    book.renderProfile(s);
-    expect(q('#words [data-word=cat] .tr').textContent).toBe('кот');
-    expect(q('#words [data-word=cat] .en').textContent).toBe('Cat');
   });
 
   it('the first look of the launch: Isabella says hello and "Touch a picture!", its Ukrainian under the pictures; not again', async () => {
@@ -358,19 +352,18 @@ describe('the map of Pip and the notes (R05, R16: minimal)', () => {
     expect($('noteText').classList.contains('hidden')).toBe(false);
     expect($('noteText').textContent).toBe(NOTE_TEXTS.note_2.uk);
     expect($('notesSay').classList.contains('hidden'), 'the text of the note instead of the line').toBe(true);
-    strings.setLang('ru');
     book.renderProfile(s);
-    expect(q('#noteText .uk').textContent, 'the note stays Ukrainian (R08)').toBe(NOTE_TEXTS.note_2.uk);
-    expect(q('#noteText .ru').textContent).toBe(NOTE_TEXTS.note_2.ru);
+    expect(q('#noteText .uk').textContent, 'the note is Ukrainian (R08)').toBe(NOTE_TEXTS.note_2.uk);
+    expect(q('#noteText .ru')).toBeNull();
     // one not found: no text, the line says so
     await tap('#notes [data-note=note_3]');
     expect($('noteText').classList.contains('hidden')).toBe(true);
-    expect($('notesSay').textContent).toBe(bookStrings.table.ru.book_note_wait);
+    expect($('notesSay').textContent).toBe(bookStrings.table.uk.book_note_wait);
   });
 
   it('the texts of the notes: the eight of the layout, both languages, numbers as words, no placeholder', () => {
     expect(Object.keys(NOTE_TEXTS)).toEqual([...NOTE_IDS]);
-    for (const id of NOTE_IDS) for (const l of ['uk', 'ru'] as const) expect(noteTextOk(NOTE_TEXTS[id][l]), `${id} ${l}`).toBe(true);
+    for (const id of NOTE_IDS) for (const l of ['uk'] as const) expect(noteTextOk(NOTE_TEXTS[id][l]), `${id} ${l}`).toBe(true);
     expect(noteTextOk('Три — під кущем, 1 — на пеньку.')).toBe(false);
     expect(noteTextOk('Привіт, {name}!')).toBe(false);
     expect(noteTextOk(' ')).toBe(false);

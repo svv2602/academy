@@ -54,7 +54,7 @@ describe('the catalog of pets (PLAY-09, R18, R57)', () => {
 
   it('every pet has its name in both languages and its icon in the book (src/ui/book.ts: a missing name broke it)', () => {
     const missing = PETS.flatMap((p) => [
-      ...(['uk', 'ru'] as const).filter((l) => !(STRINGS[l] as Record<string, string>)[`pet_${p.id}`]).map((l) => `pet_${p.id} (${l})`),
+      ...(['uk'] as const).filter((l) => !(STRINGS[l] as Record<string, string>)[`pet_${p.id}`]).map((l) => `pet_${p.id} (${l})`),
       ...(PET_ICON[p.id] ? [] : [`icon of ${p.id}`]),
     ]);
     expect(missing).toEqual([]);

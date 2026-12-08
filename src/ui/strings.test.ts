@@ -9,7 +9,7 @@ import {
 
 /** Language blocks as plain records, so the test keeps working even when the key sets differ. */
 const tables: Record<string, Record<string, unknown>> = STRINGS;
-const langs = Object.keys(tables);
+const langs = ['uk'];   // (the game is Ukrainian only since 2026-12-08)
 const ukKeys = Object.keys(tables.uk).sort();
 
 /** The strings of every world (src/worlds/<id>/strings.ts) in the order of the folder names, as tools/sync_phrases.mjs reads them. */
@@ -52,7 +52,7 @@ const all: Record<string, Record<string, unknown>> = Object.fromEntries(
 
 describe('string table parity', () => {
   it('has Ukrainian and Russian', () => {
-    expect(langs).toEqual(expect.arrayContaining(['uk', 'ru']));
+    expect(langs).toEqual(expect.arrayContaining(['uk']));
     expect(ukKeys.length).toBeGreaterThan(0);
   });
 
@@ -117,15 +117,13 @@ describe('strings of every world (ARCH-12, PLAY-30)', () => {
   it('the start screen shows the subtitle of the world played, and another world\'s does not clash with it', () => {
     setLang('uk');
     expect(t('subtitle')).toBe(played.table.uk.subtitle);
-    setLang('ru');
-    expect(t('subtitle')).toBe(played.table.ru.subtitle);
     setLang('uk');
-    const other: WorldStrings = { id: 'other', table: { uk: { subtitle: 'Інший світ', other_x: 'х' }, ru: { subtitle: 'Другой мир', other_x: 'х' } }, spoken: {} };
+    const other: WorldStrings = { id: 'other', table: { uk: { subtitle: 'Інший світ', other_x: 'х' } }, spoken: {} };
     expect(() => recordingList([...worlds, other], bank, casts, FIRST)).not.toThrow();
     addStrings(other, false);
     expect(t('subtitle')).toBe(played.table.uk.subtitle);
     // A second world played is an error: one subtitle on the start screen.
-    const third: WorldStrings = { id: 'third', table: { uk: { subtitle: 'Третій' }, ru: { subtitle: 'Третий' } }, spoken: {} };
+    const third: WorldStrings = { id: 'third', table: { uk: { subtitle: 'Третій' } }, spoken: {} };
     expect(() => addStrings(third, true)).toThrow(/"third".*subtitle/);
     expect(t('subtitle')).toBe(played.table.uk.subtitle);
     // Never spoken: marking it for recording is an error.
@@ -138,7 +136,7 @@ describe('strings of every world (ARCH-12, PLAY-30)', () => {
   });
 
   it('refuses a key that already exists, in the game and in the list to record', () => {
-    const clash = (id: string, key: string): WorldStrings => ({ id, table: { uk: { subtitle: 'в', [key]: 'а' }, ru: { subtitle: 'г', [key]: 'б' } }, spoken: {} });
+    const clash = (id: string, key: string): WorldStrings => ({ id, table: { uk: { subtitle: 'в', [key]: 'а' } }, spoken: {} });
     expect(() => addStrings(clash('x', 'play'), false)).toThrow(/"x".*play/);
     // a world added already adds nothing again (she enters a world twice); another world with its keys is refused
     expect(() => addStrings(worlds[0], false)).not.toThrow();
@@ -150,7 +148,7 @@ describe('strings of every world (ARCH-12, PLAY-30)', () => {
   });
 
   it('refuses a spoken line without a Ukrainian text', () => {
-    const w: WorldStrings = { id: 'x', table: { uk: { subtitle: 'а' }, ru: { subtitle: 'б' } }, spoken: { nothing_here: 'warm' } };
+    const w: WorldStrings = { id: 'x', table: { uk: { subtitle: 'а' } }, spoken: { nothing_here: 'warm' } };
     expect(() => recordingList([w], bank, casts, FIRST)).toThrow(/nothing_here/);
   });
 });
@@ -186,8 +184,8 @@ describe('language selection', () => {
     vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked });
     const m = await freshModule();
     expect(m.lang).toBe('uk');
-    expect(() => m.setLang('ru')).not.toThrow();
-    expect(m.lang).toBe('ru');
+    expect(() => m.setLang('uk')).not.toThrow();
+    expect(m.lang).toBe('uk');
   });
 
   // The game is Ukrainian only (the customer 2026-12-08: «2 - русский - убираем»): a saved «ru» - a device that chose it
@@ -205,14 +203,10 @@ describe('language selection', () => {
     expect(none.getItem('amw-lang')).toBe(null);   // a new player's storage is not written
   });
 
-  it('t follows the language, voiceText stays Ukrainian', () => {
+  it('t and voiceText are Ukrainian', () => {
+    expect(lang).toBe('uk');
     expect(t('play')).toBe('Грати');
-    setLang('ru');
-    expect(lang).toBe('ru');
-    expect(t('play')).toBe('Играть');
     expect(voiceText('go_next')).toBe(STRINGS.uk.go_next);
-    setLang('uk');
-    expect(t('play')).toBe('Грати');
   });
 });
 
@@ -226,24 +220,20 @@ describe('placeholders', () => {
     setChildName('  Зоряна ');
     expect(t('intro')).toContain('Привіт, Зоряна!');
     expect(voiceText('welcome_back')).toContain('З поверненням, Зоряна!');
-    setLang('ru');
-    expect(t('intro')).toContain('Привет, Зоряна!');
   });
 
   it('drops the placeholder when there is no name', () => {
     setChildName('');
-    for (const l of ['uk', 'ru'] as const) {
+    for (const l of ['uk'] as const) {
       setLang(l);
       expect(t('intro')).not.toContain('{');
-      expect(t('intro')).toContain(l === 'uk' ? 'Привіт!' : 'Привет!');
+      expect(t('intro')).toContain('Привіт!');
       expect(t('welcome_back')).not.toContain('{');
     }
   });
 
   it('tf fills {n}-style variables', () => {
     expect(tf('shard_text', { n: 3 })).toBe('3 з 5');
-    setLang('ru');
-    expect(tf('shard_text', { n: 3 })).toBe('3 из 5');
   });
 });
 
@@ -320,7 +310,6 @@ describe('lines to record (voice/phrases.json)', () => {
 
   it('never carries the name, whatever name and language are set', () => {
     setChildName('Зоряна');
-    setLang('ru');
     // The name reaches the subtitle and the on-device speech only…
     expect(t('intro')).toContain('Зоряна');
     expect(voiceText('intro')).toContain('Зоряна');
@@ -344,12 +333,12 @@ describe('the world of a line to record (the voice of a next world)', () => {
   const file: Record<string, unknown[]> = phrases;
   /** A made-up next world with two lines of its own, and its table of voices: the heron speaks with Leda. */
   const lake: WorldStrings = {
-    id: 'lake', table: { uk: { subtitle: 'Озеро', lake_hi: 'Ось і озеро!', heron_hi: 'Привіт! Я чапля.' }, ru: { subtitle: 'Озеро', lake_hi: 'Вот и озеро!', heron_hi: 'Привет! Я цапля.' } },
+    id: 'lake', table: { uk: { subtitle: 'Озеро', lake_hi: 'Ось і озеро!', heron_hi: 'Привіт! Я чапля.' } },
     spoken: { lake_hi: 'joy', heron_hi: 'warm' },
   };
   const lakeCast = { id: 'lake', narrator: 'cat', cast: { cat: { emoji: '🐱', voice: 'Puck' }, heron: { emoji: '🪿', voice: 'Leda' } }, voiced: ['own', 'npc_next'] };
   /** A made-up first world with one line, so the lists below hold both kinds of world and nothing of the real ones. */
-  const home: WorldStrings = { id: 'home', table: { uk: { subtitle: 'Дім', home_hi: 'Ми вдома!' }, ru: { subtitle: 'Дом', home_hi: 'Мы дома!' } }, spoken: { home_hi: 'joy' } };
+  const home: WorldStrings = { id: 'home', table: { uk: { subtitle: 'Дім', home_hi: 'Ми вдома!' } }, spoken: { home_hi: 'joy' } };
 
   it('the registry names the first world, and it is one of the worlds', () => {
     expect(FIRST).not.toBe('');
@@ -408,7 +397,7 @@ describe('the world of a line to record (the voice of a next world)', () => {
   });
 
   it('the keys are one set for the whole game: a key two tables share is refused, whichever worlds they are of (R82)', () => {
-    const world = (id: string, key: string): WorldStrings => ({ id, table: { uk: { subtitle: id, [key]: 'а' }, ru: { subtitle: id, [key]: 'б' } }, spoken: { [key]: 'warm' } });
+    const world = (id: string, key: string): WorldStrings => ({ id, table: { uk: { subtitle: id, [key]: 'а' } }, spoken: { [key]: 'warm' } });
     const homeCast = { id: 'home', narrator: 'cat', cast: { cat: { emoji: '🐱', voice: 'Puck' } }, voiced: [] };
     const once = /these strings already exist \(one key, one clip\)/;
     // two next worlds: their clips would lie in two folders, the key is refused all the same
@@ -458,17 +447,16 @@ describe('the world of a line to record (the voice of a next world)', () => {
 // own (`PackStrings`); its spoken lines are its own voice - listed with the id of the pack as the fourth field, as a
 // next world's, and in the narrator's voice only (the customer's word of 2026-12-01: only the cat asks).
 describe('the spoken lines of a pack (PackStrings)', () => {
-  const home: WorldStrings = { id: 'home', table: { uk: { subtitle: 'Дім', home_hi: 'Ми вдома!' }, ru: { subtitle: 'Дом', home_hi: 'Мы дома!' } }, spoken: { home_hi: 'joy' } };
+  const home: WorldStrings = { id: 'home', table: { uk: { subtitle: 'Дім', home_hi: 'Ми вдома!' } }, spoken: { home_hi: 'joy' } };
   const cast = (voiced: string[]) => ({ id: 'home', narrator: 'cat', cast: { cat: { emoji: '🐱', voice: 'Puck' }, fox: { emoji: '🦊', voice: 'Leda' } }, voiced });
   const made: PartStrings = {
-    id: 'riddles', table: { uk: { lq_made_up: 'Що далі?', lh1_made_up: 'Подивись на крок.', lg_label: 'Крок' }, ru: { lq_made_up: 'Что дальше?', lh1_made_up: 'Посмотри на шаг.', lg_label: 'Шаг' } },
+    id: 'riddles', table: { uk: { lq_made_up: 'Що далі?', lh1_made_up: 'Подивись на крок.', lg_label: 'Крок' } },
     spoken: { lq_made_up: 'warm', lh1_made_up: 'calm' },
   };
 
   it('the game has its pack of the logic tasks, with both languages and the keys the same in both', () => {
     expect(packs.map((p) => p.id)).toEqual(['logic']);
     for (const p of packs) {
-      expect(Object.keys(p.table.ru).sort()).toEqual(Object.keys(p.table.uk).sort());
       expect(Object.keys(p.spoken).filter((k) => typeof p.table.uk[k] !== 'string')).toEqual([]);
       expect(worlds.map((w) => w.id)).not.toContain(p.id);
     }
@@ -495,8 +483,8 @@ describe('the spoken lines of a pack (PackStrings)', () => {
 
   it('refused: a key another table has, a spoken line with no text, a pack named as a world, a line a table gives to the characters', () => {
     const pack = (over: Partial<PartStrings>): PartStrings => ({ ...made, ...over });
-    expect(() => recordingList([home], bank, [cast([])], 'home', [], [pack({ table: { uk: { npc_next: 'а' }, ru: { npc_next: 'б' } }, spoken: {} })])).toThrow(/pack "riddles".*npc_next/);
-    expect(() => recordingList([home], bank, [cast([])], 'home', [], [pack({ table: { uk: { home_hi: 'а' }, ru: { home_hi: 'б' } }, spoken: {} })])).toThrow(/pack "riddles".*home_hi/);
+    expect(() => recordingList([home], bank, [cast([])], 'home', [], [pack({ table: { uk: { npc_next: 'а' } }, spoken: {} })])).toThrow(/pack "riddles".*npc_next/);
+    expect(() => recordingList([home], bank, [cast([])], 'home', [], [pack({ table: { uk: { home_hi: 'а' } }, spoken: {} })])).toThrow(/pack "riddles".*home_hi/);
     expect(() => recordingList([home], bank, [cast([])], 'home', [], [made, pack({ id: 'more' })])).toThrow(/pack "more".*lq_made_up/);
     expect(() => recordingList([home], bank, [cast([])], 'home', [], [pack({ spoken: { lq_none: 'warm' } })])).toThrow(/"lq_none" of pack "riddles" has no Ukrainian text/);
     expect(() => recordingList([home], bank, [cast([])], 'home', [], [pack({ id: 'home' })])).toThrow(/pack "home": a world has this name/);
@@ -513,14 +501,13 @@ describe('the spoken lines of a pack (PackStrings)', () => {
  */
 describe('the spoken lines of the parts (PartStrings)', () => {
   const part = (id: string, uk: Record<string, string>, spoken: PartStrings['spoken']): PartStrings =>
-    ({ id, table: { uk, ru: Object.fromEntries(Object.keys(uk).map((k) => [k, `ru ${k}`])) }, spoken });
+    ({ id, table: { uk }, spoken });
   const made = part('made', { t_made_up: 'Скільки тут зірок?', h1_made_up: 'Порахуй їх по одній.', made_label: 'Зірки' }, { t_made_up: 'warm', h1_made_up: 'calm' });
 
-  it('the game has parts, each with both languages; none is a world', () => {
+  it('the game has parts; none is a world', () => {
     expect(parts.length).toBeGreaterThan(0);
     expect(new Set(parts.map((p) => p.id)).size).toBe(parts.length);
     for (const p of parts) {
-      expect(Object.keys(p.table.ru).sort(), p.id).toEqual(Object.keys(p.table.uk).sort());
       expect(worlds.map((w) => w.id), p.id).not.toContain(p.id);
       for (const k of Object.keys(p.spoken)) expect(typeof p.table.uk[k], `${p.id}: ${k}`).toBe('string');
     }
@@ -595,19 +582,14 @@ describe('messages of a device that cannot run the game and of a failed load (TE
     expect(STRINGS.ru[k]).not.toMatch(UK_ONLY);
   });
 
-  it('shows them in the chosen language', () => {
+  it('shows them in Ukrainian', () => {
     setLang('uk');
     expect(t('retry')).toBe('Спробувати ще раз');
     expect(t('load_failed')).toMatch(/спробуйте ще раз/);
-    setLang('ru');
-    expect(t('retry')).toBe('Попробовать ещё раз');
-    expect(t('load_failed')).toMatch(/попробуйте ещё раз/);
-    expect(t('no_webgl')).toMatch(/Обновите браузер/);
   });
 
-  it('advises to update the browser in both languages', () => {
+  it('advises to update the browser', () => {
     expect(STRINGS.uk.no_webgl).toMatch(/Оновіть браузер/);
-    expect(STRINGS.ru.no_webgl).toMatch(/Обновите браузер/);
   });
 
   it('never speaks them: they are not lines to record', () => {
@@ -664,8 +646,6 @@ describe('texts of the run "learning" (LEARN-03, 06…10, 15, PLAY-15; HINTS.md)
     expect(PARENTS.filter((k) => !uk[k] || !ru[k] || Object.hasOwn(SPOKEN, k))).toEqual([]);
     setLang('uk');
     expect(tf('p_min', { n: 12 })).toBe('12 хв');
-    setLang('ru');
-    expect(tf('p_min', { n: 12 })).toBe('12 мин');
     setLang('uk');
   });
 });
@@ -676,9 +656,6 @@ describe('the clips of the old game (VOICE-07)', () => {
     const keys = Object.keys(bank.table.uk);
     expect(keys.length).toBe(363);
     expect(keys.filter((k) => records[k]?.text !== bank.table.uk[k] || !records[k]?.from)).toEqual([]);
-    expect(Object.keys(bank.table.ru).sort()).toEqual([...keys].sort());
-    expect(keys.filter((k) => !bank.table.ru[k] || bank.table.ru[k] === bank.table.uk[k])).toEqual([]);
-    expect(bank.table.ru.cross_2_9).toBe('Давай посчитаем вместе! Два плюс девять. Переставим: девять плюс два. Девять плюс один — десять, и ещё один — одиннадцать.');
   });
 
   it('the praise, "try again" and the numbers 1-20 are keys of the list, with the text of their clip', () => {

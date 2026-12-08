@@ -9,7 +9,7 @@ import { packHas, type Pack } from './pack';
 import { PACK_ID, createPackLoader, type PackEnv } from './pack-load';
 
 const KIND = { stages: 1, generate: () => ({ stage: 1 }), show: () => {} };
-const PACK = (): Pack => ({ kinds: { seq: KIND }, css: '', strings: { id: 'logic-test', table: { uk: {}, ru: {} }, spoken: {} }, clips: [], read: {} });
+const PACK = (): Pack => ({ kinds: { seq: KIND }, css: '', strings: { id: 'logic-test', table: { uk: {} }, spoken: {} }, clips: [], read: {} });
 const down = (status: WorldStatus, error: WorldDownload['error'] = null): WorldDownload => ({ world: PACK_ID, status, done: 0, total: 2, running: false, error });
 /** A page: what the cache says of the pack, what a download ends in, whether the code loads. */
 function page(o: { status: WorldStatus; after?: WorldDownload; online?: boolean; saver?: boolean; code?: 'ok' | 'fails' }) {

@@ -28,7 +28,7 @@ import { showPicture } from './picture';
 import { showDrawing } from './drawing-view';
 import { heroCloseup } from './shop';
 import { say } from '../core/audio';
-import { lang, t, tf, voiceText, type Key, type SpokenKey } from './strings';
+import { t, tf, voiceText, type Key, type SpokenKey } from './strings';
 import { pipOpen, renderMap, renderNotes, renderWords, wordbookState, wordbookView, wordsLeft, wordsOpened } from './wordbook';
 import { changedCount, changesOf, type Change } from '../game/changes';
 import { chooseSatchel, hasSatchel, satchelFindOf, satchelKinds, satchelWorn, wearSatchelNow } from '../game/satchel';
@@ -313,7 +313,7 @@ export const riddlePages = { page: () => riddlePage, picked: () => pickedRiddle 
 /** The picture of a story: the thing of its first number, a scroll for a story with no numbers to draw. */
 const riddleIcon = (tale: Tale) => (isFixedTale(tale) ? '📜' : Object.values(tale.emoji ?? {})[0] ?? '📜');
 /** A story read again: its text in the language of the game, its numbers those of the book (the same every time). */
-export const riddleText = (tale: Tale) => riddleExample(tale.level, tale, createRng(`book:${tale.id}`)).body[lang === 'ru' ? 'ru' : 'uk'];
+export const riddleText = (tale: Tale) => riddleExample(tale.level, tale, createRng(`book:${tale.id}`)).body.uk;
 
 /**
  * «Розвʼязані задачки»: a tile a story solved (×n when solved again), by pages of RIDDLE_PAGE - every tile drawn, those

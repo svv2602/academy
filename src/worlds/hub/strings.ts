@@ -62,40 +62,8 @@ const uk = { subtitle: 'Велике Дерево', hub_title: 'Велике Д�
 };
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
-const ru: Record<keyof typeof uk, string> = { subtitle: 'Великое Древо', hub_title: 'Великое Древо', hub_count: '{n} из 5',
-  hub_asleep: 'Другие миры ещё спят. Вернёмся к феям?',
-  hub_cauldron_call: 'На зелье в котле хватает! Сварим?',
-  hub_garden_ripe: 'В саду что-то поспело! Пойдём соберём.', hub_garden_planted: 'Посадили! Завтра прорастёт.', hub_garden_all: 'Всё собрала! Грядка посеется снова сама.',
-  hub_sleeping: 'Этот мир ещё спит. Он проснётся позже!',
-  hub_doze_fairy: 'Арка ещё дремлет — давай ещё немного исследуем Королевство фей!',
-  hub_doze_forest: 'Арка ещё дремлет — давай ещё немного исследуем Зачарованный лес!',
-  hub_doze_sea: 'Арка ещё дремлет — давай ещё немного исследуем Подводное королевство!',
-  hub_doze_sweet: 'Арка ещё дремлет — давай ещё немного исследуем Сладкую страну!',
-  hub_feather: 'Это перо птицы с Великого Древа! Завтра здесь найдётся ещё одно.',
-  hub_tour: 'Это Великое Древо! Свет Кристалла уже здесь. Но смотри: ещё четыре гнезда пустые. Их миры пока спят.',
-  hub_forest_wake: 'Слышишь? Портал в лес проснулся! Беги за искорками.',
-  hub_forest_home: 'Изумруд мудрости дома! Смотри, на Древе распустились цветы.',
-  hub_forest_after: 'Древо повеселело. Светлячки прилетели! А нас зовёт новый портал.',
-  hub_sea_wake: 'Слышишь, как шумят волны? Проснулся портал к морю!',
-  hub_sea_home: 'Жемчужина глубин дома! Смотри, ещё одно гнездо засияло.',
-  hub_sea_after: 'Крона стала гуще, а у корней выросли грибочки!',
-  hub_sweet_wake: 'Чувствуешь, как пахнет ванилью? Проснулся портал в Сладкую страну!',
-  hub_sweet_home: 'Рубин радости дома! Ещё одно гнездо сияет.',
-  hub_sweet_after: 'На ветках засветились плоды-фонарики, а птицы поют!',
-  hub_pet_dance: 'Желейка помнит ваш танец!',
-  hub_sky_wake: 'Смотри вверх! Проснулся портал к Небесным островам!',
-  hub_sky_home: 'Звезда времени дома! Все гнёзда Древа сияют.',
-  hub_final_gather: 'Смотри! Друзья из всех миров пришли к Древу!',
-  hub_final_bloom: 'Древо расцветает! Это ты вернула свет всем пяти мирам.',
-  hub_queen_thanks: 'Спасибо тебе от всего Королевства фей!',
-  hub_mudrena_thanks: 'Лес благодарит тебя, умница!',
-  hub_bulk_thanks: 'Море поёт для тебя!',
-  hub_tyanuchka_thanks: 'Сладкая страна празднует вместе с тобой!',
-  hub_lazur_thanks: 'Небесные острова сияют для тебя!',
-  hub_final_free: 'Теперь все миры открыты. Играй, где хочешь, — друзья ждут!',
-};
 
-export const strings = { id: 'hub', table: { uk, ru }, spoken: { hub_tour: 'joy', hub_feather: 'joy', hub_asleep: 'warm', hub_cauldron_call: 'joy', hub_garden_ripe: 'joy', hub_garden_planted: 'warm', hub_garden_all: 'joy', hub_sleeping: 'warm', hub_doze_fairy: 'warm', hub_doze_forest: 'warm', hub_doze_sea: 'warm', hub_doze_sweet: 'warm', hub_forest_wake: 'joy', hub_forest_home: 'joy', hub_forest_after: 'warm', hub_sea_wake: 'joy', hub_sea_home: 'joy', hub_sea_after: 'warm', hub_sweet_wake: 'joy', hub_sweet_home: 'joy', hub_sweet_after: 'warm', hub_pet_dance: 'joy', hub_sky_wake: 'joy', hub_sky_home: 'joy',
+export const strings = { id: 'hub', table: { uk }, spoken: { hub_tour: 'joy', hub_feather: 'joy', hub_asleep: 'warm', hub_cauldron_call: 'joy', hub_garden_ripe: 'joy', hub_garden_planted: 'warm', hub_garden_all: 'joy', hub_sleeping: 'warm', hub_doze_fairy: 'warm', hub_doze_forest: 'warm', hub_doze_sea: 'warm', hub_doze_sweet: 'warm', hub_forest_wake: 'joy', hub_forest_home: 'joy', hub_forest_after: 'warm', hub_sea_wake: 'joy', hub_sea_home: 'joy', hub_sea_after: 'warm', hub_sweet_wake: 'joy', hub_sweet_home: 'joy', hub_sweet_after: 'warm', hub_pet_dance: 'joy', hub_sky_wake: 'joy', hub_sky_home: 'joy',
   hub_final_gather: 'joy', hub_final_bloom: 'joy', hub_queen_thanks: 'joy', hub_mudrena_thanks: 'joy', hub_bulk_thanks: 'joy', hub_tyanuchka_thanks: 'joy', hub_lazur_thanks: 'joy', hub_final_free: 'warm' } } satisfies WorldStrings;
 
 declare module '../../ui/strings' {

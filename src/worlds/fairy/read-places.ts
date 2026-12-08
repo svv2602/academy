@@ -12,7 +12,7 @@ import { HOUSE } from './layout';
 export const SIGN_POST = { x: 7.5, z: 3 } as const;
 
 export const READ_PLACES: readonly ReadPlace[] = [
-  { id: 'pond', x: 3.2, z: -21.1, kind: 'pond', near: { uk: 'біля ставка', ru: 'у пруда' }, to: { uk: 'до ставка', ru: 'к пруду' } },
-  { id: 'house', x: HOUSE.x, z: HOUSE.z, kind: 'house', r: HOUSE_REACH, near: { uk: 'біля будиночка', ru: 'у домика' }, to: { uk: 'до будиночка', ru: 'к домику' } },
-  { id: 'flowers', x: RED_BEDS[1].x, z: RED_BEDS[1].z, kind: 'flowers', near: { uk: 'біля квітів', ru: 'у цветов' }, to: { uk: 'до квітів', ru: 'к цветам' } },
+  { id: 'pond', x: 3.2, z: -21.1, kind: 'pond', near: { uk: 'біля ставка' }, to: { uk: 'до ставка' } },
+  { id: 'house', x: HOUSE.x, z: HOUSE.z, kind: 'house', r: HOUSE_REACH, near: { uk: 'біля будиночка' }, to: { uk: 'до будиночка' } },
+  { id: 'flowers', x: RED_BEDS[1].x, z: RED_BEDS[1].z, kind: 'flowers', near: { uk: 'біля квітів' }, to: { uk: 'до квітів' } },
 ];

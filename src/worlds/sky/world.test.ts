@@ -110,12 +110,10 @@ describe('the Sky Islands, the grey build (WORLD-12, step 1)', () => {
     for (const c of FRIENDS) expect(islandAt(c.x, c.z), c.id).toBe(home[c.id]);
   });
 
-  it('its texts in both languages: the subtitle and the five names, the Ukrainian ones of the customer\'s decision', () => {
-    const { uk, ru } = strings.table;
-    expect(Object.keys(ru).sort()).toEqual(Object.keys(uk).sort());
-    expect([uk.subtitle, ru.subtitle]).toEqual(['Небесні острови', 'Небесные острова']);
+  it('its texts: the subtitle and the five names, the Ukrainian ones of the customer\'s decision', () => {
+    const { uk } = strings.table;
+    expect(uk.subtitle).toBe('Небесні острови');
     expect(FRIENDS.map((c) => uk[`sky_name_${c.id}` as keyof typeof uk])).toEqual(['Лазур', 'Громихало', 'Мерехтій', 'Вітерець', 'Цвірінька']);
-    expect(FRIENDS.map((c) => ru[`sky_name_${c.id}` as keyof typeof ru])).toEqual(['Лазурь', 'Громыхало', 'Мерцал', 'Ветерок', 'Чирика']);
     // the world's own lines of the draft taken on 2026-11-18: 84 to record (docs/worlds/world-5.md); each is the cat's
     // (`sky_*`) or a character's (`<id>_*`, its own voice in ./voices.ts), and every one has its Russian subtitle
     const spoken = Object.keys(strings.spoken);
@@ -126,7 +124,6 @@ describe('the Sky Islands, the grey build (WORLD-12, step 1)', () => {
     // and Pip's command of the white cloud, heard only here (moved out of the core's voice 2026-12-04, keeping its key)
     for (const k of spoken) {
       expect(k.startsWith('sky_') || k === 'pip_cat_go_cloud' || FRIENDS.some((c) => k.startsWith(`${c.id}_`)), k).toBe(true);
-      expect(Object.hasOwn(ru, k), k).toBe(true);
     }
   });
 

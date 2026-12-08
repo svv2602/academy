@@ -22,7 +22,6 @@ describe('the tour of a world (WORLD-11)', () => {
     expect(path.seconds).toBeLessThanOrEqual(SECONDS.max);
     expect(path.line).toBe('tour');
     expect(strings.table.uk.tour).toBeTruthy();
-    expect(strings.table.ru.tour).toBeTruthy();
     expect(strings.spoken.tour).toBeTruthy();
   });
 

@@ -138,12 +138,10 @@ describe('the Sweet Land, the grey build (WORLD-12, step 1)', () => {
     }
   });
 
-  it('its texts in both languages: the subtitle and the five names, the Ukrainian ones of the customer\'s decision', () => {
-    const { uk, ru } = strings.table;
-    expect(Object.keys(ru).sort()).toEqual(Object.keys(uk).sort());
-    expect([uk.subtitle, ru.subtitle]).toEqual(['Солодка країна', 'Сладкая страна']);
+  it('its texts: the subtitle and the five names, the Ukrainian ones of the customer\'s decision', () => {
+    const { uk } = strings.table;
+    expect(uk.subtitle).toBe('Солодка країна');
     expect(FRIENDS.map((c) => uk[`sweet_name_${c.id}` as keyof typeof uk])).toEqual(['Пастила', 'Імбир', 'Тягучка', 'Какао', 'Смугастик']);
-    expect(FRIENDS.map((c) => ru[`sweet_name_${c.id}` as keyof typeof ru])).toEqual(['Пастила', 'Имбирь', 'Тянучка', 'Какао', 'Полосатик']);
     // the world's own lines of the draft taken on 2026-11-18 are listed for recording (87, the hub's three are the hub's),
     // and four of the secret places of 2026-11-27 (the cave, the room, the room's jar, Imbir's word);
     // the grey build's subtitles, rules and names stay unspoken

@@ -282,7 +282,7 @@ describe('the bridge recorded in `classify` as a panel task (the customer\'s dec
   // the places of the new deck (the pictures of 2026-11-23)
   it('every rule has its subtitle in both languages, short enough for two lines of the bubble', () => {
     for (const key of Object.values(RULE_TEXT)) {
-      for (const lang of ['uk', 'ru'] as const) {
+      for (const lang of ['uk'] as const) {
         const text = (strings.table[lang] as Record<string, string>)[key];
         expect(text, `${lang} ${key}`).toBeTruthy();
         expect(text.length, `${lang} ${key}: ${text}`).toBeLessThanOrEqual(56);

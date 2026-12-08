@@ -45,12 +45,11 @@ describe('the contract of Season 2, step 2 (src/s2/types.ts)', () => {
 describe('the texts of the parts of Season 2 (src/s2/strings-*.ts)', () => {
   const parts = [pip, tasks, book, parents];
 
-  it('each its own id; every line in both languages, the same keys (R31), none empty; a spoken line is a line of its table', () => {
+  it('each its own id; every line, none empty; a spoken line is a line of its table', () => {
     expect(parts.map((p) => p.id)).toEqual(['s2-pip', 's2-tasks', 's2-book', 's2-parents']);
     for (const p of parts) {
-      const uk: Record<string, string> = p.table.uk, ru: Record<string, string> = p.table.ru;
-      expect(Object.keys(ru).sort(), p.id).toEqual(Object.keys(uk).sort());
-      for (const [k, text] of [...Object.entries(uk), ...Object.entries(ru)]) expect(text.trim(), `${p.id} ${k}`).not.toBe('');
+      const uk: Record<string, string> = p.table.uk;
+      for (const [k, text] of Object.entries(uk)) expect(text.trim(), `${p.id} ${k}`).not.toBe('');
       for (const k of Object.keys(p.spoken)) expect(Object.keys(uk), `${p.id} spoken ${k}`).toContain(k);
     }
   });

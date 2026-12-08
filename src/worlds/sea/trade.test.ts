@@ -70,7 +70,7 @@ describe('the asks of the sea', () => {
 
   it('every character says its ask, its far ask and its thanks, in both languages, spoken', () => {
     const spoken = strings.spoken as Record<string, string>;
-    for (const lang of ['uk', 'ru'] as const) {
+    for (const lang of ['uk'] as const) {
       const table = strings.table[lang] as Record<string, string>;
       for (const who of Object.keys(TRADES)) for (const k of ['ask', 'far', 'thanks']) {
         expect(table[`${who}_trade_${k}`], `${lang} ${who}_trade_${k}`).toBeTruthy();

@@ -6117,7 +6117,7 @@ try {
             // by the layout's own line (offsetTop): the slip is turned a little, the words of one line lie at different heights
             const lines = await g(() => { const w = [...document.querySelectorAll('#taskStage .note-w')]; return { words: w.length, lines: new Set(w.map((e) => e.offsetTop)).size }; });
             if (lines.words >= 4 && lines.lines >= lines.words) fail(`note: its ${lines.words} words stand one a line`);
-            told.push(`note: ${n.id} on the panel, in Ukrainian${n.ru ? ' with its Russian caption' : ''}`);
+            told.push(`note: ${n.id} on the panel, in Ukrainian`);
           }
           await shot(`task-${type}`);
           for (let k = 1; k <= 3; k++) {
@@ -6484,7 +6484,7 @@ try {
         const setLang = async () => {}   /* (the game has one language since 2026-12-08: «2 - русский - убираем») */;
         try {
           for (const c of cases) {
-            for (const lang of c.ru ? [langWas] : [langWas]) {
+            for (const lang of [langWas]) {
               if (lang !== langWas) await setLang(lang);
               const tag = lang === langWas ? c.name : `${c.name}-${lang}`;
               await open(c);
@@ -6529,7 +6529,6 @@ try {
               await calm();
               told.push(tag);
             }
-            if (c.ru) await setLang(langWas);
           }
         } finally {
           await setLang(langWas).catch(() => {});
@@ -8864,7 +8863,7 @@ try {
               const m = await import(new URL('../src/s3/riddle-tales.ts', import.meta.url).href).catch(() => null);
               if (!m?.TALES?.length) { errors.push(`report: ${mode}: the stories of src/s3/riddle-tales.ts cannot be read`); return []; }
               const title = (text) => { const w = []; for (const x of text.split(/\s+/)) { if (w.length === 4 || x.includes('{')) break; w.push(x); } return w.join(' '); };
-              const len = (t) => Math.max(title(t.uk).length, title(t.ru).length);
+              const len = (t) => title(t.uk).length;
               return [...m.TALES].sort((a, b) => len(b) - len(a)).slice(0, 5).map((t) => t.id);
             };
             // the section drawn anew (the game has one language since 2026-12-08): the gate again

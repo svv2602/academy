@@ -19,7 +19,7 @@ export const picturesAt = (level: number) => (level <= 1 ? 3 : 4);
 export interface TellBody {
   /** A sign of the list (TellId), or a text of the day (a scroll: `scroll_<place>`). */
   id: TellId | `scroll_${string}`;
-  uk: string; ru: string; key: readonly string[];
+  uk: string; key: readonly string[];
   /** The word Pip says once she has shown it; none for a scroll. */
   word?: WordId;
   /** The pictures in their order on the panel. */
@@ -51,7 +51,7 @@ export function tellExample(level: number, id: TellId, rng: Rng): TellSpec {
   return {
     type: 'tell', level, prompt: 'q_tell', hint: HINT,
     body: {
-      id, uk: d.uk, ru: d.ru, key: d.key, word: d.word, options, answer: options.indexOf(d.right),
+      id, uk: d.uk, key: d.key, word: d.word, options, answer: options.indexOf(d.right),
       pip: { ask: 'pip_tell_ask', after: [`wb_p_${d.word}`, 'pip_tell_thanks'] }, also: 'en_words',
     },
   };

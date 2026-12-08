@@ -14,7 +14,7 @@ import type { WordId } from '../s2/types';
 import { wordIcon } from './finds';
 import { LETTER_WORDS } from '../s2/read-words';
 import { enLetterExample, letterClip, type LetterWord } from '../game/tasks/en_letter';
-import { lang, t, tf } from './strings';
+import { t, tf } from './strings';
 import './wordbook.css';
 
 /** Questions in a round (wordbook §3). */
@@ -190,8 +190,7 @@ export function startGame(kind: GameKind, pool: readonly WordId[], host: GameHos
       const card = document.createElement('div');
       card.className = 'wg-card';
       const syl = SYLLABLES[x.answer].split(/(-| )/).filter((s) => s && s !== '-');
-      card.innerHTML = `<span class="wg-uk">${syl.map((s, i) => (s === ' ' ? ' ' : `<span class="syl" style="--i:${i}">${s}</span>`)).join('')}</span>`
-        + (lang === 'ru' ? `<span class="wg-ru">${t(`book_w_${x.answer}`)}</span>` : '');
+      card.innerHTML = `<span class="wg-uk">${syl.map((s, i) => (s === ' ' ? ' ' : `<span class="syl" style="--i:${i}">${s}</span>`)).join('')}</span>`;
       card.classList.toggle('syllables', wrong >= 1);
       card.classList.toggle('first', wrong >= 2);
       box.appendChild(card);

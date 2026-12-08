@@ -36,11 +36,10 @@ describe('who asks what', () => {
   });
 
   it('a hint exactly where its line is: the sky\'s has none (with the free pass she may come there before the Sweet Land)', () => {
-    const tables: Record<string, { table: { uk: object; ru: object } }> = { forest: forestStrings, sea: seaStrings, sweet: sweetStrings, sky: skyStrings };
+    const tables: Record<string, { table: { uk: object } }> = { forest: forestStrings, sea: seaStrings, sweet: sweetStrings, sky: skyStrings };
     for (const a of POTION_ASKS) {
       const t = tables[a.world].table, key = `${a.who}_potion_hint`;
       expect(key in t.uk, a.who).toBe(a.hint !== false);
-      expect(key in t.ru, a.who).toBe(a.hint !== false);
     }
     expect(askBy('veterok')?.hint).toBe(false);
   });

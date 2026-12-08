@@ -6,7 +6,6 @@
  * slowly"; rung 3 pulses the answer after the cat has read the note (../tasks/note.ts).
  */
 import { note, type NoteSpec } from '../tasks/note';
-import { lang } from '../../ui/strings';
 import { el, options, pulseOf, tap, wait, type PanelCtx } from './panel';
 import { hintOf } from './flow';
 import './note.css';
@@ -29,7 +28,6 @@ export function noteView(spec: NoteSpec, c: PanelCtx) {
     return s;
   });
   paper.appendChild(text);
-  if (lang === 'ru') paper.appendChild(el('small', 'note-ru', b.ru));
   c.stage.appendChild(paper);
 
   let right: HTMLElement;

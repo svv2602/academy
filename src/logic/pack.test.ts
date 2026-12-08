@@ -76,8 +76,7 @@ describe('the pack of the logic tasks', () => {
     expect(core).toEqual(['h1_pattern_two', 'h2_pattern', 'h2_pattern_two', 'h3_show', 'h_count', 'h_pattern', 't_pattern']);
     expect(core.filter((k) => !(CLIPS as string[]).includes(k))).toEqual([]);
     for (const k of keys) { expect(typeof t(k as never), k).toBe('string'); expect(t(k as never).length, k).toBeGreaterThan(5); }
-    expect(Object.keys(strings.table.ru).sort()).toEqual([...own].sort());
-    for (const k of own) { expect(strings.table.uk[k as keyof typeof strings.table.uk].length, k).toBeGreaterThan(5); expect(strings.table.ru[k as keyof typeof strings.table.ru].length, k).toBeGreaterThan(5); }
+    for (const k of own) { expect(strings.table.uk[k as keyof typeof strings.table.uk].length, k).toBeGreaterThan(5); }
     // the pack's voice is the three lines the cat says, and nothing she reads herself (a line listed must have its clip)
     expect(Object.keys(strings.spoken)).toEqual(said);
   });

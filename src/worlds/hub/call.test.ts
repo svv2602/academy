@@ -43,7 +43,6 @@ describe('the cat\'s word as she comes in to the hub (hubLeft)', () => {
 
   it('the line in both languages, joyful', () => {
     expect(strings.table.uk.hub_cauldron_call).toBe('У котлі вистачає на зілля! Зваримо?');
-    expect(strings.table.ru.hub_cauldron_call).toBeTruthy();
     expect(strings.spoken.hub_cauldron_call).toBe('joy');
   });
 });

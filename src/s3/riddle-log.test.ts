@@ -102,10 +102,9 @@ describe('the panel tells its end (TaskHooks.ended)', () => {
 describe('the report names the last stories', () => {
   it('a story by its first words, up to the first number to draw, then «…»; one struck out has no name', () => {
     expect(riddleTitle('pastila_cakes', 'uk')).toBe('Фея Пастила спекла для…');
-    expect(riddleTitle('pastila_cakes', 'ru')).toBe('Фея Пастила испекла для…');
     expect(riddleTitle('shustrik_nuts', 'uk')).toBe('Шустрик сховав…');
     expect(riddleTitle('not_a_story', 'uk')).toBeNull();
-    for (const t of TALES) for (const lang of ['uk', 'ru'] as const) {
+    for (const t of TALES) for (const lang of ['uk'] as const) {
       const title = riddleTitle(t.id, lang)!;
       expect(title, `${t.id} ${lang}`).toMatch(/^[^{}]+…$/);
       expect(title.split(' ').length, `${t.id} ${lang}`).toBeLessThanOrEqual(4);
@@ -125,7 +124,7 @@ describe('the report names the last stories', () => {
       { id: 'king_hats', title: riddleTitle('king_hats', 'uk'), mark: 'first' },
     ]);
     for (let i = 0; i < 7; i++) noteRiddle(s, 'king_hats', { solved: true, wrong: 1 }, 1, day);
-    expect(riddleRows(s, 'ru')).toHaveLength(5);
+    expect(riddleRows(s, 'uk')).toHaveLength(5);
     expect(riddleRows({}, 'uk')).toEqual([]);
   });
 });

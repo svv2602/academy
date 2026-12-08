@@ -28,7 +28,7 @@ export function riddleView(spec: RiddleSpec, c: PanelCtx) {
   const text = el('p', 'riddle-text');
   text.lang = lang;
   const words: HTMLElement[] = [];
-  const sentences = sentencesOf(lang === 'ru' ? b.ru : b.uk).map((s, i) => {
+  const sentences = sentencesOf(b.uk).map((s, i) => {
     if (i) text.appendChild(document.createTextNode(' '));
     const sentence = el('span', 'riddle-s');
     s.split(' ').forEach((w, j) => {

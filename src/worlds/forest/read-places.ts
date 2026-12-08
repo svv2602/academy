@@ -12,7 +12,7 @@ import { ZONES } from './layout';
 export const SIGN_POST = { x: 26, z: 9 } as const;
 
 export const READ_PLACES: readonly ReadPlace[] = [
-  { id: 'glade', x: ZONES.center.x, z: ZONES.center.z, kind: 'glade', near: { uk: 'біля галявини', ru: 'у поляны' }, to: { uk: 'до галявини', ru: 'к поляне' } },
-  { id: 'mushroom', x: BIG_MUSHROOMS[0].x, z: BIG_MUSHROOMS[0].z, kind: 'mushroom', near: { uk: 'біля гриба', ru: 'у гриба' }, to: { uk: 'до гриба', ru: 'к грибу' } },
-  { id: 'stream', x: 43, z: 16, kind: 'stream', near: { uk: 'біля струмка', ru: 'у ручья' }, to: { uk: 'до струмка', ru: 'к ручью' } },
+  { id: 'glade', x: ZONES.center.x, z: ZONES.center.z, kind: 'glade', near: { uk: 'біля галявини' }, to: { uk: 'до галявини' } },
+  { id: 'mushroom', x: BIG_MUSHROOMS[0].x, z: BIG_MUSHROOMS[0].z, kind: 'mushroom', near: { uk: 'біля гриба' }, to: { uk: 'до гриба' } },
+  { id: 'stream', x: 43, z: 16, kind: 'stream', near: { uk: 'біля струмка' }, to: { uk: 'до струмка' } },
 ];

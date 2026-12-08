@@ -8,7 +8,6 @@
  */
 import { tell, type TellSpec } from '../tasks/tell';
 import { enVoice } from '../../s2/types';
-import { lang } from '../../ui/strings';
 import { el, pulseOf, tap, wait, type PanelCtx } from './panel';
 import { SHAKE_BACK_MS, hintOf } from './flow';
 import { WORD_MS } from './note';
@@ -29,7 +28,6 @@ export function tellView(spec: TellSpec, c: PanelCtx) {
     return s;
   });
   sign.appendChild(text);
-  if (lang === 'ru') sign.appendChild(el('small', 'tell-ru', b.ru));
   c.stage.appendChild(sign);
   const row = el('div', 'tell-row');
   const list = b.options.map((o, i) => {

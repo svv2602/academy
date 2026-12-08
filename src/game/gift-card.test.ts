@@ -21,7 +21,7 @@ describe('each gift has its sign and its words', () => {
     const was = lang;
     for (const x of ALL) {
       expect(giftIcon(x), giftId(x)).not.toBe('🎁');
-      for (const l of ['uk', 'ru'] as const) { setLang(l); expect(t(giftKey(x)), `${l} ${giftId(x)}`).toMatch(/^\S.+\S$/); }
+      for (const l of ['uk'] as const) { setLang(l); expect(t(giftKey(x)), `${l} ${giftId(x)}`).toMatch(/^\S.+\S$/); }
     }
     setLang('uk');
     expect(new Set(ALL.map((x) => t(giftKey(x)))).size, 'two gifts with the same words').toBe(ALL.length);
@@ -29,7 +29,7 @@ describe('each gift has its sign and its words', () => {
   });
   it('a wall of a world says it is a kit of four on its button; the rest say their words only', () => {
     const was = lang;
-    for (const l of ['uk', 'ru'] as const) {
+    for (const l of ['uk'] as const) {
       setLang(l);
       for (const x of ALL) {
         const kit = !isSeed(x) && KIT_KINDS.includes(x.part);
@@ -39,8 +39,6 @@ describe('each gift has its sign and its words', () => {
     setLang('uk');
     expect(giftText({ part: 'wall_petal' })).toBe('Світло-рожева стіна ×4');
     expect(giftText({ part: 'wall_window_petal' })).toBe('Світло-рожеве вікно');
-    setLang('ru');
-    expect(giftText({ part: 'gingerwall' })).toBe('Пряничная стена ×4');
     setLang(was);
   });
 });

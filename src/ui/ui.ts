@@ -47,7 +47,7 @@ export const el = {
 
 /**
  * TECH-07, TECH-08: a message on the start screen in place of the loading bar - this device cannot run the game, or
- * the game did not load. It is for the grown-ups and is text only, never spoken. It follows the language buttons.
+ * the game did not load. It is for the grown-ups and is text only, never spoken.
  * `onRetry` adds the "try again" button.
  */
 export type NoticeKey = 'no_webgl' | 'load_failed' | 'gpu_lost';

@@ -6,7 +6,6 @@
 .t-tell .tell-w { border-radius: 6px; padding: 0 2px; transition: background-color .15s; }
 .t-tell .tell-w.lit { background: #ffe58a; }
 .t-tell .tell-w.key { background: #cfe8ff; box-shadow: inset 0 -3px 0 #5cb8ff; }
-.t-tell .tell-ru { display: block; margin-top: 4px; font-size: 15px; color: #6a5030; }
 .t-tell .tell-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
 .t-tell .tell-pic { white-space: nowrap; }
 /* a scroll of the day (PLAY-42): paper rolled at both ends, not a board */

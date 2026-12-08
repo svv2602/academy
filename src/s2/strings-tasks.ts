@@ -51,35 +51,6 @@ const uk = {
 } satisfies Record<string, string>;
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
-const ru: Record<keyof typeof uk, string> = {
-  q_en_tap: 'Послушай и найди картинку',
-  q_note: 'Прочитай записку Пипа',
-  h2_note: 'Прочитай ещё раз, медленно. Смотри на эти слова.',
-  h3_note_1: 'Привет! Я Пип. Я потерял карту.',
-  h3_note_2: 'Ищи под грибом у домика.',
-  h3_note_3: 'Тут живут рыбки. Посчитай розовые камешки на берегу!',
-  h3_note_4: 'Клад там, где вода. Ищи у пруда, под кустиком.',
-  h3_note_5: 'Лес большой. Иди туда, где красные грибочки.',
-  h3_note_6: 'Я бегу и журчу, а спать не хочу. Кто я?',
-  h3_note_7: 'Сова не любит шума. Подойди тихонько и посмотри вверх.',
-  h3_note_8: 'Белочка спрятала орешки. Три — под кустом, один — на пеньке. Сколько всего?',
-  q_tell: 'Пип не умеет читать по-украински. Прочитай и покажи ему картинку!',
-  q_recipe: 'Рецепт дня! Прочитай его и положи всё по очереди.',
-  q_signpost: 'Прочитай указатели. Какая дорожка ведёт туда, куда нужно?',
-  q_scroll: 'Прочитай свиток. Где искать?',
-  cat_scroll_first: 'Смотри, свиток! Новые свитки появляются каждый день.',
-  fairy_trail_pond: 'Посмотри у пруда!',
-  fairy_trail_house: 'Посмотри у домика!',
-  fairy_trail_flowers: 'Посмотри у цветов!',
-  q_en_give: 'Дай Пипу то, что он просит',
-  q_en_letter: 'Какая первая буква?',
-  q_en_word_read: 'Прочитай слово и найди картинку',
-  q_en_word_which: 'Какое слово к картинке?',
-  q_en_word_build: 'Составь слово из букв',
-  q_en_talk: 'Что ответить?',
-  cauldron_recipe_day: 'Рецепт дня',
-  scroll_open: 'Свиток',
-};
 
 const spoken = {
   q_note: 'warm', h2_note: 'warm',
@@ -95,7 +66,7 @@ const spoken = {
   fairy_trail_pond: 'warm', fairy_trail_house: 'warm', fairy_trail_flowers: 'warm',
 } as const satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;
 
-export const strings = { id: 's2-tasks', table: { uk, ru }, spoken } satisfies PartStrings;
+export const strings = { id: 's2-tasks', table: { uk }, spoken } satisfies PartStrings;
 
 declare module '../ui/strings' {
   interface WorldTables { 's2-tasks': typeof strings }

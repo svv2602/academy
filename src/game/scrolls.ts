@@ -80,7 +80,7 @@ export function scrollTask(level: number, scroll: Scroll, places: readonly ReadP
       { key: 'h2_note', steps: [{ do: 'slowly' }] },
       { key: 'h3_show', steps: [{ do: 'pulseAnswer' }] },
     ] },
-    body: { id: `scroll_${place.id}`, uk: text.uk, ru: text.ru, key: text.key, options, answer: options.indexOf(right), also: null, look: 'scroll' },
+    body: { id: `scroll_${place.id}`, uk: text.uk, key: text.key, options, answer: options.indexOf(right), also: null, look: 'scroll' },
   };
 }
 

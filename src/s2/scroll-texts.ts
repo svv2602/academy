@@ -7,13 +7,13 @@
 import type { ReadPlace } from '../game/worldtasks/signpost';
 
 /** A text to read: Ukrainian, its Russian caption, and its key words (rung 2 of the hint marks them). */
-export interface ScrollText { uk: string; ru: string; key: readonly string[] }
+export interface ScrollText { uk: string; key: readonly string[] }
 
 /** The templates of one place: `near` - «біля ставка», `to` - «до ставка». */
-const ONE: readonly ((p: ReadPlace) => { uk: string; ru: string })[] = [
-  (p) => ({ uk: `Шукай ${p.near.uk}!`, ru: `Ищи ${p.near.ru}!` }),
-  (p) => ({ uk: `Подарунок чекає ${p.near.uk}.`, ru: `Подарок ждёт ${p.near.ru}.` }),
-  (p) => ({ uk: `Іди ${p.to.uk}!`, ru: `Иди ${p.to.ru}!` }),
+const ONE: readonly ((p: ReadPlace) => { uk: string })[] = [
+  (p) => ({ uk: `Шукай ${p.near.uk}!` }),
+  (p) => ({ uk: `Подарунок чекає ${p.near.uk}.` }),
+  (p) => ({ uk: `Іди ${p.to.uk}!` }),
 ];
 export const SCROLL_TEMPLATES = ONE.length;
 /** The template of the `to` form. */
@@ -33,10 +33,9 @@ const goes = (p: ReadPlace) => (p as { readonly go?: boolean }).go === true;
  */
 export function scrollText(place: ReadPlace, t: number, then?: ReadPlace): ScrollText {
   if (then) {
-    const next = goes(then) ? { uk: `йди ${then.to.uk}`, ru: `иди ${then.to.ru}`, form: then.to.uk } : { uk: `шукай ${then.near.uk}`, ru: `ищи ${then.near.ru}`, form: then.near.uk };
+    const next = goes(then) ? { uk: `йди ${then.to.uk}`, form: then.to.uk } : { uk: `шукай ${then.near.uk}`, form: then.near.uk };
     return {
       uk: `Спочатку йди ${place.to.uk}, потім ${next.uk}.`,
-      ru: `Сначала иди ${place.to.ru}, потом ${next.ru}.`,
       key: [word(place.to.uk), word(next.form)],
     };
   }

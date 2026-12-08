@@ -69,7 +69,6 @@ describe('the texts of the scrolls (src/s2/scroll-texts.ts)', () => {
       for (let t = 0; t < SCROLL_TEMPLATES; t++) {
         const x = scrollText(p, t), words = x.uk.split(/\s+/).map(bare);
         expect(x.uk.includes(p.near.uk) || x.uk.includes(p.to.uk), `${p.id} ${t}: ${x.uk}`).toBe(true);
-        expect(x.ru.includes(p.near.ru) || x.ru.includes(p.to.ru), `${p.id} ${t}: ${x.ru}`).toBe(true);
         for (const k of x.key) expect(words, `${p.id} ${t}`).toContain(k);
         expect(x.uk).not.toMatch(/свит/i);
       }
@@ -82,7 +81,7 @@ describe('the texts of the scrolls (src/s2/scroll-texts.ts)', () => {
   it('a place she is sent to (`go`: the sky\'s bridges) is named by its `to` form only, alone and second on level 5', () => {
     const sky = (id: string, uk: string, ru: string) => ({ id, x: 0, z: 0, kind: 'mill', near: { uk: `біля ${uk}`, ru: `у ${ru}` }, to: { uk: `до ${uk}`, ru: `к ${ru}` }, go: true }) as unknown as ReadPlace;
     const mills = sky('mills', 'млинів', 'мельницам'), pier = sky('pier', 'причалу', 'причалу');
-    for (let t = 0; t < SCROLL_TEMPLATES; t++) expect(scrollText(mills, t)).toEqual({ uk: 'Іди до млинів!', ru: 'Иди к мельницам!', key: ['млинів'] });
+    for (let t = 0; t < SCROLL_TEMPLATES; t++) expect(scrollText(mills, t)).toEqual({ uk: 'Іди до млинів!', key: ['млинів'] });
     expect(scrollText(FAIRY_PLACES[0], 0, pier).uk).toBe(`Спочатку йди ${FAIRY_PLACES[0].to.uk}, потім йди до причалу.`);
     expect(scrollText(FAIRY_PLACES[0], 0, pier).key).toEqual([FAIRY_PLACES[0].to.uk.split(' ').at(-1), 'причалу']);
   });

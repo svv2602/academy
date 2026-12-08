@@ -18,7 +18,7 @@ const WORLDS: Readonly<Record<string, CollectKinds>> = { hub: HUB_COLLECT, fairy
 afterEach(() => setLang('uk'));
 
 describe('the captions of the finds in the book', () => {
-  for (const lang of ['uk', 'ru'] as const) {
+  for (const lang of ['uk'] as const) {
     it(`every set of every world, the hub's too, has its caption (${lang})`, () => {
       setLang(lang);
       const none: string[] = [];
@@ -31,10 +31,8 @@ describe('the captions of the finds in the book', () => {
     });
   }
 
-  it("the hub's feather is a set, named «Пірʼя Древа» / «Перья Древа»", () => {
+  it("the hub's feather is a set, named «Пірʼя Древа»", () => {
     expect(setKindsOf(HUB_COLLECT)).toEqual(['treefeather']);
     expect(t('collect_treefeather' as Key)).toBe('Пірʼя Древа');
-    setLang('ru');
-    expect(t('collect_treefeather' as Key)).toBe('Перья Древа');
   });
 });

@@ -82,9 +82,9 @@ describe('the way between the hub and the forest: what the arches show by the wo
     expect(hubSpoken()).toContain('hub_sweet_wake');
     expect(hubSpoken("export const strings = { id: 'hub', spoken: { hub_tour: 'joy', hub_sky_wake: 'joy' } };")).toEqual(['hub_tour', 'hub_sky_wake']);
     expect(hubSpoken('no lines')).toEqual([]);
-    // the line spoken is a line of both tables of the hub
+    // the line spoken is a line of the hub's table (its key in the table and in `spoken`)
     const source = readFileSync(new URL('../src/worlds/hub/strings.ts', import.meta.url), 'utf8');
-    for (const k of hubSpoken()) expect(source.split(`${k}:`).length - 1).toBeGreaterThanOrEqual(3);
+    for (const k of hubSpoken()) expect(source.split(`${k}:`).length - 1).toBeGreaterThanOrEqual(2);
   });
 
   it('buildWorlds reads the next worlds of a build from its worlds.json; none without the file', () => {

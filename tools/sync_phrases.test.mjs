@@ -246,12 +246,12 @@ describe('the English lines (src/s2/strings-en.ts, voice/phrases-en.json)', { ti
 
   it('a list that cannot be recorded is refused (englishRows)', async () => {
     const { englishRows } = await import('../src/s2/strings-en.ts');
-    const ok = { id: 'wb_w_cat', text: 'Cat.', uk: 'кіт', ru: 'кот', voice: 'Isabella', world: 'hub' };
+    const ok = { id: 'wb_w_cat', text: 'Cat.', uk: 'кіт', voice: 'Isabella', world: 'hub' };
     expect(englishRows([ok])).toEqual({ wb_w_cat: ['Cat.', 'en', 'Isabella', 'hub'] });
     const bad = [
       [[ok, ok], /listed twice/],
       [[{ ...ok, text: ' ' }], /has no text/],
-      [[{ ...ok, ru: '' }], /has no ru/],
+      [[{ ...ok, uk: '' }], /has no uk/],
       [[{ ...ok, text: 'Hello{, name}!' }], /placeholder/],
       [[{ ...ok, voice: 'Puck' }], /none of Isabella, Zephyr, George/],
       [[{ ...ok, id: 'Cat' }], /lower case/],

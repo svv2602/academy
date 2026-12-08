@@ -6,7 +6,6 @@
 .t-recipe .recipe-line { margin: 2px 0; font-size: 20px; line-height: 1.3; color: #4a2f14; border-radius: 6px; padding: 0 4px; transition: background-color .15s; }
 .t-recipe .recipe-line.lit { background: #ffe58a; }
 .t-recipe .recipe-n { display: inline-block; min-width: 1.3em; margin-right: 6px; border-radius: 50%; background: #5cb8ff; color: #fff; text-align: center; font-size: 16px; }
-.t-recipe .recipe-ru { display: block; margin-top: 4px; font-size: 14px; color: #6a5030; }
 .t-recipe .recipe-pot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px; min-width: 64px; max-width: 120px;
   font-size: 22px; }
 .t-recipe .recipe-bowl { flex: 0 0 100%; text-align: center; font-size: 44px; line-height: 1; }

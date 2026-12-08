@@ -19,16 +19,8 @@ const uk = {
 } satisfies Record<string, string>;
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
-const ru: Record<keyof typeof uk, string> = {
-  p2_subj: 'Предметы', p2_subject: 'Предмет', p2_share: 'Доля', p2_target: 'Цель', p2_now: 'Сейчас',
-  p2_math: 'Математика', p2_logic: 'Логика и память', p2_en: 'Английский', p2_read: 'Чтение',
-  p2_less: 'меньше', p2_same: 'как есть', p2_more: 'больше',
-  p2_english: 'Английский в игре', p2_on: 'включён', p2_off: 'выключен',
-  p2_free: 'Свободный переход между мирами', p2_free_on: 'включён', p2_free_off: 'выключен',
-  p2_note: 'Как часто предмет появляется в повторах, загадочных звёздах и просьбах Пипа. «Сейчас» — за последние 20 заданий.',
-};
 
-export const strings = { id: 's2-parents', table: { uk, ru }, spoken: {} } satisfies PartStrings;
+export const strings = { id: 's2-parents', table: { uk }, spoken: {} } satisfies PartStrings;
 
 declare module '../ui/strings' {
   interface WorldTables { 's2-parents': typeof strings }

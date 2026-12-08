@@ -67,18 +67,18 @@ describe('the cut-scenes of the first world (WORLD-13)', () => {
     expect(storyProblems(FAIRY_STORIES)).toEqual([]);
   });
 
-  it('every frame has one line of the cat, spoken, in both languages, with no digit, name or placeholder', () => {
-    const { uk, ru } = strings.table as Record<'uk' | 'ru', Record<string, string>>;
+  it('every frame has one line of the cat, spoken, with no digit, name or placeholder', () => {
+    const { uk } = strings.table as Record<'uk', Record<string, string>>;
     const spoken = strings.spoken as Record<string, string>;
     expect(new Set(shots.map((s) => s.line)).size).toBe(shots.length);
     for (const s of shots) {
-      for (const text of [uk[s.line], ru[s.line]]) {
+      for (const text of [uk[s.line]]) {
         expect(text, s.line).toBeTruthy();
         expect(text, s.line).not.toMatch(/[0-9{}]/);
       }
       expect(spoken[s.line], `${s.line} is not listed for recording`).toBeTruthy();
     }
-    for (const s of FAIRY_STORIES) { expect(uk[s.title]).toBeTruthy(); expect(ru[s.title]).toBeTruthy(); expect(spoken[s.title]).toBeUndefined(); }
+    for (const s of FAIRY_STORIES) { expect(uk[s.title]).toBeTruthy(); expect(spoken[s.title]).toBeUndefined(); }
   });
 
   it('a frame with its depth map weighs at most 100 KB, all the frames of the world at most 1 MB', () => {

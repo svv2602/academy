@@ -14,8 +14,8 @@ import {
   signPlaceAt, signWalker, signpost, signpostProblems, type ReadPlace, type SignpostOptions,
 } from './signpost';
 
-const place = (id: string, x: number, z: number, uk: string, ru: string, kind: ReadPlace['kind'] = 'pond', r?: number): ReadPlace => ({
-  id, x, z, kind, near: { uk: `біля ${uk}`, ru: `у ${ru}` }, to: { uk: `до ${uk}`, ru: `к ${ru}` }, ...(r ? { r } : {}),
+const place = (id: string, x: number, z: number, uk: string, _ru: string, kind: ReadPlace['kind'] = 'pond', r?: number): ReadPlace => ({
+  id, x, z, kind, near: { uk: `біля ${uk}` }, to: { uk: `до ${uk}` }, ...(r ? { r } : {}),
 });
 const FROM = { x: 0, z: 0 };
 /** Four places in the ring of FROM (two alike: "ставка" / "струмка"), one far off. */
@@ -63,9 +63,8 @@ describe('the boards of a post (by the level of read)', () => {
     expect(signBoards([byId('pond'), byId('stream'), twin], byId('pond'), FROM, 4, mulberry32(1)).map((p) => p.id).sort()).toEqual(['pond', 'stream']);
   });
 
-  it('a board says the way with a capital, in the language of the game', () => {
+  it('a board says the way with a capital', () => {
     expect(boardText(byId('pond'))).toBe('До ставка');
-    expect(boardText(byId('pond'), 'ru')).toBe('К пруду');
   });
 
   it('the target of a post nobody named: one in its ring, one draw of the rng; none in the ring - none', () => {
@@ -122,7 +121,6 @@ describe('the places of reading of a world (readPlacesProblems, signpostProblems
     expect(bad((l) => { (l[1] as { id: string }).id = 'Pond 2'; })).toMatch(/its id is not a word/);
     expect(bad((l) => { (l[0] as { kind: string }).kind = 'castle'; })).toMatch(/no kind of READ_KINDS: castle/);
     expect(bad((l) => { (l[0].near as { uk: string }).uk = 'ставок'; })).toMatch(/near\.uk "ставок" does not begin/);
-    expect(bad((l) => { (l[0].to as { ru: string }).ru = 'до пруда'; })).toMatch(/to\.ru "до пруда" does not begin/);
     expect(bad((l) => { (l[1].to as { uk: string }).uk = 'до ставка'; })).toMatch(/have one name/);
     expect(bad((l) => { (l[1] as { x: number }).x = 2; (l[1] as { z: number }).z = -18; })).toMatch(/at both at once/);
     expect(bad((l) => { (l[2] as { r: number }).r = 12; })).toMatch(/not within 0-8 m/);

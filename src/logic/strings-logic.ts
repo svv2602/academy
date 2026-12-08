@@ -48,33 +48,6 @@ const uk = {
 } satisfies Record<string, string>;
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
-const ru: Record<keyof typeof uk, string> = {
-  lq_read: 'Прочитай и выполни задание.',
-  lh_read: 'Вот подсказка. Прочитай её.',
-  lh_watch: 'Смотри, я покажу.',
-  lq_row_gap: 'Чего не хватает в ряду?',
-  lq_row_err: 'В ряду есть ошибка. Найди её!',
-  lq_fig_tri: 'Сколько всего треугольников на рисунке?',
-  lq_fig_sq: 'Сколько всего квадратов на рисунке?',
-  lq_fig_rect: 'Сколько всего прямоугольников на рисунке?',
-  lq_matrix: 'Какая картинка должна стоять в пустой клетке?',
-  lq_latin: 'Заполни квадрат. В каждой строке и в каждом столбце картинки не повторяются.',
-  lq_sticks_take: 'Убери палочки так, чтобы квадратов осталось столько, сколько показано.',
-  lq_sticks_add: 'Добавь палочки так, чтобы квадратов стало столько, сколько показано.',
-  lq_sticks_move: 'Переложи палочки так, чтобы квадратов стало столько, сколько показано.',
-  lq_sticks_eq: 'Переложи одну палочку, чтобы равенство стало верным.',
-  lh1_seq: 'Посмотри, на сколько меняется число от соседа к соседу.',
-  lh2_seq: 'Посчитаем вместе шаги между числами.',
-  lh1_fig: 'Сначала посчитай маленькие фигуры. Потом поищи те, что сложены из нескольких.',
-  lh1_matrix: 'Посмотри, что меняется в строке, а что — в столбце.',
-  lh2_matrix: 'Смотри на эту строку и на этот столбец. Какой картинки здесь не хватает?',
-  lh1_latin: 'Найди строку или столбец, где не хватает только одной картинки.',
-  lh2_latin: 'Смотри: эти картинки в строке и в столбце уже есть. Какая осталась?',
-  lh1_sticks_sq: 'Посчитай, сколько квадратов сейчас и сколько должно стать.',
-  lh2_sticks_sq: 'Считаем квадраты вместе. А вот такие квадраты должны получиться.',
-  lh1_sticks_eq: 'Проверь равенство. Что можно изменить одной палочкой: цифру или знак?',
-  lh2_sticks_eq: 'Смотри: вот что здесь можно переделать.',
-};
 
 // (all three calmly: recorded warmly, «Прочитай…» began unclearly and «Ось підказка…» had long pauses between its
 // words - the customer's ear, 2026-12-01; the calm «Дивись, я покажу» was the one accepted)
@@ -93,4 +66,4 @@ export const READ = {
   lh_watch: ['lh2_seq', 'lh2_matrix', 'lh2_latin', 'lh2_sticks_sq', 'lh2_sticks_eq'],
 } satisfies Partial<Record<keyof typeof uk, readonly (keyof typeof uk)[]>>;
 
-export const strings = { id: 'logic', table: { uk, ru }, spoken } satisfies PackStrings;
+export const strings = { id: 'logic', table: { uk }, spoken } satisfies PackStrings;

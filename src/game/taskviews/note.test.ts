@@ -46,8 +46,8 @@ describe('the notes (layout §3)', () => {
     expect(Object.keys(NOTES)).toEqual([...NOTE_IDS]);
     expect(NOTE_IDS.map((id) => NOTES[id].level)).toEqual([1, 2, 3, 4, 3, 5, 4, 5]);
     for (const id of NOTE_IDS) {
-      const { uk, ru } = NOTE_TEXTS[id];
-      expect(noteTextOk(uk) && noteTextOk(ru), id).toBe(true);
+      const { uk } = NOTE_TEXTS[id];
+      expect(noteTextOk(uk), id).toBe(true);
       expect(uk, id).not.toMatch(/[0-9]/);
       const words = uk.split(/[\s.,!?«»—]+/);
       for (const k of NOTES[id].key) expect(words, `${id}: «${k}»`).toContain(k);
@@ -105,19 +105,14 @@ describe('the note on the panel', () => {
       const k = `h3_${id}` as keyof typeof strings.table.uk;
       expect(Object.keys(strings.spoken)).toContain(k);
       expect(strings.table.uk[k]).toBe(NOTE_TEXTS[id].uk);
-      expect(strings.table.ru[k]).toBe(NOTE_TEXTS[id].ru);
     }
   });
 
-  it('is read in Ukrainian whatever the language of the game; with the Russian one its translation is a caption (R08)', () => {
+  it('is read in Ukrainian, with no caption under it (R08; the game is Ukrainian only since 2026-12-08)', () => {
     const { hooks } = listen();
     void showTask(noteExample(3, 'note_1', createRng('uk')), hooks);
     expect(stage().querySelector('.note-read')!.textContent).toBe(NOTE_TEXTS.note_1.uk);
     expect(stage().querySelector('.note-ru')).toBeNull();
-    setLang('ru');
-    void showTask(noteExample(3, 'note_1', createRng('ru')), hooks);
-    expect(stage().querySelector('.note-read')!.textContent).toBe(NOTE_TEXTS.note_1.uk);
-    expect(stage().querySelector('.note-ru')!.textContent).toBe(NOTE_TEXTS.note_1.ru);
   });
 
   it('the hint: rung 1 lights the words one by one, rung 2 the cat\'s "read slowly" and the key words, rung 3 the cat reads the note and the answer pulses', async () => {

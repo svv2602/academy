@@ -69,7 +69,7 @@ describe('the start watchdog of index.html', () => {
   it('is in index.html before the code of the game, and says what src/ui/strings.ts says', () => {
     expect(SCRIPT).toContain('amwStarted');
     expect(HTML.indexOf(SCRIPT)).toBeLessThan(HTML.indexOf('<script type="module"'));
-    for (const l of ['uk', 'ru'] as const) {
+    for (const l of ['uk'] as const) {
       expect(SCRIPT).toContain(`'${STRINGS[l].load_failed}'`);
       expect(SCRIPT).toContain(`'${STRINGS[l].retry}'`);
       expect(SCRIPT).toContain(`'${STRINGS[l].title}'`);

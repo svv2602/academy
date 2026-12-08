@@ -28,7 +28,7 @@ export const READ_KINDS = ['pond', 'house', 'flowers', 'mushroom', 'stream', 'gl
 export type ReadKind = (typeof READ_KINDS)[number];
 
 /** The two forms a place is named in, each in Ukrainian and Russian: where something is, and where a way leads. */
-export interface ReadForms { readonly uk: string; readonly ru: string }
+export interface ReadForms { readonly uk: string }
 
 /**
  * A place of a world for reading: `id` - its own in the world (a scroll of the day is chosen by it), `kind` - what it
@@ -57,7 +57,7 @@ const dist = (a: At, b: At) => Math.hypot(a.x - b.x, a.z - b.z);
 const reachOf = (p: Pick<ReadPlace, 'r'>) => p.r ?? EN_GO_REACH;
 
 /** A board's text: the `to` form with a capital ("До ставка"). */
-export const boardText = (p: ReadPlace, lang: 'uk' | 'ru' = 'uk') => {
+export const boardText = (p: ReadPlace, lang: 'uk' = 'uk') => {
   const t = p.to[lang];
   return t.charAt(0).toUpperCase() + t.slice(1);
 };
@@ -136,9 +136,9 @@ export function signWalker(places: readonly ReadPlace[], target: ReadPlace) {
 }
 
 /** Forms that do not begin as they must: "біля …" / "у … | возле …", "до …" / "к … | ко …". */
-const FORMS: Readonly<Record<'near' | 'to', Readonly<Record<'uk' | 'ru', RegExp>>>> = {
-  near: { uk: /^біля \S/, ru: /^(у|возле) \S/ },
-  to: { uk: /^до \S/, ru: /^(к|ко) \S/ },
+const FORMS: Readonly<Record<'near' | 'to', Readonly<Record<'uk', RegExp>>>> = {
+  near: { uk: /^біля \S/ },
+  to: { uk: /^до \S/ },
 };
 
 /**
@@ -153,7 +153,7 @@ export function readPlacesProblems(places: readonly ReadPlace[], busy: readonly 
   places.forEach((a, i) => {
     if (!/^[a-z][a-z0-9_]*$/.test(a.id)) out.push(`${name(a)}: its id is not a word of small latin letters`);
     if (!(READ_KINDS as readonly string[]).includes(a.kind)) out.push(`${name(a)} is of no kind of READ_KINDS: ${a.kind}`);
-    for (const form of ['near', 'to'] as const) for (const lang of ['uk', 'ru'] as const) {
+    for (const form of ['near', 'to'] as const) for (const lang of ['uk'] as const) {
       const t = a[form]?.[lang] ?? '';
       if (!FORMS[form][lang].test(t)) out.push(`${name(a)}: its ${form}.${lang} "${t}" does not begin as it must`);
     }
@@ -162,7 +162,7 @@ export function readPlacesProblems(places: readonly ReadPlace[], busy: readonly 
     if (!(reachOf(a) > 0 && reachOf(a) <= EN_GO_REACH_MAX)) out.push(`${name(a)} is come to from ${reachOf(a)} m: not within 0-${EN_GO_REACH_MAX} m`);
     places.slice(i + 1).forEach((b) => {
       if (a.id === b.id) out.push(`the id ${a.id} is given twice`);
-      if (a.to.uk === b.to.uk || a.to.ru === b.to.ru) out.push(`${name(a)} and ${name(b)} have one name`);
+      if (a.to.uk === b.to.uk) out.push(`${name(a)} and ${name(b)} have one name`);
       const apart = reachOf(a) + reachOf(b) + 1;
       if (dist(a, b) < apart) out.push(`${name(a)} and ${name(b)} stand nearer than ${apart} m: at both at once`);
     });

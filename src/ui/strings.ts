@@ -1,5 +1,5 @@
-/** UI and subtitle text. Voice is Ukrainian only; Russian is text-only for now. */
-export type Lang = 'uk' | 'ru';
+/** UI and subtitle text: Ukrainian only (the customer 2026-12-08: «2 - русский - убираем»), the voice too. */
+export type Lang = 'uk';
 /** Keys of every member of a union (plain `keyof` would keep only the keys they all share). */
 type KeysOf<T> = T extends unknown ? keyof T : never;
 /**
@@ -667,14 +667,14 @@ type WorldTable = Record<string, string> & Record<WorldOwnKey, string>;
  * `WORLD_OWN`) and its spoken lines.
  * Such a file holds only `import type` and `declare module` (tools/sync_phrases.mjs loads it in Node).
  */
-export interface WorldStrings { id: string; table: { uk: WorldTable; ru: WorldTable }; spoken: Record<string, VoiceStyle> }
+export interface WorldStrings { id: string; table: { uk: WorldTable }; spoken: Record<string, VoiceStyle> }
 /**
  * The texts of a part of Season 2 (src/s2/strings-<part>.ts, the plan of step 2, rule 2): a world's form without the
  * keys of `WORLD_OWN`, added by the same `addStrings` (src/main.ts) and typed through `WorldTables` the same way.
  * Its spoken lines are recorded with the rest: tools/parts.mjs finds the module by the words `satisfies PartStrings`
  * and tools/sync_phrases.mjs hands it to `recordingList`. Their clips are the core's.
  */
-export interface PartStrings { id: string; table: { uk: Record<string, string>; ru: Record<string, string> }; spoken: Record<string, VoiceStyle> }
+export interface PartStrings { id: string; table: { uk: Record<string, string> }; spoken: Record<string, VoiceStyle> }
 /** Spoken lines kept apart from the game's table: the bank of the old game's clips (src/ui/strings-bank.ts, VOICE-07). */
 export interface SpokenTable { table: Record<Lang, Record<string, string>>; spoken: Record<string, VoiceStyle> }
 /** Each world's strings.ts adds itself: `declare module '../../ui/strings' { interface WorldTables { <id>: typeof strings } }`. */
@@ -741,7 +741,7 @@ const TAPS = ['tap_1', 'tap_2', 'tap_3', 'tap_4', 'tap_5', 'tap_6', 'tap_7', 'ta
 export const tapKey = (n: number): SpokenKey | null => (Number.isInteger(n) ? TAPS[n - 1] ?? null : null);
 
 /** The shared table with every world's table added (`addStrings`): what `t`, `tf` and `voiceText` read. */
-const TABLE: Record<Lang, Record<string, string>> = { uk: { ...S.uk }, ru: { ...S.ru } };
+const TABLE: Record<Lang, Record<string, string>> = { uk: { ...S.uk } };
 /** The worlds whose texts are in the table already: a world entered again adds nothing. */
 const added = new Set<string>();
 /**
@@ -753,7 +753,7 @@ export function addStrings(w: WorldStrings | PartStrings, played: boolean): void
   if (added.has(w.id)) return;
   const langs = Object.keys(TABLE) as Lang[];
   const taken = langs.flatMap((l) => Object.keys(w.table[l]))
-    .filter((k) => (played || !own(k)) && (Object.hasOwn(TABLE.uk, k) || Object.hasOwn(TABLE.ru, k)));
+    .filter((k) => (played || !own(k)) && Object.hasOwn(TABLE.uk, k));
   if (taken.length) throw new Error(`world "${w.id}": these strings already exist (one key, one clip): ${[...new Set(taken)].join(', ')}`);
   for (const l of langs) Object.assign(TABLE[l], Object.fromEntries(Object.entries(w.table[l]).filter(([k]) => played || !own(k))));
   added.add(w.id);

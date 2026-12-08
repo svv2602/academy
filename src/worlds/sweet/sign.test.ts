@@ -58,7 +58,6 @@ describe('Imbir\'s sign', () => {
     expect([...SIGNS]).toEqual(['star', 'heart']);
     for (const k of ['sweet_sign', 'sweet_sign_star', 'sweet_sign_heart', 'imbir_sign_ask', 'imbir_sign_seen'] as const) {
       expect(strings.table.uk[k], k).toBeTruthy();
-      expect(strings.table.ru[k], k).toBeTruthy();
     }
     expect(Object.keys(strings.spoken)).toEqual(expect.arrayContaining(['imbir_sign_ask', 'imbir_sign_seen']));
     expect(Object.keys(strings.spoken)).not.toContain('sweet_sign');

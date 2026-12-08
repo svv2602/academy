@@ -11,12 +11,8 @@ const uk = {
 } satisfies Record<string, string>;
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
-const ru: Record<keyof typeof uk, string> = {
-  cpa_sub: 'Было {n}, {k} забрали',
-  cpa_again: 'Ещё раз',
-};
 
-export const strings = { id: 'cpa', table: { uk, ru }, spoken: {} } satisfies PartStrings;
+export const strings = { id: 'cpa', table: { uk }, spoken: {} } satisfies PartStrings;
 
 declare module '../../ui/strings' {
   interface WorldTables { cpa: typeof strings }

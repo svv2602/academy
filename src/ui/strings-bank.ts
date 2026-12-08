@@ -13,23 +13,18 @@ import type { Lang, SpokenTable, VoiceStyle } from './strings';
 const NUM: Record<Lang, readonly string[]> = {
   uk: ['нуль', 'один', 'два', 'три', 'чотири', "п'ять", 'шість', 'сім', 'вісім', "дев'ять", 'десять', 'одинадцять', 'дванадцять',
     'тринадцять', 'чотирнадцять', "п'ятнадцять", 'шістнадцять', 'сімнадцять', 'вісімнадцять', "дев'ятнадцять", 'двадцять'],
-  ru: ['ноль', 'один', 'два', 'три', 'четыре', 'пять', 'шесть', 'семь', 'восемь', 'девять', 'десять', 'одиннадцать', 'двенадцать',
-    'тринадцать', 'четырнадцать', 'пятнадцать', 'шестнадцать', 'семнадцать', 'восемнадцать', 'девятнадцать', 'двадцать'],
 };
 /** "How many ... are here?": the counted things, in the genitive plural. */
 const ITEMS: Record<string, Record<Lang, string>> = {
-  apple: { uk: 'яблук', ru: 'яблок' }, strawberry: { uk: 'полуниць', ru: 'клубничек' }, candy: { uk: 'цукерок', ru: 'конфет' },
-  balloon: { uk: 'кульок', ru: 'шариков' }, car: { uk: 'машинок', ru: 'машинок' }, flower: { uk: 'квіточок', ru: 'цветочков' },
-  star: { uk: 'зірочок', ru: 'звёздочек' }, fish: { uk: 'рибок', ru: 'рыбок' }, butterfly: { uk: 'метеликів', ru: 'бабочек' },
-  ladybug: { uk: 'сонечок', ru: 'божьих коровок' },
+  apple: { uk: 'яблук' }, strawberry: { uk: 'полуниць' }, candy: { uk: 'цукерок' },
+  balloon: { uk: 'кульок' }, car: { uk: 'машинок' }, flower: { uk: 'квіточок' },
+  star: { uk: 'зірочок' }, fish: { uk: 'рибок' }, butterfly: { uk: 'метеликів' },
+  ladybug: { uk: 'сонечок' },
 };
 const W: Record<Lang, Record<string, string>> = {
   uk: { add: 'Скільки буде {a} плюс {b}?', sub: 'Скільки буде {a} мінус {b}?', before: 'Яке число стоїть перед числом {a}?',
     after: 'Яке число стоїть після числа {a}?', ans: 'Правильна відповідь: {a}.', count: 'Скільки тут {a}?',
     together: 'Давай порахуємо разом!', head: '{a} плюс {b}.', swap: 'Переставимо: {a} плюс {b}.', ten: '{a} плюс {b} — десять, і ще {c} — {s}.' },
-  ru: { add: 'Сколько будет {a} плюс {b}?', sub: 'Сколько будет {a} минус {b}?', before: 'Какое число стоит перед числом {a}?',
-    after: 'Какое число стоит после числа {a}?', ans: 'Правильный ответ: {a}.', count: 'Сколько здесь {a}?',
-    together: 'Давай посчитаем вместе!', head: '{a} плюс {b}.', swap: 'Переставим: {a} плюс {b}.', ten: '{a} плюс {b} — десять, и ещё {c} — {s}.' },
 };
 const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w)\}/g, (_, k: string) => v[k]);
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -58,7 +53,7 @@ function lines(l: Lang): Record<string, string> {
   return out;
 }
 
-const table: Record<Lang, Record<string, string>> = { uk: lines('uk'), ru: lines('ru') };
+const table: Record<Lang, Record<string, string>> = { uk: lines('uk') };
 /** Every line of the bank was recorded warm by the old game. */
 const spoken: Record<string, VoiceStyle> = Object.fromEntries(Object.keys(table.uk).map((k) => [k, 'warm' as const]));
 export const bank: SpokenTable = { table, spoken };

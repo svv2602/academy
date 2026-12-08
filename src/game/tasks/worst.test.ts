@@ -51,7 +51,7 @@ export function weigh(body: unknown) {
   const walk = (v: unknown) => {
     if (Array.isArray(v)) { things += v.length; for (const x of v) walk(x); }
     else if (v && typeof v === 'object') for (const x of Object.values(v)) walk(x);
-    else if (typeof v === 'string') for (const l of ['uk', 'ru'] as const) { const n = textIn(v, l).length; if (n > line) { line = n; lineLang = l; } }
+    else if (typeof v === 'string') for (const l of ['uk'] as const) { const n = textIn(v, l).length; if (n > line) { line = n; lineLang = l; } }
   };
   walk(body);
   return { things, line, lineLang };

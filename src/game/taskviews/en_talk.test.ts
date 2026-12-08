@@ -119,14 +119,13 @@ describe('"answer the guest" (en_talk): on the panel', () => {
     expect(all('.pulse')).toEqual([all('.talk-card')[s.body.answer]]);
   });
 
-  it('rung 2 of a greeting writes the question in the language of the game; of a number, the dots', async () => {
-    setLang('ru');
+  it('rung 2 of a greeting writes the question in Ukrainian; of a number, the dots', async () => {
     const { hooks } = listen();
     void showTask(enTalkExample(1, 'hello', createRng('g')), hooks);
     const w = () => all('.talk-card').find((c) => c.dataset.clip !== 'wb_w_hello')!;
     tap(w()); await vi.advanceTimersByTimeAsync(SHAKE_MS + 50);
     tap(w()); await vi.advanceTimersByTimeAsync(SHAKE_MS + 50);
-    expect(stage().querySelector('.talk-q')!.textContent).toBe('Привет!');
+    expect(stage().querySelector('.talk-q')!.textContent).toBe('Привіт!');
     document.body.innerHTML = MARKUP;
     const s = enTalkExample(4, 'many_stars', createRng('n'));
     void showTask(s, hooks);

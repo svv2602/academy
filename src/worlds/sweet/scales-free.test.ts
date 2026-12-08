@@ -169,7 +169,7 @@ describe('Tyanuchka\'s free scales', () => {
   });
 
   it('the button is a word of both languages; his line is spoken, joyful', () => {
-    for (const lang of ['uk', 'ru'] as const) {
+    for (const lang of ['uk'] as const) {
       expect(strings.table[lang].sweet_scales_free).toBeTruthy();
       expect(strings.table[lang].tyanuchka_scales_more).toMatch(/\?$/);
     }

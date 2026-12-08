@@ -155,14 +155,13 @@ describe('playing (R26: no "wrong", no "no")', () => {
     expect(box.querySelector('.hint')?.getAttribute('data-yes')).toBe(String(x.yes));
   });
 
-  it('"read and match": the Ukrainian word to read, in Ukrainian with the Russian interface too; its syllables, then its first letter and the picture light; the right one - the word, its phrase, the praise', async () => {
-    strings.setLang('ru');
+  it('"read and match": the Ukrainian word to read, in Ukrainian; its syllables, then its first letter and the picture light; the right one - the word, its phrase, the praise', async () => {
     const { box, round } = play('read');
     const x = round[0] as import('./wordbook-games').PickQ;
     await tick(0);
     expect(said, 'she reads it herself: nothing said first').toEqual([]);
     expect(q('.wg-uk').textContent).toBe(games.ukWord(x.answer));
-    expect(box.querySelector('.wg-ru')?.textContent).toBe(bookStrings.table.ru[`book_w_${x.answer}`]);
+    expect(box.querySelector('.wg-ru')).toBeNull();
     await tap(wrongOne(box, x));
     expect(said.at(-1)).toEqual(['wb_again']);
     expect(box.querySelector('.wg-card')!.classList.contains('syllables')).toBe(true);

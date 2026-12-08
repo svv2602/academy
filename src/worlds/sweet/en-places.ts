@@ -36,9 +36,9 @@ export const EN_PLACES: readonly EnPlace[] = BIG_CAKES.map((p): EnPlace => ({ x:
  * yellow: names alike to read (a signpost of level 5), each its own to find.
  */
 export const READ_PLACES: readonly ReadPlace[] = [
-  { id: 'pink_cake', x: BIG_CAKES[0].x, z: BIG_CAKES[0].z, kind: 'cake', near: { uk: 'біля рожевого торта', ru: 'у розового торта' }, to: { uk: 'до рожевого торта', ru: 'к розовому торту' } },
-  { id: 'chocolate_cake', x: BIG_CAKES[1].x, z: BIG_CAKES[1].z, kind: 'cake', near: { uk: 'біля шоколадного торта', ru: 'у шоколадного торта' }, to: { uk: 'до шоколадного торта', ru: 'к шоколадному торту' } },
-  { id: 'yellow_cake', x: BIG_CAKES[2].x, z: BIG_CAKES[2].z, kind: 'cake', near: { uk: 'біля жовтого торта', ru: 'у жёлтого торта' }, to: { uk: 'до жовтого торта', ru: 'к жёлтому торту' } },
+  { id: 'pink_cake', x: BIG_CAKES[0].x, z: BIG_CAKES[0].z, kind: 'cake', near: { uk: 'біля рожевого торта' }, to: { uk: 'до рожевого торта' } },
+  { id: 'chocolate_cake', x: BIG_CAKES[1].x, z: BIG_CAKES[1].z, kind: 'cake', near: { uk: 'біля шоколадного торта' }, to: { uk: 'до шоколадного торта' } },
+  { id: 'yellow_cake', x: BIG_CAKES[2].x, z: BIG_CAKES[2].z, kind: 'cake', near: { uk: 'біля жовтого торта' }, to: { uk: 'до жовтого торта' } },
 ];
 
 /**

@@ -80,7 +80,7 @@ function fakeWorld(id: string, o: { height?: number; music?: number; tour?: bool
     spawn: { x: id.charCodeAt(0), z: 2 },
     ground: { height: () => o.height ?? 0, resolve: () => {}, raycast: () => false, block: () => {} },
     characters: [],
-    strings: { id, table: { uk: { subtitle: id }, ru: { subtitle: id } }, spoken: {} },
+    strings: { id, table: { uk: { subtitle: id } }, spoken: {} },
     music: o.music === undefined ? undefined : { scale: [o.music], chords: [] },
     sky(scene, scope) {
       log.push(`sky ${id}`);

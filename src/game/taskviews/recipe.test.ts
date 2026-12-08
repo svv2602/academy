@@ -53,27 +53,25 @@ function saveWith(worlds: string[], stash: Record<string, number>): Save {
 }
 
 describe('the words of a recipe (src/s2/recipe-words.ts)', () => {
-  it('every kind of every recipe has its forms in both languages: one, and two when a recipe asks two of it', () => {
+  it('every kind of every recipe has its forms: one, and two when a recipe asks two of it', () => {
     expect(WRITTEN).toEqual(RECIPES);
     for (const r of RECIPES) {
       for (const k of kindsOfRecipe(r)) {
-        const w = (RECIPE_WORDS as Record<string, { uk: Record<string, string>; ru: Record<string, string> }>)[k];
+        const w = (RECIPE_WORDS as Record<string, { uk: Record<string, string> }>)[k];
         expect(w, `${r.id}: ${k}`).toBeDefined();
-        expect([w.uk[1], w.ru[1]].every(Boolean), `${r.id}: ${k}`).toBe(true);
-        if (r.need[k] === 2) expect([w.uk[2], w.ru[2]].every(Boolean), `${r.id}: ${k} of two`).toBe(true);
+        expect(Boolean(w.uk[1]), `${r.id}: ${k}`).toBe(true);
+        if (r.need[k] === 2) expect(Boolean(w.uk[2]), `${r.id}: ${k} of two`).toBe(true);
       }
     }
     // the numbers in words, with the endings of their finds
     expect(RECIPE_WORDS.acorn.uk[2]).toBe('два жолуді');
     expect(RECIPE_WORDS.feather.uk[2]).toBe('дві пірʼїнки');
-    expect(RECIPE_WORDS.feather.ru[2]).toBe('два пёрышка');
   });
 
   it('a recipe written out: a sentence a step, the words of the steps by their number', () => {
     const steps = [{ kind: 'acorn', n: 2, form: 2 }, { kind: 'feather', n: 1, form: 1 }] as const;
     expect(writeOut(steps, 'uk')).toEqual(['Спочатку — два жолуді.', 'Потім — одна пірʼїнка.']);
-    expect(writeOut(steps, 'ru')).toEqual(['Сначала — два жёлудя.', 'Потом — одно пёрышко.']);
-    for (const n of [2, 3, 4]) expect([STEP_WORDS.uk[n].length, STEP_WORDS.ru[n].length]).toEqual([n, n]);
+    for (const n of [2, 3, 4]) expect(STEP_WORDS.uk[n].length).toBe(n);
   });
 });
 
@@ -111,14 +109,13 @@ describe('the recipe of the day (recipe): the task', () => {
 });
 
 describe('the recipe of the day (recipe): on the panel', () => {
-  it('the cat asks it; the recipe Ukrainian, with the Russian game a small caption; a find out of turn shakes and stays usable; in turn it goes into the pot', async () => {
-    setLang('ru');
+  it('the cat asks it; the recipe Ukrainian; a find out of turn shakes and stays usable; in turn it goes into the pot', async () => {
     const { hooks, heard } = listen();
     const s = recipeExample(3, byId('jump'), createRng('panel'));
     const done = showTask(s, hooks);
     expect(heard.prompts).toEqual(['q_recipe']);
     expect(all('.recipe-line').map((l) => l.textContent)).toEqual(s.body.uk);
-    expect(stage().querySelector('.recipe-ru')!.textContent).toBe(s.body.ru.join(' '));
+    expect(stage().querySelector('.recipe-ru')).toBeNull();
     const find = (k: string) => all('.recipe-find').find((e) => e.dataset.kind === k)!;
     const [first, second] = s.body.steps;
     tap(find(second.kind));

@@ -51,7 +51,7 @@ export const AIRSHIP_MOORING = { x: -12.5, z: 12.5, heading: -Math.PI / 4 } as c
 export const SIGN_POST = { x: -2, z: -2 } as const;
 /** The places of reading in the sky: the ways to the islands - the beginning of each bridge, past the island's edge (`go`). */
 export const READ_PLACES: readonly ReadPlace[] = [
-  { id: 'mills', x: 20, z: 0, kind: 'mill', near: { uk: 'біля млинів', ru: 'у мельниц' }, to: { uk: 'до млинів', ru: 'к мельницам' }, go: true },
-  { id: 'pier', x: 0, z: 20, kind: 'pier', near: { uk: 'біля причалу', ru: 'у причала' }, to: { uk: 'до причалу', ru: 'к причалу' }, go: true },
-  { id: 'observatory', x: 0, z: -20, kind: 'tower', near: { uk: 'біля обсерваторії', ru: 'у обсерватории' }, to: { uk: 'до обсерваторії', ru: 'к обсерватории' }, go: true },
+  { id: 'mills', x: 20, z: 0, kind: 'mill', near: { uk: 'біля млинів' }, to: { uk: 'до млинів' }, go: true },
+  { id: 'pier', x: 0, z: 20, kind: 'pier', near: { uk: 'біля причалу' }, to: { uk: 'до причалу' }, go: true },
+  { id: 'observatory', x: 0, z: -20, kind: 'tower', near: { uk: 'біля обсерваторії' }, to: { uk: 'до обсерваторії' }, go: true },
 ];

@@ -125,8 +125,8 @@ describe('the rainbow: brewed, not sold', () => {
 });
 
 describe('the names of the potions', () => {
-  it('every potion and helper has its name in both languages (the button of the row says it; the rainbow too)', () => {
-    for (const lang of ['uk', 'ru'] as const) {
+  it('every potion and helper has its name (the button of the row says it; the rainbow too)', () => {
+    for (const lang of ['uk'] as const) {
       setLang(lang);
       for (const id of SUPPLY_IDS) expect(() => t(`supn_${id}` as Key), `${lang} supn_${id}`).not.toThrow();
       for (const id of SUPPLY_IDS) expect(t(`supn_${id}` as Key).length, `${lang} supn_${id}`).toBeGreaterThan(2);

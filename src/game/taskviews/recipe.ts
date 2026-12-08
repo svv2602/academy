@@ -10,7 +10,6 @@
  */
 import { recipe, type RecipeSpec } from '../tasks/recipe';
 import { findIcon } from '../../ui/finds';
-import { lang } from '../../ui/strings';
 import { el, tap, wait, type PanelCtx } from './panel';
 import { SHAKE_BACK_MS, hintOf } from './flow';
 import './recipe.css';
@@ -28,7 +27,6 @@ export function recipeView(spec: RecipeSpec, c: PanelCtx) {
     card.appendChild(p);
     return p;
   });
-  if (lang === 'ru') card.appendChild(el('small', 'recipe-ru', b.ru.join(' ')));
   const pot = el('div', 'recipe-pot');
   pot.appendChild(el('span', 'recipe-bowl', '🍲'));
   const top = el('div', 'recipe-top');

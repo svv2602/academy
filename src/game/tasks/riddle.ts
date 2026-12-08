@@ -20,7 +20,7 @@ export interface RiddlePart { n: number; emoji: string; extra: boolean }
 export interface RiddleBody {
   id: string;
   /** The story in both languages, its numbers in place. */
-  uk: string; ru: string;
+  uk: string;
   /** The numbers in the order the story names them (rung 2); none in a fixed story. */
   parts: RiddlePart[];
   /** The example the story is, without its answer: "7 + 5", "12 − 3 − 2"; empty in a fixed story. */
@@ -81,14 +81,14 @@ export function riddleExample(level: number, tale: Tale, rng: Rng): RiddleSpec {
   let body: RiddleBody;
   if (isFixedTale(tale)) {
     const options = choicesOf(tale.answer, tale.naive === undefined ? [] : [tale.naive], rng);
-    body = { id: tale.id, uk: tale.uk, ru: tale.ru, parts: [], example: '', trick: tale.kind === 'trick', options, answer: options.indexOf(tale.answer) };
+    body = { id: tale.id, uk: tale.uk, parts: [], example: '', trick: tale.kind === 'trick', options, answer: options.indexOf(tale.answer) };
   } else {
     const n = numbersFor(tale, rng), right = sumOf(tale.answer, n).value;
     const parts = placesOf(tale.uk).map(({ slot }) => ({ n: n[slot]!, emoji: tale.emoji?.[slot] ?? NO_PICTURE, extra: slot === tale.extra }));
     // the one who takes every number of the story: the sum with the number too many as well
     const tempting = tale.extra ? [right + n[tale.extra]!] : [];
     const options = choicesOf(right, tempting, rng);
-    body = { id: tale.id, uk: tell(tale.uk, 'uk', n), ru: tell(tale.ru, 'ru', n), parts, example: exampleOf(tale.answer, n), trick: false, options, answer: options.indexOf(right) };
+    body = { id: tale.id, uk: tell(tale.uk, 'uk', n), parts, example: exampleOf(tale.answer, n), trick: false, options, answer: options.indexOf(right) };
   }
   return { type: 'riddle', level, prompt: 't_riddle', hint: RIDDLE_HINT, body };
 }

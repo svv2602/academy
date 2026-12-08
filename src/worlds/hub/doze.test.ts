@@ -88,7 +88,6 @@ describe('the arches of a save (./index.ts)', () => {
       const k = `hub_doze_${w}` as keyof typeof strings.table.uk;
       expect(dozeKey(w)).toBe(k);
       expect(strings.table.uk[k]).toMatch(/^Арка ще дрімає — давай ще трохи дослідимо .+!$/);
-      expect(strings.table.ru[k]).toMatch(/^Арка ещё дремлет — давай ещё немного исследуем .+!$/);
       expect(strings.spoken[k as keyof typeof strings.spoken]).toBe('warm');
     }
     expect(dozeKey('sky')).toBeNull();                      // nothing after the sky
