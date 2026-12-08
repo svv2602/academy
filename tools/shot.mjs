@@ -9483,7 +9483,10 @@ try {
           });
           await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
           const after = await g(() => ({ tier: __game.save.tier, stored: JSON.parse(localStorage.getItem('amw-save') || '{}').tier, mark: localStorage.getItem('amw-loading') !== null }));
-          const want = Math.max(0, before - 1);
+          // a tier fixed by ?q= (the runner plays Q=0) is left alone by the rule (src/core/crash-guard.ts crashTier): the
+          // fall is said, the tier stays - the lowering itself is held by the unit tests
+          const byQ = ['0', '1', '2'].includes(process.env.Q ?? '');
+          const want = byQ ? before : Math.max(0, before - 1);
           if (after.tier !== want || after.stored !== want) fail(`a launch after a fall: the tier ${JSON.stringify(after)}, ${want} expected (${before} before)`);
           if (!said.some((t) => t.includes('fell'))) fail(`a launch after a fall said nothing under ?debug: ${JSON.stringify(said)}`);
           if (!after.mark) fail('the new launch does not mark its own build');
@@ -9497,7 +9500,7 @@ try {
           await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
           const back = await g(() => __game.save.tier);
           if (back !== before || said.length) fail(`given back: the tier ${back} (${before} before), the guard said ${JSON.stringify(said)}`);
-          console.log(`crash guard: a mark left by a fallen build - the next launch at tier ${want} (${before} before), said and kept; a reload is no fall; the tier given back`);
+          console.log(`crash guard: a mark left by a fallen build - the next launch at tier ${want} (${before} before${byQ ? `, fixed by ?q=${process.env.Q}: left alone` : ''}), said and kept; a reload is no fall; the tier given back`);
         } finally { page.off('console', listen); }
       }
       if (has('leave')) {
