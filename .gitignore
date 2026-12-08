@@ -5,3 +5,5 @@ dist-grey
 *.log
 development-checklists/
 shots*/
+# keys live in ~/.config/academy/*.env, never in a copy of the repository
+.env*
