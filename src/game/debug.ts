@@ -453,9 +453,12 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
     /** The least pitch of the camera (null - none): a picture of a pose from the side (the sitting of src/game/perch.ts). */
     pitchMin(p: number | null) { g.camPitchMin = p; },
     /** She carries something in her hands (`true`) or no longer: the carrying clips without a scene (src/game/hero-acts.ts carry). */
-    carry(on: boolean) { carry('debug', on); },
-    /** Plays a pose of hers by the game names of her clips (src/game/hero-acts.ts perform), the controls taken not ending it. */
-    pose(names: string[]) { perform(names, undefined, true); },
+    heroCarry(on: boolean) { carry('debug', on); },
+    /**
+     * Plays a pose of hers by the game names of her clips (src/game/hero-acts.ts perform), the controls taken not ending it.
+     * Not `pose`: a world's own lever of that name (the sea's, tools/sea-grey.mjs) would be hidden by a shared one.
+     */
+    heroPose(names: string[]) { perform(names, undefined, true); },
     /** The camera behind her at once where it glides to, the next frame (the budget's measures, tools/grey-route.mjs). */
     settleCamera() { g.camSnap = true; },
     /** s of game time each frame steps from now (null: the real time again), the budget's measure (src/game/context.ts frameStep). */
