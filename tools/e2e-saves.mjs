@@ -18,7 +18,7 @@
 /** The blocks of tools/shot.mjs a group may play, in the order the whole walkthrough plays them. */
 export const BLOCKS = [
   'no-debug',       // the built game without ?debug: no window.__game, no frame counter, the quality lowered by itself
-  'tab-start',      // the start screen in a tab of Chrome held sideways (757×298, the phone size only): a new player's and a returning one's, both languages
+  'tab-start',      // the start screen in a tab of Chrome held sideways (757×298, the phone size only): a new player's and a returning one's
   'story',          // the cut-scenes (WORLD-13): a new save's introduction before the tour - taps, skip, every frame; none for a save played; the return of the crystal after the finale; shown again from the book
   'flyover',        // the tour of the world: a new save flies it and a tap ends it, a picture per point, none on a second entry or an old save (WORLD-11)
   'hidden-page',    // a hidden page pauses the introduction (TECH-05)
@@ -63,7 +63,7 @@ export const BLOCKS = [
   'puzzle',         // the puzzle (LEARN-19): the pieces show the picture, a wrong drop goes back, turned by touches, every piece dragged for real onto its cell, no leak
   'wide',           // the tasks in breadth (LEARN-27): each of the five kinds closed, then its question, three mistakes and their rungs, solved; given by a character every other time, the level unmoved
   'logic',          // the logic tasks of the pack (LEARN-33): the pack brought, each kind closed, read off the page and worked out again, three mistakes and their rungs, solved; more stages; two times of three at the fox, the kind's own stage
-  'changes',        // «Що змінилось у світах» (PLAY-54): the shelf's second page by its own save - a silhouette, a mark in colour and new, one known by its world's flag; a tap tells it; both languages, eight tiles
+  'changes',        // «Що змінилось у світах» (PLAY-54): the shelf's second page by its own save - a silhouette, a mark in colour and new, one known by its world's flag; a tap tells it; eight tiles
   'fly',            // the flight on bought wings: the butterfly's up to the ceiling, a glide, the button down, landed by a task
   'dare',           // «А складніше зможеш?» (LEARN-28): the card after a clean solve, put off, taken with a mistake, taken and solved - her level; not in the climb, not with a level fixed
   'cpa',            // the steps «things → picture → numbers» of the number tasks: each task at each step pictured, solved
