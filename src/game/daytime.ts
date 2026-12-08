@@ -25,6 +25,8 @@ export const EVENING = [16.5, 18] as const, MORNING = [6, 8.5] as const;
  */
 export const NIGHT = [20, 21, 5, 6] as const;
 export const NIGHT_LOW = 0.6;
+/** How much of their own glow the clouds lose at night. */
+const CLOUD_DIM = 0.7;
 /** The least the light falls to in the evening: the sun's power, the sky's light (of the day's). */
 export const SUN_LOW = 0.8, HEMI_LOW = 0.9;
 /** The colours the evening and the morning lean to. */
@@ -82,7 +84,7 @@ export function hourNow(now = Date.now()): number {
  */
 export interface DaytimeLook { haze?: number; sun?: number; hemi?: number }
 
-type Saved = { c: THREE.Color; was: THREE.Color } | { l: THREE.Light; power: number } | { f: THREE.Fog; near: number };
+type Saved = { c: THREE.Color; was: THREE.Color } | { l: THREE.Light; power: number } | { f: THREE.Fog; near: number } | { m: THREE.MeshStandardMaterial; glow: number };
 
 export interface Daytime {
   /** Back to what the world set (the start of a frame). */
@@ -94,7 +96,7 @@ export interface Daytime {
 
 export function createDaytime(): Daytime {
   const saved: Saved[] = [];
-  let lights: { hemi: THREE.HemisphereLight[]; sun: THREE.DirectionalLight[] } = { hemi: [], sun: [] }, of: THREE.Scene | null = null, count = -1;
+  let lights: { hemi: THREE.HemisphereLight[]; sun: THREE.DirectionalLight[]; clouds: THREE.MeshStandardMaterial[] } = { hemi: [], sun: [], clouds: [] }, of: THREE.Scene | null = null, count = -1;
   const c = (x: string) => new THREE.Color(x);
   const cols = {
     sun: c(DUSK.sun), hemi: c(DUSK.hemi), ground: c(DUSK.ground), haze: c(DUSK.haze), dawn_sun: c(DAWN.sun), dawn_hemi: c(DAWN.hemi), dawn_haze: c(DAWN.haze),
@@ -107,7 +109,7 @@ export function createDaytime(): Daytime {
   return {
     state,
     undo() {
-      for (let i = saved.length - 1; i >= 0; i--) { const s = saved[i]; if ('c' in s) s.c.copy(s.was); else if ('f' in s) s.f.near = s.near; else s.l.intensity = s.power; }
+      for (let i = saved.length - 1; i >= 0; i--) { const s = saved[i]; if ('c' in s) s.c.copy(s.was); else if ('f' in s) s.f.near = s.near; else if ('m' in s) s.m.emissiveIntensity = s.glow; else s.l.intensity = s.power; }
       saved.length = 0;
     },
     apply(scene, always = false) {
@@ -119,8 +121,12 @@ export function createDaytime(): Daytime {
       if (dusk <= 0 && dawn <= 0 && night <= 0) return;
       // the lights of the scene: found again when the scene or its number of children changes (a world built, a room)
       if (scene !== of || scene.children.length !== count) {
-        of = scene; count = scene.children.length; lights = { hemi: [], sun: [] };
-        scene.traverse((o) => { if (o instanceof THREE.HemisphereLight) lights.hemi.push(o); else if (o instanceof THREE.DirectionalLight) lights.sun.push(o); });
+        of = scene; count = scene.children.length; lights = { hemi: [], sun: [], clouds: [] };
+        scene.traverse((o) => {
+          if (o instanceof THREE.HemisphereLight) lights.hemi.push(o); else if (o instanceof THREE.DirectionalLight) lights.sun.push(o);
+          const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+          if (m?.userData?.daytimeCloud && !lights.clouds.includes(m)) lights.clouds.push(m);
+        });
       }
       const look = (scene.userData.daytime ?? {}) as DaytimeLook, haze = look.haze ?? 1, sunK = look.sun ?? 1, hemiK = look.hemi ?? 1;
       // the sun stays where the world set it: a lower one cast longer shadows, but its shadow took in more of the scene -
@@ -138,6 +144,11 @@ export function createDaytime(): Daytime {
       const tintHaze = (col: THREE.Color) => { lean(col, cols.haze, LEAN.haze * dusk * haze); lean(col, cols.dawn_haze, LEAN_DAWN.haze * dawn * haze); lean(col, cols.night_haze, LEAN_NIGHT.haze * night * haze); };
       if (fog) { tintHaze(fog.color); near(fog, 1 - MIST * dawn * haze); }
       if (scene.background instanceof THREE.Color) tintHaze(scene.background);
+      // the clouds' own glow dims at night and they take its blue (the meadow's cloudPack marks them)
+      for (const m of lights.clouds) if (night > 0) {
+        saved.push({ m, glow: m.emissiveIntensity }); m.emissiveIntensity *= 1 - CLOUD_DIM * night;
+        lean(m.color, cols.night_haze, 0.5 * night); lean(m.emissive, cols.night_hemi, 0.6 * night);
+      }
     },
   };
 }

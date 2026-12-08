@@ -189,6 +189,7 @@ export function motes(scene: THREE.Scene, count: number, extra: number, look: Mo
 export async function clouds(scene: THREE.Scene) {
   const geos = await Promise.all([1, 2, 3].map((i) => staticGeo(`platformer_game_pack/Cloud_${i}`, 5)));
   const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffe9f2', emissiveIntensity: 0.35, roughness: 1, fog: false });
+  mat.userData.daytimeCloud = true;   // the night dims their glow (../daytime.ts)
   mat.userData.magicGlow = { base: 0.35, full: 0.6 } satisfies MagicGlow;       // lit from within by the magic
   const rnd = mulberry32(8);
   const clouds = Array.from({ length: 16 }, (_, i) => {
@@ -243,6 +244,8 @@ export function cloudGeometry(): THREE.BufferGeometry {
 export function cloudPack(scene: THREE.Scene, look: CloudLook = {}) {
   const o = { ...CLOUDS, ...look };
   const mat = new THREE.MeshStandardMaterial({ color: o.color, emissive: o.glow, emissiveIntensity: o.glowLevel.base, roughness: 1, fog: o.fog, flatShading: false });
+  // clouds: the night dims their own glow (src/game/daytime.ts), else they would shine white in the dark blue
+  mat.userData.daytimeCloud = true;
   mat.userData.magicGlow = o.glowLevel;
   const mesh = new THREE.InstancedMesh(cloudGeometry(), mat, Math.max(1, o.count));
   mesh.count = o.count; mesh.frustumCulled = false; mesh.name = 'clouds';
@@ -336,7 +339,36 @@ export function tuftParts(look: TuftLook = {}, rnd: () => number = mulberry32(5)
   geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
-  return { geo, mat: propMaterial(L.sway, { roughness: 1 }) };
+  return { geo, mat: dewy(propMaterial(L.sway, { roughness: 1 }), L.sway) };
+}
+
+/**
+ * The dew of the morning on the grass (the customer's «2 - да», 2026-12-08: «роса-искорки на траве»): tiny glints that
+ * twinkle on the upper half of the blades while the morning lasts (`uDawn`, ../daytime.ts) - the grass's own shader,
+ * no draw call; by day and at night one uniform branch skips it.
+ */
+function dewy(m: THREE.MeshStandardMaterial, sway: number): THREE.MeshStandardMaterial {
+  const before = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    before.call(m, sh, r);
+    // its own names: a world's grass may declare uTime itself (the Sweet Land's)
+    sh.uniforms.uDewDawn = uDawn; sh.uniforms.uDewTime = uTime;
+    sh.vertexShader = 'varying vec3 vDewW;\nvarying float vDewH;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+  vDewH = position.y;
+  #ifdef USE_INSTANCING
+    vDewW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+  #else
+    vDewW = (modelMatrix * vec4(transformed, 1.0)).xyz;
+  #endif`);
+    sh.fragmentShader = 'uniform float uDewDawn;\nuniform float uDewTime;\nvarying vec3 vDewW;\nvarying float vDewH;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `if (uDewDawn > 0.0) {
+    float r = fract(sin(dot(floor(vDewW * 14.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+    float twinkle = 0.5 + 0.5 * sin(uDewTime * 3.0 + r * 40.0);
+    outgoingLight += vec3(0.9, 0.95, 1.0) * step(0.982, r) * twinkle * uDewDawn * smoothstep(0.12, 0.3, vDewH) * 0.9;
+  }
+  #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => `sway${sway}|dew`;
+  return m;
 }
 
 /** Where and how grass tufts grow (grassTufts). */
