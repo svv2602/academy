@@ -27,6 +27,10 @@ export const COLLECT: CollectDef = {
     // the easel by the way in (./layout.ts EASEL); their order is their cell of the frame, row by row
     ...[[22.9, -4.4], [-42.1, -49.9], [-42.1, 22.9], [6, 46.3], [29.4, -48.6], [-17.4, -16.1], [29.4, 32], [-43.4, -18.7], [39.8, -23.9]]
       .map(([x, z]): CollectItem => ({ kind: 'piece', way: 'run', x: x * S, z: z * S, y: 0.35 })),
+    // three rainbow drops up high over places of the find of the day (clear of the path, the residents, the finds):
+    // two within the hands of any wings that fly, one only of the wings of the world (src/game/collections.ts HIGH_LOW, HIGH_TOP)
+    { kind: 'rainbow', way: 'fly', ...{ x: -32.5 * S, z: -34.1 * S }, y: 5.3 }, { kind: 'rainbow', way: 'fly', ...{ x: -40.4 * S, z: 12.3 * S }, y: 5.6 },
+    { kind: 'rainbow', way: 'fly', ...{ x: -6.7 * S, z: 31.6 * S }, y: 7.2 },
   ],
   // the heroine and the cat swimming to the mermaids' castle: the beginning of the sea's story, nothing told away
   picture: { image: 'story/sea/w3_intro_3', cols: 3, rows: 3 },

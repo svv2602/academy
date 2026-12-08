@@ -8,10 +8,11 @@ import { createCollections, type CollectHost } from './collect-items';
 import { dailyState } from './daily-find';
 import { REGROW_MAX } from './regrow';
 import {
-  CHASE, COLLECT_KINDS, COLLECT_WAYS, HANDS, HOP_LIFT, SET_SIZE, STAND, TAKE_R, collectProblems, foundOf, handsAt, itemsOf,
+  CHASE, COLLECT_KINDS, HIGH_COUNT, HIGH_LOW, HIGH_TOP, isHigh, COLLECT_WAYS, HANDS, HOP_LIFT, SET_SIZE, STAND, TAKE_R, collectProblems, foundOf, handsAt, itemsOf,
   floorOf, jumpApex, kindsOf, reaches, setDone, type CollectDef, type CollectItem,
 } from './collections';
 import { HERO_TOP } from './hero';
+import { OTHER_CEILING, OWN_CEILING } from './flight-wings';
 import { groundUnder, jumpStep } from './player';
 import { EFFECT_TUNING, SCALE } from './supplies';
 import { HUB_COLLECT } from '../worlds/hub/feathers';
@@ -29,6 +30,21 @@ const top = (v: number, scale = 1) => handsAt(jumpApex(v, GRAVITY), scale);
 const NORMAL = tuning.jump, POTION = tuning.jump * EFFECT_TUNING.jump!.jump!;
 
 describe('how high she reaches (PLAY-25, the physics of src/game/player.ts)', () => {
+  it('the finds up high (the rainbow drops): none in reach of any jump, the low in the hands of any wings that fly, the top only of the world\'s', () => {
+    const giant = SCALE.giant, jumpBest = Math.max(top(POTION, giant), top(POTION), top(NORMAL, giant));
+    const otherWings = handsAt(OTHER_CEILING, 1), otherGiant = handsAt(OTHER_CEILING, giant), ownWings = handsAt(OWN_CEILING, 1);
+    expect(HIGH_LOW[0]).toBeGreaterThan(jumpBest);
+    expect(HIGH_LOW[1]).toBeLessThanOrEqual(otherWings);
+    expect(HIGH_TOP[0]).toBeGreaterThan(otherGiant);
+    expect(HIGH_TOP[1]).toBeLessThanOrEqual(ownWings);
+    for (const w of WORLDS.filter((w) => w.collect)) {
+      const high = w.collect!.items.filter((i) => isHigh(i.kind));
+      if (w.test) continue;
+      expect(high.length, w.id).toBe(HIGH_COUNT);
+      expect(collectProblems(w.collect!), w.id).toEqual([]);
+    }
+  });
+
   it('a jump rises 1.2 m, with the jumping potion twice that', () => {
     expect(jumpApex(NORMAL, GRAVITY)).toBeCloseTo(1.2, 1);
     expect(jumpApex(POTION, GRAVITY) / jumpApex(NORMAL, GRAVITY)).toBeCloseTo(2, 5);
@@ -87,11 +103,11 @@ describe('the rule of the collections (src/game/collections.ts)', () => {
   const def: CollectDef = { items: [...Array.from({ length: SET_SIZE }, (_, i): CollectItem => ({ kind: 'acorn', way: 'run', x: i, z: 0, y: 0 })),
     ...Array.from({ length: SET_SIZE }, (_, i): CollectItem => ({ kind: 'feather', way: 'tap', x: i, z: 5, y: 0 }))] };
 
-  it('sets of six, of the known kinds and the six ways', () => {
+  it('sets of six, of the known kinds and the seven ways', () => {
     expect(collectProblems(def)).toEqual([]);
     expect(collectProblems({ items: def.items.slice(1) })).toEqual(['the set "acorn" has 5 finds, not 6']);
     expect(collectProblems({ items: [{ ...def.items[0], kind: 'pebble' as never, way: 'bend' as never }] }).length).toBe(3);
-    expect(COLLECT_WAYS).toEqual(['run', 'jump', 'potion', 'hop', 'tap', 'chase']);
+    expect(COLLECT_WAYS).toEqual(['run', 'jump', 'potion', 'hop', 'tap', 'chase', 'fly']);
     expect(kindsOf(def)).toEqual(['acorn', 'feather']);
     expect(itemsOf(def, 'feather')).toEqual([6, 7, 8, 9, 10, 11]);
     expect(setDone(def, 'acorn', [0, 1, 2, 3, 4])).toBe(false);
@@ -113,22 +129,22 @@ describe('the rule of the collections (src/game/collections.ts)', () => {
     // (the fruits of the garden by the Tree are of their worlds too, but grown, never laid out: src/game/garden.ts)
     // (and the special finds, PLAY-41, of their worlds too, never laid out: the find of the day on a special day)
     const own = (world: string) => Object.entries(COLLECT_KINDS).filter(([, k]) => k.world === world && !('grown' in k) && !('special' in k)).map(([id]) => id);
-    expect(kindsOf(fairy).sort()).toEqual([...own('fairy'), 'piece'].sort());
-    expect(kindsOf(HUB_COLLECT)).toEqual(['treefeather']);
+    expect(kindsOf(fairy).sort()).toEqual([...own('fairy'), 'piece', 'rainbow'].sort());
+    expect(kindsOf(HUB_COLLECT)).toEqual(['treefeather', 'rainbow']);
     const forest = WORLDS.find((w) => w.id === 'forest')?.collect;
-    if (forest) expect(kindsOf(forest).sort()).toEqual([...own('forest'), 'piece'].sort());
+    if (forest) expect(kindsOf(forest).sort()).toEqual([...own('forest'), 'piece', 'rainbow'].sort());
     expect(own('forest').sort()).toEqual(['berry', 'cone']);
     // the sea its shells and coral twigs (src/worlds/sea/collect.ts)
     const sea = WORLDS.find((w) => w.id === 'sea')?.collect;
-    if (sea) expect(kindsOf(sea).sort()).toEqual([...own('sea'), 'piece'].sort());
+    if (sea) expect(kindsOf(sea).sort()).toEqual([...own('sea'), 'piece', 'rainbow'].sort());
     expect(own('sea').sort()).toEqual(['coral', 'shell']);
     // the Sweet Land its lollipops and jelly sweets (src/worlds/sweet/collect.ts)
     const sweet = WORLDS.find((w) => w.id === 'sweet')?.collect;
-    if (sweet) expect(kindsOf(sweet).sort()).toEqual([...own('sweet'), 'piece'].sort());
+    if (sweet) expect(kindsOf(sweet).sort()).toEqual([...own('sweet'), 'piece', 'rainbow'].sort());
     expect(own('sweet').sort()).toEqual(['lollipop', 'marmalade']);
     // the Sky Islands their little clouds and balloons (src/worlds/sky/collect.ts)
     const sky = WORLDS.find((w) => w.id === 'sky')?.collect;
-    if (sky) expect(kindsOf(sky).sort()).toEqual([...own('sky'), 'piece'].sort());
+    if (sky) expect(kindsOf(sky).sort()).toEqual([...own('sky'), 'piece', 'rainbow'].sort());
     expect(own('sky').sort()).toEqual(['balloon', 'cloudlet']);
     // every way, the catching ones one or two in a world (the decision of 2026-11-20)
     for (const way of COLLECT_WAYS) expect(fairy.items.some((i) => i.way === way), way).toBe(true);
@@ -360,5 +376,50 @@ describe('the finds grown again in the world (src/game/regrow.ts, PLAY-40)', () 
     expect(again.regrown().every((x) => !x.taken)).toBe(true);
     again.dispose();
     dailyState.day = null;
+  });
+});
+
+describe('the rainbow drops up high (src/game/collect-items.ts)', () => {
+  const def: CollectDef = { items: [
+    { kind: 'rainbow', way: 'fly', x: 0, z: 0, y: 5.3 }, { kind: 'rainbow', way: 'fly', x: 20, z: 0, y: 5.6 }, { kind: 'rainbow', way: 'fly', x: 40, z: 0, y: 7.2 },
+  ] };
+  const wearing = (wings: string | null, world = 'forest') => {
+    const h = host(def);
+    h.save.gear.wings = wings as never;
+    (h.g.world as { id: string }).id = world;
+    return { h, c: createCollections(h.g) };
+  };
+
+  it('in her hands only in flight: a star, nothing to spend, no word; no goal of the sparkles', () => {
+    const { h, c } = wearing('wings_butterfly');
+    expect(c.unfound()).toEqual([]);
+    h.g.hero.root.position.set(0, top(POTION, SCALE.giant) - HERO_TOP * SCALE.giant - HANDS, 0);   // the best jump of a giant with the potion
+    h.g.hero.root.scale.setScalar(SCALE.giant);
+    c.update(0.016, 0, true);
+    expect(h.ws.found).toEqual([]);
+    h.g.hero.root.scale.setScalar(1);
+    h.g.hero.root.position.set(0, OTHER_CEILING, 0);                 // under the ceiling of wings of another world
+    c.update(0.016, 0, true);
+    expect(h.ws.found).toEqual([0]);
+    expect(h.g.addStars).toHaveBeenCalledTimes(1);
+    expect(h.save.stash ?? {}).toEqual({});
+    expect(h.lines).toEqual([]);
+  });
+
+  it('the drop at the top: out of the hands of wings of another world; there the cat says once the world\'s wings lift higher', () => {
+    const { h, c } = wearing('wings_butterfly');
+    h.g.hero.root.position.set(40, OTHER_CEILING, 1);
+    c.update(0.016, 0, true);
+    expect(h.ws.found).toEqual([]);
+    expect(h.lines).toEqual(['fly_higher']);
+    expect(h.save.pip.told).toContain('fly_higher');
+    c.update(0.016, 0, true);
+    expect(h.lines).toEqual(['fly_higher']);
+    // in wings of the world she reaches it, and no word
+    const own = wearing('wings_butterfly', 'fairy');
+    own.h.g.hero.root.position.set(40, OWN_CEILING, 0);
+    own.c.update(0.016, 0, true);
+    expect(own.h.ws.found).toEqual([2]);
+    expect(own.h.lines).toEqual([]);
   });
 });

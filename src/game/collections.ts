@@ -83,6 +83,12 @@ export const COLLECT_KINDS = {
    * never in the stash and never the find of the day; its number among the world's pieces is its cell in the frame
    */
   piece: { icon: '🧩', color: '#ffb84d', world: 'any', set: false },
+  /**
+   * a rainbow drop up high (the customer's words of 2026-12-07 21:58: three finds up there in each world, the hub and the
+   * glade, reached only in flight on bought wings, src/game/flight-wings.ts): not a set (`set: false`), never in the
+   * stash, never the find of a day, never a goal of the cat's sparkles or the compass; a star each, like any find
+   */
+  rainbow: { icon: '🌈', color: '#ff8fd8', world: 'any', set: false, high: true },
 } as const;
 export type CollectKind = keyof typeof COLLECT_KINDS;
 
@@ -106,6 +112,17 @@ export const gotFlag = (k: CollectKind) => `got_${k}`;
 export interface Picture { readonly image: string; readonly cols: number; readonly rows: number }
 /** Whether a kind makes a set (PLAY-25): every kind but the pieces of a picture. */
 export const isSet = (k: CollectKind) => (COLLECT_KINDS[k] as { set?: boolean } | undefined)?.set !== false;
+/** Whether a kind hangs up high, reached only in flight (the rainbow drops): not a set, not a piece of a picture. */
+export const isHigh = (k: CollectKind) => (COLLECT_KINDS[k] as { high?: boolean } | undefined)?.high === true;
+/** How many finds up high each place lays out (a world, the hub, the glade). */
+export const HIGH_COUNT = 3;
+/**
+ * m over the relief, the middle of a find up high (her hands are HERO_TOP + HANDS = 1.83 m over her feet, a giant's
+ * 2.75): the low ones out of every jump's reach (a giant's with the jumping potion: 5.15 m), within the hands of any wings
+ * that fly (her ceiling of 4 m with wings of another world: 5.83 m); the top one out of a giant's hands under 4 m
+ * (6.75 m), within hers under 6 m (7.83 m) - only the wings of the world (./collections.test.ts holds it by the physics).
+ */
+export const HIGH_LOW = [5.2, 5.7] as const, HIGH_TOP = [6.9, 7.6] as const;
 
 /**
  * How a find is taken:
@@ -114,10 +131,11 @@ export const isSet = (k: CollectKind) => (COLLECT_KINDS[k] as { set?: boolean } 
  * - `potion` - above the reach of a jump, even a giant's, within the reach of a jump with the jumping potion;
  * - `hop` - it lies on top of a support (a stump, a flat stone): she has to stand up there;
  * - `tap` - out of her way (on the water): a touch on the screen within TAP_R of her;
- * - `chase` - a butterfly that flies off round its place while she is near: she catches it up.
+ * - `chase` - a butterfly that flies off round its place while she is near: she catches it up;
+ * - `fly` - up high (a rainbow drop): within her hands only in flight on bought wings (src/game/flight-wings.ts).
  */
-export type CollectWay = 'run' | 'jump' | 'potion' | 'hop' | 'tap' | 'chase';
-export const COLLECT_WAYS: readonly CollectWay[] = ['run', 'jump', 'potion', 'hop', 'tap', 'chase'];
+export type CollectWay = 'run' | 'jump' | 'potion' | 'hop' | 'tap' | 'chase' | 'fly';
+export const COLLECT_WAYS: readonly CollectWay[] = ['run', 'jump', 'potion', 'hop', 'tap', 'chase', 'fly'];
 
 /** A find of a world: where it is (`y` - the height of its middle over the ground), its kind and the way to take it. */
 export interface CollectItem {
@@ -263,12 +281,18 @@ export function collectProblems(def: CollectDef): string[] {
   const out: string[] = [];
   for (const [i, it] of def.items.entries()) {
     if (!(it.kind in COLLECT_KINDS)) out.push(`find ${i}: the kind "${it.kind}" is not in COLLECT_KINDS`);
-    if (!COLLECT_WAYS.includes(it.way)) out.push(`find ${i}: the way "${it.way}" is not one of the six`);
+    if (!COLLECT_WAYS.includes(it.way)) out.push(`find ${i}: the way "${it.way}" is not one of the seven`);
+    if (isHigh(it.kind) !== (it.way === 'fly')) out.push(`find ${i}: "${it.kind}" taken by "${it.way}" - the finds up high and only they are taken in flight`);
     if (isSpecial(it.kind)) out.push(`find ${i}: "${it.kind}" is a special find - the find of the day, never laid out`);
   }
   for (const k of setKindsOf(def)) {
     const n = itemsOf(def, k).length;
     if (n !== SET_SIZE) out.push(`the set "${k}" has ${n} finds, not ${SET_SIZE}`);
+  }
+  const high = def.items.filter((it) => isHigh(it.kind));
+  if (high.length) {
+    const low = high.filter((it) => it.y >= HIGH_LOW[0] && it.y <= HIGH_LOW[1]).length, top = high.filter((it) => it.y >= HIGH_TOP[0] && it.y <= HIGH_TOP[1]).length;
+    if (high.length !== HIGH_COUNT || low !== HIGH_COUNT - 1 || top !== 1) out.push(`the finds up high: ${high.length}, ${low} low (${HIGH_LOW.join('-')} m) and ${top} at the top (${HIGH_TOP.join('-')} m) - ${HIGH_COUNT - 1} low and one at the top expected`);
   }
   const pieces = piecesOf(def).length, cells = def.picture ? def.picture.cols * def.picture.rows : 0;
   if (pieces !== cells) out.push(`the picture has ${cells} cells and ${pieces} pieces`);

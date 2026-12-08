@@ -18,7 +18,7 @@ import { exploreOf, fullyExplored, gatesArch } from '../game/explore';
 import { exploreDots } from './explore';
 import type { WorldEntry } from '../game/context';
 import { PETS, choosePet, foundPets } from '../game/pets';
-import { COLLECT_KINDS, foundOf, gotFlag, isSpecial, itemsOf, piecesOf, pictureDone, pictureSet, setCells, setDone, setKindsOf, type CollectKind } from '../game/collections';
+import { COLLECT_KINDS, foundOf, gotFlag, isHigh, isSpecial, itemsOf, piecesOf, pictureDone, pictureSet, setCells, setDone, setKindsOf, type CollectKind } from '../game/collections';
 import { inStash } from '../game/stash';
 import { achGame } from './achieve';
 import { kindsOfRecipe, shownRecipes, wasBrewed } from '../game/cauldron';
@@ -444,7 +444,10 @@ function renderCollect(world: WorldEntry | null, ws: WorldState | null, save: Sa
     box.appendChild(row);
   }
   const whole = def ? kinds.filter((k) => setDone(def, k, found)).length : 0;
-  $('collectSay').textContent = kinds.length ? tf('book_collect', { n: whole, of: kinds.length }) : t('book_collect_none');
+  // the rainbow drops up high (taken in flight, src/game/collections.ts isHigh): how many of the world's, by their icon
+  const high = def ? def.items.flatMap((it, i) => (isHigh(it.kind) ? [i] : [])) : [];
+  const drops = high.length ? ` · ${COLLECT_KINDS.rainbow.icon} ${high.filter((i) => found.includes(i)).length}/${high.length}` : '';
+  $('collectSay').textContent = (kinds.length ? tf('book_collect', { n: whole, of: kinds.length }) : t('book_collect_none')) + drops;
 }
 
 /**

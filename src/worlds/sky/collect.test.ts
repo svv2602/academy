@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
-import { COLLECT_KINDS, collectProblems } from '../../game/collections';
+import { COLLECT_KINDS, collectProblems, isHigh } from '../../game/collections';
 import { easelStand } from '../../game/easel-place';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { FRIENDS, PUSHOK, RAYS } from './index';
@@ -12,12 +12,15 @@ import { placeTrees } from './scenery';
 import { millOf, nestOf } from './secrets';
 import { islandAt, lineDist, pathDist } from './terrain';
 
+/** The finds on the ground and a jump high: the rainbow drops up high (taken in flight) are held by src/game/collections.test.ts. */
+const GROUND = COLLECT.items.filter((i) => !isHigh(i.kind));
+
 // the world's module draws the glow of the sparks on a canvas as it loads (src/game/fx.ts): not needed here
 vi.mock('../../game/fx', () => ({ glowTex: null, Sparks: class {} }));
 
 /** The finds of the two sets, the pieces of the picture (PLAY-29), and the sets with the places of the find of the day. */
-const sets = COLLECT.items.filter((i) => i.kind !== 'piece');
-const pieces = COLLECT.items.filter((i) => i.kind === 'piece');
+const sets = GROUND.filter((i) => i.kind !== 'piece');
+const pieces = GROUND.filter((i) => i.kind === 'piece');
 const places = [...sets, ...DAILY_PLACES.map((p) => ({ ...p, kind: 'daily', way: 'run' }))];
 const near = (a: Place, b: Place) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -36,10 +39,10 @@ function busyPlaces(): [Place, number][] {
 describe('the collections of the Sky Islands (PLAY-25, the lead\'s word of 2026-11-26)', () => {
   it('two sets of six: little clouds and balloons, of the Sky Islands, taken by walking into them', () => {
     expect(collectProblems(COLLECT)).toEqual([]);
-    expect(COLLECT.items.filter((i) => i.kind === 'cloudlet')).toHaveLength(6);
-    expect(COLLECT.items.filter((i) => i.kind === 'balloon')).toHaveLength(6);
+    expect(GROUND.filter((i) => i.kind === 'cloudlet')).toHaveLength(6);
+    expect(GROUND.filter((i) => i.kind === 'balloon')).toHaveLength(6);
     // the sets are the islands'; the pieces of the picture are of every world (`any`); all taken walking
-    for (const i of COLLECT.items) expect([COLLECT_KINDS[i.kind].world, i.way]).toEqual([i.kind === 'piece' ? 'any' : 'sky', 'run']);
+    for (const i of GROUND) expect([COLLECT_KINDS[i.kind].world, i.way]).toEqual([i.kind === 'piece' ? 'any' : 'sky', 'run']);
   });
 
   it('on an island she walks, seen from a way and a few steps aside; clear of the zones, the things, the people and the pet', () => {
@@ -118,7 +121,7 @@ describe('the collections of the Sky Islands (PLAY-25, the lead\'s word of 2026-
       expect(near(ISLANDS.castle, p)).toBeLessThan(ISLANDS.castle.r - RAIL - 1.5);
       expect(pathDist(p.x, p.z), 'off the ways').toBeGreaterThan(2.5);
       expect([...trees.filter((t) => near(t, p) < 2.5), ...bushes.filter((t) => near(t, p) < 1.8)]).toEqual([]);
-      for (const f of [...COLLECT.items, ...DAILY_PLACES]) expect(near(f, p)).toBeGreaterThan(4);
+      for (const f of [...GROUND, ...DAILY_PLACES]) expect(near(f, p)).toBeGreaterThan(4);
       for (const z of Object.values(ZONES)) expect(near(z, p)).toBeGreaterThan(6);
     }
   });

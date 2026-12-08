@@ -26,6 +26,10 @@ export const COLLECT: CollectDef = {
     // on the easel in the village (./layout.ts EASEL); their order is their cell of the frame, row by row
     ...[[-0.5, -4.4], [-27.8, 58], [26.8, 45], [41.1, -40.8], [-34.3, -25.2], [30.7, 9.9], [-30.4, 6], [2.1, 60.6], [21.6, -14.8]]
       .map(([x, z]): CollectItem => ({ kind: 'piece', way: 'run', x: x * S, z: z * S, y: 0.35 })),
+    // three rainbow drops up high over places of the find of the day (clear of the path, the residents, the finds):
+    // two within the hands of any wings that fly, one only of the wings of the world (src/game/collections.ts HIGH_LOW, HIGH_TOP)
+    { kind: 'rainbow', way: 'fly', ...{ x: 13.8 * S, z: -13.2 * S }, y: 5.3 }, { kind: 'rainbow', way: 'fly', ...{ x: -32.3 * S, z: -35 * S }, y: 5.6 },
+    { kind: 'rainbow', way: 'fly', ...{ x: 39.6 * S, z: 11.3 * S }, y: 7.2 },
   ],
   // the heroine at the arch into the sleeping forest: the beginning of its story, nothing told away
   picture: { image: 'story/forest/w2_intro_3', cols: 3, rows: 3 },

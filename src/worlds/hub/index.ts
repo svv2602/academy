@@ -35,8 +35,7 @@ import { pictureOf } from '../../game/board-finds';
 import { runTraining, trainDays } from '../../game/trainer';
 import { playScene } from '../../game/stage';
 import { ringNote, ringTapped } from './ring-notes';
-import { HUB_COLLECT, birdAsleep, featherDay, featherOfDay, featherState, featherTaken } from './feathers';
-import { foundOf } from '../../game/collections';
+import { HUB_COLLECT, birdAsleep, featherDay, featherOfDay, featherState, featherTaken, feathersFound } from './feathers';
 import { loadOwnPets, ownFound, petShadows, steerPet } from '../../game/pets';
 import { petBlob, petCastsShadow } from './pet-shadow';
 import { rainbowRibbon } from '../../game/rainbow-trail';
@@ -323,14 +322,14 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   const notes: number[] = [];
   // The feather of the day (./feathers.ts): when the hub's found grows, today is its day, the bird of the next one falls
   // asleep on its branch; the first feather ever - the cat's word.
-  let foundN = foundOf(ws).length;
+  let foundN = feathersFound(ws).length;    // the feathers alone: a rainbow drop taken up high is no feather of the day
   const sleep = () => tree.bird.show(birdAsleep(ws, featherDay()));
   /** The open arches whose world has its special find out today, not taken yet (PLAY-41, src/game/daily-find.ts). */
   const specialArches = () => { const day = dailyDay(); return portals.filter((p) => p.world !== null && !!specialOf(p.world) && specialDay(p.world, day) && save.worlds[p.world]?.daily !== day); };
   let specialSince = 0, whereSaid = false;
   sleep();
   const watchFeathers = () => {
-    const n = foundOf(ws).length;
+    const n = feathersFound(ws).length;
     if (n === foundN) return;
     foundN = n;
     if (featherTaken(ws, featherDay())) g.speech.later('hub_feather', 6000);      // a word of an event (VOICE-17)

@@ -35,6 +35,10 @@ export const COLLECT: CollectDef = {
     // set on the easel by the way in (./layout.ts EASEL); their order is their cell of the frame, row by row
     ...([['castle', -11, 3], ['castle', 6, -3], ['dragon', 8, -7], ['mills', -6, -3], ['pier', 7, -4], ['observatory', 3, 9]] as const)
       .map(([isle, dx, dz]): CollectItem => ({ kind: 'piece', way: 'run', ...on(isle, dx, dz), y: 0.35 })),
+    // three rainbow drops up high over places of the find of the day (clear of the path, the residents, the finds):
+    // two within the hands of any wings that fly, one only of the wings of the world (src/game/collections.ts HIGH_LOW, HIGH_TOP)
+    { kind: 'rainbow', way: 'fly', ...on('dragon', 8, 7), y: 5.3 }, { kind: 'rainbow', way: 'fly', ...on('pier', 6, 1), y: 5.6 },
+    { kind: 'rainbow', way: 'fly', ...on('observatory', -3, 9), y: 7.2 },
   ],
   // the heroine and the cat from behind on the bridge to the observatory: the beginning of the islands' story, nothing told away
   picture: { image: 'story/sky/w5_intro_3', cols: 3, rows: 2 },

@@ -68,6 +68,10 @@ export const COLLECT: CollectDef = {
     { kind: 'piece', way: 'run', x: -27, z: -27, y: 0.35 }, { kind: 'piece', way: 'jump', x: 36, z: -33, y: 2.4 },
     { kind: 'piece', way: 'run', x: -24, z: 12, y: 0.35 }, { kind: 'piece', way: 'jump', x: 27, z: 30, y: 2.4 },
     { kind: 'piece', way: 'run', x: -3, z: 36, y: 0.35 }, { kind: 'piece', way: 'run', x: -54, z: -3, y: 0.35 },
+    // three rainbow drops up high over places of the find of the day (clear of the path, the residents, the finds):
+    // two within the hands of any wings that fly, one only of the wings of the world (src/game/collections.ts HIGH_LOW, HIGH_TOP)
+    { kind: 'rainbow', way: 'fly', ...DAILY_PLACES[1], y: 5.3 }, { kind: 'rainbow', way: 'fly', ...DAILY_PLACES[4], y: 5.6 },
+    { kind: 'rainbow', way: 'fly', ...DAILY_PLACES[6], y: 7.2 },
   ],
   // the valley of the fairies from the story's opening frame (./story.ts): a child knows it, and it tells nothing of the end
   picture: { image: 'story/w1_intro_1', cols: 3, rows: 2 },

@@ -47,7 +47,7 @@ const def: CollectDef = {
 describe('the kind of the pieces', () => {
   it('is no set: not among the kinds of the sets, nor their finds', () => {
     expect(isSet('piece')).toBe(false);
-    expect((Object.keys(COLLECT_KINDS) as (keyof typeof COLLECT_KINDS)[]).filter((k) => !isSet(k))).toEqual(['piece']);
+    expect((Object.keys(COLLECT_KINDS) as (keyof typeof COLLECT_KINDS)[]).filter((k) => !isSet(k))).toEqual(['piece', 'rainbow']);
     expect(kindsOf(def)).toEqual(['acorn', 'piece']);
     expect(setKindsOf(def)).toEqual(['acorn']);
     expect(setItems(def)).toEqual([0, 1, 2, 3, 4, 5]);

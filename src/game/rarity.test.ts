@@ -30,7 +30,7 @@ const days = (n: number) => Array.from({ length: n }, (_, i) => new Date(Date.UT
 
 describe('the tiers of the kinds', () => {
   it('the customer\'s table (2026-12-01): each kind in its tier', () => {
-    const of = (t: string) => KINDS.filter((k) => tierOf(k) === t && k !== 'piece' && !('grown' in COLLECT_KINDS[k]) && !isWild(k)).sort();
+    const of = (t: string) => KINDS.filter((k) => tierOf(k) === t && k !== 'piece' && k !== 'rainbow' && !('grown' in COLLECT_KINDS[k]) && !isWild(k)).sort();
     expect(of('common')).toEqual(['acorn', 'butterfly', 'cloudlet', 'cone', 'lollipop', 'shell']);
     expect(of('rare')).toEqual(['balloon', 'berry', 'coral', 'feather', 'marmalade', 'mushroom', 'treefeather']);
     expect(of('special')).toEqual(['clover', 'fernflower', 'goldcandy', 'kite', 'pearl', 'stardust']);

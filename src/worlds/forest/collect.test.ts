@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { collectProblems } from '../../game/collections';
+import { collectProblems, isHigh } from '../../game/collections';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { ALTAR, EASEL, HALF, HOLLOW, LANDMARKS, MAZE_END, MAZE_IN, OWL_TREE, PATHS, SECRET_CLEARINGS, STREAM_HALF, ZONES, inMaze } from './layout';
 import { lineDist, pathDist, streamDist } from './terrain';
@@ -8,15 +8,18 @@ import { placeTrees, villageHouses } from './scenery';
 import { FIND_CLEAR, placePlants } from './undergrowth';
 import { easelStand } from '../../game/easel-place';
 
+/** The finds on the ground and a jump high: the rainbow drops up high (taken in flight) are held by src/game/collections.test.ts. */
+const GROUND = COLLECT.items.filter((i) => !isHigh(i.kind));
+
 /** The squirrel's tracks (the last path of the map): Shustrik's nuts lie along them (./tracks.ts). */
 const TRACKS = PATHS[PATHS.length - 1];
-const places = [...COLLECT.items, ...DAILY_PLACES.map((p) => ({ ...p, kind: 'daily', way: 'run' }))];
+const places = [...GROUND, ...DAILY_PLACES.map((p) => ({ ...p, kind: 'daily', way: 'run' }))];
 
 describe('the collections of the forest (PLAY-25, the customer\'s word of 2026-11-22)', () => {
   it('two sets of six: cones and bilberries, of the forest', () => {
     expect(collectProblems(COLLECT)).toEqual([]);
-    expect(COLLECT.items.filter((i) => i.kind === 'cone')).toHaveLength(6);
-    expect(COLLECT.items.filter((i) => i.kind === 'berry')).toHaveLength(6);
+    expect(GROUND.filter((i) => i.kind === 'cone')).toHaveLength(6);
+    expect(GROUND.filter((i) => i.kind === 'berry')).toHaveLength(6);
   });
 
   it('seen from a path and a few steps aside; clear of the stream, the zones, the secrets, the maze, the tracks and the things of the world', () => {
@@ -44,14 +47,14 @@ describe('the collections of the forest (PLAY-25, the customer\'s word of 2026-1
 
   it('apart: two finds 5 m at least; the places of the find of the day 6 m from every find and 12 m apart', () => {
     const near = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
-    COLLECT.items.forEach((a, i) => COLLECT.items.forEach((b, j) => { if (j > i) expect(near(a, b), `${i} ${j}`).toBeGreaterThanOrEqual(5); }));
-    for (const p of DAILY_PLACES) for (const f of COLLECT.items) expect(near(p, f)).toBeGreaterThanOrEqual(6);
+    GROUND.forEach((a, i) => GROUND.forEach((b, j) => { if (j > i) expect(near(a, b), `${i} ${j}`).toBeGreaterThanOrEqual(5); }));
+    for (const p of DAILY_PLACES) for (const f of GROUND) expect(near(p, f)).toBeGreaterThanOrEqual(6);
     DAILY_PLACES.forEach((a, i) => DAILY_PLACES.forEach((b, j) => { if (j > i) expect(near(a, b)).toBeGreaterThanOrEqual(12); }));
     expect(DAILY_PLACES.length).toBeGreaterThanOrEqual(6);
   });
 
   it('the picture (PLAY-29): nine pieces of a 3 x 3 frame of the forest\'s own story; the easel off the paths, clear of the houses, the trees and the finds', () => {
-    expect(COLLECT.items.filter((i) => i.kind === 'piece')).toHaveLength(9);
+    expect(GROUND.filter((i) => i.kind === 'piece')).toHaveLength(9);
     expect(COLLECT.picture).toEqual({ image: 'story/forest/w2_intro_3', cols: 3, rows: 3 });
     const { trees } = placeTrees();
     for (const p of [EASEL, easelStand(EASEL)]) {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../../core/util';
 import { GRAVITY, tuning } from '../../core/tuning';
-import { TAKE_R, TAP_R, collectProblems, reaches } from '../../game/collections';
+import { TAKE_R, TAP_R, collectProblems, reaches, isHigh } from '../../game/collections';
 import { COLLECT, DAILY_PLACES, OAKS, STEP_UP, SUPPORTS, clearOfFinds, support } from './collect';
 import { EASEL, CASTLE, CHEST, CRYSTAL, GLADE, HOUSE, MYSTERY_SPOTS, PATCH, POND, SHOP_SIGN, SPAWN, UNICORN, WORLD_R } from './layout';
 import { QUESTS, SHRINE } from './quests';
@@ -10,17 +10,20 @@ import { easelStand } from '../../game/easel-place';
 import { height, pathDist } from './terrain';
 import { BOULDERS } from './hiding';
 
+/** The finds on the ground and a jump high: the rainbow drops up high (taken in flight) are held by src/game/collections.test.ts. */
+const GROUND = COLLECT.items.filter((i) => !isHigh(i.kind));
+
 /** m: how far from the middle of the pond she wades at most (./terrain.ts `resolve`). */
 const WADE = POND.r - 1.3;
 const busy = [SPAWN, CRYSTAL, SHOP_SIGN, UNICORN, CHEST, SHRINE, ...QUESTS];
 const DEER = QUESTS.find((q) => q.id === 'deer')!;
 // the finds on the ground and the places of the find of the day (PLAY-26): the same checks for both
-const ground = [...COLLECT.items.filter((i) => i.way !== 'tap'), ...DAILY_PLACES.map((p) => ({ ...p, y: 0.3, kind: 'daily', way: 'run' }))];
+const ground = [...GROUND.filter((i) => i.way !== 'tap'), ...DAILY_PLACES.map((p) => ({ ...p, y: 0.3, kind: 'daily', way: 'run' }))];
 const ringOf = (i: { x: number; z: number; way: string }) => (i.way === 'chase' ? 6 : 0);
 
 describe('the collections of the fairy world (PLAY-25)', () => {
   it('the places of the find of the day: 6 m from every find, oak and support, 12 m apart', () => {
-    for (const p of DAILY_PLACES) for (const f of [...COLLECT.items, ...OAKS, ...SUPPORTS]) expect(Math.hypot(p.x - f.x, p.z - f.z)).toBeGreaterThanOrEqual(6);
+    for (const p of DAILY_PLACES) for (const f of [...GROUND, ...OAKS, ...SUPPORTS]) expect(Math.hypot(p.x - f.x, p.z - f.z)).toBeGreaterThanOrEqual(6);
     DAILY_PLACES.forEach((a, i) => DAILY_PLACES.forEach((b, j) => { if (j > i) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(12); }));
   });
 
@@ -47,7 +50,7 @@ describe('the collections of the fairy world (PLAY-25)', () => {
 
   it('apart: two finds stand 5 m apart at least, but the butterflies of one flock', () => {
     const bad: string[] = [];
-    COLLECT.items.forEach((a, i) => COLLECT.items.forEach((b, j) => {
+    GROUND.forEach((a, i) => GROUND.forEach((b, j) => {
       if (j <= i || (a.flock !== undefined && a.flock === b.flock)) return;
       if (Math.hypot(a.x - b.x, a.z - b.z) < 5) bad.push(`${i} and ${j}`);
     }));
@@ -86,7 +89,7 @@ describe('the collections of the fairy world (PLAY-25)', () => {
   }
 
   it('the acorns hang by an oak of theirs, out of the crown\'s trunk and within her reach across', () => {
-    for (const it of COLLECT.items.filter((i) => i.kind === 'acorn')) {
+    for (const it of GROUND.filter((i) => i.kind === 'acorn')) {
       const d = Math.min(...OAKS.map((p) => Math.hypot(p.x - it.x, p.z - it.z)));
       // the trunk keeps her 0.45 + 0.4 m from its axis: under the acorn she stands within TAKE_R
       expect(d).toBeGreaterThan(0.45 + 0.4 - TAKE_R);
@@ -95,7 +98,7 @@ describe('the collections of the fairy world (PLAY-25)', () => {
   });
 
   it('the feathers on the pond are out of her wading reach and within her touch from its edge', () => {
-    for (const it of COLLECT.items.filter((i) => i.way === 'tap')) {
+    for (const it of GROUND.filter((i) => i.way === 'tap')) {
       const d = Math.hypot(it.x - POND.x, it.z - POND.z);
       expect(WADE - d).toBeGreaterThan(TAKE_R);
       expect(WADE - d).toBeLessThanOrEqual(TAP_R - 1);
@@ -103,7 +106,7 @@ describe('the collections of the fairy world (PLAY-25)', () => {
   });
 
   it('nothing of chance (the rocks, the bushes) is laid on a find, a oak or a support', () => {
-    for (const p of [...COLLECT.items, ...OAKS, ...SUPPORTS]) expect(clearOfFinds(p.x + 0.5, p.z)).toBe(false);
+    for (const p of [...GROUND, ...OAKS, ...SUPPORTS]) expect(clearOfFinds(p.x + 0.5, p.z)).toBe(false);
     expect(clearOfFinds(0, 0)).toBe(true);
   });
 
@@ -127,7 +130,7 @@ describe('the collections of the fairy world (PLAY-25)', () => {
 
   it('a support: walked into, she stays by its side; a jump puts her up on it and takes what lies there', () => {
     for (const [i, s] of SUPPORTS.entries()) {
-      const top = height(s.x, s.z) + s.top, find = COLLECT.items.find((it) => it.way === 'hop' && it.x === s.x && it.z === s.z)!;
+      const top = height(s.x, s.z) + s.top, find = GROUND.find((it) => it.way === 'hop' && it.x === s.x && it.z === s.z)!;
       const at = { x: s.x, y: height(s.x, s.z) + find.y, z: s.z };
       const walked = runAndJump(s, null);
       expect(walked.y, `support ${i} walked`).toBeLessThan(top - 0.3);
@@ -151,7 +154,7 @@ describe('the collections of the fairy world (PLAY-25)', () => {
       for (const p of at) for (const t of [...placed, ...grove].filter((x) => x.collide)) expect(Math.hypot(t.x - p.x, t.z - p.z)).toBeGreaterThan(2.5);
     }
     for (const p of at) {
-      for (const o of [...COLLECT.items, ...OAKS, ...SUPPORTS, ...DAILY_PLACES, ...QUESTS]) expect(Math.hypot(o.x - p.x, o.z - p.z)).toBeGreaterThan(3);
+      for (const o of [...GROUND, ...OAKS, ...SUPPORTS, ...DAILY_PLACES, ...QUESTS]) expect(Math.hypot(o.x - p.x, o.z - p.z)).toBeGreaterThan(3);
       expect(Math.hypot(p.x - 22.5, p.z + 8)).toBeGreaterThan(4.5);     // the gazebo (./scenery.ts)
     }
   });

@@ -9,8 +9,10 @@ import { createDaily, dailyDay } from './daily-find';
 import { giveSatchel, wearSatchelNow } from './satchel';
 import { REGROW_MAX, markRegrowTold, regrowOf, regrowTold, regrownTaken, takeRegrown } from './regrow';
 import {
-  CHASE, COLLECT_KINDS, TAP_R, tierOf, floorOf, foundOf, isSet, kindsOf, pictureDone, reaches, setDone, setKindsOf, type CollectDef, type CollectItem, type CollectKind,
+  CHASE, COLLECT_KINDS, HIGH_TOP, TAP_R, tierOf, floorOf, foundOf, isHigh, isSet, kindsOf, pictureDone, reaches, setDone, setKindsOf, type CollectDef, type CollectItem, type CollectKind,
 } from './collections';
+import { OWN_CEILING, ceilingOf } from './flight-wings';
+import { tellOnce } from './pip-told';
 
 /**
  * The finds of the collections in the world played (./collections.ts is the rule): one instanced mesh a kind, the shapes
@@ -40,7 +42,7 @@ export type CollectHost = Pick<Game, 'scene' | 'save' | 'ws' | 'world' | 'ground
 /** px: how near on the screen a touch has to land to touch a find. */
 const TAP_PX = 70;
 /** The size of the finds over their shapes below: on the grass of the valley, from the camera's 6 m, they must be seen. */
-const SIZE: Record<CollectKind, number> = { mushroom: 1.6, acorn: 1.8, feather: 1.8, treefeather: 3.2, butterfly: 2.2, piece: 1.8, cone: 2.0, berry: 2.2, shell: 3.0, coral: 2.8, lollipop: 2.6, marmalade: 2.6, cloudlet: 2.8, balloon: 3.0, stardust: 2.4, fairyflower: 2.4, wildberry: 2.4, seaberry: 2.4, sugarflower: 2.4, cloudpeach: 2.4,
+const SIZE: Record<CollectKind, number> = { mushroom: 1.6, acorn: 1.8, feather: 1.8, treefeather: 3.2, butterfly: 2.2, piece: 1.8, cone: 2.0, berry: 2.2, shell: 3.0, coral: 2.8, lollipop: 2.6, marmalade: 2.6, cloudlet: 2.8, balloon: 3.0, stardust: 2.4, fairyflower: 2.4, wildberry: 2.4, seaberry: 2.4, sugarflower: 2.4, cloudpeach: 2.4, rainbow: 3.4,
   // the special finds (PLAY-41): the find of the day on a special day, a little bigger than the finds it stands among
   clover: 3.2, fernflower: 3.2, pearl: 3.4, goldcandy: 3.2, kite: 3.0, dew: 2.4 };
 /** A find not found yet within this many metres of her twinkles every TWINKLE seconds: the eye is led to it. */
@@ -49,6 +51,8 @@ const NEAR = 16, TWINKLE = 1.6;
 const LIVE = 30;
 /** m: a kind of find is drawn while one of it not taken lies nearer than this to her (a mesh of a kind spans the world). */
 const SHOWN = 45;
+/** m: how near across a rainbow drop at the top, and how near under her ceiling, the cat says the wings of the world lift higher. */
+const HIGHER_NEAR = 4, HIGHER_UNDER = 0.3;
 /** m: how high over the ground a find grown again floats (as the find of the day, ./daily-find.ts). */
 const REGROW_Y = 0.3;
 
@@ -204,8 +208,13 @@ function shapes(): Record<CollectKind, THREE.BufferGeometry> {
   // the dew drop lies nowhere either (COLLECT_KINDS.dew): its shape only for the record of every kind - a drop
   const dew = mergeGeometries([paint(new THREE.SphereGeometry(0.08, 8, 6).translate(0, -0.03, 0), COLLECT_KINDS.dew.color),
     paint(new THREE.ConeGeometry(0.068, 0.12, 8, 1, true).translate(0, 0.07, 0), COLLECT_KINDS.dew.color)])!;
+  // a rainbow drop up high (COLLECT_KINDS.rainbow): a drop, and over it a little rainbow of four bands - seen from below
+  const bands = (['#ff5f7e', '#ffd23f', '#5fd38a', '#6fa8ff'] as const).map((c, i) =>
+    paint(new THREE.TorusGeometry(0.15 - i * 0.022, 0.012, 3, 12, Math.PI).translate(0, 0.02, 0), c));
+  const rainbow = mergeGeometries([...bands, paint(new THREE.SphereGeometry(0.06, 8, 6).translate(0, 0.01, 0), '#e8f6ff'),
+    paint(new THREE.ConeGeometry(0.051, 0.09, 8, 1, true).translate(0, 0.085, 0), '#e8f6ff')])!;
   return {
-    dew, clover: cloverGeo, fernflower, pearl, goldcandy, kite,
+    rainbow, dew, clover: cloverGeo, fernflower, pearl, goldcandy, kite,
     fairyflower: fruit('fairyflower'), wildberry: fruit('wildberry'), seaberry: fruit('seaberry'), sugarflower: fruit('sugarflower'), cloudpeach: fruit('cloudpeach'),
     shell, stardust, coral, lollipop, marmalade, cloudlet, balloon,
     mushroom: mergeGeometries([stem, cap])!, acorn: mergeGeometries([acorn, cup, stalk])!, feather, treefeather, butterfly,
@@ -291,7 +300,8 @@ export function createCollections(g: CollectHost): CollectInWorld {
   const unfound: THREE.Vector3[] = [];
   const refresh = () => {
     unfound.length = 0;
-    for (const it of items) if (!it.taken && isOut(it)) unfound.push(it.pos);
+    // the finds up high are no goal of the sparkles, the compass or the potions: they wait to be seen in flight
+    for (const it of items) if (!it.taken && isOut(it) && !isHigh(it.kind)) unfound.push(it.pos);
     for (const r of grown) if (!r.taken) unfound.push(r.pos);
   };
   const readGrown = () => {
@@ -317,6 +327,21 @@ export function createCollections(g: CollectHost): CollectInWorld {
   let gone = false, twinkle = 0;
   const dirty = new Set<THREE.InstancedMesh>();
 
+  /**
+   * The cat's word that the wings of this world lift higher (`fly_higher`, the customer's word of 2026-12-07 ≈22:00):
+   * once a game, when she hovers under her ceiling in wings of another world beside a rainbow drop at the top she cannot
+   * reach (src/game/flight-wings.ts, ./collections.ts HIGH_TOP). Said in a quiet moment; told - never again.
+   */
+  let higherAsked = (g.save.pip?.told ?? []).includes('fly_higher');
+  function askHigher(hp: THREE.Vector3) {
+    const ceiling = ceilingOf(g.save.gear?.wings, g.world.id);
+    if (ceiling <= 0 || ceiling >= OWN_CEILING || hp.y - g.groundY(hp.x, hp.z) < ceiling - HIGHER_UNDER) return;
+    const by = items.find((it) => !it.taken && isOut(it) && isHigh(it.kind) && it.y >= HIGH_TOP[0] && Math.hypot(it.pos.x - hp.x, it.pos.z - hp.z) < HIGHER_NEAR);
+    if (!by) return;
+    higherAsked = true;
+    g.speech.later('fly_higher', 4000, { then: (said) => { if (said) tellOnce(g.save, 'fly_higher'); else higherAsked = false; } });
+  }
+
   function take(it: (typeof items)[number]) {
     if (it.taken || !def || !isOut(it)) return;
     it.taken = true;
@@ -330,7 +355,9 @@ export function createCollections(g: CollectHost): CollectInWorld {
     g.addStars(1, g.above(g.hero.root.position, 1.4));     // COLLECT_REWARD, a literal as src/game/no-penalties.test.ts reads it
     // the others of its flock fly up for a moment
     if (it.flock !== undefined) for (const o of items) if (o !== it && o.flock === it.flock && !o.taken) o.fly = 2;
-    if (!isSet(it.kind)) {
+    if (isHigh(it.kind)) {
+      // a rainbow drop up high: a star, nothing more (the cat's word of the first waits for the customer's word on it)
+    } else if (!isSet(it.kind)) {
       // a piece of the picture (PLAY-29): no set, no stars of one. With an easel in the world (src/game/easel.ts) she sets
       // the pieces on it herself: the last one found, the cat sends her there; without one the picture comes alive at once
       // The cat's words of a find are words of an event (VOICE-17): a find is taken on the way, often while another line
@@ -382,6 +409,7 @@ export function createCollections(g: CollectHost): CollectInWorld {
       if (gone) return;
       daily.update(dt, time, canMove);
       const hp = g.hero.root.position, scale = g.hero.root.scale.x, floor = floorOf(g, hp.x, hp.z);
+      if (canMove && !higherAsked) askHigher(hp);
       const sparkle = (twinkle += dt) > TWINKLE;
       if (sparkle) twinkle = 0;
       dirty.clear();
@@ -418,7 +446,7 @@ export function createCollections(g: CollectHost): CollectInWorld {
           // one of its flock taken, it flies up for a moment and settles back where it sat
           it.fly = Math.max(0, it.fly - dt);
           it.pos.y = it.home.y + Math.min(1, it.fly) * 0.9 + Math.sin(time * 2 + it.id) * 0.05;
-        } else if (it.way === 'run' || it.way === 'tap') it.pos.y = it.home.y + Math.sin(time * 1.6 + it.id) * 0.04;
+        } else if (it.way === 'run' || it.way === 'tap' || it.way === 'fly') it.pos.y = it.home.y + Math.sin(time * 1.6 + it.id) * 0.04;
         // what hangs for a jump keeps its height (it swings on its stalk): its reach is a matter of centimetres
         if (it.kind === 'butterfly') open = 0.25 + 0.75 * Math.abs(Math.cos(time * (it.fly > 0 || it.way === 'chase' ? 14 : 5) + it.id));
         if (it.kind === 'acorn') yaw = Math.sin(time * 1.3 + it.id) * 0.3;    // swings on its stalk

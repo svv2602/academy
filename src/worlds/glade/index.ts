@@ -37,6 +37,7 @@ import { gladeWords } from './words';
 
 export { PLOT, RADIUS, SPAWN, WICKET, kept, onPlot } from './layout';
 import { strings } from './strings';
+import { GLADE_COLLECT } from './high';
 
 /**
  * «Моя галявина» (WORLD-29, the customer's words of 2026-12-06): a place of her own, not a world of chains - a meadow in
@@ -232,6 +233,8 @@ export const glade: WorldDef<GladeLoads, GladeSky> = {
   ground,
   characters: [],
   strings,
+  // no sets: the three rainbow drops up high, taken in flight (./high.ts)
+  collect: GLADE_COLLECT,
   music: MUSIC,
   sky: buildGladeSky,
   load: loadGlade,

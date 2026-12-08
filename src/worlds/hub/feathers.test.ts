@@ -1,7 +1,7 @@
 /** The feathers of the day of the hub (./feathers.ts): their places on the glade, one a day, the bird asleep. */
 import { describe, expect, it } from 'vitest';
 import { collectProblems } from '../../game/collections';
-import { HUB_COLLECT, birdAsleep, featherOfDay, featherTaken, gapOf, gapSide } from './feathers';
+import { FEATHER_IDS, HUB_COLLECT, birdAsleep, featherOfDay, featherTaken, gapOf, gapSide } from './feathers';
 import { PORTALS, RADIUS, arrivalAt, trunkR } from './layout';
 import { STUMP, stumpAt, treeShape } from './tree-look';
 import { inPassage, placeGlade } from './glade-look';
@@ -13,7 +13,19 @@ const ws = (o: Partial<WorldState>) => ({ quests: {}, final: false, starsTaken: 
 describe('the places of the feathers', () => {
   it('one set of six, taken by walking into them', () => {
     expect(collectProblems(HUB_COLLECT)).toEqual([]);
-    expect(HUB_COLLECT.items.every((i) => i.kind === 'treefeather' && i.way === 'run')).toBe(true);
+    expect(FEATHER_IDS.every((n) => HUB_COLLECT.items[n].way === 'run')).toBe(true);
+    expect(FEATHER_IDS).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(HUB_COLLECT.items.slice(6).every((i) => i.kind === 'rainbow' && i.way === 'fly')).toBe(true);
+  });
+
+  it('the rainbow drops up high are out every day; taken, they are no feather of the day and wake no bird', () => {
+    const highs = [6, 7, 8], today = '2026-12-08';
+    expect(HUB_COLLECT.shown!(ws({ found: [] }))).toEqual([0, ...highs]);
+    const w = ws({ found: [6, 7] });
+    expect(featherOfDay(w, today)).toBe(0);
+    expect(birdAsleep(w, today)).toBeNull();
+    expect(featherTaken(ws({ found: [6, 0] }), today)).toBe(true);    // the first feather, though a drop was taken before it
+    expect(featherOfDay(ws({ found: [0, 1, 2, 3, 4, 5, 6] }), today)).toBeNull();
   });
 
   it('on the glade: past the roots and the stump\'s ring, off the passages, the bushes and rocks, her arrivals', () => {
@@ -33,7 +45,7 @@ describe('the places of the feathers', () => {
   });
 
   it('two feathers 3 m apart at least; each under the low branch of its gap', () => {
-    const items = HUB_COLLECT.items;
+    const items = FEATHER_IDS.map((n) => HUB_COLLECT.items[n]);
     for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) expect(Math.hypot(items[i].x - items[j].x, items[i].z - items[j].z)).toBeGreaterThan(3);
     items.forEach((f, i) => { const gap = Math.atan2(f.x, f.z) - gapSide(gapOf(i)); expect(Math.abs(Math.atan2(Math.sin(gap), Math.cos(gap)))).toBeLessThan(0.05); });
   });

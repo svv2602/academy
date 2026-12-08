@@ -27,10 +27,23 @@ const at = (k: number, r: number): CollectItem => {
  * The six feathers, in the order they are given (their numbers in the save: only ever added to at the end); out on the
  * glade, the one of the day alone (CollectDef.shown, asked by the game each frame).
  */
-export const HUB_COLLECT: CollectDef = {
-  items: [at(0, FEATHER_R), at(2, FEATHER_R), at(4, FEATHER_R), at(1, FEATHER_R + 1.4), at(3, FEATHER_R), at(0, FEATHER_R + 3.2)],
-  shown: (ws) => { const i = featherOfDay(ws, featherDay()); return i === null ? [] : [i]; },
+/** m from the trunk's middle of the rainbow drops up high: past the arches (PORTAL_R 12.5) and the crown, short of the edge. */
+export const HIGH_R = 15.5;
+const high = (k: number, y: number): CollectItem => {
+  const a = gapSide(k);
+  return { kind: 'rainbow', way: 'fly', x: Math.sin(a) * HIGH_R, z: Math.cos(a) * HIGH_R, y };
 };
+export const HUB_COLLECT: CollectDef = {
+  items: [at(0, FEATHER_R), at(2, FEATHER_R), at(4, FEATHER_R), at(1, FEATHER_R + 1.4), at(3, FEATHER_R), at(0, FEATHER_R + 3.2),
+    // three rainbow drops up high over the gaps between the arches (src/game/collections.ts HIGH_LOW, HIGH_TOP): out every day
+    high(1, 5.3), high(3, 5.6), high(4, 7.2)],
+  shown: (ws) => { const i = featherOfDay(ws, featherDay()); return i === null ? HIGH_IDS : [i, ...HIGH_IDS]; },
+};
+/** The numbers of the feathers and of the rainbow drops in HUB_COLLECT. */
+export const FEATHER_IDS = HUB_COLLECT.items.flatMap((it, n) => (it.kind === 'treefeather' ? [n] : []));
+const HIGH_IDS: readonly number[] = HUB_COLLECT.items.flatMap((it, n) => (it.kind === 'rainbow' ? [n] : []));
+/** The feathers found (the hub's found has the rainbow drops too). */
+export const feathersFound = (ws: Partial<WorldState>): number[] => (Array.isArray(ws.found) ? ws.found : []).filter((n) => FEATHER_IDS.includes(n));
 
 /** The gap of the feather `i` (where its bird sleeps). */
 export const gapOf = (i: number) => [0, 2, 4, 1, 3, 0][i];
@@ -42,22 +55,21 @@ export const gapOf = (i: number) => [0, 2, 4, 1, 3, 0][i];
 export function featherOfDay(ws: Partial<WorldState>, today: string): number | null {
   if (ws.day === today) return null;
   const found = Array.isArray(ws.found) ? ws.found : [];
-  const i = HUB_COLLECT.items.findIndex((_, n) => !found.includes(n));
-  return i < 0 ? null : i;
+  return FEATHER_IDS.find((n) => !found.includes(n)) ?? null;
 }
 
 /** Where the bird sleeps today: the gap of the next feather, once one was taken today and more are left; else null. */
 export function birdAsleep(ws: Partial<WorldState>, today: string): number | null {
   if (ws.day !== today) return null;
   const found = Array.isArray(ws.found) ? ws.found : [];
-  const i = HUB_COLLECT.items.findIndex((_, n) => !found.includes(n));
-  return i < 0 ? null : gapOf(i);
+  const i = FEATHER_IDS.find((n) => !found.includes(n));
+  return i === undefined ? null : gapOf(i);
 }
 
 /** A feather was taken (the hub's found grew): today is its day. True when it is the first ever (the cat's word). */
 export function featherTaken(ws: WorldState, today: string): boolean {
   ws.day = today;
-  return foundOf(ws).length === 1;
+  return feathersFound({ found: foundOf(ws) }).length === 1;
 }
 
 /** The day the walkthrough takes as today (?debug: `__game.hub.feathers`), null - the local date. */

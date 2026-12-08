@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLLECT_KINDS, collectProblems } from '../../game/collections';
+import { COLLECT_KINDS, collectProblems, isHigh } from '../../game/collections';
 import { COLLECT, DAILY_PLACES } from './collect';
 import {
   BRIDGE, CAKE, EASEL, CANDY_BOX, CAROUSEL, COTTON_CLOUD, EDGE, FOUNTAIN, GUM_MACHINE, HALF, HOUSE, HOUSE_DOOR, LANDMARKS, MILL,
@@ -9,16 +9,19 @@ import { gardenTrees, placeSweets, townHouses } from './scenery';
 import { pathDist, riverDist } from './terrain';
 import { easelStand } from '../../game/easel-place';
 
-const places = [...COLLECT.items, ...DAILY_PLACES.map((p) => ({ ...p, kind: 'daily', way: 'run' }))];
+/** The finds on the ground and a jump high: the rainbow drops up high (taken in flight) are held by src/game/collections.test.ts. */
+const GROUND = COLLECT.items.filter((i) => !isHigh(i.kind));
+
+const places = [...GROUND, ...DAILY_PLACES.map((p) => ({ ...p, kind: 'daily', way: 'run' }))];
 const near = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 
 describe('the collections of the Sweet Land (PLAY-25, the lead\'s word of 2026-11-25)', () => {
   it('two sets of six: lollipops and jelly sweets, of the Sweet Land, lying on the ground', () => {
     expect(collectProblems(COLLECT)).toEqual([]);
-    expect(COLLECT.items.filter((i) => i.kind === 'lollipop')).toHaveLength(6);
-    expect(COLLECT.items.filter((i) => i.kind === 'marmalade')).toHaveLength(6);
+    expect(GROUND.filter((i) => i.kind === 'lollipop')).toHaveLength(6);
+    expect(GROUND.filter((i) => i.kind === 'marmalade')).toHaveLength(6);
     // the sets are the land's; the pieces of the picture are of every world (`any`); all lie on the ground
-    for (const i of COLLECT.items) expect([COLLECT_KINDS[i.kind].world, i.way]).toEqual([i.kind === 'piece' ? 'any' : 'sweet', 'run']);
+    for (const i of GROUND) expect([COLLECT_KINDS[i.kind].world, i.way]).toEqual([i.kind === 'piece' ? 'any' : 'sweet', 'run']);
   });
 
   it('seen from a way and a few steps aside; clear of the river, the zones, the landmarks, the secrets and the pet', () => {
@@ -51,14 +54,14 @@ describe('the collections of the Sweet Land (PLAY-25, the lead\'s word of 2026-1
   });
 
   it('apart: two finds 5 m at least; the places of the find of the day 6 m from every find and 12 m apart', () => {
-    COLLECT.items.forEach((a, i) => COLLECT.items.forEach((b, j) => { if (j > i) expect(near(a, b), `${i} ${j}`).toBeGreaterThanOrEqual(5); }));
-    for (const p of DAILY_PLACES) for (const f of COLLECT.items) expect(near(p, f)).toBeGreaterThanOrEqual(6);
+    GROUND.forEach((a, i) => GROUND.forEach((b, j) => { if (j > i) expect(near(a, b), `${i} ${j}`).toBeGreaterThanOrEqual(5); }));
+    for (const p of DAILY_PLACES) for (const f of GROUND) expect(near(p, f)).toBeGreaterThanOrEqual(6);
     DAILY_PLACES.forEach((a, i) => DAILY_PLACES.forEach((b, j) => { if (j > i) expect(near(a, b)).toBeGreaterThanOrEqual(12); }));
     expect(DAILY_PLACES.length).toBeGreaterThanOrEqual(6);
   });
 
   it('the picture (PLAY-29): nine pieces of a 3 x 3 frame of the land\'s own story; the easel by the carousel, clear of the sweets, the houses and the finds', () => {
-    expect(COLLECT.items.filter((i) => i.kind === 'piece')).toHaveLength(9);
+    expect(GROUND.filter((i) => i.kind === 'piece')).toHaveLength(9);
     expect(COLLECT.picture).toEqual({ image: 'story/sweet/w4_intro_1', cols: 3, rows: 3 });
     const { lollipops, candies } = placeSweets();
     for (const p of [EASEL, easelStand(EASEL)]) {
