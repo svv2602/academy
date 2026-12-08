@@ -8,7 +8,7 @@
 .t-en_talk .talk-about svg { width: 1em; height: 1em; }
 .t-en_talk .talk-q { font-size: 20px; color: #4a3a6a; padding: 4px 10px; border-radius: 12px; background: #e4f3ff; }
 .t-en_talk .talk-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-.t-en_talk .talk-ans { display: flex; align-items: center; gap: 4px; }
+.t-en_talk .talk-ans { display: flex; align-items: center; gap: 6px; }
 .t-en_talk .talk-card { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 6em;
   max-width: 9.5em; min-height: 64px; padding: 6px 10px; font-size: 18px; line-height: 1.2; border-radius: 18px; background: #f6eefc;
   box-shadow: 0 4px 0 #e2d2f1; }

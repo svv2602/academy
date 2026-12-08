@@ -221,7 +221,7 @@ button.it { min-width: 44px; min-height: 44px; }
 .it.gone::after { content: "✕"; position: absolute; inset: 0; color: #e0568e; font-size: .8em; display: grid; place-items: center; }
 .it.q, .sign.q { color: #b07ad6; font-weight: 800; }
 .sign { font-size: clamp(30px, 7vh, 54px); font-weight: 800; color: #b07ad6; }
-.group { position: relative; display: flex; flex-wrap: wrap; gap: 2px 6px; justify-content: center; max-width: 44%; padding: 8px 12px; border-radius: 24px; background: #f6eefc; }
+.group { position: relative; display: flex; flex-wrap: wrap; gap: 6px;   /* (two rows of things 6 px apart too, 2026-12-08: 2 px read as one strip) */ justify-content: center; max-width: 44%; padding: 8px 12px; border-radius: 24px; background: #f6eefc; }
 .group.pickable { box-shadow: 0 6px 0 #e2d2f1; min-width: 26%; min-height: 110px; align-content: center; }
 .group em { right: 8px; top: 8px; min-width: 34px; height: 34px; border-radius: 17px; font-size: 20px; line-height: 34px; }
 .opt { min-width: clamp(48px, 8vw, 74px); height: clamp(48px, 8vw, 74px); padding: 0 10px; border-radius: 20px; font-size: clamp(24px, 4vw, 38px); font-weight: 800;

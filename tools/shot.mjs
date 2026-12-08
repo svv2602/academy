@@ -130,9 +130,9 @@ const size = SIZES[mode];
 if (!size) usage(`unknown size "${mode}": use one of ${Object.keys(SIZES).join(', ')}`);
 const touch = size.touch;
 const BUTTON_GAP = 4;       // px: the smallest gap between two buttons (fails where GAP_FAILS holds, printed elsewhere)
-// where two buttons that touch fail the walkthrough: the parents' section (2026-12-08), the book (2026-12-08, step 2 of
-// the lead's plan); elsewhere the touch is printed until its screens are put right
-const GAP_FAILS = '#parents, #book';
+// where two buttons that touch fail the walkthrough: the parents' section (2026-12-08), the book and the task panel
+// (2026-12-08, steps 2 and 3 of the lead's plan); elsewhere the touch is printed until its screens are put right
+const GAP_FAILS = '#parents, #book, #task';
 const touching = { n: 0, screens: new Set(), told: -1 };
 const MIN_BUTTON = 44;      // px: the smallest width and height of anything that is pressed with a finger
 if (!GL_ARGS[gl]) usage(`unknown E2E_GL="${gl}": use "gl" (real GPU, default) or "swiftshader" (software rendering)`);
@@ -1205,9 +1205,14 @@ try {
         if (cross(boxes.get(a), boxes.get(b))) out.push(`${label(a)} overlaps ${label(b)}: ${at(boxes.get(a))} and ${at(boxes.get(b))}`);
         // 3a. two buttons do not touch either (the customer 2026-12-08: «кнопки наезжают друг на друга» - pills of the
         //     parents' rows standing edge to edge, 0 px, passed the overlap rule): the gap between them at least GAP px.
-        //     Where GAP_FAILS holds (the parents' section, the book) it fails; elsewhere it is printed only (a line marked "~",
+        //     Where GAP_FAILS holds (the parents' section, the book, the task panel) it fails; elsewhere it is printed only (a line marked "~",
         //     counted by the walkthrough).
-        else if (isButton(a) && isButton(b)) {
+        // (the cat's bubble is a button only to say its line again: it lies over the game on purpose and has its own rule,
+        //  4 below - it covers no button - so a button beside it is not a touch)
+        // (two nests of a figure of sticks, src/logic/sticks.show.ts, may stand edge to edge: the figure of sticks is a picture,
+        //  its sticks touch on purpose - a square is four sticks meeting at its corners; a nest beside an answer, ✕ or 💡
+        //  is held to the rule as any button)
+        else if (isButton(a) && isButton(b) && a.id !== 'bubble' && b.id !== 'bubble' && !(a.matches('.lg-nest') && b.matches('.lg-nest'))) {
           const p = boxes.get(a), q = boxes.get(b);
           const gap = Math.max(p.l - q.r, q.l - p.r, p.t - q.b, q.t - p.b);
           if (gap < GAP) out.push(`${a.closest(GAP_FAILS) || b.closest(GAP_FAILS) ? '' : '~'}${label(a)} touches ${label(b)}: the gap ${px(gap)} px (under ${GAP}): ${at(p)} and ${at(q)}`);
