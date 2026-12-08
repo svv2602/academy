@@ -27,7 +27,8 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // soft PCF: since three 0.182 PCFShadowMap is the soft one (PCFSoftShadowMap is deprecated, with a warning)
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.info.autoReset = false;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(55, 1, 0.3, 600);

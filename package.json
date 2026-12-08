@@ -13,13 +13,13 @@
     "voice:sync": "node tools/sync_phrases.mjs"
   },
   "dependencies": {
-    "three": "^0.179.1"
+    "three": "^0.182.0"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
-    "@types/three": "^0.179.0",
+    "@types/three": "^0.182.0",
     "gltf-validator": "2.0.0-dev.3.10",
     "happy-dom": "^21.0.4",
     "meshoptimizer": "^0.18.1",
