@@ -293,7 +293,9 @@ export const WORLDS_SHARE = 0.8;
 export const PART_MEASURED = '2026-12-04, the green runs 47340624183 and 47344074978 of ci.yml: the mean minutes of a part in its job\'s log (from «[worlds] parts:» to its end), its job\'s setup (0.3 min) with it';
 /** The minutes of a part of the probe world played alone (tools/worlds.mjs --only <part>), its setup with it (PART_MEASURED). */
 export const PART_MINUTES = {
-  forest: 16.8, sweet: 14.8, 'sweet-grey': 16.9, 'sky-grey': 16.3, sky: 14.7, sea: 13.4, hub: 7.8, 'hub-forest': 6.3,
+  // forest: with the step of the time of day (tools/world-pass.mjs hoursOfDay, 2026-12-08) - the mean of its probe
+  // 47978559146 on ff049b42: 14.7 and 20.5 min (the second a slow runner)
+  forest: 17.6, sweet: 14.8, 'sweet-grey': 16.9, 'sky-grey': 16.3, sky: 14.7, sea: 13.4, hub: 7.8, 'hub-forest': 6.3,
   travel: 5.3, 'hub-grey': 4.8, walk: 5.9, budget: 3.3, transition: 2.5, cache: 0.7,
   // the episodes of the worlds (tools/worlds.mjs EPISODES_PASSES), the sum of their passes: the Sweet Land's two
   // (265 + 250 s and 303 + 290 s); the sea's (224 s, 266 s) and the forest's (338 s, one run); the sky's (PLAY-62: 87 s,
