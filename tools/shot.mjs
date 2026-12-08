@@ -2003,8 +2003,9 @@ try {
           // tiara (src/worlds/sea/trade.ts); and the residents' gifts for a fruit of the garden (part C3 of the cauldron): the
           // fairy-flower clip, the sugar-flower wreath, the sea-berry wand, the cloud wand
           // and the satchel on her side (PLAY-61): given with the first whole set, never sold; the key clip of the niche by
-          // the fairies' waterfall (PLAY-56): what lies in it; the wand of the fireflies at the tree of the drawing (PLAY-57)
-          const want = ['acorn_cap', 'crown', 'earrings_star', 'elf_ears', 'fairy_flower_clip', 'feather_crown', 'key_clip', 'mushroom_hat', 'satchel', 'shell_tiara', 'sugar_wreath', 'tiara', 'wand_cloudpeach', 'wand_crystal', 'wand_firefly', 'wand_flower', 'wand_leaf', 'wand_moon', 'wand_seaberry', 'wand_star', 'wings_butterfly', 'wizard_cap', 'wizard_hat', 'wreath'];
+          // the fairies' waterfall (PLAY-56): what lies in it; the wand of the fireflies at the tree of the drawing (PLAY-57);
+          // the wings of the worlds 2-5, a resident's for its world's potion and stars (src/game/world-wings.ts)
+          const want = ['acorn_cap', 'crown', 'earrings_star', 'elf_ears', 'fairy_flower_clip', 'feather_crown', 'key_clip', 'mushroom_hat', 'satchel', 'shell_tiara', 'sugar_wreath', 'tiara', 'wand_cloudpeach', 'wand_crystal', 'wand_firefly', 'wand_flower', 'wand_leaf', 'wand_moon', 'wand_seaberry', 'wand_star', 'wings_butterfly', 'wings_caramel', 'wings_cloud', 'wings_fin', 'wings_leaf', 'wizard_cap', 'wizard_hat', 'wreath'];
           if (Object.keys(gear.parts).sort().join() !== want.join()) out.errors.push(`the items on her: ${Object.keys(gear.parts).sort().join(', ')}, not ${want.join(', ')}`);
           let mesh; const B = {};
           model.traverse((o) => { if (o.isSkinnedMesh) mesh = o; if (o.isBone) B[o.name] = o; });
@@ -2057,12 +2058,18 @@ try {
             out[id] = hi.toFixed(3);
           }
           mixer.uncacheRoot(model);
-          // The wings slot: the petals, the butterfly, nothing.
+          // The wings slot: the petals, the butterfly, the worlds' wings, nothing.
           const petals = () => { let n = 0; __game.hero.root.children.forEach((o) => { if (o.isMesh && o.visible && o.material.transparent) n++; }); return n; };
           gear.set('wings', null);
           if (petals() || gear.parts.wings_butterfly.object.visible) out.errors.push('no wings: some wings are still shown');
           gear.set('wings', 'wings_butterfly');
           if (petals() || !gear.parts.wings_butterfly.object.visible) out.errors.push('the butterfly wings: not shown alone');
+          // each pair of the worlds' wings shown alone (built by code, src/game/gear-shapes.ts)
+          const worldWings = ['wings_leaf', 'wings_fin', 'wings_caramel', 'wings_cloud'];
+          for (const id of worldWings) {
+            gear.set('wings', id);
+            if (petals() || gear.parts.wings_butterfly.object.visible || worldWings.some((o) => gear.parts[o].object.visible !== (o === id))) out.errors.push(`the wings ${id}: not shown alone`);
+          }
           gear.set('wings', 'wings_petals');
           if (petals() !== 2 || gear.parts.wings_butterfly.object.visible) out.errors.push(`the petals: ${petals()} shown, the butterfly ${gear.parts.wings_butterfly.object.visible ? 'too' : 'not'}`);
           try { gear.set('head', 'wand_star'); out.errors.push('a wand was worn on the head'); } catch { /* refused, as it should */ }
@@ -5305,8 +5312,8 @@ try {
           // 1. a silhouette and a thing new today: the button glows, then not once the page is seen
           if (!(await openChanges())) fail('the button of the page does not glow with a thing new today');
           const first = await tiles();
-          const want1 = [{ id: 'fairy/flowerbed', state: fairy.bed ? 'got' : 'sil', fresh: fairy.bedFresh, icon: '🌸' }, { id: 'fairy/drawing', state: fairy.drawing ? 'got' : 'sil', fresh: fairy.drawingFresh, icon: fairy.drawing === 'tree' ? '🌳' : '🖼️' }, { id: 'fairy/ribbon', state: fairy.fox ? 'got' : 'sil', fresh: fairy.foxFresh, icon: '🎀' }, { id: 'fairy/niche', state: fairy.niche ? 'got' : 'sil', fresh: fairy.nicheFresh, icon: '🗝️' }, { id: 'fairy/firefly', state: fairy.firefly ? 'got' : 'sil', fresh: fairy.fireflyFresh, icon: '💫' }, { id: 'fairy/stones', state: fairy.stones ? 'got' : 'sil', fresh: fairy.stonesFresh, icon: '🎵' }, { id: 'fairy/caterpillar', state: fairy.cat ? 'got' : 'sil', fresh: fairy.catFresh, icon: { cocoon: '🌿', flown: '🦋' }[fairy.cat] ?? '🐛' }, { id: 'fairy/crown', state: fairy.crown ? 'got' : 'sil', fresh: fairy.crownFresh, icon: '👑' }, { id: 'forest/burrow', state: 'sil', fresh: false, icon: '🏮' }, { id: 'forest/owlet_hide', state: 'sil', fresh: false, icon: '🦉' }, { id: 'forest/sprouts', state: 'sil', fresh: false, icon: '🌱' }, { id: 'sweet/sign', state: 'got', fresh: true, icon: '⭐' }, { id: 'sweet/scales', state: 'sil', fresh: false, icon: '⚖️' }, { id: 'sweet/dance', state: 'sil', fresh: false, icon: '🧸' },
-            { id: 'sweet/hide', state: 'sil', fresh: false, icon: '🙈' }, { id: 'sweet/fence', state: 'sil', fresh: false, icon: '🍪' }, { id: 'sweet/figure', state: 'sil', fresh: false, icon: '🧩' },
+          const want1 = [{ id: 'fairy/flowerbed', state: fairy.bed ? 'got' : 'sil', fresh: fairy.bedFresh, icon: '🌸' }, { id: 'fairy/drawing', state: fairy.drawing ? 'got' : 'sil', fresh: fairy.drawingFresh, icon: fairy.drawing === 'tree' ? '🌳' : '🖼️' }, { id: 'fairy/ribbon', state: fairy.fox ? 'got' : 'sil', fresh: fairy.foxFresh, icon: '🎀' }, { id: 'fairy/niche', state: fairy.niche ? 'got' : 'sil', fresh: fairy.nicheFresh, icon: '🗝️' }, { id: 'fairy/firefly', state: fairy.firefly ? 'got' : 'sil', fresh: fairy.fireflyFresh, icon: '💫' }, { id: 'fairy/stones', state: fairy.stones ? 'got' : 'sil', fresh: fairy.stonesFresh, icon: '🎵' }, { id: 'fairy/caterpillar', state: fairy.cat ? 'got' : 'sil', fresh: fairy.catFresh, icon: { cocoon: '🌿', flown: '🦋' }[fairy.cat] ?? '🐛' }, { id: 'fairy/crown', state: fairy.crown ? 'got' : 'sil', fresh: fairy.crownFresh, icon: '👑' }, { id: 'forest/burrow', state: 'sil', fresh: false, icon: '🏮' }, { id: 'forest/owlet_hide', state: 'sil', fresh: false, icon: '🦉' }, { id: 'forest/sprouts', state: 'sil', fresh: false, icon: '🌱' }, { id: 'forest/wings', state: 'sil', fresh: false, icon: '🍃' }, { id: 'sweet/sign', state: 'got', fresh: true, icon: '⭐' }, { id: 'sweet/scales', state: 'sil', fresh: false, icon: '⚖️' }, { id: 'sweet/dance', state: 'sil', fresh: false, icon: '🧸' },
+            { id: 'sweet/hide', state: 'sil', fresh: false, icon: '🙈' }, { id: 'sweet/fence', state: 'sil', fresh: false, icon: '🍪' }, { id: 'sweet/figure', state: 'sil', fresh: false, icon: '🧩' }, { id: 'sweet/wings', state: 'sil', fresh: false, icon: '🍯' },
             // the Tree in bloom (WORLD-06): the hub's row after the worlds', a silhouette where she has been to the hub - a whole
             // session comes here from it; no block plays the final chapter before this one
             ...(fairy.hub ? [{ id: 'hub/tree', state: 'sil', fresh: false, icon: '🌸' }] : [])];
