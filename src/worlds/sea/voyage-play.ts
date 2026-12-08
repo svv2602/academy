@@ -158,7 +158,13 @@ export function createVoyagePlay(host: VoyageHost, scope: WorldScope) {
     // under the fade: she by the porthole, he beside it, looking out (placed the frame she is there: update)
     if (!hold.enter(SEAT, Math.PI, () => { if (me === run && !gone) void pick(me); })) reset();
   };
+  /** He sits by the porthole, looking out (once). */
+  const seatHim = () => { if (!held.has(pantsyr)) place(pantsyr, HIS_SEAT.x, HOLD.y, HIS_SEAT.z, Math.atan2(glass.x - HIS_SEAT.x, glass.z - HIS_SEAT.z)); };
   const pick = async (me: number) => {
+    // seated here too, not only by the frame she is in the hold: the hold's move (./hold.ts) brings her in and calls this
+    // on two timers of the wall clock, and on a slow machine (a frame of a second) no frame may come between them - he
+    // stayed home (the gate of 829ff515, CI 47942476044)
+    seatHim();
     phase = 'pick';
     view();
     void say(VOYAGE_LINES.pick);
@@ -258,7 +264,7 @@ export function createVoyagePlay(host: VoyageHost, scope: WorldScope) {
       time += dt;
       const hp = g.hero.root.position, inside = hold.inside();
       // he sits by the porthole from the frame she is brought in (the fade still over it)
-      if (phase === 'in' && inside && !held.has(pantsyr)) place(pantsyr, HIS_SEAT.x, HOLD.y, HIS_SEAT.z, Math.atan2(glass.x - HIS_SEAT.x, glass.z - HIS_SEAT.z));
+      if (phase === 'in' && inside) seatHim();
       if (givenUp(phase, hp, inside, pantsyr.pos)) { reset(); return; }
       // the voyage over and she out of the hold: he is home again
       if (phase === 'done' && held.has(pantsyr) && !inside) home(pantsyr);

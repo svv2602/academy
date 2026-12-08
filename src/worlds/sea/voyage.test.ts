@@ -57,4 +57,11 @@ describe('Pantsyr\'s voyage', () => {
     }
     for (const p of ['idle', 'in', 'done'] as Phase[]) expect(givenUp(p, door, false, home), p).toBe(false);
   });
+  it('he is seated by the porthole as the card of the acts comes, whether a frame came between the hold\'s two timers or not', () => {
+    const src = (import.meta.glob(['./voyage-play.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>)['./voyage-play.ts'];
+    const pick = src.slice(src.indexOf('const pick = async'), src.indexOf('const pick = async') + 600);
+    expect(pick.indexOf('seatHim();')).toBeGreaterThan(0);
+    expect(pick.indexOf('seatHim();')).toBeLessThan(pick.indexOf('view();'));
+    expect(src).toContain("if (phase === 'in' && inside) seatHim();");
+  });
 });
