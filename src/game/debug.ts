@@ -56,8 +56,12 @@ import { tradeHold, tradeHooks } from './trade';
 import { dailyDay, dailyState, specialHold } from './daily-find';
 import { tradeState } from '../ui/trade';
 import { natureState } from '../core/nature';
+import { clearErrors, errors } from '../core/errlog';
 import { carry, perform } from './hero-acts';
 import { wingsGiven, wingsNow } from './world-wings';
+
+/** The text of the error made on purpose by `__game.errors.fail` (the walkthrough excuses exactly it, once). */
+export const FAIL_TEXT = 'broken on purpose by __game.errors.fail()';
 
 /** The key of the tab's storage that keeps the walkthrough's lever of the gift (`__game.gift`) over a reload. */
 export const GIFT_HOLD = 'amw-gift-hold';
@@ -504,6 +508,18 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
     },
     /** The sounds of nature (src/core/nature.ts): the place playing, made by a worker or not, in how long, how many MB. */
     nature: () => ({ ...natureState, made: [...natureState.made] }),
+    /**
+     * The journal of errors (src/core/errlog.ts): `list()` - its entries; `fail(kind)` - an error on purpose, uncaught
+     * ('error', thrown on the next turn) or unheard ('rejection'), with the text FAIL_TEXT the walkthrough excuses; `clear()`.
+     */
+    errors: {
+      list: () => errors(),
+      fail: (kind: 'error' | 'rejection' = 'error') => {
+        if (kind === 'rejection') void Promise.reject(new Error(FAIL_TEXT));
+        else setTimeout(() => { throw new Error(FAIL_TEXT); }, 0);
+      },
+      clear: () => clearErrors(),
+    },
     /**
      * The potions of the worlds and the residents' asks (part C2 of the cauldron, src/game/potion-ask.ts): `on(v)` - shown
      * or not (WORLD_POTIONS, on since every place is in); `stage(who)` - off, hint, ask or given; `flags(who)` - its

@@ -4,6 +4,8 @@ import { CONTROL_IDS, CONTROL_STEPS, type ControlId, type ControlStep, type Cont
 import type { UpdateInfo, UpdateState } from '../core/update';
 import { coverBubble } from './bubble-cover';
 import { updateDiag, updateWords } from './update-view';
+import { errors, errorsText } from '../core/errlog';
+import { persisted } from '../core/persist';
 import { fromCode, hasBefore, loadCode, restoreBefore, toCode, type Refusal } from '../core/savecode';
 import { HINT, helpsOfWeek } from '../game/helpers';
 import type { PackState } from '../game/pack-load';
@@ -383,18 +385,26 @@ export function initBook(save: Save, book: BookInfo, on: {
     document.querySelector('#parents .sheet > #pVersion')?.remove();
     const i = updateInfo;
     const head = `<p class="pupd-ver"><b>${t('p_upd_title')}</b> · ${t('p_version')}: <span id="pUpdBuilt">${__BUILD_DATE__}</span> · <span id="pUpdCommit">${__BUILD_COMMIT__}</span>${packLine().replace('id="pPack"', 'id="pUpdPack"')}</p>`;
-    const foot = (note: string) => `<div class="pcfoot">${note}<button id="pUpdBack">${t('p_code_back')}</button></div>`;
+    // the save kept by the browser (src/core/persist.ts), read as the view opens; the journal of errors behind its button
+    const safe = `<p id="pSafe" class="pnote">${tf('p_safe', { v: '…' })}</p>`;
+    const foot = (note: string) => `<div class="pcfoot">${note}<button id="pErrOpen">${tf('p_err_open', { n: errors().length })}</button><button id="pUpdBack">${t('p_code_back')}</button></div>`;
+    const tail = () => {
+      $('pErrOpen').addEventListener('click', renderErrors);
+      void persisted().then((v) => { const p = document.getElementById('pSafe'); if (p) { p.textContent = tf('p_safe', { v: t(v === null ? 'p_safe_unknown' : v ? 'p_safe_yes' : 'p_safe_no') }); p.dataset.safe = String(v); } });
+    };
     if (!i?.can) {
-      $('pBody').innerHTML = `<div class="pupdv">${head}${foot('')}</div>`;
+      $('pBody').innerHTML = `<div class="pupdv">${head}${safe}${foot('')}</div>`;
       $('pUpdBack').addEventListener('click', renderParents);
+      tail();
       return;
     }
     const w = updateWords(i);
     $('pBody').innerHTML = `<div class="pupdv">${head}
       <p id="pUpdSay" data-state="${i.state}" data-result="${i.last?.result ?? ''}" data-checking="${i.checking ? 1 : 0}">${w.say}</p>
       <button id="pUpdDo" data-action="${w.action}"${w.enabled ? '' : ' disabled'}>${w.label}</button>
-      <p id="pUpdDiag" class="pnote">${updateDiag(i, __BUILD_COMMIT__).join('<br>')}</p>
+      <p id="pUpdDiag" class="pnote">${updateDiag(i, __BUILD_COMMIT__).join('<br>')}</p>${safe}
       ${foot(`<p class="pnote">${t('p_upd_note')}</p>`)}</div>`;
+    tail();
     $('pUpdDo').addEventListener('click', () => {
       if (w.action === 'check') { void updateDo?.check(); return; }
       on.change();                                  // the game is stored before the page goes
@@ -403,6 +413,19 @@ export function initBook(save: Save, book: BookInfo, on: {
     $('pUpdBack').addEventListener('click', renderParents);
   };
   drawUpdate = renderUpdate;
+  // The journal of errors (src/core/errlog.ts; the customer's «оптимизацию сейчас», 2026-12-08): the errors the page did
+  // not catch, newest first, in a scroll area; «Скопіювати» puts their text on the clipboard for the parent to send.
+  const renderErrors = () => {
+    const text = errorsText();
+    $('pBody').innerHTML = `<div class="perr"><div id="pErrList" class="perr-list scroll-area">${text ? `<pre>${text.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!))}</pre>` : `<p class="pnote">${t('p_err_none')}</p>`}</div>
+      <div class="pcfoot"><p id="pErrMsg" class="pnote" role="status">${t('p_err_note')}</p>${text ? `<button id="pErrCopy">${t('p_err_copy')}</button>` : ''}<button id="pErrBack">${t('p_code_back')}</button></div></div>`;
+    document.getElementById('pErrCopy')?.addEventListener('click', async () => {
+      const m = $('pErrMsg');
+      try { await navigator.clipboard.writeText(text); m.textContent = t('p_err_copied'); } catch { m.textContent = t('p_code_select'); }
+    });
+    $('pErrBack').addEventListener('click', renderUpdate);
+    scrollCue(document.getElementById('pErrList'));
+  };
   const renderParents = () => {
     updateButton();
     // the skills of Season 2 have their rows in the view of the subjects (renderSubjects): a phone held sideways has no room

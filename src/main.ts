@@ -10,6 +10,8 @@ import { createWorldCache, mayDownload } from './core/worldcache';
 import { createQuality, createRenderer } from './core/renderer';
 import { loadingGuard, watchLoading } from './core/crash-guard';
 import { warm } from './core/warm';
+import { installErrlog } from './core/errlog';
+import { askPersist } from './core/persist';
 import { setTaskRenderer } from './game/taskviews/diff-scene';
 import { loadShared } from './game/boot';
 import { createGame, type WorldEntry } from './game/context';
@@ -44,6 +46,8 @@ import { knowWorlds } from './game/artifacts';
 
 // The code of the game ran: the start watchdog of index.html stands down (TECH-08).
 (window as Window & { amwStarted?: () => void }).amwStarted?.();
+// The journal of errors (src/core/errlog.ts): from the first moment the code runs, for the parents' section.
+installErrlog(__BUILD_COMMIT__);
 const params = new URLSearchParams(location.search);
 /** The part of the loading bar the download of the world where she stopped takes at the launch (when it is needed). */
 const LAUNCH_DOWNLOAD_SHARE = 0.8;
@@ -110,7 +114,7 @@ initStart(save, save.played, () => applyLook());
 // game answers), or by the browser once every page of the game is closed; after "Play" only as the page comes back
 // from half an hour in the background (src/core/update.ts).
 let played = false;
-el.play.addEventListener('click', () => { played = true; }, { once: true, capture: true });
+el.play.addEventListener('click', () => { played = true; void askPersist(); }, { once: true, capture: true });   // the first play: the browser asked once to keep the save (src/core/persist.ts)
 /** The build this tab already reloaded from once because the site was updated under it (src/game/travel.ts `renew`). */
 const RENEWED = 'amw-renewed';
 // A long absence is a launch (the customer's decision of 2026-12-02): a played page back after half an hour or more,

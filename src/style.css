@@ -302,6 +302,10 @@ button.it { min-width: 44px; min-height: 44px; }
 .scroll-area.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); }
 .prep { min-height: 0; align-self: stretch; grid-template-rows: minmax(0, 1fr) auto; }
 .prep > .prep-list { min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; }
+/* the journal of errors (src/core/errlog.ts): its list scrolls inside the view as the report's does */
+.perr { display: grid; gap: 6px; grid-column: 1 / -1; min-height: 0; align-self: stretch; grid-template-rows: minmax(0, 1fr) auto; }
+.perr > .perr-list { min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; text-align: left; }
+.perr-list pre { margin: 0; font: 12px/1.35 var(--font); white-space: pre-wrap; overflow-wrap: anywhere; color: #4a2f7a; }
 .pskills, .pside { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; align-items: start; }
 .pside { align-items: center; }
 .ptab { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 15px; }
