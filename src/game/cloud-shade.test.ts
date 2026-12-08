@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { uTier, uTime } from '../core/materials';
 import { CLOUD_ANCHOR, CLOUD_SHADE, cloudShade, cloudShadeState, uCloudOn } from './cloud-shade';
-import { uDusk } from './daytime';
+import { uDusk, uNight } from './daytime';
 import { bedLight } from '../worlds/fairy/terrain';
 
 type Sh = THREE.WebGLProgramParametersWithUniforms;
@@ -23,18 +23,19 @@ describe('the patches in the ground\'s shader', () => {
     expect(THREE.ShaderLib.standard.vertexShader).toContain('#include <begin_vertex>');
   });
 
-  it('after the lights are summed: the direct light only, off on q0, weaker in the evening; the game\'s time, tier and evening bound', () => {
+  it('after the lights are summed: the direct light only, off on q0, weaker in the evening, none at night; the game\'s time, tier and evening bound', () => {
     const sh = compile(cloudShade(new THREE.MeshStandardMaterial()));
     const after = sh.fragmentShader.slice(sh.fragmentShader.indexOf(CLOUD_ANCHOR));
     expect(after).toMatch(/reflectedLight\.directDiffuse \*= 1\.0 - ck;/);
     expect(after).not.toMatch(/indirectDiffuse \*=/);
     expect(after).toContain('uCloudTier > 0.5 && uCloudOn > 0.5');
-    expect(after).toContain('(1.0 - 0.6 * uCloudDusk)');
+    expect(after).toContain('(1.0 - 0.6 * uCloudDusk) * (1.0 - uCloudNight)');
     expect(sh.vertexShader).toContain('vCloudW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     const u = sh.uniforms as Record<string, { value: unknown }>;
     expect(u.uCloudTime).toBe(uTime);
     expect(u.uCloudTier).toBe(uTier);
     expect(u.uCloudDusk).toBe(uDusk);
+    expect(u.uCloudNight).toBe(uNight);
     expect(u.uCloudOn).toBe(uCloudOn);
     expect(u.uCloudK.value).toBe(CLOUD_SHADE.strength);
     expect(u.uCloudSize.value).toBe(CLOUD_SHADE.size);

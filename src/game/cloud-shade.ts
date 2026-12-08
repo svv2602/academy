@@ -7,7 +7,7 @@
  * - every world with ground under the sky: the first world, the forest, the Sweet Land, the sky's islands, the hub and
  *   «Моя галявина»; not the sea (no sun under the water - its caustics are there), not trees, grass or houses (a later
  *   step, after the phone's measure);
- * - off on q0 (`uTier`); in the evening weaker (`uDusk` of ./daytime.ts: ×(1 − 0.6·dusk));
+ * - off on q0 (`uTier`); in the evening weaker, none at night (`uDusk`, `uNight` of ./daytime.ts: ×(1 − 0.6·dusk)·(1 − night));
  * - the patches move with the game's time (`uTime`): `__game.still` stops them, the walkthrough's pictures stay still.
  *
  * `cloudShade(m, look)` chains into the material's own onBeforeCompile (the first world's pond light stays) and gives it a
@@ -15,7 +15,7 @@
  */
 import type * as THREE from 'three';
 import { uTier, uTime } from '../core/materials';
-import { uDusk } from './daytime';
+import { uDusk, uNight } from './daytime';
 
 /** A world's patches: the share of the direct light a patch takes at its darkest, its size (m), the wind (m/s, x and z). */
 export interface CloudShadeLook { strength?: number; size?: number; wind?: readonly [number, number] }
@@ -63,15 +63,15 @@ export function cloudShade<M extends THREE.MeshStandardMaterial>(m: M, look: Clo
   m.onBeforeCompile = (sh, renderer) => {
     own.call(m, sh, renderer);
     // names of their own: a world's code may declare uTime already (the first world's pond light)
-    Object.assign(sh.uniforms, { uCloudTime: uTime, uCloudTier: uTier, uCloudDusk: uDusk, uCloudOn, uCloudK: k, uCloudSize: { value: size }, uCloudWind: { value: [wind[0], wind[1]] } });
+    Object.assign(sh.uniforms, { uCloudTime: uTime, uCloudTier: uTier, uCloudDusk: uDusk, uCloudNight: uNight, uCloudOn, uCloudK: k, uCloudSize: { value: size }, uCloudWind: { value: [wind[0], wind[1]] } });
     sh.vertexShader = 'varying vec3 vCloudW;\n' + sh.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n  vCloudW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = 'uniform float uCloudTime, uCloudTier, uCloudDusk, uCloudOn, uCloudK, uCloudSize;\nuniform vec2 uCloudWind;\nvarying vec3 vCloudW;\n' + NOISE + '\n'
+    sh.fragmentShader = 'uniform float uCloudTime, uCloudTier, uCloudDusk, uCloudNight, uCloudOn, uCloudK, uCloudSize;\nuniform vec2 uCloudWind;\nvarying vec3 vCloudW;\n' + NOISE + '\n'
       + sh.fragmentShader.replace(CLOUD_ANCHOR, `${CLOUD_ANCHOR}
   if (uCloudTier > 0.5 && uCloudOn > 0.5) {
     vec2 cp = (vCloudW.xz - uCloudWind * uCloudTime) / uCloudSize;
     float cn = cloudNoise(cp) * 0.65 + cloudNoise(cp * 2.13 + vec2(7.1, 3.7)) * 0.35;
-    float ck = uCloudK * smoothstep(0.42, 0.62, cn) * (1.0 - 0.6 * uCloudDusk);
+    float ck = uCloudK * smoothstep(0.42, 0.62, cn) * (1.0 - 0.6 * uCloudDusk) * (1.0 - uCloudNight);
     reflectedLight.directDiffuse *= 1.0 - ck;
     reflectedLight.directSpecular *= 1.0 - ck;
   }`);
