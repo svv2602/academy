@@ -69,6 +69,7 @@ import { strings } from './strings';
 import { CRYSTAL, PATCH, POND, SPAWN, colliders, height, pathDist, raycastGround, resolve } from './terrain';
 import { COLLECT, DAILY_PLACES, support } from './collect';
 import { voices } from './voices';
+import { perform } from '../../game/hero-acts';
 
 /**
  * The first world, built (ARCH-05): its objects in the order they always joined the scene (and the colliders) in, its
@@ -290,7 +291,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     }),
     pip.spot(),
     { pos: shrine.pos, r: 2.6, label: 'place', on: () => shardCount(ws) === 5 && !ws.final, run: () => { void restoreCrystal(); } },
-    { pos: chestStars.chest.root.position, r: 2.2, label: 'open', on: () => !ws.flags.chest, run: () => chestStars.open() },
+    { pos: chestStars.chest.root.position, r: 2.2, label: 'open', on: () => !ws.flags.chest, run: () => { chestStars.open(); perform(['OpenChest'], chestStars.chest.root.position); } },
     { pos: sign, r: 2.4, label: 'shop', on: () => true, run: () => openShop() },
     treeWay.spot,
     ...secrets.spots,

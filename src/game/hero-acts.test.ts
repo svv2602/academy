@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { input } from '../core/input';
 import { Actor } from './actor';
 import type { Game } from './context';
-import { createHeroActs, heroActs, perform } from './hero-acts';
+import { cheer, createHeroActs, faceCamera, heroActs, perform } from './hero-acts';
 import { createPlayer } from './player';
 
 vi.mock('../ui/ui', () => ({ el: { btnJump: { classList: { toggle: () => {} } }, btnDown: { classList: { toggle: () => {} } } }, setAct: () => {} }));
@@ -14,7 +14,7 @@ vi.mock('./ripple', () => ({ createRipple: () => ({ play() {}, update() {} }) })
 const clip = (name: string, d = 1) => new THREE.AnimationClip(name, d, [new THREE.NumberKeyframeTrack('.position[x]', [0, d], [0, 1])]);
 const heroOf = () => {
   const model = new THREE.Object3D(), root = new THREE.Group(); root.add(model);
-  return new Actor({ root, model, clips: new Map([['Idle', clip('Idle')], ['Walk', clip('Walk')], ['Run', clip('Run')], ['Jump', clip('Jump')], ['Plant', clip('Plant', 1)], ['Water', clip('Water', 2)]]) });
+  return new Actor({ root, model, clips: new Map([['Idle', clip('Idle')], ['Walk', clip('Walk')], ['Run', clip('Run')], ['Jump', clip('Jump')], ['Plant', clip('Plant', 1)], ['Water', clip('Water', 2)], ['Nod', clip('Nod', 1)]]) });
 };
 const step = (hero: Actor, acts: { update(dt: number): void }, s: number) => { for (let t = 0; t < s; t += 1 / 60) { acts.update(1 / 60); hero.update(1 / 60); } };
 
@@ -49,5 +49,31 @@ describe('a pose of her hands', () => {
     p.move(1 / 60, true);
     expect(heroActs.now!.acting).toBe(false);
     expect(hero.playing).toBe('Run');
+  });
+
+  it('a screen that dresses her: she faces the camera wherever it goes, also paused; the nod outlasts the pause; then back', () => {
+    const hero = heroOf();
+    const camera = new THREE.PerspectiveCamera();
+    const g = {
+      hero, cat: { root: new THREE.Object3D() }, cam: { yaw: 0, focus: null }, camera,
+      touch: false, started: () => true, speech: { repeat() {}, later() {} }, scene: new THREE.Scene(), busy: false, paused: true, auto: null,
+      groundY: () => 0, ground: { resolve() {}, raycast: () => false }, world: { id: 'fairy' }, save: { gear: { wings: null }, pip: { told: [] } },
+    } as unknown as Game;
+    const p = createPlayer(g);
+    hero.heading = 0.4; hero.root.rotation.y = 0.4;
+    camera.position.set(0, 1, -5);
+    faceCamera(true);
+    p.move(1 / 60, false);
+    expect(Math.abs(Math.atan2(Math.sin(hero.heading - Math.PI), Math.cos(hero.heading - Math.PI)))).toBeLessThan(1e-6);   // to -z
+    camera.position.set(5, 1, 0);
+    p.move(1 / 60, false);
+    expect(hero.heading).toBeCloseTo(Math.PI / 2, 6);
+    cheer();
+    for (let i = 0; i < 30; i++) { p.move(1 / 60, false); hero.update(1 / 60); }
+    expect(heroActs.now!.acting).toBe(true);
+    expect(hero.playing).toBe('Nod');
+    faceCamera(false);
+    p.move(1 / 60, false);
+    expect(hero.heading).toBeCloseTo(0.4, 6);
   });
 });

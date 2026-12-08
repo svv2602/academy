@@ -21,6 +21,7 @@ import { POTION_IDS, WORLD_POTION_IDS, stock, type PotionId, type WorldPotionId 
 /** The colour of the sparkles of a potion of a world while it acts (as its button, src/ui/supplies.ts). */
 const WORLD_POTION_SPARK: Readonly<Record<WorldPotionId, string>> = { bubbles: '#9fe8ff', firefly: '#ffd166', light: '#ffc8f0', cloud: '#ffffff' };
 import { acting, drink, left, mysteriesLeft, refusal, sizeOf, tick, tuningOf, type EffectId, type Refusal } from './supplies';
+import { perform } from './hero-acts';
 
 /** m: how near a mysterious star or a find twinkles under the glow. */
 export const GLIMMER_R = 25;
@@ -147,6 +148,7 @@ export function installSupplies(g: Game, world: SupplyWorld): Supplies {
         g.persist();
         follow();
         sparks.burst(g.above(hero.root.position, 1.2), '#c9a2ff', 26, 3);
+        perform(['Drink']);    // she drinks it (the library's Consume, ./hero-acts.ts)
         for (const fn of drinkers) fn(r.effect);
       }
       return r;

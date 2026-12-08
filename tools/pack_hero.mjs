@@ -20,7 +20,9 @@ const KEEP_ANIMS = ['Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Jump_Loop', 'Jump
 /** The clips taken from the second library (UAL2.glb, the same skeleton): merged into the first's by the names of the bones. */
 const KEEP_ANIMS_2 = [
   // the beds: «Посадити» plants and waters, «Зібрати» picks (src/game/hero-acts.ts)
-  'Farm_PlantSeed', 'Farm_Watering', 'Farm_Harvest'];
+  'Farm_PlantSeed', 'Farm_Watering', 'Farm_Harvest',
+  // a nod, drinking, a chest (src/game/hero-acts.ts)
+  'Yes', 'Consume', 'Chest_Open'];
 
 async function mesh(name, outName, drop = /$^/, keepNormal = true) {
   const doc = await io.read(`${src}/${name}.gltf`);

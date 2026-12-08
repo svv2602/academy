@@ -242,7 +242,7 @@ export function createPlayer(g: Game): Player {
     },
     move: (dt, canMove) => {
       const hp = hero.root.position;
-      if (acts.acting && (!canMove || Math.hypot(input.moveX, input.moveY) > 0.08 || g.auto || input.jump)) acts.stop();
+      if (acts.acting && ((!canMove && !acts.keep) || Math.hypot(input.moveX, input.moveY) > 0.08 || g.auto || input.jump)) acts.stop();
       acts.update(dt);
       // sitting, any move, a jump, a walk asked by a tap or something taking the controls stands her up
       if (sitting && (!canMove || Math.hypot(input.moveX, input.moveY) > 0.08 || g.auto || input.jump)) stand();
@@ -316,6 +316,8 @@ export function createPlayer(g: Game): Player {
         perch = perched(grounded, ground, groundY(hp.x, hp.z), hp.y);
       }
       if (sitting && !perch) stand();
+      // held facing the camera (a screen that dresses her: ./hero-acts.ts faceCamera), wherever the camera has gone
+      if (acts.facing) { const yaw = Math.atan2(camera.position.x - hp.x, camera.position.z - hp.z); hero.heading = yaw; hero.root.rotation.y = yaw; }
       input.jump = false;
       const v = real(hp.x, hp.z, dt);
       if (!g.busy && !sitting && rising <= 0 && !acts.acting) {

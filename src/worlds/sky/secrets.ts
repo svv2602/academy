@@ -6,6 +6,7 @@ import type { WorldScope } from '../../game/scope';
 import { ISLANDS, NOOKS, NOOK_RAIL, NOOK_WAYS, RAIL, type Place } from './layout';
 import { paint, paintMaterial, type Part } from './landmarks';
 import { colliders, height, nookAt, nookWayY } from './terrain';
+import { perform } from '../../game/hero-acts';
 
 /**
  * The secrets of the Sky Islands (PLAY-07, docs/worlds/world-5.md «Секреты»), as the Sweet Land's
@@ -371,7 +372,7 @@ export function createSkySecrets(g: Pick<Game, 'scene' | 'ws' | 'hero' | 'cat' |
   const drakePositions: THREE.Vector3[] = Array.from({ length: DRAKES }, () => new THREE.Vector3());
 
   const spots: Spot[] = [
-    { pos: chestFront, r: 2, label: 'open', on: () => !found(CHEST_FLAG), run: openChest },
+    { pos: chestFront, r: 2, label: 'open', on: () => !found(CHEST_FLAG), run: () => { openChest(); perform(['OpenChest'], chestAt); } },
     { pos: millFront, r: 2.2, label: 'sky_secret_mill', on: () => shown < 0, run: cloudsUp },
     { pos: ledgeMid, r: NOOKS.ledge.r + 0.6, label: 'sky_secret_up', on: () => ride === null && onLedge(), run: rideUp },
   ];
