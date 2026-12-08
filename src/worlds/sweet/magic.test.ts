@@ -243,7 +243,9 @@ describe('the magic of the Sweet Land (WORLD-09): read from the rubies the save 
     expect(grass.sh.vertexShader).toContain('float gust = sin(uTime');
     expect(grass.sh.vertexShader).toContain('vSweetAt = (modelMatrix * sweetW).xz;');
     for (const name of ['sweet-grass', 'lollipops', 'sweet-ground']) expect(patched(name).sh.vertexShader.match(/uniform float uTime;/g), `${name}: the time declared once`).toHaveLength(1);
-    expect(grass.m.customProgramCacheKey()).toMatch(/^sway[\d.]+\|sweet-magic:o$/);
+    // the meadow's grass carries the morning's dew (src/game/meadow/meadow.ts, dewy) under the land's magic
+    expect(grass.m.customProgramCacheKey()).toMatch(/^sway[\d.]+\|dew\|sweet-magic:o$/);
+    expect(grass.sh.fragmentShader).toContain('uDewDawn');
     expect(patched('sweet-ground').m.defines).not.toHaveProperty('SWEET_SOFT');
     const river = patched('chocolate-river');
     expect(river.m.defines).toHaveProperty('SWEET_FLOW');
