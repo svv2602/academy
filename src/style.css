@@ -352,6 +352,8 @@ button.it { min-width: 44px; min-height: 44px; }
 .pcode textarea { width: 100%; min-height: 44px; box-sizing: border-box; resize: none; font: 12px ui-monospace, monospace; word-break: break-all;
   border: 2px solid #e6d5f2; border-radius: 12px; padding: 4px 8px; color: #5a4a6a; user-select: text; -webkit-user-select: text; }
 .pcfoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .pcfoot .pnote { flex: 1; }
+/* the time of day in the row of «back» of the controls (src/ui/ui.ts renderControls): its label and its one button */
+.pctl .pcfoot .pday { flex: 1; margin: 0; gap: 8px; } .pctl .pcfoot .pday button.sel { background: #a56bff; color: #fff; }
 #pBody .pcode #pCodeMsg.bad { color: #d0496f; font-weight: 600; }
 /* The version of the build: a line of small print under the settings. */
 #pVersion { font-size: 12px; font-weight: 600; color: #a79bb5; text-align: center; }
