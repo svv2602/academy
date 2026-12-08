@@ -449,7 +449,9 @@ export const TRY_ALL_MAX = 3;
  *   1535 s): desktop tasks2 1532 s, desktop
  *   shop 1395, desktop-tall shop 1385, desktop-tall finale 1380, desktop finale 1335, desktop-tall tasks2 1255, desktop
  *   world2 1242, desktop-tall world2 1195, desktop-tall collect 1102, mobile tasks2 1100 - each is split when it grows
- *   next, and at once when it comes to 85 % of the limit (the warning of tools/run-limit.mjs) twice in a row;
+ *   next, and at once when it comes to 85 % of the limit (the warning of tools/run-limit.mjs) twice in a row. Since
+ *   2026-12-08 the gate plays no desktop-tall (the customer: «3 - высокий убираем»): its rows above are history, and
+ *   the 60 % of a piece is read on desktop now, the slowest size left (offline and without the voice);
  * - the whole walkthrough of the phone: 1817-2281 s in the trials of the day, a turn killed by a flaky block at 2350 s
  *   of its 2400 -> 3000 s, a job of 60 minutes; then, with the hub, the call to the Great Tree, the stars and the
  *   collections of the same day, 2716 s of 3000 on 620013e (91 %: the warning of tools/run-limit.mjs; 1780 s on
