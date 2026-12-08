@@ -5889,6 +5889,72 @@ try {
         await g(([was, fixed]) => { __game.save.skills = JSON.parse(was); __game.save.fixed.add = fixed; }, [skillsBefore, fixedBefore]);
         console.log(`dare: after the unicorn's game of level 3 solved cleanly the unicorn asked and the card came (buttons ${card.b.map((x) => `${x.text} ${x.w}x${x.h}`).join(', ')}); put off - nothing more; taken with a mistake - a star, the level stayed, the example not kept; taken and solved cleanly - addition on level 4; no card in the fast climb nor with the level fixed`);
       }
+      // ---- the flight on bought wings (src/game/flight-wings.ts; the customer's words of 2026-12-07 and «да» to the button
+      // down of 2026-12-08) ----
+      // The butterfly's wings put on (her first world: their own, 6 m): Space held - one rise from the ground to the
+      // ceiling over the relief and a hover under it, never above (picture fly-top in every size; on a touch screen the
+      // button down is on the screen then, measured with the rest); let go - a glide, slower than a jump's fall; the button
+      // down held (by its own press on a touch screen, C on a computer) - quicker down, no fall; then a task opened in the
+      // air takes the controls - she lands quickly and stands; closed with its cross, nothing recorded. Short in game time
+      // (the runner plays it ×25 slower): the lower ceiling of wings of another world is held by the unit tests. What it
+      // changed in the save is put back after it: the wings worn, the cat's word of holding the button (fly_hint) told.
+      if (has('fly')) {
+        const fail = (what) => { throw new Error(`fly: ${what}`); };
+        const was = await g(() => ({ wings: __game.save.gear.wings ?? null, told: [...(__game.save.pip?.told ?? [])] }));
+        await g(() => { __game.teleport(0, 14); __game.cam.yaw = 0; __game.save.gear.wings = 'wings_butterfly'; __game.gear.set('wings', 'wings_butterfly'); });
+        await framesDrawn(2);
+        // her height over the relief under her (not over a roof: the ground's height at her x and z)
+        const air = () => g(() => { const p = __game.hero.root.position, y = p.y; __game.teleport(p.x, p.z); const ground = p.y; p.y = y; return { over: y - ground, y }; });
+        const downShown = () => g(() => !document.getElementById('btnDown').classList.contains('hidden'));
+        if (touch && (await downShown())) fail('the button down is on the screen with her on the ground');
+        // 1. up: Space held until she hovers (her height still for a while) - 6 m at most, 5.9 at least
+        await page.keyboard.down('Space');
+        let top;
+        try {
+          await gameFor(() => { const h = __game.hero.root.position.y; const w = window.__flyTop ??= { h, t: __game.time }; if (Math.abs(h - w.h) > 0.01) { w.h = h; w.t = __game.time; } return __game.time - w.t > 0.4 && h > 1; }, null, 8)
+            .catch(() => fail('Space held: she did not come to hover under the ceiling in 8 s of game time'));
+          top = await air();
+          if (!(top.over > 5.9 && top.over <= 6 + 1e-3)) fail(`Space held in the butterfly's wings in their own world: she hovers ${top.over.toFixed(3)} m over the relief, 6 m expected (the ceiling, never above)`);
+          if (touch && !(await downShown())) fail('up in the air the button down is not on the screen');
+          await shot('fly-top');
+        } finally { await page.keyboard.up('Space'); await g(() => { delete window.__flyTop; }); }
+        // 2. let go: a glide for 0.6 s of game time - down, slowly
+        const t0 = await g(() => __game.time);
+        await gameFor((t) => __game.time - t > 0.6, t0, 5).catch(() => fail('the game time did not run on in the glide'));
+        const glided = await air();
+        const glideV = (top.y - glided.y) / 0.6;
+        if (!(glideV > 0.1 && glideV < 2)) fail(`let go at the ceiling she came down ${(top.y - glided.y).toFixed(2)} m in 0.6 s of game time: a glide (1.2 m/s at most) expected, not a hover nor a fall`);
+        // 3. the button down held for 0.6 s of game time: quicker than the glide, no fall
+        const t1 = await g(() => __game.time);
+        let box = null;
+        if (touch) {
+          box = await page.locator('#btnDown').boundingBox();
+          if (!box) fail('in the glide the button down is not on the screen');
+          await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
+        } else await page.keyboard.down('KeyC');
+        let dived;
+        try {
+          await gameFor((t) => __game.time - t > 0.6, t1, 5).catch(() => fail('the game time did not run on with the button down held'));
+          dived = await air();
+        } finally { if (touch) await page.mouse.up(); else await page.keyboard.up('KeyC'); }
+        const diveV = (glided.y - dived.y) / 0.6;
+        if (!(diveV > glideV + 0.5 && diveV < 3.5)) fail(`the button down held 0.6 s: down ${(glided.y - dived.y).toFixed(2)} m (${diveV.toFixed(2)} m/s, the glide ${glideV.toFixed(2)}): quicker than the glide and 3 m/s at most expected`);
+        // 4. a task opened in the air takes the controls: she lands quickly and stands; its cross closes it
+        if (!(dived.over > 0.5)) fail(`after the button down she is ${dived.over.toFixed(2)} m over the ground already: nothing left to land`);
+        await g(() => { void __game.task('add', 1); });
+        await gameFor(() => !!document.querySelector('#task:not(.hidden)'), null, 10).catch(() => fail('the task opened in the air did not come'));
+        await gameFor(() => { const p = __game.hero.root.position, y = p.y; __game.teleport(p.x, p.z); const ground = p.y; p.y = y; return y - ground < 0.01; }, null, 5)
+          .catch(() => fail('with a task open she did not land in 5 s of game time'));
+        if (touch && (await downShown())) fail('with a task open the button down is still on the screen');
+        await tapOn('#taskClose').catch((e) => fail(`the task cannot be closed: ${why(e)}`));
+        await controlsBack(30, 'fly: the task closed');
+        if (touch && (await downShown())) fail('landed, the button down is still on the screen');
+        // the cat's word of holding the button (asked at the first jump in these wings) said, the voice silent again
+        await gameFor(() => (__game.save.pip?.told ?? []).includes('fly_hint'), null, 20).catch(() => fail('the cat\'s word of holding the button (fly_hint) was not said'));
+        await quiet('fly');
+        await g((w) => { __game.save.gear.wings = w.wings; __game.gear.set('wings', w.wings); if (__game.save.pip) __game.save.pip.told = w.told; }, was);
+        console.log(`fly: the butterfly's wings in their own world - up to ${top.over.toFixed(2)} m over the relief and a hover; let go a glide ${glideV.toFixed(2)} m/s; the button down ${diveV.toFixed(2)} m/s${touch ? ` (its own press, ${Math.round(box.width)}x${Math.round(box.height)} px)` : ' (C)'}; a task opened in the air landed her, closed with its cross`);
+      }
       // ---- the steps «things → picture → numbers» (src/game/tasks/cpa.ts, the customer's word of 2026-11-27) ----
       // Each number task opened by __game.task at each step held by the lever: what the step draws is on the panel (the
       // things taken still coloured at 2, the numbers alone at 3, ...), pictured cpa-<type>-<step>; solved, then the
