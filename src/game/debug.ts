@@ -25,6 +25,7 @@ import { JUICE_ON, juiceState, reducedMotion } from '../ui/juice';
 import { DAYTIME_HOUR, daytime, daytimeState } from './daytime';
 import { CHANGES } from './changes';
 import { frameTimes } from './frame-times';
+import { moonState, phaseNow } from './meadow/moon';
 import { cloudShadeState } from './cloud-shade';
 import { warm } from '../core/warm';
 import { RES_LOW, res } from '../core/quality';
@@ -265,6 +266,11 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
      */
     /** The times of the frames (./frame-times.ts): how many so far, and what they were since a count. */
     frames: { count: () => frameTimes.count, since: (from: number) => frameTimes.since(from) },
+    /** The night sky's moon (./meadow/moon.ts): `phase(p)` - the phase shown (0 new .. 0.5 full; null - the device's date), `state`. */
+    moon: {
+      phase(p: number | null) { moonState.pinned = p; },
+      get state() { return { phase: phaseNow(), pinned: moonState.pinned }; },
+    },
     /** The shadows of clouds on the ground (./cloud-shade.ts): on, off, every material's strength (null - each world's own), the state. */
     cloudShade: {
       on() { cloudShadeState.on = true; }, off() { cloudShadeState.on = false; },

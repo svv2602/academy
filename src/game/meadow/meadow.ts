@@ -4,7 +4,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { staticGeo } from '../../core/assets';
 import { fbm, mulberry32, vnoise } from '../../core/util';
 import { instanced, instancedPack, type Cell, type Placement } from '../../core/instancing';
-import { propMaterial, uTime } from '../../core/materials';
+import { propMaterial, uTier, uTime } from '../../core/materials';
+import { NIGHT_SKY_GLSL, litShare, phaseNow } from './moon';
 
 /**
  * The look of a meadow (WORLD-29, 2026-12-06): the sky, its haze and lights, the motes of light, the clouds and the
@@ -56,10 +57,14 @@ export function skyDome(scene: THREE.Scene, look: SkyLook, radius: number) {
         uH0: { value: v(h0) }, uH1: { value: v(h1) }, uM0: { value: v(m0) }, uM1: { value: v(m1) }, uT0: { value: v(t0) }, uT1: { value: v(t1) },
         uSunDir: { value: sunDir }, uDisc: { value: v(look.disc ?? SKY.disc) }, uWarm: { value: v(look.warm ?? SKY.warm) },
         uDusk, uDawn, uNight,
+        // the night's moon and stars (./moon.ts): the phase of the date, the game's time (they turn and twinkle with it), the tier
+        uMoonPhase: { value: phaseNow() }, uMoonLit: { value: 0 }, uMoonTime: uTime, uMoonTier: uTier,
       },
       vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
       fragmentShader: `
         varying vec3 vDir; uniform float uGlow; uniform vec3 uFog; uniform float uDusk, uDawn, uNight;
+        uniform float uMoonPhase, uMoonLit, uMoonTime, uMoonTier;
+        ${NIGHT_SKY_GLSL}
         uniform vec3 uH0, uH1, uM0, uM1, uT0, uT1, uSunDir, uDisc, uWarm;
         void main(){
           float h = clamp(vDir.y, -0.1, 1.0);
@@ -81,16 +86,20 @@ export function skyDome(scene: THREE.Scene, look: SkyLook, radius: number) {
           // the morning golden pink at the horizon, a warm glow round the sun (linear: #ffc8a0, under the bloom)
           c = mix(c, mix(vec3(0.86, 0.50, 0.36), c, smoothstep(0.0, 0.45, h)), uDawn * 0.6);
           c += vec3(0.5, 0.3, 0.15) * uDawn * pow(s, 8.0) * 0.3;
-          // the cosy night: deep blue, lighter at the horizon; stars, a big bright moon across the sky from the sun
+          // the cosy night: deep blue, lighter at the horizon; stars that twinkle and turn round the pole, a big moon
+          // across the sky from the sun in the phase of the date, its glow as bright as its lit share (./moon.ts)
           if (uNight > 0.0) {
             vec3 n = mix(vec3(0.10, 0.12, 0.30), vec3(0.04, 0.07, 0.22), smoothstep(0.0, 0.3, h));
             n = mix(n, vec3(0.015, 0.03, 0.12), smoothstep(0.3, 0.95, h));
-            vec3 g = floor(normalize(vDir) * 180.0);
-            float star = step(0.9965, fract(sin(dot(g, vec3(12.9898, 78.233, 37.719))) * 43758.5453)) * smoothstep(0.05, 0.3, h);
-            n += vec3(0.7, 0.72, 0.8) * star;
+            vec3 dn = normalize(vDir);
+            bool full = uMoonTier > 0.5;
             vec3 moonDir = normalize(vec3(-uSunDir.x, 0.42, -uSunDir.z));
-            float m = max(dot(normalize(vDir), moonDir), 0.0);
-            n += vec3(0.82, 0.82, 0.76) * smoothstep(0.9975, 0.9985, m) + vec3(0.25, 0.28, 0.4) * pow(m, 30.0) * 0.6;
+            float mask;
+            vec3 moon = nsMoon(dn, moonDir, 0.065, uMoonPhase, full, mask);
+            n += nsStars(dn, uMoonTime, full) * smoothstep(0.05, 0.3, h) * (1.0 - mask);
+            n = n * (1.0 - mask) + moon;
+            float m = max(dot(dn, moonDir), 0.0);
+            n += vec3(0.25, 0.28, 0.4) * pow(m, 30.0) * 0.6 * uMoonLit;
             c = mix(c, n, uNight);
           }
           c = mix(uFog, c, smoothstep(0.0, 0.16, vDir.y));
@@ -101,7 +110,11 @@ export function skyDome(scene: THREE.Scene, look: SkyLook, radius: number) {
   sky.renderOrder = -10;
   // round whatever camera draws it, inside its far plane (the camera's reach, ../index.ts): its size is set there
   sky.frustumCulled = false;
-  sky.onBeforeRender = (_r, _s, cam) => { sky.position.copy(cam.position); sky.updateMatrixWorld(); };
+  const moonU = (sky.material as THREE.ShaderMaterial).uniforms;
+  sky.onBeforeRender = (_r, _s, cam) => {
+    sky.position.copy(cam.position); sky.updateMatrixWorld();
+    const p = phaseNow(); moonU.uMoonPhase.value = p; moonU.uMoonLit.value = litShare(p);
+  };
   scene.add(sky);
   scene.fog = fog;
 
