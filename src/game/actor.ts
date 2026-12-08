@@ -101,7 +101,10 @@ export class Actor {
     this.root.rotation.y = this.heading;
   }
 
-  update(dt: number) { this.mixer.update(dt); }
+  /** A pose put over the clip of each frame, after the mixer (the sitting of src/game/perch.ts); null - the clip alone. */
+  afterPose: (() => void) | null = null;
+
+  update(dt: number) { this.mixer.update(dt); this.afterPose?.(); }
 }
 
 /**

@@ -84,6 +84,8 @@ const S = sameKeys({
     h1_exprs: 'Спочатку порахуй, скільки ліворуч, а потім — скільки праворуч.', h2_exprs: 'Порахуймо разом кожен бік і порівняємо.',
     h1_gap: 'Рахуй від меншого числа до більшого. Стільки й забрали.', h2_gap: 'Рахуймо разом тих, кого забрали.',
     place: 'Скласти',
+    // a place to sit up high (src/game/perch.ts): the action button, never spoken
+    perch_sit: '🪑 Посидіти',
     // --- collection & parents
     col_title: 'Мої скарби', col_stars: 'Зірочки', parents: 'Для батьків', close: 'Закрити',
     gate_q: 'Розділ для дорослих. Скільки буде {a} × {b}?', p_title: 'Батьківський розділ', p_version: 'Версія',
@@ -401,6 +403,7 @@ const S = sameKeys({
     h1_exprs: 'Сначала посчитай, сколько слева, а потом — сколько справа.', h2_exprs: 'Посчитаем вместе каждую сторону и сравним.',
     h1_gap: 'Считай от меньшего числа к большему. Столько и забрали.', h2_gap: 'Считаем вместе тех, кого забрали.',
     place: 'Собрать',
+    perch_sit: '🪑 Посидеть',
     col_title: 'Мои сокровища', col_stars: 'Звёздочки', parents: 'Для родителей', close: 'Закрыть',
     gate_q: 'Раздел для взрослых. Сколько будет {a} × {b}?', p_title: 'Родительский раздел', p_version: 'Версия',
     // PLAY-22: the controls in the parents' section; read by the grown-ups only, never spoken

@@ -7,6 +7,7 @@ import { catTap } from '../ui/welcome';
 import { guideState } from './guide-rule';
 import { swimRise, swimY } from './swim';
 import { ceilingOf, flightStep } from './flight-wings';
+import { PERCH_CAM, legsOf, perched, sitPose } from './perch';
 import { tellOnce } from './pip-told';
 import { CAT_TAP_Y } from './companion';
 import { SWIM_NAMES } from './hero';
@@ -39,6 +40,8 @@ export interface Talker {
 
 export interface Player {
   readonly grounded: boolean;
+  /** Sitting on a place up high (./perch.ts). */
+  readonly sitting: boolean;
   tap(canMove: boolean, spots: readonly Spot[], worldTap: WorldFrame['tap']): void;
   /** Returns the stick (or auto-walk) magnitude: the camera turns behind the heroine on it. */
   move(dt: number, canMove: boolean): number;
@@ -141,6 +144,20 @@ export function rearmed(d: number, again: number): boolean {
 export function createPlayer(g: Game): Player {
   const { hero, cat, cam, camera, touch, groundY, started } = g;
   let vy = 0, grounded = true, rise = 0, flying = false, hintAsked = false, aloft = false;
+  // a place to sit up high (./perch.ts): she stands on one (`perch`), she sits there (`sitting`); the camera is the sitting's
+  let perch = false, sitting = false;
+  const legs = legsOf(hero.model), modelBase = hero.model.position.y;
+  const sit = () => {
+    if (!legs) return;
+    sitting = true;
+    hero.afterPose = () => sitPose(hero.root, hero.model, legs, modelBase);
+    g.camOverride = PERCH_CAM.dist; g.camPitchMin = PERCH_CAM.pitch;
+  };
+  const stand = () => {
+    sitting = false;
+    hero.afterPose = null; hero.model.position.y = modelBase;
+    g.camOverride = null; g.camPitchMin = null;
+  };
   // The clip this frame itself last put on her (Run, Walk, Jump, Idle): what a scene plays on her is the scene's own.
   let mine = '';
   const real = speedometer();   // her speed over the ground as it is (a wall stops her, the pace too)
@@ -154,6 +171,7 @@ export function createPlayer(g: Game): Player {
 
   return {
     get grounded() { return grounded; },
+    get sitting() { return sitting; },
     // taps: the world's own (a butterfly to count), or walk to a spot / point on the ground
     tap: (canMove, spots, worldTap) => {
       if (input.tap && started() && !g.paused) {
@@ -199,6 +217,8 @@ export function createPlayer(g: Game): Player {
     },
     move: (dt, canMove) => {
       const hp = hero.root.position;
+      // sitting, any move, a jump, a walk asked by a tap or something taking the controls stands her up
+      if (sitting && (!canMove || Math.hypot(input.moveX, input.moveY) > 0.08 || g.auto || input.jump)) stand();
       let mx = 0, mz = 0, mag = 0;
       if (canMove) {
         mag = Math.hypot(input.moveX, input.moveY);
@@ -235,7 +255,7 @@ export function createPlayer(g: Game): Player {
         vy = 0; grounded = true;
         const base = g.world.move!.height;
         rise = swimRise(rise, input.jumpHeld && canMove, base, dt, input.downHeld && canMove); flying = false;
-        aloft = rise > ALOFT;
+        aloft = rise > ALOFT; perch = false;
         hp.y = swimY(ground, groundY(hp.x, hp.z), base, rise);
       }
       else {
@@ -265,7 +285,9 @@ export function createPlayer(g: Game): Player {
           flying = false;
         }
         aloft = ceiling > 0 && !grounded;
+        perch = perched(grounded, ground, groundY(hp.x, hp.z), hp.y);
       }
+      if (sitting && !perch) stand();
       input.jump = false;
       const v = real(hp.x, hp.z, dt);
       if (!g.busy) {
@@ -288,7 +310,9 @@ export function createPlayer(g: Game): Player {
       for (const s of talked) if (rearmed(Math.hypot(s.pos.x - hp.x, s.pos.z - hp.z), tuning.talkAgain)) talked.delete(s);
       // high in flight only the spots up there (the world's buttons measure x and z alone, they would come under her)
       const high = hp.y - groundY(hp.x, hp.z) > AIR_SPOTS;
-      const near = canMove ? spotInReach(high ? spots.filter((s) => s.air) : spots, hp.x, hp.z) : null;
+      // on a place to sit up high, the button «Посидіти» (./perch.ts): first, so a spot of the world there wins
+      const here = perch && !sitting && legs ? [{ pos: hp, r: 1, label: 'perch_sit' as const, on: () => true, run: sit, air: true }, ...spots] : spots;
+      const near = canMove && !sitting ? spotInReach(high ? here.filter((s) => s.air) : here, hp.x, hp.z) : null;
       setAct(near ? near.label : null);
       // in the water the button takes her up (./swim.ts): shown there too
       el.btnJump.classList.toggle('hidden', !canMove);

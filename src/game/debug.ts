@@ -442,6 +442,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
     /** Whether a walker of radius `r` at (x, z) stands clear of the world's obstacles (WorldGround.resolve leaves it there). */
     free(x: number, z: number, r: number) { const p = { x, z }; g.ground.resolve(p, r); return Math.hypot(p.x - x, p.z - z) < 1e-6; },
     closeup(d: number | null) { g.camOverride = d; },
+    /** The least pitch of the camera (null - none): a picture of a pose from the side (the sitting of src/game/perch.ts). */
+    pitchMin(p: number | null) { g.camPitchMin = p; },
     /** The camera behind her at once where it glides to, the next frame (the budget's measures, tools/grey-route.mjs). */
     settleCamera() { g.camSnap = true; },
     /** s of game time each frame steps from now (null: the real time again), the budget's measure (src/game/context.ts frameStep). */
