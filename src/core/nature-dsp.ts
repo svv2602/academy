@@ -158,6 +158,28 @@ export function lapping(seed: number): Float32Array {
   }, 0.6);
 }
 
+/**
+ * Wind without a hiss (the customer of 2026-12-08 17:5x: «есть фоновый шум - его можно убрать?»): silence most of the
+ * loop, and `count` soft gusts in it - a noise taken down to its low part (three low passes at `fc` Hz), rising and
+ * falling over 2-3 s. No constant bed of noise, nothing high.
+ */
+export function gusts(seed: number, count = 1, fc = 260): Float32Array {
+  const n = Math.round(BED_S * RATE), b = new Float32Array(n), r = rng(seed), body = lp(lp(lp(noise(n, seed + 1), fc), fc), fc);
+  for (let k = 0; k < count; k++) {
+    const len = Math.floor((2 + (r() + 1) / 2) * RATE), at = Math.floor(((k + 0.15 + 0.5 * (r() + 1) / 2) / count) * (n - len));
+    for (let i = 0; i < len; i++) b[at + i] += body[at + i] * Math.sin(Math.PI * i / len) ** 2;
+  }
+  return normalize(b, 0.6);
+}
+/** The sea heard from under water, without a hiss: a low hum of two tones a little apart, breathing slowly. */
+export function hum(seed: number): Float32Array {
+  const n = Math.round(BED_S * RATE), b = new Float32Array(n), r = rng(seed), f = 58 + 6 * (r() + 1) / 2;
+  // whole cycles in the loop: the tones and the breath meet themselves at the loop point
+  const f1 = Math.round(f * BED_S) / BED_S, f2 = Math.round(f * 1.5 * BED_S) / BED_S, breath = 1 / BED_S;
+  for (let i = 0; i < n; i++) { const t = i / RATE; b[i] = (Math.sin(TAU * f1 * t) + 0.35 * Math.sin(TAU * f2 * t)) * (0.6 + 0.4 * Math.sin(TAU * breath * t)); }
+  return normalize(b, 0.5);
+}
+
 // ---------------------------------------------------------------- calls: short, mono, played now and then
 
 /** A tone gliding from `f0` to `f1` Hz over `s` seconds, a soft envelope, `vib` - a vibrato of that many Hz. */

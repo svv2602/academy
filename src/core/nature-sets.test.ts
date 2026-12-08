@@ -25,6 +25,10 @@ describe('the sounds of nature', () => {
     }
   });
 
+  it('no place has a constant bed of noise (the customer of 2026-12-08 17:5x): gusts, a hum, crickets only', () => {
+    for (const set of Object.values(NATURE)) for (const b of set.beds) expect(['gusts', 'gustsHigh', 'hum', 'crickets']).toContain(b.id);
+  });
+
   it('the same seed, the same sound', () => {
     const a = renderMix(NATURE.fairy, 0, 3, 5), b = renderMix(NATURE.fairy, 0, 3, 5);
     expect(Array.from(a.l.slice(0, 500))).toEqual(Array.from(b.l.slice(0, 500)));
@@ -33,7 +37,7 @@ describe('the sounds of nature', () => {
   it('by night the birds of the meadow are gone and the crickets sing; the sea is under water day and night', () => {
     expect(NATURE.fairy.calls.filter((c) => c.id.startsWith('bird')).every((c) => c.night === 0)).toBe(true);
     expect(NATURE.fairy.beds.find((b) => b.id === 'crickets')).toMatchObject({ day: 0 });
-    expect(NATURE.sea.beds.map((b) => b.id)).toEqual(['underwater']);
+    expect(NATURE.sea.beds.map((b) => b.id)).toEqual(['hum']);
     const day = renderMix(NATURE.fairy, 0, 4), night = renderMix(NATURE.fairy, 1, 4);
     for (const m of [day, night]) { expect(rms(m.l)).toBeGreaterThan(0.01); expect(peak(m.l)).toBeLessThanOrEqual(0.95); }
   });

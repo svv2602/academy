@@ -4,13 +4,17 @@
  * and the calls that come now and then, each with its gain by day and by night (`night` 0..1 blends them). Pure: the
  * game's mixer (src/core/nature.ts) and the offline render of the samples (`renderMix`) read the same table.
  */
-import { bird, bubble, breeze, chime, crickets, farGull, highWind, lapping, leaves, owl, RATE, splash, underwater, woodpecker } from './nature-dsp';
+import { bird, bubble, breeze, chime, crickets, farGull, gusts, highWind, hum, lapping, leaves, owl, RATE, splash, underwater, woodpecker } from './nature-dsp';
 
-export type BedId = 'breeze' | 'leaves' | 'underwater' | 'highWind' | 'crickets' | 'lapping';
+export type BedId = 'breeze' | 'leaves' | 'underwater' | 'highWind' | 'crickets' | 'lapping' | 'gusts' | 'gustsHigh' | 'hum';
 export type CallId = 'birdTrill' | 'birdWhistle' | 'birdChirp' | 'birdLow' | 'owl' | 'woodpecker' | 'bubble' | 'chime' | 'farGull' | 'splash';
 
 /** The makers of the beds and of the calls (a call has a few variants by its seed). */
-export const BEDS: Readonly<Record<BedId, (seed: number) => Float32Array>> = { breeze, leaves, underwater, highWind, crickets, lapping };
+export const BEDS: Readonly<Record<BedId, (seed: number) => Float32Array>> = {
+  breeze, leaves, underwater, highWind, crickets, lapping,
+  // without a hiss (the customer of 2026-12-08 17:5x): rare low gusts, the sea's low hum
+  gusts: (s) => gusts(s, 1, 240), gustsHigh: (s) => gusts(s, 2, 320), hum,
+};
 export const CALLS: Readonly<Record<CallId, (seed: number) => Float32Array>> = {
   birdTrill: (s) => bird(s, 0), birdWhistle: (s) => bird(s, 1), birdChirp: (s) => bird(s, 2), birdLow: (s) => bird(s, (s % 3) as 0 | 1 | 2, 0.8),
   owl, woodpecker, bubble, chime, farGull, splash,
@@ -30,7 +34,7 @@ export interface NatureSet { beds: readonly BedUse[]; calls: readonly CallUse[] 
 
 const BIRDS = (g: number, every: readonly [number, number]): CallUse[] => (['birdTrill', 'birdWhistle', 'birdChirp'] as const).map((id) => ({ id, day: g, night: 0, every: [every[0] * 3, every[1] * 3] as const, pan: 0.8 }));
 const MEADOW: NatureSet = {
-  beds: [{ id: 'breeze', day: 1, night: 0.6 }, { id: 'crickets', day: 0, night: 0.55 }],
+  beds: [{ id: 'gusts', day: 0.7, night: 0.4 }, { id: 'crickets', day: 0, night: 0.55 }],
   calls: [...BIRDS(0.5, [2, 7]), { id: 'owl', day: 0, night: 0.55, every: [40, 90], pan: 0.7 }],
 };
 
@@ -38,18 +42,18 @@ const MEADOW: NatureSet = {
 export const NATURE: Readonly<Record<string, NatureSet>> = {
   fairy: MEADOW,
   glade: MEADOW,
-  hub: { beds: [{ id: 'breeze', day: 0.8, night: 0.5 }, { id: 'crickets', day: 0, night: 0.5 }], calls: [...BIRDS(0.4, [3, 9]), { id: 'owl', day: 0, night: 0.5, every: [45, 100], pan: 0.7 }] },
+  hub: { beds: [{ id: 'gusts', day: 0.6, night: 0.35 }, { id: 'crickets', day: 0, night: 0.5 }], calls: [...BIRDS(0.4, [3, 9]), { id: 'owl', day: 0, night: 0.5, every: [45, 100], pan: 0.7 }] },
   forest: {
-    beds: [{ id: 'leaves', day: 1, night: 0.6 }, { id: 'crickets', day: 0, night: 0.45 }],
+    beds: [{ id: 'gusts', day: 0.8, night: 0.45 }, { id: 'crickets', day: 0, night: 0.45 }],
     calls: [{ id: 'birdLow', day: 0.5, night: 0, every: [4, 12], pan: 0.8 }, { id: 'woodpecker', day: 0.35, night: 0, every: [25, 50], pan: 0.9 }, { id: 'owl', day: 0, night: 0.6, every: [30, 70], pan: 0.7 }],
   },
-  sea: { beds: [{ id: 'underwater', day: 1, night: 0.7 }], calls: [{ id: 'bubble', day: 0.35, night: 0.25, every: [0.6, 3], pan: 0.7 }] },
+  sea: { beds: [{ id: 'hum', day: 0.6, night: 0.45 }], calls: [{ id: 'bubble', day: 0.35, night: 0.25, every: [0.6, 3], pan: 0.7 }] },
   sweet: {
-    beds: [{ id: 'breeze', day: 0.5, night: 0.3 }, { id: 'crickets', day: 0, night: 0.35 }],
+    beds: [{ id: 'gusts', day: 0.4, night: 0.25 }, { id: 'crickets', day: 0, night: 0.35 }],
     calls: [{ id: 'chime', day: 0.3, night: 0.15, every: [3, 9], pan: 0.8 }],
   },
   sky: {
-    beds: [{ id: 'highWind', day: 1, night: 0.6 }, { id: 'crickets', day: 0, night: 0.25 }],
+    beds: [{ id: 'gustsHigh', day: 0.8, night: 0.5 }, { id: 'crickets', day: 0, night: 0.25 }],
     calls: [{ id: 'farGull', day: 0.3, night: 0, every: [8, 20], pan: 0.9 }],
   },
 };
