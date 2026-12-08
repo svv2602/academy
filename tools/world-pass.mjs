@@ -2729,7 +2729,9 @@ export async function playWorld(h, o = {}) {
       const held = await g(() => window.__game.trade?.held === true);
       if (held) await g(() => window.__game.trade.release());
       try {
-        await g(({ price, potion }) => { const s = window.__game.save; s.stars += price; s.supplies = { ...(s.supplies ?? {}) }; delete s.supplies[potion]; }, w);
+        // the stars given stored in the same call (the watch wants a star won stored in its very frame; a slow runner draws
+        // a frame between two calls), as the shop's blocks of tools/shot.mjs give theirs
+        await g(({ price, potion }) => { const s = window.__game.save; s.stars += price; s.supplies = { ...(s.supplies ?? {}) }; delete s.supplies[potion]; localStorage.setItem('amw-save', JSON.stringify(s)); }, w);
         const stars0 = await g(() => window.__game.save.stars);
         await toChoice();
         if (!(await now()).offered) fail(`${where}: the choice came, its words of offering not marked as said`);
