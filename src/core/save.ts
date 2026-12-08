@@ -158,6 +158,12 @@ export interface Save {
    */
   breakMin?: number;
   /**
+   * The time of day in the worlds, chosen by the parent (the customer's «4 - да», 2026-12-08): 'clock' - the morning, the
+   * evening and the night by the device's clock (src/game/daytime.ts); 'day' - always the day. Absent = 'clock'; a damaged
+   * value is dropped (no new version: an older game keeps it as an unknown field).
+   */
+  daytime?: 'clock' | 'day';
+  /**
    * The controls the parent chose (PLAY-22, src/core/tuning.ts `applyControls`): the heroine's speed, the camera's
    * distance, the joystick's size, the camera's turn - each "less", "normal" or "more". Absent = every one "normal";
    * a damaged step is "normal" (dropped), a control of a later version is kept as it is.
@@ -801,6 +807,7 @@ function fromStored(s: Stored, d: Save): Save | null {
   if (s.hints !== undefined) { if (HINTS.includes(s.hints)) out.hints = s.hints; else delete out.hints; }
   if (s.freeArches !== undefined) { if (s.freeArches === true) out.freeArches = true; else delete out.freeArches; }
   if (s.breakMin !== undefined) out.breakMin = BREAK_CHOICES.includes(s.breakMin) ? s.breakMin : BREAK_DEFAULT;
+  if (s.daytime !== undefined) { if (s.daytime === 'clock' || s.daytime === 'day') out.daytime = s.daytime; else delete out.daytime; }
   if (s.gift !== undefined) out.gift = typeof s.gift === 'string' && DAY.test(s.gift) ? s.gift : '';
   if (s.session !== undefined) out.session = sessionOf(s.session);
   if (s.shelfSeen !== undefined) out.shelfSeen = s.shelfSeen === true;

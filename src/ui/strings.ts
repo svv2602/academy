@@ -338,6 +338,7 @@ const S = sameKeys({
     // --- the cat's offer of a break (PLAY-20, src/ui/session.ts): its ten lines are spoken (with the batch 2 of the
     // cat's lines above); the buttons and the parents' rows here
     break_yes: 'До завтра 🌙', break_no: 'Ще пограю ▶',
+    p_day: 'Час доби', p_day_hint: 'Ранок, вечір і ніч у світах — за годинником пристрою. «Завжди день» — світи завжди денні.', day_clock: 'Як на годиннику', day_always: 'Завжди день',
     p_break: 'Перерва в грі', p_break_hint: 'Через цей час кіт запропонує продовжити завтра — після завдання, не посеред нього. Дитина може відмовитися; тоді кіт нагадає не раніше ніж за 10 хвилин.',
     br10: '10 хв', br15: '15 хв', br20: '20 хв', br30: '30 хв', br_off: 'Вимкнено', gift_caption: 'Подарунок дня: +1 ⭐',
   },
@@ -626,6 +627,7 @@ const S = sameKeys({
     looks: 'Образ', look_fairy: 'Фея', look_princess: 'Принцесса', look_elf: 'Эльфийка', look_witch: 'Волшебница',
     // --- the cat's offer of a break (PLAY-20): the buttons and the parents' rows (the lines are with the spoken ones)
     break_yes: 'До завтра 🌙', break_no: 'Ещё поиграю ▶',
+    p_day: 'Время суток', p_day_hint: 'Утро, вечер и ночь в мирах — по часам устройства. «Всегда день» — миры всегда дневные.', day_clock: 'Как на часах', day_always: 'Всегда день',
     p_break: 'Перерыв в игре', p_break_hint: 'Через это время кот предложит продолжить завтра — после задания, не посреди него. Ребёнок может отказаться; тогда кот напомнит не раньше чем через 10 минут.',
     br10: '10 мин', br15: '15 мин', br20: '20 мин', br30: '30 мин', br_off: 'Выключено', gift_caption: 'Подарок дня: +1 ⭐',
   },

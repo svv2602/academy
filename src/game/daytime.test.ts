@@ -85,6 +85,15 @@ describe('the tint over the world', () => {
     d.undo();
     expect((w.scene.fog as THREE.Fog).near).toBe(10);
   });
+  it('the parent\'s «always the day» is noon at any hour; the walkthrough\'s lever still shows its hour', () => {
+    daytimeState.pinned = null;
+    const w = world(), d = createDaytime();
+    d.apply(w.scene, true);
+    expect(d.state.hour).toBe(12); expect(w.sun.intensity).toBe(3);
+    daytimeState.pinned = 22;
+    d.undo(); d.apply(w.scene, true);
+    expect(d.state.night).toBe(1);
+  });
   it('a world takes as much of the evening as it says (the sea keeps its water)', () => {
     daytimeState.pinned = 19;
     const w = world(), d = createDaytime();

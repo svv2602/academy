@@ -414,6 +414,7 @@ export function initBook(save: Save, book: BookInfo, on: {
       ${hardBlock()}</div>
       <div class="pset"><div class="prow"><span>${t('p_quality')}</span><button id="pQuality" class="${save.pinTier === null ? '' : 'sel'}">${t(save.pinTier === null ? 'd0' : `q${save.pinTier}`)}</button></div>
       <div class="prow pbreak" title="${t('p_break_hint')}"><span>${t('p_break')}</span><button id="pBreak" class="${breakMinutes(save) === 0 ? '' : 'sel'}">${t(breakLabel(breakMinutes(save)))}</button></div>
+      <div class="prow pday" title="${t('p_day_hint')}"><span>${t('p_day')}</span><button id="pDay" class="${save.daytime === 'day' ? 'sel' : ''}">${t(save.daytime === 'day' ? 'day_always' : 'day_clock')}</button></div>
       <div class="prow pvol">${(['music', 'sfx', 'voice'] as const).map((v) => `<label><span>${t(('p_' + v) as Key)}</span><input type="range" min="0" max="1" step="0.05" value="${save.vol[v]}" data-v="${v}"></label>`).join('')}</div>
       <div class="prow preset"><button id="pRepUp" class="prepbtn">${t('p_rep')}</button><button id="pCodeUp" class="pcodebtn">${t('p_code')}</button><button id="pCtlUp" class="pctlbtn">${t('p_ctl')}</button><button id="pSubjUp" class="psubjbtn">${t('p2_subj')}</button><button id="pReset">${t('p_reset')}</button></div>
       <div id="pVersion"><span class="pvl">${t('p_version')}: </span><span id="pBuilt">${__BUILD_DATE__}</span> · <span id="pCommit">${__BUILD_COMMIT__}</span>${updateLine()}${helpsLine()}</div></div></div>`;
@@ -426,6 +427,8 @@ export function initBook(save: Save, book: BookInfo, on: {
     $('pQuality').addEventListener('click', () => { save.pinTier = QUALITY_STEPS[(QUALITY_STEPS.indexOf(save.pinTier) + 1) % QUALITY_STEPS.length]; on.change(); renderParents(); });
     // The break (PLAY-20, R33): one button like the quality's - five buttons would not fit the phone held sideways.
     $('pBreak').addEventListener('click', () => { save.breakMin = nextBreak(breakMinutes(save)); on.change(); renderParents(); });
+    // The time of day (the customer's «4 - да», 2026-12-08): by the device's clock, or always the day (src/game/daytime.ts).
+    $('pDay').addEventListener('click', () => { save.daytime = save.daytime === 'day' ? 'clock' : 'day'; on.change(); renderParents(); });
     $('pBody').querySelectorAll<HTMLInputElement>('[data-v]').forEach((r) => r.addEventListener('input', () => { save.vol[r.dataset.v as 'music'] = Number(r.value); on.change(); }));
     // "reset" is two buttons, one of them shown (the section's own; the one in the row of "close" on a phone held upright).
     const resets = [$('pReset'), lowButtons()]; let armed = false;

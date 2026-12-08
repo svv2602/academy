@@ -1760,3 +1760,17 @@ describe('the things the pets wear: `petGear`, a field of version 4 without a ne
     for (const bad of [3, 'x', null, ['cat_bow']]) expect(load({ petGear: bad }).petGear, JSON.stringify(bad)).toEqual({});
   });
 });
+
+describe('the time of day chosen by the parent (save.daytime, 2026-12-08) - a field without a new version', () => {
+  const load = (fields: Record<string, unknown>) => {
+    storage.setItem(KEY, JSON.stringify({ ...defaultSave(), ...fields }));
+    return loadSave();
+  };
+  it('absent in a fresh save (the clock); kept as chosen; a damaged value dropped', () => {
+    expect('daytime' in defaultSave()).toBe(false);
+    expect(load({ daytime: 'day' }).daytime).toBe('day');
+    expect(load({ daytime: 'clock' }).daytime).toBe('clock');
+    expect('daytime' in load({ daytime: 'night' })).toBe(false);
+    expect('daytime' in load({ daytime: 3 })).toBe(false);
+  });
+});

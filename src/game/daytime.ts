@@ -87,8 +87,8 @@ type Saved = { c: THREE.Color; was: THREE.Color } | { l: THREE.Light; power: num
 export interface Daytime {
   /** Back to what the world set (the start of a frame). */
   undo(): void;
-  /** The tint of the hour over the scene as the world set it (before the frame is drawn). */
-  apply(scene: THREE.Scene): void;
+  /** The tint of the hour over the scene as the world set it (before the frame is drawn); `always` - the parent chose «always the day». */
+  apply(scene: THREE.Scene, always?: boolean): void;
   readonly state: { hour: number; dusk: number; dawn: number; night: number; pinned: number | null };
 }
 
@@ -110,8 +110,9 @@ export function createDaytime(): Daytime {
       for (let i = saved.length - 1; i >= 0; i--) { const s = saved[i]; if ('c' in s) s.c.copy(s.was); else if ('f' in s) s.f.near = s.near; else s.l.intensity = s.power; }
       saved.length = 0;
     },
-    apply(scene) {
-      state.hour = hourNow(); state.pinned = daytimeState.pinned;
+    apply(scene, always = false) {
+      // the parent's «always the day» (save.daytime 'day'): noon - but the walkthrough's lever still shows its hour
+      state.hour = always && daytimeState.pinned === null ? 12 : hourNow(); state.pinned = daytimeState.pinned;
       const { dusk, dawn, night } = phaseOf(state.hour);
       state.dusk = dusk; state.dawn = dawn; state.night = night;
       uDusk.value = dusk; uDawn.value = dawn; uNight.value = night;
