@@ -86,11 +86,10 @@ describe('the cat after the final (src/game/explore-lead.ts)', () => {
     expect(h.lead.explored()).toBeNull();
   });
 
-  it('the three words are spoken lines, in both languages', () => {
+  it('the three words are spoken lines with their texts', () => {
     for (const k of Object.values(EXPLORE_WORDS)) {
       expect(k in SPOKEN, k).toBe(true);
       expect((STRINGS.uk as Record<string, string>)[k], k).toBeTruthy();
-      expect((STRINGS.ru as Record<string, string>)[k], k).toBeTruthy();
     }
   });
 });
@@ -226,11 +225,10 @@ describe('the two goals after the final, while the arch dozes (EXPLORE_GOALS)', 
     expect(h.lead.goalLine()).toBeNull();
   });
 
-  it('its lines are spoken lines, in both languages', () => {
+  it('its lines are spoken lines with their texts', () => {
     for (const k of ['explore_where', 'explore_closer', 'goal_secret', 'goal_piece', 'goal_find', 'goal_star']) {
       expect(k in SPOKEN, k).toBe(true);
       expect((STRINGS.uk as Record<string, string>)[k], k).toBeTruthy();
-      expect((STRINGS.ru as Record<string, string>)[k], k).toBeTruthy();
     }
   });
 });

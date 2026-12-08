@@ -20,34 +20,21 @@
     var store = null;
     try { store = window.sessionStorage; store.getItem(MARK); } catch (e) { store = null; }
     var get = function (k) { try { return store ? store.getItem(k) : null; } catch (e) { return null; } };
-    var TEXT = {
-      uk: ['Не вдалося завантажити гру. Перевірте інтернет і спробуйте ще раз.', 'Спробувати ще раз', 'Академія чарівних світів'],
-      ru: ['Не удалось загрузить игру. Проверьте интернет и попробуйте ещё раз.', 'Попробовать ещё раз', 'Академия волшебных миров'],
-    };
+    var TEXT = ['Не вдалося завантажити гру. Перевірте інтернет і спробуйте ще раз.', 'Спробувати ще раз', 'Академія чарівних світів'];
     var done = false, shown = false, timer = 0;
     var $ = function (id) { return document.getElementById(id); };
-    var lang = function () { try { return localStorage.getItem('amw-lang') === 'ru' ? 'ru' : 'uk'; } catch (e) { return 'uk'; } };
-    var say = function (l) {
-      // the title too: the game's code fills it, and without it the panel is too low for the message under the language buttons
-      $('noticeText').textContent = TEXT[l][0]; $('retry').textContent = TEXT[l][1]; if ($('title')) $('title').textContent = TEXT[l][2];
-      document.documentElement.lang = l === 'ru' ? 'ru' : 'uk';
+    var say = function () {
+      // the title too: the game's code fills it, and without it the panel is too low for the message
+      $('noticeText').textContent = TEXT[0]; $('retry').textContent = TEXT[1]; if ($('title')) $('title').textContent = TEXT[2];
     };
     // The message of a failed load, in the start panel's own place for it (the game's code is not here to show it).
     function notice() {
       if (!$('notice') || !$('retry')) return;
       shown = true;
-      say(lang());
+      say();
       $('loading').classList.add('hidden'); $('setup').classList.add('hidden');
       $('notice').classList.remove('hidden'); $('retry').classList.remove('hidden');
       $('retry').onclick = function () { try { if (store) store.removeItem(MARK); } catch (e) { /* none */ } location.reload(); };
-      var langs = document.querySelectorAll('#langs [data-lang]');
-      for (var i = 0; i < langs.length; i++) {
-        langs[i].onclick = function () {
-          var l = this.getAttribute('data-lang') === 'ru' ? 'ru' : 'uk';
-          try { localStorage.setItem('amw-lang', l); } catch (e) { /* none */ }
-          if (shown) say(l);
-        };
-      }
     }
     function fail(why) {
       if (done) return;

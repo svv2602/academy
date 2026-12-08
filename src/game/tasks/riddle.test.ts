@@ -130,6 +130,6 @@ describe('a funny word problem (src/game/tasks/riddle.ts, LEARN-41)', () => {
 describe('the parents\' report names the kind (LEARN-41)', () => {
   it('a hard kind of the funny word problems is called by its name, not "a task in the world"', () => {
     expect(isSharedKey('ty_riddle')).toBe(true);
-    expect([STRINGS.uk.ty_riddle, STRINGS.ru.ty_riddle]).toEqual(['смішні задачки', 'смешные задачки']);
+    expect(STRINGS.uk.ty_riddle).toBe('смішні задачки');
   });
 });

@@ -29,12 +29,10 @@ function page({ session = new Store() as Store | null, lang = null as string | n
   const local = new Store();
   if (lang) local.setItem('amw-lang', lang);
   const els: Record<string, El> = { title: el('title', false), notice: el('notice'), noticeText: el('noticeText', false), retry: el('retry'), loading: el('loading', false), setup: el('setup') };
-  const langs = [el('uk', false, { 'data-lang': 'uk' }), el('ru', false, { 'data-lang': 'ru' })];
   const doc = {
     readyState, documentElement: { lang: 'uk' },
     createElement: () => (modules ? { noModule: false } : {}),
     getElementById: (id: string) => els[id] ?? null,
-    querySelectorAll: () => langs,
     addEventListener: (k: string, f: () => void) => { (docListeners[k] ??= []).push(f); },
   };
   const win: Record<string, unknown> = {
@@ -51,7 +49,7 @@ function page({ session = new Store() as Store | null, lang = null as string | n
   runInNewContext(SCRIPT, win);
   const fire = (k: string, e: unknown = {}) => { for (const f of listeners[k] ?? []) f(e); };
   return {
-    win, els, langs, doc, session,
+    win, els, doc, session,
     get reloads() { return reloads; },
     shown: () => !els.notice.classList.contains('hidden') && !els.retry.classList.contains('hidden'),
     entryFails: () => fire('error', { target: { tagName: 'SCRIPT', type: 'module' } }),
@@ -162,18 +160,15 @@ describe('the start watchdog of index.html', () => {
     expect(old.win.amwStarted).toBeUndefined();
   });
 
-  it('the message in the language chosen before, and the language buttons switch it', () => {
+  it('the message in Ukrainian, also where Russian was chosen before the game had one language', () => {
     const session = new Store();
     session.setItem('amw-start-try', 'before');
     const p = page({ session, lang: 'ru', readyState: 'loading' });
     p.entryFails();
     expect(p.shown()).toBe(false);   // the start panel is not parsed yet
     p.domReady();
-    expect(p.els.noticeText.textContent).toBe(STRINGS.ru.load_failed);
-    expect(p.els.retry.textContent).toBe(STRINGS.ru.retry);
-    expect(p.els.title.textContent).toBe(STRINGS.ru.title);
-    p.langs[0].onclick!.call(p.langs[0]);
     expect(p.els.noticeText.textContent).toBe(STRINGS.uk.load_failed);
-    expect((p.win.localStorage as Store).getItem('amw-lang')).toBe('uk');
+    expect(p.els.retry.textContent).toBe(STRINGS.uk.retry);
+    expect(p.els.title.textContent).toBe(STRINGS.uk.title);
   });
 });

@@ -186,9 +186,9 @@ describe('the meeting after "Play" (R37, R40, R44)', () => {
     expect(other.save.gift).toBe(dayKey(new Date(NOW)));
   });
 
-  it('every line of the meeting has its text in both languages', () => {
+  it('every line of the meeting has its text', () => {
     for (const k of [...mod.HELLOS, ...mod.GIFTS, 'welcome_back' as const]) {
-      expect(STRINGS.uk[k]).toBeTruthy(); expect(STRINGS.ru[k]).toBeTruthy();
+      expect(STRINGS.uk[k]).toBeTruthy();
     }
   });
 });

@@ -51,8 +51,8 @@ const all: Record<string, Record<string, unknown>> = Object.fromEntries(
 );
 
 describe('string table parity', () => {
-  it('has Ukrainian and Russian', () => {
-    expect(langs).toEqual(expect.arrayContaining(['uk']));
+  it('has Ukrainian, the one language of the game', () => {
+    expect(langs).toEqual(['uk']);
     expect(ukKeys.length).toBeGreaterThan(0);
   });
 
@@ -84,7 +84,7 @@ describe('strings of every world (ARCH-12, PLAY-30)', () => {
     expect(Object.entries(files).filter(([p, m]) => m.strings?.id !== folder(p)).map(([p]) => p)).toEqual([]);
   });
 
-  it.each(worlds.map((w) => [w.id, w] as const))('%s: both languages have the same keys and a text for each', (_, w) => {
+  it.each(worlds.map((w) => [w.id, w] as const))('%s: every language has the keys of uk and a text for each', (_, w) => {
     const table: Record<string, Record<string, unknown>> = w.table;
     const uk = Object.keys(table.uk).sort();
     expect(uk.length).toBeGreaterThan(0);
@@ -108,7 +108,7 @@ describe('strings of every world (ARCH-12, PLAY-30)', () => {
 
   it.each(worlds.map((w) => [w.id, w] as const))('%s: has its own subtitle of the start screen (R12, R22), never spoken', (_, w) => {
     for (const k of WORLD_OWN) {
-      expect(Object.hasOwn(STRINGS.uk, k) || Object.hasOwn(STRINGS.ru, k), `"${k}" is still a shared string`).toBe(false);
+      expect(Object.hasOwn(STRINGS.uk, k), `"${k}" is still a shared string`).toBe(false);
       for (const l of langs) expect({ world: w.id, lang: l, key: k, text: typeof (w.table as Record<string, Record<string, unknown>>)[l][k] }).toEqual({ world: w.id, lang: l, key: k, text: 'string' });
       expect(Object.hasOwn(w.spoken, k), `"${k}" of ${w.id} is marked as spoken`).toBe(false);
     }
@@ -454,7 +454,7 @@ describe('the spoken lines of a pack (PackStrings)', () => {
     spoken: { lq_made_up: 'warm', lh1_made_up: 'calm' },
   };
 
-  it('the game has its pack of the logic tasks, with both languages and the keys the same in both', () => {
+  it('the game has its pack of the logic tasks, with a text for every spoken key', () => {
     expect(packs.map((p) => p.id)).toEqual(['logic']);
     for (const p of packs) {
       expect(Object.keys(p.spoken).filter((k) => typeof p.table.uk[k] !== 'string')).toEqual([]);
@@ -572,14 +572,11 @@ describe('messages of a device that cannot run the game and of a failed load (TE
     setLang('uk');
   });
   const NOTICES = ['no_webgl', 'load_failed', 'retry', 'gpu_lost', 'reload'] as const;
-  // Letters that only one of the two languages has: a Russian text copied into the Ukrainian block (or the other
-  // way round) is caught, which the parity of the keys alone would not see.
-  const UK_ONLY = /[іїєґ]/i, RU_ONLY = /[ыэъё]/i;
+  // Letters only Russian has: a Russian text pasted into the Ukrainian table is caught.
+  const RU_ONLY = /[ыэъё]/i;
 
-  it.each(NOTICES)('%s is written in Ukrainian and in Russian, not one text twice', (k) => {
-    expect(STRINGS.uk[k]).not.toBe(STRINGS.ru[k]);
+  it.each(NOTICES)('%s is written in Ukrainian', (k) => {
     expect(STRINGS.uk[k]).not.toMatch(RU_ONLY);
-    expect(STRINGS.ru[k]).not.toMatch(UK_ONLY);
   });
 
   it('shows them in Ukrainian', () => {
@@ -619,10 +616,10 @@ describe('texts of the run "learning" (LEARN-03, 06…10, 15, PLAY-15; HINTS.md)
     'p_hard', 'p_hard_none', 'p_wd0', 'p_wd1', 'p_wd2', 'p_wd3', 'p_wd4', 'p_wd5', 'p_wd6',
   ] as const;
   const spoken: Record<string, string> = SPOKEN;
-  const uk: Record<string, string> = STRINGS.uk, ru: Record<string, string> = STRINGS.ru;
+  const uk: Record<string, string> = STRINGS.uk;
 
-  it('every new line and every older hint line is spoken, warmly, in both languages', () => {
-    const bad = [...NEW_SPOKEN, ...OLD_HINTS].filter((k) => spoken[k] !== 'warm' || !uk[k] || !ru[k] || uk[k] === ru[k]);
+  it('every new line and every older hint line is spoken, warmly, with its text', () => {
+    const bad = [...NEW_SPOKEN, ...OLD_HINTS].filter((k) => spoken[k] !== 'warm' || !uk[k]);
     expect(bad).toEqual([]);
   });
 
@@ -638,12 +635,12 @@ describe('texts of the run "learning" (LEARN-03, 06…10, 15, PLAY-15; HINTS.md)
     const hints = Object.keys(SPOKEN).filter((k) => /^h\d?_/.test(k));
     // At the start of a word only: "порівняємо" (we compare) is no "рівень".
     const word = (stems: string) => new RegExp(`(^|[^а-яёіїєґʼ'])(${stems})`, 'i');
-    const UK = word('рівен|рівн[яію]|неправильн|помил'), RU = word('уров[ен]|неправильн|ошиб');
-    expect(hints.filter((k) => UK.test(uk[k]) || RU.test(ru[k]))).toEqual([]);
+    const UK = word('рівен|рівн[яію]|неправильн|помил');
+    expect(hints.filter((k) => UK.test(uk[k]))).toEqual([]);
   });
 
   it('the parents\' section has its texts, never spoken; the minutes are filled in', () => {
-    expect(PARENTS.filter((k) => !uk[k] || !ru[k] || Object.hasOwn(SPOKEN, k))).toEqual([]);
+    expect(PARENTS.filter((k) => !uk[k] || Object.hasOwn(SPOKEN, k))).toEqual([]);
     setLang('uk');
     expect(tf('p_min', { n: 12 })).toBe('12 хв');
     setLang('uk');

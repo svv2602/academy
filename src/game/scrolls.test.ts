@@ -79,8 +79,8 @@ describe('the texts of the scrolls (src/s2/scroll-texts.ts)', () => {
   });
 
   it('a place she is sent to (`go`: the sky\'s bridges) is named by its `to` form only, alone and second on level 5', () => {
-    const sky = (id: string, uk: string, ru: string) => ({ id, x: 0, z: 0, kind: 'mill', near: { uk: `біля ${uk}`, ru: `у ${ru}` }, to: { uk: `до ${uk}`, ru: `к ${ru}` }, go: true }) as unknown as ReadPlace;
-    const mills = sky('mills', 'млинів', 'мельницам'), pier = sky('pier', 'причалу', 'причалу');
+    const sky = (id: string, uk: string) => ({ id, x: 0, z: 0, kind: 'mill', near: { uk: `біля ${uk}` }, to: { uk: `до ${uk}` }, go: true }) as unknown as ReadPlace;
+    const mills = sky('mills', 'млинів'), pier = sky('pier', 'причалу');
     for (let t = 0; t < SCROLL_TEMPLATES; t++) expect(scrollText(mills, t)).toEqual({ uk: 'Іди до млинів!', key: ['млинів'] });
     expect(scrollText(FAIRY_PLACES[0], 0, pier).uk).toBe(`Спочатку йди ${FAIRY_PLACES[0].to.uk}, потім йди до причалу.`);
     expect(scrollText(FAIRY_PLACES[0], 0, pier).key).toEqual([FAIRY_PLACES[0].to.uk.split(' ').at(-1), 'причалу']);
