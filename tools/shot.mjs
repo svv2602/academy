@@ -671,7 +671,8 @@ try {
     if (preloads.take(m.text(), text)) return;
     errors.push(text);
   });
-  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  // an error the page did not catch: excused the same way, by its exact text, once (the journal of errors, block parents)
+  page.on('pageerror', (e) => { const text = 'pageerror: ' + e.message; if (fault.seen < fault.expected && text === fault.text) { fault.seen++; return; } errors.push(text); });
   page.on('websocket', (ws) => { if (!own(ws.url().replace(/^ws/, 'http'))) errors.push(`external request: WebSocket ${ws.url()}`); });
   // Every picture of a screen is also a layout check of that screen (the failure picture is taken without it).
   const picture = (n) => page.screenshot({ path: `${out}/${tag}-${n}.png` });
@@ -8537,6 +8538,41 @@ try {
               if (v.action !== action || v.held !== held) upd(`"${name}": the button is "${v.label}" (${v.action}${v.held ? ', held' : ''}), expected ${action}${held ? ', held' : ''}`);
               await shot(`31-update-${name}`);
               seen.push(`${name} "${v.text}" [${v.label}${v.held ? ', held' : ''}]`);
+            }
+            // ---- the save kept by the browser and the journal of errors (src/core/persist.ts, src/core/errlog.ts; the
+            // customer's «оптимизацию сейчас», 2026-12-08): the view says what the browser decided; an error made on purpose
+            // (__game.errors.fail, excused by its exact text, once) is kept on the device - what a reload reads - and the view
+            // «Помилки» shows it, «Скопіювати» answers, «back» returns to the view of the update ----
+            {
+              const ej = (what) => { throw new Error(`the journal of errors: ${what}`); };
+              if (!(await gameUntil(() => !!document.querySelector('#pSafe')?.dataset.safe, null, 5))) ej('the view of the update does not say whether the save is kept');
+              const safe = await g(() => document.querySelector('#pSafe').textContent);
+              await g(() => __game.errors.clear());
+              const seen0 = fault.seen;
+              fault.text = 'pageerror: broken on purpose by __game.errors.fail()'; fault.expected = seen0 + 1;
+              await g(() => __game.errors.fail('error'));
+              for (const t1 = await g(() => __game.time); fault.seen === seen0 && (await g(() => __game.time)) - t1 < 5;) await framesDrawn(1);
+              if (fault.seen === seen0) ej('the error made on purpose did not reach the page');
+              fault.expected = fault.seen;
+              const kept = await g(() => ({ list: __game.errors.list(), stored: localStorage.getItem('amw-errors') ?? '' }));
+              const e0 = kept.list[0];
+              if (kept.list.length !== 1 || !e0.m.includes('broken on purpose') || !kept.stored.includes('broken on purpose')) ej(`not kept on the device: ${JSON.stringify(kept.list)}`);
+              if (commit && !sameCommit(e0.b, commit)) ej(`the entry names the build "${e0.b}", the sources are at "${commit}"`);
+              if (!e0.w || /"stars"|"worlds"|"quests"/.test(kept.stored)) ej(`the entry has no place, or something of the save: ${kept.stored.slice(0, 200)}`);
+              // the view opened again from the section reads the journal as a reload would: from the device
+              await page.click('#pUpdBack'); await calm();
+              await page.click('#pUpd'); await calm();
+              if (!(await gameUntil(() => /\d/.test(document.querySelector('#pErrOpen')?.textContent ?? '') && document.querySelector('#pErrOpen').textContent.includes('1'), null, 5))) ej(`the button of the journal does not count the error: "${await g(() => document.querySelector('#pErrOpen')?.textContent)}"`);
+              await page.click('#pErrOpen'); await calm();
+              if (!(await visible('#pErrList')) || !(await g(() => document.querySelector('#pErrList').textContent.includes('broken on purpose')))) ej('the view «Помилки» does not show the error');
+              await shot('31-errors');
+              const said = await g(() => document.querySelector('#pErrMsg').textContent);
+              await page.click('#pErrCopy'); await calm();
+              if ((await g(() => document.querySelector('#pErrMsg').textContent)) === said) ej('«Скопіювати» said nothing');
+              await page.click('#pErrBack'); await calm();
+              if (!(await visible('#pUpdBack'))) ej('«back» of the journal did not return to the view of the update');
+              await g(() => __game.errors.clear());
+              console.log(`the journal of errors: the view says "${safe}"; an error on purpose kept on the device (${e0.m}, build ${e0.b}, place ${e0.w}), shown in «Помилки», «Скопіювати» answered, back to the update`);
             }
             // back to the section, the updater's own state shown again
             await page.click('#pUpdBack'); await calm();
