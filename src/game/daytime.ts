@@ -25,8 +25,7 @@ const DUSK = { sun: '#ff9550', hemi: '#ffc896', ground: '#b98a74', haze: '#f5b89
 const DAWN = { sun: '#ffe0e6', hemi: '#ffe8f0', haze: '#fbe2ea' } as const;
 /** How far each thing leans to its evening colour (0..1) at the full evening. */
 const LEAN = { sun: 0.85, hemi: 0.6, ground: 0.35, haze: 0.55 } as const;
-/** How much lower the sun stands in the full evening (its height over her, of the day's): longer shadows. */
-const SUN_DOWN = 0.55;
+
 
 /** The evening (0..1) and the morning (0..1) at `hour` (0..24, fractions for minutes). */
 export function phaseOf(hour: number): { dusk: number; dawn: number } {
@@ -68,7 +67,7 @@ export function hourNow(now = Date.now()): number {
  */
 export interface DaytimeLook { haze?: number; sun?: number; hemi?: number }
 
-type Saved = { c: THREE.Color; was: THREE.Color } | { l: THREE.Light; power: number } | { p: THREE.Vector3; was: THREE.Vector3 };
+type Saved = { c: THREE.Color; was: THREE.Color } | { l: THREE.Light; power: number };
 
 export interface Daytime {
   /** Back to what the world set (the start of a frame). */
@@ -89,7 +88,7 @@ export function createDaytime(): Daytime {
   return {
     state,
     undo() {
-      for (let i = saved.length - 1; i >= 0; i--) { const s = saved[i]; if ('c' in s) s.c.copy(s.was); else if ('p' in s) s.p.copy(s.was); else s.l.intensity = s.power; }
+      for (let i = saved.length - 1; i >= 0; i--) { const s = saved[i]; if ('c' in s) s.c.copy(s.was); else s.l.intensity = s.power; }
       saved.length = 0;
     },
     apply(scene) {
@@ -107,11 +106,8 @@ export function createDaytime(): Daytime {
       for (const s of lights.sun) {
         lean(s.color, cols.sun, LEAN.sun * dusk * sunK); lean(s.color, cols.dawn_sun, 0.35 * dawn * sunK);
         power(s, 1 - (1 - SUN_LOW) * dusk * sunK);
-        // lower over her (the world set it over her this frame): the evening's long shadows
-        if (s.castShadow && dusk > 0) {
-          saved.push({ p: s.position, was: s.position.clone() });
-          s.position.y = s.target.position.y + (s.position.y - s.target.position.y) * (1 - SUN_DOWN * dusk);
-        }
+        // the sun stays where the world set it: a lower one cast longer shadows, but its shadow took in more of the
+        // scene - six draws more in the first world (the walkthrough's step, 2026-12-08), where the S22 is at its limit
       }
       for (const h of lights.hemi) {
         lean(h.color, cols.hemi, LEAN.hemi * dusk * hemiK); lean(h.groundColor, cols.ground, LEAN.ground * dusk * hemiK); lean(h.color, cols.dawn_hemi, 0.3 * dawn * hemiK);

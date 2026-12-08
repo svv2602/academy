@@ -39,14 +39,14 @@ describe('the tint over the world', () => {
     d.apply(w.scene);
     expect(w.sun.intensity).toBe(3); expect(w.sun.color.getHexString()).toBe('fff1d6'); expect(uDusk.value).toBe(0);
   });
-  it('the evening is warmer, the sun lower and never below SUN_LOW / HEMI_LOW of the day; undo puts back what the world set', () => {
+  it('the evening is warmer, the sun where it was and never below SUN_LOW / HEMI_LOW of the day; undo puts back what the world set', () => {
     daytimeState.pinned = 19;
     const w = world(), d = createDaytime();
     d.apply(w.scene);
     expect(w.sun.intensity).toBeCloseTo(3 * SUN_LOW, 5);
     expect(w.hemi.intensity).toBeCloseTo(1.5 * HEMI_LOW, 5);
     expect(w.sun.color.r).toBeGreaterThan(w.sun.color.b + 0.3);           // warm
-    expect(w.sun.position.y).toBeLessThan(20);                              // lower: long shadows
+    expect(w.sun.position.y).toBe(20);                                      // where the world set it: no draw more in its shadow
     expect(uDusk.value).toBe(1);
     d.undo();
     expect(w.sun.intensity).toBe(3); expect(w.hemi.intensity).toBe(1.5);
