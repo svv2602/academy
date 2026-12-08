@@ -67,6 +67,9 @@ export class Actor {
     this.current = name;
   }
 
+  /** The action of a clip by its game name (as `play` takes it); null - no such clip. */
+  action(name: string): THREE.AnimationAction | null { return this.actions.get(this.named(name)) ?? null; }
+
   /** Plays a clip once, then returns to `then`. */
   once(name: string, then: string) {
     name = this.named(name);

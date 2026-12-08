@@ -9,6 +9,8 @@ export interface Look { dress: string; hair: string; }
 const CLIPS: Record<string, string> = {
   Idle: 'Idle_Loop', Walk: 'Walk_Loop', Run: 'Jog_Fwd_Loop', Jump: 'Jump_Loop', Land: 'Jump_Land',
   Interact: 'Interact', Dance: 'Dance_Loop', Talk: 'Idle_Talking_Loop', Wave: 'Spell_Simple_Shoot',
+  // sitting on a top up high (src/game/perch.ts)
+  SitDown: 'Sitting_Enter', Sit: 'Sitting_Idle_Loop', SitUp: 'Sitting_Exit',
 };
 /**
  * Game names -> clips of the same library that a world may bring for the heroine in a file of its own (her "world

@@ -7,7 +7,7 @@ import { catTap } from '../ui/welcome';
 import { guideState } from './guide-rule';
 import { swimRise, swimY } from './swim';
 import { ceilingOf, flightStep } from './flight-wings';
-import { PERCH_CAM, legsOf, perched, sitPose } from './perch';
+import { EDGE_IN, PERCH_CAM, SEAT, UP_SPEED, edgeOf, perched, sinkOf } from './perch';
 import { tellOnce } from './pip-told';
 import { CAT_TAP_Y } from './companion';
 import { SWIM_NAMES } from './hero';
@@ -144,20 +144,41 @@ export function rearmed(d: number, again: number): boolean {
 export function createPlayer(g: Game): Player {
   const { hero, cat, cam, camera, touch, groundY, started } = g;
   let vy = 0, grounded = true, rise = 0, flying = false, hintAsked = false, aloft = false;
-  // a place to sit up high (./perch.ts): she stands on one (`perch`), she sits there (`sitting`); the camera is the sitting's
-  let perch = false, sitting = false;
-  const legs = legsOf(hero.model), modelBase = hero.model.position.y;
+  // a place to sit up high (./perch.ts): she stands on one (`perch`), sits there (`sitting`), gets up (`rising` s left of
+  // the clip; she stays where she is meanwhile); the camera is the sitting's while she sits
+  let perch = false, sitting = false, rising = 0;
+  const modelBase = hero.model.position.y;
+  /** The pelvis's height in a clip of hers (its first key), the axis up in its parent (the library's z). */
+  const pelvisZ = (clip: string) => hero.action(clip)?.getClip().tracks.find((t) => t.name === 'pelvis.position')?.values[2] ?? null;
+  const pelvis = hero.model.getObjectByName('pelvis') ?? null;
   const sit = () => {
-    if (!legs) return;
-    sitting = true;
-    hero.afterPose = () => sitPose(hero.root, hero.model, legs, modelBase);
+    const zStand = pelvisZ('Idle'), zSit = pelvisZ('Sit');
+    if (!pelvis || zStand === null || zSit === null) return;
+    const hp = hero.root.position, top = hp.y;
+    // to the nearest edge of the top, facing out: the legs over it
+    const edge = edgeOf((x, z) => groundUnder(g.ground, groundY(x, z), x, z, top + 0.01), hp.x, hp.z, top);
+    if (edge) {
+      const go = Math.max(0, edge.d - EDGE_IN);
+      hp.x += Math.sin(edge.dir) * go; hp.z += Math.cos(edge.dir) * go;
+      hp.y = groundUnder(g.ground, groundY(hp.x, hp.z), hp.x, hp.z, top + 0.01);    // a roof sloping to its edge: on it there
+      hero.heading = edge.dir; hero.root.rotation.y = edge.dir;
+    }
+    // her body goes down with the pelvis of the clip, from standing to the seat on the top
+    hero.root.updateMatrixWorld(true);
+    const standH = pelvis.getWorldPosition(v3).y - hp.y, sink = Math.max(0, standH * (zSit / zStand) - SEAT) / Math.max(1e-3, hero.root.scale.y);
+    hero.afterPose = () => { hero.model.position.y = modelBase - sinkOf(pelvis.position.z, zStand, zSit, sink); };
+    hero.once('SitDown', 'Sit');
+    sitting = true; mine = '';
     g.camOverride = PERCH_CAM.dist; g.camPitchMin = PERCH_CAM.pitch;
   };
   const stand = () => {
     sitting = false;
-    hero.afterPose = null; hero.model.position.y = modelBase;
     g.camOverride = null; g.camPitchMin = null;
+    hero.once('SitUp', 'Idle');
+    const up = hero.action('SitUp');
+    if (up) { up.timeScale = UP_SPEED; rising = up.getClip().duration / UP_SPEED; } else rising = 0;
   };
+  const risen = () => { hero.afterPose = null; hero.model.position.y = modelBase; };
   // The clip this frame itself last put on her (Run, Walk, Jump, Idle): what a scene plays on her is the scene's own.
   let mine = '';
   const real = speedometer();   // her speed over the ground as it is (a wall stops her, the pace too)
@@ -220,7 +241,8 @@ export function createPlayer(g: Game): Player {
       // sitting, any move, a jump, a walk asked by a tap or something taking the controls stands her up
       if (sitting && (!canMove || Math.hypot(input.moveX, input.moveY) > 0.08 || g.auto || input.jump)) stand();
       let mx = 0, mz = 0, mag = 0;
-      if (canMove) {
+      if (rising > 0 && (rising -= dt) <= 0) { rising = 0; risen(); }
+      if (canMove && rising <= 0) {
         mag = Math.hypot(input.moveX, input.moveY);
         if (mag > 0.08) {
           g.auto = null;
@@ -290,7 +312,7 @@ export function createPlayer(g: Game): Player {
       if (sitting && !perch) stand();
       input.jump = false;
       const v = real(hp.x, hp.z, dt);
-      if (!g.busy) {
+      if (!g.busy && !sitting && rising <= 0) {
         if (!grounded) hero.play('Jump', 0.12);
         // the clip by the speed asked for, its pace by the speed she goes at (src/game/stride.ts)
         else if (mag > 0.08) hero.play(speed > tuning.runFrom ? 'Run' : 'Walk', 0.18, pace(v, speed > tuning.runFrom ? GROUND.heroRun : GROUND.heroWalk));
@@ -311,7 +333,7 @@ export function createPlayer(g: Game): Player {
       // high in flight only the spots up there (the world's buttons measure x and z alone, they would come under her)
       const high = hp.y - groundY(hp.x, hp.z) > AIR_SPOTS;
       // on a place to sit up high, the button «Посидіти» (./perch.ts): first, so a spot of the world there wins
-      const here = perch && !sitting && legs ? [{ pos: hp, r: 1, label: 'perch_sit' as const, on: () => true, run: sit, air: true }, ...spots] : spots;
+      const here = perch && !sitting && rising <= 0 ? [{ pos: hp, r: 1, label: 'perch_sit' as const, on: () => true, run: sit, air: true }, ...spots] : spots;
       const near = canMove && !sitting ? spotInReach(high ? here.filter((s) => s.air) : here, hp.x, hp.z) : null;
       setAct(near ? near.label : null);
       // in the water the button takes her up (./swim.ts): shown there too

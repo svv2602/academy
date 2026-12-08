@@ -17,6 +17,11 @@ OpenUSD copy at https://github.com/chibifire-stages/quaternius-stage with `tools
 Heroine: Quaternius "Universal Base Characters", "Modular Character Outfits - Fantasy" (free standard versions)
 and "Universal Animation Library" — all CC0 1.0; original glTF files taken from the public mirror
 https://github.com/kirbycope/godot-3d-player-controller-v2 and packed with `tools/pack_hero.mjs`.
+Her poses beyond the first nine clips (the customer's word of 2026-12-08: sitting, and next bending, the beds, carrying,
+drinking, a chest, a nod, a lantern) come from the same "Universal Animation Library" (`UAL1.glb`) and its second part
+"Universal Animation Library 2" (`UAL2.glb`, the same skeleton) — both CC0 1.0 (their `License.txt`: CC0 1.0 Universal,
+models by Quaternius), from the same mirror (`assets/universal_animation_library/` and `.../universal_animation_library_2/`);
+`tools/pack_hero.mjs --anims-only` takes only the clips the game names into `models-src/hero/anims.glb`.
 
 Heroine as a child (TECH-14; `models-src/hero/child.glb`, built with `tools/hero/`): the mesh and its texture
 were generated with the Meshy service (https://www.meshy.ai) on a paid plan on 2026-11-15; under Meshy's terms for
