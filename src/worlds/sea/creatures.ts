@@ -4,6 +4,8 @@ import { sfx } from '../../core/audio';
 import { uTime } from '../../core/materials';
 import { mulberry32 } from '../../core/util';
 import type { Game } from '../../game/context';
+import { offTask } from '../../game/worldtasks/blockers';
+import { worldTaskOf } from '../../game/worldtasks/core';
 import { ZONES, type Place } from './layout';
 import { placeLife } from './scenery';
 import { height } from './terrain';
@@ -490,6 +492,10 @@ export function createSeaCreatures(g: Pick<Game, 'scene' | 'sparks' | 'busy' | '
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), size = new THREE.Vector3(), body = new THREE.Vector3();
   const colour = new THREE.Color();
   const bodyOf = (c: SeaCreature) => BODY[c.kind];
+  // off the place of a task open in the world (tools/world-pass.mjs insideProblems: a school parting round her as she
+  // stood at Khvylia's lock swam onto it, gate 2026-12-08): a creature there is drawn at the nearest edge of the place,
+  // judged by the middle of its box as the check judges it; where it swims is not changed
+  const mid = new THREE.Vector3(), shift = new THREE.Vector3(), drawn = new THREE.Vector3(), box = new THREE.Box3();
   const sparks = g.sparks;
   return {
     herd, bodyOf, meshes: kinds.map((k) => k.mesh),
@@ -498,13 +504,22 @@ export function createSeaCreatures(g: Pick<Game, 'scene' | 'sparks' | 'busy' | '
         // a crab digging in throws a little sand, near her only
         if (ev === 'dig' && c.pos.distanceToSquared(g.hero.root.position) < 30 * 30) sparks.burst(c.pos, '#f3e2b8', 6, 0.8);
       }, g.started() ? g.hero.root.position : null);
+      const task = worldTaskOf(g);
       for (const k of kinds) {
         // only the shown ones, packed at the front: the rest are not drawn
         let i = 0;
+        if (task && !k.mesh.geometry.boundingBox) k.mesh.geometry.computeBoundingBox();
         for (const c of k.list) {
           if (!c.shown) continue;
           e.set(c.pitch, c.heading, c.roll, 'YXZ'); q.setFromEuler(e);
-          k.mesh.setMatrixAt(i, m.compose(c.pos, q, size.setScalar(SIZE[k.kind])));
+          m.compose(c.pos, q, size.setScalar(SIZE[k.kind]));
+          if (task) {
+            box.copy(k.mesh.geometry.boundingBox!).applyMatrix4(m).getCenter(mid);
+            if (offTask(task, mid, shift).lengthSq() > 0 || offTask(task, mid.setY(Math.min(Math.max(box.min.y, task.center.y), box.max.y)), shift).lengthSq() > 0) {
+              m.compose(drawn.copy(c.pos).add(shift), q, size);
+            }
+          }
+          k.mesh.setMatrixAt(i, m);
           k.act.setX(i, k.kind === 'jelly' ? glow + c.act * 1.6 : c.act);
           if (k.kind === 'fish') k.mesh.setColorAt(i, colour.set(habitat.schools[c.school].colour));
           i++;

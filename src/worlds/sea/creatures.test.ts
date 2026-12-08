@@ -5,6 +5,9 @@
  */
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { insideOf } from '../../game/worldtasks/blockers';
+import { setWorldTask } from '../../game/worldtasks/core';
+import type { WorldTaskShow } from '../../game/worldtasks/core';
 import { REACTION_TIME, SCHOOL_LEAST, SEA_ACTIONS, SEA_CALM, SEA_REACTION, createSeaCreatures, createSeaHerd, crabGeometry, fishGeometry, jellyGeometry, seaHabitat, starGeometry, type SeaKind } from './creatures';
 
 const KINDS: SeaKind[] = ['fish', 'jelly', 'crab', 'star'];
@@ -121,5 +124,27 @@ describe('the creatures of the sea (PLAY-11, PLAY-12)', () => {
     expect(fish.count).toBe(cr.herd.all.filter((c) => c.kind === 'fish' && c.shown).length);
     cr.life(1); cr.update(0.05);
     expect(fish.count).toBe(cr.herd.all.filter((c) => c.kind === 'fish').length);
+  });
+
+  it('a task open in the world: no creature is drawn on its place, and where they swim is not changed (gate 2026-12-08)', () => {
+    const scene = new THREE.Scene();
+    const g = { scene, sparks: { burst: () => {} }, busy: false, started: () => true, touch: true, hero: { root: { position: new THREE.Vector3() } } } as unknown as Parameters<typeof createSeaCreatures>[0];
+    const cr = createSeaCreatures(g, hab);
+    cr.life(1); cr.update(0.05);
+    // the place of a task right on the first school, wide enough to hold many of its fish
+    const fish = cr.herd.all.find((c) => c.kind === 'fish')!;
+    const task = { center: fish.pos.clone(), facing: 0.4, extent: { side: 2, depth: 1.5 } } as unknown as WorldTaskShow;
+    const named = () => insideOf(scene, task).map((x) => x.name);
+    expect(named()).toContain('sea-fish (copies)');
+    setWorldTask(g, task);
+    try {
+      for (let s = 0; s < 3; s += 0.05) {
+        cr.update(0.05);
+        expect(named()).toEqual([]);
+      }
+      expect(cr.herd.all.some((c) => c.kind === 'fish' && insideOf(scene, task) && c.pos.distanceTo(task.center) < 2)).toBe(true);
+    } finally { setWorldTask(g, null); }
+    cr.update(0.05);
+    expect(named()).toContain('sea-fish (copies)');
   });
 });

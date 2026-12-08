@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { blockersOf, inTask, insideOf } from './blockers';
+import { TASK_MARGIN, blockersOf, inTask, insideOf, offTask } from './blockers';
 
 const show = (targets: THREE.Vector3[] = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(-1, 0, 0)]) => ({
   center: new THREE.Vector3(0, 0, 0), facing: 0, extent: { side: 1.2, depth: 0.8 },
@@ -97,5 +97,24 @@ describe('insideOf: what stands on the task\'s own place', () => {
     const loaded = new THREE.Group(); loaded.userData.model = 'fairy/king'; const inner = new THREE.Group(); inner.name = 'Root_Scene'; loaded.add(inner);
     inner.add(box(new THREE.Vector3(0, 0.5, 0)));
     expect(insideOf(scene(loaded.clone()), show()), 'a copy of a loaded model, by its file').toEqual([{ name: 'Root_Scene (fairy/king)', lines: 1 }]);
+  });
+});
+
+describe('off the place of a task (offTask)', () => {
+  it('a point on the place goes to the nearer edge and a little beyond; a point off it stays', () => {
+    const out = new THREE.Vector3();
+    for (const facing of [0, 0.7, 2.5]) {
+      const t = { ...show(), facing };
+      for (const [x, z] of [[0.9, 0.1], [-0.2, 0.6], [0, 0], [1.4, -0.9]]) {
+        const p = new THREE.Vector3(x, 0.5, z);
+        offTask(t, p, out);
+        if (!inTask(t, p)) { expect(out.lengthSq()).toBe(0); continue; }
+        const moved = p.clone().add(out);
+        expect(inTask(t, moved)).toBe(false);
+        expect(out.length()).toBeLessThanOrEqual(1.2 + TASK_MARGIN + 0.3 + 1e-9);
+        expect(out.y).toBe(0);
+      }
+    }
+    expect(offTask(show(), new THREE.Vector3(5, 0, 5), out).lengthSq()).toBe(0);
   });
 });

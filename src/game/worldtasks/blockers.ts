@@ -50,6 +50,23 @@ export function inTask(show: Pick<WorldTaskShow, 'center' | 'facing' | 'extent'>
 }
 
 /**
+ * The shortest way off the task's place for a point on it (`inTask`): across or along `facing`, to `gap` beyond its edge;
+ * `out` is set to that shift (y kept), or to nothing when the point is not on the place. Something that moves about of
+ * itself - a school of fish - is drawn there while a task is open (src/worlds/sea/creatures.ts).
+ */
+export function offTask(show: Pick<WorldTaskShow, 'center' | 'facing' | 'extent'>, p: THREE.Vector3, out: THREE.Vector3, gap = 0.3): THREE.Vector3 {
+  out.set(0, 0, 0);
+  if (!inTask(show, p)) return out;
+  const dx = p.x - show.center.x, dz = p.z - show.center.z, s = Math.sin(show.facing), c = Math.cos(show.facing);
+  const along = dx * s + dz * c, across = dx * c - dz * s;
+  const byAcross = show.extent.side + TASK_MARGIN + gap - Math.abs(across);
+  const byAlong = show.extent.depth + TASK_MARGIN + gap - Math.abs(along);
+  if (byAcross <= byAlong) { const k = (across < 0 ? -1 : 1) * byAcross; out.set(k * c, 0, -k * s); }
+  else { const k = (along < 0 ? -1 : 1) * byAlong; out.set(k * s, 0, k * c); }
+  return out;
+}
+
+/**
  * Whether a thing's `box` (in the world) stands on the task's place: the middle of the box, or that middle at the height
  * of the task's middle when the box reaches it (a tall thing standing there); a box wholly under the place or over it
  * does not (the puffs of the sea of clouds far below the cloud bridge).
