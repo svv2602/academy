@@ -295,6 +295,9 @@ button.it { min-width: 44px; min-height: 44px; }
    its width, it lay over the figure of the next column as soon as a font drew it a half wider) */
 .pfix { min-width: 44px; max-width: 100%; min-height: 44px; margin: 0; padding: 4px 8px; border-radius: 999px; background: #f1e6fa; color: #a07ac0; font-weight: 700; line-height: 1.1; overflow-wrap: break-word; }
 .pfix.sel { background: #a56bff; color: #fff; }
+/* (a row of a table is 6 px higher than the button in it: the buttons of two rows never touch - the customer 2026-12-08,
+   «кнопки наезжают друг на друга»; the id outweighs the paddings of the layouts below) */
+#parents .ptab td { padding-top: 3px; padding-bottom: 3px; }
 .ptime { font-size: 14px; } .phead { margin-bottom: 3px; }
 .pdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; text-align: center; font-size: 13px; }
 .pdays span { background: #f6eefc; border-radius: 10px; padding: 2px 0; overflow-wrap: anywhere; } .pdays span:last-child { background: #fff7d6; }
@@ -398,6 +401,11 @@ button.it { min-width: 44px; min-height: 44px; }
   #parents .sheet h2.upd { grid-area: 1 / 2; }
   #pTitle.upd::before, #pTitle.upd::after { content: ''; flex: 1 1 0; } #pTitle.upd::after { order: 1; } #pTitle.upd #pUpd { order: 2; }
   #parents .sheet-btns { grid-area: 1 / 3; min-width: 0; } #parents .sheet-btns .big.small { margin-top: 0; max-width: 100%; }
+  /* "close" compact (2026-12-08, «кнопки наезжают»): its pink step 4 px, not 7 - it lay on the first row of the controls -
+     and the card 10 px short of the window, not 6 %: six rows of the controls 6 px apart and the title's line fit */
+  #parents .sheet-btns .big.small { min-height: 44px; padding-top: 4px; padding-bottom: 4px; box-shadow: 0 4px 0 #d43f86; }
+  #parents .sheet { max-height: calc(100vh - 10px); max-height: calc(100dvh - 10px); }
+  #parents .sheet h2 { min-height: 44px; } .pctl { margin-top: 6px; }
   #parents #gate, #parents #pBody { grid-column: 1 / -1; min-width: 0; }
   #pBody { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 0 14px; margin-top: 4px; }
   .pskills { gap: 0 10px; } .pside { grid-template-columns: minmax(0, 1fr); }
@@ -410,11 +418,11 @@ button.it { min-width: 44px; min-height: 44px; }
   /* The three buttons under the second table have a narrow column here: a smaller letter and thin sides, on top of
      the way they give way in every layout (above) - in the runner's font their row was wider than the column and lay
      over the last line of the first table (2026-12-02). */
-  .pcoderow { gap: 3px; } .pcoderow button { padding: 4px 4px; font-size: 12px; }
-  /* five rows of choices (the cat's hints the fifth) and the foot in 367 px of a phone held sideways: no space between
-     the rows, the buttons keep their 44 px */
-  .pctl { gap: 0; } .pctl .prow { font-size: 14px; margin: 0; }
-  .pset .prow { margin: 2px 0; gap: 4px 8px; font-size: 14px; } .pvol label { font-size: 12px; } .prow.pvol { flex-wrap: nowrap; } .prow.pvol input[type=range] { width: 64px; }
+  .pcoderow { gap: 6px; } .pcoderow button { padding: 4px 4px; font-size: 12px; }
+  /* five rows of choices (the cat's hints the fifth) and the foot in the 368 px of a phone held sideways: 6 px between
+     the rows (two buttons never touch, 2026-12-08), the buttons keep their 44 px */
+  .pctl { gap: 6px 0; } .pctl .prow { font-size: 14px; margin: 0; }
+  .pset .prow { margin: 0; padding: 3px 0; gap: 4px 8px; font-size: 14px; } .pvol label { font-size: 12px; } .prow.pvol { flex-wrap: nowrap; } .prow.pvol input[type=range] { width: 64px; }
   /* The version goes up to the free left end of the title's line ("close" holds the right one): the column of the settings
      has the height of a line more for the break (PLAY-20). */
   #parents .sheet > #pVersion { grid-area: 1 / 1; align-self: center; margin: 0; text-align: left; font-size: 11px; line-height: 1.3; min-width: 0; }
@@ -452,7 +460,7 @@ button.it { min-width: 44px; min-height: 44px; }
   .pset .preset { grid-row: 3; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, auto)); justify-content: stretch; gap: 6px; }
   .pset .preset button, #parents .sheet-btns.low .plow { min-width: 44px; padding: 4px 4px; font-size: 13px; line-height: 1.15; hyphens: auto; overflow-wrap: break-word; }
   #pBody .pset .preset :is(.psubjbtn, #pReset), #pVersion { display: none; }
-  #parents .sheet-btns.low { display: grid; grid-template-columns: minmax(76px, 1fr) fit-content(60%) minmax(76px, 1fr); gap: 6px; align-items: end; }
+  #parents .sheet-btns.low { display: grid; grid-template-columns: minmax(76px, 1fr) fit-content(60%) minmax(76px, 1fr); gap: 6px; align-items: end; margin-top: 6px; }
   #parents .sheet-btns.low .plow { display: block; min-height: 44px; border-radius: 999px; font-weight: 700; }
   #parents .sheet-btns.low #parentsClose { min-width: 0; max-width: 100%; padding-left: 16px; padding-right: 16px; line-height: 1.1; overflow-wrap: break-word; }
   .pset .pbreak { grid-row: 1; grid-column: 2; } .pset .pbreak button { white-space: nowrap; } .pset .pvol { grid-row: 2; }

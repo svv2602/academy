@@ -467,8 +467,8 @@ export function initBook(save: Save, book: BookInfo, on: {
     const skills = SEASON2_SKILLS.filter((k) => isOpen(save, k));
     // the subjects and English on or off in one column, the skills of Season 2 in the other: a phone held sideways has
     // the height of five rows
-    $('pBody').innerHTML = `<div class="psubj"><div class="pcol"><table class="ptab"><tr><th>${t('p2_subject')}</th><th>${t('p2_share')}</th><th>${t('p2_target')}</th><th>${t('p2_now')}</th></tr>${rows}</table>
-      <div class="prow pen"><span>${t('p2_english')}</span><button id="pEnglish" class="${save.english ? 'sel' : ''}">${t(save.english ? 'p2_on' : 'p2_off')}</button></div></div><div class="pright"><div id="pSubjSkills" class="scroll-area">${skillTable(skills)}</div>${bandRow()}</div>
+    $('pBody').innerHTML = `<div class="psubj"><div class="pcol"><table class="ptab"><tr><th>${t('p2_subject')}</th><th>${t('p2_share')}</th><th>${t('p2_target')}</th><th>${t('p2_now')}</th></tr>${rows}</table></div>
+      <div class="pright"><div id="pSubjSkills" class="scroll-area">${skillTable(skills)}</div>${bandRow()}<div class="prow pen"><span>${t('p2_english')}</span><button id="pEnglish" class="${save.english ? 'sel' : ''}">${t(save.english ? 'p2_on' : 'p2_off')}</button></div></div>
       <div class="pcfoot"><p class="pnote">${t('p2_note')}</p><button id="pSubjBack">${t('p_code_back')}</button></div></div>`;
     // the skills of Season 2 are a list that grows (PLAY-67): it scrolls inside its column, a setting of the subjects
     // stands under it (.pright)
