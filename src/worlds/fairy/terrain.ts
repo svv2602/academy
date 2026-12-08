@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { uTime } from '../../core/materials';
 import { fbm, lerp, smoothstep, vnoise } from '../../core/util';
 import { CASTLE, POND, ROOM, WORLD_R } from './layout';
 
@@ -99,6 +100,32 @@ function detailTexture() {
   return tex;
 }
 
+/**
+ * The sun's light on the pond's bed (2026-12-07, the clear water of ./pond.ts): a net of bright lines swaying slowly on the
+ * ground under the water only, brighter in the shallows - the ground's own shader, no draw call; elsewhere one branch
+ * skips it.
+ */
+export function bedLight(m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uTime = uTime;
+    sh.vertexShader = 'varying vec3 vBedW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vBedW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = `uniform float uTime;\nvarying vec3 vBedW;\n` + sh.fragmentShader.replace('#include <opaque_fragment>', `{
+    float dp = distance(vBedW.xz, vec2(${POND.x.toFixed(2)}, ${POND.z.toFixed(2)}));
+    if (dp < ${(POND.r - 0.2).toFixed(2)} && vBedW.y < ${WATER_Y.toFixed(3)}) {
+      vec2 p = vBedW.xz * 0.9;
+      vec2 q = p + vec2(sin(uTime * 0.5 + p.y * 1.3), cos(uTime * 0.43 + p.x * 1.1)) * 0.5;
+      float a = sin(q.x * 2.1 + uTime * 0.7) + sin(q.y * 2.3 - uTime * 0.6) + sin((q.x + q.y) * 1.6 + uTime * 0.45);
+      float c = pow(clamp(1.0 - abs(a) * 0.9, 0.0, 1.0), 4.0);
+      float shallow = 1.0 - smoothstep(0.2, 1.6, ${WATER_Y.toFixed(3)} - vBedW.y);
+      outgoingLight += vec3(0.85, 1.0, 0.95) * c * (0.25 + 0.35 * shallow) * smoothstep(${(POND.r - 0.2).toFixed(2)}, ${(POND.r - 1.2).toFixed(2)}, dp);
+    }
+  }
+  #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'fairy-ground|bed-light';
+  return m;
+}
+
 export function buildTerrain(segments: number) {
   const size = 320;
   const geo = new THREE.PlaneGeometry(size, size, segments, segments);
@@ -119,7 +146,7 @@ export function buildTerrain(segments: number) {
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, map: detailTexture() }));
+  const mesh = new THREE.Mesh(geo, bedLight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, map: detailTexture() })));
   mesh.receiveShadow = true;
   return mesh;
 }

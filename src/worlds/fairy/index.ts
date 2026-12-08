@@ -48,6 +48,7 @@ import { FRIENDS, createCharacters } from './characters';
 import { TRADES } from './trade';
 import { createChestStars } from './chest-stars';
 import { createCreatures } from './creatures';
+import { createPond } from './pond';
 import { FAIRY_FLYOVER } from './flyover-path';
 import { HOUSE, MYSTERY_SPOTS, ROOM, SHOP_SIGN, EASEL, FROM_GLADE, GLADE_WICKET } from './layout';
 import { buildWicket } from '../../game/meadow/wicket';
@@ -143,6 +144,8 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
   const { bf } = butterflies;
   // The creatures of no task (PLAY-11, PLAY-12): fairies, birds, fish - after everything above, so the trees are there.
   const creatures = createCreatures(g, L.creatureModels);
+  // the pond alive (2026-12-07): rings on its water, pebbles on its bed, vines over its bank, the waterfall's mist (./pond.ts)
+  const pond = createPond(g, creatures);
 
   // ---------- game state ----------
   const starSearch = createStarSearch(g, starGeo, starMat);
@@ -329,7 +332,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     spots,
     // While the butterflies are counted every tap is theirs, even one that hits none: the heroine stays at the bed.
     // A tap no task took may be a creature's (its reaction; nothing recorded).
-    tap: (screenDist) => butterflies.tap(screenDist) || player.tap(screenDist) || drawing.tap(screenDist) || creatures.tap(screenDist),
+    tap: (screenDist) => butterflies.tap(screenDist) || player.tap(screenDist) || drawing.tap(screenDist) || creatures.tap(screenDist) || pond.tap(screenDist),
     afterMove: (time, grounded) => characters.wings(time, grounded),
     // The characters, then the collectibles, then the shrine: the order they were always updated in.
     update: (dt, time, canMove) => {
@@ -346,6 +349,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
       shrine.update(dt, time);
       treeWay.update(time);
       creatures.update(dt);
+      pond.update(dt);
       drawing.update(dt, time);
       niche.update(dt);
       firefly.update(dt, canMove);
@@ -391,7 +395,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     // gear: the heroine's items (src/game/gear.ts), worn and taken off by the walkthrough and the shop; shopSign: where
     // the walkthrough walks up to the shop's signboard; creatures: the creatures of no task (kind, state, position, taps), holdCreature: one of them held still.
     // treeWayOpen: the way to the Great Tree is open (./tree-way.ts) - the walkthrough after the finale follows it or "free"
-    more: { earlyBed: earlyBed.levers, treeWayOpen: TREE_WAY_OPEN, bridge: bridge.state, search, bf, bed: bed.debug, drawing: drawing.debug, foxCache: foxCache.debug, niche: niche.debug, firefly: firefly.debug, caterpillar: caterpillar.debug, crown: crown.debug, stones: stones.debug, sorting, gear: characters.gear, worldSort: () => { void worldSort(); }, shopSign: sign, creatures: creatures.herd.all,
+    more: { earlyBed: earlyBed.levers, treeWayOpen: TREE_WAY_OPEN, bridge: bridge.state, search, bf, bed: bed.debug, drawing: drawing.debug, foxCache: foxCache.debug, niche: niche.debug, firefly: firefly.debug, caterpillar: caterpillar.debug, crown: crown.debug, stones: stones.debug, sorting, gear: characters.gear, worldSort: () => { void worldSort(); }, shopSign: sign, creatures: creatures.herd.all, pond: pond.debug,
       // holds creature `i` calm at [x, y, z] until a tap (null lets it go): the walkthrough taps it there
       // creatureBody(i): m above creature i's position where its drawn body's middle is - the point a tap is measured from
       creatureBody: (i: number) => creatures.bodyOf(creatures.herd.all[i]),
