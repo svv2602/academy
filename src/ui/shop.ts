@@ -37,7 +37,7 @@ export const WING_COLORS = ['#d8f6ff', '#ffd1ec', '#e6d4ff', '#fff3b8', '#c9ffe0
 const SLOTS: readonly Slot[] = ['head', 'wand', 'wings', 'trail'];
 type Tab = 'dress' | 'hair' | Slot | PetWearer | 'potions' | 'finds';
 const TABS: readonly { id: Tab; icon: string }[] = [
-  { id: 'dress', icon: '👗' }, { id: 'hair', icon: '💇' }, { id: 'wings', icon: '🪽' },
+  { id: 'dress', icon: '👗' }, { id: 'hair', icon: '💇‍♀️' }, { id: 'wings', icon: '🪽' },
   { id: 'head', icon: '👑' }, { id: 'wand', icon: '🪄' }, { id: 'trail', icon: '✨' },
   { id: 'cat', icon: '🐱' }, { id: 'fawn', icon: '🦌' }, { id: 'owlet', icon: '🦉' }, { id: 'bulchik', icon: '🐲' }, { id: 'potions', icon: '🧪' },
   // the finds she found once (PLAY-40, src/game/findshop.ts): shown once she has found one
@@ -229,8 +229,10 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): () => void {
     row.className = 'tiles';
     for (const x of SUPPLIES) {
       const n = stock(save, x.id), price = priceOf(save, x.id)!;
-      const cap = `${priceCap(price, price < x.price ? x.price : undefined)}${n > 0 ? ` · ${tf('shop_stock', { n })}` : ''}`;
-      const b = button('tile' + (potion === x.id ? ' sel' : '') + (price < x.price ? ' deal' : ''), `<span class="ic">${SUPPLY_LOOK[x.id].icon}</span><span class="cap">${cap}</span>`, () => { potion = x.id; render(); });
+      // the price under the picture, how many she has a counter on the corner (2026-12-08: «25 ⭐ · є 2» read as one thing)
+      const cap = priceCap(price, price < x.price ? x.price : undefined);
+      const have = n > 0 ? `<span class="have" aria-label="${tf('shop_stock', { n })}">×${n}</span>` : '';
+      const b = button('tile' + (potion === x.id ? ' sel' : '') + (price < x.price ? ' deal' : ''), `<span class="ic">${SUPPLY_LOOK[x.id].icon}</span><span class="cap">${cap}</span>${have}`, () => { potion = x.id; render(); });
       b.dataset.id = x.id; b.title = t(`supn_${x.id}` as Key); b.setAttribute('aria-label', t(`supn_${x.id}` as Key));
       b.style.setProperty('--c', SUPPLY_LOOK[x.id].color);
       row.appendChild(b);
@@ -405,8 +407,9 @@ function initLooks(save: Save, gear: Gear, hooks: ShopHooks): void {
   for (const l of LOOKS) {
     const b = document.createElement('button');
     b.dataset.look = l.id;
-    // A picture of the look over its colours, named by its caption (aria-label, title) - no reading needed.
-    b.innerHTML = `<span class="ic">${l.icon}</span>`;
+    // Her portrait in the look (public/looks/<look>.webp, frames of her model by tools/look-portraits.mjs; 2026-12-08), named
+    // by its caption (aria-label, title) - no reading needed
+    b.innerHTML = `<img src="${import.meta.env.BASE_URL}looks/${l.id}.webp" alt="" draggable="false">`;
     b.setAttribute('aria-label', t(`look_${l.id}` as Key)); b.title = t(`look_${l.id}` as Key);
     b.style.setProperty('--dress', l.dress); b.style.setProperty('--hair', l.hair);
     b.addEventListener('click', () => {

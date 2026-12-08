@@ -135,6 +135,10 @@ service. Its crown reuses the leaves of Quaternius "Ultimate Nature" CommonTree_
 mushroom model and the crystal's nest the Crystal2 of "Ultimate RPG" (all CC0 1.0, credited above) - files the first
 world already has, no new files.
 
+Portraits of the looks on the start screen (`public/looks/fairy.webp`, `princess.webp`, `elf.webp`, `witch.webp`, 2026-12-08):
+frames of the heroine's own model (above) in each look, taken by the game itself with `tools/look-portraits.mjs` -
+renders of our model, not generated pictures.
+
 Cut-scene frames of the first world (WORLD-13; `public/story/`), each file:
 `w1_intro_1.webp`, `w1_intro_2.webp`, `w1_intro_3.webp`, `w1_intro_4.webp`, `w1_intro_5.webp`, `w1_crystal_1.webp`,
 `w1_crystal_2.webp`, `w1_crystal_3.webp` — generated with the model `google/gemini-3-pro-image` through the OpenRouter

@@ -81,7 +81,7 @@ describe('the four looks of the start screen (PLAY-06, R24)', () => {
 
   it('takes its colours from the palettes of the start screen and the fitting room, so they show as chosen', () => {
     const dress = palette('../ui/ui.ts', 'DRESS'), hair = palette('../ui/ui.ts', 'HAIR'), wings = palette('../ui/shop.ts', 'WING_COLORS');
-    expect(dress).toHaveLength(5); expect(hair).toHaveLength(5); expect(wings).toHaveLength(5);
+    expect(dress).toHaveLength(7); expect(hair).toHaveLength(6); expect(wings).toHaveLength(5);
     for (const l of LOOKS) {
       expect(dress, l.id).toContain(l.dress);
       expect(hair, l.id).toContain(l.hair);

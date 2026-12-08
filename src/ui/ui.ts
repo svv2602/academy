@@ -206,15 +206,17 @@ export function showUpdateInfo(i: UpdateInfo) {
 let packState: (() => PackState) | null = null;
 export function showPack(read: () => PackState) { packState = read; }
 
-export const DRESS = ['#ff7eb6', '#b388ff', '#5cc8ff', '#ffd54f', '#6ee7a8'];
-export const HAIR = ['#8a5a3a', '#f5d16b', '#3b2a3a', '#ff8a5c', '#ff9ed2'];
+// (a colour is kept in the save as its own text, not as a place in a list: a colour added here leaves every save as it was;
+// white, red and a purple of the hair - the customer 2026-12-08 «ок, берем все»)
+export const DRESS = ['#ff7eb6', '#b388ff', '#5cc8ff', '#ffd54f', '#6ee7a8', '#ffffff', '#ff5a5f'];
+export const HAIR = ['#8a5a3a', '#f5d16b', '#3b2a3a', '#ff8a5c', '#ff9ed2', '#9b6bd6'];
 
 export function initStart(sel: { dress: string; hair: string; name: string }, hasSave: boolean, onChange: () => void) {
   installJuice();
   const applyText = () => {
     $('title').textContent = t('title'); $('subtitle').textContent = t('subtitle');
-    $('loadingText').textContent = t('loading'); $('lblDress').textContent = t('dress');
-    $('lblName').textContent = t('name'); $<HTMLInputElement>('name').placeholder = t('namePh'); $('lblHair').textContent = t('hair'); $('lblLooks').textContent = t('looks');
+    $('loadingText').textContent = t('loading'); $('lblDress').innerHTML = `<i>👗</i>${t('dress')}`;
+    $('lblName').textContent = t('name'); $<HTMLInputElement>('name').placeholder = t('namePh'); $('lblHair').innerHTML = `<i>💇‍♀️</i>${t('hair')}`; $('lblLooks').innerHTML = `<i>✨</i>${t('looks')}`;
     el.play.textContent = hasSave ? t('cont') : t('play'); el.restart.textContent = t('again');
     document.querySelectorAll<HTMLElement>('#langs button').forEach((b) => b.classList.toggle('sel', b.dataset.lang === lang));
     renderNotice();
@@ -228,7 +230,7 @@ export function initStart(sel: { dress: string; hair: string; name: string }, ha
     const box = $(id);
     for (const c of colors) {
       const b = document.createElement('button');
-      b.style.background = c;
+      b.style.background = c; b.dataset.color = c;
       b.classList.toggle('sel', sel[key] === c);
       b.addEventListener('click', () => {
         sel[key] = c;
