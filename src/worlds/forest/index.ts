@@ -569,6 +569,8 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
         },
         // the cut-scenes' player (./story.ts): the tools skip a scene on the way (tools/hub-grey.mjs, tools/forest-grey.mjs)
         story,
+        // a place to sit up high for the walkthrough (src/game/perch.ts, tools/world-pass.mjs): the roof of the mushroom house
+        perchAt: secrets.debug.roof,
         // the magic of the forest (WORLD-09): `magic.value` shown, `magic.target` the save's; setMagic(v) shows v at once, null the save's
         magic, setMagic: (v: number | null) => magic.set(v),
         // the secrets (./secrets.ts): where each is found and where it stands, for their pictures and their draw calls

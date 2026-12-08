@@ -2927,9 +2927,35 @@ export async function playWorld(h, o = {}) {
     if (hours.line) console.log(hours.line);
   }
 
+  // a place to sit up high (src/game/perch.ts; the customer's word of 2026-12-08 «Сидение так — годится»): a world that
+  // names one (`__game.perchAt`, a roof of its own) has her put over it to land on it, the button «Посидіти»,
+  // a press - she sits (the clip Sit), a picture; then a move - she gets up and walks off; a picture
+  let perch = null;
+  const perchAt = await g(() => window.__game.perchAt ?? null);
+  if (perchAt) {
+    perch = { button: null, sat: false, up: false, moved: 0 };
+    await g(({ x, z, y }) => { __game.teleport(x, z); __game.hero.root.position.y = y + 1.2; }, perchAt);
+    perch.button = await gameUntil(() => { const b = document.getElementById('btnAct'); return !b.classList.contains('hidden') && b.textContent.includes('🪑'); }, null, 8)
+      ? await g(() => document.getElementById('btnAct').textContent) : null;
+    if (perch.button) {
+      await act();
+      perch.sat = await gameUntil(() => window.__game.hero.playing === 'Sit', null, 8);
+      if (perch.sat) await shot('perch-sit');
+      const from = await g(() => ({ x: window.__game.hero.root.position.x, z: window.__game.hero.root.position.z }));
+      await page.keyboard.down('KeyW');
+      try {
+        perch.up = await gameUntil((f) => { const h = window.__game.hero; return !/^Sit/.test(h.playing) && Math.hypot(h.root.position.x - f.x, h.root.position.z - f.z) > 0.5; }, from, 10);
+      } finally { await page.keyboard.up('KeyW'); }
+      perch.moved = await g((f) => +Math.hypot(window.__game.hero.root.position.x - f.x, window.__game.hero.root.position.z - f.z).toFixed(2), from);
+      await shot('perch-up');
+    }
+    console.log(`a place to sit: the button ${perch.button === null ? 'did not come' : `"${perch.button}"`}, ${perch.sat ? 'she sat' : 'she did not sit'}, ${perch.up ? `got up and walked ${perch.moved} m` : 'did not get up and walk'}`);
+  }
+
   // what the world itself reports of its pass (`__game.worldCheck`, e.g. the forest's maze), for its own pass tool -
   // read before the rounds to the hub: entered again, the world is built anew and its counts start from nothing
   const worldCheck = await g(() => window.__game.worldCheck?.() ?? null);
+  if (worldCheck && perch) worldCheck.perch = perch;
 
   // ---- 5b. rounds to the hub and back: what the world and the hub take up is freed as they are left (TECH-15) ----
   {

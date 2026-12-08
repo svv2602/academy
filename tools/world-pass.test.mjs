@@ -1294,8 +1294,10 @@ describe('tools/world-pass.mjs in the sources (R34, ARCH-16)', () => {
     for (const m of /export const SECRET = '(\w+)', PART = '(\w+)', SCENE = '(\w+)', TOUR = '(\w+)'/.exec(probe).slice(1)) names.add(m);
     expect([...names].sort()).toEqual(['fairy', 'fawn', 'friend', 'gem', 'hollow', 'kit', 'probe', 'story', 'toured']);
     for (const n of names) expect(src, n).not.toMatch(new RegExp(`['"\`]${n}['"\`]|\\b${n}_|worlds\\.${n}\\b`));
-    // a place comes from the description: the only numbers handed to the game's teleport are the item's own
-    expect(code.match(/teleport\([^)]*\)/g)).toEqual(['teleport(x, z)']);
+    // a place comes from the world: the only numbers handed to the game's teleport are an item's own of its description,
+    // or the place to sit it names (`__game.perchAt`, src/game/perch.ts)
+    expect([...new Set(code.match(/teleport\([^)]*\)/g))]).toEqual(['teleport(x, z)']);
+    expect(code.match(/teleport\([^)]*\)/g)).toHaveLength(2);
   });
 
   it('tools/shot.mjs only calls it: the import, one call with the helpers, and nothing of the old walkthrough left', () => {

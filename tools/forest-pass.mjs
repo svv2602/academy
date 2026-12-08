@@ -57,6 +57,7 @@ export function passProblems(report, size = 'mobile') {
   const want = readNeed(NEED).label;
   if (report && report.need !== want) out.push(`its description was checked against ${report.need ?? 'nothing the report shows'}, not ${want}`);
   if (report) out.push(...mazeProblems(report.check?.maze));
+  if (report) out.push(...perchProblems(report.check?.perch));
   return out;
 }
 
@@ -76,5 +77,19 @@ export function mazeProblems(m) {
   if (m.refusals < 1) out.push('no stone of a wrong way hopped back: the pass walked a wrong way and back at its first fork');
   if (!(m.glowAsked >= 1)) out.push('the second wrong way at the first fork did not ask for the cat\'s word of the glowing path (forest_maze_glow)');
   else if (!(m.glowSaid >= 1)) out.push(`the cat's word of the glowing path was asked for ${m.glowAsked} time(s) and never said: it waited too long behind "try again" or was turned away`);
+  return out;
+}
+
+/**
+ * The place to sit on the mushroom house's roof (src/game/perch.ts; the customer's word of 2026-12-08 «Сидение так —
+ * годится»), played by tools/world-pass.mjs after the world's items: the button came, a press sat her (the clip Sit),
+ * a move got her up and she walked off.
+ */
+export function perchProblems(p) {
+  if (!p) return ['the forest reported nothing of the place to sit on the mushroom house (__game.perchAt)'];
+  const out = [];
+  if (!p.button) out.push('on the roof of the mushroom house the button «Посидіти» did not come');
+  else if (!p.sat) out.push('the button «Посидіти» pressed, she did not sit (the clip Sit did not play)');
+  else if (!p.up) out.push(`sitting, a move did not get her up and walking (she went ${p.moved} m)`);
   return out;
 }

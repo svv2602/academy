@@ -2,7 +2,7 @@
 // part "forest" of tools/worlds.mjs (in the published build, a job of both workflows: it holds a publication).
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { FOREST, PASS_KINDS, PASS_TIMEOUT_MS, SECRETS, WORLD_SKILLS, passEnv, passProblems, passTimeoutMs } from './forest-pass.mjs';
+import { FOREST, PASS_KINDS, PASS_TIMEOUT_MS, SECRETS, WORLD_SKILLS, passEnv, passProblems, passTimeoutMs, perchProblems } from './forest-pass.mjs';
 import { GREY_PARTS, NO_PROBE_PARTS, PARTS, PUBLISH_PARTS } from './worlds.mjs';
 
 /** A report of a walkthrough that came to its end, as the forest's grey pass wrote it: every chain, the tour, the leaves, the secrets, the owlet, the finale. */
@@ -14,7 +14,7 @@ function report() {
     ...SECRETS.map((id) => ({ id, kind: 'secret', how: 'walk' })), { id: 'final', kind: 'finale', how: 'act' }, { id: 'story_emerald', kind: 'scene', how: 'tap' },
   ];
   return { world: FOREST, size: 'mobile', online: true, need: 'the numbers of the world template', items, order: items.filter((i) => i.kind !== 'part').map((i) => i.id),
-    worldTasks: Object.keys(WORLD_SKILLS), worldSkills: { ...WORLD_SKILLS }, check: { maze: { forks: 6, filled: 6, rings: 0, fills: 6, refusals: 2, glowAsked: 1, glowSaid: 1 } } };
+    worldTasks: Object.keys(WORLD_SKILLS), worldSkills: { ...WORLD_SKILLS }, check: { maze: { forks: 6, filled: 6, rings: 0, fills: 6, refusals: 2, glowAsked: 1, glowSaid: 1 }, perch: { button: '🪑 Посидіти', sat: true, up: true, moved: 0.8 } } };
 }
 
 describe('tools/forest-pass.mjs', () => {
@@ -55,7 +55,7 @@ describe('tools/forest-pass.mjs', () => {
   });
 
   it('the maze: every row full by its stone\'s jump, no ring empty, a wrong way\'s stone hopped back (the customer\'s word of 2026-11-26)', () => {
-    const maze = (o) => ({ ...report(), check: { maze: { forks: 6, filled: 6, rings: 0, fills: 6, refusals: 2, glowAsked: 1, glowSaid: 1, ...o } } });
+    const maze = (o) => ({ ...report(), check: { maze: { forks: 6, filled: 6, rings: 0, fills: 6, refusals: 2, glowAsked: 1, glowSaid: 1, ...o }, perch: { button: '🪑 Посидіти', sat: true, up: true, moved: 0.8 } } });
     expect(passProblems(maze({ refusals: 3 }))).toEqual([]);
     expect(passProblems(maze({ filled: 5, rings: 1, fills: 5 }))).toEqual([
       'the maze walked through shows 5 of 6 rows full, 1 ring(s) empty',
@@ -66,7 +66,7 @@ describe('tools/forest-pass.mjs', () => {
     expect(passProblems(maze({ glowAsked: 0, glowSaid: 0 }))).toEqual(['the second wrong way at the first fork did not ask for the cat\'s word of the glowing path (forest_maze_glow)']);
     expect(passProblems(maze({ glowAsked: 1, glowSaid: 0 }))).toEqual(['the cat\'s word of the glowing path was asked for 1 time(s) and never said: it waited too long behind "try again" or was turned away']);
     expect(passProblems(maze({ glowAsked: undefined, glowSaid: undefined }))).toHaveLength(1);      // a forest that reports nothing of it
-    expect(passProblems({ ...report(), check: null })).toEqual(['the forest reported nothing of its maze (__game.worldCheck)']);
+    expect(passProblems({ ...report(), check: null })).toEqual(['the forest reported nothing of its maze (__game.worldCheck)', 'the forest reported nothing of the place to sit on the mushroom house (__game.perchAt)']);
   });
 
   it('has a limit of its own, unless a run asks its own', () => {
@@ -79,5 +79,13 @@ describe('tools/forest-pass.mjs', () => {
     expect(PUBLISH_PARTS).toContain('forest');
     expect(GREY_PARTS).not.toContain('forest');
     expect(NO_PROBE_PARTS).toContain('forest');
+  });
+
+  it('the place to sit on the mushroom house: the button, sitting, getting up and walking off (the customer\'s word of 2026-12-08)', () => {
+    expect(perchProblems({ button: '🪑 Посидіти', sat: true, up: true, moved: 0.8 })).toEqual([]);
+    expect(perchProblems(undefined)).toEqual(['the forest reported nothing of the place to sit on the mushroom house (__game.perchAt)']);
+    expect(perchProblems({ button: null, sat: false, up: false, moved: 0 })).toEqual(['on the roof of the mushroom house the button «Посидіти» did not come']);
+    expect(perchProblems({ button: '🪑 Посидіти', sat: false, up: false, moved: 0 })[0]).toMatch(/did not sit/);
+    expect(perchProblems({ button: '🪑 Посидіти', sat: true, up: false, moved: 0.1 })[0]).toMatch(/did not get her up/);
   });
 });
