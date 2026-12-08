@@ -890,12 +890,15 @@ export function recordingList(
   }
   return out;
 }
-/** Saved language; falls back to Ukrainian when storage is missing, blocked or holds an unknown value. */
+/**
+ * The language of the game: Ukrainian (the customer 2026-12-08: «2 - русский - убираем» - the start screen has no language
+ * buttons any more). A device that kept «ru» in `amw-lang` reads Ukrainian and has it written back, so the start watchdog
+ * of index.html, which reads the same key, speaks Ukrainian too. The Russian texts stay in the table, unused, until they
+ * are cleared in a step of their own.
+ */
 function savedLang(): Lang {
-  try {
-    const v = localStorage.getItem('amw-lang');
-    return v !== null && Object.hasOwn(S, v) ? (v as Lang) : 'uk';
-  } catch { return 'uk'; }
+  try { if (localStorage.getItem('amw-lang') !== null && localStorage.getItem('amw-lang') !== 'uk') localStorage.setItem('amw-lang', 'uk'); } catch { /* none */ }
+  return 'uk';
 }
 export let lang: Lang = savedLang();
 export function setLang(l: Lang) { lang = l; try { localStorage.setItem('amw-lang', l); } catch { /* ignore */ } }

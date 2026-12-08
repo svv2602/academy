@@ -28,7 +28,7 @@ import { bookView, refreshBookDot, setBookStories, type BookStory } from './book
 import { SUPPLY_LOOK } from './supplies';
 import { gateOpens, gateQuestion, type GateQuestion } from './gate';
 import { scrollCue } from './scroll-cue';
-import { addStrings, isSharedKey, lang, setChildName, setLang, t, tf, type Key } from './strings';
+import { addStrings, isSharedKey, lang, setChildName, t, tf, type Key } from './strings';
 import { strings as parentStrings } from '../s2/strings-parents';
 import { cheer } from '../game/hero-acts';
 
@@ -219,14 +219,12 @@ export function initStart(sel: { dress: string; hair: string; name: string }, ha
     $('loadingText').textContent = t('loading'); $('lblDress').innerHTML = `<i>👗</i>${t('dress')}`;
     $('lblName').textContent = t('name'); $<HTMLInputElement>('name').placeholder = t('namePh'); $('lblHair').innerHTML = `<i>💇‍♀️</i>${t('hair')}`; $('lblLooks').innerHTML = `<i>✨</i>${t('looks')}`;
     el.play.textContent = hasSave ? t('cont') : t('play'); el.restart.textContent = t('again');
-    document.querySelectorAll<HTMLElement>('#langs button').forEach((b) => b.classList.toggle('sel', b.dataset.lang === lang));
     renderNotice();
   };
   applyText();
   const name = $<HTMLInputElement>('name');
   name.value = sel.name; setChildName(sel.name);
   name.addEventListener('input', () => { sel.name = name.value.trim().slice(0, 20); setChildName(sel.name); });
-  document.querySelectorAll<HTMLElement>('#langs button').forEach((b) => b.addEventListener('click', () => { setLang(b.dataset.lang as 'uk' | 'ru'); applyText(); }));
   const fill = (id: string, colors: string[], key: 'dress' | 'hair') => {
     const box = $(id);
     for (const c of colors) {

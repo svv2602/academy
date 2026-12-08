@@ -1500,15 +1500,15 @@ try {
       await calm(); await shot('00-start'); await checkLinks('start screen');
       // ---- the start screen in a tab of Chrome held sideways: the S22 with the browser's bars, 757×298 (the customer,
       // 2026-12-05: «Только стартовый экран»). A new player's and a returning one's (its «Почати спочатку» shown, no
-      // reload), in both languages - each picture measured by the check of every picture - then the size's window again ----
+      // reload) - each picture measured by the check of every picture - then the size's window again. Ukrainian only: the
+      // game has no Russian since 2026-12-08 (the customer: «2 - русский - убираем») ----
       if (has('tab-start')) {
         if (mode === 'mobile') {
-          const was = await g(() => ({ lang: localStorage.getItem('amw-lang') ?? 'uk', restart: document.getElementById('restart').classList.contains('hidden') }));
+          const was = await g(() => ({ restart: document.getElementById('restart').classList.contains('hidden') }));
           const told = [];
           await page.setViewportSize(TAB_WINDOW); await calm();
           try {
-            for (const lang of ['uk', 'ru']) {
-              await g((l) => document.querySelector(`#langs button[data-lang="${l}"]`).click(), lang); await calm();
+            for (const lang of ['uk']) {
               for (const back of [false, true]) {
                 await g((b) => document.getElementById('restart').classList.toggle('hidden', !b), back); await calm();
                 await shot(`start-tab-${lang}${back ? '-again' : ''}`);
@@ -1523,7 +1523,7 @@ try {
               }
             }
           } finally {
-            await g((w) => { document.querySelector(`#langs button[data-lang="${w.lang}"]`).click(); document.getElementById('restart').classList.toggle('hidden', w.restart); }, was);
+            await g((w) => { document.getElementById('restart').classList.toggle('hidden', w.restart); }, was);
             await page.setViewportSize({ width: size.width, height: size.height }); await calm();
           }
           console.log(`start screen in a tab (${TAB_WINDOW.width}x${TAB_WINDOW.height}): ${told.join(', ')}`);
@@ -3865,7 +3865,7 @@ try {
         const kept = await g(() => ({ ach: JSON.stringify(__game.save.achievements), solved: __game.save.riddlesSolved === undefined ? null : JSON.stringify(__game.save.riddlesSolved),
           seen: __game.save.bookSeen === undefined ? null : JSON.stringify(__game.save.bookSeen) }));
         const tales = (await import(new URL('../src/s3/riddle-tales.ts', import.meta.url).href).catch(() => null))?.TALES ?? [];
-        const lang0 = await g(() => localStorage.getItem('amw-lang') ?? 'uk'), setLang = (l) => g((x) => document.querySelector(`#langs button[data-lang="${x}"]`).click(), l);
+        const lang0 = await g(() => localStorage.getItem('amw-lang') ?? 'uk'), setLang = async () => {}   /* (the game has one language since 2026-12-08: «2 - русский - убираем») */;
         const open = async () => {
           await tapOn('#btnBook').catch((e) => fail(`the book cannot be opened: ${why(e)}`));
           await gameFor(() => !document.querySelector('#book').classList.contains('hidden'), null, 15).catch(() => fail('the book did not open'));
@@ -3878,7 +3878,7 @@ try {
           await open(); await closeBook();
           const id = await g(() => { const ids = [...document.querySelectorAll('#achs .ach.sil')].map((e) => e.dataset.id); return ids.at(-1) ?? null; });
           if (!id) fail('every achievement is got: none to earn');
-          for (const lang of [lang0, lang0 === 'uk' ? 'ru' : 'uk']) {
+          for (const lang of [lang0]) {
             if (lang !== lang0) await setLang(lang);
             // got now, not shown by the book (the second language: made new again)
             await g((x) => { const s = __game.save; s.achievements[x] = Math.max(0, ...Object.values(s.achievements)) + 1;   /* the newest got: later than all */ s.bookSeen = (s.bookSeen ?? []).filter((k) => k !== `ach:${x}`); }, id);
@@ -3955,10 +3955,10 @@ try {
         const head = () => g(() => {
           for (const d of document.querySelectorAll('#colStats > div')) d.textContent = d.textContent.replace(/\d+/, '9999').replace('?', '✔');
         });
-        const lang0 = await g(() => localStorage.getItem('amw-lang') ?? 'uk'), setLang = (l) => g((x) => document.querySelector(`#langs button[data-lang="${x}"]`).click(), l);
+        const lang0 = await g(() => localStorage.getItem('amw-lang') ?? 'uk'), setLang = async () => {}   /* (the game has one language since 2026-12-08: «2 - русский - убираем») */;
         const shots = [];
         try {
-          for (const lang of [lang0, lang0 === 'uk' ? 'ru' : 'uk']) {
+          for (const lang of [lang0]) {
             if (lang !== lang0) { await closeBook().catch((e) => fail(`the book cannot be closed: ${why(e)}`)); await setLang(lang); await tap('#btnBook'); }
             const sfx = lang === lang0 ? '' : `-${lang}`;
             await tap('#bookTabs [data-tab=shelf]');
@@ -5278,7 +5278,7 @@ try {
         const marksAll = await g(() => JSON.stringify(Object.fromEntries(Object.entries(__game.save.worlds).filter(([, w]) => w?.marks).map(([id, w]) => [id, w.marks]))));
         const marksBack = (keep) => g(([m, k]) => { for (const [id, mk] of Object.entries(JSON.parse(m))) if (!k.includes(id) && __game.save.worlds[id]) __game.save.worlds[id].marks = mk; }, [marksAll, keep]);
         const lang = await g(() => localStorage.getItem('amw-lang') ?? 'uk'), other = lang === 'uk' ? 'ru' : 'uk';
-        const setLang = (l) => g((x) => document.querySelector(`#langs button[data-lang="${x}"]`).click(), l);
+        const setLang = async () => {}   /* (the game has one language since 2026-12-08: «2 - русский - убираем») */;
         const tiles = () => g(() => [...document.querySelectorAll('#changes .chg')].map((e) => ({ id: e.dataset.change, state: e.dataset.state, fresh: e.dataset.fresh === '1', icon: e.querySelector('.ic').textContent })));
         const line = () => g(() => document.querySelector('#shelfSay').textContent);
         // the page of the changes is by pages (src/ui/book.ts CHANGE_PAGE): a tile is tapped on its own page
@@ -5371,13 +5371,7 @@ try {
           await tap('#shelfPages [data-page=shelf]');
           await until(() => document.getElementById('bookShelf').dataset.page === 'shelf' && getComputedStyle(document.getElementById('shelf')).display !== 'none', null, 'the shelf did not come back by its button');
           await close();
-          // 4. the other language
-          await setLang(other);
-          await openChanges();
-          await tapTile('sweet/sign');
-          await until((l) => (l === 'ru' ? /Имбир/ : /Імбир/).test(document.querySelector('#shelfSay').textContent), other, `the line of the sign is not in "${other}"`);
-          await shot(`changes-${other}`);
-          told.push(`in "${other}": "${await line()}"; eight tiles measured`);
+          told.push('eight tiles measured');
         } finally {
           await close().catch(() => {});
           await setLang(lang).catch(() => {});
@@ -6214,13 +6208,13 @@ try {
         const fail = (what) => { throw new Error(`worst: ${what}`); };
         const table = JSON.parse(readFileSync(new URL('./worst-tasks.json', import.meta.url), 'utf8'));
         const lang = await g(() => localStorage.getItem('amw-lang') ?? 'uk'), other = lang === 'uk' ? 'ru' : 'uk';
-        const setLang = (l) => g((x) => document.querySelector(`#langs button[data-lang="${x}"]`).click(), l);
+        const setLang = async () => {}   /* (the game has one language since 2026-12-08: «2 - русский - убираем») */;
         let frames = 0;
         const found = errors.length;
         try {
           for (const row of table.rows) {
             for (const step of row.steps ?? [null]) {
-              for (const l of row.why === 'line' ? [lang, other] : [lang]) {
+              for (const l of [lang]) {
                 const name = `worst-${row.type}-${row.level}${step ? `-${step}` : ''}${row.why === 'line' ? `-line-${l}` : ''}`;
                 await setLang(l);
                 await g(([s, t, lv, seed]) => { __game.cpa.hold(s); window.__worst = null; void __game.task(t, lv, seed).then((r) => { window.__worst = r; }); }, [step, row.type, row.level, row.seed]);
@@ -6486,10 +6480,10 @@ try {
         const TENS_GIVEAWAY = '#taskStage .tn i, #taskStage .tn .hit, #taskStage .tn .pair, #taskStage .tn .extra, #taskStage .tn .up, #taskStage .tn-bar.made, #taskStage .track, #task .pulse';
         const told = [];
         const langWas = await g(() => localStorage.getItem('amw-lang') ?? 'uk');
-        const setLang = (l) => g((x) => document.querySelector(`#langs button[data-lang="${x}"]`)?.click(), l);
+        const setLang = async () => {}   /* (the game has one language since 2026-12-08: «2 - русский - убираем») */;
         try {
           for (const c of cases) {
-            for (const lang of c.ru ? [langWas, langWas === 'uk' ? 'ru' : 'uk'] : [langWas]) {
+            for (const lang of c.ru ? [langWas] : [langWas]) {
               if (lang !== langWas) await setLang(lang);
               const tag = lang === langWas ? c.name : `${c.name}-${lang}`;
               await open(c);
@@ -7508,7 +7502,7 @@ try {
           // no scroll, no word broken. Opened again only once the board's word is over (a line over a line is turned away)
           {
             const lang = await g(() => localStorage.getItem('amw-lang') ?? 'uk'), other = lang === 'uk' ? 'ru' : 'uk';
-            const setLang = (l) => g((x) => document.querySelector(`#langs button[data-lang="${x}"]`).click(), l);
+            const setLang = async () => {}   /* (the game has one language since 2026-12-08: «2 - русский - убираем») */;
             const shut = async () => {
               await tapOn('#boardClose').catch((e) => fail(`the cross of the card: ${why(e)}`));
               await until(() => document.getElementById('board').classList.contains('hidden') && !__game.speaking, null, 'the card did not close, or the board\'s word goes on');
@@ -7518,18 +7512,6 @@ try {
               await until(() => document.querySelectorAll('#board .bd-earn .bd-find').length === 3, null, `the card in "${l}" does not show three finds to earn`);
             };
             await shut();
-            await setLang(other);
-            try {
-              await reopen(other);
-              const c = await g(() => { const c = document.querySelector('#board .bd-card'); return { h: c.scrollHeight, room: innerHeight - c.getBoundingClientRect().height, scrolls: c.scrollHeight > c.clientHeight + 1 }; });
-              if (c.scrolls || c.room < 24 + 16) fail(`the board's card leaves too little room in ${mode} (${other}): ${JSON.stringify(c)} (24 px to spare expected)`);
-              const smallerOther = await whole(other);
-              await shot(`board-card-${other}`);
-              told += `the card in "${other}": ${c.room} px to spare${smallerOther.length ? `, made smaller to keep a word whole: ${smallerOther.join(', ')}` : ''}; `;
-              await shut();
-            } finally {
-              await setLang(lang).catch(() => {});
-            }
             await reopen(lang);
           }
           if (smaller.length) told += `names made smaller to keep a word whole: ${smaller.join(', ')}; `;
@@ -8086,15 +8068,6 @@ try {
               });
               await tallestHead();
               await shot('picture-half-full');
-              // and in Russian (its title and its stars are longer)
-              const lang = await g(() => localStorage.getItem('amw-lang') ?? 'uk'), setLang = (l) => g((x) => document.querySelector(`#langs button[data-lang="${x}"]`).click(), l);
-              try {
-                await closeBook().catch((e) => fail(`the book cannot be closed: ${why(e)}`));
-                await setLang(lang === 'ru' ? 'uk' : 'ru');
-                await bookPicture();
-                await tallestHead();
-                await shot(`picture-half-full-${lang === 'ru' ? 'uk' : 'ru'}`);
-              } finally { await setLang(lang).catch(() => {}); }
               await closeBook().catch((e) => fail(`the book cannot be closed: ${why(e)}`));
             }
           }
@@ -8162,7 +8135,7 @@ try {
         const page = () => g(() => ({ tiles: [...document.querySelectorAll('#satchel .tile.sat')].map((b) => ({ kind: b.dataset.kind, sel: b.classList.contains('sel') })),
           say: document.querySelector('#collectSay').textContent }));
         const lang = await g(() => localStorage.getItem('amw-lang') ?? 'uk'), other = lang === 'uk' ? 'ru' : 'uk';
-        const setLang = (l) => g((x) => document.querySelector(`#langs button[data-lang="${x}"]`).click(), l);
+        const setLang = async () => {}   /* (the game has one language since 2026-12-08: «2 - русский - убираем») */;
         let kinds = [], picked = '';
         try {
           await openPage();
@@ -8190,11 +8163,6 @@ try {
           await tapOn('#satchel [data-kind="mushroom"]').catch((e) => fail(`the tile of the mushroom cannot be pressed: ${why(e)}`));
           await until(() => __game.gear.get('side') === 'satchel' && __game.gear.parts.satchel.object.visible && __game.gear.find === 'mushroom', null, 'the mushroom did not put the satchel on again', 5);
           await close();
-          // the other language: the page measured with its words
-          await setLang(other);
-          await openPage();
-          await until((l) => (l === 'ru' ? /рюкзаке/ : /рюкзаку/).test(document.querySelector('#collectSay').textContent), other, `the line of the satchel's page is not in "${other}"`);
-          await shot(`satchel-page-${other}`);
         } finally {
           await close().catch(() => {});
           await setLang(lang).catch(() => {});
@@ -8863,9 +8831,8 @@ try {
               const len = (t) => Math.max(title(t.uk).length, title(t.ru).length);
               return [...m.TALES].sort((a, b) => len(b) - len(a)).slice(0, 5).map((t) => t.id);
             };
-            // the section drawn anew in a language: the language's own button of the start screen, then the gate again
+            // the section drawn anew (the game has one language since 2026-12-08): the gate again
             const openIn = async (lang) => {
-              await g((l) => document.querySelector(`#langs button[data-lang="${l}"]`).click(), lang);
               if (await visible('#parents')) { await page.click('#parentsClose'); await page.click('#btnBook'); await calm(); await page.click('#btnParents'); await calm(); }
               const q = await read();
               await page.type('#gateA', String(q.answer)); await calm();
@@ -8886,7 +8853,7 @@ try {
             const said = [];
             const was = await g(() => localStorage.getItem('amw-lang') ?? 'uk');
             try {
-              for (const lang of [was, was === 'uk' ? 'ru' : 'uk']) {
+              for (const lang of [was]) {
                 await openIn(lang);
                 // (the pictures of the language the walkthrough plays in are taken above: "31-parents", "31-subjects")
                 if (lang !== was) await shot(`31-parents-${lang}`);
@@ -9842,7 +9809,7 @@ try {
           // on both languages; the lever's pieces taken off again, the plot as it was ----
           {
             const lang0 = await g(() => localStorage.getItem('amw-lang') ?? 'uk'), other = lang0 === 'uk' ? 'ru' : 'uk';
-            const setLang = (l) => g((x) => document.querySelector(`#langs button[data-lang="${x}"]`).click(), l);
+            const setLang = async () => {}   /* (the game has one language since 2026-12-08: «2 - русский - убираем») */;
             const fill = await g(() => {
               const kinds = new Set(__game.build.state().cols.flat()), put = [];
               for (let i = 0, z = 0; z < 8 && kinds.size < 62; z++) for (let x = 0; x < 8 && kinds.size < 62; x++) {
@@ -9857,8 +9824,7 @@ try {
             if (!k63) fail('no kind on the bar that is not on the plot');
             const cellFree = await g(() => { const s = __game.build.state(); return __game.build.cells().find((c) => { const col = s.cols[c.x + c.z * 8]; return col.length < 3 && !col.includes('bed'); }) ?? null; });
             if (!cellFree) fail('no cell to put a 63rd kind on');
-            for (const lang of [lang0, other]) {
-              if (lang !== lang0) await setLang(lang);
+            for (const lang of [lang0]) {
               const pick = await center(`#buildBar [data-kind="${k63}"]`);
               await tapAt(pick.x, pick.y);
               await tapAt(cellFree.sx, cellFree.sy);
@@ -9871,7 +9837,7 @@ try {
             await setLang(lang0);
             const off = await g((put) => put.reverse().map(([x, z]) => __game.build.erase(x, z)).every(Boolean), fill.put);
             if (!off || JSON.stringify((await state()).cols) !== JSON.stringify(built.cols)) fail('the lever\'s pieces not taken off the plot again');
-            told.push(`62 kinds by the lever, a 63rd refused with its note on both languages`);
+            told.push(`62 kinds by the lever, a 63rd refused with its note`);
           }
           await tapAt(...Object.values(await center('#buildSide .end')).slice(0, 2));
           if (!(await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10))) fail('✅ did not end the building');
@@ -9931,8 +9897,7 @@ try {
           const actionIs = (labels) => gameUntil((ls) => { const b = document.getElementById('btnAct'); return !!b && !b.classList.contains('hidden') && getComputedStyle(b).display !== 'none' && ls.includes(b.textContent.trim()); }, labels, 10);
           const was = await g(() => localStorage.getItem('amw-lang') ?? 'uk'), other = was === 'uk' ? 'ru' : 'uk';
           const fed = [];
-          for (const [bx, plant, guest, lang] of [[0, 'carrot', 'rabbit', was], [1, 'pumpkin', 'mouse', other]]) {
-            if (lang !== was) { await g((l) => localStorage.setItem('amw-lang', l), lang); await open(withPlot); }
+          for (const [bx, plant, guest, lang] of [[0, 'carrot', 'rabbit', was], [1, 'pumpkin', 'mouse', was]]) {
             // beside the ripe bed, on the plot's open side
             const b = cell(bx, 6);
             await g((p) => { __game.teleport(p.x, p.z + 1.1); }, b);
@@ -9959,10 +9924,6 @@ try {
             if ((await g((pl) => __game.harvest.crops()[pl] ?? 0, plant)) !== 0) fail(`${lang}: feeding took no ${plant} from the store`);
             fed.push(`${guest} (${lang})`);
           }
-          await g((l) => localStorage.setItem('amw-lang', l), was);
-          // and the page's own language back at once (the steps after this one and their frames are in the game's language)
-          await g((l) => document.querySelector(`#langs button[data-lang="${l}"]`)?.click(), was);
-          if (!(await gameUntil((l) => document.querySelector('#langs button.sel')?.dataset.lang === l, was, 5))) fail(`the language not back to ${was}`);
           const guestsSaved = await g(() => JSON.parse(localStorage.getItem('amw-save') || '{}').worlds?.glade?.guests ?? null);
           if (JSON.stringify(guestsSaved) !== JSON.stringify(['rabbit', 'mouse'])) fail(`the guests are not stored: ${JSON.stringify(guestsSaved)}`);
           told.push('beds put empty, the first seed with the first, «Посадити» by a finger and three by the lever');
@@ -10133,12 +10094,7 @@ try {
           if (after.put !== 2 || after.n !== '0' || !after.none) fail(`two "${k0}" given: ${after.put} put by three taps, its number ${after.n}, dimmed ${after.none}`);
           await g(() => { __game.build.close(); });
           await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10);
-          // the same pages in Russian: the bar has no words, its numbers and badges are measured under the other language too
-          await g((l) => { localStorage.setItem('amw-lang', l); }, langOther);
-          await giftPages(langOther);
-          await g((l) => { __game.build.close(); localStorage.setItem('amw-lang', l); }, langBack);
-          await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10);
-          told.push(`${giftKinds.length} gifts on ${giftPagesN} pages turned by 🎁 (uk, ru), each measured; two "${k0}" put, the third refused`);
+          told.push(`${giftKinds.length} gifts on ${giftPagesN} pages turned by 🎁, each measured; two "${k0}" put, the third refused`);
           await g(() => {
             const s = __game.save.worlds.glade, kinds = ['carrot', 'pumpkin', 'sunflower', 'strawberry', 'raspberry', 'blueberry', 'watermelon', 'cottoncandy', 'starflower'];
             s.build = { v: 1, w: 8, d: 8, h: 3, kinds: ['bed'], cells: Array.from({ length: 192 }, (_, i) => (i < 64 ? '00' : '.0')).join('') };
@@ -10260,7 +10216,7 @@ try {
           }
           told.push('✕ declined one with nothing taken; the book took the card away and it came back with the same three; an empty bed and no seed - a seed three times of three, one taken and stored');
           // the longest words of the gifts, measured on the screen (every frame is) in both languages
-          for (const lang of [lang0, lang0 === 'uk' ? 'ru' : 'uk']) {
+          for (const lang of [lang0]) {
             if (lang !== lang0) { await g((l) => localStorage.setItem('amw-lang', l), lang); await open(); }
             await g((x) => { __game.gifts.pretend(x); }, LONGEST);
             await owed(`of the longest words (${lang})`);
@@ -10519,28 +10475,11 @@ try {
       }
       if (has('start-again')) {
         await calm(); await shot('40-start-again');
-        // The start screen of a returning player in the other language too (2026-12-04: no walkthrough measured it in
-        // Russian, the longer title): its own language button redraws the panel in place; then back, as it was.
+        // The start screen has no language buttons since 2026-12-08 (the customer: «2 - русский - убираем»), and a device
+        // that kept «ru» reads Ukrainian (src/ui/strings.ts savedLang)
         {
-          const fail = (what) => { throw new Error(`start screen in the other language: ${what}`); };
-          const was = await g(() => localStorage.getItem('amw-lang') ?? 'uk'), other = was === 'uk' ? 'ru' : 'uk';
-          const title = () => g(() => document.querySelector('#title')?.textContent ?? '');
-          const t0 = await title();
-          let tOther = '';
-          for (const [l, n] of [[other, `40-start-again-${other}`], [was, null]]) {
-            await tapOn(`#langs button[data-lang="${l}"]`).catch((e) => fail(`the button "${l}" cannot be pressed: ${why(e)}`));
-            if ((await g(() => localStorage.getItem('amw-lang') ?? 'uk')) !== l) fail(`the button "${l}" did not set the language`);
-            if (!(await g((x) => document.querySelector(`#langs button[data-lang="${x}"]`).classList.contains('sel'), l))) fail(`the button "${l}" is not marked chosen`);
-            await g(() => document.fonts.ready.then(() => true));
-            await calm();
-            if (n) {
-              tOther = await title();
-              if (tOther === t0) fail(`the title stayed "${t0}" in "${l}"`);
-              await shot(n);
-            }
-          }
-          if ((await title()) !== t0) fail(`the title is "${await title()}" back in "${was}", not "${t0}"`);
-          console.log(`start screen: measured in "${other}" too ("${tOther}", then back to "${t0}")`);
+          const st = await g(() => ({ buttons: document.querySelectorAll('#langs, [data-lang]').length, lang: localStorage.getItem('amw-lang') }));
+          if (st.buttons || (st.lang !== null && st.lang !== 'uk')) errors.push(`start screen: language buttons ${st.buttons}, amw-lang "${st.lang}" - none and Ukrainian expected`);
         }
         // "Start again" really starts again: after the reload the save is the one of a new player. The game saves itself
         // on the way out (pagehide), and that once wrote the whole progress straight back.

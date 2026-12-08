@@ -190,23 +190,19 @@ describe('language selection', () => {
     expect(m.lang).toBe('ru');
   });
 
-  it('reads a saved language and ignores an unknown one', async () => {
-    vi.stubGlobal('localStorage', fakeStorage({ 'amw-lang': 'ru' }));
-    expect((await freshModule()).lang).toBe('ru');
-    for (const junk of ['de', '', 'toString', 'UK']) {
-      vi.stubGlobal('localStorage', fakeStorage({ 'amw-lang': junk }));
+  // The game is Ukrainian only (the customer 2026-12-08: «2 - русский - убираем»): a saved «ru» - a device that chose it
+  // before - and any other value read Ukrainian, and the key is written back as «uk» for the start watchdog of index.html
+  it('reads Ukrainian whatever language was saved, and writes it back', async () => {
+    for (const was of ['ru', 'de', '', 'toString', 'UK']) {
+      const storage = fakeStorage({ 'amw-lang': was });
+      vi.stubGlobal('localStorage', storage);
       expect((await freshModule()).lang).toBe('uk');
+      expect(storage.getItem('amw-lang')).toBe('uk');
     }
-  });
-
-  it('saves the chosen language', async () => {
-    const storage = fakeStorage();
-    vi.stubGlobal('localStorage', storage);
-    const m = await freshModule();
-    expect(m.lang).toBe('uk');
-    m.setLang('ru');
-    expect(storage.getItem('amw-lang')).toBe('ru');
-    expect((await freshModule()).lang).toBe('ru');
+    const none = fakeStorage();
+    vi.stubGlobal('localStorage', none);
+    expect((await freshModule()).lang).toBe('uk');
+    expect(none.getItem('amw-lang')).toBe(null);   // a new player's storage is not written
   });
 
   it('t follows the language, voiceText stays Ukrainian', () => {

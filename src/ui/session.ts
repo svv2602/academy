@@ -97,13 +97,9 @@ async function asleep(): Promise<void> {
   const bye = pickOther(GOODBYE, null);
   const render = () => { $('sleepSay').textContent = t(bye); $('wake').textContent = t('cont'); };
   render();
-  // The language buttons stay on the start screen: the cat's goodbye follows them.
-  const langs = [...document.querySelectorAll<HTMLElement>('#langs button')];
-  for (const b of langs) b.addEventListener('click', render);
   hide(sleep, false); hide(start, false);
   void say(bye, voiceText(bye), 'story');
   await oneTap(['wake']);
-  for (const b of langs) b.removeEventListener('click', render);
   unlockAudio();   // as "Play" does: the tap may be the first of a page whose sound the browser held
   hide(sleep, true); hide(start, true);
   for (const [node, hidden] of was) hide(node, hidden);

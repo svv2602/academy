@@ -141,15 +141,7 @@ async function noWebGL() {
       await layout(page, 'no-webgl', 'mobile');
       await layout(page, 'no-webgl', 'mobile-portrait');
       await page.setViewportSize(SIZES.mobile);
-      await page.locator('#langs [data-lang="ru"]').click();
-      const ru = await text(page, '#noticeText');
-      if (!ru.includes(TEXT.no_webgl.ru)) fail(`no WebGL: after RU the message is not Russian: "${ru}"`);
-      // The chosen language is remembered: the next opening shows the message in it at once.
-      await page.reload();
-      await page.locator('#noticeText').waitFor({ state: 'visible', timeout: T(15000) }).catch(() => {}); /* clock: page-load */
-      const again = await text(page, '#noticeText').catch(() => '');
-      if (!again.includes(TEXT.no_webgl.ru)) fail(`no WebGL: reopened with RU chosen, the message is not Russian: "${again}"`);
-      await page.locator('#langs [data-lang="uk"]').click();
+      // (no language buttons since 2026-12-08, «2 - русский - убираем»: the message is Ukrainian only)
     }
     await page.waitForTimeout(T(1500));   // anything the game would still try to do comes now /* clock: quiet-window */
     for (const [sel, what] of [['#loading', 'the loading bar'], ['#setup', 'the start menu'], ['#retry', 'the "try again" button']]) {
@@ -193,10 +185,6 @@ async function blockedModel(target = BLOCKED, full = true) {
       await layout(page, 'load', 'mobile');
       await layout(page, 'load', 'mobile-portrait');
       await page.setViewportSize(SIZES.mobile);
-      await page.locator('#langs [data-lang="ru"]').click();
-      if ((await text(page, '#retry')) !== TEXT.retry.ru) fail(`blocked model: after RU the button says "${await text(page, '#retry')}"`);
-      if (!(await text(page, '#noticeText')).includes(TEXT.load_failed.ru)) fail('blocked model: after RU the message is not Russian');
-      await page.locator('#langs [data-lang="uk"]').click();
     }
     // Before the button only the blocked model may have failed; the game says once why it stopped.
     const own = log.filter((l) => !l.includes('net::ERR_FAILED') && !l.includes(file) && !/^error: the game could not load:/.test(l));
@@ -329,9 +317,6 @@ async function blockedCode() {
       if (await visible(page, '#loading')) fail(`${what}: the loading bar is shown next to the message`);
       for (const size of Object.keys(SIZES)) await layout(page, 'code', size);
       await page.setViewportSize(SIZES.mobile);
-      await page.locator('#langs [data-lang="ru"]').click();
-      if ((await text(page, '#retry')) !== TEXT.retry.ru || !(await text(page, '#noticeText')).includes(TEXT.load_failed.ru)) fail(`${what}: after RU the message is not Russian`);
-      await page.locator('#langs [data-lang="uk"]').click();
       await page.waitForTimeout(T(1500)); /* clock: quiet-window */
       if (navs !== 2) fail(`${what} for good: the page went on reloading (${navs} navigations)`);
       await page.unroute(entry, block);
