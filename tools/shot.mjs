@@ -128,11 +128,9 @@ const SIZES = {
 const size = SIZES[mode];
 if (!size) usage(`unknown size "${mode}": use one of ${Object.keys(SIZES).join(', ')}`);
 const touch = size.touch;
-const BUTTON_GAP = 4;       // px: the smallest gap between two buttons (fails where GAP_FAILS holds, printed elsewhere)
-// where two buttons that touch fail the walkthrough: the parents' section (2026-12-08), the book and the task panel
-// (2026-12-08, steps 2 and 3 of the lead's plan); elsewhere the touch is printed until its screens are put right
-const GAP_FAILS = '#parents, #book, #task';
-const touching = { n: 0, screens: new Set(), told: -1 };
+// px: the smallest gap between two buttons; two that touch fail the walkthrough on every screen (the parents' section,
+// the book and the task panel first, 2026-12-08; the rest of the game once its last touch was put right, the same day)
+const BUTTON_GAP = 4;
 const MIN_BUTTON = 44;      // px: the smallest width and height of anything that is pressed with a finger
 if (!GL_ARGS[gl]) usage(`unknown E2E_GL="${gl}": use "gl" (real GPU, default) or "swiftshader" (software rendering)`);
 if (!(slow > 0)) usage(`bad E2E_SLOW="${process.env.E2E_SLOW}": expected a positive number`);
@@ -711,7 +709,6 @@ try {
   };
   jankEnd = async () => {
     await jankLine(null);
-    if (touching.told !== touching.n) { touching.told = touching.n; console.log(`buttons touching (print only, gap under ${BUTTON_GAP} px, outside ${GAP_FAILS}): ${touching.n} on ${touching.screens.size} screen(s)${touching.screens.size ? ` - ${[...touching.screens].join(', ')}` : ''}`); }
     if (jank.all.length === jank.told) return;
     jank.told = jank.all.length;
     const top = [...jank.all].sort((a, b) => b.over - a.over || b.longest - a.longest).slice(0, 5);
@@ -1113,7 +1110,7 @@ try {
     // (E2E_FONT draws everything in another font on purpose: then only its loading is waited for)
     const fontUp = await g((own) => document.fonts.ready.then(() => !own || document.fonts.check('800 16px Nunito', 'Аа')), !font.faces.length);
     if (!fontUp) { errors.push(`layout: ${mode} ${screen}: the game's font Nunito is not loaded - nothing measured`); return true; }
-    const found = await g(([min, names, force, GAP, GAP_FAILS]) => {
+    const found = await g(([min, names, force, GAP]) => {
       if (!force && document.getAnimations().some((a) => names.includes(a.animationName) && a.playState === 'running')) return null;
       const vw = innerWidth, vh = innerHeight, out = [];
       const px = (n) => Math.round(n * 10) / 10;
@@ -1209,17 +1206,18 @@ try {
         if (cross(boxes.get(a), boxes.get(b))) out.push(`${label(a)} overlaps ${label(b)}: ${at(boxes.get(a))} and ${at(boxes.get(b))}`);
         // 3a. two buttons do not touch either (the customer 2026-12-08: «кнопки наезжают друг на друга» - pills of the
         //     parents' rows standing edge to edge, 0 px, passed the overlap rule): the gap between them at least GAP px.
-        //     Where GAP_FAILS holds (the parents' section, the book, the task panel) it fails; elsewhere it is printed only (a line marked "~",
-        //     counted by the walkthrough).
         // (the cat's bubble is a button only to say its line again: it lies over the game on purpose and has its own rule,
         //  4 below - it covers no button - so a button beside it is not a touch)
         // (two nests of a figure of sticks, src/logic/sticks.show.ts, may stand edge to edge: the figure of sticks is a picture,
         //  its sticks touch on purpose - a square is four sticks meeting at its corners; a nest beside an answer, ✕ or 💡
         //  is held to the rule as any button)
-        else if (isButton(a) && isButton(b) && a.id !== 'bubble' && b.id !== 'bubble' && !(a.matches('.lg-nest') && b.matches('.lg-nest'))) {
+        // (the ⚙ of the tuning panel, src/ui/tuning.ts, is there under ?debug only: the child never sees it, and it stands at
+        //  the middle of the right edge, where the ⬇️ of flight comes up 52 px over the jump - 2 px apart on 832x384)
+        else if (isButton(a) && isButton(b) && a.id !== 'bubble' && b.id !== 'bubble' && a.id !== 'tuneBtn' && b.id !== 'tuneBtn'
+          && !(a.matches('.lg-nest') && b.matches('.lg-nest'))) {
           const p = boxes.get(a), q = boxes.get(b);
           const gap = Math.max(p.l - q.r, q.l - p.r, p.t - q.b, q.t - p.b);
-          if (gap < GAP) out.push(`${a.closest(GAP_FAILS) || b.closest(GAP_FAILS) ? '' : '~'}${label(a)} touches ${label(b)}: the gap ${px(gap)} px (under ${GAP}): ${at(p)} and ${at(q)}`);
+          if (gap < GAP) out.push(`${label(a)} touches ${label(b)}: the gap ${px(gap)} px (under ${GAP}): ${at(p)} and ${at(q)}`);
         }
       }
       // 3b. the task panel (2026-12-05): its buttons on the edge - "close" and the help - stand over its stage, never in
@@ -1273,15 +1271,11 @@ try {
         if (above(top(p), top(bubble)) && cross(box(p), box(bubble))) out.push(`#bubble is under ${label(p)}: ${at(box(bubble))} and ${at(box(p))}`);
       }
       return out;
-    }, [MIN_BUTTON, [...ENTRANCES], force, BUTTON_GAP, GAP_FAILS]);
+    }, [MIN_BUTTON, [...ENTRANCES], force, BUTTON_GAP]);
     if (found === null) return false;
     // 5 and 6: the text as drawn - a label inside its button, no text over a button not its own (tools/layout-text.mjs)
     found.push(...await g(textOverButtons, {}));
-    for (const f of found) {
-      if (!f.startsWith('~')) { errors.push(`layout: ${mode} ${screen}: ${f}`); continue; }
-      touching.n++; touching.screens.add(screen);
-      console.log(`buttons touching (print only): ${mode} ${screen}: ${f.slice(1)}`);
-    }
+    for (const f of found) errors.push(`layout: ${mode} ${screen}: ${f}`);
     return true;
   };
   // ---- offline: the network may be switched off only when the service worker can serve the whole game ----
