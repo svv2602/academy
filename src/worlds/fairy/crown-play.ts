@@ -20,6 +20,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { sfx, speaking } from '../../core/audio';
 import type { WorldState } from '../../core/save';
 import type { Game } from '../../game/context';
+import { carry } from '../../game/hero-acts';
 import { markOf, setMark } from '../../game/marks';
 import { dayKey } from '../../game/playtime';
 import type { Spot as ActionSpot } from '../../game/player';
@@ -113,6 +114,7 @@ export function createCrown(host: CrownHost, scope: WorldScope) {
   let gone = false;
   scope.own(() => {
     gone = true;
+    carry('crown', false);
     for (const m of [placeMesh, crown]) { g.scene.remove(m); m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
   });
 
@@ -173,6 +175,7 @@ export function createCrown(host: CrownHost, scope: WorldScope) {
       || (id === 'fox' && (phase === 'fox' || phase === 'deer' || phase === 'fly')) || (id === 'deer' && (phase === 'deer' || phase === 'fly')),
     update(dt: number, time: number) {
       if (gone) return;
+      carry('crown', phase === 'carry');   // the thing in her hands: she holds it out as she walks (the carrying clips)
       const done = chainDone(), hp = g.hero.root.position;
       const near = (a: Spot, r: number) => Math.hypot(hp.x - a.x, hp.z - a.z) < r;
       const free = !crownHold.held && !g.busy && !speaking();

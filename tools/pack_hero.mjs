@@ -22,7 +22,9 @@ const KEEP_ANIMS_2 = [
   // the beds: «Посадити» plants and waters, «Зібрати» picks (src/game/hero-acts.ts)
   'Farm_PlantSeed', 'Farm_Watering', 'Farm_Harvest',
   // a nod, drinking, a chest (src/game/hero-acts.ts)
-  'Yes', 'Consume', 'Chest_Open'];
+  'Yes', 'Consume', 'Chest_Open',
+  // carrying a scene's thing in her hands (src/game/hero-acts.ts carry; standing - src/game/hero.ts carryIdle)
+  'Walk_Carry_Loop'];
 
 async function mesh(name, outName, drop = /$^/, keepNormal = true) {
   const doc = await io.read(`${src}/${name}.gltf`);

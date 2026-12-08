@@ -15,6 +15,8 @@ const CLIPS: Record<string, string> = {
   Plant: 'Farm_PlantSeed', Water: 'Farm_Watering', Harvest: 'Farm_Harvest',
   // a nod (a choice made: the start screen, the shop, «Так!»), drinking a potion, opening a chest
   Nod: 'Yes', Drink: 'Consume', OpenChest: 'Chest_Open',
+  // walking with something in her hands (a scene's leaf, sprout, crown: src/game/hero-acts.ts carry)
+  Carry: 'Walk_Carry_Loop',
 };
 /**
  * Game names -> clips of the same library that a world may bring for the heroine in a file of its own (her "world
@@ -27,6 +29,29 @@ const WORLD_CLIPS: Record<string, string> = { Swim: 'Swim_Fwd_Loop', Float: 'Swi
  * play as they are.
  */
 export const SWIM_NAMES: Readonly<Record<string, string>> = { Idle: 'Float', Walk: 'Swim', Run: 'Swim' };
+/**
+ * While a scene has her carry something (src/game/hero-acts.ts carry): walking and running by the library's carrying
+ * walk, standing by Idle with the arms of that walk held still (`carryIdle`: the library has no standing carry).
+ */
+export const CARRY_NAMES: Readonly<Record<string, string>> = { Idle: 'CarryIdle', Walk: 'Carry', Run: 'Carry' };
+/** The bones of a clip that are her arms and hands (the library's skeleton): the shoulders down to the fingertips. */
+const ARM = /^(clavicle|upperarm|lowerarm|hand|index|middle|ring|pinky|thumb)_/;
+/**
+ * Standing with something in her hands: `idle` with the tracks of her arms taken from the first frame of `carry`, held
+ * through the whole clip (the legs, the body and the head breathe as in Idle).
+ */
+export function carryIdle(idle: THREE.AnimationClip, carry: THREE.AnimationClip): THREE.AnimationClip {
+  const arms = new Map(carry.tracks.filter((t) => ARM.test(t.name)).map((t) => [t.name, t]));
+  const tracks = idle.tracks.map((t) => {
+    const c = arms.get(t.name);
+    if (!c) return t.clone();
+    const n = c.getValueSize(), first = Array.from(c.values.slice(0, n));
+    const T = c.constructor as new (name: string, times: number[], values: number[]) => THREE.KeyframeTrack;
+    return new T(t.name, [0, idle.duration], [...first, ...first]);
+  });
+  return new THREE.AnimationClip('CarryIdle', idle.duration, tracks);
+}
+
 /** Crown height of the heroine standing in Idle: the same as the adult-body heroine had before TECH-14 (R17). */
 export const HERO_TOP = 1.53;
 
@@ -189,6 +214,8 @@ export async function buildHero(look: Look): Promise<Rig & {
     for (const t of clip.tracks) if (t.name === 'pelvis.position') t.values = t.values.map((v) => v * by);
   };
   const clips = gameClips(anims.animations, scaledPelvis(restPelvis / restY(anims.scene)));
+  const carry = clips.get('Carry'), idleClip = clips.get('Idle');
+  if (carry && idleClip) clips.set('CarryIdle', carryIdle(idleClip, carry));
   // A world's file of clips has the same UAL skeleton: its pelvis goes through the same scaling, by its own rest pose.
   const worldClips = (file: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }) =>
     gameClips(file.animations, scaledPelvis(restPelvis / restY(file.scene)), WORLD_CLIPS);

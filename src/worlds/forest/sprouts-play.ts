@@ -17,6 +17,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { sfx, speaking } from '../../core/audio';
 import type { WorldState } from '../../core/save';
 import type { Game } from '../../game/context';
+import { carry } from '../../game/hero-acts';
 import { markOf, setMark } from '../../game/marks';
 import { dayKey } from '../../game/playtime';
 import type { Spot } from '../../game/player';
@@ -108,6 +109,7 @@ export function createSprouts(host: SproutsHost, scope: WorldScope) {
   let gone = false;
   scope.own(() => {
     gone = true;
+    carry('sprouts', false);
     for (const m of [...meshes, carriedSprout, lump]) { (m.material as THREE.Material).dispose(); }
     g.scene.remove(...meshes, carried);
     for (const geo of new Set([sproutGeo, treeGeo, lump.geometry, glows.geometry])) geo.dispose();
@@ -188,6 +190,7 @@ export function createSprouts(host: SproutsHost, scope: WorldScope) {
     moves: (id: string) => (id === 'shustrik' || id === 'kolyuchka') && (phase === 'come' || phase === 'tell' || phase === 'walk' || phase === 'answer' || phase === 'back'),
     update(dt: number, time: number) {
       if (gone) return;
+      carry('sprouts', phase === 'carry');   // the thing in her hands: she holds it out as she walks (the carrying clips)
       const done = host.chainDone(), hp = g.hero.root.position;
       const near = (a: Place, r = SMALL_R) => Math.hypot(hp.x - a.x, hp.z - a.z) < r;
       const atShustrik = Math.hypot(hp.x - shustrik.pos.x, hp.z - shustrik.pos.z);

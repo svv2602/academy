@@ -18,6 +18,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { sfx, speaking } from '../../core/audio';
 import type { WorldState } from '../../core/save';
 import type { Game } from '../../game/context';
+import { carry } from '../../game/hero-acts';
 import { markOf, setMark } from '../../game/marks';
 import { dayKey } from '../../game/playtime';
 import type { Spot } from '../../game/player';
@@ -147,6 +148,7 @@ export function createCaterpillar(host: CaterpillarHost, scope: WorldScope) {
   let gone = false;
   scope.own(() => {
     gone = true;
+    carry('caterpillar', false);
     for (const m of all) { g.scene.remove(m); (m.material as THREE.Material).dispose(); }
     for (const geo of new Set(all.map((m) => m.geometry))) geo.dispose();
   });
@@ -208,6 +210,7 @@ export function createCaterpillar(host: CaterpillarHost, scope: WorldScope) {
     spots: [flowerSpot, ...branchSpots],
     update(dt: number, time: number) {
       if (gone) return;
+      carry('caterpillar', phase === 'carry');   // the thing in her hands: she holds it out as she walks (the carrying clips)
       const done = host.chainDone();
       const hp = g.hero.root.position, near = (p: { x: number; z: number }, r = SMALL_R) => Math.hypot(hp.x - p.x, hp.z - p.z) < r;
       const atUnicorn = Math.hypot(hp.x - unicorn.pos.x, hp.z - unicorn.pos.z);

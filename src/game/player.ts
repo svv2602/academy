@@ -11,7 +11,7 @@ import { EDGE_IN, PERCH_CAM, SEAT, UP_SPEED, edgeOf, perched, sinkOf } from './p
 import { createHeroActs, heroActs } from './hero-acts';
 import { tellOnce } from './pip-told';
 import { CAT_TAP_Y } from './companion';
-import { SWIM_NAMES } from './hero';
+import { CARRY_NAMES, SWIM_NAMES } from './hero';
 import { createRipple } from './ripple';
 import { GROUND, pace, speedometer } from './stride';
 import type { Key } from '../ui/strings';
@@ -277,7 +277,7 @@ export function createPlayer(g: Game): Player {
       // In the water (WorldDef.move): no gravity and no jump, she keeps her height above the ground - or rises while the
       // button of the jump is held; standing, walking and running are played by the swimming clips (Actor.rename).
       const swim = swimming(g);
-      hero.rename(swim ? SWIM_NAMES : null);
+      hero.rename(swim ? SWIM_NAMES : acts.carrying ? CARRY_NAMES : null);
       if (swim) {
         // up while the button (Space) is held, down softly once let go (./swim.ts)
         vy = 0; grounded = true;

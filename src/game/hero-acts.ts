@@ -28,10 +28,18 @@ export interface HeroActs {
   faceCamera(on: boolean): void;
   /** Whether she is held facing the camera (`faceCamera`): her frame turns her to it each frame. */
   readonly facing: boolean;
+  /**
+   * She carries something in her hands for `who` (a scene: the caterpillar's leaf, a sprout, the crown) while `on`: her
+   * standing and walking are played by the carrying clips (src/game/hero.ts CARRY_NAMES) while any scene asks for it.
+   */
+  carry(who: string, on: boolean): void;
+  /** Whether any scene has her carry now. */
+  readonly carrying: boolean;
 }
 
 export function createHeroActs(hero: Actor): HeroActs {
   let queue: string[] = [], left = 0, facing = false, before = 0, keep = false;
+  const carriers = new Set<string>();
   const next = () => {
     while (queue.length) {
       const name = queue.shift()!, a = hero.action(name);
@@ -56,6 +64,8 @@ export function createHeroActs(hero: Actor): HeroActs {
       else if (!on && facing) { facing = false; hero.heading = before; hero.root.rotation.y = before; }
     },
     get facing() { return facing; },
+    carry(who, on) { if (on) carriers.add(who); else carriers.delete(who); },
+    get carrying() { return carriers.size > 0; },
     update(dt) {
       if (left <= 0) return;
       if ((left -= dt) <= 0) next();
@@ -74,3 +84,5 @@ export const faceCamera = (on: boolean) => heroActs.now?.faceCamera(on);
 export const cheer = () => heroActs.now?.perform(['Nod'], undefined, true);
 /** Plays a pose of the heroine (`names`, the game names of her clips), if her frame is there. */
 export const perform = (names: readonly string[], at?: { x: number; z: number }) => heroActs.now?.perform(names, at);
+/** Has her carry something in her hands for the scene `who` (`on`), or no longer (see HeroActs.carry). */
+export const carry = (who: string, on: boolean) => heroActs.now?.carry(who, on);
