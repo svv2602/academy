@@ -1886,29 +1886,40 @@ try {
       }
 
       // ---- the heroine (TECH-14): one child model on the game skeleton. In every clip of hers the lowest foot bone
-      // stays within 3 cm of the ground (the pelvis of the clips is scaled to her legs); the look re-paints the dress
-      // but no skin texel of her texture; pictures of her standing, walking and in a jump ----
+      // stays within 3 cm of the ground (the pelvis of the clips is scaled to her legs) - but the sitting ones (Sit,
+      // SitDown, SitUp: src/game/perch.ts, the library sits as on a chair, her feet off the ground over the edge of a top),
+      // measured by their own: the pelvis comes down to a seat (under 80 % of its height in Idle) and the feet stay under
+      // the pelvis; the look re-paints the dress but no skin texel of her texture; pictures of her standing, walking and in a jump ----
       if (has('heroine')) {
         const fail = (what) => { throw new Error(`the heroine: ${what}`); };
         const FEET = 0.03;
         const body = await g(async (feet) => {
           const THREE = __game.THREE, { model, root } = __game.hero, meshes = [], bones = {};
           model.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); if (o.isBone) bones[o.name] = o; });
-          const out = { meshes: meshes.length, bones: Object.keys(bones).length, feet: [], skin: 0, skinPainted: 0, dressPainted: 0 };
+          const out = { meshes: meshes.length, bones: Object.keys(bones).length, feet: [], seat: [], skin: 0, skinPainted: 0, dressPainted: 0 };
           if (meshes.length !== 1) return out;
           // Every clip of hers, sampled 13 times on a mixer of its own; the game's mixer poses her again in the next frame.
           const mixer = new THREE.AnimationMixer(model), v = new THREE.Vector3();
           for (const [name, action] of __game.hero.actions) {
             const clip = action.getClip(), a = mixer.clipAction(clip);
             a.play();
-            let low = Infinity;
+            let low = Infinity, pelvisLow = Infinity, over = -Infinity;
             for (let k = 0; k <= 12; k++) {
               mixer.setTime(clip.duration * k / 12); root.updateMatrixWorld(true);
-              for (const b of ['foot_l', 'foot_r', 'ball_l', 'ball_r']) low = Math.min(low, bones[b].getWorldPosition(v).y - root.position.y);
+              const pelvis = bones.pelvis.getWorldPosition(v).y - root.position.y;
+              pelvisLow = Math.min(pelvisLow, pelvis);
+              for (const b of ['foot_l', 'foot_r', 'ball_l', 'ball_r']) {
+                const y = bones[b].getWorldPosition(v).y - root.position.y;
+                low = Math.min(low, y); over = Math.max(over, y - pelvis);
+              }
             }
             a.stop(); mixer.uncacheAction(clip);
-            if (Math.abs(low) > feet) out.feet.push(`${name} ${low.toFixed(3)} m`);
+            if (/^Sit/.test(name)) out.seat.push({ name, pelvis: pelvisLow, over });
+            else if (Math.abs(low) > feet) out.feet.push(`${name} ${low.toFixed(3)} m`);
+            if (name === 'Idle') out.idlePelvis = pelvisLow;
           }
+          // the sitting clips: down to a seat, the feet under the pelvis
+          for (const x of out.seat) if (!(x.pelvis < 0.8 * out.idlePelvis) || x.over > 0) out.feet.push(`${x.name}: the pelvis at its lowest ${x.pelvis.toFixed(3)} m (Idle ${out.idlePelvis.toFixed(3)}), a foot ${x.over.toFixed(3)} m over it`);
           mixer.uncacheRoot(model);
           // The painted texture against the file it was painted from: skin texels (orange hues, mid to light) unchanged.
           const map = meshes[0].material.map, img = await createImageBitmap(await (await fetch(new URL('models/hero/tex/T_Child_BaseColor.webp', document.baseURI))).blob());
@@ -1927,7 +1938,8 @@ try {
         }, FEET);
         if (body.meshes !== 1) fail(`${body.meshes} skinned meshes instead of the one child model`);
         if (body.bones !== 65) fail(`${body.bones} bones instead of the 65 of the game skeleton`);
-        if (body.feet.length) fail(`the feet leave the ground by more than ${FEET * 100} cm: ${body.feet.join(', ')}`);
+        if (body.feet.length) fail(`the feet leave the ground by more than ${FEET * 100} cm (a sitting clip: not down to a seat, or a foot over the pelvis): ${body.feet.join(', ')}`);
+        if (body.seat.length !== 3) fail(`${body.seat.length} sitting clips of hers (Sit, SitDown, SitUp expected): ${body.seat.map((x) => x.name).join(', ')}`);
         if (body.noCanvas) fail('her texture is not the painted canvas of T_Child_BaseColor');
         if (!body.skin || body.skinPainted) fail(`the look re-painted ${body.skinPainted} of ${body.skin} skin texels`);
         if (!body.dressPainted) fail('the look did not re-paint the dress');
