@@ -90,8 +90,9 @@ body.touring #bubble p { font-size: clamp(14px, min(2.2vw, 4.4vh), 20px); }
 #btnJump { right: max(22px, env(safe-area-inset-right)); bottom: max(26px, env(safe-area-inset-bottom)); width: 84px; height: 84px; font-size: 34px; color: #6b8fe0; }
 body:not(.touch) #btnJump { display: none !important; }
 /* the button down: over the jump, in the air and high in the water only (src/game/player.ts); C or Ctrl on a computer */
-#btnDown { right: max(32px, calc(env(safe-area-inset-right) + 10px)); bottom: max(124px, calc(env(safe-area-inset-bottom) + 98px)); width: 64px; height: 64px;
-  font-size: 28px; color: #6b8fe0; }
+/* (52 px: under the debug ⚙ at the middle of the right edge in a 384 px high window) */
+#btnDown { right: max(38px, calc(env(safe-area-inset-right) + 16px)); bottom: max(116px, calc(env(safe-area-inset-bottom) + 90px)); width: 52px; height: 52px;
+  font-size: 24px; color: #6b8fe0; }
 body:not(.touch) #btnDown { display: none !important; }
 #btnAct { right: max(120px, calc(env(safe-area-inset-right) + 100px)); bottom: max(70px, calc(env(safe-area-inset-bottom) + 44px)); min-width: 104px; height: 104px;
   padding: 0 18px; font-size: 22px; background: linear-gradient(#fff7c4, #ffd95e); color: #9a5a00; box-shadow: 0 6px 0 #e0a92a; animation: pulse 1.1s infinite; }

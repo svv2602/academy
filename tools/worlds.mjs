@@ -2171,13 +2171,13 @@ async function travelScenarios({ url, shots, asked, list, fail: report, block, r
       /**
        * In the water, the button down (the customer's «да» of 2026-12-08 ≈01:45 to two buttons): hidden at her height;
        * Space held until she is 1.5 m up - the button down is on the screen beside the jump button (both whole in the
-       * window, 44 px at least, over nothing: a picture of it); then C held instead: her way back to her height in game
+       * window, 44 px at least, over no button, the debug ⚙ too: a picture of it); then C held instead: her way back to her height in game
        * seconds, how far below it she went, the clips, and the button hidden again once she is there.
        */
       const downSample = async () => {
         const buttons = () => p.g(() => {
           const r = (id) => { const e = document.getElementById(id); if (e.classList.contains('hidden')) return null; const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
-          return { down: r('btnDown'), jump: r('btnJump'), act: r('btnAct'), vw: innerWidth, vh: innerHeight };
+          return { down: r('btnDown'), jump: r('btnJump'), act: r('btnAct'), tune: document.getElementById('tuneBtn') ? r('tuneBtn') : null, vw: innerWidth, vh: innerHeight };
         });
         const before = await buttons();
         const from = await p.g(() => __game.hero.root.position.y);
@@ -2316,7 +2316,7 @@ async function travelScenarios({ url, shots, asked, list, fail: report, block, r
       const whole = (b, vw, vh) => b && b.x >= 0 && b.y >= 0 && b.x + b.w <= vw && b.y + b.h <= vh && b.w >= 44 && b.h >= 44;
       const over = (a, b) => a && b && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
       if (dived.before.down) fail(`${name}: the button down is on the screen with her at her height in the water: it shows only up there`);
-      if (!whole(dived.up.down, dived.up.vw, dived.up.vh) || over(dived.up.down, dived.up.jump) || over(dived.up.down, dived.up.act)) fail(`${name}: 1.5 m up in the water the button down is ${JSON.stringify(dived.up.down)} (the jump button ${JSON.stringify(dived.up.jump)}, the action button ${JSON.stringify(dived.up.act)}, the window ${dived.up.vw}x${dived.up.vh}): expected it whole in the window, 44 px at least, over neither`);
+      if (!whole(dived.up.down, dived.up.vw, dived.up.vh) || over(dived.up.down, dived.up.jump) || over(dived.up.down, dived.up.act) || over(dived.up.down, dived.up.tune)) fail(`${name}: 1.5 m up in the water the button down is ${JSON.stringify(dived.up.down)} (the jump button ${JSON.stringify(dived.up.jump)}, the action button ${JSON.stringify(dived.up.act)}, the debug ⚙ ${JSON.stringify(dived.up.tune)}, the window ${dived.up.vw}x${dived.up.vh}): expected it whole in the window, 44 px at least, over none of them`);
       if (dived.t === null || dived.t > 1.6 || dived.fall > 0.01 || dived.clips.includes('Jump')) fail(`${name}: C held 1.5 m up in the water took her back to her height in ${dived.t === null ? 'more than 8' : dived.t.toFixed(2)} s of game time, ${dived.fall.toFixed(3)} m below it, with the clips ${JSON.stringify(dived.clips)}: expected 1.6 s at most (let go she sinks in about 3), no jump, not below`);
       if (dived.after.down) fail(`${name}: back at her height in the water the button down is still on the screen`);
       console.log(`[worlds] ${name}: the button down in the water: back from 1.5 m up in ${dived.t?.toFixed(2)} s of game time`);
