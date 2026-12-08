@@ -2,7 +2,7 @@
    notes. Every button 44 px at least; at 844x390 nothing scrolls. */
 
 /* seven tabs fit one row of the card at 667 wide */
-#bookTabs.many { gap: 5px; }
+#bookTabs.many { gap: 6px; }
 #bookTabs.many button { width: 44px; height: 44px; font-size: 23px; border-radius: 14px; }
 /* the talking book's tabs: no stars, no chest, no scenes of the shelf - the room is the words' */
 #book[data-tab="words"] #colStats, #book[data-tab="words"] #bookStories { display: none; }

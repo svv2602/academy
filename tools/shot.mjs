@@ -129,7 +129,10 @@ const SIZES = {
 const size = SIZES[mode];
 if (!size) usage(`unknown size "${mode}": use one of ${Object.keys(SIZES).join(', ')}`);
 const touch = size.touch;
-const BUTTON_GAP = 4;       // px: the smallest gap between two buttons (fails in the parents' section, printed elsewhere)
+const BUTTON_GAP = 4;       // px: the smallest gap between two buttons (fails where GAP_FAILS holds, printed elsewhere)
+// where two buttons that touch fail the walkthrough: the parents' section (2026-12-08), the book (2026-12-08, step 2 of
+// the lead's plan); elsewhere the touch is printed until its screens are put right
+const GAP_FAILS = '#parents, #book';
 const touching = { n: 0, screens: new Set(), told: -1 };
 const MIN_BUTTON = 44;      // px: the smallest width and height of anything that is pressed with a finger
 if (!GL_ARGS[gl]) usage(`unknown E2E_GL="${gl}": use "gl" (real GPU, default) or "swiftshader" (software rendering)`);
@@ -708,7 +711,7 @@ try {
   };
   jankEnd = async () => {
     await jankLine(null);
-    if (touching.told !== touching.n) { touching.told = touching.n; console.log(`buttons touching (print only, gap under ${BUTTON_GAP} px, outside the parents' section): ${touching.n} on ${touching.screens.size} screen(s)${touching.screens.size ? ` - ${[...touching.screens].join(', ')}` : ''}`); }
+    if (touching.told !== touching.n) { touching.told = touching.n; console.log(`buttons touching (print only, gap under ${BUTTON_GAP} px, outside ${GAP_FAILS}): ${touching.n} on ${touching.screens.size} screen(s)${touching.screens.size ? ` - ${[...touching.screens].join(', ')}` : ''}`); }
     if (jank.all.length === jank.told) return;
     jank.told = jank.all.length;
     const top = [...jank.all].sort((a, b) => b.over - a.over || b.longest - a.longest).slice(0, 5);
@@ -1106,7 +1109,7 @@ try {
     // (E2E_FONT draws everything in another font on purpose: then only its loading is waited for)
     const fontUp = await g((own) => document.fonts.ready.then(() => !own || document.fonts.check('800 16px Nunito', 'Аа')), !font.faces.length);
     if (!fontUp) { errors.push(`layout: ${mode} ${screen}: the game's font Nunito is not loaded - nothing measured`); return true; }
-    const found = await g(([min, names, force, GAP]) => {
+    const found = await g(([min, names, force, GAP, GAP_FAILS]) => {
       if (!force && document.getAnimations().some((a) => names.includes(a.animationName) && a.playState === 'running')) return null;
       const vw = innerWidth, vh = innerHeight, out = [];
       const px = (n) => Math.round(n * 10) / 10;
@@ -1202,11 +1205,12 @@ try {
         if (cross(boxes.get(a), boxes.get(b))) out.push(`${label(a)} overlaps ${label(b)}: ${at(boxes.get(a))} and ${at(boxes.get(b))}`);
         // 3a. two buttons do not touch either (the customer 2026-12-08: «кнопки наезжают друг на друга» - pills of the
         //     parents' rows standing edge to edge, 0 px, passed the overlap rule): the gap between them at least GAP px.
-        //     In the parents' section it fails; elsewhere it is printed only (a line marked "~", counted by the walkthrough).
+        //     Where GAP_FAILS holds (the parents' section, the book) it fails; elsewhere it is printed only (a line marked "~",
+        //     counted by the walkthrough).
         else if (isButton(a) && isButton(b)) {
           const p = boxes.get(a), q = boxes.get(b);
           const gap = Math.max(p.l - q.r, q.l - p.r, p.t - q.b, q.t - p.b);
-          if (gap < GAP) out.push(`${a.closest('#parents') || b.closest('#parents') ? '' : '~'}${label(a)} touches ${label(b)}: the gap ${px(gap)} px (under ${GAP}): ${at(p)} and ${at(q)}`);
+          if (gap < GAP) out.push(`${a.closest(GAP_FAILS) || b.closest(GAP_FAILS) ? '' : '~'}${label(a)} touches ${label(b)}: the gap ${px(gap)} px (under ${GAP}): ${at(p)} and ${at(q)}`);
         }
       }
       // 3b. the task panel (2026-12-05): its buttons on the edge - "close" and the help - stand over its stage, never in
@@ -1240,7 +1244,7 @@ try {
         if (above(top(p), top(bubble)) && cross(box(p), box(bubble))) out.push(`#bubble is under ${label(p)}: ${at(box(bubble))} and ${at(box(p))}`);
       }
       return out;
-    }, [MIN_BUTTON, [...ENTRANCES], force, BUTTON_GAP]);
+    }, [MIN_BUTTON, [...ENTRANCES], force, BUTTON_GAP, GAP_FAILS]);
     if (found === null) return false;
     // 5 and 6: the text as drawn - a label inside its button, no text over a button not its own (tools/layout-text.mjs)
     found.push(...await g(textOverButtons, {}));

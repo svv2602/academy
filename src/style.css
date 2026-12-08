@@ -634,8 +634,10 @@ button.it { min-width: 44px; min-height: 44px; }
    numbers at the side as the achievements' */
 #bookShelf[data-page="riddles"] .shelf, #bookShelf[data-page="riddles"] .shards { display: none; }
 #bookShelf:not([data-page="riddles"]) .riddles, #bookShelf:not([data-page="riddles"]) #riddlePages { display: none; }
-#book .collect-body > .riddles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; flex: 0 1 auto; min-width: 0; }
-#book .tile.rid { position: relative; width: 60px; }
+#book .collect-body > .riddles { display: grid; grid-template-columns: repeat(6, minmax(44px, 56px)); gap: 6px; flex: 0 1 auto; min-width: 0; }
+/* (off the page of the riddles the grid is not there at all: with its columns 44 px at least it took the shelf's room) */
+#book #bookShelf:not([data-page="riddles"]) .collect-body > .riddles { display: none; }
+#book .tile.rid { position: relative; width: 100%; }   /* (never wider than its column: 6 px apart) */
 #book .tile.rid.hidden { display: none; }
 #book .tile.rid .xn { position: absolute; right: 4px; top: 3px; font-size: 12px; font-weight: 800; color: #8a6bb0; line-height: 1; }
 #book .tile.rid.sel { box-shadow: 0 0 0 4px #a56bff; }
@@ -768,7 +770,7 @@ body:not(.touch) #supplies { right: max(22px, env(safe-area-inset-right)); botto
 /* The row of the book's tabs and its scenes again (PLAY-29 brought a sixth tab, the picture): on one line on a phone
    held flat - the tabs 44 px, the scenes' buttons narrower - else the row went onto two lines and the shelf under it
    rode up over it (the layout check of the book, 844x390, 2026-11-21). */
-#book .shop-tabs { gap: 4px; }
+#book .shop-tabs { gap: 6px; }   /* (6 px between two buttons, 2026-12-08: 3-4 px read as one strip) */
 #book .shop-tabs button { width: 44px; height: 44px; font-size: 24px; border-radius: 14px; }
 #book .book-row { gap: 6px 10px; flex: none; }
 #book .story-row button.story-again { padding: 4px 9px; }
@@ -778,8 +780,10 @@ body:not(.touch) #supplies { right: max(22px, env(safe-area-inset-right)); botto
    centred pane rode up over it (the full session's layout check, 2026-11-29). Narrower (667x375) the row needs two
    lines anyway: there the places share the card's width and the pane scrolls rather than ride over the row. */
 @media (max-height: 480px) and (min-aspect-ratio: 5/4) {
-  #book .book-row { gap: 6px; } #book .shop-tabs { gap: 3px; }
-  #book .story-row { gap: 4px; } #book .story-row button.story-again { min-width: 44px; padding: 4px 6px; }
+  #book .book-row { gap: 6px; } #book .shop-tabs { gap: 6px; }
+  /* (the scenes' buttons thinner and smaller: with 6 px between every two buttons the row of seven tabs and two scenes
+     still keeps one line, 2026-12-08) */
+  #book .story-row { gap: 6px; } #book .story-row button.story-again { min-width: 44px; padding: 4px 2px; font-size: 17px; }
   #book .shelf { width: 100%; } #book .place { flex: 0 1 84px; min-width: 0; min-height: 64px; } #book .place .ic { font-size: 28px; }
   #book .shard { padding: 1px 0; font-size: 18px; } #book .shard .gem { width: 16px; height: 16px; margin: 3px auto; }
   /* «Рецепти»: three tiles a row in 300 px too (667x375), each its finds on one line */
