@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { collectProblems } from '../../game/collections';
 import { FEATHER_IDS, HUB_COLLECT, birdAsleep, featherOfDay, featherTaken, gapOf, gapSide } from './feathers';
-import { PORTALS, RADIUS, arrivalAt, trunkR } from './layout';
+import { PORTALS, PORTAL_R, RADIUS, TREE, arrivalAt, trunkR } from './layout';
 import { STUMP, stumpAt, treeShape } from './tree-look';
 import { inPassage, placeGlade } from './glade-look';
 import { HUB_FLYOVER } from './flyover-path';
@@ -18,6 +18,15 @@ describe('the places of the feathers', () => {
     expect(HUB_COLLECT.items.slice(6).every((i) => i.kind === 'rainbow' && i.way === 'fly')).toBe(true);
   });
 
+  it('the rainbow drops hang over the ways from the arches to the tree: past its roots, short of the arches, under its crown', () => {
+    for (const d of HUB_COLLECT.items.filter((i) => i.kind === 'rainbow')) {
+      const r = Math.hypot(d.x, d.z);
+      expect(r).toBeGreaterThan(trunkR(0) + 4);
+      expect(r).toBeLessThan(PORTAL_R - 2);
+      expect(d.y).toBeLessThan(TREE.crown - 5);
+    }
+  });
+
   it('the rainbow drops up high are out every day; taken, they are no feather of the day and wake no bird', () => {
     const highs = [6, 7, 8], today = '2026-12-08';
     expect(HUB_COLLECT.shown!(ws({ found: [] }))).toEqual([0, ...highs]);
@@ -31,7 +40,8 @@ describe('the places of the feathers', () => {
   it('on the glade: past the roots and the stump\'s ring, off the passages, the bushes and rocks, her arrivals', () => {
     const tips = treeShape().roots.map((r) => r[r.length - 1]), st = stumpAt();
     for (const plan of [placeGlade(PORTALS), placeGlade([PORTALS[0], PORTALS[1]]), placeGlade([PORTALS[0]])]) {
-      for (const [n, f] of HUB_COLLECT.items.entries()) {
+      for (const n of FEATHER_IDS) {
+        const f = HUB_COLLECT.items[n];
         const d = Math.hypot(f.x, f.z);
         expect(d, `${n}`).toBeLessThan(RADIUS - 3);
         expect(d, `${n}`).toBeGreaterThan(trunkR(0) + 4);

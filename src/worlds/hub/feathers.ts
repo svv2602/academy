@@ -27,16 +27,19 @@ const at = (k: number, r: number): CollectItem => {
  * The six feathers, in the order they are given (their numbers in the save: only ever added to at the end); out on the
  * glade, the one of the day alone (CollectDef.shown, asked by the game each frame).
  */
-/** m from the trunk's middle of the rainbow drops up high: past the arches (PORTAL_R 12.5) and the crown, short of the edge. */
-export const HIGH_R = 15.5;
+/**
+ * m from the trunk's middle of the rainbow drops up high: over the way from an arch to the tree (the gaps between the
+ * arches have the tree's low branches, the edge of the glade its ring of trees), under the crown (TREE.crown 15 m up).
+ */
+export const HIGH_R = 9.5;
 const high = (k: number, y: number): CollectItem => {
-  const a = gapSide(k);
+  const a = PORTALS[k].facing;
   return { kind: 'rainbow', way: 'fly', x: Math.sin(a) * HIGH_R, z: Math.cos(a) * HIGH_R, y };
 };
 export const HUB_COLLECT: CollectDef = {
   items: [at(0, FEATHER_R), at(2, FEATHER_R), at(4, FEATHER_R), at(1, FEATHER_R + 1.4), at(3, FEATHER_R), at(0, FEATHER_R + 3.2),
-    // three rainbow drops up high over the gaps between the arches (src/game/collections.ts HIGH_LOW, HIGH_TOP): out every day
-    high(1, 5.3), high(3, 5.6), high(4, 7.2)],
+    // three rainbow drops up high over the ways from three arches to the tree (src/game/collections.ts HIGH_LOW, HIGH_TOP): out every day
+    high(0, 5.3), high(2, 5.6), high(3, 7.2)],
   shown: (ws) => { const i = featherOfDay(ws, featherDay()); return i === null ? HIGH_IDS : [i, ...HIGH_IDS]; },
 };
 /** The numbers of the feathers and of the rainbow drops in HUB_COLLECT. */

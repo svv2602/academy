@@ -1,5 +1,5 @@
 import type { CollectDef, CollectItem } from '../../game/collections';
-import { DEFAULT_SCALE, SCALE } from './layout';
+import { DEFAULT_SCALE, PATHS, SCALE } from './layout';
 
 /**
  * The collections of the Sweet Land (PLAY-25, the lead's word of 2026-11-25): swirl lollipops and jelly sweets, six of
@@ -28,10 +28,10 @@ export const COLLECT: CollectDef = {
     // on the easel by the carousel (./layout.ts EASEL); their order is their cell of the frame, row by row
     ...[[33.3, 7.3], [-33, -53.8], [-43.4, 16.4], [-5.7, 41.1], [42.4, -35.6], [-12.2, -12.2], [37.2, 41.1], [-43.4, -21.3], [13.8, -10.9]]
       .map(([x, z]): CollectItem => ({ kind: 'piece', way: 'run', x: x * S, z: z * S, y: 0.35 })),
-    // three rainbow drops up high over places of the find of the day (clear of the path, the residents, the finds):
+    // three rainbow drops up high over the bends of the paths (clear of the trees' crowns, away from the residents):
     // two within the hands of any wings that fly, one only of the wings of the world (src/game/collections.ts HIGH_LOW, HIGH_TOP)
-    { kind: 'rainbow', way: 'fly', ...{ x: 33.3 * S, z: -8.2 * S }, y: 5.3 }, { kind: 'rainbow', way: 'fly', ...{ x: -42 * S, z: 9.1 * S }, y: 5.6 },
-    { kind: 'rainbow', way: 'fly', ...{ x: 12 * S, z: 49.4 * S }, y: 7.2 },
+    { kind: 'rainbow', way: 'fly', ...PATHS[1][1], y: 5.3 }, { kind: 'rainbow', way: 'fly', ...PATHS[4][1], y: 5.6 },
+    { kind: 'rainbow', way: 'fly', ...PATHS[5][1], y: 7.2 },
   ],
   // the land from above with the cake palace, the carousel and the town: the beginning of its story, nothing told away
   picture: { image: 'story/sweet/w4_intro_1', cols: 3, rows: 3 },
