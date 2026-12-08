@@ -22,6 +22,7 @@ import { EARLY_BED_LET, earlyBedState } from './early-bed-hold';
 import { bookNewState, freshOf } from '../ui/book-new';
 import { bookState, bookThings } from '../ui/book';
 import { JUICE_ON, juiceState, reducedMotion } from '../ui/juice';
+import { DAYTIME_HOUR, daytime, daytimeState } from './daytime';
 import { CHANGES } from './changes';
 import { frameTimes } from './frame-times';
 import { warm } from '../core/warm';
@@ -269,6 +270,14 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
         auto: (on = true) => { res.on = on; res.apply(); },
         hold: (s: number | null) => { res.held = s === null ? null : Math.min(100, Math.max(RES_LOW, Math.round(s))); res.apply(); },
       },
+    },
+    /**
+     * The hour of the day (src/game/daytime.ts): noon under ?debug; `set(hour)` shows that hour in every world (kept
+     * through a reload), `set(null)` noon again; `state` - the hour, the evening and the morning (0..1) shown now.
+     */
+    daytime: {
+      set(h: number | null) { daytimeState.pinned = h ?? 12; try { if (h === null) sessionStorage.removeItem(DAYTIME_HOUR); else sessionStorage.setItem(DAYTIME_HOUR, String(h)); } catch { /* ignore */ } },
+      get state() { return { ...daytime.state }; },
     },
     /**
      * The juice of the screen (src/ui/juice.ts): off under ?debug - the walkthrough taps hundreds of times - until `on()`;

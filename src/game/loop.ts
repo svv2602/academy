@@ -1,4 +1,5 @@
 import { loadingGuard } from '../core/crash-guard';
+import { daytime } from './daytime';
 import { frameTimes } from './frame-times';
 import * as THREE from 'three';
 import { tickLater } from '../core/audio';
@@ -91,6 +92,8 @@ export function startLoop(g: Game, q: Quality, world: WorldFrame): Loop {
     if (g.dark) { clock.getDelta(); return; }
     const real = clock.getDelta(), dt = g.still ? 0 : g.frameStep ?? Math.min(real, 0.05);
     const time = (uTime.value += dt);
+    // the light, the haze and the background back to what the world set: the hour's tint is laid anew below (./daytime.ts)
+    daytime.undo();
     // The minutes played (R33): the real time of a seen frame once the game is started, a long gap (the page came back
     // from hidden, the tab slept) counted as one second at most. The usual saving writes it, not this frame.
     tickPlayTime(g.save, Math.min(real, 1), g.started() && !document.hidden);
@@ -138,6 +141,7 @@ export function startLoop(g: Game, q: Quality, world: WorldFrame): Loop {
     camera.update(dt, time, mag);
     water.update(dt, mag > 0.08, q.tier);   // after the cat and the camera: its bubble and the motes follow them
     world.beforeRender(hp);
+    daytime.apply(g.scene);                 // the hour of the device's clock over the world's own light (./daytime.ts)
     // the scenery between the camera and the heroine's middle dissolves (src/core/materials.ts SEE_THROUGH)
     g.camera.updateMatrixWorld();
     seeThrough(g.camera, middle.copy(hp).setY(hp.y + 0.7 * hero.root.scale.y));

@@ -157,6 +157,8 @@ const SKY_DOME: SkyLook = {
 function buildSky(scene: THREE.Scene): WorldSky {
   // the colour behind everything stays (./magic.ts follows it); the dome (WORLD-30 K1) is drawn over it, named for the magic
   scene.background = new THREE.Color(SKY.background);
+  // the evening over the islands (src/game/daytime.ts): their bright haze takes half of the peach, else it goes dull
+  scene.userData.daytime = { haze: 0.45 };
   const dome = skyDome(scene, SKY_DOME, SKY_RADIUS);
   dome.sky.name = SKY_DOME_NAME;
   return { sun: dome.sun, sunOffset: new THREE.Vector3(-20, 34, 16) };

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { uDawn, uDusk } from '../daytime';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { staticGeo } from '../../core/assets';
 import { fbm, mulberry32, vnoise } from '../../core/util';
@@ -54,10 +55,11 @@ export function skyDome(scene: THREE.Scene, look: SkyLook, radius: number) {
         uGlow: { value: 0 }, uFog: { value: fog.color },
         uH0: { value: v(h0) }, uH1: { value: v(h1) }, uM0: { value: v(m0) }, uM1: { value: v(m1) }, uT0: { value: v(t0) }, uT1: { value: v(t1) },
         uSunDir: { value: sunDir }, uDisc: { value: v(look.disc ?? SKY.disc) }, uWarm: { value: v(look.warm ?? SKY.warm) },
+        uDusk, uDawn,
       },
       vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
       fragmentShader: `
-        varying vec3 vDir; uniform float uGlow; uniform vec3 uFog;
+        varying vec3 vDir; uniform float uGlow; uniform vec3 uFog; uniform float uDusk, uDawn;
         uniform vec3 uH0, uH1, uM0, uM1, uT0, uT1, uSunDir, uDisc, uWarm;
         void main(){
           float h = clamp(vDir.y, -0.1, 1.0);
@@ -69,6 +71,14 @@ export function skyDome(scene: THREE.Scene, look: SkyLook, radius: number) {
           float s = max(dot(normalize(vDir), uSunDir), 0.0);
           c += uDisc * (pow(s, 600.0) * 3.0 + pow(s, 12.0) * (0.28 + 0.3 * uGlow));
           c += uWarm * uGlow * 0.12 * (1.0 - smoothstep(0.0, 0.35, h));
+          // the hour (../daytime.ts): the evening's horizon peach and rose, a warm glow round the sun, the top only a
+          // little deeper - light, never dark; the morning a little pink
+          // (linear, as the dome takes its colours: #f0b08a, #e8a9b8, #9fb0e6 - every one under the bloom's 0.9)
+          vec3 d = mix(vec3(0.85, 0.43, 0.25), vec3(0.80, 0.40, 0.48), smoothstep(0.0, 0.3, h));
+          d = mix(d, vec3(0.35, 0.43, 0.79), smoothstep(0.3, 0.95, h));
+          c = mix(c, d, uDusk * 0.75);
+          c += vec3(0.6, 0.3, 0.12) * uDusk * pow(s, 6.0) * 0.35;
+          c = mix(c, c * vec3(1.04, 0.95, 1.0) + vec3(0.05, 0.02, 0.04), uDawn * 0.5);
           c = mix(uFog, c, smoothstep(0.0, 0.16, vDir.y));
           gl_FragColor = vec4(c, 1.0);
         }`,
