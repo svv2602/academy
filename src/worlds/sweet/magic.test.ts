@@ -17,7 +17,7 @@ import { paintMaterial } from './landmarks';
 import { LIFE_MESHES, buildSweetGrass, buildSweetLife } from './life';
 import { skyDome } from '../../game/meadow/meadow';
 import {
-  BACKGROUND, SWEET_DOME_NAME, SWEET_SKY_STEPS, BUTTERFLIES, CREAM, RICH, BUTTERFLIES_RUBY, CAROUSEL_TURN, HEMI_POWER, PALE, SUN_POWER, ZONE_OF, ZONE_R, createSweetMagic, SOFT_PALE, sweetLook, sweetMagicOf, sweetUniforms,
+  BACKGROUND, SWEET_DOME_NAME, SWEET_SKY_STEPS, BUTTERFLIES, CREAM, RICH, BUTTERFLIES_RUBY, CAROUSEL_TURN, HEMI_POWER, PALE, SUN_POWER, ZONE_OF, ZONE_R, createSweetMagic, SOFT_PALE, sweetLook, sweetMagicOf, sweetUniforms, type Defined,
 } from './magic';
 import { createSweetCreatures } from './creatures';
 import { buildScenery } from './scenery';
@@ -215,7 +215,7 @@ describe('the magic of the Sweet Land (WORLD-09): read from the rubies the save 
   it('the shaders of the magic\'s materials are patched where three.js has the places: the colour by zone, the glaze, the sway, the glow, the current', () => {
     const f = land();
     const patched = (name: string) => {
-      const m = f.named(name).material as THREE.MeshStandardMaterial;
+      const m = f.named(name).material as Defined;
       const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader } as unknown as THREE.WebGLProgramParametersWithUniforms;
       m.onBeforeCompile(sh, undefined as unknown as THREE.WebGLRenderer);
       return { m, sh: sh as unknown as { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string } };

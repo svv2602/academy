@@ -141,9 +141,15 @@ interface Sweeten { sway?: boolean; glow?: string; flow?: boolean; tint?: boolea
  */
 export const SOFT_PALE = 0.5;
 
+/**
+ * A material of three with its `defines`: MeshStandardMaterial carries them (three sets STANDARD), but @types/three
+ * dropped the field from its type in 0.179.
+ */
+export type Defined = THREE.MeshStandardMaterial & { defines: Record<string, string> };
+
 /** `base` cloned with the magic's colour by zone (and what `o` adds): the clone is the magic's, the base stays as it was. */
 function sweetened(base: THREE.MeshStandardMaterial, name: string, o: Sweeten = {}): THREE.MeshStandardMaterial {
-  const m = base.clone();
+  const m = base.clone() as Defined;
   m.name = `sweet-magic:${name}`;
   const key = new THREE.Color(o.glow ?? '#000000');
   m.defines = { ...m.defines, ...(o.sway ? { SWEET_SWAY: '' } : {}), ...(o.glow ? { SWEET_GLOW: '' } : {}), ...(o.flow ? { SWEET_FLOW: '' } : {}), ...(o.tint ? { SWEET_TINT: '' } : {}), ...(o.soft ? { SWEET_SOFT: '' } : {}) };
