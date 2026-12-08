@@ -5,21 +5,22 @@
  */
 import * as THREE from 'three';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { EVENING, HEMI_LOW, SUN_LOW, createDaytime, daytimeState, phaseOf, uDusk } from './daytime';
+import { EVENING, HEMI_LOW, NIGHT_LOW, SUN_LOW, createDaytime, daytimeState, phaseOf, uDusk, uNight } from './daytime';
 
 describe('the hour', () => {
-  it('the day is the day; the evening comes from 16:30 to 18:00 and stays till the morning; no night', () => {
-    expect(phaseOf(12)).toEqual({ dusk: 0, dawn: 0 });
+  it('the day is the day; the evening comes from 16:30 to 18:00, turns into the cosy night 20:00-21:00', () => {
+    expect(phaseOf(12)).toEqual({ dusk: 0, dawn: 0, night: 0 });
     expect(phaseOf(EVENING[0]).dusk).toBe(0);
     expect(phaseOf(17.25).dusk).toBeCloseTo(0.5, 5);
-    expect(phaseOf(EVENING[1]).dusk).toBe(1);
-    for (const h of [20, 22, 23.9, 0, 3, 5.9]) expect(phaseOf(h)).toEqual({ dusk: 1, dawn: 0 });
+    expect(phaseOf(19)).toEqual({ dusk: 1, dawn: 0, night: 0 });
+    expect(phaseOf(20.5)).toEqual({ dusk: 0.5, dawn: 0, night: 0.5 });
+    for (const h of [21, 22, 23.9, 0, 3, 5]) expect(phaseOf(h)).toEqual({ dusk: 0, dawn: 0, night: 1 });
   });
-  it('the morning is a little pink, the late evening fading into it', () => {
-    expect(phaseOf(7)).toEqual({ dusk: 0, dawn: 1 });
-    expect(phaseOf(6).dusk).toBeCloseTo(0.6, 5);
-    expect(phaseOf(8.5)).toEqual({ dusk: 0, dawn: 0 });
-    expect(phaseOf(9)).toEqual({ dusk: 0, dawn: 0 });
+  it('the morning comes up as the night goes, golden pink, and is gone by 9:30', () => {
+    expect(phaseOf(5.5).night).toBeCloseTo(0.5, 5);
+    expect(phaseOf(6.5)).toEqual({ dusk: 0, dawn: 1, night: 0 });
+    expect(phaseOf(7.5)).toEqual({ dusk: 0, dawn: 1, night: 0 });
+    expect(phaseOf(9.5)).toEqual({ dusk: 0, dawn: 0, night: 0 });
   });
 });
 
@@ -64,6 +65,25 @@ describe('the tint over the world', () => {
     // the world's magic sets a brighter sun in a frame: the evening goes over that one
     d.undo(); w.sun.intensity = 4; d.apply(w.scene);
     expect(w.sun.intensity).toBeCloseTo(4 * SUN_LOW, 5);
+  });
+  it('the night is bluer and never under NIGHT_LOW of the day', () => {
+    daytimeState.pinned = 23;
+    const w = world(), d = createDaytime();
+    d.apply(w.scene);
+    expect(w.sun.intensity).toBeCloseTo(3 * NIGHT_LOW, 5);
+    expect(w.hemi.intensity).toBeCloseTo(1.5 * NIGHT_LOW, 5);
+    expect(w.sun.color.b).toBeGreaterThan(w.sun.color.r);
+    expect(uNight.value).toBe(1);
+    d.undo();
+    expect(w.sun.intensity).toBe(3);
+  });
+  it('the morning brings the haze nearer (its mist) and gives it back', () => {
+    daytimeState.pinned = 7;
+    const w = world(), d = createDaytime();
+    d.apply(w.scene);
+    expect((w.scene.fog as THREE.Fog).near).toBeLessThan(10);
+    d.undo();
+    expect((w.scene.fog as THREE.Fog).near).toBe(10);
   });
   it('a world takes as much of the evening as it says (the sea keeps its water)', () => {
     daytimeState.pinned = 19;

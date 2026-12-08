@@ -760,8 +760,8 @@ const SCREEN_NOW = () => ({ fanfare: !document.querySelector('#fanfare')?.classL
 const VOICE_NOW = () => ({ clips: window.__game.voice.clips, synth: [...new Set(window.__game.voice.synth)], trouble: (window.__game.voice.trouble ?? []).map((t) => `${t.clip} ${t.why} -> ${t.then}`), dropped: [...window.__game.dropped],
   later: window.__game.later ? Object.fromEntries(Object.entries(window.__game.later).map(([k, v]) => [k, [...v]])) : null });
 
-/** The hours the step of the time of day shows (src/game/daytime.ts): the morning and the evening, each with its picture. */
-export const HOURS_SHOWN = [[7, 'morning'], [19, 'evening']];
+/** The hours the step of the time of day shows (src/game/daytime.ts): the morning, the evening and the cosy night, each with its picture and the phase it is whole in. */
+export const HOURS_SHOWN = [[7, 'morning', 'dawn'], [19, 'evening', 'dusk'], [22, 'night', 'night']];
 /** Draw calls an hour may add over noon in the same place (things moving into the frame); the hour itself adds none. */
 export const HOUR_CALLS_SLACK = 3;
 /**
@@ -778,10 +778,10 @@ export async function hoursOfDay(h, where) {
   if (noon.st.hour !== 12 || noon.st.dusk !== 0 || noon.st.dawn !== 0) problems.push(`${where}: under ?debug it is not noon: ${JSON.stringify(noon.st)}`);
   const seen = [`noon ${noon.calls} calls`];
   try {
-    for (const [hour, name] of HOURS_SHOWN) {
+    for (const [hour, name, phase] of HOURS_SHOWN) {
       await g((x) => window.__game.daytime.set(x), hour);
       const r = await look();
-      if (r.st.hour !== hour || (hour === 19 ? r.st.dusk !== 1 : r.st.dawn !== 1)) problems.push(`${where}: ${hour}:00 shows ${JSON.stringify(r.st)}`);
+      if (r.st.hour !== hour || r.st[phase] !== 1) problems.push(`${where}: ${hour}:00 shows ${JSON.stringify(r.st)}`);
       if (r.calls > noon.calls + HOUR_CALLS_SLACK) problems.push(`${where}: ${hour}:00 draws ${r.calls} calls, noon ${noon.calls}: the hour adds draws`);
       await shot(`daytime-${name}`);
       seen.push(`${hour}:00 ${r.calls}`);

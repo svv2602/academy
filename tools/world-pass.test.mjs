@@ -664,7 +664,7 @@ function standIn(o = {}) {
     travel(w) { here = w; entries++; return Promise.resolve(true); },
     renderer: { info: { memory: { get geometries() { return 40 + (fault.leaks ? entries : 0); }, get textures() { return 30 + (fault.leaks ? entries : 0); } }, render: { get calls() { return 50 + (fault.hourCalls && hour !== 12 ? fault.hourCalls : 0); } } } },
     // the time of day (src/game/daytime.ts): noon under ?debug, `set` another hour; `hourCalls`: an hour draws that many more
-    daytime: { set(h) { hour = h ?? 12; }, get state() { return { hour, dusk: hour === 19 ? 1 : 0, dawn: hour === 7 ? 1 : 0, pinned: hour }; } },
+    daytime: { set(h) { hour = h ?? 12; }, get state() { return { hour, dusk: hour === 19 ? 1 : 0, dawn: hour === 7 ? 1 : 0, night: hour === 22 ? 1 : 0, pinned: hour }; } },
     scene: { children: [] },
     // what the world reports of itself for its pass tool (the forest's maze, tools/forest-pass.mjs); `check`: one
     ...(fault.check ? { worldCheck: () => fault.check } : {}),
@@ -987,7 +987,7 @@ describe('the pass of a world by its description, on a stand-in page (ARCH-16)',
   it('every screen of the pass is a picture - the layout check of tools/shot.mjs: the start, what plays, each item at its place, a task, a card, the book', async () => {
     const r = await pass();
     expect(r.log.shots).toEqual(['00-start', 'item-toured-on', '01-spawn', 'item-owl', 'task-add', 'card-owl', 'item-pet', 'item-well', 'item-key', 'item-tale', 'item-tale-on',
-      'item-final', 'item-final-on', '20-done', '30-book', 'daytime-morning', 'daytime-evening', '40-start-again']);
+      'item-final', 'item-final-on', '20-done', '30-book', 'daytime-morning', 'daytime-evening', 'daytime-night', '40-start-again']);
     expect(r.log.links).toEqual(['start screen', 'collection book']);
     expect(r.log.questions).toEqual(['add: t_add']);
     expect(r.log.bank).toBe(true);
@@ -1401,7 +1401,7 @@ describe('the step of the time of day (src/game/daytime.ts, the lead\'s word of 
       g: async (fn, a) => {
         const was = globalThis.window;
         globalThis.window = { __game: { renderer: { info: { render: { calls: 50 + (hour !== 12 ? (o.more ?? 0) : 0) } } },
-          daytime: o.none ? undefined : { set(x) { hour = x ?? 12; }, get state() { return { hour: o.stuck ? 12 : hour, dusk: hour === 19 && !o.stuck ? 1 : 0, dawn: hour === 7 && !o.stuck ? 1 : 0 }; } } } };
+          daytime: o.none ? undefined : { set(x) { hour = x ?? 12; }, get state() { return { hour: o.stuck ? 12 : hour, dusk: hour === 19 && !o.stuck ? 1 : 0, dawn: hour === 7 && !o.stuck ? 1 : 0, night: hour === 22 && !o.stuck ? 1 : 0 }; } } } };
         try { return await fn(a); } finally { globalThis.window = was; }
       },
       shot: async (n) => { shots.push(n); },
@@ -1412,9 +1412,9 @@ describe('the step of the time of day (src/game/daytime.ts, the lead\'s word of 
   it('shows the morning and the evening with a picture each, then noon again', async () => {
     const f = fake(), r = await hoursOfDay(f.h, 'mobile sea');
     expect(r.problems).toEqual([]);
-    expect(f.shots).toEqual(['daytime-morning', 'daytime-evening']);
+    expect(f.shots).toEqual(['daytime-morning', 'daytime-evening', 'daytime-night']);
     expect(f.hour()).toBe(12);
-    expect(r.line).toMatch(/^time of day in mobile sea: noon 50 calls, 7:00 50, 19:00 50/);
+    expect(r.line).toMatch(/^time of day in mobile sea: noon 50 calls, 7:00 50, 19:00 50, 22:00 50/);
   });
   it('fails an hour that adds draws, an hour not shown, a game without the lever', async () => {
     expect((await hoursOfDay(fake({ more: HOUR_CALLS_SLACK + 1 }).h, 'w')).problems).toHaveLength(HOURS_SHOWN.length);
