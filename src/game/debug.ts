@@ -25,6 +25,7 @@ import { JUICE_ON, juiceState, reducedMotion } from '../ui/juice';
 import { DAYTIME_HOUR, daytime, daytimeState } from './daytime';
 import { CHANGES } from './changes';
 import { frameTimes } from './frame-times';
+import { cloudShadeState } from './cloud-shade';
 import { warm } from '../core/warm';
 import { RES_LOW, res } from '../core/quality';
 import { TALES } from '../s3/riddle-tales';
@@ -257,6 +258,12 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
      */
     /** The times of the frames (./frame-times.ts): how many so far, and what they were since a count. */
     frames: { count: () => frameTimes.count, since: (from: number) => frameTimes.since(from) },
+    /** The shadows of clouds on the ground (./cloud-shade.ts): on, off, every material's strength (null - each world's own), the state. */
+    cloudShade: {
+      on() { cloudShadeState.on = true; }, off() { cloudShadeState.on = false; },
+      strength(k: number | null) { cloudShadeState.strength(k); },
+      get state() { return { on: cloudShadeState.on, materials: cloudShadeState.count }; },
+    },
     /** The warm-ups of the worlds drawn (src/core/warm.ts): ms, things shown and drawn uncut, programs before and after. */
     warm: { done: () => warm.done.slice() },
     /**

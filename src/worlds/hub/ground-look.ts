@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cloudShade } from '../../game/cloud-shade';
 import { fbm, vnoise } from '../../core/util';
 import { cloudPack, grassTufts } from '../../game/meadow/meadow';
 import { BOARD } from './board-look';
@@ -58,7 +59,7 @@ export function groundMesh(): THREE.Mesh {
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.rotateX(-Math.PI / 2);
   geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
+  const mesh = new THREE.Mesh(geo, cloudShade(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })));
   mesh.receiveShadow = true; mesh.name = 'hub-ground';
   return mesh;
 }

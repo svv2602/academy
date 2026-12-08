@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cloudShade } from '../../game/cloud-shade';
 import { uTime } from '../../core/materials';
 import { fbm, lerp, smoothstep, vnoise } from '../../core/util';
 import { CASTLE, POND, ROOM, WORLD_R } from './layout';
@@ -146,7 +147,7 @@ export function buildTerrain(segments: number) {
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, bedLight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, map: detailTexture() })));
+  const mesh = new THREE.Mesh(geo, cloudShade(bedLight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, map: detailTexture() }))));
   mesh.receiveShadow = true;
   return mesh;
 }

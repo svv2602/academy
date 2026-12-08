@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cloudShade } from '../../game/cloud-shade';
 import { fbm, smoothstep } from '../../core/util';
 import type { WorldGround } from '../../game/world';
 import { BRIDGES, BRIDGE_W, CLOUD_GAP, HALF, ISLANDS, NOOKS, NOOK_RAIL, NOOK_WAYS, PATHS, POTION_NOOK, POTION_WAY, RAIL, type Island, type Nook, type NookWay, type Place, type ZoneId } from './layout';
@@ -278,7 +279,7 @@ export function buildGround(rings = 26, sectors = 64): THREE.Mesh {
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
+  const mesh = new THREE.Mesh(geo, cloudShade(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })));
   mesh.receiveShadow = true;
   mesh.name = 'sky-ground';
   return mesh;

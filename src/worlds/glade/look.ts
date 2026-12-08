@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cloudShade } from '../../game/cloud-shade';
 import { staticGeo, texturedParts } from '../../core/assets';
 import { instanced, instancedPack, instancedParts, type Placement } from '../../core/instancing';
 import { fadeAtCamera, propMaterial } from '../../core/materials';
@@ -40,7 +41,7 @@ export function groundMesh(): THREE.Mesh {
   rings.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   rings.rotateX(-Math.PI / 2);
   rings.computeVertexNormals();
-  const mesh = new THREE.Mesh(rings, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
+  const mesh = new THREE.Mesh(rings, cloudShade(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })));
   mesh.receiveShadow = true; mesh.name = 'glade-ground';
   return mesh;
 }
