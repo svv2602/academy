@@ -140,7 +140,7 @@ describe('tools/e2e-saves.mjs: the saves the groups of the walkthrough start fro
     expect(UPRIGHT).toBe('mobile-portrait');
     expect(piecesOf(UPRIGHT)).toEqual(UPRIGHT_PIECES);
     expect(UPRIGHT_PIECES).toEqual(['portrait']);
-    for (const size of ['mobile', 'desktop', 'desktop-tall']) expect(piecesOf(size)).toBe(PIECES);
+    for (const size of ['mobile', 'desktop']) expect(piecesOf(size)).toBe(PIECES);
     expect(PIECES).not.toContain('portrait');
     expect(ALL_PIECES).toEqual([...PIECES, 'portrait']);
     expect(GROUPS.portrait).toMatchObject({ save: null, friends: [], blocks: ['story', 'intro', 'parents'] });

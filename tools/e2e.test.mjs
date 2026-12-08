@@ -1,5 +1,5 @@
 // Runs in `npm test`. CI plays each screen size in a job of its own and then runs `tools/e2e.mjs --combine` over what
-// the four walkthroughs left behind; the job "check" that runs it is the one status the protection of main requires.
+// the three sizes' walkthroughs left behind; the job "check" that runs it is the one status the protection of main requires.
 // So --combine must fail whenever one size is missing, is of another commit or did not pass, when no size was played
 // without the voice, and when the requested models differ from tools/models-used.json - checked here on prepared files.
 // Plain .mjs on purpose: the project has no @types/node and tsconfig.json type-checks everything under src/.
@@ -14,14 +14,14 @@ import { ALL_PIECES, PIECES, piecesOf } from './e2e-saves.mjs';
 import { sourceCommit } from './commit.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const SIZES = ['mobile', 'desktop', 'desktop-tall', 'mobile-portrait'];
+const SIZES = ['mobile', 'desktop', 'mobile-portrait'];
 const models = JSON.parse(readFileSync(join(root, 'tools/models-used.json'), 'utf8'));
 // The commit tools/e2e.mjs works out for these sources, the same way (in full).
 const commit = sourceCommit(root);
 const dirs = [];
 afterAll(() => { for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
 
-/** What four green walkthroughs leave behind, with `change` applied: { file name: content, or null to leave it out }. */
+/** What three green sizes leave behind, with `change` applied: { file name: content, or null to leave it out }. */
 /**
  * The name of what a size leaves when it plays its whole: the size, or - held upright - the size and its one piece
  * (tools/e2e-saves.mjs piecesOf: the whole of a tab held upright is that piece).
@@ -32,7 +32,7 @@ function results(change = {}) {
   dirs.push(dir);
   const files = {};
   for (const mode of SIZES) {
-    const mute = mode === 'desktop-tall', id = whole(mode), group = id === mode ? {} : { group: piecesOf(mode)[0] };
+    const mute = mode === 'desktop', id = whole(mode), group = id === mode ? {} : { group: piecesOf(mode)[0] };
     files[`summary-${id}.json`] = { mode, ...group, commit, walkthrough: 'ok', note: '', passed: true, ...(mode === 'mobile' ? { failureScreens: 'ok' } : {}) };
     files[`voice-${id}.json`] = { mute, clips: 110, loud: mute ? 0 : 110 };
     // as in a real run, one size alone does not request every model: the phone gets one half, the desktop the rest
@@ -96,11 +96,11 @@ describe('tools/e2e.mjs E2E_NET: the network of a walkthrough chosen by hand (a 
 const summary = (mode, change) => ({ [`summary-${whole(mode)}.json`]: { mode, ...(whole(mode) === mode ? {} : { group: piecesOf(mode)[0] }), commit, walkthrough: 'ok', note: '', passed: true, ...(mode === 'mobile' ? { failureScreens: 'ok' } : {}), ...change } });
 
 describe('tools/e2e.mjs --combine: the checks over the walkthroughs CI plays in separate jobs', () => {
-  it('passes when all four sizes passed on this commit, one of them without the voice, and the models add up', () => {
+  it('passes when all three sizes passed on this commit, one of them without the voice, and the models add up', () => {
     const r = combine(results());
     expect(r.out).toContain('[e2e] PASSED');
     expect(r.out).toMatch(/walkthroughs +ok/);
-    expect(r.out).toMatch(/silent walkthrough +ok .*desktop-tall/);
+    expect(r.out).toMatch(/silent walkthrough +ok .*desktop/);
     expect(r.out).toMatch(/models used +ok/);
     expect(r.code, r.out).toBe(0);
   });
@@ -144,9 +144,9 @@ describe('tools/e2e.mjs --combine: the checks over the walkthroughs CI plays in 
   });
 
   it('fails when no size was played without the voice', () => {
-    const r = combine(results({ 'voice-desktop-tall.json': { mute: false, clips: 110, loud: 110 } }));
+    const r = combine(results({ 'voice-desktop.json': { mute: false, clips: 110, loud: 110 } }));
     expect(r.code, r.out).toBe(1);
-    expect(r.out).toContain('none of the 4 walkthroughs was played without the voice');
+    expect(r.out).toContain('none of the 3 walkthroughs was played without the voice');
   });
 
   it('fails when the models requested over all sizes differ from tools/models-used.json', () => {
@@ -169,13 +169,13 @@ describe('tools/e2e.mjs --combine: the checks over the walkthroughs CI plays in 
 // CI may play the world in pieces (npm run e2e -- --only <group>): one job per size and group, each leaving files
 // named <size>-<group>. --combine --only / --jobs must then expect every one of them, and still every size played whole.
 // the pieces themselves (tools/e2e-saves.mjs): the list --combine expects grows with them
-/** What the 20 green walkthroughs of the pieces in four sizes leave behind, with `change` applied. */
+/** What the 20 green walkthroughs of the pieces in three sizes leave behind, with `change` applied. */
 function pieces(change = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'e2e-combine-'));
   dirs.push(dir);
   const files = {};
   for (const mode of SIZES) for (const group of piecesOf(mode)) {
-    const id = `${mode}-${group}`, mute = mode === 'desktop-tall';
+    const id = `${mode}-${group}`, mute = mode === 'desktop';
     files[`summary-${id}.json`] = { mode, group, commit, walkthrough: 'ok', note: '', passed: true, ...(mode === 'mobile' && group === 'shop' ? { failureScreens: 'ok' } : {}) };
     files[`voice-${id}.json`] = { mute, clips: 30, loud: mute ? 0 : 30 };
     // every piece requests a part of the models; all of them together, every model
@@ -188,10 +188,10 @@ function pieces(change = {}) {
 const jobList = (skip = []) => SIZES.flatMap((m) => piecesOf(m).map((p) => `${m}:${p}`)).filter((j) => !skip.includes(j)).join(',');
 
 describe('tools/e2e.mjs --combine with groups: the world played in pieces', () => {
-  it('passes when every piece of every size passed, desktop-tall in silence, and the models add up (--only)', () => {
+  it('passes when every piece of every size passed, desktop in silence, and the models add up (--only)', () => {
     const r = combine(pieces(), '--only', ALL_PIECES.join(','));
     expect(r.out).toMatch(/walkthroughs +ok/);
-    expect(r.out).toMatch(/silent walkthrough +ok .*desktop-tall/);
+    expect(r.out).toMatch(/silent walkthrough +ok .*desktop/);
     expect(r.out).toMatch(/models used +ok/);
     expect(r.code, r.out).toBe(0);
   });
@@ -208,9 +208,9 @@ describe('tools/e2e.mjs --combine with groups: the world played in pieces', () =
   });
 
   it('fails when the listed walkthroughs leave out a piece of a size: the whole world must be played in each', () => {
-    const r = combine(pieces(), '--jobs', jobList(['desktop-tall:shop']));
+    const r = combine(pieces(), '--jobs', jobList(['desktop:shop']));
     expect(r.code, r.out).toBe(1);
-    expect(r.out).toContain('desktop-tall: the walkthroughs listed do not play the whole world');
+    expect(r.out).toContain('desktop: the walkthroughs listed do not play the whole world');
     // held upright the whole is its one piece: left out, it is missing too
     const upright = combine(pieces(), '--jobs', jobList(['mobile-portrait:portrait']));
     expect(upright.code, upright.out).toBe(1);
@@ -269,9 +269,9 @@ describe('tools/e2e.mjs --combine with groups: the world played in pieces', () =
   });
 
   it('fails when one piece of the silent size was played with the voice: the game in silence is the whole world', () => {
-    const r = combine(pieces({ 'voice-desktop-tall-shop.json': { mute: false, clips: 30, loud: 30 } }), '--only', ALL_PIECES.join(','));
+    const r = combine(pieces({ 'voice-desktop-shop.json': { mute: false, clips: 30, loud: 30 } }), '--only', ALL_PIECES.join(','));
     expect(r.code, r.out).toBe(1);
-    expect(r.out).toContain('none of the 4 walkthroughs was played without the voice');
+    expect(r.out).toContain('none of the 3 walkthroughs was played without the voice');
   });
 
   it('fails when the models requested by all the pieces differ from tools/models-used.json', () => {

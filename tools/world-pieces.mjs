@@ -6,7 +6,7 @@
 import { piecesOf } from './e2e-saves.mjs';
 
 /** The screen sizes a world is played in, in the order of tools/e2e.mjs (the sizes themselves: tools/shot.mjs). */
-export const SIZES = ['mobile', 'desktop', 'desktop-tall', 'mobile-portrait'];
+export const SIZES = ['mobile', 'desktop', 'mobile-portrait'];
 
 /**
  * Where a world keeps its files, as folders ending with "/": the code, the three folders of the build a next world

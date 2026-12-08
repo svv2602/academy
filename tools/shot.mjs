@@ -1,4 +1,4 @@
-// Full play-through smoke test: node tools/shot.mjs <url> <outDir> [desktop|mobile|desktop-tall|mobile-portrait]
+// Full play-through smoke test: node tools/shot.mjs <url> <outDir> [desktop|mobile|mobile-portrait]
 // Plays the whole first world through the real UI handlers (talk to every character, solve all 15 tasks,
 // make three deliberate mistakes per task type to exercise the three rungs of the hints, restore the crystal), saves screenshots
 // and fails on anything suspicious. Every screenshot is also a layout check of the screen it shows.
@@ -19,8 +19,8 @@
 // with zero volume, and on every picture of a task and of its hint the bubble shows the question of that task.
 //
 // Screen sizes (the size is one thing, the way of control another — see SIZES below):
-//   mobile 832x384 (touch; the installed game on the S22), desktop 1280x720 (mouse and keyboard), desktop-tall 1280x800 (mouse and keyboard),
-//   mobile-portrait 390x844 (touch). Screenshots are named <outDir>/<size>-<screen>.png.
+//   mobile 832x384 (touch; the installed game on the S22), desktop 1280x720 (mouse and keyboard),
+//   mobile-portrait 390x844 (touch); desktop-tall 1280x800 is gone (the customer, 2026-12-08: «3 - высокий убираем»). Screenshots are named <outDir>/<size>-<screen>.png.
 //
 // Exit code: 0 — the world was completed and nothing was reported;
 //            1 — console error or warning, page exception, stuck quest or timed-out wait, failed request
@@ -123,7 +123,6 @@ const usage = (msg) => { console.error(msg); process.exit(2); };
 const SIZES = {
   mobile: { ...VIEWPORTS.mobile, touch: true },
   desktop: { ...VIEWPORTS.desktop, touch: false },
-  'desktop-tall': { ...VIEWPORTS['desktop-tall'], touch: false },
   'mobile-portrait': { ...VIEWPORTS['mobile-portrait'], touch: true },
 };
 const size = SIZES[mode];

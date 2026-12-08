@@ -231,6 +231,9 @@ export function verdict({ plan = '', build = '', walk = '', worlds = '' } = {}, 
 // wide: its longest of five gates 1230 s of 1800): 49 walkthroughs (49 + 10 = 59).
 // Since 2026-12-08 the episodes of the fairies are two pieces (fairy-ep, fairy-ep2: the gate's desktop-tall job of
 // 1213-1772 s on five runs): 52 walkthroughs.
+// Since 2026-12-08 the gate plays no desktop-tall (the customer: «3 - высокий убираем»; the silent walkthrough is desktop's
+// now): two sizes lying, 17 pieces each, and portrait - 35 walkthroughs (35 + 11 jobs of the probe world = 46). The rows
+// of desktop-tall are gone from the minutes below; their comments keep the measures other rows were taken from.
 /** How many jobs the account runs at once (seen 2026-12-01); the walkthroughs and the jobs of the probe world fit them. */
 export const RUNNERS = 40;
 /** Where the minutes below come from. */
@@ -241,10 +244,9 @@ export const MEASURED = '2026-12-05, the green runs 47491682961 (pages.yml), 475
  * where the piece was played as it is now; else what each row says.
  */
 export const WALK_MINUTES = {
-  'desktop-tall world2': 19.7, 'desktop world1': 18, 'desktop world2': 17.7,
-  'desktop-tall world1': 16.6, 'desktop-tall pip': 15, 'desktop pip': 14.5, 'desktop logic': 14.3, 'desktop-tall logic': 14.2,
-  'desktop-tall pip2': 13.4, 'mobile world2': 12.1, 'mobile pip2': 11.9, 'mobile world1': 11.5,
-  'desktop tasks3': 11.4, 'desktop-tall tasks3': 11.3, 'mobile logic': 10.8, 'mobile pip': 10.2,
+  'desktop world1': 18, 'desktop world2': 17.7,
+  'desktop pip': 14.5, 'desktop logic': 14.3, 'mobile world2': 12.1, 'mobile pip2': 11.9, 'mobile world1': 11.5,
+  'desktop tasks3': 11.4, 'mobile logic': 10.8, 'mobile pip': 10.2,
   'mobile tasks3': 8.5, 'desktop pip2': 8.4, 'mobile-portrait portrait': 4,
   // the explorer's key (block doze) from shop to tasks2 and finale split in two (finale, parents-code; 2026-12-05): the
   // jobs of MEASURED (their mean: shop desktop 16.35 min, desktop-tall 19.42, mobile 16.43; finale 18.66, 18.17, 15.73;
@@ -256,33 +258,26 @@ export const WALK_MINUTES = {
   // parents-code, no job of its own yet: its blocks, a start of ~30 s and the setup of finale's job in those runs (the job
   // less its walkthrough: 0.38, 0.53, 0.51 min)
   'desktop parents-code': 9.1, 'mobile parents-code': 7.1,
-  // desktop-tall: the four pieces' trial x3 on the runner (2026-12-05, try 47530008285, 47530012055, 47530016851,
-  // 47530020177; 12 of 12 green), the mean of a job - shop 896-989 s, tasks2 933-1101, finale 669-744, parents-code
-  // 363-655 (the estimates above were 13.6, 17.6, 10.6 and 8.6 min)
-  'desktop-tall shop': 15.8, 'desktop-tall tasks2': 16.5, 'desktop-tall finale': 11.6, 'desktop-tall parents-code': 7.8,
   // the piece worst (2026-12-05), not in the runs of MEASURED: its trial x3 on the runner (try 47523831046, 47523835047,
   // 47523838293; 0 problems), the longest job of each size - mobile 238-242 s, desktop 295-475, desktop-tall 397-496
-  'desktop-tall worst': 8.3, 'desktop worst': 7.9, 'mobile worst': 4,
+  'desktop worst': 7.9, 'mobile worst': 4,
   // the piece grown (2026-12-06): its first gate, the green run 47641576445 (ci.yml), a job from its start to its end -
   // mobile 3:47, desktop 3:58 (offline: no talking book, 20 pictures), desktop-tall 6:05 (its trial x2, 47639534535: the
   // walkthrough 303-309 s, the block 265-269 s); the first estimates were 8, 7.5 and 8.5
-  'desktop-tall grown': 6.1, 'desktop grown': 4, 'mobile grown': 3.8,
+  'desktop grown': 4, 'mobile grown': 3.8,
   // the piece glade (2026-12-06): its trial x2 on the runner (try 47646531496, 47646531575; 4 of 4 green) - desktop-tall
   // 126 and 103 s (the block build 95 and 77), mobile 155 and 101 s (114 and 73), the longest piece and a minute to set
   // up a job; desktop (offline) not measured, taken as desktop-tall
-  'desktop-tall glade': 3.2, 'desktop glade': 3.2, 'mobile glade': 3.6,
+  'desktop glade': 3.2, 'mobile glade': 3.6,
   // collect split in two (collect, wide; 2026-12-06), no job of its own yet: the six green gates of collect 47679510234-
   // 47691814061 (its jobs 13.3-18.3 min, the walkthrough 615-1230 s), the mean of each piece's blocks there, its start
   // before the first block and the job's setup beside the walkthrough (desktop-tall: 11.2 and 8 min)
   'desktop collect': 11.2, 'mobile collect': 7,
   'desktop wide': 8.3, 'mobile wide': 7.2,
-  // desktop-tall: the trial x2 of both on the runner (try 47698443192, 47698446949; 4 of 4 green), the mean of a job -
-  // collect 789 and 491 s (the walkthrough 767 and 467), wide 445 and 529 s (408 and 501)
-  'desktop-tall collect': 10.7, 'desktop-tall wide': 8.1,
   // fairy-ep split in two (2026-12-08; the lead's measure of the fast runner 48022090876, desktop-tall: drawing 205 s,
   // niche 39, butterfly5 199, firefly 53 - 496 s; fox-cache 172, crown 401, early-bed 64 - 637 s): the piece's minutes of
   // MEASURED (desktop-tall 11.9, desktop 8.7, mobile 6.7) shared by these sums, a start and the job's setup (~1 min) each
-  'desktop-tall fairy-ep': 6.1, 'desktop-tall fairy-ep2': 7.4, 'desktop fairy-ep': 4.5, 'desktop fairy-ep2': 5.3,
+  'desktop fairy-ep': 4.5, 'desktop fairy-ep2': 5.3,
   'mobile fairy-ep': 3.6, 'mobile fairy-ep2': 4.2,
 };
 /**

@@ -26,7 +26,7 @@ on:
       break:
         description: 'Break the walkthrough of one size on purpose (none: a normal run)'
         type: choice
-        options: [none, mobile, desktop, desktop-tall, mobile-portrait]
+        options: [none, mobile, desktop, mobile-portrait]
         default: none
 permissions:
   contents: read
@@ -123,7 +123,7 @@ jobs:
         run: /usr/bin/google-chrome --version
       # The runner has no GPU: software rendering and the lowest fixed graphics tier. A whole size took 13-21 minutes
       # (2026-11-16); a piece of it takes 5-9.
-      # The size decides the rest itself (tools/e2e.mjs): desktop is played offline, desktop-tall without the voice.
+      # The size decides the rest itself (tools/e2e.mjs): desktop is played offline and without the voice.
       - name: Walkthrough
         shell: bash
         env:

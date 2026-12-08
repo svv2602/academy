@@ -33,7 +33,6 @@ export const TAB_WINDOW = { width: 757, height: 298 };
 export const VIEWPORTS = {
   mobile: { width: 832, height: 384 },
   desktop: { width: 1280, height: 720 },
-  'desktop-tall': { width: 1280, height: 800 },
   'mobile-portrait': { width: 390, height: 844 },
 };
 

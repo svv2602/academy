@@ -2,10 +2,10 @@
 //                       npm run e2e -- --combine <folder> [--only <groups> | --jobs <list>]
 // Builds the game, serves the build on localhost, plays the whole world in phone and desktop sizes
 // (tools/shot.mjs, one process per size), checks that no .html in dist/ links to another site, stops the server
-// and prints a summary table. With --all-sizes two more sizes are played after the two main ones: desktop-tall
-// (1280x800) and mobile-portrait (390x844). Every walkthrough also checks the layout of every screen it shows.
+// and prints a summary table. With --all-sizes one more size is played after the two main ones: mobile-portrait
+// (390x844). Every walkthrough also checks the layout of every screen it shows.
 // The desktop walkthrough is played WITHOUT NETWORK after the first load (the installed game must work offline);
-// the other ones are played online. The desktop-tall walkthrough is played WITH THE VOICE TURNED OFF (the game must
+// the other ones are played online. The desktop walkthrough is also played WITH THE VOICE TURNED OFF (the game must
 // be playable in silence). The model files the page requested in the walkthroughs must be exactly
 // tools/models-used.json. Every walkthrough compares the commit number shown in the parents' section with
 // the full `git rev-parse HEAD` of the sources (tools/commit.mjs: the shown number must be its beginning). Every walkthrough leaves its summary in shots-e2e/summary-<size>.json.
@@ -32,20 +32,21 @@ import { PART_TIMEOUT_MS, PARTS } from './worlds.mjs';
 
 const HELP = `Usage: npm run e2e [-- <flags>]      (same as: node tools/e2e.mjs <flags>)
 
-Steps: build -> preview server -> walkthrough mobile -> walkthrough desktop (offline) -> [--all-sizes: walkthrough
-desktop-tall (no voice) -> walkthrough mobile-portrait -> silent walkthrough] -> [with the mobile size: failure screens
+Steps: build -> preview server -> walkthrough mobile -> walkthrough desktop (offline) (no voice) -> silent walkthrough
+-> [--all-sizes: walkthrough mobile-portrait] -> [with the mobile size: failure screens
 -> update -> worlds] -> models used -> dist links -> dist size -> stop server.
 The exit code is non-zero if any step fails.
-Sizes: mobile 832x384 (touch; the installed game on the S22), desktop 1280x720 (mouse and keyboard), desktop-tall
-1280x800 (mouse and keyboard), mobile-portrait 390x844 (touch) - the windows of tools/chrome.mjs VIEWPORTS.
+Sizes: mobile 832x384 (touch; the installed game on the S22), desktop 1280x720 (mouse and keyboard), mobile-portrait
+390x844 (touch) - the windows of tools/chrome.mjs VIEWPORTS. desktop-tall (1280x800) is gone since 2026-12-08 (the
+customer: «3 - высокий убираем»); its silent walkthrough is desktop's.
 Every walkthrough checks the layout of each screen it takes a picture of: nothing scrolls, every panel, button and
 input is inside the window, buttons do not overlap and are at least 44x44 px ("layout: <size> <screen>: …").
 The desktop walkthrough goes without network: after the first load it waits for the service worker and its cache,
 switches the network off, reloads and plays the whole world; any request that fails then is an error.
-The desktop-tall walkthrough is played without the voice (volume 0, as the parents' section sets it): every clip must
+The desktop walkthrough is played without the voice (volume 0, as the parents' section sets it): every clip must
 be started with zero volume, and on every picture of a task and of its hint the bubble must show the question of the
 task. The other sizes are played with the voice: there the hint replaces the question in the bubble.
-"silent walkthrough" (--all-sizes only) fails if none of the walkthroughs was played without the voice.
+"silent walkthrough" (both main sizes played) fails if none of the walkthroughs was played without the voice.
 Every walkthrough opens the parents' section through its gate (a multiplication read from the screen) and compares
 the commit number shown there with "git rev-parse HEAD" of the sources: the shown number must be its beginning, of
 whatever length git gave the build ("no-git" where git gives none; tools/commit.mjs).
@@ -99,7 +100,7 @@ pieces. Without --only: the whole world, as always.
 The step "worlds" takes about an hour on one machine, so a piece asked for alone does not bring it: with --only it is
 played only when asked for (--worlds, --changed). Without --only every part is played, as always.
 
---changed: play what the files of this copy name, in the mobile size (or the sizes asked for; in all four when styles
+--changed: play what the files of this copy name, in the mobile size (or the sizes asked for; in all three when styles
 or markup changed - src/**/*.css, index.html, the code of src/ui/). The files are the ones
 that differ from origin/dev: committed on the branch, changed and not committed, new. tools/local-plan.mjs chooses by
 them: documents - nothing; the own files of a world - the pieces of the first world, or the parts of tools/worlds.mjs
@@ -109,11 +110,11 @@ the worlds and the packs, the update, the panels of the tasks, the models) it pr
 claim - printed, not played. Nothing playable changed: the run says so and ends with 0; only shared files and no
 --only: it ends with 2 and asks for the pieces.
 
---combine <folder>: build nothing, play nothing. The folder holds what walkthroughs of all four sizes left behind
+--combine <folder>: build nothing, play nothing. The folder holds what walkthroughs of all three sizes left behind
 (summary-, models-requested- and voice-<size>.json; CI plays each size in a job of its own and collects them there).
-Steps: walkthroughs (all four summaries are there, of the commit of these sources, and passed) -> silent walkthrough
+Steps: walkthroughs (all three summaries are there, of the commit of these sources, and passed) -> silent walkthrough
 -> models used. Any missing or red size fails it.
-  --only <groups>  the walkthroughs to expect are these groups in each of the four sizes (files <size>-<group>)
+  --only <groups>  the walkthroughs to expect are these groups in each of the three sizes (files <size>-<group>)
   --jobs <list>    the walkthroughs to expect, listed: <size> (the whole world) or <size>:<group>, separated by commas
                    or spaces, e.g. "mobile:world1,mobile:world2,..."
   With either, every size must still be played whole (one walkthrough of the whole world, or each of the pieces
@@ -122,8 +123,8 @@ Steps: walkthroughs (all four summaries are there, of the commit of these source
 
 Flags:
   --skip-build            reuse the existing dist/ (fails if dist/index.html is missing)
-  --all-sizes             play all four sizes (default: the two main ones, mobile and desktop)
-  --mode <size>           play one size only: mobile, desktop, desktop-tall or mobile-portrait;
+  --all-sizes             play all three sizes (default: the two main ones, mobile and desktop)
+  --mode <size>           play one size only: mobile, desktop or mobile-portrait;
                           "models used" is skipped then
   --only <groups>         play these groups instead of the whole world (see above): ${Object.keys(GROUPS).join(', ')}
   --changed               choose the groups and the parts of "worlds" by the changed files (see above); --only adds groups
@@ -137,7 +138,7 @@ Flags:
   --bail                  stop at the first failed step (default: run every step to show everything broken)
   --update-models         rewrite tools/models-used.json from this run instead of comparing (needs both main sizes);
                           use it after adding or removing a model, then commit the file
-  --combine <folder>      check the results of the four walkthroughs played elsewhere (see above); takes no other flag
+  --combine <folder>      check the results of the three sizes' walkthroughs played elsewhere (see above); takes no other flag
                           but --only or --jobs
   --help                  this text
 
@@ -152,14 +153,14 @@ Environment (passed on to tools/shot.mjs unchanged):
   E2E_SLOW=<n>            multiplier for the scenario timeouts and pauses (default 1)
   E2E_STUCK_MS=<ms>       how long one quest may take before it is reported as stuck (default 240000)
   E2E_LEVEL=<1..5>        the level fixed for every skill, in every size, each within its own levels (default:
-                          mobile 3, desktop adaptive, desktop-tall 2, mobile-portrait 3)
+                          mobile 3, desktop adaptive, mobile-portrait 3)
   E2E_SEED=<text>         ?seed= of the game (ARCH-08): the tasks are drawn from that seed; every walkthrough prints
                           "task sequence (seed …): N tasks, <fingerprint>" and writes shots-e2e/<size>-tasks.txt
   E2E_WARM=1              the game warms each world up as it is first drawn (&warm=1): the measure of it on S22;
                           it prints "warm-ups of the worlds drawn: …" (default: off, as the published game)
   E2E_RES=auto            the game moves its resolution by itself under ?debug too (&res=auto): the measure of it
                           on S22; it prints "quality: res …" at the end (default: the whole canvas of the tier)
-  E2E_MUTE=<0|1>          1: every size is played without the voice, 0: every size with it (default: desktop-tall
+  E2E_MUTE=<0|1>          1: every size is played without the voice, 0: every size with it (default: desktop
                           without the voice, the other sizes with it)
   E2E_NET=<net|offline>   offline: every size is played without the network after the first load, net: every size
                           with it (default: desktop without the network, the other sizes with it); for a trial of
@@ -173,7 +174,8 @@ Environment (this script):
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // The sizes themselves (pixels, touch or mouse) are defined in tools/shot.mjs; here only their names and order.
 const MAIN_MODES = ['mobile', 'desktop'];
-const EXTRA_MODES = ['desktop-tall', 'mobile-portrait'];   // added by --all-sizes, played after the main ones
+// added by --all-sizes, played after the main ones; desktop-tall is gone from the gate (the customer, 2026-12-08)
+const EXTRA_MODES = ['mobile-portrait'];
 const ALL_MODES = [...MAIN_MODES, ...EXTRA_MODES];
 const opts = { skipBuild: false, bail: false, updateModels: false, allSizes: false, oneMode: false, combine: '', modes: [...MAIN_MODES], only: [], jobs: '', worlds: null, changed: false, parallel: 1, base: '' };
 // Sizes played without network after the first load. One of the two existing walkthroughs, not a third one.
@@ -182,11 +184,12 @@ const OFFLINE_MODES = ['desktop'];
 // measure the fuller screens of the higher levels as well, most sizes get a fixed level (the parents' setting, given
 // to every skill: save.fixed);
 // the desktop size keeps the adaptive one. E2E_LEVEL in the environment overrides this for every size.
-const LEVELS = { mobile: '3', 'desktop-tall': '2', 'mobile-portrait': '3' };
-// Sizes played with the voice turned off (VOICE-09). One of the four existing walkthroughs, not a fifth one; it is a
-// desktop size, so that the bubble with a hint is still measured on both phone sizes. E2E_MUTE in the environment
-// overrides this for every size.
-const MUTE_MODES = ['desktop-tall'];
+const LEVELS = { mobile: '3', 'mobile-portrait': '3' };
+// Sizes played with the voice turned off (VOICE-09). One of the existing walkthroughs, not one more; it is the desktop
+// size (desktop-tall until 2026-12-08), so that the bubble with a hint is still measured on both phone sizes. Offline
+// and silent at once is fine: a clip started with volume 0 is still started, so the checks of the general question
+// without network hold. E2E_MUTE in the environment overrides this for every size.
+const MUTE_MODES = ['desktop'];
 // The failure screens (TECH-07, TECH-08) are played once per run, with this size: CI plays each size in a job of its
 // own, so only that job plays them.
 const FAILURE_MODE = 'mobile';
@@ -288,9 +291,9 @@ if (opts.changed) {
   for (const line of plan.lines) console.log(`[e2e] --changed: ${line}`);
   // Nothing to play is an answer when nothing playable changed, and a mistake when the choice is still to be made.
   if (plan.nothing) process.exit(changed.files && !plan.shared.length ? 0 : 2);
-  // styles or markup: every size (a size asked for with --mode stays, and is said to be one of four)
+  // styles or markup: every size (a size asked for with --mode stays, and is said to be one of three)
   if (!opts.oneMode && !opts.allSizes) opts.modes = plan.allSizes ? [...ALL_MODES] : ['mobile'];
-  if (opts.oneMode && plan.allSizes) console.log(`[e2e] --changed: styles or markup changed, but --mode ${opts.modes[0]} plays one size of the four`);
+  if (opts.oneMode && plan.allSizes) console.log(`[e2e] --changed: styles or markup changed, but --mode ${opts.modes[0]} plays one size of the three`);
   opts.only = plan.groups;
 }
 // The parts of tools/worlds.mjs the step "worlds" plays, and why none when none: named (--worlds), chosen by the files
@@ -546,7 +549,7 @@ async function worlds() {
   if (bad.length) throw new Error(`${bad.length} of ${parts.length} part(s) failed — ${bad.join('; ')} — see "worlds:" above (${played.join(', ')})`);
   return `${parts.length === PARTS.length ? `the ${PARTS.length} parts` : `${parts.length} of the ${PARTS.length} parts`} of tools/worlds.mjs passed, each alone with the limit of its CI job (${PART_TIMEOUT_MS / 60000} min)${how}: ${played.join(', ')}`;
 }
-// With all four sizes (the way CI runs) one size must have been played in silence, by the report of each of its
+// With both main sizes (the way CI runs; desktop is the silent one) one size must have been played in silence, by the report of each of its
 // walkthroughs (with --only: of every group of it; checkPlayed makes sure the groups of a size are the whole world).
 function checkSilent() {
   const silent = opts.modes.filter((m) => {
@@ -698,7 +701,7 @@ if (ready) {
     } else if (worldsParts) skip('worlds', noWorlds);
     const played = jobs.map((j) => results.find((r) => r.name === walkthroughName(j))?.result);
     if (jobs.length) await step('start watchdog', watchdogCount);
-    if (opts.allSizes) {
+    if (bothMain) {
       if (process.env.E2E_MUTE) skip('silent walkthrough', 'E2E_MUTE is set: the voice of every size was chosen by hand');
       else if (!played.every((r) => r === 'ok')) skip('silent walkthrough', 'a walkthrough did not pass');
       else await step('silent walkthrough', checkSilent);

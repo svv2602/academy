@@ -193,7 +193,7 @@ export const ACH_WHOLE = [...ACH_BASE, 'secret_chest', 'three_secrets', 'all_ski
 /**
  * The groups: the save each starts from (null: no save, a new player), the friends whose chains it plays, the blocks,
  * the achievements it earns (`ach`, a piece only).
- * The size decides the rest as it always did (tools/e2e.mjs): desktop is played offline, desktop-tall without the voice.
+ * The size decides the rest as it always did (tools/e2e.mjs): desktop is played offline and without the voice.
  */
 export const GROUPS = {
   // friends 1-2 from no save: the published game without ?debug, the introduction of the cut-scenes, the tour of the world, a hidden page, the introduction, the cat
