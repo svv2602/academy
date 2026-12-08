@@ -7801,7 +7801,9 @@ try {
         // a character near: a tap there would walk her to it)
         const home = await g(() => ({ x: __game.hero.root.position.x, z: __game.hero.root.position.z, yaw: __game.cam.yaw, heading: __game.hero.heading }));
         const items = await g(() => __game.collect.items);
-        if (items.length !== 30) fail(`${items.length} finds in the world, not 24 of the sets and 6 pieces of the picture`);
+        // the rainbow drops up high (taken in flight, the block fly) are not of the sets nor the picture
+        const low = items.filter((i) => i.kind !== 'rainbow'), drops = items.length - low.length;
+        if (low.length !== 30 || drops !== 3) fail(`${low.length} finds in the world and ${drops} rainbow drops up high, not 24 of the sets, 6 pieces of the picture and 3 drops`);
         const of = (kind, way) => items.find((i) => i.kind === kind && i.way === way && !i.taken) ?? fail(`no ${kind} to take by "${way}"`);
         const taken = (id) => g((id) => __game.collect.items[id].taken && (__game.save.worlds.fairy.found ?? []).includes(id), id);
         const stars = () => g(() => __game.save.stars);
@@ -7953,7 +7955,7 @@ try {
         await until(() => !document.querySelector('#bookCollect').classList.contains('hidden'), null, 'the tab of the collections did not open', 5);
         // the sets' rows (the row of the special finds, PLAY-41, is checked by the block of the book with every world)
         const page2 = await g(() => ({ rows: [...document.querySelectorAll('#collect .crow:not(.specials)')].map((r) => ({ kind: r.dataset.kind, got: +r.dataset.got, cells: r.querySelectorAll('.cell').length, sil: r.querySelectorAll('.cell.sil').length, whole: r.classList.contains('whole') })),
-          found: (__game.save.worlds.fairy.found ?? []).length, say: document.querySelector('#collectSay').textContent }));
+          found: (__game.save.worlds.fairy.found ?? []).filter((i) => __game.collect.items[i]?.kind !== 'rainbow').length, say: document.querySelector('#collectSay').textContent }));
         const left = [];
         if (page2.rows.length !== 4) left.push(`${page2.rows.length} rows, not 4`);
         for (const r of page2.rows) { if (r.cells !== 6) left.push(`${r.kind}: ${r.cells} cells`); if (r.cells - r.sil !== r.got) left.push(`${r.kind}: ${r.got} found, ${r.cells - r.sil} in colour`); }
