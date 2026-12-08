@@ -11,6 +11,8 @@ const CLIPS: Record<string, string> = {
   Interact: 'Interact', Dance: 'Dance_Loop', Talk: 'Idle_Talking_Loop', Wave: 'Spell_Simple_Shoot',
   // sitting on a top up high (src/game/perch.ts)
   SitDown: 'Sitting_Enter', Sit: 'Sitting_Idle_Loop', SitUp: 'Sitting_Exit',
+  // the beds (src/game/hero-acts.ts): planting and watering by «Посадити», picking by «Зібрати»
+  Plant: 'Farm_PlantSeed', Water: 'Farm_Watering', Harvest: 'Farm_Harvest',
 };
 /**
  * Game names -> clips of the same library that a world may bring for the heroine in a file of its own (her "world

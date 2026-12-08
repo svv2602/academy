@@ -14,6 +14,7 @@ import { cropsOf, firstsOf, pick, ripe } from './harvest';
 import { PLOT } from './layout';
 import { PLANTS } from '../../game/build/plants';
 import { GIFTS, giveSeed, partsOf, seedsOf, takeSeed } from '../../game/gifts';
+import { perform } from '../../game/hero-acts';
 import { BUILD_REACH, PLOT_KINDS, PLOT_SIZE, growBeds, type BedState } from './plot-rules';
 
 export { BUILD_REACH, PLOT_KINDS, PLOT_SIZE, growBeds, type BedState } from './plot-rules';
@@ -180,7 +181,7 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
       }
       return !!plantCell;
     },
-    run: () => { if (plantCell) plantBed(plantCell.x, plantCell.z); },
+    run: () => { if (plantCell) { const m = cellMid(plantCell.x, plantCell.z); plantBed(plantCell.x, plantCell.z); perform(['Plant', 'Water'], m); } },
   };
 
   /** The middle of a cell in the world. */
@@ -214,7 +215,7 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
       }
       return !!pickCell;
     },
-    run: () => { if (pickCell) pickBed(pickCell.x, pickCell.z); },
+    run: () => { if (pickCell) { const m = cellMid(pickCell.x, pickCell.z); pickBed(pickCell.x, pickCell.z); perform(['Harvest'], m); } },
   };
 
   /** The empty beds, nearest the plot's front (its high z, the side she comes from) first. */

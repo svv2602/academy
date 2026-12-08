@@ -13,6 +13,7 @@ import type { WorldScope } from '../../game/scope';
 import type { SpokenKey } from '../../ui/strings';
 import { RIPE, bedShown, growSeedbed, rabbitCame, seedDue, seedbedOf, type Seedbed } from './early-bed-rules';
 import { GLADE_WICKET } from './layout';
+import { perform } from '../../game/hero-acts';
 
 /**
  * «Своё» before the glade in the first world (./early-bed-rules.ts): the garden bed by the wicket to the glade - the cat's
@@ -97,7 +98,7 @@ export function createEarlyBed(g: Game, scope: WorldScope): EarlyBed {
   const spot: Spot = {
     pos: bedMesh.position, r: SEEDBED_REACH, label: 'fairy_bed_plant',
     on: () => bedShown(ws) && !seedbedOf(ws) && PLANTS.some((x) => (seedsOf(g.save)[x] ?? 0) > 0),
-    run: () => { plant(); },
+    run: () => { plant(); perform(['Plant', 'Water'], bedMesh.position); },
   };
 
   return {

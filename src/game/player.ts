@@ -8,6 +8,7 @@ import { guideState } from './guide-rule';
 import { swimRise, swimY } from './swim';
 import { ceilingOf, flightStep } from './flight-wings';
 import { EDGE_IN, PERCH_CAM, SEAT, UP_SPEED, edgeOf, perched, sinkOf } from './perch';
+import { createHeroActs, heroActs } from './hero-acts';
 import { tellOnce } from './pip-told';
 import { CAT_TAP_Y } from './companion';
 import { SWIM_NAMES } from './hero';
@@ -147,6 +148,9 @@ export function createPlayer(g: Game): Player {
   // a place to sit up high (./perch.ts): she stands on one (`perch`), sits there (`sitting`), gets up (`rising` s left of
   // the clip; she stays where she is meanwhile); the camera is the sitting's while she sits
   let perch = false, sitting = false, rising = 0;
+  // a pose of her hands asked by a world (./hero-acts.ts: planting, picking...): played while she stands, ended by a move
+  const acts = createHeroActs(hero);
+  heroActs.now = acts;
   const modelBase = hero.model.position.y;
   /** The pelvis's height in a clip of hers (its first key), the axis up in its parent (the library's z). */
   const pelvisZ = (clip: string) => hero.action(clip)?.getClip().tracks.find((t) => t.name === 'pelvis.position')?.values[2] ?? null;
@@ -238,6 +242,8 @@ export function createPlayer(g: Game): Player {
     },
     move: (dt, canMove) => {
       const hp = hero.root.position;
+      if (acts.acting && (!canMove || Math.hypot(input.moveX, input.moveY) > 0.08 || g.auto || input.jump)) acts.stop();
+      acts.update(dt);
       // sitting, any move, a jump, a walk asked by a tap or something taking the controls stands her up
       if (sitting && (!canMove || Math.hypot(input.moveX, input.moveY) > 0.08 || g.auto || input.jump)) stand();
       let mx = 0, mz = 0, mag = 0;
@@ -312,7 +318,7 @@ export function createPlayer(g: Game): Player {
       if (sitting && !perch) stand();
       input.jump = false;
       const v = real(hp.x, hp.z, dt);
-      if (!g.busy && !sitting && rising <= 0) {
+      if (!g.busy && !sitting && rising <= 0 && !acts.acting) {
         if (!grounded) hero.play('Jump', 0.12);
         // the clip by the speed asked for, its pace by the speed she goes at (src/game/stride.ts)
         else if (mag > 0.08) hero.play(speed > tuning.runFrom ? 'Run' : 'Walk', 0.18, pace(v, speed > tuning.runFrom ? GROUND.heroRun : GROUND.heroWalk));
