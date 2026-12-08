@@ -9473,34 +9473,50 @@ try {
         page.on('console', listen);
         try {
           const before = await g(() => __game.save.tier);
-          // the mark as a page killed in the middle of a build leaves it; the reload's own pagehide would take it away,
-          // so it is put back on the page that is going (the last thing before the new one starts)
-          // (the page going hides it too: the game takes the mark away on both, so it is put back after both)
-          await g(() => {
+          const addr = new URL(page.url());
+          // the mark as a page killed in the middle of a build leaves it; the page's own pagehide would take it away, so
+          // it is put back on the page that is going (the last thing before the new one starts) - after the hiding too:
+          // the game takes the mark away on both
+          const leaveMark = () => g(() => {
             const leave = () => localStorage.setItem('amw-loading', JSON.stringify({ world: 'fairy', tier: 2, at: Date.now() })); /* clock: day-mark */
             addEventListener('pagehide', leave);
             document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') leave(); });
           });
-          await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
-          const after = await g(() => ({ tier: __game.save.tier, stored: JSON.parse(localStorage.getItem('amw-save') || '{}').tier, mark: localStorage.getItem('amw-loading') !== null }));
-          // a tier fixed by ?q= (the runner plays Q=0) is left alone by the rule (src/core/crash-guard.ts crashTier): the
-          // fall is said, the tier stays - the lowering itself is held by the unit tests
-          const byQ = ['0', '1', '2'].includes(process.env.Q ?? '');
-          const want = byQ ? before : Math.max(0, before - 1);
-          if (after.tier !== want || after.stored !== want) fail(`a launch after a fall: the tier ${JSON.stringify(after)}, ${want} expected (${before} before)`);
-          if (!said.some((t) => t.includes('fell'))) fail(`a launch after a fall said nothing under ?debug: ${JSON.stringify(said)}`);
-          if (!after.mark) fail('the new launch does not mark its own build');
-          // given back: the tier as it was, through a reload (its pagehide takes the new mark away - no second fall)
-          // (the game keeps it as the page goes; the stored copy is written too, whatever the order of the two)
-          await g((t) => {
+          // the game keeps the tier as the page goes; the stored copy is written too, whatever the order of the two
+          const setTier = (t) => g((t) => {
             __game.save.tier = t;
             const s = JSON.parse(localStorage.getItem('amw-save') || '{}'); s.tier = t; localStorage.setItem('amw-save', JSON.stringify(s));
-          }, before);
+          }, t);
+          const open = async (href) => { await page.goto(href); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); }; /* clock: page-load */
+          const read = () => g(() => ({ tier: __game.save.tier, stored: JSON.parse(localStorage.getItem('amw-save') || '{}').tier, mark: localStorage.getItem('amw-loading') !== null }));
+          const fell = () => said.some((t) => t.includes('fell'));
+          // a tier fixed by ?q= (the runner plays Q=0) is left alone by the rule (src/core/crash-guard.ts crashTier)
+          const byQ = addr.searchParams.has('q');
+          if (byQ) {
+            await leaveMark();
+            await open(addr.href);
+            const kept = await read();
+            if (kept.tier !== before || kept.stored !== before) fail(`a fall under ?q=${addr.searchParams.get('q')}: the tier ${JSON.stringify(kept)}, ${before} expected (fixed by the address)`);
+            if (!fell()) fail(`a fall under ?q= said nothing under ?debug: ${JSON.stringify(said)}`);
+            said.length = 0;
+          }
+          // the fall itself, on the address without q: the tier 1 kept, one lower after the fall - 0, the runner's own
+          const plain = new URL(addr); plain.searchParams.delete('q');
+          await setTier(1);
+          await leaveMark();
+          await open(plain.href);
+          const after = await read();
+          if (after.tier !== 0 || after.stored !== 0) fail(`a launch after a fall: the tier ${JSON.stringify(after)}, 0 expected (1 before)`);
+          if (!fell()) fail(`a launch after a fall said nothing under ?debug: ${JSON.stringify(said)}`);
+          if (!after.mark) fail('the new launch does not mark its own build');
+          // given back: the tier as it was, the address as it was (the going page's pagehide takes the new mark away - no
+          // second fall)
+          await setTier(before);
           said.length = 0;
-          await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+          await open(addr.href);
           const back = await g(() => __game.save.tier);
-          if (back !== before || said.length) fail(`given back: the tier ${back} (${before} before), the guard said ${JSON.stringify(said)}`);
-          console.log(`crash guard: a mark left by a fallen build - the next launch at tier ${want} (${before} before${byQ ? `, fixed by ?q=${process.env.Q}: left alone` : ''}), said and kept; a reload is no fall; the tier given back`);
+          if (back !== before || said.length || page.url() !== addr.href) fail(`given back: the tier ${back} (${before} before), the guard said ${JSON.stringify(said)}, the address ${page.url()}`);
+          console.log(`crash guard: a mark left by a fallen build - the next launch at tier 0 (1 before), said and kept${byQ ? `; under ?q=${addr.searchParams.get('q')} the tier left alone, the fall said` : ''}; a reload is no fall; the tier and the address given back`);
         } finally { page.off('console', listen); }
       }
       if (has('leave')) {
