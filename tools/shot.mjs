@@ -7876,7 +7876,7 @@ try {
           // when this acorn is the first of its kind (a whole session may have walked over one before this block).
           const firstAcorn = await g((id) => { const it = __game.collect.items; return !(__game.save.worlds.fairy.found ?? []).some((f) => it[f].kind === it[id].kind); }, acorn.id);
           await until(() => !__game.speaking && __game.waiting.length === 0, null, 'the word of the find before did not end', 30);
-          const w0 = await g(() => ({ starts: window.__starts.collect_first ?? 0, turned: __game.dropped.length }));
+          const w0 = await g(() => ({ starts: window.__starts.collect_first ?? 0, turned: __game.dropped.length, expired: __game.later.expired.length }));
           if (firstAcorn) {
             await g(() => { void __game.say('story_crystal_1'); });
             await until(() => __game.speaking, null, 'the line said over the find did not start', 5);
@@ -7889,8 +7889,10 @@ try {
             if (!w1.waiting.includes('collect_first') || w1.starts !== w0.starts) fail(`the word of the first acorn, taken while a line sounds, does not wait: waiting ${JSON.stringify(w1.waiting)}, started ${w1.starts - w0.starts} time(s)`);
             if (w1.turned.length) fail(`the planner turned away ${w1.turned.join(', ')} when the acorn was taken while a line sounds`);
             await until((n) => (window.__starts.collect_first ?? 0) > n, w0.starts, 'the word of the first acorn was not said after the line that sounded', 30);
-            const w2 = await g((n) => ({ line: __game.line, said: [...__game.later.said], waiting: [...__game.waiting], expired: [...__game.later.expired], turned: __game.dropped.slice(n),
-              cut: window.__started.some((a) => window.__clip(a) === 'story_crystal_1' && !a.ended && !a.paused) }), w0.turned);
+            // what the queue did since this acorn (__game.later counts from the page's load: a whole session brings words of
+            // blocks before this one; a word lost there is the session's end check's - "words of events never said")
+            const w2 = await g(([n, e]) => ({ line: __game.line, said: [...__game.later.said], waiting: [...__game.waiting], expired: __game.later.expired.slice(e), turned: __game.dropped.slice(n),
+              cut: window.__started.some((a) => window.__clip(a) === 'story_crystal_1' && !a.ended && !a.paused) }), [w0.turned, w0.expired]);
             if (w2.line !== 'collect_first') fail(`the word of the first acorn sounds, the bubble shows "${w2.line}"`);
             if (!w2.said.includes('collect_first') || w2.waiting.length || w2.expired.length || w2.turned.length || w2.cut) fail(`the word of the first acorn after its wait: ${JSON.stringify(w2)}`);
             log.push('a jump, the word of the find waited for the line that sounded and was said after it');
@@ -8158,8 +8160,11 @@ try {
           await openPage();
           const p1 = await page();
           kinds = p1.tiles.filter((t) => t.kind !== 'none').map((t) => t.kind);
-          // the kinds of the fairies' sets she has found one of at least, in the order of the world's list
-          const want = await g(() => { const out = []; for (const it of __game.collect.items) if (it.kind !== 'piece' && it.taken && !out.includes(it.kind)) out.push(it.kind); return out; });
+          // the kinds of the fairies' sets she has found one of at least, in the order of the world's list: not the pieces of
+          // the picture, nor the finds up high taken in flight (the rainbow drops: not a set - src/game/satchel.ts takes
+          // isSet kinds only; a find up high is exactly one taken by "fly", src/game/collections.ts checks it). A whole
+          // session flies to one before this block (2026-12-08, the probe of a session): the pieces never see it
+          const want = await g(() => { const out = []; for (const it of __game.collect.items) if (it.kind !== 'piece' && it.way !== 'fly' && it.taken && !out.includes(it.kind)) out.push(it.kind); return out; });
           if ([...kinds].sort().join() !== [...want].sort().join()) fail(`the page shows ${kinds.join(', ')}, the finds found are ${want.join(', ')}`);
           if (p1.tiles[p1.tiles.length - 1]?.kind !== 'none') fail('no ✕ after the kinds');
           if (p1.tiles.filter((t) => t.sel).map((t) => t.kind).join() !== 'mushroom') fail(`ringed: ${p1.tiles.filter((t) => t.sel).map((t) => t.kind).join(', ') || 'none'}, the mushroom expected`);
