@@ -5959,17 +5959,23 @@ try {
       }
       // ---- the flight on bought wings (src/game/flight-wings.ts; the customer's words of 2026-12-07 and «да» to the button
       // down of 2026-12-08) ----
-      // The butterfly's wings put on (her first world: their own, 6 m): Space held - one rise from the ground to the
+      // The butterfly's wings put on (her first world: their own, 6 m), under a low rainbow drop: Space held - one rise (the
+      // drop taken on the way, a star) from the ground to the
       // ceiling over the relief and a hover under it, never above (picture fly-top in every size; on a touch screen the
       // button down is on the screen then, measured with the rest); let go - a glide, slower than a jump's fall; the button
       // down held (by its own press on a touch screen, C on a computer) - quicker down, no fall; then a task opened in the
       // air takes the controls - she lands quickly and stands; closed with its cross, nothing recorded. Short in game time
       // (the runner plays it ×25 slower): the lower ceiling of wings of another world is held by the unit tests. What it
-      // changed in the save is put back after it: the wings worn, the cat's word of holding the button (fly_hint) told.
+      // changed in the save is put back after it: the wings worn, the cat's word of holding the button (fly_hint) told; the
+      // rainbow drop she takes on her way up (a low one of the first world, a star) stays found, as the star stays won.
       if (has('fly')) {
         const fail = (what) => { throw new Error(`fly: ${what}`); };
         const was = await g(() => ({ wings: __game.save.gear.wings ?? null, told: [...(__game.save.pip?.told ?? [])] }));
-        await g(() => { __game.teleport(0, 14); __game.cam.yaw = 0; __game.save.gear.wings = 'wings_butterfly'; __game.gear.set('wings', 'wings_butterfly'); });
+        // under the first low rainbow drop of the world (src/game/collections.ts isHigh): she takes it on her way up
+        const drop = await g(() => __game.collect.items.find((i) => i.kind === 'rainbow' && !i.taken && i.y - i.ground < 6) ?? null);
+        if (!drop) fail('no rainbow drop up high to fly to in the first world');
+        await g((d) => { __game.teleport(d.home.x, d.home.z); __game.cam.yaw = 0; __game.save.gear.wings = 'wings_butterfly'; __game.gear.set('wings', 'wings_butterfly'); }, drop);
+        const starsBefore = await g(() => __game.save.stars);
         await framesDrawn(2);
         // her height over the relief under her (not over a roof: the ground's height at her x and z)
         const air = () => g(() => { const p = __game.hero.root.position, y = p.y; __game.teleport(p.x, p.z); const ground = p.y; p.y = y; return { over: y - ground, y }; });
@@ -5982,6 +5988,8 @@ try {
           await gameFor(() => { const h = __game.hero.root.position.y; const w = window.__flyTop ??= { h, t: __game.time }; if (Math.abs(h - w.h) > 0.01) { w.h = h; w.t = __game.time; } return __game.time - w.t > 0.4 && h > 1; }, null, 8)
             .catch(() => fail('Space held: she did not come to hover under the ceiling in 8 s of game time'));
           top = await air();
+          const took = await g((id) => ({ taken: __game.collect.items[id].taken, found: __game.save.worlds.fairy.found.includes(id), stars: __game.save.stars }), drop.id);
+          if (!took.taken || !took.found || took.stars < starsBefore + 1) fail(`on her way up under the rainbow drop ${drop.id} (${(drop.y - drop.ground).toFixed(1)} m up) it is ${took.taken ? '' : 'not '}taken, ${took.found ? '' : 'not '}in the save, the stars ${starsBefore} -> ${took.stars}`);
           if (!(top.over > 5.9 && top.over <= 6 + 1e-3)) fail(`Space held in the butterfly's wings in their own world: she hovers ${top.over.toFixed(3)} m over the relief, 6 m expected (the ceiling, never above)`);
           if (touch && !(await downShown())) fail('up in the air the button down is not on the screen');
           await shot('fly-top');
@@ -6021,7 +6029,7 @@ try {
         await gameFor(() => (__game.save.pip?.told ?? []).includes('fly_hint'), null, 20).catch(() => fail('the cat\'s word of holding the button (fly_hint) was not said'));
         await quiet('fly');
         await g((w) => { __game.save.gear.wings = w.wings; __game.gear.set('wings', w.wings); if (__game.save.pip) __game.save.pip.told = w.told; }, was);
-        console.log(`fly: the butterfly's wings in their own world - up to ${top.over.toFixed(2)} m over the relief and a hover; let go a glide ${glideV.toFixed(2)} m/s; the button down ${diveV.toFixed(2)} m/s${touch ? ` (its own press, ${Math.round(box.width)}x${Math.round(box.height)} px)` : ' (C)'}; a task opened in the air landed her, closed with its cross`);
+        console.log(`fly: the butterfly's wings in their own world - up to ${top.over.toFixed(2)} m over the relief and a hover, the rainbow drop ${drop.id} taken on the way up; let go a glide ${glideV.toFixed(2)} m/s; the button down ${diveV.toFixed(2)} m/s${touch ? ` (its own press, ${Math.round(box.width)}x${Math.round(box.height)} px)` : ' (C)'}; a task opened in the air landed her, closed with its cross`);
       }
       // ---- the steps «things → picture → numbers» (src/game/tasks/cpa.ts, the customer's word of 2026-11-27) ----
       // Each number task opened by __game.task at each step held by the lever: what the step draws is on the panel (the
