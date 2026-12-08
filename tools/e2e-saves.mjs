@@ -161,7 +161,7 @@ function played({ done, stars, tasks, final = false }) {
  * play. The first task, a task tried again after a mistake and the first shard come with any chain - from the play
  * itself or from the save's quests and skills (each skill with a mistake, see `skill`). "All skills" needs the
  * composition of a number, which only the deer's chain trains (the saves hold none of it); the artifact is the crystal
- * restored - in the finale, or in the shop's save. The block "secrets" (the piece world2) finds the chest and the two
+ * restored - in the finale, or in the shop's save. The block "secrets" (the piece world2b) finds the chest and the two
  * other secrets: the chest and three secrets. Not every star on the ground is taken by the walkthrough, so those stars
  * are never earned; one day, under fifty tasks, a mistake in every run of clean solves.
  */
@@ -198,11 +198,19 @@ export const ACH_WHOLE = [...ACH_BASE, 'secret_chest', 'three_secrets', 'all_ski
 export const GROUPS = {
   // friends 1-2 from no save: the published game without ?debug, the introduction of the cut-scenes, the tour of the world, a hidden page, the introduction, the cat
   world1: { save: null, friends: ['unicorn', 'fox'], blocks: ['no-debug', 'tab-start', 'story', 'flyover', 'hidden-page', 'intro', 'cat', 'bed', 'stones', 'mystery', 'achievements'], ach: ACH_BASE },
-  // friends 3 and 5 (the mushroom king, the queen); then the debug show of "sort", a broken talk, the tuning panel,
-  // the collisions, the three secrets, the creatures, the magic of four shards - none of them needs the finished world
+  // friends 3 and 5 (the mushroom king, the queen); then the debug show of "sort", a broken talk, the collisions, the
+  // creatures, the magic of four shards (the shards its chains gave back) - none of them needs the finished world
   world2: {
     save: () => played({ done: ['unicorn', 'fox'], stars: 8, tasks: { count: 1, add: 1, compare: 1, series: 1, pattern: 1, classify: 1 } }),
-    friends: ['mushking', 'queen'], blocks: ['world-sort', 'broken-talk', 'tuning', 'collisions', 'stand', 'secrets', 'creatures', 'magic', 'achievements'], ach: [...ACH_BASE, 'secret_chest', 'three_secrets'],
+    friends: ['mushking', 'queen'], blocks: ['world-sort', 'broken-talk', 'collisions', 'creatures', 'magic', 'achievements'], ach: ACH_BASE,
+  },
+  // the tuning panel, the stand (no walking under a taken control) and the three secrets: the second half of world2
+  // (2026-12-08: world2 came to 1377-1389 s of its 1800 on desktop, offline and silent, 77 % - its two chains 356-438 s,
+  // these three 387-592 s). None of them reads the chains of world2: the save is that of its end - four friends done, the
+  // deer's chain open (the stand opens its sort). The secrets earn the chest and three secrets here.
+  world2b: {
+    save: () => played({ done: ['unicorn', 'fox', 'mushking', 'queen'], stars: 20, tasks: { count: 2, add: 1, sub: 2, compare: 2, series: 2, pattern: 1, memory: 1, classify: 1 } }),
+    friends: [], blocks: ['tuning', 'stand', 'secrets', 'achievements'], ach: [...ACH_BASE, 'secret_chest', 'three_secrets'],
   },
   // the deer: its star search with everything around it; then the finale and the return of the crystal (a save played:
   // no introduction), the book and its scene shown again, the fawn that waits after the deer's chain (found, chosen,
@@ -251,9 +259,16 @@ export const GROUPS = {
   // desktop-tall run to its 1350 s under swiftshader (2026-11-29, doze 362 s), in the shop to 1441 s of 1800 (80 %,
   // 2026-12-05, doze 441 s); here, the shortest piece of the shop's save, is the most room. It sets up its own save and
   // puts it back (the fairies, the hub, Pip, the free pass, the achievements), so no block after it reads what it did.
+  // The explorer's key in a piece of its own since 2026-12-08 (tasks2b): tasks2 came to 1200-1330 s of its 1800 on desktop
+  // (the puzzle 574-630 s, the key 436-486 s of it).
   tasks2: {
     save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
-    friends: [], blocks: ['doze', 'helpers', 'diff', 'puzzle'], ach: [...ACH_BASE, 'first_artifact'],
+    friends: [], blocks: ['helpers', 'diff', 'puzzle'], ach: [...ACH_BASE, 'first_artifact'],
+  },
+  // the explorer's key (PLAY-36, block "doze") alone, from tasks2's save: it sets up its own save and puts it back
+  tasks2b: {
+    save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
+    friends: [], blocks: ['doze'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // the steps of the number tasks, the English tasks and the trades of the characters: the second half of tasks2, from
   // the same save (2026-12-05: tasks2 came to 1535 s of its 1800 on desktop, 85 %, and 1470 on desktop-tall - the English
@@ -280,7 +295,12 @@ export const GROUPS = {
   // Pip's blocks came to the limit of a piece (2026-12-03, CI 47156480085: desktop-tall killed at 1800 s on a slow runner,
   // every block 1.5-1.65 times its time of the run before): split in two pieces, each under 60 % of the limit there - this
   // one and pip2 (their first green run, CI 47169440969, desktop-tall on a slow runner: 987 s and 1053 s).
-  pip: { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['pip', 'signpost', 'board'] },
+  // The signpost and the board in a piece of their own since 2026-12-08 (pip-board): pip came to 1169-1244 s of its 1800 on
+  // desktop, the block pip alone 862-882 s of it.
+  pip: { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['pip'] },
+  // the signpost (LEARN-40, in the forest) and the magic board (LEARN-32, in the hub): pip2's save - Pip met, the hub
+  // visited, as the block pip leaves them; neither reads what the block pip did. Not "pip3": that is a block of pip2.
+  'pip-board': { save: () => withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))), friends: [], blocks: ['signpost', 'board'] },
   // Pip's second piece: the same save with Pip met (he is met in the piece pip) and the hub visited (the fireflies' recipe
   // asks its star dust: shown only with the hub open). The blocks of the forest go there themselves (`toForest`,
   // tools/shot.mjs); Pip in the worlds 3-5 (online only, ONLINE_ONLY) and his farewell set their own save.
@@ -336,7 +356,7 @@ export const GROUPS = {
 };
 
 /** The groups that together play the whole world: CI plays each of them in each size but the phone held upright. */
-export const PIECES = ['world1', 'world2', 'finale', 'parents-code', 'shop', 'tasks2', 'tasks3', 'collect', 'wide', 'pip', 'pip2', 'logic', 'fairy-ep', 'fairy-ep2', 'worst', 'grown', 'glade'];
+export const PIECES = ['world1', 'world2', 'world2b', 'finale', 'parents-code', 'shop', 'tasks2', 'tasks2b', 'tasks3', 'collect', 'wide', 'pip', 'pip-board', 'pip2', 'logic', 'fairy-ep', 'fairy-ep2', 'worst', 'grown', 'glade'];
 /** The size of a tab of the browser held upright, and the one piece it plays (GROUPS.portrait). */
 export const UPRIGHT = 'mobile-portrait';
 export const UPRIGHT_PIECES = ['portrait'];

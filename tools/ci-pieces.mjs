@@ -234,6 +234,8 @@ export function verdict({ plan = '', build = '', walk = '', worlds = '' } = {}, 
 // Since 2026-12-08 the gate plays no desktop-tall (the customer: «3 - высокий убираем»; the silent walkthrough is desktop's
 // now): two sizes lying, 17 pieces each, and portrait - 35 walkthroughs (35 + 11 jobs of the probe world = 46). The rows
 // of desktop-tall are gone from the minutes below; their comments keep the measures other rows were taken from.
+// The same day world2, tasks2 and pip became two each (world2b, tasks2b, pip-board; desktop 1169-1389 s of 1800):
+// 41 walkthroughs (41 + 11 = 52).
 /** How many jobs the account runs at once (seen 2026-12-01); the walkthroughs and the jobs of the probe world fit them. */
 export const RUNNERS = 40;
 /** Where the minutes below come from. */
@@ -244,15 +246,14 @@ export const MEASURED = '2026-12-05, the green runs 47491682961 (pages.yml), 475
  * where the piece was played as it is now; else what each row says.
  */
 export const WALK_MINUTES = {
-  'desktop world1': 18, 'desktop world2': 17.7,
-  'desktop pip': 14.5, 'desktop logic': 14.3, 'mobile world2': 12.1, 'mobile pip2': 11.9, 'mobile world1': 11.5,
-  'desktop tasks3': 11.4, 'mobile logic': 10.8, 'mobile pip': 10.2,
+  'desktop world1': 18,
+  'desktop logic': 14.3, 'mobile pip2': 11.9, 'mobile world1': 11.5,
+  'desktop tasks3': 11.4, 'mobile logic': 10.8,
   'mobile tasks3': 8.5, 'desktop pip2': 8.4, 'mobile-portrait portrait': 4,
   // the explorer's key (block doze) from shop to tasks2 and finale split in two (finale, parents-code; 2026-12-05): the
   // jobs of MEASURED (their mean: shop desktop 16.35 min, desktop-tall 19.42, mobile 16.43; finale 18.66, 18.17, 15.73;
   // tasks2 12.3, 11.8, 8.5), the mean time of the blocks that left them taken off or put on (doze: 4.84, 5.77, 3.25 min;
   // the parents' section, the code, the page left and "start again": 8.18, 7.61, 6.13)
-  'desktop tasks2': 17.2, 'mobile tasks2': 11.8,
   'desktop shop': 11.5, 'mobile shop': 13.2,
   'desktop finale': 10.5, 'mobile finale': 9.6,
   // parents-code, no job of its own yet: its blocks, a start of ~30 s and the setup of finale's job in those runs (the job
@@ -279,6 +280,14 @@ export const WALK_MINUTES = {
   // MEASURED (desktop-tall 11.9, desktop 8.7, mobile 6.7) shared by these sums, a start and the job's setup (~1 min) each
   'desktop fairy-ep': 4.5, 'desktop fairy-ep2': 5.3,
   'mobile fairy-ep': 3.6, 'mobile fairy-ep2': 4.2,
+  // world2, tasks2 and pip split in two each (2026-12-08; desktop, offline and silent, came to 1377-1389, 1200-1330 and
+  // 1169-1244 s of 1800): the minutes of the piece before (desktop world2 17.7, tasks2 17.2, pip 14.5; mobile 12.1, 11.8,
+  // 10.2) shared by the seconds of its blocks in the gate 48144754275 (desktop: world2's chains and the rest 505 s,
+  // tuning + stand + secrets 387; tasks2's puzzle, diff, helpers 713, the key 436; pip's block pip 882, signpost and board
+  // 308), a start (~50 s) and the job's setup (~1 min) each; mobile by the same shares
+  'desktop world2': 10.6, 'desktop world2b': 8.9, 'mobile world2': 7.2, 'mobile world2b': 6.1,
+  'desktop tasks2': 11.3, 'desktop tasks2b': 7.5, 'mobile tasks2': 7.7, 'mobile tasks2b': 5.1,
+  'desktop pip': 11.3, 'desktop pip-board': 5.4, 'mobile pip': 8, 'mobile pip-board': 3.9,
 };
 /**
  * How many times as long as on a fast runner a job takes on the slowest one seen (2026-12-03, CLAUDE.md: up to ×1.65):

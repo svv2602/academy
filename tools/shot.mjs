@@ -1456,11 +1456,11 @@ try {
     if (offline) {
       cachedFiles = await waitForOfflineCache();
       if (worldId) worldFiles = await cacheWorld(worldId);
-      // The pieces "pip" and "pip2" go to the forest and to Pip, whose model is lazy (src/game/pip-load.ts: out of the precache,
+      // The pieces "pip", "pip-board" (its signpost) and "pip2" go to the forest and to Pip, whose model is lazy (src/game/pip-load.ts: out of the precache,
       // brought in the background once "Play" is pressed - after the network is off here). A child who played online has
       // both in the cache by then: the forest by the game's own download, Pip's files by the service worker's route
       // (a plain request for them is kept in the cache "pip-<revision>", vite.config.ts) - the same cache the game fills.
-      if (['pip', 'scroll', 'trail', 'burrow'].some(listed)) {
+      if (['pip', 'signpost', 'scroll', 'trail', 'burrow'].some(listed)) {
         await cacheWorld('forest');
         const pip = await g(async () => {
           // his folder whole: the loader brings every file of it (src/game/pip-load.ts PIP_FILES - his grandpa and the airship too)

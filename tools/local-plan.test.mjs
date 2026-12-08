@@ -305,7 +305,7 @@ describe('tools/local-plan.mjs: "maybe" pieces for a file of the game, and --bas
     expect(m.blocks).toContain('trail');       // the golden star's adventure goes on from a star (PLAY-34)
     expect(m.blocks.length).toBeLessThanOrEqual(MAYBE_MOST);
     expect(m.pieces).toContain('world1');
-    expect(m.pieces).toContain('world2');
+    expect(m.pieces).toContain('world2b');   // the stand (its mysterious star), world2's until 2026-12-08
   });
 
   it('a guess only for the code of src/game/, never for a test, a file of another place or a word with no block', () => {
