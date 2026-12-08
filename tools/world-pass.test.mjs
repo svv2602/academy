@@ -14,7 +14,7 @@ import {
   ALL_KINDS, HOWS, ITEM_KINDS, OPTIONAL_KINDS, MAY_DROP, ONE_OF_EACH, OPENS, PLAYS, REACTS, STARTS, STEP_STARS, TRIES, WORLD_TASK_STEPS, bookProblems, closeProblems, descriptionProblems, heldBack, itemName, laterBy, laterLine, markOf,
   GREY_BUILD, MIN_TAP_PX, tapSizeProblems, blockerProblems, SEEN_WHOLE, marksProblems, nextItem, nextStep, openProblems, planFor, planLine, playWorld, readNeed, reloadProblems, reportProblems, restartProblems, solveProblems, stageProblems, startProblems,
   unmetWorldSteps, voiceProblems, travelProblems, TRAVEL_ROUNDS, worldStepOf, wrongProblems, halfProblems, recordedSkill, litProblems, litReadable, bubbleOverTask, bubbleProblems, insideProblems, ON_THE_PLACE,
-  hubSettled, hubNow,
+  hubSettled, hubNow, hoursOfDay, HOURS_SHOWN, HOUR_CALLS_SLACK,
 } from './world-pass.mjs';
 import * as THREE from 'three';
 import { CLOCK_REASONS } from './clock-waits.mjs';
@@ -487,7 +487,7 @@ function standIn(o = {}) {
   const shown = (id) => !els[id].classList.contains('hidden');
 
   // ---- the game ----
-  let save, ws, time, started, busy, hero, timers, raf, input, line, inTask, searchLeft, tapsLeft, forgot = false, here, entries = 0;
+  let save, ws, time, started, busy, hero, timers, raf, input, line, inTask, searchLeft, tapsLeft, forgot = false, here, entries = 0, hour = 12;
   /** The task in the world open now (a chain's step in `opens`), else null: { d, kind, phase, wrongs, rung, progress }. */
   let wt = null;
   const starts = (key) => { globalThis.__starts[key] = (globalThis.__starts[key] ?? 0) + 1; };
@@ -662,7 +662,9 @@ function standIn(o = {}) {
     get world() { return here; },
     /** The change of world (src/game/debug.ts): settles in the world asked for; `leaks`: each entry holds one more of each. */
     travel(w) { here = w; entries++; return Promise.resolve(true); },
-    renderer: { info: { memory: { get geometries() { return 40 + (fault.leaks ? entries : 0); }, get textures() { return 30 + (fault.leaks ? entries : 0); } } } },
+    renderer: { info: { memory: { get geometries() { return 40 + (fault.leaks ? entries : 0); }, get textures() { return 30 + (fault.leaks ? entries : 0); } }, render: { get calls() { return 50 + (fault.hourCalls && hour !== 12 ? fault.hourCalls : 0); } } } },
+    // the time of day (src/game/daytime.ts): noon under ?debug, `set` another hour; `hourCalls`: an hour draws that many more
+    daytime: { set(h) { hour = h ?? 12; }, get state() { return { hour, dusk: hour === 19 ? 1 : 0, dawn: hour === 7 ? 1 : 0, pinned: hour }; } },
     scene: { children: [] },
     // what the world reports of itself for its pass tool (the forest's maze, tools/forest-pass.mjs); `check`: one
     ...(fault.check ? { worldCheck: () => fault.check } : {}),
@@ -673,7 +675,7 @@ function standIn(o = {}) {
     const st = JSON.parse(storage.get('amw-save') ?? '{}');
     save = { stars: 0, played: false, fixed: { add: 0, sub: 0 }, vol: { voice: 1 }, worlds: {}, skills: { compare: { tasks: 0 }, add: { tasks: 0 } }, ...st };
     ws = save.worlds[WORLD] ??= { quests: {}, final: false, starsTaken: [], flags: {}, pos: null };
-    here = WORLD; entries = 0;
+    here = WORLD; entries = 0; hour = 12;
     time = 0; started = false; busy = false; hero = { x: 0, z: 6 }; timers = []; raf = []; input = { act: false, walk: false }; line = null; inTask = false; searchLeft = 0; tapsLeft = 0; wt = null;
     globalThis.__starts = fault.unheard ? { other_ask: 1 } : { 'meadow/owl_ask': 1 };   // a world's clip, under its folder
     on.clear();
@@ -985,7 +987,7 @@ describe('the pass of a world by its description, on a stand-in page (ARCH-16)',
   it('every screen of the pass is a picture - the layout check of tools/shot.mjs: the start, what plays, each item at its place, a task, a card, the book', async () => {
     const r = await pass();
     expect(r.log.shots).toEqual(['00-start', 'item-toured-on', '01-spawn', 'item-owl', 'task-add', 'card-owl', 'item-pet', 'item-well', 'item-key', 'item-tale', 'item-tale-on',
-      'item-final', 'item-final-on', '20-done', '30-book', '40-start-again']);
+      'item-final', 'item-final-on', '20-done', '30-book', 'daytime-morning', 'daytime-evening', '40-start-again']);
     expect(r.log.links).toEqual(['start screen', 'collection book']);
     expect(r.log.questions).toEqual(['add: t_add']);
     expect(r.log.bank).toBe(true);
@@ -1388,5 +1390,36 @@ describe('the hub settled before an action (hubSettled; the seam of 2026-12-05)'
     const bad = files.flatMap((f) => readFileSync(join(here, f), 'utf8').split('\n').map((line, i) => ({ f, i: i + 1, line })))
       .filter(({ line }) => /world\s*===\s*['"]hub['"]/.test(line) && /busy/.test(line) && !/hubSettled/.test(line));
     expect(bad.map(({ f, i, line }) => `tools/${f}:${i}: ${line.trim().slice(0, 120)}`)).toEqual([]);
+  });
+});
+
+describe('the step of the time of day (src/game/daytime.ts, the lead\'s word of 2026-12-08)', () => {
+  const fake = (o = {}) => {
+    let hour = 12;
+    const shots = [];
+    const h = {
+      g: async (fn, a) => {
+        const was = globalThis.window;
+        globalThis.window = { __game: { renderer: { info: { render: { calls: 50 + (hour !== 12 ? (o.more ?? 0) : 0) } } },
+          daytime: o.none ? undefined : { set(x) { hour = x ?? 12; }, get state() { return { hour: o.stuck ? 12 : hour, dusk: hour === 19 && !o.stuck ? 1 : 0, dawn: hour === 7 && !o.stuck ? 1 : 0 }; } } } };
+        try { return await fn(a); } finally { globalThis.window = was; }
+      },
+      shot: async (n) => { shots.push(n); },
+      gameSeconds: async () => true,
+    };
+    return { h, shots, hour: () => hour };
+  };
+  it('shows the morning and the evening with a picture each, then noon again', async () => {
+    const f = fake(), r = await hoursOfDay(f.h, 'mobile sea');
+    expect(r.problems).toEqual([]);
+    expect(f.shots).toEqual(['daytime-morning', 'daytime-evening']);
+    expect(f.hour()).toBe(12);
+    expect(r.line).toMatch(/^time of day in mobile sea: noon 50 calls, 7:00 50, 19:00 50/);
+  });
+  it('fails an hour that adds draws, an hour not shown, a game without the lever', async () => {
+    expect((await hoursOfDay(fake({ more: HOUR_CALLS_SLACK + 1 }).h, 'w')).problems).toHaveLength(HOURS_SHOWN.length);
+    expect((await hoursOfDay(fake({ more: HOUR_CALLS_SLACK }).h, 'w')).problems).toEqual([]);
+    expect((await hoursOfDay(fake({ stuck: true }).h, 'w')).problems).toHaveLength(HOURS_SHOWN.length);
+    expect((await hoursOfDay(fake({ none: true }).h, 'w')).problems).toEqual(['w: no __game.daytime with ?debug']);
   });
 });

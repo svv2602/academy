@@ -14,7 +14,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { GROUPS } from './e2e-saves.mjs';
-import { hubSettled } from './world-pass.mjs';
+import { hoursOfDay, hubSettled } from './world-pass.mjs';
 import { VIEWPORTS } from './chrome.mjs';
 
 /** The hub's wicket and where she comes back (src/worlds/hub/layout.ts WICKET, WICKET_ARRIVAL), the glade's (src/worlds/glade/index.ts). */
@@ -91,6 +91,14 @@ export async function gladePass(browser, url, shots, { slow = false } = {}) {
     const frame = await p.g(() => ({ calls: __game.renderer.info.render.calls, tris: __game.renderer.info.render.triangles }));
     told.push(`the glade by the network: ${frame.calls} draw calls, ${Math.round(frame.tris / 1000)}k triangles in its frame`);
     await p.page.screenshot({ path: join(shots, 'glade-arrived.png') });
+    // the time of day on the glade (src/game/daytime.ts): the morning and the evening where she came, a picture each,
+    // no draw more than noon's, then noon again (tools/world-pass.mjs hoursOfDay)
+    {
+      const frames = (n) => p.g((k) => new Promise((r) => { let i = k; const f = () => (--i > 0 ? requestAnimationFrame(f) : r()); requestAnimationFrame(f); }), n);
+      const hours = await hoursOfDay({ g: p.g, shot: (n) => p.page.screenshot({ path: join(shots, `glade-${n}.png`) }), gameSeconds: () => frames(20) }, 'the glade');
+      problems.push(...hours.problems);
+      if (hours.line) told.push(hours.line);
+    }
     if (!(await p.button(GLADE_WICKET, true))) throw new Error('the glade: no action button at its wicket home');
     await p.settledHub();
     const back = await p.at();

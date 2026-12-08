@@ -760,6 +760,38 @@ const SCREEN_NOW = () => ({ fanfare: !document.querySelector('#fanfare')?.classL
 const VOICE_NOW = () => ({ clips: window.__game.voice.clips, synth: [...new Set(window.__game.voice.synth)], trouble: (window.__game.voice.trouble ?? []).map((t) => `${t.clip} ${t.why} -> ${t.then}`), dropped: [...window.__game.dropped],
   later: window.__game.later ? Object.fromEntries(Object.entries(window.__game.later).map(([k, v]) => [k, [...v]])) : null });
 
+/** The hours the step of the time of day shows (src/game/daytime.ts): the morning and the evening, each with its picture. */
+export const HOURS_SHOWN = [[7, 'morning'], [19, 'evening']];
+/** Draw calls an hour may add over noon in the same place (things moving into the frame); the hour itself adds none. */
+export const HOUR_CALLS_SLACK = 3;
+/**
+ * The step of the time of day at the end of a world's pass (the lead's word of 2026-12-08): where she stands, noon, then
+ * each of HOURS_SHOWN - the hour shown (`__game.daytime.state`), a picture with the measure of the layout (`daytime-<name>`)
+ * and its draw calls no more than noon's (and HOUR_CALLS_SLACK) - then noon again. No reload: the hour is a lever.
+ * `h` - { g, shot, gameSeconds }; returns the problems (empty: none) and the line to print.
+ */
+export async function hoursOfDay(h, where) {
+  const { g, shot, gameSeconds } = h, problems = [];
+  const look = async () => { await gameSeconds(1.5); return g(() => ({ calls: window.__game.renderer.info.render.calls, st: window.__game.daytime?.state ?? null })); };
+  const noon = await look();
+  if (!noon.st) return { problems: [`${where}: no __game.daytime with ?debug`], line: '' };
+  if (noon.st.hour !== 12 || noon.st.dusk !== 0 || noon.st.dawn !== 0) problems.push(`${where}: under ?debug it is not noon: ${JSON.stringify(noon.st)}`);
+  const seen = [`noon ${noon.calls} calls`];
+  try {
+    for (const [hour, name] of HOURS_SHOWN) {
+      await g((x) => window.__game.daytime.set(x), hour);
+      const r = await look();
+      if (r.st.hour !== hour || (hour === 19 ? r.st.dusk !== 1 : r.st.dawn !== 1)) problems.push(`${where}: ${hour}:00 shows ${JSON.stringify(r.st)}`);
+      if (r.calls > noon.calls + HOUR_CALLS_SLACK) problems.push(`${where}: ${hour}:00 draws ${r.calls} calls, noon ${noon.calls}: the hour adds draws`);
+      await shot(`daytime-${name}`);
+      seen.push(`${hour}:00 ${r.calls}`);
+    }
+  } finally {
+    await g(() => window.__game.daytime.set(null)).catch(() => {});
+  }
+  return { problems, line: `time of day in ${where}: ${seen.join(', ')}; pictures daytime-${HOURS_SHOWN.map(([, n]) => n).join(', daytime-')}; noon again` };
+}
+
 export async function playWorld(h, o = {}) {
   const { page, g: gOf, T, shot: shotOf, tapOn, act, why, visible: visibleOf, gameUntil, fanfareUp: fanfareUpOf, closeBook, checkLinks, checkQuestion, checkVoice, checkBank,
     errors, QUESTIONS, mode, touch, level, stuckMs, worldId, kept, stars: starsGiven } = h;
@@ -2886,6 +2918,13 @@ export async function playWorld(h, o = {}) {
     const counter = await page.textContent('#fps').catch(() => null);
     if (!/^\d+ fps · q[0-2] · \d+k tris · \d+ calls · voice \d+( \(\d+ not started, \d+ synth\))?$/.test(counter ?? '')) errors.push(`with ?debug the frame counter does not show the frames: "${counter}"`);
     console.log('task types seen:', [...seenTypes].join(' '));
+  }
+
+  // ---- 5a. the time of day (src/game/daytime.ts): the morning and the evening where she stands, then noon again ----
+  {
+    const hours = await hoursOfDay({ g, shot, gameSeconds }, `${mode} ${worldId}`);
+    errors.push(...hours.problems);
+    if (hours.line) console.log(hours.line);
   }
 
   // what the world itself reports of its pass (`__game.worldCheck`, e.g. the forest's maze), for its own pass tool -

@@ -53,6 +53,7 @@ export const BLOCKS = [
   'satchel',        // the satchel given by that whole set, worn with its kind; its page in the book: another kind, off, on, both languages (PLAY-61)
   'regrow',         // the finds grown again (PLAY-40): 5-6 a day, the cat's word near one, taken into the stash alone, others the next day
   'special',        // the special find of the day (PLAY-41): the days let go for the block, the clover's day, the cat's words, the stash and the flag
+  'daytime',        // the time of day (src/game/daytime.ts): the morning and the evening where she stands, a picture each, no draw more than noon, noon again
   'context-loss',   // the picture lost: the game stands and goes on when it is back; not back in 10 s - saved, then "reload"
   'shop',           // the shop and the fitting room (PLAY-04, PLAY-05)
   'potions',        // the potions and the compass: bought, drunk by one tap, the time stands with the game, the end
@@ -296,7 +297,7 @@ export const GROUPS = {
   // past the 60 % of TRY_LIMITS), the block collect alone 564-602 s of it on desktop and desktop-tall, these three
   // 460 s. Both task blocks need a finished chain with addition in it (the unicorn's) and put the skills back as they
   // were; the picture lost reads nothing of any block.
-  wide: { save: () => unicornDone(), friends: [], blocks: ['wide', 'dare', 'fly', 'context-loss'], ach: ['first_shard', 'first_task'] },
+  wide: { save: () => unicornDone(), friends: [], blocks: ['wide', 'dare', 'fly', 'daytime', 'context-loss'], ach: ['first_shard', 'first_task'] },
   // The logic tasks of the pack (LEARN-33), a piece of their own: twenty stages of six kinds, eleven of them with three
   // mistakes each. The fox's chain done (world2's save): its game played again gives the kinds of the patterns.
   // the shelf's page of what changed in the worlds (PLAY-54) sets its own save: here, a piece with room (TRY_LIMITS, tools/ci-pieces.mjs)
@@ -349,7 +350,7 @@ export function parentsData(today) {
  * and 5 only; the pieces (tasks2) play 1, 3, 5 and the twins of level 4 (tools/shot.mjs). The rule for a next world:
  * one block of it in the whole run, the rest in its pieces (docs/14-architecture.md).
  */
-export const PIECES_ONLY = ['worst', 'riddles', 'riddle-day', 'tens', 'grown', 'build', 'gifts', 'orders', 'world-gift', 'juice', 'hidden-page', 'tuning', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'scroll', 'trail', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'bed-kept', 'drawing', 'fox-cache', 'niche', 'firefly', 'butterfly5', 'crown', 'early-bed'];
+export const PIECES_ONLY = ['worst', 'riddles', 'riddle-day', 'tens', 'grown', 'build', 'gifts', 'orders', 'world-gift', 'juice', 'hidden-page', 'tuning', 'daytime', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'scroll', 'trail', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'bed-kept', 'drawing', 'fox-cache', 'niche', 'firefly', 'butterfly5', 'crown', 'early-bed'];
 
 /**
  * The save a group starts from, as the text to put into localStorage "amw-save", or '' for none. Without the voice

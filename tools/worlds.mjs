@@ -187,6 +187,7 @@ import { checkDistSize, installedWorlds, sizeSummary } from './dist-size.mjs';
 import { WORLDS_LIST } from './vite-worlds.mjs';
 import { isVoice, worldOf } from './world-files.mjs';
 import { ITEM_KINDS, reportProblems } from './world-pass.mjs';
+import { hoursOfDay } from './world-pass.mjs';
 import { HUB_SAVES } from './e2e-saves.mjs';
 import { GREY_DIST, HUB_ARCH, HUB_ARRIVAL, HUB_BUDGET, buildWorlds, hubWay, serveDir } from './hub-grey.mjs';
 import { treeFinal } from './tree-final.mjs';
@@ -1474,6 +1475,13 @@ async function hubScenarios({ url, shots, fail: report }) {
       if (JSON.stringify(look.portals) !== JSON.stringify([FIRST_WORLD, PROBE, null, null, null])) fail(`one artifact: the arches lead to ${JSON.stringify(look.portals)}, not the fairies', the probe world behind the forest's and three asleep`);
       if (!look.toured) fail('one artifact: the tour of the hub is not marked in its part of the save');
       if (lacks?.length) fail(`one artifact: the description of the hub against its short template: ${lacks.join('; ')}`);
+      // the time of day in the hub (src/game/daytime.ts): where she came, the morning and the evening, a picture each
+      // (hub-daytime-*.png), no draw more than noon's, then noon again (tools/world-pass.mjs hoursOfDay)
+      {
+        const hours = await hoursOfDay({ g: p.g, shot: (n) => p.shot(`hub-${n}.png`), gameSeconds: p.gameSeconds }, 'the hub');
+        if (hours.problems.length) fail(`one artifact: ${hours.problems.join('; ')}`);
+        console.log(`[worlds] ${hours.line}`);
+      }
       // the counter by the hub's own icon: the artifacts back on the tree, not the shards of a world
       const icon = () => p.g(() => document.getElementById('crystals')?.parentElement?.querySelector('span')?.textContent ?? null);
       if ((await icon()) !== '🌳') fail(`one artifact: the counter of the hub has the icon "${await icon()}", expected the tree's 🌳`);

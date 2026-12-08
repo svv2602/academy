@@ -93,6 +93,7 @@ import { inflateRawSync } from 'zlib';
 import { ACH_WHOLE, GROUPS, PIECES_ONLY, WORLD_DONE, parentsData, startSave } from './e2e-saves.mjs';
 import { FOX_TYPES, prepareReplay } from './replay-prep.mjs';
 import { playWorld } from './world-pass.mjs';
+import { hoursOfDay } from './world-pass.mjs';
 import { checkCanvasText } from './canvas-text.mjs';
 import { blockerProblems, bubbleOverTask, bubbleProblems, hubNow, hubSettled, insideProblems, litProblems } from './world-pass.mjs';   // the first world's tasks in the world seen whole, as every other world's
 import { MAGIC_DIFF, pictureDiffs } from './picture-diff.mjs';
@@ -8219,6 +8220,15 @@ try {
       // browser's own extension. Meanwhile the game stands (its clock, the heroine); given back, it goes on by itself and
       // draws the world again, she walks. Not given back for 10 s: the save is written, then the grown-ups see the
       // message with "reload" over the start screen; given back even then, the message goes and the game goes on.
+      if (has('daytime')) {
+        // the time of day in the first world (src/game/daytime.ts; the lead's word of 2026-12-08): where she stands, the
+        // morning and the evening with a picture each, the draws no more than noon's, then noon again - the step the world
+        // parts play at their end (tools/world-pass.mjs hoursOfDay)
+        await calm();
+        const hours = await hoursOfDay({ g, shot, gameSeconds }, `${mode} fairy`);
+        if (hours.problems.length) throw new Error(`time of day: ${hours.problems.join('; ')}`);
+        console.log(hours.line);
+      }
       if (has('context-loss')) {
         const fail = (what) => { throw new Error(`context loss: ${what}`); };
         if (await visible('#book')) await closeBook().catch((e) => fail(`the book cannot be closed: ${why(e)}`));
