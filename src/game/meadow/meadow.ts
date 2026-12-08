@@ -94,10 +94,11 @@ export function skyDome(scene: THREE.Scene, look: SkyLook, radius: number) {
             vec3 dn = normalize(vDir);
             bool full = uMoonTier > 0.5;
             vec3 moonDir = normalize(vec3(-uSunDir.x, 0.42, -uSunDir.z));
-            float mask;
-            vec3 moon = nsMoon(dn, moonDir, 0.065, uMoonPhase, full, mask);
+            float mask, lit;
+            vec3 moon = nsMoon(dn, moonDir, 0.065, uMoonPhase, full, mask, lit);
             n += nsStars(dn, uMoonTime, full) * smoothstep(0.05, 0.3, h) * (1.0 - mask);
-            n = n * (1.0 - mask) + moon;
+            // the dark side: the sky a shade darker, no star through it - a new moon is all but unseen, as in the sky
+            n = mix(n * (1.0 - 0.12 * mask), moon, lit);
             float m = max(dot(dn, moonDir), 0.0);
             n += vec3(0.25, 0.28, 0.4) * pow(m, 30.0) * 0.6 * uMoonLit;
             c = mix(c, n, uNight);

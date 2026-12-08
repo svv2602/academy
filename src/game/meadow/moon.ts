@@ -7,7 +7,8 @@
  * The moon's disc and the field of stars follow «Sunward Roads» (assets/shaders/sky.gdshader, MIT License, Copyright
  * (c) 2026 Cryptopiy, github.com/Cryptopiy/Claude-Opus-5.5-Effort-Test-Racing-Games): a sphere lit from the side the
  * phase gives, its maria from noise; stars from a hash of 3D cells of the turned direction, each its own twinkle. The
- * maria are value noise here, not the sample's texture.
+ * maria are value noise here, not the sample's texture. The dark side is the night sky a shade darker, no stars through
+ * it: a new moon is all but unseen, as in the sky (the customer's «а», 2026-12-08 17:4x).
  */
 
 /** Days of a synodic month (new moon to new moon). */
@@ -76,9 +77,10 @@ vec3 nsStars(vec3 d, float time, bool full) {
   }
   return col;
 }
-// the moon at moonDir, its size in radians; lit from the side its phase gives (0 new, 0.5 full); mask - its disc
-vec3 nsMoon(vec3 d, vec3 moonDir, float size, float phase, bool full, out float mask) {
-  mask = 0.0;
+// the moon at moonDir, its size in radians; lit from the side its phase gives (0 new, 0.5 full); mask - its disc, lit -
+// how much of it there is lit (the colour returned is the lit moon's: the dark side is the sky, a shade darker)
+vec3 nsMoon(vec3 d, vec3 moonDir, float size, float phase, bool full, out float mask, out float lit) {
+  mask = 0.0; lit = 0.0;
   if (dot(d, moonDir) < cos(size * 1.1)) return vec3(0.0);
   vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), moonDir));
   vec3 up = cross(moonDir, right);
@@ -88,9 +90,10 @@ vec3 nsMoon(vec3 d, vec3 moonDir, float size, float phase, bool full, out float 
   vec3 n = right * q.x + up * q.y - moonDir * sqrt(1.0 - r2);
   float a = 6.2831853 * phase;
   vec3 light = moonDir * cos(a) - right * sin(a);
-  float lit = smoothstep(-0.05, 0.12, dot(n, light));
+  lit = smoothstep(-0.05, 0.12, dot(n, light));
   float alb = full ? 0.66 + 0.34 * (1.0 - smoothstep(0.42, 0.62, nsNoise(q * 2.3 + 3.1) * 0.7 + nsNoise(q * 5.1) * 0.3)) : 0.85;
   mask = 1.0 - smoothstep(0.88, 1.0, r2);
-  return vec3(0.95, 0.94, 0.86) * (lit * alb + 0.05) * mask;
+  lit *= mask;
+  return vec3(0.95, 0.94, 0.86) * alb;
 }
 `;
