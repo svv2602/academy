@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { EVENING, HEMI_LOW, NIGHT_LOW, SUN_LOW, createDaytime, daytimeState, phaseOf, uDusk, uNight } from './daytime';
+import { EVENING, HEMI_LOW, LAMP_UP, NIGHT_LOW, SUN_LOW, createDaytime, daytimeState, lamp, lampsOf, phaseOf, uDusk, uLamps, uNight } from './daytime';
 
 describe('the hour', () => {
   it('the day is the day; the evening comes from 16:30 to 18:00, turns into the cosy night 20:00-21:00', () => {
@@ -101,5 +101,47 @@ describe('the tint over the world', () => {
     d.apply(w.scene);
     expect((w.scene.fog as THREE.Fog).color.getHexString()).toBe('d9ecf7');
     expect(w.sun.intensity).toBeCloseTo(3 * (1 - (1 - SUN_LOW) * 0.5), 5);
+  });
+});
+
+describe('the windows and lanterns (B, 2026-12-09)', () => {
+  beforeEach(() => { daytimeState.pinned = 12; });
+  const lit = () => {
+    const w = world(), m = lamp(new THREE.MeshStandardMaterial({ emissive: '#ffd36b', emissiveIntensity: 0.8 })), half = lamp(new THREE.MeshStandardMaterial({ emissiveIntensity: 1 }), 0.5);
+    const plain = new THREE.MeshStandardMaterial({ emissiveIntensity: 0.8 });
+    w.scene.add(new THREE.Mesh(new THREE.BoxGeometry(), m), new THREE.Mesh(new THREE.BoxGeometry(), half), new THREE.Mesh(new THREE.BoxGeometry(), plain));
+    return { ...w, m, half, plain };
+  };
+  it('their share: none by day and in the morning, the half at the full evening, all at night', () => {
+    expect(lampsOf(0, 0)).toBe(0);
+    const at = (h: number) => { const p = phaseOf(h); return lampsOf(p.dusk, p.night); };
+    expect(at(12)).toBe(0); expect(at(7)).toBe(0);
+    expect(at(19)).toBeCloseTo(0.5, 5); expect(at(22)).toBe(1); expect(at(3)).toBe(1);
+  });
+  it('a marked glow shines up at night, by its own share; an unmarked one does not; noon changes nothing', () => {
+    const w = lit(), d = createDaytime();
+    d.apply(w.scene);
+    expect(w.m.emissiveIntensity).toBe(0.8); expect(uLamps.value).toBe(0);
+    d.undo();
+    daytimeState.pinned = 22;
+    d.apply(w.scene);
+    expect(uLamps.value).toBe(1);
+    expect(w.m.emissiveIntensity).toBeCloseTo(0.8 * (1 + LAMP_UP), 5);
+    expect(w.half.emissiveIntensity).toBeCloseTo(1 + LAMP_UP * 0.5, 5);
+    expect(w.plain.emissiveIntensity).toBe(0.8);
+  });
+  it('frame after frame the glow is given back exactly: nothing compounds', () => {
+    daytimeState.pinned = 22;
+    const w = lit(), d = createDaytime();
+    for (let i = 0; i < 5; i++) { d.apply(w.scene); d.undo(); }
+    expect(w.m.emissiveIntensity).toBe(0.8);
+    d.apply(w.scene);
+    expect(w.m.emissiveIntensity).toBeCloseTo(0.8 * (1 + LAMP_UP), 5);
+  });
+  it('the parent\'s «always the day» leaves them as by day', () => {
+    daytimeState.pinned = null;
+    const w = lit(), d = createDaytime();
+    d.apply(w.scene, true);
+    expect(w.m.emissiveIntensity).toBe(0.8); expect(uLamps.value).toBe(0);
   });
 });

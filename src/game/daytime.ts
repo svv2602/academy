@@ -27,6 +27,12 @@ export const NIGHT = [20, 21, 5, 6] as const;
 export const NIGHT_LOW = 0.6;
 /** How much of their own glow the clouds lose at night. */
 const CLOUD_DIM = 0.7;
+/**
+ * The windows and lanterns of the worlds (B of the time of day, 2026-12-09): a glow marked as a lamp (`lamp(m)`) shines
+ * up to 1 + LAMP_UP of its own at night, the half of that share at the full evening; a world's shader light reads
+ * `uLamps` (0..1, the same share). No light is added: the glow is the material's own, the bloom of tier 2 does the rest.
+ */
+export const LAMP_UP = 3, LAMP_DUSK = 0.5;
 /** The least the light falls to in the evening: the sun's power, the sky's light (of the day's). */
 export const SUN_LOW = 0.8, HEMI_LOW = 0.9;
 /** The colours the evening and the morning lean to. */
@@ -55,6 +61,15 @@ export function phaseOf(hour: number): { dusk: number; dawn: number; night: numb
 
 /** The skies' uniforms: how much evening, morning and night they show. */
 export const uDusk = { value: 0 }, uDawn = { value: 0 }, uNight = { value: 0 };
+/** How lit the lamps are (0 by day, 1 at night): for a world's shader light; a material's glow is marked by `lamp`. */
+export const uLamps = { value: 0 };
+/** The share of the lamps' light at an evening and a night of these shares. */
+export const lampsOf = (dusk: number, night: number): number => Math.min(1, Math.max(LAMP_DUSK * dusk, night));
+/**
+ * Marks the glow of a window or a lantern: the night makes it shine up to 1 + LAMP_UP·k of its own strength. Give it a
+ * material of its own (`mat.own('glow', …)`): a shared `mat.glow` key would carry the mark to any later wearer.
+ */
+export function lamp<M extends THREE.Material>(m: M, k = 1): M { m.userData.daytimeLamp = k; return m; }
 
 /** The hour the walkthrough set under ?debug (sessionStorage: it lasts through a reload of the page). */
 export const DAYTIME_HOUR = 'amw-daytime-hour';
@@ -96,7 +111,7 @@ export interface Daytime {
 
 export function createDaytime(): Daytime {
   const saved: Saved[] = [];
-  let lights: { hemi: THREE.HemisphereLight[]; sun: THREE.DirectionalLight[]; clouds: THREE.MeshStandardMaterial[] } = { hemi: [], sun: [], clouds: [] }, of: THREE.Scene | null = null, count = -1;
+  let lights: { hemi: THREE.HemisphereLight[]; sun: THREE.DirectionalLight[]; clouds: THREE.MeshStandardMaterial[]; lamps: THREE.MeshStandardMaterial[] } = { hemi: [], sun: [], clouds: [], lamps: [] }, of: THREE.Scene | null = null, count = -1;
   const c = (x: string) => new THREE.Color(x);
   const cols = {
     sun: c(DUSK.sun), hemi: c(DUSK.hemi), ground: c(DUSK.ground), haze: c(DUSK.haze), dawn_sun: c(DAWN.sun), dawn_hemi: c(DAWN.hemi), dawn_haze: c(DAWN.haze),
@@ -117,15 +132,16 @@ export function createDaytime(): Daytime {
       state.hour = always && daytimeState.pinned === null ? 12 : hourNow(); state.pinned = daytimeState.pinned;
       const { dusk, dawn, night } = phaseOf(state.hour);
       state.dusk = dusk; state.dawn = dawn; state.night = night;
-      uDusk.value = dusk; uDawn.value = dawn; uNight.value = night;
+      uDusk.value = dusk; uDawn.value = dawn; uNight.value = night; uLamps.value = lampsOf(dusk, night);
       if (dusk <= 0 && dawn <= 0 && night <= 0) return;
       // the lights of the scene: found again when the scene or its number of children changes (a world built, a room)
       if (scene !== of || scene.children.length !== count) {
-        of = scene; count = scene.children.length; lights = { hemi: [], sun: [], clouds: [] };
+        of = scene; count = scene.children.length; lights = { hemi: [], sun: [], clouds: [], lamps: [] };
         scene.traverse((o) => {
           if (o instanceof THREE.HemisphereLight) lights.hemi.push(o); else if (o instanceof THREE.DirectionalLight) lights.sun.push(o);
           const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
           if (m?.userData?.daytimeCloud && !lights.clouds.includes(m)) lights.clouds.push(m);
+          if (typeof m?.userData?.daytimeLamp === 'number' && !lights.lamps.includes(m)) lights.lamps.push(m);
         });
       }
       const look = (scene.userData.daytime ?? {}) as DaytimeLook, haze = look.haze ?? 1, sunK = look.sun ?? 1, hemiK = look.hemi ?? 1;
@@ -149,6 +165,9 @@ export function createDaytime(): Daytime {
         saved.push({ m, glow: m.emissiveIntensity }); m.emissiveIntensity *= 1 - CLOUD_DIM * night;
         lean(m.color, cols.night_haze, 0.5 * night); lean(m.emissive, cols.night_hemi, 0.6 * night);
       }
+      // the windows and lanterns shine up as the light goes
+      const lit = uLamps.value;
+      if (lit > 0) for (const m of lights.lamps) { saved.push({ m, glow: m.emissiveIntensity }); m.emissiveIntensity *= 1 + LAMP_UP * lit * (m.userData.daytimeLamp as number); }
     },
   };
 }

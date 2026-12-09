@@ -15,6 +15,7 @@ import { HOUSE_STEM_TOP, villageHouses } from './scenery';
 import { createTreeRoom, roomOf, treeDoorOf } from './tree-room';
 import { colliders, height, tops } from './terrain';
 import { perform } from '../../game/hero-acts';
+import { lamp } from '../../game/daytime';
 
 /**
  * The secrets of the Enchanted Forest (PLAY-10, docs/worlds/world-2.md «Секреты»): optional, not needed by the story,
@@ -288,7 +289,7 @@ export function createForestSecrets(g: Game, scope: WorldScope, chestRig: Rig, o
   const lantern = new THREE.Mesh(painted([
     [new THREE.SphereGeometry(0.17, 10, 7).translate(0, 0.2, 0), '#ffd36b'],
     [new THREE.ConeGeometry(0.2, 0.16, 8).translate(0, 0.42, 0), '#8a5a3a'],
-  ]), colourMat({ emissive: '#ffb53a', emissiveIntensity: 0.9 }));
+  ]), lamp(colourMat({ emissive: '#ffb53a', emissiveIntensity: 0.9 })));   // a lamp: shines up at night
   lantern.position.set(house.x, roofY, house.z);
   bounceLook.add(lantern);
   scene.add(bounceLook);

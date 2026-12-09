@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PALETTE, facets, mat } from '../../core/style';
 import { fadeAtCamera } from '../../core/materials';
+import { lamp } from '../../game/daytime';
 
 /**
  * The gnomes' mushroom houses and the elder's mushroom tower (plan B of the forest's look, 2026-11-21; the customer's
@@ -39,8 +40,8 @@ export function mushroomHouse(h: number, r: number, windows: number): Record<'st
 
 /** The colours of a house's parts (the style's palette, src/core/style.ts) and its light. */
 const PAINT = (red: string) => ({ stem: PALETTE.plaster, cap: red, spots: PALETTE.white, door: PALETTE.door });
-/** The light of the windows: the style's glow (mat.glow, no new light, WORLD-09). */
-const windowGlow = () => mat.glow('gold', 0.8);
+/** The light of the windows: the style's glow (no new light, WORLD-09), its own and marked a lamp - it shines up at night (../../game/daytime.ts). */
+const windowGlow = () => lamp(mat.own('glow', 'gold', 0.8));
 /** The walls of every house in one material of vertex colours (the cloth's matte look): one draw for all of them. */
 let bodyMat: THREE.MeshStandardMaterial | null = null;
 /**

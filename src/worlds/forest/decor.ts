@@ -3,6 +3,7 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 import { staticGeo } from '../../core/assets';
 import { propMaterial } from '../../core/materials';
 import { facets, mat } from '../../core/style';
+import { lamp as nightLamp } from '../../game/daytime';
 import { MYSTERY_ROCK, MYSTERY_ROCKS, PATHS, STREAM_HALF, ZONES, inMaze, type Place } from './layout';
 import { BRIDGE_BASE, BRIDGE_H, BRIDGE_L, BRIDGE_W, colliders, height, pathDist, streamDist } from './terrain';
 
@@ -123,7 +124,7 @@ export function buildDecor(scene: THREE.Scene, d: Decor, bridges: readonly (Plac
   const lamp = lanternShape(), lamps = lanternSpots();
   // two draws for all of them: the post, the arm and the frame of one dark wood, the light; no shadow of a thin post
   put(scene, 'lantern-wood', mergeGeometries([lamp.wood, lamp.frame])!, mat.wood('woodDark'), lamps, false);
-  put(scene, 'lantern-light', lamp.light, mat.glow('gold', 1.2), lamps, false);
+  put(scene, 'lantern-light', lamp.light, nightLamp(mat.own('glow', 'gold', 1.2)), lamps, false);   // a lamp: shines up at night
   for (const l of lamps) colliders.push({ x: l.x, z: l.z, r: 0.2 });
 
   // the ways into the village: a fence each side of every path, from 5 to 9 m out of its middle
