@@ -9879,8 +9879,11 @@ try {
             const cellsNow = await g(() => __game.build.cells());
             // a touch of the grass past the plot's edge puts nothing (before: the nearest cell took a wall)
             await choose('wall');
-            const rim = cellsNow.filter((c) => c.x === 7).sort((p, q) => q.sx - p.sx)[0], inner = cellsNow.find((c) => c.x === 6 && c.z === rim.z);
-            await tapAt(rim.sx + (rim.sx - inner.sx) * 0.9, rim.sy);
+            // a row empty at the edge x = 7 (its cell's point is its middle), a cell and a half past it, in the way from x = 6
+            const empty = (x, z) => !JSON.parse(was)[x + z * 8].length;
+            const zr = [0, 1, 7, 3].find((z) => empty(7, z) && empty(6, z)) ?? 0;
+            const rim = cellsNow.find((c) => c.x === 7 && c.z === zr), inner = cellsNow.find((c) => c.x === 6 && c.z === zr);
+            await tapAt(rim.sx + (rim.sx - inner.sx) * 1.5, rim.sy + (rim.sy - inner.sy) * 1.5);
             if ((await cols()) !== was) fail('a touch of the grass past the plot\'s edge put a piece');
             // the finger down on a free cell - the ghost; moved off the plot and let go there - nothing put
             const free = cellsNow.find((c) => !JSON.parse(was)[c.x + c.z * 8].length && c.x > 0 && c.x < 7);
