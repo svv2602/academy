@@ -6077,6 +6077,8 @@ try {
         const fail = (what) => { throw new Error(`perch: ${what}`); };
         const at = await g(() => window.__game.perchAt ?? null);
         if (!at) fail('the first world names no place to sit (__game.perchAt)');
+        // where she stood: back there after the block (by the rock she would walk into it in the next one)
+        const back = await g(() => ({ x: __game.hero.root.position.x, z: __game.hero.root.position.z }));
         await g((p) => { __game.teleport(p.x, p.z); __game.hero.root.position.y = p.y + 1.2; }, at);
         await gameFor(() => { const b = document.getElementById('btnAct'); return !b.classList.contains('hidden') && b.textContent.includes('🪑'); }, null, 8)
           .catch(async () => fail(`on the rock no button «Посидіти»: ${await g(() => document.getElementById('btnAct')?.textContent)} (she at ${JSON.stringify(await g(() => __game.hero.root.position.toArray()))})`));
@@ -6093,6 +6095,8 @@ try {
             .catch(() => fail('sitting, a move did not get her up and walking'));
         } finally { await page.keyboard.up('KeyW'); }
         await controlsBack(30, 'perch: got up');
+        await g((p) => { __game.teleport(p.x, p.z); }, back);
+        await framesDrawn(2);
         console.log(`perch: on a rock of the waterfall glade (${(at.y).toFixed(2)} m) «Посидіти» - she sat on its edge; a move - up and walking`);
       }
       // ---- the steps «things → picture → numbers» (src/game/tasks/cpa.ts, the customer's word of 2026-11-27) ----

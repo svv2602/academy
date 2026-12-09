@@ -23,6 +23,11 @@ export const EDGE_DROP = 1, EDGE_IN = 0.18;
  * sky, 22 m over the sea of clouds; the customer's «1,2,3,4 - да» of 2026-12-09) - a hill's step is not one.
  */
 export const LEDGE_DROP = 3;
+/**
+ * m: a ledge is a place to sit only when its edge is this near - she has walked up to the rail on the rim (the sky keeps
+ * her 1.2 m and her radius inside it): not all the band along an island's edge, where its mailbox and signposts stand.
+ */
+export const LEDGE_NEAR = 1.9;
 /** m: her pelvis over the top when sitting on it. */
 export const SEAT = 0.06;
 /** The speed the getting up plays at: quick, the child asked to move. */
@@ -68,10 +73,11 @@ export const perched = (grounded: boolean, ground: number, relief: number, feet:
  */
 export function onLedge(grounded: boolean, ground: number, relief: number, feet: number, topAt: (x: number, z: number) => number, x: number, z: number): boolean {
   if (!grounded || Math.abs(ground - relief) >= 0.05 || Math.abs(feet - ground) >= 0.05) return false;
-  // asked each frame: eight looks at EDGE_FAR first (past a ledge the void goes on), the edge itself only by one
+  // asked each frame: eight looks at LEDGE_NEAR first (past a ledge the void goes on), the edge itself only by one
   let past = false;
-  for (let k = 0; k < 8 && !past; k++) { const a = (k / 8) * Math.PI * 2; past = topAt(x + Math.sin(a) * EDGE_FAR, z + Math.cos(a) * EDGE_FAR) < ground - LEDGE_DROP; }
-  return past && edgeOf(topAt, x, z, ground, LEDGE_DROP) !== null;
+  for (let k = 0; k < 8 && !past; k++) { const a = (k / 8) * Math.PI * 2; past = topAt(x + Math.sin(a) * LEDGE_NEAR, z + Math.cos(a) * LEDGE_NEAR) < ground - LEDGE_DROP; }
+  const e = past ? edgeOf(topAt, x, z, ground, LEDGE_DROP) : null;
+  return !!e && e.d <= LEDGE_NEAR;
 }
 
 /**

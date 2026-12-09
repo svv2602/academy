@@ -52,6 +52,7 @@ describe('the ledges of the sky and the tops under water (the customer\'s «1,2,
   const island = (x: number, z: number) => (Math.hypot(x, z) <= 5 ? 0 : -22);
   it('a ledge: on the relief by an edge LEDGE_DROP deep; a step of a hill is not one, nor the middle of the island', () => {
     expect(onLedge(true, 0, 0, 0, island, 4, 0)).toBe(true);
+    expect(onLedge(true, 0, 0, 0, island, 2.7, 0)).toBe(false);          // the edge 2.3 m off: not at the rail yet
     expect(onLedge(true, 0, 0, 0, island, 0, 0)).toBe(false);            // the edge farther than she looks
     expect(onLedge(false, 0, 0, 0.5, island, 4, 0)).toBe(false);         // in the air
     expect(onLedge(true, 0, 0, 0, (x, z) => (Math.hypot(x, z) <= 5 ? 0 : -(LEDGE_DROP - 0.5)), 4, 0)).toBe(false);
