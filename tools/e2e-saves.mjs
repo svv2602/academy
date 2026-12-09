@@ -180,13 +180,16 @@ const foxDone = () => played({ done: ['unicorn', 'fox'], stars: 8, tasks: { coun
  * of the blocks or another, depending on the day (the split of 2026-12-08). The day as the game keeps it (local time,
  * src/game/playtime.ts dayKey): a piece started at midnight may still meet it.
  */
-const fairiesDay = () => { const s = foxDone(), d = new Date(); s.worlds.fairy.daily = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return s; };
+/** Today as the game keeps it (local time, src/game/playtime.ts dayKey). */
+const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const fairiesDay = () => { const s = foxDone(); s.worlds.fairy.daily = todayKey(); return s; };
 /**
  * The fox's chain done and the tree of the fairies' drawing found (its mark, as the block "drawing" leaves it): the save
  * of the piece fairy-ep2, whose fox's hiding place is by that tree.
  */
 const drawingFound = () => { const s = fairiesDay(); s.worlds.fairy.marks = { ...(s.worlds.fairy.marks ?? {}), drawing: { v: 'tree', day: '2026-12-01', told: true } }; return s; };
-const withHub = (s) => { s.worlds.hub = { quests: {}, final: false, starsTaken: [], flags: { toured: true, woke1: true }, pos: null }; return s; };
+const emptyWorld = () => ({ quests: {}, final: false, starsTaken: [], flags: {}, pos: null });
+const withHub = (s) => { s.worlds.hub = { ...emptyWorld(), flags: { toured: true, woke1: true } }; return s; };
 /** The whole world from no save (no group): every piece's. */
 export const ACH_WHOLE = [...ACH_BASE, 'secret_chest', 'three_secrets', 'all_skills', 'first_artifact'];
 
@@ -300,7 +303,13 @@ export const GROUPS = {
   pip: { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['pip'] },
   // the signpost (LEARN-40, in the forest) and the magic board (LEARN-32, in the hub): pip2's save - Pip met, the hub
   // visited, as the block pip leaves them; neither reads what the block pip did. Not "pip3": that is a block of pip2.
-  'pip-board': { save: () => withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))), friends: [], blocks: ['signpost', 'board'] },
+  // The forest as the block pip leaves it too: been in today, the cat's word of its finds grown again said (regrow_hi,
+  // src/game/collect-items.ts) - they lie at the day's places, and on 2026-12-09 one lay by the post: the word came over
+  // the signpost's question on its second rung (desktop, silent; the pip before it had been to the forest first).
+  'pip-board': {
+    save: () => { const s = withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))); s.worlds.forest = { ...emptyWorld(), regrow: { day: todayKey(), taken: [], told: true } }; return s; },
+    friends: [], blocks: ['signpost', 'board'],
+  },
   // Pip's second piece: the same save with Pip met (he is met in the piece pip) and the hub visited (the fireflies' recipe
   // asks its star dust: shown only with the hub open). The blocks of the forest go there themselves (`toForest`,
   // tools/shot.mjs); Pip in the worlds 3-5 (online only, ONLINE_ONLY) and his farewell set their own save.
