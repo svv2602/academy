@@ -13,8 +13,8 @@
 import * as THREE from 'three';
 import type { Game } from '../context';
 import { playScene, type Stage } from '../stage';
-import { MAX_KINDS, counts, erase, heightAt, kindFits, loadBuild, put, storeBuild, type Grid } from './grid';
-import { tf } from '../../ui/strings';
+import { MAX_KINDS, counts, erase, heightAt, kindFits, loadBuild, put, storeBuild, type Grid, type Piece } from './grid';
+import { t, tf } from '../../ui/strings';
 import { shapeGeometry, shapeOf, tintOf } from './pieces';
 import { roofsOf, tallOf } from './roof';
 import type { BuildView } from './render';
@@ -89,6 +89,10 @@ export interface BuildHandle {
   cells(): { x: number; z: number; sx: number; sy: number; px: number }[];
   /** What a finger at (x, y) px points at: a cell and its nearest side, or none (past the plot). */
   hit(x: number, y: number): Target | null;
+  /** «Скасувати»: the last change taken back; false - nothing to take back. */
+  undo(): boolean;
+  /** The turn the next piece is put with (0-3, 🔄). */
+  spin(): number;
   close(): void;
 }
 export let building: BuildHandle | null = null;
@@ -99,6 +103,11 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
   const grid = read.grid;
   const { camera } = g, canvas = g.renderer.domElement;
   let chosen = o.kinds()[0] ?? 'wall', quarter = 0, done: () => void = () => {};
+  // the turn a piece is put with: its own (🔄), not the camera's - she turns the view round the plot and the door she
+  // turned stays turned (Б1, 2026-12-09); at the opening it faces her, as before
+  let spin = 0;
+  /** What she did while building, last last: «Скасувати» takes it back (put - taken away, taken away - put back). */
+  const history: ({ did: 'put'; x: number; z: number; kind: string } | { did: 'erase'; x: number; z: number; piece: Piece })[] = [];
   const fov0 = camera.fov;
   const local = (x: number, z: number) => new THREE.Vector3(x - grid.w / 2 + 0.5, 0, z - grid.d / 2 + 0.5);
   const toWorld = (p: THREE.Vector3) => p.applyAxisAngle(new THREE.Vector3(0, 1, 0), o.yaw).add(new THREE.Vector3(o.origin.x, o.origin.y, o.origin.z));
@@ -153,7 +162,7 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
   if (!pages.length) pages.push([]);
   for (let i = 0; i < gifts.length; i += GIFT_PAGE) pages.push(gifts.slice(i, i + GIFT_PAGE));
   let page = 0;
-  const widest = Math.max(...pages.map((p) => p.length)) + 1 + (pages.length > 1 ? 1 : 0);
+  const widest = Math.max(...pages.map((p) => p.length)) + 3 + (pages.length > 1 ? 1 : 0);
   bar.style.setProperty('--n', String(widest));       // the buttons share the bar's width (src/style.css), the same on every page
   const pick = new Map<string, HTMLButtonElement>();
   const piece = (k: string) => {
@@ -164,6 +173,11 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     return b;
   };
   for (const k of [...pages.flat(), 'erase']) piece(k);
+  // 🔄 turns the piece a quarter (the ghost shows it), 🔙 «Скасувати» takes the last change back (dim when none)
+  const turnPiece = button('🔄', () => { spin = (spin + 1) % 4; if (aim) showGhost(aim); }, 'spin');
+  const undoBtn = button('🔙', () => { undo(); }, 'undo');
+  turnPiece.title = t('build_turn'); undoBtn.title = t('build_undo');
+  const undoState = () => { undoBtn.classList.toggle('none', !history.length); };
   const turnPage = pages.length > 1 ? button('🎁', () => { page = (page + 1) % pages.length; lay(); }, 'pages') : null;
   const numbers = () => {
     for (const [k, b] of pick) {
@@ -177,7 +191,7 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
   };
   // a page laid: its kinds, the eraser, the 🎁 that shows which page this is (a number on it on the pages of the gifts)
   const lay = () => {
-    bar.replaceChildren(...pages[page].map((k) => pick.get(k)!), pick.get('erase')!, ...(turnPage ? [turnPage] : []));
+    bar.replaceChildren(...pages[page].map((k) => pick.get(k)!), pick.get('erase')!, turnPiece, undoBtn, ...(turnPage ? [turnPage] : []));
     bar.dataset.page = String(page);
     if (turnPage) {
       turnPage.classList.toggle('sel', page > 0);
@@ -188,6 +202,7 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     numbers();
   };
   lay();
+  undoState();
   side.append(button('✅', () => done(), 'end'), button('↩️', () => { quarter = (quarter + 1) % 4; frame(); }), button('↪️', () => { quarter = (quarter + 3) % 4; frame(); }));
   const mark = () => { for (const [k, b] of pick) b.classList.toggle('sel', k === chosen); };
   mark();
@@ -215,6 +230,26 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     }
     return out;
   };
+  // ---- every change goes through these two: written, drawn, and kept for «Скасувати» ----
+  const putAt = (x: number, z: number, kind: string, rot: number) => {
+    if (!may(kind) || !put(grid, x, z, kind, rot)) return false;
+    history.push({ did: 'put', x, z, kind }); changed(kind); undoState(); return true;
+  };
+  const takeAway = (x: number, z: number) => {
+    const p = erase(grid, x, z);
+    if (!p) return false;
+    history.push({ did: 'erase', x, z, piece: p }); changed(); o.onErased?.(x, z, p.kind); undoState(); return true;
+  };
+  /** The last change taken back: a piece put - taken away again; a piece taken away - put back as it stood (a bed comes back empty). */
+  const undo = () => {
+    const h = history.pop();
+    if (!h) return false;
+    if (h.did === 'put') { const c = grid.cols[h.x + h.z * grid.w]; if (c.at(-1)?.kind === h.kind) { c.pop(); changed(); o.onErased?.(h.x, h.z, h.kind); } }
+    else if (put(grid, h.x, h.z, h.piece.kind, h.piece.rot)) changed();
+    undoState();
+    return true;
+  };
+
   // ---- where a finger points: the cell whose top its ray meets (the highest such top, nearest the eye), and the side
   // of that cell it is nearest - a target ready for the walls on the cells' edges (build v2, the customer's «по стенам -
   // первый вариант», 2026-12-09); outside the plot - none: a touch of the grass past its edge puts nothing (Б1) ----
@@ -239,11 +274,11 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     return best;
   };
   const apply = (t: Target) => {
-    if (chosen === 'erase') { const p = erase(grid, t.x, t.z); if (p) { changed(); o.onErased?.(t.x, t.z, p.kind); } }
-    else if (may(chosen) && put(grid, t.x, t.z, chosen, turnOf())) changed(chosen);
+    if (chosen === 'erase') takeAway(t.x, t.z);
+    else putAt(t.x, t.z, chosen, turnOf());
   };
-  /** The turn a piece is put with (the camera's quarter: it faces her). */
-  const turnOf = () => quarter;
+  /** The turn a piece is put with (its own, 🔄). */
+  const turnOf = () => spin;
 
   // ---- the ghost: the chosen piece, half seen, where it will stand while the finger is down (the eraser: the top
   // piece it would take, reddened); let go on a cell - put, past the edge - nothing (Б1) ----
@@ -293,8 +328,10 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
   let end: BuildEnd | null = null;
   const handle: BuildHandle = {
     grid,
-    put: (x, z, kind, rot = 0) => { const ok = may(kind) && put(grid, x, z, kind, rot); if (ok) changed(kind); return ok; },
-    erase: (x, z) => { const p = erase(grid, x, z); if (p) { changed(); o.onErased?.(x, z, p.kind); } return !!p; },
+    put: (x, z, kind, rot = 0) => putAt(x, z, kind, rot),
+    erase: (x, z) => takeAway(x, z),
+    undo: () => undo(),
+    spin: () => spin,
     turn: (q) => { quarter = ((q % 4) + 4) % 4; frame(); },
     cells,
     hit: (x: number, y: number) => target(x, y),

@@ -37,7 +37,7 @@ describe('the building, a scene of the place', () => {
     // the soft grid of the cells while she builds (Б1): one set of lines, w + 1 and d + 1 of them
     const lines = g.scene.getObjectByName('build-grid') as THREE.LineSegments;
     expect(lines.geometry.getAttribute('position').count).toBe(2 * (SIZE.w + 1 + SIZE.d + 1));
-    expect(document.querySelectorAll('#buildBar button')).toHaveLength(3);          // wall, door, the eraser
+    expect(document.querySelectorAll('#buildBar button')).toHaveLength(5);          // wall, door, the eraser, 🔄, 🔙
     const b = mode.building!;
     b.turn(2);
     b.put(0, 0, 'wall'); b.put(0, 0, 'wall'); b.put(1, 0, 'door');
@@ -146,17 +146,17 @@ describe('the building, a scene of the place', () => {
     });
     await vi.waitFor(() => expect(mode.building).not.toBeNull());
     const bar = () => [...document.querySelectorAll('#buildBar button')] as HTMLElement[];
-    const shown = () => bar().map((b) => b.dataset.kind ?? 'pages');
+    const shown = () => bar().map((b) => b.dataset.kind ?? b.className.split(' ')[0]);
     const turn = () => (document.querySelector('#buildBar .pages') as HTMLElement).dispatchEvent(new Event('pointerdown'));
-    // every page as wide as the widest: 11 kinds, the eraser, the 🎁
-    expect(shown()).toEqual([...plain, 'erase', 'pages']);
-    expect(document.getElementById('buildBar')!.style.getPropertyValue('--n')).toBe('13');
+    // every page as wide as the widest: 11 kinds, the eraser, 🔄, 🔙, the 🎁
+    expect(shown()).toEqual([...plain, 'erase', 'spin', 'undo', 'pages']);
+    expect(document.getElementById('buildBar')!.style.getPropertyValue('--n')).toBe('15');
     expect(bar().some((b) => b.querySelector('.n'))).toBe(false);          // the plain kinds have no number, the 🎁 none on the plain page
     turn();
-    expect(shown()).toEqual([...gifts.slice(0, 11), 'erase', 'pages']);
+    expect(shown()).toEqual([...gifts.slice(0, 11), 'erase', 'spin', 'undo', 'pages']);
     expect((document.querySelector('#buildBar .pages .n') as HTMLElement).textContent).toBe('1');
     turn();
-    expect(shown()).toEqual([...gifts.slice(11), 'erase', 'pages']);
+    expect(shown()).toEqual([...gifts.slice(11), 'erase', 'spin', 'undo', 'pages']);
     expect((document.querySelector('#buildBar .pages .n') as HTMLElement).textContent).toBe('2');
     const bench = document.querySelector('#buildBar [data-kind="bench_lilac"]') as HTMLElement;
     expect(bench.querySelector('.n')!.textContent).toBe('1');
@@ -172,7 +172,7 @@ describe('the building, a scene of the place', () => {
     expect(b.put(1, 0, 'bench_lilac')).toBe(false);
     expect(shown()).toContain('bench_lilac');
     turn();
-    expect(shown()).toEqual([...plain, 'erase', 'pages']);
+    expect(shown()).toEqual([...plain, 'erase', 'spin', 'undo', 'pages']);
     expect(document.querySelector('#buildBar .pages .n')).toBeNull();
     expect(document.querySelector('#buildBar [data-kind="wall_rose"]')!.classList.contains('gift')).toBe(false);
     // a kind of a gift drawn by its shape's icon (a window of a colour as the plain window)
@@ -185,9 +185,48 @@ describe('the building, a scene of the place', () => {
     const end = openBuild(g as never, { ws, size: SIZE, view, stage: g.stage, origin: { x: 0, y: 0, z: 0 }, yaw: 0, kinds: () => ['wall', 'door'], gifts: () => [] });
     await vi.waitFor(() => expect(mode.building).not.toBeNull());
     expect(document.querySelector('#buildBar .pages')).toBeNull();
-    expect(document.querySelectorAll('#buildBar button')).toHaveLength(3);
+    expect(document.querySelectorAll('#buildBar button')).toHaveLength(5);
     mode.building!.close();
     await end;
+  });
+  it('«Скасувати» takes the last change back, one by one: a piece put - away, a piece taken - back as it stood; dim when none', async () => {
+    const g = host(), view = createBuildView(SIZE), ws: Record<string, unknown> = {}, erased: string[] = [];
+    const end = openBuild(g as never, { ws, size: SIZE, view, stage: g.stage, origin: { x: 0, y: 0, z: 0 }, yaw: 0, kinds: () => ['wall', 'door'], onErased: (_x, _z, k) => erased.push(k) });
+    await vi.waitFor(() => expect(mode.building).not.toBeNull());
+    const b = mode.building!, undoBtn = document.querySelector('#buildBar .undo') as HTMLElement;
+    expect(undoBtn.classList.contains('none')).toBe(true);
+    b.put(1, 1, 'wall', 0); b.put(1, 1, 'door', 3); b.erase(1, 1);
+    expect(b.grid.cols[1 + 6]).toEqual([{ kind: 'wall', rot: 0 }]);
+    expect(undoBtn.classList.contains('none')).toBe(false);
+    undoBtn.dispatchEvent(new Event('pointerdown'));          // the door taken away comes back, turned as it stood
+    expect(b.grid.cols[1 + 6]).toEqual([{ kind: 'wall', rot: 0 }, { kind: 'door', rot: 3 }]);
+    expect(b.undo()).toBe(true);                              // the door put - away again (the place told, as by the eraser)
+    expect(b.undo()).toBe(true);                              // the wall put - away
+    expect(b.grid.cols[1 + 6]).toEqual([]);
+    expect(erased).toEqual(['door', 'door', 'wall']);
+    expect(b.undo()).toBe(false);
+    expect(undoBtn.classList.contains('none')).toBe(true);
+    expect(ws.build).toBeDefined();                           // every take-back written, as every change
+    b.close(); await end;
+  });
+  it('🔄 turns the piece, not the view: the camera turned round the plot keeps the turn she chose', async () => {
+    const g = host(), view = createBuildView(SIZE), ws: Record<string, unknown> = {};
+    const end = openBuild(g as never, { ws, size: SIZE, view, stage: g.stage, origin: { x: 0, y: 0, z: 0 }, yaw: 0, kinds: () => ['door'] });
+    await vi.waitFor(() => expect(mode.building).not.toBeNull());
+    const b = mode.building!, press = (sel: string) => (document.querySelector(sel) as HTMLElement).dispatchEvent(new Event('pointerdown'));
+    expect(b.spin()).toBe(0);
+    press('#buildBar .spin'); press('#buildBar .spin');
+    expect(b.spin()).toBe(2);
+    press('#buildSide button:nth-child(2)');                  // the view turned a quarter
+    expect(b.spin()).toBe(2);
+    // a tap puts it with its own turn
+    const t = g.camTask as { target: THREE.Vector3; yaw: number; pitch: number; dist: number };
+    g.camera.position.set(t.target.x + Math.sin(t.yaw) * Math.cos(t.pitch) * t.dist, t.target.y + Math.sin(t.pitch) * t.dist, t.target.z + Math.cos(t.yaw) * Math.cos(t.pitch) * t.dist);
+    g.camera.lookAt(t.target); g.camera.updateMatrixWorld();
+    const cell = b.cells().find((c) => c.x === 2 && c.z === 2)!, c = document.getElementById('c')!;
+    for (const type of ['pointerdown', 'pointerup']) c.dispatchEvent(Object.assign(new Event(type), { clientX: cell.sx, clientY: cell.sy, pointerId: 7 }));
+    expect(b.grid.cols[2 + 2 * 6]).toEqual([{ kind: 'door', rot: 2 }]);
+    b.close(); await end;
   });
   it('a field of a later version: the building does not open, nothing written over it', async () => {
     const g = host(), later = { v: BUILD_VERSION + 1, cells: 'x' }, ws: Record<string, unknown> = { build: later };
