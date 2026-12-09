@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { propMaterial, uTime as shared } from '../../core/materials';    // what the frame (src/game/loop.ts) advances
 import { instanced, setDrawRange, updateRanged } from '../../core/instancing';  // renderer.ts sets the range, the world updates its cells
 import { buildMotes, buildWater } from './sky';
+import { WINDOWS, splitByColour } from './scenery';
 
 /** Every ShaderMaterial in the scene that has a uTime uniform. */
 function timed(scene: THREE.Scene) {
@@ -59,5 +60,24 @@ describe('the draw range of small props follows the quality tier', () => {
     setDrawRange(1);
     updateRanged(0, 0);
     expect(cell.visible).toBe(true);
+  });
+});
+
+describe('the fairy house\'s windows, lifted out to light up at night (B, 2026-12-09)', () => {
+  // two triangles of the plaster's colour, one of the windows', indexed over shared vertices
+  const geo = () => {
+    const g = new THREE.BufferGeometry(), wall = new THREE.Color('#fff3dc'), pane = new THREE.Color(WINDOWS);
+    const cs = [wall, wall, wall, wall, pane, pane, pane];
+    g.setAttribute('position', new THREE.Float32BufferAttribute(cs.flatMap((_, i) => [i, i % 2, 0]), 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(cs.flatMap((c) => [c.r, c.g, c.b]), 3));
+    g.setIndex([0, 1, 2, 4, 5, 6, 1, 2, 3]);
+    return g;
+  };
+  it('parts every triangle once: the windows\' alone on one side, the rest on the other, over the same vertices', () => {
+    const g = geo(), [rest, panes] = splitByColour(g, WINDOWS);
+    expect([...panes.index!.array]).toEqual([4, 5, 6]);
+    expect([...rest.index!.array]).toEqual([0, 1, 2, 1, 2, 3]);
+    expect(rest.getAttribute('position')).toBe(g.getAttribute('position'));
+    expect(panes.getAttribute('color')).toBe(g.getAttribute('color'));
   });
 });

@@ -5,6 +5,7 @@
  * emissive from the material, the light of the world is not touched (WORLD-09: only materials shine).
  */
 import * as THREE from 'three';
+import { LAMP_UP, uLamps } from '../../game/daytime';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export class Paint {
@@ -144,19 +145,21 @@ export function liftedPaintMaterial(u: PaintLift): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true });
   m.name = 'sea-paint-lifted';
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uLift = u.lift; sh.uniforms.uNacre = u.nacre; sh.uniforms.uLights = u.lights;
+    sh.uniforms.uLift = u.lift; sh.uniforms.uNacre = u.nacre; sh.uniforms.uLights = u.lights; sh.uniforms.uLamps = uLamps;
     sh.vertexShader = 'attribute float glow;\nvarying float vGlow;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vGlow = glow;');
-    sh.fragmentShader = 'uniform float uLift;\nuniform float uNacre;\nuniform float uLights;\nvarying float vGlow;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    sh.fragmentShader = 'uniform float uLift;\nuniform float uNacre;\nuniform float uLights;\nuniform float uLamps;\nvarying float vGlow;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   // its lights (windows: a glow of WINDOW and more) shine turquoise, not white; its pearls brighter
   float isWindow = step(${WINDOW.toFixed(2)}, vGlow), isLight = step(${GLOWING.toFixed(2)}, vGlow) - isWindow;
   totalEmissiveRadiance += diffuseColor.rgb * (vGlow * (1.0 + uLights * isLight) + uLift) + vec3(0.05, 0.7, 0.8) * uLights * isWindow;
+  // at evening and night its windows shine up as every world's lamps (src/game/daytime.ts uLamps)
+  totalEmissiveRadiance += diffuseColor.rgb * vGlow * ${LAMP_UP.toFixed(2)} * uLamps * isWindow;
   // mother-of-pearl: each face tinted a colour of the rainbow by its angle to the eye - its own colour shifts, nothing
   // white is added (added, the shimmer washed the castle out: the pictures of 2026-11-22)
   float edge = 1.0 - abs(dot(normal, normalize(vViewPosition)));
   vec3 rainbow = 0.5 + 0.5 * cos(6.2832 * (edge * 1.6 + vViewPosition.y * 0.04 + vec3(0.0, 0.33, 0.67)));
   diffuseColor.rgb *= mix(vec3(1.0), 0.45 + rainbow * 0.8, uNacre * (1.0 - isWindow));`);
   };
-  m.customProgramCacheKey = () => 'sea-paint|glow|lift|nacre';
+  m.customProgramCacheKey = () => 'sea-paint|glow|lift|nacre|lamps';
   return m;
 }
 

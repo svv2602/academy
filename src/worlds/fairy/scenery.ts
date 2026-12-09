@@ -12,6 +12,8 @@ import type { MagicCount, MagicGlow } from './magic';
 import { buildRedFlowers } from './red-flowers';
 import { grassTufts } from '../../game/meadow/meadow';
 import { TREE_KIND, treeTrunks } from './drawing-place';
+import { lamp } from '../../game/daytime';
+import { mat } from '../../core/style';
 
 /** How many more flowers (at the full density) the magic of the world grows over the drifts. */
 export const MAGIC_FLOWERS = 120;
@@ -269,7 +271,13 @@ export async function buildScenery(scene: THREE.Scene, density: number) {
     return mesh;
   };
   place(castleGeo, CASTLE.x, CASTLE.z - 4, 0, 13, castleMat);
-  place(houseGeo, -9.5, 2.5, 1.2, 3.2);
+  // the house's windows (the model's «Windows», a colour of its vertices) lifted out into a glow of their own, a lamp:
+  // they light up at evening and night (../../game/daytime.ts; the lead's word 2026-12-09, +1 draw, no triangle more)
+  const [walls, panes] = splitByColour(houseGeo, WINDOWS);
+  const house = place(walls, -9.5, 2.5, 1.2, 3.2);
+  const lit = new THREE.Mesh(panes, lamp(mat.own('glow', WINDOWS, WINDOW_GLOW, { emissive: '#ffcf6b' })));
+  lit.name = 'house-windows';
+  house.add(lit);
   place(wellGeo, -5, 7.5, 0.4, 1.2);
   place(gazeboGeo, 22.5, -8, 0, 0);
   // The shop's signboard (R10, R19): a giant fairy mushroom of the clusters, already loaded, at the spawn meadow; the
@@ -286,3 +294,25 @@ export async function buildScenery(scene: THREE.Scene, density: number) {
 export const buildGrass = (scene: THREE.Scene, count: number) => grassTufts(scene, count, {
   ground: height, radius: 58, skip: (x, z) => pathDist(x, z) < 1.5 || Math.hypot(x - POND.x, z - POND.z) < POND.r + 1.2,
 });
+
+/** The colour the model's «Windows» takes (src/core/assets.ts STORYBOOK), and how much the panes glow by day. */
+export const WINDOWS = '#ffe9a8', WINDOW_GLOW = 0.15;
+
+/**
+ * A baked geometry of vertex colours parted in two by the colour of its triangles: [the rest, those of `hex`]. Both share
+ * the attributes of the one given (two indices over the same vertices); together they hold every triangle once.
+ */
+export function splitByColour(geo: THREE.BufferGeometry, hex: string): [THREE.BufferGeometry, THREE.BufferGeometry] {
+  const want = new THREE.Color(hex), col = geo.getAttribute('color'), n = geo.index ? geo.index.count : geo.getAttribute('position').count;
+  const at = (i: number) => (geo.index ? geo.index.getX(i) : i);
+  const near = (v: number) => Math.abs(col.getX(v) - want.r) < 1e-3 && Math.abs(col.getY(v) - want.g) < 1e-3 && Math.abs(col.getZ(v) - want.b) < 1e-3;
+  const rest: number[] = [], picked: number[] = [];
+  for (let t = 0; t < n; t += 3) (near(at(t)) ? picked : rest).push(at(t), at(t + 1), at(t + 2));
+  const part = (idx: number[]) => {
+    const g = new THREE.BufferGeometry();
+    for (const [k, a] of Object.entries(geo.attributes)) g.setAttribute(k, a);
+    g.setIndex(idx); g.computeBoundingSphere(); g.computeBoundingBox();
+    return g;
+  };
+  return [part(rest), part(picked)];
+}
