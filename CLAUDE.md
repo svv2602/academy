@@ -78,9 +78,9 @@
                                                      # списка моделей и ссылок; около 10 минут с видеокартой
     npm run e2e -- --all-sizes                       # то же в трёх размерах: два — весь мир, телефон стоя — только кусок `portrait`
                                                      # (стартовый экран, вступление, раздел родителей); около 20 минут, не перемерено
-                                                     # (CI играет каждый из двух размеров лёжа семнадцатью кусками мира, телефон стоя — кусок `portrait`,
-                                                     # параллельно — 35 заданий
-                                                     # --mode <размер> --only <кусок>, затем --combine <папка> --only world1,world2,finale,parents-code,shop,tasks2,tasks3,collect,wide,pip,pip2,logic,fairy-ep,fairy-ep2,worst,grown,glade,portrait)
+                                                     # (CI играет каждый из двух размеров лёжа двадцатью кусками мира, телефон стоя — кусок `portrait`,
+                                                     # параллельно — 41 задание
+                                                     # --mode <размер> --only <кусок>, затем --combine <папка> --only world1,world2,world2b,finale,parents-code,shop,tasks2,tasks2b,tasks3,collect,wide,pip,pip-board,pip2,logic,fairy-ep,fairy-ep2,worst,grown,glade,portrait)
     npm run e2e -- --skip-build --mode mobile        # быстрый вариант: уже собранный dist/, только телефон; около 5 минут
     npm run e2e -- --mode mobile --only shop         # один кусок мира с готовым сохранением (tools/e2e-saves.mjs), 1-3 минуты:
     npm run e2e -- --changed --only shop             # то, что называют изменённые файлы этой копии (против origin/dev, вместе с
