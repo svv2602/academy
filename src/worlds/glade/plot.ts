@@ -7,6 +7,7 @@ import type { Plant, Stage } from '../../game/build/plants';
 import { sfx } from '../../core/audio';
 import { createBuildView } from '../../game/build/render';
 import { roofsOf } from '../../game/build/roof';
+import { edgePieces, emptyEdges, loadEdges, storeEdges, type Edges } from '../../game/build/edges';
 import type { Spot } from '../../game/player';
 import { dayKey } from '../../game/playtime';
 import type { WorldScope } from '../../game/scope';
@@ -109,6 +110,10 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
   const origin = { x: PLOT.x, y: 0, z: PLOT.z }, yaw = 0;
   const stage = createStage(g, () => {});
   let grid: Grid = loadBuild(ws, PLOT_SIZE).grid ?? loadBuild({}, PLOT_SIZE).grid!;
+  // the walls on the cells' edges (../../game/build/edges.ts; the customer 2026-12-09 «по стенам - первый вариант»), a
+  // field of their own beside the building; one of a later version is not read - drawn as none, not written
+  const readEdgesOf = (): Edges => loadEdges(ws, PLOT_SIZE).edges ?? emptyEdges(PLOT_SIZE.w, PLOT_SIZE.d, PLOT_SIZE.h);
+  let edges: Edges = readEdgesOf();
   const circles: { x: number; z: number; r: number }[] = [];
   // the gates of a yard (`gates` below): how far each is open (rad), and those open enough to pass
   const swing: Record<string, number> = {}, openGates = new Set<string>();
@@ -121,10 +126,10 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
   // her first carrot growing before her eyes (./plot-rules.ts quickFirst): ripe in the save at once, its steps shown here
   let quick: { key: string; t: number; shown: 0 | 1 | 2 } | null = null;
   const redraw = () => {
-    view.update(grid);
+    view.update(grid, edges);
     view.plants(Object.entries(beds()).map(([k, b]) => { const [x, z] = k.split(',').map(Number); return { x, z, plant: b.plant, stage: (quick?.key === k ? quick.shown : Math.min(2, b.steps)) as Stage }; }));
     circles.length = 0;
-    circles.push(...circlesOf(grid, origin, yaw, openGates));
+    circles.push(...circlesOf(grid, origin, yaw, openGates, edges));
     hooks.onGrid?.(grid);
   };
   // her first visit of a new day: each bed a step on
@@ -143,17 +148,18 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
       canPut: (k) => !GIFT_KINDS.includes(k) || free(k) > 0,
       count: (k) => (GIFT_KINDS.includes(k) ? free(k) : null),
       onPlaced: (kind) => {
-        grid = building?.grid ?? grid;
-        hooks.onPlaced?.(kind, roofsOf(grid).length > 0);
+        grid = building?.grid ?? grid; edges = building?.edges ?? edges;
+        hooks.onPlaced?.(kind, roofsOf(grid, edges).length > 0);
         // the first seed comes with her first bed (once in the game)
         if (isBed(kind) && !ws.flags) ws.flags = {};
         const flags = ws.flags as Record<string, boolean>;
         if (isBed(kind) && !flags.first_seed) { giveSeed(g.save, PLANTS[0]); flags.first_seed = true; }
         g.persist(); redraw();
       },
-      onErased: (x, z, kind) => { if (isBed(kind)) { delete beds()[`${x},${z}`]; g.persist(); } grid = building?.grid ?? grid; redraw(); },
+      onErased: (x, z, kind) => { if (isBed(kind)) { delete beds()[`${x},${z}`]; g.persist(); } grid = building?.grid ?? grid; edges = building?.edges ?? edges; redraw(); },
     });
     grid = loadBuild(ws, PLOT_SIZE).grid ?? grid;
+    edges = readEdgesOf();
     redraw();
     return end;
   }
@@ -266,6 +272,8 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
   }
   function setBeds(n: number, planted: number) {
     grid = emptyGrid(PLOT_SIZE.w, PLOT_SIZE.d, PLOT_SIZE.h);
+    // the plot cleared: the walls on its edges too (written only if there were any)
+    if (edgePieces(edges).length) { edges = emptyEdges(PLOT_SIZE.w, PLOT_SIZE.d, PLOT_SIZE.h); storeEdges(ws, edges); }
     for (const k of Object.keys(beds())) delete beds()[k];
     const today = dayKey(new Date());
     for (let i = 0; i < n; i++) {
@@ -296,7 +304,7 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
       if (a === 0 || next === 0) sfx('pop');
     }
     if (moved) view.swing(swing);
-    if (passChanged) { circles.length = 0; circles.push(...circlesOf(grid, origin, yaw, openGates)); }
+    if (passChanged) { circles.length = 0; circles.push(...circlesOf(grid, origin, yaw, openGates, edges)); }
   }
 
   const middle = new THREE.Vector3(origin.x, origin.y, origin.z);
@@ -321,10 +329,10 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
         }
       }
       const p = g.hero.root.position, cx = Math.floor(p.x - origin.x + PLOT_SIZE.w / 2), cz = Math.floor(p.z - origin.z + PLOT_SIZE.d / 2);
-      view.inside(roofsOf(grid).some((r) => cx >= r.x0 && cx <= r.x1 && cz >= r.z0 && cz <= r.z1));
+      view.inside(roofsOf(grid, edges).some((r) => cx >= r.x0 && cx <= r.x1 && cz >= r.z0 && cz <= r.z1));
     },
     gates: () => ({ swing: { ...swing }, open: [...openGates] }),
-    levers: leversOf({ open, nextDay, origin, view, grid: () => grid, beds }),
+    levers: leversOf({ open, nextDay, origin, view, grid: () => grid, edges: () => edges, beds }),
     harvest: {
       pick: (x: number, z: number) => pickBed(x, z),
       crops: () => ({ ...cropsOf(ws) }) as Record<string, number>,
@@ -351,13 +359,16 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
  * valley had, so the walkthrough's block plays here as it did there): open the building, and while it is open put, erase, turn, read the cells on the
  * screen, close; the next day of the beds; the plot as it stands.
  */
-function leversOf(p: { open(): Promise<unknown>; nextDay(): void; origin: { x: number; y: number; z: number }; view: ReturnType<typeof createBuildView>; grid(): Grid; beds(): Record<string, BedState> }) {
+function leversOf(p: { open(): Promise<unknown>; nextDay(): void; origin: { x: number; y: number; z: number }; view: ReturnType<typeof createBuildView>; grid(): Grid; edges(): Edges; beds(): Record<string, BedState> }) {
   return {
     open: () => { void p.open(); return true; },
     close: () => { building?.close(); },
     get isOpen() { return !!building; },
     put: (x: number, z: number, kind: string, rot = 0) => building?.put(x, z, kind, rot) ?? false,
     erase: (x: number, z: number) => building?.erase(x, z) ?? false,
+    /** A wall, a window or a door on an edge, and taking one away (../../game/build/edges.ts), while the building is open. */
+    putEdge: (axis: 'x' | 'z', i: number, j: number, kind: string, rot = 0) => building?.putEdge(axis, i, j, kind, rot) ?? false,
+    eraseEdge: (axis: 'x' | 'z', i: number, j: number) => building?.eraseEdge(axis, i, j) ?? false,
     turn: (q: number) => building?.turn(q),
     cells: () => building?.cells() ?? [],
     nextDay: () => p.nextDay(),
@@ -365,7 +376,8 @@ function leversOf(p: { open(): Promise<unknown>; nextDay(): void; origin: { x: n
     plainKinds: PLOT_KINDS.length,
     state: () => ({
       origin: { ...p.origin }, inScene: !!p.view.group.parent, counts: p.view.counts(),
-      cols: p.grid().cols.map((c) => c.map((q) => q.kind)), beds: JSON.parse(JSON.stringify(p.beds())) as Record<string, BedState>,
+      cols: p.grid().cols.map((c) => c.map((q) => q.kind)),
+      edges: edgePieces(p.edges()).map(({ axis, i, j, f, piece }) => ({ axis, i, j, f, kind: piece.kind })), beds: JSON.parse(JSON.stringify(p.beds())) as Record<string, BedState>,
     }),
   };
 }
