@@ -21,6 +21,8 @@ import { roofsOf, tallOf } from './roof';
 import type { BuildView } from './render';
 import { fitPlot } from './fit';
 import { coverBubble } from '../../ui/bubble-cover';
+import { edgeAt, edgeCounts, edgeTop, eraseEdge, loadEdges, onEdge, putEdge, storeEdges, type Axis, type Edges } from './edges';
+import { edgeMatrix } from './render';
 
 /** The camera of the building: its lens (deg; 0 - the game's own), how steeply it looks down (rad), the room of the bar (px). */
 export const FRAME = { lens: 30, slant: 1.1, bar: 64 };
@@ -38,6 +40,14 @@ const SPOTS = [[0, 0], ...[0.3, -0.3].flatMap((a) => [[0, a], [a, 0]]), ...[0.3,
 export type Side = 0 | 1 | 2 | 3;
 /** Where a finger points on the plot: a cell, and the side of it the finger is nearest (for the walls on the edges, build v2). */
 export interface Target { x: number; z: number; side?: Side }
+/** An edge of the plot (./edges.ts): the line x = i or z = i, over the cell j along it. */
+export interface EdgeAt { axis: Axis; i: number; j: number }
+/** The edge of a target's side: the near (z) and far (z + 1) lines z over the cell x, the left (x) and right (x + 1) lines x over the cell z. */
+export function edgeOfTarget(t: Target): EdgeAt | null {
+  if (t.side === undefined) return null;
+  return t.side === 0 ? { axis: 'z', i: t.z, j: t.x } : t.side === 2 ? { axis: 'z', i: t.z + 1, j: t.x }
+    : t.side === 3 ? { axis: 'x', i: t.x, j: t.z } : { axis: 'x', i: t.x + 1, j: t.z };
+}
 /** The groups of the bar (Б1; the customer's «1,2,3,4 - да», 2026-12-09 12:02) and the word on each tab. */
 export const GROUPS = ['house', 'garden', 'yard'] as const;
 export type Group = (typeof GROUPS)[number];
@@ -109,6 +119,10 @@ export interface BuildHandle {
   cells(): { x: number; z: number; sx: number; sy: number; px: number }[];
   /** What a finger at (x, y) px points at: a cell and its nearest side, or none (past the plot). */
   hit(x: number, y: number): Target | null;
+  /** The walls, windows and doors on the edges (./edges.ts), and putting and taking them by a lever. */
+  readonly edges: Edges;
+  putEdge(axis: Axis, i: number, j: number, kind: string, rot?: number): boolean;
+  eraseEdge(axis: Axis, i: number, j: number): boolean;
   /** «Скасувати»: the last change taken back; false - nothing to take back. */
   undo(): boolean;
   /** The turn the next piece is put with (0-3, 🔄). */
@@ -121,13 +135,21 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
   const read = loadBuild(o.ws, o.size);
   if (read.state === 'newer' || building) return null;
   const grid = read.grid;
+  // the walls, windows and doors on the cells' edges (./edges.ts; the customer's «по стенам - первый вариант», 2026-12-09):
+  // a field of their own; a later version of it - the building does not open either
+  const readE = loadEdges(o.ws, o.size);
+  if (readE.state === 'newer') return null;
+  const edges = readE.edges;
+  /** What stands of each kind, in the cells and on the edges. */
+  const allCounts = () => { const n = { ...counts(grid) }; for (const [k, m] of Object.entries(edgeCounts(edges))) n[k] = (n[k] ?? 0) + m; return n; };
   const { camera } = g, canvas = g.renderer.domElement;
   let chosen = o.kinds()[0] ?? 'wall', quarter = 0, done: () => void = () => {};
   // the turn a piece is put with: its own (🔄), not the camera's - she turns the view round the plot and the door she
   // turned stays turned (Б1, 2026-12-09); at the opening it faces her, as before
   let spin = 0;
   /** What she did while building, last last: «Скасувати» takes it back (put - taken away, taken away - put back). */
-  const history: ({ did: 'put'; x: number; z: number; kind: string } | { did: 'erase'; x: number; z: number; piece: Piece })[] = [];
+  const history: ({ did: 'put'; x: number; z: number; kind: string } | { did: 'erase'; x: number; z: number; piece: Piece }
+    | { did: 'putEdge'; e: EdgeAt; kind: string } | { did: 'eraseEdge'; e: EdgeAt; piece: Piece })[] = [];
   const fov0 = camera.fov;
   const local = (x: number, z: number) => new THREE.Vector3(x - grid.w / 2 + 0.5, 0, z - grid.d / 2 + 0.5);
   const toWorld = (p: THREE.Vector3) => p.applyAxisAngle(new THREE.Vector3(0, 1, 0), o.yaw).add(new THREE.Vector3(o.origin.x, o.origin.y, o.origin.z));
@@ -165,8 +187,9 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     // shut): the console says so, and the walkthrough fails on it
     if (!storeBuild(o.ws, grid)) console.warn(`the building: the plot was not written into the save (${Object.keys(counts(grid)).length} kinds)`);
     g.persist();
-    o.view.update(grid);
-    if (kind) o.onPlaced?.(kind, counts(grid)[kind] ?? 0);
+    if (!storeEdges(o.ws, edges)) console.warn('the building: the edges were not written into the save');
+    o.view.update(grid, edges);
+    if (kind) o.onPlaced?.(kind, allCounts()[kind] ?? 0);
     numbers();      // the numbers of the gifts left, after the place counted the piece
   };
 
@@ -304,11 +327,23 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     if (!p) return false;
     history.push({ did: 'erase', x, z, piece: p }); changed(); o.onErased?.(x, z, p.kind); undoState(); return true;
   };
+  // ... and these two for the edges: a wall, a window or a door on the side of a cell
+  const putOnEdge = (e: EdgeAt, kind: string, rot: number) => {
+    if (!(o.canPut?.(kind) ?? true) || !putEdge(edges, e.axis, e.i, e.j, kind, rot)) return false;
+    history.push({ did: 'putEdge', e, kind }); changed(kind); undoState(); return true;
+  };
+  const takeEdge = (e: EdgeAt) => {
+    const p = eraseEdge(edges, e.axis, e.i, e.j);
+    if (!p) return false;
+    history.push({ did: 'eraseEdge', e, piece: p }); changed(); undoState(); return true;
+  };
   /** The last change taken back: a piece put - taken away again; a piece taken away - put back as it stood (a bed comes back empty). */
   const undo = () => {
     const h = history.pop();
     if (!h) return false;
-    if (h.did === 'put') { const c = grid.cols[h.x + h.z * grid.w]; if (c.at(-1)?.kind === h.kind) { c.pop(); changed(); o.onErased?.(h.x, h.z, h.kind); } }
+    if (h.did === 'putEdge') { if (edgeTop(edges, h.e.axis, h.e.i, h.e.j)?.kind === h.kind) { eraseEdge(edges, h.e.axis, h.e.i, h.e.j); changed(); } }
+    else if (h.did === 'eraseEdge') { if (putEdge(edges, h.e.axis, h.e.i, h.e.j, h.piece.kind, h.piece.rot)) changed(); }
+    else if (h.did === 'put') { const c = grid.cols[h.x + h.z * grid.w]; if (c.at(-1)?.kind === h.kind) { c.pop(); changed(); o.onErased?.(h.x, h.z, h.kind); } }
     else if (put(grid, h.x, h.z, h.piece.kind, h.piece.rot)) changed();
     undoState();
     return true;
@@ -337,8 +372,15 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     }
     return best;
   };
+  /**
+   * What a finger at a target does: a piece of a house (a wall, a window, a door) - onto the edge of the cell's nearest
+   * side; any other - onto the cell's column; the eraser - the top of that edge if one stands there, else of the cell
+   * (walls put in cells before the edges came are cells' still).
+   */
   const apply = (t: Target) => {
-    if (chosen === 'erase') takeAway(t.x, t.z);
+    const e = edgeOfTarget(t);
+    if (chosen === 'erase') { if (!(e && edgeTop(edges, e.axis, e.i, e.j) && takeEdge(e))) takeAway(t.x, t.z); }
+    else if (e && onEdge(chosen)) putOnEdge(e, chosen, turnOf());
     else putAt(t.x, t.z, chosen, turnOf());
   };
   /** The turn a piece is put with (its own, 🔄). */
@@ -349,18 +391,30 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
   const ghostMat = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: GHOST_OPACITY, depthWrite: false, roughness: 0.9 });
   let ghost: THREE.Mesh | null = null, ghostKey = '';
   const showGhost = (t: Target | null) => {
-    const kind = !t ? null : chosen === 'erase' ? grid.cols[t.x + t.z * grid.w].at(-1)?.kind ?? null : chosen;
+    const e = t ? edgeOfTarget(t) : null, onE = !!e && (chosen === 'erase' ? !!edgeTop(edges, e.axis, e.i, e.j) : onEdge(chosen));
+    const kind = !t ? null : chosen === 'erase' ? (onE ? edgeTop(edges, e!.axis, e!.i, e!.j)!.kind : grid.cols[t.x + t.z * grid.w].at(-1)?.kind ?? null) : chosen;
     const shape = kind ? shapeOf(kind) : null;
-    if (!t || !shape || (chosen !== 'erase' && !may(chosen))) { if (ghost) ghost.visible = false; return; }
+    if (!t || !shape || (chosen !== 'erase' && !(onE ? (o.canPut?.(chosen) ?? true) : may(chosen)))) { if (ghost) ghost.visible = false; return; }
     if (ghostKey !== shape) {
       if (ghost) { o.view.group.remove(ghost); ghost.geometry.dispose(); }
       ghost = new THREE.Mesh(shapeGeometry(shape).body, ghostMat); ghost.name = 'build-ghost'; ghost.renderOrder = 2; ghostKey = shape;
       o.view.group.add(ghost);
     }
-    const erasing = chosen === 'erase', top = grid.cols[t.x + t.z * grid.w];
-    const y = erasing ? top.slice(0, -1).reduce((s, p) => s + tallOf(p.kind), 0) : topY(t.x, t.z);
-    ghost!.position.set(t.x - grid.w / 2 + 0.5, y + (erasing ? 0.02 : 0), t.z - grid.d / 2 + 0.5);
-    ghost!.rotation.set(0, ((erasing ? top.at(-1)!.rot : turnOf()) * Math.PI) / 2, 0);
+    const erasing = chosen === 'erase';
+    if (onE) {
+      // on an edge: placed as the view draws it (./render.ts edgeMatrix), a floor of a metre up its column
+      const f = edgeAt(edges, e!.axis, e!.i, e!.j)!.length - (erasing ? 1 : 0);
+      ghost!.matrixAutoUpdate = false;
+      edgeMatrix(edges, e!.axis, e!.i, e!.j, f, ghost!.matrix, kind!);
+      if (erasing) ghost!.matrix.elements[13] += 0.02;
+    } else {
+      const top = grid.cols[t.x + t.z * grid.w];
+      const y = erasing ? top.slice(0, -1).reduce((s, p) => s + tallOf(p.kind), 0) : topY(t.x, t.z);
+      ghost!.matrixAutoUpdate = true;
+      ghost!.position.set(t.x - grid.w / 2 + 0.5, y + (erasing ? 0.02 : 0), t.z - grid.d / 2 + 0.5);
+      ghost!.rotation.set(0, ((erasing ? top.at(-1)!.rot : turnOf()) * Math.PI) / 2, 0);
+      ghost!.scale.set(1, 1, 1);
+    }
     ghostMat.color.set(erasing ? GHOST_ERASE : '#ffffff');
     ghost!.visible = true;
   };
@@ -388,11 +442,14 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
   const gridLines = new THREE.LineSegments(gridGeo, new THREE.LineBasicMaterial({ color: GRID_COLOUR, transparent: true, opacity: GRID_OPACITY, depthWrite: false }));
   gridLines.name = 'build-grid'; gridLines.renderOrder = 1;
 
-  const placed0 = counts(grid);
+  const placed0 = allCounts();
   let end: BuildEnd | null = null;
   const handle: BuildHandle = {
     grid,
     put: (x, z, kind, rot = 0) => putAt(x, z, kind, rot),
+    edges,
+    putEdge: (axis, i, j, kind, rot = 0) => putOnEdge({ axis, i, j }, kind, rot),
+    eraseEdge: (axis, i, j) => takeEdge({ axis, i, j }),
     erase: (x, z) => takeAway(x, z),
     undo: () => undo(),
     spin: () => spin,
@@ -443,9 +500,9 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     // turned round the plot would look at her through the house (the testing plot, 2026-12-06)
     g.hero.heading = Math.atan2(o.origin.x - exit.x, o.origin.z - exit.z);
     g.cam.yaw = g.hero.heading + Math.PI;
-    const now = counts(grid), placed: Record<string, number> = {};
+    const now = allCounts(), placed: Record<string, number> = {};
     for (const [k, n] of Object.entries(now)) if (n > (placed0[k] ?? 0)) placed[k] = n - (placed0[k] ?? 0);
-    end = { placed, roof: roofsOf(grid).length > 0 };
+    end = { placed, roof: roofsOf(grid, edges).length > 0 };
   });
   building = null;
   return end;
