@@ -60,17 +60,25 @@ describe('the building, a scene of the place', () => {
     expect(g.scene.children).toEqual(children);
     expect(building).toBeNull();
   });
-  it('the bubble of a line said before is out of sight while she builds; a new line comes back in it; ✅ - as before', async () => {
+  it('the bubble is out of sight while she builds, but for a word of the building (a line begun just after a piece); ✅ - as before', async () => {
     const g = host(), view = createBuildView(SIZE), ws: Record<string, unknown> = {};
     const bubble = document.getElementById('bubble')!, text = document.getElementById('bubbleText')!;
     text.textContent = 'З поверненням!';
     const end = openBuild(g as never, { ws, size: SIZE, view, stage: g.stage, origin: { x: 0, y: 0, z: 0 }, yaw: 0, kinds: () => ['wall'] });
     await vi.waitFor(() => expect(mode.building).not.toBeNull());
     expect(bubble.style.display).toBe('none');
-    text.textContent = 'Перша грядка!';
+    // a line not of the building (the day's star, a word of another event): still out of sight
+    text.textContent = 'А це тобі зірочка!';
+    await new Promise((r) => setTimeout(r, 0));
+    expect(bubble.style.display).toBe('none');
+    // a piece put, then the cat's word of it: in the bubble
+    mode.building!.put(0, 0, 'wall');
+    text.textContent = 'Перша стіна!';
     await vi.waitFor(() => expect(bubble.style.display).toBe(''));
+    expect(document.body.classList.contains('building')).toBe(true);
     mode.building!.close(); await end;
     expect(bubble.style.display).toBe('');
+    expect(document.body.classList.contains('building')).toBe(false);
   });
   it('a kind past the 62 the field names is not put, and a note says why (no voice); erased one - room again; nothing lost', async () => {
     const g = host(), view = createBuildView({ w: 8, d: 8, h: 3 }), ws: Record<string, unknown> = {};
@@ -113,6 +121,10 @@ describe('the building, a scene of the place', () => {
     ptr('pointerup', cell.sx, cell.sy);
     expect(b.grid.cols[2 + 3 * 6]).toEqual([{ kind: 'wall', rot: 0 }]);
     expect(ghost()?.visible).toBe(false);
+    // the cell behind that wall: where the lever says a finger finds it, the finger finds it (the wall's top reaches over its middle)
+    const behind = b.cells().find((k) => k.x === 2 && k.z === 4)!;
+    expect(b.hit(behind.sx, behind.sy)).toMatchObject({ x: 2, z: 4 });
+    for (const k of b.cells()) expect(b.hit(k.sx, k.sy)).toMatchObject({ x: k.x, z: k.z });
     // down on the plot, moved off it and let go there: nothing put (Б1: let go past the edge - cancelled)
     ptr('pointerdown', cell.sx, cell.sy); ptr('pointermove', 2, 2);
     expect(ghost()?.visible).toBe(false);

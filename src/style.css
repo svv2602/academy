@@ -832,4 +832,6 @@ body:not(.touch) #supplies { right: max(22px, env(safe-area-inset-right)); botto
 #buildSwatch button .n { position: absolute; right: 2px; bottom: 1px; min-width: 16px; padding: 0 3px; border-radius: 8px;
   background: #fff; color: #5b3d8a; font: 800 12px/16px var(--font); }
 #buildSwatch button.none { opacity: 0.5; }
+/* the caption of the day's star waits out of sight while she builds (src/game/build/mode.ts: only the building's words show) */
+body.building #giftCaption { display: none !important; }
 #buildSide button.end { background: linear-gradient(#b9f08b, #6fc24b); box-shadow: 0 4px 0 #3f8a2a; }

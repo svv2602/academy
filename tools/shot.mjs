@@ -9965,8 +9965,18 @@ try {
             if (!off || JSON.stringify((await state()).cols) !== JSON.stringify(built.cols)) fail('the lever\'s pieces not taken off the plot again');
             told.push(`62 kinds by the lever, a 63rd refused with its note`);
           }
+          // a card the game raises itself waits while she builds (the lead's word of 2026-12-09: the building holds the
+          // controls - the screen is never calm): a gift owed now, none over the plot; ✅ - it comes; refused by its ✕
+          const cardUp = () => !!document.querySelector('#trade:not(.hidden) #giftCard');
+          await g(() => { __game.gifts.wait(1); __game.gifts.release(); __game.gifts.owe(); });
+          if (await gameUntil(cardUp, null, 4)) fail('a card of a gift rose over the plot while she builds');
           await tapAt(...Object.values(await center('#buildSide .end')).slice(0, 2));
           if (!(await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10))) fail('✅ did not end the building');
+          if (!(await gameUntil(cardUp, null, 20))) fail('the card of the gift owed while she built did not come after ✅');
+          await tapOn('#giftNo').catch((e) => fail(`the ✕ of the card cannot be pressed: ${why(e)}`));
+          await gameFor(() => !document.querySelector('#trade:not(.hidden) #giftCard'), null, 5).catch(() => fail('the card of the gift did not go by its ✕'));
+          await g(() => { __game.gifts.hold(); __game.gifts.wait(null); });
+          told.push('a card of a gift owed while she built: none over the plot, after ✅ it came');
           // walls keep her out, the door lets her in; inside the house its roof is hidden
           const cell = (x, z) => ({ x: o.x + x - 3.5, z: o.z + z - 3.5 });
           const walk = await g(([d, w]) => ({ door: __game.free(d.x, d.z, 0.4), wall: __game.free(w.x, w.z, 0.4) }), [cell(3, 4), cell(2, 4)]);

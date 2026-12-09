@@ -30,6 +30,10 @@ export const FIT_ROOM = 8;
 export const GRID_COLOUR = '#ffffff', GRID_OPACITY = 0.35, GRID_LIFT = 0.03;
 /** The ghost of the piece under the finger: how much of it shows, and the eraser's tint of the piece it would take. */
 export const GHOST_OPACITY = 0.55, GHOST_ERASE = '#ff7a7a';
+/** ms after a piece put or taken within which a line begun is the building's word (shown while she builds). */
+export const WORD_AFTER_MS = 4000;
+/** The points of a cell's top tried for where a finger finds it (its middle first). */
+const SPOTS = [[0, 0], ...[0.3, -0.3].flatMap((a) => [[0, a], [a, 0]]), ...[0.3, -0.3].flatMap((a) => [[a, a], [a, -a]])] as const;
 /** A side of a cell, as the finger nearest: 0 - its near edge (z low), 1 - right (x high), 2 - far, 3 - left. */
 export type Side = 0 | 1 | 2 | 3;
 /** Where a finger points on the plot: a cell, and the side of it the finger is nearest (for the walls on the edges, build v2). */
@@ -154,7 +158,9 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     // a page not laid out yet (or a window too small for it): the window less the bar
     return box.right - box.left < 50 || box.bottom - box.top < 50 ? { left: 0, right: innerWidth, top: 0, bottom: Math.max(50, innerHeight - FRAME.bar) } : box;
   };
+  let wordUntil = -Infinity;      // a line begun before this is a word of the building (shown in the bubble)
   const changed = (kind?: string) => {
+    wordUntil = performance.now() + WORD_AFTER_MS;
     // not written is never silent (it cannot be while `kindFits` holds the kinds and a later version keeps the building
     // shut): the console says so, and the walkthrough fails on it
     if (!storeBuild(o.ws, grid)) console.warn(`the building: the plot was not written into the save (${Object.keys(counts(grid)).length} kinds)`);
@@ -270,7 +276,17 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
   const cells = () => {
     const out: { x: number; z: number; sx: number; sy: number; px: number }[] = [];
     for (let z = 0; z < grid.d; z++) for (let x = 0; x < grid.w; x++) {
-      const c = local(x, z), top = project(toWorld(c.clone().setY(topY(x, z))));
+      const c = local(x, z), y = topY(x, z);
+      // where a finger finds this cell: its top's middle, or - that covered by a taller column nearer the eye (a wall's
+      // top reaches over the middle of the cell behind it, the view looking down at 63°) - the first point of its top
+      // that the finger's ray does meet here
+      let top = project(toWorld(c.clone().setY(y)));
+      for (const [a, b] of SPOTS) {
+        const p = project(toWorld(c.clone().add(new THREE.Vector3(a, y, b))));
+        if (!p) continue;
+        const t = target(p.x, p.y);
+        if (t && t.x === x && t.z === z) { top = p; break; }
+      }
       const corners = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].map(([a, b]) => project(toWorld(c.clone().add(new THREE.Vector3(a, 0, b)))));
       if (!top || corners.some((s) => !s)) continue;
       const xs = corners.map((s) => s!.x), ys = corners.map((s) => s!.y);
@@ -395,11 +411,14 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     g.hero.root.position.set(near.x, g.groundY(near.x, near.z), near.z);
     g.hero.heading = o.yaw;
     g.scene.add(gridLines);
-    // the cat's bubble of a line said before the building is put out of sight (it hung over the plot, «З поверненням!…»,
-    // the frames of 2026-12-09); a new line - a word of the building - comes back in it (the lead's word (а), 2026-12-09)
-    const words = document.getElementById('bubbleText'), seen = words?.textContent ?? '';
-    coverBubble('build', true);
-    const told = words ? new MutationObserver(() => { if (words.textContent !== seen) { coverBubble('build', false); told?.disconnect(); } }) : null;
+    // the cat's bubble is out of sight while she builds (it hung over the plot, «З поверненням!…», the frames of
+    // 2026-12-09), and the caption of the day's star with it (body.building, src/style.css); only a word of the building -
+    // a line begun within WORD_AFTER_MS of a piece put or taken - comes back in it (the lead's words (а) and of
+    // 2026-12-09 ≈14:xx: what is not of the building waits for ✅; the cards the game raises itself wait anyway - the
+    // building holds the controls, so the screen is never calm)
+    const words = document.getElementById('bubbleText');
+    coverBubble('build', true); document.body.classList.add('building');
+    const told = words ? new MutationObserver(() => { coverBubble('build', performance.now() > wordUntil); }) : null;
     if (words) told!.observe(words, { childList: true, characterData: true, subtree: true });
     document.body.append(bar, swatch, side, note);
     frame();      // after the bar and the buttons are on the page: the free box is measured round them
@@ -413,7 +432,7 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     ghostMat.dispose();
     removeEventListener('resize', frame);
     bar.remove(); swatch.remove(); side.remove(); note.remove(); if (noteTimer) clearTimeout(noteTimer);
-    told?.disconnect(); coverBubble('build', false);
+    told?.disconnect(); coverBubble('build', false); document.body.classList.remove('building');
     g.scene.remove(gridLines); gridGeo.dispose(); (gridLines.material as THREE.Material).dispose();
     o.view.building(false);
     g.camTask = null;
