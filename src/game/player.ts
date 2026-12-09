@@ -359,8 +359,12 @@ export function createPlayer(g: Game): Player {
       for (const s of talked) if (rearmed(Math.hypot(s.pos.x - hp.x, s.pos.z - hp.z), tuning.talkAgain)) talked.delete(s);
       // high in flight only the spots up there (the world's buttons measure x and z alone, they would come under her)
       const high = hp.y - groundY(hp.x, hp.z) > AIR_SPOTS;
-      // on a place to sit up high, the button «Посидіти» (./perch.ts): first, so a spot of the world there wins
-      const here = perch && !sitting && rising <= 0 ? [{ pos: hp, r: 1, label: 'perch_sit' as const, on: () => true, run: sit, air: true }, ...spots] : spots;
+      // on a place to sit up high, the button «Посидіти» (./perch.ts): after the pets' spots (the treat of the pet walking
+      // after her would take it from her wherever she sits), before the world's, so a spot of the world there wins
+      const pets = g.pets?.spots ?? [];
+      const here = perch && !sitting && rising <= 0
+        ? [...spots.filter((s) => pets.includes(s)), { pos: hp, r: 1, label: 'perch_sit' as const, on: () => true, run: sit, air: true }, ...spots.filter((s) => !pets.includes(s))]
+        : spots;
       const near = canMove && !sitting ? spotInReach(high ? here.filter((s) => s.air) : here, hp.x, hp.z) : null;
       setAct(near ? near.label : null);
       // in the water the button takes her up (./swim.ts): shown there too

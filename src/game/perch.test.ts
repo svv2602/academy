@@ -136,6 +136,19 @@ describe('sitting in the heroine\'s frame', () => {
     expect(p.sitting).toBe(false);
   });
 
+  it('the button: over the treat of the pet walking after her, under a spot of the world', () => {
+    const { root, hero } = rig();
+    const treat = { pos: new THREE.Vector3(0, 0, 3.6), r: 2.2, label: 'treat', on: () => true, run: () => {} };
+    const world = { pos: new THREE.Vector3(0, 0, 3.6), r: 2.2, label: 'talk', on: () => true, run: () => {} };
+    const g = gameOf(hero, { ledges: true, seatAt: () => 1.0 }, { groundY: (x: number, z: number) => (Math.hypot(x, z) <= 5 ? 0 : -22), pets: { spots: [treat] } });
+    const p = createPlayer(g);
+    root.position.set(0, 0, 3.6);
+    p.move(1 / 60, true); p.prompt(true, [treat] as never);
+    expect(act.at(-1)).toBe('perch_sit');
+    p.prompt(true, [treat, world] as never);
+    expect(act.at(-1)).toBe('talk');
+  });
+
   it('the same edge in a world of no ledges: no button', () => {
     const { root, hero } = rig();
     const g = gameOf(hero, {}, { groundY: (x: number, z: number) => (Math.hypot(x, z) <= 5 ? 0 : -22) });

@@ -3013,6 +3013,8 @@ export async function playWorld(h, o = {}) {
       await shot('perch-up');
     }
     console.log(`a place to sit: the button ${perch.button === null ? 'did not come' : `"${perch.button}"`}, ${perch.sat ? 'she sat' : 'she did not sit'}, ${perch.up ? `got up and walked ${perch.moved} m` : 'did not get up and walk'}`);
+    // every world that names one: a place to sit that does not seat her is a failure (the forest's pass reads it too)
+    if (perch.button === null || !perch.sat || !perch.up) errors.push(`a place to sit: ${mode} ${worldId}: the button ${perch.button === null ? 'did not come' : 'came'}, she ${perch.sat ? 'sat' : 'did not sit'}, ${perch.up ? 'got up and walked' : 'did not get up and walk'}`);
   }
 
   // what the world itself reports of its pass (`__game.worldCheck`, e.g. the forest's maze), for its own pass tool -
