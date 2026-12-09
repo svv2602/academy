@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { rockTops } from './hiding';
 import { setCast } from '../../core/audio';
 import { updateRanged } from '../../core/instancing';
 import { createRng } from '../../core/rng';
@@ -396,7 +397,9 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     // gear: the heroine's items (src/game/gear.ts), worn and taken off by the walkthrough and the shop; shopSign: where
     // the walkthrough walks up to the shop's signboard; creatures: the creatures of no task (kind, state, position, taps), holdCreature: one of them held still.
     // treeWayOpen: the way to the Great Tree is open (./tree-way.ts) - the walkthrough after the finale follows it or "free"
-    more: { earlyBed: earlyBed.levers, treeWayOpen: TREE_WAY_OPEN, bridge: bridge.state, search, bf, bed: bed.debug, drawing: drawing.debug, foxCache: foxCache.debug, niche: niche.debug, firefly: firefly.debug, caterpillar: caterpillar.debug, crown: crown.debug, stones: stones.debug, sorting, gear: characters.gear, worldSort: () => { void worldSort(); }, shopSign: sign, creatures: creatures.herd.all, pond: pond.debug,
+    // a place to sit (src/game/perch.ts; the customer's «1,2,3,4 - да» of 2026-12-09): the first rock of the waterfall glade's
+    // ring; the walkthrough's block perch (tools/shot.mjs) puts her there
+    more: { perchAt: (() => { const k = rockTops()[0]; return { x: k.x, z: k.z, y: k.top }; })(), earlyBed: earlyBed.levers, treeWayOpen: TREE_WAY_OPEN, bridge: bridge.state, search, bf, bed: bed.debug, drawing: drawing.debug, foxCache: foxCache.debug, niche: niche.debug, firefly: firefly.debug, caterpillar: caterpillar.debug, crown: crown.debug, stones: stones.debug, sorting, gear: characters.gear, worldSort: () => { void worldSort(); }, shopSign: sign, creatures: creatures.herd.all, pond: pond.debug,
       // holds creature `i` calm at [x, y, z] until a tap (null lets it go): the walkthrough taps it there
       // creatureBody(i): m above creature i's position where its drawn body's middle is - the point a tap is measured from
       creatureBody: (i: number) => creatures.bodyOf(creatures.herd.all[i]),

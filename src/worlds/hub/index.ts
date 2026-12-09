@@ -16,6 +16,7 @@ import { travel } from '../../game/travel';
 import type { BuiltWorld, MusicParams, WorldDef, WorldGround, WorldLines, WorldSky } from '../../game/world';
 import { HUB_FLYOVER } from './flyover-path';
 import { PORTALS, RADIUS, WICKET, WICKET_ARRIVAL, arrivalAt } from './layout';
+import { NEST_SEAT } from './nest-seat';
 import { buildWicket } from '../../game/meadow/wicket';
 import { dozingArches, openArches, portalWorlds, sleepingToSpeakOf, somethingNew, wakingArches, woke } from './portals';
 import { exploreOf, halfExplored } from '../../game/explore';
@@ -185,8 +186,11 @@ const MUSIC: MusicParams = {
 
 /** Flat ground: the trunk, the posts of the arches and the edge of the glade keep a walker in. */
 const colliders: { x: number; z: number; r: number }[] = [];
+
 const ground: WorldGround = {
   height: () => 0,
+  // the nest: she stands on it from a jump or a flight over it (feet within 0.4 m under its top), not from the grass
+  support: (x, z, feet) => (Math.hypot(x - NEST_SEAT.x, z - NEST_SEAT.z) <= NEST_SEAT.r && feet >= NEST_SEAT.top - 0.4 ? NEST_SEAT.top : null),
   resolve(p, radius) {
     for (const c of colliders) {
       const dx = p.x - c.x, dz = p.z - c.z, min = c.r + radius, d = Math.hypot(dx, dz);
@@ -500,7 +504,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
     },
     debug: {
       npcs: [],
-      more: { flyoverPlayer: tour,
+      more: { perchAt: { x: NEST_SEAT.bowl.x, z: NEST_SEAT.bowl.z, y: NEST_SEAT.top }, flyoverPlayer: tour,
         // the final chapter (WORLD-06): its course; `quick` - every walk and wait at once (a slow runner)
         final: { due: () => due, state: () => final?.debug.state() ?? null, quick: (on: boolean) => { final?.debug.quick(on); }, stage: () => stage },
         hub: { portals: () => portals.map((p) => ({ shelf: p.shelf, world: p.world, x: p.x, z: p.z })), nests: lit, keepsakes: () => keepsakes.list.map((k) => `${k.world}/${k.id}`), gold: () => [...gold], dozing: () => dozing.map((d) => ({ ...d })), feathers: (day?: string | null) => { if (day !== undefined) { featherState.day = day; sleep(); } return { day: featherDay(), lying: featherOfDay(ws, featherDay()), bird: tree.bird.at() && { ...tree.bird.at()! } }; }, garden: () => GARDEN_BEDS.map((b, i) => ({ world: b.world, x: bedsAt[i].x, z: bedsAt[i].z, ...bedLook(i) })), specials: () => specialArches().map((p) => p.world), cauldron: () => ({ x: CAULDRON.x, z: CAULDRON.z, recipes: shownRecipes(save).map((r) => r.id), calling, open: () => openPot() }), board: () => ({ x: BOARD.x, z: BOARD.z, open: () => openTrainer(), card: { ...boardState }, skill: training.skill, end: training.end, days: trainDays(save), train: save.train ? { ...save.train } : null, picture: { ...pictureOf(save) }, chalk: chalk.t }), petShadow: () => ({ stage, cast: petCastsShadow(stage), blob: blob?.mesh.visible ?? false }), ring: () => ({ tops: tree.ring.tops.map((p) => ({ x: p.x, y: p.y, z: p.z })), notes: [...notes] }), dance: () => ({ order, on: !!dance && g.save.pet === DANCER, said: danceSaid, danced: [...danced], stump: { ...stumpAt() } }), goal: () => { const v = frameGoal(); return v && { x: v.x, z: v.z }; }, left: (why: 'tap' | 'entry') => hubLeft(save, why),

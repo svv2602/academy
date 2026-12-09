@@ -53,7 +53,7 @@ import { paintedAt } from './landmarks';
 import { buildScenery } from './scenery';
 import { strings } from './strings';
 import CLIPS from './clips.json';
-import { buildGround, colliders, ground, islandAt, pathDist } from './terrain';
+import { buildGround, colliders, ground, height, islandAt, pathDist } from './terrain';
 import { TRADES } from './trade';
 import { CHIRIKA_COLOURS, GROMYKHALO_COLOURS, SKY_FIGURES, SKY_MODELS } from '../residents';
 import type { WingsOffer } from '../../game/world-wings';
@@ -545,7 +545,10 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
       // the cut-scenes' player (./story.ts): the tools skip a scene on the way (tools/sky-grey.mjs)
       // Pip and the signpost of his request (WORLD-27, LEARN-40): start() taps him; signpost.start(level, id?) sets a post at SIGN_POST
       // episodes: the world's (tools/world-pass.mjs step 4e) - the ledge shown to Veterok (PLAY-62)
-      more: { episodes: [ledgeEpisode(ledge), flightEpisode(flight), postcardEpisode(postcard)], pip: pip.debug, grandpa: grandpa.debug, letter: letter.debug, signpost: signpostDebug(g, scope, SIGN_POST), story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SKY_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      // a place to sit (src/game/perch.ts; the customer's «1,2,3,4 - да» of 2026-12-09): the east edge of the pier's island
+      // over the sea of clouds - away from Veterok's ledge (west), the bridge (north) and the airship (south); the walkthrough's
+      // step of it (tools/world-pass.mjs) puts her there
+      more: { episodes: [ledgeEpisode(ledge), flightEpisode(flight), postcardEpisode(postcard)], perchAt: { x: ISLANDS.pier.x + ISLANDS.pier.r - RAIL - 0.8, z: ISLANDS.pier.z, y: height(ISLANDS.pier.x + ISLANDS.pier.r - RAIL - 0.8, ISLANDS.pier.z) }, pip: pip.debug, grandpa: grandpa.debug, letter: letter.debug, signpost: signpostDebug(g, scope, SIGN_POST), story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SKY_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // the map as the measurements of the grey build read it (tools/sky-grey.mjs): its stretch, zones, ways,
         // landmarks, the route, the islands and the bridges, the airship's stand-in
         skyMap: { scale: SCALE, zones: ZONES, paths: PATHS, landmarks: LANDMARKS, route: ROUTE, islands: ISLANDS, bridges: BRIDGES, gangway: GANGWAY, landing: LANDING, ground: (x: number, z: number) => groundY(x, z) },

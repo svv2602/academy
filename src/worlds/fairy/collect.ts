@@ -3,6 +3,7 @@ import type { CollectDef, CollectItem } from '../../game/collections';
 import { HOP_LIFT } from '../../game/collections';
 import { POND } from './layout';
 import { WATER_Y, colliders, height } from './terrain';
+import { rockTops } from './hiding';
 
 /**
  * The collections of the Fairy Kingdom (PLAY-25): butterflies, acorns,
@@ -77,12 +78,21 @@ export const COLLECT: CollectDef = {
   picture: { image: 'story/w1_intro_1', cols: 3, rows: 2 },
 };
 
-/** The top of the support at (x, z) when her feet at `feet` are up to STEP_UP below it (WorldGround.support), else null. */
+/** The tops of the rocks of the waterfall glade (./hiding.ts rockTops), places to sit: worked out once. */
+let rocks: ReturnType<typeof rockTops> | null = null;
+/**
+ * The top of the support at (x, z) when her feet at `feet` are up to STEP_UP below it (WorldGround.support), else null:
+ * the stumps and the flat stones of the collections, and the tops of the glade's rocks (places to sit, src/game/perch.ts).
+ */
 export function support(x: number, z: number, feet: number): number | null {
   for (const s of SUPPORTS) {
     if (Math.hypot(x - s.x, z - s.z) > s.r) continue;
     const top = height(s.x, s.z) + s.top;
     if (feet >= top - STEP_UP) return top;
+  }
+  for (const k of (rocks ??= rockTops())) {
+    if (Math.hypot(x - k.x, z - k.z) > k.r) continue;
+    if (feet >= k.top - STEP_UP) return k.top;
   }
   return null;
 }

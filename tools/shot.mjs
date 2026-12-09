@@ -6070,6 +6070,31 @@ try {
         await g((w) => { __game.save.gear.wings = w.wings; __game.gear.set('wings', w.wings); if (__game.save.pip) __game.save.pip.told = w.told; }, was);
         console.log(`fly: the butterfly's wings in their own world - up to ${top.over.toFixed(2)} m over the relief and a hover, the rainbow drop ${drop.id} taken on the way up; let go a glide ${glideV.toFixed(2)} m/s; the button down ${diveV.toFixed(2)} m/s${touch ? ` (its own press, ${Math.round(box.width)}x${Math.round(box.height)} px)` : ' (C)'}; a task opened in the air landed her, closed with its cross`);
       }
+      // ---- A place to sit up high in the first world (src/game/perch.ts; the customer's «1,2,3,4 - да» of 2026-12-09): a rock
+      // of the waterfall glade's ring (`__game.perchAt`) - she is put over it and lands on it, the button «Посидіти», a press
+      // (E) - she sits on its edge (the clip Sit), a picture; a move - she gets up and walks off. Nothing is saved. ----
+      if (has('perch')) {
+        const fail = (what) => { throw new Error(`perch: ${what}`); };
+        const at = await g(() => window.__game.perchAt ?? null);
+        if (!at) fail('the first world names no place to sit (__game.perchAt)');
+        await g((p) => { __game.teleport(p.x, p.z); __game.hero.root.position.y = p.y + 1.2; }, at);
+        await gameFor(() => { const b = document.getElementById('btnAct'); return !b.classList.contains('hidden') && b.textContent.includes('🪑'); }, null, 8)
+          .catch(async () => fail(`on the rock no button «Посидіти»: ${await g(() => document.getElementById('btnAct')?.textContent)} (she at ${JSON.stringify(await g(() => __game.hero.root.position.toArray()))})`));
+        await page.keyboard.press('KeyE');
+        await gameFor(() => __game.hero.playing === 'Sit', null, 8).catch(async () => fail(`«Посидіти» pressed, she did not sit: ${await g(() => __game.hero.playing)}`));
+        const seat = await g((p) => ({ y: __game.hero.root.position.y, over: __game.hero.root.position.y - p.y }), at);
+        if (Math.abs(seat.over) > 0.05) fail(`she sits ${seat.over.toFixed(2)} m off the rock's top`);
+        await gameSeconds(1.5); await calm();
+        await shot('perch-rock');
+        const from = await g(() => ({ x: __game.hero.root.position.x, z: __game.hero.root.position.z }));
+        await page.keyboard.down('KeyW');
+        try {
+          await gameFor((f) => { const h = __game.hero; return !/^Sit/.test(h.playing) && Math.hypot(h.root.position.x - f.x, h.root.position.z - f.z) > 0.5; }, from, 10)
+            .catch(() => fail('sitting, a move did not get her up and walking'));
+        } finally { await page.keyboard.up('KeyW'); }
+        await controlsBack(30, 'perch: got up');
+        console.log(`perch: on a rock of the waterfall glade (${(at.y).toFixed(2)} m) «Посидіти» - she sat on its edge; a move - up and walking`);
+      }
       // ---- the steps «things → picture → numbers» (src/game/tasks/cpa.ts, the customer's word of 2026-11-27) ----
       // Each number task opened by __game.task at each step held by the lever: what the step draws is on the panel (the
       // things taken still coloured at 2, the numbers alone at 3, ...), pictured cpa-<type>-<step>; solved, then the

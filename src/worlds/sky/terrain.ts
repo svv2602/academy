@@ -251,8 +251,17 @@ export function raycast(origin: THREE.Vector3, dir: THREE.Vector3, out: THREE.Ve
   return false;
 }
 
+/**
+ * The seat on the rail of clouds by a ledge (src/game/perch.ts; the customer's «1,2,3,4 - да» of 2026-12-09: she sits on the
+ * edge of an island over the sea of clouds): ./scenery.ts puts the rails and tells the height of their tops here.
+ */
+export const railSeat: { at: ((x: number, z: number) => number | null) | null } = { at: null };
+
 export const ground: WorldGround = {
   height, resolve, raycast,
+  // the islands' edges over the sea of clouds are places to sit, on the rail of clouds that stands on them
+  ledges: true,
+  seatAt: (x, z) => railSeat.at?.(x, z) ?? null,
   block: (x, z, r) => { colliders.push({ x, z, r }); },
 };
 

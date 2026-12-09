@@ -47,6 +47,13 @@ export interface WorldGround {
    * Absent: 1.
    */
   jumpScale?(): number;
+  /**
+   * The edges of the relief into a void are places to sit (the islands of the sky over the clouds, src/game/perch.ts
+   * LEDGE_DROP; the customer's «1,2,3,4 - да» of 2026-12-09): standing on the relief by such an edge she may sit on it.
+   */
+  ledges?: boolean;
+  /** The height she sits at on a ledge at (x, z) (the sky's rail of clouds on the rim), null - the relief there. */
+  seatAt?(x: number, z: number): number | null;
 }
 
 /** What the renderer needs of a world's sky: the sun follows the heroine (and the quality tier sets its shadows). */

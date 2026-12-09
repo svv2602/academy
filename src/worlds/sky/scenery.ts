@@ -6,7 +6,7 @@ import { BUSH_WALL, bushHeart } from './hiding';
 import { buildLandmarks, paint, paintMaterial, paintedAt, type Landmarks, type Part } from './landmarks';
 import { SAIL_COLOURS, WINDMILL_COLOURS, bake, isBlades, type SkyFlora, type SkyProps } from './props';
 import { instancedParts, type Cell, type Placement } from '../../core/instancing';
-import { CLOUD_SEA, SEA_REACH, colliders, height, inCloudGap, lineDist, pathDist } from './terrain';
+import { CLOUD_SEA, SEA_REACH, colliders, height, inCloudGap, lineDist, pathDist, railSeat } from './terrain';
 
 /**
  * The Sky Islands of the grey build in simple shapes at their real sizes (WORLD-12): every island a rock turned upside
@@ -91,6 +91,23 @@ function bridgeEnds(id: ZoneId): Place[] {
     const me = ISLANDS[id], other = ISLANDS[a === id ? b : a], d = Math.hypot(other.x - me.x, other.z - me.z);
     return [{ x: me.x + ((other.x - me.x) / d) * me.r, z: me.z + ((other.z - me.z) / d) * me.r }];
   });
+}
+
+/** m: a puff of the rails, before its scale: its radius across, its half height, its middle over the ground (`instances` y). */
+export const PUFF = { r: 0.75 * 1.3, half: 0.75 * 0.8, lift: 0.4 } as const;
+/**
+ * The top of the rail of clouds at (x, z): the highest puff over it (each an ellipsoid of PUFF by its scale), null - no
+ * puff there. Where she sits on a ledge (src/game/perch.ts, terrain.ts railSeat).
+ */
+export function railTop(puts: readonly Put[], x: number, z: number): number | null {
+  let best: number | null = null;
+  for (const p of puts) {
+    const d = Math.hypot(p.x - x, p.z - z) / (PUFF.r * p.s);
+    if (d >= 1) continue;
+    const top = height(p.x, p.z) + PUFF.lift * p.s + PUFF.half * p.s * Math.sqrt(1 - d * d);
+    if (best === null || top > best) best = top;
+  }
+  return best;
 }
 
 /** The cloud rails: puffs on every island's edge, but where a bridge comes in; and along both sides of every bridge. */
@@ -262,7 +279,9 @@ export function buildScenery(scene: THREE.Scene, props?: Pick<SkyProps, 'airship
   glow.name = 'island-crystals';
   scene.add(glow);
   // the cloud rails on the edges and along the bridges (one instanced mesh)
-  instances(scene, 'cloud-rails', new THREE.IcosahedronGeometry(0.75, 1).scale(1.3, 0.8, 1), mat(CLOUD, { roughness: 1 }), rails, 0.4, false);
+  instances(scene, 'cloud-rails', new THREE.IcosahedronGeometry(0.75, 1).scale(PUFF.r / 0.75, PUFF.half / 0.75, 1), mat(CLOUD, { roughness: 1 }), rails, PUFF.lift, false);
+  // she sits on them by a ledge (terrain.ts railSeat, src/game/perch.ts)
+  railSeat.at = (x, z) => railTop(rails, x, z);
   // the bridges' decks: white cloud slabs from edge to edge, at the height of the ground under them
   // (the bridge with the gap of the cloud bridge: two decks to its edges, the deck over the gap a mesh of its own)
   const decks: Part[] = [], gapDecks: Part[] = [];

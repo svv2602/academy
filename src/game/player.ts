@@ -7,7 +7,7 @@ import { catTap } from '../ui/welcome';
 import { guideState } from './guide-rule';
 import { swimRise, swimY } from './swim';
 import { ceilingOf, flightStep } from './flight-wings';
-import { EDGE_IN, PERCH_CAM, SEAT, UP_SPEED, edgeOf, perched, sinkOf } from './perch';
+import { EDGE_DROP, EDGE_IN, LEDGE_DROP, PERCH_CAM, PERCH_MIN, SEAT, UP_SPEED, edgeOf, onLedge, perched, perchedSwim, sinkOf } from './perch';
 import { createHeroActs, heroActs } from './hero-acts';
 import { tellOnce } from './pip-told';
 import { CAT_TAP_Y } from './companion';
@@ -158,13 +158,20 @@ export function createPlayer(g: Game): Player {
   const sit = () => {
     const zStand = pelvisZ('Idle'), zSit = pelvisZ('Sit');
     if (!pelvis || zStand === null || zSit === null) return;
-    const hp = hero.root.position, top = hp.y;
+    const hp = hero.root.position;
+    // in the water she floats over the top: she sits on the top itself
+    const relief0 = groundY(hp.x, hp.z), top = swimming(g) ? groundUnder(g.ground, relief0, hp.x, hp.z, hp.y) : hp.y;
+    // a top of the world (a roof, a rock) or a ledge of the relief itself (WorldGround.ledges: the sky's islands)
+    const ledge = top - relief0 < PERCH_MIN;
     // to the nearest edge of the top, facing out: the legs over it
-    const edge = edgeOf((x, z) => groundUnder(g.ground, groundY(x, z), x, z, top + 0.01), hp.x, hp.z, top);
+    const edge = edgeOf((x, z) => groundUnder(g.ground, groundY(x, z), x, z, top + 0.01), hp.x, hp.z, top, ledge ? LEDGE_DROP : EDGE_DROP);
+    hp.y = top;
     if (edge) {
       const go = Math.max(0, edge.d - EDGE_IN);
       hp.x += Math.sin(edge.dir) * go; hp.z += Math.cos(edge.dir) * go;
       hp.y = groundUnder(g.ground, groundY(hp.x, hp.z), hp.x, hp.z, top + 0.01);    // a roof sloping to its edge: on it there
+      // on a ledge she sits on what stands on the rim (the sky's rail of clouds), not in it
+      if (ledge) hp.y = g.ground.seatAt?.(hp.x, hp.z) ?? hp.y;
       hero.heading = edge.dir; hero.root.rotation.y = edge.dir;
     }
     // her body goes down with the pelvis of the clip, from standing to the seat on the top
@@ -280,11 +287,21 @@ export function createPlayer(g: Game): Player {
       hero.rename(swim ? SWIM_NAMES : acts.carrying ? CARRY_NAMES : null);
       if (swim) {
         // up while the button (Space) is held, down softly once let go (./swim.ts)
-        vy = 0; grounded = true;
-        const base = g.world.move!.height;
-        rise = swimRise(rise, input.jumpHeld && canMove, base, dt, input.downHeld && canMove); flying = false;
-        aloft = rise > ALOFT; perch = false;
-        hp.y = swimY(ground, groundY(hp.x, hp.z), base, rise);
+        vy = 0; grounded = true; flying = false;
+        if (sitting) {
+          // sitting on a top under water: she stays on it (a move, a jump or the button up stands her up, above)
+          rise = 0; aloft = false; perch = true;
+        } else {
+          const base = g.world.move!.height;
+          rise = swimRise(rise, input.jumpHeld && canMove, base, dt, input.downHeld && canMove);
+          aloft = rise > ALOFT;
+          perch = perchedSwim(ground, groundY(hp.x, hp.z), rise);
+          hp.y = swimY(ground, groundY(hp.x, hp.z), base, rise);
+        }
+      }
+      else if (sitting) {
+        // sitting where she sat (a top, or the rail of clouds on a ledge): no fall (a move, a jump stands her up, above)
+        rise = 0; vy = 0; grounded = true; flying = false; aloft = false; perch = true;
       }
       else {
         rise = 0;
@@ -313,7 +330,9 @@ export function createPlayer(g: Game): Player {
           flying = false;
         }
         aloft = ceiling > 0 && !grounded;
-        perch = perched(grounded, ground, groundY(hp.x, hp.z), hp.y);
+        const relief = groundY(hp.x, hp.z);
+        perch = perched(grounded, ground, relief, hp.y)
+          || (!!g.ground.ledges && onLedge(grounded, ground, relief, hp.y, (x, z) => groundUnder(g.ground, groundY(x, z), x, z, hp.y + 0.01), hp.x, hp.z));
       }
       if (sitting && !perch) stand();
       // held facing the camera (a screen that dresses her: ./hero-acts.ts faceCamera), wherever the camera has gone

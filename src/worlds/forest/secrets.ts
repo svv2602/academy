@@ -272,6 +272,12 @@ export function createForestSecrets(g: Game, scope: WorldScope, chestRig: Rig, o
   const { house, at: tAt } = trampolineOf();
   const houseY = groundY(house.x, house.z), tY = groundY(tAt.x, tAt.z);
   tops.push({ x: house.x, z: house.z, r: ROOF_R, top: (d) => houseY + roofHeight(d), from: 0.6 });
+  // the roofs of the other houses of the village: places to sit too (the customer's «1,2,3,4 - да» of 2026-12-09), the
+  // same dome - reached in wings (the trampoline throws her onto the first one only)
+  for (const h of villageHouses().filter((v) => Math.hypot(v.x - house.x, v.z - house.z) > 0.1)) {
+    const y = groundY(h.x, h.z);
+    tops.push({ x: h.x, z: h.z, r: ROOF_R, top: (d) => y + roofHeight(d), from: 0.6 });
+  }
   tops.push({ x: tAt.x, z: tAt.z, r: TRAMPOLINE.r, top: () => tY + TRAMPOLINE.top, from: 0.9, spring: SPRING });
   scope.own(() => { tops.length = 0; });
   const bounceLook = new THREE.Group();

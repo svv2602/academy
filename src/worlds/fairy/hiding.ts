@@ -31,6 +31,17 @@ export function gladeRocks(): Rock[] {
   return out;
 }
 
+/** The share of its height the flat top of a rock of the glade stands at, and the share of its radius that top is round. */
+export const ROCK_TOP = { h: 1.3, r: 0.4 } as const;
+/**
+ * The tops of the rocks of the ring of the glade behind the waterfall, places to sit (src/game/perch.ts; the customer's
+ * «1,2,3,4 - да» of 2026-12-09): flat, at ROCK_TOP of each rock (a face, not its highest vertex), m over the sea level.
+ * Not the two pillars of the way in (their tops are past the ceiling of wings not of this world).
+ */
+export function rockTops(): { x: number; z: number; r: number; top: number }[] {
+  return gladeRocks().filter((k) => k.h < 4.2).map((k) => ({ x: k.x, z: k.z, r: ROCK_TOP.r * k.r, top: height(k.x, k.z) + ROCK_TOP.h * k.h }));
+}
+
 /** Big boulders a mysterious star hides behind (with the glade's rocks: one instanced mesh, ./secrets.ts). */
 export const BOULDERS: readonly Rock[] = [
   { x: -22.4, z: -59.3, r: 1.4, h: 2, spin: 0 }, { x: -46.4, z: -28.9, r: 1.4, h: 2, spin: 1.3 }, { x: -35.8, z: 23.6, r: 1.4, h: 2, spin: 2.6 },

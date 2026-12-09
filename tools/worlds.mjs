@@ -1503,6 +1503,25 @@ async function hubScenarios({ url, shots, fail: report }) {
       if (!byArch.lines.includes('hub_sleeping')) fail(`one artifact: by the sleeping arch of the sea the cat did not say "hub_sleeping"; lines: ${byArch.lines.join(', ')}`);
       if (byArch.clip !== 'hub/hub_sleeping' || byArch.synth) fail(`one artifact: the line "hub_sleeping" has the clip "${byArch.clip}"${byArch.synth ? ' and was left to the synthesizer' : ''}, expected "hub/hub_sleeping"`);
       told.push('by a sleeping arch the cat says its world sleeps, by its clip hub/hub_sleeping');
+      // the crystal's nest on the Great Tree, a place to sit (src/game/perch.ts; the customer's «1,2,3,4 - да» of 2026-12-09):
+      // put over it she lands in it, «Посидіти» by its button - she sits on its rim facing out; a move gets her up
+      {
+        const at = await p.g(() => __game.perchAt ?? null);
+        if (!at) fail('one artifact: the hub names no place to sit (__game.perchAt)');
+        else {
+          await p.g((q) => { __game.teleport(q.x, q.z); __game.hero.root.position.y = q.y + 1.2; }, at);
+          await p.until(() => { const b = document.querySelector('#btnAct'); return !b.classList.contains('hidden') && b.textContent.includes('🪑'); }, null, 'the nest: no button «Посидіти»', 20000);
+          await p.page.locator('#btnAct').dispatchEvent('pointerdown');
+          await p.until(() => __game.hero.playing === 'Sit', null, 'the nest: «Посидіти» pressed, she did not sit', 20000);
+          await p.gameSeconds(1.5);
+          await p.shot('hub-perch-nest.png');
+          const from = await p.g(() => ({ x: __game.hero.root.position.x, z: __game.hero.root.position.z }));
+          await p.page.keyboard.down('KeyW');
+          try { await p.until((f) => { const h = __game.hero; return !/^Sit/.test(h.playing) && Math.hypot(h.root.position.x - f.x, h.root.position.z - f.z) > 0.5; }, from, 'the nest: a move did not get her up and walking', 20000); }
+          finally { await p.page.keyboard.up('KeyW'); }
+          told.push('the crystal\'s nest: «Посидіти» - she sat on its rim, a move got her up');
+        }
+      }
       // through the forest's arch by its action button
       await p.g(([x, z]) => { __game.teleport(x, z); }, [HUB_ARCH[1].x * 0.9, HUB_ARCH[1].z * 0.9]);
       await p.until(() => !document.querySelector('#btnAct').classList.contains('hidden'), null, 'no action button at the arch of the forest', 20000);
