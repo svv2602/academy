@@ -4,6 +4,7 @@ import type { Game } from '../../game/context';
 import type { Spot } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
 import { cropsOf, take } from './harvest';
+import { eatTreat, treatsOf } from './kitchen-rules';
 import type { GladePets } from './pets-here';
 import { plantOfPet } from './pet-food';
 
@@ -22,6 +23,8 @@ export const PET_FEED_REACH = 1.8, PET_EAT_S = 1.6;
 
 export interface PetFeed {
   readonly spot: Spot;
+  /** «Пригостити»: one of her treats (./kitchen.ts) to the nearest pet with no crop of its world's plant in the store. */
+  readonly treatSpot: Spot;
   update(dt: number): void;
   /** The walkthrough's lever (`__game.petFeed`, ?debug only): feed a pet living here, as the button does. */
   /** The cat's treat for the pets named (or all living here): each not eating eats from its bowl and hops; nothing written. How many. */
@@ -29,7 +32,7 @@ export interface PetFeed {
   readonly levers: { feed(id: string): boolean; eating(): string | null };
 }
 
-export function createPetFeed(g: Game, scope: WorldScope, pets: GladePets, ground: (x: number, z: number) => number, hooks: { onFed?(id: string): void } = {}): PetFeed {
+export function createPetFeed(g: Game, scope: WorldScope, pets: GladePets, ground: (x: number, z: number) => number, hooks: { onFed?(id: string): void; onTreated?(id: string): void } = {}): PetFeed {
   const ws = g.ws as unknown as Record<string, unknown>;
   // a bowl a pet eating (the cat's treat feeds them all at once), one geometry and material for all
   const bowlGeo = new THREE.CylinderGeometry(0.14, 0.1, 0.07, 12), bowlMat = new THREE.MeshStandardMaterial({ color: '#c8e6ff', roughness: 0.8 });
@@ -73,9 +76,29 @@ export function createPetFeed(g: Game, scope: WorldScope, pets: GladePets, groun
     },
     run: () => { if (near) feed(near); },
   };
+  const treatAt = new THREE.Vector3();
+  let treated: string | null = null;
+  const treatSpot: Spot = {
+    pos: treatAt, r: PET_FEED_REACH, label: 'glade_treat',
+    on: () => {
+      treated = null;
+      if (eating.size || treatsOf(ws) < 1) return false;
+      const h = g.hero.root.position, crops = cropsOf(ws);
+      let best = PET_FEED_REACH;
+      for (const p of pets.levers.list()) {
+        const plant = plantOfPet(p.id);
+        if (plant && (crops[plant] ?? 0) > 0) continue;
+        const d = Math.hypot(p.at[0] - h.x, p.at[1] - h.z);
+        if (d < best) { best = d; treated = p.id; treatAt.set(p.at[0], 0, p.at[1]); }
+      }
+      return !!treated;
+    },
+    run: () => { if (treated && feed(treated, true)) { eatTreat(ws); g.persist(); hooks.onTreated?.(treated); } },
+  };
 
   return {
     spot,
+    treatSpot,
     update(dt) {
       for (const [id, e] of eating) {
         e.t += dt;

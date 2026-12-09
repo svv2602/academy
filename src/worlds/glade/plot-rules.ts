@@ -21,3 +21,29 @@ export function growBeds(beds: Record<string, BedState>, today: string): boolean
   return grew;
 }
 
+
+/**
+ * The kinds of seed she holds, in the order of `order` (src/game/build/plants.ts PLANTS): one kind - «Посадити» plants it
+ * at once; more - she picks one on a card of their pictures (the customer's word of 2026-12-09: «ок, делаем сразу все
+ * пункты по максимуму»; building-and-farm-recommendations §4).
+ */
+export function seedKinds(seeds: Partial<Record<Plant, number>>, order: readonly Plant[]): Plant[] {
+  return order.filter((p) => (seeds[p] ?? 0) > 0);
+}
+
+/** s of game time: each step of the first carrot's quick growth after her watering (shown; the save has it ripe at once). */
+export const QUICK_STEP_S = 2.5;
+/** The place's flag of the first carrot's quick growth: once a game. */
+export const QUICK_FLAG = 'quick_carrot';
+
+/**
+ * Whether a bed she plants herself now grows ripe in this very visit (the same day, the recommendations §4: she plants,
+ * picks and feeds the rabbit in one game): a carrot, while the place has no first carrot picked (`first.carrot`) and the
+ * quick growth has not been given yet. Only her own planting asks this - a bed moved from the first world's wicket
+ * (./early-move.ts) or one the cat plants (`catPlant`) keeps the days.
+ */
+export function quickFirst(ws: Record<string, unknown>, plant: Plant): boolean {
+  if (plant !== 'carrot') return false;
+  const first = ws.first as Record<string, unknown> | undefined, flags = ws.flags as Record<string, unknown> | undefined;
+  return !(first && typeof first === 'object' && first.carrot) && flags?.[QUICK_FLAG] !== true;
+}

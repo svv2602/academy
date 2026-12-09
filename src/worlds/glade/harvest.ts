@@ -3,8 +3,9 @@ import type { BedState } from './plot-rules';
 
 /**
  * The harvest of «Моя галявина» (PLAY-68, the customer's «ок» of 2026-12-06 ≈12:35: the crop lures and feeds the pets): a
- * ripe bed (two steps grown) is picked by the action button «Зібрати»; the crop goes to the place's store, the bed is taken
- * away (picked, it is done). The first crop of a plant brings its guest (./guests.ts). Pure: tested alone.
+ * ripe bed (two steps grown) is picked by the action button «Зібрати»; the crop goes to the place's store, the bed empties
+ * and waits for a new seed (PLAY-68; its piece stays on the plot, ./plot.ts). The first crop of a plant brings its guest
+ * (./guests.ts). Pure: tested alone.
  *
  * The place's fields (optional, as `beds`): `crops` - how many of each plant she has, `first` - the day each plant was first
  * picked. A field of a wrong shape is read empty, a value of a wrong kind dropped.
@@ -32,8 +33,8 @@ export function firstsOf(ws: Record<string, unknown>): Firsts {
 export const ripe = (b: BedState | undefined) => !!b && b.steps >= RIPE;
 
 /**
- * Picks the bed at (x, z) if it is ripe: one crop of its plant into the store, the bed gone from `beds`, the first day
- * marked. Returns the plant and whether it was its first crop; null - nothing ripe there (nothing changes).
+ * Picks the bed at (x, z) if it is ripe: one crop of its plant into the store, the bed empty (gone from `beds`; its piece
+ * stays on the plot), the first day marked. Returns the plant and whether it was its first crop; null - nothing ripe there (nothing changes).
  */
 export function pick(ws: Record<string, unknown>, beds: Record<string, BedState>, x: number, z: number, today: string): { plant: Plant; first: boolean } | null {
   const key = `${x},${z}`, b = beds[key];

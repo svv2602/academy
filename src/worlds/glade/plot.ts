@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createStage, type Game } from '../../game/context';
 import { circlesOf } from '../../game/build/collide';
-import { emptyGrid, erase, isBed, loadBuild, pieces, put, storeBuild, topAt, type Grid } from '../../game/build/grid';
+import { emptyGrid, isBed, loadBuild, pieces, put, storeBuild, topAt, type Grid } from '../../game/build/grid';
 import { building, openBuild } from '../../game/build/mode';
 import type { Plant, Stage } from '../../game/build/plants';
 import { sfx } from '../../core/audio';
@@ -15,9 +15,15 @@ import { PLOT } from './layout';
 import { PLANTS } from '../../game/build/plants';
 import { GIFTS, giveSeed, partsOf, seedsOf, takeSeed } from '../../game/gifts';
 import { perform } from '../../game/hero-acts';
-import { BUILD_REACH, PLOT_KINDS, PLOT_SIZE, growBeds, type BedState } from './plot-rules';
+import { giftIcon, giftText } from '../../game/gift-card';
+import { chooseOne } from '../../ui/choice-card';
+import { tallOf } from '../../game/build/roof';
+import { BUILD_REACH, PLOT_KINDS, PLOT_SIZE, QUICK_FLAG, QUICK_STEP_S, growBeds, quickFirst, seedKinds, type BedState } from './plot-rules';
 
 export { BUILD_REACH, PLOT_KINDS, PLOT_SIZE, growBeds, type BedState } from './plot-rules';
+
+/** The card of the seeds she holds (several kinds): one button a kind, its plant's picture and how many (src/ui/choice-card.ts). */
+export const SEED_CARD = { id: 'seedCard', who: '🌱', cls: 'seed-card', closeId: 'seedNo' } as const;
 
 /** Every beautiful piece a world gives (src/game/gifts.ts GIFTS), in the order of the worlds. */
 const GIFT_KINDS: readonly string[] = [...new Set(Object.values(GIFTS).flat())];
@@ -34,7 +40,10 @@ const GIFT_KINDS: readonly string[] = [...new Set(Object.values(GIFTS).flat())];
  * з трьох» gives seeds, the first comes with her first bed (a carrot - the rabbit's, first of the customer's list). The
  * beautiful pieces she was given are on the bar's pages of gifts (🎁), each with how many are left to put (given less those
  * standing): none left - it stays there, dim, and puts nothing. A ripe one is picked by
- * the action button «Зібрати» at it (./harvest.ts): the crop to the store, the bed taken off the plot.
+ * the action button «Зібрати» at it (./harvest.ts): the crop to the store, the bed stays on the plot empty and waits for a
+ * new seed (PLAY-68; the customer's word of 2026-12-09 «ок, делаем сразу все пункты по максимуму»). «Посадити» with one
+ * kind of seed in her hands plants it; with several she picks one on a card of their pictures (SEED_CARD). Her very first
+ * carrot grows ripe in the same visit after her watering (./plot-rules.ts quickFirst), the rest by the days.
  */
 /** m: the button «Зібрати» shows with her this near a ripe bed's middle (the nearest one of them is picked). */
 export const PICK_REACH = 1.4;
@@ -67,6 +76,10 @@ export interface GladePlot {
   catPlant(n: number, plant: Plant): number;
   /** The beds of the plot: how many stand, how many are planted. */
   beds(): { all: number; planted: number };
+  /** The tables standing on the plot: the middle of each one's top, in the world (the kitchen, ./kitchen.ts). */
+  tables(): THREE.Vector3[];
+  /** The first carrot growing quickly now: its cell and the step shown (null - none); the walkthrough's (?debug). */
+  quick(): { key: string; shown: number } | null;
   /**
    * The walkthrough's plot (`__game.garden.set`, ?debug only): the plot cleared, `beds` beds in the row at its front,
    * the first `planted` of them with a carrot of today. Written to the save; drawn now.
@@ -86,6 +99,8 @@ export interface PlotHooks {
   onPlaced?(kind: string, roofs: boolean): void;
   /** The beds as they grew (on entering, and the walkthrough's next day): the most steps any bed has. */
   onGrown?(most: number): void;
+  /** Her first carrot grown ripe before her eyes (./plot-rules.ts quickFirst). */
+  onQuickRipe?(): void;
 }
 
 export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): GladePlot {
@@ -103,9 +118,11 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
   g.scene.add(view.group);
   scope.own(() => { view.group.removeFromParent(); view.dispose(); });
 
+  // her first carrot growing before her eyes (./plot-rules.ts quickFirst): ripe in the save at once, its steps shown here
+  let quick: { key: string; t: number; shown: 0 | 1 | 2 } | null = null;
   const redraw = () => {
     view.update(grid);
-    view.plants(Object.entries(beds()).map(([k, b]) => { const [x, z] = k.split(',').map(Number); return { x, z, plant: b.plant, stage: Math.min(2, b.steps) as Stage }; }));
+    view.plants(Object.entries(beds()).map(([k, b]) => { const [x, z] = k.split(',').map(Number); return { x, z, plant: b.plant, stage: (quick?.key === k ? quick.shown : Math.min(2, b.steps)) as Stage }; }));
     circles.length = 0;
     circles.push(...circlesOf(grid, origin, yaw, openGates));
     hooks.onGrid?.(grid);
@@ -152,13 +169,17 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
     const standing = pieces(grid).filter((p) => p.piece.kind === kind).length;
     return (partsOf(g.save)[kind] ?? 0) - standing;
   }
-  /** The first plant she holds a seed of (the order of PLANTS), or null. */
-  const seedHeld = () => PLANTS.find((p) => (seedsOf(g.save)[p] ?? 0) > 0) ?? null;
-  /** Plants the empty bed at (x, z) with a seed from her hands; null - no empty bed there or no seed. */
-  function plantBed(x: number, z: number) {
-    const top = topAt(grid, x, z), key = `${x},${z}`, plant = seedHeld();
+  /** The kinds of seed she holds (the order of PLANTS). */
+  const kindsHeld = () => seedKinds(seedsOf(g.save), PLANTS);
+  const seedHeld = () => kindsHeld()[0] ?? null;
+  /** Plants the empty bed at (x, z) with a seed of `plant` (by default the first she holds); null - no empty bed there or no seed. */
+  function plantBed(x: number, z: number, plant: Plant | null = seedHeld()) {
+    const top = topAt(grid, x, z), key = `${x},${z}`;
     if (!top || !isBed(top.kind) || beds()[key] || !plant || !takeSeed(g.save, plant)) return null;
-    beds()[key] = { plant, steps: 0, day: dayKey(new Date()) };
+    // her very first carrot: ripe in the save at once (she may leave), grown before her eyes step by step
+    const fast = quickFirst(ws, plant);
+    beds()[key] = { plant, steps: fast ? 2 : 0, day: dayKey(new Date()) };
+    if (fast) { ((ws.flags ??= {}) as Record<string, boolean>)[QUICK_FLAG] = true; quick = { key, t: 0, shown: 0 }; }
     g.persist(); redraw();
     g.sparks.burst(cellMid(x, z).setY(0.3), '#c9ee7c', 12, 1.4);
     sfx('pop');
@@ -171,7 +192,7 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
     // the nearest empty bed to her while she holds a seed: the spot moves to it here
     on: () => {
       plantCell = null;
-      if (building || !seedHeld()) return false;
+      if (building || choosing || !seedHeld()) return false;
       const p = g.hero.root.position;
       let best = PICK_REACH;
       for (const { x, z, piece } of pieces(grid)) {
@@ -181,17 +202,30 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
       }
       return !!plantCell;
     },
-    run: () => { if (plantCell) { const m = cellMid(plantCell.x, plantCell.z); plantBed(plantCell.x, plantCell.z); perform(['Plant', 'Water'], m); } },
+    run: () => {
+      if (!plantCell) return;
+      const cell = plantCell, m = cellMid(cell.x, cell.z), kinds = kindsHeld();
+      if (kinds.length <= 1) { plantBed(cell.x, cell.z); perform(['Plant', 'Water'], m); return; }
+      // several kinds: she picks one by its picture; the controls wait meanwhile
+      choosing = true; stage.take();
+      const seeds = seedsOf(g.save);
+      void chooseOne(SEED_CARD, kinds.map((p) => ({ id: `seed_${p}`, icon: giftIcon({ seed: p }), text: `×${seeds[p] ?? 0}`, data: { plant: p, name: giftText({ seed: p }) } })))
+        .then((i) => {
+          choosing = false; stage.release();
+          if (i < 0 || !plantBed(cell.x, cell.z, kinds[i])) return;
+          perform(['Plant', 'Water'], m);
+        });
+    },
   };
+  let choosing = false;
 
   /** The middle of a cell in the world. */
   const cellMid = (x: number, z: number) => new THREE.Vector3(origin.x + x - PLOT_SIZE.w / 2 + 0.5, origin.y, origin.z + z - PLOT_SIZE.d / 2 + 0.5);
-  /** Picks the ripe bed at (x, z): its crop to the store, its piece off the plot; null - nothing ripe there. */
+  /** Picks the ripe bed at (x, z): its crop to the store, the bed left empty; null - nothing ripe there. */
   function pickBed(x: number, z: number) {
     const got = pick(ws, beds(), x, z, dayKey(new Date()));
     if (!got) return null;
-    const top = topAt(grid, x, z);
-    if (top && isBed(top.kind)) { erase(grid, x, z); if (!storeBuild(ws, grid)) console.warn('the plot: the picked bed was not written off the plot in the save'); }
+    // the bed stays on the plot, empty: it waits for a new seed
     g.persist(); redraw();
     g.sparks.burst(cellMid(x, z).setY(0.4), '#fff2a8', 18, 2);
     sfx('chime');
@@ -209,7 +243,7 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
       const p = g.hero.root.position;
       let best = PICK_REACH;
       for (const [k, b] of Object.entries(beds())) {
-        if (!ripe(b)) continue;
+        if (!ripe(b) || quick?.key === k) continue;
         const [x, z] = k.split(',').map(Number), m = cellMid(x, z), d = Math.hypot(m.x - p.x, m.z - p.z);
         if (d < best) { best = d; pickCell = { x, z }; pickAt.copy(m); }
       }
@@ -274,6 +308,18 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
     update(dt = 1 / 60) {
       if (building) return;
       gates(dt);
+      if (quick) {
+        quick.t += dt;
+        const shown = Math.min(2, Math.floor(quick.t / QUICK_STEP_S)) as 0 | 1 | 2;
+        if (shown !== quick.shown) {
+          quick.shown = shown;
+          const [x, z] = quick.key.split(',').map(Number);
+          g.sparks.burst(cellMid(x, z).setY(0.4), shown === 2 ? '#fff2a8' : '#c9ee7c', 16, 1.6);
+          sfx(shown === 2 ? 'chime' : 'pop');
+          if (shown === 2) { quick = null; hooks.onQuickRipe?.(); }
+          redraw();
+        }
+      }
       const p = g.hero.root.position, cx = Math.floor(p.x - origin.x + PLOT_SIZE.w / 2), cz = Math.floor(p.z - origin.z + PLOT_SIZE.d / 2);
       view.inside(roofsOf(grid).some((r) => cx >= r.x0 && cx <= r.x1 && cz >= r.z0 && cz <= r.z1));
     },
@@ -290,6 +336,11 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
     },
     catPlant,
     beds: () => ({ all: pieces(grid).filter((p) => isBed(p.piece.kind)).length, planted: Object.keys(beds()).length }),
+    tables: () => pieces(grid).filter((p) => p.piece.kind === 'table').map(({ x, z }) => {
+      const col = grid.cols[z * grid.w + x], at = col.findIndex((q) => q.kind === 'table');
+      return cellMid(x, z).setY(origin.y + col.slice(0, at + 1).reduce((h, q) => h + tallOf(q.kind), 0));
+    }),
+    quick: () => (quick ? { key: quick.key, shown: quick.shown } : null),
     setBeds,
   };
   return plot;

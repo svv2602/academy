@@ -7,6 +7,7 @@ import type { Game } from '../../game/context';
 import type { Spot } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
 import { cropsOf, take } from './harvest';
+import { eatTreat, treatsOf } from './kitchen-rules';
 import { guestOf, guestsOf, HOMES, PLANT_OF } from './visitor-rules';
 
 /**
@@ -59,7 +60,7 @@ export interface Visitors {
 }
 
 /** What the place does as a guest comes to its place and as one is fed (the cat's words, ./words.ts). */
-export interface VisitorHooks { onArrived?(id: GuestId): void; onFed?(id: GuestId): void }
+export interface VisitorHooks { onArrived?(id: GuestId): void; onFed?(id: GuestId): void; /** A guest treated with one of her treats (./kitchen.ts). */ onTreated?(id: GuestId): void }
 
 export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z: number) => number, hooks: VisitorHooks = {}): Visitors {
   const ws = g.ws as unknown as Record<string, unknown>;
@@ -193,9 +194,28 @@ export function createVisitors(g: Game, scope: WorldScope, ground: (x: number, z
     },
     run: () => { if (near) feed(near); },
   };
+  // «Пригостити»: one of her treats (./kitchen.ts) to the nearest guest with no crop of its own plant in the store
+  const treatAt = new THREE.Vector3();
+  let treated: Visitor | null = null;
+  const treatSpot: Spot = {
+    pos: treatAt, r: FEED_REACH, label: 'glade_treat',
+    on: () => {
+      treated = null;
+      if (treatsOf(ws) < 1) return false;
+      const p = g.hero.root.position, crops = cropsOf(ws);
+      let best = FEED_REACH;
+      for (const v of all) {
+        if (v.doing === 'eat' || v.doing === 'joy' || v.doing === 'come' || (crops[PLANT_OF[v.id]] ?? 0) > 0) continue;
+        const r = v.g.root.position, d = Math.hypot(r.x - p.x, r.z - p.z);
+        if (d < best) { best = d; treated = v; treatAt.copy(r); }
+      }
+      return !!treated;
+    },
+    run: () => { if (treated && feed(treated, true)) { eatTreat(ws); g.persist(); hooks.onTreated?.(treated.id); } },
+  };
 
   return {
-    spots: [feedSpot],
+    spots: [feedSpot, treatSpot],
     update: (dt) => { for (const v of all) step(v, dt); },
     treat: (who) => all.filter((v) => who === 'all' || who.includes(v.id)).reduce((n, v) => n + (feed(v, true) ? 1 : 0), 0),
     ids: () => all.map((v) => v.id),
