@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { emptyGrid, put, type Grid } from './grid';
-import { EAVES, insideOf, pendingRoofsOf, roofEdges, roofGeometry, roofsOf } from './roof';
+import { EAVES, PITCH, insideOf, pendingRoofsOf, roofEdges, roofGeometry, roofTopAt, roofsOf } from './roof';
 
 /** Builds the walls of `rows` ('#' a wall, 'D' a door, 'w' a window, '.' nothing; a row a z), `high` of them a column. */
 function plot(rows: string[], high = 1): Grid {
@@ -89,5 +89,26 @@ describe('the roofs still to come and their edges', () => {
     const box = new THREE.Box3().setFromBufferAttribute(roofGeometry(r, g).getAttribute('position') as THREE.BufferAttribute);
     for (const p of edges.flat()) expect(box.containsPoint(new THREE.Vector3(...p).multiplyScalar(0.9999).add(box.getCenter(new THREE.Vector3()).multiplyScalar(0.0001))), String(p)).toBe(true);
     expect(Math.max(...edges.flat().map((p) => p[1]))).toBeCloseTo(box.max.y);
+  });
+});
+
+describe('the height of a roof over a point', () => {
+  it('the ridge in the middle, the eaves at the edge of the overhang, nothing beyond; across the ridge whichever way it runs', () => {
+    const g = plot(['#####', '#...#', '##D##'], 2), r = roofsOf(g)[0];      // cells 0..4 x 0..2: x -4..1, z -4..-1; ridge along x
+    const half = (3 + 2 * EAVES) / 2, zm = -2.5;
+    expect(roofTopAt(r, g, -1.5, zm)).toBeCloseTo(2 + half * PITCH);
+    expect(roofTopAt(r, g, -1.5, -4 - EAVES)).toBeCloseTo(2);
+    expect(roofTopAt(r, g, -1.5, -1 + EAVES)).toBeCloseTo(2);
+    expect(roofTopAt(r, g, -1.5, -4 - EAVES - 0.01)).toBeNull();
+    expect(roofTopAt(r, g, 1 + EAVES + 0.01, zm)).toBeNull();
+    // the same height all along the ridge
+    expect(roofTopAt(r, g, -3.9, zm)).toBeCloseTo(roofTopAt(r, g, 0.9, zm)!);
+    const tall = plot(['###', '#.#', '#.#', '#.#', '###']), t = roofsOf(tall)[0];   // ridge along z: across it is x
+    expect(t.along).toBe('z');
+    expect(roofTopAt(t, tall, -2.5, -2)).toBeCloseTo(1 + ((3 + 2 * EAVES) / 2) * PITCH);
+    expect(roofTopAt(t, tall, -4 - EAVES, -2)).toBeCloseTo(1);
+    // on its geometry: the highest point of the slopes is the ridge's
+    const box = new THREE.Box3().setFromBufferAttribute(roofGeometry(r, g).getAttribute('position') as THREE.BufferAttribute);
+    expect(roofTopAt(r, g, -1.5, zm)).toBeCloseTo(box.max.y);
   });
 });

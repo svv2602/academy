@@ -126,6 +126,20 @@ function roofCorners(r: Roof, g: Pick<Grid, 'w' | 'd'>) {
   return { eaves: [P(ax0, r.y, az0), P(ax1, r.y, az0), P(ax1, r.y, az1), P(ax0, r.y, az1)], ridge: [P(ax0, top, zm), P(ax1, top, zm)] };
 }
 
+/**
+ * How high the roof's slope is over (x, z) in the plot's own space (as `roofGeometry`: its middle at 0, one metre a cell),
+ * m from the plot's ground; null beyond the roof with its eaves. The slopes rise from the eaves' height to the ridge
+ * (a place to sit on the roof, ../perch.ts on the glade).
+ */
+export function roofTopAt(r: Roof, g: Pick<Grid, 'w' | 'd'>, x: number, z: number): number | null {
+  const ax0 = r.x0 - g.w / 2 - EAVES, ax1 = r.x1 + 1 - g.w / 2 + EAVES, az0 = r.z0 - g.d / 2 - EAVES, az1 = r.z1 + 1 - g.d / 2 + EAVES;
+  if (x < ax0 || x > ax1 || z < az0 || z > az1) return null;
+  // across the ridge: z when it runs along x, x when along z
+  const [lo, hi, at] = r.along === 'x' ? [az0, az1, z] : [ax0, ax1, x];
+  const half = (hi - lo) / 2;
+  return r.y + (half - Math.abs(at - (lo + hi) / 2)) * PITCH;
+}
+
 /** The edges of a roof, as pairs of points: the four eaves, the ridge, the four slopes' edges from the corners up to it. */
 export function roofEdges(r: Roof, g: Pick<Grid, 'w' | 'd'>): [number, number, number][][] {
   const { eaves: [a, b, c, d], ridge: [p, q] } = roofCorners(r, g);
