@@ -179,7 +179,7 @@ let jankEnd = async () => {};
  * among the blocks played.
  */
 // build: «Моя галявина» is a world the game downloads (its plot is there since the testing plot of the first world went)
-const ONLINE_ONLY = ['pip3', 'build', 'orders'];
+const ONLINE_ONLY = ['pip3', 'build', 'farm', 'orders'];
 const skippedOffline = [];
 /** E2E_PHONE: the phone's Chrome has one context and one browser - a block that opens another of its own is not played there. */
 const phoneMode = process.env.E2E_PHONE || '';
@@ -9894,40 +9894,19 @@ try {
           await g(() => { __game.save.pets = ['fawn', 'owlet']; __game.save.pet = 'fawn'; __game.persist?.(); });
           const bedNow = await g(() => __game.flowers.state()['5,6,0'] ?? null);
           if (!bedNow || bedNow.steps !== 0) fail(`the flowerbed put is not noted as put: ${JSON.stringify(bedNow)}`);
-          // planting (PLAY-65): «Посадити» by a finger at the first empty bed with the carrot's seed, the one kind in her hands -
-          // planted at once; her very first carrot grows ripe in this visit, before her eyes (the customer's word of 2026-12-09,
-          // src/worlds/glade/plot-rules.ts quickFirst)
-          const plantShown = () => gameUntil(() => { const b = document.getElementById('btnAct'); return !!b && !b.classList.contains('hidden') && b.textContent.trim() === 'Посадити'; }, null, 10);
+          // planting (PLAY-65): «Посадити» by a finger at the first empty bed with the carrot's seed, the one kind in her hands
+          // (several open a card of their pictures - the block farm's); three more seeds (the card's, a lever here) planted by
+          // the lever - the four plants in the beds of the row 6
           await g((p) => { __game.teleport(p.x, p.z + 1.1); }, cell(0, 6));
           await calm();
-          if (!(await plantShown())) fail(`no «Посадити» at the empty bed with a seed in her hands: ${await g(() => document.getElementById('btnAct')?.textContent)}`);
+          if (!(await gameUntil(() => { const b = document.getElementById('btnAct'); return !!b && !b.classList.contains('hidden') && b.textContent.trim() === 'Посадити'; }, null, 10))) fail(`no «Посадити» at the empty bed with a seed in her hands: ${await g(() => document.getElementById('btnAct')?.textContent)}`);
           await shot('glade-plant');
           const plantAt = await center('#btnAct');
           await tapAt(plantAt.x, plantAt.y);
           if (!(await gameUntil(() => __game.build.state().beds['0,6']?.plant === 'carrot', null, 10))) fail(`«Посадити» did not plant the carrot: ${JSON.stringify((await state()).beds)}`);
-          if (await g(() => !!document.querySelector('#seedCard'))) fail('one kind of seed in her hands, and a card of the seeds came');
-          const quick0 = await g(() => ({ bed: __game.build.state().beds['0,6'], quick: __game.kitchen.quick(), flag: __game.save.worlds.glade.flags?.quick_carrot === true }));
-          if (quick0.bed?.steps !== 2 || !quick0.quick || !quick0.flag) fail(`her first carrot is not ripe in the save at once and growing before her eyes: ${JSON.stringify(quick0)}`);
-          if (!(await gameUntil(() => __game.kitchen.quick() === null, null, 20))) fail(`her first carrot did not grow ripe in this visit: ${JSON.stringify(await g(() => __game.kitchen.quick()))}`);
-          await calm();
-          await shot('glade-quick-ripe');
-          // three more seeds (the card's, a lever here): several kinds in her hands - «Посадити» opens a card of their pictures,
-          // the pumpkin picked by a finger; the other two planted by the lever
           await g(() => { for (const p of ['pumpkin', 'sunflower', 'strawberry']) __game.harvest.seed(p); });
-          await g((p) => { __game.teleport(p.x, p.z + 1.1); }, cell(1, 6));
-          await calm();
-          if (!(await plantShown())) fail(`no «Посадити» at the second empty bed: ${await g(() => document.getElementById('btnAct')?.textContent)}`);
-          const plantAt2 = await center('#btnAct');
-          await tapAt(plantAt2.x, plantAt2.y);
-          if (!(await gameUntil(() => !!document.querySelector('#seedCard #seed_pumpkin'), null, 10))) fail('several kinds of seed in her hands: no card of the seeds');
-          const card = await g(() => [...document.querySelectorAll('#seedCard button.tr-play')].map((b) => [b.id, b.textContent.trim()]));
-          if (JSON.stringify(card.map((c) => c[0])) !== JSON.stringify(['seed_pumpkin', 'seed_sunflower', 'seed_strawberry'])) fail(`the card of the seeds: ${JSON.stringify(card)}`);
-          await shot('glade-seed-card');
-          await tapOn('#seedCard #seed_pumpkin').catch((e) => fail(`the pumpkin on the card of the seeds cannot be pressed: ${why(e)}`));
-          if (!(await gameUntil(() => __game.build.state().beds['1,6']?.plant === 'pumpkin' && !document.querySelector('#seedCard') && !__game.busy, null, 10))) fail(`the pumpkin picked on the card is not planted: ${JSON.stringify((await state()).beds)}`);
-          if ((await state()).beds['1,6'].steps !== 0) fail('the pumpkin grew at once: only her first carrot grows in the visit');
-          const planted = await g(() => [[2, 6], [3, 6]].map(([x, z]) => __game.harvest.plant(x, z)));
-          if (JSON.stringify(planted) !== JSON.stringify(['sunflower', 'strawberry'])) fail(`the seeds planted ${JSON.stringify(planted)}`);
+          const planted = await g(() => [[1, 6], [2, 6], [3, 6]].map(([x, z]) => __game.harvest.plant(x, z)));
+          if (JSON.stringify(planted) !== JSON.stringify(['pumpkin', 'sunflower', 'strawberry'])) fail(`the seeds planted ${JSON.stringify(planted)}`);
           // the forest's own plant (its seed a card of the forest's, a lever here) in the bed at the back
           if ((await g(() => { __game.harvest.seed('blueberry'); return __game.harvest.plant(6, 7); })) !== 'blueberry') fail('the blueberry not planted');
           if (Object.keys(await g(() => __game.harvest.seeds())).length) fail('a seed left in her hands after five beds');
@@ -9991,16 +9970,6 @@ try {
           if (JSON.stringify(guestsSaved) !== JSON.stringify(['rabbit', 'mouse'])) fail(`the guests are not stored: ${JSON.stringify(guestsSaved)}`);
           told.push('beds put empty, the first seed with the first, «Посадити» by a finger and three by the lever');
           told.push(`picked by «Зібрати» and fed by «Нагодувати»: ${fed.join(', ')}, stored`);
-          // the picked bed planted again: a carrot's seed, «Посадити» by a finger at it - by the days now (a carrot was picked)
-          await g(() => { __game.harvest.seed('carrot'); });
-          await g((p) => { __game.teleport(p.x, p.z + 1.1); }, cell(0, 6));
-          await calm();
-          if (!(await plantShown())) fail(`no «Посадити» at the picked bed: ${await g(() => document.getElementById('btnAct')?.textContent)}`);
-          const againAt = await center('#btnAct');
-          await tapAt(againAt.x, againAt.y);
-          if (!(await gameUntil(() => __game.build.state().beds['0,6']?.plant === 'carrot', null, 10))) fail('the picked bed not planted again');
-          if ((await state()).beds['0,6'].steps !== 0 || (await g(() => __game.kitchen.quick()))) fail('the second carrot grew at once: only the first grows in the visit');
-          told.push('her first carrot ripe in the same visit; a card of the seeds\' pictures for several kinds; the picked bed left empty and planted again');
           // ---- the worlds' pets fed with their worlds' crops (the customer's «а - кормим питомцев миров», 2026-12-07,
           // src/worlds/glade/pet-feed.ts): the ripe blueberry picked brings no guest; «Нагодувати» by a finger at the owlet
           // living here - a bowl, it eats, it hops for joy, one blueberry less ----
@@ -10099,32 +10068,6 @@ try {
             await g(() => { __game.build.close(); });
             await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10);
             told.push('a bed and a table in her house, in the batch');
-            // the table's part (2026-12-09, src/worlds/glade/kitchen.ts): two crops in the store - «Приготувати» by a finger at the
-            // table, a treat and a pie on it; then at the rabbit, no carrot in the store, «Пригостити» - it eats the treat
-            await g(() => { const w = __game.save.worlds.glade; w.crops = { pumpkin: 2 }; });
-            const [tx, , tz] = (await g(() => __game.kitchen.tables()))[0] ?? [];
-            if (tx === undefined) fail('the table of her house is not seen by the kitchen');
-            await g(([x, z]) => { __game.teleport(x - 0.9, z); }, [tx, tz]);
-            await calm();
-            if (!(await actionIs(['Приготувати']))) fail(`no «Приготувати» at the table with two crops in the store: ${await g(() => document.getElementById('btnAct')?.textContent)}`);
-            const cookAt = await center('#btnAct');
-            await tapAt(cookAt.x, cookAt.y);
-            if (!(await gameUntil(() => __game.kitchen.treats() === 1 && __game.kitchen.pie(), null, 10))) fail(`«Приготувати» made no treat: ${JSON.stringify(await g(() => [__game.kitchen.treats(), __game.kitchen.pie(), __game.harvest.crops()]))}`);
-            if (Object.keys(await g(() => __game.harvest.crops())).length) fail('cooking took not the two crops');
-            await gameSeconds(2); await calm();
-            await shot('glade-cook');
-            const rabbit = (await g(() => __game.guests.list())).find((x) => x.id === 'rabbit');
-            await g(([x, z]) => { __game.teleport(x - 1.2, z + 0.4); }, rabbit.at);
-            await calm();
-            if (!(await actionIs(['Пригостити']))) fail(`no «Пригостити» at the rabbit with a treat and no carrot: ${await g(() => document.getElementById('btnAct')?.textContent)}`);
-            await shot('glade-treat');
-            const treatAt = await center('#btnAct');
-            await tapAt(treatAt.x, treatAt.y);
-            if (!(await gameUntil(() => __game.guests.list().find((x) => x.id === 'rabbit').doing === 'eat', null, 5))) fail('«Пригостити» did not treat the rabbit');
-            if (!(await gameUntil(() => __game.kitchen.treats() === 0 && !__game.kitchen.pie(), null, 10))) fail('the treat not taken, or the pie still on the table');
-            const savedTreats = await g(() => JSON.parse(localStorage.getItem('amw-save') || '{}').worlds?.glade?.treats ?? 0);
-            if (savedTreats !== 0) fail(`the treats stored: ${savedTreats}`);
-            told.push('a treat cooked by «Приготувати» at the table (a pie on it), the rabbit treated by «Пригостити»');
           }
           // ---- the gifts of tasks on the bar (PLAY-65): every kind given (src/game/gifts.ts GIFTS), two of each - the fullest bar;
           // 🎁 by a finger turns its pages plain → 1 → 2 → 3 → plain, its badge the page; each page measured (the bar whole, no
@@ -10220,6 +10163,118 @@ try {
           await page.goto(base); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
         }
         console.log(`build: ${told.join('; ')}`);
+      }
+      // ---- The garden of «Моя галявина» (the customer's word of 2026-12-09: «ок, делаем сразу все пункты по максимуму»;
+      // src/worlds/glade/plot.ts, plot-rules.ts, kitchen.ts): on a plot of three beds and a table, her very first carrot
+      // planted by a finger grows ripe in this visit; with several kinds of seed «Посадити» opens a card of their pictures
+      // and the pumpkin is picked by a finger; the ripe carrot picked - the bed stays on the plot, empty, and is planted
+      // again by the days; at the table «Приготувати» makes a treat of two crops (a pie on it), and the rabbit, no carrot
+      // in the store, is treated by «Пригостити». A block of its own (the lead's word of 2026-12-09), after build: the
+      // plot's fields of the save taken away after. ----
+      if (has('farm')) {
+        const fail = (what) => { throw new Error(`farm: ${what}`); };
+        const base = page.url(), withPlot = base + (base.includes('?') ? '&' : '?') + 'world=glade';
+        const tapAt = async (x, y) => { if (touch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); }; /* clock: input-event */
+        const center = (sel) => g((s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, sel);
+        const beds = () => g(() => __game.build.state().beds);
+        const actionIs = (labels) => gameUntil((ls) => { const b = document.getElementById('btnAct'); return !!b && !b.classList.contains('hidden') && getComputedStyle(b).display !== 'none' && ls.includes(b.textContent.trim()); }, labels, 10);
+        const press = async (label, what) => {
+          if (!(await actionIs([label]))) fail(`no «${label}» ${what}: ${await g(() => document.getElementById('btnAct')?.textContent)}`);
+          const at = await center('#btnAct');
+          await tapAt(at.x, at.y);
+        };
+        const told = [];
+        try {
+          await page.goto(withPlot); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+          await g(() => __game.ach.hold());
+          await g(() => { const s = document.createElement('style'); s.textContent = '#tuneBtn, #tune { display: none !important; }'; document.head.append(s); });
+          await tapOn('#play');
+          if (!(await gameUntil(() => !__game.busy && !!__game.build?.state().origin && __game.build.state().inScene, null, 60))) fail('the plot did not come');
+          // the plot: three beds in the front row and a table beside them, by the levers (the first bed brings the carrot's seed)
+          await g(() => { __game.build.open(); });
+          if (!(await gameUntil(() => __game.build.isOpen && __game.busy, null, 10))) fail('the building did not open');
+          const put = await g(() => [__game.build.put(0, 6, 'bed'), __game.build.put(1, 6, 'bed'), __game.build.put(2, 6, 'bed'), __game.build.put(5, 6, 'table')]);
+          if (put.some((ok) => !ok)) fail(`the beds and the table not put: ${JSON.stringify(put)}`);
+          await g(() => { __game.build.close(); });
+          await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10);
+          const origin = (await g(() => __game.build.state())).origin;
+          const cell = (x, z) => ({ x: origin.x + x - 4 + 0.5, z: origin.z + z - 4 + 0.5 });
+          if (JSON.stringify(await g(() => __game.harvest.seeds())) !== '{"carrot":1}') fail(`the first bed brought not the carrot's seed alone: ${JSON.stringify(await g(() => __game.harvest.seeds()))}`);
+          // 1. her first carrot: «Посадити» by a finger, the one kind in her hands - planted at once, no card; ripe in this visit
+          await g((p) => { __game.teleport(p.x, p.z + 1.1); }, cell(0, 6));
+          await calm();
+          await press('Посадити', 'at the empty bed with the carrot\'s seed');
+          if (!(await gameUntil(() => __game.build.state().beds['0,6']?.plant === 'carrot', null, 10))) fail(`«Посадити» did not plant the carrot: ${JSON.stringify(await beds())}`);
+          if (await g(() => !!document.querySelector('#seedCard'))) fail('one kind of seed in her hands, and a card of the seeds came');
+          const quick0 = await g(() => ({ bed: __game.build.state().beds['0,6'], quick: __game.kitchen.quick(), flag: __game.save.worlds.glade.flags?.quick_carrot === true }));
+          if (quick0.bed?.steps !== 2 || !quick0.quick || !quick0.flag) fail(`her first carrot is not ripe in the save at once and growing before her eyes: ${JSON.stringify(quick0)}`);
+          if (!(await gameUntil(() => __game.kitchen.quick() === null, null, 20))) fail(`her first carrot did not grow ripe in this visit: ${JSON.stringify(await g(() => __game.kitchen.quick()))}`);
+          await calm();
+          await shot('glade-quick-ripe');
+          told.push('her first carrot planted by a finger, ripe in the visit');
+          // 2. several kinds of seed: «Посадити» opens the card of their pictures, the pumpkin picked by a finger; it grows by the days
+          await g(() => { __game.harvest.seed('pumpkin'); __game.harvest.seed('sunflower'); });
+          await g((p) => { __game.teleport(p.x, p.z + 1.1); }, cell(1, 6));
+          await calm();
+          await press('Посадити', 'at the second empty bed');
+          if (!(await gameUntil(() => !!document.querySelector('#trade:not(.hidden) #seedCard #seed_pumpkin'), null, 10))) fail('several kinds of seed in her hands: no card of the seeds');
+          const card = await g(() => [...document.querySelectorAll('#seedCard button.tr-play')].map((b) => b.id));
+          if (JSON.stringify(card) !== JSON.stringify(['seed_pumpkin', 'seed_sunflower'])) fail(`the card of the seeds: ${JSON.stringify(card)}`);
+          if (!(await g(() => __game.busy))) fail('the card of the seeds up, and the controls are hers');
+          await shot('glade-seed-card');
+          await tapOn('#seedCard #seed_pumpkin').catch((e) => fail(`the pumpkin on the card cannot be pressed: ${why(e)}`));
+          if (!(await gameUntil(() => __game.build.state().beds['1,6']?.plant === 'pumpkin' && !document.querySelector('#seedCard') && !__game.busy, null, 10))) fail(`the pumpkin picked on the card is not planted: ${JSON.stringify(await beds())}`);
+          if ((await beds())['1,6'].steps !== 0) fail('the pumpkin grew at once: only her first carrot grows in the visit');
+          if (JSON.stringify(await g(() => __game.harvest.seeds())) !== '{"sunflower":1}') fail(`the seeds after the card: ${JSON.stringify(await g(() => __game.harvest.seeds()))}`);
+          told.push('a card of the seeds\' pictures for two kinds, the pumpkin picked by a finger');
+          // 3. the ripe carrot picked by a finger: the bed stays on the plot, empty; the rabbit comes; planted again - by the days
+          await g((p) => { __game.teleport(p.x, p.z + 1.1); }, cell(0, 6));
+          await calm();
+          await press('Зібрати', 'at the ripe carrot');
+          if (!(await gameUntil(() => (__game.harvest.crops().carrot ?? 0) === 1, null, 10))) fail('«Зібрати» did not pick the carrot');
+          const left = await g(() => __game.build.state());
+          if (left.beds['0,6'] || !left.cols[0 + 6 * 8].includes('bed')) fail(`the picked bed is not left empty on the plot: ${JSON.stringify([left.beds['0,6'], left.cols[6 * 8]])}`);
+          if (!(await gameUntil(() => __game.guests.list().some((v) => v.id === 'rabbit' && v.doing !== 'come'), null, 60))) fail('the first carrot brought no rabbit to its place');
+          await g(() => { __game.harvest.seed('carrot'); });
+          await g((p) => { __game.teleport(p.x, p.z + 1.1); }, cell(0, 6));
+          await calm();
+          // two kinds again (the carrot and the sunflower): the card, the carrot by a finger
+          await press('Посадити', 'at the picked bed');
+          if (!(await gameUntil(() => !!document.querySelector('#trade:not(.hidden) #seedCard #seed_carrot'), null, 10))) fail('no card of the seeds at the picked bed');
+          await tapOn('#seedCard #seed_carrot').catch((e) => fail(`the carrot on the card cannot be pressed: ${why(e)}`));
+          if (!(await gameUntil(() => __game.build.state().beds['0,6']?.plant === 'carrot' && !__game.busy, null, 10))) fail('the picked bed not planted again');
+          if ((await beds())['0,6'].steps !== 0 || (await g(() => __game.kitchen.quick()))) fail('the second carrot grew at once: only the first grows in the visit');
+          told.push('the ripe carrot picked, its bed left empty on the plot and planted again by the days');
+          // 4. the table: two crops in the store - «Приготувати» by a finger, a treat and a pie on the table; the rabbit, no carrot
+          // in the store, treated by «Пригостити»
+          await g(() => { const w = __game.save.worlds.glade; w.crops = { pumpkin: 2 }; });
+          const [tx, , tz] = (await g(() => __game.kitchen.tables()))[0] ?? [];
+          if (tx === undefined) fail('the table is not seen by the kitchen');
+          await g(([x, z]) => { __game.teleport(x, z + 0.9); }, [tx, tz]);
+          await calm();
+          await press('Приготувати', 'at the table with two crops in the store');
+          if (!(await gameUntil(() => __game.kitchen.treats() === 1 && __game.kitchen.pie(), null, 10))) fail(`«Приготувати» made no treat: ${JSON.stringify(await g(() => [__game.kitchen.treats(), __game.kitchen.pie(), __game.harvest.crops()]))}`);
+          if (Object.keys(await g(() => __game.harvest.crops())).length) fail(`cooking did not take the two crops: ${JSON.stringify(await g(() => __game.harvest.crops()))}`);
+          await gameSeconds(2); await calm();
+          await shot('glade-cook');
+          const rabbit = (await g(() => __game.guests.list())).find((x) => x.id === 'rabbit');
+          await g(([x, z]) => { __game.teleport(x - 1.2, z + 0.4); }, rabbit.at);
+          await calm();
+          if (!(await actionIs(['Пригостити']))) fail(`no «Пригостити» at the rabbit with a treat and no carrot: ${await g(() => document.getElementById('btnAct')?.textContent)}`);
+          await shot('glade-treat');
+          await press('Пригостити', 'at the rabbit');
+          if (!(await gameUntil(() => __game.guests.list().find((x) => x.id === 'rabbit').doing === 'eat', null, 5))) fail('«Пригостити» did not treat the rabbit');
+          if (!(await gameUntil(() => __game.kitchen.treats() === 0 && !__game.kitchen.pie(), null, 10))) fail('the treat not taken, or the pie still on the table');
+          if ((await g(() => JSON.parse(localStorage.getItem('amw-save') || '{}').worlds?.glade?.treats ?? 0)) !== 0) fail('the treat eaten is still in the save');
+          told.push('a treat cooked by «Приготувати» at the table (a pie on it), the rabbit treated by «Пригостити»');
+        } finally {
+          // the plot's fields taken away, the page as it was for the blocks after this one
+          const keys = ['build', 'beds', 'crops', 'first', 'guests', 'flowers', 'treats'];
+          await g((ks) => { const w = __game.save.worlds.glade; if (w) { for (const k of ks) delete w[k]; delete w.flags?.first_seed; delete w.flags?.quick_carrot; } delete __game.save.seeds; }, keys).catch(() => {});
+          await g((ks) => { const s = JSON.parse(localStorage.getItem('amw-save') || '{}'), w = s.worlds?.glade; if (w) { for (const k of ks) delete w[k]; delete w.flags?.first_seed; delete w.flags?.quick_carrot; } delete s.seeds; localStorage.setItem('amw-save', JSON.stringify(s)); }, keys).catch(() => {});
+          await page.goto(base); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+        }
+        console.log(`farm: ${told.join('; ')}`);
       }
       // ---- The gifts of tasks for «Моя галявина» (PLAY-65, src/game/gift-card.ts), the glade open - the
       // first world played: the problem of the day solved the real way owes a card, it comes on a calm screen - three gifts,
