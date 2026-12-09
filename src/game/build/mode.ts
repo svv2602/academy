@@ -175,7 +175,7 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
   };
   // the bar (Б1, the customer's «1,2,3,4 - да» of 2026-12-09 12:02): three groups - «Дім», «Город», «Двір» - as tabs at its
   // start, then one button a family of pieces (a shape with its colours and the worlds' forms of its role), then the
-  // eraser, 🔄 and 🔙. A family of more than one kind opens a row of its kinds over the bar (#buildSwatch): a colour, a
+  // eraser, 🔄 and ↩️. A family of more than one kind opens a row of its kinds over the bar (#buildSwatch): a colour, a
   // world's form, each with its picture and, a gift, how many are left; the one chosen stays on the family's button.
   const gifts = o.gifts?.() ?? [], have = [...new Set([...o.kinds(), ...gifts])];
   const families = new Map<string, string[]>();
@@ -206,9 +206,9 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
   }
   const eraser = button('🧽', () => { chosen = 'erase'; swatchFor(null); }, 'piece');
   eraser.dataset.kind = 'erase';
-  // 🔄 turns the piece a quarter (the ghost shows it), 🔙 «Скасувати» takes the last change back (dim when none)
+  // 🔄 turns the piece a quarter (the ghost shows it), ↩️ «Скасувати» takes the last change back (dim when none)
   const turnPiece = button('🔄', () => { spin = (spin + 1) % 4; if (aim) showGhost(aim); }, 'spin');
-  const undoBtn = button('🔙', () => { undo(); }, 'undo');
+  const undoBtn = button('↩️', () => { undo(); }, 'undo');
   turnPiece.title = t('build_turn'); undoBtn.title = t('build_undo');
   const undoState = () => { undoBtn.classList.toggle('none', !history.length); };
   // the row of a family's kinds, over the bar
@@ -253,7 +253,7 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
   };
   lay();
   undoState();
-  side.append(button('✅', () => done(), 'end'), button('↩️', () => { quarter = (quarter + 1) % 4; frame(); }), button('↪️', () => { quarter = (quarter + 3) % 4; frame(); }));
+  side.append(button('✅', () => done(), 'end'), button('⬅️', () => { quarter = (quarter + 1) % 4; frame(); }), button('➡️', () => { quarter = (quarter + 3) % 4; frame(); }));
   // a kind past the field's MAX_KINDS (./grid.ts) is not put, and she is told why: a note over the plot, no voice
   const note = document.createElement('div'); note.id = 'buildNote'; note.className = 'hidden';
   let noteTimer: ReturnType<typeof setTimeout> | null = null;

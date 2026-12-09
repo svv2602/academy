@@ -9791,7 +9791,7 @@ try {
         const open = async (u) => {
           await page.goto(u); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
           await g(() => __game.ach.hold());
-          // the ⚙ of ?debug (ARCH-11) stands at the right edge where the building's ✅ ↩️ ↪️ stand: the published game has
+          // the ⚙ of ?debug (ARCH-11) stands at the right edge where the building's ✅ ⬅️ ➡️ stand: the published game has
           // none, so it is hidden here, as the testing plot of the fairies' valley hid it
           await g(() => { const s = document.createElement('style'); s.textContent = '#tuneBtn, #tune { display: none !important; }'; document.head.append(s); });
           await tapOn('#play');
@@ -9891,7 +9891,7 @@ try {
             await page.mouse.move(4, 4, { steps: 4 }); await page.mouse.up(); /* clock: input-event */
             if (!ghost) fail('a pointer down on a cell shows no ghost of the piece');
             if ((await cols()) !== was) fail('let go past the plot\'s edge, a piece was put');
-            // 🔄 turns the piece, the view turned round does not: put, its turn; 🔙 takes it back, then the eraser's taking
+            // 🔄 turns the piece, the view turned round does not: put, its turn; ↩️ takes it back, then the eraser's taking
             const spinAt = await center('#buildBar .spin');
             await tapAt(spinAt.x, spinAt.y);
             const turnBtn = await center('#buildSide button:nth-child(2)');
@@ -9902,17 +9902,17 @@ try {
             if (JSON.stringify(stood) !== '["wall"]') fail(`a wall not put on the free cell ${free.x},${free.z}: ${JSON.stringify(stood)}`);
             const undoAt = await center('#buildBar .undo');
             await tapAt(undoAt.x, undoAt.y);
-            if ((await cols()) !== was) fail('🔙 did not take the wall back');
+            if ((await cols()) !== was) fail('↩️ did not take the wall back');
             const eraseAt = await center('#buildBar [data-kind="erase"]');
             await tapAt(eraseAt.x, eraseAt.y);
             const door = (await g(() => __game.build.cells())).find((c) => c.x === 3 && c.z === 4);
             await tapAt(door.sx, door.sy);
             if ((await cols()) === was) fail('the eraser took nothing from the door');
             await tapAt(undoAt.x, undoAt.y);
-            if ((await cols()) !== was) fail('🔙 did not put the door back');
+            if ((await cols()) !== was) fail('↩️ did not put the door back');
             await g(() => __game.build.turn(0)); await gameSeconds(1.5);
             await shot('build-editor');
-            told.push('the plot over the bar in 4 turns; grass past the edge and a finger let go off the plot put nothing; 🔄 with the view turned, 🔙 of a put and of an erase');
+            told.push('the plot over the bar in 4 turns; grass past the edge and a finger let go off the plot put nothing; 🔄 with the view turned, ↩️ of a put and of an erase');
           }
           // the worlds' own (2026-12-07, src/game/build/pieces.ts WORLD_SHAPES): given, a wall, a stool and a step of three
           // worlds put by the lever, drawn in the worlds' one batch; a bed for the forest's blueberry (its owlet eats it)

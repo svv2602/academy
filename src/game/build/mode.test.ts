@@ -37,7 +37,7 @@ describe('the building, a scene of the place', () => {
     // the soft grid of the cells while she builds (Б1): one set of lines, w + 1 and d + 1 of them
     const lines = g.scene.getObjectByName('build-grid') as THREE.LineSegments;
     expect(lines.geometry.getAttribute('position').count).toBe(2 * (SIZE.w + 1 + SIZE.d + 1));
-    expect(document.querySelectorAll('#buildBar button')).toHaveLength(6);          // «Дім», wall, door, the eraser, 🔄, 🔙
+    expect(document.querySelectorAll('#buildBar button')).toHaveLength(6);          // «Дім», wall, door, the eraser, 🔄, ↩️
     const b = mode.building!;
     b.turn(2);
     b.put(0, 0, 'wall'); b.put(0, 0, 'wall'); b.put(1, 0, 'door');
@@ -180,7 +180,7 @@ describe('the building, a scene of the place', () => {
     const g = host(), view = createBuildView(SIZE), ws: Record<string, unknown> = {};
     const end = openBuild(g as never, { ws, size: SIZE, view, stage: g.stage, origin: { x: 0, y: 0, z: 0 }, yaw: 0, kinds: () => ['wall', 'door'], gifts: () => [] });
     await vi.waitFor(() => expect(mode.building).not.toBeNull());
-    expect(document.querySelectorAll('#buildBar button')).toHaveLength(6);          // «Дім», wall, door, the eraser, 🔄, 🔙
+    expect(document.querySelectorAll('#buildBar button')).toHaveLength(6);          // «Дім», wall, door, the eraser, 🔄, ↩️
     (document.querySelector('#buildBar [data-family="door"]') as HTMLElement).dispatchEvent(new Event('pointerdown'));
     expect(document.getElementById('buildSwatch')!.className).toBe('hidden');
     mode.building!.close();
