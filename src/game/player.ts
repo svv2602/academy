@@ -157,7 +157,8 @@ export function createPlayer(g: Game): Player {
   const pelvis = hero.model.getObjectByName('pelvis') ?? null;
   const sit = () => {
     const zStand = pelvisZ('Idle'), zSit = pelvisZ('Sit');
-    if (!pelvis || zStand === null || zSit === null) return;
+    // standing only: never in the air (a button of a frame before, she on her way down)
+    if (!pelvis || zStand === null || zSit === null || !grounded) return;
     const hp = hero.root.position;
     // in the water she floats over the top: she sits on the top itself
     const relief0 = groundY(hp.x, hp.z), top = swimming(g) ? groundUnder(g.ground, relief0, hp.x, hp.z, hp.y) : hp.y;

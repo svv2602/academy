@@ -2998,11 +2998,22 @@ export async function playWorld(h, o = {}) {
   if (perchAt) {
     perch = { button: null, sat: false, up: false, moved: 0 };
     await g(({ x, z, y }) => { __game.teleport(x, z); __game.hero.root.position.y = y + 1.2; }, perchAt);
+    // landed first: the button of the frame before (where she stood) would be pressed in the air
+    await gameSeconds(1);
     perch.button = await gameUntil(() => { const b = document.getElementById('btnAct'); return !b.classList.contains('hidden') && b.textContent.includes('🪑'); }, null, 8)
       ? await g(() => document.getElementById('btnAct').textContent) : null;
     if (perch.button) {
+      // what came after the press, a look every 0.25 s of game time (printed when she did not sit)
+      await g(() => {
+        const G = window.__game, log = window.__perchLog = [];
+        let next = G.time;
+        const look = () => { if (window.__perchLog !== log) return; if (G.time >= next && log.length < 16) { next = G.time + 0.25; const h = G.hero.root.position; log.push(`${G.hero.playing}${G.busy ? ' busy' : ''}${G.auto ? ' auto' : ''} ${h.x.toFixed(1)},${h.y.toFixed(2)},${h.z.toFixed(1)} [${document.getElementById('btnAct').textContent}]`); } requestAnimationFrame(look); };
+        look();
+      });
       await act();
       perch.sat = await gameUntil(() => window.__game.hero.playing === 'Sit', null, 8);
+      if (!perch.sat) perch.after = await g(() => window.__perchLog.join(' / '));
+      await g(() => { window.__perchLog = null; });
       if (perch.sat) await shot('perch-sit');
       const from = await g(() => ({ x: window.__game.hero.root.position.x, z: window.__game.hero.root.position.z }));
       await page.keyboard.down('KeyW');
@@ -3014,7 +3025,7 @@ export async function playWorld(h, o = {}) {
     }
     console.log(`a place to sit: the button ${perch.button === null ? 'did not come' : `"${perch.button}"`}, ${perch.sat ? 'she sat' : 'she did not sit'}, ${perch.up ? `got up and walked ${perch.moved} m` : 'did not get up and walk'}`);
     // every world that names one: a place to sit that does not seat her is a failure (the forest's pass reads it too)
-    if (perch.button === null || !perch.sat || !perch.up) errors.push(`a place to sit: ${mode} ${worldId}: the button ${perch.button === null ? 'did not come' : 'came'}, she ${perch.sat ? 'sat' : 'did not sit'}, ${perch.up ? 'got up and walked' : 'did not get up and walk'}`);
+    if (perch.button === null || !perch.sat || !perch.up) errors.push(`a place to sit: ${mode} ${worldId}: the button ${perch.button === null ? 'did not come' : 'came'}, she ${perch.sat ? 'sat' : 'did not sit'}, ${perch.up ? 'got up and walked' : 'did not get up and walk'}${perch.after ? `; after the press: ${perch.after}` : ''}`);
   }
 
   // what the world itself reports of its pass (`__game.worldCheck`, e.g. the forest's maze), for its own pass tool -
