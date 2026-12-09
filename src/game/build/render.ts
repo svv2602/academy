@@ -20,8 +20,8 @@ import * as THREE from 'three';
 import { propMaterial } from '../../core/materials';
 import { mat } from '../../core/style';
 import { pieces, type Grid } from './grid';
-import { BATCH_SHAPES, GATE_HINGE, SHAPES, gateLeafGeometry, shapeGeometry, shapeOf, tintOf, type BaseShape, type BatchShape, type Shape } from './pieces';
-import { roofGeometry, roofsOf, tallOf } from './roof';
+import { BATCH_SHAPES, GATE_HINGE, SHAPES, fenceHalfGeometry, gateLeafGeometry, roleOf, shapeGeometry, shapeOf, tintOf, type BaseShape, type BatchShape, type Shape } from './pieces';
+import { pendingRoofsOf, roofEdges, roofGeometry, roofsOf, tallOf, type Roof } from './roof';
 import { PLANT_SHAPES, WORLD_PLANTS, isWorldPlant, leafOf, plantGeometry, plantShape, type Plant, type PlantShape, type Stage, type WorldPlant } from './plants';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { lamp } from '../daytime';
@@ -42,9 +42,44 @@ export interface BuildView {
   swing(open: Readonly<Record<string, number>>): void;
   /** She is inside a house: its roof hidden, so that she is seen. */
   inside(v: boolean): void;
+  /**
+   * She builds (./mode.ts, on the way in and out): the roofs hidden, and in their place an outline of each roof - warm
+   * and whole over a room shut in (the roof it has), faint and dashed over walls that shut none in yet (the roof they will
+   * get). One draw call, while she builds only.
+   */
+  building(on: boolean): void;
   /** The meshes, for the walkthrough's measure: the copies drawn of each. */
   counts(): Record<string, number>;
   dispose(): void;
+}
+
+/** The outline of a room's roof while she builds: warm gold; of the walls that shut in nothing yet: faint white, dashed every `DASH` m. */
+const OUTLINE_ROOM = new THREE.Color('#ffc94d'), OUTLINE_OPEN = new THREE.Color('#ffffff');
+const DASH = 0.3;
+
+/** The ways a quarter turn of a piece points along +x: 0 +x, 1 -z, 2 -x, 3 +z (a turn about y by a quarter, counted as a piece's `rot`). */
+const WAYS: readonly (readonly [number, number])[] = [[1, 0], [0, -1], [-1, 0], [0, 1]];
+
+/**
+ * The half spans of the fence at x, z and floor f, as quarter turns from +x: one towards each fence beside it (any fence:
+ * its colour, the sea's shells) and each gate whose posts stand across that way; a fence with none or one such
+ * neighbour runs straight - along its own turn, or through to the far side of the one. Not to a wall (the lead's choice of
+ * 2026-12-09, reversible).
+ */
+export function fenceSpans(g: Grid, x: number, z: number, f: number, rot: number): number[] {
+  const joins = (turn: number) => {
+    const [dx, dz] = WAYS[turn], nx = x + dx, nz = z + dz;
+    if (nx < 0 || nz < 0 || nx >= g.w || nz >= g.d) return false;
+    const p = g.cols[nx + nz * g.w][f];
+    if (!p) return false;
+    if (roleOf(p.kind) === 'fence') return true;
+    // a gate's posts stand along its own x: it joins a fence beside it that way only
+    return roleOf(p.kind) === 'gate' && p.rot % 2 === turn % 2;
+  };
+  const ways = [0, 1, 2, 3].filter(joins);
+  if (ways.length >= 2) return ways;
+  if (ways.length === 1) return [ways[0], (ways[0] + 2) % 4];
+  return [rot % 4, (rot + 2) % 4];
 }
 
 export function createBuildView(size: { w: number; d: number; h: number }): BuildView {
@@ -57,7 +92,8 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
   const lit = lamp(mat.own('glow', 'goldGlow', 0.8));
   for (const s of SHAPES) {
     const geo = shapeGeometry(s);
-    const m = new THREE.InstancedMesh(geo.body, body, cap);
+    // a fence is drawn by half spans, one towards each neighbour it joins (up to four a piece): `fenceSpans`
+    const m = s === 'fence' ? new THREE.InstancedMesh(fenceHalfGeometry(), body, cap * 4) : new THREE.InstancedMesh(geo.body, body, cap);
     m.count = 0; m.castShadow = SHADOWED.includes(s); m.receiveShadow = true; m.frustumCulled = false; m.name = `build-${s}`;
     group.add(m);
     let glow: THREE.InstancedMesh | undefined;
@@ -96,6 +132,32 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
   const roof = new THREE.Mesh(new THREE.BufferGeometry(), mat.stone('#c9746b'));
   roof.castShadow = true; roof.receiveShadow = true; roof.name = 'build-roof';
   group.add(roof);
+  // the outline of the roofs while she builds: lines, coloured by vertex, no shadow, drawn over nothing else
+  const outline = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.95 }));
+  outline.name = 'build-roof-outline'; outline.visible = false; outline.frustumCulled = false;
+  group.add(outline);
+  let isInside = false, isBuilding = false;
+  const showRoof = () => { roof.visible = !isInside && !isBuilding; outline.visible = isBuilding; };
+  /** The outline of the roofs of `g`: whole and warm over the rooms, dashed and faint over the walls still open. */
+  const drawOutline = (g: Grid, roofs: readonly Roof[]) => {
+    const pos: number[] = [], col: number[] = [];
+    const line = (a: number[], b: number[], c: THREE.Color) => { pos.push(...a, ...b); col.push(c.r, c.g, c.b, c.r, c.g, c.b); };
+    for (const r of roofs) for (const [a, b] of roofEdges(r, g)) line(a, b, OUTLINE_ROOM);
+    for (const r of pendingRoofsOf(g, roofs)) {
+      for (const [a, b] of roofEdges(r, g)) {
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.max(1, Math.round(len / DASH));
+        for (let k = 0; k < n; k++) {
+          const t0 = k / n, t1 = (k + 0.6) / n, at = (t: number) => a.map((v, i) => v + (b[i] - v) * t);
+          line(at(t0), at(t1), OUTLINE_OPEN);
+        }
+      }
+    }
+    outline.geometry.dispose();
+    outline.geometry = new THREE.BufferGeometry();
+    outline.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    outline.geometry.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    drawn.outline = roofs.length + pendingRoofsOf(g, roofs).length;
+  };
 
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), at = new THREE.Vector3();
   const drawn: Record<string, number> = {};
@@ -107,14 +169,26 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
       const forms: { key: BatchShape | 'gateleaf'; m: THREE.Matrix4; tint: THREE.Color }[] = [];
       last = g;
       const below = new Map<number, number>();      // the height reached in each cell so far
-      for (const { x, z, piece } of pieces(g)) {
+      let fences = 0;                                // the pieces of fence (drawn by their half spans)
+      for (const { x, z, f, piece } of pieces(g)) {
         const s = shapeOf(piece.kind);
         const cell = x + z * g.w, y = below.get(cell) ?? 0;
         below.set(cell, y + tallOf(piece.kind));
         if (!s) continue;
         const i = n.get(s)!;
-        if (i >= cap) continue;
         at.set(x - g.w / 2 + 0.5, y, z - g.d / 2 + 0.5);
+        if (s === 'fence') {
+          // its half spans, each turned from +x to its way (a quarter turn a step, as a piece's own turn)
+          const b = meshes.get('fence')!.body;
+          let k = i;
+          for (const turn of fenceSpans(g, x, z, f, piece.rot)) {
+            if (k >= cap * 4) break;
+            b.setMatrixAt(k, m4.compose(at, q.setFromAxisAngle(up, (turn * Math.PI) / 2), one)); b.setColorAt(k, tintOf(piece.kind)); k++;
+          }
+          n.set(s, k); fences++;
+          continue;
+        }
+        if (i >= cap) continue;
         m4.compose(at, q.setFromAxisAngle(up, (piece.rot * Math.PI) / 2), one);
         n.set(s, i + 1);
         const lit: BaseShape | null = (SHAPES as readonly string[]).includes(s) ? s as BaseShape : LIT.includes(s as BatchShape) ? 'lamp' : null;
@@ -135,15 +209,16 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
         b.count = n.get(s)!; b.instanceMatrix.needsUpdate = true;
         if (b.instanceColor) b.instanceColor.needsUpdate = true;
         if (glow) { glow.count = Math.min(cap, glowN.get(s)!); glow.instanceMatrix.needsUpdate = true; }
-        drawn[s] = b.count;
+        drawn[s] = s === 'fence' ? fences : b.count;
       }
       formCopies = lay(formCopies, forms);
       batch.visible = formCopies.length + plantCopies.length > 0;
       for (const s of BATCH_SHAPES) drawn[s] = n.get(s)!;
-      const roofs = roofsOf(g).map((r) => roofGeometry(r, g));
+      const rooms = roofsOf(g), roofs = rooms.map((r) => roofGeometry(r, g));
       roof.geometry.dispose();
       roof.geometry = roofs.length ? mergeGeometries(roofs, false)! : new THREE.BufferGeometry();
       drawn.roof = roofs.length;
+      if (isBuilding) drawOutline(g, rooms);
     },
     plants(list) {
       const n = new Map<PlantShape, number>([...PLANT_SHAPES, ...WORLD_PLANTS].map((s) => [s, 0]));
@@ -167,13 +242,15 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
       }
     },
     swing(open) { swung = { ...open }; if (last) this.update(last); },
-    inside(v) { roof.visible = !v; },
+    inside(v) { isInside = v; showRoof(); },
+    building(on) { isBuilding = on; if (on && last) drawOutline(last, roofsOf(last)); showRoof(); },
     counts: () => ({ ...drawn }),
     dispose() {
       for (const { body: b, glow } of meshes.values()) { b.geometry.dispose(); b.dispose(); if (glow) { glow.geometry.dispose(); glow.dispose(); } }
       for (const m of plantMeshes.values()) { m.geometry.dispose(); m.dispose(); }
       batch.dispose(); batchBody.dispose();
       roof.geometry.dispose(); body.dispose();
+      outline.geometry.dispose(); (outline.material as THREE.Material).dispose();
       group.removeFromParent();
     },
   };

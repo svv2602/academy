@@ -45,7 +45,7 @@ describe('the building, a scene of the place', () => {
     expect(view.counts().wall).toBe(1);
     expect(erased).toEqual([[0, 0, 'wall']]);
     (document.querySelector('#buildSide .end') as HTMLElement).dispatchEvent(new Event('pointerdown'));
-    expect(await end).toEqual({ placed: { wall: 1, door: 1 }, roof: true });
+    expect(await end).toEqual({ placed: { wall: 1, door: 1 }, roof: false });      // a wall and a door are no room yet (./roof.ts)
     expect(g.busy).toBe(false);
     expect(g.camTask).toBeNull();
     expect(g.camera.fov).toBe(55);

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { emptyGrid, put, type Grid } from './grid';
-import { EAVES, roofGeometry, roofsOf, type Roof } from './roof';
+import { EAVES, insideOf, pendingRoofsOf, roofEdges, roofGeometry, roofsOf } from './roof';
 
 /** Builds the walls of `rows` ('#' a wall, 'D' a door, 'w' a window, '.' nothing; a row a z), `high` of them a column. */
 function plot(rows: string[], high = 1): Grid {
@@ -11,29 +11,49 @@ function plot(rows: string[], high = 1): Grid {
   }));
   return g;
 }
-const covers = (r: Roof, x: number, z: number) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
 
 describe('the roof of one button', () => {
   it('a house of four walls and a door: one roof over its rectangle, the ridge along the longer side, at its height', () => {
     const g = plot(['#####', '#...#', '##D##'], 2);
     expect(roofsOf(g)).toEqual([{ x0: 0, z0: 0, x1: 4, z1: 2, y: 2, along: 'x' }]);
   });
-  it('an L and a U: every wall under the roof - no hole at a corner', () => {
-    for (const rows of [['#....', '#....', '#....', '#####'], ['#...#', '#...#', '##D##']]) {
-      const g = plot(rows), [r] = roofsOf(g);
-      expect(roofsOf(g)).toHaveLength(1);
-      rows.forEach((row, z) => [...row].forEach((ch, x) => { if (ch !== '.') expect(covers(r, x, z), `${rows.join('/')} at ${x},${z}`).toBe(true); }));
+  it('no room, no roof: a lone wall, a row, an L, a U, a block of walls with nothing inside (the report of 2026-12-09)', () => {
+    for (const rows of [['#'], ['#####'], ['#....', '#....', '#....', '#####'], ['#...#', '#...#', '##D##'], ['##', '##'], ['###', '###', '###']]) {
+      expect(roofsOf(plot(rows)), rows.join('/')).toEqual([]);
     }
+    // the U closed by its fourth side: now a room
+    expect(roofsOf(plot(['#####', '#...#', '#...#', '##D##']))).toHaveLength(1);
   });
-  it('two houses apart: two roofs; a fence, a lamp, a path, a floor make no house', () => {
-    const g = plot(['##..##', '##..##']);
-    expect(roofsOf(g).map((r) => [r.x0, r.x1])).toEqual([[0, 1], [4, 5]]);
+  it('what is inside: the cells shut in on every side by walls, windows and doors - a fence, a path or a gap lets the ground in', () => {
+    const closed = insideOf(plot(['###', '#.#', '###']));
+    expect(closed.filter(Boolean)).toHaveLength(1);
+    expect(closed[1 + 1 * 8]).toBe(true);
+    const gap = plot(['###', '#..', '###']);
+    expect(insideOf(gap).some(Boolean)).toBe(false);
+    const fenced = plot(['###', '#.#', '###']);
+    fenced.cols[2 + 1 * 8] = []; put(fenced, 2, 1, 'fence');
+    expect(insideOf(fenced).some(Boolean)).toBe(false);
+    expect(roofsOf(fenced)).toEqual([]);
+    // a corner of two walls only touching at a corner still shuts in (she cannot pass between them)
+    expect(insideOf(plot(['.#.', '#.#', '.#.'])).filter(Boolean)).toHaveLength(1);
+  });
+  it('a room by the edge of the plot is a room; things inside it (a bed, a table, a floor) keep it one', () => {
+    const g = plot(['###', '#.#', '###']);
+    put(g, 1, 1, 'floor'); put(g, 1, 1, 'table');
+    expect(roofsOf(g)).toEqual([{ x0: 0, z0: 0, x1: 2, z1: 2, y: 1, along: 'x' }]);
+  });
+  it('two rooms with a wall between: one roof over both; two houses apart: two roofs; a wall sticking out stays out', () => {
+    expect(roofsOf(plot(['#####', '#.#.#', '#####']))).toEqual([{ x0: 0, z0: 0, x1: 4, z1: 2, y: 1, along: 'x' }]);
+    const apart = plot(['###.###', '#.#.#.#', '###.###']);
+    expect(roofsOf(apart).map((r) => [r.x0, r.x1])).toEqual([[0, 2], [4, 6]]);
+    const tail = plot(['###', '#.#', '#####']);
+    expect(roofsOf(tail)).toEqual([{ x0: 0, z0: 0, x1: 2, z1: 2, y: 1, along: 'x' }]);
     const yard = emptyGrid(8, 8, 3);
     for (const k of ['fence', 'lamp', 'path', 'floor', 'flowerbed']) put(yard, 0, 0, k);
     expect(roofsOf(yard)).toEqual([]);
   });
-  it('a taller column lifts the roof of its house: the height of its highest column', () => {
-    const g = plot(['###']);
+  it('a taller wall lifts the roof of its room: the height of its highest wall', () => {
+    const g = plot(['###', '#.#', '###']);
     put(g, 1, 0, 'wall'); put(g, 1, 0, 'wall_window');
     expect(roofsOf(g)[0].y).toBe(3);
   });
@@ -47,10 +67,27 @@ describe('the roof of one button', () => {
     expect(box.min.y).toBeCloseTo(2);
     expect(box.max.y).toBeGreaterThan(2.5);
     expect(geo.getAttribute('position').count).toBe(18);         // six triangles: two slopes of two, two gables
-    const tall = plot(['##', '##', '##', '##']);
+    const tall = plot(['###', '#.#', '#.#', '#.#', '###']);
     const along = roofGeometry(roofsOf(tall)[0], tall);
     const b2 = new THREE.Box3().setFromBufferAttribute(along.getAttribute('position') as THREE.BufferAttribute);
     expect(roofsOf(tall)[0].along).toBe('z');
     expect(b2.max.z - b2.min.z).toBeGreaterThan(b2.max.x - b2.min.x);
+  });
+});
+
+describe('the roofs still to come and their edges', () => {
+  it('walls that shut nothing in are a roof to come over their rectangle; walls under a roof are not', () => {
+    const g = plot(['###.##', '#.#...', '###...']);
+    expect(roofsOf(g)).toHaveLength(1);
+    expect(pendingRoofsOf(g)).toEqual([{ x0: 4, z0: 0, x1: 5, z1: 0, y: 1, along: 'x' }]);
+    expect(pendingRoofsOf(plot(['#####', '#...#', '##D##']))).toEqual([]);
+  });
+  it('the edges of a roof: four eaves, the ridge, four slopes up to it - on the corners of its geometry', () => {
+    const g = plot(['#####', '#...#', '##D##'], 2), r = roofsOf(g)[0];
+    const edges = roofEdges(r, g);
+    expect(edges).toHaveLength(9);
+    const box = new THREE.Box3().setFromBufferAttribute(roofGeometry(r, g).getAttribute('position') as THREE.BufferAttribute);
+    for (const p of edges.flat()) expect(box.containsPoint(new THREE.Vector3(...p).multiplyScalar(0.9999).add(box.getCenter(new THREE.Vector3()).multiplyScalar(0.0001))), String(p)).toBe(true);
+    expect(Math.max(...edges.flat().map((p) => p[1]))).toBeCloseTo(box.max.y);
   });
 });

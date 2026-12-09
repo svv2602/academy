@@ -63,7 +63,8 @@ describe('the pieces of the building', () => {
   it('a world\'s shape does what the shape it stands for does: walls keep her out and get a roof, lanterns light with the lantern\'s light', () => {
     expect(roleOf('logwall')).toBe('wall'); expect(roleOf('gingerwall')).toBe('wall'); expect(roleOf('wall_rose')).toBe('wall');
     const g = emptyGrid(8, 8, 3);
-    for (const x of [0, 1, 2]) put(g, x, 0, x === 1 ? 'gingerwall' : 'logwall');
+    // a room of the worlds' walls: a ring of three by three, the gingerbread ones on its middle row
+    for (let z = 0; z < 3; z++) for (let x = 0; x < 3; x++) if (x !== 1 || z !== 1) put(g, x, z, z === 1 ? 'gingerwall' : 'logwall');
     expect(roofsOf(g)).toHaveLength(1);
     for (const [k, solid] of [['logwall', true], ['stump', true], ['shellfence', true], ['belllamp', true], ['candylamp', true], ['vane', true],
       ['rosearch', false], ['coralbed', false], ['cloudstep', false]] as const) {

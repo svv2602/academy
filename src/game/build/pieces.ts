@@ -173,6 +173,17 @@ export function shapeGeometry(shape: Shape): { body: THREE.BufferGeometry; glow?
   }
 }
 
+/**
+ * Half a span of a fence, from its cell's middle towards +x: a post in the middle with its cap, two rails to the cell's
+ * edge. ./render.ts draws a fence by these, one towards each fence or gate beside it, so that the sections join by
+ * themselves (the customer 2026-12-09: «делаем сразу все пункты по максимуму» - the report's fence round the beds with
+ * a way in); `shapeGeometry('fence')` - one whole span - stays the piece's own picture and ghost.
+ */
+export function fenceHalfGeometry(): THREE.BufferGeometry {
+  return merge([box(0.1, 0.7, 0.1, 0, 0, 0, P.wood), box(0.12, 0.06, 0.12, 0, 0.7, 0, P.woodDark),
+    box(0.5, 0.07, 0.05, 0.25, 0.22, 0, P.wood), box(0.5, 0.07, 0.05, 0.25, 0.5, 0, P.wood)]);
+}
+
 /** m: where a gate's leaf turns, from its cell's middle (its left post). */
 export const GATE_HINGE = -0.38;
 /** The leaf of a gate, shut, its hinge at x GATE_HINGE: a frame of boards and a cross brace (vertex colours). */

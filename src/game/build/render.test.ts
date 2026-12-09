@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { emptyGrid, pieces, put } from './grid';
 import { HOME_SHAPES, REWARD_SHAPES, SHAPES, WORLD_SHAPES } from './pieces';
 import { PLANTS, PLANT_SHAPES, WORLD_PLANTS } from './plants';
-import { SHADOWED, createBuildView } from './render';
+import { SHADOWED, createBuildView, fenceSpans } from './render';
 
 /** The draw calls of the group as the renderer would count them: a mesh with copies (or any roof) once, twice if it casts a shadow. */
 function calls(group: THREE.Group) {
@@ -65,16 +65,84 @@ describe('the building drawn', () => {
     expect(p.x).toBeCloseTo(-1.5); expect(p.y).toBeCloseTo(0.15); expect(p.z).toBeCloseTo(-1.5);
     expect(new THREE.Euler().setFromQuaternion(q).y).toBeCloseTo(Math.PI / 2);
   });
-  it('a house: its roof drawn, hidden while she is inside', () => {
+  it('a house: its roof drawn over a room only, hidden while she is inside', () => {
     const v = createBuildView({ w: 8, d: 8, h: 3 });
     const g = emptyGrid(8, 8, 3);
     for (const x of [0, 1, 2]) put(g, x, 0, 'wall');
     v.update(g);
     const roof = v.group.getObjectByName('build-roof') as THREE.Mesh;
+    expect(roof.geometry.getAttribute('position')).toBeUndefined();      // a row of walls: no room, no roof
+    for (let z = 1; z < 3; z++) for (const x of [0, 1, 2]) if (x !== 1 || z !== 1) put(g, x, z, z === 2 && x === 1 ? 'door' : 'wall');
+    v.update(g);
     expect(roof.geometry.getAttribute('position').count).toBe(18);
     v.inside(true);
     expect(roof.visible).toBe(false);
     v.dispose();
     expect(v.group.parent).toBeNull();
+  });
+});
+
+describe('a fence joins its neighbours by itself', () => {
+  const sorted = (a: number[]) => [...a].sort();
+  it('alone or with one neighbour it runs straight; at a corner, a T, a cross it turns to each fence beside it', () => {
+    const g = emptyGrid(8, 8, 3);
+    put(g, 3, 3, 'fence', 1);
+    expect(sorted(fenceSpans(g, 3, 3, 0, 1))).toEqual([1, 3]);           // alone: along its own turn (-z and +z)
+    put(g, 4, 3, 'fence_rose');
+    expect(sorted(fenceSpans(g, 3, 3, 0, 1))).toEqual([0, 2]);           // one to the +x: straight through
+    put(g, 3, 4, 'fence');
+    expect(sorted(fenceSpans(g, 3, 3, 0, 1))).toEqual([0, 3]);           // a corner: +x and +z
+    put(g, 3, 2, 'shellfence');
+    expect(sorted(fenceSpans(g, 3, 3, 0, 1))).toEqual([0, 1, 3]);        // a T, the sea's shells a fence too
+    put(g, 2, 3, 'fence');
+    expect(sorted(fenceSpans(g, 3, 3, 0, 1))).toEqual([0, 1, 2, 3]);     // a cross
+  });
+  it('a gate joins a fence beside it along its posts only; a wall never does; another floor is not beside it', () => {
+    const g = emptyGrid(8, 8, 3);
+    put(g, 3, 3, 'fence'); put(g, 4, 3, 'gate', 0); put(g, 3, 4, 'gate', 0); put(g, 2, 3, 'wall');
+    expect(sorted(fenceSpans(g, 3, 3, 0, 1))).toEqual([0, 2]);           // the gate on +x (its posts along x); the one on +z is across
+    const h = emptyGrid(8, 8, 3);
+    put(h, 3, 3, 'floor'); put(h, 3, 3, 'fence'); put(h, 4, 3, 'fence');
+    expect(sorted(fenceSpans(h, 3, 3, 1, 0))).toEqual([0, 2]);           // up on a floor: the fence below the floor's height is not its neighbour
+    expect(sorted(fenceSpans(h, 3, 3, 1, 1))).toEqual([1, 3]);
+  });
+  it('drawn by half spans in one mesh: a ring of fence, its corners turned; counted as the pieces it is', () => {
+    const v = createBuildView({ w: 8, d: 8, h: 3 }), g = emptyGrid(8, 8, 3);
+    for (const [x, z] of [[1, 1], [2, 1], [3, 1], [1, 2], [3, 2], [1, 3], [3, 3]]) put(g, x, z, 'fence');
+    put(g, 2, 3, 'gate', 0);
+    v.update(g);
+    const m = v.group.getObjectByName('build-fence') as THREE.InstancedMesh;
+    expect(v.counts().fence).toBe(7);
+    // the corners two halves, the sides two, the two by the gate two: 7 pieces of two halves each
+    expect(m.count).toBe(14);
+    v.dispose();
+  });
+});
+
+describe('the outline of the roofs while she builds', () => {
+  it('building: the roof hidden, its outline shown - a room warm and whole, open walls dashed; inside and building both kept', () => {
+    const v = createBuildView({ w: 8, d: 8, h: 3 }), g = emptyGrid(8, 8, 3);
+    for (const [x, z] of [[0, 0], [1, 0], [2, 0], [0, 1], [2, 1], [0, 2], [1, 2], [2, 2], [5, 0], [6, 0]]) put(g, x, z, 'wall');
+    v.update(g);
+    const roof = v.group.getObjectByName('build-roof')!, outline = v.group.getObjectByName('build-roof-outline') as THREE.LineSegments;
+    expect(roof.visible).toBe(true); expect(outline.visible).toBe(false);
+    v.building(true);
+    expect(roof.visible).toBe(false); expect(outline.visible).toBe(true);
+    expect(v.counts().outline).toBe(2);                                  // the room's roof and the open pair's
+    const colours = outline.geometry.getAttribute('color').array as Float32Array;
+    const warm = new THREE.Color('#ffc94d');
+    const firstIsWarm = Math.abs(colours[0] - warm.r) < 1e-6 && Math.abs(colours[2] - warm.b) < 1e-6;
+    expect(firstIsWarm).toBe(true);
+    // 9 edges whole of the room; the open pair's edges cut into dashes: more than 9 segments of white
+    const n = outline.geometry.getAttribute('position').count / 2;
+    expect(n).toBeGreaterThan(18);
+    // a wall more closes the pair into nothing new: the outline follows the plot while she builds
+    put(g, 7, 0, 'wall'); v.update(g);
+    expect(v.counts().outline).toBe(2);
+    v.inside(true); v.building(false);
+    expect(roof.visible).toBe(false); expect(outline.visible).toBe(false);   // still inside: still hidden
+    v.inside(false);
+    expect(roof.visible).toBe(true);
+    v.dispose();
   });
 });
