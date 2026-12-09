@@ -29,16 +29,20 @@ export interface FeederHost {
   readonly visit: (id: string, at: { x: number; z: number }, eaten: () => boolean) => boolean;
   /** An animal ate: its joy is its own; the place's word. */
   readonly onEat?: (id: string) => void;
+  /** The plot's own state that holds its feeders (`feeder`), and its middle - the second plot's (./layout.ts PLOT_NORTH); the store of crops is the place's. */
+  readonly field?: Record<string, unknown>;
+  readonly at?: { x: number; z: number };
 }
 
 export function createFeeders(host: FeederHost) {
   const { g } = host;
-  const ws = g.ws as unknown as Record<string, unknown>;
+  const ws = g.ws as unknown as Record<string, unknown>, field = host.field ?? ws;
+  const cellAt = (x: number, z: number) => cellWorld(x, z, host.at);
   const rnd = mulberry32(53);
   const next = new Map<string, number>();
   let clock = 0, tick = 0, eaten = 0;
-  const feeders = (): Record<string, Feed> => feedersOf(ws);
-  const store = (f: Record<string, Feed>) => { if (Object.keys(f).length) ws.feeder = f; else delete ws.feeder; g.persist(); };
+  const feeders = (): Record<string, Feed> => feedersOf(field);
+  const store = (f: Record<string, Feed>) => { if (Object.keys(f).length) field.feeder = f; else delete field.feeder; g.persist(); };
   /** The feeders standing on the plot (on any floor), their cells. */
   const standing = () => { const gr = host.grid(); return gr ? pieces(gr).filter((p) => shapeOf(p.piece.kind) === 'feeder').map((p) => ({ x: p.x, z: p.z })) : []; };
 
@@ -53,7 +57,7 @@ export function createFeeders(host: FeederHost) {
       let best = FILL_REACH;
       for (const c of standing()) {
         if (!canFill(f[`${c.x},${c.z}`] ?? {}, crops)) continue;
-        const m = cellWorld(c.x, c.z), d = Math.hypot(m.x - h.x, m.z - h.z);
+        const m = cellAt(c.x, c.z), d = Math.hypot(m.x - h.x, m.z - h.z);
         if (d < best) { best = d; near = c; at.set(m.x, 0, m.z); }
       }
       return !!near;
@@ -67,7 +71,7 @@ export function createFeeders(host: FeederHost) {
     f[key] = feed;
     ws.crops = crops;
     store(f);
-    const m = cellWorld(x, z);
+    const m = cellAt(x, z);
     g.sparks.burst(new THREE.Vector3(m.x, 0.8, m.z), '#fff2a8', 16, 1.4);
     sfx('pop');
     return moved;
@@ -87,9 +91,9 @@ export function createFeeders(host: FeederHost) {
         if (!a.plant) continue;
         const due = next.get(a.id) ?? (next.set(a.id, clock + FEED_EVERY[0] * rnd()), next.get(a.id)!);
         if (clock < due) continue;
-        const key = feederFor(a.plant, feeders(), a.at, cellWorld);
+        const key = feederFor(a.plant, feeders(), a.at, cellAt);
         if (!key) continue;
-        const [x, z] = key.split(',').map(Number), m = cellWorld(x, z), d = Math.hypot(a.at.x - m.x, a.at.z - m.z) || 1;
+        const [x, z] = key.split(',').map(Number), m = cellAt(x, z), d = Math.hypot(a.at.x - m.x, a.at.z - m.z) || 1;
         const to = { x: m.x + ((a.at.x - m.x) / d) * AT_FEEDER, z: m.z + ((a.at.z - m.z) / d) * AT_FEEDER };
         const plant = a.plant, id = a.id;
         if (host.visit(id, to, () => { const ff = feeders(); if (!eat(ff, key, plant)) return false; store(ff); eaten++; host.onEat?.(id); return true; })) {

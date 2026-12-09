@@ -7,7 +7,7 @@ import type { Plant, Stage } from '../../game/build/plants';
 import { sfx } from '../../core/audio';
 import { createBuildView } from '../../game/build/render';
 import { roofsOf } from '../../game/build/roof';
-import { edgePieces, emptyEdges, loadEdges, storeEdges, type Edges } from '../../game/build/edges';
+import { edgeCounts, edgePieces, emptyEdges, loadEdges, storeEdges, type Edges } from '../../game/build/edges';
 import type { Spot } from '../../game/player';
 import { dayKey } from '../../game/playtime';
 import type { WorldScope } from '../../game/scope';
@@ -77,6 +77,8 @@ export interface GladePlot {
   catPlant(n: number, plant: Plant): number;
   /** The beds of the plot: how many stand, how many are planted. */
   beds(): { all: number; planted: number };
+  /** How many of a kind stand on this plot, in its cells and on its edges (the other plot's `elsewhere`). */
+  standing(kind: string): number;
   /** The tables standing on the plot: the middle of each one's top, in the world (the kitchen, ./kitchen.ts). */
   tables(): THREE.Vector3[];
   /** The first carrot growing quickly now: its cell and the step shown (null - none); the walkthrough's (?debug). */
@@ -104,15 +106,30 @@ export interface PlotHooks {
   onQuickRipe?(): void;
 }
 
-export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): GladePlot {
+/**
+ * Where a plot keeps what is built on it and stands: `field` - the object holding its `build`, `edges` and `beds` (the
+ * place's state for the first plot, `worlds.glade.north` for the second, ./layout.ts PLOT_NORTH); `at` - its middle.
+ * What is the place's whatever the plot - the flags of the first seed and the quick first carrot, the crops and their
+ * first days - stays in the place's state (`g.ws`).
+ */
+export interface PlotWhere {
+  field: Record<string, unknown>; at: { x: number; z: number };
+  /** How many of a kind stand on the place's other plots: a beautiful piece given is put once, on whichever plot. */
+  elsewhere?(kind: string): number;
+}
+
+export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}, where?: PlotWhere): GladePlot {
+  /** The place's state: its flags, crops and first days. */
   const ws = g.ws as unknown as Record<string, unknown>;
-  const beds = () => ((ws.beds ??= {}) as Record<string, BedState>);
-  const origin = { x: PLOT.x, y: 0, z: PLOT.z }, yaw = 0;
+  /** This plot's own: its building, the walls on its edges, its beds. */
+  const field = where?.field ?? ws;
+  const beds = () => ((field.beds ??= {}) as Record<string, BedState>);
+  const origin = { x: where?.at.x ?? PLOT.x, y: 0, z: where?.at.z ?? PLOT.z }, yaw = 0;
   const stage = createStage(g, () => {});
-  let grid: Grid = loadBuild(ws, PLOT_SIZE).grid ?? loadBuild({}, PLOT_SIZE).grid!;
+  let grid: Grid = loadBuild(field, PLOT_SIZE).grid ?? loadBuild({}, PLOT_SIZE).grid!;
   // the walls on the cells' edges (../../game/build/edges.ts; the customer 2026-12-09 «по стенам - первый вариант»), a
   // field of their own beside the building; one of a later version is not read - drawn as none, not written
-  const readEdgesOf = (): Edges => loadEdges(ws, PLOT_SIZE).edges ?? emptyEdges(PLOT_SIZE.w, PLOT_SIZE.d, PLOT_SIZE.h);
+  const readEdgesOf = (): Edges => loadEdges(field, PLOT_SIZE).edges ?? emptyEdges(PLOT_SIZE.w, PLOT_SIZE.d, PLOT_SIZE.h);
   let edges: Edges = readEdgesOf();
   const circles: { x: number; z: number; r: number }[] = [];
   // the gates of a yard (`gates` below): how far each is open (rad), and those open enough to pass
@@ -141,7 +158,7 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
   async function open() {
     if (building) return null;
     const end = await openBuild(g, {
-      ws, size: PLOT_SIZE, view, origin, yaw, stage, kinds: () => PLOT_KINDS,
+      ws: field, size: PLOT_SIZE, view, origin, yaw, stage, kinds: () => PLOT_KINDS,
       // the beautiful pieces she was given, every one ever given (never hidden: none left to put - dim, with its 0),
       // in the order of the worlds; one is put while some are left, its number on its button
       gifts: () => GIFT_KINDS.filter((k) => (partsOf(g.save)[k] ?? 0) > 0),
@@ -158,7 +175,7 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
       },
       onErased: (x, z, kind) => { if (isBed(kind)) { delete beds()[`${x},${z}`]; g.persist(); } grid = building?.grid ?? grid; edges = building?.edges ?? edges; redraw(); },
     });
-    grid = loadBuild(ws, PLOT_SIZE).grid ?? grid;
+    grid = loadBuild(field, PLOT_SIZE).grid ?? grid;
     edges = readEdgesOf();
     redraw();
     return end;
@@ -170,10 +187,11 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
     g.persist(); redraw(); grown();
   }
 
-  /** How many of a beautiful piece she may still put: given (save.parts) less those standing on the plot. */
+  /** How many of a kind stand on this plot: in its cells and on its edges. */
+  const standing = (kind: string) => pieces(grid).filter((p) => p.piece.kind === kind).length + (edgeCounts(edges)[kind] ?? 0);
+  /** How many of a beautiful piece she may still put: given (save.parts) less those standing - on this plot and the place's others. */
   function free(kind: string) {
-    const standing = pieces(grid).filter((p) => p.piece.kind === kind).length;
-    return (partsOf(g.save)[kind] ?? 0) - standing;
+    return (partsOf(g.save)[kind] ?? 0) - standing(kind) - (where?.elsewhere?.(kind) ?? 0);
   }
   /** The kinds of seed she holds (the order of PLANTS). */
   const kindsHeld = () => seedKinds(seedsOf(g.save), PLANTS);
@@ -273,7 +291,7 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
   function setBeds(n: number, planted: number) {
     grid = emptyGrid(PLOT_SIZE.w, PLOT_SIZE.d, PLOT_SIZE.h);
     // the plot cleared: the walls on its edges too (written only if there were any)
-    if (edgePieces(edges).length) { edges = emptyEdges(PLOT_SIZE.w, PLOT_SIZE.d, PLOT_SIZE.h); storeEdges(ws, edges); }
+    if (edgePieces(edges).length) { edges = emptyEdges(PLOT_SIZE.w, PLOT_SIZE.d, PLOT_SIZE.h); storeEdges(field, edges); }
     for (const k of Object.keys(beds())) delete beds()[k];
     const today = dayKey(new Date());
     for (let i = 0; i < n; i++) {
@@ -281,7 +299,7 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
       put(grid, x, z, 'bed');
       if (i < planted) beds()[`${x},${z}`] = { plant: 'carrot', steps: 0, day: today };
     }
-    storeBuild(ws, grid);
+    storeBuild(field, grid);
     g.persist(); redraw();
   }
 
@@ -343,6 +361,7 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}): G
       free: (kind: string) => free(kind),
     },
     catPlant,
+    standing,
     beds: () => ({ all: pieces(grid).filter((p) => isBed(p.piece.kind)).length, planted: Object.keys(beds()).length }),
     tables: () => pieces(grid).filter((p) => p.piece.kind === 'table').map(({ x, z }) => {
       const col = grid.cols[z * grid.w + x], at = col.findIndex((q) => q.kind === 'table');

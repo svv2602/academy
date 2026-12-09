@@ -100,11 +100,17 @@ export function takeSeed(s: Save, plant: Plant): boolean {
 export function bedsOf(s: Pick<Save, 'worlds'>): { all: number; planted: number } {
   const ws = s.worlds?.[PLACE] as unknown as Record<string, unknown> | undefined;
   if (!ws) return { all: 0, planted: 0 };
-  const r = readBuild(ws.build, { w: 1, d: 1, h: 1 });
-  if (r.state !== 'ok') return { all: 0, planted: 0 };
-  const beds = ws.beds && typeof ws.beds === 'object' && !Array.isArray(ws.beds) ? ws.beds as Record<string, unknown> : {};
-  const cells = [...new Set(pieces(r.grid).filter((p) => isBed(p.piece.kind)).map((p) => `${p.x},${p.z}`))];
-  return { all: cells.length, planted: cells.filter((k) => beds[k]).length };
+  // both plots of the place: the first in its own state, the second (its «Розширення», 2026-12-09) in `north`
+  const north = ws.north && typeof ws.north === 'object' && !Array.isArray(ws.north) ? ws.north as Record<string, unknown> : null;
+  let all = 0, planted = 0;
+  for (const field of north ? [ws, north] : [ws]) {
+    const r = readBuild(field.build, { w: 1, d: 1, h: 1 });
+    if (r.state !== 'ok') continue;
+    const beds = field.beds && typeof field.beds === 'object' && !Array.isArray(field.beds) ? field.beds as Record<string, unknown> : {};
+    const cells = [...new Set(pieces(r.grid).filter((p) => isBed(p.piece.kind)).map((p) => `${p.x},${p.z}`))];
+    all += cells.length; planted += cells.filter((k) => beds[k]).length;
+  }
+  return { all, planted };
 }
 /** The empty beds of the place: bed cells with nothing planted there (`bedsOf`). */
 export function emptyBeds(s: Pick<Save, 'worlds'>): number {
