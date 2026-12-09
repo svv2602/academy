@@ -8122,7 +8122,7 @@ try {
       // ---- the satchel on her side (PLAY-61, src/game/satchel.ts): the whole set of the block "collect" gave it, worn with
       // the mushroom on its flap, the cat's word of the gift once on a quiet moment. The page 🎒 of the tab of the
       // collections: a tile a kind of the fairies' found, the mushroom ringed, and ✕; a real tap on another kind puts it on
-      // her flap, ✕ takes the satchel off, the mushroom again puts it on; the page in the other language too; stored ----
+      // her flap, ✕ takes the satchel off, the mushroom again puts it on; stored ----
       if (has('satchel')) {
         const fail = (what) => { throw new Error(`satchel: ${what}`); };
         const until = async (pred, arg, what, seconds = 10) => { if (!(await gameUntil(pred, arg, seconds))) fail(`${what} (in ${seconds} s of game time)`); };
@@ -8184,7 +8184,7 @@ try {
         }
         const stored = await g(() => { const s = JSON.parse(localStorage.getItem('amw-save') || '{}'); return { side: s.gear?.side ?? null, find: s.satchelFind ?? null, owned: (s.owned ?? []).includes('satchel') }; });
         if (stored.side !== 'satchel' || stored.find !== 'mushroom' || !stored.owned) fail(`what she chose is not stored: ${JSON.stringify(stored)}`);
-        console.log(`satchel: given by the whole set, the mushroom on its flap, "satchel_got" said once; the page 🎒: ${kinds.join(', ')} and ✕; ${picked} put on by a tap, ✕ took it off, the mushroom on again; measured in "${lang}" and "${other}"; stored`);
+        console.log(`satchel: given by the whole set, the mushroom on its flap, "satchel_got" said once; the page 🎒: ${kinds.join(', ')} and ✕; ${picked} put on by a tap, ✕ took it off, the mushroom on again; measured in "${lang}"; stored`);
       }
 
       // ---- the finds grown again (PLAY-40): 5-6 a day at the places of the find of the day, the cat's word once when she
