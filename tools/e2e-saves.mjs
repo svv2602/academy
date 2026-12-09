@@ -330,7 +330,13 @@ export const GROUPS = {
   // world done; a piece of its own: the block build takes some 2.5 min on the runner (try 47641221662: 119-148 s), and
   // parents-code, where it was tried, is the parents' long lists' (45 % of its limit with it). The gifts of tasks (PLAY-65)
   // here too: the card needs the glade open - the first world played, as this save has it.
-  glade: { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['build', 'gifts'] },
+  // The gifts in a piece of their own since 2026-12-09 (glade-gifts): the garden of the customer's word that day («ок, делаем
+  // сразу все пункты по максимуму») grows the block build, and glade came to 983-1013 s of its 1800 on mobile (build 395-721,
+  // gifts 137-230; the gates 48252892412, 48258253301 and the lead's of 2026-12-09). Offline (desktop) build is skipped
+  // (ONLINE_ONLY): the piece glade plays no block there.
+  glade: { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['build'] },
+  // the gifts of tasks (PLAY-65) from glade's save: the card needs the glade open - the first world played, as this save has it
+  'glade-gifts': { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['gifts'] },
   // the collections (PLAY-25), a piece of their own: in world1 the desktop run went past its 1080 s with them, and the
   // shop's on desktop has no room either (it came to them at 976 s). The unicorn's chain done, as in world2's save: "Play"
   // is a stop point and earns its achievements there; then no friend to play, the finds alone.
@@ -367,7 +373,7 @@ export const GROUPS = {
 };
 
 /** The groups that together play the whole world: CI plays each of them in each size but the phone held upright. */
-export const PIECES = ['world1', 'world2', 'world2b', 'finale', 'parents-code', 'shop', 'tasks2', 'tasks2b', 'tasks3', 'collect', 'wide', 'pip', 'pip-board', 'pip2', 'logic', 'fairy-ep', 'fairy-ep2', 'worst', 'grown', 'glade'];
+export const PIECES = ['world1', 'world2', 'world2b', 'finale', 'parents-code', 'shop', 'tasks2', 'tasks2b', 'tasks3', 'collect', 'wide', 'pip', 'pip-board', 'pip2', 'logic', 'fairy-ep', 'fairy-ep2', 'worst', 'grown', 'glade', 'glade-gifts'];
 /** The size of a tab of the browser held upright, and the one piece it plays (GROUPS.portrait). */
 export const UPRIGHT = 'mobile-portrait';
 export const UPRIGHT_PIECES = ['portrait'];

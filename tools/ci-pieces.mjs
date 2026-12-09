@@ -235,7 +235,8 @@ export function verdict({ plan = '', build = '', walk = '', worlds = '' } = {}, 
 // now): two sizes lying, 17 pieces each, and portrait - 35 walkthroughs (35 + 11 jobs of the probe world = 46). The rows
 // of desktop-tall are gone from the minutes below; their comments keep the measures other rows were taken from.
 // The same day world2, tasks2 and pip became two each (world2b, tasks2b, pip-board; desktop 1169-1389 s of 1800):
-// 41 walkthroughs (41 + 11 = 52).
+// 41 walkthroughs (41 + 11 = 52). On 2026-12-09 glade became two (glade, glade-gifts; mobile 983-1013 s of 1800 before the
+// garden grew the block build): 43 walkthroughs (43 + 11 = 54).
 /** How many jobs the account runs at once (seen 2026-12-01); the walkthroughs and the jobs of the probe world fit them. */
 export const RUNNERS = 40;
 /** Where the minutes below come from. */
@@ -269,7 +270,11 @@ export const WALK_MINUTES = {
   // the piece glade (2026-12-06): its trial x2 on the runner (try 47646531496, 47646531575; 4 of 4 green) - desktop-tall
   // 126 and 103 s (the block build 95 and 77), mobile 155 and 101 s (114 and 73), the longest piece and a minute to set
   // up a job; desktop (offline) not measured, taken as desktop-tall
-  'desktop glade': 3.2, 'mobile glade': 3.6,
+  // split in two on 2026-12-09 (glade = build, glade-gifts = gifts): the gates 48252892412 and 48258253301, a job from
+  // its start to its end - mobile glade 557 and 983 s (build 395 and 721, gifts 137 and 230), desktop 422 and 428 s (build
+  // skipped offline, gifts 371-372, a start of 51-56 s); the block's mean, a start and the job's setup (~1 min) each, and
+  // ~3 min more on build for the garden of 2026-12-09
+  'mobile glade': 13.5, 'mobile glade-gifts': 4.6, 'desktop glade': 2, 'desktop glade-gifts': 8.1,
   // collect split in two (collect, wide; 2026-12-06), no job of its own yet: the six green gates of collect 47679510234-
   // 47691814061 (its jobs 13.3-18.3 min, the walkthrough 615-1230 s), the mean of each piece's blocks there, its start
   // before the first block and the job's setup beside the walkthrough (desktop-tall: 11.2 and 8 min)
