@@ -25,7 +25,8 @@ export const SEA_TUFT: TuftLook = { base: '#2e6f55', tip: '#9fe0b4', height: [0.
 export const FLOOR_BITS = 500;
 /** The plankton: how many glints round her, and their look - pale aqua with a share of warm light. */
 export const PLANKTON = 180;
-export const PLANKTON_LOOK: MotesLook = { color: '#d6f6ff', size: [0.06, 0.06], height: [0.3, 6], seed: 23, second: { color: '#fff1b8', share: 0.25 } };
+// (no fireflies under the sea: the plankton stays as it is at night)
+export const PLANKTON_LOOK: MotesLook = { color: '#d6f6ff', size: [0.06, 0.06], height: [0.3, 6], seed: 23, second: { color: '#fff1b8', share: 0.25 }, night: 0 };
 
 /** Where nothing lies or grows on the open floor: the ways, the zones' middles, the grotto, what stands. */
 export function bare(x: number, z: number): boolean {

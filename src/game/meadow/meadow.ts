@@ -140,7 +140,14 @@ export interface MotesLook {
   readonly seed?: number;
   /** A second colour for a share of them (0..1): fireflies among the motes, say. */
   readonly second?: { readonly color: MoteColour; readonly share: number } | null;
+  /**
+   * How much they become fireflies at night (0..1; 1 when not said): warm yellow-green, a little larger, each one
+   * flashing in its own beat - the half of it at the full evening (../daytime.ts uNight, uDusk). The sea's plankton: 0.
+   */
+  readonly night?: number;
 }
+/** The fireflies' colour, as the shader writes it. */
+export const FIREFLY = [0.78, 1, 0.32] as const;
 /**
  * A colour of the motes: as the shader writes it (three numbers 0..1, not converted - the first world's warm white), or
  * any colour of three.js (a CSS colour is taken as sRGB).
@@ -154,7 +161,7 @@ export const MOTES = { color: [1, 0.95, 0.7] as MoteColour, size: [0.1, 0.1] as 
  * drawn with no magic; the buffer holds `extra` times more after them, drawn as the magic comes back.
  */
 export function motes(scene: THREE.Scene, count: number, extra: number, look: MotesLook = {}) {
-  const { color = MOTES.color, size = MOTES.size, height = MOTES.height, seed: seedOf = MOTES.seed, second = null } = look;
+  const { color = MOTES.color, size = MOTES.size, height = MOTES.height, seed: seedOf = MOTES.seed, second = null, night = 1 } = look;
   const rnd = mulberry32(seedOf);
   const all = count + Math.round(count * extra);
   const pos = new Float32Array(all * 3), seed = new Float32Array(all);
@@ -168,9 +175,11 @@ export function motes(scene: THREE.Scene, count: number, extra: number, look: Mo
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
     uniforms: { uTime, uCenter, uScale: { value: 1 }, uColor: { value: moteColour(color) }, uColor2: { value: moteColour(second?.color ?? color) },
-      uShare: { value: second?.share ?? 0 }, uSize: { value: new THREE.Vector2(size[0], size[1]) } },
+      uShare: { value: second?.share ?? 0 }, uSize: { value: new THREE.Vector2(size[0], size[1]) },
+      uNight, uDusk, uFlyK: { value: night }, uFly: { value: new THREE.Color(FIREFLY[0], FIREFLY[1], FIREFLY[2]) } },
     vertexShader: `
       uniform float uTime; uniform vec3 uCenter; uniform float uScale; uniform float uShare; uniform vec2 uSize; attribute float aSeed; varying float vA; varying float vB;
+      uniform float uNight; uniform float uDusk; uniform float uFlyK; varying float vF;
       void main(){
         vec3 p = position;
         p.x += sin(uTime * 0.3 + aSeed) * 1.5; p.z += cos(uTime * 0.23 + aSeed * 1.3) * 1.5;
@@ -178,17 +187,21 @@ export function motes(scene: THREE.Scene, count: number, extra: number, look: Mo
         p.xz = uCenter.xz + mod(p.xz - uCenter.xz + 30.0, 60.0) - 30.0;
         p.y += uCenter.y;
         vec4 mv = viewMatrix * vec4(p, 1.0);
-        vA = (0.45 + 0.55 * sin(uTime * 2.0 + aSeed * 7.0)) * smoothstep(30.0, 18.0, length(p.xz - uCenter.xz));
+        // at night they are fireflies: each flashes in its own beat and dims between (vF: how much of a firefly)
+        vF = clamp(max(uNight, 0.5 * uDusk) * uFlyK, 0.0, 1.0);
+        float twinkle = 0.45 + 0.55 * sin(uTime * 2.0 + aSeed * 7.0);
+        float flash = 0.12 + 0.88 * pow(max(0.0, sin(uTime * (1.1 + 0.6 * fract(aSeed * 3.7)) + aSeed * 5.3)), 6.0);
+        vA = mix(twinkle, flash * 2.0, vF) * smoothstep(30.0, 18.0, length(p.xz - uCenter.xz));
         vB = step(fract(aSeed * 7.13), uShare - 0.0001);
-        gl_PointSize = uScale * (uSize.x + uSize.y * fract(aSeed)) / -mv.z;
+        gl_PointSize = uScale * (uSize.x + uSize.y * fract(aSeed)) * (1.0 + 1.6 * vF) / -mv.z;
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `
-      uniform vec3 uColor; uniform vec3 uColor2; varying float vA; varying float vB;
+      uniform vec3 uColor; uniform vec3 uColor2; uniform vec3 uFly; varying float vA; varying float vB; varying float vF;
       void main(){
         float d = length(gl_PointCoord - 0.5);
         float a = smoothstep(0.5, 0.0, d);
-        gl_FragColor = vec4(mix(uColor, uColor2, vB) * a * a * vA, 1.0);
+        gl_FragColor = vec4(mix(mix(uColor, uColor2, vB), uFly, vF) * a * a * vA, 1.0);
       }`,
   });
   geo.setDrawRange(0, count);

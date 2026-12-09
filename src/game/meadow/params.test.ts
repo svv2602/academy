@@ -6,7 +6,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { COUNTS, createHerd, flowerGeometry, type Habitat } from './creatures';
-import { CLOUDS, MOTES, SKY, TUFT, cloudPack, driftSpots, grassTufts, inDrift, motes, skyDome, tuftParts, withMagic, type SkyLook } from './meadow';
+import { CLOUDS, FIREFLY, MOTES, SKY, TUFT, cloudPack, driftSpots, grassTufts, inDrift, motes, skyDome, tuftParts, withMagic, type SkyLook } from './meadow';
+import { uDusk, uNight } from '../daytime';
 
 const field = { ground: () => 0, radius: 30, skip: () => false };
 const matrices = (ms: THREE.InstancedMesh[]) => ms.flatMap((m) => Array.from({ length: m.count }, (_, i) => { const x = new THREE.Matrix4(); m.getMatrixAt(i, x); return x.elements.map((e) => +e.toFixed(5)).join(','); }));
@@ -53,6 +54,13 @@ describe('motes of light', () => {
     expect(u.uColor.value.toArray()).toEqual([1, 0.95, 0.7]);
     expect(u.uShare.value).toBe(0);
     expect(u.uSize.value.toArray()).toEqual([...MOTES.size]);
+  });
+  it('at night they become fireflies (the time of day\'s shares, read as they are), all of them unless a world says less', () => {
+    const u = uniforms({});
+    expect(u.uFlyK.value).toBe(1);
+    expect(u.uFly.value.toArray()).toEqual([...FIREFLY]);
+    expect(u.uNight).toBe(uNight); expect(u.uDusk).toBe(uDusk);
+    expect(uniforms({ night: 0 }).uFlyK.value).toBe(0);
   });
   it('a colour, sizes and a second colour for a share of them', () => {
     const u = uniforms({ color: [0.5, 0.8, 1], size: [0.2, 0.05], second: { color: [1, 1, 0.3], share: 0.25 } });
