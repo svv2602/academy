@@ -10478,6 +10478,13 @@ try {
           if (!(await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 20))) fail('the first plot\'s building did not close');
           const calls = await g(() => { let n = 0; __game.scene.traverse((o) => { if (o.name !== 'build') return; o.traverse((m) => { if (m.isMesh && m.visible && (m.isInstancedMesh ? m.count > 0 : !!m.geometry.getAttribute('position'))) n += m.castShadow ? 2 : 1; }); }); return n; });
           if (calls > 56) fail(`both plots draw ${calls} calls, twice a plot's budget is 56`);
+          // the glade's whole frame in that worst case: she by the seam, both plots built before her, the camera as it follows her
+          await g((p) => { __game.teleport(p.x, p.z + p.d / 2 + 1.5); __game.cam.yaw = 0; }, p0);
+          await framesDrawn(3); await cameraRests(10);
+          const frame = await g(() => ({ calls: __game.renderer.info.render.calls, tris: __game.renderer.info.render.triangles, q: __game.save.tier ?? null }));
+          console.log(`north: the glade's frame with both plots built alike: ${frame.calls} calls, ${Math.round(frame.tris / 1000)}k triangles (q${frame.q})`);
+          // the glade's limit (2026-12-09: 113 calls, 562k on the Mac at q2 with both built alike; the sea's 140 / 650k for a world)
+          if (frame.calls > 130 || frame.tris > 650_000) fail(`the glade's frame with both plots built: ${frame.calls} calls, ${Math.round(frame.tris / 1000)}k triangles - its limit is 130 calls, 650k`);
           // by the seam on the first plot's side: «Будувати» opens the first plot
           await g((p) => __game.teleport(p.x, p.z + p.d / 2 + 0.6), p0);
           if (!(await gameUntil(() => /Будувати/.test(document.getElementById('btnAct')?.textContent ?? '') && !document.getElementById('btnAct').classList.contains('hidden'), null, 10))) fail(`no «Будувати» on the first plot's side: ${await label()}`);
@@ -10492,7 +10499,7 @@ try {
           const cols = JSON.stringify(await g(() => __game.buildNorth.state().cols));
           await enter();
           if (JSON.stringify(await g(() => __game.buildNorth.state().cols)) !== cols) fail('the second plot is not the same after a reload');
-          told.push(`by the seam one «Будувати», the nearer plot's; ${plan.length} pieces on the second plot, stored in worlds.glade.north, the first's field untouched; a room with its roof; both built alike: ${calls} calls (budget 56); the same after a reload`);
+          told.push(`by the seam one «Будувати», the nearer plot's; ${plan.length} pieces on the second plot, stored in worlds.glade.north, the first's field untouched; a room with its roof; both built alike: ${calls} calls of the plots (budget 56), the frame ${frame.calls} calls, ${Math.round(frame.tris / 1000)}k triangles; the same after a reload`);
         } finally {
           // the save given back whole, the page at its start screen for the blocks after
           await g((s) => { if (s === null) localStorage.removeItem('amw-save'); else localStorage.setItem('amw-save', s); }, saved0);
