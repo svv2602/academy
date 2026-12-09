@@ -2233,6 +2233,7 @@ try {
         // its game is addition, asked by the clip of the bank (LEARN-42, ./replay-prep.mjs): not one of the rule's draw
         if (other.id !== 'unicorn') fail(`the first finished quest is "${other.id}", not the unicorn's: its game is not made sure`);
         await g(prepareReplay, { place: 'fairy:unicorn', weak: 'add', strong: ['compare'], before: 'pattern' });
+        const frame0 = await g(() => __game.frames.count());
         const mark = await g((id) => new Promise((res) => {
           const t0 = performance.now(), captions = window.__captions = [];
           const watch = () => {            // every line the bubble shows from now on
@@ -2253,21 +2254,31 @@ try {
         // A question of the bank (R37) is fetched the first time it is asked: src/core/voice.ts waits up to 4 s for it
         // (BANK_WAIT_MS), then says the general question of the task instead. So the question is waited for until one of the
         // two sounds - the bubble's key tells which - within that pause and a margin; nothing sounding by then fails below.
-        const asked = await page.waitForFunction(() => {
+        // The question is waited for by its start (a clip of the bubble's line started since the star), not caught sounding:
+        // on the slow runner one frame took 5.5 s (2026-12-08, run 48099582226) and the unicorn's question, 1.4-1.9 s, began
+        // and ended inside it - a wait polled once a frame never saw it sound. Polled by the clock, not by the frames.
+        const asked = await page.waitForFunction((from) => {
           const key = __game.line;
-          return !!key && window.__started.some((a) => !a.paused && !a.ended && window.__clip(a) === key) && key;
-        }, null, { timeout: T(6000) }).then((h) => h.jsonValue(), () => null); /* clock: audio */
+          return !!key && window.__started.some((a) => a.__n > from && window.__clip(a) === key) && key;
+        }, mark, { timeout: T(6000), polling: 100 }).then((h) => h.jsonValue(), () => null); /* clock: audio */
         const askedBy = !asked ? 'nothing' : /^q_/.test(asked) ? `its clip of the bank (${asked})`
           : `the general question (${asked}): no clip of the bank to play (not kept, without network; or not loaded in 4 s)`;
         const before = await saved();
-        const probe = await g(() => {
+        const probe = await g((from) => {
           const key = __game.line, n = window.__starts[key] ?? 0;
+          const mine = window.__started.filter((a) => a.__n > from && window.__clip(a) === key);
           const live = window.__started.filter((a) => !a.paused && !a.ended).map(window.__clip);
-          document.querySelector('#bubble').click();
-          return { key, live, again: (window.__starts[key] ?? 0) - n, inTask: __game.inTask };
-        });
+          const sounding = mine.some((a) => !a.paused && !a.ended), over = !sounding && mine.some((a) => a.ended);
+          if (sounding) document.querySelector('#bubble').click();
+          return { key, live, sounding, over, again: (window.__starts[key] ?? 0) - n, inTask: __game.inTask };
+        }, mark);
         if (!probe.inTask) fail(noPlan);
-        if (!probe.live.includes(probe.key)) fail(`the question "${probe.key}" is not sounding when its task opens (sounding: ${probe.live.join(' ') || 'nothing'})`);
+        if (!probe.sounding && !probe.over) fail(`the question "${probe.key}" did not sound when its task opened (sounding: ${probe.live.join(' ') || 'nothing'})`);
+        // Over already: it was heard to the end (checked below); the tap while it sounds cannot be tried in this run.
+        if (probe.over) {
+          const f = await g((from) => __game.frames.since(from), frame0);
+          console.log(`a talk right after the fifth star: the tap while the question sounds is not tried in this run - "${probe.key}" began and ended before the scenario could tap it: the longest frame since the star ${f.longest} ms (${f.at} s in), median ${f.median} ms of ${f.n} frames`);
+        }
         if (probe.again) fail(`a tap on the bubble started "${probe.key}" anew while it was still sounding`);
         await page.waitForFunction((k) => window.__started.findLast((a) => window.__clip(a) === k)?.paused, probe.key, { timeout: T(20000) }) /* clock: audio */
           .catch(() => fail(`the question "${probe.key}" did not end`));
@@ -2298,7 +2309,7 @@ try {
         if (after !== before) left.push(`the save changed: ${before} -> ${after}`);
         if (left.length) fail(left.join('; '));
         console.log(`a talk right after the fifth star (${other.id}): asked by ${askedBy}; ${names.join(', ')} heard to the end, "t_stars_back" turned away; `
-          + `a tap on the bubble repeated "${probe.key}" only once it was over; the closed task recorded nothing`);
+          + `${probe.over ? 'the tap while it sounded NOT TRIED (over before it)' : 'a tap while it sounded did not start it anew'}; a tap on the bubble repeated "${probe.key}" once it was over; the closed task recorded nothing`);
         hurried = true;
       };
       // ---- the fifth star in silence: its number "five" is heard to the end, and only then the praise ----
