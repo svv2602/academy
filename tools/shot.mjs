@@ -9975,10 +9975,20 @@ try {
           if (await gameUntil(cardUp, null, 4)) fail('a card of a gift rose over the plot while she builds');
           await tapAt(...Object.values(await center('#buildSide .end')).slice(0, 2));
           if (!(await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10))) fail('✅ did not end the building');
-          if (!(await gameUntil(cardUp, null, 20))) fail('the card of the gift owed while she built did not come after ✅');
+          // a card waits while a button of an action shows (src/game/gift-card.ts): away from the plot's «Будувати», then back
+          const back = await g(() => { const p = __game.hero.root.position; return { x: p.x, z: p.z }; });
+          let calmAt = null;
+          for (const [dx, dz] of [[-10, 0], [10, 0], [-9, -9], [9, -9], [0, -14], [-12, 6], [12, 6]]) {
+            await g(([o, dx, dz]) => { __game.teleport(o.x + dx, o.z + dz); }, [o, dx, dz]);
+            await gameSeconds(0.6);
+            if (await g(() => { const b = document.getElementById('btnAct'); return !b || b.classList.contains('hidden') || getComputedStyle(b).display === 'none'; })) { calmAt = [dx, dz]; break; }
+          }
+          if (!calmAt) fail('no place on the glade without a button of an action, to wait for the card');
+          if (!(await gameUntil(cardUp, null, 20))) fail(`the card of the gift owed while she built did not come after ✅: ${JSON.stringify(await g(() => ({ gifts: __game.gifts.state(), busy: __game.busy, line: __game.line, speaking: __game.speaking, trade: !document.getElementById('trade')?.classList.contains('hidden'), act: (document.getElementById('btnAct')?.className ?? '') + ':' + (document.getElementById('btnAct')?.textContent ?? ''), at: [Math.round(__game.hero.root.position.x), Math.round(__game.hero.root.position.z)], calm: __game.calm?.() ?? null })))}`);
           await tapOn('#giftNo').catch((e) => fail(`the ✕ of the card cannot be pressed: ${why(e)}`));
           await gameFor(() => !document.querySelector('#trade:not(.hidden) #giftCard'), null, 5).catch(() => fail('the card of the gift did not go by its ✕'));
           await g(() => { __game.gifts.hold(); __game.gifts.wait(null); });
+          await g((p) => { __game.teleport(p.x, p.z); }, back);
           told.push('a card of a gift owed while she built: none over the plot, after ✅ it came');
           // walls keep her out, the door lets her in; inside the house its roof is hidden
           const cell = (x, z) => ({ x: o.x + x - 3.5, z: o.z + z - 3.5 });
