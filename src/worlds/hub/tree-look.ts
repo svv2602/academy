@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { gltf, staticGeo } from '../../core/assets';
 import { fadeAtCamera, propMaterial } from '../../core/materials';
 import { mulberry32 } from '../../core/util';
+import { LAMP_UP, uLamps } from '../../game/daytime';
 import { PORTALS, TREE, trunkR } from './layout';
 
 /**
@@ -838,7 +839,9 @@ export function buildTreeLook(scene: THREE.Scene, stage: TreeStage, loads: TreeL
       lanterns.setColorAt(i, warm[i % warm.length]);
     }
     finish(lanterns);
-    updates.push((time) => { glow.color.setScalar(0.86 + 0.14 * Math.sin(time * 1.3)); });
+    // their breath; at evening and night they shine up (../../game/daytime.ts uLamps) - a half share: the string and the cap
+    // are in the same geometry and come up with them (the lead's word 2026-12-09: no draw of their own for them)
+    updates.push((time) => { glow.color.setScalar((0.86 + 0.14 * Math.sin(time * 1.3)) * (1 + LAMP_UP * 0.5 * uLamps.value)); });
 
     // Birds on the low branches: one by the middle of each, three more toward the tips; they turn, bob and peck.
     const colours = ['#5b9be0', '#ff8a5c', '#ffd24a', '#8fd16a', '#c79bff'].map((h) => new THREE.Color(h));

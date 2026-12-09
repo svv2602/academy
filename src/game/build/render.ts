@@ -24,6 +24,7 @@ import { BATCH_SHAPES, GATE_HINGE, SHAPES, gateLeafGeometry, shapeGeometry, shap
 import { roofGeometry, roofsOf, tallOf } from './roof';
 import { PLANT_SHAPES, WORLD_PLANTS, isWorldPlant, leafOf, plantGeometry, plantShape, type Plant, type PlantShape, type Stage, type WorldPlant } from './plants';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { lamp } from '../daytime';
 
 /** The shapes that cast a shadow. */
 export const SHADOWED: readonly BaseShape[] = ['wall', 'window', 'door', 'lamp'];
@@ -52,6 +53,8 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
   const cap = size.w * size.d * size.h;
   const body = propMaterial(0, { roughness: 0.9, flatShading: true });
   const meshes = new Map<BaseShape, { body: THREE.InstancedMesh; glow?: THREE.InstancedMesh }>();
+  // the glass of the windows and the lamps' light, one for all of them: a lamp - it shines up at night (../daytime.ts)
+  const lit = lamp(mat.own('glow', 'goldGlow', 0.8));
   for (const s of SHAPES) {
     const geo = shapeGeometry(s);
     const m = new THREE.InstancedMesh(geo.body, body, cap);
@@ -59,7 +62,7 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
     group.add(m);
     let glow: THREE.InstancedMesh | undefined;
     if (geo.glow) {
-      glow = new THREE.InstancedMesh(geo.glow, mat.glow('goldGlow', 0.8), cap);
+      glow = new THREE.InstancedMesh(geo.glow, lit, cap);
       glow.count = 0; glow.frustumCulled = false; glow.name = `build-${s}-glow`;
       group.add(glow);
     }
