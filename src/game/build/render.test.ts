@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { emptyGrid, pieces, put } from './grid';
 import { HOME_SHAPES, REWARD_SHAPES, SHAPES, WORLD_SHAPES } from './pieces';
 import { PLANTS, PLANT_SHAPES, WORLD_PLANTS } from './plants';
-import { SHADOWED, createBuildView, fenceSpans } from './render';
+import { EDGE_THIN, SHADOWED, createBuildView, edgeMatrix, fenceSpans } from './render';
+import { emptyEdges, putEdge } from './edges';
 
 /** The draw calls of the group as the renderer would count them: a mesh with copies (or any roof) once, twice if it casts a shadow. */
 function calls(group: THREE.Group) {
@@ -155,6 +156,50 @@ describe('the outline of the roofs while she builds', () => {
     expect(roof.visible).toBe(false); expect(outline.visible).toBe(false);   // still inside: still hidden
     v.inside(false);
     expect(roof.visible).toBe(true);
+    v.dispose();
+  });
+});
+
+describe('the walls on the edges, drawn', () => {
+  it('in the same meshes as the walls in cells, squeezed across; a door as it is; the worlds\' walls in their batch; no mesh more', () => {
+    const v = createBuildView({ w: 8, d: 8, h: 3 }), g = emptyGrid(8, 8, 3), e = emptyEdges(8, 8, 3);
+    const before = v.group.children.length;
+    for (const z of [2, 3]) { putEdge(e, 'x', 2, z, 'wall'); putEdge(e, 'x', 4, z, 'wall_rose'); }
+    putEdge(e, 'z', 2, 2, 'door'); putEdge(e, 'z', 2, 3, 'wall_window'); putEdge(e, 'z', 4, 2, 'logwall'); putEdge(e, 'z', 4, 3, 'wall');
+    v.update(g, e);
+    expect(v.group.children.length).toBe(before);
+    expect(v.counts()).toMatchObject({ wall: 5, window: 1, door: 1, logwall: 1, edges: 8, roof: 1 });
+    const wall = v.group.getObjectByName('build-wall') as THREE.InstancedMesh, m = new THREE.Matrix4();
+    wall.getMatrixAt(0, m);
+    const p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+    m.decompose(p, q, sc);
+    expect(p.x).toBeCloseTo(-2); expect(p.z).toBeCloseTo(-1.5); expect(sc.z).toBeCloseTo(EDGE_THIN);
+    const door = v.group.getObjectByName('build-door') as THREE.InstancedMesh;
+    door.getMatrixAt(0, m); m.decompose(p, q, sc);
+    expect(sc.z).toBeCloseTo(1); expect(p.z).toBeCloseTo(-2);
+    const glow = v.group.getObjectByName('build-window-glow') as THREE.InstancedMesh;
+    expect(glow.count).toBe(1);
+    v.dispose();
+  });
+  it('edgeMatrix: the middle of its line, a metre a floor, along z on a line x and along x on a line z', () => {
+    const e = { w: 8, d: 8 }, p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+    edgeMatrix(e, 'x', 0, 7, 2, undefined, 'wall_window').decompose(p, q, s);
+    expect([p.x, p.y, p.z]).toEqual([-4, 2, 3.5].map((n) => expect.closeTo(n)));
+    expect(new THREE.Vector3(1, 0, 0).applyQuaternion(q).z).toBeCloseTo(-1);      // its length along the line
+    edgeMatrix(e, 'z', 8, 0, 0).decompose(p, q, s);
+    expect([p.x, p.z]).toEqual([-3.5, 4].map((n) => expect.closeTo(n)));
+    expect(s.z).toBeCloseTo(EDGE_THIN);
+  });
+  it('the outline while she builds counts the edges: a room of them whole, walls on edges with no room a roof to come', () => {
+    const v = createBuildView({ w: 8, d: 8, h: 3 }), g = emptyGrid(8, 8, 3), e = emptyEdges(8, 8, 3);
+    for (const z of [2, 3]) { putEdge(e, 'x', 2, z, 'wall'); putEdge(e, 'x', 4, z, 'wall'); }
+    for (const x of [2, 3]) { putEdge(e, 'z', 2, x, 'wall'); putEdge(e, 'z', 4, x, 'wall'); }
+    putEdge(e, 'x', 7, 0, 'wall');
+    v.update(g, e); v.building(true);
+    expect(v.counts().roof).toBe(1);
+    expect(v.counts().outline).toBe(2);
+    v.swing({});                                                         // a redraw keeps the edges
+    expect(v.counts().edges).toBe(9);
     v.dispose();
   });
 });

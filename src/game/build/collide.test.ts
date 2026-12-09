@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { circlesOf, solidAt } from './collide';
+import { EDGE_R, circlesOf, solidAt } from './collide';
+import { emptyEdges, putEdge } from './edges';
 import { emptyGrid, put } from './grid';
 
 /** She (radius 0.4) may stand at p: no circle overlaps her - as the worlds' `resolve` pushes her out of one. */
@@ -36,5 +37,38 @@ describe('what of the building keeps her out', () => {
     expect(mean(flat).x).toBeCloseTo(10.5); expect(mean(flat).z).toBeCloseTo(-4.5);
     expect(mean(turned).x).toBeCloseTo(10 - 0.5); expect(mean(turned).z).toBeCloseTo(-4 - 0.5);
     expect(flat).toHaveLength(4);
+  });
+});
+
+describe('the walls on the edges keep her out by their line', () => {
+  it('a wall or a window on an edge: five circles along its line, none across; a door on it: none, whatever stands with it', () => {
+    const g = emptyGrid(8, 8, 3), e = emptyEdges(8, 8, 3);
+    putEdge(e, 'x', 4, 4, 'wall');                                  // the line x = 4 (0 m), over the cell z 4 (0..1 m)
+    const c = circlesOf(g, { x: 0, z: 0 }, 0, undefined, e);
+    expect(c).toHaveLength(5);
+    for (const p of c) { expect(p.x).toBeCloseTo(0); expect(p.r).toBe(EDGE_R); }
+    expect(c.map((p) => p.z).sort((a, b) => a - b)).toEqual([0.1, 0.3, 0.5, 0.7, 0.9].map((v) => expect.closeTo(v)));
+    putEdge(e, 'x', 4, 4, 'door');
+    expect(circlesOf(g, { x: 0, z: 0 }, 0, undefined, e)).toHaveLength(0);
+    const w = emptyEdges(8, 8, 3);
+    putEdge(w, 'z', 2, 3, 'wall_window');                            // the line z = 2 (-2 m) over the cell x 3 (-1..0 m)
+    const cw = circlesOf(g, { x: 0, z: 0 }, 0, undefined, w);
+    expect(cw.every((p) => Math.abs(p.z + 2) < 1e-9)).toBe(true);
+    expect(cw.map((p) => p.x).sort((a, b) => a - b)[0]).toBeCloseTo(-0.9);
+  });
+  it('a door on an edge between two walls on the edges leaves her 0.9 m: she is 0.8 m wide', () => {
+    const g = emptyGrid(8, 8, 3), e = emptyEdges(8, 8, 3);
+    putEdge(e, 'z', 4, 2, 'wall'); putEdge(e, 'z', 4, 3, 'door'); putEdge(e, 'z', 4, 4, 'wall');
+    const xs = circlesOf(g, { x: 0, z: 0 }, 0, undefined, e).map((p) => p.x);
+    const left = Math.max(...xs.filter((x) => x < -0.5)) + EDGE_R, right = Math.min(...xs.filter((x) => x > -0.5)) - EDGE_R;
+    expect(right - left).toBeCloseTo(0.9);
+  });
+  it('the edges turn with the plot, as its cells do', () => {
+    const g = emptyGrid(8, 8, 3), e = emptyEdges(8, 8, 3);
+    putEdge(e, 'x', 4, 4, 'wall');
+    const turned = circlesOf(g, { x: 10, z: 5 }, Math.PI / 2, undefined, e);
+    // x' = x cos + z sin, z' = -x sin + z cos: (0, z) -> (z, 0)
+    for (const p of turned) expect(p.z).toBeCloseTo(5);
+    expect(Math.min(...turned.map((p) => p.x))).toBeCloseTo(10.1);
   });
 });

@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import type { Grid } from './grid';
 import { roleOf } from './pieces';
+import { edgeAt, edgeClosed, edgePieces, type Edges } from './edges';
 
 /** The kinds a house is made of, by their role (./pieces.ts `roleOf`: the start of their id, or a world shape's role). */
 export const HOUSE = ['wall', 'door'];
@@ -23,29 +24,45 @@ const ofHouse = (kind: string) => HOUSE.includes(roleOf(kind));
 /** A roof in cells of the plot: the rectangle x0..x1, z0..z1 (the last cells included), its eaves' height, its ridge. */
 export interface Roof { x0: number; z0: number; x1: number; z1: number; y: number; along: 'x' | 'z' }
 
-/** The cells of the plot shut in by walls, windows and doors: not reached from beyond its edge, side by side, past none of them. */
-export function insideOf(g: Grid): boolean[] {
+/**
+ * The cells of the plot shut in by walls, windows and doors - in cells or on the edges between them (./edges.ts): not
+ * reached from beyond its edge, side by side, past none of them.
+ */
+export function insideOf(g: Grid, edges?: Edges | null): boolean[] {
   const house = (i: number) => g.cols[i].some((p) => ofHouse(p.kind));
   const out = new Array<boolean>(g.cols.length).fill(false);
   // from every cell of the edge that is no wall, the open ground spreads side by side
+  // the ground comes in at each cell of the edge through its outer side - unless a wall stands on that side's edge
   const todo: number[] = [];
-  for (let x = 0; x < g.w; x++) for (const z of [0, g.d - 1]) todo.push(x + z * g.w);
-  for (let z = 0; z < g.d; z++) for (const x of [0, g.w - 1]) todo.push(x + z * g.w);
+  for (let x = 0; x < g.w; x++) {
+    if (!edgeClosed(edges, 'z', 0, x)) todo.push(x);
+    if (!edgeClosed(edges, 'z', g.d, x)) todo.push(x + (g.d - 1) * g.w);
+  }
+  for (let z = 0; z < g.d; z++) {
+    if (!edgeClosed(edges, 'x', 0, z)) todo.push(z * g.w);
+    if (!edgeClosed(edges, 'x', g.w, z)) todo.push(g.w - 1 + z * g.w);
+  }
   const open = new Array<boolean>(g.cols.length).fill(false);
   while (todo.length) {
     const c = todo.pop()!;
     if (open[c] || house(c)) continue;
     open[c] = true;
     const x = c % g.w, z = Math.floor(c / g.w);
-    for (const [nx, nz] of [[x - 1, z], [x + 1, z], [x, z - 1], [x, z + 1]]) if (nx >= 0 && nz >= 0 && nx < g.w && nz < g.d) todo.push(nx + nz * g.w);
+    // to a cell beside it, unless the edge between them holds a wall, a window or a door
+    for (const [nx, nz, axis, i, j] of [[x - 1, z, 'x', x, z], [x + 1, z, 'x', x + 1, z], [x, z - 1, 'z', z, x], [x, z + 1, 'z', z + 1, x]] as const) {
+      if (nx >= 0 && nz >= 0 && nx < g.w && nz < g.d && !edgeClosed(edges, axis, i, j)) todo.push(nx + nz * g.w);
+    }
   }
   for (let i = 0; i < out.length; i++) out[i] = !open[i] && !house(i);
   return out;
 }
 
-/** The roofs of the plot: one over each set of rooms that touch, in the order their first cell is met. */
-export function roofsOf(g: Grid): Roof[] {
-  const inside = insideOf(g);
+/**
+ * The roofs of the plot: one over each set of rooms that touch, in the order their first cell is met. A side of a room
+ * shut by walls in cells takes those cells under the roof; a side shut by walls on the edges, the roof ends on the edge.
+ */
+export function roofsOf(g: Grid, edges?: Edges | null): Roof[] {
+  const inside = insideOf(g, edges);
   const house = (i: number) => g.cols[i].some((p) => ofHouse(p.kind));
   const at = (x: number, z: number) => x + z * g.w;
   // a room: its inside cells side by side, and its rectangle with the walls round it
@@ -63,7 +80,15 @@ export function roofsOf(g: Grid): Roof[] {
         seen.add(n); todo.push(n);
       }
     }
-    rects.push({ x0: Math.max(0, Math.min(...xs) - 1), z0: Math.max(0, Math.min(...zs) - 1), x1: Math.min(g.w - 1, Math.max(...xs) + 1), z1: Math.min(g.d - 1, Math.max(...zs) + 1) });
+    // a side widens by a cell where a wall in a cell shuts it (any of the room's cells on that side has one beyond it)
+    const ax0 = Math.min(...xs), ax1 = Math.max(...xs), az0 = Math.min(...zs), az1 = Math.max(...zs);
+    const cells = xs.map((x, k) => [x, zs[k]] as const);
+    const walled = (dx: number, dz: number, onSide: (x: number, z: number) => boolean) => cells.some(([x, z]) => onSide(x, z)
+      && x + dx >= 0 && z + dz >= 0 && x + dx < g.w && z + dz < g.d && house(at(x + dx, z + dz)));
+    rects.push({
+      x0: walled(-1, 0, (x) => x === ax0) ? ax0 - 1 : ax0, x1: walled(1, 0, (x) => x === ax1) ? ax1 + 1 : ax1,
+      z0: walled(0, -1, (_, z) => z === az0) ? az0 - 1 : az0, z1: walled(0, 1, (_, z) => z === az1) ? az1 + 1 : az1,
+    });
   }
   // rooms whose rectangles meet (a wall between them) are one house under one roof
   const meet = (a: typeof rects[number], b: typeof rects[number]) => a.x0 <= b.x1 && b.x0 <= a.x1 && a.z0 <= b.z1 && b.z0 <= a.z1;
@@ -77,11 +102,15 @@ export function roofsOf(g: Grid): Roof[] {
     }
   }
   return rects.map((r) => {
-    // its height: the highest wall in its rectangle (a window or a lamp on top of a wall lifts it, a stool inside does not)
+    // its height: the highest wall in its rectangle, in a cell or on an edge (a window on top of a wall lifts it, a stool inside does not)
     let y = 0;
     for (let z = r.z0; z <= r.z1; z++) for (let x = r.x0; x <= r.x1; x++) {
       const c = at(x, z);
       if (house(c)) y = Math.max(y, g.cols[c].reduce((h, p) => h + tallOf(p.kind), 0));
+    }
+    if (edges) for (const { axis, i, j } of edgePieces(edges)) {
+      const inRect = axis === 'x' ? i >= r.x0 && i <= r.x1 + 1 && j >= r.z0 && j <= r.z1 : i >= r.z0 && i <= r.z1 + 1 && j >= r.x0 && j <= r.x1;
+      if (inRect) y = Math.max(y, edgeAt(edges, axis, i, j)!.reduce((h, p) => h + tallOf(p.kind), 0));
     }
     return { ...r, y, along: r.x1 - r.x0 >= r.z1 - r.z0 ? 'x' : 'z' } as Roof;
   });
@@ -91,7 +120,7 @@ export function roofsOf(g: Grid): Roof[] {
  * The roofs still to come: each set of walls, windows and doors side by side that no roof stands over yet - its rectangle,
  * its highest wall - as the roof it would get once it shuts a room in (./render.ts `building`: drawn as a faint outline).
  */
-export function pendingRoofsOf(g: Grid, roofs: readonly Roof[] = roofsOf(g)): Roof[] {
+export function pendingRoofsOf(g: Grid, roofs: readonly Roof[] = roofsOf(g), edges?: Edges | null): Roof[] {
   const house = (i: number) => g.cols[i].some((p) => ofHouse(p.kind));
   const under = (x: number, z: number) => roofs.some((r) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1);
   const seen = new Set<number>(), out: Roof[] = [];
@@ -112,6 +141,18 @@ export function pendingRoofsOf(g: Grid, roofs: readonly Roof[] = roofsOf(g)): Ro
     const y = Math.max(...cells.map((c) => g.cols[c].reduce((h, p) => h + tallOf(p.kind), 0)));
     const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
     out.push({ x0, z0, x1, z1, y, along: x1 - x0 >= z1 - z0 ? 'x' : 'z' });
+  }
+  // the walls on the edges under no roof, as one more roof to come over their lines (the cells beside them)
+  if (edges) {
+    const lone = edgePieces(edges).filter(({ axis, i, j }) => !roofs.some((r) => (axis === 'x' ? i >= r.x0 && i <= r.x1 + 1 && j >= r.z0 && j <= r.z1 : i >= r.z0 && i <= r.z1 + 1 && j >= r.x0 && j <= r.x1)));
+    if (lone.length) {
+      const X = lone.flatMap(({ axis, i, j }) => (axis === 'x' ? [i, i] : [j, j + 1])), Z = lone.flatMap(({ axis, i, j }) => (axis === 'x' ? [j, j + 1] : [i, i]));
+      const X0 = Math.min(...X), X1 = Math.max(...X), Z0 = Math.min(...Z), Z1 = Math.max(...Z);
+      const x0 = Math.min(X0, g.w - 1), z0 = Math.min(Z0, g.d - 1);
+      const x1 = Math.max(x0, X1 - 1), z1 = Math.max(z0, Z1 - 1);
+      const y = Math.max(...lone.map(({ axis, i, j }) => edgeAt(edges, axis, i, j)!.reduce((h, p) => h + tallOf(p.kind), 0)));
+      out.push({ x0, z0, x1, z1, y, along: x1 - x0 >= z1 - z0 ? 'x' : 'z' });
+    }
   }
   return out;
 }

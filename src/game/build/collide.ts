@@ -8,6 +8,7 @@
  * (their circles touch), a door between two walls leaves its whole metre - she (0.4 m) passes with 0.1 m each side.
  */
 import type { Grid } from './grid';
+import { edgePieces, edgePlace, type Edges } from './edges';
 import { roleOf } from './pieces';
 
 /** The kinds that stand in her way, by their role (./pieces.ts `roleOf`: the start of their id - a colour after it, `wall_blue` -
@@ -19,6 +20,13 @@ export const PASS = ['door'];
 export const CELL_R = 0.3, CELL_OFF = 0.2;
 
 const isKind = (kind: string, of: readonly string[]) => of.includes(roleOf(kind));
+
+/**
+ * A wall or a window on an edge (./edges.ts) is a row of five circles of 0.15 m along its line, at -0.4..0.4 m from its
+ * middle: no gap for her along it, and a door on the edge beside it - no circles - leaves 0.9 m of its metre (she is
+ * 0.8 m wide). A door on an edge lets her through whatever stands on it.
+ */
+export const EDGE_R = 0.15, EDGE_STEPS = [-0.4, -0.2, 0, 0.2, 0.4];
 
 /** A gate keeps her out as a fence does while it is shut; open (`open` holds its cell `"x,z"`), it lets her through. */
 export const GATE = 'gate';
@@ -34,8 +42,24 @@ export function solidAt(g: Grid, x: number, z: number, open?: ReadonlySet<string
  * The circles of the plot in the world: the plot's middle at `origin`, turned by `yaw` (as the place stands it), one
  * metre a cell.
  */
-export function circlesOf(g: Grid, origin: { x: number; z: number }, yaw = 0, open?: ReadonlySet<string>): { x: number; z: number; r: number }[] {
+export function circlesOf(g: Grid, origin: { x: number; z: number }, yaw = 0, open?: ReadonlySet<string>, edges?: Edges | null): { x: number; z: number; r: number }[] {
   const c = Math.cos(yaw), s = Math.sin(yaw), out: { x: number; z: number; r: number }[] = [];
+  // the walls on the edges: an edge keeps her out when a wall or a window stands on it and no door
+  if (edges) {
+    const seen = new Set<string>();
+    for (const { axis, i, j } of edgePieces(edges)) {
+      const key = `${axis}${i},${j}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const col = (axis === 'x' ? edges.x[i + j * (edges.w + 1)] : edges.z[j + i * edges.w]);
+      if (col.some((p) => isKind(p.kind, PASS)) || !col.some((p) => isKind(p.kind, SOLID))) continue;
+      const m = edgePlace(edges, axis, i, j);
+      for (const t of EDGE_STEPS) {
+        const lx = m.x + (axis === 'z' ? t : 0), lz = m.z + (axis === 'x' ? t : 0);
+        out.push({ x: origin.x + lx * c + lz * s, z: origin.z - lx * s + lz * c, r: EDGE_R });
+      }
+    }
+  }
   for (let z = 0; z < g.d; z++) for (let x = 0; x < g.w; x++) {
     if (!solidAt(g, x, z, open)) continue;
     const mx = x - g.w / 2 + 0.5, mz = z - g.d / 2 + 0.5;

@@ -22,6 +22,7 @@ import { mat } from '../../core/style';
 import { pieces, type Grid } from './grid';
 import { BATCH_SHAPES, GATE_HINGE, SHAPES, fenceHalfGeometry, gateLeafGeometry, roleOf, shapeGeometry, shapeOf, shellfenceHalfGeometry, tintOf, type BaseShape, type BatchShape, type Shape } from './pieces';
 import { pendingRoofsOf, roofEdges, roofGeometry, roofsOf, tallOf, type Roof } from './roof';
+import { edgePieces, edgePlace, type Axis, type Edges } from './edges';
 import { PLANT_SHAPES, WORLD_PLANTS, isWorldPlant, leafOf, plantGeometry, plantShape, type Plant, type PlantShape, type Stage, type WorldPlant } from './plants';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { lamp } from '../daytime';
@@ -34,8 +35,8 @@ const LIT: readonly BatchShape[] = ['belllamp', 'candylamp'];
 export interface BuildView {
   /** The plot's group: its middle at the plot's middle, turned with it (the world places it). */
   readonly group: THREE.Group;
-  /** Draws the plot as it is now. */
-  update(g: Grid): void;
+  /** Draws the plot as it is now, and the walls on its edges (./edges.ts), if any. */
+  update(g: Grid, edges?: Edges | null): void;
   /** What grows in the beds, as the place keeps it (PLAY-68): a plant a bed cell, at its step. */
   plants(list: readonly { x: number; z: number; plant: Plant; stage: Stage }[]): void;
   /** The gates' leaves turned open by `angle` rad (`"x,z"` of the cell: 0 shut); the others shut. */
@@ -56,6 +57,20 @@ export interface BuildView {
 /** The outline of a room's roof while she builds: warm gold; of the walls that shut in nothing yet: faint white, dashed every `DASH` m. */
 const OUTLINE_ROOM = new THREE.Color('#ffc94d'), OUTLINE_OPEN = new THREE.Color('#ffffff');
 const DASH = 0.3;
+
+/** A wall or a window on an edge: its shape squeezed across to this share of its depth (≈ 0.13 m); a door is thin already. */
+export const EDGE_THIN = 0.14;
+
+/**
+ * Where a piece on an edge stands, as the matrix of its copy in the plot's own space (./render.ts draws by it, the ghost of
+ * ./mode.ts puts itself by it): the middle of the edge's line, `f` metres up (every kind of an edge is a metre tall),
+ * turned along the line; a wall or a window squeezed across to EDGE_THIN, a door as it is.
+ */
+export function edgeMatrix(e: Pick<Edges, 'w' | 'd'>, axis: Axis, i: number, j: number, f: number, out = new THREE.Matrix4(), kind = 'wall'): THREE.Matrix4 {
+  const m = edgePlace(e, axis, i, j);
+  const thin = roleOf(kind) === 'door' ? 1 : EDGE_THIN;
+  return out.compose(new THREE.Vector3(m.x, f, m.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), m.yaw), new THREE.Vector3(1, 1, thin));
+}
 
 /** The ways a quarter turn of a piece points along +x: 0 +x, 1 -z, 2 -x, 3 +z (a turn about y by a quarter, counted as a piece's `rot`). */
 const WAYS: readonly (readonly [number, number])[] = [[1, 0], [0, -1], [-1, 0], [0, 1]];
@@ -86,6 +101,8 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
   const group = new THREE.Group();
   group.name = 'build';
   const cap = size.w * size.d * size.h;
+  // the walls, windows and doors on the edges are drawn in the same meshes: room for every edge of every floor too
+  const edgeCap = ((size.w + 1) * size.d + size.w * (size.d + 1)) * size.h;
   const body = propMaterial(0, { roughness: 0.9, flatShading: true });
   const meshes = new Map<BaseShape, { body: THREE.InstancedMesh; glow?: THREE.InstancedMesh }>();
   // the glass of the windows and the lamps' light, one for all of them: a lamp - it shines up at night (../daytime.ts)
@@ -93,12 +110,13 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
   for (const s of SHAPES) {
     const geo = shapeGeometry(s);
     // a fence is drawn by half spans, one towards each neighbour it joins (up to four a piece): `fenceSpans`
-    const m = s === 'fence' ? new THREE.InstancedMesh(fenceHalfGeometry(), body, cap * 4) : new THREE.InstancedMesh(geo.body, body, cap);
+    const room = cap + (s === 'wall' || s === 'window' || s === 'door' ? edgeCap : 0);
+    const m = s === 'fence' ? new THREE.InstancedMesh(fenceHalfGeometry(), body, cap * 4) : new THREE.InstancedMesh(geo.body, body, room);
     m.count = 0; m.castShadow = SHADOWED.includes(s); m.receiveShadow = true; m.frustumCulled = false; m.name = `build-${s}`;
     group.add(m);
     let glow: THREE.InstancedMesh | undefined;
     if (geo.glow) {
-      glow = new THREE.InstancedMesh(geo.glow, lit, cap);
+      glow = new THREE.InstancedMesh(geo.glow, lit, room);
       glow.count = 0; glow.frustumCulled = false; glow.name = `build-${s}-glow`;
       group.add(glow);
     }
@@ -117,7 +135,7 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
   const verts = [...batchGeo.values()].reduce((n, g) => n + g.getAttribute('position').count, 0);
   const batchBody = propMaterial(0, { roughness: 0.9, flatShading: true });
   // a fence of shells is drawn by half spans (up to four a piece, `fenceSpans`), as the fence is
-  const batch = new THREE.BatchedMesh(cap * 4 + size.w * size.d, verts, verts * 2, batchBody);
+  const batch = new THREE.BatchedMesh(cap * 4 + edgeCap + size.w * size.d, verts, verts * 2, batchBody);
   batch.castShadow = true; batch.receiveShadow = true; batch.frustumCulled = false; batch.perObjectFrustumCulled = false; batch.sortObjects = false;
   batch.name = 'build-world';
   const batchId = new Map([...batchGeo].map(([k, g]) => [k, batch.addGeometry(g)]));
@@ -125,7 +143,7 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
   batch.visible = false;
   group.add(batch);
   let formCopies: number[] = [], plantCopies: number[] = [];
-  let last: Grid | null = null, swung: Readonly<Record<string, number>> = {};
+  let last: Grid | null = null, lastEdges: Edges | null = null, swung: Readonly<Record<string, number>> = {};
   const lay = (old: number[], list: readonly { key: BatchShape | WorldPlant | 'gateleaf' | 'shellhalf'; m: THREE.Matrix4; tint: THREE.Color }[]) => {
     for (const id of old) batch.deleteInstance(id);
     return list.map(({ key, m, tint }) => { const id = batch.addInstance(batchId.get(key)!); batch.setMatrixAt(id, m); batch.setColorAt(id, tint); return id; });
@@ -144,7 +162,7 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
     const pos: number[] = [], col: number[] = [];
     const line = (a: number[], b: number[], c: THREE.Color) => { pos.push(...a, ...b); col.push(c.r, c.g, c.b, c.r, c.g, c.b); };
     for (const r of roofs) for (const [a, b] of roofEdges(r, g)) line(a, b, OUTLINE_ROOM);
-    for (const r of pendingRoofsOf(g, roofs)) {
+    for (const r of pendingRoofsOf(g, roofs, lastEdges)) {
       for (const [a, b] of roofEdges(r, g)) {
         const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.max(1, Math.round(len / DASH));
         for (let k = 0; k < n; k++) {
@@ -157,18 +175,18 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
     outline.geometry = new THREE.BufferGeometry();
     outline.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     outline.geometry.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    drawn.outline = roofs.length + pendingRoofsOf(g, roofs).length;
+    drawn.outline = roofs.length + pendingRoofsOf(g, roofs, lastEdges).length;
   };
 
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), at = new THREE.Vector3();
   const drawn: Record<string, number> = {};
   return {
     group,
-    update(g) {
+    update(g, edges = null) {
       const n = new Map<Shape, number>([...SHAPES, ...BATCH_SHAPES].map((s) => [s, 0]));
       const glowN = new Map<BaseShape, number>(SHAPES.map((s) => [s, 0]));
       const forms: { key: BatchShape | 'gateleaf' | 'shellhalf'; m: THREE.Matrix4; tint: THREE.Color }[] = [];
-      last = g;
+      last = g; lastEdges = edges;
       const below = new Map<number, number>();      // the height reached in each cell so far
       let fences = 0;                                // the pieces of fence (drawn by their half spans)
       for (const { x, z, f, piece } of pieces(g)) {
@@ -212,16 +230,34 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
         const glow = lit ? meshes.get(lit)!.glow : undefined;
         if (lit && glow) { const k = glowN.get(lit)!; glow.setMatrixAt(k, m4); glowN.set(lit, k + 1); }
       }
+      // the walls, windows and doors on the edges (./edges.ts): the same meshes, squeezed across (`edgeMatrix`); the worlds'
+      // walls in their batch - no draw call more
+      let onEdges = 0;
+      if (edges) for (const { axis, i, j, f, piece } of edgePieces(edges)) {
+        const s = shapeOf(piece.kind);
+        if (!s) continue;
+        edgeMatrix(edges, axis, i, j, f, m4, piece.kind);
+        if ((SHAPES as readonly string[]).includes(s)) {
+          const mesh = meshes.get(s as BaseShape)!, k = n.get(s)!;
+          if (k >= mesh.body.instanceMatrix.count) continue;
+          mesh.body.setMatrixAt(k, m4); mesh.body.setColorAt(k, tintOf(piece.kind)); n.set(s, k + 1);
+          if (mesh.glow) { const gk = glowN.get(s as BaseShape)!; mesh.glow.setMatrixAt(gk, m4); glowN.set(s as BaseShape, gk + 1); }
+        } else {
+          forms.push({ key: s as BatchShape, m: m4.clone(), tint: tintOf(piece.kind) }); n.set(s, n.get(s)! + 1);
+        }
+        onEdges++;
+      }
+      drawn.edges = onEdges;
       for (const [s, { body: b, glow }] of meshes) {
         b.count = n.get(s)!; b.instanceMatrix.needsUpdate = true;
         if (b.instanceColor) b.instanceColor.needsUpdate = true;
-        if (glow) { glow.count = Math.min(cap, glowN.get(s)!); glow.instanceMatrix.needsUpdate = true; }
+        if (glow) { glow.count = Math.min(glow.instanceMatrix.count, glowN.get(s)!); glow.instanceMatrix.needsUpdate = true; }
         drawn[s] = s === 'fence' ? fences : b.count;
       }
       formCopies = lay(formCopies, forms);
       batch.visible = formCopies.length + plantCopies.length > 0;
       for (const s of BATCH_SHAPES) drawn[s] = n.get(s)!;
-      const rooms = roofsOf(g), roofs = rooms.map((r) => roofGeometry(r, g));
+      const rooms = roofsOf(g, edges), roofs = rooms.map((r) => roofGeometry(r, g));
       roof.geometry.dispose();
       roof.geometry = roofs.length ? mergeGeometries(roofs, false)! : new THREE.BufferGeometry();
       drawn.roof = roofs.length;
@@ -248,9 +284,9 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
         drawn[`plant-${s}`] = m.count;
       }
     },
-    swing(open) { swung = { ...open }; if (last) this.update(last); },
+    swing(open) { swung = { ...open }; if (last) this.update(last, lastEdges); },
     inside(v) { isInside = v; showRoof(); },
-    building(on) { isBuilding = on; if (on && last) drawOutline(last, roofsOf(last)); showRoof(); },
+    building(on) { isBuilding = on; if (on && last) drawOutline(last, roofsOf(last, lastEdges)); showRoof(); },
     counts: () => ({ ...drawn }),
     dispose() {
       for (const { body: b, glow } of meshes.values()) { b.geometry.dispose(); b.dispose(); if (glow) { glow.geometry.dispose(); glow.dispose(); } }

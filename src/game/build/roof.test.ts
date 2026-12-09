@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { emptyGrid, put, type Grid } from './grid';
 import { EAVES, PITCH, insideOf, pendingRoofsOf, roofEdges, roofGeometry, roofTopAt, roofsOf } from './roof';
+import { emptyEdges, putEdge, type Edges } from './edges';
 
 /** Builds the walls of `rows` ('#' a wall, 'D' a door, 'w' a window, '.' nothing; a row a z), `high` of them a column. */
 function plot(rows: string[], high = 1): Grid {
@@ -110,5 +111,43 @@ describe('the height of a roof over a point', () => {
     // on its geometry: the highest point of the slopes is the ridge's
     const box = new THREE.Box3().setFromBufferAttribute(roofGeometry(r, g).getAttribute('position') as THREE.BufferAttribute);
     expect(roofTopAt(r, g, -1.5, zm)).toBeCloseTo(box.max.y);
+  });
+});
+
+describe('rooms shut by the walls on the edges (./edges.ts)', () => {
+  /** The edges round the cells x0..x1, z0..z1, every one a wall but the doors named `"x,i,j"` / `"z,i,j"`. */
+  const ring = (x0: number, z0: number, x1: number, z1: number, doors: string[] = [], e: Edges = emptyEdges(8, 8, 3)) => {
+    for (let z = z0; z <= z1; z++) for (const i of [x0, x1 + 1]) putEdge(e, 'x', i, z, doors.includes(`x,${i},${z}`) ? 'door' : 'wall');
+    for (let x = x0; x <= x1; x++) for (const i of [z0, z1 + 1]) putEdge(e, 'z', i, x, doors.includes(`z,${i},${x}`) ? 'door' : 'wall');
+    return e;
+  };
+  it('a room of four cells by its edges, a door among them: a roof on its edges, no cell more; its four cells inside', () => {
+    const g = emptyGrid(8, 8, 3), e = ring(2, 2, 3, 3, ['z,2,2']);
+    expect(insideOf(g, e).filter(Boolean)).toHaveLength(4);
+    expect(roofsOf(g, e)).toEqual([{ x0: 2, z0: 2, x1: 3, z1: 3, y: 1, along: 'x' }]);
+    expect(roofsOf(g)).toEqual([]);                                        // the cells alone: no room
+  });
+  it('a gap in the edges lets the ground in: no room, no roof - but a roof to come over its lines', () => {
+    const g = emptyGrid(8, 8, 3), e = ring(2, 2, 3, 3);
+    e.z[2 + 2 * 8].pop();                                                  // the near edge over the cell x 2 taken away
+    expect(insideOf(g, e).some(Boolean)).toBe(false);
+    expect(roofsOf(g, e)).toEqual([]);
+    expect(pendingRoofsOf(g, [], e)).toEqual([{ x0: 2, z0: 2, x1: 3, z1: 3, y: 1, along: 'x' }]);
+  });
+  it('walls in cells and on edges together shut a room; the cell sides take their cells under the roof, the edge sides end on the edge', () => {
+    const g = emptyGrid(8, 8, 3), e = emptyEdges(8, 8, 3);
+    // the cells x 2..3, z 2..3: walls in the cells of the row z 1 (its near side) and the column x 4 (its right side); edges on its far and left sides
+    for (const x of [1, 2, 3, 4]) put(g, x, 1, 'wall');
+    for (const z of [2, 3, 4]) put(g, 4, z, 'wall');
+    for (const z of [2, 3]) putEdge(e, 'x', 2, z, 'wall');
+    for (const x of [2, 3]) putEdge(e, 'z', 4, x, 'wall');
+    expect(insideOf(g, e).filter(Boolean)).toHaveLength(4);
+    expect(roofsOf(g, e)).toEqual([{ x0: 2, z0: 1, x1: 4, z1: 3, y: 1, along: 'x' }]);
+  });
+  it('the edge of the plot shut by walls on its outer edges: a room by the edge; a higher wall on an edge lifts its roof', () => {
+    const g = emptyGrid(8, 8, 3), e = ring(0, 0, 1, 1);
+    expect(insideOf(g, e).filter(Boolean)).toHaveLength(4);
+    putEdge(e, 'x', 0, 0, 'wall'); putEdge(e, 'x', 0, 0, 'wall_window');
+    expect(roofsOf(g, e)).toEqual([{ x0: 0, z0: 0, x1: 1, z1: 1, y: 3, along: 'x' }]);
   });
 });
