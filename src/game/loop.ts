@@ -1,5 +1,6 @@
 import { loadingGuard } from '../core/crash-guard';
-import { daytime } from './daytime';
+import { daytime, daytimeState } from './daytime';
+import { createDaytimeWords } from './daytime-words';
 import { errPlace } from '../core/errlog';
 import { frameTimes } from './frame-times';
 import * as THREE from 'three';
@@ -69,6 +70,7 @@ export function startLoop(g: Game, q: Quality, world: WorldFrame): Loop {
   // The beacon and the trail before the tap ring: the order they always joined the scene in.
   const guide = createGuide(g);
   const player = createPlayer(g);
+  const daytimeWords = createDaytimeWords(g);
   const companion = createCompanion(g);
   // under water: the cat's bubble, her bubbles, the motes (src/game/water.ts); seen only in a water world
   const water = createWater(g);
@@ -144,6 +146,7 @@ export function startLoop(g: Game, q: Quality, world: WorldFrame): Loop {
     water.update(dt, mag > 0.08, q.tier);   // after the cat and the camera: its bubble and the motes follow them
     world.beforeRender(hp);
     daytime.apply(g.scene, g.save.daytime === 'day');   // the hour of the device's clock over the world's own light (./daytime.ts)
+    daytimeWords.tick(daytime.state, daytimeState.pinned, g.save.daytime === 'day');   // the cat's word of the night or the morning (./daytime-words.ts)
     // the sounds of nature of the place, by the hour, down under a line (src/core/nature.ts)
     tickNature(g.world.id, g.save.daytime === 'day' ? 0 : daytime.state.night, speaking());
     errPlace.id = g.world.id;     // where an error of the page happened (src/core/errlog.ts)

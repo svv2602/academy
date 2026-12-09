@@ -192,6 +192,8 @@ const S = {
     pet_chosen: 'Твій улюбленець іде з нами!',
     // --- the cat's lines of the break and of the welcome of a new day (PLAY-20, PLAY-21): spoken
     break_1: 'Ми сьогодні чудово погралися! Продовжимо завтра?',
+    // the cat's words of the time of day (src/game/daytime-words.ts): once a night, once a morning
+    cat_night_yawn: 'Вже зоряно… Може, продовжимо завтра?', cat_good_morning: 'Доброго ранку!',
     break_2: 'Мої лапки трохи втомилися. Може, відпочинемо до завтра?',
     break_3: 'Усе, що ми знайшли, збережеться. Продовжимо завтра?',
     break_4: 'Яка гарна пригода сьогодні! Час відпочити оченятам.',
@@ -393,7 +395,7 @@ const SPOKEN = {
   ach_first_shard: 'joy', ach_secret_chest: 'joy', ach_all_world_stars: 'joy', ach_first_artifact: 'joy', ach_three_secrets: 'joy', ach_first_task: 'joy', ach_try_again: 'joy', ach_all_skills: 'joy', ach_fifty_tasks: 'joy', ach_clean_ten: 'joy', ach_days_3: 'joy', ach_days_5: 'joy', ach_collector: 'joy', ach_explorer: 'joy', ach_tree_bloom: 'joy',
   pet_found: 'joy', pet_chosen: 'warm', shelf_first: 'warm',
   // PLAY-20, PLAY-21: the break and the welcome of a new day (batch 2 of stage 4)
-  break_1: 'warm', break_2: 'calm', break_3: 'warm', break_4: 'calm', break_5: 'warm', break_more_1: 'warm', break_more_2: 'joy', break_more_3: 'joy', break_bye_1: 'warm', break_bye_2: 'warm',
+  cat_night_yawn: 'calm', cat_good_morning: 'joy', break_1: 'warm', break_2: 'calm', break_3: 'warm', break_4: 'calm', break_5: 'warm', break_more_1: 'warm', break_more_2: 'joy', break_more_3: 'joy', break_bye_1: 'warm', break_bye_2: 'warm',
   hello_1: 'joy', hello_2: 'joy', hello_3: 'warm', hello_4: 'joy', hello_5: 'joy', gift_star_1: 'joy', gift_star_2: 'joy', left_new_world: 'warm', left_mid_chain: 'warm', left_between: 'warm', left_before_final: 'joy', left_after_artifact: 'joy',
   npc_next: 'joy', npc_again: 'warm', npc_harder: 'warm', go_next: 'warm', need_net: 'warm',
   mystery_found: 'joy', mystery_won: 'joy', mystery_wait: 'warm', mystery_day: 'joy', explore_more: 'warm', explore_half: 'joy', explore_full: 'joy',

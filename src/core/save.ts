@@ -164,6 +164,11 @@ export interface Save {
    */
   daytime?: 'clock' | 'day';
   /**
+   * The night (the day of its evening) and the morning (its day) the cat's word of the time of day was said for
+   * (src/game/daytime-words.ts): absent until the first; a damaged day is dropped (no new version).
+   */
+  daytimeSaid?: { night?: string; morning?: string };
+  /**
    * The controls the parent chose (PLAY-22, src/core/tuning.ts `applyControls`): the heroine's speed, the camera's
    * distance, the joystick's size, the camera's turn - each "less", "normal" or "more". Absent = every one "normal";
    * a damaged step is "normal" (dropped), a control of a later version is kept as it is.
@@ -808,6 +813,7 @@ function fromStored(s: Stored, d: Save): Save | null {
   if (s.freeArches !== undefined) { if (s.freeArches === true) out.freeArches = true; else delete out.freeArches; }
   if (s.breakMin !== undefined) out.breakMin = BREAK_CHOICES.includes(s.breakMin) ? s.breakMin : BREAK_DEFAULT;
   if (s.daytime !== undefined) { if (s.daytime === 'clock' || s.daytime === 'day') out.daytime = s.daytime; else delete out.daytime; }
+  if (s.daytimeSaid !== undefined) out.daytimeSaid = daytimeSaidOf(s.daytimeSaid);
   if (s.gift !== undefined) out.gift = typeof s.gift === 'string' && DAY.test(s.gift) ? s.gift : '';
   if (s.session !== undefined) out.session = sessionOf(s.session);
   if (s.shelfSeen !== undefined) out.shelfSeen = s.shelfSeen === true;
@@ -854,4 +860,11 @@ export function clearSave() {
     }
     for (const k of backups) localStorage.removeItem(k);
   } catch { /* storage unavailable */ }
+}
+
+/** The cat's word of the time of day said (`daytimeSaid`), as read: only a day of the form YYYY-MM-DD is kept. */
+export function daytimeSaidOf(v: unknown): { night?: string; morning?: string } {
+  const out: { night?: string; morning?: string } = {}, o = (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>;
+  for (const k of ['night', 'morning'] as const) { const d = o[k]; if (typeof d === 'string' && DAY.test(d)) out[k] = d; }
+  return out;
 }

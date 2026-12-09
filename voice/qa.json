@@ -11008,5 +11008,21 @@
   "style": "joy",
   "voice": "Orus",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "cat_night_yawn": {
+  "text": "Вже зоряно… Може, продовжимо завтра?",
+  "heard": "Вже зоряно. Може, продовжимо завтра?",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "cat_good_morning": {
+  "text": "Доброго ранку!",
+  "heard": "Dobro horanku!",
+  "score": 0.077,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

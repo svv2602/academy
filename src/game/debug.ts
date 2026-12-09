@@ -23,6 +23,7 @@ import { bookNewState, freshOf } from '../ui/book-new';
 import { bookState, bookThings } from '../ui/book';
 import { JUICE_ON, juiceState, reducedMotion } from '../ui/juice';
 import { DAYTIME_HOUR, daytime, daytimeState } from './daytime';
+import { daytimeWordsState } from './daytime-words';
 import { CHANGES } from './changes';
 import { frameTimes } from './frame-times';
 import { moonState, phaseNow } from './meadow/moon';
@@ -298,6 +299,9 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
     daytime: {
       set(h: number | null) { daytimeState.pinned = h ?? 12; try { if (h === null) sessionStorage.removeItem(DAYTIME_HOUR); else sessionStorage.setItem(DAYTIME_HOUR, String(h)); } catch { /* ignore */ } },
       get state() { return { ...daytime.state }; },
+      /** The cat's words of the night and the morning let while the hour is pinned (./daytime-words.ts); `said` - what the save holds. */
+      words(on: boolean) { daytimeWordsState.let = on; },
+      get said() { return { ...(g.save.daytimeSaid ?? {}) }; },
     },
     /**
      * The juice of the screen (src/ui/juice.ts): off under ?debug - the walkthrough taps hundreds of times - until `on()`;

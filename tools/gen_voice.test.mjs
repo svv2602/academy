@@ -1086,6 +1086,11 @@ describe('recorded clips', () => {
       date: '2026-12-08', word: '«годятся»', why: 'heard back in a Belarusian way ("Хочеш плаўцяві крылы? Прынясі зельля бульбашок…"), 0.77',
       text: 'Хочеш плавцеві крила? Принеси зілля бульбашок і двадцять пʼять зірочок!',
     },
+    // the cat's words of the time of day (src/game/daytime-words.ts): the customer heard both, 2026-12-09 11:15
+    cat_good_morning: {
+      date: '2026-12-09', word: '«две реплики кота ночью - годятся»', why: 'heard back in Latin letters ("Dobro horanku!"), 0.077',
+      text: 'Доброго ранку!',
+    },
   };
 
   it('every clip was heard back as its text (voice/qa.json has no score below 0.85), but those the customer took by ear', () => {

@@ -1974,6 +1974,16 @@
   "tp": -2.83,
   "sha256": "c58cc1499a3387f8cd01c7c5ebb399da7f09048375929a95fbfb10fb970675fe"
  },
+ "public/voice/cat_good_morning.mp3": {
+  "lufs": -17.96,
+  "tp": -4.47,
+  "sha256": "a5eb12567165fda022a4ecb5178856629973979c6b0543cf88e5e75f20423baf"
+ },
+ "public/voice/cat_night_yawn.mp3": {
+  "lufs": -18.0,
+  "tp": -2.21,
+  "sha256": "92a0f4f92617cc0d2c6789e702f5ec76e2457e3466ff634cfd5a7b6d53007376"
+ },
  "public/voice/cat_scroll_first.mp3": {
   "lufs": -18.0,
   "tp": -2.74,

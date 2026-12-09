@@ -8270,6 +8270,24 @@ try {
         const hours = await hoursOfDay({ g, shot, gameSeconds }, `${mode} fairy`);
         if (hours.problems.length) throw new Error(`time of day: ${hours.problems.join('; ')}`);
         console.log(hours.line);
+        // the cat's words of the time of day (src/game/daytime-words.ts): let under ?debug, the whole night - his yawn
+        // with its subtitle at a quiet moment, the whole morning - his good morning, each written in the save; then noon
+        // and the field as it was
+        const saidWas = await g(() => __game.save.daytimeSaid ?? null);
+        try {
+          await g(() => { delete __game.save.daytimeSaid; __game.daytime.words(true); });
+          for (const [hour, key] of [[22, 'cat_night_yawn'], [7, 'cat_good_morning']]) {
+            await g((h) => __game.daytime.set(h), hour);
+            const heard = await gameUntil((k) => __game.line === k && !document.querySelector('#bubble').classList.contains('hidden'), key, 30);
+            if (!heard) throw new Error(`time of day: at ${hour}:00 the cat did not say ${key} (waiting: ${JSON.stringify(await g(() => __game.waiting))}, line ${await g(() => __game.line)})`);
+            await gameUntil(() => !__game.speaking, null, 20);
+          }
+          const said = await g(() => __game.daytime.said);
+          if (!said.night || !said.morning) throw new Error(`time of day: the words said are not in the save: ${JSON.stringify(said)}`);
+          console.log(`the cat's words of the time of day: cat_night_yawn at 22:00, cat_good_morning at 7:00, in the save ${JSON.stringify(said)}`);
+        } finally {
+          await g((w) => { __game.daytime.words(false); __game.daytime.set(null); if (w) __game.save.daytimeSaid = w; else delete __game.save.daytimeSaid; }, saidWas);
+        }
       }
       if (has('context-loss')) {
         const fail = (what) => { throw new Error(`context loss: ${what}`); };
