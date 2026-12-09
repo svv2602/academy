@@ -184,6 +184,16 @@ export function fenceHalfGeometry(): THREE.BufferGeometry {
     box(0.5, 0.07, 0.05, 0.25, 0.22, 0, P.wood), box(0.5, 0.07, 0.05, 0.25, 0.5, 0, P.wood)]);
 }
 
+/**
+ * Half a span of the sea's fence of shells, from its cell's middle towards +x: its rail of sand stone and cap to the cell's
+ * edge, two scallop shells on it, a pearl over the middle - joined to its neighbours as the fence is (`fenceHalfGeometry`).
+ */
+export function shellfenceHalfGeometry(): THREE.BufferGeometry {
+  const shell = (x: number, colour: string) => coloured(new THREE.CylinderGeometry(0.15, 0.15, 0.04, 7, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2).translate(x, 0.33, 0), colour);
+  return merge([box(0.5, 0.3, 0.16, 0.25, 0, 0, '#e9dcc8'), box(0.5, 0.04, 0.2, 0.25, 0.3, 0, '#d8c7ad'),
+    shell(0.14, '#ffd6c2'), shell(0.38, '#fff0dc'), ball(0.045, 0, 0.38, 0, P.white)]);
+}
+
 /** m: where a gate's leaf turns, from its cell's middle (its left post). */
 export const GATE_HINGE = -0.38;
 /** The leaf of a gate, shut, its hinge at x GATE_HINGE: a frame of boards and a cross brace (vertex colours). */

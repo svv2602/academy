@@ -106,6 +106,18 @@ describe('a fence joins its neighbours by itself', () => {
     expect(sorted(fenceSpans(h, 3, 3, 1, 0))).toEqual([0, 2]);           // up on a floor: the fence below the floor's height is not its neighbour
     expect(sorted(fenceSpans(h, 3, 3, 1, 1))).toEqual([1, 3]);
   });
+  it('the sea\'s fence of shells too: by half spans in the worlds\' batch, joined to a fence beside it; counted as its pieces', () => {
+    const v = createBuildView({ w: 8, d: 8, h: 3 }), g = emptyGrid(8, 8, 3);
+    for (const [x, z] of [[1, 1], [2, 1], [2, 2]]) put(g, x, z, 'shellfence');
+    v.update(g);
+    const batch = v.group.getObjectByName('build-world') as THREE.BatchedMesh;
+    expect(v.counts().shellfence).toBe(3);
+    expect(batch.instanceCount).toBe(6);                                   // an L: each piece two halves
+    expect(sorted(fenceSpans(g, 2, 1, 0, 0))).toEqual([2, 3]);             // the corner: to -x and +z
+    put(g, 3, 2, 'fence'); v.update(g);
+    expect(sorted(fenceSpans(g, 2, 2, 0, 0))).toEqual([0, 1]);             // joined to the wooden fence beside it
+    v.dispose();
+  });
   it('drawn by half spans in one mesh: a ring of fence, its corners turned; counted as the pieces it is', () => {
     const v = createBuildView({ w: 8, d: 8, h: 3 }), g = emptyGrid(8, 8, 3);
     for (const [x, z] of [[1, 1], [2, 1], [3, 1], [1, 2], [3, 2], [1, 3], [3, 3]]) put(g, x, z, 'fence');

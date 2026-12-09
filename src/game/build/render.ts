@@ -20,7 +20,7 @@ import * as THREE from 'three';
 import { propMaterial } from '../../core/materials';
 import { mat } from '../../core/style';
 import { pieces, type Grid } from './grid';
-import { BATCH_SHAPES, GATE_HINGE, SHAPES, fenceHalfGeometry, gateLeafGeometry, roleOf, shapeGeometry, shapeOf, tintOf, type BaseShape, type BatchShape, type Shape } from './pieces';
+import { BATCH_SHAPES, GATE_HINGE, SHAPES, fenceHalfGeometry, gateLeafGeometry, roleOf, shapeGeometry, shapeOf, shellfenceHalfGeometry, tintOf, type BaseShape, type BatchShape, type Shape } from './pieces';
 import { pendingRoofsOf, roofEdges, roofGeometry, roofsOf, tallOf, type Roof } from './roof';
 import { PLANT_SHAPES, WORLD_PLANTS, isWorldPlant, leafOf, plantGeometry, plantShape, type Plant, type PlantShape, type Stage, type WorldPlant } from './plants';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -112,11 +112,12 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
     group.add(m); plantMeshes.set(s, m);
   }
   // the worlds' own shapes and ripe plants: one batch, its geometries added once, its copies laid anew on every redraw
-  const batchGeo = new Map<BatchShape | WorldPlant | 'gateleaf', THREE.BufferGeometry>([
-    ...BATCH_SHAPES.map((s) => [s, shapeGeometry(s).body] as const), ...WORLD_PLANTS.map((p) => [p, plantGeometry(p)] as const), ['gateleaf', gateLeafGeometry()]]);
+  const batchGeo = new Map<BatchShape | WorldPlant | 'gateleaf' | 'shellhalf', THREE.BufferGeometry>([
+    ...BATCH_SHAPES.map((s) => [s, shapeGeometry(s).body] as const), ...WORLD_PLANTS.map((p) => [p, plantGeometry(p)] as const), ['gateleaf', gateLeafGeometry()], ['shellhalf', shellfenceHalfGeometry()]]);
   const verts = [...batchGeo.values()].reduce((n, g) => n + g.getAttribute('position').count, 0);
   const batchBody = propMaterial(0, { roughness: 0.9, flatShading: true });
-  const batch = new THREE.BatchedMesh(cap + size.w * size.d, verts, verts * 2, batchBody);
+  // a fence of shells is drawn by half spans (up to four a piece, `fenceSpans`), as the fence is
+  const batch = new THREE.BatchedMesh(cap * 4 + size.w * size.d, verts, verts * 2, batchBody);
   batch.castShadow = true; batch.receiveShadow = true; batch.frustumCulled = false; batch.perObjectFrustumCulled = false; batch.sortObjects = false;
   batch.name = 'build-world';
   const batchId = new Map([...batchGeo].map(([k, g]) => [k, batch.addGeometry(g)]));
@@ -125,7 +126,7 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
   group.add(batch);
   let formCopies: number[] = [], plantCopies: number[] = [];
   let last: Grid | null = null, swung: Readonly<Record<string, number>> = {};
-  const lay = (old: number[], list: readonly { key: BatchShape | WorldPlant | 'gateleaf'; m: THREE.Matrix4; tint: THREE.Color }[]) => {
+  const lay = (old: number[], list: readonly { key: BatchShape | WorldPlant | 'gateleaf' | 'shellhalf'; m: THREE.Matrix4; tint: THREE.Color }[]) => {
     for (const id of old) batch.deleteInstance(id);
     return list.map(({ key, m, tint }) => { const id = batch.addInstance(batchId.get(key)!); batch.setMatrixAt(id, m); batch.setColorAt(id, tint); return id; });
   };
@@ -166,7 +167,7 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
     update(g) {
       const n = new Map<Shape, number>([...SHAPES, ...BATCH_SHAPES].map((s) => [s, 0]));
       const glowN = new Map<BaseShape, number>(SHAPES.map((s) => [s, 0]));
-      const forms: { key: BatchShape | 'gateleaf'; m: THREE.Matrix4; tint: THREE.Color }[] = [];
+      const forms: { key: BatchShape | 'gateleaf' | 'shellhalf'; m: THREE.Matrix4; tint: THREE.Color }[] = [];
       last = g;
       const below = new Map<number, number>();      // the height reached in each cell so far
       let fences = 0;                                // the pieces of fence (drawn by their half spans)
@@ -193,7 +194,13 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
         n.set(s, i + 1);
         const lit: BaseShape | null = (SHAPES as readonly string[]).includes(s) ? s as BaseShape : LIT.includes(s as BatchShape) ? 'lamp' : null;
         if ((SHAPES as readonly string[]).includes(s)) { const b = meshes.get(s as BaseShape)!.body; b.setMatrixAt(i, m4); b.setColorAt(i, tintOf(piece.kind)); }
-        else if (forms.length < cap) {
+        else if (s === 'shellfence') {
+          // the sea's fence by half spans too, joined to its neighbours as a fence
+          for (const turn of fenceSpans(g, x, z, f, piece.rot)) {
+            if (forms.length >= cap * 4) break;
+            forms.push({ key: 'shellhalf', m: new THREE.Matrix4().compose(at, new THREE.Quaternion().setFromAxisAngle(up, (turn * Math.PI) / 2), one), tint: tintOf(piece.kind) });
+          }
+        } else if (forms.length < cap * 4) {
           forms.push({ key: s as BatchShape, m: m4.clone(), tint: tintOf(piece.kind) });
           // a gate's leaf, turned about its hinge by how far it is open
           if (s === 'gate') {
