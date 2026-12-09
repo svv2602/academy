@@ -139,6 +139,10 @@ Portraits of the looks on the start screen (`public/looks/fairy.webp`, `princess
 frames of the heroine's own model (above) in each look, taken by the game itself with `tools/look-portraits.mjs` -
 renders of our model, not generated pictures.
 
+Pictures of the pieces of the building on «Моя галявина» (`public/build-icons/<kind>.webp`, 55 files, 2026-12-09): frames of
+our own shapes (`src/game/build/pieces.ts`) with the game's material and light, taken by `tools/build-icons.mjs` - renders of
+our own geometry, not generated pictures.
+
 Cut-scene frames of the first world (WORLD-13; `public/story/`), each file:
 `w1_intro_1.webp`, `w1_intro_2.webp`, `w1_intro_3.webp`, `w1_intro_4.webp`, `w1_intro_5.webp`, `w1_crystal_1.webp`,
 `w1_crystal_2.webp`, `w1_crystal_3.webp` — generated with the model `google/gemini-3-pro-image` through the OpenRouter
