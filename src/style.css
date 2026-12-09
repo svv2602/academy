@@ -812,12 +812,24 @@ body:not(.touch) #supplies { right: max(22px, env(safe-area-inset-right)); botto
    bubble is at the top, the turn and the end at the right */
 #buildNote { position: fixed; left: 50%; bottom: calc(max(6px, env(safe-area-inset-bottom)) + 62px); transform: translateX(-50%); max-width: calc(100vw - 160px); z-index: 21; padding: 8px 14px;
   border-radius: 14px; background: #fff; color: #5b3d8a; font: 700 16px/1.3 var(--font); box-shadow: 0 3px 0 #3e2766; text-align: center; }
-/* the gifts (PLAY-65): how many more of a kind may be put, a badge on its corner; none left - dimmed, never hidden; the 🎁
-   that turns the pages bears the number of the page of the gifts */
+/* the gifts (PLAY-65): how many more of a kind may be put, a badge on its corner; none left - dimmed, never hidden */
 #buildBar button { position: relative; }
 #buildBar button .n { position: absolute; right: 2px; bottom: 1px; min-width: 16px; padding: 0 3px; border-radius: 8px;
   background: #fff; color: #5b3d8a; font: 800 12px/16px var(--font); }
 #buildBar button.none { opacity: 0.5; }
-#buildBar button.gift::before { content: ''; position: absolute; left: 3px; top: 3px; width: 12px; height: 12px; border-radius: 50%;
-  background: var(--tint); border: 2px solid #fff; }
+/* the groups and the row of a family's kinds (Б1, 2026-12-09): the tabs «Дім / Город / Двір» in words, lighter than the
+   pieces; a piece's picture (src/game/build/icons.ts) fills its button; a family of several kinds bears a little corner;
+   its row stands just over the bar, the same buttons */
+#buildBar button.grp { font: 800 13px var(--font); background: linear-gradient(#f3eaff, #d9c6f5); color: #5b3d8a; box-shadow: 0 4px 0 #a98fd0; }
+#buildBar button.grp.sel { background: linear-gradient(#ffe79a, #ffc94a); box-shadow: 0 4px 0 #c99a2a; border-color: transparent; }
+#buildBar button img, #buildSwatch button img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+#buildBar button.more::after { content: ''; position: absolute; left: 3px; top: 3px; border: 6px solid transparent; border-left-color: #fff; border-top-color: #fff; border-radius: 2px; }
+#buildSwatch { position: fixed; left: 50%; bottom: calc(max(6px, env(safe-area-inset-bottom)) + 64px); transform: translateX(-50%); display: flex; gap: 6px;
+  z-index: 21; max-width: calc(100vw - 80px); padding: 6px; border-radius: 18px; background: rgba(255, 255, 255, 0.9); }
+#buildSwatch button { position: relative; width: 52px; min-width: 44px; height: 52px; padding: 0; border-radius: 16px; border: 3px solid transparent;
+  background: linear-gradient(#8a6bc0, #5b3d8a); box-shadow: 0 4px 0 #3e2766; flex: none; }
+#buildSwatch button.sel { border-color: #ffd95e; }
+#buildSwatch button .n { position: absolute; right: 2px; bottom: 1px; min-width: 16px; padding: 0 3px; border-radius: 8px;
+  background: #fff; color: #5b3d8a; font: 800 12px/16px var(--font); }
+#buildSwatch button.none { opacity: 0.5; }
 #buildSide button.end { background: linear-gradient(#b9f08b, #6fc24b); box-shadow: 0 4px 0 #3f8a2a; }

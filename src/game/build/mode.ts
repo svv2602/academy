@@ -15,7 +15,8 @@ import type { Game } from '../context';
 import { playScene, type Stage } from '../stage';
 import { MAX_KINDS, counts, erase, heightAt, kindFits, loadBuild, put, storeBuild, type Grid, type Piece } from './grid';
 import { t, tf } from '../../ui/strings';
-import { shapeGeometry, shapeOf, tintOf } from './pieces';
+import { roleOf, shapeGeometry, shapeOf } from './pieces';
+import { ICON_KINDS, iconOf } from './icons';
 import { roofsOf, tallOf } from './roof';
 import type { BuildView } from './render';
 import { fitPlot } from './fit';
@@ -33,11 +34,26 @@ export const GHOST_OPACITY = 0.55, GHOST_ERASE = '#ff7a7a';
 export type Side = 0 | 1 | 2 | 3;
 /** Where a finger points on the plot: a cell, and the side of it the finger is nearest (for the walls on the edges, build v2). */
 export interface Target { x: number; z: number; side?: Side }
+/** The groups of the bar (Б1; the customer's «1,2,3,4 - да», 2026-12-09 12:02) and the word on each tab. */
+export const GROUPS = ['house', 'garden', 'yard'] as const;
+export type Group = (typeof GROUPS)[number];
+const GROUP_WORD = { house: 'build_house', garden: 'build_garden', yard: 'build_yard' } as const;
 /**
- * How many kinds a page of the gifts holds (PLAY-65): as many as the plain page has (PLOT_KINDS, ./pieces.ts), so the bar
- * keeps its width - with the eraser and the 🎁 that turns the pages, 13 buttons: 50 px each in the browser's tab of 757 px.
+ * The family of a kind - one button of the bar: a window of any colour, else its role (./pieces.ts roleOf: a wall of any
+ * colour and the worlds' log and gingerbread walls; a lantern and the worlds' bell and candy lanterns and the vane; a
+ * bench and the stump), but the home's own shapes, each its own (the role of a cot or a table is a bench's: in her way).
  */
-export const GIFT_PAGE = 11;
+export function familyOf(kind: string): string {
+  if (shapeOf(kind) === 'window') return 'window';
+  const base = kind.split('_')[0];
+  return (['feeder', 'gate', 'cot', 'table'] as string[]).includes(base) ? base : roleOf(kind);
+}
+/** The group of a family: the house - its floor, walls, windows, door and furniture; the garden - the beds and paths; the yard - the rest. */
+export function groupOf(family: string): Group {
+  if (['floor', 'wall', 'window', 'door', 'cot', 'table'].includes(family)) return 'house';
+  if (['bed', 'flowerbed', 'coralbed', 'path', 'feeder'].includes(family)) return 'garden';
+  return 'yard';
+}
 /** The icon of each kind on the bar (a kind not here shows its first letters). */
 export const ICON: Record<string, string> = {
   floor: '🟫', bed: '🌱', wall: '🧱', wall_rose: '🌸', wall_sky: '🩵', wall_window: '🪟', door: '🚪', fence: '🪵', path: '🪨', flowerbed: '🌷', lamp: '🏮',
@@ -154,58 +170,85 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); on(); mark(); });
     return b;
   };
-  // the pages of the bar: the plain kinds, then the gifts (PLAY-65), GIFT_PAGE at a time each (the plain ones grew past
-  // a page with the home's, 2026-12-07); the eraser on each, the 🎁 last - it turns them all, its badge the page's number
-  const gifts = o.gifts?.() ?? [], plain = [...o.kinds()];
-  const pages: string[][] = [];
-  for (let i = 0; i < plain.length; i += GIFT_PAGE) pages.push(plain.slice(i, i + GIFT_PAGE));
-  if (!pages.length) pages.push([]);
-  for (let i = 0; i < gifts.length; i += GIFT_PAGE) pages.push(gifts.slice(i, i + GIFT_PAGE));
-  let page = 0;
-  const widest = Math.max(...pages.map((p) => p.length)) + 3 + (pages.length > 1 ? 1 : 0);
-  bar.style.setProperty('--n', String(widest));       // the buttons share the bar's width (src/style.css), the same on every page
-  const pick = new Map<string, HTMLButtonElement>();
-  const piece = (k: string) => {
-    const b = button(k === 'erase' ? '🧽' : ICON[k] ?? ICON[shapeOf(k) === 'window' ? 'wall_window' : shapeOf(k) ?? ''] ?? k.slice(0, 2), () => { chosen = k; }, 'piece');
-    b.dataset.kind = k; pick.set(k, b);
-    // a gift's colour on its button (the icon is its shape's: a lilac wall and a green one would look the same)
-    if (gifts.includes(k)) { b.classList.add('gift'); b.style.setProperty('--tint', `#${tintOf(k).getHexString()}`); }
-    return b;
+  // the bar (Б1, the customer's «1,2,3,4 - да» of 2026-12-09 12:02): three groups - «Дім», «Город», «Двір» - as tabs at its
+  // start, then one button a family of pieces (a shape with its colours and the worlds' forms of its role), then the
+  // eraser, 🔄 and 🔙. A family of more than one kind opens a row of its kinds over the bar (#buildSwatch): a colour, a
+  // world's form, each with its picture and, a gift, how many are left; the one chosen stays on the family's button.
+  const gifts = o.gifts?.() ?? [], have = [...new Set([...o.kinds(), ...gifts])];
+  const families = new Map<string, string[]>();
+  for (const k of have) { const f = familyOf(k); families.set(f, [...(families.get(f) ?? []), k]); }
+  const pickOf = new Map<string, string>([...families].map(([f, ks]) => [f, ks[0]]));     // the kind each family's button puts
+  let group: Group = GROUPS.find((gr) => [...families.keys()].some((f) => groupOf(f) === gr)) ?? 'house';
+  chosen = pickOf.get([...families.keys()].find((f) => groupOf(f) === group) ?? '') ?? chosen;
+  const widest = Math.max(...GROUPS.map((gr) => [...families.keys()].filter((f) => groupOf(f) === gr).length)) + GROUPS.length + 3;
+  bar.style.setProperty('--n', String(widest));       // the buttons share the bar's width (src/style.css), the same in every group
+  /** A kind's face on a button: its picture (./icons.ts), else its emoji. */
+  const face = (b: HTMLButtonElement, k: string) => {
+    if (ICON_KINDS.includes(k)) { const img = document.createElement('img'); img.src = iconOf(k); img.alt = ''; img.draggable = false; b.replaceChildren(img); }
+    else b.textContent = ICON[k] ?? ICON[shapeOf(k) ?? ''] ?? k.slice(0, 2);
   };
-  for (const k of [...pages.flat(), 'erase']) piece(k);
+  const tabs = new Map<Group, HTMLButtonElement>(GROUPS.map((gr) => {
+    const b = button(t(GROUP_WORD[gr]), () => { group = gr; swatchFor(null); lay(); }, 'grp');
+    b.dataset.group = gr;
+    return [gr, b];
+  }));
+  const famBtn = new Map<string, HTMLButtonElement>();
+  for (const [f, ks] of families) {
+    const b = button('', () => { chosen = pickOf.get(f)!; swatchFor(ks.length > 1 && swatchOf !== f ? f : null); }, 'piece');
+    b.dataset.family = f;
+    if (ks.length > 1) b.classList.add('more');
+    famBtn.set(f, b);
+  }
+  const eraser = button('🧽', () => { chosen = 'erase'; swatchFor(null); }, 'piece');
+  eraser.dataset.kind = 'erase';
   // 🔄 turns the piece a quarter (the ghost shows it), 🔙 «Скасувати» takes the last change back (dim when none)
   const turnPiece = button('🔄', () => { spin = (spin + 1) % 4; if (aim) showGhost(aim); }, 'spin');
   const undoBtn = button('🔙', () => { undo(); }, 'undo');
   turnPiece.title = t('build_turn'); undoBtn.title = t('build_undo');
   const undoState = () => { undoBtn.classList.toggle('none', !history.length); };
-  const turnPage = pages.length > 1 ? button('🎁', () => { page = (page + 1) % pages.length; lay(); }, 'pages') : null;
-  const numbers = () => {
-    for (const [k, b] of pick) {
-      const n = k === 'erase' ? null : o.count?.(k) ?? null;
-      let badge = b.querySelector('.n') as HTMLElement | null;
-      if (n === null) { badge?.remove(); b.classList.remove('none'); continue; }
-      if (!badge) { badge = document.createElement('b'); badge.className = 'n'; b.append(badge); }
-      badge.textContent = String(n);
-      b.classList.toggle('none', n <= 0);
-    }
-  };
-  // a page laid: its kinds, the eraser, the 🎁 that shows which page this is (a number on it on the pages of the gifts)
-  const lay = () => {
-    bar.replaceChildren(...pages[page].map((k) => pick.get(k)!), pick.get('erase')!, turnPiece, undoBtn, ...(turnPage ? [turnPage] : []));
-    bar.dataset.page = String(page);
-    if (turnPage) {
-      turnPage.classList.toggle('sel', page > 0);
-      let badge = turnPage.querySelector('.n') as HTMLElement | null;
-      if (page === 0) badge?.remove();
-      else { if (!badge) { badge = document.createElement('b'); badge.className = 'n'; turnPage.append(badge); } badge.textContent = String(page); }
-    }
+  // the row of a family's kinds, over the bar
+  const swatch = document.createElement('div'); swatch.id = 'buildSwatch'; swatch.className = 'hidden';
+  let swatchOf: string | null = null;
+  const swatchFor = (f: string | null) => {
+    swatchOf = f;
+    if (!f) { swatch.className = 'hidden'; swatch.replaceChildren(); return; }
+    swatch.replaceChildren(...families.get(f)!.map((k) => {
+      const b = button('', () => { pickOf.set(f, k); chosen = k; swatchFor(null); lay(); }, 'piece');
+      b.dataset.kind = k; face(b, k);
+      return b;
+    }));
+    swatch.className = '';
     numbers();
+  };
+  const badge = (b: HTMLElement, n: number | null) => {
+    let el = b.querySelector('.n') as HTMLElement | null;
+    if (n === null) { el?.remove(); b.classList.remove('none'); return; }
+    if (!el) { el = document.createElement('b'); el.className = 'n'; b.append(el); }
+    el.textContent = String(n);
+    b.classList.toggle('none', n <= 0);
+  };
+  /** The numbers of the gifts left: on each kind of the row, and on a family's button for the kind it puts. */
+  const numbers = () => {
+    for (const [f, b] of famBtn) badge(b, o.count?.(pickOf.get(f)!) ?? null);
+    for (const b of swatch.querySelectorAll<HTMLElement>('[data-kind]')) badge(b, o.count?.(b.dataset.kind!) ?? null);
+  };
+  /** The bar laid for the group shown: its tabs, its families (each with the face of the kind it puts), the tools. */
+  const lay = () => {
+    for (const [f, b] of famBtn) { const k = pickOf.get(f)!; b.dataset.kind = k; face(b, k); }
+    const here = [...famBtn].filter(([f]) => groupOf(f) === group).map(([, b]) => b);
+    bar.replaceChildren(...GROUPS.filter((gr) => [...families.keys()].some((f) => groupOf(f) === gr)).map((gr) => tabs.get(gr)!), ...here, eraser, turnPiece, undoBtn);
+    bar.dataset.group = group;
+    numbers(); mark();
+  };
+  const mark = () => {
+    for (const [gr, b] of tabs) b.classList.toggle('sel', gr === group);
+    for (const [f, b] of famBtn) b.classList.toggle('sel', chosen !== 'erase' && pickOf.get(f) === chosen);
+    eraser.classList.toggle('sel', chosen === 'erase');
+    for (const b of swatch.querySelectorAll<HTMLElement>('[data-kind]')) b.classList.toggle('sel', b.dataset.kind === chosen);
   };
   lay();
   undoState();
   side.append(button('✅', () => done(), 'end'), button('↩️', () => { quarter = (quarter + 1) % 4; frame(); }), button('↪️', () => { quarter = (quarter + 3) % 4; frame(); }));
-  const mark = () => { for (const [k, b] of pick) b.classList.toggle('sel', k === chosen); };
-  mark();
   // a kind past the field's MAX_KINDS (./grid.ts) is not put, and she is told why: a note over the plot, no voice
   const note = document.createElement('div'); note.id = 'buildNote'; note.className = 'hidden';
   let noteTimer: ReturnType<typeof setTimeout> | null = null;
@@ -352,7 +395,7 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     coverBubble('build', true);
     const told = words ? new MutationObserver(() => { if (words.textContent !== seen) { coverBubble('build', false); told?.disconnect(); } }) : null;
     if (words) told!.observe(words, { childList: true, characterData: true, subtree: true });
-    document.body.append(bar, side, note);
+    document.body.append(bar, swatch, side, note);
     frame();      // after the bar and the buttons are on the page: the free box is measured round them
     canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move);
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', cancel);
@@ -363,7 +406,7 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     if (ghost) { o.view.group.remove(ghost); ghost.geometry.dispose(); }
     ghostMat.dispose();
     removeEventListener('resize', frame);
-    bar.remove(); side.remove(); note.remove(); if (noteTimer) clearTimeout(noteTimer);
+    bar.remove(); swatch.remove(); side.remove(); note.remove(); if (noteTimer) clearTimeout(noteTimer);
     told?.disconnect(); coverBubble('build', false);
     g.scene.remove(gridLines); gridGeo.dispose(); (gridLines.material as THREE.Material).dispose();
     o.view.inside(false);

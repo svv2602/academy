@@ -6,7 +6,7 @@ import { createBuildView } from './render';
 
 // the game's elements the scene's stage reaches (src/ui/ui.ts reads them as it is imported)
 document.body.innerHTML = '<canvas id="c"></canvas><button id="btnAct"></button><div id="bubble"><p id="bubbleText">З поверненням!</p></div>';
-const { openBuild, building, FRAME } = await import('./mode');
+const { openBuild, building, FRAME, familyOf, groupOf } = await import('./mode');
 const mode = await import('./mode');
 
 function host() {
@@ -37,7 +37,7 @@ describe('the building, a scene of the place', () => {
     // the soft grid of the cells while she builds (Б1): one set of lines, w + 1 and d + 1 of them
     const lines = g.scene.getObjectByName('build-grid') as THREE.LineSegments;
     expect(lines.geometry.getAttribute('position').count).toBe(2 * (SIZE.w + 1 + SIZE.d + 1));
-    expect(document.querySelectorAll('#buildBar button')).toHaveLength(5);          // wall, door, the eraser, 🔄, 🔙
+    expect(document.querySelectorAll('#buildBar button')).toHaveLength(6);          // «Дім», wall, door, the eraser, 🔄, 🔙
     const b = mode.building!;
     b.turn(2);
     b.put(0, 0, 'wall'); b.put(0, 0, 'wall'); b.put(1, 0, 'door');
@@ -134,58 +134,55 @@ describe('the building, a scene of the place', () => {
     b.close();
     await end;
   });
-  it('the gifts (PLAY-65): pages of the bar turned by 🎁, plain → gifts → gifts 2 → plain; a number on each gift, none left - dimmed and not put, never hidden', async () => {
+  it('the bar in groups «Дім / Город / Двір» (Б1): one button a family, its kinds - colours and the worlds\' forms - in a row over the bar; a gift\'s number, none left - dimmed and not put', async () => {
     const g = host(), view = createBuildView(SIZE), ws: Record<string, unknown> = {};
-    const plain = ['floor', 'wall', 'wall_rose', 'wall_sky', 'wall_window', 'door', 'fence', 'path', 'flowerbed', 'lamp', 'bed'];
-    const gifts = ['wall_lilac', 'wall_window_lilac', 'fence_rose', 'path_lilac', 'wall_leaf', 'fence_moss', 'path_gold', 'floor_gold', 'wall_window_sky', 'fence_sky', 'path_sky',
-      'floor_sky', 'wall_petal', 'wall_window_petal', 'fence_lilac', 'path_rose', 'wall_gold', 'wall_window_gold', 'fence_gold', 'floor_lilac', 'bench_lilac', 'pethouse_rose'];
+    const plain = ['floor', 'wall', 'wall_rose', 'wall_sky', 'wall_window', 'door', 'fence', 'path', 'flowerbed', 'lamp', 'bed', 'feeder', 'gate', 'cot', 'table'];
+    const gifts = ['wall_lilac', 'wall_window_lilac', 'fence_rose', 'bench_lilac', 'logwall', 'stump', 'belllamp'];
     const left: Record<string, number> = Object.fromEntries(gifts.map((k) => [k, 1]));
     const end = openBuild(g as never, {
       ws, size: SIZE, view, stage: g.stage, origin: { x: 0, y: 0, z: 0 }, yaw: 0, kinds: () => plain, gifts: () => gifts,
       canPut: (k) => !(k in left) || left[k] > 0, count: (k) => (k in left ? left[k] : null), onPlaced: (k) => { if (k in left) left[k]--; },
     });
     await vi.waitFor(() => expect(mode.building).not.toBeNull());
-    const bar = () => [...document.querySelectorAll('#buildBar button')] as HTMLElement[];
-    const shown = () => bar().map((b) => b.dataset.kind ?? b.className.split(' ')[0]);
-    const turn = () => (document.querySelector('#buildBar .pages') as HTMLElement).dispatchEvent(new Event('pointerdown'));
-    // every page as wide as the widest: 11 kinds, the eraser, 🔄, 🔙, the 🎁
-    expect(shown()).toEqual([...plain, 'erase', 'spin', 'undo', 'pages']);
-    expect(document.getElementById('buildBar')!.style.getPropertyValue('--n')).toBe('15');
-    expect(bar().some((b) => b.querySelector('.n'))).toBe(false);          // the plain kinds have no number, the 🎁 none on the plain page
-    turn();
-    expect(shown()).toEqual([...gifts.slice(0, 11), 'erase', 'spin', 'undo', 'pages']);
-    expect((document.querySelector('#buildBar .pages .n') as HTMLElement).textContent).toBe('1');
-    turn();
-    expect(shown()).toEqual([...gifts.slice(11), 'erase', 'spin', 'undo', 'pages']);
-    expect((document.querySelector('#buildBar .pages .n') as HTMLElement).textContent).toBe('2');
-    const bench = document.querySelector('#buildBar [data-kind="bench_lilac"]') as HTMLElement;
-    expect(bench.querySelector('.n')!.textContent).toBe('1');
-    expect(bench.textContent).toContain('🪑');
-    // a gift bears its colour (its icon is its shape's: the lilac bench and the moss one alike)
-    expect(bench.classList.contains('gift')).toBe(true);
-    expect(bench.style.getPropertyValue('--tint')).toBe('#c79bff');
-    // one bench put: none left - its number 0, dimmed, still on its page; a second is not put, by a lever as by a tap
-    const b = mode.building!;
-    expect(b.put(0, 0, 'bench_lilac')).toBe(true);
-    expect(bench.querySelector('.n')!.textContent).toBe('0');
-    expect(bench.classList.contains('none')).toBe(true);
-    expect(b.put(1, 0, 'bench_lilac')).toBe(false);
-    expect(shown()).toContain('bench_lilac');
-    turn();
-    expect(shown()).toEqual([...plain, 'erase', 'spin', 'undo', 'pages']);
-    expect(document.querySelector('#buildBar .pages .n')).toBeNull();
-    expect(document.querySelector('#buildBar [data-kind="wall_rose"]')!.classList.contains('gift')).toBe(false);
-    // a kind of a gift drawn by its shape's icon (a window of a colour as the plain window)
-    expect((document.querySelector('[data-kind="wall_window_lilac"]') as HTMLElement | null)).toBeNull();
+    const b = mode.building!, press = (el: Element | null) => (el as HTMLElement).dispatchEvent(new Event('pointerdown'));
+    const shown = () => [...document.querySelectorAll('#buildBar button')].map((x) => (x as HTMLElement).dataset.group ?? (x as HTMLElement).dataset.family ?? (x as HTMLElement).dataset.kind ?? x.className.split(' ')[0]);
+    const row = () => [...document.querySelectorAll('#buildSwatch [data-kind]')].map((x) => (x as HTMLElement).dataset.kind);
+    // the house first: its families, the tools; every group as wide as the widest (the yard: fence, gate, lamp, bench)
+    expect(shown()).toEqual(['house', 'garden', 'yard', 'floor', 'wall', 'window', 'door', 'cot', 'table', 'erase', 'spin', 'undo']);
+    expect(document.getElementById('buildBar')!.style.getPropertyValue('--n')).toBe(String(3 + 6 + 3));
+    expect(groupOf(familyOf('gingerwall'))).toBe('house'); expect(familyOf('vane')).toBe('lamp'); expect(familyOf('stump')).toBe('bench');
+    press(document.querySelector('#buildBar [data-group="garden"]'));
+    expect(shown()).toEqual(['house', 'garden', 'yard', 'path', 'flowerbed', 'bed', 'feeder', 'erase', 'spin', 'undo']);
+    press(document.querySelector('#buildBar [data-group="yard"]'));
+    expect(shown()).toEqual(['house', 'garden', 'yard', 'fence', 'lamp', 'gate', 'bench', 'erase', 'spin', 'undo']);
+    // a family of several kinds: its row over the bar, the pictures of the kinds (./icons.ts); a kind chosen - on its button
+    press(document.querySelector('#buildBar [data-group="house"]'));
+    press(document.querySelector('#buildBar [data-family="wall"]'));
+    expect(row()).toEqual(['wall', 'wall_rose', 'wall_sky', 'wall_lilac', 'logwall']);
+    expect((document.querySelector('#buildSwatch [data-kind="wall_lilac"] img') as HTMLImageElement).getAttribute('src')).toBe('build-icons/wall_lilac.webp');
+    expect(document.querySelector('#buildSwatch [data-kind="wall_lilac"] .n')!.textContent).toBe('1');
+    expect(document.querySelector('#buildSwatch [data-kind="wall"] .n')).toBeNull();         // a plain kind: no number
+    press(document.querySelector('#buildSwatch [data-kind="wall_lilac"]'));
+    expect(document.getElementById('buildSwatch')!.className).toBe('hidden');
+    const wallBtn = document.querySelector('#buildBar [data-family="wall"]') as HTMLElement;
+    expect(wallBtn.dataset.kind).toBe('wall_lilac');
+    expect(wallBtn.querySelector('img')!.getAttribute('src')).toBe('build-icons/wall_lilac.webp');
+    expect(wallBtn.classList.contains('sel')).toBe(true);
+    // one put: none left - its number 0, dimmed, still there; a second is not put
+    expect(b.put(0, 0, 'wall_lilac')).toBe(true);
+    expect(wallBtn.querySelector('.n')!.textContent).toBe('0');
+    expect(wallBtn.classList.contains('none')).toBe(true);
+    expect(b.put(1, 0, 'wall_lilac')).toBe(false);
     b.close();
     await end;
   });
-  it('no gifts: no 🎁, the plain kinds and the eraser only', async () => {
+  it('the plain kinds only: the groups that have them, no row for a family of one kind', async () => {
     const g = host(), view = createBuildView(SIZE), ws: Record<string, unknown> = {};
     const end = openBuild(g as never, { ws, size: SIZE, view, stage: g.stage, origin: { x: 0, y: 0, z: 0 }, yaw: 0, kinds: () => ['wall', 'door'], gifts: () => [] });
     await vi.waitFor(() => expect(mode.building).not.toBeNull());
-    expect(document.querySelector('#buildBar .pages')).toBeNull();
-    expect(document.querySelectorAll('#buildBar button')).toHaveLength(5);
+    expect(document.querySelectorAll('#buildBar button')).toHaveLength(6);          // «Дім», wall, door, the eraser, 🔄, 🔙
+    (document.querySelector('#buildBar [data-family="door"]') as HTMLElement).dispatchEvent(new Event('pointerdown'));
+    expect(document.getElementById('buildSwatch')!.className).toBe('hidden');
     mode.building!.close();
     await end;
   });
