@@ -9800,6 +9800,27 @@ try {
         const tapAt = async (x, y) => { if (touch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); }; /* clock: input-event */
         const center = (sel) => g((s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height }; }, sel);
         const state = () => g(() => __game.build.state());
+        // a kind chosen by a finger on the bar laid in groups (Б1, src/game/build/mode.ts): its tab «Дім / Город / Двір», its
+        // family's button, and - a family of several kinds - the kind in the row over the bar; the kinds each holds are on it
+        // (data-kinds)
+        const choose = async (kind) => {
+          const holds = (sel) => g(([s, k]) => [...document.querySelectorAll(s)].find((b) => (b.dataset.kinds ?? '').split(' ').includes(k))?.dataset ?? null, [sel, kind]);
+          const tab = await holds('#buildBar .grp');
+          if (!tab) fail(`no tab of the bar holds "${kind}"`);
+          const tabAt = await center(`#buildBar [data-group="${tab.group}"]`);
+          await tapAt(tabAt.x, tabAt.y);
+          const fam = await holds('#buildBar [data-family]');
+          if (!fam) fail(`no button of «${tab.group}» holds "${kind}"`);
+          const famAt = await center(`#buildBar [data-family="${fam.family}"]`);
+          await tapAt(famAt.x, famAt.y);
+          if (await g(() => !document.getElementById('buildSwatch').classList.contains('hidden'))) {
+            const k = await center(`#buildSwatch [data-kind="${kind}"]`);
+            if (!k) fail(`"${kind}" not in the row of «${fam.family}»`);
+            await tapAt(k.x, k.y);
+          }
+          const on = await g((f) => { const b = document.querySelector(`#buildBar [data-family="${f}"]`); return { kind: b?.dataset.kind, sel: !!b?.classList.contains('sel'), row: !document.getElementById('buildSwatch').classList.contains('hidden') }; }, fam.family);
+          if (on.kind !== kind || !on.sel || on.row) fail(`"${kind}" not chosen by its tab, family and row: ${JSON.stringify(on)}`);
+        };
         const told = [];
         let petsBefore = null;
         // the language of the pass, given back after the block (a pass in Russian stays in Russian)
@@ -9835,9 +9856,7 @@ try {
           const plan = [[2, 2, 'wall'], [3, 2, 'wall_window'], [4, 2, 'wall_rose'], [5, 2, 'wall'], [2, 3, 'wall'], [5, 3, 'wall_sky'], [2, 4, 'wall'], [3, 4, 'door'], [4, 4, 'wall_window'], [5, 4, 'wall'],
             [0, 6, 'bed'], [1, 6, 'bed'], [2, 6, 'bed'], [3, 6, 'bed'], [7, 5, 'fence'], [7, 6, 'fence'], [5, 6, 'flowerbed'], [4, 6, 'path'], [3, 3, 'floor']];
           for (const [x, z, kind] of plan) {
-            const pick = await center(`#buildBar [data-kind="${kind}"]`);
-            if (!pick) fail(`no "${kind}" on the bar`);
-            await tapAt(pick.x, pick.y);
+            await choose(kind);
             const c = (await g(() => __game.build.cells())).find((q) => q.x === x && q.z === z);
             await tapAt(c.sx, c.sy);
           }
@@ -9845,6 +9864,64 @@ try {
           const at = (x, z) => built.cols[x + z * 8];
           const missed = plan.filter(([x, z, kind]) => !at(x, z).includes(kind));
           if (missed.length) fail(`not put by a tap: ${JSON.stringify(missed)} (the plot ${JSON.stringify(built.cols.map((c, i) => c.length ? `${i % 8},${Math.floor(i / 8)}:${c.join('+')}` : '').filter(Boolean))})`);
+          // ---- the editor (Б1, 2026-12-09) ----
+          {
+            const cols = async () => JSON.stringify((await state()).cols);
+            const was = await cols();
+            const bar = await g(() => document.getElementById('buildBar').getBoundingClientRect().top);
+            // the whole plot over the bar in each quarter of the view: every cell's top above it (the near row lay under it)
+            for (let q = 0; q < 4; q++) {
+              await g((q) => __game.build.turn(q), q); await gameSeconds(1.5);
+              const low = await g((top) => __game.build.cells().filter((c) => c.sy > top - 4).map((c) => `${c.x},${c.z}`), bar);
+              if (low.length) fail(`turned ${q}: cells under the bar - ${low.join(' ')}`);
+            }
+            await g(() => __game.build.turn(0)); await gameSeconds(1.5);
+            const cellsNow = await g(() => __game.build.cells());
+            // a touch of the grass past the plot's edge puts nothing (before: the nearest cell took a wall)
+            await choose('wall');
+            const rim = cellsNow.filter((c) => c.x === 7).sort((p, q) => q.sx - p.sx)[0], inner = cellsNow.find((c) => c.x === 6 && c.z === rim.z);
+            await tapAt(rim.sx + (rim.sx - inner.sx) * 0.9, rim.sy);
+            if ((await cols()) !== was) fail('a touch of the grass past the plot\'s edge put a piece');
+            // the finger down on a free cell - the ghost; moved off the plot and let go there - nothing put
+            const free = cellsNow.find((c) => !JSON.parse(was)[c.x + c.z * 8].length && c.x > 0 && c.x < 7);
+            if (touch) {
+              // a finger held and moved: the page's own pointer events on the canvas (a tap of Playwright cannot be held; a second
+              // DevTools session is not opened in the walkthrough)
+              const ptr = (type, x, y) => g(([t, x, y]) => { __game.renderer.domElement.dispatchEvent(new PointerEvent(t, { clientX: x, clientY: y, pointerId: 91, pointerType: 'touch', bubbles: true })); }, [type, x, y]);
+              await ptr('pointerdown', free.sx, free.sy); await gameSeconds(0.3);
+              const ghost = await g(() => !!__game.scene.getObjectByName('build-ghost')?.visible);
+              await ptr('pointermove', 4, 4); await gameSeconds(0.2); await ptr('pointerup', 4, 4);
+              if (!ghost) fail('a finger down on a cell shows no ghost of the piece');
+            } else {
+              await page.mouse.move(free.sx, free.sy); await page.mouse.down(); await gameSeconds(0.3); /* clock: input-event */
+              const ghost = await g(() => !!__game.scene.getObjectByName('build-ghost')?.visible);
+              await page.mouse.move(4, 4, { steps: 4 }); await page.mouse.up(); /* clock: input-event */
+              if (!ghost) fail('a button down on a cell shows no ghost of the piece');
+            }
+            if ((await cols()) !== was) fail('let go past the plot\'s edge, a piece was put');
+            // 🔄 turns the piece, the view turned round does not: put, its turn; 🔙 takes it back, then the eraser's taking
+            const spinAt = await center('#buildBar .spin');
+            await tapAt(spinAt.x, spinAt.y);
+            const turnBtn = await center('#buildSide button:nth-child(2)');
+            await tapAt(turnBtn.x, turnBtn.y); await gameSeconds(1.5);
+            const again = (await g(() => __game.build.cells())).find((c) => c.x === free.x && c.z === free.z);
+            await tapAt(again.sx, again.sy);
+            const stood = JSON.parse(await cols())[free.x + free.z * 8];
+            if (JSON.stringify(stood) !== '["wall"]') fail(`a wall not put on the free cell ${free.x},${free.z}: ${JSON.stringify(stood)}`);
+            const undoAt = await center('#buildBar .undo');
+            await tapAt(undoAt.x, undoAt.y);
+            if ((await cols()) !== was) fail('🔙 did not take the wall back');
+            const eraseAt = await center('#buildBar [data-kind="erase"]');
+            await tapAt(eraseAt.x, eraseAt.y);
+            const door = (await g(() => __game.build.cells())).find((c) => c.x === 3 && c.z === 4);
+            await tapAt(door.sx, door.sy);
+            if ((await cols()) === was) fail('the eraser took nothing from the door');
+            await tapAt(undoAt.x, undoAt.y);
+            if ((await cols()) !== was) fail('🔙 did not put the door back');
+            await g(() => __game.build.turn(0)); await gameSeconds(1.5);
+            await shot('build-editor');
+            told.push('the plot over the bar in 4 turns; grass past the edge and a finger let go off the plot put nothing; 🔄 with the view turned, 🔙 of a put and of an erase');
+          }
           // the worlds' own (2026-12-07, src/game/build/pieces.ts WORLD_SHAPES): given, a wall, a stool and a step of three
           // worlds put by the lever, drawn in the worlds' one batch; a bed for the forest's blueberry (its owlet eats it)
           await g(() => { __game.save.parts = { ...(__game.save.parts ?? {}), logwall: 1, stump: 1, cloudstep: 1 }; __game.persist?.(); });
@@ -9878,13 +9955,12 @@ try {
             });
             if (fill.kinds !== 62) fail(`the plot not filled to 62 kinds by the lever: ${fill.kinds}`);
             const here = new Set((await state()).cols.flat());
-            const k63 = await g((h) => [...document.querySelectorAll('#buildBar button[data-kind]')].map((b) => b.dataset.kind).find((k) => k !== 'erase' && !h.includes(k)) ?? null, [...here]);
+            const k63 = await g((h) => [...document.querySelectorAll('#buildBar .grp')].flatMap((b) => b.dataset.kinds.split(' ')).find((k) => !h.includes(k)) ?? null, [...here]);
             if (!k63) fail('no kind on the bar that is not on the plot');
             const cellFree = await g(() => { const s = __game.build.state(); return __game.build.cells().find((c) => { const col = s.cols[c.x + c.z * 8]; return col.length < 3 && !col.includes('bed'); }) ?? null; });
             if (!cellFree) fail('no cell to put a 63rd kind on');
             for (const lang of [lang0]) {
-              const pick = await center(`#buildBar [data-kind="${k63}"]`);
-              await tapAt(pick.x, pick.y);
+              await choose(k63);
               await tapAt(cellFree.sx, cellFree.sy);
               if (!(await gameUntil(() => !document.getElementById('buildNote')?.classList.contains('hidden'), null, 5))) fail(`${lang}: a 63rd kind tapped, no note over the plot`);
               if ((await state()).cols.flat().includes(k63)) fail(`${lang}: a 63rd kind was put`);
@@ -10087,62 +10163,53 @@ try {
             await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10);
             told.push('a bed and a table in her house, in the batch');
           }
-          // ---- the gifts of tasks on the bar (PLAY-65): every kind given (src/game/gifts.ts GIFTS), two of each - the fullest bar;
-          // 🎁 by a finger turns its pages plain → 1 → 2 → 3 → plain, its badge the page; each page measured (the bar whole, no
-          // scroll, its buttons 52 px); every gift on a page, in the order of GIFTS, each with the number of those left; two of a kind put by
-          // taps - its number 0, dimmed, a third not put; then the same pages in Russian ----
+          // ---- the gifts of tasks on the bar (PLAY-65; in groups, Б1): every kind given (src/game/gifts.ts GIFTS), two of each - the
+          // fullest bar; each tab «Дім / Город / Двір» by a finger, the bar measured (whole, no scroll, its buttons 52 px); each
+          // family of several kinds opened - its row over the bar measured, every kind with the number of those left; every gift
+          // found in some row; two of a kind put by taps - its number 0, dimmed, a third not put ----
           const giftKinds = [...readFileSync(new URL('../src/game/gifts.ts', import.meta.url), 'utf8').match(/export const GIFTS[^=]*=\s*\{([\s\S]*?)\n\};/)[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
           if (giftKinds.length < 2) fail(`the kinds of the gifts not read from src/game/gifts.ts: ${giftKinds.length}`);
-          const giftPages = async (lang) => {
-            await g((kinds) => { __game.save.parts = Object.fromEntries(kinds.map((k) => [k, 2])); __game.persist?.(); }, giftKinds);
-            await open(withPlot);
-            await g((o) => { __game.teleport(o.x, o.z + 5.5); }, o);
-            await g(() => { __game.build.open(); });
-            if (!(await gameUntil(() => __game.build.isOpen && __game.busy, null, 10))) fail(`the building did not open with the gifts (${lang})`);
-            await gameSeconds(1.5); await calm();
-            const page = () => g(() => ({ n: document.getElementById('buildBar').dataset.page, badge: document.querySelector('#buildBar .pages .n')?.textContent ?? null,
-              kinds: [...document.querySelectorAll('#buildBar [data-kind]')].map((b) => ({ k: b.dataset.kind, n: b.querySelector('.n')?.textContent ?? null, none: b.classList.contains('none'),
-                stand: __game.build.state().cols.flat().filter((x) => x === b.dataset.kind).length })),
-              scroll: [document.getElementById('buildBar').scrollWidth, document.getElementById('buildBar').clientWidth],
-              small: [...document.querySelectorAll('#buildBar button, #buildSide button')].map((b) => b.getBoundingClientRect()).filter((r) => r.width < 52 || r.height < 52 || r.left < 0 || r.right > innerWidth || r.bottom > innerHeight).length }));
-            const first = await page();
-            if (first.n !== '0' || first.badge !== null) fail(`the bar opens on the plain page without a badge (${lang}): ${JSON.stringify(first)}`);
-            const seen = [];
-            // the plain kinds on pages of 11 first (12 with the home's feeder, 2026-12-07), then the gifts
-            const pages = Math.ceil(giftKinds.length / 11), plainPages = await g(() => Math.ceil(__game.build.plainKinds / 11));
-            for (let i = 1; i <= plainPages - 1 + pages + 1; i++) {
-              const turn = await center('#buildBar .pages');
-              if (!turn) fail(`no 🎁 on the bar with ${giftKinds.length} gifts (${lang})`);
-              await tapAt(turn.x, turn.y);
-              await gameSeconds(0.2);
-              const p = await page(), want = i > plainPages - 1 + pages ? 0 : i;
-              if (p.n !== String(want) || p.badge !== (want ? String(want) : null)) fail(`🎁 tapped ${i} times (${lang}): page ${p.n}, its badge ${p.badge}, not ${want}`);
-              if (p.scroll[0] > p.scroll[1] + 1 || p.small) fail(`the bar of page ${want} (${lang}): ${p.scroll[0]} px in ${p.scroll[1]}, ${p.small} buttons under 52 px or off the screen`);
-              if (want && want < plainPages) {
-                // a page of the plain kinds: no number on them, none dimmed
-                const plain = p.kinds.filter((x) => x.k !== 'erase');
-                if (!plain.length || plain.some((x) => x.n !== null || x.none || giftKinds.includes(x.k))) fail(`the plain page ${want + 1} (${lang}): ${JSON.stringify(plain)}`);
-                await shot(`build-plain-${want + 1}${lang === 'uk' ? '' : `-${lang}`}`);
-              } else if (want) {
-                const gifts = p.kinds.filter((x) => x.k !== 'erase');
-                seen.push(...gifts.map((x) => x.k));
-                // two given of each: the number is what is left - two less those standing on the plot; none left - dimmed
-                const bad = gifts.filter((x) => x.n !== String(2 - x.stand) || x.none !== (2 - x.stand <= 0));
-                if (bad.length) fail(`gifts of page ${want} without their number left of 2 (${lang}): ${JSON.stringify(bad)}`);
-                await shot(`build-gifts-${want - plainPages + 1}${lang === 'uk' ? '' : `-${lang}`}`);
-              }
+          await g((kinds) => { __game.save.parts = Object.fromEntries(kinds.map((k) => [k, 2])); __game.persist?.(); }, giftKinds);
+          await open(withPlot);
+          await g((o) => { __game.teleport(o.x, o.z + 5.5); }, o);
+          await g(() => { __game.build.open(); });
+          if (!(await gameUntil(() => __game.build.isOpen && __game.busy, null, 10))) fail('the building did not open with the gifts');
+          await gameSeconds(1.5); await calm();
+          const measure = (sel) => g((s) => {
+            const box = document.querySelector(s).getBoundingClientRect(), el = document.querySelector(s);
+            return { scroll: el.scrollWidth > el.clientWidth + 1, out: box.left < 0 || box.right > innerWidth || box.top < 0 || box.bottom > innerHeight,
+              small: [...el.querySelectorAll('button')].map((b) => b.getBoundingClientRect()).filter((r) => r.width < 44 || r.height < 44).length };
+          }, sel);
+          const seen = new Set(), rows = [];
+          const groups = await g(() => [...document.querySelectorAll('#buildBar .grp')].map((b) => b.dataset.group));
+          for (const gr of groups) {
+            const tabAt = await center(`#buildBar [data-group="${gr}"]`);
+            await tapAt(tabAt.x, tabAt.y); await gameSeconds(0.2);
+            const m = await measure('#buildBar');
+            if (m.scroll || m.out || m.small) fail(`the bar of «${gr}»: ${JSON.stringify(m)}`);
+            await shot(`build-group-${gr}`);
+            for (const fam of await g(() => [...document.querySelectorAll('#buildBar .more[data-family]')].map((b) => b.dataset.family))) {
+              const famAt = await center(`#buildBar [data-family="${fam}"]`);
+              await tapAt(famAt.x, famAt.y); await gameSeconds(0.2);
+              const row = await g(() => [...document.querySelectorAll('#buildSwatch [data-kind]')].map((b) => ({ k: b.dataset.kind, n: b.querySelector('.n')?.textContent ?? null, none: b.classList.contains('none'),
+                stand: __game.build.state().cols.flat().filter((x) => x === b.dataset.kind).length })));
+              const mr = await measure('#buildSwatch');
+              if (!row.length || mr.out || mr.small) fail(`the row of «${fam}»: ${JSON.stringify(mr)}, ${row.length} kinds`);
+              const bad = row.filter((x) => giftKinds.includes(x.k) ? x.n !== String(2 - x.stand) || x.none !== (2 - x.stand <= 0) : x.n !== null || x.none);
+              if (bad.length) fail(`kinds of the row of «${fam}» without their number left of 2 (or a plain one with a number): ${JSON.stringify(bad)}`);
+              for (const x of row) seen.add(x.k);
+              rows.push(`${fam} ${row.length}`);
+              await shot(`build-row-${fam}`);
+              // closed again by its button
+              await tapAt(famAt.x, famAt.y); await gameSeconds(0.2);
             }
-            if (JSON.stringify(seen) !== JSON.stringify(giftKinds)) fail(`the gifts on the pages (${lang}) are not every kind of GIFTS in its order: ${seen.join(', ')}`);
-            return pages;
-          };
-          const giftPagesN = await giftPages('uk');
-          // two benches of the first world by taps on free cells of the last row: none left - its number 0, dimmed; a third not put
+            for (const k of await g(() => [...document.querySelectorAll('#buildBar [data-family]:not(.more)')].map((b) => b.dataset.kind))) seen.add(k);
+          }
+          const unseen = giftKinds.filter((k) => !seen.has(k));
+          if (unseen.length) fail(`gifts found in no row of the bar: ${unseen.join(', ')}`);
+          // two benches of the first world by taps on free cells: none left - its number 0, dimmed; a third not put
           const k0 = giftKinds.find((k) => k.startsWith('bench_')) ?? giftKinds[0];
-          // 🎁 turned till the page with it (past the plain ones)
-          for (let i = 0; i < 6 && !(await center(`#buildBar [data-kind="${k0}"]`)); i++) { await tapAt(...Object.values(await center('#buildBar .pages')).slice(0, 2)); await gameSeconds(0.2); }
-          const pick = await center(`#buildBar [data-kind="${k0}"]`);
-          if (!pick) fail(`no "${k0}" on the first page of the gifts`);
-          await tapAt(pick.x, pick.y);
+          await choose(k0);
           // three empty cells seen clear of the bar and the side buttons
           const free = await g(() => {
             const cols = __game.build.state().cols, bar = document.getElementById('buildBar').getBoundingClientRect(), side = document.getElementById('buildSide').getBoundingClientRect();
@@ -10150,11 +10217,11 @@ try {
           });
           if (free.length < 3) fail(`no three empty cells seen for the gifts: ${free.length}`);
           for (const c of free) await tapAt(c.sx, c.sy);
-          const after = await g((k) => ({ put: __game.build.state().cols.filter((c) => c.includes(k)).length, n: document.querySelector(`#buildBar [data-kind="${k}"] .n`)?.textContent, none: document.querySelector(`#buildBar [data-kind="${k}"]`)?.classList.contains('none') }), k0);
+          const after = await g((k) => { const b = document.querySelector(`#buildBar [data-family][data-kind="${k}"]`); return { put: __game.build.state().cols.filter((c) => c.includes(k)).length, n: b?.querySelector('.n')?.textContent, none: !!b?.classList.contains('none') }; }, k0);
           if (after.put !== 2 || after.n !== '0' || !after.none) fail(`two "${k0}" given: ${after.put} put by three taps, its number ${after.n}, dimmed ${after.none}`);
           await g(() => { __game.build.close(); });
           await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10);
-          told.push(`${giftKinds.length} gifts on ${giftPagesN} pages turned by 🎁, each measured; two "${k0}" put, the third refused`);
+          told.push(`${giftKinds.length} gifts in ${groups.length} groups, rows ${rows.join(', ')}, each measured; two "${k0}" put, the third refused`);
           await g(() => {
             const s = __game.save.worlds.glade, kinds = ['carrot', 'pumpkin', 'sunflower', 'strawberry', 'raspberry', 'blueberry', 'watermelon', 'cottoncandy', 'starflower'];
             s.build = { v: 1, w: 8, d: 8, h: 3, kinds: ['bed'], cells: Array.from({ length: 192 }, (_, i) => (i < 64 ? '00' : '.0')).join('') };

@@ -190,12 +190,14 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
   const tabs = new Map<Group, HTMLButtonElement>(GROUPS.map((gr) => {
     const b = button(t(GROUP_WORD[gr]), () => { group = gr; swatchFor(null); lay(); }, 'grp');
     b.dataset.group = gr;
+    // what the tab holds, read by the walkthrough to find a kind by a finger (a tab, a family, its row)
+    b.dataset.kinds = [...families].filter(([f]) => groupOf(f) === gr).flatMap(([, ks]) => ks).join(' ');
     return [gr, b];
   }));
   const famBtn = new Map<string, HTMLButtonElement>();
   for (const [f, ks] of families) {
     const b = button('', () => { chosen = pickOf.get(f)!; swatchFor(ks.length > 1 && swatchOf !== f ? f : null); }, 'piece');
-    b.dataset.family = f;
+    b.dataset.family = f; b.dataset.kinds = ks.join(' ');
     if (ks.length > 1) b.classList.add('more');
     famBtn.set(f, b);
   }
