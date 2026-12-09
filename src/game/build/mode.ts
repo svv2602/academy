@@ -384,8 +384,9 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
   };
   await playScene(o.stage, 'build', async () => {
     building = handle;
-    // the roofs hidden while she builds: from above they would cover the very walls she puts
-    o.view.inside(true);
+    // the roofs hidden while she builds - from above they would cover the very walls she puts - and the outline of each
+    // roof to come shown in their place (./render.ts building, Б2)
+    o.view.building(true);
     // she stands at the plot's near edge, facing it
     const near = toWorld(local((grid.w - 1) / 2, -1.2));
     g.hero.root.position.set(near.x, g.groundY(near.x, near.z), near.z);
@@ -411,7 +412,7 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     bar.remove(); swatch.remove(); side.remove(); note.remove(); if (noteTimer) clearTimeout(noteTimer);
     told?.disconnect(); coverBubble('build', false);
     g.scene.remove(gridLines); gridGeo.dispose(); (gridLines.material as THREE.Material).dispose();
-    o.view.inside(false);
+    o.view.building(false);
     g.camTask = null;
     if (camera.fov !== fov0) { camera.fov = fov0; camera.updateProjectionMatrix(); }
     const exit = o.exit ?? toWorld(local((grid.w - 1) / 2, -1.6));
