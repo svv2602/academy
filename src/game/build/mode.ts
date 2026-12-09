@@ -130,23 +130,26 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
   const topY = (x: number, z: number) => grid.cols[x + z * grid.w].reduce((y, p) => y + tallOf(p.kind), 0);
   const project = (p: THREE.Vector3) => { const s = p.clone().project(camera); return s.z > 1 ? null : { x: ((s.x + 1) / 2) * innerWidth, y: ((1 - s.y) / 2) * innerHeight }; };
 
-  // the camera fitted (./fit.ts): the plot whole - its ground and its columns three high - in the free box of the screen,
-  // under the counters, left of the column of buttons, over the bar (Б1, 2026-12-09: the near row lay under the bar)
+  // the camera fitted (./fit.ts): the plot's ground whole in the free box of the screen, over the bar and left of the
+  // column of buttons (Б1, 2026-12-09: the near row lay under the bar)
   const frame = () => {
     if (FRAME.lens) { camera.fov = FRAME.lens; camera.updateProjectionMatrix(); }
     const yaw = o.yaw + Math.PI + (quarter * Math.PI) / 2;
     const points: THREE.Vector3[] = [];
-    for (const y of [0, grid.h]) for (const [x, z] of [[-0.5, -0.5], [grid.w - 0.5, -0.5], [grid.w - 0.5, grid.d - 0.5], [-0.5, grid.d - 0.5]]) points.push(toWorld(local(x, z).setY(y)));
+    // the plot's ground (its corners): what a finger taps. Its columns three high and the counters at the top are let
+    // out - with them in, a cell was 22-28 px on the phone and 15-18 in the browser's tab (the frames of Б1, 2026-12-09);
+    // the far edge is narrow and stands in the middle, clear of the counters at the left and the buttons at the right
+    for (const [x, z] of [[-0.5, -0.5], [grid.w - 0.5, -0.5], [grid.w - 0.5, grid.d - 0.5], [-0.5, grid.d - 0.5]]) points.push(toWorld(local(x, z)));
     const fit = fitPlot({ fov: camera.fov, w: innerWidth, h: innerHeight, yaw, pitch: FRAME.slant, points, box: freeBox(), center: new THREE.Vector3(o.origin.x, o.origin.y + 0.5, o.origin.z) });
     g.camTask = { target: fit.target, yaw, pitch: FRAME.slant, dist: fit.dist, catAt: g.cat.root.position.clone() };
   };
-  /** The free part of the screen: under the counters, left of the buttons' column, over the bar - FIT_ROOM px from each. */
+  /** The free part of the screen: left of the buttons' column, over the bar, FIT_ROOM px from each and from the top. */
   const freeBox = () => {
     const r = (el: Element | null) => (el && el.isConnected ? el.getBoundingClientRect() : null);
-    const hud = r(document.getElementById('hud')), sideR = r(side), barR = r(bar);
+    const sideR = r(side), barR = r(bar);
     const box = {
       left: FIT_ROOM, right: (sideR?.width ? sideR.left : innerWidth - FRAME.bar) - FIT_ROOM,
-      top: (hud?.height ? hud.bottom : 0) + FIT_ROOM, bottom: (barR?.height ? barR.top : innerHeight - FRAME.bar) - FIT_ROOM,
+      top: FIT_ROOM, bottom: (barR?.height ? barR.top : innerHeight - FRAME.bar) - FIT_ROOM,
     };
     // a page not laid out yet (or a window too small for it): the window less the bar
     return box.right - box.left < 50 || box.bottom - box.top < 50 ? { left: 0, right: innerWidth, top: 0, bottom: Math.max(50, innerHeight - FRAME.bar) } : box;
