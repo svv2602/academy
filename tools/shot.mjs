@@ -179,7 +179,7 @@ let jankEnd = async () => {};
  * among the blocks played.
  */
 // build: «Моя галявина» is a world the game downloads (its plot is there since the testing plot of the first world went)
-const ONLINE_ONLY = ['pip3', 'build', 'farm', 'orders'];
+const ONLINE_ONLY = ['pip3', 'build', 'farm', 'north', 'orders'];
 const skippedOffline = [];
 /** E2E_PHONE: the phone's Chrome has one context and one browser - a block that opens another of its own is not played there. */
 const phoneMode = process.env.E2E_PHONE || '';
@@ -10428,6 +10428,77 @@ try {
           await page.goto(base); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
         }
         console.log(`farm: ${told.join('; ')}`);
+      }
+      // ---- The second plot of the glade (the customer's «Розширення», 2026-12-09; src/worlds/glade/layout.ts PLOT_NORTH): right
+      // behind the first, a plot of its own in worlds.glade.north. By its seam one «Будувати» only - the plot she is nearer
+      // the middle of opens; built by the lever as the first, it is stored in its own field and the first's stays as it was;
+      // the draw calls of both plots built alike (the worst case) within twice a plot's budget; after a reload the second is
+      // there. The save is taken whole before and given back whole after. ----
+      if (has('north')) {
+        const fail = (what) => { throw new Error(`north: ${what}`); };
+        const base = page.url(), withPlot = base + (base.includes('?') ? '&' : '?') + 'world=glade';
+        const saved0 = await g(() => localStorage.getItem('amw-save'));
+        const told = [];
+        const enter = async () => {
+          await page.goto(withPlot); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+          await g(() => __game.ach.hold());
+          await g(() => { const s = document.createElement('style'); s.textContent = '#tuneBtn, #tune { display: none !important; }'; document.head.append(s); });
+          await tapOn('#play');
+          if (!(await gameUntil(() => !__game.busy && !!__game.buildNorth?.state().inScene && !!__game.build?.state().inScene, null, 60))) fail('the plots did not come');
+        };
+        const label = () => g(() => { const b = document.getElementById('btnAct'); return b && !b.classList.contains('hidden') && getComputedStyle(b).display !== 'none' ? b.textContent.trim() : null; });
+        const stored = () => g(() => { const w = JSON.parse(localStorage.getItem('amw-save') || '{}').worlds?.glade ?? {}; return { west: JSON.stringify(w.build ?? null), north: w.north?.build ?? null }; });
+        try {
+          await enter();
+          const p0 = await g(() => __game.plotNorth), west0 = (await stored()).west;
+          // by the seam, on the second plot's side: one «Будувати», and it opens the second plot
+          await g((p) => __game.teleport(p.x, p.z + p.d / 2 - 0.6), p0);
+          if (!(await gameUntil(() => /Будувати/.test(document.getElementById('btnAct')?.textContent ?? '') && !document.getElementById('btnAct').classList.contains('hidden'), null, 10))) fail(`no «Будувати» by the seam: ${await label()}`);
+          if (touch) await press('#btnAct'); else await page.keyboard.press('KeyE');
+          if (!(await gameUntil(() => __game.buildNorth.isOpen, null, 20))) fail('«Будувати» by the seam did not open the building');
+          // the same kinds as a plot built full: a room of walls with a window and a door (its roof), a bed, a fence with a gate, a lamp, a path, a floor
+          const plan = [[2, 2, 'wall'], [3, 2, 'wall_window'], [4, 2, 'wall'], [2, 3, 'wall'], [4, 3, 'wall'], [2, 4, 'wall'], [3, 4, 'door'], [4, 4, 'wall'],
+            [6, 6, 'bed'], [5, 7, 'fence'], [6, 7, 'gate'], [7, 7, 'fence'], [0, 7, 'lamp'], [0, 6, 'path'], [0, 5, 'floor'], [1, 7, 'flowerbed']];
+          const refused = await g((pl) => pl.filter(([x, z, k]) => !__game.buildNorth.put(x, z, k)).map(([x, z, k]) => `${k} ${x},${z}`), plan);
+          if (refused.length) fail(`not put by the lever: ${refused.join(', ')}`);
+          // the pieces landed on the second plot (its own grid), none on the first
+          const onNorth = await g(() => __game.buildNorth.state().cols.flat().length), onWestNow = await g(() => __game.build.state().cols.flat().length);
+          await g(() => __game.buildNorth.close());
+          if (!(await gameUntil(() => !__game.buildNorth.isOpen && !__game.busy, null, 20))) fail('the building did not close');
+          if (onNorth < plan.length) fail(`the second plot holds ${onNorth} pieces of ${plan.length}: the button opened the other plot (the first has ${onWestNow})`);
+          const st = await stored();
+          if (!st.north || st.north.v !== 1 || st.north.cells.length !== 8 * 8 * 3 * 2) fail(`the second plot is not stored in worlds.glade.north: ${JSON.stringify(st.north)?.slice(0, 120)}`);
+          if (st.west !== west0) fail('building the second plot changed the first plot\'s field');
+          if ((await g(() => __game.buildNorth.state().counts.roof)) !== 1) fail(`the room of the second plot has no roof: ${JSON.stringify(await g(() => __game.buildNorth.state().counts))}`);
+          // the worst case of the draw calls: the first plot built with the same kinds, both drawn - each mesh once, twice with its shadow
+          await g(() => __game.build.open());
+          if (!(await gameUntil(() => __game.build.isOpen, null, 20))) fail('the first plot\'s building did not open by the lever');
+          await g((pl) => { for (const [x, z, k] of pl) __game.build.put(x, z, k); }, plan);
+          await g(() => __game.build.close());
+          if (!(await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 20))) fail('the first plot\'s building did not close');
+          const calls = await g(() => { let n = 0; __game.scene.traverse((o) => { if (o.name !== 'build') return; o.traverse((m) => { if (m.isMesh && m.visible && (m.isInstancedMesh ? m.count > 0 : !!m.geometry.getAttribute('position'))) n += m.castShadow ? 2 : 1; }); }); return n; });
+          if (calls > 56) fail(`both plots draw ${calls} calls, twice a plot's budget is 56`);
+          // by the seam on the first plot's side: «Будувати» opens the first plot
+          await g((p) => __game.teleport(p.x, p.z + p.d / 2 + 0.6), p0);
+          if (!(await gameUntil(() => /Будувати/.test(document.getElementById('btnAct')?.textContent ?? '') && !document.getElementById('btnAct').classList.contains('hidden'), null, 10))) fail(`no «Будувати» on the first plot's side: ${await label()}`);
+          if (touch) await press('#btnAct'); else await page.keyboard.press('KeyE');
+          if (!(await gameUntil(() => __game.build.isOpen, null, 20))) fail('«Будувати» on the first plot\'s side did not open');
+          const westPut = await g(() => { const ok = __game.build.put(7, 0, 'path'); const n = __game.build.state().cols[7].length, m = __game.buildNorth.state().cols[7].length; __game.build.erase(7, 0); return { ok, n, m }; });
+          await g(() => __game.build.close());
+          if (!(await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 20))) fail('the building did not close');
+          if (!westPut.ok || westPut.n !== 1 || westPut.m !== 0) fail(`«Будувати» on the first plot's side opened another plot: ${JSON.stringify(westPut)}`);
+          await shot('north-plots');
+          // after a reload: the second plot as it was built
+          const cols = JSON.stringify(await g(() => __game.buildNorth.state().cols));
+          await enter();
+          if (JSON.stringify(await g(() => __game.buildNorth.state().cols)) !== cols) fail('the second plot is not the same after a reload');
+          told.push(`by the seam one «Будувати», the nearer plot's; ${plan.length} pieces on the second plot, stored in worlds.glade.north, the first's field untouched; a room with its roof; both built alike: ${calls} calls (budget 56); the same after a reload`);
+        } finally {
+          // the save given back whole, the page at its start screen for the blocks after
+          await g((s) => { if (s === null) localStorage.removeItem('amw-save'); else localStorage.setItem('amw-save', s); }, saved0);
+          await page.goto(base); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+        }
+        console.log(`north: ${told.join('; ')}`);
       }
       // ---- The gifts of tasks for «Моя галявина» (PLAY-65, src/game/gift-card.ts), the glade open - the
       // first world played: the problem of the day solved the real way owes a card, it comes on a calm screen - three gifts,
