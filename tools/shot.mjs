@@ -9852,9 +9852,25 @@ try {
           const px = cells.map((c) => c.px), cellLine = `cells ${Math.round(Math.min(...px))}-${Math.round(Math.max(...px))} px`;
           if (cells.length !== 64) fail(`${cells.length} of the 64 cells on the screen`);
           await shot('build-open');
-          // a house by taps on the cells: walls round, a door, two windows; beds and a fence beside it
-          const plan = [[2, 2, 'wall'], [3, 2, 'wall_window'], [4, 2, 'wall_rose'], [5, 2, 'wall'], [2, 3, 'wall'], [5, 3, 'wall_sky'], [2, 4, 'wall'], [3, 4, 'door'], [4, 4, 'wall_window'], [5, 4, 'wall'],
-            [0, 6, 'bed'], [1, 6, 'bed'], [2, 6, 'bed'], [3, 6, 'bed'], [7, 5, 'fence'], [7, 6, 'fence'], [5, 6, 'flowerbed'], [4, 6, 'path'], [3, 3, 'floor']];
+          // a house by taps (the walls on the cells' edges, the customer's «по стенам - первый вариант», 2026-12-09): a room of
+          // the two cells 3,3 and 4,3 - a door and a window on their near side, two walls on the far one, a wall at each end -
+          // a wall, a window or a door goes onto the edge of the side a finger is nearest, so each is tapped inside its cell
+          // near that side (0.4 of the way to the cell beside it); then the floor, beds, a fence, a flowerbed and a path in cells
+          const sideAt = async (x, z, side) => {
+            const all = await g(() => __game.build.cells());
+            const c = all.find((q) => q.x === x && q.z === z);
+            const [nx, nz] = side === 0 ? [x, z - 1] : side === 2 ? [x, z + 1] : side === 3 ? [x - 1, z] : [x + 1, z];
+            const n = all.find((q) => q.x === nx && q.z === nz);
+            return { x: c.sx + (n.sx - c.sx) * 0.4, y: c.sy + (n.sy - c.sy) * 0.4 };
+          };
+          const walls = [[3, 3, 0, 'door', 'z', 3, 3], [4, 3, 0, 'wall_window', 'z', 3, 4], [3, 3, 2, 'wall', 'z', 4, 3], [4, 3, 2, 'wall_rose', 'z', 4, 4],
+            [3, 3, 3, 'wall', 'x', 3, 3], [4, 3, 1, 'wall_sky', 'x', 5, 3]];
+          for (const [x, z, side, kind] of walls) {
+            await choose(kind);
+            const p = await sideAt(x, z, side);
+            await tapAt(p.x, p.y);
+          }
+          const plan = [[0, 6, 'bed'], [1, 6, 'bed'], [2, 6, 'bed'], [3, 6, 'bed'], [7, 5, 'fence'], [7, 6, 'fence'], [5, 6, 'flowerbed'], [4, 6, 'path'], [3, 3, 'floor']];
           for (const [x, z, kind] of plan) {
             await choose(kind);
             const c = (await g(() => __game.build.cells())).find((q) => q.x === x && q.z === z);
@@ -9862,11 +9878,15 @@ try {
           }
           let built = await state();
           const at = (x, z) => built.cols[x + z * 8];
+          const onEdges = (built.edges ?? []).map((e) => `${e.axis}${e.i},${e.j}:${e.kind}`);
+          const missedEdges = walls.filter(([, , , kind, axis, i, j]) => !onEdges.includes(`${axis}${i},${j}:${kind}`));
+          if (missedEdges.length) fail(`not put on their edges by a tap: ${JSON.stringify(missedEdges)} (the edges ${JSON.stringify(onEdges)})`);
           const missed = plan.filter(([x, z, kind]) => !at(x, z).includes(kind));
           if (missed.length) fail(`not put by a tap: ${JSON.stringify(missed)} (the plot ${JSON.stringify(built.cols.map((c, i) => c.length ? `${i % 8},${Math.floor(i / 8)}:${c.join('+')}` : '').filter(Boolean))})`);
+          if (built.cols.some((c) => c.some((k) => ['wall', 'wall_window', 'wall_rose', 'wall_sky', 'door'].includes(k)))) fail(`a piece of the house went into a cell: ${JSON.stringify(built.cols)}`);
           // ---- the editor (Б1, 2026-12-09) ----
           {
-            const cols = async () => JSON.stringify((await state()).cols);
+            const cols = async () => { const st = await state(); return JSON.stringify([st.cols, st.edges ?? []]); };
             const was = await cols();
             const bar = await g(() => document.getElementById('buildBar').getBoundingClientRect().top);
             // the whole plot over the bar in each quarter of the view: every cell's top above it (the near row lay under it)
@@ -9878,15 +9898,15 @@ try {
             await g(() => __game.build.turn(0)); await gameSeconds(1.5);
             const cellsNow = await g(() => __game.build.cells());
             // a touch of the grass past the plot's edge puts nothing (before: the nearest cell took a wall)
-            await choose('wall');
+            await choose('lamp');        // a piece of a cell (a wall would go onto an edge)
             // a row empty at the edge x = 7 (its cell's point is its middle), a cell and a half past it, in the way from x = 6
-            const empty = (x, z) => !JSON.parse(was)[x + z * 8].length;
+            const empty = (x, z) => !JSON.parse(was)[0][x + z * 8].length;
             const zr = [0, 1, 7, 3].find((z) => empty(7, z) && empty(6, z)) ?? 0;
             const rim = cellsNow.find((c) => c.x === 7 && c.z === zr), inner = cellsNow.find((c) => c.x === 6 && c.z === zr);
             await tapAt(rim.sx + (rim.sx - inner.sx) * 1.5, rim.sy + (rim.sy - inner.sy) * 1.5);
             if ((await cols()) !== was) fail('a touch of the grass past the plot\'s edge put a piece');
             // the finger down on a free cell - the ghost; moved off the plot and let go there - nothing put
-            const free = cellsNow.find((c) => !JSON.parse(was)[c.x + c.z * 8].length && c.x > 0 && c.x < 7);
+            const free = cellsNow.find((c) => !JSON.parse(was)[0][c.x + c.z * 8].length && c.x > 0 && c.x < 7 && (c.z < 2 || c.z > 4));
             // a pointer held and moved by the real mouse (a tap of Playwright cannot be held; a pointer event made in the page
             // meets the game's other listeners without a pointer behind it), in every size: the building reads any pointer
             await page.mouse.move(free.sx, free.sy); await page.mouse.down(); await gameSeconds(0.3); /* clock: input-event */
@@ -9901,16 +9921,17 @@ try {
             await tapAt(turnBtn.x, turnBtn.y); await gameSeconds(1.5);
             const again = (await g(() => __game.build.cells())).find((c) => c.x === free.x && c.z === free.z);
             await tapAt(again.sx, again.sy);
-            const stood = JSON.parse(await cols())[free.x + free.z * 8];
-            if (JSON.stringify(stood) !== '["wall"]') fail(`a wall not put on the free cell ${free.x},${free.z}: ${JSON.stringify(stood)}`);
+            const stood = JSON.parse(await cols())[0][free.x + free.z * 8];
+            if (JSON.stringify(stood) !== '["lamp"]') fail(`a lamp not put on the free cell ${free.x},${free.z}: ${JSON.stringify(stood)}`);
             const undoAt = await center('#buildBar .undo');
             await tapAt(undoAt.x, undoAt.y);
-            if ((await cols()) !== was) fail('↩️ did not take the wall back');
+            if ((await cols()) !== was) fail('↩️ did not take the lamp back');
             const eraseAt = await center('#buildBar [data-kind="erase"]');
             await tapAt(eraseAt.x, eraseAt.y);
-            const door = (await g(() => __game.build.cells())).find((c) => c.x === 3 && c.z === 4);
-            await tapAt(door.sx, door.sy);
-            if ((await cols()) === was) fail('the eraser took nothing from the door');
+            // the door on the near side of the cell 3,3: the eraser there takes it off its edge
+            const door = await sideAt(3, 3, 0);
+            await tapAt(door.x, door.y);
+            if ((await cols()) === was || (await state()).edges.some((e) => e.kind === 'door')) fail('the eraser took nothing from the door on its edge');
             await tapAt(undoAt.x, undoAt.y);
             if ((await cols()) !== was) fail('↩️ did not put the door back');
             await g(() => __game.build.turn(0)); await gameSeconds(1.5);
@@ -9950,7 +9971,8 @@ try {
             });
             if (fill.kinds !== 62) fail(`the plot not filled to 62 kinds by the lever: ${fill.kinds}`);
             const here = new Set((await state()).cols.flat());
-            const k63 = await g((h) => [...document.querySelectorAll('#buildBar .grp')].flatMap((b) => b.dataset.kinds.split(' ')).find((k) => !h.includes(k)) ?? null, [...here]);
+            // a kind of a cell (a wall, a window or a door would go onto an edge, which has a count of its own)
+            const k63 = await g((h) => [...document.querySelectorAll('#buildBar .grp')].flatMap((b) => b.dataset.kinds.split(' ')).find((k) => !h.includes(k) && !/^(wall|door|logwall|gingerwall)/.test(k)) ?? null, [...here]);
             if (!k63) fail('no kind on the bar that is not on the plot');
             const cellFree = await g(() => { const s = __game.build.state(); return __game.build.cells().find((c) => { const col = s.cols[c.x + c.z * 8]; return col.length < 3 && !col.includes('bed'); }) ?? null; });
             if (!cellFree) fail('no cell to put a 63rd kind on');
@@ -9992,7 +10014,9 @@ try {
           told.push('a card of a gift owed while she built: none over the plot, after ✅ it came');
           // walls keep her out, the door lets her in; inside the house its roof is hidden
           const cell = (x, z) => ({ x: o.x + x - 3.5, z: o.z + z - 3.5 });
-          const walk = await g(([d, w]) => ({ door: __game.free(d.x, d.z, 0.4), wall: __game.free(w.x, w.z, 0.4) }), [cell(3, 4), cell(2, 4)]);
+          // the door on the edge z = 3 over the cell 3 lets her through; the wall on the edge x = 3 over the cell 3 keeps her out
+          const edgeAtPt = (fx, fz) => ({ x: o.x + fx - 4, z: o.z + fz - 4 });
+          const walk = await g(([d, w]) => ({ door: __game.free(d.x, d.z, 0.4), wall: __game.free(w.x, w.z, 0.4) }), [edgeAtPt(3.5, 3), edgeAtPt(3, 3.5)]);
           if (!walk.door || walk.wall) fail(`the door lets her in: ${walk.door}, the wall keeps her out: ${!walk.wall}`);
           await g((p) => { __game.teleport(p.x, p.z); }, cell(3, 3));
           if (!(await gameUntil(() => !__game.scene.getObjectByName('build-roof').visible, null, 5))) fail('inside the house its roof stays');
