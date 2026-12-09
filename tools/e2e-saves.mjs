@@ -303,11 +303,13 @@ export const GROUPS = {
   pip: { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['pip'] },
   // the signpost (LEARN-40, in the forest) and the magic board (LEARN-32, in the hub): pip2's save - Pip met, the hub
   // visited, as the block pip leaves them; neither reads what the block pip did. Not "pip3": that is a block of pip2.
-  // The forest as the block pip leaves it too: been in today, the cat's word of its finds grown again said (regrow_hi,
-  // src/game/collect-items.ts) - they lie at the day's places, and on 2026-12-09 one lay by the post: the word came over
-  // the signpost's question on its second rung (desktop, silent; the pip before it had been to the forest first).
+  // The forest as the block pip leaves it too - been in before, and today: a place she stood (`pos`; src/game/travel.ts
+  // takes a world with none for a first entry, and the cat's first hint, go_next, came over the signpost's question on a
+  // slow runner, CI 48256582732), at its spawn (src/worlds/forest/layout.ts SPAWN at the default scale 1.6), and the
+  // cat's word of its finds grown again said today (regrow_hi, src/game/collect-items.ts) - they lie at the day's
+  // places, and on 2026-12-09 one lay by the post: the word came over the question on its second rung (desktop, silent).
   'pip-board': {
-    save: () => { const s = withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))); s.worlds.forest = { ...emptyWorld(), regrow: { day: todayKey(), taken: [], told: true } }; return s; },
+    save: () => { const s = withHub(metPip(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }))); s.worlds.forest = { ...emptyWorld(), pos: [32, 3.2], regrow: { day: todayKey(), taken: [], told: true } }; return s; },
     friends: [], blocks: ['signpost', 'board'],
   },
   // Pip's second piece: the same save with Pip met (he is met in the piece pip) and the hub visited (the fireflies' recipe
