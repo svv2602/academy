@@ -47,21 +47,33 @@ describe('the walls on the edges keep her out by their line', () => {
     const c = circlesOf(g, { x: 0, z: 0 }, 0, undefined, e);
     expect(c).toHaveLength(5);
     for (const p of c) { expect(p.x).toBeCloseTo(0); expect(p.r).toBe(EDGE_R); }
-    expect(c.map((p) => p.z).sort((a, b) => a - b)).toEqual([0.1, 0.3, 0.5, 0.7, 0.9].map((v) => expect.closeTo(v)));
+    expect(c.map((p) => p.z).sort((a, b) => a - b)).toEqual([0.15, 0.325, 0.5, 0.675, 0.85].map((v) => expect.closeTo(v)));
     putEdge(e, 'x', 4, 4, 'door');
     expect(circlesOf(g, { x: 0, z: 0 }, 0, undefined, e)).toHaveLength(0);
     const w = emptyEdges(8, 8, 3);
     putEdge(w, 'z', 2, 3, 'wall_window');                            // the line z = 2 (-2 m) over the cell x 3 (-1..0 m)
     const cw = circlesOf(g, { x: 0, z: 0 }, 0, undefined, w);
     expect(cw.every((p) => Math.abs(p.z + 2) < 1e-9)).toBe(true);
-    expect(cw.map((p) => p.x).sort((a, b) => a - b)[0]).toBeCloseTo(-0.9);
+    expect(cw.map((p) => p.x).sort((a, b) => a - b)[0]).toBeCloseTo(-0.85);
   });
-  it('a door on an edge between two walls on the edges leaves her 0.9 m: she is 0.8 m wide', () => {
+  it('a door on an edge between two walls on the edges leaves her 1.1 m: she is 0.8 m wide', () => {
     const g = emptyGrid(8, 8, 3), e = emptyEdges(8, 8, 3);
     putEdge(e, 'z', 4, 2, 'wall'); putEdge(e, 'z', 4, 3, 'door'); putEdge(e, 'z', 4, 4, 'wall');
     const xs = circlesOf(g, { x: 0, z: 0 }, 0, undefined, e).map((p) => p.x);
     const left = Math.max(...xs.filter((x) => x < -0.5)) + EDGE_R, right = Math.min(...xs.filter((x) => x > -0.5)) - EDGE_R;
-    expect(right - left).toBeCloseTo(0.9);
+    expect(right - left).toBeCloseTo(1.1);
+  });
+  it('a door at a corner, a wall across its end and a window beside it (de\'s room of 2026-12-09): she stands in its middle; a corner of two walls shuts', () => {
+    const g = emptyGrid(8, 8, 3), e = emptyEdges(8, 8, 3);
+    putEdge(e, 'z', 3, 3, 'door'); putEdge(e, 'x', 3, 3, 'wall'); putEdge(e, 'z', 3, 4, 'wall_window');
+    const c = circlesOf(g, { x: 0, z: 0 }, 0, undefined, e);
+    expect(free(c, { x: 3.5 - 4, z: 3 - 4 })).toBe(true);                // the door's middle, as the walkthrough stands her
+    // two walls at a corner: no gap between their end circles for anyone
+    const k = emptyEdges(8, 8, 3);
+    putEdge(k, 'x', 3, 3, 'wall'); putEdge(k, 'z', 3, 3, 'wall');
+    const ck = circlesOf(g, { x: 0, z: 0 }, 0, undefined, k);
+    const a = ck.filter((p) => Math.abs(p.x + 1) < 1e-9).sort((p, q) => p.z - q.z)[0], b = ck.filter((p) => Math.abs(p.z + 1) < 1e-9).sort((p, q) => p.x - q.x)[0];
+    expect(Math.hypot(a.x - b.x, a.z - b.z) - 2 * EDGE_R).toBeLessThan(0.02);
   });
   it('the edges turn with the plot, as its cells do', () => {
     const g = emptyGrid(8, 8, 3), e = emptyEdges(8, 8, 3);
@@ -69,6 +81,6 @@ describe('the walls on the edges keep her out by their line', () => {
     const turned = circlesOf(g, { x: 10, z: 5 }, Math.PI / 2, undefined, e);
     // x' = x cos + z sin, z' = -x sin + z cos: (0, z) -> (z, 0)
     for (const p of turned) expect(p.z).toBeCloseTo(5);
-    expect(Math.min(...turned.map((p) => p.x))).toBeCloseTo(10.1);
+    expect(Math.min(...turned.map((p) => p.x))).toBeCloseTo(10.15);
   });
 });

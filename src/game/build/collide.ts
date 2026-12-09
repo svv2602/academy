@@ -22,11 +22,13 @@ export const CELL_R = 0.3, CELL_OFF = 0.2;
 const isKind = (kind: string, of: readonly string[]) => of.includes(roleOf(kind));
 
 /**
- * A wall or a window on an edge (./edges.ts) is a row of five circles of 0.15 m along its line, at -0.4..0.4 m from its
- * middle: no gap for her along it, and a door on the edge beside it - no circles - leaves 0.9 m of its metre (she is
- * 0.8 m wide). A door on an edge lets her through whatever stands on it.
+ * A wall or a window on an edge (./edges.ts) is a row of five circles of 0.1 m along its line, at -0.35..0.35 m from its
+ * middle: no gap for her along it (0.175 m apart) nor at a corner of two (0.01 m between their end circles); a door on
+ * the edge beside it - no circles - leaves 1.1 m, and a door at a corner, a wall across its end (de's case of
+ * 2026-12-09: the end circle at 0.15 + 0.1 m from the corner took 0.25 m of a door's metre with 0.15 m circles at
+ * ±0.4), has its middle 0.52 m from the nearest circle - she (0.4 m) passes. A door on an edge lets her through.
  */
-export const EDGE_R = 0.15, EDGE_STEPS = [-0.4, -0.2, 0, 0.2, 0.4];
+export const EDGE_R = 0.1, EDGE_STEPS = [-0.35, -0.175, 0, 0.175, 0.35];
 
 /** A gate keeps her out as a fence does while it is shut; open (`open` holds its cell `"x,z"`), it lets her through. */
 export const GATE = 'gate';
