@@ -9884,20 +9884,12 @@ try {
             if ((await cols()) !== was) fail('a touch of the grass past the plot\'s edge put a piece');
             // the finger down on a free cell - the ghost; moved off the plot and let go there - nothing put
             const free = cellsNow.find((c) => !JSON.parse(was)[c.x + c.z * 8].length && c.x > 0 && c.x < 7);
-            if (touch) {
-              // a finger held and moved: the page's own pointer events on the canvas (a tap of Playwright cannot be held; a second
-              // DevTools session is not opened in the walkthrough)
-              const ptr = (type, x, y) => g(([t, x, y]) => { __game.renderer.domElement.dispatchEvent(new PointerEvent(t, { clientX: x, clientY: y, pointerId: 91, pointerType: 'touch', bubbles: true })); }, [type, x, y]);
-              await ptr('pointerdown', free.sx, free.sy); await gameSeconds(0.3);
-              const ghost = await g(() => !!__game.scene.getObjectByName('build-ghost')?.visible);
-              await ptr('pointermove', 4, 4); await gameSeconds(0.2); await ptr('pointerup', 4, 4);
-              if (!ghost) fail('a finger down on a cell shows no ghost of the piece');
-            } else {
-              await page.mouse.move(free.sx, free.sy); await page.mouse.down(); await gameSeconds(0.3); /* clock: input-event */
-              const ghost = await g(() => !!__game.scene.getObjectByName('build-ghost')?.visible);
-              await page.mouse.move(4, 4, { steps: 4 }); await page.mouse.up(); /* clock: input-event */
-              if (!ghost) fail('a button down on a cell shows no ghost of the piece');
-            }
+            // a pointer held and moved by the real mouse (a tap of Playwright cannot be held; a pointer event made in the page
+            // meets the game's other listeners without a pointer behind it), in every size: the building reads any pointer
+            await page.mouse.move(free.sx, free.sy); await page.mouse.down(); await gameSeconds(0.3); /* clock: input-event */
+            const ghost = await g(() => !!__game.scene.getObjectByName('build-ghost')?.visible);
+            await page.mouse.move(4, 4, { steps: 4 }); await page.mouse.up(); /* clock: input-event */
+            if (!ghost) fail('a pointer down on a cell shows no ghost of the piece');
             if ((await cols()) !== was) fail('let go past the plot\'s edge, a piece was put');
             // 🔄 turns the piece, the view turned round does not: put, its turn; 🔙 takes it back, then the eraser's taking
             const spinAt = await center('#buildBar .spin');
