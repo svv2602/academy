@@ -18,9 +18,14 @@ import { tf } from '../../ui/strings';
 import { shapeOf, tintOf } from './pieces';
 import { roofsOf, tallOf } from './roof';
 import type { BuildView } from './render';
+import { fitPlot } from './fit';
 
 /** The camera of the building: its lens (deg; 0 - the game's own), how steeply it looks down (rad), the room of the bar (px). */
 export const FRAME = { lens: 30, slant: 1.1, bar: 64 };
+/** px kept free round the plot's frame: from the counters, the column of buttons and the bar. */
+export const FIT_ROOM = 8;
+/** The soft grid of the cells while she builds: its colour, how much of it shows, how high over the ground (m). */
+export const GRID_COLOUR = '#ffffff', GRID_OPACITY = 0.35, GRID_LIFT = 0.03;
 /**
  * How many kinds a page of the gifts holds (PLAY-65): as many as the plain page has (PLOT_KINDS, ./pieces.ts), so the bar
  * keeps its width - with the eraser and the 🎁 that turns the pages, 13 buttons: 50 px each in the browser's tab of 757 px.
@@ -93,13 +98,26 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
   const topY = (x: number, z: number) => grid.cols[x + z * grid.w].reduce((y, p) => y + tallOf(p.kind), 0);
   const project = (p: THREE.Vector3) => { const s = p.clone().project(camera); return s.z > 1 ? null : { x: ((s.x + 1) / 2) * innerWidth, y: ((1 - s.y) / 2) * innerHeight }; };
 
+  // the camera fitted (./fit.ts): the plot whole - its ground and its columns three high - in the free box of the screen,
+  // under the counters, left of the column of buttons, over the bar (Б1, 2026-12-09: the near row lay under the bar)
   const frame = () => {
     if (FRAME.lens) { camera.fov = FRAME.lens; camera.updateProjectionMatrix(); }
-    const v = (camera.fov * Math.PI) / 360, hz = Math.atan(Math.tan(v) * camera.aspect), half = grid.w / 2;
-    const room = (innerHeight - FRAME.bar) / innerHeight;
-    const dist = Math.max(half / Math.tan(hz), (half * Math.sin(FRAME.slant)) / (Math.tan(v) * room)) * 1.08;
-    const target = new THREE.Vector3(o.origin.x, o.origin.y + 0.5, o.origin.z);
-    g.camTask = { target, yaw: o.yaw + Math.PI + (quarter * Math.PI) / 2, pitch: FRAME.slant, dist, catAt: g.cat.root.position.clone() };
+    const yaw = o.yaw + Math.PI + (quarter * Math.PI) / 2;
+    const points: THREE.Vector3[] = [];
+    for (const y of [0, grid.h]) for (const [x, z] of [[-0.5, -0.5], [grid.w - 0.5, -0.5], [grid.w - 0.5, grid.d - 0.5], [-0.5, grid.d - 0.5]]) points.push(toWorld(local(x, z).setY(y)));
+    const fit = fitPlot({ fov: camera.fov, w: innerWidth, h: innerHeight, yaw, pitch: FRAME.slant, points, box: freeBox(), center: new THREE.Vector3(o.origin.x, o.origin.y + 0.5, o.origin.z) });
+    g.camTask = { target: fit.target, yaw, pitch: FRAME.slant, dist: fit.dist, catAt: g.cat.root.position.clone() };
+  };
+  /** The free part of the screen: under the counters, left of the buttons' column, over the bar - FIT_ROOM px from each. */
+  const freeBox = () => {
+    const r = (el: Element | null) => (el && el.isConnected ? el.getBoundingClientRect() : null);
+    const hud = r(document.getElementById('hud')), sideR = r(side), barR = r(bar);
+    const box = {
+      left: FIT_ROOM, right: (sideR?.width ? sideR.left : innerWidth - FRAME.bar) - FIT_ROOM,
+      top: (hud?.height ? hud.bottom : 0) + FIT_ROOM, bottom: (barR?.height ? barR.top : innerHeight - FRAME.bar) - FIT_ROOM,
+    };
+    // a page not laid out yet (or a window too small for it): the window less the bar
+    return box.right - box.left < 50 || box.bottom - box.top < 50 ? { left: 0, right: innerWidth, top: 0, bottom: Math.max(50, innerHeight - FRAME.bar) } : box;
   };
   const changed = (kind?: string) => {
     // not written is never silent (it cannot be while `kindFits` holds the kinds and a later version keeps the building
@@ -198,6 +216,14 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     else if (may(chosen) && put(grid, best.x, best.z, chosen, quarter)) changed(chosen);
   };
 
+  // ---- the soft grid of the cells, only while she builds (one draw; none outside the building) ----
+  const lines: number[] = [];
+  for (let i = 0; i <= grid.w; i++) { const a = toWorld(local(i - 0.5, -0.5).setY(GRID_LIFT)), b = toWorld(local(i - 0.5, grid.d - 0.5).setY(GRID_LIFT)); lines.push(a.x, a.y, a.z, b.x, b.y, b.z); }
+  for (let j = 0; j <= grid.d; j++) { const a = toWorld(local(-0.5, j - 0.5).setY(GRID_LIFT)), b = toWorld(local(grid.w - 0.5, j - 0.5).setY(GRID_LIFT)); lines.push(a.x, a.y, a.z, b.x, b.y, b.z); }
+  const gridGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
+  const gridLines = new THREE.LineSegments(gridGeo, new THREE.LineBasicMaterial({ color: GRID_COLOUR, transparent: true, opacity: GRID_OPACITY, depthWrite: false }));
+  gridLines.name = 'build-grid'; gridLines.renderOrder = 1;
+
   const placed0 = counts(grid);
   let end: BuildEnd | null = null;
   const handle: BuildHandle = {
@@ -216,14 +242,16 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     const near = toWorld(local((grid.w - 1) / 2, -1.2));
     g.hero.root.position.set(near.x, g.groundY(near.x, near.z), near.z);
     g.hero.heading = o.yaw;
-    frame();
+    g.scene.add(gridLines);
     document.body.append(bar, side, note);
+    frame();      // after the bar and the buttons are on the page: the free box is measured round them
     canvas.addEventListener('pointerdown', tap);
     addEventListener('resize', frame);
     await new Promise<void>((ok) => { done = ok; });
     canvas.removeEventListener('pointerdown', tap);
     removeEventListener('resize', frame);
     bar.remove(); side.remove(); note.remove(); if (noteTimer) clearTimeout(noteTimer);
+    g.scene.remove(gridLines); gridGeo.dispose(); (gridLines.material as THREE.Material).dispose();
     o.view.inside(false);
     g.camTask = null;
     if (camera.fov !== fov0) { camera.fov = fov0; camera.updateProjectionMatrix(); }

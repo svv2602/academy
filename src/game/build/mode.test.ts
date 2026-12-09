@@ -34,6 +34,9 @@ describe('the building, a scene of the place', () => {
     expect(g.camTask).not.toBeNull();
     expect(view.group.getObjectByName('build-roof')!.visible).toBe(false);      // the roofs hidden while she builds
     expect(g.camera.fov).toBe(FRAME.lens);
+    // the soft grid of the cells while she builds (Б1): one set of lines, w + 1 and d + 1 of them
+    const lines = g.scene.getObjectByName('build-grid') as THREE.LineSegments;
+    expect(lines.geometry.getAttribute('position').count).toBe(2 * (SIZE.w + 1 + SIZE.d + 1));
     expect(document.querySelectorAll('#buildBar button')).toHaveLength(3);          // wall, door, the eraser
     const b = mode.building!;
     b.turn(2);
