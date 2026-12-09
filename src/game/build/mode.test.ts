@@ -5,7 +5,7 @@ import { BUILD_VERSION } from './grid';
 import { createBuildView } from './render';
 
 // the game's elements the scene's stage reaches (src/ui/ui.ts reads them as it is imported)
-document.body.innerHTML = '<canvas id="c"></canvas><button id="btnAct"></button>';
+document.body.innerHTML = '<canvas id="c"></canvas><button id="btnAct"></button><div id="bubble"><p id="bubbleText">З поверненням!</p></div>';
 const { openBuild, building, FRAME } = await import('./mode');
 const mode = await import('./mode');
 
@@ -60,6 +60,18 @@ describe('the building, a scene of the place', () => {
     expect(g.scene.children).toEqual(children);
     expect(building).toBeNull();
   });
+  it('the bubble of a line said before is out of sight while she builds; a new line comes back in it; ✅ - as before', async () => {
+    const g = host(), view = createBuildView(SIZE), ws: Record<string, unknown> = {};
+    const bubble = document.getElementById('bubble')!, text = document.getElementById('bubbleText')!;
+    text.textContent = 'З поверненням!';
+    const end = openBuild(g as never, { ws, size: SIZE, view, stage: g.stage, origin: { x: 0, y: 0, z: 0 }, yaw: 0, kinds: () => ['wall'] });
+    await vi.waitFor(() => expect(mode.building).not.toBeNull());
+    expect(bubble.style.display).toBe('none');
+    text.textContent = 'Перша грядка!';
+    await vi.waitFor(() => expect(bubble.style.display).toBe(''));
+    mode.building!.close(); await end;
+    expect(bubble.style.display).toBe('');
+  });
   it('a kind past the 62 the field names is not put, and a note says why (no voice); erased one - room again; nothing lost', async () => {
     const g = host(), view = createBuildView({ w: 8, d: 8, h: 3 }), ws: Record<string, unknown> = {};
     const end = openBuild(g as never, { ws, size: { w: 8, d: 8, h: 3 }, view, stage: g.stage, origin: { x: 0, y: 0, z: 0 }, yaw: 0, kinds: () => ['wall'] });
@@ -89,10 +101,34 @@ describe('the building, a scene of the place', () => {
     g.camera.position.set(t.target.x + Math.sin(t.yaw) * Math.cos(t.pitch) * t.dist, t.target.y + Math.sin(t.pitch) * t.dist, t.target.z + Math.cos(t.yaw) * Math.cos(t.pitch) * t.dist);
     g.camera.lookAt(t.target); g.camera.updateMatrixWorld();
     const cell = b.cells().find((c) => c.x === 2 && c.z === 3)!;
-    const tap = () => document.getElementById('c')!.dispatchEvent(Object.assign(new Event('pointerdown'), { clientX: cell.sx, clientY: cell.sy }));
-    tap();
+    const c = document.getElementById('c')!;
+    const ptr = (type: string, x: number, y: number) => c.dispatchEvent(Object.assign(new Event(type), { clientX: x, clientY: y, pointerId: 1 }));
+    const ghost = () => view.group.getObjectByName('build-ghost');
+    const tap = () => { ptr('pointerdown', cell.sx, cell.sy); ptr('pointerup', cell.sx, cell.sy); };
+    // the finger down: the ghost of the wall where it will stand, nothing put yet; up on the cell: put, the ghost gone
+    ptr('pointerdown', cell.sx, cell.sy);
+    expect(ghost()?.visible).toBe(true);
+    expect(ghost()!.position.toArray()).toEqual([2 - 3 + 0.5, 0, 3 - 3 + 0.5]);
+    expect(b.grid.cols[2 + 3 * 6]).toEqual([]);
+    ptr('pointerup', cell.sx, cell.sy);
     expect(b.grid.cols[2 + 3 * 6]).toEqual([{ kind: 'wall', rot: 0 }]);
+    expect(ghost()?.visible).toBe(false);
+    // down on the plot, moved off it and let go there: nothing put (Б1: let go past the edge - cancelled)
+    ptr('pointerdown', cell.sx, cell.sy); ptr('pointermove', 2, 2);
+    expect(ghost()?.visible).toBe(false);
+    ptr('pointerup', 2, 2);
+    expect(b.grid.cols.flat()).toHaveLength(1);
+    // a tap on the grass past the plot's edge puts nothing (before: the nearest cell within 60 px took a wall)
+    const edge = b.cells().filter((k) => k.x === 5).sort((p, q) => q.sx - p.sx)[0], beside = b.cells().find((k) => k.x === 4 && k.z === edge.z)!;
+    const past = edge.sx + (edge.sx - beside.sx) * 0.9;
+    ptr('pointerdown', past, edge.sy); ptr('pointerup', past, edge.sy);
+    expect(b.grid.cols.flat()).toHaveLength(1);
     (document.querySelector('#buildBar [data-kind="erase"]') as HTMLElement).dispatchEvent(new Event('pointerdown'));
+    // the eraser's ghost: the piece it would take, at its place
+    ptr('pointerdown', cell.sx, cell.sy);
+    expect(ghost()?.visible).toBe(true);
+    ptr('pointerup', cell.sx, cell.sy);
+    expect(b.grid.cols[2 + 3 * 6]).toEqual([]);
     tap();
     expect(b.grid.cols[2 + 3 * 6]).toEqual([]);
     b.close();

@@ -15,10 +15,11 @@ import type { Game } from '../context';
 import { playScene, type Stage } from '../stage';
 import { MAX_KINDS, counts, erase, heightAt, kindFits, loadBuild, put, storeBuild, type Grid } from './grid';
 import { tf } from '../../ui/strings';
-import { shapeOf, tintOf } from './pieces';
+import { shapeGeometry, shapeOf, tintOf } from './pieces';
 import { roofsOf, tallOf } from './roof';
 import type { BuildView } from './render';
 import { fitPlot } from './fit';
+import { coverBubble } from '../../ui/bubble-cover';
 
 /** The camera of the building: its lens (deg; 0 - the game's own), how steeply it looks down (rad), the room of the bar (px). */
 export const FRAME = { lens: 30, slant: 1.1, bar: 64 };
@@ -26,13 +27,17 @@ export const FRAME = { lens: 30, slant: 1.1, bar: 64 };
 export const FIT_ROOM = 8;
 /** The soft grid of the cells while she builds: its colour, how much of it shows, how high over the ground (m). */
 export const GRID_COLOUR = '#ffffff', GRID_OPACITY = 0.35, GRID_LIFT = 0.03;
+/** The ghost of the piece under the finger: how much of it shows, and the eraser's tint of the piece it would take. */
+export const GHOST_OPACITY = 0.55, GHOST_ERASE = '#ff7a7a';
+/** A side of a cell, as the finger nearest: 0 - its near edge (z low), 1 - right (x high), 2 - far, 3 - left. */
+export type Side = 0 | 1 | 2 | 3;
+/** Where a finger points on the plot: a cell, and the side of it the finger is nearest (for the walls on the edges, build v2). */
+export interface Target { x: number; z: number; side?: Side }
 /**
  * How many kinds a page of the gifts holds (PLAY-65): as many as the plain page has (PLOT_KINDS, ./pieces.ts), so the bar
  * keeps its width - with the eraser and the 🎁 that turns the pages, 13 buttons: 50 px each in the browser's tab of 757 px.
  */
 export const GIFT_PAGE = 11;
-/** px from a cell's top within which a tap is that cell's. */
-export const REACH_PX = 60;
 /** The icon of each kind on the bar (a kind not here shows its first letters). */
 export const ICON: Record<string, string> = {
   floor: '🟫', bed: '🌱', wall: '🧱', wall_rose: '🌸', wall_sky: '🩵', wall_window: '🪟', door: '🚪', fence: '🪵', path: '🪨', flowerbed: '🌷', lamp: '🏮',
@@ -82,6 +87,8 @@ export interface BuildHandle {
   turn(q: number): void;
   /** Every cell's top in screen px (x, y) and its smaller side in px, as the camera stands now. */
   cells(): { x: number; z: number; sx: number; sy: number; px: number }[];
+  /** What a finger at (x, y) px points at: a cell and its nearest side, or none (past the plot). */
+  hit(x: number, y: number): Target | null;
   close(): void;
 }
 export let building: BuildHandle | null = null;
@@ -196,7 +203,7 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
   };
   const may = (kind: string) => (o.canPut?.(kind) ?? true) && !full(kind);
 
-  // ---- a tap on the plot: the nearest top of a column within REACH_PX ----
+  // ---- every cell's top on the screen (the walkthrough's levers: where to put a finger) ----
   const cells = () => {
     const out: { x: number; z: number; sx: number; sy: number; px: number }[] = [];
     for (let z = 0; z < grid.d; z++) for (let x = 0; x < grid.w; x++) {
@@ -208,13 +215,71 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     }
     return out;
   };
-  const tap = (e: PointerEvent) => {
-    let best: { x: number; z: number } | null = null, bd = REACH_PX;
-    for (const c of cells()) { const d = Math.hypot(c.sx - e.clientX, c.sy - e.clientY); if (d < bd) { bd = d; best = c; } }
-    if (!best) return;
-    if (chosen === 'erase') { const p = erase(grid, best.x, best.z); if (p) { changed(); o.onErased?.(best.x, best.z, p.kind); } }
-    else if (may(chosen) && put(grid, best.x, best.z, chosen, quarter)) changed(chosen);
+  // ---- where a finger points: the cell whose top its ray meets (the highest such top, nearest the eye), and the side
+  // of that cell it is nearest - a target ready for the walls on the cells' edges (build v2, the customer's «по стенам -
+  // первый вариант», 2026-12-09); outside the plot - none: a touch of the grass past its edge puts nothing (Б1) ----
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(), hitAt = new THREE.Vector3();
+  const back = new THREE.Vector3(0, 1, 0);
+  const target = (cx: number, cy: number): Target | null => {
+    ndc.set((cx / innerWidth) * 2 - 1, -(cy / innerHeight) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    let best: Target | null = null, bestY = -Infinity;
+    // the heights the ray is tried at: the ground and each column's top; a column at least that tall is hit there - on its
+    // top, or through its side (a finger on a wall's face points at that wall's cell)
+    for (const y of new Set([0, ...grid.cols.map((_, i) => topY(i % grid.w, Math.floor(i / grid.w)))])) {
+      plane.set(back, -(o.origin.y + y));
+      if (!ray.ray.intersectPlane(plane, hitAt)) continue;
+      // into the plot's own frame: its middle at 0, turned back by its yaw, a cell a metre
+      const p = hitAt.sub(new THREE.Vector3(o.origin.x, o.origin.y, o.origin.z)).applyAxisAngle(back, -o.yaw);
+      const fx = p.x + grid.w / 2, fz = p.z + grid.d / 2, x = Math.floor(fx), z = Math.floor(fz);
+      if (x < 0 || z < 0 || x >= grid.w || z >= grid.d || topY(x, z) < y || y <= bestY) continue;
+      const u = fx - x, v = fz - z, edges = [v, 1 - u, 1 - v, u];
+      best = { x, z, side: edges.indexOf(Math.min(...edges)) as Side }; bestY = y;
+    }
+    return best;
   };
+  const apply = (t: Target) => {
+    if (chosen === 'erase') { const p = erase(grid, t.x, t.z); if (p) { changed(); o.onErased?.(t.x, t.z, p.kind); } }
+    else if (may(chosen) && put(grid, t.x, t.z, chosen, turnOf())) changed(chosen);
+  };
+  /** The turn a piece is put with (the camera's quarter: it faces her). */
+  const turnOf = () => quarter;
+
+  // ---- the ghost: the chosen piece, half seen, where it will stand while the finger is down (the eraser: the top
+  // piece it would take, reddened); let go on a cell - put, past the edge - nothing (Б1) ----
+  const ghostMat = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: GHOST_OPACITY, depthWrite: false, roughness: 0.9 });
+  let ghost: THREE.Mesh | null = null, ghostKey = '';
+  const showGhost = (t: Target | null) => {
+    const kind = !t ? null : chosen === 'erase' ? grid.cols[t.x + t.z * grid.w].at(-1)?.kind ?? null : chosen;
+    const shape = kind ? shapeOf(kind) : null;
+    if (!t || !shape || (chosen !== 'erase' && !may(chosen))) { if (ghost) ghost.visible = false; return; }
+    if (ghostKey !== shape) {
+      if (ghost) { o.view.group.remove(ghost); ghost.geometry.dispose(); }
+      ghost = new THREE.Mesh(shapeGeometry(shape).body, ghostMat); ghost.name = 'build-ghost'; ghost.renderOrder = 2; ghostKey = shape;
+      o.view.group.add(ghost);
+    }
+    const erasing = chosen === 'erase', top = grid.cols[t.x + t.z * grid.w];
+    const y = erasing ? top.slice(0, -1).reduce((s, p) => s + tallOf(p.kind), 0) : topY(t.x, t.z);
+    ghost!.position.set(t.x - grid.w / 2 + 0.5, y + (erasing ? 0.02 : 0), t.z - grid.d / 2 + 0.5);
+    ghost!.rotation.set(0, ((erasing ? top.at(-1)!.rot : turnOf()) * Math.PI) / 2, 0);
+    ghostMat.color.set(erasing ? GHOST_ERASE : '#ffffff');
+    ghost!.visible = true;
+  };
+  let finger: number | null = null, aim: Target | null = null;
+  const down = (e: PointerEvent) => {
+    if (finger !== null) return;
+    finger = e.pointerId; aim = target(e.clientX, e.clientY); showGhost(aim);
+    try { canvas.setPointerCapture?.(e.pointerId); } catch { /* a finger the page lost */ }
+  };
+  const move = (e: PointerEvent) => { if (e.pointerId !== finger) return; aim = target(e.clientX, e.clientY); showGhost(aim); };
+  const up = (e: PointerEvent) => {
+    if (e.pointerId !== finger) return;
+    finger = null; showGhost(null);
+    const t = target(e.clientX, e.clientY);
+    if (t) apply(t);
+    aim = null;
+  };
+  const cancel = (e: PointerEvent) => { if (e.pointerId === finger) { finger = null; aim = null; showGhost(null); } };
 
   // ---- the soft grid of the cells, only while she builds (one draw; none outside the building) ----
   const lines: number[] = [];
@@ -232,6 +297,7 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     erase: (x, z) => { const p = erase(grid, x, z); if (p) { changed(); o.onErased?.(x, z, p.kind); } return !!p; },
     turn: (q) => { quarter = ((q % 4) + 4) % 4; frame(); },
     cells,
+    hit: (x: number, y: number) => target(x, y),
     close: () => done(),
   };
   await playScene(o.stage, 'build', async () => {
@@ -243,14 +309,25 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     g.hero.root.position.set(near.x, g.groundY(near.x, near.z), near.z);
     g.hero.heading = o.yaw;
     g.scene.add(gridLines);
+    // the cat's bubble of a line said before the building is put out of sight (it hung over the plot, «З поверненням!…»,
+    // the frames of 2026-12-09); a new line - a word of the building - comes back in it (the lead's word (а), 2026-12-09)
+    const words = document.getElementById('bubbleText'), seen = words?.textContent ?? '';
+    coverBubble('build', true);
+    const told = words ? new MutationObserver(() => { if (words.textContent !== seen) { coverBubble('build', false); told?.disconnect(); } }) : null;
+    if (words) told!.observe(words, { childList: true, characterData: true, subtree: true });
     document.body.append(bar, side, note);
     frame();      // after the bar and the buttons are on the page: the free box is measured round them
-    canvas.addEventListener('pointerdown', tap);
+    canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move);
+    canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', cancel);
     addEventListener('resize', frame);
     await new Promise<void>((ok) => { done = ok; });
-    canvas.removeEventListener('pointerdown', tap);
+    canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move);
+    canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', cancel);
+    if (ghost) { o.view.group.remove(ghost); ghost.geometry.dispose(); }
+    ghostMat.dispose();
     removeEventListener('resize', frame);
     bar.remove(); side.remove(); note.remove(); if (noteTimer) clearTimeout(noteTimer);
+    told?.disconnect(); coverBubble('build', false);
     g.scene.remove(gridLines); gridGeo.dispose(); (gridLines.material as THREE.Material).dispose();
     o.view.inside(false);
     g.camTask = null;
