@@ -2051,7 +2051,8 @@ try {
           for (const [id, n] of Object.entries(wr.dress)) if (n < 20000) wardrobeFail(`${id} re-painted only ${n} texels of the dress`);
           if (wr.shoes < 50000) wardrobeFail(`a colour of the shoes painted only ${wr.shoes} texels of them`);
           if (wr.socks < 10000) wardrobeFail(`the boots painted only ${wr.socks} texels of the socks`);
-          await g(() => { __game.teleport(0, 14); __game.cam.yaw = 0; __game.closeup(3.2); });
+          // from the front (the camera on her other side): the dress's front and the shoes' toes
+          await g(() => { __game.teleport(0, 14); __game.cam.yaw = Math.PI; __game.closeup(3.2); });
           for (const [pattern, shoes, color] of [['dots', 'shoes', '#ff5a5f'], ['starry', 'shoes', '#ffd54f'], ['rainbow', 'boots', '#b388ff']]) {
             await g(([p, sh, c]) => { __game.wardrobe.wear(p); __game.wardrobe.wear(sh); __game.wardrobe.shoeColor(c); }, [pattern, shoes, color]);
             await gameWait(0.4); await shot(`hero-wardrobe-${pattern}`);
