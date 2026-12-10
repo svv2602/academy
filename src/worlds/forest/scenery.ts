@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { staticGeo, texturedParts, type Part } from '../../core/assets';
 import { instanced, instancedPack, instancedParts, type Cell, type Placement } from '../../core/instancing';
 import { footGeometry, footVariant } from './tree-feet';
+import { ashGeometry } from './ash';
 import { fadeAtCamera, propMaterial } from '../../core/materials';
 import { mulberry32 } from '../../core/util';
 import { ALTAR, ARRIVAL, HALF, HOLLOW, LANDMARKS, OAK, OWL_TREE, PATHS, ROUTE, SCALE, SECRET_CLEARINGS, STREAM, STREAM_HALF, ZONES, inMaze, type Place } from './layout';
@@ -354,15 +355,12 @@ export function buildScenery(scene: THREE.Scene, flora: Flora) {
     for (const sx of [-1.3, 1.3]) colliders.push({ x: p.x + Math.cos(yaw) * sx, z: p.z - Math.sin(yaw) * sx, r: 0.4 });
   }
 
-  // the talking tree, Old Ash: a thick trunk with two eyes, by the stream
-  const ash = new THREE.Group();
+  // the talking tree, Old Ash, by the stream: its face, its moss beard and its branches one mesh (./ash.ts)
   // the oldest tree but the Oak: over the forest, so it is seen across the grove (WORLD-10)
-  ash.add(new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.5, 8.5, 9).translate(0, 4.25, 0), mat('#7d6248')));
-  ash.add(new THREE.Mesh(new THREE.IcosahedronGeometry(4.4, 0).translate(0, 11, 0), mat('#5c8f5a')));
-  for (const sx of [-0.45, 0.45]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), mat('#fffbe8')); eye.position.set(sx, 3.2, 1.25); ash.add(eye); }
+  const ash = new THREE.Mesh(ashGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }));
   ash.position.set(ZONES.ash.x, height(ZONES.ash.x, ZONES.ash.z), ZONES.ash.z - 2.6);
   ash.name = 'landmark-ash';
-  ash.traverse((o) => { o.castShadow = true; });
+  ash.castShadow = true;
   scene.add(ash);
   colliders.push({ x: ash.position.x, z: ash.position.z, r: 1.6 });
 
