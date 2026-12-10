@@ -16,6 +16,11 @@ export const EN = 'en';
  * 2026-11-28) - the game brings it in the background once the first world is finished, into a cache of its own.
  */
 export const PIP = 'pip';
+/**
+ * The group of the pictures (art/: the funny word problems' pictures, the book's): a lazy bank of pictures, as the bank of
+ * clips - out of the first load, fetched when first shown, kept in a cache of its own (src/core/art.ts), a limit of its own.
+ */
+export const ART = 'art';
 /** The name of a next world's group. */
 export const worldGroup = (id) => `world:${id}`;
 /** The folders of the build a next world keeps a folder of its own in. */
@@ -39,6 +44,8 @@ export const isVoice = (path) => path.startsWith('voice/');
 export const isBank = (path) => path.startsWith('bank/');
 /** An English clip; only the folder en/ is the English bank. */
 export const isEn = (path) => path.startsWith('en/');
+/** A picture of the bank of pictures; only the folder art/ is that bank. */
+export const isArt = (path) => path.startsWith('art/');
 /** A file of Pip's model: the folder models/pip/ (his .glb and its tex/). */
 export const isPip = (path) => path.startsWith('models/pip/');
 /**
@@ -58,10 +65,11 @@ export function worldOf(path, worlds = []) {
   return inside !== undefined && WORLD_FOLDERS.includes(folder) && worlds.includes(id) ? id : null;
 }
 
-/** The group of a file of the build: BANK, EN, PIP, `world:<id>` for a file of one of the next `worlds`, CORE for the rest. */
+/** The group of a file of the build: BANK, EN, ART, PIP, `world:<id>` for a file of one of the next `worlds`, CORE for the rest. */
 export function groupOf(path, worlds = []) {
   if (isBank(path)) return BANK;
   if (isEn(path)) return EN;
+  if (isArt(path)) return ART;
   if (isPip(path)) return PIP;
   const id = worldOf(path, worlds);
   return id === null ? CORE : worldGroup(id);

@@ -4,17 +4,25 @@
  * The hint: rung 1 lights the words one by one and underlines the question; rung 2 draws each number of the story as a
  * group of its pictures - the number too many crossed out - and the example of the story without its answer; in a
  * catch it crosses out the sentences between the first and the question; rung 3 pulses the answer.
+ * A story or an order with a picture in the bank of pictures (src/core/art.ts) shows it above the text once it has come
+ * and is decoded; none, no network and none kept, or too slow - the card is as it was without pictures.
  */
 import { riddle, type RiddleSpec } from '../tasks/riddle';
 import { lang } from '../../ui/strings';
 import { el, options, pulseOf, wait, type PanelCtx } from './panel';
 import { hintOf } from './flow';
+import { loadArt } from '../../core/art';
+import { artOfRiddle } from '../../s3/riddle-art';
+import { JOB_ART } from '../tasks/job-art';
 import './riddle.css';
 
 /** ms each word of the story stays lit on rung 1. */
 export const WORD_MS = 380;
 /** At most this many pictures a group draws: more than that, the group is its number and one picture. */
 export const GROUP_MAX = 12;
+
+/** The name of the picture of a story or an order (`body.id`) in the bank of pictures, or null. */
+export const artOf = (id: string): string | null => JOB_ART[id] ?? artOfRiddle(id);
 
 /** The sentences of a story: each up to its . ? or ! (a quotation's marks stay with it). */
 export function sentencesOf(text: string): string[] {
@@ -42,6 +50,15 @@ export function riddleView(spec: RiddleSpec, c: PanelCtx) {
   });
   card.appendChild(text);
   c.stage.appendChild(card);
+  // the picture above the text, once it is there: a card that comes up without one never waits for it
+  const art = artOf(b.id);
+  if (art) void loadArt(art).then((img) => {
+    if (!img || !c.alive || !card.isConnected) return;
+    const fig = el('figure', 'riddle-art');
+    fig.dataset.art = art;
+    fig.appendChild(img);
+    card.insertBefore(fig, text);
+  });
 
   const right = options(c, b.options, (v) => riddle.answer(spec, st, b.options.indexOf(v)) === 'right');
   const question = sentences[sentences.length - 1];
@@ -71,6 +88,8 @@ export function riddleView(spec: RiddleSpec, c: PanelCtx) {
       }
       if (b.example) row.appendChild(el('span', 'riddle-example', `${b.example} = ?`));
       card.appendChild(row);
+      // the groups need the room: the picture above them steps down
+      card.classList.add('parts');
     },
   });
 }

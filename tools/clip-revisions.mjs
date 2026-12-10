@@ -19,11 +19,23 @@ export const CLIP_BANKS = ['en', 'bank'];
 export const REV_LENGTH = 8;
 
 /** { <name>: <revision> } of every clip (`<name>.mp3`) of the folder `dir`, by name; {} when there is no such folder. */
-export function clipRevisions(dir) {
+export const clipRevisions = (dir) => fileRevisions(dir, '.mp3');
+
+/** { <name>: <revision> } of every file `<name><ext>` of the folder `dir`, by name; {} when there is no such folder. */
+export function fileRevisions(dir, ext) {
   if (!existsSync(dir)) return {};
-  return Object.fromEntries(readdirSync(dir).filter((f) => f.endsWith('.mp3')).sort()
-    .map((f) => [f.slice(0, -'.mp3'.length), createHash('sha256').update(readFileSync(join(dir, f))).digest('hex').slice(0, REV_LENGTH)]));
+  return Object.fromEntries(readdirSync(dir).filter((f) => f.endsWith(ext)).sort()
+    .map((f) => [f.slice(0, -ext.length), createHash('sha256').update(readFileSync(join(dir, f))).digest('hex').slice(0, REV_LENGTH)]));
 }
+
+/**
+ * The bank of pictures (public/art/, src/core/art.ts): kept the same way, CacheFirst by address, so a picture made anew
+ * under its old name comes at another address too: art/<name>.webp?h=<revision>.
+ */
+export const ART_BANK = 'art';
+export const artRevisions = (dir) => fileRevisions(dir, '.webp');
+/** The service worker's route into the cache of the pictures: a picture's address with its revision, or a plain one. */
+export const artRoute = () => new RegExp(`/${ART_BANK}/[^/?]+\\.webp(?:\\?h=[0-9a-f]{${REV_LENGTH}})?$`);
 
 /** The service worker's route into the cache of the bank `folder`: a clip's address with its revision, or a plain one. */
 export const clipRoute = (folder) => new RegExp(`/${folder}/[^/?]+\\.mp3(?:\\?h=[0-9a-f]{${REV_LENGTH}})?$`);

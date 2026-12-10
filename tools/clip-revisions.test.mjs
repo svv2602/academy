@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CLIP_BANKS, REV_LENGTH, clipRevisions, clipRoute } from './clip-revisions.mjs';
+import { ART_BANK, CLIP_BANKS, REV_LENGTH, artRevisions, artRoute, clipRevisions, clipRoute } from './clip-revisions.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const own = (bytes) => createHash('sha256').update(bytes).digest('hex').slice(0, REV_LENGTH);
@@ -82,11 +82,35 @@ describe('the address of a clip of a lazy bank carries the revision of its bytes
     const config = readFileSync(join(root, 'vite.config.ts'), 'utf8');
     expect(config).toMatch(/^ {2}const enRev = clipRevisions\('public\/en'\);$/m);
     expect(config).toMatch(/^ {2}const bankRev = clipRevisions\('public\/bank'\);$/m);
-    expect(config).toContain('__EN_REV__: JSON.stringify(enRev), __BANK_REV__: JSON.stringify(bankRev) }');
+    expect(config).toContain('__EN_REV__: JSON.stringify(enRev), __BANK_REV__: JSON.stringify(bankRev), __ART_REV__: JSON.stringify(artRev) }');
     for (const folder of CLIP_BANKS) {
       expect(config).toMatch(new RegExp(`urlPattern: clipRoute\\('${folder}'\\), handler: 'CacheFirst',\\s+options: \\{ cacheName: '${folder}',`));
     }
     // the plain routes of before are gone: an address with ?h= would pass them by, to the network, and never be kept
     expect(config).not.toMatch(/\\\/(en|bank)\\\/\[\^\/\]\+\\\.mp3\$/);
+  });
+});
+
+describe('the pictures (art/, src/core/art.ts) are kept the same way: the address carries the revision of the bytes', () => {
+  const pictures = () => readdirSync(join(root, 'public', ART_BANK)).filter((f) => f.endsWith('.webp')).sort().map((f) => f.slice(0, -5));
+  it('every picture of public/art: its revision is the first 8 hex of the SHA-256 of its bytes', () => {
+    const revisions = artRevisions(join(root, 'public', ART_BANK));
+    expect(pictures().length).toBeGreaterThan(0);
+    expect(Object.keys(revisions)).toEqual(pictures());
+    for (const name of pictures()) expect(revisions[name], name).toBe(own(readFileSync(join(root, 'public', ART_BANK, `${name}.webp`))));
+  });
+  it('the service worker\'s route takes a picture at its address with or without a revision, nothing else', () => {
+    const route = artRoute();
+    expect(route.test('https://game.test/academy/art/cat_sleep.webp?h=0123abcd')).toBe(true);
+    expect(route.test('https://game.test/academy/art/cat_sleep.webp')).toBe(true);
+    expect(route.test('https://game.test/academy/art/cat_sleep.webp?h=xyz')).toBe(false);
+    expect(route.test('https://game.test/academy/looks/fairy.webp')).toBe(false);
+    expect(route.test('https://game.test/academy/art/a/b.webp')).toBe(false);
+  });
+  it('vite.config.ts gives the page their revisions, keeps them out of the installation and routes them into the cache "art"', () => {
+    const config = readFileSync(join(root, 'vite.config.ts'), 'utf8');
+    expect(config).toMatch(/^ {2}const artRev = artRevisions\('public\/art'\);$/m);
+    expect(config).toMatch(/globIgnores: \[[^\]]*`\$\{ART_BANK\}\/\*\*`/);
+    expect(config).toMatch(/urlPattern: artRoute\(\), handler: 'CacheFirst',\s+options: \{ cacheName: ART_BANK,/);
   });
 });

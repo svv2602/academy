@@ -2,6 +2,9 @@
    underlined, the numbers drawn as groups of pictures - the number too many crossed out */
 .t-riddle { flex-direction: column; gap: 10px; }
 .t-riddle .riddle-card { box-sizing: border-box; width: min(96%, 34em); flex: 0 0 auto; padding: 8px 16px; border-radius: 12px; background: #fffaf0; box-shadow: 0 3px 0 #eadcc2; text-align: left; }
+.t-riddle .riddle-art { margin: 0 0 6px; text-align: center; }
+.t-riddle .riddle-art img { display: inline-block; vertical-align: top; max-width: 100%; height: min(26vh, 170px); width: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; }
+.t-riddle .riddle-card.parts .riddle-art img { height: min(16vh, 110px); }
 .t-riddle .riddle-text { margin: 0; font-size: 20px; line-height: 1.35; color: #4a3a2a; }
 .t-riddle .riddle-w { border-radius: 6px; padding: 0 1px; transition: background-color .15s; }
 .t-riddle .riddle-w.lit { background: #ffe58a; }

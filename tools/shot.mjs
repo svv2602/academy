@@ -366,6 +366,8 @@ try {
     if (!own(u)) errors.push(`external request: ${r.method()} ${u} (${r.resourceType()})`);
     // Without network the game asks its cache first (R37): a clip of the bank is never requested then.
     if (networkOff && !r.serviceWorker() && /\/bank\/[^/]+\.mp3/.test(u)) errors.push(`without network the game asked for a clip of the bank: ${u}`);
+    // The same for the bank of pictures (src/core/art.ts): without network only a picture kept before, never a request.
+    if (networkOff && !r.serviceWorker() && /\/art\/[^/]+\.webp/.test(u)) errors.push(`without network the game asked for a picture of the bank of pictures: ${u}`);
     // Model files the PAGE asked for. The service worker downloads its whole precache list when it installs, needed
     // or not, so its own requests say nothing about what the game uses and are left out.
     if (!r.serviceWorker() && u.startsWith(origin + basePath + 'models/')) models.add(decodeURIComponent(new URL(u).pathname.slice(basePath.length)));
@@ -6278,7 +6280,7 @@ try {
           other.dispatchEvent(new PointerEvent('pointerdown')); return '';
         });
         const open = async (c) => {
-          await g((x) => { window.__riddle = null; void (x.trick ? __game.riddle(x.trick) : __game.task('riddle', x.level, x.seed)).then((r) => { window.__riddle = r; }); }, c);
+          await g((x) => { window.__riddle = null; void (x.trick ?? x.id ? __game.riddle(x.trick ?? x.id) : __game.task('riddle', x.level, x.seed)).then((r) => { window.__riddle = r; }); }, c);
           await page.locator('#taskStage.t-riddle .riddle-card').waitFor({ timeout: T(20000) }).catch(() => fail(`${c.name}: its panel did not open`)); /* clock: page-load */
         };
         const ended = async (c, what) => {
@@ -6294,6 +6296,14 @@ try {
         const catchId = tales?.TALES.find((t) => t.kind === 'trick')?.id;
         if (!catchId) fail('no catch among the stories of src/s3/riddle-tales.ts');
         cases.push({ name: 'riddle-trick', trick: catchId, full: true });
+        // The picture above the story (the bank of pictures, src/core/art.ts): the first story whose picture the build
+        // holds, its hint played through with the picture on the card - online it stands there, decoded, and lies in
+        // the cache "art" at its address with the revision; without network (nothing kept) the card is as before.
+        const arts = await import(new URL('../src/s3/riddle-art.ts', import.meta.url).href).catch(() => null);
+        const inBuild = await g(() => __game.art.names());
+        const artId = tales?.TALES.find((t) => inBuild.includes(arts?.artOfRiddle(t.id)))?.id;
+        if (!artId) fail('no story whose picture the build holds (dist/art/): the bank of pictures is empty');
+        cases.push({ name: 'riddle-art', id: artId, art: arts.artOfRiddle(artId), full: true });
         for (const c of cases) {
           if (c.close) {
             await open(c);
@@ -6303,6 +6313,15 @@ try {
             await calm();
           }
           await open(c);
+          if (c.art && !networkOff) {
+            const fig = await gameFor((n) => { const f = document.querySelector('#taskStage .riddle-card figure.riddle-art'); const i = f?.querySelector('img'); return f?.dataset.art === n && i?.complete && i.naturalWidth > 0; }, c.art, 10).then(() => true, () => false);
+            if (!fig) fail(`${c.name}: the picture art/${c.art}.webp did not stand above the story`);
+            const kept = await page.waitForFunction(async (n) => (await (await caches.open('art')).keys()).some((r) => new RegExp(`/art/${n}\\.webp\\?h=[0-9a-f]{8}$`).test(r.url)), c.art, { polling: 200, timeout: T(10000) }).then(() => true, () => false); /* clock: page-load */
+            if (!kept) fail(`${c.name}: the picture art/${c.art}.webp is not in the cache "art" at its address with the revision`);
+          } else if (c.art) {
+            await page.waitForTimeout(T(2000)); /* clock: measure */
+            if (await g(() => !!document.querySelector('#taskStage .riddle-art'))) fail(`${c.name}: without network and nothing kept, the card shows a picture`);
+          }
           await calm(); await shot(`task-${c.name}`); await checkQuestion('riddle');
           // the story as the page shows it: its sentences, its numbers, its answers
           const read = await g(() => ({

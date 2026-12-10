@@ -15,3 +15,9 @@ declare const __PIP_REV__: string;
  */
 declare const __EN_REV__: Readonly<Record<string, string>>;
 declare const __BANK_REV__: Readonly<Record<string, string>>;
+/**
+ * The revisions of the pictures of the bank of pictures - { <name>: <first 8 hex of the SHA-256 of its bytes> } of
+ * public/art/*.webp (tools/clip-revisions.mjs `artRevisions`): a picture is asked for at art/<name>.webp?h=<revision>
+ * (src/core/art.ts). A name not in it has no picture in the build.
+ */
+declare const __ART_REV__: Readonly<Record<string, string>>;

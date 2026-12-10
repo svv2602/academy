@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { MAX_DIST, MAX_DIST_FILE, MAX_EN, MAX_GRANDPA, MAX_PACK, MAX_PACK_VOICE, MAX_PIP, MAX_VOICE, MAX_WORLD, MAX_WORLD_VOICE, checkDistSize, installedWorlds, packListProblems, sizeSummary, sourceWorlds } from './dist-size.mjs';
+import { MAX_ART, MAX_ART_FILE, MAX_DIST, MAX_DIST_FILE, MAX_EN, MAX_GRANDPA, MAX_PACK, MAX_PACK_VOICE, MAX_PIP, MAX_VOICE, MAX_WORLD, MAX_WORLD_VOICE, checkDistSize, installedWorlds, packListProblems, sizeSummary, sourceWorlds } from './dist-size.mjs';
 
 const dirs = [];
 afterAll(() => { for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
@@ -58,6 +58,22 @@ describe('the size budget of the build', () => {
     const dir = folder({ 'a.glb': 900, 'en/wb_w_cat.mp3': 500 });
     writeFileSync(join(dir, 'sw.js'), 'define(["./workbox-1"],(function(e){e.precacheAndRoute([{url:"en/wb_w_cat.mp3",revision:"1"}])}));');
     expect(checkDistSize(dir, 2000, 1000, 1000, layout).problems).toEqual(['sw.js precaches 1 files of en/: the English clips are not part of the first load (vite.config.ts globIgnores)']);
+  });
+
+  it('leaves the pictures (art/) out of the first load: 3 MB of their own, 120 KB a picture, never precached (the lead, 2026-12-10)', () => {
+    expect([MAX_ART, MAX_ART_FILE]).toEqual([3_000_000, 120_000]);
+    const layout = { worlds: [], first: null, maxArt: 1000, maxArtFile: 600 };
+    const r = checkDistSize(folder({ 'a.glb': 900, 'art/cat_sleep.webp': 500, 'art/job-path.webp': 500 }), 1000, 1000, 1000, layout);
+    expect(r.problems).toEqual([]);
+    expect([r.total, r.art, r.files]).toEqual([900, 1000, 3]);
+    expect(sizeSummary(r)).toContain('the pictures: 0.00 MB');
+    const over = checkDistSize(folder({ 'a.glb': 900, 'art/a.webp': 600, 'art/b.webp': 500 }), 1000, 1000, 1000, layout);
+    expect(over.problems).toEqual(['the pictures (art/): 1100 bytes in 2 files, the limit is 1000']);
+    const big = checkDistSize(folder({ 'a.glb': 900, 'art/a.webp': 601 }), 1000, 1000, 1000, layout);
+    expect(big.problems).toEqual(['art/a.webp: 601 bytes, the limit for one picture is 600']);
+    const dir = folder({ 'a.glb': 900, 'art/a.webp': 500 });
+    writeFileSync(join(dir, 'sw.js'), 'define(["./workbox-1"],(function(e){e.precacheAndRoute([{url:"art/a.webp",revision:"1"}])}));');
+    expect(checkDistSize(dir, 2000, 1000, 1000, layout).problems).toEqual(['sw.js precaches 1 files of art/: the pictures are not part of the first load (vite.config.ts globIgnores)']);
   });
 
   it('leaves Pip\'s model (models/pip/, Season 2) out of the first load, with a limit of its own of 1.1 MB, never precached', () => {

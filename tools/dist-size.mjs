@@ -9,6 +9,8 @@
 // service worker does not cache it, vite.config.ts `globIgnores`), so it is in neither limit; the limit for one file holds.
 // The English clips (dist/en/, Season 2, src/core/voice-en.ts) are a lazy bank too: out of the first load and its limits,
 // never precached, with a limit of their own of 3 MB, as the voice of a world.
+// The pictures (dist/art/: the funny word problems' pictures and the book's, src/core/art.ts) are a lazy bank of pictures:
+// out of the first load, never precached, a limit of their own of 3 MB, and 120 KB a picture.
 // Pip's model (dist/models/pip/, Season 2, src/game/pip-load.ts) is lazy as well (decision of 2026-11-28): out of the
 // first load, never precached, brought in the background once the first world is finished, with a limit of 0.5 MB.
 // tools/e2e.mjs runs this after every build it plays.
@@ -16,7 +18,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BANK, CORE, EN, PACK_IDS, PIP, groupOf, isBank, isEn, isGrandpa, isPip, isVoice, worldGroup, worldOf } from './world-files.mjs';
+import { ART, BANK, CORE, EN, PACK_IDS, PIP, groupOf, isArt, isBank, isEn, isGrandpa, isPip, isVoice, worldGroup, worldOf } from './world-files.mjs';
 
 /**
  * Bytes, as in docs/15-tech.md (12 MB and 1 MB, decimal - the same unit as tools/assets.mjs). It was 12.5 MB for a while
@@ -41,6 +43,12 @@ export const MAX_WORLD = 8_000_000;
 export const MAX_WORLD_VOICE = 3_000_000;
 /** The English clips (dist/en/): out of the first load, a limit of their own, as the voice of a world. */
 export const MAX_EN = 3_000_000;
+/**
+ * The pictures (dist/art/): out of the first load, a limit of their own (the lead, 2026-12-10: 3 MB for the pictures of
+ * the funny word problems and of the book together, raised only when they do not fit), and one picture at most 120 KB.
+ */
+export const MAX_ART = 3_000_000;
+export const MAX_ART_FILE = 120_000;
 /**
  * Pip's model (dist/models/pip/: his .glb and its texture, ~0.34 MB shipped as Meshy made it): out of the first load
  * (decision of 2026-11-28, variant (а)), a limit of its own. tools/assets.mjs holds public/models/pip/ to it too.
@@ -97,25 +105,26 @@ const sum = (files) => files.reduce((s, f) => s + f.size, 0);
 /**
  * Checks dist/ against the budget. Returns { total, voice, bank, en, pip, files, heaviest, problems, first, worlds }.
  * `total` is the game of the core and the first world - without the voice, the bank and the next worlds; `voice` their
- * clips under voice/; `bank` the clips under bank/; `en` the English clips under en/; `pip` Pip's model under models/pip/; `files` counts every file. `worlds` holds one entry per next world,
+ * clips under voice/; `bank` the clips under bank/; `en` the English clips under en/; `art` the pictures under art/; `pip` Pip's model under models/pip/; `files` counts every file. `worlds` holds one entry per next world,
  * { id, total, voice, files }: its models and story frames, its voice, the number of its files. problems is empty
  * when everything fits. An empty or missing folder is a problem too: there is nothing to measure.
  * `layout` names the worlds and their limits: { worlds, first, maxWorld, maxWorldVoice }. `worlds` are the ids of the
  * next worlds (the first one, if listed, is not a next world); left out, both come from the sources (`sourceWorlds`).
  */
 export function checkDistSize(dir, maxTotal = MAX_DIST, maxFile = MAX_DIST_FILE, maxVoice = MAX_VOICE, layout = {}) {
-  const { maxWorld = MAX_WORLD, maxWorldVoice = MAX_WORLD_VOICE, maxEn = MAX_EN, maxPip = MAX_PIP, maxGrandpa = MAX_GRANDPA, maxPack = MAX_PACK, maxPackVoice = MAX_PACK_VOICE } = layout;
+  const { maxWorld = MAX_WORLD, maxWorldVoice = MAX_WORLD_VOICE, maxEn = MAX_EN, maxArt = MAX_ART, maxArtFile = MAX_ART_FILE, maxPip = MAX_PIP, maxGrandpa = MAX_GRANDPA, maxPack = MAX_PACK, maxPackVoice = MAX_PACK_VOICE } = layout;
   // the packs of the build (`layout.packs`: their ids; left out - the ones the tools name)
   const packs = [...new Set(layout.packs ?? PACK_IDS)];
   const { first, worlds: listed } = layout.worlds ? { first: layout.first ?? null, worlds: layout.worlds }
     : (({ first: f, worlds: w }, inst) => ({ first: f, worlds: w.filter((id) => !inst.includes(id)) }))(sourceWorlds(), installedWorlds());
   const next = [...new Set(listed)].filter((id) => id !== first);
   let files;
-  try { files = distFiles(dir); } catch (e) { return { total: 0, voice: 0, bank: 0, en: 0, pip: 0, files: 0, heaviest: null, problems: [`cannot read ${dir}: ${e.message}`], first, worlds: [], packs: [] }; }
+  try { files = distFiles(dir); } catch (e) { return { total: 0, voice: 0, bank: 0, en: 0, art: 0, pip: 0, files: 0, heaviest: null, problems: [`cannot read ${dir}: ${e.message}`], first, worlds: [], packs: [] }; }
   // a pack keeps its files as a next world does: a group of its own, out of the core's
   const of = (group) => files.filter((f) => groupOf(f.path, [...next, ...packs]) === group);
   const core = of(CORE), game = core.filter((f) => !isVoice(f.path)), clips = core.filter((f) => isVoice(f.path));
   const bank = sum(of(BANK)), english = of(EN), en = sum(english), bird = of(PIP), pip = sum(bird);
+  const pictures = of(ART), art = sum(pictures);
   const total = sum(game), voice = sum(clips);
   const parts = next.map((id) => {
     const own = of(worldGroup(id));
@@ -137,6 +146,8 @@ export function checkDistSize(dir, maxTotal = MAX_DIST, maxFile = MAX_DIST_FILE,
     if (sum(p.game) > maxPack) problems.push(`the pack ${p.id} (code/${p.id}/): ${sum(p.game)} bytes in ${p.game.length} files, the limit is ${maxPack}`);
     if (sum(p.clips) > maxPackVoice) problems.push(`the voice of the pack ${p.id} (voice/${p.id}/): ${sum(p.clips)} bytes in ${p.clips.length} files, the limit is ${maxPackVoice}`);
   }
+  if (art > maxArt) problems.push(`the pictures (art/): ${art} bytes in ${pictures.length} files, the limit is ${maxArt}`);
+  for (const f of pictures.filter((x) => x.size > maxArtFile)) problems.push(`${f.path}: ${f.size} bytes, the limit for one picture is ${maxArtFile}`);
   if (en > maxEn) problems.push(`the English clips (en/): ${en} bytes in ${english.length} files, the limit is ${maxEn}`);
   if (pip > maxPip) problems.push(`Pip's model (models/pip/): ${pip} bytes in ${bird.length} files, the limit is ${maxPip}`);
   const old = bird.filter((f) => isGrandpa(f.path)), grandpa = sum(old);
@@ -149,6 +160,8 @@ export function checkDistSize(dir, maxTotal = MAX_DIST, maxFile = MAX_DIST_FILE,
   if (cached) problems.push(`sw.js precaches ${cached} files of bank/: the bank is not part of the first load (vite.config.ts globIgnores)`);
   const enCached = precached.filter((url) => isEn(url)).length;
   if (enCached) problems.push(`sw.js precaches ${enCached} files of en/: the English clips are not part of the first load (vite.config.ts globIgnores)`);
+  const artCached = precached.filter((url) => isArt(url)).length;
+  if (artCached) problems.push(`sw.js precaches ${artCached} files of art/: the pictures are not part of the first load (vite.config.ts globIgnores)`);
   const pipCached = precached.filter((url) => isPip(url)).length;
   if (pipCached) problems.push(`sw.js precaches ${pipCached} files of models/pip/: Pip's model is not part of the first load (vite.config.ts globIgnores)`);
   // The same for a next world (TECH-09): it has a budget of its own only while the installation does not download it
@@ -164,7 +177,7 @@ export function checkDistSize(dir, maxTotal = MAX_DIST, maxFile = MAX_DIST_FILE,
   }
   for (const p of packListProblems(dir, packParts.map((x) => ({ id: x.id, files: [...x.game, ...x.clips].map((f) => f.path) })))) problems.push(p);
   const worlds = parts.map((w) => ({ id: w.id, total: sum(w.game), voice: sum(w.clips), files: w.files }));
-  return { total, voice, bank, en, pip, grandpa, files: files.length, heaviest: files[0] ?? null, problems, first, worlds,
+  return { total, voice, bank, en, art, pip, grandpa, files: files.length, heaviest: files[0] ?? null, problems, first, worlds,
     packs: packParts.map((p) => ({ id: p.id, total: sum(p.game), voice: sum(p.clips), files: p.files })) };
 }
 
@@ -200,6 +213,7 @@ export function sizeSummary(r) {
   const parts = [`the core and the first world${r.first ? ` (${r.first})` : ''}: ${mb(r.total)} MB of the game and ${mb(r.voice)} MB of voice`];
   for (const w of r.worlds ?? []) parts.push(`the world ${w.id}: ${mb(w.total)} MB of models, frames and code and ${mb(w.voice)} MB of voice`);
   for (const p of (r.packs ?? []).filter((x) => x.files)) parts.push(`the pack ${p.id}: ${mb(p.total)} MB of code and ${mb(p.voice)} MB of voice`);
+  if (r.art) parts.push(`the pictures: ${mb(r.art)} MB`);
   if (r.pip) parts.push(`Pip's folder: ${mb(r.pip)} MB, of it his grandpa and the airship ${mb(r.grandpa ?? 0)} MB`);
   parts.push(`${r.files} files`);
   if (r.heaviest) parts.push(`the heaviest: ${r.heaviest.path}, ${mb(r.heaviest.size)} MB`);

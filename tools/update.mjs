@@ -46,7 +46,7 @@ import { extname, join, normalize, resolve, sep } from 'node:path';
 import { chromium } from 'playwright-core';
 import { VIEWPORTS, chromePath, GL_ARGS } from './chrome.mjs';
 import { gameWaits } from './game-wait.mjs';
-import { CLIP_BANKS, clipRevisions } from './clip-revisions.mjs';
+import { ART_BANK, CLIP_BANKS, artRevisions, clipRevisions } from './clip-revisions.mjs';
 import { failedRequest } from './cancelled.mjs';
 
 const [distArg = 'dist'] = process.argv.slice(2);
@@ -365,12 +365,14 @@ try {
   if (after.quests !== before.quests) fail(`build B opened the save with the quests ${after.quests}, build A left ${before.quests}`);
   // A clip of a lazy bank is kept by its address, which carries the revision of its bytes: twice at its address and twice
   // at a new revision of it (a clip recorded anew under its old name) - one download each, the second answer is the cache's.
-  for (const folder of CLIP_BANKS) {
-    const revisions = clipRevisions(join(dist, folder));
+  // The bank of pictures (art/, src/core/art.ts) is kept the same way.
+  const lazy = [...CLIP_BANKS.map((folder) => ({ folder, ext: '.mp3', revisions: clipRevisions(join(dist, folder)) })),
+    { folder: ART_BANK, ext: '.webp', revisions: artRevisions(join(dist, ART_BANK)) }];
+  for (const { folder, ext, revisions } of lazy) {
     const name = Object.keys(revisions).sort()[0];
-    if (!name) { fail(`build B: the build has no clip in ${folder}/`); continue; }
-    const now = `/${folder}/${name}.mp3?h=${revisions[name]}`;
-    const anew = `/${folder}/${name}.mp3?h=${revisions[name] === '00000000' ? 'ffffffff' : '00000000'}`;
+    if (!name) { fail(`build B: the build has no file in ${folder}/`); continue; }
+    const now = `/${folder}/${name}${ext}?h=${revisions[name]}`;
+    const anew = `/${folder}/${name}${ext}?h=${revisions[name] === '00000000' ? 'ffffffff' : '00000000'}`;
     // the worker puts an answer into its cache after it has given it (workbox: cachePut in waitUntil): the second ask waits
     // till the address is kept
     const ask = (u) => blank.evaluate(async (x) => { const r = await fetch(x); await r.arrayBuffer(); return r.ok; }, u);
@@ -383,11 +385,11 @@ try {
     kept.push(await keep(anew));
     ok.push(await ask(anew));
     const down = [(asked.get(now) ?? 0) - was, asked.get(anew) ?? 0];
-    console.log(`[update] build B: ${folder}/${name}.mp3 at its revision asked 2 times, downloaded ${down[0]} (before: ${was}); at a new revision asked 2 times, downloaded ${down[1]}`);
-    if (ok.includes(false)) fail(`build B: a clip of ${folder}/ did not come: ${JSON.stringify(ok)}`);
+    console.log(`[update] build B: ${folder}/${name}${ext} at its revision asked 2 times, downloaded ${down[0]} (before: ${was}); at a new revision asked 2 times, downloaded ${down[1]}`);
+    if (ok.includes(false)) fail(`build B: a file of ${folder}/ did not come: ${JSON.stringify(ok)}`);
     if (kept.includes(false)) fail(`build B: the worker did not keep ${[now, anew].filter((_, i) => !kept[i]).join(' and ')} in 10 s`);
     if (down[0] > 1 || (was === 0 && down[0] !== 1)) fail(`build B: ${now} was downloaded ${down[0]} times for two asks (before: ${was}) - the worker does not keep it`);
-    if (down[1] !== 1) fail(`build B: a new revision of a clip, ${anew}, was downloaded ${down[1]} times for two asks, not once`);
+    if (down[1] !== 1) fail(`build B: a new revision of a file, ${anew}, was downloaded ${down[1]} times for two asks, not once`);
   }
 
   // ---- 6. the start screen of build B: build C is found and switched on with one reload ----

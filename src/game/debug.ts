@@ -32,6 +32,7 @@ import { warm } from '../core/warm';
 import { RES_LOW, res } from '../core/quality';
 import { TALES } from '../s3/riddle-tales';
 import { dealState } from './deal';
+import { artNames, artState } from '../core/art';
 import { PET_GEAR, wearPetGear, type PetGearId, type PetWearer } from './petgear';
 import { WORLD_OF_POTION, dealOf } from './shop';
 import type { TaskType } from './tasks/types';
@@ -159,6 +160,12 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
     get world() { return travel.world; },
     get transitioning() { return travel.active; },
     travel(id: string) { return travel.go(id); },
+    /**
+     * The bank of pictures (src/core/art.ts): `pending` - its loads not settled yet (a picture is measured once it is 0);
+     * `off(true)` - every picture as if the build had none (the cards of the funny word problems, the book), `off(false)` back;
+     * `names()` - the pictures the build holds.
+     */
+    art: { get pending() { return artState.pending; }, off(v: boolean) { artState.off = v; return artState.off; }, names: artNames },
     /**
      * The description of the world played (ARCH-16, src/game/describe.ts), after a change of world - of the new one:
      * `items` - the points of the world template as plain values ({ kind, id, at, how, after, done, active }, `done` and

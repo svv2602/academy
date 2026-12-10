@@ -5,7 +5,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { PACKS_CACHE, PIP_ROUTE, WORLDS_CACHE, buildWorlds, packList, pipCache, pipRevision, extraFiles, greyWorldFiles, worldChunkFile, worldGlobs, worldList, worldRoute } from './tools/vite-worlds.mjs';
 import { PACK_IDS } from './tools/world-files.mjs';
-import { clipRevisions, clipRoute } from './tools/clip-revisions.mjs';
+import { ART_BANK, artRevisions, artRoute, clipRevisions, clipRoute } from './tools/clip-revisions.mjs';
 
 // The version shown in the parents' section (TECH-10): the day of the build and the short commit number, nothing
 // else. Sources without git (an archive) still build: the number is then the placeholder. tools/e2e.mjs works the
@@ -86,10 +86,12 @@ export default defineConfig(({ mode }) => {
   // The revisions of the clips of the two lazy banks, in their addresses (tools/clip-revisions.mjs: why).
   const enRev = clipRevisions('public/en');
   const bankRev = clipRevisions('public/bank');
+  // The pictures (public/art/, src/core/art.ts): a lazy bank of pictures, their addresses with revisions the same way.
+  const artRev = artRevisions('public/art');
   return {
     base: './',
     define: { __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)), __BUILD_COMMIT__: JSON.stringify(commit()), __PIP_REV__: JSON.stringify(pipRev),
-      __EN_REV__: JSON.stringify(enRev), __BANK_REV__: JSON.stringify(bankRev) },
+      __EN_REV__: JSON.stringify(enRev), __BANK_REV__: JSON.stringify(bankRev), __ART_REV__: JSON.stringify(artRev) },
     // Three.js goes into a chunk of its own: with the game's code in one file that file neared the limit of 1 MB a
     // file (tools/dist-size.mjs), and the library changes far less often than the game - an update of the game leaves
     // its chunk in the cache of the phone.
@@ -132,8 +134,10 @@ export default defineConfig(({ mode }) => {
         // its files (worlds.json) is added to it, and its files are kept in the cache "worlds" - the first answer in
         // full, as for the bank; the game's download in the background fills the same cache under the same addresses.
         // A pack (the logic tasks) the same way, with its own list (packs.json) and its own cache "packs".
+        // The pictures (public/art/, src/core/art.ts) are a lazy bank the same way: out of the list, fetched when first shown,
+        // kept in the cache "art" at <art>/<name>.webp?h=<revision>.
         // Pip's model (models/pip/) is lazy too: out of the list, kept in the cache "pip-<revision>" (see above).
-        workbox: { globPatterns: ['**/*.{js,css,html,glb,mp3,svg,png,webp,woff2}'], globIgnores: ['bank/**', 'en/**', 'models/pip/**', ...worldGlobs(apart)], maximumFileSizeToCacheInBytes: 4_000_000,
+        workbox: { globPatterns: ['**/*.{js,css,html,glb,mp3,svg,png,webp,woff2}'], globIgnores: ['bank/**', 'en/**', `${ART_BANK}/**`, 'models/pip/**', ...worldGlobs(apart)], maximumFileSizeToCacheInBytes: 4_000_000,
           clientsClaim: true, skipWaiting: false,
           manifestTransforms: [list.api.precache, packs.api.precache],
           runtimeCaching: [{
@@ -143,6 +147,10 @@ export default defineConfig(({ mode }) => {
             // The English clips (public/en/, src/core/voice-en.ts, Season 2): a lazy bank of their own, as the bank above.
             urlPattern: clipRoute('en'), handler: 'CacheFirst',
             options: { cacheName: 'en', cacheableResponse: { statuses: [200] }, rangeRequests: true, expiration: { maxEntries: 600 } },
+          }, {
+            // The pictures (public/art/, src/core/art.ts): a lazy bank of pictures, as the clips above.
+            urlPattern: artRoute(), handler: 'CacheFirst',
+            options: { cacheName: ART_BANK, cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 300 } },
           }, {
             // Pip's model and its texture, at their plain addresses (a request with ?v=, src/game/pip-load.ts, goes past
             // this route to the network). The name is the one the page writes: src/game/pip-load.ts `pipCache`.

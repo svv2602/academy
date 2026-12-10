@@ -143,6 +143,17 @@ Pictures of the pieces of the building on «Моя галявина» (`public/b
 our own shapes (`src/game/build/pieces.ts`) with the game's material and light, taken by `tools/build-icons.mjs` - renders of
 our own geometry, not generated pictures.
 
+Pictures of the funny word problems and the orders of the building (the bank of pictures, `public/art/`, `src/core/art.ts`),
+each file:
+`pastila_cakes.webp`, `king_hats.webp`, `imbir_buttons.webp`, `rusalka_combs.webp`, `lazur_pillows.webp`, `iskorka_caves.webp`,
+`dragon_sneeze.webp`, `kakao_sacks.webp`, `bulk_hides.webp`, `owl_stars.webp`, `shustrik_nuts.webp`, `fox_secrets.webp`,
+`cat_sleep.webp`, `star_gazer.webp`, `yunga_knots.webp`, `borovik_mushrooms.webp`, `tsvirinka_letters.webp`, `captain_jam.webp` —
+generated with the model Magnific One through the Magnific service on 2026-12-10 (paid Plus subscription), dedicated to the public
+domain under CC0 1.0; the residents drawn after frames of our own models of the game; accepted by the lead on the customer's charge
+of 2026-12-10. Made into webp by `tools/art.mjs`.
+`job-path.webp` (2026-12-10): a stand-in until its drawn picture comes - a frame of our own game (the cat's model, above, on
+«Моя галявина») with the game's own light, taken by the game itself - a render of our models, not a generated picture.
+
 Cut-scene frames of the first world (WORLD-13; `public/story/`), each file:
 `w1_intro_1.webp`, `w1_intro_2.webp`, `w1_intro_3.webp`, `w1_intro_4.webp`, `w1_intro_5.webp`, `w1_crystal_1.webp`,
 `w1_crystal_2.webp`, `w1_crystal_3.webp` — generated with the model `google/gemini-3-pro-image` through the OpenRouter
