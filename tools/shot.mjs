@@ -2019,24 +2019,34 @@ try {
         const kept = await g(() => (__game.save.wardrobe ? JSON.parse(JSON.stringify(__game.save.wardrobe)) : null));
         try {
           const wr = await g(async () => {
-            const out = { errors: [], dress: {}, shoes: 0, socks: 0 };
-            const W = __game.wardrobe, map = __game.hero.model.getObjectByProperty('isSkinnedMesh', true).material.map;
+            const out = { errors: [], dress: {}, sleeves: {}, edge: {}, puff: {}, shoes: 0, socks: 0 };
+            const W = __game.wardrobe, body = __game.hero.model.getObjectByProperty('isSkinnedMesh', true), map = body.material.map;
+            // the places of her vertices now: a puffed sleeve moves some of them (src/game/hero.ts puffOf)
+            const verts = () => Float32Array.from(body.geometry.getAttribute('position').array);
+            const moved = (a, b) => { let k = 0; for (let i = 0; i < a.length; i += 3) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 1e-5) k++; return k; };
             const read = (src) => { const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const x = c.getContext('2d'); x.drawImage(src, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
             const zb = await createImageBitmap(await (await fetch(new URL('hero/zones.webp', document.baseURI))).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
             const zone = read(zb);
             const now = () => read(map.image);
             const diff = (a, b, i) => Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 6;
             W.give('all'); W.wear('plain'); W.wear('shoes'); W.shoeColor(null);
-            const plain = now();
+            const plain = now(), plainVerts = verts();
+            // the zones a dress may paint: the dress (1) and the rings of its edge (8-15); the short sleeves (5) with puffed
+            // or long sleeves, the arms (6) with long ones (src/game/wardrobe.ts CUTS)
+            const SLEEVES = { starry: [5], rainbow: [5], stripes: [5, 6] };
             for (const id of ['dots', 'flowers', 'stripes', 'waves', 'candy', 'starry', 'rainbow']) {
               if (!W.wear(id)) { out.errors.push(`${id} could not be worn`); continue; }
-              const d = now(); let dress = 0, outside = 0;
-              for (let i = 0; i < d.length; i += 4) if (diff(plain, d, i)) { if ((zone[i] & 15) === 1) dress++; else outside++; }
-              out.dress[id] = dress;
-              if (outside) out.errors.push(`${id} re-painted ${outside} texels out of the dress's zone`);
+              const d = now(); let dress = 0, outside = 0, sleeves = 0, edge = 0;
+              for (let i = 0; i < d.length; i += 4) if (diff(plain, d, i)) {
+                const z = zone[i] & 15;
+                if (z === 1 || z >= 8) { dress++; if (z >= 8) edge++; } else if ((SLEEVES[id] ?? []).includes(z)) sleeves++; else outside++;
+              }
+              out.dress[id] = dress; out.sleeves[id] = sleeves; out.edge[id] = edge; out.puff[id] = moved(plainVerts, verts());
+              if (outside) out.errors.push(`${id} re-painted ${outside} texels out of its zones`);
             }
             W.wear('plain');
             if (now().some((v, i) => i % 4 !== 3 && Math.abs(v - plain[i]) > 2)) out.errors.push('the plain dress is not the dress as it was');
+            if (moved(plainVerts, verts())) out.errors.push('the plain dress leaves her sleeves puffed');
             W.shoeColor('#ff5a5f');
             let d = now();
             for (let i = 0; i < d.length; i += 4) if (diff(plain, d, i)) { if ((zone[i] & 15) === 3) out.shoes++; else out.errors.push(`a red pair painted a texel of zone ${zone[i] & 15}`); }
@@ -2049,17 +2059,26 @@ try {
           });
           if (wr.errors.length) wardrobeFail(wr.errors.join('; '));
           for (const [id, n] of Object.entries(wr.dress)) if (n < 20000) wardrobeFail(`${id} re-painted only ${n} texels of the dress`);
+          // the cut: sleeves painted only where the dress has them (3000 of the short ones, 10000 more with the arms), the
+          // sailor and lace trims in the edge's rings, the puff moving vertices of the sleeves only for its dresses
+          const cut = { starry: [3000, 'puff'], rainbow: [3000, 'puff'], stripes: [13000, null] };
+          for (const id of Object.keys(wr.dress)) {
+            const [least, puff] = cut[id] ?? [0, null];
+            if (least ? wr.sleeves[id] < least : wr.sleeves[id]) wardrobeFail(`${id} painted ${wr.sleeves[id]} texels of the sleeves and arms (${least ? `at least ${least}` : 'none'} wanted)`);
+            if (puff ? wr.puff[id] < 200 : wr.puff[id]) wardrobeFail(`${id} moved ${wr.puff[id]} vertices of the sleeves (${puff ? 'at least 200' : 'none'} wanted)`);
+          }
+          for (const id of ['waves', 'candy']) if (wr.edge[id] < 3000) wardrobeFail(`the trim of ${id} painted only ${wr.edge[id]} texels of the dress's edge`);
           if (wr.shoes < 50000) wardrobeFail(`a colour of the shoes painted only ${wr.shoes} texels of them`);
           if (wr.socks < 10000) wardrobeFail(`the boots painted only ${wr.socks} texels of the socks`);
           // from the front (the camera on her other side): the dress's front and the shoes' toes
           await g(() => { __game.teleport(0, 14); __game.cam.yaw = Math.PI; __game.closeup(3.2); });
-          for (const [pattern, shoes, color] of [['dots', 'shoes', '#ff5a5f'], ['starry', 'shoes', '#ffd54f'], ['rainbow', 'boots', '#b388ff']]) {
+          for (const [pattern, shoes, color] of [['dots', 'shoes', '#ff5a5f'], ['starry', 'shoes', '#ffd54f'], ['rainbow', 'boots', '#b388ff'], ['waves', 'shoes', '#5cc8ff'], ['candy', 'bow', '#ffffff'], ['stripes', 'shoes', '#ff5a5f']]) {
             await g(([p, sh, c]) => { __game.wardrobe.wear(p); __game.wardrobe.wear(sh); __game.wardrobe.shoeColor(c); }, [pattern, shoes, color]);
             await gameWait(0.4); await shot(`hero-wardrobe-${pattern}`);
           }
           await g(() => __game.closeup(null));
           await g(([x, z]) => __game.teleport(x, z), back); await gameWait(0.5);
-          console.log(`her wardrobe: ${Object.entries(wr.dress).map(([k, n]) => `${k} ${n}`).join(', ')} dress texels; shoes ${wr.shoes}, socks ${wr.socks}; nothing out of the zones`);
+          console.log(`her wardrobe: ${Object.entries(wr.dress).map(([k, n]) => `${k} ${n}`).join(', ')} dress texels (edge: waves ${wr.edge.waves}, candy ${wr.edge.candy}); sleeves: ${Object.entries(wr.sleeves).filter(([, n]) => n).map(([k, n]) => `${k} ${n}`).join(', ')}; puffed vertices: starry ${wr.puff.starry}, rainbow ${wr.puff.rainbow}; shoes ${wr.shoes}, socks ${wr.socks}; nothing out of the zones`);
         } finally {
           await g((w) => __game.wardrobe.restore(w), kept);
         }

@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { isSkin } from './fix_skirt.mjs';
-import { OUT, ZONES, bodyBytes, buildZones, encode, isSock, rgbOf, zonesNow } from './zones.mjs';
+import { ARM_FROM, OUT, ZONES, armBytes, bodyBytes, buildZones, encode, isSock, rgbOf, zonesNow } from './zones.mjs';
 
 const N = 64;
 const SKIN = [253, 186, 159], SOCK = [252, 244, 244], GREY_SOCK = [215, 215, 222], WHITE = [250, 250, 252], GREEN = [170, 220, 140], BROWN = [80, 40, 20];
@@ -68,6 +68,9 @@ describe('tools/hero/zones.mjs on a synthetic mesh', () => {
 
   it('hero-zones.json: every zone fits the low 4 bits, every height the high 4 bits of a period', () => {
     for (const z of Object.values(ZONES.zone)) expect(z).toBeLessThan(16);
+    // the edge's rings are the last zones: 8 + ring, the last ring 15; none of them is another zone
+    expect(ZONES.zone.edge + ZONES.rings - 1).toBe(15);
+    for (const [k, z] of Object.entries(ZONES.zone)) if (k !== 'edge') expect(z, k).toBeLessThan(ZONES.zone.edge);
     expect(ZONES.height / ZONES.period).toBeLessThanOrEqual(15);
   });
 
@@ -121,6 +124,19 @@ describe('tools/hero/zones.mjs on a synthetic mesh', () => {
     expect(zoneAt(data, 28, 36)).toBe(Z.none);
   });
 
+  it("an arm's point: the way along it from ARM_FROM before the shoulder, round it in parts of the period", () => {
+    const [whole, up, round] = armBytes(0.1, Math.PI, 0.03);
+    expect(whole * ZONES.period + ((up + 0.5) / 256) * ZONES.period).toBeCloseTo(0.1 + ARM_FROM, 3);
+    const want = (Math.PI * 0.03) / ZONES.period;
+    expect(Math.abs((round + 0.5) / 256 - (want - Math.floor(want)))).toBeLessThan(1 / 256);
+    expect(armBytes(-1, 0, 0.03)[0]).toBe(0);   // before the cloth begins: 0, never below
+  });
+
+  it('a small mesh without the bones of the arms nor a hem gets no sleeves, arms nor edge (the dress stays the dress)', () => {
+    const { counts } = buildZones(mesh(), image());
+    expect([counts.sleeve, counts.arm, counts.edge]).toEqual([0, 0, 0]);
+  });
+
   it('the file round-trips: lossless WebP gives back the bytes it was given', async () => {
     const data = new Uint8Array(ZONES.size * ZONES.size * 3);
     for (let i = 0; i < data.length; i++) data[i] = (i * 37) % 251;
@@ -138,5 +154,10 @@ describe('public/hero/zones.webp', () => {
     expect(counts.dress).toBeGreaterThan(50_000);
     expect(counts.shoes).toBeGreaterThan(50_000);
     expect(counts.socks).toBeGreaterThan(10_000);
+    // and the cut's zones of 2026-12-10: the short sleeves, the arms to the wrists, the rings of the dress's edge
+    expect(counts.sleeve).toBeGreaterThan(3_000);
+    expect(counts.arm).toBeGreaterThan(10_000);
+    expect(counts.edge).toBeGreaterThan(10_000);
+    expect(counts.edge).toBeLessThan(counts.dress / 2);
   }, 60_000);
 });

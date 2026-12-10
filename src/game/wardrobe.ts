@@ -83,13 +83,67 @@ export function giveWear(s: Save, id: string): boolean {
   return write(s, { owned: [...(ours(s)?.owned ?? []), id] });
 }
 
+// ---- the cut of a dress (the customer 2026-12-10: «рюшики, каемочки, форма рукава»): each pattern its own ----
+
+/** A trim round the dress's edges (the hem, the neckline, the armholes): the map's rings of the edge. */
+export type Trim = 'sailor' | 'lace';
+/** The sleeves: the model's short ones puffed up, or long ones to the wrists; both in the dress's pattern. */
+export type Sleeves = 'puff' | 'long';
+export interface Cut { trim?: Trim; sleeves?: Sleeves }
+/**
+ * The cut of each dress, by the customer's set (2026-12-10): the sea one a sailor's trim, the candy one a lace edge, the
+ * starry one puffed sleeves, the striped one long sleeves, the rainbow one puffed sleeves (and a frill, later); the dots
+ * a collar and the flowers a frill come with the frills' step. The plain dress is as it always was.
+ */
+export const CUTS: Readonly<Partial<Record<PatternId, Cut>>> = {
+  waves: { trim: 'sailor' }, candy: { trim: 'lace' }, starry: { sleeves: 'puff' }, stripes: { sleeves: 'long' }, rainbow: { sleeves: 'puff' },
+};
+export const cutOf = (id: PatternId): Cut => CUTS[id] ?? {};
+
+const NAVY = '#1f3a8a', LACE = '#fff4e4';
+const LACE_SCALLOPS = 6, LACE_WIDTH = 0.12 / LACE_SCALLOPS / 0.006;   // a scallop's width in rings (./hero-zones.json)
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+/**
+ * The colour of a trim at a texel `ring` rings from the dress's edge (0 at the edge; ./hero-zones.json `ring` wide) and
+ * `round` along it (parts of the period); null - not the trim there (the dress's pattern).
+ */
+export function trimAt(trim: Trim, ring: number, round: number): Paint | null {
+  if (trim === 'sailor') {               // a navy band with a white line in it
+    if (ring <= 1 || ring === 3) return { color: NAVY, light: 0 };
+    return ring === 2 ? { color: WHITE, light: 0.02 } : null;
+  }
+  // lace: a warm white band, three rings deep, its inner edge in round scallops (LACE_SCALLOPS a period, 2 cm each) with
+  // a round hole in each; the rings are whole, so the edge is smoothed by `cover` (the part of the texel's ring inside
+  // the lace, its middle measured), not stepped
+  const x = (frac(round * LACE_SCALLOPS) - 0.5) * LACE_WIDTH, c = ring + 0.5;   // ring units
+  const top = 1.1 + 1.9 * Math.sqrt(Math.max(0, 1 - (x / 1.6) ** 2));           // 1.1 between scallops, 3 at a middle
+  const hole = Math.hypot(x, c - 1.5);
+  const cover = clamp01(top - ring) * clamp01((hole - 0.3) / 0.25);
+  return cover > 0 ? { color: LACE, light: 0.02, cover } : null;
+}
+
+/** The long sleeves' white cuff: from CUFF_FROM of the arm's "height" (./hero-zones.json: the way from the shoulder
+ * joint plus ARM_FROM 0.2; the wrist at about 0.445) to the hand. */
+export const CUFF_FROM = 0.433;
+
+/**
+ * The colour of a sleeve's or an arm's texel at its point of the arm (`h` the way from the shoulder, `round` round the
+ * arm): the dress's pattern on it, a long sleeve's cuff white; the rainbow's sleeves take the violet of its top.
+ */
+export function sleeveAt(id: PatternId, p: BodyPoint, base: string): Paint {
+  if (cutOf(id).sleeves === 'long' && p.h >= CUFF_FROM) return { color: WHITE, light: 0.02 };
+  if (id === 'rainbow') return { color: hslHex(0.8, 0.85, 0.66), light: 0 };
+  return patternAt(id, p, base);
+}
+
 // ---- the patterns: the colour of a texel of the dress at its point of the body ----
 
 /** A point of the body: `h` its height (model units, the model is 1.2 tall), `round` its way round the body in parts of
  * the period of the map (0..1, ./hero-zones.json `period`, 0.12). */
 export interface BodyPoint { h: number; round: number }
-/** The colour of a texel: `color` `#rrggbb`, `light` added to its lightness. */
-export interface Paint { color: string; light: number }
+/** The colour of a texel: `color` `#rrggbb`, `light` added to its lightness; `cover` (a trim's) the part of it over
+ * the pattern under it, 1 when not given. */
+export interface Paint { color: string; light: number; cover?: number }
 
 const frac = (v: number) => v - Math.floor(v);
 const WHITE = '#ffffff', GOLD = '#ffd54f', NIGHT = '#24306e';

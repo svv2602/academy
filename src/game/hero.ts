@@ -3,7 +3,7 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { gltf, type Rig } from '../core/assets';
 import type { WardrobeSave } from '../core/save';
 import ZONES from './hero-zones.json';
-import { outfitOf, patternAt, type Outfit, type Paint } from './wardrobe';
+import { cutOf, outfitOf, patternAt, sleeveAt, trimAt, type Outfit, type Paint } from './wardrobe';
 
 /**
  * The look the start screen picks, and the wardrobe (./wardrobe.ts): the pattern of the dress, the shoes. The heroine has
@@ -35,6 +35,74 @@ async function loadZones(size: number): Promise<Zones | null> {
     return null;
   }
 }
+
+/** How far the middle of a puffed sleeve stands out of the model's short one (model units: 1.5 cm). */
+export const PUFF = 0.015;
+/**
+ * Puffed sleeves (the wardrobe's cut, ./wardrobe.ts CUTS): the vertices of the model's short sleeves (zone `sleeve` of the
+ * map at their texel) pushed out along their normal, most in the middle of the sleeve and nothing at its seam and at its
+ * cuff. Vertices at one place (the texture's seams split them) move together, by their mean normal: no crack opens.
+ * `set(on)` puts the sleeves' vertices where the puff wants them or back where the model has them.
+ */
+function puffOf(mesh: THREE.SkinnedMesh, zones: Zones, size: number) {
+  const geo = mesh.geometry, P = geo.getAttribute('position') as THREE.BufferAttribute, N = geo.getAttribute('normal') as THREE.BufferAttribute;
+  const UV = geo.getAttribute('uv') as THREE.BufferAttribute, sk = mesh.skeleton;
+  if (!P || !N || !UV) return null;
+  const bind = (name: string) => {
+    const i = sk.bones.findIndex((b) => b.name === name);
+    return i < 0 ? null : new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[i].clone().invert());
+  };
+  const arms = ['l', 'r'].map((s) => {
+    const U = bind(`upperarm_${s}`), H = bind(`hand_${s}`);
+    if (!U || !H) return null;
+    const dir = H.clone().sub(U), len = dir.length();
+    return { U, dir: dir.normalize(), len };
+  });
+  if (!arms[0] || !arms[1]) return null;
+  // the places of the sleeves' vertices, each with its vertices, mean normal and part of the arm from the shoulder
+  const at = new Map<string, { vs: number[]; n: THREE.Vector3; p: THREE.Vector3 }>(), v3 = new THREE.Vector3();
+  for (let v = 0; v < P.count; v++) {
+    const x = Math.min(size - 1, Math.floor(UV.getX(v) * size)), y = Math.min(size - 1, Math.floor(UV.getY(v) * size));
+    if ((zones.zone[y * size + x] & 15) !== ZONES.zone.sleeve) continue;
+    v3.fromBufferAttribute(P, v);
+    const k = `${Math.round(v3.x * 1e4)},${Math.round(v3.y * 1e4)},${Math.round(v3.z * 1e4)}`;
+    const e = at.get(k) ?? { vs: [], n: new THREE.Vector3(), p: v3.clone() };
+    e.vs.push(v); e.n.add(new THREE.Vector3().fromBufferAttribute(N, v)); at.set(k, e);
+  }
+  // the vertices of the same places that are not of the sleeve's texels (the other side of a seam) move with them
+  for (let v = 0; v < P.count; v++) {
+    v3.fromBufferAttribute(P, v);
+    const e = at.get(`${Math.round(v3.x * 1e4)},${Math.round(v3.y * 1e4)},${Math.round(v3.z * 1e4)}`);
+    if (e && !e.vs.includes(v)) { e.vs.push(v); e.n.add(new THREE.Vector3().fromBufferAttribute(N, v)); }
+  }
+  const places = [...at.values()].map((e) => {
+    const A = arms[e.p.x >= 0 ? 0 : 1]!;
+    return { ...e, n: e.n.normalize(), t: e.p.clone().sub(A.U).dot(A.dir) / A.len };
+  });
+  if (!places.length) return null;
+  // her own copy of the geometry: the clones of the model share the loaded one, and its places stay the model's
+  mesh.geometry = geo.clone();
+  const PA = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
+  const lo = Math.min(...places.map((e) => e.t)), hi = PUFF_CUFF;
+  const base = new Float32Array(3 * PA.count);
+  for (let v = 0; v < PA.count; v++) { base[3 * v] = PA.getX(v); base[3 * v + 1] = PA.getY(v); base[3 * v + 2] = PA.getZ(v); }
+  let on = false;
+  return {
+    /** How many places of the sleeves move (the walkthrough's measure). */
+    places: places.length,
+    set(want: boolean) {
+      if (want === on) return;
+      on = want;
+      for (const e of places) {
+        const f = Math.max(0, Math.min(1, (e.t - lo) / (hi - lo))), k = want ? PUFF * Math.sin(Math.PI * f) ** 0.7 : 0;
+        for (const v of e.vs) PA.setXYZ(v, base[3 * v] + e.n.x * k, base[3 * v + 1] + e.n.y * k, base[3 * v + 2] + e.n.z * k);
+      }
+      PA.needsUpdate = true;
+    },
+  };
+}
+/** Where the puff ends: the cuff of the model's sleeve, in parts of the arm from the shoulder (tools/hero/zones.mjs SLEEVE_END). */
+const PUFF_CUFF = 0.17;
 
 /** Game animation names -> clips of the Universal Animation Library. */
 const CLIPS: Record<string, string> = {
@@ -331,10 +399,10 @@ export async function buildHero(look: Look): Promise<Rig & {
   for (const r of [DRESS, HAIR]) mean[r] /= Math.max(1, count[r]);
   const zones = await zonesWait;
   const zoneMap = zones && img.width === ZONES.size && img.height === ZONES.size ? zones : null;
-  // the mean lightness of the shoes and of the socks, for their shading in a new colour
+  // the mean lightness of the shoes, the socks, the sleeves and the arms, for their shading in a new colour
   const zoneMean = new Map<number, number>();
   if (zoneMap) {
-    for (const z of [ZONES.zone.shoes, ZONES.zone.socks]) {
+    for (const z of [ZONES.zone.shoes, ZONES.zone.socks, ZONES.zone.sleeve, ZONES.zone.arm]) {
       let sum = 0, k = 0;
       for (let i = 0; i < n; i++) if ((zoneMap.zone[i] & 15) === z) { sum += light[i]; k++; }
       zoneMean.set(z, k ? sum / k : 0.5);
@@ -350,33 +418,51 @@ export async function buildHero(look: Look): Promise<Rig & {
     if (!t) { t = { h: 0, s: 0, l: 0 }; new THREE.Color(hex).getHSL(t, THREE.SRGBColorSpace); hslOf.set(hex, t); }
     return t;
   };
-  const put = (d: Uint8ClampedArray, i: number, t: { h: number; s: number; l: number }, l: number) => {
+  const rgb = (t: { h: number; s: number; l: number }, l: number) => {
     col.setHSL(t.h, t.s, Math.min(0.92, Math.max(0.04, l)), THREE.SRGBColorSpace);
     const o = col.getHex(THREE.SRGBColorSpace);
-    d[4 * i] = o >> 16; d[4 * i + 1] = (o >> 8) & 255; d[4 * i + 2] = o & 255;
+    return [o >> 16, (o >> 8) & 255, o & 255];
+  };
+  const put = (d: Uint8ClampedArray, i: number, t: { h: number; s: number; l: number }, l: number) => {
+    d.set(rgb(t, l), 4 * i);
   };
   const point = { h: 0, round: 0 };
+  const Z = ZONES.zone, isDress = (z: number) => z === Z.dress || z >= Z.edge;
   function paint(dress: string, hair: string, outfit: Outfit) {
     const out = g.createImageData(canvas.width, canvas.height), d = out.data;
     d.set(orig.data);
     const pattern = zoneMap && outfit.pattern !== 'plain' ? outfit.pattern : null;
+    const cut = pattern ? cutOf(pattern) : {};
+    // the zones of the arms the sleeves cover: the model's short sleeves (puffed), down to the wrists (long)
+    const sleeves = cut.sleeves === 'long' ? [Z.sleeve, Z.arm] : cut.sleeves ? [Z.sleeve] : [];
     // the hair, and the dress plain or by its pattern (a pattern also takes the dress's gutter in the map: a seam of the
-    // texture's layout shows no line of the old colour)
+    // texture's layout shows no line of the old colour); the trim over the pattern in the rings of the dress's edge; the
+    // sleeves by the pattern at each texel's point of the arm
     const hairT = target(hair), dressT = target(dress);
     for (let i = 0; i < n; i++) {
       const r = regions[i];
       if (r === HAIR) { put(d, i, hairT, hairT.l + (light[i] - mean[HAIR]) * 1.2); continue; }
       const z = zoneMap ? zoneMap.zone[i] & 15 : 0;
-      if (r !== DRESS && !(pattern && z === ZONES.zone.dress)) continue;
-      let t = dressT, add = 0;
-      if (pattern && z === ZONES.zone.dress) {
+      const sleeve = sleeves.includes(z);
+      if (r !== DRESS && !(pattern && (isDress(z) || sleeve))) continue;
+      let t = dressT, add = 0, m = mean[DRESS];
+      if (pattern && (isDress(z) || sleeve)) {
         const pt = zoneMap!.point, P = ZONES.period;
         point.h = (zoneMap!.zone[i] >> 4) * P + ((pt[2 * i] + 0.5) / 256) * P;
         point.round = (pt[2 * i + 1] + 0.5) / 256;
-        const at: Paint = patternAt(pattern, point, dress);
+        let at: Paint = sleeve ? sleeveAt(pattern, point, dress) : patternAt(pattern, point, dress);
+        const trim = cut.trim && z >= Z.edge ? trimAt(cut.trim, z - Z.edge, point.round) : null;
+        if (trim && (trim.cover ?? 1) < 1) {   // a trim's smoothed edge: its colour over the pattern's, by its cover
+          const u = target(at.color), v = target(trim.color), k = trim.cover!, s = (light[i] - m) * 1.2;
+          const a = rgb(u, u.l + at.light + s), b = rgb(v, v.l + trim.light + s);
+          for (let c = 0; c < 3; c++) d[4 * i + c] = Math.round(a[c] + (b[c] - a[c]) * k);
+          continue;
+        }
+        if (trim) at = trim;
         t = target(at.color); add = at.light;
+        if (sleeve) m = zoneMean.get(z)!;
       }
-      put(d, i, t, t.l + add + (light[i] - mean[DRESS]) * 1.2);
+      put(d, i, t, t.l + add + (light[i] - m) * 1.2);
     }
     // the shoes in their colour; the boots take the socks too
     if (zoneMap && outfit.shoeColor) {
@@ -390,11 +476,15 @@ export async function buildHero(look: Look): Promise<Rig & {
     g.putImageData(out, 0, 0);
     tex.needsUpdate = true;
   }
+  const puff = zoneMap ? puffOf(mesh, zoneMap, ZONES.size) : null;
   let painted = '';
   function setLook(l: Look) {
     const outfit = outfitOf(l);
     const key = [l.dress, l.hair, outfit.pattern, outfit.shoes, outfit.shoeColor].join('|');
-    if (key !== painted) { paint(l.dress, l.hair, outfit); painted = key; }   // a whole texture pass: only when something changes
+    if (key !== painted) {   // a whole texture pass: only when something changes
+      paint(l.dress, l.hair, outfit); painted = key;
+      puff?.set(outfit.pattern !== 'plain' && cutOf(outfit.pattern).sleeves === 'puff');
+    }
   }
   setLook(look);
 
