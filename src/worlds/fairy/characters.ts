@@ -7,6 +7,7 @@ import type { WorldScope } from '../../game/scope';
 import type { Npc as WorldNpc } from '../../game/world';
 import type { FairyLoads } from './load';
 import { wearRegalia } from '../../game/regalia';
+import { KING_HIDDEN, KING_REGALIA, KING_TINT } from './king-look';
 import { QUEEN_REGALIA, QUEEN_WINGS } from './queen-look';
 import { QUESTS, chainDone, type QuestDef } from './quests';
 
@@ -62,7 +63,10 @@ export function createCharacters(g: Game, L: FairyLoads, searching: () => boolea
   tint(uniRig.model, { Main: '#ffffff', Main_Light: '#fff4fb', Hair: '#ff9ed2', Hooves: '#ffd76a', Muzzle: '#ffd0e0', Eye_White: '#ffffff' });
   tint(foxRig.model, { Main: '#ff9a4d', Main_Light: '#fff3e2', Grey: '#6a4a3a', Black: '#4a3a3a' });
   tint(deerRig.model, { Main: '#d39a62', Main_Light: '#f8e3c4', Main_Dark: '#9a6a44', Hooves: '#6a4a3a', Eye_White: '#ffffff' });
-  tint(kingRig.model, { MushroomKing_Main: '#ff6f91', MushroomKing_Secondary: '#fff3e0', Orc_Main: '#ffe2c4', Eye_White: '#ffffff' });
+  tint(kingRig.model, KING_TINT);
+  // the mushroom king's own look (./king-look.ts): no mushroom in his hand, the crown on his cap
+  const kingBones: Record<string, THREE.Object3D> = {};
+  kingRig.model.traverse((o) => { if ((o as THREE.Bone).isBone) kingBones[o.name] = o; if (o.name === KING_HIDDEN) o.visible = false; });
   const rigs = { unicorn: uniRig, fox: foxRig, mushking: kingRig, deer: deerRig, queen: queenRig };
   const starMat = new THREE.MeshStandardMaterial({ color: '#ffe066', emissive: '#ffb300', emissiveIntensity: 1.1, roughness: 0.3 });
   const npcs: Npc[] = FRIENDS.map((def) => {
@@ -82,6 +86,8 @@ export function createCharacters(g: Game, L: FairyLoads, searching: () => boolea
   const queenWings = addWings(queenRig.root, QUEEN_WINGS.color, 1.25, 1.0, QUEEN_WINGS.opacity, -0.24);
   const regalia = wearRegalia(queenRig, npc('queen').actor.root, QUEEN_REGALIA);
   scope.own(() => regalia.dispose());
+  const kingRegalia = wearRegalia({ bones: kingBones, headBone: kingBones.Head }, npc('mushking').actor.root, KING_REGALIA);
+  scope.own(() => kingRegalia.dispose());
   // Unicorn horn follows the head bone.
   const horn = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.5, 12), new THREE.MeshStandardMaterial({ color: '#ffe68a', emissive: '#ffc94d', emissiveIntensity: 0.9, roughness: 0.3 }));
   horn.geometry.translate(0, 0.25, 0);

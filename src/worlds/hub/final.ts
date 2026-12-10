@@ -24,7 +24,9 @@ import { STUMP, stumpAt } from './tree-look';
 
 /** How a resident is drawn: a model of the game's files (its path and height), or the first world's queen (a grown-up of the heroine's kind). */
 export type ResidentLook =
-  | { readonly kind: 'model'; readonly path: string; readonly h: number; readonly smooth?: boolean; readonly tint?: Readonly<Record<string, string>> }
+  | { readonly kind: 'model'; readonly path: string; readonly h: number; readonly smooth?: boolean; readonly tint?: Readonly<Record<string, string>>;
+      /** A node of the model not shown (what the resident no longer holds) and regalia on its bones (head bone 'Head'). */
+      readonly hide?: string; readonly regalia?: Regalia }
   | { readonly kind: 'adult'; readonly dress: string; readonly trim?: string; readonly hair: string; readonly h: number; readonly head: number; readonly regalia?: Regalia };
 
 /** One who comes to the Tree: its world (and that world's place on the shelf: its arch), its id and emoji, its look and figure. */
@@ -37,7 +39,7 @@ export interface Resident {
   readonly thanks?: string;
 }
 
-const model = (path: string, h: number, o: { smooth?: boolean; tint?: Readonly<Record<string, string>> } = {}): ResidentLook => ({ kind: 'model', path, h, ...o });
+const model = (path: string, h: number, o: { smooth?: boolean; tint?: Readonly<Record<string, string>>; hide?: string; regalia?: Regalia } = {}): ResidentLook => ({ kind: 'model', path, h, ...o });
 
 /**
  * The residents in the order of the shelf, five a world, the first of each the one who says its thanks: the queen,
@@ -49,7 +51,7 @@ export const RESIDENTS: readonly Resident[] = [
   { world: 'fairy', shelf: 0, id: 'queen', emoji: '👑', look: { kind: 'adult', dress: '#b58cff', trim: '#e0b040', hair: '#f5d16b', h: 1.72, head: 1.1, regalia: { mantle: '#6b46b8', hem: '#ffd24a', hair: '#f5d16b', crown: 1.2, gem: '#e0508a' } }, figure: { h: 1.72, r: 0.3, color: '#b58cff', top: '#f5d16b' }, thanks: 'hub_queen_thanks' },
   { world: 'fairy', shelf: 0, id: 'unicorn', emoji: '🦄', look: model('animals_pack/Horse_White', 2.0, { smooth: true }), figure: { h: 2.0, r: 0.45, color: '#ffffff' } },
   { world: 'fairy', shelf: 0, id: 'fox', emoji: '🦊', look: model('animals_pack/Fox', 0.8, { smooth: true }), figure: { h: 0.8, r: 0.3, color: '#ff9a5c' } },
-  { world: 'fairy', shelf: 0, id: 'mushking', emoji: '🍄', look: model('extra/mushking', 1.25, { smooth: true }), figure: { h: 1.25, r: 0.35, color: '#fff6e8', hat: '#ff6f91' } },
+  { world: 'fairy', shelf: 0, id: 'mushking', emoji: '🍄', look: model('extra/mushking', 1.25, { smooth: true, tint: { MushroomKing_Main: '#f5e3c8', MushroomKing_Secondary: '#a8643c', Orc_Main: '#ffe2c4', Eye_White: '#ffffff' }, hide: 'Mushroom', regalia: { hem: '#ffd24a', crown: 1.3, gem: '#e0508a', crownLift: 0.45 } }), figure: { h: 1.25, r: 0.35, color: '#f5e3c8', hat: '#a8643c' } },
   { world: 'fairy', shelf: 0, id: 'deer', emoji: '🦌', look: model('animals_pack/Deer', 1.55, { smooth: true }), figure: { h: 1.55, r: 0.4, color: '#b07a4a' } },
   { world: 'forest', shelf: 1, id: 'mudrena', emoji: '🦉', look: model('forest/mudrena', FOREST_MODELS.mudrena), figure: FOREST_FIGURES.mudrena, thanks: 'hub_mudrena_thanks' },
   { world: 'forest', shelf: 1, id: 'borovik', emoji: '🍄', look: model('forest/borovik', FOREST_MODELS.borovik), figure: FOREST_FIGURES.borovik },

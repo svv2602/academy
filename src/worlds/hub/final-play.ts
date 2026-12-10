@@ -69,6 +69,12 @@ async function lookRig(r: Resident): Promise<Rig> {
   }
   const out = await rig(l.path, l.h, l.smooth ?? false);
   if (l.tint) tint(out.model, { ...l.tint });
+  // the first world's mushroom king (src/worlds/fairy/king-look.ts, the same look): no mushroom in hand, his crown
+  if (l.hide || l.regalia) {
+    const bones: Record<string, THREE.Object3D> = {};
+    out.model.traverse((o) => { if ((o as THREE.Bone).isBone) bones[o.name] = o; if (o.name === l.hide) o.visible = false; });
+    if (l.regalia && bones.Head) wearRegalia({ bones, headBone: bones.Head }, out.root, l.regalia);
+  }
   if (r.figure.lift) out.model.position.y += r.figure.lift;
   return out;
 }
