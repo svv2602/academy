@@ -52,7 +52,7 @@ export function outfitOf(s: Pick<Save, 'wardrobe'>): Outfit {
 }
 
 /** Writes a change into the save's wardrobe; false (nothing written) for a wardrobe of a later version. */
-function write(s: Save, change: Partial<WardrobeSave>): boolean {
+function write(s: Pick<Save, 'wardrobe'>, change: Partial<WardrobeSave>): boolean {
   const w = ours(s);
   if (!w) return false;
   s.wardrobe = { ...w, ...change, v: 1 };
@@ -81,6 +81,66 @@ export function setShoeColor(s: Save, color: string | null): boolean {
 export function giveWear(s: Save, id: string): boolean {
   if ((!isPattern(id) && !isShoes(id)) || hasWear(s, id)) return false;
   return write(s, { owned: [...(ours(s)?.owned ?? []), id] });
+}
+
+// ---- where the things come from (step 1в, the plan the customer took 2026-12-10: «Да, так»): the wardrobe at home ----
+
+/** The dress each world gives once it is passed (its artifact restored: `worlds.<id>.final`). */
+export const WORLD_DRESS: Readonly<Record<string, PatternId>> = { fairy: 'flowers', forest: 'stripes', sea: 'waves', sweet: 'candy', sky: 'starry' };
+/** The finds found (all worlds' `found`) the shoes with a bow come for. */
+export const BOW_FINDS = 10;
+/** The golden stars solved (`wardrobe.gold`, counted from step 1в on) the winged shoes come for (the lead 2026-12-10: 3). */
+export const WINGED_GOLD = 3;
+
+type Rights = Pick<Save, 'wardrobe' | 'worlds'>;
+/**
+ * What her progress has earned, in the order it is given: the dots with the wardrobe itself, a world's dress for the
+ * world passed, the rainbow for all five, the bow for BOW_FINDS finds, the rubber boots for the first crop of the glade,
+ * the winged shoes for WINGED_GOLD golden stars. Nothing before the wardrobe stands at home (`wardrobe.closet`).
+ */
+export function earned(s: Rights): string[] {
+  const w = ours(s);
+  if (!w?.closet) return [];
+  const worlds = s.worlds ?? {}, passed = (id: string) => worlds[id]?.final === true;
+  const out: string[] = ['dots', ...Object.keys(WORLD_DRESS).filter(passed).map((id) => WORLD_DRESS[id])];
+  if (Object.keys(WORLD_DRESS).every(passed)) out.push('rainbow');
+  const finds = Object.values(worlds).reduce((n, ws) => n + (Array.isArray(ws?.found) ? ws.found.length : 0), 0);
+  if (finds >= BOW_FINDS) out.push('bow');
+  const first = (worlds.glade as { first?: unknown } | undefined)?.first;
+  if (first && typeof first === 'object' && Object.keys(first).length > 0) out.push('boots');
+  if ((w.gold ?? 0) >= WINGED_GOLD) out.push('winged');
+  return out;
+}
+
+/**
+ * Gives what is earned and not hers yet; returns the ids given. `quiet` (the wardrobe just put up: what came before it
+ * lies in it without a word) - not kept as news; else they are added to `wardrobe.news`, the cat's word at the glade.
+ */
+export function grantEarned(s: Save, quiet = false): string[] {
+  const given = earned(s).filter((id) => giveWear(s, id));
+  if (given.length && !quiet) write(s, { news: [...(ours(s)?.news ?? []), ...given] });
+  return given;
+}
+
+/** The wardrobe is put up at home (the first one): from now on things come into it. False if it was already. */
+export function putCloset(s: Save): boolean {
+  if (ours(s)?.closet) return false;
+  return write(s, { closet: true });
+}
+
+/** A golden star solved (src/game/mystery-stars.ts): one more towards the winged shoes. */
+export function countGold(s: Save): void {
+  write(s, { gold: (ours(s)?.gold ?? 0) + 1 });
+}
+
+/** The news the cat tells at the glade, taken: 'dress' if a dress came among them, 'shoes' if only shoes, null - none. */
+export function takeNews(s: Save): 'dress' | 'shoes' | null {
+  const news = ours(s)?.news ?? [];
+  if (!news.length) return null;
+  const w = ours(s)!;
+  const { news: _, ...rest } = w;
+  s.wardrobe = { ...rest, v: 1 };
+  return news.some(isPattern) ? 'dress' : 'shoes';
 }
 
 // ---- the cut of a dress (the customer 2026-12-10: «рюшики, каемочки, форма рукава»): each pattern its own ----

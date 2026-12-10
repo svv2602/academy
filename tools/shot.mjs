@@ -10381,6 +10381,35 @@ try {
             await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10);
             told.push('a bed and a table in her house, in the batch');
           }
+          // ---- her wardrobe (step 1в of the wardrobe, src/worlds/glade/closet.ts): put on a free cell, it takes the dots without a
+          // word; at it «Переодягтися» by a finger opens the shop's screen with the dress, the shoes and the hair only ----
+          {
+            await g(() => { __game.build.open(); });
+            if (!(await gameUntil(() => __game.build.isOpen && __game.busy, null, 10))) fail('the building did not open for the wardrobe');
+            const at = await g(() => [[1, 1], [6, 1], [1, 4], [6, 5], [2, 7]].find(([x, z]) => __game.build.put(x, z, 'closet')) ?? null);
+            if (!at) fail('the wardrobe not put on any free cell');
+            await g(() => { __game.build.close(); });
+            await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10);
+            const w0 = await g(() => __game.save.wardrobe ?? null);
+            if (!w0?.closet || !(w0.owned ?? []).includes('dots') || (w0.news ?? []).length) fail(`the wardrobe put up did not take the dots quietly: ${JSON.stringify(w0)}`);
+            if (at) {
+              await g((c) => { __game.teleport(c.x, c.z); }, { x: o.x + at[0] - 3.5, z: o.z + at[1] - 3.5 + 1.1 });
+              await calm();
+              if (!(await actionIs(['Переодягтися']))) fail(`no «Переодягтися» at the wardrobe: ${await g(() => document.getElementById('btnAct')?.textContent)}`);
+              const wAt = await center('#btnAct');
+              await tapAt(wAt.x, wAt.y);
+              if (!(await gameUntil(() => !document.getElementById('shop').classList.contains('hidden'), null, 10))) fail('«Переодягтися» did not open the wardrobe');
+              await framesDrawn(3);
+              const tabs = await g(() => [...document.querySelectorAll('#shopTabs [data-tab]')].map((b) => b.dataset.tab));
+              if (JSON.stringify(tabs) !== '["dress","shoes","hair"]') fail(`the wardrobe at home shows other tabs: ${JSON.stringify(tabs)}`);
+              if (!(await g(() => !!document.querySelector('#shopItems .wear-dots')))) fail('the dots are not in the wardrobe');
+              await shot('glade-closet');
+              await tapOn('#shopDone').catch((e) => fail(`the wardrobe's ✓ cannot be pressed: ${why(e)}`)); await calm();
+              if (!(await gameUntil(() => __game.save.worlds.glade.flags?.said_glade_closet_hello === true, null, 30))) fail('the cat did not say the word of the wardrobe the first time at it');
+            }
+            await g(() => { delete __game.save.wardrobe; __game.persist?.(); });   // the blocks after start without it
+            told.push('her wardrobe: the dots quietly, «Переодягтися» opens the dress, the shoes and the hair');
+          }
           // ---- the gifts of tasks on the bar (PLAY-65; in groups, Б1): every kind given (src/game/gifts.ts GIFTS), two of each - the
           // fullest bar; each tab «Дім / Город / Двір» by a finger, the bar measured (whole, no scroll, its buttons 52 px); each
           // family of several kinds opened - its row over the bar measured, every kind with the number of those left; every gift

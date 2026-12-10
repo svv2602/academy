@@ -81,6 +81,8 @@ export interface GladePlot {
   standing(kind: string): number;
   /** The tables standing on the plot: the middle of each one's top, in the world (the kitchen, ./kitchen.ts). */
   tables(): THREE.Vector3[];
+  /** The wardrobes standing on the plot (src/worlds/glade/closet.ts): the middles of their cells. */
+  closets(): THREE.Vector3[];
   /** The first carrot growing quickly now: its cell and the step shown (null - none); the walkthrough's (?debug). */
   quick(): { key: string; shown: number } | null;
   /**
@@ -244,6 +246,11 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}, wh
   let choosing = false;
 
   /** The middle of a cell in the world. */
+  /** The middles of the cells where a piece of `kind` stands, at the top of its column up to it. */
+  const tops = (kind: string) => pieces(grid).filter((p) => p.piece.kind === kind).map(({ x, z }) => {
+    const col = grid.cols[z * grid.w + x], at = col.findIndex((q) => q.kind === kind);
+    return cellMid(x, z).setY(origin.y + col.slice(0, at + 1).reduce((h, q) => h + tallOf(q.kind), 0));
+  });
   const cellMid = (x: number, z: number) => new THREE.Vector3(origin.x + x - PLOT_SIZE.w / 2 + 0.5, origin.y, origin.z + z - PLOT_SIZE.d / 2 + 0.5);
   /** Picks the ripe bed at (x, z): its crop to the store, the bed left empty; null - nothing ripe there. */
   function pickBed(x: number, z: number) {
@@ -363,10 +370,8 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}, wh
     catPlant,
     standing,
     beds: () => ({ all: pieces(grid).filter((p) => isBed(p.piece.kind)).length, planted: Object.keys(beds()).length }),
-    tables: () => pieces(grid).filter((p) => p.piece.kind === 'table').map(({ x, z }) => {
-      const col = grid.cols[z * grid.w + x], at = col.findIndex((q) => q.kind === 'table');
-      return cellMid(x, z).setY(origin.y + col.slice(0, at + 1).reduce((h, q) => h + tallOf(q.kind), 0));
-    }),
+    tables: () => tops('table'),
+    closets: () => tops('closet'),
     quick: () => (quick ? { key: quick.key, shown: quick.shown } : null),
     setBeds,
   };

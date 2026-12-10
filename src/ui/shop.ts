@@ -30,7 +30,7 @@ import { SUPPLY_LOOK } from './supplies';
 import { t, tf, voiceText, type Key, type SpokenKey } from './strings';
 import { DRESS, HAIR } from './ui';
 import { wearSatchel } from '../game/satchel';
-import { PATTERNS, SHOES, hasWear, outfitOf, setShoeColor, wear as wearOutfit } from '../game/wardrobe';
+import { PATTERNS, SHOES, grantEarned, hasWear, outfitOf, setShoeColor, wear as wearOutfit } from '../game/wardrobe';
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 
@@ -84,12 +84,16 @@ export interface ShopHooks {
   findWorlds?: FindWorlds;
 }
 
-let opener: (() => void) | null = null;
+let opener: ((closet?: boolean) => void) | null = null;
 /**
  * Opens the shop screen: the button of the book calls it, and the signboard of the first world will. Does nothing
- * before the game has started its screens (initShop).
+ * before the game has started its screens (initShop). `closet` - her wardrobe at home (step 1в of the wardrobe,
+ * src/worlds/glade/closet.ts): the same screen with only the dress, the shoes and the hair (`CLOSET_TABS`), no deal and
+ * no word of the shop.
  */
-export function openShop(): void { opener?.(); }
+export function openShop(closet = false): void { opener?.(closet); }
+/** The tabs of the wardrobe at home: the dress, the shoes, the hair. */
+export const CLOSET_TABS: readonly string[] = ['dress', 'shoes', 'hair'];
 
 let closeupHook: ShopHooks['closeup'] | null = null;
 /**
@@ -119,9 +123,11 @@ export function wearSavedPets(save: Save, wearPet: ShopHooks['wearPet']): void {
 }
 
 /** Sets up the screen once, before the first frame; returns its opener (the same as openShop). */
-export function initShop(save: Save, gear: Gear, hooks: ShopHooks): () => void {
+export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: boolean) => void {
   const root = $('shop'), tabs = $('shopTabs'), items = $('shopItems'), act = $('shopAct'), sayBox = $('shopSay'), sayText = $('shopSayText');
   let tab: Tab = 'dress';
+  /** Opened as the wardrobe at home (`openShop(true)`): its tabs only. */
+  let closet = false;
   /** What she tries on and has not bought, by slot: put back to the save's thing when the screen closes. */
   let trial: Partial<Record<Slot, string>> = {};
   /** A silhouette tapped: its caption is shown under the tiles (nothing is put on). */
@@ -343,6 +349,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): () => void {
   function draw() {
     tabs.innerHTML = '';
     for (const tb of TABS) {
+      if (closet && !CLOSET_TABS.includes(tb.id)) continue;            // the wardrobe at home: its tabs only
       if (isWearer(tb.id) && !petOpen(save, tb.id)) continue;   // a pet's tab once it is found
       if (tb.id === 'finds' && !forSale().length) continue;       // the finds' once one is found (PLAY-40)
       if (tb.id === 'cat') { const br = document.createElement('span'); br.className = 'tab-break'; tabs.appendChild(br); }
@@ -391,11 +398,13 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): () => void {
     renderAct(slot);
   }
 
-  const open = () => {
+  const open = (atHome = false) => {
     if (!root.classList.contains('hidden')) return;
-    trial = {}; petTrial = {}; peek = null; potion = null; find = null; tab = 'dress'; drawn = null;
-    // The deal of the day (src/game/deal.ts): the shop opens on its tab, and the cat tells of it once a day.
-    const deal = dealOf(save), day = dealDay();
+    trial = {}; petTrial = {}; peek = null; potion = null; find = null; tab = 'dress'; drawn = null; closet = atHome;
+    // what her progress earned comes into the wardrobe (src/game/wardrobe.ts, step 1в): its tiles show it now
+    if (grantEarned(save).length) hooks.persist();
+    // The deal of the day (src/game/deal.ts): the shop opens on its tab, and the cat tells of it once a day; not at home.
+    const deal = closet ? null : dealOf(save), day = dealDay();
     if (deal) tab = item(deal.id)?.slot ?? petItem(deal.id)?.pet ?? 'potions';
     const tell = deal !== null && save.deal?.said !== day;
     if (tell) { save.deal = { ...save.deal, said: day }; hooks.persist(); }
@@ -406,7 +415,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): () => void {
     hooks.pause(true); hooks.closeup(CLOSEUP);
     // she turns to the one dressing her while the shop is open, and nods at each choice (src/game/hero-acts.ts, 2026-12-08)
     faceCamera(true);
-    speak(tell ? 'shop_deal' : 'shop_hi');
+    if (!closet) speak(tell ? 'shop_deal' : 'shop_hi');
   };
   const close = () => {
     // What was tried on and not bought comes off: the slot shows the save's thing again.

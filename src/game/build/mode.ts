@@ -55,16 +55,17 @@ const GROUP_WORD = { house: 'build_house', garden: 'build_garden', yard: 'build_
 /**
  * The family of a kind - one button of the bar: a window of any colour, else its role (./pieces.ts roleOf: a wall of any
  * colour and the worlds' log and gingerbread walls; a lantern and the worlds' bell and candy lanterns and the vane; a
- * bench and the stump), but the home's own shapes, each its own (the role of a cot or a table is a bench's: in her way).
+ * bench and the stump), but the home's own shapes, each its own (the role of a cot, a table or the wardrobe is a bench's: in
+ * her way).
  */
 export function familyOf(kind: string): string {
   if (shapeOf(kind) === 'window') return 'window';
   const base = kind.split('_')[0];
-  return (['feeder', 'gate', 'cot', 'table'] as string[]).includes(base) ? base : roleOf(kind);
+  return (['feeder', 'gate', 'cot', 'table', 'closet'] as string[]).includes(base) ? base : roleOf(kind);
 }
 /** The group of a family: the house - its floor, walls, windows, door and furniture; the garden - the beds and paths; the yard - the rest. */
 export function groupOf(family: string): Group {
-  if (['floor', 'wall', 'window', 'door', 'cot', 'table'].includes(family)) return 'house';
+  if (['floor', 'wall', 'window', 'door', 'cot', 'table', 'closet'].includes(family)) return 'house';
   if (['bed', 'flowerbed', 'coralbed', 'path', 'feeder'].includes(family)) return 'garden';
   return 'yard';
 }
@@ -73,7 +74,7 @@ export const ICON: Record<string, string> = {
   floor: '🟫', bed: '🌱', wall: '🧱', wall_rose: '🌸', wall_sky: '🩵', wall_window: '🪟', door: '🚪', fence: '🪵', path: '🪨', flowerbed: '🌷', lamp: '🏮',
   bench: '🪑', pethouse: '🛖',
   // the home's (./pieces.ts HOME_SHAPES)
-  feeder: '🥣', gate: '🚧', cot: '🛏️', table: '🍽️',
+  feeder: '🥣', gate: '🚧', cot: '🛏️', table: '🍽️', closet: '👗',
   // the worlds' own (./pieces.ts WORLD_SHAPES)
   rosearch: '🌹', belllamp: '🔔', logwall: '🌲', stump: '🟤', shellfence: '🐚', coralbed: '🪸', gingerwall: '🍪', candylamp: '🍭', cloudstep: '☁️', vane: '🧭',
 };

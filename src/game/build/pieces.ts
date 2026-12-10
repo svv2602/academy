@@ -27,10 +27,11 @@ export type WorldShape = (typeof WORLD_SHAPES)[number];
 /**
  * The shapes of a home (the customer's «да, так» of 2026-12-07 on the lead's plan): the feeder, the gate of a yard
  * (its leaf swings open as she comes near: `gateLeafGeometry`, ./collide.ts lets her through then), a bed to sleep in
- * (`cot`: the garden's is `bed`) and a table - «здесь я сплю» in her house (./render.ts draws them
+ * (`cot`: the garden's is `bed`) and a table - «здесь я сплю» in her house, and her wardrobe (`closet`, step 1в of the
+ * wardrobe: «👗 Переодягтися» at it, src/worlds/glade/closet.ts) (./render.ts draws them
  * in the worlds' batch too). Plain kinds, always hers (PLOT_KINDS); their roles in ROLE.
  */
-export const HOME_SHAPES = ['feeder', 'gate', 'cot', 'table'] as const;
+export const HOME_SHAPES = ['feeder', 'gate', 'cot', 'table', 'closet'] as const;
 export type HomeShape = (typeof HOME_SHAPES)[number];
 /** The shapes the one `BatchedMesh` of ./render.ts draws: the worlds' own and the home's. */
 export const BATCH_SHAPES = [...WORLD_SHAPES, ...HOME_SHAPES] as const;
@@ -46,7 +47,7 @@ export const WORLD_FORMS: Readonly<Record<string, readonly [WorldShape, WorldSha
  * she walks under, the coral bed, the cloud step she walks over).
  */
 export const ROLE: Readonly<Record<BatchShape, string>> = {
-  feeder: 'bench', gate: 'gate', cot: 'bench', table: 'bench',
+  feeder: 'bench', gate: 'gate', cot: 'bench', table: 'bench', closet: 'bench',
   rosearch: 'rosearch', belllamp: 'lamp', logwall: 'wall', stump: 'bench', shellfence: 'fence', coralbed: 'coralbed',
   gingerwall: 'wall', candylamp: 'lamp', cloudstep: 'cloudstep', vane: 'lamp',
 };
@@ -211,6 +212,16 @@ function worldShape(shape: BatchShape): { body: THREE.BufferGeometry; glow?: THR
         box(0.84, 0.08, 0.9, 0, 0.2, 0, P.wood), box(0.84, 0.36, 0.07, 0, 0.2, -0.44, P.woodDark), box(0.84, 0.18, 0.07, 0, 0.2, 0.44, P.woodDark),
         box(0.78, 0.09, 0.82, 0, 0.28, 0, P.plaster), box(0.42, 0.08, 0.2, 0, 0.37, -0.3, P.white),
         box(0.8, 0.06, 0.52, 0, 0.37, 0.14, P.rose), box(0.8, 0.07, 0.12, 0, 0.38, -0.08, P.petal), gem(0.04, 0.18, 0.44, 0.2, P.gold)]) };
+    }
+    case 'closet': {
+      // her wardrobe, its doors to +z: a painted cabinet on short legs, two doors with a gap, round knobs, a crown with
+      // a gem, a drawer below; it stands at the back of its cell, under the roof of a house (TALL in ./roof.ts)
+      return { body: merge([...[-0.34, 0.34].flatMap((x) => [-0.12, 0.12].map((z) => box(0.07, 0.08, 0.07, x, 0, z - 0.1, P.woodDark))),
+        box(0.8, 0.74, 0.42, 0, 0.08, -0.1, P.wood), box(0.84, 0.05, 0.46, 0, 0.82, -0.1, P.woodDark),
+        box(0.36, 0.5, 0.03, -0.185, 0.29, 0.12, P.petal), box(0.36, 0.5, 0.03, 0.185, 0.29, 0.12, P.petal),
+        box(0.74, 0.15, 0.03, 0, 0.11, 0.12, P.lilac), box(0.12, 0.03, 0.02, 0, 0.17, 0.14, P.gold),
+        post(0.025, 0.03, -0.05, 0.54, 0.14, P.gold), post(0.025, 0.03, 0.05, 0.54, 0.14, P.gold),
+        box(0.5, 0.05, 0.06, 0, 0.87, 0.08, P.lilac), gem(0.05, 0, 0.96, 0.06, P.rose)]) };
     }
     case 'table': {
       // a round-cornered table of the valley with a cloth, a cup and a little vase on it

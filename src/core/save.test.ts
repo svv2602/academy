@@ -1779,6 +1779,13 @@ describe('the wardrobe: `wardrobe`, a field of version 5 without a new version (
     expect(load({ wardrobe: { v: 1, owned: 'dots' } }).wardrobe).toEqual({ v: 1, owned: [] });
     expect(load({ wardrobe: { v: 1, dress: 'later', hat: 'x' } }).wardrobe).toEqual({ v: 1, dress: 'later', hat: 'x' });
   });
+  it('the wardrobe at home (step 1в): `closet` only true, `gold` a positive whole number, `news` its texts once', () => {
+    expect(load({ wardrobe: { v: 1, closet: true, gold: 2, news: ['dots', 'dots', 4, 'bow'] } }).wardrobe)
+      .toEqual({ v: 1, closet: true, gold: 2, news: ['dots', 'bow'] });
+    expect(load({ wardrobe: { v: 1, closet: 'yes', gold: 1.5, news: 'dots' } }).wardrobe).toEqual({ v: 1 });
+    expect(load({ wardrobe: { v: 1, closet: false, gold: 0, news: [] } }).wardrobe).toEqual({ v: 1 });
+    expect(load({ wardrobe: { v: 1, gold: -3 } }).wardrobe).toEqual({ v: 1 });
+  });
   it('of a later version: kept as it is; damaged: none', () => {
     const later = { v: 2, dress: { style: 'x' }, owned: 'all' };
     expect(load({ wardrobe: later }).wardrobe).toEqual(later);

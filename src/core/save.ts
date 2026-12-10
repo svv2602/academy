@@ -72,7 +72,12 @@ export interface WorldState {
   marks?: Record<string, { v: string; day: string; told?: true }>;
 }
 /** The stored wardrobe (`Save.wardrobe`, src/game/wardrobe.ts): ids of patterns and pairs, a colour `#rrggbb`. */
-export interface WardrobeSave { v: number; dress?: string; shoes?: string; shoeColor?: string; owned?: string[] }
+export interface WardrobeSave {
+  v: number; dress?: string; shoes?: string; shoeColor?: string; owned?: string[];
+  /** The wardrobe stands at home (step 1в): things come into it. `gold` - golden stars solved since; `news` - ids given
+   * and not told yet. */
+  closet?: boolean; gold?: number; news?: string[];
+}
 
 export interface Save {
   v: number;                    // SAVE_VERSION; a save of a later version keeps its number (it is never lowered)
@@ -782,8 +787,9 @@ function fromStored(s: Stored, d: Save): Save | null {
     out.petGear = Object.fromEntries(['cat', 'fawn', 'owlet', 'bulchik'].filter((k) => g[k] === null || (typeof g[k] === 'string' && g[k] !== '')).map((k) => [k, g[k]]));
   }
   // The wardrobe (src/game/wardrobe.ts): not an object - none; of a later version - kept as it is; of version 1 - its ids
-  // and its colour kept when they are text, the list of the given ones its texts, each once (unknown ids stay: a later
-  // version's); the fields of a later version kept.
+  // and its colour kept when they are text, the lists of the given ones and of the news their texts, each once (unknown
+  // ids stay: a later version's); the wardrobe at home only `true`, the golden stars a positive whole number; the fields
+  // of a later version kept.
   if (s.wardrobe !== undefined) {
     const w = s.wardrobe;
     if (!isObject(w) || typeof w.v !== 'number') delete out.wardrobe;
@@ -792,7 +798,11 @@ function fromStored(s: Stored, d: Save): Save | null {
       const text = (v: unknown) => (typeof v === 'string' && v !== '' ? v : undefined);
       const kept: WardrobeSave = { ...w, v: 1 };
       for (const k of ['dress', 'shoes', 'shoeColor'] as const) { const v = text(w[k]); if (v === undefined) delete kept[k]; else kept[k] = v; }
-      if ('owned' in w) kept.owned = Array.isArray(w.owned) ? [...new Set((w.owned as unknown[]).filter((id): id is string => typeof id === 'string' && id !== ''))] : [];
+      const ids = (v: unknown) => (Array.isArray(v) ? [...new Set((v as unknown[]).filter((id): id is string => typeof id === 'string' && id !== ''))] : []);
+      if ('owned' in w) kept.owned = ids(w.owned);
+      if ('news' in w) { kept.news = ids(w.news); if (!kept.news.length) delete kept.news; }
+      if ('closet' in w && w.closet !== true) delete kept.closet;
+      if ('gold' in w && !(Number.isInteger(w.gold) && (w.gold as number) > 0)) delete kept.gold;
       out.wardrobe = kept;
     }
   }

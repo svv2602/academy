@@ -10,7 +10,9 @@ import { tellOnce } from './pip-told';
 import type { Game } from './context';
 import type { Spot } from './player';
 import { playScene, type Stage } from './stage';
-import { MYSTERY_COLOR, MYSTERY_COUNT, MYSTERY_KINDS, MYSTERY_STAR, dailyStars, goldStep, goldStars, mysteryOf, type MysteryStar } from './mystery';
+import { MYSTERY_COLOR, MYSTERY_COUNT, MYSTERY_KINDS, MYSTERY_STAR, dailyStars, goldStep, goldStars, mysteryOf, type MysteryStar, type MysteryState } from './mystery';
+import { countGold, grantEarned } from './wardrobe';
+import type { Save, WorldState } from '../core/save';
 import { dayKey } from './playtime';
 import { dailyScrolls, scrollScope, scrollTask, scrollsOf, scrollsOn, textOf, type Scroll, type ScrollSave } from './scrolls';
 import type { WorldScope } from './scope';
@@ -100,6 +102,20 @@ function starMaterial() {
  * shared load; `stage`: a stage of this entry into the world (src/game/context.ts `createStage`); `now`: the clock;
  * `quiet`: can the cat say a hint now - nothing sounds and the planner would let one start (src/core/voice.ts).
  */
+/**
+ * A star solved: counted once per star and day (a solved star opened again the same day adds nothing) - the world's
+ * count, the star dust, and a golden one towards the winged shoes (./wardrobe.ts countGold, step 1в). True - the first
+ * star dust of the game (its word is said).
+ */
+export function markSolved(save: Save, ws: WorldState, state: MysteryState, star: Pick<MysteryStar, 'id' | 'kind'>): boolean {
+  if (state.solved.includes(star.id)) return false;
+  countMystery(ws);
+  const dust = giveStardust(save, ws);
+  state.solved.push(star.id);
+  if (star.kind === 'gold') { countGold(save); grantEarned(save); }
+  return dust;
+}
+
 export function createMystery(g: MysteryHost, geo: THREE.BufferGeometry | null, stage: () => Stage, now: () => number = Date.now,
   quiet: () => boolean = () => !speaking() && willSay('hint')): MysteryInWorld {
   const def = g.world.mystery;
@@ -266,8 +282,7 @@ export function createMystery(g: MysteryHost, geo: THREE.BufferGeometry | null, 
         recordTask(g.save, skill, res.wrong, res.helped === true, answerOf(res));   // with the hint or a helper: no level up
         const state = mysteryOf(g.ws, shownDay);
         // counted once per star and day: a solved star opened again the same day (the flowers moved when English goes off) adds nothing
-        let dust = false;
-        if (!state.solved.includes(s.id)) { countMystery(g.ws); dust = giveStardust(g.save, g.ws); state.solved.push(s.id); }
+        const dust = markSolved(g.save, g.ws, state, s);
         s.solved = true;
         refreshUnsolved();
         g.sparks.burst(g.above(s.pos, 0), MYSTERY_COLOR[s.kind], 36, 4);

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { defaultSave, type Save } from '../core/save';
+import { defaultSave, defaultWorld, type Save } from '../core/save';
+import { markSolved } from './mystery-stars';
 import ZONES from './hero-zones.json';
-import { CUFF_FROM, CUTS, PATTERNS, SHOES, cutOf, giveWear, hasWear, outfitOf, patternAt, setShoeColor, sleeveAt, trimAt, wear, type PatternId } from './wardrobe';
+import { BOW_FINDS, CUFF_FROM, CUTS, PATTERNS, SHOES, WINGED_GOLD, WORLD_DRESS, countGold, cutOf, earned, giveWear, grantEarned, putCloset, takeNews, hasWear, outfitOf, patternAt, setShoeColor, sleeveAt, trimAt, wear, type PatternId } from './wardrobe';
 
 const fresh = (): Save => defaultSave();
 
@@ -127,5 +128,59 @@ describe('the cut of a dress (the customer 2026-12-10)', () => {
     const v1 = sleeveAt('rainbow', p, '#ff5a5f'), v2 = sleeveAt('rainbow', { h: 0.02, round: 0.9 }, '#ff5a5f');
     expect(v1).toEqual(v2);
     expect(v1).toEqual(patternAt('rainbow', { h: 0.75, round: 0 }, '#ff5a5f'));
+  });
+});
+
+describe('the wardrobe at home (step 1в): what her progress earns comes into it', () => {
+  const passed = (s: Save, ...ids: string[]) => { for (const id of ids) s.worlds[id] = { ...defaultWorld(), ...s.worlds[id], final: true }; };
+  it('nothing comes before the wardrobe stands; put up, it takes the dots and what was earned before - quietly', () => {
+    const s = fresh();
+    passed(s, 'fairy', 'sea');
+    expect(earned(s)).toEqual([]);
+    expect(grantEarned(s)).toEqual([]);
+    expect(putCloset(s)).toBe(true);
+    expect(putCloset(s)).toBe(false);                          // the first one only
+    expect(grantEarned(s, true)).toEqual(['dots', 'flowers', 'waves']);
+    expect(s.wardrobe!.news).toBeUndefined();                  // quiet: no word of what lay in it
+    expect(takeNews(s)).toBeNull();
+    expect(grantEarned(s)).toEqual([]);                        // each thing once
+  });
+  it('a world\'s dress for the world passed; the rainbow for all five; later things are news, one word for them', () => {
+    const s = fresh();
+    putCloset(s); grantEarned(s, true);
+    passed(s, 'forest');
+    expect(grantEarned(s)).toEqual(['stripes']);
+    expect(takeNews(s)).toBe('dress');
+    expect(takeNews(s)).toBeNull();                            // told once
+    passed(s, 'fairy', 'sea', 'sweet', 'sky');
+    expect(grantEarned(s)).toEqual(['flowers', 'waves', 'candy', 'starry', 'rainbow']);
+    expect(Object.keys(WORLD_DRESS)).toEqual(['fairy', 'forest', 'sea', 'sweet', 'sky']);
+    expect(takeNews(s)).toBe('dress');
+  });
+  it('the shoes: the bow for the finds, the boots for the first crop, the winged ones for the golden stars; shoes only - their word', () => {
+    const s = fresh();
+    putCloset(s); grantEarned(s, true);
+    s.worlds.fairy = { ...defaultWorld(), found: Array.from({ length: BOW_FINDS - 3 }, (_, i) => i) };
+    s.worlds.sea = { ...defaultWorld(), found: [0, 1] };
+    expect(grantEarned(s)).toEqual([]);
+    s.worlds.sea.found!.push(2);
+    expect(grantEarned(s)).toEqual(['bow']);
+    (s.worlds as Record<string, unknown>).glade = { ...defaultWorld(), first: { carrot: '2030-01-02' } };
+    expect(grantEarned(s)).toEqual(['boots']);
+    for (let i = 1; i < WINGED_GOLD; i++) countGold(s);
+    expect(grantEarned(s)).toEqual([]);
+    countGold(s);
+    expect(grantEarned(s)).toEqual(['winged']);
+    expect(takeNews(s)).toBe('shoes');
+  });
+  it('a golden star solved counts once: another colour nothing, the same star again nothing (src/game/mystery-stars.ts markSolved)', () => {
+    const s = fresh(), ws = defaultWorld(), state = { day: '2030-01-02', solved: [] as number[] };
+    markSolved(s, ws, state, { id: 0, kind: 'gold' });
+    expect(s.wardrobe!.gold).toBe(1);
+    markSolved(s, ws, state, { id: 1, kind: 'blue' });
+    expect(s.wardrobe!.gold).toBe(1);
+    markSolved(s, ws, state, { id: 0, kind: 'gold' });
+    expect(s.wardrobe!.gold).toBe(1);
+    expect(state.solved).toEqual([0, 1]);
   });
 });
