@@ -8,11 +8,12 @@
  * figure; where each stands; when the chapter is due; its times. The hub plays it (./final-play.ts).
  */
 import type { Regalia } from '../../game/regalia';
+import type { BirdMarks } from '../../game/bird-marks';
 import type { Save } from '../../core/save';
 import { artifactCount } from '../../game/artifacts';
 import { bloomed } from '../../game/bloom';
 import {
-  CHIRIKA_COLOURS, FOREST_FIGURES, FOREST_MODELS, GROMYKHALO_COLOURS, SEA_FIGURES, SEA_MODELS, SKY_FIGURES, SKY_MODELS, SWEET_FIGURES,
+  CHIRIKA_COLOURS, CHIRIKA_MARKS, FOREST_FIGURES, FOREST_MODELS, GROMYKHALO_COLOURS, SEA_FIGURES, SEA_MODELS, SKY_FIGURES, SKY_MODELS, SWEET_FIGURES,
   type Figure,
 } from '../residents';
 import { CAULDRON } from './cauldron-look';
@@ -26,7 +27,9 @@ import { STUMP, stumpAt } from './tree-look';
 export type ResidentLook =
   | { readonly kind: 'model'; readonly path: string; readonly h: number; readonly smooth?: boolean; readonly tint?: Readonly<Record<string, string>>;
       /** A node of the model not shown (what the resident no longer holds) and regalia on its bones (head bone 'Head'). */
-      readonly hide?: string; readonly regalia?: Regalia }
+      readonly hide?: string; readonly regalia?: Regalia;
+      /** A bird's marks of its kind (src/game/bird-marks.ts). */
+      readonly marks?: BirdMarks }
   | { readonly kind: 'adult'; readonly dress: string; readonly trim?: string; readonly hair: string; readonly h: number; readonly head: number; readonly regalia?: Regalia };
 
 /** One who comes to the Tree: its world (and that world's place on the shelf: its arch), its id and emoji, its look and figure. */
@@ -39,7 +42,7 @@ export interface Resident {
   readonly thanks?: string;
 }
 
-const model = (path: string, h: number, o: { smooth?: boolean; tint?: Readonly<Record<string, string>>; hide?: string; regalia?: Regalia } = {}): ResidentLook => ({ kind: 'model', path, h, ...o });
+const model = (path: string, h: number, o: { smooth?: boolean; tint?: Readonly<Record<string, string>>; hide?: string; regalia?: Regalia; marks?: BirdMarks } = {}): ResidentLook => ({ kind: 'model', path, h, ...o });
 
 /**
  * The residents in the order of the shelf, five a world, the first of each the one who says its thanks: the queen,
@@ -72,7 +75,7 @@ export const RESIDENTS: readonly Resident[] = [
   { world: 'sky', shelf: 4, id: 'gromykhalo', emoji: '🐉', look: model(SKY_MODELS.gromykhalo.path, SKY_MODELS.gromykhalo.h, { tint: GROMYKHALO_COLOURS }), figure: SKY_FIGURES.gromykhalo },
   { world: 'sky', shelf: 4, id: 'mertsal', emoji: '🔭', look: model(SKY_MODELS.mertsal.path, SKY_MODELS.mertsal.h), figure: SKY_FIGURES.mertsal },
   { world: 'sky', shelf: 4, id: 'veterok', emoji: '🧭', look: model(SKY_MODELS.veterok.path, SKY_MODELS.veterok.h), figure: SKY_FIGURES.veterok },
-  { world: 'sky', shelf: 4, id: 'chirika', emoji: '🐦', look: model(SKY_MODELS.chirika.path, SKY_MODELS.chirika.h, { tint: CHIRIKA_COLOURS }), figure: SKY_FIGURES.chirika },
+  { world: 'sky', shelf: 4, id: 'chirika', emoji: '🐦', look: model(SKY_MODELS.chirika.path, SKY_MODELS.chirika.h, { tint: CHIRIKA_COLOURS, marks: CHIRIKA_MARKS }), figure: SKY_FIGURES.chirika },
 ];
 
 /** Whether a resident's model is a file of its world (downloaded with it) rather than the core's: the first world's and the bird are the core's. */

@@ -25,6 +25,7 @@ import { markBloomed } from '../../game/bloom';
 import type { Game } from '../../game/context';
 import { buildAdult } from '../../game/hero';
 import { wearRegalia } from '../../game/regalia';
+import { wearBirdMarks } from '../../game/bird-marks';
 import { dayKey } from '../../game/playtime';
 import type { WorldScope } from '../../game/scope';
 import { playScene } from '../../game/stage';
@@ -69,6 +70,7 @@ async function lookRig(r: Resident): Promise<Rig> {
   }
   const out = await rig(l.path, l.h, l.smooth ?? false);
   if (l.tint) tint(out.model, { ...l.tint });
+  if (l.marks) wearBirdMarks(out.model, l.marks);
   // the first world's mushroom king (src/worlds/fairy/king-look.ts, the same look): no mushroom in hand, his crown
   if (l.hide || l.regalia) {
     const bones: Record<string, THREE.Object3D> = {};

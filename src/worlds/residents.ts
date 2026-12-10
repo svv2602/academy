@@ -67,7 +67,7 @@ export const SKY_FIGURES: Readonly<Record<string, Figure>> = {
   gromykhalo: { h: 3.2, r: 1.1, color: '#5fae4a', top: '#ffd166' },     // the big good dragon, green and gold
   mertsal: { h: 1.75, r: 0.32, color: '#4a3f8a', top: '#ffe27a' },      // the old stargazer: a starry mantle, a golden cap
   veterok: { h: 1.35, r: 0.26, color: '#3c7fd0', top: '#e8483c' },      // the ship's boy: blue jacket, red cap
-  chirika: { h: 0.85, r: 0.22, color: '#2f3f6a', top: '#ff9a3c' },       // the swallow-postwoman, bigger than the birds
+  chirika: { h: 0.85, r: 0.22, color: '#2f3f6a', top: '#c8502a' },       // the swallow-postwoman, bigger than the birds
 };
 /**
  * The Sky Islands' models (src/worlds/sky/index.ts): the world's own files (models/sky/) by their height in metres -
@@ -79,5 +79,15 @@ export const SKY_MODELS: Readonly<Record<string, ResidentModel>> = {
 };
 /** Gromykhalo's colours by the materials of Dragon Evolved: its body green, its belly and wings' skin gold. */
 export const GROMYKHALO_COLOURS: Readonly<Record<string, string>> = { Dragon_Main: '#5fae4a', Dragon_Secondary: '#e8c35a' };
-/** Chirika's colours by the bird's materials: a swallow's dark blue back, her orange crest (her grey figure's). */
-export const CHIRIKA_COLOURS: Readonly<Record<string, string>> = { C_4488aa: '#2f3f6a', C_55aa00: '#ff9a3c' };
+/**
+ * Chirika's colours by the bird's materials: a swallow's dark blue back and crest, her face and belly light (the review
+ * of the residents' looks, 2026-12-10: the orange crest made her a cockatiel).
+ */
+export const CHIRIKA_COLOURS: Readonly<Record<string, string>> = { C_4488aa: '#2f3f6a', C_55aa00: '#26355c', C_cccccc: '#f6f1e8' };
+/** Her swallow's marks (src/game/bird-marks.ts), in the bird model's metres: a rust throat under the beak, a forked tail, a short dark beak. */
+export const CHIRIKA_MARKS = {
+  throat: { at: [-0.22, 0.3, 0.25], r: 0.085, colour: '#c8502a' },
+  tail: { at: [-0.17, 0.09, -0.32], len: 0.3, spread: 0.4, colour: '#2f3f6a' },
+  // a swallow's beak, short, small and dark, in place of the bird's beige hook
+  beak: { hide: 'C_bb6633', at: [-0.225, 0.39, 0.29], len: 0.1, r: 0.034, colour: '#2b2233' },
+} as const;

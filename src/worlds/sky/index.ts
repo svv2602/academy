@@ -55,7 +55,8 @@ import { strings } from './strings';
 import CLIPS from './clips.json';
 import { buildGround, colliders, ground, height, islandAt, pathDist } from './terrain';
 import { TRADES } from './trade';
-import { CHIRIKA_COLOURS, GROMYKHALO_COLOURS, SKY_FIGURES, SKY_MODELS } from '../residents';
+import { CHIRIKA_COLOURS, CHIRIKA_MARKS, GROMYKHALO_COLOURS, SKY_FIGURES, SKY_MODELS } from '../residents';
+import { wearBirdMarks } from '../../game/bird-marks';
 import type { WingsOffer } from '../../game/world-wings';
 
 /** The world's wings (src/game/world-wings.ts): mertsal gives them for a potion of the world and 40 stars, once the chain is done. */
@@ -193,6 +194,9 @@ async function loadSky(_scene: THREE.Scene, _save: Save, _touch: boolean, scope:
   const [rigs, props] = loads;
   // the good dragon green and gold (docs/worlds/world-5.md), not the CC0 model's own brown and orange
   tint(rigs.gromykhalo.model, GROMYKHALO_COLOURS); tint(rigs.chirika.model, CHIRIKA_COLOURS);
+  // Chirika a swallow, not a cockatiel: a rust throat and a forked tail (+1 call)
+  const marks = wearBirdMarks(rigs.chirika.model, CHIRIKA_MARKS);
+  scope.own(() => { marks.removeFromParent(); marks.geometry.dispose(); (marks.material as THREE.Material).dispose(); });
   return { rigs, props };
 }
 /** Gromykhalo's and Chirika's colours (../residents.ts): the hub tints them the same at the final chapter. */
