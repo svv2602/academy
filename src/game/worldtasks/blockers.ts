@@ -11,6 +11,7 @@
  */
 import * as THREE from 'three';
 import type { WorldTaskShow } from './core';
+import { LOOK_PREFIX } from '../../core/assets';
 
 /** m around the footprint and over it still taken as the task's own. */
 export const TASK_MARGIN = 0.3;
@@ -100,6 +101,10 @@ export function insideOf(root: THREE.Object3D, show: Pick<WorldTaskShow, 'center
   const found = new Map<string, number>(), box = new THREE.Box3(), m4 = new THREE.Matrix4();
   root.traverse((o) => {
     if (!solid(o) || !shown(o) || skipped(o)) return;
+    // a resident's little things (a cap, a cup; tools/looks/residents.mjs) stand where the resident stands: judged with its
+    // body, not by their own box, which lies by its head or hand - over the place of a task it stands beside (the turtle's
+    // cap by the shells' lock, 2026-12-11). On the way to a task they still hide it (blockersOf)
+    if (o.name.startsWith(LOOK_PREFIX)) return;
     // many copies in one mesh (the trees of a world): each copy where it stands, its box would hold the whole forest
     const inst = o as THREE.InstancedMesh;
     if (inst.isInstancedMesh) {

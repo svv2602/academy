@@ -89,6 +89,15 @@ describe('insideOf: what stands on the task\'s own place', () => {
     expect(insideOf(scene(trees), show()), 'the copies round about, the box of them all over the place').toEqual([]);
   });
 
+  it('a resident\'s little things (look_*) are judged with its body: a cap by its head over the place is not named', () => {
+    const model = new THREE.Group(); model.name = 'pantsyr'; model.position.set(0, 0, 3);
+    const body = box(new THREE.Vector3(0, 0.3, 0)), cap = box(new THREE.Vector3(0, 0.6, -2.9), 'look_things', 0.3);
+    model.add(body, cap);
+    expect(insideOf(scene(model), show())).toEqual([]);
+    cap.name = 'hat';
+    expect(insideOf(scene(model), show()), 'the same thing of its own, not a look: the resident is named').toEqual([{ name: 'pantsyr', lines: 1 }]);
+  });
+
   it('a model\'s generic root is named with its file; the heroine and the task\'s own are not counted', () => {
     const model = new THREE.Group(); model.name = 'Root_Scene';
     const body = box(new THREE.Vector3(0, 0.5, 0)); body.geometry.name = 'characters/king.glb:Body'; model.add(body);
