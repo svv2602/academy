@@ -62,6 +62,8 @@ export function putArt(ic: HTMLElement | null, name: string): void {
   if (!ic || !artThere(name)) return;
   const put = (img: HTMLImageElement | null) => {
     if (!img) return;   // (a tile drawn over since: the picture goes into the old one, out of the page - harmless)
+    // the sign it had stays known (data-icon): what the tile is does not depend on when its picture came
+    if (ic.dataset.icon === undefined) ic.dataset.icon = ic.textContent ?? '';
     ic.replaceChildren(copy(img, 'art'));
     ic.classList.add('art');
     ic.parentElement?.classList.add('has-art');

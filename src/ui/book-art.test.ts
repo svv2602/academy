@@ -43,6 +43,7 @@ describe('the book\'s pictures', () => {
     await artOf('book-chg-flowerbed');
     expect(b.querySelector('.ic img.art')).not.toBeNull();
     expect(b.classList.contains('has-art')).toBe(true);
+    expect((b.querySelector('.ic') as HTMLElement).dataset.icon).toBe('🌸');   // its sign kept, for what reads the tile
     expect(b.querySelector('.wb')!.textContent).toBe('💎');
     const again = tile();
     putArt(again.querySelector('.ic'), 'book-chg-flowerbed');

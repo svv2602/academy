@@ -5329,7 +5329,9 @@ try {
         const marksAll = await g(() => JSON.stringify(Object.fromEntries(Object.entries(__game.save.worlds).filter(([, w]) => w?.marks).map(([id, w]) => [id, w.marks]))));
         const marksBack = (keep) => g(([m, k]) => { for (const [id, mk] of Object.entries(JSON.parse(m))) if (!k.includes(id) && __game.save.worlds[id]) __game.save.worlds[id].marks = mk; }, [marksAll, keep]);
         const lang = 'uk';
-        const tiles = () => g(() => [...document.querySelectorAll('#changes .chg')].map((e) => ({ id: e.dataset.change, state: e.dataset.state, fresh: e.dataset.fresh === '1', icon: e.querySelector('.ic').textContent })));
+        const tiles = () => g(() => [...document.querySelectorAll('#changes .chg')].map((e) => ({ id: e.dataset.change, state: e.dataset.state, fresh: e.dataset.fresh === '1', icon: e.querySelector('.ic').dataset.icon ?? e.querySelector('.ic').textContent })));
+        // (a tile with its picture from the bank keeps its sign in data-icon, src/ui/book-art.ts putArt: the bank's pictures come
+        // when they come, the tile is the same)
         const line = () => g(() => document.querySelector('#shelfSay').textContent);
         // the page of the changes is by pages (src/ui/book.ts CHANGE_PAGE): a tile is tapped on its own page
         const tapTile = async (id) => {
@@ -5337,6 +5339,12 @@ try {
           if (pg === null) fail(`no tile "${id}" on the page of the changes`);
           if (await g(() => !!document.querySelector('#changePages button'))) await tap(`#changePages [data-page="${pg}"]`);
           await tap(`#changes [data-change="${id}"]`);
+          // a tile with its picture from the bank (loaded) opens it large over the book at once (src/ui/book.ts): a tap on it
+          // closes it, as a child would; the caption stays in the line
+          if (await g(() => !!document.querySelector('#drawingView:not(.hidden)'))) {
+            await tap('#drawingView');
+            await until(() => !document.querySelector('#drawingView:not(.hidden)'), null, 'a tap did not close the picture of the tile');
+          }
         };
         const glows = () => g(() => document.querySelector('#shelfPages [data-page=changes]')?.classList.contains('fresh') ?? null);
         const close = async () => { if (await visible('#book')) { await tap('#bookClose'); await until(() => document.getElementById('book').classList.contains('hidden') && !__game.busy, null, 'the book did not close'); } };
