@@ -184,6 +184,16 @@ same service) — generated with the model Magnific One through the Magnific ser
 dedicated to the public domain under CC0 1.0; viewed and accepted by the lead on the customer's charge of 2026-12-10 20:13
 («…делай согласование самостоятельно - ты ведущая»). Made into webp by `tools/art.mjs`.
 
+`src/ui/signs/`: `book.webp`, `close.webp`, `crystal.webp`, `shop-dress.webp`, `star.webp`, `trophy.webp` (the model Magnific
+One) and `back.webp`, `check.webp`, `forward.webp`, `heart.webp`, `hint.webp`, `key.webp`, `parents.webp`, `paw.webp`,
+`puzzle.webp`, `scroll.webp`, `shop-crown.webp`, `shop-hair.webp`, `shop-pet.webp`, `shop-potion.webp`, `shop-shoe.webp`,
+`shop-sparkles.webp`, `shop-stall.webp`, `shop-wand.webp`, `shop-wings.webp`, `sound-off.webp`, `sound-on.webp`,
+`treasure-butterfly.webp`, `treasure-chest.webp`, `treasure-gift.webp`, `treasure-medal.webp`, `treasure-sprout.webp` (the model
+Seedream 5.5) — the menus' drawn signs (the pages of a fairy-tale book) — generated with these models through the Magnific
+service on 2026-12-10/11 (paid Plus subscription), cut from their background by the same service, dedicated to the public domain
+under CC0 1.0; viewed and accepted by the lead on the customer's charge of 2026-12-11 («да, рисуем, страницы сказочной книги»).
+Made into webp of 96 px by trimming, squaring and `sharp` (at most 4 KB each).
+
 Cut-scene frames of the first world (WORLD-13; `public/story/`), each file:
 `w1_intro_1.webp`, `w1_intro_2.webp`, `w1_intro_3.webp`, `w1_intro_4.webp`, `w1_intro_5.webp`, `w1_crystal_1.webp`,
 `w1_crystal_2.webp`, `w1_crystal_3.webp` — generated with the model `google/gemini-3-pro-image` through the OpenRouter

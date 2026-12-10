@@ -387,7 +387,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     row.className = 'tiles';
     for (const id of [null, ...CATALOG.filter((i) => i.slot === slot).map((i) => i.id)]) {
       const st = id === null ? null : itemState(save, id)!;
-      const cap = !st || st.kind === 'owned' ? '' : st.kind === 'price' ? priceCap(st.price, st.was) : st.kind === 'reward' ? (st.reward === 'trade' ? t('shop_trade') : '🎁') : t('shop_achieve');
+      const cap = !st || st.kind === 'owned' ? '' : st.kind === 'price' ? priceCap(st.price, st.was) : st.kind === 'reward' ? (st.reward === 'trade' ? t('shop_trade') : iconHtml('gift')) : t('shop_achieve');
       const cls = 'tile' + (shown(slot) === id && peek === null ? ' sel' : '') + (st?.kind === 'silhouette' ? ' sil' : '') + (peek !== null && peek === id ? ' sel' : '')
         + (st?.kind === 'price' && st.was ? ' deal' : '');
       const b = button(cls, `<span class="ic">${signHtml(`item-${id ?? 'none'}`, ICON[id ?? 'none'] ?? '❔')}</span>${cap ? `<span class="cap">${cap}</span>` : ''}`, () => { tapThing(slot, id); cheer(); render(); });

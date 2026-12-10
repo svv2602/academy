@@ -1483,7 +1483,7 @@ async function hubScenarios({ url, shots, fail: report }) {
         console.log(`[worlds] ${hours.line}`);
       }
       // the counter by the hub's own icon: the artifacts back on the tree, not the shards of a world
-      const icon = () => p.g(() => document.getElementById('crystals')?.parentElement?.querySelector('span')?.textContent ?? null);
+      const icon = () => p.g(() => { const s = document.getElementById('crystals')?.parentElement?.querySelector('span'); return s ? s.dataset.icon ?? s.textContent : null; });
       if ((await icon()) !== '🌳') fail(`one artifact: the counter of the hub has the icon "${await icon()}", expected the tree's 🌳`);
       await p.gameSeconds(3);   // the time the first hint of a world comes in
       const lines = await p.g(() => [...window.__hubLines]);

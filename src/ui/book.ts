@@ -10,6 +10,7 @@
  * of P3). The shelf reads `save.worlds[<id>]` - the artifact restored (`final`) and the chains finished - and stores
  * nothing of its own (R16): a home of the worlds (PLAY-13) can show the same list.
  */
+import { signHtml } from './icons';
 import type { Save, WorldState } from '../core/save';
 import { findIcon } from './finds';
 import { ACHIEVEMENTS } from '../game/achievements';
@@ -203,7 +204,7 @@ function renderTabs(save: Save, things: readonly BookThing[]) {
     for (const tb of TABS) {
       if (!shown.includes(tb.id)) continue;
       const fresh = unseen.has(tb.id) || (tb.id === 'words' && wordbookState.fresh.size > 0);
-      const b = button((tb.id === tab ? 'sel' : '') + (fresh ? ' fresh' : ''), tb.icon, () => openTab(save, tb.id));
+      const b = button((tb.id === tab ? 'sel' : '') + (fresh ? ' fresh' : ''), signHtml(`book-${tb.id}`, tb.icon), () => openTab(save, tb.id));
       b.dataset.tab = tb.id; b.setAttribute('aria-label', t(tb.label)); b.title = t(tb.label);
       box.appendChild(b);
     }

@@ -36,7 +36,7 @@ import { TALES } from '../s3/riddle-tales';
 import { dealState } from './deal';
 import { artOf } from './taskviews/riddle';
 import { artNames, artState } from '../core/art';
-import { iconOf, textOf } from '../ui/icons';
+import { iconOf, signsPending, textOf } from '../ui/icons';
 import { PET_GEAR, wearPetGear, type PetGearId, type PetWearer } from './petgear';
 import { WORLD_OF_POTION, dealOf } from './shop';
 import type { TaskType } from './tasks/types';
@@ -188,9 +188,9 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
     art: { get pending() { return artState.pending; }, off(v: boolean) { artState.off = v; return artState.off; }, names: artNames, of: artOf },
     /**
      * The menus' signs (src/ui/icons.ts): `text(el)` - the text of an element as it reads with its emoji, a drawn sign
-     * read as the emoji it stands for (a price, a tab); `of(el)` - the emoji of one sign.
+     * read as the emoji it stands for (a price, a tab); `of(el)` - the emoji of one sign; `pending` - drawn signs still loading.
      */
-    icons: { text: (el: Node | null) => (el ? textOf(el) : ''), of: (el: Element | null) => (el ? iconOf(el) : '') },
+    icons: { text: (el: Node | null) => (el ? textOf(el) : ''), of: (el: Element | null) => (el ? iconOf(el) : ''), get pending() { return signsPending(); } },
     /**
      * The description of the world played (ARCH-16, src/game/describe.ts), after a change of world - of the new one:
      * `items` - the points of the world template as plain values ({ kind, id, at, how, after, done, active }, `done` and

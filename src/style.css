@@ -676,8 +676,8 @@ button.it { min-width: 44px; min-height: 44px; }
 #book .tile.chg.has-art .wb, #book .tile.chg.has-art .nw, #book .tile.chg.has-art .xn { z-index: 1; padding: 1px 2px; border-radius: 8px; background: #fff8e4d9; }
 .ach .ic.art { width: 32px; height: 32px; }
 .ach .ic.art img { border-radius: 50%; }
-/* a menu's drawn sign in place of its emoji (src/ui/icons.ts): the emoji's own box, measured as it is taken; an em-ish box if hidden */
-.ico.drawn { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.2em; line-height: 0; }
+/* a menu's drawn sign in place of its emoji (src/ui/icons.ts): an emoji's box, so no row moves */
+.ico.drawn { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.22em; line-height: 0; }
 .ico.drawn .ico-art { display: block; width: 100%; height: 100%; object-fit: contain; }
 #book .place.card { position: relative; }
 #book .place .pc { position: absolute; right: 3px; top: 2px; font-size: 13px; line-height: 1; }

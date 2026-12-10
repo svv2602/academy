@@ -1,4 +1,5 @@
 import { HINTS, type HintsChoice, type Save } from '../core/save';
+import { ICONS, iconHtml, iconOf, signHtml, type IconName } from './icons';
 import { flash, installJuice, middleOf } from './juice';
 import { CONTROL_IDS, CONTROL_STEPS, type ControlId, type ControlStep, type Controls } from '../core/tuning';
 import type { UpdateInfo, UpdateState } from '../core/update';
@@ -109,7 +110,11 @@ export function bubbleEnglish(text: string, translation: string, holdMs = 0, spe
 /** The icon of a counter (the world's: the hub counts artifacts, not the shards of a world). */
 export function setCounterIcon(which: 'stars' | 'crystals', icon: string) {
   const span = el[which].parentElement?.querySelector('span');
-  if (span && span.textContent !== icon) { span.textContent = icon; fitBubble(); }
+  if (!span || iconOf(span) === icon) return;
+  // a sign (src/ui/icons.ts): drawn when it is one the menus have a picture of (the shard 💎), else its emoji (🌳 🌱)
+  const named = (Object.keys(ICONS) as IconName[]).find((n) => ICONS[n] === icon);
+  span.outerHTML = named ? iconHtml(named) : signHtml(`counter-${which}`, icon);
+  fitBubble();
 }
 
 /** px between the right edge of the counters and the bubble (src/style.css #bubble: --hud). */
@@ -277,7 +282,7 @@ export function initBook(save: Save, book: BookInfo, on: {
   const renderBook = () => {
     $('colTitle').textContent = t('col_title'); $('bookClose').textContent = t('close'); $('btnParents').textContent = t('parents');
     // the deal of the day not taken yet: a mark on the button (src/game/deal.ts)
-    $('btnShop').innerHTML = `🛍️ ${t('shop')}${dealOf(save) ? ' <b class="dealmark">%</b>' : ''}`;
+    $('btnShop').innerHTML = `${iconHtml('shop')} ${t('shop')}${dealOf(save) ? ' <b class="dealmark">%</b>' : ''}`;
     $('shards').innerHTML = '';
     for (const p of book.parts()) {
       const d = document.createElement('div');
