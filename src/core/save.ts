@@ -71,6 +71,9 @@ export interface WorldState {
    */
   marks?: Record<string, { v: string; day: string; told?: true }>;
 }
+/** The stored wardrobe (`Save.wardrobe`, src/game/wardrobe.ts): ids of patterns and pairs, a colour `#rrggbb`. */
+export interface WardrobeSave { v: number; dress?: string; shoes?: string; shoeColor?: string; owned?: string[] }
+
 export interface Save {
   v: number;                    // SAVE_VERSION; a save of a later version keeps its number (it is never lowered)
   played: boolean;
@@ -301,6 +304,12 @@ export interface Save {
    * `owned`), null - none. Absent until the first one put on.
    */
   petGear?: { cat?: string | null; fawn?: string | null; owlet?: string | null; bulchik?: string | null };
+  /**
+   * The heroine's wardrobe (src/game/wardrobe.ts, the customer 2026-12-10): the pattern of her dress and the pair of shoes
+   * she wears, the colour of the shoes, the patterns and pairs given. Absent - the plain dress and the white shoes she
+   * always had. A wardrobe of a later version (`v` above 1) is neither read nor written.
+   */
+  wardrobe?: WardrobeSave;
   /** The local date (`YYYY-MM-DD`) of the last gift of the day (PLAY-21): one star at the first launch of a new date. */
   gift?: string;
   /**
@@ -771,6 +780,21 @@ function fromStored(s: Stored, d: Save): Save | null {
   if (s.petGear !== undefined) {
     const g = isObject(s.petGear) ? s.petGear : {};
     out.petGear = Object.fromEntries(['cat', 'fawn', 'owlet', 'bulchik'].filter((k) => g[k] === null || (typeof g[k] === 'string' && g[k] !== '')).map((k) => [k, g[k]]));
+  }
+  // The wardrobe (src/game/wardrobe.ts): not an object - none; of a later version - kept as it is; of version 1 - its ids
+  // and its colour kept when they are text, the list of the given ones its texts, each once (unknown ids stay: a later
+  // version's); the fields of a later version kept.
+  if (s.wardrobe !== undefined) {
+    const w = s.wardrobe;
+    if (!isObject(w) || typeof w.v !== 'number') delete out.wardrobe;
+    else if (w.v !== 1) out.wardrobe = w as unknown as WardrobeSave;
+    else {
+      const text = (v: unknown) => (typeof v === 'string' && v !== '' ? v : undefined);
+      const kept: WardrobeSave = { ...w, v: 1 };
+      for (const k of ['dress', 'shoes', 'shoeColor'] as const) { const v = text(w[k]); if (v === undefined) delete kept[k]; else kept[k] = v; }
+      if ('owned' in w) kept.owned = Array.isArray(w.owned) ? [...new Set((w.owned as unknown[]).filter((id): id is string => typeof id === 'string' && id !== ''))] : [];
+      out.wardrobe = kept;
+    }
   }
   // The answers of the skills and their days (src/game/answers.ts): what is not one of theirs is dropped.
   if (s.answers !== undefined) out.answers = answersOf(s.answers);

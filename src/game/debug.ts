@@ -64,6 +64,8 @@ import { tradeState } from '../ui/trade';
 import { natureState } from '../core/nature';
 import { clearErrors, errors } from '../core/errlog';
 import { carry, perform } from './hero-acts';
+import { PATTERNS, SHOES, giveWear, outfitOf, setShoeColor, wear as wearOutfit } from './wardrobe';
+import type { WardrobeSave } from '../core/save';
 
 /** Pictures of the book drawn for the walkthrough (`__game.bookArt.fake`): a postcard 16:9, the rest square; a colour by name. */
 const fakeArt = {
@@ -510,6 +512,18 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
      * Not `pose`: a world's own lever of that name (the sea's, tools/sea-grey.mjs) would be hidden by a shared one.
      */
     heroPose(names: string[]) { perform(names, undefined, true); },
+    /**
+     * The wardrobe (src/game/wardrobe.ts): `give` hands her patterns and pairs (`'all'` - every one), `wear` puts one on,
+     * `shoeColor` colours the shoes (null - white); each paints her at once and stores the save. `state` - what she wears.
+     */
+    wardrobe: {
+      give(ids: string[] | 'all') { for (const id of ids === 'all' ? [...PATTERNS, ...SHOES] : ids) giveWear(g.save, id); g.persist(); },
+      wear(id: string) { const ok = wearOutfit(g.save, id); g.heroRig.setLook(g.save); g.persist(); return ok; },
+      shoeColor(c: string | null) { const ok = setShoeColor(g.save, c); g.heroRig.setLook(g.save); g.persist(); return ok; },
+      state: () => ({ ...outfitOf(g.save), owned: [...(g.save.wardrobe?.owned ?? [])] }),
+      /** Puts the wardrobe back as a check found it (null - none), paints her and stores the save. */
+      restore(w: WardrobeSave | null) { if (w) g.save.wardrobe = w; else delete g.save.wardrobe; g.heroRig.setLook(g.save); g.persist(); },
+    },
     /** The camera behind her at once where it glides to, the next frame (the budget's measures, tools/grey-route.mjs). */
     settleCamera() { g.camSnap = true; },
     /** s of game time each frame steps from now (null: the real time again), the budget's measure (src/game/context.ts frameStep). */

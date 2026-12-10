@@ -1,9 +1,40 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { gltf, type Rig } from '../core/assets';
+import type { WardrobeSave } from '../core/save';
+import ZONES from './hero-zones.json';
+import { outfitOf, patternAt, type Outfit, type Paint } from './wardrobe';
 
-/** The look the start screen picks. The heroine has the hairstyle of her model (TECH-14); an older save's one is not read. */
-export interface Look { dress: string; hair: string; }
+/**
+ * The look the start screen picks, and the wardrobe (./wardrobe.ts): the pattern of the dress, the shoes. The heroine has
+ * the hairstyle of her model (TECH-14); an older save's one is not read.
+ */
+export interface Look { dress: string; hair: string; wardrobe?: WardrobeSave }
+
+/**
+ * The map of the zones of her texture (tools/hero/zones.mjs, public/hero/zones.webp): per texel its zone (the low 4 bits
+ * of `zone`) and, for the dress, its point of the body (`point`: the whole periods of the height in the high 4 bits of
+ * `zone`, the rest of it and the way round in two bytes). Null when it could not be read: the wardrobe then paints
+ * nothing (the plain dress, the shoes as modelled), the game goes on.
+ */
+interface Zones { zone: Uint8Array; point: Uint8Array }
+async function loadZones(size: number): Promise<Zones | null> {
+  try {
+    const r = await fetch(`${import.meta.env.BASE_URL}${ZONES.file}`);
+    if (!r.ok) return null;
+    const bmp = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+    if (bmp.width !== size || bmp.height !== size) { bmp.close(); return null; }
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    const g = c.getContext('2d', { willReadFrequently: true })!;
+    g.drawImage(bmp, 0, 0); bmp.close();
+    const d = g.getImageData(0, 0, size, size).data, n = size * size;
+    const zone = new Uint8Array(n), point = new Uint8Array(2 * n);
+    for (let i = 0; i < n; i++) { zone[i] = d[4 * i]; point[2 * i] = d[4 * i + 1]; point[2 * i + 1] = d[4 * i + 2]; }
+    return { zone, point };
+  } catch {
+    return null;
+  }
+}
 
 /** Game animation names -> clips of the Universal Animation Library. */
 const CLIPS: Record<string, string> = {
@@ -244,6 +275,7 @@ export async function buildHero(look: Look): Promise<Rig & {
    */
   worldClips(file: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }): Map<string, THREE.AnimationClip>;
 }> {
+  const zonesWait = loadZones(ZONES.size);
   const [src, anims] = await Promise.all([gltf('hero/child'), gltf('hero/anims')]);
   const model = cloneSkinned(src.scene);
   const [mesh] = skinned(model);
@@ -280,7 +312,8 @@ export async function buildHero(look: Look): Promise<Rig & {
   model.scale.setScalar(scale);
 
   // The look: dress and hair texels are found once in the source texture; a new colour keeps each texel's shading
-  // (its lightness against the mean of its region).
+  // (its lightness against the mean of its region). The wardrobe's zones (shoes, socks, the dress's gutter) come from
+  // the map, read while the model loads.
   const source = mat.map!;
   const img = source.image as CanvasImageSource & { width: number; height: number };
   const canvas = document.createElement('canvas'); canvas.width = img.width; canvas.height = img.height;
@@ -296,19 +329,62 @@ export async function buildHero(look: Look): Promise<Rig & {
     regions[i] = r; light[i] = hsl.l; mean[r] += hsl.l; count[r]++;
   }
   for (const r of [DRESS, HAIR]) mean[r] /= Math.max(1, count[r]);
+  const zones = await zonesWait;
+  const zoneMap = zones && img.width === ZONES.size && img.height === ZONES.size ? zones : null;
+  // the mean lightness of the shoes and of the socks, for their shading in a new colour
+  const zoneMean = new Map<number, number>();
+  if (zoneMap) {
+    for (const z of [ZONES.zone.shoes, ZONES.zone.socks]) {
+      let sum = 0, k = 0;
+      for (let i = 0; i < n; i++) if ((zoneMap.zone[i] & 15) === z) { sum += light[i]; k++; }
+      zoneMean.set(z, k ? sum / k : 0.5);
+    }
+  }
   const tex = new THREE.CanvasTexture(canvas);
   tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = source.wrapS; tex.wrapT = source.wrapT; tex.anisotropy = 4;
   mat.map = tex;
 
-  function paint(dress: string, hair: string) {
-    const out = g.createImageData(canvas.width, canvas.height), d = out.data, t = { h: 0, s: 0, l: 0 };
+  const hslOf = new Map<string, { h: number; s: number; l: number }>();
+  const target = (hex: string) => {
+    let t = hslOf.get(hex);
+    if (!t) { t = { h: 0, s: 0, l: 0 }; new THREE.Color(hex).getHSL(t, THREE.SRGBColorSpace); hslOf.set(hex, t); }
+    return t;
+  };
+  const put = (d: Uint8ClampedArray, i: number, t: { h: number; s: number; l: number }, l: number) => {
+    col.setHSL(t.h, t.s, Math.min(0.92, Math.max(0.04, l)), THREE.SRGBColorSpace);
+    const o = col.getHex(THREE.SRGBColorSpace);
+    d[4 * i] = o >> 16; d[4 * i + 1] = (o >> 8) & 255; d[4 * i + 2] = o & 255;
+  };
+  const point = { h: 0, round: 0 };
+  function paint(dress: string, hair: string, outfit: Outfit) {
+    const out = g.createImageData(canvas.width, canvas.height), d = out.data;
     d.set(orig.data);
-    for (const [r, hex] of [[DRESS, dress], [HAIR, hair]] as const) {
-      new THREE.Color(hex).getHSL(t, THREE.SRGBColorSpace);
-      for (let i = 0; i < n; i++) if (regions[i] === r) {
-        col.setHSL(t.h, t.s, Math.min(0.92, Math.max(0.04, t.l + (light[i] - mean[r]) * 1.2)), THREE.SRGBColorSpace);
-        const o = col.getHex(THREE.SRGBColorSpace);
-        d[4 * i] = o >> 16; d[4 * i + 1] = (o >> 8) & 255; d[4 * i + 2] = o & 255;
+    const pattern = zoneMap && outfit.pattern !== 'plain' ? outfit.pattern : null;
+    // the hair, and the dress plain or by its pattern (a pattern also takes the dress's gutter in the map: a seam of the
+    // texture's layout shows no line of the old colour)
+    const hairT = target(hair), dressT = target(dress);
+    for (let i = 0; i < n; i++) {
+      const r = regions[i];
+      if (r === HAIR) { put(d, i, hairT, hairT.l + (light[i] - mean[HAIR]) * 1.2); continue; }
+      const z = zoneMap ? zoneMap.zone[i] & 15 : 0;
+      if (r !== DRESS && !(pattern && z === ZONES.zone.dress)) continue;
+      let t = dressT, add = 0;
+      if (pattern && z === ZONES.zone.dress) {
+        const pt = zoneMap!.point, P = ZONES.period;
+        point.h = (zoneMap!.zone[i] >> 4) * P + ((pt[2 * i] + 0.5) / 256) * P;
+        point.round = (pt[2 * i + 1] + 0.5) / 256;
+        const at: Paint = patternAt(pattern, point, dress);
+        t = target(at.color); add = at.light;
+      }
+      put(d, i, t, t.l + add + (light[i] - mean[DRESS]) * 1.2);
+    }
+    // the shoes in their colour; the boots take the socks too
+    if (zoneMap && outfit.shoeColor) {
+      const t = target(outfit.shoeColor);
+      const zs = outfit.shoes === 'boots' ? [ZONES.zone.shoes, ZONES.zone.socks] : [ZONES.zone.shoes];
+      for (let i = 0; i < n; i++) {
+        const z = zoneMap.zone[i] & 15;
+        if (zs.includes(z)) put(d, i, t, t.l + (light[i] - zoneMean.get(z)!) * 1.2);
       }
     }
     g.putImageData(out, 0, 0);
@@ -316,8 +392,9 @@ export async function buildHero(look: Look): Promise<Rig & {
   }
   let painted = '';
   function setLook(l: Look) {
-    const key = l.dress + l.hair;
-    if (key !== painted) { paint(l.dress, l.hair); painted = key; }   // a whole texture pass: only when a colour changes
+    const outfit = outfitOf(l);
+    const key = [l.dress, l.hair, outfit.pattern, outfit.shoes, outfit.shoeColor].join('|');
+    if (key !== painted) { paint(l.dress, l.hair, outfit); painted = key; }   // a whole texture pass: only when something changes
   }
   setLook(look);
 

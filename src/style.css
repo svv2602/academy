@@ -517,6 +517,15 @@ button.it { min-width: 44px; min-height: 44px; }
 .tile .ic { font-size: 32px; line-height: 1.05; }
 .tile .cap { font-size: 12px; font-weight: 800; color: #8a6bb0; line-height: 1.1; }
 .tile.sel { background: #fff7d6; box-shadow: 0 0 0 4px #a56bff; }
+/* the wardrobe's patterns (src/ui/shop.ts renderWardrobe): a patch of the dress in its colour, --c */
+.tile .wear { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; font-size: 24px; }
+.tile .wear-plain, .tile .wear-flowers, .tile .wear-waves { background: var(--c); }
+.tile .wear-dots { background: radial-gradient(circle, #fff 32%, transparent 36%) 0 0 / 11px 11px, var(--c); }
+.tile .wear-stripes { background: repeating-linear-gradient(0deg, #fff 0 5px, var(--c) 5px 10px); }
+.tile .wear-candy { background: repeating-linear-gradient(45deg, #fff 0 5px, var(--c) 5px 10px); }
+.tile .wear-starry { background: #24306e; }
+.tile .wear-rainbow { background: linear-gradient(0deg, #ff6b6b, #ffb84d, #ffe14d, #6ee7a8, #5cc8ff, #b388ff); }
+.tile .wear-shoes, .tile .wear-bow, .tile .wear-boots, .tile .wear-winged { width: auto; height: auto; font-size: 32px; }
 /* how many of a potion she has (2026-12-08): a counter on the tile's corner, apart from the price */
 .shop-items .tile { position: relative; } .tile .have { position: absolute; top: 2px; right: 3px; min-width: 20px; padding: 1px 5px; border-radius: 999px;
   background: #a56bff; color: #fff; font-size: 12px; font-weight: 800; line-height: 1.3; }
@@ -552,7 +561,7 @@ button.it { min-width: 44px; min-height: 44px; }
    on the screen of 844x390. */
 @media (max-height: 480px) {
   .shop-card { gap: 4px; padding: 8px 10px; }
-  .tile { width: 60px; height: 60px; } .tile .ic { font-size: 27px; }
+  .tile { width: 60px; height: 60px; } .tile .ic { font-size: 27px; } .tile .wear { width: 38px; height: 38px; font-size: 21px; } .tile .wear-shoes, .tile .wear-bow, .tile .wear-boots, .tile .wear-winged { font-size: 27px; }
   /* (thinner sides: «buy» and «Готово» fit one line of the card's 396 px) */
   .shop-foot .big.small { padding-left: 20px; padding-right: 20px; }
   .shop-items .tiles { gap: 6px; }
