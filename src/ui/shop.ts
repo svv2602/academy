@@ -360,8 +360,9 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): () => void {
     if (isWearer(tab)) { renderPet(tab); return; }
     if (tab === 'dress' || tab === 'hair') {
       const key = tab;
-      if (key === 'dress') renderWardrobe(PATTERNS, outfitOf(save).pattern);
+      // the colours first, as they always were; the patterns she has under them (scrolled to on a low screen)
       items.appendChild(swatches(key === 'dress' ? DRESS : HAIR, save[key], (c) => { save[key] = c; hooks.applyLook(); hooks.persist(); }));
+      if (key === 'dress') renderWardrobe(PATTERNS, outfitOf(save).pattern);
       renderAct(null);
       return;
     }
