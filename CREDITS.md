@@ -194,6 +194,12 @@ service on 2026-12-10/11 (paid Plus subscription), cut from their background by 
 under CC0 1.0; viewed and accepted by the lead on the customer's charge of 2026-12-11 («да, рисуем, страницы сказочной книги»).
 Made into webp of 96 px by trimming, squaring and `sharp` (at most 4 KB each).
 
+`src/ui/frames/vine.webp` — the frame of the menus' large cards (the shop, the book; a vine with pink and lilac flowers and
+golden stars) — generated with the model Seedream 5.5 through the Magnific service on 2026-12-10/11 (paid Plus subscription),
+dedicated to the public domain under CC0 1.0; viewed and accepted by the lead on the customer's charge of 2026-12-11 («да,
+рисуем, страницы сказочной книги»). Made into a 9-slice of its corners and a run of each edge, its paper made transparent, by
+`sharp`.
+
 Cut-scene frames of the first world (WORLD-13; `public/story/`), each file:
 `w1_intro_1.webp`, `w1_intro_2.webp`, `w1_intro_3.webp`, `w1_intro_4.webp`, `w1_intro_5.webp`, `w1_crystal_1.webp`,
 `w1_crystal_2.webp`, `w1_crystal_3.webp` — generated with the model `google/gemini-3-pro-image` through the OpenRouter

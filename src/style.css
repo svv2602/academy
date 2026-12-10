@@ -857,3 +857,15 @@ body:not(.touch) #supplies { right: max(22px, env(safe-area-inset-right)); botto
 /* the caption of the day's star waits out of sight while she builds (src/game/build/mode.ts: only the building's words show) */
 body.building #giftCaption { display: none !important; }
 #buildSide button.end { background: linear-gradient(#b9f08b, #6fc24b); box-shadow: 0 4px 0 #3f8a2a; }
+
+/* ---------- the pages of a fairy-tale book (the customer 2026-12-11 «да, рисуем, страницы сказочной книги») ----------
+   The shop's card and the book's: warm paper in a frame of a vine with flowers (src/ui/frames/vine.webp: its corners and a
+   run of each edge, a 9-slice). The frame is a layer of its own under the card's content (the card isolates it: over its
+   paper, under its buttons) that takes no room and no tap, so nothing inside moves. The tab picked: light paper in a lilac ring - the lilac signs keep their contrast. */
+#shop .shop-card, #book .book-card { background: #f8efde; border-radius: 14px; isolation: isolate; }
+#shop .shop-card::before, #book .book-card::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  border: 44px solid transparent; border-image: url('./ui/frames/vine.webp') 91 / 44px / 0 round; }
+#shop .shop-tabs button.sel, #book .shop-tabs button.sel { background: #fffaf0; box-shadow: 0 0 0 3px #a56bff; }
+@media (max-height: 480px) {
+  #shop .shop-card::before, #book .book-card::before { border-width: 34px; border-image-width: 34px; }
+}
