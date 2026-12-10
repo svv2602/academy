@@ -30,15 +30,16 @@ import { SUPPLY_LOOK } from './supplies';
 import { t, tf, voiceText, type Key, type SpokenKey } from './strings';
 import { DRESS, HAIR } from './ui';
 import { wearSatchel } from '../game/satchel';
+import { PATTERNS, SHOES, hasWear, outfitOf, setShoeColor, wear as wearOutfit } from '../game/wardrobe';
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 
 /** The free colours of the wings; the first is the one the petals always had (save.ts WING_COLOR). */
 export const WING_COLORS = ['#d8f6ff', '#ffd1ec', '#e6d4ff', '#fff3b8', '#c9ffe0'];
 const SLOTS: readonly Slot[] = ['head', 'wand', 'wings', 'trail'];
-type Tab = 'dress' | 'hair' | Slot | PetWearer | 'potions' | 'finds';
+type Tab = 'dress' | 'shoes' | 'hair' | Slot | PetWearer | 'potions' | 'finds';
 const TABS: readonly { id: Tab; icon: string }[] = [
-  { id: 'dress', icon: '👗' }, { id: 'hair', icon: '💇‍♀️' }, { id: 'wings', icon: '🪽' },
+  { id: 'dress', icon: '👗' }, { id: 'shoes', icon: '👟' }, { id: 'hair', icon: '💇‍♀️' }, { id: 'wings', icon: '🪽' },
   { id: 'head', icon: '👑' }, { id: 'wand', icon: '🪄' }, { id: 'trail', icon: '✨' },
   { id: 'cat', icon: '🐱' }, { id: 'fawn', icon: '🦌' }, { id: 'owlet', icon: '🦉' }, { id: 'bulchik', icon: '🐲' }, { id: 'potions', icon: '🧪' },
   // the finds she found once (PLAY-40, src/game/findshop.ts): shown once she has found one
@@ -53,6 +54,13 @@ export const ICON: Record<string, string> = {
   fairy_flower_clip: '🌸', sugar_wreath: '🌼', key_clip: '🗝️', wand_firefly: '💫', wand_seaberry: '🍇', wand_cloudpeach: '🍑', bulchik_coral_necklace: '📿',
   tiara: '👸', wizard_cap: '🎩', elf_ears: '🧝', wand_flower: '🌼', wand_moon: '🌙', wand_leaf: '🍃',
 };
+/**
+ * The picture over a wardrobe tile (src/game/wardrobe.ts): the patterns drawn by style.css `.wear-<id>` add a sign where
+ * a gradient would not read; the pairs are signs.
+ */
+const WEAR_ICON: Record<string, string> = { flowers: '🌸', waves: '🌊', starry: '⭐', shoes: '👟', bow: '🎀', boots: '🥾', winged: '🪽' };
+/** The white of the palette: the shoes as they were made. */
+const WHITE = '#ffffff';
 /** The price of a tile: the deal of the day has its own price crossed out before the new one. */
 const priceCap = (price: number, was?: number) => (was ? `<s>${was}</s> ${price} ⭐` : `${price} ⭐`);
 /** The camera distance while the screen is open: the heroine is seen close up beside the card. */
@@ -150,6 +158,26 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): () => void {
       box.appendChild(b);
     }
     return box;
+  };
+
+  /**
+   * The row of the wardrobe's patterns or pairs she has (src/game/wardrobe.ts): none of it while only the one she always
+   * had is hers. A pattern's tile shows it in the dress's colour (the patterns' look, style.css `.wear`).
+   */
+  const renderWardrobe = (ids: readonly string[], now: string) => {
+    const mine = ids.filter((id) => hasWear(save, id));
+    if (mine.length < 2) return;
+    const row = document.createElement('div');
+    row.className = 'tiles';
+    for (const id of mine) {
+      const b = button('tile' + (id === now ? ' sel' : ''), `<span class="ic wear wear-${id}" style="--c:${save.dress}">${WEAR_ICON[id] ?? ''}</span>`, () => {
+        if (wearOutfit(save, id)) { hooks.applyLook(); hooks.persist(); }
+        cheer(); render();
+      });
+      b.dataset.wear = id;
+      row.appendChild(b);
+    }
+    items.appendChild(row);
   };
 
   const tapThing = (slot: Slot, id: string | null) => {
@@ -332,7 +360,16 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): () => void {
     if (isWearer(tab)) { renderPet(tab); return; }
     if (tab === 'dress' || tab === 'hair') {
       const key = tab;
+      if (key === 'dress') renderWardrobe(PATTERNS, outfitOf(save).pattern);
       items.appendChild(swatches(key === 'dress' ? DRESS : HAIR, save[key], (c) => { save[key] = c; hooks.applyLook(); hooks.persist(); }));
+      renderAct(null);
+      return;
+    }
+    if (tab === 'shoes') {
+      // the pairs she has (src/game/wardrobe.ts), then their colour: any of the dress's; white is the white they were made in
+      const now = outfitOf(save);
+      renderWardrobe(SHOES, now.shoes);
+      items.appendChild(swatches(DRESS, now.shoeColor ?? WHITE, (c) => { setShoeColor(save, c === WHITE ? null : c); hooks.applyLook(); hooks.persist(); }));
       renderAct(null);
       return;
     }

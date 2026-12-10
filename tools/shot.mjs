@@ -2012,6 +2012,57 @@ try {
         await g(([x, z]) => __game.teleport(x, z), back); await gameWait(1);
         console.log(`the heroine: one model, feet on the ground in ${(await g(() => __game.hero.actions.size))} clips, ${body.skin} skin texels kept, ${body.dressPainted} dress texels painted`);
 
+        // ---- her wardrobe (src/game/wardrobe.ts, the map of zones public/hero/zones.webp): every pattern re-paints the
+        // dress's zone and nothing out of the zones; a colour of the shoes paints the shoes only, the boots the socks too;
+        // white shoes are the texture as it was; pictures close up; the save's wardrobe as it was afterwards ----
+        const wardrobeFail = (what) => { throw new Error(`her wardrobe: ${what}`); };
+        const kept = await g(() => (__game.save.wardrobe ? JSON.parse(JSON.stringify(__game.save.wardrobe)) : null));
+        try {
+          const wr = await g(async () => {
+            const out = { errors: [], dress: {}, shoes: 0, socks: 0 };
+            const W = __game.wardrobe, map = __game.hero.model.getObjectByProperty('isSkinnedMesh', true).material.map;
+            const read = (src) => { const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const x = c.getContext('2d'); x.drawImage(src, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
+            const zb = await createImageBitmap(await (await fetch(new URL('hero/zones.webp', document.baseURI))).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+            const zone = read(zb);
+            const now = () => read(map.image);
+            const diff = (a, b, i) => Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 6;
+            W.give('all'); W.wear('plain'); W.wear('shoes'); W.shoeColor(null);
+            const plain = now();
+            for (const id of ['dots', 'flowers', 'stripes', 'waves', 'candy', 'starry', 'rainbow']) {
+              if (!W.wear(id)) { out.errors.push(`${id} could not be worn`); continue; }
+              const d = now(); let dress = 0, outside = 0;
+              for (let i = 0; i < d.length; i += 4) if (diff(plain, d, i)) { if ((zone[i] & 15) === 1) dress++; else outside++; }
+              out.dress[id] = dress;
+              if (outside) out.errors.push(`${id} re-painted ${outside} texels out of the dress's zone`);
+            }
+            W.wear('plain');
+            if (now().some((v, i) => i % 4 !== 3 && Math.abs(v - plain[i]) > 2)) out.errors.push('the plain dress is not the dress as it was');
+            W.shoeColor('#ff5a5f');
+            let d = now();
+            for (let i = 0; i < d.length; i += 4) if (diff(plain, d, i)) { if ((zone[i] & 15) === 3) out.shoes++; else out.errors.push(`a red pair painted a texel of zone ${zone[i] & 15}`); }
+            W.wear('boots'); d = now();
+            for (let i = 0; i < d.length; i += 4) if ((zone[i] & 15) === 4 && diff(plain, d, i)) out.socks++;
+            W.wear('shoes'); W.shoeColor(null);
+            if (now().some((v, i) => i % 4 !== 3 && Math.abs(v - plain[i]) > 2)) out.errors.push('white shoes are not the texture as it was');
+            out.errors = out.errors.slice(0, 5);
+            return out;
+          });
+          if (wr.errors.length) wardrobeFail(wr.errors.join('; '));
+          for (const [id, n] of Object.entries(wr.dress)) if (n < 20000) wardrobeFail(`${id} re-painted only ${n} texels of the dress`);
+          if (wr.shoes < 50000) wardrobeFail(`a colour of the shoes painted only ${wr.shoes} texels of them`);
+          if (wr.socks < 10000) wardrobeFail(`the boots painted only ${wr.socks} texels of the socks`);
+          await g(() => { __game.teleport(0, 14); __game.cam.yaw = 0; __game.closeup(3.2); });
+          for (const [pattern, shoes, color] of [['dots', 'shoes', '#ff5a5f'], ['starry', 'shoes', '#ffd54f'], ['rainbow', 'boots', '#b388ff']]) {
+            await g(([p, sh, c]) => { __game.wardrobe.wear(p); __game.wardrobe.wear(sh); __game.wardrobe.shoeColor(c); }, [pattern, shoes, color]);
+            await gameWait(0.4); await shot(`hero-wardrobe-${pattern}`);
+          }
+          await g(() => __game.closeup(null));
+          await g(([x, z]) => __game.teleport(x, z), back); await gameWait(0.5);
+          console.log(`her wardrobe: ${Object.entries(wr.dress).map(([k, n]) => `${k} ${n}`).join(', ')} dress texels; shoes ${wr.shoes}, socks ${wr.socks}; nothing out of the zones`);
+        } finally {
+          await g((w) => __game.wardrobe.restore(w), kept);
+        }
+
         // ---- her items (PLAY-04, PLAY-05, PLAY-06, src/game/gear.ts): all sixteen modelled items hang on her, none but the petals
         // shown by default; each modelled item, in every clip sampled 13 times, rides on its bone (the distance from a point
         // of the item to the bone stays the same within 1 cm and within the reach of its slot); in Walk, Run, Jump and
@@ -4598,6 +4649,32 @@ try {
           if (Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) > 0.05) fail('the heroine walks while the shop is open');
         }
         await shot('shop-dress'); await checkLinks('shop');
+        // the wardrobe's rows (src/game/wardrobe.ts, src/ui/shop.ts renderWardrobe): every pattern and pair given, the
+        // dress's tab with its patterns and the shoes' tab measured at their fullest; a tap on a pattern and on a colour of
+        // the shoes wears them and stores them; the save's wardrobe as it was afterwards
+        {
+          const keptWear = await g(() => (__game.save.wardrobe ? JSON.parse(JSON.stringify(__game.save.wardrobe)) : null));
+          try {
+            await g(() => __game.wardrobe.give('all'));
+            await tab('shoes'); await tab('dress');
+            const tiles = await g(() => [...document.querySelectorAll('#shopItems [data-wear]')].map((b) => b.dataset.wear));
+            if (tiles.join() !== 'plain,dots,flowers,stripes,waves,candy,starry,rainbow') fail(`the dress's patterns: ${tiles.join(', ')}`);
+            await tap('#shopItems [data-wear=dots]'); await calm();
+            if ((await g(() => __game.wardrobe.state().pattern)) !== 'dots' || (await stored()).wardrobe?.dress !== 'dots') fail('a tap on the dots did not put them on and store them');
+            await shot('shop-wardrobe-dress');
+            await tab('shoes');
+            const pairs = await g(() => [...document.querySelectorAll('#shopItems [data-wear]')].map((b) => b.dataset.wear));
+            if (pairs.join() !== 'shoes,bow,boots,winged') fail(`the shoes' pairs: ${pairs.join(', ')}`);
+            await tap('#shopItems .swatches [data-color="#ff5a5f"]'); await calm();
+            if ((await g(() => __game.wardrobe.state().shoeColor)) !== '#ff5a5f' || (await stored()).wardrobe?.shoeColor !== '#ff5a5f') fail('a tap on red did not colour the shoes and store it');
+            await shot('shop-wardrobe-shoes');
+            await tap('#shopItems .swatches [data-color="#ffffff"]'); await calm();
+            if ((await g(() => __game.wardrobe.state().shoeColor)) !== null) fail('white did not give the shoes back their own white');
+          } finally {
+            await g((w) => __game.wardrobe.restore(w), keptWear);
+          }
+          await tab('dress');
+        }
         // 1. tried on, closed without buying: it comes off, nothing is spent or stored
         await tab('head');
         const tryId = await g(() => ['wreath', 'crown', 'wizard_hat'].find((id) => !__game.save.owned.includes(id)));

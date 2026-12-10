@@ -1761,6 +1761,31 @@ describe('the things the pets wear: `petGear`, a field of version 4 without a ne
   });
 });
 
+describe('the wardrobe: `wardrobe`, a field of version 5 without a new version (src/game/wardrobe.ts)', () => {
+  const load = (fields: Record<string, unknown>) => {
+    storage.setItem(KEY, JSON.stringify({ ...defaultSave(), ...fields }));
+    return loadSave();
+  };
+  it('absent in a fresh save and in an old one; read and written as it is', () => {
+    expect('wardrobe' in defaultSave()).toBe(false);
+    expect('wardrobe' in load({})).toBe(false);
+    const w = { v: 1, dress: 'dots', shoes: 'boots', shoeColor: '#ff5a5f', owned: ['dots', 'boots'] };
+    storeSave(load({ wardrobe: w }));
+    expect(loadSave().wardrobe).toEqual(w);
+  });
+  it('of version 1: a damaged id or colour is dropped, the list keeps its texts once; unknown ids and fields are kept', () => {
+    expect(load({ wardrobe: { v: 1, dress: 3, shoes: '', shoeColor: null, owned: ['dots', 7, 'dots', '', 'cape'] } }).wardrobe)
+      .toEqual({ v: 1, owned: ['dots', 'cape'] });
+    expect(load({ wardrobe: { v: 1, owned: 'dots' } }).wardrobe).toEqual({ v: 1, owned: [] });
+    expect(load({ wardrobe: { v: 1, dress: 'later', hat: 'x' } }).wardrobe).toEqual({ v: 1, dress: 'later', hat: 'x' });
+  });
+  it('of a later version: kept as it is; damaged: none', () => {
+    const later = { v: 2, dress: { style: 'x' }, owned: 'all' };
+    expect(load({ wardrobe: later }).wardrobe).toEqual(later);
+    for (const bad of [3, 'x', null, ['dots'], { dress: 'dots' }]) expect('wardrobe' in load({ wardrobe: bad }), JSON.stringify(bad)).toBe(false);
+  });
+});
+
 describe('the time of day chosen by the parent (save.daytime, 2026-12-08) - a field without a new version', () => {
   const load = (fields: Record<string, unknown>) => {
     storage.setItem(KEY, JSON.stringify({ ...defaultSave(), ...fields }));
