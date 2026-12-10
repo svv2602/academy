@@ -11024,5 +11024,29 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_closet_hello": {
+  "text": "Ось твоя шафа! Тут сукні й черевички.",
+  "heard": "Ось твоя шафа, тут сукні і черевички.",
+  "score": 0.971,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_closet_dress": {
+  "text": "У шафі нова сукня!",
+  "heard": "У шафі нова сукня.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_closet_shoes": {
+  "text": "Нові черевички вже в шафі!",
+  "heard": "Мої черевички уже в шафі.",
+  "score": 0.857,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

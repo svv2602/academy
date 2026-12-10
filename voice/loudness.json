@@ -4804,6 +4804,21 @@
   "tp": -4.08,
   "sha256": "17f7cb5c39965840a56bb5e3ac6a41af94f17b177ca549e8415df53c9170d44e"
  },
+ "worlds-data/glade/voice/glade/glade_closet_dress.mp3": {
+  "lufs": -18.14,
+  "tp": -1.85,
+  "sha256": "92531cdb8a5612e7f39add315b3ce657d1f8f72cc1189cdd658d2ebbf9814bf7"
+ },
+ "worlds-data/glade/voice/glade/glade_closet_hello.mp3": {
+  "lufs": -17.94,
+  "tp": -2.94,
+  "sha256": "a5714b1da28d8fe6e970ddea8c778921dcedea7ead625e25f9e933b3ce5a272d"
+ },
+ "worlds-data/glade/voice/glade/glade_closet_shoes.mp3": {
+  "lufs": -18.05,
+  "tp": -4.05,
+  "sha256": "ab5b54e54d238e431b293d0124459521aca9608c76468723df06a7e2ed6c8909"
+ },
  "worlds-data/glade/voice/glade/glade_door.mp3": {
   "lufs": -17.95,
   "tp": -1.77,
