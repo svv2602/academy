@@ -26,6 +26,7 @@ import { buyFind, findPrice, cannotBuyFind, findsForSale, leftToday, markFindsSa
 import { inStash } from '../game/stash';
 import type { CollectKind } from '../game/collections';
 import { findIcon } from './finds';
+import { iconHtml, setSignText, signHtml } from './icons';
 import { SUPPLY_LOOK } from './supplies';
 import { t, tf, voiceText, type Key, type SpokenKey } from './strings';
 import { DRESS, HAIR } from './ui';
@@ -62,7 +63,7 @@ const WEAR_ICON: Record<string, string> = { flowers: '🌸', waves: '🌊', star
 /** The white of the palette: the shoes as they were made. */
 const WHITE = '#ffffff';
 /** The price of a tile: the deal of the day has its own price crossed out before the new one. */
-const priceCap = (price: number, was?: number) => (was ? `<s>${was}</s> ${price} ⭐` : `${price} ⭐`);
+const priceCap = (price: number, was?: number) => (was ? `<s>${was}</s> ${price} ${iconHtml('star')}` : `${price} ${iconHtml('star')}`);
 /** The camera distance while the screen is open: the heroine is seen close up beside the card. */
 const CLOSEUP = 3.2;
 
@@ -176,7 +177,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     const row = document.createElement('div');
     row.className = 'tiles';
     for (const id of mine) {
-      const b = button('tile' + (id === now ? ' sel' : ''), `<span class="ic wear wear-${id}" style="--c:${save.dress}">${WEAR_ICON[id] ?? ''}</span>`, () => {
+      const b = button('tile' + (id === now ? ' sel' : ''), `<span class="ic wear wear-${id}" style="--c:${save.dress}">${WEAR_ICON[id] ? signHtml(`wear-${id}`, WEAR_ICON[id]) : ''}</span>`, () => {
         if (wearOutfit(save, id)) { hooks.applyLook(); hooks.persist(); }
         cheer(); render();
       });
@@ -217,7 +218,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     if (st?.kind !== 'price') return;
     const b = button('big small' + (st.short > 0 ? ' short' : ''), '', () => { tapBuy(slot, id); render(); });
     b.id = 'shopBuy'; b.dataset.id = id;
-    b.textContent = st.short > 0 ? tf('shop_short', { n: st.short }) : tf('shop_buy', { n: st.price });
+    setSignText(b, st.short > 0 ? tf('shop_short', { n: st.short }) : tf('shop_buy', { n: st.price }));
     act.appendChild(b);
   }
 
@@ -231,7 +232,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     row.className = 'tiles';
     for (const k of kinds) {
       const n = inStash(save, k);
-      const b = button('tile' + (find === k ? ' sel' : ''), `<span class="ic">${findIcon(k)}</span><span class="cap">${findPrice(k)} ⭐${n > 0 ? ` · ${tf('shop_stock', { n })}` : ''}</span>`, () => { find = k; render(); });
+      const b = button('tile' + (find === k ? ' sel' : ''), `<span class="ic">${findIcon(k)}</span><span class="cap">${findPrice(k)} ${iconHtml('star')}${n > 0 ? ` · ${tf('shop_stock', { n })}` : ''}</span>`, () => { find = k; render(); });
       b.dataset.id = k;
       row.appendChild(b);
     }
@@ -252,7 +253,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
       render();
     });
     b.id = 'shopBuy'; b.dataset.id = kind;
-    b.textContent = short > 0 ? tf('shop_short', { n: short }) : tf('shop_buy', { n: findPrice(kind) });
+    setSignText(b, short > 0 ? tf('shop_short', { n: short }) : tf('shop_buy', { n: findPrice(kind) }));
     const note = document.createElement('span');
     note.className = 'finds-left'; note.textContent = tf('shop_finds_left', { n: left });
     act.append(b, note);
@@ -284,7 +285,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
       render();
     });
     b.id = 'shopBuy'; b.dataset.id = id;
-    b.textContent = short > 0 ? tf('shop_short', { n: short }) : tf('shop_buy', { n: price });
+    setSignText(b, short > 0 ? tf('shop_short', { n: short }) : tf('shop_buy', { n: price }));
     act.appendChild(b);
   }
 
@@ -298,7 +299,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
       const cap = !st || st.kind === 'owned' ? '' : st.kind === 'price' ? priceCap(st.price, st.was) : st.kind === 'trade' ? t('shop_trade') : t('shop_rare');
       const cls = 'tile' + ((peek === null ? shownPet === id : peek === id) ? ' sel' : '') + (st?.kind === 'rare' ? ' sil' : '')
         + (st?.kind === 'price' && st.was ? ' deal' : '');
-      const b = button(cls, `<span class="ic">${ICON[id ?? 'none'] ?? '❔'}</span>${cap ? `<span class="cap">${cap}</span>` : ''}`, () => { tapPet(pet, id); render(); });
+      const b = button(cls, `<span class="ic">${signHtml(`item-${id ?? 'none'}`, ICON[id ?? 'none'] ?? '❔')}</span>${cap ? `<span class="cap">${cap}</span>` : ''}`, () => { tapPet(pet, id); render(); });
       b.dataset.id = id ?? 'none';
       row.appendChild(b);
     }
@@ -311,7 +312,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     if (!id || st?.kind !== 'price') return;
     const b = button('big small' + (st.short > 0 ? ' short' : ''), '', () => { tapBuyPet(pet, id); render(); });
     b.id = 'shopBuy'; b.dataset.id = id;
-    b.textContent = st.short > 0 ? tf('shop_short', { n: st.short }) : tf('shop_buy', { n: st.price });
+    setSignText(b, st.short > 0 ? tf('shop_short', { n: st.short }) : tf('shop_buy', { n: st.price }));
     act.appendChild(b);
   }
 
@@ -353,7 +354,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
       if (isWearer(tb.id) && !petOpen(save, tb.id)) continue;   // a pet's tab once it is found
       if (tb.id === 'finds' && !forSale().length) continue;       // the finds' once one is found (PLAY-40)
       if (tb.id === 'cat') { const br = document.createElement('span'); br.className = 'tab-break'; tabs.appendChild(br); }
-      const b = button(tb.id === tab ? 'sel' : '', tb.icon, () => {
+      const b = button(tb.id === tab ? 'sel' : '', signHtml(`tab-${tb.id}`, tb.icon), () => {
         tab = tb.id; peek = null; potion = null; find = null; render();
         // the finds' tab: the cat tells of it the first time a day (PLAY-40)
         if (tab === 'finds' && !findsSaid(save, dailyDay())) { markFindsSaid(save, dailyDay()); hooks.persist(); speak('shop_finds_hi'); }
@@ -389,7 +390,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
       const cap = !st || st.kind === 'owned' ? '' : st.kind === 'price' ? priceCap(st.price, st.was) : st.kind === 'reward' ? (st.reward === 'trade' ? t('shop_trade') : '🎁') : t('shop_achieve');
       const cls = 'tile' + (shown(slot) === id && peek === null ? ' sel' : '') + (st?.kind === 'silhouette' ? ' sil' : '') + (peek !== null && peek === id ? ' sel' : '')
         + (st?.kind === 'price' && st.was ? ' deal' : '');
-      const b = button(cls, `<span class="ic">${ICON[id ?? 'none'] ?? '❔'}</span>${cap ? `<span class="cap">${cap}</span>` : ''}`, () => { tapThing(slot, id); cheer(); render(); });
+      const b = button(cls, `<span class="ic">${signHtml(`item-${id ?? 'none'}`, ICON[id ?? 'none'] ?? '❔')}</span>${cap ? `<span class="cap">${cap}</span>` : ''}`, () => { tapThing(slot, id); cheer(); render(); });
       b.dataset.id = id ?? 'none';
       row.appendChild(b);
     }

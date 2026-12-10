@@ -41,6 +41,7 @@ import { strings as cpaStrings } from './game/tasks/strings-cpa';
 import { bindUpdate, el, hideNotice, initStart, showNotice, showPack, showUpdate, showUpdateInfo } from './ui/ui';
 import { initSupplyRow } from './ui/supplies';
 import { initTuningPanel } from './ui/tuning';
+import { watchIcons } from './ui/icons';
 import { DEFAULT_WORLD, INSTALLED, WORLDS, nextWorlds } from './worlds';
 import { knowWorlds } from './game/artifacts';
 
@@ -48,6 +49,8 @@ import { knowWorlds } from './game/artifacts';
 (window as Window & { amwStarted?: () => void }).amwStarted?.();
 // The journal of errors (src/core/errlog.ts): from the first moment the code runs, for the parents' section.
 installErrlog(__BUILD_COMMIT__);
+// The menus' drawn signs (src/ui/icons.ts): each sign coming into the page takes its picture; none in the build - nothing.
+watchIcons();
 const params = new URLSearchParams(location.search);
 /** The part of the loading bar the download of the world where she stopped takes at the launch (when it is needed). */
 const LAUNCH_DOWNLOAD_SHARE = 0.8;

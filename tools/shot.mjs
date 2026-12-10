@@ -4716,7 +4716,7 @@ try {
           await tab(slot);
           await tap(`#shopItems [data-id=${id}]`); await calm();
           const before = await state();
-          const label = await page.textContent('#shopBuy').catch(() => '');
+          const label = await g(() => __game.icons.text(document.querySelector('#shopBuy'))).catch(() => '');
           if (!label.includes(`${price} ⭐`) || (await g(() => document.querySelector('#shopBuy').classList.contains('short')))) fail(`the button under ${id} (${price} ⭐) with ${before.stars} stars: "${label}"`);
           await g((it) => { window.__stars.buy = it; }, { id, price });
           await tap('#shopBuy'); await calm();
@@ -4749,7 +4749,7 @@ try {
         const s2a = await state();
         if (s2a.stars < 40) {
           await tap('#shopItems [data-id=trail_sparkle]'); await calm();
-          const b = await g(() => { const e = document.querySelector('#shopBuy'); return e && { text: e.textContent, short: e.classList.contains('short') }; });
+          const b = await g(() => { const e = document.querySelector('#shopBuy'); return e && { text: __game.icons.text(e), short: e.classList.contains('short') }; });
           const need = 40 - s2a.stars;
           if (!b) fail('no button under a thing she cannot buy yet');
           if (!b.short || !b.text.includes(`${need} ⭐`) || b.text.includes('40')) fail(`the button of the sparkles with ${s2a.stars} of 40 stars: "${b.text}" (short ${b.short}), not "${need} ⭐ more"`);
@@ -4838,7 +4838,7 @@ try {
         for (const [n, [id, price]] of buys.entries()) {
           if (n === 0) { await tap(`#shopItems [data-id=${id}]`); await calm(); } else await press1(`#shopItems [data-id=${id}]`);
           const before = await st();
-          const label = await page.textContent('#shopBuy').catch(() => '');
+          const label = await g(() => __game.icons.text(document.querySelector('#shopBuy'))).catch(() => '');
           if (!label.includes(`${price} ⭐`)) fail(`the button under ${id} (${price} ⭐) with ${before.stars} stars: "${label}"`);
           await g((it) => { window.__stars.buy = it; }, { id, price, stock: (before.supplies[id] ?? 0) + 1 });
           if (n === 0) { await tap('#shopBuy'); await calm(); } else await press1('#shopBuy');
@@ -4891,7 +4891,7 @@ try {
         const press1 = async (sel) => { if (!(await g((s) => { const e = document.querySelector(s); e?.click(); return !!e; }, sel))) fail(`no ${sel} to press`); await framesDrawn(1); };
         const st = () => g(() => ({ stars: __game.save.stars, stash: { ...(__game.save.stash ?? {}) }, buy: __game.save.findBuy ?? null, found: [...(__game.save.worlds.fairy?.found ?? [])],
           tabs: [...document.querySelectorAll('#shopTabs [data-tab]')].map((b) => b.dataset.tab), say: document.querySelector('#shopSay')?.dataset.key ?? null,
-          act: document.querySelector('#shopAct')?.textContent ?? '' }));
+          act: __game.icons.text(document.querySelector('#shopAct')) }));
         // a day of its own; one find of the fairies found (the first of their list) and the stars for five at its price
         const day = '2031-03-03';
         // in place, and taken back after: the scene of the world holds this very array (src/game/collect-items.ts), a new
@@ -4920,7 +4920,7 @@ try {
         await tap(`#shopItems [data-id=${kind}]`); await calm();
         for (let n = 0; n < 5; n++) {
           const before = await st();
-          const label = await page.textContent('#shopBuy').catch(() => '');
+          const label = await g(() => __game.icons.text(document.querySelector('#shopBuy'))).catch(() => '');
           if (!label.includes(`${price} ⭐`)) fail(`the button under ${kind} (${price} ⭐) with ${before.stars} stars: "${label}"`);
           const have = before.stash[kind] ?? 0;
           await g((it) => { window.__stars.buy = it; }, { id: kind, price, stash: have + 1 });
@@ -7754,10 +7754,10 @@ try {
         if (!(await g(() => !!document.querySelector('#btnShop .dealmark')))) fail('no mark of the deal on the shop button');
         await tap('#btnShop'); await calm();
         await gameFor(() => document.getElementById('shopSay')?.dataset.key === 'shop_deal', null, 10).catch(() => fail('the cat did not tell of the deal'));
-        const tile = await g((id) => { const e = document.querySelector(`#shopItems [data-id=${id}]`); return e && { deal: e.classList.contains('deal'), cap: e.textContent }; }, d.id);
+        const tile = await g((id) => { const e = document.querySelector(`#shopItems [data-id=${id}]`); return e && { deal: e.classList.contains('deal'), cap: __game.icons.text(e) }; }, d.id);
         if (!tile?.deal || !tile.cap.includes(`${d.price} ⭐`) || !tile.cap.includes(String(d.was))) fail(`the tile of ${d.id} on the tab the shop opened on: ${JSON.stringify(tile)}, expected the ribbon, ${d.was} crossed out and ${d.price} ⭐`);
         await tap(`#shopItems [data-id=${d.id}]`); await calm();
-        const label = await page.textContent('#shopBuy').catch(() => '');
+        const label = await g(() => __game.icons.text(document.querySelector('#shopBuy'))).catch(() => '');
         if (!label.includes(`${d.price} ⭐`)) fail(`the button under the deal says "${label}", expected ${d.price} ⭐`);
         const before = await g((id) => ({ stars: __game.save.stars, stock: __game.save.supplies?.[id] ?? 0 }), d.id);
         const supply = SUPPLY.includes(d.id);
@@ -7787,7 +7787,7 @@ try {
         const worn = () => g(() => __game.petWorn());
         const buyIt = async (id, price) => {
           await tap(`#shopItems [data-id=${id}]`); await calm();
-          const label = await page.textContent('#shopBuy').catch(() => '');
+          const label = await g(() => __game.icons.text(document.querySelector('#shopBuy'))).catch(() => '');
           if (!label.includes(`${price} ⭐`)) fail(`the button under ${id} says "${label}", expected ${price} ⭐`);
           const before = await g(() => __game.save.stars);
           await g((it) => { window.__stars.buy = it; }, { id, price });
