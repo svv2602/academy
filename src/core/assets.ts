@@ -252,19 +252,28 @@ export async function texturedParts(path: string, height: number, normals: 'mode
 
 export interface Rig { root: THREE.Group; model: THREE.Object3D; clips: Map<string, THREE.AnimationClip>; }
 
+/**
+ * The prefix of the little things of our own shapes a character's file carries on its bones (a cap, a bow; tools/looks/residents.mjs
+ * writes them, all of one character one skinned mesh): it is not counted in the character's height - a cap on top does not
+ * make the one under it smaller - and casts no shadow, one draw call and no more.
+ */
+export const LOOK_PREFIX = 'look_';
+const isLook = (o: THREE.Object3D): boolean => o.name.startsWith(LOOK_PREFIX);
+
 /** Animated character: an independent skinned clone scaled to `height` metres, feet on y=0. */
 export async function rig(path: string, height: number, smooth = false): Promise<Rig> {
   const g = await gltf(path);
   const model = cloneSkinned(g.scene);
   model.updateMatrixWorld(true);
-  const bb = new THREE.Box3().setFromObject(model);
+  const bb = new THREE.Box3();
+  model.traverse((o) => { if ((o as THREE.Mesh).isMesh && !isLook(o)) bb.expandByObject(o, false); });
   const s = height / (bb.max.y - bb.min.y);
   model.scale.setScalar(s);
   model.position.y = -bb.min.y * s;
   model.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
-    m.castShadow = true;
+    m.castShadow = !isLook(m);
     m.frustumCulled = false; // skinned bounds are bind-pose only
     if (smooth) {
       // Faceted low-poly -> soft toy: weld vertices by position (skin data included) and re-average the normals.

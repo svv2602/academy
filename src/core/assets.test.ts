@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { describe, expect, it, vi } from 'vitest';
 import { RETRIES, loadCache, retry } from './assets';
-import { gltf, release, resetProgress, rig, setProgressHandler, shared, staticGeo, texturedParts, withScope } from './assets';
+import { LOOK_PREFIX, gltf, release, resetProgress, rig, setProgressHandler, shared, staticGeo, texturedParts, withScope } from './assets';
 
 // The scopes below are tested on the real loader of the game with only the network replaced: this GLTFLoader gives
 // models built here from real Three.js objects, can hold a model back (`gate`), can fail it (`blocked`) and can fail
@@ -150,6 +150,11 @@ net.make = (path) => {
   const map = watch('map', new THREE.Texture());
   const mat = watch('material', new THREE.MeshStandardMaterial({ map, normalMap: watch('normalMap', new THREE.Texture()) }));
   const scene = new THREE.Group().add(new THREE.Mesh(geo, mat));
+  if (path.endsWith('/capped')) {   // a little thing of our own on top, two units over the model (tools/looks/residents.mjs)
+    const cap = new THREE.Mesh(watch('cap geometry', geo.clone()), mat);
+    cap.name = `${LOOK_PREFIX}cap`; cap.position.y = 2;
+    scene.add(cap);
+  }
   const fake: Fake = { gltf: { scene, scenes: [scene], animations: [] } as unknown as GLTF, freed, map };
   built.set(path, [...(built.get(path) ?? []), fake]);
   return fake.gltf;
@@ -449,5 +454,17 @@ describe('the loading bar (TECH-15)', () => {
       open(); await good;
       expect(seen).toEqual([1]);
     } finally { vi.useRealTimers(); net.blocked.delete('p4/broken'); setProgressHandler(() => {}); }
+  });
+});
+
+describe('rig: a little thing of our own on a character', () => {
+  it('is not counted in its height and casts no shadow; the character does', async () => {
+    const { model } = await withScope('w15', () => rig('t15/capped', 2));
+    const [body, cap] = model.children as THREE.Mesh[];
+    expect(model.scale.y).toBeCloseTo(2);   // the one-unit body made two tall, the cap over it not counted
+    expect(body.castShadow).toBe(true);
+    expect(cap.name).toBe(`${LOOK_PREFIX}cap`);
+    expect(cap.castShadow).toBe(false);
+    release('w15');
   });
 });

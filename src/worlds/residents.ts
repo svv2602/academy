@@ -45,7 +45,7 @@ export const SEA_FIGURES: Readonly<Record<string, Figure>> = {
   khvylia: { h: 1.9, r: 0.32, color: '#7fb8d8', top: '#f0c75a' },    // a mermaid: tall, her crown
   bulk: { h: 0.9, r: 0.35, color: '#3fc2b0', lift: 0.6 },             // a sea dragon floating over the corals
   pantsyr: { h: 0.7, r: 0.6, color: '#6f9a6a' },                     // a turtle: low and wide
-  kleshnya: { h: 0.55, r: 0.45, color: '#d8503a' },                  // a crab
+  kleshnya: { h: 0.55, r: 0.45, color: '#8a6fd0' },                  // a crab, violet like his model (tools/looks/residents.mjs)
   iskorka: { h: 0.35, r: 0.18, color: '#f2a640', lift: 1.0, top: '#fff6a0' },  // a little fish with its light
 };
 // m, the height of each model of the sea beside her 1.53 (the customer's word of 2026-11-24 on the proportions: Bulk her
@@ -63,9 +63,9 @@ export const SWEET_FIGURES: Readonly<Record<string, Figure>> = {
 
 /** The Sky Islands: each one's height, girth, colour and the mark on its top. */
 export const SKY_FIGURES: Readonly<Record<string, Figure>> = {
-  lazur: { h: 1.7, r: 0.3, color: '#cfe2ff', top: '#ffffff' },          // the cloud fairy, white and blue
+  lazur: { h: 1.7, r: 0.3, color: '#8cc4ea', top: '#8a5a3a' },          // the cloud fairy: a sky-blue dress, chestnut curls
   gromykhalo: { h: 3.2, r: 1.1, color: '#5fae4a', top: '#ffd166' },     // the big good dragon, green and gold
-  mertsal: { h: 1.75, r: 0.32, color: '#4a3f8a', top: '#ffe27a' },      // the old stargazer: a starry mantle, a golden cap
+  mertsal: { h: 1.75, r: 0.32, color: '#2f7f78', top: '#ffe27a' },      // the old stargazer: a sea-green mantle, a golden star
   veterok: { h: 1.35, r: 0.26, color: '#3c7fd0', top: '#e8483c' },      // the ship's boy: blue jacket, red cap
   chirika: { h: 0.85, r: 0.22, color: '#2f3f6a', top: '#c8502a' },       // the swallow-postwoman, bigger than the birds
 };
@@ -77,8 +77,11 @@ export const SKY_MODELS: Readonly<Record<string, ResidentModel>> = {
   lazur: { path: 'sky/lazur', h: 1.7 }, gromykhalo: { path: 'sky/gromykhalo', h: 3.2 }, mertsal: { path: 'sky/mertsal', h: 1.75 },
   veterok: { path: 'sky/veterok', h: 1.35 }, chirika: { path: 'creatures/bird', h: 0.85 },
 };
-/** Gromykhalo's colours by the materials of Dragon Evolved: its body green, its belly and wings' skin gold. */
-export const GROMYKHALO_COLOURS: Readonly<Record<string, string>> = { Dragon_Main: '#5fae4a', Dragon_Secondary: '#e8c35a' };
+/**
+ * Gromykhalo's colours by the materials of Dragon Evolved: its body green, its belly and wings' skin gold; its horns and
+ * fangs cream (the residents' looks of 2026-12-10, tools/looks/residents.mjs: grey horns and fangs read «a goblin»).
+ */
+export const GROMYKHALO_COLOURS: Readonly<Record<string, string>> = { Dragon_Main: '#5fae4a', Dragon_Secondary: '#e8c35a', Dragon_Horn: '#f6e7c1' };
 /**
  * Chirika's colours by the bird's materials: a swallow's dark blue back and crest, her face and belly light (the review
  * of the residents' looks, 2026-12-10: the orange crest made her a cockatiel).
