@@ -173,6 +173,16 @@ the customer's charge of 2026-12-10 20:13 («…делай согласован�
 frames of our own models of the game) — generated with the model Magnific One through the Magnific service on 2026-12-10 (paid
 Plus subscription), dedicated to the public domain under CC0 1.0; viewed and accepted by the lead on the customer's charge of
 2026-12-10 20:13 («…делай согласование самостоятельно - ты ведущая»). Made into webp by `tools/art.mjs`.
+`book-ach-all_skills.webp`, `book-ach-all_world_stars.webp`, `book-ach-clean_ten.webp`, `book-ach-collector.webp`,
+`book-ach-days_3.webp`, `book-ach-days_5.webp`, `book-ach-explorer.webp`, `book-ach-fifty_tasks.webp`,
+`book-ach-first_artifact.webp`, `book-ach-first_shard.webp`, `book-ach-first_task.webp`, `book-ach-secret_chest.webp`,
+`book-ach-three_secrets.webp`, `book-ach-tree_bloom.webp`, `book-ach-try_again.webp`, `book-card-sky.webp`,
+`book-card-sweet.webp`, `book-chg-hide_played.webp`, `book-chg-letter_delivered.webp`, `sky-post-flower.webp`,
+`sky-post-heart.webp`, `sky-post-sun.webp` (the postcards of the Sweet Land and the Sky Islands, two more pictures of the
+changes, the three pictures of Chirika's letter and the medals of the achievements - the medals cut from their background by the
+same service) — generated with the model Magnific One through the Magnific service on 2026-12-10 (paid Plus subscription),
+dedicated to the public domain under CC0 1.0; viewed and accepted by the lead on the customer's charge of 2026-12-10 20:13
+(«…делай согласование самостоятельно - ты ведущая»). Made into webp by `tools/art.mjs`.
 
 Cut-scene frames of the first world (WORLD-13; `public/story/`), each file:
 `w1_intro_1.webp`, `w1_intro_2.webp`, `w1_intro_3.webp`, `w1_intro_4.webp`, `w1_intro_5.webp`, `w1_crystal_1.webp`,
