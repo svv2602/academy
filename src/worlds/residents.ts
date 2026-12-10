@@ -57,7 +57,7 @@ export const SWEET_FIGURES: Readonly<Record<string, Figure>> = {
   pastila: { h: 1.7, r: 0.3, color: '#f7a8c8', top: '#ffffff' },       // the fairy confectioner: her white cap
   imbir: { h: 1.1, r: 0.3, color: '#b8763c', top: '#fffaf2' },         // the gingerbread man: his icing
   tyanuchka: { h: 1.85, r: 0.5, color: '#6fd06a', top: '#ffd84a' },     // the marmalade strongman: wide, green and yellow
-  kakao: { h: 1.75, r: 0.32, color: '#6b4226', top: '#f5e6c8' },       // the old miller: chocolate, his flour-white hat
+  kakao: { h: 1.75, r: 0.32, color: '#6b4226', top: '#8a5a3a' },       // the old miller: chocolate, his cocoa-brown hat
   polosatik: { h: 1.0, r: 0.18, color: '#e8364f', top: '#fffaf2' },    // the little candy-cane watchman
 };
 

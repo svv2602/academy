@@ -100,6 +100,63 @@ export function boxOf(body, material) {
   return box;
 }
 
+/** The vertices the joint `bone` carries most (weight over `min`): their bind positions. */
+export function carried(body, bone, min = 0.5) {
+  const out = [];
+  for (const { node, prim, at } of body) {
+    const joints = node.getSkin()?.listJoints().map((j) => j.getName()), j = joints?.indexOf(bone) ?? -1;
+    if (j < 0) continue;
+    const J = prim.getAttribute('JOINTS_0'), W = prim.getAttribute('WEIGHTS_0');
+    for (let i = 0; i < J.getCount(); i++) {
+      const js = J.getElement(i, []), ws = W.getElement(i, []);
+      if (js.some((x, k) => x === j && ws[k] > min)) out.push(new THREE.Vector3(at[i * 3], at[i * 3 + 1], at[i * 3 + 2]));
+    }
+  }
+  if (!out.length) throw new Error(`no vertex carried by "${bone}"`);
+  return out;
+}
+
+/** The end of a limb: of the vertices its joint `bone` carries, the farthest from the joint (a hand, a paw). */
+export function tipOf(doc, body, bone) {
+  const from = jointAt(doc, bone);
+  return carried(body, bone).reduce((a, b) => (b.distanceTo(from) > a.distanceTo(from) ? b : a));
+}
+
+/** The top of the figure over (x, z): the highest vertex within `r` of that upright line. */
+export function topOf(body, x, z, r = 0.06) {
+  let best = null;
+  for (const { at } of body) for (let i = 0; i < at.length; i += 3) {
+    if (Math.hypot(at[i] - x, at[i + 2] - z) > r) continue;
+    if (!best || at[i + 1] > best.y) best = new THREE.Vector3(at[i], at[i + 1], at[i + 2]);
+  }
+  if (!best) throw new Error(`no top over (${x}, ${z})`);
+  return best;
+}
+
+/**
+ * The girth round the point `at` across the axis `axis`: the median distance from that axis of the `points` (a limb's own
+ * vertices, see carried) within `slab` of the plane through `at` (a neck's radius).
+ */
+export function girthAt(points, at, axis, slab = 0.02) {
+  const d = [], v = new THREE.Vector3(), n = axis.clone().normalize();
+  for (const p of points) {
+    v.copy(p).sub(at);
+    const along = v.dot(n);
+    if (Math.abs(along) > slab) continue;
+    d.push(v.addScaledVector(n, -along).length());
+  }
+  if (!d.length) throw new Error('no girth there');
+  d.sort((a, b) => a - b);
+  return d[Math.floor(d.length / 2)];
+}
+
+/** Lets the material `material` glow a little from inside in its own colours: its texture also its emissive map. */
+export function glowFromInside(doc, material, strength) {
+  const m = doc.getRoot().listMaterials().find((x) => x.getName() === material);
+  if (!m) throw new Error(`no material "${material}"`);
+  m.setEmissiveTexture(m.getBaseColorTexture()).setEmissiveFactor([strength, strength, strength]);
+}
+
 // ---------- a thing of our own shapes on a bone ----------
 
 /** sRGB hex to the linear colour glTF keeps in COLOR_0. */
@@ -250,7 +307,7 @@ export async function recolour(doc, body, material, rules) {
       took = true;
       if (rule.fill === true) { hole[i] = 1; break; }
       if (rule.fill) { (rule.texels ??= []).push(i); break; }
-      const to = rule.to(c);
+      const to = rule.to(c, where?.[i] >= 0 ? centres[where[i]] : null);   // the face's centre too, for a rule painting by place (stripes)
       out.setHSL(((to.h % 1) + 1) % 1, Math.min(1, Math.max(0, to.s)), Math.min(1, Math.max(0, to.l)));
       data[i * 4] = Math.round(out.r * 255); data[i * 4 + 1] = Math.round(out.g * 255); data[i * 4 + 2] = Math.round(out.b * 255);
       if (rule.final) break;   // a rule that says so: its colour is not looked at again
@@ -579,6 +636,134 @@ export const LOOKS = {
       const wing = (side) => shape(new THREE.ConeGeometry(0.075, 0.15, 10), '#e8476a', { at: [at[0] + side * 0.075, at[1], at[2]], rot: [0, 0, side * Math.PI / 2], scale: [1, 1, 0.55] });
       const knot = shape(BALL(0.035, 10), '#d63a5e', { at: [at[0], at[1], at[2] + 0.015] });
       putOn(doc, 'things', { Spine: [wing(-1), wing(1), knot] }, { roughness: 0.6 });
+    },
+  },
+  // the sea dragon (the review of 2026-12-10: his dark webbed wings and big black eyes read a famous film's dragon): his
+  // wings a sea creature's fins, light turquoise with white rays; the crest down his back lighter
+  bulk: {
+    file: 'models-src/sea/bulk.glb',
+    async apply(doc, body) {
+      const WING = (p) => (p.weights.WingL ?? 0) + (p.weights.WingR ?? 0) > 0.3;
+      await recolour(doc, body, 'Material_0', [
+        // the dark membranes, light turquoise
+        { when: ({ l }) => l < 0.42, where: WING, final: true, to: ({ l }) => ({ h: 0.48, s: 0.55, l: 0.62 + l * 0.3 }) },
+        // their bright blue ribs, white rays
+        { when: ({ s, l }) => s > 0.5 && l >= 0.42, where: WING, final: true, to: ({ l }) => ({ h: 0.5, s: 0.3, l: Math.min(0.95, 0.8 + l * 0.15) }) },
+        // the dark teeth of his crest, down his back and tail, a lighter teal
+        { when: ({ l }) => l < 0.42, where: (p) => !WING(p) && p.z < -0.1, final: true, to: ({ l }) => ({ h: 0.49, s: 0.5, l: 0.5 + l * 0.3 }) },
+      ]);
+    },
+  },
+  // the turtle (the review: an old green turtle with a white beard is a famous film's wise master): a keeper of the ship -
+  // a sailor's cap with its two ribbons, a blue-and-white striped kerchief round his neck
+  pantsyr: {
+    file: 'models-src/sea/pantsyr.glb',
+    async apply(doc, body) {
+      // his head as its vertices stand (the joint is at its root): their middle, and their top over it
+      const verts = carried(body, 'Head', 0.6), head = verts.reduce((a, v) => a.add(v), new THREE.Vector3()).divideScalar(verts.length);
+      const neck = jointAt(doc, 'Neck'), top = topOf(body, head.x, head.z, 0.05);
+      const c = [top.x, top.y - 0.015, top.z];
+      // big enough to read at the distance of play (the lead's look at the game's frames: ×1.5-2)
+      const cap = [
+        shape(CYL(0.22, 0.2, 0.05, 28), '#fbfbf7', { at: [c[0], c[1] + 0.06, c[2]] }),     // its white crown
+        shape(CYL(0.165, 0.175, 0.07, 28), '#1d3b7a', { at: [c[0], c[1], c[2]] }),         // its dark blue band
+        ...[-1, 1].map((sx) => shape(new THREE.BoxGeometry(0.04, 0.26, 0.008), '#1d3b7a', // the ribbons down the back
+          { at: [c[0] + sx * 0.05, c[1] - 0.11, c[2] - 0.18], rot: [0.45, 0, sx * 0.18] })),
+      ];
+      // the kerchief: a ring of stripes round the middle of his neck, its knot's ends down at his throat
+      const axis = head.clone().sub(neck).normalize(), mid = neck.clone().lerp(head, 0.35), r = girthAt([...carried(body, 'Neck', 0.4), ...verts], mid, axis, 0.03) * 1.05;
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), axis), rot = new THREE.Euler().setFromQuaternion(q).toArray().slice(0, 3);
+      const ring = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => shape(new THREE.TorusGeometry(r, 0.022, 8, 6, Math.PI / 4).rotateZ((k * Math.PI) / 4), k % 2 ? '#ffffff' : '#2f6fd0', { at: mid.toArray(), rot }));
+      const under = mid.clone().add(new THREE.Vector3(0, -r - 0.02, 0.02));
+      const knot = shape(new THREE.ConeGeometry(0.06, 0.12, 4), '#2f6fd0', { at: [under.x, under.y - 0.03, under.z], rot: [Math.PI, 0, 0], scale: [1, 1, 0.4] });
+      putOn(doc, 'things', { Head: cap, Neck: [...ring, knot] }, { roughness: 0.85 });
+    },
+  },
+  // the marmalade strongman (the review: a green bear with a light belly is a famous cartoon bear; matt as plush): his
+  // belly the colour of his body, a jelly's glow from inside, a strongman's striped belt, a kettlebell in his right paw
+  tyanuchka: {
+    file: 'models-src/sweet/tyanuchka.glb',
+    async apply(doc, body) {
+      await recolour(doc, body, 'Material_0', [
+        // the belt (its yellows round his waist): red and white stripes by height
+        { when: ({ h, s }) => h > 0.08 && h < 0.2 && s > 0.6, where: (p) => p.y > 0.66 && p.y < 0.9, final: true,
+          to: ({ l }, p) => (Math.floor(p.x * 18 + 100) % 2 ? { h: 0.98, s: 0.75, l: 0.5 } : { h: 0.1, s: 0.3, l: 0.92 }) },
+        // the belly's pale yellow-green, his body's green
+        { when: ({ h, s }) => h > 0.15 && h < 0.29 && s > 0.3, where: (p) => p.z > -0.02 && p.y > 0.4 && p.y < 1.35, final: true,
+          to: ({ l }) => ({ h: 0.35, s: 0.6, l: Math.min(0.5, l * 0.95) }) },
+        // and under the belt, its yellows too
+        { when: ({ h, s }) => h > 0.06 && h < 0.3 && s > 0.3, where: (p) => p.z > -0.05 && p.y > 0.2 && p.y <= 0.66, final: true,
+          to: ({ l }) => ({ h: 0.35, s: 0.6, l: Math.min(0.5, l * 0.95) }) },
+      ]);
+      glowFromInside(doc, 'Material_0', 0.12);
+      // the kettlebell, hanging from his right paw: a ball and its handle
+      const paw = tipOf(doc, body, 'ForeR');
+      const at = paw.clone().add(new THREE.Vector3(-0.08, -0.16, 0.02));
+      const bell = [shape(BALL(0.11, 14), '#3b3445', { at: at.toArray() }),
+        shape(new THREE.TorusGeometry(0.06, 0.018, 8, 14, Math.PI), '#3b3445', { at: [at.x, at.y + 0.09, at.z] })];
+      putOn(doc, 'things', { ForeR: bell }, { roughness: 0.5 });
+    },
+  },
+  // the old miller (the review: a barista or a baker; the lead's of 2026-12-11: a chocolatier, not flour): his hat
+  // brown, his waistcoat and apron chocolate with a chocolate bar sewn on, a big cup of cocoa steaming in his right hand
+  kakao: {
+    file: 'models-src/sweet/kakao.glb',
+    async apply(doc, body) {
+      await recolour(doc, body, 'Material_0', [
+        // the hat: its whites and creams above his brow, a cocoa brown
+        { when: ({ l }) => l > 0.6, where: (p) => p.y > 1.74 || (p.y > 1.66 && (Math.abs(p.x) > 0.13 || p.z < 0.02)), final: true,
+          to: ({ l }) => ({ h: 0.07, s: 0.45, l: 0.18 + l * 0.2 }) },
+        // the front of its brim, over his brow, and its sides and back, which droop to his ears: only its whites (his skin is darker)
+        { when: ({ h, l }) => l > 0.8 || (l > 0.74 && h > 0.075), where: (p) => p.y > 1.63 || (p.y > 1.45 && (Math.abs(p.x) > 0.13 || p.z < 0)), final: true, to: ({ l }) => ({ h: 0.07, s: 0.45, l: 0.18 + l * 0.2 }) },
+        // the apron: the greys and beiges of his front below the waistcoat, milk chocolate
+        { when: ({ s, l }) => s < 0.3 && l > 0.2 && l < 0.85, where: (p) => p.z > 0.05 && p.y > 0.55 && p.y < 1.12, final: true,
+          to: ({ l }) => ({ h: 0.06, s: 0.5, l: 0.2 + l * 0.25 }) },
+      ]);
+      const hips = surface(body, { x: 0, y: 0.85, r: 0.05 });
+      // a chocolate bar on the apron: its squares
+      const bar = [];
+      for (let i = 0; i < 2; i++) for (let k = 0; k < 3; k++) bar.push(shape(new THREE.BoxGeometry(0.045, 0.04, 0.012), '#4a2412', { at: [hips.x - 0.025 + i * 0.05, hips.y + 0.045 - k * 0.045, hips.z + 0.012] }));
+      bar.push(shape(new THREE.BoxGeometry(0.11, 0.14, 0.008), '#2e140a', { at: [hips.x, hips.y, hips.z + 0.004] }));
+      // the cup in his right hand: a wide cup, its cocoa, its handle, and the steam over it
+      const hand = tipOf(doc, body, 'ForeR');
+      // big enough to read at the distance of play (the lead's look at the game's frames: ×1.5, the steam plainer)
+      const cup = hand.clone().add(new THREE.Vector3(-0.03, 0.1, 0.08));
+      const things = [shape(CYL(0.11, 0.08, 0.16, 20), '#fbf3e6', { at: cup.toArray() }),
+        shape(CYL(0.1, 0.1, 0.015, 20), '#5a2a12', { at: [cup.x, cup.y + 0.075, cup.z] }),
+        shape(new THREE.TorusGeometry(0.045, 0.015, 6, 12), '#fbf3e6', { at: [cup.x - 0.125, cup.y, cup.z] }),
+        ...[[0, 0.15, 0.05], [0.035, 0.25, 0.045], [-0.02, 0.34, 0.04], [0.02, 0.42, 0.032]].map(([dx, dy, r]) => shape(BALL(r, 10), '#ffffff', { at: [cup.x + dx, cup.y + dy, cup.z] }))];
+      putOn(doc, 'things', { ForeR: things, Spine: bar }, { roughness: 0.6 });
+    },
+  },
+  // the candy-cane watchman (the review: a boy in striped pyjamas): a watchman's candy-cane staff in his right hand and a
+  // gold star badge on his chest
+  polosatik: {
+    file: 'models-src/sweet/polosatik.glb',
+    async apply(doc, body) {
+      const hand = tipOf(doc, body, 'ArmR'), chest = surface(body, { x: 0, y: 0.45, r: 0.04 });
+      const x = hand.x - 0.03, z = hand.z + 0.03, H = 0.95, seg = 0.08;
+      const staff = [];
+      for (let k = 0; k * seg < H; k++) staff.push(shape(CYL(0.018, 0.018, seg, 10), k % 2 ? '#ffffff' : '#e8364f', { at: [x, k * seg + seg / 2, z] }));
+      // the hook at its top, out to his side, its stripes the same
+      for (let k = 0; k < 6; k++) staff.push(shape(new THREE.TorusGeometry(0.06, 0.018, 8, 4, Math.PI / 6).rotateZ((k * Math.PI) / 6), k % 2 ? '#ffffff' : '#e8364f', { at: [x - 0.06, H, z] }));
+      const badge = shape(STAR(0.045, 0.02, 0.012), '#ffcb45', { at: [chest.x, chest.y, chest.z + 0.008] });
+      putOn(doc, 'things', { ArmR: staff, Body: [badge] }, { roughness: 0.5 });
+    },
+  },
+  // the cloud lamb (the review: a dark face and dark legs under white wool are a famous lamb of clay): wool pure white with
+  // a soft glow, his face a light cream-pink, his legs light sky blue - no thing on him (the sky stands at 138 of 140)
+  pushok: {
+    file: 'models-src/sky/pushok.glb',
+    async apply(doc, body) {
+      await recolour(doc, body, 'pushok', [
+        // the wool's creams, white
+        { when: ({ h, s, l }) => l > 0.85 && h > 0.08 && h < 0.17, final: true, to: () => ({ h: 0.6, s: 0.3, l: 0.985 }) },
+        // his face's blue-greys, a light cream-pink
+        { when: ({ h, s, l }) => h > 0.55 && h < 0.7 && l > 0.45 && l < 0.8, final: true, to: ({ l }) => ({ h: 0.03, s: 0.55, l: 0.8 + (l - 0.45) * 0.3 }) },
+        // his legs' dark slate, light sky blue
+        { when: ({ h, s, l }) => h > 0.55 && h < 0.75 && l > 0.2 && l <= 0.45, final: true, to: ({ l }) => ({ h: 0.56, s: 0.6, l: 0.72 + l * 0.1 }) },
+      ]);
+      glowFromInside(doc, 'pushok', 0.15);
     },
   },
 };
