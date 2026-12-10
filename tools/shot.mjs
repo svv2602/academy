@@ -6299,11 +6299,10 @@ try {
         // The picture above the story (the bank of pictures, src/core/art.ts): the first story whose picture the build
         // holds, its hint played through with the picture on the card - online it stands there, decoded, and lies in
         // the cache "art" at its address with the revision; without network (nothing kept) the card is as before.
-        const arts = await import(new URL('../src/s3/riddle-art.ts', import.meta.url).href).catch(() => null);
-        const inBuild = await g(() => __game.art.names());
-        const artId = tales?.TALES.find((t) => inBuild.includes(arts?.artOfRiddle(t.id)))?.id;
-        if (!artId) fail('no story whose picture the build holds (dist/art/): the bank of pictures is empty');
-        cases.push({ name: 'riddle-art', id: artId, art: arts.artOfRiddle(artId), full: true });
+        // (the page names the picture of each story: a tool cannot import src/s3/riddle-art.ts, its imports have no extension)
+        const art = await g((ids) => { const have = __game.art.names(); const id = ids.find((x) => have.includes(__game.art.of(x))); return id ? { id, name: __game.art.of(id) } : null; }, (tales?.TALES ?? []).map((t) => t.id));
+        if (!art) fail('no story whose picture the build holds (dist/art/): the bank of pictures is empty');
+        cases.push({ name: 'riddle-art', id: art.id, art: art.name, full: true });
         for (const c of cases) {
           if (c.close) {
             await open(c);
