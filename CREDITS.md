@@ -160,6 +160,19 @@ Pictures of the book of treasures (the bank of pictures, `public/art/`, shown by
 `book-card-forest.webp` (the postcard of the Enchanted Forest) — generated with the model Magnific One through the Magnific
 service on 2026-12-10 (paid Plus subscription), dedicated to the public domain under CC0 1.0; viewed and accepted by the lead on
 the customer's charge of 2026-12-10 20:13 («…делай согласование самостоятельно - ты ведущая»). Made into webp by `tools/art.mjs`.
+`book-card-fairy.webp`, `book-card-glade.webp`, `book-card-hub.webp`, `book-card-sea.webp`, `book-chg-burrow_lit.webp`,
+`book-chg-butterfly_flown.webp`, `book-chg-caterpillar.webp`, `book-chg-cocoon.webp`, `book-chg-crown_horns.webp`,
+`book-chg-crown_stump.webp`, `book-chg-dance.webp`, `book-chg-drawing_found.webp`, `book-chg-drawing_tree.webp`,
+`book-chg-echo_played.webp`, `book-chg-fence.webp`, `book-chg-figure_matched.webp`, `book-chg-firefly_all.webp`,
+`book-chg-firefly_got.webp`, `book-chg-flight_flown.webp`, `book-chg-flowerbed.webp`, `book-chg-ledge_shown.webp`,
+`book-chg-niche_both.webp`, `book-chg-niche_half.webp`, `book-chg-niche_open.webp`, `book-chg-owlet_hide_played.webp`,
+`book-chg-ribbon_hollow.webp`, `book-chg-ribbon_mushrooms.webp`, `book-chg-saplings.webp`, `book-chg-sign_heart.webp`,
+`book-chg-sign_star.webp`, `book-chg-sprout.webp`, `book-chg-sprouts_tour.webp`, `book-chg-stones_sung.webp`,
+`book-chg-tree_bloomed.webp`, `book-chg-voyage.webp`, `book-chg-wings_caramel.webp`, `book-chg-wings_cloud.webp`,
+`book-chg-wings_fin.webp`, `book-chg-wings_leaf.webp` (the postcards of the worlds and the pictures of the changes, drawn after
+frames of our own models of the game) — generated with the model Magnific One through the Magnific service on 2026-12-10 (paid
+Plus subscription), dedicated to the public domain under CC0 1.0; viewed and accepted by the lead on the customer's charge of
+2026-12-10 20:13 («…делай согласование самостоятельно - ты ведущая»). Made into webp by `tools/art.mjs`.
 
 Cut-scene frames of the first world (WORLD-13; `public/story/`), each file:
 `w1_intro_1.webp`, `w1_intro_2.webp`, `w1_intro_3.webp`, `w1_intro_4.webp`, `w1_intro_5.webp`, `w1_crystal_1.webp`,
