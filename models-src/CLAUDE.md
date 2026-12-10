@@ -12,7 +12,8 @@
 `<каталог модели>/tex/<имя>.webp`. Повторный запуск ничего не меняет
 (`node tools/assets.mjs --check` — проверка без записи). Порядок при добавлении или замене модели: исходник в `models-src/`
 (`tools/pack_hero.mjs` и `tools/usd2glb.py` пишут туда же; упрощённые модели, у которых меньше треугольников, чем в наборе, — `node tools/simplify.mjs`, после `usd2glb.py` запускать снова) → `npm run assets` → `npm run e2e -- --update-models` → закоммитить
-`models-src/`, `public/models/` и `tools/models-used.json`. `npm test` (`tools/assets.test.mjs`) падает, если у исходника нет
+`models-src/`, `public/models/` и `tools/models-used.json`. Пересобрана героиня (`hero/child.glb` или её текстура) — ещё `node tools/hero/zones.mjs`
+(карта зон гардероба `public/hero/zones.webp`, `tools/hero/README.md` шаг 6; тест падает, если она отстала). `npm test` (`tools/assets.test.mjs`) падает, если у исходника нет
 результата или наоборот, если файл тяжелее 1 МБ, каталог тяжелее 10 МБ, текстура больше 1024, сжатая модель отличается
 от исходной хоть одним треугольником, костью или ключом анимации, карта нормалей отличается от исходной хоть одной точкой
 или цветовая текстура — сильнее 38 дБ PSNR.

@@ -1,0 +1,7 @@
+{
+  "file": "hero/zones.webp",
+  "size": 1024,
+  "zone": { "none": 0, "dress": 1, "shoes": 3, "socks": 4 },
+  "height": 1.2,
+  "period": 0.12
+}
