@@ -154,6 +154,11 @@ of 2026-12-10. Made into webp by `tools/art.mjs`.
 `job-path.webp` (2026-12-10): a stand-in until its drawn picture comes - a frame of our own game (the cat's model, above, on
 «Моя галявина») with the game's own light, taken by the game itself - a render of our models, not a generated picture.
 
+Pictures of the book of treasures (the bank of pictures, `public/art/`, shown by `src/ui/book-art.ts`), each file:
+`book-card-forest.webp` (the postcard of the Enchanted Forest) — generated with the model Magnific One through the Magnific
+service on 2026-12-10 (paid Plus subscription), dedicated to the public domain under CC0 1.0; viewed and accepted by the lead on
+the customer's charge of 2026-12-10 20:13 («…делай согласование самостоятельно - ты ведущая»). Made into webp by `tools/art.mjs`.
+
 Cut-scene frames of the first world (WORLD-13; `public/story/`), each file:
 `w1_intro_1.webp`, `w1_intro_2.webp`, `w1_intro_3.webp`, `w1_intro_4.webp`, `w1_intro_5.webp`, `w1_crystal_1.webp`,
 `w1_crystal_2.webp`, `w1_crystal_3.webp` — generated with the model `google/gemini-3-pro-image` through the OpenRouter

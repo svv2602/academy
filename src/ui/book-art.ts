@@ -5,8 +5,10 @@
  * takes its place when it is there, so the book never waits and never shows an empty tile; with no network and nothing
  * cached the emoji stays.
  *
- * The bank itself (which files the build has, the loading, its cache) is not the book's: `setArtSource` is given it.
+ * The bank itself (which files the build has, the loading, its cache) is not the book's: src/core/art.ts; the walkthrough
+ * gives the book pictures of its own (`setArtSource`, ?debug).
  */
+import { artKnown, loadArt } from '../core/art';
 
 /** What the book needs of the bank: whether the build has a file, and the file loaded (null - none, no network). */
 export interface ArtSource {
@@ -14,8 +16,8 @@ export interface ArtSource {
   load(name: string): Promise<HTMLImageElement | null>;
 }
 
-/** The bank of the build (none yet: every thing keeps its emoji). */
-export const bankSource: ArtSource = { known: () => false, load: async () => null };
+/** The bank of the build (src/core/art.ts): its list of files, its loading (no network - from its cache only). */
+export const bankSource: ArtSource = { known: artKnown, load: (name) => loadArt(name) };
 let source: ArtSource = bankSource;
 /** The pictures loaded (or found missing), by name: a page drawn again shows them at once, with no blink of the emoji. */
 const loaded = new Map<string, HTMLImageElement | null>();

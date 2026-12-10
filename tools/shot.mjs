@@ -3993,6 +3993,22 @@ try {
               await tap('#drawingView');
               await until(() => !document.querySelector('#drawingView:not(.hidden)'), null, 'a tap did not close the postcard');
             }
+            // a postcard of the bank itself (public/art/, src/core/art.ts) - fetched and shown large, with the network only
+            // (without it the bank asks nothing and the place shows no postcard to open)
+            {
+              const real = await g(() => __game.art.names().filter((n) => n.startsWith('book-card-')).map((n) => n.slice(10)).find((w) => !!__game.save.worlds[w]) ?? null);
+              if (real && !offline) {
+                await g(() => __game.bookArt.fake(false));
+                await tap('#shelfPages [data-page=shelf]').catch(() => {});
+                const place = await g((w) => document.querySelector(`#shelf .place[data-card="${w}"]`)?.dataset.place ?? null, real);
+                if (place === null) fail(`the place of ${real} shows no postcard though the bank has its file`);
+                if (!(await g((i) => document.querySelector(`#shelf .place[data-place="${i}"]`).classList.contains('sel'), place))) await tap(`#shelf .place[data-place="${place}"]`);   // picked first
+                await page('card-bank', () => tap(`#shelf .place[data-place="${place}"]`), (n) => __game.bookArt.shown === n, `book-card-${real}`);
+                await tap('#drawingView');
+                await until(() => !document.querySelector('#drawingView:not(.hidden)'), null, 'a tap did not close the postcard of the bank');
+                await g(() => __game.bookArt.fake(true));
+              }
+            }
             {
               // «Що змінилось у світах» with every row changed: every page, then the tile whose caption is the longest in this
               // language picked on its page - the line under the tiles at its fullest
