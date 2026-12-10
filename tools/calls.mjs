@@ -1,4 +1,4 @@
-// node tools/calls.mjs [port] [--raw] [--q 0,1,2] [--lift <m>] : what the draw calls and triangles of the first world are spent on (a tool for a
+// node tools/calls.mjs [port] [--raw] [--q 0,1,2] [--lift <m>] [--at <name>=<x>,<z>]… [--only-at] : what the draw calls and triangles of the first world are spent on (a tool for a
 // person, docs/perf.md). Plays the built game (dist/) with ?debug on this computer, at q1 and q2, in the points of the
 // measures on the S22: the start, the pond with the shrine, the mushroom king, the glade behind the waterfall - and the
 // room of the fairy house (a secret of its own, far beyond the valley).
@@ -37,7 +37,15 @@ export const START_HOLDS = ['amw-gift-hold', 'amw-deal-hold', 'amw-break-hold', 
 const save = GROUPS.shop.save();
 save.worlds.fairy.final = false;
 const rowsOut = [];
-const POINTS = { start: [0, 14], 'pond and shrine': [16, -9], 'mushroom king': null, 'glade behind the waterfall': [44, -40], 'room of the fairy house': [0, 215] };
+const POINTS0 = { start: [0, 14], 'pond and shrine': [16, -9], 'mushroom king': null, 'glade behind the waterfall': [44, -40], 'room of the fairy house': [0, 215] };
+// --at <name>=<x>,<z> (repeatable): a point of one's own as well, a resident's place being looked at (the review of the
+// residents' looks, 2026-12-10: the queen's); --only-at: those points only
+const extra = process.argv.flatMap((a, i) => (process.argv[i - 1] === '--at' ? [a] : [])).map((a) => {
+  const m = /^(.+)=(-?[\d.]+),(-?[\d.]+)$/.exec(a);
+  if (!m) throw new Error(`--at ${a}: <name>=<x>,<z>`);
+  return [m[1], [Number(m[2]), Number(m[3])]];
+});
+const POINTS = { ...(process.argv.includes('--only-at') ? {} : POINTS0), ...Object.fromEntries(extra) };
 
 try {
   // the levels of quality: q1 and q2, or the ones given (--q 0,1,2)

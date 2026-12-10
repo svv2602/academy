@@ -140,7 +140,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
   // the queen and the suspiciously important stump (./crown-play.ts): after her chain, her crown on a stump or the deer's
   // antlers, hide-and-seek by the stump, again on each later day
   const crown = createCrown({ g, ws, queen: npc('queen'), fox: npc('fox'), deer: npc('deer'), chainDone: () => chainDone(ws, npc('queen').def),
-    foxFree: () => foxCache.home(), deerFree: () => !search.active }, scope);
+    foxFree: () => foxCache.home(), deerFree: () => !search.active, wearCrown: (on) => { characters.queenCrown.visible = on; } }, scope);
   // the three singing stones of the glade behind the waterfall (PLAY-62, ./stones.ts)
   const stones = createStones(g, scope);
   const { bf } = butterflies;

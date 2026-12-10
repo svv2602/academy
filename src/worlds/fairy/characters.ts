@@ -6,6 +6,8 @@ import { createGear, type Gear } from '../../game/gear';
 import type { WorldScope } from '../../game/scope';
 import type { Npc as WorldNpc } from '../../game/world';
 import type { FairyLoads } from './load';
+import { wearRegalia } from '../../game/regalia';
+import { QUEEN_REGALIA, QUEEN_WINGS } from './queen-look';
 import { QUESTS, chainDone, type QuestDef } from './quests';
 
 /** A friend of the first world: its quest and the greeting it says the first time (`<id>_hi`, src/worlds/fairy/strings.ts). */
@@ -21,6 +23,8 @@ export interface Characters {
   npc(id: QuestDef['id']): Npc;
   /** The gold of the marks over the characters, shared by every star of the world. */
   readonly starMat: THREE.MeshStandardMaterial;
+  /** The queen's own crown on her head (hidden while it is out in her game of hide-and-seek, ./crown-play.ts). */
+  readonly queenCrown: THREE.Mesh;
   /** The heroine's items (src/game/gear.ts): head, wand, wings (the petals below, the butterfly or none) and the trail. */
   readonly gear: Gear;
   /** After the heroine has moved: her wings beat fast in the air (and her trail sparkles), the queen's slowly. */
@@ -41,9 +45,9 @@ export function createCharacters(g: Game, L: FairyLoads, searching: () => boolea
   wingShape.moveTo(0, 0); wingShape.bezierCurveTo(0.15, 0.5, 0.75, 0.62, 0.72, 0.2); wingShape.bezierCurveTo(0.7, -0.02, 0.3, -0.05, 0.12, -0.02);
   wingShape.bezierCurveTo(0.5, -0.2, 0.5, -0.55, 0.28, -0.5); wingShape.bezierCurveTo(0.1, -0.45, 0.02, -0.2, 0, 0);
   const wingGeo = new THREE.ShapeGeometry(wingShape, 8);
-  const addWings = (to: THREE.Object3D, color: string, y: number, size: number) => [1, -1].map((side) => {
-    const mesh = new THREE.Mesh(wingGeo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
-    mesh.scale.set(side * size, size, size); mesh.position.set(0, y, -0.13);
+  const addWings = (to: THREE.Object3D, color: string, y: number, size: number, opacity = 0.55, back = -0.13) => [1, -1].map((side) => {
+    const mesh = new THREE.Mesh(wingGeo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false }));
+    mesh.scale.set(side * size, size, size); mesh.position.set(0, y, back);
     to.add(mesh);
     return { mesh, side };
   });
@@ -74,9 +78,10 @@ export function createCharacters(g: Game, L: FairyLoads, searching: () => boolea
     return { def, actor, pos, mark, idle: 'Idle', timer: 3 + Math.random() * 5 };
   });
   const npc = (id: QuestDef['id']) => npcs.find((n) => n.def.id === id)!;
-  const queenWings = addWings(queenRig.root, '#fff3b8', 1.25, 1.0);
-  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.085, 0.09, 8, 1, true), new THREE.MeshStandardMaterial({ color: '#ffd84d', emissive: '#ffb300', emissiveIntensity: 0.7, roughness: 0.3, side: THREE.DoubleSide }));
-  scene.add(crown);
+  // the queen's own look (./queen-look.ts): lilac wings behind her mantle, the mantle, her loose hair and her crown on her bones
+  const queenWings = addWings(queenRig.root, QUEEN_WINGS.color, 1.25, 1.0, QUEEN_WINGS.opacity, -0.24);
+  const regalia = wearRegalia(queenRig, npc('queen').actor.root, QUEEN_REGALIA);
+  scope.own(() => regalia.dispose());
   // Unicorn horn follows the head bone.
   const horn = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.5, 12), new THREE.MeshStandardMaterial({ color: '#ffe68a', emissive: '#ffc94d', emissiveIntensity: 0.9, roughness: 0.3 }));
   horn.geometry.translate(0, 0.25, 0);
@@ -87,6 +92,7 @@ export function createCharacters(g: Game, L: FairyLoads, searching: () => boolea
 
   return {
     npcs, npc, starMat, gear,
+    queenCrown: regalia.meshes.find((m) => m.name === 'regalia-crown')!,
     wings: (time, grounded) => {
       gear.update(time, grounded);
       wings.forEach((w) => { w.mesh.rotation.y = w.side * (0.55 + Math.sin(time * (grounded ? 5 : 22)) * 0.35); });
@@ -117,8 +123,6 @@ export function createCharacters(g: Game, L: FairyLoads, searching: () => boolea
         hornDir.multiplyScalar(-0.3).y += 0.9;
         horn.quaternion.setFromUnitVectors(yAxis, hornDir.normalize());
       }
-      queenRig.headBone.getWorldPosition(crown.position); crown.position.y += 0.27;
-      crown.rotation.y = npc('queen').actor.heading;
     },
   };
 }

@@ -24,6 +24,7 @@ import { Actor } from '../../game/actor';
 import { markBloomed } from '../../game/bloom';
 import type { Game } from '../../game/context';
 import { buildAdult } from '../../game/hero';
+import { wearRegalia } from '../../game/regalia';
 import { dayKey } from '../../game/playtime';
 import type { WorldScope } from '../../game/scope';
 import { playScene } from '../../game/stage';
@@ -60,7 +61,12 @@ export async function loadResidents(status: Status, online: () => boolean): Prom
 
 async function lookRig(r: Resident): Promise<Rig> {
   const l = r.look;
-  if (l.kind === 'adult') return buildAdult({ dress: l.dress, hair: l.hair }, l.h, l.head);
+  if (l.kind === 'adult') {
+    const out = await buildAdult({ dress: l.dress, hair: l.hair, trim: l.trim }, l.h, l.head);
+    // her regalia (the first world's queen: src/worlds/fairy/queen-look.ts, the same look) on her bones, made as she stands
+    if (l.regalia) wearRegalia(out, out.root, l.regalia);
+    return out;
+  }
   const out = await rig(l.path, l.h, l.smooth ?? false);
   if (l.tint) tint(out.model, { ...l.tint });
   if (r.figure.lift) out.model.position.y += r.figure.lift;

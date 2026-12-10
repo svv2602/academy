@@ -27,6 +27,7 @@ import type { Spot as ActionSpot } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
 import type { Npc } from '../../game/world';
 import { t, type SpokenKey } from '../../ui/strings';
+import { crownGeometry } from '../../game/regalia';
 import {
   BUSHES, bushFor, CARRY_MAX, CROWN_MARK, COUNT_R, DEER_RING, FOUND_R, FOX_IN, HORNS_AT, HORNS_R, STUMP, STUMP_R, behind, dayAfter, hidesToday, readState, valueOf,
   type Spot, type State, type Way,
@@ -67,17 +68,6 @@ function placeGeometry(groundY: (x: number, z: number) => number) {
   });
   return merge(parts);
 }
-/** The crown: a golden band of five points with a jewel in front, about 0.3 m across; its foot at y = 0. */
-function crownGeometry() {
-  const parts = [paint(new THREE.CylinderGeometry(0.15, 0.13, 0.1, 12, 1, true).translate(0, 0.05, 0), C.gold)];
-  for (let k = 0; k < 5; k++) {
-    const a = (k / 5) * Math.PI * 2;
-    parts.push(paint(new THREE.ConeGeometry(0.035, 0.1, 4).translate(Math.sin(a) * 0.14, 0.15, Math.cos(a) * 0.14), C.gold));
-    parts.push(paint(new THREE.SphereGeometry(0.02, 5, 4).translate(Math.sin(a) * 0.14, 0.21, Math.cos(a) * 0.14), C.gold));
-  }
-  parts.push(paint(new THREE.OctahedronGeometry(0.03).translate(0, 0.05, 0.155), C.gem));
-  return merge(parts);
-}
 
 /**
  * The walkthrough's lever (?debug only): held, the scene neither speaks nor gives the crown nor offers its buttons nor
@@ -98,6 +88,8 @@ export interface CrownHost {
   readonly foxFree: () => boolean;
   /** The deer is free (not in his star search). */
   readonly deerFree: () => boolean;
+  /** Her own crown on her head (true) or away in the game - in the heroine's hands, on the antlers, on the stump. */
+  readonly wearCrown?: (on: boolean) => void;
 }
 
 type Phase = 'idle' | 'ask' | 'carry' | 'fox' | 'deer' | 'fly' | 'ready' | 'hidden' | 'found' | 'done';
@@ -263,6 +255,8 @@ export function createCrown(host: CrownHost, scope: WorldScope) {
       // the crown: in her hands, on the antlers, flying, or on the stump since it was put there
       crown.visible = phase === 'carry' || phase === 'deer' || phase === 'fly' || ((phase === 'fox' || phase === 'ready' || phase === 'hidden' || phase === 'found' || (phase === 'done' && !!st) || (phase === 'idle' && !!st)) && near(STUMP, SMALL_R));
       if (crown.visible && phase !== 'carry' && phase !== 'deer' && phase !== 'fly') { crown.position.copy(stumpTop()); crown.rotation.y = time * 0.2; }
+      // one crown: on her head only while it is not out in the game (near the stump or far from it)
+      host.wearCrown?.(!(['carry', 'fox', 'deer', 'fly', 'ready', 'hidden', 'found'].includes(phase) || ((phase === 'done' || phase === 'idle') && !!st)));
     },
     /** For the walkthrough (?debug, `__game.crown`). */
     debug: {

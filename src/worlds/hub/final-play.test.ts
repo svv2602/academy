@@ -13,11 +13,26 @@ vi.mock('../../core/assets', () => ({
   rig: async (path: string) => { asked.push(path); if (failing.has(path)) throw new Error(`no ${path}`); return fakeRig(); },
   tint: () => {},
 }));
-vi.mock('../../game/hero', () => ({ buildAdult: async () => { asked.push('adult'); return fakeRig(); } }));
+// the adult's rig has her bones: the queen's regalia hang on her spine and head (src/game/regalia.ts)
+const adultRig = () => {
+  const r = fakeRig(), spine = new THREE.Bone(), head = new THREE.Bone();
+  r.model.add(spine); spine.add(head);
+  return { ...r, bones: { spine_03: spine, Head: head }, headBone: head, setLook: () => {} };
+};
+vi.mock('../../game/hero', () => ({ buildAdult: async () => { asked.push('adult'); return adultRig(); } }));
 // the achievements' scenes are of the page (src/ui/achieve.ts): not loaded here
 vi.mock('../../ui/achieve', () => ({ bindAchievements: () => {} }));
 
 const { loadResidents, figureRig } = await import('./final-play');
+
+describe('the queen of the chapter', () => {
+  it('wears her regalia (mantle, loose hair, crown) on her bones, as in her world', async () => {
+    const got = await loadResidents(async () => 'ready', () => true);
+    const names: string[] = [];
+    got[0].rig.root.traverse((o) => { if (o.name.startsWith('regalia-')) names.push(o.name); });
+    expect(names.sort()).toEqual(['regalia-crown', 'regalia-hair', 'regalia-mantle']);
+  });
+});
 const { RESIDENTS, ownFile } = await import('./final');
 
 afterEach(() => { asked.length = 0; failing = new Set(); vi.restoreAllMocks(); });

@@ -132,7 +132,7 @@ function keepBones(mesh: THREE.SkinnedMesh, names: string[]) {
  * head of the base body + an outfit + the buns, all re-bound to the base skeleton so a single AnimationMixer drives
  * everything. This was the heroine before TECH-14; adult characters keep it (brief R15).
  */
-export async function buildAdult(look: Look, height: number, headScale: number): Promise<Rig & { setLook(l: Look): void; headBone: THREE.Object3D }> {
+export async function buildAdult(look: Look & { trim?: string }, height: number, headScale: number): Promise<Rig & { setLook(l: Look & { trim?: string }): void; headBone: THREE.Object3D; bones: Record<string, THREE.Object3D> }> {
   const [baseSrc, outfitSrc, anims, hairSrc] = await Promise.all([gltf('hero/base'), gltf('hero/ranger'), gltf('hero/anims'), gltf('hero/hair_buns')]);
   // Every character gets its own copy of the parts and materials, so several can coexist.
   const mats = new Map<THREE.Material, THREE.Material>();
@@ -176,8 +176,9 @@ export async function buildAdult(look: Look, height: number, headScale: number):
   for (const m of skinned(model)) { m.castShadow = true; m.frustumCulled = false; (m.material as THREE.MeshStandardMaterial).metalness = 0; }
 
   /** Re-paints every green texel of the outfit in the chosen dress colour, keeping the painted shading. */
-  function paintDress(hex: string) {
+  function paintDress(hex: string, trim?: string) {
     const target = { h: 0, s: 0, l: 0 }; new THREE.Color(hex).getHSL(target, THREE.SRGBColorSpace);
+    const leather = { h: 0, s: 0, l: 0 }; if (trim) new THREE.Color(trim).getHSL(leather, THREE.SRGBColorSpace);
     const c = document.createElement('canvas'); c.width = dressSource.width; c.height = dressSource.height;
     const g = c.getContext('2d', { willReadFrequently: true })!;
     g.drawImage(dressSource, 0, 0);
@@ -186,6 +187,11 @@ export async function buildAdult(look: Look, height: number, headScale: number):
       col.setRGB(p[i] / 255, p[i + 1] / 255, p[i + 2] / 255, THREE.SRGBColorSpace).getHSL(hsl, THREE.SRGBColorSpace);
       if (hsl.h > 0.19 && hsl.h < 0.48 && hsl.s > 0.18) {
         col.setHSL(target.h, Math.min(1, hsl.s * 1.05), Math.min(0.86, hsl.l * 2.3 + 0.16), THREE.SRGBColorSpace);
+        const o = col.getHex(THREE.SRGBColorSpace);
+        p[i] = o >> 16; p[i + 1] = (o >> 8) & 255; p[i + 2] = o & 255;
+      } else if (trim && hsl.h < 0.14 && hsl.s > 0.2 && hsl.l < 0.6) {
+        // the leather of the outfit (belts, cuffs, boots) in the trim's colour, its shading kept
+        col.setHSL(leather.h, Math.max(leather.s, hsl.s), Math.min(0.8, hsl.l * 1.6 + 0.12), THREE.SRGBColorSpace);
         const o = col.getHex(THREE.SRGBColorSpace);
         p[i] = o >> 16; p[i + 1] = (o >> 8) & 255; p[i + 2] = o & 255;
       }
@@ -198,8 +204,9 @@ export async function buildAdult(look: Look, height: number, headScale: number):
   }
 
   let painted = '';
-  function setLook(l: Look) {
-    if (l.dress !== painted) { paintDress(l.dress); painted = l.dress; }
+  function setLook(l: Look & { trim?: string }) {
+    const key = `${l.dress}/${l.trim ?? ''}`;
+    if (key !== painted) { paintDress(l.dress, l.trim); painted = key; }
     for (const m of hairMats) m.color.set(l.hair);
   }
   setLook(look);
@@ -213,7 +220,7 @@ export async function buildAdult(look: Look, height: number, headScale: number):
   // The head keeps its enlarged scale: animations must not write to it.
   const clips = gameClips(anims.animations, (clip) => { clip.tracks = clip.tracks.filter((t) => !(t.name.startsWith('Head.') && t.name.endsWith('.scale'))); });
   bones.Head.scale.copy(baseHead).multiplyScalar(headScale);
-  return { root, model, clips, setLook, headBone: bones.Head };
+  return { root, model, clips, setLook, headBone: bones.Head, bones };
 }
 
 /** Texture regions the look re-paints: found by the colour of the texel (thresholds of the TECH-14 probe). */
