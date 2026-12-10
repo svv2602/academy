@@ -68,28 +68,30 @@ export function drawingCanvas(w = DRAWING_W, h = DRAWING_H): HTMLCanvasElement {
   return c;
 }
 
-/** What the walkthrough reads (?debug): whether the drawing is shown, and how many times it was opened. */
-export const drawingView = { open: false, opened: 0 };
+/** What the walkthrough reads (?debug): whether the drawing (or a picture of the book) is shown, how many times one was
+ * opened, and what is shown: 'drawing', or the name of the book's picture. */
+export const drawingView = { open: false, opened: 0, what: null as string | null };
 
 /**
- * Shows the drawing large over everything (the book too); a tap anywhere closes it, then `closed`. Only a tap begun on it:
+ * Shows `content` large over everything (the book too); a tap anywhere closes it, then `closed`. Only a tap begun on it:
  * the drawing in the world opens on the game's frame after the lifting of a finger, and the click of that same tap comes
  * after it - on a slow phone a frame later, onto the drawing just shown, which closed it at once (the gate of c0c27e30,
  * CI 47268263001: opened once, the cat's word said, shown no more). A click with no press on the drawing since it was
- * shown is that tap's, not one on it.
+ * shown is that tap's, not one on it. `aspect` - width by height of the frame; `extra` - buttons on the frame (their
+ * taps are theirs: they do not close it).
  */
-export function showDrawing(closed: () => void = () => {}): void {
+function showLarge(content: HTMLElement, what: string, aspect: number, closed: () => void, extra: readonly HTMLElement[] = []): HTMLElement {
   let root = document.getElementById('drawingView');
   if (!root) { root = document.createElement('div'); root.id = 'drawingView'; document.body.appendChild(root); }
   root.className = '';
   root.innerHTML = '';
   const frame = document.createElement('div');
   frame.className = 'dv-frame';
-  const c = drawingCanvas();
-  c.className = 'dv-paper';
-  frame.appendChild(c);
+  frame.style.setProperty('--ar', String(aspect));
+  frame.appendChild(content);
+  for (const b of extra) { b.addEventListener('pointerdown', (e) => e.stopPropagation()); b.addEventListener('click', (e) => e.stopPropagation()); frame.appendChild(b); }
   root.appendChild(frame);
-  drawingView.open = true; drawingView.opened++;
+  drawingView.open = true; drawingView.opened++; drawingView.what = what;
   coverBubble('drawing', true);
   const off = new AbortController();
   let pressed = false;
@@ -98,8 +100,40 @@ export function showDrawing(closed: () => void = () => {}): void {
     if (!pressed) return;
     off.abort();
     root!.className = 'hidden'; root!.innerHTML = '';
-    drawingView.open = false;
+    drawingView.open = false; drawingView.what = null;
     coverBubble('drawing', false);
     closed();
   }, { signal: off.signal });
+  return frame;
+}
+
+/** The drawing of the fairies large. */
+export function showDrawing(closed: () => void = () => {}): void {
+  const c = drawingCanvas();
+  c.className = 'dv-paper';
+  showLarge(c, 'drawing', DRAWING_W / DRAWING_H, closed);
+}
+
+/** Width by height of a picture: told by its copy (./book-art.ts), else its own, else square. */
+const aspectOf = (img: HTMLImageElement): number =>
+  Number(img.dataset.ar) || (img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 1);
+
+/**
+ * A picture of the book large (./book-art.ts): its own aspect, in the same frame as the drawing. `extra` - the buttons
+ * on the frame (the postcards' ← →).
+ */
+export function showArt(img: HTMLImageElement, name: string, closed: () => void = () => {}, extra: readonly HTMLElement[] = []): void {
+  img.classList.add('dv-paper');
+  showLarge(img, name, aspectOf(img), closed, extra).classList.add('dv-art');
+}
+
+/** The picture shown now is replaced by another (the postcards leafed through), the frame and its buttons kept. */
+export function swapArt(img: HTMLImageElement, name: string): void {
+  const frame = document.querySelector('#drawingView .dv-frame') as HTMLElement | null;
+  const old = frame?.querySelector('.dv-paper');
+  if (!frame || !old) return;
+  img.classList.add('dv-paper');
+  frame.style.setProperty('--ar', String(aspectOf(img)));
+  old.replaceWith(img);
+  drawingView.what = name;
 }

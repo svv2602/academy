@@ -660,6 +660,15 @@ button.it { min-width: 44px; min-height: 44px; }
 #book .tile.chg .nw { position: absolute; left: 4px; top: 3px; font-size: 13px; line-height: 1; }
 #book .tile.chg .xn { position: absolute; right: 4px; top: 3px; font-size: 12px; font-weight: 800; color: #8a6bb0; line-height: 1; }
 #book .tile.chg.sel { box-shadow: 0 0 0 4px #a56bff; }
+/* the book's pictures (src/ui/book-art.ts): a picture in place of the emoji fills its tile, the badges over it on a light
+   round so they stay readable; a silhouette is the picture in black, as the emoji's */
+#book .tile.chg .ic.art { position: absolute; inset: 3px; display: block; }
+#book .tile .ic.art img, .ach .ic.art img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 13px; }
+#book .tile.chg.has-art .wb, #book .tile.chg.has-art .nw, #book .tile.chg.has-art .xn { z-index: 1; padding: 1px 2px; border-radius: 8px; background: #fff8e4d9; }
+.ach .ic.art { width: 32px; height: 32px; }
+.ach .ic.art img { border-radius: 50%; }
+#book .place.card { position: relative; }
+#book .place .pc { position: absolute; right: 3px; top: 2px; font-size: 13px; line-height: 1; }
 @media (max-height: 480px) { #book .collect-body > .changes { grid-template-columns: repeat(4, 52px); } #book .tile.chg { width: 52px; min-height: 52px; height: 52px; } }
 /* the satchel's page (PLAY-61): a tile a kind of find, the one on its flap ringed; ✕ takes it off */
 #book .tile.sat { width: 60px; }
@@ -686,6 +695,7 @@ button.it { min-width: 44px; min-height: 44px; }
 @media (max-height: 430px) and (min-aspect-ratio: 5/4) {
   .ach { min-height: 50px; padding: 1px 2px; }
   .ach .ic { font-size: 22px; line-height: 1.05; }
+  .ach .ic.art { width: 26px; height: 26px; }
 }
 #book .sheet-row { gap: 8px; align-items: center; flex-wrap: nowrap; }
 #book .big.small { margin-top: 0; padding: 6px 20px; font-size: 20px; }

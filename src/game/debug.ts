@@ -21,6 +21,8 @@ import { jobsOf, jobsState } from './job-offer';
 import { EARLY_BED_LET, earlyBedState } from './early-bed-hold';
 import { bookNewState, freshOf } from '../ui/book-new';
 import { bookState, bookThings } from '../ui/book';
+import { artPending, bankSource, setArtSource } from '../ui/book-art';
+import { drawingView } from '../ui/drawing-view';
 import { JUICE_ON, juiceState, reducedMotion } from '../ui/juice';
 import { DAYTIME_HOUR, daytime, daytimeState } from './daytime';
 import { daytimeWordsState } from './daytime-words';
@@ -62,6 +64,20 @@ import { tradeState } from '../ui/trade';
 import { natureState } from '../core/nature';
 import { clearErrors, errors } from '../core/errlog';
 import { carry, perform } from './hero-acts';
+
+/** Pictures of the book drawn for the walkthrough (`__game.bookArt.fake`): a postcard 16:9, the rest square; a colour by name. */
+const fakeArt = {
+  known: (n: string) => n.startsWith('book-') || n.startsWith('sky-post-'),
+  async load(n: string) {
+    const card = n.startsWith('book-card-'), c = document.createElement('canvas');
+    c.width = card ? 768 : 192; c.height = card ? 432 : 192;
+    const x = c.getContext('2d'), hue = [...n].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 360, 0);
+    if (x) { x.fillStyle = `hsl(${hue} 70% 75%)`; x.fillRect(0, 0, c.width, c.height); x.fillStyle = `hsl(${(hue + 180) % 360} 60% 45%)`; x.beginPath(); x.arc(c.width / 2, c.height / 2, c.height / 3, 0, Math.PI * 2); x.fill(); }
+    const img = new Image(); img.src = c.toDataURL('image/png');
+    await img.decode();
+    return img;
+  },
+};
 import { wingsGiven, wingsNow } from './world-wings';
 
 /** The text of the error made on purpose by `__game.errors.fail` (the walkthrough excuses exactly it, once). */
@@ -329,6 +345,17 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       state: () => ({ opensOn: bookState.opensOn, fresh: freshOf(g.save, bookThings(g.save)).map((x) => x.key), seen: g.save.bookSeen?.length ?? null }),
       /** The rows of «Що змінилось у світах» (src/game/changes.ts CHANGES): the full book changes every one of them. */
       changeRows: () => CHANGES.map((r) => ({ world: r.world, key: r.key, prefix: !!r.prefix, values: Object.keys(r.looks) })),
+    },
+    /**
+     * The book's pictures (src/ui/book-art.ts): `fake(true)` - every picture of the book there, drawn here (a data address,
+     * no request): the full book measures its pages with pictures before their files are in the bank; `fake(false)` - the
+     * bank of the build again. `pending` - pictures being loaded now.
+     */
+    bookArt: {
+      fake(on: boolean) { setArtSource(on ? fakeArt : bankSource); },
+      get pending() { return artPending(); },
+      /** What the large view shows: 'drawing', a picture's name, null - closed (src/ui/drawing-view.ts). */
+      get shown() { return drawingView.what; },
     },
     jobs: {
       get held() { return jobsState.held; },

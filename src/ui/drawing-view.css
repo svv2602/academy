@@ -1,8 +1,14 @@
 /* The drawing of the fairies shown large (PLAY-50, ./drawing-view.ts): paper in a wooden frame over the game and the book. */
 #drawingView { position: fixed; inset: 0; z-index: 7; display: grid; place-items: center; background: #0006; cursor: pointer; }
 #drawingView.hidden { display: none; }
-.dv-frame { width: min(90vw, calc((100vh - 40px) * 4 / 3)); aspect-ratio: 4 / 3; padding: 10px; box-sizing: border-box; border-radius: 16px;
+.dv-frame { --ar: 1.3333; position: relative; width: min(90vw, calc((100vh - 40px) * var(--ar))); aspect-ratio: var(--ar); padding: 10px; box-sizing: border-box; border-radius: 16px;
   background: #b07a45; box-shadow: inset 0 0 0 3px #8a5a2e, 0 18px 50px #0006; animation: dv-in .5s ease-out; }
-.dv-paper { display: block; width: 100%; height: 100%; border-radius: 8px; }
+/* a picture of the book: no higher than 440 px - its file is made for that, no larger */
+.dv-frame.dv-art { width: min(90vw, calc((100vh - 40px) * var(--ar)), calc(440px * var(--ar))); }
+.dv-paper { display: block; width: 100%; height: 100%; border-radius: 8px; object-fit: cover; }
+/* the postcards leafed through (src/ui/book.ts): ← → on the frame's sides, their taps their own */
+.dv-frame .dv-leaf { position: absolute; top: 50%; width: 48px; height: 48px; margin-top: -24px; border: 0; border-radius: 50%; background: #fff8e4e6;
+  color: #8a5a2e; font-size: 24px; font-weight: 800; line-height: 48px; box-shadow: 0 3px 0 #8a5a2e66; cursor: pointer; padding: 0; }
+.dv-frame .dv-leaf.prev { left: -12px; transform: scaleX(-1); } .dv-frame .dv-leaf.next { right: -12px; }
 @keyframes dv-in { from { transform: scale(.6) rotate(-4deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .dv-frame { animation: none; } }

@@ -312,6 +312,7 @@ const S = {
     // the building's buttons, their titles (src/game/build/mode.ts; not spoken)
     build_turn: 'Повернути деталь', build_undo: 'Скасувати', build_house: 'Дім', build_garden: 'Город', build_yard: 'Двір',
     // --- the picture of a world from its pieces (PLAY-29, src/ui/picture.ts)
+    book_card: 'Листівка світу', book_card_prev: 'Попередня листівка', book_card_next: 'Наступна листівка',
     book_pic_t: 'Картинки', book_pic: 'Шматочки картинки: {n} з {of}', book_pic_done: 'Картинку складено! Торкнись, щоб вона ожила.',
     book_pic_none: 'У цьому світі картинки немає.', piece_first: 'Ой, шматочок картинки! Знайдемо решту?', picture_done: 'Картинку складено! Дивись, вона ожила!',
     // the easel of a world (PLAY-29, src/game/easel.ts): the pieces of its picture are found in the world, set on it by her

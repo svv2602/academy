@@ -3957,6 +3957,10 @@ try {
           }
           return was;
         }, [tales.map((x) => x.id), marks]);
+        // the book's pictures (src/ui/book-art.ts): every tile, medal and postcard with a picture, drawn by the game (no
+        // file, no request) - the pages measured as they will be once the bank has them; the emoji pages are the other
+        // blocks' (book-new and the rest open the book without them)
+        await g(() => __game.bookArt.fake(true));
         const head = () => g(() => {
           for (const d of document.querySelectorAll('#colStats > div')) d.textContent = d.textContent.replace(/\d+/, '9999').replace('?', '✔');
         });
@@ -3972,16 +3976,33 @@ try {
             const page = async (name, open, ready, arg = null) => {
               await open();
               await until(ready, arg, `the page ${name} does not open`);
+              await until(() => __game.bookArt.pending === 0, null, `the pictures of the page ${name} do not come`);
               await head(); await calm();
               await shot(`book-full-${name}${sfx}`); shots.push(`${name}${sfx}`);
             };
             await page('shelf', () => tap('#shelfPages [data-page=shelf]').catch(() => {}), () => !document.getElementById('bookShelf').classList.contains('hidden'));
+            // the postcard of the world of the place picked (src/ui/book.ts openPostcard): large, 16:9, then the next one by →
+            {
+              const place = await g(() => document.querySelector('#shelf .place.sel.card')?.dataset.place ?? null);
+              if (place === null) fail('the place picked on the shelf has no postcard of a world she has been to');
+              await page('card', () => tap(`#shelf .place[data-place="${place}"]`), () => !!document.querySelector('#drawingView:not(.hidden) .dv-leaf.next'));
+              const first = await g(() => document.querySelector('#drawingView .dv-frame').style.getPropertyValue('--ar'));
+              if (Math.abs(Number(first) - 16 / 9) > 0.01) fail(`the postcard is shown ${first} wide by high, not 16:9`);
+              await tap('#drawingView .dv-leaf.next');
+              await until(() => !!document.querySelector('#drawingView:not(.hidden)'), null, '→ closed the postcards');
+              await tap('#drawingView');
+              await until(() => !document.querySelector('#drawingView:not(.hidden)'), null, 'a tap did not close the postcard');
+            }
             {
               // «Що змінилось у світах» with every row changed: every page, then the tile whose caption is the longest in this
               // language picked on its page - the line under the tiles at its fullest
               await page('changes', () => tap('#shelfPages [data-page=changes]'), () => document.getElementById('bookShelf').dataset.page === 'changes');
               const all = await g(() => ({ got: document.querySelectorAll('#changes .tile.got').length, pages: [...document.querySelectorAll('#changePages button')].map((b) => b.dataset.page) }));
               if (all.got !== rows.length) fail(`the page of the changes shows ${all.got} things changed, not the ${rows.length} rows of the list`);
+              {
+                const art = await g(() => ({ tiles: document.querySelectorAll('#changes .tile.got.has-art').length }));
+                if (art.tiles !== rows.length) fail(`${art.tiles} of the ${rows.length} things changed show their picture`);
+              }
               if (all.pages.length < 2) fail(`${rows.length} things changed on ${all.pages.length || 1} page(s): more than a page holds expected`);
               for (const pg of all.pages.slice(1)) {
                 await page(`changes-${Number(pg) + 1}`, () => tap(`#changePages [data-page="${pg}"]`), (x) => document.querySelector(`#changePages [data-page="${x}"]`).classList.contains('sel'), pg);
@@ -3998,6 +4019,14 @@ try {
                 }
               };
               await page('changes-picked', pickIt, (id) => document.querySelector(`#changes [data-change="${id}"]`).classList.contains('sel'), pick.id);
+              // a thing's picture large over the book (src/ui/drawing-view.ts showArt): a tap on its tile opens it, a tap closes it
+              {
+                const other = await g((id) => [...document.querySelectorAll('#changes .tile.got:not(.hidden)')].map((t) => t.dataset.change).find((c) => c !== id && c !== 'fairy/drawing'), pick.id);
+                if (!other) fail('no other thing changed on the page to open large');
+                await page('art-large', () => tap(`#changes [data-change="${other}"]`), () => /^(book-chg-|sky-post-)/.test(__game.bookArt.shown ?? ''));
+                await tap('#drawingView');
+                await until(() => !document.querySelector('#drawingView:not(.hidden)'), null, 'a tap did not close the picture');
+              }
               await tap('#changePages [data-page="0"]');
               await tap('#shelfPages [data-page=shelf]');
             }
@@ -4026,6 +4055,10 @@ try {
             for (const pg of (await g(() => [...document.querySelectorAll('#achPages button')].map((b) => b.dataset.page))).slice(1)) {
               await page(`ach-${Number(pg) + 1}`, () => tap(`#achPages [data-page="${pg}"]`), (x) => document.querySelector(`#achPages [data-page="${x}"]`).classList.contains('sel'), pg);
             }
+            {
+              const ach = await g(() => ({ all: document.querySelectorAll('#achs .ach').length, art: document.querySelectorAll('#achs .ach.has-art').length }));
+              if (!ach.all || ach.art !== ach.all) fail(`${ach.art} of the ${ach.all} achievements show their medal`);
+            }
             await tap('#achPages [data-page="0"]').catch(() => {});
             await tap('#bookTabs [data-tab=collect]');
             for (const pg of await g(() => [...document.querySelectorAll('#collectPages button')].map((b) => b.dataset.page))) {
@@ -4041,6 +4074,7 @@ try {
             await tap('#bookTabs [data-tab=shelf]');
           }
         } finally {
+          await g(() => __game.bookArt.fake(false)).catch(() => {});
           await g((w) => {
             const s = __game.save, f = s.worlds.fairy.flags;
             for (const id of w.worlds) delete s.worlds[id];

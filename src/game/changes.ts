@@ -13,6 +13,11 @@ import type { Key } from '../ui/strings';
 /** How a thing looks on the page with one value of its mark: its picture and the line a tap on it shows. */
 export interface ChangeLook {
   icon: string; caption: Key;
+  /**
+   * The name of its picture in the bank of pictures (src/ui/book-art.ts); none - `book-chg-<caption without chg_>`, so a
+   * new row needs no name: its picture is there once a file of that name is.
+   */
+  art?: string;
   /** A picture a tap on the tile opens large (src/ui/drawing-view.ts), besides telling it in the line. */
   view?: 'drawing';
 }
@@ -94,7 +99,7 @@ export const CHANGES: readonly ChangeRow[] = [
   // Gromykhalo's first flight to the cloud she picked for him; he lives by the edge since (src/worlds/sky/flight-play.ts)
   { world: 'sky', key: 'flight', looks: { flown: { icon: '🐉', caption: 'chg_flight_flown' } } },
   // Chirika's own letter, the picture she chose for it in her bag since (src/worlds/sky/postcard-play.ts)
-  { world: 'sky', key: 'postcard', looks: { sun: { icon: '✉️', caption: 'chg_postcard' }, flower: { icon: '✉️', caption: 'chg_postcard' }, heart: { icon: '✉️', caption: 'chg_postcard' } } },
+  { world: 'sky', key: 'postcard', looks: { sun: { icon: '✉️', caption: 'chg_postcard', art: 'sky-post-sun' }, flower: { icon: '✉️', caption: 'chg_postcard', art: 'sky-post-flower' }, heart: { icon: '✉️', caption: 'chg_postcard', art: 'sky-post-heart' } } },
   // Chirika's letters delivered by a picture, a mark an island (PLAY-51, src/worlds/sky/letter-rule.ts `letter_<island>`)
   { world: 'sky', key: 'letter_', prefix: true, looks: { delivered: { icon: '✉️', caption: 'chg_letter_delivered' } } },
   // the wings of each world 2-5, given by its resident for the world's potion and stars (src/game/world-wings.ts)
@@ -113,6 +118,8 @@ export interface Change {
   key: string;
   icon: string;
   caption: Key;
+  /** The name of its picture in the bank (shown in place of `icon` when the build has it). */
+  art: string;
   /** How many (a prefix row: its marks; else 1); 0 - a silhouette. */
   n: number;
   got: boolean;
@@ -130,6 +137,9 @@ const stored = (save: Pick<Save, 'worlds'>, id: string): Partial<WorldState> | n
   return typeof w === 'object' && w !== null ? w as Partial<WorldState> : null;
 };
 
+/** The name of a look's picture in the bank: its own, else by its caption. */
+export const artOfLook = (look: ChangeLook): string => look.art ?? `book-chg-${look.caption.replace(/^chg_/, '')}`;
+
 /** The look of a row for a value: its own, else the row's look of any value; undefined - not shown. */
 const lookOf = (row: ChangeRow, v: string): ChangeLook | undefined => (Object.hasOwn(row.looks, v) ? row.looks[v] : row.looks['*']);
 
@@ -138,7 +148,7 @@ function tileOf(row: ChangeRow, ws: Partial<WorldState>, today: string): Change 
   const looks = Object.keys(row.looks), first = row.looks[looks[0]];
   const tile = (v: string | null, n: number, day: string | null): Change => {
     const look = v === null ? first : lookOf(row, v)!;
-    const tile: Change = { world: row.world, key: row.key, icon: look.icon, caption: look.caption, n, got: n > 0, day, fresh: day !== null && day === today };
+    const tile: Change = { world: row.world, key: row.key, icon: look.icon, caption: look.caption, art: artOfLook(look), n, got: n > 0, day, fresh: day !== null && day === today };
     if (n > 0 && look.view) tile.view = look.view;
     return tile;
   };

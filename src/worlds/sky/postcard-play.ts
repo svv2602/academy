@@ -23,6 +23,7 @@ import type { WorldScope } from '../../game/scope';
 import type { Npc } from '../../game/world';
 import { chooseOne, withdrawCard } from '../../ui/choice-card';
 import { t, type SpokenKey } from '../../ui/strings';
+import { artLoaded, artOf } from '../../ui/book-art';
 import { BREATH_S, GLOW_S, PICTURES, POSTCARD_MARK, POST_AT, POST_R, givenUp, postcardDue, postcardOf, type Phase, type Picture } from './postcard';
 
 /** Her lines, and the cat's two, in the order of the scene. */
@@ -92,8 +93,15 @@ const canvasOf = (w: number, h: number, draw: (c: CanvasRenderingContext2D) => v
   if (c) draw(c);
   return cv;
 };
+/** The name of a picture of the card in the bank of pictures (src/ui/book-art.ts): the book's tile of her letter has it too. */
+export const postArt = (p: Picture) => `sky-post-${p}`;
+/** Paints the picture `p`, `s` px square: the bank's, once it is loaded, else drawn as before. */
+const paintPicture = (c: CanvasRenderingContext2D, p: Picture, s: number) => {
+  const img = artLoaded(postArt(p));
+  if (img) c.drawImage(img, 0, 0, s, s); else drawPostcard(c, p, 0, 0, s);
+};
 /** The picture as a data address for the card's buttons. */
-const pictureUrl = (p: Picture) => canvasOf(128, 128, (c) => drawPostcard(c, p, 0, 0, 128)).toDataURL();
+const pictureUrl = (p: Picture) => canvasOf(128, 128, (c) => paintPicture(c, p, 128)).toDataURL();
 
 /** Her postbag: a satchel with a strap and a flap; with a postcard, its corner peeping out (vertex colours). */
 function bagGeometry(corner: string | null): THREE.BufferGeometry {
@@ -135,6 +143,8 @@ export function createPostcardPlay(host: PostcardHost, scope: WorldScope) {
   const { g, ws, npc } = host;
   const marks = (k: string) => markOf(ws, k);
   const due = () => postcardDue(host.chainDone(), marks);
+  // the bank's pictures of the card, loaded ahead while the scene is still due (none in the build or no network - drawn)
+  if (due()) for (const p of PICTURES) void artOf(postArt(p));
   // the bag on her side: a child of her root, so it goes as she does
   const bagMat = propMaterial(0, { roughness: 0.85, flatShading: true });
   const bag = new THREE.Mesh(bagGeometry(postcardOf(marks) ? CORNER[postcardOf(marks)!] : null), bagMat);
@@ -205,7 +215,7 @@ export function createPostcardPlay(host: PostcardHost, scope: WorldScope) {
     await say(POST_LINES.mine, CHIRIKA);
     if (gone || me !== run || !picked) return;
     // the envelope opens: the picture in its place
-    const cv = canvasOf(128, 128, (c) => drawPostcard(c, picked!, 0, 0, 128));
+    const cv = canvasOf(128, 128, (c) => paintPicture(c, picked!, 128));
     const mat = card.material as THREE.MeshBasicMaterial;
     mat.map?.dispose(); mat.map = new THREE.CanvasTexture(cv); mat.map.colorSpace = THREE.SRGBColorSpace; mat.needsUpdate = true;
     card.position.copy(envelope.position); card.quaternion.copy(envelope.quaternion); card.visible = true; envelope.visible = false;

@@ -25,7 +25,8 @@ import { kindsOfRecipe, shownRecipes, wasBrewed } from '../game/cauldron';
 import { promises } from '../game/potion-ask';
 import { SUPPLY_LOOK } from './supplies';
 import { showPicture } from './picture';
-import { showDrawing } from './drawing-view';
+import { showArt, showDrawing, swapArt } from './drawing-view';
+import { achArt, artNow, artOf, artThere, cardArt, putArt } from './book-art';
 import { heroCloseup } from './shop';
 import { say } from '../core/audio';
 import { t, tf, voiceText, type Key, type SpokenKey } from './strings';
@@ -231,6 +232,7 @@ function renderShelf(save: Save, world: WorldEntry | null) {
   const text = (p: ShelfPlace, s: PlaceState) => (s.kind === 'found' ? t('shelf_found')
     : s.kind === 'parts' && p.parts ? tf('shelf_parts', { n: s.n, of: s.of, parts: t(p.parts) }) : t(p.wait));
   box.innerHTML = '';
+  const cards = postcards(save);
   SHELF.forEach((p, i) => {
     const s = states[i];
     const cap = s.kind === 'found' ? '✨' : s.kind === 'parts' ? `${s.n}/${s.of}` : '';
@@ -239,10 +241,15 @@ function renderShelf(save: Save, world: WorldEntry | null) {
     const gold = !!pw && fullyExplored(exploreOf(save, pw));
     const wid = shelfWorld(p, i), key = !wid ? '' : s.kind === 'found' ? `art:${wid}` : s.kind === 'parts' ? `shelf:${wid}:${s.n}` : '';
     const cls = 'place' + (s.kind === 'found' ? ' found' : s.kind === 'parts' ? ' parts' : ' sil') + (gold ? ' gold' : '') + (i === pickedPlace ? ' sel' : '') + lit(key);
-    const b = button(cls, `<span class="ic">${p.icon}</span><span class="cap">${cap}</span>`, () => { pickedPlace = i; renderShelf(save, world); });
+    // the postcard of its world, once she has been there (the lead's choice of 2026-12-10: a postcard for the first visit,
+    // the artifact stays the reason to come back): a 🖼️ in the corner; a tap on the place picked opens it large
+    const card = !!wid && cards.includes(wid);
+    const b = button(cls + (card ? ' card' : ''), `<span class="ic">${p.icon}</span><span class="cap">${cap}</span>${card ? '<span class="pc">🖼️</span>' : ''}`,
+      () => { if (card && pickedPlace === i) { void openPostcard(cards, wid!); return; } pickedPlace = i; renderShelf(save, world); });
+    if (card) b.dataset.card = wid!;
     const id = shelfWorld(p, i);
     b.dataset.place = String(i); b.dataset.state = s.kind; if (id) b.dataset.world = id;
-    b.setAttribute('aria-label', t(p.art));
+    b.setAttribute('aria-label', card ? `${t(p.art)} · ${t('book_card')}` : t(p.art));
     box.appendChild(b);
   });
   const p = SHELF[pickedPlace];
@@ -251,6 +258,37 @@ function renderShelf(save: Save, world: WorldEntry | null) {
   const e = w && save.worlds[w.id] !== undefined ? exploreOf(save, w) : null;
   const explored = e && e.of > 0 ? `<span class="explored">${t('book_explored')} ${exploreDots(e, gatesArch(w!) && save.freeArches !== true)}</span>` : '';
   $('shelfSay').innerHTML = `<b>${t(p.art)}</b> · ${text(p, states[pickedPlace])}${explored}`;
+}
+
+/** The worlds whose postcard she has: been there, its file in the build - in the shelf's order, then the hub and the glade. */
+const CARD_ORDER_TAIL = ['hub', 'glade'] as const;
+export const postcards = (save: Save): string[] =>
+  [...shelfOrder(), ...CARD_ORDER_TAIL].filter((w) => save.worlds[w] !== undefined && artThere(cardArt(w)));
+
+/** A picture of the book large over it (./drawing-view.ts), if it is loaded; else nothing (its emoji tile is all there is). */
+function showLarge(name: string) {
+  const img = artNow(name);
+  if (img) showArt(img, name);
+}
+
+/** The postcards large, from `at`: ← → on the frame leaf through them (a picture not loaded yet is waited for). */
+async function openPostcard(cards: readonly string[], at: string) {
+  let i = Math.max(0, cards.indexOf(at));
+  const load = async (k: number) => { const n = cardArt(cards[k]); return (await artOf(n)) ? artNow(n) : null; };
+  const first = await load(i);
+  if (!first) return;
+  if (cards.length < 2) { showArt(first, cardArt(cards[i])); return; }
+  const leaf = (dir: 1 | -1) => {
+    const b = document.createElement('button');
+    b.className = `dv-leaf ${dir < 0 ? 'prev' : 'next'}`; b.textContent = '→';
+    b.setAttribute('aria-label', t(dir < 0 ? 'book_card_prev' : 'book_card_next'));
+    b.addEventListener('click', async () => {
+      const k = (i + dir + cards.length) % cards.length, img = await load(k);
+      if (img) { i = k; swapArt(img, cardArt(cards[k])); }
+    });
+    return b;
+  };
+  showArt(first, cardArt(cards[i]), () => {}, [leaf(-1), leaf(1)]);
 }
 
 /**
@@ -379,13 +417,14 @@ function renderChanges(tiles: readonly Change[], save: Save) {
     if (c.got) {
       el = button('tile chg got' + (pickedChange === id ? ' sel' : '') + lit(`chg:${id}:${c.n}`) + off,
         `<span class="ic">${c.icon}</span>${badge}${c.n > 1 ? `<b class="xn">×${c.n}</b>` : ''}${c.fresh ? '<span class="nw">✨</span>' : ''}`,
-        () => { pickedChange = id; renderChanges(tiles, save); if (c.view === 'drawing') showDrawing(); });
+        () => { pickedChange = id; renderChanges(tiles, save); if (c.view === 'drawing') showDrawing(); else showLarge(c.art); });
       el.setAttribute('aria-label', caption(c));
     } else {
       el = document.createElement('div');
       el.className = 'tile chg sil' + off;
       el.innerHTML = `<span class="ic">${c.icon}</span>${badge}`;
     }
+    putArt(el.querySelector<HTMLElement>('.ic'), c.art);
     el.dataset.change = id; el.dataset.state = c.got ? 'got' : 'sil'; el.dataset.page = String(page);
     if (c.fresh) el.dataset.fresh = '1';
     box.appendChild(el);
@@ -619,7 +658,8 @@ function renderAch(save: Save) {
     const got = a.id in save.achievements;
     const b = button('ach' + (got ? ` got${lit(`ach:${a.id}`)}` : ' sil') + (pickedAch === a.id ? ' sel' : '') + (Math.floor(i / ACH_PAGE) === achPage ? '' : ' hidden'),
       `<span class="ic">${a.icon}</span><span class="cap">${got ? t(`ach_${a.id}_t` as Key) : t('ach_locked')}</span>`,
-      () => { pickedAch = a.id; renderAch(save); });
+      () => { pickedAch = a.id; renderAch(save); if (got) showLarge(achArt(a.id)); });
+    putArt(b.querySelector<HTMLElement>('.ic'), achArt(a.id));
     b.dataset.id = a.id; b.dataset.state = got ? 'got' : 'sil'; b.dataset.page = String(Math.floor(i / ACH_PAGE));
     box.appendChild(b);
   });
