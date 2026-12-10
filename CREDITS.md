@@ -147,12 +147,14 @@ Pictures of the funny word problems and the orders of the building (the bank of 
 each file:
 `pastila_cakes.webp`, `king_hats.webp`, `imbir_buttons.webp`, `rusalka_combs.webp`, `lazur_pillows.webp`, `iskorka_caves.webp`,
 `dragon_sneeze.webp`, `kakao_sacks.webp`, `bulk_hides.webp`, `owl_stars.webp`, `shustrik_nuts.webp`, `fox_secrets.webp`,
-`cat_sleep.webp`, `star_gazer.webp`, `yunga_knots.webp`, `borovik_mushrooms.webp`, `tsvirinka_letters.webp`, `captain_jam.webp` —
+`cat_sleep.webp`, `star_gazer.webp`, `yunga_knots.webp`, `borovik_mushrooms.webp`, `tsvirinka_letters.webp`, `captain_jam.webp`,
+`queen_baking.webp`, `tyaguchka_cakes.webp`, `queen_tea.webp`, `turtle_icecream.webp`, `pushok_clouds.webp`, `pip_words.webp`,
+`plot-seeds.webp`, `plot-store.webp`, `job-path.webp`, `job-flowers.webp`, `job-boards-left.webp`, `job-wall.webp`,
+`job-windows.webp`, `job-fence.webp`, `job-bench.webp`, `plot-treats.webp`, `mudrena_books.webp`, `plot-beds.webp`,
+`unicorn_rainbow.webp`, `kleshnya_soup.webp`, `dragon_marshmallow.webp` —
 generated with the model Magnific One through the Magnific service on 2026-12-10 (paid Plus subscription), dedicated to the public
 domain under CC0 1.0; the residents drawn after frames of our own models of the game; accepted by the lead on the customer's charge
 of 2026-12-10. Made into webp by `tools/art.mjs`.
-`job-path.webp` (2026-12-10): a stand-in until its drawn picture comes - a frame of our own game (the cat's model, above, on
-«Моя галявина») with the game's own light, taken by the game itself - a render of our models, not a generated picture.
 
 Pictures of the book of treasures (the bank of pictures, `public/art/`, shown by `src/ui/book-art.ts`), each file:
 `book-card-forest.webp` (the postcard of the Enchanted Forest) — generated with the model Magnific One through the Magnific
