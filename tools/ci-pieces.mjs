@@ -236,7 +236,8 @@ export function verdict({ plan = '', build = '', walk = '', worlds = '' } = {}, 
 // of desktop-tall are gone from the minutes below; their comments keep the measures other rows were taken from.
 // The same day world2, tasks2 and pip became two each (world2b, tasks2b, pip-board; desktop 1169-1389 s of 1800):
 // 41 walkthroughs (41 + 11 = 52). On 2026-12-09 glade became two (glade, glade-gifts; mobile 983-1013 s of 1800 before the
-// garden grew the block build): 43 walkthroughs (43 + 11 = 54).
+// garden grew the block build): 43 walkthroughs (43 + 11 = 54). On 2026-12-10 the problem of the day left worst for a
+// piece of its own (day-problem; desktop worst 1291 s of 1800): 45 walkthroughs (45 + 11 = 56).
 /** How many jobs the account runs at once (seen 2026-12-01); the walkthroughs and the jobs of the probe world fit them. */
 export const RUNNERS = 40;
 /** Where the minutes below come from. */
@@ -262,7 +263,10 @@ export const WALK_MINUTES = {
   'desktop parents-code': 9.1, 'mobile parents-code': 7.1,
   // the piece worst (2026-12-05), not in the runs of MEASURED: its trial x3 on the runner (try 47523831046, 47523835047,
   // 47523838293; 0 problems), the longest job of each size - mobile 238-242 s, desktop 295-475, desktop-tall 397-496
-  'desktop worst': 7.9, 'mobile worst': 4,
+  // the problem of the day out of it (2026-12-10, day-problem): the gate 48620257569, the job of worst from its start to
+  // its end - desktop 21.9 min (the walkthrough 1291 s: worst 587, riddle-day 403, riddles 241), mobile 10.3 min - shared
+  // by the seconds of the blocks, a start (~50 s) and the job's setup (~1 min) each; mobile by the same shares
+  'desktop worst': 15.6, 'desktop day-problem': 8.6, 'mobile worst': 7.8, 'mobile day-problem': 4.7,
   // the piece grown (2026-12-06): its first gate, the green run 47641576445 (ci.yml), a job from its start to its end -
   // mobile 3:47, desktop 3:58 (offline: no talking book, 20 pictures), desktop-tall 6:05 (its trial x2, 47639534535: the
   // walkthrough 303-309 s, the block 265-269 s); the first estimates were 8, 7.5 and 8.5

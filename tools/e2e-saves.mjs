@@ -292,7 +292,15 @@ export const GROUPS = {
   // the language back. Not upright: the customer took the tasks out of the phone held upright («Один кусок», 2026-12-05).
   worst: {
     save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
-    friends: [], blocks: ['worst', 'riddles', 'riddle-day'], ach: [...ACH_BASE, 'first_artifact'],
+    friends: [], blocks: ['worst', 'riddles'], ach: [...ACH_BASE, 'first_artifact'],
+  },
+  // the funny word problem of the day (block riddle-day, PLAY-63): worst's save, a piece of its own since 2026-12-10 -
+  // worst with it came to 1291 s of its 1800 on desktop (the gate 48620257569: worst 587 s, riddle-day 403, riddles 241).
+  // The block sets its day and its mark itself and puts them back; it reads nothing of worst or riddles. Not "riddle-day":
+  // that is its block.
+  'day-problem': {
+    save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
+    friends: [], blocks: ['riddle-day'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // Pip (Season 2, step 2, part G): the first world finished, Pip not met yet, English on - the shop's save. The block
   // goes to the hub (his meeting), back to the fairies (his request, note 2), to the forest (his place by the arch),
@@ -376,7 +384,7 @@ export const GROUPS = {
 };
 
 /** The groups that together play the whole world: CI plays each of them in each size but the phone held upright. */
-export const PIECES = ['world1', 'world2', 'world2b', 'finale', 'parents-code', 'shop', 'tasks2', 'tasks2b', 'tasks3', 'collect', 'wide', 'pip', 'pip-board', 'pip2', 'logic', 'fairy-ep', 'fairy-ep2', 'worst', 'grown', 'glade', 'glade-gifts'];
+export const PIECES = ['world1', 'world2', 'world2b', 'finale', 'parents-code', 'shop', 'tasks2', 'tasks2b', 'tasks3', 'collect', 'wide', 'pip', 'pip-board', 'pip2', 'logic', 'fairy-ep', 'fairy-ep2', 'worst', 'day-problem', 'grown', 'glade', 'glade-gifts'];
 /** The size of a tab of the browser held upright, and the one piece it plays (GROUPS.portrait). */
 export const UPRIGHT = 'mobile-portrait';
 export const UPRIGHT_PIECES = ['portrait'];
