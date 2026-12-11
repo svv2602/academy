@@ -265,4 +265,9 @@ describe('the context of the achievements of the world being played (PLAY-08, de
     expect(worldContext({ id: 'v' }, skillOf)).toEqual({ worlds: [{ id: 'v', quests: [], groundStars: [], secrets: [] }], skills: [] });
     expect(worldContext({ id: 'w', characters: chars }, (st) => (st === 'add' ? 'add' : null)).skills).toEqual(['add']);
   });
+
+  it('the skills come of the games a resident plays again too (`plays`): a chain of its own tale alone trains none', () => {
+    const own = [{ ...chars[0], steps: ['tale'], plays: ['add', 'sub'] }];
+    expect(worldContext({ id: 'w', characters: own }, (st) => (st === 'add' || st === 'sub' ? st : null)).skills).toEqual(['add', 'sub']);
+  });
 });

@@ -123,12 +123,14 @@ export function worldFacts(w: Pick<WorldDef, 'id' | 'characters' | 'secrets' | '
 }
 
 /**
- * The context of the conditions: the facts of the worlds, and the skills their chains train. `skillOf` gives the skill of
+ * The context of the conditions: the facts of the worlds, and the skills their chains and replays train. `skillOf` gives the skill of
  * a step, or null for a step that is one of a world's own tasks (its skill is that of a panel task as well).
  */
 export function achContext(worlds: readonly Parameters<typeof worldFacts>[0][], skillOf: (step: string) => SkillId | null): AchContext {
   const skills = new Set<SkillId>();
-  for (const w of worlds) for (const c of w.characters) for (const s of c.steps) { const k = skillOf(s); if (k) skills.add(k); }
+  // the steps of the chains and the games the residents play again (CharacterDef.plays: the questions their chains asked
+  // before item 1 of 2026-12-11) - a chain of a resident's own tale alone would train no skill of the panel
+  for (const w of worlds) for (const c of w.characters) for (const s of [...c.steps, ...(c.plays ?? [])]) { const k = skillOf(s); if (k) skills.add(k); }
   return { worlds: worlds.map(worldFacts), skills: [...skills] };
 }
 
