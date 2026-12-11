@@ -315,6 +315,8 @@ async function measure(browser, url, scale, out, q = 2, budget = false) {
   // src/worlds/sky/letter.ts): the mailboxes, and the post of pictures at the crossing while she is on the castle island
   const withPip = [];
   await page.evaluate((id) => { __game.save.worlds[id].quests.chirika = 3; }, SKY);
+  // her fullest: the winged shoes, their wings at the heels (src/game/hero-feet.ts) - they must cost no call here
+  if (!(await page.evaluate(() => { const W = __game.wardrobe; W.give('all'); return W.wear('winged'); }))) throw new Error('the winged shoes could not be worn');
   await page.evaluate(() => { const p = __game.save.pip; p.met = true; p.grandpa = { ...(p.grandpa ?? {}), met: true }; if (!p.pieces.length) p.pieces = [1]; });
   for (const w of ['hub', SKY]) {
     if ((await page.evaluate((w) => __game.travel(w), w)) !== true) throw new Error(`the change of world to "${w}" was refused`);

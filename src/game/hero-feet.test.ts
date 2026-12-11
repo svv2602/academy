@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BEAT, BOW_PINK, BOW_WHITE, bowColour, bowGeometry, wingGeometry } from './hero-feet';
+import * as THREE from 'three';
+import { BEAT, BOW_PINK, BOW_WHITE, bowColour, bowGeometry, tintOver, wingGeometry } from './hero-feet';
 
 const tris = (g: { getAttribute(n: string): { count: number } }) => g.getAttribute('position').count / 3;
 
@@ -21,5 +22,16 @@ describe('the shapes on her shoes (step 1г of the wardrobe)', () => {
   it('the wings beat faster in the air than on the ground', () => {
     expect(BEAT.air).toBeGreaterThan(BEAT.ground * 3);
     expect(BEAT.swing).toBeLessThan(0.6);
+  });
+  it('her material puts the shapes\' colour over its texture, keeping its own patch first', () => {
+    const m = new THREE.MeshStandardMaterial(), seen: string[] = [];
+    m.onBeforeCompile = () => { seen.push('own'); };
+    tintOver(m);
+    const sh = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader } as THREE.WebGLProgramParametersWithUniforms;
+    m.onBeforeCompile(sh, undefined as unknown as THREE.WebGLRenderer);
+    expect(seen).toEqual(['own']);
+    expect(sh.vertexShader).toContain('vFeetTint = feetTint;');
+    expect(sh.fragmentShader).toContain('mix(diffuseColor.rgb, vFeetTint.rgb, vFeetTint.a)');
+    expect(m.customProgramCacheKey()).toContain('feetTint');
   });
 });

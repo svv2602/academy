@@ -5,11 +5,11 @@ import type { ShoesId } from './wardrobe';
  * The shapes on her shoes (step 1г of the wardrobe, the plan the customer took 2026-12-10): a bow on the toe of each
  * shoe with the bow (`bow`), little wings at the heel of each winged shoe (`winged`) that beat fast in the air and
  * slowly on the ground. Our own shapes on the bones of the feet - they bend with the foot in every clip and change no
- * bone (the feet check of the block heroine stays as it was). One mesh a foot for each: at most two drawn at a time,
- * no shadow.
- *
- * Where they sit is found on the model itself, in its rest pose: the vertices the bones of each foot drive mostly - the
- * toe's top for the bow, the heel's outer side for the wings - so a model of other feet puts them on its own shoes.
+ * bone (the feet check of the block heroine stays as it was). They add no draw call: their vertices join her own skinned
+ * mesh and material (the sky with Pip stands at 139 of its 140 calls), each piece on a pivot bone of its own hung on a
+ * foot bone (`hero-bow-l` and the rest) - a pivot scaled to nothing hides its piece, the wings' pivots beat. Their
+ * colours are a vertex attribute of their own (`feetTint`, the colour and how much of it) her material's shader puts
+ * over her texture: her texture has no room left that would keep a colour through its mipmaps.
  */
 
 /** The bones of a foot, by side. */
@@ -25,8 +25,6 @@ export interface Feet {
   set(shoes: ShoesId, shoeColor: string | null): void;
   /** Each frame (src/game/gear.ts update): the wings beat. */
   update(time: number, grounded: boolean): void;
-  /** The meshes, for the walkthrough's checks: `hero-bow-l` and the rest. */
-  readonly meshes: readonly THREE.Mesh[];
 }
 
 /** The colour of the bow on shoes of `shoeColor` (null - the white they were made in). */
@@ -65,15 +63,18 @@ function merge(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
 
 /**
  * Puts the shapes on the feet of `mesh`, its model in the rest pose with its world matrices up to date (buildHero, after
- * the model is scaled): each attached to the bone of its foot, keeping where it was put.
+ * the model is scaled): their vertices join its geometry (a copy of it), their pivots its skeleton. Nothing happens -
+ * no shapes - if the mesh is not of the kind (one material, bound as attached, no morphs).
  */
 export function createFeet(mesh: THREE.SkinnedMesh, bones: Record<string, THREE.Object3D>): Feet {
+  const none: Feet = { set() {}, update() {} };
+  const src = mesh.geometry, mat = mesh.material;
+  if (Array.isArray(mat) || mesh.bindMode !== 'attached' || src.morphAttributes.position) return none;
   const names = mesh.skeleton.bones.map((b) => b.name);
-  const skinIndex = mesh.geometry.getAttribute('skinIndex'), skinWeight = mesh.geometry.getAttribute('skinWeight');
-  const count = mesh.geometry.getAttribute('position').count, v = new THREE.Vector3();
-  const bowMat = new THREE.MeshStandardMaterial({ color: BOW_PINK, roughness: 0.7, flatShading: true });
-  const wingMat = new THREE.MeshStandardMaterial({ color: WING, roughness: 0.6, flatShading: true, emissive: WING, emissiveIntensity: 0.15, side: THREE.DoubleSide });
-  const bows: THREE.Mesh[] = [], wings: { m: THREE.Mesh; base: THREE.Quaternion }[] = [];
+  const skinIndex = src.getAttribute('skinIndex'), skinWeight = src.getAttribute('skinWeight');
+  const count = src.getAttribute('position').count, v = new THREE.Vector3();
+  // the pieces: each with its pivot and its shape in the world of the rest pose
+  const pieces: { kind: 'bow' | 'wing'; pivot: THREE.Bone; geo: THREE.BufferGeometry }[] = [];
   for (const side of ['l', 'r'] as const) {
     const ids = new Set(FOOT[side].map((b) => names.indexOf(b)).filter((i) => i >= 0));
     const foot = bones[FOOT[side][0]], ball = bones[FOOT[side][1]];
@@ -92,40 +93,123 @@ export function createFeet(mesh: THREE.SkinnedMesh, bones: Record<string, THREE.
     const mid = pts.reduce((s, p) => s.add(p), new THREE.Vector3()).divideScalar(pts.length);
     if (out.dot(mid.clone().sub(mesh.getWorldPosition(new THREE.Vector3())).setY(0)) < 0) out.negate();
     const along = pts.map((p) => p.clone().sub(mid).dot(fwd)), lo = Math.min(...along), hi = Math.max(...along), len = hi - lo;
-    const basis = new THREE.Matrix4().makeBasis(fwd, up, out), turn = new THREE.Quaternion().setFromRotationMatrix(basis);
-    const place = (m: THREE.Mesh, at: THREE.Vector3) => { m.position.copy(at); m.quaternion.copy(turn); m.updateMatrixWorld(true); foot.attach(m); };
+    const turn = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(fwd, up, out));
+    const pivot = (name: string, at: THREE.Vector3) => {
+      const p = new THREE.Bone(); p.name = name; p.visible = false;
+      p.position.copy(at); p.quaternion.copy(turn); p.updateMatrixWorld(true);
+      const shape = p.matrixWorld.clone();
+      foot.attach(p);
+      return { p, shape };
+    };
     // the bow: on the top of the toe, two thirds of the way to its tip
     const toe = pts.filter((_, i) => along[i] > lo + len * 0.55);
     const top = toe.reduce((t, p) => (p.y > t.y ? p : t), toe[0]);
-    const bowAt = mid.clone().addScaledVector(fwd, lo + len * 0.7).setY(top.y + len * 0.04);
-    const bow = new THREE.Mesh(bowGeometry(len * 0.42), bowMat);
-    bow.name = `hero-bow-${side}`; bow.castShadow = false; bow.visible = false;
-    place(bow, bowAt);
-    bows.push(bow);
+    const bow = pivot(`hero-bow-${side}`, mid.clone().addScaledVector(fwd, lo + len * 0.7).setY(top.y + len * 0.04));
+    pieces.push({ kind: 'bow', pivot: bow.p, geo: bowGeometry(len * 0.42).applyMatrix4(bow.shape) });
     // the wings: at the heel's outer side, half way up the shoe
     const heel = pts.filter((_, i) => along[i] < lo + len * 0.25);
     const outMost = heel.reduce((t, p) => (p.dot(out) > t.dot(out) ? p : t), heel[0]);
     const ys = heel.map((p) => p.y), wingAt = mid.clone().addScaledVector(fwd, lo + len * 0.12).setY((Math.min(...ys) + Math.max(...ys)) / 2);
     wingAt.addScaledVector(out, outMost.clone().sub(mid).dot(out));
-    const wing = new THREE.Mesh(wingGeometry(len * 0.6), wingMat);
-    wing.name = `hero-wing-${side}`; wing.castShadow = false; wing.visible = false;
-    place(wing, wingAt);
-    wings.push({ m: wing, base: wing.quaternion.clone() });
+    const wing = pivot(`hero-wing-${side}`, wingAt);
+    pieces.push({ kind: 'wing', pivot: wing.p, geo: wingGeometry(len * 0.6).applyMatrix4(wing.shape) });
   }
+  if (!pieces.length) return none;
+  // the bows first, then the wings: each kind's vertices one run, coloured as one
+  pieces.sort((x, y) => (x.kind === y.kind ? 0 : x.kind === 'bow' ? -1 : 1));
+
+  // The pivots join the skeleton: a pivot's bind is its world now, so at rest it moves nothing. In the attached bind
+  // a vertex is skinned as bone x boneInverse x bindMatrix x position: the shapes go in through the bind's inverse.
+  const sk = mesh.skeleton, first = sk.bones.length;
+  for (const pc of pieces) { sk.bones.push(pc.pivot); sk.boneInverses.push(pc.pivot.matrixWorld.clone().invert()); }
+  sk.boneMatrices = new Float32Array(sk.bones.length * 16);
+  if (sk.boneTexture) { sk.boneTexture.dispose(); sk.boneTexture = null; }
+  const toBind = mesh.bindMatrix.clone().invert(), toBindN = new THREE.Matrix3().getNormalMatrix(toBind);
+  const add = pieces.reduce((k, p) => k + p.geo.getAttribute('position').count, 0), total = count + add;
+  const geo = src.clone();
+  for (const [name, attr] of Object.entries(src.attributes) as [string, THREE.BufferAttribute][]) {
+    const Arr = attr.array.constructor as new (n: number) => THREE.TypedArray;
+    const arr = new Arr(total * attr.itemSize);
+    arr.set(attr.array as THREE.TypedArray);
+    if (name === 'tangent') for (let i = count; i < total; i++) { arr[i * 4] = 1; arr[i * 4 + 3] = 1; }
+    let at = count;
+    pieces.forEach((pc, k) => {
+      const pg = pc.geo, m = pg.getAttribute('position').count;
+      for (let i = 0; i < m; i++, at++) {
+        if (name === 'position') v.fromBufferAttribute(pg.getAttribute('position'), i).applyMatrix4(toBind).toArray(arr, at * 3);
+        else if (name === 'normal') v.fromBufferAttribute(pg.getAttribute('normal'), i).applyMatrix3(toBindN).normalize().toArray(arr, at * 3);
+        else if (name === 'skinIndex') arr[at * 4] = first + k;
+        else if (name === 'skinWeight') arr[at * 4] = 1;
+      }
+    });
+    const nAttr = new THREE.BufferAttribute(arr, attr.itemSize, attr.normalized);
+    geo.setAttribute(name, nAttr);
+  }
+  if (src.index) {
+    const old = src.index.array, idx = total > 65535 ? new Uint32Array(old.length + add) : new Uint16Array(old.length + add);
+    idx.set(old);
+    for (let i = 0; i < add; i++) idx[old.length + i] = count + i;
+    geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  }
+  geo.clearGroups();
+  for (const gr of src.groups) geo.addGroup(gr.start, gr.count, gr.materialIndex);
+  if (src.groups.length) geo.groups[geo.groups.length - 1].count += add;
+  geo.computeBoundingBox(); geo.computeBoundingSphere();
+  // their colours: 0 on her own vertices, the bow's (set by the shoes) and the wings' on theirs
+  const tint = new Uint8Array(total * 4), tintAttr = new THREE.BufferAttribute(tint, 4, true);
+  const range = { bow: [total, 0], wing: [total, 0] };
+  let from = count;
+  for (const pc of pieces) {
+    const m = pc.geo.getAttribute('position').count, r = range[pc.kind];
+    r[0] = Math.min(r[0], from); r[1] = Math.max(r[1], from + m); from += m;
+  }
+  // the attribute of her geometry as it is then: the puffed sleeves (./hero.ts puffOf) take a copy of it after this
+  const tintRange = (kind: 'bow' | 'wing', hex: string) => {
+    const attr = (mesh.geometry.getAttribute('feetTint') ?? tintAttr) as THREE.BufferAttribute, arr = attr.array as Uint8Array;
+    const c = new THREE.Color(hex), q = [c.r, c.g, c.b].map((x) => Math.round(x * 255));
+    for (let i = range[kind][0]; i < range[kind][1]; i++) arr.set([q[0], q[1], q[2], 255], i * 4);
+    attr.needsUpdate = true;
+  };
+  tintRange('wing', WING);
+  geo.setAttribute('feetTint', tintAttr);
+  mesh.geometry = geo;
+  tintOver(mat);
+
+  const wings = pieces.filter((p) => p.kind === 'wing').map((p) => ({ b: p.pivot, base: p.pivot.quaternion.clone() }));
   const flap = new THREE.Quaternion(), axis = new THREE.Vector3(1, 0, 0);
+  let bowHex = '';
+  let beating = false;
   return {
-    meshes: [...bows, ...wings.map((w) => w.m)],
     set(shoes, shoeColor) {
-      for (const b of bows) b.visible = shoes === 'bow';
-      for (const w of wings) w.m.visible = shoes === 'winged';
-      bowMat.color.set(bowColour(shoeColor));
+      const hex = bowColour(shoeColor);
+      if (hex !== bowHex) { bowHex = hex; tintRange('bow', hex); }
+      const kind = shoes === 'bow' ? 'bow' : shoes === 'winged' ? 'wing' : null;
+      for (const p of pieces) { p.pivot.visible = p.kind === kind; p.pivot.scale.setScalar(p.kind === kind ? 1 : 1e-4); }
+      beating = kind === 'wing';
+      if (!beating) for (const w of wings) w.b.quaternion.copy(w.base);
     },
     update(time, grounded) {
-      for (const w of wings) {
-        if (!w.m.visible) continue;
-        flap.setFromAxisAngle(axis, Math.sin(time * Math.PI * 2 * (grounded ? BEAT.ground : BEAT.air)) * BEAT.swing);
-        w.m.quaternion.copy(w.base).multiply(flap);
-      }
+      if (!beating) return;
+      flap.setFromAxisAngle(axis, Math.sin(time * Math.PI * 2 * (grounded ? BEAT.ground : BEAT.air)) * BEAT.swing);
+      for (const w of wings) w.b.quaternion.copy(w.base).multiply(flap);
     },
   };
+}
+
+/**
+ * Her material puts `feetTint` over its texture: the colour by the attribute's alpha (0 on her own vertices). Chained
+ * into the material's own onBeforeCompile; the program's key tells it from the same material without it.
+ */
+export function tintOver(m: THREE.Material): void {
+  const own = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey.bind(m);
+  m.onBeforeCompile = (sh, renderer) => {
+    own(sh, renderer);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec4 feetTint;\nvarying vec4 vFeetTint;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFeetTint = feetTint;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec4 vFeetTint;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vFeetTint.rgb, vFeetTint.a);');
+  };
+  m.customProgramCacheKey = () => `${key()}|feetTint`;
 }
