@@ -1,0 +1,25 @@
+/* «Карта року» (./book-year.ts): the grid of the seasons (rows) by the worlds on the left, the cards of the customs beside
+   it (under it where the page is narrow).
+   Off its page none of it is there. */
+#bookShelf[data-page="year"] .shelf, #bookShelf[data-page="year"] .shards { display: none; }
+#bookShelf:not([data-page="year"]) #year { display: none; }
+#book .collect-body > .year { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 14px; flex: 0 1 auto; min-width: 0; }
+#book .yr-grid { display: grid; grid-template-columns: 30px repeat(5, 48px); grid-template-rows: 26px; grid-auto-rows: 48px; gap: 4px; align-items: center; }
+#book .yr-head, #book .yr-badge { font-size: 22px; line-height: 1; text-align: center; }
+#book .tile.yr-cell { position: relative; width: 48px; height: 48px; }
+#book .tile.yr-cell .ic.art { position: absolute; inset: 3px; display: block; }
+#book .tile.yr-cell.waits .ic { filter: brightness(0); opacity: .28; }
+#book .tile.yr-cell.cloud { opacity: .55; }
+#book .tile.yr-cell.sel, #book .tile.yr-custom.sel { box-shadow: 0 0 0 4px #a56bff; }
+#book .yr-customs { display: grid; grid-template-columns: repeat(2, 64px); gap: 6px; }
+#book .tile.yr-custom { position: relative; width: 64px; height: 64px; }
+#book .tile.yr-custom .ic.art { position: absolute; inset: 3px; display: block; }
+#book .tile.yr-custom.sil .ic { opacity: .35; }
+/* a phone on its side: the five rows and the head within the page's height */
+@media (max-height: 480px) and (min-aspect-ratio: 5/4) {
+  #book .yr-grid { grid-template-columns: 24px repeat(5, 40px); grid-template-rows: 22px; grid-auto-rows: 40px; gap: 3px; }
+  #book .tile.yr-cell { width: 40px; height: 40px; }
+  #book .yr-head, #book .yr-badge { font-size: 18px; }
+  #book .yr-customs { grid-template-columns: repeat(2, 56px); }
+  #book .tile.yr-custom { width: 56px; height: 56px; }
+}

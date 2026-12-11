@@ -190,9 +190,10 @@ export interface Save {
   season?: 'clock' | 'summer';
   /**
    * The map of the year (WORLD-31): `stickers` - the requests of a season done, keyed `<world>:<season>`; `said` - the
-   * places whose season the cat greeted, keyed the same. Absent until the first; a damaged key is dropped (no new version).
+   * places whose season the cat greeted, keyed the same; `customs` - the cards of the customs met (src/game/year-map.ts),
+   * keyed by the card's id. Absent until the first; a damaged key is dropped (no new version).
    */
-  year?: { stickers?: Record<string, true>; said?: Record<string, true> };
+  year?: { stickers?: Record<string, true>; said?: Record<string, true>; customs?: Record<string, true> };
   /**
    * The board's homework (src/game/homework.ts, the customer's plan of 2026-12-11): the skill the cat advised on a day
    * (`advice`, kept for that day), the last day a session of it was played to its end (`done`) and the rare pieces of a
@@ -957,14 +958,15 @@ export function homeworkOf(v: unknown): NonNullable<Save['homework']> {
   return out;
 }
 
-/** The map of the year (`year`), as read: only keys `<world>:<season>` set to true are kept. */
-export function yearOf(v: unknown): { stickers?: Record<string, true>; said?: Record<string, true> } {
-  const o = (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>, out: { stickers?: Record<string, true>; said?: Record<string, true> } = {};
-  for (const k of ['stickers', 'said'] as const) {
+/** The map of the year (`year`), as read: only keys `<world>:<season>` (the customs': a card's id) set to true are kept. */
+export function yearOf(v: unknown): NonNullable<Save['year']> {
+  const o = (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>, out: NonNullable<Save['year']> = {};
+  for (const k of ['stickers', 'said', 'customs'] as const) {
     const m = o[k];
     if (typeof m !== 'object' || m === null) continue;
+    const form = k === 'customs' ? /^[a-z][a-z0-9_]*$/ : /^[a-z][a-z0-9]*:(winter|spring|summer|autumn)$/;
     out[k] = Object.fromEntries(Object.entries(m as Record<string, unknown>)
-      .filter(([key, on]) => on === true && /^[a-z][a-z0-9]*:(winter|spring|summer|autumn)$/.test(key))
+      .filter(([key, on]) => on === true && form.test(key))
       .map(([key]) => [key, true as const]));
   }
   return out;

@@ -40,6 +40,8 @@ import { riddleExample } from '../game/tasks/riddle';
 import { isFixedTale, type Tale } from '../s3/riddle-tales';
 import { ALL_TALES } from '../s3/resident-tales';
 import { forgetSchoolPick, renderSchool, schoolShown } from './book-school';
+import { forgetYearPick, renderYear } from './book-year';
+import { customsOpen, yearShown } from '../game/year-map';
 import { bookNewState, firstOf, freshOf, markSeen, onPage, takeIn, type BookThing, type BookTab } from './book-new';
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
@@ -161,6 +163,9 @@ export function bookThings(save: Save, world: WorldEntry | null = achGame?.world
   });
   changesOf(save, dayKey(new Date()), shelfOrder()).forEach((c, i) => { if (c.got) out.push({ key: `chg:${changeId(c)}:${c.n}`, tab: 'shelf', page: 'changes', sub: Math.floor(i / CHANGE_PAGE) }); });
   solvedTales(save).forEach(({ tale }, i) => out.push({ key: `rid:${tale.id}`, tab: 'shelf', page: 'riddles', sub: Math.floor(i / RIDDLE_PAGE) }));
+  // the map of the year (./book-year.ts): a sticker got, a custom met
+  for (const k of Object.keys(save.year?.stickers ?? {})) out.push({ key: `year:${k}`, tab: 'shelf', page: 'year' });
+  for (const c of customsOpen(save)) out.push({ key: `custom:${c}`, tab: 'shelf', page: 'year' });
   if (world && ws) {
     for (const k of world.secrets ?? []) if (ws.flags[k] === true) out.push({ key: `sec:${world.id}:${k}`, tab: 'secrets' });
     const def = world.collect;
@@ -301,7 +306,7 @@ async function openPostcard(cards: readonly string[], at: string) {
  * The third, «Розвʼязані задачки» (PLAY-63), once she has solved a funny word problem: the stories solved, each read again
  * with a tap - no task, no reward, nothing recorded.
  */
-type ShelfPage = 'shelf' | 'changes' | 'riddles' | 'school';
+type ShelfPage = 'shelf' | 'changes' | 'riddles' | 'school' | 'year';
 let shelfPage: ShelfPage = 'shelf';
 let pickedChange: string | null = null;
 /** The things new today the page has been opened with since the page was loaded: its button glows until then. */
@@ -323,14 +328,16 @@ function renderShelfPages(save: Save) {
   if (!solved.length && shelfPage === 'riddles') shelfPage = 'shelf';
   const school = schoolShown(save);
   if (!school && shelfPage === 'school') shelfPage = 'shelf';
+  const year = yearShown(save);
+  if (!year && shelfPage === 'year') shelfPage = 'shelf';
   const fresh = tiles.filter((c) => c.fresh).map(changeId).join(' ');
   if (shelfPage === 'changes') freshSeen = fresh;
-  const pages = ([['shelf', iconHtml('trophy'), t('shelf_title')], ['changes', iconHtml('sprout'), t('chg_title')], ['riddles', iconHtml('scroll'), t('book_riddles_t')], ['school', '🔔', t('school_title')]] as const)
-    .filter(([id]) => id === 'shelf' || (id === 'changes' ? tiles.length > 0 : id === 'riddles' ? solved.length > 0 : school));
+  const pages = ([['shelf', iconHtml('trophy'), t('shelf_title')], ['changes', iconHtml('sprout'), t('chg_title')], ['riddles', iconHtml('scroll'), t('book_riddles_t')], ['school', '🔔', t('school_title')], ['year', '🗺️', t('year_title')]] as const)
+    .filter(([id]) => id === 'shelf' || (id === 'changes' ? tiles.length > 0 : id === 'riddles' ? solved.length > 0 : id === 'year' ? year : school));
   if (pages.length > 1) {
     for (const [id, icon, label] of pages) {
       const b = button((id === shelfPage ? 'sel' : '') + (id === 'changes' && fresh && fresh !== freshSeen ? ' fresh' : ''), icon,
-        () => { shelfPage = id; pickedChange = null; changePage = 0; pickedRiddle = null; forgetSchoolPick(); renderProfile(save); });
+        () => { shelfPage = id; pickedChange = null; changePage = 0; pickedRiddle = null; forgetSchoolPick(); forgetYearPick(); renderProfile(save); });
       b.dataset.page = id; b.setAttribute('aria-label', label); b.title = label;
       box.appendChild(b);
     }
@@ -339,13 +346,16 @@ function renderShelfPages(save: Save) {
   // three is taller than its two rows of tiles there (the stories' six columns need the width: theirs stays a column); on
   // the report card's a column of four ran over the shop's button under a head of two lines (./book-school.css draws its
   // cards and seals smaller there to give the pairs their width)
-  box.classList.toggle('pairs', (pages.length > 2 && shelfPage === 'changes') || (pages.length > 3 && shelfPage === 'school'));
+  box.classList.toggle('pairs', (pages.length > 2 && shelfPage === 'changes') || (pages.length > 3 && (shelfPage === 'school' || shelfPage === 'year')));
   $('bookShelf').dataset.page = shelfPage;
   renderChanges(tiles, save);
   renderRiddles(solved, save);
   // «Табель» (./book-school.ts): its line is the page's line under it
   if (shelfPage === 'school') renderSchool($('school'), $('shelfSay'), save, worldIcon, shelfOrder(), showLarge);
   else $('school').innerHTML = '';
+  // «Карта року» (./book-year.ts): the same, its line the page's
+  if (shelfPage === 'year') renderYear($('year'), $('shelfSay'), save, worldIcon, isNew, showLarge);
+  else $('year').innerHTML = '';
 }
 
 /** The stories solved, in the order first solved, with how many times; a story struck out since is not shown. */
@@ -732,7 +742,7 @@ export function bookView(open: boolean, save: Save) {
   if (!document.getElementById('bookTabs')) return;
   wordbookView(open);
   if (!open) { sayLine(null); freshNow = new Set(); refreshBookDot(save); return; }
-  tab = 'shelf'; pickedPlace = -1; pickedAch = null; shelfPage = 'shelf'; pickedChange = null; changePage = 0; riddlePage = 0; pickedRiddle = null; forgetSchoolPick();
+  tab = 'shelf'; pickedPlace = -1; pickedAch = null; shelfPage = 'shelf'; pickedChange = null; changePage = 0; riddlePage = 0; pickedRiddle = null; forgetSchoolPick(); forgetYearPick();
   collectPage = 'sets'; achPage = 0;
   // where the newest thing not shown yet lies: the book opens there, the new tiles lit (./book-new.ts); the first opening
   // with this takes in all she has quietly

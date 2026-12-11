@@ -230,6 +230,15 @@ cormorant, a marbled crab, a yellow-legged gull) — generated with the model Se
 2026-12-10 (paid Plus subscription), dedicated to the public domain under CC0 1.0; viewed and accepted by the lead, who chose these
 six of the coast for the school on 2026-12-11. Made into webp of 400 x 400 by `tools/art.mjs`.
 
+The map of the year in the book (the bank of pictures, `public/art/`, `src/ui/book-year.ts`): `year-sticker-snowman.webp` (the
+sticker of the fox's snowman) — generated with the model Magnific One through the Magnific service on 2026-12-11 (paid Plus
+subscription), its style after a picture of our own (Seedream 5.5); `year-custom-koliadky.webp` and `year-custom-sviatvechir.webp`
+(the cards of the customs «Колядки» and «Святвечір»: carollers with a star by a house in the snow, a table of the Holy Supper
+under the first star) — generated with the model Seedream 5.5 through the Magnific service on 2026-12-11 (paid Plus
+subscription), edited by the same model from our own picture to take the religious details off the background; all three
+dedicated to the public domain under CC0 1.0, viewed and accepted by the lead on the customer's charge of 2026-12-11. Made into
+webp by `tools/art.mjs` (the sticker 256 x 256, the cards 640 x 640).
+
 `src/ui/signs/`: `book.webp`, `close.webp`, `crystal.webp`, `shop-dress.webp`, `star.webp`, `trophy.webp` (the model Magnific
 One) and `back.webp`, `check.webp`, `forward.webp`, `heart.webp`, `hint.webp`, `key.webp`, `paw.webp`,
 `puzzle.webp`, `scroll.webp`, `shop-crown.webp`, `shop-hair.webp`, `shop-pet.webp`, `shop-potion.webp`, `shop-shoe.webp`,

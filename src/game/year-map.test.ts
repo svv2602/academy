@@ -1,0 +1,39 @@
+/** «Карта року» (./year-map.ts): a sticker a cell, the states of a cell, the customs opened once, the page's rule. */
+import { describe, expect, it } from 'vitest';
+import { yearOf } from '../core/save';
+import { CUSTOMS, STICKERS, YEAR_REQUESTS, YEAR_SEASONS, YEAR_WORLDS, cellState, customsOpen, meetCustom, yearKey, yearShown } from './year-map';
+
+const save = (year: Record<string, unknown> = {}, final = false) => ({ year, worlds: { fairy: { final } } }) as never;
+
+describe('the map of the year', () => {
+  it('has a sticker for every world in every season, twenty, each of its own picture', () => {
+    const keys = YEAR_WORLDS.flatMap((w) => YEAR_SEASONS.map((s) => yearKey(w, s)));
+    expect(keys).toHaveLength(20);
+    expect(Object.keys(STICKERS).sort()).toEqual([...keys].sort());
+    expect(new Set(Object.values(STICKERS).map((s) => s.art)).size).toBe(20);
+    for (const r of YEAR_REQUESTS) expect(keys).toContain(r);
+  });
+
+  it('a cell: got once its sticker is in the save; waits once its request is made and its world done; else a cloud', () => {
+    expect(cellState(save(), 'fairy', 'winter')).toBe('cloud');
+    expect(cellState(save({}, true), 'fairy', 'winter')).toBe('waits');
+    expect(cellState(save({}, true), 'fairy', 'spring')).toBe('cloud');
+    expect(cellState(save({ stickers: { 'fairy:winter': true } }), 'fairy', 'winter')).toBe('got');
+  });
+
+  it('a custom opens once, by a known id only; the page shows once a sticker or a custom is there', () => {
+    const s = { year: undefined } as { year?: { customs?: Record<string, true> } };
+    expect(yearShown(s as never)).toBe(false);
+    expect(meetCustom(s as never, 'nope')).toBe(false);
+    expect(meetCustom(s as never, 'koliadky')).toBe(true);
+    expect(meetCustom(s as never, 'koliadky')).toBe(false);
+    expect(customsOpen(s as never)).toEqual(['koliadky']);
+    expect(yearShown(s as never)).toBe(true);
+    expect(yearShown({ year: { stickers: { 'fairy:winter': true } } } as never)).toBe(true);
+    expect(CUSTOMS.map((c) => c.id)).toEqual(['koliadky', 'sviatvechir']);
+  });
+
+  it('the save keeps the customs met by their ids and drops what is not one', () => {
+    expect(yearOf({ customs: { koliadky: true, sviatvechir: false, 'Bad Key': true, x: 1 } })).toEqual({ customs: { koliadky: true } });
+  });
+});

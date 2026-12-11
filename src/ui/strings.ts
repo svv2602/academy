@@ -125,6 +125,16 @@ const S = {
     // «Табель», the book's page of the schools (src/ui/book-school.ts), and the cards of the sea's nature (src/game/school.ts):
     // read in the book, not spoken there - Pantsyr says each card in the sea as he gives it (src/worlds/sea/strings.ts)
     school_title: 'Табель', school_lessons: 'Уроків: {n}',
+    // «Карта року» (src/ui/book-year.ts, WORLD-31): the page, a cell waiting or not yet, the stickers, the cards of the customs
+    year_title: 'Карта року', year_waits: 'Тут ще чекає житель.', year_cloud: 'Ця пора тут ще попереду.',
+    year_st_fairy_winter: 'Сніговик', year_st_fairy_spring: 'Писанка', year_st_fairy_summer: 'Вінок на Купала', year_st_fairy_autumn: 'Листя',
+    year_st_forest_winter: 'Сліди на снігу', year_st_forest_spring: 'Підсніжники', year_st_forest_summer: 'Ягоди', year_st_forest_autumn: 'Жолуді',
+    year_st_sea_winter: 'Вогники під кригою', year_st_sea_spring: 'Мальки', year_st_sea_summer: 'Мушлі', year_st_sea_autumn: 'Після шторму',
+    year_st_sweet_winter: 'Цукрові сніжинки', year_st_sweet_spring: 'Клумба', year_st_sweet_summer: 'Обжинки', year_st_sweet_autumn: 'Ярмарок',
+    year_st_sky_winter: 'Годівничка', year_st_sky_spring: 'Шпаківня', year_st_sky_summer: 'Повітряні змії', year_st_sky_autumn: 'Відліт птахів',
+    custom_koliadky: 'Колядки', custom_koliadky_f1: 'Колядники ходять від хати до хати й співають пісні-побажання.', custom_koliadky_f2: 'Колядники носять із собою зірку.',
+    custom_sviatvechir: 'Святвечір', custom_sviatvechir_f1: 'Вечеряти на Святвечір сідають, коли на небі засяє перша зірка.',
+    custom_sviatvechir_f2: 'На святковому столі — дванадцять пісних страв, і серед них обовʼязково кутя.',
     card_dolphin: 'Афаліна', card_dolphin_fact: 'Афаліни живуть невеликими групами. Рибу вони шукають за допомогою звуків.',
     card_seahorse: 'Морський коник', card_seahorse_fact: 'Малят морського коника виношує тато — у сумці під хвостом.',
     card_pelican: 'Рожевий пелікан', card_pelican_fact: 'Пелікан черпає рибу мішком під дзьобом, як сачком.',
