@@ -185,9 +185,9 @@ dedicated to the public domain under CC0 1.0; viewed and accepted by the lead on
 («…делай согласование самостоятельно - ты ведущая»). Made into webp by `tools/art.mjs`.
 
 `src/ui/signs/`: `book.webp`, `close.webp`, `crystal.webp`, `shop-dress.webp`, `star.webp`, `trophy.webp` (the model Magnific
-One) and `back.webp`, `check.webp`, `forward.webp`, `heart.webp`, `hint.webp`, `key.webp`, `parents.webp`, `paw.webp`,
+One) and `back.webp`, `check.webp`, `forward.webp`, `heart.webp`, `hint.webp`, `key.webp`, `paw.webp`,
 `puzzle.webp`, `scroll.webp`, `shop-crown.webp`, `shop-hair.webp`, `shop-pet.webp`, `shop-potion.webp`, `shop-shoe.webp`,
-`shop-sparkles.webp`, `shop-stall.webp`, `shop-wand.webp`, `shop-wings.webp`, `sound-off.webp`, `sound-on.webp`,
+`shop-sparkles.webp`, `shop-stall.webp`, `shop-wand.webp`, `shop-wings.webp`, `sound-on.webp`,
 `treasure-butterfly.webp`, `treasure-chest.webp`, `treasure-gift.webp`, `treasure-medal.webp`, `treasure-sprout.webp` (the model
 Seedream 5.5) — the menus' drawn signs (the pages of a fairy-tale book) — generated with these models through the Magnific
 service on 2026-12-10/11 (paid Plus subscription), cut from their background by the same service, dedicated to the public domain

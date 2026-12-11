@@ -59,7 +59,7 @@ export const SIGN_FILE: Readonly<Record<string, string>> = {
   'tab-dress': 'shop-dress', 'tab-shoes': 'shop-shoe', 'tab-hair': 'shop-hair', 'tab-wings': 'shop-wings', 'tab-head': 'shop-crown',
   'tab-wand': 'shop-wand', 'tab-trail': 'shop-sparkles', 'tab-cat': 'shop-pet', 'tab-potions': 'shop-potion', shop: 'shop-stall',
   'book-shelf': 'trophy', 'book-secrets': 'key', 'book-collect': 'treasure-butterfly', 'book-picture': 'puzzle', 'book-pets': 'paw',
-  'book-ach': 'treasure-medal', gift: 'treasure-gift', sound: 'sound-on', sprout: 'treasure-sprout',
+  'book-ach': 'treasure-medal', gift: 'treasure-gift', sound: 'sound-on', sprout: 'treasure-sprout', chest: 'treasure-chest',
 };
 
 /** The file of the drawn sign `name`, or null - none (the emoji stays). */

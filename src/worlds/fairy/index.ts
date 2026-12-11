@@ -71,6 +71,7 @@ import { CRYSTAL, PATCH, POND, SPAWN, colliders, height, pathDist, raycastGround
 import { COLLECT, DAILY_PLACES, support } from './collect';
 import { voices } from './voices';
 import { perform } from '../../game/hero-acts';
+import { signHtml } from '../../ui/icons';
 
 /**
  * The first world, built (ARCH-05): its objects in the order they always joined the scene (and the colliders) in, its
@@ -452,7 +453,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     parts: () => QUESTS.map((q) => ({ color: q.shard, icon: q.emoji, got: chainDone(ws, q) })),
     stats: () => [
       { icon: '⭐', label: 'col_stars', value: String(save.stars) },
-      { icon: '🎁', label: 'col_chest', value: ws.flags.chest ? '✔' : '?' },
+      { icon: signHtml('chest', '🎁'), label: 'col_chest', value: ws.flags.chest ? '✔' : '?' },
     ],
   };
   // The finds not found yet, for the glow potion (src/game/supplyfx.ts): the places the description names (`items`

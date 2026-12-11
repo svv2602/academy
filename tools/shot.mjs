@@ -4033,7 +4033,7 @@ try {
         // blocks' (book-new and the rest open the book without them)
         await g(() => __game.bookArt.fake(true));
         const head = () => g(() => {
-          for (const d of document.querySelectorAll('#colStats > div')) d.textContent = d.textContent.replace(/\d+/, '9999').replace('?', '✔');
+          for (const d of document.querySelectorAll('#colStats > div')) for (const n of d.childNodes) if (n.nodeType === 3) n.data = n.data.replace(/\d+/, '9999').replace('?', '✔');   // its text only: a drawn sign (src/ui/icons.ts) stays
         });
         const lang0 = 'uk';
         const shots = [];
@@ -8248,7 +8248,7 @@ try {
               // whole session, not in this piece): the chest found and many stars, a tab more, both scenes to see again.
               // Drawn over this save in the page only - the next opening of the book draws it anew from the save.
               const tallestHead = () => page.evaluate(() => {
-                for (const d of document.querySelectorAll('#colStats > div')) d.textContent = d.textContent.replace(/\d+/, '9999').replace('?', '✔');
+                for (const d of document.querySelectorAll('#colStats > div')) for (const n of d.childNodes) if (n.nodeType === 3) n.data = n.data.replace(/\d+/, '9999').replace('?', '✔');   // its text only: a drawn sign (src/ui/icons.ts) stays
                 const tabs = document.getElementById('bookTabs'), last = tabs.lastElementChild;
                 if (tabs.children.length < 7 && last) { const b = last.cloneNode(true); b.classList.remove('sel'); delete b.dataset.tab; tabs.appendChild(b); }
                 const row = document.getElementById('bookStories');

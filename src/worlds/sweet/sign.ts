@@ -32,6 +32,7 @@ import { actionShown, actionsNow, cardsBusy, chooseOne, holdCards, withdrawCard 
 import { t, type SpokenKey } from '../../ui/strings';
 import { HOUSE, HOUSE_FACADE, ZONES } from './layout';
 import { colliders } from './terrain';
+import { signHtml } from '../../ui/icons';
 
 /** The signs she may pick, in the order of the card. */
 export const SIGNS = ['star', 'heart'] as const;
@@ -45,7 +46,7 @@ export const SEEN_R = 4;
 /** s of a calm screen before the card comes (again, after it was taken away). */
 const WAIT_S = 1.5;
 const CARD = { id: 'signChoice', who: '🍪', cls: 'sign-card', closeId: 'signClose' } as const;
-const ICON: Record<SignKind, string> = { star: '⭐', heart: '❤️' };
+const ICON: Record<SignKind, string> = { star: '⭐', heart: signHtml('heart', '❤️') };   // the heart drawn (src/ui/icons.ts)
 
 /** The sign on the gable: its middle, over the middle of the front, between the top of the wall and the roof's ridge. */
 export const SIGN_AT = { x: HOUSE_FACADE.x + 0.1, z: HOUSE.z, up: SHAPES.wall.h + 0.36 };
