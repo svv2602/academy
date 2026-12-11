@@ -232,7 +232,7 @@ export function verdict({ plan = '', build = '', walk = '', worlds = '' } = {}, 
 // Since 2026-12-08 the episodes of the fairies are two pieces (fairy-ep, fairy-ep2: the gate's desktop-tall job of
 // 1213-1772 s on five runs): 52 walkthroughs.
 // Since 2026-12-08 the gate plays no desktop-tall (the customer: «3 - высокий убираем»; the silent walkthrough is desktop's
-// now): two sizes lying, 17 pieces each, and portrait - 35 walkthroughs (35 + 11 jobs of the probe world = 46). The rows
+// now): two sizes lying, 17 pieces each, and portrait - 35 walkthroughs (35 + 12 jobs of the probe world = 47). The rows
 // of desktop-tall are gone from the minutes below; their comments keep the measures other rows were taken from.
 // The same day world2, tasks2 and pip became two each (world2b, tasks2b, pip-board; desktop 1169-1389 s of 1800):
 // 41 walkthroughs (41 + 11 = 52). On 2026-12-09 glade became two (glade, glade-gifts; mobile 983-1013 s of 1800 before the
@@ -337,6 +337,9 @@ export const PART_MINUTES = {
   // «Моя галявина» (WORLD-29, tools/glade-pass.mjs): the hub there and back by the network, the same from the cache, the
   // wicket shut - three short entries of the hub and two of the glade; an estimate by tree-final's entries, set by its trial
   glade: 3,
+  // «Заповідник» of the grey build (world 6, tools/reserve-grey.mjs): five chains as the Sky Islands' grey build, on
+  // shorter ways (40 s on foot round its route): an estimate by sky-grey's until its first runs give its own (2026-12-11)
+  'reserve-grey': 16.3,
 };
 /** Where the seconds of the walkthroughs of whole worlds come from. */
 export const PASS_MEASURED = '2026-12-06, the last 20 green walkthroughs of each part in ci.yml (2026-12-04 18:33Z - 2026-12-05 18:59Z, 20 runs for each): a walkthrough from «served … for <the world>» to its line of the end; a part\'s start (from «[worlds] parts:» to «served») at most 5.6 s';
@@ -348,12 +351,13 @@ export const PASS_MEASURED = '2026-12-06, the last 20 green walkthroughs of each
  * 104 %, while none came near 65 % of its limit in CI). Until 2026-12-06 the longer of two runs of 2026-12-04:
  * forest 1003, sea 802, sweet 941, sky 894, sweet-grey 1050, sky-grey 1006.
  */
-export const PASS_SECONDS = { forest: 759, sea: 773, sweet: 777, sky: 774, 'sweet-grey': 783, 'sky-grey': 802 };
+// reserve-grey: sky-grey's numbers until its own runs give its (an estimate of 2026-12-11)
+export const PASS_SECONDS = { forest: 759, sea: 773, sweet: 777, sky: 774, 'sweet-grey': 783, 'sky-grey': 802, 'reserve-grey': 802 };
 /**
  * s: the longest walkthrough of a whole world seen, by its part (PASS_MEASURED), on whatever runner it was: within
  * SLOWEST_RUNNER times the shortest (PASS_SECONDS), or the slowest runner is slower than SLOWEST_RUNNER says.
  */
-export const PASS_LONGEST_SECONDS = { forest: 1037, sea: 1021, sweet: 1062, sky: 1088, 'sweet-grey': 1047, 'sky-grey': 1014 };
+export const PASS_LONGEST_SECONDS = { forest: 1037, sea: 1021, sweet: 1062, sky: 1088, 'sweet-grey': 1047, 'sky-grey': 1014, 'reserve-grey': 1014 };
 /** s: the most a part took from its start to its walkthrough (PASS_MEASURED): the limit of the walkthrough and this, within the part's. */
 export const PASS_START_S = 6;
 /** The walkthroughs, the longest first (WALK_MINUTES); one with no minutes yet first of all; ties keep their order. */
@@ -367,7 +371,7 @@ export function longestFirst(walk) {
  * not hang on one another: each builds what it plays anew (dist-probe/, dist-grey/) as it did alone, so a job plays
  * them in the order written here, its longest first.
  */
-export const WORLDS_JOBS = [['forest'], ['sweet'], ['sweet-grey'], ['sky-grey', 'cache'], ['sky', 'transition'], ['sea', 'budget'], ['hub', 'hub-forest', 'glade'], ['episodes', 'tree-final'], ['episodes-2'], ['sweet-episodes'], ['walk', 'travel', 'hub-grey']];
+export const WORLDS_JOBS = [['forest'], ['sweet'], ['sweet-grey'], ['sky-grey', 'cache'], ['reserve-grey'], ['sky', 'transition'], ['sea', 'budget'], ['hub', 'hub-forest', 'glade'], ['episodes', 'tree-final'], ['episodes-2'], ['sweet-episodes'], ['walk', 'travel', 'hub-grey']];
 /** A job of the probe world as ci.yml names it in its matrix: its parts joined by " + " (tools/ci-pieces.test.mjs holds the two together). */
 export const worldsJobParts = (parts) => [].concat(parts).join(' + ');
 /** The parts of a matrix entry of the job "worlds" ("sky-grey + cache", or one part), or null when one is not a part. */

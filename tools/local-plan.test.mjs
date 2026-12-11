@@ -30,7 +30,7 @@ describe('tools/local-plan.mjs: whose file it is', () => {
   });
 
   it('knows every world of the game and of CI\'s table', () => {
-    const inGame = ['fairy', 'forest', 'hub', 'probe', 'sea', 'sky', 'sweet'];
+    const inGame = ['fairy', 'forest', 'hub', 'probe', 'reserve', 'sea', 'sky', 'sweet'];
     expect(Object.keys(LOCAL_WORLDS).sort()).toEqual(inGame);
     for (const id of inGame) expect(existsSync(join(root, 'src/worlds', id)), id).toBe(true);
     for (const id of Object.keys(WORLDS)) expect(LOCAL_WORLDS[id], id).toBeTruthy();
@@ -174,7 +174,7 @@ describe('tools/local-plan.mjs: the lanes of --parallel', () => {
   it('keeps the parts that make the same build anew in one lane, in their order', () => {
     const lanes = lanesOf(PARTS);
     expect(lanes).toEqual([
-      ['hub-grey', 'sweet-grey', 'sky-grey', 'budget'],
+      ['hub-grey', 'sweet-grey', 'sky-grey', 'reserve-grey', 'budget'],
       ['hub-forest'], ['forest'], ['sea'], ['sweet'], ['sky'], ['sweet-episodes'], ['episodes'], ['episodes-2'], ['tree-final'], ['glade'],
       ['walk', 'cache', 'transition', 'travel', 'hub'],
     ]);

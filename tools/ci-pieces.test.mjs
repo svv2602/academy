@@ -19,6 +19,7 @@ import { PASS_TIMEOUT_MS as FOREST_PASS_MS } from './forest-pass.mjs';
 import { PASS_TIMEOUT_MS as SEA_PASS_MS } from './sea-pass.mjs';
 import { PASS_TIMEOUT_MS as SWEET_PASS_MS } from './sweet-grey.mjs';
 import { PASS_TIMEOUT_MS as SKY_PASS_MS } from './sky-grey.mjs';
+import { PASS_TIMEOUT_MS as RESERVE_PASS_MS } from './reserve-grey.mjs';
 import { PASS_TIMEOUT_MS as SWEET_PUB_PASS_MS } from './sweet-pass.mjs';
 import { PASS_TIMEOUT_MS as SKY_PUB_PASS_MS } from './sky-pass.mjs';
 
@@ -1500,10 +1501,10 @@ describe('the job "plan" runs without `npm ci`', () => {
 describe('tools/ci-pieces.mjs: the jobs fit the runners, the longest start first, and nothing is played less', () => {
   const flat = WORLDS_JOBS.flat();
 
-  it('every part of tools/worlds.mjs is in exactly one job of the probe world: the same 19 parts as a job each', () => {
+  it('every part of tools/worlds.mjs is in exactly one job of the probe world: the same 20 parts as a job each', () => {
     expect([...flat].sort()).toEqual([...PARTS].sort());
     expect(new Set(flat).size).toBe(flat.length);
-    expect(flat).toHaveLength(19);
+    expect(flat).toHaveLength(20);
     for (const job of WORLDS_JOBS) expect(job.length, worldsJobParts(job)).toBeGreaterThan(0);
   });
 
@@ -1567,7 +1568,7 @@ describe('tools/ci-pieces.mjs: the jobs fit the runners, the longest start first
   // 2026-12-06: by the shortest seen - the fast runner's - times SLOWEST_RUNNER, not by the longest seen times it
   it('a walkthrough of a whole world on the slowest runner ends within 80 % of its limit (the fast runner\'s, PASS_SECONDS, times SLOWEST_RUNNER); its limit and the part\'s start within the part\'s', () => {
     expect(PASS_MEASURED).toMatch(/^2026-12-06, the last 20 green walkthroughs/);
-    const limits = { forest: FOREST_PASS_MS, sea: SEA_PASS_MS, sweet: SWEET_PUB_PASS_MS, sky: SKY_PUB_PASS_MS, 'sweet-grey': SWEET_PASS_MS, 'sky-grey': SKY_PASS_MS };
+    const limits = { forest: FOREST_PASS_MS, sea: SEA_PASS_MS, sweet: SWEET_PUB_PASS_MS, sky: SKY_PUB_PASS_MS, 'sweet-grey': SWEET_PASS_MS, 'sky-grey': SKY_PASS_MS, 'reserve-grey': RESERVE_PASS_MS };
     expect(Object.keys(PASS_SECONDS).sort()).toEqual(Object.keys(limits).sort());
     for (const [part, s] of Object.entries(PASS_SECONDS)) {
       expect(PARTS, part).toContain(part);
@@ -1629,12 +1630,12 @@ describe('tools/ci-pieces.mjs: the jobs fit the runners, the longest start first
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it('"check" counts the parts: 19 of 19, a line each; one missing, failed or played twice fails it; not planned, none may be there', () => {
+  it('"check" counts the parts: 20 of 20, a line each; one missing, failed or played twice fails it; not planned, none may be there', () => {
     const all = PARTS.map((part) => ({ part, ok: true, minutes: 1, job: 'x: attempt 1' }));
     const ok = partsResult(all, 'true');
     expect(ok.ok).toBe(true);
-    expect(ok.lines[0]).toBe(`parts of the probe world: 19 of 19 passed`);
-    expect(ok.lines).toHaveLength(20);
+    expect(ok.lines[0]).toBe(`parts of the probe world: 20 of 20 passed`);
+    expect(ok.lines).toHaveLength(21);
     expect(partsResult(all.slice(1), 'true')).toMatchObject({ ok: false, bad: 'no result of walk' });
     expect(partsResult(all.map((r) => (r.part === 'sea' ? { ...r, ok: false, why: 'exit 1' } : r)), 'true')).toMatchObject({ ok: false, bad: 'failed: sea' });
     expect(partsResult([...all, all[0]], 'true').bad).toBe('played by two jobs: walk');

@@ -1,0 +1,264 @@
+// The grey build of «Заповідник» (world 6, WORLD-12, step 1): its walkthrough and its measurements, as
+// tools/sky-grey.mjs does for the Sky Islands - on foot round the keeper's yard and its five lands.
+//
+//   node tools/reserve-grey.mjs [--q 2] [--no-pass] [--no-measure] [--budget] [--built] [--out <dir>]
+//   --q: the quality the measurements are made in (`?q=`, 0-2; 2 by default): the budget holds on q2
+//
+// 1. `vite build --mode grey --outDir dist-grey`: the registry lists the reserve in that mode only (src/worlds/index.ts).
+//    The build must fit the size budget (tools/dist-size.mjs).
+// 2. dist-grey/ served on E2E_PORT (4183 by default).
+// 3. The walkthrough every world shares, by the reserve's description, from its entry to its finale
+//    (tools/world-pass.mjs, E2E_WORLD=reserve E2E_WORLD_NEED=grey, the phone size); pictures in shots-e2e/reserve-grey/;
+//    its report must show the chains, the tour and the finale done and the two feathers in the world among its items
+//    (`passProblems`). --no-pass leaves it out. CI plays the same walkthrough as the part "reserve-grey" of tools/worlds.mjs.
+// 4. The measurements, the phone size:
+//    - the time on foot of every leg of the route (src/worlds/reserve/layout.ts ROUTE: the yard, the five lands, the
+//      yard): she walks from the middle of one land to the middle of the next with the key held, turned toward it at
+//      every frame, timed in game seconds; next to it, the length of the way over her top speed;
+//    - from the middle of every land of the route, whether the landmark of the next one is seen (a ray from the camera
+//      behind her to points of the landmark - seen when the first thing it meets is the landmark and the point is inside
+//      the picture), the draw calls and the triangles there, and a picture;
+//    - the draw at every point of the tour, and in front of the keeper's house after the finale (the fan on the roof);
+//    on q2 a point over BUDGET (triangles or draw calls) fails the run.
+//    The numbers go to <out>/measures.json and to the log; <out> is shots-e2e/reserve-grey by default.
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { VIEWPORTS, chromePath, GL_ARGS } from './chrome.mjs';
+import { checkDistSize, sizeSummary } from './dist-size.mjs';
+import { BUDGET, BUDGET_WARM_S, budgetSettle, liftCamera, overBudget } from './grey-route.mjs';
+import { GREY_DIST, serveDir } from './hub-grey.mjs';
+import { reportProblems } from './world-pass.mjs';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+/** The id of the world (src/worlds/reserve/index.ts). */
+export const RESERVE = 'reserve';
+/** m from the middle of a land where she has come. */
+export const REACHED = 3.5;
+/**
+ * The kinds of the items the walkthrough of the grey build must have done itself (tools/world-pass.mjs GREY_BUILD): step
+ * 1 has no secrets, no pet and no cut-scenes yet. The feathers that lie in the world are done on the way, inside their
+ * chains (the pass takes them as the chain's step `part`): the report must list PARTS_IN_WORLD of them.
+ */
+export const PASS_KINDS = ['chain', 'flyover', 'finale'];
+/** How many parts of the artifact lie in the world (src/worlds/reserve/index.ts FEATHERS; GREY_BUILD.part). */
+export const PARTS_IN_WORLD = 2;
+
+/** The arguments: { q, pass, measure, budget, built, out } or { error }. */
+export function readArgs(argv) {
+  const o = { q: 2, pass: true, measure: true, budget: false, built: false, out: join(root, 'shots-e2e', 'reserve-grey') };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--no-pass') o.pass = false;
+    // the draw of the points only (tools/grey-route.mjs budgetSettle), as the CI job "budget" measures the other worlds
+    else if (a === '--budget') { o.budget = true; o.pass = false; }
+    else if (a === '--built') o.built = true;
+    else if (a === '--no-measure') o.measure = false;
+    else if (a === '--q') {
+      const v = Number(argv[++i]);
+      if (![0, 1, 2].includes(v)) return { error: '--q takes 0, 1 or 2' };
+      o.q = v;
+    } else if (a === '--out') { const v = argv[++i]; if (!v) return { error: '--out needs a folder' }; o.out = resolve(v); }
+    else return { error: `unknown argument "${a}"` };
+  }
+  return o;
+}
+
+/**
+ * The limit of the reserve's walkthrough in tools/worlds.mjs, ms: the Sky Islands' grey build's (tools/sky-grey.mjs
+ * PASS_TIMEOUT_MS), a world of as many chains on shorter ways, until its own trial on the runner gives its time.
+ */
+export const PASS_TIMEOUT_MS = 35 * 60000;
+
+/** The limit of the walkthrough: E2E_RUN_TIMEOUT_MS when it is set (a run asks its own), PASS_TIMEOUT_MS else. */
+export function passTimeoutMs(env) {
+  return env.E2E_RUN_TIMEOUT_MS ? Number(env.E2E_RUN_TIMEOUT_MS) : PASS_TIMEOUT_MS;
+}
+
+/** The environment of the walkthrough of the reserve by its description (tools/shot.mjs): `base` and the file of its report. */
+export function passEnv(base, out) {
+  return { ...base, E2E_WORLD: RESERVE, E2E_WORLD_NEED: 'grey', E2E_WORLD_OUT: out, E2E_ONLY: '', E2E_MUTE: '0' };
+}
+
+/**
+ * What is wrong with the report of the walkthrough (`report`: the parsed E2E_WORLD_OUT, null - none): [] when it came to
+ * its end, online, every kind done and the two feathers in the description. No deed is played in the world yet: they
+ * stand in as panel tasks in step 1 (src/worlds/reserve/index.ts LATER_IN_WORLD).
+ */
+export function passProblems(report, size = 'mobile') {
+  // not worldPassProblems: it asks a task played in the world, and step 1 has none yet (the sky's grey build began so too)
+  const out = reportProblems(report, { world: RESERVE, size, offline: false, kinds: PASS_KINDS });
+  if (!report) return out;
+  const parts = (report.items ?? []).filter((i) => i.kind === 'part').length;
+  if (parts < PARTS_IN_WORLD) out.push(`the description has ${parts} part(s) of the artifact in the world, ${PARTS_IN_WORLD} expected`);
+  return out;
+}
+
+/** The legs of a route: each pair of neighbours once, in the order first walked. */
+export function routeLegs(route) {
+  const out = [];
+  for (let i = 1; i < route.length; i++) {
+    const a = route[i - 1], b = route[i];
+    if (!out.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) out.push([a, b]);
+  }
+  return out;
+}
+
+async function main() {
+  const args = readArgs(process.argv.slice(2));
+  if (args.error) { console.error(`[grey] ${args.error}\nUsage: node tools/reserve-grey.mjs [--q 2] [--no-pass] [--no-measure] [--budget] [--built] [--out <dir>]`); process.exit(2); }
+  const port = Number(process.env.E2E_PORT || 4183);
+  const dist = join(root, GREY_DIST);
+  // ---- 1. the grey build ----
+  if (args.built && existsSync(join(dist, 'index.html'))) console.log(`[grey] the grey build made already: ${dist}`);
+  else {
+    rmSync(dist, { recursive: true, force: true });
+    execFileSync(process.execPath, [join(root, 'node_modules/vite/bin/vite.js'), 'build', '--mode', 'grey', '--outDir', GREY_DIST], { cwd: root, stdio: 'inherit' });
+  }
+  let failed = false;
+  const size = checkDistSize(dist);
+  console.log(`[grey] the size of the build: ${sizeSummary(size)}`);
+  if (size.problems.length) { console.log(`[grey] over the budget:\n  ${size.problems.join('\n  ')}`); failed = true; }
+  // ---- 2. served ----
+  const server = await serveDir(dist, port);
+  const url = `http://127.0.0.1:${port}/`;
+  console.log(`[grey] ${GREY_DIST}/ served on ${url}`);
+  // ---- 3. the walkthrough ----
+  if (args.pass) {
+    const shots = join('shots-e2e', 'reserve-grey');
+    mkdirSync(join(root, shots), { recursive: true });
+    const out = join(root, shots, 'pass-mobile.json');
+    rmSync(out, { force: true });
+    const code = await new Promise((r) => spawn(process.execPath, [join(root, 'tools/shot.mjs'), url, shots, 'mobile'], { cwd: root, stdio: 'inherit', env: passEnv(process.env, out) }).on('exit', r));
+    const wrong = code === 0 ? passProblems(existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : null) : [];
+    console.log(`[grey] the walkthrough of «Заповідник» by its description (phone): ${code !== 0 ? `FAILED (code ${code})` : wrong.length ? `FAILED - ${wrong.join('; ')}` : 'ok, to its finale'}`);
+    if (code !== 0 || wrong.length) failed = true;
+  }
+  // ---- 4. the measurements ----
+  if (!args.measure) { server.close(); process.exit(failed ? 1 : 0); }
+  mkdirSync(args.out, { recursive: true });
+  const { chromium } = await import('playwright-core');
+  const gl = process.env.E2E_GL === 'swiftshader' ? GL_ARGS.swiftshader : GL_ARGS.gl;
+  const browser = await chromium.launch({ executablePath: chromePath(), headless: true, args: [...gl, '--ignore-gpu-blocklist', '--mute-audio'] });
+  let m;
+  try { m = await measure(browser, url, args.out, args.q, args.budget); } finally { await browser.close(); server.close(); }
+  writeFileSync(join(args.out, 'measures.json'), JSON.stringify(m, null, 1));
+  if (m.failed) failed = true;
+  console.log(`[grey] the numbers: ${join(args.out, 'measures.json')}`);
+  process.exit(failed ? 1 : 0);
+}
+
+/** The measurements (see the head of the file). */
+async function measure(browser, url, out, q = 2, budget = false) {
+  const ctx = await browser.newContext({ viewport: { ...VIEWPORTS.mobile }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => console.error('[grey] pageerror', e.message));
+  await page.addInitScript((budget) => { for (const k of ['amw-gift-hold', 'amw-break-hold', budget ? 'amw-mystery-all' : 'amw-mystery-hold']) sessionStorage.setItem(k, '1'); }, budget);
+  await page.goto(`${url}?debug&q=${q}&world=${RESERVE}`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('#play', { state: 'visible', timeout: 120000 }); /* clock: page-load */
+  await page.click('#play');
+  await page.waitForFunction(() => { const g = window.__game; if (!g) return false; if (g.story?.active) { g.story.skip(); return false; } if (g.flyoverPlayer?.active) { g.flyoverPlayer.skip(); return false; } return !g.busy; }, null, { timeout: 180000, polling: 300 }); /* clock: ceiling */
+  await page.evaluate(() => { for (const s of ['#debug', '#fps', '.debug', '#bubble']) document.querySelectorAll(s).forEach((e) => (e.style.visibility = 'hidden')); });
+  const map = await page.evaluate(() => { const m = __game.reserveMap; return JSON.parse(JSON.stringify({ lands: m.lands, route: m.route, landmarks: m.landmarks })); });
+  const gameSettle = (s) => page.evaluate((s) => new Promise((r) => { const t0 = __game.time; const f = () => (__game.time - t0 >= s ? r() : requestAnimationFrame(f)); f(); }), s);
+  const settle = budget ? (s) => budgetSettle(page, s) : gameSettle;
+  if (budget) await settle(BUDGET_WARM_S);
+  await liftCamera(page);
+  const shot = budget ? async () => Buffer.alloc(0) : (o) => page.screenshot(o);
+  const stand = (a, b) => page.evaluate(([a, b]) => { __game.teleport(a.x, a.z); const yaw = Math.atan2(-(b.x - a.x), -(b.z - a.z)); __game.cam.yaw = yaw; __game.hero.heading = yaw + Math.PI; }, [a, b]);
+  const draw = () => page.evaluate(() => ({ calls: __game.renderer.info.render.calls, tris: __game.renderer.info.render.triangles }));
+  const speed = await page.evaluate(() => __game.tuning.speed);
+  const mid = (id) => ({ x: map.lands[id].x, z: map.lands[id].z });
+
+  // the legs on foot, straight from middle to middle (flat ground)
+  const legs = [];
+  for (const [a, b] of budget ? [] : routeLegs(map.route)) {
+    const from = mid(a), to = mid(b), len = Math.hypot(to.x - from.x, to.z - from.z);
+    await stand(from, to); await settle(0.5);
+    await page.keyboard.down('KeyW');
+    const run = await page.evaluate(([to, REACHED]) => new Promise((done) => {
+      const t0 = __game.time, hp = __game.hero.root.position;
+      let mark = { t: t0, x: hp.x, z: hp.z }, stuck = false;
+      const f = () => {
+        if (__game.time - mark.t > 3) { stuck = Math.hypot(hp.x - mark.x, hp.z - mark.z) < 0.5; mark = { t: __game.time, x: hp.x, z: hp.z }; }
+        __game.cam.yaw = Math.atan2(-(to.x - hp.x), -(to.z - hp.z));
+        const left = Math.hypot(to.x - hp.x, to.z - hp.z);
+        if (left < REACHED || stuck || __game.time - t0 > 90) done({ s: __game.time - t0, left, at: { x: +hp.x.toFixed(1), z: +hp.z.toFixed(1) } }); else requestAnimationFrame(f);
+      };
+      f();
+    }), [to, REACHED]);
+    await page.keyboard.up('KeyW');
+    legs.push({ from: a, to: b, metres: +len.toFixed(1), byLength: +(len / speed).toFixed(1), walked: +run.s.toFixed(1), reached: run.left < REACHED, stopped: run.left < REACHED ? null : run.at });
+  }
+  // from every land of the route: the next landmark seen, the draw, a picture
+  const views = [];
+  for (let i = 0; i < map.route.length - 1; i++) {
+    const a = map.route[i], b = map.route[i + 1];
+    if (views.some((v) => v.from === a && v.to === b)) continue;
+    await stand(mid(a), mid(b)); await settle(1.2);
+    const seen = await page.evaluate(([name]) => {
+      const { THREE, scene, camera } = __game;
+      const lm = scene.getObjectByName(name);
+      if (!lm) return { hits: 0, of: 0, met: [`no object "${name}"`], metres: 0 };
+      const named = (o) => { for (let x = o; x; x = x.parent) if (x.name === name) return true; return false; };
+      const skip = (o) => { for (let x = o; x; x = x.parent) if (x === __game.hero.root || x === __game.cat.root) return true; return false; };
+      const targets = scene.children.filter((o) => o.visible && !skip(o));
+      const box = new THREE.Box3().setFromObject(lm), c = box.getCenter(new THREE.Vector3());
+      const tops = [1, 0.75, 0.5, 0.3].map((k) => new THREE.Vector3(c.x, box.min.y + (box.max.y - box.min.y) * k, c.z));
+      const ray = new THREE.Raycaster(), from = camera.position.clone();
+      let hits = 0;
+      const met = [];
+      const nameOf = (o) => { for (let x = o; x; x = x.parent) if (x.name) return x.name; return o.type; };
+      for (const p of tops) {
+        const dir = p.clone().sub(from); const far = dir.length(); dir.normalize();
+        ray.set(from, dir); ray.far = far + 8;
+        const first = ray.intersectObjects(targets, true).find((h) => (h.object.isMesh || h.object.isInstancedMesh) && h.object.material?.visible !== false && !skip(h.object));
+        const ndc = p.clone().project(camera), inside = Math.abs(ndc.x) <= 1 && Math.abs(ndc.y) <= 1 && ndc.z < 1;
+        if (first && inside && named(first.object)) hits++;
+        met.push(!inside ? 'off the picture' : first ? `${nameOf(first.object)}@${first.distance.toFixed(0)}` : 'nothing');
+      }
+      return { hits, of: tops.length, metres: +from.distanceTo(tops[0]).toFixed(0), met };
+    }, [map.landmarks[b]]);
+    const d = await draw();
+    await shot({ path: join(out, `from-${a}-to-${b}.png`) });
+    views.push({ from: a, to: b, seen: seen.hits > 0, rays: `${seen.hits}/${seen.of}`, metres: seen.metres, met: seen.met, ...d });
+  }
+  // the tour
+  const tour = [];
+  const points = await page.evaluate(() => __game.flyoverPoints.length);
+  await page.evaluate(() => __game.flyover());
+  await page.waitForFunction(() => __game.flyoverPlayer.active, null, { timeout: 10000 }); /* clock: ceiling */
+  for (let i = 0; i < points; i++) {
+    await page.evaluate((i) => __game.flyoverPlayer.hold(i), i);
+    await settle(0.4);
+    tour.push({ point: i + 1, ...(await draw()) });
+    await shot({ path: join(out, `tour-${i + 1}.png`) });
+  }
+  await page.evaluate(() => { __game.flyoverPlayer.hold(null); __game.flyoverPlayer.skip(); });
+  // the keeper's house after the finale: the world's part of the save marked final in memory (never stored: the page is
+  // closed after it) - the fan on the roof; from the yard's south and from the middle of the forest
+  const finale = [];
+  await page.evaluate((id) => { __game.save.worlds[id].final = true; }, RESERVE);
+  for (const [name, from] of [['yard', { x: 0, z: 9 }], ['forest', mid('forest')]]) {
+    await stand(from, { x: 0, z: -5 }); await settle(1.5);
+    finale.push({ at: name, ...(await draw()) });
+    await shot({ path: join(out, `finale-${name}.png`) });
+  }
+  await ctx.close();
+  const points4 = [...views.map((v) => ({ at: `${v.from} -> ${v.to}`, calls: v.calls, tris: v.tris })), ...tour.map((t) => ({ at: `tour ${t.point}`, calls: t.calls, tris: t.tris })), ...finale.map((f) => ({ at: `finale ${f.at}`, calls: f.calls, tris: f.tris }))];
+  const heaviest = [...points4].sort((x, y) => y.tris - x.tris)[0], mostCalls = [...points4].sort((x, y) => y.calls - x.calls)[0];
+  console.log(`[grey] top speed ${speed} m/s`);
+  for (const l of legs) console.log(`[grey]   ${l.from} -> ${l.to}: ${l.metres} m, ${l.walked} s on foot (${l.byLength} s by its length)${l.reached ? '' : ` - NOT REACHED, stopped at ${l.stopped.x}, ${l.stopped.z}`}`);
+  const walked = legs.reduce((n, l) => n + l.walked, 0);
+  console.log(`[grey]   the route ${map.route.join(' -> ')}: ${walked.toFixed(0)} s on foot`);
+  for (const v of views) console.log(`[grey]   from ${v.from} the landmark of ${v.to} (${v.metres} m): ${v.seen ? 'seen' : `NOT seen - the rays meet ${v.met.join(', ')}`} (${v.rays} rays), ${v.calls} calls, ${Math.round(v.tris / 1000)}k`);
+  console.log(`[grey]   the tour: ${tour.map((t) => `${t.calls}/${Math.round(t.tris / 1000)}k`).join(', ')}; after the finale: ${finale.map((f) => `${f.at} ${f.calls}/${Math.round(f.tris / 1000)}k`).join(', ')}`);
+  console.log(`[grey]   the most triangles: ${heaviest.at}, ${heaviest.calls} calls, ${Math.round(heaviest.tris / 1000)}k; the most calls: ${mostCalls.at}, ${mostCalls.calls}`);
+  const over = q === 2 ? overBudget(views, [...tour, ...finale.map((f) => ({ ...f, point: `finale ${f.at}` }))]) : [];
+  if (q === 2) console.log(`[grey]   the budget (q2, ${BUDGET.tris / 1000}k triangles, ${BUDGET.calls} calls): ${over.length ? `OVER at ${over.map((p) => `${p.at} (${p.calls} calls, ${Math.round(p.tris / 1000)}k)`).join('; ')}` : 'every point within it'}`);
+  const notReached = legs.filter((l) => !l.reached);
+  return { speed, legs, route: map.route, walked: +walked.toFixed(0), views, tour, finale, heaviest, mostCalls, over, failed: over.length > 0 || notReached.length > 0 };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

@@ -415,7 +415,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
      */
     // the explorer's key (PLAY-36, ./explore.ts): a world's points, `fill` gives them up to a share; `lead` - in the world played
     explore: {
-      points: (id: string = g.worldId) => { const w = knownWorlds().find((k) => k.id === id); return w ? exploreOf(g.save, w) : null; },
+      // as the key counts them (./explore-lead.ts): a world off the shelf of the hub («Заповідник», world 6) has no points
+      points: (id: string = g.worldId) => { const w = knownWorlds().find((k) => k.id === id && k.shelf !== undefined); return w ? exploreOf(g.save, w) : null; },
       fill: (id: string, share: number) => { const w = knownWorlds().find((k) => k.id === id); if (!w) return null; const e = fillExplore(g.save, w, share); g.persist(); return e; },
       lead: () => { const l = exploreLeadOf(g); const p = l?.leading(); return { leading: p ? { x: p.x, z: p.z } : null, words: Object.values(EXPLORE_WORDS).filter((k) => g.ws.flags[k] === true) }; },
       // the two goals after the final (./explore-goals.ts): `on` - the flag (off till the cat's lines are recorded),

@@ -122,6 +122,10 @@
 //      description in the same grey build, the phone size (E2E_WORLD=sky E2E_WORLD_NEED=grey): their chains, the two
 //      rays in the world (ray 4 on the far islet, where the airship's stand-in takes her), the tour, the finale.
 //      Pictures shots-e2e/worlds-grey/sky/. A job of ci.yml only, as "hub-grey".
+//  11c. The part "reserve-grey" (tools/reserve-grey.mjs `passEnv`, `passProblems`): the walkthrough of «Заповідник»
+//      (world 6) by its description in the same grey build, the phone size (E2E_WORLD=reserve E2E_WORLD_NEED=grey): its
+//      chains, the two feathers in the world (in the feeding clock, on the rink's far edge), the tour, the finale.
+//      Pictures shots-e2e/worlds-grey/reserve/. A job of ci.yml only, as "hub-grey".
 //  12. The part "hub-forest" (tools/hub-grey.mjs `hubWay`): the way between the hub and the forest of part 9, played in
 //      the published build (the forest published 2026-11-24) - the given one, or one made anew (once a run, with the
 //      parts "walk" and "forest"). What the arches show follows the next worlds of that build (its worlds.json,
@@ -199,6 +203,7 @@ import { passEnv as sweetPubPassEnv, passProblems as sweetPubPassProblems, passT
 import { passEnv as skyPubPassEnv, passProblems as skyPubPassProblems, passTimeoutMs as skyPubPassTimeoutMs } from './sky-pass.mjs';
 import { passEnv as skyPassEnv, passProblems as skyPassProblems, passTimeoutMs as skyPassTimeoutMs } from './sky-grey.mjs';
 import { passEnv as sweetPassEnv, passProblems as sweetPassProblems, passTimeoutMs as sweetPassTimeoutMs } from './sweet-grey.mjs';
+import { passEnv as reservePassEnv, passProblems as reservePassProblems, passTimeoutMs as reservePassTimeoutMs } from './reserve-grey.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /** The id of the probe world (src/worlds/probe/) and the mode of the build that lists it (vite.config.ts). */
@@ -223,7 +228,7 @@ export const PROBE_ARRIVAL_FACING = Math.atan2(7 - 0, 3 - 6);
  * and a part stays within 80 % of its limit there.
  */
 export const PART_TIMEOUT_MS = 40 * 60000;
-export const PARTS = ['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget', 'sweet-episodes', 'episodes', 'episodes-2', 'tree-final', 'glade'];
+export const PARTS = ['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'reserve-grey', 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget', 'sweet-episodes', 'episodes', 'episodes-2', 'tree-final', 'glade'];
 /**
  * The worlds whose episodes the parts of episodes play (each world with `episodes` in its debug.more - the unit test
  * reads the sources): every one needs its save done in tools/e2e-saves.mjs WORLD_DONE.
@@ -331,7 +336,7 @@ export const BUDGET_WORLDS = ['forest', 'sea', 'sweet', 'sky'];
 /** ms: the limit of one world's measure in the part "budget" (the runner draws a frame in about a second). */
 export const BUDGET_WORLD_MS = 8 * 60000;
 /** The parts of the grey build (`--mode grey`, dist-grey/): they need neither the published build nor the probe one. */
-export const GREY_PARTS = ['hub-grey', 'sweet-grey', 'sky-grey'];
+export const GREY_PARTS = ['hub-grey', 'sweet-grey', 'sky-grey', 'reserve-grey'];
 /**
  * The parts played before a publication (.github/workflows/pages.yml): all but the grey build's (GREY_PARTS) - the grey
  * worlds are not published and must not hold a publication; main only gets a commit already green in ci.yml, which
@@ -1149,6 +1154,12 @@ async function main() {
     await greyBuild();
     await worldPass('the Sky Islands', greyDist, join('shots-e2e', 'worlds-grey', 'sky'), (out) => skyPassEnv(process.env, out), skyPassTimeoutMs(process.env), skyPassProblems,
       'the Sky Islands of the grey build: played by their description from their entry to their finale');
+  } catch (e) { fail(e.message); }
+  // ---- the part "reserve-grey": the walkthrough of «Заповідник» by its description in the grey build (tools/reserve-grey.mjs) ----
+  if (play('reserve-grey')) try {
+    await greyBuild();
+    await worldPass('«Заповідник»', greyDist, join('shots-e2e', 'worlds-grey', 'reserve'), (out) => reservePassEnv(process.env, out), reservePassTimeoutMs(process.env), reservePassProblems,
+      '«Заповідник» of the grey build: played by its description from its entry to its finale');
   } catch (e) { fail(e.message); }
   // ---- the part "budget": every point of the worlds 2-5 within BUDGET on q2 (TECH-06, tools/grey-route.mjs) ----
   // The lead's word of 2026-11-27: the forest's village went over the budget and no job saw it. Each world's grey tool

@@ -27,6 +27,8 @@ function commit(): string {
 // (tools/worlds.mjs: `vite build --mode probe --outDir dist-probe`) lists the world in the registry
 // (src/worlds/index.ts) and gets these files, at the same paths; the published build (`npm run build`) has neither.
 const PROBE_MODE = 'probe';
+/** The mode of the grey build (WORLD-12): a next world in its grey build is listed only there (src/worlds/index.ts). */
+const GREY_MODE = 'grey';
 const PROBE_FILES = 'worlds-test/probe';
 function probeFiles(): Plugin {
   let from = PROBE_FILES;
@@ -71,8 +73,9 @@ function worldFiles(next: string[], extra: Record<string, string>): Plugin {
 // when the page first asks for it, and by the download in the background while the previous world is played
 // (src/core/worldcache.ts). A build without a next world would get none of this; the published game has the forest.
 export default defineConfig(({ mode }) => {
-  // the forest, the sea, the Sweet Land and the Sky Islands in every build (src/worlds/index.ts); the probe world in its own
-  const next = buildWorlds(mode, { [PROBE_MODE]: PROBE_MODE });
+  // the forest, the sea, the Sweet Land and the Sky Islands in every build (src/worlds/index.ts); the probe world in its
+  // own; «Заповідник» (world 6) only in its grey build (WORLD-12, `--mode grey`)
+  const next = buildWorlds(mode, { [PROBE_MODE]: PROBE_MODE, reserve: GREY_MODE });
   // The packs (tools/world-files.mjs PACKS: the logic tasks, LEARN-33) are kept apart from the installation the same
   // way - their folders code/<id>/ and voice/<id>/ out of the service worker's list, brought by the game in the
   // background (src/game/pack-load.ts) - but apart from the worlds too: a list of their own (packs.json) and a cache
