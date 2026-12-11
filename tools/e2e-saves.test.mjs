@@ -50,7 +50,7 @@ describe('tools/e2e-saves.mjs: the saves the groups of the walkthrough start fro
       expect(s.freeArches === true).toBe(pass);
       // parents-code also keeps what the tasks of the deer would have: the optional answers and helpers (parentsData)
       // glade also has the reserve's pet found and chosen (`withKhovrashok`): the optional pets and the one chosen
-      const lent = group === 'parents-code' ? ['answers', 'helps'] : group === 'glade' ? ['pets', 'pet'] : [];
+      const lent = group === 'parents-code' ? ['answers', 'helps'] : group === 'glade' ? ['pets', 'pet', 'parts'] : [];
       expect(keys(stored).filter((k) => k !== 'freeArches' && !lent.includes(k))).toEqual(keys(defaultSave()));
       for (const k of lent) expect(s[k], k).toEqual(stored[k]);
       // parents-code has every skill with a task, the late ones too (their field comes with the first task, LATE_SKILLS)
@@ -63,7 +63,8 @@ describe('tools/e2e-saves.mjs: the saves the groups of the walkthrough start fro
       // the first world; pip2, pip-board and grown the hub too (the fireflies' recipe asks its star dust: shown with the hub open; the cauldron is there);
       // pip-board the forest, been in (a place she stood: no first entry, no first hint) and today with the cat's word of
       // its finds grown again said, as the block pip leaves it
-      expect(keys(stored.worlds)).toEqual(group === 'pip-board' ? ['fairy', 'forest', 'hub'] : group === 'pip2' || group === 'grown' ? ['fairy', 'hub'] : ['fairy']);
+      // glade also has the reserve's state: the babies saved (`withReserve`)
+      expect(keys(stored.worlds)).toEqual(group === 'pip-board' ? ['fairy', 'forest', 'hub'] : group === 'pip2' || group === 'grown' ? ['fairy', 'hub'] : group === 'glade' ? ['fairy', 'reserve'] : ['fairy']);
       if (group === 'pip-board') { expect(stored.worlds.forest.pos).not.toBeNull(); expect(stored.worlds.forest.regrow).toMatchObject({ taken: [], told: true }); }
       // the marks of what she changed (src/game/marks.ts) beside: the unicorn done has its flower bed (PLAY-49); and the
       // day of the find of the day taken (src/game/daily-find.ts) - the fairies' episodes start with it taken today

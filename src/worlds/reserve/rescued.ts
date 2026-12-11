@@ -4,18 +4,19 @@ import type { WorldState } from '../../core/save';
 import type { Game } from '../../game/context';
 import type { Npc } from '../../game/world';
 import { tf, type Key } from '../../ui/strings';
+import { givePen, rescuedOf, type BabyId } from '../../game/rescued';
 
 /**
  * The babies saved in «Заповідник» (PLAY-69; docs/worlds/world-6.md «Спасённые звери и вольер на галявине», the
  * customer's decision 2026-12-11, question 6): the last task of each resident's chain ends with a little one saved - the
  * leveret of the forest, the marmot of the steppe, the gull chick of the shore, the fennec of the desert, the seal pup
- * of the polar land - and it goes to live on «Моя галявина» (src/worlds/glade/). Kept in the world's optional field
- * `rescued` (src/core/save.ts WorldState): their ids in the order saved; mended where read, an id of a later build kept.
+ * of the polar land - and it goes to live on «Моя галявина» (src/worlds/glade/babies.ts), the first with the pen for
+ * them. Kept in the world's optional field `rescued` (src/game/rescued.ts): their ids in the order saved.
  *
  * A chain finished in a save older than the field (or with the field lost) is a baby saved as she enters, with no word;
  * one finished while she plays has the cat's word - a subtitle under a recorded line until the world's voice comes.
  */
-export interface Baby { readonly id: string; readonly owner: string; readonly emoji: string; readonly line: Key }
+export interface Baby { readonly id: BabyId; readonly owner: string; readonly emoji: string; readonly line: Key }
 export const BABIES: readonly Baby[] = [
   { id: 'leveret', owner: 'burmylo', emoji: '🐰', line: 'reserve_saved_forest' },
   { id: 'marmot', owner: 'shustriachka', emoji: '🐹', line: 'reserve_saved_steppe' },
@@ -24,11 +25,7 @@ export const BABIES: readonly Baby[] = [
   { id: 'seal', owner: 'kovzanchyk', emoji: '🦭', line: 'reserve_saved_polar' },
 ];
 
-/** The babies saved, as stored: strings only, each once (an unknown id - a later build's - kept). */
-export function rescuedOf(ws: Pick<WorldState, 'rescued'>): string[] {
-  const r = ws.rescued as unknown;
-  return Array.isArray(r) ? [...new Set(r.filter((x): x is string => typeof x === 'string' && x !== ''))] : [];
-}
+export { rescuedOf };
 
 export interface Rescue {
   update(): void;
@@ -39,6 +36,8 @@ export interface Rescue {
 export function createRescue(g: Game, ws: WorldState, npcs: readonly Npc[], finished: (n: Npc) => boolean): Rescue {
   const save = (b: Baby, quiet: boolean) => {
     ws.rescued = [...rescuedOf(ws), b.id];
+    // the pen for them on «Моя галявина» comes with the first (src/game/build/pieces.ts PEN_SHAPES)
+    givePen(g.save);
     g.persist();
     if (quiet) return;
     const n = npcs.find((x) => x.def.id === b.owner);

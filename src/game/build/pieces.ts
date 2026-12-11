@@ -42,8 +42,13 @@ export type HomeShape = (typeof HOME_SHAPES)[number];
  */
 export const RARE_SHAPES = ['starwindow', 'clock', 'chandelier'] as const;
 export type RareShape = (typeof RARE_SHAPES)[number];
-/** The shapes the one `BatchedMesh` of ./render.ts draws: the worlds' own, the home's and the rare ones. */
-export const BATCH_SHAPES = [...WORLD_SHAPES, ...HOME_SHAPES, ...RARE_SHAPES] as const;
+/**
+ * The pen for the babies saved in «Заповідник» (PLAY-69, docs/worlds/world-6.md; src/game/rescued.ts): given with the
+ * first of them; up to three of them live in it on «Моя галявина» (src/worlds/glade/babies.ts). In her way, as a bench.
+ */
+export const PEN_SHAPES = ['pen'] as const;
+/** The shapes the one `BatchedMesh` of ./render.ts draws: the worlds' own, the home's, the rare ones and the pen. */
+export const BATCH_SHAPES = [...WORLD_SHAPES, ...HOME_SHAPES, ...RARE_SHAPES, ...PEN_SHAPES] as const;
 export type BatchShape = (typeof BATCH_SHAPES)[number];
 /** Every shape: of our own (one mesh each, or the batch of the worlds') and the model's of the yard (./yard.ts, a batch of its own). */
 export type Shape = BaseShape | BatchShape | ModelShape;
@@ -61,6 +66,7 @@ export const ROLE: Readonly<Record<BatchShape, string>> = {
   rosearch: 'rosearch', belllamp: 'lamp', logwall: 'wall', stump: 'bench', shellfence: 'fence', coralbed: 'coralbed',
   gingerwall: 'wall', candylamp: 'lamp', cloudstep: 'cloudstep', vane: 'lamp',
   starwindow: 'wall', clock: 'bench', chandelier: 'chandelier',
+  pen: 'bench',
 };
 /**
  * The role of a piece of the model of the yard (./yard.ts): in her way as a bench, but the bridge and the pier, which she
@@ -240,6 +246,15 @@ function worldShape(shape: BatchShape): { body: THREE.BufferGeometry; glow?: THR
         box(0.84, 0.08, 0.9, 0, 0.2, 0, P.wood), box(0.84, 0.36, 0.07, 0, 0.2, -0.44, P.woodDark), box(0.84, 0.18, 0.07, 0, 0.2, 0.44, P.woodDark),
         box(0.78, 0.09, 0.82, 0, 0.28, 0, P.plaster), box(0.42, 0.08, 0.2, 0, 0.37, -0.3, P.white),
         box(0.8, 0.06, 0.52, 0, 0.37, 0.14, P.rose), box(0.8, 0.07, 0.12, 0, 0.38, -0.08, P.petal), gem(0.04, 0.18, 0.44, 0.2, P.gold)]) };
+    }
+    case 'pen': {
+      // a pen of the reserve's keeper: a floor of straw, a low fence of two rails round its cell on six posts, a little
+      // gate of a lighter wood at the front (+z), a trough of water at the back
+      const posts = [[-0.44, -0.44], [0.44, -0.44], [-0.44, 0.44], [0.44, 0.44], [-0.44, 0], [0.44, 0]];
+      return { body: merge([box(0.9, 0.04, 0.9, 0, 0, 0, '#e8d28a'), ...posts.map(([x, z]) => post(0.035, 0.42, x, 0, z, P.woodDark)),
+        ...[0.16, 0.32].flatMap((y) => [box(0.92, 0.04, 0.04, 0, y, -0.44, P.wood), box(0.04, 0.04, 0.92, -0.44, y, 0, P.wood), box(0.04, 0.04, 0.92, 0.44, y, 0, P.wood),
+          box(0.3, 0.04, 0.04, -0.29, y, 0.44, P.wood), box(0.3, 0.04, 0.04, 0.29, y, 0.44, P.wood), box(0.28, 0.04, 0.03, 0, y, 0.45, P.plaster)]),
+        box(0.36, 0.1, 0.14, 0, 0.04, -0.32, P.woodDark), box(0.3, 0.02, 0.09, 0, 0.13, -0.32, P.sky)]) };
     }
     case 'closet': {
       // her wardrobe, its doors to +z: a painted cabinet on short legs, two doors with a gap, round knobs, a crown with

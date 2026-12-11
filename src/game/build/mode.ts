@@ -66,7 +66,7 @@ export function familyOf(kind: string): string {
   const base = kind.split('_')[0];
   if (base === 'scarecrow') return 'scarecrow';
   if ((YARD_SHAPES as readonly string[]).includes(base)) return 'farmyard';
-  return (['feeder', 'gate', 'cot', 'table', 'closet', 'clock', 'chandelier'] as string[]).includes(base) ? base : roleOf(kind);
+  return (['feeder', 'gate', 'cot', 'table', 'closet', 'clock', 'chandelier', 'pen'] as string[]).includes(base) ? base : roleOf(kind);
 }
 /** The group of a family: the house - its floor, walls, windows, door and furniture; the garden - the beds and paths; the yard - the rest. */
 export function groupOf(family: string): Group {
@@ -84,6 +84,8 @@ export const ICON: Record<string, string> = {
   rosearch: '🌹', belllamp: '🔔', logwall: '🌲', stump: '🟤', shellfence: '🐚', coralbed: '🪸', gingerwall: '🍪', candylamp: '🍭', cloudstep: '☁️', vane: '🧭',
   // the rare ones of a run of days at the board (./pieces.ts RARE_SHAPES)
   starwindow: '⭐', clock: '🕰️', chandelier: '💎',
+  // the pen for the babies of the reserve (./pieces.ts PEN_SHAPES)
+  pen: '🐾',
   // the model's of the yard (./yard.ts)
   wheelbarrow: '🛒', waterbarrel: '🛢️', haystack: '🌾', scarecrow: '🧑‍🌾', well: '🪣', beehive: '🐝', coop: '🐔', windmill: '🌬️',
   bridge: '🌉', stumphouse: '🍄', pier: '⚓', eclairbench: '🥐', cloudswing: '🎠',

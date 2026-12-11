@@ -16,7 +16,7 @@ const FRIENDS = Object.entries(HOMES).map(([id, h]) => ({ id, ...h }));
 
 function host(done: string[]) {
   const save = defaultSave(), ws = worldState(save, 'reserve');
-  const g = { busy: false, persist: vi.fn(), sparks: { burst: vi.fn() }, speech: { caption: vi.fn() } };
+  const g = { save, busy: false, persist: vi.fn(), sparks: { burst: vi.fn() }, speech: { caption: vi.fn() } };
   const npcs = FRIENDS.map((def) => ({ def, pos: new THREE.Vector3(def.x, 0, def.z) }));
   const finished = (n: { def: { id: string } }) => done.includes(n.def.id);
   return { g, ws, npcs, finished };
@@ -32,6 +32,7 @@ describe('the babies saved', () => {
     const done = ['burmylo'], h = host(done);
     const r = createRescue(h.g as never, h.ws, h.npcs as never, h.finished as never);
     expect(r.list()).toEqual(['leveret']);
+    expect(h.g.save.parts).toEqual({ pen: 1 });     // the pen with the first
     expect(h.g.speech.caption).not.toHaveBeenCalled();
     done.push('kovzanchyk');
     r.update(); r.update();

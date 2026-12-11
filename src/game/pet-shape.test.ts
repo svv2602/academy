@@ -6,6 +6,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PETS, loadOwnPets, ownPetRigs } from './pets';
 import { SHAPES, shapeGeometry, shapeRig } from './pet-shape';
+import { BABY_IDS } from './rescued';
 
 describe('the pets of our own figures', () => {
   const shaped = PETS.filter((p) => p.shape);
@@ -21,6 +22,9 @@ describe('the pets of our own figures', () => {
       expect(shapeRig(p.id, p.height)!.clips.size).toBe(0);
     }
     expect(shapeRig('nobody', 1)).toBeNull();
+  });
+  it('the babies of the reserve: a figure each, under 800 triangles', () => {
+    for (const id of BABY_IDS) expect((shapeGeometry(id, 0.35)?.getAttribute('position').count ?? 1e9) / 3, id).toBeLessThan(800);
   });
   it('a world loads it with no file asked for', async () => {
     const load = vi.fn(), owned: (() => void)[] = [];
