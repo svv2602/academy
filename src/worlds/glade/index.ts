@@ -36,6 +36,7 @@ import type { Plant } from '../../game/build/plants';
 import type { BedState } from './plot-rules';
 import { setPlot } from '../../game/glade-plot';
 import { WORLD_SHAPES } from '../../game/build/pieces';
+import { DECOR_SHAPES, loadYard } from '../../game/build/yard';
 import { gladeWords } from './words';
 
 export { PLOT, RADIUS, SPAWN, WICKET, kept, onPlot } from './layout';
@@ -113,7 +114,8 @@ async function loadGlade(scene: THREE.Scene, save: Save, touch: boolean) {
   grassTufts(scene, touch ? 2200 : 3400, { ground: heightAt, radius: HILLS_FROM + 12, skip: (x, z) => kept(x, z, 0.6), range: 'one' });
   const drift = cloudPack(scene, { count: 12, radius: [50, 150], height: [36, 60], glowLevel: { base: 0.6, full: 0.6 } });
   // the pets found (PLAY-66, ./pets-here.ts): their worlds' models from the cache, or figures of our own
-  const loads = await Promise.all([buildLook(scene, kept, ground.block, touch ? 0.8 : 1), staticGeo('creatures/bird', 0.6), gladePetModels(foundPets(save))])
+  // the pieces of the yard of the stash of decor (../../game/build/yard.ts): laid before the plots are made
+  const loads = await Promise.all([buildLook(scene, kept, ground.block, touch ? 0.8 : 1), staticGeo('creatures/bird', 0.6), gladePetModels(foundPets(save)), loadYard()])
     .catch((e: unknown) => { loadFailed(e); return null; });
   if (!loads) return null;
   const [look, bird, pets] = loads;
@@ -156,7 +158,7 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   const placed = (kind: string, roofs: boolean) => {
       closet.placed(kind);
       words.say('glade_first_piece');
-      if ((WORLD_SHAPES as readonly string[]).includes(kind.split('_')[0])) words.say('glade_world_piece');
+      if (([...WORLD_SHAPES, ...DECOR_SHAPES] as readonly string[]).includes(kind.split('_')[0])) words.say('glade_world_piece');
       if (kind === 'door') words.say('glade_door');
       if (roofs) words.say('glade_roof');
       if (kind === 'bed') { words.say('glade_first_bed'); words.say('glade_tomorrow'); }

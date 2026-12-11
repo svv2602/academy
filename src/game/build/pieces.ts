@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PALETTE } from '../../core/style';
+import { MODEL_SHAPES, isModelShape, modelGeometry, type ModelShape } from './yard';
 
 export type BaseShape = 'floor' | 'wall' | 'window' | 'door' | 'fence' | 'path' | 'flowerbed' | 'lamp' | 'bed' | 'bench' | 'pethouse';
 /** The shapes of the first version and the rewards: one `InstancedMesh` each (./render.ts). */
@@ -44,7 +45,8 @@ export type RareShape = (typeof RARE_SHAPES)[number];
 /** The shapes the one `BatchedMesh` of ./render.ts draws: the worlds' own, the home's and the rare ones. */
 export const BATCH_SHAPES = [...WORLD_SHAPES, ...HOME_SHAPES, ...RARE_SHAPES] as const;
 export type BatchShape = (typeof BATCH_SHAPES)[number];
-export type Shape = BaseShape | BatchShape;
+/** Every shape: of our own (one mesh each, or the batch of the worlds') and the model's of the yard (./yard.ts, a batch of its own). */
+export type Shape = BaseShape | BatchShape | ModelShape;
 /** The world's own shapes of each world, in the order its residents give them. */
 export const WORLD_FORMS: Readonly<Record<string, readonly [WorldShape, WorldShape]>> = {
   fairy: ['rosearch', 'belllamp'], forest: ['logwall', 'stump'], sea: ['shellfence', 'coralbed'], sweet: ['gingerwall', 'candylamp'], sky: ['cloudstep', 'vane'],
@@ -60,10 +62,18 @@ export const ROLE: Readonly<Record<BatchShape, string>> = {
   gingerwall: 'wall', candylamp: 'lamp', cloudstep: 'cloudstep', vane: 'lamp',
   starwindow: 'wall', clock: 'bench', chandelier: 'chandelier',
 };
+/**
+ * The role of a piece of the model of the yard (./yard.ts): in her way as a bench, but the bridge and the pier, which she
+ * walks over as the cloud step.
+ */
+export const MODEL_ROLE: Readonly<Record<ModelShape, string>> = {
+  wheelbarrow: 'bench', waterbarrel: 'bench', haystack: 'bench', scarecrow: 'bench', well: 'bench', beehive: 'bench', coop: 'bench', windmill: 'bench',
+  bridge: 'cloudstep', stumphouse: 'bench', pier: 'cloudstep', eclairbench: 'bench', cloudswing: 'bench',
+};
 /** The role of a kind on the plot: its world shape's role, else the start of its id (`wall_rose` - a wall). */
 export function roleOf(kind: string): string {
   const base = kind.split('_')[0];
-  return (ROLE as Record<string, string>)[base] ?? base;
+  return (ROLE as Record<string, string>)[base] ?? (MODEL_ROLE as Record<string, string>)[base] ?? base;
 }
 /**
  * The pieces given for tasks (PLAY-65, the lead's word of 2026-12-06: «мебель, домики питомцам»): a bench and a little
@@ -82,7 +92,7 @@ export const PLOT_KINDS: readonly string[] = [...new Set([...PLAIN_KINDS.slice(0
 export function shapeOf(kind: string): Shape | null {
   if (kind === 'wall_window' || kind.startsWith('wall_window_')) return 'window';
   const base = kind.split('_')[0];
-  return (SHAPES as readonly string[]).includes(base) || (BATCH_SHAPES as readonly string[]).includes(base) ? (base as Shape) : null;
+  return (SHAPES as readonly string[]).includes(base) || (BATCH_SHAPES as readonly string[]).includes(base) || (MODEL_SHAPES as readonly string[]).includes(base) ? (base as Shape) : null;
 }
 
 /** The tint of a kind's copy: the palette's colour after its shape's name (`wall_rose`), else white. */
@@ -188,7 +198,7 @@ export function shapeGeometry(shape: Shape): { body: THREE.BufferGeometry; glow?
         ...[-0.1, 0.1].flatMap((x) => [-0.1, 0.1].map((z) => box(0.03, 0.24, 0.03, x, 1.32, z, P.woodDark)))]),
         glow: lampGlow() };
     default:
-      return worldShape(shape);
+      return isModelShape(shape) ? { body: modelGeometry(shape) } : worldShape(shape);
   }
 }
 

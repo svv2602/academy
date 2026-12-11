@@ -7,6 +7,9 @@ import { mat } from '../src/core/style';
 import { SKY } from '../src/game/meadow/meadow';
 import { ICON_KINDS } from '../src/game/build/icons';
 import { gateLeafGeometry, shapeGeometry, shapeOf, tintOf } from '../src/game/build/pieces';
+import { isModelShape, layYard, modelTexture } from '../src/game/build/yard';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 const SIDE = 512;
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -33,7 +36,9 @@ function draw(kind: string): string {
   const group = new THREE.Group();
   const geo = shapeGeometry(shape);
   const parts = [geo.body, ...(shape === 'gate' ? [gateLeafGeometry()] : [])];
-  for (const g of parts) {
+  // a piece of the model of the yard (src/game/build/yard.ts): its atlas, smooth, as the plot's batch draws it
+  if (isModelShape(shape)) group.add(new THREE.Mesh(geo.body, new THREE.MeshStandardMaterial({ map: modelTexture(), roughness: 0.9, metalness: 0 })));
+  else for (const g of parts) {
     const m = new THREE.InstancedMesh(g, body, 1);
     m.setMatrixAt(0, new THREE.Matrix4());
     m.setColorAt(0, tintOf(kind));
@@ -54,4 +59,8 @@ function draw(kind: string): string {
   return url;
 }
 
-Object.assign(window, { iconKinds: () => [...ICON_KINDS], drawIcon: draw, iconsReady: true });
+// the model of the yard as tools/assets.mjs wrote it for the glade (the development server serves worlds-data/ as it lies)
+new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/worlds-data/glade/models/glade/yard-decor.glb').then((g) => {
+  layYard(g.scene);
+  Object.assign(window, { iconKinds: () => [...ICON_KINDS], drawIcon: draw, iconsReady: true });
+}, (e: unknown) => { throw e; });

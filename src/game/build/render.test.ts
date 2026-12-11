@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { emptyGrid, pieces, put } from './grid';
 import { HOME_SHAPES, REWARD_SHAPES, SHAPES, WORLD_SHAPES } from './pieces';
+import { MODEL_SHAPES } from './yard';
 import { PLANTS, PLANT_SHAPES, WORLD_PLANTS } from './plants';
 import { EDGE_THIN, SHADOWED, createBuildView, edgeMatrix, fenceSpans } from './render';
 import { emptyEdges, putEdge } from './edges';
@@ -19,23 +20,33 @@ function calls(group: THREE.Group) {
 }
 
 describe('the building drawn', () => {
-  it('a plot full of every kind: one mesh a shape whatever the count, the worlds\' own all in one; no more than 21 draw calls with the roof', () => {
+  it('a plot of every kind but the model\'s of the yard: 21 draw calls at most with the roof, the batch of the yard hidden', () => {
     const v = createBuildView({ w: 8, d: 8, h: 3 });
     const g = emptyGrid(8, 8, 3);
     const kinds = ['floor', 'wall', 'wall_rose', 'wall_sky', 'wall_window', 'door', 'fence', 'path', 'flowerbed', 'lamp', 'bed', 'bench', 'pethouse', ...WORLD_SHAPES, ...HOME_SHAPES];
     for (let x = 0; x < 8; x++) for (let z = 0; z < 8; z++) for (let f = 0; f < 3; f++) put(g, x, z, kinds[(x + z * 3 + f) % kinds.length]);
     v.update(g);
+    expect(calls(v.group)).toBeLessThanOrEqual(21);
+    expect(v.group.getObjectByName('build-yard')!.visible).toBe(false);
+  });
+  it('a plot full of every kind: one mesh a shape whatever the count, the worlds\' own all in one, the yard\'s in theirs; no more than 23 draw calls with the roof', () => {
+    const v = createBuildView({ w: 8, d: 8, h: 3 });
+    const g = emptyGrid(8, 8, 3);
+    const kinds = ['floor', 'wall', 'wall_rose', 'wall_sky', 'wall_window', 'door', 'fence', 'path', 'flowerbed', 'lamp', 'bed', 'bench', 'pethouse', ...WORLD_SHAPES, ...HOME_SHAPES, ...MODEL_SHAPES];
+    for (let x = 0; x < 8; x++) for (let z = 0; z < 8; z++) for (let f = 0; f < 3; f++) put(g, x, z, kinds[(x + z * 8 + f * 64) % kinds.length]);
+    v.update(g);
     const meshes: THREE.Object3D[] = [];
     v.group.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o); });
-    expect(meshes).toHaveLength(SHAPES.length + 2 + 1 + PLANT_SHAPES.length + 1);      // 11 shapes, 2 glows, the roof, 6 of the beds, the worlds' batch
-    expect(calls(v.group)).toBeLessThanOrEqual(21);
+    expect(meshes).toHaveLength(SHAPES.length + 2 + 1 + PLANT_SHAPES.length + 2);      // 11 shapes, 2 glows, the roof, 6 of the beds, the worlds' batch, the yard's
+    expect(calls(v.group)).toBeLessThanOrEqual(23);
+    expect(v.group.getObjectByName('build-yard')!.visible).toBe(true);
     // and every plant at every step growing in beds: six calls more, none a shadow; the worlds' ripe plants in the batch
     v.plants(PLANTS.flatMap((plant, i) => [0, 1, 2].map((stage) => ({ x: i, z: stage, plant, stage: stage as 0 | 1 | 2 }))));
-    expect(calls(v.group)).toBeLessThanOrEqual(28);
+    expect(calls(v.group)).toBeLessThanOrEqual(30);
     for (const p of WORLD_PLANTS) expect(v.counts()[`plant-${p}`]).toBe(1);
-    for (const s of [...WORLD_SHAPES, ...HOME_SHAPES]) expect(v.counts()[s], s).toBeGreaterThan(0);
+    for (const s of [...WORLD_SHAPES, ...HOME_SHAPES, ...MODEL_SHAPES]) expect(v.counts()[s], s).toBeGreaterThan(0);
     v.swing({ '0,0': 1 });                                         // a gate swung open: still within the batch
-    expect(calls(v.group)).toBeLessThanOrEqual(28);
+    expect(calls(v.group)).toBeLessThanOrEqual(30);
     expect(v.counts()['plant-sprout']).toBe(PLANTS.length);
     expect(v.counts()['plant-sunflower']).toBe(1);
     const c = v.counts();

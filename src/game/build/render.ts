@@ -13,6 +13,10 @@
  * most 21 draw calls with shadows on, 28 with beds of every plant. Their lanterns light in the lantern's glowing mesh
  * (their light is the lantern's, ./pieces.ts `lampGlow`).
  *
+ * The pieces of the model of the yard (./yard.ts: the yard's eight and the worlds' five of the stash of decor, the customer
+ * 2026-12-11) are a `BatchedMesh` of their own, `build-yard` - their atlas on a smooth material, as the model gives them:
+ * one draw call and its shadow while one of them stands on the plot (hidden while none), a plot at most 23 and 30.
+ *
  * The group is the world's: the place (WORLD-29) makes it as it builds itself (`buildView`), so it leaves and comes back
  * with the world; the building mode (./mode.ts) only redraws it - it adds nothing to the scene.
  */
@@ -26,6 +30,7 @@ import { edgePieces, edgePlace, type Axis, type Edges } from './edges';
 import { PLANT_SHAPES, WORLD_PLANTS, isWorldPlant, leafOf, plantGeometry, plantShape, type Plant, type PlantShape, type Stage, type WorldPlant } from './plants';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { lamp } from '../daytime';
+import { MODEL_SHAPES, isModelShape, modelGeometry, modelTexture, type ModelShape } from './yard';
 
 /** The shapes that cast a shadow. */
 export const SHADOWED: readonly BaseShape[] = ['wall', 'window', 'door', 'lamp'];
@@ -142,6 +147,19 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
   for (const g of batchGeo.values()) g.dispose();
   batch.visible = false;
   group.add(batch);
+  // the pieces of the model of the yard: one batch of their own, textured, smooth (./yard.ts; boxes before the model loads)
+  const yardGeo = new Map<ModelShape, THREE.BufferGeometry>(MODEL_SHAPES.map((s) => [s, modelGeometry(s)]));
+  const yardVerts = [...yardGeo.values()].reduce((n, g) => n + g.getAttribute('position').count, 0);
+  const yardIndex = [...yardGeo.values()].reduce((n, g) => n + (g.index?.count ?? 0), 0);
+  const yardBody = new THREE.MeshStandardMaterial({ map: modelTexture(), roughness: 0.9, metalness: 0 });
+  const yard = new THREE.BatchedMesh(cap, yardVerts, yardIndex, yardBody);
+  yard.castShadow = true; yard.receiveShadow = true; yard.frustumCulled = false; yard.perObjectFrustumCulled = false; yard.sortObjects = false;
+  yard.name = 'build-yard';
+  const yardId = new Map([...yardGeo].map(([k, g]) => [k, yard.addGeometry(g)]));
+  for (const g of yardGeo.values()) g.dispose();
+  yard.visible = false;
+  group.add(yard);
+  let yardCopies: number[] = [];
   let formCopies: number[] = [], plantCopies: number[] = [];
   let last: Grid | null = null, lastEdges: Edges | null = null, swung: Readonly<Record<string, number>> = {};
   const lay = (old: number[], list: readonly { key: BatchShape | WorldPlant | 'gateleaf' | 'shellhalf'; m: THREE.Matrix4; tint: THREE.Color }[]) => {
@@ -186,6 +204,7 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
       const n = new Map<Shape, number>([...SHAPES, ...BATCH_SHAPES].map((s) => [s, 0]));
       const glowN = new Map<BaseShape, number>(SHAPES.map((s) => [s, 0]));
       const forms: { key: BatchShape | 'gateleaf' | 'shellhalf'; m: THREE.Matrix4; tint: THREE.Color }[] = [];
+      const yardForms: { key: ModelShape; m: THREE.Matrix4 }[] = [];
       last = g; lastEdges = edges;
       const below = new Map<number, number>();      // the height reached in each cell so far
       let fences = 0;                                // the pieces of fence (drawn by their half spans)
@@ -194,8 +213,12 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
         const cell = x + z * g.w, y = below.get(cell) ?? 0;
         below.set(cell, y + tallOf(piece.kind));
         if (!s) continue;
-        const i = n.get(s)!;
         at.set(x - g.w / 2 + 0.5, y, z - g.d / 2 + 0.5);
+        if (isModelShape(s)) {
+          if (yardForms.length < cap) yardForms.push({ key: s, m: new THREE.Matrix4().compose(at, new THREE.Quaternion().setFromAxisAngle(up, (piece.rot * Math.PI) / 2), one) });
+          continue;
+        }
+        const i = n.get(s)!;
         if (s === 'fence') {
           // its half spans, each turned from +x to its way (a quarter turn a step, as a piece's own turn)
           const b = meshes.get('fence')!.body;
@@ -257,6 +280,10 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
       formCopies = lay(formCopies, forms);
       batch.visible = formCopies.length + plantCopies.length > 0;
       for (const s of BATCH_SHAPES) drawn[s] = n.get(s)!;
+      for (const id of yardCopies) yard.deleteInstance(id);
+      yardCopies = yardForms.map(({ key, m }) => { const id = yard.addInstance(yardId.get(key)!); yard.setMatrixAt(id, m); return id; });
+      yard.visible = yardCopies.length > 0;
+      for (const s of MODEL_SHAPES) drawn[s] = yardForms.filter((f) => f.key === s).length;
       const rooms = roofsOf(g, edges), roofs = rooms.map((r) => roofGeometry(r, g));
       roof.geometry.dispose();
       roof.geometry = roofs.length ? mergeGeometries(roofs, false)! : new THREE.BufferGeometry();
@@ -292,6 +319,7 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
       for (const { body: b, glow } of meshes.values()) { b.geometry.dispose(); b.dispose(); if (glow) { glow.geometry.dispose(); glow.dispose(); } }
       for (const m of plantMeshes.values()) { m.geometry.dispose(); m.dispose(); }
       batch.dispose(); batchBody.dispose();
+      yard.dispose(); yardBody.dispose();
       roof.geometry.dispose(); body.dispose();
       outline.geometry.dispose(); (outline.material as THREE.Material).dispose();
       group.removeFromParent();

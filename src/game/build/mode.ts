@@ -16,6 +16,7 @@ import { playScene, type Stage } from '../stage';
 import { MAX_KINDS, counts, erase, heightAt, kindFits, loadBuild, put, storeBuild, type Grid, type Piece } from './grid';
 import { t, tf } from '../../ui/strings';
 import { roleOf, shapeGeometry, shapeOf } from './pieces';
+import { YARD_SHAPES, isModelShape, modelTexture } from './yard';
 import { ICON_KINDS, iconOf } from './icons';
 import { roofsOf, tallOf } from './roof';
 import type { BuildView } from './render';
@@ -56,17 +57,21 @@ const GROUP_WORD = { house: 'build_house', garden: 'build_garden', yard: 'build_
  * The family of a kind - one button of the bar: a window of any colour, else its role (./pieces.ts roleOf: a wall of any
  * colour and the worlds' log and gingerbread walls; a lantern and the worlds' bell and candy lanterns and the vane; a
  * bench and the stump), but the home's own shapes, each its own (the role of a cot, a table or the wardrobe is a bench's: in
- * her way), and the rare clock and chandelier; the star window is a window.
+ * her way), and the rare clock and chandelier; the star window is a window. The yard's pieces of the model (./yard.ts
+ * YARD_SHAPES) are one family, «Подвір'я» (`farmyard`), but the scarecrow, its own in the garden; the worlds' five of the
+ * model go by their role (a bench, the cloud step).
  */
 export function familyOf(kind: string): string {
   if (shapeOf(kind) === 'window' || kind === 'starwindow') return 'window';
   const base = kind.split('_')[0];
+  if (base === 'scarecrow') return 'scarecrow';
+  if ((YARD_SHAPES as readonly string[]).includes(base)) return 'farmyard';
   return (['feeder', 'gate', 'cot', 'table', 'closet', 'clock', 'chandelier'] as string[]).includes(base) ? base : roleOf(kind);
 }
 /** The group of a family: the house - its floor, walls, windows, door and furniture; the garden - the beds and paths; the yard - the rest. */
 export function groupOf(family: string): Group {
   if (['floor', 'wall', 'window', 'door', 'cot', 'table', 'closet', 'clock', 'chandelier'].includes(family)) return 'house';
-  if (['bed', 'flowerbed', 'coralbed', 'path', 'feeder'].includes(family)) return 'garden';
+  if (['bed', 'flowerbed', 'coralbed', 'path', 'feeder', 'scarecrow'].includes(family)) return 'garden';
   return 'yard';
 }
 /** The icon of each kind on the bar (a kind not here shows its first letters). */
@@ -79,6 +84,9 @@ export const ICON: Record<string, string> = {
   rosearch: '🌹', belllamp: '🔔', logwall: '🌲', stump: '🟤', shellfence: '🐚', coralbed: '🪸', gingerwall: '🍪', candylamp: '🍭', cloudstep: '☁️', vane: '🧭',
   // the rare ones of a run of days at the board (./pieces.ts RARE_SHAPES)
   starwindow: '⭐', clock: '🕰️', chandelier: '💎',
+  // the model's of the yard (./yard.ts)
+  wheelbarrow: '🛒', waterbarrel: '🛢️', haystack: '🌾', scarecrow: '🧑‍🌾', well: '🪣', beehive: '🐝', coop: '🐔', windmill: '🌬️',
+  bridge: '🌉', stumphouse: '🍄', pier: '⚓', eclairbench: '🥐', cloudswing: '🎠',
 };
 
 export interface BuildOptions {
@@ -392,6 +400,8 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
   // ---- the ghost: the chosen piece, half seen, where it will stand while the finger is down (the eraser: the top
   // piece it would take, reddened); let go on a cell - put, past the edge - nothing (Б1) ----
   const ghostMat = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: GHOST_OPACITY, depthWrite: false, roughness: 0.9 });
+  // a piece of the model of the yard (./yard.ts): its atlas, no colours by vertex
+  const ghostYard = new THREE.MeshStandardMaterial({ map: modelTexture(), transparent: true, opacity: GHOST_OPACITY, depthWrite: false, roughness: 0.9 });
   let ghost: THREE.Mesh | null = null, ghostKey = '';
   const showGhost = (t: Target | null) => {
     const e = t ? edgeOfTarget(t) : null, onE = !!e && (chosen === 'erase' ? !!edgeTop(edges, e.axis, e.i, e.j) : onEdge(chosen));
@@ -400,7 +410,7 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     if (!t || !shape || (chosen !== 'erase' && !(onE ? (o.canPut?.(chosen) ?? true) : may(chosen)))) { if (ghost) ghost.visible = false; return; }
     if (ghostKey !== shape) {
       if (ghost) { o.view.group.remove(ghost); ghost.geometry.dispose(); }
-      ghost = new THREE.Mesh(shapeGeometry(shape).body, ghostMat); ghost.name = 'build-ghost'; ghost.renderOrder = 2; ghostKey = shape;
+      ghost = new THREE.Mesh(shapeGeometry(shape).body, isModelShape(shape) ? ghostYard : ghostMat); ghost.name = 'build-ghost'; ghost.renderOrder = 2; ghostKey = shape;
       o.view.group.add(ghost);
     }
     const erasing = chosen === 'erase';
@@ -418,7 +428,7 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
       ghost!.rotation.set(0, ((erasing ? top.at(-1)!.rot : turnOf()) * Math.PI) / 2, 0);
       ghost!.scale.set(1, 1, 1);
     }
-    ghostMat.color.set(erasing ? GHOST_ERASE : '#ffffff');
+    ghostMat.color.set(erasing ? GHOST_ERASE : '#ffffff'); ghostYard.color.set(erasing ? GHOST_ERASE : '#ffffff');
     ghost!.visible = true;
   };
   let finger: number | null = null, aim: Target | null = null;
@@ -489,7 +499,7 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move);
     canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', cancel);
     if (ghost) { o.view.group.remove(ghost); ghost.geometry.dispose(); }
-    ghostMat.dispose();
+    ghostMat.dispose(); ghostYard.dispose();
     removeEventListener('resize', frame);
     bar.remove(); swatch.remove(); side.remove(); note.remove(); if (noteTimer) clearTimeout(noteTimer);
     told?.disconnect(); coverBubble('build', false); document.body.classList.remove('building');

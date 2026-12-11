@@ -8,7 +8,8 @@ import { mulberry32 } from '../core/util';
 import { PLAIN_KINDS, PLOT_KINDS, REWARD_SHAPES, WORLD_FORMS, shapeOf } from './build/pieces';
 import { GARDEN_PLANTS, WORLD_PLANT } from './build/plants';
 import { emptyGrid, put, writeBuild } from './build/grid';
-import { GIFTS, GIFTS_DUE_MAX, KIT, KIT_KINDS, OFFER, kitOf, emptyBeds, give, giftId, giftOf, giftsOpen, markWorldGift, worldGiftDue, giveSeed, isSeed, offerOf, owe, paid, partsOf, seedsOf, takeSeed } from './gifts';
+import { YARD, YARD_WITH, GIFTS, GIFTS_DUE_MAX, KIT, KIT_KINDS, OFFER, kitOf, emptyBeds, give, giftId, giftOf, giftsOpen, markWorldGift, worldGiftDue, giveSeed, isSeed, offerOf, owe, paid, partsOf, seedsOf, takeSeed } from './gifts';
+import { DECOR_SHAPES, WORLD_DECOR, YARD_SHAPES } from './build/yard';
 import { FOREST_INFO } from '../worlds/forest/meta';
 import { SEA_INFO } from '../worlds/sea/meta';
 import { SWEET_INFO } from '../worlds/sweet/meta';
@@ -36,17 +37,22 @@ describe('who gives which piece', () => {
   it('each shape given for tasks only (a bench, a little house) is given by every world, in its colour', () => {
     for (const shape of REWARD_SHAPES) for (const [w, ks] of Object.entries(GIFTS)) expect(ks.filter((k) => shapeOf(k) === shape).length, `${w} ${shape}`).toBe(1);
   });
-  it('the worlds giving pieces are worlds of the registry, eight pieces each; the hub and the place give none', () => {
+  it('the worlds giving pieces are worlds of the registry, nine pieces each; the hub and the place give none', () => {
     // the first world by its id: a value import of the registry would bring every world along
     const ids = ['fairy', ...[FOREST_INFO, SEA_INFO, SWEET_INFO, SKY_INFO].map((w) => w.id)];
-    for (const [w, ks] of Object.entries(GIFTS)) { expect(ids, w).toContain(w); expect(ks.length, w).toBe(8); }
+    for (const [w, ks] of Object.entries(GIFTS)) { expect(ids, w).toContain(w); expect(ks.length, w).toBe(9); }
     expect(Object.keys(GIFTS).sort()).toEqual(['fairy', 'forest', 'sea', 'sky', 'sweet']);
     expect(GIFTS.hub).toBeUndefined();
     expect(GIFTS.glade).toBeUndefined();
   });
-  it("the last two of a world are its own two shapes, given by that world only", () => {
-    for (const [w, ks] of Object.entries(GIFTS)) expect(ks.slice(-2), w).toEqual([...WORLD_FORMS[w]]);
+  it("a world's own two shapes come before its piece of the stash of decor, the last, given by that world only", () => {
+    for (const [w, ks] of Object.entries(GIFTS)) {
+      expect(ks.slice(-3, -1), w).toEqual([...WORLD_FORMS[w]]);
+      expect(ks.at(-1), w).toBe(WORLD_DECOR[w as keyof typeof WORLD_DECOR]);
+    }
     expect(Object.keys(WORLD_FORMS).sort()).toEqual(Object.keys(GIFTS).sort());
+    expect(Object.keys(WORLD_DECOR).sort()).toEqual(Object.keys(GIFTS).sort());
+    expect(Object.values(WORLD_DECOR).sort()).toEqual([...DECOR_SHAPES].sort());
   });
 });
 
@@ -83,11 +89,11 @@ describe('the three of a card', () => {
   });
   it('the pieces she was given fewest of come first; the seeds she holds fewest of', () => {
     const s = defaultSave();
-    s.parts = { wall_lilac: 12, path_lilac: 2, wall_window_lilac: 1, fence_rose: 1, rosearch: 3, belllamp: 2 };     // none yet: the bench, the little house
+    s.parts = { wall_lilac: 12, path_lilac: 2, wall_window_lilac: 1, fence_rose: 1, rosearch: 3, belllamp: 2, bridge: 1 };     // none yet: the bench, the little house
     for (const seed of SEEDS) {
       const parts = offerOf(s, 'fairy', mulberry32(seed)).filter((x) => !isSeed(x)).map(giftId);
       expect(parts.slice(0, 2).sort(), `#${seed}`).toEqual(['bench_lilac', 'pethouse_rose']);
-      if (parts.length === OFFER) expect(['wall_window_lilac', 'fence_rose'], `#${seed}`).toContain(parts[2]);
+      if (parts.length === OFFER) expect(['wall_window_lilac', 'fence_rose', 'bridge'], `#${seed}`).toContain(parts[2]);
     }
     s.seeds = { carrot: 2, pumpkin: 1, sunflower: 1 };
     for (const seed of SEEDS.slice(0, 10)) expect(offerOf(s, 'hub', mulberry32(seed)).map(giftId)).not.toContain('seed_carrot');
@@ -139,13 +145,33 @@ describe('the stock: what is given only grows; the seeds in her hands', () => {
   });
   it('a kit counts by its cards among the fewest: four sections given are one card, as one window', () => {
     const s = defaultSave();
-    s.parts = { wall_lilac: KIT, wall_window_lilac: 1, fence_rose: 2, path_lilac: 2, bench_lilac: 2, pethouse_rose: 2, rosearch: 2, belllamp: 2 };
+    s.parts = { wall_lilac: KIT, wall_window_lilac: 1, fence_rose: 2, path_lilac: 2, bench_lilac: 2, pethouse_rose: 2, rosearch: 2, belllamp: 2, bridge: 2 };
     for (const seed of SEEDS) {
       const parts = offerOf(s, 'fairy', mulberry32(seed)).filter((x) => !isSeed(x)).map(giftId);
       expect(parts.slice(0, 2).sort(), `#${seed}`).toEqual(['wall_lilac', 'wall_window_lilac']);
     }
     s.parts.wall_lilac = 3;     // an old save: a section short of a card is a card all the same
     expect(offerOf(s, 'fairy', mulberry32(SEEDS[0])).map(giftId).slice(0, 2).sort()).toEqual(['wall_lilac', 'wall_window_lilac']);
+  });
+  it("an order's card (the yard's): the yard's piece she has fewest of first, the simple ones first, then the first world's", () => {
+    const s = defaultSave();
+    for (const [i, k] of YARD_SHAPES.entries()) {
+      for (const seed of SEEDS.slice(0, 10)) {
+        const three = offerOf(s, YARD, mulberry32(seed));
+        expect(three.length).toBe(OFFER);
+        expect(giftId(three[0]), `${k} #${seed}`).toBe(k);
+        for (const x of three.slice(1)) if (!isSeed(x)) expect(GIFTS[YARD_WITH]).toContain(x.part);
+      }
+      give(s, { part: k });
+      expect(partsOf(s)[k], k).toBe(1);
+      expect(i).toBe(YARD_SHAPES.indexOf(k));
+    }
+    // all eight given once: the first again, as the fewest; a wheelbarrow more - the barrel
+    expect(giftId(offerOf(s, YARD, mulberry32(1))[0])).toBe('wheelbarrow');
+    give(s, { part: 'wheelbarrow' });
+    expect(giftId(offerOf(s, YARD, mulberry32(1))[0])).toBe('waterbarrel');
+    // the yard's pieces are no world's, none of them a plain one
+    for (const k of YARD_SHAPES) { expect(Object.values(GIFTS).flat()).not.toContain(k); expect(shapeOf(k)).toBe(k); }
   });
   it('planting takes one seed: none - false and nothing changes; the last one leaves no zero behind', () => {
     const s = defaultSave();

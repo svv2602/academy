@@ -10229,6 +10229,14 @@ try {
           built = await state();
           const worldDrawn = await g(() => { const c = __game.build.state().counts, b = __game.scene.getObjectByName('build-world'); return { c: [c.logwall, c.stump, c.cloudstep], shown: !!b?.visible }; });
           if (JSON.stringify(worldDrawn) !== JSON.stringify({ c: [1, 1, 1], shown: true })) fail(`the worlds' own not drawn in their batch: ${JSON.stringify(worldDrawn)}`);
+          // the pieces of the model of the yard (2026-12-11, src/game/build/yard.ts): a windmill of the orders and the first world's
+          // bridge given and put by the lever - drawn in their own batch with the atlas of the model the place loaded
+          await g(() => { __game.save.parts = { ...(__game.save.parts ?? {}), windmill: 1, bridge: 1 }; __game.persist?.(); });
+          const yardPut = await g(() => [__game.build.put(2, 0, 'windmill'), __game.build.put(6, 0, 'bridge')]);
+          if (yardPut.some((ok) => !ok)) fail(`the pieces of the yard not put by the lever: ${JSON.stringify(yardPut)}`);
+          built = await state();
+          const yardDrawn = await g(() => { const c = __game.build.state().counts, b = __game.scene.getObjectByName('build-yard'); return { c: [c.windmill, c.bridge], shown: !!b?.visible, atlas: !!b?.material?.map?.image, shadow: !!b?.castShadow }; });
+          if (JSON.stringify(yardDrawn) !== JSON.stringify({ c: [1, 1], shown: true, atlas: true, shadow: true })) fail(`the pieces of the yard not drawn in their batch with the model's atlas: ${JSON.stringify(yardDrawn)}`);
           // a bed is put empty (PLAY-65): nothing planted yet, and the first bed brought her first seed - a carrot
           if (Object.keys(built.beds).length !== 0) fail(`a bed planted with no seed: ${JSON.stringify(built.beds)}`);
           if ((await g(() => __game.harvest.seeds().carrot ?? 0)) !== 1) fail(`the first bed brought no seed: ${JSON.stringify(await g(() => __game.harvest.seeds()))}`);
@@ -10237,7 +10245,7 @@ try {
           await shot('build-house');
           // the budget: the plot's own draw calls, each mesh drawn once, twice with its shadow
           const calls = await g(() => { let n = 0; __game.scene.getObjectByName('build')?.traverse((m) => { if (m.isMesh && m.visible && (m.isInstancedMesh ? m.count > 0 : !!m.geometry.getAttribute('position'))) n += m.castShadow ? 2 : 1; }); return n; });
-          if (calls > 28) fail(`the plot draws ${calls} calls, the budget is 28`);
+          if (calls > 30) fail(`the plot draws ${calls} calls, the budget is 30`);
           // ---- the field names 62 kinds at most (2026-12-07, src/game/build/grid.ts MAX_KINDS): the plot filled to 62 kinds by
           // the lever (kinds of no shape: not drawn), a 63rd by a finger is not put and a note over the plot says why - measured
           // on both languages; the lever's pieces taken off again, the plot as it was ----
@@ -10516,7 +10524,9 @@ try {
           // fullest bar; each tab «Дім / Город / Двір» by a finger, the bar measured (whole, no scroll, its buttons 52 px); each
           // family of several kinds opened - its row over the bar measured, every kind with the number of those left; every gift
           // found in some row; two of a kind put by taps - its number 0, dimmed, a third not put ----
-          const giftKinds = [...readFileSync(new URL('../src/game/gifts.ts', import.meta.url), 'utf8').match(/export const GIFTS[^=]*=\s*\{([\s\S]*?)\n\};/)[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
+          // and the yard's eight, the rewards of the orders (src/game/build/yard.ts YARD_SHAPES): «Подвір'я» and the scarecrow
+          const giftKinds = [...readFileSync(new URL('../src/game/gifts.ts', import.meta.url), 'utf8').match(/export const GIFTS[^=]*=\s*\{([\s\S]*?)\n\};/)[1].matchAll(/'([a-z_]+)'/g),
+            ...readFileSync(new URL('../src/game/build/yard.ts', import.meta.url), 'utf8').match(/export const YARD_SHAPES = \[([^\]]*)\]/)[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
           if (giftKinds.length < 2) fail(`the kinds of the gifts not read from src/game/gifts.ts: ${giftKinds.length}`);
           await g((kinds) => { __game.save.parts = Object.fromEntries(kinds.map((k) => [k, 2])); __game.persist?.(); }, giftKinds);
           await open(withPlot);
@@ -10739,7 +10749,10 @@ try {
           if (!(await gameUntil(() => __game.buildNorth.isOpen, null, 20))) fail('«Будувати» by the seam did not open the building');
           // the same kinds as a plot built full: a room of walls with a window and a door (its roof), a bed, a fence with a gate, a lamp, a path, a floor
           const plan = [[2, 2, 'wall'], [3, 2, 'wall_window'], [4, 2, 'wall'], [2, 3, 'wall'], [4, 3, 'wall'], [2, 4, 'wall'], [3, 4, 'door'], [4, 4, 'wall'],
-            [6, 6, 'bed'], [5, 7, 'fence'], [6, 7, 'gate'], [7, 7, 'fence'], [0, 7, 'lamp'], [0, 6, 'path'], [0, 5, 'floor'], [1, 7, 'flowerbed']];
+            [6, 6, 'bed'], [5, 7, 'fence'], [6, 7, 'gate'], [7, 7, 'fence'], [0, 7, 'lamp'], [0, 6, 'path'], [0, 5, 'floor'], [1, 7, 'flowerbed'],
+            // the pieces of the model of the yard (2026-12-11): its batch and its shadow on each plot - one each given for each plot
+            [6, 1, 'windmill'], [1, 1, 'bridge']];
+          await g(() => { __game.save.parts = { ...(__game.save.parts ?? {}), windmill: 2, bridge: 2 }; __game.persist?.(); });
           const refused = await g((pl) => pl.filter(([x, z, k]) => !__game.buildNorth.put(x, z, k)).map(([x, z, k]) => `${k} ${x},${z}`), plan);
           if (refused.length) fail(`not put by the lever: ${refused.join(', ')}`);
           // the pieces landed on the second plot (its own grid), none on the first
@@ -10758,7 +10771,7 @@ try {
           await g(() => __game.build.close());
           if (!(await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 20))) fail('the first plot\'s building did not close');
           const calls = await g(() => { let n = 0; __game.scene.traverse((o) => { if (o.name !== 'build') return; o.traverse((m) => { if (m.isMesh && m.visible && (m.isInstancedMesh ? m.count > 0 : !!m.geometry.getAttribute('position'))) n += m.castShadow ? 2 : 1; }); }); return n; });
-          if (calls > 56) fail(`both plots draw ${calls} calls, twice a plot's budget is 56`);
+          if (calls > 60) fail(`both plots draw ${calls} calls, twice a plot's budget is 60`);
           // the glade's whole frame in that worst case: she by the seam, both plots built before her, the camera as it follows her
           await g((p) => { __game.teleport(p.x, p.z + p.d / 2 + 1.5); __game.cam.yaw = 0; }, p0);
           await framesDrawn(3); await cameraRests(10);
@@ -10780,7 +10793,7 @@ try {
           const cols = JSON.stringify(await g(() => __game.buildNorth.state().cols));
           await enter();
           if (JSON.stringify(await g(() => __game.buildNorth.state().cols)) !== cols) fail('the second plot is not the same after a reload');
-          told.push(`by the seam one «Будувати», the nearer plot's; ${plan.length} pieces on the second plot, stored in worlds.glade.north, the first's field untouched; a room with its roof; both built alike: ${calls} calls of the plots (budget 56), the frame ${frame.calls} calls, ${Math.round(frame.tris / 1000)}k triangles; the same after a reload`);
+          told.push(`by the seam one «Будувати», the nearer plot's; ${plan.length} pieces on the second plot, stored in worlds.glade.north, the first's field untouched; a room with its roof; both built alike: ${calls} calls of the plots (budget 60), the frame ${frame.calls} calls, ${Math.round(frame.tris / 1000)}k triangles; the same after a reload`);
         } finally {
           // the save given back whole, the page at its start screen for the blocks after
           await g((s) => { if (s === null) localStorage.removeItem('amw-save'); else localStorage.setItem('amw-save', s); }, saved0);
@@ -10804,7 +10817,8 @@ try {
         const ids = () => g(() => [...document.querySelectorAll('#giftCard button[data-gift]')].map((b) => b.dataset.gift));
         const stored = () => g(() => { const s = JSON.parse(localStorage.getItem('amw-save') || '{}'); return { parts: s.parts ?? null, seeds: s.seeds ?? null, due: s.giftsDue ?? null }; });
         const owed = async (what) => { await g(() => __game.gifts.owe()); if (!(await gameUntil(cardUp, null, 20))) fail(`no card in 20 s of game time ${what}: ${JSON.stringify(await st())}`); };
-        const FAIRY = ['wall_lilac', 'wall_window_lilac', 'fence_rose', 'path_lilac', 'bench_lilac', 'pethouse_rose', 'rosearch', 'belllamp'];
+        // the first world's pieces, as src/game/gifts.ts GIFTS gives them (read from the source: a piece added there is known here)
+        const FAIRY = [...readFileSync(new URL('../src/game/gifts.ts', import.meta.url), 'utf8').match(/\n  fairy: \[([^\]]*)\]/)[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
         // the longest words of the gifts: «Світло-рожевий будиночок», «Светло-розовая скамейка»
         const LONGEST = ['pethouse_petal', 'bench_petal', 'wall_petal'];   // the wall with its «×4» of a kit
         const lang0 = 'uk';
@@ -10919,7 +10933,8 @@ try {
         const st = () => g(() => __game.jobs.state());
         const cardUp = () => !!document.querySelector('#trade:not(.hidden) #jobCard');
         const giftUp = () => !!document.querySelector('#trade:not(.hidden) #giftCard');
-        const FAIRY = ['wall_lilac', 'wall_window_lilac', 'fence_rose', 'path_lilac', 'bench_lilac', 'pethouse_rose', 'rosearch', 'belllamp'];
+        // the first world's pieces, as src/game/gifts.ts GIFTS gives them (read from the source: a piece added there is known here)
+        const FAIRY = [...readFileSync(new URL('../src/game/gifts.ts', import.meta.url), 'utf8').match(/\n  fairy: \[([^\]]*)\]/)[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
         const open = async (release = true) => {
           await page.goto(withPlace); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
           await g((r) => { __game.ach.hold(); if (!r) return; __game.jobs.day('2026-12-07'); __game.jobs.wait(1); __game.jobs.release(); __game.gifts.wait(1); __game.gifts.release(); }, release);
@@ -10972,24 +10987,26 @@ try {
           const now = await g(() => ({ tasks: __game.save.skills.problems?.tasks ?? 0, stored: JSON.parse(localStorage.getItem('amw-save') ?? '{}').worlds?.glade?.jobs ?? null, gift: __game.gifts.state() }));
           if (now.tasks !== tasks0 + 1) fail(`${id} solved: ${now.tasks - tasks0} task(s) of «Задачі», 1 expected`);
           if (now.stored?.day !== '2026-12-07' || now.stored?.n !== 1) fail(`${id} solved: the device holds ${JSON.stringify(now.stored)} of the orders of the day`);
-          if (now.gift.due !== 1 || now.gift.from !== 'fairy') fail(`${id} solved owes ${JSON.stringify(now.gift)}, one card of the first world's pieces expected`);
+          if (now.gift.due !== 1 || now.gift.from !== 'yard') fail(`${id} solved owes ${JSON.stringify(now.gift)}, one card of a piece of the yard and the first world's pieces expected`);
           // the right answer changed the glade: the empty bed planted by the cat's seed, hers none the fewer; his word of it
           const plot = await g(() => ({ now: __game.garden.state(), last: __game.garden.last(), stored: Object.keys(JSON.parse(localStorage.getItem('amw-save') ?? '{}').worlds?.glade?.beds ?? {}).length }));
           if (plot.now.planted !== 2 || plot.now.empty !== 0 || plot.stored !== 2 || Object.keys(plot.now.seeds).length) fail(`${id} solved: the plot is ${JSON.stringify(plot.now)} (${plot.stored} beds on the device), both beds growing and no seed of hers spent expected`);
           if (plot.last?.kind !== 'plant' || plot.last.done !== 1) fail(`${id} solved: the change made is ${JSON.stringify(plot.last)}, one bed planted expected`);
           await gameFor(() => window.__started.some((a) => window.__clip(a) === 'glade/glade_garden_planted'), null, 15).catch(() => fail(`${id} solved: the cat did not say "glade_garden_planted"`));
-          // the card of the gift: the first world's pieces (and a seed by the rule of the empty bed), one taken by a finger
+          // the card of the gift: the first piece of the yard she has none of (src/game/build/yard.ts YARD_SHAPES, the customer's
+          // «второй» of 2026-12-11), then the first world's pieces (and a seed by the rule of the empty bed); the yard's taken by a finger
           if (!(await gameUntil(giftUp, null, 20))) fail(`no card of a gift after the order: ${JSON.stringify(await g(() => __game.gifts.state()))}`);
           const three = await g(() => [...document.querySelectorAll('#giftCard button[data-gift]')].map((b) => b.dataset.gift));
-          if (three.length !== 3 || !three.some((x) => FAIRY.includes(x)) || three.some((x) => !FAIRY.includes(x) && !x.startsWith('seed_'))) fail(`the card after an order offers ${JSON.stringify(three)}: the first world's pieces expected`);
-          const pick = three.find((x) => FAIRY.includes(x));
+          const yard0 = await g(() => ['wheelbarrow', 'waterbarrel', 'haystack', 'scarecrow', 'well', 'beehive', 'coop', 'windmill'].find((k) => !(__game.save.parts ?? {})[k]));
+          if (three.length !== 3 || three[0] !== yard0 || three.slice(1).some((x) => !FAIRY.includes(x) && !x.startsWith('seed_'))) fail(`the card after an order offers ${JSON.stringify(three)}: "${yard0}" of the yard, then the first world's pieces expected`);
+          const pick = three[0];
           // a wall of a world is a kit (four sections a card): the number its button says is the number given
           const kit = await g((k) => Number(/×(\d+)/.exec(document.querySelector(`#giftCard button[data-gift="${k}"]`)?.textContent ?? '')?.[1] ?? 1), pick);
           await tapOn(`#giftCard button[data-gift="${pick}"]`).catch((e) => fail(`"${pick}" cannot be pressed: ${why(e)}`));
           await gameFor(() => !document.querySelector('#trade:not(.hidden) #giftCard'), null, 5).catch(() => fail('the card of the gift did not go'));
           if ((await g((k) => JSON.parse(localStorage.getItem('amw-save') ?? '{}').parts?.[k] ?? 0, pick)) !== kit) fail(`"${pick}" taken, not ${kit} stored`);
           if (await gameUntil(cardUp, null, 3)) fail('a second order came the same visit');
-          told.push(`${id} of her plot (two beds, one growing) offered with its line, two mistakes (rung 2: ${parts.groups} groups, "${parts.example}"), solved: the empty bed planted by the cat, his word of it, «Задачі» +1, the day's count stored, a card of the first world's pieces (${three.join(', ')}), "${pick}" taken; no second this visit`);
+          told.push(`${id} of her plot (two beds, one growing) offered with its line, two mistakes (rung 2: ${parts.groups} groups, "${parts.example}"), solved: the empty bed planted by the cat, his word of it, «Задачі» +1, the day's count stored, a card of the yard and the first world's pieces (${three.join(', ')}), "${pick}" of the yard taken; no second this visit`);
         } finally {
           // the save given back whole, in the game and on the device (the page's leaving stores the game's own)
           await g((w) => {
@@ -11011,7 +11028,8 @@ try {
       if (has('world-gift')) {
         const fail = (what) => { throw new Error(`world gift: ${what}`); };
         const base = page.url(), withGlade = base + (base.includes('?') ? '&' : '?') + 'world=fairy';
-        const FAIRY = ['wall_lilac', 'wall_window_lilac', 'fence_rose', 'path_lilac', 'bench_lilac', 'pethouse_rose', 'rosearch', 'belllamp'];
+        // the first world's pieces, as src/game/gifts.ts GIFTS gives them (read from the source: a piece added there is known here)
+        const FAIRY = [...readFileSync(new URL('../src/game/gifts.ts', import.meta.url), 'utf8').match(/\n  fairy: \[([^\]]*)\]/)[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
         const giftUp = () => !!document.querySelector('#trade:not(.hidden) #giftCard');
         const was = await g(() => JSON.stringify(__game.save));
         let said = '';

@@ -30,12 +30,16 @@ import { levelFor, recordTask } from './skills';
 import { jobOf } from './tasks/jobs';
 import { plotJobOf, plotNow, type PlotDo, type PlotTask } from './tasks/plot-jobs';
 import { plotOf } from './glade-plot';
+import { YARD } from './gifts';
 import { answerOf, showTask } from './taskviews/panel';
 
 /** The place of the orders (its world's id: named here, a value import of the registry would bring every world along). */
 export const JOB_PLACE = 'glade';
-/** The world whose pieces the card of a solved order offers: the look of the glade is the first world's. */
-export const JOB_GIFTS_OF = 'fairy';
+/**
+ * The pieces the card of a solved order offers: a piece of the yard first (the customer's «второй» of 2026-12-11), then
+ * the first world's - the look of the glade is the first world's (./gifts.ts YARD).
+ */
+export const JOB_GIFTS_OF = YARD;
 /** The orders solved a day at most. */
 export const JOBS_A_DAY = 3;
 /** The seconds of game time the screen stays calm before the card comes: not the moment she arrives. */

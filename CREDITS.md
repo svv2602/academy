@@ -152,6 +152,18 @@ renders of our model, not generated pictures.
 Pictures of the pieces of the building on «Моя галявина» (`public/build-icons/<kind>.webp`, 55 files, 2026-12-09): frames of
 our own shapes (`src/game/build/pieces.ts`) with the game's material and light, taken by `tools/build-icons.mjs` - renders of
 our own geometry, not generated pictures.
+`public/build-icons/`: `wheelbarrow.webp`, `waterbarrel.webp`, `haystack.webp`, `scarecrow.webp`, `well.webp`, `beehive.webp`,
+`coop.webp`, `windmill.webp`, `bridge.webp`, `stumphouse.webp`, `pier.webp`, `eclairbench.webp`, `cloudswing.webp` (2026-12-11) -
+frames of the pieces of the yard below, taken the same way: renders of those models.
+
+The pieces of the yard of «Моя галявина» (`models-src/glade/yard-decor.glb`, shipped as `worlds-data/glade/models/glade/
+yard-decor.glb` and its atlas `tex/yard.webp`; `src/game/build/yard.ts`): a wheelbarrow, a rain barrel, a haystack, a
+scarecrow, a well, a beehive, a hen house, a windmill, a little bridge, a stump house, a pier, an éclair bench and a cloud
+swing - thirteen 3D models generated with the model Tripo v3.1 through the Magnific service on 2026-12-11 (paid Plus
+subscription), one view each, from pictures generated with the model Seedream 5.5 through the same service the same day;
+dedicated to the public domain under CC0 1.0; the pictures and the models viewed and accepted by the lead on the customer's
+charge of 2026-12-11 («да, делай задел декора»; 2026-12-10: «принимай решение по моделям самостоятельно - у нас уже
+согласован основной стиль»). Joined into one model over one atlas by `tools/yard-atlas.mjs`.
 
 Pictures of the funny word problems and the orders of the building (the bank of pictures, `public/art/`, `src/core/art.ts`),
 each file:

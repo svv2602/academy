@@ -29,6 +29,7 @@ import type { Rng } from '../core/rng';
 import { shuffle } from '../core/util';
 import { GARDEN_PLANTS, PLANTS, WORLD_PLANT, type Plant } from './build/plants';
 import { isBed, pieces, readBuild } from './build/grid';
+import { YARD_SHAPES } from './build/yard';
 
 /**
  * The beautiful pieces each world gives (the list of the author of the building, 2026-12-06): tints of the shapes of the
@@ -36,16 +37,25 @@ import { isBed, pieces, readBuild } from './build/grid';
  * flowerbeds are never tinted - and a bench and a little house for a guest in the world's colour, shapes given for tasks
  * only (REWARD_SHAPES of src/game/build/pieces.ts); last, the two shapes of the world's own (WORLD_FORMS of
  * src/game/build/pieces.ts, the customer's «да, делаем после публикации» of 2026-12-07; written out, as the walkthrough
- * reads this table from the source, and held equal to WORLD_FORMS by ./gifts.test.ts). No kind is given by two worlds;
- * none is a plain one.
+ * reads this table from the source, and held equal to WORLD_FORMS by ./gifts.test.ts); ninth, the world's piece of the
+ * stash of decor (src/game/build/yard.ts WORLD_DECOR, the customer 2026-12-11 «Все 13 + поднять стройку до 13 предметов»).
+ * No kind is given by two worlds; none is a plain one.
  */
 export const GIFTS: Readonly<Record<string, readonly string[]>> = {
-  fairy: ['wall_lilac', 'wall_window_lilac', 'fence_rose', 'path_lilac', 'bench_lilac', 'pethouse_rose', 'rosearch', 'belllamp'],
-  forest: ['wall_leaf', 'fence_moss', 'path_gold', 'floor_gold', 'bench_moss', 'pethouse_gold', 'logwall', 'stump'],
-  sea: ['wall_window_sky', 'fence_sky', 'path_sky', 'floor_sky', 'bench_sky', 'pethouse_sky', 'shellfence', 'coralbed'],
-  sweet: ['wall_petal', 'wall_window_petal', 'fence_lilac', 'path_rose', 'bench_petal', 'pethouse_petal', 'gingerwall', 'candylamp'],
-  sky: ['wall_gold', 'wall_window_gold', 'fence_gold', 'floor_lilac', 'bench_gold', 'pethouse_lilac', 'cloudstep', 'vane'],
+  fairy: ['wall_lilac', 'wall_window_lilac', 'fence_rose', 'path_lilac', 'bench_lilac', 'pethouse_rose', 'rosearch', 'belllamp', 'bridge'],
+  forest: ['wall_leaf', 'fence_moss', 'path_gold', 'floor_gold', 'bench_moss', 'pethouse_gold', 'logwall', 'stump', 'stumphouse'],
+  sea: ['wall_window_sky', 'fence_sky', 'path_sky', 'floor_sky', 'bench_sky', 'pethouse_sky', 'shellfence', 'coralbed', 'pier'],
+  sweet: ['wall_petal', 'wall_window_petal', 'fence_lilac', 'path_rose', 'bench_petal', 'pethouse_petal', 'gingerwall', 'candylamp', 'eclairbench'],
+  sky: ['wall_gold', 'wall_window_gold', 'fence_gold', 'floor_lilac', 'bench_gold', 'pethouse_lilac', 'cloudstep', 'vane', 'cloudswing'],
 };
+/**
+ * The card of an order of the place (LEARN-45, src/game/job-offer.ts; the customer's «второй» of 2026-12-11): the first of
+ * its three is a piece of the yard (src/game/build/yard.ts YARD_SHAPES) - the one she was given fewest of, the simple ones
+ * first (their order) - and the rest the first world's, as the orders gave before.
+ */
+export const YARD = 'yard';
+/** The world whose pieces fill a card of the yard after its piece. */
+export const YARD_WITH = 'fairy';
 /** How many gifts a card offers. */
 export const OFFER = 3;
 /** The cards owed at most: a run of problems solved on the board brings no flood of cards. */
@@ -127,6 +137,11 @@ const fewestFirst = <T>(xs: readonly T[], have: (x: T) => number, rng: Rng): T[]
  * give the same three.
  */
 export function offerOf(s: Save, world: string, rng: Rng): Gift[] {
+  if (world === YARD) {
+    const have = (k: string) => partsOf(s)[k] ?? 0;
+    const yard = [...YARD_SHAPES].sort((a, b) => have(a) - have(b))[0];
+    return [{ part: yard }, ...offerOf(s, YARD_WITH, rng).slice(0, OFFER - 1)];
+  }
   const parts = GIFTS[world] ?? [];
   // a world's own plant is always among its seeds and first (WORLD_PLANT); the rest of the old four of the garden
   const own = WORLD_PLANT[world];
