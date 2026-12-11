@@ -26,6 +26,7 @@ import { SCALES_STEP, createWeigh } from './scales';
 import { TRACKS_STEP, createTracksStep } from './tracks';
 import { createRescue } from './rescued';
 import { createAurora } from './aurora';
+import { createReserveCreatures } from './creatures';
 import { CHEST_FLAG, RESERVE_SECRETS, SECRET_HOW, createReserveSecrets } from './secrets';
 import { buildScenery } from './scenery';
 import { strings } from './strings';
@@ -218,6 +219,8 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
   const aurora = createAurora(scene);
   scope.own(() => aurora.dispose());
   const secrets = createReserveSecrets(g, scope, aurora);
+  // the creatures busy with their own things (PLAY-11, ./creatures.ts): gulls, larks, hares, fish, lizards
+  const creatures = createReserveCreatures(g, scope);
   const npc = (id: string) => npcs.find((n) => n.def.id === id)!;
 
   // ----- the feathers that lie in the world (WORLD-08): the step `part` of Povilna's and Kovzanchyk's chains -----
@@ -317,7 +320,7 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
         { pos: fanSpot, r: FAN_R, label: 'place', on: () => !finaleItem.done() && ready(finaleItem, all), run: () => { void restore(); } },
         { pos: point(HOME_WICKET), r: WICKET_R, label: 'reserve_home', on: () => true, run: () => { void travel(HOME_WICKET.to); } },
       ],
-      tap: (screenDist) => player.tap(screenDist),
+      tap: (screenDist) => player.tap(screenDist) || creatures.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt, time, canMove) => {
         weigh.update(dt, time);
@@ -328,6 +331,7 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
         feeding.update(dt, time, canMove);
         rescue.update();
         secrets.update(dt, time, canMove);
+        creatures.update(time);
         aurora.update(dt, time);
         const hp = hero.root.position;
         for (const n of npcs) {
@@ -378,6 +382,8 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
         reserveRescued: rescue.list,
         // the secrets (./secrets.ts): where each is found, what shows now
         reserveSecrets: { at: secrets.at, ...secrets.debug },
+        // the creatures (./creatures.ts): each, where it is now
+        reserveCreatures: { herd: creatures.herd, poses: creatures.poses },
         reserveMap: { lands: LANDS, route: ROUTE, landmarks: LANDMARKS, wicket: HOME_WICKET, spawn: SPAWN, radius: RADIUS, landOf },
       },
       talk: (id) => { void dialogue.talk(npc(id)); },
