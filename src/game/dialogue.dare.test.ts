@@ -33,7 +33,10 @@ const MARKUP = '<div id="task" class="hidden"><button id="taskClose"></button>'
   + '<div id="taskStage" class="t-stage"></div><div id="taskOpts" class="t-opts"></div></div>';
 const LONG = 60_000;
 
-beforeEach(() => { vi.useFakeTimers(); document.body.innerHTML = MARKUP; dareState.open = false; });
+// The fake clock starts at noon of a fixed day: begun from the real time, a run past midnight crossed into the next day
+// between two talks, and the card owed once a day came twice (2026-12-12).
+const NOON = new Date(2026, 5, 15, 12, 0, 0);
+beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(NOON); document.body.innerHTML = MARKUP; dareState.open = false; });
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); document.body.innerHTML = ''; });
 
 const spoken = () => Promise.resolve() as Spoken;
