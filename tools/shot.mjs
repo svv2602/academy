@@ -102,7 +102,7 @@ import { LOGIC_QUESTIONS, logicBlock } from './shot-logic.mjs';
 import { seasonsBlock } from './shot-seasons.mjs';
 import { PHONE_REQUESTS, clockOf, connectPhone } from './phone.mjs';
 import { preloadWatch } from './preload-unused.mjs';
-import { heroNewFolder } from './vite-worlds.mjs';
+import { heroNewFolder, heroSeasonFolder } from './vite-worlds.mjs';
 
 const [given = 'http://localhost:5173/', out = 'shots', mode = 'desktop'] = process.argv.slice(2);
 // on the phone (E2E_PHONE) the build is reached as http://localhost:<port> - the one origin its gate lets in (tools/phone.mjs);
@@ -1498,22 +1498,26 @@ try {
       // game brings it into the cache "hero-new-<revision>" by itself once her model is built - waited for here, never
       // fetched by the walkthrough: a launch without network finds her only if the game's own download did its work.
       if (heroFlag) {
-        const { rev, files } = heroNewFolder(new URL('..', import.meta.url).pathname);
-        const her = await g(async ({ rev, files }) => {
-          const urls = files.map((f) => new URL(f, location.href).href);
-          let have = 0;
-          for (let i = 0; i < 600; i++) {
-            if ((await caches.keys()).includes(`hero-new-${rev}`)) {
-              const c = await caches.open(`hero-new-${rev}`);
-              have = (await Promise.all(urls.map((u) => c.match(u)))).filter(Boolean).length;
-              if (have === urls.length) return '';
+        // her folder and, after it, her season wear's: a folder and a cache of its own (hero-season-<revision>)
+        const root = new URL('..', import.meta.url).pathname;
+        for (const [cache, { rev, files }] of [['hero-new', heroNewFolder(root)], ['hero-season', heroSeasonFolder(root)]]) {
+          if (!files.length) continue;
+          const her = await g(async ({ name, files }) => {
+            const urls = files.map((f) => new URL(f, location.href).href);
+            let have = 0;
+            for (let i = 0; i < 600; i++) {
+              if ((await caches.keys()).includes(name)) {
+                const c = await caches.open(name);
+                have = (await Promise.all(urls.map((u) => c.match(u)))).filter(Boolean).length;
+                if (have === urls.length) return '';
+              }
+              await new Promise((r) => setTimeout(r, 100)); /* clock: page-load */
             }
-            await new Promise((r) => setTimeout(r, 100)); /* clock: page-load */
-          }
-          return `${have} of ${urls.length} of her files in the cache "hero-new-${rev}" after 60 s (caches: ${(await caches.keys()).join(', ')})`;
-        }, { rev, files }).catch((e) => why(e));
-        if (her) throw new Error(`offline: the game did not bring the new heroine's folder into its cache: ${her}`);
-        console.log(`offline: the new heroine's ${files.length} files are in the cache "hero-new-${rev}", brought by the game`);
+            return `${have} of ${urls.length} of her files in the cache "${name}" after 60 s (caches: ${(await caches.keys()).join(', ')})`;
+          }, { name: `${cache}-${rev}`, files }).catch((e) => why(e));
+          if (her) throw new Error(`offline: the game did not bring the new heroine's folder ${cache} into its cache: ${her}`);
+          console.log(`offline: the new heroine's ${files.length} files are in the cache "${cache}-${rev}", brought by the game`);
+        }
       }
       // The pack of the logic tasks (LEARN-33) is no part of the installation either: the game brings it after "Play",
       // which is pressed here with the network off already - brought now, by the game's own download.
@@ -2095,6 +2099,45 @@ try {
             await g(([a, b]) => { __game.wardrobe.wear(a); __game.wardrobe.wear(b); }, [`cut-${d.id}`, `hair-${h.id}`]);
             await gameWait(0.4); await shot(`hero-new-${d.id}-${h.id}`);
           }
+          // ---- her season wear (src/game/hero-season.ts, glued onto her mesh): each set draws its parts - under the hat
+          // the cap of hair, under a coat no dress - in no draw call of its own: the same frame drawn with the set on and
+          // off costs the same calls (its triangles more); pictures from the front and from behind ----
+          const SETS = [['winter', 'hair-buns', ['hat', 'scarf', 'mittens', 'boots'], '0,2,50,51,52,53,70'],
+            ['jacket', 'hair-own', ['hat', 'scarf', 'mittens', 'boots', 'jacket'], '0,50,51,52,53,54,70'],
+            ['autumn', 'hair-curls', ['raincoat', 'wellies', 'umbrella'], '0,3,33,55,56,57']];
+          for (const [name, hair, things, parts] of SETS) {
+            const got = await g(async ([h, t]) => {
+              __game.wardrobe.wear('cut-own'); __game.wardrobe.wear(h);
+              if (!(await __game.wardrobe.season(t))) return 'not put on';
+              const mesh = __game.hero.model.getObjectByProperty('isSkinnedMesh', true), part = mesh.geometry.getAttribute('_part');
+              const seen = new Set(), ix = mesh.geometry.index.array;
+              for (let i = 0; i < ix.length; i++) seen.add(Math.round(part.getX(ix[i])));
+              return [...seen].sort((a, b) => a - b).join(',');
+            }, [hair, things]);
+            if (got !== parts) wardrobeFail(`her season wear ${name} draws the parts ${got}, not ${parts}`);
+            const cost = await g(async (t) => {
+              // the game resets the counts once a frame (src/core/renderer.ts info.autoReset false): reset before each measure
+              const R = __game.renderer, frame = () => {
+                R.info.reset(); R.render(__game.scene, __game.camera);
+                return { calls: R.info.render.calls, tris: R.info.render.triangles };
+              };
+              const on = frame(); await __game.wardrobe.season([]); const off = frame(); await __game.wardrobe.season(t);
+              return { on, off };
+            }, things);
+            if (cost.on.calls !== cost.off.calls) wardrobeFail(`her season wear ${name} costs ${cost.on.calls - cost.off.calls} draw calls in the same frame (${cost.off.calls} without it, ${cost.on.calls} with it)`);
+            console.log(`her season wear ${name}: the same frame ${cost.off.calls} calls without it and with it, ${cost.on.tris - cost.off.tris} triangles more`);
+            // the camera by the way she looks (src/game/camera.ts: it stands at sin/cos of its yaw from her; she looks along +Z)
+            const look = (by) => g((b) => {
+              const f = __game.hero.root.getWorldDirection(new __game.THREE.Vector3());
+              __game.cam.yaw = Math.atan2(f.x, f.z) + b;
+            }, by);
+            for (const [side, by, near] of [['', 0, 3.2], ['-close', 0, 1.5], ['-three-quarter', Math.PI / 4, 3.2], ['-back', Math.PI, 3.2]]) {
+              await g((d) => __game.closeup(d), near); await look(by); await gameWait(0.6); await shot(`hero-season-${name}${side}`);
+            }
+            await g(() => { __game.closeup(3.2); __game.cam.yaw = 0; });
+          }
+          await g(() => __game.wardrobe.season([]));
+          console.log(`her season wear (the new heroine): ${SETS.length} sets glued on and drawn`);
           await g(() => __game.closeup(null));
           await g(([x, z]) => __game.teleport(x, z), back); await gameWait(0.5);
           console.log(`her wardrobe (the new heroine): ${want.length} dresses and hairdos each draw their parts; the most triangles ${most}, her own ${worn.own.tris}`);

@@ -18,7 +18,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ART, BANK, CORE, EN, HERO_NEW, PACK_IDS, PIP, groupOf, isArt, isBank, isEn, isGrandpa, isHeroNew, isPip, isVoice, worldGroup, worldOf } from './world-files.mjs';
+import { ART, BANK, CORE, EN, HERO_NEW, HERO_SEASON, PACK_IDS, PIP, groupOf, isArt, isBank, isEn, isGrandpa, isHeroNew, isHeroSeason, isPip, isVoice, worldGroup, worldOf } from './world-files.mjs';
 
 /**
  * Bytes, as in docs/15-tech.md (12 MB and 1 MB, decimal - the same unit as tools/assets.mjs). It was 12.5 MB for a while
@@ -67,6 +67,13 @@ export const MAX_HERO_NEW = 2_500_000;
  * dress and hairdo, swapped by index; lazy, out of the first load. Every other file keeps MAX_DIST_FILE.
  */
 export const MAX_HERO_NEW_FILE = 2_200_000;
+/**
+ * Her season's wear (dist/models/hero-season/: one .glb and its texture): a lazy folder of its own beside hers, out of
+ * the first load and never precached, with limits of its own (the lead, 2026-12-11: "Держи hero-season в своей папке
+ * со своим пределом 1,3 / 1,5 МБ ... Поднимать MAX_HERO_NEW не будем"). tools/assets.mjs holds public/models/hero-season/ to them too.
+ */
+export const MAX_HERO_SEASON = 1_500_000;
+export const MAX_HERO_SEASON_FILE = 1_300_000;
 /**
  * Pip's grandpa and his airship in that folder (Season 2, step 3, WORLD-28): the lead's decision of 2026-12-02 - one
  * lazy folder with Pip (one revision, one cache, one route), the folder's limit raised for them, and their own share
@@ -125,7 +132,7 @@ const sum = (files) => files.reduce((s, f) => s + f.size, 0);
  * next worlds (the first one, if listed, is not a next world); left out, both come from the sources (`sourceWorlds`).
  */
 export function checkDistSize(dir, maxTotal = MAX_DIST, maxFile = MAX_DIST_FILE, maxVoice = MAX_VOICE, layout = {}) {
-  const { maxWorld = MAX_WORLD, maxWorldVoice = MAX_WORLD_VOICE, maxEn = MAX_EN, maxArt = MAX_ART, maxArtFile = MAX_ART_FILE, maxPip = MAX_PIP, maxHeroNew = MAX_HERO_NEW, maxHeroNewFile = MAX_HERO_NEW_FILE, maxGrandpa = MAX_GRANDPA, maxPack = MAX_PACK, maxPackVoice = MAX_PACK_VOICE } = layout;
+  const { maxWorld = MAX_WORLD, maxWorldVoice = MAX_WORLD_VOICE, maxEn = MAX_EN, maxArt = MAX_ART, maxArtFile = MAX_ART_FILE, maxPip = MAX_PIP, maxHeroNew = MAX_HERO_NEW, maxHeroNewFile = MAX_HERO_NEW_FILE, maxHeroSeason = MAX_HERO_SEASON, maxHeroSeasonFile = MAX_HERO_SEASON_FILE, maxGrandpa = MAX_GRANDPA, maxPack = MAX_PACK, maxPackVoice = MAX_PACK_VOICE } = layout;
   // the packs of the build (`layout.packs`: their ids; left out - the ones the tools name)
   const packs = [...new Set(layout.packs ?? PACK_IDS)];
   const { first, worlds: listed } = layout.worlds ? { first: layout.first ?? null, worlds: layout.worlds }
@@ -139,12 +146,13 @@ export function checkDistSize(dir, maxTotal = MAX_DIST, maxFile = MAX_DIST_FILE,
   const bank = sum(of(BANK)), english = of(EN), en = sum(english), bird = of(PIP), pip = sum(bird);
   const pictures = of(ART), art = sum(pictures);
   const heroine = of(HERO_NEW), heroNew = sum(heroine);
+  const wear = of(HERO_SEASON), heroSeason = sum(wear);
   const total = sum(game), voice = sum(clips);
   const parts = next.map((id) => {
     const own = of(worldGroup(id));
     return { id, game: own.filter((f) => !isVoice(f.path)), clips: own.filter((f) => isVoice(f.path)), files: own.length };
   });
-  const fileMax = (path) => (isHeroNew(path) ? maxHeroNewFile : maxFile);
+  const fileMax = (path) => (isHeroNew(path) ? maxHeroNewFile : isHeroSeason(path) ? maxHeroSeasonFile : maxFile);
   const problems = files.filter((f) => f.size > fileMax(f.path)).map((f) => `${f.path}: ${f.size} bytes, the limit for one file is ${fileMax(f.path)}`);
   // The group is named once the build holds more than one: without files of next worlds the first load is all of dist/.
   const apart = parts.filter((w) => w.files).map((w) => w.id).join(', ');
@@ -166,6 +174,7 @@ export function checkDistSize(dir, maxTotal = MAX_DIST, maxFile = MAX_DIST_FILE,
   if (en > maxEn) problems.push(`the English clips (en/): ${en} bytes in ${english.length} files, the limit is ${maxEn}`);
   if (pip > maxPip) problems.push(`Pip's model (models/pip/): ${pip} bytes in ${bird.length} files, the limit is ${maxPip}`);
   if (heroNew > maxHeroNew) problems.push(`the new heroine's model (models/hero-new/): ${heroNew} bytes in ${heroine.length} files, the limit is ${maxHeroNew}`);
+  if (heroSeason > maxHeroSeason) problems.push(`the new heroine's season wear (models/hero-season/): ${heroSeason} bytes in ${wear.length} files, the limit is ${maxHeroSeason}`);
   const old = bird.filter((f) => isGrandpa(f.path)), grandpa = sum(old);
   if (grandpa > maxGrandpa) problems.push(`Pip's grandpa and his airship (models/pip/): ${grandpa} bytes in ${old.length} files, the limit is ${maxGrandpa}`);
   if (!files.length) problems.push(`${dir} holds no files`);
@@ -182,6 +191,8 @@ export function checkDistSize(dir, maxTotal = MAX_DIST, maxFile = MAX_DIST_FILE,
   if (pipCached) problems.push(`sw.js precaches ${pipCached} files of models/pip/: Pip's model is not part of the first load (vite.config.ts globIgnores)`);
   const heroCached = precached.filter((url) => isHeroNew(url)).length;
   if (heroCached) problems.push(`sw.js precaches ${heroCached} files of models/hero-new/: the new heroine is not part of the first load (vite.config.ts globIgnores)`);
+  const wearCached = precached.filter((url) => isHeroSeason(url)).length;
+  if (wearCached) problems.push(`sw.js precaches ${wearCached} files of models/hero-season/: her season wear is not part of the first load (vite.config.ts globIgnores)`);
   // The same for a next world (TECH-09): it has a budget of its own only while the installation does not download it
   // (the game brings it later, src/core/worldcache.ts).
   for (const id of next) {

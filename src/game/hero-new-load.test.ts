@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bringHeroNew, heroNewCache, type HeroNewEnv } from './hero-new-load';
+import { bringHeroNew, heroNewCache, heroSeasonCache, prefetchHeroNew, type HeroNewEnv } from './hero-new-load';
 
 // The new heroine's lazy folder (?hero=new) on stand-ins for the network and Cache Storage: every file brought once into
 // the cache of its revision, older revisions dropped, nothing asked for without network. The real service worker and the
@@ -80,7 +80,18 @@ describe('the new heroine\'s folder into its cache (src/game/hero-new-load.ts)',
     expect(await bringHeroNew(page({ rev: 'none' }).env)).toBe(false);
   });
 
-  it('names the cache as the service worker does (tools/vite-worlds.mjs heroNewCache, tested there the same way)', () => {
-    expect(heroNewCache('abc')).toBe('hero-new-abc');
+  it('names the caches as the service worker does (tools/vite-worlds.mjs heroNewCache, heroSeasonCache, tested there the same way)', () => {
+    expect([heroNewCache('abc'), heroSeasonCache('abc')]).toEqual(['hero-new-abc', 'hero-season-abc']);
+  });
+
+  it('brings her season wear into a cache of its own after hers, and the two do not drop each other\'s caches', async () => {
+    const p = page();
+    const WEAR = ['models/hero-season/season.glb', 'models/hero-season/tex/T_HeroSeason_BaseColor.webp'];
+    p.put('hero-season-s1', WEAR[0]);
+    const wear: HeroNewEnv = { ...p.env, rev: 's2', files: WEAR, cache: heroSeasonCache };
+    expect(await prefetchHeroNew(() => [p.env, wear])).toBe(true);
+    expect(p.asked).toEqual([...FILES.map((f) => `${at(f)}?v=r2`), ...WEAR.map((f) => `${at(f)}?v=s2`)]);
+    expect([...p.stores.keys()].sort()).toEqual(['hero-new-r2', 'hero-season-s2']);
+    expect([...p.stores.get('hero-season-s2')!.keys()]).toEqual(WEAR.map(at));
   });
 });

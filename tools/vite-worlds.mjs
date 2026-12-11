@@ -107,6 +107,22 @@ export function heroNewFolder(root = '.') {
 }
 
 /**
+ * Her season wear (models/hero-season/, ?hero=new): a lazy folder of its own beside hers, with a cache and a route of
+ * its own the same way (tools/dist-size.mjs MAX_HERO_SEASON; the lead, 2026-12-11: "своя папка ... подключи её к той же
+ * докачке"). src/game/hero-new-load.ts brings it after her folder.
+ */
+export const HERO_SEASON_DIR = 'public/models/hero-season';
+/** The cache of her wear's files for the revision `rev`. src/game/hero-new-load.ts names it the same way. */
+export const heroSeasonCache = (rev) => `hero-season-${rev}`;
+/** The service worker's route into that cache: the wear's files at their plain addresses. */
+export const HERO_SEASON_ROUTE = /\/models\/hero-season\/[\w/-]+\.(?:glb|webp)$/;
+/** What the page is told of her wear's folder (`__HERO_SEASON__`): as `heroNewFolder`. */
+export function heroSeasonFolder(root = '.') {
+  const dir = join(root, HERO_SEASON_DIR);
+  return { rev: folderRevision(dir), files: filesOf(dir).map((f) => relative(join(root, 'public'), f).split(sep).join('/')) };
+}
+
+/**
  * The next worlds of a build of `mode`: the folders of src/worlds/ but the first world's (`sourceWorlds`) and those of
  * the installation (`installedWorlds`: the hub - its voice is precached with the core), and but a world of `modes`
  * unless the build is made in that world's mode - the registry (src/worlds/index.ts) lists such a world under the same

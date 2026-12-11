@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { PACKS, PACK_IDS } from './world-files.mjs';
 import { sourceWorlds } from './dist-size.mjs';
-import { HERO_NEW_DIR, HERO_NEW_ROUTE, heroNewCache, heroNewFolder, PACKS_CACHE, PACKS_LIST, PIP_DIR, PIP_ROUTE, WORLDS_CACHE, WORLDS_LIST, packList, pipCache, pipRevision, WORLD_EXTRA_FILES, buildWorlds, extraFiles, greyWorldFiles, listWorlds, publicWorldFiles, worldChunkFile, worldGlobs, worldList, worldRoute } from './vite-worlds.mjs';
+import { HERO_NEW_DIR, HERO_NEW_ROUTE, HERO_SEASON_DIR, HERO_SEASON_ROUTE, heroNewCache, heroNewFolder, heroSeasonCache, heroSeasonFolder, PACKS_CACHE, PACKS_LIST, PIP_DIR, PIP_ROUTE, WORLDS_CACHE, WORLDS_LIST, packList, pipCache, pipRevision, WORLD_EXTRA_FILES, buildWorlds, extraFiles, greyWorldFiles, listWorlds, publicWorldFiles, worldChunkFile, worldGlobs, worldList, worldRoute } from './vite-worlds.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dirs = [];
@@ -346,7 +346,7 @@ describe('vite.config.ts uses all of it', () => {
   });
 
   it('their folders are left out of the service worker\'s list, next to the bank, the English clips (en/), the pictures (art/), Pip\'s model (Season 2) and the new heroine (?hero=new)', () => {
-    expect(config).toMatch(/globIgnores: \['bank\/\*\*', 'en\/\*\*', `\$\{ART_BANK\}\/\*\*`, 'models\/pip\/\*\*', 'models\/hero-new\/\*\*', \.\.\.worldGlobs\(apart\)\]/);
+    expect(config).toMatch(/globIgnores: \['bank\/\*\*', 'en\/\*\*', `\$\{ART_BANK\}\/\*\*`, 'models\/pip\/\*\*', 'models\/hero-new\/\*\*', 'models\/hero-season\/\*\*', \.\.\.worldGlobs\(apart\)\]/);
   });
 
   it('Pip\'s model has a route of its own into the cache of its revision, the name the page writes (src/game/pip-load.ts)', () => {
@@ -418,6 +418,25 @@ describe('the new heroine\'s lazy folder (models/hero-new/, ?hero=new)', () => {
     expect(config).toMatch(/const heroNew = heroNewFolder\(\);/);
     expect(config).toMatch(/__HERO_NEW__: JSON\.stringify\(heroNew\)/);
     expect(config).toMatch(/urlPattern: HERO_NEW_ROUTE, handler: 'CacheFirst',\s+options: \{ cacheName: heroNewCache\(heroNew\.rev\), cacheableResponse: \{ statuses: \[200\] \} \}/);
+  });
+});
+
+describe('her season wear\'s lazy folder (models/hero-season/, the lead 2026-12-11)', () => {
+  it('has a route, a cache and a revision of its own, routed and kept out of the list by the config', () => {
+    expect(HERO_SEASON_DIR).toBe('public/models/hero-season');
+    expect(heroSeasonCache('abc')).toBe('hero-season-abc');
+    expect(readFileSync(join(root, 'src/game/hero-new-load.ts'), 'utf8')).toMatch(/export const heroSeasonCache = \(rev: string\) => `hero-season-\$\{rev\}`;/);
+    const base = 'https://example.test/academy/';
+    expect(['models/hero-season/season.glb', 'models/hero-season/tex/T_HeroSeason_BaseColor.webp', 'models/hero-season/x.glb?v=a', 'models/hero-new/child.glb']
+      .map((u) => HERO_SEASON_ROUTE.test(base + u))).toEqual([true, true, false, false]);
+    expect(HERO_NEW_ROUTE.test(`${base}models/hero-season/season.glb`)).toBe(false);
+    const { rev, files } = heroSeasonFolder(root);
+    expect(rev).toMatch(/^[0-9a-f]{12}$/);
+    expect(files).toEqual(['models/hero-season/season.glb', 'models/hero-season/tex/T_HeroSeason_BaseColor.webp']);
+    const config = readFileSync(join(root, 'vite.config.ts'), 'utf8');
+    expect(config).toMatch(/const heroSeason = heroSeasonFolder\(\);/);
+    expect(config).toMatch(/__HERO_SEASON__: JSON\.stringify\(heroSeason\)/);
+    expect(config).toMatch(/urlPattern: HERO_SEASON_ROUTE, handler: 'CacheFirst',\s+options: \{ cacheName: heroSeasonCache\(heroSeason\.rev\), cacheableResponse: \{ statuses: \[200\] \} \}/);
   });
 });
 

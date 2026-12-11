@@ -21,8 +21,11 @@ const WING = '#fff4d6';
 export const BEAT = { swing: 0.35, ground: 3, air: 16 } as const;
 
 export interface Feet {
-  /** Shows the shapes of the pair she wears, the bow in a colour against the shoes'. */
-  set(shoes: ShoesId, shoeColor: string | null): void;
+  /**
+   * Shows the shapes of the pair she wears, the bow in a colour against the shoes'; none while `covered` (boots of her
+   * season wear over the shoes, ./hero-season.ts).
+   */
+  set(shoes: ShoesId, shoeColor: string | null, covered?: boolean): void;
   /** Each frame (src/game/gear.ts update): the wings beat. */
   update(time: number, grounded: boolean): void;
 }
@@ -180,10 +183,10 @@ export function createFeet(mesh: THREE.SkinnedMesh, bones: Record<string, THREE.
   let bowHex = '';
   let beating = false;
   return {
-    set(shoes, shoeColor) {
+    set(shoes, shoeColor, covered = false) {
       const hex = bowColour(shoeColor);
       if (hex !== bowHex) { bowHex = hex; tintRange('bow', hex); }
-      const kind = shoes === 'bow' ? 'bow' : shoes === 'winged' ? 'wing' : null;
+      const kind = covered ? null : shoes === 'bow' ? 'bow' : shoes === 'winged' ? 'wing' : null;
       for (const p of pieces) { p.pivot.visible = p.kind === kind; p.pivot.scale.setScalar(p.kind === kind ? 1 : 1e-4); }
       beating = kind === 'wing';
       if (!beating) for (const w of wings) w.b.quaternion.copy(w.base);

@@ -1,0 +1,72 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import SEASON from '../../tools/hero/season.json';
+import { appendWear, bootsOn, CUT_FROM, NO_CUT, SEASON_THINGS, WEAR_FROM, wearMaterial, wearParts, type WearRow } from './hero-season';
+
+// The table season.py writes into the model: a row per thing (season.json), then the smooth cap of hair under the hat
+// (part 70) in place of her hair, every hairdo and the scalp (under_hat.common); a made-up row 77 for a hairdo of its own.
+const TABLE: WearRow[] = [
+  ...SEASON.items.map((i) => ({ part: i.part, id: i.id })),
+  { part: 70, id: 'under-hat', of: SEASON.under_hat.common },
+  { part: 77, id: 'under-hat', of: [36] },
+];
+const isDress = (p: number) => p === 2 || (p >= 10 && p < 30);
+
+describe('her season wear on her one mesh (src/game/hero-season.ts)', () => {
+  it('the model\'s things are the ones the game names, in the parts 50-69', () => {
+    expect(SEASON.items.map((i) => i.id)).toEqual([...SEASON_THINGS]);
+    for (const i of SEASON.items) expect(i.part >= WEAR_FROM && i.part < CUT_FROM, i.id).toBe(true);
+    // the cap stands for her own hair (1), the scalp (3) and every hairdo (30-35, tools/hero/parts.json)
+    expect(SEASON.under_hat.common).toEqual([1, 3, 30, 31, 32, 33, 34, 35]);
+  });
+
+  it('adds the things\' parts; under the hat her hair gives way to its cut copy, under a coat her dress goes', () => {
+    expect(wearParts([0, 1, 2], TABLE, [], isDress)).toEqual([0, 1, 2]);
+    expect(wearParts([0, 1, 2], TABLE, ['scarf', 'boots'], isDress)).toEqual([0, 1, 2, 51, 53]);
+    expect(wearParts([0, 1, 2], TABLE, ['hat'], isDress)).toEqual([0, 2, 50, 70]);
+    expect(wearParts([0, 3, 12, 31], TABLE, ['hat', 'jacket'], isDress)).toEqual([0, 50, 54, 70]);
+    expect(wearParts([0, 3, 12, 36], TABLE, ['hat', 'raincoat'], isDress)).toEqual([0, 50, 55, 70, 77]);
+    // a hairdo the table does not name stays as it is; a thing the table lacks is not shown
+    expect(wearParts([0, 3, 2, 40], TABLE, ['hat'], isDress)).toEqual([0, 2, 40, 50, 70]);
+    expect(wearParts([0, 1, 2], TABLE.filter((r) => r.id !== 'hat'), ['hat'], isDress)).toEqual([0, 1, 2]);
+  });
+
+  it('cuts her body below the ankles only under boots', () => {
+    expect([bootsOn([]), bootsOn(['hat', 'jacket']), bootsOn(['boots']), bootsOn(['raincoat', 'wellies'])]).toEqual([false, false, true, true]);
+  });
+
+  it('appends the wear\'s vertices and triangles after hers, its skin indices mapped to her bones by name', () => {
+    const tri = (part: number, bone: number, y: number) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute([0, y, 0, 1, y, 0, 0, y + 1, 0], 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1], 2));
+      g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute([bone, 0, 0, 0, bone, 0, 0, 0, bone, 0, 0, 0], 4));
+      g.setAttribute('skinWeight', new THREE.Float32BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], 4));
+      g.setAttribute('_part', new THREE.Float32BufferAttribute([part, part, part], 1));
+      g.setIndex([0, 1, 2]);
+      return g;
+    };
+    const her = tri(0, 1, 0);
+    appendWear(her, ['root', 'Head', 'foot_l'], tri(50, 0, 2), ['Head', 'root']);
+    expect(her.getAttribute('position').count).toBe(6);
+    expect(Array.from(her.getAttribute('_part').array)).toEqual([0, 0, 0, 50, 50, 50]);
+    expect([0, 3].map((i) => her.getAttribute('skinIndex').getX(i))).toEqual([1, 1]);
+    expect(her.getAttribute('position').getY(3)).toBe(2);
+    expect(Array.from(her.userData.allIndex as ArrayLike<number>)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(() => appendWear(tri(0, 0, 0), ['root'], tri(50, 0, 0), ['tail'])).toThrow(/tail/);
+  });
+
+  it('teaches her material the second sampler and the cut below the ankles, the cut off at first', () => {
+    const mat = new THREE.MeshStandardMaterial({ map: new THREE.Texture() });
+    const u = wearMaterial(mat, new THREE.Texture());
+    expect(u.ankle.value).toBe(NO_CUT);
+    const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader } as unknown as THREE.WebGLProgramParametersWithUniforms;
+    mat.onBeforeCompile(sh, {} as THREE.WebGLRenderer);
+    expect(sh.uniforms).toMatchObject({ seasonMap: u.seasonMap, ankle: u.ankle });
+    expect(sh.vertexShader).toMatch(/attribute float _part;[\s\S]*vWear = step\(50\.0, _part\)/);
+    expect(sh.fragmentShader).toMatch(/texture2D\(seasonMap, vMapUv\)/);
+    expect(sh.fragmentShader).not.toMatch(/#include <map_fragment>/);
+    expect(mat.customProgramCacheKey()).toBe('hero-season');
+  });
+});

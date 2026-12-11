@@ -10,10 +10,15 @@
  * tools/vite-worlds.mjs `heroNewFolder`; Pip's model the same way, src/game/pip-load.ts): a new model gets a new cache,
  * and the older ones are dropped once the current one is whole. Nothing here throws or writes to the console; a download
  * that did not finish is tried again at the next launch. Offline, a file the cache lacks is not asked for at all.
+ *
+ * Her season wear (public/models/hero-season/: coats, hats, boots) is a lazy folder of its own beside hers, with its own
+ * limit, revision, route and cache `heroSeasonCache(revision)` (the lead, 2026-12-11): brought the same way, after hers.
  */
 
 /** The cache of her files for the revision `rev`; the service worker's route writes the same (tools/vite-worlds.mjs). */
 export const heroNewCache = (rev: string) => `hero-new-${rev}`;
+/** The cache of her season wear's files for the revision `rev` (tools/vite-worlds.mjs `heroSeasonCache`). */
+export const heroSeasonCache = (rev: string) => `hero-season-${rev}`;
 /** ms a download of her files may take: a connection that stalls ends it, the next launch starts it again. */
 export const HERO_NEW_FETCH_MS = 120_000;
 
@@ -27,19 +32,27 @@ export interface HeroNewEnv {
   /** The revision of her folder in this build and its files, relative to the page (models/hero-new/…). */
   rev: string;
   files: readonly string[];
+  /** The cache of a revision: heroNewCache for her folder, heroSeasonCache for her wear's; heroNewCache left out. */
+  cache?: (rev: string) => string;
   online: () => boolean;
   fetchMs: number;
 }
 
-/** Her folder as the build tells it (vite.config.ts `define`); the tests and a page outside the build have none. */
-const folder = () => (typeof __HERO_NEW__ === 'object' ? __HERO_NEW__ : { rev: 'none', files: [] as readonly string[] });
+type Folder = { readonly rev: string; readonly files: readonly string[] };
+const none: Folder = { rev: 'none', files: [] };
+/** Her folders as the build tells them (vite.config.ts `define`); the tests and a page outside the build have none. */
+const folders = (): [Folder, Folder] => [
+  typeof __HERO_NEW__ === 'object' ? __HERO_NEW__ : none,
+  typeof __HERO_SEASON__ === 'object' ? __HERO_SEASON__ : none,
+];
 
-function pageEnv(): HeroNewEnv {
-  const { rev, files } = folder();
-  return {
+function pageEnv(): HeroNewEnv[] {
+  const [hers, wear] = folders();
+  const of = ({ rev, files }: Folder, cache: (rev: string) => string): HeroNewEnv => ({
     fetch: (url, signal) => fetch(url, { signal }), caches: 'caches' in globalThis ? caches : undefined, base: document.baseURI,
-    rev, files, online: () => navigator.onLine !== false, fetchMs: HERO_NEW_FETCH_MS,
-  };
+    rev, files, cache, online: () => navigator.onLine !== false, fetchMs: HERO_NEW_FETCH_MS,
+  });
+  return [of(hers, heroNewCache), of(wear, heroSeasonCache)];
 }
 
 /**
@@ -48,7 +61,8 @@ function pageEnv(): HeroNewEnv {
  */
 export async function bringHeroNew(x: HeroNewEnv): Promise<boolean> {
   if (!x.caches || !x.files.length || x.rev === 'none') return false;
-  const name = heroNewCache(x.rev);
+  const named = x.cache ?? heroNewCache;
+  const name = named(x.rev);
   const abort = new AbortController();
   const stop = setTimeout(() => abort.abort(), x.fetchMs);
   try {
@@ -71,16 +85,22 @@ export async function bringHeroNew(x: HeroNewEnv): Promise<boolean> {
   // The caches of older revisions: no page of this version asks for them (an open tab of the old version is served by
   // the old worker, which a new page never runs beside: vite.config.ts skipWaiting: false).
   try {
-    for (const old of await x.caches.keys()) if (old !== name && old.startsWith(heroNewCache(''))) await x.caches.delete(old);
+    for (const old of await x.caches.keys()) if (old !== name && old.startsWith(named(''))) await x.caches.delete(old);
   } catch { /* stays for next time */ }
   return true;
 }
 
 let brought: Promise<boolean> | null = null;
 /**
- * Her folder into the cache in the background (src/main.ts, once her model is built; only with ?hero=new): once per
- * page, a second call returns the first one's answer. Never rejects.
+ * Her folders into their caches in the background, hers first, then her wear's (src/main.ts, once her model is built;
+ * only with ?hero=new): once per page, a second call returns the first one's answer - whether both are whole. Never rejects.
  */
-export function prefetchHeroNew(env: () => HeroNewEnv = pageEnv): Promise<boolean> {
-  return (brought ??= (async () => { try { return await bringHeroNew(env()); } catch { return false; } })());
+export function prefetchHeroNew(env: () => HeroNewEnv | HeroNewEnv[] = pageEnv): Promise<boolean> {
+  return (brought ??= (async () => {
+    try {
+      let whole = true;
+      for (const x of [env()].flat()) whole = (await bringHeroNew(x)) && whole;
+      return whole;
+    } catch { return false; }
+  })());
 }

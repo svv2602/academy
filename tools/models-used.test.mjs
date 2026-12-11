@@ -26,6 +26,9 @@ const ICONS = ['cut-blue', 'cut-lavender', 'cut-mint', 'cut-own', 'cut-peach', '
   'hair-bob-daisy', 'hair-braids', 'hair-buns', 'hair-chestnut-bob', 'hair-curls', 'hair-own', 'hair-ponytail'];
 const HERO_NEW = ['models/hero-new/child.glb', ...ICONS.map((id) => `models/hero-new/icons/${id}.webp`), 'models/hero-new/tex/T_HeroNew_BaseColor.webp'];
 const heroNew = (p) => p.startsWith('models/hero-new/');
+// her season wear (public/models/hero-season/, tools/hero/season.py), behind the same flag: one model and its atlas
+const HERO_SEASON = ['models/hero-season/season.glb', 'models/hero-season/tex/T_HeroSeason_BaseColor.webp'];
+const heroSeason = (p) => p.startsWith('models/hero-season/');
 
 describe('tools/models-used.json', () => {
   it('is a non-empty list of paths under models/', () => {
@@ -42,13 +45,15 @@ describe('tools/models-used.json', () => {
 
   it('lists every file in public/models (no unused model is shipped)', () => {
     const known = new Set(listed);
-    const unlisted = onDisk.filter((p) => !known.has(p) && !heroNew(p));
+    const unlisted = onDisk.filter((p) => !known.has(p) && !heroNew(p) && !heroSeason(p));
     expect(unlisted, `${unlisted.length} file(s) in public/ that no walkthrough requested: ${unlisted.join(', ')}. ${HOW}`).toEqual([]);
   });
 
   it('the new heroine\'s folder holds her model, its texture and her tiles\' pictures only (loaded behind ?hero=new)', () => {
     expect(onDisk.filter(heroNew)).toEqual(HERO_NEW);
     expect(listed.filter(heroNew), 'the walkthroughs play the old heroine: her folder is not in the list').toEqual([]);
+    expect(onDisk.filter(heroSeason)).toEqual(HERO_SEASON);
+    expect(listed.filter(heroSeason), 'nor her season wear').toEqual([]);
   });
 
   it('lists only files that exist in public/models', () => {

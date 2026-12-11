@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { SeasonThing } from './hero-season';
 import { RECIPES, WORLD_POTIONS, kindsOfRecipe, shownRecipes } from './cauldron';
 import { COLLECT_KINDS, type CollectKind } from './collections';
 import { findPrice } from './findshop';
@@ -547,6 +548,11 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       wear(id: string) { const ok = wearOutfit(g.save, id); g.heroRig.setLook(g.save); g.persist(); return ok; },
       shoeColor(c: string | null) { const ok = setShoeColor(g.save, c); g.heroRig.setLook(g.save); g.persist(); return ok; },
       state: () => ({ ...outfitOf(g.save), owned: [...(g.save.wardrobe?.owned ?? [])] }),
+      /**
+       * The new heroine's season wear (src/game/hero-season.ts, ?hero=new): puts these things on her (none with []),
+       * bringing its model on the first call; resolves with whether they are on. The save is not touched.
+       */
+      season(things: SeasonThing[]) { return g.heroRig.wearSeason?.(things) ?? Promise.resolve(false); },
       /** Puts the wardrobe back as a check found it (null - none), paints her and stores the save. */
       restore(w: WardrobeSave | null) { if (w) g.save.wardrobe = w; else delete g.save.wardrobe; g.heroRig.setLook(g.save); g.persist(); },
     },

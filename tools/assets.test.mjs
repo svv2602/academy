@@ -8,9 +8,9 @@ import { readFileSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { MAX_HERO_NEW, MAX_HERO_NEW_FILE, MAX_PIP, MAX_WORLD } from './dist-size.mjs';
+import { MAX_HERO_NEW, MAX_HERO_NEW_FILE, MAX_HERO_SEASON, MAX_HERO_SEASON_FILE, MAX_PIP, MAX_WORLD } from './dist-size.mjs';
 import {
-  FIT, LAZY_HERO_NEW, LAZY_PIP, MAX_FILE, MAX_HERO_NEW_TEXTURE, MAX_TEXTURE, maxFileOf, maxTextureOf, MAX_TOTAL, OUT_DIR, PROVENANCE, ROOT, SRC_DIR, WORLDS_DATA,
+  FIT, LAZY_HERO_NEW, LAZY_HERO_SEASON, LAZY_PIP, MAX_FILE, MAX_HERO_NEW_TEXTURE, MAX_TEXTURE, maxFileOf, maxTextureOf, MAX_TOTAL, OUT_DIR, PROVENANCE, ROOT, SRC_DIR, WORLDS_DATA,
   createIO, encodeTexture, isIcon, listIcons, listShipped, listSources, modelTextures, overBudget, readGlb, shippedPath, webpSize, worldOfModel,
 } from './assets.mjs';
 
@@ -56,7 +56,7 @@ describe('public/models is the output of npm run assets', () => {
 
 describe('a model made with a service says so in its file (CREDITS.md)', () => {
   it('the Meshy and Tripo models carry asset.copyright and asset.extras.source; no other model claims Meshy', () => {
-    expect(Object.keys(PROVENANCE).sort()).toEqual(['extra/cat.glb', 'forest/borovik.glb', 'forest/kolyuchka.glb', 'forest/mudrena.glb', 'forest/owlet.glb', 'forest/shustrik.glb', 'forest/tropka.glb', 'hero-new/child.glb', 'hero/child.glb', 'pip/grandpa.glb', 'pip/pip.glb', 'sea/bulk.glb', 'sea/iskorka.glb', 'sea/khvylia.glb', 'sea/kleshnya.glb', 'sea/pantsyr.glb', 'sky/lazur.glb', 'sky/mertsal.glb', 'sky/veterok.glb', 'sweet/imbir.glb', 'sweet/kakao.glb', 'sweet/pastila.glb', 'sweet/tyanuchka.glb']);
+    expect(Object.keys(PROVENANCE).sort()).toEqual(['extra/cat.glb', 'forest/borovik.glb', 'forest/kolyuchka.glb', 'forest/mudrena.glb', 'forest/owlet.glb', 'forest/shustrik.glb', 'forest/tropka.glb', 'hero-new/child.glb', 'hero-season/season.glb', 'hero/child.glb', 'pip/grandpa.glb', 'pip/pip.glb', 'sea/bulk.glb', 'sea/iskorka.glb', 'sea/khvylia.glb', 'sea/kleshnya.glb', 'sea/pantsyr.glb', 'sky/lazur.glb', 'sky/mertsal.glb', 'sky/veterok.glb', 'sweet/imbir.glb', 'sweet/kakao.glb', 'sweet/pastila.glb', 'sweet/tyanuchka.glb']);
     for (const [rel, made] of Object.entries(PROVENANCE)) {
       const asset = json.get(rel)?.asset;
       expect(asset?.copyright, `${rel}: ${RUN}`).toBe(made.copyright);
@@ -112,6 +112,18 @@ describe('asset budget (docs/15-tech.md)', () => {
     const her = [{ path: 'hero-new/child.glb', size: MAX_HERO_NEW - 600_000 }, { path: 'hero-new/tex/T.webp', size: 600_000 }];
     expect(overBudget([...core, ...her], [])).toEqual([]);
     expect(overBudget([...her, { path: 'hero-new/tex/more.webp', size: 1 }], [])).toEqual([`${OUT_DIR}/hero-new/: ${MAX_HERO_NEW + 1} bytes in total, the limit is ${MAX_HERO_NEW} (the new heroine, out of the first load)`]);
+  });
+
+  it('keeps her season wear (hero-season/) in a lazy folder of its own, held to MAX_HERO_SEASON and MAX_HERO_SEASON_FILE (the lead, 2026-12-11)', () => {
+    expect(LAZY_HERO_SEASON).toBe('hero-season/');
+    expect([MAX_HERO_SEASON_FILE, MAX_HERO_SEASON]).toEqual([1_300_000, 1_500_000]);
+    const core = Array.from({ length: 10 }, (_, i) => ({ path: `extra/${i}.glb`, size: MAX_TOTAL / 10 }));
+    const her = [{ path: 'hero-new/child.glb', size: MAX_HERO_NEW_FILE }, { path: 'hero-new/tex/T.webp', size: MAX_HERO_NEW - MAX_HERO_NEW_FILE }];
+    const wear = [{ path: 'hero-season/season.glb', size: MAX_HERO_SEASON_FILE }, { path: 'hero-season/tex/T.webp', size: MAX_HERO_SEASON - MAX_HERO_SEASON_FILE }];
+    expect(overBudget([...core, ...her, ...wear], [])).toEqual([]);
+    expect(overBudget([...wear, { path: 'hero-season/tex/more.webp', size: 1 }], [])).toEqual([`${OUT_DIR}/hero-season/: ${MAX_HERO_SEASON + 1} bytes in total, the limit is ${MAX_HERO_SEASON} (her season wear, out of the first load)`]);
+    expect(overBudget([{ path: 'hero-season/season.glb', size: MAX_HERO_SEASON_FILE + 1 }], [])).toHaveLength(1);
+    expect([maxFileOf('hero-season/season.glb'), maxTextureOf('hero-season/season.glb')]).toEqual([MAX_HERO_SEASON_FILE, MAX_HERO_NEW_TEXTURE]);
   });
 
   it('ships the pictures of the new heroine\'s tiles (models-src/hero-new/icons/) as they are, next to her model', () => {

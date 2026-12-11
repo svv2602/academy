@@ -1,0 +1,15 @@
+{
+ "atlas": 2048,
+ "src": "~/Developer/academy-art-src/2026-12-10/wear14/models",
+ "items": [
+  { "id": "hat", "part": 50, "file": "model-hat-3-cpPYZsK0eP.glb", "kind": "head", "width": 0.31, "bottom": 0.805, "dy": 0.0, "tris": 2400, "cell": [0, 512, 512] },
+  { "id": "scarf", "part": 51, "file": "model-scarf-2-SyQl1aIUb8.glb", "kind": "neck", "width": 0.26, "top": 0.7, "dy": -0.02, "tris": 1200, "cell": [512, 512, 512] },
+  { "id": "mittens", "part": 52, "file": "model-mittens-2-mEWIenqhJQ.glb", "kind": "hands", "cord": 0.24, "length": 0.11, "wrist": 0.255, "tris": 900, "cell": [1024, 512, 512] },
+  { "id": "boots", "part": 53, "file": "model-boots-1-u5pCtpMQLD.glb", "kind": "feet", "k": 1.18, "tris": 1200, "cell": [1536, 512, 512] },
+  { "id": "jacket", "part": 54, "file": "model-coat-1-kst5up816B.glb", "kind": "coat", "k": 1.06, "dz": 0.01, "sleeve_x": 0.15, "sleeve_low": 0.2, "sleeve_spread": 20, "tris": 2200, "cell": [0, 1024, 1024] },
+  { "id": "raincoat", "part": 55, "file": "model-raincoat-2-iGLNJgV3uK.glb", "kind": "coat", "k": 1.06, "dz": 0.01, "sleeve_x": 0.15, "sleeve_low": 0.2, "sleeve_spread": 20, "tris": 1800, "cell": [1024, 1024, 1024] },
+  { "id": "wellies", "part": 56, "file": "model-rainboots-2-s7Cj5Hbl8e.glb", "kind": "feet", "turn": 0, "k": 1.5, "kw": 1.5, "dy": -0.018, "mirror": "left", "boot_turn": -30, "tris": 2400, "cell": [0, 0, 512] },
+  { "id": "umbrella", "part": 57, "file": "model-umbrella-2-0e4W2ZJTfW.glb", "kind": "hand", "width": 0.6, "grip": 0.06, "lift": 0.2, "canopy": 0.55, "tris": 1200, "cell": [512, 0, 512] }
+ ],
+ "under_hat": { "kx": 0.8, "ky": 0.92, "dy": -0.01, "front": 0.05, "side": 0.036, "back": 0.17, "ear": 15, "low": 0.2, "tuck": 0.06, "flow": 6, "top": 0.04, "common": [1, 3, 30, 31, 32, 33, 34, 35] }
+}

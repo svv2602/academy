@@ -5,6 +5,7 @@ import type { WardrobeSave } from '../core/save';
 import ZONES from './hero-zones.json';
 import { createFeet, type Feet } from './hero-feet';
 import { mainHue, paintPart, partCover, type PartTexels } from './hero-tint';
+import { appendWear, boneNames, bootsOn, NO_CUT, wearMaterial, wearParts, type SeasonThing, type WearRow, type WearUniforms } from './hero-season';
 import { cutOf, heroNew, outfitOf, patternAt, sleeveAt, trimAt, type Outfit, type Paint } from './wardrobe';
 
 /**
@@ -344,6 +345,8 @@ export { heroNew } from './wardrobe';
  * The whole index stays in userData.allIndex for the swap.
  */
 export const OWN_PARTS = [0, 1, 2];
+/** Above her ankle bones in her bind pose, metres: the top of her shoes, hidden under boots (./hero-season.ts). */
+export const ANKLE_UP = 0.02;
 const BODY = 0, OWN_HAIR = 1, OWN_DRESS = 2, SCALP = 3;
 /** A row of the table of parts in her mesh's extras (`userData.parts`, a JSON string). */
 export interface PartRow { part: number; id: string }
@@ -440,6 +443,12 @@ export async function buildHero(look: Look): Promise<Rig & {
    * the pelvis scaled as for the shared clips: the world lends them to her (Actor.lend) and takes them back as it is left.
    */
   worldClips(file: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }): Map<string, THREE.AnimationClip>;
+  /**
+   * The new heroine only (?hero=new): puts on the things of her season wear (./hero-season.ts), none with []. Its model
+   * is brought on the first call with things and glued onto her mesh; resolves with whether they are on (false without
+   * the model: no network, an old build). Never rejects.
+   */
+  wearSeason?(things: readonly SeasonThing[]): Promise<boolean>;
 }> {
   const fresh = heroNew();
   const zonesWait = fresh ? Promise.resolve(null) : loadZones(ZONES.size);
@@ -489,18 +498,51 @@ export async function buildHero(look: Look): Promise<Rig & {
     const table = JSON.parse(String(mesh.userData.parts ?? '[]')) as PartRow[];
     let shown = OWN_PARTS.join();
     const tint = tintOf(mesh, mat);
+    // her season wear (./hero-season.ts): its table once glued, the things on, the shader's uniforms
+    let wearTable: WearRow[] = [], things: readonly SeasonThing[] = [], wearU: WearUniforms | null = null, last = look;
+    const isDress = (p: number) => p === OWN_DRESS || (p >= 10 && p < 30);
+    // the height of her ankles in her bind pose: her body (the shoes) below it is not drawn under boots
+    const ankle = (() => {
+      model.updateMatrixWorld(true);
+      const at = (b: THREE.Object3D) => mesh.worldToLocal(b.getWorldPosition(new THREE.Vector3())).y;
+      return Math.max(at(bones.foot_l), at(bones.foot_r)) + ANKLE_UP;
+    })();
     const setLook = (l: Look) => {
-      const outfit = outfitOf(l), parts = partsOf(table, outfit);
+      last = l;
+      const outfit = outfitOf(l), own = partsOf(table, outfit), parts = wearParts(own, wearTable, things, isDress);
       if (parts.join() !== shown) { showParts(mesh.geometry, parts); shown = parts.join(); }
+      if (wearU) wearU.ankle.value = bootsOn(things) ? ankle : NO_CUT;
       // the dress, and the hair with the scalp under a hairdo (it has the texels of her own hair), in their colours
-      const dress = parts.find((p) => p === OWN_DRESS || (p >= 10 && p < 30))!;
-      const hair = parts.find((p) => p === OWN_HAIR || p >= 30);
+      const dress = own.find(isDress)!;
+      const hair = own.find((p) => p === OWN_HAIR || p >= 30);
       tint.set([[dress, outfit.cutColor], ...(hair === undefined || hair === OWN_HAIR ? [[OWN_HAIR, outfit.hairColor]] : [[hair, outfit.hairColor], [OWN_HAIR, outfit.hairColor]]) as [number, string | null][]]);
-      feet.set(outfit.shoes, outfit.shoeColor);
+      feet.set(outfit.shoes, outfit.shoeColor, bootsOn(things));
     };
     setLook(look);
+    let glued: Promise<boolean> | null = null;
+    const glue = () => (glued ??= (async () => {
+      try {
+        const src = await gltf('hero-season/season');
+        const [wear] = skinned(src.scene);
+        const map = (wear.material as THREE.MeshStandardMaterial).map;
+        if (!map) return false;
+        map.anisotropy = 4;
+        mesh.geometry.dispose();   // her buffers go: the glued ones are new
+        appendWear(mesh.geometry, boneNames(mesh), wear.geometry, boneNames(wear));
+        wearTable = JSON.parse(String(wear.userData.parts ?? '[]')) as WearRow[];
+        wearU = wearMaterial(mat, map);
+        shown = '';
+        return true;
+      } catch { glued = null; return false; }
+    })());
+    const wearSeason = async (next: readonly SeasonThing[]) => {
+      if (next.length && !(await glue())) return false;
+      things = [...next];
+      setLook(last);
+      return true;
+    };
     const root = new THREE.Group(); root.add(model);
-    return { root, model, clips, setLook, headBone: bones.Head, shoulder, worldClips, feet };
+    return { root, model, clips, setLook, headBone: bones.Head, shoulder, worldClips, feet, wearSeason };
   }
 
   // The look: dress and hair texels are found once in the source texture; a new colour keeps each texel's shading

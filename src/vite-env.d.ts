@@ -14,6 +14,8 @@ declare const __PIP_REV__: string;
  * the page (models/hero-new/…). src/game/hero-new-load.ts brings them.
  */
 declare const __HERO_NEW__: { readonly rev: string; readonly files: readonly string[] };
+/** Her season wear's lazy folder (public/models/hero-season/; tools/vite-worlds.mjs `heroSeasonFolder`), as __HERO_NEW__. */
+declare const __HERO_SEASON__: { readonly rev: string; readonly files: readonly string[] };
 /**
  * The revisions of the clips of the lazy banks - { <name>: <first 8 hex of the SHA-256 of its bytes> } of public/en/ and
  * public/bank/ (tools/clip-revisions.mjs). A clip is asked for at <folder>/<name>.mp3?h=<revision>, so a clip recorded

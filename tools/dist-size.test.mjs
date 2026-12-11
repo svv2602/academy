@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { MAX_ART, MAX_ART_FILE, MAX_DIST, MAX_DIST_FILE, MAX_EN, MAX_GRANDPA, MAX_HERO_NEW, MAX_HERO_NEW_FILE, MAX_PACK, MAX_PACK_VOICE, MAX_PIP, MAX_VOICE, MAX_WORLD, MAX_WORLD_VOICE, checkDistSize, installedWorlds, packListProblems, sizeSummary, sourceWorlds } from './dist-size.mjs';
+import { MAX_ART, MAX_ART_FILE, MAX_DIST, MAX_DIST_FILE, MAX_EN, MAX_GRANDPA, MAX_HERO_NEW, MAX_HERO_NEW_FILE, MAX_HERO_SEASON, MAX_HERO_SEASON_FILE, MAX_PACK, MAX_PACK_VOICE, MAX_PIP, MAX_VOICE, MAX_WORLD, MAX_WORLD_VOICE, checkDistSize, installedWorlds, packListProblems, sizeSummary, sourceWorlds } from './dist-size.mjs';
 
 const dirs = [];
 afterAll(() => { for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
@@ -103,6 +103,16 @@ describe('the size budget of the build', () => {
       .toEqual(['models/hero-new/child.glb: 1501 bytes, the limit for one file is 1500']);
     expect(checkDistSize(folder({ 'a.glb': 1001, 'models/hero-new/child.glb': 900 }), 2000, 1000, 1000, layout).problems)
       .toEqual(['a.glb: 1001 bytes, the limit for one file is 1000']);
+  });
+
+  it('holds her season wear (models/hero-season/) to 1.3 MB a file and 1.5 MB the folder, apart from hers (the lead, 2026-12-11)', () => {
+    expect([MAX_HERO_SEASON_FILE, MAX_HERO_SEASON]).toEqual([1_300_000, 1_500_000]);
+    const layout = { worlds: [], first: null, maxHeroSeasonFile: 1500, maxHeroSeason: 2000, maxHeroNew: 2000, maxHeroNewFile: 2000 };
+    expect(checkDistSize(folder({ 'a.glb': 900, 'models/hero-new/child.glb': 2000, 'models/hero-season/season.glb': 1500 }), 1000, 1000, 1000, layout).problems).toEqual([]);
+    expect(checkDistSize(folder({ 'a.glb': 900, 'models/hero-season/season.glb': 1501 }), 1000, 1000, 1000, layout).problems)
+      .toEqual(['models/hero-season/season.glb: 1501 bytes, the limit for one file is 1500']);
+    expect(checkDistSize(folder({ 'a.glb': 900, 'models/hero-season/season.glb': 1500, 'models/hero-season/tex/t.webp': 501 }), 1000, 1000, 1000, layout).problems)
+      .toEqual(['the new heroine\'s season wear (models/hero-season/): 2001 bytes in 2 files, the limit is 2000']);
   });
 
   it('holds Pip\'s grandpa and the airship in his folder to 0.6 MB of their own, and says their share apart (the lead, 2026-12-02)', () => {

@@ -1,7 +1,7 @@
 // Runs in `npm test`: which part of the build a file belongs to (tools/world-files.mjs) - the groups the size budget
 // of tools/dist-size.mjs is counted by.
 import { describe, expect, it } from 'vitest';
-import { BANK, CORE, EN, HERO_NEW, PIP, WORLD_FOLDERS, groupOf, isBank, isEn, isHeroNew, isPip, isVoice, worldGroup, worldOf } from './world-files.mjs';
+import { BANK, CORE, EN, HERO_NEW, HERO_SEASON, PIP, WORLD_FOLDERS, groupOf, isBank, isEn, isHeroNew, isHeroSeason, isPip, isVoice, worldGroup, worldOf } from './world-files.mjs';
 
 describe('the part of the build a file belongs to', () => {
   it('gives a next world the files inside its own folders of models, voice, story frames and code (TECH-09)', () => {
@@ -75,6 +75,10 @@ describe('the part of the build a file belongs to', () => {
     // the heroine of the core and a model merely named so stay the core's
     expect([groupOf('models/hero/child.glb', []), groupOf('models/hero-new.glb', [])]).toEqual([CORE, CORE]);
     expect([isHeroNew('models/hero-new/child.glb'), isHeroNew('hero-new/child.glb')]).toEqual([true, false]);
+    // her season wear: a lazy folder of its own beside hers (the lead, 2026-12-11)
+    expect(HERO_SEASON).toBe('hero-season');
+    expect([groupOf('models/hero-season/season.glb', []), groupOf('models/hero-season/tex/x.webp', ['probe'])]).toEqual([HERO_SEASON, HERO_SEASON]);
+    expect([isHeroSeason('models/hero-season/season.glb'), isHeroSeason('models/hero-new/child.glb'), isHeroNew('models/hero-season/season.glb')]).toEqual([true, false, false]);
   });
 
   it('tells the voice by the folder voice/, of the first load and of a next world alike', () => {
