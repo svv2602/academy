@@ -40,12 +40,12 @@ describe('tools/sea-pass.mjs', () => {
     const r = report();
     r.order = r.order.filter((x) => x !== 'whale');
     r.items = r.items.filter((i) => i.id !== 'pearl_ship');
-    r.worldTasks = ['khvylia 2'];
-    r.worldSkills = { 'khvylia 2': 'count' };
+    r.worldTasks = ['khvylia 1'];
+    r.worldSkills = { 'khvylia 1': 'count' };
     expect(passProblems(r)).toEqual([
       'the description has 1 part(s) of the artifact in the world, 2 expected',
       'the secret "whale" was not found by the pass',
-      'the task in the world "khvylia 2" recorded the skill "count", "compose" expected',
+      'the task in the world "khvylia 1" recorded the skill "count", "compose" expected',
       'the task in the world "pantsyr 0" was not played by the pass',
     ]);
   });

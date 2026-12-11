@@ -56,12 +56,12 @@ describe('tools/sky-grey.mjs', () => {
     expect(passProblems({ ...report, items: items.filter((i) => i.id !== 'dragon_nest') })).toEqual(['the description has no secret "dragon_nest"']);
     // the bridge, the clock and the winds are played in the world, each recorded where it must be
     expect(passProblems({ ...report, worldTasks: [], worldSkills: {} })[0]).toBe('no task in the world was played by the pass: the world declares one');
-    expect(passProblems({ ...report, worldSkills: { ...WORLD_SKILLS, 'mertsal 2': 'pattern' } })).toEqual(['the task in the world "mertsal 2" recorded the skill "pattern", "add" expected']);
+    expect(passProblems({ ...report, worldSkills: { ...WORLD_SKILLS, 'mertsal 1': 'pattern' } })).toEqual(['the task in the world "mertsal 1" recorded the skill "pattern", "add" expected']);
     expect(passProblems({ ...report, world: 'sweet' })[0]).toContain('"sweet"');
   });
 
   it('the cloud bridge is recorded in `add`, the clock\'s last step (the hands) in `add`, the route of the winds in no skill (the customer\'s decisions of 2026-11-18)', () => {
-    expect(WORLD_SKILLS).toEqual({ 'lazur 2': 'add', 'mertsal 2': 'add', 'veterok 2': null });
+    expect(WORLD_SKILLS).toEqual({ 'lazur 1': 'add', 'mertsal 1': 'add', 'veterok 1': null });
   });
 
 

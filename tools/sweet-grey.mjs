@@ -73,7 +73,7 @@ export const PARTS_IN_WORLD = 2;
  * decision 2026-11-18): the gingerbread house none, the scales `compare` - as a panel task of comparing, the shape
  * bridge `classify` - as a panel task of classification.
  */
-export const WORLD_SKILLS = { 'imbir 2': null, 'tyanuchka 2': 'compare', 'kakao 0': 'classify' };
+export const WORLD_SKILLS = { 'imbir 1': null, 'tyanuchka 1': 'compare', 'kakao 0': 'classify' };
 /** s: the target of the document for the time on foot between neighbouring targets (docs/worlds/world-4.md). */
 export const LEG_TARGET = [15, 25];
 /** The names of the objects that count as the landmark of a target (src/worlds/sweet/scenery.ts, landmarks.ts). */

@@ -25,7 +25,7 @@ export const SECRETS = ['ship_chest', 'bubble_lift', 'echo_shells', 'whale', 'se
  * The tasks played in the sea (by "<character> <step>") and the skill each records: Khvylia's shell lock
  * (src/worlds/sea/lock.ts, `compose`) and Pantsyr's second half (WORLD-18, `pattern`).
  */
-export const WORLD_SKILLS = { 'khvylia 2': 'compose', 'pantsyr 0': 'pattern' };
+export const WORLD_SKILLS = { 'khvylia 1': 'compose', 'pantsyr 0': 'pattern' };
 
 /**
  * The limit of the sea's walkthrough in tools/worlds.mjs, ms. It is the longest world walked there: on the CI runner

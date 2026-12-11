@@ -43,13 +43,13 @@ describe('tools/sky-pass.mjs', () => {
     const r = report();
     r.order = r.order.filter((x) => x !== 'rainbow_slide');
     r.items = r.items.filter((i) => i.id !== 'ray_island');
-    r.worldTasks = ['lazur 2', 'mertsal 2'];
-    r.worldSkills = { 'lazur 2': 'add', 'mertsal 2': 'count' };
+    r.worldTasks = ['lazur 1', 'mertsal 1'];
+    r.worldSkills = { 'lazur 1': 'add', 'mertsal 1': 'count' };
     expect(passProblems(r)).toEqual([
       'the description has 1 part(s) of the artifact in the world, 2 expected',
       'the secret "rainbow_slide" was not found by the pass',
-      'the task in the world "mertsal 2" recorded the skill "count", "add" expected',
-      'the task in the world "veterok 2" was not played by the pass',
+      'the task in the world "mertsal 1" recorded the skill "count", "add" expected',
+      'the task in the world "veterok 1" was not played by the pass',
     ]);
   });
 

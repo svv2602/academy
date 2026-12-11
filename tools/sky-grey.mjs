@@ -56,7 +56,7 @@ export const PARTS_IN_WORLD = 2;
  * bridge `add`; Mertsal's clock - each of its steps in its own skill, the report keeping the last: the hands set by an
  * addition, `add` (the gears' order recorded `pattern` on the way); Veterok's route of the winds none.
  */
-export const WORLD_SKILLS = { 'lazur 2': 'add', 'mertsal 2': 'add', 'veterok 2': null };
+export const WORLD_SKILLS = { 'lazur 1': 'add', 'mertsal 1': 'add', 'veterok 1': null };
 /** s: the target of the document for the time on foot between neighbouring islands (docs/worlds/world-5.md). */
 export const LEG_TARGET = [15, 25];
 /** The names of the objects that count as the landmark of a target (src/worlds/sky/scenery.ts, landmarks.ts). */
