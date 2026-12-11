@@ -323,7 +323,8 @@ export const PART_MINUTES = {
   // fast runner of the probe 47389019735: 308 + 288 + 156 s
   // 2026-12-08: "episodes" the sea's two and the owlet's (the gate 47916720318: 202 + 143 + 211 s), "episodes-2" the
   // forest's sprouts and the sky's two (the probe 47930394254: 279 s; the gate: 328 s for the sky's three, a start more)
-  'sweet-episodes': 12.8, episodes: 9.5, 'episodes-2': 11,
+  // 2026-12-11: "episodes" with Pantsyr's school (a pass of its own, some 3 min on a fast runner estimated before its first run)
+  'sweet-episodes': 12.8, episodes: 12.5, 'episodes-2': 11,
   // the final chapter at the Tree (WORLD-06, tools/tree-final.mjs): the Sky Islands' finale and the chapter twice, its
   // walks at once on a slow runner (`quick`), its lines said whole - 196-204 s a job in its trial on the runner (3 of 3,
   // try/probe/tree-final/x3 on 43d2c19c, 2026-12-05)

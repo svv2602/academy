@@ -1676,6 +1676,122 @@ export async function playWorld(h, o = {}) {
     console.log(`episode ${ep.id}: «${ep.inviteLabel}» - "${ep.lines.ask}", the hold, the card of two acts, a knock on the glass; walked to the door it started over; again: the lighthouse, the bubbles, the sea monster, "${ep.lines.turn}", the three in the window, the mark "${marked?.v}", the seaweed on the ring, he home as she left`);
   };
   /**
+   * An episode "school" (Pantsyr's school of the measures by the way to the ship, 2026-12-11; src/worlds/sea/school-play.ts,
+   * src/game/school.ts): at `meet` - the bell - the action button `lessonLabel`; a lesson is four tasks of «Міри», each
+   * answered by a real tap on the option the picture counts (the metres of a rope or the longer less the shorter, the
+   * litres left in the barrel and the jugs, the kilograms of the weights). The first lesson of the day: `lines.start`,
+   * the seal, a star, `lines.seal`, `lines.card` and the card's picture large (with the network; closed by a tap), the
+   * first card of the sea; the second: `lines.again`, no star; the third closed by ✕ on its first task - nothing changes.
+   * Then the book's page «Табель». state() -> { at, bell, on, lessons, days, cards, said, last }.
+   */
+  const schoolEpisode = async (ep, where) => {
+    const st = () => epState(ep.i);
+    const said = async (k, n0, what) => {
+      if (!(await gameUntil(([k, n]) => Object.entries(window.__starts ?? {}).filter(([c]) => c.includes(k)).reduce((a, [, m]) => a + m, 0) > n, [k, n0], REACTS + 8))) {
+        errors.push(`episodes: ${mode} ${worldId}: ${where}: ${what}: "${k}" was not said`);
+      }
+    };
+    const begin = async (what) => {
+      await stand(ep.meet);
+      if (!(await comesClosingCards(() => !document.querySelector('#btnAct').classList.contains('hidden') && document.querySelector('#fanfare').classList.contains('hidden'), null, 15, where))) {
+        fail(`${where}: ${what}: no action button at the bell ${JSON.stringify(ep.meet)}: ${JSON.stringify(await st())}; the screen: ${JSON.stringify(await g(SCREEN_NOW))}`);
+      }
+      const label = await g(() => document.getElementById('btnAct').textContent);
+      if (label !== ep.lessonLabel) fail(`${where}: ${what}: the action button at the bell says "${label}", "${ep.lessonLabel}" expected`);
+      const start0 = await startsOf(ep.lines.start);
+      await act();
+      if (!(await gameUntil((i) => window.__game.episodes[i].state().on, ep.i, REACTS))) fail(`${where}: ${what}: no lesson after «${label}»: ${JSON.stringify(await st())}`);
+      await said(ep.lines.start, start0, what);
+    };
+    // the task of the measure open now: its answer counted from the picture, as a child counts it
+    const taskUp = () => gameUntil(() => !document.querySelector('#task').classList.contains('hidden') && !!document.querySelector('#taskStage .ms-pic')
+      && document.querySelector('#taskStage .ms-pic') !== window.__schoolPic
+      && document.querySelectorAll('#taskOpts .opt').length === 4, null, REACTS + 20);
+    const answerTap = async (what, k) => {
+      if (!(await taskUp())) fail(`${where}: ${what}: task ${k + 1} of the lesson did not come: ${JSON.stringify(await st())}; the screen: ${JSON.stringify(await g(SCREEN_NOW))}`);
+      await gameSeconds(0.6);
+      if (k === 0 && what === 'the first lesson') await shot(`episode-${ep.id}-task`);
+      const a = await g(() => {
+        const st = document.querySelector('#taskStage'), cls = st.className, all = (r, q) => [...r.querySelectorAll(q)];
+        let mode, answer;
+        if (cls.includes('ms-len')) { mode = 'len'; const r = all(st, '.ms-rope').map((x) => all(x, '.ms-m').length); answer = r.length === 1 ? r[0] : r[0] - r[1]; }
+        else if (cls.includes('ms-vol')) { mode = 'vol'; answer = all(st, '.ms-l').filter((e) => !e.classList.contains('ms-out')).length + all(st, '.ms-jug').length; }
+        else { mode = 'mass'; answer = all(st, '.ms-w').reduce((s, w) => s + Number(w.dataset.kg), 0); }
+        const b = all(document, '#taskOpts .opt').find((o) => Number(o.textContent.trim()) === answer), r = b?.getBoundingClientRect();
+        window.__schoolPic = st.querySelector('.ms-pic');
+        return { mode, answer, at: r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null };
+      });
+      if (!a.at) fail(`${where}: ${what}: task ${k + 1}: no option ${a.answer} for the ${a.mode} of the picture`);
+      if (touch) await page.touchscreen.tap(a.at.x, a.at.y); else await page.mouse.click(a.at.x, a.at.y);
+      // the next task's picture, or the panel closed (after the last one his words of the seal and the card go on in the
+      // scene), or the lesson over; «А складніше зможеш?» put off, as the walkthrough does
+      const next = await gameUntil(() => document.querySelector('#dare_no')?.offsetParent != null || !window.__game.episodes.find((e) => e.id === 'school').state().on
+        || document.querySelector('#task').classList.contains('hidden')
+        || (!!document.querySelector('#taskStage .ms-pic') && document.querySelector('#taskStage .ms-pic') !== window.__schoolPic), null, REACTS + 20);
+      if (!next) fail(`${where}: ${what}: a tap on ${a.answer} did not end task ${k + 1}: ${JSON.stringify(await st())}`);
+      if (await g(() => document.querySelector('#dare_no')?.offsetParent != null)) await tapOn('#dare_no').catch((e) => fail(`${where}: «Іншим разом» cannot be pressed: ${why(e)}`));
+      return a.mode;
+    };
+    const lesson = async (what) => { const modes = []; for (let k = 0; k < 4; k++) modes.push(await answerTap(what, k)); return modes; };
+    const s0 = await st(), stars0 = await g(() => window.__game.save.stars);
+    if (s0.lessons !== 0 || s0.cards.length) fail(`${where}: the school is not new before its pass: ${JSON.stringify(s0)}`);
+    // ---- the first lesson of the day: the seal, a star, the card ----
+    const online = await g(() => navigator.onLine);
+    await begin('the first lesson');
+    const seal0 = await startsOf(ep.lines.seal), card0 = await startsOf(ep.lines.card);
+    const modes = await lesson('the first lesson');
+    if (JSON.stringify(modes.slice(0, 3)) !== '["len","vol","mass"]') errors.push(`episodes: ${mode} ${worldId}: ${where}: the first three tasks of a lesson are ${JSON.stringify(modes)}, len, vol, mass expected`);
+    await said(ep.lines.seal, seal0, 'the seal');
+    await said(ep.lines.card, card0, 'the card');
+    if (online) {
+      if (!(await gameUntil(() => !!document.querySelector('#drawingView:not(.hidden) img'), null, REACTS + 10))) errors.push(`episodes: ${mode} ${worldId}: ${where}: no card's picture large with the network`);
+      else {
+        await gameSeconds(1); await shot(`episode-${ep.id}-card`);
+        const r = await g(() => { const b = document.querySelector('#drawingView').getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + 12 }; });
+        if (touch) await page.touchscreen.tap(r.x, r.y); else await page.mouse.click(r.x, r.y);
+        if (!(await gameUntil(() => document.querySelector('#drawingView')?.classList.contains('hidden') !== false, null, REACTS))) errors.push(`episodes: ${mode} ${worldId}: ${where}: the card's picture does not close by a tap`);
+      }
+    }
+    if (!(await comesClosingCards((i) => !window.__game.episodes[i].state().on && !window.__game.busy, ep.i, 40, where))) fail(`${where}: the first lesson did not end: ${JSON.stringify(await st())}`);
+    let s = await st();
+    const stars1 = await g(() => window.__game.save.stars);
+    const stored = await g(() => window.__game.save.school?.sea ?? null);
+    if (s.lessons !== 1 || s.days.length !== 1 || JSON.stringify(s.cards) !== '["dolphin"]' || s.last !== 'done') errors.push(`episodes: ${mode} ${worldId}: ${where}: after the first lesson ${JSON.stringify(s)}; 1 lesson, a day, the dolphin expected`);
+    if (JSON.stringify(stored) !== JSON.stringify({ days: s.days, lessons: s.lessons, cards: s.cards })) errors.push(`episodes: ${mode} ${worldId}: ${where}: the save's school ${JSON.stringify(stored)} is not the school's ${JSON.stringify(s)}`);
+    if (stars1 !== stars0 + 1) errors.push(`episodes: ${mode} ${worldId}: ${where}: the stars ${stars0} -> ${stars1} after the first lesson, one more expected`);
+    await gameUntil(() => !window.__game.speaking, null, 15);
+    // ---- the second lesson of the day: his word of learning more, no star ----
+    const again0 = await startsOf(ep.lines.again), sealB = await startsOf(ep.lines.seal);
+    await begin('the second lesson');
+    await lesson('the second lesson');
+    await said(ep.lines.again, again0, 'the second lesson');
+    if (!(await comesClosingCards((i) => !window.__game.episodes[i].state().on && !window.__game.busy, ep.i, 40, where))) fail(`${where}: the second lesson did not end: ${JSON.stringify(await st())}`);
+    s = await st();
+    const stars2 = await g(() => window.__game.save.stars);
+    if (s.lessons !== 2 || s.days.length !== 1 || s.cards.length !== 1) errors.push(`episodes: ${mode} ${worldId}: ${where}: after the second lesson ${JSON.stringify(s)}; 2 lessons, a day, one card expected`);
+    if (stars2 !== stars1) errors.push(`episodes: ${mode} ${worldId}: ${where}: a star for the second lesson of the day (${stars1} -> ${stars2})`);
+    if ((await startsOf(ep.lines.seal)) !== sealB) errors.push(`episodes: ${mode} ${worldId}: ${where}: the seal said again in the second lesson`);
+    await gameUntil(() => !window.__game.speaking, null, 15);
+    // ---- the third closed by ✕ on its first task: nothing changes ----
+    await begin('the closed lesson');
+    if (!(await taskUp())) fail(`${where}: the closed lesson: no task: ${JSON.stringify(await st())}`);
+    await gameSeconds(0.6);
+    await tapOn('#taskClose').catch((e) => fail(`${where}: ✕ of the lesson's task cannot be pressed: ${why(e)}`));
+    if (!(await comesClosingCards((i) => !window.__game.episodes[i].state().on && !window.__game.busy, ep.i, 20, where))) fail(`${where}: ✕ did not end the lesson: ${JSON.stringify(await st())}`);
+    s = await st();
+    if (s.lessons !== 2 || s.last !== 'closed' || (await g(() => window.__game.save.stars)) !== stars2) errors.push(`episodes: ${mode} ${worldId}: ${where}: a lesson closed by ✕ changed the school or the stars: ${JSON.stringify(s)}`);
+    // ---- the book: the page «Табель» ----
+    await tapOn('#btnBook').catch((e) => fail(`${where}: the book cannot be opened: ${why(e)}`));
+    if (!(await gameUntil(() => !document.querySelector('#book').classList.contains('hidden'), null, 15))) fail(`${where}: the book did not open`);
+    await tapOn('#shelfPages [data-page=school]').catch((e) => fail(`${where}: no page «Табель» on the shelf: ${why(e)}`));
+    if (!(await gameUntil(() => document.querySelector('#bookShelf')?.dataset.page === 'school' && document.querySelectorAll('#school .sc-seal:not(.sc-empty)').length > 0, null, 10))) errors.push(`episodes: ${mode} ${worldId}: ${where}: the page «Табель» shows no seal`);
+    const page0 = await g(() => ({ seals: document.querySelectorAll('#school .sc-seal:not(.sc-empty)').length, cards: [...document.querySelectorAll('#school .sc-card.got')].map((b) => b.dataset.card), text: document.querySelector('#school').textContent }));
+    if (page0.seals !== 1 || JSON.stringify(page0.cards) !== '["dolphin"]') errors.push(`episodes: ${mode} ${worldId}: ${where}: the page «Табель» shows ${page0.seals} seal(s) and the cards ${JSON.stringify(page0.cards)}; one seal and the dolphin expected`);
+    await gameSeconds(0.6); await shot(`episode-${ep.id}-book`);
+    await closeBook().catch((e) => fail(`${where}: the book cannot be closed: ${why(e)}`));
+    console.log(`episode ${ep.id}: «${ep.lessonLabel}» - a lesson of ${modes.join(', ')} by real taps: the seal, a star, the dolphin${online ? ' large' : ''}; again: "${ep.lines.again}", no star; ✕ - nothing changed; the book's «Табель»: ${page0.seals} seal(s), the card(s) ${page0.cards.join(', ')}`);
+  };
+  /**
    * An episode "flight" (step 4e, Gromykhalo's first flight of the Sky Islands, 2026-12-07; src/worlds/sky/flight-play.ts):
    * at `meet` by him the action button `helpLabel` - his ask (`lines.ask`) and three little clouds off the edge; a real tap
    * on one - it glides to the edge (`lines.pick`); walked `away` then, it starts over (no cloud, the button by him again).
@@ -1975,7 +2091,7 @@ export async function playWorld(h, o = {}) {
       close: e.close, choices: e.choices, values: e.values, view: e.view ?? null, change: e.change ?? null, remark: e.remark ?? null,
       ways: e.ways ?? null, lines: e.lines ?? null, look: e.look ?? null, order: e.order ?? null, value: e.value ?? null, home: e.home ?? null, signLabel: e.signLabel ?? null, found: e.found ?? null, away: e.away ?? null,
       lag: e.lag ?? null, talk: e.talk ?? null, pearl: e.pearl ?? null, talkLabel: e.talkLabel ?? null, hide: e.hide ?? null, peek: e.peek ?? null, rounds: e.rounds ?? null, places: e.places ?? null, showLabel: e.showLabel ?? null, after: e.after ?? null, turnLabel: e.turnLabel ?? null,
-      helpLabel: e.helpLabel ?? null, cheerLabel: e.cheerLabel ?? null, edge: e.edge ?? null, lookLabel: e.lookLabel ?? null, doneLabel: e.doneLabel ?? null, pair: e.pair ?? null, beauty: e.beauty ?? null, inviteLabel: e.inviteLabel ?? null, seat: e.seat ?? null, near: e.near ?? null })));
+      helpLabel: e.helpLabel ?? null, cheerLabel: e.cheerLabel ?? null, edge: e.edge ?? null, lookLabel: e.lookLabel ?? null, doneLabel: e.doneLabel ?? null, pair: e.pair ?? null, beauty: e.beauty ?? null, inviteLabel: e.inviteLabel ?? null, lessonLabel: e.lessonLabel ?? null, seat: e.seat ?? null, near: e.near ?? null })));
     // E2E_WORLD_EPISODES=<id>,<id>: one pass of a world's episodes split in passes (tools/worlds.mjs EPISODES_PASSES):
     // only these are played; one with a card left out is settled as if picked (its first value kept in the save, as the
     // pass of its own would leave it), so that its card neither comes in the way nor holds another episode that waits
@@ -2010,6 +2126,7 @@ export async function playWorld(h, o = {}) {
       if (ep.kind === 'postcard') { await calmBefore(where); await postcardEpisode(ep, where); continue; }
       if (ep.kind === 'fence') { await calmBefore(where); await fenceEpisode(ep, where); continue; }
       if (ep.kind === 'voyage') { await calmBefore(where); await voyageEpisode(ep, where); continue; }
+      if (ep.kind === 'school') { await calmBefore(where); await schoolEpisode(ep, where); continue; }
       if (ep.kind === 'sprouts') { await calmBefore(where); await sproutsEpisode(ep, where); continue; }
       await calmBefore(where);
       await stand(ep.meet);

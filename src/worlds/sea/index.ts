@@ -15,7 +15,7 @@ import { swimming } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
 import { loadOwnPets } from '../../game/pets';
 import { playScene } from '../../game/stage';
-import { createSeaSchool } from './school-play';
+import { createSeaSchool, schoolEpisode } from './school-play';
 import { playStory, setStories } from '../../game/story';
 import type { BuiltWorld, CharacterDef, MusicParams, Npc, WorldDef, WorldItem, WorldLines, WorldSky, WorldTask } from '../../game/world';
 import { waterOf } from '../../game/water';
@@ -549,7 +549,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
       // a place to sit under water (src/game/perch.ts; the customer's «да» of 2026-12-09): the lookout of the whale, by its
       // rim (from its middle the edge of its gentle side is farther than she looks); the walkthrough's step of it
       // (tools/world-pass.mjs) puts her there
-      more: { episodes: [grottoLeadEpisode(grottoLead), echoEpisode(echo, bulk.pos, secrets.shells), voyageEpisode(voyage, pantsyr.pos)], get perchAt() { const x = LOOKOUT.x + LOOKOUT.r - 0.3, z = LOOKOUT.z; return { x, z, y: ground.support?.(x, z, 99) ?? ground.height(x, z) }; }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SEA_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { episodes: [grottoLeadEpisode(grottoLead), echoEpisode(echo, bulk.pos, secrets.shells), voyageEpisode(voyage, pantsyr.pos), schoolEpisode(school)], get perchAt() { const x = LOOKOUT.x + LOOKOUT.r - 0.3, z = LOOKOUT.z; return { x, z, y: ground.support?.(x, z, 99) ?? ground.height(x, z) }; }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SEA_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // the map as the measurements of the grey build read it (tools/sea-grey.mjs): its stretch, zones, ways, landmarks
         seaMap: { scale: SCALE, zones: ZONES, paths: PATHS, landmarks: LANDMARKS, route: ROUTE, swim: SWIM_HEIGHT, ground: (x: number, z: number) => groundY(x, z) },
         bubbles: () => ({ cat: waterOf(g)?.catBubble.visible === true }),

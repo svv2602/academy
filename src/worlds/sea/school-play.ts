@@ -17,7 +17,7 @@ import { SCHOOL_CARDS, runLesson, schoolOf } from '../../game/school';
 import { boardDots } from '../../ui/trainer';
 import { artNow, artOf } from '../../ui/book-art';
 import { showArt } from '../../ui/drawing-view';
-import type { SpokenKey } from '../../ui/strings';
+import { t, type SpokenKey } from '../../ui/strings';
 import { SCHOOL } from './layout';
 import { buildSchool } from './school-look';
 
@@ -78,5 +78,22 @@ export function createSeaSchool(g: Game, stage: Stage): SeaSchool {
       const m = schoolOf(g.save, WORLD);
       return { at: { x: SCHOOL.x, z: SCHOOL.z }, bell: { x: bell.x, z: bell.z }, on, lessons: m.lessons, days: [...m.days], cards: [...m.cards], said, last };
     },
+  };
+}
+
+/**
+ * The school as an episode of the world's walkthrough (tools/world-pass.mjs step 4e, kind "school"): at `meet` - the
+ * bell - the action button `lessonLabel`; `lines` - Pantsyr's words of a lesson; state() - SeaSchool.debug().
+ */
+export function schoolEpisode(school: SeaSchool) {
+  const d = school.debug();
+  return {
+    id: 'school',
+    kind: 'school',
+    due: () => true,
+    meet: { x: d.bell.x, z: d.bell.z },
+    get lessonLabel() { return t('sea_school'); },
+    lines: { start: 'pantsyr_school_start', seal: 'pantsyr_school_seal', card: 'pantsyr_school_card', again: 'pantsyr_school_again', hi: 'sea_school_hi' },
+    state: () => school.debug(),
   };
 }

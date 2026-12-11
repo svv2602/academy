@@ -263,6 +263,8 @@ export const EPISODES_PASSES = [
   { part: 'episodes', world: 'sea', episodes: ['sea_grotto', 'echo'] },
   // Pantsyr's voyage at the captain's porthole (2026-12-07): a pass of its own - its scene twice in the hold
   { part: 'episodes', world: 'sea', episodes: ['voyage'] },
+  // Pantsyr's school of the measures (2026-12-11): a pass of its own - three lessons at the bell and the book's «Табель»
+  { part: 'episodes', world: 'sea', episodes: ['school'] },
   // the owlet's hide-and-seek in the forest (PLAY-60): a pass of its own, its places pictured (tools/world-pass.mjs seekPlaces)
   { part: 'episodes', world: 'forest', episodes: ['owlet_hide'] },
   // Shustrik's accidental forest (2026-12-07): a pass of its own - the owlet's is near 60 % of its limit
@@ -305,6 +307,9 @@ export const EPISODES_SLOWEST_S = {
   // 220 s on a slow runner) and its scene twice, some 100 s of game time, times the runner's 1.65
   // the sea's voyage: measured 143 s in the gate of 2026-12-07 (run 47916720318), × 1.65
   'sea:voyage': 240,
+  // Pantsyr's school (2026-12-11): estimated before its first run on a runner - the start of a pass and its lessons
+  // (two of four tasks, one closed; some 110 s of game time) and the book, times the runner's 1.65, as the voyage's
+  'sea:school': 300,
   // the forest's (PLAY-60): 338 s on the runner 1.14 times as long, some 296 s on the faster, times 1.65 (320 s estimated)
   'forest:owlet_hide': 489,
   // Shustrik's accidental forest (2026-12-07): 279 s and 295 s in the probe 47930394254 (2026-12-08), its fastest seen
