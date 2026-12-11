@@ -70,7 +70,7 @@ import { tradeState } from '../ui/trade';
 import { natureState } from '../core/nature';
 import { clearErrors, errors } from '../core/errlog';
 import { carry, perform } from './hero-acts';
-import { DRESSES, HAIRDOS, PATTERNS, SHOES, giveWear, outfitOf, setShoeColor, wear as wearOutfit, wearPlaceSeason, type Season } from './wardrobe';
+import { DRESSES, HAIRDOS, PATTERNS, SHOES, giveWear, outfitOf, setShoeColor, wear as wearOutfit, wearPlaceSeason } from './wardrobe';
 import type { WardrobeSave } from '../core/save';
 
 /** Pictures of the book drawn for the walkthrough (`__game.bookArt.fake`): a postcard 16:9, the rest square; a colour by name. */

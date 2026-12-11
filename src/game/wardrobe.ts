@@ -9,6 +9,7 @@
  * The colours stay free: the dress takes `save.dress` as always, the shoes any colour of the dress palette.
  */
 import type { Save, WardrobeSave } from '../core/save';
+import type { Season } from './season';
 
 /** The patterns of the dress; `plain` is the dress as it always was. */
 export const PATTERNS = ['plain', 'dots', 'flowers', 'stripes', 'waves', 'candy', 'starry', 'rainbow'] as const;
@@ -324,8 +325,6 @@ export function patternAt(id: PatternId, p: BodyPoint, base: string): Paint {
 // ---- her season wear (?hero=new, the customer 2026-12-11: «да, зима и осень сейчас, первый набор от родителей»;
 // src/game/hero-season.ts glues it on) ----
 
-/** The seasons of the year (the same as src/game/season.ts of the seasons' stream). */
-export type Season = 'winter' | 'spring' | 'summer' | 'autumn';
 /** The season things, by the season they are worn in. */
 export const SEASON_WEAR = {
   winter: ['season-hat', 'season-scarf', 'season-mittens', 'season-boots', 'season-jacket'],
