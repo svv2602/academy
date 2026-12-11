@@ -30,6 +30,7 @@ import { generateBridge, showBridgeInWorld } from './bridge';
 import { generateGears, generateHands, showGearsInWorld, showHandsInWorld } from './clock';
 import { generateClouds, showCloudsInWorld } from './clouds';
 import { generateRink, showRinkInWorld } from './rink';
+import { generateWhose, showWhoseInWorld } from './whose';
 import { generateWeigh, showWeighInWorld } from './weigh';
 import { taskFrame } from './core';
 import { showGladesInWorld } from './glades';
@@ -82,6 +83,7 @@ const KINDS: Record<string, (level: number, upright: boolean) => Framed> = {
   showCloudsInWorld: (l) => showCloudsInWorld(new THREE.Scene(), generateClouds('add', l, createRng(`f-clouds-${l}`)), { x: 0, z: 0, y: 1.5, facing: 0, length: 12 }, hooks,
     { reach: 60, scope: scope(), hero: { root: new THREE.Object3D(), heading: 0 } }),
   showWindsInWorld: (l) => showWindsInWorld(new THREE.Scene(), generateWinds(l, createRng(`f-winds-${l}`)), { x: 0, z: 0, y: 0, facing: 0 }, hooks, { reach: 60, scope: scope() }),
+  showWhoseInWorld: (l) => showWhoseInWorld(new THREE.Scene(), generateWhose(l, 'lis', createRng(`f-whose-${l}`)), { x: 0, z: 0, y: 0, facing: 0 }, hooks, { reach: 60, scope: scope() }),
   showRinkInWorld: (l, upright) => showRinkInWorld(new THREE.Scene(), generateRink(l, createRng(`f-rink-${l}`)), { x: 0, z: 0, y: 0, facing: 0 }, hooks, { reach: 60, scope: scope(), upright }),
   showGearsInWorld: (l, upright) => showGearsInWorld(new THREE.Scene(), generateGears(l, createRng(`f-gears-${l}`)), { x: 0, z: 0, y: 0, facing: 0 }, hooks, { reach: 60, scope: scope(), upright }),
   showHandsInWorld: (l) => showHandsInWorld(new THREE.Scene(), generateHands(l, createRng(`f-hands-${l}`)), { x: 0, z: 0, y: 0, facing: 0 }, hooks, { reach: 60, scope: scope() }),

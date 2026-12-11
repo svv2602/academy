@@ -17,6 +17,8 @@ const uk = {
   reserve_tracks: 'Сліди', reserve_scales: 'Терези', reserve_clock: 'Годинник', reserve_rink: 'Ковзанка',
   reserve_rink_ask: 'Клади стрілки, а я поїду! Тільки врахуй: я зупиняюся аж біля замету.',
   reserve_rink_way: 'Ковзанчик чекає біля ковзанки.',
+  reserve_tracks_way: 'Іди по слідах до знахідок: {n} з {of}.',
+  reserve_tracks_whose: 'Чий це слід? Знайди картку з таким самим слідом.',
   reserve_cam: 'Фотопастка', reserve_tree: 'Дубок',
   // Leleka's question at the scales (WORLD-32), a subtitle under a recorded line until her own line is recorded
   reserve_scales_ask: 'Постав гирі на шальку, щоб терези вирівнялися.',

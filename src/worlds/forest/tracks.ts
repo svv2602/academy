@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { sfx } from '../../core/audio';
 import type { Game } from '../../game/context';
+import { along, upTo } from '../../game/trail';
 import { createTracks, type Tracks } from '../../game/prints';
 import { recordTask, worldLevel } from '../../game/skills';
 import type { CountSpec } from '../../game/tasks/count';
@@ -46,36 +47,6 @@ export interface NutsSearch extends WorldTask {
 function trackLine(from: Place): Place[] {
   const line = [...PATHS[PATHS.length - 1]];          // the squirrel's tracks: the grove -> the Ash
   return [from, ...line.slice(1)];
-}
-
-/** Points along a line of points at the distances `ds` (m from its start). */
-function along(line: readonly Place[], ds: readonly number[]): (Place & { dx: number; dz: number })[] {
-  const out: (Place & { dx: number; dz: number })[] = [];
-  for (const want of ds) {
-    let left = want;
-    for (let i = 0; i < line.length - 1; i++) {
-      const a = line[i], b = line[i + 1], len = Math.hypot(b.x - a.x, b.z - a.z);
-      if (left <= len || i === line.length - 2) {
-        const k = Math.min(1, left / len), dx = (b.x - a.x) / len, dz = (b.z - a.z) / len;
-        out.push({ x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, dx, dz });
-        break;
-      }
-      left -= len;
-    }
-  }
-  return out;
-}
-
-/** The start of a line of points up to `dist` m along it. */
-function upTo(line: readonly Place[], dist: number): Place[] {
-  const out: Place[] = [line[0]];
-  let left = dist;
-  for (let i = 0; i < line.length - 1 && left > 0; i++) {
-    const a = line[i], b = line[i + 1], len = Math.hypot(b.x - a.x, b.z - a.z), k = Math.min(1, left / len);
-    out.push({ x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k });
-    left -= len;
-  }
-  return out;
 }
 
 export function createNutsSearch(g: Game): NutsSearch {

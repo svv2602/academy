@@ -19,6 +19,7 @@ import { worldTaskPlayer, worldTaskProblems } from '../../game/worldtasks/play';
 import { CLOCK, FAN_SPOT, HOME_WICKET, HOMES, LANDMARKS, LANDS, RADIUS, RINK_FAR, ROUTE, SPAWN, landOf } from './layout';
 import { RINK_STEP, createRink } from './rink';
 import { SCALES_STEP, createWeigh } from './scales';
+import { TRACKS_STEP, createTracksStep } from './tracks';
 import { buildScenery } from './scenery';
 import { strings } from './strings';
 
@@ -41,7 +42,7 @@ import { strings } from './strings';
  * she takes it there by the action button (FEATHERS). `plays`: the games again of «А ще одну?» (the document's table).
  */
 export const FRIENDS: readonly CharacterDef[] = [
-  { id: 'burmylo', emoji: '🦡', ...HOMES.burmylo, steps: ['tale', 'sort'], plays: ['count', 'sort'], shard: '#f4efe6' },
+  { id: 'burmylo', emoji: '🦡', ...HOMES.burmylo, steps: ['tale', TRACKS_STEP], plays: ['count', 'sort'], shard: '#f4efe6' },
   { id: 'leleka', emoji: '🪶', ...HOMES.leleka, steps: ['tale', SCALES_STEP], plays: ['add', 'sub'], shard: '#ffffff' },
   { id: 'shustriachka', emoji: '🐿️', ...HOMES.shustriachka, steps: ['tale', 'measure'], plays: ['pattern', 'pairs'], shard: '#efe2c4' },
   { id: 'povilna', emoji: '🐢', ...HOMES.povilna, steps: ['tale', 'add', 'part'], plays: ['compose', 'compare'], shard: '#e9dcc8' },
@@ -53,12 +54,12 @@ export const FRIENDS: readonly CharacterDef[] = [
  * skill; `inWorld` - played in the world already, else standing in as the panel task of its skill until its piece
  * comes. The scales (WORLD-32, ./scales.ts) are played in the world, written to the measures - the grams and kilograms
  * of the reserve only (the lead's decision of 2026-12-11); the rink (WORLD-36, ./rink.ts) too, written to no skill
- * (WorldDef.noSkill). Standing in: the tracks (WORLD-15's, the choice of a track) as the sorting; the sapling
- * (WORLD-35, by days) as the measures; the feeding clock (WORLD-33) as an addition until the skill «Час» comes. The
+ * (WorldDef.noSkill); Burmylo's tracks (WORLD-15's sequel, ./tracks.ts) too, their cards written to «Класифікація».
+ * Standing in: the sapling (WORLD-35, by days) as the measures; the feeding clock (WORLD-33) as an addition until the skill «Час» comes. The
  * trail camera (WORLD-34) is a deed of no chain: it comes with its step.
  */
 export const LATER_IN_WORLD = [
-  { owner: 'burmylo', step: 1, now: 'sort', card: 'WORLD-15', skill: 'sort' },
+  { owner: 'burmylo', step: 1, now: TRACKS_STEP, card: 'WORLD-15', skill: 'classify', inWorld: true },
   { owner: 'leleka', step: 1, now: SCALES_STEP, card: 'WORLD-32', skill: 'measure', inWorld: true },
   { owner: 'shustriachka', step: 1, now: 'measure', card: 'WORLD-35', skill: 'measure' },
   { owner: 'povilna', step: 1, now: 'add', card: 'WORLD-33', skill: 'time' },
@@ -232,9 +233,12 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
   // Kovzanchyk's rink (WORLD-36): a background step ending in a task played on the ice, written to no skill (./rink.ts)
   const rink = createRink(g, player, scope);
   scope.own(() => rink.dispose());
+  // Burmylo's tracks (WORLD-15's sequel): a background step - the trail to the finds, the cards «Чий це слід?» at its end
+  const trail = createTracksStep(g, player, scope);
+  scope.own(() => trail.dispose());
   // The tasks of the chains: the panel ones by the shared conversation; `part` and the deeds in the world here (their
   // ids are the world's `worldTasks`); a deed of a later step (LATER_IN_WORLD) joins this record under its own id.
-  const tasks: Record<string, WorldTask> = { part, [SCALES_STEP]: weigh, [RINK_STEP]: rink };
+  const tasks: Record<string, WorldTask> = { part, [SCALES_STEP]: weigh, [RINK_STEP]: rink, [TRACKS_STEP]: trail };
   const wrongTasks = worldTaskProblems(reserve.worldTasks, tasks);
   if (wrongTasks.length) throw new Error(`the reserve: ${wrongTasks.join('; ')}`);
   const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks });
@@ -284,6 +288,7 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
       update: (dt, time, canMove) => {
         weigh.update(dt, time);
         rink.update(dt, time, canMove);
+        trail.update(dt, time, canMove);
         const hp = hero.root.position;
         for (const n of npcs) {
           n.actor.face(Math.hypot(n.pos.x - hp.x, n.pos.z - hp.z) < 7 ? Math.atan2(hp.x - n.pos.x, hp.z - n.pos.z) : n.def.heading, dt, 3);
@@ -308,7 +313,7 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
         fan.visible = ws.final;
       },
       goal: () => {
-        const r = rink.goal();
+        const r = rink.goal() ?? trail.goal();
         if (r) return r;
         const f = feathers.find(waiting);
         if (f) return f.mesh.position;
@@ -334,6 +339,7 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
         if (worldTaskDoor(g).solve()) return 'world task';
         // the rink waiting: she is brought to its stand (./rink.ts `cheat`) - the field opens there
         if (rink.cheat()) return 'rink';
+        if (trail.cheat()) return 'tracks';
         const f = feathers.find(waiting);
         if (!f) return '';
         take(f);
@@ -365,6 +371,6 @@ export const reserve: WorldDef<Record<string, never>, WorldSky> = {
   load: loadReserve,
   build: buildReserve,
   // the deeds played in the world (./scales.ts); the others stand in as panel tasks until their pieces (LATER_IN_WORLD)
-  worldTasks: [SCALES_STEP, RINK_STEP],
+  worldTasks: [SCALES_STEP, RINK_STEP, TRACKS_STEP],
   noSkill: [RINK_STEP],
 };
