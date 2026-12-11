@@ -6941,5 +6941,349 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_reserve_open": {
+  "text": "Дивись, третя хвіртка відчинилася! За нею — заповідник.",
+  "heard": "Дивись, третя хвіртка відчинилася, за нею заповідник.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/burmylo_hi@Charon": {
+  "text": "Добрий день! Я Бурмило, доглядач заповідника. Усіх, хто тут живе, я знаю і записую в журнал.",
+  "heard": "Добрий день, я Бурмило, доглядач заповідника. Усіх, хто тут живе, я знаю і записую в журнал.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/burmylo_tale@Charon": {
+  "text": "У моєму журналі є одна історія з числами. Прочитай і полічи, помічнице.",
+  "heard": "У моєму журналі є одна історія з числами. Прочитай і полічи, помічнице.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/burmylo_t3@Charon": {
+  "text": "По глині тягнуться сліди. Підемо по них — і дізнаємося, хто тут ходив.",
+  "heard": "По глині тягнуться сліди. Підемо по них і дізнаємося, хто тут ходив.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/burmylo_done@Charon": {
+  "text": "Ось і записали! Тримай перше перо Лелеки. Ти справжня помічниця доглядача.",
+  "heard": "Ось і записали. Тримай перше перо лелеки. Ти справжня помічниця доглядача!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/burmylo_again_1@Charon": {
+  "text": "Сьогодні в журналі новий запис: «Помічниця прийшла. Усі звірі раді».",
+  "heard": "Сьогодні в журналі новий запис. Помічниця прийшла, усі звірі раді.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/burmylo_again_2@Charon": {
+  "text": "Тихо… Чуєш? Це дятел. Я його теж записав.",
+  "heard": "Тихо, чуєш? Це дятел. Я його теж записав.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/leleka_hi@Sulafat": {
+  "text": "Ой, нарешті поміч! Я Тітка Лелека, лікарка. У моїй лікарні завжди є кого полікувати.",
+  "heard": "Ой, нарешті поміч! Я тітка Лелека, лікарка. У моїй лікарні завжди є кого полікувати.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/leleka_tale@Sulafat": {
+  "text": "Сідай, лікарко, ось тобі моя історія. Прочитай — і порахуймо разом.",
+  "heard": "Сідай, лікарко, ось тобі моя історія. Прочитай і порахуймо разом.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/leleka_t3@Sulafat": {
+  "text": "Малечу треба нагодувати, але корму — рівно стільки, скільки треба. Допоможеш зважити?",
+  "heard": "Малечу треба нагодувати, але корму рівно стільки, скільки треба. Допоможеш зважити?",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/leleka_done@Sulafat": {
+  "text": "Усі нагодовані, усі здорові! Тримай перо — я його берегла саме для тебе.",
+  "heard": "Усі нагодовані, усі здорові. Тримай перо, я його берегла саме для тебе.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/leleka_again_1@Sulafat": {
+  "text": "Чайченя вже майже одужало. Бачиш, як махає крилом?",
+  "heard": "Це цяня ўжо майже одужало. Бачыш, як махае крылом?",
+  "score": 0.809,
+  "style": "warm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/leleka_again_2@Sulafat": {
+  "text": "Ой, де ж мої окуляри? А, вони в мене на дзьобі!",
+  "heard": "Ой, де ж мої окуляри? А, вони в мене на дзьобі!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/shustriachka_hi@Leda": {
+  "text": "Привіт-привіт! Я Шустрячка! Я знаю кожну нору в степу. Загадку хочеш?",
+  "heard": "Привіт-привіт! Я Шустрячка. Я знаю кожну нору в степу. Загадку хочеш?",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/shustriachka_tale@Leda": {
+  "text": "Ось тобі моя історія! Читай швиденько — і рахуй!",
+  "heard": "Ось тобі моя історія, читай швиденько і рахуй!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/shustriachka_t3@Leda": {
+  "text": "У мене є жолудь! Посадимо його в степу — і виросте дубок, а під ним буде тінь.",
+  "heard": "У мене є жолудь, посадимо його в степу і виросте дубок, а під ним буде тінь.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/shustriachka_done@Leda": {
+  "text": "Ура, дубок росте! Тримай перо, я його знайшла в ковилі.",
+  "heard": "Гура, дубок росте! Тримай перо, я його знайшла в Ковелі.",
+  "score": 0.971,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/shustriachka_again_1@Leda": {
+  "text": "Мій братик знову сховався. Ні, не в цій норі! І не в цій…",
+  "heard": "Ні, братик знову сховався. Ні, не в цій норі. І не в цій.",
+  "score": 0.971,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/shustriachka_again_2@Leda": {
+  "text": "А ти знала, що ховрашки взимку сплять? А я ще ні!",
+  "heard": "А ти знала, що ховрашки взимку сплять? А я ще ні.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/povilna_hi@Charon": {
+  "text": "Добридень, онученько… Я Бабця Повільна. Поспішати мені нікуди — я вже вдома, в оазисі.",
+  "heard": "Добрий день, онученько. Я бабця повільна, поспішати мені нікуди. Я вже вдома, в оазисі.",
+  "score": 0.988,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/povilna_tale@Charon": {
+  "text": "Сідай поруч, онученько. Я розповім тобі історію, а ти полічи.",
+  "heard": "Сідай поруч, онученько, я розповім тобі історію, а ти полічи.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/povilna_t3@Charon": {
+  "text": "Звірі приходять до годівнички за годинником. Постав стрілки, а я скажу, на котру.",
+  "heard": "Звірі приходять до годівнички за годинником. Постав стрілки, а я скажу, на котру.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/povilna_done@Charon": {
+  "text": "Усі прийшли вчасно. Дякую, онученько. Повільно — а все встигли.",
+  "heard": "Усі прийшли вчасно. Дякую, онученько. Повільно, а все встигли.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/povilna_again_1@Charon": {
+  "text": "Я сто років рахую дні. Сьогоднішній — один із найкращих.",
+  "heard": "Я сто років врахую дні. Сьогоднішній — один із найкращих.",
+  "score": 0.99,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/povilna_again_2@Charon": {
+  "text": "Посидь у тіні. Пісок гарячий, а тут — прохолодно.",
+  "heard": "Пасыць у цені. Пясок гарачы, а тут прахалодна.",
+  "score": 0.736,
+  "style": "warm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/kovzanchyk_hi@Leda": {
+  "text": "Привіт! Я Ковзанчик! Я вчуся кататися. Дивись! Ой… Ха-ха, знову впав!",
+  "heard": "Привіт! Я Ковзанчик. Я вчуся кататися. Дивись! Ой, знову впав.",
+  "score": 0.949,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/kovzanchyk_tale@Leda": {
+  "text": "Поки я підводжуся, прочитай мою історію!",
+  "heard": "Поки я підводжуся, прочитай мою історію.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/kovzanchyk_t3@Leda": {
+  "text": "Проклади мені шлях по льоду! Я поїду, куди покажуть стрілки.",
+  "heard": "Проклади мені шлях по льоду. Я поїду, куди покажуть стрілки.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/kovzanchyk_done@Leda": {
+  "text": "Я доїхав! І жодного разу не впав! Ну… один раз.",
+  "heard": "Я доїхав і жодного разу не впав! Ну, один раз.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/kovzanchyk_again_1@Leda": {
+  "text": "Хочеш, я проїду на животі? Жух!",
+  "heard": "Хочеш, я приїду на животі? Жжух!",
+  "score": 0.947,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/kovzanchyk_again_2@Leda": {
+  "text": "Мама каже, пінгвіни живуть на півдні. А я поки тут — лікуюся.",
+  "heard": "Мама каже, пінгвіни живуть на півдні, а я поки тут лікуюся.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/burmylo_tracks_start@Charon": {
+  "text": "Іди по слідах. Вони приведуть до того, хто їх лишив.",
+  "heard": "Іди по слідах, вони приведуть до того, хто їх лишив.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/burmylo_tracks_pick@Charon": {
+  "text": "Ось і кінець стежки. Чий це слід? Вибери.",
+  "heard": "Ось і кінець стежки. Чий це слід? Вибери.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/burmylo_tracks_ruler@Charon": {
+  "text": "Приклади лінійку. Скільки сантиметрів один крок?",
+  "heard": "Приклади лінійку. Скільки сантиметрів один крок?",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/burmylo_tracks_ok@Charon": {
+  "text": "Правильно! Я запишу це в журнал.",
+  "heard": "Правильно, я запишу це в журнал.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_tracks_hint_1": {
+  "text": "Подивись, скільки пальців на сліді.",
+  "heard": "Подивись, скільки пальців на сліді?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_tracks_hint_2": {
+  "text": "Порівняй сліди на картках зі слідом на глині.",
+  "heard": "Порівняй сліди на картках зі слідом на глині.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_tracks_hint_3": {
+  "text": "Ось ця картка світиться. Торкнися її!",
+  "heard": "Ось ця картка світиться, торкнися її.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/leleka_scales_start@Sulafat": {
+  "text": "Постав гирі на шальку, щоб терези вирівнялися.",
+  "heard": "Постав гирі на шальку, щоб терези вирівнялися.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/leleka_scales_tip@Sulafat": {
+  "text": "Ой, хитаються! Зніми гирю або додай іншу — спробуй ще.",
+  "heard": "Ой, хитаються... Зніми гирю або додай іншу. Спробуй ще.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/leleka_scales_ok@Sulafat": {
+  "text": "Рівно! Саме стільки корму й треба.",
+  "heard": "Рівно, саме стільки корму і треба.",
+  "score": 0.969,
+  "style": "joy",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_scales_hint_1": {
+  "text": "Подивись на число на мисці. Скільки кілограмів треба?",
+  "heard": "Подивись на число на мисці. Скільки кілограмів треба?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_scales_hint_2": {
+  "text": "Склади гирі, щоб разом вийшло це число.",
+  "heard": "Склади «гри», щоб разом вийшло це число.",
+  "score": 0.959,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }
