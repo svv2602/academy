@@ -18,6 +18,10 @@
   font-size: calc(var(--p) * .42); line-height: calc(var(--p) * .62); box-shadow: 0 1px 0 #d4508f; }
 @media (max-height: 430px) {
   .t-sum3 .group.framed { padding: 1px 3px 3px; gap: 1px; }
+  /* A story with a picture of two frames (a number over ten), its example under them at rung 2 and the line of its
+     condition over them: the panel stood up to 57 px from the top of 832x384, its condition under the cat's bubble
+     (the runner, 2026-12-12). Its cells a size smaller, there only. */
+  .t-story:has(.tf + .tf) .tf { --p: clamp(22px, min(4vw, 6.2vh), 40px); }
 }
 
 /* The missing number of a take away: the things on a row of their own, the example in numbers under them. */

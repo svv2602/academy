@@ -249,6 +249,14 @@ describe('the scatter stays inside its stage', () => {
     expect(side, `across ${across} px past a margin of ${mx}, the counted number ${bx} px out at the side`).toBeGreaterThanOrEqual(across - mx + bx);
   });
 
+  it('no rule of the main sheet takes the top of a scatter\'s stage away: the line of the condition over it did (2026-12-12)', () => {
+    // `.t-cond + .t-stage { padding-top: 0 }` of a low window outweighed `.t-stage.cpa-scatter` (the same weight, a later
+    // sheet): the things of a count of level 3 moved 14 px over the stage's top on the phone
+    const main = readFileSync(join(__dirname, '../../style.css'), 'utf8');
+    const zeroing = [...main.matchAll(/([^{}]*\.t-stage[^{}]*)\{[^}]*padding(?:-top)?: 0[;\s}]/g)].map((m) => m[1].trim());
+    expect(zeroing.filter((sel) => sel.includes('+') && !sel.includes(':not(.cpa-scatter)'))).toEqual([]);
+  });
+
   it('no thing of a scatter lies over another: the gaps of its stage take the moves of two neighbours toward each other', () => {
     // Wherever the rows break (the width of the screen and of its emoji decide it: ten things of a count went in two rows
     // on the runner and in one on a Mac, 2026-12-05), two neighbours of a row and two things of rows one over the other
