@@ -8,6 +8,7 @@ import { declared, marked, ready } from '../../game/describe';
 import { createDialogue } from '../../game/dialogue';
 import { flyoverOf, setTour, tour, type FlyoverPath } from '../../game/flyover';
 import { createGear } from '../../game/gear';
+import { loadOwnPets } from '../../game/pets';
 import { buildWicket } from '../../game/meadow/wicket';
 import type { Spot } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
@@ -16,13 +17,14 @@ import { travel } from '../../game/travel';
 import type { Arrival, BuiltWorld, CharacterDef, MusicParams, Npc, WorldDef, WorldGround, WorldItem, WorldLines, WorldSky, WorldTask } from '../../game/world';
 import { worldTaskDoor } from '../../game/worldtasks/core';
 import { worldTaskPlayer, worldTaskProblems } from '../../game/worldtasks/play';
-import { CLOCK, FAN_SPOT, HOME_WICKET, HOMES, LANDMARKS, LANDS, RADIUS, RINK_FAR, ROUTE, SPAWN, landOf } from './layout';
+import { CLOCK, FAN_SPOT, HOME_WICKET, HOMES, KHOVRASHOK, LANDMARKS, LANDS, RADIUS, RINK_FAR, ROUTE, SPAWN, landOf } from './layout';
 import { createCamera } from './camera';
 import { FEED_STEP, createFeeding } from './feeding';
 import { RINK_STEP, createRink } from './rink';
 import { SAPLING_STEP, createSapling } from './sapling';
 import { SCALES_STEP, createWeigh } from './scales';
 import { TRACKS_STEP, createTracksStep } from './tracks';
+import { createRescue } from './rescued';
 import { buildScenery } from './scenery';
 import { strings } from './strings';
 
@@ -117,8 +119,12 @@ function buildSky(scene: THREE.Scene): WorldSky {
   return { sun, sunOffset: new THREE.Vector3(-20, 34, 16) };
 }
 
-/** Nothing to load: the grey build is made of shapes (and the heroine and the cat are the game's). */
-const loadReserve = (_scene: THREE.Scene, _save: Save, _touch: boolean): Promise<Record<string, never>> => Promise.resolve({});
+/**
+ * Nothing to load: the grey build is made of shapes (and the heroine and the cat are the game's); Khovrashok, the pet,
+ * is a figure of our own (src/game/pet-shape.ts), built as a pet's own load (src/game/pets.ts), nothing asked for.
+ */
+const loadReserve = (_scene: THREE.Scene, _save: Save, _touch: boolean, scope: WorldScope): Promise<Record<string, never>> =>
+  loadOwnPets('reserve', ['khovrashok'], scope).then(() => ({}));
 
 /** Flat ground: round obstacles and the edge of the reserve keep a walker in (as the glade's). */
 export const colliders: { x: number; z: number; r: number }[] = [];
@@ -203,6 +209,8 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
     return { def, actor, pos, mark, idle: 'Idle', timer: 0 };
   });
   const finished = (n: Npc) => (ws.quests[n.def.id] ?? 0) >= n.def.steps.length;
+  // the babies saved as the residents' chains end (./rescued.ts): they go to live on «Моя галявина»
+  const rescue = createRescue(g, ws, npcs, finished);
   const npc = (id: string) => npcs.find((n) => n.def.id === id)!;
 
   // ----- the feathers that lie in the world (WORLD-08): the step `part` of Povilna's and Kovzanchyk's chains -----
@@ -308,6 +316,7 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
         sapling.update(dt, time, canMove);
         camera.update(time);
         feeding.update(dt, time, canMove);
+        rescue.update();
         const hp = hero.root.position;
         for (const n of npcs) {
           n.actor.face(Math.hypot(n.pos.x - hp.x, n.pos.z - hp.z) < 7 ? Math.atan2(hp.x - n.pos.x, hp.z - n.pos.z) : n.def.heading, dt, 3);
@@ -354,6 +363,7 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
         sapling: sapling.debug,
         // the trail camera (./camera.ts): its fullest window for the measurements, its day's lever (piece 10)
         trailCamera: camera.debug,
+        reserveRescued: rescue.list,
         reserveMap: { lands: LANDS, route: ROUTE, landmarks: LANDMARKS, wicket: HOME_WICKET, spawn: SPAWN, radius: RADIUS, landOf },
       },
       talk: (id) => { void dialogue.talk(npc(id)); },
@@ -398,4 +408,7 @@ export const reserve: WorldDef<Record<string, never>, WorldSky> = {
   // the deeds played in the world (./scales.ts); the others stand in as panel tasks until their pieces (LATER_IN_WORLD)
   worldTasks: [SCALES_STEP, RINK_STEP, TRACKS_STEP, FEED_STEP],
   noSkill: [RINK_STEP],
+  // Khovrashok, Shustriachka's little brother, by the burrows once her chain is done; the shared recorded word until the
+  // world's own (reserve_pet_found, reserve_pet_follow) comes with its voice
+  pet: { species: 'khovrashok', at: KHOVRASHOK, after: 'shustriachka', found: 'pet_chosen' },
 };

@@ -60,6 +60,9 @@ export const HOMES: Record<string, Place & { heading: number }> = {
   kovzanchyk: { x: LANDS.polar.x + 5, z: LANDS.polar.z - 4, heading: 2.5 },
 };
 
+/** Khovrashok, Shustriachka's little brother (the world's pet, PLAY-09): by the burrows of the steppe. */
+export const KHOVRASHOK: Place = { x: LANDS.steppe.x - 1.6, z: LANDS.steppe.z + 3.4 };
+
 /** Leleka's scales with the feed (WORLD-32) in the middle of the shore: she looks at them east, from the yard's side. */
 export const SCALES_AT = { x: LANDS.shore.x, z: LANDS.shore.z - 1, facing: Math.PI / 2 } as const;
 

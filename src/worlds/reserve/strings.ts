@@ -21,6 +21,12 @@ const uk = {
   reserve_sapling_way: 'Посади жолудь у степу, там, де світиться.',
   reserve_tracks_whose: 'Чий це слід? Знайди картку з таким самим слідом.',
   reserve_cam: 'Фотопастка', reserve_tree: 'Дубок',
+  // the babies saved (PLAY-69, ./rescued.ts): the cat's words, subtitles until the world's voice brings them spoken
+  reserve_saved_forest: 'Зайченя одужало! Воно поїде жити на твою галявину.',
+  reserve_saved_steppe: 'Бабаченя поїде з нами на галявину. Там для нього є місце.',
+  reserve_saved_shore: 'Чайченя вже літає! Візьмемо його додому, у вольєр.',
+  reserve_saved_desert: 'Фенек вушками махає — він згоден переїхати до нас!',
+  reserve_saved_polar: 'Тюленятко їде на галявину! Там зробимо йому ставочок.',
   // the trail camera (WORLD-34, ./camera.ts): the lands on its card, its window's two lines, the wait for its day
   reserve_land_forest: 'Ліс', reserve_land_steppe: 'Степ', reserve_land_shore: 'Берег', reserve_land_desert: 'Пустеля',
   reserve_land_polar: 'Крижаний край',

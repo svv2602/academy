@@ -70,6 +70,11 @@ export interface WorldState {
    * version: absent until the first; mended where read (a damaged entry is skipped, unknown ones are kept).
    */
   marks?: Record<string, { v: string; day: string; told?: true }>;
+  /**
+   * The babies saved in this world (PLAY-69, «Заповідник»: src/worlds/reserve/rescued.ts), their ids in the order saved;
+   * they live on «Моя галявина». An optional field, no new version: absent until the first; mended where read.
+   */
+  rescued?: string[];
 }
 /** The stored wardrobe (`Save.wardrobe`, src/game/wardrobe.ts): ids of patterns and pairs, a colour `#rrggbb`. */
 export interface WardrobeSave {
