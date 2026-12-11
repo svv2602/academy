@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { BEAT, BOW_PINK, BOW_WHITE, bowColour, bowGeometry, tintOver, wingGeometry } from './hero-feet';
+import { heroNew } from './hero';
 
 const tris = (g: { getAttribute(n: string): { count: number } }) => g.getAttribute('position').count / 3;
 
@@ -33,5 +34,11 @@ describe('the shapes on her shoes (step 1г of the wardrobe)', () => {
     expect(sh.vertexShader).toContain('vFeetTint = feetTint;');
     expect(sh.fragmentShader).toContain('mix(diffuseColor.rgb, vFeetTint.rgb, vFeetTint.a)');
     expect(m.customProgramCacheKey()).toContain('feetTint');
+  });
+});
+
+describe('the new heroine behind ?hero=new (step A of her replacement)', () => {
+  it('is on only for hero=new, the old heroine stays the default', () => {
+    expect([heroNew('?hero=new'), heroNew('?debug&hero=new'), heroNew(''), heroNew('?hero=old'), heroNew('?hero')]).toEqual([true, true, false, false, false]);
   });
 });

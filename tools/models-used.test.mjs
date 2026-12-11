@@ -18,6 +18,11 @@ const onDisk = readdirSync(join(root, 'public/models'), { recursive: true, withF
   .map((e) => join(e.parentPath, e.name).slice(join(root, 'public').length + 1).split('\\').join('/'))
   .sort();
 const listed = JSON.parse(readFileSync(join(root, 'tools/models-used.json'), 'utf8'));
+// The new heroine (public/models/hero-new/, src/game/hero.ts heroNew) is loaded only behind ?hero=new: the walkthroughs
+// play the old one, so her folder is not in their list; the walkthrough with E2E_HERO=new requests it. Only her model
+// and its texture may lie there.
+const HERO_NEW = ['models/hero-new/child.glb', 'models/hero-new/tex/T_HeroNew_BaseColor.webp'];
+const heroNew = (p) => p.startsWith('models/hero-new/');
 
 describe('tools/models-used.json', () => {
   it('is a non-empty list of paths under models/', () => {
@@ -34,8 +39,13 @@ describe('tools/models-used.json', () => {
 
   it('lists every file in public/models (no unused model is shipped)', () => {
     const known = new Set(listed);
-    const unlisted = onDisk.filter((p) => !known.has(p));
+    const unlisted = onDisk.filter((p) => !known.has(p) && !heroNew(p));
     expect(unlisted, `${unlisted.length} file(s) in public/ that no walkthrough requested: ${unlisted.join(', ')}. ${HOW}`).toEqual([]);
+  });
+
+  it('the new heroine\'s folder holds her model and its texture only (loaded behind ?hero=new)', () => {
+    expect(onDisk.filter(heroNew)).toEqual(HERO_NEW);
+    expect(listed.filter(heroNew), 'the walkthroughs play the old heroine: her folder is not in the list').toEqual([]);
   });
 
   it('lists only files that exist in public/models', () => {

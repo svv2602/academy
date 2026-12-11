@@ -188,7 +188,8 @@ async function measure(browser, url, scale, out, q = 2, budget = false) {
   // the mysterious stars (src/game/mystery-stars.ts): held for the pictures; for --budget a star at every place of the
   // world (the lever `all`, the worst case of their draw call - drawn by her within the world's showR)
   await page.addInitScript((budget) => { for (const k of ['amw-gift-hold', 'amw-break-hold', budget ? 'amw-mystery-all' : 'amw-mystery-hold']) sessionStorage.setItem(k, '1'); }, budget);
-  await page.goto(`${url}?debug&q=${q}&world=${SKY}&scale=${scale}`, { waitUntil: 'networkidle' });
+  // E2E_HERO=new: the new heroine (src/game/hero.ts heroNew), measured as the old one
+  await page.goto(`${url}?debug&q=${q}&world=${SKY}&scale=${scale}${process.env.E2E_HERO === 'new' ? '&hero=new' : ''}`, { waitUntil: 'networkidle' });
   await page.waitForSelector('#play', { state: 'visible', timeout: 120000 }); /* clock: page-load */
   await page.click('#play');
   await page.waitForFunction(() => { const g = window.__game; if (!g) return false; if (g.story?.active) { g.story.skip(); return false; } if (g.flyoverPlayer?.active) { g.flyoverPlayer.skip(); return false; } return !g.busy; }, null, { timeout: 180000, polling: 300 }); /* clock: ceiling */

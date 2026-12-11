@@ -23,6 +23,16 @@ drinking, a chest, a nod, a lantern) come from the same "Universal Animation Lib
 models by Quaternius), from the same mirror (`assets/universal_animation_library/` and `.../universal_animation_library_2/`);
 `tools/pack_hero.mjs --anims-only` takes only the clips the game names into `models-src/hero/anims.glb`.
 
+The new heroine (behind `?hero=new`, the customer's word of 2026-12-11; `models-src/hero-new/child.glb`, shipped as
+`public/models/hero-new/child.glb` with its texture, out of the first load; built with `tools/hero/fit.py` and
+`tools/hero/hair_tone.py`): the mesh and its texture were generated with the model Tripo H3.1 through the Magnific
+service (image to 3D, from three views) on 2026-12-11 on the paid Plus subscription; under the Magnific AI Products
+Terms (§7) the result belongs to the subscriber, so it is dedicated to the public domain under CC0 1.0. The input
+picture (her T-pose) was generated with the model Seedream 5.5 through the same service on 2026-12-11 from the look
+the customer chose (v3, 2026-12-11). The service keeps the prompts: the customer accepted that on 2026-12-10. Tripo's
+skeleton was not used (it has no legs): skeleton and weights our own on the Quaternius "Universal Animation Library"
+skeleton (CC0 1.0, above), the fair right side of the hair toned like the dark left side, the mesh decimated.
+
 Heroine as a child (TECH-14; `models-src/hero/child.glb`, built with `tools/hero/`): the mesh and its texture
 were generated with the Meshy service (https://www.meshy.ai) on a paid plan on 2026-11-15; under Meshy's terms for
 paid plans the model belongs to the customer (not CC0). Skeleton and animations: Quaternius "Universal Animation

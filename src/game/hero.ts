@@ -160,6 +160,12 @@ export function carryIdle(idle: THREE.AnimationClip, carry: THREE.AnimationClip)
  * ground. `groundClips` puts each down by its lowest foot against Idle's.
  */
 const GROUNDED = ['Crouch'];
+/**
+ * The new heroine (?hero=new): her legs are shorter still against her pelvis (big shoes, a high ankle), so every clip
+ * that bends the knees deep put her feet up to 4.7 cm into the ground (the block heroine, 2026-12-11): those go down
+ * to Idle's ground the same way.
+ */
+const GROUNDED_NEW = ['Crouch', 'Jump', 'Land', 'Plant', 'Kneel'];
 /** The foot bones a pose stands on (the measure of the block heroine of tools/shot.mjs). */
 const FEET = ['foot_l', 'foot_r', 'ball_l', 'ball_r'];
 /**
@@ -323,6 +329,15 @@ export async function buildAdult(look: Look & { trim?: string }, height: number,
   return { root, model, clips, setLook, headBone: bones.Head, bones };
 }
 
+/**
+ * The new heroine (step A of her replacement, the customer's word of 2026-12-11): ?hero=new loads her model
+ * (hero-new/child, out of the first load: tools/world-files.mjs HERO_NEW) in place of hero/child. Until her own zones and
+ * parts are made, her texture is shown as it is: the look's colours, patterns and sleeves do not touch it.
+ */
+export function heroNew(search = typeof location === 'undefined' ? '' : location.search): boolean {
+  return new URLSearchParams(search).get('hero') === 'new';
+}
+
 /** Texture regions the look re-paints: found by the colour of the texel (thresholds of the TECH-14 probe). */
 const DRESS = 1, HAIR = 2;
 function region(h: number, s: number, l: number) {
@@ -346,8 +361,9 @@ export async function buildHero(look: Look): Promise<Rig & {
    */
   worldClips(file: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }): Map<string, THREE.AnimationClip>;
 }> {
-  const zonesWait = loadZones(ZONES.size);
-  const [src, anims] = await Promise.all([gltf('hero/child'), gltf('hero/anims')]);
+  const fresh = heroNew();
+  const zonesWait = fresh ? Promise.resolve(null) : loadZones(ZONES.size);
+  const [src, anims] = await Promise.all([gltf(fresh ? 'hero-new/child' : 'hero/child'), gltf('hero/anims')]);
   const model = cloneSkinned(src.scene);
   const [mesh] = skinned(model);
   const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
@@ -364,7 +380,7 @@ export async function buildHero(look: Look): Promise<Rig & {
     for (const t of clip.tracks) if (t.name === 'pelvis.position') t.values = t.values.map((v) => v * by);
   };
   const clips = gameClips(anims.animations, scaledPelvis(restPelvis / restY(anims.scene)));
-  groundClips(model, clips, GROUNDED);
+  groundClips(model, clips, fresh ? GROUNDED_NEW : GROUNDED);
   const carry = clips.get('Carry'), idleClip = clips.get('Idle');
   if (carry && idleClip) clips.set('CarryIdle', carryIdle(idleClip, carry));
   // A world's file of clips has the same UAL skeleton: its pelvis goes through the same scaling, by its own rest pose.
@@ -399,7 +415,7 @@ export async function buildHero(look: Look): Promise<Rig & {
   for (let i = 0; i < n; i++) {
     const p = orig.data;
     col.setRGB(p[4 * i] / 255, p[4 * i + 1] / 255, p[4 * i + 2] / 255, THREE.SRGBColorSpace).getHSL(hsl, THREE.SRGBColorSpace);
-    const r = region(hsl.h, hsl.s, hsl.l);
+    const r = fresh ? 0 : region(hsl.h, hsl.s, hsl.l);
     regions[i] = r; light[i] = hsl.l; mean[r] += hsl.l; count[r]++;
   }
   for (const r of [DRESS, HAIR]) mean[r] /= Math.max(1, count[r]);

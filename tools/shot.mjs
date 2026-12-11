@@ -116,6 +116,8 @@ const seed = process.env.E2E_SEED || '';   // ?seed= of the game (ARCH-08): the 
 const resAuto = process.env.E2E_RES === 'auto';
 // E2E_WARM=1: the game warms each world up as it is first drawn (&warm=1, src/core/warm.ts) - off until measured on S22
 const warmOn = process.env.E2E_WARM === '1';
+// E2E_HERO=new: the new heroine (&hero=new, src/game/hero.ts heroNew) - her model behind the flag, step A of her replacement
+const heroFlag = process.env.E2E_HERO === 'new' ? '&hero=new' : '';
 if (!['', '1', '2', '3', '4', '5'].includes(level)) { console.error(`bad E2E_LEVEL="${level}": expected 1, 2, 3, 4 or 5`); process.exit(2); }
 const usage = (msg) => { console.error(msg); process.exit(2); };
 // The size of the window and the way of control are separate things: a new size only says which group it is in.
@@ -1415,7 +1417,7 @@ try {
       } finally { await plain.close().catch(() => {}); }
     }
     // Everything below plays with ?debug: the reloads keep the address.
-    await page.goto(url + '?debug' + (process.env.Q ? `&q=${process.env.Q}` : '') + (seed ? `&seed=${encodeURIComponent(seed)}` : '') + (resAuto ? '&res=auto' : '') + (warmOn ? '&warm=1' : '')
+    await page.goto(url + '?debug' + (process.env.Q ? `&q=${process.env.Q}` : '') + (seed ? `&seed=${encodeURIComponent(seed)}` : '') + (resAuto ? '&res=auto' : '') + (warmOn ? '&warm=1' : '') + heroFlag
       + (worldId ? `&world=${encodeURIComponent(worldId)}` : ''));
     await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
     // The game's own font (src/style.css, public/fonts/): what Chrome really draws "Play" and a line with two of the
@@ -1937,7 +1939,9 @@ try {
       if (has('heroine')) {
         const fail = (what) => { throw new Error(`the heroine: ${what}`); };
         const FEET = 0.03;
-        const body = await g(async (feet) => {
+        // the new heroine (E2E_HERO=new, step A of her replacement): her texture stays as it is until her own zones
+        const fresh = !!heroFlag;
+        const body = await g(async ([feet, fresh]) => {
           const THREE = __game.THREE, { model, root } = __game.hero, meshes = [], bones = {};
           // the pivots of the shapes on her shoes (src/game/hero-feet.ts, hero-bow-l and the rest) are no bones of the game skeleton
           model.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); if (o.isBone && !/^hero-(bow|wing)-[lr]$/.test(o.name)) bones[o.name] = o; });
@@ -1967,7 +1971,7 @@ try {
           for (const x of out.seat) if (!(x.pelvis < 0.8 * out.idlePelvis) || x.over > 0) out.feet.push(`${x.name}: the pelvis at its lowest ${x.pelvis.toFixed(3)} m (Idle ${out.idlePelvis.toFixed(3)}), a foot ${x.over.toFixed(3)} m over it`);
           mixer.uncacheRoot(model);
           // The painted texture against the file it was painted from: skin texels (orange hues, mid to light) unchanged.
-          const map = meshes[0].material.map, img = await createImageBitmap(await (await fetch(new URL('models/hero/tex/T_Child_BaseColor.webp', document.baseURI))).blob());
+          const map = meshes[0].material.map, img = await createImageBitmap(await (await fetch(new URL(fresh ? 'models/hero-new/tex/T_HeroNew_BaseColor.webp' : 'models/hero/tex/T_Child_BaseColor.webp', document.baseURI))).blob());
           const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
           const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0);
           const was = ctx.getImageData(0, 0, c.width, c.height).data;
@@ -1976,18 +1980,20 @@ try {
           for (let i = 0; i < was.length; i += 4) {
             col.setRGB(was[i] / 255, was[i + 1] / 255, was[i + 2] / 255, THREE.SRGBColorSpace).getHSL(hsl, THREE.SRGBColorSpace);
             const changed = Math.abs(was[i] - now[i]) + Math.abs(was[i + 1] - now[i + 1]) + Math.abs(was[i + 2] - now[i + 2]) > 6;
+            if (changed) out.changed = (out.changed ?? 0) + 1;
             if (hsl.h > 0.02 && hsl.h < 0.12 && hsl.s > 0.25 && hsl.l > 0.45 && hsl.l < 0.85) { out.skin++; if (changed) out.skinPainted++; }
             if (hsl.h > 0.2 && hsl.h < 0.4 && hsl.s > 0.3 && hsl.l > 0.4 && changed) out.dressPainted++;
           }
           return out;
-        }, FEET);
+        }, [FEET, fresh]);
         if (body.meshes !== 1) fail(`${body.meshes} skinned meshes instead of the one child model`);
         if (body.bones !== 65) fail(`${body.bones} bones instead of the 65 of the game skeleton`);
         if (body.feet.length) fail(`the feet leave the ground by more than ${FEET * 100} cm (a sitting clip: not down to a seat, or a foot over the pelvis): ${body.feet.join(', ')}`);
         if (body.seat.length !== 3) fail(`${body.seat.length} sitting clips of hers (Sit, SitDown, SitUp expected): ${body.seat.map((x) => x.name).join(', ')}`);
-        if (body.noCanvas) fail('her texture is not the painted canvas of T_Child_BaseColor');
-        if (!body.skin || body.skinPainted) fail(`the look re-painted ${body.skinPainted} of ${body.skin} skin texels`);
-        if (!body.dressPainted) fail('the look did not re-paint the dress');
+        if (body.noCanvas) fail(`her texture is not the painted canvas of ${fresh ? 'T_HeroNew_BaseColor' : 'T_Child_BaseColor'}`);
+        if (fresh && body.changed) fail(`the look re-painted ${body.changed} texels of the new heroine, whose texture stays as it is until her zones`);
+        if (!fresh && (!body.skin || body.skinPainted)) fail(`the look re-painted ${body.skinPainted} of ${body.skin} skin texels`);
+        if (!fresh && !body.dressPainted) fail('the look did not re-paint the dress');
         // Pictures on open ground at the spawn, the camera close; waits in game time (__game.time).
         const gameWait = async (s) => {
           const t0 = await g(() => __game.time);
@@ -2018,7 +2024,8 @@ try {
         // white shoes are the texture as it was; pictures close up; the save's wardrobe as it was afterwards ----
         const wardrobeFail = (what) => { throw new Error(`her wardrobe: ${what}`); };
         const kept = await g(() => (__game.save.wardrobe ? JSON.parse(JSON.stringify(__game.save.wardrobe)) : null));
-        try {
+        if (fresh) console.log('her wardrobe: not measured on the new heroine (E2E_HERO=new): her zones come with her parts');
+        else try {
           const wr = await g(async () => {
             const out = { errors: [], dress: {}, sleeves: {}, edge: {}, puff: {}, shoes: 0, socks: 0 };
             const W = __game.wardrobe, body = __game.hero.model.getObjectByProperty('isSkinnedMesh', true), map = body.material.map;
@@ -2129,6 +2136,8 @@ try {
         // of her head (a ball as big as the nearest head vertex to the middle of the head) and off her spine (8 cm from the
         // pelvis-neck line); the wings slot shows the petals, the butterfly or nothing; pictures ----
         const gearFail = (what) => { throw new Error(`her items: ${what}`); };
+        if (fresh) console.log('her items: not measured on the new heroine (E2E_HERO=new): they are modelled on the old one, her own places come later');
+        else {
         const REACH = { head: 0.85, wand: 0.45, wings: 0.45, side: 0.25 }, RIGID = 0.01, SPINE = 0.08;
         const gear = await g(async ([reach, rigid, spineR]) => {
           const THREE = __game.THREE, { model, root } = __game.hero, gear = __game.gear, out = { errors: [], near: {} };
@@ -2236,6 +2245,7 @@ try {
         await g(() => __game.closeup(null));
         await g(([x, z]) => __game.teleport(x, z), back); await gameWait(1);
         console.log(`her items: ${Object.keys(gear).filter((k) => !['errors', 'near'].includes(k)).map((k) => `${k} ${gear[k]} m`).join(', ')} from their bones; the wand off her head and spine: ${Object.entries(gear.near).map(([k, n]) => `${k} ${n}`).join('; ')}`);
+        }
       }
 
       // ---- stars never go down (LEARN-14): watched on every frame from here to the end of the world, read on every step ----
