@@ -19,7 +19,7 @@ import { RECENT_KEPT, SUBJECTS, type Subject } from './types';
 /** The subject of each kind of task (layout §4); the tasks in breadth are examples of numbers, mathematics. */
 export const SUBJECT_OF: Readonly<Record<TaskType, Subject>> = {
   count: 'math', add: 'math', sub: 'math', compare: 'math', signs: 'math', neighbors: 'math', order: 'math', missing: 'math', house: 'math',
-  sum3: 'math', gap: 'math', chain: 'math', exprs: 'math', story: 'math', riddle: 'math', measure: 'math',
+  sum3: 'math', gap: 'math', chain: 'math', exprs: 'math', story: 'math', riddle: 'math', measure: 'math', time: 'math',
   pattern: 'logic', pairs: 'logic', simon: 'logic', sort: 'logic', odd: 'logic', diff: 'logic', puzzle: 'logic',
   en_tap: 'en', en_count: 'en', en_give: 'en', en_letter: 'en', en_word: 'en', en_talk: 'en',
   note: 'read', tell: 'read', recipe: 'read',

@@ -1,0 +1,18 @@
+/* «Час» (./time.ts): a clock face, or the picture of a part of the day */
+.t-time { flex-direction: column; gap: 8px; }
+.t-time .ck-pic { display: flex; justify-content: center; }
+.t-time .ck-face { width: clamp(120px, 38vh, 210px); height: auto; }
+/* a phone lying (832x384): the condition, the face and a row of written answers within the card, the bubble free */
+@media (max-height: 480px) { .t-time .ck-face { width: 27vh; } .t-time .ck-scene { font-size: 13vh; padding: 6px 14px; } }
+.ck-face .ck-dial { fill: #fffdf6; stroke: #8a6a2a; stroke-width: 5; }
+.ck-face .ck-tick { stroke: #b9a27a; stroke-width: 1.5; }
+.ck-face .ck-five { stroke: #6b4a1c; stroke-width: 3; }
+.ck-face .ck-num { font-weight: 800; font-size: 19px; fill: #4a3a6a; }
+.ck-face .ck-hour { stroke: #3a2f5a; stroke-width: 8; stroke-linecap: round; }
+.ck-face .ck-min { stroke: #6a3fb8; stroke-width: 5; stroke-linecap: round; }
+.ck-face .ck-pin { fill: #3a2f5a; }
+.ck-face .ck-lit { fill: #e0568e; stroke: #e0568e; }
+.ck-face .ck-num.ck-lit2 { fill: #6a3fb8; text-decoration: underline; }
+.ck-face .ck-five-n { font-weight: 800; font-size: 13px; fill: #e0568e; }
+.t-time .ck-scene { display: flex; gap: 14px; padding: 10px 18px; border-radius: 16px; background: #eef4ff; font-size: clamp(40px, 14vh, 72px); line-height: 1; }
+.t-time .ck-pic.glow .ck-scene { outline: 4px solid #ffd84a; }

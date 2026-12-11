@@ -82,6 +82,16 @@ const S = {
     t_metres: 'Скільки тут метрів?', t_metres_more: 'На скільки метрів одна довша за другу?',
     t_litres: 'Скільки тут літрів?', t_litres_left: 'Скільки літрів залишилось?', t_kilos: 'Скільки кілограмів важить?',
     u_m: 'м', u_l: 'л', u_kg: 'кг',
+    // the reserve's steps of «Міри» (the same file, modes `cm` and `weigh`): read on the panel, never spoken
+    t_cm_longer: 'Що довше?', t_cm_shorter: 'Що коротше?', t_cm: 'Скільки тут сантиметрів?',
+    t_cm_more: 'На скільки сантиметрів одне довше за друге?', t_cm_dm: 'Скільки це сантиметрів?',
+    t_kg_heavier: 'Що важче?', t_kg_lighter: 'Що легше?', t_kg_more: 'На скільки кілограмів одне важче за друге?',
+    t_grams: 'Скільки грамів важить?', u_cm: 'см', u_dm: 'дм', u_g: 'г',
+    // «Час», the time of the reserve (src/game/tasks/clock.ts): the questions and the written answers, never spoken
+    t_time_part: 'Коли це буває?', t_time_hour: 'Котра година?', t_time_later: 'Котра година буде пізніше?',
+    cond_time_later: 'Котра година буде через {n} години?',
+    day_morning: 'ранок', day_day: 'день', day_evening: 'вечір', day_night: 'ніч',
+    half_1: 'пів на першу', half_2: 'пів на другу', half_3: 'пів на третю', half_4: 'пів на четверту', half_5: 'пів на пʼяту', half_6: 'пів на шосту', half_7: 'пів на сьому', half_8: 'пів на восьму', half_9: 'пів на девʼяту', half_10: 'пів на десяту', half_11: 'пів на одинадцяту', half_12: 'пів на дванадцяту',
     h1_sum3: 'Знайди два числа, які разом дають десять. Почни з них.',
     h1_chain: 'Спочатку зроби першу дію, а потім другу.', h2_chain: 'Рахуймо разом, дія за дією.',
     h1_exprs: 'Спочатку порахуй, скільки ліворуч, а потім — скільки праворуч.', h2_exprs: 'Порахуймо разом кожен бік і порівняємо.',
@@ -131,7 +141,7 @@ const S = {
     p_diff: 'Складність', d0: 'Авто', d1: 'Легко', d2: 'Середньо', d3: 'Складно',
     // --- the skills after LEARN-03 and R34, the level fixed per skill (LEARN-15), the week and the hard examples (PLAY-15)
     sk_series: 'Числовий ряд', sk_pattern: 'Закономірності', sk_memory: 'Памʼять', sk_classify: 'Класифікація', sk_compose: 'Склад числа', sk_attention: 'Уважність', sk_assemble: 'Складання картинки',
-    sk_en_words: 'Англійські слова', sk_en_phrases: 'Англійські фрази', sk_en_read: 'Читання англійською', sk_read: 'Читання', sk_problems: 'Задачі', sk_measure: 'Міри',
+    sk_en_words: 'Англійські слова', sk_en_phrases: 'Англійські фрази', sk_en_read: 'Читання англійською', sk_read: 'Читання', sk_problems: 'Задачі', sk_measure: 'Міри', sk_time: 'Час',
     // «Табель», the book's page of the schools (src/ui/book-school.ts), and the cards of the sea's nature (src/game/school.ts):
     // read in the book, not spoken there - Pantsyr says each card in the sea as he gives it (src/worlds/sea/strings.ts)
     school_title: 'Табель', school_lessons: 'Уроків: {n}',

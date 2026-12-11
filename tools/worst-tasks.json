@@ -672,6 +672,67 @@
    "seed": "w85",
    "things": 23,
    "line": 3
+  },
+  {
+   "type": "time",
+   "why": "things",
+   "level": 1,
+   "seed": "w0",
+   "things": 6,
+   "line": 5
+  },
+  {
+   "type": "time",
+   "why": "things",
+   "level": 4,
+   "seed": "w0",
+   "things": 4,
+   "line": 5
+  },
+  {
+   "type": "time",
+   "why": "line",
+   "level": 3,
+   "seed": "w9",
+   "things": 4,
+   "line": 17,
+   "lang": "uk"
+  },
+  {
+   "type": "measure",
+   "mode": "cm",
+   "why": "things",
+   "level": 3,
+   "seed": "w9",
+   "things": 44,
+   "line": 3
+  },
+  {
+   "type": "measure",
+   "mode": "cm",
+   "why": "things",
+   "level": 4,
+   "seed": "w61",
+   "things": 62,
+   "line": 3
+  },
+  {
+   "type": "measure",
+   "mode": "weigh",
+   "why": "things",
+   "level": 3,
+   "seed": "w0",
+   "things": 7,
+   "line": 5
+  },
+  {
+   "type": "measure",
+   "mode": "weigh",
+   "why": "things",
+   "level": 4,
+   "seed": "w19",
+   "things": 10,
+   "line": 5
   }
  ]
 }

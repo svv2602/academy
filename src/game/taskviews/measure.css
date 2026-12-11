@@ -36,3 +36,25 @@
 .t-measure .ms-w2 { height: 48px; } .t-measure .ms-w5 { height: 54px; min-width: 52px; } .t-measure .ms-w10 { height: 60px; min-width: 60px; }
 .t-measure .ms-w.hit { outline: 3px solid #a56bff; }
 .t-measure .ms-ask { font-size: 28px; font-weight: 800; color: #6a3fb8; }
+
+/* the reserve (modes cm and weigh): a ruler of centimetre (decimetre) marks, the things' strips above it from its zero */
+.t-measure.ms-cm .ms-pic { width: min(86vw, 600px); align-items: stretch; gap: 6px; }
+.t-measure .ms-strip { position: relative; height: 34px; }
+.t-measure .ms-bar { position: absolute; left: 0; top: 4px; bottom: 4px; width: calc(var(--len) / var(--n) * 100%); border-radius: 0 13px 13px 0;
+  background: #7bc96f; box-shadow: inset 0 -4px 0 #4f9a45; }
+.t-measure .ms-strip.ms-b .ms-bar { background: #6fc2e8; box-shadow: inset 0 -4px 0 #3f8fb8; }
+.t-measure .ms-tip { position: absolute; right: -4px; top: 50%; transform: translate(100%, -50%); font-size: 26px; line-height: 1; }
+.t-measure .ms-strip.glow .ms-bar { outline: 4px solid #ffd84a; }
+.t-measure .ms-ruler { position: relative; display: flex; height: 36px; border-radius: 4px; background: #ffe7a0; box-shadow: inset 0 0 0 2px #c9a24a; }
+.t-measure .ms-mark { position: relative; flex: 1; border-right: 2px solid #8a6a2a; cursor: default; background: none; }
+.t-measure .ms-mark > b { position: absolute; right: 2px; bottom: 1px; font-size: 13px; font-weight: 800; color: #6b4a1c; }
+.t-measure .ms-mark.hit { background: #efe2ff; }
+.t-measure .ms-unit { position: absolute; right: -6px; top: 50%; transform: translate(100%, -50%); font-weight: 800; color: #6b4a1c; }
+/* the balance tilted to the heavier pan; a thing labelled with its kilograms; the one outlined */
+.t-measure .ms-beam, .t-measure .ms-pan { transition: transform .6s; }
+.t-measure.ms-tilt-l .ms-beam { transform: rotate(-7deg); }
+.t-measure.ms-tilt-r .ms-beam { transform: rotate(7deg); }
+.t-measure.ms-tilt-l .ms-pan:first-child, .t-measure.ms-tilt-r .ms-pan:last-child { transform: translateY(16px); }
+.t-measure.ms-tilt-l .ms-pan:last-child, .t-measure.ms-tilt-r .ms-pan:first-child { transform: translateY(-16px); }
+.t-measure .ms-label { flex-basis: 100%; text-align: center; font-weight: 800; color: #6a3fb8; }
+.t-measure .ms-pan.glow { outline: 4px solid #ffd84a; border-radius: 16px; }

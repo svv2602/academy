@@ -23,6 +23,7 @@ import { strings as taskStrings } from '../../s2/strings-tasks';
 import { SKILL } from '../taskviews/panel';
 import { strings as cpaStrings } from './strings-cpa';
 import { generate } from './index';
+import { RESERVE_MODES, measureOf, type MeasureMode } from './measure';
 import type { TaskType } from './types';
 
 // the strings the game adds as it starts (src/main.ts): the lines of the kinds of Season 2 are among them
@@ -62,7 +63,12 @@ export function weigh(body: unknown) {
  * unit of its parts - metres and litres their sum (the parts of a difference both drawn), kilograms one per weight.
  */
 const DRAWN: Partial<Record<TaskType, (body: never) => number>> = {
-  measure: (b: { mode: string; parts: number[]; choices: number[] }) => (b.mode === 'mass' ? b.parts.length : b.parts.reduce((x, y) => x + y, 0)) + b.choices.length,
+  measure: (b: { mode: string; op: string; parts: number[]; choices: unknown[] }) => b.choices.length + (
+    // the reserve's: a ruler of its marks under the strips, as long as the strips are (the longest reaches farthest right,
+    // its thing past the ruler's end), the weights or the two things and the weights that level them
+    b.mode === 'cm' ? (b.op === 'cmp' ? 0 : b.op === 'dm' ? 10 : b.parts[0] > 10 || b.op === 'sub' ? 20 : 10) + b.parts.reduce((x, y) => x + y, 0)
+      : b.mode === 'weigh' ? (b.op === 'cmp' || b.op === 'sub' ? 2 + Math.ceil((b.parts[0] - b.parts[1]) / 5) : b.parts.length)
+        : b.mode === 'mass' ? b.parts.length : b.parts.reduce((x, y) => x + y, 0)),
 };
 /** weigh(), with the things of a kind that draws more than its arrays (DRAWN). */
 export function weighTask(type: TaskType, body: unknown) {
@@ -70,7 +76,8 @@ export function weighTask(type: TaskType, body: unknown) {
   return drawn ? { ...w, things: drawn(body as never) } : w;
 }
 
-interface Row { type: TaskType; why: 'things' | 'line'; level: number; seed: string; things: number; line: number; steps?: number[]; lang?: Lang }
+/** `mode`: a mode of «Міри» given by the reserve's deeds alone, opened by its own lever (src/game/debug.ts `measure`). */
+interface Row { type: TaskType; mode?: MeasureMode; why: 'things' | 'line'; level: number; seed: string; things: number; line: number; steps?: number[]; lang?: Lang }
 
 /** The worst tasks: for each kind and band of levels the most things, and for each kind the longest line if it is long. */
 function search(): Row[] {
@@ -89,6 +96,19 @@ function search(): Row[] {
       if (most) rows.push(CPA_KINDS.includes(type) ? { ...most, steps: [1, 2, 3] } : most);
     }
     if (longest) rows.push(longest);
+  }
+  // the reserve's modes of «Міри»: the kind given apart never draws them (./measure.ts), each searched by itself
+  for (const mode of RESERVE_MODES) {
+    for (const [lo, hi] of BANDS) {
+      let most: Row | null = null;
+      for (let level = lo; level <= hi; level++) {
+        for (let s = 0; s < SEEDS; s++) {
+          const seed = `w${s}`, w = weighTask('measure', measureOf(mode, level, createRng(seed)).body);
+          if (!most || w.things > most.things) most = { type: 'measure', mode, why: 'things', level, seed, things: w.things, line: w.line };
+        }
+      }
+      if (most) rows.push(most);
+    }
   }
   return rows;
 }

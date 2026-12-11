@@ -18,16 +18,18 @@ export type SkillId = 'count' | 'add' | 'sub' | 'compare' | 'series' | 'pattern'
   // Season 3: the funny word problems (LEARN-41, src/game/tasks/riddle.ts), «Задачі»
   | 'problems'
   // the school of the sea (src/game/tasks/measure.ts): metres, litres, kilograms, «Міри»
-  | 'measure';
+  | 'measure'
+  // the time of the reserve (src/game/tasks/clock.ts), «Час»
+  | 'time';
 /** Every skill, in the order the parents' section lists them. */
 export const SKILLS: readonly SkillId[] = ['count', 'add', 'sub', 'compare', 'series', 'pattern', 'memory', 'classify', 'compose', 'attention', 'assemble',
-  'en_words', 'en_phrases', 'en_read', 'read', 'problems', 'measure'];
+  'en_words', 'en_phrases', 'en_read', 'read', 'problems', 'measure', 'time'];
 /**
  * The skills that are no field of a fresh save, until their first task is recorded: attention ("find the differences",
  * LEARN-18) and assembling a picture (the puzzle, LEARN-19) are played from the second world on; an English word read
  * opens only at level 3 of English words (`isOpen`).
  */
-export const LATE_SKILLS: readonly SkillId[] = ['attention', 'assemble', 'en_read', 'problems', 'measure'];
+export const LATE_SKILLS: readonly SkillId[] = ['attention', 'assemble', 'en_read', 'problems', 'measure', 'time'];
 /** The skills of Season 2: none of them has a task yet in step 2's first wave (the parents' rows come with part P). */
 export const SEASON2_SKILLS: readonly SkillId[] = ['en_words', 'en_phrases', 'en_read', 'read'];
 /**
@@ -66,7 +68,7 @@ export function levelsWith(open: boolean): Readonly<Record<SkillId, readonly [mi
   return {
     count: [1, top], add: [1, top], sub: [1, top], compare: [1, top], series: [1, top],
     pattern: [1, 5], memory: [1, 5], classify: [1, 5], compose: [3, top], attention: [1, 5], assemble: [1, 5],
-    en_words: [1, 5], en_phrases: [1, 5], en_read: [1, 5], read: [1, 5], problems: [1, 5], measure: [1, 5],
+    en_words: [1, 5], en_phrases: [1, 5], en_read: [1, 5], read: [1, 5], problems: [1, 5], measure: [1, 5], time: [1, 5],
   };
 }
 export const LEVELS = levelsWith(TENS_OPEN);

@@ -61,6 +61,7 @@ import { exprsView } from './exprs';
 import { storyView } from './story';
 import { riddleView } from './riddle';
 import { measureView } from './measure';
+import { timeView } from './time';
 import { enGiveView } from './en_give';
 import { tellView } from './tell';
 import { enLetterView } from './en_letter';
@@ -84,6 +85,7 @@ export const SKILL: Record<TaskType, SkillId> = {
   en_letter: 'en_read', en_word: 'en_read', en_talk: 'en_phrases', recipe: 'read',
   riddle: 'problems',
   measure: 'measure',
+  time: 'time',
 };
 
 /** `helped`: the free hint or a helper (src/game/helpers.ts) was taken in this task: the level does not grow for it. */
@@ -214,7 +216,7 @@ const viewOf = <T extends TaskType>(type: T) => ({
   odd: oddView, pairs: pairsView, order: orderView, sort: sortView, simon: simonView, missing: missingView, house: houseView,
   neighbors: neighborsView, signs: signsView, diff: diffView, puzzle: puzzleView, en_tap: enTapView, en_count: enCountView, note: noteView,
   sum3: sum3View, gap: gapView, chain: chainView, exprs: exprsView, story: storyView, en_give: enGiveView, tell: tellView,
-  en_letter: enLetterView, en_word: enWordView, en_talk: enTalkView, recipe: recipeView, riddle: riddleView, measure: measureView,
+  en_letter: enLetterView, en_word: enWordView, en_talk: enTalkView, recipe: recipeView, riddle: riddleView, measure: measureView, time: timeView,
 } satisfies Views as Views)[type] as PanelView<T> | undefined;
 
 /**

@@ -25,6 +25,7 @@ import type { WordId } from '../../s2/types';
 import { PAIRS_PEEK_MS } from '../tasks/pairs';
 import { TALES, TALE_MAX, isFixedTale, placesOf, sumOf, type Slot } from '../../s3/riddle-tales';
 import { cheatTask, runTask, type TaskHooks } from './panel';
+import { SCENES } from '../tasks/time';
 
 /** A test stands in for the voice: only here a plain promise may pose as a spoken line. */
 const spoken = (end: Promise<void> = Promise.resolve()) => end as Spoken;
@@ -606,6 +607,28 @@ const PLAY: Record<TaskType, (level: number, heard: Heard) => void | Promise<voi
     distinct(values, 'options');
     once(values, answer, 'the measure');
     must(Number(text(accepted(buttons))) === answer, 'the accepted option is not the measure of the picture');
+  },
+  // «Час» (the reserve): the part of the day told by its picture, the time read off the hands of the face as a child reads
+  // it - the short hand's hour, the long hand's minutes; half past is «пів на» the next hour
+  time(level) {
+    const st = stage(), buttons = all(opts(), '.opt'), values = buttons.map(text);
+    let answer: string;
+    if (level === 1) {
+      const pics = text(st.querySelector<HTMLElement>('.ck-scene')!);
+      const part = Object.entries(SCENES).find(([, ls]) => ls.some((l) => l.join('') === pics))?.[0];
+      must(part !== undefined, `the picture "${pics}" is of no part of the day`);
+      answer = t(`day_${part}` as Key);
+    } else {
+      const turn = (sel: string) => Number(/rotate\(([\d.]+)/.exec(st.querySelector(sel)!.getAttribute('transform') ?? '')?.[1]);
+      const m = turn('.ck-min') / 6, h = Math.floor(turn('.ck-hour') / 30) || 12;
+      must(m === (level === 2 ? 0 : 30), `${m} minutes on level ${level}`);
+      answer = level === 2 ? `${h}:00` : t(`half_${h % 12 + 1}` as Key);
+    }
+    seen = `clock: ${answer}; options ${values.join(' / ')}`;
+    must(buttons.length === 4, `${buttons.length} options, declared 4`);
+    distinct(values, 'options');
+    once(values, answer, 'the time');
+    must(text(accepted(buttons)) === answer, 'the accepted option is not the time of the face');
   },
 };
 

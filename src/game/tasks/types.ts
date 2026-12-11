@@ -19,7 +19,9 @@ export type TaskType = 'count' | 'add' | 'sub' | 'compare' | 'pattern' | 'odd' |
   // Season 3: the funny word problems (LEARN-41, ./riddle.ts), the skill "Задачі"
   | 'riddle'
   // the school of the sea (the customer's «школу пробуем на море» of 2026-12-11, ./measure.ts): metres, litres, kilograms
-  | 'measure';
+  | 'measure'
+  // the time, the skill «Час» of the reserve (docs/worlds/world-6.md, ./clock.ts): the parts of the day, a clock face
+  | 'time';
 /**
  * The logic tasks of the pack (LEARN-33, src/logic/): harder rows of numbers and of figures, counting figures, a table
  * of two rules, a square of pictures, sticks. Given in breadth on the top level of the logic skills (src/game/wide.ts).
@@ -74,7 +76,10 @@ export type HintStep =
   // across a ten) - the ones go down to the round number, a strip breaks into dots and the rest of the gone ones go, what
   // is left counted; `compareTens` (the signs) - both numbers as strips and dots, the tens matched, then the ones when the
   // tens are alike; `countUpTens` (the missing addend) - from the known number on by tens, then by ones, up to the sum
-  | { do: 'countTens'; which: 'all' | 'left' } | { do: 'fillTens' } | { do: 'takeTens' } | { do: 'compareTens' } | { do: 'countUpTens' };
+  | { do: 'countTens'; which: 'all' | 'left' } | { do: 'fillTens' } | { do: 'takeTens' } | { do: 'compareTens' } | { do: 'countUpTens' }
+  // the time (./time.ts): `hands` - the short hand and the number of its hour lit (and the long one's 12 or 6); `tick` -
+  // the short hand steps on hour by hour, each hour counted; `fives` - the minutes written by fives round the face
+  | { do: 'hands' } | { do: 'tick' } | { do: 'fives' };
 /**
  * One rung of the hint: the line the cat says, and what is shown on screen once it has ended. `outline` (the English
  * words, Season 2): the right picture is outlined. `readAlong` (a note, Season 2): the words of the text light up one

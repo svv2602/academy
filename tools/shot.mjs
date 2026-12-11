@@ -6777,8 +6777,12 @@ try {
           for (const row of table.rows) {
             for (const step of row.steps ?? [null]) {
               for (const l of [lang]) {
-                const name = `worst-${row.type}-${row.level}${step ? `-${step}` : ''}${row.why === 'line' ? `-line-${l}` : ''}`;
-                await g(([s, t, lv, seed]) => { __game.cpa.hold(s); window.__worst = null; void __game.task(t, lv, seed).then((r) => { window.__worst = r; }); }, [step, row.type, row.level, row.seed]);
+                const name = `worst-${row.type}${row.mode ? `-${row.mode}` : ''}-${row.level}${step ? `-${step}` : ''}${row.why === 'line' ? `-line-${l}` : ''}`;
+                // a mode of «Міри» given by the reserve's deeds alone (`mode`) is opened by its own lever: the kind given apart never draws it
+                await g(([s, t, lv, seed, mode]) => {
+                  __game.cpa.hold(s); window.__worst = null;
+                  void (mode ? __game.measure(mode, lv, seed) : __game.task(t, lv, seed)).then((r) => { window.__worst = r; });
+                }, [step, row.type, row.level, row.seed, row.mode ?? null]);
                 await page.locator('#task:not(.hidden) #taskStage > *').first().waitFor({ timeout: 20000 }).catch(() => fail(`${name}: the task did not open`));
                 await calm();
                 const before = errors.length;

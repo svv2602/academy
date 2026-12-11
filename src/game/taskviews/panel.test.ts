@@ -185,7 +185,7 @@ describe('the shows draw no random numbers', () => {
 
   it('the glob reached the panel, the flow and the ten shows (and the strips and the digits of numbers to 100)', () => {
     expect(SOURCES.map(([p]) => p).sort()).toEqual(['./add.ts', './chain.ts', './compare.ts', './count.ts', './cpa.ts', './diff-scene.ts', './diff.ts', './en_count.ts', './en_give.ts', './en_letter.ts', './en_talk.ts', './en_tap.ts', './en_word.ts', './exprs.ts', './flow.ts', './fly.ts', './gap.ts', './house.ts', './measure.ts', './missing.ts', './neighbors.ts', './note.ts', './numpad.ts', './odd.ts', './order.ts',
-      './pairs.ts', './panel.ts', './pattern.ts', './puzzle.ts', './recipe.ts', './riddle.ts', './shapes.ts', './signs.ts', './simon.ts', './sort.ts', './story.ts', './sub.ts', './sum3.ts', './tell.ts', './tenframe.ts', './tens.ts']);
+      './pairs.ts', './panel.ts', './pattern.ts', './puzzle.ts', './recipe.ts', './riddle.ts', './shapes.ts', './signs.ts', './simon.ts', './sort.ts', './story.ts', './sub.ts', './sum3.ts', './tell.ts', './tenframe.ts', './tens.ts', './time.ts']);
   });
 
   it('no Math.random anywhere; no rng in a show or the flow; the panel only hands its rng to generate()', () => {

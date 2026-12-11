@@ -172,6 +172,11 @@ const EXPECTED: Record<Printed, [string, string, string]> = {
     '3f91edcf 523d057e e741a28d 152b2a5d 65478075 3f91edcf 278dd994 65478075 88e73346 e741a28d',
     'e902001d 79d06f82 3b7ddd56 3cc3ae95 d0c3f98d 8795e58f e392c3ed 9704f18e 85d55c50 7cf649e6',
     '97a017ba c4283720 3029969f 6a7a7538 ddfc8646 f0e09f7e 15de502c 8ea93ffe 85d55c50 ee8c051f',
+  ],  // «Час» of the reserve (./time.ts): recorded as it was written, 2026-12-11
+  time: [
+    'babe6ca0 b2398248 2b0cd18d 42e39c62 b2398248 310ff4b4 42e39c62 c245d9c5 18ec9f0a babe6ca0',
+    '9bddea51 f02e5b6a 9791ec1c 9f92e703 bf3cca62 f44e6457 4aa6e5d6 bf3cca62 b0c7fd22 51014131',
+    'ef932691 9908d7cd 82d61e9f 5cb70051 c6e8a1b3 82d61e9f c156ca83 c6e8a1b3 f57b381a 5cb70051',
   ],
 };
 

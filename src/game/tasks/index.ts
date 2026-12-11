@@ -36,6 +36,7 @@ import { exprs, type ExprsSpec } from './exprs';
 import { story, type StorySpec } from './story';
 import { riddle, type RiddleSpec } from './riddle';
 import { measure, type MeasureSpec } from './measure';
+import { time, type TimeSpec } from './time';
 import type { SkillId } from '../skills';
 import { packGenerate } from '../pack';
 
@@ -45,11 +46,11 @@ export type TaskSpec = CountSpec | AddSpec | SubSpec | CompareSpec | PatternSpec
   | MissingSpec | HouseSpec | NeighborsSpec | SignsSpec | DiffSpec | PuzzleSpec | EnTapSpec | EnCountSpec | NoteSpec
   | Sum3Spec | GapSpec | ChainSpec | ExprsSpec | StorySpec
   | EnGiveSpec | TellSpec | EnLetterSpec | EnWordSpec | EnTalkSpec | RecipeSpec
-  | RiddleSpec | MeasureSpec;
+  | RiddleSpec | MeasureSpec | TimeSpec;
 export type SpecOf<T extends TaskType> = Extract<TaskSpec, { type: T }>;
 
 /** The model of every type: its generator, how it takes an input, its solution (and, for pairs, its result). */
-export const MODELS = { count, add, sub, compare, pattern, odd, pairs, order, sort, simon, missing, house, neighbors, signs, diff, puzzle, en_tap, en_count, note, sum3, gap, chain, exprs, story, en_give, tell, en_letter, en_word, en_talk, recipe, riddle, measure } satisfies Record<TaskType, unknown>;
+export const MODELS = { count, add, sub, compare, pattern, odd, pairs, order, sort, simon, missing, house, neighbors, signs, diff, puzzle, en_tap, en_count, note, sum3, gap, chain, exprs, story, en_give, tell, en_letter, en_word, en_talk, recipe, riddle, measure, time } satisfies Record<TaskType, unknown>;
 
 /**
  * A step of a chain may name a skill instead of a task type (R34): the type is then the one the skill plays on the

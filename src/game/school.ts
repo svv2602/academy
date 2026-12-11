@@ -16,7 +16,7 @@
 import type { Save, SchoolMark } from '../core/save';
 import { levelFor, recordTask } from './skills';
 import { answerOf, showTask } from './taskviews/panel';
-import { MEASURE_MODES, measureOf, type MeasureMode } from './tasks/measure';
+import { MEASURE_MODES, measureOf, type SeaMode as MeasureMode } from './tasks/measure';
 import type { Game } from './context';
 import type { Rng } from '../core/rng';
 import { dayKey } from './playtime';

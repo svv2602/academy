@@ -16,6 +16,7 @@ import { CAT_TAP_Y } from './companion';
 import { uTime } from '../core/materials';
 import { cheatTask, runTask, showTask, type TaskResult } from './taskviews/panel';
 import { riddleExample } from './tasks/riddle';
+import { measureOf, type MeasureMode } from './tasks/measure';
 import { riddleDayOf, riddleDayState } from './riddle-day';
 import { giftsOf, giftsState } from './gift-card';
 import { jobsOf, jobsState } from './job-offer';
@@ -689,6 +690,14 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
     task(type: TaskType, level: number, seed?: string): Promise<TaskResult> {
       g.busy = true;
       return g.task(() => runTask(type, level, g.hooksFor('🐱'), seed === undefined ? g.rng : createRng(seed))).finally(() => { g.busy = false; });
+    },
+    /**
+     * A task of «Міри» of `mode` - the reserve's `cm` and `weigh`, which the kind given apart never draws - as `task` opens
+     * one: its numbers from `seed`, nothing recorded. The walkthrough measures the worst of them so (tools/worst-tasks.json).
+     */
+    measure(mode: MeasureMode, level: number, seed: string): Promise<TaskResult> {
+      g.busy = true;
+      return g.task(() => showTask(measureOf(mode, level, createRng(seed)), g.hooksFor('🐱'))).finally(() => { g.busy = false; });
     },
     /**
      * A funny word problem of that very story (src/s3/riddle-tales.ts, LEARN-41), as `task` opens one: on its own level,
