@@ -343,8 +343,8 @@ describe('vite.config.ts uses all of it', () => {
     expect(config).toMatch(/chunkFileNames: worldChunkFile\(next\)/);
   });
 
-  it('their folders are left out of the service worker\'s list, next to the bank, the English clips (en/), the pictures (art/) and Pip\'s model (Season 2)', () => {
-    expect(config).toMatch(/globIgnores: \['bank\/\*\*', 'en\/\*\*', `\$\{ART_BANK\}\/\*\*`, 'models\/pip\/\*\*', \.\.\.worldGlobs\(apart\)\]/);
+  it('their folders are left out of the service worker\'s list, next to the bank, the English clips (en/), the pictures (art/), Pip\'s model (Season 2) and the new heroine (?hero=new)', () => {
+    expect(config).toMatch(/globIgnores: \['bank\/\*\*', 'en\/\*\*', `\$\{ART_BANK\}\/\*\*`, 'models\/pip\/\*\*', 'models\/hero-new\/\*\*', \.\.\.worldGlobs\(apart\)\]/);
   });
 
   it('Pip\'s model has a route of its own into the cache of its revision, the name the page writes (src/game/pip-load.ts)', () => {
