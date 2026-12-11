@@ -3709,6 +3709,31 @@
   "tp": -3.15,
   "sha256": "ea12131251b22997740c74907930bd5ab1e743cf857271816f2bb631a5f8182c"
  },
+ "public/voice/t_kilos.mp3": {
+  "lufs": -17.91,
+  "tp": -2.11,
+  "sha256": "68517bf259cd0e0adebbe00d9991fa4091a7d61ea136bef0dabbb972d9eb04a0"
+ },
+ "public/voice/t_litres.mp3": {
+  "lufs": -18.02,
+  "tp": -3.46,
+  "sha256": "428825a4ee7c62a0cf624933d6f3a31d21daf68f1fb0590458d57a358409ebca"
+ },
+ "public/voice/t_litres_left.mp3": {
+  "lufs": -18.02,
+  "tp": -4.36,
+  "sha256": "4972d388083a14a8d11bdb1665393f4602dea3565096cea0772e6dbea453ff8f"
+ },
+ "public/voice/t_metres.mp3": {
+  "lufs": -18.01,
+  "tp": -1.94,
+  "sha256": "28e9960c4c89454623a5ff6deb94c3aefaa67cbfbf37b20c5c97bdce9652801b"
+ },
+ "public/voice/t_metres_more.mp3": {
+  "lufs": -17.98,
+  "tp": -1.8,
+  "sha256": "2cf7d7fc3886eb939259856602ca55d3c169ea6cc6f3fa7b3f1752413d3472de"
+ },
  "public/voice/t_missing.mp3": {
   "lufs": -18.02,
   "tp": -1.99,
@@ -5269,6 +5294,36 @@
   "tp": -1.9,
   "sha256": "093fd2f4c017b28047dcc635386f13ac6fd14e361e587b1b6333fe7be636151d"
  },
+ "worlds-data/sea/voice/sea/pantsyr_card_cormorant@Charon.mp3": {
+  "lufs": -18.22,
+  "tp": -2.73,
+  "sha256": "63452f72706db025a648a18e2679ba9168ad381c8b8bbd8744d47ce72ee30e87"
+ },
+ "worlds-data/sea/voice/sea/pantsyr_card_crab@Charon.mp3": {
+  "lufs": -18.04,
+  "tp": -1.71,
+  "sha256": "0f32e362fe15ed29447864d6669cc21ea3fd028b9d4e655ea099de5661ab6fbd"
+ },
+ "worlds-data/sea/voice/sea/pantsyr_card_dolphin@Charon.mp3": {
+  "lufs": -18.0,
+  "tp": -2.41,
+  "sha256": "01a93f4bb0a46d9a47b67acb54a662a141e176d483a1fb164242ec02aad5bb84"
+ },
+ "worlds-data/sea/voice/sea/pantsyr_card_gull@Charon.mp3": {
+  "lufs": -18.16,
+  "tp": -2.16,
+  "sha256": "61c5e3908ea3f8e1acb7b85adc851a17a0dcf1283a98b8e8079beb4cc86c4d93"
+ },
+ "worlds-data/sea/voice/sea/pantsyr_card_pelican@Charon.mp3": {
+  "lufs": -18.06,
+  "tp": -2.09,
+  "sha256": "ed1113d21b7b9bc98f05434843d917c4b58d0e521acb821b82f4e3ac124680e4"
+ },
+ "worlds-data/sea/voice/sea/pantsyr_card_seahorse@Charon.mp3": {
+  "lufs": -18.04,
+  "tp": -2.26,
+  "sha256": "f9d006e72c7dbeb157176266c1bd6b903bccb4157c2712a9ea86ef999bf94d23"
+ },
  "worlds-data/sea/voice/sea/pantsyr_done@Charon.mp3": {
   "lufs": -18.18,
   "tp": -2.11,
@@ -5293,6 +5348,26 @@
   "lufs": -18.1,
   "tp": -2.07,
   "sha256": "3e1182c04de79d9232bf1b8e5c80cd6bf7568b0adceb882d094e0c73c039684e"
+ },
+ "worlds-data/sea/voice/sea/pantsyr_school_again@Charon.mp3": {
+  "lufs": -17.98,
+  "tp": -4.25,
+  "sha256": "a333ccec3a476e73e710db5b91e969496787dae59053b48bafac5316aa5cb3ed"
+ },
+ "worlds-data/sea/voice/sea/pantsyr_school_card@Charon.mp3": {
+  "lufs": -17.94,
+  "tp": -3.65,
+  "sha256": "341bffdb514fd7ee908c06e6c99690eb2012ce5b2d2fd718e585a91d6d36abd2"
+ },
+ "worlds-data/sea/voice/sea/pantsyr_school_seal@Charon.mp3": {
+  "lufs": -17.99,
+  "tp": -1.87,
+  "sha256": "5302606b7a05e8aa11a160a330f2303e504508150ab1c342125e998dae25d7c8"
+ },
+ "worlds-data/sea/voice/sea/pantsyr_school_start@Charon.mp3": {
+  "lufs": -18.05,
+  "tp": -2.24,
+  "sha256": "b367af7058700b21ec03f5c422b4c47d5e7aa1f9d071c1f498441489308688aa"
  },
  "worlds-data/sea/voice/sea/pantsyr_t1@Charon.mp3": {
   "lufs": -18.03,
@@ -5453,6 +5528,11 @@
   "lufs": -18.0,
   "tp": -6.21,
   "sha256": "bc4eeda28cafc580c04c697977e6638bd893a070269afa9e5d9695c63a7dd496"
+ },
+ "worlds-data/sea/voice/sea/sea_school_hi.mp3": {
+  "lufs": -18.08,
+  "tp": -3.17,
+  "sha256": "74a68d8a9e0790e9978711afa01d0be6e47228b7fad3d9f0c9d18b9dcac22d26"
  },
  "worlds-data/sea/voice/sea/sea_secret_chest.mp3": {
   "lufs": -17.99,

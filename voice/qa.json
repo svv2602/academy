@@ -11072,5 +11072,133 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "t_metres": {
+  "text": "Скільки тут метрів?",
+  "heard": "Скільки тут метрів?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "t_metres_more": {
+  "text": "На скільки метрів одна довша за другу?",
+  "heard": "На скільки метрів одна довша за другу?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "t_litres": {
+  "text": "Скільки тут літрів?",
+  "heard": "Скільки тут літрів?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "t_litres_left": {
+  "text": "Скільки літрів залишилось?",
+  "heard": "Скільки літрів залишилось?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "t_kilos": {
+  "text": "Скільки кілограмів важить?",
+  "heard": "Скільки кілограмів важить?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/sea_school_hi": {
+  "text": "Дивись, морська школа! Подзвони в дзвоник — і Панцир дасть урок.",
+  "heard": "Дивись, морська школа: подзвонив дзвоник, і панцир дасть урок.",
+  "score": 0.991,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/pantsyr_school_start@Charon": {
+  "text": "Дзелень-дзелень! Починаємо урок: метри, літри й кілограми.",
+  "heard": "Зелень-зелень, починаємо урок: метри, літри і кілограми.",
+  "score": 0.962,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/pantsyr_school_seal@Charon": {
+  "text": "Молодчинка! Ось тобі печатка в табель і зірочка.",
+  "heard": "Молодчинка! Ось тобі печатка в табель і зірочка.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/pantsyr_school_card@Charon": {
+  "text": "А це — картка про мешканців моря. Послухай.",
+  "heard": "А це картка про мешканців моря. Послухай.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/pantsyr_school_again@Charon": {
+  "text": "Печатка за сьогодні вже є. А вчитися можна скільки завгодно!",
+  "heard": "Початка засьогодні вже є, а вчитися можна скільки завгодно.",
+  "score": 0.974,
+  "style": "warm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/pantsyr_card_dolphin@Charon": {
+  "text": "Це афаліна. Афаліни живуть невеликими групами. Рибу вони шукають за допомогою звуків.",
+  "heard": "Це афаліна. Афаліни живуть невеликими групами. Рибу вони шукають за допомогою звуків.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/pantsyr_card_seahorse@Charon": {
+  "text": "Це морський коник. Малят морського коника виношує тато — у сумці під хвостом.",
+  "heard": "Це морський коник. Малят морського коника виношує тато у сумці під хвостом.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/pantsyr_card_pelican@Charon": {
+  "text": "Це рожевий пелікан. Пелікан черпає рибу мішком під дзьобом, як сачком.",
+  "heard": "Це рожевий пелікан. Пелікан черпає рибу мішком під дзьобом, як сачком.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/pantsyr_card_cormorant@Charon": {
+  "text": "Це великий баклан. Баклан пірнає і ловить рибу під водою.",
+  "heard": "Це великий баклан. Баклан пірнає і ловить рибу під водою.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/pantsyr_card_crab@Charon": {
+  "text": "Це мармуровий краб. Мармуровий краб живе на каменях біля самого берега.",
+  "heard": "Це мармуровий краб. Мармуровий краб живе на каменях біля самого берега.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/pantsyr_card_gull@Charon": {
+  "text": "Це жовтоногий мартин. Мартини гніздяться колоніями на островах.",
+  "heard": "Це жовтоногий мартин. Мартини гніздяться колоніями на островах.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }
