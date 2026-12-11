@@ -17,6 +17,7 @@ import type { Arrival, BuiltWorld, CharacterDef, MusicParams, Npc, WorldDef, Wor
 import { worldTaskDoor } from '../../game/worldtasks/core';
 import { worldTaskPlayer, worldTaskProblems } from '../../game/worldtasks/play';
 import { CLOCK, FAN_SPOT, HOME_WICKET, HOMES, LANDMARKS, LANDS, RADIUS, RINK_FAR, ROUTE, SPAWN, landOf } from './layout';
+import { createCamera } from './camera';
 import { RINK_STEP, createRink } from './rink';
 import { SAPLING_STEP, createSapling } from './sapling';
 import { SCALES_STEP, createWeigh } from './scales';
@@ -241,6 +242,8 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
   // Shustriachka's sapling (WORLD-35): planted in the step, then a stage taller each later day (./sapling.ts)
   const sapling = createSapling(g, ws, () => npc('shustriachka'));
   scope.own(() => sapling.dispose());
+  const camera = createCamera(g, ws);
+  scope.own(() => camera.dispose());
   // The tasks of the chains: the panel ones by the shared conversation; `part` and the deeds in the world here (their
   // ids are the world's `worldTasks`); a deed of a later step (LATER_IN_WORLD) joins this record under its own id.
   const tasks: Record<string, WorldTask> = { part, [SCALES_STEP]: weigh, [RINK_STEP]: rink, [TRACKS_STEP]: trail, [SAPLING_STEP]: sapling };
@@ -285,6 +288,7 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
       spots: [
         ...npcs.map((n): Spot => ({ pos: n.pos, r: 3.0, label: 'talk', on: () => true, run: () => { void dialogue.talk(n); } })),
         ...featherSpots,
+        camera.spot,
         { pos: fanSpot, r: FAN_R, label: 'place', on: () => !finaleItem.done() && ready(finaleItem, all), run: () => { void restore(); } },
         { pos: point(HOME_WICKET), r: WICKET_R, label: 'reserve_home', on: () => true, run: () => { void travel(HOME_WICKET.to); } },
       ],
@@ -295,6 +299,7 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
         rink.update(dt, time, canMove);
         trail.update(dt, time, canMove);
         sapling.update(dt, time, canMove);
+        camera.update(time);
         const hp = hero.root.position;
         for (const n of npcs) {
           n.actor.face(Math.hypot(n.pos.x - hp.x, n.pos.z - hp.z) < 7 ? Math.atan2(hp.x - n.pos.x, hp.z - n.pos.z) : n.def.heading, dt, 3);
@@ -339,6 +344,8 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
         // landmarks, the wicket home, and the land a point stands in
         // the sapling's days (./sapling.ts): its walk by the day's lever is the world's own pass of piece 10
         sapling: sapling.debug,
+        // the trail camera (./camera.ts): its fullest window for the measurements, its day's lever (piece 10)
+        trailCamera: camera.debug,
         reserveMap: { lands: LANDS, route: ROUTE, landmarks: LANDMARKS, wicket: HOME_WICKET, spawn: SPAWN, radius: RADIUS, landOf },
       },
       talk: (id) => { void dialogue.talk(npc(id)); },

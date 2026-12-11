@@ -21,6 +21,11 @@ const uk = {
   reserve_sapling_way: 'Посади жолудь у степу, там, де світиться.',
   reserve_tracks_whose: 'Чий це слід? Знайди картку з таким самим слідом.',
   reserve_cam: 'Фотопастка', reserve_tree: 'Дубок',
+  // the trail camera (WORLD-34, ./camera.ts): the lands on its card, its window's two lines, the wait for its day
+  reserve_land_forest: 'Ліс', reserve_land_steppe: 'Степ', reserve_land_shore: 'Берег', reserve_land_desert: 'Пустеля',
+  reserve_land_polar: 'Крижаний край',
+  reserve_cam_sort: 'Розклади знімки: кожного звіра — у свій рядок.', reserve_cam_most: 'Кого було найбільше?',
+  reserve_cam_wait: 'Фотопастка знімає: {land}. Знімки будуть завтра.',
   // Leleka's question at the scales (WORLD-32), a subtitle under a recorded line until her own line is recorded
   reserve_scales_ask: 'Постав гирі на шальку, щоб терези вирівнялися.',
   // the book's buttons of the cut-scenes

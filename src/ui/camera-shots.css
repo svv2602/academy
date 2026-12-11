@@ -1,0 +1,43 @@
+/* The trail camera's pictures laid out in rows (WORLD-34, ./camera-shots.ts): a card over the game. */
+#camShots { position: fixed; inset: 0; z-index: 7; display: grid; place-items: center; background: #0005; }
+#camShots.hidden { display: none; }
+.cs-card { position: relative; box-sizing: border-box; width: min(96vw, 760px); max-height: calc(100vh - 16px); overflow: hidden; padding: 10px 14px 12px;
+  border-radius: 22px; background: #fffaf0; box-shadow: 0 6px 0 #d9c7a3, 0 18px 40px #0005; display: flex; flex-direction: column; gap: 8px; animation: pop .3s ease-out; }
+.cs-head { margin: 0 52px; min-height: 30px; text-align: center; font-size: clamp(18px, 2.6vw, 24px); font-weight: 800; color: #6a3fa0; line-height: 1.2; }
+.cs-x { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #f6eefc;
+  box-shadow: 0 3px 0 #e2d2f1; display: grid; place-items: center; cursor: pointer; }
+.cs-x svg { width: 22px; height: 22px; }
+.cs-shots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-height: 56px; }
+.cs-shot, .cs-pick { width: 54px; height: 54px; padding: 0; border: 3px solid #e9dcc2; border-radius: 12px; background: #fff; font-size: 32px; line-height: 1;
+  box-shadow: 0 3px 0 #d9c7a3; cursor: pointer; }
+.cs-shot.on { border-color: #ff8fc8; transform: translateY(-4px); box-shadow: 0 7px 0 #ff8fc8; }
+.cs-pick { width: 72px; height: 64px; font-size: 40px; border-radius: 16px; }
+.cs-no { animation: shake .35s; }
+.cs-pick.cs-no { opacity: .35; }
+.cs-nudge { animation: bump .4s; }
+.cs-hint { animation: pulse 1s infinite; border-color: #ffd34d; }
+.cs-rows { display: flex; flex-direction: column; gap: 6px; }
+.cs-row { display: flex; align-items: center; gap: 4px; min-height: 52px; width: 100%; padding: 2px 8px 2px 2px; border: 3px dashed #e3d3b5; border-radius: 14px;
+  background: #fbf3e2; cursor: pointer; text-align: left; }
+.cs-row.cs-chart { border-style: solid; cursor: default; color: inherit; }
+.cs-who { flex: none; width: 44px; height: 44px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 28px; box-shadow: 0 2px 0 #d9c7a3; }
+.cs-slots { flex: 1; display: flex; gap: 2px; padding-left: 6px; min-width: 0; }
+.cs-in { width: 32px; height: 40px; display: grid; place-items: center; font-size: 26px; border-radius: 8px; background: #ffe9a8; }
+.cs-n { flex: none; min-width: 28px; font-size: 24px; font-weight: 800; color: #6a3fa0; visibility: hidden; text-align: right; }
+.cs-counted .cs-n { visibility: visible; }
+/* the phone held upright: a row of eight keeps a sixth of its width free (tools/reserve-grey.mjs ROW_ROOM) */
+@media (max-width: 500px) {
+  .cs-card { padding: 10px 8px 12px; }
+  .cs-shot { width: 48px; height: 48px; font-size: 28px; }
+  .cs-row { padding-right: 6px; }
+  .cs-who { width: 38px; height: 38px; font-size: 24px; }
+  .cs-slots { gap: 1px; padding-left: 4px; }
+  .cs-in { width: 24px; height: 36px; font-size: 20px; border-radius: 6px; }
+  .cs-n { min-width: 22px; font-size: 22px; }
+}
+@media (max-height: 420px) {
+  .cs-card { padding: 6px 12px 8px; gap: 6px; }
+  .cs-shot { width: 50px; height: 50px; font-size: 30px; }
+  .cs-row { min-height: 50px; }
+}
+@media (prefers-reduced-motion: reduce) { .cs-card, .cs-no, .cs-nudge, .cs-hint { animation: none; } }

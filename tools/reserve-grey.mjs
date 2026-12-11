@@ -1,7 +1,7 @@
 // The grey build of «Заповідник» (world 6, WORLD-12, step 1): its walkthrough and its measurements, as
 // tools/sky-grey.mjs does for the Sky Islands - on foot round the keeper's yard and its five lands.
 //
-//   node tools/reserve-grey.mjs [--q 2] [--no-pass] [--no-measure] [--budget] [--built] [--out <dir>]
+//   node tools/reserve-grey.mjs [--q 2] [--no-pass] [--no-window] [--no-measure] [--budget] [--built] [--out <dir>]
 //   --q: the quality the measurements are made in (`?q=`, 0-2; 2 by default): the budget holds on q2
 //
 // 1. `vite build --mode grey --outDir dist-grey`: the registry lists the reserve in that mode only (src/worlds/index.ts).
@@ -11,6 +11,9 @@
 //    (tools/world-pass.mjs, E2E_WORLD=reserve E2E_WORLD_NEED=grey, the phone size); pictures in shots-e2e/reserve-grey/;
 //    its report must show the chains, the tour and the finale done and the two feathers in the world among its items
 //    (`passProblems`). --no-pass leaves it out. CI plays the same walkthrough as the part "reserve-grey" of tools/worlds.mjs.
+// 3b. The window of the trail camera (WORLD-34, src/ui/camera-shots.ts) at its fullest, ten pictures, in the three sizes
+//    (tools/chrome.mjs VIEWPORTS), sorting and asked: `cameraWindow`; a line `layout: <size> camera: …` fails the run.
+//    --no-window leaves it out.
 // 4. The measurements, the phone size:
 //    - the time on foot of every leg of the route (src/worlds/reserve/layout.ts ROUTE: the yard, the five lands, the
 //      yard): she walks from the middle of one land to the middle of the next with the key held, turned toward it at
@@ -47,7 +50,7 @@ export const PARTS_IN_WORLD = 2;
 
 /** The arguments: { q, pass, measure, budget, built, out } or { error }. */
 export function readArgs(argv) {
-  const o = { q: 2, pass: true, measure: true, budget: false, built: false, out: join(root, 'shots-e2e', 'reserve-grey') };
+  const o = { q: 2, pass: true, window: true, measure: true, budget: false, built: false, out: join(root, 'shots-e2e', 'reserve-grey') };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--no-pass') o.pass = false;
@@ -55,6 +58,7 @@ export function readArgs(argv) {
     else if (a === '--budget') { o.budget = true; o.pass = false; }
     else if (a === '--built') o.built = true;
     else if (a === '--no-measure') o.measure = false;
+    else if (a === '--no-window') o.window = false;
     else if (a === '--q') {
       const v = Number(argv[++i]);
       if (![0, 1, 2].includes(v)) return { error: '--q takes 0, 1 or 2' };
@@ -107,7 +111,7 @@ export function routeLegs(route) {
 
 async function main() {
   const args = readArgs(process.argv.slice(2));
-  if (args.error) { console.error(`[grey] ${args.error}\nUsage: node tools/reserve-grey.mjs [--q 2] [--no-pass] [--no-measure] [--budget] [--built] [--out <dir>]`); process.exit(2); }
+  if (args.error) { console.error(`[grey] ${args.error}\nUsage: node tools/reserve-grey.mjs [--q 2] [--no-pass] [--no-window] [--no-measure] [--budget] [--built] [--out <dir>]`); process.exit(2); }
   const port = Number(process.env.E2E_PORT || 4183);
   const dist = join(root, GREY_DIST);
   // ---- 1. the grey build ----
@@ -135,6 +139,20 @@ async function main() {
     console.log(`[grey] the walkthrough of «Заповідник» by its description (phone): ${code !== 0 ? `FAILED (code ${code})` : wrong.length ? `FAILED - ${wrong.join('; ')}` : 'ok, to its finale'}`);
     if (code !== 0 || wrong.length) failed = true;
   }
+  // ---- 3b. the window of the trail camera ----
+  if (args.window) {
+    const { chromium } = await import('playwright-core');
+    const gl = process.env.E2E_GL === 'swiftshader' ? GL_ARGS.swiftshader : GL_ARGS.gl;
+    const browser = await chromium.launch({ executablePath: chromePath(), headless: true, args: [...gl, '--ignore-gpu-blocklist', '--mute-audio'] });
+    try {
+      for (const size of Object.keys(VIEWPORTS)) {
+        const found = await cameraWindow(browser, url, size, join(root, 'shots-e2e', 'reserve-grey'));
+        // a problem is a line `layout: …` (it fails the run); the numbers are a line of their own
+        for (const f of found) console.log(f.includes('note: ') ? `[grey] the camera's window, ${size}: ${f.replace('note: ', '')}` : `layout: ${size} camera: ${f}`);
+        if (found.some((f) => !f.includes('note: '))) failed = true;
+      }
+    } finally { await browser.close(); }
+  }
   // ---- 4. the measurements ----
   if (!args.measure) { server.close(); process.exit(failed ? 1 : 0); }
   mkdirSync(args.out, { recursive: true });
@@ -147,6 +165,78 @@ async function main() {
   if (m.failed) failed = true;
   console.log(`[grey] the numbers: ${join(args.out, 'measures.json')}`);
   process.exit(failed ? 1 : 0);
+}
+
+/** px: the room a row of the chart keeps free at its fullest - the runner's emoji are wider than the Mac's (the lead, 2026-12-11). */
+export const ROW_ROOM = 0.15;
+
+/**
+ * The window of the trail camera at its fullest (src/ui/camera-shots.ts; ten pictures, `__game.trailCamera.open()` under
+ * ?debug) in a size: sorting, then asked with the counts by the rows shown. Nothing scrolls, the card and every button
+ * inside the window, buttons at least 48 px (the round ✕ 44), none over another, no text over a button not its own, and
+ * every row of the chart keeps ROW_ROOM of its width free with all its pictures in it. Pictures:
+ * <out>/camera-<stage>-<size>.png. Returns the problems found ("note: ..." - the numbers, not a problem).
+ */
+async function cameraWindow(browser, url, size, out) {
+  const vp = VIEWPORTS[size], phone = size !== 'desktop';
+  const ctx = await browser.newContext({ viewport: { ...vp }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });
+  const page = await ctx.newPage();
+  const problems = [];
+  page.on('pageerror', (e) => problems.push(`pageerror ${e.message}`));
+  try {
+    await page.addInitScript(() => { for (const k of ['amw-gift-hold', 'amw-break-hold', 'amw-mystery-hold']) sessionStorage.setItem(k, '1'); });
+    await page.goto(`${url}?debug&world=${RESERVE}`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('#play', { state: 'visible', timeout: 120000 }); /* clock: page-load */
+    await page.click('#play');
+    await page.waitForFunction(() => { const g = window.__game; if (!g) return false; if (g.story?.active) { g.story.skip(); return false; } if (g.flyoverPlayer?.active) { g.flyoverPlayer.skip(); return false; } return !g.busy; }, null, { timeout: 180000, polling: 300 }); /* clock: ceiling */
+    await page.evaluate(() => { void __game.trailCamera.open(); });
+    await page.waitForSelector('#camShots .cs-card', { state: 'visible', timeout: 15000 }); /* clock: ui-settle */
+    await page.evaluate(() => document.fonts.ready);
+    const measure = async (stage) => {
+      await page.waitForTimeout(500); /* clock: quiet-window */
+      const found = await page.evaluate(([room]) => {
+        const res = [], vw = innerWidth, vh = innerHeight, px = Math.round;
+        const box = (e) => e.getBoundingClientRect();
+        const outside = (b) => b.left < -1 || b.top < -1 || b.right > vw + 1 || b.bottom > vh + 1;
+        const name = (e) => e.id ? `#${e.id}` : `.${e.className}`;
+        for (const e of [document.documentElement, document.body, document.querySelector('.cs-card')]) if (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1) res.push(`${name(e)} scrolls`);
+        const card = document.querySelector('.cs-card');
+        if (outside(box(card))) res.push(`the card is outside the ${vw}x${vh} window`);
+        const btns = [...document.querySelectorAll('#camShots button')].filter((e) => e.offsetWidth > 0);
+        for (const e of btns) {
+          const b = box(e), min = e.id === 'camShotsClose' ? 44 : 48;
+          if (outside(b)) res.push(`${name(e)} is outside the window`);
+          if (b.width < min - 0.5 || b.height < min - 0.5) res.push(`${name(e)} is smaller than ${min}x${min}: ${px(b.width)}x${px(b.height)}`);
+        }
+        for (let i = 0; i < btns.length; i++) for (let j = i + 1; j < btns.length; j++) {
+          const a = box(btns[i]), b = box(btns[j]);
+          if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) res.push(`${name(btns[i])} overlaps ${name(btns[j])}`);
+        }
+        let least = 1;
+        for (const r of document.querySelectorAll('.cs-row')) {
+          // free: from the last picture in the row to the end of its place (the count after it stays its own)
+          const slots = box(r.querySelector('.cs-slots')), inside = [...r.querySelectorAll('.cs-in')];
+          const lastR = inside.length ? box(inside.at(-1)).right : slots.left;
+          if (lastR > slots.right + 0.5) res.push(`${name(r)}: its pictures run out of it`);
+          least = Math.min(least, (slots.right - lastR) / r.clientWidth);
+        }
+        if (document.querySelector('.cs-in') && least < room) res.push(`a row of the chart keeps ${(least * 100).toFixed(0)} % of its width free, ${room * 100} % asked`);
+        res.push(`note: the card ${px(box(card).width)}x${px(box(card).height)} in ${vw}x${vh}, the least room of a row ${(least * 100).toFixed(0)} %`);
+        return res;
+      }, [ROW_ROOM]);
+      const { textOverButtons } = await import('./layout-text.mjs');
+      found.push(...await page.evaluate(textOverButtons, { root: '#camShots' }));
+      await page.screenshot({ path: join(out, `camera-${stage}-${size}.png`) });
+      return found.map((f) => `${stage}: ${f}`);
+    };
+    problems.push(...await measure('sort'));
+    for (let i = 0; i < 12 && await page.evaluate(() => __game.trailCamera.stage() === 'sort'); i++) await page.evaluate(() => __game.trailCamera.step());
+    // asked, two wrong answers: the counts by the rows shown - the fullest the chart gets
+    await page.evaluate(() => { const right = __game.trailCamera.answer(); [...document.querySelectorAll('.cs-pick')].filter((b) => b.dataset.kind !== right).forEach((b) => b.click()); });
+    problems.push(...await measure('ask'));
+    await page.click('#camShotsClose');
+  } catch (e) { problems.push(`the window was not measured: ${e.message}`); } finally { await ctx.close(); }
+  return problems;
 }
 
 /** The measurements (see the head of the file). */
