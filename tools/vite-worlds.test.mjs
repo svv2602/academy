@@ -3,14 +3,14 @@
 // route takes, and worlds.json itself. The real builds are checked by `npm run e2e` (the step "worlds").
 // Plain .mjs on purpose: the project has no @types/node and tsconfig.json type-checks everything under src/.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { PACKS, PACK_IDS } from './world-files.mjs';
 import { sourceWorlds } from './dist-size.mjs';
-import { PACKS_CACHE, PACKS_LIST, PIP_DIR, PIP_ROUTE, WORLDS_CACHE, WORLDS_LIST, packList, pipCache, pipRevision, WORLD_EXTRA_FILES, buildWorlds, extraFiles, greyWorldFiles, listWorlds, publicWorldFiles, worldChunkFile, worldGlobs, worldList, worldRoute } from './vite-worlds.mjs';
+import { HERO_NEW_DIR, HERO_NEW_ROUTE, heroNewCache, heroNewFolder, PACKS_CACHE, PACKS_LIST, PIP_DIR, PIP_ROUTE, WORLDS_CACHE, WORLDS_LIST, packList, pipCache, pipRevision, WORLD_EXTRA_FILES, buildWorlds, extraFiles, greyWorldFiles, listWorlds, publicWorldFiles, worldChunkFile, worldGlobs, worldList, worldRoute } from './vite-worlds.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dirs = [];
@@ -390,6 +390,32 @@ describe('vite.config.ts uses all of it', () => {
   it('the update of the game stays as it was (TECH-13)', () => {
     expect(config).toMatch(/registerType: 'prompt'/);
     expect(config).toMatch(/clientsClaim: true, skipWaiting: false,/);
+  });
+});
+
+describe('the new heroine\'s lazy folder (models/hero-new/, ?hero=new)', () => {
+  it('her route takes her plain addresses into the cache the page writes (src/game/hero-new-load.ts), and nothing else', () => {
+    expect(HERO_NEW_DIR).toBe('public/models/hero-new');
+    expect(heroNewCache('abc')).toBe('hero-new-abc');
+    expect(readFileSync(join(root, 'src/game/hero-new-load.ts'), 'utf8')).toMatch(/export const heroNewCache = \(rev: string\) => `hero-new-\$\{rev\}`;/);
+    const base = 'https://example.test/academy/';
+    expect(['models/hero-new/child.glb', 'models/hero-new/tex/T_HeroNew_BaseColor.webp', 'models/hero-new/icons/cut-mint.webp'].map((u) => HERO_NEW_ROUTE.test(base + u))).toEqual([true, true, true]);
+    expect(['models/hero-new/child.glb?v=abc', 'models/hero/child.glb', 'models/hero-newer/x.glb', 'models/hero-new/x.mp3'].map((u) => HERO_NEW_ROUTE.test(base + u))).toEqual([false, false, false, false]);
+  });
+
+  it('the build tells the page the revision and every file of her folder; the config routes them and keeps them out of the list', () => {
+    const { rev, files } = heroNewFolder(root);
+    const dir = join(root, HERO_NEW_DIR);
+    const disk = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile())
+      .map((f) => relative(join(root, 'public'), join(f.parentPath, f.name)).split(sep).join('/')).sort();
+    expect(rev).toMatch(/^[0-9a-f]{12}$/);
+    expect(files).toEqual(disk);
+    expect(files).toContain('models/hero-new/child.glb');
+    expect(heroNewFolder(join(root, 'no-such-root'))).toEqual({ rev: 'none', files: [] });
+    const config = readFileSync(join(root, 'vite.config.ts'), 'utf8');
+    expect(config).toMatch(/const heroNew = heroNewFolder\(\);/);
+    expect(config).toMatch(/__HERO_NEW__: JSON\.stringify\(heroNew\)/);
+    expect(config).toMatch(/urlPattern: HERO_NEW_ROUTE, handler: 'CacheFirst',\s+options: \{ cacheName: heroNewCache\(heroNew\.rev\), cacheableResponse: \{ statuses: \[200\] \} \}/);
   });
 });
 

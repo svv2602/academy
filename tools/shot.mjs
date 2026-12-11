@@ -101,6 +101,7 @@ import { storySheets } from './story-sheet.mjs';
 import { LOGIC_QUESTIONS, logicBlock } from './shot-logic.mjs';
 import { PHONE_REQUESTS, clockOf, connectPhone } from './phone.mjs';
 import { preloadWatch } from './preload-unused.mjs';
+import { heroNewFolder } from './vite-worlds.mjs';
 
 const [given = 'http://localhost:5173/', out = 'shots', mode = 'desktop'] = process.argv.slice(2);
 // on the phone (E2E_PHONE) the build is reached as http://localhost:<port> - the one origin its gate lets in (tools/phone.mjs);
@@ -1483,6 +1484,27 @@ try {
           return `his files are in no cache "pip-…" (${(await caches.keys()).join(', ')})`;
         }).catch((e) => why(e));
         if (pip) throw new Error(`offline: Pip's model could not be brought into the cache: ${pip}`);
+      }
+      // The new heroine (E2E_HERO=new): her folder is no part of the installation either (src/game/hero-new-load.ts). The
+      // game brings it into the cache "hero-new-<revision>" by itself once her model is built - waited for here, never
+      // fetched by the walkthrough: a launch without network finds her only if the game's own download did its work.
+      if (heroFlag) {
+        const { rev, files } = heroNewFolder(new URL('..', import.meta.url).pathname);
+        const her = await g(async ({ rev, files }) => {
+          const urls = files.map((f) => new URL(f, location.href).href);
+          let have = 0;
+          for (let i = 0; i < 600; i++) {
+            if ((await caches.keys()).includes(`hero-new-${rev}`)) {
+              const c = await caches.open(`hero-new-${rev}`);
+              have = (await Promise.all(urls.map((u) => c.match(u)))).filter(Boolean).length;
+              if (have === urls.length) return '';
+            }
+            await new Promise((r) => setTimeout(r, 100)); /* clock: page-load */
+          }
+          return `${have} of ${urls.length} of her files in the cache "hero-new-${rev}" after 60 s (caches: ${(await caches.keys()).join(', ')})`;
+        }, { rev, files }).catch((e) => why(e));
+        if (her) throw new Error(`offline: the game did not bring the new heroine's folder into its cache: ${her}`);
+        console.log(`offline: the new heroine's ${files.length} files are in the cache "hero-new-${rev}", brought by the game`);
       }
       // The pack of the logic tasks (LEARN-33) is no part of the installation either: the game brings it after "Play",
       // which is pressed here with the network off already - brought now, by the game's own download.

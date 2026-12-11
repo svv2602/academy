@@ -72,14 +72,38 @@ export const PIP_ROUTE = /\/models\/pip\/[\w/-]+\.(?:glb|webp)$/;
  * The revision of Pip's files: the first 12 hex of the SHA-256 of every file of `PIP_DIR` (its path and its bytes, in
  * the order of the paths); 'none' when there is no such folder.
  */
-export function pipRevision(root = '.') {
-  const dir = join(root, PIP_DIR);
+export const pipRevision = (root = '.') => folderRevision(join(root, PIP_DIR));
+
+/** The files of the folder `dir`, as absolute paths sorted; none when there is no such folder. */
+const filesOf = (dir) => (existsSync(dir) ? readdirSync(dir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile())
+  .map((f) => join(f.parentPath, f.name)).sort() : []);
+
+/** The first 12 hex of the SHA-256 of every file of `dir` (its path in the folder and its bytes); 'none' without it. */
+function folderRevision(dir) {
   if (!existsSync(dir)) return 'none';
   const hash = createHash('sha256');
-  const files = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile())
-    .map((f) => join(f.parentPath, f.name)).sort();
-  for (const file of files) hash.update(relative(dir, file).split(sep).join('/')).update('\0').update(readFileSync(file));
+  for (const file of filesOf(dir)) hash.update(relative(dir, file).split(sep).join('/')).update('\0').update(readFileSync(file));
   return hash.digest('hex').slice(0, 12);
+}
+
+/**
+ * The new heroine's model (models/hero-new/, ?hero=new): a lazy folder the same way as Pip's (tools/world-files.mjs
+ * HERO_NEW, tools/dist-size.mjs MAX_HERO_NEW) - out of the service worker's list, kept by its route in the cache
+ * `heroNewCache(revision)`, which the page fills in the background while she is played (src/game/hero-new-load.ts), so
+ * that she is there without network too. Why the revision names the cache and not the addresses: as for Pip, above.
+ */
+export const HERO_NEW_DIR = 'public/models/hero-new';
+/** The cache of her files for the revision `rev`. src/game/hero-new-load.ts names it the same way. */
+export const heroNewCache = (rev) => `hero-new-${rev}`;
+/** The service worker's route into that cache: her files at their plain addresses; one with a query goes past it. */
+export const HERO_NEW_ROUTE = /\/models\/hero-new\/[\w/-]+\.(?:glb|webp)$/;
+/**
+ * What the page is told of her folder (`__HERO_NEW__`): its revision and its files, relative to the page
+ * (models/hero-new/…), sorted - the model, its texture and the shop's pictures, every file the loader brings.
+ */
+export function heroNewFolder(root = '.') {
+  const dir = join(root, HERO_NEW_DIR);
+  return { rev: folderRevision(dir), files: filesOf(dir).map((f) => relative(join(root, 'public'), f).split(sep).join('/')) };
 }
 
 /**

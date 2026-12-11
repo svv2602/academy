@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { PACKS_CACHE, PIP_ROUTE, WORLDS_CACHE, buildWorlds, packList, pipCache, pipRevision, extraFiles, greyWorldFiles, worldChunkFile, worldGlobs, worldList, worldRoute } from './tools/vite-worlds.mjs';
+import { HERO_NEW_ROUTE, PACKS_CACHE, PIP_ROUTE, WORLDS_CACHE, buildWorlds, heroNewCache, heroNewFolder, packList, pipCache, pipRevision, extraFiles, greyWorldFiles, worldChunkFile, worldGlobs, worldList, worldRoute } from './tools/vite-worlds.mjs';
 import { PACK_IDS } from './tools/world-files.mjs';
 import { ART_BANK, artRevisions, artRoute, clipRevisions, clipRoute } from './tools/clip-revisions.mjs';
 
@@ -83,6 +83,8 @@ export default defineConfig(({ mode }) => {
   const packs = packList(PACK_IDS);
   const packRoute = worldRoute(PACK_IDS);
   const pipRev = pipRevision();
+  // The new heroine's folder (?hero=new), lazy the same way: its revision names her cache, its files are the loader's list.
+  const heroNew = heroNewFolder();
   // The revisions of the clips of the two lazy banks, in their addresses (tools/clip-revisions.mjs: why).
   const enRev = clipRevisions('public/en');
   const bankRev = clipRevisions('public/bank');
@@ -90,7 +92,7 @@ export default defineConfig(({ mode }) => {
   const artRev = artRevisions('public/art');
   return {
     base: './',
-    define: { __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)), __BUILD_COMMIT__: JSON.stringify(commit()), __PIP_REV__: JSON.stringify(pipRev),
+    define: { __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)), __BUILD_COMMIT__: JSON.stringify(commit()), __PIP_REV__: JSON.stringify(pipRev), __HERO_NEW__: JSON.stringify(heroNew),
       __EN_REV__: JSON.stringify(enRev), __BANK_REV__: JSON.stringify(bankRev), __ART_REV__: JSON.stringify(artRev) },
     // Three.js goes into a chunk of its own: with the game's code in one file that file neared the limit of 1 MB a
     // file (tools/dist-size.mjs), and the library changes far less often than the game - an update of the game leaves
@@ -137,7 +139,7 @@ export default defineConfig(({ mode }) => {
         // The pictures (public/art/, src/core/art.ts) are a lazy bank the same way: out of the list, fetched when first shown,
         // kept in the cache "art" at <art>/<name>.webp?h=<revision>.
         // Pip's model (models/pip/) is lazy too: out of the list, kept in the cache "pip-<revision>" (see above).
-        // The new heroine (models/hero-new/, ?hero=new) is out of the list while she is only behind the flag: fetched from the network.
+        // The new heroine (models/hero-new/, ?hero=new) is lazy too: out of the list, kept in the cache "hero-new-<revision>".
         workbox: { globPatterns: ['**/*.{js,css,html,glb,mp3,svg,png,webp,woff2}'], globIgnores: ['bank/**', 'en/**', `${ART_BANK}/**`, 'models/pip/**', 'models/hero-new/**', ...worldGlobs(apart)], maximumFileSizeToCacheInBytes: 4_000_000,
           clientsClaim: true, skipWaiting: false,
           manifestTransforms: [list.api.precache, packs.api.precache],
@@ -157,6 +159,11 @@ export default defineConfig(({ mode }) => {
             // this route to the network). The name is the one the page writes: src/game/pip-load.ts `pipCache`.
             urlPattern: PIP_ROUTE, handler: 'CacheFirst',
             options: { cacheName: pipCache(pipRev), cacheableResponse: { statuses: [200] } },
+          }, {
+            // The new heroine's model, its texture and the shop's pictures of her wear, the same way as Pip's: the page
+            // fills this very cache (src/game/hero-new-load.ts `heroNewCache`) with its own download (?v=, past the route).
+            urlPattern: HERO_NEW_ROUTE, handler: 'CacheFirst',
+            options: { cacheName: heroNewCache(heroNew.rev), cacheableResponse: { statuses: [200] } },
           }, ...(route ? [{
             urlPattern: route, handler: 'CacheFirst' as const,
             options: { cacheName: WORLDS_CACHE, cacheableResponse: { statuses: [200] }, rangeRequests: true },

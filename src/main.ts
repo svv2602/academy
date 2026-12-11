@@ -18,6 +18,8 @@ import { createGame, type WorldEntry } from './game/context';
 import { exposeDebug } from './game/debug';
 import { createGate, probeNetwork } from './game/gate';
 import { prefetchPip } from './game/pip-load';
+import { prefetchHeroNew } from './game/hero-new-load';
+import { heroNew } from './game/wardrobe';
 import { freeScreen } from './game/relaunch';
 import { stagesFrom } from './game/pack';
 import { PACK_LIST, createPackLoader } from './game/pack-load';
@@ -167,6 +169,9 @@ async function boot() {
   // loading bar. Either may fail (TECH-08): the notice with "try again" is on screen then, once, and nothing is built.
   const [shared, L] = await Promise.all([loadShared(save), opened.load(save, touch)]);
   if (!shared || !L) return;
+  // The new heroine (?hero=new): her folder is not part of the installation; with her model built, it is brought into
+  // its cache in the background, so that she is there at the next launch without network (src/game/hero-new-load.ts).
+  if (heroNew()) void prefetchHeroNew();
   const speech = createSpeech();
   // What the game is told of a world (WorldEntry) - the first one and every world travelled to. The one place: a field
   // of a world's description that `g` needs is added to this literal. The counter is read only once the world is built

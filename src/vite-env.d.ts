@@ -9,6 +9,12 @@ declare const __BUILD_COMMIT__: string;
  */
 declare const __PIP_REV__: string;
 /**
+ * The new heroine's lazy folder (public/models/hero-new/, ?hero=new; tools/vite-worlds.mjs `heroNewFolder`): the revision
+ * of its files ("none" without the folder), which names the cache they are kept in, and the files themselves, relative to
+ * the page (models/hero-new/…). src/game/hero-new-load.ts brings them.
+ */
+declare const __HERO_NEW__: { readonly rev: string; readonly files: readonly string[] };
+/**
  * The revisions of the clips of the lazy banks - { <name>: <first 8 hex of the SHA-256 of its bytes> } of public/en/ and
  * public/bank/ (tools/clip-revisions.mjs). A clip is asked for at <folder>/<name>.mp3?h=<revision>, so a clip recorded
  * anew under its old name is a new address for the service worker's cache (src/core/clip-address.ts).
