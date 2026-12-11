@@ -8,6 +8,7 @@
 //      worlds, the walk home - its lines in their order; the draw calls of its frame with them all on the glade (a
 //      line, for the claim: the hub's own 80 are not its limit); then the free play: the controls back, the five arches
 //      open, the mark and the flag of the bloom kept, the achievement «Дерево розквітло» earned and its card closed;
+//      the Queen's gift of the amulet «Колесо року» right after it (WORLD-31 step 3), the save keeping it;
 //      after a reload - no chapter, the Tree still in bloom, no one on the glade.
 //   2. a world's files not to be had: the save of five artifacts (the customer's), the forest's files refused - its
 //      residents come as their figures, the others with their models, the chapter goes to its end.
@@ -74,6 +75,7 @@ export async function treeFinal(browser, url, shots, { slow = false, phoneOpen =
       if (__game.flyoverPlayer?.active) __game.flyoverPlayer.skip();
       if (!document.querySelector('#fanfare').classList.contains('hidden')) document.querySelector('#fanfareOk')?.click();
       if (q && __game.final?.due?.()) __game.final.quick(true);
+      if (q) __game.hub?.amuletQuick?.(true);   // the gift of the amulet after the chapter (src/worlds/hub/amulet-gift.ts): its walks at once
       return __game.world === id && !__game.transitioning;
     }, [w, quick], `not in the world "${w}"`);
     const act = async (x, z, what) => {
@@ -136,6 +138,13 @@ export async function treeFinal(browser, url, shots, { slow = false, phoneOpen =
       if (!shown && !__game.busy && !__game.ach.scene) void __game.ach.stop('book');
       return shown && !__game.busy;
     }, null, 'the card of the achievement «Дерево розквітло» was not shown', 120000);
+    // the amulet «Колесо року» (WORLD-31 step 3, src/worlds/hub/amulet-gift.ts): the Queen gives it right after the chapter
+    await p.until(() => {
+      if (!document.querySelector('#fanfare').classList.contains('hidden')) document.querySelector('#fanfareOk')?.click();
+      const gift = __game.hub.amulet?.().gift;
+      return (!gift || gift.phase === 'done') && !__game.busy;
+    }, null, 'the gift of the amulet after the chapter did not end', 180000);
+    if (await p.g(() => __game.save.amulet !== true)) problems.push(`${name}: after the chapter the amulet was not given (save.amulet ${await p.g(() => __game.save.amulet ?? null)})`);
     const free = await p.g(() => ({ mark: __game.save.worlds.hub?.marks?.tree?.v ?? null, flag: __game.save.worlds.hub?.flags?.bloomed ?? null, arches: __game.hub.portals().map((a) => a.world), stage: __game.final.stage(), busy: __game.busy }));
     if (free.mark !== 'bloomed' || free.flag !== true) problems.push(`${name}: the hub keeps ${JSON.stringify({ mark: free.mark, flag: free.flag })}, not the mark tree: bloomed and the flag`);
     if (free.arches.some((w) => w === null)) problems.push(`${name}: the arches after the chapter lead to ${JSON.stringify(free.arches)}: not all five open`);
