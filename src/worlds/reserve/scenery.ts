@@ -17,7 +17,7 @@ export const GROUND: Record<LandId | 'grass', string> = {
 };
 
 /** The parts of one merged mesh: each geometry painted in one colour (its vertices), moved into place. */
-class Batch {
+export class Batch {
   private parts: THREE.BufferGeometry[] = [];
   add(geo: THREE.BufferGeometry, color: string, x: number, y: number, z: number, rotY = 0): void {
     const g = geo.index ? geo.toNonIndexed() : geo.clone();
@@ -28,6 +28,8 @@ class Batch {
     g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
     this.parts.push(g);
   }
+  /** The parts merged into one geometry (the caller's mesh and material). */
+  geometry(): THREE.BufferGeometry { return mergeGeometries(this.parts, false)!; }
   mesh(name: string): THREE.Mesh {
     const m = new THREE.Mesh(mergeGeometries(this.parts, false)!, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }));
     m.name = name; m.castShadow = true; m.receiveShadow = true;
@@ -121,6 +123,7 @@ export function buildScenery(scene: THREE.Scene, block: (x: number, z: number, r
   const oakX = LANDS.forest.x - 2, oakZ = LANDS.forest.z - 3;
   const oak = lm(LANDMARKS.forest, mergeGeometries([new THREE.CylinderGeometry(0.6, 0.9, 5, 7).translate(0, 2.5, 0).toNonIndexed(), new THREE.IcosahedronGeometry(3.4, 0).translate(0, 6.5, 0)], false)!, '#4a7f3a', oakX, 0, oakZ);
   block(oakX, oakZ, 1);
+  // (its middle and radius are ./secrets.ts MOUND: the burrow of the chest is in its far side)
   const mound = lm(LANDMARKS.steppe, new THREE.SphereGeometry(4, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.6, 1), '#c9b56a', LANDS.steppe.x - 2, 0, LANDS.steppe.z - 8);
   block(mound.position.x, mound.position.z, 3.6);
   const duneBig = lm(LANDMARKS.shore, new THREE.SphereGeometry(5, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.5, 0.6), '#e6d39c', LANDS.shore.x - 3, 0, LANDS.shore.z - 9);

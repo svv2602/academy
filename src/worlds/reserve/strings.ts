@@ -20,7 +20,12 @@ const uk = {
   reserve_tracks_way: 'Іди по слідах до знахідок: {n} з {of}.',
   reserve_sapling_way: 'Посади жолудь у степу, там, де світиться.',
   reserve_tracks_whose: 'Чий це слід? Знайди картку з таким самим слідом.',
-  reserve_cam: 'Фотопастка', reserve_tree: 'Дубок',
+  reserve_cam: 'Фотопастка', reserve_tree: 'Дубок', reserve_dune: 'Бархан',
+  // the secrets (PLAY-07, ./secrets.ts): the cat's words on a find, subtitles until the world's voice brings them spoken
+  reserve_secret_chest: 'Ого, у норі за пагорбом скриня! А в ній зірочки!',
+  reserve_secret_aurora: 'Постій тихенько… Сяйво яскравішає, а з лунок виглядають тюленята!',
+  reserve_secret_nest: 'Дивись, на знімку гніздо лелеки, а в ньому пташенята!',
+  reserve_secret_mirage: 'Міраж! Бачиш, у повітрі хатинка доглядача? Її насправді тут немає.',
   // the babies saved (PLAY-69, ./rescued.ts): the cat's words, subtitles until the world's voice brings them spoken
   reserve_saved_forest: 'Зайченя одужало! Воно поїде жити на твою галявину.',
   reserve_saved_steppe: 'Бабаченя поїде з нами на галявину. Там для нього є місце.',

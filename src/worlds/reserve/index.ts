@@ -25,6 +25,8 @@ import { SAPLING_STEP, createSapling } from './sapling';
 import { SCALES_STEP, createWeigh } from './scales';
 import { TRACKS_STEP, createTracksStep } from './tracks';
 import { createRescue } from './rescued';
+import { createAurora } from './aurora';
+import { CHEST_FLAG, RESERVE_SECRETS, SECRET_HOW, createReserveSecrets } from './secrets';
 import { buildScenery } from './scenery';
 import { strings } from './strings';
 
@@ -211,6 +213,11 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
   const finished = (n: Npc) => (ws.quests[n.def.id] ?? 0) >= n.def.steps.length;
   // the babies saved as the residents' chains end (./rescued.ts): they go to live on «Моя галявина»
   const rescue = createRescue(g, ws, npcs, finished);
+  // the northern lights over the polar land (./aurora.ts) and the secrets (PLAY-07, ./secrets.ts): the chest in the
+  // burrow behind the mound, the lights at the floe, the camera by the storks' nest, the mirage at the dune
+  const aurora = createAurora(scene);
+  scope.own(() => aurora.dispose());
+  const secrets = createReserveSecrets(g, scope, aurora);
   const npc = (id: string) => npcs.find((n) => n.def.id === id)!;
 
   // ----- the feathers that lie in the world (WORLD-08): the step `part` of Povilna's and Kovzanchyk's chains -----
@@ -283,7 +290,9 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
   const before = [...declared(g), tourItem, ...featherItems];
   const finaleItem = marked(ws, { kind: 'finale', id: FINALE, how: 'act', at: { ...FAN_SPOT }, after: before.map((i) => i.id), active: () => finaleOn });
   const all = [...before, finaleItem];
-  const own: readonly WorldItem[] = [tourItem, ...featherItems, finaleItem];
+  // the secrets are found on the way, the finale does not wait for them
+  const secretItems = RESERVE_SECRETS.map((id) => marked(ws, { kind: 'secret', id, how: SECRET_HOW[id], at: secrets.at[id], active: () => secrets.active(id) }));
+  const own: readonly WorldItem[] = [tourItem, ...featherItems, ...secretItems, finaleItem];
   const restore = () => playScene(stage, 'reserve finale', async () => {
     finaleOn = true;
     g.cam.focus = g.above(fanSpot, 8);
@@ -303,6 +312,7 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
       spots: [
         ...npcs.map((n): Spot => ({ pos: n.pos, r: 3.0, label: 'talk', on: () => true, run: () => { void dialogue.talk(n); } })),
         ...featherSpots,
+        ...secrets.spots,
         camera.spot,
         { pos: fanSpot, r: FAN_R, label: 'place', on: () => !finaleItem.done() && ready(finaleItem, all), run: () => { void restore(); } },
         { pos: point(HOME_WICKET), r: WICKET_R, label: 'reserve_home', on: () => true, run: () => { void travel(HOME_WICKET.to); } },
@@ -317,6 +327,8 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
         camera.update(time);
         feeding.update(dt, time, canMove);
         rescue.update();
+        secrets.update(dt, time, canMove);
+        aurora.update(dt, time);
         const hp = hero.root.position;
         for (const n of npcs) {
           n.actor.face(Math.hypot(n.pos.x - hp.x, n.pos.z - hp.z) < 7 ? Math.atan2(hp.x - n.pos.x, hp.z - n.pos.z) : n.def.heading, dt, 3);
@@ -364,6 +376,8 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
         // the trail camera (./camera.ts): its fullest window for the measurements, its day's lever (piece 10)
         trailCamera: camera.debug,
         reserveRescued: rescue.list,
+        // the secrets (./secrets.ts): where each is found, what shows now
+        reserveSecrets: { at: secrets.at, ...secrets.debug },
         reserveMap: { lands: LANDS, route: ROUTE, landmarks: LANDMARKS, wicket: HOME_WICKET, spawn: SPAWN, radius: RADIUS, landOf },
       },
       talk: (id) => { void dialogue.talk(npc(id)); },
@@ -389,6 +403,7 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
     hud: () => `${npcs.filter(finished).length}/${npcs.length}`,
     gear,
     items: () => own,
+    glimmer: () => secrets.glimmer(),
   };
 }
 
@@ -410,5 +425,8 @@ export const reserve: WorldDef<Record<string, never>, WorldSky> = {
   noSkill: [RINK_STEP],
   // Khovrashok, Shustriachka's little brother, by the burrows once her chain is done; the shared recorded word until the
   // world's own (reserve_pet_found, reserve_pet_follow) comes with its voice
+  // PLAY-07: the four secrets (./secrets.ts); the chest in the burrow behind the mound is the world's chest (PLAY-08)
+  secrets: RESERVE_SECRETS,
+  chest: CHEST_FLAG,
   pet: { species: 'khovrashok', at: KHOVRASHOK, after: 'shustriachka', found: 'pet_chosen' },
 };
