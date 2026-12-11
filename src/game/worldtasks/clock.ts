@@ -213,7 +213,7 @@ export function showGearsInWorld(scene: THREE.Scene, spec: PatternSpec, at: Cloc
     return m;
   });
   scene.add(group);
-  hooks.prompt(spec.prompt, spec.ask);
+  hooks.prompt(spec.prompt, spec.cond);
   let spin = false, marking: { t: number } | null = null, time = 0;
   const center = new THREE.Vector3(at.x - fx * FRONT / 2, at.y + 0.7, at.z - fz * FRONT / 2);
   return choiceShow(scene, group, 'gears', at, o, hooks, spec, choices, answer, slot(n - 1),
@@ -282,7 +282,7 @@ export function showHandsInWorld(scene: THREE.Scene, spec: AddSpec, at: ClockPla
     return m;
   });
   scene.add(group);
-  hooks.prompt(spec.prompt, spec.ask);
+  hooks.prompt(spec.prompt, spec.cond);
   let target: number | null = null, counting: { t: number; from: number; to: number } | null = null, time = 0;
   const placeAt = new THREE.Vector3(at.x, faceY + R + 0.35, at.z);
   const center = new THREE.Vector3(at.x - fx * FRONT / 2, at.y + 0.9, at.z - fz * FRONT / 2);

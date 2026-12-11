@@ -1,7 +1,7 @@
 /** Add two groups of the same thing: a + b = ? The answer is picked from up to four numbers around the sum. */
 import { pick, randInt } from '../../core/util';
 import type { Rng } from '../../core/rng';
-import { THINGS, inBank, ladder, numberChoices, tilts, type Spec, type TaskModel } from './types';
+import { THINGS, ladder, numberChoices, tilts, type Spec, type TaskModel } from './types';
 import { isTens, roundTen, tensChoices, twoDigit } from './tens';
 
 export interface AddBody {
@@ -67,7 +67,7 @@ export function example(level: number, a: number, b: number, rng: Rng): AddSpec 
   // numbers to 100 are strips and dots, not things: no tilts (LEARN-44)
   if (isTens(level)) {
     return {
-      type: 'add', level, prompt: 't_add', ask: inBank(`q_add_${a}_${b}`),
+      type: 'add', level, prompt: 't_add', cond: { key: 'cond_add', vars: { a, b } },
       hint: level === 8 ? ladder('h1_add_tens', { key: 'h2_tens', steps: [{ do: 'fillTens' }] })
         : ladder('h1_tens', { key: 'h2_tens', steps: [{ do: 'countTens', which: 'all' }] }),
       body: { thing, a, b, tilt: [], options: tensChoices(rng, answer, level), answer },
@@ -75,7 +75,7 @@ export function example(level: number, a: number, b: number, rng: Rng): AddSpec 
   }
   const tilt = tilts(a + b, rng);
   return {
-    type: 'add', level, prompt: 't_add', ask: inBank(`q_add_${a}_${b}`),
+    type: 'add', level, prompt: 't_add', cond: { key: 'cond_add', vars: { a, b } },
     hint: level <= 3 ? ladder('h1_add', { key: 'h_count', steps: [{ do: 'countAloud', which: 'all' }] })
       : level === 4 ? ladder('h1_ten', { key: 'h2_ten', steps: [{ do: 'countOn', which: 'all' }] })
       : ladder('h1_add_cross', { key: 'h2_add_cross', steps: [{ do: 'fillTen' }] }),

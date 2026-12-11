@@ -7,7 +7,7 @@
  */
 import { randInt } from '../../core/util';
 import type { Rng } from '../../core/rng';
-import { inBank, ladder, numberChoices, type Spec, type TaskModel } from './types';
+import { ladder, numberChoices, type Spec, type TaskModel } from './types';
 import { HUNDRED, isTens, tensChoices } from './tens';
 
 export interface NeighborsBody {
@@ -51,10 +51,8 @@ export function generate(level: number, rng: Rng): NeighborsSpec {
   const start = answer - gap;
   // Answer numbers around the answer within 1..TOP (never 0: the track starts at 1); to 100 a ten and a one away.
   const options = isTens(level) ? tensChoices(rng, answer, level) : numberChoices(rng, answer - 1, TOP - 1).map((v) => v + 1);
-  // The bank has "before" and "after" for 2..19 (src/ui/strings-bank.ts); `inBank` checks the key against its table.
-  const ask = inBank(before ? `q_before_${n}` : `q_after_${n}`);
   return {
-    type: 'neighbors', level, prompt: before ? 't_before' : 't_after', ask,
+    type: 'neighbors', level, prompt: before ? 't_before' : 't_after', cond: { key: before ? 'cond_before' : 'cond_after', vars: { a: n } },
     hint: ladder('h1_neighbors', { key: 'h2_neighbors', steps: [{ do: 'countCells' }] }),
     body: { cells: Array.from({ length: CELLS }, (_, i) => start + i), n, before, gap, options, answer },
   };

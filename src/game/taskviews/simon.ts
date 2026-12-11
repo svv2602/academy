@@ -2,6 +2,7 @@
 import { simon, type SimonSpec } from '../tasks/simon';
 import { el, tap, wait, type PanelCtx } from './panel';
 import { hintOf } from './flow';
+import { t } from '../../ui/strings';
 
 export function simonView(spec: SimonSpec, c: PanelCtx) {
   const { pads, seq, repeat } = spec.body;
@@ -19,7 +20,7 @@ export function simonView(spec: SimonSpec, c: PanelCtx) {
       if (paired && i % 2 === 1) await wait(400);
     }
     if (!c.alive) return;   // closed or solved during the last flash: say nothing, leave the stage alone
-    c.stage.classList.remove('watch'); showing = false; c.hooks.prompt(repeat);
+    c.stage.classList.remove('watch'); showing = false; c.cond(t(repeat));   // «Тепер повтори!» read, not said
   };
   for (const s of pads) {
     const b = el('button', 'it big pad', s); btns.set(s, b);

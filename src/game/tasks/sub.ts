@@ -1,7 +1,7 @@
 /** Take away: of `total` things the last `gone` fade out, how many are left? Up to four numbers around the rest. */
 import { pick, randInt } from '../../core/util';
 import type { Rng } from '../../core/rng';
-import { THINGS, inBank, ladder, numberChoices, tilts, type Spec, type TaskModel } from './types';
+import { THINGS, ladder, numberChoices, tilts, type Spec, type TaskModel } from './types';
 import { isTens, roundTen, tensChoices, twoDigit } from './tens';
 
 export interface SubBody {
@@ -64,7 +64,7 @@ export function example(level: number, total: number, gone: number, rng: Rng): S
   // numbers to 100 are strips and dots, not things: no tilts (LEARN-44)
   if (isTens(level)) {
     return {
-      type: 'sub', level, prompt: 't_sub', ask: inBank(`q_sub_${total}_${gone}`),
+      type: 'sub', level, prompt: 't_sub', cond: { key: 'cond_sub', vars: { a: total, b: gone } },
       hint: level === 8 ? ladder('h1_sub_tens', { key: 'h2_tens', steps: [{ do: 'takeTens' }] })
         : ladder('h1_sub', { key: 'h_left', steps: [{ do: 'countTens', which: 'left' }] }),
       body: { thing, total, gone, tilt: [], options: tensChoices(rng, answer, level), answer },
@@ -72,7 +72,7 @@ export function example(level: number, total: number, gone: number, rng: Rng): S
   }
   const tilt = tilts(total, rng);
   return {
-    type: 'sub', level, prompt: 't_sub', ask: inBank(`q_sub_${total}_${gone}`),
+    type: 'sub', level, prompt: 't_sub', cond: { key: 'cond_sub', vars: { a: total, b: gone } },
     hint: level <= 3 ? ladder('h1_sub', { key: 'h_left', steps: [{ do: 'countAloud', which: 'left' }] })
       : level === 4 ? ladder('h1_sub', { key: 'h2_ten', steps: [{ do: 'countOn', which: 'left' }] })
       : ladder('h1_sub_cross', { key: 'h2_sub_cross', steps: [{ do: 'takeToTen' }] }),

@@ -179,7 +179,7 @@ export const climbs = (k: SkillStat) => k.settled !== true;
  * What the panel tells of a solved task (src/game/taskviews/panel.ts `answerOf`): its type, the ms it was seen, `away` -
  * the page was hidden during it, `hint` - the only help taken was the free hint «Підкажи», no helper of the shop.
  */
-export interface TaskNote { type?: string; ms?: number; away?: boolean; hint?: boolean; typed?: boolean }
+export interface TaskNote { type?: string; ms?: number; away?: boolean; hint?: boolean; typed?: boolean; words?: number }
 /**
  * Whether a task with help and no mistake keeps the run of clean solves of the achievement going: with the free hint
  * alone - yes (asking the game must not cost more than asking a grown-up, whose long answer keeps it too); with a

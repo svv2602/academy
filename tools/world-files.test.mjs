@@ -1,7 +1,7 @@
 // Runs in `npm test`: which part of the build a file belongs to (tools/world-files.mjs) - the groups the size budget
 // of tools/dist-size.mjs is counted by.
 import { describe, expect, it } from 'vitest';
-import { BANK, CORE, EN, HERO_NEW, HERO_SEASON, PIP, WORLD_FOLDERS, groupOf, isBank, isEn, isHeroNew, isHeroSeason, isPip, isVoice, worldGroup, worldOf } from './world-files.mjs';
+import { CORE, EN, HERO_NEW, HERO_SEASON, PIP, WORLD_FOLDERS, groupOf, isEn, isHeroNew, isHeroSeason, isPip, isVoice, worldGroup, worldOf } from './world-files.mjs';
 
 describe('the part of the build a file belongs to', () => {
   it('gives a next world the files inside its own folders of models, voice, story frames and code (TECH-09)', () => {
@@ -42,23 +42,13 @@ describe('the part of the build a file belongs to', () => {
     expect(groupOf('models/probe/tree.glb', [])).toBe(CORE);
   });
 
-  it('keeps the bank apart from the core and from every world', () => {
-    expect(BANK).toBe('bank');
-    expect(groupOf('bank/q_add_1_2.mp3', ['probe'])).toBe(BANK);
-    expect(groupOf('bank/probe/x.mp3', ['probe'])).toBe(BANK);
-    // Only the folder bank/ is the bank.
-    expect(groupOf('assets/bank.js', ['probe'])).toBe(CORE);
-    expect(groupOf('models/probe/bank/x.glb', ['probe'])).toBe('world:probe');
-    expect([isBank('bank/x.mp3'), isBank('assets/bank.js'), isBank('voice/bank/x.mp3')]).toEqual([true, false, false]);
-  });
-
-  it('keeps the English clips (en/, Season 2) apart from the core, the bank and every world', () => {
+  it('keeps the English clips (en/, Season 2) apart from the core and every world', () => {
     expect(EN).toBe('en');
     expect(groupOf('en/wb_w_owl.mp3', ['probe'])).toBe(EN);
     expect(groupOf('en/probe/x.mp3', ['probe'])).toBe(EN);
     // Only the folder en/ is the English bank.
     expect([groupOf('assets/en.js', ['probe']), groupOf('voice/en/x.mp3', []), groupOf('models/probe/en/x.glb', ['probe'])]).toEqual([CORE, CORE, 'world:probe']);
-    expect([isEn('en/x.mp3'), isEn('assets/en.js'), isEn('bank/en/x.mp3'), isVoice('en/x.mp3'), isBank('en/x.mp3')]).toEqual([true, false, false, false, false]);
+    expect([isEn('en/x.mp3'), isEn('assets/en.js'), isEn('voice/en/x.mp3'), isVoice('en/x.mp3')]).toEqual([true, false, false, false]);
   });
 
   it('keeps Pip\'s model (models/pip/, Season 2) apart from the core: a lazy folder of its own', () => {
@@ -83,6 +73,6 @@ describe('the part of the build a file belongs to', () => {
 
   it('tells the voice by the folder voice/, of the first load and of a next world alike', () => {
     expect([isVoice('voice/intro.mp3'), isVoice('voice/probe/intro.mp3')]).toEqual([true, true]);
-    expect([isVoice('assets/voice.js'), isVoice('models/probe/voice/x.glb'), isVoice('bank/x.mp3'), isVoice('story/probe/01.webp')]).toEqual([false, false, false, false]);
+    expect([isVoice('assets/voice.js'), isVoice('models/probe/voice/x.glb'), isVoice('en/x.mp3'), isVoice('story/probe/01.webp')]).toEqual([false, false, false, false]);
   });
 });

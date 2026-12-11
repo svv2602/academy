@@ -6,7 +6,7 @@ import { numberSprite } from '../../game/fx';
 import type { WorldScope } from '../../game/scope';
 import type { TaskResult } from '../../game/taskviews/panel';
 import type { Npc, WorldTask } from '../../game/world';
-import { TRY, tapKey, voiceText } from '../../ui/strings';
+import { TRY, t, tapKey, voiceText } from '../../ui/strings';
 import { hideAnswers, showAnswers } from '../../ui/ui';
 import { PATCH } from './layout';
 
@@ -36,7 +36,7 @@ export interface ButterfliesTask extends WorldTask {
  */
 export function createButterfliesTask(g: Game, scope: WorldScope, solved: (ids: number[]) => void = () => {}): ButterfliesTask {
   const { scene, cam, sparks, flies, groundY, rng } = g;
-  const { caption, line, hintLine } = g.speech;
+  const { caption, hintLine } = g.speech;
 
   // Ambient butterflies over flower drifts.
   const palette = ['#ff8fc4', '#ffd54f', '#8fd3ff', '#c9a6ff', '#ffffff', '#ff9a6b'];
@@ -57,7 +57,7 @@ export function createButterfliesTask(g: Game, scope: WorldScope, solved: (ids: 
         flies.flies[id].home.y = groundY(PATCH.x, PATCH.z) + 1.0 + (i % 3) * 0.45;
       }
       cam.focus = new THREE.Vector3(PATCH.x, groundY(PATCH.x, PATCH.z) + 1.2, PATCH.z);
-      void line('t_count', 'task', 0, '🦄');
+      void g.speech.task(t('t_count'), 'task', '🦄');   // the unicorn's general line, its question read in the bubble
       showAnswers(10, (n, btn) => {
         if (!bf.active || bf.demo) return;
         if (n === bf.n) {

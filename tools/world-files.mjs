@@ -1,15 +1,13 @@
 // Which part of the build a file belongs to (docs/15-tech.md, TECH-09; decision Q14): the size budget is counted per part.
 // The core and the first world lie as they always did (models/<pack>/, voice/<clip>.mp3) and are one group: they are
 // what the installation caches. Every next world keeps its files in folders of its own - models/<id>/, voice/<id>/,
-// story/<id>/, and its code, code/<id>/ (its chunk: loaded as she enters it, src/worlds/index.ts) - and is a group of its own. The bank of the old game's clips (bank/) is a third kind: outside the limits; the English clips (en/) a fourth, with a
-// limit of their own; Pip's model (models/pip/) a fifth, lazy too, with a limit of its own.
+// story/<id>/, and its code, code/<id>/ (its chunk: loaded as she enters it, src/worlds/index.ts) - and is a group of its own. The English clips (en/) are a third kind, with a
+// limit of their own; Pip's model (models/pip/) a fourth, lazy too, with a limit of its own.
 // Pure functions of the path, no disk: tools/dist-size.mjs walks the build and asks these.
 
-/** The group of everything that is neither the bank nor a next world's: the core together with the first world. */
+/** The group of everything that is neither a lazy bank nor a next world's: the core together with the first world. */
 export const CORE = 'core';
-/** The group of the bank: loaded when a clip is first played, not part of any world. */
-export const BANK = 'bank';
-/** The group of the English clips (en/, Season 2, src/core/voice-en.ts): a lazy bank of their own, as the bank. */
+/** The group of the English clips (en/, Season 2, src/core/voice-en.ts): a lazy bank, loaded when a clip is first played. */
 export const EN = 'en';
 /**
  * The group of Pip's model (models/pip/, Season 2, src/game/pip-load.ts): not part of the first load (decision of
@@ -21,7 +19,7 @@ export const HERO_NEW = 'hero-new';
 /** The group of her season's wear (models/hero-season/: coats, hats, boots), a lazy folder of its own beside hers. */
 export const HERO_SEASON = 'hero-season';
 /**
- * The group of the pictures (art/: the funny word problems' pictures, the book's): a lazy bank of pictures, as the bank of
+ * The group of the pictures (art/: the funny word problems' pictures, the book's): a lazy bank of pictures, as the English
  * clips - out of the first load, fetched when first shown, kept in a cache of its own (src/core/art.ts), a limit of its own.
  */
 export const ART = 'art';
@@ -44,8 +42,6 @@ export const PACK_IDS = Object.keys(PACKS);
 
 /** A recorded clip of the voice (of the core, the first world or a next one); only the folder voice/ is the voice. */
 export const isVoice = (path) => path.startsWith('voice/');
-/** A clip of the bank; only the folder bank/ is the bank. */
-export const isBank = (path) => path.startsWith('bank/');
 /** An English clip; only the folder en/ is the English bank. */
 export const isEn = (path) => path.startsWith('en/');
 /** A picture of the bank of pictures; only the folder art/ is that bank. */
@@ -79,9 +75,8 @@ export function worldOf(path, worlds = []) {
   return inside !== undefined && WORLD_FOLDERS.includes(folder) && worlds.includes(id) ? id : null;
 }
 
-/** The group of a file of the build: BANK, EN, ART, PIP, HERO_NEW, HERO_SEASON, `world:<id>` for a file of one of the next `worlds`, CORE for the rest. */
+/** The group of a file of the build: EN, ART, PIP, HERO_NEW, HERO_SEASON, `world:<id>` for a file of one of the next `worlds`, CORE for the rest. */
 export function groupOf(path, worlds = []) {
-  if (isBank(path)) return BANK;
   if (isEn(path)) return EN;
   if (isArt(path)) return ART;
   if (isPip(path)) return PIP;

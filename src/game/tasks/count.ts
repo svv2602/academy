@@ -5,7 +5,8 @@
  */
 import { pick, randInt } from '../../core/util';
 import type { Rng } from '../../core/rng';
-import { THINGS, inBank, ladder, numberChoices, tilts, type Spec, type TaskModel } from './types';
+import type { Key } from '../../ui/strings';
+import { THINGS, ladder, numberChoices, tilts, type Spec, type TaskModel } from './types';
 import { isTens, tensChoices } from './tens';
 
 export interface CountBody {
@@ -60,7 +61,7 @@ export function generate(level: number, rng: Rng): CountSpec {
   // levels 1-3 keep their ten buttons and draw nothing more, so one seed still gives the tasks of before
   const options = level <= 3 ? [...OPTIONS] : numberChoices(rng, n, TOP);
   return {
-    type: 'count', level, prompt: 't_count', ask: item ? inBank(`q_count_${item}`) : undefined,
+    type: 'count', level, prompt: 't_count', cond: item ? { key: `cond_count_${item}` as Key } : undefined,
     hint: level <= 3 ? ladder('h1_count', { key: 'h_count', steps: [{ do: 'countAloud', which: 'all' }] })
       : ladder('h1_ten', { key: 'h2_ten', steps: [{ do: 'countOn', which: 'all' }] }),
     body: { thing, n, tilt, options, answer: n },

@@ -16,6 +16,7 @@ import { t } from '../ui/strings';
 import { pack } from './index';
 import { READ, strings } from './strings-logic';
 import CLIPS from '../core/clips.json';
+import { isQuestion } from '../game/tasks/condition';
 
 const MARKUP = '<div id="task" class="hidden"><div class="t-card"><button id="taskClose"></button>'
   + '<div id="taskStage" class="t-stage"></div><div id="taskOpts" class="t-opts"></div></div></div>';
@@ -74,7 +75,8 @@ describe('the pack of the logic tasks', () => {
     // the rest are recorded lines of the installation
     const core = [...keys].filter((k) => !k.startsWith('l')).sort();
     expect(core).toEqual(['h1_pattern_two', 'h2_pattern', 'h2_pattern_two', 'h3_show', 'h_count', 'h_pattern', 't_pattern']);
-    expect(core.filter((k) => !(CLIPS as string[]).includes(k))).toEqual([]);
+    // a question of a task (`t_*`) is read, not said (2026-12-11): it needs no clip
+    expect(core.filter((k) => !(CLIPS as string[]).includes(k) && !isQuestion(k))).toEqual([]);
     for (const k of keys) { expect(typeof t(k as never), k).toBe('string'); expect(t(k as never).length, k).toBeGreaterThan(5); }
     for (const k of own) { expect(strings.table.uk[k as keyof typeof strings.table.uk].length, k).toBeGreaterThan(5); }
     // the pack's voice is the three lines the cat says, and nothing she reads herself (a line listed must have its clip)
@@ -93,7 +95,7 @@ describe('the pack of the logic tasks', () => {
       if (rungs[1].startsWith('l')) expect(voiced(rungs[1]), where).toBe('lh_watch');
       expect(rungs[2], where).toBe('h3_show');
       // so the voice gets a clip of the installation or one of the pack's three lines, never a text of its own
-      for (const k of [s.prompt, ...rungs].map(voiced)) expect((CLIPS as string[]).includes(k) || k in READ, `${where}: ${k}`).toBe(true);
+      for (const k of [s.prompt, ...rungs].map(voiced)) expect((CLIPS as string[]).includes(k) || k in READ || isQuestion(k), `${where}: ${k}`).toBe(true);
     }
     // the three lines themselves are said as they are, and so is every line of the installation
     for (const k of [...Object.keys(READ), 't_pattern', 'h3_show']) expect(packReads(k), k).toBeUndefined();

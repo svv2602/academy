@@ -12,14 +12,15 @@ import CORE_CLIPS from '../../core/clips.json';
 import { createWorldScope } from '../../game/scope';
 import type { TaskHooks } from '../../game/taskviews/panel';
 import { worldTaskDoor, setWorldTask } from '../../game/worldtasks/core';
-import type { SpokenKey } from '../../ui/strings';
+import type { Key, SpokenKey } from '../../ui/strings';
 import { COLUMNS, HINT, PROMPT, TALLY, showTallyInWorld, tallyTask, type WorldTally } from './tally';
+import { isQuestion } from '../../game/tasks/condition';
 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); });
 
 function listen() {
-  const heard = { prompts: [] as SpokenKey[], hints: [] as SpokenKey[], wrong: 0, good: 0 };
+  const heard = { prompts: [] as Key[], hints: [] as SpokenKey[], wrong: 0, good: 0 };
   const quick = () => Promise.resolve() as Spoken;
   const hooks: Pick<TaskHooks, 'prompt' | 'wrong' | 'hint' | 'good'> = {
     prompt: (k) => { heard.prompts.push(k); }, good: () => { heard.good++; },
@@ -44,7 +45,8 @@ describe('"where are more?" over three columns, the probe world\'s task in the w
     expect(a.columns.map((c) => c.children.filter((x) => (x as THREE.Mesh).isMesh).length)).toEqual([...COLUMNS]);
     expect(new Set(COLUMNS).size, 'one tallest column').toBe(COLUMNS.length);
     const keys = [PROMPT, ...HINT.rungs.map((r) => r.key)];
-    for (const k of keys) expect(CORE_CLIPS, String(k)).toContain(k);
+    // the question is read, not said (2026-12-11, src/game/tasks/condition.ts): the rungs are recorded lines
+    for (const k of keys.filter((x) => !isQuestion(String(x)))) expect(CORE_CLIPS, String(k)).toContain(k);
     expect(a.state()).toEqual({ kind: TALLY, phase: 'input', wrongs: 0, moves: 0, rung: 0, progress: [] });
   });
 

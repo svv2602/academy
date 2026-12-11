@@ -89,15 +89,14 @@ export default defineConfig(({ mode }) => {
   // The new heroine's folder (?hero=new), lazy the same way: its revision names her cache, its files are the loader's list.
   const heroNew = heroNewFolder();
   const heroSeason = heroSeasonFolder();
-  // The revisions of the clips of the two lazy banks, in their addresses (tools/clip-revisions.mjs: why).
+  // The revisions of the clips of the English clips, in their addresses (tools/clip-revisions.mjs: why).
   const enRev = clipRevisions('public/en');
-  const bankRev = clipRevisions('public/bank');
   // The pictures (public/art/, src/core/art.ts): a lazy bank of pictures, their addresses with revisions the same way.
   const artRev = artRevisions('public/art');
   return {
     base: './',
     define: { __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)), __BUILD_COMMIT__: JSON.stringify(commit()), __PIP_REV__: JSON.stringify(pipRev), __HERO_NEW__: JSON.stringify(heroNew), __HERO_SEASON__: JSON.stringify(heroSeason),
-      __EN_REV__: JSON.stringify(enRev), __BANK_REV__: JSON.stringify(bankRev), __ART_REV__: JSON.stringify(artRev) },
+      __EN_REV__: JSON.stringify(enRev), __ART_REV__: JSON.stringify(artRev) },
     // Three.js goes into a chunk of its own: with the game's code in one file that file neared the limit of 1 MB a
     // file (tools/dist-size.mjs), and the library changes far less often than the game - an update of the game leaves
     // its chunk in the cache of the phone.
@@ -128,30 +127,24 @@ export default defineConfig(({ mode }) => {
         // desktop walkthrough of that command is played offline, so a missing type fails it. The largest file is
         // under 1 MB (tools/assets.test.mjs holds the models to that); a file above the limit here would be left out
         // of the cache with only a build warning.
-        // The bank of the old game's clips (public/bank/, tools/import_old_voice.py) is not part of the first load (R37):
-        // a clip of it is fetched when first played, never with the installation, and kept from then on (the cache
-        // "bank": the first answer in full is kept, later plays and plays without network are served from it, the byte
-        // ranges the player asks for cut from it). src/core/voice.ts `sayBank` downloads it in full before it plays and,
-        // without network, asks this cache first: a clip not kept yet gives way to the general question, no request leaves.
-        // The English clips (public/en/, src/core/voice-en.ts) are a lazy bank too, the same way, in the cache "en".
-        // A clip of either is asked for at <folder>/<name>.mp3?h=<revision of its bytes> (tools/clip-revisions.mjs): a clip
+        // The English clips (public/en/, src/core/voice-en.ts) are not part of the first load: a clip is fetched when first
+        // played, never with the installation, and kept from then on (the cache "en": the first answer in full is kept,
+        // later plays and plays without network are served from it, the byte ranges the player asks for cut from it).
+        // A clip is asked for at <folder>/<name>.mp3?h=<revision of its bytes> (tools/clip-revisions.mjs): a clip
         // recorded anew is a new address, fetched once; without network the page plays the one kept at an older address.
         // A next world (TECH-09) is not part of the first load either: its folders are left out of the list, the list of
         // its files (worlds.json) is added to it, and its files are kept in the cache "worlds" - the first answer in
-        // full, as for the bank; the game's download in the background fills the same cache under the same addresses.
+        // full, as for the English clips; the game's download in the background fills the same cache under the same addresses.
         // A pack (the logic tasks) the same way, with its own list (packs.json) and its own cache "packs".
         // The pictures (public/art/, src/core/art.ts) are a lazy bank the same way: out of the list, fetched when first shown,
         // kept in the cache "art" at <art>/<name>.webp?h=<revision>.
         // Pip's model (models/pip/) is lazy too: out of the list, kept in the cache "pip-<revision>" (see above).
         // The new heroine (models/hero-new/, ?hero=new) is lazy too: out of the list, kept in the cache "hero-new-<revision>".
-        workbox: { globPatterns: ['**/*.{js,css,html,glb,mp3,svg,png,webp,woff2}'], globIgnores: ['bank/**', 'en/**', `${ART_BANK}/**`, 'models/pip/**', 'models/hero-new/**', 'models/hero-season/**', ...worldGlobs(apart)], maximumFileSizeToCacheInBytes: 4_000_000,
+        workbox: { globPatterns: ['**/*.{js,css,html,glb,mp3,svg,png,webp,woff2}'], globIgnores: ['en/**', `${ART_BANK}/**`, 'models/pip/**', 'models/hero-new/**', 'models/hero-season/**', ...worldGlobs(apart)], maximumFileSizeToCacheInBytes: 4_000_000,
           clientsClaim: true, skipWaiting: false,
           manifestTransforms: [list.api.precache, packs.api.precache],
           runtimeCaching: [{
-            urlPattern: clipRoute('bank'), handler: 'CacheFirst',
-            options: { cacheName: 'bank', cacheableResponse: { statuses: [200] }, rangeRequests: true, expiration: { maxEntries: 400 } },
-          }, {
-            // The English clips (public/en/, src/core/voice-en.ts, Season 2): a lazy bank of their own, as the bank above.
+            // The English clips (public/en/, src/core/voice-en.ts, Season 2): a lazy bank of their own.
             urlPattern: clipRoute('en'), handler: 'CacheFirst',
             options: { cacheName: 'en', cacheableResponse: { statuses: [200] }, rangeRequests: true, expiration: { maxEntries: 600 } },
           }, {

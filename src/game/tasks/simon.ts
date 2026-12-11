@@ -4,7 +4,7 @@
  */
 import { pick, shuffle } from '../../core/util';
 import type { Rng } from '../../core/rng';
-import type { SpokenKey } from '../../ui/strings';
+import type { Key } from '../../ui/strings';
 import { ladder, type Spec, type TaskModel } from './types';
 
 export interface SimonBody {
@@ -13,7 +13,7 @@ export interface SimonBody {
   /** The pads as they light up: the order to repeat. */
   seq: string[];
   /** What the cat says once the show is over. */
-  repeat: SpokenKey;
+  repeat: Key;
 }
 export type SimonSpec = Spec<'simon', SimonBody>;
 /** How many pads of the sequence are repeated since the last show. */

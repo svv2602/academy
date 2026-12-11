@@ -19,7 +19,7 @@ import { randInt } from '../../core/util';
 import type { Rng } from '../../core/rng';
 import type { WorldScope } from '../scope';
 import { neighbors, type NeighborsSpec } from '../tasks/neighbors';
-import { inBank, ladder } from '../tasks/types';
+import { ladder } from '../tasks/types';
 import { hintOf, type ShownHint } from '../taskviews/flow';
 import type { TaskHooks } from '../taskviews/panel';
 import { taskCore, type WorldTaskShow } from './core';
@@ -50,7 +50,7 @@ export function generateSteps(level: number, rng: Rng): NeighborsSpec {
   const options = [answer, ...others];
   for (let i = options.length - 1; i > 0; i--) { const j = randInt(0, i, rng); [options[i], options[j]] = [options[j], options[i]]; }
   return {
-    type: 'neighbors', level, prompt: 't_after', ask: inBank(`q_after_${n}`),
+    type: 'neighbors', level, prompt: 't_after', cond: { key: 'cond_after', vars: { a: n } },
     hint: ladder('h1_neighbors', { key: 'h2_neighbors', steps: [{ do: 'countCells' }] }),
     body: { cells, n, before: false, gap, options, answer },
   };

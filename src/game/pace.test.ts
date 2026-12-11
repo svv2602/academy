@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { defaultSave, type Save } from '../core/save';
+import { READ_MS } from './tasks/condition';
 import { MS_MAX, SLOW_BOUND, SLOW_CAP, SLOW_SAMPLES, SLOW_TIMES, UNTIMED, noteAnswer, paceOf, skillReport, slowAfter } from './answers';
 import { HOLD_FIRST, HOLD_MAX, SLOW_RUN, recordDare, recordTask, statOf, type SkillId } from './skills';
 import { SKILL } from './taskviews/panel';
@@ -47,6 +48,15 @@ describe('what is long (answers.ts)', () => {
     expect(slowAfter(answers({}, [29_000, 29_000, 29_000, 29_000, 29_000]), 'add', 'add')).toBe(87_000);
     expect(slowAfter(answers({}, [40_000, 40_000, 40_000, 40_000, 40_000], 'story', 'sub'), 'sub', 'story')).toBe(90_000);   // 120 s cut to the cap
     expect(slowAfter({}, 'sub', 'story')).toBe(45_000);
+  });
+
+  it('the condition read adds READ_MS a word to the bound of the type (2026-12-11), never past SLOW_CAP', () => {
+    expect(slowAfter({}, 'add', 'add', false, 4)).toBe(30_000 + 4 * READ_MS);
+    expect(slowAfter({}, 'sub', 'story', false, 40)).toBe(SLOW_CAP);
+    // her usual time already holds her reading: three of it stays when that is more
+    expect(slowAfter(answers({}, [29_000, 29_000, 29_000, 29_000, 29_000]), 'add', 'add', false, 4)).toBe(87_000);
+    expect(paceOf({}, 'add', { type: 'add', ms: 33_000, words: 4 })).toBe('quick');
+    expect(paceOf({}, 'add', { type: 'add', ms: 33_000 })).toBe('slow');
   });
 
   it('her usual time is read off the clean answers of this very type given in time, nothing else', () => {

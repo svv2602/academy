@@ -34,7 +34,7 @@
 import type * as THREE from 'three';
 import { pick, randInt, shuffle } from '../../core/util';
 import type { Rng } from '../../core/rng';
-import type { SpokenKey } from '../../ui/strings';
+import type { Key } from '../../ui/strings';
 import type { WorldScope } from '../scope';
 import { FIG_COLORS, type FigColor } from '../tasks/odd';
 import { ladder, type Hint } from '../tasks/types';
@@ -74,7 +74,7 @@ export interface BridgeBody {
   /** The tiles floating by the bridge, in the order the world lays them out. */
   tiles: Tile[];
 }
-export interface BridgeSpec { type: 'bridge'; level: number; prompt: SpokenKey; hint: Hint; body: BridgeBody }
+export interface BridgeSpec { type: 'bridge'; level: number; prompt: Key; hint: Hint; body: BridgeBody }
 
 /** The level of "Classification" the bridge plays: 1-5. */
 export const bridgeLevel = (level: number) => Math.min(5, Math.max(1, Math.round(level)));

@@ -7,7 +7,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mulberry32 } from '../../core/util';
-import type { Key } from '../../ui/strings';
+import { t, type Key } from '../../ui/strings';
 import type { Spoken } from '../../core/audio';
 import type { TaskType } from '../tasks/types';
 import { SKILL, cheatTask, runTask, type TaskHooks } from './panel';
@@ -417,7 +417,7 @@ describe('after a mistake: "try again", then the whole line of its rung, then wh
     await vi.advanceTimersByTimeAsync(SHOW_MS);
     expect(cat.tries()).toBe(2);
     expect(stage().classList.contains('watch')).toBe(false);
-    expect(cat.said.at(-1)).toBe('t_simon_repeat');
+    expect(document.getElementById('taskCond')?.textContent).toBe(t('t_simon_repeat'));   // read, not said
     await solve();
     await vi.advanceTimersByTimeAsync(1100);
     expect(await done).toEqual({ solved: true, wrong: 2 });

@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mulberry32 } from '../../core/util';
-import type { Key } from '../../ui/strings';
+import { t, type Key } from '../../ui/strings';
 import type { Spoken } from '../../core/audio';
 import { runTask, type TaskHooks } from './panel';
 
@@ -32,9 +32,10 @@ function listen() {
 describe('simon: a task closed during the show says nothing after it', () => {
   const SHOW_MS = 600 + 800 * 3;                                   // the opening show of a level 1 simon
   const LAST_FLASH = 600 + 800 * 2 + 100;                          // inside the last of its three flashes
-  const repeats = (prompts: Key[]) => prompts.filter((k) => k === 't_simon_repeat').length;
+  // «repeat after me» is read, not said (src/game/tasks/condition.ts): the condition of the panel turns to it
+  const repeats = (_prompts: Key[]) => (document.getElementById('taskCond')?.textContent === t('t_simon_repeat') ? 1 : 0);
 
-  it('left open, the show ends with exactly one "repeat after me" (the test sees the call)', async () => {
+  it('left open, the show ends with exactly one "repeat after me" (the test reads the condition)', async () => {
     Math.random = mulberry32(51_100);
     const { hooks, heard } = listen();
     void runTask('simon', 1, hooks);
@@ -59,7 +60,7 @@ describe('simon: a task closed during the show says nothing after it', () => {
     expect(repeats(next.heard.prompts)).toBe(0);
     expect(stage().classList.contains('watch')).toBe(true);        // the new show is still on
     await vi.advanceTimersByTimeAsync(5000);
-    expect(repeats(heard.prompts)).toBe(0);
+    expect(repeats(next.heard.prompts)).toBe(1);                   // the new show's own end, once
   });
 
   it('closed at any moment of the show: the closed task never says "repeat after me"', async () => {

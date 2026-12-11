@@ -4,7 +4,7 @@
 // over the book's clips). The address the game asks for carries the revision of the clip's bytes: other bytes, another
 // address - whatever changed the file.
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,25 +18,24 @@ const bytesOf = (folder, name) => readFileSync(join(root, 'public', folder, `${n
 
 afterEach(() => { vi.unstubAllGlobals(); vi.resetModules(); });
 
-/** The game's own code of the two banks, with the revisions the build gives it (vite.config.ts `define`). */
+/** The game's own code of the bank of English clips, with the revisions the build gives it (vite.config.ts `define`). */
 async function game() {
   vi.stubGlobal('__EN_REV__', clipRevisions(join(root, 'public/en')));
-  vi.stubGlobal('__BANK_REV__', clipRevisions(join(root, 'public/bank')));
   vi.stubGlobal('window', { caches: {} });
   vi.stubGlobal('location', { href: 'https://game.test/academy/' });
   vi.stubGlobal('navigator', { onLine: true });
   const en = await import('../src/core/voice-en.ts');
-  const voice = await import('../src/core/voice.ts');
-  return { en: en.enClipUrl, bank: voice.bankClipUrl };
+  return { en: en.enClipUrl };
 }
 
 describe('the address of a clip of a lazy bank carries the revision of its bytes', () => {
-  it('both banks are the folders the service worker keeps lazily: public/en and public/bank, with clips', () => {
-    expect(CLIP_BANKS).toEqual(['en', 'bank']);
+  it('the bank is the folder the service worker keeps lazily: public/en, with clips; public/bank is gone (2026-12-11)', () => {
+    expect(CLIP_BANKS).toEqual(['en']);
+    expect(existsSync(join(root, 'public/bank'))).toBe(false);
     for (const folder of CLIP_BANKS) expect(clipsOf(folder).length, folder).toBeGreaterThan(100);
   });
 
-  it('every clip of both: its revision is the first 8 hex of the SHA-256 of its bytes', () => {
+  it('every clip of it: its revision is the first 8 hex of the SHA-256 of its bytes', () => {
     for (const folder of CLIP_BANKS) {
       const revisions = clipRevisions(join(root, 'public', folder));
       expect(Object.keys(revisions), folder).toEqual(clipsOf(folder));
@@ -48,13 +47,12 @@ describe('the address of a clip of a lazy bank carries the revision of its bytes
   it('the game asks for every clip at <folder>/<name>.mp3?h=<the revision of its bytes>', async () => {
     const url = await game();
     for (const name of clipsOf('en')) expect(url.en(name)).toMatch(new RegExp(`/en/${name}\\.mp3\\?h=${own(bytesOf('en', name))}$`));
-    for (const key of clipsOf('bank')) expect(url.bank(key)).toMatch(new RegExp(`/bank/${key}\\.mp3\\?h=${own(bytesOf('bank', key))}$`));
   });
 
   it('a clip made anew under its old name - one byte other - is asked for at another address', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'academy-clip-rev-'));
     try {
-      for (const [folder, name] of [['en', 'pip_grandpa'], ['bank', clipsOf('bank')[0]]]) {
+      for (const [folder, name] of [['en', 'pip_grandpa']]) {
         const bytes = Buffer.from(bytesOf(folder, name));
         writeFileSync(join(dir, `${name}.mp3`), bytes);
         const before = clipRevisions(dir)[name];
@@ -78,11 +76,11 @@ describe('the address of a clip of a lazy bank carries the revision of its bytes
     }
   });
 
-  it('vite.config.ts gives the page the revisions of these very folders and routes both caches by them', () => {
+  it('vite.config.ts gives the page the revisions of these very folders and routes its cache by them', () => {
     const config = readFileSync(join(root, 'vite.config.ts'), 'utf8');
     expect(config).toMatch(/^ {2}const enRev = clipRevisions\('public\/en'\);$/m);
-    expect(config).toMatch(/^ {2}const bankRev = clipRevisions\('public\/bank'\);$/m);
-    expect(config).toContain('__EN_REV__: JSON.stringify(enRev), __BANK_REV__: JSON.stringify(bankRev), __ART_REV__: JSON.stringify(artRev) }');
+    expect(config).not.toContain('bankRev');
+    expect(config).toContain('__EN_REV__: JSON.stringify(enRev), __ART_REV__: JSON.stringify(artRev) }');
     for (const folder of CLIP_BANKS) {
       expect(config).toMatch(new RegExp(`urlPattern: clipRoute\\('${folder}'\\), handler: 'CacheFirst',\\s+options: \\{ cacheName: '${folder}',`));
     }

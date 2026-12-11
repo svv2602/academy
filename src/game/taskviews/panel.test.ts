@@ -8,9 +8,9 @@ import { WON_MAX_MS } from './fly';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRng } from '../../core/rng';
 import type { Spoken } from '../../core/audio';
-import type { SpokenKey } from '../../ui/strings';
+import { t, type Key, type SpokenKey } from '../../ui/strings';
 import { generate, type SpecOf } from '../tasks/index';
-import { cheatTask, runTask, showTask, type TaskHooks } from './panel';
+import { answerOf, cheatTask, runTask, showTask, type TaskHooks } from './panel';
 
 const MARKUP = '<div id="task" class="hidden"><button id="taskClose"></button>'
   + '<div id="taskStage" class="t-stage"></div><div id="taskOpts" class="t-opts"></div></div>';
@@ -31,7 +31,7 @@ const tilts = (list: HTMLElement[]) => list.map((e) => e.style.getPropertyValue(
 const deg = (tilt: readonly number[]) => tilt.map((r) => `${r}deg`);
 
 function listen() {
-  const heard = { prompts: [] as SpokenKey[], hints: [] as SpokenKey[], wrong: 0 };
+  const heard = { prompts: [] as Key[], hints: [] as SpokenKey[], wrong: 0 };
   const quick = () => Promise.resolve() as Spoken;
   const hooks: TaskHooks = {
     prompt: (k) => { heard.prompts.push(k); }, number: () => {}, good: () => {},
@@ -234,5 +234,38 @@ describe('a right answer always ends the task', () => {
     vi.advanceTimersByTime(WON_MAX_MS);
     await expect(done).resolves.toEqual({ solved: true, wrong: 0 });
     expect(root().classList.contains('hidden')).toBe(true);
+  });
+});
+
+// The condition read (the customer's «делаем, старые удаляем» of 2026-12-11, ../tasks/condition.ts): over the stage the
+// panel writes the very example, its numbers in digits; the prompt is handed on with it, to be read and not said.
+describe('the condition of the task, read on the panel', () => {
+  const cond = () => document.getElementById('taskCond');
+
+  it('addition writes its own numbers over the stage and hands the prompt on with them; the answer keeps the words read', async () => {
+    for (let i = 0; i < 20; i++) {
+      document.body.innerHTML = MARKUP;
+      const spec = generate('add', 2, createRng(`cond-add-${i}`)), { a, b } = spec.body;
+      const calls: unknown[][] = [];
+      const { hooks } = listen();
+      const done = showTask(spec, { ...hooks, prompt: (...args) => { calls.push(args); } });
+      expect(cond()!.textContent).toBe(`Скільки буде ${a} + ${b}?`);
+      expect(cond()!.classList.contains('hidden')).toBe(false);
+      expect(cond()!.nextElementSibling).toBe(stage());
+      expect(calls).toEqual([['t_add', { key: 'cond_add', vars: { a, b } }, true]]);
+      expect(cheatTask()).toBe(true);
+      vi.advanceTimersByTime(WON_MAX_MS);
+      expect(answerOf(await done).words).toBe(4);
+    }
+  });
+
+  it('a question with no example of its own is read as it is; a task of no question (asked on the screen) writes none', async () => {
+    const { hooks } = listen();
+    void showTask(generate('pattern', 1, createRng('cond-pattern')), hooks);
+    expect(cond()!.textContent).toBe(t('t_pattern'));
+    document.body.innerHTML = MARKUP;
+    void showTask(generate('en_tap', 1, createRng('cond-en')), { ...hooks, screen: () => {} });
+    expect(cond()!.classList.contains('hidden')).toBe(true);
+    expect(cond()!.textContent).toBe('');
   });
 });

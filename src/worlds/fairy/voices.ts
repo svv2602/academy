@@ -27,23 +27,21 @@ export const voices = {
    * shared lines of a conversation and the questions of the tasks (src/game/dialogue.ts, `hooksFor` in
    * src/game/context.ts). `t_stars_back` is the cat's hint after the star search (star-search.ts), not the deer's.
    */
-  // `t_riddle`: the question of a funny word problem (LEARN-41) - only the cat asks one so far (the problem of the day,
-  // PLAY-63); a character who gives them later says the cat's clip until its own is recorded (the lead's word of 2026-12-06)
-  // the questions of the measures (src/game/tasks/measure.ts): asked only in the school of the sea so far, in the cat's
-  // clip - the core's voice has no room for them in five voices (8.85 of 9 MB on 2026-12-11)
-  voiced: ['own', 'npc_next', 'npc_again', 'npc_done', 'npc_harder', 't_*', '!t_stars_back', '!t_riddle',
-    '!t_metres', '!t_metres_more', '!t_litres', '!t_litres_left', '!t_kilos'] as string[],
+  // the general lines a character says giving a task (`task_go_*`, the customer's «делаем, старые удаляем» of 2026-12-11):
+  // its condition is read on the panel, the questions `t_*` are no longer said - of them only the deer's star search
+  // (`t_stars`) stays; the cat says `task_go_2` and the question of a funny word problem `t_riddle` in his own clip
+  voiced: ['own', 'npc_next', 'npc_again', 'npc_done', 'npc_harder', 't_stars', 'task_go_*'] as string[],
   /**
    * Of the lines above, those only the characters of this world ever say, each in its own voice: the narrator's clip
    * of the same key is never played (src/core/voice.ts `clipFor`), so it is not recorded and not installed. The same
    * rules as `voiced`. Decision of 2026-11-21 (the voice of the core under 6 MB): the greetings, the trades and the hints
    * of the parts (`'own'`, src/game/dialogue.ts, parts.ts), the thanks for a shard (`npc_done`, said only as this world's
-   * `partGiven`) and the deer's star search (`t_stars`, star-search.ts). Not here: `npc_next`, `npc_again` and the
+   * `partGiven`), the deer's star search (`t_stars`, star-search.ts) and the general lines of a task the cat never says. Not here: `npc_next`, `npc_again` and the
    * other questions of the tasks - the cat asks them himself (the mysterious stars) and the characters of the next
    * worlds, who have no clip in their own voice, say them with his. Should the narrator say a line of this list after
    * all, it has no clip: the synthesizer says it, and the walkthrough fails ("lines left to the synthesizer").
    */
-  only: ['own', 'npc_done', 't_stars'] as string[],
+  only: ['own', 'npc_done', 't_stars', 'task_go_1', 'task_go_3'] as string[],
 } as const satisfies {
   id: string; narrator: string; cast: Record<string, { emoji: string; voice: string }>; voiced: readonly string[]; only?: readonly string[];
 };

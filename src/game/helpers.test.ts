@@ -225,14 +225,15 @@ describe('the helper buttons of the panel', () => {
     expect(ids()).toEqual(['taskHint', 'taskOwl']);
     tap($('#taskHint')!);
     await breathe();
-    expect([heard.asked, heard.used, heard.hints]).toEqual([1, [], ['h1_add']]);
+    // the condition read (2026-12-11): its numbers and key words lit in the place of the first rung, the cat's «read again»
+    expect([heard.asked, heard.used, heard.hints]).toEqual([1, [], ['h2_note']]);
     expect(ids()).toEqual(['taskOwl']);                                  // the owl has more to give
-    expect($('#taskStage')!.dataset.shown).toBe('1');
-    expect(document.querySelector('#taskStage .pulse, #taskOpts .pulse, #taskStage .hit')).toBeNull();   // the way, nothing shown
+    expect([...document.querySelectorAll('#taskCond mark')].map((m) => m.textContent)).toEqual([...$('#taskCond')!.textContent!.matchAll(/\d+|\+/g)].map((m) => m[0]));
+    expect(document.querySelector('#taskStage .pulse, #taskOpts .pulse, #taskStage .hit')).toBeNull();   // nothing shown on the stage
     tap(option(false));
     expect($('.t-helps')).toBeNull();
     await vi.advanceTimersByTimeAsync(1000); await breathe();
-    expect(heard.hints).toEqual(['h1_add', 'h_count']);
+    expect(heard.hints).toEqual(['h2_note', 'h_count']);
     expect($('#taskStage')!.dataset.shown).toBe('2');
     tap(option(true));
     await vi.advanceTimersByTimeAsync(1200);
@@ -285,7 +286,7 @@ describe('the helper buttons of the panel', () => {
     const done = showTask(spec('add', 2), hooks);
     tap($('#taskHint')!);
     tap($('#taskOwl')!);
-    expect([heard.hints, heard.asked, heard.used]).toEqual([['h1_add', 'h_count'], 1, ['owl']]);
+    expect([heard.hints, heard.asked, heard.used]).toEqual([['h2_note', 'h_count'], 1, ['owl']]);
     lines[0]();                                                          // the hint's line is cut off: it settles
     await breathe();
     expect($('#taskStage')!.dataset.shown).toBeUndefined();
@@ -304,7 +305,8 @@ describe('the helper buttons of the panel', () => {
     expect(spec('en_tap', 1).hint!.rungs[0].key).toBeNull();
     // the same shape on a task of numbers: the first rung has no line and counts the things aloud
     const add = spec('add', 2);
-    const silent = { ...add, hint: { rungs: [{ key: null, steps: add.hint!.rungs[1].steps }, add.hint!.rungs[1], add.hint!.rungs[2]] } } as TaskSpec;
+    // (its prompt no question of a task: no condition to light, the free hint gives the first rung)
+    const silent = { ...add, prompt: 'npc_next', cond: undefined, hint: { rungs: [{ key: null, steps: add.hint!.rungs[1].steps }, add.hint!.rungs[1], add.hint!.rungs[2]] } } as TaskSpec;
     void showTask(silent, hooks);
     tap($('#taskHint')!);
     await breathe();

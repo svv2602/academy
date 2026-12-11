@@ -16,10 +16,10 @@ export function wordsFirst(g: Game, hooks: TaskHooks, key: SpokenKey, speaker: s
   let words: Promise<unknown> | null = null;
   return {
     ...hooks,
-    prompt: (q, ask) => {
-      if (words) { hooks.prompt(q, ask); return; }
+    prompt: (q, cond, onPanel) => {
+      if (words) { hooks.prompt(q, cond, onPanel); return; }
       words = g.speech.line(key, 'task', 0, speaker);
-      void words.then(() => { if (open() && inTask()) hooks.prompt(q, ask); });
+      void words.then(() => { if (open() && inTask()) hooks.prompt(q, cond, onPanel); });
     },
   };
 }

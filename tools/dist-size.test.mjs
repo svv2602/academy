@@ -50,7 +50,7 @@ describe('the size budget of the build', () => {
     const layout = { worlds: [], first: null, maxEn: 1000 };
     const r = checkDistSize(folder({ 'a.glb': 900, 'voice/x.mp3': 900, 'en/wb_w_cat.mp3': 500, 'en/wb_p_cat.mp3': 500 }), 1000, 1000, 1000, layout);
     expect(r.problems).toEqual([]);
-    expect([r.total, r.voice, r.bank, r.en, r.files]).toEqual([900, 900, 0, 1000, 4]);
+    expect([r.total, r.voice, r.en, r.files]).toEqual([900, 900, 1000, 4]);
     const over = checkDistSize(folder({ 'a.glb': 900, 'en/wb_w_cat.mp3': 600, 'en/wb_p_cat.mp3': 500 }), 1000, 1000, 1000, layout);
     expect(over.problems).toEqual(['the English clips (en/): 1100 bytes in 2 files, the limit is 1000']);
     const big = checkDistSize(folder({ 'a.glb': 900, 'en/wb_w_cat.mp3': 1001 }), 1000, 1000, 1000, { ...layout, maxEn: 5000 });
@@ -176,20 +176,10 @@ describe('the size budget of the build', () => {
     expect(packListProblems(folder({ 'assets/a.js': 900 }), [{ id: 'riddles', files: [] }])).toEqual([]);
   });
 
-  it('leaves the bank of the old game out of both limits (R37), but holds each of its files to the limit for one', () => {
-    const r = checkDistSize(folder({ 'a.glb': 900, 'voice/x.mp3': 900, 'bank/q_add_1_2.mp3': 900, 'bank/cross_2_9.mp3': 900 }), 1000, 1000, 1000);
-    expect(r.problems).toEqual([]);
-    expect([r.total, r.voice, r.bank, r.files]).toEqual([900, 900, 1800, 4]);
-    const big = checkDistSize(folder({ 'a.glb': 900, 'bank/cross_2_9.mp3': 1001 }), 1000, 1000, 1000);
-    expect(big.problems).toEqual(['bank/cross_2_9.mp3: 1001 bytes, the limit for one file is 1000']);
-    // The bank is out of the limits only as long as the service worker does not download it with the installation.
-    const sw = 'define(["./workbox-1"],(function(e){e.precacheAndRoute([{url:"voice/x.mp3",revision:"1"},{url:"bank/q_add_1_2.mp3",revision:"2"}])}));';
-    const cached = checkDistSize(folder({ 'a.glb': 900, 'bank/q_add_1_2.mp3': 900 }), 1000, 1000, 1000);
-    expect(cached.problems).toEqual([]);
-    writeFileSync(join(dirs.at(-1), 'sw.js'), sw);
-    expect(checkDistSize(dirs.at(-1), 2000, 1000, 1000).problems).toEqual(['sw.js precaches 1 files of bank/: the bank is not part of the first load (vite.config.ts globIgnores)']);
-    // Only the folder bank/ is the bank: a file of the game named so is the game's.
-    expect(checkDistSize(folder({ 'assets/bank.js': 900, 'b': 200 }), 1000, 1000, 1000).problems.join()).toContain('without voice/ and bank/');
+  it('has no bank of the old game any more (2026-12-11): a folder bank/ is the game\'s like any other', () => {
+    const r = checkDistSize(folder({ 'a.glb': 900, 'bank/q_add_1_2.mp3': 900 }), 1000, 1000, 1000);
+    expect(r.problems).toEqual(['dist/ without voice/: 1800 bytes in 2 files, the limit is 1000']);
+    expect('bank' in r).toBe(false);
   });
 
   it('a next world has a budget of its own only while the installation does not download it: its files must not be precached (TECH-09)', () => {
@@ -227,7 +217,7 @@ describe('the size budget of the build', () => {
 
   it('fails a build above the total, even when every file is within its limit', () => {
     const r = checkDistSize(folder({ 'a': 900, 'b': 900, 'c/d': 900 }), 2000, 1000);
-    expect(r.problems).toEqual(['dist/ without voice/ and bank/: 2700 bytes in 3 files, the limit is 2000']);
+    expect(r.problems).toEqual(['dist/ without voice/: 2700 bytes in 3 files, the limit is 2000']);
   });
 
   it('fails an empty or missing folder: there is nothing to measure', () => {
@@ -248,12 +238,11 @@ describe('the size budget of every world', () => {
   it('returns the layout: the core with the first world, and every next world with its models, frames and voice', () => {
     const r = checkDistSize(folder({
       'index.html': 100, 'assets/index.js': 300, 'models/hero/base.glb': 200, 'models/nature2/Fern.glb': 50, 'voice/intro.mp3': 70, 'voice/tap_1.mp3': 30,
-      'bank/q_add_1_2.mp3': 40,
       'models/probe/tree.glb': 400, 'models/probe/tex/bark.webp': 100, 'story/probe/01.webp': 250, 'voice/probe/intro.mp3': 60, 'voice/probe/bye.mp3': 20,
       'models/sea/fish.glb': 90,
     }), 1000, 1000, 1000, two);
     expect(r.problems).toEqual([]);
-    expect([r.total, r.voice, r.bank, r.files]).toEqual([650, 100, 40, 13]);
+    expect([r.total, r.voice, r.files]).toEqual([650, 100, 12]);
     expect(r.first).toBe('fairy');
     expect(r.worlds).toEqual([{ id: 'probe', total: 750, voice: 80, files: 5 }, { id: 'sea', total: 90, voice: 0, files: 1 }]);
     expect(r.heaviest).toEqual({ path: 'models/probe/tree.glb', size: 400 });
@@ -297,10 +286,10 @@ describe('the size budget of every world', () => {
     expect(fits.problems).toEqual([]);
     expect([fits.total, fits.worlds[0].total]).toEqual([1000, 1000]);
     const r = checkDistSize(folder({ 'assets/index.js': 600, 'models/nature2/Fern.glb': 401, 'models/probe/tree.glb': 900, 'models/sea/fish.glb': 10 }), 1000, 1000, 1000, two);
-    expect(r.problems).toEqual(['the core and the first world (dist/ without voice/, bank/ and the worlds probe, sea): 1001 bytes in 2 files, the limit is 1000']);
+    expect(r.problems).toEqual(['the core and the first world (dist/ without voice/ and the worlds probe, sea): 1001 bytes in 2 files, the limit is 1000']);
     // a listed world without files is not named: nothing of it was left out
     const one = checkDistSize(folder({ 'assets/index.js': 600, 'models/nature2/Fern.glb': 401, 'story/sea/01.webp': 10 }), 1000, 1000, 1000, two);
-    expect(one.problems).toEqual(['the core and the first world (dist/ without voice/, bank/ and the worlds sea): 1001 bytes in 2 files, the limit is 1000']);
+    expect(one.problems).toEqual(['the core and the first world (dist/ without voice/ and the worlds sea): 1001 bytes in 2 files, the limit is 1000']);
   });
 
   it('fails the core with the first world above 4 MB of voice, naming the group; the voice of the first world counts in it', () => {
@@ -318,13 +307,13 @@ describe('the size budget of every world', () => {
 
   it('words the problems of the first load as before while the build holds no files of a next world', () => {
     const r = checkDistSize(folder({ 'a': 900, 'b': 900, 'c/d': 900, 'voice/x.mp3': 600, 'voice/y.mp3': 600 }), 2000, 1000, 1000, two);
-    expect(r.problems).toEqual(['dist/ without voice/ and bank/: 2700 bytes in 3 files, the limit is 2000', 'dist/voice/: 1200 bytes in 2 files, the limit is 1000']);
+    expect(r.problems).toEqual(['dist/ without voice/: 2700 bytes in 3 files, the limit is 2000', 'dist/voice/: 1200 bytes in 2 files, the limit is 1000']);
   });
 
-  it('holds a file of a next world to the limit for one file, and keeps the bank out of every world', () => {
-    const r = checkDistSize(folder({ 'a.glb': 10, 'models/probe/tree.glb': 301, 'voice/probe/a.mp3': 300, 'bank/probe/q.mp3': 300, 'bank/q.mp3': 200 }), 1000, 300, 1000, two);
+  it('holds a file of a next world to the limit for one file, ', () => {
+    const r = checkDistSize(folder({ 'a.glb': 10, 'models/probe/tree.glb': 301, 'voice/probe/a.mp3': 300 }), 1000, 300, 1000, two);
     expect(r.problems).toEqual(['models/probe/tree.glb: 301 bytes, the limit for one file is 300']);
-    expect([r.bank, r.worlds[0]]).toEqual([500, { id: 'probe', total: 301, voice: 300, files: 2 }]);
+    expect([r.worlds[0]]).toEqual([{ id: 'probe', total: 301, voice: 300, files: 2 }]);
   });
 
   it('applies the limits of TECH-09 when none are given', () => {
@@ -384,6 +373,6 @@ describe('the size budget of every world', () => {
     const alone = checkDistSize(folder({ 'assets/index.js': 915_028, 'voice/intro.mp3': 120_000 }), undefined, undefined, undefined, { worlds: [] });
     expect(sizeSummary(alone)).toBe('the core and the first world: 0.92 MB of the game and 0.12 MB of voice; 2 files; the heaviest: assets/index.js, 0.92 MB');
     // a result of before the worlds, and one with nothing measured
-    expect(sizeSummary({ total: 10_458_229, voice: 2_895_344, bank: 0, files: 573, heaviest: null, problems: [] })).toBe('the core and the first world: 10.46 MB of the game and 2.90 MB of voice; 573 files');
+    expect(sizeSummary({ total: 10_458_229, voice: 2_895_344, files: 573, heaviest: null, problems: [] })).toBe('the core and the first world: 10.46 MB of the game and 2.90 MB of voice; 573 files');
   });
 });

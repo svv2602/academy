@@ -22,7 +22,7 @@ describe('story generator', () => {
   it.each([1, 3, 5, 6])(`asked with level %i: ${TASKS} tasks stay within bounds and have one right answer`, (level) => {
     for (let i = 0; i < TASKS; i++) {
       const s = story.generate(level, mulberry32(level * 100_000 + i)), { first, addsFirst, second, third, mid, thing, tilt, options, answer } = s.body, why = `seed #${i}: ${JSON.stringify(s.body)}`;
-      expect([s.type, s.level, s.prompt, s.ask], why).toEqual(['story', level, 't_story', undefined]);
+      expect([s.type, s.level, s.prompt, s.cond], why).toEqual(['story', level, 't_story', undefined]);
       expect(Number.isInteger(first) && first >= 5 && first <= 15, why).toBe(true);
       expect([second, third].every((x) => Number.isInteger(x) && x >= 2 && x <= 9), why).toBe(true);
       expect(second, why).not.toBe(third);
@@ -65,7 +65,7 @@ describe('story generator', () => {
   it('the task of a chosen story is the one the generator builds of it', () => {
     for (const s of tasks(5, 200)) {
       const { first, addsFirst, second, third } = s.body, e = example(5, addsFirst, [first, second, third], mulberry32(first * 100 + second * 10 + third));
-      expect([e.type, e.level, e.prompt, e.ask, e.hint]).toEqual([s.type, s.level, s.prompt, s.ask, s.hint]);
+      expect([e.type, e.level, e.prompt, e.cond, e.hint]).toEqual([s.type, s.level, s.prompt, s.cond, s.hint]);
       expect([e.body.first, e.body.addsFirst, e.body.second, e.body.third, e.body.mid, e.body.answer, e.body.tilt.length])
         .toEqual([first, addsFirst, second, third, s.body.mid, s.body.answer, first + second + third]);
       expect(e.body.options).toContain(s.body.answer);

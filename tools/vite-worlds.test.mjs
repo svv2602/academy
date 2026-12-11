@@ -346,8 +346,8 @@ describe('vite.config.ts uses all of it', () => {
     expect(config).toMatch(/chunkFileNames: worldChunkFile\(next\)/);
   });
 
-  it('their folders are left out of the service worker\'s list, next to the bank, the English clips (en/), the pictures (art/), Pip\'s model (Season 2) and the new heroine (?hero=new)', () => {
-    expect(config).toMatch(/globIgnores: \['bank\/\*\*', 'en\/\*\*', `\$\{ART_BANK\}\/\*\*`, 'models\/pip\/\*\*', 'models\/hero-new\/\*\*', 'models\/hero-season\/\*\*', \.\.\.worldGlobs\(apart\)\]/);
+  it('their folders are left out of the service worker\'s list, next to the English clips (en/), the pictures (art/), Pip\'s model (Season 2) and the new heroine (?hero=new)', () => {
+    expect(config).toMatch(/globIgnores: \['en\/\*\*', `\$\{ART_BANK\}\/\*\*`, 'models\/pip\/\*\*', 'models\/hero-new\/\*\*', 'models\/hero-season\/\*\*', \.\.\.worldGlobs\(apart\)\]/);
   });
 
   it('Pip\'s model has a route of its own into the cache of its revision, the name the page writes (src/game/pip-load.ts)', () => {
@@ -384,10 +384,10 @@ describe('vite.config.ts uses all of it', () => {
     expect(main).toMatch(/^ {2}cache: packCache, load: /m);
   });
 
-  it('the files of the next worlds have a route of their own into the cache the list names; the bank keeps its own', () => {
+  it('the files of the next worlds have a route of their own into the cache the list names; the English clips keep their own', () => {
     expect(config).toMatch(/^ {2}const route = worldRoute\(next\);$/m);
     expect(config).toMatch(/urlPattern: route, handler: 'CacheFirst' as const,\s+options: \{ cacheName: WORLDS_CACHE, cacheableResponse: \{ statuses: \[200\] \}, rangeRequests: true \}/);
-    expect(config).toMatch(/urlPattern: clipRoute\('bank'\), handler: 'CacheFirst',\s+options: \{ cacheName: 'bank',/);
+    expect(config).toMatch(/urlPattern: clipRoute\('en'\), handler: 'CacheFirst',\s+options: \{ cacheName: 'en',/);
   });
 
   it('the update of the game stays as it was (TECH-13)', () => {

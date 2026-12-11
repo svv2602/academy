@@ -18,10 +18,10 @@
 import { createRng, type Rng } from '../../core/rng';
 import { keepAwake } from '../../core/awake';
 import type { Spoken } from '../../core/audio';
-import type { BankKey } from '../../core/voice';
-import type { SpokenKey } from '../../ui/strings';
+import type { Key, SpokenKey } from '../../ui/strings';
 import { generate, type SpecOf, type TaskSpec } from '../tasks/index';
-import type { ScreenAsk, TaskType } from '../tasks/types';
+import type { Cond, ScreenAsk, TaskType } from '../tasks/types';
+import { NO_CONDITION, conditionText, isQuestion, litPieces, wordsOf } from '../tasks/condition';
 import { packShow, stageAsAsked } from '../pack';
 import { isWide, type SkillId } from '../skills';
 import type { TaskHelpers } from '../helpers';
@@ -93,12 +93,13 @@ export interface TaskResult { solved: boolean; wrong: number; helped?: boolean }
  * it - for the parents' report and the level rule (src/game/answers.ts). Kept by the result object, not in it: a result
  * is what every task gives back, of the panel or of the world (a task in the world has none of this).
  */
-const answered = new WeakMap<TaskResult, { type: string; ms?: number; away?: boolean; hint?: boolean; typed?: boolean }>();
+const answered = new WeakMap<TaskResult, { type: string; ms?: number; away?: boolean; hint?: boolean; typed?: boolean; words?: number }>();
 /**
  * The type and the time of the task whose result is `res` (empty for a task closed or played in the world); `hint` -
- * the only help taken in it was the free hint (no helper of the shop); `typed` - the answer was typed in digits (LEARN-29).
+ * the only help taken in it was the free hint (no helper of the shop); `typed` - the answer was typed in digits (LEARN-29);
+ * `words` - the words of the condition read on the panel (LEARN-15: time to read them, src/game/answers.ts `slowAfter`).
  */
-export const answerOf = (res: TaskResult): { type?: string; ms?: number; away?: boolean; hint?: boolean; typed?: boolean } => answered.get(res) ?? {};
+export const answerOf = (res: TaskResult): { type?: string; ms?: number; away?: boolean; hint?: boolean; typed?: boolean; words?: number } => answered.get(res) ?? {};
 /**
  * What the game asks the cat to say. `wrong` and `hint` return the end of their line, so the next step can wait for it.
  * A line that is cut off by a newer one settles at once as well: a settled promise does not mean "heard to the end",
@@ -106,10 +107,12 @@ export const answerOf = (res: TaskResult): { type?: string; ms?: number; away?: 
  */
 export interface TaskHooks {
   /**
-   * Show + speak the question; `ask`: the clip of the bank that asks this very example (R37), `key` without it.
-   * May return the end of the question: a task whose way is said beforehand (`wayFirst`) waits for it.
+   * The task is given: a question of a task (`t_*`, ../tasks/condition.ts `isQuestion`) is read - who gives it says a
+   * general line, the condition (`cond`, with the very example's numbers, else the question's text) stands on the panel
+   * (`onPanel`) or, in the world, in the bubble; any other line (a world's own, the pack's) is said as it is.
+   * May return the end of what is said: a task whose way is said beforehand (`wayFirst`) waits for it.
    */
-  prompt(key: SpokenKey, ask?: BankKey): Spoken | void;
+  prompt(key: Key, cond?: Cond, onPanel?: boolean): Spoken | void;
   /**
    * Show the question of a task asked in English (../tasks/types.ts `ScreenAsk`): its text in the bubble, never said by
    * the cat (no clip of it exists: it must never reach the synthesizer), and its English clips said. Absent: nothing.
@@ -144,6 +147,8 @@ export interface PanelCtx {
   framed?: boolean;
   /** The numerical answer is typed in digits (levels 6 and up, LEARN-29, ./numpad.ts), not chosen: `options` gives the panel. */
   typed?: boolean;
+  /** Writes `text` as the condition of the task (the sequence to repeat: «Тепер повтори!» once the show is over). */
+  cond(text: string): void;
 }
 /** The show of one task type: draws the description on the panel and wires its taps. */
 export type PanelView<T extends TaskType> = (spec: SpecOf<T>, c: PanelCtx) => void;
@@ -246,6 +251,13 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
   root.classList.remove('hidden', 'won'); clearFlights(root);
   const card = root.querySelector('.t-card') ?? root;
   card.querySelector('.t-helps')?.remove();
+  // the condition, read (the customer's «условие пишется текстом» of 2026-12-11): over the stage, its numbers in digits
+  const condText = spec.prompt !== null && isQuestion(spec.prompt) && !NO_CONDITION.includes(spec.type) ? conditionText(spec.prompt, spec.cond) : null;
+  let condEl = document.getElementById('taskCond');
+  if (!condEl) { condEl = el('div', 't-cond'); condEl.id = 'taskCond'; card.insertBefore(condEl, stage); }
+  const writeCond = (text: string | null) => { condEl!.replaceChildren(); condEl!.classList.toggle('hidden', !text); condEl!.classList.remove('lit'); if (text) condEl!.textContent = text; };
+  writeCond(condText);
+  const words = condText === null ? 0 : wordsOf(condText);
   return new Promise((resolve) => {
     /** `helped`: any help was taken; `paid`: a helper of the shop among it. */
     let helped = false, paid = false;
@@ -263,13 +275,15 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
       const r: TaskResult = helped ? { solved, wrong: c.wrongs, helped } : { solved, wrong: c.wrongs };
       const hint = helped && !paid ? { hint: true } : {};
       const typed = c.typed ? { typed: true } : {};
-      if (solved) answered.set(r, answeredMs === undefined ? { type: spec.type, ...hint, ...typed } : { type: spec.type, ms: answeredMs, ...(away ? { away } : {}), ...hint, ...typed });
+      const read = words ? { words } : {};
+      if (solved) answered.set(r, answeredMs === undefined ? { type: spec.type, ...hint, ...typed, ...read } : { type: spec.type, ms: answeredMs, ...(away ? { away } : {}), ...hint, ...typed, ...read });
       hooks.ended?.(spec, r, solved ? answeredMs : undefined);
       resolve(r);
     };
     const c: PanelCtx = {
       // a task in breadth comes on the top level 8 with its numbers to 20 (src/game/wide.ts): its answers stay to choose
       stage, opts, hooks, wrongs: 0, alive: true, own: -1, hint: null, cheat: () => {}, typed: isTens(spec.level) && !isWide(spec.type),
+      cond: (text) => writeCond(text),
       // The end is set before the sound: whatever the sound does, a right answer always ends the task (a panel left up
       // with its answer taken and no end - the walkthrough's "quest stuck" - was the one way a chain could stand still).
       right(later = 0) {
@@ -320,7 +334,11 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
     if (hooks.helpers && c.hint) {
       const own: HTMLElement[] = [];
       // the free hint, where it has something to give (`hintFits`): the first rung; counted for the parents, nothing spent
-      const hint = hintFits(c, spec.wayFirst === true) ? add('taskHint', '💡', () => true, () => { hooks.helpers?.hint?.(); give(1); }) : null;
+      // with a condition to read it lights its numbers and key words, the cat's «Прочитай ще раз, повільно» (the plan of
+      // 2026-12-11: «Підкажи» never reads the condition aloud) in the place of the first rung, the way - the mistakes go on
+      // from the second (rungs 2-3 stay as they are); without a condition - the first rung
+      const onCond = () => { given = 1; condEl!.replaceChildren(...litPieces(condText!).map((p) => (p.lit ? el('mark', '', p.text) : document.createTextNode(p.text)))); condEl!.classList.add('lit'); void hooks.hint('h2_note'); };
+      const hint = hintFits(c, spec.wayFirst === true) ? add('taskHint', '💡', () => true, () => { hooks.helpers?.hint?.(); if (condText) onCond(); else give(1); }) : null;
       hint?.replaceChildren(icon('hint'));   // the drawn bulb (src/ui/icons.ts), the emoji until it is there
       if (hint) own.push(hint);
       // the owl: the second rung at once, whether the first was asked for or not; the free hint has nothing to add after it
@@ -337,7 +355,7 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
       });
     }
     if (helps.children.length) card.appendChild(helps);
-    const question = spec.prompt === null ? hooks.screen?.(spec.screen) : hooks.prompt(spec.prompt, spec.ask);
+    const question = spec.prompt === null ? hooks.screen?.(spec.screen) : hooks.prompt(spec.prompt, spec.cond, condText !== null);
     // The way said beforehand (LEARN-33, her first equalities of sticks): once the question has ended - if she has made
     // no mistake and asked for no rung meanwhile (either brings its own). It is the task's own doing, no helper taken:
     // the result carries no `helped`, and a solve with no mistake is a clean one.

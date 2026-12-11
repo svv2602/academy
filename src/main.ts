@@ -12,6 +12,7 @@ import { loadingGuard, watchLoading } from './core/crash-guard';
 import { warm } from './core/warm';
 import { installErrlog } from './core/errlog';
 import { askPersist } from './core/persist';
+import { dropOldCaches } from './core/old-caches';
 import { setTaskRenderer } from './game/taskviews/diff-scene';
 import { loadShared } from './game/boot';
 import { createGame, type WorldEntry } from './game/context';
@@ -53,6 +54,7 @@ import { knowWorlds } from './game/artifacts';
 (window as Window & { amwStarted?: () => void }).amwStarted?.();
 // The journal of errors (src/core/errlog.ts): from the first moment the code runs, for the parents' section.
 installErrlog(__BUILD_COMMIT__);
+void dropOldCaches();   // the caches no build uses any more (src/core/old-caches.ts: the old bank of clips)
 // The menus' drawn signs (src/ui/icons.ts): each sign coming into the page takes its picture; none in the build - nothing.
 watchIcons();
 const params = new URLSearchParams(location.search);

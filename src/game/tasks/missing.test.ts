@@ -63,7 +63,7 @@ describe('missing addend generator', () => {
   it.each([3, 4, 5])('level %i: the task of chosen numbers (an example brought back, LEARN-11) is the one the generator builds of them', (level) => {
     for (const s of tasks(level).slice(0, 200)) {
       const { a, sum } = s.body, e = example(level, a, sum, mulberry32(a * 31 + sum));
-      expect([e.type, e.level, e.prompt, e.ask, e.hint], `${a} + ? = ${sum}`).toEqual([s.type, s.level, s.prompt, s.ask, s.hint]);
+      expect([e.type, e.level, e.prompt, e.cond, e.hint], `${a} + ? = ${sum}`).toEqual([s.type, s.level, s.prompt, s.cond, s.hint]);
       expect([e.body.a, e.body.sum, e.body.answer, e.body.tilt.length]).toEqual([a, sum, sum - a, a]);
       expect(e.body.options).toContain(sum - a);
     }

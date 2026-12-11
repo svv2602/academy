@@ -3,8 +3,7 @@
  *
  * The list is built by `recordingList()` in src/ui/strings.ts from the shared strings, the strings of every part
  * (the modules of `PartStrings`, src/s2/strings-<part>.ts; tools/parts.mjs finds them) and of every world
- * (src/worlds/<id>/strings.ts, in the order of the folder names), then the bank of the old game's clips
- * (src/ui/strings-bank.ts) - and, after the worlds', the lines of every pack brought apart from the installation (the
+ * (src/worlds/<id>/strings.ts, in the order of the folder names) - and, after the worlds', the lines of every pack brought apart from the installation (the
  * modules of `PackStrings`: src/logic/strings-logic.ts, with the id of the pack as the fourth field, as a next world's):
  * one entry per key marked as spoken, Ukrainian text
  * with the name placeholder cut out, plus the intonation and the speaker. The speakers and their voices come from each
@@ -90,11 +89,10 @@ async function worldVoices() {
 let list, listEn;
 try {
   const { recordingList } = await import('../src/ui/strings.ts');
-  const { bank } = await import('../src/ui/strings-bank.ts');
   // The first world, read as text (tools/dist-size.mjs): the registry itself is not imported - it brings Three.js.
   const { first } = sourceWorlds();
   // The parts' modules (PartStrings) and the packs' (PackStrings): from src/, or from the folder a test names.
-  list = recordingList(await worldStrings(), bank, await worldVoices(), first, await partStrings(givenParts[0]), await packStrings(givenParts[0]));
+  list = recordingList(await worldStrings(), await worldVoices(), first, await partStrings(givenParts[0]), await packStrings(givenParts[0]));
   const { englishRows } = await import('../src/s2/strings-en.ts');
   listEn = englishRows();
 } catch (e) {

@@ -30,7 +30,7 @@ describe('exprs generator', () => {
   it.each([1, 3, 5, 6])(`asked with level %i: ${TASKS} tasks stay within bounds and have one right sign`, (level) => {
     for (let i = 0; i < TASKS; i++) {
       const s = exprs.generate(level, mulberry32(level * 100_000 + i)), { sides, thing, options, answer } = s.body, why = `seed #${i}: ${sides.map(textOf).join(' ? ')}`;
-      expect([s.type, s.level, s.prompt, s.ask], why).toEqual(['exprs', level, 't_exprs', undefined]);
+      expect([s.type, s.level, s.prompt, s.cond], why).toEqual(['exprs', level, 't_exprs', undefined]);
       expect(sides.length, why).toBe(2);
       for (const side of sides) {
         expect(side.value, why).toBe(worth(side));

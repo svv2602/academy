@@ -15,7 +15,7 @@
 //   4. The parents' section of the played page says that a new version is ready (#pUpdate "ready").
 //   5. Every page of the game is closed (only about:blank stays open): the waiting worker becomes the active one.
 //      A new page of the game is opened: it is build B (the mark is there), and its save has the stars of step 2.
-//      A clip of each lazy bank (en/, bank/; tools/clip-revisions.mjs) is asked for twice at its address and twice at a new
+//      A clip of the lazy bank en/ (tools/clip-revisions.mjs) is asked for twice at its address and twice at a new
 //      revision of it (a clip recorded anew): the server sees each address once - the second answer comes from the cache.
 //   6. The start screen of build B, "Play" not pressed: build C is published and found - the page switches it on
 //      itself with exactly one reload, shows build C and the same stars.

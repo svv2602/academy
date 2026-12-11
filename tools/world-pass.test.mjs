@@ -771,7 +771,6 @@ function standIn(o = {}) {
     checkLinks: async (where) => { log.links.push(where); },
     checkQuestion: async (type) => { log.questions.push(`${type}: ${shown('bubble') ? line : 'no bubble'}`); },
     checkVoice: async (when) => ({ clips: 6, loud: 6, when }),
-    checkBank: async () => { log.bank = true; },
     QUESTIONS: { add: ['t_add'] }, mode: 'mobile', touch: true, level: '3', stuckMs: 240000, worldId: WORLD, kept: { other: KEPT }, stars: STARS,
     ...o.helpers,
   };
@@ -995,7 +994,6 @@ describe('the pass of a world by its description, on a stand-in page (ARCH-16)',
       'item-final', 'item-final-on', '20-done', '30-book', 'daytime-morning', 'daytime-evening', 'daytime-night', '40-start-again']);
     expect(r.log.links).toEqual(['start screen', 'collection book']);
     expect(r.log.questions).toEqual(['add: t_add']);
-    expect(r.log.bank).toBe(true);
   });
 
   it('the numbers of the world template are asked for unless the caller says a test world', async () => {
@@ -1206,7 +1204,7 @@ describe('the pass of a world by its description, on a stand-in page (ARCH-16)',
     expect((await pass({ fault: { unheard: true } })).errors).toContain('the request of a character after its chain was never heard: owl_ask');
   });
 
-  it('"play" is pressed once the service worker has taken the page: a clip of the bank asked for before that is not kept', async () => {
+  it('"play" is pressed once the service worker has taken the page: a clip of a lazy bank asked for before that is not kept', async () => {
     expect((await pass()).log.playedAt, 'a page without a worker: nothing to wait for').toBeLessThan(0.2);
     const r = await pass({ fault: { worker: 7 } });
     expect(r.thrown).toBeNull();

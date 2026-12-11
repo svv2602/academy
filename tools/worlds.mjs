@@ -370,12 +370,12 @@ export function episodesPassProblems(report, id, ids = null) {
 export const NO_PROBE_PARTS = [...GREY_PARTS, 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget', ...EPISODES_PARTS, 'tree-final', 'glade'];
 /**
  * A request of the hub's part that failed only because the browser dropped a clip it no longer needed: a clip of the
- * voice (voice/, bank/) cut off by the next line or by a reload while it was still loading is cancelled by the browser
+ * voice (voice/) cut off by the next line or by a reload while it was still loading is cancelled by the browser
  * (net::ERR_ABORTED), as tools/shot.mjs tolerates it. Any other failure, and any other file aborted, is a failure.
  */
 export function clipCutOff(url, why) {
   if (why !== 'net::ERR_ABORTED') return false;
-  try { return /\/(voice|bank)\/.+\.mp3$/.test(new URL(url).pathname); } catch { return false; }
+  try { return /\/voice\/.+\.mp3$/.test(new URL(url).pathname); } catch { return false; }
 }
 /** Where she arrives in the hub and where its arches stand: tools/hub-grey.mjs (the way to the forest uses them too). */
 export { HUB_ARCH, HUB_ARRIVAL };

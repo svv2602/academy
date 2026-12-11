@@ -7,7 +7,7 @@
 import { WON_MAX_MS } from './fly';
 import { afterEach, beforeEach, describe, it, vi } from 'vitest';
 import { mulberry32 } from '../../core/util';
-import type { Key } from '../../ui/strings';
+import { t, type Key } from '../../ui/strings';
 import type { Spoken } from '../../core/audio';
 import type { ScreenAsk, TaskType } from '../tasks/types';
 import { kindOf, picturesAt } from '../tasks/en_tap';
@@ -252,7 +252,7 @@ const PLAY: Record<TaskType, (level: number, heard: Heard) => void | Promise<voi
     heard.onGood = () => {};
     seen = `buttons ${values.join(' ')}; shown ${shown.map((b) => (b ? text(b) : '?')).join(' ')}`;
     must(lit, 'a step of the show lit no button or several at once');
-    must(heard.prompts[1] === 't_simon_repeat' && !stage().classList.contains('watch'), 'the show did not end in time');
+    must(document.getElementById('taskCond')?.textContent === t('t_simon_repeat') && !stage().classList.contains('watch'), 'the show did not end in time');
     must(shown.length === level + 2, `${shown.length} steps, declared ${level + 2}`);
     shown.forEach(tap);
   },

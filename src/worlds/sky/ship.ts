@@ -9,7 +9,7 @@ import type { Npc, WorldTask } from '../../game/world';
 import { forget, keep, keptOf } from '../../game/worldtasks/kept';
 import type { WorldTaskPlayer } from '../../game/worldtasks/play';
 import { generateWinds, showWindsInWorld, windsLevel, type WindsSpec } from '../../game/worldtasks/winds';
-import { tf } from '../../ui/strings';
+import { tf, type SpokenKey } from '../../ui/strings';
 import { CAT_DECK, HELM } from './landmarks';
 import { FLIGHT, GANGWAY, ISLANDS, ISLET_GANGWAY, SHIP, SHIP_FAR, WINDS_AT } from './layout';
 import { wordsAfter } from './task-words';
@@ -145,7 +145,7 @@ export function createWinds(g: Game, player: WorldTaskPlayer, scope: WorldScope,
     const show = showWindsInWorld(scene, spec, at, {
       ...hooks,
       hint: () => hooks.hint(ROUTE_HINTS[Math.min(rung++, ROUTE_HINTS.length - 1)]),
-      prompt: (key) => { void g.speech.line(key === 't_pattern' ? 'veterok_route_start' : key, 'task', 0, '🧭', key === 't_pattern' ? undefined : sub); },
+      prompt: (key) => { void g.speech.line(key === 't_pattern' ? 'veterok_route_start' : key as SpokenKey, 'task', 0, '🧭', key === 't_pattern' ? undefined : sub); },
       wrong: () => { sfx('soft'); return g.speech.line('veterok_route_stop', 'task', 0, '🧭'); },
     },
       // Veterok sends the little ship off (the draft's f5_route_go)

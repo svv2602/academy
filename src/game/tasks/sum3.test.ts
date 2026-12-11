@@ -27,7 +27,7 @@ describe('sum3 generator', () => {
   it.each([1, 3, 5, 6])(`asked with level %i: ${TASKS} tasks stay within bounds and have one right answer`, (level) => {
     for (let i = 0; i < TASKS; i++) {
       const s = sum3.generate(level, mulberry32(level * 100_000 + i)), { parts, ten, thing, tilt, options, answer } = s.body, why = `seed #${i}: ${JSON.stringify(s.body)}`;
-      expect([s.type, s.level, s.prompt, s.ask], why).toEqual(['sum3', level, 't_sum3', undefined]);
+      expect([s.type, s.level, s.prompt, s.cond], why).toEqual(['sum3', level, 't_sum3', undefined]);
       expect(parts.length, why).toBe(3);
       expect(parts.every((x) => Number.isInteger(x) && x >= 2 && x <= 9), why).toBe(true);
       expect(answer, why).toBe(parts[0] + parts[1] + parts[2]);
@@ -111,7 +111,7 @@ describe('sum3 generator', () => {
   it('the task of chosen numbers is the one the generator builds of them', () => {
     for (const s of tasks(5, 200)) {
       const { parts } = s.body, e = example(5, parts, mulberry32(parts[0] * 100 + parts[1] * 10 + parts[2]));
-      expect([e.type, e.level, e.prompt, e.ask, e.hint], parts.join('+')).toEqual([s.type, s.level, s.prompt, s.ask, s.hint]);
+      expect([e.type, e.level, e.prompt, e.cond, e.hint], parts.join('+')).toEqual([s.type, s.level, s.prompt, s.cond, s.hint]);
       expect([e.body.parts, e.body.ten, e.body.answer, e.body.tilt.length]).toEqual([parts, s.body.ten, s.body.answer, s.body.answer]);
       expect(e.body.options).toContain(s.body.answer);
     }

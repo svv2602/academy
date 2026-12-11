@@ -1,18 +1,21 @@
 import { say, sayLater, speaking, volume, willSay, type Priority, type Spoken } from '../core/audio';
-import { sayBank, type BankKey } from '../core/voice';
-import { lang, voiceText, type SpokenKey } from '../ui/strings';
-import { bank } from '../ui/strings-bank';
+import { ownVoice } from '../core/voice';
+import { lang, voiceText, type Key, type SpokenKey } from '../ui/strings';
+import { isQuestion } from './tasks/condition';
 import { bubble, bubbleEnglish } from '../ui/ui';
 import { EN, VARIANTS } from '../s2/strings-en';
 import { enVoice } from '../s2/types';
 import type { ScreenAsk } from './tasks/types';
 
+/** What the bubble says: the line, its priority and time, who says it and, when given, the text shown in its place. */
+export interface Line { key: Key; pri: Priority; hold: number; speaker: string; text?: string }
+
 /**
- * What the bubble says. A question asked by its clip of the bank (R37) has the key of the bank and, as `general`, the
- * general question it falls back to; its subtitle is the bank's text in the language of the game.
+ * The general lines of who gives a task (the customer's «тексты ок, убирай «Ось тобі завдання!»» of 2026-12-11): a
+ * character says them in its own voice, in turn; the cat says his one, and the question of a funny word problem.
  */
-export type Line = ({ key: SpokenKey; general?: undefined } | { key: BankKey; general: SpokenKey })
-  & { pri: Priority; hold: number; speaker: string; text?: string };
+export const TASK_GO = ['task_go_1', 'task_go_2', 'task_go_3'] as const satisfies readonly SpokenKey[];
+export const CAT_GO: SpokenKey = 'task_go_2';
 
 export interface Speech {
   /** The line of the bubble, also after its timer has hidden it: what a tap on the bubble or on the cat says once more. */
@@ -29,10 +32,12 @@ export interface Speech {
    */
   later(key: SpokenKey, hold?: number, o?: { life?: number; still?: () => boolean; then?: (said: boolean) => void }): void;
   /**
-   * The question of the very example (`q_add_8_5`) with its clip of the bank; without the clip (not kept yet and no
-   * network) the recorded general question `general` with its own subtitle - never the synthesizer (R37).
+   * A task given (the customer's «делаем, старые удаляем» of 2026-12-11): its condition is read, not said - who gives it
+   * says a general line (`TASK_GO`; the cat `CAT_GO`, a funny word problem's `t_riddle` when `riddle`). `cond`: the text
+   * of the condition; `onPanel` - it is written on the task's panel, so the bubble shows the line said; else (a task in
+   * the world) the bubble shows the condition itself, the one place to read it.
    */
-  ask(key: BankKey, general: SpokenKey, pri: Priority, speaker?: string): Spoken;
+  task(cond: string, pri: Priority, speaker?: string, onPanel?: boolean, riddle?: boolean): Spoken;
   muted(): boolean;
   /** A hint said with its subtitle; `text`: what the bubble shows in the place of the line's own text (a line read off it). */
   hintLine(key: SpokenKey, text?: string): Spoken;
@@ -60,8 +65,7 @@ export function createSpeech(): Speech {
   const caption = (l: Line | null) => {
     shown = l;
     if (!l) bubble(null);
-    else if (l.general === undefined) bubble(l.key, l.hold, l.speaker, l.text);
-    else bubble(l.general, l.hold, l.speaker, l.text);
+    else bubble(l.key, l.hold, l.speaker, l.text);
   };
   const line = (key: SpokenKey, pri: Priority, hold = 0, speaker = '🐱', text?: string) => {
     if (willSay(pri)) caption({ key, pri, hold, speaker, text });
@@ -72,10 +76,12 @@ export function createSpeech(): Speech {
    * it keeps the question of the task until the answer: a hint is then "said" (in silence, for its usual time) without
    * its subtitle, and the bubble with the question is not hidden by a timer. A tap on the bubble repeats the question.
    */
-  const ask = (key: BankKey, general: SpokenKey, pri: Priority, speaker = '🐱') =>
-    sayBank(key, general, voiceText(general), pri, (fromBank) => {
-      caption(fromBank ? { key, general, pri, hold: 0, speaker, text: bank.table[lang][key] } : { key: general, pri, hold: 0, speaker });
-    });
+  // a character's general lines in turn (not the one said last), the same for every character
+  let goTurn = 0;
+  const task = (cond: string, pri: Priority, speaker = '🐱', onPanel = false, riddle = false) => {
+    const key: SpokenKey = ownVoice(speaker) ? TASK_GO[goTurn++ % TASK_GO.length] : riddle ? 't_riddle' : CAT_GO;
+    return line(key, pri, 0, speaker, onPanel ? undefined : cond);
+  };
   const later = (key: SpokenKey, hold = 0, o: { life?: number; still?: () => boolean; then?: (said: boolean) => void } = {}) =>
     sayLater({ id: key, life: o.life, still: o.still, then: o.then, start: () => { void line(key, 'hint', hold); } });
   const muted = () => volume.voice === 0;
@@ -86,9 +92,9 @@ export function createSpeech(): Speech {
     return enVoice().say(ask.en);
   };
   const repeat = () => {
-    if (!shown || speaking()) return;
-    if (shown.general === undefined) void line(shown.key, shown.pri, shown.hold, shown.speaker, shown.text);
-    else void ask(shown.key, shown.general, shown.pri, shown.speaker);
+    // a question of a task shown in the bubble is read, never said (./tasks/condition.ts)
+    if (!shown || speaking() || isQuestion(shown.key)) return;
+    void line(shown.key as SpokenKey, shown.pri, shown.hold, shown.speaker, shown.text);
   };
   // `shown` is read through a getter: a copy taken here would stay at null for good (__game.line reads it too).
   // a set of variants (`pip_yes`): one of them chosen here, never the one said last, among those recorded - the bubble
@@ -107,5 +113,5 @@ export function createSpeech(): Speech {
     if (l) bubbleEnglish(l.text, l[lang], hold, speaker);
     return enVoice().say(id);
   };
-  return { get shown() { return shown; }, caption, line, later, ask, muted, hintLine, screen, repeat, english };
+  return { get shown() { return shown; }, caption, line, later, task, muted, hintLine, screen, repeat, english };
 }

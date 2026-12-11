@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRng } from '../../core/rng';
 import type { Spoken } from '../../core/audio';
-import type { SpokenKey } from '../../ui/strings';
+import type { Key, SpokenKey } from '../../ui/strings';
 import { createWorldScope } from '../scope';
 import { neighbors, type NeighborsSpec } from '../tasks/neighbors';
 import type { TaskHooks } from '../taskviews/panel';
@@ -52,7 +52,7 @@ describe('the steps of the number series by level (docs/11-learning.md)', () => 
 });
 
 function listen() {
-  const heard = { prompts: [] as SpokenKey[], hints: [] as SpokenKey[], wrong: 0, good: 0 };
+  const heard = { prompts: [] as Key[], hints: [] as SpokenKey[], wrong: 0, good: 0 };
   const quick = () => Promise.resolve() as Spoken;
   const hooks: TaskHooks = {
     prompt: (k) => { heard.prompts.push(k); }, number: () => {}, good: () => { heard.good++; },

@@ -14,7 +14,7 @@
  */
 import { pick, randInt } from '../../core/util';
 import type { Rng } from '../../core/rng';
-import type { SpokenKey } from '../../ui/strings';
+import type { Key } from '../../ui/strings';
 import { ladder, numberChoices, type Hint, type Spec, type TaskModel } from './types';
 
 export const MEASURE_MODES = ['len', 'vol', 'mass'] as const;
@@ -50,7 +50,7 @@ export const MASS_MAX = (level: number) => (level <= 1 ? 5 : level <= 3 ? 10 : l
  */
 export const TOP = (level: number) => (level <= 1 ? 5 : 10);
 
-const PROMPT: Record<MeasureMode, Record<MeasureOp, SpokenKey>> = {
+const PROMPT: Record<MeasureMode, Record<MeasureOp, Key>> = {
   len: { one: 't_metres', add: 't_metres', sub: 't_metres_more' },
   vol: { one: 't_litres', add: 't_litres', sub: 't_litres_left' },
   mass: { one: 't_kilos', add: 't_kilos', sub: 't_kilos' },

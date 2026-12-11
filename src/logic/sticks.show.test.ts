@@ -23,7 +23,7 @@ function panel() {
   let solved = 0, good = 0;
   const hooks: TaskHooks = { prompt: () => {}, number: (n) => { said.push(n); }, good: () => { good++; }, wrong: () => spoken(), hint: () => spoken() };
   const c: PanelCtx = {
-    stage: document.getElementById('taskStage')!, opts: document.getElementById('taskOpts')!, hooks, wrongs: 0, alive: true, own: -1, hint: null, cheat: () => {},
+    stage: document.getElementById('taskStage')!, opts: document.getElementById('taskOpts')!, hooks, wrongs: 0, alive: true, own: -1, hint: null, cheat: () => {}, cond: () => {},
     right() { solved++; c.alive = false; }, wrong() { c.wrongs++; },
   };
   return { c, said, solved: () => solved, good: () => good };

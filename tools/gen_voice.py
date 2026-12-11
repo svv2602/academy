@@ -455,19 +455,16 @@ def norm(s):
     return ' '.join(s.split())
 
 
-def stale(cid, text, style, qa, audio, bank=None, model=None):
+def stale(cid, text, style, qa, audio, model=None):
     """A clip is kept only if it was recorded from exactly this text with this intonation (and, when `model` is
     given, by this model, in the voice its key names: voice/qa.json keeps both for every clip, VOICE-14). A line with
     a text for the model (SAY_AS) is kept while its clip was recorded from that text: the record keeps it as `said`.
-
-    A clip of the bank of the old game (public/bank/, tools/import_old_voice.py, VOICE-07) lies in `bank`, not in
-    `audio`; it is found there and never sent to the paid service while its text and intonation stay the same.
 
     A clip of a next world (`<world>/<key>`, R72) is looked for in the folder of its world and by its own record:
     a clip of the core with the same key, or its record, does not make it recorded.
     """
     done = qa.get(cid)
-    here = clip_file(audio, cid).exists() or (bank is not None and (bank / f'{cid}.mp3').exists())
+    here = clip_file(audio, cid).exists()
     fresh = here and done and done.get('text') == text and done.get('style') == style
     fresh = fresh and done.get('said', text) == to_say(cid, text)
     # a line with a lead-in (LEAD_IN) is kept while its clip was recorded with that lead-in: the record keeps it as `lead`
@@ -737,7 +734,7 @@ def main():
     if '--en' in sys.argv:
         main_en()
         return
-    audio, bank = ROOT / 'public' / 'voice', ROOT / 'public' / 'bank'
+    audio = ROOT / 'public' / 'voice'
     phrases = json.loads((ROOT / 'voice' / 'phrases.json').read_text())
     check_no_placeholders(phrases)
     check_say_as(phrases)
@@ -773,9 +770,9 @@ def main():
     # A recorded clip is never recorded again just because the other model is chosen (VOICE-14): only a missing clip
     # or a changed text or intonation is sent; --only / --force record a line anew on purpose.
     todo = [(cid, row[0], row[1]) for cid, row in lines.items()
-            if (cid in only if only else '--force' in sys.argv or stale(cid, row[0], row[1], qa, audio, bank))]
+            if (cid in only if only else '--force' in sys.argv or stale(cid, row[0], row[1], qa, audio))]
     other = [cid for cid, row in lines.items()
-             if not stale(cid, row[0], row[1], qa, audio, bank) and stale(cid, row[0], row[1], qa, audio, bank, model)]
+             if not stale(cid, row[0], row[1], qa, audio) and stale(cid, row[0], row[1], qa, audio, model)]
     print(f'{len(todo)} of {len(lines)} lines to record, model {model}: ' + ' '.join(cid for cid, *_ in todo), flush=True)
     if extra:
         print('also by voices: ' + ' '.join(extra), flush=True)

@@ -231,10 +231,12 @@ const QUESTIONS = {
 // The tasks in breadth (LEARN-27, src/game/skills.ts WIDE): the kinds a step of addition or of take away may show in
 // the place of its usual example, once the skill is on its top level with a run of clean solves.
 const WIDE_OF = { add: ['sum3', 'chain', 'exprs'], sub: ['gap', 'chain', 'story'] };
-// Addition, take away, counting and the neighbours of a number ask the very example with its clip of the bank of the old game's clips (R37,
-// src/core/voice.ts `sayBank`): the bubble then holds the key of the bank. Without network a clip not kept yet gives
-// way to the general question above: there the bank's key is an error, and so is any request for a clip of the bank.
-const BANK = { add: /^q_add_\d+_\d+$/, sub: /^q_sub_\d+_\d+$/, count: /^q_count_[a-z]+$/, neighbors: /^q_(before|after)_\d+$/ };
+// A question of a task (`t_*`, src/game/tasks/condition.ts `isQuestion`) is read, not said (the customer's «делаем,
+// старые удаляем» of 2026-12-11): who gives the task says a general line (src/game/speech.ts `task`), the condition stands
+// on the panel (#taskCond) or, for a task in the world, in the bubble. The cat's line is the second; a resident's, any.
+const TASK_GO = ['task_go_1', 'task_go_2', 'task_go_3'];
+/** The types asked by a question of a task: their bubble holds a general line, their condition is read. */
+const readType = (type) => (QUESTIONS[type] ?? []).some((q) => q.startsWith('t_') && !q.startsWith('t_stars'));
 // A step of a chain whose kind follows the level of its skill (R34): the composition of a number (the deer's
 // "compose") is the missing addend on levels 3 and 5 and the number house on 4; the number series (the mushroom king's
 // "order") is the neighbours of a number on 4 and the numbers in order otherwise; comparing (the unicorn's and the
@@ -373,9 +375,7 @@ try {
     const u = r.url();
     if (!/^(data|blob):/.test(u)) { try { origins.add(new URL(u).origin); } catch { origins.add(u); } }
     if (!own(u)) errors.push(`external request: ${r.method()} ${u} (${r.resourceType()})`);
-    // Without network the game asks its cache first (R37): a clip of the bank is never requested then.
-    if (networkOff && !r.serviceWorker() && /\/bank\/[^/]+\.mp3/.test(u)) errors.push(`without network the game asked for a clip of the bank: ${u}`);
-    // The same for the bank of pictures (src/core/art.ts): without network only a picture kept before, never a request.
+    // The bank of pictures (src/core/art.ts): without network only a picture kept before, never a request.
     if (networkOff && !r.serviceWorker() && /\/art\/[^/]+\.webp/.test(u)) errors.push(`without network the game asked for a picture of the bank of pictures: ${u}`);
     // Model files the PAGE asked for. The service worker downloads its whole precache list when it installs, needed
     // or not, so its own requests say nothing about what the game uses and are left out.
@@ -433,7 +433,7 @@ try {
     window.__plays = 0;
     window.__loud = [];         // clips started with a volume above zero: none of them in a walkthrough without the voice
     // A character's clip `<key>@<voice>` (VOICE-10) counts as its line `<key>`.
-    window.__clip = (a) => decodeURIComponent((a.src.match(/(?:voice|bank)\/(.+)\.mp3/) ?? [])[1] ?? '').split('@')[0];
+    window.__clip = (a) => decodeURIComponent((a.src.match(/voice\/(.+)\.mp3/) ?? [])[1] ?? '').split('@')[0];
     HTMLMediaElement.prototype.play = function () {
       started.push(this); if (started.length > 8) started.shift();
       const id = window.__clip(this); starts[id] = (starts[id] ?? 0) + 1; this.__n = ++window.__plays;
@@ -523,52 +523,22 @@ try {
   // The one exception: with the voice the question of the star search is shown for six seconds only (the heroine
   // walks, the bubble must not hang over the world), and a slow machine takes the picture later than that. The game
   // still remembers the question then - that is what is checked; without the voice no timer hides it (see below).
-  /** The bubble holds a question of the type: its general question, or online its example's clip of the bank. */
-  const isQuestion = (type, key) => QUESTIONS[type].includes(key) || (!offline && !!BANK[type]?.test(key ?? ''));
+  /** The bubble holds a question of the type: its own line, or the general line of who gave a task read. */
+  const isQuestion = (type, key) => QUESTIONS[type].includes(key) || (readType(type) && TASK_GO.includes(key));
+  /** The condition written on the panel of the task, or null: no panel up (a task in the world) or none written. */
+  const condNow = () => g(() => {
+    const panel = document.querySelector('#task'), c = document.querySelector('#taskCond');
+    return { panel: !!panel && !panel.classList.contains('hidden'), text: c && !c.classList.contains('hidden') ? c.textContent.trim() : '' };
+  });
   const checkQuestion = async (type) => {
     const b = asked[type] = await bubbleNow();
     const timed = type === 'stars' && !mute;
     if (!timed && (!b.shown || !b.text)) errors.push(`question: ${mode} task-${type}: the bubble with the question is not shown`);
-    else if (offline && BANK[type]?.test(b.key ?? '')) errors.push(`question: ${mode} task-${type}: without network the bubble shows the bank's "${b.key}" (${b.text}), not the general question (${QUESTIONS[type].join(' / ')})`);
-    else if (!isQuestion(type, b.key)) errors.push(`question: ${mode} task-${type}: the bubble shows "${b.key}" (${b.text}), not the question of the task (${QUESTIONS[type].join(' / ')})`);
-    // Without network the general question is said by its recorded clip, not by the synthesizer (R37).
-    else if (offline && BANK[type] && !(await page.evaluate((k) => (window.__starts[k] ?? 0) > 0, b.key))) {
-      errors.push(`question: ${mode} task-${type}: without network the clip of the general question "${b.key}" was never started`);
-    }
-  };
-  /**
-   * At the end: online, a walkthrough that met addition, take away or counting heard at least one example asked by its
-   * clip of the bank (the question of the example reached the bubble and the voice); offline, none.
-   */
-  const checkBank = async () => {
-    const met = Object.keys(BANK).filter((t) => asked[t]);
-    if (!met.length) return;
-    const byBank = met.filter((t) => BANK[t].test(asked[t].key ?? ''));
-    const clips = await page.evaluate(() => Object.keys(window.__starts).filter((k) => /^q_(add|sub|count|before|after)_/.test(k)));
-    console.log(`bank: ${byBank.length ? byBank.map((t) => `${t} ${asked[t].key}`).join(', ') : 'no example asked by the bank'}; clips of the bank started: ${clips.length}`);
-    if (offline) { if (clips.length) errors.push(`bank: ${mode}: without network clips of the bank sounded: ${clips.join(' ')}`); return; }
-    // counting has a clip of the bank only for the ten things of the first world (src/ui/strings-bank.ts ITEMS): a world's
-    // own things are asked by the general question - counting alone (a world of the residents' own tales, item 1 of
-    // 2026-12-11) need not have met the bank
-    if (!byBank.length && met.some((t) => t !== 'count')) errors.push(`bank: ${mode}: ${met.join(', ')} met, but no example was asked by its clip of the bank (only ${met.map((t) => asked[t].key).join(' ')})`);
-    else if (!clips.length) errors.push(`bank: ${mode}: the bubble showed ${byBank.map((t) => asked[t].key).join(' ')}, but no clip of the bank was started`);
-    else {
-      // R37: a clip is kept when first played (the service worker's cache "bank", vite.config.ts). A clip asked for
-      // before the worker took the page is not; one of the clips played must be - at its address with the revision of its
-      // bytes, bank/<key>.mp3?h=<revision> (tools/clip-revisions.mjs), which the cache gives back as the clip's own address
-      // (src/core/clip-address.ts `keptAddress` plays an older one by it without network).
-      const kept = await page.evaluate(async (keys) => {
-        const out = [];
-        for (const k of keys) {
-          const hit = await caches.match(new URL(`bank/${k}.mp3`, location.href).href, { ignoreSearch: true });
-          if (hit) out.push(`${k}${hit.url ? new URL(hit.url).search : ' (no address)'}`);
-        }
-        return out;
-      }, clips);
-      console.log(`bank: clips kept in the cache: ${kept.length} of ${clips.length}${kept.length ? ` (${kept.join(' ')})` : ''}`);
-      if (!kept.length) errors.push(`bank: ${mode}: ${clips.length} clips of the bank were played, but none of them is kept in the cache`);
-      const plain = kept.filter((k) => !/\?h=[0-9a-f]{8}$/.test(k));
-      if (plain.length) errors.push(`bank: ${mode}: clips of the bank kept without the revision in their address (a clip made anew would never replace them): ${plain.join(' ')}`);
+    else if (!isQuestion(type, b.key)) errors.push(`question: ${mode} task-${type}: the bubble shows "${b.key}" (${b.text}), not the question of the task (${QUESTIONS[type].join(' / ')} or a general line)`);
+    else if (TASK_GO.includes(b.key)) {
+      // the condition is read: on the panel, or in the bubble of a task in the world (checked above: it shows a text)
+      const c = asked[type].cond = await condNow();
+      if (c.panel && type !== 'riddle' && !c.text) errors.push(`question: ${mode} task-${type}: the general line "${b.key}" is said, but the panel shows no condition to read`);
     }
   };
   // On the picture of a hint: with the voice the bubble shows the hint the cat says; without the voice it still shows
@@ -1531,7 +1501,7 @@ try {
       await page.reload();
       await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
     }
-    if (worldId) voiceUsed = await playWorld({ page, g, T, shot, tapOn, act, why, visible, gameUntil, fanfareUp, closeBook, checkLinks, checkQuestion, checkVoice, checkBank, errors, QUESTIONS, mode, touch, level, stuckMs, worldId, kept: { fairy: FAIRY_KEPT }, stars: STARS_KEPT });
+    if (worldId) voiceUsed = await playWorld({ page, g, T, shot, tapOn, act, why, visible, gameUntil, fanfareUp, closeBook, checkLinks, checkQuestion, checkVoice, errors, QUESTIONS, mode, touch, level, stuckMs, worldId, kept: { fairy: FAIRY_KEPT }, stars: STARS_KEPT });
     else {
       await calm(); await shot('00-start'); await checkLinks('start screen');
       // ---- the start screen in a tab of Chrome held sideways: the S22 with the browser's bars, 757×298 (the customer,
@@ -2509,7 +2479,7 @@ try {
         // whose second question cuts the first one off by design.
         const other = quests.find((x) => x.id !== q.id && (done[x.id] ?? 0) >= x.chain);
         if (!other) fail('no character with a finished quest to talk to');
-        // its game is addition, asked by the clip of the bank (LEARN-42, ./replay-prep.mjs): not one of the rule's draw
+        // its game is addition, its condition read and its general line said (LEARN-42, ./replay-prep.mjs): not one of the rule's draw
         if (other.id !== 'unicorn') fail(`the first finished quest is "${other.id}", not the unicorn's: its game is not made sure`);
         await g(prepareReplay, { place: 'fairy:unicorn', weak: 'add', strong: ['compare'], before: 'pattern' });
         const frame0 = await g(() => __game.frames.count());
@@ -2530,9 +2500,8 @@ try {
         }), other.id);
         if (mark < 0) fail('the search did not end on the fifth star');
         await gameFor(() => !!document.querySelector('#task:not(.hidden)'), null, 20).catch(() => fail(`the task of "${other.id}" did not open`));
-        // A question of the bank (R37) is fetched the first time it is asked: src/core/voice.ts waits up to 4 s for it
-        // (BANK_WAIT_MS), then says the general question of the task instead. So the question is waited for until one of the
-        // two sounds - the bubble's key tells which - within that pause and a margin; nothing sounding by then fails below.
+        // The task is given by a general line of who gives it (src/game/speech.ts `task`, its condition read on the panel):
+        // it is waited for until it sounds - the bubble's key tells which - with a margin; nothing sounding by then fails below.
         // The question is waited for by its start (a clip of the bubble's line started since the star), not caught sounding:
         // on the slow runner one frame took 5.5 s (2026-12-08, run 48099582226) and the unicorn's question, 1.4-1.9 s, began
         // and ended inside it - a wait polled once a frame never saw it sound. Polled by the clock, not by the frames.
@@ -2540,8 +2509,7 @@ try {
           const key = __game.line;
           return !!key && window.__started.some((a) => a.__n > from && window.__clip(a) === key) && key;
         }, mark, { timeout: T(6000), polling: 100 }).then((h) => h.jsonValue(), () => null); /* clock: audio */
-        const askedBy = !asked ? 'nothing' : /^q_/.test(asked) ? `its clip of the bank (${asked})`
-          : `the general question (${asked}): no clip of the bank to play (not kept, without network; or not loaded in 4 s)`;
+        const askedBy = !asked ? 'nothing' : `the general line (${asked})`;
         const before = await saved();
         const probe = await g((from) => {
           const key = __game.line, n = window.__starts[key] ?? 0;
@@ -2569,9 +2537,7 @@ try {
         const cut = heard.clips.filter((c) => !c.ended).map((c) => c.id);
         if (cut.length) fail(`cut off before the end: ${cut.join(' ')} (started since the star: ${names.join(' ')})`);
         if (names.length < 2 || names.at(-1) !== probe.key) fail(`a greeting and the question "${probe.key}" had to sound, but these did: ${names.join(' ') || 'nothing'}`);
-        // Online the bubble shows the example of the bank at once and, if its clip does not come in time, the general
-        // question that is said instead (src/core/voice.ts `sayBank`): that example is the only caption allowed unspoken.
-        const mute = heard.captions.filter((k) => !names.includes(k) && !(/^q_/.test(k) && asked && !/^q_/.test(asked) && names.includes(asked)));
+        const mute = heard.captions.filter((k) => !names.includes(k));
         if (mute.length) fail(`the bubble showed a line that was not spoken: ${mute.join(' ')}`);
         if (!heard.dropped.includes('t_stars_back')) fail('"t_stars_back" was not turned away: the conversation did not start before it');
         const n = await g((k) => window.__starts[k] ?? 0, probe.key);
@@ -7083,11 +7049,7 @@ try {
             for (const lang of [langWas]) {
               const tag = lang === langWas ? c.name : `${c.name}-${lang}`;
               await open(c);
-              // a number to 100 is asked by the general question of its type, never by a clip of the bank (those are to
-              // 20): checked as a question, but left out of what the check of the bank reads at the end
-              const bankWas = asked[c.type];
               await calm(); await shot(`task-${tag}`); await checkQuestion(c.type);
-              if (bankWas) asked[c.type] = bankWas; else delete asked[c.type];
               const answer = await rightOf();
               if (answer === null) fail(`${tag}: the game did not show which answer is right`);
               for (let k = 1; c.full && lang === langWas && k <= 3; k++) {
@@ -7456,7 +7418,7 @@ try {
             await release(freezer);
           }
           // the offline walkthrough: the page woken from its freeze may be online again (navigator.onLine true, 2026-12-01 -
-          // the board's tasks asked for clips of the bank), and context.setOffline(true) once more does not change it:
+          // the board's tasks asked for clips), and context.setOffline(true) once more does not change it:
           // the network is cut for the page by a session of its own, kept to the end
           if (networkOff && (await g(() => navigator.onLine))) {
             const net = await sessionOf(page);
@@ -9700,9 +9662,13 @@ try {
       const voice = await g(() => ({ clips: __game.voice.clips, synth: [...new Set(__game.voice.synth)], trouble: (__game.voice.trouble ?? []).map((t) => `${t.clip} ${t.why} -> ${t.then}`), dropped: [...__game.dropped] }));
       console.log(`voice: ${voice.clips} clips sounded, lines left to the synthesizer: ${voice.synth.length ? voice.synth.join(' ') : 'none'}; clips not started at once: ${voice.trouble.length ? voice.trouble.join(', ') : 'none'}`);
       voiceUsed = await checkVoice('at the end');
-      await checkBank();
       {
-        // The English clips are kept as the bank's: at their addresses with the revision of their bytes, en/<name>.mp3?h=…
+        // A question of a task is read (2026-12-11): a run that met one by a general line saw its condition on the panel.
+        const read = Object.entries(asked).filter(([, b]) => b.cond?.panel);
+        console.log(`conditions read on the panel: ${read.length ? read.map(([t, b]) => `${t} «${b.cond.text}»`).join(', ') : 'none met'}`);
+      }
+      {
+        // The English clips are kept as a lazy bank: at their addresses with the revision of their bytes, en/<name>.mp3?h=…
         // (tools/clip-revisions.mjs) - a clip recorded anew under its old name is another address, fetched once.
         const en = await page.evaluate(async () => {
           if (!('caches' in window) || !(await caches.has('en'))) return null;

@@ -7,7 +7,7 @@ Free and local: ffmpeg only, nothing is sent anywhere. Per clip (EBU R128 measur
      that takes only those peaks down (alimiter, 5 ms attack); loudnorm's dynamic mode, which rides the level of the
      whole line, is not used;
   3. the clip is encoded as the clips are - MP3, 24 kHz, mono, at its bit rate (32 kbit/s for public/voice, the
-     customer's choice; 48 for the clips of the earlier game in public/bank) - and measured again: the encoder takes a
+     customer's choice; or the bit rate the clip has) - and measured again: the encoder takes a
      little loudness away and puts peaks back between the samples (up to 3 dB at 32 kbit/s), so the gain follows the
      loudness and the limit goes down by the overshoot, up to PASSES times, until the clip is within TOLERANCE.
 A clip already within SKIP_LU of the target and under the peak is left as it is: a second run changes nothing.
@@ -39,9 +39,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RECORD = 'voice/loudness.json'
-# The folders of clips, relative to the root: the core's voice (with the hub's), the bank, the next worlds' voice (outside
+# The folders of clips, relative to the root: the core's voice (with the hub's), the next worlds' voice (outside
 # public/, tools/gen_voice.py `world_audio`), the test worlds' voice.
-FOLDERS = ['public/voice', 'public/bank', 'worlds-data/*/voice', 'worlds-test/*/voice']
+FOLDERS = ['public/voice', 'worlds-data/*/voice', 'worlds-test/*/voice']
 
 TARGET_LUFS = -18.0
 TARGET_TP = -1.5

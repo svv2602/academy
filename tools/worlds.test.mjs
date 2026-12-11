@@ -1154,7 +1154,7 @@ describe('the published worlds: each has a part of its own before a publication'
   it('the hub\'s part lets the browser drop a clip of the voice cut off while loading; nothing else that failed', () => {
     const at = 'http://127.0.0.1:4183/';
     expect(clipCutOff(`${at}voice/hub/hub_sea_wake.mp3`, 'net::ERR_ABORTED')).toBe(true);
-    expect(clipCutOff(`${at}academy/bank/q_add_8_5.mp3`, 'net::ERR_ABORTED')).toBe(true);
+    expect(clipCutOff(`${at}academy/voice/t_add.mp3`, 'net::ERR_ABORTED')).toBe(true);
     expect(clipCutOff(`${at}voice/hub/hub_sea_wake.mp3`, 'net::ERR_FAILED')).toBe(false);
     expect(clipCutOff(`${at}models/hub/tree.glb`, 'net::ERR_ABORTED')).toBe(false);
     expect(clipCutOff(`${at}code/sky/index.js`, 'net::ERR_ABORTED')).toBe(false);

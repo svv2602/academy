@@ -18,7 +18,7 @@
 import * as THREE from 'three';
 import { randInt, shuffle } from '../../core/util';
 import type { Rng } from '../../core/rng';
-import type { SpokenKey } from '../../ui/strings';
+import type { Key } from '../../ui/strings';
 import type { WorldScope } from '../scope';
 import { ladder, type Hint } from '../tasks/types';
 import { hintOf, type ShownHint } from '../taskviews/flow';
@@ -45,7 +45,7 @@ export interface LockBody {
   /** The shells that go into the empty nests, smallest first: the only ones of `options` that make sum - given. */
   answer: number[];
 }
-export interface LockSpec { type: 'lock'; level: number; prompt: SpokenKey; hint: Hint; body: LockBody }
+export interface LockSpec { type: 'lock'; level: number; prompt: Key; hint: Hint; body: LockBody }
 
 /** The level of "Composition of a number" the lock plays: 3-5. */
 export const lockLevel = (level: number) => Math.min(5, Math.max(3, Math.round(level)));

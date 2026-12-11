@@ -19,7 +19,7 @@
 import type * as THREE from 'three';
 import { pick, shuffle } from '../../core/util';
 import type { Rng } from '../../core/rng';
-import type { SpokenKey } from '../../ui/strings';
+import type { Key } from '../../ui/strings';
 import type { WorldScope } from '../scope';
 import { ladder, type Hint } from '../tasks/types';
 import { hintOf, type ShownHint } from '../taskviews/flow';
@@ -68,7 +68,7 @@ export interface HouseBody {
   /** The pieces lying by the house, in the order they lie: the shapes of the places, mixed. */
   pieces: HouseShape[];
 }
-export interface HouseSpec { type: 'house'; level: number; prompt: SpokenKey; hint: Hint; body: HouseBody }
+export interface HouseSpec { type: 'house'; level: number; prompt: Key; hint: Hint; body: HouseBody }
 
 /** The level of "Classification" the house plays: 1-5. */
 export const houseLevel = (level: number) => Math.min(5, Math.max(1, Math.round(level)));

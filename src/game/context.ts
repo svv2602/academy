@@ -7,6 +7,7 @@ import type { Rng } from '../core/rng';
 import { pick, randInt } from '../core/util';
 import { PRAISE, TRY, t, tapKey, voiceText, type Key, type SpokenKey } from '../ui/strings';
 import { packReads } from './pack';
+import { conditionText, isQuestion } from './tasks/condition';
 import { Actor } from './actor';
 import type { HeroModel, Shared } from './boot';
 import { Sparks } from './fx';
@@ -284,10 +285,13 @@ export function createGame(o: {
     // the end of the question is given back: a task whose way is said beforehand waits for it (./taskviews/panel.ts)
     // A line of the pack of the logic tasks she reads herself (LEARN-33, ./pack.ts `packReads`): its text in the
     // bubble, the cat says the pack's line that stands for it.
-    prompt: (key, ask) => {
+    // A question of a task (`t_*`) is read (the customer's «делаем, старые удаляем» of 2026-12-11): the speaker says a
+    // general line, the condition stands on the panel or, in the world, in the bubble (./tasks/condition.ts).
+    prompt: (key, cond, onPanel) => {
       const said = packReads(key);
       if (said) return speech.line(said as SpokenKey, 'task', 0, speaker, t(key as Key));
-      return ask ? speech.ask(ask, key, 'task', speaker) : speech.line(key, 'task', 0, speaker);
+      if (isQuestion(key)) return speech.task(conditionText(key, cond), 'task', speaker, onPanel === true, key === 't_riddle');
+      return speech.line(key as SpokenKey, 'task', 0, speaker);
     },
     number: (n) => { const k = tapKey(n); if (k) void say(k, voiceText(k), 'task'); },
     wrong: () => { sfx('soft'); const k = TRY[randInt(0, TRY.length - 1)]; return say(k, voiceText(k), 'task'); },

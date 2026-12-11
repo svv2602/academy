@@ -5,9 +5,7 @@
 // 8 MB of models, story frames and code (dist/models/<id>/, dist/story/<id>/, dist/code/<id>/: its chunk, loaded as she
 // enters it) and 3 MB of voice (dist/voice/<id>/).
 // One file is at most 1 MB, whatever it belongs to.
-// The bank of the old game's clips (dist/bank/, tools/import_old_voice.py) is not part of the first load (R37: the
-// service worker does not cache it, vite.config.ts `globIgnores`), so it is in neither limit; the limit for one file holds.
-// The English clips (dist/en/, Season 2, src/core/voice-en.ts) are a lazy bank too: out of the first load and its limits,
+// The English clips (dist/en/, Season 2, src/core/voice-en.ts) are a lazy bank: out of the first load and its limits,
 // never precached, with a limit of their own of 3 MB, as the voice of a world.
 // The pictures (dist/art/: the funny word problems' pictures and the book's, src/core/art.ts) are a lazy bank of pictures:
 // out of the first load, never precached, a limit of their own of 3 MB, and 120 KB a picture.
@@ -18,7 +16,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ART, BANK, CORE, EN, HERO_NEW, HERO_SEASON, PACK_IDS, PIP, groupOf, isArt, isBank, isEn, isGrandpa, isHeroNew, isHeroSeason, isPip, isVoice, worldGroup, worldOf } from './world-files.mjs';
+import { ART, CORE, EN, HERO_NEW, HERO_SEASON, PACK_IDS, PIP, groupOf, isArt, isEn, isGrandpa, isHeroNew, isHeroSeason, isPip, isVoice, worldGroup, worldOf } from './world-files.mjs';
 
 /**
  * Bytes, as in docs/15-tech.md (12 MB and 1 MB, decimal - the same unit as tools/assets.mjs). It was 12.5 MB for a while
@@ -123,9 +121,9 @@ export function installedWorlds(dir = WORLDS_SRC) {
 const sum = (files) => files.reduce((s, f) => s + f.size, 0);
 
 /**
- * Checks dist/ against the budget. Returns { total, voice, bank, en, pip, files, heaviest, problems, first, worlds }.
- * `total` is the game of the core and the first world - without the voice, the bank and the next worlds; `voice` their
- * clips under voice/; `bank` the clips under bank/; `en` the English clips under en/; `art` the pictures under art/; `pip` Pip's model under models/pip/; `files` counts every file. `worlds` holds one entry per next world,
+ * Checks dist/ against the budget. Returns { total, voice, en, pip, files, heaviest, problems, first, worlds }.
+ * `total` is the game of the core and the first world - without the voice and the next worlds; `voice` their
+ * clips under voice/; `en` the English clips under en/; `art` the pictures under art/; `pip` Pip's model under models/pip/; `files` counts every file. `worlds` holds one entry per next world,
  * { id, total, voice, files }: its models and story frames, its voice, the number of its files. problems is empty
  * when everything fits. An empty or missing folder is a problem too: there is nothing to measure.
  * `layout` names the worlds and their limits: { worlds, first, maxWorld, maxWorldVoice }. `worlds` are the ids of the
@@ -139,11 +137,11 @@ export function checkDistSize(dir, maxTotal = MAX_DIST, maxFile = MAX_DIST_FILE,
     : (({ first: f, worlds: w }, inst) => ({ first: f, worlds: w.filter((id) => !inst.includes(id)) }))(sourceWorlds(), installedWorlds());
   const next = [...new Set(listed)].filter((id) => id !== first);
   let files;
-  try { files = distFiles(dir); } catch (e) { return { total: 0, voice: 0, bank: 0, en: 0, art: 0, pip: 0, files: 0, heaviest: null, problems: [`cannot read ${dir}: ${e.message}`], first, worlds: [], packs: [] }; }
+  try { files = distFiles(dir); } catch (e) { return { total: 0, voice: 0, en: 0, art: 0, pip: 0, files: 0, heaviest: null, problems: [`cannot read ${dir}: ${e.message}`], first, worlds: [], packs: [] }; }
   // a pack keeps its files as a next world does: a group of its own, out of the core's
   const of = (group) => files.filter((f) => groupOf(f.path, [...next, ...packs]) === group);
   const core = of(CORE), game = core.filter((f) => !isVoice(f.path)), clips = core.filter((f) => isVoice(f.path));
-  const bank = sum(of(BANK)), english = of(EN), en = sum(english), bird = of(PIP), pip = sum(bird);
+  const english = of(EN), en = sum(english), bird = of(PIP), pip = sum(bird);
   const pictures = of(ART), art = sum(pictures);
   const heroine = of(HERO_NEW), heroNew = sum(heroine);
   const wear = of(HERO_SEASON), heroSeason = sum(wear);
@@ -156,7 +154,7 @@ export function checkDistSize(dir, maxTotal = MAX_DIST, maxFile = MAX_DIST_FILE,
   const problems = files.filter((f) => f.size > fileMax(f.path)).map((f) => `${f.path}: ${f.size} bytes, the limit for one file is ${fileMax(f.path)}`);
   // The group is named once the build holds more than one: without files of next worlds the first load is all of dist/.
   const apart = parts.filter((w) => w.files).map((w) => w.id).join(', ');
-  const firstLoad = apart ? `the core and the first world (dist/ without voice/, bank/ and the worlds ${apart})` : 'dist/ without voice/ and bank/';
+  const firstLoad = apart ? `the core and the first world (dist/ without voice/ and the worlds ${apart})` : 'dist/ without voice/';
   const firstVoice = apart ? `the voice of the core and the first world (dist/voice/ without the worlds ${apart})` : 'dist/voice/';
   if (total > maxTotal) problems.push(`${firstLoad}: ${total} bytes in ${game.length} files, the limit is ${maxTotal}`);
   if (voice > maxVoice) problems.push(`${firstVoice}: ${voice} bytes in ${clips.length} files, the limit is ${maxVoice}`);
@@ -178,11 +176,9 @@ export function checkDistSize(dir, maxTotal = MAX_DIST, maxFile = MAX_DIST_FILE,
   const old = bird.filter((f) => isGrandpa(f.path)), grandpa = sum(old);
   if (grandpa > maxGrandpa) problems.push(`Pip's grandpa and his airship (models/pip/): ${grandpa} bytes in ${old.length} files, the limit is ${maxGrandpa}`);
   if (!files.length) problems.push(`${dir} holds no files`);
-  // The bank is out of the limits only while the installation does not download it: its files must not be precached.
+  // A lazy group is out of the limits of the first load only while the installation does not download it.
   const sw = join(dir, 'sw.js');
   const precached = existsSync(sw) ? [...readFileSync(sw, 'utf8').matchAll(/url:\s*"([^"]+)"/g)].map((m) => m[1]) : [];
-  const cached = precached.filter((url) => isBank(url)).length;
-  if (cached) problems.push(`sw.js precaches ${cached} files of bank/: the bank is not part of the first load (vite.config.ts globIgnores)`);
   const enCached = precached.filter((url) => isEn(url)).length;
   if (enCached) problems.push(`sw.js precaches ${enCached} files of en/: the English clips are not part of the first load (vite.config.ts globIgnores)`);
   const artCached = precached.filter((url) => isArt(url)).length;
@@ -206,7 +202,7 @@ export function checkDistSize(dir, maxTotal = MAX_DIST, maxFile = MAX_DIST_FILE,
   }
   for (const p of packListProblems(dir, packParts.map((x) => ({ id: x.id, files: [...x.game, ...x.clips].map((f) => f.path) })))) problems.push(p);
   const worlds = parts.map((w) => ({ id: w.id, total: sum(w.game), voice: sum(w.clips), files: w.files }));
-  return { total, voice, bank, en, art, pip, grandpa, files: files.length, heaviest: files[0] ?? null, problems, first, worlds,
+  return { total, voice, en, art, pip, grandpa, files: files.length, heaviest: files[0] ?? null, problems, first, worlds,
     packs: packParts.map((p) => ({ id: p.id, total: sum(p.game), voice: sum(p.clips), files: p.files })) };
 }
 

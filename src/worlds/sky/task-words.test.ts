@@ -28,7 +28,7 @@ describe('a character\'s words round a task of the Sky Islands', () => {
     expect(said).toEqual([['lazur_bridge_start', 'task']]);
     expect(hooks.prompt).not.toHaveBeenCalled();
     await end();
-    expect(hooks.prompt).toHaveBeenCalledWith('t_add', undefined);
+    expect(hooks.prompt).toHaveBeenCalledWith('t_add', undefined, undefined);
     // the next questions at once, the words once
     h.prompt('t_add');
     expect(hooks.prompt).toHaveBeenCalledTimes(2);

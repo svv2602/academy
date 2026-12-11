@@ -20,7 +20,7 @@
 import type * as THREE from 'three';
 import { randInt, shuffle } from '../../core/util';
 import type { Rng } from '../../core/rng';
-import type { SpokenKey } from '../../ui/strings';
+import type { Key } from '../../ui/strings';
 import type { WorldScope } from '../scope';
 import { GAP, MAX } from '../tasks/compare';
 import { generate as generateSigns, SIGNS, signOf, type Sign } from '../tasks/signs';
@@ -44,7 +44,7 @@ export interface ScalesBody {
   /** The index in `choices` of the only one that is right. */
   answer: number;
 }
-export interface ScalesSpec { type: 'scales'; level: number; prompt: SpokenKey; hint: Hint; body: ScalesBody }
+export interface ScalesSpec { type: 'scales'; level: number; prompt: Key; hint: Hint; body: ScalesBody }
 
 /** The level of "Comparing" the scales play: 1-5. */
 export const scalesLevel = (level: number) => Math.min(5, Math.max(1, Math.round(level)));

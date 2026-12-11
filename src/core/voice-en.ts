@@ -1,7 +1,6 @@
 /**
  * The voice of English (idea/proposal/season2-step2-plan-2026-11-27, part B): the clips of src/s2/strings-en.ts from the
- * lazy bank `en/` (public/en/), the way src/core/voice.ts plays the bank of the old game (VOICE-07, `sayBank`). The bank
- * is not part of the first load: a clip is fetched when first asked for and the service worker keeps it (vite.config.ts,
+ * lazy bank `en/` (public/en/). The bank is not part of the first load: a clip is fetched when first asked for and the service worker keeps it (vite.config.ts,
  * `runtimeCaching`, the cache "en"). Its address carries the revision of its bytes, `en/<name>.mp3?h=<revision>`
  * (src/core/clip-address.ts): a clip recorded anew under its old name is fetched once more, not served from the cache.
  * - An English line is never handed to the device's synthesizer: it speaks Ukrainian. A line without its clip, or a clip

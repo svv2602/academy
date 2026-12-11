@@ -128,8 +128,8 @@ describe('examples with mistakes come back (LEARN-11, R17, R18)', () => {
     p.done(p.next('sub', 5, rng), clean); p.done(p.next('sub', 5, rng), clean);
     const back = p.next('add', 5, rng);
     expect(sameness(back)).toBe(sameness(s));
-    expect([back.prompt, back.ask, back.hint]).toEqual([s.prompt, s.ask, s.hint]);
-    expect(back.ask).toBe(`q_add_${(s.body as { a: number }).a}_${(s.body as { b: number }).b}`);
+    expect([back.prompt, back.cond, back.hint]).toEqual([s.prompt, s.cond, s.hint]);
+    expect(back.cond).toEqual({ key: 'cond_add', vars: { a: (s.body as { a: number }).a, b: (s.body as { b: number }).b } });
   });
 
   it('a long random game: a kept example is never given again before two other tasks, and leaves only after two clean solves', () => {

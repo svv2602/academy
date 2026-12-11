@@ -146,7 +146,7 @@ export function showCloudsInWorld(scene: THREE.Scene, spec: CloudsSpec, at: Clou
     example = sprite(exampleTexture(exampleText(s), '#3b5bb8'), EXAMPLE_W, EXAMPLE_H, 0);
     if (example) { example.position.copy(on(step * (k + 1))).setY(at.y + EXAMPLE_Y); group.add(example); }
     base = core.wrongs;
-    if (ask) hooks.prompt(s.prompt, s.ask);
+    if (ask) hooks.prompt(s.prompt, s.cond);
   }
   scene.add(group);
 
@@ -197,7 +197,7 @@ export function showCloudsInWorld(scene: THREE.Scene, spec: CloudsSpec, at: Clou
       // the next clouds at once; their question after the words said between two steps, if any
       if (!o.between) { layRow(); return; }
       layRow(false);
-      void o.between().then(() => { if (core.alive) { const c = cur(); hooks.prompt(c.prompt, c.ask); } });
+      void o.between().then(() => { if (core.alive) { const c = cur(); hooks.prompt(c.prompt, c.cond); } });
     });
     // she settles on the middle of the new step as the cloud becomes it
     hops.push({ from: m.position.clone(), to: place, t: -2, then: () => {} });

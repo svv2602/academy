@@ -82,7 +82,7 @@ describe('sub generator', { timeout: 30_000 }, () => {
   it.each([1, 2, 3, 4, 5])('level %i: the task of chosen numbers (an example brought back, LEARN-11) is the one the generator builds of them', (level) => {
     for (const s of tasks(level).slice(0, 200)) {
       const { total, gone } = s.body, e = example(level, total, gone, mulberry32(total * 31 + gone));
-      expect([e.type, e.level, e.prompt, e.ask, e.hint], `${total} - ${gone}`).toEqual([s.type, s.level, s.prompt, s.ask, s.hint]);
+      expect([e.type, e.level, e.prompt, e.cond, e.hint], `${total} - ${gone}`).toEqual([s.type, s.level, s.prompt, s.cond, s.hint]);
       expect([e.body.total, e.body.gone, e.body.answer, e.body.tilt.length]).toEqual([total, gone, total - gone, total]);
       expect(e.body.options).toContain(total - gone);
     }

@@ -1,13 +1,13 @@
 /**
- * The address of a clip of a lazy bank - the English clips (en/, src/core/voice-en.ts) and the old game's examples (bank/,
- * src/core/voice.ts `sayBank`) - and the clip kept for it without network (tools/clip-revisions.mjs: why).
+ * The address of a clip of a lazy bank - the English clips (en/, src/core/voice-en.ts) - and the clip kept for it without
+ * network (tools/clip-revisions.mjs: why).
  * The service worker keeps such a clip CacheFirst, by its address: the address carries the revision of the clip's bytes,
  * `<folder>/<name>.mp3?h=<revision>`, so a clip recorded anew under its old name is asked for at an address the cache does
  * not hold yet - fetched once, kept from then on.
  */
 
 /**
- * The revisions the build gives (`__EN_REV__`, `__BANK_REV__` of vite.config.ts), read through `get` so that a build or a
+ * The revisions the build gives (`__EN_REV__` of vite.config.ts), read through `get` so that a build or a
  * test without them is no error: { } then, and every address is plain.
  */
 export function revisionsOf(get: () => unknown): Readonly<Record<string, string>> {

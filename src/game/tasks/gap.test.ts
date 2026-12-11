@@ -25,7 +25,7 @@ describe('gap generator', () => {
   it.each([1, 3, 5, 6])(`asked with level %i: ${TASKS} tasks stay within bounds and have one right answer`, (level) => {
     for (let i = 0; i < TASKS; i++) {
       const s = gap.generate(level, mulberry32(level * 100_000 + i)), { total, left, thing, tilt, options, answer } = s.body, why = `seed #${i}: ${JSON.stringify(s.body)}`;
-      expect([s.type, s.level, s.prompt, s.ask], why).toEqual(['gap', level, 't_gap', undefined]);
+      expect([s.type, s.level, s.prompt, s.cond], why).toEqual(['gap', level, 't_gap', undefined]);
       expect(Number.isInteger(total) && total >= 11 && total <= 20, why).toBe(true);
       expect(Number.isInteger(answer) && answer >= 2 && answer <= 9, why).toBe(true);
       expect(left, why).toBe(total - answer);
@@ -64,7 +64,7 @@ describe('gap generator', () => {
   it('the task of chosen numbers is the one the generator builds of them', () => {
     for (const s of tasks(5, 200)) {
       const { total, left } = s.body, e = example(5, total, left, mulberry32(total * 31 + left));
-      expect([e.type, e.level, e.prompt, e.ask, e.hint], `${total} - ? = ${left}`).toEqual([s.type, s.level, s.prompt, s.ask, s.hint]);
+      expect([e.type, e.level, e.prompt, e.cond, e.hint], `${total} - ? = ${left}`).toEqual([s.type, s.level, s.prompt, s.cond, s.hint]);
       expect([e.body.total, e.body.left, e.body.answer, e.body.tilt.length]).toEqual([total, left, total - left, total]);
       expect(e.body.options).toContain(total - left);
     }

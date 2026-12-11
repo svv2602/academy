@@ -68,6 +68,16 @@ const S = {
     t_story: 'Подивись, що сталося. Скільки стало?',
     // the funny word problems (LEARN-41, PLAY-63): the cat's question of one, and its offer of the problem of the day
     t_riddle: 'Прочитай задачку і порахуй!', riddle_offer: 'У мене є смішна задачка! Хочеш?',
+    // the condition of a task written on its panel (the customer's «делаем, старые удаляем» of 2026-12-11): the questions
+    // above (t_*) and these with the numbers of the very example are read, never said; who gives the task says one of
+    // the general lines `task_go_*` (the customer's «тексты ок, убирай «Ось тобі завдання!»» of 2026-12-11)
+    task_go_1: 'Розвʼяжи мою задачку!', task_go_2: 'Ану, прочитай і подумай!', task_go_3: 'Спробуєш? Прочитай уважно.',
+    cond_add: 'Скільки буде {a} + {b}?', cond_sub: 'Скільки буде {a} − {b}?',
+    cond_before: 'Яке число стоїть перед числом {a}?', cond_after: 'Яке число стоїть після числа {a}?',
+    cond_count_apple: 'Скільки тут яблук?', cond_count_strawberry: 'Скільки тут полуниць?', cond_count_candy: 'Скільки тут цукерок?',
+    cond_count_balloon: 'Скільки тут кульок?', cond_count_car: 'Скільки тут машинок?', cond_count_flower: 'Скільки тут квіточок?',
+    cond_count_star: 'Скільки тут зірочок?', cond_count_fish: 'Скільки тут рибок?', cond_count_butterfly: 'Скільки тут метеликів?',
+    cond_count_ladybug: 'Скільки тут сонечок?',
     // «Міри», the school of the sea (src/game/tasks/measure.ts): the questions, and the units written under the picture
     t_metres: 'Скільки тут метрів?', t_metres_more: 'На скільки метрів одна довша за другу?',
     t_litres: 'Скільки тут літрів?', t_litres_left: 'Скільки літрів залишилось?', t_kilos: 'Скільки кілограмів важить?',
@@ -411,8 +421,6 @@ export interface PartStrings {
    */
   cast?: Readonly<Record<string, { readonly world: string; readonly who: string }>>;
 }
-/** Spoken lines kept apart from the game's table: the bank of the old game's clips (src/ui/strings-bank.ts, VOICE-07). */
-export interface SpokenTable { table: Record<Lang, Record<string, string>>; spoken: Record<string, VoiceStyle> }
 /** Each world's strings.ts adds itself: `declare module '../../ui/strings' { interface WorldTables { <id>: typeof strings } }`. */
 export interface WorldTables {}
 type WorldKey = { [W in keyof WorldTables]: keyof WorldTables[W]['table']['uk'] }[keyof WorldTables];
@@ -441,23 +449,19 @@ const SPOKEN = {
   mystery_found: 'joy', mystery_won: 'joy', mystery_wait: 'warm', mystery_day: 'joy', explore_more: 'warm', explore_half: 'joy', explore_full: 'joy',
   explore_where: 'warm', explore_closer: 'joy', goal_secret: 'warm', goal_piece: 'joy', goal_find: 'joy', goal_star: 'joy',
   collect_first: 'joy', cauldron_hi: 'warm', board_hi: 'warm', board_advice: 'warm', board_homework: 'joy', board_streak: 'joy', board_done: 'joy', board_again: 'joy', board_pick: 'joy', board_picture: 'joy', cauldron_board: 'warm', cauldron_more: 'warm', cauldron_done: 'joy', daily_find: 'joy', regrow_hi: 'joy', npc_finds: 'joy', special_hi: 'joy', special_got: 'joy', special_where: 'warm', npc_rare: 'joy', cauldron_three: 'joy', cauldron_dew: 'warm', board_dew: 'joy', shop_finds_hi: 'warm', shop_finds_limit: 'warm', trade_hi: 'warm', trade_rare: 'warm', trade_done: 'joy', pet_treat: 'joy', pet_trick: 'joy', sup_rainbow: 'joy', stardust_first: 'joy', sup_bubbles: 'joy', sup_firefly: 'joy', sup_light: 'joy', sup_cloud: 'joy', potion_place: 'warm', collect_set: 'joy', satchel_got: 'joy', fly_hint: 'joy', fly_higher: 'warm', drop_first: 'joy', collect_all: 'joy', piece_first: 'joy', picture_done: 'joy', easel_hi: 'warm', easel_some: 'joy',
-  t_count: 'warm', t_add: 'warm', t_sub: 'warm', t_compare_more: 'warm', t_compare_less: 'warm', t_pattern: 'warm', t_odd: 'warm',
-  t_pairs: 'warm', t_order: 'warm', t_sort: 'warm', t_simon_watch: 'calm', t_simon_repeat: 'warm',
   h_count: 'warm', h_left: 'warm', h_compare: 'warm', h_pattern: 'warm', h_odd: 'warm', h_order: 'warm', h_sort: 'warm', h_simon: 'warm',
-  t_missing: 'warm', t_house: 'warm', t_before: 'warm', t_after: 'warm', t_signs: 'warm', t_sort_two: 'warm',
   h1_count: 'warm', h1_ten: 'warm', h2_ten: 'warm', h1_add: 'warm', h1_add_cross: 'warm', h2_add_cross: 'warm', h1_sub: 'warm',
   h1_sub_cross: 'warm', h2_sub_cross: 'warm', h2_compare: 'warm', h1_compare_num: 'warm', h2_compare_num: 'warm', h1_signs: 'warm',
   h2_signs: 'warm', h2_order: 'warm', h1_neighbors: 'warm', h2_neighbors: 'warm', h1_missing: 'warm', h1_missing_ten: 'warm',
   h1_tens: 'warm', h2_tens: 'warm', h1_add_tens: 'warm', h1_sub_tens: 'warm', h2_signs_tens: 'warm',
   h2_missing: 'warm', h1_house: 'warm', h2_house: 'warm', h2_pattern: 'warm', h1_pattern_grow: 'warm', h2_pattern_grow: 'warm',
   h1_pattern_two: 'warm', h2_pattern_two: 'warm', h1_simon: 'warm', h1_simon_long: 'warm', h1_odd_shape: 'warm', h1_odd_two: 'warm',
-  h2_odd: 'warm', t_diff: 'warm', h_diff: 'warm', h1_diff: 'warm', h2_diff: 'warm', t_puzzle: 'warm', h_puzzle: 'warm', h1_puzzle: 'warm', h2_sort: 'warm', h1_sort_two: 'warm', h2_sort_two: 'warm', h3_show: 'warm',
-  // LEARN-27: the tasks "in breadth"
-  t_sum3: 'warm', t_chain: 'warm', t_exprs: 'warm', t_gap: 'warm', t_story: 'warm',
+  h2_odd: 'warm', h_diff: 'warm', h1_diff: 'warm', h2_diff: 'warm', h_puzzle: 'warm', h1_puzzle: 'warm', h2_sort: 'warm', h1_sort_two: 'warm', h2_sort_two: 'warm', h3_show: 'warm',
   // LEARN-41, PLAY-63: the funny word problems
   t_riddle: 'warm', riddle_offer: 'joy',
-  // «Міри», the school of the sea
-  t_metres: 'warm', t_metres_more: 'warm', t_litres: 'warm', t_litres_left: 'warm', t_kilos: 'warm',
+  // who gives a task says one of these; its condition is read on the panel (the questions t_* are no longer said)
+  task_go_1: 'warm', task_go_2: 'warm', task_go_3: 'warm',
+  // LEARN-27: the hints of the tasks "in breadth"
   h1_sum3: 'warm', h1_chain: 'warm', h2_chain: 'warm', h1_exprs: 'warm', h2_exprs: 'warm', h1_gap: 'warm', h2_gap: 'warm',
   shop_hi: 'warm', shop_more: 'warm', shop_bought: 'joy', shop_deal: 'joy',
   sup_speed: 'joy', sup_jump: 'joy', sup_glow: 'joy', sup_tiny: 'joy', sup_giant: 'joy', sup_compass: 'warm', sup_all_found: 'warm',
@@ -508,8 +512,7 @@ export function recordable(key: string, text: string): string {
 /**
  * What is sent for recording: every spoken line in Ukrainian with its intonation and its speaker, the shared ones in
  * the order of `SPOKEN`, then each part's (`parts`: the modules of `PartStrings`, src/s2/strings-<part>.ts) and each
- * world's in the order given and of its `spoken`, then the bank's (src/ui/strings-bank.ts). A key two tables share is
- * an error.
+ * world's in the order given and of its `spoken`. A key two tables share is an error.
  *
  * The speaker is a character of a world's table "character - voice" (src/worlds/<id>/voices.ts, VOICE-10). Every
  * line is the narrator's under its own key, the name of its clip, which never changes. A line the table's `voiced`
@@ -522,7 +525,7 @@ export function recordable(key: string, text: string): string {
  * brings, DEFAULT_WORLD of src/worlds/index.ts - is that world's voice and carries the id of its world as a fourth
  * field, and so does each `<key>@<voice>` of it: its clips lie in `voice/<id>/` and tools/gen_voice.py names them
  * `<id>/<key>`. Every other row has three fields, as it always had, and its clip is the core's: the shared lines (also
- * in the voice of a character of any world, `npc_next@<voice>`), the parts', the first world's and the bank's.
+ * in the voice of a character of any world, `npc_next@<voice>`), the parts' and the first world's.
  * A line of a pack brought apart from the installation (`packs`: the pack of the logic tasks, src/logic/strings-logic.ts,
  * LEARN-33) is listed after the worlds' and carries the id of its pack the same way: its clips lie in `voice/<id>/` and
  * come with the pack. It is the narrator's only - never listed again in the voice of a character.
@@ -530,7 +533,7 @@ export function recordable(key: string, text: string): string {
  */
 export type RecordingRow = [text: string, style: VoiceStyle, speaker: string] | [text: string, style: VoiceStyle, speaker: string, world: string];
 export function recordingList(
-  worlds: readonly WorldStrings[], bank: SpokenTable,
+  worlds: readonly WorldStrings[],
   casts: readonly { id: string; narrator: string; cast: Record<string, { emoji: string; voice: string }>; voiced: readonly string[]; only?: readonly string[] }[],
   first: string,
   parts: readonly PartStrings[] = [],
@@ -593,9 +596,6 @@ export function recordingList(
       packCast.set(k, { voice, who, pack: p.id });
     }
   }
-  const twice = Object.keys(bank.table.uk).filter((k) => keys.has(k));
-  if (twice.length) throw new Error(`the bank: these strings already exist (one key, one clip): ${twice.join(', ')}`);
-  add('the bank', bank.table.uk, bank.spoken);
   // The lines said in a voice of their own: key -> voice -> the first character of a table with that voice.
   const voiced = new Map<string, Map<string, string>>();
   // The lines only the characters ever say (`only` of a table): the narrator's clip of the same key is not listed.

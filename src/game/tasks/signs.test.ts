@@ -21,7 +21,7 @@ describe('signs generator (LEARN-09, R13, R14)', () => {
       expect(s.type, why).toBe('signs');
       expect(s.level, why).toBe(5);
       expect(s.prompt, why).toBe('t_signs');
-      expect(s.ask, why).toBeUndefined();
+      expect(s.cond, why).toBeUndefined();
       expect([a, b].every((n) => Number.isInteger(n) && n >= 1 && n <= SIGNS_MAX), why).toBe(true);
       expect(THINGS, why).toContain(thing);
       expect(options, why).toEqual(['>', '<', '=']);

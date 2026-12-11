@@ -86,7 +86,7 @@ describe('add generator', () => {
   it.each([1, 2, 3, 4, 5])('level %i: the task of chosen numbers (an example brought back, LEARN-11) is the one the generator builds of them', (level) => {
     for (const s of tasks(level).slice(0, 200)) {
       const { a, b } = s.body, e = example(level, a, b, mulberry32(a * 31 + b));
-      expect([e.type, e.level, e.prompt, e.ask, e.hint], `${a} + ${b}`).toEqual([s.type, s.level, s.prompt, s.ask, s.hint]);
+      expect([e.type, e.level, e.prompt, e.cond, e.hint], `${a} + ${b}`).toEqual([s.type, s.level, s.prompt, s.cond, s.hint]);
       expect([e.body.a, e.body.b, e.body.answer, e.body.tilt.length]).toEqual([a, b, a + b, a + b]);
       expect(e.body.options).toContain(a + b);
     }

@@ -9,8 +9,6 @@
 import { randInt, shuffle } from '../../core/util';
 import type { Rng } from '../../core/rng';
 import type { Key, SpokenKey } from '../../ui/strings';
-import type { BankKey } from '../../core/voice';
-import { bank } from '../../ui/strings-bank';
 
 export type TaskType = 'count' | 'add' | 'sub' | 'compare' | 'pattern' | 'odd' | 'pairs' | 'order' | 'sort' | 'simon' | 'missing' | 'house'
   | 'neighbors' | 'signs' | 'diff' | 'puzzle' | 'en_tap' | 'en_count' | 'note'
@@ -95,11 +93,17 @@ export const ladder = (way: SpokenKey, together: HintRung, lit: readonly HintSte
 /** The rung of mistake `round`: 1, 2, then 3 for the third and every later one. */
 export const rungOf = (hint: Hint, round: number): HintRung => hint.rungs[Math.min(Math.max(round, 1), 3) - 1];
 /**
- * `prompt`: the general question of the type (always recorded); `ask`: the clip of the bank of the old game's clips
- * that asks this very example ("Скільки буде вісім плюс п'ять?", R37), when the old game recorded one.
+ * The condition of the very example, with its numbers (`cond_add`: «Скільки буде {a} + {b}?»): a key of the table and
+ * its values. Read on the panel, never said (the customer's «делаем, старые удаляем» of 2026-12-11).
+ */
+export interface Cond { key: Key; vars?: Readonly<Record<string, string | number>> }
+/**
+ * `prompt`: the general question of the type (`t_*`), the condition read when the task has no `cond` of its own;
+ * `cond`: the condition of this very example ("Скільки буде 8 + 5?"), when the type has one. Neither is said: who
+ * gives the task says a general line (src/game/speech.ts `task`).
  */
 export interface Spec<T extends TaskType, B> {
-  type: T; level: number; prompt: SpokenKey; ask?: BankKey; hint: Hint | null; body: B;
+  type: T; level: number; prompt: Key; cond?: Cond; hint: Hint | null; body: B;
   /**
    * The way (the line of rung 1) is said right after the question, before any mistake: a stage where she meets
    * something for the first time (LEARN-33: her first equalities of sticks). The mistakes then go on from rung 2.
@@ -114,9 +118,7 @@ export interface Spec<T extends TaskType, B> {
  */
 export interface ScreenAsk { key: Key; en: readonly string[] }
 /** A task asked in English: no spoken question of the cat (`prompt: null`), its question on the screen (`screen`). */
-export type EnSpec<T extends TaskType, B> = Omit<Spec<T, B>, 'prompt' | 'ask'> & { prompt: null; ask?: undefined; screen: ScreenAsk };
-/** `key` if the bank has its clip (the bank lists every clip of public/bank/, src/ui/strings-bank.ts), else nothing. */
-export const inBank = (key: BankKey): BankKey | undefined => (Object.hasOwn(bank.table.uk, key) ? key : undefined);
+export type EnSpec<T extends TaskType, B> = Omit<Spec<T, B>, 'prompt' | 'cond'> & { prompt: null; cond?: undefined; screen: ScreenAsk };
 /**
  * How the task takes one input: the answer is right, wrong, a right step of a longer answer, a miss that is no
  * mistake (memory pairs), or nothing at all (the input does not count now).

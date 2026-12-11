@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Spoken } from '../../core/audio';
 import { createRng } from '../../core/rng';
-import type { SpokenKey } from '../../ui/strings';
+import type { Key, SpokenKey } from '../../ui/strings';
 import { createWorldScope } from '../scope';
 import type { TaskHooks } from '../taskviews/panel';
 import { alike } from './half';
@@ -19,7 +19,7 @@ afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); });
 const LINES = { prompt: 'pantsyr_half_start', way: 'sea_half_hint_1', together: 'sea_half_hint_2' } as unknown as { prompt: SpokenKey; way: SpokenKey; together: SpokenKey };
 
 function listen() {
-  const heard = { prompts: [] as SpokenKey[], hints: [] as SpokenKey[], wrong: 0, good: 0 };
+  const heard = { prompts: [] as Key[], hints: [] as SpokenKey[], wrong: 0, good: 0 };
   const quick = () => Promise.resolve() as Spoken;
   const hooks: TaskHooks = {
     prompt: (k) => { heard.prompts.push(k); }, number: () => {}, good: () => { heard.good++; },

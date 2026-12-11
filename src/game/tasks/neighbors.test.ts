@@ -1,13 +1,12 @@
 // @vitest-environment node
 /**
  * The generator of "the neighbours of a number" (LEARN-08, R11, R12): a piece of the number track with the cell right
- * before or right after the marked number empty; numbers up to 20; the question asks the very number by its clip of
- * the bank when the bank has one; one right answer; pure.
+ * before or right after the marked number empty; numbers up to 20; its condition, read, names the very number; one
+ * right answer; pure.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mulberry32 } from '../../core/util';
 import { createRng } from '../../core/rng';
-import { bank } from '../../ui/strings-bank';
 import { CELLS, TOP, neighbors } from './neighbors';
 
 const TASKS = 2000;
@@ -18,7 +17,6 @@ describe('neighbors generator', () => {
 
   it(`${TASKS} tasks: five numbers in a row within 1..20, the empty cell right before or after the marked number`, () => {
     const asked = new Set<boolean>(), gaps = new Set<number>(), numbers = new Set<number>();
-    let byBank = 0;
     for (let i = 0; i < TASKS; i++) {
       const s = neighbors.generate(4, mulberry32(80_000 + i)), { cells, n, before, gap, options, answer } = s.body, why = `seed #${i}: ${JSON.stringify(s.body)}`;
       expect(s.type, why).toBe('neighbors');
@@ -40,16 +38,13 @@ describe('neighbors generator', () => {
       expect(options.filter((v) => neighbors.answer(s, neighbors.start(s), v) === 'right'), why).toEqual([answer]);
       expect(neighbors.solution(s, neighbors.start(s)), why).toEqual([answer]);
       expect(s.hint, why).toEqual(LADDER);
-      // The clip of the bank that asks this very number, when the bank has it (2..19), else the general question alone.
-      const key = `${before ? 'q_before' : 'q_after'}_${n}`;
-      expect(s.ask, why).toBe(Object.hasOwn(bank.table.uk, key) ? key : undefined);
-      if (s.ask) byBank++;
+      // The condition read on the panel names this very number (src/game/tasks/condition.ts).
+      expect(s.cond, why).toEqual({ key: before ? 'cond_before' : 'cond_after', vars: { a: n } });
       asked.add(before); gaps.add(gap); cells.forEach((v) => numbers.add(v));
     }
     expect([...asked].sort()).toEqual([false, true]);
     expect([...gaps].sort()).toEqual([1, 2, 3, 4]);
     expect([...numbers].sort((a, b) => a - b)).toEqual(Array.from({ length: TOP }, (_, k) => k + 1));
-    expect(byBank).toBeGreaterThan(TASKS * 0.9);
   });
 
   it('"before" and "after" both come up about as often, and the empty cell is not always on one side of the piece', () => {

@@ -82,7 +82,7 @@ describe('the world of a line (the voice of a next world)', { timeout: 60_000 },
     expect(mine.length).toBeGreaterThan(0);
     expect(mine.filter((k) => Object.hasOwn(file, k) && file[k].length !== 3)).toEqual([]);
     expect(Object.keys(file).filter((k) => k.includes('@') && mine.includes(k.split('@')[0]) && file[k].length !== 3)).toEqual([]);
-    for (const k of ['npc_next', 'npc_next@Leda', 'npc_again@Orus', 't_count@Charon', 'welcome_back', 'q_add_1_2']) expect(file[k], k).toHaveLength(3);
+    for (const k of ['npc_next', 'npc_next@Leda', 'npc_again@Orus', 'task_go_1@Charon', 'welcome_back', 'tap_1']) expect(file[k], k).toHaveLength(3);
     expect(withWorld.filter((k) => file[k][3] === first)).toEqual([]);
   });
 
@@ -168,12 +168,12 @@ describe('the speaker and the voice of every line (VOICE-10)', () => {
     expect(wrong).toEqual([]);
   });
 
-  it('everything a character says is listed in its voice (R40): greetings, the three shared lines, the questions', () => {
+  it('everything a character says is listed in its voice (R40): greetings, the three shared lines, the general lines of a task', () => {
     for (const [who, voice] of [['unicorn', 'Sulafat'], ['fox', 'Leda'], ['mushking', 'Orus'], ['deer', 'Charon'], ['queen', 'Sulafat']]) {
       expect(file[`${who}_hi@${voice}`]?.[2], who).toBe(who);
     }
     for (const voice of ['Sulafat', 'Leda', 'Orus', 'Charon']) {
-      for (const k of ['npc_next', 'npc_again', 'npc_done', 't_count', 't_simon_repeat', 't_stars']) {
+      for (const k of ['npc_next', 'npc_again', 'npc_done', 'task_go_1', 'task_go_2', 'task_go_3', 't_stars']) {
         expect(Object.hasOwn(file, `${k}@${voice}`), `${k}@${voice}`).toBe(true);
       }
     }
@@ -276,9 +276,9 @@ describe('the spoken lines of the parts (PartStrings)', { timeout: 60_000 }, () 
   };
   const part = (uk) => `const uk = ${JSON.stringify(uk)};
 const ru = ${JSON.stringify(Object.fromEntries(Object.keys(uk).map((k) => [k, `ru ${k}`])))};
-export const strings = { id: 'made', table: { uk, ru }, spoken: { t_made_up: 'warm', h1_made_up: 'calm' } } satisfies PartStrings;
+export const strings = { id: 'made', table: { uk, ru }, spoken: { task_go_made: 'warm', h1_made_up: 'calm' } } satisfies PartStrings;
 `;
-  const TEXTS = { t_made_up: 'Скільки тут зірок?', h1_made_up: 'Порахуй їх по одній.', made_label: 'Зірки' };
+  const TEXTS = { task_go_made: 'Скільки тут зірок?', h1_made_up: 'Порахуй їх по одній.', made_label: 'Зірки' };
   const refusals = (run) => run.stderr.split('\n').filter((line) => line.startsWith('[voice:sync]'));
 
   it('the parts of the game are the modules src/main.ts adds: each is found, and nothing else is', () => {
@@ -296,24 +296,24 @@ export const strings = { id: 'made', table: { uk, ru }, spoken: { t_made_up: 'wa
     expect(found).not.toContain('s2/strings-en.ts');
   });
 
-  it('a spoken line of a part is listed in the narrator\'s voice, a question in the characters\' voices too; a label is not', () => {
+  it('a spoken line of a part is listed in the narrator\'s voice, a general line of a task in the characters\' voices too; a label is not', () => {
     const out = join(tmp, 'with-part.json');
     const run = sync(`--out=${out}`, `--parts=${made('part-ok', part(TEXTS))}`);
     expect({ status: run.status, err: run.stderr }).toEqual({ status: 0, err: '' });
     const file = JSON.parse(readFileSync(out, 'utf8'));
-    expect(file.t_made_up).toEqual([TEXTS.t_made_up, 'warm', 'cat']);
+    expect(file.task_go_made).toEqual([TEXTS.task_go_made, 'warm', 'cat']);
     expect(file.h1_made_up).toEqual([TEXTS.h1_made_up, 'calm', 'cat']);
-    // the question: once more in every voice of a character (`t_*` of the first world's table), three fields each
-    const voices = Object.keys(file).filter((k) => k.startsWith('t_made_up@'));
+    // a general line of a task: once more in every voice of a character (`task_go_*` of the first world's table), three fields each
+    const voices = Object.keys(file).filter((k) => k.startsWith('task_go_made@'));
     expect(voices.map((k) => k.split('@')[1]).sort()).toEqual(['Charon', 'Leda', 'Orus', 'Sulafat']);
-    for (const k of voices) expect(file[k], k).toEqual([TEXTS.t_made_up, 'warm', expect.any(String)]);
+    for (const k of voices) expect(file[k], k).toEqual([TEXTS.task_go_made, 'warm', expect.any(String)]);
     expect(Object.keys(file).filter((k) => k.startsWith('h1_made_up@'))).toEqual([]);
     expect(Object.keys(file).filter((k) => k.startsWith('made_label'))).toEqual([]);
     // a line of a part is the core's: after the shared lines, before the first line of a world
     const keys = Object.keys(file), world = keys.findIndex((k) => file[k].length === 4);
-    expect(keys.indexOf('t_made_up')).toBeGreaterThan(keys.indexOf('h3_show'));
+    expect(keys.indexOf('task_go_made')).toBeGreaterThan(keys.indexOf('h3_show'));
     expect(keys.indexOf('h1_made_up')).toBeLessThan(world);
-    expect(readFileSync(join(root, 'voice/phrases.json'), 'utf8')).not.toContain('t_made_up');
+    expect(readFileSync(join(root, 'voice/phrases.json'), 'utf8')).not.toContain('task_go_made');
   });
 
   it('--check names every line of a part the list lacks, and writes nothing', () => {
@@ -321,7 +321,7 @@ export const strings = { id: 'made', table: { uk, ru }, spoken: { t_made_up: 'wa
     const run = sync('--check', `--parts=${made('part-check', part(TEXTS))}`);
     expect(run.status).toBe(1);
     const lines = run.stderr.split('\n').filter((line) => line.startsWith('  '));
-    for (const k of ['t_made_up', 't_made_up@Sulafat', 't_made_up@Leda', 't_made_up@Orus', 't_made_up@Charon', 'h1_made_up']) {
+    for (const k of ['task_go_made', 'task_go_made@Sulafat', 'task_go_made@Leda', 'task_go_made@Orus', 'task_go_made@Charon', 'h1_made_up']) {
       expect(lines, k).toContain(`  missing: ${k}`);
     }
     expect(readFileSync(join(root, 'voice/phrases.json'), 'utf8')).toBe(before);
@@ -330,7 +330,7 @@ export const strings = { id: 'made', table: { uk, ru }, spoken: { t_made_up: 'wa
   it('refuses a part that takes a key of the shared strings, a spoken line with no text and a module that is no part; nothing is written', () => {
     const cases = [
       ['part-clash', part({ ...TEXTS, play: 'Грати ще' }), /part "made": these strings already exist \(one key, one clip\): play/],
-      ['part-no-text', part({ t_made_up: TEXTS.t_made_up }), /spoken line "h1_made_up" of part "made" has no Ukrainian text/],
+      ['part-no-text', part({ task_go_made: TEXTS.task_go_made }), /spoken line "h1_made_up" of part "made" has no Ukrainian text/],
       ['part-none', `// ${MARK}\nexport const other = 1;\n`, /strings-made\.ts says it holds a part's strings \(PartStrings\) and exports no `strings` of that form/],
     ];
     for (const [name, body, why] of cases) {
@@ -344,7 +344,7 @@ export const strings = { id: 'made', table: { uk, ru }, spoken: { t_made_up: 'wa
 
   it('refuses a part named twice: two modules with one id would hide one another\'s lines; nothing is written', () => {
     const dir = made('part-twice', part(TEXTS));
-    writeFileSync(join(dir, 'strings-second.ts'), part({ second_line: 'Друга частина.' }).replace("spoken: { t_made_up: 'warm', h1_made_up: 'calm' }", "spoken: { second_line: 'joy' }"));
+    writeFileSync(join(dir, 'strings-second.ts'), part({ second_line: 'Друга частина.' }).replace("spoken: { task_go_made: 'warm', h1_made_up: 'calm' }", "spoken: { second_line: 'joy' }"));
     const out = join(tmp, 'part-twice.json');
     const run = sync(`--out=${out}`, `--parts=${dir}`);
     expect(run.status).toBe(1);
@@ -401,10 +401,10 @@ export const strings = { id: 'riddles', table: { uk, ru }, spoken: ${JSON.string
     expect(file.lq_made_up).toEqual([TEXTS.lq_made_up, 'warm', 'cat', 'riddles']);
     expect(file.lh_made_up).toEqual([TEXTS.lh_made_up, 'calm', 'cat', 'riddles']);
     expect(Object.keys(file).filter((k) => k.includes('made_up@') || k.startsWith('lg_label'))).toEqual([]);
-    // after the lines of the worlds, before the bank's
+    // after the lines of the worlds, its own lines together
     const keys = Object.keys(file), worldLines = keys.filter((k) => file[k].length === 4 && file[k][3] !== 'riddles');
     expect(keys.indexOf('lq_made_up')).toBe(keys.indexOf(worldLines.at(-1)) + 1);
-    expect(file[keys[keys.indexOf('lh_made_up') + 1]]).toHaveLength(3);
+    expect(keys.indexOf('lh_made_up')).toBe(keys.indexOf('lq_made_up') + 1);
     expect(readFileSync(join(root, 'voice/phrases.json'), 'utf8')).not.toContain('lq_made_up');
   });
 
@@ -420,8 +420,8 @@ export const strings = { id: 'riddles', table: { uk, ru }, spoken: ${JSON.string
   it('refuses a pack that takes a key of the shared strings, a line the characters\' voices would take, and a module that is no pack; nothing is written', () => {
     const cases = [
       ['pack-clash', pack({ ...TEXTS, play: 'Грати ще' }), /pack "riddles": these strings already exist \(one key, one clip\): play/],
-      // `t_*` of the first world's table: the questions the characters say in their own voices
-      ['pack-voiced', pack({ t_made_up: 'Що далі?' }, { t_made_up: 'warm' }), /pack "riddles": "t_made_up" is said in a voice of a character/],
+      // `task_go_*` of the first world's table: the general lines the characters say in their own voices
+      ['pack-voiced', pack({ task_go_made: 'Що далі?' }, { task_go_made: 'warm' }), /pack "riddles": "task_go_made" is said in a voice of a character/],
       ['pack-none', `// ${PACK_MARK}\nexport const other = 1;\n`, /strings-riddles\.ts says it holds a pack's strings \(PackStrings\) and exports no `strings` of that form/],
     ];
     for (const [name, body, why] of cases) {

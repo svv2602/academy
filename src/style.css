@@ -207,6 +207,11 @@ h3 { margin: 2px 0 14px; font-size: clamp(16px, 2.6vw, 24px); color: #b07ad6; fo
   box-shadow: 0 4px 0 rgba(160,110,200,.25); }
 .t-stage { min-height: min(34vh, 250px); display: flex; flex-wrap: wrap; gap: clamp(4px, 1.2vw, 14px); align-items: center; justify-content: center; padding: 6px 4px 12px; }
 .t-opts { display: flex; flex-wrap: wrap; gap: clamp(6px, 1.2vw, 12px); justify-content: center; }
+/* The condition of the task, read (the customer's «условие пишется текстом» of 2026-12-11, src/game/tasks/condition.ts):
+   one line over the stage, large for a first-former's eyes but short in height - the S22's 832x384 has little room.
+   «Підкажи» lights its numbers and key words (.lit mark). */
+.t-cond { text-align: center; font-size: clamp(20px, 3.4vh + 6px, 30px); line-height: 1.2; font-weight: 800; color: #6b4a8c; padding: 2px 44px 4px; }
+.t-cond mark { background: #ffe58a; color: #5a3a7c; border-radius: 8px; padding: 0 4px; }
 button.it { min-width: 44px; min-height: 44px; }
 .it { position: relative; background: none; padding: 0; font-size: clamp(30px, min(7vw, 11vh), 60px); line-height: 1.15; transform: rotate(var(--r, 0deg)); transition: transform .12s, filter .2s; }
 .it.big { font-size: clamp(44px, min(11vw, 16vh), 88px); padding: 6px 10px; border-radius: 22px; background: #f6eefc; box-shadow: 0 5px 0 #e2d2f1; }
@@ -395,6 +400,7 @@ button.it { min-width: 44px; min-height: 44px; }
 .pupdv .pcfoot button, .perr .pcfoot button { min-height: 44px; background: #f1e6fa; border-radius: 999px; padding: 6px 14px; font-weight: 700; color: #a07ac0; }
 @media (max-height: 480px) {
   .t-card { padding: 8px 12px 10px; border-radius: 22px; } .t-stage { min-height: 30vh; padding: 2px 4px 6px; }
+  .t-cond { font-size: 20px; padding: 0 40px 2px; }
   #taskClose { bottom: calc(100% - 8px); }
   .group.pickable { min-height: 80px; } .gem.current { margin: 14px; }
   .sheet { padding: 10px 18px; } .sheet h2 { font-size: 22px; margin-bottom: 4px; } .stats { font-size: 16px; }

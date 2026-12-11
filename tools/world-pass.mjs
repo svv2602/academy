@@ -751,8 +751,8 @@ const WATCH_STARS = () => {
  * Plays the world `h.worldId` by its description. `h` is what tools/shot.mjs hands in: the page and its helpers (`g` -
  * evaluate in the page, `T` - a limit of the clock under E2E_SLOW, `shot` - a picture with the layout check, `tapOn`,
  * `act` - the action button, `why`, `visible`, `gameUntil` - a wait in game time, `fanfareUp` - is the block's own card
- * up (an achievement's scene is closed on the way), `closeBook`, `checkLinks`, `checkQuestion`, `checkVoice`,
- * `checkBank`), the list of `errors`, `QUESTIONS` by task type, the size `mode` and whether it is a `touch` one, the
+ * up (an achievement's scene is closed on the way), `closeBook`, `checkLinks`, `checkQuestion`,
+ * `checkVoice`), the list of `errors`, `QUESTIONS` by task type, the size `mode` and whether it is a `touch` one, the
  * fixed `level`, `stuckMs`, and the save the page started from: `kept` - { id of a world: its part }, which must stay
  * as it is, and `stars`. `o`: { need, out } - E2E_WORLD_NEED and E2E_WORLD_OUT, read from the environment by default.
  * Returns what `checkVoice` found at the end. A failure that ends the pass is thrown.
@@ -799,7 +799,7 @@ export async function hoursOfDay(h, where) {
 }
 
 export async function playWorld(h, o = {}) {
-  const { page, g: gOf, T, shot: shotOf, tapOn, act, why, visible: visibleOf, gameUntil, fanfareUp: fanfareUpOf, closeBook, checkLinks, checkQuestion, checkVoice, checkBank,
+  const { page, g: gOf, T, shot: shotOf, tapOn, act, why, visible: visibleOf, gameUntil, fanfareUp: fanfareUpOf, closeBook, checkLinks, checkQuestion, checkVoice,
     errors, QUESTIONS, mode, touch, level, stuckMs, worldId, kept, stars: starsGiven } = h;
   const fail = (what) => { throw new Error(`world "${worldId}": ${what}`); };
   // every call into the page, and every picture, with a limit of the clock: one that does not come back fails with what
@@ -2321,8 +2321,8 @@ export async function playWorld(h, o = {}) {
   }
 
   // ---- 3. "play" ----
-  // The service worker of the built game takes the page some seconds after the first load; a clip of the bank asked
-  // for before that is not kept (R37), and `checkBank` wants one kept. The worker is registered on the "load" event of
+  // The service worker of the built game takes the page some seconds after the first load; a clip of a lazy bank asked
+  // for before that is not kept. The worker is registered on the "load" event of
   // the window: no registration a few seconds later means there will be none (the development server).
   {
     const worker = await page.waitForFunction(async () => (!navigator.serviceWorker ? 'none' : (await navigator.serviceWorker.getRegistration()) ? 'registered' : false), null, { timeout: T(5000) }) /* clock: page-load */
@@ -3073,7 +3073,6 @@ export async function playWorld(h, o = {}) {
     const voice = await g(VOICE_NOW);
     console.log(`voice: ${voice.clips} clips sounded, lines left to the synthesizer: ${voice.synth.length ? voice.synth.join(' ') : 'none'}; clips not started at once: ${voice.trouble.length ? voice.trouble.join(', ') : 'none'}`);
     voiceUsed = await checkVoice('at the end');
-    await checkBank();
     console.log(`lines turned away by the planner: ${voice.dropped.join(' ') || 'none'}`);
     console.log(laterLine(voice.later));
     await laterNote('the checks after the last item');

@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRng } from '../../core/rng';
 import type { Spoken } from '../../core/audio';
-import type { SpokenKey } from '../../ui/strings';
+import type { Key, SpokenKey } from '../../ui/strings';
 import { createWorldScope } from '../scope';
 import type { TaskHooks } from '../taskviews/panel';
 import { LOCK_BY_LEVEL, SHELL_MAX, generateLock, showLockInWorld, waysToMake, type LockSpec, type WorldLock } from './lock';
@@ -51,7 +51,7 @@ describe('the shell lock by level of the composition of a number (docs/11-learni
 });
 
 function listen() {
-  const heard = { prompts: [] as SpokenKey[], hints: [] as SpokenKey[], numbers: [] as number[], wrong: 0, good: 0 };
+  const heard = { prompts: [] as Key[], hints: [] as SpokenKey[], numbers: [] as number[], wrong: 0, good: 0 };
   const quick = () => Promise.resolve() as Spoken;
   const hooks: Pick<TaskHooks, 'prompt' | 'wrong' | 'hint' | 'good' | 'number'> = {
     prompt: (k) => { heard.prompts.push(k); }, number: (n) => { heard.numbers.push(n); }, good: () => { heard.good++; },

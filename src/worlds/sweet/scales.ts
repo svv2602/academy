@@ -6,7 +6,7 @@ import type { WorldScope } from '../../game/scope';
 import type { WorldTask } from '../../game/world';
 import { SETTLE, angleOf, generateScales, showScalesInWorld, type FreeSet, type ScalesSpec, type ScalesView } from '../../game/worldtasks/scales';
 import type { WorldTaskPlayer } from '../../game/worldtasks/play';
-import { tf } from '../../ui/strings';
+import { tf, type SpokenKey } from '../../ui/strings';
 import { SCALES_AT } from './layout';
 import { ownHint } from './lines';
 
@@ -465,7 +465,7 @@ export function createScales(g: Game, player: WorldTaskPlayer, scope: WorldScope
       const hooks = g.hooksFor(n.def.emoji);
       // Tyanuchka's question, under the world's own subtitle
       const sub = tf(spec.body.mode === 'weight' ? 'sweet_scales_ask' : 'sweet_scales_sign', {});
-      const show = showScalesInWorld(spec, drawing, { ...hooks, prompt: (key) => { void g.speech.line(key, 'task', 0, n.def.emoji, sub); } },
+      const show = showScalesInWorld(spec, drawing, { ...hooks, prompt: (key) => { void g.speech.line(key as SpokenKey, 'task', 0, n.def.emoji, sub); } },
         { reach: g.touch ? 70 : 46, scope });
       // level: Tyanuchka is pleased with the balance before the conversation goes on - a line of the task, as the sea's
       // half of the shell (pantsyr_half_finish): the task is still open here and lets no line of the story through
