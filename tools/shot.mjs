@@ -6327,7 +6327,8 @@ try {
           const again = await meet('met again, «Так!»');
           if (again.b.length !== 2) fail('met again a second time: no card «А ще одну?»');
           await press('more_yes');
-          await gameFor(() => !!document.querySelector('#task:not(.hidden)'), null, 30).catch(() => fail('«Так!» of «А ще одну?»: no task opened'));
+          // its game on the panel, or in the world (the unicorn's "compare": the two glades)
+          await gameFor(() => !!document.querySelector('#task:not(.hidden)') || !!__game.worldTask?.state, null, 30).catch(() => fail('«Так!» of «А ще одну?»: no task opened'));
           await g(() => __game.cheat());
           await solvedBack(30, 'dare: the game of «А ще одну?»');
         }

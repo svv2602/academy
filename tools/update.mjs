@@ -59,8 +59,10 @@ const slow = Number(process.env.E2E_SLOW || 1);
 if (!(slow > 0)) usage(`bad E2E_SLOW="${process.env.E2E_SLOW}"`);
 const T = (ms) => Math.round(ms * slow);
 const MARK = 'e2e-build';
-// The character whose first task is a panel task: __game.cheat() solves it.
+// The character whose first task is a panel task: __game.cheat() solves it. Its chain then goes on to its part hidden in
+// the world (item 1 of 2026-12-11: one own task a resident), so the next task is another's first: NEXT_TO's own tale.
 const TALK_TO = 'fox';
+const NEXT_TO = 'mushking';
 
 const problems = [];
 const fail = (msg) => { problems.push(msg); console.error(`update: ${msg}`); };
@@ -290,12 +292,14 @@ try {
   await gameFor((s) => __game.save.stars > s, stars0, 60).catch(async () => {
     throw new Error(`the task with "${TALK_TO}" was not solved after the update was found (cheat: "${did}"; now ${JSON.stringify(await state())}, stars before ${stars0})`);
   });
-  // The chain goes on to its next task: it is closed with its button (that changes nothing in the save). It comes after
-  // the show of the win, the praise and the chain's lines - game time and the voice - so it is waited for by game time;
+  // The next task - NEXT_TO's - is closed with its button (that changes nothing in the save). The talk waits for the show
+  // of the win, the praise and the chain's lines to end - game time and the voice - so it is waited for by game time;
   // the 30 s of the wall clock the click had ran out on a loaded Mac (2026-12-06).
+  await gameFor(() => !__game.busy, null, 60).catch(async () => { throw new Error(`the game stayed busy after the task with "${TALK_TO}" (${JSON.stringify(await state())})`); });
+  await page.evaluate((id) => __game.talk(id), NEXT_TO);
   const next = '#task:not(.hidden):not(.won) #taskClose';
   await gameFor((sel) => !!document.querySelector(sel), next, 60).catch(async () => {
-    throw new Error(`the next task of "${TALK_TO}" did not open in 60 s of game time (now ${JSON.stringify(await state())}; the voice: ${JSON.stringify(await page.evaluate(() => __game.voiceNow))})`);
+    throw new Error(`the task of "${NEXT_TO}" did not open in 60 s of game time (now ${JSON.stringify(await state())}; the voice: ${JSON.stringify(await page.evaluate(() => __game.voiceNow))})`);
   });
   await page.locator(next).click({ timeout: T(30000) }); /* clock: input-event */
   await gameFor(() => !__game.busy, null, 60).catch(async () => {
@@ -537,8 +541,8 @@ try {
     let b = await came('29 minutes');
     if (b?.did !== 'short' || Math.round(b.hiddenMs / 60000) !== 29) lost(`back after 29 minutes: the return is ${JSON.stringify(b)}, not "short" of 29 minutes`);
     // (b) 31 minutes, a task on screen: nothing - and nothing later, when the task is closed
-    await blank.evaluate((id) => __game.talk(id), TALK_TO);
-    await playedFor(() => !!document.querySelector('#task:not(.hidden)'), null, 30).catch(() => { throw new Error(`a long absence: the talk with "${TALK_TO}" opened no task`); });
+    await blank.evaluate((id) => __game.talk(id), NEXT_TO);   // the fox has given its own task already: the king's is still to play
+    await playedFor(() => !!document.querySelector('#task:not(.hidden)'), null, 30).catch(() => { throw new Error(`a long absence: the talk with "${NEXT_TO}" opened no task`); });
     await away(31);
     b = await came('31 minutes with a task open');
     if (b?.did !== 'busy') lost(`back after 31 minutes with a task on screen: the return is ${JSON.stringify(b)}, not "busy"`);
