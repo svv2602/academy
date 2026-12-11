@@ -8,6 +8,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 vi.mock('../core/audio', async (orig) => ({ ...(await orig<typeof import('../core/audio')>()), say: vi.fn(() => Promise.resolve()) }));
 import { defaultSave, type Save } from '../core/save';
 import { TALES } from '../s3/riddle-tales';
+import { ALL_TALES } from '../s3/resident-tales';
 
 const fsModule = 'node:fs';
 let book: typeof import('./book');
@@ -72,7 +73,9 @@ describe('the page of the stories solved', () => {
     expect($('bookShelf').dataset.read).toBeUndefined();
     $('riddles').querySelector<HTMLElement>('[data-riddle=king_hats]')!.click();
     expect($('riddleText').textContent).toBe(text);
-    expect($('shelfSay').textContent).toContain(String(TALES.length));
+    // two solved of every story, the residents' own with the shared (./book.ts counts ALL_TALES): «2 з 154», not a
+    // number that only ends in the shared ones' count (it held by chance while ALL_TALES was 134)
+    expect($('shelfSay').textContent).toMatch(new RegExp(`\\b2 з ${ALL_TALES.length}$`));
     expect(JSON.stringify(s)).toBe(before);
     open(s);                                                     // the book opens on the shelf again
     expect($('bookShelf').dataset.page).toBe('shelf');

@@ -17,7 +17,7 @@ function draws(t: (typeof RESIDENT_TALES)[number]) {
 describe('the residents\' own stories (item 1 «житель — одна задача», texts accepted 2026-12-11)', () => {
   it('four entries a resident: levels 1 and 2 of one text, 3 with a number too many, 4 of two actions; ids <who>_own_<level>', () => {
     const who = [...new Set(RESIDENT_TALES.map((t) => t.who))];
-    expect(who).toHaveLength(25);
+    expect(who).toHaveLength(30);
     for (const w of who) {
       const mine = RESIDENT_TALES.filter((t) => t.who === w);
       expect(mine.map((t) => t.level), w).toEqual([1, 2, 3, 4]);
