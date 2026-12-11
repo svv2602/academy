@@ -42,8 +42,26 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 meshy = imp(RIGGED)
 m_arm = next(o for o in meshy if o.type == 'ARMATURE')
 m_mesh = next(o for o in meshy if o.type == 'MESH' and o.vertex_groups)
-joints = {b.name: m_arm.matrix_world @ b.head_local for b in m_arm.data.bones}
-joints['Head'] = joints.pop('head')
+# names of other rigs (Tripo's biped, Mixamo ...) -> UAL (./rig_names.py); Meshy's are UAL already. A bone with no UAL
+# place gives its weights to its nearest placed ancestor (an end bone, an extra spine joint)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from rig_names import to_ual  # noqa: E402
+NAMES, UNPLACED = to_ual([b.name for b in m_arm.data.bones])
+
+
+def placed(b):
+    while b is not None and b.name not in NAMES:
+        b = b.parent
+    return NAMES.get(b.name) if b is not None else None
+
+
+for b in m_arm.data.bones:
+    if b.name not in NAMES and b.name not in RENAME and placed(b.parent):
+        RENAME[b.name] = placed(b.parent)
+for k, v in NAMES.items():
+    if k != v:
+        RENAME.setdefault(k, v)
+joints = {NAMES[b.name]: m_arm.matrix_world @ b.head_local for b in m_arm.data.bones if b.name in NAMES}
 
 # 2. The game's UAL armature (drop its own meshes)
 ual = imp(BASE)
@@ -128,6 +146,7 @@ report = {
     'triangles': len(m_mesh.data.loop_triangles),
     'bones': len(u_arm.data.bones),
     'groups_not_bones': missing,
+    'rig_bones_not_placed': UNPLACED,
     'textures': [(i.name, list(i.size)) for i in bpy.data.images],
     'height_m': round(max(p.z for p in pts) - min(p.z for p in pts), 3),
     'pelvis_adult_m': round(adult_pelvis, 3), 'pelvis_child_m': round(child_pelvis, 3),
