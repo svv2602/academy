@@ -16,11 +16,15 @@
 /** The types of the fox's games by their skills (src/worlds/fairy/quests.ts: pattern, odd, pairs). */
 export const FOX_TYPES = { pattern: 'pattern', classify: 'odd', memory: 'pairs' };
 
-export function prepareReplay({ place, weak, strong = [], before, types = {} }) {
+export function prepareReplay({ place, weak, strong = [], before, types = {}, other }) {
   const s = window.__game.save, answers = (k, oks) => oks.map((ok) => ({ t: types[k] ?? k, ok, d: '2026-12-06' }));
   s.answers = { ...(s.answers ?? {}), [weak]: answers(weak, [0, 1, 0, 1, 0]) };
   for (const k of strong) s.answers[k] = answers(k, [1, 1, 1, 1]);
   (s.recentSkills ??= []).push(before);
+  // `other`: a subject not of `weak`, put last in the ring of the subjects played (save.recent): the replay then turns to
+  // the subject of `weak` (src/s2/subjects.ts `pickSubject`). A game played in the world enters no ring: after one the
+  // ring's last may be the very subject of `weak` (the deer: a story, then the sorting in the world, then "compose")
+  if (other) (s.recent ??= []).push(other);
   if (s.replayed) delete s.replayed[place];
   // «А ще одну?» (item 1 of 2026-12-11): the game again is asked for - the next card answered «Так!» by itself
   window.__game.more?.yes();

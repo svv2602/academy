@@ -247,6 +247,8 @@ const BY_STEP = {
 const BY_LEVEL_KINDS = Object.values(BY_STEP).flatMap((b) => b.kinds);
 // The skill of each game a resident of the first world plays again (SKILL of src/game/taskviews/panel.ts, its steps by level
 // as BY_STEP): a replay of one game is made sure by its skill weak (./replay-prep.mjs).
+// the steps of logic (src/s2/subjects.ts SUBJECT_OF); every other step of the first world's games is of mathematics
+const LOGIC_STEPS = ['pattern', 'pairs', 'simon', 'sort', 'odd', 'diff', 'puzzle'];
 const STEP_SKILL = { count: 'count', add: 'add', sub: 'sub', compare: 'compare', order: 'series', pattern: 'pattern', pairs: 'memory', simon: 'memory', odd: 'classify', sort: 'classify', compose: 'compose' };
 // The top level of addition and take away (LEVELS of src/game/skills.ts): 8 with the numbers to 100 (LEARN-44).
 const ADD_TOP = 8;
@@ -2406,7 +2408,7 @@ try {
       // ---- star search: it is not a counting task, no skill may change while it runs (LEARN-02) ----
       const progress = () => g(() => ({ skills: JSON.parse(JSON.stringify(__game.save.skills)), deer: __game.save.worlds.fairy.quests.deer ?? 0, stars: __game.save.stars }));
       let searchBefore = null, searchAfter = null;
-      const quests = await g(() => __game.npcs.map((n) => ({ id: n.def.id, x: n.def.x, z: n.def.z, chain: n.def.steps.length, plays: n.def.plays ?? [] })));
+      const quests = await g(() => __game.npcs.map((n) => ({ id: n.def.id, x: n.def.x, z: n.def.z, chain: n.def.steps.length, last: n.def.steps.at(-1), plays: n.def.plays ?? [] })));
       // The order of the friends is the order the guide leads to them and the order of the shards in the book.
       const FAIRY_ORDER = ['unicorn', 'fox', 'mushking', 'deer', 'queen'];
       if (quests.map((q) => q.id).join() !== FAIRY_ORDER.join()) errors.push(`friends: ${mode}: the order is ${quests.map((q) => q.id).join(', ')}, not ${FAIRY_ORDER.join(', ')}`);
@@ -2582,14 +2584,15 @@ try {
         const fail = (what) => { throw new Error(`a shard during the search: ${what}`); };
         await holdAch();   // the block measures the silence, the decision on "go on" and the bubble after the shard
         const done = await g(() => ({ ...__game.save.worlds.fairy.quests }));
-        const other = quests.find((x) => x.id !== q.id && (done[x.id] ?? 0) >= x.chain);
-        if (!other) fail('no character with a finished quest to talk to');
+        // a chain that ends in a task, not in a part hidden in the world (the unicorn's own tale)
+        const other = quests.find((x) => x.id !== q.id && x.last !== 'part' && (done[x.id] ?? 0) >= x.chain);
+        if (!other) fail('no character with a finished quest ending in a task to talk to');
         await silence().catch(() => fail('the voice did not fall silent before the talk'));
-        const was = await g((id) => {
-          __game.save.worlds.fairy.quests[id] = 2; __game.talk(id);     // one go: no frame sees the counter of crystals out of step
+        const was = await g(([id, last]) => {
+          __game.save.worlds.fairy.quests[id] = last; __game.talk(id);     // one go: no frame sees the counter of crystals out of step
           return { said: window.__starts.go_next ?? 0, dropped: __game.dropped.filter((k) => k === 'go_next').length, found: __game.search.found, settled: __game.shardsSettled };
-        }, other.id);
-        // the last step is a task on the card or one played in the world (the unicorn's "compare": the two glades)
+        }, [other.id, other.chain - 1]);
+        // the last step is a task on the card (the unicorn's own tale) or one played in the world
         await gameFor(() => !!document.querySelector('#task:not(.hidden)') || !!__game.worldTask.state, null, 20).catch(() => fail(`the last task of "${other.id}" did not open`));
         // __game.cheat() walks onto a star while the search is on: the task is solved with the search put aside for that one
         // synchronous call (no frame runs in between)
@@ -2788,7 +2791,7 @@ try {
         // its games again (item 1 of 2026-12-11: the questions its chain asked before), each played once after the chain - by
         // «А ще одну?» answered «Так!», the game made sure by its skill: the kinds' pictures, mistakes and hints as a step's
         const left = [...q.plays];
-        let closedAt = -1;
+        let closedAt = -1, missed = 0;
         // a chain is done with its last step (three tasks; the fox's and the king's part hidden in the world is a fourth)
         while (!(await g((id) => (__game.save.worlds.fairy.quests[id] ?? 0) >= __game.npcs.find((n) => n.def.id === id).def.steps.length, q.id)) || await g(() => __game.busy) || left.length) {
           const step = await g((id) => __game.save.worlds.fairy.quests[id] ?? 0, q.id);
@@ -3065,13 +3068,23 @@ try {
             // the chain done, the controls free: its next game again (one closed at its first meeting - the same again)
             if (closed.size === closedAt) left.shift();
             if (left.length) {
-              const kind = left[0], strong = [...new Set(q.plays.filter((k) => k !== kind).map((k) => STEP_SKILL[k]))];
+              // and the skill of the residents' own tales (`problems`): a replay may give a funny word problem too (LEARN-41)
+              const kind = left[0], strong = [...new Set([...q.plays.filter((k) => k !== kind).map((k) => STEP_SKILL[k]), 'problems'])];
               closedAt = closed.size; t0 = Date.now(); /* clock: stuck-guard */
-              await g(prepareReplay, { place: `fairy:${q.id}`, weak: STEP_SKILL[kind], strong, before: 'en_words' });
+              await g(prepareReplay, { place: `fairy:${q.id}`, weak: STEP_SKILL[kind], strong, before: 'en_words', other: LOGIC_STEPS.includes(kind) ? 'math' : 'logic' });
               await g(([x, z]) => __game.teleport(x + 1.4, z + 1.4), [q.x, q.z]);
               await framesDrawn(2);
               await g((id) => __game.talk(id), q.id);
-              console.log(`game again: ${q.id} - "${kind}"`);
+              // the talk may be turned away (an achievement's card still on screen): its game did not open, so it is
+              // not counted as played - the same game is asked again, at most three times
+              const opened = await gameFor(() => !document.querySelector('#task').classList.contains('hidden') || !!__game.worldTask?.state, null, 20).then(() => true, () => false);
+              if (!opened) {
+                console.log(`game again: ${q.id} - "${kind}" opened nothing: ${JSON.stringify(await g(() => ({ busy: __game.busy, line: __game.line, ach: __game.ach.scene, more: __game.more && { held: __game.more.held }, card: !!document.querySelector('.more-card:not(.hidden)'), choice: [...document.querySelectorAll('#answers button, .choice button')].map((b) => b.id || b.textContent).slice(0, 6) })))}`);
+                if (++missed >= 3) throw new Error(`game again: ${q.id} - "${kind}" did not open after three talks`);
+                closedAt = -1;
+              }
+              const what = opened ? await g(() => __game.worldTask?.state ? 'world task' : document.querySelector('#taskStage')?.className || '?') : '';
+              console.log(`game again: ${q.id} - "${kind}"${opened ? ` (${what})` : ' (the talk opened nothing: asked again)'}`);
             }
           }
           await framesDrawn(1);
