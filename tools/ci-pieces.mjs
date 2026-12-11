@@ -272,9 +272,10 @@ export const WALK_MINUTES = {
   // mobile 3:47, desktop 3:58 (offline: no talking book, 20 pictures), desktop-tall 6:05 (its trial x2, 47639534535: the
   // walkthrough 303-309 s, the block 265-269 s); the first estimates were 8, 7.5 and 8.5
   'desktop grown': 4, 'mobile grown': 3.8,
-  // the piece seasons (WORLD-31, 2026-12-11), no job of its own yet: an estimate by the piece grown (a start, one block,
-  // two reloads more), to be read again from its trial on the runner and its first gate
-  'desktop seasons': 4.5, 'mobile seasons': 4,
+  // the piece seasons (WORLD-31, 2026-12-11): its trial x3 on the runner (try 48802600184 mobile with network, 48802607942
+  // desktop without; 6 of 6 green), a job from its start to its end - mobile 3:02-3:09 (the walkthrough 149-165 s),
+  // desktop 3:42-4:41 (191-253 s); the mean of each
+  'desktop seasons': 4.2, 'mobile seasons': 3.1,
   // the piece glade (2026-12-06): its trial x2 on the runner (try 47646531496, 47646531575; 4 of 4 green) - desktop-tall
   // 126 and 103 s (the block build 95 and 77), mobile 155 and 101 s (114 and 73), the longest piece and a minute to set
   // up a job; desktop (offline) not measured, taken as desktop-tall
