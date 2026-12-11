@@ -876,12 +876,13 @@ body #trade .tr-card { background: #f8efde; isolation: isolate; }
 #trade .tr-card::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
   border: 22px solid transparent; border-image: url('./ui/frames/thin.webp') 95 / 22px / 0 round; }
 /* The cat's line (#bubble, and the shop's and the book's beside their cards): an unrolled scroll (src/ui/frames/scroll.webp,
-   its rolled ends kept, its middle stretched), a layer under the line; the line keeps its box but a little more room at
-   its sides, for the rolls. */
+   its rolled ends kept, its middle stretched), a layer under the line; the shop's and the book's lines get a little more
+   room at their sides for the rolls, the cat's bubble keeps its box and its rolls stand past it. */
 #bubble, #shopSay, #bookSay { background: transparent; box-shadow: none; isolation: isolate; }
 #bubble::before, #shopSay::before, #bookSay::before { content: ''; position: absolute; inset: -6px 0; z-index: -1; pointer-events: none;
   border-style: solid; border-color: transparent; border-width: 0 20px; border-image: url('./ui/frames/scroll.webp') 0 70 fill / 0 20px / 0 stretch;
   filter: drop-shadow(0 4px 6px rgba(90,60,130,.25)); }
-#bubble { padding-left: 24px; padding-right: 28px; }
-body.touring #bubble { padding-left: 22px; padding-right: 26px; }
+/* the line's own box and its padding as before - its words wrap as they did (a wider padding wrapped a line more on a
+   phone and stood the bubble over a task's words, 76d49f55): the rolls stand out past its sides instead */
+#bubble::before { inset: -6px -12px; }
 #shopSay, #bookSay { padding-left: 24px; padding-right: 24px; }
