@@ -173,6 +173,15 @@ dedicated to the public domain under CC0 1.0; the pictures and the models viewed
 charge of 2026-12-11 («да, делай задел декора»; 2026-12-10: «принимай решение по моделям самостоятельно - у нас уже
 согласован основной стиль»). Joined into one model over one atlas by `tools/yard-atlas.mjs`.
 
+The characters of the reserve (world 6, «Заповідник»; `models-unused/reserve/` until the world loads them, then
+`models-src/reserve/`): Burmylo the badger (`burmylo.glb`), Shustriachka the ground squirrel (`shustriachka.glb`), Babtsia
+Povilna the tortoise (`povilna.glb`), Titka Leleka the stork (`leleka.glb`) and a polar bear cub of the Polar edge
+(`vedmezha.glb`) - five 3D models generated with the model Tripo v3.1 through the Magnific service on 2026-12-11 (paid Plus
+subscription; runs VXNZZfVMMU, IfnTMTDtvE, aFTeBYufSh, xSvaQ8wjfW, 4R1sgLc9Aa), from pictures generated with the model
+Seedream 5.5 through the same service; dedicated to the public domain under CC0 1.0; viewed and accepted by the lead on
+the customer's charge of 2026-12-11. Simplified to about 3 000 triangles with meshoptimizer, their own skeletons (the
+stork's a bird's), weights and clips (Idle, Talk, Walk, Yes) made in Blender for this game.
+
 Pictures of the funny word problems and the orders of the building (the bank of pictures, `public/art/`, `src/core/art.ts`),
 each file:
 `pastila_cakes.webp`, `imbir_buttons.webp`, `rusalka_combs.webp`, `lazur_pillows.webp`, `iskorka_caves.webp`,
