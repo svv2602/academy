@@ -15,8 +15,16 @@ export const PLOTS = [PLOT, PLOT_NORTH] as const;
 /** The wicket home: she arrives in front of it, facing the plot; its action button takes her back to the hub. */
 export const WICKET = { x: 0, z: 9, to: 'hub' } as const;
 export const SPAWN = { x: 0, z: 6.5 };
+/**
+ * The wicket to «Заповідник» (world 6, docs/worlds/world-6.md «Вход»): behind the second plot, north; there only when
+ * the registry lists the reserve (its grey build, `--mode grey`), open once the Sky Islands are done. She comes back
+ * from the reserve in front of it, facing the plots.
+ */
+export const RESERVE_WICKET = { x: 0, z: -19.5, to: 'reserve' } as const;
+export const FROM_RESERVE = { x: RESERVE_WICKET.x, z: RESERVE_WICKET.z + 2.5, facing: 0 };
 /** Inside either plot, with a margin `m` (m): no grass grows there, and the cells stay flat. */
 export const onPlot = (x: number, z: number, m = 0) => PLOTS.some((p) => Math.abs(x - p.x) < p.w / 2 + m && Math.abs(z - p.z) < p.d / 2 + m);
 /** Kept clear of anything tall that grows (with a margin `m`): the plot, the wicket and the way from it to the plot. */
 export const kept = (x: number, z: number, m = 0) => onPlot(x, z, m) || Math.hypot(x - WICKET.x, z - WICKET.z) < 2.2 + m
-  || (Math.abs(x - PLOT.x) < 1.2 + m && z > PLOT.z && z < WICKET.z + m);
+  || (Math.abs(x - PLOT.x) < 1.2 + m && z > PLOT.z && z < WICKET.z + m)
+  || Math.hypot(x - RESERVE_WICKET.x, z - RESERVE_WICKET.z) < 2.2 + m;

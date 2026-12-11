@@ -14,7 +14,8 @@ import type { WorldScope } from '../../game/scope';
 import { travel } from '../../game/travel';
 import type { BuiltWorld, MusicParams, WorldDef, WorldGround, WorldLines } from '../../game/world';
 import CLIPS from './clips.json';
-import { PLOT, PLOT_NORTH, RADIUS, SPAWN, WICKET, kept } from './layout';
+import { FROM_RESERVE, PLOT, PLOT_NORTH, RADIUS, RESERVE_WICKET, SPAWN, WICKET, kept } from './layout';
+import { knownWorlds } from '../../game/artifacts';
 import { HILLS_FROM, buildLook, groundMesh, heightAt } from './look';
 import { createFlowerbeds } from './flowerbeds';
 import { createGladePets, gladePetModels } from './pets-here';
@@ -131,6 +132,11 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   const gear = createGear(g.heroRig, g.heroRig.gear, [], g.sparks, () => false);
   buildWicket(scene, WICKET.x, WICKET.z, 0, ground.block);
   const wicket = new THREE.Vector3(WICKET.x, 0, WICKET.z);
+  // the wicket to «Заповідник» (./layout.ts RESERVE_WICKET): only when the registry lists it, open once the sky is done
+  const toReserve = knownWorlds().some((w) => w.id === RESERVE_WICKET.to);
+  if (toReserve) buildWicket(scene, RESERVE_WICKET.x, RESERVE_WICKET.z, Math.PI, ground.block);
+  const reserveOpen = () => (save.worlds.sky as { final?: boolean } | undefined)?.final === true;
+  const reserveSpot = { pos: new THREE.Vector3(RESERVE_WICKET.x, 0, RESERVE_WICKET.z), r: 2.2, label: 'glade_to_reserve' as const, on: () => toReserve && reserveOpen(), run: () => { void travel(RESERVE_WICKET.to); } };
   // the plot (PLAY-64, PLAY-68): its building, its beds, the button «Будувати»
   // the guests (PLAY-68): the first crop of a plant brings its guest, fed with its crops
   // the cat's words of the place (VOICE-19), each once in the game at a quiet moment: hello on the first visit
@@ -245,7 +251,7 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
 
   return {
     frame: {
-      spots: [...buildSpots, plot.plantSpot, plotNorth.plantSpot, plot.pickSpot, plotNorth.pickSpot, ...visitors.spots, petFeed.spot, petFeed.treatSpot, kitchen.spot, closet.spot, feeders.spot, feedersNorth.spot, { pos: wicket, r: 2.2, label: 'glade_home', on: () => true, run: () => { void travel(cameFrom); } }],
+      spots: [...buildSpots, plot.plantSpot, plotNorth.plantSpot, plot.pickSpot, plotNorth.pickSpot, ...visitors.spots, petFeed.spot, petFeed.treatSpot, kitchen.spot, closet.spot, feeders.spot, feedersNorth.spot, reserveSpot, { pos: wicket, r: 2.2, label: 'glade_home', on: () => true, run: () => { void travel(cameFrom); } }],
       tap: (screenDist) => pets.tap(screenDist) || creatures.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt) => { L.drift(dt); creatures.update(dt); plot.update(dt); plotNorth.update(dt); visitors.update(dt); pets.update(dt); petFeed.update(dt); feeders.update(dt); feedersNorth.update(dt); kitchen.update(); lodgeT += dt; if (lodgeT >= 1) { lodgeT = 0; lodgeNow(); } },
@@ -272,7 +278,8 @@ export const glade: WorldDef<GladeLoads, GladeSky> = {
   id: 'glade',
   place: true,
   spawn: SPAWN,
-  arrive: (from) => { cameFrom = from === 'fairy' ? 'fairy' : WICKET.to; return ARRIVAL; },
+  // back from «Заповідник»: in front of its wicket, and the wicket home still leads where she came from before it
+  arrive: (from) => { if (from === RESERVE_WICKET.to) return FROM_RESERVE; cameFrom = from === 'fairy' ? 'fairy' : WICKET.to; return ARRIVAL; },
   ground,
   characters: [],
   strings,
