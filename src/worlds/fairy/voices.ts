@@ -29,7 +29,10 @@ export const voices = {
    */
   // `t_riddle`: the question of a funny word problem (LEARN-41) - only the cat asks one so far (the problem of the day,
   // PLAY-63); a character who gives them later says the cat's clip until its own is recorded (the lead's word of 2026-12-06)
-  voiced: ['own', 'npc_next', 'npc_again', 'npc_done', 'npc_harder', 't_*', '!t_stars_back', '!t_riddle'] as string[],
+  // the questions of the measures (src/game/tasks/measure.ts): asked only in the school of the sea so far, in the cat's
+  // clip - the core's voice has no room for them in five voices (8.85 of 9 MB on 2026-12-11)
+  voiced: ['own', 'npc_next', 'npc_again', 'npc_done', 'npc_harder', 't_*', '!t_stars_back', '!t_riddle',
+    '!t_metres', '!t_metres_more', '!t_litres', '!t_litres_left', '!t_kilos'] as string[],
   /**
    * Of the lines above, those only the characters of this world ever say, each in its own voice: the narrator's clip
    * of the same key is never played (src/core/voice.ts `clipFor`), so it is not recorded and not installed. The same
