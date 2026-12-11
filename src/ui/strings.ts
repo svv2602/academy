@@ -369,6 +369,8 @@ const S = {
     // cat's lines above); the buttons and the parents' rows here
     break_yes: 'До завтра 🌙', break_no: 'Ще пограю ▶',
     p_day: 'Час доби', p_day_hint: 'Ранок, вечір і ніч у світах — за годинником пристрою. «Завжди день» — світи завжди денні.', day_clock: 'Як на годиннику', day_always: 'Завжди день',
+    // the view of the worlds (WORLD-31, the customer's «(б)» of 2026-12-11): the free pass, the time of day, the season
+    p_worlds: 'Світи', p_season: 'Пора року', p_season_hint: 'Зима, весна й осінь у світах — за календарем пристрою. «Завжди літо» — світи завжди літні.', season_clock: 'Як у календарі', season_summer: 'Завжди літо',
     p_break: 'Перерва в грі', p_break_hint: 'Через цей час кіт запропонує продовжити завтра — після завдання, не посеред нього. Дитина може відмовитися; тоді кіт нагадає не раніше ніж за 10 хвилин.',
     br10: '10 хв', br15: '15 хв', br20: '20 хв', br30: '30 хв', br_off: 'Вимкнено', gift_caption: 'Подарунок дня: +1 ⭐',
   },

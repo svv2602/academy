@@ -333,12 +333,9 @@ button.it { min-width: 44px; min-height: 44px; }
 .prow .pctlbtn { background: #e9f7ee; color: #3f9a64; } .preset .pctlbtn { display: none; }
 .pctl { display: grid; gap: 4px; grid-column: 1 / -1; } .pctl .pcfoot button { min-height: 44px; background: #f1e6fa; border-radius: 999px; padding: 6px 14px; font-weight: 700; color: #a07ac0; } .pctl .prow { margin: 2px 0; flex-wrap: nowrap; }
 .pctl .prow > span { flex: 0 0 34%; text-align: right; } .pctl .prow button { flex: 1 1 0; max-width: 170px; padding: 6px 8px; }
-/* a phone lying (390 px high): six rows of 44 px and the foot do not fit in 367 px - the free pass (PLAY-36) shares
-   the foot's line, left of the note and "back" */
-@media (max-height: 480px) and (min-aspect-ratio: 5/4) {
-  .pctl { grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; } .pctl > * { grid-column: 1 / -1; }
-  .pctl > .pfree { grid-column: 1; } .pctl > .pcfoot { grid-column: 2; } .pctl .pfree > span { flex: none; }
-}
+/* The worlds (WORLD-31): the free pass, the time of day and the season, a view like the controls' (which had no room for
+   a third row on a phone lying); its button beside "controls". */
+.prow .pworldsbtn { background: #e6f1fb; color: #3a78b0; } .preset .pworldsbtn { display: none; }
 /* The report (src/game/answers.ts): a view in place of the section, a row a skill - the name, the last answers as dots
    (green at the first try), how many right, the mean time, the week's trend, the kinds hard now; two columns of rows on a
    phone held sideways and wider, one upright. Its button beside "move the game". */
@@ -374,7 +371,6 @@ button.it { min-width: 44px; min-height: 44px; }
   border: 2px solid #e6d5f2; border-radius: 12px; padding: 4px 8px; color: #5a4a6a; user-select: text; -webkit-user-select: text; }
 .pcfoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .pcfoot .pnote { flex: 1; }
 /* the time of day in the row of «back» of the controls (src/ui/ui.ts renderControls): its label and its one button */
-.pctl .pcfoot .pday { flex: 1; margin: 0; gap: 8px; } .pctl .pcfoot .pday button.sel { background: #a56bff; color: #fff; }
 #pBody .pcode #pCodeMsg.bad { color: #d0496f; font-weight: 600; }
 /* The version of the build: a line of small print under the settings. */
 #pVersion { font-size: 12px; font-weight: 600; color: #a79bb5; text-align: center; }
@@ -475,15 +471,15 @@ button.it { min-width: 44px; min-height: 44px; }
      for them: the version and the logic tasks are the first line of the view "update" (the round button of the
      title's line), the helpers of the week a line of the report. */
   .pcoderow { display: none; } .preset .pcodebtn { display: inline-block; }
-  .pset .preset { grid-row: 3; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, auto)); justify-content: stretch; gap: 6px; }
+  .pset .preset { grid-row: 3; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; gap: 6px; }
   .pset .preset button, #parents .sheet-btns.low .plow { min-width: 44px; padding: 4px 4px; font-size: 13px; line-height: 1.15; hyphens: auto; overflow-wrap: break-word; }
   #pBody .pset .preset :is(.psubjbtn, #pReset), #pVersion { display: none; }
   #parents .sheet-btns.low { display: grid; grid-template-columns: minmax(76px, 1fr) fit-content(60%) minmax(76px, 1fr); gap: 6px; align-items: end; margin-top: 6px; }
   #parents .sheet-btns.low .plow { display: block; min-height: 44px; border-radius: 999px; font-weight: 700; }
   #parents .sheet-btns.low #parentsClose { min-width: 0; max-width: 100%; padding-left: 16px; padding-right: 16px; line-height: 1.1; overflow-wrap: break-word; }
   .pset .pbreak { grid-row: 1; grid-column: 2; } .pset .pbreak button { white-space: nowrap; } .pset .pvol { grid-row: 2; }
-  /* "reset", "move the game" and "controls" (PLAY-22) share the third line, a third each, their texts wrapping inside */
-  .preset .pctlbtn { display: inline-block; }
+  /* "report", "move the game", "controls" (PLAY-22) and "worlds" (WORLD-31) two by two on the third line, their texts wrapping inside */
+  .preset :is(.pctlbtn, .pworldsbtn) { display: inline-block; }
   .preset .prepbtn { display: inline-block; } .prep-list { grid-template-columns: minmax(0, 1fr); }
   .pctl .prow { flex-wrap: wrap; justify-content: center; } .pctl .prow > span { flex: 1 0 100%; text-align: center; }
   /* the update's button: before the title's words (the right end of the line is over the two-line head of the table);

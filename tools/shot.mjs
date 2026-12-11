@@ -5738,7 +5738,7 @@ try {
           await gameFor(() => __game.world === 'fairy' && !__game.transitioning && !__game.busy && !__game.speaking && __game.ach.scene === null && document.querySelector('#fanfare').classList.contains('hidden'), null, 60)
             .catch(() => { throw new Error(`seasons: the game did not come to rest after the reload (${what})`); });
         };
-        await seasonsBlock({ page, g, gameFor, gameUntil, shot, calm, cameraRests, controlsBack, reload, errors, mode });
+        await seasonsBlock({ page, g, gameFor, gameUntil, shot, calm, cameraRests, controlsBack, reload, errors, mode, tapOn, closeBook });
       }
       // ---- «Що змінилось у світах» (PLAY-54; src/game/changes.ts, src/ui/book.ts): the shelf's second page, by a save of its
       // own: the Sweet Land with Imbir's sign chosen today (and a mark of no row of the list - never shown), the forest she has
@@ -9353,19 +9353,30 @@ try {
             const h2 = await hints();
             if (h2.save !== null || h2.stored !== null || h2.sel !== 'world') errors.push(`controls: the cat's hints back "as in the world" ${JSON.stringify(h2)}`);
             else console.log('controls: the cat\'s hints "only when asked" written, "as in the world" stores nothing');
-            // the free pass between the worlds (the explorer's key, PLAY-36): on - stored and read by the hub; off - no field
-            const free = () => g(() => ({ save: __game.save.freeArches ?? null, stored: JSON.parse(localStorage.getItem('amw-save') || '{}').freeArches ?? null,
-              on: document.querySelector('#pFree')?.classList.contains('sel') ?? null }));
-            if ((await free()).on !== false) errors.push(`controls: the free pass is not there, off: ${JSON.stringify(await free())}`);
-            await page.click('#pFree'); await calm();
-            const f1 = await free();
-            if (f1.save !== true || f1.stored !== true || f1.on !== true) errors.push(`controls: the free pass on ${JSON.stringify(f1)}`);
-            await shot('parents-free-pass');
-            await page.click('#pFree'); await calm();
-            const f2 = await free();
-            if (f2.save !== null || f2.stored !== null || f2.on !== false) errors.push(`controls: the free pass back off ${JSON.stringify(f2)}`);
-            else console.log('controls: the free pass between the worlds on - stored, off - no field');
             await page.click('#pCtlBack'); await calm();
+          }
+          // ---- the worlds (WORLD-31, the customer's «(б)» of 2026-12-11): the free pass, the time of day and the season,
+          // each written at once, the button showing it; set back, no field left (the time of day: as the save had it) ----
+          {
+            await page.locator('.pworldsbtn:visible').first().click(); await calm();
+            const choice = (id, field) => g(([id, field]) => ({ save: __game.save[field] ?? null, stored: JSON.parse(localStorage.getItem('amw-save') || '{}')[field] ?? null,
+              on: document.querySelector(`#${id}`)?.classList.contains('sel') ?? null }), [id, field]);
+            const was = await g(() => __game.save.daytime ?? null);
+            for (const [id, field, on, off] of [['pFree', 'freeArches', true, null], ['pSeason', 'season', 'summer', null], ['pDay', 'daytime', 'day', 'clock']]) {
+              const first = was === 'day' && id === 'pDay';
+              const c0 = await choice(id, field);
+              if (c0.on !== first) errors.push(`worlds: #${id} is not there or not as the save has it: ${JSON.stringify(c0)}`);
+              await page.click(`#${id}`); await calm();
+              const c1 = await choice(id, field), want1 = first ? off : on;
+              if (c1.save !== want1 || c1.stored !== want1 || c1.on !== !first) errors.push(`worlds: #${id} pressed: ${JSON.stringify(c1)}, not ${want1}`);
+              if (id === 'pFree') await shot('parents-worlds');
+              await page.click(`#${id}`); await calm();
+              const c2 = await choice(id, field), want2 = first ? on : off;
+              if (c2.save !== want2 || c2.stored !== want2 || c2.on !== first) errors.push(`worlds: #${id} pressed again: ${JSON.stringify(c2)}, not ${want2}`);
+            }
+            if (was === null) await g(() => { delete __game.save.daytime; __game.persist?.(); });
+            console.log('worlds: the free pass, the season and the time of day written at once and set back');
+            await page.click('#pWorldsBack'); await calm();
           }
           // closed and opened again: another example, and the section is shut until it is answered
           await page.click('#parentsClose'); await page.click('#btnBook'); await calm(); await page.click('#btnParents'); await calm();

@@ -8,7 +8,10 @@
 //   3. the fox asks for a snowman (the pack's lines, her own voice): the task in the world opens, a wrong move through the
 //      door shows a rung, the rest is solved through the door; three stars, the sticker of the winter kept at once in the
 //      page's storage;
-//   4. loaded again: the snowman stands by the fox in the pack of the winter (its mesh grows).
+//   4. loaded again: the snowman stands by the fox in the pack of the winter (its mesh grows);
+//   5. the hub in its winter evening (18:00 pinned, the first world's artifact back): the first star, then the fox and the
+//      deer walk round the Tree; both cards of the customs open; the book's «Карта року»: twenty cells, the winter's
+//      sticker got, the cards pressed show their line.
 // The summer is pinned back at the end (from the next load); the save keeps what the block won.
 
 import { blockerProblems } from './world-pass.mjs';
@@ -16,7 +19,7 @@ import { blockerProblems } from './world-pass.mjs';
 const KEY = 'fairy:winter';   // src/worlds/fairy/index.ts WINTER_KEY
 
 export async function seasonsBlock(x) {
-  const { page, g, gameFor, gameUntil, shot, calm, cameraRests, controlsBack, reload, errors, mode } = x;
+  const { page, g, gameFor, gameUntil, shot, calm, cameraRests, controlsBack, reload, errors, mode, tapOn, closeBook } = x;
   const fail = (what) => { throw new Error(`seasons: ${what}`); };
   const state = () => g(() => __game.season.state);
   const packMesh = () => g(() => __game.scene.getObjectByName('winter-pack')?.geometry.attributes.position.count ?? 0);
@@ -74,7 +77,61 @@ export async function seasonsBlock(x) {
   if (!(made > plain)) fail(`after the reload the pack of the winter has ${made} vertices, as many as with no snowman (${plain})`);
   await g(() => { const f = __game.npcs.find((n) => n.def.id === 'fox'); const h = f.def.heading ?? 0; __game.teleport(f.pos.x + Math.sin(h) * 6, f.pos.z + Math.cos(h) * 6); });
   await cameraRests(); await calm(); await shot('season-snowman-kept');
+
+  // 5. the hub's winter evening: the customs (src/worlds/hub/carols.ts)
+  await g(() => { __game.save.worlds.fairy.final = true; __game.daytime.set(18); });
+  if ((await g(() => __game.travel('hub'))) !== true) fail('the change of world to the hub was refused');
+  if (!(await gameUntil(() => { const x = __game; if (x.story?.active) x.story.skip?.(); if (x.flyoverPlayer?.active) x.flyoverPlayer.skip();
+    return x.world === 'hub' && !x.transitioning && !x.story?.active && !x.flyoverPlayer?.active; }, null, 90))) fail('not in the hub after 90 s of game time');
+  const c0 = await g(() => __game.hub.customs());
+  if (!c0) fail('the hub\'s winter evening has no customs');
+  if (c0.of !== 2) fail(`${c0.of} carollers, the fox and the deer of the first world expected`);
+  await g(() => __game.hub.customsQuick(true));
+  if (!(await gameUntil(() => { const x = __game; if (x.flyoverPlayer?.active) x.flyoverPlayer.skip(); return __game.hub.customs()?.walking > 0; }, null, 120)))
+    fail(`the carollers did not come out in 120 s of game time: ${JSON.stringify(await g(() => __game.hub.customs()))}`);
+  const walk = await g(() => __game.hub.customs());
+  if (!walk.star) fail('the carollers walk, the first star is not in the sky');
+  await shot('season-hub-carols');
+  if (!(await gameUntil(() => __game.hub.customs()?.step === 'done' && !!__game.save.year?.customs?.koliadky && !!__game.save.year?.customs?.sviatvechir, null, 120)))
+    fail(`the customs did not end with both cards open: ${JSON.stringify(await g(() => ({ c: __game.hub.customs(), year: __game.save.year })))}`);
+  const said = (await g(() => __game.hub.customs())).said.join(' ');
+  if (said !== 'hub_first_star hub_carols') fail(`the cat said "${said}", the first star and the carollers expected`);
+  await g(() => __game.daytime.set(null));
+  // the book's map of the year
+  await rest('the customs');
+  await tapOn('#btnBook'); await calm();
+  await tapOn('#shelfPages [data-page=year]').catch((e) => fail(`no page «Карта року» on the shelf: ${e.message}`)); await calm();
+  const map = await g(() => ({ cells: document.querySelectorAll('#year [data-cell]').length, got: [...document.querySelectorAll('#year [data-cell][data-state=got]')].map((b) => b.dataset.cell),
+    customs: [...document.querySelectorAll('#year [data-custom]')].map((b) => `${b.dataset.custom}:${b.dataset.state}`) }));
+  if (map.cells !== 20) fail(`the map of the year has ${map.cells} cells, 20 expected`);
+  if (map.got.join(' ') !== KEY) fail(`the stickers got on the map: "${map.got.join(' ')}", only ${KEY} expected`);
+  if (map.customs.join(' ') !== 'koliadky:got sviatvechir:got') fail(`the cards of the customs: ${map.customs.join(' ')}`);
+  await shot('season-year-map');
+  // a card: its picture large and its first fact at the first tap, the second fact at the next (one fact a time: the
+  // line under the page has room for two lines on a phone on its side)
+  const sayNow = () => g(() => document.querySelector('#shelfSay')?.textContent?.trim() ?? '');
+  for (const id of ['koliadky', 'sviatvechir']) {
+    await tapOn(`#year [data-custom=${id}]`); await calm();
+    if (await g(() => !!document.querySelector('#drawingView:not(.hidden)'))) { await tapOn('#drawingView'); await calm(); }
+    const first = await sayNow();
+    if (first.length < 20) fail(`the card ${id} pressed shows the line "${first}"`);
+    await shot(`season-year-card-${id}`);
+    await tapOn(`#year [data-custom=${id}]`); await calm();
+    if (await g(() => !!document.querySelector('#drawingView:not(.hidden)'))) fail(`the card ${id} pressed again shows its picture again, not its next fact`);
+    const second = await sayNow();
+    if (second === first || second.length < 20) fail(`the card ${id} pressed again: "${second}" after "${first}"`);
+    await shot(`season-year-card-${id}-2`);
+  }
+  // a phone on its side shows one season's row: the button of another season shows its row
+  if (await g(() => !!document.querySelector('#year .yr-season')?.offsetParent)) {
+    await tapOn('#year .yr-season[data-season=spring]'); await calm();
+    const rows = await g(() => [...document.querySelectorAll('#year [data-cell]')].filter((b) => b.offsetParent).map((b) => b.dataset.season));
+    if (rows.length !== 5 || rows.some((x) => x !== 'spring')) fail(`the button of the spring shows the cells ${rows.join(' ')}`);
+    await shot('season-year-spring');
+    await tapOn('#year .yr-season[data-season=winter]'); await calm();
+  }
+  await closeBook();
   await g(() => __game.season.set(null));
   if (errors.length) console.log(`seasons: ${mode}: ${errors.length} problem(s) so far`);
-  console.log(`seasons: the pack brought; the summer without snow; the winter pinned - ${s.snow} materials in snow, the cat's word said and kept; the fox's snowman of ${balls} balls - a wrong move (rung ${rung}), solved: +3 stars, the sticker kept; after a reload the snowman in the pack (${plain} -> ${made} vertices)`);
+  console.log(`seasons: the pack brought; the summer without snow; the winter pinned - ${s.snow} materials in snow, the cat's word said and kept; the fox's snowman of ${balls} balls - a wrong move (rung ${rung}), solved: +3 stars, the sticker kept; after a reload the snowman in the pack (${plain} -> ${made} vertices); the hub's winter evening - the first star, ${walk.of} carollers, both cards open; the map of the year - 20 cells, ${map.got.length} sticker, both cards`);
 }

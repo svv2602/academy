@@ -2,8 +2,10 @@
  * «Карта року» - the fifth page of the book's shelf (WORLD-31 step 2, docs/worlds/seasons.md «Книга»; a page and not an
  * eighth tab: seven fill the row of a small phone): the grid of the four seasons (rows) by the five worlds (columns; src/game/year-map.ts)
  * - a sticker got in colour, a sticker waiting as its silhouette, a cell not yet under a cloud - and beside it the cards
- * of the customs met. A tap on a sticker or a card shows its picture large and says its name (and the card's facts) in
- * the line under the page. Nothing here gives a star or records a task.
+ * of the customs met. A tap on a sticker or a card shows its picture large and says its name in the line under the
+ * page - a card's with one of its facts, the next fact at the next tap. On a phone on its side the page has room for one
+ * season's row: four buttons of the seasons beside it choose which (style: ./book-year.css). Nothing here gives a star
+ * or records a task.
  */
 import type { Save } from '../core/save';
 import type { Season } from '../game/season';
@@ -17,12 +19,12 @@ const SEASON_ICON: Readonly<Record<string, string>> = { winter: '❄️', spring
 
 /** The name of a sticker and the text of a card, for the line under the page and a tile's label. */
 export const stickerText = (key: string): string => t(`year_st_${key.replace(':', '_')}` as Key);
-export const customText = (id: string): string => `${t(`custom_${id}` as Key)}. ${t(`custom_${id}_f1` as Key)} ${t(`custom_${id}_f2` as Key)}`;
+export const customText = (id: string, fact: 1 | 2 = 1): string => `${t(`custom_${id}` as Key)}. ${t(`custom_${id}_f${fact}` as Key)}`;
 
-/** What is picked on the page (the walkthrough reads it, ?debug). */
-let picked: string | null = null;
-export const yearPage = { picked: () => picked };
-export const forgetYearPick = (): void => { picked = null; };
+/** What is picked on the page (the walkthrough reads it, ?debug), the fact of a card shown, the season shown on a phone on its side. */
+let picked: string | null = null, fact: 1 | 2 = 1, shown: Season | null = null;
+export const yearPage = { picked: () => picked, fact: () => fact };
+export const forgetYearPick = (): void => { picked = null; fact = 1; };
 
 /**
  * Draws the page into `box` (emptied first) and its line into `line`. `icon` the badge of a world (the shelf's),
@@ -33,6 +35,18 @@ export function renderYear(box: HTMLElement, line: HTMLElement, save: Pick<Save,
   isNew: (key: string) => boolean, large: (name: string) => void): void {
   box.innerHTML = '';
   const redraw = () => renderYear(box, line, save, icon, isNew, large);
+  // the season of the row on a phone on its side: the one chosen, else the first with a sticker got, else the winter
+  const show = shown ?? YEAR_SEASONS.find((x) => YEAR_WORLDS.some((w) => cellState(save, w, x) === 'got')) ?? 'winter';
+  box.dataset.show = show;
+  const seasons = document.createElement('div');
+  seasons.className = 'yr-seasons';
+  for (const x of YEAR_SEASONS) {
+    const b = document.createElement('button');
+    b.className = `tile yr-season${x === show ? ' sel' : ''}`; b.dataset.season = x; b.textContent = SEASON_ICON[x];
+    b.addEventListener('click', () => { shown = x; redraw(); });
+    seasons.appendChild(b);
+  }
+  box.appendChild(seasons);
   const grid = document.createElement('div');
   grid.className = 'yr-grid';
   // the seasons by rows and the worlds by columns: four rows and a head fit the page of a phone on its side, five do not
@@ -44,7 +58,7 @@ export function renderYear(box: HTMLElement, line: HTMLElement, save: Pick<Save,
     for (const world of YEAR_WORLDS) {
       const key = yearKey(world, season), state = cellState(save, world, season), b = document.createElement('button');
       b.className = `tile yr-cell ${state}${picked === key ? ' sel' : ''}${state === 'got' && isNew(`year:${key}`) ? ' new' : ''}`;
-      b.dataset.cell = key; b.dataset.state = state;
+      b.dataset.cell = key; b.dataset.state = state; b.dataset.season = season;
       b.innerHTML = state === 'cloud' ? '<span class="ic">☁️</span>' : `<span class="ic">${STICKERS[key].emoji}</span>`;
       if (state === 'got') {
         b.setAttribute('aria-label', stickerText(key));
@@ -68,7 +82,8 @@ export function renderYear(box: HTMLElement, line: HTMLElement, save: Pick<Save,
     b.innerHTML = `<span class="ic">${got ? c.emoji : '❔'}</span>`;
     if (got) {
       b.setAttribute('aria-label', t(`custom_${c.id}` as Key));
-      b.addEventListener('click', () => { picked = c.id; redraw(); large(customArt(c.id)); });
+      // the first tap shows the picture large and the first fact; the next taps of the same card the facts in turn
+      b.addEventListener('click', () => { const again = picked === c.id; fact = again && fact === 1 ? 2 : 1; picked = c.id; redraw(); if (!again) large(customArt(c.id)); });
       putArt(b.querySelector<HTMLElement>('.ic'), customArt(c.id));
     } else b.disabled = true;
     cards.appendChild(b);
@@ -80,7 +95,7 @@ export function renderYear(box: HTMLElement, line: HTMLElement, save: Pick<Save,
 /** The line under the page for what is picked: a card's text, a sticker's name, what a cell waits for; none - the title. */
 function lineOf(save: Pick<Save, 'year' | 'worlds'>, pick: string | null): string {
   if (!pick) return t('year_title');
-  if (CUSTOMS.some((c) => c.id === pick)) return customText(pick);
+  if (CUSTOMS.some((c) => c.id === pick)) return customText(pick, fact);
   const [world, season] = pick.split(':') as [string, Season];
   const state = cellState(save, world, season);
   return state === 'got' ? stickerText(pick) : t(state === 'waits' ? 'year_waits' : 'year_cloud');

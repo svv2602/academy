@@ -438,13 +438,13 @@ export function initBook(save: Save, book: BookInfo, on: {
     // a list of any length (PLAY-67): the tables in an area that scrolls inside the card, their header rows standing;
     // the views' buttons under it and everything else stay on the screen. Half of the skills in each table.
     const half = Math.ceil(first.length / 2);
-    $('pBody').innerHTML = `<div class="pleft"><div id="pSkills" class="pskills scroll-area">${skillTable(first.slice(0, half))}<div class="pcol">${skillTable(first.slice(half))}</div></div><div class="prow pcoderow"><button id="pRep" class="prepbtn">${t('p_rep')}</button><button id="pCode" class="pcodebtn">${t('p_code')}</button><button id="pCtl" class="pctlbtn">${t('p_ctl')}</button><button id="pSubj" class="psubjbtn">${t('p2_subj')}</button></div></div>
+    $('pBody').innerHTML = `<div class="pleft"><div id="pSkills" class="pskills scroll-area">${skillTable(first.slice(0, half))}<div class="pcol">${skillTable(first.slice(half))}</div></div><div class="prow pcoderow"><button id="pRep" class="prepbtn">${t('p_rep')}</button><button id="pCode" class="pcodebtn">${t('p_code')}</button><button id="pCtl" class="pctlbtn">${t('p_ctl')}</button><button id="pWorlds" class="pworldsbtn">${t('p_worlds')}</button><button id="pSubj" class="psubjbtn">${t('p2_subj')}</button></div></div>
       <div class="pside"><div class="pinfo">${timeBlock()}<p class="pnote"><b>${t('p_fix')}</b> · ${t('p_fix_note')}</p>
       ${hardBlock()}</div>
       <div class="pset"><div class="prow"><span>${t('p_quality')}</span><button id="pQuality" class="${save.pinTier === null ? '' : 'sel'}">${t(save.pinTier === null ? 'd0' : `q${save.pinTier}`)}</button></div>
       <div class="prow pbreak" title="${t('p_break_hint')}"><span>${t('p_break')}</span><button id="pBreak" class="${breakMinutes(save) === 0 ? '' : 'sel'}">${t(breakLabel(breakMinutes(save)))}</button></div>
       <div class="prow pvol">${(['music', 'sfx', 'voice'] as const).map((v) => `<label><span>${t(('p_' + v) as Key)}</span><input type="range" min="0" max="1" step="0.05" value="${save.vol[v]}" data-v="${v}"></label>`).join('')}</div>
-      <div class="prow preset"><button id="pRepUp" class="prepbtn">${t('p_rep')}</button><button id="pCodeUp" class="pcodebtn">${t('p_code')}</button><button id="pCtlUp" class="pctlbtn">${t('p_ctl')}</button><button id="pSubjUp" class="psubjbtn">${t('p2_subj')}</button><button id="pReset">${t('p_reset')}</button></div>
+      <div class="prow preset"><button id="pRepUp" class="prepbtn">${t('p_rep')}</button><button id="pCodeUp" class="pcodebtn">${t('p_code')}</button><button id="pCtlUp" class="pctlbtn">${t('p_ctl')}</button><button id="pWorldsUp" class="pworldsbtn">${t('p_worlds')}</button><button id="pSubjUp" class="psubjbtn">${t('p2_subj')}</button><button id="pReset">${t('p_reset')}</button></div>
       <div id="pVersion"><span class="pvl">${t('p_version')}: </span><span id="pBuilt">${__BUILD_DATE__}</span> · <span id="pCommit">${__BUILD_COMMIT__}</span>${updateLine()}${helpsLine()}</div></div></div>`;
     $('pBody').querySelectorAll<HTMLElement>('[data-fix]').forEach((b) => b.addEventListener('click', () => {
       const k = b.dataset.fix as SkillId;
@@ -468,6 +468,7 @@ export function initBook(save: Save, book: BookInfo, on: {
     // One "move the game" button is shown: under the second table, or beside "reset" on a phone held upright (style.css).
     $('pBody').querySelectorAll('.pcodebtn').forEach((b) => b.addEventListener('click', renderCode));
     $('pBody').querySelectorAll('.pctlbtn').forEach((b) => b.addEventListener('click', renderControls));
+    $('pBody').querySelectorAll('.pworldsbtn').forEach((b) => b.addEventListener('click', renderWorlds));
     $('pBody').querySelectorAll('.prepbtn').forEach((b) => b.addEventListener('click', renderReport));
     scrollCue(document.getElementById('pSkills'));
     // The version's corner is a cell of the card's grid, in the title's line (style.css), not a box laid over the body
@@ -573,8 +574,7 @@ export function initBook(save: Save, book: BookInfo, on: {
     $('pBody').innerHTML = `<div class="pctl">${CONTROL_IDS.map((id) => `<div class="prow"><span>${t(`p_ctl_${id}` as Key)}</span>${CONTROL_STEPS.map((k) =>
       `<button data-ctl="${id}" data-step="${k}" class="${step(id) === k ? 'sel' : ''}">${t(`p_ctl_${id}_${k}` as Key)}</button>`).join('')}</div>`).join('')}
       <div class="prow"><span>${t('p_hints')}</span>${HINTS.map((k) => `<button data-hints="${k}" class="${(save.hints ?? 'world') === k ? 'sel' : ''}">${t(`p_hints_${k}` as Key)}</button>`).join('')}</div>
-      <div class="prow pfree"><span>${t('p2_free')}</span><button id="pFree" class="${save.freeArches === true ? 'sel' : ''}">${t(save.freeArches === true ? 'p2_free_on' : 'p2_free_off')}</button></div>
-      <div class="pcfoot"><div class="prow pday" title="${t('p_day_hint')}"><span>${t('p_day')}</span><button id="pDay" class="${save.daytime === 'day' ? 'sel' : ''}">${t(save.daytime === 'day' ? 'day_always' : 'day_clock')}</button></div><button id="pCtlBack" title="${t('p_ctl_note')}">${t('p_code_back')}</button></div></div>`;
+      <div class="pcfoot"><p class="pnote">${t('p_ctl_note')}</p><button id="pCtlBack">${t('p_code_back')}</button></div></div>`;
     $('pBody').querySelectorAll<HTMLElement>('[data-ctl]').forEach((b) => b.addEventListener('click', () => {
       const id = b.dataset.ctl as ControlId, k = b.dataset.step as ControlStep;
       const next: Controls = { ...(save.controls ?? {}) };
@@ -588,12 +588,25 @@ export function initBook(save: Save, book: BookInfo, on: {
       if (k === 'world') delete save.hints; else save.hints = k;
       on.change(); renderControls();
     }));
-    // the free pass between the worlds (the explorer's key, PLAY-36): on - the next arch by the artifact alone
-    $('pFree').addEventListener('click', () => { if (save.freeArches === true) delete save.freeArches; else save.freeArches = true; on.change(); renderControls(); });
-    // The time of day (the customer's «4 - да», 2026-12-08): by the device's clock, or always the day (src/game/daytime.ts);
-    // in the row of «back», where the note of the view was (it is the button's title now: the main view had no room)
-    $('pDay').addEventListener('click', () => { save.daytime = save.daytime === 'day' ? 'clock' : 'day'; on.change(); renderControls(); });
     $('pCtlBack').addEventListener('click', renderParents);
+  };
+  // The worlds (WORLD-31, the customer's «(б)» of 2026-12-11): a view of its own with the three choices of how the worlds
+  // are - the free pass between them, the time of day, the season - moved here from the controls' view, which had no
+  // room for a third. Each applies as the controls' do: written at once, seen at the next entry of a place.
+  const renderWorlds = () => {
+    const row = (cls: string, id: string, label: Key, on: boolean, text: Key, hint?: Key) =>
+      `<div class="prow ${cls}"${hint ? ` title="${t(hint)}"` : ''}><span>${t(label)}</span><button id="${id}" class="${on ? 'sel' : ''}">${t(text)}</button></div>`;
+    $('pBody').innerHTML = `<div class="pctl pworlds">${row('pfree', 'pFree', 'p2_free' as Key, save.freeArches === true, (save.freeArches === true ? 'p2_free_on' : 'p2_free_off') as Key)}
+      ${row('pday', 'pDay', 'p_day', save.daytime === 'day', save.daytime === 'day' ? 'day_always' : 'day_clock', 'p_day_hint')}
+      ${row('pseason', 'pSeason', 'p_season', save.season === 'summer', save.season === 'summer' ? 'season_summer' : 'season_clock', 'p_season_hint')}
+      <div class="pcfoot"><p class="pnote">${t('p_ctl_note')}</p><button id="pWorldsBack">${t('p_code_back')}</button></div></div>`;
+    // the free pass between the worlds (the explorer's key, PLAY-36): on - the next arch by the artifact alone
+    $('pFree').addEventListener('click', () => { if (save.freeArches === true) delete save.freeArches; else save.freeArches = true; on.change(); renderWorlds(); });
+    // the time of day (the customer's «4 - да», 2026-12-08): by the device's clock, or always the day (src/game/daytime.ts)
+    $('pDay').addEventListener('click', () => { save.daytime = save.daytime === 'day' ? 'clock' : 'day'; on.change(); renderWorlds(); });
+    // the season (src/game/season.ts): by the device's calendar (no field), or always the summer
+    $('pSeason').addEventListener('click', () => { if (save.season === 'summer') delete save.season; else save.season = 'summer'; on.change(); renderWorlds(); });
+    $('pWorldsBack').addEventListener('click', renderParents);
   };
   const renderCode = () => {
     $('pBody').innerHTML = `<div class="pcode"><p class="pnote">${t('p_code_note')}</p>

@@ -15,11 +15,21 @@
 #book .tile.yr-custom { position: relative; width: 64px; height: 64px; }
 #book .tile.yr-custom .ic.art { position: absolute; inset: 3px; display: block; }
 #book .tile.yr-custom.sil .ic { opacity: .35; }
-/* a phone on its side: the five rows and the head within the page's height */
+/* the buttons of the seasons: only on a phone on its side (below) */
+#book .yr-seasons { display: none; }
+#book .tile.yr-season { width: 44px; height: 44px; font-size: 22px; }
+#book .tile.yr-season.sel { box-shadow: 0 0 0 4px #a56bff; }
+/* a phone on its side: four rows of the seasons do not fit the page's height with the line under it - one row, the
+   season chosen by its button (two by two beside it: a column of four ran into the line), the cards of the customs in a column on the right */
 @media (max-height: 480px) and (min-aspect-ratio: 5/4) {
-  #book .yr-grid { grid-template-columns: 24px repeat(5, 40px); grid-template-rows: 22px; grid-auto-rows: 40px; gap: 3px; }
-  #book .tile.yr-cell { width: 40px; height: 40px; }
+  #book .collect-body > .year { flex-wrap: nowrap; gap: 12px; }
+  #book .yr-seasons { display: grid; grid-template-columns: repeat(2, 44px); gap: 4px; }
+  #book .yr-grid { grid-template-columns: repeat(5, 44px); grid-template-rows: 22px; grid-auto-rows: 44px; gap: 4px; }
+  #book .yr-corner, #book .yr-head { display: none; }
+  #book .tile.yr-cell { width: 44px; height: 44px; }
   #book .yr-head, #book .yr-badge { font-size: 18px; }
-  #book .yr-customs { grid-template-columns: repeat(2, 56px); }
+  #book .year:not([data-show="winter"]) .yr-cell[data-season="winter"], #book .year:not([data-show="spring"]) .yr-cell[data-season="spring"],
+  #book .year:not([data-show="summer"]) .yr-cell[data-season="summer"], #book .year:not([data-show="autumn"]) .yr-cell[data-season="autumn"] { display: none; }
+  #book .yr-customs { grid-template-columns: 56px; }
   #book .tile.yr-custom { width: 56px; height: 56px; }
 }

@@ -13,7 +13,7 @@ const uk = {
   p2_math: 'Математика', p2_logic: 'Логіка і памʼять', p2_en: 'Англійська', p2_read: 'Читання',
   p2_less: 'менше', p2_same: 'як є', p2_more: 'більше',
   p2_english: 'Англійська в грі', p2_on: 'увімкнена', p2_off: 'вимкнена',
-  // the explorer's key (PLAY-36): in the view of the controls (src/ui/ui.ts renderControls)
+  // the explorer's key (PLAY-36): in the view of the worlds (src/ui/ui.ts renderWorlds)
   p2_free: 'Вільний перехід між світами', p2_free_on: 'увімкнений', p2_free_off: 'вимкнений',
   p2_note: 'Як часто предмет зʼявляється в повторах, загадкових зірках і проханнях Піпа. «Зараз» — за останні 20 завдань.',
 } satisfies Record<string, string>;
