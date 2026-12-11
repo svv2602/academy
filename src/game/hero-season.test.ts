@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import SEASON from '../../tools/hero/season.json';
-import { amuletParts, appendWear, bootsOn, CUT_FROM, NO_CUT, SEASON_THINGS, WEAR_FROM, wearMaterial, wearParts, type WearRow } from './hero-season';
+import { amuletParts, appendWear, bootsOn, CUT_FROM, NO_CUT, SEASON_THINGS, shownThings, WEAR_FROM, wearMaterial, wearParts, type WearRow } from './hero-season';
 
 // The table season.py writes into the model: a row per thing (season.json), then the smooth cap of hair under the hat
 // (part 70) in place of her hair, every hairdo and the scalp (under_hat.common); a made-up row 77 for a hairdo of its own.
@@ -31,20 +31,33 @@ describe('her season wear on her one mesh (src/game/hero-season.ts)', () => {
     expect(wearParts([0, 1, 2], TABLE.filter((r) => r.id !== 'hat'), ['hat'], isDress)).toEqual([0, 1, 2]);
   });
 
+  it('with the helmet on, the scarf is not shown (the customer 2026-12-11: «2. Со шлемом без шарфа»)', () => {
+    expect(shownThings(['hat', 'scarf', 'mittens'])).toEqual(['hat', 'mittens']);
+    expect(shownThings(['scarf', 'boots'])).toEqual(['scarf', 'boots']);
+    expect(wearParts([0, 1, 2], TABLE, ['hat', 'scarf'], isDress)).toEqual([0, 2, 50, 70]);
+    expect(wearParts([0, 1, 12], TABLE, ['hat', 'scarf', 'jacket', 'mittens'], isDress)).toEqual([0, 50, 52, 54, 70]);
+    // a model without the helmet keeps the scarf
+    expect(wearParts([0, 1, 2], TABLE.filter((r) => r.id !== 'hat'), ['hat', 'scarf'], isDress)).toEqual([0, 1, 2, 51]);
+  });
+
   it('hangs the medallion of the Wheel of the Year: dim, lit stones by season, its copy over a scarf or a coat', () => {
     const A = SEASON.amulet, S = ['winter', 'spring', 'summer', 'autumn'] as const;
     // the parts season.py writes: the medallion, its four lit stones, then the same five over a scarf or a coat - all things
     const rows: WearRow[] = [
       { part: A.part, id: 'amulet' }, ...S.map((s, i) => ({ part: A.part + 1 + i, id: `amulet-${s}` })),
       { part: A.part + 5, id: 'amulet-over' }, ...S.map((s, i) => ({ part: A.part + 6 + i, id: `amulet-over-${s}` })),
+      { part: A.over_cord_parts[0], id: 'amulet-over-cord' }, { part: A.over_cord_parts[1], id: 'amulet-over-cord-helmet' },
     ];
     for (const r of rows) expect(r.part >= WEAR_FROM && r.part < CUT_FROM && !SEASON.items.some((i) => i.part === r.part), r.id).toBe(true);
     const T = [...TABLE, ...rows];
     expect(amuletParts(T, [], null)).toEqual([]);
     expect(amuletParts(T, [], [])).toEqual([58]);
     expect(amuletParts(T, ['hat', 'boots'], ['autumn', 'winter', 'winter'])).toEqual([58, 59, 62]);
-    expect(amuletParts(T, ['scarf'], ['spring'])).toEqual([63, 65]);
-    expect(amuletParts(T, ['jacket'], [...S])).toEqual([63, 64, 65, 66, 67]);
+    expect(amuletParts(T, ['scarf'], ['spring'])).toEqual([63, 65, 68]);
+    expect(amuletParts(T, ['jacket'], [...S])).toEqual([63, 64, 65, 66, 67, 68]);
+    // the scarf is not shown under the helmet: the medallion hangs as without it, over a coat still over it
+    expect(amuletParts(T, ['hat', 'scarf'], ['spring'])).toEqual([58, 60]);
+    expect(amuletParts(T, ['hat', 'scarf', 'jacket'], ['spring'])).toEqual([63, 65, 69]);
     expect(amuletParts(TABLE, [], [...S])).toEqual([]);
   });
 

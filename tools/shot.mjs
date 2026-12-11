@@ -2081,8 +2081,10 @@ try {
           // ---- her season wear (src/game/hero-season.ts, glued onto her mesh): each set draws its parts - under the hat
           // the cap of hair, under a coat no dress - in no draw call of its own: the same frame drawn with the set on and
           // off costs the same calls (its triangles more); pictures from the front and from behind ----
-          const SETS = [['winter', 'hair-buns', ['hat', 'scarf', 'mittens', 'boots'], '0,2,50,51,52,53,70'],
-            ['jacket', 'hair-own', ['hat', 'scarf', 'mittens', 'boots', 'jacket'], '0,50,51,52,53,54,70'],
+          // (with the helmet on the scarf is not shown - the customer 2026-12-11: «2. Со шлемом без шарфа»)
+          const SETS = [['winter', 'hair-buns', ['hat', 'scarf', 'mittens', 'boots'], '0,2,50,52,53,70'],
+            ['jacket', 'hair-own', ['hat', 'scarf', 'mittens', 'boots', 'jacket'], '0,50,52,53,54,70'],
+            ['scarf', 'hair-own', ['scarf', 'mittens'], '0,1,2,51,52'],
             ['autumn', 'hair-curls', ['raincoat', 'wellies', 'umbrella'], '0,3,33,55,56,57']];
           for (const [name, hair, things, parts] of SETS) {
             const got = await g(async ([h, t]) => {
@@ -2118,10 +2120,15 @@ try {
           await g(() => __game.wardrobe.season([]));
           console.log(`her season wear (the new heroine): ${SETS.length} sets glued on and drawn`);
           // ---- the medallion of the Wheel of the Year (WORLD-31; src/game/hero-season.ts amuletParts): dim, every stone lit,
-          // and its copy hung over a scarf - its parts drawn and no draw call of its own; near pictures from the front and ¾ ----
-          const AMULETS = [['dim', [], [], '0,1,2,58'], ['lit', ['winter', 'spring', 'summer', 'autumn'], [], '0,1,2,58,59,60,61,62'],
-            ['scarf', ['winter', 'spring', 'summer', 'autumn'], ['hat', 'scarf'], '0,2,50,51,63,64,65,66,67,70']];
-          for (const [name, lit, things, parts] of AMULETS) {
+          // its copy hung over a scarf, over the helmet's winter set (the scarf not shown: the medallion as without it) and
+          // over a coat - its parts drawn and no draw call of its own; near pictures from the front and ¾, the helmet's sets
+          // also from four sides as the season's sets (the sheet for the customer) ----
+          const ALL = ['winter', 'spring', 'summer', 'autumn'];
+          const AMULETS = [['dim', [], [], '0,1,2,58'], ['lit', ALL, [], '0,1,2,58,59,60,61,62'],
+            ['scarf', ALL, ['scarf'], '0,1,2,51,63,64,65,66,67,68'],
+            ['winter', ALL, ['hat', 'scarf', 'mittens', 'boots'], '0,2,50,52,53,58,59,60,61,62,70', true],
+            ['jacket', ALL, ['hat', 'scarf', 'mittens', 'boots', 'jacket'], '0,50,52,53,54,63,64,65,66,67,69,70', true]];
+          for (const [name, lit, things, parts, round] of AMULETS) {
             const got = await g(async ([l, t]) => {
               __game.wardrobe.wear('cut-own'); __game.wardrobe.wear('hair-own');
               if (!(await __game.wardrobe.season(t)) && t.length) return 'season wear not put on';
@@ -2151,6 +2158,24 @@ try {
               await gameWait(0.6); await shot(`hero-amulet-${name}${side}`);
             }
             await g(() => { __game.scene.onBeforeRender = () => {}; });
+            if (round) {
+              // her head and chest from four sides, the camera held as above, farther and higher
+              for (const [side, by] of [['', 0], ['-three-quarter', Math.PI / 4], ['-side', Math.PI / 2], ['-back', Math.PI]]) {
+                await g((b) => {
+                  const T = __game.THREE, hero = __game.hero, chest = new T.Vector3(), f = new T.Vector3();
+                  __game.scene.onBeforeRender = () => {
+                    hero.model.getObjectByName('spine_03').getWorldPosition(chest);
+                    hero.root.getWorldDirection(f).applyAxisAngle(new T.Vector3(0, 1, 0), b);
+                    __game.camera.position.copy(chest).addScaledVector(f, 1.3).add(new T.Vector3(0, 0.3, 0));
+                    __game.camera.lookAt(chest.x, chest.y + 0.18, chest.z);
+                    __game.camera.updateMatrixWorld();
+                  };
+                }, by);
+                await gameWait(0.6); await shot(`hero-amulet-${name}-round${side}`);
+              }
+              await g(() => { __game.scene.onBeforeRender = () => {}; });
+              await g(() => { __game.closeup(3.2); __game.cam.yaw = 0; });
+            }
           }
           await g(async () => { await __game.wardrobe.amulet(null); await __game.wardrobe.season([]); __game.closeup(3.2); __game.cam.yaw = 0; });
           console.log(`the medallion (the new heroine): ${AMULETS.length} ways drawn`);
@@ -4987,7 +5012,8 @@ try {
               return want.every(([n, on]) => seen.has(n) === on);
             }, parts, { timeout: T(30000) }) /* clock: ceiling */;
             await g(async () => { __game.wardrobe.give(['season-hat', 'season-scarf', 'season-boots']); await __game.wardrobe.place('winter'); });
-            await has([[50, true], [51, true], [53, true]]).catch(async () => fail(`her winter set is not on in a winter place: ${await drawn()}`));
+            // (her scarf is hers and on, but not drawn under the helmet - the customer 2026-12-11: «2. Со шлемом без шарфа»)
+            await has([[50, true], [51, false], [53, true]]).catch(async () => fail(`her winter set is not on in a winter place (the helmet, no scarf under it): ${await drawn()}`));
             await tab('season');
             const seasonTiles = await g(() => [...document.querySelectorAll('#shopItems [data-season]')].map((b) => b.dataset.season));
             if (seasonTiles.length !== 8) fail(`the season tab shows ${seasonTiles.join(', ')}`);
@@ -4999,10 +5025,10 @@ try {
             if ((await stored()).wardrobe?.owned?.includes('season-jacket')) fail('trying the jacket on reached the save');
             await shot('shop-season');
             await tap('#shopItems [data-season=season-scarf]'); await calm();
-            await has([[51, false], [54, false]]).catch(async () => fail(`the scarf taken off still drawn, or the jacket stays: ${await drawn()}`));
+            await has([[51, false], [54, false], [50, true]]).catch(async () => fail(`the scarf taken off still drawn, or the jacket stays: ${await drawn()}`));
             if (!(await stored()).wardrobe?.off?.includes('season-scarf')) fail('the scarf taken off is not stored');
             await tap('#shopItems [data-season=season-scarf]'); await calm();
-            await has([[51, true]]).catch(async () => fail(`the scarf put back on is not drawn: ${await drawn()}`));
+            await has([[50, true], [51, false]]).catch(async () => fail(`the scarf put back on is drawn under the helmet: ${await drawn()}`));
             if ((await stored()).wardrobe?.off) fail('the scarf put back on is still stored as off');
             await tap('#shopItems [data-season=season-raincoat]'); await calm();
             await has([[55, true], [50, false]]).catch(async () => fail(`the raincoat tried on draws ${await drawn()}`));

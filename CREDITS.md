@@ -35,11 +35,13 @@ skeleton (CC0 1.0, above), the fair right side of the hair toned like the dark l
 
 Her season wear (behind `?hero=new`, the customer's word of 2026-12-11: "да, зима и осень сейчас"; `models-src/hero-season/season.glb`,
 shipped as `public/models/hero-season/` with its texture, out of the first load; built with `tools/hero/season.py`): a
-knitted hat, a scarf, mittens, warm boots, a jacket, a raincoat, rubber boots and an umbrella - eight 3D models generated
+scarf, mittens, warm boots, a jacket, a raincoat, rubber boots and an umbrella - seven 3D models generated
 with the model Tripo v3.1 through the Magnific service on 2026-12-11 on the customer's paid subscription; under the
 Magnific AI Products Terms (§7) the result belongs to the subscriber, so it is dedicated to the public domain under CC0
 1.0. Their input pictures were generated with the model Seedream 5.5 through the same service on 2026-12-11. Fitting to
-her, weights on her skeleton, the hairdo cut under the hat and the atlas are our own.
+her, weights on her skeleton, the smooth cap of hair under the hat and the atlas are our own; so are the winter helmet
+with its pompoms (our own shapes and knit picture, in place of a generated hat the customer turned down on 2026-12-11)
+and the medallion of the Wheel of the Year.
 
 Heroine as a child (TECH-14; `models-src/hero/child.glb`, built with `tools/hero/`): the mesh and its texture
 were generated with the Meshy service (https://www.meshy.ai) on a paid plan on 2026-11-15; under Meshy's terms for

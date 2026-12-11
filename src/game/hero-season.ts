@@ -28,12 +28,22 @@ const COATS: readonly SeasonThing[] = ['jacket', 'raincoat'];
 export interface WearRow extends PartRow { of?: number[] }
 
 /**
- * The parts she shows with the season's `things` on, from the parts of her outfit (hero.ts partsOf): each thing's part;
+ * The things of `things` she shows: with the helmet on, not the scarf (the customer 2026-12-11: «2. Со шлемом без
+ * шарфа» - the helmet's foot covers her neck down to her shoulders, and the scarf would poke through it).
+ */
+export function shownThings(things: readonly SeasonThing[]): SeasonThing[] {
+  return things.includes('hat') ? things.filter((t) => t !== 'scarf') : [...things];
+}
+
+/**
+ * The parts she shows with the season's `things` on, from the parts of her outfit (hero.ts partsOf): each thing's part
+ * (the shown ones, shownThings);
  * under the hat her hair (her own or a hairdo) gives way to its cut copy; under a coat her dress is hidden (the lead,
  * 2026-12-11: "платье под курткой скрыто"). A thing the table lacks is not shown.
  */
-export function wearParts(parts: readonly number[], table: readonly WearRow[], things: readonly SeasonThing[], dresses: (p: number) => boolean): number[] {
+export function wearParts(parts: readonly number[], table: readonly WearRow[], worn0: readonly SeasonThing[], dresses: (p: number) => boolean): number[] {
   const part = (id: string) => table.find((r) => r.id === id && r.part >= WEAR_FROM && r.part < CUT_FROM)?.part;
+  const things = part('hat') !== undefined ? shownThings(worn0) : [...worn0];
   const worn = things.map(part).filter((p): p is number => p !== undefined);
   if (!worn.length) return [...parts];
   const on = (t: SeasonThing) => things.includes(t) && part(t) !== undefined;
@@ -48,16 +58,20 @@ export function wearParts(parts: readonly number[], table: readonly WearRow[], t
 /**
  * The medallion of the Wheel of the Year (WORLD-31, the seasons' code holds which stones are lit and calls
  * hero.ts wearAmulet): its parts in the wear's table - the rim, cord, middle and four dim stones (`amulet`) and each
- * season's lit stone over its dim one (`amulet-<season>`). Over a scarf or a coat she wears its copy hung in front of them
- * (`amulet-over…`). None with `lit` null, the dim stones only with []. Parts the table lacks are left out.
+ * season's lit stone over its dim one (`amulet-<season>`). Over a scarf (a shown one) or a coat she wears its copy hung in
+ * front of them (`amulet-over…`) with its cord round them (`amulet-over-cord`) - or, with the helmet on, round her neck
+ * inside it (`amulet-over-cord-helmet`). None with `lit` null, the dim stones only with []. Parts the table lacks are left out.
  */
 export function amuletParts(table: readonly WearRow[], things: readonly SeasonThing[], lit: readonly Season[] | null): number[] {
   if (lit === null) return [];
-  const over = things.some((t) => t === 'scarf' || COATS.includes(t)) ? 'amulet-over' : 'amulet';
   const part = (id: string) => table.find((r) => r.id === id && r.part >= WEAR_FROM && r.part < CUT_FROM)?.part;
+  const shown = part('hat') !== undefined ? shownThings(things) : things;
+  const over = shown.some((t) => t === 'scarf' || COATS.includes(t)) ? 'amulet-over' : 'amulet';
   const base = part(over);
   if (base === undefined) return [];
-  return [base, ...[...new Set(lit)].map((s) => part(`${over}-${s}`)).filter((p): p is number => p !== undefined)].sort((a, b) => a - b);
+  // the copy over a scarf or a coat has its cord apart: round them, or round her neck inside the helmet while it is on
+  const cord = over === 'amulet-over' ? part(shown.includes('hat') ? 'amulet-over-cord-helmet' : 'amulet-over-cord') : undefined;
+  return [base, ...[...new Set(lit)].map((s) => part(`${over}-${s}`)), cord].filter((p): p is number => p !== undefined).sort((a, b) => a - b);
 }
 
 /** Whether boots are among the `things`: her body below the ankles is not drawn then. */

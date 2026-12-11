@@ -17,7 +17,7 @@ Run from the repository root (Blender 4.x or later):
 - the raw Tripo things: season.json `src` (NOT in the repository); her clips: models-src/hero/anims.glb (Idle);
 - <out>.season.json next to it: the report.
 Fitting, all in her rest pose (T; UAL looks along -Y, her left is +X), each thing turned to face -Y first:
-- head (the hat): its width to `width`, its lower edge at `bottom`, on Head;
+- head (a hat; none now - the hat is our own helmet, `helmet`): its width to `width`, its lower edge at `bottom`, on Head;
 - neck (the scarf): its width to `width`, its top at `top`, the body's weights under it;
 - hands (the mittens): the cord under `cord` of the height cut off, the pair split, each turned along its arm, its
   length `length` from the wrist (`wrist`), on hand_l / hand_r;
@@ -32,6 +32,7 @@ Fitting, all in her rest pose (T; UAL looks along -Y, her left is +X), each thin
 - hand (the umbrella): its canopy `width` wide, upright in her LEFT hand as Idle holds it (the arm down): placed there
   and moved back by the hand's turn from the rest pose to Idle, so the skin brings it upright again.
 """
+import random
 import tempfile
 import bpy, bmesh, json, math, sys
 import numpy as np
@@ -408,8 +409,315 @@ hand_rest = Y_UP @ world_of(hj, 'hand_l', {}) @ Y_UP.inverted()
 hand_idle = Y_UP @ world_of(hj, 'hand_l', idle_rot) @ Y_UP.inverted()
 report['idle_hand_turn_deg'] = round(math.degrees((hand_rest.inverted() @ hand_idle).to_quaternion().angle), 1)
 
+
+def hexc(h):
+    return [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+
+
+def lin(c):
+    return [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+
+
+def tube(bm, path, r, segs=8, closed=False):
+    rings = []
+    n = len(path)
+    for i, p in enumerate(path):
+        a = path[(i + 1) % n] if closed or i + 1 < n else p
+        b = path[i - 1] if closed or i > 0 else p
+        t = (a - b).normalized()
+        side = t.cross(Vector((0, 0, 1)))
+        if side.length < 1e-6:
+            side = t.cross(Vector((0, 1, 0)))
+        side.normalize()
+        up = side.cross(t).normalized()
+        rings.append([bm.verts.new(p + (side * math.cos(2 * math.pi * k / segs) + up * math.sin(2 * math.pi * k / segs)) * r) for k in range(segs)])
+    for i in range(n if closed else n - 1):
+        r0, r1 = rings[i], rings[(i + 1) % n]
+        for k in range(segs):
+            bm.faces.new((r0[k], r0[(k + 1) % segs], r1[(k + 1) % segs], r1[k]))
+    if not closed:
+        for ring, rev in ((rings[0], True), (rings[-1], False)):
+            c = bm.verts.new(sum((v.co for v in ring), Vector()) / segs)
+            for k in range(segs):
+                f = (ring[k], ring[(k + 1) % segs], c) if not rev else (ring[(k + 1) % segs], ring[k], c)
+                bm.faces.new(f)
+
+
+# The winter helmet (the customer 2026-12-11: «зимню шапку-шлем з бумбонами» in place of the hat): a knitted hood of our
+# own shapes - over her head, ears, nape and neck down to her shoulders, her face open in an oval (the fringe of the cap
+# of hair below its brow), a knitted roll round the face and round the foot, two pompoms (`poms`: `top` - on the crown,
+# like ears; `ties` - one at the end of each tie from below the ears). Its shape is the hull of what it covers, seen
+# from the middle of her head: her face and ears, her neck and the tops of her shoulders, the cap of hair under it (the
+# ellipsoid of the hat's box, as under_hat builds it: her body has no back of the head), smoothed and stood off by
+# `thick`. Its knit is a picture of its own (stripes of the scarf's colours, the stitches drawn), its rolls ribbed.
+HAT_BOX = None
+
+
+def knit_image(c):
+    n = 512
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32)
+    px = np.ones((n, n, 4), np.float32)
+    cols = [hexc(h) for h in c['stripes']]   # the picture is read as sRGB: the colours as they are
+    # the body of the knit (v 0.25..1 of the picture): bands of the stripes, the stitches as rows of V-shaped loops
+    band = np.clip(((y - n / 4) / (3 * n / 4) * c['bands']).astype(int), 0, c['bands'] - 1) % len(cols)   # the last row too: no ring of the next stripe at the crown
+    base = np.array(cols, np.float32)[band]
+    cx, cy = (x % 16) / 16 - 0.5, (y % 12) / 12
+    loop = np.exp(-((np.abs(cx) - 0.22 - (cy - 0.5) * 0.18) ** 2) / 0.012)
+    shade = 0.78 + 0.26 * loop
+    # towards the crown, where the rows meet in one point, the stitches fade into the plain knit by degrees (a plain
+    # disc there showed as a patch, the stitches pinched into a star)
+    fade = np.clip((y - n * 0.8) / (n * 0.17), 0, 1)
+    shade = shade * (1 - fade) + 0.9 * fade
+    # the rolls (v 0..0.25, u 0..0.5): ribs of the first stripe's colour; the pompoms (u 0.5..1): fluff of their own
+    rib = 0.8 + 0.25 * np.exp(-(((x % 10) / 10 - 0.5) ** 2) / 0.03)
+    rng = np.random.default_rng(7)
+    fluff = 0.82 + 0.22 * rng.random((n, n)).astype(np.float32)
+    low = y < n / 4
+    shade = np.where(low, np.where(x < n / 2, rib, fluff), shade)
+    base = np.where(low[..., None], np.where((x < n / 2)[..., None], np.array(hexc(c['roll']), np.float32),
+                                                np.array(hexc(c['pompom']), np.float32)), base)
+    px[..., :3] = np.clip(base * shade[..., None], 0, 1)
+    img = bpy.data.images.new('helmet_knit', n, n)
+    img.pixels.foreach_set(px.ravel())
+    path = str(Path(tempfile.gettempdir()) / 'helmet_knit.png')
+    img.filepath_raw = path
+    img.file_format = 'PNG'
+    img.save()
+    return bpy.data.images.load(path)
+
+
+def tubeobj(name, path, r, uv, closed=True):
+    bm = bmesh.new()
+    tube(bm, path, r, 10, closed=closed)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    m = bpy.data.meshes.new(name)
+    bm.to_mesh(m)
+    bm.free()
+    ob = bpy.data.objects.new(name, m)
+    bpy.context.scene.collection.objects.link(ob)
+    m.uv_layers.new(name='UVMap')
+    n = len(m.uv_layers.active.data)
+    for k, d in enumerate(m.uv_layers.active.data):
+        d.uv = uv(k, n)
+    m.shade_smooth()
+    return ob
+
+
+# the pompoms: lumpy spheres of the fluff
+def pompom(at, r):
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r, matrix=Matrix.Translation(at))
+    rng = random.Random(int(at.x * 1000) + 3)
+    for v in bm.verts:
+        v.co = at + (v.co - at) * (1 + 0.12 * (rng.random() - 0.5))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    m = bpy.data.meshes.new('pompom')
+    bm.to_mesh(m)
+    bm.free()
+    ob = bpy.data.objects.new('pompom', m)
+    bpy.context.scene.collection.objects.link(ob)
+    m.uv_layers.new(name='UVMap')
+    rng2 = random.Random(5)
+    for d in m.uv_layers.active.data:
+        d.uv = (0.55 + 0.4 * rng2.random(), 0.02 + 0.2 * rng2.random())
+    m.shade_smooth()
+    return ob
+
+
+def helmet(c):
+    global HAT_BOX
+    # the box of the hat it replaced (the cap of hair under it is built on that box, as it was): its numbers, the
+    # generated hat itself is gone (the customer 2026-12-11: «шапка нет»)
+    HAT_BOX = (Vector(c['box'][0]), Vector(c['box'][1]))
+    U = CONF['under_hat']
+    hl, hh = HAT_BOX
+    uc = Vector(((hl.x + hh.x) / 2, (hl.y + hh.y) / 2 + U.get('dy', 0.0), hl.z))
+    urx, ury, urz = (hh.x - hl.x) / 2 * U['kx'], (hh.y - hl.y) / 2 * U['ky'], (hh.z - hl.z) * U['ky']
+    neck = joint('neck_01')
+    foot = neck.z - c['foot']
+    cover = points(her, lambda q, p: q == 0 and p.z > foot and (p.z > neck.z + 0.04 or abs(p.x) < c['shoulders']))
+    for i in range(48):   # the cap of hair: its ellipsoid above the hat's edge and down to the nape behind
+        t = 2 * math.pi * i / 48
+        for j in range(13):
+            e = math.pi / 2 * j / 12
+            cover.append(Vector((uc.x + urx * math.cos(e) * math.sin(t), uc.y - ury * math.cos(e) * math.cos(t), uc.z + min(urz, c['crown'] - uc.z) * math.sin(e))))
+        if math.cos(t) < 0.3:   # the back and the sides go down to the nape
+            for j in range(1, 6):
+                cover.append(Vector((uc.x + urx * (1 - 0.06 * j) * math.sin(t), uc.y - ury * (1 - 0.06 * j) * math.cos(t), uc.z - U['back'] * j / 5)))
+    C = Vector((0, uc.y + c.get('cy', 0), c['centre']))
+    SEG, RU, RL = c['segments'], c['rows'][0], c['rows'][1]
+    # the hull: above her middle, rays from it (elevation from the crown down to level); below it, level rays from
+    # her axis at each height down to the foot (her neck, the nape) - for each the farthest point near the ray
+    P = np.array([tuple(p) for p in cover])
+    rows = []   # (origin, [directions])
+    for j in range(RU + 1):
+        e = math.radians(90 * (1 - j / RU))
+        rows.append((C.copy(), [Vector((math.cos(e) * math.sin(2 * math.pi * i / SEG), -math.cos(e) * math.cos(2 * math.pi * i / SEG), math.sin(e))) for i in range(SEG)]))
+    for k in range(1, RL + 1):
+        z = C.z - (C.z - foot) * k / RL
+        rows.append((Vector((0, C.y, z)), [Vector((math.sin(2 * math.pi * i / SEG), -math.cos(2 * math.pi * i / SEG), 0)) for i in range(SEG)]))
+    cone = math.cos(math.radians(c['cone']))
+    dz = (C.z - foot) / RL
+    R = np.zeros((len(rows), SEG))
+    for j, (O, ds) in enumerate(rows):
+        Q = P - np.array(tuple(O))
+        if j > RU:
+            Q = Q[np.abs(Q[:, 2]) < dz]
+            Q = Q * np.array([1, 1, 0])
+        n = np.linalg.norm(Q, axis=1)
+        ok = n > 1e-6
+        Q, n = Q[ok], n[ok]
+        for i, d in enumerate(ds):
+            dd = np.array(tuple(d))
+            near = (Q @ dd) / n > cone
+            R[j, i] = (Q[near] @ dd).max() if near.any() else 0
+    R[0, :] = 0
+    for _ in range(60):
+        if (R[1:] > 0).all():
+            break
+        m = R == 0
+        nb = np.stack([np.roll(R, 1, 1), np.roll(R, -1, 1), np.vstack([R[:1], R[:-1]]), np.vstack([R[1:], R[-1:]])])
+        cnt = (nb > 0).sum(0)
+        R = np.where(m & (cnt > 0), np.where(nb > 0, nb, 0).sum(0) / np.maximum(cnt, 1), R)
+    R[0, :] = R[1, :].mean() * 0.25
+    def sm(A):
+        return (np.roll(A, 1, 1) + np.roll(A, -1, 1) + np.vstack([A[:1], A[:-1]]) + np.vstack([A[1:], A[-1:]]) + 4 * A) / 8
+    for _ in range(c['smooth']):
+        R = np.maximum(R, sm(R))
+        R = sm(R)
+    # under the ears the hood narrows to her neck in a slope, not a shelf: the lower rows smoothed down their columns
+    t0 = RU + max(1, round((C.z - c['taper_from']) / dz))   # from below her ears down
+    for _ in range(c['taper']):
+        L = R.copy()
+        L[t0:-1] = (R[t0 - 1:-2] + 2 * R[t0:-1] + R[t0 + 1:]) / 4
+        L[-1] = (R[-2] + R[-1]) / 2
+        R = L
+    # and from there to the foot it closes in on her neck: the neck's own hull (+ `neck_room`) at the foot
+    ring = [p for p in points(her, lambda q, p: q == 0 and abs(p.z - neck.z) < 0.015 and abs(p.x) < 0.08)]
+    ny = sum(p.y for p in ring) / len(ring)
+    neck_r = max(math.hypot(p.x, p.y - ny) for p in ring) + c['neck_room']
+    n_low = len(R) - t0
+    for k in range(n_low):
+        f = smooth(k / max(1, n_low - 1))
+        O, ds = rows[t0 + k]
+        # the ring's middle moves to her neck's: where a ray of the old middle reached, the new one reaches too
+        old = [O + d * R[t0 + k, i] for i, d in enumerate(ds)]
+        O2 = Vector((0, C.y + (ny - C.y) * f, O.z))
+        rows[t0 + k] = (O2, ds)
+        for i, d in enumerate(ds):
+            R[t0 + k, i] = max(0.0, (old[i] - O2).dot(d)) * (1 - f) + neck_r * f
+    # the crown: one point, the rows round it evened out towards it (their unevenness made a dimple at the point)
+    for j in range(1, c['crown_rows'] + 1):
+        w = 1 - (j - 1) / c['crown_rows']
+        R[j] = R[j] * (1 - w) + R[j].mean() * w
+    R[0, :] = R[1, :].mean()
+    # the foot flares a little over her shoulders
+    for k in range(c['flare_rows']):
+        R[-1 - k] += c['flare'] * (1 - k / c['flare_rows']) ** 2
+    bm = bmesh.new()
+    uvl = bm.loops.layers.uv.new('UVMap')
+    ROWS = len(rows) - 1
+    grid = []
+    for j in range(ROWS + 1):
+        O, ds = rows[j]
+        row = []
+        for i in range(SEG + 1):
+            row.append(bm.verts.new(O + ds[i % SEG] * (R[j, i % SEG] + c['thick'])))
+        grid.append(row)
+    bm.verts.ensure_lookup_table()
+    # the face's oval (in front): faces whose middle is inside it are not made
+    fc, fa, fb = Vector((0, 0, c['face'][0])), c['face'][1], c['face'][2]
+    def in_face(p):
+        return p.y < C.y - 0.02 and (p.x / fa) ** 2 + ((p.z - fc.z) / (fb if p.z < fc.z else c['face'][3])) ** 2 < 1
+    faces = []
+    for j in range(ROWS):
+        for i in range(SEG):
+            q = (grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i])
+            mid = sum((v.co for v in q), Vector()) / 4
+            if in_face(mid) or len({v.co.to_tuple(5) for v in q}) < 3:
+                continue
+            f = bm.faces.new(q[::-1])
+            for l, (a, b) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))[::-1]):
+                l[uvl].uv = (a / SEG, min(0.97, 1 - 0.75 * b / ROWS))   # off the cell's edge at the crown
+            faces.append(f)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    # the rolls: round the face's edge and round the foot - tubes along the boundary loops of the hood
+    nbr = {}
+    for e in bm.edges:
+        if e.is_boundary:
+            a_, b_ = e.verts
+            nbr.setdefault(a_, []).append(b_)
+            nbr.setdefault(b_, []).append(a_)
+    loops = []
+    seen = set()
+    for v0 in nbr:
+        if v0 in seen:
+            continue
+        chain, prev, v = [v0], None, v0
+        seen.add(v0)
+        while True:
+            nxt = [u for u in nbr[v] if u is not prev and u not in seen]
+            if not nxt:
+                break
+            prev, v = v, nxt[0]
+            seen.add(v)
+            chain.append(v)
+        if len(chain) > 8:
+            loops.append([u.co.copy() for u in chain])
+    me = bpy.data.meshes.new('Helmet')
+    bm.to_mesh(me)
+    bm.free()
+    me.shade_smooth()   # a soft knit, not facets
+    hood = bpy.data.objects.new('Helmet', me)
+    bpy.context.scene.collection.objects.link(hood)
+    out = [hood]
+    for li, lp in enumerate(loops):
+        # a smoothed copy of the loop, the roll a little out from the edge
+        for _ in range(4):
+            lp = [(lp[k - 1] + lp[k] * 2 + lp[(k + 1) % len(lp)]) / 4 for k in range(len(lp))]
+        lp = [C + (p - C) * (1 + c['roll_r'] * 0.3 / (p - C).length) for p in lp]
+        out.append(tubeobj(f'helmet-roll{li}', lp, c['roll_r'], lambda k, n: ((k % 40) / 40 * 0.5, 0.02 + 0.2 * ((k // 4) % 2))))
+    def on_hood(t_deg, e_deg):
+        # a point of the hood's outside: on a ray from her middle (e >= 0) or a level ray at a lower row (e < 0: -row)
+        i = round(t_deg / 360 * SEG) % SEG
+        j = round((90 - e_deg) / 90 * RU) if e_deg >= 0 else RU - round(e_deg)
+        O, ds = rows[j]
+        return O + ds[i] * (R[j, i] + c['thick'])
+    poms = []
+    if c['poms'] == 'top':
+        for side in (1, -1):
+            a = on_hood(side * c['top_at'][0], c['top_at'][1])
+            poms.append(pompom(a + (a - C).normalized() * c['pom_r'] * 0.7, c['pom_r']))
+    else:
+        for side in (1, -1):
+            a = on_hood(side * c['tie_at'][0], c['tie_at'][1])
+            a = a + Vector((side, 0, 0)) * c['roll_r']
+            b = a + Vector((side * c['tie'][0], c['tie'][1], -c['tie'][2]))
+            mid = (a + b) / 2 + Vector((side * 0.012, -0.012, 0))   # a soft bow out
+            path = [a.lerp(mid, k / 6) if k <= 6 else mid.lerp(b, (k - 6) / 6) for k in range(13)]
+            out.append(tubeobj(f'helmet-tie{side}', path, c['tie_r'], lambda k, n: (0.1 + 0.3 * k / n, 0.1), closed=False))
+            poms.append(pompom(b + Vector((0, 0, -c['tie_pom'] * 0.8)), c['tie_pom']))
+    out += poms
+    # weights: the head above the jaw, her neck below it, a blend between (her body's weights there pulled the foot
+    # into her back in Idle)
+    for ob in out:
+        groups(ob)
+        z0, z1 = c['blend']
+        for v in ob.data.vertices:
+            a = 1.0 if (ob in poms and c['poms'] == 'top') else smooth((v.co.z - z0) / (z1 - z0))
+            put(ob, v, {'neck_01': 1 - a, 'Head': a})
+    return out, knit_image(c), {'part': c['part'], 'id': c['id'], 'poms': c['poms'], 'loops': len(loops)}
+
+
 things = []   # (objects, item)
 for c in CONF['items']:
+    if c['kind'] == 'helmet':
+        objs, image, r = helmet(c)
+        for x in objs:
+            x.data.materials.clear()
+        things.append((objs, c, image))
+        report['parts'].append(r)
+        continue
     o = load(SRC / c['file'], c.get('turn', -90))
     image = texture(o)
     r = {'part': c['part'], 'id': c['id']}
@@ -521,6 +829,14 @@ for c in CONF['items']:
     things.append((objs, c, image))
     report['parts'].append(r)
 
+def chest_front(pts, cell):
+    """The front of `pts` near each (x, z): min y within `cell` of it; None where nothing is there."""
+    def at(x, z):
+        ys = [p.y for p in pts if abs(p.x - x) < cell and abs(p.z - z) < cell]
+        return min(ys) if ys else None
+    return at
+
+
 # the medallion of the Wheel of the Year (WORLD-31, the seasons' stream; the lead 2026-12-11: no solar or religious signs -
 # a plain round gold rim, a smooth middle and four little stones of the seasons' colours in a ring, nothing between them).
 # Our own shapes, flat colours from a little swatch image of its own cell. Two of it: `near` on her dress (part
@@ -534,10 +850,8 @@ K = TOP / 1.53 * 1.12   # game metres (her crown, src/game/hero.ts HERO_TOP; the
 SW = M['swatches']   # the swatch image: one colour per cell of a 4 x 4 grid
 sw_img = bpy.data.images.new('amulet_swatches', 64, 64)
 sw_px = np.ones((64, 64, 4), np.float32)
-def hexc(h):
-    return [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
-def lin(c):
-    return [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+
+
 SW_UV = {}
 for i, (name, col) in enumerate(SW.items()):
     gx, gy = i % 4, i // 4
@@ -567,42 +881,10 @@ def piece(bm, name, uv_name):
     return o
 
 
-def tube(bm, path, r, segs=8, closed=False):
-    rings = []
-    n = len(path)
-    for i, p in enumerate(path):
-        a = path[(i + 1) % n] if closed or i + 1 < n else p
-        b = path[i - 1] if closed or i > 0 else p
-        t = (a - b).normalized()
-        side = t.cross(Vector((0, 0, 1)))
-        if side.length < 1e-6:
-            side = t.cross(Vector((0, 1, 0)))
-        side.normalize()
-        up = side.cross(t).normalized()
-        rings.append([bm.verts.new(p + (side * math.cos(2 * math.pi * k / segs) + up * math.sin(2 * math.pi * k / segs)) * r) for k in range(segs)])
-    for i in range(n if closed else n - 1):
-        r0, r1 = rings[i], rings[(i + 1) % n]
-        for k in range(segs):
-            bm.faces.new((r0[k], r0[(k + 1) % segs], r1[(k + 1) % segs], r1[k]))
-    if not closed:
-        for ring, rev in ((rings[0], True), (rings[-1], False)):
-            c = bm.verts.new(sum((v.co for v in ring), Vector()) / segs)
-            for k in range(segs):
-                f = (ring[k], ring[(k + 1) % segs], c) if not rev else (ring[(k + 1) % segs], ring[k], c)
-                bm.faces.new(f)
-
 
 def stone(bm, at, r, flat):
     m = Matrix.Translation(at) @ Matrix.Diagonal(Vector((1, flat, 1, 1)))
     bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=6, radius=r, matrix=m)
-
-
-def chest_front(pts, cell):
-    """The front of `pts` near each (x, z): min y within `cell` of it; None where nothing is there."""
-    def at(x, z):
-        ys = [p.y for p in pts if abs(p.x - x) < cell and abs(p.z - z) < cell]
-        return min(ys) if ys else None
-    return at
 
 
 neck = joint('neck_01')
@@ -636,42 +918,53 @@ for vi, (kind, pts) in enumerate((('near', near_pts), ('over', over_pts))):
                           matrix=Matrix.Translation(c0 + Vector((0, -T * 0.55, 0))) @ Matrix.Rotation(math.radians(90), 4, 'X'))
     o_mid = piece(bm, f'amulet-{kind}-middle', 'middle')
     # the cord: round her neck (or the scarf) at its foot, then down to the top of the rim, off her chest
-    zn = neck.z - M['cord_down'] * K
-    # round her neck (not the shoulders, not a collar) - or, over a scarf or a coat, round them at the same height
-    wide = M['over_x'] if kind == 'over' else M['neck_x']
-    ring = [p for p in (neck_pts if kind == 'near' else neck_pts + over_ring) if abs(p.z - zn) < 0.025 and abs(p.x) < wide * K]
-    rx = max(abs(p.x) for p in ring) + gap
-    yb = max(p.y for p in ring) + gap
-    yf = min(p.y for p in ring if abs(p.x) < rx * 0.5) - gap
-    yc, ry = (yb + yf) / 2, (yb - yf) / 2
-    path = []
-    top = c0 + Vector((0, 0, R))
-    N = 40
-    for i in range(N + 1):
-        a = math.pi * (0.3 + 1.4 * i / N)   # from her right shoulder round the back to the left (0 = front)
-        path.append(Vector((math.sin(a) * rx, yc - math.cos(a) * ry, zn)))
-    left, right = path[-1], path[0]
-    def down(fr, n=14):
-        out = []
-        for i in range(1, n + 1):
-            t = i / n
-            p = fr.lerp(top + Vector((math.copysign(R * 0.25, fr.x), 0, 0)), t)
-            f = front(p.x, p.z)
-            if f is not None:
-                p.y = min(p.y, f - gap)
-            out.append(p)
-        return out
-    path = list(reversed(down(right))) + path + down(left)
-    # pushed off her chest point by point the cord zigzags over a scarf's folds: smooth it, then keep it off again
-    for _ in range(12):
-        path = [path[0]] + [(path[i - 1] + path[i] * 2 + path[i + 1]) / 4 for i in range(1, len(path) - 1)] + [path[-1]]
-        for p in path:
-            f = front(p.x, p.z) if p.z < zn - 0.002 else None
-            if f is not None:
-                p.y = min(p.y, f - gap)
-    bm = bmesh.new()
-    tube(bm, path, M['cord'] * K, 6)
-    o_cord = piece(bm, f'amulet-{kind}-cord', 'cord')
+    def cord(zn, name, neck_only):
+        # round her neck (not the shoulders, not a collar) - or, over a scarf or a coat, round them at the same height
+        wide = M['neck_x'] if neck_only else M['over_x']
+        ring = [p for p in (neck_pts if neck_only else neck_pts + over_ring) if abs(p.z - zn) < 0.025 and abs(p.x) < wide * K]
+        rx = max(abs(p.x) for p in ring) + gap
+        yb = max(p.y for p in ring) + gap
+        yf = min(p.y for p in ring if abs(p.x) < rx * 0.5) - gap
+        yc, ry = (yb + yf) / 2, (yb - yf) / 2
+        path = []
+        top = c0 + Vector((0, 0, R))
+        N = 40
+        for i in range(N + 1):
+            a = math.pi * (0.3 + 1.4 * i / N)   # from her right shoulder round the back to the left (0 = front)
+            path.append(Vector((math.sin(a) * rx, yc - math.cos(a) * ry, zn)))
+        left, right = path[-1], path[0]
+        def down(fr, n=14):
+            out = []
+            for i in range(1, n + 1):
+                t = i / n
+                p = fr.lerp(top + Vector((math.copysign(R * 0.25, fr.x), 0, 0)), t)
+                f = front(p.x, p.z)
+                if f is not None:
+                    p.y = min(p.y, f - gap)
+                out.append(p)
+            return out
+        path = list(reversed(down(right))) + path + down(left)
+        # pushed off her chest point by point the cord zigzags over a scarf's folds: smooth it, then keep it off again
+        for _ in range(12):
+            path = [path[0]] + [(path[i - 1] + path[i] * 2 + path[i + 1]) / 4 for i in range(1, len(path) - 1)] + [path[-1]]
+            for p in path:
+                f = front(p.x, p.z) if p.z < zn - 0.002 else None
+                if f is not None:
+                    p.y = min(p.y, f - gap)
+        bm = bmesh.new()
+        tube(bm, path, M['cord'] * K, 6)
+        return piece(bm, name, 'cord')
+    if kind == 'near':
+        o_cord = [cord(neck.z - M['cord_down'] * K, 'amulet-near-cord', True)]
+    else:
+        # over a scarf or a coat: its cord round them at her neck's height, or - while the helmet is on - round her neck
+        # alone, inside the helmet, and down from under its foot over the coat (round a coat's collar the cord showed
+        # out of the helmet's neck); each its own part, the game hangs one
+        for ci, cid in enumerate(('amulet-over-cord', 'amulet-over-cord-helmet')):
+            oc = cord(neck.z - M['cord_down'] * K, cid, ci == 1)
+            rigid(oc, 'spine_03')
+            things.append(([oc], {'id': cid, 'part': M['over_cord_parts'][ci], 'cell': M['cell']}, sw_img))
+        o_cord = []
     # four stones in a ring, dim; their lit copies a little bigger, each its own part
     dims = []
     for si, sn in enumerate(SEASONS):
@@ -684,7 +977,7 @@ for vi, (kind, pts) in enumerate((('near', near_pts), ('over', over_pts))):
         rigid(lit, 'spine_03')
         lc = {'id': f'amulet{"-over" if kind == "over" else ""}-{sn}', 'part': base + 1 + si, 'cell': M['cell']}
         things.append(([lit], lc, sw_img))
-    whole = [o_rim, o_mid, o_cord] + dims
+    whole = [o_rim, o_mid] + o_cord + dims
     for x in whole:
         rigid(x, 'spine_03')
     things.append((whole, {'id': f'amulet{"-over" if kind == "over" else ""}', 'part': base, 'cell': M['cell']}, sw_img))
@@ -696,8 +989,7 @@ for vi, (kind, pts) in enumerate((('near', near_pts), ('over', over_pts))):
 # edge: a short fringe in front (over the hairline of her face), above the ears at the sides, down to the nape at the
 # back (to the collar: her body has no nape - her own hair covered it), the ellipsoid narrowing below the hat to
 # `low`, the last rows tucked in (`tuck`); her own hair's texels (her atlas), so the hair's colour paints it too; on the Head bone.
-hat = next(objs[0] for objs, c, im in things if c['kind'] == 'head')
-hl, hh = vbounds(hat)
+hl, hh = HAT_BOX or vbounds(next(objs[0] for objs, c, im in things if c['kind'] == 'head'))
 U = CONF['under_hat']
 hc = Vector(((hl.x + hh.x) / 2, (hl.y + hh.y) / 2 + U.get('dy', 0.0), hl.z))
 rx, ry, rz = (hh.x - hl.x) / 2 * U['kx'], (hh.y - hl.y) / 2 * U['ky'], (hh.z - hl.z) * U['ky']
