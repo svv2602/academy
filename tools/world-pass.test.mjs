@@ -404,6 +404,11 @@ describe('a task played in the world on a step a chain declares (PLAY-01, R97)',
     expect(solveProblems(before, rec({ held: now }), 'hare', 1)).toEqual(['the stored save holds the chain "hare" at 1, not 2', 'the stored save holds 5 stars, 5 + 3 expected', 'the stored save: the tasks of the skills changed in none, one task more in one skill expected']);
     const two = rec2({ quests: { hare: 2 } }, 8, { compare: { tasks: 3 }, add: { tasks: 5 } });
     expect(solveProblems(before, rec({ held: two, stored: two }), 'hare', 1)[0]).toBe('the game: the tasks of the skills changed in compare 2 -> 3, add 4 -> 5, one task more in one skill expected');
+    // the first task of a skill the save had none of (the reserve's scales, «Міри»): counted from none, not a crash
+    const first = rec2({ quests: { hare: 2 }, flags: {} }, 8, { compare: { tasks: 2 }, add: { tasks: 4 }, measure: { tasks: 1 } });
+    expect(solveProblems(before, rec({ held: first, stored: first }), 'hare', 1)).toEqual([]);
+    const firstTwo = rec2({ quests: { hare: 2 }, flags: {} }, 8, { compare: { tasks: 2 }, add: { tasks: 4 }, measure: { tasks: 2 } });
+    expect(solveProblems(before, rec({ held: firstTwo, stored: firstTwo }), 'hare', 1)[0]).toBe('the game: the tasks of the skills changed in measure undefined -> 2, one task more in one skill expected');
   });
 
   it('e) a step written to no skill (the chain\'s `noSkill`): solved, every skill exactly as at its opening', () => {

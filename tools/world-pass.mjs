@@ -159,6 +159,7 @@ export function bubbleProblems(c) {
 export const ON_THE_PLACE = {
   'castle-doors': 'the gate of Pantsyr\'s lock: the nests of the shells are set in it (src/game/worldtasks/lock.ts)',
   'tyanuchka-scales': 'Tyanuchka\'s scales are the task itself, drawn by the Sweet Land (src/worlds/sweet/scales.ts)',
+  'leleka-scales': 'Leleka\'s scales with the feed are the task itself, drawn by the reserve (src/worlds/reserve/scales.ts)',
   'kakao-bridge-tiles': 'the tiles of Kakao\'s bridge are the task itself, drawn by the Sweet Land (src/worlds/sweet/bridge.ts)',
   'cloud-rails (copies)': 'the rails of the bridge Lazur\'s clouds are laid in: they stand along its edges, low, under the clouds',
   'fireflies (copies)': 'an effect: the little lights flying about the Owl glade, too small to hide a thing',
@@ -660,7 +661,8 @@ export function solveProblems(before, after, id, step, skilled = true) {
       continue;
     }
     const grew = Object.keys(now.skills ?? {}).filter((k) => now.skills[k].tasks !== was.skills?.[k]?.tasks);
-    const one = grew.length === 1 && now.skills[grew[0]].tasks === was.skills[grew[0]].tasks + 1;
+    // a skill the save had no task of before (the reserve's scales give «Міри» its first) counts from none
+    const one = grew.length === 1 && now.skills[grew[0]].tasks === (was.skills?.[grew[0]]?.tasks ?? 0) + 1;
     if (!one) out.push(`${name}: the tasks of the skills changed in ${grew.map((k) => `${k} ${was.skills?.[k]?.tasks} -> ${now.skills[k].tasks}`).join(', ') || 'none'}, one task more in one skill expected`);
   }
   return out;
