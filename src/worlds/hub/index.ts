@@ -52,6 +52,9 @@ import { WAKE_S, buildArches, buildNestLook, loadArchLook, type ArchLoads } from
 import { t, tf, type SpokenKey } from '../../ui/strings';
 import { HUB_HEMI, buildHubWinter, dressHubWinter } from './winter-look';
 import { carolersOf, createCustoms, customsDue } from './carols';
+import { seasonsHere } from '../../game/season-pack';
+/** The key of the cat's word of the hub's winter in `save.year.said` (src/game/year-map.ts keys). */
+const HUB_WINTER_KEY = 'hub:winter';
 import { amuletDue, amuletState, chooseSeason, chosenFor, hasAmulet, stoneLit } from '../../game/amulet';
 import { placeSeason, type Season } from '../../game/season';
 import { STONE_COLOUR, buildAmuletStones } from './amulet-stones';
@@ -400,6 +403,17 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   if (stones) scope.own(() => stones.dispose());
   stones?.show(hasAmulet(save) ? 1 : 0);
   const gift = L.queen && stones ? createGift({ g, free: () => freeNow && !final?.on() && amuletDue(save), stones: (k) => stones.show(k) }, L.queen[0], scope) : null;
+  // the cat's word of the hub's winter (WORLD-31 step 2), once a winter, as soon as the pack of the seasons is here and
+  // nothing of the hub's own holds it (the chapter, the gift): a word of an event (a quiet moment), kept said in the save
+  let winterAsked = !isWinter() || save.year?.said?.[HUB_WINTER_KEY] === true;
+  const winterWord = () => {
+    if (winterAsked || !seasonsHere() || final?.on() || gift?.on() || amuletDue(save) || due) return;
+    winterAsked = true;
+    g.speech.later('hub_winter' as SpokenKey, 2500, {
+      life: Infinity,
+      then: (said) => { if (!said) { winterAsked = false; return; } const year = save.year ??= {}; year.said = { ...year.said, [HUB_WINTER_KEY]: true }; g.persist(); },
+    });
+  };
   const customs = L.carolers ? createCustoms({ g, free: () => freeNow && !final?.on() && !gift?.on() && !amuletDue(save) }, L.carolers, scope) : null;
   const wakeUp = () => {
     if (!wake) return;
@@ -543,6 +557,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
         gift?.update(dt);
         stones?.update(time);
         customs?.update(dt);
+        winterWord();
         pip?.update(dt, time, canMove && !g.busy && !waking.on && !(wake && waking.t === 0) && !flyoverOf(g)?.active && !final?.on() && !gift?.on());
         // once the cat is silent: after the tour's word, or the word she came in to
         if (wake && !waking.on && waking.t === 0 && canMove && !g.busy && !flyoverOf(g)?.active && !speaking()) wakeUp();

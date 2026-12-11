@@ -23,6 +23,7 @@ const uk = {
   // --- the winter of the hub (step 2): the cat's word of the first star and of the carollers (src/worlds/hub/carols.ts)
   hub_first_star: 'Глянь на небо — засяяла перша зірка! На Святвечір вечеряти сідають, коли вона засяє.',
   hub_carols: 'Чуєш? Колядники йдуть із зіркою! Вони співають пісні-побажання.',
+  hub_winter: 'Дивись, і в нас зима! Древо вкрилося снігом, а поруч засвітилася ялинка.',
   // --- the winter of the Sweet Land (step 4): Pastila's sugar snowflake - her ask is the task's own question too -, the
   // cat's word of the powder and its hints of the second half
   pastila_snow_ask: 'Ой, цукрова сніжинка розламалася навпіл! Знайди половинку, щоб вона стала цілою.',
@@ -41,7 +42,7 @@ const uk = {
 };
 
 const spoken = {
-  fox_snow_ask: 'joy', fox_snow_thanks: 'joy', fairy_winter: 'joy', sea_winter_word: 'joy', sea_winter_ask: 'joy', sea_winter_thanks: 'joy', hub_first_star: 'warm', hub_carols: 'joy', queen_amulet: 'warm', hub_amulet: 'joy',
+  fox_snow_ask: 'joy', fox_snow_thanks: 'joy', fairy_winter: 'joy', sea_winter_word: 'joy', sea_winter_ask: 'joy', sea_winter_thanks: 'joy', hub_first_star: 'warm', hub_carols: 'joy', queen_amulet: 'warm', hub_amulet: 'joy', hub_winter: 'joy',
   pastila_snow_ask: 'joy', pastila_snow_thanks: 'joy', sweet_winter: 'joy', sweet_snow_hint_1: 'warm', sweet_snow_hint_2: 'warm',
   shustrik_snow_ask: 'joy', shustrik_whose_ask: 'joy', shustrik_snow_thanks: 'joy', forest_winter: 'joy',
 } as const satisfies Record<keyof typeof uk, VoiceStyle>;
