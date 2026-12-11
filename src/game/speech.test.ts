@@ -16,7 +16,7 @@ vi.mock('../core/audio', () => ({
   sayLater: (l: (typeof later)[number]) => { later.push(l); },
   speaking: () => false, willSay: () => true, volume: voice,
 }));
-vi.mock('../core/voice', () => ({ sayBank: () => Promise.resolve() }));
+vi.mock('../core/voice', () => ({ ownVoice: () => false }));
 const english: [string, string][] = [];
 vi.mock('../ui/ui', () => ({ bubble: (key: string | null, _hold?: number, _speaker?: string, text?: string) => { bubbles.push(key); texts.push(text); }, bubbleEnglish: (text: string, sub: string) => { english.push([text, sub]); } }));
 
