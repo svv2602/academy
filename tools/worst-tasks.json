@@ -660,18 +660,18 @@
   {
    "type": "measure",
    "why": "things",
-   "level": 1,
-   "seed": "w9",
-   "things": 9,
-   "line": 4
+   "level": 2,
+   "seed": "w19",
+   "things": 14,
+   "line": 3
   },
   {
    "type": "measure",
    "why": "things",
    "level": 4,
-   "seed": "w27",
-   "things": 8,
-   "line": 4
+   "seed": "w85",
+   "things": 23,
+   "line": 3
   }
  ]
 }

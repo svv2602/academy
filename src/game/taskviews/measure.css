@@ -1,24 +1,28 @@
 /* «Міри» (./measure.ts): a rope of metre cells, a barrel of litre cells and its jugs, a balance with its weights */
 .t-measure { flex-direction: column; gap: 10px; }
 .t-measure .ms-pic { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+/* two ropes of a difference start at one line: the longer one's end shows how much longer it is */
+.t-measure.ms-len .ms-pic { align-items: flex-start; }
 .t-measure .ms-u { position: relative; border: 0; padding: 0; font: inherit; cursor: pointer; }
 .t-measure .ms-u > i { position: absolute; top: -10px; right: -6px; min-width: 20px; height: 20px; border-radius: 10px; background: #a56bff;
   color: #fff; font-weight: 800; font-size: 13px; line-height: 20px; font-style: normal; text-align: center; }
 /* metres: one cell a metre, the second piece in its own colour; the rope's ends on the cells' bottom line */
-.t-measure .ms-rope { display: flex; align-items: center; gap: 2px; }
+/* every cell, jug and weight is a button counted by a tap: 44 px at least, 4 px apart (the layout's rule) */
+.t-measure .ms-rope { display: flex; align-items: center; gap: 4px; }
 .t-measure .ms-end { font-size: 30px; line-height: 1; margin-right: 4px; }
-.t-measure .ms-m { width: clamp(24px, 4.2vw, 40px); height: 28px; border-radius: 6px; background: #7bc96f; box-shadow: inset 0 -4px 0 #4f9a45; }
+.t-measure .ms-m { width: 44px; height: 44px; border-radius: 6px; background: #7bc96f; box-shadow: inset 0 -4px 0 #4f9a45; }
 .t-measure .ms-m.ms-b { background: #6fc2e8; box-shadow: inset 0 -4px 0 #3f8fb8; }
 .t-measure .ms-m.hit { outline: 3px solid #a56bff; }
 /* litres: the barrel fills from its bottom; a litre poured out is crossed */
 .t-measure.ms-vol .ms-pic { flex-direction: row; align-items: flex-end; gap: 22px; }
-.t-measure .ms-barrel { display: flex; flex-direction: column-reverse; gap: 2px; min-width: 64px; min-height: 40px; padding: 6px; border-radius: 10px 10px 16px 16px;
+/* the barrel fills from its bottom row, five litres a row: ten in two rows */
+.t-measure .ms-barrel { display: flex; flex-wrap: wrap-reverse; align-content: flex-start; gap: 4px; box-sizing: content-box; width: 236px; min-height: 44px; padding: 8px; border-radius: 10px 10px 16px 16px;
   background: #c99a5a; box-shadow: inset 0 0 0 4px #8a5a2a; }
-.t-measure .ms-l { width: 52px; height: clamp(12px, 2.6vh, 20px); border-radius: 4px; background: #7fc8ff; }
+.t-measure .ms-l { width: 44px; height: 44px; border-radius: 6px; background: #7fc8ff; }
 .t-measure .ms-l.ms-out { background: #f1e3c4; opacity: .55; }
 .t-measure .ms-l.ms-out::after { content: ''; position: absolute; left: 4px; right: 4px; top: 50%; border-top: 3px solid #e0568e; }
 .t-measure .ms-l.hit { outline: 3px solid #a56bff; }
-.t-measure .ms-jugs { display: flex; flex-wrap: wrap; gap: 6px; max-width: 60vw; justify-content: center; }
+.t-measure .ms-jugs { display: flex; flex-wrap: wrap; gap: 6px; max-width: 244px; justify-content: center; }
 .t-measure .ms-jug { width: 44px; height: 44px; border-radius: 10px; background: #fff; font-size: 28px; line-height: 44px; }
 .t-measure .ms-jug.hit { background: #efe2ff; }
 /* kilograms: the beam level, two pans; a weight is a block labelled with its kg, heavier ones bigger */

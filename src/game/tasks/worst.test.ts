@@ -57,6 +57,19 @@ export function weigh(body: unknown) {
   return { things, line, lineLang };
 }
 
+/**
+ * A kind whose arrays do not count what it draws: «Міри» (../taskviews/measure.ts) draws a cell, a jug or a weight per
+ * unit of its parts - metres and litres their sum (the parts of a difference both drawn), kilograms one per weight.
+ */
+const DRAWN: Partial<Record<TaskType, (body: never) => number>> = {
+  measure: (b: { mode: string; parts: number[]; choices: number[] }) => (b.mode === 'mass' ? b.parts.length : b.parts.reduce((x, y) => x + y, 0)) + b.choices.length,
+};
+/** weigh(), with the things of a kind that draws more than its arrays (DRAWN). */
+export function weighTask(type: TaskType, body: unknown) {
+  const w = weigh(body), drawn = DRAWN[type];
+  return drawn ? { ...w, things: drawn(body as never) } : w;
+}
+
 interface Row { type: TaskType; why: 'things' | 'line'; level: number; seed: string; things: number; line: number; steps?: number[]; lang?: Lang }
 
 /** The worst tasks: for each kind and band of levels the most things, and for each kind the longest line if it is long. */
@@ -68,7 +81,7 @@ function search(): Row[] {
       let most: Row | null = null;
       for (let level = lo; level <= hi; level++) {
         for (let s = 0; s < SEEDS; s++) {
-          const seed = `w${s}`, w = weigh(generate(type, level, createRng(seed)).body);
+          const seed = `w${s}`, w = weighTask(type, generate(type, level, createRng(seed)).body);
           if (!most || w.things > most.things) most = { type, why: 'things', level, seed, things: w.things, line: w.line };
           if (w.line >= LINE_FROM && (!longest || w.line > longest.line)) longest = { type, why: 'line', level, seed, things: w.things, line: w.line, lang: w.lineLang };
         }

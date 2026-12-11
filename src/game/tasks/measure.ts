@@ -1,6 +1,6 @@
 /**
  * «Міри» - the measures of the school of the sea (the customer's «школу пробуем на море» of 2026-12-11; the plan of the
- * school, the lead's): metres, litres and kilograms, at the level of the first class - whole units, to 10, then to 20.
+ * school, the lead's): metres, litres and kilograms, at the level of the first class - whole units to 10 (the balance to 20).
  * One kind in three modes, every answer a number of four:
  * - `len` (metres): a piece of seaweed beside a measuring rope of one-metre marks - how many metres; two pieces laid
  *   end to end - how many together; two pieces side by side - by how many metres the longer one is longer;
@@ -9,7 +9,7 @@
  * - `mass` (kilograms): a thing on one pan of a balance, weights on the other, the beam level - how heavy is the thing:
  *   the sum of its weights (one-kilogram weights first, then of 2 and 5 kg, then of 10).
  * The levels: 1 - one measure to 5; 2 - one measure to 10; 3 - two measures together to 10; 4 - the difference to 10
- * (the balance: weights of 1, 2 and 5 kg to 15); 5 - together or the difference to 20.
+ * (the balance: weights of 1, 2 and 5 kg to 15); 5 - together or the difference to 10 (the balance to 20, weights of 10 kg).
  * The lesson (src/game/school.ts) asks for a mode (`measureOf`); given apart, the kind picks its mode first.
  */
 import { pick, randInt } from '../../core/util';
@@ -43,8 +43,12 @@ export const MASS_THINGS = ['🍉', '🐚', '🎃', '🪨', '🐟', '🦪'] as c
 export const WEIGHTS = (level: number): readonly number[] => (level <= 1 ? [1] : level === 2 ? [1, 2] : level <= 4 ? [1, 2, 5] : [1, 2, 5, 10]);
 /** The heaviest thing of a level on the balance, kg. */
 export const MASS_MAX = (level: number) => (level <= 1 ? 5 : level <= 3 ? 10 : level === 4 ? 15 : 20);
-/** The largest answer of a level of metres and litres. */
-export const TOP = (level: number) => (level <= 1 ? 5 : level <= 4 ? 10 : 20);
+/**
+ * The largest answer of a level of metres and litres: 10 from the second on. Their cells are buttons a child counts by
+ * tapping, 44 px each (the layout's rule): two rows of them fit the panel of a phone lying, so two ropes of a difference
+ * or a barrel with its jugs stay within 10 (the class's numbers to 10); the balance goes on to 20 with few weights.
+ */
+export const TOP = (level: number) => (level <= 1 ? 5 : 10);
 
 const PROMPT: Record<MeasureMode, Record<MeasureOp, SpokenKey>> = {
   len: { one: 't_metres', add: 't_metres', sub: 't_metres_more' },
