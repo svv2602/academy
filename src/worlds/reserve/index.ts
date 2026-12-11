@@ -1,0 +1,347 @@
+import * as THREE from 'three';
+import type { Rig } from '../../core/assets';
+import { sfx } from '../../core/audio';
+import type { Save } from '../../core/save';
+import { Actor } from '../../game/actor';
+import { createStage, type Game } from '../../game/context';
+import { declared, marked, ready } from '../../game/describe';
+import { createDialogue } from '../../game/dialogue';
+import { flyoverOf, setTour, tour, type FlyoverPath } from '../../game/flyover';
+import { createGear } from '../../game/gear';
+import { buildWicket } from '../../game/meadow/wicket';
+import type { Spot } from '../../game/player';
+import type { WorldScope } from '../../game/scope';
+import { playScene } from '../../game/stage';
+import { travel } from '../../game/travel';
+import type { Arrival, BuiltWorld, CharacterDef, MusicParams, Npc, WorldDef, WorldGround, WorldItem, WorldLines, WorldSky, WorldTask } from '../../game/world';
+import { worldTaskDoor } from '../../game/worldtasks/core';
+import { CLOCK, FAN_SPOT, HOME_WICKET, HOMES, LANDMARKS, LANDS, RADIUS, RINK_FAR, ROUTE, SPAWN, landOf } from './layout';
+import { buildScenery } from './scenery';
+import { strings } from './strings';
+
+/**
+ * «Заповідник» (world 6, docs/worlds/world-6.md), the grey build (WORLD-12), step 1: the keeper's yard and the five
+ * lands round it at their real sizes on flat ground (./layout.ts), their landmarks and a few simple things of each
+ * (./scenery.ts), the five residents as figures of their height with their chains by the rule «житель — одна задача»
+ * (their own story first, then the deed in the world), the two feathers that lie in the world, the tour, the finale at
+ * the keeper's house and the wicket «Додому» back to «Моя галявина» - the way in is a wicket of the glade
+ * (src/worlds/glade/), open once the Sky Islands are done. It loads no file and speaks no line of its own: the
+ * conversations say the shared recorded lines. The registry lists it only in a build made with `--mode grey`
+ * (src/worlds/index.ts): the published game does not change. What the measurements of the grey build read:
+ * tools/reserve-grey.mjs.
+ */
+
+/**
+ * The residents (docs/worlds/world-6.md «Персонажи»): the story `tale` (TALE_STEP, src/game/own-tale.ts), then the deed in
+ * the world, which stands in, in step 1, as the panel task of its skill (LATER_IN_WORLD); then, for two of them, `part`
+ * - the feather is not handed over, it lies in the world (in the feeding clock, on the rink's far edge; WORLD-08) and
+ * she takes it there by the action button (FEATHERS). `plays`: the games again of «А ще одну?» (the document's table).
+ */
+export const FRIENDS: readonly CharacterDef[] = [
+  { id: 'burmylo', emoji: '🦡', ...HOMES.burmylo, steps: ['tale', 'sort'], plays: ['count', 'sort'], shard: '#f4efe6' },
+  { id: 'leleka', emoji: '🪶', ...HOMES.leleka, steps: ['tale', 'measure'], plays: ['add', 'sub'], shard: '#ffffff' },
+  { id: 'shustriachka', emoji: '🐿️', ...HOMES.shustriachka, steps: ['tale', 'measure'], plays: ['pattern', 'pairs'], shard: '#efe2c4' },
+  { id: 'povilna', emoji: '🐢', ...HOMES.povilna, steps: ['tale', 'add', 'part'], plays: ['compose', 'compare'], shard: '#e9dcc8' },
+  { id: 'kovzanchyk', emoji: '🐧', ...HOMES.kovzanchyk, steps: ['tale', 'house', 'part'], plays: ['order', 'simon'], shard: '#f8f8ff' },
+];
+
+/**
+ * The deeds that become tasks in the world in a later step, each standing in now as the panel task of its skill: whose
+ * chain, the number of the step, its stand-in, its card and its skill. The tracks (WORLD-15's, the choice of a track)
+ * as the sorting; the scales (WORLD-32) and the sapling (WORLD-35, by days) as the measures - the centimetres and
+ * grams of the reserve only (the lead's decision of 2026-12-11); the feeding clock (WORLD-33) as an addition until the
+ * skill «Час» comes; the rink (WORLD-36, no skill) as the number house, as the Sky Islands' route of the winds stood in.
+ * The trail camera (WORLD-34) is a deed of no chain: it comes with its step.
+ */
+export const LATER_IN_WORLD = [
+  { owner: 'burmylo', step: 1, now: 'sort', card: 'WORLD-15', skill: 'sort' },
+  { owner: 'leleka', step: 1, now: 'measure', card: 'WORLD-32', skill: 'measure' },
+  { owner: 'shustriachka', step: 1, now: 'measure', card: 'WORLD-35', skill: 'measure' },
+  { owner: 'povilna', step: 1, now: 'add', card: 'WORLD-33', skill: 'time' },
+  { owner: 'kovzanchyk', step: 1, now: 'house', card: 'WORLD-36', skill: null },
+] as const;
+
+/** The shape of each resident in the grey build: its height, its girth, its colour, the mark of its kind on its top. */
+export const FIGURE: Record<string, { h: number; r: number; color: string; top: string }> = {
+  burmylo: { h: 1.2, r: 0.4, color: '#6f6a66', top: '#f4efe6' },        // the badger keeper: grey with a white head
+  leleka: { h: 1.5, r: 0.28, color: '#f4f4f0', top: '#e4572e' },         // the stork doctor: white, a red beak
+  shustriachka: { h: 0.7, r: 0.22, color: '#c9a46a', top: '#8a6a3a' },   // the souslik: sandy, small
+  povilna: { h: 0.8, r: 0.55, color: '#6f8a4a', top: '#c9b48a' },        // the tortoise: a green shell, low and wide
+  kovzanchyk: { h: 0.8, r: 0.3, color: '#2f3640', top: '#ffffff' },      // the penguin: black and white
+};
+
+/**
+ * The feathers that lie in the world (WORLD-08): whose chain says where, the flag of the feather taken (the id of its
+ * item), where it is taken and the label of its action. In step 1 both are taken by the action at their place: feather 4
+ * at the feeding clock (WORLD-33 later opens it after its last step), feather 5 at the rink's far edge (WORLD-36 later:
+ * the penguin's slide brings her there).
+ */
+export const FEATHERS = [
+  { owner: 'povilna', flag: 'feather_clock', hint: 'povilna_hint', spot: CLOCK, label: 'reserve_clock' },
+  { owner: 'kovzanchyk', flag: 'feather_rink', hint: 'kovzanchyk_hint', spot: RINK_FAR, label: 'reserve_rink' },
+] as const;
+export const FINALE = 'final';
+const TOUR = 'toured';
+/** m: the action spot of a feather's place; the finale's; the wicket's. */
+const FEATHER_R = 2.6, FAN_R = 3, WICKET_R = 2.2;
+/** s of game time the five feathers fly up onto the roof in the finale. */
+const GATHER_S = 2;
+
+const LINES: WorldLines = { partGiven: 'npc_next', allParts: 'go_next', partTitle: 'reserve_part', partText: 'reserve_count' };
+/** A plain major of G with an open fifth, outdoor and calm (the grey build's own; the world's music comes later). */
+const MUSIC: MusicParams = {
+  scale: [196, 220, 246.9, 293.7, 329.6, 392, 440],
+  chords: [[98, 146.8, 246.9], [130.8, 196, 329.6], [146.8, 220, 370]],
+};
+
+/** The sky of the reserve: a clear day over the lands (one sky for all of them in step 1; by land - later, with the sounds). */
+export const SKY = { background: '#bfe3f7', haze: '#d8eef7', sun: '#fff4e0', sunPower: 2.6, skyLight: '#eef8ff', groundLight: '#cfd8b8', hemiPower: 1.5 };
+function buildSky(scene: THREE.Scene): WorldSky {
+  scene.background = new THREE.Color(SKY.background);
+  scene.fog = new THREE.Fog(SKY.haze, RADIUS * 0.9, RADIUS * 2.4);
+  const sun = new THREE.DirectionalLight(SKY.sun, SKY.sunPower);
+  sun.castShadow = true;
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05;
+  const cam = sun.shadow.camera;
+  cam.left = -26; cam.right = 26; cam.top = 26; cam.bottom = -26; cam.near = 1; cam.far = 120;
+  scene.add(new THREE.HemisphereLight(SKY.skyLight, SKY.groundLight, SKY.hemiPower), sun, sun.target);
+  return { sun, sunOffset: new THREE.Vector3(-20, 34, 16) };
+}
+
+/** Nothing to load: the grey build is made of shapes (and the heroine and the cat are the game's). */
+const loadReserve = (_scene: THREE.Scene, _save: Save, _touch: boolean): Promise<Record<string, never>> => Promise.resolve({});
+
+/** Flat ground: round obstacles and the edge of the reserve keep a walker in (as the glade's). */
+export const colliders: { x: number; z: number; r: number }[] = [];
+export const ground: WorldGround = {
+  height: () => 0,
+  resolve(p, radius) {
+    for (const c of colliders) {
+      const dx = p.x - c.x, dz = p.z - c.z, min = c.r + radius, d = Math.hypot(dx, dz);
+      if (d < min && d > 1e-3) { p.x = c.x + (dx / d) * min; p.z = c.z + (dz / d) * min; }
+    }
+    const d = Math.hypot(p.x, p.z);
+    if (d > RADIUS - 1) { p.x *= (RADIUS - 1) / d; p.z *= (RADIUS - 1) / d; }
+  },
+  raycast(origin, dir, out) {
+    if (dir.y >= 0) return false;
+    out.copy(origin).addScaledVector(dir, -origin.y / dir.y).setY(0);
+    return true;
+  },
+  block: (x, z, r) => { colliders.push({ x, z, r }); },
+};
+
+/** Where she comes in from «Моя галявина»: in front of the wicket «Додому», facing the keeper's house. */
+export const FROM_GLADE: Arrival = { x: SPAWN.x, z: SPAWN.z, facing: Math.PI };
+
+/**
+ * The tour of the grey build (WORLD-11): from over the yard round the five lands - forest, steppe, shore, desert,
+ * polar - and back to the heroine at the wicket. No line of its own yet (the cat's `reserve_flyover` comes with the voice).
+ */
+export const RESERVE_FLYOVER: FlyoverPath = {
+  seconds: 14,
+  line: null,
+  points: [
+    { pos: [SPAWN.x + 4, 12, SPAWN.z + 10], look: [0, 2, -5] },
+    { pos: [LANDS.forest.x + 14, 18, LANDS.forest.z + 10], look: [LANDS.forest.x, 2, LANDS.forest.z] },
+    { pos: [LANDS.steppe.x - 14, 18, LANDS.steppe.z + 12], look: [LANDS.steppe.x, 1, LANDS.steppe.z] },
+    { pos: [LANDS.shore.x - 12, 18, LANDS.shore.z + 14], look: [LANDS.shore.x, 0, LANDS.shore.z] },
+    { pos: [LANDS.desert.x - 14, 16, LANDS.desert.z - 10], look: [LANDS.desert.x, 1, LANDS.desert.z] },
+    { pos: [LANDS.polar.x + 14, 16, LANDS.polar.z - 8], look: [LANDS.polar.x, 1, LANDS.polar.z] },
+    { pos: [SPAWN.x - 3, 4.5, SPAWN.z + 7], look: [SPAWN.x, 1.5, SPAWN.z] },
+  ],
+};
+
+/** A resident of the grey build: a figure of its height and colour on a rig with no clips (Actor plays none). */
+function figure(id: string): Rig {
+  const f = FIGURE[id], root = new THREE.Group(), model = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(f.r, Math.max(0.01, f.h - f.r * 2), 4, 10), new THREE.MeshStandardMaterial({ color: f.color, roughness: 0.8 }));
+  body.position.y = f.h / 2; body.castShadow = true;
+  const top = new THREE.Mesh(new THREE.SphereGeometry(f.r * 0.7, 10, 8), new THREE.MeshStandardMaterial({ color: f.top, roughness: 0.5 }));
+  top.position.y = f.h + f.r * 0.3;
+  model.add(body, top);
+  root.add(model);
+  return { root, model, clips: new Map() };
+}
+
+/** A feather of the stork: a long white leaf of light (the parts in the world, the five of the finale). */
+function featherMesh(color: string): THREE.Group {
+  const g = new THREE.Group();
+  const vane = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6).scale(1, 3.4, 0.35), new THREE.MeshStandardMaterial({ color, emissive: '#fff3c4', emissiveIntensity: 0.5, roughness: 0.3 }));
+  g.add(vane);
+  return g;
+}
+
+function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: WorldScope): BuiltWorld {
+  const { scene, hero, save, ws, flies, groundY } = g;
+  // The colliders are one list of the module: the world empties it as it is left, a second entry starts from none.
+  scope.own(() => { colliders.length = 0; });
+  const scenery = buildScenery(scene, ground.block);
+  // the wicket home to «Моя галявина»: the glade's own look (src/game/meadow/wicket.ts), she walks south through it
+  buildWicket(scene, HOME_WICKET.x, HOME_WICKET.z, 0, ground.block);
+  const gear = createGear(g.heroRig, g.heroRig.gear, [], g.sparks);
+  const point = (p: { x: number; z: number }, y = 0) => new THREE.Vector3(p.x, groundY(p.x, p.z) + y, p.z);
+
+  const starMat = new THREE.MeshStandardMaterial({ color: '#ffe066', emissive: '#ffb300', emissiveIntensity: 1.1, roughness: 0.3 });
+  const markGeo = new THREE.OctahedronGeometry(0.22);
+  const npcs: Npc[] = FRIENDS.map((def) => {
+    const actor = new Actor(figure(def.id));
+    const pos = point(def);
+    actor.root.position.copy(pos); actor.heading = def.heading; actor.root.rotation.y = def.heading;
+    g.ground.block(def.x, def.z, FIGURE[def.id].r + 0.3);
+    const mark = new THREE.Mesh(markGeo, starMat);
+    scene.add(actor.root, mark);
+    return { def, actor, pos, mark, idle: 'Idle', timer: 0 };
+  });
+  const finished = (n: Npc) => (ws.quests[n.def.id] ?? 0) >= n.def.steps.length;
+  const npc = (id: string) => npcs.find((n) => n.def.id === id)!;
+
+  // ----- the feathers that lie in the world (WORLD-08): the step `part` of Povilna's and Kovzanchyk's chains -----
+  const feathers = FEATHERS.map((f) => {
+    const def = FRIENDS.find((c) => c.id === f.owner)!;
+    const mesh = featherMesh(def.shard);
+    mesh.position.copy(point(f.spot, 1.6)); mesh.visible = false;
+    scene.add(mesh);
+    return { ...f, mesh, step: def.steps.indexOf('part') };
+  });
+  type Feather = (typeof feathers)[number];
+  const waiting = (f: Feather) => ws.flags[f.hint] === true && (ws.quests[f.owner] ?? 0) === f.step;
+  let stepDone: (n: Npc, k: number) => void = () => {};
+  const take = (f: Feather) => {
+    ws.flags[f.flag] = true; f.mesh.visible = false;
+    sfx('chime'); g.sparks.burst(f.mesh.position, '#fff0b0', 36, 3);
+    stepDone(npc(f.owner), f.step);
+  };
+  const part: WorldTask = {
+    skill: 'count',     // a step of no skill: the conversation reads the skill of a task it runs, never of this one
+    start: (n) => { const f = feathers.find((x) => x.owner === n.def.id); if (f) { ws.flags[f.hint] = true; g.persist(); } },
+    active: () => feathers.some(waiting),
+    owner: () => feathers.find(waiting)?.owner ?? null,
+  };
+
+  const stage = createStage(g, () => g.speech.caption(null));
+  // The tasks of the chains: the panel ones by the shared conversation; `part` here. The deeds in the world of a later
+  // step (LATER_IN_WORLD) join this record under their own ids, with the world's `worldTasks`.
+  const tasks: Record<string, WorldTask> = { part };
+  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks });
+  stepDone = dialogue.stepDone;
+
+  // ----- the tour, the finale -----
+  const flyover = setTour(g, { path: RESERVE_FLYOVER, visited: () => ws.flags[TOUR] === true, mark: () => { ws.flags[TOUR] = true; g.persist(); } });
+  const fanSpot = point(FAN_SPOT);
+  // the five feathers of the finale: they fly from in front of the house up onto its roof and open there into the fan
+  const five = FRIENDS.map((f) => { const m = featherMesh(f.shard); m.visible = false; scene.add(m); return m; });
+  const fan = new THREE.Group();
+  fan.name = 'reserve-fan';
+  for (let i = 0; i < 5; i++) { const m = featherMesh(FRIENDS[i].shard); m.rotation.z = (i - 2) * 0.32; m.position.set(Math.sin((i - 2) * 0.32) * -0.5, 0, 0); fan.add(m); }
+  fan.position.copy(scenery.fanTop);
+  scene.add(fan);
+  let finaleOn = false, finaleLeft = 0, finaleEnd: (() => void) | null = null;
+  const tourItem = marked(ws, { kind: 'flyover', id: TOUR, how: 'auto', active: () => flyoverOf(g)?.active === true });
+  const featherItems = FEATHERS.map((f) => marked(ws, { kind: 'part', id: f.flag, how: 'act', at: { x: f.spot.x, z: f.spot.z } }));
+  const before = [...declared(g), tourItem, ...featherItems];
+  const finaleItem = marked(ws, { kind: 'finale', id: FINALE, how: 'act', at: { ...FAN_SPOT }, after: before.map((i) => i.id), active: () => finaleOn });
+  const all = [...before, finaleItem];
+  const own: readonly WorldItem[] = [tourItem, ...featherItems, finaleItem];
+  const restore = () => playScene(stage, 'reserve finale', async () => {
+    finaleOn = true;
+    g.cam.focus = g.above(fanSpot, 8);
+    sfx('fanfare');
+    five.forEach((m) => { m.visible = true; });
+    await new Promise<void>((done) => { finaleLeft = GATHER_S; finaleEnd = done; });
+    // the fan open on the roof: the aurora of the polar land comes with the look (step 2); sparks over the yard now
+    five.forEach((m) => { m.visible = false; });
+    ws.final = true; g.persist();
+    for (const [i, c] of ['#ffffff', '#fff0b0', '#bff5d6', '#cfe6ff'].entries()) g.sparks.burst(g.above(fanSpot, 5 + i * 2), c, 40, 6);
+    finaleOn = false; g.cam.focus = null;
+  });
+  const featherSpots = feathers.map((f): Spot => ({ pos: point(f.spot), r: FEATHER_R, label: f.label, on: () => waiting(f), run: () => take(f) }));
+
+  return {
+    frame: {
+      spots: [
+        ...npcs.map((n): Spot => ({ pos: n.pos, r: 3.0, label: 'talk', on: () => true, run: () => { void dialogue.talk(n); } })),
+        ...featherSpots,
+        { pos: fanSpot, r: FAN_R, label: 'place', on: () => !finaleItem.done() && ready(finaleItem, all), run: () => { void restore(); } },
+        { pos: point(HOME_WICKET), r: WICKET_R, label: 'reserve_home', on: () => true, run: () => { void travel(HOME_WICKET.to); } },
+      ],
+      tap: () => false,
+      afterMove: (time, grounded) => gear.update(time, grounded),
+      update: (dt, time) => {
+        const hp = hero.root.position;
+        for (const n of npcs) {
+          n.actor.face(Math.hypot(n.pos.x - hp.x, n.pos.z - hp.z) < 7 ? Math.atan2(hp.x - n.pos.x, hp.z - n.pos.z) : n.def.heading, dt, 3);
+          n.mark.visible = !finished(n) && !g.busy;
+          n.mark.rotation.y = time * 2;
+          n.mark.position.set(n.pos.x, n.pos.y + FIGURE[n.def.id].h + 0.8 + Math.sin(time * 2.5) * 0.15, n.pos.z);
+          n.actor.update(dt);
+        }
+        for (const f of feathers) {
+          f.mesh.visible = waiting(f);
+          if (f.mesh.visible) { f.mesh.rotation.y = time * 1.6; f.mesh.position.y = groundY(f.spot.x, f.spot.z) + 1.6 + Math.sin(time * 2) * 0.12; }
+        }
+        // the finale: the five fly up from in front of the house onto the roof over GATHER_S s of game time
+        if (finaleEnd) {
+          const k = 1 - Math.max(0, finaleLeft) / GATHER_S, top = scenery.fanTop;
+          five.forEach((m, i) => {
+            const a = (i / five.length) * Math.PI * 2 + k * 3, r = 2.5 * (1 - k);
+            m.position.set(fanSpot.x + (top.x - fanSpot.x) * k + Math.sin(a) * r, fanSpot.y + 1.5 + (top.y - fanSpot.y - 1.5) * k * k, fanSpot.z + (top.z - fanSpot.z) * k + Math.cos(a) * r);
+          });
+          if ((finaleLeft -= dt) <= 0) { const done = finaleEnd; finaleEnd = null; done(); }
+        }
+        fan.visible = ws.final;
+      },
+      goal: () => {
+        const f = feathers.find(waiting);
+        if (f) return f.mesh.position;
+        const n = npcs.find((x) => !finished(x));
+        if (n) return n.pos;
+        return finaleItem.done() ? null : fanSpot;
+      },
+      animate: (_dt, time) => { flies.update(time); },
+      focusDist: () => 6.5,
+      beforeRender: (hp) => { sky.sun.position.copy(hp).add(sky.sunOffset); sky.sun.target.position.copy(hp); },
+    },
+    debug: {
+      npcs,
+      more: {
+        flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: RESERVE_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+        // the map as the measurements of the grey build read it (tools/reserve-grey.mjs): its lands, the route, the
+        // landmarks, the wicket home, and the land a point stands in
+        reserveMap: { lands: LANDS, route: ROUTE, landmarks: LANDMARKS, wicket: HOME_WICKET, spawn: SPAWN, radius: RADIUS, landOf },
+      },
+      talk: (id) => { void dialogue.talk(npc(id)); },
+      // a task in the world open: its right move (the walkthrough's door); else a feather waiting in the world is taken
+      cheatWorld: () => {
+        if (worldTaskDoor(g).solve()) return 'world task';
+        const f = feathers.find(waiting);
+        if (!f) return '';
+        take(f);
+        return 'part';
+      },
+    },
+    book: {
+      parts: () => npcs.map((n) => ({ color: n.def.shard, icon: n.def.emoji, got: finished(n) })),
+      stats: () => [{ icon: '⭐', label: 'col_stars', value: String(save.stars) }],
+    },
+    lines: LINES,
+    hud: () => `${npcs.filter(finished).length}/${npcs.length}`,
+    gear,
+    items: () => own,
+  };
+}
+
+/** «Заповідник», the grey build: listed in src/worlds/index.ts for `--mode grey` only. */
+export const reserve: WorldDef<Record<string, never>, WorldSky> = {
+  id: 'reserve',
+  spawn: SPAWN,
+  // in front of the wicket «Додому» coming from the glade; else at the spawn (the same place)
+  arrive: (from) => (from === HOME_WICKET.to ? FROM_GLADE : null),
+  ground,
+  characters: FRIENDS,
+  strings,
+  music: MUSIC,
+  sky: buildSky,
+  load: loadReserve,
+  build: buildReserve,
+};

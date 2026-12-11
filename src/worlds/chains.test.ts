@@ -6,6 +6,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { QUESTS } from './fairy/quests';
 import { FRIENDS as forest } from './forest';
+import { FRIENDS as reserve } from './reserve';
 import { FRIENDS as sea } from './sea';
 import { FRIENDS as sky } from './sky';
 import { FRIENDS as sweet } from './sweet';
@@ -18,7 +19,7 @@ const MOST_TASKS = 3;
 /** The step of a chain that is no task: the search for a part of the artifact in the world. */
 const NOT_A_TASK = 'part';
 
-const WORLDS: Record<string, readonly { id: string; steps: readonly unknown[] }[]> = { fairy: QUESTS, forest, sea, sweet, sky };
+const WORLDS: Record<string, readonly { id: string; steps: readonly unknown[] }[]> = { fairy: QUESTS, forest, sea, sweet, sky, reserve };
 /** The tasks of a chain: its steps without the search for a part of the artifact. */
 const tasks = (steps: readonly unknown[]) => steps.filter((s) => s !== NOT_A_TASK);
 

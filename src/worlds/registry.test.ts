@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // The registry (src/worlds/index.ts) with stand-ins for the worlds: the real ones need a page to load. The probe
 // world (TECH-15) is a test world: the published game must not list it, a build made with `--mode probe` must. The
 // forest (WORLD-02) and the sea (WORLD-03) are published (2026-11-24), the Sweet Land (WORLD-04) and the Sky Islands
-// (WORLD-05) after them: every build lists them; a grey build has no world of its own any more.
+// (WORLD-05) after them: every build lists them. «Заповідник» (world 6) is in its grey build: listed only with --mode grey.
 vi.mock('./fairy', () => ({ fairy: { id: 'fairy', shelf: 0 } }));
 vi.mock('./hub', () => ({ hub: { id: 'hub' } }));
 vi.mock('./glade', () => ({ glade: { id: 'glade' } }));
@@ -12,6 +12,7 @@ vi.mock('./forest', () => ({ forest: { id: 'forest', shelf: 1 } }));
 vi.mock('./sea', () => ({ sea: { id: 'sea', shelf: 2 } }));
 vi.mock('./sweet', () => ({ sweet: { id: 'sweet', shelf: 3 } }));
 vi.mock('./sky', () => ({ sky: { id: 'sky', shelf: 4 } }));
+vi.mock('./reserve', () => ({ reserve: { id: 'reserve' } }));
 const RAW = import.meta.glob(['./index.ts', './*/index.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
 /** The registry as a build of `mode` makes it. */
@@ -27,10 +28,16 @@ describe('the registry of worlds (ARCH-06, TECH-15)', () => {
     expect(import.meta.env.MODE).toBe('test');
   });
 
-  it.each(['test', 'production', 'development', 'grey'])('in the mode "%s" the worlds are the Fairy Kingdom, the hub, «Моя галявина», the forest, the sea, the Sweet Land and the Sky Islands', async (mode) => {
+  it.each(['test', 'production', 'development'])('in the mode "%s" the worlds are the Fairy Kingdom, the hub, «Моя галявина», the forest, the sea, the Sweet Land and the Sky Islands', async (mode) => {
     const { WORLDS, DEFAULT_WORLD } = await registry(mode);
     // the glade (WORLD-29) right after the installed ones: open once the first world is played, downloaded first
     expect(WORLDS.map((w) => w.id)).toEqual(['fairy', 'hub', 'glade', 'forest', 'sea', 'sweet', 'sky']);
+    expect(DEFAULT_WORLD).toBe('fairy');
+  });
+
+  it('a build or a dev server made with --mode grey lists «Заповідник» of the grey build (WORLD-12) after the Sky Islands, still playing the Fairy Kingdom', async () => {
+    const { WORLDS, DEFAULT_WORLD } = await registry('grey');
+    expect(WORLDS.map((w) => w.id)).toEqual(['fairy', 'hub', 'glade', 'forest', 'sea', 'sweet', 'sky', 'reserve']);
     expect(DEFAULT_WORLD).toBe('fairy');
   });
 
@@ -41,8 +48,10 @@ describe('the registry of worlds (ARCH-06, TECH-15)', () => {
     expect(DEFAULT_WORLD).toBe('fairy');
   });
 
-  it('no world is listed by the grey mode any more: the Sky Islands, its last, are published', () => {
-    expect(RAW['./index.ts']).not.toMatch(/import\.meta\.env\.MODE === 'grey'/);
+  it('the grey mode lists «Заповідник» alone, by a dynamic import behind the mode (the published game never has it)', () => {
+    expect([...RAW['./index.ts'].matchAll(/import\.meta\.env\.MODE === 'grey'/g)]).toHaveLength(1);
+    expect(RAW['./index.ts']).toMatch(/import\.meta\.env\.MODE === 'grey' \? \[\{ \.\.\.RESERVE_INFO, code: async \(\) => \(await import\('\.\/reserve'\)\)\.reserve \}\] : \[\]/);
+    expect(RAW['./index.ts']).not.toMatch(/^import [^\n]*['"]\.\/reserve['"]/m);
   });
 
   it('the forest, the sea, the Sweet Land and the Sky Islands are published: a dynamic import each (a chunk of its own), behind no mode, made only when she enters them', () => {
@@ -90,7 +99,7 @@ describe('the registry of worlds (ARCH-06, TECH-15)', () => {
 
   it('the stand-ins above have the ids of the real worlds, each named after its folder', () => {
     const folders = Object.keys(RAW).filter((p) => p !== './index.ts').map((p) => p.split('/')[1]).sort();
-    expect(folders).toEqual(['fairy', 'forest', 'glade', 'hub', 'probe', 'sea', 'sky', 'sweet']);
+    expect(folders).toEqual(['fairy', 'forest', 'glade', 'hub', 'probe', 'reserve', 'sea', 'sky', 'sweet']);
     for (const id of folders) expect(RAW[`./${id}/index.ts`], `src/worlds/${id}/index.ts`).toMatch(new RegExp(`^\\s*id: '${id}',$`, 'm'));
     // and their places on the shelf (the arches of the hub)
     for (const [id, shelf] of [['fairy', 0], ['probe', 1], ['forest', 1], ['sea', 2], ['sweet', 3], ['sky', 4]] as const) expect(RAW[`./${id}/index.ts`], `src/worlds/${id}/index.ts`).toMatch(new RegExp(`^\\s*shelf: ${shelf},`, 'm'));
@@ -128,7 +137,7 @@ describe('the folders of the worlds under public/ (TECH-09)', () => {
   });
 
   it.each(Object.keys(CORE_FOLDERS))('no world is named like a folder of the core under public/%s/', (kind) => {
-    expect(ids).toEqual(['fairy', 'forest', 'glade', 'hub', 'probe', 'sea', 'sky', 'sweet']);
+    expect(ids).toEqual(['fairy', 'forest', 'glade', 'hub', 'probe', 'reserve', 'sea', 'sky', 'sweet']);
     expect(ids.filter((id) => CORE_FOLDERS[kind].includes(id))).toEqual([]);
   });
 

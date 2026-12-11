@@ -10,6 +10,7 @@ import { GLADE_INFO } from './glade/meta';
 import { PROBE_INFO } from './probe/meta';
 import { SEA_INFO } from './sea/meta';
 import { SKY_INFO } from './sky/meta';
+import { RESERVE_INFO } from './reserve/meta';
 import { SWEET_INFO } from './sweet/meta';
 
 // a world's module draws a glow on a canvas when it loads; happy-dom has none (as src/worlds/sea/voice.test.ts)
@@ -26,7 +27,7 @@ describe('a next world as the registry knows it before its code (./<id>/meta.ts)
   // 5 s (276 ms alone against 26-59 for the others; timed out under three full runs at once). Paid here once, with a
   // limit of its own, as src/game/travel.test.ts does.
   beforeAll(async () => {
-    await Promise.all([import('./forest'), import('./sea'), import('./sweet'), import('./sky'), import('./probe'), import('./glade')]);
+    await Promise.all([import('./forest'), import('./sea'), import('./sweet'), import('./sky'), import('./probe'), import('./glade'), import('./reserve')]);
   }, 60_000);
   it.each([
     ['forest', FOREST_INFO, async () => (await import('./forest')).forest],
@@ -35,6 +36,7 @@ describe('a next world as the registry knows it before its code (./<id>/meta.ts)
     ['sky', SKY_INFO, async () => (await import('./sky')).sky],
     ['probe', PROBE_INFO, async () => (await import('./probe')).probe],
     ['glade', GLADE_INFO, async () => (await import('./glade')).glade],
+    ['reserve', RESERVE_INFO, async () => (await import('./reserve')).reserve],
   ] as const)('%s: says what its description says', async (_, info, load) => {
     const def = await load() as WorldDef;
     expect(known(info)).toEqual(known(def));
@@ -62,7 +64,7 @@ describe('a next world as the registry knows it before its code (./<id>/meta.ts)
     const index = import.meta.glob('./*/index.ts');
     const meta = import.meta.glob('./*/meta.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
     const worlds = Object.keys(index).map((p) => p.split('/')[1]).filter((id) => !['fairy', 'hub'].includes(id));
-    expect(worlds.sort()).toEqual(['forest', 'glade', 'probe', 'sea', 'sky', 'sweet']);
+    expect(worlds.sort()).toEqual(['forest', 'glade', 'probe', 'reserve', 'sea', 'sky', 'sweet']);
     for (const id of worlds) {
       const src = meta[`./${id}/meta.ts`];
       expect(src, `src/worlds/${id}/meta.ts`).toBeDefined();
