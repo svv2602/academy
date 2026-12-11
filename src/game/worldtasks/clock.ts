@@ -68,6 +68,12 @@ const GEAR_R = 0.42;      // m: a gear's radius (on a phone not smaller than a f
 const PITCH = 1.0;        // m between two gears on the axle
 /** m: the widest half of the gears' row on the axle on an upright screen (UPRIGHT): the frame near enough for the choices. */
 const UPRIGHT_HALF = 2.0;
+/**
+ * m: the narrowest half of the gears' row the frame is taken for, lying (./gears-frame.test.ts): the half of the widest
+ * row (twelve places, PITCH apart). A short row (level 1, five places) framed by its own width came close and high: the
+ * cat's bubble lay over its top (2026-12-11; 5.0 m was just enough, 4.0 not).
+ */
+const FRAME_HALF = 5.5;
 const GAP = 1.35;         // m between two choices in their row
 const FRONT = 1.6;        // m from what is shown to the row of choices, toward the child
 /** m the camera looks over the middle of the hands' show (./core.ts lookUp), with the face low and small enough
@@ -169,6 +175,10 @@ function choiceShow(scene: THREE.Scene, group: THREE.Group, kind: string, at: Cl
   };
 }
 
+/** The two points `half` m to each side of the place along the row: the frame is taken at least that wide. */
+const frameEnds = (at: ClockPlace, sx: number, sz: number, y: number, half: number) =>
+  half > 0 ? [new THREE.Vector3(at.x - sx * half, y, at.z - sz * half), new THREE.Vector3(at.x + sx * half, y, at.z + sz * half)] : [];
+
 /**
  * Step 2: the gears on the axle. The axle stands across the view with the row of the description's colours on it and
  * one empty place at its end; the three gears of the choices lie before it. The right one rolls onto the empty place,
@@ -210,7 +220,7 @@ export function showGearsInWorld(scene: THREE.Scene, spec: PatternSpec, at: Cloc
     (v) => pattern.answer(spec, null, v as string),
     { markUnits: () => { marking = { t: time }; } },
     () => { spin = true; empty.visible = false; },
-    center, [slot(0), slot(n - 1)],
+    center, [slot(0), slot(n - 1), ...frameEnds(at, sx, sz, y, o.upright ? 0 : FRAME_HALF)],
     () => { geo.dispose(); },
     (t) => {
       time = t;
