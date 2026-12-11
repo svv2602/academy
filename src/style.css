@@ -562,7 +562,10 @@ button.it { min-width: 44px; min-height: 44px; }
 /* A phone held flat: six tiles a row, so the head's eleven (the forest's hat among them) take two rows, not three,
    on the screen of 844x390. */
 @media (max-height: 480px) {
-  .shop-card { gap: 4px; padding: 8px 10px; }
+  /* (a little wider, the tabs 4 px apart - the walkthrough's BUTTON_GAP: the eight tabs of the new heroine, her season
+     wear's among them, keep one line of 48 px buttons on 844x390, the lead 2026-12-11) */
+  .shop-card { gap: 4px; padding: 8px 10px; width: min(53vw, 460px); }
+  #shop .shop-tabs { gap: 4px; }
   .tile { width: 60px; height: 60px; } .tile .ic { font-size: 27px; } .tile .wear { width: 38px; height: 38px; font-size: 21px; } .tile .wear-shoes, .tile .wear-bow, .tile .wear-boots, .tile .wear-winged { font-size: 27px; }
   /* (thinner sides: «buy» and «Готово» fit one line of the card's 396 px) */
   .shop-foot .big.small { padding-left: 20px; padding-right: 20px; }

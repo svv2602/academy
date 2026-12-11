@@ -82,9 +82,9 @@ def show(parts, head_only=False, one_side=False):
     return lo, hi
 
 
-def shoot(lo, hi, path):
+def shoot(lo, hi, path, turn=TURN):
     mid = (lo + hi) / 2
-    r = math.radians(TURN)
+    r = math.radians(turn)
     cam.data.ortho_scale = max(hi.x - lo.x, hi.z - lo.z) * MARGIN
     cam.location = (mid.x + 3 * math.sin(r), mid.y - 3 * math.cos(r), mid.z)
     cam.rotation_euler = (math.radians(90), 0, r)
@@ -96,11 +96,15 @@ OUT.mkdir(parents=True, exist_ok=True)
 made = []
 if any(50 <= row['part'] < 70 for row in table):
     # her season wear (tools/hero/season.py): each thing alone, season-<id>.webp (src/game/wardrobe.ts SEASON_WEAR);
-    # both sides of a face drawn - a thing made to sit on her is open where she is (a mitten at the wrist)
+    # both sides of a face drawn - a thing made to sit on her is open where she is (a mitten at the wrist); flat light:
+    # the colours of the model as they are, pastel, with no dark shade (the lead 2026-12-11: the studio light made them
+    # brown); the mitten turned to show its broad side, thumb and cuff
     sc.display.shading.show_backface_culling = False
+    sc.display.shading.light = 'FLAT'
     for row in table:
         if 50 <= row['part'] < 70:
-            shoot(*show([row['part']], one_side=row['id'] == 'mittens'), OUT / f"season-{row['id']}.webp"); made.append(f"season-{row['id']}")
+            mitten = row['id'] == 'mittens'
+            shoot(*show([row['part']], one_side=mitten), OUT / f"season-{row['id']}.webp", 65 if mitten else TURN); made.append(f"season-{row['id']}")
     print('ICONS', json.dumps(made))
     sys.exit(0)
 # the neck: NECK below the top of her own hair (her head and hair from there up, the chin whole)
