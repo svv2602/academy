@@ -21,7 +21,10 @@ const listed = JSON.parse(readFileSync(join(root, 'tools/models-used.json'), 'ut
 // The new heroine (public/models/hero-new/, src/game/hero.ts heroNew) is loaded only behind ?hero=new: the walkthroughs
 // play the old one, so her folder is not in their list; the walkthrough with E2E_HERO=new requests it. Only her model
 // and its texture may lie there.
-const HERO_NEW = ['models/hero-new/child.glb', 'models/hero-new/tex/T_HeroNew_BaseColor.webp'];
+// her model, its texture and the pictures of the shop's tiles of her dresses and hairdos (tools/hero/icons.py)
+const ICONS = ['cut-blue', 'cut-lavender', 'cut-mint', 'cut-own', 'cut-peach', 'cut-pink', 'cut-vyshyvanka', 'cut-yellow',
+  'hair-bob-daisy', 'hair-braids', 'hair-buns', 'hair-chestnut-bob', 'hair-curls', 'hair-own', 'hair-ponytail'];
+const HERO_NEW = ['models/hero-new/child.glb', ...ICONS.map((id) => `models/hero-new/icons/${id}.webp`), 'models/hero-new/tex/T_HeroNew_BaseColor.webp'];
 const heroNew = (p) => p.startsWith('models/hero-new/');
 
 describe('tools/models-used.json', () => {
@@ -43,7 +46,7 @@ describe('tools/models-used.json', () => {
     expect(unlisted, `${unlisted.length} file(s) in public/ that no walkthrough requested: ${unlisted.join(', ')}. ${HOW}`).toEqual([]);
   });
 
-  it('the new heroine\'s folder holds her model and its texture only (loaded behind ?hero=new)', () => {
+  it('the new heroine\'s folder holds her model, its texture and her tiles\' pictures only (loaded behind ?hero=new)', () => {
     expect(onDisk.filter(heroNew)).toEqual(HERO_NEW);
     expect(listed.filter(heroNew), 'the walkthroughs play the old heroine: her folder is not in the list').toEqual([]);
   });

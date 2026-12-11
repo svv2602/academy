@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { defaultSave, type Save, type WorldState } from '../core/save';
 import { canTrade, giftItem, isRareTrade, shownOffers, todayOffer, trade, tradeProblems, tradeSums, tradedToday, type Offer } from './trade';
 import { addToStash, inStash } from './stash';
-import { has, item, itemState, petItem, petItemState } from './shop';
+import { has, herWear, item, itemState, petItem, petItemState, wearState } from './shop';
+import { isHerWear, WEAR_TRADE } from './wardrobe';
 import { TRADES } from '../worlds/fairy/trade';
 import { FRIENDS } from '../worlds/fairy/characters';
 import { strings as fairyStrings } from '../worlds/fairy/strings';
@@ -101,7 +102,8 @@ describe('the asks of the fairy world', () => {
     expect(tradeProblems(TRADES, 'fairy')).toEqual([]);
     expect(Object.keys(TRADES).sort()).toEqual(FRIENDS.map((f) => f.id).sort());
     for (const offers of Object.values(TRADES)) {
-      expect(offers.filter((o) => !o.far && !o.fruit && !isRareTrade(o))).toHaveLength(2);   // (a favourite fruit of the garden, part C3, apart)
+      // (a favourite fruit of the garden, part C3, and the new heroine's dresses and hairdos, given once, apart)
+      expect(offers.filter((o) => !o.far && !o.fruit && !isRareTrade(o) && !isHerWear(giftItem(o)))).toHaveLength(2);
       expect(offers.filter((o) => o.far)).toHaveLength(1);
     }
   });
@@ -112,7 +114,12 @@ describe('the asks of the fairy world', () => {
 
   it('the things given are the three gifts: never sold, modelled, shown "від жителя" until hers', () => {
     const things = Object.values(TRADES).flat().flatMap((o) => (giftItem(o) === undefined ? [] : [giftItem(o)!])).sort();
-    expect(things).toEqual(['acorn_cap', 'fairy_flower_clip', 'fawn_leaf_bow', 'feather_crown']);   // and the Unicorn's for a fairy flower (part C3)
+    expect(things).toEqual(['acorn_cap', 'cut-vyshyvanka', 'fairy_flower_clip', 'fawn_leaf_bow', 'feather_crown', 'hair-buns']);   // and the Unicorn's for a fairy flower (part C3)
+    // the new heroine's (the lead 2026-12-11): never sold, "від жителя" until hers
+    for (const id of WEAR_TRADE) {
+      expect(herWear(id)).toEqual({ id, reward: 'trade', wear: true });
+      expect(wearState(save(['fairy'], []), id)).toEqual({ kind: 'reward', reward: 'trade' });
+    }
     const s = save(['fairy'], ['fawn']);
     for (const id of ['acorn_cap', 'feather_crown']) {
       expect(item(id)).toMatchObject({ reward: 'trade' });

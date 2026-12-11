@@ -4,7 +4,7 @@ import { gltf, type Rig } from '../core/assets';
 import type { WardrobeSave } from '../core/save';
 import ZONES from './hero-zones.json';
 import { createFeet, type Feet } from './hero-feet';
-import { cutOf, outfitOf, patternAt, sleeveAt, trimAt, type Outfit, type Paint } from './wardrobe';
+import { cutOf, heroNew, outfitOf, patternAt, sleeveAt, trimAt, type Outfit, type Paint } from './wardrobe';
 
 /**
  * The look the start screen picks, and the wardrobe (./wardrobe.ts): the pattern of the dress, the shoes. The heroine has
@@ -334,9 +334,7 @@ export async function buildAdult(look: Look & { trim?: string }, height: number,
  * (hero-new/child, out of the first load: tools/world-files.mjs HERO_NEW) in place of hero/child. Until her own zones and
  * parts are made, her texture is shown as it is: the look's colours, patterns and sleeves do not touch it.
  */
-export function heroNew(search = typeof location === 'undefined' ? '' : location.search): boolean {
-  return new URLSearchParams(search).get('hero') === 'new';
-}
+export { heroNew } from './wardrobe';
 
 /**
  * The parts of the new heroine's one mesh (tools/hero/parts.py: the vertex attribute _PART, its table in the mesh's

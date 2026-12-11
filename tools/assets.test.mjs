@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { MAX_HERO_NEW, MAX_HERO_NEW_FILE, MAX_PIP, MAX_WORLD } from './dist-size.mjs';
 import {
   FIT, LAZY_HERO_NEW, LAZY_PIP, MAX_FILE, MAX_HERO_NEW_TEXTURE, MAX_TEXTURE, maxFileOf, maxTextureOf, MAX_TOTAL, OUT_DIR, PROVENANCE, ROOT, SRC_DIR, WORLDS_DATA,
-  createIO, encodeTexture, listShipped, listSources, modelTextures, overBudget, readGlb, shippedPath, webpSize, worldOfModel,
+  createIO, encodeTexture, isIcon, listIcons, listShipped, listSources, modelTextures, overBudget, readGlb, shippedPath, webpSize, worldOfModel,
 } from './assets.mjs';
 
 const RUN = 'Run: npm run assets (rebuilds public/models and worlds-data/<id>/models from models-src), then commit them.';
@@ -36,7 +36,7 @@ describe('public/models is the output of npm run assets', () => {
     for (const [f, j] of json) for (const image of j.images ?? []) referenced.add(posix.join(posix.dirname(f), image.uri ?? '?'));
     const missing = [...referenced].filter((p) => !shipped.includes(p)).sort();
     expect(missing, `texture(s) a model references but ${OUT_DIR} lacks: ${missing.join(', ')}. ${RUN}`).toEqual([]);
-    const extra = shipped.filter((p) => !p.endsWith('.glb') && !referenced.has(p));
+    const extra = shipped.filter((p) => !p.endsWith('.glb') && !referenced.has(p) && !(isIcon(p) && listIcons().includes(p)));
     expect(extra, `file(s) in ${OUT_DIR} no model references: ${extra.join(', ')}. ${RUN}`).toEqual([]);
   });
 
@@ -112,6 +112,13 @@ describe('asset budget (docs/15-tech.md)', () => {
     const her = [{ path: 'hero-new/child.glb', size: MAX_HERO_NEW - 600_000 }, { path: 'hero-new/tex/T.webp', size: 600_000 }];
     expect(overBudget([...core, ...her], [])).toEqual([]);
     expect(overBudget([...her, { path: 'hero-new/tex/more.webp', size: 1 }], [])).toEqual([`${OUT_DIR}/hero-new/: ${MAX_HERO_NEW + 1} bytes in total, the limit is ${MAX_HERO_NEW} (the new heroine, out of the first load)`]);
+  });
+
+  it('ships the pictures of the new heroine\'s tiles (models-src/hero-new/icons/) as they are, next to her model', () => {
+    expect([isIcon('hero-new/icons/cut-mint.webp'), isIcon('hero-new/icons/a/b.webp'), isIcon('pip/icons/x.webp'), isIcon('hero-new/icons/x.png')]).toEqual([true, false, false, false]);
+    const icons = listIcons();
+    expect(icons.length).toBe(15);
+    for (const f of icons) expect(readFileSync(at(f)).equals(readFileSync(join(ROOT, SRC_DIR, f))), f).toBe(true);
   });
 
   it('lets only the new heroine\'s folder have a file above MAX_FILE and a texture above MAX_TEXTURE (the lead, 2026-12-11)', () => {

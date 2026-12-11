@@ -28,6 +28,22 @@ export const HAIRDOS = ['hair-own', 'hair-ponytail', 'hair-braids', 'hair-bob-da
 export type HairdoId = (typeof HAIRDOS)[number];
 /** What is hers without being given. */
 const FREE: readonly string[] = ['plain', 'shoes', 'cut-own', 'hair-own'];
+/** Whether the game shows the new heroine (?hero=new, step A of her replacement): her dresses and hairdos with her. */
+export function heroNew(search = typeof location === 'undefined' ? '' : location.search): boolean {
+  return new URLSearchParams(search).get('hero') === 'new';
+}
+/**
+ * The new heroine's dresses and hairdos in the shop (the lead 2026-12-11, the plan of the shop and gifts, part 1): their
+ * prices in stars, by steps. Not here: her own (free) and WEAR_TRADE.
+ */
+export const WEAR_PRICE: Readonly<Partial<Record<CutId | HairdoId, number>>> = {
+  'cut-lavender': 20, 'cut-mint': 20, 'cut-peach': 25, 'cut-blue': 25, 'cut-pink': 30, 'cut-yellow': 35,
+  'hair-ponytail': 15, 'hair-braids': 20, 'hair-chestnut-bob': 20, 'hair-bob-daisy': 25, 'hair-curls': 30,
+};
+/** Never sold: a resident of the first world gives them for a trade (its TRADES), "від жителя" in the shop. */
+export const WEAR_TRADE: readonly (CutId | HairdoId)[] = ['cut-vyshyvanka', 'hair-buns'];
+/** Whether `id` is a dress or a hairdo of the new heroine. */
+export const isHerWear = (id: unknown): id is CutId | HairdoId => isCut(id) || isHairdo(id);
 
 /** What she wears as the save holds it: a pattern or pair she does not have (or of a later version) is the plain one. */
 export interface Outfit {

@@ -19,6 +19,7 @@ import type { Gear, Save } from '../core/save';
 import { dealDay, dealState, discounted, ranked } from './deal';
 import { artifactBack } from './artifacts';
 import { foundPets } from './pets';
+import { giveWear, hasWear, heroNew, isHerWear, WEAR_PRICE, WEAR_TRADE } from './wardrobe';
 
 export type Slot = keyof Gear;
 /** The world whose artifact is the Crystal of Light. */
@@ -162,10 +163,19 @@ export function petOpen(s: Save, pet: PetWearer): boolean {
   return pet === 'cat' || foundPets(s).includes(pet);
 }
 
-/** Anything the shop sells or keeps: a thing to wear, a supply or a thing of a pet. */
-const goods = (id: string): Item | Supply | PetItem | undefined => item(id) ?? SUPPLIES.find((x) => x.id === id) ?? petItem(id);
-const isSupply = (x: Item | Supply | PetItem): x is Supply => 'supply' in x;
-const isPetItem = (x: Item | Supply | PetItem): x is PetItem => 'pet' in x;
+/**
+ * A dress or a hairdo of the new heroine (src/game/wardrobe.ts WEAR_PRICE, WEAR_TRADE): sold, or given for a trade, only
+ * while she is the one shown (?hero=new); bought by `buy` like any thing, kept in `wardrobe.owned` (giveWear).
+ */
+export interface HerWear { id: string; price?: number; reward?: 'trade'; wear: true }
+export const herWear = (id: string): HerWear | undefined =>
+  !isHerWear(id) ? undefined : WEAR_PRICE[id] !== undefined ? { id, price: WEAR_PRICE[id], wear: true } : WEAR_TRADE.includes(id) ? { id, reward: 'trade', wear: true } : undefined;
+type Goods = Item | Supply | PetItem | HerWear;
+/** Anything the shop sells or keeps: a thing to wear, a supply, a thing of a pet, a dress or a hairdo of the new heroine. */
+const goods = (id: string): Goods | undefined => item(id) ?? SUPPLIES.find((x) => x.id === id) ?? petItem(id) ?? herWear(id);
+const isSupply = (x: Goods): x is Supply => 'supply' in x;
+const isPetItem = (x: Goods): x is PetItem => 'pet' in x;
+const isHerWearGood = (x: Goods): x is HerWear => 'wear' in x;
 
 /**
  * Whether the reward of a thing that is not sold has been earned. The Crystal of Light: the first world's final.
@@ -193,6 +203,7 @@ function forSale(s: Save, id: string): boolean {
   const it = goods(id);
   if (!it || it.price === undefined) return false;
   if (isPetItem(it)) return !s.owned.includes(id) && petOpen(s, it.pet);
+  if (isHerWearGood(it)) return heroNew() && !hasWear(s, id);
   return isSupply(it) ? stock(s, it.id) < STOCK_MAX : !has(s, id);
 }
 
@@ -236,6 +247,7 @@ export function buy(s: Save, id: string): boolean {
   const it = goods(id)!, day = dealDay(), deal = dealOf(s, day), price = priceOf(s, id, day)!;
   s.stars -= price;
   if (isSupply(it)) s.supplies = { ...s.supplies, [it.id]: stock(s, it.id) + 1 };
+  else if (isHerWearGood(it)) giveWear(s, id);   // a dress or a hairdo of the new heroine: her wardrobe's
   else s.owned.push(id);   // a thing of the heroine or of a pet
   // the deal of the day taken: no other deal today (src/game/deal.ts)
   if (deal?.id === id) s.deal = { ...s.deal, took: day };
@@ -303,6 +315,15 @@ export type ItemState =
 
 /** The rewards the game can give now; the others wait for their part of the game. */
 const REACHABLE: readonly Reward[] = ['crystal', 'trade', 'niche', 'fireflies'];
+
+/** The state of a tile of the new heroine's dresses or hairdos (her own: owned), as itemState for a thing; undefined - no such. */
+export function wearState(s: Save, id: string): ItemState | undefined {
+  if (!isHerWear(id)) return undefined;
+  if (hasWear(s, id)) return { kind: 'owned', worn: false };
+  const it = herWear(id);
+  if (it?.price !== undefined) return { kind: 'price', price: it.price, short: Math.max(0, it.price - s.stars) };
+  return it ? { kind: 'reward', reward: 'trade' } : undefined;
+}
 
 export function itemState(s: Save, id: string): ItemState | undefined {
   const it = item(id);

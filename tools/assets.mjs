@@ -150,6 +150,15 @@ export function listFiles(dir) {
     .map((e) => join(e.parentPath, e.name).slice(dir.length + 1).split('\\').join('/')).sort();
 }
 
+/**
+ * The pictures of the shop's tiles of the new heroine (tools/hero/icons.py renders them from her model): WebP files of
+ * LAZY_HERO_NEW's icons/ folder, shipped as they are next to her model (her lazy folder, out of the first load).
+ */
+export const isIcon = (rel) => rel.startsWith(`${LAZY_HERO_NEW}icons/`) && /^[\w-]+\.webp$/.test(rel.slice(LAZY_HERO_NEW.length + 6));
+export function listIcons(srcDir = join(ROOT, SRC_DIR)) {
+  return listFiles(srcDir).filter(isIcon);
+}
+
 /** Source models: every .glb under models-src/. Other files there (textures) are inputs of those models. */
 export function listSources(srcDir = join(ROOT, SRC_DIR)) {
   return listFiles(srcDir).filter((f) => f.endsWith('.glb'));
@@ -287,6 +296,7 @@ export async function buildAll(srcDir = join(ROOT, SRC_DIR), log = () => {}) {
     for (const [path, bytes] of made) files.set(path, bytes);
     log(rel, statSync(join(srcDir, rel)).size, made.get(rel).length);
   }
+  for (const rel of listIcons(srcDir)) files.set(rel, readFileSync(join(srcDir, rel)));
   return new Map([...files].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 }
 

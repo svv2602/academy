@@ -19,7 +19,7 @@ import type { Save } from '../core/save';
 import { GEAR, type Gear, type GearId } from '../game/gear';
 import { cheer, faceCamera } from '../game/hero-acts';
 import { LOOKS, applyLook as putOnLook, lookOf } from '../game/looks';
-import { CATALOG, PET_ITEMS, PET_WEARERS, STOCK_MAX, SUPPLIES, buy, canBuy, dealOf, equip, equipPet, has, item, itemState, petItem, petItemState, petOpen, petWorn, priceOf, stock, type PetWearer, type Slot, type SupplyId } from '../game/shop';
+import { CATALOG, PET_ITEMS, PET_WEARERS, STOCK_MAX, SUPPLIES, buy, canBuy, dealOf, equip, equipPet, has, item, itemState, petItem, petItemState, petOpen, petWorn, priceOf, stock, wearState, type PetWearer, type Slot, type SupplyId } from '../game/shop';
 import { dealDay } from '../game/deal';
 import { dailyDay } from '../game/daily-find';
 import { buyFind, findPrice, cannotBuyFind, findsForSale, leftToday, markFindsSaid, findsSaid, type FindWorlds } from '../game/findshop';
@@ -31,7 +31,7 @@ import { SUPPLY_LOOK } from './supplies';
 import { t, tf, voiceText, type Key, type SpokenKey } from './strings';
 import { DRESS, HAIR } from './ui';
 import { wearSatchel } from '../game/satchel';
-import { PATTERNS, SHOES, grantEarned, hasWear, outfitOf, setShoeColor, wear as wearOutfit } from '../game/wardrobe';
+import { DRESSES, HAIRDOS, PATTERNS, SHOES, grantEarned, hasWear, heroNew, outfitOf, setShoeColor, wear as wearOutfit } from '../game/wardrobe';
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 
@@ -133,6 +133,8 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
   let trial: Partial<Record<Slot, string>> = {};
   /** A silhouette tapped: its caption is shown under the tiles (nothing is put on). */
   let peek: string | null = null;
+  /** The new heroine's dress or hairdo she tries on, not hers (renderHerWear); null - none. */
+  let wearTry: string | null = null;
   /** The potion picked on its tab: its button buys one. */
   let potion: SupplyId | null = null;
   /** The find picked on its tab (PLAY-40): its button buys one. */
@@ -185,6 +187,58 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
       row.appendChild(b);
     }
     items.appendChild(row);
+  };
+
+  /**
+   * The new heroine's dresses and hairdos (?hero=new, the lead 2026-12-11): in the shop every one, with its price or
+   * "від жителя"; at home only hers (none while only her own). A tap on hers puts it on; on another, she tries it on (not
+   * saved: `wearTry`) and the act shows its price and "buy". Their pictures: tools/hero/icons.py.
+   */
+  const herWearPicture = (id: string) => `<img src="${import.meta.env.BASE_URL}models/hero-new/icons/${id}.webp" alt="" draggable="false" style="width:100%;height:100%;object-fit:contain">`;
+  const showWear = () => {
+    if (!wearTry) { hooks.applyLook(); return; }
+    // the look as if she wore it: the save's wardrobe for one call, then back as it was
+    const kept = save.wardrobe, key = wearTry.startsWith('cut-') ? 'cut' : 'hairdo';
+    save.wardrobe = { ...(kept ?? { v: 1 }), v: 1, [key]: wearTry, owned: [...(kept?.owned ?? []), wearTry] };
+    hooks.applyLook();
+    if (kept) save.wardrobe = kept; else delete save.wardrobe;
+  };
+  const renderHerWear = (ids: readonly string[], now: string) => {
+    const shown = closet ? ids.filter((id) => hasWear(save, id)) : ids;
+    if (shown.length < 2) return;
+    const row = document.createElement('div');
+    row.className = 'tiles';
+    for (const id of shown) {
+      const st = wearState(save, id)!;
+      const cap = st.kind === 'price' ? priceCap(st.price) : st.kind === 'reward' ? t('shop_trade') : '';
+      const sel = wearTry ? wearTry === id : id === now;
+      const b = button('tile' + (sel ? ' sel' : ''), `<span class="wear">${herWearPicture(id)}</span>${cap ? `<span class="cap">${cap}</span>` : ''}`, () => {
+        if (hasWear(save, id)) { wearTry = null; if (wearOutfit(save, id)) hooks.persist(); }
+        else wearTry = id;
+        showWear(); cheer(); render();
+      });
+      b.dataset.herWear = id;
+      row.appendChild(b);
+    }
+    items.appendChild(row);
+  };
+  const renderWearAct = () => {
+    act.innerHTML = '';
+    if (!wearTry) return;
+    const id = wearTry, st = wearState(save, id);
+    if (st?.kind === 'reward') { act.textContent = t('shop_trade_get'); return; }
+    if (st?.kind !== 'price') return;
+    const b = button('big small' + (st.short > 0 ? ' short' : ''), '', () => {
+      if (!buy(save, id)) speak('shop_more');
+      else {
+        wearTry = null; wearOutfit(save, id); hooks.applyLook();
+        hooks.persist(); hooks.refreshHud(); sfx('chime'); speak('shop_bought');
+      }
+      render();
+    });
+    b.id = 'shopBuy'; b.dataset.id = id;
+    setSignText(b, st.short > 0 ? tf('shop_short', { n: st.short }) : tf('shop_buy', { n: st.price }));
+    act.appendChild(b);
   };
 
   const tapThing = (slot: Slot, id: string | null) => {
@@ -355,7 +409,9 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
       if (tb.id === 'finds' && !forSale().length) continue;       // the finds' once one is found (PLAY-40)
       if (tb.id === 'cat') { const br = document.createElement('span'); br.className = 'tab-break'; tabs.appendChild(br); }
       const b = button(tb.id === tab ? 'sel' : '', signHtml(`tab-${tb.id}`, tb.icon), () => {
-        tab = tb.id; peek = null; potion = null; find = null; render();
+        tab = tb.id; peek = null; potion = null; find = null;
+        if (wearTry) { wearTry = null; showWear(); }
+        render();
         // the finds' tab: the cat tells of it the first time a day (PLAY-40)
         if (tab === 'finds' && !findsSaid(save, dailyDay())) { markFindsSaid(save, dailyDay()); hooks.persist(); speak('shop_finds_hi'); }
       });
@@ -371,6 +427,11 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
       // the colours first, as they always were; the patterns she has under them (scrolled to on a low screen)
       items.appendChild(swatches(key === 'dress' ? DRESS : HAIR, save[key], (c) => { save[key] = c; hooks.applyLook(); hooks.persist(); }));
       if (key === 'dress') renderWardrobe(PATTERNS, outfitOf(save).pattern);
+      if (heroNew()) {
+        const now = outfitOf(save);
+        if (key === 'dress') renderHerWear(DRESSES, now.cut); else renderHerWear(HAIRDOS, now.hairdo);
+        if (wearTry && wearTry.startsWith(key === 'dress' ? 'cut-' : 'hair-')) { renderWearAct(); return; }
+      }
       renderAct(null);
       return;
     }
@@ -401,7 +462,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
 
   const open = (atHome = false) => {
     if (!root.classList.contains('hidden')) return;
-    trial = {}; petTrial = {}; peek = null; potion = null; find = null; tab = 'dress'; drawn = null; closet = atHome;
+    trial = {}; petTrial = {}; peek = null; potion = null; find = null; wearTry = null; tab = 'dress'; drawn = null; closet = atHome;
     // what her progress earned comes into the wardrobe (src/game/wardrobe.ts, step 1в): its tiles show it now
     if (grantEarned(save).length) hooks.persist();
     // The deal of the day (src/game/deal.ts): the shop opens on its tab, and the cat tells of it once a day; not at home.
@@ -422,6 +483,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     // What was tried on and not bought comes off: the slot shows the save's thing again.
     for (const slot of Object.keys(trial) as Slot[]) wear(slot, null);
     trial = {}; petTrial = {}; peek = null;
+    if (wearTry) { wearTry = null; hooks.applyLook(); }   // a dress or hairdo tried on and not bought comes off
     wearSaved(save, gear);
     wearSavedPets(save, hooks.wearPet);
     root.classList.add('hidden');

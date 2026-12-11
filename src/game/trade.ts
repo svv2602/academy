@@ -14,6 +14,7 @@ import { openWorlds } from './cauldron';
 import { COLLECT_KINDS, tierOf, type CollectKind } from './collections';
 import { addToStash, canSpend, inStash, spend, STASH_MAX, type Need } from './stash';
 import { has, petItem, petOpen } from './shop';
+import { giveWear, hasWear, heroNew, isHerWear } from './wardrobe';
 
 /**
  * The walkthrough's lever (?debug, src/game/debug.ts `__game.trade`): held, no character offers a trade - its talk goes as
@@ -59,10 +60,15 @@ export type Trades = Readonly<Record<string, readonly Offer[]>>;
 /** The kinds an ask takes, in its order. */
 export const kindsOfOffer = (o: Offer) => Object.keys(o.need) as CollectKind[];
 
-/** Whether the thing an ask gives cannot be given: hers already (the shop's `has`, a pet's thing owned), or of a pet not found yet. */
+/**
+ * Whether the thing an ask gives cannot be given: hers already (the shop's `has`, a pet's thing owned, her wardrobe's),
+ * of a pet not found yet, or a dress or hairdo of the new heroine while the old one is shown.
+ */
 function given(s: Save, o: Offer): boolean {
   const id = giftItem(o);
   if (id === undefined) return false;          // stars or a find: given again any day
+  // a dress or a hairdo of the new heroine: asked only while she is the one shown (?hero=new)
+  if (isHerWear(id)) return !heroNew() || hasWear(s, id);
   const pet = petItem(id);
   return pet ? s.owned.includes(id) || !petOpen(s, pet.pet) : has(s, id);
 }
@@ -123,7 +129,8 @@ export const canTrade = (s: Save, ws: Pick<WorldState, 'trade'>, who: string, o:
 export function trade(s: Save, ws: WorldState, who: string, o: Offer, day: string): TradeGift | null {
   if (!canTrade(s, ws, who, o, day) || !spend(s, o.need as Need)) return null;
   const id = giftItem(o);
-  if (id !== undefined && !s.owned.includes(id)) s.owned.push(id);
+  if (id !== undefined && isHerWear(id)) giveWear(s, id);   // her wardrobe's (src/game/wardrobe.ts)
+  else if (id !== undefined && !s.owned.includes(id)) s.owned.push(id);
   if (isRareTrade(o)) addToStash(s, o.gives.find);
   ws.trade = ws.trade?.day === day && Array.isArray(ws.trade.done) ? { day, done: [...ws.trade.done, who] } : { day, done: [who] };
   return o.gives;
