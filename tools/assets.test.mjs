@@ -8,9 +8,9 @@ import { readFileSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { MAX_HERO_NEW, MAX_PIP, MAX_WORLD } from './dist-size.mjs';
+import { MAX_HERO_NEW, MAX_HERO_NEW_FILE, MAX_PIP, MAX_WORLD } from './dist-size.mjs';
 import {
-  FIT, LAZY_HERO_NEW, LAZY_PIP, MAX_FILE, MAX_TEXTURE, MAX_TOTAL, OUT_DIR, PROVENANCE, ROOT, SRC_DIR, WORLDS_DATA,
+  FIT, LAZY_HERO_NEW, LAZY_PIP, MAX_FILE, MAX_HERO_NEW_TEXTURE, MAX_TEXTURE, maxFileOf, maxTextureOf, MAX_TOTAL, OUT_DIR, PROVENANCE, ROOT, SRC_DIR, WORLDS_DATA,
   createIO, encodeTexture, listShipped, listSources, modelTextures, overBudget, readGlb, shippedPath, webpSize, worldOfModel,
 } from './assets.mjs';
 
@@ -75,9 +75,9 @@ describe('asset budget (docs/15-tech.md)', () => {
     expect(problems, `${problems.join('; ')}. A file from ${SRC_DIR}/ copied as is? ${RUN}`).toEqual([]);
   });
 
-  it(`keeps every texture within ${MAX_TEXTURE} pixels on its longest side`, () => {
+  it(`keeps every texture within ${MAX_TEXTURE} pixels on its longest side (the new heroine's within ${MAX_HERO_NEW_TEXTURE})`, () => {
     const textures = shipped.filter((f) => !f.endsWith('.glb'));
-    const big = textures.map((f) => [f, webpSize(readFileSync(at(f)))]).filter(([, [w, h]]) => Math.max(w, h) > MAX_TEXTURE);
+    const big = textures.map((f) => [f, webpSize(readFileSync(at(f)))]).filter(([f, [w, h]]) => Math.max(w, h) > maxTextureOf(f));
     expect(big.map(([f, size]) => `${f} ${size.join('x')}`), `texture(s) above ${MAX_TEXTURE} px. ${RUN}`).toEqual([]);
   });
 
@@ -114,6 +114,15 @@ describe('asset budget (docs/15-tech.md)', () => {
     expect(overBudget([...her, { path: 'hero-new/tex/more.webp', size: 1 }], [])).toEqual([`${OUT_DIR}/hero-new/: ${MAX_HERO_NEW + 1} bytes in total, the limit is ${MAX_HERO_NEW} (the new heroine, out of the first load)`]);
   });
 
+  it('lets only the new heroine\'s folder have a file above MAX_FILE and a texture above MAX_TEXTURE (the lead, 2026-12-11)', () => {
+    expect([MAX_HERO_NEW_FILE, MAX_HERO_NEW, MAX_HERO_NEW_TEXTURE]).toEqual([2_200_000, 2_500_000, 2048]);
+    expect([maxFileOf('hero-new/child.glb'), maxFileOf('hero/child.glb'), maxFileOf('pip/pip.glb')]).toEqual([MAX_HERO_NEW_FILE, MAX_FILE, MAX_FILE]);
+    expect([maxTextureOf('hero-new/child.glb'), maxTextureOf('hero/child.glb')]).toEqual([MAX_HERO_NEW_TEXTURE, MAX_TEXTURE]);
+    expect(overBudget([{ path: 'hero-new/child.glb', size: MAX_HERO_NEW_FILE }], [])).toEqual([]);
+    expect(overBudget([{ path: 'hero-new/child.glb', size: MAX_HERO_NEW_FILE + 1 }], [])).toHaveLength(1);
+    expect(overBudget([{ path: 'hero/child.glb', size: MAX_FILE + 1 }], [])).toHaveLength(1);
+  });
+
   it('counts a next world apart from the core (TECH-09): its models go to worlds-data/<id>/, up to MAX_WORLD of their own', () => {
     expect(worldOfModel('forest/borovik.glb', ['forest'])).toBe('forest');
     expect(worldOfModel('extra/cat.glb', ['forest'])).toBeNull();
@@ -133,6 +142,11 @@ describe('asset budget (docs/15-tech.md)', () => {
 
 describe('encodeTexture', () => {
   const image = (width, height, channels, background) => sharp({ create: { width, height, channels, background } }).png().toBuffer();
+
+  it('brings the new heroine\'s atlas to MAX_HERO_NEW_TEXTURE and no further', async () => {
+    expect(webpSize(await encodeTexture(await image(4096, 4096, 3, { r: 200, g: 120, b: 40 }), 'color', MAX_HERO_NEW_TEXTURE))).toEqual([2048, 2048]);
+    expect(webpSize(await encodeTexture(await image(2048, 2048, 3, { r: 200, g: 120, b: 40 })))).toEqual([1024, 1024]);
+  });
 
   it('shrinks a larger image to 1024 on the longest side and keeps the proportions', async () => {
     expect(MAX_TEXTURE).toBe(1024);   // the requirement itself: "не больше 1024 по большей стороне"
@@ -255,12 +269,12 @@ const MAX_HIDDEN_ERROR = 12;  // mean colour error under fully transparent texel
 describe('textures keep their quality', () => {
   it(`ships every normal map bit-exact and every colour map within ${MIN_PSNR} dB of its source, alpha untouched`, async () => {
     const io = await createIO(), seen = new Set(), bad = [];
-    const rgba = (input) => sharp(input).resize(FIT).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const rgba = (input, max) => sharp(input).resize({ ...FIT, width: max, height: max }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     for (const f of sources) {
       for (const { texture, role, path } of modelTextures(await io.read(join(srcDir, f)), f)) {
         if (seen.has(path) || !shipped.includes(path)) continue;   // a missing file is reported by the tests above
         seen.add(path);
-        const a = await rgba(texture.getImage()), b = await sharp(readFileSync(at(path))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+        const a = await rgba(texture.getImage(), maxTextureOf(f)), b = await sharp(readFileSync(at(path))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
         if (a.info.width !== b.info.width || a.info.height !== b.info.height) { bad.push(`${path}: ${b.info.width}x${b.info.height}, the source gives ${a.info.width}x${a.info.height}`); continue; }
         if (role === 'normal') { if (!a.data.equals(b.data)) bad.push(`${path}: a normal map must be lossless, it differs from its source`); continue; }
         let visible = 0, squares = 0, hidden = 0, hiddenError = 0, alpha = 0;

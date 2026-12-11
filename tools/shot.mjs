@@ -1970,6 +1970,17 @@ try {
           // the sitting clips: down to a seat, the feet under the pelvis
           for (const x of out.seat) if (!(x.pelvis < 0.8 * out.idlePelvis) || x.over > 0) out.feet.push(`${x.name}: the pelvis at its lowest ${x.pelvis.toFixed(3)} m (Idle ${out.idlePelvis.toFixed(3)}), a foot ${x.over.toFixed(3)} m over it`);
           mixer.uncacheRoot(model);
+          // The new heroine (tools/hero/parts.py): her own parts drawn only (src/game/hero.ts OWN_PARTS), her atlas as it is
+          if (fresh) {
+            const geo = meshes[0].geometry, part = geo.getAttribute('_part'), index = geo.index.array, drawn = new Set();
+            if (!part) { out.parts = 'no _part'; return out; }
+            for (let i = 0; i < index.length; i++) drawn.add(Math.round(part.getX(index[i])));
+            out.parts = [...drawn].sort((x, y) => x - y).join(',');
+            out.tris = index.length / 3;
+            const map = meshes[0].material.map;
+            out.atlas = map?.image?.getContext ? 'a canvas' : `${map?.image?.width}x${map?.image?.height}`;
+            return out;
+          }
           // The painted texture against the file it was painted from: skin texels (orange hues, mid to light) unchanged.
           const map = meshes[0].material.map, img = await createImageBitmap(await (await fetch(new URL(fresh ? 'models/hero-new/tex/T_HeroNew_BaseColor.webp' : 'models/hero/tex/T_Child_BaseColor.webp', document.baseURI))).blob());
           const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
@@ -1990,8 +2001,10 @@ try {
         if (body.bones !== 65) fail(`${body.bones} bones instead of the 65 of the game skeleton`);
         if (body.feet.length) fail(`the feet leave the ground by more than ${FEET * 100} cm (a sitting clip: not down to a seat, or a foot over the pelvis): ${body.feet.join(', ')}`);
         if (body.seat.length !== 3) fail(`${body.seat.length} sitting clips of hers (Sit, SitDown, SitUp expected): ${body.seat.map((x) => x.name).join(', ')}`);
-        if (body.noCanvas) fail(`her texture is not the painted canvas of ${fresh ? 'T_HeroNew_BaseColor' : 'T_Child_BaseColor'}`);
-        if (fresh && body.changed) fail(`the look re-painted ${body.changed} texels of the new heroine, whose texture stays as it is until her zones`);
+        if (fresh && body.parts !== '0,1,2') fail(`the new heroine draws the parts ${body.parts} instead of her own 0,1,2 (src/game/hero.ts OWN_PARTS)`);
+        if (fresh && body.atlas !== '2048x2048') fail(`the new heroine's texture is ${body.atlas}, not her atlas of 2048x2048 as it is`);
+        if (fresh) console.log(`the new heroine: parts ${body.parts}, ${body.tris} triangles drawn, her atlas ${body.atlas}`);
+        if (body.noCanvas) fail(`her texture is not the painted canvas of T_Child_BaseColor`);
         if (!fresh && (!body.skin || body.skinPainted)) fail(`the look re-painted ${body.skinPainted} of ${body.skin} skin texels`);
         if (!fresh && !body.dressPainted) fail('the look did not re-paint the dress');
         // Pictures on open ground at the spawn, the camera close; waits in game time (__game.time).

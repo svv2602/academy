@@ -30,7 +30,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, join, posix, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { MAX_GRANDPA, MAX_HERO_NEW, MAX_PIP, MAX_WORLD, installedWorlds, sourceWorlds } from './dist-size.mjs';
+import { MAX_GRANDPA, MAX_HERO_NEW, MAX_HERO_NEW_FILE, MAX_PIP, MAX_WORLD, installedWorlds, sourceWorlds } from './dist-size.mjs';
 import { isGrandpa } from './world-files.mjs';
 import { WORLDS_DATA } from './vite-worlds.mjs';
 
@@ -55,6 +55,16 @@ export const MAX_TOTAL = 10_000_000;
 export const LAZY_PIP = 'pip/';
 /** The new heroine's folder of public/models/ (?hero=new): out of the first load like Pip's, held to MAX_HERO_NEW. */
 export const LAZY_HERO_NEW = 'hero-new/';
+/**
+ * The longest side of a texture in LAZY_HERO_NEW, and its files' limit is MAX_HERO_NEW_FILE (the lead, 2026-12-11,
+ * variant (а)): one skinned mesh with every dress and hairdo, swapped by index; lazy, out of the first load. Her atlas
+ * holds the body at 1024² and every dress and hairdo in a cell of its own. Every other model keeps MAX_TEXTURE and MAX_FILE.
+ */
+export const MAX_HERO_NEW_TEXTURE = 2048;
+/** The longest side a texture of the model at `rel` (a path under models/) may have. */
+export const maxTextureOf = (rel) => (rel.startsWith(LAZY_HERO_NEW) ? MAX_HERO_NEW_TEXTURE : MAX_TEXTURE);
+/** The size a file at `path` (under models/) may have. */
+export const maxFileOf = (path) => (path.startsWith(LAZY_HERO_NEW) ? MAX_HERO_NEW_FILE : MAX_FILE);
 /** WebP quality of colour maps: 40 dB PSNR or better on every texture of the first world. */
 export const COLOR_QUALITY = 90;
 
@@ -146,23 +156,24 @@ export function listSources(srcDir = join(ROOT, SRC_DIR)) {
 }
 
 /**
- * Any image the browser formats cover -> WebP no larger than MAX_TEXTURE on its longest side.
+ * Any image the browser formats cover -> WebP no larger than `max` (MAX_TEXTURE unless said) on its longest side.
  * Role 'color' is lossy. Role 'normal' (normal, roughness and occlusion maps) is lossless: lossy WebP halves the
  * chroma resolution, which on the heroine's outfit turned 5% of the normals by more than 7 degrees even at quality 100.
  */
-export async function encodeTexture(image, role = 'color') {
+export async function encodeTexture(image, role = 'color', max = MAX_TEXTURE) {
+  const fit = { ...FIT, width: max, height: max };
   const options = role === 'normal'
     ? { lossless: true, effort: 6, exact: true }
     : { quality: COLOR_QUALITY, alphaQuality: 100, effort: 6, exact: true, smartSubsample: true };
   const { width, height, hasAlpha } = await sharp(image).metadata();
-  if (!hasAlpha || Math.max(width, height) <= MAX_TEXTURE) return sharp(image).resize(FIT).webp(options).toBuffer();
+  if (!hasAlpha || Math.max(width, height) <= max) return sharp(image).resize(fit).webp(options).toBuffer();
   // sharp premultiplies by alpha before it resizes (and drops the alpha channel only afterwards), which would wipe
   // the colour under transparent texels: split the decoded image, shrink colour and alpha apart, interleave them again.
   const { data } = await sharp(image).raw().toBuffer({ resolveWithObject: true });
   const rgb = Buffer.alloc(width * height * 3), a = Buffer.alloc(width * height);
   for (let i = 0; i < width * height; i++) { data.copy(rgb, i * 3, i * 4, i * 4 + 3); a[i] = data[i * 4 + 3]; }
-  const colour = await sharp(rgb, { raw: { width, height, channels: 3 } }).resize(FIT).raw().toBuffer({ resolveWithObject: true });
-  const alpha = await sharp(a, { raw: { width, height, channels: 1 } }).resize(FIT).raw().toBuffer({ resolveWithObject: true });
+  const colour = await sharp(rgb, { raw: { width, height, channels: 3 } }).resize(fit).raw().toBuffer({ resolveWithObject: true });
+  const alpha = await sharp(a, { raw: { width, height, channels: 1 } }).resize(fit).raw().toBuffer({ resolveWithObject: true });
   const n = colour.info.width * colour.info.height, step = alpha.info.channels, rgba = Buffer.alloc(n * 4);   // grey comes back as 3 equal channels
   for (let i = 0; i < n; i++) { colour.data.copy(rgba, i * 4, i * 3, i * 3 + 3); rgba[i * 4 + 3] = alpha.data[i * step]; }
   return sharp(rgba, { raw: { width: colour.info.width, height: colour.info.height, channels: 4 } }).webp(options).toBuffer();
@@ -243,7 +254,7 @@ export async function packModel(io, rel, textures = new Map(), srcDir = join(ROO
     const image = texture.getImage(), hash = createHash('sha256').update(image).update(role).digest('hex');
     const known = textures.get(path);
     if (known && known.hash !== hash) throw new Error(`${rel}: ${path} is already produced from a different image or role (by ${known.from})`);
-    const entry = known ?? { hash, from: rel, bytes: await encodeTexture(image, role) };
+    const entry = known ?? { hash, from: rel, bytes: await encodeTexture(image, role, maxTextureOf(rel)) };
     textures.set(path, entry); out.set(path, entry.bytes);
     // The image leaves the .glb: its URI is written into the JSON chunk below.
     texture.setImage(null).setMimeType('image/webp').setURI(uri);
@@ -309,7 +320,7 @@ export function listShipped(worlds = nextWorlds(), root = ROOT) {
  * (models/pip/) is no part of the core's sum: it is held to MAX_PIP alone.
  */
 export function overBudget(files, worlds = nextWorlds()) {
-  const problems = files.filter((f) => f.size > MAX_FILE).map((f) => `${f.path}: ${f.size} bytes, the limit for one file is ${MAX_FILE}`);
+  const problems = files.filter((f) => f.size > maxFileOf(f.path)).map((f) => `${f.path}: ${f.size} bytes, the limit for one file is ${maxFileOf(f.path)}`);
   const parts = new Map();
   let pip = 0, grandpa = 0, heroNew = 0;
   for (const f of files) {

@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { MAX_ART, MAX_ART_FILE, MAX_DIST, MAX_DIST_FILE, MAX_EN, MAX_GRANDPA, MAX_PACK, MAX_PACK_VOICE, MAX_PIP, MAX_VOICE, MAX_WORLD, MAX_WORLD_VOICE, checkDistSize, installedWorlds, packListProblems, sizeSummary, sourceWorlds } from './dist-size.mjs';
+import { MAX_ART, MAX_ART_FILE, MAX_DIST, MAX_DIST_FILE, MAX_EN, MAX_GRANDPA, MAX_HERO_NEW, MAX_HERO_NEW_FILE, MAX_PACK, MAX_PACK_VOICE, MAX_PIP, MAX_VOICE, MAX_WORLD, MAX_WORLD_VOICE, checkDistSize, installedWorlds, packListProblems, sizeSummary, sourceWorlds } from './dist-size.mjs';
 
 const dirs = [];
 afterAll(() => { for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
@@ -93,6 +93,16 @@ describe('the size budget of the build', () => {
     // the default limit is MAX_PIP
     const full = checkDistSize(folder({ 'a.glb': 900, 'models/pip/pip.glb': 1_200_000 }), 2000, 2_000_000, 1000, { worlds: [], first: null });
     expect(full.problems).toEqual([`Pip's model (models/pip/): 1200000 bytes in 1 files, the limit is ${MAX_PIP}`]);
+  });
+
+  it('lets one file of the new heroine\'s folder (models/hero-new/) be up to 2.2 MB and the folder 2.5 MB; no other file (the lead, 2026-12-11)', () => {
+    expect([MAX_HERO_NEW_FILE, MAX_HERO_NEW]).toEqual([2_200_000, 2_500_000]);
+    const layout = { worlds: [], first: null, maxHeroNewFile: 1500, maxHeroNew: 2000 };
+    expect(checkDistSize(folder({ 'a.glb': 900, 'models/hero-new/child.glb': 1500 }), 1000, 1000, 1000, layout).problems).toEqual([]);
+    expect(checkDistSize(folder({ 'a.glb': 900, 'models/hero-new/child.glb': 1501 }), 1000, 1000, 1000, layout).problems)
+      .toEqual(['models/hero-new/child.glb: 1501 bytes, the limit for one file is 1500']);
+    expect(checkDistSize(folder({ 'a.glb': 1001, 'models/hero-new/child.glb': 900 }), 2000, 1000, 1000, layout).problems)
+      .toEqual(['a.glb: 1001 bytes, the limit for one file is 1000']);
   });
 
   it('holds Pip\'s grandpa and the airship in his folder to 0.6 MB of their own, and says their share apart (the lead, 2026-12-02)', () => {

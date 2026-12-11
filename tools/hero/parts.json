@@ -1,0 +1,22 @@
+{
+ "atlas": 2048,
+ "body": { "hem": 0.24 },
+ "scalp": { "centre": [0, -0.03, 0.77], "radii": [0.135, 0.14, 0.16] },
+ "dresses": [
+  { "id": "lavender", "file": "dresses/dress-1-lavender-Xm20SRtBfo.glb", "turn": -90, "k": 0.98, "dz": -0.015 },
+  { "id": "mint", "file": "dresses/dress-2-mint-aFTB9VZfSh.glb", "turn": -90, "k": 0.98, "dz": -0.015 },
+  { "id": "peach", "file": "dresses/dress-3-peach-aFTB9pGfSh.glb", "turn": -90, "k": 0.98, "dz": -0.015 },
+  { "id": "blue", "file": "dresses/dress-4-blue-s7C5Mb4l8e.glb", "turn": -90, "k": 0.98, "dz": -0.015 },
+  { "id": "yellow", "file": "dresses/dress-5-yellow-Td9ArYkVNR.glb", "turn": -90, "k": 0.98, "dz": -0.015 },
+  { "id": "pink", "file": "dresses/dress-6-pink-eIRWlprdqL.glb", "turn": -90, "k": 0.98, "dz": -0.015 },
+  { "id": "vyshyvanka", "file": "dresses/dress-7-vyshyvanka-3zsOE2PREY.glb", "turn": -90, "k": 0.98, "dz": -0.015 }
+ ],
+ "hair": [
+  { "id": "ponytail", "file": "hair/hair-1-ponytail-O65svugynm.glb", "turn": -90 },
+  { "id": "braids", "file": "hair/hair-2-braids-IfnD9GftvE.glb", "turn": -90, "k": 1.35, "dz": -0.01 },
+  { "id": "bob-daisy", "file": "hair/hair-3-bob-daisy-cpPZLP30eP.glb", "turn": -90 },
+  { "id": "curls", "file": "hair/hair-4-curls-4R1SCjC9Aa.glb", "turn": -90 },
+  { "id": "buns", "file": "hair/hair-5-buns-5j8C0aUKxe.glb", "turn": -90 },
+  { "id": "chestnut-bob", "file": "hair/hair-6-chestnut-bob-gOukokFSXO.glb", "turn": -90 }
+ ]
+}

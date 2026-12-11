@@ -59,7 +59,12 @@ export const MAX_PIP = 1_100_000;
  * first load and never precached (the lead, 2026-12-11: "держи вне ядра, докачкой, пока флаг ?hero=new"), a limit of
  * its own. tools/assets.mjs holds public/models/hero-new/ to it too.
  */
-export const MAX_HERO_NEW = 1_500_000;
+export const MAX_HERO_NEW = 2_500_000;
+/**
+ * One file of that folder, bytes, above MAX_DIST_FILE (the lead, 2026-12-11, variant (а)): one skinned mesh with every
+ * dress and hairdo, swapped by index; lazy, out of the first load. Every other file keeps MAX_DIST_FILE.
+ */
+export const MAX_HERO_NEW_FILE = 2_200_000;
 /**
  * Pip's grandpa and his airship in that folder (Season 2, step 3, WORLD-28): the lead's decision of 2026-12-02 - one
  * lazy folder with Pip (one revision, one cache, one route), the folder's limit raised for them, and their own share
@@ -118,7 +123,7 @@ const sum = (files) => files.reduce((s, f) => s + f.size, 0);
  * next worlds (the first one, if listed, is not a next world); left out, both come from the sources (`sourceWorlds`).
  */
 export function checkDistSize(dir, maxTotal = MAX_DIST, maxFile = MAX_DIST_FILE, maxVoice = MAX_VOICE, layout = {}) {
-  const { maxWorld = MAX_WORLD, maxWorldVoice = MAX_WORLD_VOICE, maxEn = MAX_EN, maxArt = MAX_ART, maxArtFile = MAX_ART_FILE, maxPip = MAX_PIP, maxHeroNew = MAX_HERO_NEW, maxGrandpa = MAX_GRANDPA, maxPack = MAX_PACK, maxPackVoice = MAX_PACK_VOICE } = layout;
+  const { maxWorld = MAX_WORLD, maxWorldVoice = MAX_WORLD_VOICE, maxEn = MAX_EN, maxArt = MAX_ART, maxArtFile = MAX_ART_FILE, maxPip = MAX_PIP, maxHeroNew = MAX_HERO_NEW, maxHeroNewFile = MAX_HERO_NEW_FILE, maxGrandpa = MAX_GRANDPA, maxPack = MAX_PACK, maxPackVoice = MAX_PACK_VOICE } = layout;
   // the packs of the build (`layout.packs`: their ids; left out - the ones the tools name)
   const packs = [...new Set(layout.packs ?? PACK_IDS)];
   const { first, worlds: listed } = layout.worlds ? { first: layout.first ?? null, worlds: layout.worlds }
@@ -137,7 +142,8 @@ export function checkDistSize(dir, maxTotal = MAX_DIST, maxFile = MAX_DIST_FILE,
     const own = of(worldGroup(id));
     return { id, game: own.filter((f) => !isVoice(f.path)), clips: own.filter((f) => isVoice(f.path)), files: own.length };
   });
-  const problems = files.filter((f) => f.size > maxFile).map((f) => `${f.path}: ${f.size} bytes, the limit for one file is ${maxFile}`);
+  const fileMax = (path) => (isHeroNew(path) ? maxHeroNewFile : maxFile);
+  const problems = files.filter((f) => f.size > fileMax(f.path)).map((f) => `${f.path}: ${f.size} bytes, the limit for one file is ${fileMax(f.path)}`);
   // The group is named once the build holds more than one: without files of next worlds the first load is all of dist/.
   const apart = parts.filter((w) => w.files).map((w) => w.id).join(', ');
   const firstLoad = apart ? `the core and the first world (dist/ without voice/, bank/ and the worlds ${apart})` : 'dist/ without voice/ and bank/';

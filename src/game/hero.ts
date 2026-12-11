@@ -338,6 +338,28 @@ export function heroNew(search = typeof location === 'undefined' ? '' : location
   return new URLSearchParams(search).get('hero') === 'new';
 }
 
+/**
+ * The parts of the new heroine's one mesh (tools/hero/parts.py: the vertex attribute _PART, its table in the mesh's
+ * extras): 0 the body, 1 her own hair, 2 her own dress, 3 the scalp under another hairdo, 10+ the dresses, 30+ the
+ * hairdos. Until the wardrobe swaps them (step D) she wears her own: the index keeps the triangles of OWN_PARTS only.
+ * The whole index stays in userData.allIndex for the swap.
+ */
+export const OWN_PARTS = [0, 1, 2];
+export function showParts(geometry: THREE.BufferGeometry, parts: readonly number[]): void {
+  const part = geometry.getAttribute('_part');
+  if (!part) return;
+  const all = (geometry.userData.allIndex ??= geometry.index!.array.slice()) as ArrayLike<number>;
+  const keep = new Set(parts), out: number[] = [];
+  for (let i = 0; i < all.length; i += 3) if (keep.has(Math.round(part.getX(all[i])))) out.push(all[i], all[i + 1], all[i + 2]);
+  geometry.setIndex(out);
+}
+
+/** A skinned mesh's bounding box (posed, as SkinnedMesh.computeBoundingBox) over the vertices its index draws only. */
+export function shownBox(mesh: THREE.SkinnedMesh): void {
+  const box = (mesh.boundingBox ??= new THREE.Box3()).makeEmpty(), v = new THREE.Vector3(), seen = new Set<number>();
+  for (const i of mesh.geometry.index!.array) if (!seen.has(i)) { seen.add(i); box.expandByPoint(mesh.getVertexPosition(i, v)); }
+}
+
 /** Texture regions the look re-paints: found by the colour of the texel (thresholds of the TECH-14 probe). */
 const DRESS = 1, HAIR = 2;
 function region(h: number, s: number, l: number) {
@@ -366,6 +388,7 @@ export async function buildHero(look: Look): Promise<Rig & {
   const [src, anims] = await Promise.all([gltf(fresh ? 'hero-new/child' : 'hero/child'), gltf('hero/anims')]);
   const model = cloneSkinned(src.scene);
   const [mesh] = skinned(model);
+  if (fresh) showParts(mesh.geometry, OWN_PARTS);
   const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
   mesh.material = mat;
   mat.metalness = 0;
@@ -393,6 +416,7 @@ export async function buildHero(look: Look): Promise<Rig & {
   mixer.update(0);
   model.updateMatrixWorld(true);
   mesh.computeBoundingBox();
+  if (fresh) shownBox(mesh);   // the box of all her parts would hold the tallest hairdo
   const scale = HERO_TOP / mesh.boundingBox!.max.y;
   const shoulder = bones.upperarm_l.getWorldPosition(new THREE.Vector3()).y * scale;
   mixer.stopAllAction(); mixer.uncacheRoot(model);   // back to the rest pose
@@ -400,6 +424,15 @@ export async function buildHero(look: Look): Promise<Rig & {
   // the shapes on her shoes (./hero-feet.ts): found on the feet of the model in its rest pose, scaled
   model.updateMatrixWorld(true);
   const feet = createFeet(mesh, bones);
+
+  if (fresh) {
+    // the new heroine's texture is shown as it is (an atlas of 2048², parts.py): no pass over its texels, only her shoes
+    mat.map!.anisotropy = 4;
+    const setLook = (l: Look) => { const outfit = outfitOf(l); feet.set(outfit.shoes, outfit.shoeColor); };
+    setLook(look);
+    const root = new THREE.Group(); root.add(model);
+    return { root, model, clips, setLook, headBone: bones.Head, shoulder, worldClips, feet };
+  }
 
   // The look: dress and hair texels are found once in the source texture; a new colour keeps each texel's shading
   // (its lightness against the mean of its region). The wardrobe's zones (shoes, socks, the dress's gutter) come from
@@ -415,7 +448,7 @@ export async function buildHero(look: Look): Promise<Rig & {
   for (let i = 0; i < n; i++) {
     const p = orig.data;
     col.setRGB(p[4 * i] / 255, p[4 * i + 1] / 255, p[4 * i + 2] / 255, THREE.SRGBColorSpace).getHSL(hsl, THREE.SRGBColorSpace);
-    const r = fresh ? 0 : region(hsl.h, hsl.s, hsl.l);
+    const r = region(hsl.h, hsl.s, hsl.l);
     regions[i] = r; light[i] = hsl.l; mean[r] += hsl.l; count[r]++;
   }
   for (const r of [DRESS, HAIR]) mean[r] /= Math.max(1, count[r]);
