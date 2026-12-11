@@ -18,6 +18,7 @@ import { worldTaskDoor } from '../../game/worldtasks/core';
 import { worldTaskPlayer, worldTaskProblems } from '../../game/worldtasks/play';
 import { CLOCK, FAN_SPOT, HOME_WICKET, HOMES, LANDMARKS, LANDS, RADIUS, RINK_FAR, ROUTE, SPAWN, landOf } from './layout';
 import { createCamera } from './camera';
+import { FEED_STEP, createFeeding } from './feeding';
 import { RINK_STEP, createRink } from './rink';
 import { SAPLING_STEP, createSapling } from './sapling';
 import { SCALES_STEP, createWeigh } from './scales';
@@ -47,7 +48,7 @@ export const FRIENDS: readonly CharacterDef[] = [
   { id: 'burmylo', emoji: '🦡', ...HOMES.burmylo, steps: ['tale', TRACKS_STEP], plays: ['count', 'sort'], shard: '#f4efe6' },
   { id: 'leleka', emoji: '🪶', ...HOMES.leleka, steps: ['tale', SCALES_STEP], plays: ['add', 'sub'], shard: '#ffffff' },
   { id: 'shustriachka', emoji: '🐿️', ...HOMES.shustriachka, steps: ['tale', SAPLING_STEP], plays: ['pattern', 'pairs'], shard: '#efe2c4' },
-  { id: 'povilna', emoji: '🐢', ...HOMES.povilna, steps: ['tale', 'add', 'part'], plays: ['compose', 'compare'], shard: '#e9dcc8' },
+  { id: 'povilna', emoji: '🐢', ...HOMES.povilna, steps: ['tale', FEED_STEP, 'part'], plays: ['compose', 'compare'], shard: '#e9dcc8' },
   { id: 'kovzanchyk', emoji: '🐧', ...HOMES.kovzanchyk, steps: ['tale', RINK_STEP, 'part'], plays: ['order', 'simon'], shard: '#f8f8ff' },
 ];
 
@@ -58,14 +59,14 @@ export const FRIENDS: readonly CharacterDef[] = [
  * of the reserve only (the lead's decision of 2026-12-11); the rink (WORLD-36, ./rink.ts) too, written to no skill
  * (WorldDef.noSkill); Burmylo's tracks (WORLD-15's sequel, ./tracks.ts) too, their cards written to «Класифікація».
  * Shustriachka's sapling (WORLD-35, ./sapling.ts): planted in the step, a stage taller each later day, written to the
- * measures. Standing in: the feeding clock (WORLD-33) as an addition until the skill «Час» comes. The
+ * measures. Babtsia Povilna's feeding clock (WORLD-33, ./feeding.ts): three steps, each written to «Час». The
  * trail camera (WORLD-34) is a deed of no chain: it comes with its step.
  */
 export const LATER_IN_WORLD = [
   { owner: 'burmylo', step: 1, now: TRACKS_STEP, card: 'WORLD-15', skill: 'classify', inWorld: true },
   { owner: 'leleka', step: 1, now: SCALES_STEP, card: 'WORLD-32', skill: 'measure', inWorld: true },
   { owner: 'shustriachka', step: 1, now: SAPLING_STEP, card: 'WORLD-35', skill: 'measure', inWorld: true },
-  { owner: 'povilna', step: 1, now: 'add', card: 'WORLD-33', skill: 'time' },
+  { owner: 'povilna', step: 1, now: FEED_STEP, card: 'WORLD-33', skill: 'time', inWorld: true },
   { owner: 'kovzanchyk', step: 1, now: RINK_STEP, card: 'WORLD-36', skill: null, inWorld: true },
 ] as const;
 
@@ -244,13 +245,19 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
   scope.own(() => sapling.dispose());
   const camera = createCamera(g, ws);
   scope.own(() => camera.dispose());
+  // Babtsia Povilna's feeding clock (WORLD-33): three steps at the clock by the oasis, each recorded in «Час» (./feeding.ts);
+  // feather 4 shows in it after the last - the chain's `part` sets its hint itself
+  const feeding = createFeeding(g, player, scope, () => {});
+  scope.own(() => feeding.dispose());
   // The tasks of the chains: the panel ones by the shared conversation; `part` and the deeds in the world here (their
   // ids are the world's `worldTasks`); a deed of a later step (LATER_IN_WORLD) joins this record under its own id.
-  const tasks: Record<string, WorldTask> = { part, [SCALES_STEP]: weigh, [RINK_STEP]: rink, [TRACKS_STEP]: trail, [SAPLING_STEP]: sapling };
+  const tasks: Record<string, WorldTask> = { part, [SCALES_STEP]: weigh, [RINK_STEP]: rink, [TRACKS_STEP]: trail, [SAPLING_STEP]: sapling, [FEED_STEP]: feeding };
   const wrongTasks = worldTaskProblems(reserve.worldTasks, tasks);
   if (wrongTasks.length) throw new Error(`the reserve: ${wrongTasks.join('; ')}`);
   const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks });
   stepDone = dialogue.stepDone;
+  // the chain past the clock (a save played on): it stands done, its animals at the feeder
+  feeding.opened((ws.quests.povilna ?? 0) > FRIENDS.find((c) => c.id === 'povilna')!.steps.indexOf(FEED_STEP));
 
   // ----- the tour, the finale -----
   const flyover = setTour(g, { path: RESERVE_FLYOVER, visited: () => ws.flags[TOUR] === true, mark: () => { ws.flags[TOUR] = true; g.persist(); } });
@@ -300,6 +307,7 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
         trail.update(dt, time, canMove);
         sapling.update(dt, time, canMove);
         camera.update(time);
+        feeding.update(dt, time, canMove);
         const hp = hero.root.position;
         for (const n of npcs) {
           n.actor.face(Math.hypot(n.pos.x - hp.x, n.pos.z - hp.z) < 7 ? Math.atan2(hp.x - n.pos.x, hp.z - n.pos.z) : n.def.heading, dt, 3);
@@ -324,7 +332,7 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
         fan.visible = ws.final;
       },
       goal: () => {
-        const r = rink.goal() ?? trail.goal() ?? sapling.goal();
+        const r = rink.goal() ?? trail.goal() ?? sapling.goal() ?? feeding.goal();
         if (r) return r;
         const f = feathers.find(waiting);
         if (f) return f.mesh.position;
@@ -356,6 +364,7 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
         if (rink.cheat()) return 'rink';
         if (trail.cheat()) return 'tracks';
         if (sapling.cheat()) return 'sapling';
+        if (feeding.cheat()) return 'feed';
         const f = feathers.find(waiting);
         if (!f) return '';
         take(f);
@@ -387,6 +396,6 @@ export const reserve: WorldDef<Record<string, never>, WorldSky> = {
   load: loadReserve,
   build: buildReserve,
   // the deeds played in the world (./scales.ts); the others stand in as panel tasks until their pieces (LATER_IN_WORLD)
-  worldTasks: [SCALES_STEP, RINK_STEP, TRACKS_STEP],
+  worldTasks: [SCALES_STEP, RINK_STEP, TRACKS_STEP, FEED_STEP],
   noSkill: [RINK_STEP],
 };

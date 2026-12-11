@@ -28,6 +28,8 @@ const uk = {
   reserve_cam_wait: 'Фотопастка знімає: {land}. Знімки будуть завтра.',
   // Leleka's question at the scales (WORLD-32), a subtitle under a recorded line until her own line is recorded
   reserve_scales_ask: 'Постав гирі на шальку, щоб терези вирівнялися.',
+  // Povilna's feeding clock (WORLD-33, ./feeding.ts): the bubble on the way to it, the feedings set so far
+  reserve_feed_way: 'Годинник годування біля оазису: {n} з 3.',
   // the book's buttons of the cut-scenes
   reserve_story_title_intro: 'Початок історії Заповідника', reserve_story_title_fan: 'Віяло з пер Лелеки',
   // the residents' short names, and the full ones under a resident's card

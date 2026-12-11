@@ -28,6 +28,7 @@ import { generate as sortTask } from '../tasks/sort';
 import type { TaskHooks } from '../taskviews/panel';
 import { generateBridge, showBridgeInWorld } from './bridge';
 import { generateGears, generateHands, showGearsInWorld, showHandsInWorld } from './clock';
+import { generateFeeding, showFeedingInWorld } from './feeding';
 import { generateClouds, showCloudsInWorld } from './clouds';
 import { generateRink, showRinkInWorld } from './rink';
 import { generateWhose, showWhoseInWorld } from './whose';
@@ -86,6 +87,8 @@ const KINDS: Record<string, (level: number, upright: boolean) => Framed> = {
   showWhoseInWorld: (l) => showWhoseInWorld(new THREE.Scene(), generateWhose(l, 'lis', createRng(`f-whose-${l}`)), { x: 0, z: 0, y: 0, facing: 0 }, hooks, { reach: 60, scope: scope() }),
   showRinkInWorld: (l, upright) => showRinkInWorld(new THREE.Scene(), generateRink(l, createRng(`f-rink-${l}`)), { x: 0, z: 0, y: 0, facing: 0 }, hooks, { reach: 60, scope: scope(), upright }),
   showGearsInWorld: (l, upright) => showGearsInWorld(new THREE.Scene(), generateGears(l, createRng(`f-gears-${l}`)), { x: 0, z: 0, y: 0, facing: 0 }, hooks, { reach: 60, scope: scope(), upright }),
+  // the reserve's feeding clock: its three steps by the level's place among them (1-3; levels 4 and 5 as step 3)
+  showFeedingInWorld: (l) => showFeedingInWorld(new THREE.Scene(), generateFeeding(Math.min(3, l), createRng(`f-feed-${l}`)), { x: 0, z: 0, y: 0, facing: 0 }, hooks, { reach: 60, scope: scope() }),
   showHandsInWorld: (l) => showHandsInWorld(new THREE.Scene(), generateHands(l, createRng(`f-hands-${l}`)), { x: 0, z: 0, y: 0, facing: 0 }, hooks, { reach: 60, scope: scope() }),
   showScalesInWorld: (l) => {
     // the scales come to rest first, their weights set out in a row (src/worlds/sweet/scales.test.ts `run`)

@@ -90,6 +90,11 @@ const S = {
     // «Час», the time of the reserve (src/game/tasks/clock.ts): the questions and the written answers, never spoken
     t_time_part: 'Коли це буває?', t_time_hour: 'Котра година?', t_time_later: 'Котра година буде пізніше?',
     cond_time_later: 'Котра година буде через {n} години?',
+    // the reserve's feeding clock (src/game/worldtasks/feeding.ts): the question and its condition, in the bubble, never spoken
+    t_feed: 'Який годинник показує час годування?',
+    cond_feed_hour: 'Годуємо о {t}. Який годинник показує цей час?',
+    cond_feed_half: 'Годуємо о {t}. Який годинник показує цей час?',
+    cond_feed_later: 'Зараз {t}. Годуємо через {n} години. Який годинник покаже час годування?',
     day_morning: 'ранок', day_day: 'день', day_evening: 'вечір', day_night: 'ніч',
     half_1: 'пів на першу', half_2: 'пів на другу', half_3: 'пів на третю', half_4: 'пів на четверту', half_5: 'пів на пʼяту', half_6: 'пів на шосту', half_7: 'пів на сьому', half_8: 'пів на восьму', half_9: 'пів на девʼяту', half_10: 'пів на десяту', half_11: 'пів на одинадцяту', half_12: 'пів на дванадцяту',
     h1_sum3: 'Знайди два числа, які разом дають десять. Почни з них.',

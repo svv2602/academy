@@ -3,7 +3,7 @@ import type { Rng } from '../../core/rng';
 import type { WorldScope } from '../scope';
 import { add, generate as generateAdd, type AddSpec } from '../tasks/add';
 import { COLORS, generate as generatePattern, pattern, type PatternSpec } from '../tasks/pattern';
-import type { Outcome } from '../tasks/types';
+import type { Hint, Outcome } from '../tasks/types';
 import { hintOf } from '../taskviews/flow';
 import type { TaskHooks } from '../taskviews/panel';
 import { taskCore, type WorldTaskShow } from './core';
@@ -100,12 +100,12 @@ function gearGeo(): THREE.BufferGeometry {
 }
 
 /**
- * The frame both shows share: the choices in a row toward the child, a tap on one judged by `judge`, the right one sent
+ * The frame both shows share (and the reserve's feeding clock, ./feeding.ts): the choices in a row toward the child, a tap on one judged by `judge`, the right one sent
  * to `place` (and `landed` once there), a wrong one rocked; the hint's acts by `act`, the rung "pulse the answer" lights
  * the right choice.
  */
-function choiceShow(scene: THREE.Scene, group: THREE.Group, kind: string, at: ClockPlace, o: WorldClockOptions, hooks: Pick<TaskHooks, 'wrong' | 'hint' | 'good'>,
-  spec: PatternSpec | AddSpec, choices: THREE.Object3D[], answer: string | number, place: THREE.Vector3,
+export function choiceShow(scene: THREE.Scene, group: THREE.Group, kind: string, at: ClockPlace, o: WorldClockOptions, hooks: Pick<TaskHooks, 'wrong' | 'hint' | 'good'>,
+  spec: { hint: Hint | null }, choices: THREE.Object3D[], answer: string | number, place: THREE.Vector3,
   judge: (v: string | number) => Outcome, act: Parameters<typeof hintOf>[2], landed: () => void, center: THREE.Vector3,
   extentPoints: THREE.Vector3[], dispose: () => void, update: (t: number) => void, placeScale = 1, shown?: () => { pos: THREE.Vector3; r: number }[]): WorldChoices {
   const fx = Math.sin(at.facing), fz = Math.cos(at.facing), sx = -Math.cos(at.facing), sz = Math.sin(at.facing);
