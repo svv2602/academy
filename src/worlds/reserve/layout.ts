@@ -60,6 +60,9 @@ export const HOMES: Record<string, Place & { heading: number }> = {
   kovzanchyk: { x: LANDS.polar.x + 5, z: LANDS.polar.z - 4, heading: 2.5 },
 };
 
+/** Leleka's scales with the feed (WORLD-32) in the middle of the shore: she looks at them east, from the yard's side. */
+export const SCALES_AT = { x: LANDS.shore.x, z: LANDS.shore.z - 1, facing: Math.PI / 2 } as const;
+
 /** The feeding clock by the oasis (WORLD-33 later): feather 4 lies in it (WORLD-08). */
 export const CLOCK: Place = { x: LANDS.desert.x + 3, z: LANDS.desert.z + 2 };
 /** The rink in the polar land (WORLD-36 later): feather 5 lies on its far edge (WORLD-08). */

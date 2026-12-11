@@ -19,6 +19,7 @@ import { fovFor } from '../../core/renderer';
 import type { SpokenKey } from '../../ui/strings';
 import { drawBridge } from '../../worlds/sweet/bridge';
 import { drawHouse } from '../../worlds/sweet/house';
+import { drawWeigh } from '../../worlds/reserve/scales';
 import { drawScales } from '../../worlds/sweet/scales';
 import { createWorldScope } from '../scope';
 import { generate as compare } from '../tasks/compare';
@@ -28,6 +29,7 @@ import type { TaskHooks } from '../taskviews/panel';
 import { generateBridge, showBridgeInWorld } from './bridge';
 import { generateGears, generateHands, showGearsInWorld, showHandsInWorld } from './clock';
 import { generateClouds, showCloudsInWorld } from './clouds';
+import { generateWeigh, showWeighInWorld } from './weigh';
 import { taskFrame } from './core';
 import { showGladesInWorld } from './glades';
 import { generateHalf, showHalfInWorld } from './half-show';
@@ -87,6 +89,14 @@ const KINDS: Record<string, (level: number, upright: boolean) => Framed> = {
     const spec = generateScales(l, createRng(`f-scales-${l}`)), d = drawScales(new THREE.Scene(), flat);
     d.load(spec);
     const show = showScalesInWorld(spec, d, hooks, { reach: 60, scope: scope() });
+    for (let t = 0; t <= 2; t += 1 / 30) d.update(1 / 30, t);
+    return show;
+  },
+  showWeighInWorld: (l) => {
+    // Leleka's scales (src/worlds/reserve/scales.ts): loaded before the show takes its frame, come to rest
+    const spec = generateWeigh(l, createRng(`f-weigh-${l}`)), d = drawWeigh(new THREE.Scene(), flat);
+    d.load(spec);
+    const show = showWeighInWorld(spec, d, hooks, { reach: 60, scope: scope() });
     for (let t = 0; t <= 2; t += 1 / 30) d.update(1 / 30, t);
     return show;
   },
