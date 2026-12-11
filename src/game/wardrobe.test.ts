@@ -2,14 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { defaultSave, defaultWorld, type Save } from '../core/save';
 import { markSolved } from './mystery-stars';
 import ZONES from './hero-zones.json';
-import { BOW_FINDS, CUFF_FROM, CUTS, PATTERNS, SHOES, WINGED_GOLD, WORLD_DRESS, countGold, cutOf, earned, giveWear, grantEarned, putCloset, takeNews, hasWear, outfitOf, patternAt, setShoeColor, sleeveAt, trimAt, wear, type PatternId } from './wardrobe';
+import PARTS from '../../tools/hero/parts.json';
+import { BOW_FINDS, CUFF_FROM, CUTS, DRESSES, HAIRDOS, PATTERNS, SHOES, WINGED_GOLD, WORLD_DRESS, countGold, cutOf, earned, giveWear, grantEarned, putCloset, takeNews, hasWear, outfitOf, patternAt, setShoeColor, sleeveAt, trimAt, wear, type PatternId } from './wardrobe';
 
 const fresh = (): Save => defaultSave();
 
 describe('the wardrobe in the save', () => {
   it('an old save (no field) wears the plain dress and the white shoes; they are hers, nothing else is', () => {
     const s = fresh();
-    expect(outfitOf(s)).toEqual({ pattern: 'plain', shoes: 'shoes', shoeColor: null });
+    expect(outfitOf(s)).toEqual({ pattern: 'plain', shoes: 'shoes', shoeColor: null, cut: 'cut-own', hairdo: 'hair-own' });
     expect(hasWear(s, 'plain') && hasWear(s, 'shoes')).toBe(true);
     for (const id of [...PATTERNS, ...SHOES].filter((id) => id !== 'plain' && id !== 'shoes')) expect(hasWear(s, id), id).toBe(false);
     expect('wardrobe' in s).toBe(false);
@@ -24,10 +25,28 @@ describe('the wardrobe in the save', () => {
     expect(giveWear(s, 'cape')).toBe(false);          // no such thing
     expect(wear(s, 'dots')).toBe(true);
     expect(giveWear(s, 'boots') && wear(s, 'boots')).toBe(true);
-    expect(outfitOf(s)).toEqual({ pattern: 'dots', shoes: 'boots', shoeColor: null });
+    expect(outfitOf(s)).toEqual({ pattern: 'dots', shoes: 'boots', shoeColor: null, cut: 'cut-own', hairdo: 'hair-own' });
     expect(s.wardrobe).toEqual({ v: 1, owned: ['dots', 'boots'], dress: 'dots', shoes: 'boots' });
     expect(wear(s, 'plain') && wear(s, 'shoes')).toBe(true);
-    expect(outfitOf(s)).toEqual({ pattern: 'plain', shoes: 'shoes', shoeColor: null });
+    expect(outfitOf(s)).toEqual({ pattern: 'plain', shoes: 'shoes', shoeColor: null, cut: 'cut-own', hairdo: 'hair-own' });
+  });
+
+  it('the new heroine\'s dresses and hairdos: her own are free, the others worn once given (the lead 2026-12-11: sold in the shop)', () => {
+    const s = fresh();
+    expect([hasWear(s, 'cut-own'), hasWear(s, 'hair-own'), hasWear(s, 'cut-mint'), hasWear(s, 'hair-buns')]).toEqual([true, true, false, false]);
+    expect([wear(s, 'cut-mint'), wear(s, 'hair-buns')]).toEqual([false, false]);
+    expect([giveWear(s, 'cut-mint'), giveWear(s, 'hair-buns'), giveWear(s, 'cut-own'), giveWear(s, 'cut-ballgown')]).toEqual([true, true, false, false]);
+    expect([wear(s, 'cut-mint'), wear(s, 'hair-buns')]).toEqual([true, true]);
+    expect(outfitOf(s)).toEqual({ pattern: 'plain', shoes: 'shoes', shoeColor: null, cut: 'cut-mint', hairdo: 'hair-buns' });
+    expect(s.wardrobe).toMatchObject({ v: 1, cut: 'cut-mint', hairdo: 'hair-buns', owned: ['cut-mint', 'hair-buns'] });
+    // one not given (a damaged save) or unknown is her own
+    s.wardrobe = { v: 1, cut: 'cut-pink', hairdo: 'hair-mohawk' };
+    expect(outfitOf(s)).toMatchObject({ cut: 'cut-own', hairdo: 'hair-own' });
+  });
+
+  it('names every dress and hairdo of her model (tools/hero/parts.json), and her own first', () => {
+    expect(DRESSES).toEqual(['cut-own', ...PARTS.dresses.map((d) => `cut-${d.id}`)]);
+    expect(HAIRDOS).toEqual(['hair-own', ...PARTS.hair.map((h) => `hair-${h.id}`)]);
   });
 
   it('the colour of the shoes: a colour or white again (null); anything else is refused', () => {
@@ -42,7 +61,7 @@ describe('the wardrobe in the save', () => {
 
   it('a pattern she does not have (or unknown) is the plain one; a damaged colour is white', () => {
     const s = { ...fresh(), wardrobe: { v: 1, dress: 'starry', shoes: 'winged', shoeColor: 'blue', owned: [] } };
-    expect(outfitOf(s)).toEqual({ pattern: 'plain', shoes: 'shoes', shoeColor: null });
+    expect(outfitOf(s)).toEqual({ pattern: 'plain', shoes: 'shoes', shoeColor: null, cut: 'cut-own', hairdo: 'hair-own' });
     expect(outfitOf({ wardrobe: { v: 1, dress: 'later_dress', owned: ['later_dress'] } }).pattern).toBe('plain');
   });
 

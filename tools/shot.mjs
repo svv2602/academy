@@ -2037,7 +2037,37 @@ try {
         // white shoes are the texture as it was; pictures close up; the save's wardrobe as it was afterwards ----
         const wardrobeFail = (what) => { throw new Error(`her wardrobe: ${what}`); };
         const kept = await g(() => (__game.save.wardrobe ? JSON.parse(JSON.stringify(__game.save.wardrobe)) : null));
-        if (fresh) console.log('her wardrobe: not measured on the new heroine (E2E_HERO=new): her zones come with her parts');
+        // ---- the new heroine's dresses and hairdos (tools/hero/parts.json, src/game/hero.ts partsOf): each worn draws the
+        // body, that dress or her own, that hairdo with the scalp or her own hair, and nothing else; pictures close up ----
+        if (fresh) try {
+          const PARTS = JSON.parse(readFileSync(new URL('hero/parts.json', import.meta.url), 'utf8'));
+          const want = [...PARTS.dresses.map((d, i) => [`cut-${d.id}`, `0,1,${10 + i}`]), ...PARTS.hair.map((h, i) => [`hair-${h.id}`, `0,2,3,${30 + i}`])];
+          const worn = await g((ids) => {
+            const W = __game.wardrobe, mesh = __game.hero.model.getObjectByProperty('isSkinnedMesh', true), part = mesh.geometry.getAttribute('_part');
+            const drawn = () => { const seen = new Set(), ix = mesh.geometry.index.array; for (let i = 0; i < ix.length; i++) seen.add(Math.round(part.getX(ix[i]))); return { parts: [...seen].sort((a, b) => a - b).join(','), tris: ix.length / 3 }; };
+            W.give('all');
+            const out = {};
+            for (const id of ids) { W.wear('cut-own'); W.wear('hair-own'); out[id] = W.wear(id) ? drawn() : { parts: 'not worn', tris: 0 }; }
+            W.wear('cut-own'); W.wear('hair-own'); out.own = drawn();
+            return out;
+          }, want.map(([id]) => id));
+          for (const [id, parts] of want) if (worn[id].parts !== parts) wardrobeFail(`${id} draws the parts ${worn[id].parts}, not ${parts}`);
+          if (worn.own.parts !== '0,1,2') wardrobeFail(`her own dress and hair again draw ${worn.own.parts}, not 0,1,2`);
+          const most = Math.max(...want.map(([id]) => worn[id].tris));
+          if (most > 25_000) wardrobeFail(`an outfit draws ${most} triangles, more than 25000`);
+          // each dress with a hairdo in turn, close up at the spawn
+          await g(() => { __game.teleport(0, 14); __game.cam.yaw = 0; __game.closeup(3.2); });
+          for (const [i, d] of PARTS.dresses.entries()) {
+            const h = PARTS.hair[i % PARTS.hair.length];
+            await g(([a, b]) => { __game.wardrobe.wear(a); __game.wardrobe.wear(b); }, [`cut-${d.id}`, `hair-${h.id}`]);
+            await gameWait(0.4); await shot(`hero-new-${d.id}-${h.id}`);
+          }
+          await g(() => __game.closeup(null));
+          await g(([x, z]) => __game.teleport(x, z), back); await gameWait(0.5);
+          console.log(`her wardrobe (the new heroine): ${want.length} dresses and hairdos each draw their parts; the most triangles ${most}, her own ${worn.own.tris}`);
+        } finally {
+          await g((w) => __game.wardrobe.restore(w), kept);
+        }
         else try {
           const wr = await g(async () => {
             const out = { errors: [], dress: {}, sleeves: {}, edge: {}, puff: {}, shoes: 0, socks: 0 };

@@ -345,6 +345,21 @@ export function heroNew(search = typeof location === 'undefined' ? '' : location
  * The whole index stays in userData.allIndex for the swap.
  */
 export const OWN_PARTS = [0, 1, 2];
+const BODY = 0, OWN_HAIR = 1, OWN_DRESS = 2, SCALP = 3;
+/** A row of the table of parts in her mesh's extras (`userData.parts`, a JSON string). */
+export interface PartRow { part: number; id: string }
+
+/**
+ * The parts she wears in an outfit: the body; her own dress or the dress of `cut` (`cut-<id>`); her own hair or the
+ * hairdo of `hairdo` (`hair-<id>`) with the scalp under it. A dress or hairdo her table has not (a model of an older
+ * build) is her own.
+ */
+export function partsOf(table: readonly PartRow[], outfit: Pick<Outfit, 'cut' | 'hairdo'>): number[] {
+  const find = (id: string, from: number, to: number) => table.find((r) => r.id === id && r.part >= from && r.part < to)?.part;
+  const dress = outfit.cut === 'cut-own' ? undefined : find(outfit.cut.slice(4), 10, 30);
+  const hair = outfit.hairdo === 'hair-own' ? undefined : find(outfit.hairdo.slice(5), 30, 100);
+  return [BODY, ...(hair === undefined ? [OWN_HAIR] : [SCALP, hair]), dress ?? OWN_DRESS].sort((a, b) => a - b);
+}
 export function showParts(geometry: THREE.BufferGeometry, parts: readonly number[]): void {
   const part = geometry.getAttribute('_part');
   if (!part) return;
@@ -428,7 +443,13 @@ export async function buildHero(look: Look): Promise<Rig & {
   if (fresh) {
     // the new heroine's texture is shown as it is (an atlas of 2048², parts.py): no pass over its texels, only her shoes
     mat.map!.anisotropy = 4;
-    const setLook = (l: Look) => { const outfit = outfitOf(l); feet.set(outfit.shoes, outfit.shoeColor); };
+    const table = JSON.parse(String(mesh.userData.parts ?? '[]')) as PartRow[];
+    let shown = OWN_PARTS.join();
+    const setLook = (l: Look) => {
+      const outfit = outfitOf(l), parts = partsOf(table, outfit);
+      if (parts.join() !== shown) { showParts(mesh.geometry, parts); shown = parts.join(); }
+      feet.set(outfit.shoes, outfit.shoeColor);
+    };
     setLook(look);
     const root = new THREE.Group(); root.add(model);
     return { root, model, clips, setLook, headBone: bones.Head, shoulder, worldClips, feet };

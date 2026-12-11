@@ -74,6 +74,8 @@ export interface WorldState {
 /** The stored wardrobe (`Save.wardrobe`, src/game/wardrobe.ts): ids of patterns and pairs, a colour `#rrggbb`. */
 export interface WardrobeSave {
   v: number; dress?: string; shoes?: string; shoeColor?: string; owned?: string[];
+  /** The new heroine's dress and hairdo (src/game/wardrobe.ts DRESSES, HAIRDOS): none - the ones she came in. */
+  cut?: string; hairdo?: string;
   /** The wardrobe stands at home (step 1в): things come into it. `gold` - golden stars solved since; `news` - ids given
    * and not told yet. */
   closet?: boolean; gold?: number; news?: string[];

@@ -16,8 +16,18 @@ export type PatternId = (typeof PATTERNS)[number];
 /** The pairs of shoes; `shoes` are the ones she always had. */
 export const SHOES = ['shoes', 'bow', 'boots', 'winged'] as const;
 export type ShoesId = (typeof SHOES)[number];
+/**
+ * The dresses and the hairdos of the new heroine (?hero=new; tools/hero/parts.json names them, her model holds each as
+ * a part: src/game/hero.ts partsOf). `cut-own` and `hair-own` are the dress and the ponytail she came in; the others
+ * are sold in the shop (stage E, the lead 2026-12-11) and kept in `wardrobe.owned` like a pattern. The old heroine
+ * wears none of them.
+ */
+export const DRESSES = ['cut-own', 'cut-lavender', 'cut-mint', 'cut-peach', 'cut-blue', 'cut-yellow', 'cut-pink', 'cut-vyshyvanka'] as const;
+export type CutId = (typeof DRESSES)[number];
+export const HAIRDOS = ['hair-own', 'hair-ponytail', 'hair-braids', 'hair-bob-daisy', 'hair-curls', 'hair-buns', 'hair-chestnut-bob'] as const;
+export type HairdoId = (typeof HAIRDOS)[number];
 /** What is hers without being given. */
-const FREE: readonly string[] = ['plain', 'shoes'];
+const FREE: readonly string[] = ['plain', 'shoes', 'cut-own', 'hair-own'];
 
 /** What she wears as the save holds it: a pattern or pair she does not have (or of a later version) is the plain one. */
 export interface Outfit {
@@ -25,11 +35,18 @@ export interface Outfit {
   shoes: ShoesId;
   /** The colour of the shoes, `#rrggbb`; null - as modelled (white). */
   shoeColor: string | null;
+  /** The new heroine's dress and hairdo (DRESSES, HAIRDOS). */
+  cut: CutId;
+  hairdo: HairdoId;
 }
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const isPattern = (id: unknown): id is PatternId => (PATTERNS as readonly unknown[]).includes(id);
 const isShoes = (id: unknown): id is ShoesId => (SHOES as readonly unknown[]).includes(id);
+const isCut = (id: unknown): id is CutId => (DRESSES as readonly unknown[]).includes(id);
+const isHairdo = (id: unknown): id is HairdoId => (HAIRDOS as readonly unknown[]).includes(id);
+/** Anything the wardrobe holds: a pattern, a pair of shoes, a dress or a hairdo of the new heroine. */
+const isWear = (id: unknown) => isPattern(id) || isShoes(id) || isCut(id) || isHairdo(id);
 
 /** The wardrobe a save holds, for this version (1); null for a wardrobe of a later version (neither read nor written). */
 function ours(s: Pick<Save, 'wardrobe'>): WardrobeSave | null {
@@ -48,7 +65,9 @@ export function outfitOf(s: Pick<Save, 'wardrobe'>): Outfit {
   const pattern = isPattern(w?.dress) && hasWear(s, w.dress) ? w.dress : 'plain';
   const shoes = isShoes(w?.shoes) && hasWear(s, w.shoes) ? w.shoes : 'shoes';
   const shoeColor = typeof w?.shoeColor === 'string' && HEX.test(w.shoeColor) ? w.shoeColor.toLowerCase() : null;
-  return { pattern, shoes, shoeColor };
+  const cut = w && isCut(w.cut) && hasWear(s, w.cut) ? w.cut : 'cut-own';
+  const hairdo = w && isHairdo(w.hairdo) && hasWear(s, w.hairdo) ? w.hairdo : 'hair-own';
+  return { pattern, shoes, shoeColor, cut, hairdo };
 }
 
 /** Writes a change into the save's wardrobe; false (nothing written) for a wardrobe of a later version. */
@@ -59,11 +78,13 @@ function write(s: Pick<Save, 'wardrobe'>, change: Partial<WardrobeSave>): boolea
   return true;
 }
 
-/** Puts on a pattern or a pair she has; false for one she does not have. */
+/** Puts on a pattern, a pair, a dress or a hairdo she has; false for one she does not have. */
 export function wear(s: Save, id: string): boolean {
   if (!hasWear(s, id)) return false;
   if (isPattern(id)) return write(s, { dress: id });
   if (isShoes(id)) return write(s, { shoes: id });
+  if (isCut(id)) return write(s, { cut: id });
+  if (isHairdo(id)) return write(s, { hairdo: id });
   return false;
 }
 
@@ -77,9 +98,9 @@ export function setShoeColor(s: Save, color: string | null): boolean {
   return true;
 }
 
-/** Gives a pattern or a pair (kept for ever); false when it is already hers or unknown. */
+/** Gives a pattern, a pair, a dress or a hairdo (kept for ever); false when it is already hers or unknown. */
 export function giveWear(s: Save, id: string): boolean {
-  if ((!isPattern(id) && !isShoes(id)) || hasWear(s, id)) return false;
+  if (!isWear(id) || hasWear(s, id)) return false;
   return write(s, { owned: [...(ours(s)?.owned ?? []), id] });
 }
 

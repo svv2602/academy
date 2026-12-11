@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { OWN_PARTS, showParts, shownBox } from './hero';
+import PARTS from '../../tools/hero/parts.json';
+import { OWN_PARTS, partsOf, showParts, shownBox, type PartRow } from './hero';
+import { DRESSES, HAIRDOS } from './wardrobe';
 
 /** Three triangles: one of the body (part 0), one of a dress (10), one of a tall hairdo (30). */
 function geometry() {
@@ -41,5 +43,23 @@ describe('the new heroine\'s parts (tools/hero/parts.py)', () => {
     expect(mesh.boundingBox!.max.y).toBeCloseTo(3);
     shownBox(mesh);
     expect(mesh.boundingBox!.max.y).toBeCloseTo(1);
+  });
+});
+
+describe('the parts of an outfit', () => {
+  const table: PartRow[] = [{ part: 0, id: 'body' }, { part: 1, id: 'own-hair' }, { part: 2, id: 'own-dress' }, { part: 3, id: 'scalp' },
+    ...PARTS.dresses.map((d, i) => ({ part: 10 + i, id: d.id })), ...PARTS.hair.map((h, i) => ({ part: 30 + i, id: h.id }))];
+
+  it('her own dress and hair by default; another hairdo comes with the scalp', () => {
+    expect(partsOf(table, { cut: 'cut-own', hairdo: 'hair-own' })).toEqual(OWN_PARTS);
+    expect(partsOf(table, { cut: 'cut-mint', hairdo: 'hair-own' })).toEqual([0, 1, 11]);
+    expect(partsOf(table, { cut: 'cut-own', hairdo: 'hair-braids' })).toEqual([0, 2, 3, 31]);
+    expect(partsOf(table, { cut: 'cut-vyshyvanka', hairdo: 'hair-chestnut-bob' })).toEqual([0, 3, 16, 35]);
+  });
+
+  it('finds every dress and hairdo of the wardrobe in the table; a model without one wears her own', () => {
+    for (const cut of DRESSES) expect(partsOf(table, { cut, hairdo: 'hair-own' }).length).toBe(3);
+    for (const hairdo of HAIRDOS.slice(1)) expect(partsOf(table, { cut: 'cut-own', hairdo })).toContain(3);
+    expect(partsOf(table.slice(0, 4), { cut: 'cut-mint', hairdo: 'hair-buns' })).toEqual(OWN_PARTS);
   });
 });
