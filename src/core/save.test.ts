@@ -1805,6 +1805,11 @@ describe('the wardrobe: `wardrobe`, a field of version 5 without a new version (
       .toEqual({ v: 1, closet: true, gold: 2, news: ['dots', 'bow'] });
     expect(load({ wardrobe: { v: 1, closet: 'yes', gold: 1.5, news: 'dots' } }).wardrobe).toEqual({ v: 1 });
     expect(load({ wardrobe: { v: 1, closet: false, gold: 0, news: [] } }).wardrobe).toEqual({ v: 1 });
+  });
+  it('the season things taken off (`off`, src/game/wardrobe.ts seasonWear): its texts once; an empty list is dropped', () => {
+    expect(load({ wardrobe: { v: 1, off: ['season-hat', 'season-hat', 3, ''] } }).wardrobe).toEqual({ v: 1, off: ['season-hat'] });
+    expect(load({ wardrobe: { v: 1, off: [] } }).wardrobe).toEqual({ v: 1 });
+    expect(load({ wardrobe: { v: 1, off: 'season-hat' } }).wardrobe).toEqual({ v: 1 });
     expect(load({ wardrobe: { v: 1, gold: -3 } }).wardrobe).toEqual({ v: 1 });
   });
   it('of a later version: kept as it is; damaged: none', () => {

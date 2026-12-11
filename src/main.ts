@@ -19,7 +19,8 @@ import { exposeDebug } from './game/debug';
 import { createGate, probeNetwork } from './game/gate';
 import { prefetchPip } from './game/pip-load';
 import { prefetchHeroNew } from './game/hero-new-load';
-import { heroNew } from './game/wardrobe';
+import { bindSeasonWear, heroNew } from './game/wardrobe';
+import type { SeasonThing } from './game/hero-season';
 import { freeScreen } from './game/relaunch';
 import { stagesFrom } from './game/pack';
 import { PACK_LIST, createPackLoader } from './game/pack-load';
@@ -197,6 +198,9 @@ async function boot() {
     world: entryOf(world),
   }));
   applyLook = () => shared.heroRig.setLook(save);
+  // her season wear (?hero=new, src/game/wardrobe.ts): put on by the season of her place, told by the seasons' code
+  const wearSeason = shared.heroRig.wearSeason;
+  if (wearSeason) bindSeasonWear(save, (things) => wearSeason(things as SeasonThing[]));
   screenFree = () => freeScreen(g);
   // Season 2: Pip's model is not part of the installation (src/game/pip-load.ts). It is brought in the background the
   // moment it may be needed - the first world finished, English on - so that it is in the cache by his meeting in the

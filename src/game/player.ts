@@ -336,6 +336,8 @@ export function createPlayer(g: Game): Player {
           || (!!g.ground.ledges && onLedge(grounded, ground, relief, hp.y, (x, z) => groundUnder(g.ground, groundY(x, z), x, z, hp.y + 0.01), hp.x, hp.z));
       }
       if (sitting && !perch) stand();
+      // the umbrella of her season wear only in a free hand (src/game/hero.ts handFree; the new heroine only)
+      g.heroRig?.handFree?.(!swim && !acts.carrying && !flying);
       // held facing the camera (a screen that dresses her: ./hero-acts.ts faceCamera), wherever the camera has gone
       if (acts.facing) { const yaw = Math.atan2(camera.position.x - hp.x, camera.position.z - hp.z); hero.heading = yaw; hero.root.rotation.y = yaw; }
       input.jump = false;

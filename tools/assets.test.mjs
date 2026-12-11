@@ -127,9 +127,10 @@ describe('asset budget (docs/15-tech.md)', () => {
   });
 
   it('ships the pictures of the new heroine\'s tiles (models-src/hero-new/icons/) as they are, next to her model', () => {
-    expect([isIcon('hero-new/icons/cut-mint.webp'), isIcon('hero-new/icons/a/b.webp'), isIcon('pip/icons/x.webp'), isIcon('hero-new/icons/x.png')]).toEqual([true, false, false, false]);
+    expect([isIcon('hero-new/icons/cut-mint.webp'), isIcon('hero-new/icons/a/b.webp'), isIcon('pip/icons/x.webp'), isIcon('hero-new/icons/x.png'), isIcon('hero-season/icons/season-hat.webp')]).toEqual([true, false, false, false, true]);
     const icons = listIcons();
-    expect(icons.length).toBe(15);
+    expect(icons.length).toBe(23);   // her 15 dresses and hairdos, 8 season things
+    expect(icons.filter((f) => f.startsWith('hero-season/icons/')).length).toBe(8);
     for (const f of icons) expect(readFileSync(at(f)).equals(readFileSync(join(ROOT, SRC_DIR, f))), f).toBe(true);
   });
 

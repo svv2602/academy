@@ -272,6 +272,7 @@ const S = {
     seed_raspberry: 'Насіння малини', seed_blueberry: 'Насіння чорниці', seed_watermelon: 'Насіння кавуна', seed_cottoncandy: 'Насіння цукрової вати', seed_starflower: 'Насіння зоряної квітки',
     talk_play: 'Грати', talk_trade: 'Обмін', talk_bye: 'Бувай', trade_go: 'Обміняти', trade_later: 'Не зараз',
     trade_have: 'у тебе {n}', trade_left: 'залишиться {n}', trade_short: 'ще {n}', shop_trade: 'від жителя', shop_trade_get: 'Подарунок жителя — за обмін знахідками',
+    shop_parents_get: 'Подарунок мами й тата', shop_dad_get: 'Подарунок тата',
     // PLAY-27: the pet's treat and its trick learnt; PLAY-26: the rainbow drunk
     pet_treat: 'Ням-ням! Як смачно!', pet_trick: 'Дивись, твій улюбленець навчився новому!', sup_rainbow: 'Ого, за тобою біжить веселка!',
     // part C2 of the cauldron: the star dust's first, the four potions of the worlds drunk, a place a potion opens

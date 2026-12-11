@@ -432,7 +432,8 @@ describe('her season wear\'s lazy folder (models/hero-season/, the lead 2026-12-
     expect(HERO_NEW_ROUTE.test(`${base}models/hero-season/season.glb`)).toBe(false);
     const { rev, files } = heroSeasonFolder(root);
     expect(rev).toMatch(/^[0-9a-f]{12}$/);
-    expect(files).toEqual(['models/hero-season/season.glb', 'models/hero-season/tex/T_HeroSeason_BaseColor.webp']);
+    expect(files.filter((f) => !f.startsWith('models/hero-season/icons/'))).toEqual(['models/hero-season/season.glb', 'models/hero-season/tex/T_HeroSeason_BaseColor.webp']);
+    expect(files.filter((f) => f.startsWith('models/hero-season/icons/'))).toHaveLength(8);   // the shop's tiles
     const config = readFileSync(join(root, 'vite.config.ts'), 'utf8');
     expect(config).toMatch(/const heroSeason = heroSeasonFolder\(\);/);
     expect(config).toMatch(/__HERO_SEASON__: JSON\.stringify\(heroSeason\)/);

@@ -26,8 +26,10 @@ const ICONS = ['cut-blue', 'cut-lavender', 'cut-mint', 'cut-own', 'cut-peach', '
   'hair-bob-daisy', 'hair-braids', 'hair-buns', 'hair-chestnut-bob', 'hair-curls', 'hair-own', 'hair-ponytail'];
 const HERO_NEW = ['models/hero-new/child.glb', ...ICONS.map((id) => `models/hero-new/icons/${id}.webp`), 'models/hero-new/tex/T_HeroNew_BaseColor.webp'];
 const heroNew = (p) => p.startsWith('models/hero-new/');
-// her season wear (public/models/hero-season/, tools/hero/season.py), behind the same flag: one model and its atlas
-const HERO_SEASON = ['models/hero-season/season.glb', 'models/hero-season/tex/T_HeroSeason_BaseColor.webp'];
+// her season wear (public/models/hero-season/, tools/hero/season.py), behind the same flag: one model, its atlas and
+// the pictures of its tiles in the shop (tools/hero/icons.py)
+const SEASON_IDS = ['boots', 'hat', 'jacket', 'mittens', 'raincoat', 'scarf', 'umbrella', 'wellies'];
+const HERO_SEASON = [...SEASON_IDS.map((id) => `models/hero-season/icons/season-${id}.webp`), 'models/hero-season/season.glb', 'models/hero-season/tex/T_HeroSeason_BaseColor.webp'];
 const heroSeason = (p) => p.startsWith('models/hero-season/');
 
 describe('tools/models-used.json', () => {

@@ -82,6 +82,8 @@ export interface WardrobeSave {
   /** The wardrobe stands at home (step 1в): things come into it. `gold` - golden stars solved since; `news` - ids given
    * and not told yet. */
   closet?: boolean; gold?: number; news?: string[];
+  /** The new heroine's season things taken off in the shop (src/game/wardrobe.ts seasonWear): ids; none - all worn. */
+  off?: string[];
 }
 
 export interface Save {
@@ -819,9 +821,9 @@ function fromStored(s: Stored, d: Save): Save | null {
     out.petGear = Object.fromEntries(['cat', 'fawn', 'owlet', 'bulchik'].filter((k) => g[k] === null || (typeof g[k] === 'string' && g[k] !== '')).map((k) => [k, g[k]]));
   }
   // The wardrobe (src/game/wardrobe.ts): not an object - none; of a later version - kept as it is; of version 1 - its ids
-  // and its colour kept when they are text, the lists of the given ones and of the news their texts, each once (unknown
-  // ids stay: a later version's); the wardrobe at home only `true`, the golden stars a positive whole number; the fields
-  // of a later version kept.
+  // and its colour kept when they are text, the lists of the given ones, of the news and of the season things taken off
+  // their texts, each once (unknown ids stay: a later version's); the wardrobe at home only `true`, the golden stars a
+  // positive whole number; the fields of a later version kept.
   if (s.wardrobe !== undefined) {
     const w = s.wardrobe;
     if (!isObject(w) || typeof w.v !== 'number') delete out.wardrobe;
@@ -833,6 +835,7 @@ function fromStored(s: Stored, d: Save): Save | null {
       const ids = (v: unknown) => (Array.isArray(v) ? [...new Set((v as unknown[]).filter((id): id is string => typeof id === 'string' && id !== ''))] : []);
       if ('owned' in w) kept.owned = ids(w.owned);
       if ('news' in w) { kept.news = ids(w.news); if (!kept.news.length) delete kept.news; }
+      if ('off' in w) { kept.off = ids(w.off); if (!kept.off.length) delete kept.off; }
       if ('closet' in w && w.closet !== true) delete kept.closet;
       if ('gold' in w && !(Number.isInteger(w.gold) && (w.gold as number) > 0)) delete kept.gold;
       out.wardrobe = kept;

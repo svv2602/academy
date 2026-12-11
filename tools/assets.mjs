@@ -160,9 +160,10 @@ export function listFiles(dir) {
 
 /**
  * The pictures of the shop's tiles of the new heroine (tools/hero/icons.py renders them from her model): WebP files of
- * LAZY_HERO_NEW's icons/ folder, shipped as they are next to her model (her lazy folder, out of the first load).
+ * LAZY_HERO_NEW's icons/ folder (and of LAZY_HERO_SEASON's, her season wear), shipped as they are next to the model (a
+ * lazy folder, out of the first load).
  */
-export const isIcon = (rel) => rel.startsWith(`${LAZY_HERO_NEW}icons/`) && /^[\w-]+\.webp$/.test(rel.slice(LAZY_HERO_NEW.length + 6));
+export const isIcon = (rel) => [LAZY_HERO_NEW, LAZY_HERO_SEASON].some((dir) => rel.startsWith(`${dir}icons/`) && /^[\w-]+\.webp$/.test(rel.slice(dir.length + 6)));
 export function listIcons(srcDir = join(ROOT, SRC_DIR)) {
   return listFiles(srcDir).filter(isIcon);
 }

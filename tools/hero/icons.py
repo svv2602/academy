@@ -8,6 +8,8 @@ then `npm run assets` ships them next to her model (tools/assets.mjs: a model fo
 - her own: `cut-own` her own dress, `hair-own` her head as she is.
 Each picture is SIZE² WebP with a transparent background, named as the wardrobe names the thing (src/game/wardrobe.ts
 DRESSES, HAIRDOS): cut-<id>.webp, hair-<id>.webp. The same model gives the same pictures.
+Her season wear (models-src/hero-season/season.glb, its parts 50-69) gives season-<id>.webp, each thing alone:
+  blender -b --factory-startup --python tools/hero/icons.py -- models-src/hero-season/season.glb models-src/hero-season/icons
 """
 import bpy, bmesh, json, math, sys
 from pathlib import Path
@@ -56,7 +58,7 @@ mw = mesh.matrix_world.copy()
 base = mesh.data.copy()
 
 
-def show(parts, head_only=False):
+def show(parts, head_only=False, one_side=False):
     """The mesh holding the faces of `parts` only (a head: the body above the neck); its world box."""
     me = base.copy()
     bm = bmesh.new()
@@ -65,6 +67,8 @@ def show(parts, head_only=False):
     keep = set(parts)
     z_of = lambda v: (mw @ v.co).z
     gone = [v for v in bm.verts if part[v.index] not in keep]
+    if one_side:   # a pair worn apart (the mittens): the one on her left only, big in the frame
+        gone += [v for v in bm.verts if (mw @ v.co).x < 0]
     if head_only:
         neck = head_only
         gone += [v for v in bm.verts if part[v.index] == 0 and z_of(v) < neck]
@@ -89,11 +93,20 @@ def shoot(lo, hi, path):
 
 
 OUT.mkdir(parents=True, exist_ok=True)
+made = []
+if any(50 <= row['part'] < 70 for row in table):
+    # her season wear (tools/hero/season.py): each thing alone, season-<id>.webp (src/game/wardrobe.ts SEASON_WEAR);
+    # both sides of a face drawn - a thing made to sit on her is open where she is (a mitten at the wrist)
+    sc.display.shading.show_backface_culling = False
+    for row in table:
+        if 50 <= row['part'] < 70:
+            shoot(*show([row['part']], one_side=row['id'] == 'mittens'), OUT / f"season-{row['id']}.webp"); made.append(f"season-{row['id']}")
+    print('ICONS', json.dumps(made))
+    sys.exit(0)
 # the neck: NECK below the top of her own hair (her head and hair from there up, the chin whole)
 NECK = 0.36
 own_hair = [mw @ base.vertices[i].co for i in range(len(base.vertices)) if part[i] == 1]
 neck = max(p.z for p in own_hair) - NECK
-made = []
 shoot(*show([2]), OUT / 'cut-own.webp'); made.append('cut-own')
 shoot(*show([0, 1], head_only=neck), OUT / 'hair-own.webp'); made.append('hair-own')
 for row in table:

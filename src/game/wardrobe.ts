@@ -64,8 +64,8 @@ const isPattern = (id: unknown): id is PatternId => (PATTERNS as readonly unknow
 const isShoes = (id: unknown): id is ShoesId => (SHOES as readonly unknown[]).includes(id);
 const isCut = (id: unknown): id is CutId => (DRESSES as readonly unknown[]).includes(id);
 const isHairdo = (id: unknown): id is HairdoId => (HAIRDOS as readonly unknown[]).includes(id);
-/** Anything the wardrobe holds: a pattern, a pair of shoes, a dress or a hairdo of the new heroine. */
-const isWear = (id: unknown) => isPattern(id) || isShoes(id) || isCut(id) || isHairdo(id);
+/** Anything the wardrobe holds: a pattern, a pair of shoes, a dress, a hairdo or a season thing of the new heroine. */
+const isWear = (id: unknown) => isPattern(id) || isShoes(id) || isCut(id) || isHairdo(id) || isSeasonWear(id);
 
 /** The wardrobe a save holds, for this version (1); null for a wardrobe of a later version (neither read nor written). */
 function ours(s: Pick<Save, 'wardrobe'>): WardrobeSave | null {
@@ -319,4 +319,86 @@ export function patternAt(id: PatternId, p: BodyPoint, base: string): Paint {
     }
     default: return { color: base, light: 0 };
   }
+}
+
+// ---- her season wear (?hero=new, the customer 2026-12-11: «да, зима и осень сейчас, первый набор от родителей»;
+// src/game/hero-season.ts glues it on) ----
+
+/** The seasons of the year (the same as src/game/season.ts of the seasons' stream). */
+export type Season = 'winter' | 'spring' | 'summer' | 'autumn';
+/** The season things, by the season they are worn in. */
+export const SEASON_WEAR = {
+  winter: ['season-hat', 'season-scarf', 'season-mittens', 'season-boots', 'season-jacket'],
+  autumn: ['season-raincoat', 'season-wellies', 'season-umbrella'],
+} as const;
+export type SeasonWearId = (typeof SEASON_WEAR)['winter'][number] | (typeof SEASON_WEAR)['autumn'][number];
+export const isSeasonWear = (id: unknown): id is SeasonWearId =>
+  (SEASON_WEAR.winter as readonly unknown[]).includes(id) || (SEASON_WEAR.autumn as readonly unknown[]).includes(id);
+/** The first set, from her parents (§8 of the seasons' story; the customer 2026-12-11: «цены сезонных вещей - ок»). */
+export const FIRST_SET: Readonly<Record<'winter' | 'autumn', readonly SeasonWearId[]>> = {
+  winter: ['season-hat', 'season-scarf', 'season-boots'],
+  autumn: ['season-raincoat'],
+};
+/** The season things sold in the shop, stars (the customer 2026-12-11: «цены сезонных вещей - ок»); the rest are gifts. */
+export const SEASON_PRICE: Readonly<Partial<Record<SeasonWearId, number>>> = {
+  'season-jacket': 30, 'season-mittens': 15, 'season-wellies': 20, 'season-umbrella': 20,
+};
+
+/**
+ * What she wears in a place of `season`: her things of that season but those taken off in the shop (`wardrobe.off`);
+ * none in spring, in summer or with no season. Reads the save only.
+ */
+export function seasonWear(s: Pick<Save, 'wardrobe'>, season: Season | null): SeasonWearId[] {
+  if (season !== 'winter' && season !== 'autumn') return [];
+  const off = ours(s)?.off ?? [];
+  return SEASON_WEAR[season].filter((id) => hasWear(s, id) && !off.includes(id));
+}
+
+/** Gives the first set of `season` (the things of it she has not yet); returns what was given - nothing a second time. */
+export function giveFirstSet(s: Save, season: 'winter' | 'autumn'): SeasonWearId[] {
+  return FIRST_SET[season].filter((id) => giveWear(s, id));
+}
+
+/** Takes a season thing off (`on` false) or puts it back on; false for one she does not have. */
+export function wearSeason(s: Save, id: string, on: boolean): boolean {
+  if (!isSeasonWear(id) || !hasWear(s, id)) return false;
+  const off = (ours(s)?.off ?? []).filter((x) => x !== id);
+  if (!on) off.push(id);
+  const w = ours(s);
+  if (!w) return false;
+  const { off: _, ...rest } = w;
+  s.wardrobe = off.length ? { ...rest, v: 1, off } : { ...rest, v: 1 };
+  return true;
+}
+
+/** The season of the place she stands in, as the seasons' code last told it (`wearPlaceSeason`); null - none told. */
+let placeNow: Season | null = null;
+/** What puts the season things on her (bindSeasonWear): the game's save and her model. */
+let seasonPut: ((things: readonly SeasonWearId[]) => Promise<unknown>) | null = null;
+let seasonSave: Pick<Save, 'wardrobe'> | null = null;
+
+/**
+ * Binds the season wear to the game (src/main.ts, once her model is made): `put` puts the things on her model
+ * (src/game/hero.ts wearSeason, by their names without `season-`). The old heroine binds nothing.
+ */
+export function bindSeasonWear(save: Pick<Save, 'wardrobe'>, put: (things: readonly string[]) => Promise<unknown>): void {
+  seasonSave = save;
+  seasonPut = (ids) => put(ids.map((id) => id.slice('season-'.length)));
+}
+
+/**
+ * The season of the place where she is now (a world - the season it was entered in, the hub and the glade - the real
+ * one): the seasons' code calls it on entering and leaving (its placeSeason). She puts on what she wears in it
+ * (`seasonWear`); the model of the things is brought on the first winter or autumn - without network, none. Never rejects.
+ */
+export async function wearPlaceSeason(season: Season | null): Promise<void> {
+  placeNow = season;
+  await putSeason();
+}
+/** The season of her place now (`wearPlaceSeason`). */
+export const placeSeasonNow = (): Season | null => placeNow;
+/** Puts on her what the save holds for the season of her place (after a change in the shop), or `things` (one tried on). */
+export async function putSeason(things?: readonly SeasonWearId[]): Promise<void> {
+  if (!seasonPut || !seasonSave || !heroNew()) return;
+  try { await seasonPut(things ?? seasonWear(seasonSave, placeNow)); } catch { /* without the model: none */ }
 }

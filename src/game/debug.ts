@@ -70,7 +70,7 @@ import { tradeState } from '../ui/trade';
 import { natureState } from '../core/nature';
 import { clearErrors, errors } from '../core/errlog';
 import { carry, perform } from './hero-acts';
-import { DRESSES, HAIRDOS, PATTERNS, SHOES, giveWear, outfitOf, setShoeColor, wear as wearOutfit } from './wardrobe';
+import { DRESSES, HAIRDOS, PATTERNS, SHOES, giveWear, outfitOf, setShoeColor, wear as wearOutfit, wearPlaceSeason, type Season } from './wardrobe';
 import type { WardrobeSave } from '../core/save';
 
 /** Pictures of the book drawn for the walkthrough (`__game.bookArt.fake`): a postcard 16:9, the rest square; a colour by name. */
@@ -553,6 +553,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
        * bringing its model on the first call; resolves with whether they are on. The save is not touched.
        */
       season(things: SeasonThing[]) { return g.heroRig.wearSeason?.(things) ?? Promise.resolve(false); },
+      /** The season of her place, as the seasons' code tells it (src/game/wardrobe.ts wearPlaceSeason). */
+      place(season: Season | null) { return wearPlaceSeason(season); },
       /** Puts the wardrobe back as a check found it (null - none), paints her and stores the save. */
       restore(w: WardrobeSave | null) { if (w) g.save.wardrobe = w; else delete g.save.wardrobe; g.heroRig.setLook(g.save); g.persist(); },
     },

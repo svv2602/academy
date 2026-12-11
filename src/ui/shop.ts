@@ -31,16 +31,18 @@ import { SUPPLY_LOOK } from './supplies';
 import { t, tf, voiceText, type Key, type SpokenKey } from './strings';
 import { DRESS, HAIR } from './ui';
 import { wearSatchel } from '../game/satchel';
-import { DRESSES, HAIRDOS, PATTERNS, SHOES, TINTLESS, grantEarned, hasWear, heroNew, outfitOf, setShoeColor, setWearColor, wear as wearOutfit } from '../game/wardrobe';
+import { DRESSES, HAIRDOS, PATTERNS, SEASON_WEAR, SHOES, TINTLESS, grantEarned, hasWear, heroNew, outfitOf, placeSeasonNow, putSeason, seasonWear, setShoeColor, setWearColor, wear as wearOutfit, wearSeason as putSeasonOn, type SeasonWearId } from '../game/wardrobe';
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 
 /** The free colours of the wings; the first is the one the petals always had (save.ts WING_COLOR). */
 export const WING_COLORS = ['#d8f6ff', '#ffd1ec', '#e6d4ff', '#fff3b8', '#c9ffe0'];
 const SLOTS: readonly Slot[] = ['head', 'wand', 'wings', 'trail'];
-type Tab = 'dress' | 'shoes' | 'hair' | Slot | PetWearer | 'potions' | 'finds';
+type Tab = 'dress' | 'shoes' | 'hair' | 'season' | Slot | PetWearer | 'potions' | 'finds';
 const TABS: readonly { id: Tab; icon: string }[] = [
-  { id: 'dress', icon: '👗' }, { id: 'shoes', icon: '👟' }, { id: 'hair', icon: '💇‍♀️' }, { id: 'wings', icon: '🪽' },
+  { id: 'dress', icon: '👗' }, { id: 'shoes', icon: '👟' }, { id: 'hair', icon: '💇‍♀️' },
+  // the new heroine's season wear (?hero=new, src/game/wardrobe.ts SEASON_WEAR)
+  { id: 'season', icon: '🧣' }, { id: 'wings', icon: '🪽' },
   { id: 'head', icon: '👑' }, { id: 'wand', icon: '🪄' }, { id: 'trail', icon: '✨' },
   { id: 'cat', icon: '🐱' }, { id: 'fawn', icon: '🦌' }, { id: 'owlet', icon: '🦉' }, { id: 'bulchik', icon: '🐲' }, { id: 'potions', icon: '🧪' },
   // the finds she found once (PLAY-40, src/game/findshop.ts): shown once she has found one
@@ -135,6 +137,10 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
   let peek: string | null = null;
   /** The new heroine's dress or hairdo she tries on, not hers (renderHerWear); null - none. */
   let wearTry: string | null = null;
+  /** The new heroine's season thing she tries on, not hers (renderSeason); null - none. */
+  let seasonTry: SeasonWearId | null = null;
+  /** The season whose things she shows on the tab of the season wear: the one of the thing tapped last. */
+  let seasonShown: 'winter' | 'autumn' = 'winter';
   /** The potion picked on its tab: its button buys one. */
   let potion: SupplyId | null = null;
   /** The find picked on its tab (PLAY-40): its button buys one. */
@@ -233,6 +239,55 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
       if (!buy(save, id)) speak('shop_more');
       else {
         wearTry = null; wearOutfit(save, id); hooks.applyLook();
+        hooks.persist(); hooks.refreshHud(); sfx('chime'); speak('shop_bought');
+      }
+      render();
+    });
+    b.id = 'shopBuy'; b.dataset.id = id;
+    setSignText(b, st.short > 0 ? tf('shop_short', { n: st.short }) : tf('shop_buy', { n: st.price }));
+    act.appendChild(b);
+  };
+
+  /**
+   * The tab of the new heroine's season wear (the customer 2026-12-11: «цены сезонных вещей - ок»): the winter things,
+   * then the autumn ones, each with its price or the gift of her parents. On the tab she shows the things of the season
+   * tapped (hers but those taken off, and the one tried on); off the tab, those of the season of her place again
+   * (src/game/wardrobe.ts seasonWear). A tap on hers takes it off or puts it back on (`wardrobe.off`); on another, she
+   * tries it on and the act shows its price and "buy", or whose gift it is. Their pictures: tools/hero/icons.py.
+   */
+  const seasonOf = (id: string): 'winter' | 'autumn' => ((SEASON_WEAR.winter as readonly string[]).includes(id) ? 'winter' : 'autumn');
+  const showSeason = () => {
+    const worn = seasonWear(save, seasonShown);
+    void putSeason(seasonTry && seasonOf(seasonTry) === seasonShown ? [...worn, seasonTry] : worn);
+  };
+  const seasonPicture = (id: string) => `<img src="${import.meta.env.BASE_URL}models/hero-season/icons/${id}.webp" alt="" draggable="false" style="width:100%;height:100%;object-fit:contain">`;
+  const renderSeason = () => {
+    for (const season of ['winter', 'autumn'] as const) {
+      const row = document.createElement('div');
+      row.className = 'tiles';
+      for (const id of SEASON_WEAR[season]) {
+        const st = wearState(save, id)!, mine = st.kind === 'owned', on = mine && !(save.wardrobe?.off ?? []).includes(id);
+        const cap = st.kind === 'price' ? priceCap(st.price) : st.kind === 'reward' ? iconHtml('gift') : '';
+        const b = button('tile' + (seasonTry === id || (on && !seasonTry) ? ' sel' : ''), `<span class="wear">${seasonPicture(id)}</span>${cap ? `<span class="cap">${cap}</span>` : ''}`, () => {
+          seasonShown = season;
+          if (mine) { seasonTry = null; if (putSeasonOn(save, id, !on)) hooks.persist(); }
+          else seasonTry = seasonTry === id ? null : id;
+          showSeason(); cheer(); render();
+        });
+        b.dataset.season = id;
+        row.appendChild(b);
+      }
+      items.appendChild(row);
+    }
+    act.innerHTML = '';
+    if (!seasonTry) return;
+    const id = seasonTry, st = wearState(save, id);
+    if (st?.kind === 'reward') { act.textContent = t(id === 'season-raincoat' ? 'shop_dad_get' : 'shop_parents_get'); return; }
+    if (st?.kind !== 'price') return;
+    const b = button('big small' + (st.short > 0 ? ' short' : ''), '', () => {
+      if (!buy(save, id)) speak('shop_more');
+      else {
+        seasonTry = null; showSeason();
         hooks.persist(); hooks.refreshHud(); sfx('chime'); speak('shop_bought');
       }
       render();
@@ -408,10 +463,15 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
       if (closet && !CLOSET_TABS.includes(tb.id)) continue;            // the wardrobe at home: its tabs only
       if (isWearer(tb.id) && !petOpen(save, tb.id)) continue;   // a pet's tab once it is found
       if (tb.id === 'finds' && !forSale().length) continue;       // the finds' once one is found (PLAY-40)
+      if (tb.id === 'season' && !heroNew()) continue;              // the new heroine's season wear only
       if (tb.id === 'cat') { const br = document.createElement('span'); br.className = 'tab-break'; tabs.appendChild(br); }
       const b = button(tb.id === tab ? 'sel' : '', signHtml(`tab-${tb.id}`, tb.icon), () => {
+        const was = tab;
         tab = tb.id; peek = null; potion = null; find = null;
         if (wearTry) { wearTry = null; showWear(); }
+        // the season tab: the things of her place's season, or winter's; off it, her place's again
+        if (tab === 'season' && was !== 'season') { seasonTry = null; seasonShown = placeSeasonNow() === 'autumn' ? 'autumn' : 'winter'; showSeason(); }
+        else if (was === 'season' && tab !== 'season') { seasonTry = null; void putSeason(); }
         render();
         // the finds' tab: the cat tells of it the first time a day (PLAY-40)
         if (tab === 'finds' && !findsSaid(save, dailyDay())) { markFindsSaid(save, dailyDay()); hooks.persist(); speak('shop_finds_hi'); }
@@ -422,6 +482,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     items.innerHTML = '';
     if (tab === 'potions') { renderPotions(); return; }
     if (tab === 'finds') { renderFinds(); return; }
+    if (tab === 'season') { renderSeason(); return; }
     if (isWearer(tab)) { renderPet(tab); return; }
     if (tab === 'dress' || tab === 'hair') {
       const key = tab;
@@ -473,7 +534,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
 
   const open = (atHome = false) => {
     if (!root.classList.contains('hidden')) return;
-    trial = {}; petTrial = {}; peek = null; potion = null; find = null; wearTry = null; tab = 'dress'; drawn = null; closet = atHome;
+    trial = {}; petTrial = {}; peek = null; potion = null; find = null; wearTry = null; seasonTry = null; tab = 'dress'; drawn = null; closet = atHome;
     // what her progress earned comes into the wardrobe (src/game/wardrobe.ts, step 1в): its tiles show it now
     if (grantEarned(save).length) hooks.persist();
     // The deal of the day (src/game/deal.ts): the shop opens on its tab, and the cat tells of it once a day; not at home.
@@ -495,6 +556,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     for (const slot of Object.keys(trial) as Slot[]) wear(slot, null);
     trial = {}; petTrial = {}; peek = null;
     if (wearTry) { wearTry = null; hooks.applyLook(); }   // a dress or hairdo tried on and not bought comes off
+    if (tab === 'season') { seasonTry = null; void putSeason(); }   // the season wear of her place again
     wearSaved(save, gear);
     wearSavedPets(save, hooks.wearPet);
     root.classList.add('hidden');

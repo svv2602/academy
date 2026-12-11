@@ -449,6 +449,11 @@ export async function buildHero(look: Look): Promise<Rig & {
    * the model: no network, an old build). Never rejects.
    */
   wearSeason?(things: readonly SeasonThing[]): Promise<boolean>;
+  /**
+   * The new heroine only: whether her left hand is free (not carrying, swimming or flying: ./player.ts asks each frame).
+   * The umbrella of her season wear is held only in a free hand (the lead 2026-12-11).
+   */
+  handFree?(free: boolean): void;
 }> {
   const fresh = heroNew();
   const zonesWait = fresh ? Promise.resolve(null) : loadZones(ZONES.size);
@@ -499,7 +504,7 @@ export async function buildHero(look: Look): Promise<Rig & {
     let shown = OWN_PARTS.join();
     const tint = tintOf(mesh, mat);
     // her season wear (./hero-season.ts): its table once glued, the things on, the shader's uniforms
-    let wearTable: WearRow[] = [], things: readonly SeasonThing[] = [], wearU: WearUniforms | null = null, last = look;
+    let wearTable: WearRow[] = [], things: readonly SeasonThing[] = [], wearU: WearUniforms | null = null, last = look, free = true;
     const isDress = (p: number) => p === OWN_DRESS || (p >= 10 && p < 30);
     // the height of her ankles in her bind pose: her body (the shoes) below it is not drawn under boots
     const ankle = (() => {
@@ -509,7 +514,8 @@ export async function buildHero(look: Look): Promise<Rig & {
     })();
     const setLook = (l: Look) => {
       last = l;
-      const outfit = outfitOf(l), own = partsOf(table, outfit), parts = wearParts(own, wearTable, things, isDress);
+      const held = free ? things : things.filter((t) => t !== 'umbrella');
+      const outfit = outfitOf(l), own = partsOf(table, outfit), parts = wearParts(own, wearTable, held, isDress);
       if (parts.join() !== shown) { showParts(mesh.geometry, parts); shown = parts.join(); }
       if (wearU) wearU.ankle.value = bootsOn(things) ? ankle : NO_CUT;
       // the dress, and the hair with the scalp under a hairdo (it has the texels of her own hair), in their colours
@@ -541,8 +547,13 @@ export async function buildHero(look: Look): Promise<Rig & {
       setLook(last);
       return true;
     };
+    const handFree = (on: boolean) => {
+      if (on === free) return;
+      free = on;
+      if (things.includes('umbrella')) setLook(last);
+    };
     const root = new THREE.Group(); root.add(model);
-    return { root, model, clips, setLook, headBone: bones.Head, shoulder, worldClips, feet, wearSeason };
+    return { root, model, clips, setLook, headBone: bones.Head, shoulder, worldClips, feet, wearSeason, handFree };
   }
 
   // The look: dress and hair texels are found once in the source texture; a new colour keeps each texel's shading
