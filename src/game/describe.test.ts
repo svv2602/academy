@@ -111,6 +111,9 @@ describe('the steps a world plays as a task in the world (WorldDef.worldTasks)',
     expect(problems(TASKS, describeWorld({ world: TASKS, ws }, own(ws)))).toEqual([]);
     const odd = { ...TASKS, worldTasks: ['sub', 'stones', 'bridge'] };
     expect(problems(odd, describeWorld({ world: odd, ws }, own(ws)))).toEqual(['the task in the world "bridge" of the world\'s worldTasks is no step of any character']);
+    // a former question played again in a replay (CharacterDef.plays) is the world's task too
+    const replayed = { ...odd, characters: TASKS.characters!.map((c, n) => (n ? c : { ...c, plays: ['bridge'] })) };
+    expect(problems(replayed, describeWorld({ world: replayed, ws }, own(ws)))).toEqual([]);
   });
 
   it('a chain that names other steps than the declaration makes is a problem: the walkthrough would miss them', () => {

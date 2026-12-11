@@ -134,7 +134,8 @@ export function problems(world: Declared, items: readonly WorldItem[]): string[]
   oneToOne('chain', (world.characters ?? []).map((c) => c.id), 'characters');
   const tasks = world.worldTasks ?? [];
   for (const id of new Set(tasks)) {
-    if (!(world.characters ?? []).some((c) => c.steps.includes(id))) out.push(`the task in the world "${id}" of the world's worldTasks is no step of any character`);
+    // a task of the world is a step of a chain, or a former question of one played again in a replay (`plays`)
+    if (!(world.characters ?? []).some((c) => c.steps.includes(id) || (c.plays ?? []).includes(id))) out.push(`the task in the world "${id}" of the world's worldTasks is no step of any character`);
   }
   for (const c of world.characters ?? []) {
     const chain = items.find((i) => i.kind === 'chain' && i.id === c.id);
