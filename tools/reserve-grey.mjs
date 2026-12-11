@@ -96,6 +96,48 @@ export function passProblems(report, size = 'mobile') {
   if (!report) return out;
   const parts = (report.items ?? []).filter((i) => i.kind === 'part').length;
   if (parts < PARTS_IN_WORLD) out.push(`the description has ${parts} part(s) of the artifact in the world, ${PARTS_IN_WORLD} expected`);
+  out.push(...daysProblems(report.check?.days), ...entryProblems(report.check?.entry));
+  return out;
+}
+
+/**
+ * The days of the reserve as the walkthrough walked them by the day's lever (tools/world-pass.mjs step 4f; piece 10 of
+ * docs/worlds/world-6.md, before the world is published): the sapling grown through its two later stages, each question
+ * written to the measures, the oak giving shade with Shustriachka under it; the trail camera's two rounds - at once, then
+ * a day later - each written to «Порівняння».
+ */
+export function daysProblems(d) {
+  if (!d) return ['the walkthrough reported nothing of the reserve\'s days (step 4f: __game.sapling, __game.trailCamera)'];
+  const out = [];
+  const s = d.sapling, c = d.camera;
+  if (!s) out.push('the sapling\'s days were not walked');
+  else {
+    if (JSON.stringify(s.stages) !== '[2,3]') out.push(`the sapling grew through stages ${JSON.stringify(s.stages)}, [2,3] expected`);
+    if (s.measures !== 2) out.push(`the sapling's questions took ${s.measures} task(s) of the measures, 2 expected`);
+    if (s.mark !== '3:ok') out.push(`the sapling's mark is ${JSON.stringify(s.mark)}, "3:ok" expected`);
+    if (!s.under) out.push('the oak gives shade, Shustriachka does not live under it');
+  }
+  if (!c) out.push('the trail camera\'s days were not walked');
+  else {
+    if (c.compares !== 2) out.push(`the trail camera's two rounds took ${c.compares} task(s) of «Порівняння», 2 expected`);
+    if (c.mark !== 'polar:seen') out.push(`the trail camera's mark is ${JSON.stringify(c.mark)}, "polar:seen" expected`);
+  }
+  return out;
+}
+
+/**
+ * The way in from «Моя галявина» (tools/world-pass.mjs step 4g; the condition of publishing, docs/worlds/world-6.md): the
+ * wicket home to the glade, in front of its wicket to the reserve, closed before the Sky Islands are done and open once
+ * they are, and through it back.
+ */
+export function entryProblems(e) {
+  if (!e) return ['the walkthrough reported nothing of the way in from the glade (step 4g: __game.reserveMap)'];
+  const out = [];
+  if (!e.home) out.push('the wicket home has no button');
+  if (!e.glade) out.push('back on the glade she does not stand in front of its wicket to the reserve');
+  if (!e.closed) out.push('the glade\'s wicket to the reserve is open before the Sky Islands are done');
+  if (!e.open) out.push('the glade\'s wicket to the reserve is closed once the Sky Islands are done');
+  if (!e.back) out.push('the glade\'s wicket did not take her back to the reserve');
   return out;
 }
 

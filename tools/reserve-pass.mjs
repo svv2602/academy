@@ -1,0 +1,48 @@
+// The walkthrough of «Заповідник» as the published world will be played, the part "reserve" of tools/worlds.mjs once it
+// is published (docs/worlds/world-6.md, piece 10): its environment and the check of its report. The world's own lists
+// (its kinds, its feathers in the world, the limit) are the grey build's (tools/reserve-grey.mjs), one list for both;
+// what differs is the need - the numbers of the world template, not a grey build's lesser ones (WORLD-12) - and that its
+// tasks in the world are held to their skills. Both conditions of publishing are held as in the grey build: the days
+// walked by the day's lever (tools/world-pass.mjs step 4f) and the way in from «Моя галявина» (step 4g).
+import { PARTS_IN_WORLD, PASS_KINDS, PASS_TIMEOUT_MS, RESERVE, daysProblems, entryProblems } from './reserve-grey.mjs';
+import { readNeed, worldPassProblems } from './world-pass.mjs';
+
+export { PARTS_IN_WORLD, PASS_KINDS, PASS_TIMEOUT_MS, RESERVE };
+/** What its description must hold once published: the numbers of the world template (docs/13-worlds.md). */
+export const NEED = 'template';
+/**
+ * The secrets of the reserve the pass must find: none until they are built (piece 8 of docs/worlds/world-6.md); its
+ * author names them here as they come (src/worlds/reserve secrets).
+ */
+export const SECRETS = [];
+/**
+ * The tasks played in the reserve ("<character> <step>") and the skill each records (src/worlds/reserve/index.ts
+ * LATER_IN_WORLD): Burmylo's tracks - «Класифікація», Leleka's scales - the measures, Babtsia Povilna's feeding clock -
+ * «Час» (its last task; the two before it are met as "povilna 1 feeding <n>"), Kovzanchyk's rink - none (WorldDef.noSkill).
+ */
+export const WORLD_SKILLS = { 'burmylo 1': 'classify', 'leleka 1': 'measure', 'povilna 1': 'time', 'kovzanchyk 1': null };
+
+/** The limit of the walkthrough: E2E_RUN_TIMEOUT_MS when it is set (a run asks its own), PASS_TIMEOUT_MS else. */
+export function passTimeoutMs(env) {
+  return env.E2E_RUN_TIMEOUT_MS ? Number(env.E2E_RUN_TIMEOUT_MS) : PASS_TIMEOUT_MS;
+}
+
+/** The environment of tools/shot.mjs for the walkthrough in the phone size, with the voice, its report written to `out`. */
+export function passEnv(base, out) {
+  return { ...base, E2E_WORLD: RESERVE, E2E_WORLD_NEED: NEED, E2E_WORLD_OUT: out, E2E_ONLY: '', E2E_MUTE: '0' };
+}
+
+/**
+ * What is wrong with the report of the walkthrough (`report`: the parsed E2E_WORLD_OUT, null - none): [] when it came to
+ * its end, online, every kind done, both feathers of the world in its description, every task of the world played and
+ * recorded as it must be, the days walked and the way in from the glade, its description checked against the numbers
+ * of the template.
+ */
+export function passProblems(report, size = 'mobile') {
+  const out = worldPassProblems(report, { world: RESERVE, kinds: PASS_KINDS, parts: PARTS_IN_WORLD, secrets: SECRETS, skills: WORLD_SKILLS }, size);
+  if (!report) return out;
+  const want = readNeed(NEED).label;
+  if (report.need !== want) out.push(`its description was checked against ${report.need ?? 'nothing the report shows'}, not ${want}`);
+  out.push(...daysProblems(report.check?.days), ...entryProblems(report.check?.entry));
+  return out;
+}

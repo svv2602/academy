@@ -44,7 +44,8 @@ const WAY = 'task_go_2';
 export interface CameraDeed {
   spot: Spot;
   update(time: number): void;
-  readonly debug: { open(): Promise<TaskResult>; step(): boolean; stage(): string | null; answer(): string | null; nextDay(): void; state(): ReturnType<typeof readCamera> };
+  /** ?debug: see the header; `table` - where its action spot stands (the world's own pass of piece 10). */
+  readonly debug: { open(): Promise<TaskResult>; step(): boolean; stage(): string | null; answer(): string | null; nextDay(): void; state(): ReturnType<typeof readCamera>; table: Place };
   dispose(): void;
 }
 
@@ -148,6 +149,7 @@ export function createCamera(g: Game, ws: WorldState): CameraDeed {
       answer: () => (cameraView.open ? shown?.answer ?? null : null),
       nextDay: () => { const m = markOf(ws, CAMERA_MARK), st = read(); if (m && st) write(st.land, st.phase, dayBefore(m.day)); check(); },
       state: () => read(),
+      table: TABLE,
     },
     dispose() {
       scene.remove(cam);

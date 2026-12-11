@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { PARTS_IN_WORLD, PASS_KINDS, PASS_TIMEOUT_MS, RESERVE, passEnv, passProblems, passTimeoutMs, readArgs, routeLegs } from './reserve-grey.mjs';
+import { PARTS_IN_WORLD, PASS_KINDS, PASS_TIMEOUT_MS, RESERVE, daysProblems, entryProblems, passEnv, passProblems, passTimeoutMs, readArgs, routeLegs } from './reserve-grey.mjs';
+
+const DAYS = { sapling: { stages: [2, 3], measures: 2, mark: '3:ok', under: true }, camera: { lands: ['forest', 'polar'], compares: 2, mark: 'polar:seen' } };
+const ENTRY = { home: true, glade: true, closed: true, open: true, back: true };
 
 describe('tools/reserve-grey.mjs: the grey build of «Заповідник»', () => {
   it('reads its arguments and names a mistake', () => {
@@ -18,9 +21,23 @@ describe('tools/reserve-grey.mjs: the grey build of «Заповідник»', (
     expect(passProblems(null).length).toBeGreaterThan(0);
     // step 1 plays no task in the world: a whole pass without one is right; fewer feathers in the description is not
     const items = [...['burmylo', 'leleka'].map((id) => ({ id, kind: 'chain' })), { id: 'flyover', kind: 'flyover' }, { id: 'final', kind: 'finale' }, { id: 'f1', kind: 'part' }, { id: 'f2', kind: 'part' }];
-    const report = { world: RESERVE, size: 'mobile', online: true, items, order: items.map((i) => i.id), worldTasks: [] };
+    const check = { days: DAYS, entry: ENTRY };
+    const report = { world: RESERVE, size: 'mobile', online: true, items, order: items.map((i) => i.id), worldTasks: [], check };
     expect(passProblems(report)).toEqual([]);
     expect(passProblems({ ...report, items: items.slice(0, -1) })).toEqual(['the description has 1 part(s) of the artifact in the world, 2 expected']);
+  });
+
+  it('holds the days walked by the lever and the way in from the glade (piece 10)', () => {
+    expect(daysProblems(DAYS)).toEqual([]);
+    expect(entryProblems(ENTRY)).toEqual([]);
+    expect(daysProblems(null)).toHaveLength(1);
+    expect(entryProblems(undefined)).toHaveLength(1);
+    expect(daysProblems({ sapling: { ...DAYS.sapling, stages: [2], measures: 1, mark: '2:ok', under: false }, camera: null })).toEqual([
+      'the sapling grew through stages [2], [2,3] expected', 'the sapling\'s questions took 1 task(s) of the measures, 2 expected',
+      'the sapling\'s mark is "2:ok", "3:ok" expected', 'the oak gives shade, Shustriachka does not live under it', 'the trail camera\'s days were not walked']);
+    expect(daysProblems({ ...DAYS, camera: { ...DAYS.camera, compares: 1, mark: 'polar:set' } })).toEqual([
+      'the trail camera\'s two rounds took 1 task(s) of «Порівняння», 2 expected', 'the trail camera\'s mark is "polar:set", "polar:seen" expected']);
+    expect(entryProblems({ ...ENTRY, closed: false, back: false })).toEqual(['the glade\'s wicket to the reserve is open before the Sky Islands are done', 'the glade\'s wicket did not take her back to the reserve']);
   });
 
   it('expects as many feathers in the world as the world lays (src/worlds/reserve/index.ts FEATHERS)', () => {

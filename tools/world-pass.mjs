@@ -3044,6 +3044,139 @@ export async function playWorld(h, o = {}) {
     }
   }
 
+  // ---- 4f. the days of «Заповідник» (docs/worlds/world-6.md, piece 10; `__game.sapling`, `__game.trailCamera`, the
+  // reserve only): what grows by real days is walked by the day's lever. Shustriachka's sapling, planted in her chain
+  // (stage 1 answered): twice a day later - the next stage, its question of centimetres on the panel by it, answered and
+  // written to the measures - till the little oak gives shade and she lives under it (`3:ok`). The trail camera, a deed of
+  // no chain: at its table a land picked on its card; the first time its pictures are ready at once, laid out in rows
+  // and «Кого було найбільше?» answered (written to «Порівняння»); the second time the camera waits a day (`set`), the
+  // lever brings it (`ready`), and the pictures are laid out again. The report's `check.days`; after the reload both marks
+  // stand (step 6).
+  let reserveDays = null;
+  {
+    const levers = await g(() => (window.__game.sapling && window.__game.trailCamera ? { at: window.__game.sapling.at, under: window.__game.sapling.under, table: window.__game.trailCamera.table, away: window.__game.reserveMap?.spawn ?? null } : null));
+    if (levers) {
+      reserveDays = { sapling: null, camera: null };
+      const tasksOf = (k) => g((k) => window.__game.save.skills[k]?.tasks ?? 0, k);
+      const away = levers.away ?? { x: 0, z: 0 };
+      // ---- the sapling ----
+      {
+        const where = 'the sapling\'s days (piece 10)';
+        const state = () => g(() => window.__game.sapling.state());
+        const s0 = await state();
+        if (!s0 || s0.stage !== 1 || !s0.answered) fail(`${where}: with Shustriachka's chain done the sapling is not planted and answered: ${JSON.stringify(s0)}`);
+        const m0 = await tasksOf('measure');
+        const stages = [];
+        for (let stage = 2; stage <= 3; stage++) {
+          await stand(away);
+          await g(() => window.__game.sapling.nextDay());
+          const s = await state();
+          if (s?.stage !== stage || s.answered) fail(`${where}: a day later the sapling is not at stage ${stage} with its question waiting: ${JSON.stringify(s)}`);
+          await stand(levers.at);
+          if (!(await comesClosingCards(() => !document.getElementById('task').classList.contains('hidden'), null, REACTS, where))) fail(`${where}: by the sapling of stage ${stage} its question did not open: ${JSON.stringify(await state())}`);
+          await gameSeconds(0.5); await shot(`reserve-sapling-${stage}`);
+          if (!(await g(() => window.__game.cheat()))) fail(`${where}: the question of stage ${stage} cannot be answered through the door`);
+          if (!(await comesClosingCards((n) => { const x = window.__game.sapling.state(); return x?.stage === n && x.answered; }, stage, REACTS, where))) fail(`${where}: the question of stage ${stage} answered, the stage is not: ${JSON.stringify(await state())}`);
+          stages.push(stage);
+        }
+        const m1 = await tasksOf('measure'), home = await g(() => window.__game.sapling.home());
+        const kept = (await stored()).worlds?.[worldId]?.marks?.sapling ?? null;
+        const under = Math.hypot(home.x - levers.under.x, home.z - levers.under.z) < 0.5;
+        reserveDays.sapling = { stages, measures: m1 - m0, mark: kept?.v ?? null, under };
+        if (m1 - m0 !== 2) errors.push(`days: ${mode} ${worldId}: ${where}: the measures took ${m1 - m0} task(s) for its two stages, 2 expected`);
+        if (kept?.v !== '3:ok') errors.push(`days: ${mode} ${worldId}: ${where}: the stored mark is ${JSON.stringify(kept)}, "3:ok" expected`);
+        if (!under) errors.push(`days: ${mode} ${worldId}: ${where}: the oak gives shade, Shustriachka stands at ${JSON.stringify(home)}, not under it at ${JSON.stringify(levers.under)}`);
+        await stand({ x: levers.at.x + 3, z: levers.at.z + 3 });
+        await gameSeconds(0.5); await shot('reserve-sapling-oak');
+        console.log(`days: the sapling - stages ${stages.join(', ')} a day later each, their questions answered (the measures +${m1 - m0}); the mark "${kept?.v}", Shustriachka ${under ? 'under the oak' : 'not under the oak'}`);
+      }
+      // ---- the trail camera ----
+      {
+        const where = 'the trail camera\'s days (piece 10)';
+        const state = () => g(() => window.__game.trailCamera.state());
+        const c0 = await tasksOf('compare');
+        // its pictures laid out to the answer through the walkthrough's own move (`step`): every picture into its row, then the answer
+        const lay = async (what) => {
+          if (!(await comesClosingCards(() => window.__game.trailCamera.stage() !== null, null, REACTS, where))) fail(`${where}: ${what}: its pictures did not open: ${JSON.stringify(await state())}`);
+          await gameSeconds(0.5); await shot(`reserve-camera-${what}`);
+          for (let n = 0; n < 40 && (await g(() => window.__game.trailCamera.stage() !== null)); n++) {
+            await g(() => window.__game.trailCamera.step());
+            await gameSeconds(0.3);
+          }
+          if (!(await comesClosingCards(() => window.__game.trailCamera.state()?.phase === 'seen', null, REACTS, where))) fail(`${where}: ${what}: its pictures laid out and answered, the camera is not "seen": ${JSON.stringify(await state())}`);
+        };
+        // at the table: its card of the lands, `land` picked
+        const pick = async (land, what) => {
+          await stand(away); await stand(levers.table);
+          if (!(await button())) fail(`${where}: ${what}: no action button at the table`);
+          await act();
+          if (!(await comesClosingCards(() => !!document.getElementById('camLands') && !document.getElementById('camLands').classList.contains('hidden'), null, REACTS, where))) fail(`${where}: ${what}: the card of the lands did not open`);
+          await gameSeconds(0.5); await shot(`reserve-camera-lands-${what}`);
+          await tapOn(`#camLand_${land}`).catch((e) => fail(`${where}: ${what}: the land "${land}" cannot be picked: ${why(e)}`));
+        };
+        await pick('forest', 'first');
+        await lay('first');
+        const s1 = await state();
+        await pick('polar', 'second');
+        if (!(await comesClosingCards(() => window.__game.trailCamera.state()?.phase === 'set', null, REACTS, where))) fail(`${where}: the second time the camera does not wait a day: ${JSON.stringify(await state())}`);
+        if (await g(() => window.__game.trailCamera.stage() !== null)) fail(`${where}: the second time its pictures opened the same day`);
+        await stand(away);
+        await g(() => window.__game.trailCamera.nextDay());
+        if ((await state())?.phase !== 'ready') fail(`${where}: a day later its pictures are not ready: ${JSON.stringify(await state())}`);
+        await stand(levers.table);
+        if (!(await button())) fail(`${where}: the pictures ready, no action button at the table`);
+        await act();
+        await lay('second');
+        const c1 = await tasksOf('compare'), kept = (await stored()).worlds?.[worldId]?.marks?.camera ?? null;
+        reserveDays.camera = { lands: [s1?.land ?? null, kept?.v?.split(':')[0] ?? null], compares: c1 - c0, mark: kept?.v ?? null };
+        if (c1 - c0 !== 2) errors.push(`days: ${mode} ${worldId}: ${where}: «Порівняння» took ${c1 - c0} task(s) for its two rounds, 2 expected`);
+        if (kept?.v !== 'polar:seen') errors.push(`days: ${mode} ${worldId}: ${where}: the stored mark is ${JSON.stringify(kept)}, "polar:seen" expected`);
+        console.log(`days: the trail camera - the forest's pictures at once, the polar land's a day later; laid out and answered both times («Порівняння» +${c1 - c0}); the mark "${kept?.v}"`);
+      }
+    }
+  }
+
+  // ---- 4g. the way in from «Моя галявина» (docs/worlds/world-6.md, the condition of publishing; the reserve only,
+  // `__game.reserveMap`): its wicket «Додому» takes her to the glade, in front of the glade's wicket to the reserve; that
+  // one has no button until the Sky Islands are done, and one once they are; pressed, it takes her back here. The
+  // report's `check.entry`.
+  let reserveEntry = null;
+  {
+    const map = await g(() => window.__game.reserveMap ?? null);
+    if (map?.wicket?.to === 'glade') {
+      const where = 'the way in from the glade (piece 10)';
+      reserveEntry = { home: false, glade: false, closed: false, open: false, back: false };
+      const skyWas = await g(() => window.__game.save.worlds.sky?.final ?? null);
+      const setSky = (v) => g((v) => { const w = window.__game.save.worlds; w.sky ??= { quests: {}, final: false, starsTaken: [], flags: {}, pos: null }; w.sky.final = v; }, v);
+      try {
+        await stand(map.wicket);
+        if (!(await button())) fail(`${where}: no action button at the wicket home`);
+        reserveEntry.home = true;
+        await act();
+        if (!(await comesClosingCards(() => window.__game.world === 'glade' && !window.__game.transitioning && !window.__game.busy, null, 90, where))) fail(`${where}: the wicket home did not take her to the glade: ${JSON.stringify(await g(() => ({ world: window.__game.world, transitioning: window.__game.transitioning })))}`);
+        const w = await g(() => window.__game.reserveWicket ?? null);
+        if (!w?.built) fail(`${where}: the glade has no wicket to the reserve: ${JSON.stringify(w)}`);
+        const at = await g(() => ({ x: window.__game.hero.root.position.x, z: window.__game.hero.root.position.z }));
+        reserveEntry.glade = Math.hypot(at.x - w.x, at.z - w.z) < 4;
+        if (!reserveEntry.glade) errors.push(`entry: ${mode} ${worldId}: ${where}: back on the glade she stands at ${JSON.stringify(at)}, not in front of its wicket to the reserve at ${w.x}, ${w.z}`);
+        await gameSeconds(1); await shot('reserve-entry-glade');
+        await setSky(false);
+        await stand(w);
+        reserveEntry.closed = !(await gameUntil(() => !document.getElementById('btnAct').classList.contains('hidden'), null, 1.5));
+        if (!reserveEntry.closed) errors.push(`entry: ${mode} ${worldId}: ${where}: the wicket to the reserve has a button «${await g(() => document.getElementById('btnAct').textContent)}» before the Sky Islands are done`);
+        await setSky(true);
+        reserveEntry.open = await button();
+        if (!reserveEntry.open) fail(`${where}: the Sky Islands done, the glade's wicket to the reserve has no button`);
+        await act();
+        if (!(await comesClosingCards((id) => window.__game.world === id && !window.__game.transitioning && !window.__game.busy, worldId, 90, where))) fail(`${where}: the glade's wicket did not take her back: ${JSON.stringify(await g(() => ({ world: window.__game.world, transitioning: window.__game.transitioning })))}`);
+        reserveEntry.back = true;
+        console.log(`entry: the wicket home took her to the glade, in front of its wicket to the reserve; closed before the Sky Islands are done, open once they are; through it back to «${worldId}»`);
+      } finally {
+        await g((v) => { const s = window.__game.save.worlds.sky; if (v === null) { if (s) s.final = false; } else if (s) s.final = v; }, skyWas).catch(() => {});
+      }
+    }
+  }
+
   // ---- 5. the end: everything is done, each mark is in the stored save under the id of its item ----
   const last = await seen();
   await shot('20-done');
@@ -3157,8 +3290,10 @@ export async function playWorld(h, o = {}) {
 
   // what the world itself reports of its pass (`__game.worldCheck`, e.g. the forest's maze), for its own pass tool -
   // read before the rounds to the hub: entered again, the world is built anew and its counts start from nothing
-  const worldCheck = await g(() => window.__game.worldCheck?.() ?? null);
+  const worldCheck = (await g(() => window.__game.worldCheck?.() ?? null)) ?? (reserveDays || reserveEntry ? {} : null);
   if (worldCheck && perch) worldCheck.perch = perch;
+  if (worldCheck && reserveDays) worldCheck.days = reserveDays;
+  if (worldCheck && reserveEntry) worldCheck.entry = reserveEntry;
 
   // ---- 5b. rounds to the hub and back: what the world and the hub take up is freed as they are left (TECH-15) ----
   {
@@ -3198,6 +3333,12 @@ export async function playWorld(h, o = {}) {
       const on = again.items.filter((i) => i.active).map((i) => i.id);
       if (on.length) left.push(`these items are on before "play": ${on.join(', ')}`);
       left.push(...marksProblems(again.items, s1.worlds?.[worldId] ?? null));
+    }
+    // the reserve's days (step 4f): the oak and the camera's last pictures stand in the stored save
+    if (reserveDays) {
+      const m = s1.worlds?.[worldId]?.marks ?? {};
+      if (m.sapling?.v !== reserveDays.sapling?.mark) left.push(`the sapling's mark is ${JSON.stringify(m.sapling ?? null)}, "${reserveDays.sapling?.mark}" before the reload`);
+      if (m.camera?.v !== reserveDays.camera?.mark) left.push(`the trail camera's mark is ${JSON.stringify(m.camera ?? null)}, "${reserveDays.camera?.mark}" before the reload`);
     }
     if (left.length) errors.push(`reload: ${mode} ${worldId}: ${left.join('; ')}`);
     else console.log(`reload: worlds.${worldId} ${JSON.stringify(s1.worlds[worldId].quests)}, every item still done, ${Object.keys(kept).map((id) => `worlds.${id}`).join(', ') || 'no other world'} as it was, ${s1.stars} stars`);

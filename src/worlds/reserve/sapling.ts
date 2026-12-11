@@ -74,8 +74,11 @@ export interface SaplingStep extends WorldTask {
   goal(): THREE.Vector3 | null;
   /** The walkthrough's move: she is put on the place to plant (or by the sapling with a question). False - none. */
   cheat(): boolean;
-  /** ?debug: the stage's day moved back one and the day's growth taken now; the state as it is. */
-  readonly debug: { nextDay(): void; state(): SaplingState | null };
+  /**
+   * ?debug: the stage's day moved back one and the day's growth taken now; the state as it is; where it grows (`at`), where
+   * Shustriachka lives once it gives shade (`under`) and where she stands now (`home`) - the world's own pass of piece 10.
+   */
+  readonly debug: { nextDay(): void; state(): SaplingState | null; at: Place; under: Place; home(): Place };
   dispose(): void;
 }
 
@@ -193,6 +196,8 @@ export function createSapling(g: Game, ws: WorldState, shustriachka: () => Npc):
     debug: {
       nextDay: () => { const m = markOf(ws, SAPLING_MARK); if (m) write(readSapling(m)!.stage, readSapling(m)!.answered, dayBefore(m.day)); check(); },
       state: () => read(),
+      at: PLANT_AT, under: UNDER_OAK,
+      home: () => { const p = shustriachka().pos; return { x: p.x, z: p.z }; },
     },
     dispose() {
       scene.remove(glow, plant, shade);

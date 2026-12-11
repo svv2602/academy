@@ -1,0 +1,52 @@
+// The pure parts of tools/reserve-pass.mjs: the environment of the published reserve's walkthrough and the check of its
+// report (the part "reserve" of tools/worlds.mjs once «Заповідник» is published; piece 10 of docs/worlds/world-6.md).
+import { describe, expect, it } from 'vitest';
+import * as grey from './reserve-grey.mjs';
+import { NEED, PASS_KINDS, PASS_TIMEOUT_MS, RESERVE, SECRETS, WORLD_SKILLS, passEnv, passProblems, passTimeoutMs } from './reserve-pass.mjs';
+import { readNeed } from './world-pass.mjs';
+
+const DAYS = { sapling: { stages: [2, 3], measures: 2, mark: '3:ok', under: true }, camera: { lands: ['forest', 'polar'], compares: 2, mark: 'polar:seen' } };
+const ENTRY = { home: true, glade: true, closed: true, open: true, back: true };
+
+/** A report of a walkthrough that came to its end: every chain, the tour, both feathers, the finale, the tasks, the days, the way in. */
+function report() {
+  const items = [
+    ...['burmylo', 'leleka', 'shustriachka', 'povilna', 'kovzanchyk'].map((id) => ({ id, kind: 'chain', how: 'act' })),
+    { id: 'toured', kind: 'flyover', how: 'auto' }, { id: 'feather_clock', kind: 'part', how: 'act' }, { id: 'feather_rink', kind: 'part', how: 'act' },
+    { id: 'final', kind: 'finale', how: 'act' },
+  ];
+  return { world: RESERVE, size: 'mobile', online: true, need: readNeed(NEED).label, items, order: items.filter((i) => i.kind !== 'part').map((i) => i.id),
+    worldTasks: ['burmylo 1', 'leleka 1', 'povilna 1 feeding 1', 'povilna 1 feeding 2', 'povilna 1', 'kovzanchyk 1'],
+    worldSkills: { ...WORLD_SKILLS, 'povilna 1 feeding 1': 'time', 'povilna 1 feeding 2': 'time' }, check: { days: DAYS, entry: ENTRY } };
+}
+
+describe('tools/reserve-pass.mjs', () => {
+  it('plays the reserve in the phone size with the network and the voice, held to the numbers of the template', () => {
+    expect(passEnv({ E2E_GL: 'gl', E2E_ONLY: 'shop' }, '/x/pass.json')).toEqual({ E2E_GL: 'gl', E2E_WORLD: 'reserve', E2E_WORLD_NEED: 'template', E2E_WORLD_OUT: '/x/pass.json', E2E_ONLY: '', E2E_MUTE: '0' });
+    expect(grey.passEnv({}, '/x').E2E_WORLD_NEED).toBe('grey');
+    expect(passTimeoutMs({})).toBe(PASS_TIMEOUT_MS);
+    expect(passTimeoutMs({ E2E_RUN_TIMEOUT_MS: '1000' })).toBe(1000);
+  });
+
+  it('the world\'s lists are the grey build\'s, one list for both', () => {
+    expect([PASS_KINDS, PASS_TIMEOUT_MS]).toEqual([grey.PASS_KINDS, grey.PASS_TIMEOUT_MS]);
+    expect(SECRETS).toEqual([]);
+  });
+
+  it('a walkthrough that came to its end has nothing wrong; one checked against a grey build\'s numbers is not enough', () => {
+    expect(passProblems(report())).toEqual([]);
+    expect(passProblems({ ...report(), need: readNeed('grey').label }).join('; ')).toContain('its description was checked against');
+  });
+
+  it('says what is missing: a task in the world written to another skill, the days not walked, the way in not played', () => {
+    expect(passProblems(null)).toHaveLength(1);
+    const r = report();
+    r.worldSkills = { ...r.worldSkills, 'povilna 1': 'add' };
+    r.check = { days: { ...DAYS, sapling: null } };
+    expect(passProblems(r)).toEqual([
+      'the task in the world "povilna 1" recorded the skill "add", "time" expected',
+      'the sapling\'s days were not walked',
+      'the walkthrough reported nothing of the way in from the glade (step 4g: __game.reserveMap)',
+    ]);
+  });
+});
