@@ -34,6 +34,10 @@ import { BOARD, boardGeometry, paintBoard } from './board-look';
 import { boardDots, boardState, chooseFind, openBoard } from '../../ui/trainer';
 import { pictureOf } from '../../game/board-finds';
 import { runTraining, trainDays } from '../../game/trainer';
+import { adviceOf, homeworkDone, markHomework, streakPiece } from '../../game/homework';
+import { dayKey } from '../../game/playtime';
+import { fanfare } from '../../ui/ui';
+import type { SkillId } from '../../game/skills';
 import { playScene } from '../../game/stage';
 import { ringNote, ringTapped } from './ring-notes';
 import { HUB_COLLECT, birdAsleep, featherDay, featherOfDay, featherState, featherTaken, feathersFound } from './feathers';
@@ -45,7 +49,7 @@ import { DANCER, keptDance } from '../../game/dance-mark';
 import { stumpAt } from './tree-look';
 import { note, sfx, speaking } from '../../core/audio';
 import { WAKE_S, buildArches, buildNestLook, loadArchLook, type ArchLoads } from './arch-look';
-import { tf, type SpokenKey } from '../../ui/strings';
+import { t, tf, type SpokenKey } from '../../ui/strings';
 import { buildGladeLook, loadGladeLook, type GladeLoads } from './glade-look';
 import { buildRingLook, loadRingLook, placeRing, type RingLoads } from './ring-look';
 import { buildLife } from './life-look';
@@ -281,10 +285,29 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   const boardAt = new THREE.Vector3(BOARD.x, 0, BOARD.z);
   const training = { skill: null as string | null, end: null as 'done' | 'closed' | null };
   const boardPause = (v: boolean) => { g.paused = v; if (v) g.speech.caption(null); };
+  /**
+   * After a session played to its end (src/game/homework.ts): the homework of the day done - the cat's word of it, once a
+   * day; a run of days at its step - the rare piece of a home, into her parts on the glade, its card and the cat's word.
+   */
+  const homework = async (skill: SkillId) => {
+    const day = dayKey(new Date());
+    if (markHomework(save, skill, day)) { g.persist(); await g.speech.line('board_homework', 'story'); }
+    const piece = streakPiece(save, day);
+    if (!piece) return;
+    g.persist(); g.refreshHud();
+    sfx('fanfare');
+    const said = g.speech.line('board_streak', 'story');
+    await fanfare('board_gift', tf('board_gift_text', { part: t(`part_${piece}`) }), '#ffd36b');
+    await said;
+  };
   // the chalk picture (LEARN-32): its stroke of a paid session shows from its trace to the chalk over CHALK_S
   const CHALK_S = 1.2;
   const chalk = { t: 1, shown: pictureOf(save) };
-  const openTrainer = () => openBoard({ save, pause: boardPause, say: () => { void g.speech.line('board_hi', 'hint', 5000); },
+  // the cat's advice of the day (src/game/homework.ts): the button it advises wears the cat, a tick once the homework is done;
+  // the cat says it while the homework is not done, its usual word after
+  const advised = () => { const day = dayKey(new Date()); return { advice: adviceOf(save, day), done: homeworkDone(save, day) }; };
+  const openTrainer = () => openBoard({ save, pause: boardPause, ...advised(),
+    say: () => { void g.speech.line(homeworkDone(save, dayKey(new Date())) ? 'board_hi' : 'board_advice', 'hint', 5000); },
     pick: (skill, offer) => {
       training.skill = skill; training.end = null;
       // the stage of src/game/context.ts taken when wanted: the hub's tests read this file without the game's canvas
@@ -305,6 +328,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
           // the day's dew drop (PLAY-41): three different skills played today
           dew: () => g.speech.line('board_dew', 'story'),
         });
+        if (training.end === 'done') await homework(skill as SkillId);
       })).finally(() => { boardDots(null); g.cam.focus = null; training.skill = null; });
     } });
   // the pet that walks after her plays round the ring of mushrooms while she stands by the stump (./ring-play.ts)

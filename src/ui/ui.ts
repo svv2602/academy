@@ -10,7 +10,7 @@ import { persisted } from '../core/persist';
 import { fromCode, hasBefore, loadCode, restoreBefore, toCode, type Refusal } from '../core/savecode';
 import { HINT, helpsOfWeek } from '../game/helpers';
 import type { PackState } from '../game/pack-load';
-import { lastDays } from '../game/playtime';
+import { dayKey, lastDays } from '../game/playtime';
 import { HELPER_IDS, dealOf } from '../game/shop';
 import { breakMinutes } from '../game/session';
 import { stopPoint } from '../game/stops';
@@ -520,8 +520,15 @@ export function initBook(save: Save, book: BookInfo, on: {
   // the controls' - a row a skill: its last answers as dots (green at the first try), how many of them right, the mean
   // time, this week against the one before, the kinds hard now. A skill with no answer yet says so in one line.
   const typeName = (type: string) => { const k = `ty_${type}`; return isSharedKey(k) ? t(k) : t('p_rep_world'); };
+  // the cat's advice of today at the board (src/game/homework.ts) by its skill's name - the adult sees what she was
+  // advised and whether it is done; read from the save only, the report advises nothing itself
+  const adviceMark = (k: SkillId) => {
+    const today = dayKey(new Date()), a = save.homework?.advice;
+    if (a?.day !== today || a.skill !== k) return '';
+    return ` <span class="prep-advice">🐱 ${t('p_rep_advice')}${save.homework?.done === today ? ` — ${t('p_rep_advice_done')} ✅` : ''}</span>`;
+  };
   const reportRow = (k: SkillId) => {
-    const r = skillReport(save, k), name = t(('sk_' + k) as Key);
+    const r = skillReport(save, k), name = t(('sk_' + k) as Key) + adviceMark(k);
     if (!r.last.length) return `<div class="prep-row" data-skill="${k}"><b>${name}</b><span class="prep-none">${t('p_rep_none')}</span></div>`;
     const dots = r.last.map((ok) => `<i class="${ok ? 'ok' : ''}"></i>`).join('');
     const trend = r.week.trend ? `<span class="prep-trend ${r.week.trend}">${t(`p_rep_${r.week.trend}` as Key)}</span>` : '';

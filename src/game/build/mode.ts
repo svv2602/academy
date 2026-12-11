@@ -56,16 +56,16 @@ const GROUP_WORD = { house: 'build_house', garden: 'build_garden', yard: 'build_
  * The family of a kind - one button of the bar: a window of any colour, else its role (./pieces.ts roleOf: a wall of any
  * colour and the worlds' log and gingerbread walls; a lantern and the worlds' bell and candy lanterns and the vane; a
  * bench and the stump), but the home's own shapes, each its own (the role of a cot, a table or the wardrobe is a bench's: in
- * her way).
+ * her way), and the rare clock and chandelier; the star window is a window.
  */
 export function familyOf(kind: string): string {
-  if (shapeOf(kind) === 'window') return 'window';
+  if (shapeOf(kind) === 'window' || kind === 'starwindow') return 'window';
   const base = kind.split('_')[0];
-  return (['feeder', 'gate', 'cot', 'table', 'closet'] as string[]).includes(base) ? base : roleOf(kind);
+  return (['feeder', 'gate', 'cot', 'table', 'closet', 'clock', 'chandelier'] as string[]).includes(base) ? base : roleOf(kind);
 }
 /** The group of a family: the house - its floor, walls, windows, door and furniture; the garden - the beds and paths; the yard - the rest. */
 export function groupOf(family: string): Group {
-  if (['floor', 'wall', 'window', 'door', 'cot', 'table', 'closet'].includes(family)) return 'house';
+  if (['floor', 'wall', 'window', 'door', 'cot', 'table', 'closet', 'clock', 'chandelier'].includes(family)) return 'house';
   if (['bed', 'flowerbed', 'coralbed', 'path', 'feeder'].includes(family)) return 'garden';
   return 'yard';
 }
@@ -77,6 +77,8 @@ export const ICON: Record<string, string> = {
   feeder: '🥣', gate: '🚧', cot: '🛏️', table: '🍽️', closet: '👗',
   // the worlds' own (./pieces.ts WORLD_SHAPES)
   rosearch: '🌹', belllamp: '🔔', logwall: '🌲', stump: '🟤', shellfence: '🐚', coralbed: '🪸', gingerwall: '🍪', candylamp: '🍭', cloudstep: '☁️', vane: '🧭',
+  // the rare ones of a run of days at the board (./pieces.ts RARE_SHAPES)
+  starwindow: '⭐', clock: '🕰️', chandelier: '💎',
 };
 
 export interface BuildOptions {

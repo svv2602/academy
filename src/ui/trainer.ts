@@ -24,13 +24,19 @@ export const SKILL_ICON: Partial<Record<SkillId, string>> = {
   compose: '🏠', attention: '🔍', assemble: '🧩', problems: '📜',
 };
 
-/** `pick`: the skill chosen and the finds the card showed it may earn (none: the day's sessions pay no more). */
-export interface BoardHooks { save: Save; pause(on: boolean): void; say?(): void; pick(skill: SkillId, offer: CollectKind[]): void }
+/**
+ * `pick`: the skill chosen and the finds the card showed it may earn (none: the day's sessions pay no more). `advice`: the
+ * skill the cat advises today (src/game/homework.ts) - its button wears the cat, or a tick once the homework is `done`.
+ */
+export interface BoardHooks {
+  save: Save; pause(on: boolean): void; say?(): void; pick(skill: SkillId, offer: CollectKind[]): void;
+  advice?: SkillId | null; done?: boolean;
+}
 
 const make = (tag: string, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 
 /** What the walkthrough reads of the card (?debug): open, its skills, the finds it offers; `choosing` - the card of the finds. */
-export const boardState: { open: boolean; skills: SkillId[]; offer: CollectKind[]; choosing: CollectKind[] } = { open: false, skills: [], offer: [], choosing: [] };
+export const boardState: { open: boolean; skills: SkillId[]; offer: CollectKind[]; choosing: CollectKind[]; advice: SkillId | null; done: boolean } = { open: false, skills: [], offer: [], choosing: [], advice: null, done: false };
 
 const rootOf = () => {
   let root = document.getElementById('board');
@@ -72,8 +78,6 @@ export function openBoard(h: BoardHooks): void {
   const card = make('div', 'bd-card'), close = make('button', 'bd-close'), list = make('div', 'bd-skills');
   close.id = 'boardClose'; close.appendChild(icon('close'));
   card.append(make('h2', '', t('board_title')));
-  const days = trainDays(h.save);
-  if (days >= 2) card.append(make('p', 'bd-days', tf('board_days', { n: days })));
   const offer = trainPays(h.save) ? offerKinds(h.save) : [];
   if (offer.length) {
     const earn = make('p', 'bd-earn');
@@ -85,6 +89,10 @@ export function openBoard(h: BoardHooks): void {
   const n = topicsToday(h.save, dayKey(new Date()));
   topics.innerHTML = `${findIcon('dew')}<span class="dots">${'●'.repeat(n)}${'○'.repeat(DEW_TOPICS - n)}</span>`;
   topics.dataset.n = String(n);
+  // the days in a row on the dew's own line: a line less, so the card at its fullest (two days and more, three finds to
+  // earn, every skill) keeps its room on a phone lying
+  const days = trainDays(h.save);
+  if (days >= 2) topics.prepend(make('span', 'bd-days', tf('board_days', { n: days })));
   card.append(topics);
   const shut = () => { root.className = 'hidden'; root.innerHTML = ''; boardState.open = false; boardState.skills = []; boardState.offer = []; h.pause(false); };
   const skills = trainSkills(h.save);
@@ -92,6 +100,8 @@ export function openBoard(h: BoardHooks): void {
     const b = make('button', 'bd-skill');
     b.dataset.skill = k;
     b.append(make('span', 'ic', SKILL_ICON[k] ?? '⭐'), make('span', 'nm', t(('sk_' + k) as Key)));
+    // the cat's advice of the day (src/game/homework.ts): a badge on the corner of its button - the cat, a tick once done
+    if (k === h.advice) { b.classList.add('bd-advice'); const m = make('span', 'bd-cat', h.done ? '✅' : '🐱'); m.dataset.done = h.done ? '1' : ''; b.appendChild(m); }
     b.addEventListener('click', () => { shut(); h.pick(k, offer); });
     list.appendChild(b);
   }
@@ -102,7 +112,7 @@ export function openBoard(h: BoardHooks): void {
   void document.fonts?.ready.then(() => { if (list.isConnected) fitNames(list); });
   close.addEventListener('click', shut);
   h.pause(true);
-  boardState.open = true; boardState.skills = skills; boardState.offer = offer;
+  boardState.open = true; boardState.skills = skills; boardState.offer = offer; boardState.advice = h.advice ?? null; boardState.done = h.done === true;
   h.say?.();
 }
 

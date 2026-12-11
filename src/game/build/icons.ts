@@ -7,13 +7,13 @@
  * ./mode.ts puts `iconOf(kind)` on a button of a kind in ICON_KINDS.
  */
 import { GIFTS } from '../gifts';
-import { PLOT_KINDS } from './pieces';
+import { PLOT_KINDS, RARE_SHAPES } from './pieces';
 
 /** The folder of the pictures, under public/ (the start screen's portraits lie in looks/ the same way). */
 export const ICON_DIR = 'build-icons';
 
-/** Every kind with a picture: the plain kinds of the plot and every gift of the worlds (their colours and forms). */
-export const ICON_KINDS: readonly string[] = [...new Set([...PLOT_KINDS, ...Object.values(GIFTS).flat()])];
+/** Every kind with a picture: the plain kinds of the plot, every gift of the worlds (their colours and forms) and the rare ones of the board. */
+export const ICON_KINDS: readonly string[] = [...new Set([...PLOT_KINDS, ...Object.values(GIFTS).flat(), ...RARE_SHAPES])];
 
 /** The picture of a kind, relative to the page (as `looks/<look>.webp` is). */
 export const iconOf = (kind: string): string => `${ICON_DIR}/${kind}.webp`;

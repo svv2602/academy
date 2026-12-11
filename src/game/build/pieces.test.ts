@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { PALETTE } from '../../core/style';
-import { HOME_SHAPES, PLAIN_KINDS, PLOT_KINDS, REWARD_SHAPES, ROLE, SHAPES, WALL_KINDS, WORLD_FORMS, WORLD_SHAPES, gateLeafGeometry, lampGlow, roleOf, shapeGeometry, shapeOf, tintOf } from './pieces';
+import { BATCH_SHAPES, HOME_SHAPES, PLAIN_KINDS, PLOT_KINDS, RARE_SHAPES, REWARD_SHAPES, ROLE, SHAPES, WALL_KINDS, WORLD_FORMS, WORLD_SHAPES, gateLeafGeometry, lampGlow, roleOf, shapeGeometry, shapeOf, tintOf } from './pieces';
 import { emptyGrid, put } from './grid';
 import { solidAt } from './collide';
 import { roofsOf, tallOf } from './roof';
@@ -24,7 +24,7 @@ describe('the pieces of the building', () => {
     expect(tintOf('wall_window').getHexString()).toBe('ffffff');
   });
   it('a shape: within its cell of one metre, foot on the ground, coloured by vertex, at most 400 triangles', () => {
-    for (const s of [...SHAPES, ...WORLD_SHAPES, ...HOME_SHAPES]) {
+    for (const s of [...SHAPES, ...WORLD_SHAPES, ...HOME_SHAPES, ...RARE_SHAPES]) {
       const { body, glow } = shapeGeometry(s);
       for (const g of [body, glow].filter(Boolean) as THREE.BufferGeometry[]) {
         g.computeBoundingBox();
@@ -79,6 +79,29 @@ describe('the pieces of the building', () => {
       if (glow) expect([...glow.getAttribute('position').array], s).toEqual([...light]);
     }
     expect(WORLD_SHAPES.filter((s) => shapeGeometry(s).glow)).toEqual(['belllamp', 'candylamp']);
+  });
+  it('the rare ones of the board\'s days in a row: a shape, an icon and a role each, drawn by the one batch; the star window is a wall, the clock is in her way, the chandelier hangs over her head', () => {
+    for (const s of RARE_SHAPES) {
+      expect(BATCH_SHAPES).toContain(s);
+      expect(s).not.toContain('_');
+      expect(shapeOf(s)).toBe(s);
+      expect(tintOf(s).getHexString()).toBe('ffffff');
+      expect(ICON[s], s).toBeTruthy();
+      expect(ROLE[s], s).toBeTruthy();
+      expect(shapeGeometry(s).glow, s).toBeUndefined();
+    }
+    for (const [k, solid] of [['starwindow', true], ['clock', true], ['chandelier', false]] as const) {
+      const c = emptyGrid(2, 2, 3);
+      put(c, 0, 0, k);
+      expect(solidAt(c, 0, 0), k).toBe(solid);
+    }
+    expect(roleOf('starwindow')).toBe('wall');
+    const g = emptyGrid(8, 8, 3);
+    for (let z = 0; z < 3; z++) for (let x = 0; x < 3; x++) if (x !== 1 || z !== 1) put(g, x, z, x === 0 && z === 1 ? 'starwindow' : 'wall');
+    expect(roofsOf(g)).toHaveLength(1);
+    // nothing of the chandelier lower than her head: she walks under it
+    const ch = shapeGeometry('chandelier').body; ch.computeBoundingBox();
+    expect(ch.boundingBox!.min.y).toBeGreaterThanOrEqual(0.5);
   });
   it('the home\'s (2026-12-07): the feeder and the gate, plain kinds with an icon each; a gate keeps her out shut and lets her through open', () => {
     for (const s of HOME_SHAPES) { expect(PLOT_KINDS).toContain(s); expect(ICON[s], s).toBeTruthy(); expect(shapeOf(s)).toBe(s); }

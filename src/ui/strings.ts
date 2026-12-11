@@ -82,7 +82,7 @@ const S = {
     p_ctl: 'Керування', p_ctl_note: 'Діє одразу і зберігається разом із грою.',
     // the parents' report (src/game/answers.ts): a view of the section of its own
     p_rep: 'Звіт', p_rep_note: 'Останні 20 відповідей кожної навички: зелена — з першої спроби. Тиждень — проти попереднього. Довга відповідь рівень не підвищує.',
-    p_rep_none: 'ще не траплялася', p_rep_of: '{n} з {of}', p_rep_sec: '{n} с', p_rep_hard: 'важко',
+    p_rep_none: 'ще не траплялася', p_rep_advice: 'порада кота сьогодні', p_rep_advice_done: 'зроблено', p_rep_of: '{n} з {of}', p_rep_sec: '{n} с', p_rep_hard: 'важко',
     p2_band: 'Рахунок у межах:', p2_band_none: 'не вибрано', p2_band_10: 'до 10', p2_band_20: 'до 20',
     book_riddles_t: 'Розвʼязані задачки',
     p_rep_tales: 'Історії задачок', p_rep_tale_first: 'з першої спроби', p_rep_tale_try: 'з {n}-ї спроби', p_rep_tale_closed: 'закрито',
@@ -225,7 +225,7 @@ const S = {
     fly_hint: 'Тримай кнопку — і злетиш!', fly_higher: 'Вище піднімуть крила цього світу!', drop_first: 'Нагорі теж бувають скарби!',
     satchel_t: 'Рюкзак', satchel_on: 'На рюкзаку — {name}', satchel_pick: 'Обери знахідку для рюкзака', satchel_off: 'Зняти рюкзак',
     // PLAY-26: the cauldron by the Great Tree and the find of the day of a world
-    cauldron_hi: 'Це чарівний казан! Поклади в нього знахідки за рецептом.', board_hi: 'Це чарівна дошка! Обери, що потренуємо.', board_done: 'Чудове тренування! Так тримати!', board_again: 'Ти знову тут! Тренуємося щодня — це сила!', board_pick: 'Молодець! Обери знахідку собі!', board_picture: 'Малюнок на дошці готовий! Ось тобі зоряний пил!', cauldron_board: 'Бракує знахідки? На чарівній дошці можна її заробити!', cauldron_more: 'Ще трішки знахідок — і вийде зілля.',
+    cauldron_hi: 'Це чарівний казан! Поклади в нього знахідки за рецептом.', board_hi: 'Це чарівна дошка! Обери, що потренуємо.', board_advice: 'Сьогодні я б порадив ось це. Спробуєш?', board_homework: 'Домашку зроблено! Я тобою пишаюся.', board_streak: 'Ти займаєшся вже кілька днів поспіль! Це тобі для дому на галявині.', board_gift: 'Подарунок для дому', board_gift_text: '{part} — тепер у твоїх деталях на галявині.', board_done: 'Чудове тренування! Так тримати!', board_again: 'Ти знову тут! Тренуємося щодня — це сила!', board_pick: 'Молодець! Обери знахідку собі!', board_picture: 'Малюнок на дошці готовий! Ось тобі зоряний пил!', cauldron_board: 'Бракує знахідки? На чарівній дошці можна її заробити!', cauldron_more: 'Ще трішки знахідок — і вийде зілля.',
     cauldron_done: 'Зілля готове! Воно вже серед твоїх зілль унизу.', daily_find: 'Ой, нова знахідка дня!',
     // PLAY-40: the finds grown again, the shop's finds, a resident's finds for a game again
     regrow_hi: 'Дивись, тут знову дещо виросло! Пошукаймо?', npc_finds: 'А ще ось тобі знахідка!',
@@ -252,7 +252,7 @@ const S = {
     gift_kit: '{x} ×{n}',
     seed_carrot: 'Насіння моркви', seed_pumpkin: 'Насіння гарбуза', seed_sunflower: 'Насіння соняшника', seed_strawberry: 'Насіння полуниці',
     part_rosearch: 'Арка з троянд', part_belllamp: 'Ліхтарик-дзвіночок', part_logwall: 'Стіна з колод', part_stump: 'Пеньок-табурет', part_shellfence: 'Паркан з мушель',
-    part_coralbed: 'Коралова клумба', part_gingerwall: 'Пряникова стіна', part_candylamp: 'Льодяниковий ліхтар', part_cloudstep: 'Хмаринкова сходинка', part_vane: 'Флюгер',
+    part_coralbed: 'Коралова клумба', part_gingerwall: 'Пряникова стіна', part_candylamp: 'Льодяниковий ліхтар', part_cloudstep: 'Хмаринкова сходинка', part_vane: 'Флюгер', part_starwindow: 'Зіркове вікно', part_clock: 'Чарівний годинник', part_chandelier: 'Кришталева люстра',
     seed_raspberry: 'Насіння малини', seed_blueberry: 'Насіння чорниці', seed_watermelon: 'Насіння кавуна', seed_cottoncandy: 'Насіння цукрової вати', seed_starflower: 'Насіння зоряної квітки',
     talk_play: 'Грати', talk_trade: 'Обмін', talk_bye: 'Бувай', trade_go: 'Обміняти', trade_later: 'Не зараз',
     trade_have: 'у тебе {n}', trade_left: 'залишиться {n}', trade_short: 'ще {n}', shop_trade: 'від жителя', shop_trade_get: 'Подарунок жителя — за обмін знахідками',
@@ -403,7 +403,7 @@ const SPOKEN = {
   npc_next: 'joy', npc_again: 'warm', npc_harder: 'warm', go_next: 'warm', need_net: 'warm',
   mystery_found: 'joy', mystery_won: 'joy', mystery_wait: 'warm', mystery_day: 'joy', explore_more: 'warm', explore_half: 'joy', explore_full: 'joy',
   explore_where: 'warm', explore_closer: 'joy', goal_secret: 'warm', goal_piece: 'joy', goal_find: 'joy', goal_star: 'joy',
-  collect_first: 'joy', cauldron_hi: 'warm', board_hi: 'warm', board_done: 'joy', board_again: 'joy', board_pick: 'joy', board_picture: 'joy', cauldron_board: 'warm', cauldron_more: 'warm', cauldron_done: 'joy', daily_find: 'joy', regrow_hi: 'joy', npc_finds: 'joy', special_hi: 'joy', special_got: 'joy', special_where: 'warm', npc_rare: 'joy', cauldron_three: 'joy', cauldron_dew: 'warm', board_dew: 'joy', shop_finds_hi: 'warm', shop_finds_limit: 'warm', trade_hi: 'warm', trade_rare: 'warm', trade_done: 'joy', pet_treat: 'joy', pet_trick: 'joy', sup_rainbow: 'joy', stardust_first: 'joy', sup_bubbles: 'joy', sup_firefly: 'joy', sup_light: 'joy', sup_cloud: 'joy', potion_place: 'warm', collect_set: 'joy', satchel_got: 'joy', fly_hint: 'joy', fly_higher: 'warm', drop_first: 'joy', collect_all: 'joy', piece_first: 'joy', picture_done: 'joy', easel_hi: 'warm', easel_some: 'joy',
+  collect_first: 'joy', cauldron_hi: 'warm', board_hi: 'warm', board_advice: 'warm', board_homework: 'joy', board_streak: 'joy', board_done: 'joy', board_again: 'joy', board_pick: 'joy', board_picture: 'joy', cauldron_board: 'warm', cauldron_more: 'warm', cauldron_done: 'joy', daily_find: 'joy', regrow_hi: 'joy', npc_finds: 'joy', special_hi: 'joy', special_got: 'joy', special_where: 'warm', npc_rare: 'joy', cauldron_three: 'joy', cauldron_dew: 'warm', board_dew: 'joy', shop_finds_hi: 'warm', shop_finds_limit: 'warm', trade_hi: 'warm', trade_rare: 'warm', trade_done: 'joy', pet_treat: 'joy', pet_trick: 'joy', sup_rainbow: 'joy', stardust_first: 'joy', sup_bubbles: 'joy', sup_firefly: 'joy', sup_light: 'joy', sup_cloud: 'joy', potion_place: 'warm', collect_set: 'joy', satchel_got: 'joy', fly_hint: 'joy', fly_higher: 'warm', drop_first: 'joy', collect_all: 'joy', piece_first: 'joy', picture_done: 'joy', easel_hi: 'warm', easel_some: 'joy',
   t_count: 'warm', t_add: 'warm', t_sub: 'warm', t_compare_more: 'warm', t_compare_less: 'warm', t_pattern: 'warm', t_odd: 'warm',
   t_pairs: 'warm', t_order: 'warm', t_sort: 'warm', t_simon_watch: 'calm', t_simon_repeat: 'warm',
   h_count: 'warm', h_left: 'warm', h_compare: 'warm', h_pattern: 'warm', h_odd: 'warm', h_order: 'warm', h_sort: 'warm', h_simon: 'warm',

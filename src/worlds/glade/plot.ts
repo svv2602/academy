@@ -15,6 +15,7 @@ import { cropsOf, firstsOf, pick, ripe } from './harvest';
 import { PLOT } from './layout';
 import { PLANTS } from '../../game/build/plants';
 import { GIFTS, giveSeed, partsOf, seedsOf, takeSeed } from '../../game/gifts';
+import { RARE_SHAPES } from '../../game/build/pieces';
 import { perform } from '../../game/hero-acts';
 import { giftIcon, giftText } from '../../game/gift-card';
 import { chooseOne } from '../../ui/choice-card';
@@ -26,8 +27,11 @@ export { BUILD_REACH, PLOT_KINDS, PLOT_SIZE, growBeds, type BedState } from './p
 /** The card of the seeds she holds (several kinds): one button a kind, its plant's picture and how many (src/ui/choice-card.ts). */
 export const SEED_CARD = { id: 'seedCard', who: '🌱', cls: 'seed-card', closeId: 'seedNo' } as const;
 
-/** Every beautiful piece a world gives (src/game/gifts.ts GIFTS), in the order of the worlds. */
-const GIFT_KINDS: readonly string[] = [...new Set(Object.values(GIFTS).flat())];
+/**
+ * Every beautiful piece a world gives (src/game/gifts.ts GIFTS), in the order of the worlds, then the rare ones of a run of
+ * days at the magic board (src/game/homework.ts): all of them counted in `save.parts`.
+ */
+const GIFT_KINDS: readonly string[] = [...new Set([...Object.values(GIFTS).flat(), ...RARE_SHAPES])];
 
 /**
  * The plot of «Моя галявина» (WORLD-29; the building PLAY-64 and the beds PLAY-68 are src/game/build/): 8×8 cells of a

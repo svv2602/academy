@@ -11048,5 +11048,29 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "board_advice": {
+  "text": "Сьогодні я б порадив ось це. Спробуєш?",
+  "heard": "Сьогодні я б порадив ось це. Спробуєш?",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "board_homework": {
+  "text": "Домашку зроблено! Я тобою пишаюся.",
+  "heard": "Домашку зроблено, я тобою пишаюся!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "board_streak": {
+  "text": "Ти займаєшся вже кілька днів поспіль! Це тобі для дому на галявині.",
+  "heard": "Ти займаєшся вже кілька днів поспіль. Це тобі для дому на галявині.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

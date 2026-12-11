@@ -6,7 +6,7 @@
 .bd-card { position: relative; width: min(96vw, 760px); max-height: calc(100vh - 92px); overflow: auto; box-sizing: border-box;
   background: #fffdf8; border-radius: 26px; padding: 12px 14px 16px; box-shadow: 0 16px 50px #0004; border-top: 10px solid #2f4a3c; }
 .bd-card h2 { margin: 4px 56px 6px; text-align: center; font: 800 26px/1.15 var(--font); color: #2f4a3c; }
-.bd-days { margin: 0 0 8px; text-align: center; font: 700 17px/1.2 var(--font); color: #c07a12; }
+.bd-days { margin-right: 10px; font: 700 17px/1.2 var(--font); color: #c07a12; }
 .bd-close { position: absolute; top: 6px; right: 6px; width: 48px; height: 48px; border-radius: 50%; font-size: 26px; background: #f3ecfa; }
 .bd-skills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .bd-skill { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 10px; border-radius: 16px;
@@ -15,6 +15,9 @@
 .bd-skill .nm { min-width: 0; overflow-wrap: normal; }
 /* a word breaks only between words; a word too long for its button even at the least size may break (fitNames, trainer.ts) */
 .bd-skill .nm.squeezed { overflow-wrap: anywhere; }
+/* The cat's advice of the day (src/game/homework.ts): a ring of gold and a badge on the button's corner, room kept for it. */
+.bd-skill.bd-advice { position: relative; box-shadow: inset 0 0 0 3px #f2b632; padding-right: 22px; }
+.bd-cat { position: absolute; top: 2px; right: 3px; font-size: 16px; line-height: 1; pointer-events: none; }
 @media (orientation: portrait) { .bd-skills { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* What a session may earn (LEARN-32): one line under the title, the finds as pictures with "+2". */
 .bd-earn { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; margin: 0 0 8px;

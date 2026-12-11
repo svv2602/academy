@@ -7691,6 +7691,9 @@ try {
       // A save whose fairy recipes lack a feather: the card shows three finds to earn, the feather first, with room to
       // spare (24 px) in every size; addition picked - the dots over the task; its four tasks solved - the card of the
       // finds, one taken by a real tap (two of it in the stash), a stroke on the slate. The save put back after.
+      // As homework (src/game/homework.ts): addition the cat's advice of today - its button wears the cat and the cat says
+      // so; two days in a row before today - the session is the third, homework done (the cat's word, the tick) and the
+      // first rare piece of a home given (the star window into her parts, its card, the cat's word).
       if (has('board')) {
         const fail = (what) => { throw new Error(`board: ${what}`); };
         const until = async (pred, arg, what, seconds = 20) => { if (!(await gameUntil(pred, arg, seconds))) fail(`${what} (in ${seconds} s of game time)`); };
@@ -7702,20 +7705,32 @@ try {
         // the late skills the board has tasks of (src/game/trainer.ts TYPES): «Задачі» of Season 3 too (LEARN-41)
         const LATE = ['attention', 'assemble', 'problems'];
         const kept = await g((late) => JSON.stringify({ world: __game.world, stash: __game.save.stash ?? null, train: __game.save.train ?? null, add: __game.save.skills.add, answers: __game.save.answers?.add ?? null, pip: __game.save.pip,
+          homework: __game.save.homework ?? null, parts: __game.save.parts ?? null,
           late: Object.fromEntries(late.map((k) => [k, __game.save.skills[k] ?? null])) }), LATE);
         let told = '';
         await holdAchDuring(async () => {
           // Pip met (no meeting over the board), a stash whose speed potion lacks a feather, no session yet today; every
           // late skill of the board played once - the card at its fullest, as a child's who has played them (PLAY-67)
           await g((late) => {
-            const s = __game.save; s.pip = { ...s.pip, met: true }; s.stash = { mushroom: 2 }; delete s.train;
+            const s = __game.save; s.pip = { ...s.pip, met: true }; s.stash = { mushroom: 2 };
             for (const k of late) s.skills[k] ??= { level: 1, streak: 0, tasks: 1, first: 1, errors: 0 };
+            const key = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            const now = new Date(), today = key(now), yesterday = key(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+            s.train = { days: 2, last: yesterday, paid: 1 };
+            s.homework = { advice: { day: today, skill: 'add' } };
+            if (s.parts) delete s.parts.starwindow;
+            // the cat's words of the board as they come (one at a time on the subtitle): read at the end of the session
+            window.__boardLines = []; clearInterval(window.__boardLinesT);
+            window.__boardLinesT = setInterval(() => { const k = __game.line; if (k && window.__boardLines.at(-1) !== k) window.__boardLines.push(k); }, 40);
           }, LATE);
           await go('hub');
           await g(() => __game.hub.board().open());
           await until(() => document.querySelectorAll('#board .bd-earn .bd-find').length === 3, null, 'the card does not show three finds to earn');
           const offered = await g(() => __game.hub.board().card.skills);
           if (LATE.some((k) => !offered.includes(k))) fail(`the card offers ${offered.join(', ')}: every late skill of the board expected (${LATE.join(', ')})`);
+          const advice = await g(() => { const b = document.querySelector('#board .bd-skill.bd-advice'); return { card: __game.hub.board().card.advice, done: __game.hub.board().card.done, button: b?.dataset.skill ?? null, cat: b?.querySelector('.bd-cat')?.textContent ?? null, all: document.querySelectorAll('#board .bd-advice').length }; });
+          if (advice.card !== 'add' || advice.done || advice.button !== 'add' || advice.cat !== '🐱' || advice.all !== 1) fail(`the cat's advice on the card: ${JSON.stringify(advice)} (addition with the cat, one button, not done expected)`);
+          await until(() => window.__boardLines.includes('board_advice'), null, 'the cat did not say its advice as the card opened');
           const card = await g(() => { const c = document.querySelector('#board .bd-card'); return { offer: __game.hub.board().card.offer, h: c.scrollHeight, room: innerHeight - c.getBoundingClientRect().height, scrolls: c.scrollHeight > c.clientHeight + 1 }; });
           if (card.offer[0] !== 'feather') fail(`the finds to earn ${JSON.stringify(card.offer)}: the feather the speed potion lacks first`);
           if (card.scrolls || card.room < 24 + 16) fail(`the board's card leaves too little room in ${mode}: ${JSON.stringify(card)} (24 px to spare expected)`);
@@ -7758,15 +7773,33 @@ try {
           const take = (await g(() => __game.hub.board().card.choosing))[1];
           const had = await g((k) => __game.save.stash?.[k] ?? 0, take);
           await tapOn(`#board .bd-take[data-kind=${take}]`).catch((e) => fail(`the find "${take}" cannot be taken: ${why(e)}`));
+          // the third day in a row: the card of the rare piece, the homework done and the piece hers before it shows
+          await until(() => { const f = document.getElementById('fanfare'); return !f.classList.contains('hidden') && !f.classList.contains('ach'); }, null, 'no card of the rare piece after the third day\'s session', 60);
+          const gift = await g(() => ({ title: document.getElementById('fanfareTitle').textContent, text: document.getElementById('fanfareText').textContent, hw: __game.save.homework, part: __game.save.parts?.starwindow ?? 0, days: __game.hub.board().days }));
+          if (gift.title !== 'Подарунок для дому' || !gift.text.startsWith('Зіркове вікно') || gift.part !== 1 || gift.days !== 3
+            || JSON.stringify(gift.hw?.given) !== '["starwindow"]' || gift.hw?.done !== gift.hw?.advice?.day || gift.hw?.givenDay !== gift.hw?.done) fail(`the rare piece of the third day: ${JSON.stringify(gift)}`);
+          await shot('board-gift');
+          await tapOn('#fanfareOk').catch((e) => fail(`the card of the rare piece cannot be closed: ${why(e)}`));
           await until(() => __game.hub.board().end === 'done' && !__game.busy && __game.hub.board().chalk === 1, null, 'the session did not end after the find taken', 60);
+          const lines = await g(() => { clearInterval(window.__boardLinesT); return window.__boardLines; });
+          const hw = lines.indexOf('board_homework'), streak = lines.indexOf('board_streak');
+          if (hw < 0 || streak < hw) fail(`the cat's words of the session: ${lines.join(', ')} (board_homework, then board_streak expected)`);
+          await g(() => __game.hub.board().open());
+          const ticked = await g(() => ({ done: __game.hub.board().card.done, tick: document.querySelector('#board .bd-skill.bd-advice .bd-cat')?.textContent ?? null }));
+          if (!ticked.done || ticked.tick !== '✅') fail(`the card opened again after the homework: ${JSON.stringify(ticked)} (the tick on addition expected)`);
+          await tapOn('#boardClose').catch((e) => fail(`the cross of the card after the homework: ${why(e)}`));
+          await until(() => document.getElementById('board').classList.contains('hidden') && !__game.speaking, null, 'the card after the homework did not close');
           const after = await g((k) => ({ got: __game.save.stash?.[k] ?? 0, drawn: __game.save.train?.drawn, picture: __game.hub.board().picture, dots: document.getElementById('boardDots') !== null }), take);
           if (after.got !== had + 2 || after.drawn !== 1 || after.picture.strokes !== 1 || after.dots) fail(`after the find "${take}" taken: ${had} -> ${JSON.stringify(after)}`);
-          told += `the card shows ${offered.length} skills and ${card.offer.join('/')} (${Math.round(card.room)} px to spare), the dots over the task, the card of the finds - ${take} taken by a tap (${had} -> ${after.got}), a stroke drawn`;
+          told += `the card shows ${offered.length} skills and ${card.offer.join('/')} (${Math.round(card.room)} px to spare), the dots over the task, the card of the finds - ${take} taken by a tap (${had} -> ${after.got}), a stroke drawn; `
+            + `the cat's advice on addition, homework done (${lines.join(' > ')}), the star window given on the third day, the tick`;
         });
         await g((k) => {
           const was = JSON.parse(k), s = __game.save;
           if (was.stash) s.stash = was.stash; else delete s.stash;
           if (was.train) s.train = was.train; else delete s.train;
+          if (was.homework) s.homework = was.homework; else delete s.homework;
+          if (was.parts) s.parts = was.parts; else delete s.parts;
           // the session's star stays: stars never go down (LEARN-14, the watch of the stars)
           s.skills.add = was.add; s.pip = was.pip;
           for (const [k, v] of Object.entries(was.late)) if (v) s.skills[k] = v; else delete s.skills[k];

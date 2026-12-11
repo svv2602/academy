@@ -33,8 +33,16 @@ export type WorldShape = (typeof WORLD_SHAPES)[number];
  */
 export const HOME_SHAPES = ['feeder', 'gate', 'cot', 'table', 'closet'] as const;
 export type HomeShape = (typeof HOME_SHAPES)[number];
-/** The shapes the one `BatchedMesh` of ./render.ts draws: the worlds' own and the home's. */
-export const BATCH_SHAPES = [...WORLD_SHAPES, ...HOME_SHAPES] as const;
+/**
+ * The rare pieces of a home (the customer's «Окно, часы, люстра» of 2026-12-11): one each for a run of days at the magic
+ * board (src/game/homework.ts, STREAK_STEPS 3, 5 and 7 days) - a window with a star of glass (a wall on an edge, as the log
+ * wall), a little standing clock (in her way, as a bench) and a chandelier of crystals that hangs from the top of its cell
+ * (in nobody's way). Each comes once and stays hers.
+ */
+export const RARE_SHAPES = ['starwindow', 'clock', 'chandelier'] as const;
+export type RareShape = (typeof RARE_SHAPES)[number];
+/** The shapes the one `BatchedMesh` of ./render.ts draws: the worlds' own, the home's and the rare ones. */
+export const BATCH_SHAPES = [...WORLD_SHAPES, ...HOME_SHAPES, ...RARE_SHAPES] as const;
 export type BatchShape = (typeof BATCH_SHAPES)[number];
 export type Shape = BaseShape | BatchShape;
 /** The world's own shapes of each world, in the order its residents give them. */
@@ -50,6 +58,7 @@ export const ROLE: Readonly<Record<BatchShape, string>> = {
   feeder: 'bench', gate: 'gate', cot: 'bench', table: 'bench', closet: 'bench',
   rosearch: 'rosearch', belllamp: 'lamp', logwall: 'wall', stump: 'bench', shellfence: 'fence', coralbed: 'coralbed',
   gingerwall: 'wall', candylamp: 'lamp', cloudstep: 'cloudstep', vane: 'lamp',
+  starwindow: 'wall', clock: 'bench', chandelier: 'chandelier',
 };
 /** The role of a kind on the plot: its world shape's role, else the start of its id (`wall_rose` - a wall). */
 export function roleOf(kind: string): string {
@@ -104,6 +113,15 @@ const log = (len: number, r: number, x: number, y: number, z: number, colour: st
   coloured(new THREE.CylinderGeometry(r, r, len, 5).rotateZ(Math.PI / 2).rotateY(alongZ ? Math.PI / 2 : 0).translate(x, y, z), colour);
 /** The lantern's light: one place for every lantern, so the world's lanterns light in the lantern's glowing mesh (./render.ts). */
 export const lampGlow = () => gem(0.09, 0, 1.44, 0, P.goldGlow);
+/** A flat star of five points (`outer` and `inner` radius), facing +z, `depth` thick, its middle at 0. */
+function starGeometry(outer: number, inner: number, depth: number): THREE.BufferGeometry {
+  const s = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? inner : outer, a = Math.PI / 2 + (i / 10) * Math.PI * 2;
+    if (i) s.lineTo(Math.cos(a) * r, Math.sin(a) * r); else s.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false }).translate(0, 0, -depth / 2);
+}
 /** A board turned round z (a roof's slope), its middle at x, y, z. */
 const slope = (w: number, h: number, d: number, x: number, y: number, z: number, rz: number, colour: string) =>
   coloured(new THREE.BoxGeometry(w, h, d).rotateZ(rz).translate(x, y, z), colour);
@@ -222,6 +240,34 @@ function worldShape(shape: BatchShape): { body: THREE.BufferGeometry; glow?: THR
         box(0.74, 0.15, 0.03, 0, 0.11, 0.12, P.lilac), box(0.12, 0.03, 0.02, 0, 0.17, 0.14, P.gold),
         post(0.025, 0.03, -0.05, 0.54, 0.14, P.gold), post(0.025, 0.03, 0.05, 0.54, 0.14, P.gold),
         box(0.5, 0.05, 0.06, 0, 0.87, 0.08, P.lilac), gem(0.05, 0, 0.96, 0.06, P.rose)]) };
+    }
+    case 'starwindow': {
+      // a wall of the valley with a round window in it, a star of glass in the window, a golden frame and a gem on both faces
+      // (on an edge it is squeezed across as every wall is: ./render.ts edgeMatrix)
+      const ring = (z: number) => coloured(new THREE.TorusGeometry(0.25, 0.035, 4, 10).translate(0, 0.52, z), P.gold);
+      const star = (z: number) => coloured(starGeometry(0.2, 0.09, 0.02).translate(0, 0.52, z), P.goldGlow);
+      const sky = (z: number) => coloured(new THREE.CircleGeometry(0.23, 12).rotateY(z < 0 ? Math.PI : 0).translate(0, 0.52, z), P.sky);
+      return { body: merge([...wallParts(), ...[-0.455, 0.455].flatMap((z) => [ring(z), sky(z), star(z + Math.sign(z) * 0.01),
+        gem(0.04, 0, 0.82, z, P.rose)])]) };
+    }
+    case 'clock': {
+      // a little standing clock, its face to +z: a lilac case on a foot, a round face with two hands, a pendulum behind
+      // glass, a crown with a gem; it stands at the back of its cell
+      return { body: merge([box(0.42, 0.08, 0.3, 0, 0, -0.1, P.woodDark), box(0.32, 0.58, 0.24, 0, 0.08, -0.1, P.lilac),
+        box(0.22, 0.4, 0.02, 0, 0.14, 0.03, P.sky), post(0.012, 0.26, 0, 0.24, 0.045, P.gold), ball(0.045, 0, 0.24, 0.05, P.gold),
+        box(0.4, 0.3, 0.28, 0, 0.66, -0.1, P.lilac), coloured(new THREE.CylinderGeometry(0.12, 0.12, 0.03, 12).rotateX(Math.PI / 2).translate(0, 0.81, 0.05), P.plaster),
+        coloured(new THREE.TorusGeometry(0.125, 0.018, 3, 12).translate(0, 0.81, 0.06), P.gold),
+        box(0.015, 0.09, 0.012, 0, 0.81, 0.07, P.woodDark), box(0.065, 0.015, 0.012, 0.03, 0.81, 0.072, P.woodDark),
+        box(0.44, 0.05, 0.32, 0, 0.96, -0.1, P.woodDark), gem(0.05, 0, 1.06, -0.1, P.rose)]) };
+    }
+    case 'chandelier': {
+      // a chandelier of crystals that hangs from the top of its cell: a chain, a golden ring, five candles and drops of
+      // crystal under the ring; nothing of it lower than 0.5 m, so she walks under it
+      const arms = [0, 1, 2, 3, 4].map((i) => (i / 5) * Math.PI * 2);
+      return { body: merge([post(0.012, 0.22, 0, 0.78, 0, P.gold), coloured(new THREE.TorusGeometry(0.24, 0.025, 4, 14).rotateX(Math.PI / 2).translate(0, 0.74, 0), P.gold),
+        ball(0.06, 0, 0.74, 0, P.gold), ...arms.flatMap((a) => [post(0.022, 0.08, Math.cos(a) * 0.24, 0.76, Math.sin(a) * 0.24, P.white),
+          gem(0.025, Math.cos(a) * 0.24, 0.87, Math.sin(a) * 0.24, P.goldGlow), gem(0.04, Math.cos(a + 0.6) * 0.2, 0.62, Math.sin(a + 0.6) * 0.2, P.sky)]),
+        gem(0.07, 0, 0.58, 0, P.sky), gem(0.03, 0, 0.98, 0, P.lilac)]) };
     }
     case 'table': {
       // a round-cornered table of the valley with a cloth, a cup and a little vase on it

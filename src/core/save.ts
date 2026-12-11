@@ -177,6 +177,14 @@ export interface Save {
    */
   daytimeSaid?: { night?: string; morning?: string };
   /**
+   * The board's homework (src/game/homework.ts, the customer's plan of 2026-12-11): the skill the cat advised on a day
+   * (`advice`, kept for that day), the last day a session of it was played to its end (`done`) and the rare pieces of a
+   * home given for a run of days at the board (`given`, in their order; they are in `parts` too) and the day of the last
+   * (`givenDay`: one a day). Absent until the first
+   * advice; a damaged part is dropped (no new version).
+   */
+  homework?: { advice?: { day: string; skill: string }; done?: string; given?: string[]; givenDay?: string };
+  /**
    * The controls the parent chose (PLAY-22, src/core/tuning.ts `applyControls`): the heroine's speed, the camera's
    * distance, the joystick's size, the camera's turn - each "less", "normal" or "more". Absent = every one "normal";
    * a damaged step is "normal" (dropped), a control of a later version is kept as it is.
@@ -848,6 +856,7 @@ function fromStored(s: Stored, d: Save): Save | null {
   if (s.breakMin !== undefined) out.breakMin = BREAK_CHOICES.includes(s.breakMin) ? s.breakMin : BREAK_DEFAULT;
   if (s.daytime !== undefined) { if (s.daytime === 'clock' || s.daytime === 'day') out.daytime = s.daytime; else delete out.daytime; }
   if (s.daytimeSaid !== undefined) out.daytimeSaid = daytimeSaidOf(s.daytimeSaid);
+  if (s.homework !== undefined) out.homework = homeworkOf(s.homework);
   if (s.gift !== undefined) out.gift = typeof s.gift === 'string' && DAY.test(s.gift) ? s.gift : '';
   if (s.session !== undefined) out.session = sessionOf(s.session);
   if (s.shelfSeen !== undefined) out.shelfSeen = s.shelfSeen === true;
@@ -894,6 +903,20 @@ export function clearSave() {
     }
     for (const k of backups) localStorage.removeItem(k);
   } catch { /* storage unavailable */ }
+}
+
+/**
+ * The board's homework (`homework`), as read: an advice with a day and a skill's id, a day of the form YYYY-MM-DD, the
+ * given pieces as ids without repeats; anything else is dropped.
+ */
+export function homeworkOf(v: unknown): NonNullable<Save['homework']> {
+  const out: NonNullable<Save['homework']> = {}, o = isObject(v) ? v : {};
+  const a = isObject(o.advice) ? o.advice : null;
+  if (a && typeof a.day === 'string' && DAY.test(a.day) && typeof a.skill === 'string' && /^[a-z_]+$/.test(a.skill)) out.advice = { day: a.day, skill: a.skill };
+  if (typeof o.done === 'string' && DAY.test(o.done)) out.done = o.done;
+  if (typeof o.givenDay === 'string' && DAY.test(o.givenDay)) out.givenDay = o.givenDay;
+  if (Array.isArray(o.given)) out.given = [...new Set((o.given as unknown[]).filter((k): k is string => typeof k === 'string' && /^[a-z]+$/.test(k)))];
+  return out;
 }
 
 /** The cat's word of the time of day said (`daytimeSaid`), as read: only a day of the form YYYY-MM-DD is kept. */
