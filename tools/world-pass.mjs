@@ -160,6 +160,7 @@ export const ON_THE_PLACE = {
   'castle-doors': 'the gate of Pantsyr\'s lock: the nests of the shells are set in it (src/game/worldtasks/lock.ts)',
   'tyanuchka-scales': 'Tyanuchka\'s scales are the task itself, drawn by the Sweet Land (src/worlds/sweet/scales.ts)',
   'leleka-scales': 'Leleka\'s scales with the feed are the task itself, drawn by the reserve (src/worlds/reserve/scales.ts)',
+  'rink-field': 'the ice field of Kovzanchyk\'s rink is the task itself (src/game/worldtasks/rink.ts)',
   'kakao-bridge-tiles': 'the tiles of Kakao\'s bridge are the task itself, drawn by the Sweet Land (src/worlds/sweet/bridge.ts)',
   'cloud-rails (copies)': 'the rails of the bridge Lazur\'s clouds are laid in: they stand along its edges, low, under the clouds',
   'fireflies (copies)': 'an effect: the little lights flying about the Owl glade, too small to hide a thing',

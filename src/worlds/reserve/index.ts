@@ -17,6 +17,7 @@ import type { Arrival, BuiltWorld, CharacterDef, MusicParams, Npc, WorldDef, Wor
 import { worldTaskDoor } from '../../game/worldtasks/core';
 import { worldTaskPlayer, worldTaskProblems } from '../../game/worldtasks/play';
 import { CLOCK, FAN_SPOT, HOME_WICKET, HOMES, LANDMARKS, LANDS, RADIUS, RINK_FAR, ROUTE, SPAWN, landOf } from './layout';
+import { RINK_STEP, createRink } from './rink';
 import { SCALES_STEP, createWeigh } from './scales';
 import { buildScenery } from './scenery';
 import { strings } from './strings';
@@ -44,24 +45,24 @@ export const FRIENDS: readonly CharacterDef[] = [
   { id: 'leleka', emoji: '🪶', ...HOMES.leleka, steps: ['tale', SCALES_STEP], plays: ['add', 'sub'], shard: '#ffffff' },
   { id: 'shustriachka', emoji: '🐿️', ...HOMES.shustriachka, steps: ['tale', 'measure'], plays: ['pattern', 'pairs'], shard: '#efe2c4' },
   { id: 'povilna', emoji: '🐢', ...HOMES.povilna, steps: ['tale', 'add', 'part'], plays: ['compose', 'compare'], shard: '#e9dcc8' },
-  { id: 'kovzanchyk', emoji: '🐧', ...HOMES.kovzanchyk, steps: ['tale', 'house', 'part'], plays: ['order', 'simon'], shard: '#f8f8ff' },
+  { id: 'kovzanchyk', emoji: '🐧', ...HOMES.kovzanchyk, steps: ['tale', RINK_STEP, 'part'], plays: ['order', 'simon'], shard: '#f8f8ff' },
 ];
 
 /**
  * The deeds of the chains in the world: whose chain, the number of the step, the step played now, its card and its
  * skill; `inWorld` - played in the world already, else standing in as the panel task of its skill until its piece
  * comes. The scales (WORLD-32, ./scales.ts) are played in the world, written to the measures - the grams and kilograms
- * of the reserve only (the lead's decision of 2026-12-11). Standing in: the tracks (WORLD-15's, the choice of a track)
- * as the sorting; the sapling (WORLD-35, by days) as the measures; the feeding clock (WORLD-33) as an addition until
- * the skill «Час» comes; the rink (WORLD-36, no skill) as the number house, as the Sky Islands' route of the winds stood
- * in. The trail camera (WORLD-34) is a deed of no chain: it comes with its step.
+ * of the reserve only (the lead's decision of 2026-12-11); the rink (WORLD-36, ./rink.ts) too, written to no skill
+ * (WorldDef.noSkill). Standing in: the tracks (WORLD-15's, the choice of a track) as the sorting; the sapling
+ * (WORLD-35, by days) as the measures; the feeding clock (WORLD-33) as an addition until the skill «Час» comes. The
+ * trail camera (WORLD-34) is a deed of no chain: it comes with its step.
  */
 export const LATER_IN_WORLD = [
   { owner: 'burmylo', step: 1, now: 'sort', card: 'WORLD-15', skill: 'sort' },
   { owner: 'leleka', step: 1, now: SCALES_STEP, card: 'WORLD-32', skill: 'measure', inWorld: true },
   { owner: 'shustriachka', step: 1, now: 'measure', card: 'WORLD-35', skill: 'measure' },
   { owner: 'povilna', step: 1, now: 'add', card: 'WORLD-33', skill: 'time' },
-  { owner: 'kovzanchyk', step: 1, now: 'house', card: 'WORLD-36', skill: null },
+  { owner: 'kovzanchyk', step: 1, now: RINK_STEP, card: 'WORLD-36', skill: null, inWorld: true },
 ] as const;
 
 /** The shape of each resident in the grey build: its height, its girth, its colour, the mark of its kind on its top. */
@@ -228,9 +229,12 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
   // Leleka's scales with the feed (WORLD-32): a task in the foreground at the scales on the shore, recorded in `measure`
   const weigh = createWeigh(g, player, scope);
   scope.own(() => weigh.dispose());
+  // Kovzanchyk's rink (WORLD-36): a background step ending in a task played on the ice, written to no skill (./rink.ts)
+  const rink = createRink(g, player, scope);
+  scope.own(() => rink.dispose());
   // The tasks of the chains: the panel ones by the shared conversation; `part` and the deeds in the world here (their
   // ids are the world's `worldTasks`); a deed of a later step (LATER_IN_WORLD) joins this record under its own id.
-  const tasks: Record<string, WorldTask> = { part, [SCALES_STEP]: weigh };
+  const tasks: Record<string, WorldTask> = { part, [SCALES_STEP]: weigh, [RINK_STEP]: rink };
   const wrongTasks = worldTaskProblems(reserve.worldTasks, tasks);
   if (wrongTasks.length) throw new Error(`the reserve: ${wrongTasks.join('; ')}`);
   const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks });
@@ -277,8 +281,9 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
       ],
       tap: (screenDist) => player.tap(screenDist),
       afterMove: (time, grounded) => gear.update(time, grounded),
-      update: (dt, time) => {
+      update: (dt, time, canMove) => {
         weigh.update(dt, time);
+        rink.update(dt, time, canMove);
         const hp = hero.root.position;
         for (const n of npcs) {
           n.actor.face(Math.hypot(n.pos.x - hp.x, n.pos.z - hp.z) < 7 ? Math.atan2(hp.x - n.pos.x, hp.z - n.pos.z) : n.def.heading, dt, 3);
@@ -303,6 +308,8 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
         fan.visible = ws.final;
       },
       goal: () => {
+        const r = rink.goal();
+        if (r) return r;
         const f = feathers.find(waiting);
         if (f) return f.mesh.position;
         const n = npcs.find((x) => !finished(x));
@@ -325,6 +332,8 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
       // a task in the world open: its right move (the walkthrough's door); else a feather waiting in the world is taken
       cheatWorld: () => {
         if (worldTaskDoor(g).solve()) return 'world task';
+        // the rink waiting: she is brought to its stand (./rink.ts `cheat`) - the field opens there
+        if (rink.cheat()) return 'rink';
         const f = feathers.find(waiting);
         if (!f) return '';
         take(f);
@@ -356,5 +365,6 @@ export const reserve: WorldDef<Record<string, never>, WorldSky> = {
   load: loadReserve,
   build: buildReserve,
   // the deeds played in the world (./scales.ts); the others stand in as panel tasks until their pieces (LATER_IN_WORLD)
-  worldTasks: [SCALES_STEP],
+  worldTasks: [SCALES_STEP, RINK_STEP],
+  noSkill: [RINK_STEP],
 };
