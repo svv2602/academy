@@ -400,7 +400,9 @@ button.it { min-width: 44px; min-height: 44px; }
 .pupdv .pcfoot button, .perr .pcfoot button { min-height: 44px; background: #f1e6fa; border-radius: 999px; padding: 6px 14px; font-weight: 700; color: #a07ac0; }
 @media (max-height: 480px) {
   .t-card { padding: 8px 12px 10px; border-radius: 22px; } .t-stage { min-height: 30vh; padding: 2px 4px 6px; }
-  .t-cond { font-size: 20px; padding: 0 40px 2px; }
+  .t-cond { font-size: 17px; line-height: 1.1; padding: 0 40px; } .t-cond + .t-stage { padding-top: 0; }
+  /* the cards of «pairs» by the height too: the line of the condition takes its room (832x384: 3 rows, the close button) */
+  #task .mcard { width: clamp(52px, min(11vw, 19vh), 96px); }
   #taskClose { bottom: calc(100% - 8px); }
   .group.pickable { min-height: 80px; } .gem.current { margin: 14px; }
   .sheet { padding: 10px 18px; } .sheet h2 { font-size: 22px; margin-bottom: 4px; } .stats { font-size: 16px; }

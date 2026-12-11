@@ -5312,7 +5312,9 @@ try {
         }
         const asked = await st();
         await tap('#taskHint');
-        await gameFor(() => document.getElementById('taskStage').dataset.shown === '1', null, 30).catch(() => fail('the free hint did not give the first rung'));
+        // with a condition to read (2026-12-11, src/game/tasks/condition.ts) the free hint lights its numbers and key words in
+        // the place of the first rung; counting («Скільки тут яблук?») has nothing to light: the first rung, as before
+        await gameFor(() => document.getElementById('taskStage').dataset.shown === '1' && !document.querySelector('#taskCond.lit'), null, 30).catch(() => fail('the free hint did not give the first rung of counting (nothing of its condition to light)'));
         if (await g(() => !!document.querySelector('#taskStage .pulse, #taskOpts .pulse, #taskStage .hit, #taskStage .it i'))) fail('the free hint showed something of the answer');
         if (await visible('#taskHint')) fail('the free hint is still on the panel after it was asked for');
         if (!(await visible('#taskOwl'))) fail('the owl left the panel with the free hint');
@@ -5334,7 +5336,7 @@ try {
         const after = await st(), day = Object.values(after.helps).at(-1) ?? {};
         if (!(r.solved && r.helped === true)) fail(`the result of the task: ${JSON.stringify(r)}, expected solved and helped`);
         if (after.supplies.owl || after.supplies.abacus || day.owl !== 1 || day.abacus !== 1 || day.hint !== 1) fail(`after the task: the stock ${JSON.stringify(after.supplies)}, today's count ${JSON.stringify(day)}`);
-        console.log('helpers: bought the owl (15) and the abacus (20); in counting on level 2 the free hint said the first rung (nothing shown, nothing spent), the owl then counted the things together, nothing lit, the abacus laid out ten frames; both spent once, all three counted for the parents, the result "helped"');
+        console.log('helpers: bought the owl (15) and the abacus (20); in counting on level 2 the free hint said the first rung - nothing of its condition to light (nothing shown, nothing spent), the owl then counted the things together, nothing lit, the abacus laid out ten frames; both spent once, all three counted for the parents, the result "helped"');
       }
       // ---- find the differences (LEARN-18, src/game/taskviews/diff.ts) ----
       // Opened by __game.task on levels 1, 3 and 5: both pictures drawn (not blank), the zones of the differences at

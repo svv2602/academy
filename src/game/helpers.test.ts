@@ -300,6 +300,17 @@ describe('the helper buttons of the panel', () => {
     expect(answerOf(res)).not.toHaveProperty('hint');
   });
 
+  it('a condition with nothing to light (counting: «Скільки тут яблук?»): the free hint gives the first rung, as before', async () => {
+    const { hooks, heard } = hooksWith({});
+    const count = spec('count', 2);
+    void showTask(count, hooks);
+    tap($('#taskHint')!);
+    await breathe();
+    expect(heard.hints).toEqual([count.hint!.rungs[0].key]);
+    expect($('#taskCond')!.classList.contains('lit')).toBe(false);
+    expect($('#taskStage')!.dataset.shown).toBe('1');
+  });
+
   it('a rung of no line (as the English tasks have): the free hint shows its steps at once and says nothing', async () => {
     const { hooks, heard } = hooksWith({});
     expect(spec('en_tap', 1).hint!.rungs[0].key).toBeNull();

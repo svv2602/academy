@@ -336,9 +336,11 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
       // the free hint, where it has something to give (`hintFits`): the first rung; counted for the parents, nothing spent
       // with a condition to read it lights its numbers and key words, the cat's «Прочитай ще раз, повільно» (the plan of
       // 2026-12-11: «Підкажи» never reads the condition aloud) in the place of the first rung, the way - the mistakes go on
-      // from the second (rungs 2-3 stay as they are); without a condition - the first rung
+      // from the second (rungs 2-3 stay as they are); without a condition, or one with nothing to light («Скільки тут
+      // яблук?») - the first rung
+      const lights = condText !== null && litPieces(condText).some((p) => p.lit);
       const onCond = () => { given = 1; condEl!.replaceChildren(...litPieces(condText!).map((p) => (p.lit ? el('mark', '', p.text) : document.createTextNode(p.text)))); condEl!.classList.add('lit'); void hooks.hint('h2_note'); };
-      const hint = hintFits(c, spec.wayFirst === true) ? add('taskHint', '💡', () => true, () => { hooks.helpers?.hint?.(); if (condText) onCond(); else give(1); }) : null;
+      const hint = hintFits(c, spec.wayFirst === true) ? add('taskHint', '💡', () => true, () => { hooks.helpers?.hint?.(); if (lights) onCond(); else give(1); }) : null;
       hint?.replaceChildren(icon('hint'));   // the drawn bulb (src/ui/icons.ts), the emoji until it is there
       if (hint) own.push(hint);
       // the owl: the second rung at once, whether the first was asked for or not; the free hint has nothing to add after it
