@@ -32,6 +32,7 @@ Fitting, all in her rest pose (T; UAL looks along -Y, her left is +X), each thin
 - hand (the umbrella): its canopy `width` wide, upright in her LEFT hand as Idle holds it (the arm down): placed there
   and moved back by the hand's turn from the rest pose to Idle, so the skin brings it upright again.
 """
+import tempfile
 import bpy, bmesh, json, math, sys
 import numpy as np
 import mathutils.kdtree
@@ -519,6 +520,172 @@ for c in CONF['items']:
         x.data.materials.clear()
     things.append((objs, c, image))
     report['parts'].append(r)
+
+# the medallion of the Wheel of the Year (WORLD-31, the seasons' stream; the lead 2026-12-11: no solar or religious signs -
+# a plain round gold rim, a smooth middle and four little stones of the seasons' colours in a ring, nothing between them).
+# Our own shapes, flat colours from a little swatch image of its own cell. Two of it: `near` on her dress (part
+# `part`, its lit stones `part`+1..+4) and `over` a scarf or a coat (the next five parts), each in front of everything it
+# may hang over at that height (`gap`), its cord round her neck - or round the scarf - and down to the rim, kept off her
+# chest by the same surface. All on spine_03, whole (weight 1): it does not bend.
+M = CONF['amulet']
+SEASONS = ['winter', 'spring', 'summer', 'autumn']
+TOP = max(p.z for p in points(her, lambda q, c: q == 0))
+K = TOP / 1.53 * 1.12   # game metres (her crown, src/game/hero.ts HERO_TOP; the head made bigger there) to hers
+SW = M['swatches']   # the swatch image: one colour per cell of a 4 x 4 grid
+sw_img = bpy.data.images.new('amulet_swatches', 64, 64)
+sw_px = np.ones((64, 64, 4), np.float32)
+def hexc(h):
+    return [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+def lin(c):
+    return [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+SW_UV = {}
+for i, (name, col) in enumerate(SW.items()):
+    gx, gy = i % 4, i // 4
+    sw_px[gy * 16:(gy + 1) * 16, gx * 16:(gx + 1) * 16, :3] = lin(hexc(col))
+    SW_UV[name] = ((gx * 16 + 8) / 64, (gy * 16 + 8) / 64)
+sw_img.pixels.foreach_set(sw_px.ravel())
+# a generated image loses its pixels when copied (the atlas copies every thing's image): through a file
+sw_path = str(Path(tempfile.gettempdir()) / 'amulet_swatches.png')
+sw_img.filepath_raw = sw_path
+sw_img.file_format = 'PNG'
+sw_img.save()
+sw_img = bpy.data.images.load(sw_path)
+
+
+def piece(bm, name, uv_name):
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)   # outward: the game draws front faces only
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    me.uv_layers.new(name='UVMap')
+    u = SW_UV[uv_name]
+    for d in me.uv_layers.active.data:
+        d.uv = u
+    me.shade_smooth()
+    return o
+
+
+def tube(bm, path, r, segs=8, closed=False):
+    rings = []
+    n = len(path)
+    for i, p in enumerate(path):
+        a = path[(i + 1) % n] if closed or i + 1 < n else p
+        b = path[i - 1] if closed or i > 0 else p
+        t = (a - b).normalized()
+        side = t.cross(Vector((0, 0, 1)))
+        if side.length < 1e-6:
+            side = t.cross(Vector((0, 1, 0)))
+        side.normalize()
+        up = side.cross(t).normalized()
+        rings.append([bm.verts.new(p + (side * math.cos(2 * math.pi * k / segs) + up * math.sin(2 * math.pi * k / segs)) * r) for k in range(segs)])
+    for i in range(n if closed else n - 1):
+        r0, r1 = rings[i], rings[(i + 1) % n]
+        for k in range(segs):
+            bm.faces.new((r0[k], r0[(k + 1) % segs], r1[(k + 1) % segs], r1[k]))
+    if not closed:
+        for ring, rev in ((rings[0], True), (rings[-1], False)):
+            c = bm.verts.new(sum((v.co for v in ring), Vector()) / segs)
+            for k in range(segs):
+                f = (ring[k], ring[(k + 1) % segs], c) if not rev else (ring[(k + 1) % segs], ring[k], c)
+                bm.faces.new(f)
+
+
+def stone(bm, at, r, flat):
+    m = Matrix.Translation(at) @ Matrix.Diagonal(Vector((1, flat, 1, 1)))
+    bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=6, radius=r, matrix=m)
+
+
+def chest_front(pts, cell):
+    """The front of `pts` near each (x, z): min y within `cell` of it; None where nothing is there."""
+    def at(x, z):
+        ys = [p.y for p in pts if abs(p.x - x) < cell and abs(p.z - z) < cell]
+        return min(ys) if ys else None
+    return at
+
+
+neck = joint('neck_01')
+zc = neck.z - M['below_neck'] * K   # the medallion's middle, below her collarbones
+R = M['diameter'] / 2 * K
+near_pts = points(her, lambda q, c: (q in (0, 2) or 10 <= q < 30) and abs(c.x) < 0.16 and zc - 0.2 < c.z < neck.z + 0.05)
+neck_pts = points(her, lambda q, c: q == 0 and abs(c.x) < 0.1 and abs(c.z - neck.z) < 0.08)
+over_objs = [objs[0] for objs, c, im in things if c['id'] in ('scarf', 'jacket', 'raincoat')]
+over_pts = near_pts + [o.matrix_world @ v.co for o in over_objs for v in o.data.vertices
+                       if abs((o.matrix_world @ v.co).x) < 0.16 and zc - 0.2 < (o.matrix_world @ v.co).z < neck.z + 0.05]
+amulet_rows = []
+for vi, (kind, pts) in enumerate((('near', near_pts), ('over', over_pts))):
+    front = chest_front(pts, M['cell_m'] * K)
+    gap = M['gap'] * K
+    ys = [front(x * R, zc + z * R) for x in (-1, -0.5, 0, 0.5, 1) for z in (-1, -0.5, 0, 0.5, 1)]
+    back = min(y for y in ys if y is not None) - gap   # the back of the medallion
+    T = M['thick'] * K
+    c0 = Vector((0, back - T / 2, zc))
+    base = M['part'] + vi * 5
+    # the rim and the smooth middle
+    bm = bmesh.new()
+    rim = [c0 + Vector((math.sin(2 * math.pi * i / 32) * R, 0, math.cos(2 * math.pi * i / 32) * R)) for i in range(32)]
+    tube(bm, rim, M['rim'] * K, 8, closed=True)
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=32, radius1=R, radius2=R, depth=T,
+                          matrix=Matrix.Translation(c0) @ Matrix.Rotation(math.radians(90), 4, 'X'))
+    o_rim = piece(bm, f'amulet-{kind}', 'gold')
+    # the middle: a lighter disc just in front of the rim's own
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=32, radius1=R * 0.78, radius2=R * 0.78, depth=T * 0.3,
+                          matrix=Matrix.Translation(c0 + Vector((0, -T * 0.55, 0))) @ Matrix.Rotation(math.radians(90), 4, 'X'))
+    o_mid = piece(bm, f'amulet-{kind}-middle', 'middle')
+    # the cord: round her neck (or the scarf) at its foot, then down to the top of the rim, off her chest
+    zn = neck.z - M['cord_down'] * K
+    ring = [p for p in neck_pts if abs(p.z - zn) < 0.025 and abs(p.x) < M['neck_x'] * K]   # her neck: not the shoulders, not a collar
+    rx = max(abs(p.x) for p in ring) + gap
+    yb = max(p.y for p in ring) + gap
+    yf = min(p.y for p in ring if abs(p.x) < rx * 0.5) - gap
+    yc, ry = (yb + yf) / 2, (yb - yf) / 2
+    path = []
+    top = c0 + Vector((0, 0, R))
+    N = 40
+    for i in range(N + 1):
+        a = math.pi * (0.3 + 1.4 * i / N)   # from her right shoulder round the back to the left (0 = front)
+        path.append(Vector((math.sin(a) * rx, yc - math.cos(a) * ry, zn)))
+    left, right = path[-1], path[0]
+    def down(fr, n=14):
+        out = []
+        for i in range(1, n + 1):
+            t = i / n
+            p = fr.lerp(top + Vector((math.copysign(R * 0.25, fr.x), 0, 0)), t)
+            f = front(p.x, p.z)
+            if f is not None:
+                p.y = min(p.y, f - gap)
+            out.append(p)
+        return out
+    path = list(reversed(down(right))) + path + down(left)
+    # pushed off her chest point by point the cord zigzags over a scarf's folds: smooth it, then keep it off again
+    for _ in range(12):
+        path = [path[0]] + [(path[i - 1] + path[i] * 2 + path[i + 1]) / 4 for i in range(1, len(path) - 1)] + [path[-1]]
+        for p in path:
+            f = front(p.x, p.z) if p.z < zn - 0.002 else None
+            if f is not None:
+                p.y = min(p.y, f - gap)
+    bm = bmesh.new()
+    tube(bm, path, M['cord'] * K, 6)
+    o_cord = piece(bm, f'amulet-{kind}-cord', 'cord')
+    # four stones in a ring, dim; their lit copies a little bigger, each its own part
+    dims = []
+    for si, sn in enumerate(SEASONS):
+        a = math.radians(M['stone_at'][si])
+        at = c0 + Vector((math.sin(a) * R * M['ring'], -T * 0.75, math.cos(a) * R * M['ring']))
+        bm = bmesh.new(); stone(bm, at, M['stone'] * K, 0.55)
+        dims.append(piece(bm, f'amulet-{kind}-{sn}-dim', f'{sn}-dim'))
+        bm = bmesh.new(); stone(bm, at + Vector((0, -T * 0.08, 0)), M['stone'] * K * 1.12, 0.6)
+        lit = piece(bm, f'amulet-{kind}-{sn}', sn)
+        rigid(lit, 'spine_03')
+        lc = {'id': f'amulet{"-over" if kind == "over" else ""}-{sn}', 'part': base + 1 + si, 'cell': M['cell']}
+        things.append(([lit], lc, sw_img))
+    whole = [o_rim, o_mid, o_cord] + dims
+    for x in whole:
+        rigid(x, 'spine_03')
+    things.append((whole, {'id': f'amulet{"-over" if kind == "over" else ""}', 'part': base, 'cell': M['cell']}, sw_img))
+    report['parts'].append({'part': base, 'id': f'amulet-{kind}', 'back_y': round(back, 4), 'centre_z': round(zc, 4), 'R': round(R, 4)})
 
 # under the hat: a smooth cap of hair (part 70) in place of every hairdo of hers and the scalp (the lead, 2026-12-11:
 # cut copies left ragged fringes - "возьми гладкую шапочку волос ... с короткой ровной чёлкой"). An ellipsoid on the

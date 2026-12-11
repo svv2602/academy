@@ -5,7 +5,8 @@ import type { WardrobeSave } from '../core/save';
 import ZONES from './hero-zones.json';
 import { createFeet, type Feet } from './hero-feet';
 import { mainHue, paintPart, partCover, type PartTexels } from './hero-tint';
-import { appendWear, boneNames, bootsOn, NO_CUT, wearMaterial, wearParts, type SeasonThing, type WearRow, type WearUniforms } from './hero-season';
+import { amuletParts, appendWear, boneNames, bootsOn, NO_CUT, wearMaterial, wearParts, type SeasonThing, type WearRow, type WearUniforms } from './hero-season';
+import type { Season } from './season';
 import { cutOf, heroNew, outfitOf, patternAt, sleeveAt, trimAt, type Outfit, type Paint } from './wardrobe';
 
 /**
@@ -454,6 +455,12 @@ export async function buildHero(look: Look): Promise<Rig & {
    * The umbrella of her season wear is held only in a free hand (the lead 2026-12-11).
    */
   handFree?(free: boolean): void;
+  /**
+   * The new heroine only: the medallion of the Wheel of the Year on her chest (./hero-season.ts amuletParts) - null none,
+   * [] its stones dim, else these seasons' stones lit; over a scarf or a coat it hangs in front of them. Brings the wear's
+   * model on the first call with a medallion; resolves with whether it is shown. Never rejects.
+   */
+  wearAmulet?(lit: readonly Season[] | null): Promise<boolean>;
 }> {
   const fresh = heroNew();
   const zonesWait = fresh ? Promise.resolve(null) : loadZones(ZONES.size);
@@ -504,7 +511,7 @@ export async function buildHero(look: Look): Promise<Rig & {
     let shown = OWN_PARTS.join();
     const tint = tintOf(mesh, mat);
     // her season wear (./hero-season.ts): its table once glued, the things on, the shader's uniforms
-    let wearTable: WearRow[] = [], things: readonly SeasonThing[] = [], wearU: WearUniforms | null = null, last = look, free = true;
+    let wearTable: WearRow[] = [], things: readonly SeasonThing[] = [], amulet: readonly Season[] | null = null, wearU: WearUniforms | null = null, last = look, free = true;
     const isDress = (p: number) => p === OWN_DRESS || (p >= 10 && p < 30);
     // the height of her ankles in her bind pose: her body (the shoes) below it is not drawn under boots
     const ankle = (() => {
@@ -515,7 +522,7 @@ export async function buildHero(look: Look): Promise<Rig & {
     const setLook = (l: Look) => {
       last = l;
       const held = free ? things : things.filter((t) => t !== 'umbrella');
-      const outfit = outfitOf(l), own = partsOf(table, outfit), parts = wearParts(own, wearTable, held, isDress);
+      const outfit = outfitOf(l), own = partsOf(table, outfit), parts = [...new Set([...wearParts(own, wearTable, held, isDress), ...amuletParts(wearTable, things, amulet)])].sort((a, b) => a - b);
       if (parts.join() !== shown) { showParts(mesh.geometry, parts); shown = parts.join(); }
       if (wearU) wearU.ankle.value = bootsOn(things) ? ankle : NO_CUT;
       // the dress, and the hair with the scalp under a hairdo (it has the texels of her own hair), in their colours
@@ -547,13 +554,19 @@ export async function buildHero(look: Look): Promise<Rig & {
       setLook(last);
       return true;
     };
+    const wearAmulet = async (lit: readonly Season[] | null) => {
+      if (lit !== null && !(await glue())) return false;
+      amulet = lit === null ? null : [...lit];
+      setLook(last);
+      return lit !== null;
+    };
     const handFree = (on: boolean) => {
       if (on === free) return;
       free = on;
       if (things.includes('umbrella')) setLook(last);
     };
     const root = new THREE.Group(); root.add(model);
-    return { root, model, clips, setLook, headBone: bones.Head, shoulder, worldClips, feet, wearSeason, handFree };
+    return { root, model, clips, setLook, headBone: bones.Head, shoulder, worldClips, feet, wearSeason, handFree, wearAmulet };
   }
 
   // The look: dress and hair texels are found once in the source texture; a new colour keeps each texel's shading

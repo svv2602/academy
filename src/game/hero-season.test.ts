@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import SEASON from '../../tools/hero/season.json';
-import { appendWear, bootsOn, CUT_FROM, NO_CUT, SEASON_THINGS, WEAR_FROM, wearMaterial, wearParts, type WearRow } from './hero-season';
+import { amuletParts, appendWear, bootsOn, CUT_FROM, NO_CUT, SEASON_THINGS, WEAR_FROM, wearMaterial, wearParts, type WearRow } from './hero-season';
 
 // The table season.py writes into the model: a row per thing (season.json), then the smooth cap of hair under the hat
 // (part 70) in place of her hair, every hairdo and the scalp (under_hat.common); a made-up row 77 for a hairdo of its own.
@@ -29,6 +29,23 @@ describe('her season wear on her one mesh (src/game/hero-season.ts)', () => {
     // a hairdo the table does not name stays as it is; a thing the table lacks is not shown
     expect(wearParts([0, 3, 2, 40], TABLE, ['hat'], isDress)).toEqual([0, 2, 40, 50, 70]);
     expect(wearParts([0, 1, 2], TABLE.filter((r) => r.id !== 'hat'), ['hat'], isDress)).toEqual([0, 1, 2]);
+  });
+
+  it('hangs the medallion of the Wheel of the Year: dim, lit stones by season, its copy over a scarf or a coat', () => {
+    const A = SEASON.amulet, S = ['winter', 'spring', 'summer', 'autumn'] as const;
+    // the parts season.py writes: the medallion, its four lit stones, then the same five over a scarf or a coat - all things
+    const rows: WearRow[] = [
+      { part: A.part, id: 'amulet' }, ...S.map((s, i) => ({ part: A.part + 1 + i, id: `amulet-${s}` })),
+      { part: A.part + 5, id: 'amulet-over' }, ...S.map((s, i) => ({ part: A.part + 6 + i, id: `amulet-over-${s}` })),
+    ];
+    for (const r of rows) expect(r.part >= WEAR_FROM && r.part < CUT_FROM && !SEASON.items.some((i) => i.part === r.part), r.id).toBe(true);
+    const T = [...TABLE, ...rows];
+    expect(amuletParts(T, [], null)).toEqual([]);
+    expect(amuletParts(T, [], [])).toEqual([58]);
+    expect(amuletParts(T, ['hat', 'boots'], ['autumn', 'winter', 'winter'])).toEqual([58, 59, 62]);
+    expect(amuletParts(T, ['scarf'], ['spring'])).toEqual([63, 65]);
+    expect(amuletParts(T, ['jacket'], [...S])).toEqual([63, 64, 65, 66, 67]);
+    expect(amuletParts(TABLE, [], [...S])).toEqual([]);
   });
 
   it('cuts her body below the ankles only under boots', () => {

@@ -2138,6 +2138,43 @@ try {
           }
           await g(() => __game.wardrobe.season([]));
           console.log(`her season wear (the new heroine): ${SETS.length} sets glued on and drawn`);
+          // ---- the medallion of the Wheel of the Year (WORLD-31; src/game/hero-season.ts amuletParts): dim, every stone lit,
+          // and its copy hung over a scarf - its parts drawn and no draw call of its own; near pictures from the front and ¾ ----
+          const AMULETS = [['dim', [], [], '0,1,2,58'], ['lit', ['winter', 'spring', 'summer', 'autumn'], [], '0,1,2,58,59,60,61,62'],
+            ['scarf', ['winter', 'spring', 'summer', 'autumn'], ['hat', 'scarf'], '0,2,50,51,63,64,65,66,67,70']];
+          for (const [name, lit, things, parts] of AMULETS) {
+            const got = await g(async ([l, t]) => {
+              __game.wardrobe.wear('cut-own'); __game.wardrobe.wear('hair-own');
+              if (!(await __game.wardrobe.season(t)) && t.length) return 'season wear not put on';
+              const R = __game.renderer, frame = () => { R.info.reset(); R.render(__game.scene, __game.camera); return R.info.render.calls; };
+              const off = frame();
+              if (!(await __game.wardrobe.amulet(l))) return 'not hung';
+              const on = frame();
+              const mesh = __game.hero.model.getObjectByProperty('isSkinnedMesh', true), part = mesh.geometry.getAttribute('_part');
+              const seen = new Set(), ix = mesh.geometry.index.array;
+              for (let i = 0; i < ix.length; i++) seen.add(Math.round(part.getX(ix[i])));
+              return { parts: [...seen].sort((a, b) => a - b).join(','), calls: on - off };
+            }, [lit, things]);
+            if (got?.parts !== parts) wardrobeFail(`the medallion ${name} draws the parts ${got?.parts ?? got}, not ${parts}`);
+            else if (got.calls) wardrobeFail(`the medallion ${name} costs ${got.calls} draw calls of its own`);
+            // the game's close-up looks at her face from above: the camera is held before her chest for these pictures
+            for (const [side, by] of [['', 0], ['-three-quarter', Math.PI / 4]]) {
+              await g((b) => {
+                const T = __game.THREE, hero = __game.hero, chest = new T.Vector3(), f = new T.Vector3();
+                __game.scene.onBeforeRender = () => {
+                  hero.model.getObjectByName('spine_03').getWorldPosition(chest);
+                  hero.root.getWorldDirection(f).applyAxisAngle(new T.Vector3(0, 1, 0), b);
+                  __game.camera.position.copy(chest).addScaledVector(f, 0.75).add(new T.Vector3(0, 0.12, 0));
+                  __game.camera.lookAt(chest.x, chest.y + 0.02, chest.z);
+                  __game.camera.updateMatrixWorld();   // the renderer took its matrices before this hook
+                };
+              }, by);
+              await gameWait(0.6); await shot(`hero-amulet-${name}${side}`);
+            }
+            await g(() => { __game.scene.onBeforeRender = () => {}; });
+          }
+          await g(async () => { await __game.wardrobe.amulet(null); await __game.wardrobe.season([]); __game.closeup(3.2); __game.cam.yaw = 0; });
+          console.log(`the medallion (the new heroine): ${AMULETS.length} ways drawn`);
           await g(() => __game.closeup(null));
           await g(([x, z]) => __game.teleport(x, z), back); await gameWait(0.5);
           console.log(`her wardrobe (the new heroine): ${want.length} dresses and hairdos each draw their parts; the most triangles ${most}, her own ${worn.own.tris}`);

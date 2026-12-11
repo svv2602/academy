@@ -554,6 +554,11 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
        * bringing its model on the first call; resolves with whether they are on. The save is not touched.
        */
       season(things: SeasonThing[]) { return g.heroRig.wearSeason?.(things) ?? Promise.resolve(false); },
+      /**
+       * The medallion of the Wheel of the Year on the new heroine (src/game/hero.ts wearAmulet): null none, [] dim, else
+       * these seasons' stones lit; resolves with whether it is shown. The save is not touched (the seasons' code holds it).
+       */
+      amulet(lit: Season[] | null) { return g.heroRig.wearAmulet?.(lit) ?? Promise.resolve(false); },
       /** The season of her place, as the seasons' code tells it (src/game/wardrobe.ts wearPlaceSeason). */
       place(season: Season | null) { return wearPlaceSeason(season); },
       /** Puts the wardrobe back as a check found it (null - none), paints her and stores the save. */

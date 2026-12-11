@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { PartRow } from './hero';
+import type { Season } from './season';
 
 /**
  * The new heroine's season wear (?hero=new; the customer's word of 2026-12-11 "да, зима и осень сейчас"): one model of
@@ -42,6 +43,21 @@ export function wearParts(parts: readonly number[], table: readonly WearRow[], t
     out = out.map((p) => table.find((r) => r.part >= CUT_FROM && r.of?.includes(p))?.part ?? p);
   }
   return [...new Set([...out, ...worn])].sort((a, b) => a - b);
+}
+
+/**
+ * The medallion of the Wheel of the Year (WORLD-31, the seasons' code holds which stones are lit and calls
+ * hero.ts wearAmulet): its parts in the wear's table - the rim, cord, middle and four dim stones (`amulet`) and each
+ * season's lit stone over its dim one (`amulet-<season>`). Over a scarf or a coat she wears its copy hung in front of them
+ * (`amulet-over…`). None with `lit` null, the dim stones only with []. Parts the table lacks are left out.
+ */
+export function amuletParts(table: readonly WearRow[], things: readonly SeasonThing[], lit: readonly Season[] | null): number[] {
+  if (lit === null) return [];
+  const over = things.some((t) => t === 'scarf' || COATS.includes(t)) ? 'amulet-over' : 'amulet';
+  const part = (id: string) => table.find((r) => r.id === id && r.part >= WEAR_FROM && r.part < CUT_FROM)?.part;
+  const base = part(over);
+  if (base === undefined) return [];
+  return [base, ...[...new Set(lit)].map((s) => part(`${over}-${s}`)).filter((p): p is number => p !== undefined)].sort((a, b) => a - b);
 }
 
 /** Whether boots are among the `things`: her body below the ankles is not drawn then. */
