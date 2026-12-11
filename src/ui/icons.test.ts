@@ -76,6 +76,21 @@ describe('the menus\' signs', () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 
+  it('the task panel\'s buttons of a sign alone (🔊, ✓) become the sign as they enter; a button with words stays as it is', async () => {
+    setSignSource({ files: { 'sound-on': 's.webp', check: 'c.webp' }, load: async () => image() });
+    await watchIcons(document.body);
+    const box = document.createElement('div');
+    box.innerHTML = '<button class="en-again">🔊</button><button class="np-key np-ok" data-key="✓">✓</button><button class="talk-hear">🔊 hear</button>';
+    document.body.appendChild(box);
+    await Promise.resolve();
+    const [again, ok, hear] = [...box.querySelectorAll('button')];
+    expect(again.querySelector('.ico.drawn img')).not.toBeNull();
+    expect(textOf(again)).toBe('🔊');
+    expect(ok.querySelector('.ico.drawn')).not.toBeNull();
+    expect(ok.dataset.key).toBe('✓');
+    expect(hear.textContent).toBe('🔊 hear');
+  });
+
   it('a picture that fails: the emoji stays', async () => {
     setSignSource({ files: { crystal: 'c.webp' }, load: async () => { throw new Error('broken'); } });
     await watchIcons(document.body);

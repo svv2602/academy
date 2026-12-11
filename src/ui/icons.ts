@@ -40,6 +40,14 @@ export const ICONS = {
   crystal: '💎',
   close: '✕',
   gift: '🎁',
+  check: '✓',
+  hint: '💡',
+  sound: '🔊',
+  back: '↩',
+  forward: '⏭',
+  trophy: '🏆',
+  sprout: '🌱',
+  scroll: '📜',
 } as const satisfies Record<string, string>;
 export type IconName = keyof typeof ICONS;
 
@@ -51,7 +59,7 @@ export const SIGN_FILE: Readonly<Record<string, string>> = {
   'tab-dress': 'shop-dress', 'tab-shoes': 'shop-shoe', 'tab-hair': 'shop-hair', 'tab-wings': 'shop-wings', 'tab-head': 'shop-crown',
   'tab-wand': 'shop-wand', 'tab-trail': 'shop-sparkles', 'tab-cat': 'shop-pet', 'tab-potions': 'shop-potion', shop: 'shop-stall',
   'book-shelf': 'trophy', 'book-secrets': 'key', 'book-collect': 'treasure-butterfly', 'book-picture': 'puzzle', 'book-pets': 'paw',
-  'book-ach': 'treasure-medal', gift: 'treasure-gift',
+  'book-ach': 'treasure-medal', gift: 'treasure-gift', sound: 'sound-on', sprout: 'treasure-sprout',
 };
 
 /** The file of the drawn sign `name`, or null - none (the emoji stays). */
@@ -109,8 +117,24 @@ export function dressIcon(el: HTMLElement): void {
   if (loaded.has(f)) put(loaded.get(f)!); else void pictureOf(f).then(put);
 }
 
+/**
+ * The buttons of the task panel that show a sign as their whole text (the panel builds its markup as before, so a seed
+ * keeps building the very same task: src/game/tasks/characterize.test.ts): the watcher makes the text a sign as the
+ * button enters the page. Only a button whose whole text is the sign's emoji.
+ */
+const BY_CLASS: readonly (readonly [string, IconName])[] = [['.en-again, .talk-hear', 'sound'], ['.np-ok', 'check']];
+
+/** Makes the text of `el` the sign `name`, when it is that sign's emoji and nothing else. */
+function signOfText(el: Element, name: IconName): void {
+  if (el instanceof HTMLElement && el.childNodes.length === 1 && el.textContent === ICONS[name]) el.replaceChildren(icon(name));
+}
+
 /** Dresses every sign in `root` (and `root` itself, if it is one). */
 export function dressIcons(root: ParentNode): void {
+  for (const [sel, name] of BY_CLASS) {
+    if (root instanceof Element && root.matches(sel)) signOfText(root, name);
+    root.querySelectorAll(sel).forEach((e) => signOfText(e, name));
+  }
   if (root instanceof HTMLElement && root.dataset.ico) dressIcon(root);
   root.querySelectorAll<HTMLElement>('[data-ico]').forEach(dressIcon);
 }

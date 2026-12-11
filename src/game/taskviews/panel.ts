@@ -32,6 +32,7 @@ import { FRAMES_FROM } from './tenframe';
 import { afterMistake, type ShownHint } from './flow';
 import { WON_MS, clearFlights, flyRight, flyWrong, type Slot } from './fly';
 import { numpad } from './numpad';
+import { icon } from '../../ui/icons';
 import { isTens } from '../tasks/tens';
 import { countView } from './count';
 import { addView } from './add';
@@ -318,6 +319,7 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
       const own: HTMLElement[] = [];
       // the free hint, where it has something to give (`hintFits`): the first rung; counted for the parents, nothing spent
       const hint = hintFits(c, spec.wayFirst === true) ? add('taskHint', '💡', () => true, () => { hooks.helpers?.hint?.(); give(1); }) : null;
+      hint?.replaceChildren(icon('hint'));   // the drawn bulb (src/ui/icons.ts), the emoji until it is there
       if (hint) own.push(hint);
       // the owl: the second rung at once, whether the first was asked for or not; the free hint has nothing to add after it
       if (hooks.helpers.has('owl')) own.push(button('owl', '🦉', () => { hint?.remove(); give(2); }));

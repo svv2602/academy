@@ -8,6 +8,7 @@
  * The picture is cut as the book cuts it (src/ui/book.ts `renderPicture`): the whole frame, `cols` x `rows`.
  */
 import type { Picture } from '../game/collections';
+import { icon } from './icons';
 import './easel.css';
 
 export interface EaselHooks {
@@ -50,7 +51,7 @@ export function openEasel(h: EaselHooks): void {
   root.innerHTML = '';
   const { picture: pic } = h, url = `url("${import.meta.env.BASE_URL}${pic.image}.webp")`;
   const card = make('div', 'es-card'), frame = make('div', 'es-frame'), tray = make('div', 'es-tray'), close = make('button', 'es-close');
-  close.id = 'easelClose'; close.textContent = '✕';
+  close.id = 'easelClose'; close.appendChild(icon('close'));
   frame.style.setProperty('--cols', String(pic.cols)); frame.style.setProperty('--rows', String(pic.rows));
   tray.style.setProperty('--cols', String(pic.cols)); tray.style.setProperty('--rows', String(pic.rows));
   card.append(frame, tray, close);

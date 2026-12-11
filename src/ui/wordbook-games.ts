@@ -12,6 +12,7 @@ import { enVoice } from '../s2/types';
 import { SYLLABLES } from '../s2/strings-book';
 import type { WordId } from '../s2/types';
 import { wordIcon } from './finds';
+import { iconHtml } from './icons';
 import { LETTER_WORDS } from '../s2/read-words';
 import { enLetterExample, letterClip, type LetterWord } from '../game/tasks/en_letter';
 import { t, tf } from './strings';
@@ -182,8 +183,8 @@ export function startGame(kind: GameKind, pool: readonly WordId[], host: GameHos
     const head = document.createElement('div');
     head.className = 'wg-head';
     head.innerHTML = `<span class="wg-step">${tf('book_g_step', { n: q + 1, of: ROUND })}</span>`;
-    if (x.kind !== 'read') head.appendChild(btn('wg-again', '🔊', () => { if (!busy) void speak(ask(x, false)); }));
-    head.appendChild(btn('wg-back', '↩', () => { stopGame(); host.back(); }));
+    if (x.kind !== 'read') head.appendChild(btn('wg-again', iconHtml('sound'), () => { if (!busy) void speak(ask(x, false)); }));
+    head.appendChild(btn('wg-back', iconHtml('back'), () => { stopGame(); host.back(); }));
     head.lastElementChild!.setAttribute('aria-label', t('book_g_back'));
     box.appendChild(head);
     if (x.kind === 'read') {

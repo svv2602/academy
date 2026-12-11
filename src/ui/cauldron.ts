@@ -16,6 +16,7 @@ import { brewReady, canBrew, finishBrew, haveFor, kindsOfRecipe, putIn, shownRec
 import { inStash } from '../game/stash';
 import { SUPPLY_LOOK } from './supplies';
 import { findIcon } from './finds';
+import { icon } from './icons';
 import { trainPays } from '../game/trainer';
 import { offerKinds } from '../game/board-finds';
 import { t } from './strings';
@@ -58,8 +59,8 @@ export function openCauldron(h: CauldronHooks): void {
   root.className = '';
   root.innerHTML = '';
   const card = make('div', 'cd-card'), list = make('div', 'cd-recipes'), side = make('div', 'cd-side');
-  const close = make('button', 'cd-close', '✕'), pot = make('div', 'cd-pot'), stash = make('div', 'cd-stash');
-  close.id = 'cauldronClose';
+  const close = make('button', 'cd-close'), pot = make('div', 'cd-pot'), stash = make('div', 'cd-stash');
+  close.id = 'cauldronClose'; close.appendChild(icon('close'));
   side.append(pot, stash);
   card.append(list, side, close);
   root.appendChild(card);

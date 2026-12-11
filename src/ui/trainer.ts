@@ -14,6 +14,7 @@ import { trainDays, trainPays, trainSkills } from '../game/trainer';
 import { BOARD_GIVES, DEW_TOPICS, offerKinds, topicsToday } from '../game/board-finds';
 import { dayKey } from '../game/playtime';
 import { findIcon } from './finds';
+import { icon } from './icons';
 import { t, tf, type Key } from './strings';
 import './trainer.css';
 
@@ -68,8 +69,8 @@ export function fitNames(list: HTMLElement, out: (nm: HTMLElement) => boolean = 
 /** Opens the card; it closes by its cross or by a skill chosen. */
 export function openBoard(h: BoardHooks): void {
   const root = rootOf();
-  const card = make('div', 'bd-card'), close = make('button', 'bd-close', '✕'), list = make('div', 'bd-skills');
-  close.id = 'boardClose';
+  const card = make('div', 'bd-card'), close = make('button', 'bd-close'), list = make('div', 'bd-skills');
+  close.id = 'boardClose'; close.appendChild(icon('close'));
   card.append(make('h2', '', t('board_title')));
   const days = trainDays(h.save);
   if (days >= 2) card.append(make('p', 'bd-days', tf('board_days', { n: days })));

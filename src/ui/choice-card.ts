@@ -11,6 +11,7 @@
  */
 import { middleOf, pop } from './juice';
 import { t } from './strings';
+import { icon } from './icons';
 import './trade.css';
 
 const make = (tag: string, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
@@ -87,7 +88,8 @@ export function chooseOne(card: Card, choices: readonly Choice[]): Promise<numbe
       row.appendChild(b);
     });
     // ✕: a small round button at the card's right edge (./trade.css .tr-x), not a choice as big as the others
-    const x = make('button', 'big tr-bye tr-x', '✕');
+    const x = make('button', 'big tr-bye tr-x');
+    x.appendChild(icon('close'));
     x.id = card.closeId; x.setAttribute('aria-label', t('close'));
     x.addEventListener('click', () => end(-1));
     row.appendChild(x);

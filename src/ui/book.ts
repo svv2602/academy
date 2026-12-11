@@ -10,7 +10,7 @@
  * of P3). The shelf reads `save.worlds[<id>]` - the artifact restored (`final`) and the chains finished - and stores
  * nothing of its own (R16): a home of the worlds (PLAY-13) can show the same list.
  */
-import { signHtml } from './icons';
+import { iconHtml, signHtml } from './icons';
 import type { Save, WorldState } from '../core/save';
 import { findIcon } from './finds';
 import { ACHIEVEMENTS } from '../game/achievements';
@@ -321,7 +321,7 @@ function renderShelfPages(save: Save) {
   if (!solved.length && shelfPage === 'riddles') shelfPage = 'shelf';
   const fresh = tiles.filter((c) => c.fresh).map(changeId).join(' ');
   if (shelfPage === 'changes') freshSeen = fresh;
-  const pages = ([['shelf', '🏆', t('shelf_title')], ['changes', '🌱', t('chg_title')], ['riddles', '📜', t('book_riddles_t')]] as const)
+  const pages = ([['shelf', iconHtml('trophy'), t('shelf_title')], ['changes', iconHtml('sprout'), t('chg_title')], ['riddles', iconHtml('scroll'), t('book_riddles_t')]] as const)
     .filter(([id]) => id === 'shelf' || (id === 'changes' ? tiles.length > 0 : solved.length > 0));
   if (pages.length > 1) {
     for (const [id, icon, label] of pages) {
