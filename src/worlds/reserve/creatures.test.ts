@@ -1,7 +1,9 @@
 /** The creatures of the reserve (./creatures.ts, PLAY-11): four kinds and more, each in its land, a tap plays and ends. */
 import { describe, expect, it } from 'vitest';
 import { KINDS, REACT_S, herdOf, poseOf } from './creatures';
-import { LANDS, landOf } from './layout';
+import { CLOCK, HOMES, LANDS, landOf } from './layout';
+import { DUNE_FRONT } from './secrets';
+import { STONES } from './creatures';
 
 describe('the creatures of the reserve', () => {
   const land = { gull: 'shore', lark: 'steppe', hare: 'forest', fish: 'polar', lizard: 'desert' } as const;
@@ -14,6 +16,9 @@ describe('the creatures of the reserve', () => {
       expect(p.y, `${c.kind} under the ground`).toBeGreaterThanOrEqual(c.kind === 'fish' ? -0.31 : 0);
       expect(Math.hypot(p.x - LANDS[land[c.kind]].x, p.z - LANDS[land[c.kind]].z)).toBeLessThan(LANDS[land[c.kind]].r + 1);   // the far ice holes lie at the polar land's edge
     }
+  });
+  it('the stones lie off Povilna, her clock and the dune of the mirage', () => {
+    for (const s of STONES) for (const p of [HOMES.povilna, CLOCK, DUNE_FRONT]) expect(Math.hypot(s.x - p.x, s.z - p.z)).toBeGreaterThan(5);
   });
   it('a tap starts its own reaction, which ends where it began', () => {
     for (const kind of KINDS) {

@@ -76,6 +76,8 @@ export interface ReserveSecrets {
   /** Whether a secret is going on now (the lights, the picture, the mirage). */
   active(id: ReserveSecret): boolean;
   update(dt: number, time: number, canMove: boolean): void;
+  /** The lights flare up a while with no find (the finale). */
+  flare(): void;
   readonly debug: { state(): { found: ReserveSecret[]; aurora: number; pups: boolean; photo: boolean; mirage: boolean; lid: number } };
 }
 
@@ -140,6 +142,8 @@ export function createReserveSecrets(g: Game, scope: WorldScope, aurora: Aurora)
   const pups = add(new THREE.Mesh(own(mergePlain(pupParts)), painted()), 'reserve-pups');
   pupParts.forEach((p) => p.dispose()); pupGeo?.dispose();
   pups.visible = false;
+  // the lights flared: by the floe (the secret going on) or by the finale (no secret)
+  let byFloe = false;
   let still = 0, lightsT = -1, wasAt: THREE.Vector3 | null = null;
   const floeAt = v3(FLOE);
 
@@ -188,7 +192,8 @@ export function createReserveSecrets(g: Game, scope: WorldScope, aurora: Aurora)
     spots,
     at,
     glimmer: () => RESERVE_SECRETS.filter((s) => !found(s)).map((s) => v3(at[s], 0.6)),
-    active: (id) => (id === AURORA_FLAG ? lightsT >= 0 : id === NEST_FLAG ? photoT >= 0 : id === MIRAGE_FLAG ? mirageT >= 0 : false),
+    active: (id) => (id === AURORA_FLAG ? lightsT >= 0 && byFloe : id === NEST_FLAG ? photoT >= 0 : id === MIRAGE_FLAG ? mirageT >= 0 : false),
+    flare() { lightsT = 0; byFloe = false; },
     update(dt, time, canMove) {
       // the chest's lid opens once, and stays open
       if (lidT >= 0 && lidT < 1) lidT = Math.min(1, lidT + dt / 0.6);
@@ -202,7 +207,7 @@ export function createReserveSecrets(g: Game, scope: WorldScope, aurora: Aurora)
         wasAt = (wasAt ?? new THREE.Vector3()).copy(hp);
         still = moved < 0.03 ? still + dt : 0;
         if (still >= FLOE_WAIT) {
-          lightsT = 0; still = -1e9;    // not again until she leaves
+          lightsT = 0; byFloe = true; still = -1e9;    // not again until she leaves
           sfx('chime');
           g.sparks.burst(floeAt.clone().setY(floeAt.y + 1.5), '#9af2c8', 24, 3);
           if (!found(AURORA_FLAG)) give(AURORA_FLAG, false, floeAt);
@@ -210,7 +215,7 @@ export function createReserveSecrets(g: Game, scope: WorldScope, aurora: Aurora)
       }
       if (lightsT >= 0) {
         lightsT += dt;
-        if (lightsT > AURORA_S) lightsT = -1;
+        if (lightsT > AURORA_S) { lightsT = -1; byFloe = false; }
       }
       aurora.set(lightsT >= 0 ? 1 : ws.final ? 0.35 : 0);
       pups.visible = lightsT >= 0;

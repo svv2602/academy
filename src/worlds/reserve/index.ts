@@ -27,9 +27,11 @@ import { TRACKS_STEP, createTracksStep } from './tracks';
 import { createRescue } from './rescued';
 import { createAurora } from './aurora';
 import { createReserveCreatures } from './creatures';
+import { createGathering } from './gather';
 import { CHEST_FLAG, RESERVE_SECRETS, SECRET_HOW, createReserveSecrets } from './secrets';
 import { buildScenery } from './scenery';
 import { strings } from './strings';
+import { t } from '../../ui/strings';
 
 /**
  * «Заповідник» (world 6, docs/worlds/world-6.md), the grey build (WORLD-12), step 1: the keeper's yard and the five
@@ -100,6 +102,8 @@ const TOUR = 'toured';
 const FEATHER_R = 2.6, FAN_R = 3, WICKET_R = 2.2;
 /** s of game time the five feathers fly up onto the roof in the finale. */
 const GATHER_S = 2;
+/** s of game time the scene holds while the animals of the lands walk in to the house (./gather.ts). */
+const COME_S = 4.5;
 
 const LINES: WorldLines = { partGiven: 'npc_next', allParts: 'go_next', partTitle: 'reserve_part', partText: 'reserve_count' };
 /** A plain major of G with an open fifth, outdoor and calm (the grey build's own; the world's music comes later). */
@@ -221,6 +225,9 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
   const secrets = createReserveSecrets(g, scope, aurora);
   // the creatures busy with their own things (PLAY-11, ./creatures.ts): gulls, larks, hares, fish, lizards
   const creatures = createReserveCreatures(g, scope);
+  // the animals of the five lands who come out to the house in the finale and stay there (./gather.ts)
+  const gathering = createGathering(g, scope);
+  let gatherLeft = 0, gatherEnd: (() => void) | null = null;
   const npc = (id: string) => npcs.find((n) => n.def.id === id)!;
 
   // ----- the feathers that lie in the world (WORLD-08): the step `part` of Povilna's and Kovzanchyk's chains -----
@@ -302,10 +309,16 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
     sfx('fanfare');
     five.forEach((m) => { m.visible = true; });
     await new Promise<void>((done) => { finaleLeft = GATHER_S; finaleEnd = done; });
-    // the fan open on the roof: the aurora of the polar land comes with the look (step 2); sparks over the yard now
+    // the fan open on the roof: the northern lights flare over the polar land (./aurora.ts, faint ever after), sparks
+    // over the yard, and the animals of the five lands walk in to the house (./gather.ts)
     five.forEach((m) => { m.visible = false; });
     ws.final = true; g.persist();
     for (const [i, c] of ['#ffffff', '#fff0b0', '#bff5d6', '#cfe6ff'].entries()) g.sparks.burst(g.above(fanSpot, 5 + i * 2), c, 40, 6);
+    secrets.flare();
+    gathering.come();
+    g.speech.caption({ key: 'task_go_2', pri: 'story', hold: 5000, speaker: '🐱', text: t('reserve_fan_whole') });
+    g.cam.focus = g.above(fanSpot, 1.5);
+    await new Promise<void>((done) => { gatherLeft = COME_S; gatherEnd = done; });
     finaleOn = false; g.cam.focus = null;
   });
   const featherSpots = feathers.map((f): Spot => ({ pos: point(f.spot), r: FEATHER_R, label: f.label, on: () => waiting(f), run: () => take(f) }));
@@ -355,6 +368,8 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
           if ((finaleLeft -= dt) <= 0) { const done = finaleEnd; finaleEnd = null; done(); }
         }
         fan.visible = ws.final;
+        gathering.update(dt, ws.final === true);
+        if (gatherEnd && (gatherLeft -= dt) <= 0) { const done = gatherEnd; gatherEnd = null; done(); }
       },
       goal: () => {
         const r = rink.goal() ?? trail.goal() ?? sapling.goal() ?? feeding.goal();
@@ -382,6 +397,7 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
         reserveRescued: rescue.list,
         // the secrets (./secrets.ts): where each is found, what shows now
         reserveSecrets: { at: secrets.at, ...secrets.debug },
+        reserveGather: gathering.state,
         // the creatures (./creatures.ts): each, where it is now
         reserveCreatures: { herd: creatures.herd, poses: creatures.poses },
         reserveMap: { lands: LANDS, route: ROUTE, landmarks: LANDMARKS, wicket: HOME_WICKET, spawn: SPAWN, radius: RADIUS, landOf },

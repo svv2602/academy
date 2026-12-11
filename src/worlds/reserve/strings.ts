@@ -41,6 +41,8 @@ const uk = {
   reserve_scales_ask: 'Постав гирі на шальку, щоб терези вирівнялися.',
   // Povilna's feeding clock (WORLD-33, ./feeding.ts): the bubble on the way to it, the feedings set so far
   reserve_feed_way: 'Годинник годування біля оазису: {n} з 3.',
+  // the finale (./index.ts): the cat's word as the fan opens, a subtitle until the world's voice
+  reserve_fan_whole: 'Пера склалися у віяло! Заповідник знову живий!',
   // the book's buttons of the cut-scenes
   reserve_story_title_intro: 'Початок історії Заповідника', reserve_story_title_fan: 'Віяло з пер Лелеки',
   // the residents' short names, and the full ones under a resident's card

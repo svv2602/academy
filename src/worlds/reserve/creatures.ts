@@ -28,8 +28,8 @@ export const REACT_S: Record<ReserveKind, number> = { gull: 1.2, lark: 1.2, hare
 export interface Creature { kind: ReserveKind; i: number; home: Place; phase: number; tapped: number }
 export interface Pose { x: number; y: number; z: number; heading: number; scale: number }
 
-/** Where the lizards' stones lie: by the dunes of the desert, off the clock and the oasis. */
-export const STONES: readonly Place[] = [{ x: LANDS.desert.x + 7, z: LANDS.desert.z + 5 }, { x: LANDS.desert.x + 1, z: LANDS.desert.z + 9 }, { x: LANDS.desert.x - 2, z: LANDS.desert.z - 8 }];
+/** Where the lizards' stones lie: the desert's east, off Povilna, her feeding clock, the oasis and the dune of the mirage. */
+export const STONES: readonly Place[] = [{ x: LANDS.desert.x + 8, z: LANDS.desert.z + 4 }, { x: LANDS.desert.x + 9, z: LANDS.desert.z - 2 }, { x: LANDS.desert.x + 3, z: LANDS.desert.z + 10 }];
 /** The hares' places in the forest: its clearings, toward the yard. */
 const HARES: readonly Place[] = [{ x: LANDS.forest.x + 6, z: LANDS.forest.z - 4 }, { x: LANDS.forest.x + 3, z: LANDS.forest.z + 8 }, { x: LANDS.forest.x - 7, z: LANDS.forest.z + 6 }];
 
