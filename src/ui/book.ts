@@ -37,7 +37,8 @@ import { chooseSatchel, hasSatchel, satchelFindOf, satchelKinds, satchelWorn, we
 import { dayKey } from '../game/playtime';
 import { createRng } from '../core/rng';
 import { riddleExample } from '../game/tasks/riddle';
-import { isFixedTale, TALES, type Tale } from '../s3/riddle-tales';
+import { isFixedTale, type Tale } from '../s3/riddle-tales';
+import { ALL_TALES } from '../s3/resident-tales';
 import { forgetSchoolPick, renderSchool, schoolShown } from './book-school';
 import { bookNewState, firstOf, freshOf, markSeen, onPage, takeIn, type BookThing, type BookTab } from './book-new';
 
@@ -349,7 +350,7 @@ function renderShelfPages(save: Save) {
 
 /** The stories solved, in the order first solved, with how many times; a story struck out since is not shown. */
 export function solvedTales(save: Save): { tale: Tale; n: number }[] {
-  return Object.entries(save.riddlesSolved ?? {}).flatMap(([id, n]) => { const tale = TALES.find((x) => x.id === id); return tale ? [{ tale, n }] : []; });
+  return Object.entries(save.riddlesSolved ?? {}).flatMap(([id, n]) => { const tale = ALL_TALES.find((x) => x.id === id); return tale ? [{ tale, n }] : []; });
 }
 /** The stories solved by pages of this many: two rows of six (PLAY-63). */
 export const RIDDLE_PAGE = 12;
@@ -392,7 +393,7 @@ function renderRiddles(solved: readonly { tale: Tale; n: number }[], save: Save)
   read.dataset.riddle = picked?.tale.id ?? '';
   read.onclick = () => { pickedRiddle = null; renderRiddles(solved, save); };
   if (picked) $('bookShelf').dataset.read = '1'; else delete $('bookShelf').dataset.read;
-  $('shelfSay').textContent = `${t('book_riddles_t')}: ${tf('book_count', { n: solved.length, of: TALES.length })}`;
+  $('shelfSay').textContent = `${t('book_riddles_t')}: ${tf('book_count', { n: solved.length, of: ALL_TALES.length })}`;
 }
 
 /**

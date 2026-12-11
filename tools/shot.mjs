@@ -245,6 +245,9 @@ const BY_STEP = {
   compare: { skill: 'compare', kinds: ['compare', 'signs'], want: (level) => (level >= 5 ? 'signs' : 'compare') },
 };
 const BY_LEVEL_KINDS = Object.values(BY_STEP).flatMap((b) => b.kinds);
+// The skill of each game a resident of the first world plays again (SKILL of src/game/taskviews/panel.ts, its steps by level
+// as BY_STEP): a replay of one game is made sure by its skill weak (./replay-prep.mjs).
+const STEP_SKILL = { count: 'count', add: 'add', sub: 'sub', compare: 'compare', order: 'series', pattern: 'pattern', pairs: 'memory', simon: 'memory', odd: 'classify', sort: 'classify', compose: 'compose' };
 // The top level of addition and take away (LEVELS of src/game/skills.ts): 8 with the numbers to 100 (LEARN-44).
 const ADD_TOP = 8;
 // The solution a task shows after its second mistake (rung 2 of the hint, HINTS.md), once "try again" and the line have
@@ -2403,7 +2406,7 @@ try {
       // ---- star search: it is not a counting task, no skill may change while it runs (LEARN-02) ----
       const progress = () => g(() => ({ skills: JSON.parse(JSON.stringify(__game.save.skills)), deer: __game.save.worlds.fairy.quests.deer ?? 0, stars: __game.save.stars }));
       let searchBefore = null, searchAfter = null;
-      const quests = await g(() => __game.npcs.map((n) => ({ id: n.def.id, x: n.def.x, z: n.def.z, chain: n.def.steps.length })));
+      const quests = await g(() => __game.npcs.map((n) => ({ id: n.def.id, x: n.def.x, z: n.def.z, chain: n.def.steps.length, plays: n.def.plays ?? [] })));
       // The order of the friends is the order the guide leads to them and the order of the shards in the book.
       const FAIRY_ORDER = ['unicorn', 'fox', 'mushking', 'deer', 'queen'];
       if (quests.map((q) => q.id).join() !== FAIRY_ORDER.join()) errors.push(`friends: ${mode}: the order is ${quests.map((q) => q.id).join(', ')}, not ${FAIRY_ORDER.join(', ')}`);
@@ -2638,7 +2641,8 @@ try {
         if (left.length) fail(left.join('; '));
         await g(() => { __game.teleport(0, 14); __game.cam.yaw = 0; }); await framesDrawn(2);   // open ground at the spawn
         if (!(await walks())) fail('the heroine does not walk');
-        closed.set(type, { quest: q.id, step });
+        // closed in a game again (its chain done): played again by the next replay of the same game, not by a step
+        closed.set(type, { quest: q.id, step, replay: step >= q.chain });
         console.log(`"${type}" closed with the cross (${q.id}, step ${step + 1}): nothing recorded, the heroine walks`);
       };
       // ---- a step of a chain played in the world (PLAY-01, src/game/worldtasks/): the frame's door, real taps once ----
@@ -2781,8 +2785,12 @@ try {
         // met for the first time (closed with the cross, then three deliberate mistakes each) outlasts one limit on the slow
         // CI runner while every step of it moves on (the deer's chain of a new kind, 2026-11-16).
         let t0 = Date.now(), at = -1; /* clock: stuck-guard */
+        // its games again (item 1 of 2026-12-11: the questions its chain asked before), each played once after the chain - by
+        // «А ще одну?» answered «Так!», the game made sure by its skill: the kinds' pictures, mistakes and hints as a step's
+        const left = [...q.plays];
+        let closedAt = -1;
         // a chain is done with its last step (three tasks; the fox's and the king's part hidden in the world is a fourth)
-        while (!(await g((id) => (__game.save.worlds.fairy.quests[id] ?? 0) >= __game.npcs.find((n) => n.def.id === id).def.steps.length, q.id)) || await g(() => __game.busy)) {
+        while (!(await g((id) => (__game.save.worlds.fairy.quests[id] ?? 0) >= __game.npcs.find((n) => n.def.id === id).def.steps.length, q.id)) || await g(() => __game.busy) || left.length) {
           const step = await g((id) => __game.save.worlds.fairy.quests[id] ?? 0, q.id);
           if (step !== at) { at = step; t0 = Date.now(); } /* clock: stuck-guard */
           if (Date.now() - t0 > T(stuckMs)) {   /* clock: stuck-guard */
@@ -3053,6 +3061,18 @@ try {
             await g(([x, z]) => __game.teleport(x + 1.4, z + 1.4), [q.x, q.z]);
             await framesDrawn(2);
             if (touch) await press('#btnAct'); else await page.keyboard.press('KeyE');
+          } else if (left.length && await g(() => !__game.busy && document.querySelector('#task').classList.contains('hidden') && !__game.worldTask?.state)) {
+            // the chain done, the controls free: its next game again (one closed at its first meeting - the same again)
+            if (closed.size === closedAt) left.shift();
+            if (left.length) {
+              const kind = left[0], strong = [...new Set(q.plays.filter((k) => k !== kind).map((k) => STEP_SKILL[k]))];
+              closedAt = closed.size; t0 = Date.now(); /* clock: stuck-guard */
+              await g(prepareReplay, { place: `fairy:${q.id}`, weak: STEP_SKILL[kind], strong, before: 'en_words' });
+              await g(([x, z]) => __game.teleport(x + 1.4, z + 1.4), [q.x, q.z]);
+              await framesDrawn(2);
+              await g((id) => __game.talk(id), q.id);
+              console.log(`game again: ${q.id} - "${kind}"`);
+            }
           }
           await framesDrawn(1);
         }
@@ -3068,7 +3088,8 @@ try {
         // Each kind closed at its first meeting was met again and played: its quest went past the step it was closed at.
         const done = await g(() => ({ ...__game.save.worlds.fairy.quests }));
         // E2E_ONLY: the kinds of the chains the group played
-        const steps = new Set((await g(() => __game.npcs.map((n) => [n.def.id, n.def.steps]))).filter(([id]) => plays(id)).flatMap(([, st]) => st));
+        // with their games again (CharacterDef.plays, item 1 of 2026-12-11: the questions the chains asked before)
+        const steps = new Set((await g(() => __game.npcs.map((n) => [n.def.id, [...n.def.steps, ...(n.def.plays ?? [])]]))).filter(([id]) => plays(id)).flatMap(([, st]) => st));
         // A step whose kind follows its level (BY_STEP) is the kind its level played: the one met (closed and played) -
         // and, with a fixed level, the kind of that level (the house on 4, the neighbours on 4, the signs on 5).
         const fixed = await g(() => ({ ...__game.save.fixed }));
@@ -3087,7 +3108,7 @@ try {
         const unclosed = panel.filter((t) => !closed.has(t));
         if (unclosed.length) errors.push(`close: ${mode}: never closed with its button: ${unclosed.join(', ')}`);
         for (const [t, c] of closed) {
-          if (!seen.has(t) || (done[c.quest] ?? 0) <= c.step) errors.push(`close: ${mode}: the "${t}" task was closed and not played again (${c.quest}, step ${c.step + 1})`);
+          if (!seen.has(t) || (!c.replay && (done[c.quest] ?? 0) <= c.step)) errors.push(`close: ${mode}: the "${t}" task was closed and not played again (${c.quest}, step ${c.step + 1})`);
         }
         console.log(`closed with the cross at the first meeting, nothing recorded, the heroine walked, then played: ${[...closed.keys()].join(' ')}`);
       }
@@ -6265,6 +6286,39 @@ try {
           return cardUp();
         };
         const press = (id) => tapOn(`#${id}`).catch((e) => fail(`#${id} cannot be pressed: ${why(e)}`));
+
+        // 0: «А ще одну?» (item 1 of 2026-12-11): the unicorn met again asks before its game, on the same card. «Іншим
+        // разом» - no game, no star; «Так!» - its game. The walkthrough answers the card by itself elsewhere (__game.more).
+        await g(() => __game.more.release());
+        {
+          const meet = async (what) => {
+            await g(() => __game.talk('unicorn'));
+            await gameFor(() => !!document.querySelector('#trade:not(.hidden) .more-card') || !!document.querySelector('#task:not(.hidden)') || !__game.busy, null, 30)
+              .catch(() => fail(`${what}: neither the card «А ще одну?» nor the end of the conversation came`));
+            await calm();
+            return g(() => {
+              const b = [...document.querySelectorAll('.more-card button')].map((x) => { const r = x.getBoundingClientRect(); return { id: x.id, w: Math.round(r.width), h: Math.round(r.height), in: r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth }; });
+              return { b, who: document.querySelector('.more-card .tr-who')?.textContent ?? null, task: !document.querySelector('#task').classList.contains('hidden') };
+            });
+          };
+          const had0 = await stars();
+          const more = await meet('met again');
+          if (more.b.map((x) => x.id).join() !== 'more_yes,more_no') fail(`met again after its chain: the buttons of «А ще одну?» are ${JSON.stringify(more.b)}`);
+          if (more.b.some((x) => x.h < 44 || x.w < 44 || !x.in)) fail(`a button of «А ще одну?» is smaller than 44 px or off the screen: ${JSON.stringify(more.b)}`);
+          if (more.who !== '🦄' || more.task) fail(`«А ще одну?» is of "${more.who}"${more.task ? ', over an open task' : ''}`);
+          await shot('more-card');
+          await press('more_no');
+          await controlsBack(30, 'dare: «А ще одну?» put off');
+          if (await g(() => !document.querySelector('#task').classList.contains('hidden'))) fail('«Іншим разом» of «А ще одну?»: a task opened');
+          if ((await stars()) !== had0) fail(`«Іншим разом» of «А ще одну?»: the stars ${had0} -> ${await stars()}`);
+          const again = await meet('met again, «Так!»');
+          if (again.b.length !== 2) fail('met again a second time: no card «А ще одну?»');
+          await press('more_yes');
+          await gameFor(() => !!document.querySelector('#task:not(.hidden)'), null, 30).catch(() => fail('«Так!» of «А ще одну?»: no task opened'));
+          await g(() => __game.cheat());
+          await solvedBack(30, 'dare: the game of «А ще одну?»');
+        }
+        await g(() => __game.more.hold());
 
         // 1: the card; put off
         await set({ level: 3, streak: 0, settled: true });

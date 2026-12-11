@@ -9,7 +9,7 @@ import { isJob } from '../game/tasks/jobs';
 import { RIDDLE_LOG_KEPT, type RiddleNote, type Save } from '../core/save';
 import { dayKey } from '../game/playtime';
 import type { TaskSpec } from '../game/tasks';
-import { TALES } from './riddle-tales';
+import { ALL_TALES } from './resident-tales';
 
 /** How a story played ended, for one line of the report. */
 export type RiddleMark = 'first' | 'closed' | { try: number };
@@ -47,7 +47,7 @@ export const TITLE_WORDS = 4;
  * «…» - no line of its own to translate: the text is the story's. A story no longer in the list (struck out): null.
  */
 export function riddleTitle(id: string, lang: 'uk'): string | null {
-  const tale = TALES.find((t) => t.id === id);
+  const tale = ALL_TALES.find((t) => t.id === id);
   if (!tale) return null;
   const words: string[] = [];
   for (const w of tale[lang].split(/\s+/)) {

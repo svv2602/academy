@@ -2074,6 +2074,11 @@
   "tp": -2.05,
   "sha256": "2a09cc1b25f10a8cc2290dc1ede57bbc391a0e3ab48fd94c33f66986f1c63d46"
  },
+ "public/voice/deer_tale@Charon.mp3": {
+  "lufs": -18.27,
+  "tp": -1.99,
+  "sha256": "b2dd5f8f239573a5be61f42cdad3dfeca0230c6085220a3988697c51001dba25"
+ },
  "public/voice/deer_trade_ask@Charon.mp3": {
   "lufs": -18.01,
   "tp": -2.16,
@@ -2228,6 +2233,11 @@
   "lufs": -18.09,
   "tp": -4.18,
   "sha256": "b1c4794de8304ae16369310a98ef4a3405e36d24a90c395546b3b33307501428"
+ },
+ "public/voice/fox_tale@Leda.mp3": {
+  "lufs": -17.96,
+  "tp": -3.02,
+  "sha256": "b536c3b1ebdf620a1ddecb3c4dc6fd27cbd3281e305bd4e270b4fd95fedfe9bc"
  },
  "public/voice/fox_trade_ask@Leda.mp3": {
   "lufs": -18.03,
@@ -2864,6 +2874,11 @@
   "tp": -2.2,
   "sha256": "2c8f062467117df9a625449b448a588963c185de8b855290ff3ce4700f2aeb9b"
  },
+ "public/voice/mushking_tale@Orus.mp3": {
+  "lufs": -18.2,
+  "tp": -2.07,
+  "sha256": "d2ff936c8eae2260b9f4d020f1d069860ff247d1a4843d174ffd13379c5103c0"
+ },
  "public/voice/mushking_trade_ask@Orus.mp3": {
   "lufs": -17.95,
   "tp": -3.12,
@@ -3225,14 +3240,19 @@
   "sha256": "d6c3dd7da5dc512e2686a7d861ad5221d073fb843472bc08d71c64d2d36486e0"
  },
  "public/voice/queen_hi@Sulafat.mp3": {
-  "lufs": -17.79,
-  "tp": -2.19,
-  "sha256": "fd82cf8d629221d50ff13b44e79ef858ff5f074dede1fc16a16c574cb1362971"
+  "lufs": -18.0,
+  "tp": -2.38,
+  "sha256": "cb7313b1f92da9799ec3db31219e4304702ce68437b90014cf6872d4f66f5b73"
  },
  "public/voice/queen_hide_ask@Sulafat.mp3": {
   "lufs": -18.0,
   "tp": -1.94,
   "sha256": "1818d019359198b8bab0b252cb9390796ffd19a6e0d6a1c91416d75b40ccad1d"
+ },
+ "public/voice/queen_tale@Sulafat.mp3": {
+  "lufs": -17.95,
+  "tp": -2.43,
+  "sha256": "d5e4b124a30b5311a62c9b1aa19583b31d1831fc3c7c570b58009609bf6d1df1"
  },
  "public/voice/queen_trade_ask@Sulafat.mp3": {
   "lufs": -18.03,
@@ -4289,6 +4309,11 @@
   "tp": -5.22,
   "sha256": "30cc2bfc12abdb92c8c6e893fc1f5247fda4425de4fe9eae1a31b279cd1234f0"
  },
+ "public/voice/unicorn_tale@Sulafat.mp3": {
+  "lufs": -18.0,
+  "tp": -3.47,
+  "sha256": "a1fb5631a6dd63b17ad80f021eeb2effa8a4de481b7237ee96cb338d2961874a"
+ },
  "public/voice/unicorn_trade_ask@Sulafat.mp3": {
   "lufs": -18.01,
   "tp": -3.55,
@@ -4329,20 +4354,10 @@
   "tp": -4.01,
   "sha256": "eff9faadca25c40c7b7df5d3f4cd740dea417631c322f77a728366cce9e16a80"
  },
- "worlds-data/forest/voice/forest/borovik_t1@Orus.mp3": {
+ "worlds-data/forest/voice/forest/borovik_tale@Orus.mp3": {
   "lufs": -17.98,
-  "tp": -1.92,
-  "sha256": "6651cbb3d22c6be16f7c0b9854f0319f1d15f77a39c60265bbdd3a299d70475c"
- },
- "worlds-data/forest/voice/forest/borovik_t3@Orus.mp3": {
-  "lufs": -18.03,
-  "tp": -2.95,
-  "sha256": "cf938f5aa1401aab9a997c012f8acacbbc8614916aef9ca2a961f43cff68e6e6"
- },
- "worlds-data/forest/voice/forest/borovik_t4@Orus.mp3": {
-  "lufs": -18.02,
-  "tp": -2.8,
-  "sha256": "7abbbcdc9dc44ba3315fb829561c26b3b9463642af8242feb23fc6490454474f"
+  "tp": -3.04,
+  "sha256": "3449c69c19fe585690a8e4a606bcc5e997b58717587319e8b5450b9e53604f55"
  },
  "worlds-data/forest/voice/forest/borovik_trade_ask@Orus.mp3": {
   "lufs": -17.94,
@@ -4549,20 +4564,15 @@
   "tp": -4.73,
   "sha256": "b31eb6c2f3731057a3ad900551c04c4a298e2598fb258809cadedd6f4878ebf3"
  },
- "worlds-data/forest/voice/forest/kolyuchka_t1@Leda.mp3": {
-  "lufs": -18.09,
-  "tp": -3.73,
-  "sha256": "ad1d4769bdf68eb297ce4de3b58d60604a74d483f1eb4b24a64423e18e09d45e"
- },
- "worlds-data/forest/voice/forest/kolyuchka_t2@Leda.mp3": {
-  "lufs": -18.11,
-  "tp": -2.55,
-  "sha256": "fa1d2a87bb13bd46a87757744cad7a9017f82fbc2fcf012a2e1048aba1eb5eb7"
- },
  "worlds-data/forest/voice/forest/kolyuchka_t3@Leda.mp3": {
   "lufs": -17.95,
   "tp": -6.2,
   "sha256": "4e3b75c092e364c21d0451f6ff5fe024ba4cafe2373b3d42d6475eb0f04fb8f9"
+ },
+ "worlds-data/forest/voice/forest/kolyuchka_tale@Leda.mp3": {
+  "lufs": -18.01,
+  "tp": -4.16,
+  "sha256": "4f0377844bccb808a6794f9415a1616dbe61e0839abbb8ddcc4568b641b4e73c"
  },
  "worlds-data/forest/voice/forest/kolyuchka_tour@Leda.mp3": {
   "lufs": -17.9,
@@ -4634,20 +4644,15 @@
   "tp": -2.19,
   "sha256": "e8cda18abb50b0b576e09bae3722665c68a4d04aa0c60013be9f17d03aae832d"
  },
- "worlds-data/forest/voice/forest/mudrena_t1@Charon.mp3": {
-  "lufs": -18.13,
-  "tp": -2.32,
-  "sha256": "01cefee22c1a61bd5867df75bb5bd3bb507afb9c5796a95b45c31cf36c97d5eb"
- },
  "worlds-data/forest/voice/forest/mudrena_t2@Charon.mp3": {
   "lufs": -17.97,
   "tp": -3.74,
   "sha256": "4cb183c9aaabebd0bbd403808c0e01a8ef5f311e65e43f6b48b07e6c1ef8bbb8"
  },
- "worlds-data/forest/voice/forest/mudrena_t3@Charon.mp3": {
-  "lufs": -18.0,
-  "tp": -2.52,
-  "sha256": "b461e4ac0537a20567a279c7e414f6780726720315a04c7970ad02198768ebd8"
+ "worlds-data/forest/voice/forest/mudrena_tale@Charon.mp3": {
+  "lufs": -18.14,
+  "tp": -2.53,
+  "sha256": "bbe3a6794d25b2080a1b1dade37dd85472346af8fab47b4185dfcddbb673be6e"
  },
  "worlds-data/forest/voice/forest/mudrena_trade_ask@Charon.mp3": {
   "lufs": -17.99,
@@ -4724,15 +4729,10 @@
   "tp": -6.98,
   "sha256": "e30e305c20ac54f45dc49eaebd0200f85c999b015f928771609b1145aeda5e2e"
  },
- "worlds-data/forest/voice/forest/shustrik_t2@Leda.mp3": {
+ "worlds-data/forest/voice/forest/shustrik_tale@Leda.mp3": {
   "lufs": -18.0,
-  "tp": -4.66,
-  "sha256": "1be855e93cdfa956f62e37f0d9ec7d8e902076a2eeffac52e29696ccb64ae9e9"
- },
- "worlds-data/forest/voice/forest/shustrik_t3@Leda.mp3": {
-  "lufs": -17.99,
-  "tp": -5.47,
-  "sha256": "99552decd611a200fa14d6e6724147560810a9effb99bf43cc86bfd3ff2baa84"
+  "tp": -2.97,
+  "sha256": "cdfd5b33d66de17f2ee52358532bb093a515cbfdebedbbee389657cd44f049b2"
  },
  "worlds-data/forest/voice/forest/shustrik_tour@Leda.mp3": {
   "lufs": -18.04,
@@ -4784,11 +4784,6 @@
   "tp": -2.26,
   "sha256": "bc63a2d51a73b4aa2a17dc01ac55fd542c00ac225ab8ae263b7a5b3c839b540b"
  },
- "worlds-data/forest/voice/forest/yasen_diff_found@Charon.mp3": {
-  "lufs": -18.25,
-  "tp": -2.22,
-  "sha256": "034ec98414301201cddc3d849ab92b375fa3b5d4a8ca55a0f51bdbccfe63698a"
- },
  "worlds-data/forest/voice/forest/yasen_done@Charon.mp3": {
   "lufs": -18.09,
   "tp": -2.34,
@@ -4799,20 +4794,10 @@
   "tp": -3.41,
   "sha256": "94f3cb516e9a623e0f3d9664f58824868c6a01bbde6aaeed0ab2ad1eea07d293"
  },
- "worlds-data/forest/voice/forest/yasen_t1@Charon.mp3": {
-  "lufs": -17.98,
-  "tp": -2.65,
-  "sha256": "20c179cd510da28c6f8ab00ed15d87419d0cecc6cecb2a3fe5b49b43746f5858"
- },
- "worlds-data/forest/voice/forest/yasen_t2@Charon.mp3": {
-  "lufs": -17.96,
-  "tp": -2.67,
-  "sha256": "343b5e96a9640c2aee7f0e33bbf7a7570c7f4fb0664a5169352bba80a2c2de92"
- },
- "worlds-data/forest/voice/forest/yasen_t3@Charon.mp3": {
-  "lufs": -17.98,
-  "tp": -2.7,
-  "sha256": "d4b5a37d3214bbf99e66314d1be107b7fd588a5431fd99ae7c621ae81c2db9cd"
+ "worlds-data/forest/voice/forest/yasen_tale@Charon.mp3": {
+  "lufs": -17.91,
+  "tp": -2.15,
+  "sha256": "f0052e0eb70b9345c33beac935d79a1bc78001ed5e55d766743672cd3892649f"
  },
  "worlds-data/forest/voice/forest/yasen_trade_ask@Charon.mp3": {
   "lufs": -18.18,
@@ -5049,20 +5034,15 @@
   "tp": -4.17,
   "sha256": "d3ac4b89ba3a8f3f288525c651afb7a20461964108543c1339d5ceee64547102"
  },
- "worlds-data/sea/voice/sea/bulk_t1@Leda.mp3": {
-  "lufs": -18.0,
-  "tp": -2.48,
-  "sha256": "144afe9091ca0c6514d58e6e73dc54db0eb0e3079c35124e7f025c72621fe570"
- },
- "worlds-data/sea/voice/sea/bulk_t2@Leda.mp3": {
-  "lufs": -18.03,
-  "tp": -5.73,
-  "sha256": "b9a10ed0c2ef79d2154117cc2f61080a3f6043737d62b1625772e88db79e719e"
- },
  "worlds-data/sea/voice/sea/bulk_t3@Leda.mp3": {
   "lufs": -17.98,
   "tp": -3.55,
   "sha256": "0127a7bcedc7123a3244efc3e880385db16f37196a9c0a03e145def262789d06"
+ },
+ "worlds-data/sea/voice/sea/bulk_tale@Leda.mp3": {
+  "lufs": -18.07,
+  "tp": -4.93,
+  "sha256": "70747e1ca536b415d83f179129cb9567f7d4d0304c66ca54240f851fe0f6d3cb"
  },
  "worlds-data/sea/voice/sea/bulk_trade_ask@Leda.mp3": {
   "lufs": -18.04,
@@ -5109,20 +5089,10 @@
   "tp": -5.58,
   "sha256": "e895ed0b34847560803a59a25fb946eb851a0096172559d72147365dd12ac138"
  },
- "worlds-data/sea/voice/sea/iskorka_t1@Leda.mp3": {
-  "lufs": -17.94,
-  "tp": -6.34,
-  "sha256": "acdc103d0a35883d85f69da3a0e4a6a6ba15541cfee0db0c2befadf99826eee8"
- },
- "worlds-data/sea/voice/sea/iskorka_t2@Leda.mp3": {
-  "lufs": -18.09,
-  "tp": -2.5,
-  "sha256": "5f60542b0222c8d7d84a3160ee9650dd777cb7866438c8db2ad0d7b169ea5212"
- },
- "worlds-data/sea/voice/sea/iskorka_t3@Leda.mp3": {
-  "lufs": -18.02,
-  "tp": -4.83,
-  "sha256": "114a813ca6d2cb17cba58a8a8f616a3c1947b000729f6e373078826dd9a2bf41"
+ "worlds-data/sea/voice/sea/iskorka_tale@Leda.mp3": {
+  "lufs": -17.99,
+  "tp": -3.76,
+  "sha256": "6f83a51db2bf04f20ec6a4753c599ac8018080b5151d92a3068dc6346d9c97f3"
  },
  "worlds-data/sea/voice/sea/iskorka_trade_ask@Leda.mp3": {
   "lufs": -17.99,
@@ -5184,20 +5154,15 @@
   "tp": -5.01,
   "sha256": "5d82151937b2f196b30c69ade2d013ff7521c46edb9bd1d884be7b7bd1159537"
  },
- "worlds-data/sea/voice/sea/khvylia_t1@Sulafat.mp3": {
-  "lufs": -18.08,
-  "tp": -2.79,
-  "sha256": "05b6a23fa3abb1b33ee71a0908dbd9016963772fe76418633c8cdedd85305cf3"
- },
- "worlds-data/sea/voice/sea/khvylia_t2@Sulafat.mp3": {
-  "lufs": -17.94,
-  "tp": -3.07,
-  "sha256": "e92e6941c5935c196bb907f21fb6691779cb99c74ea5a44c98614d6617249b95"
- },
  "worlds-data/sea/voice/sea/khvylia_t3@Sulafat.mp3": {
   "lufs": -18.04,
   "tp": -4.58,
   "sha256": "0613c81f96a4ee02166156c01bf8e7a944bce1abb2470e3410a025f9e7c95e9a"
+ },
+ "worlds-data/sea/voice/sea/khvylia_tale@Sulafat.mp3": {
+  "lufs": -18.23,
+  "tp": -2.98,
+  "sha256": "e237f18e9a29c88049b68cb1a9ab275c290a8975567810299de41eb4dd86b87f"
  },
  "worlds-data/sea/voice/sea/khvylia_trade_ask@Sulafat.mp3": {
   "lufs": -18.07,
@@ -5249,20 +5214,10 @@
   "tp": -2.05,
   "sha256": "4e75efce4168f6f882550511feb1c0597b6626558dcdd2b1d217520280eba036"
  },
- "worlds-data/sea/voice/sea/kleshnya_t1@Orus.mp3": {
-  "lufs": -17.99,
-  "tp": -4.0,
-  "sha256": "e62d0c9943b4513168b4df48234089e3cd00c29d84d8041d87c663c9bbb24aae"
- },
- "worlds-data/sea/voice/sea/kleshnya_t2@Orus.mp3": {
-  "lufs": -18.06,
-  "tp": -3.93,
-  "sha256": "25328cb7b267495f6ea7be00315a2c5b3b1b068d9863f3e35d2cc25c49423c8c"
- },
- "worlds-data/sea/voice/sea/kleshnya_t3@Orus.mp3": {
-  "lufs": -17.95,
-  "tp": -2.23,
-  "sha256": "334a200f0515343968cc7d22e8d2a02e3c8fc97876b6a8f423c0b373ab47daf1"
+ "worlds-data/sea/voice/sea/kleshnya_tale@Orus.mp3": {
+  "lufs": -18.12,
+  "tp": -2.53,
+  "sha256": "283062f4dac9292eff90b592572994bec09897a0f6f80287d9b253fe3efc462b"
  },
  "worlds-data/sea/voice/sea/kleshnya_trade_ask@Orus.mp3": {
   "lufs": -18.07,
@@ -5374,15 +5329,10 @@
   "tp": -2.5,
   "sha256": "7439dd83128a0fd8c968e6059339289cdf7440d25ccad885fd88c6d16fb3a7c9"
  },
- "worlds-data/sea/voice/sea/pantsyr_t2@Charon.mp3": {
-  "lufs": -18.08,
-  "tp": -1.51,
-  "sha256": "520ffd4406642323de9d6c65afe0a8a14976aa3c51e9c9a8ede47b81d0949cd0"
- },
- "worlds-data/sea/voice/sea/pantsyr_t3@Charon.mp3": {
-  "lufs": -17.98,
-  "tp": -1.98,
-  "sha256": "97000cc65aad85422baf0f856966c88faadc387acb6aceea37f4024c5956c25c"
+ "worlds-data/sea/voice/sea/pantsyr_tale@Charon.mp3": {
+  "lufs": -18.01,
+  "tp": -1.7,
+  "sha256": "d01619a653d53b828e262ed840a6e764d8bb772d06608f56976f1b9c98321980"
  },
  "worlds-data/sea/voice/sea/pantsyr_trade_ask@Charon.mp3": {
   "lufs": -18.17,
@@ -5674,20 +5624,10 @@
   "tp": -5.55,
   "sha256": "b6678af1653c96f2e467ba5fd720b2b4d58437282ff71c8c2cf8590f9d432675"
  },
- "worlds-data/sky/voice/sky/chirika_t1@Leda.mp3": {
-  "lufs": -18.09,
-  "tp": -4.84,
-  "sha256": "4546152233e213de678d9acbfdd22ee1d4056d0994d3f5f25a08b1e4f2ad93f6"
- },
- "worlds-data/sky/voice/sky/chirika_t2@Leda.mp3": {
-  "lufs": -17.96,
-  "tp": -2.59,
-  "sha256": "479cde222d0b4e6a24a4a8230cd4db894cf80d33da122947e7a32e0705944217"
- },
- "worlds-data/sky/voice/sky/chirika_t3@Leda.mp3": {
-  "lufs": -17.99,
-  "tp": -4.88,
-  "sha256": "dfcf528f33c57f180fcfdb9c4a36d353022ef4b0c991fe4ed6379b2ad220a683"
+ "worlds-data/sky/voice/sky/chirika_tale@Leda.mp3": {
+  "lufs": -18.01,
+  "tp": -6.9,
+  "sha256": "94a4168b8b915d67586c9033cc047b71069282c107d97dcd7aad7df89208a2e6"
  },
  "worlds-data/sky/voice/sky/gromykhalo_again_1@Orus.mp3": {
   "lufs": -18.11,
@@ -5739,20 +5679,10 @@
   "tp": -1.67,
   "sha256": "f8cd0dd6c085ff5a7dee645fc55d17da53ef198d8aa1d8fe332fed29365ccd01"
  },
- "worlds-data/sky/voice/sky/gromykhalo_t1@Orus.mp3": {
-  "lufs": -18.02,
-  "tp": -2.41,
-  "sha256": "a083059f5043d1d91624818a5aa2a5bb34d4e08f11ed9e6d2097b1740ad7476c"
- },
- "worlds-data/sky/voice/sky/gromykhalo_t2@Orus.mp3": {
-  "lufs": -18.29,
-  "tp": -2.71,
-  "sha256": "4a5e4a20d5e1962c3c279afe73bebcf35601f397f300f82313c7591be35050ff"
- },
- "worlds-data/sky/voice/sky/gromykhalo_t3@Orus.mp3": {
-  "lufs": -18.04,
-  "tp": -2.31,
-  "sha256": "3b992579abcba828622489d565f157526be8391dc2a98eda7f90d5e99cf74208"
+ "worlds-data/sky/voice/sky/gromykhalo_tale@Orus.mp3": {
+  "lufs": -18.16,
+  "tp": -1.75,
+  "sha256": "16f024f559f8ddaaa1da188c6c6521d1f8f5dceadfbf102d764e1cf080d87183"
  },
  "worlds-data/sky/voice/sky/lazur_again_1@Sulafat.mp3": {
   "lufs": -18.02,
@@ -5789,20 +5719,15 @@
   "tp": -3.2,
   "sha256": "385a29a2900c91c17256c36a56ff24b54a4935d677026510c39482b2ef8595cd"
  },
- "worlds-data/sky/voice/sky/lazur_t1@Sulafat.mp3": {
-  "lufs": -17.99,
-  "tp": -4.8,
-  "sha256": "ae5ff9d579b56d199cbd029aae3b27b79c05ae84ef68c6a6b1503cf4fa50b9a7"
- },
- "worlds-data/sky/voice/sky/lazur_t2@Sulafat.mp3": {
-  "lufs": -18.04,
-  "tp": -3.5,
-  "sha256": "f1fd643ea6450063200242fc4047fae27250a55df7c6ef0347265a953e55f26a"
- },
  "worlds-data/sky/voice/sky/lazur_t3@Sulafat.mp3": {
   "lufs": -18.0,
   "tp": -2.77,
   "sha256": "a363a9480dbb11e3aa44596cee0502648d30a3c1c13f97ce496168535a36c2c6"
+ },
+ "worlds-data/sky/voice/sky/lazur_tale@Sulafat.mp3": {
+  "lufs": -18.02,
+  "tp": -1.62,
+  "sha256": "7401e40d7baff7b6f0d4668c4a46760a78d45b840f77ddccf64a4cd2c3b5e010"
  },
  "worlds-data/sky/voice/sky/mertsal_again_1@Charon.mp3": {
   "lufs": -18.02,
@@ -5854,20 +5779,15 @@
   "tp": -2.53,
   "sha256": "1541ea252077402a438b6b757e1b8f138c242d529f47673d6b4790b50a268f44"
  },
- "worlds-data/sky/voice/sky/mertsal_t1@Charon.mp3": {
-  "lufs": -17.96,
-  "tp": -1.94,
-  "sha256": "6a0778eb691c517bf16003c57514583a0a7fc181322327f9b4a8351502f940d3"
- },
- "worlds-data/sky/voice/sky/mertsal_t2@Charon.mp3": {
-  "lufs": -17.98,
-  "tp": -2.59,
-  "sha256": "556535535743beea727bd1a4cbae9fbbe3c1c4d98392b32b6ca5c136d2095eb5"
- },
  "worlds-data/sky/voice/sky/mertsal_t3@Charon.mp3": {
   "lufs": -18.02,
   "tp": -3.2,
   "sha256": "160cfd23641744440a6974e3ab2d62c96bbca8710aa25ccf160f4658da8306c3"
+ },
+ "worlds-data/sky/voice/sky/mertsal_tale@Charon.mp3": {
+  "lufs": -17.95,
+  "tp": -1.98,
+  "sha256": "a49c76bb81cd0ff6b2953338c6364d036c1f04c6ea6c00e12b37a2010cb147d8"
  },
  "worlds-data/sky/voice/sky/mertsal_wings_give@Charon.mp3": {
   "lufs": -18.23,
@@ -6139,20 +6059,15 @@
   "tp": -5.35,
   "sha256": "506703fe9b8b46b3ca6193b24809a91b7092196014c5ac6bc8794020471f416c"
  },
- "worlds-data/sky/voice/sky/veterok_t1@Leda.mp3": {
-  "lufs": -17.96,
-  "tp": -2.59,
-  "sha256": "1c0aeaa6726092b6d7c40876958a8d09cb6c8b45b75d2fe7dc327ed49396e63d"
- },
- "worlds-data/sky/voice/sky/veterok_t2@Leda.mp3": {
-  "lufs": -17.86,
-  "tp": -3.72,
-  "sha256": "a10091d925c768b32e110079c66bd040b73790dacc5304f17023da0d12fcadcb"
- },
  "worlds-data/sky/voice/sky/veterok_t3@Leda.mp3": {
   "lufs": -17.97,
   "tp": -5.33,
   "sha256": "d48fa0936e4e6de1bb65a28382c2213bc6e85b25065315861f28eca3a3d0d95d"
+ },
+ "worlds-data/sky/voice/sky/veterok_tale@Leda.mp3": {
+  "lufs": -18.01,
+  "tp": -3.95,
+  "sha256": "eecd5ff4541666c9e50a804559201ff9cd621573ebe5732bbc19aa367b493184"
  },
  "worlds-data/sweet/voice/sweet/imbir_again_1@Leda.mp3": {
   "lufs": -17.96,
@@ -6259,20 +6174,15 @@
   "tp": -6.36,
   "sha256": "a05dc217b73e1015b8a5fa030a2a5421b639ac2c732cd895eb75459cb4deb056"
  },
- "worlds-data/sweet/voice/sweet/imbir_t1@Leda.mp3": {
-  "lufs": -18.0,
-  "tp": -4.4,
-  "sha256": "4874d825c50ec493fd637c56398fe5fcd9a0d083843713ed253a095343071dc3"
- },
- "worlds-data/sweet/voice/sweet/imbir_t2@Leda.mp3": {
-  "lufs": -18.06,
-  "tp": -5.72,
-  "sha256": "b6295b64242a532c0d3ea623e2d3b099e3080a4ddf1beb4f242180a886690748"
- },
  "worlds-data/sweet/voice/sweet/imbir_t3@Leda.mp3": {
   "lufs": -17.97,
   "tp": -3.88,
   "sha256": "c69fafd04b5107b2463d3a9741b79d74860b836dba241f3a62e22b6c0b6bdc60"
+ },
+ "worlds-data/sweet/voice/sweet/imbir_tale@Leda.mp3": {
+  "lufs": -18.01,
+  "tp": -2.48,
+  "sha256": "724eed3527a081c0910d1e9d4599b38f1b8af1b5be7b27959b7c240ae18cc335"
  },
  "worlds-data/sweet/voice/sweet/kakao_again_1@Charon.mp3": {
   "lufs": -17.99,
@@ -6354,15 +6264,10 @@
   "tp": -2.45,
   "sha256": "23b1f2db71902771e06e3b4a377fc5df209a15c2c2883e2113ce0689e3d3ce72"
  },
- "worlds-data/sweet/voice/sweet/kakao_t2@Charon.mp3": {
-  "lufs": -17.96,
-  "tp": -2.51,
-  "sha256": "f56df636c120bfa318798e13942b0de043d1fbff8ab51a8d836ba90adb75370c"
- },
- "worlds-data/sweet/voice/sweet/kakao_t3@Charon.mp3": {
-  "lufs": -18.01,
-  "tp": -3.83,
-  "sha256": "86ab5be79e1c0fd74d2674a9828c215f8cd80a695712d7bcb4961b7187e3eb8d"
+ "worlds-data/sweet/voice/sweet/kakao_tale@Charon.mp3": {
+  "lufs": -17.98,
+  "tp": -2.31,
+  "sha256": "e2a35d16d8ed7764b9a7a336bb205d48a77161fc43f8dd5048d13d10c6cf68c0"
  },
  "worlds-data/sweet/voice/sweet/pastila_again_1@Sulafat.mp3": {
   "lufs": -17.95,
@@ -6414,20 +6319,10 @@
   "tp": -4.98,
   "sha256": "279d6e892f462fcc51fcf4dd7cb12be522ddc7192b35992088876a6c2f906aa2"
  },
- "worlds-data/sweet/voice/sweet/pastila_t1@Sulafat.mp3": {
-  "lufs": -18.05,
-  "tp": -2.62,
-  "sha256": "00006366fd051cf083d5420908a8b0f629c0f79991d5c6c7363b83c2d549170b"
- },
- "worlds-data/sweet/voice/sweet/pastila_t2@Sulafat.mp3": {
-  "lufs": -17.9,
-  "tp": -2.77,
-  "sha256": "62293d483937edb9ca0c917449316ffb9c792ba90a3e67e715f2159b6d4f3b55"
- },
- "worlds-data/sweet/voice/sweet/pastila_t3@Sulafat.mp3": {
+ "worlds-data/sweet/voice/sweet/pastila_tale@Sulafat.mp3": {
   "lufs": -17.99,
-  "tp": -5.59,
-  "sha256": "b3eaafb64a2910fc8088a87d1a18a4b4ecaa05e2629f66f0bbb997fcbe3f67b0"
+  "tp": -3.8,
+  "sha256": "51a95d20c3159dcabca51c5098138691d2c6a30acb11fbbc9193ef2ae8e9ae5e"
  },
  "worlds-data/sweet/voice/sweet/pip_cat_go_cake.mp3": {
   "lufs": -18.01,
@@ -6454,20 +6349,10 @@
   "tp": -3.37,
   "sha256": "e06070f9c1b7f417acfcf7f36c7b452a419a6510b53824b45b9a5b48c6808417"
  },
- "worlds-data/sweet/voice/sweet/polosatik_t1@Leda.mp3": {
-  "lufs": -18.05,
-  "tp": -5.56,
-  "sha256": "2c51eae4c062a2ba3ed50880f6f4470c806a875a669e71e252971a7e246a22dd"
- },
- "worlds-data/sweet/voice/sweet/polosatik_t2@Leda.mp3": {
-  "lufs": -18.05,
-  "tp": -4.01,
-  "sha256": "21ff053ff325cc869e5a46407c288abce0bd76f5631604603c73c453f075855f"
- },
- "worlds-data/sweet/voice/sweet/polosatik_t3@Leda.mp3": {
+ "worlds-data/sweet/voice/sweet/polosatik_tale@Leda.mp3": {
   "lufs": -18.03,
-  "tp": -5.23,
-  "sha256": "da7f522d5d04e100dd72a0d19f7c7685689b1f62abcd265b81ba44652bbb715e"
+  "tp": -5.08,
+  "sha256": "91da80c9f0c38e48220e60b5f3242cc073613dfe2c645aed3cfc4c35fae85690"
  },
  "worlds-data/sweet/voice/sweet/remember_pastila.mp3": {
   "lufs": -18.11,
@@ -6714,20 +6599,15 @@
   "tp": -1.56,
   "sha256": "bca34f1c4919ec885037346f4d355f9f66c92d9af28eeebfb9f307e01bb79b14"
  },
- "worlds-data/sweet/voice/sweet/tyanuchka_t1@Orus.mp3": {
-  "lufs": -18.0,
-  "tp": -2.51,
-  "sha256": "37197747ae3a976f06ed0433ad8adf6e8037511c61dfad8c7e3a5615f46a014d"
- },
- "worlds-data/sweet/voice/sweet/tyanuchka_t2@Orus.mp3": {
-  "lufs": -18.03,
-  "tp": -2.56,
-  "sha256": "bbfa1b6757cb5c056700e31b766df4ce574b545014b6af065e61d0a2ca6ed79b"
- },
  "worlds-data/sweet/voice/sweet/tyanuchka_t3@Orus.mp3": {
   "lufs": -17.97,
   "tp": -2.5,
   "sha256": "912089d3372f60f1cd876889d0c792429cb913d6562c4cf2e7659f786f324b2b"
+ },
+ "worlds-data/sweet/voice/sweet/tyanuchka_tale@Orus.mp3": {
+  "lufs": -18.08,
+  "tp": -2.71,
+  "sha256": "ba1e2e185313062ff4fae3e3a5f720e2f498049efa48c817f88ab189cd53ddec"
  },
  "worlds-data/sweet/voice/sweet/tyanuchka_wings_give@Orus.mp3": {
   "lufs": -18.04,

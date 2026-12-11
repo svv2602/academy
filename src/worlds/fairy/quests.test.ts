@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * The chains of the first world (R34): the deer's second "add" is now a step of the composition of a number, whose
+ * The chains of the first world (R34; item 1 of 2026-12-11 «житель — одна задача» made them one story each): the deer's second "add" is now a step of the composition of a number, whose
  * task follows the level - the missing addend (3, 5) or the number house (4). The number of steps of every chain is
  * the same as before, so the progress a save keeps (`quests.deer`: steps done) still means the same steps.
  */
@@ -14,12 +14,23 @@ import { SAVE_VERSION, defaultSave, loadSave } from '../../core/save';
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('the chains of the fairy kingdom', () => {
-  it('the deer: the star search, sorting, then the composition of a number', () => {
-    expect(QUESTS.find((q) => q.id === 'deer')!.steps).toEqual(['stars', 'sort', 'compose']);
+  it('the deer: the star search, then its own story (item 1 of 2026-12-11); sorting and the composition its games again', () => {
+    const deer = QUESTS.find((q) => q.id === 'deer')!;
+    expect(deer.steps).toEqual(['stars', 'tale']);
+    expect(deer.plays).toEqual(['sort', 'compose']);
   });
 
-  it('every chain keeps its three steps, the fox and the king one more - their part hidden in the world (old saves: parts.ts, settleOldParts)', () => {
-    expect(Object.fromEntries(QUESTS.map((q) => [q.id, q.steps.length]))).toEqual({ unicorn: 3, fox: 4, mushking: 4, deer: 3, queen: 3 });
+  it('one story a chain where its first question stood, the deeds of the world kept; the fox and the king their part after it (old saves: parts.ts, settleOldParts; chains before item 1: OLD_STEPS)', async () => {
+    const { OLD_STEPS } = await import('./quests');
+    const { newChain } = await import('../../game/chains');
+    expect(Object.fromEntries(QUESTS.map((q) => [q.id, q.steps]))).toEqual({
+      unicorn: ['butterflies', 'tale'], fox: ['tale', 'part'], mushking: ['tale', 'part'], deer: ['stars', 'tale'], queen: ['tale'] });
+    for (const q of QUESTS) {
+      const old = OLD_STEPS[q.id];
+      expect(newChain(old.steps, old.asked).map((x) => x.step), q.id).toEqual(q.steps);
+      expect(old.asked.map((i) => old.steps[i]), q.id).toEqual(q.plays);
+      expect(q.steps.filter((x) => x === 'tale'), q.id).toHaveLength(1);
+    }
   });
 
   it('the step "compose" plays the task of its level: 3 the missing addend, 4 the house, 5 the missing addend to 20, 6-8 to 100', () => {
@@ -41,20 +52,20 @@ describe('the chains of the fairy kingdom', () => {
     expect(levelFor(s, 'compose')).toBe(3);
   });
 
-  it.each([0, 1, 2, 3])('a save with the deer at step %i reads back unchanged and points at the same step', (done) => {
+  it.each([0, 1, 2])('a save with the deer at step %i reads back unchanged and points at the same step', (done) => {
     const data = new Map<string, string>();
     vi.stubGlobal('localStorage', {
       getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => { data.set(k, v); },
       removeItem: (k: string) => { data.delete(k); }, get length() { return data.size; }, key: (i: number) => [...data.keys()][i] ?? null,
     });
     const old = defaultSave();
-    old.worlds.fairy = { quests: { unicorn: 3, deer: done }, final: false, starsTaken: [], flags: {}, pos: null };
+    old.worlds.fairy = { quests: { unicorn: 2, deer: done }, final: false, starsTaken: [], flags: { chains1: true }, pos: null };
     data.set('amw-save', JSON.stringify({ ...old, v: SAVE_VERSION }));
     const s = loadSave();
     expect(s.worlds.fairy.quests.deer).toBe(done);
     const deer = QUESTS.find((q) => q.id === 'deer')!;
-    // the step to play next is still the one after the steps done: the search, sorting, then the composition
-    expect(deer.steps[done] ?? 'finished').toBe(['stars', 'sort', 'compose', 'finished'][done]);
+    // the step to play next is still the one after the steps done: the search, then its story
+    expect(deer.steps[done] ?? 'finished').toBe(['stars', 'tale', 'finished'][done]);
   });
 });
 
@@ -62,11 +73,12 @@ describe('the steps of the chains and the tasks of the world', () => {
   it('every step is a panel task or one the world gives a task for: none is left with nothing to play it', async () => {
     const { TASK_STEPS, WORLD_TASKS } = await import('./quests');
     const tasks: readonly string[] = TASK_STEPS;
-    for (const q of QUESTS) for (const s of q.steps) expect(s in SKILL || isSkillStep(s) || tasks.includes(s), `${q.id}: "${s}"`).toBe(true);
-    // the steps played in the world are among them, and each is a step of some chain
+    for (const q of QUESTS) for (const s of q.steps) expect(s === 'tale' || s in SKILL || isSkillStep(s) || tasks.includes(s), `${q.id}: "${s}"`).toBe(true);
+    for (const q of QUESTS) for (const s of q.plays) expect(s in SKILL || isSkillStep(s), `${q.id}: "${s}"`).toBe(true);
+    // the steps played in the world are among them, and each is a game again of some resident (src/game/dialogue.ts)
     for (const id of WORLD_TASKS) {
       expect(tasks).toContain(id);
-      expect(QUESTS.some((q) => (q.steps as readonly string[]).includes(id)), id).toBe(true);
+      expect(QUESTS.some((q) => (q.plays as readonly string[]).includes(id)), id).toBe(true);
     }
   });
 

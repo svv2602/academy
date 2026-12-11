@@ -13,7 +13,9 @@ import type { Game } from './context';
 import { TOP_20, levelFor, recordDare, recordTask, type SkillId } from './skills';
 import { giftsOf } from './gift-card';
 import { dareLevel, mayDare } from './dare';
-import { askHarder } from '../ui/dare';
+import { askHarder, askOneMore } from '../ui/dare';
+import { TALE_SKILL, TALE_STEP, ownTale, taleLevel, taleQuestions } from './own-tale';
+import { partOwed } from './chains';
 import { playScene, type Stage } from './stage';
 import { replayStep } from './planner';
 import { SUBJECT_OF, newSubjectKinds, storyKinds } from '../s2/subjects';
@@ -166,6 +168,36 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
   }
 
   // ----- conversations -----
+  /** A game again of resident `n` after its chain (LEARN-16): its weakest game, for a star, a find and a harder example. */
+  async function replay(n: Npc) {
+    const q = n.def;
+    // Which game: the subject first, then the weakest skill within it (Season 2, part I; layout §4) - of its own
+    // games and, once Pip is met, of the new subjects as well: a replay may be English or reading (R33). A character
+    // of mathematics may give a funny word problem too (LEARN-41, src/s2/subjects.ts `storyKinds`).
+    const own: PanelStep[] = (q.plays ?? q.steps).filter(isPanel);
+    // and not its own last replay, nor the skill of the task just before (LEARN-16, `weakest`)
+    const also = [...newSubjectKinds(save), ...storyKinds(own.map(subjectOf))];
+    const step = replayStep([...own, ...also], { skill: skillOf, subject: subjectOf }, save, g.rng, `${g.worldId}:${q.id}`);
+    const skill = skillOf(step), level = levelFor(save, skill);
+    // a game of the world played in the world on her level (PLAY-01: the first world's sorting, order, comparing -
+    // no longer steps of its chains, item 1 of 2026-12-11), else on the panel
+    const wt = tasks[step], top = Math.min(level, TOP_20);
+    const inWorld = !!wt?.run && level <= TOP_20 && (wt.inWorld?.(top) ?? true);
+    const res = await task(() => inWorld ? wt!.run!(n, top) : panelTask(step, skill, level, q.emoji));
+    if (inWorld) cam.focus = above(n.pos, 1.1);
+    if (res.solved) {
+      recordTask(save, skill, res.wrong, res.helped === true, answerOf(res)); addStars(1, above(hero.root.position, 1.4)); await praise();
+      const told = await residentFind(false);        // and a find of its world (PLAY-40)
+      // and, once a day a world, a card of its world's pieces (PLAY-65: the residents give them for their games); a funny
+      // word problem owes its own card, as any (./gift-card.ts)
+      if (step !== 'riddle') giftsOf(g)?.oweWorld();
+      // a harder example, if she wishes (LEARN-28): a star and the praise for it as for the game itself. Only after
+      // a game of the character's own: a level up of English words or of reading is not a harder example of the same
+      if (own.includes(step) && mayDare(save, skill, level, res) && await dare(n, step, skill, level)) { addStars(1, above(hero.root.position, 1.4)); await praise(); await residentFind(told, true); }
+      await stopPoint('task');
+    }
+  }
+
   /** How many times each character was met after its chain: its `again` lines in turn. */
   const metAgain = new Map<string, number>();
   async function talk(n: Npc) {
@@ -182,6 +214,8 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
       const own = background.find((t) => t.active?.() && t.owner?.() === q.id);
       if (own) { await own.reask?.(n); return; }
       if (done >= q.steps.length) {           // the chain is finished: replay its game of the weakest skill for stars (LEARN-16)
+        // a chain the move of item 1 finished (./chains.ts): its part, owed, with its thanks and its card - never silently
+        if (ws.flags[partOwed(q.id)] === true) { delete ws.flags[partOwed(q.id)]; onward = await givePart(n); return; }
         // its own request owed (turned away by a task open when it was due): said now, in place of its words of a meeting again
         const mine = owed.get(q.id);
         if (mine) { owed.delete(q.id); await mine(); return; }
@@ -193,11 +227,14 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         const offer = trades?.[q.id] && !tradeHold.held ? todayOffer(save, ws, q.id, trades[q.id], dailyDay()) : null;
         // its world's wings (./world-wings.ts): offered in the choice until they are hers, its words of offering once a game
         const wo = wings?.who === q.id && !tradeHold.held && !wingsGiven(save, wings) ? wings : undefined;
+        // the choice of «Грати / Обмін / Бувай» is the question of a game again already; without it the card «А ще одну?» asks it
+        let chosen = false;
         if (wo && stage !== 'ask') {
           if (offerNow(ws, wo)) { persist(); await line(`${q.id}_wings_offer` as SpokenKey, 'story', 0, q.emoji); }
           const pick = await chooseTalk(q.emoji);
           if (pick === 'bye') return;
           if (pick === 'trade') { await wingsWith(n, wo); return; }
+          chosen = true;
         } else if (offer || stage === 'ask') {
           if (stage === 'ask') {
             // its ask said once (the sparkles after the cat's reminder lead here until then, src/game/explore-lead.ts)
@@ -206,31 +243,15 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
           const pick = await chooseTalk(q.emoji);
           if (pick === 'bye') return;
           if (pick === 'trade') { if (stage === 'ask') await potionWith(n, pa!); else await tradeWith(n, offer!); return; }
+          chosen = true;
         }
         // its own words of a meeting again, in turn (CharacterDef.again), or the shared one
         const again = q.again?.length ? q.again[(metAgain.get(q.id) ?? 0) % q.again.length] : 'npc_again';
         metAgain.set(q.id, (metAgain.get(q.id) ?? 0) + 1);
         await line(again, 'story', 0, q.emoji);
-        // Which game: the subject first, then the weakest skill within it (Season 2, part I; layout §4) - of its own
-        // games and, once Pip is met, of the new subjects as well: a replay may be English or reading (R33). A character
-        // of mathematics may give a funny word problem too (LEARN-41, src/s2/subjects.ts `storyKinds`).
-        const own: PanelStep[] = q.steps.filter(isPanel);
-        // and not its own last replay, nor the skill of the task just before (LEARN-16, `weakest`)
-        const also = [...newSubjectKinds(save), ...storyKinds(own.map(subjectOf))];
-        const step = replayStep([...own, ...also], { skill: skillOf, subject: subjectOf }, save, g.rng, `${g.worldId}:${q.id}`);
-        const skill = skillOf(step), level = levelFor(save, skill);
-        const res = await task(() => panelTask(step, skill, level, q.emoji));
-        if (res.solved) {
-          recordTask(save, skill, res.wrong, res.helped === true, answerOf(res)); addStars(1, above(hero.root.position, 1.4)); await praise();
-          const told = await residentFind(false);        // and a find of its world (PLAY-40)
-          // and, once a day a world, a card of its world's pieces (PLAY-65: the residents give them for their games); a funny
-          // word problem owes its own card, as any (./gift-card.ts)
-          if (step !== 'riddle') giftsOf(g)?.oweWorld();
-          // a harder example, if she wishes (LEARN-28): a star and the praise for it as for the game itself. Only after
-          // a game of the character's own: a level up of English words or of reading is not a harder example of the same
-          if (own.includes(step) && mayDare(save, skill, level, res) && await dare(n, step, skill, level)) { addStars(1, above(hero.root.position, 1.4)); await praise(); await residentFind(told, true); }
-          await stopPoint('task');
-        }
+        // «А ще одну?» (item 1 of 2026-12-11): a game again only on «Так!»; «Іншим разом» - nothing is lost
+        if (!chosen && !await askOneMore(q.emoji)) return;
+        await replay(n);
         return;
       }
       if (done === 0 && q.hi) await line(q.hi, 'story', 0, q.emoji);
@@ -241,6 +262,23 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         // what the step is about, in the character's words (CharacterDef.asks), before its task
         const ask = q.asks?.[k];
         if (ask) await line(ask, 'story', 0, q.emoji);
+        if (step === TALE_STEP) {
+          // its own story (./own-tale.ts): on her level of «Задачі», one above while her last answers are clean (then a
+          // harder example by its rule, `recordDare`); the stars of the questions it took the place of
+          const { level, up } = taleLevel(save), skill: SkillId = TALE_SKILL;
+          const res = await task(() => plan.runSpec(ownTale(q.id, level, g.rng), hooksFor(q.emoji), up));
+          cam.focus = above(n.pos, 1.1);
+          if (!res.solved) return;
+          ws.quests[q.id] = k + 1;
+          if (up) recordDare(save, skill, level, res.wrong, res.helped === true, answerOf(res));
+          else recordTask(save, skill, res.wrong, res.helped === true, { type: 'riddle', ...answerOf(res) });
+          for (let i = 0; i < taleQuestions(q); i++) addStars(3, above(hero.root.position, 1.4));
+          if (n.actor.has('Yes')) n.actor.once('Yes', 'Idle');
+          await praise();
+          if (k < q.steps.length - 1) { await stopPoint('task'); await line(q.solved?.[k] ?? 'npc_next', 'story', 0, q.emoji); }
+          else { const own = q.solved?.[k]; if (own) await line(own, 'story', 0, q.emoji); }
+          continue;
+        }
         if (wt?.start) {
           // A task in the background: the chain moves on when it is done, the conversation ends here.
           wt.start(n, (played) => stepDone(n, k, played));
@@ -270,6 +308,10 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         else { const own = q.solved?.[k]; if (own) await line(own, 'story', 0, q.emoji); }
       }
       onward = await givePart(n);
+      // «А ще одну?» right after the chain, once (the plan of item 1, 2026-12-11): not after the last part (the world's
+      // finale comes), nor when the resident names her next deed (CharacterDef.after) or a task of the world runs
+      if (!finished(q) || characters.every(finished) || q.after || background.some((t) => t.active?.())) return;
+      if (await askOneMore(q.emoji)) await replay(n);
     });
     onward();
     sayOwed();

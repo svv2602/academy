@@ -32,7 +32,7 @@ import { moonState, phaseNow } from './meadow/moon';
 import { cloudShadeState } from './cloud-shade';
 import { warm } from '../core/warm';
 import { RES_LOW, res } from '../core/quality';
-import { TALES } from '../s3/riddle-tales';
+import { ALL_TALES } from '../s3/resident-tales';
 import { dealState } from './deal';
 import { artOf } from './taskviews/riddle';
 import { artNames, artState } from '../core/art';
@@ -59,6 +59,7 @@ import { cpaHold, cpaOf, type Cpa } from './tasks/cpa';
 import { over, played, stopPoint, type StopWhere } from './stops';
 import { describeWorld, look, missing, problems, type Need } from './describe';
 import type { WorldItem } from './world';
+import { moreAuto } from '../ui/dare';
 import { tradeHold, tradeHooks } from './trade';
 import { dailyDay, dailyState, specialHold } from './daily-find';
 import { tradeState } from '../ui/trade';
@@ -100,6 +101,8 @@ export const MYSTERY_HOLD = 'amw-mystery-hold';
 export const MYSTERY_ALL = 'amw-mystery-all';
 /** The same for the walkthrough's lever of the trades of the characters (`__game.trade`). */
 export const TRADE_HOLD = 'amw-trade-hold';
+/** «А ще одну?» let go (src/ui/dare.ts moreAuto): under ?debug it is answered «Іншим разом» by itself unless this is set. */
+export const MORE_LET = 'amw-more-let';
 /** The problem of the day let go (PLAY-63): under ?debug it is held unless this is set (src/game/riddle-day.ts riddleDayState). */
 export const RIDDLE_DAY_LET = 'amw-riddle-day-let';
 /** The cards of the gifts of tasks let go (sessionStorage): they stay so through a reload of the page. */
@@ -145,6 +148,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
   try { mysteryHold.held = sessionStorage.getItem(MYSTERY_HOLD) === '1'; } catch { /* ignore */ }
   try { mysteryHold.all = sessionStorage.getItem(MYSTERY_ALL) === '1'; } catch { /* ignore */ }
   try { tradeHold.held = sessionStorage.getItem(TRADE_HOLD) === '1'; } catch { /* ignore */ }
+  moreAuto.always = false;
+  try { if (sessionStorage.getItem(MORE_LET) === '1') moreAuto.always = null; } catch { /* ignore */ }
   specialHold.held = true;
   try { specialHold.held = sessionStorage.getItem(SPECIAL_LET) !== '1'; } catch { /* ignore */ }
   riddleDayState.held = true;
@@ -556,6 +561,17 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
      * `card` - the card open now and its ask (src/ui/trade.ts); `hold()` / `release()` - no character offers a trade
      * while held (the walkthrough holds it but in its block "trade").
      */
+    /**
+     * «А ще одну?» (src/ui/dare.ts): held - answered «Іншим разом» without the card (the walkthrough's default, a game again
+     * of a finished chain is no part of most blocks); `yes()` - the next card answered «Так!» by itself (a block that
+     * plays a game again, with ./replay-prep.mjs); `release()` - the card shown (kept through a reload), `hold()` - back.
+     */
+    more: {
+      get held() { return moreAuto.always === false; },
+      yes() { moreAuto.once = true; },
+      hold() { moreAuto.always = false; moreAuto.once = null; try { sessionStorage.removeItem(MORE_LET); } catch { /* ignore */ } },
+      release() { moreAuto.always = null; moreAuto.once = null; try { sessionStorage.setItem(MORE_LET, '1'); } catch { /* ignore */ } },
+    },
     trade: {
       get held() { return tradeHold.held; },
       hold() { tradeHold.held = true; try { sessionStorage.setItem(TRADE_HOLD, '1'); } catch { /* ignore */ } },
@@ -651,7 +667,7 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
      * its numbers from `seed`, nothing recorded - the walkthrough plays a catch so, whatever a seed would draw.
      */
     riddle(id: string, seed = id): Promise<TaskResult> {
-      const tale = TALES.find((t) => t.id === id);
+      const tale = ALL_TALES.find((t) => t.id === id);
       if (!tale) return Promise.reject(new Error(`no story "${id}"`));
       g.busy = true;
       return g.task(() => showTask(riddleExample(tale.level, tale, createRng(seed)), g.hooksFor('🐱'))).finally(() => { g.busy = false; });

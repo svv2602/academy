@@ -190,6 +190,11 @@ export interface Planner {
   done(spec: TaskSpec, res: TaskResult, asked?: boolean): void;
   /** `runTask` of the panel through the planner: the task is planned, shown, and its end noted. */
   runTask(type: TaskType, level: number, hooks: TaskHooks, rng: Rng, asked?: boolean): Promise<TaskResult>;
+  /**
+   * A task made by its caller (a resident's own story, ./own-tale.ts), shown and its end noted as `runTask` notes one:
+   * no kept example takes its place.
+   */
+  runSpec(spec: TaskSpec, hooks: TaskHooks, asked?: boolean): Promise<TaskResult>;
 }
 
 /** The skill a task of two skills is noted for besides its own (its level never moved by it), or null. */
@@ -267,6 +272,13 @@ export function createPlanner(save: Save): Planner {
     next, done,
     async runTask(type, level, hooks, rng, asked = false) {
       const spec = next(type, level, rng, asked);
+      const res = await showTask(spec, hooks);
+      done(spec, res, asked);
+      return res;
+    },
+    async runSpec(spec, hooks, asked = false) {
+      given.set(spec, save.hard.n++);
+      last = sameness(spec);
       const res = await showTask(spec, hooks);
       done(spec, res, asked);
       return res;

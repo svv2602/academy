@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // The save of the sea done (tools/e2e-saves.mjs SEA_SAVES.done) against the sea itself: its chains, its marks, its
 // magic. A file of its own: the sea's module needs a document (happy-dom), the saves of the first world do not.
+import { CHAINS_FLAG } from '../src/game/chains';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultWorld, loadSave } from '../src/core/save';
 import { PET_FLAG } from '../src/game/pets';
@@ -40,7 +41,7 @@ describe('tools/e2e-saves.mjs: the sea done (SEA_SAVES.done)', () => {
   });
 
   it('has every mark of the sea done: the pearls and their hints, the tour, both cut-scenes, the five secrets, the cat\'s first lines', () => {
-    const marks = [...PEARLS.flatMap((p) => [p.hint, p.flag]), 'toured', ...SEA_STORIES.map((x) => x.id), ...SEA_SECRETS, ...Object.values(SEA_ONCE)];
+    const marks = [CHAINS_FLAG, ...PEARLS.flatMap((p) => [p.hint, p.flag]), 'toured', ...SEA_STORIES.map((x) => x.id), ...SEA_SECRETS, ...Object.values(SEA_ONCE)];
     expect([...SEA_DONE_FLAGS].sort()).toEqual([...marks].sort());
     expect(Object.keys(SEA_SAVES.done().worlds.sea.flags).sort()).toEqual([...marks].sort());
   });

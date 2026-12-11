@@ -78,6 +78,12 @@ export interface CharacterDef {
    */
   asks?: readonly (SpokenKey | null)[]; thanks?: SpokenKey; again?: readonly SpokenKey[]; after?: SpokenKey;
   solved?: readonly (SpokenKey | null)[];
+  /**
+   * Its games of the panel for a game again once its chain is finished (the customer's plan of 2026-12-11, item 1
+   * «житель — одна задача»: the questions its chain asked before its own story took their place, ./own-tale.ts). The
+   * story's stars are three for each of them. Unset: the panel steps of `steps`, as before.
+   */
+  plays?: readonly Step[];
 }
 
 export interface Npc { def: CharacterDef; actor: Actor; pos: THREE.Vector3; mark: THREE.Mesh; idle: string; timer: number }

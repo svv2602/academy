@@ -46,6 +46,7 @@ import { createCrown } from './crown-play';
 import { createStones } from './stones-play';
 import { createButterfliesTask } from './butterflies-task';
 import { FRIENDS, createCharacters } from './characters';
+import { moveChains } from '../../game/chains';
 import { TRADES } from './trade';
 import { createChestStars } from './chest-stars';
 import { createCreatures } from './creatures';
@@ -56,7 +57,7 @@ import { buildWicket } from '../../game/meadow/wicket';
 import { loadFairy, type FairyLoads, type FairyOwnLoads } from './load';
 import { createMagic } from './magic';
 import { uSway } from '../../core/materials';
-import { QUESTS, TASK_STEPS, WORLD_TASKS, chainDone, type QuestDef } from './quests';
+import { QUESTS, TASK_STEPS, WORLD_TASKS, chainDone, OLD_STEPS, type QuestDef } from './quests';
 import { buildShrine, createFinale, shardCount } from './shrine';
 import { FROM_HUB, HUB, TREE_WAY_OPEN, createTreeWay, hubVisited, treeCalls } from './tree-way';
 import { travel } from '../../game/travel';
@@ -79,6 +80,8 @@ import { signHtml } from '../../ui/icons';
  */
 export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldScope): BuiltWorld {
   const { scene, camera, renderer, save, ws, hero, flies, speech } = g;
+  // a save begun before item 1 «житель — одна задача» (2026-12-11): its chains counted again in the new steps, once
+  if (moveChains(ws, FRIENDS, OLD_STEPS)) g.persist();
   // The trees of the acorns (./scenery.ts, PLAY-25) cast their shadows only near her: far off each is a draw of its own
   // in the shadow pass from anywhere in the valley (on the S22 every call counts); near, its shadow is what one sees.
   let acornTrees: THREE.InstancedMesh[] | null = null;

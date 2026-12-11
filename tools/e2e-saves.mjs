@@ -107,8 +107,13 @@ export const BLOCKS = [
 
 /** The friends of the first world in the order the walkthrough plays them (src/worlds/fairy/quests.ts). */
 export const FRIENDS = ['unicorn', 'fox', 'mushking', 'deer', 'queen'];
-/** The steps of each chain (src/worlds/fairy/quests.ts; the unit test compares): the fox and the king end theirs on a part hidden in the world. */
-export const CHAINS = { unicorn: 3, fox: 4, mushking: 4, deer: 3, queen: 3 };
+/**
+ * The steps of each chain (src/worlds/fairy/quests.ts; the unit test compares): the fox and the king end theirs on a part hidden in the world.
+ * Since item 1 «житель — одна задача» (2026-12-11) a resident asks one story in place of its questions; a save of these chains carries the
+ * world's flag of chains moved (CHAINS_FLAG of src/game/chains.ts), or the world would count them again as old ones.
+ */
+export const CHAINS_FLAG = 'chains1';
+export const CHAINS = { unicorn: 2, fox: 2, mushking: 2, deer: 2, queen: 1 };
 /** The marks of a part found in the world (src/worlds/fairy/parts.ts): the hint said, the shard taken. */
 const PART_FLAGS = { fox: ['fox_hint', 'part_fox'], mushking: ['mushking_hint', 'part_mushking'] };
 
@@ -148,7 +153,7 @@ function played({ done, stars, tasks, final = false }) {
   const s = baseSave();
   s.played = true; s.stars = stars; s.launches = 1;
   for (const [k, n] of Object.entries(tasks)) s.skills[k] = skill(n, s.skills[k].level);
-  const flags = Object.fromEntries(done.flatMap((id) => PART_FLAGS[id] ?? []).map((f) => [f, true]));
+  const flags = Object.fromEntries([CHAINS_FLAG, ...done.flatMap((id) => PART_FLAGS[id] ?? [])].map((f) => [f, true]));
   s.worlds.fairy = { quests: Object.fromEntries(done.map((id) => [id, CHAINS[id]])), final, starsTaken: [], flags, pos: null };
   // the unicorn's butterflies counted: the flower bed at the gazebo bloomed (PLAY-49, src/worlds/fairy/bed.ts), as it does in play
   if (done.includes('unicorn')) s.worlds.fairy.marks = { [BED_MARK]: { v: String(BED_KEPT), day: '2026-12-01' } };
@@ -457,12 +462,12 @@ export const HUB_SAVES = {
  * The sea's steps of each chain (src/worlds/sea/index.ts FRIENDS; the unit test compares): Bulk and Pantsyr end theirs
  * on a pearl in the world.
  */
-export const SEA_CHAINS = { khvylia: 3, bulk: 4, pantsyr: 4, kleshnya: 3, iskorka: 3 };
+export const SEA_CHAINS = { khvylia: 2, bulk: 3, pantsyr: 3, kleshnya: 1, iskorka: 1 };
 /**
  * The marks of the sea done (the unit test compares with the world): the pearls in the world with their hints, the
  * tour, both cut-scenes, the five secrets, the cat's four first lines (said already: none of them breaks in later).
  */
-export const SEA_DONE_FLAGS = [
+export const SEA_DONE_FLAGS = [ CHAINS_FLAG,
   'bulk_hint', 'pearl_reef', 'pantsyr_hint', 'pearl_ship', 'toured', 'story_intro', 'story_pearl',
   'ship_chest', 'bubble_lift', 'echo_shells', 'whale', 'sea_grotto', 'told_bubble', 'told_swim', 'told_wet', 'told_hold',
 ];
@@ -486,12 +491,12 @@ export const SEA_PET = 'bulchik';
 /** The Sweet Land's pet, found once the world is done (src/worlds/sweet/index.ts `pet.species`; the unit test compares). */
 export const SWEET_PET = 'zheleyka';
 /** The Sweet Land's steps of each chain (src/worlds/sweet/index.ts FRIENDS; the unit test compares). */
-export const SWEET_CHAINS = { pastila: 3, imbir: 4, tyanuchka: 3, kakao: 4, polosatik: 3 };
+export const SWEET_CHAINS = { pastila: 1, imbir: 3, tyanuchka: 2, kakao: 3, polosatik: 1 };
 /**
  * The marks of the Sweet Land done (the unit test compares with the world): the rubies in the world with their hints,
  * the tour, both cut-scenes, the six secrets, Imbir's room told and heard of, the pet found (PET_FLAG of src/game/pets.ts).
  */
-export const SWEET_DONE_FLAGS = [
+export const SWEET_DONE_FLAGS = [ CHAINS_FLAG,
   'imbir_hint', 'ruby_house', 'kakao_hint', 'ruby_mill', 'toured', 'story_intro', 'story_ruby',
   'candy_box', 'cotton_cloud', 'lemonade', 'bubble_gum', 'choco_cave', 'ginger_room', 'told_room', 'heard_room', 'pet',
 ];
@@ -499,12 +504,12 @@ export const SWEET_DONE_FLAGS = [
 /** The Enchanted Forest's pet: the owlet (src/worlds/forest/index.ts `pet`). */
 export const FOREST_PET = 'owlet';
 /** The forest's steps of each chain (src/worlds/forest/index.ts FRIENDS; the unit test compares). */
-export const FOREST_CHAINS = { borovik: 3, mudrena: 4, shustrik: 3, yasen: 3, kolyuchka: 4 };
+export const FOREST_CHAINS = { borovik: 1, mudrena: 3, shustrik: 2, yasen: 1, kolyuchka: 3 };
 /**
  * The marks of the forest done (the unit test compares with the world): the two leaves in the world with their hints,
  * the tour, both cut-scenes, the six secrets, the pet found (PET_FLAG of src/game/pets.ts).
  */
-export const FOREST_DONE_FLAGS = [
+export const FOREST_DONE_FLAGS = [ CHAINS_FLAG,
   'mudrena_hint', 'leaf_hollow', 'kolyuchka_hint', 'leaf_maze', 'toured', 'story_intro', 'story_emerald',
   'cave', 'bounce', 'fireflies', 'ring', 'roots', 'hollow', 'pet',
 ];
@@ -512,13 +517,13 @@ export const FOREST_DONE_FLAGS = [
 /** The Sky Islands' pet: Pushok (src/worlds/sky/index.ts `pet`). */
 export const SKY_PET = 'pushok';
 /** The Sky Islands' steps of each chain (src/worlds/sky/index.ts FRIENDS; the unit test compares). */
-export const SKY_CHAINS = { lazur: 3, gromykhalo: 3, mertsal: 4, veterok: 4, chirika: 3 };
+export const SKY_CHAINS = { lazur: 2, gromykhalo: 1, mertsal: 3, veterok: 3, chirika: 1 };
 /**
  * The marks of the Sky Islands done (the unit test compares with the world): the two rays in the world with their hints,
  * the tour, both cut-scenes, the four secrets, the pet found (PET_FLAG of src/game/pets.ts), the cat's word at an
  * island's edge said (it would sound at the pier's edge, where the ledge of PLAY-62 is).
  */
-export const SKY_DONE_FLAGS = [
+export const SKY_DONE_FLAGS = [ CHAINS_FLAG,
   'mertsal_hint', 'ray_clock', 'veterok_hint', 'ray_island', 'toured', 'story_intro', 'story_star',
   'sky_chest', 'rainbow_slide', 'cloud_shapes', 'dragon_nest', 'pet', 'edge_said',
 ];

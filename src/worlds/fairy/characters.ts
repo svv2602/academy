@@ -12,9 +12,13 @@ import { QUEEN_REGALIA, QUEEN_WINGS } from './queen-look';
 import { QUESTS, chainDone, type QuestDef } from './quests';
 
 /** A friend of the first world: its quest and the greeting it says the first time (`<id>_hi`, src/worlds/fairy/strings.ts). */
-export type Friend = QuestDef & { hi: `${QuestDef['id']}_hi` };
-/** The world's characters (WorldDef.characters): the shared conversation reads them, the npcs below are made of them. */
-export const FRIENDS: readonly Friend[] = QUESTS.map((q) => ({ ...q, hi: `${q.id}_hi` as const }));
+export type Friend = QuestDef & { hi: `${QuestDef['id']}_hi`; asks: readonly (`${QuestDef['id']}_tale` | null)[] };
+/**
+ * The world's characters (WorldDef.characters): the shared conversation reads them, the npcs below are made of them.
+ * Each asks its own story in its own words (`<id>_tale`, item 1 of 2026-12-11); the other steps - the cat's words.
+ */
+export const FRIENDS: readonly Friend[] = QUESTS.map((q) => ({ ...q, hi: `${q.id}_hi` as const,
+  asks: q.steps.map((s) => (s === 'tale' ? `${q.id}_tale` as const : null)) }));
 
 export interface Npc extends WorldNpc { def: Friend }
 

@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // The save of the Sweet Land done (tools/e2e-saves.mjs WORLD_DONE.sweet, the part "episodes" of tools/worlds.mjs)
 // against the world itself: its chains, its marks. A file of its own: the world's module needs a document (happy-dom).
+import { CHAINS_FLAG } from '../src/game/chains';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -49,7 +50,7 @@ describe('tools/e2e-saves.mjs: the Sweet Land done (WORLD_DONE.sweet)', () => {
 
   it('has every mark of the Sweet Land done: the rubies and their hints, the tour, both cut-scenes, the six secrets, the room told and heard of, the pet found', () => {
     // 'heard_room': Imbir's invitation into his room said (INVITED of src/worlds/sweet/index.ts, not exported)
-    const marks = [...RUBIES.flatMap((r) => [r.hint, r.flag]), 'toured', ...SWEET_STORIES.map((x) => x.id), ...SWEET_SECRETS, ROOM_TOLD, 'heard_room', PET_ITEM];
+    const marks = [CHAINS_FLAG, ...RUBIES.flatMap((r) => [r.hint, r.flag]), 'toured', ...SWEET_STORIES.map((x) => x.id), ...SWEET_SECRETS, ROOM_TOLD, 'heard_room', PET_ITEM];
     expect([...SWEET_DONE_FLAGS].sort()).toEqual([...new Set(marks)].sort());
     expect(Object.keys(WORLD_DONE.sweet().worlds.sweet.flags).sort()).toEqual([...new Set(marks)].sort());
     expect(readFileSync(join(root, 'src/worlds/sweet/index.ts'), 'utf8')).toContain("const INVITED = 'heard_room';");

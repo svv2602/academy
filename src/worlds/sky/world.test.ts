@@ -13,7 +13,7 @@ import { CLOUD_STEP } from './cloud-bridge';
 import { CLOCK_STEP } from './clock';
 import { WINDS_STEP } from './ship';
 import { SECRET_HOW, SKY_SECRETS } from './secrets';
-import { FINALE, FRIENDS, LATER_IN_WORLD, RAYS, WORLD_TASKS, sky } from './index';
+import { FINALE, FRIENDS, LATER_IN_WORLD, OLD_STEPS, RAYS, WORLD_TASKS, sky } from './index';
 import { SHRINE, type ZoneId } from './layout';
 import { SKY_INFO } from './meta';
 import { strings } from './strings';
@@ -42,7 +42,7 @@ describe('the Sky Islands, the grey build (WORLD-12, step 1)', () => {
     expect(count(collect?.items)).toEqual(count(sky.collect?.items));
   });
 
-  it('five characters, each with three tasks of the table of docs/worlds/world-5.md, all of them panel tasks the game has', () => {
+  it('five characters, each with three tasks of the table of docs/worlds/world-5.md (their chains before item 1 of 2026-12-11), all of them panel tasks the game has', () => {
     expect(FRIENDS.map((c) => c.id)).toEqual(['lazur', 'gromykhalo', 'mertsal', 'veterok', 'chirika']);
     const want: Record<string, (string | null)[]> = {
       lazur: ['compare', 'add', 'add'],                  // comparing, addition over ten, the cloud bridge (WORLD-25: addition)
@@ -52,7 +52,7 @@ describe('the Sky Islands, the grey build (WORLD-12, step 1)', () => {
       chirika: ['memory', 'add', 'classify'],            // pairs, addition, sorting
     };
     for (const c of FRIENDS) {
-      const tasks = c.steps.filter((s) => s !== 'part');
+      const tasks = OLD_STEPS[c.id].steps.filter((s) => s !== 'part');
       expect(tasks.map(skillOf), c.id).toEqual(want[c.id]);
     }
   });
@@ -71,13 +71,13 @@ describe('the Sky Islands, the grey build (WORLD-12, step 1)', () => {
     expect(sky.worldTasks).toEqual(WORLD_TASKS);
     expect(WORLD_TASKS).toEqual([CLOUD_STEP, CLOCK_STEP, WINDS_STEP]);
     const lazur = FRIENDS.find((c) => c.id === 'lazur')!, mertsal = FRIENDS.find((c) => c.id === 'mertsal')!, veterok = FRIENDS.find((c) => c.id === 'veterok')!;
-    expect(inWorldSteps(veterok, sky.worldTasks)).toEqual([2]);
+    expect(inWorldSteps(veterok, sky.worldTasks)).toEqual([1]);   // after its story (item 1 of 2026-12-11)
     expect(sky.noSkill).toEqual([WINDS_STEP]);
-    expect(veterok.steps[3]).toBe('part');
-    expect(inWorldSteps(lazur, sky.worldTasks)).toEqual([2]);
-    expect(inWorldSteps(mertsal, sky.worldTasks)).toEqual([2]);
+    expect(veterok.steps[2]).toBe('part');
+    expect(inWorldSteps(lazur, sky.worldTasks)).toEqual([1]);
+    expect(inWorldSteps(mertsal, sky.worldTasks)).toEqual([1]);
     // ray 3 lies in the clock: the step `part` right after it
-    expect(mertsal.steps[3]).toBe('part');
+    expect(mertsal.steps[2]).toBe('part');
     for (const c of FRIENDS.filter((f) => !['lazur', 'mertsal', 'veterok'].includes(f.id))) expect(inWorldSteps(c, sky.worldTasks), c.id).toEqual([]);
   });
 
@@ -117,7 +117,8 @@ describe('the Sky Islands, the grey build (WORLD-12, step 1)', () => {
     // the world's own lines of the draft taken on 2026-11-18: 84 to record (docs/worlds/world-5.md); each is the cat's
     // (`sky_*`) or a character's (`<id>_*`, its own voice in ./voices.ts), and every one has its Russian subtitle
     const spoken = Object.keys(strings.spoken);
-    expect(spoken).toHaveLength(108);   // and Veterets' ask and thanks of the lightness (part C2 of the cauldron, 2026-11-29),
+    expect(spoken).toHaveLength(101);   // less the 12 questions a story took the place of, with the 5 stories' asks (item 1 of 2026-12-11)
+    // and Veterets' ask and thanks of the lightness (part C2 of the cauldron, 2026-11-29),
     // the cat's three ways to Pip's gift (the golden star's adventure, step 3), Chirika's two of her letter (PLAY-51),
     // Veterets' word of the flag on the ledge (PLAY-62) and Gromykhalo's six of his first flight (./flight-play.ts, 2026-12-07),
     // Chirika's own letter: her five and the cat's two (./postcard-play.ts, 2026-12-07), Mertsal's two of the wings (2026-12-08)

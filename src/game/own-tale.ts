@@ -1,0 +1,40 @@
+/**
+ * A resident's own task (the customer's plan of 2026-12-11, item 1 «житель — одна задача»; texts «тексты ок» the same
+ * day): of the questions of the panel a chain asked, one stays - the resident's own funny word problem, its story of its
+ * trouble (src/s3/resident-tales.ts), on the level of the skill «Задачі». It stands where the first question of the
+ * chain stood; the deeds of the world stay as they were. Its stars are those of the questions it took the place of, so
+ * a chain pays as before; the questions go to its games again (CharacterDef.plays).
+ */
+import type { Rng } from '../core/rng';
+import { pick } from '../core/util';
+import type { Save } from '../core/save';
+import { residentTale } from '../s3/resident-tales';
+import { recentShare } from './planner';
+import { LEVELS, levelFor } from './skills';
+import { riddleExample, talesFor, type RiddleSpec } from './tasks/riddle';
+import type { CharacterDef } from './world';
+
+/** The step of a chain that asks the resident's own story (CharacterDef.steps). */
+export const TALE_STEP = 'tale';
+/** The skill of the story: «Задачі». */
+export const TALE_SKILL = 'problems' as const;
+
+/**
+ * The level of a resident's story: the skill's own, or one above (to the top of the skill) while its last answers are
+ * all clean - the rule of «А складніше» (LEARN-28) without the question: the chain no longer asks it, the story is picked
+ * by her level already. A level fixed by the parents is kept as it is.
+ */
+export function taleLevel(save: Save): { level: number; up: boolean } {
+  const level = levelFor(save, TALE_SKILL);
+  const fixed = save.fixed[TALE_SKILL];
+  const up = !(typeof fixed === 'number' && fixed > 0) && recentShare(save, TALE_SKILL) === 1 && level < LEVELS[TALE_SKILL][1];
+  return { level: up ? level + 1 : level, up };
+}
+
+/** The task of the story of resident `who` on `level`: its own story of that level, else one of the shared ones. */
+export function ownTale(who: string, level: number, rng: Rng): RiddleSpec {
+  return riddleExample(level, residentTale(who, level) ?? pick(talesFor(level), rng), rng);
+}
+
+/** How many questions the story took the place of (one at least): it pays three stars for each, as they did. */
+export const taleQuestions = (c: Pick<CharacterDef, 'plays'>): number => Math.max(1, c.plays?.length ?? 1);

@@ -14,7 +14,7 @@ import type { WorldItem } from '../../game/world';
 import { HOUSE_STEP } from './house';
 import { SCALES_STEP } from './scales';
 import { BRIDGE_STEP } from './bridge';
-import { FINALE, FRIENDS, LATER_IN_WORLD, RUBIES, sweet } from './index';
+import { FINALE, FRIENDS, LATER_IN_WORLD, OLD_STEPS, RUBIES, sweet } from './index';
 import { SHRINE, ZONES } from './layout';
 import { CHEST_FLAG, SECRET_HOW, SWEET_SECRETS } from './secrets';
 import { strings } from './strings';
@@ -43,43 +43,44 @@ describe('the Sweet Land, the grey build (WORLD-12, step 1)', () => {
       polosatik: ['memory', 'series', 'add'],            // pairs, the number line, addition
     };
     for (const c of FRIENDS) {
-      const tasks = c.steps.filter((s) => s !== 'part' && s !== HOUSE_STEP && s !== SCALES_STEP && s !== BRIDGE_STEP);
+      // their chains before item 1 of 2026-12-11: the questions are its games again now (CharacterDef.plays)
+      const tasks = OLD_STEPS[c.id].steps.filter((s) => s !== 'part' && s !== HOUSE_STEP && s !== SCALES_STEP && s !== BRIDGE_STEP);
       expect(tasks.map(skillOf), c.id).toEqual(want[c.id]);
       for (const s of tasks) expect(skillOf(s), `${c.id}: ${s}`).toBeTruthy();
     }
-    expect(FRIENDS.find((c) => c.id === 'kakao')!.steps).toContain('signs');
+    expect(FRIENDS.find((c) => c.id === 'kakao')!.plays).toContain('signs');
   });
 
-  it('the gingerbread house (WORLD-21) is Imbir\'s third step, played in the world and written to no skill, ruby 2 after it', () => {
+  it('the gingerbread house (WORLD-21) is Imbir\'s step after his story, played in the world and written to no skill, ruby 2 after it', () => {
     const imbir = FRIENDS.find((c) => c.id === 'imbir')!;
-    expect(imbir.steps).toEqual(['count', 'pattern', HOUSE_STEP, 'part']);
+    expect(imbir.steps).toEqual(['tale', HOUSE_STEP, 'part']);
     // its id is its own: not a step of the panel (the number house "house" stood in for it in step 1)
     expect(skillOf(HOUSE_STEP)).toBeUndefined();
     expect(sweet.worldTasks).toContain(HOUSE_STEP);
     expect(sweet.noSkill).toEqual([HOUSE_STEP]);
-    expect(inWorldSteps(imbir, sweet.worldTasks)).toEqual([2]);
+    expect(inWorldSteps(imbir, sweet.worldTasks)).toEqual([1]);
     for (const c of FRIENDS.filter((f) => f.id !== 'imbir' && f.id !== 'tyanuchka' && f.id !== 'kakao')) expect(inWorldSteps(c, sweet.worldTasks), c.id).toEqual([]);
     const chain = declared({ world: sweet, ws: { quests: {}, flags: {}, final: false } }).find((i) => i.id === 'imbir')!;
-    expect([chain.inWorld, chain.noSkill]).toEqual([[2], [2]]);
+    expect([chain.inWorld, chain.noSkill]).toEqual([[1], [1]]);
   });
 
-  it('the scales with candies (WORLD-22) are Tyanuchka\'s third step, played in the world and written to `compare` as a panel task is', () => {
+  it('the scales with candies (WORLD-22) are Tyanuchka\'s step after his story, played in the world and written to `compare` as a panel task is', () => {
     const tyanuchka = FRIENDS.find((c) => c.id === 'tyanuchka')!;
-    expect(tyanuchka.steps).toEqual(['sub', 'sort', SCALES_STEP]);
+    expect(tyanuchka.steps).toEqual(['tale', SCALES_STEP]);
     // its id is its own: not a step of the panel (the panel's "compare" stood in for it in steps 1 and 2)
     expect(skillOf(SCALES_STEP)).toBeUndefined();
     expect(sweet.worldTasks).toContain(SCALES_STEP);
     // written to a skill: not one of the steps of no skill
     expect(sweet.noSkill ?? []).not.toContain(SCALES_STEP);
-    expect(inWorldSteps(tyanuchka, sweet.worldTasks)).toEqual([2]);
+    expect(inWorldSteps(tyanuchka, sweet.worldTasks)).toEqual([1]);
     const chain = declared({ world: sweet, ws: { quests: {}, flags: {}, final: false } }).find((i) => i.id === 'tyanuchka')!;
-    expect(chain.inWorld).toEqual([2]);
+    expect(chain.inWorld).toEqual([1]);
     expect(chain.noSkill).toBeUndefined();
   });
 
   it('the shape bridge (WORLD-20) is Kakao\'s first step, played in the world and written to `classify` as a panel task is', () => {
     const kakao = FRIENDS.find((c) => c.id === 'kakao')!;
-    expect(kakao.steps).toEqual([BRIDGE_STEP, 'simon', 'signs', 'part']);
+    expect(kakao.steps).toEqual([BRIDGE_STEP, 'tale', 'part']);
     // its id is its own: not a step of the panel (the panel's "odd" stood in for it in steps 1-3)
     expect(skillOf(BRIDGE_STEP)).toBeUndefined();
     expect(sweet.worldTasks).toEqual([HOUSE_STEP, SCALES_STEP, BRIDGE_STEP]);
@@ -152,7 +153,8 @@ describe('the Sweet Land, the grey build (WORLD-12, step 1)', () => {
     // and Imbir's four words of hide-and-seek (PLAY-52: the question, the start, his answer to a sign, found)
     // and Pastila's two of her figurine (PLAY-62: turn it, the picture whole)
     // and the cat's two heard only here, moved out of the core's voice (2026-12-04): Pastila's potion and Pip's cake
-    expect(Object.keys(strings.spoken)).toHaveLength(117);   // and Imbir's fence (./fence-play.ts, 2026-12-07): his five, the cat's two; Tyanuchka's two of the wings (2026-12-08)
+    // less the 12 questions a story took the place of, with the 5 stories' asks (item 1 of 2026-12-11)
+    expect(Object.keys(strings.spoken)).toHaveLength(110);   // and Imbir's fence (./fence-play.ts, 2026-12-07): his five, the cat's two; Tyanuchka's two of the wings (2026-12-08)
     const grey = ['subtitle', 'sweet_to_tree', 'sweet_part', 'sweet_count', 'sweet_house', 'sweet_millstone', 'sweet_house_way', 'sweet_scales_ask', 'sweet_scales_sign', 'sweet_world_title', 'sweet_artifact', 'sweet_part_card'];
     for (const k of Object.keys(uk).filter((k) => grey.includes(k) || k.startsWith('sweet_bridge_') && !/_hint_\d$/.test(k) || k.startsWith('sweet_name_') || k.startsWith('sweet_fullname_'))) {
       expect(Object.hasOwn(strings.spoken, k), k).toBe(false);

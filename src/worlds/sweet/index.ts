@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { moveChains, type OldChain } from '../../game/chains';
 import { rig, type Rig } from '../../core/assets';
 import { setCast, sfx, speaking } from '../../core/audio';
 import { worldClips } from '../../core/voice';
@@ -84,18 +85,29 @@ const WINGS: WingsOffer = { who: 'tyanuchka', wings: 'wings_caramel', potion: 'l
 /** Imbir's words of a meeting again before the case of his fence (after it: ./fence-play.ts, `imbir_fence_again`). */
 const IMBIR_AGAIN: readonly SpokenKey[] = ['imbir_again_1', 'imbir_again_2'];
 export const FRIENDS: readonly CharacterDef[] = [
-  { id: 'pastila', emoji: '🧁', x: ZONES.square.x + 2.5, z: ZONES.square.z - 3, heading: 0.06, steps: ['add', 'compose', 'compare'], shard: '#ff4d6d',
-    hi: 'pastila_hi', asks: ['pastila_t1', 'pastila_t2', 'pastila_t3'], thanks: 'pastila_done', again: ['pastila_again_1', 'pastila_again_2'] },
-  { id: 'imbir', emoji: '🍪', x: ZONES.town.x - 2.5, z: ZONES.town.z - 1, heading: 1.3, steps: ['count', 'pattern', HOUSE_STEP, 'part'], shard: '#e8364f',
-    hi: 'imbir_hi', asks: ['imbir_t1', 'imbir_t2', 'imbir_t3', null], thanks: 'imbir_done', again: IMBIR_AGAIN },
-  { id: 'tyanuchka', emoji: '🍬', x: ZONES.market.x - 1.5, z: ZONES.market.z + 2.5, heading: 2.6, steps: ['sub', 'sort', SCALES_STEP], shard: '#ff6b8a',
-    hi: 'tyanuchka_hi', asks: ['tyanuchka_t1', 'tyanuchka_t2', 'tyanuchka_t3'], thanks: 'tyanuchka_done', again: ['tyanuchka_again_1', 'tyanuchka_again_2'],
+  { id: 'pastila', emoji: '🧁', x: ZONES.square.x + 2.5, z: ZONES.square.z - 3, heading: 0.06, steps: ['tale'], plays: ['add', 'compose', 'compare'], shard: '#ff4d6d',
+    hi: 'pastila_hi', asks: ['pastila_tale'], thanks: 'pastila_done', again: ['pastila_again_1', 'pastila_again_2'] },
+  { id: 'imbir', emoji: '🍪', x: ZONES.town.x - 2.5, z: ZONES.town.z - 1, heading: 1.3, steps: ['tale', HOUSE_STEP, 'part'], plays: ['count', 'pattern'], shard: '#e8364f',
+    hi: 'imbir_hi', asks: ['imbir_tale', 'imbir_t3', null], thanks: 'imbir_done', again: IMBIR_AGAIN },
+  { id: 'tyanuchka', emoji: '🍬', x: ZONES.market.x - 1.5, z: ZONES.market.z + 2.5, heading: 2.6, steps: ['tale', SCALES_STEP], plays: ['sub', 'sort'], shard: '#ff6b8a',
+    hi: 'tyanuchka_hi', asks: ['tyanuchka_tale', 'tyanuchka_t3'], thanks: 'tyanuchka_done', again: ['tyanuchka_again_1', 'tyanuchka_again_2'],
     after: 'tyanuchka_pet_ask' },
-  { id: 'kakao', emoji: '🍫', x: ZONES.mill.x - 3, z: ZONES.mill.z - 3, heading: 0.785, steps: [BRIDGE_STEP, 'simon', 'signs', 'part'], shard: '#d62e5c',
-    hi: 'kakao_hi', asks: ['kakao_t1', 'kakao_t2', 'kakao_t3', null], thanks: 'kakao_done', again: ['kakao_again_1', 'kakao_again_2'] },
-  { id: 'polosatik', emoji: '🍭', x: ZONES.garden.x - 2, z: ZONES.garden.z - 1.5, heading: 0.5, steps: ['pairs', 'neighbors', 'add'], shard: '#ff8fa3',
-    hi: 'polosatik_hi', asks: ['polosatik_t1', 'polosatik_t2', 'polosatik_t3'], thanks: 'polosatik_done', again: ['polosatik_again_1', 'polosatik_again_2'] },
+  { id: 'kakao', emoji: '🍫', x: ZONES.mill.x - 3, z: ZONES.mill.z - 3, heading: 0.785, steps: [BRIDGE_STEP, 'tale', 'part'], plays: ['simon', 'signs'], shard: '#d62e5c',
+    hi: 'kakao_hi', asks: ['kakao_t1', 'kakao_tale', null], thanks: 'kakao_done', again: ['kakao_again_1', 'kakao_again_2'] },
+  { id: 'polosatik', emoji: '🍭', x: ZONES.garden.x - 2, z: ZONES.garden.z - 1.5, heading: 0.5, steps: ['tale'], plays: ['pairs', 'neighbors', 'add'], shard: '#ff8fa3',
+    hi: 'polosatik_hi', asks: ['polosatik_tale'], thanks: 'polosatik_done', again: ['polosatik_again_1', 'polosatik_again_2'] },
 ];
+/**
+ * The chains before item 1 «житель — одна задача» (2026-12-11; src/game/chains.ts): a save begun under them is moved
+ * once as she enters the world. `asked` - the indices of the questions the story took the place of.
+ */
+export const OLD_STEPS: Readonly<Record<string, OldChain>> = {
+  pastila: { steps: ['add', 'compose', 'compare'], asked: [0, 1, 2] },
+  imbir: { steps: ['count', 'pattern', HOUSE_STEP, 'part'], asked: [0, 1] },
+  tyanuchka: { steps: ['sub', 'sort', SCALES_STEP], asked: [0, 1] },
+  kakao: { steps: [BRIDGE_STEP, 'simon', 'signs', 'part'], asked: [1, 2] },
+  polosatik: { steps: ['pairs', 'neighbors', 'add'], asked: [0, 1, 2] },
+};
 
 /**
  * The steps that become tasks in the world in a later step of the grey build, each standing in now as the panel task
@@ -219,6 +231,8 @@ function rubyMesh(color: string): THREE.Group {
 
 function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): BuiltWorld {
   const { scene, hero, save, ws, flies, groundY } = g;
+  // a save begun before item 1 «житель — одна задача» (2026-12-11): its chains counted again in the new steps, once
+  if (moveChains(ws, FRIENDS, OLD_STEPS)) g.persist();
   // The colliders are one list of the module: the world empties it as it is left, a second entry starts from none.
   scope.own(() => { colliders.length = 0; });
   // its own voice (TECH-09): each character with its voice, the clips of voice/sweet/ while the world is played

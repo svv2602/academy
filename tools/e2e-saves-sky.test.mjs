@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // The save of the Sky Islands done (tools/e2e-saves.mjs WORLD_DONE.sky, the part "episodes" of tools/worlds.mjs) against
 // the world itself: its chains, its marks. A file of its own: the world's module needs a document (happy-dom).
+import { CHAINS_FLAG } from '../src/game/chains';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -45,7 +46,7 @@ describe('tools/e2e-saves.mjs: the Sky Islands done (WORLD_DONE.sky)', () => {
   });
 
   it('has every mark of the Sky Islands done: the rays and their hints, the tour, both cut-scenes, the four secrets, the pet found, the word of the edge said', () => {
-    const marks = [...RAYS.flatMap((r) => [r.hint, r.flag]), 'toured', ...SKY_STORIES.map((x) => x.id), ...SKY_SECRETS, PET_ITEM, 'edge_said'];
+    const marks = [CHAINS_FLAG, ...RAYS.flatMap((r) => [r.hint, r.flag]), 'toured', ...SKY_STORIES.map((x) => x.id), ...SKY_SECRETS, PET_ITEM, 'edge_said'];
     expect([...SKY_DONE_FLAGS].sort()).toEqual([...new Set(marks)].sort());
     expect(Object.keys(WORLD_DONE.sky().worlds.sky.flags).sort()).toEqual([...new Set(marks)].sort());
     const src = readFileSync(join(root, 'src/worlds/sky/index.ts'), 'utf8');

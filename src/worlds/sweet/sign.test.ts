@@ -48,9 +48,9 @@ describe('Imbir\'s sign', () => {
     expect(SIGN_AT.up - SIGN_SIZE / 2).toBeGreaterThan(1.3);        // over the door (1.36 m high) but for its icing
   });
 
-  it('his chain is the one it was (B7): count, pattern, the house, the ruby', () => {
+  it('his chain is the one it was (B7), his questions one story now (item 1 of 2026-12-11): his story, the house, the ruby', () => {
     const src = readFileSync(join(__dirname, 'index.ts'), 'utf8');
-    expect(src).toContain("{ id: 'imbir', emoji: '🍪', x: ZONES.town.x - 2.5, z: ZONES.town.z - 1, heading: 1.3, steps: ['count', 'pattern', HOUSE_STEP, 'part'],");
+    expect(src).toContain("{ id: 'imbir', emoji: '🍪', x: ZONES.town.x - 2.5, z: ZONES.town.z - 1, heading: 1.3, steps: ['tale', HOUSE_STEP, 'part'],");
     expect(HOUSE_STEP).toBe('gingerhouse');
   });
 

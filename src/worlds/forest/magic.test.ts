@@ -34,7 +34,8 @@ function memoryStorage() {
 function saveWith(done: number, final = false) {
   const s = defaultSave(), ws = worldState(s, 'forest');
   FRIENDS.slice(0, done).forEach((c) => { ws.quests[c.id] = c.steps.length; });
-  if (done < FRIENDS.length) ws.quests[FRIENDS[done].id] = 1;       // a chain on its way gives no leaf yet
+  // a chain on its way gives no leaf yet: its last step to go (a chain of one story - not begun)
+  if (done < FRIENDS.length) ws.quests[FRIENDS[done].id] = FRIENDS[done].steps.length - 1;
   ws.final = final;
   return s;
 }

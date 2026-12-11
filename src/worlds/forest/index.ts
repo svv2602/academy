@@ -1,4 +1,5 @@
 import { TRADES } from './trade';
+import { moveChains, type OldChain } from '../../game/chains';
 import { BURROW, BURROW_LIT, BURROW_MARK, GATHER_R, LIT, PEEK_FAR, PEEK_NEAR, SHOW_R, TAKE_R as BURROW_R, burrowFoot, createBurrow, eyesOpen } from './burrow';
 import { setMark } from '../../game/marks';
 import { dayKey } from '../../game/playtime';
@@ -95,21 +96,31 @@ export const STEPS = 'steps';
 export const TRACKS = 'tracks';
 
 export const FRIENDS: readonly CharacterDef[] = [
-  { id: 'borovik', emoji: '🍄', x: ZONES.village.x + 2, z: ZONES.village.z + 1.5, heading: 1.2, steps: ['count', 'sort', 'puzzle'], shard: '#4fd08a',
-    hi: 'borovik_hi', asks: ['borovik_t1', 'borovik_t3', 'borovik_t4'], thanks: 'borovik_done', again: ['borovik_again_1', 'borovik_again_2'] },
-  { id: 'mudrena', emoji: '🦉', x: ZONES.owl.x + 1.5, z: ZONES.owl.z + 1.5, heading: 0.6, steps: ['pattern', STEPS, 'compare', 'part'], shard: '#3fc27a',
-    hi: 'mudrena_hi', asks: ['mudrena_t1', 'mudrena_t2', 'mudrena_t3', 'mudrena_hint'], thanks: 'mudrena_done', again: ['mudrena_again_1', 'mudrena_again_2'],
+  { id: 'borovik', emoji: '🍄', x: ZONES.village.x + 2, z: ZONES.village.z + 1.5, heading: 1.2, steps: ['tale'], plays: ['count', 'sort', 'puzzle'], shard: '#4fd08a',
+    hi: 'borovik_hi', asks: ['borovik_tale'], thanks: 'borovik_done', again: ['borovik_again_1', 'borovik_again_2'] },
+  { id: 'mudrena', emoji: '🦉', x: ZONES.owl.x + 1.5, z: ZONES.owl.z + 1.5, heading: 0.6, steps: ['tale', STEPS, 'part'], plays: ['pattern', 'compare'], shard: '#3fc27a',
+    hi: 'mudrena_hi', asks: ['mudrena_tale', 'mudrena_t2', 'mudrena_hint'], thanks: 'mudrena_done', again: ['mudrena_again_1', 'mudrena_again_2'],
     solved: [null, 'mudrena_steps_finish'], after: 'mudrena_owlet_ask' },
-  { id: 'shustrik', emoji: '🐿️', x: ZONES.grove.x + 1.5, z: ZONES.grove.z - 1.5, heading: 2.4, steps: [TRACKS, 'odd', 'pairs'], shard: '#5fe39a',
-    hi: 'shustrik_hi', asks: ['shustrik_t1', 'shustrik_t2', 'shustrik_t3'], thanks: 'shustrik_done', again: ['shustrik_again_1', 'shustrik_again_2'],
+  { id: 'shustrik', emoji: '🐿️', x: ZONES.grove.x + 1.5, z: ZONES.grove.z - 1.5, heading: 2.4, steps: [TRACKS, 'tale'], plays: ['odd', 'pairs'], shard: '#5fe39a',
+    hi: 'shustrik_hi', asks: ['shustrik_t1', 'shustrik_tale'], thanks: 'shustrik_done', again: ['shustrik_again_1', 'shustrik_again_2'],
     solved: ['shustrik_tracks_all'] },
-  { id: 'yasen', emoji: '🌳', x: ZONES.ash.x, z: ZONES.ash.z, heading: Math.PI, steps: ['diff', 'simon', 'add'], shard: '#36b56c',
-    hi: 'yasen_hi', asks: ['yasen_t1', 'yasen_t2', 'yasen_t3'], thanks: 'yasen_done', again: ['yasen_again_1', 'yasen_again_2'],
-    solved: ['yasen_diff_found'] },
+  { id: 'yasen', emoji: '🌳', x: ZONES.ash.x, z: ZONES.ash.z, heading: Math.PI, steps: ['tale'], plays: ['diff', 'simon', 'add'], shard: '#36b56c',
+    hi: 'yasen_hi', asks: ['yasen_tale'], thanks: 'yasen_done', again: ['yasen_again_1', 'yasen_again_2'] },
   // by the arch of the maze's way in; the maze is the last of the hedgehog's tasks, the leaf lies at its end (WORLD-14)
-  { id: 'kolyuchka', emoji: '🦔', x: MAZE_IN.x + 3.25, z: MAZE_IN.z - 2, heading: -1.6, steps: ['sub', 'order', MAZE, 'part'], shard: '#7ff0b0',
-    hi: 'kolyuchka_hi', asks: ['kolyuchka_t1', 'kolyuchka_t2', 'kolyuchka_t3', null], thanks: 'kolyuchka_done', again: ['kolyuchka_again_1', 'kolyuchka_again_2'] },
+  { id: 'kolyuchka', emoji: '🦔', x: MAZE_IN.x + 3.25, z: MAZE_IN.z - 2, heading: -1.6, steps: ['tale', MAZE, 'part'], plays: ['sub', 'order'], shard: '#7ff0b0',
+    hi: 'kolyuchka_hi', asks: ['kolyuchka_tale', 'kolyuchka_t3', null], thanks: 'kolyuchka_done', again: ['kolyuchka_again_1', 'kolyuchka_again_2'] },
 ];
+/**
+ * The chains before item 1 «житель — одна задача» (2026-12-11; src/game/chains.ts): a save begun under them is moved
+ * once as she enters the world. `asked` - the indices of the questions the story took the place of.
+ */
+export const OLD_STEPS: Readonly<Record<string, OldChain>> = {
+  borovik: { steps: ['count', 'sort', 'puzzle'], asked: [0, 1, 2] },
+  mudrena: { steps: ['pattern', STEPS, 'compare', 'part'], asked: [0, 2] },
+  shustrik: { steps: [TRACKS, 'odd', 'pairs'], asked: [1, 2] },
+  yasen: { steps: ['diff', 'simon', 'add'], asked: [0, 1, 2] },
+  kolyuchka: { steps: ['sub', 'order', MAZE, 'part'], asked: [0, 1] },
+};
 /** Shustrik's words of a meeting again before his accidental forest grows (after: ./sprouts-play.ts). */
 const SHUSTRIK_AGAIN = FRIENDS.find((f) => f.id === 'shustrik')!.again;
 /** The steps played in the world (WorldDef.worldTasks): Mudrena's steps to her hollow (WORLD-16). */
@@ -225,6 +236,8 @@ function figure(id: string): Rig {
 
 function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope): BuiltWorld {
   const { scene, hero, save, ws, flies, groundY } = g;
+  // a save begun before item 1 «житель — одна задача» (2026-12-11): its chains counted again in the new steps, once
+  if (moveChains(ws, FRIENDS, OLD_STEPS)) g.persist();
   // The colliders are one list of the module: the world empties it as it is left, a second entry starts from none.
   scope.own(() => { colliders.length = 0; });
   // Pip on his stone by the arch (Season 2, src/game/pip-world.ts): no resident, his model lazy; a tap on him is his

@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // The save of the Enchanted Forest done (tools/e2e-saves.mjs WORLD_DONE.forest, the part "episodes" of tools/worlds.mjs)
 // against the world itself: its chains, its marks. A file of its own: the world's module needs a document (happy-dom).
+import { CHAINS_FLAG } from '../src/game/chains';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -48,7 +49,7 @@ describe('tools/e2e-saves.mjs: the Enchanted Forest done (WORLD_DONE.forest)', (
   });
 
   it('has every mark of the forest done: the leaves and their hints, the tour, both cut-scenes, the six secrets, the pet found', () => {
-    const marks = [...LEAVES.flatMap((l) => [l.hint, l.flag]), 'toured', ...FOREST_STORIES.map((x) => x.id), ...FOREST_SECRETS, PET_ITEM];
+    const marks = [CHAINS_FLAG, ...LEAVES.flatMap((l) => [l.hint, l.flag]), 'toured', ...FOREST_STORIES.map((x) => x.id), ...FOREST_SECRETS, PET_ITEM];
     expect([...FOREST_DONE_FLAGS].sort()).toEqual([...new Set(marks)].sort());
     expect(Object.keys(WORLD_DONE.forest().worlds.forest.flags).sort()).toEqual([...new Set(marks)].sort());
     expect(readFileSync(join(root, 'src/worlds/forest/index.ts'), 'utf8')).toContain("const TOUR = 'toured';");

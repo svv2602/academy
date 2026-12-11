@@ -1,4 +1,5 @@
 import { createLedgePlay, ledgeEpisode } from './ledge-play';
+import { moveChains, type OldChain } from '../../game/chains';
 import { createFlightPlay, flightEpisode, flown } from './flight-play';
 import { createPostcardPlay, postcardEpisode } from './postcard-play';
 import { postcardOf } from './postcard';
@@ -87,18 +88,29 @@ const GROMYKHALO_AGAIN: readonly SpokenKey[] = ['gromykhalo_again_1', 'gromykhal
 /** Chirika's words of a meeting again before her own letter (after it: ./postcard-play.ts, `chirika_post_again`). */
 const CHIRIKA_AGAIN: readonly SpokenKey[] = ['chirika_again_1', 'chirika_again_2'];
 export const FRIENDS: readonly CharacterDef[] = [
-  { id: 'lazur', emoji: '☁️', x: ZONES.castle.x - 3, z: ZONES.castle.z + 1, heading: 0.4, steps: ['compare', 'add', CLOUD_STEP], shard: '#ffd54a',
-    hi: 'lazur_hi', asks: ['lazur_t1', 'lazur_t2', 'lazur_t3'], thanks: 'lazur_done', again: ['lazur_again_1', 'lazur_again_2'] },
-  { id: 'gromykhalo', emoji: '🐉', x: ZONES.dragon.x + 3, z: ZONES.dragon.z + 2.5, heading: 1.3, steps: ['count', 'sub', 'pattern'], shard: '#ffc93c',
-    hi: 'gromykhalo_hi', asks: ['gromykhalo_t1', 'gromykhalo_t2', 'gromykhalo_t3'], thanks: 'gromykhalo_done', again: GROMYKHALO_AGAIN },
-  { id: 'mertsal', emoji: '🔭', x: ZONES.observatory.x - 3, z: ZONES.observatory.z + 3, heading: 0.3, steps: ['simon', 'pattern', CLOCK_STEP, 'part'], shard: '#ffe27a',
-    hi: 'mertsal_hi', asks: ['mertsal_t1', 'mertsal_t2', 'mertsal_t3', null], thanks: 'mertsal_done', again: ['mertsal_again_1', 'mertsal_again_2'] },
-  { id: 'veterok', emoji: '🧭', x: ZONES.pier.x - 3, z: ZONES.pier.z + 1.5, heading: 2.8, steps: ['order', 'compose', WINDS_STEP, 'part'], shard: '#ffb84a',
-    hi: 'veterok_hi', asks: ['veterok_t1', 'veterok_t2', 'veterok_t3', null], thanks: 'veterok_done', again: ['veterok_again_1', 'veterok_again_2'] },
-  { id: 'chirika', emoji: '🐦', x: ZONES.mills.x - 3, z: ZONES.mills.z + 3, heading: 4.4, steps: ['pairs', 'add', 'sort'], shard: '#fff09a',
-    hi: 'chirika_hi', asks: ['chirika_t1', 'chirika_t2', 'chirika_t3'], thanks: 'chirika_done', again: CHIRIKA_AGAIN,
+  { id: 'lazur', emoji: '☁️', x: ZONES.castle.x - 3, z: ZONES.castle.z + 1, heading: 0.4, steps: ['tale', CLOUD_STEP], plays: ['compare', 'add'], shard: '#ffd54a',
+    hi: 'lazur_hi', asks: ['lazur_tale', 'lazur_t3'], thanks: 'lazur_done', again: ['lazur_again_1', 'lazur_again_2'] },
+  { id: 'gromykhalo', emoji: '🐉', x: ZONES.dragon.x + 3, z: ZONES.dragon.z + 2.5, heading: 1.3, steps: ['tale'], plays: ['count', 'sub', 'pattern'], shard: '#ffc93c',
+    hi: 'gromykhalo_hi', asks: ['gromykhalo_tale'], thanks: 'gromykhalo_done', again: GROMYKHALO_AGAIN },
+  { id: 'mertsal', emoji: '🔭', x: ZONES.observatory.x - 3, z: ZONES.observatory.z + 3, heading: 0.3, steps: ['tale', CLOCK_STEP, 'part'], plays: ['simon', 'pattern'], shard: '#ffe27a',
+    hi: 'mertsal_hi', asks: ['mertsal_tale', 'mertsal_t3', null], thanks: 'mertsal_done', again: ['mertsal_again_1', 'mertsal_again_2'] },
+  { id: 'veterok', emoji: '🧭', x: ZONES.pier.x - 3, z: ZONES.pier.z + 1.5, heading: 2.8, steps: ['tale', WINDS_STEP, 'part'], plays: ['order', 'compose'], shard: '#ffb84a',
+    hi: 'veterok_hi', asks: ['veterok_tale', 'veterok_t3', null], thanks: 'veterok_done', again: ['veterok_again_1', 'veterok_again_2'] },
+  { id: 'chirika', emoji: '🐦', x: ZONES.mills.x - 3, z: ZONES.mills.z + 3, heading: 4.4, steps: ['tale'], plays: ['pairs', 'add', 'sort'], shard: '#fff09a',
+    hi: 'chirika_hi', asks: ['chirika_tale'], thanks: 'chirika_done', again: CHIRIKA_AGAIN,
     after: 'chirika_pet_ask' },
 ];
+/**
+ * The chains before item 1 «житель — одна задача» (2026-12-11; src/game/chains.ts): a save begun under them is moved
+ * once as she enters the world. `asked` - the indices of the questions the story took the place of.
+ */
+export const OLD_STEPS: Readonly<Record<string, OldChain>> = {
+  lazur: { steps: ['compare', 'add', CLOUD_STEP], asked: [0, 1] },
+  gromykhalo: { steps: ['count', 'sub', 'pattern'], asked: [0, 1, 2] },
+  mertsal: { steps: ['simon', 'pattern', CLOCK_STEP, 'part'], asked: [0, 1] },
+  veterok: { steps: ['order', 'compose', WINDS_STEP, 'part'], asked: [0, 1] },
+  chirika: { steps: ['pairs', 'add', 'sort'], asked: [0, 1, 2] },
+};
 
 /**
  * The steps that become tasks in the world in a later step of the grey build, each standing in now as the panel task
@@ -250,6 +262,8 @@ function rayMesh(color: string): THREE.Group {
 
 function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): BuiltWorld {
   const { scene, hero, save, ws, flies, groundY } = g;
+  // a save begun before item 1 «житель — одна задача» (2026-12-11): its chains counted again in the new steps, once
+  if (moveChains(ws, FRIENDS, OLD_STEPS)) g.persist();
   // The colliders are one list of the module: the world empties it as it is left, a second entry starts from none.
   scope.own(() => { colliders.length = 0; });
   // its own voice (TECH-09): each character with its voice (./voices.ts), the clips of voice/sky/ (./clips.json) while

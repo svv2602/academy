@@ -10,20 +10,20 @@ const world = (unicorn: number, o: { final?: boolean; seed?: boolean; seedbed?: 
 
 describe('«своё» before the glade: the bed by the first world\'s wicket', () => {
   it('the cat\'s seed is due once the unicorn\'s chain is done, before the finale, once', () => {
-    expect(seedDue(world(2))).toBe(false);
-    expect(seedDue(world(3))).toBe(true);
-    expect(seedDue(world(3, { seed: true }))).toBe(false);
-    expect(seedDue(world(3, { final: true }))).toBe(false);
+    expect(seedDue(world(1))).toBe(false);                           // the butterflies done, its own story not yet
+    expect(seedDue(world(2))).toBe(true);
+    expect(seedDue(world(2, { seed: true }))).toBe(false);
+    expect(seedDue(world(2, { final: true }))).toBe(false);
   });
   it('the bed stands with the seed given, until the finale (then it is the glade\'s)', () => {
-    expect(bedShown(world(3))).toBe(false);
-    expect(bedShown(world(3, { seed: true }))).toBe(true);
-    expect(bedShown(world(3, { seed: true, final: true }))).toBe(false);
+    expect(bedShown(world(2))).toBe(false);
+    expect(bedShown(world(2, { seed: true }))).toBe(true);
+    expect(bedShown(world(2, { seed: true, final: true }))).toBe(false);
   });
   it('a damaged bed is none', () => {
     for (const bad of [null, 7, 'x', {}, { plant: 'rose', steps: 0, day: '2026-12-07' }, { plant: 'carrot', steps: 3, day: '2026-12-07' }, { plant: 'carrot', steps: 1.5, day: '2026-12-07' }, { plant: 'carrot', steps: 0, day: 'today' }])
-      expect(seedbedOf(world(3, { seedbed: bad })), JSON.stringify(bad)).toBeNull();
-    expect(seedbedOf(world(3, { seedbed: { plant: 'carrot', steps: 1, day: '2026-12-07' } }))).toEqual({ plant: 'carrot', steps: 1, day: '2026-12-07' });
+      expect(seedbedOf(world(2, { seedbed: bad })), JSON.stringify(bad)).toBeNull();
+    expect(seedbedOf(world(2, { seedbed: { plant: 'carrot', steps: 1, day: '2026-12-07' } }))).toEqual({ plant: 'carrot', steps: 1, day: '2026-12-07' });
   });
   it('a step only on a day later than the last step\'s; ripe stays; the rabbit comes when ripe', () => {
     const b: Seedbed = { plant: 'carrot', steps: 0, day: '2026-12-07' };

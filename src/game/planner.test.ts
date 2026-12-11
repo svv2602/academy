@@ -642,7 +642,7 @@ describe('the conversations give their tasks through the planner', () => {
     // the replay: the subject first, then the weakest step of it (part I) - of its own games and of the new subjects
     // ... the character's own place (LEARN-16: not its own last replay)
     // ... and, where its games are of mathematics, a funny word problem (LEARN-41, src/s2/subjects.ts `storyKinds`)
-    expect(dialogue).toMatch(/const own: PanelStep\[\] = q\.steps\.filter\(isPanel\);\n(?:\s*\/\/[^\n]*\n)?\s*const also = \[\.\.\.newSubjectKinds\(save\), \.\.\.storyKinds\(own\.map\(subjectOf\)\)\];\n\s*const step = replayStep\(\[\.\.\.own, \.\.\.also\], \{ skill: skillOf, subject: subjectOf \}, save, g\.rng, `\$\{g\.worldId\}:\$\{q\.id\}`\)/);
+    expect(dialogue).toMatch(/const own: PanelStep\[\] = \(q\.plays \?\? q\.steps\)\.filter\(isPanel\);\n(?:\s*\/\/[^\n]*\n)?\s*const also = \[\.\.\.newSubjectKinds\(save\), \.\.\.storyKinds\(own\.map\(subjectOf\)\)\];\n\s*const step = replayStep\(\[\.\.\.own, \.\.\.also\], \{ skill: skillOf, subject: subjectOf \}, save, g\.rng, `\$\{g\.worldId\}:\$\{q\.id\}`\)/);
     expect(dialogue).toMatch(/const subjectOf = \(s: PanelStep\): Subject => SUBJECT_OF\[typeOf\(s, 1\)\];/);
     expect(dialogue).not.toMatch(/\bweakest\(/);                    // no replay past the subjects
     expect(dialogue).not.toMatch(/pick\(q\.steps/);

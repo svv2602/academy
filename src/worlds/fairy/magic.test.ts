@@ -25,7 +25,7 @@ function memoryStorage() {
 function saveWith(done: number, final = false) {
   const s = defaultSave(), ws = worldState(s, 'fairy');
   QUESTS.slice(0, done).forEach((q) => { ws.quests[q.id] = q.steps.length; });
-  if (done < QUESTS.length) ws.quests[QUESTS[done].id] = 2;       // a chain on its way gives no shard yet
+  if (done < QUESTS.length) ws.quests[QUESTS[done].id] = QUESTS[done].steps.length - 1;       // a chain on its way gives no shard yet
   ws.final = final;
   return s;
 }

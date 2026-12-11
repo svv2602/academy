@@ -4817,8 +4817,8 @@
   "model": "gemini-2.5-flash-preview-tts"
  },
  "queen_hi@Sulafat": {
-  "text": "Вітаю, Хранителько! Останній уламок у мене. Пройди три випробування.",
-  "heard": "Вітаю, Хранителько. Останній уламок у мене. Пройди три випробування.",
+  "text": "Вітаю, Хранителько! Останній уламок у мене. Пройди моє випробування.",
+  "heard": "Вітаю, хранителько. Останній уламок у мене. Пройди моє випробування.",
   "score": 1.0,
   "style": "warm",
   "voice": "Sulafat",
@@ -5913,22 +5913,6 @@
   "voice": "Sulafat",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "sea/khvylia_t1@Sulafat": {
-  "text": "Мої рибки посварилися: у кого більше перлів? Подивись уважно.",
-  "heard": "Мої рибки посварилися, у кого більше перлів. Подивись уважно.",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Sulafat",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sea/khvylia_t2@Sulafat": {
-  "text": "У скриньці бракує кількох перлинок. Скільки треба докласти?",
-  "heard": "У скриньці бракує кількох перлинок. Скільки треба докласти?",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Sulafat",
-  "model": "gemini-2.5-flash-preview-tts"
- },
  "sea/khvylia_t3@Sulafat": {
   "text": "Ворота зачинив замок із мушель. Допоможи його відімкнути!",
   "heard": "Ворота зачинив замок із мушель. Допоможи його відімкнути.",
@@ -5966,22 +5950,6 @@
   "heard": "Бульк-бульк! Привіт! Я Бульк, морський дракончик. Ти вмієш плавати?",
   "score": 1.0,
   "style": "joy",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sea/bulk_t1@Leda": {
-  "text": "Я розклав мушлі візерунком, а одна загубилася. Яка наступна?",
-  "heard": "Я розклав мушлі візерунком, а одна загубилася. Яка наступна?",
-  "score": 1.0,
-  "style": "joy",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sea/bulk_t2@Leda": {
-  "text": "Скільки рибок у моїй зграйці? Я весь час збиваюся!",
-  "heard": "Скільки рибок у моїй зграйці? Я весь час збиваюся.",
-  "score": 1.0,
-  "style": "warm",
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
  },
@@ -6041,22 +6009,6 @@
   "voice": "Charon",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "sea/pantsyr_t2@Charon": {
-  "text": "Я старий і все забуваю. Запамʼятаймо разом, гаразд?",
-  "heard": "Я старий і все забуваю. Запам'ятаймо разом, гаразд?",
-  "score": 1.0,
-  "style": "calm",
-  "voice": "Charon",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sea/pantsyr_t3@Charon": {
-  "text": "Краби розтягли мої скарби. Скільки лишилося в скрині?",
-  "heard": "Краби розтягли мої скарби. Скільки лишилося в скрині?",
-  "score": 1.0,
-  "style": "calm",
-  "voice": "Charon",
-  "model": "gemini-2.5-flash-preview-tts"
- },
  "sea/pantsyr_done@Charon": {
   "text": "Неквапливо, та впевнено. Ти молодчина, як справжня черепаха.",
   "heard": "Неквапливо та впевнено. Ти молодчина, як справжня черепаха!",
@@ -6097,30 +6049,6 @@
   "voice": "Orus",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "sea/kleshnya_t1@Orus": {
-  "text": "Для супу треба водоростей. Скільки буде разом, га?",
-  "heard": "Для супу треба водоростей. Скільки буде разом, а?",
-  "score": 0.989,
-  "style": "warm",
-  "voice": "Orus",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sea/kleshnya_t2@Orus": {
-  "text": "Ой, на кухні безлад! Розклади все по своїх мисках.",
-  "heard": "Ой, на кухні безлад, розклади все по своїх мисках.",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Orus",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sea/kleshnya_t3@Orus": {
-  "text": "Де більше пиріжків із планктоном? Я завжди плутаю!",
-  "heard": "Де більше пиріжків із планктоном, я завжди плутаю?",
-  "score": 1.0,
-  "style": "joy",
-  "voice": "Orus",
-  "model": "gemini-2.5-flash-preview-tts"
- },
  "sea/kleshnya_done@Orus": {
   "text": "Оце помічниця! Тримай перлинку. А пиріжок — на потім!",
   "heard": "Оце помічниця! Тримай перлинку, а пиріжок на потім.",
@@ -6149,30 +6077,6 @@
   "text": "Привіт! Я Іскорка. У западині темнувато, але я посвічу!",
   "heard": "Привіт, я Іскорка! У запа́дені темнувато, але я посвічу!",
   "score": 0.971,
-  "style": "joy",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sea/iskorka_t1@Leda": {
-  "text": "Тут мушлі ховаються парами. Знайдеш, яка до якої?",
-  "heard": "Тут мушлі ховаються парами. Знайдеш, яка де якої?",
-  "score": 0.978,
-  "style": "joy",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sea/iskorka_t2@Leda": {
-  "text": "Мої камінчики-вогники стоять рядком. Якого числа бракує?",
-  "heard": "Мої камінчики-вогники стоять рядком. Якого числа бракує?",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sea/iskorka_t3@Leda": {
-  "text": "Ще трохи світла! Скільки вогників буде разом?",
-  "heard": "Додайте трохи світла, скільки вогників буде разом?",
-  "score": 0.923,
   "style": "joy",
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
@@ -6473,22 +6377,6 @@
   "voice": "Orus",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "forest/borovik_t1@Orus": {
-  "text": "Хто ж так гриби складає? Порахуй-но, скільки їх у кошику.",
-  "heard": "Хто ж так гриби складає? Порахуй-но, скільки їх у кошику.",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Orus",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "forest/borovik_t3@Orus": {
-  "text": "А тепер розклади все по місцях. Люблю, коли лад!",
-  "heard": "А тепер розклади все по місцях. Люблю, коли лад.",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Orus",
-  "model": "gemini-2.5-flash-preview-tts"
- },
  "forest/borovik_done@Orus": {
   "text": "Ох і молодчина! Тримай листочок-смарагд. Бережи, не загуби!",
   "heard": "Ох і молодчина! Тримай листочок смарагд. Бережи, не загуби!",
@@ -6521,25 +6409,9 @@
   "voice": "Charon",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "forest/mudrena_t1@Charon": {
-  "text": "У лісі все ходить по колу. Що прийде наступним?",
-  "heard": "Уліссє все ходить по колу, що прийде наступним?",
-  "score": 0.956,
-  "style": "calm",
-  "voice": "Charon",
-  "model": "gemini-2.5-flash-preview-tts"
- },
  "forest/mudrena_t2@Charon": {
   "text": "До мого дупла ведуть грибні сходинки. Та одна загубилася.",
   "heard": "До мого дупла ведуть грибні сходинки, та одна загубилася.",
-  "score": 1.0,
-  "style": "calm",
-  "voice": "Charon",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "forest/mudrena_t3@Charon": {
-  "text": "Не поспішай, подивись уважно: де більше, а де менше?",
-  "heard": "Не поспішай, подивись уважно, де більше, а де менше.",
   "score": 1.0,
   "style": "calm",
   "voice": "Charon",
@@ -6601,22 +6473,6 @@
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "forest/shustrik_t2@Leda": {
-  "text": "У мої запаси щось чуже затесалося. Що тут зайве?",
-  "heard": "У мої запаси щось чуже затесалося. Що тут зайве?",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "forest/shustrik_t3@Leda": {
-  "text": "Я склав усе парами… і забув, де що. Допоможеш?",
-  "heard": "Я склав усе парами. І забув дещо. Допоможеш?",
-  "score": 0.988,
-  "style": "warm",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
  "forest/shustrik_done@Leda": {
   "text": "Ура, усе знайшлося! І листочок-смарагд! Тримай, поки я не загубив.",
   "heard": "Ура! Усе знайшлося і листочок смарагд. Тримай, поки я не загубив!",
@@ -6646,30 +6502,6 @@
   "heard": "Ух, я дерево, я ясень, слова розбіглися.",
   "score": 0.958,
   "style": "calm",
-  "voice": "Charon",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "forest/yasen_t1@Charon": {
-  "text": "Я… памʼятаю… поляну. Але… іншою. Що… змінилося?",
-  "heard": "Я пам'ятаю поляну, але іншою. Що змінилося?",
-  "score": 1.0,
-  "style": "calm",
-  "voice": "Charon",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "forest/yasen_t2@Charon": {
-  "text": "Уже краще… Я пригадую більше. Запамʼятовуй разом зі мною.",
-  "heard": "Уже краще, я пригадую більше. Запам'ятовуй разом зі мною!",
-  "score": 1.0,
-  "style": "calm",
-  "voice": "Charon",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "forest/yasen_t3@Charon": {
-  "text": "Слова повертаються! Допоможи скласти разом — і я згадаю все.",
-  "heard": "Слова повертаються. Допоможи скласти разом, і я згадаю все.",
-  "score": 1.0,
-  "style": "warm",
   "voice": "Charon",
   "model": "gemini-2.5-flash-preview-tts"
  },
@@ -6705,22 +6537,6 @@
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "forest/kolyuchka_t1@Leda": {
-  "text": "Я ніс яблучка на колючках, а дехто впав. Скільки лишилося?",
-  "heard": "Яніс яблучко на колючках, а дехто впав. Скільки лишилося?",
-  "score": 0.972,
-  "style": "warm",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "forest/kolyuchka_t2@Leda": {
-  "text": "Мої камінці розкотилися! Постав їх по порядку, від найменшого.",
-  "heard": "Мої камінці розкотилися, постав їх по порядку від найменшого.",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
  "forest/kolyuchka_t3@Leda": {
   "text": "Ходімо в лабіринт! Стежки заплуталися, але ми впораємося.",
   "heard": "Ходімо в лабіринт, стежки заплуталися, але ми впораємося!",
@@ -6735,14 +6551,6 @@
   "score": 1.0,
   "style": "joy",
   "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "forest/borovik_t4@Orus": {
-  "text": "Вітер розкидав мою картинку! Допоможеш скласти?",
-  "heard": "Вітер розкидав мою картинку. Допоможеш скласти?",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Orus",
   "model": "gemini-2.5-flash-preview-tts"
  },
  "forest/kolyuchka_again_1@Leda": {
@@ -6829,14 +6637,6 @@
   "text": "Сходинки цілі. Піднімайся до мого дупла, у-ху!",
   "heard": "Сходинке цілі, піднімайся до мого дупла, угу!",
   "score": 0.941,
-  "style": "joy",
-  "voice": "Charon",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "forest/yasen_diff_found@Charon": {
-  "text": "Так… так! Тепер… я пригадую.",
-  "heard": "Так, так, тепер я пригадую.",
-  "score": 1.0,
   "style": "joy",
   "voice": "Charon",
   "model": "gemini-2.5-flash-preview-tts"
@@ -7425,30 +7225,6 @@
   "voice": "Sulafat",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "sweet/pastila_t1@Sulafat": {
-  "text": "Я спекла тістечка на двох тацях. Скільки їх разом?",
-  "heard": "Я спекла тісточка на двох татях. Скільки їх разом?",
-  "score": 0.958,
-  "style": "warm",
-  "voice": "Sulafat",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sweet/pastila_t2@Sulafat": {
-  "text": "У коробці бракує цукерок. Скільки треба докласти?",
-  "heard": "У коробці бракує цукерок. Скільки треба докласти?",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Sulafat",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sweet/pastila_t3@Sulafat": {
-  "text": "Де більше печива? Ой, я знову все переплутала!",
-  "heard": "Дай більше печива... Ой, я знову все переплутала.",
-  "score": 0.966,
-  "style": "joy",
-  "voice": "Sulafat",
-  "model": "gemini-2.5-flash-preview-tts"
- },
  "sweet/pastila_done@Sulafat": {
   "text": "Дякую, мила! Тримай рубінчик — він солодкий, як усмішка.",
   "heard": "Дякую, мила, тримай рубінчик, він солодкий, як усмішка.",
@@ -7477,22 +7253,6 @@
   "text": "Привіт-привіт! Я Імбир, пряниковий чоловічок. Мій будиночок розсипався!",
   "heard": "Привіт-привіт! Я Імбир, пряниковий чоловічок. Мій будиночок розсипався!",
   "score": 1.0,
-  "style": "joy",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sweet/imbir_t1@Leda": {
-  "text": "Пряники лежать у коробках десятками. Порахуймо, скільки всього!",
-  "heard": "Пряники лежать у коробках десятками. Порахуємо, скільки всього.",
-  "score": 0.983,
-  "style": "warm",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sweet/imbir_t2@Leda": {
-  "text": "Я прикрашаю паркан глазурʼю. Яка смужка наступна?",
-  "heard": "Я прыкрашаю паркан глазур'ю, якая смужка наступна?",
-  "score": 0.968,
   "style": "joy",
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
@@ -7534,22 +7294,6 @@
   "heard": "Гей-гей, я тягучка, найсильніший мармеладник на ринку!",
   "score": 1.0,
   "style": "joy",
-  "voice": "Orus",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sweet/tyanuchka_t1@Orus": {
-  "text": "Я продав кілька цукерок. Скільки лишилося на прилавку?",
-  "heard": "Я продав кілька цукерок. Скільки лишилося на прилавку?",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Orus",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sweet/tyanuchka_t2@Orus": {
-  "text": "Мармеладки змішалися! Розклади їх по кольорах.",
-  "heard": "Мармеладки змішалися, розклади їх по кольорах.",
-  "score": 1.0,
-  "style": "warm",
   "voice": "Orus",
   "model": "gemini-2.5-flash-preview-tts"
  },
@@ -7641,22 +7385,6 @@
   "voice": "Charon",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "sweet/kakao_t2@Charon": {
-  "text": "Запамʼятай, у якому мішку яке борошно. Я перевірю.",
-  "heard": "Запамятай, у якому мішку яке борошно. Я перевірю.",
-  "score": 0.989,
-  "style": "calm",
-  "voice": "Charon",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sweet/kakao_t3@Charon": {
-  "text": "Яке число більше? Постав правильний знак між мішками.",
-  "heard": "Яке число більше? Постав правильний знак між мішками.",
-  "score": 1.0,
-  "style": "calm",
-  "voice": "Charon",
-  "model": "gemini-2.5-flash-preview-tts"
- },
  "sweet/kakao_done@Charon": {
   "text": "Усе на своїх місцях. Порядок — це теж радість.",
   "heard": "Усе на своїх місцях. Порядок — це теж радість.",
@@ -7694,30 +7422,6 @@
   "heard": "Стій, хто йде? А, це ти! Я Смугастик, вартовий саду.",
   "score": 1.0,
   "style": "warm",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sweet/polosatik_t1@Leda": {
-  "text": "Льодяники загубили пари. Знайдеш, який до якого?",
-  "heard": "Льодяники загубили пари. Знайдеш який до якого?",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sweet/polosatik_t2@Leda": {
-  "text": "Цукерки на деревах висять рядочком. Якого числа бракує?",
-  "heard": "Цукерки на деревах висять рядочком. Якого числа бракує?",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sweet/polosatik_t3@Leda": {
-  "text": "Скільки льодяників буде разом? Рахуй уважно!",
-  "heard": "Скільки льодяників буде разом? Рахуй уважно!",
-  "score": 1.0,
-  "style": "joy",
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
  },
@@ -7961,22 +7665,6 @@
   "voice": "Sulafat",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "sky/lazur_t1@Sulafat": {
-  "text": "Де більше хмаринок — тут чи там? Подивись уважно.",
-  "heard": "Де більше хмаринок: тут чи там? Подивись уважно.",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Sulafat",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sky/lazur_t2@Sulafat": {
-  "text": "Я зліпила купки хмаринок. Скільки буде разом?",
-  "heard": "Я зліпила кубки хмаринок. Скільки буде разом?",
-  "score": 0.977,
-  "style": "warm",
-  "voice": "Sulafat",
-  "model": "gemini-2.5-flash-preview-tts"
- },
  "sky/lazur_t3@Sulafat": {
   "text": "Між островами бракує мосту. Складімо його з хмаринок!",
   "heard": "Між островами бракує мосту. Складімо його з хмаринок!",
@@ -8017,30 +7705,6 @@
   "voice": "Orus",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "sky/gromykhalo_t1@Orus": {
-  "text": "Скільки драконят у гнізді? Я рахую — і голова паморочиться!",
-  "heard": "Скільки драконят у гнізді? Я рахую, і голова паморочиться.",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Orus",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sky/gromykhalo_t2@Orus": {
-  "text": "Я зʼїв кілька груш. Скільки лишилося? Тільки чесно!",
-  "heard": "Я з'їв кілька груш. Скільки лишилося? Кільки чесно.",
-  "score": 0.979,
-  "style": "joy",
-  "voice": "Orus",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sky/gromykhalo_t3@Orus": {
-  "text": "Мої лусочки ростуть візерунком. Що буде далі?",
-  "heard": "Мої лусочки растуть візерунком: що буде далі?",
-  "score": 0.977,
-  "style": "warm",
-  "voice": "Orus",
-  "model": "gemini-2.5-flash-preview-tts"
- },
  "sky/gromykhalo_done@Orus": {
   "text": "Ох і розумниця! Тримай промінчик. А я… посиджу подалі від краю.",
   "heard": "Ох і розумниця! Тримай промінчик, а я посиджу подалі від краю.",
@@ -8069,22 +7733,6 @@
   "text": "А, гостя! Я Мерехтій, звіздар. Колись я памʼятав усі зорі.",
   "heard": "А-а-а, гостя. Я — Мерехтій, Звіздар; колись я пам'ятав усі зорі.",
   "score": 0.964,
-  "style": "calm",
-  "voice": "Charon",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sky/mertsal_t1@Charon": {
-  "text": "Зорі спалахують по черзі. Запамʼятай, у якому порядку.",
-  "heard": "Зорі спалахують по черзі. Запам'ятай, у якому порядку.",
-  "score": 1.0,
-  "style": "calm",
-  "voice": "Charon",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sky/mertsal_t2@Charon": {
-  "text": "На небі візерунок із двох ознак. Що буде наступним?",
-  "heard": "На небі візерунок із двох ознак. Що буде наступним?",
-  "score": 1.0,
   "style": "calm",
   "voice": "Charon",
   "model": "gemini-2.5-flash-preview-tts"
@@ -8129,22 +7777,6 @@
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
  },
- "sky/veterok_t1@Leda": {
-  "text": "Острівці стоять рядком, а одного номера бракує. Якого?",
-  "heard": "Острівці стоять рядком, а одного номера бракує. Якого?",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sky/veterok_t2@Leda": {
-  "text": "У скрині бракує мішечків із вітром. Скільки докласти?",
-  "heard": "У скрині бракує мішечків із вітром. Скільки докласти?",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
  "sky/veterok_t3@Leda": {
   "text": "Проклади маршрут вітрів — і полетимо на далекий острівець!",
   "heard": "Проклади маршрут вітрів, і полетимо на далекий острівець.",
@@ -8181,30 +7813,6 @@
   "text": "Цвірінь! Я Цвірінька, листоноша! Я все-все-все знаю!",
   "heard": "Тваринь, я тваринка, листоноша, я все-все-все знаю!",
   "score": 0.863,
-  "style": "joy",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sky/chirika_t1@Leda": {
-  "text": "Листи розлетілися парами. Знайдеш, який до якого?",
-  "heard": "Листи розлетілися парами. Знайдеш, який до якого?",
-  "score": 1.0,
-  "style": "joy",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sky/chirika_t2@Leda": {
-  "text": "Принесла кілька листів, а ще кілька чекають. Скільки разом?",
-  "heard": "Принесла кілька листів, а ще кілька чекають. Скільки разом?",
-  "score": 1.0,
-  "style": "warm",
-  "voice": "Leda",
-  "model": "gemini-2.5-flash-preview-tts"
- },
- "sky/chirika_t3@Leda": {
-  "text": "Розклади листи по скриньках — кожен у свою!",
-  "heard": "Розклали листи по скриньках, кожен у свою.",
-  "score": 0.975,
   "style": "joy",
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
@@ -11199,6 +10807,206 @@
   "score": 1.0,
   "style": "calm",
   "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "unicorn_tale@Sulafat": {
+  "text": "Мої метелики знову пустують! Прочитай мою історію й допоможи.",
+  "heard": "Мої метелики знову пустують. Прочитай мою історію і допоможи.",
+  "score": 0.983,
+  "style": "warm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "fox_tale@Leda": {
+  "text": "А в мене для тебе хитра історія! Прочитаєш і розгадаєш?",
+  "heard": "А в мене для тебе хитра історія. Прочитаєш і розгадаєш?",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "mushking_tale@Orus": {
+  "text": "У королівстві знову безлад. Прочитай і допоможи мені порахувати.",
+  "heard": "У королівстві знову безлад. Прочитай і допоможи мені порахувати.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "deer_tale@Charon": {
+  "text": "Послухай, що трапилося з моїми зірочками. Прочитай і порахуй, будь ласка.",
+  "heard": "Послухай, що трапилося з моїми зірочками. Прочитай і порахуй, будь ласка.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "queen_tale@Sulafat": {
+  "text": "Хранителько, ось моє випробування — одне, зате справжнє. Прочитай уважно.",
+  "heard": "Храни тільки. Ось моє випробування, одне за те справжнє. Прочитай уважно.",
+  "score": 0.956,
+  "style": "warm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/borovik_tale@Orus": {
+  "text": "Ох, гостя! У мене тут клопіт. Прочитай-но і порахуй.",
+  "heard": "Ох, гостя, у мене тут клопіт. Прочитай-но і порахуй.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/mudrena_tale@Charon": {
+  "text": "У-ху. Ось моя задачка — прочитай уважно й подумай.",
+  "heard": "Угу, ось моя задачка. Прочитай уважно й подумай.",
+  "score": 0.967,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/shustrik_tale@Leda": {
+  "text": "Ой-ой-ой, я знову все переплутав! Прочитай, допоможеш?",
+  "heard": "Ой-йой, я знову все переплутав. Прочитай, допоможеш?",
+  "score": 0.98,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/yasen_tale@Charon": {
+  "text": "Я… згадав… історію. Прочитай її… і допоможи мені.",
+  "heard": "Я згадав історію. Прочитай її і допоможи мені.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "forest/kolyuchka_tale@Leda": {
+  "text": "Пирх! Зі мною таке трапилося! Прочитай і порахуй.",
+  "heard": "Земною таке трапилося, прочитай і порахуй.",
+  "score": 0.907,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/khvylia_tale@Sulafat": {
+  "text": "У мене до тебе прохання, мила. Прочитай мою історію.",
+  "heard": "У мене до тебе прохання, мила: прочитай мою історію.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/bulk_tale@Leda": {
+  "text": "Бульк-бульк! Слухай, що я наробив! Прочитай і порахуй.",
+  "heard": "Бульк-бульк, слухай, що я наробив. Прочитай і порахуй.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/pantsyr_tale@Charon": {
+  "text": "О-хо-хо… Сідай поруч. Прочитай мою історію, не поспішай.",
+  "heard": "Охо-хо, сідай поруч, прочитай мою історію, не поспішай.",
+  "score": 0.99,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/kleshnya_tale@Orus": {
+  "text": "Клац-клац! На кухні знову пригода! Прочитай і допоможи.",
+  "heard": "Клац, клац, на кухні знову пригода! Прочитай і допоможи!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sea/iskorka_tale@Leda": {
+  "text": "Привіт! Я посвічу, а ти прочитай мою історію!",
+  "heard": "Привіт, я посвічу, а ти прочитай мою історію.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/lazur_tale@Sulafat": {
+  "text": "Мила, у хмарах знову пригода. Прочитай мою історію.",
+  "heard": "Мила, у хмарах знову пригода, прочитай мою історію.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/gromykhalo_tale@Orus": {
+  "text": "Гр-р-р… Голова паморочиться від чисел! Прочитай і допоможи.",
+  "heard": "Гррр! Голова паморочиться від чисел! Прочитай і допоможи.",
+  "score": 0.982,
+  "style": "warm",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/mertsal_tale@Charon": {
+  "text": "А, гостя! Я записав одну історію. Прочитай і полічи.",
+  "heard": "Ага, Гостя! Я записав одну історію. Прочитай і порахуй.",
+  "score": 0.889,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/veterok_tale@Leda": {
+  "text": "Агов! Штурманко, тут треба порахувати! Прочитай мою історію.",
+  "heard": "Агов, штурманко, тут треба порахувати, прочитай мою історію.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sky/chirika_tale@Leda": {
+  "text": "Цвірінь! Я принесла тобі історію! Прочитай і допоможи.",
+  "heard": "Цвірінь, я принесла тобі історію, прочитай і допоможи!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/pastila_tale@Sulafat": {
+  "text": "Мила, у моїй кондитерській знову щось сталося. Прочитай, будь ласка.",
+  "heard": "Мила, у моїй кондитерській знову щось сталося. Прочитай, будь ласка.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/imbir_tale@Leda": {
+  "text": "Привіт-привіт! Мені потрібна твоя кмітливість! Прочитай мою історію.",
+  "heard": "Привіт-привіт, мені потрібна твоя кмітливість. Прочитай мою історію.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/tyanuchka_tale@Orus": {
+  "text": "Гей-гей! Сила в мене є, а рахувати допоможи. Прочитай!",
+  "heard": "Гей-гей, сила в мене є, а рахувати допоможи. Прочитай!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/kakao_tale@Charon": {
+  "text": "Добридень. Люблю, коли все пораховано. Прочитай і допоможи.",
+  "heard": "Добрий день! Люблю, коли все пораховано. Прочитай і допоможи.",
+  "score": 0.982,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "sweet/polosatik_tale@Leda": {
+  "text": "Стій! Хто йде? А, це ти! На варті знову пригода. Прочитай.",
+  "heard": "Стій, хто йде? А, це ти! На варті знову пригода. Прочитай.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
  }
 }

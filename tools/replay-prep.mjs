@@ -22,4 +22,6 @@ export function prepareReplay({ place, weak, strong = [], before, types = {} }) 
   for (const k of strong) s.answers[k] = answers(k, [1, 1, 1, 1]);
   (s.recentSkills ??= []).push(before);
   if (s.replayed) delete s.replayed[place];
+  // «А ще одну?» (item 1 of 2026-12-11): the game again is asked for - the next card answered «Так!» by itself
+  window.__game.more?.yes();
 }
