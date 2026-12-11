@@ -18,3 +18,10 @@
 #book .tile.sc-card.sel { box-shadow: 0 0 0 4px #a56bff; }
 #book .sc-later { display: flex; gap: 10px; padding-top: 2px; }
 #book .sc-later .sc-badge { filter: grayscale(1); opacity: .35; }
+/* a phone on its side: the four page buttons two by two (src/ui/book.ts `pairs`) take 50 px of the row's width - the cards
+   at the least a button may be (44 px, 4 apart), the seals smaller */
+@media (max-height: 480px) and (min-aspect-ratio: 5/4) {
+  #book .sc-cards { grid-template-columns: repeat(6, 44px); gap: 4px; }
+  #book .tile.sc-card { width: 44px; height: 44px; }
+  #book .sc-seal { width: 26px; height: 26px; font-size: 12px; }
+}

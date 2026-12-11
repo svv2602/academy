@@ -4044,7 +4044,10 @@ try {
         const rows = await g(() => __game.bookNew.changeRows()).catch(() => []);
         if (!rows.length) fail('the game gives no rows of «Що змінилось у світах» (__game.bookNew.changeRows)');
         const marks = rows.map((r) => ({ world: r.world, key: r.key, prefix: r.prefix, v: r.values.find((k) => k !== '*') ?? '6:4+2' }));
-        const kept = await g(([ids, rowMarks]) => {
+        // the cards of the schools (src/game/school.ts SCHOOL_CARDS), read as text: Node does not load the game's modules
+        const schoolCards = [...readFileSync(new URL('../src/game/school.ts', import.meta.url), 'utf8').matchAll(/\{ id: '([a-z]+)', picture: 'school-/g)].map((m) => m[1]);
+        if (!schoolCards.length) fail('no cards of a school read from src/game/school.ts');
+        const kept = await g(([ids, rowMarks, cards]) => {
           const s = __game.save, f = s.worlds.fairy.flags;
           // a tab comes with what fills it (src/ui/book.ts): a secret found, a cell of the picture set, the pet - all seven
           const was = { worlds: ['hub', 'forest', 'sea', 'sweet', 'sky'].filter((w) => !s.worlds[w]), stories: ['story_intro', 'story_crystal', 'glade', 'pic_0', 'pet'].filter((k) => f[k] !== true),
@@ -4065,8 +4068,12 @@ try {
             if (m.prefix) for (const x of ['a', 'b', 'c']) w.marks[`${m.key}${x}`] = { v: m.v, day: today };
             else w.marks[m.key] = { v: m.v, day: today };
           }
+          // «Табель» (src/ui/book-school.ts) at its fullest: a seal on each of the last 30 days, every card of the sea
+          was.school = s.school === undefined ? null : JSON.stringify(s.school);
+          const days = Array.from({ length: 30 }, (_, i) => { const x = new Date(d); x.setDate(d.getDate() - 29 + i); return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}`; });
+          s.school = { sea: { days, lessons: 999, cards } };
           return was;
-        }, [tales.map((x) => x.id), marks]);
+        }, [tales.map((x) => x.id), marks, schoolCards]);
         // the book's pictures (src/ui/book-art.ts): every tile, medal and postcard with a picture, drawn by the game (no
         // file, no request) - the pages measured as they will be once the bank has them; the emoji pages are the other
         // blocks' (book-new and the rest open the book without them)
@@ -4172,6 +4179,18 @@ try {
               if (!/\d/.test(text) || text.length < 20) fail(`the story read again shows "${text}" in place of the tiles`);
               await tap('#riddleText');                                  // back to the tiles
             }
+            // «Табель» (the school of the sea): seven seals, «Уроків: 999», every card got; the card whose name and fact are the
+            // longest picked - large over the book, then its line under the page
+            {
+              await page('school', () => tap('#shelfPages [data-page=school]'), () => document.getElementById('bookShelf').dataset.page === 'school');
+              const sc = await g(() => ({ seals: document.querySelectorAll('#school .sc-seal:not(.sc-empty)').length, got: [...document.querySelectorAll('#school .sc-card.got')].map((b) => b.dataset.card), text: document.getElementById('school').textContent }));
+              if (sc.seals !== 7 || sc.got.length !== schoolCards.length || !sc.text.includes('999')) fail(`«Табель» shows ${sc.seals} seals, the cards ${sc.got.join(', ')} and "${sc.text}"; 7 seals, ${schoolCards.length} cards and 999 lessons expected`);
+              const longest = await g(() => [...document.querySelectorAll('#school .sc-card.got')].sort((a, b) => b.getAttribute('aria-label').length - a.getAttribute('aria-label').length)[0].dataset.card);
+              await page('school-card', () => tap(`#school [data-card="${longest}"]`), () => !!document.querySelector('#drawingView:not(.hidden)'));
+              await tap('#drawingView');
+              await until(() => !document.querySelector('#drawingView:not(.hidden)'), null, 'a tap did not close the card of the school');
+              await page('school-line', async () => {}, (id) => document.querySelector(`#school [data-card="${id}"]`)?.classList.contains('sel') === true, longest);
+            }
             await tap('#shelfPages [data-page=shelf]');
             for (const tb of ['secrets', 'picture', 'pets', 'ach']) {
               const pane = { secrets: 'bookSecrets', picture: 'bookPicture', pets: 'bookPets', ach: 'bookAch' }[tb];
@@ -4207,6 +4226,7 @@ try {
             for (const k of w.stories) delete f[k];
             s.words = w.words; s.pip = JSON.parse(w.pip);
             if (w.solved === null) delete s.riddlesSolved; else s.riddlesSolved = JSON.parse(w.solved);
+            if (w.school === null) delete s.school; else s.school = JSON.parse(w.school);
             for (const [id, m] of Object.entries(JSON.parse(w.marks))) if (s.worlds[id]) { if (m === null) delete s.worlds[id].marks; else s.worlds[id].marks = m; }
           }, kept);
           await tapOn('#bookTabs [data-tab=shelf]').catch(() => {});
