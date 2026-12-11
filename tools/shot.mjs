@@ -3482,6 +3482,9 @@ try {
           // ---- a friend whose chain is done: the talk (its own Talk) and then its task's panel (Idle) ----
           await holdAchDuring(async () => {
             const n = await g(() => { const n = __game.npcs.find((n) => n.def.id === 'unicorn'); return { x: n.pos.x, z: n.pos.z }; });
+            // «А ще одну?» (item 1 of 2026-12-11): a done chain plays a game again only on «Так!» - asked for here, and its
+            // game pinned to a panel one (an addition: the first world's comparing may be played in the world)
+            await g(prepareReplay, { place: 'fairy:unicorn', weak: 'add', strong: ['compare'], before: 'pattern', other: 'logic' });
             await face(n.x, n.z, 6); await gameSeconds(0.5);
             await runUpAndAct(n.x, n.z, 'the unicorn');
             await until(() => __game.busy, null, 'the action button did not start the talk', 5);
