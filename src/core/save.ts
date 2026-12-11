@@ -200,6 +200,11 @@ export interface Save {
    */
   year?: { stickers?: Record<string, true>; said?: Record<string, true>; customs?: Record<string, true> };
   /**
+   * The amulet «Колесо року» (WORLD-31 step 3, src/game/amulet.ts): true once given at the Tree after the final chapter -
+   * the stones at the arches choose the season a world is entered in. Absent until then; any other value is dropped.
+   */
+  amulet?: true;
+  /**
    * The board's homework (src/game/homework.ts, the customer's plan of 2026-12-11): the skill the cat advised on a day
    * (`advice`, kept for that day), the last day a session of it was played to its end (`done`) and the rare pieces of a
    * home given for a run of days at the board (`given`, in their order; they are in `parts` too) and the day of the last
@@ -900,6 +905,7 @@ function fromStored(s: Stored, d: Save): Save | null {
   if (s.daytimeSaid !== undefined) out.daytimeSaid = daytimeSaidOf(s.daytimeSaid);
   if (s.season !== undefined) { if (s.season === 'clock' || s.season === 'summer') out.season = s.season; else delete out.season; }
   if (s.year !== undefined) out.year = yearOf(s.year);
+  if (s.amulet !== undefined) { if (s.amulet === true) out.amulet = true; else delete out.amulet; }
   if (s.homework !== undefined) out.homework = homeworkOf(s.homework);
   if (s.gift !== undefined) out.gift = typeof s.gift === 'string' && DAY.test(s.gift) ? s.gift : '';
   if (s.session !== undefined) out.session = sessionOf(s.session);

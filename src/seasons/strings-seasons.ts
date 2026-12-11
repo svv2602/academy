@@ -35,10 +35,13 @@ const uk = {
   shustrik_whose_ask: 'А тут ще чиїсь сліди. Не мої! Чиї це сліди?',
   shustrik_snow_thanks: 'Усі горішки знайшлися! Дякую! Тепер мені вистачить на всю зиму.',
   forest_winter: 'Ліс під снігом! Подивись — на снігу видно сліди.',
+  // --- the amulet «Колесо року» (step 3): the Queen gives it, the cat tells of the stones (src/worlds/hub/amulet-gift.ts)
+  queen_amulet: 'Зірка часу дарує тобі свій промінчик — амулет «Колесо року». Тепер ти сама обиратимеш пору року у світах!',
+  hub_amulet: 'Біля кожної арки зʼявилися чотири камінці. Торкнись камінця, що світиться, — і світ зустріне тебе в його пору року!',
 };
 
 const spoken = {
-  fox_snow_ask: 'joy', fox_snow_thanks: 'joy', fairy_winter: 'joy', sea_winter_word: 'joy', sea_winter_ask: 'joy', sea_winter_thanks: 'joy', hub_first_star: 'warm', hub_carols: 'joy',
+  fox_snow_ask: 'joy', fox_snow_thanks: 'joy', fairy_winter: 'joy', sea_winter_word: 'joy', sea_winter_ask: 'joy', sea_winter_thanks: 'joy', hub_first_star: 'warm', hub_carols: 'joy', queen_amulet: 'warm', hub_amulet: 'joy',
   pastila_snow_ask: 'joy', pastila_snow_thanks: 'joy', sweet_winter: 'joy', sweet_snow_hint_1: 'warm', sweet_snow_hint_2: 'warm',
   shustrik_snow_ask: 'joy', shustrik_whose_ask: 'joy', shustrik_snow_thanks: 'joy', forest_winter: 'joy',
 } as const satisfies Record<keyof typeof uk, VoiceStyle>;
@@ -50,6 +53,7 @@ const cast = {
   sea_winter_ask: { world: 'sea', who: 'iskorka' }, sea_winter_thanks: { world: 'sea', who: 'iskorka' },
   shustrik_snow_ask: { world: 'forest', who: 'shustrik' }, shustrik_whose_ask: { world: 'forest', who: 'shustrik' },
   shustrik_snow_thanks: { world: 'forest', who: 'shustrik' },
+  queen_amulet: { world: 'fairy', who: 'queen' },
 } as const satisfies Partial<Record<keyof typeof uk, { world: string; who: string }>>;
 
 /** A key of the pack's texts. */

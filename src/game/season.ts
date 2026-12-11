@@ -65,9 +65,12 @@ export function realSeason(save: Pick<Save, 'season'>, now: Date = new Date()): 
   return seasonOfMonth(now.getMonth());
 }
 
-/** The season a place shows: the real one when it is made for it, else its summer. */
-export function placeSeason(place: string, save: Pick<Save, 'season'>, now: Date = new Date()): Season {
-  const s = realSeason(save, now);
+/**
+ * The season a place shows: the one chosen at its arch with the amulet (`chosen`, ./amulet.ts - a season it is made for),
+ * else the real one when it is made for it, else its summer.
+ */
+export function placeSeason(place: string, save: Pick<Save, 'season'>, now: Date = new Date(), chosen: Season | null = null): Season {
+  const s = chosen ?? realSeason(save, now);
   return s === 'summer' || READY[place]?.includes(s) ? s : 'summer';
 }
 
@@ -97,8 +100,8 @@ export const uSnowTint = { value: [...SNOW_WHITE] as number[] };
 export const season: { now: Season; place: string } = { now: 'summer', place: '' };
 
 /** The world `place` is entered: its season is taken now and kept until the next world. */
-export function enterSeason(place: string, save: Pick<Save, 'season'>, now: Date = new Date()): Season {
-  season.now = placeSeason(place, save, now);
+export function enterSeason(place: string, save: Pick<Save, 'season'>, now: Date = new Date(), chosen: Season | null = null): Season {
+  season.now = placeSeason(place, save, now, chosen);
   season.place = place;
   uSnow.value = season.now === 'winter' ? 1 : 0;
   uSeason.value = SEASON_CODE[season.now];

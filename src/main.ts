@@ -20,6 +20,7 @@ import { exposeDebug } from './game/debug';
 import { createGate, probeNetwork } from './game/gate';
 import { prefetchPip } from './game/pip-load';
 import { prefetchHeroNew } from './game/hero-new-load';
+import { hasAmulet, medallionLit } from './game/amulet';
 import { bindSeasonWear, heroNew } from './game/wardrobe';
 import type { SeasonThing } from './game/hero-season';
 import { freeScreen } from './game/relaunch';
@@ -204,6 +205,8 @@ async function boot() {
   // her season wear (?hero=new, src/game/wardrobe.ts): put on by the season of her place, told by the seasons' code
   const wearSeason = shared.heroRig.wearSeason;
   if (wearSeason) bindSeasonWear(save, (things) => wearSeason(things as SeasonThing[]));
+  // the medallion of the amulet «Колесо року» (src/game/amulet.ts): on her once she has it, the stones of the seasons made lit
+  if (hasAmulet(save)) void shared.heroRig.wearAmulet?.(medallionLit());
   screenFree = () => freeScreen(g);
   // Season 2: Pip's model is not part of the installation (src/game/pip-load.ts). It is brought in the background the
   // moment it may be needed - the first world finished, English on - so that it is in the cache by his meeting in the

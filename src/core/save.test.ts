@@ -1845,6 +1845,11 @@ describe('the seasons chosen by the parent and the map of the year (save.season,
     expect('season' in load({ season: 'winter' })).toBe(false);
     expect('season' in load({ season: 1 })).toBe(false);
   });
+  it('the amulet (step 3): absent in a fresh save; true kept; any other value dropped', () => {
+    expect('amulet' in defaultSave()).toBe(false);
+    expect(load({ amulet: true }).amulet).toBe(true);
+    expect('amulet' in load({ amulet: 'yes' })).toBe(false);
+  });
   it('the year: only keys of a world and a season set to true are kept', () => {
     expect('year' in defaultSave()).toBe(false);
     const y = load({ year: { stickers: { 'fairy:winter': true, 'fairy:winter2': true, 'Fairy:winter': true, 'sea:autumn': 1 }, said: { 'hub:spring': true }, other: {} } }).year;

@@ -52,6 +52,10 @@ import { WAKE_S, buildArches, buildNestLook, loadArchLook, type ArchLoads } from
 import { t, tf, type SpokenKey } from '../../ui/strings';
 import { HUB_HEMI, buildHubWinter, dressHubWinter } from './winter-look';
 import { carolersOf, createCustoms, customsDue } from './carols';
+import { amuletDue, amuletState, chooseSeason, chosenFor, hasAmulet, stoneLit } from '../../game/amulet';
+import { placeSeason, type Season } from '../../game/season';
+import { STONE_COLOUR, buildAmuletStones } from './amulet-stones';
+import { QUEEN, createGift } from './amulet-gift';
 import { hourNow } from '../../game/daytime';
 import { isWinter } from '../../game/season';
 import { buildGladeLook, loadGladeLook, type GladeLoads } from './glade-look';
@@ -232,9 +236,9 @@ function buildSky(scene: THREE.Scene): WorldSky {
 
 /** What the hub loads: models already in the installation (the first world's), its look made of its own shapes (H). */
 /** `residents`: the final chapter's (WORLD-06, ./final-play.ts), loaded only while it is due; null - not due. */
-interface HubLoads { tree: TreeLoads; arch: ArchLoads; glade: GladeLoads; ring: RingLoads; bird: THREE.BufferGeometry; residents: Loaded[] | null; carolers: Loaded[] | null }
+interface HubLoads { tree: TreeLoads; arch: ArchLoads; glade: GladeLoads; ring: RingLoads; bird: THREE.BufferGeometry; residents: Loaded[] | null; carolers: Loaded[] | null; queen: Loaded[] | null }
 const loadHub = async (_scene: THREE.Scene, save: Save, _touch: boolean, scope: WorldScope): Promise<HubLoads> => {
-  const [tree, arch, glade, ring, bird, , residents, carolers] = await Promise.all([loadTreeLook(), loadArchLook(), loadGladeLook(), loadRingLook(), staticGeo('creatures/bird', 0.6),
+  const [tree, arch, glade, ring, bird, , residents, carolers, queen] = await Promise.all([loadTreeLook(), loadArchLook(), loadGladeLook(), loadRingLook(), staticGeo('creatures/bird', 0.6),
     // the pets found whose model is a file of their world (the owlet of the forest): from that world's files, already
     // in the cache; one that does not come stays at home (src/game/pets.ts loadOwnPets)
     loadOwnPets('hub', ownFound(save), scope),
@@ -242,9 +246,11 @@ const loadHub = async (_scene: THREE.Scene, save: Save, _touch: boolean, scope: 
     // the network is there, their figures where not (./final-play.ts loadResidents)
     chapterDue(save) ? loadResidents((w) => createWorldCache().status(w), () => navigator.onLine) : Promise.resolve(null),
     // the carollers of the winter evening (./carols.ts): the residents of the worlds done, by the same rule
-    customsDue(save, hourNow()) ? loadSome(carolersOf(save), (w) => createWorldCache().status(w), () => navigator.onLine) : Promise.resolve(null)]);
+    customsDue(save, hourNow()) ? loadSome(carolersOf(save), (w) => createWorldCache().status(w), () => navigator.onLine) : Promise.resolve(null),
+    // the Queen who gives the amulet (./amulet-gift.ts): after the chapter, or at once for a game that played it before
+    chapterDue(save) || amuletDue(save) ? loadSome([QUEEN], (w) => createWorldCache().status(w), () => navigator.onLine) : Promise.resolve(null)]);
   // Pip is not waited for here: his model comes on its own once the hub is built (./pip-meet.ts, src/game/pip-load.ts)
-  return { tree, arch, glade, ring, bird, residents, carolers };
+  return { tree, arch, glade, ring, bird, residents, carolers, queen };
 };
 
 /**
@@ -387,7 +393,14 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   let freeNow = false;
   const final = due ? createFinal({ g, tree: () => tree, free: () => freeNow }, L.residents!, scope) : null;
   // the customs of the winter evening (./carols.ts): the first star, then the carollers - once she is free, after the chapter
-  const customs = L.carolers ? createCustoms({ g, free: () => freeNow && !final?.on() }, L.carolers, scope) : null;
+  // the amulet «Колесо року» (WORLD-31 step 3, ./amulet-stones.ts, ./amulet-gift.ts): its stones at the open arches once
+  // she has it (or grown in by the gift); the gift right after the chapter, or at once for a game that played it before
+  const stoneArches = portals.filter((p) => p.world !== null).map((p) => ({ shelf: p.shelf, world: p.world! }));
+  const stones = hasAmulet(save) || L.queen ? buildAmuletStones(scene, stoneArches, stoneLit, (w) => chosenFor(w) ?? placeSeason(w, save)) : null;
+  if (stones) scope.own(() => stones.dispose());
+  stones?.show(hasAmulet(save) ? 1 : 0);
+  const gift = L.queen && stones ? createGift({ g, free: () => freeNow && !final?.on() && amuletDue(save), stones: (k) => stones.show(k) }, L.queen[0], scope) : null;
+  const customs = L.carolers ? createCustoms({ g, free: () => freeNow && !final?.on() && !gift?.on() && !amuletDue(save) }, L.carolers, scope) : null;
   const wakeUp = () => {
     if (!wake) return;
     const first = portals[wake.shelves[0]];
@@ -489,6 +502,13 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
       // a tap on a mushroom of the ring round the stump: its note and its flash (./ring-notes.ts); only while she is free
       tap: (screenDist) => {
         if (g.busy || !g.started()) return false;
+        // a stone of the amulet at an arch: the season that world is entered in next (a dark one takes no tap)
+        const st = stones?.tapped(screenDist, g.touch ? 44 : 30) ?? null;
+        if (st !== null) {
+          const x = stones!.stones[st];
+          if (chooseSeason(save, x.world, x.season)) { g.sparks.burst(x.pos, STONE_COLOUR[x.season], 18, 0.9); sfx('chime'); }
+          return true;
+        }
         const i = ringTapped(tree.ring.tops, screenDist, g.touch ? 56 : 40);
         if (i === null) return life.tap(screenDist);
         tree.ring.flash(i); note(ringNote(i, tree.ring.tops.length)); notes.push(i);
@@ -520,8 +540,10 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
         // the final chapter (WORLD-06): once she is free - after the tour, an arch waking and the word she came in to
         freeNow = canMove && !g.busy && !waking.on && !(wake && waking.t === 0) && !flyoverOf(g)?.active;
         final?.update(dt);
+        gift?.update(dt);
+        stones?.update(time);
         customs?.update(dt);
-        pip?.update(dt, time, canMove && !g.busy && !waking.on && !(wake && waking.t === 0) && !flyoverOf(g)?.active && !final?.on());
+        pip?.update(dt, time, canMove && !g.busy && !waking.on && !(wake && waking.t === 0) && !flyoverOf(g)?.active && !final?.on() && !gift?.on());
         // once the cat is silent: after the tour's word, or the word she came in to
         if (wake && !waking.on && waking.t === 0 && canMove && !g.busy && !flyoverOf(g)?.active && !speaking()) wakeUp();
         if (waking.on && waking.end) {
@@ -554,7 +576,12 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
         // Pip on his root (Season 2): where he is, whether he is met, whether his meeting plays now
         pip: () => pip && { x: pip.place.x, z: pip.place.z, ...pip.state() },
         // the customs of the winter evening (./carols.ts): null - not due in this entry
-        customs: () => customs?.debug.state() ?? null, customsQuick: (on: boolean) => { customs?.debug.quick(on); } } },
+        customs: () => customs?.debug.state() ?? null, customsQuick: (on: boolean) => { customs?.debug.quick(on); },
+        // the amulet (./amulet-gift.ts, ./amulet-stones.ts): the gift (null - not due), the stones and the choice
+        amulet: () => ({ gift: gift?.debug.state() ?? null, stones: stones ? stones.stones.map((x) => ({ world: x.world, season: x.season, lit: stoneLit(x.world, x.season), x: +x.pos.x.toFixed(2), y: +x.pos.y.toFixed(2), z: +x.pos.z.toFixed(2) })) : null,
+          shown: stones?.mesh.visible ?? false, chosen: { ...amuletState } }),
+        amuletQuick: (on: boolean) => { gift?.debug.quick(on); },
+        choose: (world: string, season: Season) => chooseSeason(save, world, season) } },
       talk: () => {},
       cheatWorld: () => '',
     },
