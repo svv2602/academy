@@ -11,10 +11,10 @@ export { PARTS_IN_WORLD, PASS_KINDS, PASS_TIMEOUT_MS, RESERVE };
 /** What its description must hold once published: the numbers of the world template (docs/13-worlds.md). */
 export const NEED = 'template';
 /**
- * The secrets of the reserve the pass must find: none until they are built (piece 8 of docs/worlds/world-6.md); its
- * author names them here as they come (src/worlds/reserve secrets).
+ * The secrets of the reserve the pass must find (piece 8 of docs/worlds/world-6.md): src/worlds/reserve/secrets.ts
+ * RESERVE_SECRETS, the same ids as the world's meta.ts.
  */
-export const SECRETS = [];
+export const SECRETS = ['reserve_chest', 'aurora', 'nest_cam', 'oasis_mirage'];
 /**
  * The tasks played in the reserve ("<character> <step>") and the skill each records (src/worlds/reserve/index.ts
  * LATER_IN_WORLD): Burmylo's tracks - «Класифікація», Leleka's scales - the measures, Babtsia Povilna's feeding clock -

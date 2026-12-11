@@ -17,10 +17,10 @@ describe('tools/reserve-grey.mjs: the grey build of «Заповідник»', (
     expect(passEnv({ A: '1' }, 'r.json')).toEqual({ A: '1', E2E_WORLD: RESERVE, E2E_WORLD_NEED: 'grey', E2E_WORLD_OUT: 'r.json', E2E_ONLY: '', E2E_MUTE: '0' });
     expect(passTimeoutMs({})).toBe(PASS_TIMEOUT_MS);
     expect(passTimeoutMs({ E2E_RUN_TIMEOUT_MS: '1000' })).toBe(1000);
-    expect(PASS_KINDS).toEqual(['chain', 'flyover', 'finale']);
+    expect(PASS_KINDS).toEqual(['chain', 'flyover', 'secret', 'pet', 'finale']);
     expect(passProblems(null).length).toBeGreaterThan(0);
     // step 1 plays no task in the world: a whole pass without one is right; fewer feathers in the description is not
-    const items = [...['burmylo', 'leleka'].map((id) => ({ id, kind: 'chain' })), { id: 'flyover', kind: 'flyover' }, { id: 'final', kind: 'finale' }, { id: 'f1', kind: 'part' }, { id: 'f2', kind: 'part' }];
+    const items = [...['burmylo', 'leleka'].map((id) => ({ id, kind: 'chain' })), { id: 'flyover', kind: 'flyover' }, { id: 'aurora', kind: 'secret' }, { id: 'pet', kind: 'pet' }, { id: 'final', kind: 'finale' }, { id: 'f1', kind: 'part' }, { id: 'f2', kind: 'part' }];
     const check = { days: DAYS, entry: ENTRY };
     const report = { world: RESERVE, size: 'mobile', online: true, items, order: items.map((i) => i.id), worldTasks: [], check };
     expect(passProblems(report)).toEqual([]);

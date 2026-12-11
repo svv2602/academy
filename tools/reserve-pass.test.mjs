@@ -1,5 +1,6 @@
 // The pure parts of tools/reserve-pass.mjs: the environment of the published reserve's walkthrough and the check of its
 // report (the part "reserve" of tools/worlds.mjs once «Заповідник» is published; piece 10 of docs/worlds/world-6.md).
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import * as grey from './reserve-grey.mjs';
 import { NEED, PASS_KINDS, PASS_TIMEOUT_MS, RESERVE, SECRETS, WORLD_SKILLS, passEnv, passProblems, passTimeoutMs } from './reserve-pass.mjs';
@@ -13,6 +14,8 @@ function report() {
   const items = [
     ...['burmylo', 'leleka', 'shustriachka', 'povilna', 'kovzanchyk'].map((id) => ({ id, kind: 'chain', how: 'act' })),
     { id: 'toured', kind: 'flyover', how: 'auto' }, { id: 'feather_clock', kind: 'part', how: 'act' }, { id: 'feather_rink', kind: 'part', how: 'act' },
+    // the secrets and the pet of piece 8 and piece 6
+    ...SECRETS.map((id) => ({ id, kind: 'secret', how: 'act' })), { id: 'pet', kind: 'pet', how: 'act' },
     { id: 'final', kind: 'finale', how: 'act' },
   ];
   return { world: RESERVE, size: 'mobile', online: true, need: readNeed(NEED).label, items, order: items.filter((i) => i.kind !== 'part').map((i) => i.id),
@@ -30,7 +33,10 @@ describe('tools/reserve-pass.mjs', () => {
 
   it('the world\'s lists are the grey build\'s, one list for both', () => {
     expect([PASS_KINDS, PASS_TIMEOUT_MS]).toEqual([grey.PASS_KINDS, grey.PASS_TIMEOUT_MS]);
-    expect(SECRETS).toEqual([]);
+    // the secrets the world lays (src/worlds/reserve/secrets.ts RESERVE_SECRETS)
+    const src = readFileSync(new URL('../src/worlds/reserve/secrets.ts', import.meta.url), 'utf8');
+    const ids = /export const CHEST_FLAG = '([^']+)', AURORA_FLAG = '([^']+)', NEST_FLAG = '([^']+)', MIRAGE_FLAG = '([^']+)'/.exec(src);
+    expect(SECRETS).toEqual(ids?.slice(1));
   });
 
   it('a walkthrough that came to its end has nothing wrong; one checked against a grey build\'s numbers is not enough', () => {

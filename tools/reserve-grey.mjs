@@ -41,10 +41,10 @@ export const RESERVE = 'reserve';
 export const REACHED = 3.5;
 /**
  * The kinds of the items the walkthrough of the grey build must have done itself (tools/world-pass.mjs GREY_BUILD): step
- * 1 has no secrets, no pet and no cut-scenes yet. The feathers that lie in the world are done on the way, inside their
+ * 1 had none but these; the pet came with piece 6 and the secrets with piece 8; no cut-scenes yet. The feathers that lie in the world are done on the way, inside their
  * chains (the pass takes them as the chain's step `part`): the report must list PARTS_IN_WORLD of them.
  */
-export const PASS_KINDS = ['chain', 'flyover', 'finale'];
+export const PASS_KINDS = ['chain', 'flyover', 'secret', 'pet', 'finale'];
 /** How many parts of the artifact lie in the world (src/worlds/reserve/index.ts FEATHERS; GREY_BUILD.part). */
 export const PARTS_IN_WORLD = 2;
 
