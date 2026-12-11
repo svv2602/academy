@@ -68,6 +68,10 @@ const S = {
     t_story: 'Подивись, що сталося. Скільки стало?',
     // the funny word problems (LEARN-41, PLAY-63): the cat's question of one, and its offer of the problem of the day
     t_riddle: 'Прочитай задачку і порахуй!', riddle_offer: 'У мене є смішна задачка! Хочеш?',
+    // «Міри», the school of the sea (src/game/tasks/measure.ts): the questions, and the units written under the picture
+    t_metres: 'Скільки тут метрів?', t_metres_more: 'На скільки метрів одна довша за другу?',
+    t_litres: 'Скільки тут літрів?', t_litres_left: 'Скільки літрів залишилось?', t_kilos: 'Скільки кілограмів важить?',
+    u_m: 'м', u_l: 'л', u_kg: 'кг',
     h1_sum3: 'Знайди два числа, які разом дають десять. Почни з них.',
     h1_chain: 'Спочатку зроби першу дію, а потім другу.', h2_chain: 'Рахуймо разом, дія за дією.',
     h1_exprs: 'Спочатку порахуй, скільки ліворуч, а потім — скільки праворуч.', h2_exprs: 'Порахуймо разом кожен бік і порівняємо.',
@@ -117,7 +121,7 @@ const S = {
     p_diff: 'Складність', d0: 'Авто', d1: 'Легко', d2: 'Середньо', d3: 'Складно',
     // --- the skills after LEARN-03 and R34, the level fixed per skill (LEARN-15), the week and the hard examples (PLAY-15)
     sk_series: 'Числовий ряд', sk_pattern: 'Закономірності', sk_memory: 'Памʼять', sk_classify: 'Класифікація', sk_compose: 'Склад числа', sk_attention: 'Уважність', sk_assemble: 'Складання картинки',
-    sk_en_words: 'Англійські слова', sk_en_phrases: 'Англійські фрази', sk_en_read: 'Читання англійською', sk_read: 'Читання', sk_problems: 'Задачі',
+    sk_en_words: 'Англійські слова', sk_en_phrases: 'Англійські фрази', sk_en_read: 'Читання англійською', sk_read: 'Читання', sk_problems: 'Задачі', sk_measure: 'Міри',
     p_fix: 'Закріпити рівень', p_fix_note: 'Авто — гра сама підбирає рівень за відповідями дитини.',
     p_time: 'Час гри за 7 днів', p_total: 'Усього', p_min: '{n} хв',
     p_hard: 'Пʼять найважчих прикладів', p_hard_none: 'Поки немає прикладів із помилками.',
@@ -419,6 +423,8 @@ const SPOKEN = {
   t_sum3: 'warm', t_chain: 'warm', t_exprs: 'warm', t_gap: 'warm', t_story: 'warm',
   // LEARN-41, PLAY-63: the funny word problems
   t_riddle: 'warm', riddle_offer: 'joy',
+  // «Міри», the school of the sea
+  t_metres: 'warm', t_metres_more: 'warm', t_litres: 'warm', t_litres_left: 'warm', t_kilos: 'warm',
   h1_sum3: 'warm', h1_chain: 'warm', h2_chain: 'warm', h1_exprs: 'warm', h2_exprs: 'warm', h1_gap: 'warm', h2_gap: 'warm',
   shop_hi: 'warm', shop_more: 'warm', shop_bought: 'joy', shop_deal: 'joy',
   sup_speed: 'joy', sup_jump: 'joy', sup_glow: 'joy', sup_tiny: 'joy', sup_giant: 'joy', sup_compass: 'warm', sup_all_found: 'warm',

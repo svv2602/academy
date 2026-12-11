@@ -576,6 +576,37 @@ const PLAY: Record<TaskType, (level: number, heard: Heard) => void | Promise<voi
     once(values, answer, 'the answer');
     must(Number(text(accepted(buttons))) === answer, 'the accepted option is not what the story comes to');
   },
+  // «Міри» (the school of the sea): the measure is worked out from the picture, as a child counts it - the metre cells of
+  // a rope (two ropes: the longer less the shorter), the litres of the barrel left and the jugs, the kilograms of the weights
+  measure(level) {
+    const st = stage(), cls = st.className;
+    const buttons = all(opts(), '.opt'), values = buttons.map((b) => Number(text(b)));
+    let answer: number, mode: string;
+    if (cls.includes('ms-len')) {
+      mode = 'metres';
+      const ropes = all(st, '.ms-rope').map((r) => all(r, '.ms-m').length);
+      must(ropes.length === 1 || ropes.length === 2, `${ropes.length} ropes`);
+      if (ropes.length === 2) must(level >= 4 && ropes[0] > ropes[1], 'two ropes only for a difference, the longer first');
+      answer = ropes.length === 1 ? ropes[0] : ropes[0] - ropes[1];
+    } else if (cls.includes('ms-vol')) {
+      mode = 'litres';
+      answer = all(st, '.ms-l').filter((e) => !e.classList.contains('ms-out')).length + all(st, '.ms-jug').length;
+    } else {
+      must(cls.includes('ms-mass'), `no mode of the measure in "${cls}"`);
+      mode = 'kilograms';
+      const kg = all(st, '.ms-w').map((w) => Number(w.dataset.kg));
+      kg.forEach((w) => must([1, 2, 5, 10].includes(w), `a weight of ${w} kg`));
+      if (level === 1) must(kg.every((w) => w === 1), 'level 1 weighs with weights of 1 kg only');
+      answer = kg.reduce((x, y) => x + y, 0);
+    }
+    seen = `${mode}: ${answer}; options ${values.join(' ')}`;
+    between(answer, 1, [0, 5, 10, 10][level], 'the measure');
+    must(text(st.querySelector<HTMLElement>('.ms-ask')!).startsWith('?'), 'the question of the unit is not under the picture');
+    must(buttons.length === 4, `${buttons.length} options, declared 4`);
+    distinct(values, 'options');
+    once(values, answer, 'the measure');
+    must(Number(text(accepted(buttons))) === answer, 'the accepted option is not the measure of the picture');
+  },
 };
 
 const TYPES = Object.keys(PLAY) as TaskType[];

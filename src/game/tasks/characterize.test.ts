@@ -167,6 +167,12 @@ const EXPECTED: Record<Printed, [string, string, string]> = {
     'b11e5363 e6436251 cb318b79 e6321958 264f77d1 e6321958 586e9c0a d70eef2c 5702586a 2a0ceb85',
     '2ce4a82f bfcd5aae 826196dc a6220afb ebe72d1d d8f64fe2 ab57104d fb418e3c 51e132c7 d074e091',
   ],
+  // «Міри», the school of the sea (./measure.ts): recorded as the kind came, 2026-12-11
+  measure: [
+    '3f91edcf 523d057e e741a28d 152b2a5d b45a2730 3f91edcf 278dd994 b45a2730 88e73346 e741a28d',
+    'e902001d 79d06f82 3b7ddd56 3cc3ae95 40c1ce66 8795e58f e392c3ed 798d4cb3 85d55c50 7cf649e6',
+    '97a017ba c4283720 3029969f 6a7a7538 ddfc8646 f0e09f7e 15de502c 8ea93ffe 85d55c50 ee8c051f',
+  ],
 };
 
 describe('one seed builds the same task as before the split (ARCH-09, R20)', () => {

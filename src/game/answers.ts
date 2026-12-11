@@ -42,6 +42,8 @@ export const SLOW_BOUND: Readonly<Record<string, number>> = {
   en_give: LONG, tell: LONG, en_word: LONG, en_talk: LONG, recipe: LONG,
   // a story to read and work out (LEARN-41) - no data of hers yet: to be checked against save.answers
   riddle: LONG,
+  // the measures of the school of the sea: a picture to count, one number - but a unit to think of: as a story
+  measure: LONG,
   // the logic tasks of the pack (LEARN-33) with one answer to work out: a row of numbers, a row of figures, a table
   seq: LONG, rowfix: LONG, matrix: LONG,
 };

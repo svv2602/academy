@@ -19,7 +19,9 @@ export type TaskType = 'count' | 'add' | 'sub' | 'compare' | 'pattern' | 'odd' |
   // the tasks in breadth (LEARN-27, src/game/wide.ts): given on the top level of addition and take away
   | 'sum3' | 'gap' | 'chain' | 'exprs' | 'story'
   // Season 3: the funny word problems (LEARN-41, ./riddle.ts), the skill "Задачі"
-  | 'riddle';
+  | 'riddle'
+  // the school of the sea (the customer's «школу пробуем на море» of 2026-12-11, ./measure.ts): metres, litres, kilograms
+  | 'measure';
 /**
  * The logic tasks of the pack (LEARN-33, src/logic/): harder rows of numbers and of figures, counting figures, a table
  * of two rules, a square of pictures, sticks. Given in breadth on the top level of the logic skills (src/game/wide.ts).

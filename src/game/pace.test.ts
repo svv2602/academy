@@ -30,7 +30,7 @@ describe('what is long (answers.ts)', () => {
       count: 30_000, add: 30_000, sub: 30_000, compare: 30_000, pattern: 30_000, odd: 30_000, missing: 30_000, neighbors: 30_000, signs: 30_000,
       en_tap: 30_000, en_count: 30_000,
       order: 45_000, house: 45_000, note: 45_000, sum3: 45_000, gap: 45_000, chain: 45_000, exprs: 45_000, story: 45_000,
-      en_letter: 30_000, en_give: 45_000, tell: 45_000, en_word: 45_000, en_talk: 45_000, recipe: 45_000, riddle: 45_000,
+      en_letter: 30_000, en_give: 45_000, tell: 45_000, en_word: 45_000, en_talk: 45_000, recipe: 45_000, riddle: 45_000, measure: 45_000,
       seq: 45_000, rowfix: 45_000, matrix: 45_000,
     });
     expect([SLOW_SAMPLES, SLOW_TIMES, SLOW_CAP]).toEqual([5, 3, 90_000]);

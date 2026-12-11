@@ -55,14 +55,14 @@ describe('after a mistake: "try again", then the whole line of its rung, then wh
     count: 'h1_count', add: 'h1_add', sub: 'h1_sub', compare: 'h_compare', pattern: 'h_pattern',
     odd: 'h_odd', order: 'h_order', sort: 'h_sort', simon: 'h1_simon', missing: 'h1_missing', house: 'h1_house',
     neighbors: 'h1_neighbors', signs: 'h1_signs', en_count: 'h1_count', sum3: 'h1_sum3', gap: 'h1_gap',
-    chain: 'h1_chain', exprs: 'h1_exprs', story: 'h1_chain', riddle: 'h2_note',
+    chain: 'h1_chain', exprs: 'h1_exprs', story: 'h1_chain', riddle: 'h2_note', measure: 'h1_count',
   };
   /** The line of rung 2 (solved together on screen). Rung 3 is the same line for every type. */
   const HINT2: Record<Hinted, Key> = {
     count: 'h_count', add: 'h_count', sub: 'h_left', compare: 'h2_compare', pattern: 'h2_pattern',
     odd: 'h2_odd', order: 'h2_order', sort: 'h2_sort', simon: 'h_simon', missing: 'h2_missing', house: 'h2_house',
     neighbors: 'h2_neighbors', signs: 'h2_signs', en_count: 'h_count', sum3: 'h2_add_cross', gap: 'h2_gap',
-    chain: 'h2_chain', exprs: 'h2_exprs', story: 'h2_chain', riddle: 'h2_chain',
+    chain: 'h2_chain', exprs: 'h2_exprs', story: 'h2_chain', riddle: 'h2_chain', measure: 'h_count',
   };
   const H3: Key = 'h3_show';
   /** The line said after mistake `k`. */
@@ -73,7 +73,7 @@ describe('after a mistake: "try again", then the whole line of its rung, then wh
     compare: '#taskStage .group.pickable', odd: '#taskStage .it.big', order: '#taskStage .opt.num',
     sort: '#taskOpts .basket', simon: '#taskStage .pad', missing: '#taskOpts .opt', house: '#taskOpts .opt',
     neighbors: '#taskOpts .opt', signs: '#taskOpts .opt', en_count: '#taskOpts .opt', sum3: '#taskOpts .opt', gap: '#taskOpts .opt',
-    chain: '#taskOpts .opt', exprs: '#taskOpts .opt', story: '#taskOpts .opt', riddle: '#taskOpts .opt',
+    chain: '#taskOpts .opt', exprs: '#taskOpts .opt', story: '#taskOpts .opt', riddle: '#taskOpts .opt', measure: '#taskOpts .opt',
   };
   /**
    * The task a type must have on screen for its lines above: of three addends the one with two numbers that make ten
@@ -124,7 +124,7 @@ describe('after a mistake: "try again", then the whole line of its rung, then wh
    * the glowing gem, things that left, the counted glow, a pulsing answer, the repeating unit, the replayed show,
    * the counted cells of the neighbours, the things of both numbers of the signs.
    */
-  const REVEAL = '.it > i, .group > em, .dots, .up, .dots-up, .grow, .shrink, .alike, .track, .try, .own, .glow, .away, .it.hit, .pulse, .cell.said, .side .tens, .riddle-parts, .riddle-s.crossed';
+  const REVEAL = '.it > i, .group > em, .dots, .up, .dots-up, .grow, .shrink, .alike, .track, .try, .own, .glow, .away, .it.hit, .pulse, .cell.said, .side .tens, .riddle-parts, .riddle-s.crossed, .ms-u > i';
   const revealed = () => all(root(), REVEAL).length > 0
     || stage().classList.contains('units') || stage().classList.contains('watch');
   const pulsing = () => all(root(), '.pulse');

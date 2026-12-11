@@ -25,7 +25,7 @@ function at(skill: SkillId, level: number) {
 describe('the skills of the ladder (LEARN-03, R38)', () => {
   it('are the eleven of docs/11-learning.md, "logic" split into four, attention and assembling a picture (from the second world), then the four of Season 2 and the word problems of Season 3, in the order of the parents\' section', () => {
     expect(SKILLS).toEqual(['count', 'add', 'sub', 'compare', 'series', 'pattern', 'memory', 'classify', 'compose', 'attention', 'assemble',
-      'en_words', 'en_phrases', 'en_read', 'read', 'problems']);
+      'en_words', 'en_phrases', 'en_read', 'read', 'problems', 'measure']);
     expect(SKILLS).not.toContain('logic');
     expect(SEASON2_SKILLS).toEqual(['en_words', 'en_phrases', 'en_read', 'read']);
   });
@@ -40,7 +40,7 @@ describe('the skills of the ladder (LEARN-03, R38)', () => {
     expect(START).toEqual({ compose: 3, en_words: 2, en_phrases: 2, read: 3 });
     for (const k of SKILLS) expect(statOf(s, k).level, k).toBe(START[k] ?? LEVELS[k][0]);
     for (const k of SKILLS) expect(startLevel(k), k).toBe(START[k] ?? 1);
-    expect(LATE_SKILLS).toEqual(['attention', 'assemble', 'en_read', 'problems']);
+    expect(LATE_SKILLS).toEqual(['attention', 'assemble', 'en_read', 'problems', 'measure']);
     for (const k of LATE_SKILLS) { expect(s.skills[k], k).toBeUndefined(); expect(levelFor(s, k)).toBe(1); }
   });
 
@@ -74,10 +74,10 @@ describe('the skills of the ladder (LEARN-03, R38)', () => {
   it('attention is shown to the grown-ups only once a task of it is recorded; recording writes its counters', () => {
     const s = defaultSave();
     expect(shownSkills(s)).not.toContain('attention');
-    expect(shownSkills(s)).toHaveLength(SKILLS.length - 3 - SEASON2_SKILLS.length);   // attention, assembling, the word problems
+    expect(shownSkills(s)).toHaveLength(SKILLS.length - 4 - SEASON2_SKILLS.length);   // attention, assembling, the word problems, the measures
     recordTask(s, 'attention', 0);
     expect(s.skills.attention).toEqual({ level: 2, streak: 0, tasks: 1, first: 1, errors: 0 });   // the fast climb: one clean solve, one level
-    expect(shownSkills(s)).toEqual(SKILLS.filter((k) => k !== 'assemble' && k !== 'problems' && !SEASON2_SKILLS.includes(k)));
+    expect(shownSkills(s)).toEqual(SKILLS.filter((k) => k !== 'assemble' && k !== 'problems' && k !== 'measure' && !SEASON2_SKILLS.includes(k)));
   });
 
   it('a skill of Season 2 is shown to the grown-ups once a task of it is recorded (an English word read writes its counters then)', () => {
@@ -99,7 +99,7 @@ describe('the skills of the ladder (LEARN-03, R38)', () => {
       // the tasks in breadth (LEARN-27): recorded to the skill that asked for them, these are their own
       sum3: 'add', gap: 'sub', chain: 'add', exprs: 'add', story: 'sub',
       // the kinds of Season 2, step 3 (LEARN-34, LEARN-38): the second skill they note is not theirs (`alsoOf`)
-      en_give: 'en_phrases', tell: 'read', en_letter: 'en_read', en_word: 'en_read', en_talk: 'en_phrases', recipe: 'read', riddle: 'problems',
+      en_give: 'en_phrases', tell: 'read', en_letter: 'en_read', en_word: 'en_read', en_talk: 'en_phrases', recipe: 'read', riddle: 'problems', measure: 'measure',
     });
     for (const k of Object.values(SKILL)) expect(SKILLS).toContain(k);
     // every skill is trained by some kind of task (the composition of a number: the missing addend and the house), but
