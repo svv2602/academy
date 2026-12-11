@@ -200,6 +200,13 @@ dedicated to the public domain under CC0 1.0; viewed and accepted by the lead on
 рисуем, страницы сказочной книги»). Made into a 9-slice of its corners and a run of each edge, its paper made transparent, by
 `sharp`.
 
+`src/ui/frames/thin.webp` (the thin frame of the small cards of a choice and a trade: a golden line with sprigs at its corners)
+and `src/ui/frames/scroll.webp` (the cat's line: an unrolled scroll) — generated with the model Seedream 5.5 through the
+Magnific service on 2026-12-10/11 (paid Plus subscription), dedicated to the public domain under CC0 1.0; viewed and accepted by
+the lead on the customer's charge of 2026-12-11 («да, рисуем, страницы сказочной книги»). Made by `sharp`: the frame into a
+9-slice of its corners and a run of each edge, its paper made transparent; the scroll into its two rolled ends and a run of its
+middle.
+
 Cut-scene frames of the first world (WORLD-13; `public/story/`), each file:
 `w1_intro_1.webp`, `w1_intro_2.webp`, `w1_intro_3.webp`, `w1_intro_4.webp`, `w1_intro_5.webp`, `w1_crystal_1.webp`,
 `w1_crystal_2.webp`, `w1_crystal_3.webp` — generated with the model `google/gemini-3-pro-image` through the OpenRouter

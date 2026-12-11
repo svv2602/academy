@@ -869,3 +869,19 @@ body.building #giftCaption { display: none !important; }
 @media (max-height: 480px) {
   #shop .shop-card::before, #book .book-card::before { border-width: 34px; border-image-width: 34px; }
 }
+
+/* The small cards of a choice and a trade (#trade): the same paper in a thin frame - a golden line with sprigs at its
+   corners (src/ui/frames/thin.webp), a layer under the card's content: the buttons' room to the card's edge is the same. */
+body #trade .tr-card { background: #f8efde; isolation: isolate; }
+#trade .tr-card::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+  border: 22px solid transparent; border-image: url('./ui/frames/thin.webp') 95 / 22px / 0 round; }
+/* The cat's line (#bubble, and the shop's and the book's beside their cards): an unrolled scroll (src/ui/frames/scroll.webp,
+   its rolled ends kept, its middle stretched), a layer under the line; the line keeps its box but a little more room at
+   its sides, for the rolls. */
+#bubble, #shopSay, #bookSay { background: transparent; box-shadow: none; isolation: isolate; }
+#bubble::before, #shopSay::before, #bookSay::before { content: ''; position: absolute; inset: -6px 0; z-index: -1; pointer-events: none;
+  border-style: solid; border-color: transparent; border-width: 0 20px; border-image: url('./ui/frames/scroll.webp') 0 70 fill / 0 20px / 0 stretch;
+  filter: drop-shadow(0 4px 6px rgba(90,60,130,.25)); }
+#bubble { padding-left: 24px; padding-right: 28px; }
+body.touring #bubble { padding-left: 22px; padding-right: 26px; }
+#shopSay, #bookSay { padding-left: 24px; padding-right: 24px; }
