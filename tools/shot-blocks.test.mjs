@@ -141,7 +141,8 @@ describe('tools/ci-pieces.mjs: the narrowed plan', () => {
 
   it('with a real git: a line changed inside the block "trade" plays tasks3; a line outside every block plays everything', () => {
     const dir = mkdtempSync(join(tmpdir(), 'shot-blocks-'));
-    const git = (args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    // the buffer of the plan's own git (tools/ci-pieces.mjs): tools/shot.mjs is past the 1 MiB of execFileSync's default
+    const git = (args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
     try {
       git(['init', '-q']); git(['config', 'user.email', 'test@example.invalid']); git(['config', 'user.name', 'test']);
       execFileSync('mkdir', ['-p', join(dir, 'tools')]);
