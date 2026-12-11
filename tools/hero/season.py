@@ -541,7 +541,7 @@ def lin(c):
 SW_UV = {}
 for i, (name, col) in enumerate(SW.items()):
     gx, gy = i % 4, i // 4
-    sw_px[gy * 16:(gy + 1) * 16, gx * 16:(gx + 1) * 16, :3] = lin(hexc(col))
+    sw_px[gy * 16:(gy + 1) * 16, gx * 16:(gx + 1) * 16, :3] = hexc(col)   # the picture is read as sRGB: as they are
     SW_UV[name] = ((gx * 16 + 8) / 64, (gy * 16 + 8) / 64)
 sw_img.pixels.foreach_set(sw_px.ravel())
 # a generated image loses its pixels when copied (the atlas copies every thing's image): through a file
@@ -613,6 +613,7 @@ neck_pts = points(her, lambda q, c: q == 0 and abs(c.x) < 0.1 and abs(c.z - neck
 over_objs = [objs[0] for objs, c, im in things if c['id'] in ('scarf', 'jacket', 'raincoat')]
 over_pts = near_pts + [o.matrix_world @ v.co for o in over_objs for v in o.data.vertices
                        if abs((o.matrix_world @ v.co).x) < 0.16 and zc - 0.2 < (o.matrix_world @ v.co).z < neck.z + 0.05]
+over_ring = [o.matrix_world @ v.co for o in over_objs for v in o.data.vertices]
 amulet_rows = []
 for vi, (kind, pts) in enumerate((('near', near_pts), ('over', over_pts))):
     front = chest_front(pts, M['cell_m'] * K)
@@ -636,7 +637,9 @@ for vi, (kind, pts) in enumerate((('near', near_pts), ('over', over_pts))):
     o_mid = piece(bm, f'amulet-{kind}-middle', 'middle')
     # the cord: round her neck (or the scarf) at its foot, then down to the top of the rim, off her chest
     zn = neck.z - M['cord_down'] * K
-    ring = [p for p in neck_pts if abs(p.z - zn) < 0.025 and abs(p.x) < M['neck_x'] * K]   # her neck: not the shoulders, not a collar
+    # round her neck (not the shoulders, not a collar) - or, over a scarf or a coat, round them at the same height
+    wide = M['over_x'] if kind == 'over' else M['neck_x']
+    ring = [p for p in (neck_pts if kind == 'near' else neck_pts + over_ring) if abs(p.z - zn) < 0.025 and abs(p.x) < wide * K]
     rx = max(abs(p.x) for p in ring) + gap
     yb = max(p.y for p in ring) + gap
     yf = min(p.y for p in ring if abs(p.x) < rx * 0.5) - gap
