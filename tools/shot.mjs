@@ -2054,6 +2054,11 @@ try {
             for (let i = 0; i < d.length; i += 4) if ((zone[i] & 15) === 4 && diff(plain, d, i)) out.socks++;
             W.wear('shoes'); W.shoeColor(null);
             if (now().some((v, i) => i % 4 !== 3 && Math.abs(v - plain[i]) > 2)) out.errors.push('white shoes are not the texture as it was');
+            // the shapes on the shoes (src/game/hero-feet.ts): a bow on each shoe with the bow, wings on each winged one, none else
+            const shapes = () => { const n = []; __game.hero.model.traverse((o) => { if (/^hero-(bow|wing)-/.test(o.name) && o.visible) n.push(o.name); }); return n.sort().join(','); };
+            const wantShapes = { shoes: '', boots: '', bow: 'hero-bow-l,hero-bow-r', winged: 'hero-wing-l,hero-wing-r' };
+            for (const [pair, want] of Object.entries(wantShapes)) { W.wear(pair); if (shapes() !== want) out.errors.push(`${pair}: the shapes on the shoes are "${shapes()}", "${want}" wanted`); }
+            W.wear('shoes');
             out.errors = out.errors.slice(0, 5);
             return out;
           });
@@ -2070,12 +2075,22 @@ try {
           for (const id of ['waves', 'candy']) if (wr.edge[id] < 3000) wardrobeFail(`the trim of ${id} painted only ${wr.edge[id]} texels of the dress's edge`);
           if (wr.shoes < 50000) wardrobeFail(`a colour of the shoes painted only ${wr.shoes} texels of them`);
           if (wr.socks < 10000) wardrobeFail(`the boots painted only ${wr.socks} texels of the socks`);
+          // the winged shoes' wings beat as she stands (src/game/gear.ts update -> hero-feet.ts)
+          await g(() => __game.wardrobe.wear('winged'));
+          const beat = await g(() => __game.hero.model.getObjectByName('hero-wing-l')?.quaternion.toArray().join(','));
+          await gameWait(0.13);
+          if (beat === undefined || beat === (await g(() => __game.hero.model.getObjectByName('hero-wing-l')?.quaternion.toArray().join(',')))) wardrobeFail('the wings of the winged shoes do not beat');
           // from the front (the camera on her other side): the dress's front and the shoes' toes
           await g(() => { __game.teleport(0, 14); __game.cam.yaw = Math.PI; __game.closeup(3.2); });
-          for (const [pattern, shoes, color] of [['dots', 'shoes', '#ff5a5f'], ['starry', 'shoes', '#ffd54f'], ['rainbow', 'boots', '#b388ff'], ['waves', 'shoes', '#5cc8ff'], ['candy', 'bow', '#ffffff'], ['stripes', 'shoes', '#ff5a5f']]) {
+          for (const [pattern, shoes, color] of [['dots', 'shoes', '#ff5a5f'], ['starry', 'winged', '#ffd54f'], ['rainbow', 'boots', '#b388ff'], ['waves', 'shoes', '#5cc8ff'], ['candy', 'bow', '#ffffff'], ['stripes', 'shoes', '#ff5a5f']]) {
             await g(([p, sh, c]) => { __game.wardrobe.wear(p); __game.wardrobe.wear(sh); __game.wardrobe.shoeColor(c); }, [pattern, shoes, color]);
             await gameWait(0.4); await shot(`hero-wardrobe-${pattern}`);
           }
+          // the shapes on the shoes near (the feet at the frame's foot): the bow on the toe, the wings at the heel
+          await g(() => { __game.closeup(2.2); __game.wardrobe.wear('winged'); __game.wardrobe.shoeColor('#ffd54f'); });
+          await gameWait(0.4); await shot('hero-feet-winged');
+          await g(() => { __game.wardrobe.wear('bow'); __game.wardrobe.shoeColor('#5cc8ff'); });
+          await gameWait(0.4); await shot('hero-feet-bow');
           await g(() => __game.closeup(null));
           await g(([x, z]) => __game.teleport(x, z), back); await gameWait(0.5);
           console.log(`her wardrobe: ${Object.entries(wr.dress).map(([k, n]) => `${k} ${n}`).join(', ')} dress texels (edge: waves ${wr.edge.waves}, candy ${wr.edge.candy}); sleeves: ${Object.entries(wr.sleeves).filter(([, n]) => n).map(([k, n]) => `${k} ${n}`).join(', ')}; puffed vertices: starry ${wr.puff.starry}, rainbow ${wr.puff.rainbow}; shoes ${wr.shoes}, socks ${wr.socks}; nothing out of the zones`);

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Feet } from './hero-feet';
 import { gltf, type Rig } from '../core/assets';
 import type { Sparks } from './fx';
 import { BUILT, SATCHEL_MESH, satchelGeometry } from './gear-shapes';
@@ -132,7 +133,7 @@ const wetHidden = (id: GearId | null) => id === 'wings_petals' || (id !== null &
  * declares it, src/game/player.ts `swimming`): the wand and the petals stay worn but hidden, and show again as she
  * leaves the water. It is read as the gear is made and after every move (`update`).
  */
-export function createGear(rig: Rig, parts: GearModels, petals: readonly THREE.Object3D[], sparks: Sparks, water: () => boolean = () => false): Gear {
+export function createGear(rig: Rig & { feet?: Pick<Feet, 'update'> }, parts: GearModels, petals: readonly THREE.Object3D[], sparks: Sparks, water: () => boolean = () => false): Gear {
   const worn: Record<GearSlot, GearId | null> = { ...DEFAULT_GEAR };
   let wet = water();
   const show = (id: GearId | null, on: boolean) => {
@@ -192,6 +193,7 @@ export function createGear(rig: Rig, parts: GearModels, petals: readonly THREE.O
       show(id, true);
     },
     update(time, grounded) {
+      rig.feet?.update(time, grounded);    // the winged shoes' wings beat (./hero-feet.ts)
       if (water() !== wet) { wet = !wet; for (const slot of ['wand', 'wings', 'side'] as const) show(worn[slot], true); }
       const dt = lastTime < 0 ? 0 : Math.min(0.1, time - lastTime);
       lastTime = time;

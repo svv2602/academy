@@ -3,6 +3,7 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { gltf, type Rig } from '../core/assets';
 import type { WardrobeSave } from '../core/save';
 import ZONES from './hero-zones.json';
+import { createFeet, type Feet } from './hero-feet';
 import { cutOf, outfitOf, patternAt, sleeveAt, trimAt, type Outfit, type Paint } from './wardrobe';
 
 /**
@@ -337,6 +338,8 @@ function region(h: number, s: number, l: number) {
  */
 export async function buildHero(look: Look): Promise<Rig & {
   setLook(l: Look): void; headBone: THREE.Object3D; shoulder: number;
+  /** The shapes on her shoes - the bows, the winged shoes' wings (./hero-feet.ts); ./gear.ts beats the wings. */
+  feet: Feet;
   /**
    * The heroine's copies of the clips a world brings in a file of its own (`WORLD_CLIPS`, under their game names), with
    * the pelvis scaled as for the shared clips: the world lends them to her (Actor.lend) and takes them back as it is left.
@@ -378,6 +381,9 @@ export async function buildHero(look: Look): Promise<Rig & {
   const shoulder = bones.upperarm_l.getWorldPosition(new THREE.Vector3()).y * scale;
   mixer.stopAllAction(); mixer.uncacheRoot(model);   // back to the rest pose
   model.scale.setScalar(scale);
+  // the shapes on her shoes (./hero-feet.ts): found on the feet of the model in its rest pose, scaled
+  model.updateMatrixWorld(true);
+  const feet = createFeet(mesh, bones);
 
   // The look: dress and hair texels are found once in the source texture; a new colour keeps each texel's shading
   // (its lightness against the mean of its region). The wardrobe's zones (shoes, socks, the dress's gutter) come from
@@ -485,9 +491,10 @@ export async function buildHero(look: Look): Promise<Rig & {
       paint(l.dress, l.hair, outfit); painted = key;
       puff?.set(outfit.pattern !== 'plain' && cutOf(outfit.pattern).sleeves === 'puff');
     }
+    feet.set(outfit.shoes, outfit.shoeColor);
   }
   setLook(look);
 
   const root = new THREE.Group(); root.add(model);
-  return { root, model, clips, setLook, headBone: bones.Head, shoulder, worldClips };
+  return { root, model, clips, setLook, headBone: bones.Head, shoulder, worldClips, feet };
 }
