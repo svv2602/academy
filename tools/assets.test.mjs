@@ -8,9 +8,9 @@ import { readFileSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { MAX_PIP, MAX_WORLD } from './dist-size.mjs';
+import { MAX_HERO_NEW, MAX_PIP, MAX_WORLD } from './dist-size.mjs';
 import {
-  FIT, LAZY_PIP, MAX_FILE, MAX_TEXTURE, MAX_TOTAL, OUT_DIR, PROVENANCE, ROOT, SRC_DIR, WORLDS_DATA,
+  FIT, LAZY_HERO_NEW, LAZY_PIP, MAX_FILE, MAX_TEXTURE, MAX_TOTAL, OUT_DIR, PROVENANCE, ROOT, SRC_DIR, WORLDS_DATA,
   createIO, encodeTexture, listShipped, listSources, modelTextures, overBudget, readGlb, shippedPath, webpSize, worldOfModel,
 } from './assets.mjs';
 
@@ -55,12 +55,12 @@ describe('public/models is the output of npm run assets', () => {
 });
 
 describe('a model made with a service says so in its file (CREDITS.md)', () => {
-  it('the Meshy models carry asset.copyright and asset.extras.source; no other model claims Meshy', () => {
-    expect(Object.keys(PROVENANCE).sort()).toEqual(['extra/cat.glb', 'forest/borovik.glb', 'forest/kolyuchka.glb', 'forest/mudrena.glb', 'forest/owlet.glb', 'forest/shustrik.glb', 'forest/tropka.glb', 'hero/child.glb', 'pip/grandpa.glb', 'pip/pip.glb', 'sea/bulk.glb', 'sea/iskorka.glb', 'sea/khvylia.glb', 'sea/kleshnya.glb', 'sea/pantsyr.glb', 'sky/lazur.glb', 'sky/mertsal.glb', 'sky/veterok.glb', 'sweet/imbir.glb', 'sweet/kakao.glb', 'sweet/pastila.glb', 'sweet/tyanuchka.glb']);
+  it('the Meshy and Tripo models carry asset.copyright and asset.extras.source; no other model claims Meshy', () => {
+    expect(Object.keys(PROVENANCE).sort()).toEqual(['extra/cat.glb', 'forest/borovik.glb', 'forest/kolyuchka.glb', 'forest/mudrena.glb', 'forest/owlet.glb', 'forest/shustrik.glb', 'forest/tropka.glb', 'hero-new/child.glb', 'hero/child.glb', 'pip/grandpa.glb', 'pip/pip.glb', 'sea/bulk.glb', 'sea/iskorka.glb', 'sea/khvylia.glb', 'sea/kleshnya.glb', 'sea/pantsyr.glb', 'sky/lazur.glb', 'sky/mertsal.glb', 'sky/veterok.glb', 'sweet/imbir.glb', 'sweet/kakao.glb', 'sweet/pastila.glb', 'sweet/tyanuchka.glb']);
     for (const [rel, made] of Object.entries(PROVENANCE)) {
       const asset = json.get(rel)?.asset;
       expect(asset?.copyright, `${rel}: ${RUN}`).toBe(made.copyright);
-      expect(asset?.copyright, rel).toMatch(/Meshy/);
+      expect(asset?.copyright, rel).toMatch(/Meshy|Tripo/);
       expect(asset?.extras?.source, `${rel}: ${RUN}`).toEqual(made.source);
     }
     // the textured nature of tools/usd2glb.py says "Quaternius, CC0 1.0" there: its own, kept
@@ -104,6 +104,14 @@ describe('asset budget (docs/15-tech.md)', () => {
     const own = shipped.filter((f) => f.startsWith(LAZY_PIP));
     expect(own.length, 'Pip ships his model').toBeGreaterThan(0);
     expect(own.reduce((s, f) => s + statSync(at(f)).size, 0)).toBeLessThanOrEqual(MAX_PIP);
+  });
+
+  it('keeps the new heroine\'s lazy folder (hero-new/) out of MAX_TOTAL and holds it to MAX_HERO_NEW (the lead, 2026-12-11)', () => {
+    expect(LAZY_HERO_NEW).toBe('hero-new/');
+    const core = Array.from({ length: 10 }, (_, i) => ({ path: `extra/${i}.glb`, size: MAX_TOTAL / 10 }));
+    const her = [{ path: 'hero-new/child.glb', size: MAX_HERO_NEW - 600_000 }, { path: 'hero-new/tex/T.webp', size: 600_000 }];
+    expect(overBudget([...core, ...her], [])).toEqual([]);
+    expect(overBudget([...her, { path: 'hero-new/tex/more.webp', size: 1 }], [])).toEqual([`${OUT_DIR}/hero-new/: ${MAX_HERO_NEW + 1} bytes in total, the limit is ${MAX_HERO_NEW} (the new heroine, out of the first load)`]);
   });
 
   it('counts a next world apart from the core (TECH-09): its models go to worlds-data/<id>/, up to MAX_WORLD of their own', () => {

@@ -16,6 +16,8 @@ export const EN = 'en';
  * 2026-11-28) - the game brings it in the background once the first world is finished, into a cache of its own.
  */
 export const PIP = 'pip';
+/** The group of the new heroine's model (models/hero-new/), out of the first load while she is behind ?hero=new. */
+export const HERO_NEW = 'hero-new';
 /**
  * The group of the pictures (art/: the funny word problems' pictures, the book's): a lazy bank of pictures, as the bank of
  * clips - out of the first load, fetched when first shown, kept in a cache of its own (src/core/art.ts), a limit of its own.
@@ -49,6 +51,11 @@ export const isArt = (path) => path.startsWith('art/');
 /** A file of Pip's model: the folder models/pip/ (his .glb and its tex/). */
 export const isPip = (path) => path.startsWith('models/pip/');
 /**
+ * A file of the new heroine's model (src/game/hero.ts, ?hero=new): the folder models/hero-new/ (her .glb and its tex/).
+ * Out of the first load and never precached while she is only behind the flag (the lead, 2026-12-11).
+ */
+export const isHeroNew = (path) => path.startsWith('models/hero-new/');
+/**
  * A file of Pip's grandpa and his airship in Pip's folder (Season 2, step 3, WORLD-28; the lead's decision of 2026-12-02:
  * one lazy folder, one revision and cache): grandpa.glb, its texture tex/grandpa.webp, airship.glb. `path` relative to
  * the build (models/pip/...) or to public/models (pip/...).
@@ -65,12 +72,13 @@ export function worldOf(path, worlds = []) {
   return inside !== undefined && WORLD_FOLDERS.includes(folder) && worlds.includes(id) ? id : null;
 }
 
-/** The group of a file of the build: BANK, EN, ART, PIP, `world:<id>` for a file of one of the next `worlds`, CORE for the rest. */
+/** The group of a file of the build: BANK, EN, ART, PIP, HERO_NEW, `world:<id>` for a file of one of the next `worlds`, CORE for the rest. */
 export function groupOf(path, worlds = []) {
   if (isBank(path)) return BANK;
   if (isEn(path)) return EN;
   if (isArt(path)) return ART;
   if (isPip(path)) return PIP;
+  if (isHeroNew(path)) return HERO_NEW;
   const id = worldOf(path, worlds);
   return id === null ? CORE : worldGroup(id);
 }

@@ -137,7 +137,8 @@ export default defineConfig(({ mode }) => {
         // The pictures (public/art/, src/core/art.ts) are a lazy bank the same way: out of the list, fetched when first shown,
         // kept in the cache "art" at <art>/<name>.webp?h=<revision>.
         // Pip's model (models/pip/) is lazy too: out of the list, kept in the cache "pip-<revision>" (see above).
-        workbox: { globPatterns: ['**/*.{js,css,html,glb,mp3,svg,png,webp,woff2}'], globIgnores: ['bank/**', 'en/**', `${ART_BANK}/**`, 'models/pip/**', ...worldGlobs(apart)], maximumFileSizeToCacheInBytes: 4_000_000,
+        // The new heroine (models/hero-new/, ?hero=new) is out of the list while she is only behind the flag: fetched from the network.
+        workbox: { globPatterns: ['**/*.{js,css,html,glb,mp3,svg,png,webp,woff2}'], globIgnores: ['bank/**', 'en/**', `${ART_BANK}/**`, 'models/pip/**', 'models/hero-new/**', ...worldGlobs(apart)], maximumFileSizeToCacheInBytes: 4_000_000,
           clientsClaim: true, skipWaiting: false,
           manifestTransforms: [list.api.precache, packs.api.precache],
           runtimeCaching: [{
