@@ -23,7 +23,7 @@ import { exploreOf, halfExplored } from '../../game/explore';
 import { goldFrames, goldShelves } from './gold-frame';
 import CLIPS from './clips.json';
 import { strings } from './strings';
-import { buildTreeLook, loadTreeLook, treeStage, type TreeLoads, type TreeStage } from './tree-look';
+import { buildTreeLook, loadTreeLook, treeShape, treeStage, type TreeLoads, type TreeStage } from './tree-look';
 import { buildKeepsakes } from './keepsakes';
 import { CAULDRON, callGeometry, cauldronGeometry, paintCall } from './cauldron-look';
 import { openCauldron } from '../../ui/cauldron';
@@ -50,6 +50,8 @@ import { stumpAt } from './tree-look';
 import { note, sfx, speaking } from '../../core/audio';
 import { WAKE_S, buildArches, buildNestLook, loadArchLook, type ArchLoads } from './arch-look';
 import { t, tf, type SpokenKey } from '../../ui/strings';
+import { HUB_HEMI, buildHubWinter, dressHubWinter } from './winter-look';
+import { isWinter } from '../../game/season';
 import { buildGladeLook, loadGladeLook, type GladeLoads } from './glade-look';
 import { buildRingLook, loadRingLook, placeRing, type RingLoads } from './ring-look';
 import { buildLife } from './life-look';
@@ -220,7 +222,9 @@ function buildSky(scene: THREE.Scene): WorldSky {
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05;
   const cam = sun.shadow.camera;
   cam.left = -28; cam.right = 28; cam.top = 28; cam.bottom = -28; cam.near = 1; cam.far = 120;
-  scene.add(new THREE.HemisphereLight('#e6f4ff', '#9ccf7a', 1.25), sun, sun.target);
+  const hemi = new THREE.HemisphereLight('#e6f4ff', '#9ccf7a', 1.25);
+  hemi.name = HUB_HEMI;
+  scene.add(hemi, sun, sun.target);
   return { sun, sunOffset: new THREE.Vector3(16, 34, 12) };
 }
 
@@ -462,6 +466,12 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   const dozeGoal = dozing.length > 0 ? open.find((p) => p.world === dozing[0].before)?.at ?? null : null;
   // ... then, while the cauldron calls, to it
   // ... then to a ripe bed of the garden, then, while the cauldron calls, to it (the order of the cat's word, hubLeft)
+  // the hub's winter (WORLD-31 step 2, ./winter-look.ts): once everything stands, the heroine and the cat as they are
+  if (isWinter()) {
+    dressHubWinter(scene, sky.sun, (o) => o === g.hero.root || o === g.cat.root || o === g.pets.follower?.root);
+    // the fir with its garland, the drifts, the lights on the Tree's low branches (two draw calls)
+    buildHubWinter(scene, treeShape().branches.map((b) => b.curve), ground.block);
+  }
   const frameGoal = () => open.find((p) => !done(p.world!))?.at ?? dozeGoal ?? ripeBed() ?? (calling !== null ? cauldronAt : null) ?? (LEAD_HOME && home.world !== null ? home.at : null);
   return {
     frame: {

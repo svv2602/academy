@@ -26,7 +26,7 @@ export function seasonOfMonth(month: number): Season {
  * The seasons each place is made for, besides its summer (the steps of docs/worlds/seasons.md, one by one). A season not
  * listed is shown as the summer - the stone of the amulet for it stays dark (a later step).
  */
-export const READY: Readonly<Record<string, readonly Season[]>> = { fairy: ['winter'] };
+export const READY: Readonly<Record<string, readonly Season[]>> = { fairy: ['winter'], hub: ['winter'] };
 
 /** The season the walkthrough set under ?debug (sessionStorage: it lasts through a reload of the page). */
 export const SEASON_KEY = 'amw-season';

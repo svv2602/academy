@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isWinter } from '../../game/season';
 import { texturedParts, type Part } from '../../core/assets';
 import type { Placement } from '../../core/instancing';
 import { fadeAtCamera, propMaterial, uSway, uTime } from '../../core/materials';
@@ -351,7 +352,11 @@ const MOTE_VERT = /* glsl */ `
   void main() {
     float ph = aSeed.x * 6.2832;
     vec3 p = position;
-    p.y = mod(position.y + uTime * aSeed.y, uHeight) + 0.15;
+    #ifdef FALL
+      p.y = uHeight - mod(position.y + uTime * aSeed.y * FALL, uHeight) + 0.15;
+    #else
+      p.y = mod(position.y + uTime * aSeed.y, uHeight) + 0.15;
+    #endif
     p.x += sin(uTime * 0.7 + ph) * 0.45 + sin(uTime * 1.9 + ph * 2.0) * 0.12;
     p.z += cos(uTime * 0.6 + ph * 1.3) * 0.45;
     vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
@@ -369,25 +374,36 @@ const MOTE_FRAG = /* glsl */ `
     float d = length(gl_PointCoord - 0.5) * 2.0;
     float a = (1.0 - smoothstep(0.25, 1.0, d)) * vAlpha;
     if (a < 0.02) discard;
-    gl_FragColor = vec4(uColor * (1.0 + 0.5 * (1.0 - d)), a);
+    #ifdef FALL
+      gl_FragColor = vec4(uColor, a);
+    #else
+      gl_FragColor = vec4(uColor * (1.0 + 0.5 * (1.0 - d)), a);
+    #endif
     #include <colorspace_fragment>
     #include <fog_fragment>
   }`;
 
 /** How many motes, how big (m) and of which warm colour. */
 const MOTES = { n: 150, size: 0.07, colour: '#ffe2a0' } as const;
+/**
+ * The motes in the hub's winter (WORLD-31 step 2): snowflakes falling slowly instead of the pollen rising, more and a
+ * little larger, a white a touch blue under the bloom's threshold (src/game/snow.ts SNOW), no glow of their own.
+ */
+export const SNOWFLAKES = { n: 260, size: 0.085, colour: '#c9d3ea', fall: 0.6 } as const;
 
-function buildMotes(): { points: THREE.Points; uTime: THREE.IUniform<number> } {
-  const { pos, seed } = placeMotes(MOTES.n);
+function buildMotes(winter: boolean): { points: THREE.Points; uTime: THREE.IUniform<number> } {
+  const look = winter ? SNOWFLAKES : MOTES;
+  const { pos, seed } = placeMotes(look.n);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 2));
   // the shader moves them within this: the glade, from the grass to over MOTE_H, and their sway
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, MOTE_H / 2, 0), 19);
   const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
-    uTime: { value: 0 }, uPx: { value: 360 }, uSize: { value: MOTES.size }, uHeight: { value: MOTE_H }, uColor: { value: new THREE.Color(MOTES.colour) },
+    uTime: { value: 0 }, uPx: { value: 360 }, uSize: { value: look.size }, uHeight: { value: MOTE_H }, uColor: { value: new THREE.Color(look.colour) },
   }]);
-  const mat = new THREE.ShaderMaterial({ uniforms, vertexShader: MOTE_VERT, fragmentShader: MOTE_FRAG, transparent: true, depthWrite: false, fog: true });
+  const mat = new THREE.ShaderMaterial({ uniforms, vertexShader: MOTE_VERT, fragmentShader: MOTE_FRAG, transparent: true, depthWrite: false, fog: true,
+    defines: winter ? { FALL: SNOWFLAKES.fall.toFixed(2) } : {} });
   const points = new THREE.Points(geo, mat);
   points.name = 'glade-motes';
   const buffer = new THREE.Vector2();
@@ -406,7 +422,7 @@ const SWAY = { bush: 0.03, fern: 0.25, clover: 0, flowers: 0.45 } as const;
  * Puts the glade's dress into `scene` (see the header) for these open arches; `block(x, z, r)` gets the bushes' and
  * rocks' colliders. Deterministic: the same picture for the same open arches.
  */
-export function buildGladeLook(scene: THREE.Scene, loads: GladeLoads, openArches: readonly ArchSpot[], block: (x: number, z: number, r: number) => void): GladeLook {
+export function buildGladeLook(scene: THREE.Scene, loads: GladeLoads, openArches: readonly ArchSpot[], block: (x: number, z: number, r: number) => void, winter = isWinter()): GladeLook {
   const plan = placeGlade(openArches);
   for (const c of plan.colliders) block(c.x, c.z, c.r);
   const of = (items: readonly GladeItem[], kind: number) => items.filter((i) => i.kind === kind);
@@ -434,7 +450,7 @@ export function buildGladeLook(scene: THREE.Scene, loads: GladeLoads, openArches
   // The shadows of the bushes and rocks: low-poly stand-ins a little inside them, only in the sun's shadow map.
   root.add(shadowStandIns(plan));
 
-  const motes = buildMotes();
+  const motes = buildMotes(winter);
   root.add(motes.points);
   scene.add(root);
   return { root, update: (time) => { motes.uTime.value = time; } };
