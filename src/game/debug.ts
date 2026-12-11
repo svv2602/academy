@@ -26,6 +26,9 @@ import { drawingView } from '../ui/drawing-view';
 import { JUICE_ON, juiceState, reducedMotion } from '../ui/juice';
 import { DAYTIME_HOUR, daytime, daytimeState } from './daytime';
 import { daytimeWordsState } from './daytime-words';
+import { SEASON_KEY, season, seasonState, type Season } from './season';
+import { seasonsHere } from './season-pack';
+import { snowState } from './snow';
 import { CHANGES } from './changes';
 import { frameTimes } from './frame-times';
 import { moonState, phaseNow } from './meadow/moon';
@@ -339,6 +342,17 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
       /** The cat's words of the night and the morning let while the hour is pinned (./daytime-words.ts); `said` - what the save holds. */
       words(on: boolean) { daytimeWordsState.let = on; },
       get said() { return { ...(g.save.daytimeSaid ?? {}) }; },
+    },
+    /**
+     * The seasons of the worlds (./season.ts, WORLD-31): the summer under ?debug; `set(season)` shows that season in the
+     * worlds made for it from the next world entered (kept through a reload: reload or travel to see it), `set(null)` the
+     * summer again; `state` - the season of the world played, its place, the pin, whether the pack of the seasons is here
+     * (its lines can be said), how many materials took the snow, and
+     * the map of the year in the save.
+     */
+    season: {
+      set(s: Season | null) { seasonState.pinned = s ?? 'summer'; try { if (s === null) sessionStorage.removeItem(SEASON_KEY); else sessionStorage.setItem(SEASON_KEY, s); } catch { /* ignore */ } },
+      get state() { return { ...season, pinned: seasonState.pinned, pack: seasonsHere(), snow: snowState.count, year: structuredClone(g.save.year ?? {}) }; },
     },
     /**
      * The juice of the screen (src/ui/juice.ts): off under ?debug - the walkthrough taps hundreds of times - until `on()`;

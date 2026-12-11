@@ -182,6 +182,16 @@ export interface Save {
    */
   daytimeSaid?: { night?: string; morning?: string };
   /**
+   * The seasons of the worlds, chosen by the parent (WORLD-31, docs/worlds/seasons.md): 'clock' - by the device's
+   * calendar (src/game/season.ts); 'summer' - always the summer. Absent = 'clock'; a damaged value is dropped (no new version).
+   */
+  season?: 'clock' | 'summer';
+  /**
+   * The map of the year (WORLD-31): `stickers` - the requests of a season done, keyed `<world>:<season>`; `said` - the
+   * places whose season the cat greeted, keyed the same. Absent until the first; a damaged key is dropped (no new version).
+   */
+  year?: { stickers?: Record<string, true>; said?: Record<string, true> };
+  /**
    * The board's homework (src/game/homework.ts, the customer's plan of 2026-12-11): the skill the cat advised on a day
    * (`advice`, kept for that day), the last day a session of it was played to its end (`done`) and the rare pieces of a
    * home given for a run of days at the board (`given`, in their order; they are in `parts` too) and the day of the last
@@ -879,6 +889,8 @@ function fromStored(s: Stored, d: Save): Save | null {
   if (s.breakMin !== undefined) out.breakMin = BREAK_CHOICES.includes(s.breakMin) ? s.breakMin : BREAK_DEFAULT;
   if (s.daytime !== undefined) { if (s.daytime === 'clock' || s.daytime === 'day') out.daytime = s.daytime; else delete out.daytime; }
   if (s.daytimeSaid !== undefined) out.daytimeSaid = daytimeSaidOf(s.daytimeSaid);
+  if (s.season !== undefined) { if (s.season === 'clock' || s.season === 'summer') out.season = s.season; else delete out.season; }
+  if (s.year !== undefined) out.year = yearOf(s.year);
   if (s.homework !== undefined) out.homework = homeworkOf(s.homework);
   if (s.gift !== undefined) out.gift = typeof s.gift === 'string' && DAY.test(s.gift) ? s.gift : '';
   if (s.session !== undefined) out.session = sessionOf(s.session);
@@ -939,6 +951,19 @@ export function homeworkOf(v: unknown): NonNullable<Save['homework']> {
   if (typeof o.done === 'string' && DAY.test(o.done)) out.done = o.done;
   if (typeof o.givenDay === 'string' && DAY.test(o.givenDay)) out.givenDay = o.givenDay;
   if (Array.isArray(o.given)) out.given = [...new Set((o.given as unknown[]).filter((k): k is string => typeof k === 'string' && /^[a-z]+$/.test(k)))];
+  return out;
+}
+
+/** The map of the year (`year`), as read: only keys `<world>:<season>` set to true are kept. */
+export function yearOf(v: unknown): { stickers?: Record<string, true>; said?: Record<string, true> } {
+  const o = (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>, out: { stickers?: Record<string, true>; said?: Record<string, true> } = {};
+  for (const k of ['stickers', 'said'] as const) {
+    const m = o[k];
+    if (typeof m !== 'object' || m === null) continue;
+    out[k] = Object.fromEntries(Object.entries(m as Record<string, unknown>)
+      .filter(([key, on]) => on === true && /^[a-z][a-z0-9]*:(winter|spring|summer|autumn)$/.test(key))
+      .map(([key]) => [key, true as const]));
+  }
   return out;
 }
 

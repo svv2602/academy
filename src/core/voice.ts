@@ -90,9 +90,10 @@ export function worldClips(id: string, names: readonly string[]): () => void {
 const packVoice = new Map<string, ReadonlySet<string>>();
 /**
  * A pack hands in the list of its own recorded clips (LEARN-33: src/logic/clips.json, written by tools/gen_voice.py)
- * once its code is here (src/game/pack.ts `joinPack`). Its clips lie in `voice/<id>/` and come with the pack. Its lines
- * are said in the narrator's voice whoever gives the task (the customer's word of 2026-12-01), so the list holds plain
- * keys and a character's own voice is not looked for. Kept for good: a pack is not left as a world is.
+ * once its code is here (src/game/pack.ts `joinPack`). Its clips lie in `voice/<id>/` and come with the pack. The logic
+ * tasks' lines are said in the narrator's voice whoever gives the task (the customer's word of 2026-12-01): plain keys;
+ * a line of a resident of the pack of the seasons (`cast` of its texts) is its `<key>@<voice>` alone. Kept for good: a
+ * pack is not left as a world is.
  */
 export function packClips(id: string, names: readonly string[]): void { packVoice.set(id, new Set(names)); }
 /**
@@ -124,7 +125,11 @@ export function clipFor(id: string, speaker?: string): string | null {
     if (recorded.has(id)) borrowed.push(mine);
   }
   if (recorded.has(id)) return id;
-  for (const [pack, clips] of packVoice) if (clips.has(id)) return `${pack}/${id}`;
+  // a pack's line of a character (the pack of the seasons, `cast` of its texts) is recorded in that voice alone
+  for (const [pack, clips] of packVoice) {
+    if (mine !== null && clips.has(mine)) return `${pack}/${mine}`;
+    if (clips.has(id)) return `${pack}/${id}`;
+  }
   return null;
 }
 

@@ -91,12 +91,14 @@ describe('what the service worker leaves out and what its route takes', () => {
     }
     expect(name({ facadeModuleId: '/game/src/worlds/ocean/index.ts' })).toBe('code/ocean/[name]-[hash].js');
     // the packs the build has, when none are named
-    expect(PACKS).toEqual({ logic: 'src/logic/index.ts' });
-    expect(PACK_IDS).toEqual(['logic']);
+    expect(PACKS).toEqual({ logic: 'src/logic/index.ts', seasons: 'src/seasons/index.ts' });
+    expect(PACK_IDS).toEqual(['logic', 'seasons']);
     expect(worldChunkFile([])({ facadeModuleId: '/game/src/logic/index.ts' })).toBe('code/logic/[name]-[hash].js');
-    expect(existsSync(join(root, PACKS.logic))).toBe(true);
+    expect(worldChunkFile([])({ facadeModuleId: '/game/src/seasons/index.ts' })).toBe('code/seasons/[name]-[hash].js');
+    for (const entry of Object.values(PACKS)) expect(existsSync(join(root, entry)), entry).toBe(true);
     // its folders are out of the service worker's list and have a route (into the packs' own cache), as a next world's
-    expect(worldGlobs(PACK_IDS)).toEqual(['models/logic/**', 'voice/logic/**', 'story/logic/**', 'code/logic/**']);
+    expect(worldGlobs(['logic'])).toEqual(['models/logic/**', 'voice/logic/**', 'story/logic/**', 'code/logic/**']);
+    expect(worldRoute(PACK_IDS).test('https://x.test/academy/voice/seasons/fairy_winter.mp3')).toBe(true);
     expect(worldRoute(PACK_IDS).test('https://x.test/academy/code/logic/index-abc.js')).toBe(true);
     expect(worldRoute(PACK_IDS).test('https://x.test/academy/voice/logic/lq_matrix.mp3')).toBe(true);
     expect(worldRoute(PACK_IDS).test('https://x.test/academy/assets/index-abc.js')).toBe(false);

@@ -81,9 +81,15 @@ describe('the clip of a line of a pack (LEARN-33)', () => {
     expect(clipFor(ASKED, FOX)).toBe(`${PACK}/${ASKED}`);
     expect(clipFor(ASKED, '🐱')).toBe(`${PACK}/${ASKED}`);
     expect(borrowed).toEqual([]);
-    // a name with a voice in the pack's list is never asked for: the pack has the narrator's voice only
-    packClips(PACK, [ASKED, `${ASKED}@${VOICE}`]);
-    expect(clipFor(ASKED, FOX)).toBe(`${PACK}/${ASKED}`);
+  });
+
+  it('a resident\'s line of a pack (the seasons\' `cast`, WORLD-31) is said with its clip in the resident\'s voice', async () => {
+    const { clipFor, packClips, borrowed } = await load();
+    // the list of a pack has a name with a voice only for a line of its `cast` (src/ui/strings.ts recordingList)
+    packClips('seasons', [`${ASKED}@${VOICE}`]);
+    expect(clipFor(ASKED, FOX)).toBe(`seasons/${ASKED}@${VOICE}`);
+    expect(clipFor(ASKED, '🐱')).toBe(null);      // the narrator's clip of it is not recorded
+    expect(borrowed).toEqual([]);
   });
 
   it('the world that plays and the core are asked first; the pack\'s list stays when a world is left', async () => {

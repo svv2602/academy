@@ -1045,12 +1045,14 @@ describe('src/main.ts hands the change of world its gate', () => {
 
   it('every change of world starts the download of the next world from the world entered (TECH-09, R18)', () => {
     const args = MAIN.slice(MAIN.indexOf('createTravel({'), MAIN.indexOf('\n  });', MAIN.indexOf('createTravel({')));
-    // (the pack of the logic tasks first, LEARN-33: a download asked for by name would stop the next world's half way)
-    expect(args).toContain('arrived: (id) => { void packs.ensure().finally(() => { void worlds.downloadNext(nextWorlds(id)); }); void prefetchPip(save); },');
+    // (the packs first - the logic tasks, LEARN-33, the seasons, WORLD-31: a download asked for by name would stop the next
+    // world's half way)
+    expect(MAIN).toContain('const bringPacks = () => Promise.all([packs.ensure(), seasonPack.ensure()]);');
+    expect(args).toContain('arrived: (id) => { void bringPacks().finally(() => { void worlds.downloadNext(nextWorlds(id)); }); void prefetchPip(save); },');
   });
 
   it('Pip\'s lazy model is brought in the background as the next world is: at the first "Play", every arrival, every save a world writes (src/game/pip-load.ts)', () => {
-    expect(MAIN).toContain("el.play.addEventListener('click', () => { void packs.ensure().finally(() => { void worlds.downloadNext(nextWorlds(world.id)); }); void prefetchPip(save); }, { once: true });");
+    expect(MAIN).toContain("el.play.addEventListener('click', () => { void bringPacks().finally(() => { void worlds.downloadNext(nextWorlds(world.id)); }); void prefetchPip(save); }, { once: true });");
     // the finale of the first world writes the save through g.persist: wrapped before the world is built
     expect(MAIN).toContain('g.persist = () => { persist(); void prefetchPip(save); };');
     expect(MAIN.indexOf('g.persist = () =>')).toBeLessThan(MAIN.indexOf('travel.begin('));

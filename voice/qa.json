@@ -11008,5 +11008,29 @@
   "style": "joy",
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/fox_snow_ask@Leda": {
+  "text": "Ура, сніг! Зліпімо сніговика? Клади грудки від найменшого числа — перша ляже внизу.",
+  "heard": "Ура-а-а! Сніг! Зліпімо сніговика! Клади грудки від найменшого числа: перша ляже внизу.",
+  "score": 0.975,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/fairy_winter": {
+  "text": "Дивись, у Королівстві фей випав сніг! Прийшла зима!",
+  "heard": "Дивись, у Королівстві фей випав сніг. Прийшла зима!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/fox_snow_thanks@Leda": {
+  "text": "Який гарний сніговик вийшов! Дякую тобі!",
+  "heard": "Який гарний сніговик вийшов. Дякую тобі.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

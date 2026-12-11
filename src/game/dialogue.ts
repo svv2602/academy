@@ -36,6 +36,7 @@ import { COLLECT_KINDS, setKindsOf, tierOf } from './collections';
 import { addToStash, leastInStash } from './stash';
 import { askBy, askStage, givePotion, markHint, type PotionAsk } from './potion-ask';
 import type { SpokenKey } from '../ui/strings';
+import type { SeasonsKey } from '../seasons/strings-seasons';
 
 export interface Dialogue {
   /** A conversation with a character: the next steps of its chain, or one of its games again once it is finished. */
@@ -58,6 +59,25 @@ export interface DialogueWorld {
   readonly trades?: Trades;
   /** Its resident who gives the world's wings for its potion and stars (./world-wings.ts); none - no wings of its own. */
   readonly wings?: WingsOffer;
+  /** The requests of the seasons of its residents (WORLD-31, ./season.ts), by their ids; none - no request of a season. */
+  readonly season?: Readonly<Record<string, SeasonAsk>>;
+}
+
+/**
+ * A request of a season (WORLD-31, docs/worlds/seasons.md «Просьбы сезона»): once its resident's chain is finished, in
+ * its season and until it is done, the resident asks it in place of its words of a meeting again; done, it gives the
+ * stars of a step and the sticker of the map of the year (`save.year.stickers[key]`); closed, nothing - asked again.
+ */
+export interface SeasonAsk {
+  /** The sticker's key: `<world>:<season>`. */
+  readonly key: string;
+  /** The season of the world is the request's. */
+  on(): boolean;
+  /** The task played in the world (`run`); its skill's level, no higher than `top`. */
+  readonly task: WorldTask & { run(n: Npc, level: number): Promise<TaskResult> };
+  readonly top: number;
+  /** The resident's words asking it and thanking for it (lines of the pack of the seasons, src/seasons/strings-seasons.ts). */
+  readonly ask: SeasonsKey; readonly thanks: SeasonsKey;
 }
 
 /**
@@ -219,6 +239,25 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         // its own request owed (turned away by a task open when it was due): said now, in place of its words of a meeting again
         const mine = owed.get(q.id);
         if (mine) { owed.delete(q.id); await mine(); return; }
+        // the request of its season (WORLD-31), until it is done
+        const sa = world.season?.[q.id];
+        if (sa && sa.on() && save.year?.stickers?.[sa.key] !== true) {
+          await line(sa.ask as SpokenKey, 'story', 0, q.emoji);
+          const skill = sa.task.skill, level = Math.min(levelFor(save, skill), sa.top);
+          const res = await task(() => sa.task.run(n, level));
+          cam.focus = above(n.pos, 1.1);
+          if (!res.solved) return;                  // closed by the child: asked again next time
+          recordTask(save, skill, res.wrong, res.helped === true, { type: sa.key, ...answerOf(res) });
+          const year = save.year ??= {};
+          year.stickers = { ...year.stickers, [sa.key]: true };
+          addStars(3, above(hero.root.position, 1.4));
+          if (n.actor.has('Yes')) n.actor.once('Yes', 'Idle');
+          persist();
+          await praise();
+          await line(sa.thanks as SpokenKey, 'story', 0, q.emoji);
+          await stopPoint('task');
+          return;
+        }
         // a resident's ask of a potion (src/game/potion-ask.ts): while its world is not open, the hint once (a promise in
         // the book); once it can be brewed, the ask - in the choice, before a trade of today
         const pa = !tradeHold.held ? askBy(q.id) : undefined, stage = pa && pa.world === g.world.id ? askStage(save, pa) : 'off';

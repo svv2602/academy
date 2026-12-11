@@ -10,7 +10,10 @@ import { instanced, instancedParts, type Placement } from '../../core/instancing
 import { SEE_THROUGH_NARROW, fadeAtCamera, propMaterial } from '../../core/materials';
 import type { MagicCount, MagicGlow } from './magic';
 import { buildRedFlowers } from './red-flowers';
-import { grassTufts } from '../../game/meadow/meadow';
+import { grassTufts, type TuftLook } from '../../game/meadow/meadow';
+import { isWinter } from '../../game/season';
+import { FLOWER_FROST } from '../../game/snow';
+import { clearOfSnowman } from './winter-pack';
 import { TREE_KIND, treeTrunks } from './drawing-place';
 import { lamp } from '../../game/daytime';
 import { mat } from '../../core/style';
@@ -172,7 +175,10 @@ export async function buildScenery(scene: THREE.Scene, density: number) {
   // and after the split into kinds, so every other rock or bush keeps its kind and its cell (filtered before, the
   // kinds shuffled over the cells: a few draw calls more on the phone from anywhere)
   // and none on Pip's notes and their bookmarks (./notes.ts), the same way
-  const clear = (items: Placement[]) => items.filter((r) => clearOfFinds(r.x, r.z) && clearOfNotes(r.x, r.z));
+  // and in the winter none on the ground of the fox's snowman (./winter-pack.ts), the same way
+  const winter = isWinter();
+  const snowClear = (items: Placement[]) => (winter ? items.filter((r) => clearOfSnowman(r.x, r.z)) : items);
+  const clear = (items: Placement[]) => snowClear(items.filter((r) => clearOfFinds(r.x, r.z) && clearOfNotes(r.x, r.z)));
   const rocks = split(scatter(40 * density, 1.5, undefined, 56), 3).map(clear);
   rocks.flat().forEach((r) => { if (r.s > 1.05) colliders.push({ x: r.x, z: r.z, r: r.s * 0.45 }); });
   rocks.forEach((it, i) => instancedParts(scene, height, rocks3[i], it, 0, true));
@@ -183,11 +189,15 @@ export async function buildScenery(scene: THREE.Scene, density: number) {
   // (by the trees as placed, the ones the acorns' trees took the place of too: the chance of all that is scattered after
   // stays as it was - the under-growth and the grass in the cells they were in, not a few draw calls more)
   const nearTree = (x: number, z: number) => [...placed, ...swapped].some((p) => Math.hypot(p.x - x, p.z - z) < 4.5);
-  split(scatter(110 * density, 0.4, nearTree, 56), 2).forEach((it, i) => instancedParts(scene, height, smalls[i === 0 ? 0 : 3], it, 0.25, false, 46));
-  split(scatter(110 * density, 0.2, undefined, 50), 2).forEach((it, i) => instancedParts(scene, height, smalls[1 + i], it, 0, false, 40));
+  // In the winter (WORLD-31 step 1) the clover is under the snow (scattered all the same: the chance of what follows
+  // stays as it was) and the rest stands out of it frosted, half white (src/game/snow.ts).
+  const frost = (cells: { mesh: THREE.InstancedMesh }[]) => { for (const { mesh } of cells) mesh.userData.snowK = UNDERGROWTH_FROST; };
+  split(scatter(110 * density, 0.4, nearTree, 56), 2).map(snowClear).forEach((it, i) => frost(instancedParts(scene, height, smalls[i === 0 ? 0 : 3], it, 0.25, false, 46)));
+  split(scatter(110 * density, 0.2, undefined, 50), 2).forEach((it, i) => { if (!winter) instancedParts(scene, height, smalls[1 + i], it, 0, false, 40); });
   // its purple leaves were the loudest colour of the valley, louder than its stars and friends (WORLD-10): greyed to a third
-  instancedParts(scene, height, smalls[4], scatter(60 * density, 0.4, undefined, 56), 0.25, false, 46, PLANT_SATURATION);
-  split(scatter(160 * density, 0.5, (x, z) => vnoise(x * 0.2, z * 0.2) > 0.55, 56), 2).forEach((it, i) => instancedParts(scene, height, tallGrass[i], it, 0.6, false, 46));
+  // in the winter under the snow, as the clover: flat on the ground, frosted it showed as grey ghosts of leaves
+  { const it = snowClear(scatter(60 * density, 0.4, undefined, 56)); if (!winter) instancedParts(scene, height, smalls[4], it, 0.25, false, 46, PLANT_SATURATION); }
+  split(scatter(160 * density, 0.5, (x, z) => vnoise(x * 0.2, z * 0.2) > 0.55, 56), 2).map(snowClear).forEach((it, i) => frost(instancedParts(scene, height, tallGrass[i], it, 0.6, false, 46)));
   instancedParts(scene, height, mushSmall, scatter(40 * density, 0.5, nearTree, 56), 0, false, 40);
 
   // Flowers grow in drifts of one kind each, plus the dense bed where the task butterflies live.
@@ -207,12 +217,14 @@ export async function buildScenery(scene: THREE.Scene, density: number) {
     for (const { mesh, idx } of instancedParts(scene, height, parts, [...base, ...more.filter((f) => kindOf(f) === k)], 0.45, false, 55)) {
       const shown = idx.filter((i) => i < base.length).length;
       mesh.userData.magicCount = { base: shown, full: idx.length } satisfies MagicCount;
+      mesh.userData.snowK = FLOWER_FROST;
       mesh.count = shown;
     }
   });
   // The red flowers of Pip's command (LEARN-23, ./en-places.ts, ./red-flowers.ts): three beds of the single pink flower
   // with its head tinted red - the only red of the meadow. Their places are fixed: nothing of chance is drawn for them.
-  buildRedFlowers(scene, height, flowerKinds[PINK_SINGLE]);
+  // in the winter no frost on them at all (src/game/snow.ts): the command asks for red, and the frost turns it pink
+  for (const { mesh } of buildRedFlowers(scene, height, flowerKinds[PINK_SINGLE])) mesh.userData.snowK = 0;
 
   // Stepping stones along the path and pebbles on the pond shore.
   const stones: Placement[] = [], shore: Placement[] = [];
@@ -291,9 +303,22 @@ export async function buildScenery(scene: THREE.Scene, density: number) {
 }
 
 /** One draw call of wind-blown grass tufts around the meadow (../../game/meadow/meadow.ts), off the path and the pond. */
-export const buildGrass = (scene: THREE.Scene, count: number) => grassTufts(scene, count, {
-  ground: height, radius: 58, skip: (x, z) => pathDist(x, z) < 1.5 || Math.hypot(x - POND.x, z - POND.z) < POND.r + 1.2,
-});
+export function buildGrass(scene: THREE.Scene, count: number) {
+  const winter = isWinter();
+  const tufts = grassTufts(scene, winter ? Math.round(count * 0.4) : count, {
+    ground: height, radius: 58, skip: (x, z) => pathDist(x, z) < 1.5 || Math.hypot(x - POND.x, z - POND.z) < POND.r + 1.2,
+    // in the winter (WORLD-31 step 1) fewer of them stand out of the snow, short, in hoarfrost
+    look: winter ? FROST : undefined,
+  });
+  for (const t of tufts) t.userData.noSnow = true; // the frost is in their own colours
+  return tufts;
+}
+
+/** How much snow the ferns, the big leaves and the tall grass take in the winter: frosted, their shapes kept. */
+const UNDERGROWTH_FROST = 0.5;
+
+/** The tufts in the winter: dry grass out of the snow, grey-green to a frosted tip. */
+export const FROST: TuftLook = { base: '#8a9e8c', tip: '#d3dcd4', height: [0.1, 0.12], hue: [0.3, 0.05], sat: 0.08, light: [0.88, 0.1] };
 
 /** The colour the model's «Windows» takes (src/core/assets.ts STORYBOOK), and how much the panes glow by day. */
 export const WINDOWS = '#ffe9a8', WINDOW_GLOW = 0.15;

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { cloudShade } from '../../game/cloud-shade';
 import { uTime } from '../../core/materials';
 import { fbm, lerp, smoothstep, vnoise } from '../../core/util';
+import { isWinter } from '../../game/season';
 import { CASTLE, POND, ROOM, WORLD_R } from './layout';
 
 /** The layout of the Fairy Kingdom lives in ./layout.ts; re-exported for the scenery and the sky. */
@@ -63,20 +64,28 @@ const C = (hex: string) => new THREE.Color(hex);
 const grassA = C('#74c655'), grassB = C('#a6dd62'), grassC = C('#57b458'), pathC = C('#ecd49a'),
   sand = C('#f3e4b4'), bed = C('#4fa8a0'), far = C('#8fc7b4'), farTop = C('#b9dcd6');
 
-export function groundColor(x: number, z: number, out: THREE.Color) {
+/**
+ * The winter of the kingdom (WORLD-31 step 1, the look of the concept «fairy-winter»): snow white with soft blue-lilac
+ * hollows, the path trodden to a light warm beige, the pond's shore snow over its sand, the far hills a pale lilac.
+ */
+const snowA = C('#eef2fa'), snowB = C('#dde5f3'), snowC = C('#e6dff0'), pathW = C('#e3d3b8'),
+  shoreW = C('#e8edf6'), farW = C('#d6dcef'), farTopW = C('#e4e6f4');
+
+export function groundColor(x: number, z: number, out: THREE.Color, winter = isWinter()) {
   const n = fbm(x * 0.07 + 3, z * 0.07 + 9, 3), n2 = vnoise(x * 0.9, z * 0.9);
-  out.copy(grassA).lerp(grassB, smoothstep(0.35, 0.7, n)).lerp(grassC, smoothstep(0.55, 0.9, n2) * 0.35);
-  out.lerp(pathC, 1 - smoothstep(0.9, 1.9, pathDist(x, z)));
+  if (winter) out.copy(snowA).lerp(snowB, smoothstep(0.45, 0.8, n) * 0.8).lerp(snowC, smoothstep(0.6, 0.95, n2) * 0.4);
+  else out.copy(grassA).lerp(grassB, smoothstep(0.35, 0.7, n)).lerp(grassC, smoothstep(0.55, 0.9, n2) * 0.35);
+  out.lerp(winter ? pathW : pathC, 1 - smoothstep(0.9, 1.9, pathDist(x, z)));
   const dp = Math.hypot(x - POND.x, z - POND.z);
-  out.lerp(sand, 1 - smoothstep(POND.r + 0.2, POND.r + 2.2, dp + (n2 - 0.5)));
+  out.lerp(winter ? shoreW : sand, 1 - smoothstep(POND.r + 0.2, POND.r + 2.2, dp + (n2 - 0.5)));
   out.lerp(bed, 1 - smoothstep(POND.r - 3.5, POND.r - 0.6, dp));
   const d = Math.hypot(x, z);
-  out.lerp(far, smoothstep(WORLD_R, WORLD_R + 30, d)).lerp(farTop, smoothstep(WORLD_R + 25, WORLD_R + 70, d));
+  out.lerp(winter ? farW : far, smoothstep(WORLD_R, WORLD_R + 30, d)).lerp(winter ? farTopW : farTop, smoothstep(WORLD_R + 25, WORLD_R + 70, d));
   return out;
 }
 
 /** Tiling painterly mottling multiplied over the vertex colours, so the ground isn't one flat tone up close. */
-function detailTexture() {
+function detailTexture(winter: boolean) {
   const N = 512, c = document.createElement('canvas'); c.width = c.height = N;
   const g = c.getContext('2d')!;
   g.fillStyle = '#e4e4e4'; g.fillRect(0, 0, N, N);
@@ -86,14 +95,15 @@ function detailTexture() {
     const x = rnd() * N, y = rnd() * N, r = 14 + rnd() * 46, light = rnd() > 0.5;
     wrap((dx, dy) => {
       const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
-      gr.addColorStop(0, light ? 'rgba(255,255,255,.16)' : 'rgba(150,170,150,.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      gr.addColorStop(0, light ? 'rgba(255,255,255,.16)' : winter ? 'rgba(160,170,200,.16)' : 'rgba(150,170,150,.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
       g.fillStyle = gr; g.fillRect(x + dx - r, y + dy - r, r * 2, r * 2);
     });
   }
   g.lineCap = 'round';
-  for (let i = 0; i < 1500; i++) { // short blade-like strokes
-    const x = rnd() * N, y = rnd() * N, a = -1.57 + (rnd() - 0.5) * 1.2, l = 4 + rnd() * 9;
-    g.strokeStyle = rnd() > 0.5 ? 'rgba(255,255,255,.22)' : 'rgba(120,150,120,.22)'; g.lineWidth = 1 + rnd() * 1.5;
+  // short blade-like strokes; in the winter a few soft drifts of wind on the snow instead
+  for (let i = 0; i < (winter ? 500 : 1500); i++) {
+    const x = rnd() * N, y = rnd() * N, a = winter ? (rnd() - 0.5) * 0.5 : -1.57 + (rnd() - 0.5) * 1.2, l = (winter ? 10 : 4) + rnd() * 9;
+    g.strokeStyle = rnd() > 0.5 ? 'rgba(255,255,255,.22)' : winter ? 'rgba(150,160,195,.14)' : 'rgba(120,150,120,.22)'; g.lineWidth = 1 + rnd() * 1.5;
     wrap((dx, dy) => { g.beginPath(); g.moveTo(x + dx, y + dy); g.lineTo(x + dx + Math.cos(a) * l, y + dy + Math.sin(a) * l); g.stroke(); });
   }
   const tex = new THREE.CanvasTexture(c);
@@ -128,7 +138,7 @@ export function bedLight(m: THREE.MeshStandardMaterial): THREE.MeshStandardMater
 }
 
 export function buildTerrain(segments: number) {
-  const size = 320;
+  const size = 320, winter = isWinter();
   const geo = new THREE.PlaneGeometry(size, size, segments, segments);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.getAttribute('position') as THREE.BufferAttribute;
@@ -142,13 +152,14 @@ export function buildTerrain(segments: number) {
     x *= k; z *= k;
     pos.setXYZ(i, x, height(x, z), z);
     uv.setXY(i, x / 7, z / 7);
-    groundColor(x, z, c);
+    groundColor(x, z, c, winter);
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, cloudShade(bedLight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, map: detailTexture() }))));
+  const mesh = new THREE.Mesh(geo, cloudShade(bedLight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, map: detailTexture(winter) }))));
   mesh.receiveShadow = true;
+  mesh.userData.noSnow = true; // its winter is in its own colours (groundColor), the path and the pond's bed among them
   return mesh;
 }
 

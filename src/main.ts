@@ -23,6 +23,7 @@ import { heroNew } from './game/wardrobe';
 import { freeScreen } from './game/relaunch';
 import { stagesFrom } from './game/pack';
 import { PACK_LIST, createPackLoader } from './game/pack-load';
+import { SEASONS_PACK, joinSeasons, type SeasonsPack } from './game/season-pack';
 import { stageOf } from './game/skills';
 import { startLoop } from './game/loop';
 import { installExploreLead } from './game/explore-lead';
@@ -74,6 +75,13 @@ const packs = createPackLoader({
   cache: packCache, load: async () => (await import('./logic')).pack,
   online: () => navigator.onLine !== false, mayDownload: () => mayDownload(),
 });
+// The pack of the seasons (WORLD-31, src/game/season-pack.ts): the texts and the voice of the requests of a season, brought
+// the same way at the same moments; while it is not here the worlds show their season and the requests wait.
+const seasonPack = createPackLoader<SeasonsPack>({
+  cache: packCache, load: async () => (await import('./seasons')).pack, id: SEASONS_PACK, join: joinSeasons,
+  online: () => navigator.onLine !== false, mayDownload: () => mayDownload(),
+});
+const bringPacks = () => Promise.all([packs.ensure(), seasonPack.ensure()]);
 stagesFrom((type) => stageOf(save, type));
 showPack(packs.state);     // the parents' section says whether the pack is on the device
 let refuse = () => {};
@@ -219,7 +227,7 @@ async function boot() {
     show: (built, sky) => { quality.setSun(sky.sun); showDebug?.(built.debug); },
     drawn: () => loop.drawn(),
     welcome: (first) => enterWorld(g, first, 'travel'),
-    arrived: (id) => { void packs.ensure().finally(() => { void worlds.downloadNext(nextWorlds(id)); }); void prefetchPip(save); },
+    arrived: (id) => { void bringPacks().finally(() => { void worlds.downloadNext(nextWorlds(id)); }); void prefetchPip(save); },
     gate, cache: worlds, refuse, renew,
   });
   // The world: its objects, tasks, conversations and parts of the frame (src/worlds/<id>/index.ts).
@@ -286,12 +294,13 @@ async function boot() {
   // From there on every change of world starts it again from the world entered (`arrived` above).
   // The pack of the logic tasks (LEARN-33) first: it is small, and the downloads go one at a time, the caches of the
   // worlds and of the packs alike - so the next world starts once the pack has ended, however it did.
-  el.play.addEventListener('click', () => { void packs.ensure().finally(() => { void worlds.downloadNext(nextWorlds(world.id)); }); void prefetchPip(save); }, { once: true });
+  el.play.addEventListener('click', () => { void bringPacks().finally(() => { void worlds.downloadNext(nextWorlds(world.id)); }); void prefetchPip(save); }, { once: true });
 
   const showDebug = debug ? exposeDebug(g, w.debug, travel) : null;
   // The walkthrough of the cache (tools/worlds.mjs) reads the download and the cache through these.
   // The pack of the logic tasks: its state and the reason it is not here, and `ensure` to bring it now; `packCache` -
-  // its own cache (the walkthrough without network brings its files through it, as it brings a world's).
+  // its own cache (the walkthrough without network brings its files through it, as it brings a world's); `seasonPack` -
+  // the pack of the seasons, the same way.
   // `update.pretend`: the parents' section shown as in the state given, with no new build published (the walkthrough
   // measures the button and the view of every state in every size).
   // (an asking or a return pretended without its time is stamped with this moment)
@@ -304,5 +313,5 @@ async function boot() {
     };
     showUpdate(all.state); showUpdateInfo(all);
   };
-  if (debug) Object.assign((window as unknown as { __game: object }).__game, { worlds, update: { ...updater, pretend }, pack: packs, packCache });
+  if (debug) Object.assign((window as unknown as { __game: object }).__game, { worlds, update: { ...updater, pretend }, pack: packs, seasonPack, packCache });
 }

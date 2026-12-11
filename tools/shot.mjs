@@ -99,6 +99,7 @@ import { blockerProblems, bubbleOverTask, bubbleProblems, hubNow, hubSettled, in
 import { MAGIC_DIFF, pictureDiffs } from './picture-diff.mjs';
 import { storySheets } from './story-sheet.mjs';
 import { LOGIC_QUESTIONS, logicBlock } from './shot-logic.mjs';
+import { seasonsBlock } from './shot-seasons.mjs';
 import { PHONE_REQUESTS, clockOf, connectPhone } from './phone.mjs';
 import { preloadWatch } from './preload-unused.mjs';
 import { heroNewFolder } from './vite-worlds.mjs';
@@ -1517,6 +1518,8 @@ try {
       // The pack of the logic tasks (LEARN-33) is no part of the installation either: the game brings it after "Play",
       // which is pressed here with the network off already - brought now, by the game's own download.
       if (listed('logic')) await cachePack('logic');
+      // the pack of the seasons (WORLD-31) the same way: its lines are said in the world, not in a task
+      if (listed('seasons')) await cachePack('seasons');
       // the last request of this page that may reach the server: what is asked for after it was asked without network
       if (offlineMark) await g((path) => fetch(path, { cache: 'no-store' }).then((r) => r.status), offlineMark).catch((e) => { throw new Error(`offline: the mark ${offlineMark} could not be asked for: ${why(e)}`); });
       await ctx.setOffline(true);
@@ -5645,6 +5648,20 @@ try {
       }
       // ---- the logic tasks of the pack (LEARN-33; src/logic/, src/game/pack.ts): tools/shot-logic.mjs ----
       if (has('logic')) await logicBlock({ page, g, gameFor, hintRan, shot, calm, checkQuestion, checkHint, tapOn, visible, why, controlsBack, framesDrawn, errors, mode, mute, T });
+      // ---- the seasons (WORLD-31; src/game/season.ts, src/seasons/): the winter of the first world, its word and its request,
+      // tools/shot-seasons.mjs. It loads the page again twice: the stars are watched anew after each load.
+      if (has('seasons')) {
+        const reload = async (what) => {
+          await starsKept(`before the reload of the seasons (${what})`);
+          await page.reload(); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+          await g(() => { __game.ach.hold(); });
+          await watchStars(); starDrops = 0; starUnsaved = 0;
+          await page.click('#play'); await calm();
+          await gameFor(() => __game.world === 'fairy' && !__game.transitioning && !__game.busy && !__game.speaking && __game.ach.scene === null && document.querySelector('#fanfare').classList.contains('hidden'), null, 60)
+            .catch(() => { throw new Error(`seasons: the game did not come to rest after the reload (${what})`); });
+        };
+        await seasonsBlock({ page, g, gameFor, gameUntil, shot, calm, cameraRests, controlsBack, reload, errors, mode });
+      }
       // ---- «Що змінилось у світах» (PLAY-54; src/game/changes.ts, src/ui/book.ts): the shelf's second page, by a save of its
       // own: the Sweet Land with Imbir's sign chosen today (and a mark of no row of the list - never shown), the forest she has
       // been to - its burrow a silhouette -, then lit before its mark was kept (the place of its potion taken: in colour, no

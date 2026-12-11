@@ -145,6 +145,11 @@ export interface MotesLook {
    * flashing in its own beat - the half of it at the full evening (../daytime.ts uNight, uDusk). The sea's plankton: 0.
    */
   readonly night?: number;
+  /**
+   * m/s: they fall as snowflakes (the winter, WORLD-31), drawn over the colours behind them rather than added to them -
+   * white on the snow still seen; 0 (when not said): they float.
+   */
+  readonly fall?: number;
 }
 /** The fireflies' colour, as the shader writes it. */
 export const FIREFLY = [0.78, 1, 0.32] as const;
@@ -161,7 +166,7 @@ export const MOTES = { color: [1, 0.95, 0.7] as MoteColour, size: [0.1, 0.1] as 
  * drawn with no magic; the buffer holds `extra` times more after them, drawn as the magic comes back.
  */
 export function motes(scene: THREE.Scene, count: number, extra: number, look: MotesLook = {}) {
-  const { color = MOTES.color, size = MOTES.size, height = MOTES.height, seed: seedOf = MOTES.seed, second = null, night = 1 } = look;
+  const { color = MOTES.color, size = MOTES.size, height = MOTES.height, seed: seedOf = MOTES.seed, second = null, night = 1, fall = 0 } = look;
   const rnd = mulberry32(seedOf);
   const all = count + Math.round(count * extra);
   const pos = new Float32Array(all * 3), seed = new Float32Array(all);
@@ -173,7 +178,8 @@ export function motes(scene: THREE.Scene, count: number, extra: number, look: Mo
   geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
   const uCenter = { value: new THREE.Vector3() };
   const mat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+    transparent: true, depthWrite: false, blending: fall > 0 ? THREE.NormalBlending : THREE.AdditiveBlending, fog: false,
+    defines: fall > 0 ? { FALL: fall.toFixed(3), FALL_H: height[1].toFixed(3) } : {},
     uniforms: { uTime, uCenter, uScale: { value: 1 }, uColor: { value: moteColour(color) }, uColor2: { value: moteColour(second?.color ?? color) },
       uShare: { value: second?.share ?? 0 }, uSize: { value: new THREE.Vector2(size[0], size[1]) },
       uNight, uDusk, uFlyK: { value: night }, uFly: { value: new THREE.Color(FIREFLY[0], FIREFLY[1], FIREFLY[2]) } },
@@ -183,7 +189,11 @@ export function motes(scene: THREE.Scene, count: number, extra: number, look: Mo
       void main(){
         vec3 p = position;
         p.x += sin(uTime * 0.3 + aSeed) * 1.5; p.z += cos(uTime * 0.23 + aSeed * 1.3) * 1.5;
-        p.y += sin(uTime * 0.5 + aSeed * 2.0) * 0.6;
+        #ifdef FALL
+          p.y = ${height[0].toFixed(3)} + mod(p.y - ${height[0].toFixed(3)} - uTime * FALL * (0.8 + 0.4 * fract(aSeed * 1.7)), FALL_H);
+        #else
+          p.y += sin(uTime * 0.5 + aSeed * 2.0) * 0.6;
+        #endif
         p.xz = uCenter.xz + mod(p.xz - uCenter.xz + 30.0, 60.0) - 30.0;
         p.y += uCenter.y;
         vec4 mv = viewMatrix * vec4(p, 1.0);
@@ -201,7 +211,11 @@ export function motes(scene: THREE.Scene, count: number, extra: number, look: Mo
       void main(){
         float d = length(gl_PointCoord - 0.5);
         float a = smoothstep(0.5, 0.0, d);
-        gl_FragColor = vec4(mix(mix(uColor, uColor2, vB), uFly, vF) * a * a * vA, 1.0);
+        #ifdef FALL
+          gl_FragColor = vec4(mix(uColor, uColor2, vB), a * vA);
+        #else
+          gl_FragColor = vec4(mix(mix(uColor, uColor2, vB), uFly, vF) * a * a * vA, 1.0);
+        #endif
       }`,
   });
   geo.setDrawRange(0, count);

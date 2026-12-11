@@ -386,9 +386,11 @@ export const strings = { id: 'riddles', table: { uk, ru }, spoken: ${JSON.string
   const refusals = (run) => run.stderr.split('\n').filter((line) => line.startsWith('[voice:sync]'));
 
   it('the pack of the game is found by its mark, and is no part: src/main.ts does not add its texts', () => {
-    expect(partFiles(undefined, PACK_MARK).map(rel)).toEqual(['logic/strings-logic.ts']);
+    expect(partFiles(undefined, PACK_MARK).map(rel)).toEqual(['logic/strings-logic.ts', 'seasons/strings-seasons.ts']);
     expect(partFiles().map(rel)).not.toContain('logic/strings-logic.ts');
+    expect(partFiles().map(rel)).not.toContain('seasons/strings-seasons.ts');
     expect(readFileSync(join(root, 'src/main.ts'), 'utf8')).not.toContain('strings-logic');
+    expect(readFileSync(join(root, 'src/main.ts'), 'utf8')).not.toContain('strings-seasons');
   });
 
   it('a spoken line of a pack is listed once, in the narrator\'s voice, with the id of the pack; a label is not', () => {

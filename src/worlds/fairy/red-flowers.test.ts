@@ -45,7 +45,7 @@ describe('the red flowers of the valley', () => {
 
   it('the scenery of the valley plants them, of its single pink flower', () => {
     const scenery = (import.meta.glob('./scenery.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)['./scenery.ts'];
-    expect(scenery).toMatch(/\n {2}buildRedFlowers\(scene, height, flowerKinds\[PINK_SINGLE\]\);\n/);
+    expect(scenery).toMatch(/\n {2}for \(const \{ mesh \} of buildRedFlowers\(scene, height, flowerKinds\[PINK_SINGLE\]\)\) mesh\.userData\.snowK = 0;\n/);
     // the flowers of the meadow in their order: the pink single one is the one named
     const kinds = /Promise\.all\(\[(N\('Flower[^\]]*)\]\),/.exec(scenery)![1].split('), ').map((k) => /N\('(\w+)'/.exec(k)![1]);
     const at = Number(/const PINK_SINGLE = (\d+);/.exec(scenery)![1]);

@@ -389,7 +389,15 @@ export interface WorldStrings { id: string; table: { uk: WorldTable }; spoken: R
  * Its spoken lines are recorded with the rest: tools/parts.mjs finds the module by the words `satisfies PartStrings`
  * and tools/sync_phrases.mjs hands it to `recordingList`. Their clips are the core's.
  */
-export interface PartStrings { id: string; table: { uk: Record<string, string> }; spoken: Record<string, VoiceStyle> }
+export interface PartStrings {
+  id: string; table: { uk: Record<string, string> }; spoken: Record<string, VoiceStyle>;
+  /**
+   * A pack's lines said by a character of a world (WORLD-31, the pack of the seasons: a resident's request): key -> the
+   * world and the character. Such a line is recorded in that character's voice alone, never the narrator's; the others
+   * of a pack are the narrator's (`recordingList`, src/core/voice.ts `clipFor`).
+   */
+  cast?: Readonly<Record<string, { readonly world: string; readonly who: string }>>;
+}
 /** Spoken lines kept apart from the game's table: the bank of the old game's clips (src/ui/strings-bank.ts, VOICE-07). */
 export interface SpokenTable { table: Record<Lang, Record<string, string>>; spoken: Record<string, VoiceStyle> }
 /** Each world's strings.ts adds itself: `declare module '../../ui/strings' { interface WorldTables { <id>: typeof strings } }`. */
@@ -561,6 +569,17 @@ export function recordingList(
     add(`pack "${p.id}"`, p.table.uk, p.spoken, p.id);
     for (const k of Object.keys(p.spoken)) ofPack.set(k, p.id);
   }
+  // a pack's line of a character (`cast`): in that character's voice of its world alone
+  const packCast = new Map<string, { voice: string; who: string; pack: string }>();
+  for (const p of packs) {
+    for (const [k, { world, who }] of Object.entries(p.cast ?? {})) {
+      if (!Object.hasOwn(p.spoken, k)) throw new Error(`pack "${p.id}": "${k}" of its cast is no spoken line of it`);
+      const voice = casts.find((c) => c.id === world)?.cast[who]?.voice;
+      if (!voice) throw new Error(`pack "${p.id}": "${k}" is said by "${who}" of world "${world}", who has no voice there`);
+      if (voice === narratorVoice) throw new Error(`pack "${p.id}": "${k}" - "${who}" speaks in the narrator's voice: no cast needed`);
+      packCast.set(k, { voice, who, pack: p.id });
+    }
+  }
   const twice = Object.keys(bank.table.uk).filter((k) => keys.has(k));
   if (twice.length) throw new Error(`the bank: these strings already exist (one key, one clip): ${twice.join(', ')}`);
   add('the bank', bank.table.uk, bank.spoken);
@@ -602,6 +621,8 @@ export function recordingList(
   }
   const out: Record<string, RecordingRow> = {};
   for (const [k, row] of Object.entries(list)) {
+    const pc = packCast.get(k);
+    if (pc) { out[`${k}@${pc.voice}`] = [row[0], row[1], pc.who, pc.pack]; continue; }
     if (!alone.has(k)) out[k] = row;
     // A line in the voice of a character belongs where the line itself does: the world's voice, or the core's.
     const world = row[3];

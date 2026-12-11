@@ -17,6 +17,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { WorldState } from '../../core/save';
 import type { Butterflies } from '../../game/butterflies';
 import { markOf, setMark } from '../../game/marks';
+import { FLOWER_FROST } from '../../game/snow';
 import type { WorldScope } from '../../game/scope';
 import { SHRINE } from './quests';
 
@@ -99,6 +100,7 @@ export function createBed(scene: THREE.Scene, ws: WorldState, flies: Butterflies
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
   const stems = new THREE.InstancedMesh(stem, mat, BED_MAX), heads = new THREE.InstancedMesh(head, mat, BED_MAX);
   stems.name = 'flowerbed-stems'; heads.name = 'flowerbed-heads';
+  heads.userData.snowK = stems.userData.snowK = FLOWER_FROST; // a frost in the winter, its colours kept (src/game/snow.ts)
   for (const m of [stems, heads]) { m.count = 0; m.castShadow = false; m.receiveShadow = false; m.frustumCulled = false; scene.add(m); }
   const white = new THREE.Color('#ffffff');
   for (let k = 0; k < BED_MAX; k++) { heads.setColorAt(k, new THREE.Color(BED_COLORS[k % BED_COLORS.length])); stems.setColorAt(k, white); }

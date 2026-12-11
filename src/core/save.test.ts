@@ -1827,3 +1827,23 @@ describe('the time of day chosen by the parent (save.daytime, 2026-12-08) - a fi
     expect('daytime' in load({ daytime: 3 })).toBe(false);
   });
 });
+
+describe('the seasons chosen by the parent and the map of the year (save.season, save.year, WORLD-31) - fields without a new version', () => {
+  const load = (fields: Record<string, unknown>) => {
+    storage.setItem(KEY, JSON.stringify({ ...defaultSave(), ...fields }));
+    return loadSave();
+  };
+  it('the season: absent in a fresh save (the calendar); kept as chosen; a damaged value dropped', () => {
+    expect('season' in defaultSave()).toBe(false);
+    expect(load({ season: 'summer' }).season).toBe('summer');
+    expect(load({ season: 'clock' }).season).toBe('clock');
+    expect('season' in load({ season: 'winter' })).toBe(false);
+    expect('season' in load({ season: 1 })).toBe(false);
+  });
+  it('the year: only keys of a world and a season set to true are kept', () => {
+    expect('year' in defaultSave()).toBe(false);
+    const y = load({ year: { stickers: { 'fairy:winter': true, 'fairy:winter2': true, 'Fairy:winter': true, 'sea:autumn': 1 }, said: { 'hub:spring': true }, other: {} } }).year;
+    expect(y).toEqual({ stickers: { 'fairy:winter': true }, said: { 'hub:spring': true } });
+    expect(load({ year: 'x' }).year).toEqual({});
+  });
+});

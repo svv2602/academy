@@ -1,3 +1,4 @@
+import { enterSeason } from './season';
 import { loadingGuard } from '../core/crash-guard';
 import { warm } from '../core/warm';
 import type * as THREE from 'three';
@@ -76,7 +77,8 @@ export function openWorld(world: WorldDef, scene: THREE.Scene): Opening {
   try { sky = world.sky(scene, scope); } catch (e) { scope.dispose(); throw e; }
   return {
     world, scope, sky,
-    load: (save, touch) => withScope(world.id, () => world.load(scene, save, touch, scope)),
+    // the season of the world is taken as it is entered (WORLD-31, ./season.ts): its load builds its look in it
+    load: (save, touch) => { enterSeason(world.id, save); return withScope(world.id, () => world.load(scene, save, touch, scope)); },
     build: (g, L) => world.build(g, L, sky, scope),
   };
 }

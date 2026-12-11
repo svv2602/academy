@@ -26,6 +26,10 @@ import { worldTaskDoor } from '../../game/worldtasks/core';
 import { worldTaskPlayer, worldTaskProblems } from '../../game/worldtasks/play';
 import { showSortInWorld } from '../../game/worldtasks/sort';
 import { showStonesInWorld } from '../../game/worldtasks/stones';
+import { AHEAD as SNOWMAN_AHEAD, showSnowmanInWorld } from '../../game/worldtasks/snowman';
+import { SNOWMAN_AT, buildWinterPack } from './winter-pack';
+import { seasonsHere } from '../../game/season-pack';
+import type { SpokenKey } from '../../ui/strings';
 import { createBridge } from './bridge';
 import type { WorldTaskShow } from '../../game/worldtasks/core';
 import { generate as generateOrder } from '../../game/tasks/order';
@@ -68,7 +72,9 @@ import { HIDDEN_PARTS, createParts, settleOldParts, throughTheDoor } from './par
 import { createStarSearch } from './star-search';
 import { FAIRY_STORIES } from './story';
 import { strings } from './strings';
-import { CRYSTAL, PATCH, POND, SPAWN, colliders, height, pathDist, raycastGround, resolve } from './terrain';
+import { CRYSTAL, PATCH, POND, SPAWN, WATER_Y, colliders, height, inRoom, pathDist, raycastGround, resolve } from './terrain';
+import { isWinter } from '../../game/season';
+import { coverScene } from '../../game/snow';
 import { COLLECT, DAILY_PLACES, support } from './collect';
 import { voices } from './voices';
 import { perform } from '../../game/hero-acts';
@@ -259,7 +265,22 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
   if (wrongTasks.length) throw new Error(`the fairy world: ${wrongTasks.join('; ')}`);
   setCast(voices);   // each character speaks with its voice (VOICE-10)
   scope.own(() => setCast({ narrator: '', cast: {} }));   // TECH-15: the next world starts with no voices but the narrator's
-  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES }), { talk } = dialogue;
+  // the request of the winter (WORLD-31 step 1, docs/worlds/seasons.md): the fox's snowman - the balls of snow in order of
+  // their numbers before her; made, it stands there while she is in the world (the pack of the season shows it after)
+  const snowmanStep = {
+    skill: 'series' as const,
+    run: (n: Npc, level: number) => {
+      const h = n.def.heading, d = SNOWMAN_AT;
+      const at = { x: n.pos.x + Math.sin(h) * d, z: n.pos.z + Math.cos(h) * d, facing: h + Math.PI };
+      const show = showSnowmanInWorld(scene, generateOrder(level, g.rng), at, g.hooksFor(n.def.emoji), {
+        groundY: g.groundY, reach: g.touch ? 70 : 46, scope,
+        keep: (man) => scope.own(() => { scene.remove(man); man.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh || (o as THREE.Sprite).isSprite) { m.geometry?.dispose(); for (const x of [m.material].flat()) x.dispose(); } }); }),
+      });
+      return playInWorld(n, show);
+    },
+  };
+  const season = { fox: { key: WINTER_KEY, on: () => isWinter() && seasonsHere(), task: snowmanStep, top: SNOWMAN_TOP, ask: 'fox_snow_ask', thanks: 'fox_snow_thanks' } } as const;
+  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES, season }), { talk } = dialogue;
   stepDone = dialogue.stepDone;
 
   // ---------- "sort" in the world as a debug show (__game.worldSort()): the walkthrough's look at it outside a chain ----------
@@ -333,6 +354,17 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     return shrine.pos;
   }
 
+  // the cat's word of the snow, once a winter of the kingdom, as soon as the pack of the seasons is here (its text and
+  // clip are the pack's): a word of an event (a quiet moment), kept said in the save
+  let winterAsked = !isWinter() || save.year?.said?.[WINTER_KEY] === true;
+  const winterWord = () => {
+    if (winterAsked || !seasonsHere()) return;
+    winterAsked = true;
+    g.speech.later('fairy_winter' as SpokenKey, 2500, {
+      life: Infinity,
+      then: (said) => { if (!said) { winterAsked = false; return; } const year = save.year ??= {}; year.said = { ...year.said, [WINTER_KEY]: true }; g.persist(); },
+    });
+  };
   // ---------- the world's parts of the frame (src/game/loop.ts calls them in its order) ----------
   const frame: WorldFrame = {
     spots,
@@ -343,6 +375,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     // The characters, then the collectibles, then the shrine: the order they were always updated in.
     update: (dt, time, canMove) => {
       oakShadows();
+      winterWord();
       characters.update(dt, time);
       foxCache.update(dt, canMove);
       pip.update(dt, time, canMove);
@@ -471,6 +504,20 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     if (!ws.flags[HOUSE_FLAG]) finds.push(secrets.inRoom() ? boxAt : secrets.doorOut);
     return finds;
   };
+  // the winter of the kingdom (WORLD-31 step 1): snow on what faces the sky, once everything stands; the heroine, the
+  // cat and what they wear, the room of the house and what lies under the water stay as they are
+  if (isWinter()) {
+    // the light of the winter: a paler sun, a cooler sky, and the snow's own light from below (the daytime leans from
+    // these; the magic changes only how bright they are, ./magic.ts)
+    sky.sun.color.set(WINTER_LIGHT.sun); sky.hemi.color.set(WINTER_LIGHT.sky); sky.hemi.groundColor.set(WINTER_LIGHT.ground);
+    const p = new THREE.Vector3();
+    coverScene(scene, (o) => o === hero.root || o === g.cat.root || (o.getWorldPosition(p), inRoom(p.x, p.z) || p.y < WATER_Y - 0.1));
+    // the things of the winter in one draw call (./winter-pack.ts): the drifts, the sled, the fox's snowman once made
+    const fox = npcs.find((x) => x.def.id === 'fox');
+    const made = save.year?.stickers?.[WINTER_KEY] === true && fox;
+    const sh = fox?.def.heading ?? 0, sd = SNOWMAN_AT - SNOWMAN_AHEAD;
+    buildWinterPack(scene, { groundY: g.groundY, snowman: made ? { x: fox.pos.x + Math.sin(sh) * sd, z: fox.pos.z + Math.cos(sh) * sd, facing: sh } : null });
+  }
   return {
     frame, debug, book, lines: LINES, hud: () => `${shardCount(ws)}/${QUESTS.length}`, gear: characters.gear, items: () => items,
     glimmer, cramped: () => secrets.inRoom(),
@@ -478,6 +525,12 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
 }
 
 type FairySky = ReturnType<typeof buildSky>;
+
+/** The key of the winter of the kingdom in the map of the year (`save.year`): its sticker, the cat's word said. */
+export const WINTER_KEY = 'fairy:winter';
+
+/** The lights' colours in the winter of the kingdom (WORLD-31 step 1). */
+export const WINTER_LIGHT = { sun: '#fff3e4', sky: '#dfeaff', ground: '#eef1f8' } as const;
 /** How far the camera sees in the room of the house, m: past its far corner with the camera 4.2 m behind her. */
 const ROOM_FAR = 30;
 /** m: a tree of the acorns casts its shadow while she is nearer than this to it. */
@@ -519,6 +572,8 @@ const SORT_ARC = 3.6;
 const GLADES_AT = 3.6;
 /** m from a character to the near bank of the stream of its stones (PLAY-01). */
 const STONES_AT = 4.5;
+/** The snowman plays «Числовий ряд» to its level 5 (numbers to 20; docs/worlds/seasons.md): no round tens of 100. */
+const SNOWMAN_TOP = 5;
 
 /** The lines of the shared conversation (src/game/dialogue.ts) this world says. */
 const LINES: WorldLines = { intro: 'intro', partGiven: 'npc_done', allParts: 'all_shards', partTitle: 'shard_title', partText: 'shard_text' };

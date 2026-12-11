@@ -1,0 +1,71 @@
+import type { Save } from '../core/save';
+
+/**
+ * The seasons of the worlds (WORLD-31, docs/worlds/seasons.md; the customer's «да, начинай с времён года» and «решения по
+ * совету принимаются», 2026-12-11). Before the amulet of the year every world goes by the device's calendar - the
+ * meteorological seasons of Ukraine: December to February the winter, March to May the spring, June to August the
+ * summer, September to November the autumn. Summer is the look every world always had.
+ *
+ * A world shows a season only once it is made for it (`READY`): before, it stays in its summer. The season of a world is
+ * taken as it is entered and does not change inside it (`enterSeason`, src/game/travel.ts): its look is built once.
+ * Nothing is stored but the parent's choice (`save.season`: 'summer' - always the summer).
+ *
+ * Under ?debug it is the summer (`seasonState.pinned`): the walkthrough's pictures stay as they were;
+ * `__game.season.set(season)` shows another (kept through a reload, src/game/debug.ts).
+ */
+export type Season = 'winter' | 'spring' | 'summer' | 'autumn';
+export const SEASONS: readonly Season[] = ['winter', 'spring', 'summer', 'autumn'];
+
+/** The season of a month (0 - January), the meteorological seasons of Ukraine. */
+export function seasonOfMonth(month: number): Season {
+  const m = ((month % 12) + 12) % 12;
+  return m === 11 || m <= 1 ? 'winter' : m <= 4 ? 'spring' : m <= 7 ? 'summer' : 'autumn';
+}
+
+/**
+ * The seasons each place is made for, besides its summer (the steps of docs/worlds/seasons.md, one by one). A season not
+ * listed is shown as the summer - the stone of the amulet for it stays dark (a later step).
+ */
+export const READY: Readonly<Record<string, readonly Season[]>> = { fairy: ['winter'] };
+
+/** The season the walkthrough set under ?debug (sessionStorage: it lasts through a reload of the page). */
+export const SEASON_KEY = 'amw-season';
+const isSeason = (v: unknown): v is Season => typeof v === 'string' && (SEASONS as readonly string[]).includes(v);
+function debugSeason(): Season | null {
+  try {
+    if (typeof location === 'undefined' || !new URLSearchParams(location.search).has('debug')) return null;
+    const s = sessionStorage.getItem(SEASON_KEY);
+    return isSeason(s) ? s : 'summer';
+  } catch { return null; }
+}
+/** The season pinned under ?debug: the summer, or the one the walkthrough set (`__game.season.set`). */
+export const seasonState: { pinned: Season | null } = { pinned: debugSeason() };
+
+/** The season of the calendar now, as the parent lets it: 'summer' always when they chose «Завжди літо». */
+export function realSeason(save: Pick<Save, 'season'>, now: Date = new Date()): Season {
+  if (seasonState.pinned) return seasonState.pinned;
+  if (save.season === 'summer') return 'summer';
+  return seasonOfMonth(now.getMonth());
+}
+
+/** The season a place shows: the real one when it is made for it, else its summer. */
+export function placeSeason(place: string, save: Pick<Save, 'season'>, now: Date = new Date()): Season {
+  const s = realSeason(save, now);
+  return s === 'summer' || READY[place]?.includes(s) ? s : 'summer';
+}
+
+/** How much snow the shaders lay (0 or 1): the winter of the world entered (src/game/snow.ts). */
+export const uSnow = { value: 0 };
+
+/** The season of the world being built and played. */
+export const season: { now: Season; place: string } = { now: 'summer', place: '' };
+
+/** The world `place` is entered: its season is taken now and kept until the next world. */
+export function enterSeason(place: string, save: Pick<Save, 'season'>, now: Date = new Date()): Season {
+  season.now = placeSeason(place, save, now);
+  season.place = place;
+  uSnow.value = season.now === 'winter' ? 1 : 0;
+  return season.now;
+}
+
+export const isWinter = () => season.now === 'winter';

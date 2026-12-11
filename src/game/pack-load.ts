@@ -25,11 +25,17 @@ export type PackState = 'absent' | 'loading' | 'ready';
 /** Why the pack is not here: of the download (src/core/worldcache.ts), or 'code' - its code did not load. */
 export type PackWhy = WorldError | 'code' | null;
 /** What the loader needs of the page; the tests hand in stand-ins. */
-export interface PackEnv {
+export interface PackEnv<P = Pack> {
   /** The cache of the packs: `createWorldCache(env, PACK_LIST)`, never the worlds' own. */
   cache: Pick<WorldCache, 'status' | 'download'>;
   /** The code of the pack: `import()` of src/logic/index.ts. */
-  load: () => Promise<Pack>;
+  load: () => Promise<P>;
+  /**
+   * Another pack than the logic tasks' (WORLD-31: the seasons, src/game/season-pack.ts): its id in the build
+   * (tools/world-files.mjs PACKS) and how its code hands itself in. Unset: the logic tasks' (`PACK_ID`, `joinPack`).
+   */
+  id?: string;
+  join?: (pack: P) => void;
   online: () => boolean;
   /** The data saver: nothing is downloaded in the background (decision R60, src/core/worldcache.ts `mayDownload`). */
   mayDownload: () => boolean;
@@ -41,20 +47,21 @@ export interface PackLoader {
   ensure(): Promise<PackState>;
 }
 
-export function createPackLoader(env: PackEnv): PackLoader {
+export function createPackLoader<P = Pack>(env: PackEnv<P>): PackLoader {
+  const id = env.id ?? PACK_ID, join = env.join ?? ((p: P) => { joinPack(p as Pack); });
   let state: PackState = 'absent', why: PackWhy = null, running: Promise<PackState> | null = null;
   async function bring(): Promise<PackState> {
     try {
       // 'core': the build lists no files for the pack (the development server) - there is nothing to download
-      let status = await env.cache.status(PACK_ID);
+      let status = await env.cache.status(id);
       if (status !== 'ready' && status !== 'core') {
         if (!env.online()) { why = 'network'; return 'absent'; }
         if (!env.mayDownload()) { why = 'saving'; return 'absent'; }
-        const d = await env.cache.download(PACK_ID);
+        const d = await env.cache.download(id);
         status = d.status;
         if (status !== 'ready' && status !== 'core') { why = d.error ?? 'network'; return 'absent'; }
       }
-      joinPack(await env.load());
+      join(await env.load());
       why = null;
       return 'ready';
     } catch {

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../core/util';
 import { uTime } from '../core/materials';
+import { uSnow } from './season';
 
 interface Fly { home: THREE.Vector3; r: number; phase: number; speed: number; pos: THREE.Vector3; heading: number; scale: number; landed: boolean; }
 
@@ -21,12 +22,20 @@ export class Butterflies {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
     const mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false });
+    // In the winter of a world (WORLD-31, ./season.ts uSnow) they are winter butterflies: the tips of the wings frosted
+    // white and a glint running over them now and then - the colour of the middle kept (a task counts them by it).
     mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uTime = uTime;
-      sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `
+      sh.uniforms.uTime = uTime; sh.uniforms.uSnow = uSnow;
+      sh.vertexShader = 'uniform float uTime;\nvarying float vWing;\nvarying float vPh;\n' + sh.vertexShader.replace('#include <begin_vertex>', `
         float ph = instanceMatrix[3].x * 3.1 + instanceMatrix[3].z * 1.7;
         float a = sin(uTime * 13.0 + ph) * 0.95 + 0.25;
+        vWing = abs(position.x) / 0.3; vPh = ph;
         vec3 transformed = vec3(position.x * cos(a), abs(position.x) * sin(a), position.z);`);
+      sh.fragmentShader = 'uniform float uTime;\nuniform float uSnow;\nvarying float vWing;\nvarying float vPh;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        if (uSnow > 0.5) {
+          float glint = pow(max(0.0, sin(uTime * 2.3 + vPh * 5.0 - vWing * 3.0)), 14.0);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.98, 1.0), smoothstep(0.6, 1.0, vWing) * 0.65 + glint * 0.5);
+        }`);
     };
     this.mesh = new THREE.InstancedMesh(geo, mat, capacity);
     this.mesh.count = 0;

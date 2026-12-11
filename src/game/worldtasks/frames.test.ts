@@ -37,6 +37,7 @@ import { generateScales, showScalesInWorld } from './scales';
 import { showSortInWorld } from './sort';
 import { generateSteps, showStepsInWorld } from './steps';
 import { showStonesInWorld } from './stones';
+import { showSnowmanInWorld } from './snowman';
 import { generateWinds, showWindsInWorld } from './winds';
 
 /** The four sizes of the walkthrough (tools/shot.mjs). */
@@ -69,6 +70,7 @@ const MIN_SHOWN_PX = 20;
 /** Each kind of task in the world by the name of its show, built at `level` as its world builds it. */
 const KINDS: Record<string, (level: number, upright: boolean) => Framed> = {
   showStonesInWorld: (l) => showStonesInWorld(new THREE.Scene(), order(l, createRng(`f-stones-${l}`)), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope() }),
+  showSnowmanInWorld: (l) => showSnowmanInWorld(new THREE.Scene(), order(l, createRng(`f-snowman-${l}`)), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope() }),
   showSortInWorld: (l) => showSortInWorld(new THREE.Scene(), sortTask(l, createRng(`f-sort-${l}`)), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope() }),
   showGladesInWorld: (l) => showGladesInWorld(new THREE.Scene(), compare(l, createRng(`f-glades-${l}`)), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope() }),
   showStepsInWorld: (l) => showStepsInWorld(new THREE.Scene(), generateSteps(l, createRng(`f-steps-${l}`)), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope() }),

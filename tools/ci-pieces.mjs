@@ -237,7 +237,8 @@ export function verdict({ plan = '', build = '', walk = '', worlds = '' } = {}, 
 // The same day world2, tasks2 and pip became two each (world2b, tasks2b, pip-board; desktop 1169-1389 s of 1800):
 // 41 walkthroughs (41 + 11 = 52). On 2026-12-09 glade became two (glade, glade-gifts; mobile 983-1013 s of 1800 before the
 // garden grew the block build): 43 walkthroughs (43 + 11 = 54). On 2026-12-10 the problem of the day left worst for a
-// piece of its own (day-problem; desktop worst 1291 s of 1800): 45 walkthroughs (45 + 11 = 56).
+// piece of its own (day-problem; desktop worst 1291 s of 1800): 45 walkthroughs (45 + 11 = 56). On 2026-12-11 the seasons
+// came as a piece of their own, as the pack of the logic tasks did (seasons, WORLD-31): 47 walkthroughs (47 + 11 = 58).
 /** How many jobs the account runs at once (seen 2026-12-01); the walkthroughs and the jobs of the probe world fit them. */
 export const RUNNERS = 40;
 /** Where the minutes below come from. */
@@ -271,6 +272,9 @@ export const WALK_MINUTES = {
   // mobile 3:47, desktop 3:58 (offline: no talking book, 20 pictures), desktop-tall 6:05 (its trial x2, 47639534535: the
   // walkthrough 303-309 s, the block 265-269 s); the first estimates were 8, 7.5 and 8.5
   'desktop grown': 4, 'mobile grown': 3.8,
+  // the piece seasons (WORLD-31, 2026-12-11), no job of its own yet: an estimate by the piece grown (a start, one block,
+  // two reloads more), to be read again from its trial on the runner and its first gate
+  'desktop seasons': 4.5, 'mobile seasons': 4,
   // the piece glade (2026-12-06): its trial x2 on the runner (try 47646531496, 47646531575; 4 of 4 green) - desktop-tall
   // 126 and 103 s (the block build 95 and 77), mobile 155 and 101 s (114 and 73), the longest piece and a minute to set
   // up a job; desktop (offline) not measured, taken as desktop-tall

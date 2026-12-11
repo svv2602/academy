@@ -138,7 +138,7 @@ describe('the size budget of the build', () => {
     // with no packs named, the ones the tools name: a file of code/logic/ is the pack's, not the core's
     const named = withPacks({ 'assets/a.js': 900, 'code/logic/logic-1.js': 500 }, ['logic']);
     const real = checkDistSize(named, 2000, 1000, 1000, { worlds: [], first: null });
-    expect([real.problems, real.total, real.packs]).toEqual([[], 900 + LIST(named), [{ id: 'logic', total: 500, voice: 0, files: 1 }]]);
+    expect([real.problems, real.total, real.packs]).toEqual([[], 900 + LIST(named), [{ id: 'logic', total: 500, voice: 0, files: 1 }, { id: 'seasons', total: 0, voice: 0, files: 0 }]]);
   });
 
   it('a pack is no world: the list of the worlds never names it, the list of the packs names its files exactly, in a cache of its own', () => {

@@ -585,11 +585,11 @@ finally:
     expect(existsSync(join(dir, 'src/riddles/clips.json'))).toBe(false);
   });
 
-  it('the table of the packs is read as the build reads it: the logic tasks, src/logic', () => {
+  it('the table of the packs is read as the build reads it: the logic tasks, src/logic; the seasons, src/seasons', () => {
     const r = py(`print(json.dumps({k: str(p.relative_to(v.ROOT)) for k, p in v.packs(v.ROOT).items()}))`);
     expect(r.code, r.err).toBe(0);
     expect(JSON.parse(r.out)).toEqual(Object.fromEntries(Object.entries(PACKS).map(([id, entry]) => [id, dirname(entry)])));
-    expect(JSON.parse(r.out)).toEqual({ logic: 'src/logic' });
+    expect(JSON.parse(r.out)).toEqual({ logic: 'src/logic', seasons: 'src/seasons' });
   });
 
   it('a clip of a world that does not sound like its text is reported by its name, like a clip of the core', () => {
