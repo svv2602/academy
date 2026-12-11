@@ -97,7 +97,7 @@ describe('the feeding clock in the world', () => {
     expect(w.state()).toMatchObject({ kind: 'feeding', phase: 'mistake', wrongs: 1 });
     await vi.runAllTimersAsync();
     expect(heard.wrong).toBe(1);
-    expect(heard.hints).toEqual([]);                  // rung 1 says nothing: no line of the clock is recorded
+    expect(heard.hints).toEqual(['h_simon']);           // rung 1: the shared "look once more", recorded
     tapOn(w, spec.body.answer);
     play(w, 0, 1);
     expect(w.placed).toBe(true);

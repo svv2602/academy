@@ -32,6 +32,8 @@ import { CLOCK, HOMES } from './layout';
 export const FEED_STEP = 'feed';
 /** m: before the clock this near the next step opens; this far she must go to open it again after a pause. */
 export const OPEN_R = 2.2, AGAIN_R = 6;
+/** m from the clock to the feeder, to the side: the camel calf's flank clear of the task's place. */
+const FEEDER_SIDE = 4.2;
 /** m: where the child stands to the clock, toward her side of it. */
 const STAND = 2.6;
 
@@ -92,9 +94,10 @@ export function createFeeding(g: Game, player: WorldTaskPlayer, scope: WorldScop
   const back = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.76, 0.08, facets(1.5)).rotateX(Math.PI / 2), mat.wood('woodDark'));
   back.position.set(at.x + fx * 0.05, y0 + 0.95, at.z + fz * 0.05); back.rotation.y = at.facing;
   clock.add(post, dial, back);
-  // the feeder: a long trough beside the clock, to the child's right
+  // the feeder: a long trough beside the clock, to the child's right, its animals out of the task's place (the row of
+  // little clocks reaches 1.95 m to the side, the place 0.9 m more: src/game/worldtasks/clock.ts `extent`, blockers.ts)
   const trough = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.25, 0.45), mat.wood());
-  const feeder = new THREE.Vector3(at.x + sx * 2.2, 0, at.z + sz * 2.2);
+  const feeder = new THREE.Vector3(at.x + sx * FEEDER_SIDE, 0, at.z + sz * FEEDER_SIDE);
   trough.position.set(feeder.x, g.groundY(feeder.x, feeder.z) + 0.13, feeder.z); trough.rotation.y = at.facing;
   clock.add(trough);
   scene.add(clock);

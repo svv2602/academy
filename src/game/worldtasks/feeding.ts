@@ -9,7 +9,7 @@
  * The show is the frame of the Sky Islands' clock (./clock.ts `choiceShow`): the choices in a row toward the child, a tap
  * on one by its distance on the screen; the right one flies onto the face, a wrong one rocks and stays; the course of a
  * mistake and the end are the frame's (./core.ts). No line of the clock is recorded: the first two rungs of the hint say
- * nothing and show on the big face - the numbers to look at lit (the hour, the next one and the half's 6), or the short
+ * the shared "look once more" (h_simon, as the rink) and show on the big face - the numbers to look at lit (the hour, the next one and the half's 6), or the short
  * hand stepping on hour by hour; the third lights the right clock.
  *
  * Like every show of a task it draws no random numbers. The world opens it, wires the close button, calls `update`.
@@ -47,8 +47,8 @@ export const FEED_LATER = 2;
 
 const same = (a: FeedTime, b: FeedTime) => a.h === b.h && a.m === b.m;
 
-/** The hint: nothing said on the first two mistakes (no line of the clock is recorded), the big face shows; the third lights. */
-const hintOf = (steps: Hint['rungs'][1]['steps']): Hint => ({ rungs: [{ key: null, steps: [] }, { key: null, steps }, { key: 'h3_show', steps: [{ do: 'pulseAnswer' }] }] });
+/** The hint: "look once more" on the first two mistakes (no line of the clock is recorded), the big face shows; the third lights. */
+const hintOf = (steps: Hint['rungs'][1]['steps']): Hint => ({ rungs: [{ key: 'h_simon', steps: [] }, { key: 'h_simon', steps }, { key: 'h3_show', steps: [{ do: 'pulseAnswer' }] }] });
 
 /**
  * The task of `step` (1-3): every random choice from `rng`, in this order - the hour, the order of the clocks. The
@@ -139,7 +139,7 @@ export interface WorldFeeding extends WorldChoices {
 export function showFeedingInWorld(scene: THREE.Scene, spec: FeedingSpec, at: ClockPlace, hooks: Pick<TaskHooks, 'prompt' | 'wrong' | 'hint' | 'good'>, o: WorldClockOptions): WorldFeeding {
   const { now, want, choices: times, answer } = spec.body;
   const group = new THREE.Group();
-  group.name = 'feeding-show';
+  // unnamed, as every task's group: a named thing on the task's place is a thing of the world (tools/world-pass.mjs ON_THE_PLACE)
   const fx = Math.sin(at.facing), fz = Math.cos(at.facing), sx = -Math.cos(at.facing), sz = Math.sin(at.facing);
   const yaw = at.facing;
   const disposables: { dispose(): void }[] = [];

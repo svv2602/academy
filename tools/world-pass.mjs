@@ -2398,9 +2398,10 @@ export async function playWorld(h, o = {}) {
     const first = await worldState();
     const { step, error } = worldStepOf(item, await partNow(), first?.kind);
     if (error) fail(`${where}: ${error}`);
-    // a task of a puzzle of several in one step (the clock, WORLD-24): each is met once, the step by its last
+    // a task of a puzzle of several in one step (the clock, WORLD-24; the feeding clock, WORLD-33, three of one kind): each
+    // is met once, by its number in the step, the step by its last
     const stage = first?.stage ?? null, last = !stage || stage[0] >= stage[1];
-    const key = `${item.id} ${step}`, met = last ? key : `${key} ${first.kind}`;
+    const key = `${item.id} ${step}`, met = last ? key : `${key} ${first.kind} ${stage[0]}`;
     if (metWorld.includes(met)) fail(`${where}: the task in the world of step ${step + 1} is open again after it was solved`);
     const name = `${where}, step ${step + 1}, the task in the world "${first.kind}"`;
     const bad = (what, list) => { if (list.length) fail(`world task: ${mode} ${name}: ${what}: ${list.join('; ')}`); };
