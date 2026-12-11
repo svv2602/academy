@@ -16,10 +16,13 @@ const uk = {
   fox_snow_ask: 'Ура, сніг! Зліпімо сніговика? Клади грудки від найменшого числа — перша ляже внизу.',
   fox_snow_thanks: 'Який гарний сніговик вийшов! Дякую тобі!',
   fairy_winter: 'Дивись, у Королівстві фей випав сніг! Прийшла зима!',
+  // --- the winter of the hub (step 2): the cat's word of the first star and of the carollers (src/worlds/hub/carols.ts)
+  hub_first_star: 'Глянь на небо — засяяла перша зірка! На Святвечір вечеряти сідають, коли вона засяє.',
+  hub_carols: 'Чуєш? Колядники йдуть із зіркою! Вони співають пісні-побажання.',
 };
 
 const spoken = {
-  fox_snow_ask: 'joy', fox_snow_thanks: 'joy', fairy_winter: 'joy',
+  fox_snow_ask: 'joy', fox_snow_thanks: 'joy', fairy_winter: 'joy', hub_first_star: 'warm', hub_carols: 'joy',
 } as const satisfies Record<keyof typeof uk, VoiceStyle>;
 
 /** The lines the residents say, each in its own voice. */

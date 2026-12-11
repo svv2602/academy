@@ -51,6 +51,8 @@ import { note, sfx, speaking } from '../../core/audio';
 import { WAKE_S, buildArches, buildNestLook, loadArchLook, type ArchLoads } from './arch-look';
 import { t, tf, type SpokenKey } from '../../ui/strings';
 import { HUB_HEMI, buildHubWinter, dressHubWinter } from './winter-look';
+import { carolersOf, createCustoms, customsDue } from './carols';
+import { hourNow } from '../../game/daytime';
 import { isWinter } from '../../game/season';
 import { buildGladeLook, loadGladeLook, type GladeLoads } from './glade-look';
 import { buildRingLook, loadRingLook, placeRing, type RingLoads } from './ring-look';
@@ -62,7 +64,7 @@ import { meetsPip } from '../../game/pip';
 import { bloomedIn } from '../../game/bloom';
 import { createWorldCache } from '../../core/worldcache';
 import { chapterDue } from './final';
-import { createFinal, loadResidents, type Loaded } from './final-play';
+import { createFinal, loadResidents, loadSome, type Loaded } from './final-play';
 import { voices } from './voices';
 
 /**
@@ -230,17 +232,19 @@ function buildSky(scene: THREE.Scene): WorldSky {
 
 /** What the hub loads: models already in the installation (the first world's), its look made of its own shapes (H). */
 /** `residents`: the final chapter's (WORLD-06, ./final-play.ts), loaded only while it is due; null - not due. */
-interface HubLoads { tree: TreeLoads; arch: ArchLoads; glade: GladeLoads; ring: RingLoads; bird: THREE.BufferGeometry; residents: Loaded[] | null }
+interface HubLoads { tree: TreeLoads; arch: ArchLoads; glade: GladeLoads; ring: RingLoads; bird: THREE.BufferGeometry; residents: Loaded[] | null; carolers: Loaded[] | null }
 const loadHub = async (_scene: THREE.Scene, save: Save, _touch: boolean, scope: WorldScope): Promise<HubLoads> => {
-  const [tree, arch, glade, ring, bird, , residents] = await Promise.all([loadTreeLook(), loadArchLook(), loadGladeLook(), loadRingLook(), staticGeo('creatures/bird', 0.6),
+  const [tree, arch, glade, ring, bird, , residents, carolers] = await Promise.all([loadTreeLook(), loadArchLook(), loadGladeLook(), loadRingLook(), staticGeo('creatures/bird', 0.6),
     // the pets found whose model is a file of their world (the owlet of the forest): from that world's files, already
     // in the cache; one that does not come stays at home (src/game/pets.ts loadOwnPets)
     loadOwnPets('hub', ownFound(save), scope),
     // the residents of the five worlds for the final chapter: their worlds' files from the cache where they are whole or
     // the network is there, their figures where not (./final-play.ts loadResidents)
-    chapterDue(save) ? loadResidents((w) => createWorldCache().status(w), () => navigator.onLine) : Promise.resolve(null)]);
+    chapterDue(save) ? loadResidents((w) => createWorldCache().status(w), () => navigator.onLine) : Promise.resolve(null),
+    // the carollers of the winter evening (./carols.ts): the residents of the worlds done, by the same rule
+    customsDue(save, hourNow()) ? loadSome(carolersOf(save), (w) => createWorldCache().status(w), () => navigator.onLine) : Promise.resolve(null)]);
   // Pip is not waited for here: his model comes on its own once the hub is built (./pip-meet.ts, src/game/pip-load.ts)
-  return { tree, arch, glade, ring, bird, residents };
+  return { tree, arch, glade, ring, bird, residents, carolers };
 };
 
 /**
@@ -382,6 +386,8 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   // the final chapter at the Tree (WORLD-06, ./final-play.ts): due with all five artifacts back and the Tree not in bloom
   let freeNow = false;
   const final = due ? createFinal({ g, tree: () => tree, free: () => freeNow }, L.residents!, scope) : null;
+  // the customs of the winter evening (./carols.ts): the first star, then the carollers - once she is free, after the chapter
+  const customs = L.carolers ? createCustoms({ g, free: () => freeNow && !final?.on() }, L.carolers, scope) : null;
   const wakeUp = () => {
     if (!wake) return;
     const first = portals[wake.shelves[0]];
@@ -514,6 +520,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
         // the final chapter (WORLD-06): once she is free - after the tour, an arch waking and the word she came in to
         freeNow = canMove && !g.busy && !waking.on && !(wake && waking.t === 0) && !flyoverOf(g)?.active;
         final?.update(dt);
+        customs?.update(dt);
         pip?.update(dt, time, canMove && !g.busy && !waking.on && !(wake && waking.t === 0) && !flyoverOf(g)?.active && !final?.on());
         // once the cat is silent: after the tour's word, or the word she came in to
         if (wake && !waking.on && waking.t === 0 && canMove && !g.busy && !flyoverOf(g)?.active && !speaking()) wakeUp();
@@ -545,7 +552,9 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
         // the arches waking (or woken) in this entry: how far, whether it plays; `hold(t)` keeps it at t, null lets it go
         wake: (hold?: number | null) => { if (hold !== undefined) waking.hold = hold; return { shelves: wake?.shelves ?? [], t: waking.t, on: waking.on }; },
         // Pip on his root (Season 2): where he is, whether he is met, whether his meeting plays now
-        pip: () => pip && { x: pip.place.x, z: pip.place.z, ...pip.state() } } },
+        pip: () => pip && { x: pip.place.x, z: pip.place.z, ...pip.state() },
+        // the customs of the winter evening (./carols.ts): null - not due in this entry
+        customs: () => customs?.debug.state() ?? null, customsQuick: (on: boolean) => { customs?.debug.quick(on); } } },
       talk: () => {},
       cheatWorld: () => '',
     },

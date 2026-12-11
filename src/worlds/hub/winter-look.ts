@@ -79,11 +79,11 @@ export function firTiers(): { y: number; r: number; h: number }[] {
   return out;
 }
 
-/** A flat star of five rays standing up, `r` m to a ray's tip, facing +z: a prism of 10 sides. */
-export function starGeometry(r: number, depth = 0.08): THREE.BufferGeometry {
-  const s = new THREE.Shape();
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2, k = i % 2 ? r * 0.45 : r;
+/** A flat star of `rays` rays (five: the fir's) standing up, `r` m to a ray's tip, facing +z: a prism of 2 x `rays` sides. */
+export function starGeometry(r: number, depth = 0.08, rays = 5): THREE.BufferGeometry {
+  const s = new THREE.Shape(), n = rays * 2, inner = rays > 5 ? 0.5 : rays < 5 ? 0.3 : 0.45;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2, k = i % 2 ? r * inner : r;
     const x = Math.sin(a) * k, y = Math.cos(a) * k;
     if (i) s.lineTo(x, y); else s.moveTo(x, y);
   }

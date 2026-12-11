@@ -11032,5 +11032,21 @@
   "style": "joy",
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/hub_first_star": {
+  "text": "Глянь на небо — засяяла перша зірка! На Святвечір вечеряти сідають, коли вона засяє.",
+  "heard": "Глянь на небо – засяяла перша зірка. На Святвечір вечеряти сідають, коли вона засяє.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/hub_carols": {
+  "text": "Чуєш? Колядники йдуть із зіркою! Вони співають пісні-побажання.",
+  "heard": "Чуєш, колядники йдуть із зіркою? Вони співають пісні побажання.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

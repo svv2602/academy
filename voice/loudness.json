@@ -5579,6 +5579,16 @@
   "tp": -6.61,
   "sha256": "5aab33fe7f5d8868dac70acf27a6726ea53321f8413da974bdf25ca7cef359c3"
  },
+ "worlds-data/seasons/voice/seasons/hub_carols.mp3": {
+  "lufs": -18.0,
+  "tp": -4.33,
+  "sha256": "ba9c23948e72d98953042fe0888f6bc4a501e8559b391e9616417d430fa5f7ca"
+ },
+ "worlds-data/seasons/voice/seasons/hub_first_star.mp3": {
+  "lufs": -18.15,
+  "tp": -2.57,
+  "sha256": "b0d12bd6ac13f3d945b1249c2402025981e4f745a5bbbb56a544c2676bba7d78"
+ },
  "worlds-data/sky/voice/sky/chirika_again_1@Leda.mp3": {
   "lufs": -18.05,
   "tp": -3.52,

@@ -47,10 +47,13 @@ type Status = (world: string) => Promise<string>;
  * The residents' rigs, in the order of RESIDENTS. `status`: the cache's word on a world ('ready' - every file there);
  * `online`: the browser's. A world's own file is asked for only online or with its world ready.
  */
-export async function loadResidents(status: Status, online: () => boolean): Promise<Loaded[]> {
-  const worlds = [...new Set(RESIDENTS.filter(ownFile).map((r) => r.world))];
+export const loadResidents = (status: Status, online: () => boolean): Promise<Loaded[]> => loadSome(RESIDENTS, status, online);
+
+/** The rigs of `list` (residents of RESIDENTS), in its order, by the same rule (the hub's carollers take a few: ./carols.ts). */
+export async function loadSome(list: readonly Resident[], status: Status, online: () => boolean): Promise<Loaded[]> {
+  const worlds = [...new Set(list.filter(ownFile).map((r) => r.world))];
   const ready = new Map(await Promise.all(worlds.map(async (w) => [w, await status(w).then((s) => s === 'ready', () => false)] as const)));
-  return Promise.all(RESIDENTS.map(async (r): Promise<Loaded> => {
+  return Promise.all(list.map(async (r): Promise<Loaded> => {
     if (ownFile(r) && !online() && !ready.get(r.world)) return { rig: figureRig(r), figure: true };
     try {
       return { rig: await lookRig(r), figure: false };
