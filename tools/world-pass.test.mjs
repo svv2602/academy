@@ -3,6 +3,7 @@
 // page: a small game written here (a meadow with one item of every kind of the world template) that answers the very
 // functions the pass sends to the page. The real game is played by `npm run e2e` (the step "worlds", tools/worlds.mjs).
 // Plain .mjs on purpose: the project has no @types/node and tsconfig.json type-checks everything under src/.
+import { CHAINS_FLAG as SRC_CHAINS_FLAG } from '../src/game/chains';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -12,7 +13,7 @@ import { VIEWPORTS } from './chrome.mjs';
 import {
   PART_MAGIC,
   ALL_KINDS, HOWS, ITEM_KINDS, OPTIONAL_KINDS, MAY_DROP, ONE_OF_EACH, OPENS, PLAYS, REACTS, STARTS, STEP_STARS, TRIES, WORLD_TASK_STEPS, bookProblems, closeProblems, descriptionProblems, heldBack, itemName, laterBy, laterLine, markOf,
-  GREY_BUILD, MIN_TAP_PX, tapSizeProblems, blockerProblems, SEEN_WHOLE, marksProblems, nextItem, nextStep, openProblems, planFor, planLine, playWorld, readNeed, reloadProblems, reportProblems, restartProblems, solveProblems, stageProblems, startProblems,
+  GREY_BUILD, MIN_TAP_PX, tapSizeProblems, blockerProblems, SEEN_WHOLE, marksProblems, nextItem, nextStep, openProblems, planFor, planLine, playWorld, readNeed, reloadProblems, reportProblems, restartProblems, CHAINS_FLAG, solveProblems, stageProblems, startProblems,
   unmetWorldSteps, voiceProblems, travelProblems, TRAVEL_ROUNDS, worldStepOf, wrongProblems, halfProblems, recordedSkill, litProblems, litReadable, bubbleOverTask, bubbleProblems, insideProblems, ON_THE_PLACE,
   hubSettled, hubNow, hoursOfDay, HOURS_SHOWN, HOUR_CALLS_SLACK,
 } from './world-pass.mjs';
@@ -226,6 +227,10 @@ describe('the checks of the save, the book, the voice and the report (ARCH-06, A
   it('after "start again": nothing of the old progress in any world', () => {
     expect(restartProblems({}, false)).toEqual([]);
     expect(restartProblems({ v: 4, stars: 0, worlds: { meadow: { quests: {}, final: false, starsTaken: [], flags: {} } } }, false)).toEqual([]);
+    // the mark of the chains' form is set on a new save's world as well: no progress (src/game/chains.ts, the same name)
+    expect(CHAINS_FLAG).toBe(SRC_CHAINS_FLAG);
+    expect(restartProblems({ worlds: { meadow: { quests: {}, flags: { [CHAINS_FLAG]: true } } } }, false)).toEqual([]);
+    expect(restartProblems({ worlds: { meadow: { quests: {}, flags: { [CHAINS_FLAG]: true, toured: true } } } }, false)).toHaveLength(1);
     expect(restartProblems({ stars: 12, played: true, worlds: { meadow: PART, other: { starsTaken: [1] } } }, true))
       .toEqual(['12 stars', '"played"', 'the final (meadow)', 'quests {"owl":2} (meadow)', 'flags {"pet":true} (meadow)', 'stars taken [1] (other)', 'the "start again" button of a returning player']);
   });

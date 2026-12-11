@@ -478,6 +478,12 @@ export function reloadProblems(stored, worldId, was, kept, stars) {
 }
 
 /** The stored save after "start again" (`restart`: is the button of a returning player shown): what is left of the old progress, [] when nothing. */
+/**
+ * The world's mark that its chains are counted in the steps of item 1 of 2026-12-11 (CHAINS_FLAG of src/game/chains.ts,
+ * held equal by its test): set as a world is built, a new save's too - a mark of the save's form, not progress.
+ */
+export const CHAINS_FLAG = 'chains1';
+
 export function restartProblems(stored, restart) {
   const left = [];
   if (stored.stars) left.push(`${stored.stars} stars`);
@@ -486,7 +492,7 @@ export function restartProblems(stored, restart) {
     if (w.final) left.push(`the final (${id})`);
     if (Object.keys(w.quests ?? {}).length) left.push(`quests ${JSON.stringify(w.quests)} (${id})`);
     if (w.starsTaken?.length) left.push(`stars taken ${JSON.stringify(w.starsTaken)} (${id})`);
-    if (Object.values(w.flags ?? {}).some(Boolean)) left.push(`flags ${JSON.stringify(w.flags)} (${id})`);
+    if (Object.entries(w.flags ?? {}).some(([k, v]) => v && k !== CHAINS_FLAG)) left.push(`flags ${JSON.stringify(w.flags)} (${id})`);
   }
   if (restart) left.push('the "start again" button of a returning player');
   return left;

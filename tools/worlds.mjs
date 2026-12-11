@@ -2410,11 +2410,15 @@ async function travelScenarios({ url, shots, asked, list, fail: report, block, r
       await p.page.reload();
       await p.page.locator('#play').waitFor({ state: 'visible', timeout: T(240000) });
       await p.until(() => !!window.__game?.save, null, 'no window.__game after the reload');
-      const after = await p.g(([a, b]) => ({ world: __game.world, mark: window.__travelMark ?? null, first: __game.save.worlds[a]?.quests, probe: __game.save.worlds[b]?.quests, stars: __game.save.stars }), [FIRST, PROBE]);
+      const after = await p.g(([a, b]) => ({ world: __game.world, mark: window.__travelMark ?? null, first: __game.save.worlds[a]?.quests, probe: __game.save.worlds[b]?.quests, stars: __game.save.stars,
+        foxPlays: __game.npcs.find((n) => n.def.id === 'fox')?.def.plays?.length ?? 1 }), [FIRST, PROBE]);
+      // 3 of the probe world's task; the fox's own tale gives 3 for each question its chain asked before (`plays`,
+      // item 1 of 2026-12-11: src/game/own-tale.ts `taleQuestions`)
+      const want = 3 + 3 * Math.max(1, after.foxPlays);
       if (after.mark !== null) fail(`${name}: the mark in window survived a reload of the page: it proves nothing`);
       if (after.world !== FIRST) fail(`${name}: after the reload the game starts in "${after.world}", expected "${FIRST}"`);
       if (after.first?.fox !== 1 || after.probe?.friend !== 1) fail(`${name}: after the reload the save holds ${JSON.stringify(after.first)} for the first world and ${JSON.stringify(after.probe)} for the probe world, expected fox: 1 and friend: 1`);
-      if (after.stars !== 6) fail(`${name}: after the reload the save holds ${after.stars} stars, expected the 6 of the two tasks`);
+      if (after.stars !== want) fail(`${name}: after the reload the save holds ${after.stars} stars, expected the ${want} of the two tasks`);
       await p.ctx.close();
     }
 

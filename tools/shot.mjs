@@ -546,7 +546,10 @@ try {
     const clips = await page.evaluate(() => Object.keys(window.__starts).filter((k) => /^q_(add|sub|count|before|after)_/.test(k)));
     console.log(`bank: ${byBank.length ? byBank.map((t) => `${t} ${asked[t].key}`).join(', ') : 'no example asked by the bank'}; clips of the bank started: ${clips.length}`);
     if (offline) { if (clips.length) errors.push(`bank: ${mode}: without network clips of the bank sounded: ${clips.join(' ')}`); return; }
-    if (!byBank.length) errors.push(`bank: ${mode}: ${met.join(', ')} met, but no example was asked by its clip of the bank (only ${met.map((t) => asked[t].key).join(' ')})`);
+    // counting has a clip of the bank only for the ten things of the first world (src/ui/strings-bank.ts ITEMS): a world's
+    // own things are asked by the general question - counting alone (a world of the residents' own tales, item 1 of
+    // 2026-12-11) need not have met the bank
+    if (!byBank.length && met.some((t) => t !== 'count')) errors.push(`bank: ${mode}: ${met.join(', ')} met, but no example was asked by its clip of the bank (only ${met.map((t) => asked[t].key).join(' ')})`);
     else if (!clips.length) errors.push(`bank: ${mode}: the bubble showed ${byBank.map((t) => asked[t].key).join(' ')}, but no clip of the bank was started`);
     else {
       // R37: a clip is kept when first played (the service worker's cache "bank", vite.config.ts). A clip asked for
