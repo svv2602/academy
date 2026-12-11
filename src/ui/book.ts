@@ -96,7 +96,7 @@ export function shelfState(save: Save, world: Pick<WorldEntry, 'id' | 'character
 }
 
 /** The pictures of the pets (PETS, src/game/pets.ts) and of "no pet". */
-export const PET_ICON: Record<string, string> = { fawn: '🦌', owlet: '🦉', bulchik: '🐲', zheleyka: '🧸', pushok: '🐑', none: '🚫' };
+export const PET_ICON: Record<string, string> = { fawn: '🦌', owlet: '🦉', bulchik: '🐲', zheleyka: '🧸', pushok: '🐑', khovrashok: '🐹', none: '🚫' };
 /** The pictures of a world's secrets: the chest has its own. */
 const SECRET_ICON = '✨', CHEST_ICON = '🎁';
 
@@ -638,7 +638,10 @@ function renderPets(save: Save, persist: () => void) {
   box.innerHTML = '';
   // A pet chosen (not "none"): the cat says so - its line by the heroine, over the book.
   const pick = (id: string | null) => { if (choosePet(save, id)) { persist(); if (id) sayLine('pet_chosen'); } renderPets(save, persist); };
-  for (const p of PETS) {
+  // a pet of a world not in this build (one still grey, src/worlds/index.ts) is no silhouette: no riddle of a world
+  // that is not there; found (a save of a later build) it is shown all the same. No worlds known (a page of tests): all.
+  const worlds = new Set(knownWorlds().map((w) => w.id));
+  for (const p of PETS.filter((x) => found.includes(x.id) || !worlds.size || worlds.has(x.world))) {
     const got = found.includes(p.id);
     const b = button('tile pet' + (got ? lit(`pet:${p.id}`) : ' sil') + (got && save.pet === p.id ? ' sel' : ''),
       `<span class="ic">${PET_ICON[p.id] ?? '❔'}</span><span class="cap">${got ? t(`pet_${p.id}` as Key) : t('ach_locked')}</span>`,

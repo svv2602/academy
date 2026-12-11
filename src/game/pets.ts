@@ -11,6 +11,7 @@ import type { Spot } from './player';
 import { GROUND, PET_RUN_MAX, PET_WALK_BACK, PET_WALK_MAX, followSpeed, pace, paceFollower, speedometer } from './stride';
 import type { WorldDef } from './world';
 import { inStash, spend } from './stash';
+import { shapeRig } from './pet-shape';
 
 /**
  * The pets (PLAY-09): one to find in each world (R18), and the one chosen walks after the heroine with the cat (R19).
@@ -50,6 +51,11 @@ export interface PetSpecies {
    * colour times 1 + `lighter` as its world or the hub loads it (`loadOwnPets`). Absent: as the file has it.
    */
   readonly lighter?: number;
+  /**
+   * A figure of our own, no model file (./pet-shape.ts SHAPES): its world, the hub and the glade build it, nothing is
+   * loaded and nothing can fail to come (with `own`: the shared load leaves it out). `model` is not read then.
+   */
+  readonly shape?: true;
 }
 
 /** The pet of a world as the world describes it (WorldDef.pet). */
@@ -82,6 +88,9 @@ export const PETS: readonly PetSpecies[] = [
   // Blender by code (CREDITS.md), 0.5 m. He trots and gallops: the ground speeds of his Walk and Run at a pace of 1 are
   // his clips' own (a standing leg sweeps 2 x 0.17 m x sin 22 deg in half of the 0.8 s trot; the gallop's about 1 m/s).
   { id: 'pushok', world: 'sky', model: 'sky/pushok', height: 0.5, own: true, walk: 0.34, run: { clip: 'Run', ground: 1.05 }, treats: ['berry', 'feather', 'cloudpeach'] },
+  // Khovrashok of «Заповідник» (world-6.md, PLAY-09): Shustriachka's little brother, a figure of our own (`shape`, no
+  // file; the document's «Модели»: the babies and the pet - our own figures), 0.45 m. No clips: it glides after her.
+  { id: 'khovrashok', world: 'reserve', model: '', height: 0.45, own: true, shape: true, walk: 1, treats: ['acorn', 'berry', 'feather'] },
 ];
 
 export const petSpecies = (id: string | null | undefined): PetSpecies | undefined => PETS.find((p) => p.id === id);
@@ -99,7 +108,9 @@ type ScopeOwn = { own(what: () => void): unknown };
  */
 export async function loadOwnPets(world: string, ids: readonly string[], scope: ScopeOwn, load: (path: string, height: number) => Promise<Rig> = (p, h) => rig(p, h, true), hang: (id: string, r: Rig) => Promise<() => void> = hangOwnGear): Promise<void> {
   const kinds = PETS.filter((p) => p.own && ids.includes(p.id));
-  const got = await Promise.all(kinds.map((p) => load(p.model, p.height).then((r) => [p.id, r] as const, (e: unknown) => {
+  // a figure of our own is built, not loaded (`shape`)
+  const get = (p: PetSpecies): Promise<Rig> => { const r = p.shape ? shapeRig(p.id, p.height) : null; return r ? Promise.resolve(r) : load(p.model, p.height); };
+  const got = await Promise.all(kinds.map((p) => get(p).then((r) => [p.id, r] as const, (e: unknown) => {
     console.warn(`the pet "${p.id}" did not load, it stays at home:`, e);
     return null;
   })));

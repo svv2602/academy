@@ -8,6 +8,7 @@ import { createWorldCache, type WorldStatus } from '../../core/worldcache';
 import { Actor } from '../../game/actor';
 import type { Game } from '../../game/context';
 import { PETS, foundPets, petSpecies, type PetSpecies } from '../../game/pets';
+import { shapeGeometry } from '../../game/pet-shape';
 import type { WorldScope } from '../../game/scope';
 import { PET_ROAM, homeOf, residents } from './pet-homes';
 
@@ -38,6 +39,8 @@ export async function gladePetModels(found: readonly string[], o: {
   const load = o.load ?? ((p: string, h: number) => rig(p, h, true));
   const out: Record<string, PetLook> = {};
   await Promise.all(PETS.filter((p) => found.includes(p.id)).map(async (p) => {
+    // a figure of our own (`shape`): no file to ask for, the figure stands
+    if (p.shape) { out[p.id] = { kind: 'figure' }; return; }
     const here = !p.own || ['ready', 'core'].includes(await status(p.world).catch(() => 'none' as const));
     const got = here ? await load(p.model, p.height).catch((e: unknown) => { console.warn(`the pet "${p.id}" did not load on the glade, a figure stands in:`, e); return null; }) : null;
     if (got) lighten(got, p.lighter ?? 0);
@@ -251,6 +254,8 @@ const FIGURES: Record<string, () => Part[]> = {
 
 /** The figure of a species: its shapes merged with a colour a vertex, scaled to `height`. */
 export function petFigure(id: string, height: number): THREE.BufferGeometry {
+  const own = shapeGeometry(id, height);
+  if (own) return own;
   const parts = (FIGURES[id] ?? (() => [[ball(0.4, 0, 0.4, 0), '#f4d6ff'], ...eyes(0.5, 0.36, 0.13, 0.06)] as Part[]))();
   const pos: number[] = [], col: number[] = [], c = new THREE.Color();
   for (const [geo, colour] of parts) {

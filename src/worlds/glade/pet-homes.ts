@@ -18,6 +18,7 @@ export const PET_HOMES: Readonly<Record<string, PetHome>> = {
   bulchik: home(-12, 10.5),
   zheleyka: home(12.5, 7),
   pushok: home(-8.5, 9.5),
+  khovrashok: home(9, 10.5),
 };
 /** m: a pet potters this far from its place; its place keeps this clear of the guests', the others' and of what is kept. */
 export const PET_ROAM = 0.8, PET_CLEAR = 3;

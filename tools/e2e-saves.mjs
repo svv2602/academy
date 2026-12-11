@@ -150,6 +150,12 @@ export function baseSave() {
  */
 /** The world's mark of the flower bed (src/worlds/fairy/bed.ts BED_MARK) and its flowers in the saves of the unicorn done (the unit test compares). */
 export const BED_MARK = 'flowerbed', BED_KEPT = 5;
+/** A save with the reserve's pet found and chosen (PETS of src/game/pets.ts, `shape`: no file). */
+function withKhovrashok(s) {
+  s.pets = [...new Set([...(s.pets ?? []), 'khovrashok'])];
+  s.pet = 'khovrashok';
+  return s;
+}
 function played({ done, stars, tasks, final = false }) {
   const s = baseSave();
   s.played = true; s.stars = stars; s.launches = 1;
@@ -351,7 +357,9 @@ export const GROUPS = {
   // сразу все пункты по максимуму») grows the block build, and glade came to 983-1013 s of its 1800 on mobile (build 395-721,
   // gifts 137-230; the gates 48252892412, 48258253301 and the lead's of 2026-12-09). Offline (desktop) build is skipped
   // (ONLINE_ONLY): the piece glade plays no block there.
-  glade: { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['build', 'farm', 'north'] },
+  // with Khovrashok of the reserve found and walking after her (a figure of our own, src/game/pet-shape.ts): the glade and
+  // the hub of a build with no reserve in its registry show it with no warning and no empty place (the lead, 2026-12-12)
+  glade: { save: () => withKhovrashok(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true })), friends: [], blocks: ['build', 'farm', 'north'] },
   // the gifts of tasks (PLAY-65) from glade's save: the card needs the glade open - the first world played, as this save has it
   'glade-gifts': { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['gifts'] },
   // the collections (PLAY-25), a piece of their own: in world1 the desktop run went past its 1080 s with them, and the

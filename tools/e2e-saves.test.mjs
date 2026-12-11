@@ -49,7 +49,8 @@ describe('tools/e2e-saves.mjs: the saves the groups of the walkthrough start fro
       expect(stored.freeArches === true).toBe(pass);
       expect(s.freeArches === true).toBe(pass);
       // parents-code also keeps what the tasks of the deer would have: the optional answers and helpers (parentsData)
-      const lent = group === 'parents-code' ? ['answers', 'helps'] : [];
+      // glade also has the reserve's pet found and chosen (`withKhovrashok`): the optional pets and the one chosen
+      const lent = group === 'parents-code' ? ['answers', 'helps'] : group === 'glade' ? ['pets', 'pet'] : [];
       expect(keys(stored).filter((k) => k !== 'freeArches' && !lent.includes(k))).toEqual(keys(defaultSave()));
       for (const k of lent) expect(s[k], k).toEqual(stored[k]);
       // parents-code has every skill with a task, the late ones too (their field comes with the first task, LATE_SKILLS)
