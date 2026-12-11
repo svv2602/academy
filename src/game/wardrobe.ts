@@ -54,6 +54,9 @@ export interface Outfit {
   /** The new heroine's dress and hairdo (DRESSES, HAIRDOS). */
   cut: CutId;
   hairdo: HairdoId;
+  /** Their colour from the palette, `#rrggbb`; null - their own (always for one of TINTLESS). */
+  cutColor: string | null;
+  hairColor: string | null;
 }
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -83,7 +86,9 @@ export function outfitOf(s: Pick<Save, 'wardrobe'>): Outfit {
   const shoeColor = typeof w?.shoeColor === 'string' && HEX.test(w.shoeColor) ? w.shoeColor.toLowerCase() : null;
   const cut = w && isCut(w.cut) && hasWear(s, w.cut) ? w.cut : 'cut-own';
   const hairdo = w && isHairdo(w.hairdo) && hasWear(s, w.hairdo) ? w.hairdo : 'hair-own';
-  return { pattern, shoes, shoeColor, cut, hairdo };
+  const hex = (c: unknown) => (typeof c === 'string' && HEX.test(c) ? c.toLowerCase() : null);
+  const cutColor = TINTLESS.includes(cut) ? null : hex(w?.cutColor);
+  return { pattern, shoes, shoeColor, cut, hairdo, cutColor, hairColor: hex(w?.hairColor) };
 }
 
 /** Writes a change into the save's wardrobe; false (nothing written) for a wardrobe of a later version. */
@@ -99,9 +104,33 @@ export function wear(s: Save, id: string): boolean {
   if (!hasWear(s, id)) return false;
   if (isPattern(id)) return write(s, { dress: id });
   if (isShoes(id)) return write(s, { shoes: id });
-  if (isCut(id)) return write(s, { cut: id });
-  if (isHairdo(id)) return write(s, { hairdo: id });
+  if (isCut(id)) return outfitOf(s).cut === id || put(s, { cut: id }, 'cutColor');
+  if (isHairdo(id)) return outfitOf(s).hairdo === id || put(s, { hairdo: id }, 'hairColor');
   return false;
+}
+/** Writes a change and puts a colour away (another dress or hairdo comes in its own). */
+function put(s: Save, change: Partial<WardrobeSave>, color: 'cutColor' | 'hairColor'): boolean {
+  const w = ours(s);
+  if (!w) return false;
+  const { [color]: _, ...rest } = w;
+  s.wardrobe = { ...rest, ...change, v: 1 };
+  return true;
+}
+
+/** Never re-painted: the embroidery is its own colours. */
+export const TINTLESS: readonly CutId[] = ['cut-vyshyvanka'];
+/**
+ * The colour of the dress or the hairdo she wears (`#rrggbb` of the palette), or null for its own; false for a wardrobe
+ * of a later version, a bad colour, or a dress of TINTLESS.
+ */
+export function setWearColor(s: Save, slot: 'cut' | 'hair', color: string | null): boolean {
+  if (color !== null && !HEX.test(color)) return false;
+  if (slot === 'cut' && color !== null && TINTLESS.includes(outfitOf(s).cut)) return false;
+  const key = slot === 'cut' ? 'cutColor' : 'hairColor', w = ours(s);
+  if (!w) return false;
+  const { [key]: _, ...rest } = w;
+  s.wardrobe = color === null ? { ...rest, v: 1 } : { ...rest, v: 1, [key]: color.toLowerCase() };
+  return true;
 }
 
 /** The colour of the shoes (`#rrggbb`), or null for the white they were made in. */

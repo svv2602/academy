@@ -76,6 +76,9 @@ export interface WardrobeSave {
   v: number; dress?: string; shoes?: string; shoeColor?: string; owned?: string[];
   /** The new heroine's dress and hairdo (src/game/wardrobe.ts DRESSES, HAIRDOS): none - the ones she came in. */
   cut?: string; hairdo?: string;
+  /** Their colour from the palette (`#rrggbb`, src/game/hero-tint.ts); none - the colour they came in. Put away when
+   * another dress or hairdo is worn: each comes in its own colour. */
+  cutColor?: string; hairColor?: string;
   /** The wardrobe stands at home (step 1в): things come into it. `gold` - golden stars solved since; `news` - ids given
    * and not told yet. */
   closet?: boolean; gold?: number; news?: string[];

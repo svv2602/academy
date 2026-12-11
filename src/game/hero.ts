@@ -4,6 +4,7 @@ import { gltf, type Rig } from '../core/assets';
 import type { WardrobeSave } from '../core/save';
 import ZONES from './hero-zones.json';
 import { createFeet, type Feet } from './hero-feet';
+import { mainHue, paintPart, partCover, type PartTexels } from './hero-tint';
 import { cutOf, heroNew, outfitOf, patternAt, sleeveAt, trimAt, type Outfit, type Paint } from './wardrobe';
 
 /**
@@ -373,6 +374,50 @@ export function shownBox(mesh: THREE.SkinnedMesh): void {
   for (const i of mesh.geometry.index!.array) if (!seen.has(i)) { seen.add(i); box.expandByPoint(mesh.getVertexPosition(i, v)); }
 }
 
+/**
+ * The new heroine's re-paint (./hero-tint.ts): nothing until a colour is asked for; then her atlas goes into a canvas
+ * once, each part's texels are found once, and a change paints only the parts whose colour changed.
+ */
+function tintOf(mesh: THREE.SkinnedMesh, mat: THREE.MeshStandardMaterial) {
+  let canvas: { g: CanvasRenderingContext2D; data: ImageData; orig: Uint8ClampedArray; tex: THREE.CanvasTexture } | null = null;
+  const found = new Map<number, PartTexels>(), now = new Map<number, string | null>();
+  const open = () => {
+    const source = mat.map!, img = source.image as CanvasImageSource & { width: number; height: number };
+    const el = document.createElement('canvas'); el.width = img.width; el.height = img.height;
+    const g = el.getContext('2d', { willReadFrequently: true })!;
+    g.drawImage(img, 0, 0);
+    const data = g.getImageData(0, 0, el.width, el.height);
+    const tex = new THREE.CanvasTexture(el);
+    tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = source.wrapS; tex.wrapT = source.wrapT; tex.anisotropy = 4;
+    mat.map = tex; mat.needsUpdate = true;
+    return { g, data, orig: data.data.slice(), tex };
+  };
+  const texelsOf = (part: number) => {
+    let t = found.get(part);
+    if (!t) {
+      const geo = mesh.geometry, { width: w, height: h } = canvas!.data;
+      const index = (geo.userData.allIndex ?? geo.index!.array) as ArrayLike<number>;
+      const uvA = geo.getAttribute('uv'), partA = geo.getAttribute('_part'), n = uvA.count;
+      const uv = new Float32Array(2 * n), of = new Float32Array(n);   // read through the attributes: they may be packed
+      for (let i = 0; i < n; i++) { uv[2 * i] = uvA.getX(i); uv[2 * i + 1] = uvA.getY(i); of[i] = partA.getX(i); }
+      t = mainHue(canvas!.orig, partCover(uv, of, index, [part], w, h));
+      found.set(part, t);
+    }
+    return t;
+  };
+  return {
+    /** The colour of each part named (null - its own); the others as they are. */
+    set(colors: readonly [number, string | null][]) {
+      const change = colors.filter(([p, c]) => (now.get(p) ?? null) !== c);
+      if (!change.length || (!canvas && change.every(([, c]) => c === null))) return;
+      canvas ??= open();
+      for (const [p, c] of change) { paintPart(canvas.data.data, canvas.orig, texelsOf(p), c); now.set(p, c); }
+      canvas.g.putImageData(canvas.data, 0, 0);
+      canvas.tex.needsUpdate = true;
+    },
+  };
+}
+
 /** Texture regions the look re-paints: found by the colour of the texel (thresholds of the TECH-14 probe). */
 const DRESS = 1, HAIR = 2;
 function region(h: number, s: number, l: number) {
@@ -443,9 +488,14 @@ export async function buildHero(look: Look): Promise<Rig & {
     mat.map!.anisotropy = 4;
     const table = JSON.parse(String(mesh.userData.parts ?? '[]')) as PartRow[];
     let shown = OWN_PARTS.join();
+    const tint = tintOf(mesh, mat);
     const setLook = (l: Look) => {
       const outfit = outfitOf(l), parts = partsOf(table, outfit);
       if (parts.join() !== shown) { showParts(mesh.geometry, parts); shown = parts.join(); }
+      // the dress, and the hair with the scalp under a hairdo (it has the texels of her own hair), in their colours
+      const dress = parts.find((p) => p === OWN_DRESS || (p >= 10 && p < 30))!;
+      const hair = parts.find((p) => p === OWN_HAIR || p >= 30);
+      tint.set([[dress, outfit.cutColor], ...(hair === undefined || hair === OWN_HAIR ? [[OWN_HAIR, outfit.hairColor]] : [[hair, outfit.hairColor], [OWN_HAIR, outfit.hairColor]]) as [number, string | null][]]);
       feet.set(outfit.shoes, outfit.shoeColor);
     };
     setLook(look);

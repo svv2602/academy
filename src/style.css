@@ -532,6 +532,7 @@ button.it { min-width: 44px; min-height: 44px; }
   background: #a56bff; color: #fff; font-size: 12px; font-weight: 800; line-height: 1.3; }
 .tile.sil .ic { filter: brightness(0); opacity: .3; } .tile.sil { width: 100px; }
 .shop-items .swatches { flex-wrap: wrap; justify-content: center; }
+.swatches button.own { background: #f6eefc; color: #8a6bb0; font-size: 24px; font-weight: 800; line-height: 1; }   /* «↻» - the new heroine's wear in its own colour */
 .shop-act { min-height: 52px; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; color: #8a6bb0; font-size: 18px; }
 .shop-act .big, #shopDone { margin-top: 0; }
 #shopBuy.short { background: #efe4fb; color: #8a6bb0; box-shadow: 0 5px 0 #dccbf0; }

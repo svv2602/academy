@@ -4839,7 +4839,23 @@ try {
             const after = await g(() => ({ stars: __game.save.stars, cut: __game.wardrobe.state().cut }));
             if (after.stars !== before - price || after.cut !== 'cut-mint' || (await stored()).wardrobe?.cut !== 'cut-mint') fail(`"buy" of the mint dress: ${after.stars} stars left (${before - price} expected), she wears ${after.cut}`);
             await shot('shop-her-bought');
+            // the colours (src/game/hero-tint.ts): a colour of the palette re-paints the dress she wears, stored at once;
+            // «↻» gives it back its own; the hair the same
+            const map = () => g(() => { const m = __game.hero.model.getObjectByProperty('isSkinnedMesh', true).material.map; return { canvas: !!m.isCanvasTexture, w: m.image.width }; });
+            await tap('#shopItems .swatches [data-color="#ff7eb6"]'); await calm();
+            if ((await stored()).wardrobe?.cutColor !== '#ff7eb6' || !(await map()).canvas) fail(`pink did not re-paint the mint dress and store it: ${JSON.stringify(await map())}`);
+            await shot('shop-her-tint-dress');
+            await tap('#shopItems .swatches [data-color=own]'); await calm();
+            if ((await stored()).wardrobe?.cutColor !== undefined) fail('«↻» did not give the mint dress back its own colour');
             await tab('hair');
+            await tap('#shopItems .swatches [data-color="#f5d16b"]'); await calm();
+            if ((await stored()).wardrobe?.hairColor !== '#f5d16b') fail('the golden hair was not stored');
+            await shot('shop-her-tint-hair');
+            await tap('#shopItems [data-her-wear=hair-braids]'); await calm();
+            if (await g(() => !!document.querySelector('#shopItems .swatches'))) fail('the colours of the hair are shown while the braids are tried on');
+            await tap('#shopItems [data-her-wear=hair-own]'); await calm();
+            await tap('#shopItems .swatches [data-color=own]'); await calm();
+            if ((await stored()).wardrobe?.hairColor !== undefined) fail('«↻» did not give the hair back its own colour');
             await tap('#shopItems [data-her-wear=hair-braids]'); await calm();
             await tap('#shopDone'); await calm();
             if ((await drawn()) !== '0,1,11') fail(`closed without buying, the braids tried on stay: ${await drawn()}`);
@@ -4918,9 +4934,13 @@ try {
         } else errors.push(`shop: ${mode}: ${s2a.stars} stars after the purchases, the sparkles (40) are affordable: "N ⭐ more" went unchecked`);
         // 4. free: another hair colour, another colour of the wings, then no wings - each stored at once
         await tab('hair');
-        const hair = await g(() => [...document.querySelectorAll('#shopItems .swatches button')].map((b) => b.dataset.color).find((c) => c !== __game.save.hair));
+        // (the new heroine's colours re-paint her hairdo: wardrobe.hairColor, put back as it was)
+        const hair = await g((fresh) => [...document.querySelectorAll('#shopItems .swatches button')].map((b) => b.dataset.color).find((c) => c !== 'own' && c !== (fresh ? __game.save.wardrobe?.hairColor : __game.save.hair)), heroFlag);
         await tap(`#shopItems .swatches button[data-color="${hair}"]`); await calm();
-        if ((await stored()).hair !== hair) fail(`the hair ${hair} was not stored at once`);
+        if (heroFlag) {
+          if ((await stored()).wardrobe?.hairColor !== hair) fail(`the new heroine's hair ${hair} was not stored at once`);
+          await tap('#shopItems .swatches [data-color=own]'); await calm();
+        } else if ((await stored()).hair !== hair) fail(`the hair ${hair} was not stored at once`);
         await tab('wings');
         const wingColor = await g(() => [...document.querySelectorAll('#shopItems .swatches button')].map((b) => b.dataset.color).find((c) => c !== __game.save.wingColor));
         await tap(`#shopItems .swatches button[data-color="${wingColor}"]`); await calm();
@@ -10129,14 +10149,17 @@ try {
         await tap('#btnShop');
         await until(() => !document.querySelector('#shop').classList.contains('hidden'), null, 'the fitting room did not open');
         await tap('#shopTabs [data-tab=hair]');
-        const hair = await g((h) => [...document.querySelectorAll('#shopItems .swatches button')].map((b) => b.dataset.color).find((c) => c !== h), witch.hair);
+        // (the new heroine, E2E_HERO=new: the colour re-paints her hairdo - wardrobe.hairColor - and the look's own
+        // colour of the hair stays)
+        const hair = await g((h) => [...document.querySelectorAll('#shopItems .swatches button')].map((b) => b.dataset.color).find((c) => c !== h && c !== 'own'), witch.hair);
         if (!hair) fail('the fitting room shows no other hair colour');
         await tap(`#shopItems .swatches button[data-color="${hair}"]`);
-        await until((h) => __game.save.hair === h, hair, `a tap on the hair ${hair} did not change it`);
+        if (heroFlag) await until((h) => __game.save.wardrobe?.hairColor === h, hair, `a tap on the hair ${hair} did not re-paint the new heroine's`);
+        else await until((h) => __game.save.hair === h, hair, `a tap on the hair ${hair} did not change it`);
         {
           const a = await look(), wrong = [];
           for (const k of KEYS) {
-            const want = k === 'hair' ? hair : witch[k];
+            const want = k === 'hair' && !heroFlag ? hair : witch[k];
             if (a.save[k] !== want) wrong.push(`${k} ${a.save[k]}, not ${want}`);
             if (a.stored?.[k] !== want) wrong.push(`stored ${k} ${a.stored?.[k]}, not ${want}`);
           }

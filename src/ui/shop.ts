@@ -31,7 +31,7 @@ import { SUPPLY_LOOK } from './supplies';
 import { t, tf, voiceText, type Key, type SpokenKey } from './strings';
 import { DRESS, HAIR } from './ui';
 import { wearSatchel } from '../game/satchel';
-import { DRESSES, HAIRDOS, PATTERNS, SHOES, grantEarned, hasWear, heroNew, outfitOf, setShoeColor, wear as wearOutfit } from '../game/wardrobe';
+import { DRESSES, HAIRDOS, PATTERNS, SHOES, TINTLESS, grantEarned, hasWear, heroNew, outfitOf, setShoeColor, setWearColor, wear as wearOutfit } from '../game/wardrobe';
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 
@@ -199,7 +199,8 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     if (!wearTry) { hooks.applyLook(); return; }
     // the look as if she wore it: the save's wardrobe for one call, then back as it was
     const kept = save.wardrobe, key = wearTry.startsWith('cut-') ? 'cut' : 'hairdo';
-    save.wardrobe = { ...(kept ?? { v: 1 }), v: 1, [key]: wearTry, owned: [...(kept?.owned ?? []), wearTry] };
+    const { [key === 'cut' ? 'cutColor' : 'hairColor']: _, ...rest } = kept ?? { v: 1 };   // it comes in its own colour
+    save.wardrobe = { ...rest, v: 1, [key]: wearTry, owned: [...(kept?.owned ?? []), wearTry] };
     hooks.applyLook();
     if (kept) save.wardrobe = kept; else delete save.wardrobe;
   };
@@ -424,8 +425,18 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     if (isWearer(tab)) { renderPet(tab); return; }
     if (tab === 'dress' || tab === 'hair') {
       const key = tab;
-      // the colours first, as they always were; the patterns she has under them (scrolled to on a low screen)
-      items.appendChild(swatches(key === 'dress' ? DRESS : HAIR, save[key], (c) => { save[key] = c; hooks.applyLook(); hooks.persist(); }));
+      // the colours first, as they always were; the patterns she has under them (scrolled to on a low screen). The new
+      // heroine's colours re-paint the dress or the hairdo she wears (src/game/hero-tint.ts), and «↻» gives it back its
+      // own; none while one is tried on, none for a dress of its own colours (TINTLESS)
+      if (!heroNew()) items.appendChild(swatches(key === 'dress' ? DRESS : HAIR, save[key], (c) => { save[key] = c; hooks.applyLook(); hooks.persist(); }));
+      else if (!wearTry && !(key === 'dress' && TINTLESS.includes(outfitOf(save).cut))) {
+        const slot = key === 'dress' ? 'cut' : 'hair', now = outfitOf(save)[slot === 'cut' ? 'cutColor' : 'hairColor'];
+        const row = swatches(key === 'dress' ? DRESS : HAIR, now ?? '', (c) => { if (setWearColor(save, slot, c)) { hooks.applyLook(); hooks.persist(); } });
+        const own = button(now === null ? 'sel own' : 'own', '↻', () => { if (setWearColor(save, slot, null)) { hooks.applyLook(); hooks.persist(); } cheer(); render(); });
+        own.dataset.color = 'own';
+        row.appendChild(own);
+        items.appendChild(row);
+      }
       if (key === 'dress') renderWardrobe(PATTERNS, outfitOf(save).pattern);
       if (heroNew()) {
         const now = outfitOf(save);
