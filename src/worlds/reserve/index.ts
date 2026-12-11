@@ -18,6 +18,7 @@ import { worldTaskDoor } from '../../game/worldtasks/core';
 import { worldTaskPlayer, worldTaskProblems } from '../../game/worldtasks/play';
 import { CLOCK, FAN_SPOT, HOME_WICKET, HOMES, LANDMARKS, LANDS, RADIUS, RINK_FAR, ROUTE, SPAWN, landOf } from './layout';
 import { RINK_STEP, createRink } from './rink';
+import { SAPLING_STEP, createSapling } from './sapling';
 import { SCALES_STEP, createWeigh } from './scales';
 import { TRACKS_STEP, createTracksStep } from './tracks';
 import { buildScenery } from './scenery';
@@ -44,7 +45,7 @@ import { strings } from './strings';
 export const FRIENDS: readonly CharacterDef[] = [
   { id: 'burmylo', emoji: '🦡', ...HOMES.burmylo, steps: ['tale', TRACKS_STEP], plays: ['count', 'sort'], shard: '#f4efe6' },
   { id: 'leleka', emoji: '🪶', ...HOMES.leleka, steps: ['tale', SCALES_STEP], plays: ['add', 'sub'], shard: '#ffffff' },
-  { id: 'shustriachka', emoji: '🐿️', ...HOMES.shustriachka, steps: ['tale', 'measure'], plays: ['pattern', 'pairs'], shard: '#efe2c4' },
+  { id: 'shustriachka', emoji: '🐿️', ...HOMES.shustriachka, steps: ['tale', SAPLING_STEP], plays: ['pattern', 'pairs'], shard: '#efe2c4' },
   { id: 'povilna', emoji: '🐢', ...HOMES.povilna, steps: ['tale', 'add', 'part'], plays: ['compose', 'compare'], shard: '#e9dcc8' },
   { id: 'kovzanchyk', emoji: '🐧', ...HOMES.kovzanchyk, steps: ['tale', RINK_STEP, 'part'], plays: ['order', 'simon'], shard: '#f8f8ff' },
 ];
@@ -55,13 +56,14 @@ export const FRIENDS: readonly CharacterDef[] = [
  * comes. The scales (WORLD-32, ./scales.ts) are played in the world, written to the measures - the grams and kilograms
  * of the reserve only (the lead's decision of 2026-12-11); the rink (WORLD-36, ./rink.ts) too, written to no skill
  * (WorldDef.noSkill); Burmylo's tracks (WORLD-15's sequel, ./tracks.ts) too, their cards written to «Класифікація».
- * Standing in: the sapling (WORLD-35, by days) as the measures; the feeding clock (WORLD-33) as an addition until the skill «Час» comes. The
+ * Shustriachka's sapling (WORLD-35, ./sapling.ts): planted in the step, a stage taller each later day, written to the
+ * measures. Standing in: the feeding clock (WORLD-33) as an addition until the skill «Час» comes. The
  * trail camera (WORLD-34) is a deed of no chain: it comes with its step.
  */
 export const LATER_IN_WORLD = [
   { owner: 'burmylo', step: 1, now: TRACKS_STEP, card: 'WORLD-15', skill: 'classify', inWorld: true },
   { owner: 'leleka', step: 1, now: SCALES_STEP, card: 'WORLD-32', skill: 'measure', inWorld: true },
-  { owner: 'shustriachka', step: 1, now: 'measure', card: 'WORLD-35', skill: 'measure' },
+  { owner: 'shustriachka', step: 1, now: SAPLING_STEP, card: 'WORLD-35', skill: 'measure', inWorld: true },
   { owner: 'povilna', step: 1, now: 'add', card: 'WORLD-33', skill: 'time' },
   { owner: 'kovzanchyk', step: 1, now: RINK_STEP, card: 'WORLD-36', skill: null, inWorld: true },
 ] as const;
@@ -236,9 +238,12 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
   // Burmylo's tracks (WORLD-15's sequel): a background step - the trail to the finds, the cards «Чий це слід?» at its end
   const trail = createTracksStep(g, player, scope);
   scope.own(() => trail.dispose());
+  // Shustriachka's sapling (WORLD-35): planted in the step, then a stage taller each later day (./sapling.ts)
+  const sapling = createSapling(g, ws, () => npc('shustriachka'));
+  scope.own(() => sapling.dispose());
   // The tasks of the chains: the panel ones by the shared conversation; `part` and the deeds in the world here (their
   // ids are the world's `worldTasks`); a deed of a later step (LATER_IN_WORLD) joins this record under its own id.
-  const tasks: Record<string, WorldTask> = { part, [SCALES_STEP]: weigh, [RINK_STEP]: rink, [TRACKS_STEP]: trail };
+  const tasks: Record<string, WorldTask> = { part, [SCALES_STEP]: weigh, [RINK_STEP]: rink, [TRACKS_STEP]: trail, [SAPLING_STEP]: sapling };
   const wrongTasks = worldTaskProblems(reserve.worldTasks, tasks);
   if (wrongTasks.length) throw new Error(`the reserve: ${wrongTasks.join('; ')}`);
   const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks });
@@ -289,6 +294,7 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
         weigh.update(dt, time);
         rink.update(dt, time, canMove);
         trail.update(dt, time, canMove);
+        sapling.update(dt, time, canMove);
         const hp = hero.root.position;
         for (const n of npcs) {
           n.actor.face(Math.hypot(n.pos.x - hp.x, n.pos.z - hp.z) < 7 ? Math.atan2(hp.x - n.pos.x, hp.z - n.pos.z) : n.def.heading, dt, 3);
@@ -313,7 +319,7 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
         fan.visible = ws.final;
       },
       goal: () => {
-        const r = rink.goal() ?? trail.goal();
+        const r = rink.goal() ?? trail.goal() ?? sapling.goal();
         if (r) return r;
         const f = feathers.find(waiting);
         if (f) return f.mesh.position;
@@ -331,6 +337,8 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
         flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: RESERVE_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // the map as the measurements of the grey build read it (tools/reserve-grey.mjs): its lands, the route, the
         // landmarks, the wicket home, and the land a point stands in
+        // the sapling's days (./sapling.ts): its walk by the day's lever is the world's own pass of piece 10
+        sapling: sapling.debug,
         reserveMap: { lands: LANDS, route: ROUTE, landmarks: LANDMARKS, wicket: HOME_WICKET, spawn: SPAWN, radius: RADIUS, landOf },
       },
       talk: (id) => { void dialogue.talk(npc(id)); },
@@ -340,6 +348,7 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
         // the rink waiting: she is brought to its stand (./rink.ts `cheat`) - the field opens there
         if (rink.cheat()) return 'rink';
         if (trail.cheat()) return 'tracks';
+        if (sapling.cheat()) return 'sapling';
         const f = feathers.find(waiting);
         if (!f) return '';
         take(f);

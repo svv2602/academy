@@ -107,6 +107,10 @@ export const CHANGES: readonly ChangeRow[] = [
   { world: 'sea', key: 'wings', looks: { given: { icon: '🐠', caption: 'chg_wings_fin' } } },
   { world: 'sweet', key: 'wings', looks: { given: { icon: '🍯', caption: 'chg_wings_caramel' } } },
   { world: 'sky', key: 'wings', looks: { given: { icon: '☁️', caption: 'chg_wings_cloud' } } },
+  // Shustriachka's acorn planted in the reserve's steppe and its stages by the days, the last one with its shade
+  // (src/worlds/reserve/sapling.ts; its value `<stage>:<ask|ok>`)
+  { world: 'reserve', key: 'sapling', looks: Object.fromEntries(([1, 2, 3] as const).flatMap((n) => (['ask', 'ok'] as const).map((q) =>
+    [`${n}:${q}`, { icon: n === 3 ? '🌳' : '🌱', caption: (['chg_sapling_acorn', 'chg_sapling_young', 'chg_sapling_shade'] as const)[n - 1] }]))) },
   // the Great Tree in bloom: all five artifacts back, the final chapter played (WORLD-06, ./bloom.ts); the hub is on no
   // place of the shelf, so its row comes after the worlds'
   { world: 'hub', key: 'tree', looks: { bloomed: { icon: '🌸', caption: 'chg_tree_bloomed' } } },
