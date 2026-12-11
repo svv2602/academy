@@ -37,7 +37,8 @@ export function measureView(spec: MeasureSpec, c: PanelCtx) {
       if (op === 'sub' && i >= before - parts[1]) u.classList.add('ms-out'); else if (op === 'sub') left.push(u);
       barrel.appendChild(u); all.push(u);
     }
-    pic.appendChild(barrel);
+    // (one measure alone is the jugs: an empty barrel beside them was a box with nothing to count)
+    if (before > 0) pic.appendChild(barrel);
     if (op !== 'sub') {
       const jugs = el('div', 'ms-jugs');
       for (let i = 0; i < parts[op === 'one' ? 0 : 1]; i++) { const u = unit('ms-jug', thing); jugs.appendChild(u); all.push(u); }

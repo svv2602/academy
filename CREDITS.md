@@ -184,6 +184,13 @@ same service) — generated with the model Magnific One through the Magnific ser
 dedicated to the public domain under CC0 1.0; viewed and accepted by the lead on the customer's charge of 2026-12-10 20:13
 («…делай согласование самостоятельно - ты ведущая»). Made into webp by `tools/art.mjs`.
 
+The cards of the sea's nature of the school of the sea (the bank of pictures, `public/art/`, `src/game/school.ts`):
+`school-sea-dolphin.webp`, `school-sea-seahorse.webp`, `school-sea-pelican.webp`, `school-sea-cormorant.webp`,
+`school-sea-crab.webp`, `school-sea-gull.webp` (a bottlenose dolphin, a long-snouted seahorse, a great white pelican, a great
+cormorant, a marbled crab, a yellow-legged gull) — generated with the model Seedream 5.5 through the Magnific service on
+2026-12-10 (paid Plus subscription), dedicated to the public domain under CC0 1.0; viewed and accepted by the lead, who chose these
+six of the coast for the school on 2026-12-11. Made into webp of 400 x 400 by `tools/art.mjs`.
+
 `src/ui/signs/`: `book.webp`, `close.webp`, `crystal.webp`, `shop-dress.webp`, `star.webp`, `trophy.webp` (the model Magnific
 One) and `back.webp`, `check.webp`, `forward.webp`, `heart.webp`, `hint.webp`, `key.webp`, `paw.webp`,
 `puzzle.webp`, `scroll.webp`, `shop-crown.webp`, `shop-hair.webp`, `shop-pet.webp`, `shop-potion.webp`, `shop-shoe.webp`,

@@ -1,0 +1,20 @@
+/* «Табель» (./book-school.ts): a row a world with a school - its badge, seven seals, the lessons counted - and its cards
+   under it; the worlds with no school yet as grey badges at the end. Off its page none of it is there. */
+#bookShelf[data-page="school"] .shelf, #bookShelf[data-page="school"] .shards { display: none; }
+#bookShelf:not([data-page="school"]) #school { display: none; }
+#book .collect-body > .school { display: flex; flex-direction: column; gap: 6px; flex: 0 1 auto; min-width: 0; }
+#book .sc-row { display: flex; align-items: center; gap: 8px; }
+#book .sc-badge { font-size: 26px; line-height: 1; }
+#book .sc-seals { display: flex; gap: 4px; }
+#book .sc-seal { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-style: normal;
+  font-size: 13px; font-weight: 800; color: #fff; background: radial-gradient(circle at 35% 30%, #7fd6ff, #2f8fd0);
+  box-shadow: 0 0 0 2px #ffd95e, 0 2px 0 #1f6fa6; }
+#book .sc-seal.sc-empty { background: none; box-shadow: 0 0 0 2px #d9c8f2 inset; }
+#book .sc-n { font-size: 15px; font-weight: 800; color: #8a6bb0; white-space: nowrap; }
+#book .sc-cards { display: grid; grid-template-columns: repeat(6, 52px); gap: 6px; padding-left: 34px; }
+#book .tile.sc-card { position: relative; width: 52px; height: 52px; }
+#book .tile.sc-card .ic.art { position: absolute; inset: 3px; display: block; }
+#book .tile.sc-card.sil .ic { filter: brightness(0); opacity: .28; }
+#book .tile.sc-card.sel { box-shadow: 0 0 0 4px #a56bff; }
+#book .sc-later { display: flex; gap: 10px; padding-top: 2px; }
+#book .sc-later .sc-badge { filter: grayscale(1); opacity: .35; }

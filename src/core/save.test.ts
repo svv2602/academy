@@ -357,6 +357,27 @@ describe('loadSave', () => {
     }
   });
 
+  it('the schools of the worlds (src/game/school.ts) are an optional field: absent in an old save, kept through a load and a store, a damaged mark mended', () => {
+    const before = defaultSave();
+    storage.setItem(KEY, JSON.stringify(before));
+    expect(loadSave()).not.toHaveProperty('school');
+    const m = { sea: { days: ['2026-12-10', '2026-12-11'], lessons: 5, cards: ['dolphin', 'seahorse'] } };
+    storage.setItem(KEY, JSON.stringify({ ...before, school: m }));
+    const loaded = loadSave();
+    expect(loaded.school).toEqual(m);
+    storeSave(loaded);
+    expect(loadSave().school).toEqual(m);
+    // a damaged day or card dropped, each kept once and the days in order; a damaged count none; a damaged world name dropped
+    storage.setItem(KEY, JSON.stringify({ ...before, school: { sea: { days: ['2026-12-11', 'today', 7, '2026-12-10', '2026-12-11'], lessons: -2, cards: ['crab', 'Bad Card', 'crab', null] }, 'Bad World': m.sea } }));
+    expect(loadSave().school).toEqual({ sea: { days: ['2026-12-10', '2026-12-11'], lessons: 0, cards: ['crab'] } });
+    for (const bad of ['sea', 3, null]) {
+      storage.setItem(KEY, JSON.stringify({ ...before, school: bad }));
+      expect(loadSave().school, JSON.stringify(bad)).toEqual({});
+    }
+    storage.setItem(KEY, JSON.stringify({ ...before, school: { sea: 'x' } }));
+    expect(loadSave().school).toEqual({ sea: { days: [], lessons: 0, cards: [] } });
+  });
+
   it('the garden by the Tree (src/game/garden.ts) is an optional field: a bed kept with its day, a damaged one dropped or mended', () => {
     const before = defaultSave();
     storage.setItem(KEY, JSON.stringify(before));

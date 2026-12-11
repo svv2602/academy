@@ -38,6 +38,7 @@ import { dayKey } from '../game/playtime';
 import { createRng } from '../core/rng';
 import { riddleExample } from '../game/tasks/riddle';
 import { isFixedTale, TALES, type Tale } from '../s3/riddle-tales';
+import { forgetSchoolPick, renderSchool, schoolShown } from './book-school';
 import { bookNewState, firstOf, freshOf, markSeen, onPage, takeIn, type BookThing, type BookTab } from './book-new';
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
@@ -299,7 +300,7 @@ async function openPostcard(cards: readonly string[], at: string) {
  * The third, «Розвʼязані задачки» (PLAY-63), once she has solved a funny word problem: the stories solved, each read again
  * with a tap - no task, no reward, nothing recorded.
  */
-type ShelfPage = 'shelf' | 'changes' | 'riddles';
+type ShelfPage = 'shelf' | 'changes' | 'riddles' | 'school';
 let shelfPage: ShelfPage = 'shelf';
 let pickedChange: string | null = null;
 /** The things new today the page has been opened with since the page was loaded: its button glows until then. */
@@ -319,14 +320,16 @@ function renderShelfPages(save: Save) {
   box.innerHTML = '';
   if (!tiles.length && shelfPage === 'changes') shelfPage = 'shelf';
   if (!solved.length && shelfPage === 'riddles') shelfPage = 'shelf';
+  const school = schoolShown(save);
+  if (!school && shelfPage === 'school') shelfPage = 'shelf';
   const fresh = tiles.filter((c) => c.fresh).map(changeId).join(' ');
   if (shelfPage === 'changes') freshSeen = fresh;
-  const pages = ([['shelf', iconHtml('trophy'), t('shelf_title')], ['changes', iconHtml('sprout'), t('chg_title')], ['riddles', iconHtml('scroll'), t('book_riddles_t')]] as const)
-    .filter(([id]) => id === 'shelf' || (id === 'changes' ? tiles.length > 0 : solved.length > 0));
+  const pages = ([['shelf', iconHtml('trophy'), t('shelf_title')], ['changes', iconHtml('sprout'), t('chg_title')], ['riddles', iconHtml('scroll'), t('book_riddles_t')], ['school', '🔔', t('school_title')]] as const)
+    .filter(([id]) => id === 'shelf' || (id === 'changes' ? tiles.length > 0 : id === 'riddles' ? solved.length > 0 : school));
   if (pages.length > 1) {
     for (const [id, icon, label] of pages) {
       const b = button((id === shelfPage ? 'sel' : '') + (id === 'changes' && fresh && fresh !== freshSeen ? ' fresh' : ''), icon,
-        () => { shelfPage = id; pickedChange = null; changePage = 0; pickedRiddle = null; renderProfile(save); });
+        () => { shelfPage = id; pickedChange = null; changePage = 0; pickedRiddle = null; forgetSchoolPick(); renderProfile(save); });
       b.dataset.page = id; b.setAttribute('aria-label', label); b.title = label;
       box.appendChild(b);
     }
@@ -337,6 +340,9 @@ function renderShelfPages(save: Save) {
   $('bookShelf').dataset.page = shelfPage;
   renderChanges(tiles, save);
   renderRiddles(solved, save);
+  // «Табель» (./book-school.ts): its line is the page's line under it
+  if (shelfPage === 'school') renderSchool($('school'), $('shelfSay'), save, worldIcon, shelfOrder(), showLarge);
+  else $('school').innerHTML = '';
 }
 
 /** The stories solved, in the order first solved, with how many times; a story struck out since is not shown. */
@@ -723,7 +729,7 @@ export function bookView(open: boolean, save: Save) {
   if (!document.getElementById('bookTabs')) return;
   wordbookView(open);
   if (!open) { sayLine(null); freshNow = new Set(); refreshBookDot(save); return; }
-  tab = 'shelf'; pickedPlace = -1; pickedAch = null; shelfPage = 'shelf'; pickedChange = null; changePage = 0; riddlePage = 0; pickedRiddle = null;
+  tab = 'shelf'; pickedPlace = -1; pickedAch = null; shelfPage = 'shelf'; pickedChange = null; changePage = 0; riddlePage = 0; pickedRiddle = null; forgetSchoolPick();
   collectPage = 'sets'; achPage = 0;
   // where the newest thing not shown yet lies: the book opens there, the new tiles lit (./book-new.ts); the first opening
   // with this takes in all she has quietly

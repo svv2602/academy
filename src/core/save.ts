@@ -282,6 +282,13 @@ export interface Save {
    */
   riddleDay?: RiddleDayMark;
   /**
+   * The schools of the worlds (src/game/school.ts; the customer's «школу пробуем на море» of 2026-12-11): by world id,
+   * the days a lesson there was played to its end (the seals of the report card, the last SEAL_DAYS_KEPT), the lessons
+   * played to their end, the cards of the world's nature given, in their order. Absent until the first lesson. An optional
+   * field, no new version: a damaged world's mark is mended (a damaged day or card dropped, a damaged count 0).
+   */
+  school?: Record<string, SchoolMark>;
+  /**
    * The stories of the funny word problems she has solved (PLAY-63, the page «Розв'язані задачки» of the book): story -
    * how many times, in the order first solved. Read again in the book with no reward. Absent until the first. An
    * optional field, no new version; an entry that is not a story with a whole count above 0 is dropped, an id of a
@@ -399,6 +406,8 @@ export interface Gear { head: string | null; wand: string | null; wings: string 
 export interface SkillAnswer { t: string; ok: 0 | 1; ms?: number; d: string; p?: 1 | 2 }
 /** A funny word problem played (Save.riddleLog): its story, its day, the wrong answers, the ms to the right one, closed. */
 export interface RiddleNote { id: string; d: string; w: number; ms?: number; x?: 1 }
+/** The school of a world (Save.school): the days sealed, the lessons played, the cards given. */
+export interface SchoolMark { days: string[]; lessons: number; cards: string[] }
 /** The problem of the day (Save.riddleDay): its day, its story, solved or put off. */
 export interface RiddleDayMark { day: string; id: string; end?: 'solved' | 'later' }
 /** The answers of a skill on one day (Save.skillDays): how many, right at the first try, the ms of the `k` timed ones. */
@@ -841,6 +850,15 @@ function fromStored(s: Stored, d: Save): Save | null {
     if (typeof m.day === 'string' && DAY.test(m.day) && typeof m.id === 'string' && /^[a-z][a-z0-9_]*$/.test(m.id) && (m.end === undefined || m.end === 'solved' || m.end === 'later')) {
       out.riddleDay = { day: m.day, id: m.id, ...(m.end ? { end: m.end } : {}) };
     } else delete out.riddleDay;
+  }
+  // The schools of the worlds: each world's mark mended - only sound days (each once, in order, the last 30) and ids
+  if (s.school !== undefined) {
+    out.school = Object.fromEntries(Object.entries(isObject(s.school) ? s.school : {}).filter(([w]) => /^[a-z][a-z0-9_]*$/.test(w)).map(([w, x]) => {
+      const m = isObject(x) ? x : {};
+      const days = [...new Set((Array.isArray(m.days) ? m.days as unknown[] : []).filter((d): d is string => typeof d === 'string' && DAY.test(d)))].sort().slice(-30);
+      const cards = [...new Set((Array.isArray(m.cards) ? m.cards as unknown[] : []).filter((c): c is string => typeof c === 'string' && /^[a-z][a-z0-9_]*$/.test(c)))];
+      return [w, { days, lessons: count(m.lessons) ? m.lessons : 0, cards }];
+    }));
   }
   // The stages of the kinds of the pack: whole steps above zero (a damaged one is the first stage again).
   if (s.stages !== undefined) out.stages = countsOf(s.stages, (n) => Number.isInteger(n) && n > 0);

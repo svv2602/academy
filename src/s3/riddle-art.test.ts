@@ -4,6 +4,7 @@
  * book's (book-*, sky-post-*) - no picture lies there that nothing shows.
  */
 import { readdirSync } from 'node:fs';
+import { SCHOOL_CARDS } from '../game/school';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { TALES } from './riddle-tales';
@@ -43,8 +44,9 @@ describe('the pictures of the funny word problems', () => {
     expect(names.size).toBe(40);
   });
 
-  it('every picture of public/art/ is shown by something: a story, an order, or the book', () => {
-    const named = new Set([...TALES.map((t) => artOfRiddle(t.id)), ...Object.values(JOB_ART)]);
+  it('every picture of public/art/ is shown by something: a story, an order, a card of a school, or the book', () => {
+    // (and the cards of the schools' nature, src/game/school.ts)
+    const named = new Set([...TALES.map((t) => artOfRiddle(t.id)), ...Object.values(JOB_ART), ...Object.values(SCHOOL_CARDS).flat().map((c) => c.picture)]);
     const files = readdirSync(ART).filter((f) => !f.startsWith('.'));
     for (const f of files) {
       expect(f, 'a picture of the bank is a .webp').toMatch(/\.webp$/);

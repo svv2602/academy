@@ -15,6 +15,7 @@ import { swimming } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
 import { loadOwnPets } from '../../game/pets';
 import { playScene } from '../../game/stage';
+import { createSeaSchool } from './school-play';
 import { playStory, setStories } from '../../game/story';
 import type { BuiltWorld, CharacterDef, MusicParams, Npc, WorldDef, WorldItem, WorldLines, WorldSky, WorldTask } from '../../game/world';
 import { waterOf } from '../../game/water';
@@ -362,6 +363,8 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   };
 
   const stage = createStage(g, () => g.speech.caption(null));
+  // the school of the sea (./school-play.ts): Pantsyr's lessons of the measures at the bell by the way to the ship
+  const school = createSeaSchool(g, stage);
   // the cut-scenes (WORLD-13, ./story.ts): the way in at the first entry (src/game/start.ts enterWorld), the Pearl after the finale
   const story = setStories(g, SEA_STORIES, scope);
   // The tasks played in the world (PLAY-01): opened in their frame by the shared player, their taps and time from below.
@@ -453,6 +456,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         }),
         pip.spot(),
         grandpa.spot(),
+        school.spot,
         { pos: cabin, r: CABIN_R, label: 'sea_cabin', on: () => waiting(cabinPearl), run: () => take(cabinPearl) },
         { pos: throne, r: THRONE_R, label: 'place', on: () => !finaleItem.done() && ready(finaleItem, all), run: () => { void restore(); } },
       ],
@@ -460,6 +464,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
       afterMove: (time, grounded) => gear.update(time, grounded),
       update: (dt, time, canMove) => {
         const hp = hero.root.position;
+        school.update();
         for (const n of npcs) {
           // a resident away for an episode (Iskorka leading, Bulk calling): the episode turns them, not the heroine
           if (awayOf(n)?.home() === false || voyage.holds(n)) { n.mark.visible = false; n.actor.update(dt); continue; }
@@ -551,6 +556,8 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         // Pip (Season 2, src/game/pip-world.ts): shown, his mark, the step of his request, the pieces; start() taps him
         pip: pip.debug,
         grandpa: grandpa.debug,
+        // the school (./school-play.ts): its place, its bell, a lesson on, the mark of the save, the cat's word said
+        school: school.debug,
         // the gate as the solved shell lock leaves it - its doors sunk into the floor (tools/sea-grey.mjs looks at the throne so)
         openGate: () => lock.opened(true),
         // the throne's lid as the finale leaves it (the pictures of the landmarks)

@@ -75,6 +75,12 @@ export const PATHS: readonly (readonly Place[])[] = [
 export const CASTLE = { x: ZONES.throne.x, z: ZONES.throne.z, towerR: 1.6, towerH: 16, ring: 7 };
 /** The sunken ship: its hull lies on its side by the turtle, its mast stands up - the second landmark. */
 export const SHIP = { x: ZONES.ship.x + 4, z: ZONES.ship.z - 4, len: 14, mastH: 13 };
+/**
+ * The school of the sea (./school-play.ts; the customer's «школу пробуем на море» of 2026-12-11): on the sand west of the
+ * way from the square to the ship, before Pantsyr's - at the ship itself the finds, the voyage's invitation and a
+ * mysterious star leave no room. `facing` turns its board to the way she comes down.
+ */
+export const SCHOOL = { ...at(17.5, -21), facing: 1.2 };
 /** The door of the captain's cabin, on the side of the ship's stern: the third pearl lies behind it (WORLD-08). */
 export const CABIN = { x: SHIP.x - SHIP.len / 2 + 2, z: SHIP.z + 4.2 };
 /** In the corals of the reef, at the end of Bulk's search: the second pearl (WORLD-08). */

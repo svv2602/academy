@@ -122,6 +122,15 @@ const S = {
     // --- the skills after LEARN-03 and R34, the level fixed per skill (LEARN-15), the week and the hard examples (PLAY-15)
     sk_series: 'Числовий ряд', sk_pattern: 'Закономірності', sk_memory: 'Памʼять', sk_classify: 'Класифікація', sk_compose: 'Склад числа', sk_attention: 'Уважність', sk_assemble: 'Складання картинки',
     sk_en_words: 'Англійські слова', sk_en_phrases: 'Англійські фрази', sk_en_read: 'Читання англійською', sk_read: 'Читання', sk_problems: 'Задачі', sk_measure: 'Міри',
+    // «Табель», the book's page of the schools (src/ui/book-school.ts), and the cards of the sea's nature (src/game/school.ts):
+    // read in the book, not spoken there - Pantsyr says each card in the sea as he gives it (src/worlds/sea/strings.ts)
+    school_title: 'Табель', school_lessons: 'Уроків: {n}',
+    card_dolphin: 'Афаліна', card_dolphin_fact: 'Афаліни живуть невеликими групами. Рибу вони шукають за допомогою звуків.',
+    card_seahorse: 'Морський коник', card_seahorse_fact: 'Малят морського коника виношує тато — у сумці під хвостом.',
+    card_pelican: 'Рожевий пелікан', card_pelican_fact: 'Пелікан черпає рибу мішком під дзьобом, як сачком.',
+    card_cormorant: 'Великий баклан', card_cormorant_fact: 'Баклан пірнає і ловить рибу під водою.',
+    card_crab: 'Мармуровий краб', card_crab_fact: 'Мармуровий краб живе на каменях біля самого берега.',
+    card_gull: 'Жовтоногий мартин', card_gull_fact: 'Мартини гніздяться колоніями на островах.',
     p_fix: 'Закріпити рівень', p_fix_note: 'Авто — гра сама підбирає рівень за відповідями дитини.',
     p_time: 'Час гри за 7 днів', p_total: 'Усього', p_min: '{n} хв',
     p_hard: 'Пʼять найважчих прикладів', p_hard_none: 'Поки немає прикладів із помилками.',
