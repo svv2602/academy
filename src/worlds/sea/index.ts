@@ -765,6 +765,10 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         autumn: { key: AUTUMN_KEY, resident: 'kleshnya', task: 'storm', snowless: true, mesh: 'sea-autumn-made', spots: [
           { name: 'season-autumn-entry', where: 'the way in', x: SPAWN.x, z: SPAWN.z },
           { name: 'season-autumn-grotto', where: 'by the grotto', x: ZONES.grotto.x - 8, z: ZONES.grotto.z },
+        ] },
+        // of the summer: the ring of shells about her; no word of the cat (the sea's own look)
+        summer: { key: SUMMER_KEY, resident: 'khvylia', task: 'heaps', word: false, snowless: true, mesh: 'sea-summer-made', spots: [
+          { name: 'season-summer-entry', where: 'the way in', x: SPAWN.x, z: SPAWN.z },
         ] } },
         // the map as the measurements of the grey build read it (tools/sea-grey.mjs): its stretch, zones, ways, landmarks
         seaMap: { scale: SCALE, zones: ZONES, paths: PATHS, landmarks: LANDMARKS, route: ROUTE, swim: SWIM_HEIGHT, ground: (x: number, z: number) => groundY(x, z) },

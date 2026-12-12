@@ -5,18 +5,54 @@
  * five, column under column, so the shells without a pair are seen: the hint counts exactly those.
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Rng } from '../../core/rng';
 import { generate as generateCompare } from '../../game/tasks/compare';
 import { generate as generateCount } from '../../game/tasks/count';
 import { numberChoices, type Hint } from '../../game/tasks/types';
 import type { Key } from '../../ui/strings';
-import { shellGeometry } from './life';
 import { noZero, type AskedThings, type BubblesSpec } from './number-bubbles';
 
 /** «Порівняння» of the request goes no higher: the groups stay things to see, not digits. */
 export const HEAPS_TOP = 3;
 /** The shells of the two heaps: pink pearl and gold. */
 const HEAP_COLOURS = ['#ff86c2', '#ffc23e'] as const;
+
+/** A part in one tone (vertex colours), multiplied by the colour of its heap. */
+function tone(g: THREE.BufferGeometry, color: string): THREE.BufferGeometry {
+  const p = g.index ? g.toNonIndexed() : g.clone();
+  p.deleteAttribute('uv');
+  const c = new THREE.Color(color), n = p.getAttribute('position').count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
+  p.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  g.dispose();
+  return p;
+}
+
+/** A scallop seen from above, about 0.5 m: a round ribbed fan opening toward +z from its hinge. */
+export function scallopGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const open = 2.3, ribs = 6;
+  for (let i = 0; i < ribs; i++) {
+    const from = -open / 2 + (i / ribs) * open, a = from + open / ribs / 2;
+    // the flesh between two ribs with its rounded rim, then the rib
+    parts.push(tone(new THREE.CylinderGeometry(0.34, 0.34, 0.04, 5, 1, false, from, open / ribs), i % 2 ? '#ffffff' : '#e4e4e4'));
+    parts.push(tone(new THREE.SphereGeometry(0.075, 7, 5).scale(1, 0.55, 1).translate(Math.sin(a) * 0.31, 0, Math.cos(a) * 0.31), '#ffffff'));
+    parts.push(tone(new THREE.BoxGeometry(0.02, 0.025, 0.3).translate(0, 0.025, 0.15).rotateY(from), '#a8a8a8'));
+  }
+  parts.push(tone(new THREE.BoxGeometry(0.2, 0.06, 0.08), '#c8c8c8'));
+  const g = mergeGeometries(parts)!;
+  for (const p of parts) p.dispose();
+  g.translate(0, 0, -0.17);
+  g.computeVertexNormals();
+  return g;
+}
+
+const shellMaterial = () => {
+  const m = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.55, flatShading: true });
+  m.userData.noSnow = true;
+  return m;
+};
 
 export interface HeapsSpec extends BubblesSpec { readonly groups: readonly [number, number]; readonly bigger: 0 | 1 }
 
@@ -31,10 +67,12 @@ export function generateHeaps(level: number, rng: Rng): HeapsSpec {
   return { kind: 'heaps', prompt: 'sea_summer_more' as Key, hint, options, answer, groups, bigger };
 }
 
-const COL = 0.44, ROW = 0.42;   // m between two shells of a row, between two rows
-const BETWEEN = 0.4;            // m more between the two heaps
-const SIZE = 0.62;              // a shell of the request
-const FIND_R = 0.24;            // m: a shell, for a finger
+const COL = 0.52, ROW = 0.52;   // m between two shells of a row, between two rows
+const BETWEEN = 0.42;           // m more between the two heaps
+const SIZE = 0.85;              // a shell of the request
+const HIGH = 0.45;              // m over the floor: clear of the sand, where it rises too
+const TILT = 0.85;              // rad: the fan turned up to the camera over the task
+const FIND_R = 0.3;             // m: a shell, for a finger
 
 /** Where the shells of the heaps lie, in the frame of the place: heap 0 farther, heap 1 nearer, column under column. */
 export function heapPlaces(groups: readonly number[]): { at: THREE.Vector3; heap: number; i: number }[] {
@@ -42,7 +80,7 @@ export function heapPlaces(groups: readonly number[]): { at: THREE.Vector3; heap
   const deep = (rows[0] + rows[1] - 1) * ROW + BETWEEN;
   return groups.flatMap((n, heap) => Array.from({ length: n }, (_, i) => {
     const row = (heap ? rows[0] : 0) + Math.floor(i / 5);
-    return { at: new THREE.Vector3((2 - (i % 5)) * COL, 0.14, deep / 2 - row * ROW - heap * BETWEEN), heap, i };
+    return { at: new THREE.Vector3((2 - (i % 5)) * COL, HIGH, deep / 2 - row * ROW - heap * BETWEEN), heap, i };
   }));
 }
 
@@ -50,9 +88,8 @@ export function heapPlaces(groups: readonly number[]): { at: THREE.Vector3; heap
 export function heapThings(spec: HeapsSpec): AskedThings {
   const object = new THREE.Group();
   const places = heapPlaces(spec.groups);
-  const geometry = shellGeometry('fan');
-  const material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.4, flatShading: true });
-  material.userData.noSnow = true;
+  const geometry = scallopGeometry();
+  const material = shellMaterial();
   const matGeo = new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2);
   const heaps = spec.groups.map((n, heap) => {
     const group = new THREE.Group();
@@ -61,15 +98,15 @@ export function heapThings(spec: HeapsSpec): AskedThings {
       const m = new THREE.Mesh(geometry, material.clone());
       (m.material as THREE.MeshStandardMaterial).color.set(HEAP_COLOURS[heap]);
       m.position.copy(p.at);
-      // the flat side of the scallop's fan turned to her
-      m.rotation.y = Math.PI / 2 + ((p.i * 3) % 5 - 2) * 0.1;
+      // the fan turned up to her, the hinge toward her
+      m.rotation.set(-TILT, ((p.i * 3) % 5 - 2) * 0.09, 0, 'YXZ');
       m.scale.setScalar(SIZE);
       group.add(m);
       return m;
     });
     const zs = own.map((p) => p.at.z), xs = own.map((p) => p.at.x);
-    const mat = new THREE.Mesh(matGeo, new THREE.MeshBasicMaterial({ color: '#f4fbff', transparent: true, opacity: 0.5, depthWrite: false }));
-    mat.position.set((Math.max(...xs) + Math.min(...xs)) / 2, 0.04, (Math.max(...zs) + Math.min(...zs)) / 2);
+    const mat = new THREE.Mesh(matGeo, new THREE.MeshBasicMaterial({ color: '#2f7fa8', transparent: true, opacity: 0.45, depthWrite: false }));
+    mat.position.set((Math.max(...xs) + Math.min(...xs)) / 2, HIGH - 0.22, (Math.max(...zs) + Math.min(...zs)) / 2);
     mat.scale.set((Math.max(...xs) - Math.min(...xs)) / 2 + 0.34, 1, (Math.max(...zs) - Math.min(...zs)) / 2 + 0.24);
     group.add(mat);
     object.add(group);
@@ -91,7 +128,7 @@ export function heapThings(spec: HeapsSpec): AskedThings {
       const k = rocked ? t - rocked.t : 1;
       heaps.forEach((h, heap) => {
         h.group.position.x = rocked?.heap === heap && k < 0.5 ? Math.sin(k * 30) * 0.08 * (1 - k / 0.5) : 0;
-        h.mat.color.set(found && heap === big ? '#ffe36e' : '#f4fbff');
+        h.mat.color.set(found && heap === big ? '#b98a10' : '#2f7fa8');
         const beat = pulsing && !found && heap === big ? 1 + 0.18 * (0.5 + 0.5 * Math.sin(t * 6)) : 1;
         for (const s of h.shells) s.scale.setScalar(SIZE * beat);
       });
@@ -124,9 +161,7 @@ export function heapThings(spec: HeapsSpec): AskedThings {
 
 /** What stays by Khvylia once it is solved: a ring of shells of both colours, one mesh of instances. */
 export function buildShellRing(scene: THREE.Scene, at: { x: number; z: number }, groundY: (x: number, z: number) => number) {
-  const n = 16, geometry = shellGeometry('fan');
-  const material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.4, flatShading: true });
-  material.userData.noSnow = true;
+  const n = 16, geometry = scallopGeometry(), material = shellMaterial();
   const mesh = new THREE.InstancedMesh(geometry, material, n);
   mesh.name = 'sea-summer-made'; mesh.castShadow = false;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), size = new THREE.Vector3(0.8, 0.8, 0.8), c = new THREE.Color();
