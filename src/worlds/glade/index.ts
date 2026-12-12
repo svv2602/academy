@@ -17,6 +17,8 @@ import CLIPS from './clips.json';
 import { FROM_RESERVE, PLOT, PLOT_NORTH, RADIUS, RESERVE_WICKET, SPAWN, WICKET, kept } from './layout';
 import { knownWorlds } from '../../game/artifacts';
 import { HILLS_FROM, buildLook, groundMesh, heightAt } from './look';
+import { buildGladeSummer } from './summer-look';
+import { summerThings } from '../../game/season';
 import { createFlowerbeds } from './flowerbeds';
 import { createGladePets, gladePetModels } from './pets-here';
 import { createGladeBabies } from './babies';
@@ -133,6 +135,8 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   scope.own(worldClips(glade.id, CLIPS));
   const gear = createGear(g.heroRig, g.heroRig.gear, [], g.sparks, () => false);
   buildWicket(scene, WICKET.x, WICKET.z, 0, ground.block);
+  // the corner of the summer indeed (./summer-look.ts): sunflowers, tomatoes and a basket of vegetables, one call
+  if (summerThings()) buildGladeSummer(scene, heightAt, ground.block);
   const wicket = new THREE.Vector3(WICKET.x, 0, WICKET.z);
   // the wicket to «Заповідник» (./layout.ts RESERVE_WICKET): only when the registry lists it, open once the sky is done
   const toReserve = knownWorlds().some((w) => w.id === RESERVE_WICKET.to);
