@@ -532,7 +532,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     // or pumpkins, leaves and a sheaf
     buildSeasonThings(scene, seasonNow.now, g.groundY);
     // the dragonflies over the pond in the summer (./dragonflies.ts): one draw call, no shadow, no tap
-    if (seasonNow.now === 'summer') buildDragonflies(scene);
+    if (seasonNow.now === 'summer') buildDragonflies(scene, () => hero.root.position);
   }
   return {
     frame, debug, book, lines: LINES, hud: () => `${shardCount(ws)}/${QUESTS.length}`, gear: characters.gear, items: () => items,

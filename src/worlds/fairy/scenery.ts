@@ -303,6 +303,7 @@ export async function buildScenery(scene: THREE.Scene, density: number) {
     lily.setMatrixAt(i, m);
   }
   lily.renderOrder = 2;
+  lily.name = 'lilies';   // the dragonflies of the summer hover over them (./dragonflies.ts)
   scene.add(lily);
 
   const [castleGeo, houseGeo, wellGeo, gazeboGeo] = await Promise.all([

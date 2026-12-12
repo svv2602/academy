@@ -126,7 +126,7 @@ describe('the dragonflies over the pond in the summer (./dragonflies.ts)', () =>
     const { buildDragonflies, DRAGONFLIES } = await import('./dragonflies');
     const { POND } = await import('./terrain');
     const scene = new THREE.Scene();
-    const mesh = buildDragonflies(scene);
+    const mesh = buildDragonflies(scene, () => new THREE.Vector3());
     expect(scene.children).toEqual([mesh]);
     expect(mesh.name).toBe('dragonflies');
     expect(mesh.castShadow).toBe(false);
@@ -141,6 +141,17 @@ describe('the dragonflies over the pond in the summer (./dragonflies.ts)', () =>
     expect(new Set(Array.from(id.array)).size).toBe(DRAGONFLIES);
     expect(new Set(Array.from(wing.array))).toEqual(new Set([-1, 0, 1]));
     expect(mesh.geometry.boundingSphere!.center.x).toBeCloseTo(POND.x);
-    expect(mesh.geometry.index ? mesh.geometry.index.count / 3 : mesh.geometry.getAttribute('position').count / 3).toBeLessThan(400);
+    // with no lily pads in the scene, they hover over a ring of the water
+    const { STOPS } = await import('./dragonflies');
+    const stops = mesh.userData.stops as THREE.Vector3[];
+    expect(stops.length).toBe(STOPS);
+    for (const p of stops) expect(Math.hypot(p.x - POND.x, p.z - POND.z)).toBeLessThan(POND.r);
+    // see-through wings by the vertices' alpha in the one material, the body whole
+    const col = mesh.geometry.getAttribute('color');
+    expect(col.itemSize).toBe(4);
+    const alphas = new Set<number>(); for (let i = 0; i < col.count; i++) alphas.add(+col.getW(i).toFixed(2));
+    expect([...alphas].sort()).toEqual([0.68, 0.85, 1]);
+    expect((mesh.material as THREE.Material).transparent).toBe(true);
+    expect(mesh.geometry.index ? mesh.geometry.index.count / 3 : mesh.geometry.getAttribute('position').count / 3).toBeLessThan(1500);
   });
 });
