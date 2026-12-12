@@ -384,7 +384,12 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
       const h = n.def.heading;
       const at = { x: n.pos.x + Math.sin(h) * SNOWFLAKE_AT, z: n.pos.z + Math.cos(h) * SNOWFLAKE_AT, facing: h + Math.PI };
       const spec = generateHalf(level, g.rng, { prompt: 'pastila_snow_ask' as SpokenKey, way: 'sweet_snow_hint_1' as SpokenKey, together: 'sweet_snow_hint_2' as SpokenKey });
-      return player.play(showHalfInWorld(scene, spec, at, g.hooksFor(n.def.emoji), { groundY, reach: g.touch ? 80 : 56, scope, upright: (g.camera?.aspect ?? 1) < 1, look: 'snow' }));
+      const played = player.play(showHalfInWorld(scene, spec, at, g.hooksFor(n.def.emoji), { groundY, reach: g.touch ? 80 : 56, scope, upright: (g.camera?.aspect ?? 1) < 1, look: 'snow' }));
+      // the player stood her beside the task, where a phone cut her at the edge of the frame: she watches from behind the
+      // camera meanwhile, and is back at that place once it is over
+      const beside = hero.root.position.clone(), x = at.x + Math.sin(h) * SNOWFLAKE_AWAY, z = at.z + Math.cos(h) * SNOWFLAKE_AWAY;
+      hero.root.position.set(x, groundY(x, z), z);
+      return played.finally(() => { hero.root.position.copy(beside); });
     },
   };
   const season = { pastila: { key: WINTER_KEY, on: () => isWinter() && seasonsHere(), task: snowflakeStep, top: 5, thanks: 'pastila_snow_thanks' } } as const;
@@ -643,3 +648,5 @@ export const sweet: WorldDef<SweetLoads, WorldSky> = {
 export const WINTER_KEY = 'sweet:winter';
 /** m from Pastila to the hinge of the snowflake before her. */
 const SNOWFLAKE_AT = 2.6;
+/** m from the snowflake's hinge, away from Pastila: where she waits, out of the task's frame. */
+const SNOWFLAKE_AWAY = 7;

@@ -43,7 +43,7 @@ export interface WorldHalfOptions {
   upright?: boolean;
   /**
    * The look of the valves (WORLD-31, the Sweet Land's winter): 'snow' - halves of a sugar snowflake, a disc of ice with a
-   * lace edge and three rays of frost in place of a shell; the figures on them, the rule, are the same. One geometry a
+   * lace edge and three rays with branches in place of a shell; the figures on them, the rule, are the same. One geometry a
    * valve: no draw call more than the shell's.
    */
   look?: 'snow';
@@ -77,10 +77,12 @@ function figureGeometry(shape: HalfFigure['shape']): THREE.BufferGeometry {
  * `side` (+1: to the right, -1: to the left); its figures lie on it.
  */
 /**
- * The half of a sugar snowflake, flat on the floor, its cut edge the hinge and its arc towards +x: a disc of ice, a lace
- * of little rounds along the arc and three rays of frost from the middle of the hinge, coloured by vertex.
+ * The half of a sugar snowflake, flat on the floor, its cut edge the hinge, coloured by vertex: a half hexagon of ice
+ * for the figures, three rays with branches out of its sides past it (the silhouette of a snowflake) and a lace of
+ * little rounds along its edge. White veins on the ice, the rays outside it a deep blue - seen on the powdered ground.
+ * A white rim under each figure of `p` parts it from the ice; `side` as `valve` turns the half.
  */
-function snowHalf(): THREE.BufferGeometry {
+function snowHalf(p: HalfPattern, side: 1 | -1): THREE.BufferGeometry {
   const paint = (geo: THREE.BufferGeometry, hex: string, y: number) => {
     geo.rotateX(-Math.PI / 2).translate(0, y, 0);
     const c = new THREE.Color(hex), n = geo.getAttribute('position').count, col = new Float32Array(n * 3);
@@ -88,12 +90,20 @@ function snowHalf(): THREE.BufferGeometry {
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     return geo;
   };
-  const parts = [paint(new THREE.CircleGeometry(R, 24, -Math.PI / 2, Math.PI), '#c6d9ff', 0)];
-  for (let k = -3; k <= 3; k++) {
-    const a = (k / 7) * Math.PI;
-    parts.push(paint(new THREE.CircleGeometry(R * 0.14, 10).translate(Math.cos(a) * R, Math.sin(a) * R, 0), '#6f8fe0', -0.004));
+  const DEEP = '#2a5cc0', ICE = '#86b8fa', VEIN = '#e6f0ff';
+  /** A stroke `len` long and `w` wide from (x, y) towards the angle `a`. */
+  const stroke = (x: number, y: number, a: number, len: number, w: number) => new THREE.PlaneGeometry(len, w).translate(len / 2, 0, 0).rotateZ(a).translate(x, y, 0);
+  const round = (d: number, a: number, r: number) => new THREE.CircleGeometry(r, 10).translate(Math.cos(a) * d, Math.sin(a) * d, 0);
+  // the body: its corners at 30 and 90 degrees, so each ray leaves through the middle of a side
+  const parts = [paint(new THREE.CircleGeometry(R, 3, -Math.PI / 2, Math.PI), ICE, 0)];
+  for (const a of [-Math.PI / 2, -Math.PI / 6, Math.PI / 6, Math.PI / 2]) parts.push(paint(round(R * 0.97, a, R * 0.11), DEEP, -0.004));
+  for (const a of [-Math.PI / 3, 0, Math.PI / 3]) {
+    parts.push(paint(stroke(0, 0, a, R * 0.86, 0.022), VEIN, 0.003));
+    parts.push(paint(stroke(Math.cos(a) * R * 0.82, Math.sin(a) * R * 0.82, a, R * 0.4, 0.075), DEEP, -0.002));
+    parts.push(paint(round(R * 1.22, a, 0.055), DEEP, -0.002));
+    for (const s of [-1, 1]) parts.push(paint(stroke(Math.cos(a) * R * 0.98, Math.sin(a) * R * 0.98, a + s * 0.85, R * 0.24, 0.05), DEEP, -0.003));
   }
-  for (const a of [-Math.PI / 3, 0, Math.PI / 3]) parts.push(paint(new THREE.PlaneGeometry(R * 0.9, 0.028).translate(R * 0.45, 0, 0).rotateZ(a), '#8aa6ea', 0.004));
+  for (const f of p) parts.push(paint(new THREE.CircleGeometry(CELL * 0.6, 20).translate((f.col + 0.5) * CELL, side * (f.row - (ROWS - 1) / 2) * CELL, 0), VEIN, 0.006));
   const out = mergeGeometries(parts)!;
   for (const p of parts) p.dispose();
   return out;
@@ -102,7 +112,7 @@ function snowHalf(): THREE.BufferGeometry {
 function valve(p: HalfPattern, side: 1 | -1, geos: THREE.BufferGeometry[], mats: THREE.Material[], ghost = false, look?: 'snow'): THREE.Group {
   const g = new THREE.Group();
   if (!ghost) {
-    const shellGeo = look === 'snow' ? snowHalf() : new THREE.CircleGeometry(R, 24, -Math.PI / 2, Math.PI);
+    const shellGeo = look === 'snow' ? snowHalf(p, side) : new THREE.CircleGeometry(R, 24, -Math.PI / 2, Math.PI);
     if (look !== 'snow') shellGeo.rotateX(-Math.PI / 2);
     if (side < 0) shellGeo.rotateY(Math.PI);
     geos.push(shellGeo);
@@ -144,11 +154,12 @@ export function showHalfInWorld(scene: THREE.Scene, spec: HalfSpec, at: HalfPlac
   const w = R + GAP, n = body.options.length;
   // upright and more than three: two rows (the first half, then the rest nearer the child), each as the one row is
   const rows = o.upright && n > 3 ? 2 : 1, per = Math.ceil(n / rows);
+  const rowStep = R + GAP + (o.look === 'snow' ? 0.4 : 0);     // the rays of a snowflake reach past its half disc
   const valves = body.options.map((p, i) => {
     const v = valve(p, 1, geos, mats, false, o.look);
     const row = Math.floor(i / per), inRow = Math.min(per, n - row * per), k = i - row * per;
     const off = (k - (inRow - 1) / 2) * w - R / 2;      // their hinges in a row, each valve going out to the right of its own
-    const front = FRONT + row * (R + GAP);
+    const front = FRONT + row * rowStep;
     const x = at.x - fx * front + sx * off, z = at.z - fz * front + sz * off;
     v.position.set(x, y(x, z), z); v.rotation.y = turn;
     v.userData = { i, home: v.position.clone() };
@@ -185,7 +196,7 @@ export function showHalfInWorld(scene: THREE.Scene, spec: HalfSpec, at: HalfPlac
     kind: 'half', done: core.done, center, facing: at.facing, valves, open,
     extent: {
       side: Math.max(...valves.map((v) => Math.abs((v.position.x - center.x) * sx + (v.position.z - center.z) * sz))) + R + 0.2,
-      depth: FRONT / 2 + (rows - 1) * (R + GAP) + R + 0.3,
+      depth: FRONT / 2 + (rows - 1) * rowStep + R + 0.3,
     },
     tap: (screenDist) => {
       if (!core.alive) return false;

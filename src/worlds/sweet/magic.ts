@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { uTime } from '../../core/materials';
+import { isWinter } from '../../game/season';
 import { damp } from '../../core/util';
 import type { Game } from '../../game/context';
 import { PART_MAGIC, followMagic, partsMagic, partsTop, type Magic } from '../../game/magic';
@@ -52,6 +53,10 @@ export const RICH = 0.18;
 export const ZONE_TINT: Readonly<Record<ZoneId, string>> = { square: '#ffc4dc', town: '#f0c08e', market: '#ffc59e', mill: '#e2bf9f', garden: '#bfeccf', bridge: '#ffd9e8', palace: '#ffd9e8' } as Readonly<Record<ZoneId, string>>;
 export const TINT = 0.8, REST_TINT = '#ffd3e6', REST = 0.45;
 export const CREAM: readonly [string, string, string] = ['#dcdbe2', '#fff4ea', '#ffd9e4'];
+/** The winter (WORLD-31): the cream of the hills goes this far to a deeper pink, so the white caps of powder read on it. */
+export const WINTER_CREAM = { color: '#ee9fc6', share: 0.65 };
+/** The winter: how far the zones' tints of the ground go to the sugar's white - a blush, not a pink ground. */
+export const WINTER_GROUND = 0.65;
 /** The sky, the haze and the light: with no magic, with all the rubies (the grey build's as taken, ./index.ts SKY), with the Ruby back. */
 type Steps = readonly [number, number, number];
 export const BACKGROUND: readonly [string, string, string] = ['#f3edf2', '#ffd6ea', '#ffc0de'];
@@ -124,6 +129,8 @@ export function sweetLook(m: number, back: readonly boolean[]) {
 }
 
 /** The uniforms of the land's materials the magic changes (shared by all of them: no program is rebuilt). */
+/** What the winter's tints go towards: under white, or the ground glows into a haze over the frame (the bloom). */
+const SUGAR_WHITE = new THREE.Color('#e4deee');
 const U = {
   uSweetPale: { value: [0, 0, 0, 0, 0, 0] },                   // the five zones of FRIENDS' order, then the rest
   uSweetZones: { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector2()) },
@@ -292,7 +299,9 @@ export function buildSparkle(scene: THREE.Scene, groundY: (x: number, z: number)
 export function createSweetMagic(g: Pick<Game, 'scene' | 'ws' | 'groundY'>, scope: WorldScope,
   o: { sky: WorldSky; scenery: Pick<Scenery, 'spin'>; characters: readonly CharacterDef[]; dancers: readonly THREE.Object3D[]; creatures: Pick<SweetCreatures, 'life'> }): Magic {
   const { scene, ws } = g;
-  o.characters.forEach((c, i) => { const z = ZONES[ZONE_OF[c.id]]; U.uSweetZones.value[i].set(z.x, z.z); U.uSweetTint.value[i].set(ZONE_TINT[ZONE_OF[c.id]]); });
+  o.characters.forEach((c, i) => { const z = ZONES[ZONE_OF[c.id]]; U.uSweetZones.value[i].set(z.x, z.z); U.uSweetTint.value[i].set(ZONE_TINT[ZONE_OF[c.id]]).lerp(SUGAR_WHITE, isWinter() ? WINTER_GROUND : 0); });
+  U.uSweetRest.value.set(REST_TINT).lerp(SUGAR_WHITE, isWinter() ? WINTER_GROUND : 0);
+  const winter = isWinter(), frost = new THREE.Color(WINTER_CREAM.color);
   // the land's materials: the shared paint of the shapes, the lollipops', the stalls', the ground's, the river's, the candies'
   const paint = paintMaterial();
   const own = new Map<string, THREE.MeshStandardMaterial>();
@@ -368,7 +377,7 @@ export function createSweetMagic(g: Pick<Game, 'scene' | 'ws' | 'groundY'>, scop
       }
       d.uniforms.uGlow.value = l.ruby;
     }
-    for (const c of creams) c.material.color.copy(cream0).lerp(cream1, Math.min(1, l.cream)).lerp(cream2, Math.max(0, l.cream - 1));
+    for (const c of creams) c.material.color.copy(cream0).lerp(cream1, Math.min(1, l.cream)).lerp(cream2, Math.max(0, l.cream - 1)).lerp(frost, winter ? WINTER_CREAM.share : 0);
     fog.color.copy(haze0).lerp(haze1, Math.min(1, l.sky)).lerp(haze2, Math.max(0, l.sky - 1));
     o.sky.sun.intensity = l.sun;
     if (hemi) (hemi as THREE.HemisphereLight).intensity = l.hemi;

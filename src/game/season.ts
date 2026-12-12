@@ -70,7 +70,9 @@ const SEASON_CODE: Readonly<Record<Season, number>> = { summer: 0, winter: 1, sp
  * the white). A place not listed takes `SNOW_WHITE`.
  */
 export const SNOW_WHITE: readonly [number, number, number] = [0.66, 0.7, 0.78];
-export const SNOW_TINT: Readonly<Record<string, readonly [number, number, number]>> = {};
+export const SNOW_TINT: Readonly<Record<string, readonly [number, number, number]>> = {
+  sweet: [0.74, 0.7, 0.74],     // powdered sugar: warmer and a touch whiter than the snow
+};
 /** The snow's colour of the world entered (a vec3 of the shaders; its array is changed in place, never replaced). */
 export const uSnowTint = { value: [...SNOW_WHITE] as number[] };
 

@@ -65,7 +65,7 @@ const C = (hex: string) => new THREE.Color(hex);
 // pastel even with no ruby back (docs/worlds/world-4.md: light and sweet at the magic 0, only quiet)
 const sugar = C('#f6dde6'), sugar2 = C('#f2e6d0'), way = C('#e8b070'), choc = C('#6b4226'), cream = C('#fff4ea');
 // the winter (WORLD-31 step 4): powder on the sugar, the caramel of the ways under a dusting of it
-const powder = C('#e3e5f7'), powder2 = C('#d6dcf4'), wayPowder = C('#d9b9a6');
+const powder = C('#d0d0ea'), powder2 = C('#bfc3e4'), wayPowder = C('#cfa391');
 /** The colour of the ground: pink and cream sugar, the ways caramel, the river chocolate, the rim whipped cream (grey build). */
 export function groundColor(x: number, z: number, out: THREE.Color, winter = isWinter()): THREE.Color {
   out.copy(winter ? powder : sugar).lerp(winter ? powder2 : sugar2, smoothstep(0.35, 0.7, fbm(x * 0.08, z * 0.08, 2)));
