@@ -14,7 +14,7 @@ import { MAX_VOICE, checkDistSize } from './dist-size.mjs';
 import { buildWorlds as sourceNextWorlds, listWorlds } from './vite-worlds.mjs';
 import {
   FIRST_WORLD, OFFLINE_MARK, PARTS, PROBE, PROBE_CHARACTERS, PROBE_DIST, PROBE_FILES, ROUNDS, ROUNDS_MOST, ROUND_GROWTH, ROUND_KEYS, ROUND_KINDS, WALKS, askedOffline, askedOfWorld, askedWithoutNetwork, buildCommit, builtCode, clipCutOff, closedProblems, coreVoiceBytes, irisProblems, layerCallsProblems, layerDifference, listProblems, notAskedByPage, notDownloaded,
-  PART_TIMEOUT_MS, WORLDS_EPISODES, EPISODES_PARTS, EPISODES_PART_SHARE, EPISODES_PASSES, EPISODES_PASS_MS, EPISODES_SHARE, EPISODES_SLOWEST_S, episodesPassProblems, keyDiff, pelvisKey, playRound, probeBuildProblems, programKind, probeFiles, probeLeft, publishedProblems, publishedWithoutPart, readArgs, readList, readRound, ringPixels, roundLine, roundProblems, roundsWanted, watchPrograms, travelFramesProblems, walkEnv, worldVoiceProblems,
+  PART_TIMEOUT_MS, WORLDS_EPISODES, EPISODES_PARTS, EPISODES_PART_SHARE, EPISODES_PASSES, EPISODES_PASS_MS, EPISODES_SHARE, EPISODES_SLOWEST_S, episodesPassProblems, SEASONS_PASSES, seasonsPassProblems, keyDiff, pelvisKey, playRound, probeBuildProblems, programKind, probeFiles, probeLeft, publishedProblems, publishedWithoutPart, readArgs, readList, readRound, ringPixels, roundLine, roundProblems, roundsWanted, watchPrograms, travelFramesProblems, walkEnv, worldVoiceProblems,
 } from './worlds.mjs';
 import { PHONE_CDP, PHONE_PORT, SAVE_KEYS, phoneHelp, phoneProblem, readPhoneArgs } from './worlds-phone.mjs';
 import { WORLD_DONE } from './e2e-saves.mjs';
@@ -1056,7 +1056,7 @@ describe('node tools/worlds.mjs', () => {
   }, 60000);   // seven starts of node: seconds on a busy machine
 
   it('readArgs: without --only every part is played, in the order of the run', () => {
-    expect(PARTS).toEqual(['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'reserve-grey', 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'sky-late', 'budget', 'sweet-episodes', 'episodes', 'episodes-2', 'tree-final', 'glade']);
+    expect(PARTS).toEqual(['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'reserve-grey', 'hub-forest', 'forest', 'sea', 'sweet', 'sweet-seasons', 'sky', 'sky-late', 'budget', 'sweet-episodes', 'episodes', 'episodes-2', 'tree-final', 'glade']);
     expect(readArgs([])).toEqual({ dist: null, parts: PARTS });
     expect(readArgs(['dist'])).toEqual({ dist: 'dist', parts: PARTS });
   });
@@ -1072,7 +1072,7 @@ describe('node tools/worlds.mjs', () => {
   it('readArgs: a mistake is said, never guessed around - no part is played by a mistyped name', () => {
     expect(readArgs(['--only']).error).toContain('--only needs a part');
     expect(readArgs(['--only', '--x']).error).toContain('--only needs a part');
-    expect(readArgs(['--only', 'walk,rounds']).error).toBe('unknown part "rounds" of --only: use walk, cache, transition, travel, hub, hub-grey, sweet-grey, sky-grey, reserve-grey, hub-forest, forest, sea, sweet, sky, sky-late, budget, sweet-episodes, episodes, episodes-2, tree-final, glade');
+    expect(readArgs(['--only', 'walk,rounds']).error).toBe('unknown part "rounds" of --only: use walk, cache, transition, travel, hub, hub-grey, sweet-grey, sky-grey, reserve-grey, hub-forest, forest, sea, sweet, sweet-seasons, sky, sky-late, budget, sweet-episodes, episodes, episodes-2, tree-final, glade');
     expect(readArgs(['--only', '']).error).toContain('unknown part ""');
     expect(readArgs(['--only', 'walk', '--only', 'cache']).error).toBe('--only is given twice');
     expect(readArgs(['--frobnicate']).error).toBe('unknown flag "--frobnicate"');
@@ -1192,6 +1192,15 @@ describe('the passes of the parts of episodes (tools/worlds.mjs EPISODES_PASSES)
 
   // the lead's choice of 2026-12-04: the Sweet Land's passes a job, the other worlds' another (ci.yml, pages.yml)
   // 2026-12-08 (the lead): the sea's and the owlet's in "episodes", the forest's sprouts and the sky's in "episodes-2"
+  it('the part of seasons: every season the Sweet Land declares is played, and a report that is not of them is refused', () => {
+    for (const p of SEASONS_PASSES) expect(PARTS, p.part).toContain(p.part);
+    const ok = { world: 'sweet', only: 'seasons', online: true, seasons: ['winter', 'spring'] };
+    expect(seasonsPassProblems(ok, 'sweet', ['winter', 'spring'])).toEqual([]);
+    expect(seasonsPassProblems({ ...ok, seasons: ['winter'] }, 'sweet', ['winter', 'spring'])).toEqual(['the pass played winter, not winter, spring']);
+    expect(seasonsPassProblems({ ...ok, only: undefined }, 'sweet', ok.seasons)[0]).toContain('E2E_WORLD_ONLY');
+    expect(seasonsPassProblems(null, 'sweet', ok.seasons)).toEqual(['no report: the pass ended before its seasons were played']);
+  });
+
   it('the parts of episodes: the Sweet Land\'s passes in "sweet-episodes", every other world\'s in "episodes" or "episodes-2"; each part on the slowest runner within 80 % of the limit of a part', () => {
     expect(EPISODES_PARTS).toEqual(['sweet-episodes', 'episodes', 'episodes-2']);
     for (const part of EPISODES_PARTS) expect(PARTS, part).toContain(part);

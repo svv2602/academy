@@ -21,7 +21,7 @@ function report() {
 
 describe('tools/sweet-pass.mjs', () => {
   it('plays the Sweet Land in the phone size with the network and the voice, held to the numbers of the template', () => {
-    expect(passEnv({ E2E_GL: 'gl', E2E_ONLY: 'shop' }, '/x/pass.json')).toEqual({ E2E_GL: 'gl', E2E_WORLD: 'sweet', E2E_WORLD_NEED: 'template', E2E_WORLD_OUT: '/x/pass.json', E2E_ONLY: '', E2E_MUTE: '0' });
+    expect(passEnv({ E2E_GL: 'gl', E2E_ONLY: 'shop' }, '/x/pass.json')).toEqual({ E2E_GL: 'gl', E2E_WORLD: 'sweet', E2E_WORLD_NEED: 'template', E2E_WORLD_OUT: '/x/pass.json', E2E_ONLY: '', E2E_MUTE: '0', E2E_WORLD_SEASONS: 'apart' });
     // the grey build's walkthrough is held to its lesser numbers; the published one is not
     expect(grey.passEnv({}, '/x').E2E_WORLD_NEED).toBe('grey');
   });

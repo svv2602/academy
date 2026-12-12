@@ -16,7 +16,7 @@ export function passTimeoutMs(env) {
 
 /** The environment of tools/shot.mjs for the walkthrough in the phone size, with the voice, its report written to `out`. */
 export function passEnv(base, out) {
-  return { ...base, E2E_WORLD: SWEET, E2E_WORLD_NEED: NEED, E2E_WORLD_OUT: out, E2E_ONLY: '', E2E_MUTE: '0' };
+  return { ...base, E2E_WORLD: SWEET, E2E_WORLD_NEED: NEED, E2E_WORLD_OUT: out, E2E_ONLY: '', E2E_MUTE: '0', E2E_WORLD_SEASONS: 'apart' };
 }
 
 /**

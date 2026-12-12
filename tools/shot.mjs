@@ -74,6 +74,8 @@
 //                           what comes after its chains (__game.episodes, tools/world-pass.mjs steps 4e and 6b)
 //   E2E_WORLD_ONLY=late  with E2E_WORLD: from the same save, the steps after the items only (tools/world-pass.mjs
 //                       `late`; the part "sky-late"); E2E_WORLD_SKIP=late - the whole world without them (the part "sky")
+//   E2E_WORLD_ONLY=seasons   the same start, and only the world's seasons (tools/world-pass.mjs step 5c; the part
+//                           "sweet-seasons" of tools/worlds.mjs)
 //   E2E_ONLY=<group>        play one group of tools/e2e-saves.mjs instead of the whole world: the page starts from the
 //                           group's save (written once in the tab before the game loads; with E2E_MUTE=1 it holds the
 //                           voice volume 0), "play" is pressed, the game must hold that save, and only the chains of the
@@ -160,7 +162,7 @@ const worldId = process.env.E2E_WORLD || '';
 if (worldId && !/^[a-z][a-z0-9_-]*$/.test(worldId)) usage(`bad E2E_WORLD="${worldId}": expected the id of a world of src/worlds/index.ts`);
 if (worldId === 'fairy') usage('E2E_WORLD=fairy: the first world is played by the full scenario (its description still lacks points of the template, __game.missing()) - leave E2E_WORLD unset');
 const worldOnly = process.env.E2E_WORLD_ONLY || '';
-if (worldOnly && worldOnly !== 'episodes' && worldOnly !== 'late') usage(`bad E2E_WORLD_ONLY="${worldOnly}": expected "episodes", "late" or nothing`);
+if (worldOnly && !['episodes', 'late', 'seasons'].includes(worldOnly)) usage(`bad E2E_WORLD_ONLY="${worldOnly}": expected "episodes", "late", "seasons" or nothing`);
 if (worldOnly && !Object.hasOwn(WORLD_DONE, worldId)) usage(`E2E_WORLD_ONLY=${worldOnly} needs a world with its save done in tools/e2e-saves.mjs WORLD_DONE (${Object.keys(WORLD_DONE).join(', ')}), not "${worldId}"`);
 // E2E_ONLY: one group of the first world. `has(block)` says whether a block is played (every block without a group);
 // `plays(friend)` whether a friend's chain is.
