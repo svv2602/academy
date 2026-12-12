@@ -549,9 +549,9 @@ try {
   const rung3Bubble = async (name) => {
     const m = await g(() => {
       const b = document.getElementById('bubble'), t = document.getElementById('taskCond'), r = (e) => { const x = e.getBoundingClientRect(); return `${Math.round(x.width)}x${Math.round(x.height)} at ${Math.round(x.left)},${Math.round(x.top)}`; };
-      return { bubble: b.classList.contains('hidden') ? 'none' : r(b), off: b.style.visibility === 'hidden', cond: t && !t.classList.contains('hidden') ? r(t) : 'none' };
+      return { bubble: b.classList.contains('hidden') ? 'none' : r(b), off: b.style.visibility === 'hidden', fit: b.style.getPropertyValue('--fit') || '1', cond: t && !t.classList.contains('hidden') ? r(t) : 'none' };
     });
-    console.log(`hint step 3: ${mode} ${name}: the bubble ${m.bubble}${m.off ? ' (out of sight: over the condition)' : ''}, the condition ${m.cond}`);
+    console.log(`hint step 3: ${mode} ${name}: the bubble ${m.bubble}, its words ×${m.fit}${m.off ? ' (out of sight: over the condition)' : ''}, the condition ${m.cond}`);
   };
   const checkHint = async (type) => {
     const b = await bubbleNow(), was = asked[type], name = `${mode} hint-${type}`;
