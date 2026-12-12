@@ -5787,7 +5787,32 @@ try {
         await seasonsBlock({ page, g, gameFor, gameUntil, shot, calm, cameraRests, controlsBack, reload, errors, mode, tapOn, closeBook });
       }
       // ---- the prologue «Ліра» (src/game/prologue.ts, src/prologue/): tools/shot-prologue.mjs, in contexts of its own ----
-      if (has('prologue')) await prologueBlock({ browser, ctxOptions, url, T, errors, mode, useFont, font, own, touch });
+      // A browser of its own, the game's page frozen meanwhile, as the pip's page without his model below: the pages of one
+      // browser share its GPU process, and on swiftshader the cold page queued behind the game's world (CI 48962920290:
+      // «Грати» not shown in 90 s, a tap not delivered in 15 s). On the phone (E2E_PHONE) no second browser: skipped, said.
+      if (has('prologue')) {
+        if (phoneMode) console.log('prologue: skipped on the phone (it needs a browser of its own)');
+        else {
+          const freezer = await sessionOf(page);
+          await freezer.send('Page.setWebLifecycleState', { state: 'frozen' });
+          let browser2 = null;
+          try {
+            browser2 = await chromium.launch(launchOptions);
+            await prologueBlock({ browser: browser2, ctxOptions, url, T, errors, mode, useFont, font, own, touch });
+          } finally {
+            await browser2?.close().catch(() => {});
+            await freezer.send('Page.setWebLifecycleState', { state: 'active' }).catch(() => {});
+            await release(freezer);
+          }
+          // woken from its freeze, the page of the offline walkthrough may be online again (see the pip's page below)
+          if (networkOff && (await g(() => navigator.onLine))) {
+            const net = await sessionOf(page);
+            await net.send('Network.enable');
+            await net.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+            if (await g(() => navigator.onLine)) errors.push('the offline walkthrough: the page of the game is online after the prologue\'s freeze');
+          }
+        }
+      }
       // ---- «Що змінилось у світах» (PLAY-54; src/game/changes.ts, src/ui/book.ts): the shelf's second page, by a save of its
       // own: the Sweet Land with Imbir's sign chosen today (and a mark of no row of the list - never shown), the forest she has
       // been to - its burrow a silhouette -, then lit before its mark was kept (the place of its potion taken: in colour, no

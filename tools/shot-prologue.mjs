@@ -99,7 +99,7 @@ export async function prologueBlock({ browser, ctxOptions, url, T, errors, mode,
       await s.until(() => !__game.busy, null, 'the game did not come to rest after the reload', 120000);
       await s.p.evaluate(() => { __game.prologue.book().play(); });
       await s.until(() => __game.prologue.player()?.active === true && !__game.prologue.player().fading, null, 'the book did not show the prologue');
-      await s.p.locator('#storySkip').click({ timeout: T(15000) }); /* clock: input-event */
+      await s.p.locator('#storySkip').click(); /* clock: input-event */
       await s.until(() => __game.prologue.player() === null && __game.prologue.ended() === 'skip', null, 'the skip button did not close the prologue of the book', 15000);
       console.log('prologue: a reload has none; the book shows it again, «Пропустити» closes it');
       // without ?hero=new: none at all, the name asked, nothing of the pack asked for
@@ -143,7 +143,7 @@ export async function prologueBlock({ browser, ctxOptions, url, T, errors, mode,
       await s.until(() => { const pl = __game.prologue.player(); return pl && !pl.fading; }, null, 'the first frame did not come', 30000);
       await s.tap();
       await s.until(() => { const pl = __game.prologue.player(); return pl && pl.index === 1 && !pl.fading; }, null, 'a save already played: a tap did not go on', 30000);
-      await s.p.locator('#storySkip').click({ timeout: T(15000) }); /* clock: input-event */
+      await s.p.locator('#storySkip').click(); /* clock: input-event */
       await s.until(() => __game.prologue.player() === null, null, '«Пропустити» did not close the prologue', 15000);
       const after = await s.p.evaluate(() => ({ ended: __game.prologue.ended(), seen: __game.prologue.seen(), frames: __game.prologue.log().length, intro: __game.story?.active && __game.story.id === 'story_intro' }));
       if (after.ended !== 'skip' || !after.seen) fail(`«Пропустити»: ${JSON.stringify(after)}`);
