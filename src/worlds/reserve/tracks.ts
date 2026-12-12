@@ -12,8 +12,10 @@ import type { Npc, WorldTask } from '../../game/world';
 import { forget, keep, keptOf } from '../../game/worldtasks/kept';
 import type { WorldTaskPlayer } from '../../game/worldtasks/play';
 import { TRAIL_ANIMALS, generateWhose, showWhoseInWorld, type TrailAnimal, type WhoseSpec } from '../../game/worldtasks/whose';
+import { wordsAfter, wordsFirst } from '../../game/task-words';
 import { tf } from '../../ui/strings';
 import { LANDS } from './layout';
+import { ownHints } from './words';
 
 /**
  * Burmylo's tracks in the forest (docs/worlds/world-6.md «Задания, разыгранные в мире» item 1, the sequel of WORLD-15):
@@ -27,9 +29,12 @@ import { LANDS } from './layout';
  * The trail is laid as he asks: its seed and the level are kept in the world's progress at once (`ws.tasks.tracks`:
  * [seed, level, finds taken, the cards answered]), so leaving the world keeps the trail and what was found.
  *
- * The lines: Burmylo's own come with the voice of the world; until then the bubble and the question are subtitles of the
- * world under recorded lines of the game (`reserve_tracks_way`, `reserve_tracks_whose`, ./strings.ts).
+ * The lines (docs/worlds/world-6-lines.md): Burmylo sends her along the trail as it is laid, asks «whose» at its end,
+ * is pleased with the cards and asks for the ruler before its question (`burmylo_tracks_*`); the cat gives the cards'
+ * own hints (`reserve_tracks_hint_*`). The bubble on the way is the world's subtitle (`reserve_tracks_way`).
  */
+/** The cat's hints at the cards, a rung each. */
+export const TRACKS_HINTS = ['reserve_tracks_hint_1', 'reserve_tracks_hint_2', 'reserve_tracks_hint_3'] as const;
 
 export const TRACKS_STEP = 'tracks';
 
@@ -160,7 +165,9 @@ export function createTracksStep(g: Game, player: WorldTaskPlayer, scope: WorldS
     const ml = levelFor(g.save, 'measure');
     const q = measureOf('cm', Math.min(3, Math.max(2, ml)), createRng(`step:${seed}`));
     q.body.thing = '🐾';
-    const res = await g.task(() => showTask(q, g.hooksFor('🦡')));
+    // Burmylo asks for the ruler before the question (once a question: a second asking after a pause says it again)
+    const hooks = wordsFirst(g, g.hooksFor('🦡'), 'burmylo_tracks_ruler', '🦡', () => state.asking);
+    const res = await g.task(() => showTask(q, hooks));
     if (!res.solved) return;               // closed: the question waits, Burmylo asks it again
     recordTask(g.save, 'measure', res.wrong, res.helped === true, answerOf(res));
     state.asking = false;
@@ -180,15 +187,16 @@ export function createTracksStep(g: Game, player: WorldTaskPlayer, scope: WorldS
     if (!spec) return;
     armed = false; playing = true;
     g.speech.caption(null);
-    const hooks = g.hooksFor('🦡'), sub = tf('reserve_tracks_whose', {});
+    const hooks = ownHints(g.hooksFor('🦡'), TRACKS_HINTS);
     const at = { x: end.x + Math.sin(facing) * CARDS_AHEAD, z: end.z + Math.cos(facing) * CARDS_AHEAD, y: 0, facing };
     at.y = groundY(at.x, at.z);
-    const show = showWhoseInWorld(scene, spec, at, hooks, { reach: g.touch ? 70 : 46, scope, prompt: () => { void g.speech.line(WAY, 'task', 0, '🦡', sub); } });
-    void g.task(() => player.play(show)).then((res) => {
+    const show = showWhoseInWorld(scene, spec, at, hooks, { reach: g.touch ? 70 : 46, scope, prompt: () => { void g.speech.line('burmylo_tracks_pick', 'task', 0, '🦡'); } });
+    void g.task(() => player.play(show)).then(async (res) => {
       playing = false;
       if (!res.solved) { if (state.active) bubble(); return; }
       recordTask(g.save, 'classify', res.wrong, res.helped === true);
       state.carded = true; store();
+      await wordsAfter(g, 'burmylo_tracks_ok', '🦡');
       if (levelFor(g.save, 'measure') >= 2) void ask(); else done();
     });
   }
@@ -202,9 +210,12 @@ export function createTracksStep(g: Game, player: WorldTaskPlayer, scope: WorldS
       const k = kept();
       if (k.length >= 2) lay(k[0], k[1], k[2] ?? 0, k[3] === 1, n.pos);
       else lay(Math.floor(g.rng() * 1e6), levelFor(g.save, 'classify'), 0, false, n.pos);
+      const fresh = k.length < 2;
       state.active = true; state.asking = false;
       store();
-      bubble();
+      // a new trail: Burmylo sends her along it, then the bubble of the way
+      if (fresh) void g.speech.line('burmylo_tracks_start', 'story', 0, '🦡').then(() => { if (state.active && !state.asking) bubble(); });
+      else bubble();
       // answered before leaving: the ruler's question is all that is left
       if (state.carded) void ask();
     },

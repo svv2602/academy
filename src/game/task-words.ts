@@ -1,8 +1,8 @@
-import { inTask, speaking, willSay, type Priority } from '../../core/audio';
-import type { Game } from '../../game/context';
-import type { WorldScope } from '../../game/scope';
-import type { TaskHooks } from '../../game/taskviews/panel';
-import type { SpokenKey } from '../../ui/strings';
+import { inTask, speaking, willSay, type Priority } from '../core/audio';
+import type { Game } from './context';
+import type { WorldScope } from './scope';
+import type { TaskHooks } from './taskviews/panel';
+import type { SpokenKey } from '../ui/strings';
 
 /**
  * The hooks of a task of the world with a character's words before its first question (Lazur's "the clouds become

@@ -153,6 +153,8 @@ function buildGlade(g: Game, L: GladeLoads, sky: GladeSky, scope: WorldScope): B
   // and the guests are made, so they stand as they are
   if (moveSeedbed(save, g.ws as unknown as Record<string, unknown>)) { g.persist(); words.say('glade_bed_moved'); }
   words.say('glade_hello_1', 2500); words.say('glade_hello_2');
+  // the third wicket open (the sky's finale done): the cat shows it, once
+  if (toReserve && reserveOpen()) words.say('glade_reserve_open');
   const visitors = createVisitors(g, scope, heightAt, {
     onArrived: (id) => words.say(`glade_guest_${id}`),
     onFed: () => words.say('glade_fed'),

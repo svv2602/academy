@@ -8,8 +8,10 @@ import type { Npc, WorldTask } from '../../game/world';
 import { forget, keep, keptOf } from '../../game/worldtasks/kept';
 import type { WorldTaskPlayer } from '../../game/worldtasks/play';
 import { generateRink, rinkLevel, showRinkInWorld, type RinkPlace, type RinkSpec } from '../../game/worldtasks/rink';
-import { tf } from '../../ui/strings';
+import { wordsAfter } from '../../game/task-words';
+import { tf, type SpokenKey } from '../../ui/strings';
 import { RINK } from './layout';
+import { ownHints } from './words';
 
 /**
  * Kovzanchyk's rink in the polar land (WORLD-36, src/game/worldtasks/rink.ts), the deed of his chain: he asks, the
@@ -20,9 +22,13 @@ import { RINK } from './layout';
  * the rink is written to no skill (the card WORLD-36); its level is the level of «Закономерности», only read. Then the
  * feather on the rink's far edge (the chain's `part`, ./index.ts FEATHERS) is hers to take.
  *
- * The lines: Kovzanchyk's own (`kovzanchyk_rink_*`) come with the voice of the world; until then the question is a
- * subtitle of the world under a recorded line of the game (`reserve_rink_ask`, ./strings.ts).
+ * The lines (docs/worlds/world-6-lines.md), as the Sky Islands' route (../sky/ship.ts): Kovzanchyk asks as the field
+ * opens, says "off I go" at a launch, laughs and comes back from a wrong stop (in place of the shared "try again", the
+ * soft sound kept), is glad at the fish and keeps the arrows when she leaves (`kovzanchyk_rink_*`); the cat gives the
+ * rink's own hints (`reserve_rink_hint_*`).
  */
+/** The cat's hints at the rink, a rung each. */
+export const RINK_HINTS = ['reserve_rink_hint_1', 'reserve_rink_hint_2', 'reserve_rink_hint_3'] as const;
 
 /** The id of the step (not `house`: that is the number house, which stood in for it in step 1). */
 export const RINK_STEP = 'rink';
@@ -69,13 +75,20 @@ export function createRink(g: Game, player: WorldTaskPlayer, scope: WorldScope):
   function play() {
     armed = false; playing = true;
     g.speech.caption(null);
-    const hooks = g.hooksFor('🐧');
-    const sub = tf('reserve_rink_ask', {});
-    const show = showRinkInWorld(g.scene, spec, at, { ...hooks, prompt: (key) => { void g.speech.line(key as typeof WAY, 'task', 0, '🐧', sub); } },
-      { reach: g.touch ? 70 : 46, scope, kept: kept().slice(2), keep: store, upright: (g.camera?.aspect ?? 1) < 1 });
-    void g.task(() => player.play(show)).then((res) => {
+    const hooks = ownHints(g.hooksFor('🐧'), RINK_HINTS);
+    const show = showRinkInWorld(g.scene, spec, at, {
+      ...hooks,
+      prompt: (key) => { void g.speech.line(key as SpokenKey, 'task', 0, '🐧'); },
+      wrong: () => { sfx('soft'); return g.speech.line('kovzanchyk_rink_stop', 'task', 0, '🐧'); },
+    }, {
+      reach: g.touch ? 70 : 46, scope, kept: kept().slice(2), keep: store, upright: (g.camera?.aspect ?? 1) < 1,
+      prompt: 'kovzanchyk_rink_start', launch: () => { void g.speech.line('kovzanchyk_rink_go', 'task', 0, '🐧'); },
+    });
+    void g.task(() => player.play(show)).then(async (res) => {
       playing = false;
-      if (!res.solved) { if (on) bubble(); return; }
+      // closed: he keeps the arrows for her
+      if (!res.solved) { void g.speech.line('kovzanchyk_rink_exit', 'story', 0, '🐧').then(() => { if (on) bubble(); }); return; }
+      await wordsAfter(g, 'kovzanchyk_rink_ok', '🐧');
       on = false;
       forget(g.ws, RINK_STEP);
       g.speech.caption(null);

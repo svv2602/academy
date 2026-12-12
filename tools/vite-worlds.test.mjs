@@ -322,7 +322,8 @@ describe('vite.config.ts uses all of it', () => {
   });
 
   it('a next world\'s own files (worlds-data/<id>/) are in its builds at their paths: the forest\'s in every build, a grey world\'s in the grey one alone', () => {
-    const modes = { probe: 'probe', sweet: 'grey', sky: 'grey' };
+    // as vite.config.ts names them: «Заповідник» in its grey build alone (its voice lies in worlds-data/reserve/)
+    const modes = { probe: 'probe', sweet: 'grey', sky: 'grey', reserve: 'grey' };
     const grey = greyWorldFiles(buildWorlds('grey', modes), {}, root);
     const forest = Object.keys(grey).filter((p) => p.startsWith('models/forest/'));
     // every file of worlds-data/forest, at the path the game asks for (models/forest/…), from where it lies

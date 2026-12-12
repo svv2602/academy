@@ -23,6 +23,10 @@ import { dayBefore } from './sapling';
  * them out in rows by kind and answers «Кого було найбільше?» (src/ui/camera-shots.ts) - written to «Порівняння».
  * Then the table offers a land again. Waiting for a day takes nothing away; closed, the pictures wait.
  *
+ * Burmylo's words (docs/worlds/world-6-lines.md): he asks for a land as the card opens, says the pictures are ready and
+ * asks the question as the rows are done, and is glad of the chart (`burmylo_cam_*`); the cat's hints of the deed
+ * (`reserve_cam_hint_*`): the rows at a picture put to another one's row, the longest row at a wrong answer.
+ *
  * Kept in the world's mark `camera` (`<land>:<set|ready|seen>`) and its flag `camera_shot` (pictures seen once: no
  * longer the first time). ?debug: `__game.trailCamera` - `open()` the fullest window (ten pictures; the measurements of
  * tools/reserve-grey.mjs), `nextDay()` the day of the camera moved back one, `state()`.
@@ -102,13 +106,19 @@ export function createCamera(g: Game, ws: WorldState): CameraDeed {
     write(st.land, 'seen', today());
     draw();
     sfx('fanfare');
-    void g.praise();
+    await g.speech.line('burmylo_cam_done', 'story', 0, '🦡');
   }
-  const lay = (spec: Shots) => showShots(spec, { sort: t('reserve_cam_sort'), ask: t('reserve_cam_most') }, {
-    wrong: (n) => { void g.speech.line(n === 1 ? 'h_compare' : 'h2_compare', 'hint', 0, '🐱'); },
-  });
+  const lay = (spec: Shots) => {
+    void g.speech.line('burmylo_cam_ready', 'task', 0, '🦡');
+    return showShots(spec, { sort: t('reserve_cam_sort'), ask: t('reserve_cam_most') }, {
+      sorted: () => { void g.speech.line('burmylo_cam_most', 'task', 0, '🦡'); },
+      misplaced: (n) => { if (n === 1) void g.speech.line('reserve_cam_hint_1', 'hint', 0, '🐱'); },
+      wrong: (n) => { void g.speech.line(n === 1 ? 'reserve_cam_hint_2' : 'h2_compare', 'hint', 0, '🐱'); },
+    });
+  };
 
   async function pick() {
+    void g.speech.line('burmylo_cam_set', 'story', 0, '🦡');
     const i = await chooseOne({ id: 'camLands', who: '📷', cls: 'cam-card', closeId: 'camLandsClose' },
       CAMERA_LANDS.map((l) => ({ id: `camLand_${l}`, icon: ANIMALS[l][0], text: t(`reserve_land_${l}` as Key), data: { land: l } })));
     if (i < 0) return;

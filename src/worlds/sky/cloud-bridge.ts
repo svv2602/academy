@@ -10,7 +10,7 @@ import { cloudsLevel, generateClouds, showCloudsInWorld, type CloudsPlace, type 
 import type { WorldTaskPlayer } from '../../game/worldtasks/play';
 import { tf } from '../../ui/strings';
 import { CLOUD_GAP, ISLANDS } from './layout';
-import { wordsAfter, wordsFirst } from './task-words';
+import { wordsAfter, wordsFirst } from '../../game/task-words';
 import { height, setCloudGap } from './terrain';
 
 /**

@@ -45,7 +45,7 @@ import { signpostDebug } from '../../game/signpost-world';
 import { AIRSHIP_MOORING, EN_GIVEN, EN_PLACES, PIP_PLACE, READ_PLACES, SIGN_POST } from './en-places';
 import { SKY_FLYOVER } from './flyover-path';
 import { SKY_STORIES } from './story';
-import { tellWhenQuiet, wordsAfter } from './task-words';
+import { tellWhenQuiet, wordsAfter } from '../../game/task-words';
 import { voices } from './voices';
 import { arriveFrom, createHubWay } from './hub-way';
 import { COLLECT, DAILY_PLACES } from './collect';

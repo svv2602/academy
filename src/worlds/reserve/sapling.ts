@@ -9,6 +9,7 @@ import { levelFor, recordTask } from '../../game/skills';
 import { measureOf } from '../../game/tasks/measure';
 import { answerOf, showTask } from '../../game/taskviews/panel';
 import type { Npc, WorldTask } from '../../game/world';
+import { wordsFirst } from '../../game/task-words';
 import { tf } from '../../ui/strings';
 import { LANDS, type Place } from './layout';
 
@@ -24,8 +25,9 @@ import { LANDS, type Place } from './layout';
  * lever (?debug) moves the stage's day back one (`dayBefore`), so the next visit is on a later day. Its walk by days is
  * the world's own pass of piece 10 (the lead's decision of 2026-12-11), before the world is published.
  *
- * The lines: Shustriachka's own come with the voice of the world; until then the bubble is a subtitle of the world
- * under a recorded line (`reserve_sapling_way`, ./strings.ts) and the question is the panel's own.
+ * The lines (docs/worlds/world-6-lines.md): Shustriachka's words before the sprout's question as it is planted, before
+ * a later stage's question («Дубок підріс!»), and as she moves under the shade (`shustriachka_tree_*`); the question
+ * itself is the panel's own, with its hints. The bubble is the world's subtitle (`reserve_sapling_way`).
  */
 
 export const SAPLING_STEP = 'sapling';
@@ -105,7 +107,7 @@ export function createSapling(g: Game, ws: WorldState, shustriachka: () => Npc):
   shade.position.copy(at).setY(at.y + 0.03); shade.visible = false;
   scene.add(glow, plant, shade);
 
-  let on = false, owner: Npc | null = null, finished: () => void = () => {}, asking = false, moved = false;
+  let on = false, owner: Npc | null = null, finished: () => void = () => {}, asking = false, moved = false, said = false;
   const WAY = 'task_go_2';
   const bubble = () => { g.speech.caption({ key: WAY, pri: 'story', hold: 0, speaker: '🐿️', text: tf('reserve_sapling_way', {}) }); };
 
@@ -118,6 +120,8 @@ export function createSapling(g: Game, ws: WorldState, shustriachka: () => Npc):
     // under the oak once it gives shade: her home moves there (her talk spot is her place, read every frame)
     if (shady(st) && !moved) {
       moved = true;
+      // the shade come in this visit, not a save that had it: she says she moves
+      if (said) void g.speech.line('shustriachka_tree_shade', 'story', 0, '🐿️');
       const n = shustriachka(), p = new THREE.Vector3(UNDER_OAK.x, groundY(UNDER_OAK.x, UNDER_OAK.z), UNDER_OAK.z);
       n.pos.copy(p); n.actor.root.position.copy(p);
     }
@@ -137,7 +141,9 @@ export function createSapling(g: Game, ws: WorldState, shustriachka: () => Npc):
     asking = true;
     const q = measureOf('cm', Math.max(1, levelFor(g.save, 'measure')), createRng(`sapling:${st.stage}:${st.day}`));
     q.body.thing = '🌱';         // the sapling by the ruler
-    const res = await g.task(() => showTask(q, g.hooksFor('🐿️')));
+    // her words before the question: planted now, or a stage taller
+    const words = st.stage === 1 ? 'shustriachka_tree_plant' : 'shustriachka_tree_grew';
+    const res = await g.task(() => showTask(q, wordsFirst(g, g.hooksFor('🐿️'), words, '🐿️', () => asking)));
     asking = false;
     if (!res.solved) return;                 // closed: it waits for her next coming
     recordTask(g.save, 'measure', res.wrong, res.helped === true, answerOf(res));
@@ -152,6 +158,8 @@ export function createSapling(g: Game, ws: WorldState, shustriachka: () => Npc):
   }
 
   check();
+  // from here on the shade comes in her visit (the first draw put Shustriachka under an oak of the save in silence)
+  said = true;
 
   return {
     skill: 'measure',     // the ruler's questions; planting itself records nothing

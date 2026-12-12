@@ -12,7 +12,7 @@ import { generateWinds, showWindsInWorld, windsLevel, type WindsSpec } from '../
 import { tf, type SpokenKey } from '../../ui/strings';
 import { CAT_DECK, HELM } from './landmarks';
 import { FLIGHT, GANGWAY, ISLANDS, ISLET_GANGWAY, SHIP, SHIP_FAR, WINDS_AT } from './layout';
-import { wordsAfter } from './task-words';
+import { wordsAfter } from '../../game/task-words';
 import { height } from './terrain';
 
 /**

@@ -10,8 +10,10 @@ import type { ClockPlace } from '../../game/worldtasks/clock';
 import { FEED_STEPS, faceTexture, generateFeeding, showFeedingInWorld, type FeedTime } from '../../game/worldtasks/feeding';
 import { forget, keep, keptOf } from '../../game/worldtasks/kept';
 import type { WorldTaskPlayer } from '../../game/worldtasks/play';
+import { tellWhenQuiet, wordsFirst } from '../../game/task-words';
 import { tf } from '../../ui/strings';
 import { CLOCK, HOMES } from './layout';
+import { ownHints } from './words';
 
 /**
  * Babtsia Povilna's feeding clock by the oasis (WORLD-33, src/game/worldtasks/feeding.ts) as the deed of her chain: three
@@ -24,9 +26,16 @@ import { CLOCK, HOMES } from './layout';
  * any, and coming back to the clock goes on with the next; a reload keeps them. Closed in the middle of a step, that step
  * opens again when she comes back to the clock.
  *
- * The grey build speaks no line of its own: the bubble on the way is the world's subtitle (`reserve_feed_way`, the steps
- * done) under a recorded line; at the clock, the condition of the step is written in the bubble.
+ * Povilna names each step before its question (`povilna_clock_step_*`), or - back after a pause - goes on where they
+ * stopped (`povilna_clock_resume`); closed in the middle, she lets her rest (`povilna_clock_exit`); the cat says an animal
+ * came to the feeder after each step but the last (`reserve_clock_came`) and gives the deed's own hints
+ * (`reserve_clock_hint_*`), as the Sky Islands' clock (../sky/clock.ts). The bubble on the way is the world's subtitle
+ * (`reserve_feed_way`, the steps done).
  */
+/** The cat's hints at the clock, a rung each (docs/worlds/world-6-lines.md). */
+export const CLOCK_HINTS = ['reserve_clock_hint_1', 'reserve_clock_hint_2', 'reserve_clock_hint_3'] as const;
+/** Povilna's words before each step's question. */
+const STEP_WORDS = ['povilna_clock_step_1', 'povilna_clock_step_2', 'povilna_clock_step_3'] as const;
 
 /** The id of the step (not `time` nor `add`: those are the panel's, which stood in for it in step 1). */
 export const FEED_STEP = 'feed';
@@ -129,7 +138,7 @@ export function createFeeding(g: Game, player: WorldTaskPlayer, scope: WorldScop
     return m;
   });
 
-  let on = false, owner: Npc | null = null, finished: () => void = () => {}, armed = true, playing = false, left = false;
+  let on = false, owner: Npc | null = null, finished: () => void = () => {}, armed = true, playing = false, left = false, paused = false, opens = 0;
   const WAY = 'go_next';
   const bubble = () => { g.speech.caption({ key: WAY, pri: 'story', hold: 0, speaker: '🐢', text: tf('reserve_feed_way', { n: stage }) }); };
 
@@ -139,17 +148,23 @@ export function createFeeding(g: Game, player: WorldTaskPlayer, scope: WorldScop
     clock.visible = false;
     const step = stage + 1, rng = createRng(`feed:${seed}:${stage}`);
     const spec = generateFeeding(step, rng);
-    const show = showFeedingInWorld(scene, spec, at, g.hooksFor('🐢'), { reach: g.touch ? 70 : 46, scope, stage: [step, FEED_STEPS] as const });
+    // Povilna names the step, or goes on after a pause, before its question; the cat's hints of the clock
+    const say = paused ? 'povilna_clock_resume' : STEP_WORDS[stage];
+    paused = false;
+    const mine = ++opens;
+    const hooks = ownHints(wordsFirst(g, g.hooksFor('🐢'), say, '🐢', () => playing && opens === mine), CLOCK_HINTS);
+    const show = showFeedingInWorld(scene, spec, at, hooks, { reach: g.touch ? 70 : 46, scope, stage: [step, FEED_STEPS] as const });
     void g.task(() => player.play(show)).then((res) => {
       playing = false; clock.visible = true;
-      // closed in the middle: the clock waits; she comes back to it
-      if (!res.solved) { if (on) bubble(); return; }
+      // closed in the middle: the clock waits, Povilna lets her rest; she comes back to it
+      if (!res.solved) { paused = true; void g.speech.line('povilna_clock_exit', 'story', 0, '🐢').then(() => { if (on) bubble(); }); return; }
       // each step recorded in «Час», as a panel task would be
       recordTask(g.save, 'time', res.wrong, res.helped === true, { type: 'feeding' });
       shows = { ...spec.body.want }; redraw();
       stage++;
       sfx('chime'); g.sparks.burst(animals[stage - 1].position.clone().setY(animals[stage - 1].position.y + 0.8), '#ffe9a8', 24, 2);
-      if (stage < FEED_STEPS) { store(); bubble(); return; }
+      // an animal came to the feeder (the cat's word, after the step's own sounds)
+      if (stage < FEED_STEPS) { store(); bubble(); void tellWhenQuiet(g, scope, 'reserve_clock_came', 'story'); return; }
       // the three feedings set: the clock done, feather 4 shows in it (Povilna's next step, `part`, is taken there);
       // the deed itself is recorded in no skill (the conversation is handed no result)
       on = false;

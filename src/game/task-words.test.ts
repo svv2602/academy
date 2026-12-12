@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Game } from '../../game/context';
-import type { TaskHooks } from '../../game/taskviews/panel';
+import type { Game } from './context';
+import type { TaskHooks } from './taskviews/panel';
 import { QUIET_WAIT, tellWhenQuiet, wordsAfter, wordsFirst } from './task-words';
 
 // the planner of the voice, as the test sets it: a line sounds, a task is open
 const voice = vi.hoisted(() => ({ speaking: false, inTask: false }));
-vi.mock('../../core/audio', () => ({ speaking: () => voice.speaking, willSay: (p: string) => !voice.inTask || p === 'task', inTask: () => voice.inTask }));
+vi.mock('../core/audio', () => ({ speaking: () => voice.speaking, willSay: (p: string) => !voice.inTask || p === 'task', inTask: () => voice.inTask }));
 
 /** A game whose speech says a line when `end()` is called: the lines said, with their priorities. */
 function game() {

@@ -6,6 +6,9 @@ import { Actor } from '../../game/actor';
 import { createStage, type Game } from '../../game/context';
 import { declared, marked, ready } from '../../game/describe';
 import { createDialogue } from '../../game/dialogue';
+import { setCast, worldClips } from '../../core/voice';
+import { speaking, willSay } from '../../core/audio';
+import { tellWhenQuiet, wordsAfter } from '../../game/task-words';
 import { flyoverOf, setTour, tour, type FlyoverPath } from '../../game/flyover';
 import { createGear } from '../../game/gear';
 import { loadOwnPets } from '../../game/pets';
@@ -34,7 +37,9 @@ import { buildScenery } from './scenery';
 import { CLEAR_DAY, createLandSky } from './land-sky';
 import { createLandSound } from './land-sound';
 import { strings } from './strings';
-import { t } from '../../ui/strings';
+import { voices } from './voices';
+import CLIPS from './clips.json';
+import type { SpokenKey } from '../../ui/strings';
 
 /**
  * «Заповідник» (world 6, docs/worlds/world-6.md), the grey build (WORLD-12), step 1: the keeper's yard and the five
@@ -55,11 +60,16 @@ import { t } from '../../ui/strings';
  * she takes it there by the action button (FEATHERS). `plays`: the games again of «А ще одну?» (the document's table).
  */
 export const FRIENDS: readonly CharacterDef[] = [
-  { id: 'burmylo', emoji: '🦡', ...HOMES.burmylo, steps: ['tale', TRACKS_STEP], plays: ['count', 'sort'], shard: '#f4efe6' },
-  { id: 'leleka', emoji: '🪶', ...HOMES.leleka, steps: ['tale', SCALES_STEP], plays: ['add', 'sub'], shard: '#ffffff' },
-  { id: 'shustriachka', emoji: '🐿️', ...HOMES.shustriachka, steps: ['tale', SAPLING_STEP], plays: ['pattern', 'pairs'], shard: '#efe2c4' },
-  { id: 'povilna', emoji: '🐢', ...HOMES.povilna, steps: ['tale', FEED_STEP, 'part'], plays: ['compose', 'compare'], shard: '#e9dcc8' },
-  { id: 'kovzanchyk', emoji: '🐧', ...HOMES.kovzanchyk, steps: ['tale', RINK_STEP, 'part'], plays: ['order', 'simon'], shard: '#f8f8ff' },
+  { id: 'burmylo', emoji: '🦡', ...HOMES.burmylo, steps: ['tale', TRACKS_STEP], plays: ['count', 'sort'], shard: '#f4efe6',
+    hi: 'burmylo_hi', asks: ['burmylo_tale', 'burmylo_t3'], thanks: 'burmylo_done', again: ['burmylo_again_1', 'burmylo_again_2'] },
+  { id: 'leleka', emoji: '🪶', ...HOMES.leleka, steps: ['tale', SCALES_STEP], plays: ['add', 'sub'], shard: '#ffffff',
+    hi: 'leleka_hi', asks: ['leleka_tale', 'leleka_t3'], thanks: 'leleka_done', again: ['leleka_again_1', 'leleka_again_2'] },
+  { id: 'shustriachka', emoji: '🐿️', ...HOMES.shustriachka, steps: ['tale', SAPLING_STEP], plays: ['pattern', 'pairs'], shard: '#efe2c4',
+    hi: 'shustriachka_hi', asks: ['shustriachka_tale', 'shustriachka_t3'], thanks: 'shustriachka_done', again: ['shustriachka_again_1', 'shustriachka_again_2'] },
+  { id: 'povilna', emoji: '🐢', ...HOMES.povilna, steps: ['tale', FEED_STEP, 'part'], plays: ['compose', 'compare'], shard: '#e9dcc8',
+    hi: 'povilna_hi', asks: ['povilna_tale', 'povilna_t3', null], thanks: 'povilna_done', again: ['povilna_again_1', 'povilna_again_2'] },
+  { id: 'kovzanchyk', emoji: '🐧', ...HOMES.kovzanchyk, steps: ['tale', RINK_STEP, 'part'], plays: ['order', 'simon'], shard: '#f8f8ff',
+    hi: 'kovzanchyk_hi', asks: ['kovzanchyk_tale', 'kovzanchyk_t3', null], thanks: 'kovzanchyk_done', again: ['kovzanchyk_again_1', 'kovzanchyk_again_2'] },
 ];
 
 /**
@@ -108,7 +118,7 @@ const GATHER_S = 2;
 /** s of game time the scene holds while the animals of the lands walk in to the house (./gather.ts). */
 const COME_S = 4.5;
 
-const LINES: WorldLines = { partGiven: 'npc_next', allParts: 'go_next', partTitle: 'reserve_part', partText: 'reserve_count' };
+const LINES: WorldLines = { partGiven: 'npc_next', allParts: 'reserve_all_feathers', partTitle: 'reserve_part', partText: 'reserve_count' };
 /** A plain major of G with an open fifth, outdoor and calm (the grey build's own; the world's music comes later). */
 const MUSIC: MusicParams = {
   scale: [196, 220, 246.9, 293.7, 329.6, 392, 440],
@@ -201,6 +211,11 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
   const { scene, hero, save, ws, flies, groundY } = g;
   // The colliders are one list of the module: the world empties it as it is left, a second entry starts from none.
   scope.own(() => { colliders.length = 0; });
+  // its own voice (TECH-09): each resident with its voice (./voices.ts), the clips of voice/reserve/ (./clips.json) while
+  // the world is played; the next world starts with the narrator's only
+  setCast(voices);
+  scope.own(() => setCast({ narrator: '', cast: {} }));
+  scope.own(worldClips('reserve', CLIPS));
   const scenery = buildScenery(scene, ground.block);
   // the wicket home to «Моя галявина»: the glade's own look (src/game/meadow/wicket.ts), she walks south through it
   buildWicket(scene, HOME_WICKET.x, HOME_WICKET.z, 0, ground.block);
@@ -219,6 +234,8 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
     return { def, actor, pos, mark, idle: 'Idle', timer: 0 };
   });
   const finished = (n: Npc) => (ws.quests[n.def.id] ?? 0) >= n.def.steps.length;
+  // the feathers given back the cat has spoken of (the magic's words): those of the save are said already
+  let featherSaid = npcs.filter(finished).length;
   // the babies saved as the residents' chains end (./rescued.ts): they go to live on «Моя галявина»
   const rescue = createRescue(g, ws, npcs, finished);
   // the northern lights over the polar land (./aurora.ts) and the secrets (PLAY-07, ./secrets.ts): the chest in the
@@ -254,7 +271,8 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
   const take = (f: Feather) => {
     ws.flags[f.flag] = true; f.mesh.visible = false;
     sfx('chime'); g.sparks.burst(f.mesh.position, '#fff0b0', 36, 3);
-    stepDone(npc(f.owner), f.step);
+    // the cat: where the feather was, to its end before the resident's thanks
+    void wordsAfter(g, `reserve_${f.flag}_found` as SpokenKey, '🐱').then(() => stepDone(npc(f.owner), f.step));
   };
   const part: WorldTask = {
     skill: 'count',     // a step of no skill: the conversation reads the skill of a task it runs, never of this one
@@ -326,11 +344,14 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
     for (const [i, c] of ['#ffffff', '#fff0b0', '#bff5d6', '#cfe6ff'].entries()) g.sparks.burst(g.above(fanSpot, 5 + i * 2), c, 40, 6);
     secrets.flare();
     gathering.come();
-    g.speech.caption({ key: 'task_go_2', pri: 'story', hold: 5000, speaker: '🐱', text: t('reserve_fan_whole') });
+    // the cat as the fan opens, then its last words of the world while the animals come
+    const whole = g.speech.line('reserve_fan_whole', 'story');
     g.cam.focus = g.above(fanSpot, 1.5);
     await new Promise<void>((done) => { gatherLeft = COME_S; gatherEnd = done; });
+    await whole;
+    await g.speech.line('reserve_final_text', 'story');
     finaleOn = false; g.cam.focus = null;
-  });
+  }).then(() => g.speech.line('reserve_go_home', 'hint', 6000));
   const featherSpots = feathers.map((f): Spot => ({ pos: point(f.spot), r: FEATHER_R, label: f.label, on: () => waiting(f), run: () => take(f) }));
 
   return {
@@ -354,8 +375,22 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
         feeding.update(dt, time, canMove);
         rescue.update();
         magic.update(dt);
+        // the magic of the feathers given back (WORLD-09), the cat's word at the first, the third and the fifth: after
+        // the resident's thanks, not over them
+        const given = npcs.filter(finished).length;
+        if (given > featherSaid) {
+          const key = given >= 5 && featherSaid < 5 ? 'reserve_magic_5' : given >= 3 && featherSaid < 3 ? 'reserve_magic_3' : given >= 1 && featherSaid < 1 ? 'reserve_magic_1' : null;
+          featherSaid = given;
+          if (key) void tellWhenQuiet(g, scope, key, 'hint', 5000);
+        }
         secrets.update(dt, time, canMove);
         landSky.update(hero.root.position.x, hero.root.position.z);
+        // the cat's word of a land, the first time she walks into it (each once in the game), in a quiet moment
+        const land = landOf(hero.root.position.x, hero.root.position.z, 0);
+        if (land && land !== 'yard' && !ws.flags[`zone_${land}`] && !g.busy && canMove && !speaking() && willSay('hint')) {
+          ws.flags[`zone_${land}`] = true; g.persist();
+          void g.speech.line(`reserve_zone_${land}`, 'hint', 4000);
+        }
         creatures.update(time);
         aurora.update(dt, time);
         const hp = hero.root.position;
@@ -462,10 +497,9 @@ export const reserve: WorldDef<Record<string, never>, WorldSky> = {
   // the deeds played in the world (./scales.ts); the others stand in as panel tasks until their pieces (LATER_IN_WORLD)
   worldTasks: [SCALES_STEP, RINK_STEP, TRACKS_STEP, FEED_STEP],
   noSkill: [RINK_STEP],
-  // Khovrashok, Shustriachka's little brother, by the burrows once her chain is done; the shared recorded word until the
-  // world's own (reserve_pet_found, reserve_pet_follow) comes with its voice
+  // Khovrashok, Shustriachka's little brother, by the burrows once her chain is done, with the cat's words of the world
   // PLAY-07: the four secrets (./secrets.ts); the chest in the burrow behind the mound is the world's chest (PLAY-08)
   secrets: RESERVE_SECRETS,
   chest: CHEST_FLAG,
-  pet: { species: 'khovrashok', at: KHOVRASHOK, after: 'shustriachka', found: 'pet_chosen' },
+  pet: { species: 'khovrashok', at: KHOVRASHOK, after: 'shustriachka', found: 'reserve_pet_found', follow: 'reserve_pet_follow' },
 };

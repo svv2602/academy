@@ -23,6 +23,8 @@ export interface ShotsHooks {
   wrong?(n: number): void;
   /** Every picture in its row: the question comes. */
   sorted?(): void;
+  /** A picture put to another kind's row (it shakes and stays), the n-th: the caller may say its word. */
+  misplaced?(n: number): void;
 }
 export interface ShotsResult { solved: boolean; wrong: number; helped: boolean }
 
@@ -50,7 +52,7 @@ export function showShots(spec: ShotsSpec, text: ShotsText, hooks: ShotsHooks = 
   coverBubble('camera', true);
   cameraView.open = true; cameraView.stage = 'sort';
 
-  let picked: HTMLButtonElement | null = null, wrong = 0, helped = false;
+  let picked: HTMLButtonElement | null = null, wrong = 0, helped = false, misplaced = 0;
   const shots = spec.row.map((k, i) => {
     const b = make('button', 'cs-shot', k) as HTMLButtonElement;
     b.id = `camShot${i}`; b.dataset.kind = k;
@@ -83,7 +85,7 @@ export function showShots(spec: ShotsSpec, text: ShotsText, hooks: ShotsHooks = 
     const put = (line: typeof lines[number]) => {
       const b = picked;
       if (!b) { for (const s of shots) if (s.isConnected) { s.classList.remove('cs-nudge'); void s.offsetWidth; s.classList.add('cs-nudge'); } return; }
-      if (b.dataset.kind !== line.k) { b.classList.remove('cs-no'); void b.offsetWidth; b.classList.add('cs-no'); return; }
+      if (b.dataset.kind !== line.k) { b.classList.remove('cs-no'); void b.offsetWidth; b.classList.add('cs-no'); hooks.misplaced?.(++misplaced); return; }
       picked = null;
       b.remove();
       line.slots.appendChild(make('span', 'cs-in', line.k));

@@ -11,7 +11,7 @@ import { forget, keep, keptOf } from '../../game/worldtasks/kept';
 import type { WorldTaskPlayer } from '../../game/worldtasks/play';
 import { tf } from '../../ui/strings';
 import { CLOCK, CLOCK_AT, GEARS } from './layout';
-import { tellWhenQuiet, wordsFirst } from './task-words';
+import { tellWhenQuiet, wordsFirst } from '../../game/task-words';
 import { height } from './terrain';
 
 /**

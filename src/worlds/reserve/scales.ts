@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { sfx } from '../../core/audio';
 import { canvasFont, labelTexture } from '../../core/canvas-text';
 import { damp } from '../../core/util';
 import type { Game } from '../../game/context';
@@ -6,7 +7,8 @@ import type { WorldScope } from '../../game/scope';
 import type { WorldTask } from '../../game/world';
 import type { WorldTaskPlayer } from '../../game/worldtasks/play';
 import { generateWeigh, showWeighInWorld, weighAngle, type WeighBody, type WeighSpec, type WeighView } from '../../game/worldtasks/weigh';
-import { tf, type SpokenKey } from '../../ui/strings';
+import type { SpokenKey } from '../../ui/strings';
+import { ownHints } from './words';
 import { SCALES_AT } from './layout';
 
 /**
@@ -21,9 +23,12 @@ import { SCALES_AT } from './layout';
  * leaves no way to balance makes the scales rock and stays where it is. Balanced, the bowl and the weights stay on the
  * level scales until the next time.
  *
- * The lines: Leleka's own (`leleka_scales_*`) come with the voice of the world; until then the question is a subtitle
- * of the world under a recorded line of the game (`reserve_scales_ask`, ./strings.ts), as the Sweet Land's grey build had it.
+ * The lines (docs/worlds/world-6-lines.md), as the Sweet Land's scales (../sweet/scales.ts): Leleka asks as they open,
+ * says the weights rock in place of the shared "try again" (the soft sound kept) and is pleased with the balance before
+ * the conversation goes on (`leleka_scales_*`); the cat gives the scales' own hints (`reserve_scales_hint_*`).
  */
+/** The cat's hints at the scales, a rung each. */
+export const SCALES_HINTS = ['reserve_scales_hint_1', 'reserve_scales_hint_2', 'reserve_scales_hint_3'] as const;
 
 /** The id of the step (not `measure`: that is the panel's measures, which stood in for it in step 1). */
 export const SCALES_STEP = 'weigh';
@@ -341,11 +346,17 @@ export function createWeigh(g: Game, player: WorldTaskPlayer, scope: WorldScope)
     run(n, level) {
       spec = generateWeigh(level, g.rng);
       drawing.load(spec);
-      const hooks = g.hooksFor(n.def.emoji);
-      const sub = tf('reserve_scales_ask', {});
-      const show = showWeighInWorld(spec, drawing, { ...hooks, prompt: (key) => { void g.speech.line(key as SpokenKey, 'task', 0, n.def.emoji, sub); } },
-        { reach: g.touch ? 70 : 46, scope });
-      return player.play(show).finally(() => { spec = null; });
+      const hooks = ownHints(g.hooksFor(n.def.emoji), SCALES_HINTS);
+      const show = showWeighInWorld({ ...spec, prompt: 'leleka_scales_start' }, drawing, {
+        ...hooks,
+        prompt: (key) => { void g.speech.line(key as SpokenKey, 'task', 0, n.def.emoji); },
+        wrong: () => { sfx('soft'); return g.speech.line('leleka_scales_tip', 'task', 0, n.def.emoji); },
+      }, { reach: g.touch ? 70 : 46, scope });
+      // level: Leleka is pleased before the conversation goes on - a line of the task, which is still open here
+      return player.play(show).then(async (res) => {
+        if (res.solved) await g.speech.line('leleka_scales_ok', 'task', 0, n.def.emoji);
+        return res;
+      }).finally(() => { spec = null; });
     },
     update: (dt, time) => drawing.update(dt, time),
     dispose: () => drawing.dispose(),
