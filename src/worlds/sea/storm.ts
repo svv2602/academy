@@ -280,12 +280,13 @@ function leafGeometry(): THREE.BufferGeometry {
  * The leaves the storm has torn off: some still drifting down about `spots`, the rest lying there - one mesh of
  * instances; `update` sways the drifting ones. The sign of the autumn seen at once.
  */
-export function buildStormLeaves(scene: THREE.Scene, spots: readonly { x: number; z: number; r: number; n: number }[], groundY: (x: number, z: number) => number) {
-  const leaves = spots.flatMap((s) => Array.from({ length: s.n }, (_, i) => {
+export function buildStormLeaves(scene: THREE.Scene, spots: readonly { x: number; z: number; r: number; n: number }[], groundY: (x: number, z: number) => number, clear: (x: number, z: number) => boolean) {
+  const all = spots.flatMap((s) => Array.from({ length: s.n }, (_, i) => {
     const a = i * SPIRAL, r = s.r * Math.sqrt((i + 0.5) / s.n), x = s.x + Math.cos(a) * r, z = s.z + Math.sin(a) * r;
     // every other one still drifts, at a height of its own
     return { x, z, floor: groundY(x, z), up: i % 2 ? 0 : 0.5 + ((i * 7) % 11) * 0.18, size: 0.9 + ((i * 5) % 7) * 0.12, turn: i * 1.3 };
   }));
+  const leaves = all.filter((l) => !clear(l.x, l.z));
   const geometry = leafGeometry(), material = stormMaterial();
   const mesh = new THREE.InstancedMesh(geometry, material, leaves.length);
   mesh.name = 'sea-autumn-leaves'; mesh.castShadow = false;

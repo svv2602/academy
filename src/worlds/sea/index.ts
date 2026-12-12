@@ -326,16 +326,18 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   // the spring of the sea (WORLD-31): schools of fry about it
   const fry = spring ? buildSwimmingFry(scene, SPRING_FRY, 'sea-spring-fry', groundY) : null;
   if (fry) scope.own(fry.dispose);
-  // the autumn: leaves torn off drift down about the way in and the zones
-  const leaves = autumn ? buildStormLeaves(scene, STORM_LEAVES, groundY) : null;
+  // the autumn (WORLD-31): where Kleshnya's request is played nothing of the storm lies or drifts - only its own things
+  const inStorm = (x: number, z: number) => {
+    const d = FRIENDS.find((c) => c.id === 'kleshnya')!;
+    return Math.hypot(x - d.x - Math.sin(d.heading) * STORM_AT, z - d.z - Math.cos(d.heading) * STORM_AT) < STORM_CLEAR;
+  };
+  // leaves torn off drift down about the way in and the zones
+  const leaves = autumn ? buildStormLeaves(scene, STORM_LEAVES, groundY, inStorm) : null;
   if (leaves) scope.own(leaves.dispose);
   // the open floor brought to life (./floor.ts): sea grass, small things on the sand, plankton round her - after the scenery's colliders
   const floorLife = buildFloorLife(scene, autumn);
   // the autumn of the sea (WORLD-31): what the storm has left over the floor, none where his request is played
-  if (autumn) {
-    const d = FRIENDS.find((c) => c.id === 'kleshnya')!, x = d.x + Math.sin(d.heading) * STORM_AT, z = d.z + Math.cos(d.heading) * STORM_AT;
-    scope.own(buildStormLitter(scene, HALF - 6, groundY, (px, pz) => bare(px, pz) || Math.hypot(px - x, pz - z) < STORM_CLEAR).dispose);
-  }
+  if (autumn) scope.own(buildStormLitter(scene, HALF - 6, groundY, (x, z) => bare(x, z) || inStorm(x, z)).dispose);
   // the turtles and the manta ray swimming wide rounds over the floor (./big.ts): met up high, a tap makes one roll over
   const bigOnes = buildBigOnes(scene, g);
   // the chest in the hold: the world's secret `ship_chest` (./secrets.ts) opens it; its lid to the room
