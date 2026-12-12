@@ -59,7 +59,10 @@ describe('her footprints (src/game/hero-prints.ts)', () => {
     const geo = soleGeometry(), m = printMaterial();
     const mesh = new THREE.InstancedMesh(geo, m, 100);
     expect(mesh.geometry).toBe(geo);
-    expect((geo.index?.count ?? geo.getAttribute('position').count) / 3).toBeLessThanOrEqual(10);
+    expect((geo.index?.count ?? geo.getAttribute('position').count) / 3).toBeLessThanOrEqual(100);   // two soft ovals
+    // the rim fades to nothing, the middle is full
+    const e = [...(geo.getAttribute('aEdge').array as Float32Array)];
+    expect(Math.min(...e)).toBe(0); expect(Math.max(...e)).toBe(1);
     expect(m.transparent && !m.depthWrite && m.polygonOffset).toBe(true);
     expect(m.userData.noSnow).toBe(true);
     // the sole lies flat, its toe to +z
@@ -67,7 +70,7 @@ describe('her footprints (src/game/hero-prints.ts)', () => {
     const b = geo.boundingBox!;
     expect(b.max.y - b.min.y).toBeLessThan(1e-6);
     expect(b.max.z - b.min.z).toBeGreaterThan(b.max.x - b.min.x);
-    for (const k of Object.keys(SHADE)) expect(SHADE[k as keyof typeof SHADE].alpha).toBeLessThanOrEqual(0.9);   // a print, not a hole: the ground shows through
+    for (const k of Object.keys(SHADE)) expect(SHADE[k as keyof typeof SHADE].alpha).toBeLessThanOrEqual(0.6);   // a dent, not a patch: the ground shows through (the customer, 2026-12-12)
   });
 
   it('both heroines have the bones of the feet it follows (the old model and the new one of ?hero=new)', () => {

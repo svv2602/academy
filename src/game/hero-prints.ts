@@ -25,11 +25,15 @@ export const LIFE: Readonly<Record<PrintGround, number>> = { snow: 40, sand: 25,
 export const FULL = 0.6;
 /** How many prints at most: some 32 steps behind her. */
 export const POOL = 64;
-/** Each ground's print: its colour (a shade of the ground pressed down) and how much of it shows. */
+/**
+ * Each ground's print: its colour (a shade of the ground pressed down) and how much of it shows at its middle (its rim
+ * fades to nothing, `aEdge`). The customer's «следы - поправить» (2026-12-12, on dark patches): the snow's a light
+ * blue-grey dent, the sand's a warm brown, lighter, the wet path's a darker brown.
+ */
 export const SHADE: Readonly<Record<PrintGround, { color: string; alpha: number }>> = {
-  snow: { color: '#46547e', alpha: 0.72 },
-  sand: { color: '#3a2410', alpha: 0.85 },   // lit sand is bright: a print lighter than this was hardly read (2026-12-12)
-  mud: { color: '#22170e', alpha: 0.72 },
+  snow: { color: '#5a72a8', alpha: 0.58 },   // lit white snow: a lighter shade at 0.42 was hardly seen (2026-12-12)
+  sand: { color: '#9a6a3c', alpha: 0.5 },
+  mud: { color: '#4a3020', alpha: 0.55 },
 };
 /**
  * m: the print of her shoe, heel to toe and across, at her size 1 - larger than the shoe, as a picture book draws it: from
@@ -104,18 +108,37 @@ export class PrintPool {
   clear() { this.items.fill(null); this.next = 0; }
 }
 
-/** The sole: a rounded heel and a wider toe, flat on the ground (y up), the toe to +z, the middle at the origin. */
+/** Points round each oval of the sole: smooth at the size it is seen. */
+const ROUND = 16;
+/**
+ * The sole: an oval of the forefoot and a smaller one of the heel behind it, a gap between (a shoe's print), flat on
+ * the ground (y up), the toe to +z, the middle at the origin. Each oval is a fan: its middle and an inner ring are full
+ * (`aEdge` 1), its rim nothing (0) - a dent with a soft edge, not a patch cut out.
+ */
 export function soleGeometry(): THREE.BufferGeometry {
-  const L = SOLE.length / 2, W = SOLE.width / 2, s = new THREE.Shape();
-  // around: heel, the inner side, the toe, the outer side (x across, y along before it is laid flat)
-  const pts: [number, number][] = [[0, -L], [W * 0.7, -L * 0.8], [W * 0.8, -L * 0.2], [W, L * 0.45], [W * 0.6, L * 0.95], [0, L],
-    [-W * 0.6, L * 0.95], [-W, L * 0.45], [-W * 0.75, -L * 0.2], [-W * 0.7, -L * 0.8]];
-  s.moveTo(...pts[0]);
-  for (const p of pts.slice(1)) s.lineTo(...p);
-  const g = new THREE.ShapeGeometry(s);
-  g.rotateX(-Math.PI / 2);   // the shape's +y (toe) to -z, then turn it round: toe to +z
-  g.rotateY(Math.PI);
-  g.deleteAttribute('uv');
+  const L = SOLE.length, W = SOLE.width / 2;
+  // [middle along, half length, half width] of the forefoot and the heel
+  const ovals: [number, number, number][] = [[L * 0.17, L * 0.33, W], [-L * 0.33, L * 0.17, W * 0.78]];
+  const pos: number[] = [], edge: number[] = [], index: number[] = [];
+  for (const [mz, hl, hw] of ovals) {
+    const c = pos.length / 3;
+    pos.push(0, 0, mz); edge.push(1);
+    for (const [k, e] of [[0.7, 1], [1, 0]] as const) {
+      for (let i = 0; i < ROUND; i++) {
+        const a = (i / ROUND) * Math.PI * 2;
+        pos.push(Math.sin(a) * hw * k, 0, mz + Math.cos(a) * hl * k); edge.push(e);
+      }
+    }
+    for (let i = 0; i < ROUND; i++) {
+      const n = (i + 1) % ROUND, in0 = c + 1 + i, in1 = c + 1 + n, out0 = c + 1 + ROUND + i, out1 = c + 1 + ROUND + n;
+      index.push(c, in0, in1, in0, out0, out1, in0, out1, in1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  g.setAttribute('aEdge', new THREE.Float32BufferAttribute(edge, 1));
+  g.setIndex(index);
   return g;
 }
 
@@ -129,8 +152,8 @@ export function printMaterial(): THREE.MeshStandardMaterial {
   m.userData.noSnow = true;
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aFade;\nvarying float vFade;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFade = aFade;');
+      .replace('#include <common>', '#include <common>\nattribute float aFade;\nattribute float aEdge;\nvarying float vFade;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFade = aFade * aEdge;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vFade;')
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a *= vFade;');
