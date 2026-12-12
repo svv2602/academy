@@ -23,6 +23,9 @@ const uk = {
   // --- the spring and the autumn of the Fairy Kingdom (part b): the cat's word of the season (customer 2026-12-12: «2 - записываем»)
   fairy_spring: 'Дивись, у Королівстві фей весна! Дерева цвітуть, а на лузі виросли тюльпани.',
   fairy_autumn: 'Ого, тут осінь! Листя жовте й руде, а біля стежки — гарбузи і сніп.',
+  sea_spring_word: 'Весна прийшла й під воду! Дивись, скільки мальків!',
+  sea_spring_ask: 'Бульк! Мальки так швидко плавають! Допоможи порахувати, скільки їх.',
+  sea_spring_thanks: 'Бульк-бульк! Тепер жоден не загубиться. Дякую!',
   // --- the winter of the hub (step 2): the cat's word of the first star and of the carollers (src/worlds/hub/carols.ts)
   hub_first_star: 'Глянь на небо — засяяла перша зірка! На Святвечір вечеряти сідають, коли вона засяє.',
   hub_carols: 'Чуєш? Колядники йдуть із зіркою! Вони співають пісні-побажання.',
@@ -63,7 +66,7 @@ const uk = {
 };
 
 const spoken = {
-  fox_snow_ask: 'joy', fox_snow_thanks: 'joy', fairy_winter: 'joy', sea_winter_word: 'joy', sea_winter_ask: 'joy', sea_winter_thanks: 'joy', hub_first_star: 'warm', hub_carols: 'joy', queen_amulet: 'warm', hub_amulet: 'joy', hub_winter: 'joy', fairy_spring: 'joy', fairy_autumn: 'joy',
+  fox_snow_ask: 'joy', fox_snow_thanks: 'joy', fairy_winter: 'joy', sea_winter_word: 'joy', sea_winter_ask: 'joy', sea_winter_thanks: 'joy', sea_spring_word: 'joy', sea_spring_ask: 'joy', sea_spring_thanks: 'joy', hub_first_star: 'warm', hub_carols: 'joy', queen_amulet: 'warm', hub_amulet: 'joy', hub_winter: 'joy', fairy_spring: 'joy', fairy_autumn: 'joy',
   pastila_snow_ask: 'joy', pastila_snow_thanks: 'joy', sweet_winter: 'joy', sweet_snow_hint_1: 'warm', sweet_snow_hint_2: 'warm',
   shustrik_snow_ask: 'joy', shustrik_whose_ask: 'joy', shustrik_snow_thanks: 'joy', forest_winter: 'joy',
   polosatik_flowers_ask: 'joy', polosatik_flowers_thanks: 'joy', sweet_spring: 'joy', sweet_flowers_hint_1: 'warm', sweet_flowers_hint_2: 'warm',
@@ -82,6 +85,7 @@ const cast = {
   polosatik_flowers_ask: { world: 'sweet', who: 'polosatik' }, polosatik_flowers_thanks: { world: 'sweet', who: 'polosatik' },
   tyanuchka_fair_ask: { world: 'sweet', who: 'tyanuchka' }, tyanuchka_fair_thanks: { world: 'sweet', who: 'tyanuchka' },
   kakao_harvest_ask: { world: 'sweet', who: 'kakao' }, kakao_harvest_thanks: { world: 'sweet', who: 'kakao' },
+  sea_spring_ask: { world: 'sea', who: 'bulk' }, sea_spring_thanks: { world: 'sea', who: 'bulk' },
 } as const satisfies Partial<Record<keyof typeof uk, { world: string; who: string }>>;
 
 /** A key of the pack's texts. */
