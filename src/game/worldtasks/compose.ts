@@ -31,6 +31,7 @@ import type { TaskHooks } from '../taskviews/panel';
 import type { SpokenKey } from '../../ui/strings';
 import { taskCore, type WorldTaskShow } from './core';
 import { canvasFont, labelTexture } from '../../core/canvas-text';
+import { PALETTE } from '../../core/style';
 
 /** The highest level the show plays: above it (numbers to 100) the things would not fit in a container. */
 export const COMPOSE_TOP_LEVEL = 5;
@@ -111,6 +112,12 @@ const COUNT_STEP = 0.75;  // s between two things of the count up (the panel's 7
 const LEAN = 0.35;        // rad a number's card leans back: the camera looks down at the task
 const SLOTS = 10;         // the most things a container holds (a and the answer are 9 at most on level 5)
 
+/**
+ * The round card under a number: a warm cream under the bloom's threshold (src/core/renderer.ts, 0.9; linear luminance
+ * ~0.72). The card is drawn unlit: the near-white #fff8e8 it was glowed at q2 into a blur that took the number with it
+ * (the gate of 2026-12-12, the feeders of the Sky Islands). The number is in the game's ink, dark on light.
+ */
+export const CARD = '#e8dcc0';
 // ---- the digits: one texture, a cell a number, cell 0 plain white (the parts without a number) ----
 const COLS = 8, ROWS = 4, CELL = 128, TOP_NUMBER = 20;
 let digits: THREE.Texture | null | undefined;
@@ -121,8 +128,8 @@ function digitsTexture(): THREE.Texture | null {
     x.fillStyle = '#ffffff'; x.fillRect(0, 0, CELL, CELL);
     for (let n = 0; n <= TOP_NUMBER; n++) {
       const i = n + 1, cx = (i % COLS) * CELL + CELL / 2, cy = Math.floor(i / COLS) * CELL + CELL / 2;
-      x.fillStyle = '#fff8e8'; x.beginPath(); x.arc(cx, cy, 56, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#5a3b8c'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillStyle = CARD; x.beginPath(); x.arc(cx, cy, 56, 0, Math.PI * 2); x.fill();
+      x.fillStyle = PALETTE.ink; x.textAlign = 'center'; x.textBaseline = 'middle';
       x.fillText(String(n), cx, cy + 6);
     }
   });

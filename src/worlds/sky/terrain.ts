@@ -147,11 +147,13 @@ const ACCENT: Record<ZoneId, string> = { castle: '#dbe9ff', observatory: '#e4dcf
 /**
  * The ground of the winter (WORLD-31): its own colours, no snow of the shader on it (./winter-look.ts) - a snow a shade
  * colder and darker than the clouds, lilac-blue in drifts of two tones, so an island never melts into the clouds and the
- * haze round it; the ways stay cloud-white along a trodden blue edge; the rim of the island in the shadow of the snow,
- * deeper, where the rail of clouds stands - she sees where the island ends.
+ * haze round it; the ways the lightest, a pale blue along a trodden blue edge (not the clouds' white: lit under the
+ * winter's sun it crossed the bloom's threshold, src/core/renderer.ts 0.9, and at q2 its glow washed out a task standing
+ * by a way - the feeders, 2026-12-12); the rim of the island in the shadow of the snow, deeper, where the rail of clouds
+ * stands - she sees where the island ends.
  */
-export const WINTER_GROUND = { snow: '#aab3dc', snow2: '#bcc3e6', trodden: '#8e99cc', rim: '#77709f' } as const;
-const wSnow = C(WINTER_GROUND.snow), wSnow2 = C(WINTER_GROUND.snow2), wTrodden = C(WINTER_GROUND.trodden), wRim = C(WINTER_GROUND.rim);
+export const WINTER_GROUND = { snow: '#aab3dc', snow2: '#bcc3e6', trodden: '#8e99cc', way: '#d4daf0', rim: '#77709f' } as const;
+const wSnow = C(WINTER_GROUND.snow), wSnow2 = C(WINTER_GROUND.snow2), wTrodden = C(WINTER_GROUND.trodden), wWay = C(WINTER_GROUND.way), wRim = C(WINTER_GROUND.rim);
 /** m: the rim of an island in the winter begins this far inside its edge (the rail of clouds stands RAIL inside it). */
 export const WINTER_RIM = 2.6;
 
@@ -163,7 +165,7 @@ export function groundColor(x: number, z: number, out: THREE.Color, winter = fal
     out.copy(wSnow).lerp(wSnow2, smoothstep(0.35, 0.7, fbm(x * 0.08, z * 0.08, 2)));
     const p = pathDist(x, z);
     out.lerp(wTrodden, 0.8 * (1 - smoothstep(2.2, 3.2, p)));
-    out.lerp(cloud, 1 - smoothstep(1.2, 2.2, p));
+    out.lerp(wWay, 1 - smoothstep(1.2, 2.2, p));
     return out.lerp(wRim, smoothstep(i.r - WINTER_RIM, i.r - 0.4, Math.hypot(x - i.x, z - i.z)));
   }
   out.copy(grass).lerp(grass2, smoothstep(0.35, 0.7, fbm(x * 0.08, z * 0.08, 2))).lerp(C(ACCENT[on]), 0.45);

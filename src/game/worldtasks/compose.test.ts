@@ -13,7 +13,8 @@ import type { Key, SpokenKey } from '../../ui/strings';
 import { createWorldScope } from '../scope';
 import { missing, type MissingSpec } from '../tasks/missing';
 import type { TaskHooks } from '../taskviews/panel';
-import { COMPOSE_TOP_LEVEL, PLAIN_LOOK, generateCompose, showComposeInWorld, type WorldCompose } from './compose';
+import { CARD, COMPOSE_TOP_LEVEL, PLAIN_LOOK, generateCompose, showComposeInWorld, type WorldCompose } from './compose';
+import { PALETTE } from '../../core/style';
 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); });
@@ -141,5 +142,14 @@ describe('the composition of a number in the world', () => {
     w2.solve(); scope.dispose();
     await vi.advanceTimersByTimeAsync(5000);
     expect(ended).toBe(false);
+  });
+});
+
+describe('the numbers read under the bloom (the gate of 2026-12-12: pale numbers over a near-white card at q2)', () => {
+  it('the card under a number is below the bloom threshold, unlit; the number is the game ink, far darker', () => {
+    const lum = (hex: string) => { const c = new THREE.Color(hex); return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; };
+    expect(lum(CARD)).toBeLessThan(0.8);          // linear: the renderer's bloom threshold is 0.9 (src/core/renderer.ts)
+    expect(lum(PALETTE.ink)).toBeLessThan(0.05);
+    expect(lum(CARD) / lum(PALETTE.ink)).toBeGreaterThan(20);
   });
 });

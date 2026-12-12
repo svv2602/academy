@@ -10,7 +10,7 @@ import { ISLANDS, RAIL, SPAWN } from './layout';
 import { paintMaterial } from './landmarks';
 import { FLOWERS_MESH, GRASS_MESH } from './life';
 import { buildScenery, placeTrees } from './scenery';
-import { WINTER_RIM, colliders, groundColor, pathDist } from './terrain';
+import { WINTER_GROUND, WINTER_RIM, colliders, groundColor, pathDist } from './terrain';
 import { SNOW_TINT, SNOW_WHITE } from '../../game/season';
 import { BARE, LIVING, UNDER_SNOW, dressSkyWinter } from './winter-look';
 import { SLED_AWAY, buildSkyWinterPack, skyDrifts, skySled } from './winter-pack';
@@ -55,7 +55,7 @@ describe('the islands read among the clouds in the winter', () => {
     expect(t[2]).toBeGreaterThan(t[0] + 0.1);
   });
 
-  it('the ground: snow under its own colours, the ways cloud-white, the rim deeper where the island ends', () => {
+  it('the ground: snow under its own colours, the ways the lightest under the bloom, the rim deeper where the island ends', () => {
     expect(BARE.has('sky-ground')).toBe(true);
     const c = ISLANDS.castle, at = (x: number, z: number) => groundColor(x, z, new THREE.Color(), true);
     // a point of plain snow on the castle island: off the ways, away from the rim
@@ -68,10 +68,15 @@ describe('the islands read among the clouds in the winter', () => {
     const rim = at(c.x + u.x * (c.r - 0.5), c.z + u.z * (c.r - 0.5));
     expect(rim.getHSL({ h: 0, s: 0, l: 0 }).l).toBeLessThan(plain.getHSL({ h: 0, s: 0, l: 0 }).l - 0.05);
     expect(WINTER_RIM).toBeGreaterThan(1.2);
-    // a way's middle stays the clouds' white (the way to the windmills runs along +x from the island's middle)
+    // a way's middle the lightest of the ground, but not the clouds' white: its linear light under the bloom's threshold
+    // (0.9) with room for the sun - white, it washed out the feeders' task at q2 (2026-12-12). The way to the windmills
+    // runs along +x from the island's middle.
     const way = { x: c.x + c.r * 0.5, z: c.z };
     expect(pathDist(way.x, way.z)).toBeLessThan(1);
-    expect(at(way.x, way.z).getHex()).toBe(0xffffff);
+    const w = at(way.x, way.z), lum = 0.2126 * w.r + 0.7152 * w.g + 0.0722 * w.b;
+    expect(w.getHexString()).toBe(new THREE.Color(WINTER_GROUND.way).getHexString());
+    expect(lum).toBeLessThan(0.75);
+    expect(w.getHSL({ h: 0, s: 0, l: 0 }).l).toBeGreaterThan(plain.getHSL({ h: 0, s: 0, l: 0 }).l);
   });
 });
 

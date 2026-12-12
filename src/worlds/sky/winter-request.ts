@@ -24,7 +24,7 @@ export const WINTER_KEY = 'sky:winter';
 /** m before Chirika's mailbox where the middle of the two feeders stands. */
 export const FEEDER_AT = 3.2;
 
-const WOOD = '#b0703c', RIM = '#8a5a3a', SNOW_CAP = '#eef1ff', GRAIN = '#4a3a30', TOKEN_MAT = '#eef1fb';
+const WOOD = '#b0703c', RIM = '#8a5a3a', SNOW_CAP = '#eef1ff', GRAIN = '#4a3a30', TOKEN_MAT = '#8fa3d9';   // a token's mat: winter blue, apart from the snow and under the bloom (white ones melted into it at q2)
 /** m: a feeder - its tray's width and depth, how high it stands, its rim. */
 export const FEEDER = { w: 1.1, d: 0.8, h: 0.42, rim: 0.08 } as const;
 
