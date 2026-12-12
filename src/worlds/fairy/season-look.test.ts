@@ -34,11 +34,11 @@ describe('the spring and the autumn of the first world', () => {
   });
 });
 
-describe('the things of the spring and the autumn (./season-pack.ts)', () => {
-  it('one mesh a season, of vertex colours, no snow, no shadow cast; none in the summer and the winter', async () => {
+describe('the things of the spring, the summer and the autumn (./season-pack.ts)', () => {
+  it('one mesh a season, of vertex colours, no snow, no shadow cast; none in the winter (its own pack)', async () => {
     const { buildSeasonThings, EGGS } = await import('./season-pack');
     const { reserved } = await import('./scenery');
-    for (const s of ['spring', 'autumn']) {
+    for (const s of ['spring', 'summer', 'autumn']) {
       const scene = new THREE.Scene();
       const mesh = buildSeasonThings(scene, s, () => 0)!;
       expect(scene.children).toEqual([mesh]);
@@ -56,7 +56,7 @@ describe('the things of the spring and the autumn (./season-pack.ts)', () => {
     expect(EGGS.length).toBeGreaterThanOrEqual(5);
     const { SPOTS } = await import('./season-pack');
     expect(SPOTS.length).toBeGreaterThanOrEqual(3);
-    for (const s of ['summer', 'winter']) expect(buildSeasonThings(new THREE.Scene(), s, () => 0)).toBeNull();
+    expect(buildSeasonThings(new THREE.Scene(), 'winter', () => 0)).toBeNull();
   });
 });
 
@@ -67,6 +67,41 @@ describe('the tulips of the spring meadow (./tulips.ts)', () => {
       const hsl = new THREE.Color(c).getHSL({ h: 0, s: 0, l: 0 });
       expect(hsl.h > 0.05 && hsl.h < 0.95, c).toBe(true);
       expect(tulipGeo(c).getAttribute('color')).toBeTruthy();
+    }
+  });
+});
+
+describe('the summer of its own of the first world (the customer 2026-12-12 «можно менять лето»)', () => {
+  const reddish = (c: THREE.Color) => { const h = c.getHSL({ h: 0, s: 0, l: 0 }); return (h.h < 0.05 || h.h > 0.93) && h.s > 0.35 && h.l > 0.2; };
+
+  it('the daisies and the cornflowers: none of their colours red, a colour of their vertices each', async () => {
+    const { SUMMER_FLOWERS, daisyGeo, cornflowerGeo } = await import('./summer-flowers');
+    for (const c of Object.values(SUMMER_FLOWERS)) expect(reddish(new THREE.Color(c)), c).toBe(false);
+    for (const geo of [daisyGeo(), cornflowerGeo()]) {
+      expect(geo.getAttribute('color')).toBeTruthy();
+      expect(geo.getAttribute('position').count / 3).toBeLessThan(400);   // a flower of the meadow drawn by the hundred
+    }
+    // the cream of the daisy under the bloom's threshold lit (a near-white blurs at q2)
+    const d = new THREE.Color(SUMMER_FLOWERS.daisy);
+    expect(Math.max(d.r, d.g, d.b)).toBeLessThan(0.85);
+  });
+
+  it('the summer\'s pack has no red in it: Pip\'s flowers stay the only red of the meadow', async () => {
+    const { buildSeasonThings } = await import('./season-pack');
+    const mesh = buildSeasonThings(new THREE.Scene(), 'summer', () => 0)!;
+    const col = mesh.geometry.getAttribute('color'), c = new THREE.Color();
+    const red = new Set<string>();
+    for (let i = 0; i < col.count; i++) { c.fromBufferAttribute(col, i); if (reddish(c)) red.add(c.getHexString()); }
+    expect([...red]).toEqual([]);
+  });
+
+  it('the grass of the summer is its own: deeper than the summer of before, other than the spring\'s', () => {
+    const at = (x: number, z: number, s: 'summer' | 'spring') => groundColor(x, z, new THREE.Color(), false, s);
+    for (const [x, z] of [[20, 25], [-30, 10], [12, -35]] as const) {
+      const su = at(x, z, 'summer');
+      expect(su.getHex()).not.toBe(at(x, z, 'spring').getHex());
+      // the summer's green is fuller than the spring's young one: less blue and red against its green
+      expect(su.g - Math.max(su.r, su.b)).toBeGreaterThan(0);
     }
   });
 });

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { READY, SEASONS, SNOW_TINT, SNOW_WHITE, enterSeason, isWinter, placeSeason, realSeason, season, seasonAsked, seasonOfMonth, seasonState, uSeason, uSnow, uSnowTint } from './season';
+import { READY, SEASONS, SUMMER_LOOK, SNOW_TINT, SNOW_WHITE, enterSeason, isWinter, placeSeason, realSeason, season, seasonAsked, seasonOfMonth, seasonState, uSeason, uSnow, uSnowTint } from './season';
 
 const day = (m: number) => new Date(2026, m, 15);
 
@@ -58,5 +58,16 @@ describe('the seasons of the worlds (WORLD-31)', () => {
     } finally { delete (SNOW_TINT as Record<string, unknown>).fairy; }
     enterSeason('reserve', {}, day(0));
     expect([uSeason.value, [...uSnowTint.value]]).toEqual([0, [...SNOW_WHITE]]);
+  });
+
+  it('the summer of a place made for it is its own (4); every other place keeps the summer it had (0)', () => {
+    expect(SUMMER_LOOK.has('fairy')).toBe(true);
+    expect(enterSeason('fairy', {}, day(6))).toBe('summer');
+    expect(uSeason.value).toBe(4);
+    expect(enterSeason('reserve', {}, day(6))).toBe('summer');
+    expect(uSeason.value).toBe(0);
+    // «Завжди літо» of the parents is that summer as well
+    enterSeason('fairy', { season: 'summer' }, day(0));
+    expect([season.now, uSeason.value]).toEqual(['summer', 4]);
   });
 });

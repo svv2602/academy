@@ -8,6 +8,11 @@ import { MAGIC_BUTTERFLIES, SHARD_MAGIC, createMagic, magicOf } from './magic';
 import type { FairyLoads } from './load';
 import type { Game } from '../../game/context';
 import { Butterflies } from '../../game/butterflies';
+import { SEASON_MOTES } from '../../game/meadow/meadow';
+import { season } from '../../game/season';
+
+/** The motes buildMotes(…, 100) draws with no magic: a season's motes may be denser (the summer's dandelion fluff). */
+const BASE = () => Math.round(100 * (SEASON_MOTES[season.now]?.dense ?? 1));
 
 /** In-memory stand-in for localStorage: save.ts talks to the global directly and node has none. */
 function memoryStorage() {
@@ -79,9 +84,10 @@ describe('what the magic changes needs no new shader program', () => {
     const scene = new THREE.Scene();
     buildMotes(scene, 100);
     const pts = scene.children.at(-1) as THREE.Points;
-    expect(pts.geometry.drawRange.count).toBe(100);
-    expect(pts.geometry.getAttribute('position').count).toBe(100 + Math.round(100 * MAGIC_MOTES));
-    expect(pts.userData.magicCount).toEqual({ base: 100, full: 100 + Math.round(100 * MAGIC_MOTES) });
+    const b = BASE();
+    expect(pts.geometry.drawRange.count).toBe(b);
+    expect(pts.geometry.getAttribute('position').count).toBe(b + Math.round(b * MAGIC_MOTES));
+    expect(pts.userData.magicCount).toEqual({ base: b, full: b + Math.round(b * MAGIC_MOTES) });
   });
 });
 
@@ -123,7 +129,7 @@ describe('the small living things grow with the magic (WORLD-09): flowers, motes
       for (const k of ['flowers', 'motes', 'butterflies'] as const) expect(at[i][k], `${k} at step ${i}`).toBeGreaterThanOrEqual(at[i - 1][k]);
     }
     for (const k of ['flowers', 'motes', 'butterflies'] as const) expect(at[4][k], k).toBeGreaterThan(at[0][k]);
-    expect(at[0]).toEqual({ flowers: 5, motes: 100, butterflies: 6 });
-    expect(at[4]).toEqual({ flowers: 13, motes: 100 + Math.round(100 * MAGIC_MOTES), butterflies: 6 + MAGIC_BUTTERFLIES });
+    expect(at[0]).toEqual({ flowers: 5, motes: BASE(), butterflies: 6 });
+    expect(at[4]).toEqual({ flowers: 13, motes: BASE() + Math.round(BASE() * MAGIC_MOTES), butterflies: 6 + MAGIC_BUTTERFLIES });
   });
 });

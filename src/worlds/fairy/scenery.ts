@@ -15,6 +15,7 @@ import { isWinter, season } from '../../game/season';
 import { FLOWER_FROST, markLeafCards } from '../../game/snow';
 import { clearOfSnowman } from './winter-pack';
 import { TULIPS, tulipGeo } from './tulips';
+import { cornflowerGeo, daisyGeo } from './summer-flowers';
 import { TREE_KIND, treeTrunks } from './drawing-place';
 import { lamp } from '../../game/daytime';
 import { mat } from '../../core/style';
@@ -42,6 +43,8 @@ export const PLANT_SATURATION = 0.3;
 const PINK_SINGLE = 2;
 /** The kinds of the meadow's flowers that are tulips in the spring, and their colour (the pink one stays: Pip's red flowers are made of it). */
 const SPRING_TULIPS: Partial<Record<number, string>> = { 1: TULIPS.lilac, 3: TULIPS.yellow };
+/** The same kinds in the summer: the daisies and the cornflowers (./summer-flowers.ts; the customer 2026-12-12 «можно менять лето»). */
+const SUMMER_KINDS: Partial<Record<number, () => THREE.BufferGeometry>> = { 1: cornflowerGeo, 3: daisyGeo };
 
 export const NEAR_TREES: readonly (readonly [string, number, number])[] = [
   ['CommonTree1', 8, 3], ['CommonTree2', 7.5, 3], ['CommonTree3', 6.5, 3], ['CommonTree4', 7, 3], ['CommonTree5', 6, 3],
@@ -218,9 +221,9 @@ export async function buildScenery(scene: THREE.Scene, density: number) {
   // its purple leaves were the loudest colour of the valley, louder than its stars and friends (WORLD-10): greyed to a third
   // in the winter under the snow, as the clover: flat on the ground, frosted it showed as grey ghosts of leaves
   // in the spring and the autumn it is gone as well: the season's pack takes its draw calls (WORLD-31 part b: the king's
-  // point stood at its limit with the pack)
-  const turning = season.now === 'spring' || season.now === 'autumn';
-  { const it = snowClear(scatter(60 * density, 0.4, undefined, 56)); if (!winter && !turning) instancedParts(scene, height, smalls[4], it, 0.25, false, 46, PLANT_SATURATION); }
+  // point stood at its limit with the pack); since the summer has a pack of its own (2026-12-12) it is gone in every
+  // season - scattered all the same, so the chance of what follows stays as it was
+  snowClear(scatter(60 * density, 0.4, undefined, 56));
   split(scatter(160 * density, 0.5, (x, z) => vnoise(x * 0.2, z * 0.2) > 0.55, 56), 2).map(snowClear).forEach((it, i) => frost(instancedParts(scene, height, tallGrass[i], it, 0.6, false, 46)));
   instancedParts(scene, height, mushSmall, scatter(40 * density, 0.5, nearTree, 56), 0, false, 40);
 
@@ -238,11 +241,14 @@ export async function buildScenery(scene: THREE.Scene, density: number) {
   const more = scatter(MAGIC_FLOWERS * density, 0.2, drift, 58, mulberry32(4242));
   // in the spring two of the kinds are tulips (`SPRING_TULIPS`, ./tulips.ts): one geometry each in place of the
   // kit's flower - the same places, the same cells, no draw call more
-  const tulipMat = season.now === 'spring' ? propMaterial(0.45) : null;
+  // in the summer the same two kinds are daisies and cornflowers (`SUMMER_KINDS`, ./summer-flowers.ts)
+  const ownGeo = season.now === 'spring' ? (k: number) => (SPRING_TULIPS[k] ? tulipGeo(SPRING_TULIPS[k]) : null)
+    : season.now === 'summer' ? (k: number) => SUMMER_KINDS[k]?.() ?? null : () => null;
+  const ownMat = season.now === 'spring' || season.now === 'summer' ? propMaterial(0.45) : null;
   flowerKinds.forEach((parts, k) => {
     const base = flowers.filter((f) => kindOf(f) === k), items = [...base, ...more.filter((f) => kindOf(f) === k)];
-    const tulip = tulipMat && SPRING_TULIPS[k];
-    for (const { mesh, idx } of tulip ? instanced(scene, height, tulipGeo(tulip), tulipMat, items, false, undefined, undefined, 55) : instancedParts(scene, height, parts, items, 0.45, false, 55)) {
+    const own = ownMat && ownGeo(k);
+    for (const { mesh, idx } of own ? instanced(scene, height, own, ownMat, items, false, undefined, undefined, 55) : instancedParts(scene, height, parts, items, 0.45, false, 55)) {
       const shown = idx.filter((i) => i < base.length).length;
       mesh.userData.magicCount = { base: shown, full: idx.length } satisfies MagicCount;
       mesh.userData.snowK = FLOWER_FROST;

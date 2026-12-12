@@ -95,11 +95,15 @@ export function printAt(x: number, z: number, winter = isWinter()): PrintGround 
 
 /**
  * The grass of the spring (WORLD-31 part b): young, lighter and fresher than the summer's; of the autumn: dried to gold
- * in its light patches, still green in its hollows.
+ * in its light patches, still green in its hollows; of the summer: a deeper, fuller green. The
+ * ground of before (`grassA`..`grassC`) is no season's now: kept for a season not listed.
  */
 const GRASS: Partial<Record<Season, readonly [THREE.Color, THREE.Color, THREE.Color]>> = {
   spring: [C('#8edc62'), C('#c6ee7c'), C('#6cc85e')],
   autumn: [C('#8fb24e'), C('#d2c260'), C('#6f9c4a')],
+  // the summer of its own (the customer 2026-12-12 «можно менять лето»): the green of the full summer, deeper than the
+  // spring's and than the summer of before, its light patches a sunlit green
+  summer: [C('#55ad42'), C('#8fcb4e'), C('#3c9440')],
 };
 
 export function groundColor(x: number, z: number, out: THREE.Color, winter = isWinter(), now: Season = season.now) {

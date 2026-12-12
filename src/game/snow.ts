@@ -7,7 +7,8 @@
  *     crowns; or a mesh's `userData.leafK` - the undergrowth, less) - and in it only the green of its colour, so a trunk
  *     in the same texture stays a trunk. The spring dots the crowns with pink and white blossom, the autumn turns them
  *     yellow, orange and red by a noise, some of them kept green. Nothing else is touched: a green roof or door, a
- *     resident's dress keep their colour (never marked).
+ *     resident's dress keep their colour (never marked). A place whose summer is its own (./season.ts SUMMER_LOOK) has
+ *     the green of its leaves deeper and fuller in the summer (`LEAVES.summer`).
  *
  * `snowCover(m)` chains into the material's own onBeforeCompile (as ./cloud-shade.ts does) with a cache key of its own;
  * a material given it shows the snow only while `uSnow` (./season.ts) is 1 - the winter of the world entered - so a
@@ -26,12 +27,14 @@ export const SNOW = { from: 0.45, to: 0.8 };
 
 /**
  * The colours of the leaves (linear, under the bloom's threshold lit): the blossom of the spring, pink and white; the
- * autumn's yellow, orange and red - its colour takes the brightness of the leaf it replaces (shade kept). `bloom` - the
+ * autumn's yellow, orange and red - its colour takes the brightness of the leaf it replaces (shade kept); `summer` - the
+ * deeper green of a summer of its own, a factor on the leaf's colour (brightness kept). `bloom` - the
  * share of a crown in flower, `green` - the share of the crowns the autumn leaves green.
  */
 export const LEAVES = {
   pink: [0.86, 0.42, 0.56], white: [0.8, 0.74, 0.78],
   yellow: [0.78, 0.52, 0.05], orange: [0.76, 0.26, 0.04], red: [0.56, 0.1, 0.05],
+  summer: [0.7, 1.1, 0.6],
   bloom: 0.55, green: 0.2,
 } as const;
 
@@ -92,12 +95,17 @@ const leavesOf = (leaf: number) => `
       float spot = smoothstep(${(1 - LEAVES.bloom - 0.06).toFixed(2)}, ${(1 - LEAVES.bloom + 0.06).toFixed(2)}, b) * step(-0.35, normalize(vSnowN).y);
       vec3 bloom = mix(${v3(LEAVES.pink)}, ${v3(LEAVES.white)}, step(0.45, snowNoise(vSnowW.xz * 0.45 + 7.0)));
       diffuseColor.rgb = mix(lc * vec3(1.0, 1.05, 0.95), bloom * clamp(lum * 3.5, 0.6, 1.0), spot * green * ${leaf.toFixed(2)});
-    } else {
+    } else if (uSeason < 3.5) {
       float n = snowNoise(vSnowW.xz * 0.33 + vSnowW.y * 0.15) * 0.75 + snowNoise(vSnowW.xz * 2.7) * 0.25;
       vec3 au = mix(mix(${v3(LEAVES.yellow)}, ${v3(LEAVES.orange)}, smoothstep(0.32, 0.6, n)), ${v3(LEAVES.red)}, smoothstep(0.72, 0.9, n));
       au *= lum / max(dot(au, vec3(0.3, 0.59, 0.11)), 0.001) * 1.15;
       float turned = smoothstep(${LEAVES.green.toFixed(2)}, ${(LEAVES.green + 0.12).toFixed(2)}, snowNoise(vSnowW.xz * 0.12 + 11.0));
       diffuseColor.rgb = mix(lc, au, green * turned * ${leaf.toFixed(2)});
+    } else {
+      // the summer of a place made for it (./season.ts SUMMER_LOOK): the green deeper and fuller, its brightness kept
+      vec3 su = lc * ${v3(LEAVES.summer)};
+      su *= lum / max(dot(su, vec3(0.3, 0.59, 0.11)), 0.001);
+      diffuseColor.rgb = mix(lc, su, green * ${leaf.toFixed(2)});
     }
   }`;
 

@@ -522,12 +522,13 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     const made = save.year?.stickers?.[WINTER_KEY] === true && fox;
     const sh = fox?.def.heading ?? 0, sd = SNOWMAN_AT - SNOWMAN_AHEAD;
     buildWinterPack(scene, { groundY: g.groundY, snowman: made ? { x: fox.pos.x + Math.sin(sh) * sd, z: fox.pos.z + Math.cos(sh) * sd, facing: sh } : null });
-  } else if (seasonNow.now === 'spring' || seasonNow.now === 'autumn') {
+  } else {
     // the spring and the autumn (WORLD-31 part b): the leaves the scenery marked bloom or turn (./scenery.ts), the same
-    // things passed as in the winter
+    // things passed as in the winter; the summer of its own (the customer 2026-12-12): its leaves a deeper green
     const p = new THREE.Vector3();
     coverScene(scene, (o) => o === hero.root || o === g.cat.root || (o.getWorldPosition(p), inRoom(p.x, p.z) || p.y < WATER_Y - 0.1));
-    // the things of the season in one draw call (./season-pack.ts): a basket of eggs and willow, or pumpkins, leaves and a sheaf
+    // the things of the season in one draw call (./season-pack.ts): a basket of eggs and willow, sunflowers and bilberries,
+    // or pumpkins, leaves and a sheaf
     buildSeasonThings(scene, seasonNow.now, g.groundY);
   }
   return {

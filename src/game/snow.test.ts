@@ -98,6 +98,9 @@ describe('the snow on the things of a world in its winter (WORLD-31)', () => {
     expect(fern.material.customProgramCacheKey()).toMatch(/\|leaf0\.5$/);
     const f = compile(leaves).fragmentShader;
     expect(f).toContain('else if (uSeason > 1.5)');
+    // the spring below 2.5, the autumn below 3.5, the summer of a place made for it (4) after them
+    expect(f.indexOf('uSeason < 2.5')).toBeLessThan(f.indexOf('uSeason < 3.5'));
+    expect(f).toContain('the summer of a place made for it');
     // only the green of its colour changes: a trunk in the same texture stays a trunk
     expect(f).toContain('float green = smoothstep(0.0, 0.05, lc.g - max(lc.r, lc.b));');
     const all = new THREE.Group(); all.add(new THREE.Mesh(geo, named('Bush')));

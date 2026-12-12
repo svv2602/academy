@@ -181,12 +181,16 @@ export interface MotesLook {
 /**
  * The motes of a season (WORLD-31, docs/worlds/seasons.md: what falls is the motes in another shape and colour, 0 calls):
  * soft snowflakes in the winter, petals in the spring, leaves in the autumn - falling slowly round her, no fireflies at
- * night. The summer has none: a world keeps its own motes. A world may give its own instead (the sea's, the sky's).
+ * night; the dandelions' fluff in the summer, the fireflies at night kept. Only the first world takes them (its
+ * buildMotes); a world may give its own instead (the sea's, the sky's).
  */
 export const SEASON_MOTES: Readonly<Partial<Record<Season, MotesLook>>> = {
   winter: { color: [1, 1, 1], size: [0.07, 0.07], height: [0, 9], night: 0, fall: 0.7 },
   spring: { color: '#f59ac0', second: { color: '#fff1f5', share: 0.35 }, size: [0.16, 0.1], height: [0, 9], night: 0, fall: 0.45, sway: 0.5, shape: 'petal', dense: 3 },
   autumn: { color: '#e6a12c', second: { color: '#d4552a', share: 0.45 }, size: [0.12, 0.08], height: [0, 9], night: 0, fall: 0.55, sway: 0.9, shape: 'leaf', dense: 2.5 },
+  // the first world's summer of its own (the customer 2026-12-12): the fluff of dandelions drifting down slowly among
+  // the warm motes of before, the fireflies at night as ever (its cream under the bloom's threshold)
+  summer: { color: [0.8, 0.79, 0.74], second: { color: [1, 0.95, 0.7], share: 0.35 }, size: [0.07, 0.05], height: [0, 7], fall: 0.12, sway: 0.7, dense: 1.6 },
 };
 
 /** The fireflies' colour, as the shader writes it. */
@@ -275,7 +279,7 @@ export function motes(scene: THREE.Scene, worldCount: number, extra: number, loo
         #endif
         float a = smoothstep(0.5, 0.0, d);
         #ifdef FALL
-          gl_FragColor = vec4(mix(uColor, uColor2, vB), a * vA);
+          gl_FragColor = vec4(mix(mix(uColor, uColor2, vB), uFly, vF), a * min(vA, 1.0));
         #else
           gl_FragColor = vec4(mix(mix(uColor, uColor2, vB), uFly, vF) * a * a * vA, 1.0);
         #endif
