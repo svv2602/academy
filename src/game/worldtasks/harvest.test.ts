@@ -44,4 +44,19 @@ describe('the harvest (WORLD-31)', () => {
     show.close();
     expect(scene.getObjectByName('harvest')).toBeUndefined();
   });
+
+  it('no sheaf stands right behind one of the row before it', () => {
+    for (const upright of [false, true]) for (let tens = 1; tens <= 9; tens++) {
+      const spec = generateHarvest(7, createRng('harvest-rows'), lines), scene = new THREE.Scene();
+      spec.body.tens = tens; spec.body.n = tens * PER_SHEAF + 3;
+      const show = showHarvestInWorld(scene, spec, { x: 0, z: 0, facing: 0 }, hooks() as never, { groundY: () => 0, reach: 60, scope: createWorldScope(scene), upright });
+      const m = new THREE.Matrix4();
+      const at = Array.from({ length: tens }, (_, i) => { show.sheaves.getMatrixAt(i, m); return new THREE.Vector3().setFromMatrixPosition(m); });
+      for (const a of at) for (const b of at) {
+        const behind = b.z - a.z;
+        if (behind > 0.5 && behind < 1) expect(Math.abs(b.x - a.x), `${tens} sheaves, upright ${upright}`).toBeGreaterThan(0.3);
+      }
+      show.close();
+    }
+  });
 });

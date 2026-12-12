@@ -130,8 +130,9 @@ export function showHarvestInWorld(scene: THREE.Scene, spec: CountSpec, at: Harv
   const perRow = o.upright ? 3 : 5, rows = Math.ceil(tens / perRow);
   const sheafAt = Array.from({ length: tens }, (_, i) => {
     const row = Math.floor(i / perRow), inRow = Math.min(perRow, tens - row * perRow);
-    // the first row nearest; each farther row stands between the ones of the row before it
-    return local(((i % perRow) - (inRow - 1) / 2) * STEP + (row % 2) * 0.18, 0.75 + row * STEP);
+    // every second row stands in the gaps of the one before it: a ribbon is not hidden behind the sheaf in front
+    const shift = row ? ((perRow - inRow + row) % 2) * (STEP / 2) : 0;
+    return local(((i % perRow) - (inRow - 1) / 2) * STEP + shift, 0.75 + row * STEP);
   });
   const sheaves = new THREE.InstancedMesh(own(sheafGeometry()), straw, Math.max(1, tens));
   // ears in fives: two fives side by side with a gap between them, a row under a row
@@ -208,12 +209,14 @@ export function showHarvestInWorld(scene: THREE.Scene, spec: CountSpec, at: Harv
   }
   const top = (c: THREE.Group) => c.position.clone().setY(c.position.y + CARD_Y);
 
-  const far = 0.75 + (rows - 1) * STEP, center = local(0, (far + front) / 2, 0.35);
+  // along the view: from below the cards to over the far sheaves' ears (their height seen as depth)
+  const lo = front - 0.35, hi = 0.75 + (rows - 1) * STEP + 0.8, center = local(0, (lo + hi) / 2, 0.35);
   const side = Math.max((Math.min(tens, perRow) * STEP) / 2 + 0.2, (options.length * 0.7) / 2, loose > 5 ? 10 * COL / 2 + 0.3 : 0);
+  // the question's scroll is over the top of the screen: the things go into what is left under it
+  const depth = ((hi - lo) / 2) * 1.3;
   return {
     kind: 'harvest', done: core.done, sheaves, ears, cards, center, facing: at.facing,
-    // the things lower on the screen: the question's scroll is over its top
-    extent: { side, depth: (far - front) / 2 + 0.7 }, lookUp: 0.8,
+    extent: { side, depth }, lookUp: depth * 0.34,
     tap: (screenDist) => {
       if (!core.alive) return false;
       let best: THREE.Group | null = null, bd = o.reach;
