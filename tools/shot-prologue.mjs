@@ -9,6 +9,23 @@
 //     «Пропустити» closes it, and a reload has none.
 // Its time: the frames gone through by taps, not their passes.
 
+/**
+ * The prologue «Ліра» at "Play" of a new game (src/game/prologue.ts; the piece prologue plays it whole): waits for it to
+ * come or for the game to start without it (its pack not here - offline - or the save saw it), then closes it by its skip
+ * button as a tap would. Resolves once nothing of it lies over the game.
+ */
+export async function passPrologue(page, T = (ms) => Math.round(ms * Number(process.env.E2E_SLOW || 1))) {
+  // a game without the prologue (a stand-in page of the tests) has nothing of it to wait for
+  if (!(await page.evaluate(() => !!window.__game?.prologue))) return;
+  await page.waitForFunction(() => __game.prologue.player()?.active === true || __game.prologue.seen() || __game.started?.() === true,
+    null, { timeout: T(30000), polling: 200 }).catch(() => {}); /* clock: page-load */
+  if (!(await page.evaluate(() => __game.prologue.player()?.active === true))) return;
+  await page.waitForFunction(() => { const pl = __game.prologue.player(); return pl === null || (pl.index >= 0 && !pl.fading); }, null, { timeout: T(60000), polling: 200 }); /* clock: page-load */
+  if (await page.evaluate(() => __game.prologue.player() !== null)) await page.locator('#storySkip').click(); /* clock: input-event */
+  await page.waitForFunction(() => __game.prologue.player() === null, null, { timeout: T(60000), polling: 200 }) /* clock: input-event */
+    .catch(() => { throw new Error('the prologue of a new game did not close on its skip button'); });
+}
+
 /** ms the game is watched after "Play" for a prologue that must not come. */
 const QUIET_MS = 8000;
 

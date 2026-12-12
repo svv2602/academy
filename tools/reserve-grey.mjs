@@ -25,6 +25,7 @@
 //    on q2 a point over BUDGET (triangles or draw calls) fails the run.
 //    The numbers go to <out>/measures.json and to the log; <out> is shots-e2e/reserve-grey by default.
 import { execFileSync, spawn } from 'node:child_process';
+import { passPrologue } from './shot-prologue.mjs';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -291,6 +292,7 @@ async function creaturesByFeathers(browser, url) {
     await page.goto(`${url}?debug&world=${RESERVE}`, { waitUntil: 'networkidle' });
     await page.waitForSelector('#play', { state: 'visible', timeout: 120000 }); /* clock: page-load */
     await page.click('#play');
+    await passPrologue(page);
     await page.waitForFunction(() => { const g = window.__game; if (!g) return false; if (g.story?.active) { g.story.skip(); return false; } if (g.flyoverPlayer?.active) { g.flyoverPlayer.skip(); return false; } return !g.busy; }, null, { timeout: 180000, polling: 300 }); /* clock: ceiling */
     const seen = [];
     for (const f of FEATHER_STEPS) {
@@ -313,6 +315,7 @@ async function cameraWindow(browser, url, size, out) {
     await page.goto(`${url}?debug&world=${RESERVE}`, { waitUntil: 'networkidle' });
     await page.waitForSelector('#play', { state: 'visible', timeout: 120000 }); /* clock: page-load */
     await page.click('#play');
+    await passPrologue(page);
     await page.waitForFunction(() => { const g = window.__game; if (!g) return false; if (g.story?.active) { g.story.skip(); return false; } if (g.flyoverPlayer?.active) { g.flyoverPlayer.skip(); return false; } return !g.busy; }, null, { timeout: 180000, polling: 300 }); /* clock: ceiling */
     await page.evaluate(() => { void __game.trailCamera.open(); });
     await page.waitForSelector('#camShots .cs-card', { state: 'visible', timeout: 15000 }); /* clock: ui-settle */
@@ -373,6 +376,7 @@ async function measure(browser, url, out, q = 2, budget = false) {
   await page.goto(`${url}?debug&q=${q}&world=${RESERVE}`, { waitUntil: 'networkidle' });
   await page.waitForSelector('#play', { state: 'visible', timeout: 120000 }); /* clock: page-load */
   await page.click('#play');
+  await passPrologue(page);
   await page.waitForFunction(() => { const g = window.__game; if (!g) return false; if (g.story?.active) { g.story.skip(); return false; } if (g.flyoverPlayer?.active) { g.flyoverPlayer.skip(); return false; } return !g.busy; }, null, { timeout: 180000, polling: 300 }); /* clock: ceiling */
   await page.evaluate(() => { for (const s of ['#debug', '#fps', '.debug', '#bubble']) document.querySelectorAll(s).forEach((e) => (e.style.visibility = 'hidden')); });
   const map = await page.evaluate(() => { const m = __game.reserveMap; return JSON.parse(JSON.stringify({ lands: m.lands, route: m.route, landmarks: m.landmarks })); });

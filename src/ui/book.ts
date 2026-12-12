@@ -112,6 +112,9 @@ const TABS: readonly { id: Tab; icon: string; label: Key; panes: readonly string
   { id: 'shelf', icon: '🏆', label: 'shelf_title', panes: ['bookShelf'] }, { id: 'secrets', icon: '🗝️', label: 'book_secrets_t', panes: ['bookSecrets'] },
   { id: 'collect', icon: '🦋', label: 'book_collect_t', panes: ['bookCollect'] }, { id: 'picture', icon: '🧩', label: 'book_pic_t', panes: ['bookPicture'] },
   { id: 'pets', icon: '🐾', label: 'book_pets', panes: ['bookPets'] }, { id: 'ach', icon: '🏅', label: 'ach_book', panes: ['bookAch'] },
+  // the scenes seen, to see again (the prologue, the world's cut-scenes): a tab of their own since every game has them -
+  // three buttons more did not fit the row of the tabs at 844x390 (the lead's choice of 2026-12-12)
+  { id: 'scenes', icon: '🎬', label: 'book_scenes_t', panes: ['bookScenes'], when: () => bookStories().length > 0 },
   // its pages: the words met, a page a world, then Pip's map and notes; one tab, so that the seven fit a row of the card on
   // a small phone too (667 wide: eight do not, and the shelf would leave the card)
   { id: 'words', icon: '🔤', label: 'book_words_t', panes: ['bookWords'], when: (s) => s.words.length > 0 || pipOpen(s) },
@@ -705,7 +708,7 @@ function renderStories() {
   box.innerHTML = '';
   for (const st of bookStories()) {
     // a tap closes the book and plays the scene again; nothing is recorded
-    const b = button('story-again', `▶ ${st.icon}`, () => { closeForStory(); st.play(); });
+    const b = button('story-again', `<span class="ic">▶ ${st.icon}</span><span class="nm">${t(st.title)}</span>`, () => { closeForStory(); st.play(); });
     b.dataset.story = st.id; b.setAttribute('aria-label', t(st.title)); b.title = t(st.title);
     box.appendChild(b);
   }

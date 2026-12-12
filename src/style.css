@@ -263,12 +263,15 @@ button.it { min-width: 44px; min-height: 44px; }
   border-radius: 50%; background: rgba(255, 255, 255, .85); color: #7a4fd0; font-size: 26px; box-shadow: 0 4px 0 rgba(0, 0, 0, .25); cursor: pointer; }
 #storySub.top { bottom: auto; top: max(12px, env(safe-area-inset-top)); }
 @media (max-aspect-ratio: 1/1) { #storySub { max-width: calc(100vw - 32px); } #storySub.top { top: calc(max(12px, env(safe-area-inset-top)) + 68px); } }
-/* the book's buttons that show a seen scene again, in the row of its tabs (no line of their own on a phone held sideways) */
+/* the row of the book's tabs; the scenes seen are a tab of their own («Кадри», src/ui/book.ts): a large button each, its
+   picture and its name, side by side and onto more lines as they come */
 .book-row { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; align-items: center; }
-.story-row { display: flex; gap: 6px; align-items: center; }
-.story-row:empty { display: none; }
-.story-row button.story-again { min-width: 56px; min-height: 44px; padding: 4px 14px; border-radius: 16px; background: #fff7d6; box-shadow: 0 0 0 3px #ffd95e;
-  font-size: 20px; font-weight: 700; color: #7a4fd0; cursor: pointer; }
+#bookScenes { justify-content: safe center; overflow-y: auto; }
+.scenes { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-content: center; padding: 6px; }
+.scenes button.story-again { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 120px; min-height: 96px;
+  padding: 8px 6px; border-radius: 18px; background: #fff7d6; box-shadow: 0 0 0 3px #ffd95e; color: #7a4fd0; font-weight: 700; cursor: pointer; }
+.scenes button.story-again .ic { font-size: 30px; line-height: 1; }
+.scenes button.story-again .nm { font-size: 14px; line-height: 1.15; text-align: center; }
 
 /* ---------- collection & parents ---------- */
 #btnBook { pointer-events: auto; min-width: 44px; min-height: 44px; padding: 6px 12px; cursor: pointer; }
@@ -801,17 +804,13 @@ body:not(.touch) #supplies { right: max(22px, env(safe-area-inset-right)); botto
 #book .shop-tabs { gap: 6px; }   /* (6 px between two buttons, 2026-12-08: 3-4 px read as one strip) */
 #book .shop-tabs button { width: 44px; height: 44px; font-size: 24px; border-radius: 14px; }
 #book .book-row { gap: 6px 10px; flex: none; }
-#book .story-row button.story-again { padding: 4px 9px; }
-/* A phone lying (844x390) with all seven tabs - the talking book's too - and the scenes again: the row again on one line
+/* A phone lying (844x390) with all eight tabs - the talking book's and the scenes' too: the row again on one line
    (narrower gaps and scenes' buttons, still 44 px), and the shelf's pane lower - its places and shards - so that the
    line under the shelf on two lines (the explorer's key, PLAY-36) fits too; else the row went onto two lines and the
    centred pane rode up over it (the full session's layout check, 2026-11-29). Narrower (667x375) the row needs two
    lines anyway: there the places share the card's width and the pane scrolls rather than ride over the row. */
 @media (max-height: 480px) and (min-aspect-ratio: 5/4) {
   #book .book-row { gap: 6px; } #book .shop-tabs { gap: 6px; }
-  /* (the scenes' buttons thinner and smaller: with 6 px between every two buttons the row of seven tabs and two scenes
-     still keeps one line, 2026-12-08) */
-  #book .story-row { gap: 6px; } #book .story-row button.story-again { min-width: 44px; padding: 4px 2px; font-size: 17px; }
   #book .shelf { width: 100%; } #book .place { flex: 0 1 84px; min-width: 0; min-height: 64px; } #book .place .ic { font-size: 28px; }
   #book .shard { padding: 1px 0; font-size: 18px; } #book .shard .gem { width: 16px; height: 16px; margin: 3px auto; }
   /* «Рецепти»: three tiles a row in 300 px too (667x375), each its finds on one line */

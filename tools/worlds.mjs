@@ -184,6 +184,7 @@
 // the Sweet Land's and the Sky Islands', tools/sweet-grey.mjs and tools/sky-grey.mjs PASS_TIMEOUT_MS).
 // Exit code: 0 — passed; 1 — a check failed (every failure is printed as "worlds: …"); 2 — bad arguments.
 import { machineNow } from './game-wait.mjs';
+import { passPrologue } from './shot-prologue.mjs';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
@@ -198,7 +199,7 @@ import { WORLDS_LIST } from './vite-worlds.mjs';
 import { isVoice, worldOf } from './world-files.mjs';
 import { ITEM_KINDS, reportProblems } from './world-pass.mjs';
 import { hoursOfDay } from './world-pass.mjs';
-import { HUB_SAVES } from './e2e-saves.mjs';
+import { HUB_SAVES, seenPrologue } from './e2e-saves.mjs';
 import { GREY_DIST, HUB_ARCH, HUB_ARRIVAL, HUB_BUDGET, buildWorlds, hubWay, serveDir } from './hub-grey.mjs';
 import { treeFinal } from './tree-final.mjs';
 import { gladePass } from './glade-pass.mjs';
@@ -1407,7 +1408,7 @@ async function hubScenarios({ url, shots, fail: report }) {
     /** A page of the game with `save` in a context of its own (the gift of a new day held, as in tools/shot.mjs). */
     const open = async (name, save) => {
       const ctx = await browser.newContext({ viewport: { ...VIEWPORTS.mobile }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
-      await ctx.addInitScript((s) => { if (!localStorage.getItem('amw-save')) localStorage.setItem('amw-save', s); sessionStorage.setItem('amw-gift-hold', '1'); }, JSON.stringify(save));
+      await ctx.addInitScript((s) => { if (!localStorage.getItem('amw-save')) localStorage.setItem('amw-save', s); sessionStorage.setItem('amw-gift-hold', '1'); }, JSON.stringify(seenPrologue(save)));
       await ctx.route((u) => !own(u.href), (route) => route.abort());
       const page = await ctx.newPage();
       page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') fail(`${name}: console ${m.type()}: ${m.text()}`); });
@@ -2074,6 +2075,7 @@ async function travelScenarios({ url, shots, asked, list, fail: report, block, r
         await page.locator('#play').waitFor({ state: 'visible', timeout: T(240000) });
         await until(() => typeof window.__game?.travel === 'function' && __game.time > 0, null, 'no window.__game.travel - the game does not show the change of world with ?debug', 30000);
         await page.click('#play');
+        await passPrologue(page, T);
         await until(() => { if (__game.story?.active) { __game.story.skip(); return false; } if (__game.flyoverPlayer?.active) { __game.flyoverPlayer.skip(); return false; } return !__game.busy && !__game.story?.active; }, null, 'the game stayed busy after "Play"');
       };
       /** The heroine walks: "forward" is held until she has moved half a step, however slow the frames are. */

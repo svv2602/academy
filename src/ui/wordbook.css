@@ -4,8 +4,8 @@
 /* seven tabs fit one row of the card at 667 wide */
 #bookTabs.many { gap: 6px; }
 #bookTabs.many button { width: 44px; height: 44px; font-size: 23px; border-radius: 14px; }
-/* the talking book's tabs: no stars, no chest, no scenes of the shelf - the room is the words' */
-#book[data-tab="words"] #colStats, #book[data-tab="words"] #bookStories { display: none; }
+/* the talking book's tabs: no stars, no chest - the room is the words' */
+#book[data-tab="words"] #colStats { display: none; }
 /* new words: a mark on the button of the book and on the tab of words */
 #btnBook.fresh, #btnBook.news, #bookTabs button.fresh { position: relative; }
 #btnBook.fresh::after, #btnBook.news::after, #bookTabs button.fresh::after { content: ''; position: absolute; top: 3px; right: 3px; width: 11px; height: 11px;

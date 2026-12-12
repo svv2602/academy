@@ -24,6 +24,7 @@
 //      only told.
 //    The numbers go to <out>/measures.json and to the log; <out> is shots-e2e/sea-grey by default.
 import { execFileSync, spawn } from 'node:child_process';
+import { passPrologue } from './shot-prologue.mjs';
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
@@ -135,6 +136,7 @@ async function measure(browser, url, scale, out, q = 2, budget = false) {
   await page.goto(`${url}?debug&q=${q}&world=sea&scale=${scale}`, { waitUntil: 'networkidle' });
   await page.waitForSelector('#play', { state: 'visible', timeout: 120000 });
   await page.click('#play');
+  await passPrologue(page);
   await page.waitForFunction(() => { const g = window.__game; if (!g) return false; if (g.story?.active) { g.story.skip(); return false; } if (g.flyoverPlayer?.active) { g.flyoverPlayer.skip(); return false; } return !g.busy; }, null, { timeout: 180000, polling: 300 });
   await page.evaluate(() => { for (const s of ['#debug', '#fps', '.debug', '#bubble']) document.querySelectorAll(s).forEach((e) => (e.style.visibility = 'hidden')); });
   const map = await page.evaluate(() => JSON.parse(JSON.stringify(__game.seaMap)));
@@ -318,6 +320,7 @@ async function inWater(browser, url, q, out) {
   await page.goto(`${url}?debug&q=${q}&world=sea`, { waitUntil: 'networkidle' });
   await page.waitForSelector('#play', { state: 'visible', timeout: 120000 });
   await page.click('#play');
+  await passPrologue(page);
   await page.waitForFunction(() => { const g = window.__game; if (!g) return false; if (g.story?.active) { g.story.skip(); return false; } if (g.flyoverPlayer?.active) { g.flyoverPlayer.skip(); return false; } return !g.busy; }, null, { timeout: 180000, polling: 300 });
   await page.evaluate(() => { for (const s of ['#debug', '#fps', '.debug', '#bubble']) document.querySelectorAll(s).forEach((e) => (e.style.visibility = 'hidden')); });
   const settle = (s) => page.evaluate((s) => new Promise((r) => { const t0 = __game.time; const f = () => (__game.time - t0 >= s ? r() : requestAnimationFrame(f)); f(); }), s);

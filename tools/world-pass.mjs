@@ -61,6 +61,7 @@
 //   E2E_WORLD_OUT=<file>          write the report of a pass that came to its end: the world, the size, was the page
 //                                 online, the items and the order they were done in
 import { writeFileSync } from 'node:fs';
+import { passPrologue } from './shot-prologue.mjs';
 import { checkCanvasText } from './canvas-text.mjs';
 import { PAGE_CALL_MS, answers, machineNow } from './game-wait.mjs';
 
@@ -2395,6 +2396,7 @@ export async function playWorld(h, o = {}) {
     console.log(`service worker: ${worker === 'registered' ? 'it has taken the page' : 'none on this page'}`);
   }
   await page.click('#play');
+  await passPrologue(page, T);
   if (level) await g((d) => { for (const k of Object.keys(window.__game.save.fixed)) window.__game.save.fixed[k] = d; }, Number(level));
   // a world done (the episodes only, the late steps only) has no item left to come on: the game started is enough
   if (fromDone) {

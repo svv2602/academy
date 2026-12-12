@@ -16,7 +16,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { VIEWPORTS, chromePath, GL_ARGS } from './chrome.mjs';
-import { GROUPS } from './e2e-saves.mjs';
+import { GROUPS, seenPrologue } from './e2e-saves.mjs';
 import { GREY_DIST, serveDir } from './hub-grey.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -107,7 +107,7 @@ async function measure(world) {
   await ctx.addInitScript((s) => {
     if (!localStorage.getItem('amw-save')) localStorage.setItem('amw-save', s);
     for (const k of ['amw-gift-hold', 'amw-deal-hold', 'amw-break-hold', 'amw-mystery-hold', 'amw-trade-hold']) sessionStorage.setItem(k, '1');
-  }, JSON.stringify(save()));
+  }, JSON.stringify(seenPrologue(save())));
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log(`[${world}] page error: ${e.message}`));
   await page.goto(`${url}?debug&world=${world}&q=${q}`);

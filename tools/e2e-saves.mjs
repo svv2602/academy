@@ -454,6 +454,18 @@ export const PIECES_ONLY = ['prologue', 'worst', 'riddles', 'riddle-day', 'tens'
  * played up to a place has seen it, as the heroine's first launch shows it at "Play" (the new heroine, 2026-12-12).
  */
 export const PROLOGUE_WORLD = 'fairy', PROLOGUE_ID = 'story_prologue';
+/**
+ * The save `s` (a save object, or null for none) marked as having seen the prologue, in place: the one way every tool
+ * that writes a save of its own into "amw-save" keeps the prologue from coming at "Play" (null stays null - a new game
+ * meets it; tools/world-pass.mjs passPrologue closes it there).
+ */
+export function seenPrologue(s) {
+  if (!s) return s;
+  const worlds = s.worlds ??= {};
+  const w = worlds[PROLOGUE_WORLD] ??= { quests: {}, final: false, starsTaken: [], flags: {}, pos: null };
+  w.flags = { ...w.flags, [PROLOGUE_ID]: true };
+  return s;
+}
 /** The groups whose save has not seen the prologue: their block plays it (tools/shot-prologue.mjs). */
 export const PROLOGUE_UNSEEN = ['prologue'];
 
@@ -468,10 +480,7 @@ export function startSave(group, { mute = false } = {}) {
   const s = g.save ? g.save() : null;
   if (!s) return '';
   if (mute) s.vol.voice = 0;
-  if (!PROLOGUE_UNSEEN.includes(group)) {
-    const w = s.worlds[PROLOGUE_WORLD] ??= { quests: {}, final: false, starsTaken: [], flags: {}, pos: null };
-    w.flags = { ...w.flags, [PROLOGUE_ID]: true };
-  }
+  if (!PROLOGUE_UNSEEN.includes(group)) seenPrologue(s);
   return JSON.stringify(s);
 }
 

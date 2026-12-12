@@ -92,7 +92,7 @@ import { gameWaits } from './game-wait.mjs';
 import { createHash } from 'crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { inflateRawSync } from 'zlib';
-import { ACH_WHOLE, GROUPS, PIECES_ONLY, PROLOGUE_ID, PROLOGUE_WORLD, WORLD_DONE, parentsData, startSave } from './e2e-saves.mjs';
+import { ACH_WHOLE, GROUPS, PIECES_ONLY, PROLOGUE_ID, PROLOGUE_WORLD, WORLD_DONE, parentsData, seenPrologue, startSave } from './e2e-saves.mjs';
 import { FOX_TYPES, prepareReplay } from './replay-prep.mjs';
 import { playWorld } from './world-pass.mjs';
 import { hoursOfDay } from './world-pass.mjs';
@@ -103,7 +103,8 @@ import { storySheets } from './story-sheet.mjs';
 import { LOGIC_QUESTIONS, logicBlock } from './shot-logic.mjs';
 import { seasonsBlock } from './shot-seasons.mjs';
 import { yearGiftsBlock } from './shot-year-gifts.mjs';
-import { prologueBlock } from './shot-prologue.mjs';
+import { passPrologue, prologueBlock } from './shot-prologue.mjs';
+import { SHELF_SILHOUETTES, SHELF_WITH_CHANGES, shelfRowOk } from './shelf-pages.mjs';
 import { PHONE_REQUESTS, clockOf, connectPhone } from './phone.mjs';
 import { preloadWatch } from './preload-unused.mjs';
 import { heroSeasonFolder } from './vite-worlds.mjs';
@@ -208,8 +209,8 @@ const tag = only ? `${mode}-${only}` : mode;   // the start of the names of the 
 // E2E_WORLD: the progress of the first world the save starts with; the other world must leave it exactly as it is.
 // E2E_WORLD_ONLY=episodes: the save the page starts from is the world done (tools/e2e-saves.mjs WORLD_DONE), its first
 // world and its stars are the ones kept.
-const worldDone = worldOnly ? WORLD_DONE[worldId]({ mute }) : null;
-const FAIRY_KEPT = worldDone ? worldDone.worlds.fairy : { quests: { unicorn: 3, fox: 1 }, final: false, starsTaken: [0, 2], flags: { chest: true }, pos: [3.5, 9] };
+const worldDone = worldOnly ? seenPrologue(WORLD_DONE[worldId]({ mute })) : null;
+const FAIRY_KEPT = worldDone ? worldDone.worlds.fairy : { quests: { unicorn: 3, fox: 1 }, final: false, starsTaken: [0, 2], flags: { chest: true, [PROLOGUE_ID]: true }, pos: [3.5, 9] };   // the prologue seen: a world's pass is no new game
 const STARS_KEPT = worldDone ? worldDone.stars : 7;
 // The question(s) of every task type: what the bubble shows while the task waits for its answer.
 const QUESTIONS = {
@@ -1504,6 +1505,9 @@ try {
       if (listed('logic')) await cachePack('logic');
       // the pack of the seasons (WORLD-31) the same way: its lines are said in the world, not in a task
       if (listed('seasons') || worldId === 'sea') await cachePack('seasons');   // the sea's winter (step 4h) plays it
+      // the pack of the prologue (src/game/prologue.ts) the same way: the game asks for it on the page loaded with network
+      // (a download the switch below would cut), the book shows it again; a first launch without network is the block prologue's
+      await cachePack('prologue');
       // the last request of this page that may reach the server: what is asked for after it was asked without network
       if (offlineMark) await g((path) => fetch(path, { cache: 'no-store' }).then((r) => r.status), offlineMark).catch((e) => { throw new Error(`offline: the mark ${offlineMark} could not be asked for: ${why(e)}`); });
       await ctx.setOffline(true);
@@ -1553,10 +1557,10 @@ try {
       if (level && Number(level) < 3) await page.evaluate(() => { __game.save.fixed.compose = 4; });
       // A save that has not seen the prologue «Ліра» (a new one, the group `prologue`'s) sees it first (src/game/prologue.ts;
       // the block `prologue`, tools/shot-prologue.mjs, plays it whole): its pack comes at "Play" over the network, its skip
-      // button closes it, the game goes on (a new save to its introduction). Without network its pack is not here (nothing
-      // brought it): the game goes on at once.
+      // button closes it, the game goes on (a new save to its introduction). Without network the same: its pack was brought
+      // into the cache before the network went off (cachePack above).
       const prologueDue = !(groupSave && JSON.parse(groupSave).worlds?.[PROLOGUE_WORLD]?.flags?.[PROLOGUE_ID] === true);
-      if (prologueDue && !networkOff) {
+      if (prologueDue) {
         await page.waitForFunction(() => { const pl = __game.prologue.player(); return pl?.active === true && pl.index === 0 && !pl.fading; }, null, { timeout: T(60000), polling: 200 }) /* clock: page-load */
           .catch(async () => { throw new Error(`a save that has not seen it: no prologue after "Play" (its pack ${await g(() => `${__game.prologuePack.state()}, ${__game.prologuePack.why()}`)})`); });
         await tapOn('#storySkip').catch((e) => { throw new Error(`the prologue's skip button cannot be pressed: ${why(e)}`); });
@@ -4231,8 +4235,8 @@ try {
           for (const lang of [lang0]) {
             const sfx = lang === lang0 ? '' : `-${lang}`;
             await tap('#bookTabs [data-tab=shelf]');
-            const row = await g(() => ({ tabs: document.querySelectorAll('#bookTabs button').length, stories: document.querySelectorAll('#bookStories button').length }));
-            if (row.tabs < 7 || row.stories < 2) fail(`the head shows ${row.tabs} tabs and ${row.stories} scenes, not 7 and 2`);
+            const row = await g(() => ({ tabs: document.querySelectorAll('#bookTabs button').length, scenes: !!document.querySelector('#bookTabs [data-tab=scenes]') }));
+            if (row.tabs < 8 || !row.scenes) fail(`the head shows ${row.tabs} tabs${row.scenes ? '' : ', none of the scenes'}, not 8 with «Кадри»`);
             await head();
             const page = async (name, open, ready, arg = null) => {
               await open();
@@ -4241,6 +4245,9 @@ try {
               await head(); await calm();
               await shot(`book-full-${name}${sfx}`); shots.push(`${name}${sfx}`);
             };
+            // «Кадри»: the scenes seen of a whole session - the prologue, the introduction, the crystal - a large button each
+            await page('scenes', () => tap('#bookTabs [data-tab=scenes]'), () => !document.getElementById('bookScenes').classList.contains('hidden') && document.querySelectorAll('#bookStories .story-again').length >= 3);
+            await tap('#bookTabs [data-tab=shelf]');
             await page('shelf', () => tap('#shelfPages [data-page=shelf]').catch(() => {}), () => !document.getElementById('bookShelf').classList.contains('hidden'));
             // the postcard of the world of the place picked (src/ui/book.ts openPostcard): large, 16:9, then the next one by →
             {
@@ -5808,8 +5815,10 @@ try {
         // the book opened on the shelf, its two pages there; then the page of the changes
         const openChanges = async () => {
           await tap('#btnBook');
-          await until(() => !document.getElementById('book').classList.contains('hidden') && document.querySelectorAll('#shelfPages button').length === 2
-            && document.getElementById('bookShelf').dataset.page === 'shelf', null, 'the book did not open on the shelf with its two pages');
+          // the shelf and the changes; the seasons' map of the year besides, by name (./shelf-pages.mjs) - no other page
+          await until((ok) => !document.getElementById('book').classList.contains('hidden') && document.getElementById('bookShelf').dataset.page === 'shelf'
+            && ok.includes([...document.querySelectorAll('#shelfPages button')].map((b) => b.dataset.page).join(' ')), SHELF_WITH_CHANGES,
+          'the book did not open on the shelf with its pages: the shelf, the changes (and the map of the year)');
           const glow = await glows();
           await tap('#shelfPages [data-page=changes]');
           await until(() => document.getElementById('bookShelf').dataset.page === 'changes' && getComputedStyle(document.getElementById('changes')).display !== 'none'
@@ -5828,8 +5837,10 @@ try {
           });
           await tap('#btnBook');
           await until(() => !document.getElementById('book').classList.contains('hidden') && document.getElementById('bookShelf').dataset.page === 'shelf', null, 'the book did not open on the shelf');
-          const pages0 = await g(() => document.querySelectorAll('#shelfPages button').length);
-          if (pages0 !== 0) fail(`with silhouettes only the shelf has ${pages0} buttons of its pages, not none (marks: ${await g(() => JSON.stringify(Object.fromEntries(Object.entries(__game.save.worlds).filter(([, w]) => w?.marks).map(([id, w]) => [id, w.marks]))))})`);
+          // no button of the page of the changes: no buttons at all, or - a whole session, the block seasons before - the shelf
+          // and the map of the year by name (its sticker kept, src/game/year-map.ts yearShown)
+          const pages0 = await g(() => [...document.querySelectorAll('#shelfPages button')].map((b) => b.dataset.page));
+          if (!shelfRowOk(pages0, SHELF_SILHOUETTES)) fail(`with silhouettes only the shelf has the buttons of its pages ${pages0.join(' ')}, not none or the shelf and the map of the year (marks: ${await g(() => JSON.stringify(Object.fromEntries(Object.entries(__game.save.worlds).filter(([, w]) => w?.marks).map(([id, w]) => [id, w.marks]))))})`);
           await close();
           await g((m) => { if (m) __game.save.worlds.fairy.marks = JSON.parse(m); }, fairyMarks);
           await marksBack(['sweet', 'forest', 'fairy']);
@@ -8673,16 +8684,12 @@ try {
               if (JSON.stringify(half.cells) !== JSON.stringify(want) || half.whole) fail(`the frame with 3 pieces set: ${JSON.stringify(half)}`);
               await shot('picture-half');
               // the same page under the tallest head a session gives (2026-12-06: the line under the book's buttons in a
-              // whole session, not in this piece): the chest found and many stars, a tab more, both scenes to see again.
+              // whole session, not in this piece): the chest found and many stars, all eight tabs (the scenes' among them).
               // Drawn over this save in the page only - the next opening of the book draws it anew from the save.
               const tallestHead = () => page.evaluate(() => {
                 for (const d of document.querySelectorAll('#colStats > div')) for (const n of d.childNodes) if (n.nodeType === 3) n.data = n.data.replace(/\d+/, '9999').replace('?', '✔');   // its text only: a drawn sign (src/ui/icons.ts) stays
                 const tabs = document.getElementById('bookTabs'), last = tabs.lastElementChild;
-                if (tabs.children.length < 7 && last) { const b = last.cloneNode(true); b.classList.remove('sel'); delete b.dataset.tab; tabs.appendChild(b); }
-                const row = document.getElementById('bookStories');
-                for (const ic of ['📜', '💎'].slice(row.children.length)) {
-                  const b = document.createElement('button'); b.className = 'story-again'; b.textContent = `▶ ${ic}`; row.appendChild(b);
-                }
+                while (tabs.children.length < 8 && last) { const b = last.cloneNode(true); b.classList.remove('sel'); delete b.dataset.tab; tabs.appendChild(b); }
               });
               await tallestHead();
               await shot('picture-half-full');
@@ -9008,6 +9015,9 @@ try {
           await tapOn('#btnBook').catch(async (e) => storyFail(`the book cannot be opened: ${why(e)}; the button before the tap: ${JSON.stringify(before)}; after: ${JSON.stringify(await bookButton())}`));
         };
         if (!(await visible('#book'))) { await openBook(); await calm(); }
+        // the scenes seen are the book's tab «Кадри»
+        await tapOn('#bookTabs [data-tab=scenes]').catch((e) => storyFail(`the book has no tab of the scenes to open: ${why(e)}`));
+        await until(() => !document.getElementById('bookScenes').classList.contains('hidden'), null, 'the tab of the scenes did not open', 5);
         const b = await g(() => ({ buttons: [...document.querySelectorAll('#book .story-again')].map((e) => e.dataset.story),
           // the prologue first once seen (src/game/prologue.ts prologueInBook), then the world's scenes seen
           seen: [...[__game.prologue.book()?.id].filter(Boolean), ...__game.story.stories.map((s) => s.id).filter((id) => __game.save.worlds.fairy.flags?.[id] === true)], flags: JSON.stringify(__game.save.worlds.fairy.flags) }));
@@ -10076,6 +10086,8 @@ try {
           await tap('#play');
           await page.waitForFunction(() => !document.querySelector('#btnBook').classList.contains('hidden') && document.querySelector('#start').classList.contains('hidden'),
             null, { timeout: T(90000) }).catch(() => fail(`${what}: the game did not start after "play"`)); /* clock: page-load */
+          // a new player's prologue (src/game/prologue.ts) lies over the game: closed by its skip button
+          await passPrologue(page, T).catch((e) => fail(`${what}: ${e.message}`));
           await g(() => __game.flyoverPlayer?.skip());
           // a new player's introduction (WORLD-13, played through in the piece world1) lies over the game: skipped here
           if (await g(() => !!window.__game.story?.active)) {
@@ -11546,6 +11558,8 @@ try {
         await tapOn('#play').catch((e) => errors.push(`book: ${mode}: "play" of a new player cannot be pressed: ${why(e)}`));
         await page.waitForFunction(() => !document.querySelector('#btnBook').classList.contains('hidden') && document.querySelector('#start').classList.contains('hidden') && !!window.__game,
           null, { timeout: T(90000) }).catch(() => errors.push(`book: ${mode}: the game of a new player did not start`)); /* clock: page-load */
+        // a new player's prologue (src/game/prologue.ts, played through in the piece prologue) comes first: closed by its skip
+        await passPrologue(page, T).catch((e) => errors.push(`book: ${mode}: ${e.message}`));
         // a new player's introduction (WORLD-13, played through in the piece world1) lies over the game: skipped here
         if (await g(() => !!window.__game.story?.active)) {
           await g(() => __game.story.skip());

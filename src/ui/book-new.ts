@@ -17,7 +17,7 @@ import type { Save } from '../core/save';
  */
 export const bookNewState = { held: false };
 
-export type BookTab = 'shelf' | 'secrets' | 'collect' | 'picture' | 'pets' | 'ach' | 'words';
+export type BookTab = 'shelf' | 'secrets' | 'collect' | 'picture' | 'pets' | 'ach' | 'scenes' | 'words';
 export interface BookThing {
   key: string;
   tab: BookTab;
