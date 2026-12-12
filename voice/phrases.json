@@ -993,5 +993,8 @@
  "kakao_harvest_ask@Charon": ["Жнива! У кожному снопі десять колосків. Скільки колосків тут усього?", "joy", "kakao", "seasons"],
  "kakao_harvest_thanks@Charon": ["Усе полічено! Буде борошно на пироги. Дякую!", "joy", "kakao", "seasons"],
  "sweet_harvest_hint_1": ["Спочатку полічи снопи десятками.", "warm", "cat", "seasons"],
- "sweet_harvest_hint_2": ["Десять, двадцять, тридцять — а потім додай окремі колоски.", "warm", "cat", "seasons"]
+ "sweet_harvest_hint_2": ["Десять, двадцять, тридцять — а потім додай окремі колоски.", "warm", "cat", "seasons"],
+ "chirika_feed_ask@Leda": ["Цвірінь! Узимку пташкам голодно. Допоможи насипати зерна в годівничку!", "joy", "chirika", "seasons"],
+ "chirika_feed_thanks@Leda": ["Тепер зернят вистачить усім пташкам! Цвірінь, дякую!", "joy", "chirika", "seasons"],
+ "sky_winter": ["Острови вкрив сніг! А вночі над ними сяє північне сяйво.", "joy", "cat", "seasons"]
 }

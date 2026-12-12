@@ -102,7 +102,7 @@ describe('the things of the winter of the islands (./winter-pack.ts)', () => {
   });
 
   it('one mesh of its own colours, no snow of the shader on it, within its budget', () => {
-    const pack = buildSkyWinterPack(new THREE.Scene(), () => 0);
+    const pack = buildSkyWinterPack(new THREE.Scene(), { groundY: () => 0 });
     expect(pack.name).toBe('winter-pack');
     expect(pack.userData.noSnow).toBe(true);
     expect((pack.material as THREE.Material).userData.noSnow).toBe(true);

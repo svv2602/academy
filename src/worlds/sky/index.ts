@@ -35,6 +35,8 @@ import { SEASON_MOTES, skyDome, uAurora, type SkyLook } from '../../game/meadow/
 import { isWinter } from '../../game/season';
 import { dressSkyWinter } from './winter-look';
 import { buildSkyWinterPack } from './winter-pack';
+import { WINTER_KEY, createWinterRequest } from './winter-request';
+import { seasonsHere } from '../../game/season-pack';
 import { buildSkyAir, buildSkyClouds, buildSkyFlowers, buildSkyGrass, buildSkyStones } from './life';
 import { loadSkyProps, type SkyProps } from './props';
 import { CHEST_FLAG, SECRET_HOW, SKY_SECRETS, createSkySecrets } from './secrets';
@@ -397,8 +399,21 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   const tasks: Record<string, WorldTask> = { part, [CLOUD_STEP]: bridge, [CLOCK_STEP]: clock, [WINDS_STEP]: winds };
   const wrongTasks = worldTaskProblems(WORLD_TASKS, tasks);
   if (wrongTasks.length) throw new Error(`the Sky Islands: ${wrongTasks.join('; ')}`);
-  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES, wings: WINGS });
+  // Chirika's request of the winter, «Годівничка» (./winter-request.ts): two feeders, how many grains go into the other
+  const season = { chirika: createWinterRequest(g, scope, (show) => player.play(show)) };
+  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES, wings: WINGS, season });
   stepDone = dialogue.stepDone;
+  // the cat's word of the snow, once a winter of the islands, as soon as the pack of the seasons is here (its text and
+  // clip are the pack's): a word of an event (a quiet moment), kept said in the save
+  let winterAsked = !winter || save.year?.said?.[WINTER_KEY] === true;
+  const winterWord = () => {
+    if (winterAsked || !seasonsHere()) return;
+    winterAsked = true;
+    g.speech.later('sky_winter' as SpokenKey, 2500, {
+      life: Infinity,
+      then: (said) => { if (!said) { winterAsked = false; return; } const year = save.year ??= {}; year.said = { ...year.said, [WINTER_KEY]: true }; g.persist(); },
+    });
+  };
 
   // ----- the cut-scenes, the tour, the finale -----
   // the cut-scenes (WORLD-13, ./story.ts): the way in at the first entry (src/game/start.ts enterWorld), the Star after the finale
@@ -454,7 +469,8 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   if (winter) {
     const living = new Set<THREE.Object3D>([hero.root, g.cat.root, ...npcs.map((n) => n.actor.root)]);
     dressSkyWinter(scene, (o) => living.has(o));
-    buildSkyWinterPack(scene, groundY);
+    const chirika = FRIENDS.find((f) => f.id === 'chirika')!;
+    buildSkyWinterPack(scene, { groundY, feeders: save.year?.stickers?.[WINTER_KEY] === true ? { x: chirika.x, z: chirika.z, heading: chirika.heading } : null });
     uAurora.value = 1;
     scope.own(() => { uAurora.value = 0; });
   }
@@ -492,6 +508,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
         bridge.update(dt, time, canMove);
         clock.update(dt, time, canMove);
         winds.update(dt, time, canMove);
+        winterWord();
         // over the gap the camera keeps to the step ahead: the cloud bridge's middle moves with her (clouds.ts `center`);
         // and it looks lower than a task's frame on the ground: from above it would see the white sea of clouds under
         // the gap, and the sunlit tops of everything washed out on it - lower, the clouds and their numbers stand against the sky
@@ -586,6 +603,12 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
       more: { episodes: [ledgeEpisode(ledge), flightEpisode(flight), postcardEpisode(postcard)], perchAt: { x: ISLANDS.pier.x + ISLANDS.pier.r - RAIL - 0.4, z: ISLANDS.pier.z, y: height(ISLANDS.pier.x + ISLANDS.pier.r - RAIL - 0.4, ISLANDS.pier.z) }, pip: pip.debug, grandpa: grandpa.debug, letter: letter.debug, signpost: signpostDebug(g, scope, SIGN_POST), story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SKY_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // the map as the measurements of the grey build read it (tools/sky-grey.mjs): its stretch, zones, ways,
         // landmarks, the route, the islands and the bridges, the airship's stand-in
+        // the winter's step of the pass (tools/world-pass.mjs 5c, the part sky-late): Chirika's «Годівничка» in the world;
+        // the windmill island towards the castle (the heaviest of the islands) and the castle island by the way in
+        winterCheck: { key: WINTER_KEY, resident: 'chirika', task: 'compose', spots: [
+          { name: 'season-winter-mills', where: 'the windmill island towards the castle', x: ISLANDS.mills.x - 6, z: ISLANDS.mills.z - 2 },
+          { name: 'season-winter-castle', where: 'the castle island', x: SPAWN.x + 2, z: SPAWN.z + 2 },
+        ] },
         skyMap: { scale: SCALE, zones: ZONES, paths: PATHS, landmarks: LANDMARKS, route: ROUTE, islands: ISLANDS, bridges: BRIDGES, gangway: GANGWAY, landing: LANDING, ground: (x: number, z: number) => groundY(x, z) },
         // the airship's stand-in by the debug door: to the far islet (true) or back to the pier (false)
         // the airship (WORLD-05): its flight by the debug door - made flying, then there (true) or back; it settles with
