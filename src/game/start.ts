@@ -96,7 +96,7 @@ export function initStartScreen(g: Game, o: {
   launched: { world: string; refused: boolean; refuse(): void };
   /** The worlds as the registry knows them (src/worlds/index.ts WORLDS, handed in by main.ts): the shop's finds (PLAY-40). */
   findWorlds?: FindWorlds;
-  /** Brings the pack of the prologue (src/game/prologue.ts; src/main.ts): asked at "Play" for the new heroine. */
+  /** Brings the pack of the prologue (src/game/prologue.ts; src/main.ts): asked at "Play". */
   bringPrologue?: () => Promise<unknown>;
 }): void {
   const { save, hero, cam, speech, persist, refreshHud } = g;
@@ -115,7 +115,7 @@ export function initStartScreen(g: Game, o: {
     save.played = true; save.lastWorld = o.launched.world; persist();
     cam.yaw = 0; cam.target.copy(hero.root.position);
     hero.once('Wave', 'Idle');
-    // the prologue «Ліра» (./prologue.ts): once, before the entry, for the new heroine with its pack here
+    // the prologue «Ліра» (./prologue.ts): once, before the entry, with its pack here
     if (o.bringPrologue) await prologueAtPlay(g, o.bringPrologue);
     await enterWorld(g, first);
     if (o.launched.refused) o.launched.refuse();

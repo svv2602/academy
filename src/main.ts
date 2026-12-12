@@ -21,7 +21,7 @@ import { createGate, probeNetwork } from './game/gate';
 import { prefetchPip } from './game/pip-load';
 import { prefetchHeroNew } from './game/hero-new-load';
 import { hasAmulet, medallionLit } from './game/amulet';
-import { bindSeasonWear, heroNew } from './game/wardrobe';
+import { bindSeasonWear } from './game/wardrobe';
 import type { SeasonThing } from './game/hero-season';
 import { freeScreen } from './game/relaunch';
 import { stagesFrom } from './game/pack';
@@ -90,13 +90,13 @@ const seasonPack = createPackLoader<SeasonsPack>({
   cache: packCache, load: async () => (await import('./seasons')).pack, id: SEASONS_PACK, join: joinSeasons,
   online: () => navigator.onLine !== false, mayDownload: () => mayDownload(),
 });
-// The pack of the prologue «Ліра» (src/game/prologue.ts): its pictures, texts and voice, brought at "Play" - only for
-// the new heroine (?hero=new): without her there is no prologue, and nothing of it is asked for.
+// The pack of the prologue «Ліра» (src/game/prologue.ts): its pictures, texts and voice, brought at "Play" while
+// the prologue is not yet seen.
 const prologuePack = createPackLoader<ProloguePack>({
   cache: packCache, load: async () => (await import('./prologue')).pack, id: PROLOGUE_PACK, join: joinPrologue,
   online: () => navigator.onLine !== false, mayDownload: () => mayDownload(),
 });
-const bringPrologue = () => (heroNew() ? prologuePack.ensure() : Promise.resolve(prologuePack.state()));
+const bringPrologue = () => prologuePack.ensure();
 // a first launch without network: the network back, the pack comes in the background for the next launch
 addEventListener('online', () => { if (save.played) void bringPrologue(); });
 const bringPacks = () => Promise.all([bringPrologue(), packs.ensure(), seasonPack.ensure()]);

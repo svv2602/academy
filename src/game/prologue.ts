@@ -1,7 +1,7 @@
 /**
  * The prologue «Ліра» (the customer's word of 2026-12-12: «да, пролог картинками, кадры ок, пределы ставим»): ten
- * frames of the way from home into the Fairy Kingdom, before the game. Only with the new heroine (`?hero=new`,
- * ./wardrobe.ts heroNew): without her there is no prologue at all, and the name is asked as it was.
+ * frames of the way from home into the Fairy Kingdom, before the game. The heroine is Ліра of the prologue since the old
+ * heroine left the game (the customer's word of 2026-12-12 «готовим переход; от старой игры ничего не сохраняем»).
  *
  * Its pictures, texts and voice are a pack brought apart from the installation (src/prologue/, ./pack-load.ts): the
  * core has no room for them. It is shown once - to a new save and to a save already played alike - at "Play", before
@@ -17,7 +17,6 @@ import type { Game } from './context';
 import type { PackStrings } from './pack';
 import { createWorldScope } from './scope';
 import { createStoryPlayer, type StoryDef, type StoryPlayer } from './story';
-import { heroNew } from './wardrobe';
 
 /** The pack: its texts (`cast`: the storyteller's lines), its recorded clips (src/prologue/clips.json) and its scene. */
 export interface ProloguePack { strings: PackStrings; clips: readonly string[]; story: StoryDef }
@@ -73,11 +72,11 @@ async function show(g: Game): Promise<'end' | 'skip' | 'busy' | 'none'> {
 }
 
 /**
- * At "Play" (./start.ts): the prologue, if she is the new heroine, the save has not seen it and the pack is here
+ * At "Play" (./start.ts): the prologue, if the save has not seen it and the pack is here
  * (or comes within PACK_WAIT_MS). Marked seen as it starts, as a world's scene is. True when it was shown.
  */
-export async function prologueAtPlay(g: Game, bring: () => Promise<unknown>, newHero = heroNew()): Promise<boolean> {
-  if (!newHero || prologueSeen(g.save)) return false;
+export async function prologueAtPlay(g: Game, bring: () => Promise<unknown>): Promise<boolean> {
+  if (prologueSeen(g.save)) return false;
   if (!story) await Promise.race([bring().catch(() => {}), new Promise((r) => { setTimeout(r, PACK_WAIT_MS); })]);
   if (!story || g.busy) return false;
   markSeen(g.save); g.persist();
@@ -85,8 +84,8 @@ export async function prologueAtPlay(g: Game, bring: () => Promise<unknown>, new
   return how === 'end' || how === 'skip';
 }
 
-/** The book's entry of the prologue: only once she has seen it, the pack here and she the new heroine. */
-export function prologueInBook(g: Game, newHero = heroNew()): { id: string; icon: string; title: StoryDef['title']; play: () => void } | null {
-  if (!newHero || !story || !prologueSeen(g.save)) return null;
+/** The book's entry of the prologue: only once she has seen it and the pack is here. */
+export function prologueInBook(g: Game): { id: string; icon: string; title: StoryDef['title']; play: () => void } | null {
+  if (!story || !prologueSeen(g.save)) return null;
   return { id: story.id, icon: story.icon, title: story.title, play: () => { void show(g); } };
 }

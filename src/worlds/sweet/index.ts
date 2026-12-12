@@ -35,7 +35,6 @@ import { seasonsHere } from '../../game/season-pack';
 import { generateHalf, showHalfInWorld } from '../../game/worldtasks/half-show';
 import { strings } from './strings';
 import { SWEET_STORIES } from './story';
-import { heroNew } from '../../game/wardrobe';
 import { voices } from './voices';
 import CLIPS from './clips.json';
 import { buildGround, colliders, ground } from './terrain';
@@ -409,7 +408,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
 
   // ----- the cut-scenes, the tour, the finale -----
   // the cut-scenes (WORLD-13, ./story.ts): the way in at the first entry (src/game/start.ts enterWorld), the Ruby after the finale
-  const story = setStories(g, SWEET_STORIES, scope, heroNew); // her own frames for the new heroine (./story.ts)
+  const story = setStories(g, SWEET_STORIES, scope); // the heroine's own frames (./story.ts)
   const flyover = setTour(g, { path: SWEET_FLYOVER, visited: () => ws.flags[TOUR] === true, mark: () => { ws.flags[TOUR] = true; g.persist(); } });
   const shrine = point(SHRINE);
   // the five rubies of the finale: they fly from the shrine up to the top of the candle and come together there

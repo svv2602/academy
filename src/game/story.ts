@@ -64,9 +64,9 @@ export interface StoryDef {
   title: Key;
   shots: readonly Shot[];
   /**
-   * The frames of the new heroine (?hero=new, src/game/wardrobe.ts heroNew; the customer's word of 2026-12-12 «все 11 -
-   * ок»): her own pictures and moves for the same lines in the same order. The world's player shows them when its `hers`
-   * says so (setStories); without them, or without her, `shots`.
+   * The heroine's own frames (the customer's word of 2026-12-12 «все 11 - ок»): her pictures and moves for the same
+   * lines in the same order. The world's player shows them unless its `hers` says no (setStories; the first world's
+   * wait for the prologue's pack, which carries them); without them, `shots`.
    */
   hers?: readonly Shot[];
 }
@@ -289,7 +289,7 @@ export function fitOf(w: number, h: number, frame = 960 / 536): [number, number]
 }
 
 /** The player of the world's scenes: the overlay, its own small renderer while a scene is on screen, the lines. */
-export function createStoryPlayer(g: Game, stories: readonly StoryDef[], scope: WorldScope, hers: () => boolean = () => false): StoryPlayer {
+export function createStoryPlayer(g: Game, stories: readonly StoryDef[], scope: WorldScope, hers: () => boolean = () => true): StoryPlayer {
   const root = document.getElementById('story')!, sub = document.getElementById('storySub')!, skipBtn = document.getElementById('storySkip')!;
   const log: ShownFrame[] = [];
   let active: StoryDef | null = null, index = -1, elapsed = 0, pass = 0, fade = 1, held: number | null = null;
