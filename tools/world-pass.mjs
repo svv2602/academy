@@ -3246,14 +3246,19 @@ export async function playWorld(h, o = {}) {
         await gameSeconds(0.5);
         const from = await g(() => ({ x: window.__game.hero.root.position.x, z: window.__game.hero.root.position.z }));
         // the cat's way, sampled each frame: a world may hold it at a task's place (camTask.catAt) - its paws by what it went
-        await g(() => { const c = window.__game.cat.root.position; window.__catWay = { at: { x: c.x, z: c.z }, went: 0 };
-          const tick = () => { const w = window.__catWay; if (!w) return; const p = window.__game.cat.root.position; w.went += Math.hypot(p.x - w.at.x, p.z - w.at.z); w.at = { x: p.x, z: p.z }; requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+        await g(() => { const c = window.__game.cat.root.position; window.__catWay = { at: { x: c.x, z: c.z }, went: 0, onWay: 0, frames: 0, lifted: 0, maxLift: 0, jumps: 0, off: 0 };
+          const tick = () => { const w = window.__catWay; if (!w) return; const x = window.__game, p = x.cat.root.position, step = Math.hypot(p.x - w.at.x, p.z - w.at.z), lift = p.y - x.heroPrints.height(p.x, p.z);
+            w.went += step; w.at = { x: p.x, z: p.z }; w.frames++; if (lift >= 0.05) w.lifted++; w.maxLift = Math.max(w.maxLift, lift); if (step >= 2) w.jumps++; if (!x.heroPrints.ground(p.x, p.z)) w.off++; else if (lift < 0.05 && step < 2) w.onWay += step;
+            requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
         await page.keyboard.down('KeyW');
         try {
           await gameUntil((f) => Math.hypot(window.__game.hero.root.position.x - f.x, window.__game.hero.root.position.z - f.z) > 5, from, 6);
         } finally { await page.keyboard.up('KeyW'); }
         await gameSeconds(0.6);
-        const catWent = await g(() => { const w = window.__catWay; window.__catWay = null; return +(w?.went ?? 0).toFixed(2); });
+        const catWay = await g(() => { const w = window.__catWay; window.__catWay = null; return w; });
+        // the way it went on such ground, on its feet: a cat held at a task's place comes up to her over other ground
+        const catWent = +(catWay?.onWay ?? 0).toFixed(2);
+        const catHow = catWay ? `${catWay.went.toFixed(2)} m in all, ${catWay.frames} frames: lifted ${catWay.lifted} (up to ${catWay.maxLift.toFixed(3)} m), jumps ${catWay.jumps}, off such ground ${catWay.off}` : 'not sampled';
         const st = await g(() => window.__game.heroPrints.state());
         const went = await g((f) => +Math.hypot(window.__game.hero.root.position.x - f.x, window.__game.hero.root.position.z - f.z).toFixed(2), from);
         const laid = st.prints.filter((p) => p.who === 'hero').sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z));
@@ -3271,7 +3276,7 @@ export async function playWorld(h, o = {}) {
         // a paw each CAT_STRIDE (0.24 m) of the cat's way on such ground: at least half of that, the way it went measured
         const pawsDue = Math.floor(catWent / 0.24 / 2);
         if (run.cat && catWent >= 3) {
-          if (paws.length < pawsDue) problems.push(`${paws.length} paw print(s) of the cat for its ${catWent} m beside her ${laid.length}`);
+          if (paws.length < pawsDue) problems.push(`${paws.length} paw print(s) of the cat for its ${catWent} m beside her ${laid.length} (${catHow})`);
           else if (nearest > 2) problems.push(`the cat's paws ${nearest.toFixed(2)} m from her prints at the nearest`);
         }
         if (!st.shown || !st.inScene) problems.push(`the mesh is ${st.inScene ? '' : 'not in the scene and '}${st.shown ? 'shown' : 'hidden'}`);
@@ -3286,7 +3291,7 @@ export async function playWorld(h, o = {}) {
         if (stale.length) problems.push(`aged 120 s, ${stale.length} still lie`);
         if (!after.count && after.shown) problems.push('aged 120 s, none lies, yet the mesh is shown');
         if (problems.length) errors.push(`prints: ${mode} ${worldId}: walking ${went} m on ${run.ground} at ${run.x.toFixed(1)}, ${run.z.toFixed(1)}: ${problems.join('; ')}`);
-        console.log(`prints: «${worldId}» on ${run.ground}: ${went} m - ${laid.length} prints, the feet ${sides}, ${gaps.join(', ')} m apart; the cat went ${catWent} m: ${run.cat && catWent >= 3 ? `${paws.length} paws (${pawSides}), ${nearest.toFixed(2)} m from hers` : `not asked (${run.cat ? 'held, under 3 m' : 'its line off such ground'}): ${paws.length} paws`}; melted away in 120 s`);
+        console.log(`prints: «${worldId}» on ${run.ground}: ${went} m - ${laid.length} prints, the feet ${sides}, ${gaps.join(', ')} m apart; the cat went ${catWent} m on it (${catHow}): ${run.cat && catWent >= 3 ? `${paws.length} paws (${pawSides}), ${nearest.toFixed(2)} m from hers` : `not asked (${run.cat ? 'held, under 3 m' : 'its line off such ground'}): ${paws.length} paws`}; melted away in 120 s`);
       }
     }
   }
