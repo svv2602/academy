@@ -90,7 +90,7 @@ describe('her footprints (src/game/hero-prints.ts)', () => {
     expect(Array.from({ length: 50 }, () => catPaw(still, 0)).some((x) => x !== null)).toBe(false);
   });
 
-  it('both heroines have the bones of the feet it follows (the old model and the new one of ?hero=new)', () => {
+  it('the heroine has the bones of the feet it follows', () => {
     // the bone names in the JSON chunk of each model
     const names = (path: string) => {
       const buf = readFileSync(new URL(path, import.meta.url));
@@ -98,7 +98,7 @@ describe('her footprints (src/game/hero-prints.ts)', () => {
       const json = JSON.parse(buf.subarray(20, 20 + len).toString('utf8')) as { nodes?: { name?: string }[] };
       return new Set((json.nodes ?? []).map((n) => n.name));
     };
-    for (const path of ['../../public/models/hero/child.glb', '../../public/models/hero-new/child.glb']) {
+    for (const path of ['../../public/models/hero-new/child.glb']) {
       const have = names(path);
       for (const f of FEET) expect(have.has(f), `${path}: ${f}`).toBe(true);
     }

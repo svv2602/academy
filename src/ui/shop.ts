@@ -31,7 +31,7 @@ import { SUPPLY_LOOK } from './supplies';
 import { t, tf, voiceText, type Key, type SpokenKey } from './strings';
 import { DRESS, HAIR } from './ui';
 import { wearSatchel } from '../game/satchel';
-import { DRESSES, HAIRDOS, PATTERNS, SEASON_WEAR, SHOES, TINTLESS, grantEarned, hasWear, heroNew, outfitOf, placeSeasonNow, putSeason, seasonWear, setShoeColor, setWearColor, wear as wearOutfit, wearSeason as putSeasonOn, type SeasonWearId } from '../game/wardrobe';
+import { DRESSES, HAIRDOS, PATTERNS, SEASON_WEAR, SHOES, TINTLESS, grantEarned, hasWear, outfitOf, placeSeasonNow, putSeason, seasonWear, setShoeColor, setWearColor, wear as wearOutfit, wearSeason as putSeasonOn, type SeasonWearId } from '../game/wardrobe';
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 
@@ -463,7 +463,6 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
       if (closet && !CLOSET_TABS.includes(tb.id)) continue;            // the wardrobe at home: its tabs only
       if (isWearer(tb.id) && !petOpen(save, tb.id)) continue;   // a pet's tab once it is found
       if (tb.id === 'finds' && !forSale().length) continue;       // the finds' once one is found (PLAY-40)
-      if (tb.id === 'season' && !heroNew()) continue;              // the new heroine's season wear only
       if (tb.id === 'cat') { const br = document.createElement('span'); br.className = 'tab-break'; tabs.appendChild(br); }
       const b = button(tb.id === tab ? 'sel' : '', signHtml(`tab-${tb.id}`, tb.icon), () => {
         const was = tab;
@@ -489,8 +488,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
       // the colours first, as they always were; the patterns she has under them (scrolled to on a low screen). The new
       // heroine's colours re-paint the dress or the hairdo she wears (src/game/hero-tint.ts), and «↻» gives it back its
       // own; none while one is tried on, none for a dress of its own colours (TINTLESS)
-      if (!heroNew()) items.appendChild(swatches(key === 'dress' ? DRESS : HAIR, save[key], (c) => { save[key] = c; hooks.applyLook(); hooks.persist(); }));
-      else if (!wearTry && !(key === 'dress' && TINTLESS.includes(outfitOf(save).cut))) {
+      if (!wearTry && !(key === 'dress' && TINTLESS.includes(outfitOf(save).cut))) {
         const slot = key === 'dress' ? 'cut' : 'hair', now = outfitOf(save)[slot === 'cut' ? 'cutColor' : 'hairColor'];
         const row = swatches(key === 'dress' ? DRESS : HAIR, now ?? '', (c) => { if (setWearColor(save, slot, c)) { hooks.applyLook(); hooks.persist(); } });
         const own = button(now === null ? 'sel own' : 'own', '↻', () => { if (setWearColor(save, slot, null)) { hooks.applyLook(); hooks.persist(); } cheer(); render(); });
@@ -499,11 +497,9 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
         items.appendChild(row);
       }
       if (key === 'dress') renderWardrobe(PATTERNS, outfitOf(save).pattern);
-      if (heroNew()) {
-        const now = outfitOf(save);
-        if (key === 'dress') renderHerWear(DRESSES, now.cut); else renderHerWear(HAIRDOS, now.hairdo);
-        if (wearTry && wearTry.startsWith(key === 'dress' ? 'cut-' : 'hair-')) { renderWearAct(); return; }
-      }
+      const now = outfitOf(save);
+      if (key === 'dress') renderHerWear(DRESSES, now.cut); else renderHerWear(HAIRDOS, now.hairdo);
+      if (wearTry && wearTry.startsWith(key === 'dress' ? 'cut-' : 'hair-')) { renderWearAct(); return; }
       renderAct(null);
       return;
     }

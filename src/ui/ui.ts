@@ -34,7 +34,6 @@ import { scrollCue } from './scroll-cue';
 import { addStrings, isSharedKey, lang, setChildName, t, tf, type Key } from './strings';
 import { strings as parentStrings } from '../s2/strings-parents';
 import { cheer } from '../game/hero-acts';
-import { heroNew } from '../game/wardrobe';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -234,15 +233,10 @@ export function initStart(sel: { dress: string; hair: string; name: string }, ha
   };
   applyText();
   const name = $<HTMLInputElement>('name');
-  if (heroNew()) {
-    // the new heroine has her own name, Ліра (the customer's word of 2026-12-12: «ок, верни Лира»): nothing is asked, the
-    // lines call her by it; the save's own name stays where it is, unread
-    name.closest('.row')?.classList.add('hidden');
-    setChildName(HERO_VOC);
-  } else {
-    name.value = sel.name; setChildName(sel.name);
-    name.addEventListener('input', () => { sel.name = name.value.trim().slice(0, 20); setChildName(sel.name); });
-  }
+  // the heroine has her own name, Ліра (the customer's word of 2026-12-12: «ок, верни Лира»): nothing is asked, the
+  // lines call her by it; the save's own name stays where it is, unread
+  name.closest('.row')?.classList.add('hidden');
+  setChildName(HERO_VOC);
   const fill = (id: string, colors: string[], key: 'dress' | 'hair') => {
     const box = $(id);
     for (const c of colors) {

@@ -2,111 +2,17 @@ import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { gltf, type Rig } from '../core/assets';
 import type { WardrobeSave } from '../core/save';
-import ZONES from './hero-zones.json';
 import { createFeet, type Feet } from './hero-feet';
 import { mainHue, paintPart, partCover, type PartTexels } from './hero-tint';
 import { amuletParts, appendWear, boneNames, bootsOn, NO_CUT, wearMaterial, wearParts, type SeasonThing, type WearRow, type WearUniforms } from './hero-season';
 import type { Season } from './season';
-import { cutOf, heroNew, outfitOf, patternAt, sleeveAt, trimAt, type Outfit, type Paint } from './wardrobe';
+import { outfitOf, type Outfit } from './wardrobe';
 
 /**
- * The look the start screen picks, and the wardrobe (./wardrobe.ts): the pattern of the dress, the shoes. The heroine has
- * the hairstyle of her model (TECH-14); an older save's one is not read.
+ * The look the start screen picks, and the wardrobe (./wardrobe.ts): her dress and hairdo, their colours, the shoes.
  */
 export interface Look { dress: string; hair: string; wardrobe?: WardrobeSave }
 
-/**
- * The map of the zones of her texture (tools/hero/zones.mjs, public/hero/zones.webp): per texel its zone (the low 4 bits
- * of `zone`) and, for the dress, its point of the body (`point`: the whole periods of the height in the high 4 bits of
- * `zone`, the rest of it and the way round in two bytes). Null when it could not be read: the wardrobe then paints
- * nothing (the plain dress, the shoes as modelled), the game goes on.
- */
-interface Zones { zone: Uint8Array; point: Uint8Array }
-async function loadZones(size: number): Promise<Zones | null> {
-  try {
-    const r = await fetch(`${import.meta.env.BASE_URL}${ZONES.file}`);
-    if (!r.ok) return null;
-    const bmp = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-    if (bmp.width !== size || bmp.height !== size) { bmp.close(); return null; }
-    const c = document.createElement('canvas'); c.width = c.height = size;
-    const g = c.getContext('2d', { willReadFrequently: true })!;
-    g.drawImage(bmp, 0, 0); bmp.close();
-    const d = g.getImageData(0, 0, size, size).data, n = size * size;
-    const zone = new Uint8Array(n), point = new Uint8Array(2 * n);
-    for (let i = 0; i < n; i++) { zone[i] = d[4 * i]; point[2 * i] = d[4 * i + 1]; point[2 * i + 1] = d[4 * i + 2]; }
-    return { zone, point };
-  } catch {
-    return null;
-  }
-}
-
-/** How far the middle of a puffed sleeve stands out of the model's short one (model units: 1.5 cm). */
-export const PUFF = 0.015;
-/**
- * Puffed sleeves (the wardrobe's cut, ./wardrobe.ts CUTS): the vertices of the model's short sleeves (zone `sleeve` of the
- * map at their texel) pushed out along their normal, most in the middle of the sleeve and nothing at its seam and at its
- * cuff. Vertices at one place (the texture's seams split them) move together, by their mean normal: no crack opens.
- * `set(on)` puts the sleeves' vertices where the puff wants them or back where the model has them.
- */
-function puffOf(mesh: THREE.SkinnedMesh, zones: Zones, size: number) {
-  const geo = mesh.geometry, P = geo.getAttribute('position') as THREE.BufferAttribute, N = geo.getAttribute('normal') as THREE.BufferAttribute;
-  const UV = geo.getAttribute('uv') as THREE.BufferAttribute, sk = mesh.skeleton;
-  if (!P || !N || !UV) return null;
-  const bind = (name: string) => {
-    const i = sk.bones.findIndex((b) => b.name === name);
-    return i < 0 ? null : new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[i].clone().invert());
-  };
-  const arms = ['l', 'r'].map((s) => {
-    const U = bind(`upperarm_${s}`), H = bind(`hand_${s}`);
-    if (!U || !H) return null;
-    const dir = H.clone().sub(U), len = dir.length();
-    return { U, dir: dir.normalize(), len };
-  });
-  if (!arms[0] || !arms[1]) return null;
-  // the places of the sleeves' vertices, each with its vertices, mean normal and part of the arm from the shoulder
-  const at = new Map<string, { vs: number[]; n: THREE.Vector3; p: THREE.Vector3 }>(), v3 = new THREE.Vector3();
-  for (let v = 0; v < P.count; v++) {
-    const x = Math.min(size - 1, Math.floor(UV.getX(v) * size)), y = Math.min(size - 1, Math.floor(UV.getY(v) * size));
-    if ((zones.zone[y * size + x] & 15) !== ZONES.zone.sleeve) continue;
-    v3.fromBufferAttribute(P, v);
-    const k = `${Math.round(v3.x * 1e4)},${Math.round(v3.y * 1e4)},${Math.round(v3.z * 1e4)}`;
-    const e = at.get(k) ?? { vs: [], n: new THREE.Vector3(), p: v3.clone() };
-    e.vs.push(v); e.n.add(new THREE.Vector3().fromBufferAttribute(N, v)); at.set(k, e);
-  }
-  // the vertices of the same places that are not of the sleeve's texels (the other side of a seam) move with them
-  for (let v = 0; v < P.count; v++) {
-    v3.fromBufferAttribute(P, v);
-    const e = at.get(`${Math.round(v3.x * 1e4)},${Math.round(v3.y * 1e4)},${Math.round(v3.z * 1e4)}`);
-    if (e && !e.vs.includes(v)) { e.vs.push(v); e.n.add(new THREE.Vector3().fromBufferAttribute(N, v)); }
-  }
-  const places = [...at.values()].map((e) => {
-    const A = arms[e.p.x >= 0 ? 0 : 1]!;
-    return { ...e, n: e.n.normalize(), t: e.p.clone().sub(A.U).dot(A.dir) / A.len };
-  });
-  if (!places.length) return null;
-  // her own copy of the geometry: the clones of the model share the loaded one, and its places stay the model's
-  mesh.geometry = geo.clone();
-  const PA = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
-  const lo = Math.min(...places.map((e) => e.t)), hi = PUFF_CUFF;
-  const base = new Float32Array(3 * PA.count);
-  for (let v = 0; v < PA.count; v++) { base[3 * v] = PA.getX(v); base[3 * v + 1] = PA.getY(v); base[3 * v + 2] = PA.getZ(v); }
-  let on = false;
-  return {
-    /** How many places of the sleeves move (the walkthrough's measure). */
-    places: places.length,
-    set(want: boolean) {
-      if (want === on) return;
-      on = want;
-      for (const e of places) {
-        const f = Math.max(0, Math.min(1, (e.t - lo) / (hi - lo))), k = want ? PUFF * Math.sin(Math.PI * f) ** 0.7 : 0;
-        for (const v of e.vs) PA.setXYZ(v, base[3 * v] + e.n.x * k, base[3 * v + 1] + e.n.y * k, base[3 * v + 2] + e.n.z * k);
-      }
-      PA.needsUpdate = true;
-    },
-  };
-}
-/** Where the puff ends: the cuff of the model's sleeve, in parts of the arm from the shoulder (tools/hero/zones.mjs SLEEVE_END). */
-const PUFF_CUFF = 0.17;
 
 /** Game animation names -> clips of the Universal Animation Library. */
 const CLIPS: Record<string, string> = {
@@ -159,16 +65,11 @@ export function carryIdle(idle: THREE.AnimationClip, carry: THREE.AnimationClip)
 
 /**
  * Her clips whose feet the scaled pelvis leaves off the ground: the pelvis is scaled by her legs (`scaledPelvis`), but a
- * child's legs are not the library's in proportion, and with the knees bent deep (a crouch) the feet came 4.5 cm over the
- * ground. `groundClips` puts each down by its lowest foot against Idle's.
+ * child's legs are not the library's in proportion (big shoes, a high ankle), so every clip that bends the knees deep put
+ * her feet up to 4.7 cm into the ground (the block heroine, 2026-12-11). `groundClips` puts each down by its lowest foot
+ * against Idle's.
  */
-const GROUNDED = ['Crouch'];
-/**
- * The new heroine (?hero=new): her legs are shorter still against her pelvis (big shoes, a high ankle), so every clip
- * that bends the knees deep put her feet up to 4.7 cm into the ground (the block heroine, 2026-12-11): those go down
- * to Idle's ground the same way.
- */
-const GROUNDED_NEW = ['Crouch', 'Jump', 'Land', 'Plant', 'Kneel'];
+const GROUNDED = ['Crouch', 'Jump', 'Land', 'Plant', 'Kneel'];
 /** The foot bones a pose stands on (the measure of the block heroine of tools/shot.mjs). */
 const FEET = ['foot_l', 'foot_r', 'ball_l', 'ball_r'];
 /**
@@ -332,12 +233,6 @@ export async function buildAdult(look: Look & { trim?: string }, height: number,
   return { root, model, clips, setLook, headBone: bones.Head, bones };
 }
 
-/**
- * The new heroine (step A of her replacement, the customer's word of 2026-12-11): ?hero=new loads her model
- * (hero-new/child, out of the first load: tools/world-files.mjs HERO_NEW) in place of hero/child. Until her own zones and
- * parts are made, her texture is shown as it is: the look's colours, patterns and sleeves do not touch it.
- */
-export { heroNew } from './wardrobe';
 
 /**
  * The parts of the new heroine's one mesh (tools/hero/parts.py: the vertex attribute _PART, its table in the mesh's
@@ -422,18 +317,11 @@ function tintOf(mesh: THREE.SkinnedMesh, mat: THREE.MeshStandardMaterial) {
   };
 }
 
-/** Texture regions the look re-paints: found by the colour of the texel (thresholds of the TECH-14 probe). */
-const DRESS = 1, HAIR = 2;
-function region(h: number, s: number, l: number) {
-  if (h > 0.17 && h < 0.45 && s > 0.15 && l > 0.3) return DRESS;
-  if (l < 0.36 && (h < 0.12 || h > 0.95) && !(l < 0.12 && s < 0.2)) return HAIR;   // hair and brows, not eyes and lashes
-  return 0;
-}
-
 /**
- * The heroine (TECH-14): one child model with one texture on the 65-bone UAL skeleton of the game, so the clips of
- * hero/anims play on it unchanged except for the pelvis translation, scaled to her shorter legs. The dress and the hair
- * are re-painted in the texture; the hairstyle is the model's own.
+ * The heroine (hero-new/child; the only one since 2026-12-12, the customer: the game begins anew with her): one mesh with
+ * one atlas on the 65-bone UAL skeleton of the game, so the clips of hero/anims play on it unchanged except for the
+ * pelvis translation, scaled to her shorter legs. Her dresses and hairdos are parts of the mesh (`partsOf`), their
+ * colours painted in their own parts of the atlas (./hero-tint.ts).
  */
 export async function buildHero(look: Look): Promise<Rig & {
   setLook(l: Look): void; headBone: THREE.Object3D; shoulder: number;
@@ -445,7 +333,7 @@ export async function buildHero(look: Look): Promise<Rig & {
    */
   worldClips(file: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }): Map<string, THREE.AnimationClip>;
   /**
-   * The new heroine only (?hero=new): puts on the things of her season wear (./hero-season.ts), none with []. Its model
+   * Puts on the things of her season wear (./hero-season.ts), none with []. Its model
    * is brought on the first call with things and glued onto her mesh; resolves with whether they are on (false without
    * the model: no network, an old build). Never rejects.
    */
@@ -462,12 +350,10 @@ export async function buildHero(look: Look): Promise<Rig & {
    */
   wearAmulet?(lit: readonly Season[] | null): Promise<boolean>;
 }> {
-  const fresh = heroNew();
-  const zonesWait = fresh ? Promise.resolve(null) : loadZones(ZONES.size);
-  const [src, anims] = await Promise.all([gltf(fresh ? 'hero-new/child' : 'hero/child'), gltf('hero/anims')]);
+  const [src, anims] = await Promise.all([gltf('hero-new/child'), gltf('hero/anims')]);
   const model = cloneSkinned(src.scene);
   const [mesh] = skinned(model);
-  if (fresh) showParts(mesh.geometry, OWN_PARTS);
+  showParts(mesh.geometry, OWN_PARTS);
   const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
   mesh.material = mat;
   mat.metalness = 0;
@@ -482,7 +368,7 @@ export async function buildHero(look: Look): Promise<Rig & {
     for (const t of clip.tracks) if (t.name === 'pelvis.position') t.values = t.values.map((v) => v * by);
   };
   const clips = gameClips(anims.animations, scaledPelvis(restPelvis / restY(anims.scene)));
-  groundClips(model, clips, fresh ? GROUNDED_NEW : GROUNDED);
+  groundClips(model, clips, GROUNDED);
   const carry = clips.get('Carry'), idleClip = clips.get('Idle');
   if (carry && idleClip) clips.set('CarryIdle', carryIdle(idleClip, carry));
   // A world's file of clips has the same UAL skeleton: its pelvis goes through the same scaling, by its own rest pose.
@@ -495,7 +381,7 @@ export async function buildHero(look: Look): Promise<Rig & {
   mixer.update(0);
   model.updateMatrixWorld(true);
   mesh.computeBoundingBox();
-  if (fresh) shownBox(mesh);   // the box of all her parts would hold the tallest hairdo
+  shownBox(mesh);   // the box of all her parts would hold the tallest hairdo
   const scale = HERO_TOP / mesh.boundingBox!.max.y;
   const shoulder = bones.upperarm_l.getWorldPosition(new THREE.Vector3()).y * scale;
   mixer.stopAllAction(); mixer.uncacheRoot(model);   // back to the rest pose
@@ -504,181 +390,66 @@ export async function buildHero(look: Look): Promise<Rig & {
   model.updateMatrixWorld(true);
   const feet = createFeet(mesh, bones);
 
-  if (fresh) {
-    // the new heroine's texture is shown as it is (an atlas of 2048², parts.py): no pass over its texels, only her shoes
-    mat.map!.anisotropy = 4;
-    const table = JSON.parse(String(mesh.userData.parts ?? '[]')) as PartRow[];
-    let shown = OWN_PARTS.join();
-    const tint = tintOf(mesh, mat);
-    // her season wear (./hero-season.ts): its table once glued, the things on, the shader's uniforms
-    let wearTable: WearRow[] = [], things: readonly SeasonThing[] = [], amulet: readonly Season[] | null = null, wearU: WearUniforms | null = null, last = look, free = true;
-    const isDress = (p: number) => p === OWN_DRESS || (p >= 10 && p < 30);
-    // the height of her ankles in her bind pose: her body (the shoes) below it is not drawn under boots
-    const ankle = (() => {
-      model.updateMatrixWorld(true);
-      const at = (b: THREE.Object3D) => mesh.worldToLocal(b.getWorldPosition(new THREE.Vector3())).y;
-      return Math.max(at(bones.foot_l), at(bones.foot_r)) + ANKLE_UP;
-    })();
-    const setLook = (l: Look) => {
-      last = l;
-      const held = free ? things : things.filter((t) => t !== 'umbrella');
-      const outfit = outfitOf(l), own = partsOf(table, outfit), parts = [...new Set([...wearParts(own, wearTable, held, isDress), ...amuletParts(wearTable, things, amulet)])].sort((a, b) => a - b);
-      if (parts.join() !== shown) { showParts(mesh.geometry, parts); shown = parts.join(); }
-      if (wearU) wearU.ankle.value = bootsOn(things) ? ankle : NO_CUT;
-      // the dress, and the hair with the scalp under a hairdo (it has the texels of her own hair), in their colours
-      const dress = own.find(isDress)!;
-      const hair = own.find((p) => p === OWN_HAIR || p >= 30);
-      tint.set([[dress, outfit.cutColor], ...(hair === undefined || hair === OWN_HAIR ? [[OWN_HAIR, outfit.hairColor]] : [[hair, outfit.hairColor], [OWN_HAIR, outfit.hairColor]]) as [number, string | null][]]);
-      feet.set(outfit.shoes, outfit.shoeColor, bootsOn(things));
-    };
-    setLook(look);
-    let glued: Promise<boolean> | null = null;
-    const glue = () => (glued ??= (async () => {
-      try {
-        const src = await gltf('hero-season/season');
-        const [wear] = skinned(src.scene);
-        const map = (wear.material as THREE.MeshStandardMaterial).map;
-        if (!map) return false;
-        map.anisotropy = 4;
-        mesh.geometry.dispose();   // her buffers go: the glued ones are new
-        appendWear(mesh.geometry, boneNames(mesh), wear.geometry, boneNames(wear));
-        wearTable = JSON.parse(String(wear.userData.parts ?? '[]')) as WearRow[];
-        wearU = wearMaterial(mat, map);
-        shown = '';
-        return true;
-      } catch { glued = null; return false; }
-    })());
-    const wearSeason = async (next: readonly SeasonThing[]) => {
-      if (next.length && !(await glue())) return false;
-      things = [...next];
-      setLook(last);
-      return true;
-    };
-    const wearAmulet = async (lit: readonly Season[] | null) => {
-      if (lit !== null && !(await glue())) return false;
-      amulet = lit === null ? null : [...lit];
-      setLook(last);
-      return lit !== null;
-    };
-    const handFree = (on: boolean) => {
-      if (on === free) return;
-      free = on;
-      if (things.includes('umbrella')) setLook(last);
-    };
-    const root = new THREE.Group(); root.add(model);
-    return { root, model, clips, setLook, headBone: bones.Head, shoulder, worldClips, feet, wearSeason, handFree, wearAmulet };
-  }
-
-  // The look: dress and hair texels are found once in the source texture; a new colour keeps each texel's shading
-  // (its lightness against the mean of its region). The wardrobe's zones (shoes, socks, the dress's gutter) come from
-  // the map, read while the model loads.
-  const source = mat.map!;
-  const img = source.image as CanvasImageSource & { width: number; height: number };
-  const canvas = document.createElement('canvas'); canvas.width = img.width; canvas.height = img.height;
-  const g = canvas.getContext('2d', { willReadFrequently: true })!;
-  g.drawImage(img, 0, 0);
-  const orig = g.getImageData(0, 0, canvas.width, canvas.height);
-  const n = orig.data.length / 4, regions = new Uint8Array(n), light = new Float32Array(n), mean = [0, 0, 0], count = [0, 0, 0];
-  const col = new THREE.Color(), hsl = { h: 0, s: 0, l: 0 };
-  for (let i = 0; i < n; i++) {
-    const p = orig.data;
-    col.setRGB(p[4 * i] / 255, p[4 * i + 1] / 255, p[4 * i + 2] / 255, THREE.SRGBColorSpace).getHSL(hsl, THREE.SRGBColorSpace);
-    const r = region(hsl.h, hsl.s, hsl.l);
-    regions[i] = r; light[i] = hsl.l; mean[r] += hsl.l; count[r]++;
-  }
-  for (const r of [DRESS, HAIR]) mean[r] /= Math.max(1, count[r]);
-  const zones = await zonesWait;
-  const zoneMap = zones && img.width === ZONES.size && img.height === ZONES.size ? zones : null;
-  // the mean lightness of the shoes, the socks, the sleeves and the arms, for their shading in a new colour
-  const zoneMean = new Map<number, number>();
-  if (zoneMap) {
-    for (const z of [ZONES.zone.shoes, ZONES.zone.socks, ZONES.zone.sleeve, ZONES.zone.arm]) {
-      let sum = 0, k = 0;
-      for (let i = 0; i < n; i++) if ((zoneMap.zone[i] & 15) === z) { sum += light[i]; k++; }
-      zoneMean.set(z, k ? sum / k : 0.5);
-    }
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = source.wrapS; tex.wrapT = source.wrapT; tex.anisotropy = 4;
-  mat.map = tex;
-
-  const hslOf = new Map<string, { h: number; s: number; l: number }>();
-  const target = (hex: string) => {
-    let t = hslOf.get(hex);
-    if (!t) { t = { h: 0, s: 0, l: 0 }; new THREE.Color(hex).getHSL(t, THREE.SRGBColorSpace); hslOf.set(hex, t); }
-    return t;
+  // the new heroine's texture is shown as it is (an atlas of 2048², parts.py): no pass over its texels, only her shoes
+  mat.map!.anisotropy = 4;
+  const table = JSON.parse(String(mesh.userData.parts ?? '[]')) as PartRow[];
+  let shown = OWN_PARTS.join();
+  const tint = tintOf(mesh, mat);
+  // her season wear (./hero-season.ts): its table once glued, the things on, the shader's uniforms
+  let wearTable: WearRow[] = [], things: readonly SeasonThing[] = [], amulet: readonly Season[] | null = null, wearU: WearUniforms | null = null, last = look, free = true;
+  const isDress = (p: number) => p === OWN_DRESS || (p >= 10 && p < 30);
+  // the height of her ankles in her bind pose: her body (the shoes) below it is not drawn under boots
+  const ankle = (() => {
+    model.updateMatrixWorld(true);
+    const at = (b: THREE.Object3D) => mesh.worldToLocal(b.getWorldPosition(new THREE.Vector3())).y;
+    return Math.max(at(bones.foot_l), at(bones.foot_r)) + ANKLE_UP;
+  })();
+  const setLook = (l: Look) => {
+    last = l;
+    const held = free ? things : things.filter((t) => t !== 'umbrella');
+    const outfit = outfitOf(l), own = partsOf(table, outfit), parts = [...new Set([...wearParts(own, wearTable, held, isDress), ...amuletParts(wearTable, things, amulet)])].sort((a, b) => a - b);
+    if (parts.join() !== shown) { showParts(mesh.geometry, parts); shown = parts.join(); }
+    if (wearU) wearU.ankle.value = bootsOn(things) ? ankle : NO_CUT;
+    // the dress, and the hair with the scalp under a hairdo (it has the texels of her own hair), in their colours
+    const dress = own.find(isDress)!;
+    const hair = own.find((p) => p === OWN_HAIR || p >= 30);
+    tint.set([[dress, outfit.cutColor], ...(hair === undefined || hair === OWN_HAIR ? [[OWN_HAIR, outfit.hairColor]] : [[hair, outfit.hairColor], [OWN_HAIR, outfit.hairColor]]) as [number, string | null][]]);
+    feet.set(outfit.shoes, outfit.shoeColor, bootsOn(things));
   };
-  const rgb = (t: { h: number; s: number; l: number }, l: number) => {
-    col.setHSL(t.h, t.s, Math.min(0.92, Math.max(0.04, l)), THREE.SRGBColorSpace);
-    const o = col.getHex(THREE.SRGBColorSpace);
-    return [o >> 16, (o >> 8) & 255, o & 255];
-  };
-  const put = (d: Uint8ClampedArray, i: number, t: { h: number; s: number; l: number }, l: number) => {
-    d.set(rgb(t, l), 4 * i);
-  };
-  const point = { h: 0, round: 0 };
-  const Z = ZONES.zone, isDress = (z: number) => z === Z.dress || z >= Z.edge;
-  function paint(dress: string, hair: string, outfit: Outfit) {
-    const out = g.createImageData(canvas.width, canvas.height), d = out.data;
-    d.set(orig.data);
-    const pattern = zoneMap && outfit.pattern !== 'plain' ? outfit.pattern : null;
-    const cut = pattern ? cutOf(pattern) : {};
-    // the zones of the arms the sleeves cover: the model's short sleeves (puffed), down to the wrists (long)
-    const sleeves = cut.sleeves === 'long' ? [Z.sleeve, Z.arm] : cut.sleeves ? [Z.sleeve] : [];
-    // the hair, and the dress plain or by its pattern (a pattern also takes the dress's gutter in the map: a seam of the
-    // texture's layout shows no line of the old colour); the trim over the pattern in the rings of the dress's edge; the
-    // sleeves by the pattern at each texel's point of the arm
-    const hairT = target(hair), dressT = target(dress);
-    for (let i = 0; i < n; i++) {
-      const r = regions[i];
-      if (r === HAIR) { put(d, i, hairT, hairT.l + (light[i] - mean[HAIR]) * 1.2); continue; }
-      const z = zoneMap ? zoneMap.zone[i] & 15 : 0;
-      const sleeve = sleeves.includes(z);
-      if (r !== DRESS && !(pattern && (isDress(z) || sleeve))) continue;
-      let t = dressT, add = 0, m = mean[DRESS];
-      if (pattern && (isDress(z) || sleeve)) {
-        const pt = zoneMap!.point, P = ZONES.period;
-        point.h = (zoneMap!.zone[i] >> 4) * P + ((pt[2 * i] + 0.5) / 256) * P;
-        point.round = (pt[2 * i + 1] + 0.5) / 256;
-        let at: Paint = sleeve ? sleeveAt(pattern, point, dress) : patternAt(pattern, point, dress);
-        const trim = cut.trim && z >= Z.edge ? trimAt(cut.trim, z - Z.edge, point.round) : null;
-        if (trim && (trim.cover ?? 1) < 1) {   // a trim's smoothed edge: its colour over the pattern's, by its cover
-          const u = target(at.color), v = target(trim.color), k = trim.cover!, s = (light[i] - m) * 1.2;
-          const a = rgb(u, u.l + at.light + s), b = rgb(v, v.l + trim.light + s);
-          for (let c = 0; c < 3; c++) d[4 * i + c] = Math.round(a[c] + (b[c] - a[c]) * k);
-          continue;
-        }
-        if (trim) at = trim;
-        t = target(at.color); add = at.light;
-        if (sleeve) m = zoneMean.get(z)!;
-      }
-      put(d, i, t, t.l + add + (light[i] - m) * 1.2);
-    }
-    // the shoes in their colour; the boots take the socks too
-    if (zoneMap && outfit.shoeColor) {
-      const t = target(outfit.shoeColor);
-      const zs = outfit.shoes === 'boots' ? [ZONES.zone.shoes, ZONES.zone.socks] : [ZONES.zone.shoes];
-      for (let i = 0; i < n; i++) {
-        const z = zoneMap.zone[i] & 15;
-        if (zs.includes(z)) put(d, i, t, t.l + (light[i] - zoneMean.get(z)!) * 1.2);
-      }
-    }
-    g.putImageData(out, 0, 0);
-    tex.needsUpdate = true;
-  }
-  const puff = zoneMap ? puffOf(mesh, zoneMap, ZONES.size) : null;
-  let painted = '';
-  function setLook(l: Look) {
-    const outfit = outfitOf(l);
-    const key = [l.dress, l.hair, outfit.pattern, outfit.shoes, outfit.shoeColor].join('|');
-    if (key !== painted) {   // a whole texture pass: only when something changes
-      paint(l.dress, l.hair, outfit); painted = key;
-      puff?.set(outfit.pattern !== 'plain' && cutOf(outfit.pattern).sleeves === 'puff');
-    }
-    feet.set(outfit.shoes, outfit.shoeColor);
-  }
   setLook(look);
-
+  let glued: Promise<boolean> | null = null;
+  const glue = () => (glued ??= (async () => {
+    try {
+      const src = await gltf('hero-season/season');
+      const [wear] = skinned(src.scene);
+      const map = (wear.material as THREE.MeshStandardMaterial).map;
+      if (!map) return false;
+      map.anisotropy = 4;
+      mesh.geometry.dispose();   // her buffers go: the glued ones are new
+      appendWear(mesh.geometry, boneNames(mesh), wear.geometry, boneNames(wear));
+      wearTable = JSON.parse(String(wear.userData.parts ?? '[]')) as WearRow[];
+      wearU = wearMaterial(mat, map);
+      shown = '';
+      return true;
+    } catch { glued = null; return false; }
+  })());
+  const wearSeason = async (next: readonly SeasonThing[]) => {
+    if (next.length && !(await glue())) return false;
+    things = [...next];
+    setLook(last);
+    return true;
+  };
+  const wearAmulet = async (lit: readonly Season[] | null) => {
+    if (lit !== null && !(await glue())) return false;
+    amulet = lit === null ? null : [...lit];
+    setLook(last);
+    return lit !== null;
+  };
+  const handFree = (on: boolean) => {
+    if (on === free) return;
+    free = on;
+    if (things.includes('umbrella')) setLook(last);
+  };
   const root = new THREE.Group(); root.add(model);
-  return { root, model, clips, setLook, headBone: bones.Head, shoulder, worldClips, feet };
+  return { root, model, clips, setLook, headBone: bones.Head, shoulder, worldClips, feet, wearSeason, handFree, wearAmulet };
 }

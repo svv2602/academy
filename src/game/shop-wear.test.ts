@@ -3,8 +3,6 @@ import { defaultSave } from '../core/save';
 import { buy, canBuy, dealOf, herWear, wearState } from './shop';
 import { DRESSES, HAIRDOS, WEAR_PRICE, WEAR_TRADE, hasWear, outfitOf } from './wardrobe';
 
-/** The game as it is shown: the new heroine (?hero=new) or the old one. */
-const shown = (search: string) => vi.stubGlobal('location', { search });
 afterEach(() => vi.unstubAllGlobals());
 
 describe('the new heroine\'s dresses and hairdos in the shop (the lead 2026-12-11)', () => {
@@ -16,7 +14,6 @@ describe('the new heroine\'s dresses and hairdos in the shop (the lead 2026-12-1
   });
 
   it('sells one with the new heroine shown: `buy` takes its price and puts it in her wardrobe', () => {
-    shown('?hero=new');
     const s = defaultSave(); s.stars = 30;
     expect(wearState(s, 'cut-mint')).toEqual({ kind: 'price', price: 20, short: 0 });
     expect(canBuy(s, 'cut-mint')).toBe(true);
@@ -30,11 +27,8 @@ describe('the new heroine\'s dresses and hairdos in the shop (the lead 2026-12-1
     expect([buy(s, 'cut-vyshyvanka'), canBuy(s, 'hair-buns')]).toEqual([false, false]);   // a trade's: never sold
   });
 
-  it('sells none while the old heroine is shown, and none is ever the deal of the day', () => {
-    shown('');
+  it('none is ever the deal of the day', () => {
     const s = defaultSave(); s.stars = 500;
-    expect([canBuy(s, 'cut-mint'), buy(s, 'hair-braids'), s.stars]).toEqual([false, false, 500]);
-    shown('?hero=new');
     for (let d = 1; d <= 60; d++) expect(dealOf(s, `2026-12-${String(d).padStart(2, '0')}`)?.id ?? '').not.toMatch(/^(cut|hair)-/);
   });
 });

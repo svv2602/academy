@@ -19,7 +19,7 @@ import type { Gear, Save } from '../core/save';
 import { dealDay, dealState, discounted, ranked } from './deal';
 import { artifactBack } from './artifacts';
 import { foundPets } from './pets';
-import { giveWear, hasWear, heroNew, isHerWear, isSeasonWear, SEASON_PRICE, WEAR_PRICE, WEAR_TRADE } from './wardrobe';
+import { giveWear, hasWear, isHerWear, isSeasonWear, SEASON_PRICE, WEAR_PRICE, WEAR_TRADE } from './wardrobe';
 
 export type Slot = keyof Gear;
 /** The world whose artifact is the Crystal of Light. */
@@ -205,7 +205,7 @@ function forSale(s: Save, id: string): boolean {
   const it = goods(id);
   if (!it || it.price === undefined) return false;
   if (isPetItem(it)) return !s.owned.includes(id) && petOpen(s, it.pet);
-  if (isHerWearGood(it)) return heroNew() && !hasWear(s, id);
+  if (isHerWearGood(it)) return !hasWear(s, id);
   return isSupply(it) ? stock(s, it.id) < STOCK_MAX : !has(s, id);
 }
 

@@ -43,10 +43,11 @@ her, weights on her skeleton, the smooth cap of hair under the hat and the atlas
 with its pompoms (our own shapes and knit picture, in place of a generated hat the customer turned down on 2026-12-11)
 and the medallion of the Wheel of the Year.
 
-Heroine as a child (TECH-14; `models-src/hero/child.glb`, built with `tools/hero/`): the mesh and its texture
+Heroine as a child before 2026-12-12 (TECH-14; `models-src/hero/child.glb` until then, built with `tools/hero/`; no
+longer in the game since the new heroine replaced her): the mesh and its texture
 were generated with the Meshy service (https://www.meshy.ai) on a paid plan on 2026-11-15; under Meshy's terms for
 paid plans the model belongs to the customer (not CC0). Skeleton and animations: Quaternius "Universal Animation
-Library" — CC0 1.0. The queen keeps the heroine models above. Her four normal maps (the hair, the head, the outfit and the arms:
+Library" — CC0 1.0 (the clips are still the game's, `hero/anims.glb`). The queen keeps the heroine models above. Her four normal maps (the hair, the head, the outfit and the arms:
 `T_Hair_2_Normal`, `T_Superhero_Female_Normal`, `T_Ranger_Normal`, `T_Regular_Female_Normal`) were taken out of
 `models-src/hero/base.glb` and `ranger.glb` by the customer's decision of 2026-12-02 (`tools/no-normals.mjs`: 1.3 MB of the
 first load for one character); the kits' models on their pages have them.

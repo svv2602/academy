@@ -18,16 +18,15 @@ const onDisk = readdirSync(join(root, 'public/models'), { recursive: true, withF
   .map((e) => join(e.parentPath, e.name).slice(join(root, 'public').length + 1).split('\\').join('/'))
   .sort();
 const listed = JSON.parse(readFileSync(join(root, 'tools/models-used.json'), 'utf8'));
-// The new heroine (public/models/hero-new/, src/game/hero.ts heroNew) is loaded only behind ?hero=new: the walkthroughs
-// play the old one, so her folder is not in their list; the walkthrough with E2E_HERO=new requests it. Only her model
-// and its texture may lie there.
+// The heroine (public/models/hero-new/, part of the installation since 2026-12-12): every walkthrough requests her
+// folder, so it is in their list like any model; only these files may lie there -
 // her model, its texture and the pictures of the shop's tiles of her dresses and hairdos (tools/hero/icons.py)
 const ICONS = ['cut-blue', 'cut-lavender', 'cut-mint', 'cut-own', 'cut-peach', 'cut-pink', 'cut-vyshyvanka', 'cut-yellow',
   'hair-bob-daisy', 'hair-braids', 'hair-buns', 'hair-chestnut-bob', 'hair-curls', 'hair-own', 'hair-ponytail'];
 const HERO_NEW = ['models/hero-new/child.glb', ...ICONS.map((id) => `models/hero-new/icons/${id}.webp`), 'models/hero-new/tex/T_HeroNew_BaseColor.webp'];
 const heroNew = (p) => p.startsWith('models/hero-new/');
-// her season wear (public/models/hero-season/, tools/hero/season.py), behind the same flag: one model, its atlas and
-// the pictures of its tiles in the shop (tools/hero/icons.py)
+// her season wear (public/models/hero-season/, tools/hero/season.py), lazy: one model, its atlas and the pictures of
+// its tiles in the shop (tools/hero/icons.py)
 const SEASON_IDS = ['boots', 'hat', 'jacket', 'mittens', 'raincoat', 'scarf', 'umbrella', 'wellies'];
 const HERO_SEASON = [...SEASON_IDS.map((id) => `models/hero-season/icons/season-${id}.webp`), 'models/hero-season/season.glb', 'models/hero-season/tex/T_HeroSeason_BaseColor.webp'];
 const heroSeason = (p) => p.startsWith('models/hero-season/');
@@ -47,15 +46,14 @@ describe('tools/models-used.json', () => {
 
   it('lists every file in public/models (no unused model is shipped)', () => {
     const known = new Set(listed);
-    const unlisted = onDisk.filter((p) => !known.has(p) && !heroNew(p) && !heroSeason(p));
+    const unlisted = onDisk.filter((p) => !known.has(p) && !heroSeason(p));
     expect(unlisted, `${unlisted.length} file(s) in public/ that no walkthrough requested: ${unlisted.join(', ')}. ${HOW}`).toEqual([]);
   });
 
-  it('the new heroine\'s folder holds her model, its texture and her tiles\' pictures only (loaded behind ?hero=new)', () => {
+  it('the heroine\'s folder holds her model, its texture and her tiles\' pictures only, and her season wear its own', () => {
     expect(onDisk.filter(heroNew)).toEqual(HERO_NEW);
-    expect(listed.filter(heroNew), 'the walkthroughs play the old heroine: her folder is not in the list').toEqual([]);
     expect(onDisk.filter(heroSeason)).toEqual(HERO_SEASON);
-    expect(listed.filter(heroSeason), 'nor her season wear').toEqual([]);
+    expect(listed.filter(heroSeason), 'her season wear is not in the list (the walkthroughs bring it lazily)').toEqual([]);
   });
 
   it('lists only files that exist in public/models', () => {

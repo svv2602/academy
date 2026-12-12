@@ -106,7 +106,7 @@ import { yearGiftsBlock } from './shot-year-gifts.mjs';
 import { prologueBlock } from './shot-prologue.mjs';
 import { PHONE_REQUESTS, clockOf, connectPhone } from './phone.mjs';
 import { preloadWatch } from './preload-unused.mjs';
-import { heroNewFolder, heroSeasonFolder } from './vite-worlds.mjs';
+import { heroSeasonFolder } from './vite-worlds.mjs';
 
 const [given = 'http://localhost:5173/', out = 'shots', mode = 'desktop'] = process.argv.slice(2);
 // on the phone (E2E_PHONE) the build is reached as http://localhost:<port> - the one origin its gate lets in (tools/phone.mjs);
@@ -122,8 +122,6 @@ const seed = process.env.E2E_SEED || '';   // ?seed= of the game (ARCH-08): the 
 const resAuto = process.env.E2E_RES === 'auto';
 // E2E_WARM=1: the game warms each world up as it is first drawn (&warm=1, src/core/warm.ts) - off until measured on S22
 const warmOn = process.env.E2E_WARM === '1';
-// E2E_HERO=new: the new heroine (&hero=new, src/game/hero.ts heroNew) - her model behind the flag, step A of her replacement
-const heroFlag = process.env.E2E_HERO === 'new' ? '&hero=new' : '';
 if (!['', '1', '2', '3', '4', '5'].includes(level)) { console.error(`bad E2E_LEVEL="${level}": expected 1, 2, 3, 4 or 5`); process.exit(2); }
 const usage = (msg) => { console.error(msg); process.exit(2); };
 // The size of the window and the way of control are separate things: a new size only says which group it is in.
@@ -1410,7 +1408,7 @@ try {
       } finally { await plain.close().catch(() => {}); }
     }
     // Everything below plays with ?debug: the reloads keep the address.
-    await page.goto(url + '?debug' + (process.env.Q ? `&q=${process.env.Q}` : '') + (seed ? `&seed=${encodeURIComponent(seed)}` : '') + (resAuto ? '&res=auto' : '') + (warmOn ? '&warm=1' : '') + heroFlag
+    await page.goto(url + '?debug' + (process.env.Q ? `&q=${process.env.Q}` : '') + (seed ? `&seed=${encodeURIComponent(seed)}` : '') + (resAuto ? '&res=auto' : '') + (warmOn ? '&warm=1' : '')
       + (worldId ? `&world=${encodeURIComponent(worldId)}` : ''));
     await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
     // The game's own font (src/style.css, public/fonts/): what Chrome really draws "Play" and a line with two of the
@@ -1477,13 +1475,12 @@ try {
         }).catch((e) => why(e));
         if (pip) throw new Error(`offline: Pip's model could not be brought into the cache: ${pip}`);
       }
-      // The new heroine (E2E_HERO=new): her folder is no part of the installation either (src/game/hero-new-load.ts). The
-      // game brings it into the cache "hero-new-<revision>" by itself once her model is built - waited for here, never
-      // fetched by the walkthrough: a launch without network finds her only if the game's own download did its work.
-      if (heroFlag) {
-        // her folder and, after it, her season wear's: a folder and a cache of its own (hero-season-<revision>)
+      // The heroine's season wear is no part of the installation (src/game/hero-new-load.ts; her own folder is, since
+      // 2026-12-12): the game brings it into the cache "hero-season-<revision>" by itself once her model is built - waited
+      // for here, never fetched by the walkthrough: a launch without network finds it only if the game's own download did its work.
+      {
         const root = new URL('..', import.meta.url).pathname;
-        for (const [cache, { rev, files }] of [['hero-new', heroNewFolder(root)], ['hero-season', heroSeasonFolder(root)]]) {
+        for (const [cache, { rev, files }] of [['hero-season', heroSeasonFolder(root)]]) {
           if (!files.length) continue;
           const her = await g(async ({ name, files }) => {
             const urls = files.map((f) => new URL(f, location.href).href);
@@ -1498,8 +1495,8 @@ try {
             }
             return `${have} of ${urls.length} of her files in the cache "${name}" after 60 s (caches: ${(await caches.keys()).join(', ')})`;
           }, { name: `${cache}-${rev}`, files }).catch((e) => why(e));
-          if (her) throw new Error(`offline: the game did not bring the new heroine's folder ${cache} into its cache: ${her}`);
-          console.log(`offline: the new heroine's ${files.length} files are in the cache "${cache}-${rev}", brought by the game`);
+          if (her) throw new Error(`offline: the game did not bring the heroine's folder ${cache} into its cache: ${her}`);
+          console.log(`offline: the heroine's ${files.length} files are in the cache "${cache}-${rev}", brought by the game`);
         }
       }
       // The pack of the logic tasks (LEARN-33) is no part of the installation either: the game brings it after "Play",
@@ -1959,13 +1956,12 @@ try {
       if (has('heroine')) {
         const fail = (what) => { throw new Error(`the heroine: ${what}`); };
         const FEET = 0.03;
-        // the new heroine (E2E_HERO=new, step A of her replacement): her texture stays as it is until her own zones
-        const fresh = !!heroFlag;
-        const body = await g(async ([feet, fresh]) => {
+        const GEAR_FITTED = false;
+        const body = await g(async (feet) => {
           const THREE = __game.THREE, { model, root } = __game.hero, meshes = [], bones = {};
           // the pivots of the shapes on her shoes (src/game/hero-feet.ts, hero-bow-l and the rest) are no bones of the game skeleton
           model.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); if (o.isBone && !/^hero-(bow|wing)-[lr]$/.test(o.name)) bones[o.name] = o; });
-          const out = { meshes: meshes.length, bones: Object.keys(bones).length, feet: [], seat: [], skin: 0, skinPainted: 0, dressPainted: 0 };
+          const out = { meshes: meshes.length, bones: Object.keys(bones).length, feet: [], seat: [] };
           if (meshes.length !== 1) return out;
           // Every clip of hers, sampled 13 times on a mixer of its own; the game's mixer poses her again in the next frame.
           const mixer = new THREE.AnimationMixer(model), v = new THREE.Vector3();
@@ -1990,43 +1986,23 @@ try {
           // the sitting clips: down to a seat, the feet under the pelvis
           for (const x of out.seat) if (!(x.pelvis < 0.8 * out.idlePelvis) || x.over > 0) out.feet.push(`${x.name}: the pelvis at its lowest ${x.pelvis.toFixed(3)} m (Idle ${out.idlePelvis.toFixed(3)}), a foot ${x.over.toFixed(3)} m over it`);
           mixer.uncacheRoot(model);
-          // The new heroine (tools/hero/parts.py): her own parts drawn only (src/game/hero.ts OWN_PARTS), her atlas as it is
-          if (fresh) {
-            const geo = meshes[0].geometry, part = geo.getAttribute('_part'), index = geo.index.array, drawn = new Set();
-            if (!part) { out.parts = 'no _part'; return out; }
-            for (let i = 0; i < index.length; i++) drawn.add(Math.round(part.getX(index[i])));
-            out.parts = [...drawn].sort((x, y) => x - y).join(',');
-            out.tris = index.length / 3;
-            const map = meshes[0].material.map;
-            out.atlas = map?.image?.getContext ? 'a canvas' : `${map?.image?.width}x${map?.image?.height}`;
-            return out;
-          }
-          // The painted texture against the file it was painted from: skin texels (orange hues, mid to light) unchanged.
-          const map = meshes[0].material.map, img = await createImageBitmap(await (await fetch(new URL(fresh ? 'models/hero-new/tex/T_HeroNew_BaseColor.webp' : 'models/hero/tex/T_Child_BaseColor.webp', document.baseURI))).blob());
-          const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
-          const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0);
-          const was = ctx.getImageData(0, 0, c.width, c.height).data;
-          if (!map?.image?.getContext || map.image.width !== c.width) { out.noCanvas = true; return out; }
-          const now = map.image.getContext('2d').getImageData(0, 0, c.width, c.height).data, col = new THREE.Color(), hsl = { h: 0, s: 0, l: 0 };
-          for (let i = 0; i < was.length; i += 4) {
-            col.setRGB(was[i] / 255, was[i + 1] / 255, was[i + 2] / 255, THREE.SRGBColorSpace).getHSL(hsl, THREE.SRGBColorSpace);
-            const changed = Math.abs(was[i] - now[i]) + Math.abs(was[i + 1] - now[i + 1]) + Math.abs(was[i + 2] - now[i + 2]) > 6;
-            if (changed) out.changed = (out.changed ?? 0) + 1;
-            if (hsl.h > 0.02 && hsl.h < 0.12 && hsl.s > 0.25 && hsl.l > 0.45 && hsl.l < 0.85) { out.skin++; if (changed) out.skinPainted++; }
-            if (hsl.h > 0.2 && hsl.h < 0.4 && hsl.s > 0.3 && hsl.l > 0.4 && changed) out.dressPainted++;
-          }
+          // her own parts drawn only (tools/hero/parts.py, src/game/hero.ts OWN_PARTS), her atlas as it is
+          const geo = meshes[0].geometry, part = geo.getAttribute('_part'), index = geo.index.array, drawn = new Set();
+          if (!part) { out.parts = 'no _part'; return out; }
+          for (let i = 0; i < index.length; i++) drawn.add(Math.round(part.getX(index[i])));
+          out.parts = [...drawn].sort((x, y) => x - y).join(',');
+          out.tris = index.length / 3;
+          const map = meshes[0].material.map;
+          out.atlas = map?.image?.getContext ? 'a canvas' : `${map?.image?.width}x${map?.image?.height}`;
           return out;
-        }, [FEET, fresh]);
+        }, FEET);
         if (body.meshes !== 1) fail(`${body.meshes} skinned meshes instead of the one child model`);
         if (body.bones !== 65) fail(`${body.bones} bones instead of the 65 of the game skeleton`);
         if (body.feet.length) fail(`the feet leave the ground by more than ${FEET * 100} cm (a sitting clip: not down to a seat, or a foot over the pelvis): ${body.feet.join(', ')}`);
         if (body.seat.length !== 3) fail(`${body.seat.length} sitting clips of hers (Sit, SitDown, SitUp expected): ${body.seat.map((x) => x.name).join(', ')}`);
-        if (fresh && body.parts !== '0,1,2') fail(`the new heroine draws the parts ${body.parts} instead of her own 0,1,2 (src/game/hero.ts OWN_PARTS)`);
-        if (fresh && body.atlas !== '2048x2048') fail(`the new heroine's texture is ${body.atlas}, not her atlas of 2048x2048 as it is`);
-        if (fresh) console.log(`the new heroine: parts ${body.parts}, ${body.tris} triangles drawn, her atlas ${body.atlas}`);
-        if (body.noCanvas) fail(`her texture is not the painted canvas of T_Child_BaseColor`);
-        if (!fresh && (!body.skin || body.skinPainted)) fail(`the look re-painted ${body.skinPainted} of ${body.skin} skin texels`);
-        if (!fresh && !body.dressPainted) fail('the look did not re-paint the dress');
+        if (body.parts !== '0,1,2') fail(`she draws the parts ${body.parts} instead of her own 0,1,2 (src/game/hero.ts OWN_PARTS)`);
+        if (body.atlas !== '2048x2048') fail(`her texture is ${body.atlas}, not her atlas of 2048x2048 as it is`);
+        console.log(`the heroine: parts ${body.parts}, ${body.tris} triangles drawn, her atlas ${body.atlas}`);
         // Pictures on open ground at the spawn, the camera close; waits in game time (__game.time).
         const gameWait = async (s) => {
           const t0 = await g(() => __game.time);
@@ -2050,16 +2026,13 @@ try {
         await shot('hero-jump');
         await g(() => __game.closeup(null));
         await g(([x, z]) => __game.teleport(x, z), back); await gameWait(1);
-        console.log(`the heroine: one model, feet on the ground in ${(await g(() => __game.hero.actions.size))} clips, ${body.skin} skin texels kept, ${body.dressPainted} dress texels painted`);
+        console.log(`the heroine: one model, feet on the ground in ${(await g(() => __game.hero.actions.size))} clips`);
 
-        // ---- her wardrobe (src/game/wardrobe.ts, the map of zones public/hero/zones.webp): every pattern re-paints the
-        // dress's zone and nothing out of the zones; a colour of the shoes paints the shoes only, the boots the socks too;
-        // white shoes are the texture as it was; pictures close up; the save's wardrobe as it was afterwards ----
         const wardrobeFail = (what) => { throw new Error(`her wardrobe: ${what}`); };
         const kept = await g(() => (__game.save.wardrobe ? JSON.parse(JSON.stringify(__game.save.wardrobe)) : null));
-        // ---- the new heroine's dresses and hairdos (tools/hero/parts.json, src/game/hero.ts partsOf): each worn draws the
+        // ---- her dresses and hairdos (tools/hero/parts.json, src/game/hero.ts partsOf): each worn draws the
         // body, that dress or her own, that hairdo with the scalp or her own hair, and nothing else; pictures close up ----
-        if (fresh) try {
+        try {
           const PARTS = JSON.parse(readFileSync(new URL('hero/parts.json', import.meta.url), 'utf8'));
           const want = [...PARTS.dresses.map((d, i) => [`cut-${d.id}`, `0,1,${10 + i}`]), ...PARTS.hair.map((h, i) => [`hair-${h.id}`, `0,2,3,${30 + i}`])];
           const worn = await g((ids) => {
@@ -2191,46 +2164,15 @@ try {
         } finally {
           await g((w) => __game.wardrobe.restore(w), kept);
         }
-        else try {
-          const wr = await g(async () => {
-            const out = { errors: [], dress: {}, sleeves: {}, edge: {}, puff: {}, shoes: 0, socks: 0 };
-            const W = __game.wardrobe, body = __game.hero.model.getObjectByProperty('isSkinnedMesh', true), map = body.material.map;
-            // the places of her vertices now: a puffed sleeve moves some of them (src/game/hero.ts puffOf)
-            const verts = () => Float32Array.from(body.geometry.getAttribute('position').array);
-            const moved = (a, b) => { let k = 0; for (let i = 0; i < a.length; i += 3) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 1e-5) k++; return k; };
-            const read = (src) => { const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const x = c.getContext('2d'); x.drawImage(src, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
-            const zb = await createImageBitmap(await (await fetch(new URL('hero/zones.webp', document.baseURI))).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-            const zone = read(zb);
-            const now = () => read(map.image);
-            const diff = (a, b, i) => Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 6;
-            W.give('all'); W.wear('plain'); W.wear('shoes'); W.shoeColor(null);
-            const plain = now(), plainVerts = verts();
-            // the zones a dress may paint: the dress (1) and the rings of its edge (8-15); the short sleeves (5) with puffed
-            // or long sleeves, the arms (6) with long ones (src/game/wardrobe.ts CUTS)
-            const SLEEVES = { starry: [5], rainbow: [5], stripes: [5, 6] };
-            for (const id of ['dots', 'flowers', 'stripes', 'waves', 'candy', 'starry', 'rainbow']) {
-              if (!W.wear(id)) { out.errors.push(`${id} could not be worn`); continue; }
-              const d = now(); let dress = 0, outside = 0, sleeves = 0, edge = 0;
-              for (let i = 0; i < d.length; i += 4) if (diff(plain, d, i)) {
-                const z = zone[i] & 15;
-                if (z === 1 || z >= 8) { dress++; if (z >= 8) edge++; } else if ((SLEEVES[id] ?? []).includes(z)) sleeves++; else outside++;
-              }
-              out.dress[id] = dress; out.sleeves[id] = sleeves; out.edge[id] = edge; out.puff[id] = moved(plainVerts, verts());
-              if (outside) out.errors.push(`${id} re-painted ${outside} texels out of its zones`);
-            }
-            W.wear('plain');
-            if (now().some((v, i) => i % 4 !== 3 && Math.abs(v - plain[i]) > 2)) out.errors.push('the plain dress is not the dress as it was');
-            if (moved(plainVerts, verts())) out.errors.push('the plain dress leaves her sleeves puffed');
-            W.shoeColor('#ff5a5f');
-            let d = now();
-            for (let i = 0; i < d.length; i += 4) if (diff(plain, d, i)) { if ((zone[i] & 15) === 3) out.shoes++; else out.errors.push(`a red pair painted a texel of zone ${zone[i] & 15}`); }
-            W.wear('boots'); d = now();
-            for (let i = 0; i < d.length; i += 4) if ((zone[i] & 15) === 4 && diff(plain, d, i)) out.socks++;
-            W.wear('shoes'); W.shoeColor(null);
-            if (now().some((v, i) => i % 4 !== 3 && Math.abs(v - plain[i]) > 2)) out.errors.push('white shoes are not the texture as it was');
-            // the shapes' colours (feetTint): one colour a piece (its vertices all on one pivot), the bows' not the wings'
+        // ---- the shapes on her shoes (src/game/hero-feet.ts): their colours (feetTint) one a piece, the bows' not the
+        // wings'; a bow on each shoe with the bow, wings on each winged one, none else; vertices of her mesh, no mesh of
+        // their own; the wings beat as she stands; pictures near ----
+        try {
+          const errors = await g(() => {
+            const out = [], W = __game.wardrobe, body = __game.hero.model.getObjectByProperty('isSkinnedMesh', true);
+            W.give('all'); W.wear('shoes'); W.shoeColor(null);
             const tintA = body.geometry.getAttribute('feetTint'), skinA = body.geometry.getAttribute('skinIndex'), bonesA = body.skeleton.bones;
-            if (!tintA) out.errors.push('her mesh has no colours of the shapes on the shoes (feetTint)');
+            if (!tintA) out.push('her mesh has no colours of the shapes on the shoes (feetTint)');
             else {
               W.wear('bow'); W.shoeColor('#5cc8ff');
               const byPivot = {};
@@ -2241,56 +2183,36 @@ try {
               const one = (n) => (byPivot[n]?.size === 1 ? [...byPivot[n]][0] : null);
               const want = ['hero-bow-l', 'hero-bow-r', 'hero-wing-l', 'hero-wing-r'];
               if (Object.keys(byPivot).sort().join() !== want.join() || want.some((n) => !one(n)) || one('hero-bow-l') !== one('hero-bow-r') || one('hero-wing-l') !== one('hero-wing-r') || one('hero-bow-l') === one('hero-wing-l'))
-                out.errors.push(`the shapes' colours by pivot: ${JSON.stringify(Object.fromEntries(Object.entries(byPivot).map(([k, v]) => [k, [...v]])))}`);
+                out.push(`the shapes' colours by pivot: ${JSON.stringify(Object.fromEntries(Object.entries(byPivot).map(([k, v]) => [k, [...v]])))}`);
               W.wear('shoes'); W.shoeColor(null);
             }
-            // the shapes on the shoes (src/game/hero-feet.ts): a bow on each shoe with the bow, wings on each winged one, none else
             const shapes = () => { const n = []; __game.hero.model.traverse((o) => { if (/^hero-(bow|wing)-/.test(o.name) && o.visible) n.push(o.name); }); return n.sort().join(','); };
             const wantShapes = { shoes: '', boots: '', bow: 'hero-bow-l,hero-bow-r', winged: 'hero-wing-l,hero-wing-r' };
             for (const [pair, want] of Object.entries(wantShapes)) {
               W.wear(pair);
-              if (shapes() !== want) out.errors.push(`${pair}: the shapes on the shoes are "${shapes()}", "${want}" wanted`);
+              if (shapes() !== want) out.push(`${pair}: the shapes on the shoes are "${shapes()}", "${want}" wanted`);
               // no mesh of their own - vertices of hers, no draw call more (the sky with Pip: 139 of 140); a hidden one's pivot is
               // scaled to nothing
-              __game.hero.model.traverse((o) => { if (o.isMesh && /^hero-(feet|bow|wing)/.test(o.name)) out.errors.push(`${o.name} is a mesh of its own`); });
-              __game.hero.model.traverse((o) => { if (/^hero-(bow|wing)-/.test(o.name) && (o.scale.x > 0.5) !== o.visible) out.errors.push(`${pair}: ${o.name} scaled ${o.scale.x}`); });
+              __game.hero.model.traverse((o) => { if (o.isMesh && /^hero-(feet|bow|wing)/.test(o.name)) out.push(`${o.name} is a mesh of its own`); });
+              __game.hero.model.traverse((o) => { if (/^hero-(bow|wing)-/.test(o.name) && (o.scale.x > 0.5) !== o.visible) out.push(`${pair}: ${o.name} scaled ${o.scale.x}`); });
             }
             W.wear('shoes');
-            out.errors = out.errors.slice(0, 5);
-            return out;
+            return out.slice(0, 5);
           });
-          if (wr.errors.length) wardrobeFail(wr.errors.join('; '));
-          for (const [id, n] of Object.entries(wr.dress)) if (n < 20000) wardrobeFail(`${id} re-painted only ${n} texels of the dress`);
-          // the cut: sleeves painted only where the dress has them (3000 of the short ones, 10000 more with the arms), the
-          // sailor and lace trims in the edge's rings, the puff moving vertices of the sleeves only for its dresses
-          const cut = { starry: [3000, 'puff'], rainbow: [3000, 'puff'], stripes: [13000, null] };
-          for (const id of Object.keys(wr.dress)) {
-            const [least, puff] = cut[id] ?? [0, null];
-            if (least ? wr.sleeves[id] < least : wr.sleeves[id]) wardrobeFail(`${id} painted ${wr.sleeves[id]} texels of the sleeves and arms (${least ? `at least ${least}` : 'none'} wanted)`);
-            if (puff ? wr.puff[id] < 200 : wr.puff[id]) wardrobeFail(`${id} moved ${wr.puff[id]} vertices of the sleeves (${puff ? 'at least 200' : 'none'} wanted)`);
-          }
-          for (const id of ['waves', 'candy']) if (wr.edge[id] < 3000) wardrobeFail(`the trim of ${id} painted only ${wr.edge[id]} texels of the dress's edge`);
-          if (wr.shoes < 50000) wardrobeFail(`a colour of the shoes painted only ${wr.shoes} texels of them`);
-          if (wr.socks < 10000) wardrobeFail(`the boots painted only ${wr.socks} texels of the socks`);
+          if (errors.length) wardrobeFail(errors.join('; '));
           // the winged shoes' wings beat as she stands (src/game/gear.ts update -> hero-feet.ts)
           await g(() => __game.wardrobe.wear('winged'));
           const beat = await g(() => __game.hero.model.getObjectByName('hero-wing-l')?.quaternion.toArray().join(','));
           await gameWait(0.13);
           if (beat === undefined || beat === (await g(() => __game.hero.model.getObjectByName('hero-wing-l')?.quaternion.toArray().join(',')))) wardrobeFail('the wings of the winged shoes do not beat');
-          // from the front (the camera on her other side): the dress's front and the shoes' toes
-          await g(() => { __game.teleport(0, 14); __game.cam.yaw = Math.PI; __game.closeup(3.2); });
-          for (const [pattern, shoes, color] of [['dots', 'shoes', '#ff5a5f'], ['starry', 'winged', '#ffd54f'], ['rainbow', 'boots', '#b388ff'], ['waves', 'shoes', '#5cc8ff'], ['candy', 'bow', '#ffffff'], ['stripes', 'shoes', '#ff5a5f']]) {
-            await g(([p, sh, c]) => { __game.wardrobe.wear(p); __game.wardrobe.wear(sh); __game.wardrobe.shoeColor(c); }, [pattern, shoes, color]);
-            await gameWait(0.4); await shot(`hero-wardrobe-${pattern}`);
-          }
           // the shapes on the shoes near (the feet at the frame's foot): the bow on the toe, the wings at the heel
-          await g(() => { __game.closeup(2.2); __game.wardrobe.wear('winged'); __game.wardrobe.shoeColor('#ffd54f'); });
+          await g(() => { __game.teleport(0, 14); __game.cam.yaw = Math.PI; __game.closeup(2.2); __game.wardrobe.wear('winged'); __game.wardrobe.shoeColor('#ffd54f'); });
           await gameWait(0.4); await shot('hero-feet-winged');
           await g(() => { __game.wardrobe.wear('bow'); __game.wardrobe.shoeColor('#5cc8ff'); });
           await gameWait(0.4); await shot('hero-feet-bow');
           await g(() => __game.closeup(null));
           await g(([x, z]) => __game.teleport(x, z), back); await gameWait(0.5);
-          console.log(`her wardrobe: ${Object.entries(wr.dress).map(([k, n]) => `${k} ${n}`).join(', ')} dress texels (edge: waves ${wr.edge.waves}, candy ${wr.edge.candy}); sleeves: ${Object.entries(wr.sleeves).filter(([, n]) => n).map(([k, n]) => `${k} ${n}`).join(', ')}; puffed vertices: starry ${wr.puff.starry}, rainbow ${wr.puff.rainbow}; shoes ${wr.shoes}, socks ${wr.socks}; nothing out of the zones`);
+          console.log('her shoes: the bows and the wings on their pairs, one colour a piece, the wings beat');
         } finally {
           await g((w) => __game.wardrobe.restore(w), kept);
         }
@@ -2302,7 +2224,8 @@ try {
         // of her head (a ball as big as the nearest head vertex to the middle of the head) and off her spine (8 cm from the
         // pelvis-neck line); the wings slot shows the petals, the butterfly or nothing; pictures ----
         const gearFail = (what) => { throw new Error(`her items: ${what}`); };
-        if (fresh) console.log('her items: not measured on the new heroine (E2E_HERO=new): they are modelled on the old one, her own places come later');
+        // (they are modelled on the heroine before her: measured again once fitted to her - her own places, step F)
+        if (!GEAR_FITTED) console.log('her items: not measured yet: they are modelled on the heroine before her, her own places come with their fitting');
         else {
         const REACH = { head: 0.85, wand: 0.45, wings: 0.45, side: 0.25 }, RIGID = 0.01, SPINE = 0.08;
         const gear = await g(async ([reach, rigid, spineR]) => {
@@ -4960,10 +4883,10 @@ try {
           }
           await tab('dress');
         }
-        // the new heroine's dresses and hairdos (E2E_HERO=new; src/ui/shop.ts renderHerWear): every one in its tab with its
+        // her dresses and hairdos (src/ui/shop.ts renderHerWear): every one in its tab with its
         // picture; a tap on one not hers tries it on (her mesh draws it, the save holds nothing), "buy" takes its price and
         // stores it worn; the wardrobe and the stars as they were afterwards
-        if (heroFlag) {
+        {
           const keptWear = await g(() => (__game.save.wardrobe ? JSON.parse(JSON.stringify(__game.save.wardrobe)) : null));
           const drawn = () => g(() => { const m = __game.hero.model.getObjectByProperty('isSkinnedMesh', true), p = m.geometry.getAttribute('_part'), ix = m.geometry.index.array, seen = new Set(); for (let i = 0; i < ix.length; i++) seen.add(Math.round(p.getX(ix[i]))); return [...seen].sort((a, b) => a - b).join(); });
           try {
@@ -5122,13 +5045,11 @@ try {
         } else errors.push(`shop: ${mode}: ${s2a.stars} stars after the purchases, the sparkles (40) are affordable: "N ⭐ more" went unchecked`);
         // 4. free: another hair colour, another colour of the wings, then no wings - each stored at once
         await tab('hair');
-        // (the new heroine's colours re-paint her hairdo: wardrobe.hairColor, put back as it was)
-        const hair = await g((fresh) => [...document.querySelectorAll('#shopItems .swatches button')].map((b) => b.dataset.color).find((c) => c !== 'own' && c !== (fresh ? __game.save.wardrobe?.hairColor : __game.save.hair)), heroFlag);
+        // (her colours re-paint her hairdo: wardrobe.hairColor, put back as it was)
+        const hair = await g(() => [...document.querySelectorAll('#shopItems .swatches button')].map((b) => b.dataset.color).find((c) => c !== 'own' && c !== __game.save.wardrobe?.hairColor));
         await tap(`#shopItems .swatches button[data-color="${hair}"]`); await calm();
-        if (heroFlag) {
-          if ((await stored()).wardrobe?.hairColor !== hair) fail(`the new heroine's hair ${hair} was not stored at once`);
-          await tap('#shopItems .swatches [data-color=own]'); await calm();
-        } else if ((await stored()).hair !== hair) fail(`the hair ${hair} was not stored at once`);
+        if ((await stored()).wardrobe?.hairColor !== hair) fail(`her hair ${hair} was not stored at once`);
+        await tap('#shopItems .swatches [data-color=own]'); await calm();
         await tab('wings');
         const wingColor = await g(() => [...document.querySelectorAll('#shopItems .swatches button')].map((b) => b.dataset.color).find((c) => c !== __game.save.wingColor));
         await tap(`#shopItems .swatches button[data-color="${wingColor}"]`); await calm();
@@ -10431,17 +10352,15 @@ try {
         await tap('#btnShop');
         await until(() => !document.querySelector('#shop').classList.contains('hidden'), null, 'the fitting room did not open');
         await tap('#shopTabs [data-tab=hair]');
-        // (the new heroine, E2E_HERO=new: the colour re-paints her hairdo - wardrobe.hairColor - and the look's own
-        // colour of the hair stays)
+        // (the colour re-paints her hairdo - wardrobe.hairColor - and the look's own colour of the hair stays)
         const hair = await g((h) => [...document.querySelectorAll('#shopItems .swatches button')].map((b) => b.dataset.color).find((c) => c !== h && c !== 'own'), witch.hair);
         if (!hair) fail('the fitting room shows no other hair colour');
         await tap(`#shopItems .swatches button[data-color="${hair}"]`);
-        if (heroFlag) await until((h) => __game.save.wardrobe?.hairColor === h, hair, `a tap on the hair ${hair} did not re-paint the new heroine's`);
-        else await until((h) => __game.save.hair === h, hair, `a tap on the hair ${hair} did not change it`);
+        await until((h) => __game.save.wardrobe?.hairColor === h, hair, `a tap on the hair ${hair} did not re-paint hers`);
         {
           const a = await look(), wrong = [];
           for (const k of KEYS) {
-            const want = k === 'hair' && !heroFlag ? hair : witch[k];
+            const want = witch[k];
             if (a.save[k] !== want) wrong.push(`${k} ${a.save[k]}, not ${want}`);
             if (a.stored?.[k] !== want) wrong.push(`stored ${k} ${a.stored?.[k]}, not ${want}`);
           }

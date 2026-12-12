@@ -14,7 +14,7 @@ import { openWorlds } from './cauldron';
 import { COLLECT_KINDS, tierOf, type CollectKind } from './collections';
 import { addToStash, canSpend, inStash, spend, STASH_MAX, type Need } from './stash';
 import { has, petItem, petOpen } from './shop';
-import { giveWear, hasWear, heroNew, isHerWear } from './wardrobe';
+import { giveWear, hasWear, isHerWear } from './wardrobe';
 
 /**
  * The walkthrough's lever (?debug, src/game/debug.ts `__game.trade`): held, no character offers a trade - its talk goes as
@@ -62,13 +62,12 @@ export const kindsOfOffer = (o: Offer) => Object.keys(o.need) as CollectKind[];
 
 /**
  * Whether the thing an ask gives cannot be given: hers already (the shop's `has`, a pet's thing owned, her wardrobe's),
- * of a pet not found yet, or a dress or hairdo of the new heroine while the old one is shown.
+ * of a pet not found yet.
  */
 function given(s: Save, o: Offer): boolean {
   const id = giftItem(o);
   if (id === undefined) return false;          // stars or a find: given again any day
-  // a dress or a hairdo of the new heroine: asked only while she is the one shown (?hero=new)
-  if (isHerWear(id)) return !heroNew() || hasWear(s, id);
+  if (isHerWear(id)) return hasWear(s, id);
   const pet = petItem(id);
   return pet ? s.owned.includes(id) || !petOpen(s, pet.pet) : has(s, id);
 }

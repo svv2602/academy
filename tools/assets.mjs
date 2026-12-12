@@ -112,10 +112,6 @@ export const PROVENANCE = {
     copyright: 'Meshes and textures generated with Tripo v3.1 through the Magnific service on a paid subscription on 2026-12-11, dedicated to the public domain under CC0 1.0; fitting, weights and atlas: our own',
     source: { tool: 'Tripo v3.1 through Magnific', plan: 'paid', generated: '2026-12-11', credits: 'CREDITS.md' },
   },
-  'hero/child.glb': {
-    copyright: 'Mesh and texture generated with Meshy (https://www.meshy.ai) on a paid plan on 2026-11-15; skeleton and animations: Quaternius, CC0 1.0',
-    source: { tool: 'Meshy', url: 'https://www.meshy.ai', plan: 'paid', generated: '2026-11-15', terms: 'https://www.meshy.ai/terms-of-use', credits: 'CREDITS.md' },
-  },
   // the forest (2026-11-20/21, the customer's decision 2026-11-21): Meshy's meshes and textures; the gnomes with Meshy's
   // skeleton and clips, the squirrel and the hedgehog with Meshy's skeleton and our own clips, the owls with our own
   // skeleton and clips (no rig of Meshy for a bird)

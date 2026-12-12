@@ -3,8 +3,6 @@ import { defaultSave, type Save } from '../core/save';
 import { buy, canBuy, herWear, wearState } from './shop';
 import { FIRST_SET, SEASON_PRICE, SEASON_WEAR, bindSeasonWear, giveFirstSet, hasWear, placeSeasonNow, putSeason, seasonWear, wearPlaceSeason, wearSeason } from './wardrobe';
 
-/** The game as it is shown: the new heroine (?hero=new) or the old one. */
-const shown = (search: string) => vi.stubGlobal('location', { search });
 afterEach(() => vi.unstubAllGlobals());
 const fresh = (): Save => defaultSave();
 
@@ -56,11 +54,8 @@ describe('her season wear in the shop', () => {
     expect(all.filter((id) => herWear(id)?.price !== undefined).sort()).toEqual(Object.keys(SEASON_PRICE).sort());
   });
 
-  it('bought only while the new heroine is shown, into her wardrobe; a gift is never sold', () => {
+  it('bought into her wardrobe; a gift is never sold', () => {
     const s = fresh(); s.stars = 40;
-    shown('');
-    expect(canBuy(s, 'season-jacket')).toBe(false);
-    shown('?hero=new');
     expect(wearState(s, 'season-hat')).toEqual({ kind: 'reward', reward: 'parents' });
     expect(canBuy(s, 'season-hat')).toBe(false);
     expect(wearState(s, 'season-jacket')).toEqual({ kind: 'price', price: 30, short: 0 });
@@ -73,11 +68,10 @@ describe('her season wear in the shop', () => {
 });
 
 describe('the season of her place puts the things on her (wearPlaceSeason)', () => {
-  it('puts on what the save holds for the season told, by the names of her model; nothing for the old heroine', async () => {
+  it('puts on what the save holds for the season told, by the names of her model', async () => {
     const s = fresh(); giveFirstSet(s, 'autumn');
     const put = vi.fn(async (_: readonly string[]) => true);
     bindSeasonWear(s, put);
-    shown('?hero=new');
     await wearPlaceSeason('autumn');
     expect(placeSeasonNow()).toBe('autumn');
     expect(put).toHaveBeenLastCalledWith(['raincoat']);
@@ -85,16 +79,11 @@ describe('the season of her place puts the things on her (wearPlaceSeason)', () 
     expect(put).toHaveBeenLastCalledWith([]);
     await putSeason(['season-umbrella']);
     expect(put).toHaveBeenLastCalledWith(['umbrella']);
-    shown('');
-    put.mockClear();
-    await wearPlaceSeason('winter');
-    expect(put).not.toHaveBeenCalled();
   });
 
   it('never rejects: a model that cannot be brought leaves her without the things', async () => {
     const s = fresh(); giveFirstSet(s, 'winter');
     bindSeasonWear(s, async () => { throw new Error('no network'); });
-    shown('?hero=new');
     await expect(wearPlaceSeason('winter')).resolves.toBeUndefined();
   });
 });
