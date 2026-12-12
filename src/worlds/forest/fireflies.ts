@@ -39,7 +39,14 @@ export function placeFlies(seed = 23): Fly[] {
 }
 
 /**
- * The fireflies in the scene; `update(time)` moves and pulses them every frame. `lit[i]` (0-1, 1 at first) - how much
+ * m from the camera: nearer than the first a firefly is not drawn, it grows to its size by the second - one by the lens
+ * was a large flat yellow plate across the picture (the lead's word of 2026-12-12).
+ */
+export const FLY_NEAR = [1.2, 2.5] as const;
+
+/**
+ * The fireflies in the scene; `update(time, eye?)` moves and pulses them every frame (`eye` - the camera's place: one
+ * near it shrinks away, FLY_NEAR). `lit[i]` (0-1, 1 at first) - how much
  * of the i-th one is there: the magic of the forest wakes them (./magic.ts); one at 0 has no size.
  */
 export function buildFireflies(scene: THREE.Scene, flies = placeFlies()) {
@@ -49,13 +56,14 @@ export function buildFireflies(scene: THREE.Scene, flies = placeFlies()) {
   const warm = new THREE.Color(WARM), blue = new THREE.Color(BLUE), c = new THREE.Color();
   const base = flies.map((f) => height(f.x, f.z));
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3();
-  const update = (time: number) => {
+  const update = (time: number, eye?: THREE.Vector3) => {
     flies.forEach((f, i) => {
       const t = time * 0.6 + f.phase;
       p.set(f.x + Math.cos(t) * f.r, base[i] + f.y + Math.sin(t * 1.7) * 0.25, f.z + Math.sin(t * 0.8) * f.r);
       // a slow pulse: never quite out, so a frame never loses them all
       const glow = 0.55 + 0.45 * Math.sin(time * 2.3 + f.phase * 3);
-      mesh.setMatrixAt(i, m.compose(p, q, s.setScalar((0.7 + 0.5 * glow) * lit[i])));
+      const near = eye ? THREE.MathUtils.smoothstep(p.distanceTo(eye), FLY_NEAR[0], FLY_NEAR[1]) : 1;
+      mesh.setMatrixAt(i, m.compose(p, q, s.setScalar((0.7 + 0.5 * glow) * lit[i] * near)));
       mesh.setColorAt(i, c.copy(f.blue ? blue : warm).multiplyScalar(0.6 + 0.6 * glow));
     });
     mesh.instanceMatrix.needsUpdate = true;

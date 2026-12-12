@@ -597,7 +597,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
         heap.visible = !heapGone || owletPlay.on();
         fork.update(dt, time, canMove);
         sprouts.update(dt, time);
-        fireflies.update(time);
+        fireflies.update(time, g.camera.position);
         // what lives of no task keeps off the place of a task open in the world (tools/world-pass.mjs insideProblems)
         const task = worldTaskOf(g);
         critters.update(dt, task);

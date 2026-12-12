@@ -1,7 +1,7 @@
 /** The fireflies of the forest (./fireflies.ts): where they float, one draw for all of them, moving. */
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { FLY_HIGH, FLY_LOW, buildFireflies, placeFlies } from './fireflies';
+import { FLY_HIGH, FLY_LOW, FLY_NEAR, buildFireflies, placeFlies } from './fireflies';
 import { ZONES } from './layout';
 
 describe('the fireflies of the forest', () => {
@@ -22,5 +22,22 @@ describe('the fireflies of the forest', () => {
     const a = new THREE.Matrix4(), b = new THREE.Matrix4();
     f.mesh.getMatrixAt(0, a); f.update(1.3); f.mesh.getMatrixAt(0, b);
     expect(a.equals(b)).toBe(false);
+  });
+
+  it('none is drawn by the lens: nearer than FLY_NEAR[0] it has no size, from FLY_NEAR[1] its own', () => {
+    const scene = new THREE.Scene(), f = buildFireflies(scene), m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+    const at = (i: number) => { f.mesh.getMatrixAt(i, m); m.decompose(p, q, s); return { p: p.clone(), s: m.getMaxScaleOnAxis() }; };
+    f.update(2);
+    const own = at(0);
+    // the camera on the firefly: gone
+    f.update(2, own.p.clone());
+    expect(at(0).s).toBe(0);
+    // the camera just past the far edge: its own size again
+    f.update(2, own.p.clone().add(new THREE.Vector3(0, 0, FLY_NEAR[1] + 0.01)));
+    expect(at(0).s).toBeCloseTo(own.s);
+    // between: smaller than its own
+    f.update(2, own.p.clone().add(new THREE.Vector3(0, 0, (FLY_NEAR[0] + FLY_NEAR[1]) / 2)));
+    expect(at(0).s).toBeGreaterThan(0);
+    expect(at(0).s).toBeLessThan(own.s);
   });
 });
