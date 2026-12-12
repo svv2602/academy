@@ -281,7 +281,7 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     swatch.replaceChildren(...families.get(f)!.map((k) => {
       const b = button('', () => {
         if (o.unearned?.(k)) { tell(o.hint?.(k) ?? ''); return; }
-        pickOf.set(f, k); chosen = k; swatchFor(null); lay();
+        hush(); pickOf.set(f, k); chosen = k; swatchFor(null); lay();
       }, 'piece');
       b.dataset.kind = k; face(b, k);
       return b;
@@ -327,6 +327,8 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     if (noteTimer) clearTimeout(noteTimer);
     noteTimer = setTimeout(() => { note.className = 'hidden'; }, 3500);
   };
+  // a hint is gone once she chose a kind it is not about
+  const hush = () => { note.className = 'hidden'; if (noteTimer) clearTimeout(noteTimer); };
   const full = (kind: string) => {
     if (kindFits(grid, kind)) return false;
     tell(tf('build_kinds_full', { n: MAX_KINDS }));
