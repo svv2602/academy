@@ -2159,18 +2159,20 @@ try {
             }
             await g(() => { __game.scene.onBeforeRender = () => {}; });
             if (round) {
-              // her head and chest from four sides, the camera held as above, farther and higher
-              for (const [side, by] of [['', 0], ['-three-quarter', Math.PI / 4], ['-side', Math.PI / 2], ['-back', Math.PI]]) {
-                await g((b) => {
+              // her head and chest from four sides, the camera held as above, farther and higher; then 3/4 behind and from
+              // below in front (up under the helmet's foot: its inside is drawn, not the world through it)
+              for (const [side, by, up] of [['', 0, 0.3], ['-three-quarter', Math.PI / 4, 0.3], ['-side', Math.PI / 2, 0.3], ['-back', Math.PI, 0.3],
+                ['-three-quarter-back', Math.PI * 3 / 4, 0.3], ['-below', Math.PI / 6, -0.3]]) {
+                await g(([b, u]) => {
                   const T = __game.THREE, hero = __game.hero, chest = new T.Vector3(), f = new T.Vector3();
                   __game.scene.onBeforeRender = () => {
                     hero.model.getObjectByName('spine_03').getWorldPosition(chest);
                     hero.root.getWorldDirection(f).applyAxisAngle(new T.Vector3(0, 1, 0), b);
-                    __game.camera.position.copy(chest).addScaledVector(f, 1.3).add(new T.Vector3(0, 0.3, 0));
+                    __game.camera.position.copy(chest).addScaledVector(f, 1.3).add(new T.Vector3(0, u, 0));
                     __game.camera.lookAt(chest.x, chest.y + 0.18, chest.z);
                     __game.camera.updateMatrixWorld();
                   };
-                }, by);
+                }, [by, up]);
                 await gameWait(0.6); await shot(`hero-amulet-${name}-round${side}`);
               }
               await g(() => { __game.scene.onBeforeRender = () => {}; });

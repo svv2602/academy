@@ -629,7 +629,7 @@ def helmet(c):
     fc, fa, fb = Vector((0, 0, c['face'][0])), c['face'][1], c['face'][2]
     def in_face(p):
         return p.y < C.y - 0.02 and (p.x / fa) ** 2 + ((p.z - fc.z) / (fb if p.z < fc.z else c['face'][3])) ** 2 < 1
-    faces = []
+    faces, kept = [], []
     for j in range(ROWS):
         for i in range(SEG):
             q = (grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i])
@@ -640,6 +640,7 @@ def helmet(c):
             for l, (a, b) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))[::-1]):
                 l[uvl].uv = (a / SEG, min(0.97, 1 - 0.75 * b / ROWS))   # off the cell's edge at the crown
             faces.append(f)
+            kept.append((j, i))
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
     # the rolls: round the face's edge and round the foot - tubes along the boundary loops of the hood
     nbr = {}
@@ -664,6 +665,20 @@ def helmet(c):
             chain.append(v)
         if len(chain) > 8:
             loops.append([u.co.copy() for u in chain])
+    # its wrong side: the same faces turned inward a little inside it (`inner` out from her, under `thick`) - seen
+    # through the face's opening and from below the foot, where the outside alone left the hood see-through (the
+    # customer 2026-12-12); vertices of the same mesh, no call more; made after the rolls found the edges
+    inner = [[bm.verts.new(rows[j][0] + rows[j][1][i % SEG] * (R[j, i % SEG] + c['inner'])) for i in range(SEG + 1)]
+             for j in range(ROWS + 1)]
+    for j, i in kept:
+        q = (inner[j][i], inner[j][i + 1], inner[j + 1][i + 1], inner[j + 1][i])
+        if len({v.co.to_tuple(5) for v in q}) < 3:
+            continue
+        f = bm.faces.new(q)
+        for l, (a, b) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))):
+            l[uvl].uv = (a / SEG, min(0.97, 1 - 0.75 * b / ROWS))
+    bmesh.ops.remove_doubles(bm, verts=[v for row in inner for v in row if v.is_valid], dist=1e-6)
+    bmesh.ops.delete(bm, geom=[v for row in inner for v in row if v.is_valid and not v.link_faces], context='VERTS')
     me = bpy.data.meshes.new('Helmet')
     bm.to_mesh(me)
     bm.free()
