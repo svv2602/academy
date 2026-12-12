@@ -20,7 +20,7 @@ function report() {
   ];
   return { world: RESERVE, size: 'mobile', online: true, need: readNeed(NEED).label, items, order: items.filter((i) => i.kind !== 'part').map((i) => i.id),
     worldTasks: ['burmylo 1', 'leleka 1', 'povilna 1 feeding 1', 'povilna 1 feeding 2', 'povilna 1', 'kovzanchyk 1'],
-    worldSkills: { ...WORLD_SKILLS, 'povilna 1 feeding 1': 'time', 'povilna 1 feeding 2': 'time' }, check: { days: DAYS, entry: ENTRY } };
+    worldSkills: { ...WORLD_SKILLS, 'povilna 1 feeding 1': 'time', 'povilna 1 feeding 2': 'time' }, check: { days: DAYS, entry: ENTRY }, heard: grey.reserveSpoken().map((k) => `reserve/${k}`) };
 }
 
 describe('tools/reserve-pass.mjs', () => {

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { FEATHER_KINDS, ONE_FEATHER, PARTS_IN_WORLD, feathersProblems, PASS_KINDS, PASS_TIMEOUT_MS, RESERVE, daysProblems, entryProblems, passEnv, passProblems, passTimeoutMs, readArgs, routeLegs } from './reserve-grey.mjs';
+import { FEATHER_KINDS, ONE_FEATHER, PARTS_IN_WORLD, feathersProblems, heardProblems, reserveSpoken, UNHEARD_OK, PASS_KINDS, PASS_TIMEOUT_MS, RESERVE, daysProblems, entryProblems, passEnv, passProblems, passTimeoutMs, readArgs, routeLegs } from './reserve-grey.mjs';
 
 const DAYS = { sapling: { stages: [2, 3], measures: 2, mark: '3:ok', under: true }, camera: { lands: ['forest', 'polar'], compares: 2, mark: 'polar:seen' } };
 const ENTRY = { home: true, glade: true, closed: true, open: true, back: true };
@@ -22,7 +22,8 @@ describe('tools/reserve-grey.mjs: the grey build of «Заповідник»', (
     // step 1 plays no task in the world: a whole pass without one is right; fewer feathers in the description is not
     const items = [...['burmylo', 'leleka'].map((id) => ({ id, kind: 'chain' })), { id: 'flyover', kind: 'flyover' }, { id: 'aurora', kind: 'secret' }, { id: 'pet', kind: 'pet' }, { id: 'final', kind: 'finale' }, { id: 'f1', kind: 'part' }, { id: 'f2', kind: 'part' }];
     const check = { days: DAYS, entry: ENTRY };
-    const report = { world: RESERVE, size: 'mobile', online: true, items, order: items.map((i) => i.id), worldTasks: [], check };
+    const heard = reserveSpoken().map((k) => `reserve/${k}`);
+    const report = { world: RESERVE, size: 'mobile', online: true, items, order: items.map((i) => i.id), worldTasks: [], check, heard };
     expect(passProblems(report)).toEqual([]);
     expect(passProblems({ ...report, items: items.slice(0, -1) })).toEqual(['the description has 1 part(s) of the artifact in the world, 2 expected']);
   });
@@ -57,4 +58,22 @@ describe('tools/reserve-grey.mjs: the grey build of «Заповідник»', (
   it('walks each leg of the route once', () => {
     expect(routeLegs(['yard', 'forest', 'steppe', 'yard', 'forest'])).toEqual([['yard', 'forest'], ['forest', 'steppe'], ['steppe', 'yard']]);
   });
+
+  it('holds the lines of the reserve the pass heard: each spoken line but those it may not bring about', () => {
+    const spoken = reserveSpoken();
+    // the world's lines: the residents', the deeds', the cat's (docs/worlds/world-6-lines.md, the glade's line apart)
+    expect(spoken).toContain('burmylo_hi');
+    expect(spoken).toContain('reserve_magic_5');
+    expect(spoken.length).toBeGreaterThan(90);
+    // each line excused is one of the world's, with why
+    for (const [k, why] of Object.entries(UNHEARD_OK)) { expect(spoken, k).toContain(k); expect(why.length, k).toBeGreaterThan(10); }
+    const all = spoken.map((k) => `reserve/${k}`);
+    expect(heardProblems(all)).toEqual([]);
+    // a resident's clip is its line: the voice is cut off by the walkthrough (tools/shot.mjs __clip)
+    expect(heardProblems(null)).toHaveLength(1);
+    const left = spoken.find((k) => !(k in UNHEARD_OK));
+    expect(heardProblems(all.filter((c) => c !== `reserve/${left}`))).toEqual([`1 line(s) of the reserve were never heard in the pass: ${left}`]);
+    expect(heardProblems([...all, 'reserve/not_a_line'])).toEqual([]);
+  });
 });
+

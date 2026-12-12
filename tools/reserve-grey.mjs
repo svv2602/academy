@@ -98,8 +98,30 @@ export function passProblems(report, size = 'mobile') {
   if (!report) return out;
   const parts = (report.items ?? []).filter((i) => i.kind === 'part').length;
   if (parts < PARTS_IN_WORLD) out.push(`the description has ${parts} part(s) of the artifact in the world, ${PARTS_IN_WORLD} expected`);
-  out.push(...daysProblems(report.check?.days), ...entryProblems(report.check?.entry));
+  out.push(...daysProblems(report.check?.days), ...entryProblems(report.check?.entry), ...heardProblems(report.heard));
   return out;
+}
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+/** The world's spoken lines (src/worlds/reserve/strings.ts `spoken`), read as text: Node cannot import the game's TS. */
+export function reserveSpoken(text = readFileSync(join(HERE, '../src/worlds/reserve/strings.ts'), 'utf8')) {
+  const block = text.slice(text.indexOf('spoken: {'));
+  return [...block.slice(0, block.indexOf('}')).matchAll(/(\w+): '(?:calm|warm|joy)'/g)].map((m) => m[1]);
+}
+/**
+ * The lines of the reserve the walkthrough may not hear, each with why: said only on what the pass does not do (the
+ * lead's word of 2026-12-12: the pass hears every line it brings about, by a check; the rest are the deeds' unit tests).
+ */
+export const UNHEARD_OK = {};
+/**
+ * Every spoken line of the reserve but UNHEARD_OK started as a clip in the pass (`heard`: the report's clip names,
+ * `reserve/<key>`, a resident's voice cut off): [] when each was heard.
+ */
+export function heardProblems(heard, spoken = reserveSpoken()) {
+  if (!heard) return ['the walkthrough reported no clips it heard (tools/world-pass.mjs `heard`)'];
+  const got = new Set(heard.map((c) => c.split('/').pop()));
+  const missing = spoken.filter((k) => !(k in UNHEARD_OK) && !got.has(k));
+  return missing.length ? [`${missing.length} line(s) of the reserve were never heard in the pass: ${missing.join(' ')}`] : [];
 }
 
 /**

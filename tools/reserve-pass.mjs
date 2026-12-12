@@ -4,7 +4,7 @@
 // what differs is the need - the numbers of the world template, not a grey build's lesser ones (WORLD-12) - and that its
 // tasks in the world are held to their skills. Both conditions of publishing are held as in the grey build: the days
 // walked by the day's lever (tools/world-pass.mjs step 4f) and the way in from «Моя галявина» (step 4g).
-import { PARTS_IN_WORLD, PASS_KINDS, PASS_TIMEOUT_MS, RESERVE, daysProblems, entryProblems } from './reserve-grey.mjs';
+import { PARTS_IN_WORLD, PASS_KINDS, PASS_TIMEOUT_MS, RESERVE, daysProblems, entryProblems, heardProblems } from './reserve-grey.mjs';
 import { readNeed, worldPassProblems } from './world-pass.mjs';
 
 export { PARTS_IN_WORLD, PASS_KINDS, PASS_TIMEOUT_MS, RESERVE };
@@ -43,6 +43,6 @@ export function passProblems(report, size = 'mobile') {
   if (!report) return out;
   const want = readNeed(NEED).label;
   if (report.need !== want) out.push(`its description was checked against ${report.need ?? 'nothing the report shows'}, not ${want}`);
-  out.push(...daysProblems(report.check?.days), ...entryProblems(report.check?.entry));
+  out.push(...daysProblems(report.check?.days), ...entryProblems(report.check?.entry), ...heardProblems(report.heard));
   return out;
 }
