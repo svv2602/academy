@@ -42,6 +42,7 @@ import { generateLock, showLockInWorld } from './lock';
 import { generateScales, showScalesInWorld } from './scales';
 import { showSortInWorld } from './sort';
 import { generateSteps, showStepsInWorld } from './steps';
+import { PLAIN_LOOK, generateCompose, showComposeInWorld } from './compose';
 import { showStonesInWorld } from './stones';
 import { showSnowmanInWorld } from './snowman';
 import { generateWinds, showWindsInWorld } from './winds';
@@ -79,6 +80,7 @@ const KINDS: Record<string, (level: number, upright: boolean) => Framed> = {
   showSnowmanInWorld: (l) => showSnowmanInWorld(new THREE.Scene(), order(l, createRng(`f-snowman-${l}`)), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope() }),
   showSortInWorld: (l) => showSortInWorld(new THREE.Scene(), sortTask(l, createRng(`f-sort-${l}`)), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope() }),
   showGladesInWorld: (l) => showGladesInWorld(new THREE.Scene(), compare(l, createRng(`f-glades-${l}`)), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope() }),
+  showComposeInWorld: (l) => showComposeInWorld(new THREE.Scene(), generateCompose(l, createRng(`f-compose-${l}`)), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope(), look: PLAIN_LOOK }),
   showStepsInWorld: (l) => showStepsInWorld(new THREE.Scene(), generateSteps(l, createRng(`f-steps-${l}`)), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope() }),
   showLockInWorld: (l) => showLockInWorld(new THREE.Scene(), generateLock(l, createRng(`f-lock-${l}`)), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope() }),
   showHalfInWorld: (l, upright) => showHalfInWorld(new THREE.Scene(), generateHalf(l, createRng(`f-half-${l}`), HALF_LINES), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope(), upright }),
