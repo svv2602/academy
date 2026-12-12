@@ -5,6 +5,9 @@
  * thing marks it, as the card's counting by touch does. The hint goes by the rungs of the description: the way said
  * only, then the things lit one by one, then the right bubble pulses.
  *
+ * A question may begin with a search (`AskedThings.search`, the autumn's things of the crab): the things lie before her
+ * first, a tap takes a wanted one, and the bubbles come once all of them are found.
+ *
  * Like every show of a task it draws no random numbers: the answer and the choices are the caller's.
  */
 import * as THREE from 'three';
@@ -31,7 +34,31 @@ export interface AskedThings {
   mark(i: number): void;
   update(t: number): void;
   dispose(): void;
+  /** Things to be found before the question is asked; none - it is asked at once. */
+  readonly search?: Search;
 }
+
+/** A search before the question, in the frame of the place as `AskedThings.at`. */
+export interface Search {
+  readonly at: readonly THREE.Vector3[];
+  /** How big each of them is for a finger, m. */
+  readonly r: number;
+  /** The `i`-th is one looked for. */
+  wanted(i: number): boolean;
+  /** The `i`-th is taken already. */
+  taken(i: number): boolean;
+  /** Takes a wanted one. */
+  take(i: number): void;
+  /** A touch on one that is not looked for. */
+  rock(i: number): void;
+  /** The hint: the `i`-th pulses alone, null - none. */
+  pulse(i: number | null): void;
+  /** Every wanted one is found (the rest are put away by the caller). */
+  done(): boolean;
+}
+
+/** A zero among the choices gives way to the next number over the largest: there is something to count. */
+export const noZero = (choices: number[]) => (choices[0] === 0 ? [...choices.slice(1), choices[choices.length - 1] + 1] : choices);
 
 export interface BubblesSpec {
   readonly kind: string;
@@ -93,13 +120,33 @@ export function showNumberBubblesInWorld(scene: THREE.Scene, spec: BubblesSpec, 
   });
   scene.add(group);
   group.updateMatrixWorld(true);
-  hooks.prompt(spec.prompt);
+  const search = things.search;
+  const searching = () => search !== undefined && !search.done();
+  // the question is asked, its bubbles come: at once, or when the last thing looked for is found
+  let asked = false, round = 0, found: number | null = null;    // the thing of the search the hint pulses
+  const ask = () => {
+    if (asked || searching()) return;
+    asked = true;
+    for (const b of bubbles) b.visible = true;
+    hooks.prompt(spec.prompt);
+  };
+  for (const b of bubbles) b.visible = false;
+  ask();
 
   let pulse: THREE.Group | null = null, counting: { t: number; from: number } | null = null, rock: { b: THREE.Group; t: number } | null = null, won: { b: THREE.Group; t: number } | null = null, time = 0;
-  const hint: ShownHint | null = hintOf(spec.hint, () => { pulse = bubbles.find((b) => b.userData.n === spec.answer) ?? null; }, {
-    countAloud: () => { counting = { t: time, from: 0 }; },
+  const count = () => { counting = { t: time, from: 0 }; };
+  const asking: ShownHint | null = hintOf(spec.hint, () => { pulse = bubbles.find((b) => b.userData.n === spec.answer) ?? null; }, {
+    countAloud: count,
+    takeToTen: count,
+    takeTens: count,
     countOn: () => { counting = { t: time, from: spec.countedFrom ?? 0 }; },
   });
+  // while she searches, a slip is answered by one of the things looked for; the rungs of the question start at it
+  const next = () => (search ? search.at.findIndex((_, i) => search.wanted(i) && !search.taken(i)) : -1);
+  const hint: ShownHint = {
+    key: (r) => (searching() ? null : asking?.key(r - round) ?? null),
+    show: (r) => { if (searching()) { found = next(); search!.pulse(found); } else asking?.show(r - round); },
+  };
   const core = taskCore(o.scope, hooks, hint, () => {
     scene.remove(group);
     things.dispose();
@@ -109,8 +156,19 @@ export function showNumberBubblesInWorld(scene: THREE.Scene, spec: BubblesSpec, 
   });
 
   let answered = false, moves = 0;
+  const findAt = (i: number) => things.object.localToWorld(search!.at[i].clone());
+  function take(i: number) {
+    if (!core.alive || !searching() || search!.taken(i)) return;
+    if (!search!.wanted(i)) { search!.rock(i); void core.mistake(); return; }
+    found = null;
+    search!.pulse(null);
+    search!.take(i);
+    moves++;
+    hooks.good();
+    if (!searching()) { round = core.wrongs; ask(); }
+  }
   function pick(b: THREE.Group) {
-    if (!core.alive || answered) return;
+    if (!core.alive || answered || !asked) return;
     if (b.userData.n !== spec.answer) { rock = { b, t: -1 }; void core.mistake(); return; }
     answered = true; moves++; pulse = null; counting = null; things.light(null);
     won = { b, t: -1 };
@@ -131,6 +189,12 @@ export function showNumberBubblesInWorld(scene: THREE.Scene, spec: BubblesSpec, 
     },
     tap: (screenDist) => {
       if (!core.alive) return false;
+      if (searching()) {
+        let at = -1, near = o.reach;
+        search!.at.forEach((_, i) => { if (search!.taken(i)) return; const d = screenDist(findAt(i)); if (d < near) { near = d; at = i; } });
+        if (at >= 0) take(at);
+        return true;
+      }
       let best: THREE.Group | null = null, bd = o.reach;
       for (const b of bubbles) { const d = screenDist(posOf(b)); if (d < bd) { bd = d; best = b; } }
       if (best) { pick(best); return true; }
@@ -140,8 +204,18 @@ export function showNumberBubblesInWorld(scene: THREE.Scene, spec: BubblesSpec, 
       return true;
     },
     reach: o.reach,
-    solve: () => { const b = bubbles.find((x) => x.userData.n === spec.answer); if (b) pick(b); },
+    solve: () => {
+      search?.at.forEach((_, i) => { if (search.wanted(i)) take(i); });
+      const b = bubbles.find((x) => x.userData.n === spec.answer);
+      if (b) pick(b);
+    },
     wrong: () => {
+      if (searching()) {
+        const i = search!.at.findIndex((_, k) => !search!.wanted(k) && !search!.taken(k));
+        if (!core.alive || i < 0) return false;
+        take(i);
+        return true;
+      }
       const b = bubbles.find((x) => x.userData.n !== spec.answer);
       if (!open() || !b) return false;
       pick(b);
@@ -149,9 +223,13 @@ export function showNumberBubblesInWorld(scene: THREE.Scene, spec: BubblesSpec, 
     },
     close: () => core.close(),
     state: () => ({ kind: spec.kind, phase: core.phase, wrongs: core.wrongs, moves, rung: core.rung, progress: [] }),
-    targets: () => (open() ? bubbles.map((b) => ({ pos: posOf(b), right: b.userData.n === spec.answer, r: BUBBLE_R, lit: b === pulse })) : []),
+    targets: () => {
+      if (!open()) return [];
+      if (searching()) return search!.at.flatMap((_, i) => (search!.taken(i) ? [] : [{ pos: findAt(i), right: search!.wanted(i), r: search!.r, lit: i === found }]));
+      return bubbles.map((b) => ({ pos: posOf(b), right: b.userData.n === spec.answer, r: BUBBLE_R, lit: b === pulse }));
+    },
     // the round cards of the numbers, in the order of `targets()`: seen whole, none before another
-    shown: () => (open() ? bubbles.map((b) => ({ pos: posOf(b), r: (LABEL * 56) / 128 })) : []),
+    shown: () => (open() && asked ? bubbles.map((b) => ({ pos: posOf(b), r: (LABEL * 56) / 128 })) : []),
     progress: () => [],
     resume: () => {},
     update: (t) => {

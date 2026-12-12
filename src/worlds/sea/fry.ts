@@ -11,7 +11,7 @@ import type { Rng } from '../../core/rng';
 import { generate as generateCount } from '../../game/tasks/count';
 import { numberChoices, type Hint } from '../../game/tasks/types';
 import type { Key } from '../../ui/strings';
-import type { AskedThings, BubblesSpec } from './number-bubbles';
+import { noZero, type AskedThings, type BubblesSpec } from './number-bubbles';
 
 /** The colours of the schools: the body and the fins, after the sticker of the request. */
 const SCHOOLS = [{ body: '#ff6fae', fin: '#ffb23e' }, { body: '#a45ee0', fin: '#ffb23e' }] as const;
@@ -55,9 +55,6 @@ export const fryMaterial = () => {
 
 /** The numbers of the request: how many fry, in how big schools, and the numbers to choose from. */
 export interface FrySpec extends BubblesSpec { readonly schools: readonly number[] }
-
-/** A zero among the choices gives way to the next number over the largest: there are fry to count. */
-const noZero = (choices: number[]) => (choices[0] === 0 ? [...choices.slice(1), choices[choices.length - 1] + 1] : choices);
 
 /** The description of the panel's "how many" of `level` (no higher than `FRY_TOP`), its choices cut to four. */
 export function generateFry(level: number, rng: Rng): FrySpec {
