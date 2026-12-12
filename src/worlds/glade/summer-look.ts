@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SPAWN } from './layout';
 import { BILBERRY, WICKER, WICKER_DARK, buildSeasonPack, placeAt as m4, seasonPart as part, sunflowerParts } from '../../game/season-things';
 
 /**
@@ -56,16 +57,20 @@ function basketParts(out: THREE.BufferGeometry[], x: number, y: number, z: numbe
 export function buildGladeSummer(scene: THREE.Scene, groundY: Y, block: (x: number, z: number, r: number) => void): THREE.Mesh {
   const out: THREE.BufferGeometry[] = [];
   const { x, z } = GLADE_SUMMER;
-  // facing the way from the wicket to the plot (east), where she walks
-  const face = Math.PI / 2;
-  // the sunflowers behind, in a row along the way
+  // facing where she arrives and walks from (./layout.ts SPAWN): the sunflowers' faces and the basket to her way in
+  const face = Math.atan2(SPAWN.x - x, SPAWN.z - z), fx = Math.sin(face), fz = Math.cos(face), sx = Math.cos(face), sz = -Math.sin(face);
+  // the sunflowers behind, in a row across her look
   [1.3, 1.15, 1.0].forEach((h, i) => {
-    const px = x - 0.55, pz = z + (i - 1) * 0.45;
-    sunflowerParts(out, px, groundY(px, pz), pz, h, face + (i - 1) * 0.25);
+    const px = x - fx * 0.55 + sx * (i - 1) * 0.45, pz = z - fz * 0.55 + sz * (i - 1) * 0.45;
+    sunflowerParts(out, px, groundY(px, pz), pz, h, face + (i - 1) * 0.2);
   });
   // the tomato bushes either side, the basket in front
-  for (const [dz, k] of [[-0.85, 0], [0.85, 1.3]] as const) tomatoParts(out, x + 0.05, groundY(x + 0.05, z + dz), z + dz, k);
-  basketParts(out, x + 0.45, groundY(x + 0.45, z), z, face);
+  for (const [d, k] of [[-0.85, 0], [0.85, 1.3]] as const) {
+    const tx = x + sx * d + fx * 0.05, tz = z + sz * d + fz * 0.05;
+    tomatoParts(out, tx, groundY(tx, tz), tz, k);
+  }
+  const bx = x + fx * 0.45, bz = z + fz * 0.45;
+  basketParts(out, bx, groundY(bx, bz), bz, face);
   block(x, z, GLADE_SUMMER_BLOCK);
   return buildSeasonPack(scene, out, 'glade-summer-pack');
 }
