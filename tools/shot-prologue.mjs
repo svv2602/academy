@@ -17,8 +17,16 @@
 export async function passPrologue(page, T = (ms) => Math.round(ms * Number(process.env.E2E_SLOW || 1))) {
   // a game without the prologue (a stand-in page of the tests) has nothing of it to wait for
   if (!(await page.evaluate(() => !!window.__game?.prologue))) return;
-  await page.waitForFunction(() => __game.prologue.player()?.active === true || __game.prologue.seen() || __game.started?.() === true,
-    null, { timeout: T(30000), polling: 200 }).catch(() => {}); /* clock: page-load */
+  // a save that saw it never meets it again; else the game waits up to PACK_WAIT_MS (src/game/prologue.ts) for its pack
+  // after "Play" - "Play" pressed is not yet its answer: it comes, or its pack is absent (no network, a browser saving
+  // data), or the wait ran out
+  if (await page.evaluate(() => __game.prologue.seen())) return;
+  await page.waitForFunction(() => {
+    const t0 = (window.__prologueAsked ??= performance.now());
+    if (__game.prologue.player()?.active === true) return true;
+    return __game.prologuePack?.state() === 'absent' || performance.now() - t0 > 12000;
+  }, null, { timeout: T(60000), polling: 200 }).catch(() => {}); /* clock: page-load */
+  await page.evaluate(() => { delete window.__prologueAsked; });
   if (!(await page.evaluate(() => __game.prologue.player()?.active === true))) return;
   await page.waitForFunction(() => { const pl = __game.prologue.player(); return pl === null || (pl.index >= 0 && !pl.fading); }, null, { timeout: T(60000), polling: 200 }); /* clock: page-load */
   if (await page.evaluate(() => __game.prologue.player() !== null)) await page.locator('#storySkip').click(); /* clock: input-event */
