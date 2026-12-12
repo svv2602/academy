@@ -9,9 +9,10 @@
  * A piece stands in its cell of one metre, its foot at 0; `rot` turns it a quarter at a time round its middle.
  */
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PALETTE } from '../../core/style';
 import { MODEL_SHAPES, isModelShape, modelGeometry, type ModelShape } from './yard';
+import { ball, box, coloured, gem, lampGlow, log, merge, post, type Part } from './parts';
+import { SEASON_ROLE, SEASON_SHAPES, isSeasonShape, seasonGeometry } from './season-gifts';
 
 export type BaseShape = 'floor' | 'wall' | 'window' | 'door' | 'fence' | 'path' | 'flowerbed' | 'lamp' | 'bed' | 'bench' | 'pethouse';
 /** The shapes of the first version and the rewards: one `InstancedMesh` each (./render.ts). */
@@ -48,7 +49,7 @@ export type RareShape = (typeof RARE_SHAPES)[number];
  */
 export const PEN_SHAPES = ['pen'] as const;
 /** The shapes the one `BatchedMesh` of ./render.ts draws: the worlds' own, the home's, the rare ones and the pen. */
-export const BATCH_SHAPES = [...WORLD_SHAPES, ...HOME_SHAPES, ...RARE_SHAPES, ...PEN_SHAPES] as const;
+export const BATCH_SHAPES = [...WORLD_SHAPES, ...HOME_SHAPES, ...RARE_SHAPES, ...PEN_SHAPES, ...SEASON_SHAPES] as const;
 export type BatchShape = (typeof BATCH_SHAPES)[number];
 /** Every shape: of our own (one mesh each, or the batch of the worlds') and the model's of the yard (./yard.ts, a batch of its own). */
 export type Shape = BaseShape | BatchShape | ModelShape;
@@ -67,6 +68,7 @@ export const ROLE: Readonly<Record<BatchShape, string>> = {
   gingerwall: 'wall', candylamp: 'lamp', cloudstep: 'cloudstep', vane: 'lamp',
   starwindow: 'wall', clock: 'bench', chandelier: 'chandelier',
   pen: 'bench',
+  ...SEASON_ROLE,
 };
 /**
  * The role of a piece of the model of the yard (./yard.ts): in her way as a bench, but the bridge and the pier, which she
@@ -107,28 +109,8 @@ export function tintOf(kind: string): THREE.Color {
   return new THREE.Color(kind.includes('_') && Object.hasOwn(PALETTE, name) ? PALETTE[name as keyof typeof PALETTE] : '#ffffff');
 }
 
-// ---- the parts: a box or a round of one colour, moved into place; non-indexed, a colour a vertex, no uv ----
-type Part = THREE.BufferGeometry;
-const coloured = (g: THREE.BufferGeometry, colour: string): Part => {
-  const p = g.index ? g.toNonIndexed() : g;
-  p.deleteAttribute('uv');
-  const c = new THREE.Color(colour), n = p.getAttribute('position').count, a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
-  p.setAttribute('color', new THREE.BufferAttribute(a, 3));
-  return p;
-};
-const box = (w: number, h: number, d: number, x: number, y: number, z: number, colour: string, ry = 0) =>
-  coloured(new THREE.BoxGeometry(w, h, d).rotateY(ry).translate(x, y + h / 2, z), colour);
-const gem = (r: number, x: number, y: number, z: number, colour: string) => coloured(new THREE.OctahedronGeometry(r, 0).translate(x, y, z), colour);
-const post = (r: number, h: number, x: number, y: number, z: number, colour: string) => coloured(new THREE.CylinderGeometry(r, r, h, 6).translate(x, y + h / 2, z), colour);
-const merge = (parts: Part[]) => mergeGeometries(parts, false)!;
-const ball = (r: number, x: number, y: number, z: number, colour: string, sx = 1, sy = 1, sz = 1) =>
-  coloured(new THREE.IcosahedronGeometry(r, 0).scale(sx, sy, sz).translate(x, y, z), colour);
-/** A log along x (or z), its middle at x, y, z. */
-const log = (len: number, r: number, x: number, y: number, z: number, colour: string, alongZ = false) =>
-  coloured(new THREE.CylinderGeometry(r, r, len, 5).rotateZ(Math.PI / 2).rotateY(alongZ ? Math.PI / 2 : 0).translate(x, y, z), colour);
-/** The lantern's light: one place for every lantern, so the world's lanterns light in the lantern's glowing mesh (./render.ts). */
-export const lampGlow = () => gem(0.09, 0, 1.44, 0, P.goldGlow);
+// ---- the parts: ./parts.ts (shared with the gifts of the seasons, ./season-gifts.ts) ----
+export { lampGlow } from './parts';
 /** A flat star of five points (`outer` and `inner` radius), facing +z, `depth` thick, its middle at 0. */
 function starGeometry(outer: number, inner: number, depth: number): THREE.BufferGeometry {
   const s = new THREE.Shape();
@@ -239,6 +221,7 @@ export function gateLeafGeometry(): THREE.BufferGeometry {
 
 /** The worlds' own shapes (`WORLD_SHAPES`) and the home's (`HOME_SHAPES`): their light, if any, is the lantern's (`lampGlow`). */
 function worldShape(shape: BatchShape): { body: THREE.BufferGeometry; glow?: THREE.BufferGeometry } {
+  if (isSeasonShape(shape)) return seasonGeometry(shape);
   switch (shape) {
     case 'cot': {
       // a bed for her in the house, its head to -z: a wooden frame on four legs, a mattress, a pillow, a quilt folded back

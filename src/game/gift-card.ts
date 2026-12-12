@@ -28,7 +28,8 @@ import { actionShown, actionsNow, cardsBusy, cardsHeld, chooseOne, withdrawCard 
 import { isSharedKey, t, tf, type Key } from '../ui/strings';
 import type { Game } from './context';
 import { calmScreen } from './say-later';
-import { GIFTS, give, kitOf, giftId, giftOf, giftsOpen, isSeed, markWorldGift, offerOf, owe, paid, worldGiftDue, type Gift } from './gifts';
+import { GIFTS, PLACE, give, kitOf, giftId, giftOf, giftsOpen, isSeed, markWorldGift, offerOf, owe, paid, partsOf, paySeasonGifts, worldGiftDue, type Gift } from './gifts';
+import { SEASON_SHAPES } from './build/season-gifts';
 import { dayKey } from './playtime';
 
 /** The seconds of game time the screen stays calm before the card comes. */
@@ -53,7 +54,7 @@ export const giftText = (x: Gift): string => {
   return !isSeed(x) && kitOf(x.part) > 1 ? tf('gift_kit', { x: name, n: kitOf(x.part) }) : name;
 };
 
-export interface GiftsState { due: number; open: boolean; held: boolean; from: string | null; offer: string[]; taken: string[]; declined: number; withdrawn: number }
+export interface GiftsState { due: number; open: boolean; held: boolean; from: string | null; offer: string[]; taken: string[]; declined: number; withdrawn: number; season: string[] }
 export interface Gifts {
   update(dt: number, canMove: boolean): void;
   /**
@@ -66,6 +67,8 @@ export interface Gifts {
    * of them owed (the day in the world's own state); false - none (given today, a world of none, the glade shut).
    */
   oweWorld(): boolean;
+  /** Gifts of the seasons given now (../gifts.ts `paySeasonGifts`): each shown on a card of its own at the next calm moment. */
+  season(kinds: readonly string[]): void;
   /** What the walkthrough reads (?debug). */
   state(): GiftsState;
 }
@@ -74,8 +77,18 @@ const installed = new WeakMap<Game, Gifts>();
 /** The cards of gifts, once installed (src/main.ts); the loop updates them (src/game/loop.ts). */
 export const giftsOf = (g: Game): Gifts | undefined => installed.get(g);
 
+/** The card of a gift of a season (WORLD-31): the gift with its name under the words «Подарунок для галявини!», one button. */
+export const SEASON_CARD = { id: 'seasonGiftCard', who: '🎁', cls: 'gift-card season-gift', closeId: 'seasonGiftNo' } as const;
+/** The glade's flag of a gift of a season shown on its card (once - the card of the gifts of requests done before). */
+export const toldFlag = (kind: string) => `gift_told_${kind}`;
+
 export function installGifts(g: Game): Gifts {
   let calm = 0, open = false, actionsAt = '', withdrawn = 0, declined = 0;
+  // the gifts of the seasons: given on load for every sticker (a request done before they came), shown on their card
+  // at once when a request gives one, and those given before - once, at her first entry to the glade after
+  const season: string[] = [];
+  let seasonLooked = '';
+  if (paySeasonGifts(g.save).length) g.persist();
   let drawn: { world: string; three: Gift[] } | null = null, from: string | null = null;
   const taken: string[] = [];
 
@@ -95,15 +108,35 @@ export function installGifts(g: Game): Gifts {
     });
   };
 
+  const showSeason = () => {
+    const kind = season[0];
+    open = true; actionsAt = actionsNow();
+    void chooseOne(SEASON_CARD, [{ id: 'season_gift_0', icon: giftIcon({ part: kind }), text: `${t('season_gift')} ${giftText({ part: kind })}`, data: { gift: kind } }]).then((i) => {
+      open = false; calm = 0;
+      if (i === -2) { withdrawn++; return; }          // taken away: the same gift at the next calm moment
+      season.shift();
+      const flags = g.save.worlds.glade?.flags;
+      if (flags) flags[toldFlag(kind)] = true;
+      g.persist();
+    });
+  };
+
   const api: Gifts = {
     update(dt, canMove) {
+      // in the glade: the gifts of the seasons she has and was never shown join the queue (once an entry)
+      if (g.worldId !== seasonLooked) {
+        seasonLooked = g.worldId;
+        const flags = g.save.worlds.glade?.flags;
+        if (g.worldId === PLACE && flags) for (const k of SEASON_SHAPES) if ((partsOf(g.save)[k] ?? 0) > 0 && flags[toldFlag(k)] !== true && !season.includes(k)) season.push(k);
+      }
       if (open) {
         if (!calmScreen(g, canMove) || actionsNow() !== actionsAt || cardsHeld(GIFT_CARD.id)) withdrawCard(GIFT_CARD.id);
         return;
       }
-      const due = !giftsState.held && (g.save.giftsDue ?? 0) > 0 && giftsOpen(g.save) && g.started();
+      const owed = (g.save.giftsDue ?? 0) > 0 && giftsOpen(g.save);
+      const due = !giftsState.held && (season.length > 0 || owed) && g.started();
       if (!due || !calmScreen(g, canMove) || cardsBusy() || cardsHeld() || actionShown() || speaking()) { calm = 0; return; }
-      if ((calm += dt) >= (giftsState.wait ?? GIFT_WAIT_S)) show();
+      if ((calm += dt) >= (giftsState.wait ?? GIFT_WAIT_S)) { if (season.length) showSeason(); else show(); }
     },
     oweWorld: () => {
       const ws = g.ws as unknown as Record<string, unknown>, day = giftsToday();
@@ -112,7 +145,8 @@ export function installGifts(g: Game): Gifts {
       return true;
     },
     owe: (world) => { const ok = owe(g.save); if (ok) { if (world) from = world; g.persist(); } return ok; },
-    state: () => ({ due: g.save.giftsDue ?? 0, open, held: giftsState.held, from, offer: drawn?.three.map(giftId) ?? [], taken: [...taken], declined, withdrawn }),
+    season: (kinds) => { for (const k of kinds) if (!season.includes(k)) season.push(k); },
+    state: () => ({ due: g.save.giftsDue ?? 0, open, held: giftsState.held, from, offer: drawn?.three.map(giftId) ?? [], taken: [...taken], declined, withdrawn, season: [...season] }),
   };
   installed.set(g, api);
   return api;

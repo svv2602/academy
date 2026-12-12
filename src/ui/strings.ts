@@ -294,6 +294,9 @@ const S = {
     part_wall_leaf: 'Зелена стіна', part_fence_moss: 'Салатовий паркан', part_path_gold: 'Золота доріжка', part_floor_gold: 'Золота підлога',
     part_wall_window_sky: 'Блакитне вікно', part_fence_sky: 'Блакитний паркан', part_path_sky: 'Блакитна доріжка', part_floor_sky: 'Блакитна підлога',
     part_wall_petal: 'Світло-рожева стіна', part_wall_window_petal: 'Світло-рожеве вікно', part_fence_lilac: 'Бузковий паркан', part_path_rose: 'Рожева доріжка',
+    // the gifts of the seasons (src/game/build/season-gifts.ts) and their card's title (src/game/season-gift-card.ts); not spoken
+    part_snowman: 'Сніговик', part_sled: 'Санчата', part_icelamp: 'Крижаний ліхтарик', part_sugarflake: 'Цукрова сніжинка', part_birdtable: 'Годівничка',
+    season_gift: 'Подарунок для галявини!',
     part_wall_gold: 'Золота стіна', part_wall_window_gold: 'Золоте вікно', part_fence_gold: 'Золотий паркан', part_floor_lilac: 'Бузкова підлога',
     part_bench_lilac: 'Бузкова лавочка', part_bench_moss: 'Салатова лавочка', part_bench_sky: 'Блакитна лавочка', part_bench_petal: 'Світло-рожева лавочка', part_bench_gold: 'Золота лавочка',
     part_pethouse_rose: 'Рожевий будиночок', part_pethouse_gold: 'Золотий будиночок', part_pethouse_sky: 'Блакитний будиночок', part_pethouse_petal: 'Світло-рожевий будиночок', part_pethouse_lilac: 'Бузковий будиночок',
@@ -365,7 +368,7 @@ const S = {
     // the building (src/game/build/mode.ts): a kind past the field's limit not put - why (not spoken)
     build_kinds_full: 'На ділянці вже {n} різні деталі. Прибери якусь, щоб поставити нову.',
     // the building's buttons, their titles (src/game/build/mode.ts; not spoken)
-    build_turn: 'Повернути деталь', build_undo: 'Скасувати', build_house: 'Дім', build_garden: 'Город', build_yard: 'Двір',
+    build_turn: 'Повернути деталь', build_undo: 'Скасувати', build_house: 'Дім', build_garden: 'Город', build_yard: 'Двір', build_year: 'Рік', build_winter: 'Зима', build_spring: 'Весна', build_summer: 'Літо', build_autumn: 'Осінь',
     // --- the picture of a world from its pieces (PLAY-29, src/ui/picture.ts)
     book_card: 'Листівка світу', book_card_prev: 'Попередня листівка', book_card_next: 'Наступна листівка',
     book_pic_t: 'Картинки', book_pic: 'Шматочки картинки: {n} з {of}', book_pic_done: 'Картинку складено! Торкнись, щоб вона ожила.',

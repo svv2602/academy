@@ -25,6 +25,7 @@
  * The kinds are drawn by src/game/build/pieces.ts (whose they are to draw); this table only says who gives which.
  */
 import type { Save } from '../core/save';
+import { SEASON_GIFT } from './build/season-gifts';
 import type { Rng } from '../core/rng';
 import { shuffle } from '../core/util';
 import { GARDEN_PLANTS, PLANTS, WORLD_PLANT, type Plant } from './build/plants';
@@ -175,4 +176,21 @@ export function owe(s: Save): boolean {
 export function paid(s: Save): void {
   const n = (s.giftsDue ?? 0) - 1;
   if (n > 0) s.giftsDue = n; else delete s.giftsDue;
+}
+
+/**
+ * The gifts of the seasons (./build/season-gifts.ts): each cell of the map of the year whose sticker she has gives its
+ * piece once - `parts` counts what she was ever given (it only grows; placed pieces stay counted), so a gift given is
+ * never given again, placed or not. Called on every load (a request done before the gifts came gets its gift too) and
+ * after a sticker. Returns the kinds given now.
+ */
+export function paySeasonGifts(s: Save): string[] {
+  const out: string[] = [];
+  for (const [key, got] of Object.entries(s.year?.stickers ?? {})) {
+    const kind = SEASON_GIFT[key];
+    if (got !== true || !kind || (s.parts?.[kind] ?? 0) > 0) continue;
+    give(s, { part: kind });
+    out.push(kind);
+  }
+  return out;
 }

@@ -1,0 +1,98 @@
+// The block "year-gifts" of the walkthrough (WORLD-31, the gifts of the seasons: src/game/build/season-gifts.ts,
+// src/game/gifts.ts paySeasonGifts, the card src/game/gift-card.ts): on the plot of «Моя галявина» (?debug&world=glade;
+// online only, as the building - the place is a downloaded world). In order:
+//   1. two requests of the winter done before the gifts came (the stickers of the first world and of the forest in the
+//      save on the device, no piece given): loaded, each gift given once; at the first entry to the glade, on a calm
+//      screen, a card for each - «Подарунок для галявини!» with its name -, the tap on it shuts it; the glade keeps each told;
+//   2. loaded again: no card;
+//   3. the building: the tab «Рік», the family «Зима» holds the two, the sled chosen by a finger and put on a cell; its
+//      number on the bar is 0 after; ✅; the save on the device still holds one sled given.
+// The page is taken back to its start screen; the save keeps what the block made.
+
+export async function yearGiftsBlock(x) {
+  const { page, g, gameFor, gameUntil, shot, calm, tapOn, T, touch } = x;
+  const fail = (what) => { throw new Error(`year-gifts: ${what}`); };
+  const base = page.url(), withPlot = base + (base.includes('?') ? '&' : '?') + 'world=glade';
+  const tapAt = async (px, py) => { if (touch) await page.touchscreen.tap(px, py); else await page.mouse.click(px, py); }; /* clock: input-event */
+  const center = (sel) => g((s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, sel);
+  const cardUp = () => !!document.querySelector('#trade:not(.hidden) #seasonGiftCard');
+  const open = async () => {
+    await page.goto(withPlot); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+    await g(() => { __game.ach.hold(); __game.gifts.wait(1); });
+    await g(() => { const s = document.createElement('style'); s.textContent = '#tuneBtn, #tune { display: none !important; }'; document.head.append(s); });
+    await tapOn('#play');
+    if (!(await gameUntil(() => !__game.busy && !!__game.build?.state().origin && __game.build.state().inScene, null, 60))) fail('the plot did not come');
+    return (await g(() => __game.build.state())).origin;
+  };
+  // away from the plot's button «Будувати» (an action button holds a card back) and from the wicket
+  const calmSpot = (o) => g((o) => { __game.teleport(o.x + 7, o.z + 8); }, o);
+  try {
+    // 1. the stickers of two requests of the winter, done before the gifts came
+    await g(() => {
+      const s = JSON.parse(localStorage.getItem('amw-save') || '{}');
+      s.year = { ...(s.year ?? {}), stickers: { ...(s.year?.stickers ?? {}), 'fairy:winter': true, 'forest:winter': true } };
+      if (s.parts) { delete s.parts.snowman; delete s.parts.sled; }
+      if (s.worlds?.glade?.flags) for (const k of Object.keys(s.worlds.glade.flags)) if (k.startsWith('gift_told_')) delete s.worlds.glade.flags[k];
+      localStorage.setItem('amw-save', JSON.stringify(s));
+    });
+    let o = await open();
+    const given = await g(() => ({ snowman: __game.save.parts?.snowman ?? 0, sled: __game.save.parts?.sled ?? 0, other: __game.save.parts?.icelamp ?? 0 }));
+    if (given.snowman !== 1 || given.sled !== 1 || given.other !== 0) fail(`loaded, the gifts given: ${JSON.stringify(given)} - the snowman and the sled once each, nothing else`);
+    await calmSpot(o); await calm();
+    await g(() => __game.gifts.release());
+    const shown = [];
+    for (let i = 0; i < 2; i++) {
+      if (!(await gameUntil(cardUp, null, 30))) fail(`card ${i + 1} of the gifts of the winter did not come in 30 s of game time: ${JSON.stringify(await g(() => __game.gifts.state()))}`);
+      const card = await g(() => ({ gift: document.querySelector('#seasonGiftCard [data-gift]')?.dataset.gift, text: document.querySelector('#seasonGiftCard')?.textContent ?? '' }));
+      if (!card.text.includes('Подарунок для галявини')) fail(`the card of a gift says "${card.text}"`);
+      shown.push(card.gift);
+      await shot(`year-gift-${card.gift}`);
+      await tapOn('#season_gift_0');
+      await gameFor(() => !document.querySelector('#trade:not(.hidden) #seasonGiftCard'), null, 5).catch(() => fail(`the card of ${card.gift} did not go at its tap`));
+    }
+    if (shown.slice().sort().join(' ') !== 'sled snowman') fail(`the cards showed ${shown.join(', ')}, the snowman and the sled expected`);
+    const told = await g(() => ({ flags: Object.keys(__game.save.worlds.glade?.flags ?? {}).filter((k) => k.startsWith('gift_told_')).sort(), left: __game.gifts.state().season }));
+    if (told.flags.join(' ') !== 'gift_told_sled gift_told_snowman' || told.left.length) fail(`after the cards: ${JSON.stringify(told)}`);
+
+    // 2. loaded again: no card
+    o = await open();
+    await calmSpot(o); await calm();
+    await g(() => __game.gifts.release());
+    if (await gameUntil(cardUp, null, 8)) fail('loaded again, a card of a gift of the winter came again');
+
+    // 3. the tab «Рік» on the bar of the building: the sled by a finger onto a cell
+    await g((o) => { __game.teleport(o.x, o.z + 5.5); }, o); await calm();
+    if (!(await gameUntil(() => { const b = document.getElementById('btnAct'); return !!b && !b.classList.contains('hidden'); }, null, 10))) fail('no action button «Будувати» by the plot');
+    const hammer = await center('#btnAct');
+    await tapAt(hammer.x, hammer.y);
+    if (!(await gameUntil(() => __game.build.isOpen && __game.busy, null, 10))) fail('«Будувати» did not open the building');
+    await calm();
+    const tab = await center('#buildBar [data-group="year"]');
+    if (!tab) fail(`no tab «Рік» on the bar: ${await g(() => [...document.querySelectorAll('#buildBar .grp')].map((b) => b.textContent).join(', '))}`);
+    if ((await g(() => document.querySelector('#buildBar [data-group="year"]').textContent)) !== 'Рік') fail('the tab of the gifts of the seasons is not «Рік»');
+    await tapAt(tab.x, tab.y);
+    const fam = await g(() => [...document.querySelectorAll('#buildBar [data-family]')].map((b) => `${b.dataset.family}:${b.dataset.kinds}`));
+    if (fam.join(' ') !== 'winter:snowman sled' && fam.join(' ') !== 'winter:sled snowman') fail(`the families of «Рік»: ${fam.join(', ')}`);
+    const famAt = await center('#buildBar [data-family="winter"]');
+    await tapAt(famAt.x, famAt.y);
+    const sled = await center('#buildSwatch [data-kind="sled"]');
+    if (!sled) fail('the sled is not in the row of «Зима»');
+    await shot('year-gifts-row');
+    await tapAt(sled.x, sled.y);
+    const cell = (await g(() => __game.build.cells())).find((q) => q.x === 6 && q.z === 1);
+    await tapAt(cell.sx, cell.sy);
+    const built = await g(() => __game.build.state());
+    if (!built.cols[6 + 1 * 8].includes('sled')) fail(`the sled was not put by a tap on the cell 6,1: ${JSON.stringify(built.cols[6 + 8])}`);
+    const left = await g(() => { const b = document.querySelector('#buildBar [data-family="winter"]'); return { kind: b?.dataset.kind, n: b?.querySelector('.n')?.textContent ?? null, none: !!b?.classList.contains('none') }; });
+    if (left.kind !== 'sled' || left.n !== '0' || !left.none) fail(`the sled put, its button says ${JSON.stringify(left)} - 0 left and dim expected`);
+    await shot('year-gifts-put');
+    const done = await center('#buildSide .end');
+    await tapAt(done.x, done.y);
+    if (!(await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10))) fail('✅ did not close the building');
+    const stored = await g(() => { const s = JSON.parse(localStorage.getItem('amw-save') || '{}'); return { sled: s.parts?.sled ?? 0, snowman: s.parts?.snowman ?? 0 }; });
+    if (stored.sled !== 1 || stored.snowman !== 1) fail(`the save on the device after the sled put: ${JSON.stringify(stored)} - one of each given`);
+    console.log(`year-gifts: two requests of the winter done before: the snowman and the sled given once each, their cards (${shown.join(', ')}) at the first entry to the glade, none after a reload; the tab «Рік», the family «Зима» - the sled put by a finger, 0 left, still one given in the save`);
+  } finally {
+    await page.goto(base); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+  }
+}

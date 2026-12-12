@@ -16,6 +16,7 @@ import { playScene, type Stage } from '../stage';
 import { MAX_KINDS, counts, erase, heightAt, kindFits, loadBuild, put, storeBuild, type Grid, type Piece } from './grid';
 import { t, tf } from '../../ui/strings';
 import { roleOf, shapeGeometry, shapeOf } from './pieces';
+import { SEASON_OF, isSeasonShape } from './season-gifts';
 import { YARD_SHAPES, isModelShape, modelTexture } from './yard';
 import { ICON_KINDS, iconOf } from './icons';
 import { roofsOf, tallOf } from './roof';
@@ -50,9 +51,11 @@ export function edgeOfTarget(t: Target): EdgeAt | null {
     : t.side === 3 ? { axis: 'x', i: t.x, j: t.z } : { axis: 'x', i: t.x + 1, j: t.z };
 }
 /** The groups of the bar (Б1; the customer's «1,2,3,4 - да», 2026-12-09 12:02) and the word on each tab. */
-export const GROUPS = ['house', 'garden', 'yard'] as const;
+export const GROUPS = ['house', 'garden', 'yard', 'year'] as const;
 export type Group = (typeof GROUPS)[number];
-const GROUP_WORD = { house: 'build_house', garden: 'build_garden', yard: 'build_yard' } as const;
+const GROUP_WORD = { house: 'build_house', garden: 'build_garden', yard: 'build_yard', year: 'build_year' } as const;
+/** The word of a family of the gifts of the seasons (its button's title): the season's. */
+const SEASON_WORD = { winter: 'build_winter', spring: 'build_spring', summer: 'build_summer', autumn: 'build_autumn' } as const;
 /**
  * The family of a kind - one button of the bar: a window of any colour, else its role (./pieces.ts roleOf: a wall of any
  * colour and the worlds' log and gingerbread walls; a lantern and the worlds' bell and candy lanterns and the vane; a
@@ -64,12 +67,17 @@ const GROUP_WORD = { house: 'build_house', garden: 'build_garden', yard: 'build_
 export function familyOf(kind: string): string {
   if (shapeOf(kind) === 'window' || kind === 'starwindow') return 'window';
   const base = kind.split('_')[0];
+  if (isSeasonShape(base)) return SEASON_OF[base];
   if (base === 'scarecrow') return 'scarecrow';
   if ((YARD_SHAPES as readonly string[]).includes(base)) return 'farmyard';
   return (['feeder', 'gate', 'cot', 'table', 'closet', 'clock', 'chandelier', 'pen'] as string[]).includes(base) ? base : roleOf(kind);
 }
-/** The group of a family: the house - its floor, walls, windows, door and furniture; the garden - the beds and paths; the yard - the rest. */
+/**
+ * The group of a family: the house - its floor, walls, windows, door and furniture; the garden - the beds and paths; the
+ * year - the gifts of the seasons, a family a season (./season-gifts.ts); the yard - the rest.
+ */
 export function groupOf(family: string): Group {
+  if (family in SEASON_WORD) return 'year';
   if (['floor', 'wall', 'window', 'door', 'cot', 'table', 'closet', 'clock', 'chandelier'].includes(family)) return 'house';
   if (['bed', 'flowerbed', 'coralbed', 'path', 'feeder', 'scarecrow'].includes(family)) return 'garden';
   return 'yard';
@@ -77,7 +85,7 @@ export function groupOf(family: string): Group {
 /** The icon of each kind on the bar (a kind not here shows its first letters). */
 export const ICON: Record<string, string> = {
   floor: '🟫', bed: '🌱', wall: '🧱', wall_rose: '🌸', wall_sky: '🩵', wall_window: '🪟', door: '🚪', fence: '🪵', path: '🪨', flowerbed: '🌷', lamp: '🏮',
-  bench: '🪑', pethouse: '🛖',
+  bench: '🪑', pethouse: '🛖', snowman: '⛄', sled: '🛷', icelamp: '🏮', sugarflake: '❄️', birdtable: '🐦',
   // the home's (./pieces.ts HOME_SHAPES)
   feeder: '🥣', gate: '🚧', cot: '🛏️', table: '🍽️', closet: '👗',
   // the worlds' own (./pieces.ts WORLD_SHAPES)
@@ -225,7 +233,10 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
   const pickOf = new Map<string, string>([...families].map(([f, ks]) => [f, ks[0]]));     // the kind each family's button puts
   let group: Group = GROUPS.find((gr) => [...families.keys()].some((f) => groupOf(f) === gr)) ?? 'house';
   chosen = pickOf.get([...families.keys()].find((f) => groupOf(f) === group) ?? '') ?? chosen;
-  const widest = Math.max(...GROUPS.map((gr) => [...families.keys()].filter((f) => groupOf(f) === gr).length)) + GROUPS.length + 3;
+  // the tabs shown are the groups she has something of; the room of the bar counts the three first ones always, as
+  // before, and the year's once a gift of a season is hers
+  const shown = GROUPS.filter((gr) => [...families.keys()].some((f) => groupOf(f) === gr));
+  const widest = Math.max(...GROUPS.map((gr) => [...families.keys()].filter((f) => groupOf(f) === gr).length)) + GROUPS.length - (shown.includes('year') ? 0 : 1) + 3;
   bar.style.setProperty('--n', String(widest));       // the buttons share the bar's width (src/style.css), the same in every group
   /** A kind's face on a button: its picture (./icons.ts), else its emoji. */
   const face = (b: HTMLButtonElement, k: string) => {
@@ -243,6 +254,7 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
   for (const [f, ks] of families) {
     const b = button('', () => { chosen = pickOf.get(f)!; swatchFor(ks.length > 1 && swatchOf !== f ? f : null); }, 'piece');
     b.dataset.family = f; b.dataset.kinds = ks.join(' ');
+    if (f in SEASON_WORD) b.title = t(SEASON_WORD[f as keyof typeof SEASON_WORD]);
     if (ks.length > 1) b.classList.add('more');
     famBtn.set(f, b);
   }
@@ -283,7 +295,7 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
   const lay = () => {
     for (const [f, b] of famBtn) { const k = pickOf.get(f)!; b.dataset.kind = k; face(b, k); }
     const here = [...famBtn].filter(([f]) => groupOf(f) === group).map(([, b]) => b);
-    bar.replaceChildren(...GROUPS.filter((gr) => [...families.keys()].some((f) => groupOf(f) === gr)).map((gr) => tabs.get(gr)!), ...here, eraser, turnPiece, undoBtn);
+    bar.replaceChildren(...shown.map((gr) => tabs.get(gr)!), ...here, eraser, turnPiece, undoBtn);
     bar.dataset.group = group;
     numbers(); mark();
   };

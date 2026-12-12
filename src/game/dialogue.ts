@@ -12,6 +12,7 @@ import { tf } from '../ui/strings';
 import type { Game } from './context';
 import { TOP_20, levelFor, recordDare, recordTask, type SkillId } from './skills';
 import { giftsOf } from './gift-card';
+import { paySeasonGifts } from './gifts';
 import { dareLevel, mayDare } from './dare';
 import { askHarder, askOneMore } from '../ui/dare';
 import { TALE_SKILL, TALE_STEP, ownTale, taleLevel, taleQuestions } from './own-tale';
@@ -261,6 +262,8 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
           recordTask(save, skill, res.wrong, res.helped === true, { type: sa.key, ...answerOf(res) });
           const year = save.year ??= {};
           year.stickers = { ...year.stickers, [sa.key]: true };
+          const gift = paySeasonGifts(save);            // the cell's gift of the building (./build/season-gifts.ts), its card after
+          if (gift.length) giftsOf(g)?.season(gift);
           addStars(3, above(hero.root.position, 1.4));
           if (n.actor.has('Yes')) n.actor.once('Yes', 'Idle');
           persist();

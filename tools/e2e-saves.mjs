@@ -100,6 +100,7 @@ export const BLOCKS = [
   'looks',          // the four looks of the start screen, then the hair alone in the fitting room (PLAY-06)
   'build',          // the building of «Моя галявина» on its own plot (PLAY-64, PLAY-68): taps, budget, walls and door, reload, ripe beds
   'farm',           // the garden of the glade (2026-12-09): the first carrot ripe in a visit, the card of the seeds, the picked bed left empty, a treat cooked at the table
+  'year-gifts',     // the gifts of the seasons (WORLD-31): two winter stickers before the gifts came - the snowman and the sled given once, their cards at the glade, none after a reload; the tab «Рік», the sled put by a finger
   'north',          // the second plot of the glade (2026-12-09): one «Будувати» by the seam, the nearer plot's; stored in worlds.glade.north, the first untouched; both built alike (the yard's pieces too) within 60 calls; a reload
   'gifts',          // the gifts of tasks (PLAY-65): the problem of the day solved owes the card of three, a gift taken and stored, ✕, the book takes it away, the seed of an empty bed, the longest words in uk and ru
   'orders',         // the orders of the building (LEARN-45), in grown: the cat's card on the glade, an order with two mistakes and rung 2, solved - «Задачі», the day's count, a card of a piece of the yard and the first world's pieces, the yard's taken; the save given back whole
@@ -366,7 +367,7 @@ export const GROUPS = {
   // with Khovrashok of the reserve found and walking after her (a figure of our own, src/game/pet-shape.ts) and its five
   // babies saved with their pen given (src/game/rescued.ts): the glade and the hub of a build with no reserve in its
   // registry show them with no warning and no empty place (the lead, 2026-12-12)
-  glade: { save: () => withReserve(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true })), friends: [], blocks: ['build', 'farm', 'north'] },
+  glade: { save: () => withReserve(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true })), friends: [], blocks: ['build', 'farm', 'north', 'year-gifts'] },
   // the gifts of tasks (PLAY-65) from glade's save: the card needs the glade open - the first world played, as this save has it
   'glade-gifts': { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['gifts'] },
   // the collections (PLAY-25), a piece of their own: in world1 the desktop run went past its 1080 s with them, and the
@@ -442,7 +443,7 @@ export function parentsData(today) {
  * and 5 only; the pieces (tasks2) play 1, 3, 5 and the twins of level 4 (tools/shot.mjs). The rule for a next world:
  * one block of it in the whole run, the rest in its pieces (docs/14-architecture.md).
  */
-export const PIECES_ONLY = ['worst', 'riddles', 'riddle-day', 'tens', 'grown', 'build', 'farm', 'north', 'gifts', 'orders', 'world-gift', 'juice', 'hidden-page', 'tuning', 'daytime', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'scroll', 'trail', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'seasons', 'bed-kept', 'drawing', 'fox-cache', 'niche', 'firefly', 'butterfly5', 'crown', 'early-bed'];
+export const PIECES_ONLY = ['worst', 'riddles', 'riddle-day', 'tens', 'grown', 'build', 'farm', 'north', 'gifts', 'orders', 'world-gift', 'juice', 'hidden-page', 'tuning', 'daytime', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'scroll', 'trail', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'seasons', 'year-gifts', 'bed-kept', 'drawing', 'fox-cache', 'niche', 'firefly', 'butterfly5', 'crown', 'early-bed'];
 
 /**
  * The save a group starts from, as the text to put into localStorage "amw-save", or '' for none. Without the voice

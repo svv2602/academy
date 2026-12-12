@@ -100,6 +100,7 @@ import { MAGIC_DIFF, pictureDiffs } from './picture-diff.mjs';
 import { storySheets } from './story-sheet.mjs';
 import { LOGIC_QUESTIONS, logicBlock } from './shot-logic.mjs';
 import { seasonsBlock } from './shot-seasons.mjs';
+import { yearGiftsBlock } from './shot-year-gifts.mjs';
 import { PHONE_REQUESTS, clockOf, connectPhone } from './phone.mjs';
 import { preloadWatch } from './preload-unused.mjs';
 import { heroNewFolder, heroSeasonFolder } from './vite-worlds.mjs';
@@ -183,7 +184,7 @@ let jankEnd = async () => {};
  * among the blocks played.
  */
 // build: «Моя галявина» is a world the game downloads (its plot is there since the testing plot of the first world went)
-const ONLINE_ONLY = ['pip3', 'build', 'farm', 'north', 'orders'];
+const ONLINE_ONLY = ['pip3', 'build', 'farm', 'north', 'orders', 'year-gifts'];
 const skippedOffline = [];
 /** E2E_PHONE: the phone's Chrome has one context and one browser - a block that opens another of its own is not played there. */
 const phoneMode = process.env.E2E_PHONE || '';
@@ -11161,6 +11162,8 @@ try {
         }
         console.log(`north: ${told.join('; ')}`);
       }
+      // ---- The gifts of the seasons on «Моя галявина» (WORLD-31): tools/shot-year-gifts.mjs ----
+      if (has('year-gifts')) await yearGiftsBlock({ page, g, gameFor, gameUntil, shot, calm, tapOn, T, touch });
       // ---- The gifts of tasks for «Моя галявина» (PLAY-65, src/game/gift-card.ts), the glade open - the
       // first world played: the problem of the day solved the real way owes a card, it comes on a calm screen - three gifts,
       // the first world's pieces or seeds - and the one tapped by a finger is hers, on the device; ✕ declines one with

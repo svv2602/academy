@@ -9,12 +9,13 @@
 import { GIFTS } from '../gifts';
 import { PEN_SHAPES, PLOT_KINDS, RARE_SHAPES } from './pieces';
 import { YARD_SHAPES } from './yard';
+import { SEASON_SHAPES } from './season-gifts';
 
 /** The folder of the pictures, under public/ (the start screen's portraits lie in looks/ the same way). */
 export const ICON_DIR = 'build-icons';
 
 /** Every kind with a picture: the plain kinds of the plot, every gift of the worlds (their colours and forms), the rare ones of the board and the yard's. */
-export const ICON_KINDS: readonly string[] = [...new Set([...PLOT_KINDS, ...Object.values(GIFTS).flat(), ...RARE_SHAPES, ...PEN_SHAPES, ...YARD_SHAPES])];
+export const ICON_KINDS: readonly string[] = [...new Set([...PLOT_KINDS, ...Object.values(GIFTS).flat(), ...RARE_SHAPES, ...PEN_SHAPES, ...YARD_SHAPES, ...SEASON_SHAPES])];
 
 /** The picture of a kind, relative to the page (as `looks/<look>.webp` is). */
 export const iconOf = (kind: string): string => `${ICON_DIR}/${kind}.webp`;
