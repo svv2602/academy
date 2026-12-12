@@ -1,10 +1,9 @@
 // The prologue «Ліра» (src/game/prologue.ts, src/prologue/): the block `prologue` of the walkthrough, the piece of its
 // pack. Two contexts of its own (fresh saves, their own service workers), whatever the piece's save:
-//  1. a new save with the new heroine (?hero=new): no name asked; at "Play" the prologue - every frame by taps, in
+//  1. a new save (the new heroine, the only one): no name asked; at "Play" the prologue - every frame by taps, in
 //     2.5D, its lines from their clips (the storyteller's from his voice, in a world whose table knows him not) - then
 //     the introduction of the first world; a reload has no prologue; the book shows it again and its skip button closes
-//     it; without ?hero=new the same save has no prologue at all - no name hidden, nothing of the pack asked for, no
-//     entry in the book;
+//     it;
 //  2. a first launch without network (the pack not here): the game goes on as it is, nothing marked; the network back,
 //     the pack comes in the background, and the next launch - a save already played - shows the prologue once:
 //     «Пропустити» closes it, and a reload has none.
@@ -45,9 +44,9 @@ export async function prologueBlock({ browser, ctxOptions, url, T, errors, mode,
     p.on('requestfailed', (r) => console.log(`prologue (${name}): request failed: ${r.url()} ${r.failure()?.errorText ?? ''}`));
     const until = (fn, arg, what, ms = 60000) => p.waitForFunction(fn, arg, { timeout: T(ms), polling: 200 }).catch(() => fail(`${name}: ${what}`)); /* clock: helper */
     let loads = 0;
-    const load = async (flag) => {
+    const load = async () => {
       loads++;
-      await p.goto(`${url}?debug${q}${flag ? '&hero=new' : ''}`, { waitUntil: 'domcontentloaded', timeout: T(90000) }); /* clock: page-load */
+      await p.goto(`${url}?debug${q}`, { waitUntil: 'domcontentloaded', timeout: T(90000) }); /* clock: page-load */
       await p.waitForSelector('#play', { state: 'visible', timeout: T(90000) }).catch(async () => { /* clock: page-load */
         // which load of the part, and what the page is: still loading, held by the service worker, the game's code run
         const at = await p.evaluate(() => ({ ready: document.readyState, sw: !!navigator.serviceWorker?.controller, online: navigator.onLine,
@@ -74,11 +73,11 @@ export async function prologueBlock({ browser, ctxOptions, url, T, errors, mode,
   /** The frame index on screen of the prologue's player, -1 when none. */
 
   try {
-    // ---- 1. a new save with the new heroine ----
+    // ---- 1. a new save ----
     {
       const s = await open('a new save');
-      await s.load(true);
-      if (!(await s.p.evaluate(() => document.querySelector('#name').closest('.row').classList.contains('hidden')))) fail('the new heroine: the name is asked on the start screen');
+      await s.load();
+      if (!(await s.p.evaluate(() => document.querySelector('#name').closest('.row').classList.contains('hidden')))) fail('a new save: the name is asked on the start screen');
       // the pack brought before "Play" (as the background download of an earlier launch would have)
       const st = await s.p.evaluate(() => __game.prologuePack.ensure());
       if (st !== 'ready') fail(`a new save: the pack did not come (${st}, ${await s.p.evaluate(() => __game.prologuePack.why())})`);
@@ -112,9 +111,9 @@ export async function prologueBlock({ browser, ctxOptions, url, T, errors, mode,
       const voice = await s.p.evaluate(() => ({ synth: [...new Set(__game.voice.synth)].filter((k) => k.startsWith('prologue_')), dropped: __game.dropped.filter((k) => k.startsWith('prologue_')) }));
       if (voice.synth.length) fail(`its lines left to the synthesizer: ${voice.synth.join(' ')}`);
       if (voice.dropped.length) fail(`its lines turned away: ${voice.dropped.join(' ')}`);
-      console.log(`prologue: a new save with the new heroine sees no name to type, then the prologue - ${n} frames by taps, in 2.5D, every line from its clip - then the introduction in her frames`);
+      console.log(`prologue: a new save sees no name to type, then the prologue - ${n} frames by taps, in 2.5D, every line from its clip - then the introduction in her frames`);
       // a reload: no prologue; the book has it, its skip button closes it
-      await s.load(true);
+      await s.load();
       await s.play();
       await s.none('a reload after it was seen');
       const book = await s.p.evaluate(() => __game.prologue.book()?.id ?? null);
@@ -125,18 +124,6 @@ export async function prologueBlock({ browser, ctxOptions, url, T, errors, mode,
       await s.p.locator('#storySkip').click(); /* clock: input-event */
       await s.until(() => __game.prologue.player() === null && __game.prologue.ended() === 'skip', null, 'the skip button did not close the prologue of the book', 120000);
       console.log('prologue: a reload has none; the book shows it again, «Пропустити» closes it');
-      // without ?hero=new: none at all, the name asked, nothing of the pack asked for
-      const before = s.asked.length;
-      await s.load(false);
-      if (await s.p.evaluate(() => document.querySelector('#name').closest('.row').classList.contains('hidden'))) fail('without the new heroine the name is not asked');
-      await s.play();
-      await s.none('without ?hero=new');
-      const after = await s.p.evaluate(() => ({ state: __game.prologuePack.state(), book: __game.prologue.book() }));
-      if (after.state !== 'absent') fail(`without ?hero=new the pack is brought (${after.state})`);
-      if (after.book !== null) fail('without ?hero=new the book offers the prologue');
-      const pack = s.asked.slice(before).filter((u) => /\/(story|voice|code)\/prologue\//.test(u));
-      if (pack.length) fail(`without ?hero=new files of the pack are asked for: ${pack.slice(0, 3).join(' ')}`);
-      console.log('prologue: without ?hero=new there is none - the name is asked, nothing of its pack is asked for, the book has no entry');
     }
 
     // part 1's game no longer runs beside part 2's cold page (on swiftshader that page queued behind it: «Грати» not shown in
@@ -148,9 +135,9 @@ export async function prologueBlock({ browser, ctxOptions, url, T, errors, mode,
       const s = await open('the first launch without network');
       // the game installed (its service worker holds the core: a launch without network is one of an installed game),
       // its pack not brought - nothing asks for it before "Play"
-      await s.load(true);
+      await s.load();
       await s.p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
-      await s.load(true);
+      await s.load();
       if (!(await s.p.evaluate(() => !!navigator.serviceWorker.controller))) fail('the first launch without network: the service worker does not hold the page after a reload');
       if (await s.p.evaluate(() => __game.prologuePack.state() !== 'absent')) fail('the pack is brought before "Play"');
       // the network goes once the page asks for nothing: the background download of her folder, cut halfway, printed
@@ -172,7 +159,7 @@ export async function prologueBlock({ browser, ctxOptions, url, T, errors, mode,
       await s.ctx.setOffline(false);
       await s.until(() => __game.prologuePack.state() === 'ready', null, 'the network back, the pack did not come in the background', 60000);
       console.log(`prologue: a first launch without network goes on without it (the pack ${off.state}, ${off.why}), the introduction in the frames of before; the network back, the pack comes`);
-      await s.load(true);
+      await s.load();
       await s.play();
       await s.until(() => __game.prologue.player()?.active === true, null, 'a save already played: no prologue at the next launch with the pack here');
       // index 0, not only «not fading»: before the first frame has loaded the player is active with index -1 and fade 1,
@@ -187,7 +174,7 @@ export async function prologueBlock({ browser, ctxOptions, url, T, errors, mode,
       if (after.frames !== 2) fail(`«Пропустити»: ${after.frames} frames shown, not 2`);
       await s.p.waitForTimeout(T(1500)); /* clock: quiet-window */
       if (await s.p.evaluate(() => __game.story?.active && __game.story.id === 'story_intro')) fail('a save already played: the introduction follows the prologue');
-      await s.load(true);
+      await s.load();
       await s.play();
       await s.none('a reload of a save already played');
       console.log('prologue: the save already played sees it once at the next launch, «Пропустити» closes it, a reload has none');

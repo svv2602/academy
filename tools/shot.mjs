@@ -1551,6 +1551,19 @@ try {
       // The composition of a number has no levels 1-2: it would play them as its 3, the missing addend, which the phone
       // sizes play already. A run that fixes 1 or 2 (the tall desktop, tools/e2e.mjs) plays its house (level 4) instead.
       if (level && Number(level) < 3) await page.evaluate(() => { __game.save.fixed.compose = 4; });
+      // A new save sees the prologue «Ліра» first (src/game/prologue.ts; the block `prologue`, tools/shot-prologue.mjs,
+      // plays it whole): its pack comes at "Play" over the network, its skip button closes it, the introduction follows.
+      // Without network its pack is not here (nothing brought it): the game goes on to the introduction at once.
+      if (!groupSave && !networkOff) {
+        await page.waitForFunction(() => { const pl = __game.prologue.player(); return pl?.active === true && pl.index === 0 && !pl.fading; }, null, { timeout: T(60000), polling: 200 }) /* clock: page-load */
+          .catch(async () => { throw new Error(`a new save: no prologue after "Play" (its pack ${await g(() => `${__game.prologuePack.state()}, ${__game.prologuePack.why()}`)})`); });
+        await tapOn('#storySkip').catch((e) => { throw new Error(`a new save: the prologue's skip button cannot be pressed: ${why(e)}`); });
+        await page.waitForFunction(() => __game.prologue.player() === null, null, { timeout: T(60000), polling: 200 }) /* clock: input-event */
+          .catch(() => { throw new Error('a new save: the skip button did not close the prologue'); });
+        const seen = await g(() => ({ ended: __game.prologue.ended(), seen: __game.prologue.seen() }));
+        if (seen.ended !== 'skip' || !seen.seen) throw new Error(`a new save: the prologue closed by its skip button: ${JSON.stringify(seen)}`);
+        console.log('the prologue: a new save sees it at "Play", its skip button closes it');
+      }
       // A new save starts with its introduction (WORLD-13): its frames wait for a tap, its subtitle is its own.
       await gameFor(() => !document.querySelector('#bubble').classList.contains('hidden') || !!window.__game.story?.active, null, 20);
       // E2E_ONLY: the game plays from the group's save - or the group would pass playing something else.
