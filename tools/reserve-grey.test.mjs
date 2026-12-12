@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { PARTS_IN_WORLD, PASS_KINDS, PASS_TIMEOUT_MS, RESERVE, daysProblems, entryProblems, passEnv, passProblems, passTimeoutMs, readArgs, routeLegs } from './reserve-grey.mjs';
+import { FEATHER_KINDS, ONE_FEATHER, PARTS_IN_WORLD, feathersProblems, PASS_KINDS, PASS_TIMEOUT_MS, RESERVE, daysProblems, entryProblems, passEnv, passProblems, passTimeoutMs, readArgs, routeLegs } from './reserve-grey.mjs';
 
 const DAYS = { sapling: { stages: [2, 3], measures: 2, mark: '3:ok', under: true }, camera: { lands: ['forest', 'polar'], compares: 2, mark: 'polar:seen' } };
 const ENTRY = { home: true, glade: true, closed: true, open: true, back: true };
@@ -45,6 +45,13 @@ describe('tools/reserve-grey.mjs: the grey build of «Заповідник»', (
     const feathers = /export const FEATHERS[^=]*= \[([\s\S]*?)\n\]/.exec(src);
     expect(feathers, 'FEATHERS of the reserve').not.toBeNull();
     expect([...feathers[1].matchAll(/owner: '/g)]).toHaveLength(PARTS_IN_WORLD);
+  });
+
+  it('the creatures by the feathers: what each step must show, and a word for each that does not', () => {
+    expect(feathersProblems(FEATHER_KINDS)).toEqual([]);
+    expect(String(ONE_FEATHER)).toBe(/export const PART_MAGIC = ([0-9.]+);/.exec(readFileSync(new URL('../src/game/magic.ts', import.meta.url), 'utf8'))?.[1]);
+    expect(feathersProblems(null)).toEqual(['the creatures were not read']);
+    expect(feathersProblems([['gull', 'lark'], ...FEATHER_KINDS.slice(1)])).toEqual(['a new save: ["gull","lark"], [] expected']);
   });
 
   it('walks each leg of the route once', () => {

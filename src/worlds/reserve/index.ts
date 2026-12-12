@@ -28,8 +28,10 @@ import { createRescue } from './rescued';
 import { createAurora } from './aurora';
 import { createReserveCreatures } from './creatures';
 import { createGathering } from './gather';
+import { PART_MAGIC, followMagic, partsMagic } from '../../game/magic';
 import { CHEST_FLAG, RESERVE_SECRETS, SECRET_HOW, createReserveSecrets } from './secrets';
 import { buildScenery } from './scenery';
+import { CLEAR_DAY, createLandSky } from './land-sky';
 import { strings } from './strings';
 import { t } from '../../ui/strings';
 
@@ -112,8 +114,8 @@ const MUSIC: MusicParams = {
   chords: [[98, 146.8, 246.9], [130.8, 196, 329.6], [146.8, 220, 370]],
 };
 
-/** The sky of the reserve: a clear day over the lands (one sky for all of them in step 1; by land - later, with the sounds). */
-export const SKY = { background: '#bfe3f7', haze: '#d8eef7', sun: '#fff4e0', sunPower: 2.6, skyLight: '#eef8ff', groundLight: '#cfd8b8', hemiPower: 1.5 };
+/** The sky of the reserve: the clear day of the yard and the ways (./land-sky.ts CLEAR_DAY); each land its own over it. */
+export const SKY = CLEAR_DAY;
 function buildSky(scene: THREE.Scene): WorldSky {
   scene.background = new THREE.Color(SKY.background);
   scene.fog = new THREE.Fog(SKY.haze, RADIUS * 0.9, RADIUS * 2.4);
@@ -223,8 +225,13 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
   const aurora = createAurora(scene);
   scope.own(() => aurora.dispose());
   const secrets = createReserveSecrets(g, scope, aurora);
+  // the sky by the land she is in (./land-sky.ts): set each frame, the hour's tint over it
+  const landSky = createLandSky(scene, sky.sun, CLEAR_DAY);
   // the creatures busy with their own things (PLAY-11, ./creatures.ts): gulls, larks, hares, fish, lizards
-  const creatures = createReserveCreatures(g, scope);
+  // the magic of the reserve (WORLD-09, src/game/magic.ts): from the feathers given back and the finale in the save; the
+  // creatures come back by it (./creatures.ts FROM_PARTS: the birds with the first feather, the others with the third)
+  const magic = followMagic(() => partsMagic(npcs.filter(finished).length, ws.final === true), () => {});
+  const creatures = createReserveCreatures(g, scope, () => (magic.target >= 1 ? npcs.length : Math.round(magic.target / PART_MAGIC)));
   // the animals of the five lands who come out to the house in the finale and stay there (./gather.ts)
   const gathering = createGathering(g, scope);
   let gatherLeft = 0, gatherEnd: (() => void) | null = null;
@@ -343,7 +350,9 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
         camera.update(time);
         feeding.update(dt, time, canMove);
         rescue.update();
+        magic.update(dt);
         secrets.update(dt, time, canMove);
+        landSky.update(hero.root.position.x, hero.root.position.z);
         creatures.update(time);
         aurora.update(dt, time);
         const hp = hero.root.position;
@@ -398,8 +407,11 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
         // the secrets (./secrets.ts): where each is found, what shows now
         reserveSecrets: { at: secrets.at, ...secrets.debug },
         reserveGather: gathering.state,
+        reserveSky: landSky.now,
+        // the magic (WORLD-09): `magic.target` the save's, setMagic(v) shows v at once, null the save's again
+        magic, setMagic: (v: number | null) => magic.set(v),
         // the creatures (./creatures.ts): each, where it is now
-        reserveCreatures: { herd: creatures.herd, poses: creatures.poses },
+        reserveCreatures: { herd: creatures.herd, poses: creatures.poses, shown: creatures.shown },
         reserveMap: { lands: LANDS, route: ROUTE, landmarks: LANDMARKS, wicket: HOME_WICKET, spawn: SPAWN, radius: RADIUS, landOf },
       },
       talk: (id) => { void dialogue.talk(npc(id)); },

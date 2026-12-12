@@ -14,6 +14,10 @@ import { Batch } from './scenery';
  * back, a fish splashes, a lizard hides under its stone and peeks out again - with sparkles and a sound. Nothing is
  * written and nothing is given.
  *
+ * They come back as the reserve comes alive (WORLD-09, docs/worlds/world-6.md «Идея»: «возвращаются птицы»): the birds
+ * with the first feather given back, the hares, the fish and the lizards with the third (`FROM_PARTS`; the lead,
+ * 2026-12-12). Before that their kind is not drawn and not tapped.
+ *
  * Where each one is (`poseOf`) is a plain function of time and of the moment it was tapped: the unit test runs it
  * without a screen. Drawn as one instanced mesh of our own shape for each kind, and the lizards' stones as one mesh:
  * five draw calls, no shadow.
@@ -22,6 +26,10 @@ export type ReserveKind = 'gull' | 'lark' | 'hare' | 'fish' | 'lizard';
 export const KINDS: readonly ReserveKind[] = ['gull', 'lark', 'hare', 'fish', 'lizard'];
 /** What a tap starts, each kind its own. */
 export const REACTION: Record<ReserveKind, string> = { gull: 'flutter', lark: 'flutter', hare: 'run', fish: 'splash', lizard: 'hide' };
+/** How many feathers given back bring each kind back. */
+export const FROM_PARTS: Record<ReserveKind, number> = { gull: 1, lark: 1, hare: 3, fish: 3, lizard: 3 };
+/** The kinds back with `parts` feathers given back (the finale: all). */
+export const kindsAlive = (parts: number): ReserveKind[] => KINDS.filter((k) => parts >= FROM_PARTS[k]);
 /** s a reaction lasts. */
 export const REACT_S: Record<ReserveKind, number> = { gull: 1.2, lark: 1.2, hare: 3, fish: 1.4, lizard: 3.5 };
 
@@ -37,8 +45,10 @@ const HARES: readonly Place[] = [{ x: LANDS.forest.x + 6, z: LANDS.forest.z - 4 
 export function herdOf(): Creature[] {
   const out: Creature[] = [];
   const add = (kind: ReserveKind, homes: readonly Place[]) => homes.forEach((home, i) => out.push({ kind, i, home, phase: i * 2.1 + kind.length, tapped: -1e9 }));
-  add('gull', [0, 1, 2].map(() => ({ x: LANDS.shore.x + 4, z: LANDS.shore.z - 4 })));
-  add('lark', [0, 1, 2].map((i) => ({ x: LANDS.steppe.x + 4 - i * 4, z: LANDS.steppe.z - 1 + i * 2 })));
+  // the birds keep off the places of the tasks (Leleka's scales, the sapling): a task's frame must show only its own
+  // things. The gulls circle over the sea, the larks over the steppe's east
+  add('gull', [0, 1, 2].map(() => ({ x: LANDS.shore.x + 9, z: LANDS.shore.z - 6 })));
+  add('lark', [0, 1, 2].map((i) => ({ x: LANDS.steppe.x + 7 + i * 2.5, z: LANDS.steppe.z - 5 + i * 1.5 })));
   add('hare', HARES);
   add('fish', HOLES);
   add('lizard', STONES);
@@ -54,7 +64,7 @@ export function poseOf(c: Creature, time: number): Pose {
   switch (c.kind) {
     case 'gull': case 'lark': {
       // a circle round the home (gulls wide and high, larks small and low, bobbing); a flutter - a quick loop up
-      const wide = c.kind === 'gull', R = wide ? 5 : 1.6, w = wide ? 0.35 : 0.9, a = t * w + (c.i * Math.PI * 2) / 3;
+      const wide = c.kind === 'gull', R = wide ? 4 : 1.6, w = wide ? 0.35 : 0.9, a = t * w + (c.i * Math.PI * 2) / 3;
       const up = reacting ? Math.sin(k * Math.PI) * 1.5 : 0;
       return { x: c.home.x + Math.cos(a) * R, y: (wide ? 3.6 : 2.6) + Math.sin(t * (wide ? 0.7 : 2.6)) * (wide ? 0.6 : 0.4) + up, z: c.home.z + Math.sin(a) * R, heading: a + (w > 0 ? 0 : Math.PI), scale: 1 };
     }
@@ -113,9 +123,11 @@ export interface ReserveCreatures {
   readonly herd: Creature[];
   /** The pose of each now (the walkthrough's pictures and the test of taps). */
   poses(): Pose[];
+  /** The kinds drawn now. */
+  shown(): ReserveKind[];
 }
 
-export function createReserveCreatures(g: Game, scope: WorldScope): ReserveCreatures {
+export function createReserveCreatures(g: Game, scope: WorldScope, parts: () => number): ReserveCreatures {
   const herd = herdOf();
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true });
   const meshes = new Map<ReserveKind, THREE.InstancedMesh>();
@@ -142,8 +154,11 @@ export function createReserveCreatures(g: Game, scope: WorldScope): ReserveCreat
   return {
     herd,
     poses: () => poses.map((p) => ({ ...p })),
+    shown: () => KINDS.filter((k) => meshes.get(k)!.visible),
     update(time) {
       now = time;
+      const alive = kindsAlive(parts());
+      for (const [k, m] of meshes) m.visible = alive.includes(k);
       const idx = new Map<ReserveKind, number>();
       herd.forEach((c, i) => {
         const p = (poses[i] = poseOf(c, time)), j = idx.get(c.kind) ?? 0;
@@ -157,7 +172,7 @@ export function createReserveCreatures(g: Game, scope: WorldScope): ReserveCreat
       let best = -1, bd = g.touch ? 70 : 46;
       herd.forEach((c, i) => {
         const p = poses[i];
-        if (p.scale < 0.2 || now - c.tapped < REACT_S[c.kind]) return;
+        if (!meshes.get(c.kind)!.visible || p.scale < 0.2 || now - c.tapped < REACT_S[c.kind]) return;
         const d = screenDist(top.set(p.x, g.groundY(p.x, p.z) + p.y + 0.2, p.z));
         if (d < bd) { bd = d; best = i; }
       });

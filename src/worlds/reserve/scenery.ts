@@ -11,9 +11,12 @@ import { CLOCK, HOUSE, LANDMARKS, LANDS, LAND_IDS, RADIUS, RINK, RINK_FAR, type 
  * (step 2) replaces this.
  */
 
-/** The ground colour of each land, and of the grass round them. */
+/**
+ * The ground colour of each land, and of the grass round them. The polar land's snow and ice are a cool grey-blue, not
+ * white: lit near-white blurs under the bloom (src/core/renderer.ts) and drowned its northern lights.
+ */
 export const GROUND: Record<LandId | 'grass', string> = {
-  grass: '#9cc77a', yard: '#c9b48a', forest: '#5f9a4f', steppe: '#d8c77a', shore: '#ecdcaa', desert: '#f0cf8a', polar: '#eef5fb',
+  grass: '#9cc77a', yard: '#c9b48a', forest: '#5f9a4f', steppe: '#d8c77a', shore: '#ecdcaa', desert: '#f0cf8a', polar: '#d6e3ec',
 };
 
 /** The parts of one merged mesh: each geometry painted in one colour (its vertices), moved into place. */
@@ -61,7 +64,7 @@ export function buildScenery(scene: THREE.Scene, block: (x: number, z: number, r
   for (const id of LAND_IDS) ground.add(flat(LANDS[id].r, 36), GROUND[id], LANDS[id].x, 0.01, LANDS[id].z);
   // the shore's sea along its far edge, the rink's ice
   ground.add(flat(9, 28), '#7fc4e0', LANDS.shore.x + 9, 0.02, LANDS.shore.z - 6);
-  ground.add(new THREE.PlaneGeometry(8, 8).rotateX(-Math.PI / 2), '#cfe9f7', RINK.x, 0.02, RINK.z);
+  ground.add(new THREE.PlaneGeometry(8, 8).rotateX(-Math.PI / 2), '#bfd9e8', RINK.x, 0.02, RINK.z);
   ground.add(flat(3, 20), '#7fc4e0', LANDS.desert.x - 6, 0.02, LANDS.desert.z + 5);   // the oasis's pool
 
   // the forest: oaks and firs round its middle, a stump-feeder
@@ -90,7 +93,7 @@ export function buildScenery(scene: THREE.Scene, block: (x: number, z: number, r
   for (let i = 0; i < 3; i++) { const x = LANDS.desert.x - 8 + i * 1.8, z = LANDS.desert.z + 3 + (i % 2) * 2.4; things.add(palmTrunk, '#9a7748', x, 1.8, z); things.add(palmTop, '#5f9a4f', x, 3.7, z); block(x, z, 0.4); }
   // the polar land: hummocks of ice round the rink
   const hummock = new THREE.TetrahedronGeometry(0.9, 0);
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, x = RINK.x + Math.cos(a) * 6.5, z = RINK.z + Math.sin(a) * 6.5; things.add(hummock, '#dbeef8', x, 0.5, z, i); }
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, x = RINK.x + Math.cos(a) * 6.5, z = RINK.z + Math.sin(a) * 6.5; things.add(hummock, '#c9dce8', x, 0.5, z, i); }
   // the yard: two pens (low rails) west and east of the house, the trail camera's table south-west
   const rail = new THREE.BoxGeometry(4, 0.1, 0.1), post = new THREE.CylinderGeometry(0.07, 0.07, 0.9, 5);
   for (const sx of [-1, 1]) {
@@ -132,7 +135,7 @@ export function buildScenery(scene: THREE.Scene, block: (x: number, z: number, r
   const palm = lm(LANDMARKS.desert, mergeGeometries([new THREE.CylinderGeometry(0.3, 0.45, 7, 6).translate(0, 3.5, 0).toNonIndexed(), new THREE.ConeGeometry(2.6, 1, 7).translate(0, 7.2, 0).toNonIndexed()], false)!, '#6aa050', palmX, 0, palmZ);
   block(palmX, palmZ, 0.6);
   const bergX = LANDS.polar.x - 7, bergZ = LANDS.polar.z - 5;
-  const berg = lm(LANDMARKS.polar, new THREE.OctahedronGeometry(3, 0).scale(1, 1.6, 1), '#e4f3fb', bergX, 2.5, bergZ);
+  const berg = lm(LANDMARKS.polar, new THREE.OctahedronGeometry(3, 0).scale(1, 1.6, 1), '#cfe0ec', bergX, 2.5, bergZ);
   block(bergX, bergZ, 2.6);
 
   return {

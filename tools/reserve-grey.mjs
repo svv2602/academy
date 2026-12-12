@@ -195,6 +195,17 @@ async function main() {
       }
     } finally { await browser.close(); }
   }
+  // ---- 3c. the creatures come back with the feathers (WORLD-09, src/worlds/reserve/creatures.ts FROM_PARTS) ----
+  {
+    const { chromium } = await import('playwright-core');
+    const gl = process.env.E2E_GL === 'swiftshader' ? GL_ARGS.swiftshader : GL_ARGS.gl;
+    const browser = await chromium.launch({ executablePath: chromePath(), headless: true, args: [...gl, '--ignore-gpu-blocklist', '--mute-audio'] });
+    try {
+      const wrong = feathersProblems(await creaturesByFeathers(browser, url));
+      console.log(`[grey] the creatures by the feathers: ${wrong.length ? `FAILED - ${wrong.join('; ')}` : 'none on a new save, the birds with the first feather, all with the third'}`);
+      if (wrong.length) failed = true;
+    } finally { await browser.close(); }
+  }
   // ---- 4. the measurements ----
   if (!args.measure) { server.close(); process.exit(failed ? 1 : 0); }
   mkdirSync(args.out, { recursive: true });
@@ -219,6 +230,38 @@ export const ROW_ROOM = 0.15;
  * every row of the chart keeps ROW_ROOM of its width free with all its pictures in it. Pictures:
  * <out>/camera-<stage>-<size>.png. Returns the problems found ("note: ..." - the numbers, not a problem).
  */
+/** The kinds a new save shows, then with the magic of one feather, of three, and the save's again (src/game/magic.ts PART_MAGIC). */
+export const FEATHER_STEPS = [null, 1, 3, null];
+/** src/game/magic.ts PART_MAGIC: the magic of one feather (tools cannot import src; the test holds them equal). */
+export const ONE_FEATHER = 0.16;
+/** The kinds each step must show (src/worlds/reserve/creatures.ts FROM_PARTS). */
+export const FEATHER_KINDS = [[], ['gull', 'lark'], ['gull', 'lark', 'hare', 'fish', 'lizard'], []];
+/** What is wrong with the kinds seen at each step of FEATHER_STEPS (`seen`: an array of arrays; null - not read). */
+export function feathersProblems(seen) {
+  if (!Array.isArray(seen) || seen.length !== FEATHER_STEPS.length) return ['the creatures were not read'];
+  return FEATHER_STEPS.flatMap((f, i) => (JSON.stringify(seen[i]) === JSON.stringify(FEATHER_KINDS[i]) ? []
+    : [`${f === null ? (i ? 'the save\'s again' : 'a new save') : `${f} feather(s)`}: ${JSON.stringify(seen[i])}, ${JSON.stringify(FEATHER_KINDS[i])} expected`]));
+}
+
+/** On a new save (nothing given back): the kinds of creatures drawn at each step of FEATHER_STEPS (the magic by its lever). */
+async function creaturesByFeathers(browser, url) {
+  const page = await (await browser.newContext({ viewport: { ...VIEWPORTS.mobile }, hasTouch: true, isMobile: true })).newPage();
+  try {
+    await page.addInitScript(() => { for (const k of ['amw-gift-hold', 'amw-break-hold', 'amw-mystery-hold']) sessionStorage.setItem(k, '1'); });
+    await page.goto(`${url}?debug&world=${RESERVE}`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('#play', { state: 'visible', timeout: 120000 }); /* clock: page-load */
+    await page.click('#play');
+    await page.waitForFunction(() => { const g = window.__game; if (!g) return false; if (g.story?.active) { g.story.skip(); return false; } if (g.flyoverPlayer?.active) { g.flyoverPlayer.skip(); return false; } return !g.busy; }, null, { timeout: 180000, polling: 300 }); /* clock: ceiling */
+    const seen = [];
+    for (const f of FEATHER_STEPS) {
+      await page.evaluate(([f, one]) => __game.setMagic(f === null ? null : f * one), [f, ONE_FEATHER]);
+      await page.waitForTimeout(400); /* clock: quiet-window */
+      seen.push(await page.evaluate(() => __game.reserveCreatures.shown()));
+    }
+    return seen;
+  } catch { return null; } finally { await page.close(); }
+}
+
 async function cameraWindow(browser, url, size, out) {
   const vp = VIEWPORTS[size], phone = size !== 'desktop';
   const ctx = await browser.newContext({ viewport: { ...vp }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });

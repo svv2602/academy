@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { sfx } from '../../core/audio';
 import type { Game } from '../../game/context';
+import { uNight } from '../../game/daytime';
 import { perform } from '../../game/hero-acts';
 import { shapeGeometry } from '../../game/pet-shape';
 import type { Spot } from '../../game/player';
@@ -217,7 +218,8 @@ export function createReserveSecrets(g: Game, scope: WorldScope, aurora: Aurora)
         lightsT += dt;
         if (lightsT > AURORA_S) { lightsT = -1; byFloe = false; }
       }
-      aurora.set(lightsT >= 0 ? 1 : ws.final ? 0.35 : 0);
+      // after the finale faint by day, bright at night (the hour's own night, src/game/daytime.ts)
+      aurora.set(lightsT >= 0 ? 1 : ws.final ? 0.25 + 0.6 * uNight.value : 0);
       pups.visible = lightsT >= 0;
       if (pups.visible) pups.position.y = -0.25 + Math.min(1, lightsT * 2, (AURORA_S - lightsT) * 2) * 0.25;
 
