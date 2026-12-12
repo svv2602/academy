@@ -1083,6 +1083,10 @@ describe('recorded clips', () => {
       date: '2026-12-12', word: '«3-оставить»', why: 'the stork\'s line heard back in a Belarusian way ("Це цяня ўжо майже одужало…"), 0.81',
       text: 'Чайченя вже майже одужало. Бачиш, як махає крилом?',
     },
+    'reserve/povilna_again_2@Charon': {
+      date: '2026-12-12', word: '«1- оставить»', why: 'the slow granny\'s line heard back in a Belarusian way ("Пасыць у цені. Пясок гарачы…"), 0.74',
+      text: 'Посидь у тіні. Пісок гарячий, а тут — прохолодно.',
+    },
   };
 
   it('every clip was heard back as its text (voice/qa.json has no score below 0.85), but those the customer took by ear', () => {
