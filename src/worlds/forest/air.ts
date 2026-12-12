@@ -20,7 +20,12 @@ const LEAF_COLOURS = ['#e0a040', '#e08a3c', '#c8553d', '#d9b65a'];
 export const PETAL_COLOURS = ['#f6c6d6', '#f2dbe4', '#e9a8c0', '#efe6ea'];
 
 /** The falling leaves: points that fall and sway, wrapped round `uCenter` in the shader. */
-export function fallingLeaves(scene: THREE.Scene, n = LEAVES_N, seed = 29, colours: readonly string[] = LEAF_COLOURS) {
+/** m: a leaf's size, a spring's petal's (smaller: a petal of the blossom, the lead's word of 2026-12-12). */
+export const LEAF_SIZE = 0.16, PETAL_SIZE = 0.07;
+/** m from the camera within which a falling one fades out (none drawn as a plate across the lens). */
+export const LEAF_NEAR = [1.2, 2.5] as const;
+
+export function fallingLeaves(scene: THREE.Scene, n = LEAVES_N, seed = 29, colours: readonly string[] = LEAF_COLOURS, size = LEAF_SIZE) {
   const rnd = mulberry32(seed);
   const pos = new Float32Array(n * 3), aSeed = new Float32Array(n), col = new Float32Array(n * 3);
   const c = new THREE.Color();
@@ -37,9 +42,9 @@ export function fallingLeaves(scene: THREE.Scene, n = LEAVES_N, seed = 29, colou
   const uCenter = { value: new THREE.Vector3() }, uScale = { value: 1 };
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { uTime, uCenter, uScale, uBox: { value: LEAF_BOX }, uTop: { value: LEAF_TOP } },
+    uniforms: { uTime, uCenter, uScale, uBox: { value: LEAF_BOX }, uTop: { value: LEAF_TOP }, uSize: { value: size } },
     vertexShader: `
-      uniform float uTime; uniform vec3 uCenter; uniform float uScale; uniform float uBox; uniform float uTop;
+      uniform float uTime; uniform vec3 uCenter; uniform float uScale; uniform float uBox; uniform float uTop; uniform float uSize;
       attribute float aSeed; attribute vec3 aColor; varying vec3 vColor; varying float vA; varying float vTurn;
       void main(){
         vec3 p = position;
@@ -51,10 +56,11 @@ export function fallingLeaves(scene: THREE.Scene, n = LEAVES_N, seed = 29, colou
         vec4 mv = viewMatrix * vec4(p, 1.0);
         // gone near the box's edges, near the ground and at the top (no leaf pops in or out)
         float r = length(p.xz - uCenter.xz);
-        vA = smoothstep(uBox * 0.5, uBox * 0.3, r) * smoothstep(0.0, 0.6, p.y - uCenter.y) * smoothstep(uTop, uTop - 1.5, p.y - uCenter.y);
+        vA = smoothstep(uBox * 0.5, uBox * 0.3, r) * smoothstep(0.0, 0.6, p.y - uCenter.y) * smoothstep(uTop, uTop - 1.5, p.y - uCenter.y)
+          * smoothstep(${LEAF_NEAR[0].toFixed(2)}, ${LEAF_NEAR[1].toFixed(2)}, -mv.z);
         vColor = aColor;
         vTurn = uTime * (1.5 + fract(aSeed * 3.1) * 2.0) + aSeed;
-        gl_PointSize = uScale * 0.16 / -mv.z;
+        gl_PointSize = uScale * uSize / -mv.z;
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `
@@ -89,7 +95,7 @@ export const FOREST_SNOWFALL: MotesLook = { color: [1, 1, 1], size: [0.07, 0.07]
 export function buildAir(scene: THREE.Scene, season: Season = 'summer') {
   const winter = season === 'winter';
   const m = motes(scene, MOTES_N, 0, winter ? FOREST_SNOWFALL : FOREST_MOTES);
-  const l = winter ? null : fallingLeaves(scene, LEAVES_N, 29, season === 'spring' ? PETAL_COLOURS : LEAF_COLOURS);
+  const l = winter ? null : (season === 'spring' ? fallingLeaves(scene, LEAVES_N, 29, PETAL_COLOURS, PETAL_SIZE) : fallingLeaves(scene));
   return {
     leaves: l?.pts ?? null,
     update(at: THREE.Vector3, renderer: { domElement: { height: number } }, camera: THREE.PerspectiveCamera) {

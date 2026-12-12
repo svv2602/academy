@@ -658,7 +658,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
         seasonChecks: {
           spring: { key: SPRING_KEY, resident: 'yasen', task: 'glades', levels: { skill: 'compare', world: 3, card: 4 }, spots: [
             { name: 'season-spring-village', where: 'the centre towards the village', x: ZONES.center.x - 6, z: ZONES.center.z - 1 },
-            { name: 'season-spring-oak', where: 'the Old Oak in catkins', x: ZONES.oak.x, z: ZONES.oak.z + OAK_MEET + 9, look: ZONES.oak },
+            { name: 'season-spring-oak', where: 'the Old Oak in catkins', x: ZONES.oak.x, z: ZONES.oak.z + OAK_MEET + 3, look: ZONES.oak },
           ] },
         },
         // the signpost (LEARN-40, src/game/signpost-world.ts): start(level, id?) sets a post at SIGN_POST, state(), solve/wrong/close

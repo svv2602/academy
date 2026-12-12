@@ -11,14 +11,39 @@
 import * as THREE from 'three';
 import { buildSeasonPack, placeAt as m4, seasonPart as part } from '../../game/season-things';
 import { mulberry32 } from '../../core/util';
-import { OAK, ZONES, type Place } from './layout';
+import { ARRIVAL, OAK, SPAWN, ZONES, type Place } from './layout';
+import { lanternSpots } from './decor';
+import { colliders, pathDist } from './terrain';
 import { placeDrifts } from './winter-pack';
 
 /** The colours of a snowdrop: its white bell (under the bloom's threshold lit), its green tip, stem and leaves. */
 export const SNOWDROP = { bell: '#e6ebe4', tip: '#8fc45a', stem: '#4f9a48', leaf: '#5aa650' } as const;
 const CATKIN = '#c8c25a', CATKIN_DARK = '#a9a443';
+/** m: how long a catkin hangs, the shortest and the longest. */
+export const CATKIN_HANG = [1.6, 2.6] as const;
 /** How many snowdrops a clump at the roots, the most catkins on the Oak, the ring round Yasen. */
-export const SPRING = { clump: 5, catkins: 36, ring: 14, ringR: 2.2 } as const;
+export const SPRING = { clump: 5, catkins: 36, ring: 14, ringR: 2.2, entry: 2 } as const;
+
+/**
+ * Where she comes into the forest (from the hub, at the first time) and the lanterns nearest to the way in: the spring is
+ * seen at once by clumps of snowdrops by the path there (the lead's word of 2026-12-12: the entry read weakly).
+ */
+export function entryClumps(): Place[] {
+  const anchors = [ARRIVAL, SPAWN, ...lanternSpots().sort((a, b) => Math.hypot(a.x - ARRIVAL.x, a.z - ARRIVAL.z) - Math.hypot(b.x - ARRIVAL.x, b.z - ARRIVAL.z)).slice(0, 2)];
+  const out: Place[] = [];
+  for (const c of anchors) {
+    let got = 0;
+    for (let k = 0; k < 24 && got < SPRING.entry; k++) {
+      const a = (k / 24) * Math.PI * 2 + 0.3, d = 1.4 + (k % 3) * 0.5, x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d;
+      const off = pathDist(x, z);
+      // beside the trodden path, not on it; off what stands and off another clump
+      if (off < 1.1 || off > 2.2 || colliders.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 0.4)) continue;
+      if (out.some((q) => Math.hypot(q.x - x, q.z - z) < 1.2)) continue;
+      out.push({ x, z }); got++;
+    }
+  }
+  return out;
+}
 
 /** A snowdrop at x, z on the ground y, its bell turned `a`: a stem, a hanging white bell, two leaves - 26 triangles, open ends. */
 function snowdrop(out: THREE.BufferGeometry[], x: number, y: number, z: number, a: number, s = 1) {
@@ -48,15 +73,24 @@ export function springParts(p: SpringPackPlaces): THREE.BufferGeometry[] {
       snowdrop(out, x, p.groundY(x, z), z, rnd() * Math.PI * 2, 1.5 + rnd() * 0.4);
     }
   }
+  // clumps by the path where she comes in
+  for (const c of entryClumps()) {
+    for (let i = 0; i < SPRING.clump; i++) {
+      const a = rnd() * Math.PI * 2, d = 0.06 + rnd() * 0.2, x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d;
+      snowdrop(out, x, p.groundY(x, z), z, rnd() * Math.PI * 2, 1.5 + rnd() * 0.4);
+    }
+  }
   // the Oak's catkins: tassels hanging from under its crown (an icosahedron squashed to 0.8 at OAK.crownY)
   {
     const ox = ZONES.oak.x, oz = ZONES.oak.z, y0 = p.groundY(ox, oz);
     for (let i = 0; i < SPRING.catkins; i++) {
       // a point of the lower part of the crown's surface, seen from below and from the side
-      const a = rnd() * Math.PI * 2, down = 0.25 + rnd() * 0.5;   // down: 0 - at the crown's waist, 1 - at its bottom
-      const r = OAK.crownR * Math.sqrt(1 - down * down) * 0.98, y = y0 + OAK.crownY - OAK.crownR * 0.8 * down;
-      const x = ox + Math.cos(a) * r, z = oz + Math.sin(a) * r, l = 0.5 + rnd() * 0.3;
-      out.push(part(new THREE.CylinderGeometry(0.06, 0.035, l, 5, 1, true).translate(0, -l / 2, 0), i % 3 ? CATKIN : CATKIN_DARK, m4(x, y, z, a)));
+      // from the lower part of the crown (down: 0 - its waist, 1 - its bottom), long enough to hang below it: seen from
+      // the ground by the Oak (the lead's word of 2026-12-12)
+      const a = rnd() * Math.PI * 2, down = 0.72 + rnd() * 0.24;
+      const r = OAK.crownR * Math.sqrt(1 - down * down) * 0.95, y = y0 + OAK.crownY - OAK.crownR * 0.8 * down;
+      const x = ox + Math.cos(a) * r, z = oz + Math.sin(a) * r, l = CATKIN_HANG[0] + rnd() * (CATKIN_HANG[1] - CATKIN_HANG[0]);
+      out.push(part(new THREE.CylinderGeometry(0.15, 0.08, l, 5, 1, true).translate(0, -l / 2, 0), i % 3 ? CATKIN : CATKIN_DARK, m4(x, y, z, a)));
     }
   }
   // the ring of snowdrops round Yasen, once his request is done

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { FOREST_SNOWFALL, LEAVES_N, MOTES_N, PETAL_COLOURS, buildAir } from './air';
+import { FOREST_SNOWFALL, LEAVES_N, MOTES_N, PETAL_COLOURS, PETAL_SIZE, buildAir } from './air';
 
 describe('the air of the forest', () => {
   it('motes and falling leaves: two draws of points round her, no triangles, no shadow; they follow her', () => {
@@ -33,5 +33,9 @@ describe('the air of the forest', () => {
     expect(pts).toHaveLength(2);
     const col = air.leaves!.geometry.getAttribute('aColor'), want = new THREE.Color(PETAL_COLOURS[0]);
     expect([col.getX(0), col.getY(0), col.getZ(0)].map((v) => +v.toFixed(4))).toEqual([want.r, want.g, want.b].map((v) => +v.toFixed(4)));
+    // small, and faded out at the lens
+    const m = air.leaves!.material as THREE.ShaderMaterial;
+    expect(m.uniforms.uSize.value).toBe(PETAL_SIZE);
+    expect(m.vertexShader).toContain('-mv.z);');
   });
 });

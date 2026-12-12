@@ -5,7 +5,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { OAK, ZONES } from './layout';
-import { SPRING, springParts } from './season-pack';
+import { SPRING, entryClumps, springParts } from './season-pack';
+import { pathDist } from './terrain';
 
 const tris = (parts: { getAttribute(n: string): { count: number } }[]) => parts.reduce((n, p) => n + p.getAttribute('position').count / 3, 0);
 const ground = () => 0;
@@ -18,14 +19,22 @@ describe('the spring of the forest in one pack', () => {
     expect(withRing).toBeGreaterThan(without);
   });
 
+  it('clumps of snowdrops by the path where she comes in, beside it and not on it', () => {
+    const at = entryClumps();
+    expect(at.length).toBeGreaterThanOrEqual(4);
+    for (const c of at) { expect(pathDist(c.x, c.z)).toBeGreaterThanOrEqual(1.1); expect(pathDist(c.x, c.z)).toBeLessThanOrEqual(2.2); }
+  });
+
   it('the catkins hang under the Oak\'s crown, round its trunk', () => {
     const parts = springParts({ groundY: ground, clear: [], ring: null });
-    const catkins = parts.filter((p) => { p.computeBoundingBox(); return p.boundingBox!.min.y > OAK.trunkH * 0.6; });
+    const catkins = parts.filter((p) => { p.computeBoundingBox(); return p.boundingBox!.max.y > 2; });
     expect(catkins).toHaveLength(SPRING.catkins);
     for (const c of catkins) {
       const b = c.boundingBox!, x = (b.min.x + b.max.x) / 2 - ZONES.oak.x, z = (b.min.z + b.max.z) / 2 - ZONES.oak.z;
       expect(Math.hypot(x, z)).toBeLessThanOrEqual(OAK.crownR);
       expect(b.max.y).toBeLessThanOrEqual(OAK.crownY);
+      // their tips below the crown's bottom: seen from the ground
+      expect(b.min.y).toBeLessThan(OAK.crownY - OAK.crownR * 0.8);
     }
   });
 });
