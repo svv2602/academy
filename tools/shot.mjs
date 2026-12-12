@@ -4224,7 +4224,8 @@ try {
         const kept = await g(([ids, rowMarks, cards]) => {
           const s = __game.save, f = s.worlds.fairy.flags;
           // a tab comes with what fills it (src/ui/book.ts): a secret found, a cell of the picture set, the pet - all seven
-          const was = { worlds: ['hub', 'forest', 'sea', 'sweet', 'sky'].filter((w) => !s.worlds[w]), stories: ['story_intro', 'story_crystal', 'glade', 'pic_0', 'pet'].filter((k) => f[k] !== true),
+          // every world of the list's rows too (a new world's row - the reserve's sapling and camera - else stays unmarked)
+          const was = { worlds: [...new Set(['hub', 'forest', 'sea', 'sweet', 'sky', ...rowMarks.map((m) => m.world)])].filter((w) => !s.worlds[w]), stories: ['story_intro', 'story_crystal', 'glade', 'pic_0', 'pet'].filter((k) => f[k] !== true),
             words: [...s.words], pip: JSON.stringify(s.pip) };
           for (const w of was.worlds) s.worlds[w] = { quests: {}, final: false, starsTaken: [], flags: {}, pos: null };
           for (const k of was.stories) f[k] = true;
