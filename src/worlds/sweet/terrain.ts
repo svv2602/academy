@@ -69,7 +69,9 @@ const sugar = C('#f6dde6'), sugar2 = C('#f2e6d0'), way = C('#e8b070'), choc = C(
 const powder = C('#d0d0ea'), powder2 = C('#bfc3e4'), wayPowder = C('#cfa391');
 // the spring (WORLD-31 step 5): mint sprinkled among the pink sugar
 const mint = C('#72dc9a'), mint2 = C('#a6eeb6'), blush = C('#ffb4d0');
-const SUGAR: Readonly<Partial<Record<Season, readonly [THREE.Color, THREE.Color, THREE.Color]>>> = { winter: [powder, powder2, wayPowder], spring: [mint, mint2, way] };
+// the autumn (WORLD-31 step 7): caramel and biscuit among the sugar
+const caramel = C('#f2c58e'), biscuit = C('#f8ddb4');
+const SUGAR: Readonly<Partial<Record<Season, readonly [THREE.Color, THREE.Color, THREE.Color]>>> = { winter: [powder, powder2, wayPowder], spring: [mint, mint2, way], autumn: [caramel, biscuit, way] };
 /** The colour of the ground: pink and cream sugar, the ways caramel, the river chocolate, the rim whipped cream (grey build). */
 export function groundColor(x: number, z: number, out: THREE.Color, look: Season = season.now): THREE.Color {
   const [first, second, ways] = SUGAR[look] ?? [sugar, sugar2, way];

@@ -3,11 +3,14 @@ import { canvasFont, labelTexture } from '../../core/canvas-text';
 import { damp } from '../../core/util';
 import type { Game } from '../../game/context';
 import type { WorldScope } from '../../game/scope';
-import type { WorldTask } from '../../game/world';
+import type { TaskResult } from '../../game/taskviews/panel';
+import type { Npc, WorldTask } from '../../game/world';
 import { SETTLE, angleOf, generateScales, showScalesInWorld, type FreeSet, type ScalesSpec, type ScalesView } from '../../game/worldtasks/scales';
 import type { WorldTaskPlayer } from '../../game/worldtasks/play';
 import { tf, type SpokenKey } from '../../ui/strings';
 import { SCALES_AT } from './layout';
+import { pumpkin } from './autumn-pack';
+import { paint } from './landmarks';
 import { ownHint } from './lines';
 
 /**
@@ -106,7 +109,8 @@ export interface ScalesDrawing extends ScalesView {
   /** The things of the task now lying in the world: the candies, the choices (weights or signs), the place of a sign. */
   readonly things: { candies: THREE.Object3D[]; choices: THREE.Object3D[]; slot: THREE.Object3D | null };
   /** The task of `spec` is put on the scales (the things of an earlier one go). */
-  load(spec: ScalesSpec): void;
+  /** A task on the scales; `pumpkins`: the fair's weights (WORLD-31 step 7) in place of the lollipops. */
+  load(spec: ScalesSpec, pumpkins?: boolean): void;
   /** The free scales (PLAY-47): the bag of `set` on the left pan, its packets in the row, those `on` on the right pan, the beam by them. */
   loadFree(set: FreeSet, on: readonly number[], angle: number): void;
   /** The free scales: packet `i` goes onto the right pan (`on`) or back to its place in the row, the beam to `angle`. */
@@ -118,6 +122,9 @@ export interface ScalesDrawing extends ScalesView {
   update(dt: number, time: number): void;
   dispose(): void;
 }
+
+/** The pumpkins of the fair's weights: orange to yellow, the number tells them apart. */
+const FAIR_COLORS = ['#e8650f', '#f08c00', '#cc4f0c', '#e0a000'];
 
 /** Draws the scales at the market; empty and level until a task is loaded on them. */
 export function drawScales(scene: THREE.Scene, groundY: (x: number, z: number) => number): ScalesDrawing {
@@ -207,7 +214,7 @@ export function drawScales(scene: THREE.Scene, groundY: (x: number, z: number) =
     return p.addScaledVector(across, (k - (n - 1) / 2) * 0.32).setY(p.y + 0.1);
   };
 
-  function load(s: ScalesSpec) {
+  function load(s: ScalesSpec, pumpkins = false) {
     clearItems();
     spec = s;
     const { body } = s;
@@ -263,7 +270,16 @@ export function drawScales(scene: THREE.Scene, groundY: (x: number, z: number) =
       const g = new THREE.Group();
       g.name = `scales-choice-${i}`;
       const m = iown(mat(typeof c === 'number' ? WEIGHT_COLORS[i % WEIGHT_COLORS.length] : '#ff8fb1', { emissive: '#ffd27a', emissiveIntensity: 0 }));
-      if (typeof c === 'number') {
+      if (typeof c === 'number' && pumpkins) {
+        // a pumpkin of the fair: its number on it
+        const parts = pumpkin(0.31, FAIR_COLORS[i % FAIR_COLORS.length]);
+        const gourd = new THREE.Mesh(iown(paint(parts)), m);
+        for (const [geo] of parts) geo.dispose();
+        m.vertexColors = true; m.color.set('#ffffff'); gourd.castShadow = true;
+        // low on its front, the stem over it left to be seen
+        const label = sprite(cardTexture(String(c)), 0.27); label.position.y = 0.17;
+        g.add(gourd, label);
+      } else if (typeof c === 'number') {
         // a lollipop weight: a stick and a round head, its number on the head
         const stick = new THREE.Mesh(stickGeo, iown(mat('#fffaf2')));
         const head = new THREE.Mesh(headGeo, m); head.position.y = 0.6; head.castShadow = true;
@@ -275,7 +291,7 @@ export function drawScales(scene: THREE.Scene, groundY: (x: number, z: number) =
         const label = sprite(cardTexture(c, true), 0.42); label.position.y = 0.3;
         g.add(card, label);
       }
-      g.userData = { choice: c, top: typeof c === 'number' ? 0.6 : 0.3 };
+      g.userData = { choice: c, top: typeof c === 'number' ? (pumpkins ? 0.22 : 0.6) : 0.3 };
       // a sign card a size bigger (SIGN_CARD): it lies farther down the picture of the signs
       const size = typeof c === 'number' ? 1 : SIGN_CARD;
       g.userData.size = size; g.userData.top = (g.userData.top as number) * size; g.scale.setScalar(size);
@@ -432,6 +448,8 @@ export function drawScales(scene: THREE.Scene, groundY: (x: number, z: number) =
 }
 
 export interface ScalesStep extends WorldTask {
+  /** The request of the autumn (WORLD-31 step 7, «Ярмарок»): the weights are pumpkins, the level of «Making a number». */
+  readonly fair: WorldTask & { run(n: Npc, level: number): Promise<TaskResult> };
   readonly drawing: ScalesDrawing;
   /** The task open on the scales now, else null. */
   readonly spec: ScalesSpec | null;
@@ -454,6 +472,17 @@ export function createScales(g: Game, player: WorldTaskPlayer, scope: WorldScope
     inWorld: () => true,
     get drawing() { return drawing; },
     get spec() { return spec; },
+    fair: {
+      skill: 'compose',
+      run(n, level) {
+        // the weights only, never the signs (the request's `top`): his own question of the fair asks it
+        const shared = generateScales(Math.min(level, 4), g.rng);
+        spec = { ...shared, prompt: 'tyanuchka_fair_ask' as SpokenKey, hint: ownHint(shared.hint, ['sweet_scales_hint_1', 'sweet_scales_hint_2', 'sweet_scales_hint_3']) };
+        drawing.load(spec, true);
+        const show = showScalesInWorld(spec, drawing, g.hooksFor(n.def.emoji), { reach: g.touch ? 70 : 46, scope });
+        return player.play(show).finally(() => { spec = null; after(); });
+      },
+    },
     run(n, level) {
       // Tyanuchka's own question and the cat's own hint over the shared scales (./lines.ts): the hint of the weights is
       // the world's whole; the signs keep the panel's way (its first rung) and take the world's two others

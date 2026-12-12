@@ -212,6 +212,9 @@ export const MOTES_LOOK: MotesLook = { color: [1, 0.72, 0.86], second: { color: 
 /** The motes in the spring (WORLD-31 step 5): petals of the blossom. */
 export const PETAL_LOOK: MotesLook = { ...SEASON_MOTES.spring!, color: '#ee5c98', second: { color: '#ffffff', share: 0.3 }, size: [0.22, 0.14], height: [0, 5], seed: 71 };
 
+/** The motes in the autumn (WORLD-31 step 7): the confetti of the fair. */
+export const CONFETTI_LOOK: MotesLook = { ...SEASON_MOTES.autumn!, color: '#ff4f8b', second: { color: '#ffc93c', share: 0.5 }, size: [0.15, 0.11], height: [0, 6], seed: 71 };
+
 /** The motes in the winter (WORLD-31 step 4): flakes of powder falling slowly round her. */
 export const POWDER_LOOK: MotesLook = { color: [1, 1, 1], size: [0.07, 0.07], height: [0, 9], night: 0, fall: 0.7, seed: 71 };
 
@@ -225,7 +228,7 @@ export interface SweetAir {
 
 export function buildSweetAir(scene: THREE.Scene): SweetAir {
   const before = new Set(scene.children);
-  const look = season.now === 'winter' ? POWDER_LOOK : season.now === 'spring' ? PETAL_LOOK : MOTES_LOOK;
+  const look = season.now === 'winter' ? POWDER_LOOK : season.now === 'spring' ? PETAL_LOOK : season.now === 'autumn' ? CONFETTI_LOOK : MOTES_LOOK;
   const m = motes(scene, MOTES.base, MOTES.full / MOTES.base - 1, look);
   const points = scene.children.find((o): o is THREE.Points => o instanceof THREE.Points && !before.has(o))!;
   points.name = 'sweet-motes';

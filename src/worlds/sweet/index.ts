@@ -32,6 +32,8 @@ import { dressSweetWinter } from './winter-look';
 import { buildSweetWinterPack } from './winter-pack';
 import { dressSweetSpring } from './spring-look';
 import { BED, buildSweetSpringPack } from './spring-pack';
+import { dressSweetAutumn } from './autumn-look';
+import { PRIZE, buildSweetAutumnPack } from './autumn-pack';
 import { isWinter, season, seasonAsked } from '../../game/season';
 import { generate as generateSort, generateTwo } from '../../game/tasks/sort';
 import { ladder } from '../../game/tasks/types';
@@ -419,10 +421,13 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
   const asks = {
     pastila: { key: WINTER_KEY, on: () => season.now === 'winter' && seasonsHere() && seasonAsked(), task: snowflakeStep, top: 5, thanks: 'pastila_snow_thanks' },
     polosatik: { key: SPRING_KEY, on: () => season.now === 'spring' && seasonsHere() && seasonAsked(), task: flowersStep, top: 5, thanks: 'polosatik_flowers_thanks' },
+    // the autumn, «Ярмарок»: the pumpkins on Tyanuchka's scales, to the level of «Making a number» (the weights only)
+    tyanuchka: { key: AUTUMN_KEY, on: () => season.now === 'autumn' && seasonsHere() && seasonAsked(), task: scales.fair, top: 4, thanks: 'tyanuchka_fair_thanks' },
   } as const;
   const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES, wings: WINGS, season: asks });
   // the cat's word of the season, once a season of the land, as soon as the pack of the seasons is here
-  const word = season.now === 'winter' ? { key: WINTER_KEY, line: 'sweet_winter' } : season.now === 'spring' ? { key: SPRING_KEY, line: 'sweet_spring' } : null;
+  const word = season.now === 'winter' ? { key: WINTER_KEY, line: 'sweet_winter' } : season.now === 'spring' ? { key: SPRING_KEY, line: 'sweet_spring' }
+    : season.now === 'autumn' ? { key: AUTUMN_KEY, line: 'sweet_autumn' } : null;
   let wordAsked = !word || save.year?.said?.[word.key] === true;
   const seasonWord = () => {
     if (wordAsked || !word || !seasonsHere()) return;
@@ -494,6 +499,11 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
   if (season.now === 'spring') {
     dressSweetSpring(scene, sky.sun);
     buildSweetSpringPack(scene, { groundY: g.groundY, made: save.year?.stickers?.[SPRING_KEY] === true });
+  }
+  // the fair of the autumn (./autumn-look.ts) and its flags, balloons, cake and pumpkins in one draw call (./autumn-pack.ts)
+  if (season.now === 'autumn') {
+    dressSweetAutumn(scene, sky.sun);
+    buildSweetAutumnPack(scene, { groundY: g.groundY, made: save.year?.stickers?.[AUTUMN_KEY] === true });
   }
   return {
     frame: {
@@ -610,6 +620,10 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         seasonChecks: { spring: { key: SPRING_KEY, resident: 'polosatik', task: 'sort',
           kept: { x: BED.x + 0.8, z: BED.z + 3.4, look: { x: BED.x - 1.2, z: BED.z + 0.6 } }, spots: [
           { name: 'season-spring-fountain', where: 'the fountain and the figurine', x: ZONES.square.x - 4, z: ZONES.square.z + 10 },
+        ] }, autumn: { key: AUTUMN_KEY, resident: 'tyanuchka', task: 'scales',
+          kept: { x: PRIZE.x + 0.8, z: PRIZE.z + 3.4, look: { x: PRIZE.x - 1.2, z: PRIZE.z + 0.6 } }, spots: [
+          { name: 'season-autumn-fountain', where: 'the fountain and the figurine', x: ZONES.square.x - 4, z: ZONES.square.z + 10 },
+          { name: 'season-autumn-market', where: 'the market', x: ZONES.market.x + 5, z: ZONES.market.z + 1 },
         ] } },
         // the map as the measurements of the grey build read it (tools/sweet-grey.mjs): its stretch, zones, ways,
         // landmarks, the route, the river and its bridge
@@ -685,6 +699,7 @@ export const sweet: WorldDef<SweetLoads, WorldSky> = {
 /** The key of the winter of the Sweet Land in the map of the year (`save.year`): its sticker, the cat's word said. */
 export const WINTER_KEY = 'sweet:winter';
 export const SPRING_KEY = 'sweet:spring';
+export const AUTUMN_KEY = 'sweet:autumn';
 /** m from Pastila to the hinge of the snowflake before her. */
 const SNOWFLAKE_AT = 2.6;
 /** m from Polosatik to the middle of the flower beds before him. */

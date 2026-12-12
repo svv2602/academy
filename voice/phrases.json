@@ -976,5 +976,8 @@
  "polosatik_flowers_thanks@Leda": ["Яка гарна клумба вийшла! Дякую тобі!", "joy", "polosatik", "seasons"],
  "sweet_spring": ["Дивись, у Солодкій країні зацвіли льодяники!", "joy", "cat", "seasons"],
  "sweet_flowers_hint_1": ["Подивись на колір і на форму квітки.", "warm", "cat", "seasons"],
- "sweet_flowers_hint_2": ["Спершу знайди клумби такого кольору, а потім — такої форми.", "warm", "cat", "seasons"]
+ "sweet_flowers_hint_2": ["Спершу знайди клумби такого кольору, а потім — такої форми.", "warm", "cat", "seasons"],
+ "tyanuchka_fair_ask@Orus": ["Сьогодні ярмарок! Яка гиря врівноважить терези?", "joy", "tyanuchka", "seasons"],
+ "tyanuchka_fair_thanks@Orus": ["Рівно-рівно! Приходь ще на ярмарок!", "joy", "tyanuchka", "seasons"],
+ "sweet_autumn": ["Дивись, у Солодкій країні ярмарок: прапорці й кульки!", "joy", "cat", "seasons"]
 }

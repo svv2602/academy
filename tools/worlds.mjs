@@ -385,7 +385,7 @@ export function episodesPassProblems(report, id, ids = null) {
  * E2E_WORLD_SEASONS=apart, tools/sweet-pass.mjs): the Sweet Land's walkthrough with its winter took 25 of the 40 min of
  * a part (CI 48956805695), and three more seasons come. `seasons`: every one the world must have played.
  */
-export const SEASONS_PASSES = [{ part: 'sweet-seasons', world: 'sweet', seasons: ['winter', 'spring'] }];
+export const SEASONS_PASSES = [{ part: 'sweet-seasons', world: 'sweet', seasons: ['winter', 'spring', 'autumn'] }];
 /** The limit of one pass of seasons: ms (to be set from its times on the runner). */
 export const SEASONS_PASS_MS = 20 * 60000;
 /** What is wrong with the report of the seasons of the world `id` (E2E_WORLD_OUT of tools/world-pass.mjs): [] when they were played. */
