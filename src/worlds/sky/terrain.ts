@@ -144,10 +144,28 @@ export const PATCH_FREQ = 0.19, PATCH_AT = [0.58, 0.68] as const;
 /** The accent of each island's top (docs/worlds/world-5.md «Карта»): the castle white and blue, the dragons' green and gold… */
 const ACCENT: Record<ZoneId, string> = { castle: '#dbe9ff', observatory: '#e4dcff', dragon: '#c8e6a0', mills: '#ffe2b8', pier: '#ffd6d0', far: '#e8d0ff' };
 /** The colour of the ground: soft grass with the island's accent, its edge stone, the bridges cloud-white (grey build). */
-export function groundColor(x: number, z: number, out: THREE.Color): THREE.Color {
+/**
+ * The ground of the winter (WORLD-31): its own colours, no snow of the shader on it (./winter-look.ts) - a snow a shade
+ * colder and darker than the clouds, lilac-blue in drifts of two tones, so an island never melts into the clouds and the
+ * haze round it; the ways stay cloud-white along a trodden blue edge; the rim of the island in the shadow of the snow,
+ * deeper, where the rail of clouds stands - she sees where the island ends.
+ */
+export const WINTER_GROUND = { snow: '#aab3dc', snow2: '#bcc3e6', trodden: '#8e99cc', rim: '#77709f' } as const;
+const wSnow = C(WINTER_GROUND.snow), wSnow2 = C(WINTER_GROUND.snow2), wTrodden = C(WINTER_GROUND.trodden), wRim = C(WINTER_GROUND.rim);
+/** m: the rim of an island in the winter begins this far inside its edge (the rail of clouds stands RAIL inside it). */
+export const WINTER_RIM = 2.6;
+
+export function groundColor(x: number, z: number, out: THREE.Color, winter = false): THREE.Color {
   const on = islandAt(x, z);
   if (!on) return out.copy(cloud);
   const i = ISLANDS[on];
+  if (winter) {
+    out.copy(wSnow).lerp(wSnow2, smoothstep(0.35, 0.7, fbm(x * 0.08, z * 0.08, 2)));
+    const p = pathDist(x, z);
+    out.lerp(wTrodden, 0.8 * (1 - smoothstep(2.2, 3.2, p)));
+    out.lerp(cloud, 1 - smoothstep(1.2, 2.2, p));
+    return out.lerp(wRim, smoothstep(i.r - WINTER_RIM, i.r - 0.4, Math.hypot(x - i.x, z - i.z)));
+  }
   out.copy(grass).lerp(grass2, smoothstep(0.35, 0.7, fbm(x * 0.08, z * 0.08, 2))).lerp(C(ACCENT[on]), 0.45);
   out.lerp(clover, 0.9 * smoothstep(PATCH_AT[0], PATCH_AT[1], fbm(x * PATCH_FREQ + 7, z * PATCH_FREQ - 3, 2)));
   out.lerp(meadow, 0.8 * smoothstep(PATCH_AT[0], PATCH_AT[1], fbm(x * PATCH_FREQ - 11, z * PATCH_FREQ + 5, 2)));
@@ -267,11 +285,11 @@ export const ground: WorldGround = {
 
 /** The tops of the islands as one mesh, coloured by vertex: a disc of rings for each, at its relief. */
 // rings and sectors fine enough for the patches of the ground (a ring some 0.8 m on the largest island)
-export function buildGround(rings = 26, sectors = 64): THREE.Mesh {
+export function buildGround(rings = 26, sectors = 64, winter = false): THREE.Mesh {
   const pos: number[] = [], col: number[] = [], idx: number[] = [], c = new THREE.Color();
   for (const [, i] of islands) {
     const base = pos.length / 3;
-    const put = (x: number, z: number) => { pos.push(x, height(x, z), z); groundColor(x, z, c); col.push(c.r, c.g, c.b); };
+    const put = (x: number, z: number) => { pos.push(x, height(x, z), z); groundColor(x, z, c, winter); col.push(c.r, c.g, c.b); };
     put(i.x, i.z);
     for (let r = 1; r <= rings; r++) for (let s = 0; s < sectors; s++) {
       const a = (s / sectors) * Math.PI * 2, d = (i.r * r) / rings * 0.999;

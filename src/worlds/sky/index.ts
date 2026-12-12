@@ -274,7 +274,9 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   setCast(voices);
   scope.own(() => setCast({ narrator: '', cast: {} }));
   scope.own(worldClips('sky', CLIPS));
-  scene.add(buildGround());
+  // the winter (WORLD-31): the ground in its own colours of snow (./terrain.ts groundColor), the rest by ./winter-look.ts
+  const winter = isWinter();
+  scene.add(buildGround(undefined, undefined, winter));
   const scenery = buildScenery(scene, L.props);
   // the arch back to the Great Tree on the castle island (./hub-way.ts): she comes out of it from the hub
   const hubWay = createHubWay(g);
@@ -353,7 +355,6 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   // the drifts of flowers in the sky's colours, more with the magic (K4)
   const flowers = buildSkyFlowers(scene);
   // the winter (WORLD-31): the snowflakes fall in place of the fluff and the star-fireflies
-  const winter = isWinter();
   const air = buildSkyAir(scene, winter ? { ...SEASON_MOTES.winter, seed: 83 } : undefined);
   // the clouds drifting with the wind between the islands and over them, the cloud mountains far away (K2)
   const clouds = buildSkyClouds(scene);

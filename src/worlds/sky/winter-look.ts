@@ -11,8 +11,11 @@ import * as THREE from 'three';
 import { coverScene } from '../../game/snow';
 import { CLOUDS_MESH, FLOWERS_MESH, GRASS_MESH } from './life';
 
-/** What of the scene takes no snow by its name: the clouds of every kind. */
-export const BARE: ReadonlySet<string> = new Set(['cloud-bridges', 'cloud-gap-deck', 'cloud-rails', 'cloud-puffs', 'cloud-sea', CLOUDS_MESH, 'white-clouds-letters', 'secret-clouds', 'ledge-cloud']);
+/**
+ * What of the scene takes no snow by its name: the clouds of every kind, and the ground - its snow is in its own colours
+ * (./terrain.ts WINTER_GROUND), colder than the clouds, its ways and its rim drawn.
+ */
+export const BARE: ReadonlySet<string> = new Set(['sky-ground', 'cloud-bridges', 'cloud-gap-deck', 'cloud-rails', 'cloud-puffs', 'cloud-sea', CLOUDS_MESH, 'white-clouds-letters', 'secret-clouds', 'ledge-cloud']);
 /** The creatures of the islands (./creatures.ts, instanced meshes `sky-<kind>`): everyone living stays as they are. */
 export const LIVING: ReadonlySet<string> = new Set(['sky-bird', 'sky-lamb']);
 /** What the winter hides: under the snow. */

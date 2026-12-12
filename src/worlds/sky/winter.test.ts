@@ -10,7 +10,8 @@ import { ISLANDS, RAIL, SPAWN } from './layout';
 import { paintMaterial } from './landmarks';
 import { FLOWERS_MESH, GRASS_MESH } from './life';
 import { buildScenery, placeTrees } from './scenery';
-import { colliders, pathDist } from './terrain';
+import { WINTER_RIM, colliders, groundColor, pathDist } from './terrain';
+import { SNOW_TINT, SNOW_WHITE } from '../../game/season';
 import { BARE, LIVING, UNDER_SNOW, dressSkyWinter } from './winter-look';
 import { SLED_AWAY, buildSkyWinterPack, skyDrifts, skySled } from './winter-pack';
 
@@ -44,6 +45,33 @@ describe('the snow of the islands (./winter-look.ts)', () => {
     for (const n of UNDER_SNOW) expect(scene.getObjectByName(n)!.visible, n).toBe(false);
     for (const n of ['cloud-bridges', 'cloud-gap-deck', 'cloud-rails', 'cloud-puffs', 'cloud-sea', 'sky-clouds']) expect(BARE.has(n), n).toBe(true);
     expect([...LIVING]).toEqual(['sky-bird', 'sky-lamb']);
+  });
+});
+
+describe('the islands read among the clouds in the winter', () => {
+  it('the snow is colder and darker than the white of the clouds and of every other place', () => {
+    const t = SNOW_TINT.sky!;
+    for (let k = 0; k < 3; k++) expect(t[k]).toBeLessThan(SNOW_WHITE[k]);
+    expect(t[2]).toBeGreaterThan(t[0] + 0.1);
+  });
+
+  it('the ground: snow under its own colours, the ways cloud-white, the rim deeper where the island ends', () => {
+    expect(BARE.has('sky-ground')).toBe(true);
+    const c = ISLANDS.castle, at = (x: number, z: number) => groundColor(x, z, new THREE.Color(), true);
+    // a point of plain snow on the castle island: off the ways, away from the rim
+    const snow = [...Array(40).keys()].map((k) => ({ x: c.x + Math.cos(k) * c.r * 0.55, z: c.z + Math.sin(k) * c.r * 0.55 })).find((p) => pathDist(p.x, p.z) > 4)!;
+    const plain = at(snow.x, snow.z), cloud = new THREE.Color('#ffffff');
+    expect(plain.b).toBeGreaterThan(plain.r);
+    expect(plain.getHSL({ h: 0, s: 0, l: 0 }).l).toBeLessThan(cloud.getHSL({ h: 0, s: 0, l: 0 }).l - 0.15);
+    // the rim: by the edge, out of the way, deeper than the snow
+    const u = { x: (snow.x - c.x) / Math.hypot(snow.x - c.x, snow.z - c.z), z: (snow.z - c.z) / Math.hypot(snow.x - c.x, snow.z - c.z) };
+    const rim = at(c.x + u.x * (c.r - 0.5), c.z + u.z * (c.r - 0.5));
+    expect(rim.getHSL({ h: 0, s: 0, l: 0 }).l).toBeLessThan(plain.getHSL({ h: 0, s: 0, l: 0 }).l - 0.05);
+    expect(WINTER_RIM).toBeGreaterThan(1.2);
+    // a way's middle stays the clouds' white (the way to the windmills runs along +x from the island's middle)
+    const way = { x: c.x + c.r * 0.5, z: c.z };
+    expect(pathDist(way.x, way.z)).toBeLessThan(1);
+    expect(at(way.x, way.z).getHex()).toBe(0xffffff);
   });
 });
 

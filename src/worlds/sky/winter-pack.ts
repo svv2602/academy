@@ -12,7 +12,7 @@ import { buildSeasonPack, placeAt as m4, seasonPart as part } from '../../game/s
 import { ISLANDS, RAIL, SPAWN, type Place } from './layout';
 import { placeTrees } from './scenery';
 
-const SNOW = '#f4f7fc', WOOD = '#b0703c', RUNNER = '#3d6fd6';
+const SNOW = '#cdd3ee', WOOD = '#b0703c', RUNNER = '#3d6fd6';
 
 /** m: a drift lies this far from its tree's middle, on the side away from the island's middle (outside its trunk). */
 export const DRIFT_OFF = 1.3;
