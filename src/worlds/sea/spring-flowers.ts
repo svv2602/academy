@@ -38,7 +38,7 @@ export function flowerGeometry(): THREE.BufferGeometry {
 
 export interface Bloom { x: number; z: number; s: number; rot: number }
 
-/** Where they bloom, the same every time: thick about the way in and the reef, in little groups along every way. */
+/** Where they bloom, the same every time: thick about the way in and the zones, in little groups along every way. */
 export function springFlowers(seed = 29): Bloom[] {
   const rnd = mulberry32(seed), out: Bloom[] = [];
   const put = (x: number, z: number, s: number) => {
@@ -52,7 +52,8 @@ export function springFlowers(seed = 29): Bloom[] {
     }
   };
   patch(SPAWN, 70, 2.2, 13);
-  patch(ZONES.reef, 30, 3, 9);
+  // and about every zone: a world is entered again where she left it, the spring is to be seen there too
+  for (const zone of [ZONES.reef, ZONES.trench, ZONES.grotto, ZONES.ship, ZONES.garden]) patch(zone, 45, 2.5, 12);
   for (const line of PATHS) {
     for (let k = 1; k < line.length; k++) {
       const a = line[k - 1], b = line[k], len = Math.hypot(b.x - a.x, b.z - a.z);

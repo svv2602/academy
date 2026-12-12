@@ -82,7 +82,7 @@ const CLEAR_R = 6;
 /** A place `ahead` m before her as she comes in (she looks toward -z) and `right` m to her right. */
 const before = (ahead: number, right: number) => ({ x: SPAWN.x + right, z: SPAWN.z - ahead });
 /** The schools of fry that swim about in the spring (WORLD-31): three just past the way in - the sign of the season seen
- * at once -, then over the reef, by the square, the garden and the grotto. */
+ * at once -, then over the reef, by the square, the garden, the grotto and the trench (where she may come back in). */
 export const SPRING_FRY: readonly Swim[] = [
   { ...before(4.5, -3), y: 1.3, r: 1.4, n: 10, size: 2.3 },
   { ...before(6.5, 3.5), y: 1.6, r: 1.6, n: 12, size: 2.3 },
@@ -91,6 +91,7 @@ export const SPRING_FRY: readonly Swim[] = [
   { x: ZONES.square.x + 5, y: 1.7, z: ZONES.square.z + 4, r: 3, n: 12 },
   { x: ZONES.garden.x - 3, y: 1.3, z: ZONES.garden.z - 4, r: 2.4, n: 10 },
   { x: ZONES.grotto.x + 4, y: 1.5, z: ZONES.grotto.z + 3, r: 2.4, n: 10 },
+  { x: ZONES.trench.x + 1, y: 1.6, z: ZONES.trench.z + 1, r: 2.6, n: 12, size: 1.8 },
 ];
 /** Where Iskorka's lanterns are played: before her, the child looking back toward her. */
 export const lanternsPlace = (x: number, z: number, heading: number): LanternsPlace =>
