@@ -6845,5 +6845,45 @@
   "style": "warm",
   "voice": "Charon",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/pastila_snow_ask@Sulafat": {
+  "text": "Ой, цукрова сніжинка розламалася навпіл! Знайди половинку, щоб вона стала цілою.",
+  "heard": "Ой, цукрова сніжинка розламалася навпіл. Знайди половинку, щоб вона стала цілою!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/pastila_snow_thanks@Sulafat": {
+  "text": "Ціла сніжинка! Дякую, сонечко!",
+  "heard": "Ціла сняжынка. Дзякую, сонечка!",
+  "score": 0.873,
+  "style": "joy",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/sweet_winter": {
+  "text": "Дивись, Солодку країну присипало цукровою пудрою!",
+  "heard": "Дивись, солодку країну присипало цукровою пудрою!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/sweet_snow_hint_1": {
+  "text": "Друга половинка має бути, як у дзеркалі.",
+  "heard": "Друга половинка має бути, як у дзеркалі.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/sweet_snow_hint_2": {
+  "text": "Дивись, я покажу, як візерунок відбивається.",
+  "heard": "Дивись, я покажу, як візерунок відбивається.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

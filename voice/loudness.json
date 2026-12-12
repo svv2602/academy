@@ -3189,6 +3189,31 @@
   "tp": -2.57,
   "sha256": "b0d12bd6ac13f3d945b1249c2402025981e4f745a5bbbb56a544c2676bba7d78"
  },
+ "worlds-data/seasons/voice/seasons/pastila_snow_ask@Sulafat.mp3": {
+  "lufs": -18.0,
+  "tp": -4.32,
+  "sha256": "1f6317f168cc052d1fa4b8eebe6ce4b081c7cc06af97682b71d5a09b89753c1d"
+ },
+ "worlds-data/seasons/voice/seasons/pastila_snow_thanks@Sulafat.mp3": {
+  "lufs": -17.97,
+  "tp": -5.11,
+  "sha256": "c2aeb63ca8571b71bbfc34d107aef95a6603c665c27430c93eab9531bc7818c4"
+ },
+ "worlds-data/seasons/voice/seasons/sweet_snow_hint_1.mp3": {
+  "lufs": -18.16,
+  "tp": -2.29,
+  "sha256": "5b3c116e07867ee5f1e8cb73339b48ef90a41982aa530bb069e0200620c48230"
+ },
+ "worlds-data/seasons/voice/seasons/sweet_snow_hint_2.mp3": {
+  "lufs": -18.06,
+  "tp": -2.26,
+  "sha256": "e21561f1e94e7a545aeed7231a5c87918e4756c3e64f48e5396a4d147fc2a1f7"
+ },
+ "worlds-data/seasons/voice/seasons/sweet_winter.mp3": {
+  "lufs": -18.0,
+  "tp": -2.57,
+  "sha256": "0885863addae670650e5965d9b8995a3123fd33d12f6361edf7cf9e4de881814"
+ },
  "worlds-data/sky/voice/sky/chirika_again_1@Leda.mp3": {
   "lufs": -18.05,
   "tp": -3.52,
