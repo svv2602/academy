@@ -77,7 +77,7 @@ describe('the request after the storm', () => {
         camera.lookAt(c.target); camera.updateMatrixWorld();
         const px = (p: THREE.Vector3) => { const q = p.clone().project(camera); return new THREE.Vector2(q.x * w / 2, -q.y * h / 2); };
         const things = show.targets().map((t) => px(t.pos));
-        things.forEach((a, i) => things.forEach((b, j) => { if (i < j) expect(a.distanceTo(b), `${w}x${h} level ${level}: ${i} ${j}`).toBeGreaterThan(20); }));
+        things.forEach((a, i) => things.forEach((b, j) => { if (i < j) expect(a.distanceTo(b), `${w}x${h} level ${level}: ${i} ${j}`).toBeGreaterThan(40); }));
         show.solve();
         expect(show.state().moves, `level ${level}`).toBeGreaterThanOrEqual(4);
         show.close();

@@ -31,7 +31,7 @@ import { isWinter, season as seasonOfPlace, seasonAsked, uSnow } from '../../gam
 import { seasonsHere } from '../../game/season-pack';
 import { generate as generateOrder } from '../../game/tasks/order';
 import { buildLanternGarland, showLanternsInWorld, type LanternsPlace } from './lanterns';
-import { STORM_TOP, buildCrabShelf, buildStormLitter, generateStorm, stormThings } from './storm';
+import { STORM_TOP, buildCrabShelf, buildStormLeaves, buildStormLitter, generateStorm, stormThings } from './storm';
 import { FRY_TOP, buildSwimmingFry, clearAbout, fryThings, generateFry, type Swim } from './fry';
 import { showNumberBubblesInWorld } from './number-bubbles';
 import { bare, buildFloorLife } from './floor';
@@ -99,6 +99,15 @@ export const SPRING_FRY: readonly Swim[] = [
   { x: ZONES.garden.x - 3, y: 1.3, z: ZONES.garden.z - 4, r: 2.4, n: 10 },
   { x: ZONES.grotto.x + 4, y: 1.5, z: ZONES.grotto.z + 3, r: 2.4, n: 10 },
   { x: ZONES.trench.x + 1, y: 1.6, z: ZONES.trench.z + 1, r: 2.6, n: 12, size: 1.8 },
+];
+/** Where the leaves of the autumn drift: thick just past the way in, then about the zones. */
+const STORM_LEAVES = [
+  { ...before(6, 0), r: 8, n: 60 },
+  { x: ZONES.reef.x, z: ZONES.reef.z, r: 10, n: 30 },
+  { x: ZONES.trench.x, z: ZONES.trench.z, r: 10, n: 30 },
+  { x: ZONES.ship.x, z: ZONES.ship.z, r: 10, n: 30 },
+  { x: ZONES.garden.x, z: ZONES.garden.z, r: 10, n: 30 },
+  { x: ZONES.grotto.x - 8, z: ZONES.grotto.z, r: 9, n: 30 },
 ];
 /** Where Iskorka's lanterns are played: before her, the child looking back toward her. */
 export const lanternsPlace = (x: number, z: number, heading: number): LanternsPlace =>
@@ -313,10 +322,13 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   if (winter) uSnow.value = 0;
   if (winter) scene.traverse((o) => { if (o instanceof THREE.HemisphereLight) { o.color.set(WINTER_HEMI.sky); o.groundColor.set(WINTER_HEMI.ground); } });
   const spring = seasonOfPlace.now === 'spring';
-  const floor = buildScenery(scene, L.wreck, spring);
+  const floor = buildScenery(scene, L.wreck, spring ? 'spring' : autumn ? 'autumn' : null);
   // the spring of the sea (WORLD-31): schools of fry about it
   const fry = spring ? buildSwimmingFry(scene, SPRING_FRY, 'sea-spring-fry', groundY) : null;
   if (fry) scope.own(fry.dispose);
+  // the autumn: leaves torn off drift down about the way in and the zones
+  const leaves = autumn ? buildStormLeaves(scene, STORM_LEAVES, groundY) : null;
+  if (leaves) scope.own(leaves.dispose);
   // the open floor brought to life (./floor.ts): sea grass, small things on the sand, plankton round her - after the scenery's colliders
   const floorLife = buildFloorLife(scene, autumn);
   // the autumn of the sea (WORLD-31): what the storm has left over the floor, none where his request is played
@@ -678,6 +690,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         wayside.update(dt); nest.update(dt);
         magic.update(dt);
         fry?.update(time);
+        leaves?.update(time);
         stayed?.update(time);
         pearlOfDeep.rotation.y = time;
       },

@@ -150,10 +150,13 @@ const byKind = (puts: readonly Put[], kinds: readonly CoralKind[]) => {
 };
 
 /** The sea in the scene, and its colliders; `sway(time)` moves the kelp with the water; `throne.open(k)` opens the throne's lid; `partAt` - her place, the groves part round it (set each frame). `wreck`: the ship's model. */
+/** The kelp of the autumn (WORLD-31): yellow, orange and brown. */
+const AUTUMN_KELP = ['#e6ac2c', '#dd7c26', '#c2902e', '#cc5a28'] as const;
 /** The corals of the spring (WORLD-31): pink, yellow and lilac, far brighter than the rest of the year. */
 const SPRING_COLOURS = ['#ff3d8b', '#ffcf1f', '#a64dff', '#ff66c4', '#ffa51f', '#8656ff', '#ff5470'] as const;
 
-export function buildScenery(scene: THREE.Scene, wreck: THREE.Object3D | null = null, spring = false) {
+export function buildScenery(scene: THREE.Scene, wreck: THREE.Object3D | null = null, season: 'spring' | 'autumn' | null = null) {
+  const spring = season === 'spring', autumn = season === 'autumn';
   const reefColours = spring ? SPRING_COLOURS : REEF_COLOURS, floorColours = spring ? SPRING_COLOURS : FLOOR_LIVELY;
   const { corals, kelp, rocks, rim, reef, anemones, sprinkle } = placeLife();
   for (const c of [...corals, ...reef]) colliders.push({ x: c.x, z: c.z, r: 0.35 * c.s });
@@ -178,8 +181,8 @@ export function buildScenery(scene: THREE.Scene, wreck: THREE.Object3D | null = 
   // the kelp sways with the water (its shader bends it by height); the tall kelp past the edge too, slower and wider
   const kelpMat = swayMaterial(style.own('moss', '#ffffff') as THREE.MeshStandardMaterial, 0.35), rimMat = swayMaterial(style.own('moss', '#ffffff') as THREE.MeshStandardMaterial, 0.9);
   for (const m of [kelpMat.material, rimMat.material]) m.side = THREE.DoubleSide;
-  instances(scene, 'kelp', kelpGeometry(3.2), kelpMat.material, kelp, 0, false, KELP_COLOURS);
-  instances(scene, 'rim-kelp', kelpGeometry(9, 3), rimMat.material, rim, 0, false, ['#4c7f63', '#5a8f6c', '#467a5c']);
+  instances(scene, 'kelp', kelpGeometry(3.2), kelpMat.material, kelp, 0, false, autumn ? AUTUMN_KELP : KELP_COLOURS);
+  instances(scene, 'rim-kelp', kelpGeometry(9, 3), rimMat.material, rim, 0, false, autumn ? ['#a9772c', '#c08a2e', '#96602a'] : ['#4c7f63', '#5a8f6c', '#467a5c']);
   // the far cliffs past the rim (2026-12-07, «даль»): the haze makes them blue silhouettes; one draw, no shadow
   const farMat = new THREE.MeshStandardMaterial({ color: '#7aa6b2', roughness: 1, flatShading: true, emissive: '#2fb0d6', emissiveIntensity: 0.35 });
   farMat.name = 'sea-far';
@@ -196,7 +199,7 @@ export function buildScenery(scene: THREE.Scene, wreck: THREE.Object3D | null = 
     const a = i * 2.399 + gi, d = g.r * Math.sqrt((i + 0.5) / 9);
     return { x: g.x + Math.cos(a) * d, z: g.z + Math.sin(a) * d, s: 0.85 + ((i * 7 + gi * 3) % 5) * 0.1, rot: a };
   }));
-  instances(scene, 'kelp-groves', laminariaGeometry(7), groveMat.material, plants, 0, false);
+  instances(scene, 'kelp-groves', laminariaGeometry(7), groveMat.material, plants, 0, false, autumn ? ['#ffb45c', '#ff8a4a', '#ffd06b'] : undefined);
   // the rocks, and with them the spires the mysterious stars hide behind (./hiding.ts): no draw of their own
   const spires = MYSTERY_ROCKS.map((p, i) => ({ x: p.x, z: p.z, s: 1, rot: i * 1.9 }));
   // the rocks with what grows on them, their detail and the caustics on their tops (./sea-look.ts, 2026-12-07)

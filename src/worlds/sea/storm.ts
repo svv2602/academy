@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { exampleTexture } from '../../core/canvas-text';
+import { canvasFont, labelTexture } from '../../core/canvas-text';
 import { randInt } from '../../core/util';
 import type { Rng } from '../../core/rng';
 import { example } from '../../game/tasks/sub';
@@ -103,10 +103,12 @@ export const LITTER: readonly (() => THREE.BufferGeometry)[] = [
   () => merged([part(new THREE.IcosahedronGeometry(0.13, 0).scale(1.2, 0.6, 1).translate(0, 0.06, 0), '#a9a69c')]),
 ];
 
-const SLOT = 0.34, SLOT_ROW = 0.36;   // m between two places of a row, between two rows
-const SLOTS_Z = 0.75;                 // m: the nearest row of places, beyond the middle
-const FIND_GAP = 0.66;                // m between two things on the floor
-const FIND_R = 0.3;                   // m: a thing, for a finger
+const SLOT = 0.48, SLOT_ROW = 0.36;   // m between two places of a row, between two rows
+const SLOTS_Z = 0.35;                 // m: the nearest row of places, beyond the middle
+const FIND_GAP = 0.8;                 // m between two things of a row on the floor
+const FIND_ROW = 0.8;                 // m between two rows of them
+const FIND_R = 0.36;                  // m: a thing, for a finger
+const BIG = 1.7;                      // a thing of the request, to be seen by a child on a phone
 const FLY = 0.6;                      // s of game time a found thing flies to its place
 
 /** The places of `n` things, rows of five from her left (+x), the first row the farthest. */
@@ -125,9 +127,18 @@ export function findPlaces(lost: number, total: number): { at: THREE.Vector3; wa
   const order = Array.from({ length: 9 }, (_, i) => (i * 4 + total) % 9);
   const isLitter = new Set(order.slice(0, litter));
   return Array.from({ length: 9 }, (_, i) => ({
-    at: new THREE.Vector3((1 - (i % 3)) * FIND_GAP, 0.06, -1.75 + Math.floor(i / 3) * FIND_GAP),
+    at: new THREE.Vector3((1 - (i % 3)) * FIND_GAP, 0.06, -1.65 + Math.floor(i / 3) * FIND_ROW),
     wanted: !isLitter.has(i),
   }));
+}
+
+/** The sum of the request on a white card, wide enough for two-digit numbers too. */
+function sumTexture(text: string): THREE.Texture | null {
+  return labelTexture(384, 112, canvasFont(700, 64), text, (x) => {
+    x.fillStyle = '#ffffff'; x.beginPath(); x.roundRect(4, 4, 376, 104, 40); x.fill();
+    x.fillStyle = '#3a2470'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(text, 192, 60);
+  });
 }
 
 /** The floor of the request: the litter and his things, and the places they fly to. */
@@ -145,17 +156,18 @@ export function stormThings(spec: StormSpec): AskedThings {
     m.position.copy(s.at);
     m.rotation.y = ((i * 7) % 5 - 2) * 0.25;
     m.castShadow = false;
+    m.scale.setScalar(BIG);
     object.add(m);
     return m;
   });
   // the places: a pale ring under each, the found ones filled
-  const ringGeo = new THREE.TorusGeometry(0.13, 0.014, 5, 20).rotateX(Math.PI / 2);
+  const ringGeo = new THREE.TorusGeometry(0.2, 0.022, 5, 24).rotateX(Math.PI / 2);
   const ringMats = slots.map(() => new THREE.MeshBasicMaterial({ color: '#f4fbff', transparent: true, opacity: 0.8 }));
   const rings = slots.map((p, i) => { const r = new THREE.Mesh(ringGeo, ringMats[i]); r.position.copy(p).setY(p.y - 0.02); object.add(r); return r; });
-  const tex = exampleTexture(`${spec.total} − ${spec.lost} = ?`, '#3a2470');
+  const tex = sumTexture(`${spec.total} − ${spec.lost} = ?`);
   const sign = tex ? new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: '#d4d4d4', depthTest: false, toneMapped: false, fog: false })) : null;
   if (sign) {
-    sign.scale.set(1.1, 0.48, 1); sign.renderOrder = 2; sign.visible = false;
+    sign.scale.set(1.6, 0.47, 1); sign.renderOrder = 2; sign.visible = false;
     sign.position.set(0, 0.55, -0.35);
     object.add(sign);
   }
@@ -167,7 +179,7 @@ export function stormThings(spec: StormSpec): AskedThings {
   return {
     object,
     get at() { return empty(); },
-    extent: { side: Math.max(FIND_GAP + FIND_R, 2 * SLOT + 0.2), depth: Math.max(1.9, slots[0].z + 0.2) },
+    extent: { side: Math.max(FIND_GAP + FIND_R, 2 * SLOT + 0.2), depth: slots[0].z + 0.2 },
     light: (i) => { lit = i; },
     mark: (i) => { if (marked.has(i)) marked.delete(i); else marked.add(i); },
     update: (t) => {
@@ -175,7 +187,7 @@ export function stormThings(spec: StormSpec): AskedThings {
         if (f.t < 0) f.t = t;
         const k = Math.min(1, (t - f.t) / FLY);
         meshes[i].position.lerpVectors(spots[i].at, f.to, k).y += Math.sin(k * Math.PI) * 0.5;
-        meshes[i].scale.setScalar(1 - 0.3 * k);
+        meshes[i].scale.setScalar(BIG * (1 - 0.3 * k));
         if (k >= 1) flights.delete(i);
       }
       if (rocked) {
@@ -184,7 +196,7 @@ export function stormThings(spec: StormSpec): AskedThings {
         meshes[rocked.i].rotation.z = k < 0.5 ? Math.sin(k * 30) * 0.3 * (1 - k / 0.5) : 0;
         if (k >= 0.5) rocked = null;
       }
-      meshes.forEach((m, i) => { if (!taken.has(i)) m.scale.setScalar(i === pulsed ? 1 + 0.2 * (0.5 + 0.5 * Math.sin(t * 6)) : 1); });
+      meshes.forEach((m, i) => { if (!taken.has(i)) m.scale.setScalar(BIG * (i === pulsed ? 1 + 0.2 * (0.5 + 0.5 * Math.sin(t * 6)) : 1)); });
       rings.forEach((r, i) => {
         const e = i - taken.size;
         const on = e >= 0 && (e === lit || marked.has(e));
@@ -233,7 +245,7 @@ function laid(scene: THREE.Scene, geos: THREE.BufferGeometry[], name: string) {
   return { mesh, dispose: () => { scene.remove(mesh); geometry.dispose(); material.dispose(); } };
 }
 
-const LITTERED = 150;        // pieces the storm left over the floor
+const LITTERED = 340;        // pieces the storm left over the floor
 const SPIRAL = 2.39996;      // rad: the golden angle - spread evenly, never one on another
 
 /**
@@ -248,17 +260,60 @@ export function buildStormLitter(scene: THREE.Scene, radius: number, groundY: (x
     if (bare(x, z)) continue;
     const n = geos.length, g = n % 12 === 5 ? CRAB_THINGS[(n / 12 | 0) % CRAB_THINGS.length]() : LITTER[n % LITTER.length]();
     // lying as the water left them: turned and leaning
-    g.rotateZ(((n * 5) % 7 - 3) * 0.14).rotateY(n * 1.7).translate(x, groundY(x, z) - 0.01, z);
+    g.scale(1.4, 1.4, 1.4).rotateZ(((n * 5) % 7 - 3) * 0.14).rotateY(n * 1.7).translate(x, groundY(x, z) - 0.01, z);
     geos.push(g);
   }
   return laid(scene, geos, 'sea-autumn-litter');
+}
+
+const LEAF_COLOURS = ['#f2b01e', '#e8721c', '#c94a22', '#d99a2b'] as const;
+
+/** A leaf of the kelp torn off by the storm: a flat pointed blade with its stalk, about 0.5 m. */
+function leafGeometry(): THREE.BufferGeometry {
+  return merged([
+    part(new THREE.OctahedronGeometry(1, 0).scale(0.24, 0.03, 0.11), '#ffffff'),
+    part(new THREE.BoxGeometry(0.16, 0.025, 0.025).translate(-0.3, 0, 0), '#b08a50'),
+  ]);
+}
+
+/**
+ * The leaves the storm has torn off: some still drifting down about `spots`, the rest lying there - one mesh of
+ * instances; `update` sways the drifting ones. The sign of the autumn seen at once.
+ */
+export function buildStormLeaves(scene: THREE.Scene, spots: readonly { x: number; z: number; r: number; n: number }[], groundY: (x: number, z: number) => number) {
+  const leaves = spots.flatMap((s) => Array.from({ length: s.n }, (_, i) => {
+    const a = i * SPIRAL, r = s.r * Math.sqrt((i + 0.5) / s.n), x = s.x + Math.cos(a) * r, z = s.z + Math.sin(a) * r;
+    // every other one still drifts, at a height of its own
+    return { x, z, floor: groundY(x, z), up: i % 2 ? 0 : 0.5 + ((i * 7) % 11) * 0.18, size: 0.9 + ((i * 5) % 7) * 0.12, turn: i * 1.3 };
+  }));
+  const geometry = leafGeometry(), material = stormMaterial();
+  const mesh = new THREE.InstancedMesh(geometry, material, leaves.length);
+  mesh.name = 'sea-autumn-leaves'; mesh.castShadow = false;
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), size = new THREE.Vector3();
+  const update = (t: number) => {
+    leaves.forEach((l, i) => {
+      const sway = l.up ? Math.sin(t * 0.8 + i) : 0;
+      p.set(l.x + sway * 0.25, l.floor + (l.up ? l.up + Math.sin(t * 0.55 + i * 2.1) * 0.22 : 0.05), l.z);
+      e.set(l.up ? 0.9 + sway * 0.5 : 0, l.turn + sway * 0.6, l.up ? sway * 0.4 : 0);
+      mesh.setMatrixAt(i, m4.compose(p, q.setFromEuler(e), size.setScalar(l.size)));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  const colour = new THREE.Color();
+  leaves.forEach((_, i) => mesh.setColorAt(i, colour.set(LEAF_COLOURS[i % LEAF_COLOURS.length])));
+  update(0);
+  mesh.computeBoundingSphere();
+  if (mesh.boundingSphere) mesh.boundingSphere.radius += 1;
+  scene.add(mesh);
+  const dispose = () => { scene.remove(mesh); geometry.dispose(); material.dispose(); mesh.dispose(); };
+  return { mesh, update, dispose };
 }
 
 /** His things set in order by him, once she has found them: a row before `at`, across the direction it faces. */
 export function buildCrabShelf(scene: THREE.Scene, at: { x: number; z: number; facing: number }, groundY: (x: number, z: number) => number) {
   const sx = Math.cos(at.facing), sz = -Math.sin(at.facing);
   return laid(scene, CRAB_THINGS.map((thing, i) => {
-    const off = (i - (CRAB_THINGS.length - 1) / 2) * 0.55, x = at.x + sx * off, z = at.z + sz * off;
-    return thing().rotateY(at.facing).translate(x, groundY(x, z), z);
+    const off = (i - (CRAB_THINGS.length - 1) / 2) * 0.75, x = at.x + sx * off, z = at.z + sz * off;
+    return thing().scale(1.6, 1.6, 1.6).rotateY(at.facing).translate(x, groundY(x, z), z);
   }), 'sea-autumn-made');
 }
