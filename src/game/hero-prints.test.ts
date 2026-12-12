@@ -67,7 +67,7 @@ describe('her footprints (src/game/hero-prints.ts)', () => {
     const b = geo.boundingBox!;
     expect(b.max.y - b.min.y).toBeLessThan(1e-6);
     expect(b.max.z - b.min.z).toBeGreaterThan(b.max.x - b.min.x);
-    for (const k of Object.keys(SHADE)) expect(SHADE[k as keyof typeof SHADE].alpha).toBeLessThanOrEqual(0.75);
+    for (const k of Object.keys(SHADE)) expect(SHADE[k as keyof typeof SHADE].alpha).toBeLessThanOrEqual(0.9);   // a print, not a hole: the ground shows through
   });
 
   it('both heroines have the bones of the feet it follows (the old model and the new one of ?hero=new)', () => {

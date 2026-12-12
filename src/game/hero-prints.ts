@@ -28,14 +28,14 @@ export const POOL = 64;
 /** Each ground's print: its colour (a shade of the ground pressed down) and how much of it shows. */
 export const SHADE: Readonly<Record<PrintGround, { color: string; alpha: number }>> = {
   snow: { color: '#46547e', alpha: 0.72 },
-  sand: { color: '#4f3517', alpha: 0.68 },
+  sand: { color: '#3a2410', alpha: 0.85 },   // lit sand is bright: a print lighter than this was hardly read (2026-12-12)
   mud: { color: '#22170e', alpha: 0.72 },
 };
 /**
  * m: the print of her shoe, heel to toe and across, at her size 1 - larger than the shoe, as a picture book draws it: from
  * the camera behind her on a phone a print of the real size was a few pixels of a ground seen at a slant.
  */
-export const SOLE = { length: 0.42, width: 0.2 } as const;
+export const SOLE = { length: 0.5, width: 0.24 } as const;
 /** m from the bone of the foot (the ankle) forward to the middle of the sole, at her size 1. */
 const SOLE_AHEAD = 0.07;
 /**

@@ -74,8 +74,12 @@ const snowA = C('#eef2fa'), snowB = C('#dde5f3'), snowC = C('#e6dff0'), pathW = 
 
 /** m round the castle the ground is its paved yard: no print on it, in any season. */
 const CASTLE_YARD = 11;
-/** m from the pond's middle within which the shore is sand (a print in it); its edge by the water is wet (mud). */
-const SHORE = POND.r + 1.2;   // where groundColor's sand is more than half (its band POND.r + 0.2 .. + 2.2)
+/**
+ * m from the pond's middle within which the shore is sand (a print in it); its edge by the water is wet (mud). Measured
+ * as groundColor measures its sand, its ragged edge (`vnoise`) too: where the sand is two thirds and more (its band
+ * POND.r + 0.2 .. + 2.2) - a print at the edge of it lay on what was drawn as grass (2026-12-12).
+ */
+const SHORE = POND.r + 0.9;
 /**
  * What a foot leaves a print in (src/game/hero-prints.ts): the summer - the pond's sandy shore, wet by the water; the
  * winter (WORLD-31) - the snow everywhere but the water, the castle's yard and the room.
@@ -85,7 +89,7 @@ export function printAt(x: number, z: number, winter = isWinter()): PrintGround 
   const h = height(x, z);
   if (h < WATER_Y + 0.02) return null;
   if (winter) return 'snow';
-  if (Math.hypot(x - POND.x, z - POND.z) > SHORE) return null;
+  if (Math.hypot(x - POND.x, z - POND.z) + vnoise(x * 0.9, z * 0.9) - 0.5 > SHORE) return null;
   return h < WATER_Y + 0.25 ? 'mud' : 'sand';
 }
 
