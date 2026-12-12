@@ -257,6 +257,9 @@ the lead on the customer's charge of 2026-12-11. Made into webp of 256 x 256 by 
 `year-sticker-crab-shell.webp` (the sticker of Kleshnya's things after the storm, the autumn of the sea) — generated with the
 model Magnific One through the Magnific service on 2026-12-11 (paid Plus subscription), dedicated to the public domain under
 CC0 1.0; accepted by the lead on the customer's charge of 2026-12-11. Made into webp of 256 x 256 by `tools/art.mjs`.
+`year-sticker-shells-two.webp` (the sticker of Khvylia's two heaps of shells, the summer of the sea) — generated with the model
+Magnific One through the Magnific service on 2026-12-11 (paid Plus subscription), dedicated to the public domain under CC0 1.0;
+accepted by the lead on the customer's charge of 2026-12-11. Made into webp of 256 x 256 by `tools/art.mjs`.
 
 `year-sticker-candy-bed.webp` (the sticker of Polosatik's flower bed, the spring of the Sweet Land, the same map) — generated
 with the model Magnific One through the Magnific service on 2026-12-11 (paid Plus subscription), dedicated to the public

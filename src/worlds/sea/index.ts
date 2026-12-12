@@ -31,6 +31,7 @@ import { isWinter, season as seasonOfPlace, seasonAsked, uSnow } from '../../gam
 import { seasonsHere } from '../../game/season-pack';
 import { generate as generateOrder } from '../../game/tasks/order';
 import { buildLanternGarland, showLanternsInWorld, type LanternsPlace } from './lanterns';
+import { HEAPS_TOP, buildShellRing, generateHeaps, heapThings } from './heaps';
 import { STORM_TOP, buildCrabShelf, buildStormLeaves, buildStormLitter, generateStorm, stormThings } from './storm';
 import { FRY_TOP, buildSwimmingFry, clearAbout, fryThings, generateFry, type Swim } from './fry';
 import { showNumberBubblesInWorld } from './number-bubbles';
@@ -70,6 +71,10 @@ import type { WingsOffer } from '../../game/world-wings';
 export const WINTER_KEY = 'sea:winter';
 /** The key of the spring of the sea: its sticker, the cat's word said. */
 export const SPRING_KEY = 'sea:spring';
+/** The key of the summer of the sea: its sticker (the summer is the sea's own look, the cat does not greet it). */
+export const SUMMER_KEY = 'sea:summer';
+/** m from Khvylia to the middle of the two heaps of shells of her request. */
+const HEAPS_AT = 4.4;
 /** The key of the autumn of the sea: its sticker, the cat's word said. */
 export const AUTUMN_KEY = 'sea:autumn';
 /** m from Kleshnya to the middle of the things the storm has thrown about before him. */
@@ -540,8 +545,29 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
       return res;
     },
   };
+  // the request of the summer: which heap of shells is bigger, and by how many; done, a ring of shells lies about her
+  const summer = seasonOfPlace.now === 'summer';
+  const ring = () => {
+    const d = FRIENDS.find((c) => c.id === 'khvylia')!;
+    scope.own(buildShellRing(scene, d, groundY).dispose);
+    return true;
+  };
+  let ringed = summer && save.year?.stickers?.[SUMMER_KEY] === true && ring();
+  const heapsStep = {
+    skill: 'compare' as const,
+    run: async (n: Npc, level: number) => {
+      const heading = n.def.heading;
+      const at = { x: n.pos.x + Math.sin(heading) * HEAPS_AT, z: n.pos.z + Math.cos(heading) * HEAPS_AT, facing: heading + Math.PI };
+      const spec = generateHeaps(level, g.rng);
+      const restore = clearAbout(scene, at, CLEAR_R);
+      const res = await watching(at, player.play(showNumberBubblesInWorld(scene, spec, heapThings(spec), at, g.hooksFor(n.def.emoji), { groundY, reach: g.touch ? 70 : 46, scope }))).finally(restore);
+      if (res.solved) ringed ||= ring();
+      return res;
+    },
+  };
   // only of a world done (its Pearl restored), as the map of the year shows it (src/game/year-map.ts)
   const season = {
+    khvylia: { key: SUMMER_KEY, on: () => summer && seasonsHere() && seasonAsked() && ws.final, task: heapsStep, top: HEAPS_TOP, ask: 'sea_summer_ask', thanks: 'sea_summer_thanks' },
     iskorka: { key: WINTER_KEY, on: () => winter && seasonsHere() && seasonAsked() && ws.final, task: lanternsStep, top: LANTERNS_TOP, ask: 'sea_winter_ask', thanks: 'sea_winter_thanks' },
     bulk: { key: SPRING_KEY, on: () => spring && seasonsHere() && seasonAsked() && ws.final, task: fryStep, top: FRY_TOP, ask: 'sea_spring_ask', thanks: 'sea_spring_thanks' },
     kleshnya: { key: AUTUMN_KEY, on: () => autumn && seasonsHere() && seasonAsked() && ws.final, task: stormStep, top: STORM_TOP, ask: 'sea_autumn_ask', thanks: 'sea_autumn_thanks' },
