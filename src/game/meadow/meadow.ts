@@ -159,6 +159,8 @@ export interface MotesLook {
    * Its shape: round (when not said); 'petal' - a little oval; 'leaf' - a long one that turns over as it falls.
    */
   readonly shape?: 'round' | 'petal' | 'leaf';
+  /** How many times the world's count (a season's petals and leaves are thicker in the air than the summer's motes; 0 calls). */
+  readonly dense?: number;
 }
 /**
  * The motes of a season (WORLD-31, docs/worlds/seasons.md: what falls is the motes in another shape and colour, 0 calls):
@@ -167,8 +169,8 @@ export interface MotesLook {
  */
 export const SEASON_MOTES: Readonly<Partial<Record<Season, MotesLook>>> = {
   winter: { color: [1, 1, 1], size: [0.07, 0.07], height: [0, 9], night: 0, fall: 0.7 },
-  spring: { color: '#f7b3cb', second: { color: '#fff1f5', share: 0.35 }, size: [0.09, 0.06], height: [0, 9], night: 0, fall: 0.45, sway: 0.5, shape: 'petal' },
-  autumn: { color: '#e6a12c', second: { color: '#d4552a', share: 0.45 }, size: [0.12, 0.08], height: [0, 9], night: 0, fall: 0.55, sway: 0.9, shape: 'leaf' },
+  spring: { color: '#f59ac0', second: { color: '#fff1f5', share: 0.35 }, size: [0.16, 0.1], height: [0, 9], night: 0, fall: 0.45, sway: 0.5, shape: 'petal', dense: 3 },
+  autumn: { color: '#e6a12c', second: { color: '#d4552a', share: 0.45 }, size: [0.12, 0.08], height: [0, 9], night: 0, fall: 0.55, sway: 0.9, shape: 'leaf', dense: 2.5 },
 };
 
 /** The fireflies' colour, as the shader writes it. */
@@ -185,7 +187,8 @@ export const MOTES = { color: [1, 0.95, 0.7] as MoteColour, size: [0.1, 0.1] as 
  * Floating motes of light that always surround the player (wrapped in the shader, no CPU work). `count` of them are
  * drawn with no magic; the buffer holds `extra` times more after them, drawn as the magic comes back.
  */
-export function motes(scene: THREE.Scene, count: number, extra: number, look: MotesLook = {}) {
+export function motes(scene: THREE.Scene, worldCount: number, extra: number, look: MotesLook = {}) {
+  const count = Math.round(worldCount * (look.dense ?? 1));
   const { color = MOTES.color, size = MOTES.size, height = MOTES.height, seed: seedOf = MOTES.seed, second = null, night = 1, fall = 0, sway = 0, shape = 'round' } = look;
   const rnd = mulberry32(seedOf);
   const all = count + Math.round(count * extra);
@@ -249,7 +252,8 @@ export function motes(scene: THREE.Scene, count: number, extra: number, look: Mo
           // an oval turning as it falls: across its long side it is SHAPE times thinner
           float t = uTime * 1.7 + vSeed * 4.0, ct = cos(t), st = sin(t);
           vec2 q = mat2(ct, st, -st, ct) * (gl_PointCoord - 0.5);
-          float d = length(q * vec2(1.0, SHAPE));
+          // and a firmer edge than a round mote's glow: a petal or a leaf reads by its outline
+          float d = length(q * vec2(1.0, SHAPE)) * 1.6 - 0.3;
         #else
           float d = length(gl_PointCoord - 0.5);
         #endif

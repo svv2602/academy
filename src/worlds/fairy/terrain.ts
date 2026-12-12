@@ -98,7 +98,7 @@ export function printAt(x: number, z: number, winter = isWinter()): PrintGround 
  * in its light patches, still green in its hollows.
  */
 const GRASS: Partial<Record<Season, readonly [THREE.Color, THREE.Color, THREE.Color]>> = {
-  spring: [C('#7fd25a'), C('#b7e66c'), C('#5cbc58')],
+  spring: [C('#8edc62'), C('#c6ee7c'), C('#6cc85e')],
   autumn: [C('#8fb24e'), C('#d2c260'), C('#6f9c4a')],
 };
 

@@ -22,7 +22,10 @@ export const EGGS = ['#e2364b', '#f6b81c', '#3f8fdd', '#5fbf58', '#a65ad6', '#ff
 const WICKER = '#c98d4a', WICKER_DARK = '#9b6532', TWIG = '#7a4a2e', CATKIN = '#eef0f2', JAR = '#bfe3ea';
 const PUMPKIN = '#f08a24', PUMPKIN_DARK = '#d86a18', STEM = '#6b8a2e', STRAW = '#e7c45a', STRAW_DARK = '#c9a03a', BAND = '#b2452f';
 /** The heaps of leaves: the colours of the autumn's leaves (src/game/snow.ts LEAVES: yellow, orange, red). */
-const HEAP = ['#e4a52a', '#e06a1e', '#b8361e'] as const;
+const HEAP = ['#e4a52a', '#e06a1e', '#b8361e'] as const, HEAP_CORE = '#9a4a1c';
+/** A fallen leaf: a flat pointed diamond, 18 cm long, lying flat. */
+const leafGeo = () => new THREE.OctahedronGeometry(0.09, 0).scale(0.7, 0.16, 1.3);
+
 
 type Y = (x: number, z: number) => number;
 
@@ -82,17 +85,19 @@ function autumnParts(groundY: Y): THREE.BufferGeometry[] {
     out.push(part(new THREE.CylinderGeometry(0.3, 0.13, 0.36, 10), STRAW_DARK, m4(sx, y + 0.72, sz)));
     out.push(part(new THREE.SphereGeometry(0.3, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2), STRAW_DARK, m4(sx, y + 0.9, sz, 0, 1, 0.45, 1)));
   }
-  // heaps of fallen leaves in the drifts' places: a mound of one colour, a smaller one of another leaning on it
+  // heaps of fallen leaves in the drifts' places: a low dark core under a mound of flat leaves of the three colours,
+  // turned every way, and a few blown off round it - a heap reads as leaves by its ragged edge, not as a stone
   SPOTS.forEach(([x, z, r], k) => {
-    const y = groundY(x, z);
-    const dome = () => new THREE.SphereGeometry(1, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2);
-    out.push(part(dome(), HEAP[k % 3], m4(x, y - 0.05, z, x * 0.7, r * 0.5, 0.42, r * 0.42)));
-    out.push(part(dome(), HEAP[(k + 1) % 3], m4(x + r * 0.3, y - 0.05, z - r * 0.2, x, r * 0.3, 0.32, r * 0.28)));
-    // loose leaves on it and round it, so a heap reads as leaves and not as a stone: flat diamonds of the three colours
-    for (let i = 0; i < 14; i++) {
-      const a = i * 2.4 + x, d = (i % 7) / 7 * r * 0.75, lx = x + Math.cos(a) * d, lz = z + Math.sin(a) * d * 0.85;
-      const top = Math.max(0, 1 - (d / (r * 0.5)) ** 2), ly = (i < 7 ? y - 0.05 + 0.42 * Math.sqrt(top) : groundY(lx, lz)) + 0.02;
-      out.push(part(new THREE.OctahedronGeometry(0.09, 0), HEAP[(i + k) % 3], m4(lx, ly, lz, a, 1, 0.18, 1.5, 0.3)));
+    const y = groundY(x, z), R = r * 0.5, H = 0.4;
+    out.push(part(new THREE.SphereGeometry(1, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), HEAP_CORE, m4(x, y - 0.05, z, 0, R * 0.85, H * 0.8, R * 0.8)));
+    for (let i = 0; i < 46; i++) {
+      const a = i * 2.39996 + k, t = Math.sqrt(((i * 37) % 46) / 46), d = t * R;
+      const lx = x + Math.cos(a) * d, lz = z + Math.sin(a) * d * 0.85, ly = y - 0.04 + H * Math.sqrt(Math.max(0, 1 - t * t));
+      out.push(part(leafGeo(), HEAP[(i + k) % 3], m4(lx, ly, lz, a * 1.7, 1, 1, 1, 0.5 - ((i * 13) % 10) / 10)));
+    }
+    for (let i = 0; i < 12; i++) {
+      const a = i * 0.97 + k * 2, d = R * (1.05 + ((i * 7) % 10) / 12), lx = x + Math.cos(a) * d, lz = z + Math.sin(a) * d;
+      out.push(part(leafGeo(), HEAP[(i + k + 1) % 3], m4(lx, groundY(lx, lz) + 0.02, lz, a * 2.3)));
     }
   });
   return out;

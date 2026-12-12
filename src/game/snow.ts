@@ -32,7 +32,7 @@ export const SNOW = { from: 0.45, to: 0.8 };
 export const LEAVES = {
   pink: [0.86, 0.42, 0.56], white: [0.8, 0.74, 0.78],
   yellow: [0.78, 0.52, 0.05], orange: [0.76, 0.26, 0.04], red: [0.56, 0.1, 0.05],
-  bloom: 0.33, green: 0.2,
+  bloom: 0.55, green: 0.2,
 } as const;
 
 /** The names of a crown's materials in the kits (nature_pack: Leaves, Green, DarkGreen): `markLeafy` takes these. */
@@ -90,7 +90,7 @@ const leavesOf = (leaf: number) => `
     if (uSeason < 2.5) {
       float b = snowNoise(vSnowW.xz * 4.1 + vSnowW.y * 2.3) * 0.7 + snowNoise(vSnowW.xz * 9.7 - vSnowW.y * 5.1) * 0.3;
       float spot = smoothstep(${(1 - LEAVES.bloom - 0.06).toFixed(2)}, ${(1 - LEAVES.bloom + 0.06).toFixed(2)}, b) * step(-0.35, normalize(vSnowN).y);
-      vec3 bloom = mix(${v3(LEAVES.pink)}, ${v3(LEAVES.white)}, step(0.62, snowNoise(vSnowW.xz * 0.45 + 7.0)));
+      vec3 bloom = mix(${v3(LEAVES.pink)}, ${v3(LEAVES.white)}, step(0.45, snowNoise(vSnowW.xz * 0.45 + 7.0)));
       diffuseColor.rgb = mix(lc * vec3(1.0, 1.05, 0.95), bloom * clamp(lum * 3.5, 0.6, 1.0), spot * green * ${leaf.toFixed(2)});
     } else {
       float n = snowNoise(vSnowW.xz * 0.33 + vSnowW.y * 0.15) * 0.75 + snowNoise(vSnowW.xz * 2.7) * 0.25;

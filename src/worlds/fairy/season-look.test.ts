@@ -47,7 +47,7 @@ describe('the things of the spring and the autumn (./season-pack.ts)', () => {
       expect(mesh.userData.noSnow).toBe(true);
       expect(mesh.geometry.getAttribute('color')).toBeTruthy();
       const tris = mesh.geometry.getAttribute('position').count / 3;
-      expect(tris).toBeLessThan(4000);
+      expect(tris).toBeLessThan(5000); // docs/worlds/seasons.md: a season's pack ≤ 5 thousand triangles
       // nothing of it on the path, the pond, the castle or the places of the tasks
       mesh.geometry.computeBoundingBox();
       const pos = mesh.geometry.getAttribute('position');
@@ -57,5 +57,16 @@ describe('the things of the spring and the autumn (./season-pack.ts)', () => {
     const { SPOTS } = await import('./season-pack');
     expect(SPOTS.length).toBeGreaterThanOrEqual(3);
     for (const s of ['summer', 'winter']) expect(buildSeasonThings(new THREE.Scene(), s, () => 0)).toBeNull();
+  });
+});
+
+describe('the tulips of the spring meadow (./tulips.ts)', () => {
+  it('none of them is red: the red flowers of Pip\'s command stay the only red of the meadow', async () => {
+    const { TULIPS, tulipGeo } = await import('./tulips');
+    for (const c of Object.values(TULIPS)) {
+      const hsl = new THREE.Color(c).getHSL({ h: 0, s: 0, l: 0 });
+      expect(hsl.h > 0.05 && hsl.h < 0.95, c).toBe(true);
+      expect(tulipGeo(c).getAttribute('color')).toBeTruthy();
+    }
   });
 });
