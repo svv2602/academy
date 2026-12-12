@@ -856,5 +856,9 @@
  "pastila_snow_thanks@Sulafat": ["Ціла сніжинка! Дякую, сонечко!", "joy", "pastila", "seasons"],
  "sweet_winter": ["Дивись, Солодку країну присипало цукровою пудрою!", "joy", "cat", "seasons"],
  "sweet_snow_hint_1": ["Друга половинка має бути, як у дзеркалі.", "warm", "cat", "seasons"],
- "sweet_snow_hint_2": ["Дивись, я покажу, як візерунок відбивається.", "warm", "cat", "seasons"]
+ "sweet_snow_hint_2": ["Дивись, я покажу, як візерунок відбивається.", "warm", "cat", "seasons"],
+ "shustrik_snow_ask@Leda": ["Ой-ой! Я сховав горішки, а сніг усе замів! Піди моїми слідами — знайди їх!", "joy", "shustrik", "seasons"],
+ "shustrik_whose_ask@Leda": ["А тут ще чиїсь сліди. Не мої! Чиї це сліди?", "joy", "shustrik", "seasons"],
+ "shustrik_snow_thanks@Leda": ["Усі горішки знайшлися! Дякую! Тепер мені вистачить на всю зиму.", "joy", "shustrik", "seasons"],
+ "forest_winter": ["Ліс під снігом! Подивись — на снігу видно сліди.", "joy", "cat", "seasons"]
 }

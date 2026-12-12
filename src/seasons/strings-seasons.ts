@@ -30,11 +30,17 @@ const uk = {
   sweet_winter: 'Дивись, Солодку країну присипало цукровою пудрою!',
   sweet_snow_hint_1: 'Друга половинка має бути, як у дзеркалі.',
   sweet_snow_hint_2: 'Дивись, я покажу, як візерунок відбивається.',
+  // --- the winter of the forest (step 4): Shustrik's «Сліди на снігу» (src/worlds/forest/winter-request.ts), the cat's word
+  shustrik_snow_ask: 'Ой-ой! Я сховав горішки, а сніг усе замів! Піди моїми слідами — знайди їх!',
+  shustrik_whose_ask: 'А тут ще чиїсь сліди. Не мої! Чиї це сліди?',
+  shustrik_snow_thanks: 'Усі горішки знайшлися! Дякую! Тепер мені вистачить на всю зиму.',
+  forest_winter: 'Ліс під снігом! Подивись — на снігу видно сліди.',
 };
 
 const spoken = {
   fox_snow_ask: 'joy', fox_snow_thanks: 'joy', fairy_winter: 'joy', sea_winter_word: 'joy', sea_winter_ask: 'joy', sea_winter_thanks: 'joy', hub_first_star: 'warm', hub_carols: 'joy',
   pastila_snow_ask: 'joy', pastila_snow_thanks: 'joy', sweet_winter: 'joy', sweet_snow_hint_1: 'warm', sweet_snow_hint_2: 'warm',
+  shustrik_snow_ask: 'joy', shustrik_whose_ask: 'joy', shustrik_snow_thanks: 'joy', forest_winter: 'joy',
 } as const satisfies Record<keyof typeof uk, VoiceStyle>;
 
 /** The lines the residents say, each in its own voice. */
@@ -42,6 +48,8 @@ const cast = {
   fox_snow_ask: { world: 'fairy', who: 'fox' }, fox_snow_thanks: { world: 'fairy', who: 'fox' },
   pastila_snow_ask: { world: 'sweet', who: 'pastila' }, pastila_snow_thanks: { world: 'sweet', who: 'pastila' },
   sea_winter_ask: { world: 'sea', who: 'iskorka' }, sea_winter_thanks: { world: 'sea', who: 'iskorka' },
+  shustrik_snow_ask: { world: 'forest', who: 'shustrik' }, shustrik_whose_ask: { world: 'forest', who: 'shustrik' },
+  shustrik_snow_thanks: { world: 'forest', who: 'shustrik' },
 } as const satisfies Partial<Record<keyof typeof uk, { world: string; who: string }>>;
 
 /** A key of the pack's texts. */

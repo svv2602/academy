@@ -47,6 +47,9 @@ import { FROM_HUB, arriveFrom, createHubWay } from './hub-way';
 import { buildDecor, loadDecor, type Decor } from './decor';
 import { FIND_CLEAR, FLOWERS, buildUndergrowth, loadUndergrowth, placePlants } from './undergrowth';
 import { WINTER_KEY, buildWinterPack, winterUnder } from './winter-pack';
+import { createWinterRequest } from './winter-request';
+import { seasonsHere } from '../../game/season-pack';
+import type { SpokenKey } from '../../ui/strings';
 import { isWinter } from '../../game/season';
 import { coverScene } from '../../game/snow';
 import { KERB_FLOWERS, kerbGeometries, placeKerb } from './kerb';
@@ -454,7 +457,9 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   const tasks: Record<string, WorldTask> = { part, [STEPS]: stepsTask, [TRACKS]: nuts, [MAZE]: mazeTask };
   const wrongTasks = worldTaskProblems(forest.worldTasks, tasks);
   if (wrongTasks.length) throw new Error(`the forest: ${wrongTasks.join('; ')}`);
-  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES, wings: WINGS });
+  // Shustrik's request of the winter, «Сліди на снігу» (./winter-request.ts): his nuts in the snow, then whose prints
+  const winterAsk = createWinterRequest(g, scope, (show) => player.play(show));
+  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES, wings: WINGS, season: { shustrik: winterAsk.ask } });
   stepDone = dialogue.stepDone;
 
   // ----- the tour, the finale -----
@@ -503,6 +508,18 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
     buildWinterPack(scene, { groundY, center: ZONES.center, clear: clearOf,
       nuts: save.year?.stickers?.[WINTER_KEY] === true ? { x: sq.x + WINTER_NUTS.dx, z: sq.z + WINTER_NUTS.dz } : null });
   }
+
+  // the cat's word of the snow, once a winter of the forest, as soon as the pack of the seasons is here (its text and
+  // clip are the pack's): a word of an event (a quiet moment), kept said in the save
+  let winterAsked = !winter || save.year?.said?.[WINTER_KEY] === true;
+  const winterWord = () => {
+    if (winterAsked || !seasonsHere()) return;
+    winterAsked = true;
+    g.speech.later('forest_winter' as SpokenKey, 2500, {
+      life: Infinity,
+      then: (said) => { if (!said) { winterAsked = false; return; } const year = save.year ??= {}; year.said = { ...year.said, [WINTER_KEY]: true }; g.persist(); },
+    });
+  };
 
   return {
     frame: {
@@ -555,6 +572,8 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
         // a butterfly whose round comes near the task's place: its home under the ground while the task is open
         for (const [i, f] of ambientFlies.entries()) f.home.y = flyHome[i] - (task && task.center.distanceTo(f.home) < Math.hypot(task.extent.side, task.extent.depth) + f.r + 2 ? 100 : 0);
         nuts.update(dt, time, canMove);
+        winterAsk.update(dt, time, canMove);
+        winterWord();
         secrets.update(dt, time, canMove);
         maze.update(dt, time, canMove);
         for (const l of leaves) {
@@ -569,7 +588,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
       },
       // Pip's command she walks to leads over everything else while it runs (its sparkles only at its last rung)
       goal: pip.goal(() => {
-        const nut = nuts.goal() ?? maze.goal();
+        const nut = nuts.goal() ?? winterAsk.goal() ?? maze.goal();
         if (nut) return nut;
         // the fireflies hers and the burrow dark (PLAY-48): the sparkles lead to it, the step she brewed them for
         if (burrowWaits() && firefliesHers()) return burrow.mouth;
@@ -590,7 +609,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
       // gear: the heroine's items (src/game/gear.ts), put on by the pictures of the trade's gifts as in the first world
       // burrow: the place of the forest's potion (./burrow.ts, part C2b of the cauldron) - where, its mouth's heading
       // episodes: the world's (tools/world-pass.mjs step 4e) - hide-and-seek with the owlet (PLAY-60); fork: the fork's wonder (./fork.ts)
-      more: { episodes: [owletEpisode(owletPlay), sproutsEpisode(sprouts, FRIENDS.find((f) => f.id === 'shustrik')!)], sprouts: sprouts.debug, fork: fork.debug, gear, burrow: { ...BURROW, shown: () => burrow.group.visible, colour: () => burrow.colour(), looking: () => burrow.looking(), mouth: { x: burrow.mouth.x, z: burrow.mouth.z }, peek: [PEEK_NEAR, PEEK_FAR], goal: () => burrowWaits() && firefliesHers() }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: FOREST_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { winterTracks: winterAsk, episodes: [owletEpisode(owletPlay), sproutsEpisode(sprouts, FRIENDS.find((f) => f.id === 'shustrik')!)], sprouts: sprouts.debug, fork: fork.debug, gear, burrow: { ...BURROW, shown: () => burrow.group.visible, colour: () => burrow.colour(), looking: () => burrow.looking(), mouth: { x: burrow.mouth.x, z: burrow.mouth.z }, peek: [PEEK_NEAR, PEEK_FAR], goal: () => burrowWaits() && firefliesHers() }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: FOREST_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // Pip (Season 2, src/game/pip-world.ts): shown, his mark, the step of his request, the pieces; start() taps him
         pip: pip.debug,
         // the signpost (LEARN-40, src/game/signpost-world.ts): start(level, id?) sets a post at SIGN_POST, state(), solve/wrong/close
@@ -623,7 +642,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
       talk: (id) => { void dialogue.talk(npc(id)); },
       // a leaf waiting in the world: the heroine is put on it (the walkthrough's way to the step `part`)
       // a task in the world open: its right move (the walkthrough's door); else a leaf waiting in the world
-      cheatWorld: () => { if (worldTaskDoor(g).solve()) return 'world task'; const s = secrets.cheat(); if (s) return s; if (nuts.cheat()) return 'tracks'; if (maze.cheat()) return 'maze'; const l = leaves.find(waiting); if (!l) return ''; hero.root.position.set(l.at.x, groundY(l.at.x, l.at.z), l.at.z); return 'part'; },
+      cheatWorld: () => { if (worldTaskDoor(g).solve()) return 'world task'; const s = secrets.cheat(); if (s) return s; if (nuts.cheat()) return 'tracks'; if (winterAsk.cheat()) return 'winter tracks'; if (maze.cheat()) return 'maze'; const l = leaves.find(waiting); if (!l) return ''; hero.root.position.set(l.at.x, groundY(l.at.x, l.at.z), l.at.z); return 'part'; },
     },
     book: {
       parts: () => npcs.map((n) => ({ color: n.def.shard, icon: n.def.emoji, got: finished(n) })),

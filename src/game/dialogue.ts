@@ -78,9 +78,10 @@ export interface SeasonAsk {
   readonly top: number;
   /**
    * The resident's words asking it and thanking for it (lines of the pack of the seasons, src/seasons/strings-seasons.ts);
-   * no `ask` - the task's own question asks it (a line said once, not twice).
+   * no `ask` - the task's own question asks it (a line said once, not twice); a request in steps asks each in its
+   * words (a function: read at each talk).
    */
-  readonly ask?: SeasonsKey; readonly thanks: SeasonsKey;
+  readonly ask?: SeasonsKey | (() => SeasonsKey); readonly thanks: SeasonsKey;
 }
 
 /**
@@ -248,7 +249,7 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         const sa = world.season?.[q.id];
         const passed = passedOver.delete(q.id);
         if (sa && !passed && sa.on() && save.year?.stickers?.[sa.key] !== true) {
-          if (sa.ask) await line(sa.ask as SpokenKey, 'story', 0, q.emoji);
+          if (sa.ask) await line((typeof sa.ask === 'function' ? sa.ask() : sa.ask) as SpokenKey, 'story', 0, q.emoji);
           const skill = sa.task.skill, level = Math.min(levelFor(save, skill), sa.top);
           const res = await task(() => sa.task.run(n, level));
           cam.focus = above(n.pos, 1.1);
