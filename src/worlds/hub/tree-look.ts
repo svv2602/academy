@@ -4,6 +4,8 @@ import { gltf, staticGeo } from '../../core/assets';
 import { fadeAtCamera, propMaterial } from '../../core/materials';
 import { mulberry32 } from '../../core/util';
 import { LAMP_UP, uLamps } from '../../game/daytime';
+import { ownSummer } from '../../game/season';
+import { LEAVES } from '../../game/snow';
 import { PORTALS, TREE, trunkR } from './layout';
 
 /**
@@ -310,6 +312,12 @@ const LEAF_TONE: Record<TreeStage, { dull: number; bright: number }> = {
   1: { dull: 0.55, bright: 0.82 }, 2: { dull: 0.32, bright: 0.92 }, 3: { dull: 0.06, bright: 1.02 }, 4: { dull: 0, bright: 1.06 },
   5: { dull: 0, bright: 1.1 },
 };
+/**
+ * The leaves in the hub's summer of its own (the customer 2026-12-12 «можно менять лето»; docs/worlds/seasons.md: «Древо
+ * в полной зелени»): no grey on any look, at least the fourth look's brightness, and the deeper green of the summer
+ * (src/game/snow.ts LEAVES.summer, its brightness kept). How many clumps a look has is not changed.
+ */
+export const summerTone = (stage: TreeStage) => ({ dull: 0, bright: Math.max(LEAF_TONE[stage].bright, LEAF_TONE[4].bright) });
 
 /** The time the leaves of the crown sway by, the wings beat by and the ring of mushrooms breathes by (set in `update`). */
 const uLeaf = { value: 0 };
@@ -342,8 +350,8 @@ function crownMaterial() {
 }
 
 /** The crown of a look: every clump of that look in one geometry, its leaves toned for the look (LEAF_TONE). */
-function crownGeo(crowns: THREE.BufferGeometry[], clumps: ReturnType<typeof treeShape>['clumps'], stage: TreeStage): THREE.BufferGeometry {
-  const rnd = mulberry32(31), tone = LEAF_TONE[stage], m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+function crownGeo(crowns: THREE.BufferGeometry[], clumps: ReturnType<typeof treeShape>['clumps'], stage: TreeStage, summer: boolean): THREE.BufferGeometry {
+  const rnd = mulberry32(31), tone = summer ? summerTone(stage) : LEAF_TONE[stage], m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   const olive = new THREE.Color(), c = new THREE.Color();
   const parts: THREE.BufferGeometry[] = [];
   clumps.forEach(([x, y, z, r, from], i) => {
@@ -359,6 +367,11 @@ function crownGeo(crowns: THREE.BufferGeometry[], clumps: ReturnType<typeof tree
       const lum = c.r * 0.299 + c.g * 0.587 + c.b * 0.114;
       olive.setRGB(lum * 0.95, lum * 0.92, lum * 0.7);
       c.lerp(olive, tone.dull).multiplyScalar(tone.bright * tint);
+      if (summer) {
+        const was = c.r * 0.299 + c.g * 0.587 + c.b * 0.114;
+        c.r *= LEAVES.summer[0]; c.g *= LEAVES.summer[1]; c.b *= LEAVES.summer[2];
+        c.multiplyScalar(was / Math.max(c.r * 0.299 + c.g * 0.587 + c.b * 0.114, 1e-3));
+      }
       col.setXYZ(k, c.r, c.g, c.b);
     }
     parts.push(g);
@@ -646,7 +659,7 @@ function mushMaterial() {
  * The Great Tree of look `stage` (./tree-look.ts header), built from `loads` (`loadTreeLook`, or any geometries of
  * the same shape in a test); `block(x, z, r)` gets the trunk's collider. Deterministic: the same picture every time.
  */
-export function buildTreeLook(scene: THREE.Scene, stage: TreeStage, loads: TreeLoads, block: (x: number, z: number, r: number) => void): TreeLook {
+export function buildTreeLook(scene: THREE.Scene, stage: TreeStage, loads: TreeLoads, block: (x: number, z: number, r: number) => void, summer = ownSummer()): TreeLook {
   const root = new THREE.Group();
   root.name = 'tree-look';
   root.position.set(TREE.x, 0, TREE.z);
@@ -654,7 +667,7 @@ export function buildTreeLook(scene: THREE.Scene, stage: TreeStage, loads: TreeL
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), at = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
 
   const bark = new THREE.Mesh(barkGeo(shape, loads.stump), barkMaterial(loads.bark));
-  const crown = new THREE.Mesh(crownGeo(loads.crowns, shape.clumps, stage), crownMaterial());
+  const crown = new THREE.Mesh(crownGeo(loads.crowns, shape.clumps, stage, summer), crownMaterial());
   for (const o of [bark, crown]) { o.castShadow = true; o.receiveShadow = true; root.add(o); }
   block(TREE.x, TREE.z, trunkR(0) + 0.4);
   const stumpSpot = stumpAt();

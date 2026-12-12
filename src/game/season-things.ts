@@ -39,3 +39,44 @@ export function buildSeasonPack(scene: THREE.Object3D, parts: THREE.BufferGeomet
   scene.add(mesh);
   return mesh;
 }
+
+const SUN_PETAL = '#f7c21a', SUN_PETAL_DARK = '#e9a514', SUN_DISK = '#6a4220', SUN_STEM = '#5a9a36', SUN_LEAF = '#4f8f32';
+/** The wicker of a basket and its darker rim. */
+export const WICKER = '#c98d4a', WICKER_DARK = '#9b6532';
+/** The bilberries: blue-black with a bloom. */
+export const BILBERRY = '#3a3f8a';
+
+/**
+ * A sunflower `h` tall at x, y, z (the summer of the first world and of the hub): a stem, two broad leaves, a brown disk
+ * ringed by twelve yellow petals, its face to `facing`, tipped a little up to the sun (and to the camera over her).
+ */
+export function sunflowerParts(out: THREE.BufferGeometry[], x: number, y: number, z: number, h: number, facing: number) {
+  out.push(seasonPart(new THREE.CylinderGeometry(0.022, 0.032, h, 6), SUN_STEM, placeAt(x, y + h / 2, z)));
+  for (const [s, t] of [[-1, 0.4], [1, 0.62]] as const) {
+    out.push(seasonPart(new THREE.SphereGeometry(0.1, 6, 4).scale(1, 0.18, 1.6), SUN_LEAF, placeAt(x + Math.cos(facing + s) * 0.12, y + h * t, z - Math.sin(facing + s) * 0.12, facing + s + Math.PI / 2, 1, 1, 1, 0.3)));
+  }
+  const head = new THREE.Group();
+  head.position.set(x, y + h, z);
+  head.rotation.set(0, facing, 0);
+  head.updateMatrixWorld();
+  const face = new THREE.Matrix4().makeRotationX(Math.PI / 2 - 0.35);
+  const at = (local: THREE.Matrix4) => new THREE.Matrix4().multiplyMatrices(head.matrixWorld, face).multiply(local);
+  out.push(seasonPart(new THREE.CylinderGeometry(0.14, 0.15, 0.06, 12), SUN_DISK, at(new THREE.Matrix4())));
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2, r = 0.2;
+    const local = new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -a, 0)), new THREE.Vector3(1, 1, 1));
+    out.push(seasonPart(new THREE.OctahedronGeometry(0.075, 0).scale(1, 0.15, 0.4), i % 2 ? SUN_PETAL : SUN_PETAL_DARK, at(local)));
+  }
+}
+
+/** A wicker basket full of bilberries at x, y, z, its handle across `facing`. */
+export function berryBasketParts(out: THREE.BufferGeometry[], x: number, y: number, z: number, facing: number) {
+  out.push(seasonPart(new THREE.CylinderGeometry(0.34, 0.26, 0.24, 14, 1, true), WICKER, placeAt(x, y + 0.12, z, facing)));
+  out.push(seasonPart(new THREE.CircleGeometry(0.33, 14).rotateX(-Math.PI / 2), BILBERRY, placeAt(x, y + 0.2, z, facing)));
+  out.push(seasonPart(new THREE.TorusGeometry(0.33, 0.025, 4, 12, Math.PI), WICKER_DARK, placeAt(x, y + 0.22, z, facing)));
+  out.push(seasonPart(new THREE.TorusGeometry(0.34, 0.03, 4, 14), WICKER_DARK, placeAt(x, y + 0.24, z, 0, 1, 1, 1, Math.PI / 2)));
+  for (let i = 0; i < 16; i++) {
+    const a = i * 2.39996, r = 0.27 * Math.sqrt((i + 0.5) / 16);
+    out.push(seasonPart(new THREE.OctahedronGeometry(0.045, 0), BILBERRY, placeAt(x + Math.cos(a) * r, y + 0.23 + (1 - r / 0.27) * 0.04, z + Math.sin(a) * r)));
+  }
+}

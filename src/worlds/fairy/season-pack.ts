@@ -10,7 +10,7 @@
  *   meadow) in the drifts' places.
  */
 import * as THREE from 'three';
-import { buildSeasonPack, placeAt as m4, seasonPart as part } from '../../game/season-things';
+import { BILBERRY, WICKER, WICKER_DARK, berryBasketParts, buildSeasonPack, placeAt as m4, seasonPart as part, sunflowerParts } from '../../game/season-things';
 import { DRIFTS, SLED } from './winter-pack';
 import { reserved } from './scenery';
 import { daisyParts } from './summer-flowers';
@@ -23,7 +23,7 @@ export const SPOTS = DRIFTS.filter(([x, z, r]) => !reserved(x, z, r));
 
 /** The colours of the painted eggs (pysanky), round the basket. */
 export const EGGS = ['#e2364b', '#f6b81c', '#3f8fdd', '#5fbf58', '#a65ad6', '#ff7aa8'] as const;
-const WICKER = '#c98d4a', WICKER_DARK = '#9b6532', TWIG = '#7a4a2e', CATKIN = '#eef0f2', JAR = '#bfe3ea';
+const TWIG = '#7a4a2e', CATKIN = '#eef0f2', JAR = '#bfe3ea';
 const PUMPKIN = '#f08a24', PUMPKIN_DARK = '#d86a18', STEM = '#6b8a2e', STRAW = '#e7c45a', STRAW_DARK = '#c9a03a', BAND = '#b2452f';
 /** The heaps of leaves: the colours of the autumn's leaves (src/game/snow.ts LEAVES: yellow, orange, red). */
 const HEAP = ['#e4a52a', '#e06a1e', '#b8361e'] as const, HEAP_CORE = '#9a4a1c';
@@ -33,9 +33,7 @@ const leafGeo = () => new THREE.OctahedronGeometry(0.09, 0).scale(0.7, 0.16, 1.3
 
 type Y = (x: number, z: number) => number;
 
-const SUN_PETAL = '#f7c21a', SUN_PETAL_DARK = '#e9a514', SUN_DISK = '#6a4220', SUN_STEM = '#5a9a36', SUN_LEAF = '#4f8f32';
 /** The bilberries (blue-black with a bloom) and their bushes; the wild strawberry's leaves and white flowers. */
-export const BILBERRY = '#3a3f8a';
 const BILBERRY_LEAF = '#4c9a3e', BILBERRY_LEAF_DARK = '#3b7f33', STRAW_LEAF = '#5aa646', BLOSSOM = '#e8e6dc', BLOSSOM_HEART = '#f2c22a';
 /**
  * The clumps of daisies and clover of the summer (x, z): one by the path in her first view from the spawn, the others where
@@ -48,40 +46,12 @@ const CLOVER_LEAF = '#4f9f3e', CLOVER_LEAF_DARK = '#3f8a37', CLOVER_HEAD = '#e9d
 /** m: how tall the sunflowers stand by the basket (lower than her eyes over the spawn meadow: no wall before the camera). */
 export const SUNFLOWER_H = [1.25, 1.1, 0.95] as const;
 
-/** A sunflower `h` tall at x, z: a stem, two broad leaves, a brown disk ringed by twelve yellow petals, its face to `facing`. */
-function sunflowerParts(out: THREE.BufferGeometry[], x: number, y: number, z: number, h: number, facing: number) {
-  out.push(part(new THREE.CylinderGeometry(0.022, 0.032, h, 6), SUN_STEM, m4(x, y + h / 2, z)));
-  for (const [s, t] of [[-1, 0.4], [1, 0.62]] as const) {
-    out.push(part(new THREE.SphereGeometry(0.1, 6, 4).scale(1, 0.18, 1.6), SUN_LEAF, m4(x + Math.cos(facing + s) * 0.12, y + h * t, z - Math.sin(facing + s) * 0.12, facing + s + Math.PI / 2, 1, 1, 1, 0.3)));
-  }
-  // the head: its face to `facing`, tipped a little up to the sun (and to the camera over her)
-  const head = new THREE.Group();
-  head.position.set(x, y + h, z);
-  head.rotation.set(0, facing, 0);
-  head.updateMatrixWorld();
-  const face = new THREE.Matrix4().makeRotationX(Math.PI / 2 - 0.35);
-  const at = (local: THREE.Matrix4) => new THREE.Matrix4().multiplyMatrices(head.matrixWorld, face).multiply(local);
-  out.push(part(new THREE.CylinderGeometry(0.14, 0.15, 0.06, 12), SUN_DISK, at(new THREE.Matrix4())));
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2, r = 0.2;
-    const local = new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -a, 0)), new THREE.Vector3(1, 1, 1));
-    out.push(part(new THREE.OctahedronGeometry(0.075, 0).scale(1, 0.15, 0.4), i % 2 ? SUN_PETAL : SUN_PETAL_DARK, at(local)));
-  }
-}
-
 function summerParts(groundY: Y): THREE.BufferGeometry[] {
   const out: THREE.BufferGeometry[] = [];
   {
     const { x, z, facing } = SLED, y = groundY(x, z);
     // the basket of the spring's place, full of bilberries
-    out.push(part(new THREE.CylinderGeometry(0.34, 0.26, 0.24, 14, 1, true), WICKER, m4(x, y + 0.12, z, facing)));
-    out.push(part(new THREE.CircleGeometry(0.33, 14).rotateX(-Math.PI / 2), BILBERRY, m4(x, y + 0.2, z, facing)));
-    out.push(part(new THREE.TorusGeometry(0.33, 0.025, 4, 12, Math.PI), WICKER_DARK, m4(x, y + 0.22, z, facing)));
-    out.push(part(new THREE.TorusGeometry(0.34, 0.03, 4, 14), WICKER_DARK, m4(x, y + 0.24, z, 0, 1, 1, 1, Math.PI / 2)));
-    for (let i = 0; i < 16; i++) {
-      const a = i * 2.39996, r = 0.27 * Math.sqrt((i + 0.5) / 16);
-      out.push(part(new THREE.OctahedronGeometry(0.045, 0), BILBERRY, m4(x + Math.cos(a) * r, y + 0.23 + (1 - r / 0.27) * 0.04, z + Math.sin(a) * r)));
-    }
+    berryBasketParts(out, x, y, z, facing);
     // three sunflowers in a row by its side (the rock of the meadow stands behind it), their faces to the meadow
     const back = Math.atan2(x, z), fx = Math.sin(back), fz = Math.cos(back), sx = Math.cos(back), sz = -Math.sin(back);
     SUNFLOWER_H.forEach((h, i) => {
