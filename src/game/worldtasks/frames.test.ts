@@ -21,6 +21,8 @@ import { drawBridge } from '../../worlds/sweet/bridge';
 import { drawHouse } from '../../worlds/sweet/house';
 import { drawWeigh } from '../../worlds/reserve/scales';
 import { showLanternsInWorld } from '../../worlds/sea/lanterns';
+import { fryThings, generateFry } from '../../worlds/sea/fry';
+import { showNumberBubblesInWorld } from '../../worlds/sea/number-bubbles';
 import { drawScales } from '../../worlds/sweet/scales';
 import { createWorldScope } from '../scope';
 import { generate as compare } from '../tasks/compare';
@@ -116,6 +118,10 @@ const KINDS: Record<string, (level: number, upright: boolean) => Framed> = {
   },
   showBridgeInWorld: (l) => { const s = generateBridge(l, createRng(`f-bridge-${l}`)); return showBridgeInWorld(s, drawBridge(new THREE.Scene(), s, [], flat), hooks, { reach: 60, scope: scope(), keep: () => {} }); },
   showLanternsInWorld: (l) => showLanternsInWorld(new THREE.Scene(), order(l, createRng(`f-lanterns-${l}`)), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope() }),
+  showNumberBubblesInWorld: (l) => {
+    const s = generateFry(l, createRng(`f-fry-${l}`));
+    return showNumberBubblesInWorld(new THREE.Scene(), s, fryThings(s.schools), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope() });
+  },
   showHouseInWorld: (l) => { const s = generateHouse(l, createRng(`f-house-${l}`)); return showHouseInWorld(s, drawHouse(new THREE.Scene(), s, [], flat), hooks, { reach: 60, scope: scope(), keep: () => {} }); },
 };
 /** Shows of a test world, not played by a child: the probe world's tally (src/worlds/probe). */

@@ -149,7 +149,11 @@ const byKind = (puts: readonly Put[], kinds: readonly CoralKind[]) => {
 };
 
 /** The sea in the scene, and its colliders; `sway(time)` moves the kelp with the water; `throne.open(k)` opens the throne's lid; `partAt` - her place, the groves part round it (set each frame). `wreck`: the ship's model. */
-export function buildScenery(scene: THREE.Scene, wreck: THREE.Object3D | null = null) {
+/** The colours of the corals in the spring (WORLD-31): richer and a touch lighter. */
+const inSpring = (colours: readonly string[]): string[] => colours.map((c) => `#${new THREE.Color(c).offsetHSL(0, 0.18, 0.04).getHexString()}`);
+
+export function buildScenery(scene: THREE.Scene, wreck: THREE.Object3D | null = null, spring = false) {
+  const reefColours = spring ? inSpring(REEF_COLOURS) : REEF_COLOURS, floorColours = spring ? inSpring(FLOOR_LIVELY) : FLOOR_LIVELY;
   const { corals, kelp, rocks, rim, reef, anemones, sprinkle } = placeLife();
   for (const c of [...corals, ...reef]) colliders.push({ x: c.x, z: c.z, r: 0.35 * c.s });
   for (const r of rocks) colliders.push({ x: r.x, z: r.z, r: 0.9 * r.s });
@@ -160,9 +164,9 @@ export function buildScenery(scene: THREE.Scene, wreck: THREE.Object3D | null = 
   const coralSway = swayMaterial(style.own('stone', '#ffffff') as THREE.MeshStandardMaterial, 0.1), anemoneSway = swayMaterial(style.own('stone', '#ffffff') as THREE.MeshStandardMaterial, 0.6);
   // a coral of ./life.ts is about 1 m: the floor's as large as the grey cones they replace (1.6 m), the reef's a little less
   const grow = (puts: readonly Put[], k: number) => puts.map((t) => ({ ...t, s: t.s * k }));
-  for (const [kind, puts] of byKind(reef, REEF_KINDS)) instances(scene, `reef-${kind}`, coralGeometry(kind), coralSway.material, grow(puts, 1.3), 0, true, REEF_COLOURS);
+  for (const [kind, puts] of byKind(reef, REEF_KINDS)) instances(scene, `reef-${kind}`, coralGeometry(kind), coralSway.material, grow(puts, 1.3), 0, true, reefColours);
   // the open floor's corals as lively as the reef's (2026-12-07, «живые цвета, пышные формы»): its five kinds, the floor's own brighter colours
-  for (const [kind, puts] of byKind([...grow(corals, 1.6), ...grow(sprinkle, 1.6)], REEF_KINDS)) instances(scene, `corals-${kind}`, coralGeometry(kind), coralSway.material, puts, 0, true, FLOOR_LIVELY);
+  for (const [kind, puts] of byKind([...grow(corals, 1.6), ...grow(sprinkle, 1.6)], REEF_KINDS)) instances(scene, `corals-${kind}`, coralGeometry(kind), coralSway.material, puts, 0, true, floorColours);
   instances(scene, 'anemones', anemoneGeometry(), anemoneSway.material, anemones, 0, false, ANEMONE_COLOURS);
   // the kelp sways with the water (its shader bends it by height); the tall kelp past the edge too, slower and wider
   const kelpMat = swayMaterial(style.own('moss', '#ffffff') as THREE.MeshStandardMaterial, 0.35), rimMat = swayMaterial(style.own('moss', '#ffffff') as THREE.MeshStandardMaterial, 0.9);
