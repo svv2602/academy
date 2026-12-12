@@ -92,6 +92,14 @@ describe('the clip of a line of a pack (LEARN-33)', () => {
     expect(borrowed).toEqual([]);
   });
 
+  it('a pack\'s line of a speaker the world that plays does not know (the prologue\'s storyteller) takes the clip in its one voice', async () => {
+    const { clipFor, packClips } = await load();
+    packClips('prologue', [`${ASKED}@Gacrux`]);
+    expect(clipFor(ASKED, '📜')).toBe(`prologue/${ASKED}@Gacrux`);   // the first world's table knows its storyteller
+    expect(clipFor(ASKED, '🎭')).toBe(`prologue/${ASKED}@Gacrux`);   // a speaker no table of the world that plays knows
+    expect(clipFor(ASKED)).toBe(null);            // no speaker: the narrator's, not recorded
+  });
+
   it('the world that plays and the core are asked first; the pack\'s list stays when a world is left', async () => {
     const { clipFor, packClips, worldClips } = await load();
     packClips(PACK, [ASKED, CORE_A]);

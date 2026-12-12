@@ -37,7 +37,7 @@ export const WORLD_FOLDERS = ['models', 'voice', 'story', 'code'];
  * (src/core/worldcache.ts, src/game/pack-load.ts). A pack has limits of its own (tools/dist-size.mjs), and no id of a
  * pack may be the id of a world (tools/vite-worlds.test.mjs).
  */
-export const PACKS = { logic: 'src/logic/index.ts', seasons: 'src/seasons/index.ts' };
+export const PACKS = { logic: 'src/logic/index.ts', seasons: 'src/seasons/index.ts', prologue: 'src/prologue/index.ts' };
 export const PACK_IDS = Object.keys(PACKS);
 
 /** A recorded clip of the voice (of the core, the first world or a next one); only the folder voice/ is the voice. */

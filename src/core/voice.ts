@@ -134,6 +134,8 @@ export function clipFor(id: string, speaker?: string): string | null {
   for (const [pack, clips] of packVoice) {
     if (mine !== null && clips.has(mine)) return `${pack}/${mine}`;
     if (clips.has(id)) return `${pack}/${id}`;
+    // ...said by a speaker the world that plays does not know (the prologue's storyteller, in any world): its one clip
+    if (speaker !== undefined && voice === undefined) for (const c of clips) if (c.startsWith(`${id}@`)) return `${pack}/${c}`;
   }
   return null;
 }

@@ -13,6 +13,7 @@ import type { Game } from './context';
 import { tour } from './flyover';
 import { atPlay } from './stops';
 import { playStory, seenStories } from './story';
+import { prologueAtPlay, prologueInBook } from './prologue';
 import { setPuzzleWorld } from './tasks/puzzle';
 import { setCpaWorld } from './tasks/cpa';
 import type { Gear } from './gear';
@@ -95,6 +96,8 @@ export function initStartScreen(g: Game, o: {
   launched: { world: string; refused: boolean; refuse(): void };
   /** The worlds as the registry knows them (src/worlds/index.ts WORLDS, handed in by main.ts): the shop's finds (PLAY-40). */
   findWorlds?: FindWorlds;
+  /** Brings the pack of the prologue (src/game/prologue.ts; src/main.ts): asked at "Play" for the new heroine. */
+  bringPrologue?: () => Promise<unknown>;
 }): void {
   const { save, hero, cam, speech, persist, refreshHud } = g;
   // the puzzle cuts the frames of the world played, of a story only once she has seen it there (LEARN-19)
@@ -112,6 +115,8 @@ export function initStartScreen(g: Game, o: {
     save.played = true; save.lastWorld = o.launched.world; persist();
     cam.yaw = 0; cam.target.copy(hero.root.position);
     hero.once('Wave', 'Idle');
+    // the prologue «Ліра» (./prologue.ts): once, before the entry, for the new heroine with its pack here
+    if (o.bringPrologue) await prologueAtPlay(g, o.bringPrologue);
     await enterWorld(g, first);
     if (o.launched.refused) o.launched.refuse();
     // PLAY-08: the day of play is counted, then a stop point - at once, not when a chunk has loaded; the world's own word
@@ -159,7 +164,9 @@ export function initStartScreen(g: Game, o: {
     open: (v) => { g.paused = v; if (v) englishWas = save.english !== false; else pipFlewOff(); },
     shop: openShop,
     // the world's cut-scenes already seen (WORLD-13): shown again from the book, nothing recorded
-    stories: () => seenStories(g).map((s) => ({ id: s.id, icon: s.icon, title: s.title, play: () => { void playStory(g, s.id, { record: false }); } })),
+    // the prologue first, once seen (./prologue.ts)
+    stories: () => [...[prologueInBook(g)].filter((p) => p !== null),
+      ...seenStories(g).map((s) => ({ id: s.id, icon: s.icon, title: s.title, play: () => { void playStory(g, s.id, { record: false }); } }))],
   });
   initInput(el.canvas, el.joy, el.knob, el.btnJump, el.btnAct, el.btnDown);
   el.bubble.addEventListener('click', speech.repeat);

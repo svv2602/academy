@@ -27,6 +27,7 @@ import { freeScreen } from './game/relaunch';
 import { stagesFrom } from './game/pack';
 import { PACK_LIST, createPackLoader } from './game/pack-load';
 import { SEASONS_PACK, joinSeasons, type SeasonsPack } from './game/season-pack';
+import { PROLOGUE_PACK, joinPrologue, prologueDebug, type ProloguePack } from './game/prologue';
 import { stageOf } from './game/skills';
 import { startLoop } from './game/loop';
 import { installExploreLead } from './game/explore-lead';
@@ -86,7 +87,16 @@ const seasonPack = createPackLoader<SeasonsPack>({
   cache: packCache, load: async () => (await import('./seasons')).pack, id: SEASONS_PACK, join: joinSeasons,
   online: () => navigator.onLine !== false, mayDownload: () => mayDownload(),
 });
-const bringPacks = () => Promise.all([packs.ensure(), seasonPack.ensure()]);
+// The pack of the prologue «Ліра» (src/game/prologue.ts): its pictures, texts and voice, brought at "Play" - only for
+// the new heroine (?hero=new): without her there is no prologue, and nothing of it is asked for.
+const prologuePack = createPackLoader<ProloguePack>({
+  cache: packCache, load: async () => (await import('./prologue')).pack, id: PROLOGUE_PACK, join: joinPrologue,
+  online: () => navigator.onLine !== false, mayDownload: () => mayDownload(),
+});
+const bringPrologue = () => (heroNew() ? prologuePack.ensure() : Promise.resolve(prologuePack.state()));
+// a first launch without network: the network back, the pack comes in the background for the next launch
+addEventListener('online', () => { if (save.played) void bringPrologue(); });
+const bringPacks = () => Promise.all([bringPrologue(), packs.ensure(), seasonPack.ensure()]);
 stagesFrom((type) => stageOf(save, type));
 showPack(packs.state);     // the parents' section says whether the pack is on the device
 let refuse = () => {};
@@ -250,6 +260,7 @@ async function boot() {
     applyVolume, applyPin: () => quality.applyPin(), applyLook, lines: w.lines, ...worldView(() => travel.built ?? w),
     launched: { world: world.id, refused: refusedAtLaunch, refuse: () => refuse() },
     findWorlds: WORLDS,
+    bringPrologue,
   });
 
   // ---------- the potions and the compass (src/game/supplyfx.ts): the game's own, through every world ----------
@@ -327,5 +338,5 @@ async function boot() {
     };
     showUpdate(all.state); showUpdateInfo(all);
   };
-  if (debug) Object.assign((window as unknown as { __game: object }).__game, { worlds, update: { ...updater, pretend }, pack: packs, seasonPack, packCache });
+  if (debug) Object.assign((window as unknown as { __game: object }).__game, { worlds, update: { ...updater, pretend }, pack: packs, seasonPack, prologuePack, prologue: prologueDebug(g), packCache });
 }

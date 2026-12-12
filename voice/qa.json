@@ -7749,5 +7749,85 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "prologue/prologue_1@Gacrux": {
+  "text": "Жила-була звичайна родина: тато, мама і донечка Ліра. А ще з ними жив рудий котик.",
+  "heard": "Жила-була звичайна родина: тато, мама і донечка Ліра. А ще з ними жив рудий котик.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Gacrux",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "prologue/prologue_2@Gacrux": {
+  "text": "Щоранку тато й мама йшли на роботу, а Ліра з котиком махали їм із ґанку.",
+  "heard": "Щоранку тато й мама ішли на роботу, а Ліра з котиком махали їм із ганку.",
+  "score": 0.971,
+  "style": "warm",
+  "voice": "Gacrux",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "prologue/prologue_3@Gacrux": {
+  "text": "Якось Ліра з котиком гуляли в лісі. Аж раптом пролетів сяйливий метелик — і котик кинувся за ним!",
+  "heard": "Якось ліра з котиком гуляли в лісі. Аж раптом пролетів сяйливий метелик, і котик кинувся за ним.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Gacrux",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "prologue/prologue_4@Gacrux": {
+  "text": "Метелик привів їх до величезного старого дерева і сів на кору.",
+  "heard": "Метелик привів їх до величезного старого дерева і сів на кору.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Gacrux",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "prologue/prologue_5@Gacrux": {
+  "text": "Ліра обережно доторкнулася до кори — і під долонею засвітилися візерунки.",
+  "heard": "Ліра обережно доторкнулася до кори, і під долонею засвітилися візерунки.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Gacrux",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "prologue/prologue_6@Gacrux": {
+  "text": "Земля тихенько здригнулася, а навколо дерева засяяли різнокольорові арки.",
+  "heard": "Земля тихенько здригнулася, а навколо дерева засяяли різнокольорові арки.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Gacrux",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "prologue/prologue_7": {
+  "text": "Ліро… я що, розмовляю?! Оце так диво!",
+  "heard": "Ліро, я що розмовляю? Оце так диво!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "prologue/prologue_8@Gacrux": {
+  "text": "Рожева арка покликала їх теплим вітерцем — і Ліра з котиком полетіли, легенько, мов листочки.",
+  "heard": "Рожева арка покликала їх теплим вітрцем, і Ліра з Котиком полетіли, легенько, мов листочки.",
+  "score": 0.994,
+  "style": "warm",
+  "voice": "Gacrux",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "prologue/prologue_9": {
+  "text": "Здається, ми в Королівстві фей!",
+  "heard": "Здається, ми в королівстві фей.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "prologue/prologue_10": {
+  "text": "Не хвилюйся: у чарівних країнах час біжить інакше. Мама й тато й засумувати не встигнуть — ти повернешся до вечері.",
+  "heard": "Не хвилюйся, у чарівних країнах час біжить інакше. Мама й тато і засумувати не встигнуть, ти повернешся до вечері.",
+  "score": 0.991,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

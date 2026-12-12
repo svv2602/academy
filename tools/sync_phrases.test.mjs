@@ -128,18 +128,18 @@ describe('the speaker and the voice of every line (VOICE-10)', () => {
     return Promise.all(ids.map(async (id) => (await import(`../src/worlds/${id}/voices.ts`)).voices));
   };
 
-  it('the whole game has at most five voices, the cat-narrator speaks with Puck', async () => {
+  it('the whole game has at most six voices - the five and the prologue\'s storyteller - the cat-narrator speaks with Puck', async () => {
     const all = await tables();
     expect(all.map((t) => t.id)).toContain('fairy');
     const voices = new Set(all.flatMap((t) => Object.values(t.cast).map((c) => c.voice)));
-    expect(voices.size).toBeLessThanOrEqual(5);
+    expect(voices.size).toBeLessThanOrEqual(6);
     for (const t of all) expect(t.cast[t.narrator]).toEqual({ emoji: '🐱', voice: 'Puck' });
   });
 
   it('the first world: the queen and the unicorn share a voice, the fox, the mushroom king and the deer have their own', async () => {
     const fairy = (await tables()).find((t) => t.id === 'fairy');
     const v = Object.fromEntries(Object.entries(fairy.cast).map(([who, c]) => [who, c.voice]));
-    expect(v).toEqual({ cat: 'Puck', unicorn: 'Sulafat', fox: 'Leda', mushking: 'Orus', deer: 'Charon', queen: 'Sulafat' });
+    expect(v).toEqual({ cat: 'Puck', unicorn: 'Sulafat', fox: 'Leda', mushking: 'Orus', deer: 'Charon', queen: 'Sulafat', storyteller: 'Gacrux' });
     const { QUESTS } = await import('../src/worlds/fairy/quests.ts');
     for (const q of QUESTS) expect(fairy.cast[q.id]?.emoji, q.id).toBe(q.emoji);
   });
@@ -386,7 +386,7 @@ export const strings = { id: 'riddles', table: { uk, ru }, spoken: ${JSON.string
   const refusals = (run) => run.stderr.split('\n').filter((line) => line.startsWith('[voice:sync]'));
 
   it('the pack of the game is found by its mark, and is no part: src/main.ts does not add its texts', () => {
-    expect(partFiles(undefined, PACK_MARK).map(rel)).toEqual(['logic/strings-logic.ts', 'seasons/strings-seasons.ts']);
+    expect(partFiles(undefined, PACK_MARK).map(rel)).toEqual(['logic/strings-logic.ts', 'prologue/strings-prologue.ts', 'seasons/strings-seasons.ts']);
     expect(partFiles().map(rel)).not.toContain('logic/strings-logic.ts');
     expect(partFiles().map(rel)).not.toContain('seasons/strings-seasons.ts');
     expect(readFileSync(join(root, 'src/main.ts'), 'utf8')).not.toContain('strings-logic');

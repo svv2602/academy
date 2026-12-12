@@ -326,6 +326,16 @@ Their depth maps `w5_intro_1_depth.webp`, `w5_intro_2_depth.webp`, `w5_intro_3_d
 (Apache-2.0, the ONNX export of onnx-community) by `tools/depth.py`, locally; the model is not part of the game.
 Dedicated to the public domain under CC0 1.0.
 
+Frames of the prologue «Ліра» (the scene before the game, 2026-12-12; `worlds-data/prologue/story/prologue/`, in the
+build `story/prologue/`), each file: `prologue_1.webp`, `prologue_2.webp`, `prologue_3.webp`, `prologue_4.webp`, `prologue_5.webp`, `prologue_6.webp`, `prologue_7.webp`, `prologue_8.webp`, `prologue_9.webp`, `prologue_10.webp` — generated with the model Seedream 5.5 through the Magnific service on
+2026-12-12 on the customer's paid Plus subscription, from the heroine's and the cat's pictures of the game and one frame of
+the same series as references; prompt storage accepted by the customer (2026-12-10). Under the Magnific AI Products Terms
+(§7) the result belongs to the subscriber, so it is dedicated to the public domain under CC0 1.0; no studio or artist was
+named in any prompt; viewed and accepted by the customer on 2026-12-12 (frames 1-4 «1-ок», the rest «пролог ок»).
+Their depth maps `prologue_1_depth.webp`, `prologue_2_depth.webp`, `prologue_3_depth.webp`, `prologue_4_depth.webp`, `prologue_5_depth.webp`, `prologue_6_depth.webp`, `prologue_7_depth.webp`, `prologue_8_depth.webp`, `prologue_9_depth.webp`, `prologue_10_depth.webp` — computed from those frames on 2026-12-12 with Depth Anything V2 Small (Apache-2.0, the ONNX
+export of onnx-community) by `tools/depth.py`, locally; the model is not part of the game. Dedicated to the public domain
+under CC0 1.0.
+
 Voice (`public/voice/`, and of the forest, published 2026-11-24, `worlds-data/forest/voice/` - in the
 build `voice/forest/`; every clip has its record in `voice/qa.json`: text, intonation, model, voice):
 synthesized speech of the Gemini API (Google), model `gemini-2.5-flash-preview-tts`, its prebuilt voices (the

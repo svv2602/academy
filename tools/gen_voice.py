@@ -70,8 +70,9 @@ OPENAI = 'https://api.openai.com/v1'
 MODELS = {'old': 'gemini-2.5-flash-preview-tts', 'new': 'gemini-3.8-flash-tts'}
 STYLE_IN = {MODELS['old']: 'text', MODELS['new']: 'field'}
 NARRATOR = 'Puck'
-# The five voices of the whole game (VOICE-10, the customer's choice of 2026-11-15); a sixth only by a new decision.
-VOICES = ('Puck', 'Charon', 'Sulafat', 'Leda', 'Orus')
+# The five voices of the whole game (VOICE-10, the customer's choice of 2026-11-15); a sixth only by a new decision:
+# Gacrux, the storyteller of the prologue (the customer, 2026-12-12: «голос - Gacrux»).
+VOICES = ('Puck', 'Charon', 'Sulafat', 'Leda', 'Orus', 'Gacrux')
 # English (`--en`, Season 2): Pip's voice is the sixth, Zephyr (the customer, R12) - for voice/phrases-en.json only, never
 # for a Ukrainian line. The book's Isabella and Pip's grandpa George are Kokoro's (recorded free elsewhere): listed,
 # counted, never sent.
@@ -104,6 +105,9 @@ ROLES = {
              'in the voice of a quick little cartoon animal'),
     'Orus': (BASE + 'Низьким голосом, кумедно, з добрим бурчанням, як мультяшний гном. Повільно і чітко.',
              'in the voice of a funny cartoon gnome'),
+    # the storyteller of the prologue «Ліра» (2026-12-12): the prompt of its probe of three voices, the customer's choice
+    'Gacrux': (BASE + 'Тепло, рівно і спокійно, як добрий оповідач, що читає казку шестирічній дівчинці. Повільно і чітко.',
+                 'in the voice of a kind storyteller'),
 }
 MOOD = {'warm': ' Тепло і лагідно.', 'joy': ' Радісно і захоплено.', 'calm': ' Спокійно і чітко, рівною інтонацією.'}
 # What the model reads when that is not the line as the screen shows it: the same words, other punctuation. By the key

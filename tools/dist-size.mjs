@@ -85,6 +85,8 @@ export const MAX_GRANDPA = 600_000;
  */
 export const MAX_PACK = 200_000;
 export const MAX_PACK_VOICE = 1_000_000;
+/** The frames of a pack's scene (dist/story/<id>/: the prologue «Ліра», 2026-12-12), as a world's: at most 1 MB. */
+export const MAX_PACK_STORY = 1_000_000;
 
 /** The worlds of the game as the sources name them: one folder per world. */
 const WORLDS_SRC = fileURLToPath(new URL('../src/worlds', import.meta.url));
@@ -130,7 +132,7 @@ const sum = (files) => files.reduce((s, f) => s + f.size, 0);
  * next worlds (the first one, if listed, is not a next world); left out, both come from the sources (`sourceWorlds`).
  */
 export function checkDistSize(dir, maxTotal = MAX_DIST, maxFile = MAX_DIST_FILE, maxVoice = MAX_VOICE, layout = {}) {
-  const { maxWorld = MAX_WORLD, maxWorldVoice = MAX_WORLD_VOICE, maxEn = MAX_EN, maxArt = MAX_ART, maxArtFile = MAX_ART_FILE, maxPip = MAX_PIP, maxHeroNew = MAX_HERO_NEW, maxHeroNewFile = MAX_HERO_NEW_FILE, maxHeroSeason = MAX_HERO_SEASON, maxHeroSeasonFile = MAX_HERO_SEASON_FILE, maxGrandpa = MAX_GRANDPA, maxPack = MAX_PACK, maxPackVoice = MAX_PACK_VOICE } = layout;
+  const { maxWorld = MAX_WORLD, maxWorldVoice = MAX_WORLD_VOICE, maxEn = MAX_EN, maxArt = MAX_ART, maxArtFile = MAX_ART_FILE, maxPip = MAX_PIP, maxHeroNew = MAX_HERO_NEW, maxHeroNewFile = MAX_HERO_NEW_FILE, maxHeroSeason = MAX_HERO_SEASON, maxHeroSeasonFile = MAX_HERO_SEASON_FILE, maxGrandpa = MAX_GRANDPA, maxPack = MAX_PACK, maxPackVoice = MAX_PACK_VOICE, maxPackStory = MAX_PACK_STORY } = layout;
   // the packs of the build (`layout.packs`: their ids; left out - the ones the tools name)
   const packs = [...new Set(layout.packs ?? PACK_IDS)];
   const { first, worlds: listed } = layout.worlds ? { first: layout.first ?? null, worlds: layout.worlds }
@@ -162,9 +164,11 @@ export function checkDistSize(dir, maxTotal = MAX_DIST, maxFile = MAX_DIST_FILE,
     if (sum(w.game) > maxWorld) problems.push(`the world ${w.id} (models/${w.id}/, story/${w.id}/ and code/${w.id}/): ${sum(w.game)} bytes in ${w.game.length} files, the limit is ${maxWorld}`);
     if (sum(w.clips) > maxWorldVoice) problems.push(`the voice of the world ${w.id} (voice/${w.id}/): ${sum(w.clips)} bytes in ${w.clips.length} files, the limit is ${maxWorldVoice}`);
   }
-  const packParts = packs.map((id) => { const own = of(worldGroup(id)); return { id, game: own.filter((f) => !isVoice(f.path)), clips: own.filter((f) => isVoice(f.path)), files: own.length }; });
+  const isStory = (path) => path.startsWith('story/');
+  const packParts = packs.map((id) => { const own = of(worldGroup(id)); return { id, game: own.filter((f) => !isVoice(f.path) && !isStory(f.path)), clips: own.filter((f) => isVoice(f.path)), story: own.filter((f) => isStory(f.path)), files: own.length }; });
   for (const p of packParts) {
     if (sum(p.game) > maxPack) problems.push(`the pack ${p.id} (code/${p.id}/): ${sum(p.game)} bytes in ${p.game.length} files, the limit is ${maxPack}`);
+    if (sum(p.story) > maxPackStory) problems.push(`the frames of the pack ${p.id} (story/${p.id}/): ${sum(p.story)} bytes in ${p.story.length} files, the limit is ${maxPackStory}`);
     if (sum(p.clips) > maxPackVoice) problems.push(`the voice of the pack ${p.id} (voice/${p.id}/): ${sum(p.clips)} bytes in ${p.clips.length} files, the limit is ${maxPackVoice}`);
   }
   if (art > maxArt) problems.push(`the pictures (art/): ${art} bytes in ${pictures.length} files, the limit is ${maxArt}`);
@@ -200,7 +204,7 @@ export function checkDistSize(dir, maxTotal = MAX_DIST, maxFile = MAX_DIST_FILE,
     const own = precached.filter((url) => worldOf(url, [id]) === id).length;
     if (own) problems.push(`sw.js precaches ${own} files of the pack ${id}: a pack is not part of the first load (vite.config.ts globIgnores)`);
   }
-  for (const p of packListProblems(dir, packParts.map((x) => ({ id: x.id, files: [...x.game, ...x.clips].map((f) => f.path) })))) problems.push(p);
+  for (const p of packListProblems(dir, packParts.map((x) => ({ id: x.id, files: [...x.game, ...x.story, ...x.clips].map((f) => f.path) })))) problems.push(p);
   const worlds = parts.map((w) => ({ id: w.id, total: sum(w.game), voice: sum(w.clips), files: w.files }));
   return { total, voice, en, art, pip, grandpa, files: files.length, heaviest: files[0] ?? null, problems, first, worlds,
     packs: packParts.map((p) => ({ id: p.id, total: sum(p.game), voice: sum(p.clips), files: p.files })) };

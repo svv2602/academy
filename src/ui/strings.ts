@@ -558,7 +558,7 @@ export function recordable(key: string, text: string): string {
 export type RecordingRow = [text: string, style: VoiceStyle, speaker: string] | [text: string, style: VoiceStyle, speaker: string, world: string];
 export function recordingList(
   worlds: readonly WorldStrings[],
-  casts: readonly { id: string; narrator: string; cast: Record<string, { emoji: string; voice: string }>; voiced: readonly string[]; only?: readonly string[] }[],
+  casts: readonly { id: string; narrator: string; cast: Record<string, { emoji: string; voice: string; tells?: true }>; voiced: readonly string[]; only?: readonly string[] }[],
   first: string,
   parts: readonly PartStrings[] = [],
   packs: readonly PartStrings[] = [],
@@ -575,8 +575,8 @@ export function recordingList(
     }
     for (const ch of Object.values(c.cast)) voices.add(ch.voice);
   }
-  // the five Ukrainian voices; the English ones (src/s2/strings-en.ts) are never in a world's table
-  if (voices.size > 5) throw new Error(`the game has ${voices.size} voices, at most 5 with the narrator's: ${[...voices].join(', ')}`);
+  // the five Ukrainian voices and the prologue's storyteller (2026-12-12); the English ones (src/s2/strings-en.ts) are never in a world's table
+  if (voices.size > 6) throw new Error(`the game has ${voices.size} voices, at most 6 with the narrator's: ${[...voices].join(', ')}`);
   /** `world`: the id of the next world the lines are the voice of; none for the lines whose clips are the core's. */
   const add = (owner: string, uk: Record<string, string>, spoken: Record<string, VoiceStyle>, world?: string) => {
     for (const [k, style] of Object.entries(spoken)) {
@@ -635,7 +635,8 @@ export function recordingList(
     // `!<key>` takes a line back from the rules before it (a line of the prefix the narrator says).
     const not = new Set(c.voiced.filter((r) => r.startsWith('!')).flatMap((r) => lines(r.slice(1))));
     const ownOf = (who: string) => Object.keys(world.spoken).filter((s) => s.startsWith(`${who}_`));
-    const characters = Object.keys(c.cast).filter((who) => who !== c.narrator);
+    // a storyteller (`tells`, the prologue's) says only the lines of a pack given him by its `cast`: none of the world's
+    const characters = Object.keys(c.cast).filter((who) => who !== c.narrator && !c.cast[who].tells);
     for (const rule of c.voiced.filter((r) => !r.startsWith('!'))) {
       const shared = rule === 'own' ? [] : lines(rule).filter((k) => !not.has(k));
       for (const who of characters) {

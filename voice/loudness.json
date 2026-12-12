@@ -4813,5 +4813,55 @@
   "lufs": -18.14,
   "tp": -2.46,
   "sha256": "bf1464649d45068f92615d1a0d972c31bf944e5773f9e954f208acfcdae33ac5"
+ },
+ "worlds-data/prologue/voice/prologue/prologue_10.mp3": {
+  "lufs": -18.1,
+  "tp": -2.35,
+  "sha256": "ecd337125233ce834fa59e8434defcfd0a4a3485a8d5ad17344ff20c76eafb4e"
+ },
+ "worlds-data/prologue/voice/prologue/prologue_1@Gacrux.mp3": {
+  "lufs": -18.01,
+  "tp": -3.44,
+  "sha256": "5d338334964fbd3d9197363e22a7025fa3658833d5dec35c6eae90492315bd3e"
+ },
+ "worlds-data/prologue/voice/prologue/prologue_2@Gacrux.mp3": {
+  "lufs": -18.0,
+  "tp": -3.34,
+  "sha256": "601b7921ef2e5b4a2dcc762424c0c0fa28f6396011244da89c11faace08ec6ef"
+ },
+ "worlds-data/prologue/voice/prologue/prologue_3@Gacrux.mp3": {
+  "lufs": -18.0,
+  "tp": -2.94,
+  "sha256": "3c37937c025f98aed6c0af18b76d7086a82e7848a43da7487c2917d260851c79"
+ },
+ "worlds-data/prologue/voice/prologue/prologue_4@Gacrux.mp3": {
+  "lufs": -18.05,
+  "tp": -3.53,
+  "sha256": "03b4713f09f1f8327d76e6b4988e4f18ca30e4239683bbfccfe44bf4cd6a82d1"
+ },
+ "worlds-data/prologue/voice/prologue/prologue_5@Gacrux.mp3": {
+  "lufs": -18.05,
+  "tp": -2.28,
+  "sha256": "13503fca89fefe952fd6396ab5078ce8c931ffe5e93b72ce187e525c9104ebca"
+ },
+ "worlds-data/prologue/voice/prologue/prologue_6@Gacrux.mp3": {
+  "lufs": -17.99,
+  "tp": -3.48,
+  "sha256": "afa501ad6f89d97777d5cdef17e4d49e0bd111ff23e72f1cacd9687dc4bb1dd8"
+ },
+ "worlds-data/prologue/voice/prologue/prologue_7.mp3": {
+  "lufs": -17.99,
+  "tp": -2.26,
+  "sha256": "b402a88f8bc0748bd6267c964c01e76a16ae63fb637518c6294a440499365d9e"
+ },
+ "worlds-data/prologue/voice/prologue/prologue_8@Gacrux.mp3": {
+  "lufs": -17.98,
+  "tp": -4.15,
+  "sha256": "07bab59d50c4355966274c3e1e0ab18329f39aac521ff5c8433ee6bc1dc62b6f"
+ },
+ "worlds-data/prologue/voice/prologue/prologue_9.mp3": {
+  "lufs": -18.04,
+  "tp": -3.51,
+  "sha256": "e17264d79f2eafdb1c3d4902a30f15cd480c6e9d67df430a9ef6096baa63be43"
  }
 }

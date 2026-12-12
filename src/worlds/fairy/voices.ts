@@ -17,6 +17,10 @@ export const voices = {
     mushking: { emoji: '🍄', voice: 'Orus' },   // deep, funny
     deer: { emoji: '🦌', voice: 'Charon' },     // wise elder
     queen: { emoji: '👑', voice: 'Sulafat' },   // kind grown-up
+    // the storyteller of the prologue «Ліра» (src/prologue/, src/game/prologue.ts): the sixth voice of the game, the
+    // customer's choice of 2026-12-12 «голос - Gacrux» of three probes; he is no character of the world: he says only
+    // the lines of the prologue's pack, nothing of the world's
+    storyteller: { emoji: '📜', voice: 'Gacrux', tells: true },
   },
   /**
    * What the characters say in their own voice - the one list of the amount of recording. Each entry is `'own'`
@@ -43,5 +47,5 @@ export const voices = {
    */
   only: ['own', 'npc_done', 't_stars', 'task_go_1', 'task_go_3'] as string[],
 } as const satisfies {
-  id: string; narrator: string; cast: Record<string, { emoji: string; voice: string }>; voiced: readonly string[]; only?: readonly string[];
+  id: string; narrator: string; cast: Record<string, { emoji: string; voice: string; tells?: true }>; voiced: readonly string[]; only?: readonly string[];
 };

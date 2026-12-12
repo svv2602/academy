@@ -1047,7 +1047,7 @@ describe('src/main.ts hands the change of world its gate', () => {
     const args = MAIN.slice(MAIN.indexOf('createTravel({'), MAIN.indexOf('\n  });', MAIN.indexOf('createTravel({')));
     // (the packs first - the logic tasks, LEARN-33, the seasons, WORLD-31: a download asked for by name would stop the next
     // world's half way)
-    expect(MAIN).toContain('const bringPacks = () => Promise.all([packs.ensure(), seasonPack.ensure()]);');
+    expect(MAIN).toContain('const bringPacks = () => Promise.all([bringPrologue(), packs.ensure(), seasonPack.ensure()]);');
     expect(args).toContain('arrived: (id) => { void bringPacks().finally(() => { void worlds.downloadNext(nextWorlds(id)); }); void prefetchPip(save); },');
   });
 

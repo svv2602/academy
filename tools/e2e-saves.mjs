@@ -63,6 +63,7 @@ export const BLOCKS = [
   'puzzle',         // the puzzle (LEARN-19): the pieces show the picture, a wrong drop goes back, turned by touches, every piece dragged for real onto its cell, no leak
   'wide',           // the tasks in breadth (LEARN-27): each of the five kinds closed, then its question, three mistakes and their rungs, solved; given by a character every other time, the level unmoved
   'logic',          // the logic tasks of the pack (LEARN-33): the pack brought, each kind closed, read off the page and worked out again, three mistakes and their rungs, solved; more stages; two times of three at the fox, the kind's own stage
+  'prologue',       // the prologue «Ліра» (src/game/prologue.ts): two contexts of its own - a new save with ?hero=new (no name, the prologue by taps, then the introduction; none after a reload; the book; none without the flag), a first launch without network (none, the pack comes later, once at the next launch, «Пропустити»)
   'seasons',        // the seasons (WORLD-31): the pack of the seasons brought, the winter of the first world pinned and loaded - snow, the cat's word said and kept; the fox's snowman (a wrong move, solved, +3, the sticker kept); loaded again - the snowman in the pack
   'changes',        // «Що змінилось у світах» (PLAY-54): the shelf's second page by its own save - a silhouette, a mark in colour and new, one known by its world's flag; a tap tells it; eight tiles
   'fly',            // the flight on bought wings: the butterfly's up to the ceiling, a glide, the button down, landed by a task
@@ -389,6 +390,9 @@ export const GROUPS = {
   // winter of the first world and the fox's request in it. The fox's chain done (her request comes after it); the block
   // loads the page again twice and leaves the winter pinned off after it.
   seasons: { save: () => foxDone(), friends: [], blocks: ['seasons'] },
+  // The prologue «Ліра», a piece of its own as every pack is (tools/world-files.mjs PACKS): its block opens contexts of its
+  // own with fresh saves, whatever this one is.
+  prologue: { save: () => foxDone(), friends: [], blocks: ['prologue'] },
   // The episodes of the fairies behind the waterfall (PLAY-50, PLAY-55-57: the drawing, the fox's hiding place, the niche,
   // the wand of the fireflies), a piece of their own from the save of logic: with them logic came to 1424 s of its 1800
   // on desktop-tall and 1440 on desktop (2026-12-05, past the 60 % of TRY_LIMITS), 612 s of it theirs. Each block sets up
@@ -410,7 +414,7 @@ export const GROUPS = {
 };
 
 /** The groups that together play the whole world: CI plays each of them in each size but the phone held upright. */
-export const PIECES = ['world1', 'world2', 'world2b', 'finale', 'parents-code', 'shop', 'tasks2', 'tasks2b', 'tasks3', 'collect', 'wide', 'pip', 'pip-board', 'pip2', 'logic', 'seasons', 'fairy-ep', 'fairy-ep2', 'worst', 'day-problem', 'grown', 'glade', 'glade-gifts'];
+export const PIECES = ['world1', 'world2', 'world2b', 'finale', 'parents-code', 'shop', 'tasks2', 'tasks2b', 'tasks3', 'collect', 'wide', 'pip', 'pip-board', 'pip2', 'logic', 'seasons', 'prologue', 'fairy-ep', 'fairy-ep2', 'worst', 'day-problem', 'grown', 'glade', 'glade-gifts'];
 /** The size of a tab of the browser held upright, and the one piece it plays (GROUPS.portrait). */
 export const UPRIGHT = 'mobile-portrait';
 export const UPRIGHT_PIECES = ['portrait'];
@@ -443,7 +447,7 @@ export function parentsData(today) {
  * and 5 only; the pieces (tasks2) play 1, 3, 5 and the twins of level 4 (tools/shot.mjs). The rule for a next world:
  * one block of it in the whole run, the rest in its pieces (docs/14-architecture.md).
  */
-export const PIECES_ONLY = ['worst', 'riddles', 'riddle-day', 'tens', 'grown', 'build', 'farm', 'north', 'gifts', 'orders', 'world-gift', 'juice', 'hidden-page', 'tuning', 'daytime', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'scroll', 'trail', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'seasons', 'year-gifts', 'bed-kept', 'drawing', 'fox-cache', 'niche', 'firefly', 'butterfly5', 'crown', 'early-bed'];
+export const PIECES_ONLY = ['prologue', 'worst', 'riddles', 'riddle-day', 'tens', 'grown', 'build', 'farm', 'north', 'gifts', 'orders', 'world-gift', 'juice', 'hidden-page', 'tuning', 'daytime', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'scroll', 'trail', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'seasons', 'year-gifts', 'bed-kept', 'drawing', 'fox-cache', 'niche', 'firefly', 'butterfly5', 'crown', 'early-bed'];
 
 /**
  * The save a group starts from, as the text to put into localStorage "amw-save", or '' for none. Without the voice

@@ -392,7 +392,7 @@ print(json.dumps({'calls': calls, 'sent': rec.sent, 'score': res['score']}))`);
     expect(r).toMatch(/^\d+ of \d+ lines to record, model gemini-3\.8-flash-tts/m);
     // the clips made by the other model are kept, never sent again; the count by voice is printed even when it is none
     expect(r).toMatch(/^\d+ recorded clips are of another model or voice and are kept \(not recorded again\)$/m);
-    expect(r).toMatch(/^by voice \(model gemini-3\.8-flash-tts\): (none|(Puck|Charon|Sulafat|Leda|Orus) \d+(, (Puck|Charon|Sulafat|Leda|Orus) \d+)*)$/m);
+    expect(r).toMatch(/^by voice \(model gemini-3\.8-flash-tts\): (none|(Puck|Charon|Sulafat|Leda|Orus|Gacrux) \d+(, (Puck|Charon|Sulafat|Leda|Orus|Gacrux) \d+)*)$/m);
   });
 });
 
@@ -575,7 +575,7 @@ finally:
     const r = py(`print(json.dumps({k: str(p.relative_to(v.ROOT)) for k, p in v.packs(v.ROOT).items()}))`);
     expect(r.code, r.err).toBe(0);
     expect(JSON.parse(r.out)).toEqual(Object.fromEntries(Object.entries(PACKS).map(([id, entry]) => [id, dirname(entry)])));
-    expect(JSON.parse(r.out)).toEqual({ logic: 'src/logic', seasons: 'src/seasons' });
+    expect(JSON.parse(r.out)).toEqual({ logic: 'src/logic', seasons: 'src/seasons', prologue: 'src/prologue' });
   });
 
   it('a clip of a world that does not sound like its text is reported by its name, like a clip of the core', () => {
@@ -1221,10 +1221,10 @@ finally:
   }
   const json = (dir, path) => JSON.parse(readFileSync(join(dir, path), 'utf8'));
 
-  it('the five Ukrainian voices stay five; Zephyr is the sixth, for English only; Isabella and George are recorded elsewhere', () => {
+  it('the Ukrainian voices are the five and the prologue\'s storyteller; Zephyr is for English only; Isabella and George are recorded elsewhere', () => {
     const r = py('print(json.dumps([list(v.VOICES), list(v.EN_VOICES), list(v.EN_LOCAL), "British English" in v.EN_STYLE]))');
     expect(r.code, r.err).toBe(0);
-    expect(JSON.parse(r.out)).toEqual([['Puck', 'Charon', 'Sulafat', 'Leda', 'Orus'], ['Zephyr'], ['Isabella', 'George'], true]);
+    expect(JSON.parse(r.out)).toEqual([['Puck', 'Charon', 'Sulafat', 'Leda', 'Orus', 'Gacrux'], ['Zephyr'], ['Isabella', 'George'], true]);
   });
 
   it('--dry-run counts the lines by voice, sends nothing, reads no key and writes nothing', () => {

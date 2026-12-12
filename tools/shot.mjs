@@ -101,6 +101,7 @@ import { storySheets } from './story-sheet.mjs';
 import { LOGIC_QUESTIONS, logicBlock } from './shot-logic.mjs';
 import { seasonsBlock } from './shot-seasons.mjs';
 import { yearGiftsBlock } from './shot-year-gifts.mjs';
+import { prologueBlock } from './shot-prologue.mjs';
 import { PHONE_REQUESTS, clockOf, connectPhone } from './phone.mjs';
 import { preloadWatch } from './preload-unused.mjs';
 import { heroNewFolder, heroSeasonFolder } from './vite-worlds.mjs';
@@ -5785,6 +5786,8 @@ try {
         };
         await seasonsBlock({ page, g, gameFor, gameUntil, shot, calm, cameraRests, controlsBack, reload, errors, mode, tapOn, closeBook });
       }
+      // ---- the prologue «Ліра» (src/game/prologue.ts, src/prologue/): tools/shot-prologue.mjs, in contexts of its own ----
+      if (has('prologue')) await prologueBlock({ browser, ctxOptions, url, T, errors, mode, useFont, font, own, touch });
       // ---- «Що змінилось у світах» (PLAY-54; src/game/changes.ts, src/ui/book.ts): the shelf's second page, by a save of its
       // own: the Sweet Land with Imbir's sign chosen today (and a mark of no row of the list - never shown), the forest she has
       // been to - its burrow a silhouette -, then lit before its mark was kept (the place of its potion taken: in colour, no

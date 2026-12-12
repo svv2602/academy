@@ -91,8 +91,8 @@ describe('what the service worker leaves out and what its route takes', () => {
     }
     expect(name({ facadeModuleId: '/game/src/worlds/ocean/index.ts' })).toBe('code/ocean/[name]-[hash].js');
     // the packs the build has, when none are named
-    expect(PACKS).toEqual({ logic: 'src/logic/index.ts', seasons: 'src/seasons/index.ts' });
-    expect(PACK_IDS).toEqual(['logic', 'seasons']);
+    expect(PACKS).toEqual({ logic: 'src/logic/index.ts', seasons: 'src/seasons/index.ts', prologue: 'src/prologue/index.ts' });
+    expect(PACK_IDS).toEqual(['logic', 'seasons', 'prologue']);
     expect(worldChunkFile([])({ facadeModuleId: '/game/src/logic/index.ts' })).toBe('code/logic/[name]-[hash].js');
     expect(worldChunkFile([])({ facadeModuleId: '/game/src/seasons/index.ts' })).toBe('code/seasons/[name]-[hash].js');
     for (const entry of Object.values(PACKS)) expect(existsSync(join(root, entry)), entry).toBe(true);

@@ -239,6 +239,7 @@ export function verdict({ plan = '', build = '', walk = '', worlds = '' } = {}, 
 // garden grew the block build): 43 walkthroughs (43 + 11 = 54). On 2026-12-10 the problem of the day left worst for a
 // piece of its own (day-problem; desktop worst 1291 s of 1800): 45 walkthroughs (45 + 11 = 56). On 2026-12-11 the seasons
 // came as a piece of their own, as the pack of the logic tasks did (seasons, WORLD-31): 47 walkthroughs (47 + 11 = 58).
+// On 2026-12-12 the prologue «Ліра» the same way (prologue, a pack): 49 walkthroughs (49 + 11 = 60).
 /** How many jobs the account runs at once (seen 2026-12-01); the walkthroughs and the jobs of the probe world fit them. */
 export const RUNNERS = 40;
 /** Where the minutes below come from. */
@@ -276,6 +277,9 @@ export const WALK_MINUTES = {
   // desktop without; 6 of 6 green), a job from its start to its end - mobile 3:02-3:09 (the walkthrough 149-165 s),
   // desktop 3:42-4:41 (191-253 s); the mean of each
   'desktop seasons': 4.2, 'mobile seasons': 3.1,
+  // the piece prologue (2026-12-12): not measured on the runner yet - the estimate of its two contexts (taps through ten
+  // frames, five launches each), to be replaced by its trial
+  'desktop prologue': 4, 'mobile prologue': 4,
   // the piece glade (2026-12-06): its trial x2 on the runner (try 47646531496, 47646531575; 4 of 4 green) - desktop-tall
   // 126 and 103 s (the block build 95 and 77), mobile 155 and 101 s (114 and 73), the longest piece and a minute to set
   // up a job; desktop (offline) not measured, taken as desktop-tall

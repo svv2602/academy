@@ -34,6 +34,7 @@ import { scrollCue } from './scroll-cue';
 import { addStrings, isSharedKey, lang, setChildName, t, tf, type Key } from './strings';
 import { strings as parentStrings } from '../s2/strings-parents';
 import { cheer } from '../game/hero-acts';
+import { heroNew } from '../game/wardrobe';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -219,6 +220,9 @@ export function showPack(read: () => PackState) { packState = read; }
 export const DRESS = ['#ff7eb6', '#b388ff', '#5cc8ff', '#ffd54f', '#6ee7a8', '#ffffff', '#ff5a5f'];
 export const HAIR = ['#8a5a3a', '#f5d16b', '#3b2a3a', '#ff8a5c', '#ff9ed2', '#9b6bd6'];
 
+/** The new heroine's name as the lines call her (the vocative of «Ліра»): «Привіт, Ліро!» (src/ui/strings.ts `{, name}`). */
+export const HERO_VOC = 'Ліро';
+
 export function initStart(sel: { dress: string; hair: string; name: string }, hasSave: boolean, onChange: () => void) {
   installJuice();
   const applyText = () => {
@@ -230,8 +234,15 @@ export function initStart(sel: { dress: string; hair: string; name: string }, ha
   };
   applyText();
   const name = $<HTMLInputElement>('name');
-  name.value = sel.name; setChildName(sel.name);
-  name.addEventListener('input', () => { sel.name = name.value.trim().slice(0, 20); setChildName(sel.name); });
+  if (heroNew()) {
+    // the new heroine has her own name, Ліра (the customer's word of 2026-12-12: «ок, верни Лира»): nothing is asked, the
+    // lines call her by it; the save's own name stays where it is, unread
+    name.closest('.row')?.classList.add('hidden');
+    setChildName(HERO_VOC);
+  } else {
+    name.value = sel.name; setChildName(sel.name);
+    name.addEventListener('input', () => { sel.name = name.value.trim().slice(0, 20); setChildName(sel.name); });
+  }
   const fill = (id: string, colors: string[], key: 'dress' | 'hair') => {
     const box = $(id);
     for (const c of colors) {

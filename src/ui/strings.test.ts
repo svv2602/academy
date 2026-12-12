@@ -451,7 +451,7 @@ describe('the spoken lines of a pack (PackStrings)', () => {
   };
 
   it('the game has its packs - the logic tasks, the seasons - with a text for every spoken key', () => {
-    expect(packs.map((p) => p.id)).toEqual(['logic', 'seasons']);
+    expect(packs.map((p) => p.id)).toEqual(['logic', 'prologue', 'seasons']);
     for (const p of packs) {
       expect(Object.keys(p.spoken).filter((k) => typeof p.table.uk[k] !== 'string')).toEqual([]);
       expect(worlds.map((w) => w.id)).not.toContain(p.id);

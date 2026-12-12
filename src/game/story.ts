@@ -26,6 +26,11 @@ export interface Shot {
   image: string;
   /** The cat's line (and its subtitle). */
   line: SpokenKey;
+  /**
+   * Who says it, as the emoji of a speaker (src/core/voice.ts): the cat when unset. The prologue's storyteller
+   * (src/prologue/story.ts) says the lines of a pack recorded in his voice alone.
+   */
+  speaker?: string;
   /** What the frame is about, as a share of its width and height from the top left: it stays where it is. */
   aim: readonly [number, number];
   zoom: Zoom;
@@ -204,8 +209,8 @@ const loadImage = (src: string) => new Promise<HTMLImageElement | null>((resolve
 });
 
 /** The length of a recorded clip, read from its file (the service worker keeps it); null when unknown. */
-function clipSeconds(line: SpokenKey): Promise<number | null> {
-  const clip = clipFor(line);
+function clipSeconds(line: SpokenKey, speaker?: string): Promise<number | null> {
+  const clip = clipFor(line, speaker);
   if (clip === null) return Promise.resolve(null);
   return new Promise((resolve) => {
     const a = new Audio();
@@ -451,7 +456,7 @@ export function createStoryPlayer(g: Game, stories: readonly StoryDef[], scope: 
     sub.classList.toggle('top', c.shot.subtitleTop === true);
     sub.classList.remove('hidden');
     const mine = token;
-    void say(c.shot.line, voiceText(c.shot.line), 'story', '🐱').then(() => { if (mine === token && c.shown.lineEnd === null) c.shown.lineEnd = c.elapsed; });
+    void say(c.shot.line, voiceText(c.shot.line), 'story', c.shot.speaker ?? '🐱').then(() => { if (mine === token && c.shown.lineEnd === null) c.shown.lineEnd = c.elapsed; });
   }
 
   async function show(i: number) {
@@ -462,7 +467,7 @@ export function createStoryPlayer(g: Game, stories: readonly StoryDef[], scope: 
     if (mine !== token || !active) return;
     const shown: ShownFrame = { story: story.id, index: i, image: shot.image, mode: frame.bitmap ? (isFlat(frame) ? 'flat' : '25d') : 'none', pass: passSeconds(shot, null), lineAt: null, lineEnd: null };
     log.push(shown);
-    void clipSeconds(shot.line).then((s) => { if (s !== null) shown.pass = Math.max(shown.pass, passSeconds(shot, s)); });
+    void clipSeconds(shot.line, shot.speaker ?? '🐱').then((s) => { if (s !== null) shown.pass = Math.max(shown.pass, passSeconds(shot, s)); });
     prev = cur; cur = { shot, frame, shown, elapsed: 0 };
     index = i; elapsed = 0; pass = shown.pass; fade = 0; held = null;
     // the next frame loads while this one plays
@@ -487,7 +492,8 @@ export function createStoryPlayer(g: Game, stories: readonly StoryDef[], scope: 
   };
   // A tap anywhere on the overlay goes on; the skip button ends the scene (its own tap does not go on as well). The
   // listeners are the world's (src/game/scope.ts): a world left takes them away, and a scene still on ends with it.
-  scope.on(root, 'pointerdown', (e: Event) => { if (e.target === skipBtn) return; e.preventDefault(); next(); });
+  // a tap on the skip button - on its icon too - is the skip's alone: it shows no next frame first
+  scope.on(root, 'pointerdown', (e: Event) => { if (skipBtn.contains(e.target as Node)) return; e.preventDefault(); next(); });
   scope.on(skipBtn, 'click', (e: Event) => { e.stopPropagation(); finish('skip'); });
   scope.on(window, 'resize', () => { if (active) resize(); });
   scope.own(() => { if (active) finish('skip'); cancelAnimationFrame(raf); });
