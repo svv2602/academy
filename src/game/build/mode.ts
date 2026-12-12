@@ -86,6 +86,8 @@ export function groupOf(family: string): Group {
 export const ICON: Record<string, string> = {
   floor: '🟫', bed: '🌱', wall: '🧱', wall_rose: '🌸', wall_sky: '🩵', wall_window: '🪟', door: '🚪', fence: '🪵', path: '🪨', flowerbed: '🌷', lamp: '🏮',
   bench: '🪑', pethouse: '🛖', snowman: '⛄', sled: '🛷', icelamp: '🏮', sugarflake: '❄️', birdtable: '🐦',
+  wateringcan: '🌱', snowdrops: '🌼', pond: '🐟', lollyflowers: '🍭', starlinghouse: '🐦', wreath: '💐', berrybasket: '🧺', bigshell: '🐚',
+  sheaf: '🌾', kite: '🪁', leafpile: '🍁', bigacorn: '🌰', anchor: '⚓', fairscales: '⚖️', storknest: '🪺',
   // the home's (./pieces.ts HOME_SHAPES)
   feeder: '🥣', gate: '🚧', cot: '🛏️', table: '🍽️', closet: '👗',
   // the worlds' own (./pieces.ts WORLD_SHAPES)

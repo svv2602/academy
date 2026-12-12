@@ -296,6 +296,9 @@ const S = {
     part_wall_petal: 'Світло-рожева стіна', part_wall_window_petal: 'Світло-рожеве вікно', part_fence_lilac: 'Бузковий паркан', part_path_rose: 'Рожева доріжка',
     // the gifts of the seasons (src/game/build/season-gifts.ts) and their card's title (src/game/season-gift-card.ts); not spoken
     part_snowman: 'Сніговик', part_sled: 'Санчата', part_icelamp: 'Крижаний ліхтарик', part_sugarflake: 'Цукрова сніжинка', part_birdtable: 'Годівничка',
+    part_wateringcan: 'Лійка з розсадою', part_snowdrops: 'Підсніжники', part_pond: 'Ставочок', part_lollyflowers: 'Льодяникові квіти', part_starlinghouse: 'Шпаківня',
+    part_wreath: 'Віночок з польових квітів', part_berrybasket: 'Кошик ягід', part_bigshell: 'Велика мушля', part_sheaf: 'Сніп', part_kite: 'Повітряний змій',
+    part_leafpile: 'Купка листя', part_bigacorn: 'Великий жолудь', part_anchor: 'Якір', part_fairscales: 'Ярмаркові ваги', part_storknest: 'Лелече гніздо',
     season_gift: 'Подарунок для галявини!',
     part_wall_gold: 'Золота стіна', part_wall_window_gold: 'Золоте вікно', part_fence_gold: 'Золотий паркан', part_floor_lilac: 'Бузкова підлога',
     part_bench_lilac: 'Бузкова лавочка', part_bench_moss: 'Салатова лавочка', part_bench_sky: 'Блакитна лавочка', part_bench_petal: 'Світло-рожева лавочка', part_bench_gold: 'Золота лавочка',

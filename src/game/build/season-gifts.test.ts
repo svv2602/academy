@@ -69,7 +69,7 @@ describe('a gift of a season given once', () => {
   };
 
   it('a sticker gives its gift; another sticker of no gift gives nothing; none given twice', () => {
-    const s = withSticker('fairy:winter', 'forest:spring');
+    const s = withSticker('fairy:winter', 'hub:winter');
     expect(paySeasonGifts(s)).toEqual(['snowman']);
     expect(partsOf(s).snowman).toBe(1);
     expect(paySeasonGifts(s)).toEqual([]);
@@ -89,8 +89,10 @@ describe('a gift of a season given once', () => {
     expect(JSON.stringify((again.worlds.glade as unknown as Record<string, unknown>)?.build)).toContain('sled');
   });
 
-  it('every sticker of the winter at once: the five gifts', () => {
+  it('every sticker of the winter at once: the five gifts; every sticker of the year: the twenty', () => {
+    expect(paySeasonGifts(withSticker('fairy:winter', 'forest:winter', 'sea:winter', 'sweet:winter', 'sky:winter')).sort()).toEqual([...WINTER_GIFTS].sort());
     const s = withSticker(...Object.keys(SEASON_GIFT));
-    expect(paySeasonGifts(s).sort()).toEqual([...WINTER_GIFTS].sort());
+    expect(paySeasonGifts(s).sort()).toEqual([...SEASON_SHAPES].sort());
+    expect(SEASON_SHAPES.length).toBe(20);
   });
 });

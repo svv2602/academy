@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { emptyGrid, pieces, put } from './grid';
 import { HOME_SHAPES, REWARD_SHAPES, SHAPES, WORLD_SHAPES } from './pieces';
 import { MODEL_SHAPES } from './yard';
+import { SEASON_LIT } from './season-gifts';
 import { PLANTS, PLANT_SHAPES, WORLD_PLANTS } from './plants';
 import { EDGE_THIN, SHADOWED, createBuildView, edgeMatrix, fenceSpans } from './render';
 import { emptyEdges, putEdge } from './edges';
@@ -37,7 +38,7 @@ describe('the building drawn', () => {
     v.update(g);
     const meshes: THREE.Object3D[] = [];
     v.group.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o); });
-    expect(meshes).toHaveLength(SHAPES.length + 2 + 1 + PLANT_SHAPES.length + 2);      // 11 shapes, 2 glows, the roof, 6 of the beds, the worlds' batch, the yard's
+    expect(meshes).toHaveLength(SHAPES.length + 2 + 1 + PLANT_SHAPES.length + 2 + SEASON_LIT.length);      // 11 shapes, 2 glows, the roof, 6 of the beds, the worlds' batch, the yard's, the gifts' own glows (hidden)
     expect(calls(v.group)).toBeLessThanOrEqual(23);
     expect(v.group.getObjectByName('build-yard')!.visible).toBe(true);
     // and every plant at every step growing in beds: six calls more, none a shadow; the worlds' ripe plants in the batch
@@ -54,6 +55,20 @@ describe('the building drawn', () => {
     expect(SHADOWED).not.toContain('fence');
     // the rewards (PLAY-65) cast no shadow: two calls, not four
     for (const s of REWARD_SHAPES) expect(SHADOWED).not.toContain(s);
+  });
+  it('the ice lantern of the winter: its own glow drawn only while one stands - one call more, none before', () => {
+    const v = createBuildView({ w: 8, d: 8, h: 3 });
+    const g = emptyGrid(8, 8, 3);
+    put(g, 1, 1, 'snowman');
+    v.update(g);
+    const glow = v.group.getObjectByName('build-icelamp-glow') as THREE.InstancedMesh;
+    expect(glow.visible).toBe(false);
+    const before = calls(v.group);
+    put(g, 3, 3, 'icelamp'); put(g, 5, 5, 'icelamp');
+    v.update(g);
+    expect(glow.visible).toBe(true);
+    expect(glow.count).toBe(2);
+    expect(calls(v.group)).toBe(before + 1);
   });
   it('a hundred copies make no new material or geometry: the plot redrawn keeps its meshes', () => {
     const v = createBuildView({ w: 8, d: 8, h: 3 });

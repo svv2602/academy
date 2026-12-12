@@ -100,7 +100,7 @@ export const BLOCKS = [
   'looks',          // the four looks of the start screen, then the hair alone in the fitting room (PLAY-06)
   'build',          // the building of «Моя галявина» on its own plot (PLAY-64, PLAY-68): taps, budget, walls and door, reload, ripe beds
   'farm',           // the garden of the glade (2026-12-09): the first carrot ripe in a visit, the card of the seeds, the picked bed left empty, a treat cooked at the table
-  'year-gifts',     // the gifts of the seasons (WORLD-31): two winter stickers before the gifts came - the snowman and the sled given once, their cards at the glade, none after a reload; the tab «Рік», the sled put by a finger
+  'year-gifts',     // the gifts of the seasons (WORLD-31): two winter stickers and a spring one before the gifts came - the snowman, the sled and the watering can given once, their cards at the glade, none after a reload; the tab «Рік» with «Зима» and «Весна», the sled put by a finger
   'north',          // the second plot of the glade (2026-12-09): one «Будувати» by the seam, the nearer plot's; stored in worlds.glade.north, the first untouched; both built alike (the yard's pieces too) within 60 calls; a reload
   'gifts',          // the gifts of tasks (PLAY-65): the problem of the day solved owes the card of three, a gift taken and stored, ✕, the book takes it away, the seed of an empty bed, the longest words in uk and ru
   'orders',         // the orders of the building (LEARN-45), in grown: the cat's card on the glade, an order with two mistakes and rung 2, solved - «Задачі», the day's count, a card of a piece of the yard and the first world's pieces, the yard's taken; the save given back whole

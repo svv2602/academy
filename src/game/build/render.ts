@@ -31,6 +31,7 @@ import { PLANT_SHAPES, WORLD_PLANTS, isWorldPlant, leafOf, plantGeometry, plantS
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { lamp } from '../daytime';
 import { MODEL_SHAPES, isModelShape, modelGeometry, modelTexture, type ModelShape } from './yard';
+import { SEASON_LIT } from './season-gifts';
 
 /** The shapes that cast a shadow. */
 export const SHADOWED: readonly BaseShape[] = ['wall', 'window', 'door', 'lamp'];
@@ -127,6 +128,14 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
     }
     meshes.set(s, { body: m, glow });
   }
+  // the gifts of the seasons that light with a glow of their own (./season-gifts.ts SEASON_LIT): a glowing mesh each, in
+  // the lamps' light; none stands - none drawn (no call), so the plot without one costs what it did
+  const ownGlow = new Map<string, THREE.InstancedMesh>(SEASON_LIT.map((s) => {
+    const m = new THREE.InstancedMesh(shapeGeometry(s).glow!, lit, cap);
+    m.count = 0; m.visible = false; m.frustumCulled = false; m.name = `build-${s}-glow`;
+    group.add(m);
+    return [s, m];
+  }));
   // what grows in the beds: one mesh a shape (the sprout and the bush tinted by the plant's leaves), no shadows
   const plantMeshes = new Map<PlantShape, THREE.InstancedMesh>();
   for (const s of PLANT_SHAPES) {
@@ -203,6 +212,7 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
     update(g, edges = null) {
       const n = new Map<Shape, number>([...SHAPES, ...BATCH_SHAPES].map((s) => [s, 0]));
       const glowN = new Map<BaseShape, number>(SHAPES.map((s) => [s, 0]));
+      const ownN = new Map<string, number>(SEASON_LIT.map((s) => [s, 0]));
       const forms: { key: BatchShape | 'gateleaf' | 'shellhalf'; m: THREE.Matrix4; tint: THREE.Color }[] = [];
       const yardForms: { key: ModelShape; m: THREE.Matrix4 }[] = [];
       last = g; lastEdges = edges;
@@ -252,6 +262,8 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
         }
         const glow = lit ? meshes.get(lit)!.glow : undefined;
         if (lit && glow) { const k = glowN.get(lit)!; glow.setMatrixAt(k, m4); glowN.set(lit, k + 1); }
+        const own = ownGlow.get(s);
+        if (own) { const k = ownN.get(s)!; if (k < cap) { own.setMatrixAt(k, m4); ownN.set(s, k + 1); } }
       }
       // the walls, windows and doors on the edges (./edges.ts): the same meshes, squeezed across (`edgeMatrix`); the worlds'
       // walls in their batch - no draw call more
@@ -277,6 +289,7 @@ export function createBuildView(size: { w: number; d: number; h: number }): Buil
         if (glow) { glow.count = Math.min(glow.instanceMatrix.count, glowN.get(s)!); glow.instanceMatrix.needsUpdate = true; }
         drawn[s] = s === 'fence' ? fences : b.count;
       }
+      for (const [s, m] of ownGlow) { m.count = ownN.get(s)!; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
       formCopies = lay(formCopies, forms);
       batch.visible = formCopies.length + plantCopies.length > 0;
       for (const s of BATCH_SHAPES) drawn[s] = n.get(s)!;
