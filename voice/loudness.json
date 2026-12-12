@@ -4788,5 +4788,20 @@
   "lufs": -18.47,
   "tp": -2.15,
   "sha256": "db97c6f3c5cebb13b89755ef482d3c0e58c1d61d837c2bba35b7c6fb4f557df3"
+ },
+ "worlds-data/seasons/voice/seasons/hub_amulet.mp3": {
+  "lufs": -17.96,
+  "tp": -2.6,
+  "sha256": "cb7d556260cc26174a1662c63d4da3e5086d76cce5c18b53355da16eb4a339de"
+ },
+ "worlds-data/seasons/voice/seasons/hub_winter.mp3": {
+  "lufs": -18.03,
+  "tp": -2.73,
+  "sha256": "f479be49ba5f5cd7fa1d7ac64fdb4edcbd002d54bdd0220518486f95f4d58db9"
+ },
+ "worlds-data/seasons/voice/seasons/queen_amulet@Sulafat.mp3": {
+  "lufs": -18.14,
+  "tp": -2.46,
+  "sha256": "bf1464649d45068f92615d1a0d972c31bf944e5773f9e954f208acfcdae33ac5"
  }
 }
