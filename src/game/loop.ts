@@ -1,3 +1,4 @@
+import { heroPrintsOf } from './hero-prints';
 import { loadingGuard } from '../core/crash-guard';
 import { daytime, daytimeState } from './daytime';
 import { createDaytimeWords } from './daytime-words';
@@ -144,6 +145,7 @@ export function startLoop(g: Game, q: Quality, world: WorldFrame): Loop {
     player.fadeRing(dt);
 
     hero.update(dt); cat.update(dt);
+    heroPrintsOf(g)?.update(dt, player.grounded);   // her footprints in snow, sand and mud, where her feet now stand (./hero-prints.ts)
     world.animate(dt, time);
     sparks.update(dt);
 

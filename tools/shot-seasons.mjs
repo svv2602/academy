@@ -46,6 +46,21 @@ export async function seasonsBlock(x) {
   if (!(await gameUntil((k) => __game.save.year?.said?.[k] === true, KEY, 40))) fail(`the cat's word of the snow (fairy_winter) was not said in 40 s of game time: ${JSON.stringify((await state()).year)}`);
   await rest('the cat\'s word of the snow');
   await cameraRests(); await calm(); await shot('season-winter');
+  // her footprints in the winter's snow (src/game/hero-prints.ts): a run on the spawn meadow leaves them, the feet one
+  // after the other; aged by the lever they melt away
+  {
+    const from = await g(() => { __game.heroPrints.age(1e4); const p = __game.hero.root.position; return { x: p.x, z: p.z, snow: __game.heroPrints.ground(p.x, p.z) }; });
+    if (from.snow !== 'snow') errors.push(`seasons: ${mode}: the winter's spawn meadow keeps no print: "${from.snow}"`);
+    await page.keyboard.down('KeyW');
+    try { await gameUntil((f) => Math.hypot(__game.hero.root.position.x - f.x, __game.hero.root.position.z - f.z) > 4, from, 6); } finally { await page.keyboard.up('KeyW'); }
+    const st = await g(() => __game.heroPrints.state());
+    const sides = st.prints.map((p) => p.side).join('');
+    if (st.prints.length < 2 || !st.prints.every((p) => p.ground === 'snow') || !st.shown) errors.push(`seasons: ${mode}: a run in the snow left ${st.prints.length} print(s) (${[...new Set(st.prints.map((p) => p.ground))].join(', ')}), the mesh ${st.shown ? 'shown' : 'hidden'}`);
+    await g(() => __game.heroPrints.age(120));
+    const gone = await g(() => __game.heroPrints.state());
+    if (gone.count || gone.shown) errors.push(`seasons: ${mode}: the prints in the snow did not melt in 120 s: ${gone.count} lie`);
+    console.log(`seasons: her prints in the snow - ${st.prints.length}, the feet ${sides}; melted away`);
+  }
 
   // 3. the fox's snowman
   await g(() => { const f = __game.npcs.find((n) => n.def.id === 'fox'); __game.teleport(f.pos.x + 2, f.pos.z + 2); });

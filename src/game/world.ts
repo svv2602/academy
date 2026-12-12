@@ -54,6 +54,11 @@ export interface WorldGround {
   ledges?: boolean;
   /** The height she sits at on a ledge at (x, z) (the sky's rail of clouds on the rim), null - the relief there. */
   seatAt?(x: number, z: number): number | null;
+  /**
+   * What a foot of hers leaves a print in at (x, z) (src/game/hero-prints.ts): snow, sand, mud - null where it leaves
+   * none (grass, stone, a path of planks, water). Absent: the world keeps no prints, and they are not drawn there.
+   */
+  print?(x: number, z: number): import('./hero-prints').PrintGround | null;
 }
 
 /** What the renderer needs of a world's sky: the sun follows the heroine (and the quality tier sets its shadows). */

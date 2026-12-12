@@ -3,6 +3,7 @@ import { cloudShade } from '../../game/cloud-shade';
 import { uTime } from '../../core/materials';
 import { fbm, lerp, smoothstep, vnoise } from '../../core/util';
 import { isWinter } from '../../game/season';
+import type { PrintGround } from '../../game/hero-prints';
 import { CASTLE, POND, ROOM, WORLD_R } from './layout';
 
 /** The layout of the Fairy Kingdom lives in ./layout.ts; re-exported for the scenery and the sky. */
@@ -70,6 +71,23 @@ const grassA = C('#74c655'), grassB = C('#a6dd62'), grassC = C('#57b458'), pathC
  */
 const snowA = C('#eef2fa'), snowB = C('#dde5f3'), snowC = C('#e6dff0'), pathW = C('#e3d3b8'),
   shoreW = C('#e8edf6'), farW = C('#d6dcef'), farTopW = C('#e4e6f4');
+
+/** m round the castle the ground is its paved yard: no print on it, in any season. */
+const CASTLE_YARD = 11;
+/** m from the pond's middle within which the shore is sand (a print in it); its edge by the water is wet (mud). */
+const SHORE = POND.r + 1.2;   // where groundColor's sand is more than half (its band POND.r + 0.2 .. + 2.2)
+/**
+ * What a foot leaves a print in (src/game/hero-prints.ts): the summer - the pond's sandy shore, wet by the water; the
+ * winter (WORLD-31) - the snow everywhere but the water, the castle's yard and the room.
+ */
+export function printAt(x: number, z: number, winter = isWinter()): PrintGround | null {
+  if (inRoom(x, z) || Math.hypot(x - CASTLE.x, z - CASTLE.z) < CASTLE_YARD || Math.hypot(x, z) > WORLD_R) return null;
+  const h = height(x, z);
+  if (h < WATER_Y + 0.02) return null;
+  if (winter) return 'snow';
+  if (Math.hypot(x - POND.x, z - POND.z) > SHORE) return null;
+  return h < WATER_Y + 0.25 ? 'mud' : 'sand';
+}
 
 export function groundColor(x: number, z: number, out: THREE.Color, winter = isWinter()) {
   const n = fbm(x * 0.07 + 3, z * 0.07 + 9, 3), n2 = vnoise(x * 0.9, z * 0.9);

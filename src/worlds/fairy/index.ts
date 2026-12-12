@@ -72,7 +72,7 @@ import { HIDDEN_PARTS, createParts, settleOldParts, throughTheDoor } from './par
 import { createStarSearch } from './star-search';
 import { FAIRY_STORIES } from './story';
 import { strings } from './strings';
-import { CRYSTAL, PATCH, POND, SPAWN, WATER_Y, colliders, height, inRoom, pathDist, raycastGround, resolve } from './terrain';
+import { CRYSTAL, PATCH, POND, SPAWN, WATER_Y, colliders, height, inRoom, pathDist, printAt, raycastGround, resolve } from './terrain';
 import { isWinter, seasonAsked } from '../../game/season';
 import { coverScene } from '../../game/snow';
 import { COLLECT, DAILY_PLACES, support } from './collect';
@@ -591,6 +591,7 @@ const ground: WorldGround = {
   raycast: raycastGround,
   block: (x, z, r) => { colliders.push({ x, z, r }); },
   support,
+  print: (x, z) => printAt(x, z),   // her footprints: the pond's sand, the winter's snow (./terrain.ts)
 };
 
 /** The first world, the Fairy Kingdom (ARCH-06): listed in src/worlds/index.ts. */

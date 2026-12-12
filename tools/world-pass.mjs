@@ -3201,6 +3201,72 @@ export async function playWorld(h, o = {}) {
     }
   }
 
+  // ---- 4h. her footprints (src/game/hero-prints.ts; the customer's «ок, делаем» of 2026-12-07, point 2): on a ground of
+  // the world that keeps them (WorldGround.print - snow, sand, mud) a straight run of some metres leaves a print at each
+  // step, the feet one after the other, a stride apart, in what lies there, the mesh shown; aged by the lever they melt
+  // away and the mesh is hidden. A world that keeps none (the sky, the glade) has none after all its walking.
+  {
+    const prints = await g(() => (window.__game.heroPrints ? window.__game.heroPrints.state() : null));
+    if (prints) {
+      const where = 'her footprints';
+      // a straight run of RUN m that is all such ground, the nearest to the spawn found on rings round it
+      const RUN = 7;
+      const run = await g((run) => {
+        const p = window.__game.heroPrints, s = window.__game.hero.root.position;
+        for (let r = 0; r <= 60; r += 3) {
+          for (let a = 0; a < 16; a++) {
+            const x = s.x + Math.sin((a / 16) * Math.PI * 2) * r, z = s.z + Math.cos((a / 16) * Math.PI * 2) * r;
+            for (let d = 0; d < 8; d++) {
+              const yaw = (d / 8) * Math.PI * 2, dx = Math.sin(yaw), dz = Math.cos(yaw);
+              let ok = true;
+              for (let t = -1; t <= run + 1 && ok; t += 0.5) ok = !!p.ground(x + dx * t, z + dz * t);
+              if (ok) return { x, z, yaw, ground: p.ground(x, z) };
+            }
+          }
+        }
+        return null;
+      }, RUN);
+      if (!run) {
+        const left = await g(() => window.__game.heroPrints.state());
+        if (left.count || left.shown) errors.push(`prints: ${mode} ${worldId}: no ground of the world keeps a print, yet ${left.count} lie and the mesh is ${left.shown ? 'shown' : 'hidden'}`);
+        const keeps = await g(() => window.__game.heroPrints.keeps());
+        console.log(keeps ? `prints: «${worldId}» keeps prints, but no straight run of ${RUN} m of such ground near the spawn: not walked here (the unit tests hold its grounds)`
+          : `prints: «${worldId}» keeps no print: none laid, the mesh not drawn`);
+      } else {
+        await g(() => window.__game.heroPrints.age(1e4));
+        await stand(run);
+        await g((yaw) => { const h = window.__game.hero; h.heading = yaw; h.root.rotation.y = yaw; window.__game.cam.yaw = yaw + Math.PI; }, run.yaw);
+        await gameSeconds(0.5);
+        const from = await g(() => ({ x: window.__game.hero.root.position.x, z: window.__game.hero.root.position.z }));
+        await page.keyboard.down('KeyW');
+        try {
+          await gameUntil((f) => Math.hypot(window.__game.hero.root.position.x - f.x, window.__game.hero.root.position.z - f.z) > 5, from, 6);
+        } finally { await page.keyboard.up('KeyW'); }
+        await gameSeconds(0.6);
+        const st = await g(() => window.__game.heroPrints.state());
+        const went = await g((f) => +Math.hypot(window.__game.hero.root.position.x - f.x, window.__game.hero.root.position.z - f.z).toFixed(2), from);
+        const laid = st.prints.slice().sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z));
+        const gaps = laid.slice(1).map((p, i) => +Math.hypot(p.x - laid[i].x, p.z - laid[i].z).toFixed(2));
+        const sides = laid.map((p) => p.side).join('');
+        const problems = [];
+        if (laid.length < 3) problems.push(`${laid.length} print(s) after ${went} m`);
+        if (/00|11/.test(sides)) problems.push(`the feet ${sides} - one foot twice in a row`);
+        if (gaps.some((d) => d < 0.3 || d > 2.4)) problems.push(`prints ${gaps.join(', ')} m apart, a stride is 0.3-2.4 m`);
+        if (laid.some((p) => p.ground !== run.ground)) problems.push(`prints in ${[...new Set(laid.map((p) => p.ground))].join(', ')}, the ground is ${run.ground}`);
+        if (!st.shown || !st.inScene) problems.push(`the mesh is ${st.inScene ? '' : 'not in the scene and '}${st.shown ? 'shown' : 'hidden'}`);
+        // look back along them, from the side
+        await g((yaw) => { const c = window.__game.cam; c.yaw = yaw - 0.6; }, run.yaw);
+        await gameSeconds(0.8); await shot('prints');
+        await g(() => window.__game.heroPrints.age(120));
+        await gameSeconds(0.2);
+        const after = await g(() => window.__game.heroPrints.state());
+        if (after.count || after.shown) problems.push(`aged 120 s, ${after.count} still lie, the mesh ${after.shown ? 'shown' : 'hidden'}`);
+        if (problems.length) errors.push(`prints: ${mode} ${worldId}: walking ${went} m on ${run.ground} at ${run.x.toFixed(1)}, ${run.z.toFixed(1)}: ${problems.join('; ')}`);
+        console.log(`prints: «${worldId}» on ${run.ground}: ${went} m - ${laid.length} prints, the feet ${sides}, ${gaps.join(', ')} m apart; melted away in 120 s`);
+      }
+    }
+  }
+
   // ---- 5. the end: everything is done, each mark is in the stored save under the id of its item ----
   const last = await seen();
   await shot('20-done');

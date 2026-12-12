@@ -31,6 +31,7 @@ import { startLoop } from './game/loop';
 import { installExploreLead } from './game/explore-lead';
 import { installRiddleDay } from './game/riddle-day';
 import { installGifts } from './game/gift-card';
+import { installHeroPrints } from './game/hero-prints';
 import { installJobs } from './game/job-offer';
 import { createSpeech } from './game/speech';
 import { enterWorld, initStartScreen } from './game/start';
@@ -267,6 +268,9 @@ async function boot() {
 
   // ---------- the cards of the gifts of tasks for «Моя галявина» (src/game/gift-card.ts, PLAY-65) ----------
   installGifts(g);
+
+  // ---------- her footprints in snow, sand and mud (src/game/hero-prints.ts): one mesh of the session, emptied at a change of world ----------
+  installHeroPrints(g);
 
   // ---------- the orders of the building on «Моя галявина» (src/game/job-offer.ts, LEARN-45) ----------
   installJobs(g);

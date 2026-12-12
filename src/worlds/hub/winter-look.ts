@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mat } from '../../core/style';
 import { coverScene } from '../../game/snow';
+import { isWinter } from '../../game/season';
+import type { PrintGround } from '../../game/hero-prints';
 
 /**
  * The hub in its winter (WORLD-31 step 2, docs/worlds/seasons.md «Облик по местах»: «снег, Древо в инее и фонариках»;
@@ -19,6 +21,12 @@ export const HUB_WINTER = {
 } as const;
 
 /** The name of the hub's sky light (its buildSky): the winter finds it by it. */
+/**
+ * What a foot leaves a print in on the hub (src/game/hero-prints.ts): its snow in the winter - the glade, round the
+ * Tree; nothing in the summer (grass). The hub's ground (./index.ts) takes it as its `print`.
+ */
+export const hubPrint = (x: number, z: number): PrintGround | null => (isWinter() && Number.isFinite(x + z) ? 'snow' : null);
+
 export const HUB_HEMI = 'hub-hemi';
 
 /**

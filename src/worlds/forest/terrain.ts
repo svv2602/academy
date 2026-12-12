@@ -3,6 +3,7 @@ import { cloudShade } from '../../game/cloud-shade';
 import { isWinter } from '../../game/season';
 import { fbm, smoothstep } from '../../core/util';
 import type { WorldGround } from '../../game/world';
+import type { PrintGround } from '../../game/hero-prints';
 import { EDGE, HALF, PATHS, STREAM, STREAM_HALF, TREE_ROOM, type Place } from './layout';
 
 /**
@@ -183,8 +184,17 @@ export function bounce(x: number, z: number): number | null {
   return null;
 }
 
+/** m past the water's edge the stream's banks are wet: a print in the mud. */
+export const BANK = 1.3;
+/** What a foot leaves a print in (src/game/hero-prints.ts): the wet banks of the stream, not its water nor a bridge. */
+export function printAt(x: number, z: number): PrintGround | null {
+  const d = streamDist(x, z);
+  if (d < STREAM_HALF || d > STREAM_HALF + BANK || deckY(x, z) > -Infinity || inTreeRoom(x, z)) return null;
+  return 'mud';
+}
+
 export const ground: WorldGround = {
-  height, resolve, raycast, support, bounce,
+  height, resolve, raycast, support, bounce, print: printAt,
   block: (x, z, r) => { colliders.push({ x, z, r }); },
 };
 

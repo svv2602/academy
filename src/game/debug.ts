@@ -18,6 +18,7 @@ import { cheatTask, runTask, showTask, type TaskResult } from './taskviews/panel
 import { riddleExample } from './tasks/riddle';
 import { measureOf, type MeasureMode } from './tasks/measure';
 import { riddleDayOf, riddleDayState } from './riddle-day';
+import { heroPrintsOf } from './hero-prints';
 import { giftsOf, giftsState } from './gift-card';
 import { jobsOf, jobsState } from './job-offer';
 import { EARLY_BED_LET, earlyBedState } from './early-bed-hold';
@@ -269,6 +270,20 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
      * seconds of a calm screen before the card (null: the game's own); `state()` -
      * today, whether it is due, the card open, the problem played, the save's mark, how many solved and withdrawn.
      */
+    /**
+     * Her footprints (src/game/hero-prints.ts): `state()` - the prints alive (where, which foot, in what, how faded), the
+     * mesh shown and in the scene; `ground(x, z)` - what a foot leaves a print in there (null: nothing, or the world
+     * keeps none); `age(s)` - every print older by `s` seconds at once (the melting).
+     */
+    heroPrints: {
+      state: () => heroPrintsOf(g)?.state() ?? null,
+      /** Whether the world played keeps prints at all (WorldGround.print). */
+      keeps: () => !!g.ground.print,
+      ground: (x: number, z: number) => g.ground.print?.(x, z) ?? null,
+      /** The height of the ground there, as the prints are laid on it (WorldGround.height). */
+      height: (x: number, z: number) => g.ground.height(x, z),
+      age: (s: number) => heroPrintsOf(g)?.age(s),
+    },
     riddleDay: {
       get held() { return riddleDayState.held; },
       hold() { riddleDayState.held = true; try { sessionStorage.removeItem(RIDDLE_DAY_LET); } catch { /* ignore */ } },

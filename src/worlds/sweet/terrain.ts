@@ -3,6 +3,7 @@ import { cloudShade } from '../../game/cloud-shade';
 import { isWinter } from '../../game/season';
 import { fbm, smoothstep } from '../../core/util';
 import type { WorldGround } from '../../game/world';
+import type { PrintGround } from '../../game/hero-prints';
 import { BRIDGE, EDGE, HALF, PATHS, RIVER, RIVER_HALF, ROOM, type Place } from './layout';
 
 /**
@@ -159,8 +160,19 @@ export function raycast(origin: THREE.Vector3, dir: THREE.Vector3, out: THREE.Ve
 /** Her jump's speed times this now (WorldGround.jumpScale): the potion of lightness by the cake sets it (./potion.ts). */
 export const jump = { scale: 1 };
 
+/**
+ * What a foot leaves a print in (src/game/hero-prints.ts): the sugar of the land (sand), the chocolate of the river's
+ * banks (mud) - not its stream, the bridge, the ways, the rim of cream or the room.
+ */
+export function printAt(x: number, z: number): PrintGround | null {
+  if (inRoom(x, z) || onBridge(x, z) || pathDist(x, z) < 1.4 || Math.hypot(x, z) > HALF - 2) return null;
+  const r = riverDist(x, z);
+  if (r < RIVER_HALF * 0.7) return null;
+  return r < RIVER_HALF + 0.4 ? 'mud' : 'sand';
+}
+
 export const ground: WorldGround = {
-  height, resolve, raycast, support,
+  height, resolve, raycast, support, print: printAt,
   jumpScale: () => jump.scale,
   block: (x, z, r) => { colliders.push({ x, z, r }); },
 };
