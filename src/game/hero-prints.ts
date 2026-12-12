@@ -239,6 +239,9 @@ export function installHeroPrints(g: Game): Prints {
   // and the water's sheets (renderOrder up to 4): a print never lies under water (WorldGround.print gives none there)
   mesh.renderOrder = 5;
   mesh.receiveShadow = true; mesh.castShadow = false;
+  // dents in the ground, flat on it: they hide nothing and are tapped by no one - no ray of the checks or of a tap meets
+  // them (the gate of 2026-12-12: «stands between the camera and the task» of the glades, the prints' bounds the scene's)
+  mesh.raycast = () => {};
   mesh.visible = false;
   const hidden = new THREE.Matrix4().makeScale(0, 0, 0), white = new THREE.Color('#ffffff');
   for (let i = 0; i < POOL; i++) { mesh.setMatrixAt(i, hidden); mesh.setColorAt(i, white); }

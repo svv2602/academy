@@ -166,6 +166,7 @@ export const ON_THE_PLACE = {
   'cloud-rails (copies)': 'the rails of the bridge Lazur\'s clouds are laid in: they stand along its edges, low, under the clouds',
   'fireflies (copies)': 'an effect: the little lights flying about the Owl glade, too small to hide a thing',
   'water-motes (copies)': 'an effect: the motes drifting in the water of the sea, too small to hide a thing',
+  'hero-prints (copies)': 'the prints of the heroine and the cat: dents flat on the ground, hiding nothing (src/game/hero-prints.ts)',
   'Root_Scene (extra/mushking)': 'the mushroom king who asks for the stones: he stands at the far end of the crossing, out of the frame (src/worlds/fairy/index.ts STONES_AT)',
 };
 
