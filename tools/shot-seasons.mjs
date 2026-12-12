@@ -11,7 +11,10 @@
 //   4. loaded again: the snowman stands by the fox in the pack of the winter (its mesh grows);
 //   5. the hub in its winter evening (18:00 pinned, the first world's artifact back): the first star, then the fox and the
 //      deer walk round the Tree; both cards of the customs open; the book's «Карта року»: twenty cells, the winter's
-//      sticker got, the cards pressed show their line.
+//      sticker got, the cards pressed show their line;
+//   6. the amulet «Колесо року» (step 3): the Tree marked in bloom, the hub entered again - the Queen gives it (the save
+//      keeps it), the stones stand at the open arches; the fairies' summer chosen by its stone, the dark spring refused;
+//      the fairies entered in the summer while the winter is pinned; back in the hub the choice is gone.
 // The summer is pinned back at the end (from the next load); the save keeps what the block won.
 
 import { blockerProblems } from './world-pass.mjs';
@@ -149,7 +152,44 @@ export async function seasonsBlock(x) {
     await tapOn('#year .yr-season[data-season=winter]'); await calm();
   }
   await closeBook();
+
+  // 6. the amulet (src/game/amulet.ts, src/worlds/hub/amulet-gift.ts, amulet-stones.ts)
+  await g(() => { const h = __game.save.worlds.hub; h.flags = { ...(h.flags ?? {}), bloomed: true }; delete __game.save.amulet; });
+  if ((await g(() => __game.travel('fairy'))) !== true) fail('the change of world to the fairies was refused');
+  if (!(await gameUntil(() => __game.world === 'fairy' && !__game.transitioning, null, 90))) fail('not in the fairies after 90 s of game time');
+  if ((await g(() => __game.travel('hub'))) !== true) fail('the change of world back to the hub was refused');
+  if (!(await gameUntil(() => { const x = __game; if (x.story?.active) x.story.skip?.(); if (x.flyoverPlayer?.active) x.flyoverPlayer.skip();
+    return x.world === 'hub' && !x.transitioning; }, null, 90))) fail('not in the hub after 90 s of game time');
+  const a0 = await g(() => __game.hub.amulet());
+  if (!a0.gift) fail('the Tree in bloom and no amulet: no gift in the hub');
+  if (a0.shown) fail('the stones stand at the arches before the gift');
+  await g(() => __game.hub.amuletQuick(true));
+  if (!(await gameUntil(() => { const x = __game; if (x.flyoverPlayer?.active) x.flyoverPlayer.skip(); return __game.hub.amulet().gift?.phase === 'give'; }, null, 120)))
+    fail(`the Queen did not come to give the amulet in 120 s of game time: ${JSON.stringify(await g(() => __game.hub.amulet().gift))}`);
+  await cameraRests(); await shot('season-amulet-gift');
+  if (!(await gameUntil(() => __game.hub.amulet().gift?.phase === 'done', null, 120))) fail(`the gift did not end: ${JSON.stringify(await g(() => __game.hub.amulet().gift))}`);
+  const a1 = await g(() => ({ a: __game.hub.amulet(), save: __game.save.amulet ?? null, stored: JSON.parse(localStorage.getItem('amw-save') || '{}').amulet ?? null }));
+  if (a1.save !== true || a1.stored !== true) fail(`after the gift the save has amulet ${a1.save}, the page's storage ${a1.stored}`);
+  if (a1.a.gift.said.join(' ') !== 'queen_amulet hub_amulet') fail(`the gift said "${a1.a.gift.said.join(' ')}"`);
+  if (!a1.a.shown || !a1.a.stones?.length || a1.a.stones.length % 4) fail(`the stones after the gift: ${JSON.stringify(a1.a.stones?.length)} shown ${a1.a.shown}`);
+  const fairyStones = a1.a.stones.filter((x) => x.world === 'fairy').map((x) => `${x.season}:${x.lit ? 'lit' : 'dark'}`).join(' ');
+  if (fairyStones !== 'winter:lit spring:dark summer:lit autumn:dark') fail(`the stones of the fairies' arch: ${fairyStones}`);
+  await rest('the gift');
+  // seen from the glade: the fairies' arch ahead of her
+  await g(() => { __game.teleport(0, 6.5); __game.cam.yaw = Math.PI; });
+  await cameraRests(); await calm(); await shot('season-amulet-stones');
+  if (await g(() => __game.hub.choose('fairy', 'spring'))) fail('the dark stone of the spring was chosen');
+  if (!(await g(() => __game.hub.choose('fairy', 'summer')))) fail('the lit stone of the summer was refused');
+  if ((await g(() => __game.travel('fairy'))) !== true) fail('the change of world to the fairies was refused');
+  if (!(await gameUntil(() => __game.world === 'fairy' && !__game.transitioning, null, 90))) fail('not in the fairies after 90 s of game time');
+  const chosen = await state();
+  if (chosen.now !== 'summer' || chosen.pinned !== 'winter') fail(`the fairies chosen in the summer show "${chosen.now}" (the real season pinned "${chosen.pinned}")`);
+  await cameraRests(); await calm(); await shot('season-amulet-summer');
+  if ((await g(() => __game.travel('hub'))) !== true) fail('the change of world back to the hub was refused');
+  if (!(await gameUntil(() => __game.world === 'hub' && !__game.transitioning, null, 90))) fail('not in the hub after 90 s of game time');
+  const left = await g(() => __game.hub.amulet().chosen);
+  if (left.world !== null) fail(`the choice is kept after the entry: ${JSON.stringify(left)}`);
   await g(() => __game.season.set(null));
   if (errors.length) console.log(`seasons: ${mode}: ${errors.length} problem(s) so far`);
-  console.log(`seasons: the pack brought; the summer without snow; the winter pinned - ${s.snow} materials in snow, the cat's word said and kept; the fox's snowman of ${balls} balls - a wrong move (rung ${rung}), solved: +3 stars, the sticker kept; after a reload the snowman in the pack (${plain} -> ${made} vertices); the hub's winter evening - the first star, ${walk.of} carollers, both cards open; the map of the year - 20 cells, ${map.got.length} sticker, both cards`);
+  console.log(`seasons: the pack brought; the summer without snow; the winter pinned - ${s.snow} materials in snow, the cat's word said and kept; the fox's snowman of ${balls} balls - a wrong move (rung ${rung}), solved: +3 stars, the sticker kept; after a reload the snowman in the pack (${plain} -> ${made} vertices); the hub's winter evening - the first star, ${walk.of} carollers, both cards open; the map of the year - 20 cells, ${map.got.length} sticker, both cards; the amulet given (${a1.a.stones.length} stones), the fairies entered in the summer by its stone`);
 }
