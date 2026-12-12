@@ -8,15 +8,20 @@ import type { WorldTaskShow } from './worldtasks/core';
 /** m from the camera a butterfly comes no nearer than: closer, a wing fills the screen (the gate of 2026-12-12). */
 export const EYE_CLEAR = 2;
 /**
- * m from the camera a butterfly starts to shrink at, to nothing at EYE_CLEAR: nearer than ~3 m one read in the pictures
- * not as a butterfly but as a flat lilac heart or bow the size of the cat (the lead, 2026-12-12). It shrinks, it does
- * not jump. A butterfly a task counts keeps its size (`Fly.fade` false).
+ * m from the camera a butterfly starts to shrink at. A butterfly of the swarm is 0.6 m across, flat and unlit: nearer
+ * than ~5 m it read in the pictures not as a butterfly but as a lilac heart or bow the size of the cat (the lead,
+ * 2026-12-12). From EYE_FADE to EYE_HALF it shrinks to EYE_SMALL of its size, from there to nothing at EYE_CLEAR; it
+ * never jumps. A butterfly a task counts keeps its size (`Fly.fade` false).
  */
-export const EYE_FADE = 3.5;
+export const EYE_FADE = 6;
+/** m from the camera where a butterfly is drawn at EYE_SMALL of its size. */
+export const EYE_HALF = 3;
+/** Of its own size, a butterfly at EYE_HALF from the camera. */
+export const EYE_SMALL = 0.4;
+const smooth = (a: number, b: number, d: number) => { const k = Math.min(1, Math.max(0, (d - a) / (b - a))); return k * k * (3 - 2 * k); };
 /** How big a butterfly is drawn `d` m from the camera, of its own size: 0 at EYE_CLEAR and nearer, 1 from EYE_FADE. */
 export function eyeFade(d: number): number {
-  const k = Math.min(1, Math.max(0, (d - EYE_CLEAR) / (EYE_FADE - EYE_CLEAR)));
-  return k * k * (3 - 2 * k);
+  return d >= EYE_HALF ? EYE_SMALL + (1 - EYE_SMALL) * smooth(EYE_HALF, EYE_FADE, d) : EYE_SMALL * smooth(EYE_CLEAR, EYE_HALF, d);
 }
 /** m of the corridor from the camera to an open task, round the line at the camera (it widens to the task's place). */
 const CORRIDOR_NEAR = 0.6;

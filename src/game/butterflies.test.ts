@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { Butterflies, clearOf, EYE_CLEAR, EYE_FADE, eyeFade } from './butterflies';
+import { Butterflies, clearOf, EYE_CLEAR, EYE_FADE, EYE_HALF, EYE_SMALL, eyeFade } from './butterflies';
 
 /** The world as the game builds it: some butterflies over the flowers, the task ones are added after them. */
 function meadow(ambient: number, capacity = 96) {
@@ -114,12 +114,14 @@ describe('the butterflies keep clear of the view (clearOf; the gate of 2026-12-1
   });
 });
 
-describe('the butterflies shrink near the camera (EYE_FADE; the lead 2026-12-12: near ones read as lilac hearts the size of the cat)', () => {
+describe('the butterflies shrink near the camera (EYE_FADE; the lead 2026-12-12: up to ~5 m one read as a lilac bow the size of the cat)', () => {
   it(`nothing at ${EYE_CLEAR} m and nearer, its whole size from ${EYE_FADE} m, growing steadily between`, () => {
     expect(eyeFade(0)).toBe(0);
     expect(eyeFade(EYE_CLEAR)).toBe(0);
+    expect(eyeFade(EYE_HALF)).toBeCloseTo(EYE_SMALL, 9);
     expect(eyeFade(EYE_FADE)).toBe(1);
     expect(eyeFade(20)).toBe(1);
+    expect([EYE_CLEAR, EYE_HALF, EYE_FADE, EYE_SMALL]).toEqual([2, 3, 6, 0.4]);   // the lead's numbers of 2026-12-12
     let last = 0;
     for (let d = EYE_CLEAR; d <= EYE_FADE + 1e-9; d += 0.05) {
       const k = eyeFade(d);
@@ -143,7 +145,7 @@ describe('the butterflies shrink near the camera (EYE_FADE; the lead 2026-12-12:
     flies.flies[id].landed = true;                           // held where it is put: the distance is exact
     flies.clear = () => ({ eye, task: null });
     let last = Infinity;
-    for (const d of [6, 3.5, 3, 2.6, 2.2, 2, 1.2, 0.3]) {
+    for (const d of [8, 6, 5, 4.4, 3.3, 3, 2.6, 2.2, 2, 1.2, 0.3]) {
       flies.flies[id].pos.set(0, 2, d);
       flies.update(0);
       const { size } = drawnSize(flies, id);
