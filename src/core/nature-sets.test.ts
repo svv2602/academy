@@ -8,7 +8,7 @@ const rms = (b: Float32Array, from = 0, to = b.length) => { let s = 0; for (let 
 
 describe('the sounds of nature', () => {
   it('every place of the game has its set, each bed and call made', () => {
-    expect(Object.keys(NATURE).sort()).toEqual(['fairy', 'forest', 'glade', 'hub', 'sea', 'sky', 'sweet']);
+    expect(Object.keys(NATURE).sort()).toEqual(['fairy', 'forest', 'glade', 'hub', 'reserve:desert', 'reserve:forest', 'reserve:polar', 'reserve:shore', 'reserve:steppe', 'reserve:yard', 'sea', 'sky', 'sweet']);
     for (const set of Object.values(NATURE)) {
       for (const b of set.beds) expect(BEDS[b.id]).toBeTypeOf('function');
       for (const c of set.calls) { expect(CALLS[c.id]).toBeTypeOf('function'); expect(c.every[0]).toBeLessThan(c.every[1]); }

@@ -43,6 +43,11 @@ export interface WorldFrame {
   animate(dt: number, time: number): void;
   focusDist(): number;
   beforeRender(hp: THREE.Vector3): void;
+  /**
+   * The place of its sounds of nature now (src/core/nature-sets.ts NATURE), asked each frame: a world of lands of their
+   * own sound names the land she is in (src/worlds/reserve/land-sound.ts). Not given: the world's id.
+   */
+  natureKey?(): string;
 }
 
 /** The frame loop once made (TECH-15): started apart from its making, and its world's parts can be swapped. */
@@ -147,8 +152,9 @@ export function startLoop(g: Game, q: Quality, world: WorldFrame): Loop {
     world.beforeRender(hp);
     daytime.apply(g.scene, g.save.daytime === 'day');   // the hour of the device's clock over the world's own light (./daytime.ts)
     daytimeWords.tick(daytime.state, daytimeState.pinned, g.save.daytime === 'day');   // the cat's word of the night or the morning (./daytime-words.ts)
-    // the sounds of nature of the place, by the hour, down under a line (src/core/nature.ts)
-    tickNature(g.world.id, g.save.daytime === 'day' ? 0 : daytime.state.night, speaking());
+    // the sounds of nature of the place (the world's, or of its land: WorldFrame.natureKey), by the hour, down under a
+    // line (src/core/nature.ts)
+    tickNature(world.natureKey?.() ?? g.world.id, g.save.daytime === 'day' ? 0 : daytime.state.night, speaking());
     errPlace.id = g.world.id;     // where an error of the page happened (src/core/errlog.ts)
     // the scenery between the camera and the heroine's middle dissolves (src/core/materials.ts SEE_THROUGH)
     g.camera.updateMatrixWorld();

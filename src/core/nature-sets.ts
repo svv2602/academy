@@ -38,7 +38,7 @@ const MEADOW: NatureSet = {
   calls: [...BIRDS(0.5, [2, 7]), { id: 'owl', day: 0, night: 0.55, every: [40, 90], pan: 0.7 }],
 };
 
-/** The sets by the id of the place (src/worlds/index.ts): a place not here is silent. */
+/** The sets by the place (the world's id, src/worlds/index.ts, or its frame's `natureKey`, src/game/loop.ts): a place not here is silent. */
 export const NATURE: Readonly<Record<string, NatureSet>> = {
   fairy: MEADOW,
   glade: MEADOW,
@@ -55,6 +55,31 @@ export const NATURE: Readonly<Record<string, NatureSet>> = {
   sky: {
     beds: [{ id: 'gustsHigh', day: 0.8, night: 0.5 }, { id: 'crickets', day: 0, night: 0.25 }],
     calls: [{ id: 'farGull', day: 0.3, night: 0, every: [8, 20], pan: 0.9 }],
+  },
+  // «Заповідник» by its land (the world's `natureKey`, src/worlds/reserve/land-sound.ts): the yard a meadow's; the forest
+  // low birds and a woodpecker, an owl at night; the steppe larks' trills over crickets day and night; the shore far
+  // gulls and splashes; the desert a high wind, rare, crickets at night; the polar land a high wind and a splash now and
+  // then from the ice holes, no birds
+  'reserve:yard': MEADOW,
+  'reserve:forest': {
+    beds: [{ id: 'gusts', day: 0.7, night: 0.4 }, { id: 'crickets', day: 0, night: 0.4 }],
+    calls: [{ id: 'birdLow', day: 0.5, night: 0, every: [4, 12], pan: 0.8 }, { id: 'woodpecker', day: 0.35, night: 0, every: [20, 45], pan: 0.9 }, { id: 'owl', day: 0, night: 0.6, every: [30, 70], pan: 0.7 }],
+  },
+  'reserve:steppe': {
+    beds: [{ id: 'gusts', day: 0.5, night: 0.3 }, { id: 'crickets', day: 0.3, night: 0.55 }],
+    calls: [{ id: 'birdTrill', day: 0.45, night: 0, every: [3, 9], pan: 0.8 }],
+  },
+  'reserve:shore': {
+    beds: [{ id: 'gusts', day: 0.6, night: 0.4 }],
+    calls: [{ id: 'farGull', day: 0.45, night: 0.1, every: [5, 14], pan: 0.9 }, { id: 'splash', day: 0.3, night: 0.25, every: [6, 16], pan: 0.7 }],
+  },
+  'reserve:desert': {
+    beds: [{ id: 'gustsHigh', day: 0.45, night: 0.3 }, { id: 'crickets', day: 0, night: 0.45 }],
+    calls: [],
+  },
+  'reserve:polar': {
+    beds: [{ id: 'gustsHigh', day: 0.7, night: 0.55 }],
+    calls: [{ id: 'splash', day: 0.25, night: 0.2, every: [10, 25], pan: 0.7 }],
   },
 };
 
