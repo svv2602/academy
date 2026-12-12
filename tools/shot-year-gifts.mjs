@@ -5,9 +5,10 @@
 //      save on the device, no piece given): loaded, each gift given once; at the first entry to the glade, on a calm
 //      screen, a card for each - «Подарунок для галявини!» with its name -, the tap on it shuts it; the glade keeps each told;
 //   2. loaded again: no card;
-//   3. the building: the tab «Рік», the family «Зима» holds the two, the sled chosen by a finger and put on a cell; its
+//   3. the building: the tab «Рік», the family «Зима» holds the two, the sled chosen by a finger and put on an empty cell; its
 //      number on the bar is 0 after; ✅; the save on the device still holds one sled given.
-// The page is taken back to its start screen; the save keeps what the block made.
+// The page is taken back to its start screen with the save as the blocks before left it (the plot emptied for the block:
+// the block "build" fills it to its most kinds).
 
 export async function yearGiftsBlock(x) {
   const { page, g, gameFor, gameUntil, shot, calm, tapOn, T, touch } = x;
@@ -26,10 +27,15 @@ export async function yearGiftsBlock(x) {
   };
   // away from the plot's button «Будувати» (an action button holds a card back) and from the wicket
   const calmSpot = (o) => g((o) => { __game.teleport(o.x + 7, o.z + 8); }, o);
+  let saved0 = null;
   try {
     // 1. the stickers of two requests of the winter, done before the gifts came
+    // in the save the game holds: the page writes it over the device's on its way out (pagehide, src/game/start.ts);
+    // the plot emptied - the block "build" filled it to MAX_KINDS kinds (../src/game/build/grid.ts), a new kind is refused
+    saved0 = await g(() => JSON.stringify(__game.save));
     await g(() => {
-      const s = JSON.parse(localStorage.getItem('amw-save') || '{}');
+      const s = __game.save;
+      if (s.worlds?.glade) { delete s.worlds.glade.build; delete s.worlds.glade.beds; }
       s.year = { ...(s.year ?? {}), stickers: { ...(s.year?.stickers ?? {}), 'fairy:winter': true, 'forest:winter': true } };
       if (s.parts) { delete s.parts.snowman; delete s.parts.sled; }
       if (s.worlds?.glade?.flags) for (const k of Object.keys(s.worlds.glade.flags)) if (k.startsWith('gift_told_')) delete s.worlds.glade.flags[k];
@@ -79,10 +85,16 @@ export async function yearGiftsBlock(x) {
     if (!sled) fail('the sled is not in the row of «Зима»');
     await shot('year-gifts-row');
     await tapAt(sled.x, sled.y);
-    const cell = (await g(() => __game.build.cells())).find((q) => q.x === 6 && q.z === 1);
+    // an empty cell (the blocks before built on the plot) that a finger reaches - no row of the bar, button or side
+    // over it -, the nearest to the middle of the view
+    const before = await g(() => __game.build.state().cols);
+    const view = await g(() => ({ w: innerWidth, h: innerHeight }));
+    const reach = await g((list) => list.filter((q) => { const e = document.elementFromPoint(q.sx, q.sy); return !!e && !e.closest('#buildSwatch, #buildBar, #buildSide, button, .hud, #hud'); }), (await g(() => __game.build.cells())).filter((q) => before[q.x + q.z * 8]?.length === 0));
+    const cell = reach.sort((a, b) => Math.hypot(a.sx - view.w / 2, a.sy - view.h / 2) - Math.hypot(b.sx - view.w / 2, b.sy - view.h / 2))[0];
+    if (!cell) fail('no empty cell of the plot in reach of a finger');
     await tapAt(cell.sx, cell.sy);
     const built = await g(() => __game.build.state());
-    if (!built.cols[6 + 1 * 8].includes('sled')) fail(`the sled was not put by a tap on the cell 6,1: ${JSON.stringify(built.cols[6 + 8])}`);
+    if (!built.cols[cell.x + cell.z * 8].includes('sled')) fail(`the sled was not put by a tap on the empty cell ${cell.x},${cell.z}: ${JSON.stringify(built.cols[cell.x + cell.z * 8])}`);
     const left = await g(() => { const b = document.querySelector('#buildBar [data-family="winter"]'); return { kind: b?.dataset.kind, n: b?.querySelector('.n')?.textContent ?? null, none: !!b?.classList.contains('none') }; });
     if (left.kind !== 'sled' || left.n !== '0' || !left.none) fail(`the sled put, its button says ${JSON.stringify(left)} - 0 left and dim expected`);
     await shot('year-gifts-put');
@@ -93,6 +105,8 @@ export async function yearGiftsBlock(x) {
     if (stored.sled !== 1 || stored.snowman !== 1) fail(`the save on the device after the sled put: ${JSON.stringify(stored)} - one of each given`);
     console.log(`year-gifts: two requests of the winter done before: the snowman and the sled given once each, their cards (${shown.join(', ')}) at the first entry to the glade, none after a reload; the tab «Рік», the family «Зима» - the sled put by a finger, 0 left, still one given in the save`);
   } finally {
+    // the save as the blocks before left it, put back in the game's own (its way out writes it to the device)
+    if (saved0) await g((t) => { const s = __game.save; for (const k of Object.keys(s)) delete s[k]; Object.assign(s, JSON.parse(t)); localStorage.setItem('amw-save', t); }, saved0);
     await page.goto(base); await page.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
   }
 }
