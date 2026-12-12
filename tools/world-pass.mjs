@@ -193,23 +193,26 @@ export const SEEN_WHOLE = ['forest', 'sea', 'sweet', 'sky'];
 export function blockerProblems(list) {
   return (list ?? []).map((b) => `"${b.name}" stands between the camera and the task (${b.lines} of its lines to the things to tap)`);
 }
+/** The seasons the step 5c can play, in the order it plays them. */
+export const CHECKED_SEASONS = ['winter', 'spring', 'summer', 'autumn'];
+
 /**
- * The winter of a world as its `winterCheck` declares it (step 5c), judged. Without the two optional fields: snow on the
- * shaders, and what the request made stands in the one mesh of the pack ('winter-pack' grows). `snowless` (a place no snow
- * falls on - under water, among clouds): the snow of the shaders is 0 instead. `mesh`: what was made is a mesh of its own
- * of that name - not there before the request, there after it.
+ * A season of a world as its check declares it (step 5c), judged. Without the two optional fields: the winter has snow on
+ * the shaders (no other season does), and what the request made stands in the one mesh of the season's pack
+ * (`<season>-pack` grows). `snowless` (a place no snow falls on - under water, among clouds): no snow in the winter
+ * either. `mesh`: what was made is a mesh of its own of that name - not there before the request, there after it.
  */
-export function winterEntryProblems(want, seen) {
+export function seasonEntryProblems(season, want, seen) {
   const out = [];
-  if (seen.now !== 'winter') out.push(`the world shows "${seen.now}", not the winter`);
-  if (want.snowless) { if (seen.uSnow !== 0) out.push(`the snow of the shaders is ${seen.uSnow} in a place without snow`); }
+  if (seen.now !== season) out.push(`the world shows "${seen.now}", not the ${season}`);
+  if (season !== 'winter' || want.snowless) { if (seen.uSnow !== 0) out.push(`the snow of the shaders is ${seen.uSnow} where there is none`); }
   else if (!(seen.snow > 0)) out.push(`the winter with ${seen.snow} materials under snow`);
   if (want.mesh) { if (seen.mesh) out.push(`"${want.mesh}" stands before the request`); }
-  else if (!seen.pack) out.push('no "winter-pack" in the scene');
+  else if (!seen.pack) out.push(`no "${season}-pack" in the scene`);
   return out;
 }
 
-export function winterMadeProblems(want, before, after) {
+export function seasonMadeProblems(want, before, after) {
   if (want.mesh) return after.mesh ? [] : [`entered again, "${want.mesh}" is not there`];
   return after.pack > before.pack ? [] : [`entered again, the pack has ${after.pack} vertices, as many as with nothing made (${before.pack})`];
 }
@@ -3336,37 +3339,45 @@ export async function playWorld(h, o = {}) {
     console.log(`rounds: ${TRAVEL_ROUNDS} times to the hub and back, in the world after each: ${rows.map((r) => `${r.geometries}g/${r.textures}t`).join(', ')}; a pet after her: ${rows.at(-1).pet ? 'yes' : 'no'}`);
   }
 
-  // ---- 5c. the winter of a world that says what to check of it (`__game.winterCheck`, WORLD-31): the season pinned, the
-  // world entered again through the hub - snow on it, its cat's word, the resident's request (`task`, a wrong move, then
-  // solved: the stars and the sticker), and again: what was made stands in the pack; the draw calls at its points within
-  // the budget; the summer pinned back. `winterCheck`: { key, resident, task, spots: [{ name, where, x, z, budget? }],
-  // snowless?, mesh? (winterEntryProblems), cards? - `shown` of the task is the card of each thing to tap, in the order of
-  // `targets`: no card stands before another, and the task is played by taps on them instead of the cheat; first? - a
-  // request in two talks (the forest's nuts by the prints): { state(): { searching, counted }, cheat() } - the first talk
-  // lays a search, played through cheat(), its question on the panel answered by __game.cheat() } ----
-  const winter = await g(() => window.__game.winterCheck ?? null);
-  if (winter) {
+  // ---- 5c. the seasons of a world that says what to check of them (WORLD-31: `__game.seasonChecks`, by season, and
+  // `__game.winterCheck` - the winter's alone): the season pinned, the world entered again through the hub - its look (the
+  // winter: snow on it), its cat's word, the resident's request (`task`, a wrong move, then solved: the stars and the
+  // sticker), and again: what was made stands in the pack; the draw calls at its points within the budget; the summer
+  // pinned back. A check: { key, resident, task, spots: [{ name, where, x, z, budget? }], snowless?, mesh?
+  // (seasonEntryProblems), cards? - `shown` of the task is the card of each thing to tap, in the order of `targets`: no
+  // card stands before another, and the task is played by taps on them instead of the cheat; first? - a request in two
+  // talks (the forest's nuts by the prints): { state(): { searching, counted }, cheat() } - the first talk lays a search,
+  // played through cheat(), its question on the panel answered by __game.cheat() } ----
+  // (the debug door is made anew with each entry into a world: the check is looked up on every call)
+  const declared = await g((all) => {
+    window.__seasonCheck = (s) => window.__game.seasonChecks?.[s] ?? (s === 'winter' ? window.__game.winterCheck : undefined);
+    return all.filter((s) => window.__seasonCheck(s));
+  }, CHECKED_SEASONS);
+  for (const season of declared) {
+    const check = await g((s) => window.__seasonCheck(s), season);
+    // the pictures: the winter keeps the names it had (season-winter, season-task, season-kept)
+    const pictures = season === 'winter' ? 'season' : `season-${season}`;
     const enter = async () => {
       for (const w of ['hub', worldId]) {
-        if ((await g((w) => window.__game.travel(w), w)) !== true) fail(`winter: the change of world to "${w}" was refused`);
-        if (!(await gameUntil(() => { const x = window.__game; if (x.story?.active) x.story.skip?.(); if (x.flyoverPlayer?.active) x.flyoverPlayer.skip(); return !x.busy && !x.story?.active && !x.flyoverPlayer?.active; }, null, 60))) fail(`winter: in "${w}" the game holds the controls after the change of world`);
+        if ((await g((w) => window.__game.travel(w), w)) !== true) fail(`${season}: the change of world to "${w}" was refused`);
+        if (!(await gameUntil(() => { const x = window.__game; if (x.story?.active) x.story.skip?.(); if (x.flyoverPlayer?.active) x.flyoverPlayer.skip(); return !x.busy && !x.story?.active && !x.flyoverPlayer?.active; }, null, 60))) fail(`${season}: in "${w}" the game holds the controls after the change of world`);
         await gameSeconds(1);
       }
     };
     const rest = async (what) => {
-      if (!(await comesClosingCards(() => !window.__game.busy && !window.__game.inTask && !window.__game.speaking && !window.__game.worldTask?.state, null, 90, `winter, ${what}`))) fail(`winter: ${what}: the game did not come to rest: ${JSON.stringify(await g(SCREEN_NOW))}`);
+      if (!(await comesClosingCards(() => !window.__game.busy && !window.__game.inTask && !window.__game.speaking && !window.__game.worldTask?.state, null, 90, `${season}, ${what}`))) fail(`${season}: ${what}: the game did not come to rest: ${JSON.stringify(await g(SCREEN_NOW))}`);
     };
     const info = () => g(() => ({ calls: window.__game.renderer.info.render.calls, triangles: window.__game.renderer.info.render.triangles }));
     const seen = [];
     const budget = async (where) => {
       const r = await info();
       seen.push(`${where} ${r.calls} calls / ${Math.round(r.triangles / 1000)}k`);
-      if (r.calls > 140 || r.triangles > 650000) errors.push(`winter: ${mode} ${worldId}: ${where}: ${r.calls} draw calls, ${r.triangles} triangles, at most 140 and 650000`);
+      if (r.calls > 140 || r.triangles > 650000) errors.push(`${season}: ${mode} ${worldId}: ${where}: ${r.calls} draw calls, ${r.triangles} triangles, at most 140 and 650000`);
     };
     const pack = await g(async () => (window.__game.seasonPack ? await window.__game.seasonPack.ensure() : 'no __game.seasonPack'));
-    if (pack !== 'ready') fail(`winter: the pack of the seasons is not here: ${pack}`);
-    const vertices = () => g(() => window.__game.scene.getObjectByName('winter-pack')?.geometry.attributes.position.count ?? 0);
-    const lay = async () => ({ pack: await vertices(), mesh: await g(() => { const n = window.__game.winterCheck.mesh; return !!n && !!window.__game.scene.getObjectByName(n); }) });
+    if (pack !== 'ready') fail(`${season}: the pack of the seasons is not here: ${pack}`);
+    const vertices = () => g((name) => window.__game.scene.getObjectByName(name)?.geometry.attributes.position.count ?? 0, `${season}-pack`);
+    const lay = async () => ({ pack: await vertices(), mesh: await g((n) => !!n && !!window.__game.scene.getObjectByName(n), check.mesh) });
     const cards = () => g(() => {
       const G = window.__game, V = G.THREE.Vector3, r = G.renderer.domElement.getBoundingClientRect();
       const cam = G.camera, side = new V(1, 0, 0).applyQuaternion(cam.quaternion);
@@ -3378,71 +3389,71 @@ export async function playWorld(h, o = {}) {
       });
     });
     const stars0 = await g(() => window.__game.save.stars);
-    await g(() => window.__game.season.set('winter'));
+    await g((s) => window.__game.season.set(s), season);
     try {
       await enter();
       const s = await g(() => ({ ...window.__game.season.state, uSnow: window.__game.season.uSnow }));
       const plain = await lay();
-      for (const p of winterEntryProblems(winter, { ...s, ...plain })) fail(`winter: ${p}`);
-      if (!(await gameUntil(() => window.__game.save.year?.said?.[window.__game.winterCheck.key] === true, null, 40))) fail('winter: the cat\'s word of the winter was not said in 40 s of game time');
+      for (const p of seasonEntryProblems(season, check, { ...s, ...plain })) fail(`${season}: ${p}`);
+      if (!(await gameUntil((k) => window.__game.save.year?.said?.[k] === true, check.key, 40))) fail(`${season}: the cat\'s word of the season was not said in 40 s of game time`);
       await rest('the cat\'s word');
-      await gameSeconds(1.5); await shot('season-winter'); await budget('at the entry');
-      for (const at of winter.spots) {
+      await gameSeconds(1.5); await shot(`season-${season}`); await budget('at the entry');
+      for (const at of check.spots) {
         // the camera glides after her: the picture only once it is there (in a room it sees a few metres, the way is blank)
         await stand(at); await gameSeconds(1.5); await shot(at.name); if (at.budget !== false) await budget(at.where);
       }
       // the way to the resident: before them, then their ask
-      const beside = async (dx, dz) => stand(await g(([id, x, z]) => { const f = window.__game.npcs.find((n) => n.def.id === id); return { x: f.pos.x + x, z: f.pos.z + z }; }, [winter.resident, dx, dz]));
+      const beside = async (dx, dz) => stand(await g(([id, x, z]) => { const f = window.__game.npcs.find((n) => n.def.id === id); return { x: f.pos.x + x, z: f.pos.z + z }; }, [check.resident, dx, dz]));
       await beside(2, 2);
-      if (winter.first) {
+      if (check.first) {
         // the first talk: the search begins, nothing given yet; every place of it found as she would, by standing at it
-        await g((id) => window.__game.talk(id), winter.resident);
-        if (!(await gameUntil(() => window.__game.winterCheck.first.state().searching === true, null, 60))) fail(`winter: the first talk to ${winter.resident} began no search: ${JSON.stringify(await g(SCREEN_NOW))}`);
+        await g((id) => window.__game.talk(id), check.resident);
+        if (!(await gameUntil((s) => window.__seasonCheck(s).first.state().searching === true, season, 60))) fail(`${season}: the first talk to ${check.resident} began no search: ${JSON.stringify(await g(SCREEN_NOW))}`);
         await rest('the search begun');
-        await gameSeconds(1.5); await shot('season-first');
-        if (!(await gameUntil(() => { const x = window.__game; if (x.inTask) return true; x.winterCheck.first.cheat(); return false; }, null, 90))) fail(`winter: the search done, no question on the panel: ${JSON.stringify(await g(() => window.__game.winterCheck.first.state()))}`);
+        await gameSeconds(1.5); await shot(`${pictures}-first`);
+        if (!(await gameUntil((s) => { if (window.__game.inTask) return true; window.__seasonCheck(s).first.cheat(); return false; }, season, 90))) fail(`${season}: the search done, no question on the panel: ${JSON.stringify(await g((s) => window.__seasonCheck(s).first.state(), season))}`);
         const how = await g(() => window.__game.cheat());
-        if (how !== 'panel') fail(`winter: __game.cheat() did "${how}" on the question of the search, not the panel`);
-        if (!(await gameUntil(() => { const s = window.__game.winterCheck.first.state(); return s.counted && !s.searching; }, null, 30))) fail(`winter: the question answered, the search not over: ${JSON.stringify(await g(() => window.__game.winterCheck.first.state()))}`);
+        if (how !== 'panel') fail(`${season}: __game.cheat() did "${how}" on the question of the search, not the panel`);
+        if (!(await gameUntil((s) => { const x = window.__seasonCheck(s).first.state(); return x.counted && !x.searching; }, season, 30))) fail(`${season}: the question answered, the search not over: ${JSON.stringify(await g((s) => window.__seasonCheck(s).first.state(), season))}`);
         await rest('the first talk done');
-        const mid = await g((k) => ({ stars: window.__game.save.stars, sticker: window.__game.save.year?.stickers?.[k] ?? null }), winter.key);
-        if (mid.sticker || mid.stars !== stars0) fail(`winter: the first talk already gave the request: ${JSON.stringify(mid)} (${stars0} stars before)`);
+        const mid = await g((k) => ({ stars: window.__game.save.stars, sticker: window.__game.save.year?.stickers?.[k] ?? null }), check.key);
+        if (mid.sticker || mid.stars !== stars0) fail(`${season}: the first talk already gave the request: ${JSON.stringify(mid)} (${stars0} stars before)`);
         await beside(2, 2);
       }
-      await g((id) => window.__game.talk(id), winter.resident);
-      if (!(await gameUntil((k) => window.__game.worldTask?.state?.kind === k, winter.task, 60))) fail(`winter: talking to ${winter.resident} opened no task "${winter.task}": ${JSON.stringify(await g(SCREEN_NOW))}`);
+      await g((id) => window.__game.talk(id), check.resident);
+      if (!(await gameUntil((k) => window.__game.worldTask?.state?.kind === k, check.task, 60))) fail(`${season}: talking to ${check.resident} opened no task "${check.task}": ${JSON.stringify(await g(SCREEN_NOW))}`);
       await gameUntil(() => window.__game.worldTask.state?.phase === 'input', null, 30);
-      await gameSeconds(2); await shot('season-task'); await budget('the task');
-      for (const b of blockerProblems(await g(() => window.__game.worldTask.blockers?.() ?? null))) errors.push(`winter: ${mode} ${worldId}: the task not seen whole: ${b}`);
-      if (!(await g(() => window.__game.worldTask.wrong()))) fail('winter: the door made no wrong move');
-      if (!(await gameUntil(() => window.__game.worldTask.state?.wrongs === 1 && window.__game.worldTask.state?.phase === 'input', null, 30))) fail(`winter: a wrong move was not counted: ${JSON.stringify(await g(() => window.__game.worldTask.state))}`);
-      if (winter.cards) {
+      await gameSeconds(2); await shot(`${pictures}-task`); await budget('the task');
+      for (const b of blockerProblems(await g(() => window.__game.worldTask.blockers?.() ?? null))) errors.push(`${season}: ${mode} ${worldId}: the task not seen whole: ${b}`);
+      if (!(await g(() => window.__game.worldTask.wrong()))) fail(`${season}: the door made no wrong move`);
+      if (!(await gameUntil(() => window.__game.worldTask.state?.wrongs === 1 && window.__game.worldTask.state?.phase === 'input', null, 30))) fail(`${season}: a wrong move was not counted: ${JSON.stringify(await g(() => window.__game.worldTask.state))}`);
+      if (check.cards) {
         const first = await cards();
-        if (first.length < 2) fail(`winter: the task shows ${first.length} card(s)`);
+        if (first.length < 2) fail(`${season}: the task shows ${first.length} card(s)`);
         first.forEach((a, i) => first.forEach((b, j) => {
-          if (j > i && Math.hypot(a.x - b.x, a.y - b.y) <= a.r + b.r) errors.push(`winter: ${mode} ${worldId}: the cards ${i} and ${j} of the task stand one before another`);
+          if (j > i && Math.hypot(a.x - b.x, a.y - b.y) <= a.r + b.r) errors.push(`${season}: ${mode} ${worldId}: the cards ${i} and ${j} of the task stand one before another`);
         }));
         for (let n = first.length; n > 0; n--) {
           await gameUntil(() => window.__game.worldTask.state?.phase === 'input', null, 30);
           const moves = await g(() => window.__game.worldTask.state?.moves);
           const at = (await cards()).find((d) => d.right);
-          if (!at) fail('winter: the task shows no right card');
+          if (!at) fail(`${season}: the task shows no right card`);
           await page.mouse.click(at.x, at.y);
-          if (!(await gameUntil((m) => !window.__game.worldTask.state || window.__game.worldTask.state.moves === m + 1, moves, 15))) fail(`winter: a tap on the right card (${Math.round(at.x)}, ${Math.round(at.y)}) was not taken: ${JSON.stringify(await g(() => window.__game.worldTask.state))}`);
+          if (!(await gameUntil((m) => !window.__game.worldTask.state || window.__game.worldTask.state.moves === m + 1, moves, 15))) fail(`${season}: a tap on the right card (${Math.round(at.x)}, ${Math.round(at.y)}) was not taken: ${JSON.stringify(await g(() => window.__game.worldTask.state))}`);
         }
       } else {
         const how = await g(() => window.__game.cheat());
-        if (how !== 'world task') fail(`winter: __game.cheat() did "${how}", not the task in the world`);
+        if (how !== 'world task') fail(`${season}: __game.cheat() did "${how}", not the task in the world`);
       }
       await rest('the request done');
-      const won = await g((k) => ({ stars: window.__game.save.stars, mem: window.__game.save.year?.stickers?.[k] ?? null, stored: JSON.parse(localStorage.getItem('amw-save') || '{}').year?.stickers?.[k] ?? null }), winter.key);
-      if (won.stars - stars0 !== 3 || won.mem !== true || won.stored !== true) fail(`winter: the request gave ${won.stars - stars0} stars, the sticker ${JSON.stringify(won)}: 3 stars, kept, expected`);
+      const won = await g((k) => ({ stars: window.__game.save.stars, mem: window.__game.save.year?.stickers?.[k] ?? null, stored: JSON.parse(localStorage.getItem('amw-save') || '{}').year?.stickers?.[k] ?? null }), check.key);
+      if (won.stars - stars0 !== 3 || won.mem !== true || won.stored !== true) fail(`${season}: the request gave ${won.stars - stars0} stars, the sticker ${JSON.stringify(won)}: 3 stars, kept, expected`);
       await enter();
       const made = await lay();
-      for (const p of winterMadeProblems(winter, plain, made)) fail(`winter: ${p}`);
+      for (const p of seasonMadeProblems(check, plain, made)) fail(`${season}: ${p}`);
       await beside(2.5, 6);
-      await gameSeconds(1.5); await shot('season-kept'); await budget('by the resident');
-      console.log(`winter: ${mode} ${worldId}: ${s.snow} materials under snow, the request done (+3 stars, kept), ${winter.mesh ? `"${winter.mesh}" there after` : `in the pack after (${plain.pack} -> ${made.pack} vertices)`}; ${seen.join(', ')}`);
+      await gameSeconds(1.5); await shot(`${pictures}-kept`); await budget('by the resident');
+      console.log(`${season}: ${mode} ${worldId}: ${s.snow} materials under snow, the request done (+3 stars, kept), ${check.mesh ? `"${check.mesh}" there after` : `in the pack after (${plain.pack} -> ${made.pack} vertices)`}; ${seen.join(', ')}`);
     } finally {
       await g(() => window.__game.season.set(null)).catch(() => {});
     }

@@ -13,7 +13,7 @@ import { VIEWPORTS } from './chrome.mjs';
 import {
   PART_MAGIC,
   ALL_KINDS, HOWS, ITEM_KINDS, OPTIONAL_KINDS, MAY_DROP, ONE_OF_EACH, OPENS, PLAYS, REACTS, STARTS, STEP_STARS, TRIES, WORLD_TASK_STEPS, bookProblems, closeProblems, descriptionProblems, heldBack, itemName, laterBy, laterLine, markOf,
-  GREY_BUILD, MIN_TAP_PX, winterEntryProblems, winterMadeProblems, tapSizeProblems, blockerProblems, SEEN_WHOLE, marksProblems, nextItem, nextStep, openProblems, planFor, planLine, playWorld, readNeed, reloadProblems, reportProblems, restartProblems, CHAINS_FLAG, solveProblems, stageProblems, startProblems,
+  GREY_BUILD, MIN_TAP_PX, seasonEntryProblems, seasonMadeProblems, tapSizeProblems, blockerProblems, SEEN_WHOLE, marksProblems, nextItem, nextStep, openProblems, planFor, planLine, playWorld, readNeed, reloadProblems, reportProblems, restartProblems, CHAINS_FLAG, solveProblems, stageProblems, startProblems,
   unmetWorldSteps, voiceProblems, travelProblems, TRAVEL_ROUNDS, worldStepOf, wrongProblems, halfProblems, recordedSkill, litProblems, litReadable, bubbleOverTask, bubbleProblems, insideProblems, ON_THE_PLACE,
   hubSettled, hubNow, hoursOfDay, HOURS_SHOWN, HOUR_CALLS_SLACK,
 } from './world-pass.mjs';
@@ -1440,19 +1440,26 @@ describe('the winter of a world (step 5c): what `winterCheck` declares is what i
   const bare = { now: 'winter', snow: 0, uSnow: 0, pack: 0, mesh: false };
 
   it('without the optional fields: snow, and the pack grows with what was made', () => {
-    expect(winterEntryProblems({}, snowy)).toEqual([]);
-    expect(winterEntryProblems({}, bare)).toHaveLength(2);       // no snow, no pack
-    expect(winterEntryProblems({}, { ...snowy, now: 'summer' })).toHaveLength(1);
-    expect(winterMadeProblems({}, snowy, { ...snowy, pack: 420 })).toEqual([]);
-    expect(winterMadeProblems({}, snowy, { ...snowy, mesh: true })).toHaveLength(1);
+    expect(seasonEntryProblems('winter', {}, snowy)).toEqual([]);
+    expect(seasonEntryProblems('winter', {}, bare)).toHaveLength(2);       // no snow, no pack
+    expect(seasonEntryProblems('winter', {}, { ...snowy, now: 'summer' })).toHaveLength(1);
+    expect(seasonMadeProblems({}, snowy, { ...snowy, pack: 420 })).toEqual([]);
+    expect(seasonMadeProblems({}, snowy, { ...snowy, mesh: true })).toHaveLength(1);
   });
 
   it('snowless with a mesh of its own: no snow, no pack; the mesh only after the request', () => {
     const want = { snowless: true, mesh: 'made' };
-    expect(winterEntryProblems(want, bare)).toEqual([]);
-    expect(winterEntryProblems(want, { ...bare, uSnow: 1 })).toHaveLength(1);
-    expect(winterEntryProblems(want, { ...bare, mesh: true })).toHaveLength(1);
-    expect(winterMadeProblems(want, bare, { ...bare, mesh: true })).toEqual([]);
-    expect(winterMadeProblems(want, bare, { ...bare, pack: 999 })).toHaveLength(1);
+    expect(seasonEntryProblems('winter', want, bare)).toEqual([]);
+    expect(seasonEntryProblems('winter', want, { ...bare, uSnow: 1 })).toHaveLength(1);
+    expect(seasonEntryProblems('winter', want, { ...bare, mesh: true })).toHaveLength(1);
+    expect(seasonMadeProblems(want, bare, { ...bare, mesh: true })).toEqual([]);
+    expect(seasonMadeProblems(want, bare, { ...bare, pack: 999 })).toHaveLength(1);
+  });
+
+  it('a season other than the winter: its own pack and no snow', () => {
+    expect(seasonEntryProblems('spring', {}, { ...bare, now: 'spring', pack: 300 })).toEqual([]);
+    expect(seasonEntryProblems('spring', {}, { ...bare, now: 'spring', pack: 300, uSnow: 1 })).toHaveLength(1);
+    expect(seasonEntryProblems('spring', {}, { ...snowy, uSnow: 0 })).toHaveLength(1);       // still the winter
+    expect(seasonEntryProblems('autumn', {}, { ...bare, now: 'autumn', pack: 0 })).toEqual(['no "autumn-pack" in the scene']);
   });
 });
