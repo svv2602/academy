@@ -31,9 +31,10 @@ import { isWinter, season as seasonOfPlace, seasonAsked, uSnow } from '../../gam
 import { seasonsHere } from '../../game/season-pack';
 import { generate as generateOrder } from '../../game/tasks/order';
 import { buildLanternGarland, showLanternsInWorld, type LanternsPlace } from './lanterns';
+import { STORM_TOP, buildCrabShelf, buildStormLitter, generateStorm, stormThings } from './storm';
 import { FRY_TOP, buildSwimmingFry, clearAbout, fryThings, generateFry, type Swim } from './fry';
 import { showNumberBubblesInWorld } from './number-bubbles';
-import { buildFloorLife } from './floor';
+import { bare, buildFloorLife } from './floor';
 import { buildBigOnes } from './big';
 import { LOCK, createLock } from './lock';
 import { CORALS, createCoralsSearch } from './corals';
@@ -69,6 +70,12 @@ import type { WingsOffer } from '../../game/world-wings';
 export const WINTER_KEY = 'sea:winter';
 /** The key of the spring of the sea: its sticker, the cat's word said. */
 export const SPRING_KEY = 'sea:spring';
+/** The key of the autumn of the sea: its sticker, the cat's word said. */
+export const AUTUMN_KEY = 'sea:autumn';
+/** m from Kleshnya to the middle of the things the storm has thrown about before him. */
+const STORM_AT = 4.6;
+/** m about that place in which the storm's litter does not lie: only the things of the request are there. */
+const STORM_CLEAR = 8;
 /** The light from above in the winter (WORLD-31): colder and whiter; the water and its haze stay (the customer's). */
 export const WINTER_HEMI = { sky: '#e4f0ff', ground: '#cfd8e8' } as const;
 /** m from Iskorka to the middle of the rows of her lanterns; the lanterns play «Числовий ряд» to level 5 (no round tens). */
@@ -299,7 +306,8 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   setCast(voices);
   scope.own(() => setCast({ narrator: '', cast: {} }));
   scope.own(worldClips('sea', CLIPS));
-  scene.add(buildGround(160));
+  const autumn = seasonOfPlace.now === 'autumn';
+  scene.add(buildGround(160, autumn));
   // the winter of the sea (WORLD-31): no snow under water - a material shared with another world must not whiten here
   const winter = isWinter();
   if (winter) uSnow.value = 0;
@@ -310,7 +318,12 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   const fry = spring ? buildSwimmingFry(scene, SPRING_FRY, 'sea-spring-fry', groundY) : null;
   if (fry) scope.own(fry.dispose);
   // the open floor brought to life (./floor.ts): sea grass, small things on the sand, plankton round her - after the scenery's colliders
-  const floorLife = buildFloorLife(scene);
+  const floorLife = buildFloorLife(scene, autumn);
+  // the autumn of the sea (WORLD-31): what the storm has left over the floor, none where his request is played
+  if (autumn) {
+    const d = FRIENDS.find((c) => c.id === 'kleshnya')!, x = d.x + Math.sin(d.heading) * STORM_AT, z = d.z + Math.cos(d.heading) * STORM_AT;
+    scope.own(buildStormLitter(scene, HALF - 6, groundY, (px, pz) => bare(px, pz) || Math.hypot(px - x, pz - z) < STORM_CLEAR).dispose);
+  }
   // the turtles and the manta ray swimming wide rounds over the floor (./big.ts): met up high, a tap makes one roll over
   const bigOnes = buildBigOnes(scene, g);
   // the chest in the hold: the world's secret `ship_chest` (./secrets.ts) opens it; its lid to the room
@@ -493,10 +506,31 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
       return res;
     },
   };
+  // the request of the autumn: his things found after the storm, then how many are still missing; done, they stand by him
+  const tidy = () => {
+    const d = FRIENDS.find((c) => c.id === 'kleshnya')!;
+    const made = buildCrabShelf(scene, { x: d.x + Math.sin(d.heading) * 1.6, z: d.z + Math.cos(d.heading) * 1.6, facing: d.heading }, groundY);
+    scope.own(made.dispose);
+    return true;
+  };
+  let tidied = autumn && save.year?.stickers?.[AUTUMN_KEY] === true && tidy();
+  const stormStep = {
+    skill: 'sub' as const,
+    run: async (n: Npc, level: number) => {
+      const heading = n.def.heading;
+      const at = { x: n.pos.x + Math.sin(heading) * STORM_AT, z: n.pos.z + Math.cos(heading) * STORM_AT, facing: heading + Math.PI };
+      const spec = generateStorm(level, g.rng);
+      const restore = clearAbout(scene, at, CLEAR_R);
+      const res = await watching(at, player.play(showNumberBubblesInWorld(scene, spec, stormThings(spec), at, g.hooksFor(n.def.emoji), { groundY, reach: g.touch ? 70 : 46, scope }))).finally(restore);
+      if (res.solved) tidied ||= tidy();
+      return res;
+    },
+  };
   // only of a world done (its Pearl restored), as the map of the year shows it (src/game/year-map.ts)
   const season = {
     iskorka: { key: WINTER_KEY, on: () => winter && seasonsHere() && seasonAsked() && ws.final, task: lanternsStep, top: LANTERNS_TOP, ask: 'sea_winter_ask', thanks: 'sea_winter_thanks' },
     bulk: { key: SPRING_KEY, on: () => spring && seasonsHere() && seasonAsked() && ws.final, task: fryStep, top: FRY_TOP, ask: 'sea_spring_ask', thanks: 'sea_spring_thanks' },
+    kleshnya: { key: AUTUMN_KEY, on: () => autumn && seasonsHere() && seasonAsked() && ws.final, task: stormStep, top: STORM_TOP, ask: 'sea_autumn_ask', thanks: 'sea_autumn_thanks' },
   } as const;
   const tasks: Record<string, WorldTask> = { part, [LOCK]: lock, [CORALS]: corals, [HALF_STEP]: halfStep };
   const wrongTasks = worldTaskProblems(sea.worldTasks, tasks);
@@ -547,9 +581,9 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
     finaleOn = false; g.cam.focus = null;
   }).then(() => playStory(g, 'story_pearl')).then(() => g.speech.line('sea_free', 'hint', 6000));
   const cabinPearl = pearls.find((p) => p.how === 'act')!;
-  // the cat's word of the season, once a winter or a spring of the sea, as soon as the pack of the seasons is here: a word
+  // the cat's word of the season, once a season of the sea, as soon as the pack of the seasons is here: a word
   // of an event
-  const word = winter ? { key: WINTER_KEY, line: 'sea_winter_word' } : spring ? { key: SPRING_KEY, line: 'sea_spring_word' } : null;
+  const word = winter ? { key: WINTER_KEY, line: 'sea_winter_word' } : spring ? { key: SPRING_KEY, line: 'sea_spring_word' } : autumn ? { key: AUTUMN_KEY, line: 'sea_autumn_word' } : null;
   let wordAsked = !word || save.year?.said?.[word.key] === true;
   const seasonWord = () => {
     if (!word || wordAsked || !seasonsHere()) return;
@@ -685,6 +719,11 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         seasonChecks: { spring: { key: SPRING_KEY, resident: 'bulk', task: 'fry', snowless: true, mesh: 'sea-spring-made', spots: [
           { name: 'season-spring-entry', where: 'the way in', x: SPAWN.x, z: SPAWN.z },
           { name: 'season-spring-reef', where: 'the reef', x: ZONES.reef.x + 9, z: ZONES.reef.z },
+        ] },
+        // of the autumn: his things, set in order, one mesh by him
+        autumn: { key: AUTUMN_KEY, resident: 'kleshnya', task: 'storm', snowless: true, mesh: 'sea-autumn-made', spots: [
+          { name: 'season-autumn-entry', where: 'the way in', x: SPAWN.x, z: SPAWN.z },
+          { name: 'season-autumn-grotto', where: 'by the grotto', x: ZONES.grotto.x - 8, z: ZONES.grotto.z },
         ] } },
         // the map as the measurements of the grey build read it (tools/sea-grey.mjs): its stretch, zones, ways, landmarks
         seaMap: { scale: SCALE, zones: ZONES, paths: PATHS, landmarks: LANDMARKS, route: ROUTE, swim: SWIM_HEIGHT, ground: (x: number, z: number) => groundY(x, z) },

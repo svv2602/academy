@@ -215,3 +215,50 @@ export function stormThings(spec: StormSpec): AskedThings {
     },
   };
 }
+
+const stormMaterial = () => {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide });
+  m.userData.noSnow = true;
+  return m;
+};
+
+/** `geos` laid as one mesh on the floor (a draw call); `dispose` takes it away. */
+function laid(scene: THREE.Scene, geos: THREE.BufferGeometry[], name: string) {
+  const geometry = mergeGeometries(geos)!, material = stormMaterial();
+  for (const g of geos) g.dispose();
+  geometry.computeBoundingSphere();
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = name; mesh.castShadow = false; mesh.receiveShadow = true;
+  scene.add(mesh);
+  return { mesh, dispose: () => { scene.remove(mesh); geometry.dispose(); material.dispose(); } };
+}
+
+const LITTERED = 150;        // pieces the storm left over the floor
+const SPIRAL = 2.39996;      // rad: the golden angle - spread evenly, never one on another
+
+/**
+ * The litter of the storm over the floor within `radius` of its middle: shells and pebbles, one thing of the kitchen in
+ * twelve, none where `bare` says nothing lies. Deterministic.
+ */
+export function buildStormLitter(scene: THREE.Scene, radius: number, groundY: (x: number, z: number) => number, bare: (x: number, z: number) => boolean) {
+  const geos: THREE.BufferGeometry[] = [];
+  for (let i = 0; geos.length < LITTERED && i < LITTERED * 6; i++) {
+    const r = radius * Math.sqrt((i + 0.5) / (LITTERED * 2)), a = i * SPIRAL;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (bare(x, z)) continue;
+    const n = geos.length, g = n % 12 === 5 ? CRAB_THINGS[(n / 12 | 0) % CRAB_THINGS.length]() : LITTER[n % LITTER.length]();
+    // lying as the water left them: turned and leaning
+    g.rotateZ(((n * 5) % 7 - 3) * 0.14).rotateY(n * 1.7).translate(x, groundY(x, z) - 0.01, z);
+    geos.push(g);
+  }
+  return laid(scene, geos, 'sea-autumn-litter');
+}
+
+/** His things set in order by him, once she has found them: a row before `at`, across the direction it faces. */
+export function buildCrabShelf(scene: THREE.Scene, at: { x: number; z: number; facing: number }, groundY: (x: number, z: number) => number) {
+  const sx = Math.cos(at.facing), sz = -Math.sin(at.facing);
+  return laid(scene, CRAB_THINGS.map((thing, i) => {
+    const off = (i - (CRAB_THINGS.length - 1) / 2) * 0.55, x = at.x + sx * off, z = at.z + sz * off;
+    return thing().rotateY(at.facing).translate(x, groundY(x, z), z);
+  }), 'sea-autumn-made');
+}

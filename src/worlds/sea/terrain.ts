@@ -196,7 +196,10 @@ float ripple(vec2 p) {
   return m;
 }
 
-export function buildGround(segments: number): THREE.Mesh {
+const SILT = new THREE.Color('#8a7a5c');
+
+/** `silt` - the floor stirred up after the storm of the autumn (WORLD-31): darker, with a brown of its own. */
+export function buildGround(segments: number, silt = false): THREE.Mesh {
   const size = (HALF + 40) * 2;
   const geo = new THREE.PlaneGeometry(size, size, segments, segments);
   geo.rotateX(-Math.PI / 2);
@@ -204,7 +207,10 @@ export function buildGround(segments: number): THREE.Mesh {
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
     pos.setY(i, height(x, z));
-    groundColor(x, z, c); col.push(c.r, c.g, c.b);
+    groundColor(x, z, c);
+    // the silt lies in wide soft patches
+    if (silt) c.lerp(SILT, 0.3 + 0.25 * Math.sin(x * 0.23 + Math.sin(z * 0.17) * 2) * Math.sin(z * 0.29));
+    col.push(c.r, c.g, c.b);
   }
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   geo.computeVertexNormals();

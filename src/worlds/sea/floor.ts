@@ -73,7 +73,10 @@ export function placeFloorBits(seed = 37) {
 }
 
 /** The grass, the small things and the plankton in the scene; `update` every frame: where she is, the screen's scale of a point. */
-export function buildFloorLife(scene: THREE.Scene) {
+/** The water stirred up after the storm of the autumn: more of the motes, sandy. */
+const SILT_LOOK: MotesLook = { ...PLANKTON_LOOK, color: '#d9c08a', size: [0.09, 0.09], height: [0.2, 4], second: { color: '#b8a27a', share: 0.4 } };
+
+export function buildFloorLife(scene: THREE.Scene, silt = false) {
   const grass = grassTufts(scene, SEAGRASS, { ground: height, radius: HALF - 3, skip: bare, seed: 9, look: SEA_TUFT, range: 'one', density: () => 0.8 });
   for (const m of grass) m.name = 'sea-grass';
   const puts = placeFloorBits();
@@ -83,7 +86,7 @@ export function buildFloorLife(scene: THREE.Scene) {
   puts.forEach((t, i) => bits.setMatrixAt(i, put.compose(p.set(t.x, height(t.x, t.z) - 0.01, t.z), qq.setFromAxisAngle(up, t.rot), s.setScalar(t.s))));
   bits.computeBoundingSphere();
   scene.add(bits);
-  const plankton = motes(scene, PLANKTON, 0, PLANKTON_LOOK);
+  const plankton = motes(scene, silt ? PLANKTON * 2 : PLANKTON, 0, silt ? SILT_LOOK : PLANKTON_LOOK);
   // off the place of a task open in the world (tools/world-pass.mjs insideProblems: the sea grass stood on Khvylia's lock):
   // the copies there go under the floor while it is open, and come back after (a copy of no size would still stand there).
   // A copy is judged as the check judges it: the middle of its box, not its foot (a tuft leans off its foot), and at any
