@@ -3244,8 +3244,16 @@ export async function playWorld(h, o = {}) {
         await g(() => window.__game.heroPrints.age(1e4));
         await stand(run);
         await g((yaw) => { const h = window.__game.hero; h.heading = yaw; h.root.rotation.y = yaw; window.__game.cam.yaw = yaw + Math.PI; }, run.yaw);
+        // the cat set at its place beside her (src/game/companion.ts): a teleport moves her alone, and on a slow runner the cat
+        // was still on its way from afar, or held at a task's place, when she set off (red gate, 50 m off her prints)
+        await g(() => { const x = window.__game, h = x.hero, hp = h.root.position, c = x.cat.root.position;
+          const cx = hp.x + Math.cos(h.heading) * 0.9 - Math.sin(h.heading) * 0.6, cz = hp.z - Math.sin(h.heading) * 0.9 - Math.cos(h.heading) * 0.6;
+          c.set(cx, hp.y, cz); });   // its height the follow sets on the next frame
         await gameSeconds(0.5);
         const from = await g(() => ({ x: window.__game.hero.root.position.x, z: window.__game.hero.root.position.z }));
+        // its paws are asked for only when it went with her: beside her as she sets off and not held at a task's place
+        const catWith = await g(() => { const x = window.__game, h = x.hero.root.position, c = x.cat.root.position;
+          return { held: !!x.camTask, off: +Math.hypot(c.x - h.x, c.z - h.z).toFixed(2) }; });
         // the cat's way, sampled each frame: a world may hold it at a task's place (camTask.catAt) - its paws by what it went
         await g(() => { const c = window.__game.cat.root.position; window.__catWay = { at: { x: c.x, z: c.z }, went: 0, onWay: 0, frames: 0, lifted: 0, maxLift: 0, jumps: 0, off: 0 };
           const tick = () => { const w = window.__catWay; if (!w) return; const x = window.__game, p = x.cat.root.position, step = Math.hypot(p.x - w.at.x, p.z - w.at.z), lift = p.y - x.heroPrints.height(p.x, p.z);
@@ -3276,7 +3284,8 @@ export async function playWorld(h, o = {}) {
         const nearest = paws.length && laid.length ? Math.min(...paws.map((c) => Math.min(...laid.map((h) => Math.hypot(c.x - h.x, c.z - h.z))))) : Infinity;
         // a paw each CAT_STRIDE (0.24 m) of the cat's way on such ground: at least half of that, the way it went measured
         const pawsDue = Math.floor(catWent / 0.24 / 2);
-        if (run.cat && catWent >= 3) {
+        const catAsked = run.cat && catWent >= 3 && !catWith.held && catWith.off < 3;
+        if (catAsked) {
           if (paws.length < pawsDue) problems.push(`${paws.length} paw print(s) of the cat for its ${catWent} m beside her ${laid.length} (${catHow})`);
           else if (nearest > 2) problems.push(`the cat's paws ${nearest.toFixed(2)} m from her prints at the nearest`);
         }
@@ -3292,7 +3301,7 @@ export async function playWorld(h, o = {}) {
         if (stale.length) problems.push(`aged 120 s, ${stale.length} still lie`);
         if (!after.count && after.shown) problems.push('aged 120 s, none lies, yet the mesh is shown');
         if (problems.length) errors.push(`prints: ${mode} ${worldId}: walking ${went} m on ${run.ground} at ${run.x.toFixed(1)}, ${run.z.toFixed(1)}: ${problems.join('; ')}`);
-        console.log(`prints: «${worldId}» on ${run.ground}: ${went} m - ${laid.length} prints, the feet ${sides}, ${gaps.join(', ')} m apart; the cat went ${catWent} m on it (${catHow}): ${run.cat && catWent >= 3 ? `${paws.length} paws (${pawSides}), ${nearest.toFixed(2)} m from hers` : `not asked (${run.cat ? 'held, under 3 m' : 'its line off such ground'}): ${paws.length} paws`}; melted away in 120 s`);
+        console.log(`prints: «${worldId}» on ${run.ground}: ${went} m - ${laid.length} prints, the feet ${sides}, ${gaps.join(', ')} m apart; the cat went ${catWent} m on it (${catHow}): ${catAsked ? `${paws.length} paws (${pawSides}), ${nearest.toFixed(2)} m from hers` : `not asked (${!run.cat ? 'its line off such ground' : catWith.held ? 'held at a task\'s place' : catWith.off >= 3 ? `${catWith.off} m from her as she set off` : 'under 3 m on such ground'}): ${paws.length} paws`}; melted away in 120 s`);
       }
     }
   }
