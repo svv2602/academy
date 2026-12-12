@@ -2429,7 +2429,9 @@ export async function playWorld(h, o = {}) {
           return { x, y, r: Math.hypot(ex - x, ey - y), right: targets[i]?.right === true };
         });
       });
-      const stars0 = await g(() => window.__game.save.stars);
+      // the stars before the request: read by her, just before the first talk - a find she picks up on the way (the spots
+      // and the walk to the resident cross the world's finds: the sky's windmill island, 2026-12-12) is no star of it
+      let stars0 = 0;
       await g((s) => window.__game.season.set(s), season);
       try {
         await enter();
@@ -2446,6 +2448,7 @@ export async function playWorld(h, o = {}) {
         // the way to the resident: before them, then their ask
         const beside = async (dx, dz) => stand(await g(([id, x, z]) => { const f = window.__game.npcs.find((n) => n.def.id === id); return { x: f.pos.x + x, z: f.pos.z + z }; }, [check.resident, dx, dz]));
         await beside(2, 2);
+        stars0 = await g(() => window.__game.save.stars);
         if (check.first) {
           // the first talk: the search begins, nothing given yet; every place of it found as she would, by standing at it
           await g((id) => window.__game.talk(id), check.resident);
