@@ -9017,7 +9017,7 @@ try {
         if (!(await visible('#book'))) { await openBook(); await calm(); }
         // the scenes seen are the book's tab «Кадри»
         await tapOn('#bookTabs [data-tab=scenes]').catch((e) => storyFail(`the book has no tab of the scenes to open: ${why(e)}`));
-        await until(() => !document.getElementById('bookScenes').classList.contains('hidden'), null, 'the tab of the scenes did not open', 5);
+        await gameFor(() => !document.getElementById('bookScenes').classList.contains('hidden'), null, 5).catch(() => storyFail('the tab of the scenes did not open'));
         const b = await g(() => ({ buttons: [...document.querySelectorAll('#book .story-again')].map((e) => e.dataset.story),
           // the prologue first once seen (src/game/prologue.ts prologueInBook), then the world's scenes seen
           seen: [...[__game.prologue.book()?.id].filter(Boolean), ...__game.story.stories.map((s) => s.id).filter((id) => __game.save.worlds.fairy.flags?.[id] === true)], flags: JSON.stringify(__game.save.worlds.fairy.flags) }));
