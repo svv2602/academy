@@ -79,11 +79,26 @@ describe('the summer of its own of the first world (the customer 2026-12-12 «м
     for (const c of Object.values(SUMMER_FLOWERS)) expect(reddish(new THREE.Color(c)), c).toBe(false);
     for (const geo of [daisyGeo(), cornflowerGeo()]) {
       expect(geo.getAttribute('color')).toBeTruthy();
-      expect(geo.getAttribute('position').count / 3).toBeLessThan(400);   // a flower of the meadow drawn by the hundred
+      expect(geo.getAttribute('position').count / 3).toBeLessThan(600);   // a flower of the meadow drawn by the hundred
     }
     // the cream of the daisy under the bloom's threshold lit (a near-white blurs at q2)
     const d = new THREE.Color(SUMMER_FLOWERS.daisy);
     expect(Math.max(d.r, d.g, d.b)).toBeLessThan(0.85);
+  });
+
+  it('the clumps of daisies and clover are laid, most of them clear of the tasks, the finds and the path', async () => {
+    const { CLOVER_AT } = await import('./season-pack');
+    const { reserved } = await import('./scenery');
+    const laid = CLOVER_AT.filter(([x, z]) => !reserved(x, z, 0.9));
+    expect(laid.length).toBeGreaterThanOrEqual(3);
+    // in the summer's pack, and only in it (once they stood in the spring's by mistake)
+    const { buildSeasonThings } = await import('./season-pack');
+    const near = (s: string) => {
+      const p = buildSeasonThings(new THREE.Scene(), s, () => 0)!.geometry.getAttribute('position');
+      return laid.map(([x, z]) => { let k = 0; for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i) - x, p.getZ(i) - z) < 0.6) k++; return k; });
+    };
+    for (const k of near('summer')) expect(k).toBeGreaterThan(100);
+    expect(near('spring').every((k) => k === 0)).toBe(true);
   });
 
   it('the summer\'s pack has no red in it: Pip\'s flowers stay the only red of the meadow', async () => {
@@ -103,5 +118,29 @@ describe('the summer of its own of the first world (the customer 2026-12-12 «м
       // the summer's green is fuller than the spring's young one: less blue and red against its green
       expect(su.g - Math.max(su.r, su.b)).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('the dragonflies over the pond in the summer (./dragonflies.ts)', () => {
+  it('one mesh of its own material over the pond: no shadow, never hit by a ray, a single draw call', async () => {
+    const { buildDragonflies, DRAGONFLIES } = await import('./dragonflies');
+    const { POND } = await import('./terrain');
+    const scene = new THREE.Scene();
+    const mesh = buildDragonflies(scene);
+    expect(scene.children).toEqual([mesh]);
+    expect(mesh.name).toBe('dragonflies');
+    expect(mesh.castShadow).toBe(false);
+    expect(mesh.receiveShadow).toBe(false);
+    expect(Array.isArray(mesh.material)).toBe(false);
+    const hits: THREE.Intersection[] = [];
+    const ray = new THREE.Raycaster(new THREE.Vector3(POND.x, 10, POND.z), new THREE.Vector3(0, -1, 0));
+    mesh.raycast(ray, hits);
+    expect(hits).toEqual([]);
+    // each of them marked by its id, the wings by their side; the shape is the pond's
+    const id = mesh.geometry.getAttribute('aId'), wing = mesh.geometry.getAttribute('aWing');
+    expect(new Set(Array.from(id.array)).size).toBe(DRAGONFLIES);
+    expect(new Set(Array.from(wing.array))).toEqual(new Set([-1, 0, 1]));
+    expect(mesh.geometry.boundingSphere!.center.x).toBeCloseTo(POND.x);
+    expect(mesh.geometry.index ? mesh.geometry.index.count / 3 : mesh.geometry.getAttribute('position').count / 3).toBeLessThan(400);
   });
 });

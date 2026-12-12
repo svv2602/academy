@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { buildSeasonPack, placeAt as m4, seasonPart as part } from '../../game/season-things';
 import { DRIFTS, SLED } from './winter-pack';
 import { reserved } from './scenery';
+import { daisyParts } from './summer-flowers';
 
 /**
  * The places of the willow and of the heaps of leaves: those of the winter's drifts clear of the tasks, the finds and the
@@ -36,10 +37,18 @@ const SUN_PETAL = '#f7c21a', SUN_PETAL_DARK = '#e9a514', SUN_DISK = '#6a4220', S
 /** The bilberries (blue-black with a bloom) and their bushes; the wild strawberry's leaves and white flowers. */
 export const BILBERRY = '#3a3f8a';
 const BILBERRY_LEAF = '#4c9a3e', BILBERRY_LEAF_DARK = '#3b7f33', STRAW_LEAF = '#5aa646', BLOSSOM = '#e8e6dc', BLOSSOM_HEART = '#f2c22a';
+/**
+ * The clumps of daisies and clover of the summer (x, z): one by the path in her first view from the spawn, the others where
+ * the purple plant's blots were by the spawn meadow and the mushroom king's; those on a task, a find or the path are not
+ * laid (`reserved`, the test holds them clear).
+ */
+export const CLOVER_AT: readonly (readonly [number, number])[] = [[-2.3, 8.4], [-6.4, 12.8], [-2.6, -40.2], [0.2, -6.5]];
+const CLOVER = CLOVER_AT.filter(([x, z]) => !reserved(x, z, 0.9));
+const CLOVER_LEAF = '#4f9f3e', CLOVER_LEAF_DARK = '#3f8a37', CLOVER_HEAD = '#e9d6e2';
 /** m: how tall the sunflowers stand by the basket (lower than her eyes over the spawn meadow: no wall before the camera). */
 export const SUNFLOWER_H = [1.25, 1.1, 0.95] as const;
 
-/** A sunflower `h` tall at x, z: a stem, two broad leaves, a brown disk ringed by sixteen yellow petals, its face to `facing`. */
+/** A sunflower `h` tall at x, z: a stem, two broad leaves, a brown disk ringed by twelve yellow petals, its face to `facing`. */
 function sunflowerParts(out: THREE.BufferGeometry[], x: number, y: number, z: number, h: number, facing: number) {
   out.push(part(new THREE.CylinderGeometry(0.022, 0.032, h, 6), SUN_STEM, m4(x, y + h / 2, z)));
   for (const [s, t] of [[-1, 0.4], [1, 0.62]] as const) {
@@ -53,10 +62,10 @@ function sunflowerParts(out: THREE.BufferGeometry[], x: number, y: number, z: nu
   const face = new THREE.Matrix4().makeRotationX(Math.PI / 2 - 0.35);
   const at = (local: THREE.Matrix4) => new THREE.Matrix4().multiplyMatrices(head.matrixWorld, face).multiply(local);
   out.push(part(new THREE.CylinderGeometry(0.14, 0.15, 0.06, 12), SUN_DISK, at(new THREE.Matrix4())));
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2, r = 0.2;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2, r = 0.2;
     const local = new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -a, 0)), new THREE.Vector3(1, 1, 1));
-    out.push(part(new THREE.SphereGeometry(0.075, 4, 3).scale(1, 0.15, 0.4), i % 2 ? SUN_PETAL : SUN_PETAL_DARK, at(local)));
+    out.push(part(new THREE.OctahedronGeometry(0.075, 0).scale(1, 0.15, 0.4), i % 2 ? SUN_PETAL : SUN_PETAL_DARK, at(local)));
   }
 }
 
@@ -67,11 +76,11 @@ function summerParts(groundY: Y): THREE.BufferGeometry[] {
     // the basket of the spring's place, full of bilberries
     out.push(part(new THREE.CylinderGeometry(0.34, 0.26, 0.24, 14, 1, true), WICKER, m4(x, y + 0.12, z, facing)));
     out.push(part(new THREE.CircleGeometry(0.33, 14).rotateX(-Math.PI / 2), BILBERRY, m4(x, y + 0.2, z, facing)));
-    out.push(part(new THREE.TorusGeometry(0.33, 0.025, 5, 16, Math.PI), WICKER_DARK, m4(x, y + 0.22, z, facing)));
-    out.push(part(new THREE.TorusGeometry(0.34, 0.03, 5, 18), WICKER_DARK, m4(x, y + 0.24, z, 0, 1, 1, 1, Math.PI / 2)));
+    out.push(part(new THREE.TorusGeometry(0.33, 0.025, 4, 12, Math.PI), WICKER_DARK, m4(x, y + 0.22, z, facing)));
+    out.push(part(new THREE.TorusGeometry(0.34, 0.03, 4, 14), WICKER_DARK, m4(x, y + 0.24, z, 0, 1, 1, 1, Math.PI / 2)));
     for (let i = 0; i < 16; i++) {
       const a = i * 2.39996, r = 0.27 * Math.sqrt((i + 0.5) / 16);
-      out.push(part(new THREE.OctahedronGeometry(0.045, 1), BILBERRY, m4(x + Math.cos(a) * r, y + 0.23 + (1 - r / 0.27) * 0.04, z + Math.sin(a) * r)));
+      out.push(part(new THREE.OctahedronGeometry(0.045, 0), BILBERRY, m4(x + Math.cos(a) * r, y + 0.23 + (1 - r / 0.27) * 0.04, z + Math.sin(a) * r)));
     }
     // three sunflowers in a row by its side (the rock of the meadow stands behind it), their faces to the meadow
     const back = Math.atan2(x, z), fx = Math.sin(back), fz = Math.cos(back), sx = Math.cos(back), sz = -Math.sin(back);
@@ -87,7 +96,7 @@ function summerParts(groundY: Y): THREE.BufferGeometry[] {
       // a bilberry bush: low mounds of small leaves, the berries dotted over them
       for (let i = 0; i < 5; i++) {
         const a = i * 1.26 + k, d = i === 0 ? 0 : R * 0.6;
-        out.push(part(new THREE.IcosahedronGeometry(0.28, 1), i % 2 ? BILBERRY_LEAF_DARK : BILBERRY_LEAF, m4(x + Math.cos(a) * d, y + 0.14, z + Math.sin(a) * d, a, 1.2, 0.7, 1.1)));
+        out.push(part(new THREE.IcosahedronGeometry(0.28, 0), i % 2 ? BILBERRY_LEAF_DARK : BILBERRY_LEAF, m4(x + Math.cos(a) * d, y + 0.14, z + Math.sin(a) * d, a, 1.2, 0.7, 1.1)));
       }
       for (let i = 0; i < 22; i++) {
         const a = i * 2.39996 + k, t = Math.sqrt((i + 0.5) / 22), d = t * R * 1.05;
@@ -95,14 +104,14 @@ function summerParts(groundY: Y): THREE.BufferGeometry[] {
       }
     } else {
       // wild strawberries: three-leaved tufts low on the ground, small white flowers with a yellow heart over them
-      for (let i = 0; i < 9; i++) {
-        const a = i * 2.39996 + k, d = Math.sqrt((i + 0.5) / 9) * R * 1.1, lx = x + Math.cos(a) * d, lz = z + Math.sin(a) * d, ly = groundY(lx, lz);
+      for (let i = 0; i < 6; i++) {
+        const a = i * 2.39996 + k, d = Math.sqrt((i + 0.5) / 6) * R * 1.1, lx = x + Math.cos(a) * d, lz = z + Math.sin(a) * d, ly = groundY(lx, lz);
         for (let j = 0; j < 3; j++) {
           const b = a + (j / 3) * Math.PI * 2;
           out.push(part(new THREE.OctahedronGeometry(0.07, 0).scale(0.7, 0.18, 1), STRAW_LEAF, m4(lx + Math.cos(b) * 0.06, ly + 0.07, lz + Math.sin(b) * 0.06, -b + Math.PI / 2, 1, 1, 1, 0.25)));
         }
       }
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 4; i++) {
         const a = i * 2.1 + k * 0.7, d = R * (0.2 + (i % 3) * 0.3), fx = x + Math.cos(a) * d, fz = z + Math.sin(a) * d, fy = groundY(fx, fz) + 0.14;
         for (let j = 0; j < 5; j++) {
           const b = (j / 5) * Math.PI * 2;
@@ -112,6 +121,23 @@ function summerParts(groundY: Y): THREE.BufferGeometry[] {
       }
     }
   });
+  // clumps of daisies on a carpet of clover where the purple plant of the meadow stood (hidden since the summer has its
+  // pack; the lead 2026-12-12: «кустики ромашек и клевера на 3–4 места клякс», one by the path in her first view)
+  for (const [x, z] of CLOVER) {
+    const y = groundY(x, z);
+    for (let i = 0; i < 5; i++) {
+      const a = i * 2.39996, d = 0.5 * Math.sqrt((i + 0.5) / 5), lx = x + Math.cos(a) * d, lz = z + Math.sin(a) * d, ly = groundY(lx, lz);
+      for (let j = 0; j < 3; j++) {
+        const b = a * 1.7 + (j / 3) * Math.PI * 2;
+        out.push(part(new THREE.OctahedronGeometry(0.045, 0).scale(1, 0.2, 1), j % 2 ? CLOVER_LEAF : CLOVER_LEAF_DARK, m4(lx + Math.cos(b) * 0.04, ly + 0.06, lz + Math.sin(b) * 0.04, b)));
+      }
+      if (i % 3 === 1) out.push(part(new THREE.OctahedronGeometry(0.04, 0).scale(1, 1.2, 1), CLOVER_HEAD, m4(lx, ly + 0.13, lz)));
+    }
+    for (let i = 0; i < 5; i++) {
+      const a = i * 2.39996 + x, d = i === 0 ? 0 : 0.3, h = 0.42 + (i % 3) * 0.07;
+      daisyParts(out, x + Math.cos(a) * d, y, z + Math.sin(a) * d, h, a, 8);
+    }
+  }
   return out;
 }
 

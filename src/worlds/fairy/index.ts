@@ -78,6 +78,7 @@ import { CRYSTAL, PATCH, POND, SPAWN, WATER_Y, colliders, height, inRoom, pathDi
 import { isWinter, season as seasonNow, seasonAsked } from '../../game/season';
 import { coverScene } from '../../game/snow';
 import { buildSeasonThings } from './season-pack';
+import { buildDragonflies } from './dragonflies';
 import { COLLECT, DAILY_PLACES, support } from './collect';
 import { voices } from './voices';
 import { perform } from '../../game/hero-acts';
@@ -530,6 +531,8 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     // the things of the season in one draw call (./season-pack.ts): a basket of eggs and willow, sunflowers and bilberries,
     // or pumpkins, leaves and a sheaf
     buildSeasonThings(scene, seasonNow.now, g.groundY);
+    // the dragonflies over the pond in the summer (./dragonflies.ts): one draw call, no shadow, no tap
+    if (seasonNow.now === 'summer') buildDragonflies(scene);
   }
   return {
     frame, debug, book, lines: LINES, hud: () => `${shardCount(ws)}/${QUESTS.length}`, gear: characters.gear, items: () => items,

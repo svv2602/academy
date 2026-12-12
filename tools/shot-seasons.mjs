@@ -34,7 +34,10 @@ export async function seasonsBlock(x) {
   if (pack[0] !== 'ready') fail(`the pack of the seasons is not here: ${pack[0]}${pack[1] ? ` (${pack[1]})` : ''}`);
   let s = await state();
   if (!s.pack) fail('the pack is ready, but the game does not have its lines (seasonsHere)');
-  if (s.now !== 'summer' || s.snow !== 0) fail(`under ?debug the world is to keep the summer: ${JSON.stringify(s)}`);
+  // the summer of the first world has its own leaves (src/game/season.ts SUMMER_LOOK): its materials take the season's
+  // shader as well, so the summer is told by no winter's pack in the scene, not by no material covered
+  const winterPack = await g(() => !!window.__game.scene.getObjectByName('winter-pack'));
+  if (s.now !== 'summer' || winterPack) fail(`under ?debug the world is to keep the summer: ${JSON.stringify({ ...s, winterPack })}`);
   const stars0 = await g(() => __game.save.stars);
 
   // 2. the winter, from the next load

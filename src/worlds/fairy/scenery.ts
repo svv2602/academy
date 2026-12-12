@@ -43,8 +43,11 @@ export const PLANT_SATURATION = 0.3;
 const PINK_SINGLE = 2;
 /** The kinds of the meadow's flowers that are tulips in the spring, and their colour (the pink one stays: Pip's red flowers are made of it). */
 const SPRING_TULIPS: Partial<Record<number, string>> = { 1: TULIPS.lilac, 3: TULIPS.yellow };
-/** The same kinds in the summer: the daisies and the cornflowers (./summer-flowers.ts; the customer 2026-12-12 «можно менять лето»). */
-const SUMMER_KINDS: Partial<Record<number, () => THREE.BufferGeometry>> = { 1: cornflowerGeo, 3: daisyGeo };
+/**
+ * The kinds that are other flowers in the summer (./summer-flowers.ts; the customer 2026-12-12 «можно менять лето»): the group
+ * - clumps of daisies, one of the two yellow ones - cornflowers; the other yellow one stays (the yellow by the path).
+ */
+const SUMMER_KINDS: Partial<Record<number, () => THREE.BufferGeometry>> = { 0: daisyGeo, 1: cornflowerGeo };
 
 export const NEAR_TREES: readonly (readonly [string, number, number])[] = [
   ['CommonTree1', 8, 3], ['CommonTree2', 7.5, 3], ['CommonTree3', 6.5, 3], ['CommonTree4', 7, 3], ['CommonTree5', 6, 3],
@@ -241,7 +244,7 @@ export async function buildScenery(scene: THREE.Scene, density: number) {
   const more = scatter(MAGIC_FLOWERS * density, 0.2, drift, 58, mulberry32(4242));
   // in the spring two of the kinds are tulips (`SPRING_TULIPS`, ./tulips.ts): one geometry each in place of the
   // kit's flower - the same places, the same cells, no draw call more
-  // in the summer the same two kinds are daisies and cornflowers (`SUMMER_KINDS`, ./summer-flowers.ts)
+  // in the summer the group is daisies and one of the yellow ones cornflowers (`SUMMER_KINDS`, ./summer-flowers.ts)
   const ownGeo = season.now === 'spring' ? (k: number) => (SPRING_TULIPS[k] ? tulipGeo(SPRING_TULIPS[k]) : null)
     : season.now === 'summer' ? (k: number) => SUMMER_KINDS[k]?.() ?? null : () => null;
   const ownMat = season.now === 'spring' || season.now === 'summer' ? propMaterial(0.45) : null;
