@@ -54,6 +54,12 @@ const uk = {
   tyanuchka_fair_ask: 'Сьогодні ярмарок! Яка гиря врівноважить терези?',
   tyanuchka_fair_thanks: 'Рівно-рівно! Приходь ще на ярмарок!',
   sweet_autumn: 'Дивись, у Солодкій країні ярмарок: прапорці й кульки!',
+  // --- the summer of the Sweet Land (step 6): Kakao's harvest - his ask is the task's own question too - and its hints of
+  // the count by tens; the cat has no word of a summer
+  kakao_harvest_ask: 'Жнива! У кожному снопі десять колосків. Скільки колосків тут усього?',
+  kakao_harvest_thanks: 'Усе полічено! Буде борошно на пироги. Дякую!',
+  sweet_harvest_hint_1: 'Спочатку полічи снопи десятками.',
+  sweet_harvest_hint_2: 'Десять, двадцять, тридцять — а потім додай окремі колоски.',
 };
 
 const spoken = {
@@ -62,6 +68,7 @@ const spoken = {
   shustrik_snow_ask: 'joy', shustrik_whose_ask: 'joy', shustrik_snow_thanks: 'joy', forest_winter: 'joy',
   polosatik_flowers_ask: 'joy', polosatik_flowers_thanks: 'joy', sweet_spring: 'joy', sweet_flowers_hint_1: 'warm', sweet_flowers_hint_2: 'warm',
   tyanuchka_fair_ask: 'joy', tyanuchka_fair_thanks: 'joy', sweet_autumn: 'joy',
+  kakao_harvest_ask: 'joy', kakao_harvest_thanks: 'joy', sweet_harvest_hint_1: 'warm', sweet_harvest_hint_2: 'warm',
 } as const satisfies Record<keyof typeof uk, VoiceStyle>;
 
 /** The lines the residents say, each in its own voice. */
@@ -74,6 +81,7 @@ const cast = {
   queen_amulet: { world: 'fairy', who: 'queen' },
   polosatik_flowers_ask: { world: 'sweet', who: 'polosatik' }, polosatik_flowers_thanks: { world: 'sweet', who: 'polosatik' },
   tyanuchka_fair_ask: { world: 'sweet', who: 'tyanuchka' }, tyanuchka_fair_thanks: { world: 'sweet', who: 'tyanuchka' },
+  kakao_harvest_ask: { world: 'sweet', who: 'kakao' }, kakao_harvest_thanks: { world: 'sweet', who: 'kakao' },
 } as const satisfies Partial<Record<keyof typeof uk, { world: string; who: string }>>;
 
 /** A key of the pack's texts. */

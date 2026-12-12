@@ -41,6 +41,7 @@ import { generateHouse, showHouseInWorld } from './house';
 import { generateLock, showLockInWorld } from './lock';
 import { generateScales, showScalesInWorld } from './scales';
 import { showSortInWorld } from './sort';
+import { generateHarvest, showHarvestInWorld } from './harvest';
 import { generateSteps, showStepsInWorld } from './steps';
 import { PLAIN_LOOK, generateCompose, showComposeInWorld } from './compose';
 import { showStonesInWorld } from './stones';
@@ -77,6 +78,7 @@ const MIN_SHOWN_PX = 20;
 /** Each kind of task in the world by the name of its show, built at `level` as its world builds it. */
 const KINDS: Record<string, (level: number, upright: boolean) => Framed> = {
   showStonesInWorld: (l) => showStonesInWorld(new THREE.Scene(), order(l, createRng(`f-stones-${l}`)), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope() }),
+  showHarvestInWorld: (l, upright) => showHarvestInWorld(new THREE.Scene(), generateHarvest(l, createRng(`f-harvest-${l}`), { ask: 'kakao_harvest_ask' as never, tens: 'sweet_harvest_hint_1' as never, together: 'sweet_harvest_hint_2' as never }), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope(), upright }),
   showSnowmanInWorld: (l) => showSnowmanInWorld(new THREE.Scene(), order(l, createRng(`f-snowman-${l}`)), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope() }),
   showSortInWorld: (l) => showSortInWorld(new THREE.Scene(), sortTask(l, createRng(`f-sort-${l}`)), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope() }),
   showGladesInWorld: (l) => showGladesInWorld(new THREE.Scene(), compare(l, createRng(`f-glades-${l}`)), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope() }),

@@ -979,5 +979,9 @@
  "sweet_flowers_hint_2": ["Спершу знайди клумби такого кольору, а потім — такої форми.", "warm", "cat", "seasons"],
  "tyanuchka_fair_ask@Orus": ["Сьогодні ярмарок! Яка гиря врівноважить терези?", "joy", "tyanuchka", "seasons"],
  "tyanuchka_fair_thanks@Orus": ["Рівно-рівно! Приходь ще на ярмарок!", "joy", "tyanuchka", "seasons"],
- "sweet_autumn": ["Дивись, у Солодкій країні ярмарок: прапорці й кульки!", "joy", "cat", "seasons"]
+ "sweet_autumn": ["Дивись, у Солодкій країні ярмарок: прапорці й кульки!", "joy", "cat", "seasons"],
+ "kakao_harvest_ask@Charon": ["Жнива! У кожному снопі десять колосків. Скільки колосків тут усього?", "joy", "kakao", "seasons"],
+ "kakao_harvest_thanks@Charon": ["Усе полічено! Буде борошно на пироги. Дякую!", "joy", "kakao", "seasons"],
+ "sweet_harvest_hint_1": ["Спочатку полічи снопи десятками.", "warm", "cat", "seasons"],
+ "sweet_harvest_hint_2": ["Десять, двадцять, тридцять — а потім додай окремі колоски.", "warm", "cat", "seasons"]
 }

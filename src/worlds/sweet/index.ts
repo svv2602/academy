@@ -33,6 +33,8 @@ import { buildSweetWinterPack } from './winter-pack';
 import { dressSweetSpring } from './spring-look';
 import { BED, buildSweetSpringPack } from './spring-pack';
 import { dressSweetAutumn } from './autumn-look';
+import { STOOK, buildSweetSummerPack } from './summer-pack';
+import { generateHarvest, showHarvestInWorld } from '../../game/worldtasks/harvest';
 import { PRIZE, buildSweetAutumnPack } from './autumn-pack';
 import { isWinter, season, seasonAsked } from '../../game/season';
 import { generate as generateSort, generateTwo } from '../../game/tasks/sort';
@@ -300,8 +302,13 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
   });
   // the life of the land (WORLD-30): candy flowers and sprinkles on the ground, marshmallow bunnies, chocolate fish and
   // gummy snails; after everything with a collider, before the magic, which pales the flowers and livens them all
-  const life = buildSweetLife(scene);
-  buildSweetGrass(scene);
+  // in the summer the ground of the harvest before Kakao stays bare: a flower there would hide a sheaf or an ear
+  const miller = FRIENDS.find((c) => c.id === 'kakao')!;
+  const bare = season.now === 'summer'
+    ? [...colliders, { x: miller.x + Math.sin(miller.heading) * HARVEST_AT, z: miller.z + Math.cos(miller.heading) * HARVEST_AT, r: 2.2 }]
+    : colliders;
+  const life = buildSweetLife(scene, bare);
+  buildSweetGrass(scene, bare);
   const air = buildSweetAir(scene);
   // the cotton-candy clouds high over the hills (S2): pale with the land, pink with the rubies
   const clouds = buildSweetClouds(scene);
@@ -418,7 +425,19 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
       return watching(at, h, SNOWFLAKE_AWAY, player.play(showSortInWorld(scene, spec, at, g.hooksFor(n.def.emoji), { groundY, reach: reach(), scope, look: 'flowers' })));
     },
   };
+  // the summer, «Обжинки»: sheaves of ten and loose ears before Kakao, to the level of «Counting»
+  const harvestStep = {
+    skill: 'count' as const,
+    run: (n: Npc, level: number) => {
+      const h = n.def.heading;
+      const at = { x: n.pos.x + Math.sin(h) * HARVEST_AT, z: n.pos.z + Math.cos(h) * HARVEST_AT, facing: h + Math.PI };
+      const spec = generateHarvest(level, g.rng, { ask: 'kakao_harvest_ask' as SpokenKey, tens: 'sweet_harvest_hint_1' as SpokenKey, together: 'sweet_harvest_hint_2' as SpokenKey });
+      return watching(at, h, SNOWFLAKE_AWAY, player.play(showHarvestInWorld(scene, spec, at, g.hooksFor(n.def.emoji), { groundY, reach: reach(), scope, upright: (g.camera?.aspect ?? 1) < 1 })));
+    },
+  };
   const asks = {
+    // no word of the cat: the summer is the land's usual look
+    kakao: { key: SUMMER_KEY, on: () => season.now === 'summer' && seasonsHere() && seasonAsked(), task: harvestStep, top: 8, thanks: 'kakao_harvest_thanks' },
     pastila: { key: WINTER_KEY, on: () => season.now === 'winter' && seasonsHere() && seasonAsked(), task: snowflakeStep, top: 5, thanks: 'pastila_snow_thanks' },
     polosatik: { key: SPRING_KEY, on: () => season.now === 'spring' && seasonsHere() && seasonAsked(), task: flowersStep, top: 5, thanks: 'polosatik_flowers_thanks' },
     // the autumn, «Ярмарок»: the pumpkins on Tyanuchka's scales, to the level of «Making a number» (the weights only)
@@ -500,6 +519,8 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
     dressSweetSpring(scene, sky.sun);
     buildSweetSpringPack(scene, { groundY: g.groundY, made: save.year?.stickers?.[SPRING_KEY] === true });
   }
+  // the harvest of the summer: the sheaves by the mill (./summer-pack.ts), the look as it always was
+  if (season.now === 'summer') buildSweetSummerPack(scene, { groundY: g.groundY, made: save.year?.stickers?.[SUMMER_KEY] === true });
   // the fair of the autumn (./autumn-look.ts) and its flags, balloons, cake and pumpkins in one draw call (./autumn-pack.ts)
   if (season.now === 'autumn') {
     dressSweetAutumn(scene, sky.sun);
@@ -620,6 +641,10 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         seasonChecks: { spring: { key: SPRING_KEY, resident: 'polosatik', task: 'sort',
           kept: { x: BED.x + 0.8, z: BED.z + 3.4, look: { x: BED.x - 1.2, z: BED.z + 0.6 } }, spots: [
           { name: 'season-spring-fountain', where: 'the fountain and the figurine', x: ZONES.square.x - 4, z: ZONES.square.z + 10 },
+        ] }, summer: { key: SUMMER_KEY, resident: 'kakao', task: 'harvest', word: false,
+          kept: { x: STOOK.x + 0.8, z: STOOK.z + 3.4, look: { x: STOOK.x - 1.2, z: STOOK.z + 0.6 } }, spots: [
+          { name: 'season-summer-fountain', where: 'the fountain and the figurine', x: ZONES.square.x - 4, z: ZONES.square.z + 10 },
+          { name: 'season-summer-mill', where: 'the mill', x: ZONES.mill.x - 1, z: ZONES.mill.z - 8 },
         ] }, autumn: { key: AUTUMN_KEY, resident: 'tyanuchka', task: 'scales',
           kept: { x: PRIZE.x + 0.8, z: PRIZE.z + 3.4, look: { x: PRIZE.x - 1.2, z: PRIZE.z + 0.6 } }, spots: [
           { name: 'season-autumn-fountain', where: 'the fountain and the figurine', x: ZONES.square.x - 4, z: ZONES.square.z + 10 },
@@ -700,6 +725,9 @@ export const sweet: WorldDef<SweetLoads, WorldSky> = {
 export const WINTER_KEY = 'sweet:winter';
 export const SPRING_KEY = 'sweet:spring';
 export const AUTUMN_KEY = 'sweet:autumn';
+export const SUMMER_KEY = 'sweet:summer';
+/** m from Kakao to the middle of the harvest before him. */
+const HARVEST_AT = 2.9;
 /** m from Pastila to the hinge of the snowflake before her. */
 const SNOWFLAKE_AT = 2.6;
 /** m from Polosatik to the middle of the flower beds before him. */
