@@ -5,6 +5,7 @@ import { footGeometry, footVariant } from './tree-feet';
 import { ashGeometry } from './ash';
 import { fadeAtCamera, propMaterial } from '../../core/materials';
 import { mulberry32 } from '../../core/util';
+import { isWinter } from '../../game/season';
 import { ALTAR, ARRIVAL, HALF, HOLLOW, LANDMARKS, OAK, OWL_TREE, PATHS, ROUTE, SCALE, SECRET_CLEARINGS, STREAM, STREAM_HALF, ZONES, inMaze, type Place } from './layout';
 import { WATER_Y, colliders, height, lineDist, pathDist, streamDist } from './terrain';
 import { BIG_MUSHROOM, BIG_MUSHROOMS, BIG_MUSHROOM_WALL, bigMushroomAt } from './en-places';
@@ -161,6 +162,32 @@ export function leafyTrees(): Put[] {
 export { bridges } from './terrain';
 
 const mat = (color: string, extra: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, flatShading: true, ...extra });
+
+/** The stream's ice in the winter (WORLD-31 step 4, the concept «forest-winter»): its colours, how far in from each bank. */
+export const STREAM_ICE = { ice: '#e4f1f8', crack: '#b8d4e2', water: '#3f7f9a', from: 0.35, to: 0.75 } as const;
+/**
+ * The stream in the winter: a rim of ice from each bank - white-blue, nearly opaque, a few cracks - and the water dark and
+ * still in the middle. Its own material's shader, by `aAcross` (-1 a bank, 1 the other): no draw call, no triangle.
+ */
+function streamIce(m: THREE.MeshStandardMaterial) {
+  const c = (hex: string) => new THREE.Color(hex).toArray().map((v) => v.toFixed(3)).join(', ');
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = 'attribute float aAcross;\nvarying float vAcross;\nvarying vec2 vIceW;\n' + sh.vertexShader
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vAcross = aAcross;\n  vIceW = (modelMatrix * vec4(position, 1.0)).xz;');
+    sh.fragmentShader = 'varying float vAcross;\nvarying vec2 vIceW;\n' + sh.fragmentShader
+      .replace('#include <color_fragment>', `#include <color_fragment>
+  {
+    float wob = sin(vIceW.x * 1.7 + sin(vIceW.y * 0.9) * 2.0) * 0.08 + sin(vIceW.y * 3.1 + vIceW.x) * 0.04;
+    float ice = smoothstep(${STREAM_ICE.from.toFixed(2)}, ${STREAM_ICE.to.toFixed(2)}, abs(vAcross) + wob);
+    float crack = smoothstep(0.035, 0.0, abs(fract(vIceW.x * 0.45 + vIceW.y * 0.3 + wob * 3.0) - 0.5) - 0.46) * ice;
+    vec3 col = mix(vec3(${c(STREAM_ICE.water)}), vec3(${c(STREAM_ICE.ice)}), ice);
+    diffuseColor.rgb = mix(col, vec3(${c(STREAM_ICE.crack)}), crack * 0.6);
+    diffuseColor.a = mix(0.85, 0.97, ice);
+  }`);
+  };
+  m.customProgramCacheKey = () => 'forest-stream-ice';
+  m.roughness = 0.2;
+}
 
 /** One instanced mesh of `geo` at every `put`, standing on the ground; `y` lifts each. */
 function instances(scene: THREE.Scene, name: string, geo: THREE.BufferGeometry, material: THREE.Material, puts: readonly Put[], y = 0, shadow = true) {
@@ -331,15 +358,19 @@ export function buildScenery(scene: THREE.Scene, flora: Flora) {
 
   // the stream: a ribbon of water over its bed, and a bridge where a path crosses it
   const pts = STREAM.map((p) => new THREE.Vector3(p.x, 0, p.z));
-  const curve = new THREE.CatmullRomCurve3(pts), n = 160, pos: number[] = [], idx: number[] = [];
+  const curve = new THREE.CatmullRomCurve3(pts), n = 160, pos: number[] = [], idx: number[] = [], across: number[] = [];
   for (let i = 0; i <= n; i++) {
     const p = curve.getPoint(i / n), d = curve.getTangent(i / n), side = new THREE.Vector3(-d.z, 0, d.x).normalize().multiplyScalar(STREAM_HALF + 0.3);
     pos.push(p.x + side.x, WATER_Y, p.z + side.z, p.x - side.x, WATER_Y, p.z - side.z);
+    across.push(1, -1);
     if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
   }
   const water = new THREE.BufferGeometry();
   water.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); water.setIndex(idx); water.computeVertexNormals();
-  const stream = new THREE.Mesh(water, mat('#7cc6dc', { transparent: true, opacity: 0.8, roughness: 0.3, flatShading: false, side: THREE.DoubleSide }));
+  water.setAttribute('aAcross', new THREE.Float32BufferAttribute(across, 1));
+  const waterMat = mat('#7cc6dc', { transparent: true, opacity: 0.8, roughness: 0.3, flatShading: false, side: THREE.DoubleSide });
+  if (isWinter()) streamIce(waterMat);
+  const stream = new THREE.Mesh(water, waterMat);
   stream.name = 'stream'; stream.receiveShadow = true;
   scene.add(stream);
   // the bridges are Kenney's, with the other things of the forest (./decor.ts)

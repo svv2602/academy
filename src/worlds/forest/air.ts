@@ -73,16 +73,22 @@ export function fallingLeaves(scene: THREE.Scene, n = LEAVES_N, seed = 29) {
   return { pts, uCenter, uScale };
 }
 
-/** The motes and the leaves in the scene; `update` every frame: where she is, the screen's scale of a point. */
-export function buildAir(scene: THREE.Scene) {
-  const m = motes(scene, MOTES_N, 0, FOREST_MOTES);
-  const l = fallingLeaves(scene);
+/**
+ * The forest's winter (WORLD-31 step 4, docs/worlds/seasons.md): snowflakes falling slowly round her in place of the
+ * motes, and no leaves falling - one draw call fewer.
+ */
+export const FOREST_SNOWFALL: MotesLook = { color: [1, 1, 1], size: [0.07, 0.07], height: [0, 9], night: 0, fall: 0.7, seed: 17 };
+
+/** The motes and the leaves in the scene (in the winter the snowflakes alone); `update` every frame: where she is, the screen's scale of a point. */
+export function buildAir(scene: THREE.Scene, winter = false) {
+  const m = motes(scene, MOTES_N, 0, winter ? FOREST_SNOWFALL : FOREST_MOTES);
+  const l = winter ? null : fallingLeaves(scene);
   return {
-    leaves: l.pts,
+    leaves: l?.pts ?? null,
     update(at: THREE.Vector3, renderer: { domElement: { height: number } }, camera: THREE.PerspectiveCamera) {
       const scale = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
       m.uCenter.value.copy(at); m.uScale.value = scale;
-      l.uCenter.value.copy(at); l.uScale.value = scale;
+      if (l) { l.uCenter.value.copy(at); l.uScale.value = scale; }
     },
   };
 }

@@ -63,7 +63,7 @@ const SECRET_LOOK = 7;
 
 /** The arguments: { scales, q, pass, measure, out } or { error }. */
 export function readArgs(argv) {
-  const o = { scales: [1.6], q: 2, pass: true, way: true, measure: true, budget: false, built: false, out: join(root, 'shots-e2e', 'forest-grey') };
+  const o = { scales: [1.6], q: 2, pass: true, way: true, measure: true, budget: false, built: false, season: 'summer', out: join(root, 'shots-e2e', 'forest-grey') };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--no-pass') o.pass = false;
@@ -72,7 +72,12 @@ export function readArgs(argv) {
     else if (a === '--budget') { o.budget = true; o.pass = false; o.way = false; }
     // the grey build made already (the part "budget" of tools/worlds.mjs builds it once for the four worlds)
     else if (a === '--built') o.built = true;
-    else if (a === '--scales') {
+    // the season the measurements are of (WORLD-31 step 4: the forest's winter draws other things - the budget holds in each)
+    else if (a === '--season') {
+      const v = argv[++i];
+      if (!['summer', 'winter'].includes(v)) return { error: '--season takes summer or winter' };
+      o.season = v;
+    } else if (a === '--scales') {
       const v = (argv[++i] ?? '').split(',').map(Number);
       if (!v.length || v.some((x) => !(x >= 0.5 && x <= 3))) return { error: '--scales takes numbers 0.5-3, e.g. 1,1.6' };
       o.scales = v;
@@ -101,7 +106,7 @@ export const MAGIC_NEAR_POINT = 2;
 
 async function main() {
   const args = readArgs(process.argv.slice(2));
-  if (args.error) { console.error(`[grey] ${args.error}\nUsage: node tools/forest-grey.mjs [--scales 1,1.6] [--q 2] [--no-pass] [--no-way] [--no-measure] [--budget] [--built] [--out <dir>]`); process.exit(2); }
+  if (args.error) { console.error(`[grey] ${args.error}\nUsage: node tools/forest-grey.mjs [--scales 1,1.6] [--q 2] [--no-pass] [--no-way] [--no-measure] [--budget] [--built] [--season summer|winter] [--out <dir>]`); process.exit(2); }
   const port = Number(process.env.E2E_PORT || 4183);
   const dist = join(root, DIST);
   // ---- 1. the grey build ----
@@ -151,7 +156,7 @@ async function main() {
   const browser = await launch();
   const all = [];
   try {
-    for (const scale of args.scales) all.push(await measure(browser, url, scale, args.out, args.q, args.budget));
+    for (const scale of args.scales) all.push(await measure(browser, url, scale, args.out, args.q, args.budget, args.season));
   } finally { await browser.close(); server.close(); }
   writeFileSync(join(args.out, 'measures.json'), JSON.stringify(all, null, 1));
   if (all.some((m) => m.failed)) failed = true;
@@ -160,19 +165,23 @@ async function main() {
 }
 
 /** The measurements of one stretch of the map (see the head of the file). */
-async function measure(browser, url, scale, out, q = 2, budget = false) {
+async function measure(browser, url, scale, out, q = 2, budget = false, season = 'summer') {
   const ctx = await browser.newContext({ viewport: { ...VIEWPORTS.mobile }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.error('[grey] pageerror', e.message));
   // the mysterious stars (src/game/mystery-stars.ts): held for the pictures; for --budget a star at every place of the
   // world (the lever `all`, the worst case of their draw call - drawn by her within the world's showR)
-  await page.addInitScript((budget) => { for (const k of ['amw-gift-hold', 'amw-break-hold', budget ? 'amw-mystery-all' : 'amw-mystery-hold']) sessionStorage.setItem(k, '1'); }, budget);
+  // the season pinned before the load (src/game/season.ts SEASON_KEY): the forest is built in it
+  await page.addInitScript(([budget, season]) => { for (const k of ['amw-gift-hold', 'amw-break-hold', budget ? 'amw-mystery-all' : 'amw-mystery-hold']) sessionStorage.setItem(k, '1'); sessionStorage.setItem('amw-season', season); }, [budget, season]);
   await page.goto(`${url}?debug&q=${q}&world=forest&scale=${scale}`, { waitUntil: 'networkidle' });
   await page.waitForSelector('#play', { state: 'visible', timeout: 120000 });
   await page.click('#play');
   await page.waitForFunction(() => { const g = window.__game; if (!g) return false; if (g.story?.active) { g.story.skip(); return false; } if (g.flyoverPlayer?.active) { g.flyoverPlayer.skip(); return false; } return !g.busy; }, null, { timeout: 180000, polling: 300 });
   await page.evaluate(() => { for (const s of ['#debug', '#fps', '.debug', '#bubble']) document.querySelectorAll(s).forEach((e) => (e.style.visibility = 'hidden')); });
   const map = await page.evaluate(() => JSON.parse(JSON.stringify(__game.forestMap)));
+  const shown = await page.evaluate(() => __game.season?.state?.now ?? null);
+  if (shown !== season) throw new Error(`the forest shows the season "${shown}", not "${season}"`);
+  console.log(`[grey]   the season: ${season}`);
   // all the magic: the most the forest draws (the rays, the butterflies, every firefly) - the frame to measure
   await page.evaluate(() => __game.setMagic(1));
   if (Math.abs(map.scale - scale) > 1e-9) throw new Error(`the page plays the scale ${map.scale}, not ${scale}`);

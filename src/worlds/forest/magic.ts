@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { uSway } from '../../core/materials';
 import { damp, lerp } from '../../core/util';
+import { isWinter } from '../../game/season';
 import type { Game } from '../../game/context';
 import { PART_MAGIC, followMagic, partsMagic, partsTop, type Magic } from '../../game/magic';
 import type { WorldScope } from '../../game/scope';
@@ -33,6 +34,14 @@ export const MAGIC_LOOK = {
   sunPower: [2.3, 3.2], hemiPower: [1.2, 1.7],
   /** m: where the haze begins (it ends where it did: the camera sees just past it). */
   fogNear: [HALF * 0.9, HALF * 1.6],
+} as const;
+/**
+ * The evening of the forest's winter (WORLD-31 step 4, the concept «forest-winter»): a rose-lilac sky and haze, a
+ * paler sun - the peach and gold of the summer's evening turned the snow beige (the pictures of 2026-12-12). The magic
+ * still brings its gold.
+ */
+export const WINTER_MAGIC_LOOK = {
+  background: ['#efd3dc', '#f8dcc8'], haze: ['#e8d3df', '#f3dcd0'], sun: ['#ffdccc', '#ffe2c0'],
 } as const;
 /** The glow of the lights of the forest: with no magic and with all of it (all of it - as they were made). */
 export const MAGIC_GLOW: Record<string, readonly [number, number]> = {
@@ -168,7 +177,7 @@ export function createForestMagic(g: Game, scope: WorldScope, o: { sky: WorldSky
     }
     x.material = mine;
   });
-  const look = (k: 'background' | 'haze' | 'sun') => MAGIC_LOOK[k].map((c) => new THREE.Color(c));
+  const look = (k: 'background' | 'haze' | 'sun') => (isWinter() ? WINTER_MAGIC_LOOK : MAGIC_LOOK)[k].map((c) => new THREE.Color(c));
   const [bg0, bg1] = look('background'), [haze0, haze1] = look('haze'), [sun0, sun1] = look('sun');
   const rays = buildRays(scene, g.groundY, o.sky.sunOffset);
   // the dome of the sky and its clouds (./sky.ts): the dome's own steps follow the magic, the clouds glow warmer

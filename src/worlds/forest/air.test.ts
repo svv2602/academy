@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { LEAVES_N, MOTES_N, buildAir } from './air';
+import { FOREST_SNOWFALL, LEAVES_N, MOTES_N, buildAir } from './air';
 
 describe('the air of the forest', () => {
   it('motes and falling leaves: two draws of points round her, no triangles, no shadow; they follow her', () => {
@@ -16,5 +16,14 @@ describe('the air of the forest', () => {
       expect(u.uCenter.value.toArray()).toEqual([12, 1, -30]);
       expect(u.uScale.value).toBeCloseTo(768 / (2 * Math.tan((55 * Math.PI) / 360)));
     }
+  });
+
+  it('in the winter: the snowflakes alone, falling - no leaves, one draw of points fewer', () => {
+    const scene = new THREE.Scene(), air = buildAir(scene, true);
+    const pts = scene.children.filter((c) => (c as THREE.Points).isPoints) as THREE.Points[];
+    expect(pts).toHaveLength(1);
+    expect(air.leaves).toBeNull();
+    expect((pts[0].material as THREE.ShaderMaterial).defines.FALL).toBe(FOREST_SNOWFALL.fall!.toFixed(3));
+    air.update(new THREE.Vector3(1, 0, 2), { domElement: { height: 400 } }, new THREE.PerspectiveCamera());
   });
 });

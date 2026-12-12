@@ -46,6 +46,9 @@ import { bridges, buildScenery, leafyTrees, loadFlora, type Flora } from './scen
 import { FROM_HUB, arriveFrom, createHubWay } from './hub-way';
 import { buildDecor, loadDecor, type Decor } from './decor';
 import { FIND_CLEAR, FLOWERS, buildUndergrowth, loadUndergrowth, placePlants } from './undergrowth';
+import { WINTER_KEY, buildWinterPack, winterUnder } from './winter-pack';
+import { isWinter } from '../../game/season';
+import { coverScene } from '../../game/snow';
 import { KERB_FLOWERS, kerbGeometries, placeKerb } from './kerb';
 import { buildCritters } from './critters';
 import { buildGrass, placeGrass } from './grass';
@@ -60,7 +63,7 @@ import { FOREST_STORIES } from './story';
 import { strings } from './strings';
 import { voices } from './voices';
 import CLIPS from './clips.json';
-import { buildGround, colliders, ground } from './terrain';
+import { buildGround, colliders, ground, inTreeRoom } from './terrain';
 import { ROCK_WALL } from './hiding';
 import { OWLET_HEAP } from './owlet-hide';
 import { createOwletPlay, owletEpisode } from './owlet-play';
@@ -202,6 +205,11 @@ function buildSky(scene: THREE.Scene): WorldSky {
   return { sun: dome.sun, sunOffset: new THREE.Vector3(...SUN_OFFSET) };
 }
 
+/** The light from below in the winter: the snow's, not the moss's; the sky's a rose-lilac (./magic.ts WINTER_MAGIC_LOOK). */
+export const WINTER_GROUND_LIGHT = '#dfe2ee', WINTER_SKY_LIGHT = '#f2e2ee';
+/** Where Shustrik's heap of nuts lies once his request of the winter is done: m from where he stands. */
+export const WINTER_NUTS = { dx: 1.3, dz: 0.9 };
+
 /** The characters' models (the rest of the grey build is made of shapes; the heroine and the cat are the game's). */
 const loadForest = async (_scene: THREE.Scene, _save: Save, _touch: boolean, scope: WorldScope): Promise<ForestModels> => {
   const [rigs, flora, plants, decor, , chest] = await Promise.all([
@@ -256,14 +264,20 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   // placed, so every plant stays where it grew
   // the kerb of the paths (./kerb.ts): pebbles, mushrooms, leaves, clover and flowers baked into the same cells, after the plants
   const clearOf = [...FRIEND_CLEAR(), { x: ROOTS.x, z: ROOTS.z, r: ROOTS_R + 1.5 }, ...NOTE_CLEAR(), ...MYSTERY_ROCKS.map((p) => ({ ...p, r: ROCK_WALL + 0.4 }))];
-  const undergrowth = buildUndergrowth(scene, [...L.plants, ...kerbGeometries()], [...placePlants(undefined, clearOf), ...placeKerb(L.plants.length, clearOf)],
+  // in the winter (WORLD-31 step 4) the flowers, the berries, the leaves and the clover are under the snow: taken out after
+  // everything is placed, so every bush and stone stays where it grew
+  const winter = isWinter(), under = winterUnder(L.plants.length);
+  const undergrowth = buildUndergrowth(scene, [...L.plants, ...kerbGeometries()],
+    [...placePlants(undefined, clearOf), ...placeKerb(L.plants.length, clearOf)].filter((p) => !winter || !under.has(p.k)),
     new Set([FLOWERS, L.plants.length + KERB_FLOWERS]));
   for (const p of MYSTERY_ROCKS) colliders.push({ x: p.x, z: p.z, r: ROCK_WALL });
   const fireflies = buildFireflies(scene);
   // the grass of the glades and the paths' edges (./grass.ts): a pool of tufts round her, one draw call
-  const grass = buildGrass(scene, placeGrass(clearOf));
-  // the motes of light and the falling leaves round her (./air.ts): points, wrapped in the shader
-  const air = buildAir(scene);
+  // (in the winter under the snow: its pool not drawn - a draw call fewer)
+  const grass = buildGrass(scene, winter ? [] : placeGrass(clearOf));
+  grass.mesh.visible = !winter;
+  // the motes of light and the falling leaves round her (./air.ts): points, wrapped in the shader; in the winter snowflakes
+  const air = buildAir(scene, winter);
   // the robins on the crowns round the glades and the squirrels between the trees' feet (./critters.ts): no task's
   const critters = buildCritters(g, leafyTrees());
   // butterflies over the glades with no magic too (the liveliness of worlds 2-5): the game's one flock, no draw of their
@@ -477,6 +491,18 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
     await g.speech.line('forest_final_text', 'story');
     finaleOn = false; g.cam.focus = null;
   }).then(() => playStory(g, 'story_emerald')).then(() => g.speech.line('forest_free', 'hint', 6000));
+
+  // the forest's winter (WORLD-31 step 4): snow on what faces the sky, once everything stands - the heroine, the cat, the
+  // residents and the room in Shustrik's tree stay as they are - a light of the snow from below, and the things of the
+  // winter in one draw call (./winter-pack.ts)
+  if (winter) {
+    for (const o of scene.children) if (o instanceof THREE.HemisphereLight) { o.color.set(WINTER_SKY_LIGHT); o.groundColor.set(WINTER_GROUND_LIGHT); }
+    const p = new THREE.Vector3();
+    coverScene(scene, (o) => o === hero.root || o === g.cat.root || (o.getWorldPosition(p), inTreeRoom(p.x, p.z)));
+    const sq = FRIENDS.find((f) => f.id === 'shustrik')!;
+    buildWinterPack(scene, { groundY, center: ZONES.center, clear: clearOf,
+      nuts: save.year?.stickers?.[WINTER_KEY] === true ? { x: sq.x + WINTER_NUTS.dx, z: sq.z + WINTER_NUTS.dz } : null });
+  }
 
   return {
     frame: {

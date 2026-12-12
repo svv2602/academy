@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { cloudShade } from '../../game/cloud-shade';
+import { isWinter } from '../../game/season';
 import { fbm, smoothstep } from '../../core/util';
 import type { WorldGround } from '../../game/world';
 import { EDGE, HALF, PATHS, STREAM, STREAM_HALF, TREE_ROOM, type Place } from './layout';
@@ -98,12 +99,19 @@ export function height(x: number, z: number): number {
 
 const C = (hex: string) => new THREE.Color(hex);
 const moss = C('#6f9a5a'), moss2 = C('#86ad62'), path = C('#cdb48a'), water = C('#5aa7b8'), rim = C('#6d8a78');
-/** The colour of the ground: moss, the paths sandy, the stream's bed blue-green, the rim grey-green (grey build). */
-export function groundColor(x: number, z: number, out: THREE.Color): THREE.Color {
-  out.copy(moss).lerp(moss2, smoothstep(0.35, 0.7, fbm(x * 0.08, z * 0.08, 2)));
-  out.lerp(path, 1 - smoothstep(0.9, 1.8, pathDist(x, z)));
-  out.lerp(water, 1 - smoothstep(STREAM_HALF * 0.6, STREAM_HALF + 0.4, streamDist(x, z)));
-  return out.lerp(rim, smoothstep(HALF, HALF + 20, Math.hypot(x, z)));
+/**
+ * The forest's winter (WORLD-31 step 4, the concept «forest-winter»): snow with soft blue-lilac hollows - the evening's
+ * warm light tints it rose - the paths trodden to a warm beige, the stream's bed dark under its ice, the rim a pale lilac.
+ */
+const snowA = C('#eef2fa'), snowB = C('#dde5f3'), snowC = C('#e8e0f0'), pathW = C('#dcc7a8'), waterW = C('#5f93a8'), rimW = C('#d6dcef');
+/** The colour of the ground: moss, the paths sandy, the stream's bed blue-green, the rim grey-green (grey build); in the winter its snow. */
+export function groundColor(x: number, z: number, out: THREE.Color, winter = isWinter()): THREE.Color {
+  const n = fbm(x * 0.08, z * 0.08, 2);
+  if (winter) out.copy(snowA).lerp(snowB, smoothstep(0.4, 0.8, n) * 0.8).lerp(snowC, smoothstep(0.55, 0.9, fbm(x * 0.5 + 7, z * 0.5 + 3, 2)) * 0.4);
+  else out.copy(moss).lerp(moss2, smoothstep(0.35, 0.7, n));
+  out.lerp(winter ? pathW : path, 1 - smoothstep(0.9, 1.8, pathDist(x, z)));
+  out.lerp(winter ? waterW : water, 1 - smoothstep(STREAM_HALF * 0.6, STREAM_HALF + 0.4, streamDist(x, z)));
+  return out.lerp(winter ? rimW : rim, smoothstep(HALF, HALF + 20, Math.hypot(x, z)));
 }
 
 /** A round obstacle; `top` - over this height (m) a walker is above it (on a roof) and it does not hold her. */
@@ -196,5 +204,6 @@ export function buildGround(segments: number): THREE.Mesh {
   const mesh = new THREE.Mesh(geo, cloudShade(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })));
   mesh.receiveShadow = true;
   mesh.name = 'forest-ground';
+  mesh.userData.noSnow = true;   // its winter is in its own colours (groundColor), the paths and the stream's bed among them
   return mesh;
 }
