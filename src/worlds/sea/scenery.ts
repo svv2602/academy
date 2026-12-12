@@ -5,6 +5,7 @@ import { SPIRE_WALL } from './hiding';
 import { colliders, height, lineDist, pathDist } from './terrain';
 import { mat as style } from '../../core/style';
 import { buildLandmarks } from './landmarks';
+import { FLOWER_COLOURS, flowerGeometry, springFlowers } from './spring-flowers';
 import { FAR_RIDGES as FAR_RIDGES_N, FLOOR_LIVELY, farRidgeGeometry, farRidges, laminariaGeometry, richRockGeometry, rockMaterial, type Grove } from './sea-look';
 import { ANEMONE_COLOURS, KELP_COLOURS, REEF_COLOURS, REEF_KINDS, SHELL_COLOURS, anemoneGeometry, coralGeometry, kelpGeometry, shellGeometry, swayMaterial, type CoralKind } from './life';
 
@@ -149,11 +150,11 @@ const byKind = (puts: readonly Put[], kinds: readonly CoralKind[]) => {
 };
 
 /** The sea in the scene, and its colliders; `sway(time)` moves the kelp with the water; `throne.open(k)` opens the throne's lid; `partAt` - her place, the groves part round it (set each frame). `wreck`: the ship's model. */
-/** The colours of the corals in the spring (WORLD-31): richer and a touch lighter. */
-const inSpring = (colours: readonly string[]): string[] => colours.map((c) => `#${new THREE.Color(c).offsetHSL(0, 0.18, 0.04).getHexString()}`);
+/** The corals of the spring (WORLD-31): pink, yellow and lilac, far brighter than the rest of the year. */
+const SPRING_COLOURS = ['#ff3d8b', '#ffcf1f', '#a64dff', '#ff66c4', '#ffa51f', '#8656ff', '#ff5470'] as const;
 
 export function buildScenery(scene: THREE.Scene, wreck: THREE.Object3D | null = null, spring = false) {
-  const reefColours = spring ? inSpring(REEF_COLOURS) : REEF_COLOURS, floorColours = spring ? inSpring(FLOOR_LIVELY) : FLOOR_LIVELY;
+  const reefColours = spring ? SPRING_COLOURS : REEF_COLOURS, floorColours = spring ? SPRING_COLOURS : FLOOR_LIVELY;
   const { corals, kelp, rocks, rim, reef, anemones, sprinkle } = placeLife();
   for (const c of [...corals, ...reef]) colliders.push({ x: c.x, z: c.z, r: 0.35 * c.s });
   for (const r of rocks) colliders.push({ x: r.x, z: r.z, r: 0.9 * r.s });
@@ -168,6 +169,12 @@ export function buildScenery(scene: THREE.Scene, wreck: THREE.Object3D | null = 
   // the open floor's corals as lively as the reef's (2026-12-07, «живые цвета, пышные формы»): its five kinds, the floor's own brighter colours
   for (const [kind, puts] of byKind([...grow(corals, 1.6), ...grow(sprinkle, 1.6)], REEF_KINDS)) instances(scene, `corals-${kind}`, coralGeometry(kind), coralSway.material, puts, 0, true, floorColours);
   instances(scene, 'anemones', anemoneGeometry(), anemoneSway.material, anemones, 0, false, ANEMONE_COLOURS);
+  // the spring of the sea: flowers in bloom along the ways, one mesh (./spring-flowers.ts)
+  const flowers = spring ? swayMaterial(style.own('stone', '#ffffff') as THREE.MeshStandardMaterial, 0.6) : null;
+  if (flowers) {
+    flowers.material.vertexColors = true;
+    instances(scene, 'sea-spring-flowers', flowerGeometry(), flowers.material, springFlowers(), 0, false, FLOWER_COLOURS);
+  }
   // the kelp sways with the water (its shader bends it by height); the tall kelp past the edge too, slower and wider
   const kelpMat = swayMaterial(style.own('moss', '#ffffff') as THREE.MeshStandardMaterial, 0.35), rimMat = swayMaterial(style.own('moss', '#ffffff') as THREE.MeshStandardMaterial, 0.9);
   for (const m of [kelpMat.material, rimMat.material]) m.side = THREE.DoubleSide;
@@ -221,5 +228,5 @@ export function buildScenery(scene: THREE.Scene, wreck: THREE.Object3D | null = 
   const pearl = style.glow('#ffffff', 0.12, { emissive: '#e8d8f0', flatShading: true });
   instances(scene, 'shells', shellGeometry('fan'), pearl, shells.filter((_, i) => i % 3 !== 2), 0, true, SHELL_COLOURS);
   instances(scene, 'shells-spiral', shellGeometry('spiral'), pearl, shells.filter((_, i) => i % 3 === 2), 0, true, SHELL_COLOURS);
-  return { sway: (time: number) => { for (const m of [kelpMat, rimMat, coralSway, anemoneSway, groveMat]) m.time.value = time; shipSway(time); }, throne, partAt: partAt.value };
+  return { sway: (time: number) => { for (const m of [kelpMat, rimMat, coralSway, anemoneSway, groveMat, ...(flowers ? [flowers] : [])]) m.time.value = time; shipSway(time); }, throne, partAt: partAt.value };
 }

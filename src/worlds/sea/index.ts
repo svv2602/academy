@@ -31,7 +31,7 @@ import { isWinter, season as seasonOfPlace, seasonAsked, uSnow } from '../../gam
 import { seasonsHere } from '../../game/season-pack';
 import { generate as generateOrder } from '../../game/tasks/order';
 import { buildLanternGarland, showLanternsInWorld, type LanternsPlace } from './lanterns';
-import { FRY_TOP, buildSwimmingFry, fryThings, generateFry, type Swim } from './fry';
+import { FRY_TOP, buildSwimmingFry, clearAbout, fryThings, generateFry, type Swim } from './fry';
 import { showNumberBubblesInWorld } from './number-bubbles';
 import { buildFloorLife } from './floor';
 import { buildBigOnes } from './big';
@@ -77,8 +77,16 @@ const LANTERNS_AT = 4.4, LANTERNS_TOP = 5, LANTERNS_COUNT = 5;
 const WATCH_AWAY = 7;
 /** m from Bulk to the middle of the two schools of fry of his request. */
 const FRY_AT = 4.4;
-/** The schools of fry that swim about in the spring (WORLD-31): over the reef, by the square, the garden and the grotto. */
+/** m about the fry of the request in which no coral or flower stands while it is played. */
+const CLEAR_R = 6;
+/** A place `ahead` m before her as she comes in (she looks toward -z) and `right` m to her right. */
+const before = (ahead: number, right: number) => ({ x: SPAWN.x + right, z: SPAWN.z - ahead });
+/** The schools of fry that swim about in the spring (WORLD-31): three just past the way in - the sign of the season seen
+ * at once -, then over the reef, by the square, the garden and the grotto. */
 export const SPRING_FRY: readonly Swim[] = [
+  { ...before(4.5, -3), y: 1.3, r: 1.4, n: 10, size: 2.3 },
+  { ...before(6.5, 3.5), y: 1.6, r: 1.6, n: 12, size: 2.3 },
+  { ...before(11, -0.5), y: 1.8, r: 2.2, n: 12, size: 2.3 },
   { x: ZONES.reef.x - 4, y: 1.4, z: ZONES.reef.z - 3, r: 2.6, n: 12 },
   { x: ZONES.square.x + 5, y: 1.7, z: ZONES.square.z + 4, r: 3, n: 12 },
   { x: ZONES.garden.x - 3, y: 1.3, z: ZONES.garden.z - 4, r: 2.4, n: 10 },
@@ -452,6 +460,8 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   const watching = <T>(at: { x: number; z: number; facing: number }, played: Promise<T>) => {
     const beside = hero.root.position.clone(), x = at.x - Math.sin(at.facing) * WATCH_AWAY, z = at.z - Math.cos(at.facing) * WATCH_AWAY;
     hero.root.position.set(x, groundY(x, z), z);
+    // the cat goes with her: the frame of the task seats it beside the things, where it hides some of them
+    g.camTask?.catAt?.set(x + Math.cos(at.facing) * 0.8, groundY(x, z), z - Math.sin(at.facing) * 0.8);
     return played.finally(() => { hero.root.position.copy(beside); });
   };
   const lanternsStep = {
@@ -464,7 +474,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   // the request of the spring: how many fry in Bulk's two schools; done, a school of them stays by him
   const stay = () => {
     const d = FRIENDS.find((c) => c.id === 'bulk')!;
-    const made = buildSwimmingFry(scene, [{ x: d.x, y: 1.3, z: d.z, r: 1.9, n: 10 }], 'sea-spring-made', groundY);
+    const made = buildSwimmingFry(scene, [{ x: d.x, y: 1.3, z: d.z, r: 1.9, n: 10, size: 1.7 }], 'sea-spring-made', groundY);
     scope.own(made.dispose);
     return made;
   };
@@ -475,7 +485,9 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
       const heading = n.def.heading;
       const at = { x: n.pos.x + Math.sin(heading) * FRY_AT, z: n.pos.z + Math.cos(heading) * FRY_AT, facing: heading + Math.PI };
       const spec = generateFry(level, g.rng);
-      const res = await watching(at, player.play(showNumberBubblesInWorld(scene, spec, fryThings(spec.schools), at, g.hooksFor(n.def.emoji), { groundY, reach: g.touch ? 70 : 46, scope })));
+      // nothing grows before the fry while they are counted
+      const restore = clearAbout(scene, at, CLEAR_R);
+      const res = await watching(at, player.play(showNumberBubblesInWorld(scene, spec, fryThings(spec.schools), at, g.hooksFor(n.def.emoji), { groundY, reach: g.touch ? 70 : 46, scope }))).finally(restore);
       if (res.solved) stayed ??= stay();
       return res;
     },
@@ -668,6 +680,11 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
           { name: 'season-winter-entry', where: 'the way in', x: SPAWN.x, z: SPAWN.z },
           { name: 'season-winter-hold', where: 'the chest in the hold', x: secrets.at.ship_chest.x, z: secrets.at.ship_chest.z },
         ] },
+        // and of the spring: the school of fry that stays by Bulk a mesh of its own
+        seasonChecks: { spring: { key: SPRING_KEY, resident: 'bulk', task: 'fry', snowless: true, mesh: 'sea-spring-made', spots: [
+          { name: 'season-spring-entry', where: 'the way in', x: SPAWN.x, z: SPAWN.z },
+          { name: 'season-spring-reef', where: 'the reef', x: ZONES.reef.x + 9, z: ZONES.reef.z },
+        ] } },
         // the map as the measurements of the grey build read it (tools/sea-grey.mjs): its stretch, zones, ways, landmarks
         seaMap: { scale: SCALE, zones: ZONES, paths: PATHS, landmarks: LANDMARKS, route: ROUTE, swim: SWIM_HEIGHT, ground: (x: number, z: number) => groundY(x, z) },
         bubbles: () => ({ cat: waterOf(g)?.catBubble.visible === true }),

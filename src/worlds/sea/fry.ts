@@ -139,8 +139,29 @@ export function fryThings(schools: readonly number[]): AskedThings {
   };
 }
 
-/** A school that swims in a circle: its middle (the height over the floor in `y`), the radius, how many. */
-export interface Swim { x: number; y: number; z: number; r: number; n: number }
+/** A school that swims in a circle: its middle (the height over the floor in `y`), the radius, how many, its fry's size. */
+export interface Swim { x: number; y: number; z: number; r: number; n: number; size?: number }
+
+/** What grows on the floor and would stand before the fry of a request. */
+const GROWS = /^(reef-|corals-|anemones$|sea-spring-flowers$)/;
+
+/** The corals and the flowers within `r` m of the request's place, taken out of its frame; the call back puts them back. */
+export function clearAbout(scene: THREE.Scene, at: { x: number; z: number }, r: number): () => void {
+  const taken: { mesh: THREE.InstancedMesh; i: number; was: THREE.Matrix4 }[] = [];
+  const none = new THREE.Matrix4().makeScale(0, 0, 0);
+  scene.traverse((o) => {
+    if (!(o instanceof THREE.InstancedMesh) || !GROWS.test(o.name)) return;
+    for (let i = 0; i < o.count; i++) {
+      const was = new THREE.Matrix4();
+      o.getMatrixAt(i, was);
+      if (Math.hypot(was.elements[12] - at.x, was.elements[14] - at.z) > r) continue;
+      taken.push({ mesh: o, i, was });
+      o.setMatrixAt(i, none);
+      o.instanceMatrix.needsUpdate = true;
+    }
+  });
+  return () => { for (const t of taken) { t.mesh.setMatrixAt(t.i, t.was); t.mesh.instanceMatrix.needsUpdate = true; } };
+}
 
 /** The schools of fry of the spring about the sea, one mesh (a draw call); `update` swims them. */
 export function buildSwimmingFry(scene: THREE.Scene, swims: readonly Swim[], name: string, groundY: (x: number, z: number) => number) {
@@ -148,7 +169,7 @@ export function buildSwimmingFry(scene: THREE.Scene, swims: readonly Swim[], nam
   const geometry = fryGeometry(0), material = fryMaterial();
   const mesh = new THREE.InstancedMesh(geometry, material, total);
   mesh.name = name; mesh.castShadow = false;
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), size = new THREE.Vector3(1.15, 1.15, 1.15);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), size = new THREE.Vector3();
   const tints = [new THREE.Color(1, 1, 1), new THREE.Color(0.75, 0.9, 1.4)];
   const floors = swims.map((s) => groundY(s.x, s.z));
   const update = (t: number) => {
@@ -157,7 +178,7 @@ export function buildSwimmingFry(scene: THREE.Scene, swims: readonly Swim[], nam
       for (let i = 0; i < s.n; i++, k++) {
         const a = t * (0.9 / s.r) + (i / s.n) * Math.PI * 1.3, r = s.r * (0.8 + 0.2 * Math.sin(i * 2.4));
         p.set(s.x + Math.cos(a) * r, floors[j] + s.y + Math.sin(i * 1.9 + t * 1.3) * 0.16, s.z + Math.sin(a) * r);
-        mesh.setMatrixAt(k, m4.compose(p, q.setFromAxisAngle(up, -a - Math.PI / 2 + Math.sin(t * 5 + i) * 0.12), size));
+        mesh.setMatrixAt(k, m4.compose(p, q.setFromAxisAngle(up, -a - Math.PI / 2 + Math.sin(t * 5 + i) * 0.12), size.setScalar(s.size ?? 1.15)));
       }
     });
     mesh.instanceMatrix.needsUpdate = true;
