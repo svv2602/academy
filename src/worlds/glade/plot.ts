@@ -17,10 +17,11 @@ import { PLANTS } from '../../game/build/plants';
 import { GIFTS, giveSeed, partsOf, seedsOf, takeSeed } from '../../game/gifts';
 import { PEN_SHAPES, RARE_SHAPES } from '../../game/build/pieces';
 import { YARD_SHAPES } from '../../game/build/yard';
-import { SEASON_SHAPES } from '../../game/build/season-gifts';
+import { SEASON_OF, SEASON_SHAPES, isSeasonShape, requestOf } from '../../game/build/season-gifts';
 import { perform } from '../../game/hero-acts';
 import { giftIcon, giftText } from '../../game/gift-card';
 import { chooseOne } from '../../ui/choice-card';
+import { t, tf, type Key } from '../../ui/strings';
 import { tallOf } from '../../game/build/roof';
 import { BUILD_REACH, PLOT_KINDS, PLOT_SIZE, QUICK_FLAG, QUICK_STEP_S, growBeds, quickFirst, seedKinds, type BedState } from './plot-rules';
 
@@ -169,7 +170,15 @@ export function createPlot(g: Game, scope: WorldScope, hooks: PlotHooks = {}, wh
       ws: field, size: PLOT_SIZE, view, origin, yaw, stage, kinds: () => PLOT_KINDS,
       // the beautiful pieces she was given, every one ever given (never hidden: none left to put - dim, with its 0),
       // in the order of the worlds; one is put while some are left, its number on its button
-      gifts: () => GIFT_KINDS.filter((k) => (partsOf(g.save)[k] ?? 0) > 0),
+      // and the gifts of the seasons (WORLD-31): once one of a season is hers, every gift of that season shows - those not
+      // given yet dim, without a number, a finger on one telling the request it is for
+      gifts: () => {
+        const given = GIFT_KINDS.filter((k) => (partsOf(g.save)[k] ?? 0) > 0);
+        const seasons = new Set(given.filter(isSeasonShape).map((k) => SEASON_OF[k]));
+        return GIFT_KINDS.filter((k) => given.includes(k) || (isSeasonShape(k) && seasons.has(SEASON_OF[k])));
+      },
+      unearned: (k) => isSeasonShape(k) && (partsOf(g.save)[k] ?? 0) === 0,
+      hint: (k) => { const r = requestOf(k)?.replace(':', '_'); return r ? tf('build_gift_hint', { st: t(`year_st_${r}` as Key) }) : ''; },
       canPut: (k) => !GIFT_KINDS.includes(k) || free(k) > 0,
       count: (k) => (GIFT_KINDS.includes(k) ? free(k) : null),
       onPlaced: (kind) => {

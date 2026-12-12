@@ -21,6 +21,7 @@
  * A resident's game played again and solved (src/game/dialogue.ts) owes, once a day a world, a card of that world's
  * pieces (`oweWorld`; the day in the world's own state, ./gifts.ts `worldGiftDue`).
  */
+import { iconOf } from './build/icons';
 import type { Plant } from './build/plants';
 import { ICON } from './build/mode';
 import { speaking } from '../core/voice';
@@ -111,7 +112,7 @@ export function installGifts(g: Game): Gifts {
   const showSeason = () => {
     const kind = season[0];
     open = true; actionsAt = actionsNow();
-    void chooseOne(SEASON_CARD, [{ id: 'season_gift_0', icon: giftIcon({ part: kind }), text: `${t('season_gift')} ${giftText({ part: kind })}`, data: { gift: kind } }]).then((i) => {
+    void chooseOne(SEASON_CARD, [{ id: 'season_gift_0', icon: `<img src="${iconOf(kind)}" alt="" draggable="false">`, text: `${t('season_gift')} ${giftText({ part: kind })}`, data: { gift: kind } }]).then((i) => {
       open = false; calm = 0;
       if (i === -2) { withdrawn++; return; }          // taken away: the same gift at the next calm moment
       season.shift();

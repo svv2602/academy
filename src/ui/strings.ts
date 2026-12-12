@@ -366,7 +366,7 @@ const S = {
     // the garden by the Tree (part C3): the count of a ripe bed she stands by, a picture with its count - no task
     garden_count: '{fruit} На кущі {of}, зібрала {n} — ще {left}',
     // the building (src/game/build/mode.ts): a kind past the field's limit not put - why (not spoken)
-    build_kinds_full: 'На ділянці вже {n} різні деталі. Прибери якусь, щоб поставити нову.',
+    build_kinds_full: 'На ділянці вже {n} різні деталі. Прибери якусь, щоб поставити нову.', build_gift_hint: 'Цей подарунок — за прохання «{st}». Його видно на Карті року.',
     // the building's buttons, their titles (src/game/build/mode.ts; not spoken)
     build_turn: 'Повернути деталь', build_undo: 'Скасувати', build_house: 'Дім', build_garden: 'Город', build_yard: 'Двір', build_year: 'Рік', build_winter: 'Зима', build_spring: 'Весна', build_summer: 'Літо', build_autumn: 'Осінь',
     // --- the picture of a world from its pieces (PLAY-29, src/ui/picture.ts)

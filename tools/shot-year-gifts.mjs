@@ -3,9 +3,10 @@
 // online only, as the building - the place is a downloaded world). In order:
 //   1. two requests of the winter done before the gifts came (the stickers of the first world and of the forest in the
 //      save on the device, no piece given): loaded, each gift given once; at the first entry to the glade, on a calm
-//      screen, a card for each - «Подарунок для галявини!» with its name -, the tap on it shuts it; the glade keeps each told;
+//      screen, a card for each - «Подарунок для галявини!» with its name and its picture (public/build-icons) -, the tap on it shuts it; the glade keeps each told;
 //   2. loaded again: no card;
-//   3. the building: the tab «Рік», the family «Зима» holds the two, the sled chosen by a finger and put on an empty cell; its
+//   3. the building: the tab «Рік», the family «Зима» holds all five - the two given with their 1, the three not given dim
+//      with no number, a finger on one (the ice lantern) tells the request it is for -; the sled put on an empty cell; its
 //      number on the bar is 0 after; ✅; the save on the device still holds one sled given.
 // The page is taken back to its start screen with the save as the blocks before left it (the plot emptied for the block:
 // the block "build" fills it to its most kinds).
@@ -49,8 +50,12 @@ export async function yearGiftsBlock(x) {
     const shown = [];
     for (let i = 0; i < 2; i++) {
       if (!(await gameUntil(cardUp, null, 30))) fail(`card ${i + 1} of the gifts of the winter did not come in 30 s of game time: ${JSON.stringify(await g(() => __game.gifts.state()))}`);
-      const card = await g(() => ({ gift: document.querySelector('#seasonGiftCard [data-gift]')?.dataset.gift, text: document.querySelector('#seasonGiftCard')?.textContent ?? '' }));
+      const card = await g(() => ({ gift: document.querySelector('#seasonGiftCard [data-gift]')?.dataset.gift, text: document.querySelector('#seasonGiftCard')?.textContent ?? '',
+        src: document.querySelector('#seasonGiftCard [data-gift] .ic img')?.getAttribute('src') ?? null }));
       if (!card.text.includes('Подарунок для галявини')) fail(`the card of a gift says "${card.text}"`);
+      // its picture, not an emoji the phone's font draws its own way
+      if (!card.src?.endsWith(`build-icons/${card.gift}.webp`)) fail(`the card of ${card.gift} shows no picture of it: ${card.src}`);
+      if (!(await gameUntil(() => { const i = document.querySelector('#seasonGiftCard [data-gift] .ic img'); return !!i && i.complete && i.naturalWidth > 0; }, null, 10))) fail(`the picture of ${card.gift} on its card did not load`);
       shown.push(card.gift);
       await shot(`year-gift-${card.gift}`);
       await tapOn('#season_gift_0');
@@ -78,12 +83,22 @@ export async function yearGiftsBlock(x) {
     if ((await g(() => document.querySelector('#buildBar [data-group="year"]').textContent)) !== 'Рік') fail('the tab of the gifts of the seasons is not «Рік»');
     await tapAt(tab.x, tab.y);
     const fam = await g(() => [...document.querySelectorAll('#buildBar [data-family]')].map((b) => `${b.dataset.family}:${b.dataset.kinds}`));
-    if (fam.join(' ') !== 'winter:snowman sled' && fam.join(' ') !== 'winter:sled snowman') fail(`the families of «Рік»: ${fam.join(', ')}`);
+    if (fam.length !== 1 || !fam[0].startsWith('winter:') || fam[0].slice(7).split(' ').sort().join(' ') !== 'birdtable icelamp sled snowman sugarflake') fail(`the families of «Рік»: ${fam.join(', ')} - «Зима» with its five gifts expected`);
     const famAt = await center('#buildBar [data-family="winter"]');
     await tapAt(famAt.x, famAt.y);
     const sled = await center('#buildSwatch [data-kind="sled"]');
     if (!sled) fail('the sled is not in the row of «Зима»');
+    // every gift of the winter in the row: the two given with their 1, the three not given yet dim with no number
+    const row = await g(() => [...document.querySelectorAll('#buildSwatch [data-kind]')].map((b) => ({ kind: b.dataset.kind, n: b.querySelector('.n')?.textContent ?? null, dim: b.classList.contains('none') })));
+    const rowWrong = row.filter((r) => (['sled', 'snowman'].includes(r.kind) ? r.n !== '1' || r.dim : r.n !== null || !r.dim));
+    if (row.length !== 5 || rowWrong.length) fail(`the row of «Зима»: ${JSON.stringify(row)} - the sled and the snowman with 1, the other three dim with no number`);
     await shot('year-gifts-row');
+    // a finger on one not given: the note says the request it comes for, and it is not chosen
+    const lamp = await center('#buildSwatch [data-kind="icelamp"]');
+    await tapAt(lamp.x, lamp.y);
+    const hinted = await g(() => ({ note: document.querySelector('#buildNote:not(.hidden)')?.textContent ?? '', row: !!document.querySelector('#buildSwatch:not(.hidden) [data-kind="icelamp"]') }));
+    if (!hinted.note.includes('Вогники під кригою') || !hinted.row) fail(`a finger on the ice lantern not given: ${JSON.stringify(hinted)} - the note of its request, the row still open`);
+    await shot('year-gifts-hint');
     await tapAt(sled.x, sled.y);
     // an empty cell (the blocks before built on the plot) that a finger reaches - no row of the bar, button or side
     // over it -, the nearest to the middle of the view
@@ -103,7 +118,7 @@ export async function yearGiftsBlock(x) {
     if (!(await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10))) fail('✅ did not close the building');
     const stored = await g(() => { const s = JSON.parse(localStorage.getItem('amw-save') || '{}'); return { sled: s.parts?.sled ?? 0, snowman: s.parts?.snowman ?? 0 }; });
     if (stored.sled !== 1 || stored.snowman !== 1) fail(`the save on the device after the sled put: ${JSON.stringify(stored)} - one of each given`);
-    console.log(`year-gifts: two requests of the winter done before: the snowman and the sled given once each, their cards (${shown.join(', ')}) at the first entry to the glade, none after a reload; the tab «Рік», the family «Зима» - the sled put by a finger, 0 left, still one given in the save`);
+    console.log(`year-gifts: two requests of the winter done before: the snowman and the sled given once each, their cards (${shown.join(', ')}) with their pictures at the first entry to the glade, none after a reload; the tab «Рік», the family «Зима» with all five - the three not given dim, a finger on the ice lantern tells its request -, the sled put by a finger, 0 left, still one given in the save`);
   } finally {
     // the save as the blocks before left it, put back in the game's own (its way out writes it to the device)
     if (saved0) await g((t) => { const s = __game.save; for (const k of Object.keys(s)) delete s[k]; Object.assign(s, JSON.parse(t)); localStorage.setItem('amw-save', t); }, saved0);

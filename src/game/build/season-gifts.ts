@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { PALETTE } from '../../core/style';
 import type { Season } from '../season';
-import { ball, box, coloured, gem, lampGlow, merge, post, type Part } from './parts';
+import { ball, box, coloured, gem, merge, post, type Part } from './parts';
 
 /** The gifts of the winter, by the worlds' order: the first world, the forest, the sea, the Sweet Land, the sky. */
 export const WINTER_GIFTS = ['snowman', 'sled', 'icelamp', 'sugarflake', 'birdtable'] as const;
@@ -24,7 +24,7 @@ export const SEASON_GIFT: Readonly<Record<string, SeasonShape>> = {
 export const SEASON_OF: Readonly<Record<SeasonShape, Season>> = Object.fromEntries(SEASON_SHAPES.map((s) => [s, 'winter'])) as Record<SeasonShape, Season>;
 
 /**
- * What a gift does on the plot (./pieces.ts ROLE): the ice lantern lights as a lantern; the snowman and the sled stand
+ * What a gift does on the plot (./pieces.ts ROLE): the ice lantern stands as a lantern; the snowman and the sled stand
  * in her way as a bench; the others in nobody's way (`decor`: the sugar snowflake and the bird table on their posts).
  */
 export const SEASON_ROLE: Readonly<Record<SeasonShape, string>> = {
@@ -33,8 +33,11 @@ export const SEASON_ROLE: Readonly<Record<SeasonShape, string>> = {
 
 export const isSeasonShape = (s: string): s is SeasonShape => (SEASON_SHAPES as readonly string[]).includes(s);
 
+/** The request a gift is for: its sticker's key `<world>:<season>` (the hint of a gift not given yet names it). */
+export const requestOf = (kind: string): string | undefined => Object.keys(SEASON_GIFT).find((k) => SEASON_GIFT[k] === kind);
+
 const P = PALETTE;
-const SNOW = '#f4f7ff', SNOW_SHADE = '#dfe6f6', ICE = '#cfe9ff', ICE_DEEP = '#9fcbef', CARROT = '#ff8a3d', COAL = '#3a3040';
+const LIGHT = '#ffd98a', SNOW = '#f4f7ff', SNOW_SHADE = '#dfe6f6', ICE = '#cfe9ff', ICE_DEEP = '#9fcbef', CARROT = '#ff8a3d', COAL = '#3a3040';
 /** A round smoother than the bars' gems (a snowball): an icosahedron split once. */
 const round = (r: number, x: number, y: number, z: number, colour: string, sy = 1) =>
   coloured(new THREE.IcosahedronGeometry(r, 1).scale(1, sy, 1).translate(x, y, z), colour);
@@ -72,13 +75,22 @@ export function seasonGeometry(shape: SeasonShape): { body: THREE.BufferGeometry
         coloured(new THREE.TorusGeometry(0.16, 0.014, 4, 12, Math.PI).rotateX(-Math.PI / 2 - 0.4).translate(0, 0.2, 0.42), '#e0565b')]) };
     }
     case 'icelamp': {
-      // a lantern of ice: blocks of ice stacked into a pillar, a lantern of clear ice on top - its light where every
-      // lantern's is (./parts.ts lampGlow), so it lights the plot as one
-      const blocks = [0, 1, 2, 3, 4].map((i) => box(0.3 - i * 0.02, 0.24, 0.3 - i * 0.02, 0, i * 0.25, 0, i % 2 ? ICE : ICE_DEEP, i * 0.35));
-      return { body: merge([coloured(new THREE.CylinderGeometry(0.28, 0.32, 0.06, 10).translate(0, 0.03, 0), SNOW_SHADE), ...blocks,
-        ...[-0.11, 0.11].flatMap((x) => [-0.11, 0.11].map((z) => box(0.04, 0.26, 0.04, x, 1.3, z, ICE_DEEP))),
-        box(0.3, 0.04, 0.3, 0, 1.26, 0, ICE), coloured(new THREE.ConeGeometry(0.2, 0.16, 4).rotateY(Math.PI / 4).translate(0, 1.64, 0), SNOW),
-        gem(0.04, 0, 1.75, 0, ICE)]), glow: lampGlow() };
+      // a lantern of ice on a mound of snow: low and wide - a square lantern of ice, its corners and rims of deep ice, the
+      // light inside it warm through the glass; a little roof with snow on it and a ring on top to carry it by. Its light
+      // is in its colour: the plot's glowing mesh is the plain lantern's, at a lantern's height (./render.ts LIT)
+      const corners = [-0.15, 0.15].flatMap((x) => [-0.15, 0.15].map((z) => [x, z] as const));
+      return { body: merge([
+        coloured(new THREE.CylinderGeometry(0.34, 0.44, 0.12, 10).translate(0, 0.06, 0), SNOW_SHADE),
+        coloured(new THREE.CylinderGeometry(0.24, 0.34, 0.1, 10).translate(0, 0.17, 0), SNOW),
+        box(0.46, 0.05, 0.46, 0, 0.22, 0, ICE_DEEP),
+        coloured(new THREE.CylinderGeometry(0.17, 0.17, 0.42, 6).translate(0, 0.48, 0), LIGHT),
+        ...corners.map(([x, z]) => box(0.07, 0.48, 0.07, x, 0.27, z, ICE_DEEP)),
+        ...corners.map(([x, z]) => gem(0.045, x, 0.5, z, ICE)),
+        box(0.42, 0.05, 0.42, 0, 0.27, 0, ICE_DEEP), box(0.44, 0.05, 0.44, 0, 0.73, 0, ICE_DEEP),
+        coloured(new THREE.ConeGeometry(0.33, 0.18, 4).rotateY(Math.PI / 4).translate(0, 0.87, 0), ICE),
+        coloured(new THREE.ConeGeometry(0.22, 0.1, 4).rotateY(Math.PI / 4).translate(0, 0.93, 0), SNOW),
+        coloured(new THREE.TorusGeometry(0.07, 0.018, 4, 10).translate(0, 1.06, 0), ICE_DEEP),
+      ]) };
     }
     case 'sugarflake': {
       // a big snowflake of sugar on a striped candy stick: six arms, two twigs on each, a sweet in the middle

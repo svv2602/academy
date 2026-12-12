@@ -121,6 +121,13 @@ export interface BuildOptions {
   canPut?(kind: string): boolean;
   /** The number on a kind's button: how many more may be put (a gift); null - none (a plain kind). */
   count?(kind: string): number | null;
+  /**
+   * A kind shown before it is hers (a gift of a season not given yet, ./season-gifts.ts): dim, no number, never chosen -
+   * a finger on it shows `hint` over the plot.
+   */
+  unearned?(kind: string): boolean;
+  /** The note a finger on an unearned kind shows: where it comes from. */
+  hint?(kind: string): string;
   /** Where she stands as the building ends (the place's gate); by default the plot's near edge. */
   readonly exit?: { x: number; z: number };
   /** After each piece put: its kind and how many of it stand now (the cat's words, the rewards). */
@@ -230,7 +237,7 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
   const gifts = o.gifts?.() ?? [], have = [...new Set([...o.kinds(), ...gifts])];
   const families = new Map<string, string[]>();
   for (const k of have) { const f = familyOf(k); families.set(f, [...(families.get(f) ?? []), k]); }
-  const pickOf = new Map<string, string>([...families].map(([f, ks]) => [f, ks[0]]));     // the kind each family's button puts
+  const pickOf = new Map<string, string>([...families].map(([f, ks]) => [f, ks.find((k) => !o.unearned?.(k)) ?? ks[0]]));     // the kind each family's button puts
   let group: Group = GROUPS.find((gr) => [...families.keys()].some((f) => groupOf(f) === gr)) ?? 'house';
   chosen = pickOf.get([...families.keys()].find((f) => groupOf(f) === group) ?? '') ?? chosen;
   // the tabs shown are the groups she has something of; the room of the bar counts the three first ones always, as
@@ -272,15 +279,19 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
     swatchOf = f;
     if (!f) { swatch.className = 'hidden'; swatch.replaceChildren(); return; }
     swatch.replaceChildren(...families.get(f)!.map((k) => {
-      const b = button('', () => { pickOf.set(f, k); chosen = k; swatchFor(null); lay(); }, 'piece');
+      const b = button('', () => {
+        if (o.unearned?.(k)) { tell(o.hint?.(k) ?? ''); return; }
+        pickOf.set(f, k); chosen = k; swatchFor(null); lay();
+      }, 'piece');
       b.dataset.kind = k; face(b, k);
       return b;
     }));
     swatch.className = '';
     numbers();
   };
-  const badge = (b: HTMLElement, n: number | null) => {
+  const badge = (b: HTMLElement, n: number | null, unearned = false) => {
     let el = b.querySelector('.n') as HTMLElement | null;
+    if (unearned) { el?.remove(); b.classList.add('none'); return; }
     if (n === null) { el?.remove(); b.classList.remove('none'); return; }
     if (!el) { el = document.createElement('b'); el.className = 'n'; b.append(el); }
     el.textContent = String(n);
@@ -289,7 +300,7 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
   /** The numbers of the gifts left: on each kind of the row, and on a family's button for the kind it puts. */
   const numbers = () => {
     for (const [f, b] of famBtn) badge(b, o.count?.(pickOf.get(f)!) ?? null);
-    for (const b of swatch.querySelectorAll<HTMLElement>('[data-kind]')) badge(b, o.count?.(b.dataset.kind!) ?? null);
+    for (const b of swatch.querySelectorAll<HTMLElement>('[data-kind]')) badge(b, o.count?.(b.dataset.kind!) ?? null, !!o.unearned?.(b.dataset.kind!));
   };
   /** The bar laid for the group shown: its tabs, its families (each with the face of the kind it puts), the tools. */
   const lay = () => {
@@ -311,11 +322,14 @@ export async function openBuild(g: Game, o: BuildOptions): Promise<BuildEnd | nu
   // a kind past the field's MAX_KINDS (./grid.ts) is not put, and she is told why: a note over the plot, no voice
   const note = document.createElement('div'); note.id = 'buildNote'; note.className = 'hidden';
   let noteTimer: ReturnType<typeof setTimeout> | null = null;
-  const full = (kind: string) => {
-    if (kindFits(grid, kind)) return false;
-    note.textContent = tf('build_kinds_full', { n: MAX_KINDS }); note.className = '';
+  const tell = (text: string) => {
+    note.textContent = text; note.className = '';
     if (noteTimer) clearTimeout(noteTimer);
     noteTimer = setTimeout(() => { note.className = 'hidden'; }, 3500);
+  };
+  const full = (kind: string) => {
+    if (kindFits(grid, kind)) return false;
+    tell(tf('build_kinds_full', { n: MAX_KINDS }));
     return true;
   };
   const may = (kind: string) => (o.canPut?.(kind) ?? true) && !full(kind);
