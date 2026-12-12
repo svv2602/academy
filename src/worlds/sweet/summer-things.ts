@@ -21,11 +21,11 @@ export const CART: Spot = { x: 35.1, z: -11.6 };
 /** The picnic by the river, on the mill's bank. */
 export const PICNIC: Spot = { x: 15, z: 36 };
 /** m: what each takes of the ground (the flowers and the grass keep out of it). */
-export const BERRIES_R = 0.9, CART_R = 1.4, PICNIC_R = 1.6, WHEEL_R = 0.4;
+export const BERRIES_R = 0.9, CART_R = 1.4, PICNIC_R = 1.6, WHEEL_R = 0.55;
 /** The blades of a pinwheel: five, so that it never reads as a cross at rest. */
 export const BLADES = 5;
 /** m: a pinwheel stands this far from the middle line of a way, its hub this high; one every this far along a way. */
-const WHEEL_OFF = 1.9, HUB = 1.15, WHEEL_STEP = 9, WHEELS = 16;
+const WHEEL_OFF = 1.9, HUB = 1.35, WHEEL_STEP = 9, WHEELS = 16;
 
 /** Where the pinwheels stand: along the ways, on their two sides in turn, turned to face the way. */
 export function pinwheelSpots(blocked: readonly Collider[]): (Spot & { yaw: number })[] {
@@ -172,7 +172,7 @@ export function rotorGeometry(): THREE.BufferGeometry {
   const colours = [RED, SUN, BLUE, '#7bd36a', '#b78bff'];
   const parts: Part[] = Array.from({ length: BLADES }, (_, i) => {
     const sail = new THREE.BufferGeometry();
-    sail.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0.42, 0.02, 0, 0.3, 0.27, 0.07], 3));
+    sail.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0.58, 0.03, 0, 0.42, 0.37, 0.1], 3));
     sail.computeVertexNormals();
     return [sail.rotateZ((i / BLADES) * Math.PI * 2), colours[i]];
   });
