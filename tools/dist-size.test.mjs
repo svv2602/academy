@@ -31,11 +31,11 @@ function withPacks(files, ids, cache = 'packs') {
 const LIST = (dir) => statSync(join(dir, 'packs.json')).size;
 
 describe('the size budget of the build', () => {
-  it('is the one of docs/15-tech.md: 12 MB for the game (back from 12.5 once the worlds\' code left the installation), 9 MB for the voice, 1 MB per file', () => {
-    expect([MAX_DIST, MAX_VOICE, MAX_DIST_FILE]).toEqual([12_000_000, 9_200_000, 1_000_000]);
+  it('is the one of docs/15-tech.md: 13.5 MB for the game (the customer, 2026-12-12: the new heroine in the installation), 9.2 MB for the voice, 1 MB per file', () => {
+    expect([MAX_DIST, MAX_VOICE, MAX_DIST_FILE]).toEqual([13_500_000, 9_200_000, 1_000_000]);
   });
 
-  it('counts the voice apart: clips do not use up the game\'s 12 MB, and the voice has its own limit', () => {
+  it('counts the voice apart: clips do not use up the game\'s 13.5 MB, and the voice has its own limit', () => {
     const r = checkDistSize(folder({ 'a.glb': 900, 'voice/x.mp3': 900, 'voice/y.mp3': 900 }), 1000, 1000, 2000);
     expect(r.problems).toEqual([]);
     expect([r.total, r.voice, r.files]).toEqual([900, 1800, 3]);
@@ -280,7 +280,7 @@ describe('the size budget of every world', () => {
     ]);
   });
 
-  it('fails the core with the first world above 12 MB without voice, naming the group; a next world does not use it up', () => {
+  it('fails the core with the first world above 13.5 MB without voice, naming the group; a next world does not use it up', () => {
     // 1000 of the first load and 1000 of a next world: each within its own limit
     const fits = checkDistSize(folder({ 'assets/index.js': 600, 'models/nature2/Fern.glb': 400, 'models/probe/tree.glb': 900, 'story/probe/01.webp': 100 }), 1000, 1000, 1000, two);
     expect(fits.problems).toEqual([]);

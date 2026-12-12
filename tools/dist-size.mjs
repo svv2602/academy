@@ -1,6 +1,6 @@
 // The size budget of the build (docs/15-tech.md, "Бюджет" and TECH-09), counted per part of the build (tools/world-files.mjs).
 // The first load is the core with the first world (the service worker caches it with the installation): the game - code
-// and models - at most 12 MB (12.5 for a while on 2026-11-24, see MAX_DIST), the recorded voice (dist/voice/) at most 5 MB of its own (decision 2026-11-16: the voice
+// and models - at most 13.5 MB (12 until 2026-12-12, 12.5 for a while on 2026-11-24, see MAX_DIST), the recorded voice (dist/voice/) at most 5 MB of its own (decision 2026-11-16: the voice
 // must not crowd out the worlds, nor they the voice; 4 MB raised to 5 on 2026-11-18 for the cat's lines of stage 4). Every next world (decision Q14) has a budget of its own: at most
 // 8 MB of models, story frames and code (dist/models/<id>/, dist/story/<id>/, dist/code/<id>/: its chunk, loaded as she
 // enters it) and 3 MB of voice (dist/voice/<id>/).
@@ -19,13 +19,16 @@ import { fileURLToPath } from 'node:url';
 import { ART, CORE, EN, HERO_NEW, HERO_SEASON, PACK_IDS, PIP, groupOf, isArt, isEn, isGrandpa, isHeroNew, isHeroSeason, isPip, isVoice, worldGroup, worldOf } from './world-files.mjs';
 
 /**
- * Bytes, as in docs/15-tech.md (12 MB and 1 MB, decimal - the same unit as tools/assets.mjs). It was 12.5 MB for a while
+ * Bytes, as in docs/15-tech.md (13.5 MB and 1 MB, decimal - the same unit as tools/assets.mjs). It was 12.5 MB for a while
  * on 2026-11-24 (the lead's decision on the customer's charge: «Если понадобится поднять предел или считать вес
  * по-другому — прими самостоятельное решение»), while the code of every world - its JS chunk, with its lines - was
  * part of the installation; back to 12 MB once a next world's code is loaded as she enters it, out of the precache and
  * within the world's own budget (code/<id>/, src/worlds/index.ts).
+ * 13.5 MB since 2026-12-12, the customer's word «1 - а» to «Поднимаем предел до 13,5 МБ?»: the new heroine becomes the
+ * only one and part of the installation (her model, texture and shop pictures, about 2.5 MB), the old one leaves the
+ * build (about 1.05 MB) - the core comes to about 13.2 MB. She cannot be split into packs like code.
  */
-export const MAX_DIST = 12_000_000;
+export const MAX_DIST = 13_500_000;
 export const MAX_DIST_FILE = 1_000_000;
 /**
  * The recorded voice of the first load: the clips under dist/voice/, a budget of its own (4 -> 5 MB 2026-11-18, 5 -> 6 MB
