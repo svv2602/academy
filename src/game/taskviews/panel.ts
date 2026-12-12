@@ -15,6 +15,7 @@
  * levels without ten frames, the task drawn again with its things in ten frames (`PanelCtx.framed`). None gives the
  * answer; a task solved with any of them raises no level (src/game/skills.ts `recordTask`).
  */
+import { keepBubbleOff } from '../../ui/bubble-cover';
 import { createRng, type Rng } from '../../core/rng';
 import { keepAwake } from '../../core/awake';
 import type { Spoken } from '../../core/audio';
@@ -258,6 +259,9 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
   const writeCond = (text: string | null) => { condEl!.replaceChildren(); condEl!.classList.toggle('hidden', !text); condEl!.classList.remove('lit'); if (text) condEl!.textContent = text; };
   writeCond(condText);
   const words = condText === null ? 0 : wordsOf(condText);
+  // the cat's bubble off the line of the condition: a long hint of a high rung reached over it on a low window
+  // (src/ui/bubble-cover.ts)
+  const bubbleOff = keepBubbleOff(() => (condEl && !condEl.classList.contains('hidden') ? condEl : null));
   return new Promise((resolve) => {
     /** `helped`: any help was taken; `paid`: a helper of the shop among it. */
     let helped = false, paid = false;
@@ -270,7 +274,7 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
     const seen = seenClock(MS_MAX), sleep = keepAwake(MS_MAX);
     let answeredMs: number | undefined, away = false;
     const finish = (solved: boolean) => {
-      c.alive = false; current = null; helps.remove(); root.classList.add('hidden'); clearFlights(root);
+      c.alive = false; current = null; helps.remove(); root.classList.add('hidden'); clearFlights(root); bubbleOff();
       seen.stop(); sleep();
       const r: TaskResult = helped ? { solved, wrong: c.wrongs, helped } : { solved, wrong: c.wrongs };
       const hint = helped && !paid ? { hint: true } : {};

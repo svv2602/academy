@@ -11,3 +11,38 @@ export function coverBubble(who: string, v: boolean): void {
   const b = document.getElementById('bubble');
   if (b) b.style.display = by.size ? 'none' : '';
 }
+
+/** px the bubble keeps over what it would cover. */
+export const BUBBLE_GAP = 4;
+interface Box { left: number; right: number; top: number; bottom: number; width: number; height: number }
+/** Whether the bubble's box lies over the top of `under`'s (both drawn, across one another, its bottom past their top less BUBBLE_GAP). */
+export function bubbleOver(b: Box, under: Box): boolean {
+  if (!b.width || !b.height || !under.width || !under.height) return false;
+  return Math.min(b.right, under.right) - Math.max(b.left, under.left) > 0 && b.bottom > under.top - BUBBLE_GAP && b.top < under.bottom;
+}
+
+/**
+ * The bubble kept off what a panel shows at its top (`top()`: the element, null - none now): on a low window a hint of
+ * a high rung of the task (two, three lines of the bubble) reached down over the line of the condition (the runner,
+ * 2026-12-12: 70 px at 832x384, its bottom at 84, the condition at 80.6) - however long the line, and whatever the
+ * font of the machine, it is put out of sight while it would lie over it (`visibility`: still measured as it grows and
+ * shrinks), its line said on. Watched by the sizes of both (ResizeObserver: after the layout, before the paint) and of
+ * the window. Returns the stop: the bubble as it was.
+ */
+export function keepBubbleOff(top: () => Element | null): () => void {
+  const b = document.getElementById('bubble');
+  if (!b || typeof ResizeObserver === 'undefined') return () => {};
+  let watched: Element | null = null;
+  const check = () => {
+    const t = top();
+    if (t !== watched) { if (watched) ro.unobserve(watched); watched = t; if (t) ro.observe(t); }
+    b.style.visibility = t && bubbleOver(b.getBoundingClientRect(), t.getBoundingClientRect()) ? 'hidden' : '';
+  };
+  const ro = new ResizeObserver(check);
+  ro.observe(b);
+  const text = new MutationObserver(check);
+  text.observe(b, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true, characterData: true });
+  addEventListener('resize', check);
+  check();
+  return () => { ro.disconnect(); text.disconnect(); removeEventListener('resize', check); b.style.visibility = ''; };
+}

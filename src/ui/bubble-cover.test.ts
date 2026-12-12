@@ -86,3 +86,34 @@ describe('the cat\'s bubble under the book and the parents\' section', () => {
     expect(seen()).toBe(true);
   });
 });
+
+describe('the bubble kept off the line of a task\'s condition (keepBubbleOff)', () => {
+  const box = (top: number, bottom: number, left = 0, right = 400) => ({ top, bottom, left, right, width: right - left, height: bottom - top });
+  it('is over it when it reaches down to its top across it, not when beside or above it with room', () => {
+    expect(cover.bubbleOver(box(14, 84, 280, 696), box(80.6, 103.6, 254.6, 577.4))).toBe(true);   // the runner's 2026-12-12
+    expect(cover.bubbleOver(box(14, 60, 280, 696), box(80.6, 103.6, 254.6, 577.4))).toBe(false);
+    expect(cover.bubbleOver(box(14, 78, 280, 696), box(80.6, 103.6, 254.6, 577.4))).toBe(true);    // under the gap
+    expect(cover.bubbleOver(box(14, 84, 600, 696), box(80.6, 103.6, 254.6, 577.4))).toBe(false);  // beside it
+    expect(cover.bubbleOver(box(0, 0, 0, 0), box(80.6, 103.6))).toBe(false);                     // not drawn
+  });
+
+  it('puts it out of sight while it would lie over it and back once it would not, its line going on', () => {
+    const cond = document.createElement('div'); document.body.appendChild(cond);
+    let bottom = 84;
+    const b = bubbleEl();
+    b.getBoundingClientRect = () => ({ ...box(14, bottom, 280, 696), x: 280, y: 14, toJSON() {} }) as DOMRect;
+    cond.getBoundingClientRect = () => ({ ...box(80.6, 103.6, 254.6, 577.4), x: 254.6, y: 80.6, toJSON() {} }) as DOMRect;
+    let target: Element | null = cond;
+    const stop = cover.keepBubbleOff(() => target);
+    expect(b.style.visibility).toBe('hidden');
+    bottom = 60; window.dispatchEvent(new Event('resize'));
+    expect(b.style.visibility).toBe('');
+    bottom = 84; target = null; window.dispatchEvent(new Event('resize'));
+    expect(b.style.visibility).toBe('');
+    target = cond; window.dispatchEvent(new Event('resize'));
+    expect(b.style.visibility).toBe('hidden');
+    stop();
+    expect(b.style.visibility).toBe('');
+    cond.remove();
+  });
+});
