@@ -213,6 +213,9 @@ export function seasonEntryProblems(season, want, seen) {
   return out;
 }
 
+/** Whether the cat greets the season of a check with a word of its own to be waited for: not with `word: false` (the summer). */
+export const awaitsSeasonWord = (want) => want.word !== false;
+
 export function seasonMadeProblems(want, before, after) {
   if (want.mesh) return after.mesh ? [] : [`entered again, "${want.mesh}" is not there`];
   return after.pack > before.pack ? [] : [`entered again, the pack has ${after.pack} vertices, as many as with nothing made (${before.pack})`];
@@ -3449,7 +3452,7 @@ export async function playWorld(h, o = {}) {
   // winter: snow on it), its cat's word, the resident's request (`task`, a wrong move, then solved: the stars and the
   // sticker), and again: what was made stands in the pack; the draw calls at its points within the budget; the summer
   // pinned back. A check: { key, resident, task, spots: [{ name, where, x, z, budget? }], snowless?, mesh?
-  // (seasonEntryProblems), cards? - `shown` of the task is the card of each thing to tap, in the order of `targets`: no
+  // (seasonEntryProblems), word? - false: the cat has no word of this season (the summer is the world's usual look), cards? - `shown` of the task is the card of each thing to tap, in the order of `targets`: no
   // card stands before another, and the task is played by taps on them instead of the cheat; first? - a request in two
   // talks (the forest's nuts by the prints): { state(): { searching, counted }, cheat() } - the first talk lays a search,
   // played through cheat(), its question on the panel answered by __game.cheat() } ----
@@ -3500,7 +3503,7 @@ export async function playWorld(h, o = {}) {
       const s = await g(() => ({ ...window.__game.season.state, uSnow: window.__game.season.uSnow }));
       const plain = await lay();
       for (const p of seasonEntryProblems(season, check, { ...s, ...plain })) fail(`${season}: ${p}`);
-      if (!(await gameUntil((k) => window.__game.save.year?.said?.[k] === true, check.key, 40))) fail(`${season}: the cat\'s word of the season was not said in 40 s of game time`);
+      if (awaitsSeasonWord(check) && !(await gameUntil((k) => window.__game.save.year?.said?.[k] === true, check.key, 40))) fail(`${season}: the cat\'s word of the season was not said in 40 s of game time`);
       await rest('the cat\'s word');
       await gameSeconds(1.5); await shot(`season-${season}`); await budget('at the entry');
       for (const at of check.spots) {

@@ -13,7 +13,7 @@ import { VIEWPORTS } from './chrome.mjs';
 import {
   PART_MAGIC,
   ALL_KINDS, HOWS, ITEM_KINDS, OPTIONAL_KINDS, MAY_DROP, ONE_OF_EACH, OPENS, PLAYS, REACTS, STARTS, STEP_STARS, TRIES, WORLD_TASK_STEPS, bookProblems, closeProblems, descriptionProblems, heldBack, itemName, laterBy, laterLine, markOf,
-  GREY_BUILD, MIN_TAP_PX, seasonEntryProblems, seasonMadeProblems, tapSizeProblems, blockerProblems, SEEN_WHOLE, marksProblems, nextItem, nextStep, openProblems, planFor, planLine, playWorld, readNeed, reloadProblems, reportProblems, restartProblems, CHAINS_FLAG, solveProblems, stageProblems, startProblems,
+  GREY_BUILD, MIN_TAP_PX, awaitsSeasonWord, seasonEntryProblems, seasonMadeProblems, tapSizeProblems, blockerProblems, SEEN_WHOLE, marksProblems, nextItem, nextStep, openProblems, planFor, planLine, playWorld, readNeed, reloadProblems, reportProblems, restartProblems, CHAINS_FLAG, solveProblems, stageProblems, startProblems,
   unmetWorldSteps, voiceProblems, travelProblems, TRAVEL_ROUNDS, worldStepOf, wrongProblems, halfProblems, recordedSkill, litProblems, litReadable, bubbleOverTask, bubbleProblems, insideProblems, ON_THE_PLACE,
   hubSettled, hubNow, hoursOfDay, HOURS_SHOWN, HOUR_CALLS_SLACK,
 } from './world-pass.mjs';
@@ -1454,6 +1454,12 @@ describe('the winter of a world (step 5c): what `winterCheck` declares is what i
     expect(seasonEntryProblems('winter', want, { ...bare, mesh: true })).toHaveLength(1);
     expect(seasonMadeProblems(want, bare, { ...bare, mesh: true })).toEqual([]);
     expect(seasonMadeProblems(want, bare, { ...bare, pack: 999 })).toHaveLength(1);
+  });
+
+  it('the cat\'s word is waited for unless the check says the season has none', () => {
+    expect(awaitsSeasonWord({})).toBe(true);
+    expect(awaitsSeasonWord({ word: true })).toBe(true);
+    expect(awaitsSeasonWord({ word: false })).toBe(false);
   });
 
   it('a season other than the winter: its own pack and no snow', () => {
