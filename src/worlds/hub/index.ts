@@ -60,7 +60,7 @@ import { placeSeason, type Season } from '../../game/season';
 import { STONE_COLOUR, buildAmuletStones } from './amulet-stones';
 import { QUEEN, createGift } from './amulet-gift';
 import { hourNow } from '../../game/daytime';
-import { isWinter, ownSummer } from '../../game/season';
+import { isWinter, summerThings } from '../../game/season';
 import { buildHubSummer } from './summer-look';
 import { buildGladeLook, loadGladeLook, type GladeLoads } from './glade-look';
 import { buildRingLook, loadRingLook, placeRing, type RingLoads } from './ring-look';
@@ -507,8 +507,9 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
     dressHubWinter(scene, sky.sun, (o) => o === g.hero.root || o === g.cat.root || o === g.pets.follower?.root);
     // the fir with its garland, the drifts, the lights on the Tree's low branches (two draw calls)
     buildHubWinter(scene, treeShape().branches.map((b) => b.curve), ground.block);
-  } else if (ownSummer()) {
-    // the hub's summer of its own (./summer-look.ts): sunflowers and a basket of bilberries in the fir's place, one call
+  } else if (summerThings()) {
+    // the hub's summer indeed (./summer-look.ts): sunflowers and a basket of bilberries in the fir's place, one call; in
+    // its spring and autumn (not made yet: its summer shown) only the Tree's green crown
     buildHubSummer(scene, ground.block);
   }
   const frameGoal = () => open.find((p) => !done(p.world!))?.at ?? dozeGoal ?? ripeBed() ?? (calling !== null ? cauldronAt : null) ?? (LEAD_HOME && home.world !== null ? home.at : null);

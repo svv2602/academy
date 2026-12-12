@@ -91,8 +91,13 @@ const SEASON_CODE: Readonly<Record<Season, number>> = { summer: 0, winter: 1, sp
  */
 export const SUMMER_LOOK: ReadonlySet<string> = new Set(['fairy', 'hub']);
 const SUMMER_OWN = 4;
-/** The place entered is in a summer of its own (`SUMMER_LOOK`): its things of the summer are laid. */
+/** The place entered shows a summer of its own (`SUMMER_LOOK`): its leaves are of the summer (in a season it is not made for too). */
 export const ownSummer = () => season.now === 'summer' && SUMMER_LOOK.has(season.place);
+/**
+ * ...and it is the summer indeed (`season.real`): its things of the summer are laid. A place shows its summer in a season
+ * it is not made for (`READY`), but sunflowers in the spring would be untrue (the lead 2026-12-12).
+ */
+export const summerThings = () => ownSummer() && season.real === 'summer';
 
 /**
  * The colour of the snow (linear, under the bloom's threshold - src/game/snow.ts) of a place whose snow is not the white
@@ -108,12 +113,13 @@ export const SNOW_TINT: Readonly<Record<string, readonly [number, number, number
 export const uSnowTint = { value: [...SNOW_WHITE] as number[] };
 
 /** The season of the world being built and played. */
-export const season: { now: Season; place: string } = { now: 'summer', place: '' };
+export const season: { now: Season; place: string; real: Season } = { now: 'summer', place: '', real: 'summer' };
 
 /** The world `place` is entered: its season is taken now and kept until the next world. */
 export function enterSeason(place: string, save: Pick<Save, 'season'>, now: Date = new Date(), chosen: Season | null = null): Season {
   season.now = placeSeason(place, save, now, chosen);
   season.place = place;
+  season.real = chosen ?? realSeason(save, now);
   uSnow.value = season.now === 'winter' ? 1 : 0;
   uSeason.value = season.now === 'summer' && SUMMER_LOOK.has(place) ? SUMMER_OWN : SEASON_CODE[season.now];
   const tint = SNOW_TINT[place] ?? SNOW_WHITE;

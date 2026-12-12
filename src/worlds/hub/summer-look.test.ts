@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { buildTreeLook, type TreeLoads, type TreeStage } from './tree-look';
 import { HUB_SUMMER_BLOCK, buildHubSummer } from './summer-look';
 import { FIR, FIR_BLOCK, firAt } from './winter-look';
+import { enterSeason, ownSummer, summerThings } from '../../game/season';
 
 /** A green crown of 600 triangles, as `crownOf` gives them: non-indexed, with normals and colours, 1 m in radius. */
 function fakeCrown(): THREE.BufferGeometry {
@@ -68,5 +69,13 @@ describe('the sunflowers and the basket of the hub\'s summer', () => {
     // every part within the fir's room (its radius): what the fir's place keeps clear keeps them clear too
     const pos = pack.geometry.getAttribute('position');
     for (let i = 0; i < pos.count; i++) expect(Math.hypot(pos.getX(i) - fir.x, pos.getZ(i) - fir.z)).toBeLessThan(FIR.r);
+  });
+});
+
+describe('the hub in a season not made for it yet', () => {
+  it('the spring and the autumn show its green crown, but no sunflowers - those only in the summer indeed (the lead 2026-12-12)', () => {
+    const at = (month: number) => { enterSeason('hub', {} as never, new Date(2026, month, 10)); return [ownSummer(), summerThings()]; };
+    expect([at(3), at(6), at(9), at(0)]).toEqual([[true, false], [true, true], [true, false], [false, false]]);
+    enterSeason('', {} as never, new Date(2026, 6, 10));
   });
 });
