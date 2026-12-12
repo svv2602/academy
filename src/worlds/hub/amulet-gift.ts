@@ -46,7 +46,7 @@ export function createGift(host: GiftHost, loaded: Loaded, scope: WorldScope) {
   scope.own(() => queen.root.removeFromParent());
 
   type Phase = 'due' | 'come' | 'give' | 'stones' | 'home' | 'done';
-  let phase: Phase = 'due', clock = 0, quick = false, freeFor = 0, started = false;
+  let phase: Phase = 'due', clock = 0, quick = false, freeFor = 0, started = false, refused = 0;
   const said: string[] = [];
   const waits: { at: number; done: () => void }[] = [];
   const wait = (s: number) => new Promise<void>((done) => { waits.push({ at: clock + (quick ? 0 : s), done }); });
@@ -92,7 +92,11 @@ export function createGift(host: GiftHost, loaded: Loaded, scope: WorldScope) {
         freeFor = host.free() && !speaking() ? freeFor + dt : 0;
         if (freeFor >= (quick ? 0 : 1.5)) {
           started = true;
-          void import('../../game/context').then(({ createStage }) => playScene(createStage(g, () => { g.camTask = null; g.cam.focus = null; sceneHold.on = false; }), 'amulet gift', play));
+          // the stage is taken once the import is here, frames later on a slow machine: busy by then (a word, a tap), it
+          // refuses - the gift waits for her to be free again instead of never coming
+          void import('../../game/context')
+            .then(({ createStage }) => playScene(createStage(g, () => { g.camTask = null; g.cam.focus = null; sceneHold.on = false; }), 'amulet gift', play))
+            .then((end) => { if (end === 'refused') { refused++; started = false; freeFor = 0; } });
         }
       }
       if (stonesFrom >= 0) { const k = quick ? 1 : Math.min(1, (clock - stonesFrom) / GIFT.grow); host.stones(k); if (k >= 1) stonesFrom = -1; }
@@ -113,7 +117,9 @@ export function createGift(host: GiftHost, loaded: Loaded, scope: WorldScope) {
     on: () => started && phase !== 'done',
     /** For the walkthrough (?debug, `__game.hub.amulet`). */
     debug: {
-      state: () => ({ phase, said: [...said], queen: !!queen.root.parent, figure: loaded.figure }),
+      // why it has not begun (a walkthrough that waited in vain): the host's free, a line sounding, the seconds free so far,
+      // how many times the stage refused it
+      state: () => ({ phase, said: [...said], queen: !!queen.root.parent, figure: loaded.figure, started, free: host.free(), speaking: speaking(), freeFor: +freeFor.toFixed(2), refused, clock: +clock.toFixed(1) }),
       quick: (on: boolean) => { quick = on; },
     },
   };

@@ -394,6 +394,8 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
   const pip = hubPip(g, doneIn(save)('fairy'), scope);
   // the final chapter at the Tree (WORLD-06, ./final-play.ts): due with all five artifacts back and the Tree not in bloom
   let freeNow = false;
+  /** What made `freeNow` last frame (the walkthrough's diagnosis of a scene that did not begin, `__game.hub.amulet`). */
+  let freeWhy: Record<string, boolean | null> = {};
   const final = due ? createFinal({ g, tree: () => tree, free: () => freeNow }, L.residents!, scope) : null;
   // the customs of the winter evening (./carols.ts): the first star, then the carollers - once she is free, after the chapter
   // the amulet «Колесо року» (WORLD-31 step 3, ./amulet-stones.ts, ./amulet-gift.ts): its stones at the open arches once
@@ -553,6 +555,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
         }
         // the final chapter (WORLD-06): once she is free - after the tour, an arch waking and the word she came in to
         freeNow = canMove && !g.busy && !waking.on && !(wake && waking.t === 0) && !flyoverOf(g)?.active;
+        freeWhy = { canMove, busy: g.busy, waking: waking.on, wakeDue: !!(wake && waking.t === 0), flyover: !!flyoverOf(g)?.active, final: final?.on() ?? null, due: amuletDue(save) };
         final?.update(dt);
         gift?.update(dt);
         stones?.update(time);
@@ -593,7 +596,7 @@ function buildHub(g: Game, L: HubLoads, sky: WorldSky, scope: WorldScope): Built
         // the customs of the winter evening (./carols.ts): null - not due in this entry
         customs: () => customs?.debug.state() ?? null, customsQuick: (on: boolean) => { customs?.debug.quick(on); },
         // the amulet (./amulet-gift.ts, ./amulet-stones.ts): the gift (null - not due), the stones and the choice
-        amulet: () => ({ gift: gift?.debug.state() ?? null, stones: stones ? stones.stones.map((x) => ({ world: x.world, season: x.season, lit: stoneLit(x.world, x.season), x: +x.pos.x.toFixed(2), y: +x.pos.y.toFixed(2), z: +x.pos.z.toFixed(2) })) : null,
+        amulet: () => ({ gift: gift?.debug.state() ?? null, freeWhy, stones: stones ? stones.stones.map((x) => ({ world: x.world, season: x.season, lit: stoneLit(x.world, x.season), x: +x.pos.x.toFixed(2), y: +x.pos.y.toFixed(2), z: +x.pos.z.toFixed(2) })) : null,
           shown: stones?.mesh.visible ?? false, chosen: { ...amuletState } }),
         amuletQuick: (on: boolean) => { gift?.debug.quick(on); },
         choose: (world: string, season: Season) => chooseSeason(save, world, season) } },

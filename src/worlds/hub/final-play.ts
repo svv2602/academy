@@ -238,7 +238,10 @@ export function createFinal(host: FinalHost, loaded: readonly Loaded[], scope: W
         started = true;
         // the stage of src/game/context.ts taken when wanted, as the board's: the hub's tests read the hub without the game's canvas
         void import('../../game/context').then(({ createStage }) => playScene(createStage(g, () => { g.camTask = null; sceneHold.on = false; }), 'final chapter', play))
-          .then(() => { if (phase === 'done') void stopPoint('finale'); });
+          .then((end) => {
+            if (end === 'refused') { started = false; return; }     // busy by the time the import came: once she is free again
+            if (phase === 'done') void stopPoint('finale');
+          });
       }
       if (bloomFrom !== null) {
         const k = quick ? 1 : Math.min(1, (clock - bloomFrom) / TIMES.bloom);
