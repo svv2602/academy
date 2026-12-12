@@ -21,23 +21,35 @@ export function bubbleOver(b: Box, under: Box): boolean {
   return Math.min(b.right, under.right) - Math.max(b.left, under.left) > 0 && b.bottom > under.top - BUBBLE_GAP && b.top < under.bottom;
 }
 
+/** The sizes of the bubble's words tried, largest first, when it would lie over what a panel shows at its top. */
+export const BUBBLE_FIT = [1, 0.9, 0.8, 0.7, 0.62] as const;
+
 /**
  * The bubble kept off what a panel shows at its top (`top()`: the element, null - none now): on a low window a hint of
  * a high rung of the task (two, three lines of the bubble) reached down over the line of the condition (the runner,
- * 2026-12-12: 70 px at 832x384, its bottom at 84, the condition at 80.6) - however long the line, and whatever the
- * font of the machine, it is put out of sight while it would lie over it (`visibility`: still measured as it grows,
- * shrinks and moves), its line said on. Looked at before every frame is drawn (the bubble moves as well as grows: the
- * sizes alone did not see it, the walkthrough of 2026-12-12) and at once on a change of its text or of the window.
- * Returns the stop: the bubble as it was.
+ * 2026-12-12: 70 px at 832x384, its bottom at 84, the condition at 80.6). However long the line and whatever the font
+ * of the machine: its words go smaller (`--fit`, BUBBLE_FIT) until it stands clear of it; if even the smallest would
+ * not, it is put out of sight while the voice says its line (`heard()`: the voice not at 0 in the parents' section),
+ * and stays as small as it goes when the voice is off - the words are then all the child has (the lead's word of
+ * 2026-12-12). Looked at before every frame is drawn (the bubble moves as well as grows: its sizes alone did not see
+ * it, the walkthrough of 2026-12-12) and at once on a change of its text or of the window. Returns the stop: the
+ * bubble as it was.
  */
-export function keepBubbleOff(top: () => Element | null): () => void {
+export function keepBubbleOff(top: () => Element | null, heard: () => boolean = () => true): () => void {
   const b = document.getElementById('bubble');
   if (!b) return () => {};
   let on = true, frame = 0;
+  const fit = (k: number) => { if (k === 1) b.style.removeProperty('--fit'); else b.style.setProperty('--fit', String(k)); };
   const check = () => {
     if (!on) return;
     const t = top();
-    b.style.visibility = t && bubbleOver(b.getBoundingClientRect(), t.getBoundingClientRect()) ? 'hidden' : '';
+    let over = false;
+    for (const k of BUBBLE_FIT) {
+      fit(k);
+      over = !!t && bubbleOver(b.getBoundingClientRect(), t.getBoundingClientRect());
+      if (!over) break;
+    }
+    b.style.visibility = over && heard() ? 'hidden' : '';
   };
   const loop = () => { check(); if (on && typeof requestAnimationFrame === 'function') frame = requestAnimationFrame(loop); };
   const text = typeof MutationObserver === 'function' ? new MutationObserver(check) : null;
@@ -47,6 +59,6 @@ export function keepBubbleOff(top: () => Element | null): () => void {
   return () => {
     on = false; text?.disconnect(); removeEventListener('resize', check);
     if (frame && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame);
-    b.style.visibility = '';
+    b.style.visibility = ''; fit(1);
   };
 }

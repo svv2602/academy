@@ -18,7 +18,7 @@
 import { keepBubbleOff } from '../../ui/bubble-cover';
 import { createRng, type Rng } from '../../core/rng';
 import { keepAwake } from '../../core/awake';
-import type { Spoken } from '../../core/audio';
+import { volume, type Spoken } from '../../core/audio';
 import type { Key, SpokenKey } from '../../ui/strings';
 import { generate, type SpecOf, type TaskSpec } from '../tasks/index';
 import type { Cond, ScreenAsk, TaskType } from '../tasks/types';
@@ -259,9 +259,9 @@ export function showTask(spec: TaskSpec, hooks: TaskHooks): Promise<TaskResult> 
   const writeCond = (text: string | null) => { condEl!.replaceChildren(); condEl!.classList.toggle('hidden', !text); condEl!.classList.remove('lit'); if (text) condEl!.textContent = text; };
   writeCond(condText);
   const words = condText === null ? 0 : wordsOf(condText);
-  // the cat's bubble off the line of the condition: a long hint of a high rung reached over it on a low window
-  // (src/ui/bubble-cover.ts)
-  const bubbleOff = keepBubbleOff(() => (condEl && !condEl.classList.contains('hidden') ? condEl : null));
+  // the cat's bubble off the line of the condition: a long hint of a high rung reached over it on a low window - its
+  // words smaller to fit over it, out of sight only when even so they would not and the voice says them (src/ui/bubble-cover.ts)
+  const bubbleOff = keepBubbleOff(() => (condEl && !condEl.classList.contains('hidden') ? condEl : null), () => volume.voice > 0);
   return new Promise((resolve) => {
     /** `helped`: any help was taken; `paid`: a helper of the shop among it. */
     let helped = false, paid = false;

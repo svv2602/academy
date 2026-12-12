@@ -59,8 +59,9 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
   margin: 0 auto; width: fit-content; max-width: var(--w);
   background: #fff; border-radius: 26px; padding: 10px 20px 10px 12px; display: flex; gap: 12px; align-items: center;
   box-shadow: 0 6px 0 rgba(120,80,160,.2), 0 10px 30px rgba(90,60,130,.2); animation: pop .3s; cursor: pointer; }
-#bubble .cat { font-size: clamp(28px, 8vh, 40px); line-height: 1; flex: none; }
-#bubble p { margin: 0; font-size: clamp(16px, min(2.6vw, 5.2vh), 24px); font-weight: 600; line-height: 1.25; }
+/* --fit: smaller words while the bubble would lie over a task's condition (src/ui/bubble-cover.ts keepBubbleOff) */
+#bubble .cat { font-size: calc(clamp(28px, 8vh, 40px) * var(--fit, 1)); line-height: 1; flex: none; }
+#bubble p { margin: 0; font-size: calc(clamp(16px, min(2.6vw, 5.2vh), 24px) * var(--fit, 1)); font-weight: 600; line-height: 1.25; }
 @keyframes pop { from { transform: scale(.7); opacity: 0; } }
 /* During the tour of a world (src/game/flyover.ts) the cat's line goes to the bottom, wide and short (two lines): the
    tour shows what is high - the crown, the nests, the towers - and the stick and the buttons are hidden then. */

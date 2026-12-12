@@ -116,4 +116,30 @@ describe('the bubble kept off the line of a task\'s condition (keepBubbleOff)', 
     expect(b.style.visibility).toBe('');
     cond.remove();
   });
+
+  it('makes its words smaller till it stands clear; with the voice off it never hides, its words as small as they go', () => {
+    const cond = document.createElement('div'); document.body.appendChild(cond);
+    const b = bubbleEl();
+    const fit = () => Number(b.style.getPropertyValue('--fit') || 1);
+    // the bubble grows down with its words: 70 px at their full size
+    b.getBoundingClientRect = () => ({ ...box(14, 14 + 70 * fit(), 280, 696), x: 280, y: 14, toJSON() {} }) as DOMRect;
+    cond.getBoundingClientRect = () => ({ ...box(80.6, 103.6, 254.6, 577.4), x: 254.6, y: 80.6, toJSON() {} }) as DOMRect;
+    let stop = cover.keepBubbleOff(() => cond);
+    expect(fit()).toBe(0.8);                       // 14 + 56 = 70 < 76.6: clear of it, seen
+    expect(b.style.visibility).toBe('');
+    stop();
+    expect(fit()).toBe(1);
+    // too long for even the smallest words (the bubble's bottom never above 90): voiced - out of sight
+    b.getBoundingClientRect = () => ({ ...box(14, 90, 280, 696), x: 280, y: 14, toJSON() {} }) as DOMRect;
+    stop = cover.keepBubbleOff(() => cond, () => true);
+    expect(b.style.visibility).toBe('hidden');
+    stop();
+    // the voice off in the parents' section: the words are all she has - shown, as small as they go
+    stop = cover.keepBubbleOff(() => cond, () => false);
+    expect(b.style.visibility).toBe('');
+    expect(fit()).toBe(cover.BUBBLE_FIT[cover.BUBBLE_FIT.length - 1]);
+    stop();
+    expect(fit()).toBe(1);
+    cond.remove();
+  });
 });
