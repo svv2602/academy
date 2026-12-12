@@ -4,7 +4,7 @@ import { LATE_SKILLS, SKILLS as ALL_SKILLS, TOP_100, levelFor, recordTask, start
 /** The skills a save counts from its start: every one but the late ones, no field until their first task (attention). */
 const SKILLS = ALL_SKILLS.filter((k) => !LATE_SKILLS.includes(k));
 import type { SkillId } from '../game/skills';
-import { HARD_MAX, SAVE_VERSION, WING_COLOR, clearSave, defaultSave, defaultWorld, loadSave, storeSave, worldState } from './save';
+import { ERA, HARD_MAX, OLD_GAME, SAVE_VERSION, WING_COLOR, clearSave, defaultSave, defaultWorld, loadSave, startNewEra, storeSave, worldState } from './save';
 import type { Save, WorldState } from './save';
 
 // The key is part of the contract: renaming it silently drops the save already on the child's device.
@@ -174,6 +174,76 @@ describe('defaultSave', () => {
 });
 
 // recordTask and levelFor: src/game/skills.test.ts (the table of LEARN-15).
+
+describe('startNewEra: the old game is set aside, the game begins anew (2026-12-12)', () => {
+  const OLD = ['amw-save-prev', 'amw-save-v1', 'amw-save-v2', 'amw-save-v3', 'amw-save-v4', 'amw-save-damaged', 'amw-save-before-code'];
+  const keys = () => [...storage.data.keys()].sort();
+
+  it('sets aside a save of any version 1-5 without `era` and removes it with every backup: loadSave gives a new game', () => {
+    for (const v of [1, 2, 3, 4, 5]) {
+      storage.data.clear();
+      const text = JSON.stringify({ v, played: true, stars: 40, name: 'Зоряна' });
+      storage.setItem(KEY, text);
+      for (const k of OLD) storage.setItem(k, JSON.stringify({ v: 4, stars: 30 }));
+      expect(startNewEra(), `v${v}`).toBe(true);
+      expect(keys(), `v${v}`).toEqual([OLD_GAME]);
+      expect(storage.getItem(OLD_GAME)).toBe(text);
+      const s = loadSave();
+      expect(s).toEqual(defaultSave());
+      expect([s.era, s.stars, s.played]).toEqual([ERA, 0, false]);
+    }
+  });
+
+  it('changes nothing for a save of this era, nor for no save at all', () => {
+    expect(startNewEra()).toBe(false);
+    expect(keys()).toEqual([]);
+    const now = { ...defaultSave(), played: true, stars: 12 };
+    storeSave(now);
+    storage.setItem('amw-save-prev', JSON.stringify(now));
+    expect(startNewEra()).toBe(false);
+    expect(keys()).toEqual([KEY, 'amw-save-prev']);
+    expect(loadSave().stars).toBe(12);
+  });
+
+  it('never writes over the old game set aside once, and a second launch changes nothing', () => {
+    storage.setItem(OLD_GAME, 'the first old game');
+    storage.setItem(KEY, JSON.stringify({ v: 5, stars: 40 }));
+    expect(startNewEra()).toBe(true);
+    expect(storage.getItem(OLD_GAME)).toBe('the first old game');
+    storeSave(loadSave());
+    expect(startNewEra()).toBe(false);
+    expect(keys()).toEqual([KEY, OLD_GAME]);
+  });
+
+  it('treats a damaged save without `era` as the old game: no restore from its backups', () => {
+    storage.setItem(KEY, '{"v": 5, "stars": ');
+    storage.setItem('amw-save-prev', JSON.stringify({ v: 5, stars: 40 }));
+    expect(startNewEra()).toBe(true);
+    expect(loadSave().stars).toBe(0);
+    expect(storage.data.has('amw-save-damaged')).toBe(false);
+  });
+
+  it('removes backups of the old game left without a save, and keeps those of this era', () => {
+    storage.setItem('amw-save-v4', JSON.stringify({ v: 4, stars: 30 }));
+    storage.setItem('amw-save-before-code', JSON.stringify({ ...defaultSave(), stars: 7 }));
+    expect(startNewEra()).toBe(false);
+    expect(keys()).toEqual(['amw-save-before-code']);
+  });
+
+  it('"start again" removes the old game too', () => {
+    storage.setItem(KEY, JSON.stringify({ v: 5, stars: 40 }));
+    startNewEra();
+    clearSave();
+    expect(keys()).toEqual([]);
+  });
+
+  it('a new save carries the era; storage that throws is no reason to fail', () => {
+    expect(defaultSave().era).toBe(ERA);
+    expect(ERA).toBe(2);
+    vi.stubGlobal('localStorage', { getItem: () => { throw new Error('no'); } });
+    expect(startNewEra()).toBe(false);
+  });
+});
 
 describe('loadSave', () => {
   it('returns the default save when nothing is stored', () => {
@@ -833,7 +903,7 @@ describe('version 3 moves to version 4: "logic" split, a level fixed per skill, 
     const { difficulty, skills: { logic, ...skills }, ...rest } = v3Save();
     expect([difficulty, logic.tasks]).toEqual([0, 17]);
     return {
-      ...rest, ...v5Added(), v: 5,
+      ...rest, ...v5Added(), v: 5, era: ERA,
       skills: { ...skills, ...V5_SKILLS,
         series: { level: 3, streak: 1, tasks: 17, first: 11, errors: 9 }, pattern: { level: 3, streak: 1, tasks: 17, first: 11, errors: 9 },
         memory: { level: 3, streak: 1, tasks: 17, first: 11, errors: 9 }, classify: { level: 3, streak: 1, tasks: 17, first: 11, errors: 9 },

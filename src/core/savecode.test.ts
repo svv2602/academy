@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { recordTask } from '../game/skills';
-import { clearSave, defaultSave, loadSave, storeSave, worldState, type Save } from './save';
+import { ERA, clearSave, defaultSave, loadSave, storeSave, worldState, type Save } from './save';
 import { BEFORE_CODE, CODE_MAX, DEVICE_FIELDS, checksum, fromCode, gameState, hasBefore, loadCode, restoreBefore, toCode } from './savecode';
 
 const KEY = 'amw-save';
@@ -120,8 +120,18 @@ describe('the save as a code (PLAY-16)', () => {
     expect(storage.getItem('amw-save-v3')).toBe('{"v":3,"stars":1}');
   });
 
+  it('refuses a code of the old game - a save without `era` - and changes nothing (the game began anew, 2026-12-12)', async () => {
+    storeSave(played());
+    const before = storage.getItem('amw-save');
+    const { era: _e, ...old } = played();
+    expect(await fromCode(await toCode(old as Save))).toEqual({ ok: false, reason: 'oldgame' });
+    expect(await loadCode(defaultSave(), await toCode({ ...old, era: 1 } as Save))).toEqual({ ok: false, reason: 'oldgame' });
+    expect(storage.getItem('amw-save')).toBe(before);
+    expect((await fromCode(await toCode(played()))).ok).toBe(true);
+  });
+
   it('moves a code of an older save up the way loadSave moves a stored one (v3: logic split, difficulty fixed)', async () => {
-    const v3 = { v: 3, played: true, name: 'Зоряна', stars: 5, difficulty: 2,
+    const v3 = { v: 3, era: ERA, played: true, name: 'Зоряна', stars: 5, difficulty: 2,
       skills: { count: { level: 2, streak: 0, tasks: 4, first: 3, errors: 1 }, logic: { level: 3, streak: 1, tasks: 6, first: 5, errors: 1 } },
       worlds: { fairy: { quests: { q1: 3 }, final: false, starsTaken: [2], flags: {}, pos: null } } };
     expect((await loadCode(defaultSave(), await toCode(v3))).ok).toBe(true);

@@ -3,7 +3,7 @@ import { setProgressHandler } from './core/assets';
 import { holdSound, setMusic, setVolumes, volume } from './core/audio';
 import { dropStaleDeletes, watchContext } from './core/contextloss';
 import { createRng } from './core/rng';
-import { loadSave } from './core/save';
+import { loadSave, startNewEra } from './core/save';
 import { applyControls } from './core/tuning';
 import { startUpdater, type UpdateInfo } from './core/update';
 import { createWorldCache, mayDownload } from './core/worldcache';
@@ -68,6 +68,9 @@ const LAUNCH_DOWNLOAD_SHARE = 0.8;
 const debug = params.has('debug') || import.meta.env.DEV;
 // ARCH-08: ?seed=<text> makes the tasks repeat (the same tasks in the same order); without it they are random.
 const rng = createRng(params.get('seed'));
+// The old game (a save of before the new heroine) is set aside and the game begins anew (src/core/save.ts startNewEra).
+// Not under ?debug: the walkthroughs and the tools write saves of their own, and a pass is never the old game.
+if (!debug) startNewEra();
 const save = loadSave();
 // TECH-09: the cache of the next worlds and the gate every change of world asks (src/game/gate.ts): a world that
 // is not downloaded, without network, is refused and the cat says that the network is needed (its clip is in the core).

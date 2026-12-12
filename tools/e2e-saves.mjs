@@ -133,7 +133,7 @@ const START = { compose: 3, en_words: 2, en_phrases: 2, read: 3 };
 /** defaultSave() of src/core/save.ts, written out (this file runs under plain node); the unit test compares the two. */
 export function baseSave() {
   return {
-    v: 5, played: false, name: '', dress: '#ff7eb6', hair: '#8a5a3a', wings: true,
+    v: 5, era: 2, played: false, name: '', dress: '#ff7eb6', hair: '#8a5a3a', wings: true,
     stars: 0,
     skills: Object.fromEntries(SKILL_IDS.map((k) => [k, skill(0, START[k] ?? 1)])),
     fixed: Object.fromEntries(SKILL_IDS.map((k) => [k, 0])), playMinutes: {}, hard: { n: 0, list: [] },
@@ -450,8 +450,17 @@ export function parentsData(today) {
 export const PIECES_ONLY = ['prologue', 'worst', 'riddles', 'riddle-day', 'tens', 'grown', 'build', 'farm', 'north', 'gifts', 'orders', 'world-gift', 'juice', 'hidden-page', 'tuning', 'daytime', 'context-loss', 'looks', 'wide', 'dare', 'doze', 'pip', 'signpost', 'scroll', 'trail', 'burrow', 'pip3', 'farewell', 'board', 'logic', 'seasons', 'year-gifts', 'bed-kept', 'drawing', 'fox-cache', 'niche', 'firefly', 'butterfly5', 'crown', 'early-bed'];
 
 /**
+ * The mark of the prologue seen (src/game/prologue.ts PROLOGUE_WORLD, PROLOGUE_ID; the unit test compares): a game
+ * played up to a place has seen it, as the heroine's first launch shows it at "Play" (the new heroine, 2026-12-12).
+ */
+export const PROLOGUE_WORLD = 'fairy', PROLOGUE_ID = 'story_prologue';
+/** The groups whose save has not seen the prologue: their block plays it (tools/shot-prologue.mjs). */
+export const PROLOGUE_UNSEEN = ['prologue'];
+
+/**
  * The save a group starts from, as the text to put into localStorage "amw-save", or '' for none. Without the voice
- * the save holds the voice volume 0, as the parents' section writes it.
+ * the save holds the voice volume 0, as the parents' section writes it. Every save of a group has seen the prologue
+ * but those of PROLOGUE_UNSEEN.
  */
 export function startSave(group, { mute = false } = {}) {
   const g = GROUPS[group];
@@ -459,6 +468,10 @@ export function startSave(group, { mute = false } = {}) {
   const s = g.save ? g.save() : null;
   if (!s) return '';
   if (mute) s.vol.voice = 0;
+  if (!PROLOGUE_UNSEEN.includes(group)) {
+    const w = s.worlds[PROLOGUE_WORLD] ??= { quests: {}, final: false, starsTaken: [], flags: {}, pos: null };
+    w.flags = { ...w.flags, [PROLOGUE_ID]: true };
+  }
   return JSON.stringify(s);
 }
 

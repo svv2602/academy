@@ -3,11 +3,12 @@
 // playing something else - so each one is read here with the game's own loadSave(): no damage, this version, the
 // fields of defaultSave(), the first world's progress where the game reads it.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SAVE_VERSION, defaultSave, defaultWorld, loadSave } from '../src/core/save';
+import { readFileSync } from 'node:fs';
+import { ERA, SAVE_VERSION, defaultSave, defaultWorld, loadSave } from '../src/core/save';
 import { QUESTS } from '../src/worlds/fairy/quests';
 import { LATE_SKILLS } from '../src/game/skills';
 import { settleOldParts } from '../src/worlds/fairy/parts';
-import { ALL_PIECES, BED_KEPT, BED_MARK, BLOCKS, CHAINS, FRIENDS, GROUPS, PIECES, PIECES_ONLY, UPRIGHT, UPRIGHT_PIECES, baseSave, parentsData, piecesOf, startSave } from './e2e-saves.mjs';
+import { ALL_PIECES, BED_KEPT, BED_MARK, BLOCKS, CHAINS, FRIENDS, GROUPS, PIECES, PIECES_ONLY, PROLOGUE_ID, PROLOGUE_UNSEEN, PROLOGUE_WORLD, UPRIGHT, UPRIGHT_PIECES, baseSave, parentsData, piecesOf, startSave } from './e2e-saves.mjs';
 import { BED_MARK as GAME_BED_MARK, BED_MAX } from '../src/worlds/fairy/bed';
 
 /** In-memory stand-in for localStorage: save.ts talks to the global directly and node has none. */
@@ -30,6 +31,21 @@ afterEach(() => { vi.unstubAllGlobals(); });
 const withSave = Object.keys(GROUPS).filter((g) => GROUPS[g].save);
 
 describe('tools/e2e-saves.mjs: the saves the groups of the walkthrough start from', () => {
+  it('every save of a group is of this era and has seen the prologue, but the prologue\'s own piece (2026-12-12)', () => {
+    // src/game/prologue.ts imports the page (the story's player): its constants are read from its text
+    const src = readFileSync(new URL('../src/game/prologue.ts', import.meta.url), 'utf8');
+    expect(src).toContain(`export const PROLOGUE_ID = '${PROLOGUE_ID}';`);
+    expect(src).toContain(`export const PROLOGUE_WORLD = '${PROLOGUE_WORLD}';`);
+    expect(ERA).toBe(2);
+    for (const group of Object.keys(GROUPS)) {
+      const text = startSave(group);
+      if (!text) continue;
+      const s = JSON.parse(text);
+      expect(s.era, group).toBe(ERA);
+      expect(s.worlds[PROLOGUE_WORLD]?.flags?.[PROLOGUE_ID] === true, group).toBe(!PROLOGUE_UNSEEN.includes(group));
+    }
+  });
+
   it('writes out defaultSave() of src/core/save.ts', () => {
     expect(baseSave()).toEqual(defaultSave());
   });

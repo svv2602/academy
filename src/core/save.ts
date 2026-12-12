@@ -93,6 +93,11 @@ export interface WardrobeSave {
 
 export interface Save {
   v: number;                    // SAVE_VERSION; a save of a later version keeps its number (it is never lowered)
+  /**
+   * The era of the game the save was begun in (ERA): absent in every save of before the new heroine. Not a version of
+   * the format - startNewEra, before loadSave, sets aside a save without it and the game begins anew (2026-12-12).
+   */
+  era?: number;
   played: boolean;
   name: string;                 // how the cat addresses the child; never leaves the customer's devices (the transfer code of PLAY-16 carries it between them, decision 2026-11-17)
   // A hairstyle of an older save stays in it, unread (TECH-14). `wings` (version 1 to 3) is unread too and written back
@@ -488,6 +493,11 @@ export interface Hard { n: number; list: HardExample[] }
 export const HARD_MAX = 20;
 
 export const SAVE_VERSION = 5;
+/**
+ * The era of the game: 2 since the new heroine became the only one (the customer, 2026-12-12: «от старой игры ничего не
+ * сохраняем - игра начнется с начала - лишние сохранения не рассматриваем»). A save without it is of the old game.
+ */
+export const ERA = 2;
 /** The colour the petals always had: a save written before the colour could be chosen gets it. No new version. */
 export const WING_COLOR = '#d8f6ff';
 const KEY = 'amw-save';
@@ -529,7 +539,7 @@ const CHEST_FLAG = 'chest';
 
 export function defaultSave(): Save {
   return {
-    v: SAVE_VERSION, played: false, name: '', dress: '#ff7eb6', hair: '#8a5a3a', wings: true,
+    v: SAVE_VERSION, era: ERA, played: false, name: '', dress: '#ff7eb6', hair: '#8a5a3a', wings: true,
     stars: 0,
     skills: Object.fromEntries(SKILL_IDS.map((s) => [s, { level: startLevel(s), streak: 0, tasks: 0, first: 0, errors: 0 }])),
     fixed: Object.fromEntries(SKILL_IDS.map((s) => [s, 0])), playMinutes: {}, hard: { n: 0, list: [] },
@@ -579,6 +589,38 @@ const DAMAGED = `${KEY}-damaged`;
 const versionKey = (v: number) => `${KEY}-v${v}`;
 /** Where a save that cannot be read is restored from, in this order: prev, then v4, v3, v2, v1. */
 const RESTORE_FROM = [PREV, ...Array.from({ length: SAVE_VERSION - 1 }, (_, i) => versionKey(SAVE_VERSION - 1 - i))];
+
+/** Where the save of the old game is set aside by startNewEra, once: no button reads it, clearSave removes it. */
+export const OLD_GAME = `${KEY}-old`;
+/** Whether a stored text is a save of this era (a JSON object with `era` of ERA or later). */
+function ofThisEra(text: string | null): boolean {
+  const s = text === null ? null : parse(text);
+  return !!s && typeof s.era === 'number' && s.era >= ERA;
+}
+
+/**
+ * The game begins anew for a save of the old game (one without `era`): run before loadSave, at the launch. The save's
+ * text is set aside in amw-save-old (once: an existing one is never written over), and the save and every backup of
+ * the old game (amw-save-prev, -v<N>, -damaged, -before-code: any amw-save* not of this era) are removed - otherwise
+ * loadSave's restore after a read error would bring the old progress back. A save of this era, and no save at all,
+ * change nothing. loadSave, the moves of versions 1-5 and their backups stay as they are: this is a step before them.
+ * Returns whether the old game was set aside.
+ */
+export function startNewEra(): boolean {
+  try {
+    const text = localStorage.getItem(KEY);
+    if (text !== null && ofThisEra(text)) return false;
+    const old: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k !== null && k !== OLD_GAME && (k === KEY || k.startsWith(`${KEY}-`)) && !ofThisEra(localStorage.getItem(k))) old.push(k);
+    }
+    if (!old.length) return false;
+    if (text !== null && localStorage.getItem(OLD_GAME) === null) keep(OLD_GAME, text);
+    for (const k of old) localStorage.removeItem(k);
+    return text !== null;
+  } catch { return false; }   // storage unavailable: loadSave starts fresh anyway
+}
 
 /** Writes a backup; a full or refused storage must not keep the game from loading. */
 function keep(key: string, text: string) {

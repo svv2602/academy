@@ -11,7 +11,7 @@
  * an older version is moved up and a damaged field mended there (TECH-11), and the save it replaces is kept first.
  * Nothing here leaves the device: no network; the clipboard is written only at an adult's tap (ui.ts).
  */
-import { clearSave, type Save } from './save';
+import { ERA, clearSave, type Save } from './save';
 
 /**
  * The fields of a save that belong to the device, not to the game (R60): never put into a code. The session (PLAY-20)
@@ -29,8 +29,11 @@ const PREV = `${KEY}-prev`;
  */
 export const BEFORE_CODE = `${KEY}-before-code`;
 
-/** Why a code was refused: nothing pasted; not a code of this game; a damaged one; a code with no save in it; the storage refused it. */
-export type Refusal = 'empty' | 'toolong' | 'foreign' | 'damaged' | 'unpack' | 'nosave' | 'storage';
+/**
+ * Why a code was refused: nothing pasted; not a code of this game; a damaged one; a code with no save in it; a code of
+ * the old game (a save without `era`: the game began anew, 2026-12-12); the storage refused it.
+ */
+export type Refusal = 'empty' | 'toolong' | 'foreign' | 'damaged' | 'unpack' | 'nosave' | 'oldgame' | 'storage';
 /**
  * The longest code read (signs, spaces left out). A save of a whole game packs to a few kilobytes; a text far longer is
  * not a code of this game (a paste of something else), and is refused before any work on it.
@@ -103,6 +106,7 @@ export async function fromCode(text: string): Promise<CodeResult> {
     s = JSON.parse(json);
   } catch { return { ok: false, reason: 'damaged' }; }
   if (!isObject(s) || !Number.isInteger(s.v) || (s.v as number) < 1) return { ok: false, reason: 'nosave' };
+  if (typeof s.era !== 'number' || s.era < ERA) return { ok: false, reason: 'oldgame' };
   return { ok: true, save: gameState(s) };
 }
 
