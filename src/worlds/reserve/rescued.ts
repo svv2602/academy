@@ -3,7 +3,7 @@ import { sfx } from '../../core/audio';
 import type { WorldState } from '../../core/save';
 import type { Game } from '../../game/context';
 import type { Npc } from '../../game/world';
-import { tf, type Key } from '../../ui/strings';
+import type { Key, SpokenKey } from '../../ui/strings';
 import { givePen, rescuedOf, type BabyId } from '../../game/rescued';
 
 /**
@@ -16,7 +16,7 @@ import { givePen, rescuedOf, type BabyId } from '../../game/rescued';
  * A chain finished in a save older than the field (or with the field lost) is a baby saved as she enters, with no word;
  * one finished while she plays has the cat's word - a subtitle under a recorded line until the world's voice comes.
  */
-export interface Baby { readonly id: BabyId; readonly owner: string; readonly emoji: string; readonly line: Key }
+export interface Baby { readonly id: BabyId; readonly owner: string; readonly emoji: string; readonly line: Key & SpokenKey }
 export const BABIES: readonly Baby[] = [
   { id: 'leveret', owner: 'burmylo', emoji: '🐰', line: 'reserve_saved_forest' },
   { id: 'marmot', owner: 'shustriachka', emoji: '🐹', line: 'reserve_saved_steppe' },
@@ -43,7 +43,7 @@ export function createRescue(g: Game, ws: WorldState, npcs: readonly Npc[], fini
     const n = npcs.find((x) => x.def.id === b.owner);
     if (n) g.sparks.burst(new THREE.Vector3(n.pos.x, n.pos.y + 0.8, n.pos.z), '#ffe0f0', 26, 3);
     sfx('chime');
-    g.speech.caption({ key: 'task_go_2', pri: 'story', hold: 5000, speaker: b.emoji, text: tf(b.line, {}) });
+    void g.speech.line(b.line, 'story', 5000, '🐱');   // the cat tells of it, in the world's voice
   };
   const due = () => BABIES.filter((b) => !rescuedOf(ws).includes(b.id) && npcs.some((n) => n.def.id === b.owner && finished(n)));
   // chains finished before the field: saved at once, no word

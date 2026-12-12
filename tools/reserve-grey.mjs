@@ -112,7 +112,24 @@ export function reserveSpoken(text = readFileSync(join(HERE, '../src/worlds/rese
  * The lines of the reserve the walkthrough may not hear, each with why: said only on what the pass does not do (the
  * lead's word of 2026-12-12: the pass hears every line it brings about, by a check; the rest are the deeds' unit tests).
  */
-export const UNHEARD_OK = {};
+const AGAIN = "a resident's word on a talk after its chain is done: the pass does not come back to talk (the again lines of every world, src/game/dialogue.test.ts)";
+export const UNHEARD_OK = {
+  burmylo_again_1: AGAIN,
+  burmylo_again_2: AGAIN,
+  leleka_again_1: AGAIN,
+  leleka_again_2: AGAIN,
+  shustriachka_again_1: AGAIN,
+  shustriachka_again_2: AGAIN,
+  povilna_again_1: AGAIN,
+  povilna_again_2: AGAIN,
+  kovzanchyk_again_1: AGAIN,
+  kovzanchyk_again_2: AGAIN,
+  burmylo_tracks_ruler: 'the question of the ruler comes from the measures\' second level (src/worlds/reserve/tracks.ts ask); the pass plays the first',
+  reserve_scales_hint_3: 'the third rung of help at the scales: the pass errs at them twice (src/worlds/reserve/words.test.ts holds the rungs)',
+  reserve_cam_hint_1: 'a picture put to another kind\'s row: the pass lays every picture right (src/worlds/reserve/camera.test.ts «its words»)',
+  reserve_cam_hint_2: 'a wrong answer of the trail camera: the pass answers right (src/worlds/reserve/camera.test.ts «its words»)',
+  reserve_magic_3: 'the third feather given: the pass opens Povilna\'s feeding at once, longer than the quiet the word waits for (QUIET_WAIT, src/game/task-words.ts) - it is let go; the first and the fifth are heard',
+};
 /**
  * Every spoken line of the reserve but UNHEARD_OK started as a clip in the pass (`heard`: the report's clip names,
  * `reserve/<key>`, a resident's voice cut off): [] when each was heard.

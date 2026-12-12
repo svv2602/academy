@@ -74,6 +74,38 @@ describe('the trail camera in the world', () => {
     c.dispose();
   });
 
+  it('its words: Burmylo asks, says the pictures are ready, asks the question, is glad; the cat hints at a picture to another row and at wrong answers', async () => {
+    const { g, ws } = host(), c = createCamera(g as never, ws);
+    const said = () => g.speech.line.mock.calls.map((a: unknown[]) => a[0]);
+    c.spot.run(); await flush();
+    expect(said()).toEqual(['burmylo_cam_set']);
+    click('#camLand_forest'); await flush();
+    expect(said()).toContain('burmylo_cam_ready');
+    // a picture to another kind's row, twice: the cat's word of the rows once
+    const rows = [...document.querySelectorAll<HTMLElement>('[id^="camRow"]')];
+    let miss = 0;
+    for (const r of rows) {
+      const shot = document.querySelector<HTMLElement>('#camShots .cs-shot')!;
+      shot.click(); r.click();
+      if (shot.isConnected) miss++;
+      if (miss === 2) break;
+    }
+    expect(miss).toBe(2);
+    expect(said().filter((x) => x === 'reserve_cam_hint_1')).toHaveLength(1);
+    while (cameraView.stage === 'sort') cameraView.step();
+    await flush();
+    expect(said()).toContain('burmylo_cam_most');
+    // wrong answers: the longest row first, then the shared rung
+    const counts = rows.map((r) => r.querySelectorAll('.cs-in').length), most = counts.indexOf(Math.max(...counts));
+    const wrongs = [...document.querySelectorAll<HTMLElement>('[id^="camPick"]')].filter((b) => b.id !== `camPick${most}`);
+    wrongs[0].click(); wrongs[1].click();
+    expect(said()).toContain('reserve_cam_hint_2');
+    expect(said()).toContain('h2_compare');
+    await solveAll();
+    expect(said()).toContain('burmylo_cam_done');
+    c.dispose();
+  });
+
   it('✕ on the card of the lands: nothing set', async () => {
     const { g, ws } = host(), c = createCamera(g as never, ws);
     c.spot.run(); await flush();

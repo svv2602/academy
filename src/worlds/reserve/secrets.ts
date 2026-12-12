@@ -6,7 +6,7 @@ import { perform } from '../../game/hero-acts';
 import { shapeGeometry } from '../../game/pet-shape';
 import type { Spot } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
-import { t, type Key } from '../../ui/strings';
+import { type Key, type SpokenKey } from '../../ui/strings';
 import type { Aurora } from './aurora';
 import { HOUSE, LANDS, type Place } from './layout';
 import { Batch } from './scenery';
@@ -42,7 +42,7 @@ export type ReserveSecret = (typeof RESERVE_SECRETS)[number];
 /** How each is done (WorldItem.how): the chest and the dune by the action button, the floe and the camera by walking. */
 export const SECRET_HOW: Record<ReserveSecret, 'act' | 'walk'> = { reserve_chest: 'act', aurora: 'walk', nest_cam: 'walk', oasis_mirage: 'act' };
 /** The cat's word when a secret is found (docs/worlds/world-6-lines.md). */
-export const SECRET_LINE = { reserve_chest: 'reserve_secret_chest', aurora: 'reserve_secret_aurora', nest_cam: 'reserve_secret_nest', oasis_mirage: 'reserve_secret_mirage' } as const satisfies Record<ReserveSecret, Key>;
+export const SECRET_LINE = { reserve_chest: 'reserve_secret_chest', aurora: 'reserve_secret_aurora', nest_cam: 'reserve_secret_nest', oasis_mirage: 'reserve_secret_mirage' } as const satisfies Record<ReserveSecret, Key & SpokenKey>;
 
 /** The mound of the steppe (./scenery.ts): its middle and radius. The burrow is in its far (north) side. */
 export const MOUND = { x: LANDS.steppe.x - 2, z: LANDS.steppe.z - 8, r: 4 } as const;
@@ -91,7 +91,7 @@ export function createReserveSecrets(g: Game, scope: WorldScope, aurora: Aurora)
     g.addStars(chest ? 5 : 3, g.above(at, 1.2));
     g.persist();
     g.cat.once('Yes', 'Idle');
-    g.speech.caption({ key: 'task_go_2', pri: 'story', hold: 5000, speaker: '🐱', text: t(SECRET_LINE[flag]) });
+    void g.speech.line(SECRET_LINE[flag], 'story', 5000, '🐱');   // the cat's word of it, in the world's voice
   };
   const hp = hero.root.position;
   const here = (p: Place, r: number) => Math.hypot(hp.x - p.x, hp.z - p.z) < r;

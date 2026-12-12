@@ -16,7 +16,7 @@ const FRIENDS = Object.entries(HOMES).map(([id, h]) => ({ id, ...h }));
 
 function host(done: string[]) {
   const save = defaultSave(), ws = worldState(save, 'reserve');
-  const g = { save, busy: false, persist: vi.fn(), sparks: { burst: vi.fn() }, speech: { caption: vi.fn() } };
+  const g = { save, busy: false, persist: vi.fn(), sparks: { burst: vi.fn() }, speech: { line: vi.fn(() => Promise.resolve()) } };
   const npcs = FRIENDS.map((def) => ({ def, pos: new THREE.Vector3(def.x, 0, def.z) }));
   const finished = (n: { def: { id: string } }) => done.includes(n.def.id);
   return { g, ws, npcs, finished };
@@ -33,12 +33,13 @@ describe('the babies saved', () => {
     const r = createRescue(h.g as never, h.ws, h.npcs as never, h.finished as never);
     expect(r.list()).toEqual(['leveret']);
     expect(h.g.save.parts).toEqual({ pen: 1 });     // the pen with the first
-    expect(h.g.speech.caption).not.toHaveBeenCalled();
+    expect(h.g.speech.line).not.toHaveBeenCalled();
     done.push('kovzanchyk');
     r.update(); r.update();
     expect(r.list()).toEqual(['leveret', 'seal']);
-    expect(h.g.speech.caption).toHaveBeenCalledOnce();
-    expect(h.g.speech.caption.mock.calls[0][0]).toMatchObject({ speaker: '🦭' });
+    expect(h.g.speech.line).toHaveBeenCalledOnce();
+    // the cat tells of the seal in the world's voice (its clip is the cat's)
+    expect(h.g.speech.line.mock.calls[0]).toEqual(['reserve_saved_polar', 'story', 5000, '🐱']);
   });
   it('not while the game is busy (a scene, a task): it waits', () => {
     const done: string[] = [], h = host(done);

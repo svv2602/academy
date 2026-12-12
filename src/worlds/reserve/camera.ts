@@ -106,7 +106,7 @@ export function createCamera(g: Game, ws: WorldState): CameraDeed {
     write(st.land, 'seen', today());
     draw();
     sfx('fanfare');
-    await g.speech.line('burmylo_cam_done', 'story', 0, '🦡');
+    void g.speech.line('burmylo_cam_done', 'story', 0, '🦡');   // not awaited, as the praise was: the table is free at once
   }
   const lay = (spec: Shots) => {
     void g.speech.line('burmylo_cam_ready', 'task', 0, '🦡');

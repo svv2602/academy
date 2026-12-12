@@ -171,11 +171,11 @@ export const FROM_GLADE: Arrival = { x: SPAWN.x, z: SPAWN.z, facing: Math.PI };
 
 /**
  * The tour of the grey build (WORLD-11): from over the yard round the five lands - forest, steppe, shore, desert,
- * polar - and back to the heroine at the wicket. No line of its own yet (the cat's `reserve_flyover` comes with the voice).
+ * polar - and back to the heroine at the wicket. The cat's `reserve_flyover` over it.
  */
 export const RESERVE_FLYOVER: FlyoverPath = {
   seconds: 14,
-  line: null,
+  line: 'reserve_flyover',
   points: [
     { pos: [SPAWN.x + 4, 12, SPAWN.z + 10], look: [0, 2, -5] },
     { pos: [LANDS.forest.x + 14, 18, LANDS.forest.z + 10], look: [LANDS.forest.x, 2, LANDS.forest.z] },
