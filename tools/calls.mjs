@@ -1,4 +1,4 @@
-// node tools/calls.mjs [port] [--raw] [--q 0,1,2] [--lift <m>] [--at <name>=<x>,<z>]… [--only-at] : what the draw calls and triangles of the first world are spent on (a tool for a
+// node tools/calls.mjs [port] [--raw] [--q 0,1,2] [--lift <m>] [--season <s>] [--at <name>=<x>,<z>]… [--only-at] : what the draw calls and triangles of the first world are spent on (a tool for a
 // person, docs/perf.md). Plays the built game (dist/) with ?debug on this computer, at q1 and q2, in the points of the
 // measures on the S22: the start, the pond with the shrine, the mushroom king, the glade behind the waterfall - and the
 // room of the fairy house (a secret of its own, far beyond the valley).
@@ -20,6 +20,10 @@ const raw = process.argv.includes('--raw');
 // --lift <m>: the camera drawn that many metres higher, as it follows her in flight (the wings, 2026-12-07): what more is seen from above
 const li = process.argv.indexOf('--lift');
 const lift = li > 0 ? Number(process.argv[li + 1]) : 0;
+// --season winter|spring|summer|autumn: the world in that season (src/game/season.ts; under ?debug it is the summer else)
+const si = process.argv.indexOf('--season');
+const seasonOf = si > 0 ? process.argv[si + 1] : null;
+if (seasonOf && !['winter', 'spring', 'summer', 'autumn'].includes(seasonOf)) throw new Error(`--season ${seasonOf}: winter, spring, summer or autumn`);
 if (!(lift >= 0 && lift <= 20)) throw new Error(`--lift ${process.argv[li + 1]}: metres from 0 to 20`);
 const server = spawn(process.execPath, ['tools/e2e.mjs', '--serve', String(port)], { stdio: 'ignore', detached: true });
 // the server goes with the measure, also when the measure is stopped (a `timeout`, Ctrl+C): else it is left serving
@@ -54,14 +58,15 @@ try {
     const url = `http://localhost:${port}/?debug&q=${q}`;
     for (let i = 0; i < 60; i++) { try { if ((await fetch(url)).ok) break; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 500)); /* clock: page-load */ }
     const ctx = await browser.newContext({ viewport: { ...VIEWPORTS.mobile } });
-    await ctx.addInitScript(([s, holds]) => {
+    await ctx.addInitScript(([s, holds, season]) => {
       if (!localStorage.getItem('amw-save')) localStorage.setItem('amw-save', s);
+      if (season) sessionStorage.setItem('amw-season', season);
       // what of the day would come over the start (as tools/shot.mjs holds them): each a scene or a card that keeps the game busy
       try { for (const k of holds) sessionStorage.setItem(k, '1'); } catch { /* ignore */ }
       // and the scenes of the achievements the save has earned and not shown (the stop point of «Play» brings them: the
       // card of first_shard held the start, 2026-12-04) - held by the walkthrough's lever as soon as the game is there
       const t = setInterval(() => { const g = window.__game; if (g?.ach?.hold) { g.ach.hold(); clearInterval(t); } }, 20);
-    }, [JSON.stringify(save), START_HOLDS]);
+    }, [JSON.stringify(save), START_HOLDS, seasonOf]);
     const page = await ctx.newPage();
     page.on('pageerror', (e) => console.log('page error:', e.message));
     await page.goto(url);
