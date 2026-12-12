@@ -1,4 +1,4 @@
-import type { StoryDef } from '../../game/story';
+import type { Shot, StoryDef } from '../../game/story';
 
 /**
  * The cut-scenes of the Sweet Land (WORLD-13, docs/worlds/world-4.md «Раскадровка заставок»): the way in (three frames,
@@ -14,9 +14,29 @@ import type { StoryDef } from '../../game/story';
 const S = 7;   // seconds of a pass at least; a longer line makes it longer (src/game/story.ts passSeconds)
 const F = 'story/sweet/';
 
+/** The new heroine's frames of the way in (StoryDef.hers; the customer's word of 2026-12-12): the same lines, her pictures beside the old ones (`*_new`). */
+const HERS_INTRO: readonly Shot[] = [
+  // the land from high above, the cake in the middle of its square: in, sideways
+  { image: `${F}w4_intro_1_new`, line: 'sweet_story_intro_1', aim: [0.45, 0.45], zoom: 'in', pan: [0.03, 0], depth: 0.07, seconds: S },
+  // the Ruby comes apart over the candle, the land faded: in, the camera going down
+  { image: `${F}w4_intro_2_new`, line: 'sweet_story_intro_2', aim: [0.5, 0.38], zoom: 'in', pan: [0, -0.015], depth: 0.05, seconds: S },
+  // she and the cat from behind on the square, the five rubies over the candle (one of six painted out): pulling out and rising; the subtitle low, under the rubies
+  { image: `${F}w4_intro_3_new`, line: 'sweet_story_intro_3', aim: [0.5, 0.4], zoom: 'out', pan: [0, 0.015], depth: 0.03, seconds: S },
+];
+/** The new heroine's frames of the return (StoryDef.hers): the same lines, her pictures beside the old ones (`*_new`). */
+const HERS_BACK: readonly Shot[] = [
+  // five rubies fly to the candle (three of eight painted out) and the Ruby shines over it: in, up
+  { image: `${F}w4_back_1_new`, line: 'sweet_story_back_1', aim: [0.55, 0.35], zoom: 'in', pan: [0, 0.02], depth: 0.06, seconds: S },
+  // the land awake: the carousel turns: in, sideways
+  { image: `${F}w4_back_2_new`, line: 'sweet_story_back_2', aim: [0.5, 0.5], zoom: 'in', pan: [-0.03, 0], depth: 0.08, seconds: S },
+  // the Great Tree with four stones in its nests, the cat at its roots: pulling out; the picture moved down by 5 %
+  // (the sky drawn on above it), the aim high: the nests stay clear of the cut top of a phone held sideways
+  { image: `${F}w4_back_3_new`, line: 'sweet_story_back_3', aim: [0.45, 0.3], zoom: 'out', pan: [0, -0.01], depth: 0.05, seconds: S },
+];
+
 export const SWEET_STORIES: readonly StoryDef[] = [
   {
-    id: 'story_intro', icon: '📜', title: 'sweet_story_title_intro',
+    id: 'story_intro', hers: HERS_INTRO, icon: '📜', title: 'sweet_story_title_intro',
     shots: [
       // the land from high above, bright and sweet: in, along the carousel
       { image: `${F}w4_intro_1`, line: 'sweet_story_intro_1', aim: [0.5, 0.45], zoom: 'in', pan: [0.03, 0], depth: 0.07, seconds: S },
@@ -33,7 +53,7 @@ export const SWEET_STORIES: readonly StoryDef[] = [
     ],
   },
   {
-    id: 'story_ruby', icon: '🍭', title: 'sweet_story_title_ruby',
+    id: 'story_ruby', hers: HERS_BACK, icon: '🍭', title: 'sweet_story_title_ruby',
     shots: [
       // five rubies fly to the candle and join into the Ruby: in, up to the candle
       {

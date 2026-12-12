@@ -46,6 +46,7 @@ import { createYardShell } from './yard-shell';
 import { buildBubbles } from './bubbles';
 import { WINTER_SUN_COLOUR, createSeaMagic } from './magic';
 import { SEA_STORIES } from './story';
+import { heroNew } from '../../game/wardrobe';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { TRADES } from './trade';
 import { CHEST_FLAG, SEA_SECRETS, SECRET_HOW, SHELLS_FLAG, createSeaSecrets } from './secrets';
@@ -399,7 +400,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   // the school of the sea (./school-play.ts): Pantsyr's lessons of the measures at the bell by the way to the ship
   const school = createSeaSchool(g, stage);
   // the cut-scenes (WORLD-13, ./story.ts): the way in at the first entry (src/game/start.ts enterWorld), the Pearl after the finale
-  const story = setStories(g, SEA_STORIES, scope);
+  const story = setStories(g, SEA_STORIES, scope, heroNew); // her own frames for the new heroine (./story.ts)
   // The tasks played in the world (PLAY-01): opened in their frame by the shared player, their taps and time from below.
   const player = worldTaskPlayer(g, scope);
   // The queen's shell lock (WORLD-19): she asks, the heroine swims to the gate, the lock opens there

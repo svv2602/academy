@@ -63,6 +63,7 @@ import { createForestMagic } from './magic';
 import { CAVE_FLAG, FOREST_SECRETS, HOLLOW_FLAG, SONG_FLAG, createForestSecrets } from './secrets';
 import { ROOTS_R } from './roots';
 import { FOREST_STORIES } from './story';
+import { heroNew } from '../../game/wardrobe';
 import { strings } from './strings';
 import { voices } from './voices';
 import CLIPS from './clips.json';
@@ -427,7 +428,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   // note that sends her looking leaves a bookmark to walk to (no plant grows on either: ./notes.ts NOTE_CLEAR)
   const notes = worldNotes(g, NOTE_PLACES, scope, stage);
   // the cut-scenes (WORLD-13, ./story.ts): the way in at the first entry (src/game/start.ts enterWorld), the Emerald after the finale
-  const story = setStories(g, FOREST_STORIES, scope);
+  const story = setStories(g, FOREST_STORIES, scope, heroNew); // her own frames for the new heroine (./story.ts)
   // The tasks played in the world (PLAY-01): opened in their frame by the shared player, their taps and time from below.
   const player = worldTaskPlayer(g, scope);
   // Mudrena's steps (WORLD-16): the row rises across, before the hollow of her tree, the mushrooms on the ground toward

@@ -48,6 +48,7 @@ import { signpostDebug } from '../../game/signpost-world';
 import { AIRSHIP_MOORING, EN_GIVEN, EN_PLACES, PIP_PLACE, READ_PLACES, SIGN_POST } from './en-places';
 import { SKY_FLYOVER } from './flyover-path';
 import { SKY_STORIES } from './story';
+import { heroNew } from '../../game/wardrobe';
 import { tellWhenQuiet, wordsAfter } from '../../game/task-words';
 import { voices } from './voices';
 import { arriveFrom, createHubWay } from './hub-way';
@@ -401,7 +402,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
 
   // ----- the cut-scenes, the tour, the finale -----
   // the cut-scenes (WORLD-13, ./story.ts): the way in at the first entry (src/game/start.ts enterWorld), the Star after the finale
-  const story = setStories(g, SKY_STORIES, scope);
+  const story = setStories(g, SKY_STORIES, scope, heroNew); // her own frames for the new heroine (./story.ts)
   const flyover = setTour(g, { path: SKY_FLYOVER, visited: () => ws.flags[TOUR] === true, mark: () => { ws.flags[TOUR] = true; g.persist(); } });
   const shrine = point(SHRINE);
   // the five rays of the finale: they fly from the shrine up over the dome and come together there into the Star

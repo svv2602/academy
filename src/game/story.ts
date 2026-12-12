@@ -63,6 +63,12 @@ export interface StoryDef {
   icon: string;
   title: Key;
   shots: readonly Shot[];
+  /**
+   * The frames of the new heroine (?hero=new, src/game/wardrobe.ts heroNew; the customer's word of 2026-12-12 «все 11 -
+   * ок»): her own pictures and moves for the same lines in the same order. The world's player shows them when its `hers`
+   * says so (setStories); without them, or without her, `shots`.
+   */
+  hers?: readonly Shot[];
 }
 
 /** The zoom of a pass: in from `from` to `to`, out the other way. */
@@ -136,8 +142,10 @@ export function storyProblems(stories: readonly StoryDef[]): string[] {
   const out: string[] = [];
   for (const s of stories) {
     if (!s.shots.length) out.push(`${s.id}: no frames`);
-    s.shots.forEach((f, i) => {
-      const name = `${s.id} ${i + 1} (${f.image})`;
+    if (s.hers && s.hers.map((f) => f.line).join() !== s.shots.map((f) => f.line).join()) out.push(`${s.id}: the new heroine's frames say other lines than its frames`);
+    for (const [shots, of] of [[s.shots, ''], [s.hers ?? [], ' hers']] as const) {
+    shots.forEach((f, i) => {
+      const name = `${s.id}${of} ${i + 1} (${f.image})`;
       if (!(f.aim[1] >= SAFE.top && f.aim[1] <= SAFE.bottom)) out.push(`${name}: the aim at ${f.aim[1]} of the height is outside the middle 80 %`);
       if (!(f.aim[0] > 0 && f.aim[0] < 1)) out.push(`${name}: the aim at ${f.aim[0]} of the width is outside the frame`);
       if (Math.abs(f.pan[0]) > PAN_MAX || Math.abs(f.pan[1]) > PAN_MAX) out.push(`${name}: a move of ${f.pan.join(', ')}, more than ${PAN_MAX}`);
@@ -151,10 +159,11 @@ export function storyProblems(stories: readonly StoryDef[]): string[] {
         const far = f.aim[1] + (y - f.aim[1]) * ZOOM.to;
         if (!(x > 0 && x < 1 && far >= SAFE.top && far <= SAFE.bottom)) out.push(`${name}: a light at ${x}, ${y} outside the middle 80 % of the frame (at the zoom ${ZOOM.to})`);
       }
-      if (i > 0 && moveKind(f) === moveKind(s.shots[i - 1])) out.push(`${name}: the same move as the frame before it (${moveKind(f)})`);
+      if (i > 0 && moveKind(f) === moveKind(shots[i - 1])) out.push(`${name}: the same move as the frame before it (${moveKind(f)})`);
     });
-    const last = s.shots[s.shots.length - 1];
-    if (last && last.zoom !== 'out') out.push(`${s.id}: the last frame does not pull out`);
+    const last = shots[shots.length - 1];
+    if (last && last.zoom !== 'out') out.push(`${s.id}${of}: the last frame does not pull out`);
+    }
   }
   return out;
 }
@@ -280,7 +289,7 @@ export function fitOf(w: number, h: number, frame = 960 / 536): [number, number]
 }
 
 /** The player of the world's scenes: the overlay, its own small renderer while a scene is on screen, the lines. */
-export function createStoryPlayer(g: Game, stories: readonly StoryDef[], scope: WorldScope): StoryPlayer {
+export function createStoryPlayer(g: Game, stories: readonly StoryDef[], scope: WorldScope, hers: () => boolean = () => false): StoryPlayer {
   const root = document.getElementById('story')!, sub = document.getElementById('storySub')!, skipBtn = document.getElementById('storySkip')!;
   const log: ShownFrame[] = [];
   let active: StoryDef | null = null, index = -1, elapsed = 0, pass = 0, fade = 1, held: number | null = null;
@@ -512,7 +521,8 @@ export function createStoryPlayer(g: Game, stories: readonly StoryDef[], scope: 
       const story = stories.find((s) => s.id === id);
       if (!story) return Promise.resolve('none');
       if (active || g.busy) return Promise.resolve('busy');
-      active = story;
+      // the new heroine's frames, when the scene has them and she is the one playing (asked as it starts)
+      active = story.hers && hers() ? { ...story, shots: story.hers } : story;
       // Meanwhile the heroine stands and the joystick and the jump button are hidden; the overlay lies over the rest.
       g.busy = true; g.auto = null; setAct(null);
       g.speech.caption(null);
@@ -527,7 +537,7 @@ export function createStoryPlayer(g: Game, stories: readonly StoryDef[], scope: 
         done = (how) => { hide.forEach((e, i) => e.classList.toggle('hidden', was[i])); g.busy = false; resolve(how); };
       });
       // every frame of the scene loads and uploads from the start (a scene is 2-6 frames of ~100 KB)
-      for (const s of story.shots) void load(s);
+      for (const s of active.shots) void load(s);
       void show(0);
       return ended;
     },
@@ -540,8 +550,8 @@ export function createStoryPlayer(g: Game, stories: readonly StoryDef[], scope: 
 const players = new WeakMap<Game, StoryPlayer>();
 
 /** The world's scenes (src/worlds/<id>/index.ts, while it is built); returns their player. */
-export function setStories(g: Game, stories: readonly StoryDef[], scope: WorldScope): StoryPlayer {
-  const p = createStoryPlayer(g, stories, scope);
+export function setStories(g: Game, stories: readonly StoryDef[], scope: WorldScope, hers?: () => boolean): StoryPlayer {
+  const p = createStoryPlayer(g, stories, scope, hers);
   players.set(g, p);
   // the scenes are the world's: once it is left, the game has none (the next world sets its own)
   scope.own(() => { if (players.get(g) === p) players.delete(g); });

@@ -103,12 +103,16 @@ export async function prologueBlock({ browser, ctxOptions, url, T, errors, mode,
       if (left.length) fail(`a new save: ${left.join('; ')}`);
       // then the introduction of the first world, as for every new save
       await s.until(() => __game.story?.active && __game.story.id === 'story_intro', null, 'a new save: no introduction of the first world after the prologue');
+      // the new heroine's frame of the introduction, from the pack (src/worlds/fairy/story.ts `hers`), in 2.5D
+      await s.until(() => __game.story.index === 0 && !__game.story.fading, null, 'a new save: the first frame of the introduction did not come', 120000);
+      const first = await s.p.evaluate(() => __game.story.log.at(-1));
+      if (first.image !== 'story/prologue/w1_intro_1' || first.mode !== '25d') fail(`a new save: the introduction showed ${first.image} (${first.mode}), not the new heroine's frame of the pack in 2.5D`);
       await s.p.evaluate(() => __game.story.skip());
       // its lines: from their clips, none left to the synthesizer
       const voice = await s.p.evaluate(() => ({ synth: [...new Set(__game.voice.synth)].filter((k) => k.startsWith('prologue_')), dropped: __game.dropped.filter((k) => k.startsWith('prologue_')) }));
       if (voice.synth.length) fail(`its lines left to the synthesizer: ${voice.synth.join(' ')}`);
       if (voice.dropped.length) fail(`its lines turned away: ${voice.dropped.join(' ')}`);
-      console.log(`prologue: a new save with the new heroine sees no name to type, then the prologue - ${n} frames by taps, in 2.5D, every line from its clip - then the introduction`);
+      console.log(`prologue: a new save with the new heroine sees no name to type, then the prologue - ${n} frames by taps, in 2.5D, every line from its clip - then the introduction in her frames`);
       // a reload: no prologue; the book has it, its skip button closes it
       await s.load(true);
       await s.play();
@@ -159,10 +163,15 @@ export async function prologueBlock({ browser, ctxOptions, url, T, errors, mode,
       if (off.seen) fail('without network the prologue is marked seen though not shown');
       if (off.state === 'ready') fail('without network the pack is here');
       if (!off.played) fail('without network the game did not go on');
+      // the introduction of the new save without the pack: the frames of before, not the pack's
+      await s.until(() => __game.story?.active && __game.story.id === 'story_intro' && __game.story.index === 0 && !__game.story.fading, null, 'without network: no introduction of the first world', 120000);
+      const old = await s.p.evaluate(() => __game.story.log.at(-1));
+      if (old.image !== 'story/w1_intro_1' || old.mode !== '25d') fail(`without network, its pack not here: the introduction showed ${old.image} (${old.mode}), not the frame of before in 2.5D`);
+      await s.p.evaluate(() => __game.story.skip());
       // the network back: the pack comes in the background
       await s.ctx.setOffline(false);
       await s.until(() => __game.prologuePack.state() === 'ready', null, 'the network back, the pack did not come in the background', 60000);
-      console.log(`prologue: a first launch without network goes on without it (the pack ${off.state}, ${off.why}); the network back, the pack comes`);
+      console.log(`prologue: a first launch without network goes on without it (the pack ${off.state}, ${off.why}), the introduction in the frames of before; the network back, the pack comes`);
       await s.load(true);
       await s.play();
       await s.until(() => __game.prologue.player()?.active === true, null, 'a save already played: no prologue at the next launch with the pack here');

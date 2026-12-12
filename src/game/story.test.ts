@@ -312,6 +312,33 @@ describe('a scene is shown once, marked by its flag, and again from the book', (
     expect(ws.flags.story_intro).toBeUndefined();
   });
 
+  it('the new heroine\'s frames are chosen as a scene starts, by the world\'s word; else the frames of before', async () => {
+    const s0 = FAIRY_STORIES.find((s) => s.id === 'story_intro')!;
+    for (const mine of [true, false]) {
+      const ws = { quests: {}, final: false, starsTaken: [], flags: {} as Record<string, boolean>, pos: null };
+      const g = { busy: false, auto: null, ws, persist: vi.fn(), speech: { caption: vi.fn() } } as unknown as Game;
+      const scope = createWorldScope(new THREE.Scene()), hers = vi.fn(() => mine);
+      const player = setStories(g, FAIRY_STORIES, scope, hers);
+      expect(hers).not.toHaveBeenCalled();
+      // the pictures the player asks for, as it loads every frame of the scene from its start
+      const asked: string[] = [];
+      vi.stubGlobal('Image', class { onload: (() => void) | null = null; onerror: (() => void) | null = null; set src(v: string) { asked.push(v); } });
+      const shown = playStory(g, 'story_intro', { record: false });
+      expect(hers).toHaveBeenCalledTimes(1);
+      const want = (mine ? s0.hers! : s0.shots).map((f) => f.image);
+      expect(asked.filter((u) => u.endsWith('.webp') && !u.endsWith('_depth.webp')).map((u) => u.replace(/^.*?(story\/)/, '$1').replace(/\.webp$/, ''))).toEqual(want);
+      player.skip(); await shown; scope.dispose();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('the first world\'s frames of the new heroine are the pack\'s files, one for every frame, with its line', () => {
+    for (const s of FAIRY_STORIES) {
+      expect(s.hers?.map((f) => f.image), s.id).toEqual(s.shots.map((f) => f.image.replace('story/', 'story/prologue/')));
+      expect(s.hers?.map((f) => f.line), s.id).toEqual(s.shots.map((f) => f.line));
+    }
+  });
+
   it('nothing is shown while the heroine is held by another scene, or for a scene the world has not', async () => {
     const { g, ws, player } = game();
     g.busy = true;

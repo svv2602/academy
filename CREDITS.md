@@ -336,6 +336,22 @@ Their depth maps `prologue_1_depth.webp`, `prologue_2_depth.webp`, `prologue_3_d
 export of onnx-community) by `tools/depth.py`, locally; the model is not part of the game. Dedicated to the public domain
 under CC0 1.0.
 
+Frames of the cut-scenes of the five worlds for the new heroine (?hero=new; the introductions and the returns of the
+worlds' stones, drawn again in the prologue's style, 2026-12-12): of the Fairy Kingdom in the pack of the prologue
+(`worlds-data/prologue/story/prologue/`, in the build `story/prologue/`) `w1_intro_1.webp`, `w1_intro_2.webp`, `w1_intro_3.webp`, `w1_intro_4.webp`, `w1_intro_5.webp`, `w1_crystal_1.webp`, `w1_crystal_2.webp`, `w1_crystal_3.webp`; of the worlds 2-5
+beside their old frames (`worlds-data/<world>/story/<world>/`, in the build `story/<world>/`) `w2_intro_1_new.webp`, `w2_intro_2_new.webp`, `w2_intro_3_new.webp`, `w2_back_1_new.webp`, `w2_back_2_new.webp`, `w2_back_3_new.webp`, `w3_intro_1_new.webp`, `w3_intro_2_new.webp`, `w3_intro_3_new.webp`, `w3_back_1_new.webp`, `w3_back_2_new.webp`, `w3_back_3_new.webp`, `w4_intro_1_new.webp`, `w4_intro_2_new.webp`, `w4_intro_3_new.webp`, `w4_back_1_new.webp`, `w4_back_2_new.webp`, `w4_back_3_new.webp`, `w5_intro_1_new.webp`, `w5_intro_2_new.webp`, `w5_intro_3_new.webp`, `w5_back_1_new.webp`, `w5_back_2_new.webp`, `w5_back_3_new.webp` — generated with the model Seedream 5.5 through the Magnific service on 2026-12-12 on the
+customer's paid Plus subscription, from the heroine's and the cat's pictures of the game and one frame of the prologue as
+references; prompt storage accepted by the customer (2026-12-10). Under the Magnific AI Products Terms (§7) the result
+belongs to the subscriber, so it is dedicated to the public domain under CC0 1.0; no studio or artist was named in any
+prompt. Retouched locally (a gem or a star more than the story's count painted out): `w5_back_3_new.webp` one star,
+`w4_intro_3_new.webp` one ruby, `w4_back_1_new.webp` three rubies. Moved down in the frame, the top rows mirrored above
+them (what is counted stays clear of the cut top of a phone held sideways): `w5_intro_2_new.webp` by 6 %,
+`w5_back_1_new.webp` by 3 %, `w2_back_3_new.webp`, `w3_back_3_new.webp`, `w4_back_3_new.webp`, `w5_back_3_new.webp` by 5 %. Viewed and accepted by the customer on 2026-12-12
+(«все 11 - ок»: «Вступления всех пяти миров — ок?»), the retouched rubies by the lead the same day.
+Their depth maps `w1_intro_1_depth.webp`, `w1_intro_2_depth.webp`, `w1_intro_3_depth.webp`, `w1_intro_4_depth.webp`, `w1_intro_5_depth.webp`, `w1_crystal_1_depth.webp`, `w1_crystal_2_depth.webp`, `w1_crystal_3_depth.webp`, `w2_intro_1_new_depth.webp`, `w2_intro_2_new_depth.webp`, `w2_intro_3_new_depth.webp`, `w2_back_1_new_depth.webp`, `w2_back_2_new_depth.webp`, `w2_back_3_new_depth.webp`, `w3_intro_1_new_depth.webp`, `w3_intro_2_new_depth.webp`, `w3_intro_3_new_depth.webp`, `w3_back_1_new_depth.webp`, `w3_back_2_new_depth.webp`, `w3_back_3_new_depth.webp`, `w4_intro_1_new_depth.webp`, `w4_intro_2_new_depth.webp`, `w4_intro_3_new_depth.webp`, `w4_back_1_new_depth.webp`, `w4_back_2_new_depth.webp`, `w4_back_3_new_depth.webp`, `w5_intro_1_new_depth.webp`, `w5_intro_2_new_depth.webp`, `w5_intro_3_new_depth.webp`, `w5_back_1_new_depth.webp`, `w5_back_2_new_depth.webp`, `w5_back_3_new_depth.webp` — computed from those frames on 2026-12-12 with Depth Anything V2 Small (Apache-2.0,
+the ONNX export of onnx-community) by `tools/depth.py`, locally; the model is not part of the game. Dedicated to the
+public domain under CC0 1.0.
+
 Voice (`public/voice/`, and of the forest, published 2026-11-24, `worlds-data/forest/voice/` - in the
 build `voice/forest/`; every clip has its record in `voice/qa.json`: text, intonation, model, voice):
 synthesized speech of the Gemini API (Google), model `gemini-2.5-flash-preview-tts`, its prebuilt voices (the

@@ -71,6 +71,8 @@ import { GLADE_FLAG, HOUSE_FLAG, createSecrets } from './secrets';
 import { HIDDEN_PARTS, createParts, settleOldParts, throughTheDoor } from './parts';
 import { createStarSearch } from './star-search';
 import { FAIRY_STORIES } from './story';
+import { prologueHere } from '../../game/prologue';
+import { heroNew } from '../../game/wardrobe';
 import { strings } from './strings';
 import { CRYSTAL, PATCH, POND, SPAWN, WATER_Y, colliders, height, inRoom, pathDist, printAt, raycastGround, resolve } from './terrain';
 import { isWinter, season as seasonNow, seasonAsked } from '../../game/season';
@@ -174,7 +176,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
   const notes = worldNotes(g, NOTE_PLACES, scope, stage);
   // The cut-scenes (WORLD-13, ./story.ts): the introduction is played by the start of the game (src/game/start.ts), the
   // return of the crystal once the finale and its last words are over - "walk around" comes after it.
-  const story = setStories(g, FAIRY_STORIES, scope);
+  const story = setStories(g, FAIRY_STORIES, scope, () => heroNew() && prologueHere());
   // The way to the Great Tree (WORLD-01): the first time she goes there by herself once the crystal is back.
   const treeWay = createTreeWay(g);
   const restoreCrystal = createFinale(g, stage, shrine, npcs, scope, () => playStory(g, 'story_crystal'),
