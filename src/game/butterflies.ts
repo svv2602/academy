@@ -7,6 +7,17 @@ import type { WorldTaskShow } from './worldtasks/core';
 
 /** m from the camera a butterfly comes no nearer than: closer, a wing fills the screen (the gate of 2026-12-12). */
 export const EYE_CLEAR = 2;
+/**
+ * m from the camera a butterfly starts to shrink at, to nothing at EYE_CLEAR: nearer than ~3 m one read in the pictures
+ * not as a butterfly but as a flat lilac heart or bow the size of the cat (the lead, 2026-12-12). It shrinks, it does
+ * not jump. A butterfly a task counts keeps its size (`Fly.fade` false).
+ */
+export const EYE_FADE = 3.5;
+/** How big a butterfly is drawn `d` m from the camera, of its own size: 0 at EYE_CLEAR and nearer, 1 from EYE_FADE. */
+export function eyeFade(d: number): number {
+  const k = Math.min(1, Math.max(0, (d - EYE_CLEAR) / (EYE_FADE - EYE_CLEAR)));
+  return k * k * (3 - 2 * k);
+}
 /** m of the corridor from the camera to an open task, round the line at the camera (it widens to the task's place). */
 const CORRIDOR_NEAR = 0.6;
 /** m a butterfly keeps off the edge of what it must not cover: about its span. */
@@ -54,7 +65,11 @@ export function clearOf(p: THREE.Vector3, { eye, task }: ClearOf, out: THREE.Vec
 }
 
 
-interface Fly { home: THREE.Vector3; r: number; phase: number; speed: number; pos: THREE.Vector3; heading: number; scale: number; landed: boolean; }
+interface Fly {
+  home: THREE.Vector3; r: number; phase: number; speed: number; pos: THREE.Vector3; heading: number; scale: number; landed: boolean;
+  /** It shrinks near the camera (EYE_FADE); false - a butterfly a task counts, drawn at its size wherever it is. */
+  fade: boolean;
+}
 
 /** All butterflies in one InstancedMesh; wings flap in the vertex shader. `height` is the ground of the world they fly over. */
 export class Butterflies {
@@ -65,6 +80,7 @@ export class Butterflies {
   private e = new THREE.Euler();
   private rnd = mulberry32(31);
   private drawn = new THREE.Vector3();
+  private size = new THREE.Vector3();
   /** The camera and the open task now (./context.ts): what the butterflies keep clear of (./clearOf); null - nothing. */
   clear: (() => ClearOf) | null = null;
 
@@ -101,7 +117,7 @@ export class Butterflies {
   add(x: number, z: number, roam: number, color: THREE.ColorRepresentation, scale = 1) {
     const i = this.flies.length;
     const home = new THREE.Vector3(x, this.height(x, z) + 0.9 + this.rnd() * 0.9, z);
-    this.flies.push({ home, r: roam, phase: this.rnd() * 100, speed: 0.5 + this.rnd() * 0.5, pos: home.clone(), heading: 0, scale, landed: false });
+    this.flies.push({ home, r: roam, phase: this.rnd() * 100, speed: 0.5 + this.rnd() * 0.5, pos: home.clone(), heading: 0, scale, landed: false, fade: true });
     this.mesh.setColorAt(i, new THREE.Color(color));
     this.mesh.count = i + 1;
     this.mesh.instanceColor!.needsUpdate = true;
@@ -130,7 +146,9 @@ export class Butterflies {
       }
       this.e.set(0.35, f.heading, 0, 'YXZ');
       this.q.setFromEuler(this.e);
-      this.m.compose(clear ? clearOf(f.pos, clear, this.drawn) : f.pos, this.q, new THREE.Vector3(f.scale, f.scale, f.scale));
+      const at = clear ? clearOf(f.pos, clear, this.drawn) : f.pos;
+      const s = f.scale * (clear && f.fade ? eyeFade(at.distanceTo(clear.eye)) : 1);
+      this.m.compose(at, this.q, this.size.set(s, s, s));
       this.mesh.setMatrixAt(i, this.m);
     }
     this.mesh.instanceMatrix.needsUpdate = true;

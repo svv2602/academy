@@ -55,6 +55,7 @@ export function createButterfliesTask(g: Game, scope: WorldScope, solved: (ids: 
         const a = (i / bf.n) * 6.28 + rng() * 0.5, r = 0.5 + rng() * 1.6;
         const id = flies.add(PATCH.x + Math.cos(a) * r, PATCH.z + Math.sin(a) * r, 0.45, bf.colors[i % 4], 1.5);
         flies.flies[id].home.y = groundY(PATCH.x, PATCH.z) + 1.0 + (i % 3) * 0.45;
+        flies.flies[id].fade = false;          // counted: drawn at its size even near the camera (src/game/butterflies.ts)
       }
       cam.focus = new THREE.Vector3(PATCH.x, groundY(PATCH.x, PATCH.z) + 1.2, PATCH.z);
       void g.speech.task(t('t_count'), 'task', '🦄');   // the unicorn's general line, its question read in the bubble
@@ -64,7 +65,7 @@ export function createButterfliesTask(g: Game, scope: WorldScope, solved: (ids: 
           btn.classList.add('yes'); bf.active = false;
           scope.timeout(() => {
             hideAnswers();
-            for (let i = bf.first; i < bf.first + bf.n; i++) { const f = flies.flies[i]; f.landed = false; f.scale = 1.2; f.r = 2.2; flies.setColor(i, bf.colors[(i - bf.first) % 4]); }
+            for (let i = bf.first; i < bf.first + bf.n; i++) { const f = flies.flies[i]; f.landed = false; f.scale = 1.2; f.r = 2.2; f.fade = true; flies.setColor(i, bf.colors[(i - bf.first) % 4]); }
             bf.sprites.forEach((s) => scene.remove(s)); bf.sprites.length = 0;
             bf.done({ solved: true, wrong: bf.wrong });
             solved(Array.from({ length: bf.n }, (_, k) => bf.first + k));

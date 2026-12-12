@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { Butterflies, clearOf, EYE_CLEAR } from './butterflies';
+import { Butterflies, clearOf, EYE_CLEAR, EYE_FADE, eyeFade } from './butterflies';
 
 /** The world as the game builds it: some butterflies over the flowers, the task ones are added after them. */
 function meadow(ambient: number, capacity = 96) {
@@ -111,5 +111,70 @@ describe('the butterflies keep clear of the view (clearOf; the gate of 2026-12-1
     flies.mesh.getMatrixAt(id, m); at.setFromMatrixPosition(m);
     expect(offLine(at)).toBeGreaterThan(1);
     expect(offLine(flies.flies[id].pos)).toBeLessThan(0.5);  // where it flies is its own
+  });
+});
+
+describe('the butterflies shrink near the camera (EYE_FADE; the lead 2026-12-12: near ones read as lilac hearts the size of the cat)', () => {
+  it(`nothing at ${EYE_CLEAR} m and nearer, its whole size from ${EYE_FADE} m, growing steadily between`, () => {
+    expect(eyeFade(0)).toBe(0);
+    expect(eyeFade(EYE_CLEAR)).toBe(0);
+    expect(eyeFade(EYE_FADE)).toBe(1);
+    expect(eyeFade(20)).toBe(1);
+    let last = 0;
+    for (let d = EYE_CLEAR; d <= EYE_FADE + 1e-9; d += 0.05) {
+      const k = eyeFade(d);
+      expect(k).toBeGreaterThanOrEqual(last);
+      expect(k - last, `no jump at ${d.toFixed(2)} m`).toBeLessThan(0.06);
+      last = k;
+    }
+  });
+
+  /** The size a butterfly is drawn with by update(), with the camera at `eye`. */
+  const drawnSize = (flies: Butterflies, id: number) => {
+    const m = new THREE.Matrix4();
+    flies.mesh.getMatrixAt(id, m);           // the length of a column: decompose() calls a zero scale 1
+    return { at: new THREE.Vector3().setFromMatrixPosition(m), size: new THREE.Vector3().setFromMatrixColumn(m, 0).length() };
+  };
+  const eye = new THREE.Vector3(0, 2, 0);
+
+  it('update() draws one flying nearer and nearer smaller and smaller, down to nothing; far ones at their size', () => {
+    const flies = meadow(0);
+    const id = flies.add(0, 0, 0, '#c9a6ff', 1.5);
+    flies.flies[id].landed = true;                           // held where it is put: the distance is exact
+    flies.clear = () => ({ eye, task: null });
+    let last = Infinity;
+    for (const d of [6, 3.5, 3, 2.6, 2.2, 2, 1.2, 0.3]) {
+      flies.flies[id].pos.set(0, 2, d);
+      flies.update(0);
+      const { size } = drawnSize(flies, id);
+      if (d >= EYE_FADE) expect(size).toBeCloseTo(1.5, 6);
+      if (d <= EYE_CLEAR) expect(size).toBe(0);
+      expect(size).toBeLessThanOrEqual(last);
+      last = size;
+    }
+    expect(flies.flies[id].scale).toBe(1.5);               // its own size is kept, only how it is drawn changes
+  });
+
+  it('one a task counts (fade false) keeps its size near the camera, kept off it as before', () => {
+    const flies = meadow(0);
+    const id = flies.add(0, 0, 0, '#ff4fa3', 1.5);
+    flies.flies[id].fade = false;
+    flies.clear = () => ({ eye, task: null });
+    for (const d of [3, 2.5, 1]) {
+      flies.flies[id].home.set(0, 2, d);
+      flies.update(0);
+      const { at, size } = drawnSize(flies, id);
+      expect(size).toBeCloseTo(1.5, 6);
+      expect(at.distanceTo(eye)).toBeGreaterThanOrEqual(EYE_CLEAR - 1e-6);
+    }
+  });
+
+  it('a new butterfly fades; with no camera known (clear null) all are drawn at their size', () => {
+    const flies = meadow(0);
+    const id = flies.add(0, 0, 0, '#ffffff', 1.2);
+    expect(flies.flies[id].fade).toBe(true);
+    flies.flies[id].home.set(0, 2, 0.5);
+    flies.update(0);
+    expect(drawnSize(flies, id).size).toBeCloseTo(1.2, 6);
   });
 });
