@@ -8,12 +8,13 @@ import { Actor } from './actor';
 import { wearPetGear } from './petgear';
 import {
   CATCH_UP,
-  PETS, PET_FLAG, PET_GAP, PET_SPOT_R, FLAP_MAX, flapPace, loadOwnPets, ownFound, ownPetRigs, petSpecies, choosePet, steerPet, petShadows, followerOf, giveTreat, treatKind, tricksKnown, TRICKS_AT, petProblems, createPets, followStep, foundPets, markFound, petPlace,
+  PETS, PET_FLAG, PET_GAP, PET_SPOT_R, FLAP_MAX, flapPace, loadOwnPets, ownFound, ownPetRigs, petSpecies, choosePet, steerPet, petShadows, followerOf, giveTreat, treatKind, tricksKnown, TRICKS_AT, petProblems, createPets, followStep, foundPets, markFound, petPlace, taskPetPlace,
   type PetHost, type WorldPet,
 } from './pets';
 import { loadWorlds } from '../worlds';
 import { COLLECT_KINDS } from './collections';
 import { PET_ICON } from '../ui/book';
+import { setWorldTask, taskFrame } from './worldtasks/core';
 import { STRINGS } from '../ui/strings';
 
 /** Every world of the registry with its code (a next world's is loaded on demand, src/worlds/index.ts). */
@@ -277,6 +278,28 @@ describe('the pet in the world (R22 rule 3) and after the heroine (R19)', () => 
     expect(p.x).toBe(x);
   });
 
+  it('a task open in the world holds the game busy, yet the pet walks off it beyond the cat, and stands again after', () => {
+    const save = defaultSave();
+    worldState(save, WORLD).flags.pet = true; save.pet = FAWN.id;
+    const g = host(save) as ReturnType<typeof host> & { camTask: unknown };
+    const pets = createPets(g, { rigs: rigs(), chainDone: () => false });
+    const p = pets.follower!.root.position;
+    const catAt = new THREE.Vector3(1, 0, 0.8);
+    g.cat.root.position.copy(catAt);
+    g.busy = true; g.camTask = { catAt } as never;
+    const show = {} as never;
+    setWorldTask(g, show);
+    for (let i = 0; i < 600; i++) pets.update(1 / 60);
+    const want = taskPetPlace(g.hero.root.position, catAt);
+    expect(Math.hypot(p.x - want.x, p.z - want.z)).toBeLessThan(0.5);
+    // the task over, a scene that holds the game busy holds the pet where it is
+    setWorldTask(g, null);
+    const x = p.x;
+    g.hero.root.position.set(30, 0, 0);
+    for (let i = 0; i < 30; i++) pets.update(1 / 60);
+    expect(p.x).toBe(x);
+  });
+
   it('a talk begins while it gallops: it stands with Idle, never runs on the spot (as the cat, src/game/companion.ts)', () => {
     const save = defaultSave();
     worldState(save, WORLD).flags.pet = true; save.pet = FAWN.id;
@@ -369,6 +392,23 @@ describe('the pet catches up (CATCH_UP)', () => {
     expect(g.scene.children).toHaveLength(0);
     expect(pets.follower).toBeNull();
     expect(pets.spots.every((s) => !s.on())).toBe(true);
+  });
+
+  it('taskPetPlace: by an open task the pet stands beyond the cat, off the task and not between it and the camera', () => {
+    for (const facing of [0, 1.1, 2.5, -2]) {
+      const center = new THREE.Vector3(3, 0, -4);
+      const { cam, stand } = taskFrame({ center, facing, extent: { side: 1.6, depth: 1.2 } }, { fov: 50, aspect: 390 / 844 });
+      const pet = taskPetPlace(stand, cam.catAt);
+      const off = (p: { x: number; z: number }) => Math.hypot(p.x - center.x, p.z - center.z);
+      expect(off(pet)).toBeGreaterThan(off(cam.catAt) + PET_GAP * 0.9);
+      expect(Math.hypot(pet.x - cam.catAt.x, pet.z - cam.catAt.z)).toBeGreaterThanOrEqual(PET_GAP);
+      // behind her (petPlace) is nearer the camera's line through the task than the place beyond the cat
+      const across = (p: { x: number; z: number }) => Math.abs((p.x - center.x) * Math.cos(facing) - (p.z - center.z) * Math.sin(facing));
+      expect(across(pet)).toBeGreaterThan(across(petPlace(stand, stand.facing)));
+    }
+    // the heroine right on the cat's place: still a place off it
+    const p = taskPetPlace({ x: 1, z: 1 }, { x: 1, z: 1 });
+    expect(Math.hypot(p.x - 1, p.z - 1)).toBeGreaterThanOrEqual(PET_GAP);
   });
 
   it('followStep: on the cat, it stands off by PET_GAP', () => {

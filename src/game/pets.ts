@@ -6,6 +6,7 @@ import { sfx } from '../core/audio';
 import type { Save } from '../core/save';
 import type { SpokenKey } from '../ui/strings';
 import { Actor } from './actor';
+import { worldTaskOf } from './worldtasks/core';
 import type { Game } from './context';
 import type { Spot } from './player';
 import { GROUND, PET_RUN_MAX, PET_WALK_BACK, PET_WALK_MAX, followSpeed, pace, paceFollower, speedometer } from './stride';
@@ -250,6 +251,17 @@ export function petPlace(hero: { x: number; z: number }, heading: number, out = 
 }
 
 /**
+ * The pet's place while a task in the world is open (g.camTask): as the cat, off the task and out of the frame's middle -
+ * beyond the cat (`catAt`), on the line from the heroine through it. Behind her (petPlace) it would stand between the
+ * camera and the task and cover a token on an upright phone (the winter feeder's numbers, 2026-12-12).
+ */
+export function taskPetPlace(hero: { x: number; z: number }, catAt: { x: number; z: number }, out = new THREE.Vector3()): THREE.Vector3 {
+  const dx = catAt.x - hero.x, dz = catAt.z - hero.z, d = Math.hypot(dx, dz);
+  const k = d > 1e-6 ? (PET_GAP + 0.1) / d : 0;
+  return out.set(catAt.x + dx * k, 0, catAt.z + (d > 1e-6 ? dz * k : PET_GAP + 0.1));
+}
+
+/**
  * One step of the pet after the heroine (pure: the tests drive it). It walks to its place at the cat's pace and is then
  * pushed out of the cat's reach: a pet nearer the cat than PET_GAP stands off along the line between them.
  * Returns the distance that was left to its place (more than NEAR: it walked).
@@ -332,7 +344,7 @@ export interface PetsInWorld {
 }
 
 /** What of the game the pets use; `busy` and the rest are read live through it. */
-export type PetHost = Pick<Game, 'scene' | 'save' | 'ws' | 'hero' | 'cat' | 'busy' | 'groundY' | 'ground' | 'persist' | 'sparks' | 'speech' | 'above'>;
+export type PetHost = Pick<Game, 'scene' | 'save' | 'ws' | 'hero' | 'cat' | 'busy' | 'groundY' | 'ground' | 'persist' | 'sparks' | 'speech' | 'above'> & Partial<Pick<Game, 'camTask'>>;
 
 /**
  * The pets in the world being played. `pet` is the world's own (WorldDef.pet, absent: the world has none), `rigs` the
@@ -477,10 +489,14 @@ export function createPets(g: PetHost, o: {
         const p = follower.root.position, hp = g.hero.root.position;
         const sp = petSpecies(followed), fly = sp?.fly && follower.has(sp.fly.clip) ? sp.fly : null;
         let going = false;
-        if (g.busy) { moving = ''; follower.play('Idle', 0.3); }
+        // a task in the world holds the game busy, yet the pet walks off it, as the cat does (src/game/companion.ts)
+        const task = worldTaskOf(g) ? g.camTask?.catAt : null;
+        if (g.busy && !task) { moving = ''; follower.play('Idle', 0.3); }
         else {
-          const lead = steer?.(dt, p);
-          if (lead) place.set(lead.x, 0, lead.z); else petPlace(hp, g.hero.heading, place);
+          const lead = task ? null : steer?.(dt, p);
+          if (lead) place.set(lead.x, 0, lead.z);
+          else if (task) taskPetPlace(hp, task, place);   // off an open task, beyond the cat
+          else petPlace(hp, g.hero.heading, place);
           const x0 = p.x, z0 = p.z;
           const d = followStep(p, place, g.cat.root.position, dt);
           g.ground.resolve(p, 0.3);
