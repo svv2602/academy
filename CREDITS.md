@@ -344,7 +344,8 @@ customer's paid Plus subscription, from the heroine's and the cat's pictures of 
 references; prompt storage accepted by the customer (2026-12-10). Under the Magnific AI Products Terms (§7) the result
 belongs to the subscriber, so it is dedicated to the public domain under CC0 1.0; no studio or artist was named in any
 prompt. Retouched locally (a gem or a star more than the story's count painted out): `w5_back_3_new.webp` one star,
-`w4_intro_3_new.webp` one ruby, `w4_back_1_new.webp` three rubies. Moved down in the frame, the top rows mirrored above
+`w4_intro_3_new.webp` one ruby, `w4_back_1_new.webp` three rubies,
+`w2_back_3_new.webp` the emerald and the second crystal in the nests (the emerald is in her hand). Moved down in the frame, the top rows mirrored above
 them (what is counted stays clear of the cut top of a phone held sideways): `w5_intro_2_new.webp` by 6 %,
 `w5_back_1_new.webp` by 3 %, `w2_back_3_new.webp`, `w3_back_3_new.webp`, `w4_back_3_new.webp`, `w5_back_3_new.webp` by 5 %. Viewed and accepted by the customer on 2026-12-12
 («все 11 - ок»: «Вступления всех пяти миров — ок?»), the retouched rubies by the lead the same day.
