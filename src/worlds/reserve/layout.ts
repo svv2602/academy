@@ -78,3 +78,16 @@ export const ROUTE: readonly LandId[] = ['yard', 'forest', 'steppe', 'shore', 'd
 export const LANDMARKS: Record<LandId, string> = {
   yard: 'reserve-house', forest: 'reserve-oak', steppe: 'reserve-mound', shore: 'reserve-dune', desert: 'reserve-palm', polar: 'reserve-berg',
 };
+
+/** Half the side of the rink's ice (m): the square round RINK where a skate glides and a foot leaves no print. */
+export const RINK_HALF = 4;
+/**
+ * What a foot leaves a print in (src/game/hero-prints.ts): the snow of the polar land and the sand of the desert, by
+ * the land she stands in (`landOf`, its margin too); not the rink's ice, not the other lands nor the ways between them.
+ */
+export function printAt(x: number, z: number): 'snow' | 'sand' | null {
+  const land = landOf(x, z);
+  if (land === 'desert') return 'sand';
+  if (land !== 'polar') return null;
+  return Math.abs(x - RINK.x) < RINK_HALF && Math.abs(z - RINK.z) < RINK_HALF ? null : 'snow';
+}

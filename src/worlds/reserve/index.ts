@@ -20,7 +20,7 @@ import { travel } from '../../game/travel';
 import type { Arrival, BuiltWorld, CharacterDef, MusicParams, Npc, WorldDef, WorldGround, WorldItem, WorldLines, WorldSky, WorldTask } from '../../game/world';
 import { worldTaskDoor } from '../../game/worldtasks/core';
 import { worldTaskPlayer, worldTaskProblems } from '../../game/worldtasks/play';
-import { CLOCK, FAN_SPOT, HOME_WICKET, HOMES, KHOVRASHOK, LANDMARKS, LANDS, RADIUS, RINK_FAR, ROUTE, SPAWN, landOf } from './layout';
+import { CLOCK, FAN_SPOT, HOME_WICKET, HOMES, KHOVRASHOK, LANDMARKS, LANDS, RADIUS, RINK_FAR, ROUTE, SPAWN, landOf, printAt } from './layout';
 import { createCamera } from './camera';
 import { FEED_STEP, createFeeding } from './feeding';
 import { RINK_STEP, createRink } from './rink';
@@ -164,6 +164,7 @@ export const ground: WorldGround = {
     return true;
   },
   block: (x, z, r) => { colliders.push({ x, z, r }); },
+  print: printAt,
 };
 
 /** Where she comes in from «Моя галявина»: in front of the wicket «Додому», facing the keeper's house. */
