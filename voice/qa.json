@@ -6909,5 +6909,37 @@
   "style": "joy",
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/shustrik_snow_ask@Leda": {
+  "text": "Ой-ой! Я сховав горішки, а сніг усе замів! Піди моїми слідами — знайди їх!",
+  "heard": "Ой-йой! Я сховав горішки, а сніг усе замів. Піди моїми слідами, знайди їх!",
+  "score": 0.993,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/shustrik_whose_ask@Leda": {
+  "text": "А тут ще чиїсь сліди. Не мої! Чиї це сліди?",
+  "heard": "А тут чиїсь сліди. Не мої. Чиї це сліди?",
+  "score": 0.961,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/shustrik_snow_thanks@Leda": {
+  "text": "Усі горішки знайшлися! Дякую! Тепер мені вистачить на всю зиму.",
+  "heard": "Усі горішки знайшлися, дякую! Тепер мені вистачить на всю зиму!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/forest_winter": {
+  "text": "Ліс під снігом! Подивись — на снігу видно сліди.",
+  "heard": "Ліс під снігом. Подивись, на снігу видно сліди.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

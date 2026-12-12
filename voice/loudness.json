@@ -3169,6 +3169,11 @@
   "tp": -2.54,
   "sha256": "9c2d193a05ff99bf65e4bde2d9555ecfc1b54321fd09f109da2d437ae838306d"
  },
+ "worlds-data/seasons/voice/seasons/forest_winter.mp3": {
+  "lufs": -18.14,
+  "tp": -2.44,
+  "sha256": "8557853e17abb9f477713619b2c8152f8d3d431d1780440a9404dcb9d7847e30"
+ },
  "worlds-data/seasons/voice/seasons/fox_snow_ask@Leda.mp3": {
   "lufs": -17.99,
   "tp": -4.04,
@@ -3213,6 +3218,21 @@
   "lufs": -18.04,
   "tp": -4.94,
   "sha256": "13743c521bb400930877b8785f2fbc6f2bfafa9de69c43c9831850101320d236"
+ },
+ "worlds-data/seasons/voice/seasons/shustrik_snow_ask@Leda.mp3": {
+  "lufs": -17.91,
+  "tp": -5.28,
+  "sha256": "3ddea8ce5feb36678ad2e3f7b2d699542117668bf214e6832e9a52ad45e3cef3"
+ },
+ "worlds-data/seasons/voice/seasons/shustrik_snow_thanks@Leda.mp3": {
+  "lufs": -18.0,
+  "tp": -6.37,
+  "sha256": "7646856ed7c1e3b643634651516a69f0d5190ec68e3178febe07f6fb20ee0c8c"
+ },
+ "worlds-data/seasons/voice/seasons/shustrik_whose_ask@Leda.mp3": {
+  "lufs": -18.0,
+  "tp": -4.04,
+  "sha256": "498612d98eeb425fd9a10b59a43839fa62f6f1a49b48923b7e67c533b184571f"
  },
  "worlds-data/seasons/voice/seasons/sweet_snow_hint_1.mp3": {
   "lufs": -18.16,
