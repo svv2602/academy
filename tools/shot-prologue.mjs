@@ -27,13 +27,33 @@ export async function prologueBlock({ browser, ctxOptions, url, T, errors, mode,
     const p = await ctx.newPage();
     const asked = [];
     p.on('request', (r) => asked.push(r.url()));
+    // the requests of the page still under way (the heroine's folder is brought in the background after a load)
+    const going = new Set();
+    p.on('request', (r) => going.add(r));
+    for (const ev of ['requestfinished', 'requestfailed']) p.on(ev, (r) => going.delete(r));
+    /** Nothing asked for over a whole second: a cut of the network then fails no request under way. */
+    const settled = async () => {
+      let calm = 0;
+      for (const t0 = Date.now(); calm < 4; ) { /* clock: helper */
+        if (Date.now() - t0 > T(180000)) fail(`${name}: requests still under way: ${[...going].slice(0, 3).map((r) => r.url()).join(' ')}`); /* clock: helper */
+        calm = going.size ? 0 : calm + 1;
+        await p.waitForTimeout(250); /* clock: quiet-window */
+      }
+    };
     p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`prologue (${name}): ${m.type()}: ${m.text()}`); });
     p.on('pageerror', (e) => errors.push(`prologue (${name}): pageerror: ${e.message}`));
     p.on('requestfailed', (r) => console.log(`prologue (${name}): request failed: ${r.url()} ${r.failure()?.errorText ?? ''}`));
     const until = (fn, arg, what, ms = 60000) => p.waitForFunction(fn, arg, { timeout: T(ms), polling: 200 }).catch(() => fail(`${name}: ${what}`)); /* clock: helper */
+    let loads = 0;
     const load = async (flag) => {
+      loads++;
       await p.goto(`${url}?debug${q}${flag ? '&hero=new' : ''}`, { waitUntil: 'domcontentloaded', timeout: T(90000) }); /* clock: page-load */
-      await p.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
+      await p.waitForSelector('#play', { state: 'visible', timeout: T(90000) }).catch(async () => { /* clock: page-load */
+        // which load of the part, and what the page is: still loading, held by the service worker, the game's code run
+        const at = await p.evaluate(() => ({ ready: document.readyState, sw: !!navigator.serviceWorker?.controller, online: navigator.onLine,
+          game: typeof window.__game, play: document.querySelector('#play')?.className ?? null })).catch((e) => String(e));
+        fail(`${name}: «Грати» not shown at load ${loads} of the part: ${JSON.stringify(at)}`);
+      });
       await p.evaluate(() => { __game.ach.hold(); });
     };
     const play = () => p.click('#play');
@@ -49,10 +69,9 @@ export async function prologueBlock({ browser, ctxOptions, url, T, errors, mode,
         await p.waitForTimeout(250); /* clock: quiet-window */
       }
     };
-    return { ctx, p, asked, until, load, play, tap, none };
+    return { ctx, p, asked, until, load, play, tap, none, settled };
   };
   /** The frame index on screen of the prologue's player, -1 when none. */
-  const frameNow = (p) => p.evaluate(() => { const pl = __game.prologue.player(); return pl ? { i: pl.index, fading: pl.fading, on: pl.active } : null; });
 
   try {
     // ---- 1. a new save with the new heroine ----
@@ -70,12 +89,12 @@ export async function prologueBlock({ browser, ctxOptions, url, T, errors, mode,
       if (!flags.busy) fail('a new save: the heroine is free to walk during the prologue');
       const n = await s.p.evaluate(() => __game.prologue.player().stories[0].shots.length);
       for (let i = 0; i < n; i++) {
-        await s.until((i) => { const pl = __game.prologue.player(); return pl && pl.index === i && !pl.fading; }, i, `frame ${i + 1} did not come (${JSON.stringify(await frameNow(s.p))})`, 30000);
+        await s.until((i) => { const pl = __game.prologue.player(); return pl && pl.index === i && !pl.fading; }, i, `frame ${i + 1} did not come`, 120000);
         // the line of the frame starts before the tap (it is said from its clip)
-        await s.until(() => { const l = __game.prologue.player()?.log.at(-1); return !!l && l.lineAt !== null; }, null, `the line of frame ${i + 1} did not start`, 30000);
+        await s.until(() => { const l = __game.prologue.player()?.log.at(-1); return !!l && l.lineAt !== null; }, null, `the line of frame ${i + 1} did not start`, 120000);
         await s.tap();
       }
-      await s.until(() => __game.prologue.player() === null, null, 'a tap on the last frame did not end the prologue', 30000);
+      await s.until(() => __game.prologue.player() === null, null, 'a tap on the last frame did not end the prologue', 120000);
       const shown = await s.p.evaluate(() => ({ log: __game.prologue.log(), ended: __game.prologue.ended() }));
       const left = [];
       if (shown.log.length !== n) left.push(`${shown.log.length} frames shown, not ${n}`);
@@ -100,7 +119,7 @@ export async function prologueBlock({ browser, ctxOptions, url, T, errors, mode,
       await s.p.evaluate(() => { __game.prologue.book().play(); });
       await s.until(() => __game.prologue.player()?.active === true && !__game.prologue.player().fading, null, 'the book did not show the prologue');
       await s.p.locator('#storySkip').click(); /* clock: input-event */
-      await s.until(() => __game.prologue.player() === null && __game.prologue.ended() === 'skip', null, 'the skip button did not close the prologue of the book', 15000);
+      await s.until(() => __game.prologue.player() === null && __game.prologue.ended() === 'skip', null, 'the skip button did not close the prologue of the book', 120000);
       console.log('prologue: a reload has none; the book shows it again, «Пропустити» closes it');
       // without ?hero=new: none at all, the name asked, nothing of the pack asked for
       const before = s.asked.length;
@@ -116,6 +135,10 @@ export async function prologueBlock({ browser, ctxOptions, url, T, errors, mode,
       console.log('prologue: without ?hero=new there is none - the name is asked, nothing of its pack is asked for, the book has no entry');
     }
 
+    // part 1's game no longer runs beside part 2's cold page (on swiftshader that page queued behind it: «Грати» not shown in
+    // 90 s, CI 48965057368)
+    for (const c of contexts.splice(0)) await c.close().catch(() => {});
+
     // ---- 2. a first launch without network, then a save already played ----
     {
       const s = await open('the first launch without network');
@@ -126,6 +149,9 @@ export async function prologueBlock({ browser, ctxOptions, url, T, errors, mode,
       await s.load(true);
       if (!(await s.p.evaluate(() => !!navigator.serviceWorker.controller))) fail('the first launch without network: the service worker does not hold the page after a reload');
       if (await s.p.evaluate(() => __game.prologuePack.state() !== 'absent')) fail('the pack is brought before "Play"');
+      // the network goes once the page asks for nothing: the background download of her folder, cut halfway, printed
+      // «Failed to load resource» (a local swiftshader run, 2026-12-12) - a launch without network asks for none of it
+      await s.settled();
       await s.ctx.setOffline(true);
       await s.play();
       await s.none('without network, its pack not here');
@@ -140,11 +166,13 @@ export async function prologueBlock({ browser, ctxOptions, url, T, errors, mode,
       await s.load(true);
       await s.play();
       await s.until(() => __game.prologue.player()?.active === true, null, 'a save already played: no prologue at the next launch with the pack here');
-      await s.until(() => { const pl = __game.prologue.player(); return pl && !pl.fading; }, null, 'the first frame did not come', 30000);
+      // index 0, not only «not fading»: before the first frame has loaded the player is active with index -1 and fade 1,
+      // and a tap then is lost (a local swiftshader run, 2026-12-12)
+      await s.until(() => { const pl = __game.prologue.player(); return pl && pl.index === 0 && !pl.fading; }, null, 'the first frame did not come', 120000);
       await s.tap();
-      await s.until(() => { const pl = __game.prologue.player(); return pl && pl.index === 1 && !pl.fading; }, null, 'a save already played: a tap did not go on', 30000);
+      await s.until(() => { const pl = __game.prologue.player(); return pl && pl.index === 1 && !pl.fading; }, null, 'a save already played: a tap did not go on', 120000);
       await s.p.locator('#storySkip').click(); /* clock: input-event */
-      await s.until(() => __game.prologue.player() === null, null, '«Пропустити» did not close the prologue', 15000);
+      await s.until(() => __game.prologue.player() === null, null, '«Пропустити» did not close the prologue', 120000);
       const after = await s.p.evaluate(() => ({ ended: __game.prologue.ended(), seen: __game.prologue.seen(), frames: __game.prologue.log().length, intro: __game.story?.active && __game.story.id === 'story_intro' }));
       if (after.ended !== 'skip' || !after.seen) fail(`«Пропустити»: ${JSON.stringify(after)}`);
       if (after.frames !== 2) fail(`«Пропустити»: ${after.frames} frames shown, not 2`);
