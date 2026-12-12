@@ -213,6 +213,25 @@ export function seasonEntryProblems(season, want, seen) {
   return out;
 }
 
+/**
+ * The pack of the seasons brought before a season is judged (step 5c). `ask()`: the game's own `ensure` - { state, why
+ * (src/game/pack-load.ts), before (the state it was asked in), ms }. A try that ends without the pack is told with its
+ * reason by `tell` and asked again after `pause`, as the game asks again at its next arrival: once on the Mac (1 run of
+ * 15, 2026-12-12, on a loaded machine) the first try ended "absent" with no request failed, and the pass could not say
+ * why. null - the pack is here; else what to fail with: every try's reason.
+ */
+export async function bringSeasonPack(ask, pause, tell, tries = 3) {
+  const said = [];
+  for (let n = 1; n <= tries; n++) {
+    const r = await ask();
+    if (r.state === 'ready') return null;
+    said.push(`try ${n}: ${r.state} (why: ${r.why ?? 'none'}, asked while ${r.before}, ${Math.round(r.ms)} ms)`);
+    tell(`the pack of the seasons did not come, ${said.at(-1)}`);
+    if (n < tries) await pause();
+  }
+  return said.join('; ');
+}
+
 /** Whether the cat greets the season of a check with a word of its own to be waited for: not with `word: false` (the summer). */
 export const awaitsSeasonWord = (want) => want.word !== false;
 
@@ -3482,8 +3501,13 @@ export async function playWorld(h, o = {}) {
       seen.push(`${where} ${r.calls} calls / ${Math.round(r.triangles / 1000)}k`);
       if (r.calls > 140 || r.triangles > 650000) errors.push(`${season}: ${mode} ${worldId}: ${where}: ${r.calls} draw calls, ${r.triangles} triangles, at most 140 and 650000`);
     };
-    const pack = await g(async () => (window.__game.seasonPack ? await window.__game.seasonPack.ensure() : 'no __game.seasonPack'));
-    if (pack !== 'ready') fail(`${season}: the pack of the seasons is not here: ${pack}`);
+    const noPack = await bringSeasonPack(() => g(async () => {
+      const P = window.__game.seasonPack;
+      if (!P) return { state: 'no __game.seasonPack', before: 'no __game.seasonPack', ms: 0 };
+      const t = performance.now(), before = P.state(), state = await P.ensure();
+      return { state, why: P.why(), before, ms: performance.now() - t };
+    }), () => gameSeconds(2), (line) => console.log(`${season}: ${line}`));
+    if (noPack) fail(`${season}: the pack of the seasons is not here: ${noPack}`);
     const vertices = () => g((name) => window.__game.scene.getObjectByName(name)?.geometry.attributes.position.count ?? 0, `${season}-pack`);
     const lay = async () => ({ pack: await vertices(), mesh: await g((n) => !!n && !!window.__game.scene.getObjectByName(n), check.mesh) });
     const cards = () => g(() => {

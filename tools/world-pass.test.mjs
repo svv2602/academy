@@ -13,7 +13,7 @@ import { VIEWPORTS } from './chrome.mjs';
 import {
   PART_MAGIC,
   ALL_KINDS, HOWS, ITEM_KINDS, OPTIONAL_KINDS, MAY_DROP, ONE_OF_EACH, OPENS, PLAYS, REACTS, STARTS, STEP_STARS, TRIES, WORLD_TASK_STEPS, bookProblems, closeProblems, descriptionProblems, heldBack, itemName, laterBy, laterLine, markOf,
-  GREY_BUILD, MIN_TAP_PX, awaitsSeasonWord, seasonEntryProblems, seasonMadeProblems, tapSizeProblems, blockerProblems, SEEN_WHOLE, marksProblems, nextItem, nextStep, openProblems, planFor, planLine, playWorld, readNeed, reloadProblems, reportProblems, restartProblems, CHAINS_FLAG, solveProblems, stageProblems, startProblems,
+  GREY_BUILD, MIN_TAP_PX, awaitsSeasonWord, bringSeasonPack, seasonEntryProblems, seasonMadeProblems, tapSizeProblems, blockerProblems, SEEN_WHOLE, marksProblems, nextItem, nextStep, openProblems, planFor, planLine, playWorld, readNeed, reloadProblems, reportProblems, restartProblems, CHAINS_FLAG, solveProblems, stageProblems, startProblems,
   unmetWorldSteps, voiceProblems, travelProblems, TRAVEL_ROUNDS, worldStepOf, wrongProblems, halfProblems, recordedSkill, litProblems, litReadable, bubbleOverTask, bubbleProblems, insideProblems, ON_THE_PLACE,
   hubSettled, hubNow, hoursOfDay, HOURS_SHOWN, HOUR_CALLS_SLACK,
 } from './world-pass.mjs';
@@ -1460,6 +1460,24 @@ describe('the winter of a world (step 5c): what `winterCheck` declares is what i
     expect(awaitsSeasonWord({})).toBe(true);
     expect(awaitsSeasonWord({ word: true })).toBe(true);
     expect(awaitsSeasonWord({ word: false })).toBe(false);
+  });
+
+  it('the pack of the seasons: asked again after a try without it, every reason told; never passed without it', async () => {
+    const run = async (answers) => {
+      const told = [], waits = [];
+      let n = 0;
+      const out = await bringSeasonPack(async () => answers[Math.min(n++, answers.length - 1)], async () => { waits.push(n); }, (l) => told.push(l));
+      return { out, told, waits, asked: n };
+    };
+    const here = { state: 'ready', why: null, before: 'ready', ms: 0 }, not = { state: 'absent', why: 'storage', before: 'loading', ms: 12.4 };
+    expect(await run([here])).toEqual({ out: null, told: [], waits: [], asked: 1 });
+    const late = await run([not, here]);
+    expect(late.out).toBeNull();
+    expect(late.told).toEqual(['the pack of the seasons did not come, try 1: absent (why: storage, asked while loading, 12 ms)']);
+    expect(late.waits).toEqual([1]);
+    const never = await run([not]);
+    expect(never.asked).toBe(3);
+    expect(never.out).toContain('try 3: absent (why: storage');
   });
 
   it('a season other than the winter: its own pack and no snow', () => {
