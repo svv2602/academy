@@ -1,0 +1,73 @@
+/**
+ * The things of the forest's spring (WORLD-31 step 5; the winter's are ./winter-pack.ts): one pack, one draw call, no
+ * shadow (src/game/season-things.ts). The lead's budget of 2026-12-12: the spring's pack within 7 thousand triangles -
+ * the berries of the bushes it hides (not ripe in the spring: ./index.ts) give back 7.0 thousand at the heaviest point.
+ * - snowdrops at the roots: a clump at each place of a winter's drift (`placeDrifts`: off the paths, the stream, the maze,
+ *   what stands and the residents' grounds);
+ * - catkins on the Old Oak (the card «Дуб навесні», B1): yellow-green tassels hanging under its crown;
+ * - once Yasen's request «Підсніжники» is done, a ring of snowdrops round his foot (what the request made - the pass's
+ *   step 5c sees the pack grow).
+ */
+import * as THREE from 'three';
+import { buildSeasonPack, placeAt as m4, seasonPart as part } from '../../game/season-things';
+import { mulberry32 } from '../../core/util';
+import { OAK, ZONES, type Place } from './layout';
+import { placeDrifts } from './winter-pack';
+
+/** The colours of a snowdrop: its white bell (under the bloom's threshold lit), its green tip, stem and leaves. */
+export const SNOWDROP = { bell: '#e6ebe4', tip: '#8fc45a', stem: '#4f9a48', leaf: '#5aa650' } as const;
+const CATKIN = '#c8c25a', CATKIN_DARK = '#a9a443';
+/** How many snowdrops a clump at the roots, the most catkins on the Oak, the ring round Yasen. */
+export const SPRING = { clump: 5, catkins: 36, ring: 14, ringR: 2.2 } as const;
+
+/** A snowdrop at x, z on the ground y, its bell turned `a`: a stem, a hanging white bell, two leaves - 26 triangles, open ends. */
+function snowdrop(out: THREE.BufferGeometry[], x: number, y: number, z: number, a: number, s = 1) {
+  const h = 0.26 * s;
+  out.push(part(new THREE.CylinderGeometry(0.008, 0.01, h, 4, 1, true).translate(0, h / 2, 0), SNOWDROP.stem, m4(x, y, z, a)));
+  out.push(part(new THREE.ConeGeometry(0.035 * s, 0.07 * s, 6, 1, true).rotateX(Math.PI).translate(0.03 * s, h - 0.04 * s, 0), SNOWDROP.bell, m4(x, y, z, a)));
+  out.push(part(new THREE.OctahedronGeometry(0.014 * s, 0).translate(0.03 * s, h, 0), SNOWDROP.tip, m4(x, y, z, a)));
+  for (const k of [-1, 1]) out.push(part(new THREE.PlaneGeometry(0.03 * s, 0.2 * s).translate(0, 0.1 * s, 0), SNOWDROP.leaf, m4(x + k * 0.02, y, z, a + k * 0.5, 1, 1, 1, k * 0.25)));
+}
+
+export interface SpringPackPlaces {
+  groundY(x: number, z: number): number;
+  /** Round places no clump may lie on (the residents, the tasks' grounds, the finds). */
+  clear: readonly { x: number; z: number; r: number }[];
+  /** Yasen's foot once his request of the spring is done; null - not done yet. */
+  ring: Place | null;
+}
+
+/** The parts of the spring's pack. */
+export function springParts(p: SpringPackPlaces): THREE.BufferGeometry[] {
+  const out: THREE.BufferGeometry[] = [];
+  const rnd = mulberry32(61);
+  // a clump of snowdrops where a drift of the winter lies
+  for (const [x0, z0] of placeDrifts(p.clear)) {
+    for (let i = 0; i < SPRING.clump; i++) {
+      const a = rnd() * Math.PI * 2, d = 0.08 + rnd() * 0.22, x = x0 + Math.cos(a) * d, z = z0 + Math.sin(a) * d;
+      snowdrop(out, x, p.groundY(x, z), z, rnd() * Math.PI * 2, 1.5 + rnd() * 0.4);
+    }
+  }
+  // the Oak's catkins: tassels hanging from under its crown (an icosahedron squashed to 0.8 at OAK.crownY)
+  {
+    const ox = ZONES.oak.x, oz = ZONES.oak.z, y0 = p.groundY(ox, oz);
+    for (let i = 0; i < SPRING.catkins; i++) {
+      // a point of the lower part of the crown's surface, seen from below and from the side
+      const a = rnd() * Math.PI * 2, down = 0.25 + rnd() * 0.5;   // down: 0 - at the crown's waist, 1 - at its bottom
+      const r = OAK.crownR * Math.sqrt(1 - down * down) * 0.98, y = y0 + OAK.crownY - OAK.crownR * 0.8 * down;
+      const x = ox + Math.cos(a) * r, z = oz + Math.sin(a) * r, l = 0.5 + rnd() * 0.3;
+      out.push(part(new THREE.CylinderGeometry(0.06, 0.035, l, 5, 1, true).translate(0, -l / 2, 0), i % 3 ? CATKIN : CATKIN_DARK, m4(x, y, z, a)));
+    }
+  }
+  // the ring of snowdrops round Yasen, once his request is done
+  if (p.ring) {
+    for (let i = 0; i < SPRING.ring; i++) {
+      const a = (i / SPRING.ring) * Math.PI * 2, x = p.ring.x + Math.cos(a) * SPRING.ringR, z = p.ring.z + Math.sin(a) * SPRING.ringR;
+      snowdrop(out, x, p.groundY(x, z), z, a, 1.8);
+    }
+  }
+  return out;
+}
+
+/** The spring's things of the forest as one mesh, `spring-pack`. */
+export const buildSpringPack = (scene: THREE.Scene, p: SpringPackPlaces): THREE.Mesh => buildSeasonPack(scene, springParts(p), 'spring-pack');

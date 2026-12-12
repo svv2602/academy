@@ -243,6 +243,11 @@ subscription), edited by the same model from our own picture to take the religio
 dedicated to the public domain under CC0 1.0, viewed and accepted by the lead on the customer's charge of 2026-12-11. Made into
 webp by `tools/art.mjs` (the sticker 256 x 256, the cards 640 x 640).
 
+`year-custom-oak_spring.webp` (the card «Дуб навесні» of the same map, the Old Oak of the forest in spring leaf and catkins) —
+generated with the model Seedream 5.5 through the Magnific service on 2026-12-11 (paid Plus subscription), dedicated to the
+public domain under CC0 1.0, made on the customer's charge of 2026-12-11 for the pictures of the seasons and given to the
+forest's spring by the lead on 2026-12-12. Made into webp of 640 x 640 by `tools/art.mjs`.
+
 `year-sticker-sugar-snowflake.webp` (the sticker of Pastila's sugar snowflake, the winter of the Sweet Land, the same map) —
 generated with the model Magnific One through the Magnific service on 2026-12-11 (paid Plus subscription), dedicated to the
 public domain under CC0 1.0; accepted by the lead on the customer's charge of 2026-12-12. Made into webp of 256 x 256 by

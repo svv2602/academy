@@ -901,7 +901,14 @@ export async function playWorld(h, o = {}) {
   /** The state of the item `id` is no longer `was`: true - it changed, false - `seconds` of game time passed first. */
   const leaves = (id, was, seconds) => gameUntil(LEFT, [id, was], seconds);
   const gameSeconds = (s) => gameUntil('() => false', null, s);
-  const stand = async (at) => { await g(([x, z]) => window.__game.teleport(x, z), [at.x, at.z]); await gameSeconds(SETTLES); };
+  // look? - { x, z }: she and the camera turned to look at that point (a picture of a thing), else as they were
+  const stand = async (at) => {
+    await g(([x, z, b]) => {
+      const G = window.__game; G.teleport(x, z);
+      if (b) { const yaw = Math.atan2(-(b.x - x), -(b.z - z)); G.cam.yaw = yaw; G.hero.heading = yaw + Math.PI; }
+    }, [at.x, at.z, at.look ?? null]);
+    await gameSeconds(SETTLES);
+  };
   const button = () => gameUntil(() => !document.getElementById('btnAct').classList.contains('hidden'), null, REACTS);
   const tapScreen = () => { const v = page.viewportSize(); return touch ? page.touchscreen.tap(v.width / 2, v.height / 2) : page.mouse.click(v.width / 2, v.height / 2); };
   // The heroine walks: "forward" is held until she has moved half a step in 3 s of game time (as in tools/shot.mjs).
@@ -2375,11 +2382,13 @@ export async function playWorld(h, o = {}) {
   // `__game.winterCheck` - the winter's alone): the season pinned, the world entered again through the hub - its look (the
   // winter: snow on it), its cat's word, the resident's request (`task`, a wrong move, then solved: the stars and the
   // sticker), and again: what was made stands in the pack; the draw calls at its points within the budget; the summer
-  // pinned back. A check: { key, resident, task, spots: [{ name, where, x, z, budget? }], snowless?, mesh?
+  // pinned back. A check: { key, resident, task, spots: [{ name, where, x, z, budget?, look? }], snowless?, mesh?
   // (seasonEntryProblems), word? - false: the cat has no word of this season (the summer is the world's usual look), cards? - `shown` of the task is the card of each thing to tap, in the order of `targets`: no
   // card stands before another, and the task is played by taps on them instead of the cheat; first? - a request in two
   // talks (the forest's nuts by the prints): { state(): { searching, counted }, cheat() } - the first talk lays a search,
-  // played through cheat(), its question on the panel answered by __game.cheat() } ----
+  // played through cheat(), its question on the panel answered by __game.cheat(), levels? - a request played in the world
+  // up to a level and on the card above it (the forest's snowdrops): { skill, world, card } - the request in the world on
+  // the level `world`, then, its sticker taken back, once more on `card`: a question on the panel, __game.cheat() } ----
   // (the debug door is made anew with each entry into a world: the check is looked up on every call)
   /** Plays every season the world declares a check of; returns them. */
   const playSeasons = async () => {
@@ -2464,6 +2473,8 @@ export async function playWorld(h, o = {}) {
           if (mid.sticker || mid.stars !== stars0) fail(`${season}: the first talk already gave the request: ${JSON.stringify(mid)} (${stars0} stars before)`);
           await beside(2, 2);
         }
+        const pin = (level) => g(([k, d]) => { const f = window.__game.save.fixed; const was = f[k]; f[k] = d; return was; }, [check.levels?.skill, level]);
+        const unpinned = check.levels ? await pin(check.levels.world) : undefined;
         await g((id) => window.__game.talk(id), check.resident);
         if (!(await gameUntil((k) => window.__game.worldTask?.state?.kind === k, check.task, 60))) fail(`${season}: talking to ${check.resident} opened no task "${check.task}": ${JSON.stringify(await g(SCREEN_NOW))}`);
         await gameUntil(() => window.__game.worldTask.state?.phase === 'input', null, 30);
@@ -2501,6 +2512,20 @@ export async function playWorld(h, o = {}) {
           await g(([f, a]) => { window.__game.cam.yaw = Math.atan2(-(a.x - f.x), -(a.z - f.z)); }, [check.kept, check.kept.look]);
         } else await beside(2.5, 6);
         await gameSeconds(1.5); await shot(`${pictures}-kept`); await budget('by the resident');
+        if (check.levels) {
+          // the same request above its world's levels: the card on the panel, the sticker given again
+          await pin(check.levels.card);
+          await g((k) => { delete window.__game.save.year.stickers[k]; }, check.key);
+          await beside(2, 2);
+          await g((id) => window.__game.talk(id), check.resident);
+          if (!(await gameUntil(() => window.__game.inTask && !window.__game.worldTask?.state, null, 60))) fail(`${season}: on level ${check.levels.card} talking to ${check.resident} opened no card: ${JSON.stringify(await g(SCREEN_NOW))}`);
+          await gameSeconds(1.5); await shot(`${pictures}-card`);
+          const how = await g(() => window.__game.cheat());
+          if (how !== 'panel') fail(`${season}: __game.cheat() did "${how}" on the card of level ${check.levels.card}, not the panel`);
+          await rest('the card done');
+          if (!(await g((k) => window.__game.save.year?.stickers?.[k] === true, check.key))) fail(`${season}: the card of level ${check.levels.card} solved gave no sticker`);
+          await g(([k, d]) => { const f = window.__game.save.fixed; if (d === undefined) delete f[k]; else f[k] = d; }, [check.levels.skill, unpinned]);
+        }
         lateRan.push(`season:${season}`);
         console.log(`${season}: ${mode} ${worldId}: ${s.snow} materials under snow, the request done (+3 stars, kept), ${check.mesh ? `"${check.mesh}" there after` : `in the pack after (${plain.pack} -> ${made.pack} vertices)`}; ${seen.join(', ')}`);
       } finally {

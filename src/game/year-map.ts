@@ -52,6 +52,8 @@ export function cellState(save: Pick<Save, 'year' | 'worlds'>, world: string, se
 export const CUSTOMS: readonly { id: string; season: Season; emoji: string }[] = [
   { id: 'koliadky', season: 'winter', emoji: '⭐' },
   { id: 'sviatvechir', season: 'winter', emoji: '🌟' },
+  // the Old Oak of the forest in its season (B1): met at its foot (src/worlds/forest/index.ts)
+  { id: 'oak_spring', season: 'spring', emoji: '🌳' },
 ];
 export const customArt = (id: string): string => `year-custom-${id}`;
 

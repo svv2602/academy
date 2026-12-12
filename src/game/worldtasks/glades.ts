@@ -27,6 +27,11 @@ export interface WorldGladesOptions {
   reach: number;
   /** The world's scope: the task's timer goes with the world. */
   scope: WorldScope;
+  /**
+   * The flowers of a world's own (none - round blooms of three colours): the colours of their heads in turn, and `bell` -
+   * a head hanging down as a snowdrop's (the forest's «Підсніжники» of the spring, WORLD-31).
+   */
+  flower?: { readonly colours: readonly string[]; readonly bell?: boolean };
 }
 
 export interface WorldGlades extends WorldTaskShow {
@@ -57,9 +62,10 @@ export function showGladesInWorld(scene: THREE.Scene, spec: CompareSpec, at: Gla
   };
   const geos: THREE.BufferGeometry[] = [];
   const stemGeo = new THREE.CylinderGeometry(0.03, 0.04, 0.36, 5);
-  const bloomGeo = new THREE.SphereGeometry(0.14, 10, 7);
+  // a bell hangs from the top of its stem, its mouth down; a bloom is a ball on it
+  const bloomGeo = o.flower?.bell ? new THREE.ConeGeometry(0.11, 0.2, 8, 1, true).rotateX(Math.PI).translate(0.05, -0.04, 0) : new THREE.SphereGeometry(0.14, 10, 7);
   const stemMat = new THREE.MeshStandardMaterial({ color: '#4fae54', roughness: 1 });
-  const blooms = COLORS.map((c) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.15, roughness: 0.6 }));
+  const blooms = (o.flower?.colours ?? COLORS).map((c) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.15, roughness: 0.6, side: o.flower?.bell ? THREE.DoubleSide : THREE.FrontSide }));
   const textures: THREE.Texture[] = [];
   const rings: THREE.Mesh[] = [];
   // Seen from the child: the left glade is the first group, as on the card.

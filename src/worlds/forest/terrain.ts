@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { cloudShade } from '../../game/cloud-shade';
-import { isWinter } from '../../game/season';
+import { isWinter, season, type Season } from '../../game/season';
 import { fbm, smoothstep } from '../../core/util';
 import type { WorldGround } from '../../game/world';
 import type { PrintGround } from '../../game/hero-prints';
@@ -105,11 +105,19 @@ const moss = C('#6f9a5a'), moss2 = C('#86ad62'), path = C('#cdb48a'), water = C(
  * warm light tints it rose - the paths trodden to a warm beige, the stream's bed dark under its ice, the rim a pale lilac.
  */
 const snowA = C('#eef2fa'), snowB = C('#dde5f3'), snowC = C('#e8e0f0'), pathW = C('#dcc7a8'), waterW = C('#5f93a8'), rimW = C('#d6dcef');
+/**
+ * The moss of a season (WORLD-31): the spring's first green - fresher and lighter, a yellow-green between (the concept
+ * «forest-spring»); the summer's is `moss`, `moss2`.
+ */
+const MOSS: Partial<Record<Season, readonly [THREE.Color, THREE.Color]>> = {
+  spring: [C('#79b45a'), C('#a3cf6a')],
+};
 /** The colour of the ground: moss, the paths sandy, the stream's bed blue-green, the rim grey-green (grey build); in the winter its snow. */
-export function groundColor(x: number, z: number, out: THREE.Color, winter = isWinter()): THREE.Color {
+export function groundColor(x: number, z: number, out: THREE.Color, winter = isWinter(), now: Season = season.now): THREE.Color {
   const n = fbm(x * 0.08, z * 0.08, 2);
+  const [mA, mB] = MOSS[now] ?? [moss, moss2];
   if (winter) out.copy(snowA).lerp(snowB, smoothstep(0.4, 0.8, n) * 0.8).lerp(snowC, smoothstep(0.55, 0.9, fbm(x * 0.5 + 7, z * 0.5 + 3, 2)) * 0.4);
-  else out.copy(moss).lerp(moss2, smoothstep(0.35, 0.7, n));
+  else out.copy(mA).lerp(mB, smoothstep(0.35, 0.7, n));
   out.lerp(winter ? pathW : path, 1 - smoothstep(0.9, 1.8, pathDist(x, z)));
   out.lerp(winter ? waterW : water, 1 - smoothstep(STREAM_HALF * 0.6, STREAM_HALF + 0.4, streamDist(x, z)));
   return out.lerp(winter ? rimW : rim, smoothstep(HALF, HALF + 20, Math.hypot(x, z)));

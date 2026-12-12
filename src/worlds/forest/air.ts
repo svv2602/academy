@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { uTime } from '../../core/materials';
 import { mulberry32 } from '../../core/util';
 import { motes, type MotesLook } from '../../game/meadow/meadow';
+import type { Season } from '../../game/season';
 
 /** The motes of the forest: how many, and their look. */
 export const MOTES_N = 160;
@@ -15,16 +16,18 @@ export const FOREST_MOTES: MotesLook = { color: '#ffd98a', size: [0.09, 0.08], h
 /** The falling leaves: how many round her; m the box they fall in (wrapped round her), from how high. */
 export const LEAVES_N = 70, LEAF_BOX = 36, LEAF_TOP = 9;
 const LEAF_COLOURS = ['#e0a040', '#e08a3c', '#c8553d', '#d9b65a'];
+/** The spring's (WORLD-31): petals of the blossom of the crowns, pink and white, in place of the leaves (the same pool). */
+export const PETAL_COLOURS = ['#f6c6d6', '#f2dbe4', '#e9a8c0', '#efe6ea'];
 
 /** The falling leaves: points that fall and sway, wrapped round `uCenter` in the shader. */
-export function fallingLeaves(scene: THREE.Scene, n = LEAVES_N, seed = 29) {
+export function fallingLeaves(scene: THREE.Scene, n = LEAVES_N, seed = 29, colours: readonly string[] = LEAF_COLOURS) {
   const rnd = mulberry32(seed);
   const pos = new Float32Array(n * 3), aSeed = new Float32Array(n), col = new Float32Array(n * 3);
   const c = new THREE.Color();
   for (let i = 0; i < n; i++) {
     pos.set([rnd() * LEAF_BOX, rnd() * LEAF_TOP, rnd() * LEAF_BOX], i * 3);
     aSeed[i] = rnd() * 100;
-    c.set(LEAF_COLOURS[i % LEAF_COLOURS.length]);
+    c.set(colours[i % colours.length]);
     col.set([c.r, c.g, c.b], i * 3);
   }
   const geo = new THREE.BufferGeometry();
@@ -79,10 +82,14 @@ export function fallingLeaves(scene: THREE.Scene, n = LEAVES_N, seed = 29) {
  */
 export const FOREST_SNOWFALL: MotesLook = { color: [1, 1, 1], size: [0.07, 0.07], height: [0, 9], night: 0, fall: 0.7, seed: 17 };
 
-/** The motes and the leaves in the scene (in the winter the snowflakes alone); `update` every frame: where she is, the screen's scale of a point. */
-export function buildAir(scene: THREE.Scene, winter = false) {
+/**
+ * The motes and the leaves in the scene (in the winter the snowflakes alone, in the spring petals in place of the leaves);
+ * `update` every frame: where she is, the screen's scale of a point.
+ */
+export function buildAir(scene: THREE.Scene, season: Season = 'summer') {
+  const winter = season === 'winter';
   const m = motes(scene, MOTES_N, 0, winter ? FOREST_SNOWFALL : FOREST_MOTES);
-  const l = winter ? null : fallingLeaves(scene);
+  const l = winter ? null : fallingLeaves(scene, LEAVES_N, 29, season === 'spring' ? PETAL_COLOURS : LEAF_COLOURS);
   return {
     leaves: l?.pts ?? null,
     update(at: THREE.Vector3, renderer: { domElement: { height: number } }, camera: THREE.PerspectiveCamera) {

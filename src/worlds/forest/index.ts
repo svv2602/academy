@@ -45,12 +45,15 @@ import { MAZE, createMaze } from './maze';
 import { bridges, buildScenery, leafyTrees, loadFlora, type Flora } from './scenery';
 import { FROM_HUB, arriveFrom, createHubWay } from './hub-way';
 import { buildDecor, loadDecor, type Decor } from './decor';
-import { FIND_CLEAR, FLOWERS, buildUndergrowth, loadUndergrowth, placePlants } from './undergrowth';
+import { FIND_CLEAR, FLOWERS, PLANTS, buildUndergrowth, loadUndergrowth, placePlants } from './undergrowth';
 import { WINTER_KEY, buildWinterPack, winterUnder } from './winter-pack';
 import { createWinterRequest } from './winter-request';
+import { GLADES_CLEAR, SPRING_KEY, createSpringRequest, gladesPlace } from './spring-request';
+import { buildSpringPack } from './season-pack';
+import { meetCustom } from '../../game/year-map';
 import { seasonsHere } from '../../game/season-pack';
 import type { SpokenKey } from '../../ui/strings';
-import { isWinter } from '../../game/season';
+import { isWinter, season as seasonNow } from '../../game/season';
 import { coverScene } from '../../game/snow';
 import { KERB_FLOWERS, kerbGeometries, placeKerb } from './kerb';
 import { buildCritters } from './critters';
@@ -212,6 +215,8 @@ function buildSky(scene: THREE.Scene): WorldSky {
 export const WINTER_GROUND_LIGHT = '#dfe2ee', WINTER_SKY_LIGHT = '#f2e2ee';
 /** Where Shustrik's heap of nuts lies once his request of the winter is done: m from where he stands. */
 export const WINTER_NUTS = { dx: 1.3, dz: 0.9 };
+/** m from the Old Oak's middle within which she meets its card of the season (the trunk 1.8 m, the crown 7.5 m round). */
+export const OAK_MEET = 9;
 
 /** The characters' models (the rest of the grey build is made of shapes; the heroine and the cat are the game's). */
 const loadForest = async (_scene: THREE.Scene, _save: Save, _touch: boolean, scope: WorldScope): Promise<ForestModels> => {
@@ -269,9 +274,17 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   const clearOf = [...FRIEND_CLEAR(), { x: ROOTS.x, z: ROOTS.z, r: ROOTS_R + 1.5 }, ...NOTE_CLEAR(), ...MYSTERY_ROCKS.map((p) => ({ ...p, r: ROCK_WALL + 0.4 }))];
   // in the winter (WORLD-31 step 4) the flowers, the berries, the leaves and the clover are under the snow: taken out after
   // everything is placed, so every bush and stone stays where it grew
-  const winter = isWinter(), under = winterUnder(L.plants.length);
+  // in the spring (step 5) the berries of the bushes are not ripe yet: taken out the same way - their triangles are the
+  // spring's pack's (the lead's budget of 2026-12-12, ./season-pack.ts)
+  const winter = isWinter(), under = winterUnder(L.plants.length), spring = seasonNow.now === 'spring';
+  const unripe = PLANTS.findIndex((p) => p[0] === 'plants/BushBerries_1');
+  // and the ground of Yasen's glades of snowdrops is clear of the undergrowth (a bush stood on them): taken out after
+  // placing, as the snow does, so every other plant stays where it grew
+  const ashDef = FRIENDS.find((f) => f.id === 'yasen')!;
+  const glades = spring ? gladesPlace({ pos: { x: ashDef.x, z: ashDef.z }, def: { heading: ashDef.heading } } as never) : null;
+  const offGlades = (p: { x: number; z: number }) => !glades || Math.hypot(p.x - glades.x, p.z - glades.z) > GLADES_CLEAR;
   const undergrowth = buildUndergrowth(scene, [...L.plants, ...kerbGeometries()],
-    [...placePlants(undefined, clearOf), ...placeKerb(L.plants.length, clearOf)].filter((p) => !winter || !under.has(p.k)),
+    [...placePlants(undefined, clearOf), ...placeKerb(L.plants.length, clearOf)].filter((p) => (!winter || !under.has(p.k)) && (!spring || p.k !== unripe) && offGlades(p)),
     new Set([FLOWERS, L.plants.length + KERB_FLOWERS]));
   for (const p of MYSTERY_ROCKS) colliders.push({ x: p.x, z: p.z, r: ROCK_WALL });
   const fireflies = buildFireflies(scene);
@@ -280,7 +293,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   const grass = buildGrass(scene, winter ? [] : placeGrass(clearOf));
   grass.mesh.visible = !winter;
   // the motes of light and the falling leaves round her (./air.ts): points, wrapped in the shader; in the winter snowflakes
-  const air = buildAir(scene, winter);
+  const air = buildAir(scene, seasonNow.now);
   // the robins on the crowns round the glades and the squirrels between the trees' feet (./critters.ts): no task's
   const critters = buildCritters(g, leafyTrees());
   // butterflies over the glades with no magic too (the liveliness of worlds 2-5): the game's one flock, no draw of their
@@ -459,7 +472,9 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   if (wrongTasks.length) throw new Error(`the forest: ${wrongTasks.join('; ')}`);
   // Shustrik's request of the winter, «Сліди на снігу» (./winter-request.ts): his nuts in the snow, then whose prints
   const winterAsk = createWinterRequest(g, scope, (show) => player.play(show));
-  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES, wings: WINGS, season: { shustrik: winterAsk.ask } });
+  // Yasen's request of the spring, «Підсніжники» (./spring-request.ts): two glades of snowdrops before him
+  const springAsk = createSpringRequest(g, scope, (show) => player.play(show), glades);
+  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES, wings: WINGS, season: { shustrik: winterAsk.ask, yasen: springAsk } });
   stepDone = dialogue.stepDone;
 
   // ----- the tour, the finale -----
@@ -507,17 +522,34 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
     const sq = FRIENDS.find((f) => f.id === 'shustrik')!;
     buildWinterPack(scene, { groundY, center: ZONES.center, clear: clearOf,
       nuts: save.year?.stickers?.[WINTER_KEY] === true ? { x: sq.x + WINTER_NUTS.dx, z: sq.z + WINTER_NUTS.dz } : null });
+  } else if (spring) {
+    // the spring (step 5): the leaves the scenery marked bloom (./scenery.ts), the same things passed as in the winter; the
+    // things of the spring in one draw call (./season-pack.ts): snowdrops at the roots, the Oak's catkins, Yasen's ring
+    const p = new THREE.Vector3();
+    coverScene(scene, (o) => o === hero.root || o === g.cat.root || (o.getWorldPosition(p), inTreeRoom(p.x, p.z)));
+    const ash = FRIENDS.find((f) => f.id === 'yasen')!;
+    // no clump of snowdrops on Yasen's glades: they are counted there
+    buildSpringPack(scene, { groundY, clear: glades ? [...clearOf, { x: glades.x, z: glades.z, r: GLADES_CLEAR }] : clearOf, ring: save.year?.stickers?.[SPRING_KEY] === true ? { x: ash.x, z: ash.z } : null });
   }
+  // the card of the Oak in the spring (the map of the year, B1: src/game/year-map.ts CUSTOMS): met at its foot
+  const oakCard = spring ? 'oak_spring' : null;
+  const meetOak = () => {
+    if (!oakCard || !seasonsHere() || save.year?.customs?.[oakCard] === true) return;
+    if (Math.hypot(hero.root.position.x - ZONES.oak.x, hero.root.position.z - ZONES.oak.z) > OAK_MEET) return;
+    if (meetCustom(save, oakCard)) g.persist();
+  };
 
-  // the cat's word of the snow, once a winter of the forest, as soon as the pack of the seasons is here (its text and
-  // clip are the pack's): a word of an event (a quiet moment), kept said in the save
-  let winterAsked = !winter || save.year?.said?.[WINTER_KEY] === true;
+  // the cat's word of the season - the snow of the winter, the blossom and the snowdrops of the spring - once a season of
+  // the forest, as soon as the pack of the seasons is here (its text and clip are the pack's): a word of an event (a quiet
+  // moment), kept said in the save by the season's key (`forest:<season>`); none in the summer, the forest's usual look
+  const wordSeason = seasonNow.now, wordKey = `forest:${wordSeason}`;
+  let winterAsked = wordSeason === 'summer' || save.year?.said?.[wordKey] === true;
   const winterWord = () => {
     if (winterAsked || !seasonsHere()) return;
     winterAsked = true;
-    g.speech.later('forest_winter' as SpokenKey, 2500, {
+    g.speech.later(`forest_${wordSeason}` as SpokenKey, 2500, {
       life: Infinity,
-      then: (said) => { if (!said) { winterAsked = false; return; } const year = save.year ??= {}; year.said = { ...year.said, [WINTER_KEY]: true }; g.persist(); },
+      then: (said) => { if (!said) { winterAsked = false; return; } const year = save.year ??= {}; year.said = { ...year.said, [wordKey]: true }; g.persist(); },
     });
   };
 
@@ -574,6 +606,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
         nuts.update(dt, time, canMove);
         winterAsk.update(dt, time, canMove);
         winterWord();
+        meetOak();
         secrets.update(dt, time, canMove);
         maze.update(dt, time, canMove);
         for (const l of leaves) {
@@ -619,6 +652,15 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
           { name: 'season-winter-village', where: 'the centre towards the village', x: ZONES.center.x - 6, z: ZONES.center.z - 1 },
           { name: 'season-winter-stream', where: 'the frozen stream', x: ZONES.stream.x - 2, z: ZONES.stream.z - 3 },
         ] },
+        // the other seasons' steps of the pass (tools/world-pass.mjs 5c, `seasonChecks`): the spring - Yasen's snowdrops
+        // in the world on level 3 and on the card on 4, the heaviest point with the spring's pack and without the berries,
+        // the Old Oak in catkins (its card)
+        seasonChecks: {
+          spring: { key: SPRING_KEY, resident: 'yasen', task: 'glades', levels: { skill: 'compare', world: 3, card: 4 }, spots: [
+            { name: 'season-spring-village', where: 'the centre towards the village', x: ZONES.center.x - 6, z: ZONES.center.z - 1 },
+            { name: 'season-spring-oak', where: 'the Old Oak in catkins', x: ZONES.oak.x, z: ZONES.oak.z + OAK_MEET + 9, look: ZONES.oak },
+          ] },
+        },
         // the signpost (LEARN-40, src/game/signpost-world.ts): start(level, id?) sets a post at SIGN_POST, state(), solve/wrong/close
         signpost: signpostDebug(g, scope, SIGN_POST),
         // Pip's notes (src/game/notes-world.ts): shown, found (save.notes), the bookmark waiting, their places; read(id) taps

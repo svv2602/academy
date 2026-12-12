@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { FOREST_SNOWFALL, LEAVES_N, MOTES_N, buildAir } from './air';
+import { FOREST_SNOWFALL, LEAVES_N, MOTES_N, PETAL_COLOURS, buildAir } from './air';
 
 describe('the air of the forest', () => {
   it('motes and falling leaves: two draws of points round her, no triangles, no shadow; they follow her', () => {
@@ -19,11 +19,19 @@ describe('the air of the forest', () => {
   });
 
   it('in the winter: the snowflakes alone, falling - no leaves, one draw of points fewer', () => {
-    const scene = new THREE.Scene(), air = buildAir(scene, true);
+    const scene = new THREE.Scene(), air = buildAir(scene, 'winter');
     const pts = scene.children.filter((c) => (c as THREE.Points).isPoints) as THREE.Points[];
     expect(pts).toHaveLength(1);
     expect(air.leaves).toBeNull();
     expect((pts[0].material as THREE.ShaderMaterial).defines.FALL).toBe(FOREST_SNOWFALL.fall!.toFixed(3));
     air.update(new THREE.Vector3(1, 0, 2), { domElement: { height: 400 } }, new THREE.PerspectiveCamera());
+  });
+
+  it('in the spring: petals in place of the leaves - the same pool, pink and white', () => {
+    const scene = new THREE.Scene(), air = buildAir(scene, 'spring');
+    const pts = scene.children.filter((c) => (c as THREE.Points).isPoints) as THREE.Points[];
+    expect(pts).toHaveLength(2);
+    const col = air.leaves!.geometry.getAttribute('aColor'), want = new THREE.Color(PETAL_COLOURS[0]);
+    expect([col.getX(0), col.getY(0), col.getZ(0)].map((v) => +v.toFixed(4))).toEqual([want.r, want.g, want.b].map((v) => +v.toFixed(4)));
   });
 });

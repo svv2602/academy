@@ -212,10 +212,13 @@ function nearPacks(scene: THREE.Scene, flora: Flora, trees: readonly (Placement 
   const jitter = (i: number, c: THREE.Color, dh: number, dl: number, lift = 1) => { const r = mulberry32(1000 + i); return c.clone().offsetHSL((r() - 0.5) * dh, 0, (r() - 0.5) * dl).multiplyScalar(lift); };
   interface Pack { mesh: THREE.InstancedMesh; trees: number[]; tints: THREE.Color[] | null }
   const packs: Pack[] = [];
-  const add = (parts: Part[], list: number[], tint: (i: number) => THREE.Color, saturation = 1) => {
+  const add = (parts: Part[], list: number[], tint: (i: number) => THREE.Color, saturation = 1, leafy = false) => {
     if (!list.length || !parts.length) return;
     const tints = list.map(tint);
-    for (const c of instancedParts(scene, height, parts, list.map((i) => trees[i]), SWAY, true, 'one', saturation)) {
+    // a leafy kind's material its own (`kind`): the spruces' share its texture, and must not take its mark
+    for (const c of instancedParts(scene, height, parts, list.map((i) => trees[i]), SWAY, true, 'one', saturation, leafy ? 'leafy' : '')) {
+      // the leaves of a leafy kind bloom in the spring and turn in the autumn (src/game/snow.ts), a spruce's do not
+      if (leafy) for (const m of [c.mesh.material].flat()) m.userData.leafy = true;
       // the colours set before the first frame: the program is built with them
       tints.forEach((t, j) => c.mesh.setColorAt(j, t));
       c.mesh.count = 0; c.mesh.visible = false;
@@ -229,9 +232,9 @@ function nearPacks(scene: THREE.Scene, flora: Flora, trees: readonly (Placement 
     const mine = trees.map((_, i) => i).filter((i) => { const n = nearKind(i); return n.spruce === spruce && n.k === k; });
     const leaves = parts.filter((p) => p.cutout), wood = parts.filter((p) => !p.cutout);
     add(wood, mine, bark);
-    add(leaves, mine.filter((i) => !trees[i].grove), (i) => jitter(i, spruce ? SPRUCE_TINT : LEAF_TINT, 0.06, 0.1));
+    add(leaves, mine.filter((i) => !trees[i].grove), (i) => jitter(i, spruce ? SPRUCE_TINT : LEAF_TINT, 0.06, 0.1), 1, !spruce);
     // the grove's leaves: the texture's greys tinted orange (`saturation` 0: the green would make it brown)
-    add(leaves, mine.filter((i) => trees[i].grove), (i) => jitter(i, GROVE_TINT, 0.04, 0.12, GROVE_LIFT), 0);
+    add(leaves, mine.filter((i) => trees[i].grove), (i) => jitter(i, GROVE_TINT, 0.04, 0.12, GROVE_LIFT), 0, !spruce);
   }
   // their feet: roots, moss, on half of them mushrooms (./tree-feet.ts); no shadow - they lie on the ground
   const footMat = propMaterial();
@@ -292,9 +295,16 @@ export function buildScenery(scene: THREE.Scene, flora: Flora) {
   const all = trees.map((_, i) => i);
   // the flat trees, by ground cells; `far[i]` - the cell and the slot of the i-th tree, to hide it while it is drawn near
   const far: { mesh: THREE.InstancedMesh; slot: number }[] = [];
-  const flat = (geo: THREE.BufferGeometry, list: number[], name: string) => instanced(scene, height, geo, treeMat, list.map(at), true)
+  // the spring and the autumn (WORLD-31) bloom and turn the leaves of the leafy trees, not the spruces' needles: the flat
+  // spruces wear a copy of the trees' material (the same program, no draw call more), the leafy ones the marked one
+  // (src/game/snow.ts: `leafy` changes the green of a material's colour only, so the bark stays bark)
+  treeMat.userData.leafy = true;
+  const spruceMat = treeMat.clone();
+  spruceMat.onBeforeCompile = treeMat.onBeforeCompile; spruceMat.customProgramCacheKey = treeMat.customProgramCacheKey;
+  spruceMat.userData = {};
+  const flat = (geo: THREE.BufferGeometry, list: number[], name: string, material = treeMat) => instanced(scene, height, geo, material, list.map(at), true)
     .map((c: Cell) => { c.mesh.name = name; c.idx.forEach((j, slot) => { far[list[j]] = { mesh: c.mesh, slot }; }); return c.mesh; });
-  const cells = flora.trees.flatMap((geo, k) => flat(geo, all.filter((i) => !grove(trees[i]) && (i % 3 === 0 ? 1 : 0) === k), `trees-${k}`));
+  const cells = flora.trees.flatMap((geo, k) => flat(geo, all.filter((i) => !grove(trees[i]) && (i % 3 === 0 ? 1 : 0) === k), `trees-${k}`, k === 1 ? spruceMat : treeMat));
   cells.push(...flat(flora.grove, all.filter((i) => grove(trees[i])), 'trees-grove'));
   const near = nearPacks(scene, flora, trees.map((t, i) => ({ ...at(i), grove: grove(t) })), far);
   // the big mushrooms of Pip's command round the central glade (LEARN-23, ./en-places.ts): a mesh each, drawn only

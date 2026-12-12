@@ -996,5 +996,8 @@
  "sweet_harvest_hint_2": ["Десять, двадцять, тридцять — а потім додай окремі колоски.", "warm", "cat", "seasons"],
  "chirika_feed_ask@Leda": ["Цвірінь! Узимку пташкам голодно. Допоможи насипати зерна в годівничку!", "joy", "chirika", "seasons"],
  "chirika_feed_thanks@Leda": ["Тепер зернят вистачить усім пташкам! Цвірінь, дякую!", "joy", "chirika", "seasons"],
- "sky_winter": ["Острови вкрив сніг! А вночі над ними сяє північне сяйво.", "joy", "cat", "seasons"]
+ "sky_winter": ["Острови вкрив сніг! А вночі над ними сяє північне сяйво.", "joy", "cat", "seasons"],
+ "yasen_snowdrops_ask@Charon": ["Навесні першими прокидаються підсніжники! Поглянь на мої галявинки.", "warm", "yasen", "seasons"],
+ "yasen_snowdrops_thanks@Charon": ["Дякую! Які гарні підсніжники цієї весни!", "warm", "yasen", "seasons"],
+ "forest_spring": ["Ліс прокинувся! Дерева цвітуть, а біля коріння — підсніжники.", "joy", "cat", "seasons"]
 }
