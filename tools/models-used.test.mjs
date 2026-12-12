@@ -46,14 +46,15 @@ describe('tools/models-used.json', () => {
 
   it('lists every file in public/models (no unused model is shipped)', () => {
     const known = new Set(listed);
-    const unlisted = onDisk.filter((p) => !known.has(p) && !heroSeason(p));
+    const unlisted = onDisk.filter((p) => !known.has(p));
     expect(unlisted, `${unlisted.length} file(s) in public/ that no walkthrough requested: ${unlisted.join(', ')}. ${HOW}`).toEqual([]);
   });
 
   it('the heroine\'s folder holds her model, its texture and her tiles\' pictures only, and her season wear its own', () => {
     expect(onDisk.filter(heroNew)).toEqual(HERO_NEW);
     expect(onDisk.filter(heroSeason)).toEqual(HERO_SEASON);
-    expect(listed.filter(heroSeason), 'her season wear is not in the list (the walkthroughs bring it lazily)').toEqual([]);
+    // listed since she is the only heroine (2026-12-13): every walkthrough builds her and the game brings her season wear
+    expect(listed.filter(heroSeason), 'her season wear is in the list: every walkthrough brings it').toEqual(HERO_SEASON);
   });
 
   it('lists only files that exist in public/models', () => {
