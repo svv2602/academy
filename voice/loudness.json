@@ -3199,6 +3199,21 @@
   "tp": -5.11,
   "sha256": "c2aeb63ca8571b71bbfc34d107aef95a6603c665c27430c93eab9531bc7818c4"
  },
+ "worlds-data/seasons/voice/seasons/sea_winter_ask@Leda.mp3": {
+  "lufs": -18.23,
+  "tp": -1.97,
+  "sha256": "53e04ed74a1c3c9c0b3559191547a73a9503c9f17c5e7c340fe9bb5158c3aa9e"
+ },
+ "worlds-data/seasons/voice/seasons/sea_winter_thanks@Leda.mp3": {
+  "lufs": -18.02,
+  "tp": -3.73,
+  "sha256": "003310473cdca1b8ee35f6dcadfc2abffcb19ae0a1577e04e42e052924a7e196"
+ },
+ "worlds-data/seasons/voice/seasons/sea_winter_word.mp3": {
+  "lufs": -18.04,
+  "tp": -4.94,
+  "sha256": "13743c521bb400930877b8785f2fbc6f2bfafa9de69c43c9831850101320d236"
+ },
  "worlds-data/seasons/voice/seasons/sweet_snow_hint_1.mp3": {
   "lufs": -18.16,
   "tp": -2.29,

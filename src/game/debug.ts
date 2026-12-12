@@ -28,7 +28,7 @@ import { drawingView } from '../ui/drawing-view';
 import { JUICE_ON, juiceState, reducedMotion } from '../ui/juice';
 import { DAYTIME_HOUR, daytime, daytimeState } from './daytime';
 import { daytimeWordsState } from './daytime-words';
-import { SEASON_KEY, season, seasonState, type Season } from './season';
+import { SEASON_KEY, season, seasonState, uSnow, type Season } from './season';
 import { seasonsHere } from './season-pack';
 import { snowState } from './snow';
 import { CHANGES } from './changes';
@@ -355,6 +355,8 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
     season: {
       set(s: Season | null) { seasonState.pinned = s ?? 'summer'; try { if (s === null) sessionStorage.removeItem(SEASON_KEY); else sessionStorage.setItem(SEASON_KEY, s); } catch { /* ignore */ } },
       get state() { return { ...season, pinned: seasonState.pinned, pack: seasonsHere(), snow: snowState.count, year: structuredClone(g.save.year ?? {}) }; },
+      /** The strength of the snow of the shaders (./snow.ts): 0 in a world with none, the sea's winter. */
+      get uSnow() { return uSnow.value; },
     },
     /**
      * The juice of the screen (src/ui/juice.ts): off under ?debug - the walkthrough taps hundreds of times - until `on()`;

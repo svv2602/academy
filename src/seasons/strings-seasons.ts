@@ -16,6 +16,10 @@ const uk = {
   fox_snow_ask: 'Ура, сніг! Зліпімо сніговика? Клади грудки від найменшого числа — перша ляже внизу.',
   fox_snow_thanks: 'Який гарний сніговик вийшов! Дякую тобі!',
   fairy_winter: 'Дивись, у Королівстві фей випав сніг! Прийшла зима!',
+  // --- the winter of the Underwater Kingdom: the cat's word of the ice, Iskorka's lanterns (src/worlds/sea/lanterns.ts)
+  sea_winter_word: 'Дивись, угорі крига! У море прийшла зима!',
+  sea_winter_ask: 'Під кригою темно. Запалімо вогники! Торкайся їх від найменшого числа.',
+  sea_winter_thanks: 'Як гарно засяяло! Тепер і взимку видно дорогу. Дякую!',
   // --- the winter of the hub (step 2): the cat's word of the first star and of the carollers (src/worlds/hub/carols.ts)
   hub_first_star: 'Глянь на небо — засяяла перша зірка! На Святвечір вечеряти сідають, коли вона засяє.',
   hub_carols: 'Чуєш? Колядники йдуть із зіркою! Вони співають пісні-побажання.',
@@ -29,7 +33,7 @@ const uk = {
 };
 
 const spoken = {
-  fox_snow_ask: 'joy', fox_snow_thanks: 'joy', fairy_winter: 'joy', hub_first_star: 'warm', hub_carols: 'joy',
+  fox_snow_ask: 'joy', fox_snow_thanks: 'joy', fairy_winter: 'joy', sea_winter_word: 'joy', sea_winter_ask: 'joy', sea_winter_thanks: 'joy', hub_first_star: 'warm', hub_carols: 'joy',
   pastila_snow_ask: 'joy', pastila_snow_thanks: 'joy', sweet_winter: 'joy', sweet_snow_hint_1: 'warm', sweet_snow_hint_2: 'warm',
 } as const satisfies Record<keyof typeof uk, VoiceStyle>;
 
@@ -37,6 +41,7 @@ const spoken = {
 const cast = {
   fox_snow_ask: { world: 'fairy', who: 'fox' }, fox_snow_thanks: { world: 'fairy', who: 'fox' },
   pastila_snow_ask: { world: 'sweet', who: 'pastila' }, pastila_snow_thanks: { world: 'sweet', who: 'pastila' },
+  sea_winter_ask: { world: 'sea', who: 'iskorka' }, sea_winter_thanks: { world: 'sea', who: 'iskorka' },
 } as const satisfies Partial<Record<keyof typeof uk, { world: string; who: string }>>;
 
 /** A key of the pack's texts. */

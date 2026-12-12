@@ -32,7 +32,7 @@ export const STICKERS: Readonly<Record<string, { art: string; emoji: string }>> 
 export const stickerArt = (key: string): string => `year-sticker-${STICKERS[key]?.art ?? key}`;
 
 /** The requests of the map made in the game so far (the steps of docs/worlds/seasons.md, one by one). */
-export const YEAR_REQUESTS: readonly string[] = ['fairy:winter', 'sweet:winter'];
+export const YEAR_REQUESTS: readonly string[] = ['fairy:winter', 'sweet:winter', 'sea:winter'];
 
 export type CellState = 'got' | 'waits' | 'cloud';
 export const yearKey = (world: string, season: Season): string => `${world}:${season}`;

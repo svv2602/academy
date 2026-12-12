@@ -223,6 +223,8 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
 
   /** How many times each character was met after its chain: its `again` lines in turn. */
   const metAgain = new Map<string, number>();
+  /** A request of a season closed by the child: passed over the next time its resident is met, once (its wings offered then). */
+  const passedOver = new Set<string>();
   async function talk(n: Npc) {
     const q = n.def;
     let onward = () => {};      // what the cat says once the scene is over, see givePart
@@ -244,12 +246,17 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         if (mine) { owed.delete(q.id); await mine(); return; }
         // the request of its season (WORLD-31), until it is done
         const sa = world.season?.[q.id];
-        if (sa && sa.on() && save.year?.stickers?.[sa.key] !== true) {
+        const passed = passedOver.delete(q.id);
+        if (sa && !passed && sa.on() && save.year?.stickers?.[sa.key] !== true) {
           if (sa.ask) await line(sa.ask as SpokenKey, 'story', 0, q.emoji);
           const skill = sa.task.skill, level = Math.min(levelFor(save, skill), sa.top);
           const res = await task(() => sa.task.run(n, level));
           cam.focus = above(n.pos, 1.1);
-          if (!res.solved) return;                  // closed by the child: asked again next time
+          if (!res.solved) {                        // closed by the child: asked again, the time after the next
+            // its wings are not put off by a request she did not finish (the sea's, the lead's condition of 2026-12-12)
+            if (wings?.who === q.id && !wingsGiven(save, wings)) passedOver.add(q.id);
+            return;
+          }
           recordTask(save, skill, res.wrong, res.helped === true, { type: sa.key, ...answerOf(res) });
           const year = save.year ??= {};
           year.stickers = { ...year.stickers, [sa.key]: true };

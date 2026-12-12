@@ -13,7 +13,7 @@ import { VIEWPORTS } from './chrome.mjs';
 import {
   PART_MAGIC,
   ALL_KINDS, HOWS, ITEM_KINDS, OPTIONAL_KINDS, MAY_DROP, ONE_OF_EACH, OPENS, PLAYS, REACTS, STARTS, STEP_STARS, TRIES, WORLD_TASK_STEPS, bookProblems, closeProblems, descriptionProblems, heldBack, itemName, laterBy, laterLine, markOf,
-  GREY_BUILD, MIN_TAP_PX, tapSizeProblems, blockerProblems, SEEN_WHOLE, marksProblems, nextItem, nextStep, openProblems, planFor, planLine, playWorld, readNeed, reloadProblems, reportProblems, restartProblems, CHAINS_FLAG, solveProblems, stageProblems, startProblems,
+  GREY_BUILD, MIN_TAP_PX, winterEntryProblems, winterMadeProblems, tapSizeProblems, blockerProblems, SEEN_WHOLE, marksProblems, nextItem, nextStep, openProblems, planFor, planLine, playWorld, readNeed, reloadProblems, reportProblems, restartProblems, CHAINS_FLAG, solveProblems, stageProblems, startProblems,
   unmetWorldSteps, voiceProblems, travelProblems, TRAVEL_ROUNDS, worldStepOf, wrongProblems, halfProblems, recordedSkill, litProblems, litReadable, bubbleOverTask, bubbleProblems, insideProblems, ON_THE_PLACE,
   hubSettled, hubNow, hoursOfDay, HOURS_SHOWN, HOUR_CALLS_SLACK,
 } from './world-pass.mjs';
@@ -1431,5 +1431,27 @@ describe('the step of the time of day (src/game/daytime.ts, the lead\'s word of 
     expect((await hoursOfDay(fake({ more: HOUR_CALLS_SLACK }).h, 'w')).problems).toEqual([]);
     expect((await hoursOfDay(fake({ stuck: true }).h, 'w')).problems).toHaveLength(HOURS_SHOWN.length);
     expect((await hoursOfDay(fake({ none: true }).h, 'w')).problems).toEqual(['w: no __game.daytime with ?debug']);
+  });
+});
+
+describe('the winter of a world (step 5c): what `winterCheck` declares is what is judged', () => {
+  const snowy = { now: 'winter', snow: 12, uSnow: 1, pack: 300, mesh: false };
+  const bare = { now: 'winter', snow: 0, uSnow: 0, pack: 0, mesh: false };
+
+  it('without the optional fields: snow, and the pack grows with what was made', () => {
+    expect(winterEntryProblems({}, snowy)).toEqual([]);
+    expect(winterEntryProblems({}, bare)).toHaveLength(2);       // no snow, no pack
+    expect(winterEntryProblems({}, { ...snowy, now: 'summer' })).toHaveLength(1);
+    expect(winterMadeProblems({}, snowy, { ...snowy, pack: 420 })).toEqual([]);
+    expect(winterMadeProblems({}, snowy, { ...snowy, mesh: true })).toHaveLength(1);
+  });
+
+  it('snowless with a mesh of its own: no snow, no pack; the mesh only after the request', () => {
+    const want = { snowless: true, mesh: 'made' };
+    expect(winterEntryProblems(want, bare)).toEqual([]);
+    expect(winterEntryProblems(want, { ...bare, uSnow: 1 })).toHaveLength(1);
+    expect(winterEntryProblems(want, { ...bare, mesh: true })).toHaveLength(1);
+    expect(winterMadeProblems(want, bare, { ...bare, mesh: true })).toEqual([]);
+    expect(winterMadeProblems(want, bare, { ...bare, pack: 999 })).toHaveLength(1);
   });
 });

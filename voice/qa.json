@@ -6885,5 +6885,29 @@
   "style": "warm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/sea_winter_word": {
+  "text": "Дивись, угорі крига! У море прийшла зима!",
+  "heard": "Дивись, угорі крига, у море прийшла зима!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/sea_winter_ask@Leda": {
+  "text": "Під кригою темно. Запалімо вогники! Торкайся їх від найменшого числа.",
+  "heard": "Під кригою темно, запалімо вогники, торкайся їх від найменшого числа.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/sea_winter_thanks@Leda": {
+  "text": "Як гарно засяяло! Тепер і взимку видно дорогу. Дякую!",
+  "heard": "Як гарно засяяло! Тепер і взимку видно дорогу. Дякую!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

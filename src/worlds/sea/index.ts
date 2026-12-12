@@ -26,7 +26,11 @@ import { SEA_FLYOVER } from './flyover-path';
 import { HOLD_TOLD, createSeaHold, holdOf } from './hold';
 import { CABIN, CORAL_NEST, EASEL, HALF, LANDMARKS, LOOKOUT, MYSTERY_SPOTS, PATHS, ROUTE, SCALE, SHIP, SPAWN, THRONE, ZONES } from './layout';
 import { buildScenery } from './scenery';
-import { buildRays, buildSurface } from './sea-light';
+import { WINTER_RAY_COLOUR, buildRays, buildSurface } from './sea-light';
+import { isWinter, uSnow } from '../../game/season';
+import { seasonsHere } from '../../game/season-pack';
+import { generate as generateOrder } from '../../game/tasks/order';
+import { buildLanternGarland, showLanternsInWorld, type LanternsPlace } from './lanterns';
 import { buildFloorLife } from './floor';
 import { buildBigOnes } from './big';
 import { LOCK, createLock } from './lock';
@@ -40,7 +44,7 @@ import { createSeaCreatures } from './creatures';
 import { createWayside } from './wayside';
 import { createYardShell } from './yard-shell';
 import { buildBubbles } from './bubbles';
-import { createSeaMagic } from './magic';
+import { WINTER_SUN_COLOUR, createSeaMagic } from './magic';
 import { SEA_STORIES } from './story';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { TRADES } from './trade';
@@ -59,6 +63,17 @@ import { EN_GIVEN, EN_PLACES, PIP_PLACE, READ_PLACES, buildBigShells } from './e
 import { SEA_FIGURES, SEA_MODELS } from '../residents';
 import type { WingsOffer } from '../../game/world-wings';
 
+/** The key of the winter of the sea in the map of the year (`save.year`): its sticker, the cat's word said. */
+export const WINTER_KEY = 'sea:winter';
+/** The light from above in the winter (WORLD-31): colder and whiter; the water and its haze stay (the customer's). */
+export const WINTER_HEMI = { sky: '#e4f0ff', ground: '#cfd8e8' } as const;
+/** m from Iskorka to the middle of the rows of her lanterns; the lanterns play «Числовий ряд» to level 5 (no round tens). */
+const LANTERNS_AT = 4.4, LANTERNS_TOP = 5, LANTERNS_COUNT = 5;
+/** m back from the lanterns, away from Iskorka: where she waits during the request, out of its frame. */
+const LANTERNS_AWAY = 7;
+/** Where Iskorka's lanterns are played: before her, the child looking back toward her. */
+export const lanternsPlace = (x: number, z: number, heading: number): LanternsPlace =>
+  ({ x: x + Math.sin(heading) * LANTERNS_AT, z: z + Math.cos(heading) * LANTERNS_AT, facing: heading + Math.PI });
 /** The world's wings (src/game/world-wings.ts): iskorka gives them for a potion of the world and 25 stars, once the chain is done. */
 const WINGS: WingsOffer = { who: 'iskorka', wings: 'wings_fin', potion: 'bubbles', price: 25 };
 
@@ -263,6 +278,10 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   scope.own(() => setCast({ narrator: '', cast: {} }));
   scope.own(worldClips('sea', CLIPS));
   scene.add(buildGround(160));
+  // the winter of the sea (WORLD-31): no snow under water - a material shared with another world must not whiten here
+  const winter = isWinter();
+  if (winter) uSnow.value = 0;
+  if (winter) scene.traverse((o) => { if (o instanceof THREE.HemisphereLight) { o.color.set(WINTER_HEMI.sky); o.groundColor.set(WINTER_HEMI.ground); } });
   const floor = buildScenery(scene, L.wreck);
   // the open floor brought to life (./floor.ts): sea grass, small things on the sand, plankton round her - after the scenery's colliders
   const floorLife = buildFloorLife(scene);
@@ -276,8 +295,8 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   scene.add(chest.root);
   g.ground.block(CHEST.x, CHEST.z, 0.6);
   // the light from above (./sea-light.ts): rays round her, the surface over her seen from below
-  const shafts = buildRays(scene, () => hero.root.position);
-  const surface = buildSurface(scene, () => hero.root.position, () => groundY(hero.root.position.x, hero.root.position.z), sky.sunOffset);
+  const shafts = buildRays(scene, () => hero.root.position, winter ? WINTER_RAY_COLOUR : undefined);
+  const surface = buildSurface(scene, () => hero.root.position, () => groundY(hero.root.position.x, hero.root.position.z), sky.sunOffset, winter);
   // the secrets (PLAY-07, ./secrets.ts): the chest, the bubble lift, the echo shells, the whale from the lookout
   // the hold behind the cabin's door, open once Pantsyr's pearl is back (./hold.ts); the chest in it with it
   const holdOpen = () => ws.flags.pearl_ship === true;
@@ -304,7 +323,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   const nest = createYardShell(g);
   const bubbles = buildBubbles(scene);
   // the magic of the sea (WORLD-09): from the pearls in the save; after everything it touches
-  const magic = createSeaMagic(g, scope, { creatures, bubbles, characters: FRIENDS });
+  const magic = createSeaMagic(g, scope, { creatures, bubbles, characters: FRIENDS, sunColours: winter ? WINTER_SUN_COLOUR : undefined });
   // In the water her wand and petals are hidden (src/game/gear.ts).
   const gear = createGear(g.heroRig, g.heroRig.gear, [], g.sparks, () => swimming(g));
   const point = (p: { x: number; z: number }, y = 0) => new THREE.Vector3(p.x, groundY(p.x, p.z) + y, p.z);
@@ -402,10 +421,33 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
       return res;
     },
   };
+  // the request of the winter (WORLD-31, docs/worlds/seasons.md): Iskorka's lanterns under the ice, in order of their
+  // numbers; hung, the garland stays by her while the save has its sticker
+  const lanternsAt = () => { const d = FRIENDS.find((c) => c.id === 'iskorka')!; return lanternsPlace(d.x, d.z, d.heading); };
+  // right after the request - as many lanterns as she lit (the count is not saved: at a later entry, all of them)
+  const garland = (n: number = LANTERNS_COUNT) => {
+    const mesh = buildLanternGarland(scene, lanternsAt(), n, groundY);
+    scope.own(() => { scene.remove(mesh); mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); });
+  };
+  if (winter && save.year?.stickers?.[WINTER_KEY] === true) garland();
+  const lanternsStep = {
+    skill: 'series' as const,
+    run: (n: Npc, level: number) => {
+      const at = lanternsPlace(n.pos.x, n.pos.z, n.def.heading);
+      const played = player.play(showLanternsInWorld(scene, generateOrder(level, g.rng), at, g.hooksFor(n.def.emoji), { groundY, reach: g.touch ? 70 : 46, scope, keep: garland }));
+      // the player stood her beside the lanterns, where the frame cuts her at its edge: she watches from behind the camera
+      // meanwhile, and is back at that place once it is over
+      const beside = hero.root.position.clone(), x = at.x - Math.sin(at.facing) * LANTERNS_AWAY, z = at.z - Math.cos(at.facing) * LANTERNS_AWAY;
+      hero.root.position.set(x, groundY(x, z), z);
+      return played.finally(() => { hero.root.position.copy(beside); });
+    },
+  };
+  // only of a world done (its Pearl restored), as the map of the year shows it (src/game/year-map.ts)
+  const season = { iskorka: { key: WINTER_KEY, on: () => winter && seasonsHere() && ws.final, task: lanternsStep, top: LANTERNS_TOP, ask: 'sea_winter_ask', thanks: 'sea_winter_thanks' } } as const;
   const tasks: Record<string, WorldTask> = { part, [LOCK]: lock, [CORALS]: corals, [HALF_STEP]: halfStep };
   const wrongTasks = worldTaskProblems(sea.worldTasks, tasks);
   if (wrongTasks.length) throw new Error(`the sea: ${wrongTasks.join('; ')}`);
-  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES, wings: WINGS });
+  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES, wings: WINGS, season });
   stepDone = dialogue.stepDone;
   // whatever calls a character to talk: Iskorka is called home first when she is away leading (PLAY-58)
   const talkTo = (n: Npc) => { awayOf(n)?.recall(); void dialogue.talk(n); };
@@ -451,6 +493,16 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
     finaleOn = false; g.cam.focus = null;
   }).then(() => playStory(g, 'story_pearl')).then(() => g.speech.line('sea_free', 'hint', 6000));
   const cabinPearl = pearls.find((p) => p.how === 'act')!;
+  // the cat's word of the ice, once a winter of the sea, as soon as the pack of the seasons is here: a word of an event
+  let winterAsked = !winter || save.year?.said?.[WINTER_KEY] === true;
+  const winterWord = () => {
+    if (winterAsked || !seasonsHere()) return;
+    winterAsked = true;
+    g.speech.later('sea_winter_word' as SpokenKey, 2500, {
+      life: Infinity,
+      then: (said) => { if (!said) { winterAsked = false; return; } const year = save.year ??= {}; year.said = { ...year.said, [WINTER_KEY]: true }; g.persist(); },
+    });
+  };
   let swamFrom: THREE.Vector3 | null = null, swum = 0, quiet = 0;   // where she was a frame ago; m swum since the cat spoke of his bubble
   const cabin = point(CABIN);
 
@@ -479,6 +531,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
       update: (dt, time, canMove) => {
         const hp = hero.root.position;
         school.update();
+        winterWord();
         for (const n of npcs) {
           // a resident away for an episode (Iskorka leading, Bulk calling): the episode turns them, not the heroine
           if (awayOf(n)?.home() === false || voyage.holds(n)) { n.mark.visible = false; n.actor.update(dt); continue; }
@@ -564,6 +617,11 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
       // rim (from its middle the edge of its gentle side is farther than she looks); the walkthrough's step of it
       // (tools/world-pass.mjs) puts her there
       more: { episodes: [grottoLeadEpisode(grottoLead), echoEpisode(echo, bulk.pos, secrets.shells), voyageEpisode(voyage, pantsyr.pos), schoolEpisode(school)], get perchAt() { const x = LOOKOUT.x + LOOKOUT.r - 0.3, z = LOOKOUT.z; return { x, z, y: ground.support?.(x, z, 99) ?? ground.height(x, z) }; }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SEA_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+        // what the walkthrough checks of the winter (tools/world-pass.mjs 5c): no snow under water, the garland a mesh of its own,
+        // the numbers of the lanterns tapped as cards; the chest in the hold in the picture, not white
+        winterCheck: { key: WINTER_KEY, resident: 'iskorka', task: 'lanterns', snowless: true, mesh: 'sea-winter-lanterns', cards: true, spots: [
+          { name: 'season-winter-hold', where: 'the chest in the hold', x: secrets.at.ship_chest.x, z: secrets.at.ship_chest.z },
+        ] },
         // the map as the measurements of the grey build read it (tools/sea-grey.mjs): its stretch, zones, ways, landmarks
         seaMap: { scale: SCALE, zones: ZONES, paths: PATHS, landmarks: LANDMARKS, route: ROUTE, swim: SWIM_HEIGHT, ground: (x: number, z: number) => groundY(x, z) },
         bubbles: () => ({ cat: waterOf(g)?.catBubble.visible === true }),

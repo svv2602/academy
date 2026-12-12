@@ -1502,7 +1502,7 @@ try {
       // which is pressed here with the network off already - brought now, by the game's own download.
       if (listed('logic')) await cachePack('logic');
       // the pack of the seasons (WORLD-31) the same way: its lines are said in the world, not in a task
-      if (listed('seasons')) await cachePack('seasons');
+      if (listed('seasons') || worldId === 'sea') await cachePack('seasons');   // the sea's winter (step 4h) plays it
       // the last request of this page that may reach the server: what is asked for after it was asked without network
       if (offlineMark) await g((path) => fetch(path, { cache: 'no-store' }).then((r) => r.status), offlineMark).catch((e) => { throw new Error(`offline: the mark ${offlineMark} could not be asked for: ${why(e)}`); });
       await ctx.setOffline(true);

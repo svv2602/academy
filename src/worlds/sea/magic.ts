@@ -35,6 +35,8 @@ type Steps = readonly [number, number, number];
 /** The sun's strength, its colour (cold - as taken - warm) and the water's light from above. */
 export const SUN_POWER: Steps = [1.5, 2.2, 2.3];
 export const SUN_COLOUR: readonly [string, string, string] = ['#d4e4f2', '#fff7e8', '#fff0d4'];
+/** The winter's sun of the same three steps (WORLD-31): colder and whiter, still warmer with the pearls. */
+export const WINTER_SUN_COLOUR: readonly [string, string, string] = ['#cfe0f5', '#eef4ff', '#f6f4ff'];
 export const HEMI_POWER: Steps = [1.1, 1.5, 1.55];
 /** The caustics on the sand (./terrain.ts uCaustic; taken at 0.45). */
 export const CAUSTICS: Steps = [0.12, 0.45, 0.5];
@@ -84,7 +86,7 @@ export function seaLook(m: number, characters = 5) {
 const PALED = (name: string) => name.startsWith('reef-') || name.startsWith('corals-') || name === 'anemones';
 
 /** The magic of the sea: built after the scenery, the shafts, the creatures and the bubbles. */
-export function createSeaMagic(g: Pick<Game, 'scene' | 'ws'>, scope: WorldScope, o: { creatures: SeaCreatures; bubbles: ReturnType<typeof buildBubbles>; characters: readonly CharacterDef[] }): Magic {
+export function createSeaMagic(g: Pick<Game, 'scene' | 'ws'>, scope: WorldScope, o: { creatures: SeaCreatures; bubbles: ReturnType<typeof buildBubbles>; characters: readonly CharacterDef[]; sunColours?: readonly [string, string, string] }): Magic {
   const { scene, ws } = g;
   const castle = scene.getObjectByName('castle') as THREE.Mesh | undefined;
   const shafts = scene.getObjectByName('light-shafts') as THREE.Mesh | undefined;
@@ -102,7 +104,7 @@ export function createSeaMagic(g: Pick<Game, 'scene' | 'ws'>, scope: WorldScope,
   const lifted = liftedPaintMaterial(lift);
   if (castle) castle.material = lifted;
   const [dim, bright] = TRENCH_LIGHTS.map((c) => new THREE.Color(c));
-  const [cold, taken, warm] = SUN_COLOUR.map((c) => new THREE.Color(c));
+  const [cold, taken, warm] = (o.sunColours ?? SUN_COLOUR).map((c) => new THREE.Color(c));
   const c = new THREE.Color(), hsl = { h: 0, s: 0, l: 0 };
   let paleWas = -1;
   const paleTo = (k: number) => {

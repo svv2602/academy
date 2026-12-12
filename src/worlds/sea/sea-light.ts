@@ -26,7 +26,7 @@ const RAY_VERTEX = (vs: string) => 'varying vec2 vRay;\nvarying vec3 vRayW;\nvar
   '#include <begin_vertex>\n  vRay = uv;\n  vRayK = rayK;\n  vRayW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;');
 
 /** The rays: `n` instances, re-laid each frame round `at()`; `sway(time)` moves and breathes them. */
-export function buildRays(scene: THREE.Scene, at: () => THREE.Vector3) {
+export function buildRays(scene: THREE.Scene, at: () => THREE.Vector3, colour = '#fff6dc') {
   // two sheets crossed, each from the floor (v 0) up to the surface (v 1), wider up
   const sheet = (turn: number) => {
     const g = new THREE.BufferGeometry();
@@ -45,7 +45,7 @@ export function buildRays(scene: THREE.Scene, at: () => THREE.Vector3) {
   const side = RAY_REACH * 2 + 1, n = side * side;
   const k = new Float32Array(n).fill(0);
   geo.setAttribute('rayK', new THREE.InstancedBufferAttribute(k, 1));
-  const mat = new THREE.MeshBasicMaterial({ color: '#fff6dc', transparent: true, opacity: 0.035, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+  const mat = new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.035, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = RAY_VERTEX(sh.vertexShader);
     sh.fragmentShader = 'varying vec2 vRay;\nvarying vec3 vRayW;\nvarying float vRayK;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `
@@ -82,16 +82,52 @@ export function buildRays(scene: THREE.Scene, at: () => THREE.Vector3) {
   return { mesh, sway };
 }
 
+/** The winter's light from above (WORLD-31, docs/worlds/seasons.md «Море»: colder and whiter): the rays' and the surface's. */
+export const WINTER_RAY_COLOUR = '#f2f8ff';
+/** m: the floes of the winter's ice and how much of the surface is open (the polynyas). */
+export const ICE_CELL = 9, ICE_OPEN = 0.16;
+
+/**
+ * The ice on the surface in the winter (the concept «sea-ice»: pale polygon floes, thin dark-blue cracks, bright open
+ * polynyas), drawn by the surface's own shader over its ripples while `uIce` is 1: no draw call, no triangle.
+ */
+const ICE_GLSL = `
+  if (uIce > 0.5) {
+    vec2 ic = vSurfW.xz / ${ICE_CELL.toFixed(1)};
+    vec2 cell = floor(ic), f = fract(ic);
+    float d1 = 9.0, d2 = 9.0; vec2 id = vec2(0.0);
+    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+      vec2 o = vec2(float(x), float(y)), c = cell + o;
+      vec2 r = o + vec2(iceHash(c), iceHash(c + 17.0)) - f;
+      float d = dot(r, r);
+      if (d < d1) { d2 = d1; d1 = d; id = c; } else if (d < d2) d2 = d;
+    }
+    float edge = sqrt(d2) - sqrt(d1);
+    float h = iceHash(id + 5.0);
+    // a floe: its own pale tint - white, blue or a little rose - with the ripples' light showing through it
+    vec3 floe = mix(vec3(0.74, 0.88, 0.96), vec3(0.9, 0.96, 1.0), iceHash(id + 9.0));
+    floe = mix(floe, vec3(0.93, 0.86, 0.96), step(0.8, iceHash(id + 23.0)) * 0.6);
+    // some floes are open water: the polynyas, lighter than the sea - the sky through them
+    float open = step(h, ${ICE_OPEN.toFixed(2)});
+    vec3 hole = mix(diffuseColor.rgb, vec3(0.93, 1.0, 1.0), 0.75);
+    vec3 iced = mix(floe, hole, open);
+    // the cracks between floes, and a white rim of snow round a polynya
+    iced = mix(vec3(0.3, 0.56, 0.74), iced, smoothstep(0.0, 0.07, edge));
+    iced = mix(iced, vec3(0.97, 0.99, 1.0), open * (1.0 - smoothstep(0.07, 0.24, edge)));
+    diffuseColor.rgb = mix(diffuseColor.rgb, iced, 0.85);
+  }`;
+
 /** The surface over her seen from below: ripples of light running over it, the sun's patch; it goes with `at()`. */
-export function buildSurface(scene: THREE.Scene, at: () => THREE.Vector3, floorY: () => number, sun: THREE.Vector3) {
+export function buildSurface(scene: THREE.Scene, at: () => THREE.Vector3, floorY: () => number, sun: THREE.Vector3, ice = false) {
   const geo = new THREE.PlaneGeometry(260, 260, 1, 1).rotateX(Math.PI / 2);
   const time = { value: 0 };
   const mat = new THREE.MeshBasicMaterial({ color: '#4fbfd8', fog: true });
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = time;
+    sh.uniforms.uIce = { value: ice ? 1 : 0 };
     sh.uniforms.uSun = { value: sun.clone().setY(0).normalize() };
     sh.vertexShader = 'varying vec3 vSurfW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSurfW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = 'uniform float uTime;\nuniform vec3 uSun;\nvarying vec3 vSurfW;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    sh.fragmentShader = 'uniform float uTime;\nuniform float uIce;\nuniform vec3 uSun;\nvarying vec3 vSurfW;\nfloat iceHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
   // the ripples: a net of light running over it, two layers drifting apart
   vec2 p = vSurfW.xz * 0.16;
   float r = 0.0;
@@ -107,7 +143,8 @@ export function buildSurface(scene: THREE.Scene, at: () => THREE.Vector3, floorY
   // a little lighter toward overhead (the window of the sky), the net of light over it, the sun's patch
   float over = exp(-dot(vSurfW.xz - cameraPosition.xz, vSurfW.xz - cameraPosition.xz) / 900.0);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.9, 0.95), over * 0.5);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 1.0, 1.0), clamp(r * 0.62 + glow * 0.7, 0.0, 1.0));`);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 1.0, 1.0), clamp(r * 0.62 + glow * 0.7, 0.0, 1.0));
+${ICE_GLSL}`);
   };
   mat.customProgramCacheKey = () => 'sea-surface';
   const mesh = new THREE.Mesh(geo, mat);

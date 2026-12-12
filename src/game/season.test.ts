@@ -24,7 +24,7 @@ describe('the seasons of the worlds (WORLD-31)', () => {
   it('a place shows a season only once it is made for it, else its summer', () => {
     expect(READY.fairy).toContain('winter');
     expect(placeSeason('fairy', {}, day(0))).toBe('winter');
-    expect(placeSeason('sea', {}, day(0))).toBe('summer');
+    expect(placeSeason('reserve', {}, day(0))).toBe('summer');
     expect(placeSeason('fairy', {}, day(4))).toBe(READY.fairy.includes('spring') ? 'spring' : 'summer');
     for (const s of Object.values(READY).flat()) expect(SEASONS).toContain(s);
   });
@@ -32,7 +32,7 @@ describe('the seasons of the worlds (WORLD-31)', () => {
   it('entering a world takes its season and lays the snow only in its winter', () => {
     expect(enterSeason('fairy', {}, day(0))).toBe('winter');
     expect([season.place, isWinter(), uSnow.value]).toEqual(['fairy', true, 1]);
-    enterSeason('sea', {}, day(0));
+    enterSeason('reserve', {}, day(0));
     expect([season.now, isWinter(), uSnow.value]).toEqual(['summer', false, 0]);
   });
 
@@ -46,7 +46,7 @@ describe('the seasons of the worlds (WORLD-31)', () => {
       expect([...uSnowTint.value]).toEqual([0.7, 0.72, 0.8]);
       expect(uSnowTint.value).toBe(tint);   // changed in place: the programs hold this array
     } finally { delete (SNOW_TINT as Record<string, unknown>).fairy; }
-    enterSeason('sea', {}, day(0));
+    enterSeason('reserve', {}, day(0));
     expect([uSeason.value, [...uSnowTint.value]]).toEqual([0, [...SNOW_WHITE]]);
   });
 });
