@@ -2,41 +2,53 @@ import { describe, expect, it } from 'vitest';
 import { defaultSave, defaultWorld, type Save } from '../core/save';
 import { markSolved } from './mystery-stars';
 import PARTS from '../../tools/hero/parts.json';
-import { BOW_FINDS, DRESSES, HAIRDOS, PATTERNS, SHOES, WINGED_GOLD, WORLD_DRESS, countGold, earned, giveWear, grantEarned, putCloset, takeNews, hasWear, outfitOf, setShoeColor, wear } from './wardrobe';
+import { ALL_WORLDS_DRESS, BOW_FINDS, DRESSES, HAIRDOS, SHOES, WEAR_PRICE, WEAR_TRADE, WINGED_GOLD, WORLD_DRESS, isWorldDress, countGold, earned, giveWear, grantEarned, putCloset, takeNews, hasWear, outfitOf, setShoeColor, wear } from './wardrobe';
 
 const fresh = (): Save => defaultSave();
 
 describe('the wardrobe in the save', () => {
-  it('an old save (no field) wears the plain dress and the white shoes; they are hers, nothing else is', () => {
+  it('a new save (no field) wears her own dress and hair and the white shoes; they are hers, nothing else is', () => {
     const s = fresh();
-    expect(outfitOf(s)).toEqual({ pattern: 'plain', shoes: 'shoes', shoeColor: null, cut: 'cut-own', hairdo: 'hair-own', cutColor: null, hairColor: null });
-    expect(hasWear(s, 'plain') && hasWear(s, 'shoes')).toBe(true);
-    for (const id of [...PATTERNS, ...SHOES].filter((id) => id !== 'plain' && id !== 'shoes')) expect(hasWear(s, id), id).toBe(false);
+    expect(outfitOf(s)).toEqual({ shoes: 'shoes', shoeColor: null, cut: 'cut-own', hairdo: 'hair-own', cutColor: null, hairColor: null });
+    expect(hasWear(s, 'shoes') && hasWear(s, 'cut-own') && hasWear(s, 'hair-own')).toBe(true);
+    for (const id of [...SHOES, ...DRESSES, ...HAIRDOS].filter((id) => !['shoes', 'cut-own', 'hair-own'].includes(id))) expect(hasWear(s, id), id).toBe(false);
     expect('wardrobe' in s).toBe(false);
   });
 
-  it('only what she has is worn; a given thing is kept and worn', () => {
+  it('only what she has is worn; a given thing is kept and worn; the patterns of the heroine before her are no things', () => {
     const s = fresh();
-    expect(wear(s, 'dots')).toBe(false);
+    expect(wear(s, 'boots')).toBe(false);
     expect('wardrobe' in s).toBe(false);
-    expect(giveWear(s, 'dots')).toBe(true);
-    expect(giveWear(s, 'dots')).toBe(false);          // already hers
+    expect(giveWear(s, 'boots')).toBe(true);
+    expect(giveWear(s, 'boots')).toBe(false);         // already hers
     expect(giveWear(s, 'cape')).toBe(false);          // no such thing
-    expect(wear(s, 'dots')).toBe(true);
-    expect(giveWear(s, 'boots') && wear(s, 'boots')).toBe(true);
-    expect(outfitOf(s)).toEqual({ pattern: 'dots', shoes: 'boots', shoeColor: null, cut: 'cut-own', hairdo: 'hair-own', cutColor: null, hairColor: null });
-    expect(s.wardrobe).toEqual({ v: 1, owned: ['dots', 'boots'], dress: 'dots', shoes: 'boots' });
-    expect(wear(s, 'plain') && wear(s, 'shoes')).toBe(true);
-    expect(outfitOf(s)).toEqual({ pattern: 'plain', shoes: 'shoes', shoeColor: null, cut: 'cut-own', hairdo: 'hair-own', cutColor: null, hairColor: null });
+    expect(giveWear(s, 'dots')).toBe(false);          // a pattern: gone with her (the customer 2026-12-12)
+    expect(wear(s, 'boots')).toBe(true);
+    expect(outfitOf(s)).toEqual({ shoes: 'boots', shoeColor: null, cut: 'cut-own', hairdo: 'hair-own', cutColor: null, hairColor: null });
+    expect(s.wardrobe).toEqual({ v: 1, owned: ['boots'], shoes: 'boots' });
+    expect(wear(s, 'shoes')).toBe(true);
+    expect(outfitOf(s).shoes).toBe('shoes');
   });
 
-  it('the new heroine\'s dresses and hairdos: her own are free, the others worn once given (the lead 2026-12-11: sold in the shop)', () => {
+  it('the worlds give her dresses (the customer 2026-12-12): never sold, never traded; the shop sells hairdos only', () => {
+    expect(WORLD_DRESS).toEqual({ fairy: 'cut-pink', forest: 'cut-mint', sea: 'cut-blue', sweet: 'cut-peach', sky: 'cut-lavender' });
+    expect(ALL_WORLDS_DRESS).toBe('cut-yellow');
+    const given = [...Object.values(WORLD_DRESS), ALL_WORLDS_DRESS];
+    expect(new Set(given).size).toBe(6);
+    // every dress of hers but her own comes from somewhere: a world or the trade, one of them only
+    expect([...given, ...WEAR_TRADE.filter((id) => id.startsWith('cut-'))].sort()).toEqual(DRESSES.filter((id) => id !== 'cut-own').sort());
+    for (const id of given) expect([isWorldDress(id), WEAR_PRICE[id], WEAR_TRADE.includes(id)], id).toEqual([true, undefined, false]);
+    expect(Object.keys(WEAR_PRICE).every((id) => id.startsWith('hair-'))).toBe(true);
+    expect([isWorldDress('cut-own'), isWorldDress('cut-vyshyvanka'), isWorldDress('hair-buns')]).toEqual([false, false, false]);
+  });
+
+  it('her dresses and hairdos: her own are free, the others worn once given', () => {
     const s = fresh();
     expect([hasWear(s, 'cut-own'), hasWear(s, 'hair-own'), hasWear(s, 'cut-mint'), hasWear(s, 'hair-buns')]).toEqual([true, true, false, false]);
     expect([wear(s, 'cut-mint'), wear(s, 'hair-buns')]).toEqual([false, false]);
     expect([giveWear(s, 'cut-mint'), giveWear(s, 'hair-buns'), giveWear(s, 'cut-own'), giveWear(s, 'cut-ballgown')]).toEqual([true, true, false, false]);
     expect([wear(s, 'cut-mint'), wear(s, 'hair-buns')]).toEqual([true, true]);
-    expect(outfitOf(s)).toEqual({ pattern: 'plain', shoes: 'shoes', shoeColor: null, cut: 'cut-mint', hairdo: 'hair-buns', cutColor: null, hairColor: null });
+    expect(outfitOf(s)).toEqual({ shoes: 'shoes', shoeColor: null, cut: 'cut-mint', hairdo: 'hair-buns', cutColor: null, hairColor: null });
     expect(s.wardrobe).toMatchObject({ v: 1, cut: 'cut-mint', hairdo: 'hair-buns', owned: ['cut-mint', 'hair-buns'] });
     // one not given (a damaged save) or unknown is her own
     s.wardrobe = { v: 1, cut: 'cut-pink', hairdo: 'hair-mohawk' };
@@ -58,18 +70,18 @@ describe('the wardrobe in the save', () => {
     expect('shoeColor' in s.wardrobe!).toBe(false);
   });
 
-  it('a pattern she does not have (or unknown) is the plain one; a damaged colour is white', () => {
+  it('a pair she does not have (or unknown) is the white one; a damaged colour is white; a pattern in the save is not read', () => {
     const s = { ...fresh(), wardrobe: { v: 1, dress: 'starry', shoes: 'winged', shoeColor: 'blue', owned: [] } };
-    expect(outfitOf(s)).toEqual({ pattern: 'plain', shoes: 'shoes', shoeColor: null, cut: 'cut-own', hairdo: 'hair-own', cutColor: null, hairColor: null });
-    expect(outfitOf({ wardrobe: { v: 1, dress: 'later_dress', owned: ['later_dress'] } }).pattern).toBe('plain');
+    expect(outfitOf(s)).toEqual({ shoes: 'shoes', shoeColor: null, cut: 'cut-own', hairdo: 'hair-own', cutColor: null, hairColor: null });
+    expect(outfitOf({ wardrobe: { v: 1, shoes: 'later_shoes', owned: ['later_shoes'] } }).shoes).toBe('shoes');
   });
 
   it('a wardrobe of a later version is neither read nor written', () => {
-    const later = { v: 2, dress: 'dots', owned: ['dots'] };
+    const later = { v: 2, shoes: 'boots', owned: ['boots'] };
     const s = { ...fresh(), wardrobe: { ...later } };
-    expect(outfitOf(s).pattern).toBe('plain');
-    expect(hasWear(s, 'dots')).toBe(false);
-    expect(giveWear(s, 'starry')).toBe(false);
+    expect(outfitOf(s).shoes).toBe('shoes');
+    expect(hasWear(s, 'boots')).toBe(false);
+    expect(giveWear(s, 'bow')).toBe(false);
     expect(setShoeColor(s, '#ffffff')).toBe(false);
     expect(s.wardrobe).toEqual(later);
   });
@@ -77,27 +89,27 @@ describe('the wardrobe in the save', () => {
 
 describe('the wardrobe at home (step 1в): what her progress earns comes into it', () => {
   const passed = (s: Save, ...ids: string[]) => { for (const id of ids) s.worlds[id] = { ...defaultWorld(), ...s.worlds[id], final: true }; };
-  it('nothing comes before the wardrobe stands; put up, it takes the dots and what was earned before - quietly', () => {
+  it('nothing comes before the wardrobe stands; put up, it takes what was earned before - quietly', () => {
     const s = fresh();
     passed(s, 'fairy', 'sea');
     expect(earned(s)).toEqual([]);
     expect(grantEarned(s)).toEqual([]);
     expect(putCloset(s)).toBe(true);
     expect(putCloset(s)).toBe(false);                          // the first one only
-    expect(grantEarned(s, true)).toEqual(['dots', 'flowers', 'waves']);
+    expect(grantEarned(s, true)).toEqual(['cut-pink', 'cut-blue']);
     expect(s.wardrobe!.news).toBeUndefined();                  // quiet: no word of what lay in it
     expect(takeNews(s)).toBeNull();
     expect(grantEarned(s)).toEqual([]);                        // each thing once
   });
-  it('a world\'s dress for the world passed; the rainbow for all five; later things are news, one word for them', () => {
+  it('a world\'s dress for the world passed; the yellow one for all five; later things are news, one word for them', () => {
     const s = fresh();
     putCloset(s); grantEarned(s, true);
     passed(s, 'forest');
-    expect(grantEarned(s)).toEqual(['stripes']);
+    expect(grantEarned(s)).toEqual(['cut-mint']);
     expect(takeNews(s)).toBe('dress');
     expect(takeNews(s)).toBeNull();                            // told once
     passed(s, 'fairy', 'sea', 'sweet', 'sky');
-    expect(grantEarned(s)).toEqual(['flowers', 'waves', 'candy', 'starry', 'rainbow']);
+    expect(grantEarned(s)).toEqual(['cut-pink', 'cut-blue', 'cut-peach', 'cut-lavender', 'cut-yellow']);
     expect(Object.keys(WORLD_DRESS)).toEqual(['fairy', 'forest', 'sea', 'sweet', 'sky']);
     expect(takeNews(s)).toBe('dress');
   });

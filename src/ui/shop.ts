@@ -31,7 +31,7 @@ import { SUPPLY_LOOK } from './supplies';
 import { t, tf, voiceText, type Key, type SpokenKey } from './strings';
 import { DRESS, HAIR } from './ui';
 import { wearSatchel } from '../game/satchel';
-import { DRESSES, HAIRDOS, PATTERNS, SEASON_WEAR, SHOES, TINTLESS, grantEarned, hasWear, outfitOf, placeSeasonNow, putSeason, seasonWear, setShoeColor, setWearColor, wear as wearOutfit, wearSeason as putSeasonOn, type SeasonWearId } from '../game/wardrobe';
+import { DRESSES, HAIRDOS, SEASON_WEAR, SHOES, TINTLESS, grantEarned, hasWear, outfitOf, placeSeasonNow, putSeason, seasonWear, setShoeColor, setWearColor, wear as wearOutfit, wearSeason as putSeasonOn, type SeasonWearId } from '../game/wardrobe';
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 
@@ -61,7 +61,7 @@ export const ICON: Record<string, string> = {
  * The picture over a wardrobe tile (src/game/wardrobe.ts): the patterns drawn by style.css `.wear-<id>` add a sign where
  * a gradient would not read; the pairs are signs.
  */
-const WEAR_ICON: Record<string, string> = { flowers: '🌸', waves: '🌊', starry: '⭐', shoes: '👟', bow: '🎀', boots: '🥾', winged: '🪽' };
+const WEAR_ICON: Record<string, string> = { shoes: '👟', bow: '🎀', boots: '🥾', winged: '🪽' };
 /** The white of the palette: the shoes as they were made. */
 const WHITE = '#ffffff';
 /** The price of a tile: the deal of the day has its own price crossed out before the new one. */
@@ -176,8 +176,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
   };
 
   /**
-   * The row of the wardrobe's patterns or pairs she has (src/game/wardrobe.ts): none of it while only the one she always
-   * had is hers. A pattern's tile shows it in the dress's colour (the patterns' look, style.css `.wear`).
+   * The row of the pairs of shoes she has (src/game/wardrobe.ts): none of it while only the one she always had is hers.
    */
   const renderWardrobe = (ids: readonly string[], now: string) => {
     const mine = ids.filter((id) => hasWear(save, id));
@@ -185,7 +184,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     const row = document.createElement('div');
     row.className = 'tiles';
     for (const id of mine) {
-      const b = button('tile' + (id === now ? ' sel' : ''), `<span class="ic wear wear-${id}" style="--c:${save.dress}">${WEAR_ICON[id] ? signHtml(`wear-${id}`, WEAR_ICON[id]) : ''}</span>`, () => {
+      const b = button('tile' + (id === now ? ' sel' : ''), `<span class="ic wear wear-${id}">${WEAR_ICON[id] ? signHtml(`wear-${id}`, WEAR_ICON[id]) : ''}</span>`, () => {
         if (wearOutfit(save, id)) { hooks.applyLook(); hooks.persist(); }
         cheer(); render();
       });
@@ -196,8 +195,8 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
   };
 
   /**
-   * The new heroine's dresses and hairdos (?hero=new, the lead 2026-12-11): in the shop every one, with its price or
-   * "від жителя"; at home only hers (none while only her own). A tap on hers puts it on; on another, she tries it on (not
+   * Her dresses and hairdos (the lead 2026-12-11): in the shop every one, with its price, "від жителя" or the gift of a
+   * world (WORLD_DRESS); at home only hers (none while only her own). A tap on hers puts it on; on another, she tries it on (not
    * saved: `wearTry`) and the act shows its price and "buy". Their pictures: tools/hero/icons.py.
    */
   const herWearPicture = (id: string) => `<img src="${import.meta.env.BASE_URL}models/hero-new/icons/${id}.webp" alt="" draggable="false" style="width:100%;height:100%;object-fit:contain">`;
@@ -217,7 +216,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     row.className = 'tiles';
     for (const id of shown) {
       const st = wearState(save, id)!;
-      const cap = st.kind === 'price' ? priceCap(st.price) : st.kind === 'reward' ? t('shop_trade') : '';
+      const cap = st.kind === 'price' ? priceCap(st.price) : st.kind === 'reward' ? (st.reward === 'world' ? iconHtml('gift') : t('shop_trade')) : '';
       const sel = wearTry ? wearTry === id : id === now;
       const b = button('tile' + (sel ? ' sel' : ''), `<span class="wear">${herWearPicture(id)}</span>${cap ? `<span class="cap">${cap}</span>` : ''}`, () => {
         if (hasWear(save, id)) { wearTry = null; if (wearOutfit(save, id)) hooks.persist(); }
@@ -233,7 +232,7 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
     act.innerHTML = '';
     if (!wearTry) return;
     const id = wearTry, st = wearState(save, id);
-    if (st?.kind === 'reward') { act.textContent = t('shop_trade_get'); return; }
+    if (st?.kind === 'reward') { act.textContent = t(st.reward === 'world' ? 'shop_world_get' : 'shop_trade_get'); return; }
     if (st?.kind !== 'price') return;
     const b = button('big small' + (st.short > 0 ? ' short' : ''), '', () => {
       if (!buy(save, id)) speak('shop_more');
@@ -496,7 +495,6 @@ export function initShop(save: Save, gear: Gear, hooks: ShopHooks): (closet?: bo
         row.appendChild(own);
         items.appendChild(row);
       }
-      if (key === 'dress') renderWardrobe(PATTERNS, outfitOf(save).pattern);
       const now = outfitOf(save);
       if (key === 'dress') renderHerWear(DRESSES, now.cut); else renderHerWear(HAIRDOS, now.hairdo);
       if (wearTry && wearTry.startsWith(key === 'dress' ? 'cut-' : 'hair-')) { renderWearAct(); return; }

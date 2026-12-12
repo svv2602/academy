@@ -19,13 +19,13 @@ import type { Gear, Save } from '../core/save';
 import { dealDay, dealState, discounted, ranked } from './deal';
 import { artifactBack } from './artifacts';
 import { foundPets } from './pets';
-import { giveWear, hasWear, isHerWear, isSeasonWear, SEASON_PRICE, WEAR_PRICE, WEAR_TRADE } from './wardrobe';
+import { giveWear, hasWear, isHerWear, isSeasonWear, isWorldDress, SEASON_PRICE, WEAR_PRICE, WEAR_TRADE } from './wardrobe';
 
 export type Slot = keyof Gear;
 /** The world whose artifact is the Crystal of Light. */
 const FIRST_WORLD = 'fairy';
 /** What opens a thing that is not sold: the Crystal of Light restored (the end of the first world), an achievement. */
-export type Reward = 'crystal' | 'three_secrets' | 'trade' | 'niche' | 'fireflies' | 'parents';
+export type Reward = 'crystal' | 'three_secrets' | 'trade' | 'niche' | 'fireflies' | 'parents' | 'world';
 
 export interface Item {
   id: string;
@@ -164,14 +164,15 @@ export function petOpen(s: Save, pet: PetWearer): boolean {
 }
 
 /**
- * A dress, a hairdo or a season thing of the new heroine (src/game/wardrobe.ts WEAR_PRICE, WEAR_TRADE, SEASON_PRICE):
- * sold, or given for a trade or by her parents (the first set, FIRST_SET), only while she is the one shown (?hero=new);
- * bought by `buy` like any thing, kept in `wardrobe.owned` (giveWear).
+ * A dress, a hairdo or a season thing of hers (src/game/wardrobe.ts WEAR_PRICE, WEAR_TRADE, SEASON_PRICE, WORLD_DRESS):
+ * sold, or given for a trade, by her parents (the first set, FIRST_SET) or by a world passed (never sold: the customer
+ * 2026-12-12); bought by `buy` like any thing, kept in `wardrobe.owned` (giveWear).
  */
-export interface HerWear { id: string; price?: number; reward?: 'trade' | 'parents'; wear: true }
+export interface HerWear { id: string; price?: number; reward?: 'trade' | 'parents' | 'world'; wear: true }
 export const herWear = (id: string): HerWear | undefined =>
   isSeasonWear(id) ? (SEASON_PRICE[id] !== undefined ? { id, price: SEASON_PRICE[id], wear: true } : { id, reward: 'parents', wear: true })
-  : !isHerWear(id) ? undefined : WEAR_PRICE[id] !== undefined ? { id, price: WEAR_PRICE[id], wear: true } : WEAR_TRADE.includes(id) ? { id, reward: 'trade', wear: true } : undefined;
+  : !isHerWear(id) ? undefined : WEAR_PRICE[id] !== undefined ? { id, price: WEAR_PRICE[id], wear: true } : WEAR_TRADE.includes(id) ? { id, reward: 'trade', wear: true }
+  : isWorldDress(id) ? { id, reward: 'world', wear: true } : undefined;
 type Goods = Item | Supply | PetItem | HerWear;
 /** Anything the shop sells or keeps: a thing to wear, a supply, a thing of a pet, a dress or a hairdo of the new heroine. */
 const goods = (id: string): Goods | undefined => item(id) ?? SUPPLIES.find((x) => x.id === id) ?? petItem(id) ?? herWear(id);

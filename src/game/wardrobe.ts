@@ -1,33 +1,27 @@
 /**
- * The heroine's wardrobe (step 1б, the customer 2026-12-10): the pattern of her dress and the pair of shoes she wears,
- * with their colour. The patterns were painted on the heroine before her (until 2026-12-12); hers has her own dresses
- * (`DRESSES`), and the patterns leave with the gifts of the worlds given as her dresses (the customer 2026-12-12).
- *
- * Nothing here is sold: a pattern or a pair is given (the wardrobe at home, the residents of the worlds, the finds -
- * step 1в) and kept for ever in `wardrobe.owned`. The plain dress and the shoes she always had are hers from the start.
- * The colours stay free: the dress takes `save.dress` as always, the shoes any colour of the dress palette.
+ * The heroine's wardrobe (step 1б, the customer 2026-12-10): her dress and hairdo, the pair of shoes she wears, their
+ * colours. The worlds give her dresses (`WORLD_DRESS`; the customer 2026-12-12: «миры дарят её готовые платья вместо
+ * узоров» - the patterns of the heroine before her are gone), the shop sells her hairdos, a resident trades the
+ * embroidered dress and the buns; the shoes come from her progress (step 1в). Everything given is kept for ever in
+ * `wardrobe.owned`; her own dress and hair and the shoes she always had are hers from the start.
  */
 import type { Save, WardrobeSave } from '../core/save';
 import type { Season } from './season';
 
-/** The patterns of the dress; `plain` is the dress as it always was. */
-export const PATTERNS = ['plain', 'dots', 'flowers', 'stripes', 'waves', 'candy', 'starry', 'rainbow'] as const;
-export type PatternId = (typeof PATTERNS)[number];
 /** The pairs of shoes; `shoes` are the ones she always had. */
 export const SHOES = ['shoes', 'bow', 'boots', 'winged'] as const;
 export type ShoesId = (typeof SHOES)[number];
 /**
- * The dresses and the hairdos of the new heroine (?hero=new; tools/hero/parts.json names them, her model holds each as
- * a part: src/game/hero.ts partsOf). `cut-own` and `hair-own` are the dress and the ponytail she came in; the others
- * are sold in the shop (stage E, the lead 2026-12-11) and kept in `wardrobe.owned` like a pattern. The old heroine
- * wears none of them.
+ * Her dresses and hairdos (tools/hero/parts.json names them, her model holds each as a part: src/game/hero.ts partsOf).
+ * `cut-own` and `hair-own` are the dress and the ponytail she came in; the other dresses are the worlds' gifts
+ * (`WORLD_DRESS`) and the trade's (`WEAR_TRADE`), the other hairdos sold in the shop (`WEAR_PRICE`).
  */
 export const DRESSES = ['cut-own', 'cut-lavender', 'cut-mint', 'cut-peach', 'cut-blue', 'cut-yellow', 'cut-pink', 'cut-vyshyvanka'] as const;
 export type CutId = (typeof DRESSES)[number];
 export const HAIRDOS = ['hair-own', 'hair-ponytail', 'hair-braids', 'hair-bob-daisy', 'hair-curls', 'hair-buns', 'hair-chestnut-bob'] as const;
 export type HairdoId = (typeof HAIRDOS)[number];
 /** What is hers without being given. */
-const FREE: readonly string[] = ['plain', 'shoes', 'cut-own', 'hair-own'];
+const FREE: readonly string[] = ['shoes', 'cut-own', 'hair-own'];
 /**
  * Whether the game shows the new heroine: always, since she is the only one (the customer, 2026-12-12: the game begins
  * anew with her). Kept as a function for the places that asked it while she was behind ?hero=new; they go one by one.
@@ -36,25 +30,23 @@ export function heroNew(_search?: string): boolean {
   return true;
 }
 /**
- * The new heroine's dresses and hairdos in the shop (the lead 2026-12-11, the plan of the shop and gifts, part 1): their
- * prices in stars, by steps. Not here: her own (free) and WEAR_TRADE.
+ * Her hairdos in the shop (the lead 2026-12-11, the plan of the shop and gifts, part 1): their prices in stars, by
+ * steps. Not here: her own (free), the dresses (the worlds' gifts, WORLD_DRESS) and WEAR_TRADE.
  */
 export const WEAR_PRICE: Readonly<Partial<Record<CutId | HairdoId, number>>> = {
-  'cut-lavender': 20, 'cut-mint': 20, 'cut-peach': 25, 'cut-blue': 25, 'cut-pink': 30, 'cut-yellow': 35,
   'hair-ponytail': 15, 'hair-braids': 20, 'hair-chestnut-bob': 20, 'hair-bob-daisy': 25, 'hair-curls': 30,
 };
 /** Never sold: a resident of the first world gives them for a trade (its TRADES), "від жителя" in the shop. */
 export const WEAR_TRADE: readonly (CutId | HairdoId)[] = ['cut-vyshyvanka', 'hair-buns'];
-/** Whether `id` is a dress or a hairdo of the new heroine. */
+/** Whether `id` is a dress or a hairdo of hers. */
 export const isHerWear = (id: unknown): id is CutId | HairdoId => isCut(id) || isHairdo(id);
 
-/** What she wears as the save holds it: a pattern or pair she does not have (or of a later version) is the plain one. */
+/** What she wears as the save holds it: a thing she does not have (or of a later version) is her own one. */
 export interface Outfit {
-  pattern: PatternId;
   shoes: ShoesId;
   /** The colour of the shoes, `#rrggbb`; null - as modelled (white). */
   shoeColor: string | null;
-  /** The new heroine's dress and hairdo (DRESSES, HAIRDOS). */
+  /** Her dress and hairdo (DRESSES, HAIRDOS). */
   cut: CutId;
   hairdo: HairdoId;
   /** Their colour from the palette, `#rrggbb`; null - their own (always for one of TINTLESS). */
@@ -63,12 +55,11 @@ export interface Outfit {
 }
 
 const HEX = /^#[0-9a-f]{6}$/i;
-const isPattern = (id: unknown): id is PatternId => (PATTERNS as readonly unknown[]).includes(id);
 const isShoes = (id: unknown): id is ShoesId => (SHOES as readonly unknown[]).includes(id);
 const isCut = (id: unknown): id is CutId => (DRESSES as readonly unknown[]).includes(id);
 const isHairdo = (id: unknown): id is HairdoId => (HAIRDOS as readonly unknown[]).includes(id);
-/** Anything the wardrobe holds: a pattern, a pair of shoes, a dress, a hairdo or a season thing of the new heroine. */
-const isWear = (id: unknown) => isPattern(id) || isShoes(id) || isCut(id) || isHairdo(id) || isSeasonWear(id);
+/** Anything the wardrobe holds: a pair of shoes, a dress, a hairdo or a season thing. */
+const isWear = (id: unknown) => isShoes(id) || isCut(id) || isHairdo(id) || isSeasonWear(id);
 
 /** The wardrobe a save holds, for this version (1); null for a wardrobe of a later version (neither read nor written). */
 function ours(s: Pick<Save, 'wardrobe'>): WardrobeSave | null {
@@ -76,7 +67,7 @@ function ours(s: Pick<Save, 'wardrobe'>): WardrobeSave | null {
   return w && w.v === 1 ? w : w ? null : { v: 1 };
 }
 
-/** Whether she has the pattern or the pair (given, or free). */
+/** Whether she has the thing (given, or free). */
 export function hasWear(s: Pick<Save, 'wardrobe'>, id: string): boolean {
   return FREE.includes(id) || (ours(s)?.owned ?? []).includes(id);
 }
@@ -84,14 +75,13 @@ export function hasWear(s: Pick<Save, 'wardrobe'>, id: string): boolean {
 /** What she wears now. */
 export function outfitOf(s: Pick<Save, 'wardrobe'>): Outfit {
   const w = ours(s);
-  const pattern = isPattern(w?.dress) && hasWear(s, w.dress) ? w.dress : 'plain';
   const shoes = isShoes(w?.shoes) && hasWear(s, w.shoes) ? w.shoes : 'shoes';
   const shoeColor = typeof w?.shoeColor === 'string' && HEX.test(w.shoeColor) ? w.shoeColor.toLowerCase() : null;
   const cut = w && isCut(w.cut) && hasWear(s, w.cut) ? w.cut : 'cut-own';
   const hairdo = w && isHairdo(w.hairdo) && hasWear(s, w.hairdo) ? w.hairdo : 'hair-own';
   const hex = (c: unknown) => (typeof c === 'string' && HEX.test(c) ? c.toLowerCase() : null);
   const cutColor = TINTLESS.includes(cut) ? null : hex(w?.cutColor);
-  return { pattern, shoes, shoeColor, cut, hairdo, cutColor, hairColor: hex(w?.hairColor) };
+  return { shoes, shoeColor, cut, hairdo, cutColor, hairColor: hex(w?.hairColor) };
 }
 
 /** Writes a change into the save's wardrobe; false (nothing written) for a wardrobe of a later version. */
@@ -102,10 +92,9 @@ function write(s: Pick<Save, 'wardrobe'>, change: Partial<WardrobeSave>): boolea
   return true;
 }
 
-/** Puts on a pattern, a pair, a dress or a hairdo she has; false for one she does not have. */
+/** Puts on a pair, a dress or a hairdo she has; false for one she does not have. */
 export function wear(s: Save, id: string): boolean {
   if (!hasWear(s, id)) return false;
-  if (isPattern(id)) return write(s, { dress: id });
   if (isShoes(id)) return write(s, { shoes: id });
   if (isCut(id)) return outfitOf(s).cut === id || put(s, { cut: id }, 'cutColor');
   if (isHairdo(id)) return outfitOf(s).hairdo === id || put(s, { hairdo: id }, 'hairColor');
@@ -146,7 +135,7 @@ export function setShoeColor(s: Save, color: string | null): boolean {
   return true;
 }
 
-/** Gives a pattern, a pair, a dress or a hairdo (kept for ever); false when it is already hers or unknown. */
+/** Gives a pair, a dress, a hairdo or a season thing (kept for ever); false when it is already hers or unknown. */
 export function giveWear(s: Save, id: string): boolean {
   if (!isWear(id) || hasWear(s, id)) return false;
   return write(s, { owned: [...(ours(s)?.owned ?? []), id] });
@@ -154,8 +143,14 @@ export function giveWear(s: Save, id: string): boolean {
 
 // ---- where the things come from (step 1в, the plan the customer took 2026-12-10: «Да, так»): the wardrobe at home ----
 
-/** The dress each world gives once it is passed (its artifact restored: `worlds.<id>.final`). */
-export const WORLD_DRESS: Readonly<Record<string, PatternId>> = { fairy: 'flowers', forest: 'stripes', sea: 'waves', sweet: 'candy', sky: 'starry' };
+/**
+ * The dress of hers each world gives once it is passed (its artifact restored: `worlds.<id>.final`; the customer
+ * 2026-12-12), and ALL_WORLDS_DRESS for all five. Never sold: the shop shows them as the worlds' gifts.
+ */
+export const WORLD_DRESS: Readonly<Record<string, CutId>> = { fairy: 'cut-pink', forest: 'cut-mint', sea: 'cut-blue', sweet: 'cut-peach', sky: 'cut-lavender' };
+export const ALL_WORLDS_DRESS: CutId = 'cut-yellow';
+/** Whether `id` is a dress a world gives (WORLD_DRESS, ALL_WORLDS_DRESS). */
+export const isWorldDress = (id: unknown): boolean => id === ALL_WORLDS_DRESS || Object.values(WORLD_DRESS).includes(id as CutId);
 /** The finds found (all worlds' `found`) the shoes with a bow come for. */
 export const BOW_FINDS = 10;
 /** The golden stars solved (`wardrobe.gold`, counted from step 1в on) the winged shoes come for (the lead 2026-12-10: 3). */
@@ -163,16 +158,16 @@ export const WINGED_GOLD = 3;
 
 type Rights = Pick<Save, 'wardrobe' | 'worlds'>;
 /**
- * What her progress has earned, in the order it is given: the dots with the wardrobe itself, a world's dress for the
- * world passed, the rainbow for all five, the bow for BOW_FINDS finds, the rubber boots for the first crop of the glade,
+ * What her progress has earned, in the order it is given: a world's dress for the world passed, the yellow one for
+ * all five, the bow for BOW_FINDS finds, the rubber boots for the first crop of the glade,
  * the winged shoes for WINGED_GOLD golden stars. Nothing before the wardrobe stands at home (`wardrobe.closet`).
  */
 export function earned(s: Rights): string[] {
   const w = ours(s);
   if (!w?.closet) return [];
   const worlds = s.worlds ?? {}, passed = (id: string) => worlds[id]?.final === true;
-  const out: string[] = ['dots', ...Object.keys(WORLD_DRESS).filter(passed).map((id) => WORLD_DRESS[id])];
-  if (Object.keys(WORLD_DRESS).every(passed)) out.push('rainbow');
+  const out: string[] = Object.keys(WORLD_DRESS).filter(passed).map((id) => WORLD_DRESS[id]);
+  if (Object.keys(WORLD_DRESS).every(passed)) out.push(ALL_WORLDS_DRESS);
   const finds = Object.values(worlds).reduce((n, ws) => n + (Array.isArray(ws?.found) ? ws.found.length : 0), 0);
   if (finds >= BOW_FINDS) out.push('bow');
   const first = (worlds.glade as { first?: unknown } | undefined)?.first;
@@ -209,7 +204,7 @@ export function takeNews(s: Save): 'dress' | 'shoes' | null {
   const w = ours(s)!;
   const { news: _, ...rest } = w;
   s.wardrobe = { ...rest, v: 1 };
-  return news.some(isPattern) ? 'dress' : 'shoes';
+  return news.some(isCut) ? 'dress' : 'shoes';
 }
 
 // ---- her season wear (?hero=new, the customer 2026-12-11: «да, зима и осень сейчас, первый набор от родителей»;

@@ -72,7 +72,7 @@ import { tradeState } from '../ui/trade';
 import { natureState } from '../core/nature';
 import { clearErrors, errors } from '../core/errlog';
 import { carry, perform } from './hero-acts';
-import { DRESSES, HAIRDOS, PATTERNS, SHOES, giveWear, outfitOf, setShoeColor, wear as wearOutfit, wearPlaceSeason } from './wardrobe';
+import { DRESSES, HAIRDOS, SHOES, giveWear, outfitOf, setShoeColor, wear as wearOutfit, wearPlaceSeason } from './wardrobe';
 import type { WardrobeSave } from '../core/save';
 
 /** Pictures of the book drawn for the walkthrough (`__game.bookArt.fake`): a postcard 16:9, the rest square; a colour by name. */
@@ -558,12 +558,12 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
      */
     heroPose(names: string[]) { perform(names, undefined, true); },
     /**
-     * The wardrobe (src/game/wardrobe.ts): `give` hands her patterns, pairs, dresses and hairdos (`'all'` - every one),
+     * The wardrobe (src/game/wardrobe.ts): `give` hands her pairs, dresses and hairdos (`'all'` - every one),
      * `wear` puts one on,
      * `shoeColor` colours the shoes (null - white); each paints her at once and stores the save. `state` - what she wears.
      */
     wardrobe: {
-      give(ids: string[] | 'all') { for (const id of ids === 'all' ? [...PATTERNS, ...SHOES, ...DRESSES, ...HAIRDOS] : ids) giveWear(g.save, id); g.persist(); },
+      give(ids: string[] | 'all') { for (const id of ids === 'all' ? [...SHOES, ...DRESSES, ...HAIRDOS] : ids) giveWear(g.save, id); g.persist(); },
       wear(id: string) { const ok = wearOutfit(g.save, id); g.heroRig.setLook(g.save); g.persist(); return ok; },
       shoeColor(c: string | null) { const ok = setShoeColor(g.save, c); g.heroRig.setLook(g.save); g.persist(); return ok; },
       state: () => ({ ...outfitOf(g.save), owned: [...(g.save.wardrobe?.owned ?? [])] }),
