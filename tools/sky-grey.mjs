@@ -65,9 +65,20 @@ export const LANDMARK_NAMES = {
   mills: ['landmark-mills', 'mill-sails'], pier: ['landmark-pier'], far: ['landmark-far'],
 };
 
-/** The arguments: { scales, q, pass, measure, out } or { error }. */
+/** The seasons the islands are made for (src/game/season.ts READY), the summer first. */
+export const SKY_SEASONS = ['summer', 'winter'];
+/** What the winter of the islands must show (src/worlds/sky/winter-look.ts): its pack, and its flowers and grass under the snow. */
+export function skyWinterProblems(seen) {
+  const out = [];
+  if (!(seen.snow > 0)) out.push(`no material under the snow (${seen.snow})`);
+  if (!seen.pack) out.push('no "winter-pack" in the scene');
+  for (const n of seen.shown) out.push(`"${n}" shows in the winter`);
+  return out;
+}
+
+/** The arguments: { scales, q, pass, measure, season, out } or { error }. */
 export function readArgs(argv) {
-  const o = { scales: [1.6], q: 2, pass: true, measure: true, budget: false, built: false, out: join(root, 'shots-e2e', 'sky-grey') };
+  const o = { scales: [1.6], q: 2, pass: true, measure: true, budget: false, built: false, season: 'summer', out: join(root, 'shots-e2e', 'sky-grey') };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--no-pass') o.pass = false;
@@ -76,6 +87,13 @@ export function readArgs(argv) {
     // the grey build made already (the part "budget" of tools/worlds.mjs builds it once for the four worlds)
     else if (a === '--built') o.built = true;
     else if (a === '--no-measure') o.measure = false;
+    // the season the measurements are of (WORLD-31: the islands' winter hides their flowers and grass and lays its pack
+    // in their place - the budget holds in each; tools/worlds.mjs BUDGET_SEASONS)
+    else if (a === '--season') {
+      const v = argv[++i];
+      if (!SKY_SEASONS.includes(v)) return { error: `--season takes ${SKY_SEASONS.join(' or ')}` };
+      o.season = v;
+    }
     else if (a === '--scales') {
       const v = (argv[++i] ?? '').split(',').map(Number);
       if (!v.length || v.some((x) => !(x >= 0.5 && x <= 3))) return { error: '--scales takes numbers 0.5-3, e.g. 1,1.6' };
@@ -136,7 +154,7 @@ export function routeSeconds(route, legs) {
 
 async function main() {
   const args = readArgs(process.argv.slice(2));
-  if (args.error) { console.error(`[grey] ${args.error}\nUsage: node tools/sky-grey.mjs [--scales 1.6] [--q 2] [--no-pass] [--no-measure] [--budget] [--built] [--out <dir>]`); process.exit(2); }
+  if (args.error) { console.error(`[grey] ${args.error}\nUsage: node tools/sky-grey.mjs [--scales 1.6] [--q 2] [--no-pass] [--no-measure] [--budget] [--built] [--season summer|winter] [--out <dir>]`); process.exit(2); }
   const port = Number(process.env.E2E_PORT || 4183);
   const dist = join(root, GREY_DIST);
   // ---- 1. the grey build ----
@@ -172,7 +190,7 @@ async function main() {
   const browser = await chromium.launch({ executablePath: chromePath(), headless: true, args: [...gl, '--ignore-gpu-blocklist', '--mute-audio'] });
   const all = [];
   try {
-    for (const scale of args.scales) all.push(await measure(browser, url, scale, args.out, args.q, args.budget));
+    for (const scale of args.scales) all.push(await measure(browser, url, scale, args.out, args.q, args.budget, args.season));
   } finally { await browser.close(); server.close(); }
   writeFileSync(join(args.out, 'measures.json'), JSON.stringify(all, null, 1));
   if (all.some((m) => m.failed)) failed = true;
@@ -181,19 +199,24 @@ async function main() {
 }
 
 /** The measurements of one stretch of the map (see the head of the file). */
-async function measure(browser, url, scale, out, q = 2, budget = false) {
+async function measure(browser, url, scale, out, q = 2, budget = false, season = 'summer') {
   const ctx = await browser.newContext({ viewport: { ...VIEWPORTS.mobile }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.error('[grey] pageerror', e.message));
   // the mysterious stars (src/game/mystery-stars.ts): held for the pictures; for --budget a star at every place of the
   // world (the lever `all`, the worst case of their draw call - drawn by her within the world's showR)
-  await page.addInitScript((budget) => { for (const k of ['amw-gift-hold', 'amw-break-hold', budget ? 'amw-mystery-all' : 'amw-mystery-hold']) sessionStorage.setItem(k, '1'); }, budget);
+  // the season pinned before the load (src/game/season.ts SEASON_KEY): the islands are built in it
+  await page.addInitScript(([budget, season]) => { for (const k of ['amw-gift-hold', 'amw-break-hold', budget ? 'amw-mystery-all' : 'amw-mystery-hold']) sessionStorage.setItem(k, '1'); sessionStorage.setItem('amw-season', season); }, [budget, season]);
   // E2E_HERO=new: the new heroine (src/game/hero.ts heroNew), measured as the old one
   await page.goto(`${url}?debug&q=${q}&world=${SKY}&scale=${scale}${process.env.E2E_HERO === 'new' ? '&hero=new' : ''}`, { waitUntil: 'networkidle' });
   await page.waitForSelector('#play', { state: 'visible', timeout: 120000 }); /* clock: page-load */
   await page.click('#play');
   await page.waitForFunction(() => { const g = window.__game; if (!g) return false; if (g.story?.active) { g.story.skip(); return false; } if (g.flyoverPlayer?.active) { g.flyoverPlayer.skip(); return false; } return !g.busy; }, null, { timeout: 180000, polling: 300 }); /* clock: ceiling */
   await page.evaluate(() => { for (const s of ['#debug', '#fps', '.debug', '#bubble']) document.querySelectorAll(s).forEach((e) => (e.style.visibility = 'hidden')); });
+  const seen = await page.evaluate(() => ({ ...__game.season.state, year: undefined, pack: !!__game.scene.getObjectByName('winter-pack'), shown: ['sky-flowers', 'sky-grass'].filter((n) => __game.scene.getObjectByName(n)?.visible) }));
+  if (seen.now !== season) throw new Error(`the islands show the season "${seen.now}", not "${season}"`);
+  if (season === 'winter') { const wrong = skyWinterProblems(seen); if (wrong.length) throw new Error(`the winter of the islands: ${wrong.join('; ')}`); }
+  console.log(`[grey]   the season: ${season}${season === 'winter' ? ` (${seen.snow} materials under the snow)` : ''}`);
   const map = await page.evaluate(() => JSON.parse(JSON.stringify(__game.skyMap)));
   if (Math.abs(map.scale - scale) > 1e-9) throw new Error(`the page plays the scale ${map.scale}, not ${scale}`);
   const tag = `x${String(scale).replace('.', '_')}`;

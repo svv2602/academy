@@ -104,9 +104,14 @@ export interface SkyAir {
   grow(alive: number): void;
 }
 
-export function buildSkyAir(scene: THREE.Scene): SkyAir {
+/**
+ * `look`: the motes of a season instead (src/game/meadow/meadow.ts SEASON_MOTES: the winter's snowflakes) - as many,
+ * times its `dense`, and as many more with the magic.
+ */
+export function buildSkyAir(scene: THREE.Scene, look: MotesLook = AIR_LOOK): SkyAir {
   const before = new Set(scene.children);
-  const m = motes(scene, AIR.base, AIR.full / AIR.base - 1, AIR_LOOK);
+  const m = motes(scene, AIR.base, AIR.full / AIR.base - 1, look);
+  const dense = look.dense ?? 1, base = Math.round(AIR.base * dense), full = base + Math.round(base * (AIR.full / AIR.base - 1));
   const points = scene.children.find((o): o is THREE.Points => o instanceof THREE.Points && !before.has(o))!;
   points.name = 'sky-air';
   return {
@@ -115,7 +120,7 @@ export function buildSkyAir(scene: THREE.Scene): SkyAir {
       m.uCenter.value.copy(at);
       m.uScale.value = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
     },
-    grow: (k) => { points.geometry.setDrawRange(0, AIR.base + Math.round((AIR.full - AIR.base) * THREE.MathUtils.clamp(k, 0, 1))); },
+    grow: (k) => { points.geometry.setDrawRange(0, base + Math.round((full - base) * THREE.MathUtils.clamp(k, 0, 1))); },
   };
 }
 

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GREY_PARTS, PARTS, PUBLISH_PARTS } from './worlds.mjs';
 import { GREY_BUILD } from './world-pass.mjs';
-import { LANDMARK_NAMES, LEG_TARGET, PARTS_IN_WORLD, PASS_KINDS, PASS_TIMEOUT_MS, SECRETS, SKY, WORLD_SKILLS, passEnv, passProblems, passTimeoutMs, readArgs, routeSeconds } from './sky-grey.mjs';
+import { LANDMARK_NAMES, LEG_TARGET, PARTS_IN_WORLD, PASS_KINDS, PASS_TIMEOUT_MS, SECRETS, SKY, WORLD_SKILLS, passEnv, passProblems, passTimeoutMs, readArgs, routeSeconds, skyWinterProblems, SKY_SEASONS } from './sky-grey.mjs';
 
 describe('tools/sky-grey.mjs', () => {
   it('has a limit of its own, twice the shared limit of a walkthrough, unless a run asks its own', () => {
@@ -24,6 +24,11 @@ describe('tools/sky-grey.mjs', () => {
     expect(readArgs(['--scales', '9']).error).toContain('--scales');
     expect(readArgs(['--q', '3']).error).toContain('--q');
     expect(readArgs(['--x']).error).toBe('unknown argument "--x"');
+    // the season of the measures (WORLD-31): the summer when not named
+    expect(readArgs([]).season).toBe('summer');
+    expect(readArgs(['--season', 'winter']).season).toBe('winter');
+    expect(readArgs(['--season', 'spring']).error).toContain('--season');
+    expect(SKY_SEASONS[0]).toBe('summer');
   });
 
   it('plays the islands by their description as a grey build, online, with the voice', () => {
@@ -87,5 +92,12 @@ describe('--budget (the CI job "budget"): the draw of the points only', () => {
   it('leaves out the walkthrough, keeps the measures', () => {
     expect(readArgs(['--budget'])).toMatchObject({ budget: true, pass: false, measure: true });
     expect(readArgs([])).toMatchObject({ budget: false, pass: true });
+  });
+});
+
+describe('the winter of the islands as the measure sees it', () => {
+  it('snow on some material, its pack, nothing of the flowers and the grass shown', () => {
+    expect(skyWinterProblems({ snow: 30, pack: true, shown: [] })).toEqual([]);
+    expect(skyWinterProblems({ snow: 0, pack: false, shown: ['sky-grass'] })).toEqual(['no material under the snow (0)', 'no "winter-pack" in the scene', '"sky-grass" shows in the winter']);
   });
 });

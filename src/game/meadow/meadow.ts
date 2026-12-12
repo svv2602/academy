@@ -42,6 +42,12 @@ export const SKY = {
   hemiSky: '#d6ecff', hemiGround: '#d2dcae', sunColor: '#fff1d6', shadow: { half: 26, far: 120 },
 } as const satisfies Required<Omit<SkyLook, 'fog' | 'fogNear' | 'fogFar' | 'hemi' | 'sun'>>;
 
+/**
+ * How much of the northern lights the night of the dome shows (0..1): 0 in every place but one whose winter asks for them
+ * (the Sky Islands' winter, WORLD-31); that world sets it as it is built and gives it back with its scope.
+ */
+export const uAurora = { value: 0 };
+
 /** The sky (its shader's `uGlow` is the magic of the world), the haze and the two lights. */
 export function skyDome(scene: THREE.Scene, look: SkyLook, radius: number) {
   const fog = new THREE.Fog(look.fog[0], look.fogNear, look.fogFar[0]);
@@ -60,11 +66,12 @@ export function skyDome(scene: THREE.Scene, look: SkyLook, radius: number) {
         uDusk, uDawn, uNight,
         // the night's moon and stars (./moon.ts): the phase of the date, the game's time (they turn and twinkle with it), the tier
         uMoonPhase: { value: phaseNow() }, uMoonLit: { value: 0 }, uMoonTime: uTime, uMoonTier: uTier,
+        uAurora,
       },
       vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
       fragmentShader: `
         varying vec3 vDir; uniform float uGlow; uniform vec3 uFog; uniform float uDusk, uDawn, uNight;
-        uniform float uMoonPhase, uMoonLit, uMoonTime, uMoonTier;
+        uniform float uMoonPhase, uMoonLit, uMoonTime, uMoonTier, uAurora;
         ${NIGHT_SKY_GLSL}
         uniform vec3 uH0, uH1, uM0, uM1, uT0, uT1, uSunDir, uDisc, uWarm;
         void main(){
@@ -89,6 +96,7 @@ export function skyDome(scene: THREE.Scene, look: SkyLook, radius: number) {
           c += vec3(0.5, 0.3, 0.15) * uDawn * pow(s, 8.0) * 0.3;
           // the cosy night: deep blue, lighter at the horizon; stars that twinkle and turn round the pole, a big moon
           // across the sky from the sun in the phase of the date, its glow as bright as its lit share (./moon.ts)
+          vec3 aurora = vec3(0.0);
           if (uNight > 0.0) {
             vec3 n = mix(vec3(0.10, 0.12, 0.30), vec3(0.04, 0.07, 0.22), smoothstep(0.0, 0.3, h));
             n = mix(n, vec3(0.015, 0.03, 0.12), smoothstep(0.3, 0.95, h));
@@ -102,9 +110,17 @@ export function skyDome(scene: THREE.Scene, look: SkyLook, radius: number) {
             n = mix(n * (1.0 - 0.12 * mask), moon, lit);
             float m = max(dot(dn, moonDir), 0.0);
             n += vec3(0.25, 0.28, 0.4) * pow(m, 30.0) * 0.6 * uMoonLit;
+            // the northern lights of a winter that asks for them (uAurora, 0 elsewhere): green curtains low over the
+            // horizon, lilac at their tops, waving slowly round the sky, finely rayed (linear, under the bloom's 0.9)
+            // laid over the haze (below): the camera sees the sky only low, where the haze covers it
+            float aa = atan(dn.x, dn.z);
+            float aBand = smoothstep(0.0, 0.08, h) * (1.0 - smoothstep(0.22, 0.5, h + 0.06 * sin(aa * 3.0 + uMoonTime * 0.1)));
+            float aWave = 0.5 + 0.5 * sin(aa * 5.0 + uMoonTime * 0.15 + 1.2 * sin(aa * 11.0 - uMoonTime * 0.23));
+            float aRays = 0.6 + 0.4 * sin(aa * 46.0 + 2.0 * sin(aa * 7.0 + uMoonTime * 0.3));
+            aurora = mix(vec3(0.08, 0.5, 0.3), vec3(0.32, 0.18, 0.5), smoothstep(0.15, 0.4, h)) * aBand * aWave * aRays * 0.5 * uAurora * uNight;
             c = mix(c, n, uNight);
           }
-          c = mix(uFog, c, smoothstep(0.0, 0.16, vDir.y));
+          c = mix(uFog, c, smoothstep(0.0, 0.16, vDir.y)) + aurora;
           gl_FragColor = vec4(c, 1.0);
         }`,
     }),

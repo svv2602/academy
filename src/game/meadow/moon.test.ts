@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { NIGHT_SKY_GLSL, SYNODIC_DAYS, litShare, moonPhase, moonState, phaseNow } from './moon';
-import { SKY, skyDome } from './meadow';
+import { SKY, skyDome, uAurora } from './meadow';
 import { uTime } from '../../core/materials';
 
 const near = (p: number, want: number, tol = 0.02) => Math.min(Math.abs(p - want), 1 - Math.abs(p - want)) < tol;
@@ -48,6 +48,15 @@ describe('the lever and the dome', () => {
     sky.onBeforeRender({} as never, scene, new THREE.PerspectiveCamera(), {} as never, m, {} as never);
     expect(m.uniforms.uMoonPhase.value).toBe(0.5);
     expect(m.uniforms.uMoonLit.value).toBeCloseTo(1);
+  });
+  it('the northern lights: one uniform of every dome, 0 unless a winter asks for them, in the night only, over the haze', () => {
+    const look = { ...SKY, fog: ['#ffffff', '#ffffff'], fogNear: 10, fogFar: [100, 100], hemi: [1, 1], sun: [1, 1] } as never;
+    const a = skyDome(new THREE.Scene(), look, 100).sky.material as THREE.ShaderMaterial, b = skyDome(new THREE.Scene(), look, 100).sky.material as THREE.ShaderMaterial;
+    expect(a.uniforms.uAurora).toBe(uAurora);
+    expect(b.uniforms.uAurora).toBe(uAurora);
+    expect(uAurora.value).toBe(0);
+    expect(a.fragmentShader).toContain('* uAurora * uNight');
+    expect(a.fragmentShader).toContain('smoothstep(0.0, 0.16, vDir.y)) + aurora');
   });
   it('the hash of the stars is Dave Hoskins\' «Hash without Sine», its notice carried', async () => {
     expect(NIGHT_SKY_GLSL).toContain('fract(p * vec3(0.1031, 0.1030, 0.0973))');

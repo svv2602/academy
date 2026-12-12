@@ -31,7 +31,10 @@ import { CLOCK_STEP, createClock } from './clock';
 import { WINDS_STEP, createWinds, flightSeconds } from './ship';
 import { createSkyCreatures } from './creatures';
 import { SKY_DOME_NAME, SKY_STEPS, createSkyMagic } from './magic';
-import { skyDome, type SkyLook } from '../../game/meadow/meadow';
+import { SEASON_MOTES, skyDome, uAurora, type SkyLook } from '../../game/meadow/meadow';
+import { isWinter } from '../../game/season';
+import { dressSkyWinter } from './winter-look';
+import { buildSkyWinterPack } from './winter-pack';
 import { buildSkyAir, buildSkyClouds, buildSkyFlowers, buildSkyGrass, buildSkyStones } from './life';
 import { loadSkyProps, type SkyProps } from './props';
 import { CHEST_FLAG, SECRET_HOW, SKY_SECRETS, createSkySecrets } from './secrets';
@@ -349,11 +352,13 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   buildSkyStones(scene);
   // the drifts of flowers in the sky's colours, more with the magic (K4)
   const flowers = buildSkyFlowers(scene);
-  const air = buildSkyAir(scene);
+  // the winter (WORLD-31): the snowflakes fall in place of the fluff and the star-fireflies
+  const winter = isWinter();
+  const air = buildSkyAir(scene, winter ? { ...SEASON_MOTES.winter, seed: 83 } : undefined);
   // the clouds drifting with the wind between the islands and over them, the cloud mountains far away (K2)
   const clouds = buildSkyClouds(scene);
   // the islands come alive with the rays (WORLD-09, ./magic.ts): it turns the windmills' sails too
-  const magic = createSkyMagic(g, scope, { sky, scenery, characters: FRIENDS });
+  const magic = createSkyMagic(g, scope, { sky, scenery, characters: FRIENDS, winter });
   const stage = createStage(g, () => g.speech.caption(null));
   // The tasks of the chains: the panel ones by the shared conversation; `part` here. The tasks in the world of a later
   // step (LATER_IN_WORLD) join this record under their own ids, with the world's `worldTasks`.
@@ -441,6 +446,16 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
     finaleOn = false; g.cam.focus = null;
   }).then(() => playStory(g, 'story_star')).then(() => g.speech.line('sky_tree_calls', 'hint', 6000));
   const raySpots = rays.map((r): Spot => ({ pos: point(r.spot), r: RAY_R, label: r.label, on: () => waiting(r), run: () => take(r) }));
+
+  // the winter of the islands (./winter-look.ts), once everything stands, its things in one draw call in place of the
+  // flowers and the grass it hides (./winter-pack.ts), and the northern lights in the dome at night
+  if (winter) {
+    const living = new Set<THREE.Object3D>([hero.root, g.cat.root, ...npcs.map((n) => n.actor.root)]);
+    dressSkyWinter(scene, (o) => living.has(o));
+    buildSkyWinterPack(scene, groundY);
+    uAurora.value = 1;
+    scope.own(() => { uAurora.value = 0; });
+  }
 
   return {
     frame: {
