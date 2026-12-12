@@ -195,3 +195,8 @@
 - **Вещи сезона** — одна пачка на место, без тени, +1 вызов: части `seasonPart(geo, цвет, placeAt(...))`, затем
   `buildSeasonPack(scene, parts, имя)`. Образец — `src/worlds/fairy/winter-pack.ts`.
 - Земля мира (цвет вершин) — своя функция мира, как `groundColor(…, winter)` первого мира.
+- **Просьба сезона** жителя (`SeasonAsk` в `world.season`, `src/game/dialogue.ts`) включается так:
+  `on: () => <её сезон> && seasonsHere() && seasonAsked()`. `seasonAsked()` (`season.ts`) в игре всегда true. Под `?debug`
+  она true только после явного `__game.season.set(...)`: сам `?debug` ставит лето, и без этого правила летняя просьба
+  всплывала бы во всех кусках после пройденной цепочки. Проход, который играет просьбу, сначала ставит её сезон,
+  даже лето. Образец — снеговик лиса (`src/worlds/fairy/index.ts`).

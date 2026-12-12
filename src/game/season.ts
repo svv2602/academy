@@ -11,7 +11,8 @@ import type { Save } from '../core/save';
  * Nothing is stored but the parent's choice (`save.season`: 'summer' - always the summer).
  *
  * Under ?debug it is the summer (`seasonState.pinned`): the walkthrough's pictures stay as they were;
- * `__game.season.set(season)` shows another (kept through a reload, src/game/debug.ts).
+ * `__game.season.set(season)` shows another (kept through a reload, src/game/debug.ts). A request of a season is asked
+ * under ?debug only after such a set (`seasonAsked`).
  */
 export type Season = 'winter' | 'spring' | 'summer' | 'autumn';
 export const SEASONS: readonly Season[] = ['winter', 'spring', 'summer', 'autumn'];
@@ -38,8 +39,24 @@ function debugSeason(): Season | null {
     return isSeason(s) ? s : 'summer';
   } catch { return null; }
 }
-/** The season pinned under ?debug: the summer, or the one the walkthrough set (`__game.season.set`). */
-export const seasonState: { pinned: Season | null } = { pinned: debugSeason() };
+function debugSet(): boolean {
+  try { return isSeason(sessionStorage.getItem(SEASON_KEY)); } catch { return false; }
+}
+/**
+ * The season pinned under ?debug: the summer, or the one the walkthrough set (`__game.season.set`); `set` - the walkthrough
+ * set it (the summer of ?debug by itself is not set).
+ */
+export const seasonState: { pinned: Season | null; set: boolean } = (() => {
+  const pinned = debugSeason();
+  return { pinned, set: pinned !== null && debugSet() };
+})();
+
+/**
+ * Whether a resident asks the request of a season (src/game/dialogue.ts `SeasonAsk.on`, with its season and the pack):
+ * always in the game; under ?debug only once the walkthrough set the season (`__game.season.set`), even the summer - the
+ * summer of ?debug by itself must not raise a summer's request in every piece after a finished chain.
+ */
+export const seasonAsked = (): boolean => seasonState.pinned === null || seasonState.set;
 
 /** The season of the calendar now, as the parent lets it: 'summer' always when they chose «Завжди літо». */
 export function realSeason(save: Pick<Save, 'season'>, now: Date = new Date()): Season {

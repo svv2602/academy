@@ -347,13 +347,13 @@ export function exposeDebug(g: Game, extras: DebugExtras, travel: DebugTravel): 
     },
     /**
      * The seasons of the worlds (./season.ts, WORLD-31): the summer under ?debug; `set(season)` shows that season in the
-     * worlds made for it from the next world entered (kept through a reload: reload or travel to see it), `set(null)` the
-     * summer again; `state` - the season of the world played, its place, the pin, whether the pack of the seasons is here
+     * worlds made for it from the next world entered (kept through a reload: reload or travel to see it) and lets its
+     * requests of a season be asked (./season.ts `seasonAsked`, even the summer's), `set(null)` the summer again, unasked; `state` - the season of the world played, its place, the pin, whether the pack of the seasons is here
      * (its lines can be said), how many materials took the snow, and
      * the map of the year in the save.
      */
     season: {
-      set(s: Season | null) { seasonState.pinned = s ?? 'summer'; try { if (s === null) sessionStorage.removeItem(SEASON_KEY); else sessionStorage.setItem(SEASON_KEY, s); } catch { /* ignore */ } },
+      set(s: Season | null) { seasonState.pinned = s ?? 'summer'; seasonState.set = s !== null; try { if (s === null) sessionStorage.removeItem(SEASON_KEY); else sessionStorage.setItem(SEASON_KEY, s); } catch { /* ignore */ } },
       get state() { return { ...season, pinned: seasonState.pinned, pack: seasonsHere(), snow: snowState.count, year: structuredClone(g.save.year ?? {}) }; },
       /** The strength of the snow of the shaders (./snow.ts): 0 in a world with none, the sea's winter. */
       get uSnow() { return uSnow.value; },

@@ -73,7 +73,7 @@ import { createStarSearch } from './star-search';
 import { FAIRY_STORIES } from './story';
 import { strings } from './strings';
 import { CRYSTAL, PATCH, POND, SPAWN, WATER_Y, colliders, height, inRoom, pathDist, raycastGround, resolve } from './terrain';
-import { isWinter } from '../../game/season';
+import { isWinter, seasonAsked } from '../../game/season';
 import { coverScene } from '../../game/snow';
 import { COLLECT, DAILY_PLACES, support } from './collect';
 import { voices } from './voices';
@@ -279,7 +279,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
       return playInWorld(n, show);
     },
   };
-  const season = { fox: { key: WINTER_KEY, on: () => isWinter() && seasonsHere(), task: snowmanStep, top: SNOWMAN_TOP, ask: 'fox_snow_ask', thanks: 'fox_snow_thanks' } } as const;
+  const season = { fox: { key: WINTER_KEY, on: () => isWinter() && seasonsHere() && seasonAsked(), task: snowmanStep, top: SNOWMAN_TOP, ask: 'fox_snow_ask', thanks: 'fox_snow_thanks' } } as const;
   const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES, season }), { talk } = dialogue;
   stepDone = dialogue.stepDone;
 

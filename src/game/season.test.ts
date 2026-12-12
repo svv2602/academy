@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { READY, SEASONS, SNOW_TINT, SNOW_WHITE, enterSeason, isWinter, placeSeason, realSeason, season, seasonOfMonth, seasonState, uSeason, uSnow, uSnowTint } from './season';
+import { READY, SEASONS, SNOW_TINT, SNOW_WHITE, enterSeason, isWinter, placeSeason, realSeason, season, seasonAsked, seasonOfMonth, seasonState, uSeason, uSnow, uSnowTint } from './season';
 
 const day = (m: number) => new Date(2026, m, 15);
 
 describe('the seasons of the worlds (WORLD-31)', () => {
-  afterEach(() => { seasonState.pinned = null; enterSeason('fairy', { season: 'summer' }); });
+  afterEach(() => { seasonState.pinned = null; seasonState.set = false; enterSeason('fairy', { season: 'summer' }); });
 
   it('the months go by the meteorological seasons of Ukraine', () => {
     expect(Array.from({ length: 12 }, (_, m) => seasonOfMonth(m))).toEqual([
@@ -19,6 +19,16 @@ describe('the seasons of the worlds (WORLD-31)', () => {
     expect(realSeason({ season: 'summer' }, day(0))).toBe('summer');
     seasonState.pinned = 'autumn';
     expect(realSeason({ season: 'summer' }, day(0))).toBe('autumn');
+  });
+
+  it('a request of a season is asked in the game; under ?debug only once the walkthrough set the season, the summer too', () => {
+    expect(seasonAsked()).toBe(true);
+    seasonState.pinned = 'summer';                       // the summer of ?debug by itself
+    expect(seasonAsked()).toBe(false);
+    seasonState.set = true;                              // __game.season.set('summer')
+    expect(seasonAsked()).toBe(true);
+    seasonState.pinned = 'winter';
+    expect(seasonAsked()).toBe(true);
   });
 
   it('a place shows a season only once it is made for it, else its summer', () => {
