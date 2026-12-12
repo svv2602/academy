@@ -7,11 +7,11 @@ const search = vi.hoisted(() => ({
   tracks: { dispose: vi.fn() },
   done: null as null | (() => void),
 }));
-const look = vi.hoisted(() => ({ winter: true, pack: true, shown: [] as { x: number; z: number; facing: number }[] }));
+const look = vi.hoisted(() => ({ winter: true, pack: true, asked: true, shown: [] as { x: number; z: number; facing: number }[] }));
 vi.mock('./tracks', () => ({ createNutsSearch: () => search }));
 const trail = vi.hoisted(() => ({ laid: [] as unknown[], disposed: 0 }));
 vi.mock('../../game/prints', () => ({ createTracks: () => ({ lay: (l: unknown) => trail.laid.push(l), dispose: () => { trail.disposed++; }, count: 0 }) }));
-vi.mock('../../game/season', () => ({ isWinter: () => look.winter }));
+vi.mock('../../game/season', () => ({ isWinter: () => look.winter, seasonAsked: () => look.asked }));
 vi.mock('../../game/season-pack', () => ({ seasonsHere: () => look.pack }));
 vi.mock('../../game/worldtasks/whose', () => ({
   TRAIL_ANIMALS: ['fox', 'hare'],
@@ -35,7 +35,7 @@ beforeEach(() => {
   search.state.active = false; search.state.asking = false;
   search.start.mockReset().mockImplementation((_n: unknown, done: () => void) => { search.state.active = true; search.done = done; });
   search.reask.mockClear();
-  look.winter = true; look.pack = true; look.shown = [];
+  look.winter = true; look.pack = true; look.asked = true; look.shown = [];
 });
 
 describe('Shustrik\'s request of the winter, «Сліди на снігу»', () => {
@@ -47,11 +47,12 @@ describe('Shustrik\'s request of the winter, «Сліди на снігу»', ()
     expect(req.ask.thanks).toBe('shustrik_snow_thanks');
   });
 
-  it('is asked only in the winter with the pack of the seasons here', () => {
+  it('is asked only in the winter with the pack of the seasons here, under ?debug once a pass set the season', () => {
     const { req } = setup();
     expect(req.ask.on()).toBe(true);
     look.pack = false; expect(req.ask.on()).toBe(false);
     look.pack = true; look.winter = false; expect(req.ask.on()).toBe(false);
+    look.winter = true; look.asked = false; expect(req.ask.on()).toBe(false);
   });
 
   it('the first talk lays the prints to the nuts and gives nothing; while they are searched for he says his words of a meeting', async () => {

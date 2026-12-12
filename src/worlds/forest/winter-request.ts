@@ -11,7 +11,7 @@
 import type * as THREE from 'three';
 import type { Game } from '../../game/context';
 import type { SeasonAsk } from '../../game/dialogue';
-import { isWinter } from '../../game/season';
+import { isWinter, seasonAsked } from '../../game/season';
 import { seasonsHere } from '../../game/season-pack';
 import type { TaskResult } from '../../game/taskviews/panel';
 import type { Npc } from '../../game/world';
@@ -75,7 +75,8 @@ export function createWinterRequest(g: Game, scope: WorldScope, play: (show: Wor
   const ask: SeasonAsk = {
     key: WINTER_KEY,
     // while the nuts are searched for he says his words of a meeting again; the search's question waits on the talk too
-    on: () => isWinter() && seasonsHere() && (!search.state.active || search.state.asking),
+    // under ?debug only once a pass set the season (`seasonAsked`, src/game/CLAUDE.md «Просьба сезона»)
+    on: () => isWinter() && seasonsHere() && seasonAsked() && (!search.state.active || search.state.asking),
     task: { skill: 'classify', inWorld: () => true, run },
     top: 5,
     ask: () => (counted() ? 'shustrik_whose_ask' : 'shustrik_snow_ask'),
