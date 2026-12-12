@@ -808,6 +808,22 @@ describe('the pass of a world by its description, on a stand-in page (ARCH-16)',
     return { ...s, thrown, voice, printed: lines.mock.calls.map((c) => c.join(' ')) };
   };
 
+  // the part "sky" (2026-12-12): the whole world with its late steps left to the part "sky-late" - every item as always,
+  // no time of day, no rounds to the hub; the report says it left them
+  it('E2E_WORLD_SKIP=late: every item done as always, the late steps not played, the report says they were left', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'world-pass-')); dirs.push(dir);
+    const r = await pass({}, { need: 'one', out: join(dir, 'pass.json'), skip: 'late' });
+    expect(r.thrown).toBeNull();
+    expect(r.errors).toEqual([]);
+    expect(r.printed.some((l) => l.startsWith('world "meadow": 7 items of its description done in the order toured, owl, pet, well, key, tale, final; 1 of 1 chains; the late steps left to their part; '))).toBe(true);
+    expect(r.printed.some((l) => l.startsWith('time of day in ') || l.startsWith('rounds: '))).toBe(false);
+    const report = JSON.parse(readFileSync(join(dir, 'pass.json'), 'utf8'));
+    expect(report).toMatchObject({ skipped: 'late', late: [], order: ['toured', 'owl', 'pet', 'well', 'key', 'tale', 'final'] });
+    expect(report.only).toBeUndefined();
+    // both at once would play nothing: refused
+    expect((await pass({}, { need: 'one', out: '', skip: 'late', only: 'late' })).thrown).toContain('E2E_WORLD_ONLY=late and E2E_WORLD_SKIP=late');
+  });
+
   it('the whole pass: every item done by its description, in the order of "after", from the start screen to "start again"', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'world-pass-')); dirs.push(dir);
     const r = await pass({}, { need: 'one', out: join(dir, 'pass.json') });
@@ -826,6 +842,7 @@ describe('the pass of a world by its description, on a stand-in page (ARCH-16)',
       items: DEFS().map((d) => ({ kind: d.kind, id: d.id, how: d.how })), order: ['toured', 'owl', 'pet', 'well', 'key', 'tale', 'final'], worldTasks: [], worldSkills: {},
       check: null,                                          // a world with no `__game.worldCheck` reports nothing of its own
       heard: expect.any(Array),                             // the clips it heard start before the reload (the reserve holds them to its lines)
+      late: ['hours', 'rounds'],                            // its late steps (E2E_WORLD_ONLY=late plays them alone): neither easel, potion, letter nor place to sit
     });
     // the character of a chain of two steps is talked to twice; the other four buttons once each
     expect(r.log.presses).toBe(6);
@@ -1290,7 +1307,7 @@ describe('tools/world-pass.mjs in the sources (R34, ARCH-16)', () => {
     }
     // the count of each reason: a new line that counts the clock is a decision, not a habit
     // the part "episodes" (E2E_WORLD_ONLY): its own reload after the episodes and its own line of how long it took
-    expect(keys).toEqual({ 'page-load': 8, 'input-event': 2, 'dom-anim': 2, 'stuck-guard': 2, 'log-time': 5 });
+    expect(keys).toEqual({ 'page-load': 8, 'input-event': 2, 'dom-anim': 2, 'stuck-guard': 2, 'log-time': 6 });
     // the two waits for the game itself - its first line after "play", the controls it holds - count its seconds
     expect(code).toMatch(/await gameUntil\(\(\) => !document\.querySelector\('#bubble'\)[^\n]*, null, OPENS\)/);
     expect(code).toMatch(/await leaves\(id, 'busy', PLAYS\)/);

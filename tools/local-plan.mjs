@@ -30,7 +30,7 @@ export const LOCAL_WORLDS = {
   forest: { files: nextWorld('forest'), groups: [], parts: ['hub-forest', 'forest', 'budget', 'episodes', 'episodes-2'] },
   sea: { files: nextWorld('sea'), groups: [], parts: ['sea', 'budget', 'episodes'] },
   sweet: { files: nextWorld('sweet'), groups: [], parts: ['sweet-grey', 'sweet', 'budget', 'sweet-episodes'] },
-  sky: { files: nextWorld('sky'), groups: [], parts: ['sky-grey', 'sky', 'budget', 'episodes-2', 'tree-final'] },
+  sky: { files: nextWorld('sky'), groups: [], parts: ['sky-grey', 'sky', 'sky-late', 'budget', 'episodes-2', 'tree-final'] },
   reserve: { files: nextWorld('reserve'), groups: [], parts: ['reserve-grey'] },
 };
 

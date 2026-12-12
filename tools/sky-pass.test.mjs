@@ -2,7 +2,7 @@
 // report (a part "sky" of tools/worlds.mjs once the Sky Islands are published).
 import { describe, expect, it } from 'vitest';
 import * as grey from './sky-grey.mjs';
-import { NEED, PASS_KINDS, PASS_TIMEOUT_MS, SECRETS, SKY, WORLD_SKILLS, passEnv, passProblems, passTimeoutMs } from './sky-pass.mjs';
+import { LATE_STEPS, LATE_TIMEOUT_MS, NEED, PASS_KINDS, PASS_TIMEOUT_MS, SECRETS, SKY, WORLD_SKILLS, lateEnv, lateProblems, lateTimeoutMs, passEnv, passProblems, passTimeoutMs } from './sky-pass.mjs';
 import { readNeed } from './world-pass.mjs';
 import { readFileSync } from 'node:fs';
 import { GREY_PARTS, NO_PROBE_PARTS, PARTS, PUBLISH_PARTS } from './worlds.mjs';
@@ -16,14 +16,36 @@ function report() {
     { id: 'story_intro', kind: 'scene', how: 'tap' }, { id: 'story_star', kind: 'scene', how: 'tap' },
   ];
   return { world: SKY, size: 'mobile', online: true, need: readNeed(NEED).label, items, order: items.filter((i) => i.kind !== 'part').map((i) => i.id),
-    worldTasks: Object.keys(WORLD_SKILLS), worldSkills: { ...WORLD_SKILLS } };
+    worldTasks: Object.keys(WORLD_SKILLS), worldSkills: { ...WORLD_SKILLS }, skipped: 'late', late: [] };
+}
+/** A report of the late steps that came to its end. */
+function lateReport() {
+  return { world: SKY, size: 'mobile', online: true, need: readNeed(NEED).label, items: [], order: [], only: 'late', late: [...LATE_STEPS] };
 }
 
 describe('tools/sky-pass.mjs', () => {
   it('plays the Sky Islands in the phone size with the network and the voice, held to the numbers of the template', () => {
-    expect(passEnv({ E2E_GL: 'gl', E2E_ONLY: 'shop' }, '/x/pass.json')).toEqual({ E2E_GL: 'gl', E2E_WORLD: 'sky', E2E_WORLD_NEED: 'template', E2E_WORLD_OUT: '/x/pass.json', E2E_ONLY: '', E2E_MUTE: '0' });
+    expect(passEnv({ E2E_GL: 'gl', E2E_ONLY: 'shop' }, '/x/pass.json')).toEqual({ E2E_GL: 'gl', E2E_WORLD: 'sky', E2E_WORLD_NEED: 'template', E2E_WORLD_OUT: '/x/pass.json', E2E_ONLY: '', E2E_MUTE: '0', E2E_WORLD_ONLY: '', E2E_WORLD_SKIP: 'late' });
     // the grey build's walkthrough is held to its lesser numbers; the published one is not
     expect(grey.passEnv({}, '/x').E2E_WORLD_NEED).toBe('grey');
+  });
+
+  it('the part "sky" leaves its late steps to the part "sky-late": a walkthrough that played one of them, or did not leave them, is wrong', () => {
+    expect(passProblems({ ...report(), skipped: undefined }).join('; ')).toContain('E2E_WORLD_SKIP=late');
+    expect(passProblems({ ...report(), late: ['hours'] }).join('; ')).toContain('the late steps hours');
+    expect(passProblems({ ...report(), late: ['season:winter'] }).join('; ')).toContain('season:winter');
+  });
+
+  it('the part "sky-late" plays the late steps from the save of the world done, each of them, online', () => {
+    const env = lateEnv({ E2E_GL: 'gl', E2E_WORLD_SKIP: 'late' }, '/x/late.json');
+    expect(env).toMatchObject({ E2E_WORLD: 'sky', E2E_WORLD_ONLY: 'late', E2E_WORLD_SKIP: '', E2E_WORLD_OUT: '/x/late.json', E2E_ONLY: '', E2E_MUTE: '0' });
+    expect(lateProblems(lateReport())).toEqual([]);
+    expect(lateProblems(null)[0]).toContain('no report');
+    expect(lateProblems({ ...lateReport(), only: undefined }).join('; ')).toContain('E2E_WORLD_ONLY=late');
+    expect(lateProblems({ ...lateReport(), online: false }).join('; ')).toContain('offline');
+    for (const k of LATE_STEPS) expect(lateProblems({ ...lateReport(), late: LATE_STEPS.filter((x) => x !== k) }).join('; ')).toContain(`"${k}" was not played`);
+    expect(lateTimeoutMs({})).toBe(LATE_TIMEOUT_MS);
+    expect(lateTimeoutMs({ E2E_RUN_TIMEOUT_MS: '5' })).toBe(5);
   });
 
   it('the world\'s lists are the grey build\'s, one list for both', () => {

@@ -865,6 +865,17 @@ export async function playWorld(h, o = {}) {
   const out = o.out ?? process.env.E2E_WORLD_OUT ?? '';
   /** E2E_WORLD_ONLY=episodes (the part "episodes" of tools/worlds.mjs): the world starts done, only its episodes are played. */
   const episodesOnly = (o.only ?? process.env.E2E_WORLD_ONLY ?? '') === 'episodes';
+  /**
+   * E2E_WORLD_ONLY=late (the part "sky-late" of tools/worlds.mjs, 2026-12-12: the part "sky" came to 74 % of its limit):
+   * the world starts done, only the steps after its items are played - LATE_STEPS, what each needs is in the save done.
+   * E2E_WORLD_SKIP=late: the pass of the whole world leaves those steps to that part. Neither: every step, as before.
+   */
+  const late = (o.only ?? process.env.E2E_WORLD_ONLY ?? '') === 'late';
+  const skipLate = (o.skip ?? process.env.E2E_WORLD_SKIP ?? '') === 'late';
+  if (late && skipLate) fail('E2E_WORLD_ONLY=late and E2E_WORLD_SKIP=late: the pass would play nothing');
+  const fromDone = episodesOnly || late;
+  /** The steps of LATE_STEPS this pass played (the report's `late`): the parts read them. */
+  const lateRan = [];
   const started = Date.now(); /* clock: log-time */
   const seen = () => g(LOOK, asked.need);
   const itemsNow = () => g(() => window.__game.items);
@@ -2366,7 +2377,7 @@ export async function playWorld(h, o = {}) {
     const wrong = descriptionProblems(first);
     if (wrong.length) fail(`its description cannot be played: ${wrong.join('; ')}`);
     console.log(planLine(worldId, first.items, `${asked.label} (E2E_WORLD_NEED)`));
-    const early = episodesOnly ? [] : first.items.filter((i) => i.done || i.active).map((i) => i.id);
+    const early = fromDone ? [] : first.items.filter((i) => i.done || i.active).map((i) => i.id);
     if (early.length) errors.push(`description: ${mode} ${worldId}: in a world not entered yet these items are already done or on: ${early.join(', ')}`);
     for (const p of marksProblems(first.items, (await stored()).worlds?.[worldId] ?? null)) errors.push(`description: ${mode} ${worldId}: before "play": ${p}`);
   }
@@ -2385,8 +2396,8 @@ export async function playWorld(h, o = {}) {
   }
   await page.click('#play');
   if (level) await g((d) => { for (const k of Object.keys(window.__game.save.fixed)) window.__game.save.fixed[k] = d; }, Number(level));
-  // a world done (the episodes only) has no item left to come on: the game started is enough
-  if (episodesOnly) {
+  // a world done (the episodes only, the late steps only) has no item left to come on: the game started is enough
+  if (fromDone) {
     if (!(await gameUntil(() => window.__game.started?.() !== false && document.querySelector('#start')?.classList.contains('hidden'), null, OPENS))) fail(`the game did not start in ${OPENS} s of game time after "play"`);
   } else if (!(await gameUntil(() => !document.querySelector('#bubble').classList.contains('hidden') || (window.__game.items ?? []).some((i) => i.active), null, OPENS))) {
     fail(`no line and no item of the description in ${OPENS} s of game time after "play"`);
@@ -2427,6 +2438,13 @@ export async function playWorld(h, o = {}) {
     console.log(`world "${worldId}": ${episodes.length} episode(s) played from the save of the world done: ${episodes.map((e) => e.id).join(', ')}; ${((Date.now() - started) / 1000).toFixed(0)}s`); /* clock: log-time */
     if (out) writeFileSync(out, JSON.stringify({ world: worldId, size: mode, online, only: 'episodes', episodes: episodes.map((e) => ({ id: e.id, due: e.due })) }, null, 1));
     return used;
+  }
+
+  // ---- the late steps only (the part "sky-late"): the world done, its cards of "play" closed, then 4b-4b''', 4e', 5a-5c ----
+  if (late) {
+    for (let n = 0; n < 12 && (await visible('#fanfare')); n++) { await closeCard('the stop point of "play"', async () => {}); await gameSeconds(0.5); }
+    const undone = ((await itemsNow()) ?? []).filter((i) => !i.done && !OPTIONAL_KINDS.includes(i.kind)).map((i) => i.id);
+    if (undone.length) fail(`the save of the world done leaves these items undone: ${undone.join(', ')} (tools/e2e-saves.mjs WORLD_DONE)`);
   }
 
   // ---- 4. the items ----
@@ -2716,7 +2734,7 @@ export async function playWorld(h, o = {}) {
   };
 
   const did = [];           // the ids of the items in the order the pass did them
-  for (let spawned = false; ;) {
+  if (!late) for (let spawned = false; ;) {
     await drive(null, did.length ? `after the item "${did[did.length - 1]}"` : 'after "play"', null, async () => {});
     const items = (await itemsNow()).filter((i) => !OPTIONAL_KINDS.includes(i.kind));
     const step = nextStep(items, did);
@@ -2731,7 +2749,7 @@ export async function playWorld(h, o = {}) {
   }
 
   // ---- 4b. the easel (PLAY-29): she comes to it, its action button opens its card; no piece is found yet ----
-  {
+  if (!skipLate) {
     const easel = (await itemsNow()).find((i) => i.kind === 'easel');
     if (easel) {
       const where = itemName(easel);
@@ -2766,6 +2784,7 @@ export async function playWorld(h, o = {}) {
       if (!(await gameUntil(() => window.__game.guide.state.show === 'trail' && window.__game.guide.state.asked, null, REACTS))) fail(`${where}: asked by a tap on the cat, the sparkles did not show the way ${JSON.stringify(await g(() => window.__game.guide.state))}`);
       console.log(`the cat's sparkles: ${JSON.stringify(s0)} before, the whole trail once asked`);
       await g(([w, b]) => { const ws = window.__game.save.worlds[w]; ws.found = b.found; if (b.led === null) delete ws.flags.easel_led; else ws.flags.easel_led = b.led; }, [worldId, before]);
+      lateRan.push('easel');
       console.log(`easel hints: the sign steady, the first of ${pieces.length} pieces led to it and made it flicker, all of them made it the cat's goal`);
     }
   }
@@ -2777,7 +2796,7 @@ export async function playWorld(h, o = {}) {
   // and it acts; the place is hers by the world's own effect within a while (the sea's bubble lifts her), else she is
   // put at its goal (the light jump and the cloud path take her there; the pass stands at an item's place, as for every
   // item): taken, its stars given, its item done.
-  {
+  if (!skipLate) {
     const item = (await itemsNow()).find((i) => i.kind === 'potion');
     if (item) {
       const where = itemName(item), place = () => g((w) => window.__game.potions.place(w), worldId);
@@ -2813,6 +2832,7 @@ export async function playWorld(h, o = {}) {
       // its lines end before the next block (the cat's word of the potion, of the place found): none turned away there
       await gameUntil(() => !window.__game.busy && !window.__game.speaking, null, 30);
       const word = !p0.brewable ? 'none (its recipe not shown yet)' : told ? 'heard' : 'said before on the way (once a visit)';
+      lateRan.push('potion');
       console.log(`potion: the place of ${p0.potion} - at its foot not taken, the cat's word ${word}; drunk by its button, taken ${by}, ${stars} stars`);
     }
   }
@@ -2822,7 +2842,7 @@ export async function playWorld(h, o = {}) {
   // the book's page «Рецепти»), then its talk goes on as always. Then the pass opens that world in the save for the step
   // (__game.potions.openFor, taken away after it): it asks once, the choice comes, «Обмін» shows the card of the ask,
   // «Віддати» gives the potion of her stock - 15 stars, its thanks; never asked again.
-  {
+  if (!skipLate) {
     const a = await g((w) => window.__game.potions?.ask?.(w) ?? null, worldId);
     if (a && a.stage !== 'off') {
       const where = `the ask of ${a.who} (${a.potion})`, flags = () => g((w) => window.__game.potions.flags(w), a.who);
@@ -2874,6 +2894,7 @@ export async function playWorld(h, o = {}) {
           if (left !== 0) fail(`${where}: given, but the potion is still in her stock (${left})`);
           if (stars < 15) fail(`${where}: given, ${stars} stars (15 at least)`);
           if ((await stage()) !== 'given') fail(`${where}: given, the stage is not "given"`);
+          lateRan.push('ask');
           console.log(`ask: ${a.who}${hinted ? ` ${a.hints ? 'hinted at' : 'silent of (no hint of its own)'} ${a.potion} (its world not open), then with ${opened.join(', ') || 'nothing'} open` : ''} asked it, «Обмін» -> «Віддати»: given, ${stars} stars`);
         }
       } finally {
@@ -2888,7 +2909,7 @@ export async function playWorld(h, o = {}) {
   // nothing goes; with the potion «Обміняти» takes the potion and the price, the wings are hers, its words of giving, the
   // book's mark. The pass gives the save the stars of the price and the potion (the price is paid out of them); the one
   // fall of the stars by the price is struck out of the watch (window.__stars), any other fall stays an error.
-  {
+  if (!skipLate) {
     const w = await g(() => window.__game.wings?.() ?? null);
     if (w && !w.given) {
       const where = `the wings of ${w.who} (${w.wings})`, now = () => g(() => window.__game.wings());
@@ -2932,6 +2953,7 @@ export async function playWorld(h, o = {}) {
         if (paid !== w.price) fail(`${where}: given, ${paid} stars paid (${w.price} asked)`);
         if (left !== 0) fail(`${where}: given, but the potion is still in her stock (${left})`);
         if (after.mark !== 'given') fail(`${where}: given, the book's mark is ${after.mark}`);
+        lateRan.push('wings');
         console.log(`wings: ${w.who} offered ${w.wings} for ${w.potion} and ${w.price} stars; short of the potion - «Обміняти» off, nothing went; with it - hers, ${paid} stars paid, the book's mark kept`);
       } finally {
         if (held) await g(() => window.__game.trade.hold());
@@ -2945,7 +2967,7 @@ export async function playWorld(h, o = {}) {
   // not farther than it from all of them; at a star the action button opens a task of its kind; closed - nothing given,
   // it stays; opened again and solved - three stars, kept in the save under worlds.<id>, off the compass; the next day -
   // other places, nothing solved, the line again. The hold is pulled again after; the achievements' scenes held meanwhile.
-  {
+  if (!late) {
     const places = await g(() => window.__game.mystery?.places ?? 0);
     if (places) {
       const ach = await g(() => window.__game.ach.held);
@@ -3009,7 +3031,7 @@ export async function playWorld(h, o = {}) {
   }
 
   // ---- 4d. the explorer's key (PLAY-36, src/game/explore.ts): the row under the counters says the world's points ----
-  {
+  if (!late) {
     const e = await g((w) => window.__game.explore?.points(w) ?? null, worldId);
     if (e) {
       const row = await g(() => { const r = document.querySelector('#explore'); return r && { shown: !r.classList.contains('hidden'), got: +r.dataset.got, of: +r.dataset.of, on: r.querySelectorAll('i.on').length }; });
@@ -3024,7 +3046,7 @@ export async function playWorld(h, o = {}) {
   // post of pictures stands at the crossing and the chip shows the picture; a mailbox of another island has no button;
   // its own one takes it: the flag up, the mark `letter_<island>` in the stored save, no envelope till tomorrow; the flag
   // seen from the middle of that island's bridge. (Its own block in the part sky until the part «episodes» of tools/worlds.mjs takes the episodes of the worlds.)
-  {
+  if (!skipLate) {
     const letter = await g(() => window.__game.letter?.() ?? null);
     if (letter) {
       const where = 'the letter (PLAY-51)';
@@ -3087,6 +3109,7 @@ export async function playWorld(h, o = {}) {
       if (!px.on || px.px < 12) errors.push(`letter: ${mode} ${worldId}: from the middle of the bridge the windmills' flag is ${px.on ? `${px.px} px tall, under 12` : 'off the screen'}`);
       else if (px.under) errors.push(`letter: ${mode} ${worldId}: from the middle of the bridge the windmills' flag is under the cat's bubble (the line "${px.line}", «${px.bubble}»)`);
       else if (!px.first.startsWith('white-clouds-letters@') || Number(px.first.split('@')[1]) > 1.5) errors.push(`letter: ${mode} ${worldId}: from the middle of the bridge "${px.first}" stands before the windmills' flag`);
+      lateRan.push('letter');
       console.log(`letter: the envelope's card with the windmills, carried with the post of pictures and the chip, no button at the pier, delivered at the windmills: the flag up (its cloth ${px.px} px from the middle of the bridge, ${px.first} first), the mark ${JSON.stringify(kept)}, no letter more today`);
     }
   }
@@ -3335,12 +3358,13 @@ export async function playWorld(h, o = {}) {
   for (const p of marksProblems(last.items, (await stored()).worlds?.[worldId] ?? null)) errors.push(`description: ${mode} ${worldId}: at the end: ${p}`);
   const chains = last.items.filter((i) => i.kind === 'chain'), chainsDone = chains.filter((i) => i.done).length;
   // every step declared as played in the world was met as one (a step played as a card, or by another way, was not)
-  {
+  if (!late) {
     const unmet = unmetWorldSteps(last.items, metWorld);
     if (unmet.length) errors.push(`world task: ${mode} ${worldId}: steps declared as tasks in the world that the pass never met as one: ${unmet.map((k) => { const [id, n] = k.split(' '); return `"${id}" step ${Number(n) + 1}`; }).join(', ')}`);
     console.log(`tasks in the world: ${metWorld.length ? metWorld.join(', ') : 'none'} of the declared ${chains.flatMap((i) => (i.inWorld ?? []).map((k) => `${i.id} ${k}`)).join(', ') || 'none'}`);
   }
   // the book: one part per character, lit for every chain done, the stars of the save
+  if (!late) {
   await tapOn('#btnBook').catch((e) => fail(`the book cannot be opened: ${why(e)}`));
   await page.waitForFunction(() => !document.querySelector('#book').classList.contains('hidden'), null, { timeout: T(15000) }).catch(() => fail('the book did not open')); /* clock: input-event */
   await shot('30-book'); await checkLinks('collection book');
@@ -3354,6 +3378,7 @@ export async function playWorld(h, o = {}) {
     else console.log(`book: ${b.got} of ${b.parts} parts, ${b.stars} stars`);
   }
   await closeBook().catch((e) => fail(`the book cannot be closed: ${why(e)}`));
+  }
   // the checks every world shares: the voice, the planner of spoken lines, the frame counter
   let voiceUsed;
   {
@@ -3381,7 +3406,8 @@ export async function playWorld(h, o = {}) {
     errors.push(...voiceProblems({ ...voice, laterBy: lostBy }));
     // a character's own request after its chain (CharacterDef.after: Tyanuchka's ask for Zheleyka) is heard, even though
     // the walkthrough runs on at once as a quick child does: the game keeps it owed (src/game/dialogue.ts), never lost
-    if (voice.clips > 0) {
+    // (the late steps alone start from the world done: the chains were played, and heard, by the part of the world)
+    if (voice.clips > 0 && !late) {
       const unheard = await g(() => (window.__game.npcs ?? [])
         .filter((n) => n.def.after && (window.__game.save.worlds[window.__game.world]?.quests?.[n.def.id] ?? 0) >= n.def.steps.length)
         .map((n) => n.def.after)
@@ -3395,17 +3421,18 @@ export async function playWorld(h, o = {}) {
   }
 
   // ---- 5a. the time of day (src/game/daytime.ts): the morning and the evening where she stands, then noon again ----
-  {
+  if (!skipLate) {
     const hours = await hoursOfDay({ g, shot, gameSeconds }, `${mode} ${worldId}`);
     errors.push(...hours.problems);
     if (hours.line) console.log(hours.line);
+    lateRan.push('hours');
   }
 
   // a place to sit up high (src/game/perch.ts; the customer's word of 2026-12-08 «Сидение так — годится»): a world that
   // names one (`__game.perchAt`, a roof of its own) has her put over it to land on it, the button «Посидіти»,
   // a press - she sits (the clip Sit), a picture; then a move - she gets up and walks off; a picture
   let perch = null;
-  const perchAt = await g(() => window.__game.perchAt ?? null);
+  const perchAt = skipLate ? null : await g(() => window.__game.perchAt ?? null);
   if (perchAt) {
     perch = { button: null, sat: false, up: false, moved: 0 };
     await g(({ x, z, y }) => { __game.teleport(x, z); __game.hero.root.position.y = y + 1.2; }, perchAt);
@@ -3436,6 +3463,7 @@ export async function playWorld(h, o = {}) {
     }
     console.log(`a place to sit: the button ${perch.button === null ? 'did not come' : `"${perch.button}"`}, ${perch.sat ? 'she sat' : 'she did not sit'}, ${perch.up ? `got up and walked ${perch.moved} m` : 'did not get up and walk'}`);
     // every world that names one: a place to sit that does not seat her is a failure (the forest's pass reads it too)
+    lateRan.push('perch');
     if (perch.button === null || !perch.sat || !perch.up) errors.push(`a place to sit: ${mode} ${worldId}: the button ${perch.button === null ? 'did not come' : 'came'}, she ${perch.sat ? 'sat' : 'did not sit'}, ${perch.up ? 'got up and walked' : 'did not get up and walk'}${perch.after ? `; after the press: ${perch.after}` : ''}`);
   }
 
@@ -3447,7 +3475,7 @@ export async function playWorld(h, o = {}) {
   if (worldCheck && reserveEntry) worldCheck.entry = reserveEntry;
 
   // ---- 5b. rounds to the hub and back: what the world and the hub take up is freed as they are left (TECH-15) ----
-  {
+  if (!skipLate) {
     const rows = [];
     const go = async (w) => {
       // travel settles once the frame is open again (true: in the world asked for)
@@ -3463,6 +3491,7 @@ export async function playWorld(h, o = {}) {
     }
     const left = travelProblems(rows);
     if (left.length) errors.push(...left.map((x) => `rounds: ${mode} ${worldId}: ${x}`));
+    lateRan.push('rounds');
     console.log(`rounds: ${TRAVEL_ROUNDS} times to the hub and back, in the world after each: ${rows.map((r) => `${r.geometries}g/${r.textures}t`).join(', ')}; a pet after her: ${rows.at(-1).pet ? 'yes' : 'no'}`);
   }
 
@@ -3476,7 +3505,7 @@ export async function playWorld(h, o = {}) {
   // talks (the forest's nuts by the prints): { state(): { searching, counted }, cheat() } - the first talk lays a search,
   // played through cheat(), its question on the panel answered by __game.cheat() } ----
   // (the debug door is made anew with each entry into a world: the check is looked up on every call)
-  const declared = await g((all) => {
+  const declared = skipLate ? [] : await g((all) => {
     window.__seasonCheck = (s) => window.__game.seasonChecks?.[s] ?? (s === 'winter' ? window.__game.winterCheck : undefined);
     return all.filter((s) => window.__seasonCheck(s));
   }, CHECKED_SEASONS);
@@ -3585,6 +3614,7 @@ export async function playWorld(h, o = {}) {
       for (const p of seasonMadeProblems(check, plain, made)) fail(`${season}: ${p}`);
       await beside(2.5, 6);
       await gameSeconds(1.5); await shot(`${pictures}-kept`); await budget('by the resident');
+      lateRan.push(`season:${season}`);
       console.log(`${season}: ${mode} ${worldId}: ${s.snow} materials under snow, the request done (+3 stars, kept), ${check.mesh ? `"${check.mesh}" there after` : `in the pack after (${plain.pack} -> ${made.pack} vertices)`}; ${seen.join(', ')}`);
     } finally {
       await g(() => window.__game.season.set(null)).catch(() => {});
@@ -3636,8 +3666,10 @@ export async function playWorld(h, o = {}) {
   }
   // an item the pass never did itself was done by the game on the way (another item brought it): said, not hidden
   const onTheWay = last.items.filter((i) => !did.includes(i.id)).map((i) => i.id);
-  console.log(`world "${worldId}": ${last.items.length} items of its description done in the order ${did.join(', ')}${onTheWay.length ? ` (done on the way: ${onTheWay.join(', ')})` : ''}; `
-    + `${chainsDone} of ${chains.length} chains; ${((Date.now() - started) / 1000).toFixed(0)}s`); /* clock: log-time */
-  if (out) writeFileSync(out, JSON.stringify({ world: worldId, size: mode, online, need: asked.label, items: last.items.map((i) => ({ kind: i.kind, id: i.id, how: i.how })), order: did, worldTasks: metWorld, worldSkills: metSkills, check: worldCheck, heard }) + '\n');
+  if (late) console.log(`world "${worldId}": started done (${last.items.length} items of its description), the late steps played: ${lateRan.join(', ') || 'none'}; ${((Date.now() - started) / 1000).toFixed(0)}s`); /* clock: log-time */
+  else console.log(`world "${worldId}": ${last.items.length} items of its description done in the order ${did.join(', ')}${onTheWay.length ? ` (done on the way: ${onTheWay.join(', ')})` : ''}; `
+    + `${chainsDone} of ${chains.length} chains; ${skipLate ? 'the late steps left to their part; ' : ''}${((Date.now() - started) / 1000).toFixed(0)}s`); /* clock: log-time */
+  if (out) writeFileSync(out, JSON.stringify({ world: worldId, size: mode, online, need: asked.label, items: last.items.map((i) => ({ kind: i.kind, id: i.id, how: i.how })), order: did, worldTasks: metWorld, worldSkills: metSkills, check: worldCheck, heard,
+    ...(late ? { only: 'late' } : {}), ...(skipLate ? { skipped: 'late' } : {}), late: lateRan }) + '\n');
   return voiceUsed;
 }

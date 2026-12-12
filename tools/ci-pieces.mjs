@@ -324,7 +324,11 @@ export const PART_MEASURED = '2026-12-04, the green runs 47340624183 and 4734407
 export const PART_MINUTES = {
   // forest: with the step of the time of day (tools/world-pass.mjs hoursOfDay, 2026-12-08) - the mean of its probe
   // 47978559146 on ff049b42: 14.7 and 20.5 min (the second a slow runner)
-  forest: 17.6, sweet: 14.8, 'sweet-grey': 16.9, 'sky-grey': 16.3, sky: 14.7, sea: 13.4, hub: 7.8, 'hub-forest': 6.3,
+  // sky: split in two (2026-12-12, the part came to 25.3 min in the gate 48976184404 on a runner of 222 ms a frame, 74 %
+  // of its 35): of those 25.3 the steps now in "sky-late" took 6.1 (the easel, the potion, the ask, the wings 1.6, the
+  // letter 0.6, the time of day, the place to sit and the rounds 3.6, a start 0.3) - the 14.7 of 2026-12-04 shared by
+  // the same parts, a start of "sky-late" (1 min) besides; its seasons are added by their own measure
+  forest: 17.6, sweet: 14.8, 'sweet-grey': 16.9, 'sky-grey': 16.3, sky: 11.2, 'sky-late': 4.5, sea: 13.4, hub: 7.8, 'hub-forest': 6.3,
   travel: 5.3, 'hub-grey': 4.8, walk: 5.9, budget: 3.3, transition: 2.5, cache: 0.7,
   // the episodes of the worlds (tools/worlds.mjs EPISODES_PASSES), the sum of their passes: the Sweet Land's two
   // (265 + 250 s and 303 + 290 s); the sea's (224 s, 266 s) and the forest's (338 s, one run); the sky's (PLAY-62: 87 s,
@@ -375,7 +379,7 @@ export function longestFirst(walk) {
  * not hang on one another: each builds what it plays anew (dist-probe/, dist-grey/) as it did alone, so a job plays
  * them in the order written here, its longest first.
  */
-export const WORLDS_JOBS = [['forest'], ['sweet'], ['sweet-grey'], ['sky-grey', 'cache'], ['reserve-grey'], ['sky', 'transition'], ['sea', 'budget'], ['hub', 'hub-forest', 'glade'], ['episodes', 'tree-final'], ['episodes-2'], ['sweet-episodes'], ['walk', 'travel', 'hub-grey']];
+export const WORLDS_JOBS = [['forest'], ['sweet'], ['sweet-grey'], ['sky-grey', 'cache'], ['reserve-grey'], ['sky'], ['sky-late', 'transition'], ['sea', 'budget'], ['hub', 'hub-forest', 'glade'], ['episodes', 'tree-final'], ['episodes-2'], ['sweet-episodes'], ['walk', 'travel', 'hub-grey']];
 /** A job of the probe world as ci.yml names it in its matrix: its parts joined by " + " (tools/ci-pieces.test.mjs holds the two together). */
 export const worldsJobParts = (parts) => [].concat(parts).join(' + ');
 /** The parts of a matrix entry of the job "worlds" ("sky-grey + cache", or one part), or null when one is not a part. */

@@ -171,6 +171,12 @@
 //      the phone size - the hub's wicket by the Tree to the glade and its wicket home, the line of its draw; the same
 //      without the network once the glade was downloaded while the hub was played (the first of the next worlds); the
 //      wicket shut with the first world not played. Pictures shots-e2e/worlds-published/glade/.
+//  22. The part "sky-late" (2026-12-12: the part "sky" came to 25-26 min of its 35 on the runner, 74 %, and the seasons
+//      of the world were to come in it; tools/sky-pass.mjs `lateEnv`, `lateProblems`): the Sky Islands of the published
+//      build from their save done (tools/e2e-saves.mjs WORLD_DONE) - tools/shot.mjs with E2E_WORLD_ONLY=late: the steps
+//      of tools/world-pass.mjs after the items (LATE_STEPS: the easel, the potion's place, the ask, the wings, the
+//      letter, the time of day, the place to sit, the rounds to the hub, and 5c the seasons); the part "sky" plays the
+//      world with E2E_WORLD_SKIP=late. Pictures shots-e2e/worlds-published/sky-late/.
 // Without "walk" the published build is neither made nor read (1 is the check of that part).
 // Environment: E2E_PORT=<n> (the first port to try, default 4183; a busy one is skipped), E2E_GL, E2E_SLOW, Q,
 // E2E_LEVEL, E2E_STUCK_MS (passed on to tools/shot.mjs), E2E_RUN_TIMEOUT_MS (limit of one walkthrough, default 600000;
@@ -200,7 +206,7 @@ import { connectPhone } from './phone.mjs';
 import { passEnv as forestPassEnv, passProblems as forestPassProblems, passTimeoutMs as forestPassTimeoutMs } from './forest-pass.mjs';
 import { passEnv as seaPassEnv, passProblems as seaPassProblems, passTimeoutMs as seaPassTimeoutMs } from './sea-pass.mjs';
 import { passEnv as sweetPubPassEnv, passProblems as sweetPubPassProblems, passTimeoutMs as sweetPubPassTimeoutMs } from './sweet-pass.mjs';
-import { passEnv as skyPubPassEnv, passProblems as skyPubPassProblems, passTimeoutMs as skyPubPassTimeoutMs } from './sky-pass.mjs';
+import { lateEnv as skyLateEnv, lateProblems as skyLateProblems, lateTimeoutMs as skyLateTimeoutMs, passEnv as skyPubPassEnv, passProblems as skyPubPassProblems, passTimeoutMs as skyPubPassTimeoutMs } from './sky-pass.mjs';
 import { passEnv as skyPassEnv, passProblems as skyPassProblems, passTimeoutMs as skyPassTimeoutMs } from './sky-grey.mjs';
 import { passEnv as sweetPassEnv, passProblems as sweetPassProblems, passTimeoutMs as sweetPassTimeoutMs } from './sweet-grey.mjs';
 import { passEnv as reservePassEnv, passProblems as reservePassProblems, passTimeoutMs as reservePassTimeoutMs } from './reserve-grey.mjs';
@@ -228,7 +234,7 @@ export const PROBE_ARRIVAL_FACING = Math.atan2(7 - 0, 3 - 6);
  * and a part stays within 80 % of its limit there.
  */
 export const PART_TIMEOUT_MS = 40 * 60000;
-export const PARTS = ['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'reserve-grey', 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget', 'sweet-episodes', 'episodes', 'episodes-2', 'tree-final', 'glade'];
+export const PARTS = ['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'reserve-grey', 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'sky-late', 'budget', 'sweet-episodes', 'episodes', 'episodes-2', 'tree-final', 'glade'];
 /**
  * The worlds whose episodes the parts of episodes play (each world with `episodes` in its debug.more - the unit test
  * reads the sources): every one needs its save done in tools/e2e-saves.mjs WORLD_DONE.
@@ -372,7 +378,7 @@ export function episodesPassProblems(report, id, ids = null) {
   return out;
 }
 /** The parts that need no probe build (dist-probe/): the grey build's, and the way to the forest and the walkthroughs of the published worlds in the published one. */
-export const NO_PROBE_PARTS = [...GREY_PARTS, 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'budget', ...EPISODES_PARTS, 'tree-final', 'glade'];
+export const NO_PROBE_PARTS = [...GREY_PARTS, 'hub-forest', 'forest', 'sea', 'sweet', 'sky', 'sky-late', 'budget', ...EPISODES_PARTS, 'tree-final', 'glade'];
 /**
  * A request of the hub's part that failed only because the browser dropped a clip it no longer needed: a clip of the
  * voice (voice/) cut off by the next line or by a reload while it was still loading is cancelled by the browser
@@ -1233,6 +1239,14 @@ async function main() {
     if (!next.includes('sky')) throw new Error(`the published build ${dist} has no Sky Islands among its next worlds (worlds.json: ${JSON.stringify(next)})`);
     await worldPass('the Sky Islands', dist, join('shots-e2e', 'worlds-published', 'sky'), (out) => skyPubPassEnv(process.env, out), skyPubPassTimeoutMs(process.env), skyPubPassProblems,
       'the Sky Islands of the published build: played by their description from their entry to their finale, their four secrets found');
+  } catch (e) { fail(e.message); }
+  // ---- the part "sky-late": the steps of the Sky Islands after their items, from their save done (tools/sky-pass.mjs) ----
+  if (play('sky-late')) try {
+    await publishedBuild();
+    const next = buildWorlds(dist);
+    if (!next.includes('sky')) throw new Error(`the published build ${dist} has no Sky Islands among its next worlds (worlds.json: ${JSON.stringify(next)})`);
+    await worldPass('the late steps of the Sky Islands', dist, join('shots-e2e', 'worlds-published', 'sky-late'), (out) => skyLateEnv(process.env, out), skyLateTimeoutMs(process.env), skyLateProblems,
+      'the Sky Islands of the published build, from their save done: the easel, the potion\'s place, the ask, the wings, the letter, the time of day, the place to sit, the rounds to the hub, the seasons');
   } catch (e) { fail(e.message); }
   if (read.parts.every((x) => NO_PROBE_PARTS.includes(x))) end();
 
