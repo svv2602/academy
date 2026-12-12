@@ -34,6 +34,7 @@ import { dressSweetSpring } from './spring-look';
 import { BED, buildSweetSpringPack } from './spring-pack';
 import { dressSweetAutumn } from './autumn-look';
 import { STOOK, buildSweetSummerPack } from './summer-pack';
+import { buildPinwheels, pinwheelSpots, summerGround, type Pinwheels } from './summer-things';
 import { generateHarvest, showHarvestInWorld } from '../../game/worldtasks/harvest';
 import { PRIZE, buildSweetAutumnPack } from './autumn-pack';
 import { isWinter, season, seasonAsked } from '../../game/season';
@@ -302,10 +303,12 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
   });
   // the life of the land (WORLD-30): candy flowers and sprinkles on the ground, marshmallow bunnies, chocolate fish and
   // gummy snails; after everything with a collider, before the magic, which pales the flowers and livens them all
-  // in the summer the ground of the harvest before Kakao stays bare: a flower there would hide a sheaf or an ear
+  // in the summer the ground of the harvest before Kakao stays bare (a flower there would hide a sheaf or an ear), and
+  // that of the summer's things (./summer-things.ts)
   const miller = FRIENDS.find((c) => c.id === 'kakao')!;
+  const wheels = season.now === 'summer' ? pinwheelSpots(colliders) : [];
   const bare = season.now === 'summer'
-    ? [...colliders, { x: miller.x + Math.sin(miller.heading) * HARVEST_AT, z: miller.z + Math.cos(miller.heading) * HARVEST_AT, r: 2.2 }]
+    ? [...colliders, ...summerGround(wheels), { x: miller.x + Math.sin(miller.heading) * HARVEST_AT, z: miller.z + Math.cos(miller.heading) * HARVEST_AT, r: 2.2 }]
     : colliders;
   const life = buildSweetLife(scene, bare);
   buildSweetGrass(scene, bare);
@@ -520,7 +523,11 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
     buildSweetSpringPack(scene, { groundY: g.groundY, made: save.year?.stickers?.[SPRING_KEY] === true });
   }
   // the harvest of the summer: the sheaves by the mill (./summer-pack.ts), the look as it always was
-  if (season.now === 'summer') buildSweetSummerPack(scene, { groundY: g.groundY, made: save.year?.stickers?.[SUMMER_KEY] === true });
+  let pinwheels: Pinwheels | null = null;
+  if (season.now === 'summer') {
+    buildSweetSummerPack(scene, { groundY: g.groundY, made: save.year?.stickers?.[SUMMER_KEY] === true, wheels });
+    pinwheels = buildPinwheels(scene, wheels, g.groundY);
+  }
   // the fair of the autumn (./autumn-look.ts) and its flags, balloons, cake and pumpkins in one draw call (./autumn-pack.ts)
   if (season.now === 'autumn') {
     dressSweetAutumn(scene, sky.sun);
@@ -621,7 +628,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         // the easel when every piece is found and the picture not set (src/game/easel.ts): after the friends, before the finale
         return g.easel.goal() ?? (finaleItem.done() ? null : shrine);
       }),
-      animate: (_dt, time) => { flies.update(time); hubWay.update(time); player.update(time); },
+      animate: (_dt, time) => { flies.update(time); hubWay.update(time); player.update(time); pinwheels?.update(time); },
       focusDist: () => 6.5,
       beforeRender: (hp) => { sky.sun.position.copy(hp).add(sky.sunOffset); sky.sun.target.position.copy(hp); air.follow(hp, g.renderer, g.camera); },
     },
