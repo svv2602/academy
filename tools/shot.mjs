@@ -4970,9 +4970,11 @@ try {
             await g(() => __game.wardrobe.place(null));
             await has([[50, false], [51, false], [53, false]]).catch(async () => fail(`with no season told her winter set stays: ${await drawn()}`));
             console.log('her season wear in the shop: 8 tiles with pictures; the jacket tried on, the scarf off and on, the raincoat a gift; the season of her place after');
-            await tap('#shopItems [data-her-wear=hair-braids]'); await calm();
+            // a hairdo not hers (the braids are bought above, a tap would wear them): tried on, the shop closed - her own
+            // dress and hair again (the body, her hair, her dress: hero.ts partsOf)
+            await tap('#shopItems [data-her-wear=hair-curls]'); await calm();
             await tap('#shopDone'); await calm();
-            if ((await drawn()) !== '0,1,11') fail(`closed without buying, the braids tried on stay: ${await drawn()}`);
+            if ((await drawn()) !== '0,1,2') fail(`closed without buying, the curls tried on stay: ${await drawn()}`);
             await page.click('#btnBook'); await calm(); await tap('#btnShop'); await calm();
           } finally {
             await g((w) => { __game.wardrobe.restore(w); __game.hud(); }, keptWear);   // restore stores the save; the stars as before the block

@@ -48,6 +48,7 @@ import { VIEWPORTS, chromePath, GL_ARGS } from './chrome.mjs';
 import { gameWaits } from './game-wait.mjs';
 import { ART_BANK, CLIP_BANKS, artRevisions, clipRevisions } from './clip-revisions.mjs';
 import { failedRequest } from './cancelled.mjs';
+import { PROLOGUE_WORLD, PROLOGUE_ID } from './e2e-saves.mjs';
 
 const [distArg = 'dist'] = process.argv.slice(2);
 const usage = (msg) => { console.error(`[update] ${msg}\nUsage: node tools/update.mjs [distDir]`); process.exit(2); };
@@ -196,6 +197,13 @@ try {
     try { navigator.serviceWorker?.addEventListener('controllerchange', () => { window.__controllerChanges++; }); } catch { /* about:blank */ }
   });
 
+  // The prologue (src/game/prologue.ts) plays at "Play" for a save that has not seen it, over the buttons this script
+  // taps: every "Play" here goes with the mark of it seen, as every save of tools/e2e-saves.mjs but its own piece's.
+  const prologueSeen = (p) => p.evaluate(([w, id]) => {
+    const s = __game.save, x = (s.worlds[w] ??= { quests: {}, final: false, starsTaken: [], flags: {}, pos: null });
+    x.flags = { ...x.flags, [id]: true };
+  }, [PROLOGUE_WORLD, PROLOGUE_ID]);
+
   // ---- 1. build A: the worker takes the page, "Play" ----
   step = '1. build A';
   const log = { navigations: 0 };
@@ -234,6 +242,7 @@ try {
   // step - the walkthrough's own lever (__game.ach.hold, ?debug only), the game itself never holds them.
   await page.waitForFunction(() => !!window.__game, null, { timeout: T(30000) }); /* clock: page-load */
   await page.evaluate(() => __game.ach.hold());
+  await prologueSeen(page);
   await page.click('#play');
   // A new save's introduction (WORLD-13, played through in the walkthrough's piece world1) comes first: skipped here.
   await page.waitForFunction(() => !!window.__game && (!!__game.story?.active || !document.querySelector('#bubble').classList.contains('hidden')), null, { timeout: T(30000) }); /* clock: page-load */
@@ -431,6 +440,7 @@ try {
     const until = (what, test, arg) => blank.waitForFunction(test, arg, { timeout: T(60000) }) /* clock: page-load */
       .catch(async () => fail(`the button of the update: ${what} - the view says ${JSON.stringify(await say())}`));
     await blank.evaluate(() => __game.ach.hold());
+    await prologueSeen(blank);
     await blank.click('#play');
     await blank.waitForFunction(() => !document.querySelector('#btnBook').classList.contains('hidden') && document.querySelector('#start').classList.contains('hidden'), null, { timeout: T(90000) }); /* clock: page-load */
     if (await blank.evaluate(() => !!__game.story?.active)) await blank.evaluate(() => __game.story.skip());
@@ -527,6 +537,7 @@ try {
     serving = copyE;
     await resetNavs(blank, logB);
     await blank.evaluate(() => { __game.ach.hold(); __game.brk.hold(); });
+    await prologueSeen(blank);
     await blank.click('#play');
     await blank.waitForFunction(() => !document.querySelector('#btnBook').classList.contains('hidden') && document.querySelector('#start').classList.contains('hidden'), null, { timeout: T(90000) }); /* clock: page-load */
     if (await blank.evaluate(() => !!__game.story?.active)) await blank.evaluate(() => __game.story.skip());
@@ -597,6 +608,7 @@ try {
     if (!near(afterE.pos)) lost(`build E: the save keeps her at ${JSON.stringify(afterE.pos)}, not where she stood (${JSON.stringify(leftAt)})`);
     // "Play": she stands where she stood
     await blank.evaluate(() => { __game.ach.hold(); __game.brk.hold(); });
+    await prologueSeen(blank);
     await blank.click('#play');
     await blank.waitForFunction(() => document.querySelector('#start').classList.contains('hidden'), null, { timeout: T(90000) }); /* clock: page-load */
     const stands = await blank.evaluate(() => [__game.hero.root.position.x, __game.hero.root.position.z]);
