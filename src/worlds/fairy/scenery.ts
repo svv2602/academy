@@ -12,7 +12,7 @@ import type { MagicCount, MagicGlow } from './magic';
 import { buildRedFlowers } from './red-flowers';
 import { grassTufts, type TuftLook } from '../../game/meadow/meadow';
 import { isWinter } from '../../game/season';
-import { FLOWER_FROST } from '../../game/snow';
+import { FLOWER_FROST, markLeafCards } from '../../game/snow';
 import { clearOfSnowman } from './winter-pack';
 import { TREE_KIND, treeTrunks } from './drawing-place';
 import { lamp } from '../../game/daytime';
@@ -26,7 +26,7 @@ export const SIGN_H = 2.1;
 const SIGN_STEM = 0.25 * SIGN_H;
 
 /** True where nothing should grow: paths, the pond, quest spots, buildings. */
-function reserved(x: number, z: number, margin: number) {
+export function reserved(x: number, z: number, margin: number) {
   if (pathDist(x, z) < 1.6 + margin) return true;
   if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 1 + margin) return true;
   if (Math.hypot(x - CASTLE.x, z - CASTLE.z) < 15 + margin) return true;
@@ -44,6 +44,13 @@ export const NEAR_TREES: readonly (readonly [string, number, number])[] = [
   ['CommonTree1', 8, 3], ['CommonTree2', 7.5, 3], ['CommonTree3', 6.5, 3], ['CommonTree4', 7, 3], ['CommonTree5', 6, 3],
   ['TwistedTree1', 7, 1], ['TwistedTree2', 6.5, 1], ['Pine5', 7.5, 2], ['Pine2', 9, 1],
 ];
+/**
+ * The trees of NEAR_TREES that are spruces (Pine5, Pine2): their needles share the kit's atlas with the leafy trees, so
+ * they take a material of their own (instancedParts `kind`) and keep their green in the spring and the autumn (WORLD-31).
+ */
+export const SPRUCES: ReadonlySet<number> = new Set(NEAR_TREES.flatMap(([n], i) => (/^Pine/.test(n) ? [i] : [])));
+/** How much of the spring's bloom and the autumn's colours the leafy under-growth takes (ferns, big leaves; src/game/snow.ts). */
+export const UNDERGROWTH_LEAF = 0.5;
 /** The tree of NEAR_TREES the acorns of the collections hang on (CommonTree1: a bare trunk under a high crown). */
 const OAK = 0;
 /** m: a tree of the acorns takes the place of the near tree of the valley within this of it. */
@@ -123,7 +130,8 @@ export function placeTrees(rnd: () => number, density: number) {
 
 export async function buildScenery(scene: THREE.Scene, density: number) {
   const rnd = mulberry32(2024);
-  const tree = propMaterial(0.0035), solid = propMaterial(), castleMat = propMaterial();
+  // the far spruce keeps a material of its own: the far leafy trees' one takes the colours of the spring and the autumn
+  const tree = propMaterial(0.0035), spruce = propMaterial(0.0035), solid = propMaterial(), castleMat = propMaterial();
   // The buildings (the fairy's house, the castle, the well, the gazebo; the stumps and the lilies) dissolve at the lens
   // and are looked through where they stand between the camera and her (src/core/materials.ts fadeAtCamera) - the
   // castle by a narrower window: a wide hole in it shows its empty inside and its far wall.
@@ -151,11 +159,18 @@ export async function buildScenery(scene: THREE.Scene, density: number) {
 
   const { nearItems, farItems, placed, grove, swapped, drawing } = placeTrees(rnd, density);
   for (const t of [...placed, ...grove, ...drawing]) if (t.collide) colliders.push({ x: t.x, z: t.z, r: 0.6 });
-  nearTrees.forEach((parts, i) => instancedParts(scene, height, parts, nearItems[i], 0.0035, true));
-  farGeos.forEach((g, i) => instanced(scene, height, g, tree, farItems[i], false));
+  // the leaf cards of the leafy trees bloom in the spring and turn in the autumn (src/game/snow.ts markLeafCards)
+  nearTrees.forEach((parts, i) => {
+    const cells = instancedParts(scene, height, parts, nearItems[i], 0.0035, true, 0, 1, SPRUCES.has(i) ? 'spruce' : '');
+    if (!SPRUCES.has(i)) markLeafCards(cells);
+  });
+  tree.userData.leafy = true;
+  farGeos.forEach((g, i) => instanced(scene, height, g, /PineTree/.test(FAR_TREES[i][0]) ? spruce : tree, farItems[i], false));
   // the trees the acorns of the collections hang on (PLAY-25, ./collect.ts), of the valley's own kind, in place of others
   // (placeTrees); their shadows are cast near her only (./index.ts OAK_SHADOW)
-  for (const c of instancedParts(scene, height, nearTrees[OAK], OAKS.map((p, i) => ({ x: p.x, z: p.z, s: p.h / NEAR_TREES[OAK][1], rot: i * 2.3 })), 0.0035, true)) c.mesh.name = 'acorn-oak';
+  const oaks = instancedParts(scene, height, nearTrees[OAK], OAKS.map((p, i) => ({ x: p.x, z: p.z, s: p.h / NEAR_TREES[OAK][1], rot: i * 2.3 })), 0.0035, true);
+  for (const c of oaks) c.mesh.name = 'acorn-oak';
+  markLeafCards(oaks);
   buildCollectProps(scene);
 
   const scatter = (n: number, margin: number, ok?: (x: number, z: number) => boolean, maxR = WORLD_R - 6, rand = rnd) => {
@@ -182,7 +197,8 @@ export async function buildScenery(scene: THREE.Scene, density: number) {
   const rocks = split(scatter(40 * density, 1.5, undefined, 56), 3).map(clear);
   rocks.flat().forEach((r) => { if (r.s > 1.05) colliders.push({ x: r.x, z: r.z, r: r.s * 0.45 }); });
   rocks.forEach((it, i) => instancedParts(scene, height, rocks3[i], it, 0, true));
-  split(scatter(60 * density, 1.2, undefined, 56), 2).map(clear).forEach((it, i) => instancedParts(scene, height, bushes[i], it, 0.03, true));
+  // the bushes are leaves all over: the whole of them blooms and turns
+  split(scatter(60 * density, 1.2, undefined, 56), 2).map(clear).forEach((it, i) => { for (const { mesh } of instancedParts(scene, height, bushes[i], it, 0.03, true)) for (const m of [mesh.material].flat()) m.userData.leafy = true; });
   instanced(scene, height, stumpGeo, solid, scatter(8, 2).filter((s) => clearOfFinds(s.x, s.z) && clearOfNotes(s.x, s.z)), true);
 
   // Under-growth: ferns and big leaves hug the trees, clover carpets the open meadow.
@@ -191,8 +207,10 @@ export async function buildScenery(scene: THREE.Scene, density: number) {
   const nearTree = (x: number, z: number) => [...placed, ...swapped].some((p) => Math.hypot(p.x - x, p.z - z) < 4.5);
   // In the winter (WORLD-31 step 1) the clover is under the snow (scattered all the same: the chance of what follows
   // stays as it was) and the rest stands out of it frosted, half white (src/game/snow.ts).
-  const frost = (cells: { mesh: THREE.InstancedMesh }[]) => { for (const { mesh } of cells) mesh.userData.snowK = UNDERGROWTH_FROST; };
-  split(scatter(110 * density, 0.4, nearTree, 56), 2).map(snowClear).forEach((it, i) => frost(instancedParts(scene, height, smalls[i === 0 ? 0 : 3], it, 0.25, false, 46)));
+  // in the spring and the autumn the ferns and the big leaves take the season's colours, a half of them (UNDERGROWTH_LEAF)
+  const frost = (cells: { mesh: THREE.InstancedMesh }[]) => { for (const { mesh } of cells) mesh.userData.snowK = UNDERGROWTH_FROST; return cells; };
+  const leafy = (cells: { mesh: THREE.InstancedMesh }[]) => { for (const { mesh } of cells) mesh.userData.leafK = UNDERGROWTH_LEAF; };
+  split(scatter(110 * density, 0.4, nearTree, 56), 2).map(snowClear).forEach((it, i) => leafy(frost(instancedParts(scene, height, smalls[i === 0 ? 0 : 3], it, 0.25, false, 46))));
   split(scatter(110 * density, 0.2, undefined, 50), 2).forEach((it, i) => { if (!winter) instancedParts(scene, height, smalls[1 + i], it, 0, false, 40); });
   // its purple leaves were the loudest colour of the valley, louder than its stars and friends (WORLD-10): greyed to a third
   // in the winter under the snow, as the clover: flat on the ground, frosted it showed as grey ghosts of leaves

@@ -13,8 +13,8 @@
 //      deer walk round the Tree; both cards of the customs open; the book's «Карта року»: twenty cells, the winter's
 //      sticker got, the cards pressed show their line;
 //   6. the amulet «Колесо року» (step 3): the Tree marked in bloom, the hub entered again - the Queen gives it (the save
-//      keeps it), the stones stand at the open arches; the fairies' summer chosen by its stone, the dark spring refused;
-//      the fairies entered in the summer while the winter is pinned; back in the hub the choice is gone.
+//      keeps it), the stones stand at the open arches; the fairies' autumn chosen by its stone - its leaves turned and its pack, a dark stone (if any) refused;
+//      the fairies entered in the autumn while the winter is pinned; back in the hub the choice is gone.
 // The summer is pinned back at the end (from the next load); the save keeps what the block won.
 
 import { blockerProblems } from './world-pass.mjs';
@@ -173,23 +173,33 @@ export async function seasonsBlock(x) {
   if (a1.a.gift.said.join(' ') !== 'queen_amulet hub_amulet') fail(`the gift said "${a1.a.gift.said.join(' ')}"`);
   if (!a1.a.shown || !a1.a.stones?.length || a1.a.stones.length % 4) fail(`the stones after the gift: ${JSON.stringify(a1.a.stones?.length)} shown ${a1.a.shown}`);
   const fairyStones = a1.a.stones.filter((x) => x.world === 'fairy').map((x) => `${x.season}:${x.lit ? 'lit' : 'dark'}`).join(' ');
-  if (fairyStones !== 'winter:lit spring:dark summer:lit autumn:dark') fail(`the stones of the fairies' arch: ${fairyStones}`);
+  // the first world is made for every season (src/game/season.ts READY, WORLD-31 part b): its four stones are lit
+  if (fairyStones !== 'winter:lit spring:lit summer:lit autumn:lit') fail(`the stones of the fairies' arch: ${fairyStones}`);
+  const darkStone = a1.a.stones.find((x) => !x.lit);
   await rest('the gift');
   // seen from the glade: the fairies' arch ahead of her
   await g(() => { __game.teleport(0, 6.5); __game.cam.yaw = Math.PI; });
   await cameraRests(); await calm(); await shot('season-amulet-stones');
-  if (await g(() => __game.hub.choose('fairy', 'spring'))) fail('the dark stone of the spring was chosen');
-  if (!(await g(() => __game.hub.choose('fairy', 'summer')))) fail('the lit stone of the summer was refused');
+  if (darkStone && (await g(([w, s]) => __game.hub.choose(w, s), [darkStone.world, darkStone.season]))) fail(`the dark stone of ${darkStone.world} ${darkStone.season} was chosen`);
+  if (!(await g(() => __game.hub.choose('fairy', 'autumn')))) fail('the lit stone of the autumn was refused');
   if ((await g(() => __game.travel('fairy'))) !== true) fail('the change of world to the fairies was refused');
   if (!(await gameUntil(() => __game.world === 'fairy' && !__game.transitioning, null, 90))) fail('not in the fairies after 90 s of game time');
   const chosen = await state();
-  if (chosen.now !== 'summer' || chosen.pinned !== 'winter') fail(`the fairies chosen in the summer show "${chosen.now}" (the real season pinned "${chosen.pinned}")`);
-  await cameraRests(); await calm(); await shot('season-amulet-summer');
+  if (chosen.now !== 'autumn' || chosen.pinned !== 'winter') fail(`the fairies chosen in the autumn show "${chosen.now}" (the real season pinned "${chosen.pinned}")`);
+  // the autumn of the first world: its leaves turned (the leafy materials covered) and its things in one pack
+  const autumn = await g(() => {
+    let leafy = 0;
+    __game.scene.traverse((o) => { if (o.isMesh) for (const m of [o.material].flat()) if (m.userData.leafy && /leaf1/.test(m.customProgramCacheKey?.() ?? '')) leafy++; });
+    const pack = __game.scene.getObjectByName('autumn-pack');
+    return { leafy, pack: pack?.geometry.attributes.position.count ?? 0, snow: !!__game.scene.getObjectByName('winter-pack') };
+  });
+  if (!(autumn.leafy > 0) || !(autumn.pack > 0) || autumn.snow) fail(`the fairies' autumn: ${JSON.stringify(autumn)} (leafy materials turned, the autumn's pack, no winter's)`);
+  await cameraRests(); await calm(); await shot('season-amulet-autumn');
   if ((await g(() => __game.travel('hub'))) !== true) fail('the change of world back to the hub was refused');
   if (!(await gameUntil(() => __game.world === 'hub' && !__game.transitioning, null, 90))) fail('not in the hub after 90 s of game time');
   const left = await g(() => __game.hub.amulet().chosen);
   if (left.world !== null) fail(`the choice is kept after the entry: ${JSON.stringify(left)}`);
   await g(() => __game.season.set(null));
   if (errors.length) console.log(`seasons: ${mode}: ${errors.length} problem(s) so far`);
-  console.log(`seasons: the pack brought; the summer without snow; the winter pinned - ${s.snow} materials in snow, the cat's word said and kept; the fox's snowman of ${balls} balls - a wrong move (rung ${rung}), solved: +3 stars, the sticker kept; after a reload the snowman in the pack (${plain} -> ${made} vertices); the hub's winter evening - the first star, ${walk.of} carollers, both cards open; the map of the year - 20 cells, ${map.got.length} sticker, both cards; the amulet given (${a1.a.stones.length} stones), the fairies entered in the summer by its stone`);
+  console.log(`seasons: the pack brought; the summer without snow; the winter pinned - ${s.snow} materials in snow, the cat's word said and kept; the fox's snowman of ${balls} balls - a wrong move (rung ${rung}), solved: +3 stars, the sticker kept; after a reload the snowman in the pack (${plain} -> ${made} vertices); the hub's winter evening - the first star, ${walk.of} carollers, both cards open; the map of the year - 20 cells, ${map.got.length} sticker, both cards; the amulet given (${a1.a.stones.length} stones), the fairies entered in the autumn by its stone (${autumn.leafy} leafy materials turned, ${autumn.pack} vertices in its pack)`);
 }

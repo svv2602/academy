@@ -73,8 +73,9 @@ import { createStarSearch } from './star-search';
 import { FAIRY_STORIES } from './story';
 import { strings } from './strings';
 import { CRYSTAL, PATCH, POND, SPAWN, WATER_Y, colliders, height, inRoom, pathDist, printAt, raycastGround, resolve } from './terrain';
-import { isWinter, seasonAsked } from '../../game/season';
+import { isWinter, season as seasonNow, seasonAsked } from '../../game/season';
 import { coverScene } from '../../game/snow';
+import { buildSeasonThings } from './season-pack';
 import { COLLECT, DAILY_PLACES, support } from './collect';
 import { voices } from './voices';
 import { perform } from '../../game/hero-acts';
@@ -517,6 +518,13 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     const made = save.year?.stickers?.[WINTER_KEY] === true && fox;
     const sh = fox?.def.heading ?? 0, sd = SNOWMAN_AT - SNOWMAN_AHEAD;
     buildWinterPack(scene, { groundY: g.groundY, snowman: made ? { x: fox.pos.x + Math.sin(sh) * sd, z: fox.pos.z + Math.cos(sh) * sd, facing: sh } : null });
+  } else if (seasonNow.now === 'spring' || seasonNow.now === 'autumn') {
+    // the spring and the autumn (WORLD-31 part b): the leaves the scenery marked bloom or turn (./scenery.ts), the same
+    // things passed as in the winter
+    const p = new THREE.Vector3();
+    coverScene(scene, (o) => o === hero.root || o === g.cat.root || (o.getWorldPosition(p), inRoom(p.x, p.z) || p.y < WATER_Y - 0.1));
+    // the things of the season in one draw call (./season-pack.ts): a basket of eggs and willow, or pumpkins, leaves and a sheaf
+    buildSeasonThings(scene, seasonNow.now, g.groundY);
   }
   return {
     frame, debug, book, lines: LINES, hud: () => `${shardCount(ws)}/${QUESTS.length}`, gear: characters.gear, items: () => items,

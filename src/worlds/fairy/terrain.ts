@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { cloudShade } from '../../game/cloud-shade';
 import { uTime } from '../../core/materials';
 import { fbm, lerp, smoothstep, vnoise } from '../../core/util';
-import { isWinter } from '../../game/season';
+import { isWinter, season, type Season } from '../../game/season';
 import type { PrintGround } from '../../game/hero-prints';
 import { CASTLE, POND, ROOM, WORLD_R } from './layout';
 
@@ -93,10 +93,20 @@ export function printAt(x: number, z: number, winter = isWinter()): PrintGround 
   return h < WATER_Y + 0.25 ? 'mud' : 'sand';
 }
 
-export function groundColor(x: number, z: number, out: THREE.Color, winter = isWinter()) {
+/**
+ * The grass of the spring (WORLD-31 part b): young, lighter and fresher than the summer's; of the autumn: dried to gold
+ * in its light patches, still green in its hollows.
+ */
+const GRASS: Partial<Record<Season, readonly [THREE.Color, THREE.Color, THREE.Color]>> = {
+  spring: [C('#7fd25a'), C('#b7e66c'), C('#5cbc58')],
+  autumn: [C('#8fb24e'), C('#d2c260'), C('#6f9c4a')],
+};
+
+export function groundColor(x: number, z: number, out: THREE.Color, winter = isWinter(), now: Season = season.now) {
   const n = fbm(x * 0.07 + 3, z * 0.07 + 9, 3), n2 = vnoise(x * 0.9, z * 0.9);
+  const [gA, gB, gC] = GRASS[now] ?? [grassA, grassB, grassC];
   if (winter) out.copy(snowA).lerp(snowB, smoothstep(0.45, 0.8, n) * 0.8).lerp(snowC, smoothstep(0.6, 0.95, n2) * 0.4);
-  else out.copy(grassA).lerp(grassB, smoothstep(0.35, 0.7, n)).lerp(grassC, smoothstep(0.55, 0.9, n2) * 0.35);
+  else out.copy(gA).lerp(gB, smoothstep(0.35, 0.7, n)).lerp(gC, smoothstep(0.55, 0.9, n2) * 0.35);
   out.lerp(winter ? pathW : pathC, 1 - smoothstep(0.9, 1.9, pathDist(x, z)));
   const dp = Math.hypot(x - POND.x, z - POND.z);
   out.lerp(winter ? shoreW : sand, 1 - smoothstep(POND.r + 0.2, POND.r + 2.2, dp + (n2 - 0.5)));
