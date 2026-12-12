@@ -1074,6 +1074,15 @@ describe('recorded clips', () => {
       date: '2026-12-09', word: '«две реплики кота ночью - годятся»', why: 'heard back in Latin letters ("Dobro horanku!"), 0.077',
       text: 'Доброго ранку!',
     },
+    // «Заповідник» (world 6): the customer heard its lowest lines, 2026-12-12
+    'reserve/kovzanchyk_rink_go@Leda': {
+      date: '2026-12-12', word: '«по клипам - все ок»', why: 'the drawn-out «Їду-у-у» heard back in a Russian way ("Готово. Еду!"), 0.75',
+      text: 'Готово? Їду-у-у!',
+    },
+    'reserve/leleka_again_1@Sulafat': {
+      date: '2026-12-12', word: '«3-оставить»', why: 'the stork\'s line heard back in a Belarusian way ("Це цяня ўжо майже одужало…"), 0.81',
+      text: 'Чайченя вже майже одужало. Бачиш, як махає крилом?',
+    },
   };
 
   it('every clip was heard back as its text (voice/qa.json has no score below 0.85), but those the customer took by ear', () => {
