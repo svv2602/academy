@@ -9,6 +9,7 @@
  * open it, to wire the close button (`showClose` in src/ui/ui.ts) and to call `update` in its frame.
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { WorldScope } from '../scope';
 import { sort, type SortSpec } from '../tasks/sort';
 import { hintOf, type ShownHint } from '../taskviews/flow';
@@ -114,7 +115,7 @@ export function showSortInWorld(scene: THREE.Scene, spec: SortSpec, at: SortPlac
   const blooms = new Map<string, THREE.BufferGeometry>();
   const bloom = (key: string) => {
     let b = blooms.get(key);
-    if (!b) { b = slab(figureOf(key, colors.indexOf(key)).shape, 0.36, 0.12).rotateX(-0.6).rotateY(at.facing); blooms.set(key, b); owned.push(b); }
+    if (!b) { b = slab(figureOf(key, colors.indexOf(key)).shape, 0.32, 0.12).rotateX(-0.6).rotateY(at.facing); blooms.set(key, b); owned.push(b); }
     return b;
   };
   // The crystal floats over the middle of the pedestals (not over the arc's centre behind them, where the character stands
@@ -124,7 +125,40 @@ export function showSortInWorld(scene: THREE.Scene, spec: SortSpec, at: SortPlac
   const float = o.look === 'flowers' ? 1.2 : 1.5;
   crystal.position.copy(over).y += float;
   group.add(crystal);
-  if (o.look === 'flowers') crystal.add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.5, 6).translate(0, -0.55, 0), figureMat('#6fbf6a')));
+  // the candy flower: petals of the head's own colour round it, a dark rim keeping the head's shape (the feature to
+  // sort by) apart from them, a stick with two leaves. Nothing of it is near white: the bloom turns that into balls.
+  let corolla: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null;
+  const rim = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ roughness: 0.8 }));
+  const rims = new Map<string, THREE.BufferGeometry>();
+  const rimOf = (key: string) => {
+    let r = rims.get(key);
+    if (!r) { r = slab(figureOf(key, colors.indexOf(key)).shape, 0.41, 0.06).translate(0, 0, -0.05).rotateX(-0.6).rotateY(at.facing); rims.set(key, r); owned.push(r); }
+    return r;
+  };
+  if (o.look === 'flowers') {
+    const stem = figureMat('#5cb85c');
+    crystal.add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.55, 6).translate(0, -0.66, 0), stem));
+    const leaf = new THREE.SphereGeometry(0.16, 8, 5).scale(1.25, 0.45, 0.25);
+    for (const side of [-1, 1]) {
+      const l = new THREE.Mesh(leaf, stem);
+      l.position.set(side * 0.17 * Math.cos(at.facing), -0.62, -side * 0.17 * Math.sin(at.facing));
+      l.rotation.set(0, at.facing, side * 0.45, 'YXZ');
+      crystal.add(l);
+    }
+    owned.push(leaf);
+    const petal = new THREE.SphereGeometry(0.15, 8, 5).scale(1.5, 0.75, 0.25), petals = new THREE.BufferGeometry();
+    const parts = Array.from({ length: 8 }, (_, i) => {
+      const a = (i / 8) * Math.PI * 2;
+      return petal.clone().translate(0.46, 0, -0.1).rotateZ(a);
+    });
+    petals.copy(mergeGeometries(parts)!).rotateX(-0.6).rotateY(at.facing);
+    for (const x of parts) x.dispose();
+    petal.dispose();
+    const petalMat = new THREE.MeshStandardMaterial({ roughness: 0.8 });
+    corolla = new THREE.Mesh(petals, petalMat);
+    owned.push(petals, petalMat, rim.material);
+    crystal.add(corolla, rim);
+  }
   const showCrystal = () => {
     const color = queue[st.pos] ?? null;
     crystal.userData = { color };
@@ -132,7 +166,12 @@ export function showSortInWorld(scene: THREE.Scene, spec: SortSpec, at: SortPlac
     if (color) {
       const paint = o.look === 'flowers' ? figureOf(color, colors.indexOf(color)).color : SORT_COLORS[color] ?? '#ffffff';
       crystalMat.color.set(paint); crystalMat.emissive.set(paint);
-      if (o.look === 'flowers') crystal.geometry = bloom(color);
+      if (corolla) {
+        crystal.geometry = bloom(color);
+        rim.geometry = rimOf(color);
+        rim.material.color.set(paint).multiplyScalar(0.3);
+        corolla.material.color.set(paint).multiplyScalar(0.7);
+      }
     }
   };
   showCrystal();
@@ -166,7 +205,17 @@ export function showSortInWorld(scene: THREE.Scene, spec: SortSpec, at: SortPlac
     }
     // The crystal lands on its pedestal, the next one shows up.
     const gem = new THREE.Mesh(o.look === 'flowers' ? bloom(queue[st.pos - 1]) : gemGeo, crystalMat.clone());
-    if (o.look === 'flowers') gem.scale.setScalar(0.5);
+    if (o.look === 'flowers') {
+      gem.scale.setScalar(0.5);
+      if (corolla) {
+        const key = queue[st.pos - 1], paint = new THREE.Color(figureOf(key, colors.indexOf(key)).color);
+        const petalMat = corolla.material.clone(), rimMat = rim.material.clone();
+        petalMat.color.copy(paint).multiplyScalar(0.7);
+        rimMat.color.copy(paint).multiplyScalar(0.3);
+        owned.push(petalMat, rimMat);
+        gem.add(new THREE.Mesh(corolla.geometry, petalMat), new THREE.Mesh(rimOf(key), rimMat));
+      }
+    }
     gem.position.set(0, TOP + 0.2 + 0.3 * (p.userData.sorted as number)++, 0);
     p.add(gem);
     pulse = null; trying = null; own = null; crystalMat.emissiveIntensity = glow;

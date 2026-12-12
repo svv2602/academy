@@ -31,7 +31,7 @@ import { buildScenery } from './scenery';
 import { dressSweetWinter } from './winter-look';
 import { buildSweetWinterPack } from './winter-pack';
 import { dressSweetSpring } from './spring-look';
-import { buildSweetSpringPack } from './spring-pack';
+import { BED, buildSweetSpringPack } from './spring-pack';
 import { isWinter, season, seasonAsked } from '../../game/season';
 import { generate as generateSort, generateTwo } from '../../game/tasks/sort';
 import { ladder } from '../../game/tasks/types';
@@ -607,7 +607,8 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
           { name: 'season-winter-room', where: 'the room', x: room.doorIn.x, z: room.doorIn.z, budget: false },
         ] },
         // the other seasons of the land, checked the same way: the season, its pack's mesh, its request's resident and task
-        seasonChecks: { spring: { key: SPRING_KEY, resident: 'polosatik', task: 'sort', spots: [
+        seasonChecks: { spring: { key: SPRING_KEY, resident: 'polosatik', task: 'sort',
+          kept: { x: BED.x + 0.8, z: BED.z + 3.4, look: { x: BED.x - 1.2, z: BED.z + 0.6 } }, spots: [
           { name: 'season-spring-fountain', where: 'the fountain and the figurine', x: ZONES.square.x - 4, z: ZONES.square.z + 10 },
         ] } },
         // the map as the measurements of the grey build read it (tools/sweet-grey.mjs): its stretch, zones, ways,

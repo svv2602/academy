@@ -1,6 +1,6 @@
 /**
  * The things of the spring of the Sweet Land (WORLD-31 step 5, docs/worlds/seasons.md: candy trees in blossom - one pack
- * a place): candy trees in flower at the square and in the candy garden, clumps of tulips, and once Polosatik's flowers
+ * a place): candy trees in flower at the square and in the candy garden, lollipops in corollas of petals by the way in, clumps of tulips, and once Polosatik's flowers
  * are planted (their sticker in the save) the flower bed by him. One geometry of vertex colours under one material: one
  * draw call, built once on the entry into the spring. No shader of a season on it (src/game/snow.ts).
  */
@@ -15,6 +15,11 @@ const by = (zone: 'square' | 'garden', x: number, z: number): Spot => ({ x: ZONE
 export const TREES: readonly Spot[] = [
   by('square', 7, -8), by('square', 9.5, 7), by('square', -8, -4.5),
   by('garden', 6.5, -7), by('garden', -6.5, 0.5), by('garden', 9, 7),
+];
+/** The candy lollipops in a corolla of petals: by the way in and round the fountain, where the spring is seen first. */
+export const LOLLIES: readonly Spot[] = [
+  by('square', -3.5, 2), by('square', 4, 3.5), by('square', -6.5, 2), by('square', -9.5, 3),
+  by('square', -2, -4), by('square', 4.5, -6), by('square', -9.5, 7),
 ];
 /** The clumps of tulips. */
 export const TULIPS: readonly Spot[] = [
@@ -52,6 +57,27 @@ function tree(kind: number): Part[] {
     // spread over the crown, none under it
     const up = 1 - (1.4 * (i + 0.5)) / n, side = Math.sqrt(1 - up * up), a = i * 2.399;
     out.push(...blossom(new THREE.Vector3(Math.cos(a) * side, up, Math.sin(a) * side), y, 0.76, BLOOMS[(kind + 1 + (i % 3)) % BLOOMS.length]));
+  }
+  return out;
+}
+
+const PASTEL = ['#ff9ec4', '#8fd4ff', '#ffd36b', '#c9a2ff'];
+
+/** A candy lollipop in blossom at the origin: a white stick, a round candy with a swirl ring, petals all round its rim. */
+function lolly(kind: number): Part[] {
+  const color = PASTEL[kind % PASTEL.length], y = 2.6;
+  const out: Part[] = [
+    [new THREE.CylinderGeometry(0.07, 0.09, y, 6).translate(0, y / 2, 0), CREAM],
+    [new THREE.CylinderGeometry(0.62, 0.62, 0.26, 16).rotateX(Math.PI / 2).translate(0, y, 0), color],
+  ];
+  // the swirl and the heart, on both faces
+  for (const side of [-1, 1]) {
+    out.push([new THREE.TorusGeometry(0.34, 0.06, 5, 16).translate(0, y, side * 0.14), CREAM]);
+    out.push([new THREE.OctahedronGeometry(0.13).scale(1, 1, 0.6).translate(0, y, side * 0.15), HEART]);
+  }
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    out.push([new THREE.OctahedronGeometry(0.24).scale(1, 0.68, 0.5).rotateZ(a).translate(Math.cos(a) * 0.76, y + Math.sin(a) * 0.76, 0), i % 2 ? '#ffffff' : '#ffc6dd']);
   }
   return out;
 }
@@ -101,6 +127,7 @@ export interface SweetSpringPlaces {
 export function buildSweetSpringPack(scene: THREE.Scene, p: SweetSpringPlaces): THREE.Mesh {
   const parts: Part[] = [];
   TREES.forEach((t, i) => parts.push(...stand(tree(i), t.x, p.groundY(t.x, t.z), t.z)));
+  LOLLIES.forEach((t, i) => parts.push(...stand(lolly(i), t.x, p.groundY(t.x, t.z), t.z)));
   TULIPS.forEach((t, i) => parts.push(...stand(clump(i), t.x, p.groundY(t.x, t.z), t.z)));
   if (p.made) parts.push(...stand(bed(), BED.x, p.groundY(BED.x, BED.z), BED.z));
   const geo = paint(parts);

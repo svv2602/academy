@@ -7,14 +7,14 @@ import { FIGURE_AT, HALF_AT, TURN_AT } from './figure';
 import { CAROUSEL, FOUNTAIN, HALF, SPAWN, TREE_ARCH, ZONES } from './layout';
 import { buildScenery } from './scenery';
 import { colliders, groundColor, pathDist } from './terrain';
-import { BED, TREES, TULIPS, buildSweetSpringPack } from './spring-pack';
+import { BED, LOLLIES, TREES, TULIPS, buildSweetSpringPack } from './spring-pack';
 
 vi.mock('../../game/fx', () => ({ glowTex: null, Sparks: class {} }));
 
 const polosatik = FRIENDS.find((c) => c.id === 'polosatik')!;
 const near = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 const ahead = (d: number) => ({ x: polosatik.x + Math.sin(polosatik.heading) * d, z: polosatik.z + Math.cos(polosatik.heading) * d });
-const things = [...TREES.map((t, i) => ({ ...t, r: 1, what: `tree ${i}` })), ...TULIPS.map((t, i) => ({ ...t, r: 0.4, what: `tulips ${i}` })), { ...BED, r: 0.9, what: 'bed' }];
+const things = [...LOLLIES.map((t, i) => ({ ...t, r: 0.8, what: `lollipop ${i}` })), ...TREES.map((t, i) => ({ ...t, r: 1, what: `tree ${i}` })), ...TULIPS.map((t, i) => ({ ...t, r: 0.4, what: `tulips ${i}` })), { ...BED, r: 0.9, what: 'bed' }];
 
 describe('the spring of the Sweet Land (WORLD-31)', () => {
   afterEach(() => { colliders.length = 0; });
@@ -42,7 +42,7 @@ describe('the spring of the Sweet Land (WORLD-31)', () => {
     expect(before.name).toBe('spring-pack');
     expect((before.material as THREE.Material).userData.noSnow).toBe(true);
     expect(tris(after)).toBeGreaterThan(tris(before));
-    expect(tris(after)).toBeLessThan(8000);
+    expect(tris(after)).toBeLessThan(12000);
   });
 
   it('mint lies among the sugar in the spring', () => {

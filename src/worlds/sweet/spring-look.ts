@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 
 /** The lights' colours in the spring. */
-export const SWEET_SPRING_LIGHT = { sun: '#fff6e8', sky: '#f1f6ff', ground: '#d0e8a8' } as const;
+export const SWEET_SPRING_LIGHT = { sun: '#fff6e8', sky: '#ffffff', ground: '#dcffd8' } as const;
 
 export function dressSweetSpring(scene: THREE.Scene, sun: THREE.DirectionalLight): void {
   sun.color.set(SWEET_SPRING_LIGHT.sun);

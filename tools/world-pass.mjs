@@ -2490,7 +2490,11 @@ export async function playWorld(h, o = {}) {
         await enter();
         const made = await lay();
         for (const p of seasonMadeProblems(check, plain, made)) fail(`${season}: ${p}`);
-        await beside(2.5, 6);
+        // where what was made is seen: the check's own place and what the camera looks at, else by the resident
+        if (check.kept) {
+          await stand(check.kept);
+          await g(([f, a]) => { window.__game.cam.yaw = Math.atan2(-(a.x - f.x), -(a.z - f.z)); }, [check.kept, check.kept.look]);
+        } else await beside(2.5, 6);
         await gameSeconds(1.5); await shot(`${pictures}-kept`); await budget('by the resident');
         lateRan.push(`season:${season}`);
         console.log(`${season}: ${mode} ${worldId}: ${s.snow} materials under snow, the request done (+3 stars, kept), ${check.mesh ? `"${check.mesh}" there after` : `in the pack after (${plain.pack} -> ${made.pack} vertices)`}; ${seen.join(', ')}`);

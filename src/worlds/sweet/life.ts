@@ -210,7 +210,7 @@ export const MOTES = { base: 300, full: 600 };
 export const MOTES_LOOK: MotesLook = { color: [1, 0.72, 0.86], second: { color: [1, 0.86, 0.45], share: 0.4 }, size: [0.09, 0.09], height: [0.3, 4], seed: 71 };
 
 /** The motes in the spring (WORLD-31 step 5): petals of the blossom. */
-export const PETAL_LOOK: MotesLook = { ...SEASON_MOTES.spring, seed: 71 };
+export const PETAL_LOOK: MotesLook = { ...SEASON_MOTES.spring!, color: '#ee5c98', second: { color: '#ffffff', share: 0.3 }, size: [0.22, 0.14], height: [0, 5], seed: 71 };
 
 /** The motes in the winter (WORLD-31 step 4): flakes of powder falling slowly round her. */
 export const POWDER_LOOK: MotesLook = { color: [1, 1, 1], size: [0.07, 0.07], height: [0, 9], night: 0, fall: 0.7, seed: 71 };

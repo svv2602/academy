@@ -68,12 +68,14 @@ const sugar = C('#f6dde6'), sugar2 = C('#f2e6d0'), way = C('#e8b070'), choc = C(
 // the winter (WORLD-31 step 4): powder on the sugar, the caramel of the ways under a dusting of it
 const powder = C('#d0d0ea'), powder2 = C('#bfc3e4'), wayPowder = C('#cfa391');
 // the spring (WORLD-31 step 5): mint sprinkled among the pink sugar
-const mint = C('#8ccc7c'), mint2 = C('#eebfd4');
+const mint = C('#72dc9a'), mint2 = C('#a6eeb6'), blush = C('#ffb4d0');
 const SUGAR: Readonly<Partial<Record<Season, readonly [THREE.Color, THREE.Color, THREE.Color]>>> = { winter: [powder, powder2, wayPowder], spring: [mint, mint2, way] };
 /** The colour of the ground: pink and cream sugar, the ways caramel, the river chocolate, the rim whipped cream (grey build). */
 export function groundColor(x: number, z: number, out: THREE.Color, look: Season = season.now): THREE.Color {
   const [first, second, ways] = SUGAR[look] ?? [sugar, sugar2, way];
   out.copy(first).lerp(second, smoothstep(0.35, 0.7, fbm(x * 0.08, z * 0.08, 2)));
+  // the spring's pink: patches with their own edge - mint and pink mixed by halves are grey
+  if (look === 'spring') out.lerp(blush, smoothstep(0.66, 0.72, fbm(x * 0.13 + 9.1, z * 0.13 + 4.3, 2)));
   out.lerp(ways, 1 - smoothstep(0.9, 1.8, pathDist(x, z)));
   if (!onBridge(x, z)) out.lerp(choc, 1 - smoothstep(RIVER_HALF * 0.7, RIVER_HALF + 0.4, riverDist(x, z)));
   return out.lerp(cream, smoothstep(HALF, HALF + 16, Math.hypot(x, z)));

@@ -60,7 +60,7 @@ export const WINTER_CREAM = { color: '#ee9fc6', share: 0.65 };
  * a pink ground; the spring's mint. The white stays under white, or the ground glows into a haze over the frame (the bloom).
  */
 export const SEASON_GROUND: Readonly<Partial<Record<Season, { color: string; share: number }>>> = {
-  winter: { color: '#e4deee', share: 0.65 }, spring: { color: '#98d486', share: 0.8 },
+  winter: { color: '#e4deee', share: 0.65 }, spring: { color: '#96eeb2', share: 0.9 },
 };
 /** The sky, the haze and the light: with no magic, with all the rubies (the grey build's as taken, ./index.ts SKY), with the Ruby back. */
 type Steps = readonly [number, number, number];
@@ -84,6 +84,8 @@ const steps = (h: readonly [string, string, string]) => h.map(linear) as unknown
 export const SWEET_SKY_STEPS: { readonly horizon: readonly [Rgb3, Rgb3, Rgb3]; readonly mid: readonly [Rgb3, Rgb3, Rgb3]; readonly top: readonly [Rgb3, Rgb3, Rgb3] } = {
   horizon: steps(SWEET_SKY_HEX.horizon), mid: steps(SWEET_SKY_HEX.mid), top: steps(SWEET_SKY_HEX.top),
 };
+/** The spring's sky, a clear blue over a pale horizon, and its light haze: the dome's three bands and the air. */
+export const SPRING_SKY = { horizon: '#eaf6ff', mid: '#b4dcff', top: '#94c4f8', haze: '#e6f2ff' } as const;
 export const SUN_POWER: Steps = [2.1, 2.4, 2.55];
 export const HEMI_POWER: Steps = [1.4, 1.5, 1.6];
 /** rad/s: the carousel with all the magic; m/s: the river's current. */
@@ -343,6 +345,11 @@ export function createSweetMagic(g: Pick<Game, 'scene' | 'ws' | 'groundY'>, scop
   const [cream0, cream1, cream2] = CREAM.map((c) => new THREE.Color(c));
   const [bg0, bg1, bg2] = BACKGROUND.map((c) => new THREE.Color(c)), [haze0, haze1, haze2] = HAZE.map((c) => new THREE.Color(c));
   const sparkle = buildSparkle(scene, g.groundY);
+  const rgb = (hex: string) => new THREE.Vector3(...linear(hex));
+  const spring = season.now !== 'spring' ? null : {
+    bands: [[rgb(SPRING_SKY.horizon), 'uH0', 'uH1'], [rgb(SPRING_SKY.mid), 'uM0', 'uM1'], [rgb(SPRING_SKY.top), 'uT0', 'uT1']] as const,
+    back: new THREE.Color(SPRING_SKY.mid), haze: new THREE.Color(SPRING_SKY.haze),
+  };
 
   scope.own(() => {
     for (const { mesh, material } of was) mesh.material = material;
@@ -380,9 +387,11 @@ export function createSweetMagic(g: Pick<Game, 'scene' | 'ws' | 'groundY'>, scop
         (d.uniforms[u1].value as THREE.Vector3).copy(v);
       }
       d.uniforms.uGlow.value = l.ruby;
+      if (spring) for (const [color, ...names] of spring.bands) for (const n of names) (d.uniforms[n].value as THREE.Vector3).copy(color);
     }
     for (const c of creams) c.material.color.copy(cream0).lerp(cream1, Math.min(1, l.cream)).lerp(cream2, Math.max(0, l.cream - 1)).lerp(frost, winter ? WINTER_CREAM.share : 0);
     fog.color.copy(haze0).lerp(haze1, Math.min(1, l.sky)).lerp(haze2, Math.max(0, l.sky - 1));
+    if (spring) { bg.copy(spring.back); fog.color.copy(spring.haze); }
     o.sky.sun.intensity = l.sun;
     if (hemi) (hemi as THREE.HemisphereLight).intensity = l.hemi;
     o.scenery.spin(dt, l.carousel);
