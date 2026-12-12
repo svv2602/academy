@@ -825,6 +825,7 @@ describe('the pass of a world by its description, on a stand-in page (ARCH-16)',
       world: 'meadow', size: 'mobile', online: true, need: 'one item of every kind',
       items: DEFS().map((d) => ({ kind: d.kind, id: d.id, how: d.how })), order: ['toured', 'owl', 'pet', 'well', 'key', 'tale', 'final'], worldTasks: [], worldSkills: {},
       check: null,                                          // a world with no `__game.worldCheck` reports nothing of its own
+      heard: expect.any(Array),                             // the clips it heard start before the reload (the reserve holds them to its lines)
     });
     // the character of a chain of two steps is talked to twice; the other four buttons once each
     expect(r.log.presses).toBe(6);
