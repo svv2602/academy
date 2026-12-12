@@ -110,7 +110,7 @@ export const SPRING_FRY: readonly Swim[] = [
 export const SUMMER_FISH: readonly Swim[] = [
   { ...before(5, -3.5), y: 1.5, r: 1.5, n: 6, size: 1.6 },
   { ...before(9, 2.5), y: 2.1, r: 2, n: 7, size: 1.6 },
-  { x: ZONES.reef.x + 4, y: 1.6, z: ZONES.reef.z + 3, r: 2.4, n: 6, size: 1.4 },
+  { x: ZONES.reef.x + 7, y: 2.2, z: ZONES.reef.z + 1, r: 2.6, n: 6, size: 1.8 },   // on the way in to Bulk
   { x: ZONES.trench.x - 3, y: 1.8, z: ZONES.trench.z + 4, r: 2.4, n: 6, size: 1.4 },
   { x: ZONES.ship.x - 8, y: 1.7, z: ZONES.ship.z + 6, r: 2.4, n: 6, size: 1.4 },
   { x: ZONES.garden.x + 4, y: 1.5, z: ZONES.garden.z - 3, r: 2.2, n: 6, size: 1.4 },
