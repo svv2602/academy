@@ -258,7 +258,12 @@ export const WALK_MINUTES = {
   // jobs of MEASURED (their mean: shop desktop 16.35 min, desktop-tall 19.42, mobile 16.43; finale 18.66, 18.17, 15.73;
   // tasks2 12.3, 11.8, 8.5), the mean time of the blocks that left them taken off or put on (doze: 4.84, 5.77, 3.25 min;
   // the parents' section, the code, the page left and "start again": 8.18, 7.61, 6.13)
-  'desktop shop': 11.5, 'mobile shop': 13.2,
+  // the heroine out of shop into a piece of her own (2026-12-13): the gate 49023791326 (b0844cc7), the jobs desktop 29.2
+  // min (the walkthrough 1714 s, heroine 882) and mobile 28.4 min (1315 s, heroine 603) less her block; hers - her block, a
+  // start and the job's setup (~1 min), desktop's without the sheets' pictures (feet 79 s, items 123, the checks of the
+  // season wear and the medallion: ~300 s taken). On the slow runner (49032256063) desktop's heroine took 1481 s with them.
+  'desktop shop': 14.5, 'mobile shop': 18.3,
+  'desktop heroine': 6.7, 'mobile heroine': 11.6,
   'desktop finale': 10.5, 'mobile finale': 9.6,
   // parents-code, no job of its own yet: its blocks, a start of ~30 s and the setup of finale's job in those runs (the job
   // less its walkthrough: 0.38, 0.53, 0.51 min)

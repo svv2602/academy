@@ -271,12 +271,18 @@ export const GROUPS = {
     friends: [], blocks: ['parents', 'code', 'crash-guard', 'leave', 'start-again'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // the world done, the crystal restored, the 52 stars the whole walkthrough comes to the shop with: the star wand and
-  // the hat, then too few for the sparkles. The heroine and her items go here (her look is still a new player's): the
-  // pieces take about the same time. The explorer's key (block "doze") played here from 2026-11-29 until it took a third
+  // the hat, then too few for the sparkles. The heroine went to a piece of her own (below) on 2026-12-13. The explorer's key (block "doze") played here from 2026-11-29 until it took a third
   // of the piece (2026-12-05: 441 s of desktop-tall's 1441, 80 % of the limit): it is tasks2's now, from the same save.
   shop: {
     save: () => played({ done: FRIENDS, stars: 52, tasks: { count: 2, add: 2, sub: 2, compare: 2, series: 2, pattern: 2, memory: 1, classify: 1 }, final: true }),
-    friends: [], blocks: ['heroine', 'book', 'shop', 'potions', 'finds-shop', 'deal', 'pet-gear', 'shop-sign', 'achievements', 'break', 'welcome', 'leave', 'looks'], ach: [...ACH_BASE, 'first_artifact'],
+    friends: [], blocks: ['book', 'shop', 'potions', 'finds-shop', 'deal', 'pet-gear', 'shop-sign', 'achievements', 'break', 'welcome', 'leave', 'looks'], ach: [...ACH_BASE, 'first_artifact'],
+  },
+  // The heroine in a piece of her own from the shop's save (2026-12-13): with the new heroine's season wear and medallion
+  // her block took 882-1481 s of desktop shop's 1800 (killed at the limit on the slow runner; on dev with the old heroine
+  // 465 s of 1615). Her sheets' pictures are the phone's only (tools/shot.mjs); she needs none of the shop's blocks.
+  heroine: {
+    save: () => GROUPS.shop.save(),
+    friends: [], blocks: ['heroine'], ach: [...ACH_BASE, 'first_artifact'],
   },
   // the helpers of a task, the differences and the puzzle: a piece of their own from the shop's save (2026-11-21: with
   // them the shop's piece on desktop was killed at its 1350 s - the puzzle alone took 560 s there). Each of them sets up
@@ -414,7 +420,7 @@ export const GROUPS = {
 };
 
 /** The groups that together play the whole world: CI plays each of them in each size but the phone held upright. */
-export const PIECES = ['world1', 'world2', 'world2b', 'finale', 'parents-code', 'shop', 'tasks2', 'tasks2b', 'tasks3', 'collect', 'wide', 'pip', 'pip-board', 'pip2', 'logic', 'seasons', 'prologue', 'fairy-ep', 'fairy-ep2', 'worst', 'day-problem', 'grown', 'glade', 'glade-gifts'];
+export const PIECES = ['world1', 'world2', 'world2b', 'finale', 'parents-code', 'shop', 'heroine', 'tasks2', 'tasks2b', 'tasks3', 'collect', 'wide', 'pip', 'pip-board', 'pip2', 'logic', 'seasons', 'prologue', 'fairy-ep', 'fairy-ep2', 'worst', 'day-problem', 'grown', 'glade', 'glade-gifts'];
 /** The size of a tab of the browser held upright, and the one piece it plays (GROUPS.portrait). */
 export const UPRIGHT = 'mobile-portrait';
 export const UPRIGHT_PIECES = ['portrait'];

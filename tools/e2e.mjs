@@ -88,7 +88,8 @@ without ?debug, a hidden page, the introduction, the cat), world2 (the mushroom 
 world, a broken talk, collisions, the creatures, the magic), world2b (the tuning panel, no walking under a taken
 control, the three secrets), finale (the deer and its star search, the finale, the book, the
 fawn), parents-code (the parents' section, the save moved by a code, leaving the page, "start again"), shop (the
-heroine and her items, the shop, its signboard, what she wears after a reload), grown (the screens grown full: the book
+shop, its signboard, what she wears after a reload), heroine (her model, clips, wardrobe, season wear, medallion and
+items; from the shop's save), grown (the screens grown full: the book
 under its tallest head with every world, both languages; the counters of 9999 stars; the cauldron of every world), glade
 («Моя галявина» on its own plot: the building by taps, its walls and door, the beds and their days), glade-gifts (the
 gifts of tasks), collect (the

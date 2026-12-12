@@ -2067,9 +2067,12 @@ try {
           if (worn.own.parts !== '0,1,2') wardrobeFail(`her own dress and hair again draw ${worn.own.parts}, not 0,1,2`);
           const most = Math.max(...want.map(([id]) => worn[id].tris));
           if (most > 25_000) wardrobeFail(`an outfit draws ${most} triangles, more than 25000`);
-          // each dress with a hairdo in turn, close up at the spawn
+          // each dress with a hairdo in turn, close up at the spawn. The pictures of her sheets (the dresses, the season
+          // sets, the medallion) are taken on the phone only: at the runner's 1-2 frames a second they cost the block
+          // ~10 minutes in each size (desktop shop killed at 1800 s, 2026-12-13); the checks run in both
+          const sheets = mode === 'mobile';
           await g(() => { __game.teleport(0, 14); __game.cam.yaw = 0; __game.closeup(3.2); });
-          for (const [i, d] of PARTS.dresses.entries()) {
+          if (sheets) for (const [i, d] of PARTS.dresses.entries()) {
             const h = PARTS.hair[i % PARTS.hair.length];
             await g(([a, b]) => { __game.wardrobe.wear(a); __game.wardrobe.wear(b); }, [`cut-${d.id}`, `hair-${h.id}`]);
             await gameWait(0.4); await shot(`hero-new-${d.id}-${h.id}`);
@@ -2108,7 +2111,7 @@ try {
               const f = __game.hero.root.getWorldDirection(new __game.THREE.Vector3());
               __game.cam.yaw = Math.atan2(f.x, f.z) + b;
             }, by);
-            for (const [side, by, near] of [['', 0, 3.2], ['-close', 0, 1.5], ['-three-quarter', Math.PI / 4, 3.2], ['-back', Math.PI, 3.2]]) {
+            if (sheets) for (const [side, by, near] of [['', 0, 3.2], ['-close', 0, 1.5], ['-three-quarter', Math.PI / 4, 3.2], ['-back', Math.PI, 3.2]]) {
               await g((d) => __game.closeup(d), near); await look(by); await gameWait(0.6); await shot(`hero-season-${name}${side}`);
             }
             await g(() => { __game.closeup(3.2); __game.cam.yaw = 0; });
@@ -2140,7 +2143,7 @@ try {
             if (got?.parts !== parts) wardrobeFail(`the medallion ${name} draws the parts ${got?.parts ?? got}, not ${parts}`);
             else if (got.calls) wardrobeFail(`the medallion ${name} costs ${got.calls} draw calls of its own`);
             // the game's close-up looks at her face from above: the camera is held before her chest for these pictures
-            for (const [side, by] of [['', 0], ['-three-quarter', Math.PI / 4]]) {
+            if (sheets) for (const [side, by] of [['', 0], ['-three-quarter', Math.PI / 4]]) {
               await g((b) => {
                 const T = __game.THREE, hero = __game.hero, chest = new T.Vector3(), f = new T.Vector3();
                 __game.scene.onBeforeRender = () => {
@@ -2154,7 +2157,7 @@ try {
               await gameWait(0.6); await shot(`hero-amulet-${name}${side}`);
             }
             await g(() => { __game.scene.onBeforeRender = () => {}; });
-            if (round) {
+            if (round && sheets) {
               // her head and chest from four sides, the camera held as above, farther and higher; then 3/4 behind and from
               // below in front (up under the helmet's foot: its inside is drawn, not the world through it)
               for (const [side, by, up] of [['', 0, 0.3], ['-three-quarter', Math.PI / 4, 0.3], ['-side', Math.PI / 2, 0.3], ['-back', Math.PI, 0.3],
