@@ -270,7 +270,8 @@ async function boot() {
   installGifts(g);
 
   // ---------- her footprints in snow, sand and mud (src/game/hero-prints.ts): one mesh of the session, emptied at a change of world ----------
-  installHeroPrints(g);
+  // inside shared(): made outside it, the mesh was taken for the first world's and freed with it (the reserve, 2026-12-12)
+  opened.scope.shared(() => installHeroPrints(g));
 
   // ---------- the orders of the building on «Моя галявина» (src/game/job-offer.ts, LEARN-45) ----------
   installJobs(g);
