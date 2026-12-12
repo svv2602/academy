@@ -7733,5 +7733,21 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/fairy_spring": {
+  "text": "Дивись, у Королівстві фей весна! Дерева цвітуть, а на лузі виросли тюльпани.",
+  "heard": "Дивись, у королівстві фей весна: дерева цвітуть, а на лузі виросли тюльпани!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/fairy_autumn": {
+  "text": "Ого, тут осінь! Листя жовте й руде, а біля стежки — гарбузи і сніп.",
+  "heard": "Ого, тут осінь, листя жовте й руде, а біля стежки гарбузи і снів.",
+  "score": 0.984,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

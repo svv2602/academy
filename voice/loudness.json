@@ -3644,6 +3644,16 @@
   "tp": -2.99,
   "sha256": "53a39768e27cbcea22eeb9899e3e479b9894bb98770c30e7f012f800beb59f82"
  },
+ "worlds-data/seasons/voice/seasons/fairy_autumn.mp3": {
+  "lufs": -18.01,
+  "tp": -1.76,
+  "sha256": "a175d5f311e126e050d4640bcf32de036ba671868219ce30e56b330fd26473c1"
+ },
+ "worlds-data/seasons/voice/seasons/fairy_spring.mp3": {
+  "lufs": -18.02,
+  "tp": -1.85,
+  "sha256": "d93129a2e4f01a740d8e490164a144294ba67b461575a812f46ed3087da57943"
+ },
  "worlds-data/seasons/voice/seasons/fairy_winter.mp3": {
   "lufs": -18.08,
   "tp": -2.54,

@@ -355,15 +355,17 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     return shrine.pos;
   }
 
-  // the cat's word of the snow, once a winter of the kingdom, as soon as the pack of the seasons is here (its text and
-  // clip are the pack's): a word of an event (a quiet moment), kept said in the save
-  let winterAsked = !isWinter() || save.year?.said?.[WINTER_KEY] === true;
+  // the cat's word of the season - the snow of the winter, the bloom of the spring, the leaves of the autumn - once a
+  // season of the kingdom, as soon as the pack of the seasons is here (its text and clip are the pack's): a word of an
+  // event (a quiet moment), kept said in the save (`fairy:<season>`; the winter's is WINTER_KEY)
+  const wordSeason = seasonNow.now, wordKey = `fairy:${wordSeason}`;
+  let winterAsked = wordSeason === 'summer' || save.year?.said?.[wordKey] === true;
   const winterWord = () => {
     if (winterAsked || !seasonsHere()) return;
     winterAsked = true;
-    g.speech.later('fairy_winter' as SpokenKey, 2500, {
+    g.speech.later(`fairy_${wordSeason}` as SpokenKey, 2500, {
       life: Infinity,
-      then: (said) => { if (!said) { winterAsked = false; return; } const year = save.year ??= {}; year.said = { ...year.said, [WINTER_KEY]: true }; g.persist(); },
+      then: (said) => { if (!said) { winterAsked = false; return; } const year = save.year ??= {}; year.said = { ...year.said, [wordKey]: true }; g.persist(); },
     });
   };
   // ---------- the world's parts of the frame (src/game/loop.ts calls them in its order) ----------

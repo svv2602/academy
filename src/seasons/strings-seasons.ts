@@ -20,6 +20,9 @@ const uk = {
   sea_winter_word: 'Дивись, угорі крига! У море прийшла зима!',
   sea_winter_ask: 'Під кригою темно. Запалімо вогники! Торкайся їх від найменшого числа.',
   sea_winter_thanks: 'Як гарно засяяло! Тепер і взимку видно дорогу. Дякую!',
+  // --- the spring and the autumn of the Fairy Kingdom (part b): the cat's word of the season (customer 2026-12-12: «2 - записываем»)
+  fairy_spring: 'Дивись, у Королівстві фей весна! Дерева цвітуть, а на лузі виросли тюльпани.',
+  fairy_autumn: 'Ого, тут осінь! Листя жовте й руде, а біля стежки — гарбузи і сніп.',
   // --- the winter of the hub (step 2): the cat's word of the first star and of the carollers (src/worlds/hub/carols.ts)
   hub_first_star: 'Глянь на небо — засяяла перша зірка! На Святвечір вечеряти сідають, коли вона засяє.',
   hub_carols: 'Чуєш? Колядники йдуть із зіркою! Вони співають пісні-побажання.',
@@ -42,7 +45,7 @@ const uk = {
 };
 
 const spoken = {
-  fox_snow_ask: 'joy', fox_snow_thanks: 'joy', fairy_winter: 'joy', sea_winter_word: 'joy', sea_winter_ask: 'joy', sea_winter_thanks: 'joy', hub_first_star: 'warm', hub_carols: 'joy', queen_amulet: 'warm', hub_amulet: 'joy', hub_winter: 'joy',
+  fox_snow_ask: 'joy', fox_snow_thanks: 'joy', fairy_winter: 'joy', sea_winter_word: 'joy', sea_winter_ask: 'joy', sea_winter_thanks: 'joy', hub_first_star: 'warm', hub_carols: 'joy', queen_amulet: 'warm', hub_amulet: 'joy', hub_winter: 'joy', fairy_spring: 'joy', fairy_autumn: 'joy',
   pastila_snow_ask: 'joy', pastila_snow_thanks: 'joy', sweet_winter: 'joy', sweet_snow_hint_1: 'warm', sweet_snow_hint_2: 'warm',
   shustrik_snow_ask: 'joy', shustrik_whose_ask: 'joy', shustrik_snow_thanks: 'joy', forest_winter: 'joy',
 } as const satisfies Record<keyof typeof uk, VoiceStyle>;
