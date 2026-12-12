@@ -68,6 +68,8 @@ const STRAW = '#d9a62e', EAR = '#f2c24a', RIBBON = '#d8334f';
 const CARD_Y = 0.55, CARD_R = 0.3;
 /** How much larger than their shapes the task's sheaves and loose ears are: counted from the camera's height. */
 const SHEAF_SIZE = 1.25, EAR_SIZE = 1.8;
+/** A loose ear is shorter than it is wide in scale, and its rows this far apart: two rows of ears must not run together. */
+const EAR_LENGTH = 1.2, EAR_ROW = 0.8;
 
 const tint = (g: THREE.BufferGeometry, hex: string) => {
   const flat = g.index ? g.toNonIndexed() : g;
@@ -106,7 +108,9 @@ function earGeometry(): THREE.BufferGeometry {
   return merged(parts);
 }
 
-const cardTexture = (n: number) => labelTexture(128, 128, canvasFont(700, 68), String(n), (x) => {
+/** The size of a card's number: «100» is three digits wide and takes a smaller one to stay on its card. */
+export const cardFontSize = (n: number) => (n > 99 ? 50 : 68);
+const cardTexture = (n: number) => labelTexture(128, 128, canvasFont(700, cardFontSize(n)), String(n), (x) => {
   x.fillStyle = '#f4e4c2'; x.beginPath(); x.roundRect(6, 6, 116, 116, 24); x.fill();
   x.fillStyle = '#5a1640'; x.textAlign = 'center'; x.textBaseline = 'middle';
   x.fillText(String(n), 64, 70);
@@ -140,11 +144,11 @@ export function showHarvestInWorld(scene: THREE.Scene, spec: CountSpec, at: Harv
     const inFive = i % 5, five = Math.floor(i / 5), inRow = Math.min(10, loose - Math.floor(i / 10) * 10);
     const column = inFive + (five % 2) * 5, width = inRow > 5 ? 10 : inRow;
     const gap = column >= 5 ? COL * 0.8 : 0, middle = width > 5 ? (width - 1) / 2 * COL + COL * 0.4 : (width - 1) / 2 * COL;
-    return local(column * COL + gap - middle, -0.05 - Math.floor(i / 10) * 0.55);
+    return local(column * COL + gap - middle, -0.05 - Math.floor(i / 10) * EAR_ROW);
   });
   const ears = new THREE.InstancedMesh(own(earGeometry()), straw, Math.max(1, loose));
   const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), at.facing), m = new THREE.Matrix4();
-  const size = new Map<THREE.InstancedMesh, THREE.Vector3>([[sheaves, new THREE.Vector3().setScalar(SHEAF_SIZE)], [ears, new THREE.Vector3().setScalar(EAR_SIZE)]]);
+  const size = new Map<THREE.InstancedMesh, THREE.Vector3>([[sheaves, new THREE.Vector3().setScalar(SHEAF_SIZE)], [ears, new THREE.Vector3(EAR_SIZE, EAR_SIZE, EAR_LENGTH)]]);
   const put = (mesh: THREE.InstancedMesh, i: number, p: THREE.Vector3, lift: number) => {
     m.compose(new THREE.Vector3(p.x, p.y + lift, p.z), turn, size.get(mesh)!);
     mesh.setMatrixAt(i, m);
@@ -159,7 +163,7 @@ export function showHarvestInWorld(scene: THREE.Scene, spec: CountSpec, at: Harv
 
   const boardGeo = own(new THREE.BoxGeometry(0.5, 0.5, 0.06)), stakeGeo = own(new THREE.CylinderGeometry(0.035, 0.035, CARD_Y, 6).translate(0, CARD_Y / 2, 0));
   const stakeMat = own(new THREE.MeshStandardMaterial({ color: '#8a5230', roughness: 0.8 }));
-  const front = -1.05 - (loose > 10 ? 0.55 : 0);
+  const front = -1.05 - (loose > 10 ? EAR_ROW : 0);
   const cards = options.map((value, i) => {
     const card = new THREE.Group();
     card.name = `harvest-card-${i}`;

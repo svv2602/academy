@@ -59,6 +59,8 @@ const MIN_TAP_PX = 48;
  */
 const TAP_ROOM = 1.01;
 const LEVELS = [1, 2, 3, 4, 5];
+/** The kinds whose things keep growing over level 5. */
+const MORE_LEVELS: Record<string, readonly number[]> = { showHarvestInWorld: [6, 7, 8] };
 
 const hooks = { prompt() {}, number() {}, good() {}, wrong: () => Promise.resolve(), hint: () => Promise.resolve() } as unknown as TaskHooks;
 const scope = () => createWorldScope(new THREE.Scene());
@@ -158,7 +160,7 @@ describe('every task in the world in its frame, in the four sizes', () => {
   it(`each thing to tap in the picture and at least ${MIN_TAP_PX} px across with ${Math.round((TAP_ROOM - 1) * 100)} % of room, at every level, in every size`, () => {
     const bad: string[] = [];
     for (const [kind, build] of Object.entries(KINDS)) {
-      for (const level of LEVELS) {
+      for (const level of [...LEVELS, ...(MORE_LEVELS[kind] ?? [])]) {
         for (const [size, [w, h]] of Object.entries(SIZES)) {
           const { taps, shown } = measure(build(level, w < h), w, h);
           const small = taps.filter((t) => t.px !== null && t.px < MIN_TAP_PX * TAP_ROOM), out = [...taps, ...shown].filter((t) => !t.inside);

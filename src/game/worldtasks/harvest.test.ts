@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { createRng } from '../../core/rng';
 import { createWorldScope } from '../scope';
-import { PER_SHEAF, generateHarvest, showHarvestInWorld } from './harvest';
+import { PER_SHEAF, cardFontSize, generateHarvest, showHarvestInWorld } from './harvest';
 
 const lines = { ask: 'kakao_harvest_ask', tens: 'sweet_harvest_hint_1', together: 'sweet_harvest_hint_2' } as never;
 const hooks = () => ({ prompt: vi.fn(), wrong: vi.fn(() => Promise.resolve()), hint: vi.fn(() => Promise.resolve()), good: vi.fn() });
@@ -58,5 +58,18 @@ describe('the harvest (WORLD-31)', () => {
       }
       show.close();
     }
+  });
+
+  it('a number of three digits fits its card; two rows of loose ears do not touch', () => {
+    // a digit of the game's font is under 0.65 of its size wide; the card is 116 px of the label's 128
+    for (let n = 1; n <= 100; n++) expect(String(n).length * 0.65 * cardFontSize(n), `${n}`).toBeLessThan(108);
+    const spec = generateHarvest(8, createRng('harvest-ears'), lines), scene = new THREE.Scene();
+    spec.body.tens = 1; spec.body.n = PER_SHEAF + 19;
+    const show = showHarvestInWorld(scene, spec, { x: 0, z: 0, facing: 0 }, hooks() as never, { groundY: () => 0, reach: 60, scope: createWorldScope(scene) });
+    const m = new THREE.Matrix4(), box = new THREE.Box3();
+    show.ears.geometry.computeBoundingBox();
+    const ears = Array.from({ length: 19 }, (_, i) => { show.ears.getMatrixAt(i, m); return box.copy(show.ears.geometry.boundingBox!).applyMatrix4(m).clone(); });
+    for (let i = 0; i < 9; i++) expect(ears[i].min.z - ears[i + 10].max.z, 'the gap between the rows').toBeGreaterThan(0.15);
+    show.close();
   });
 });
