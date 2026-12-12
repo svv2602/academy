@@ -252,6 +252,11 @@ model Magnific One through the Magnific service and edited by the model Seedream
 on 2026-12-11 (paid Plus subscription), dedicated to the public domain under CC0 1.0; viewed and accepted by the lead on the
 customer's charge of 2026-12-12. Made into webp of 256 x 256 by `tools/art.mjs`.
 
+`year-sticker-candy-bed.webp` (the sticker of Polosatik's flower bed, the spring of the Sweet Land, the same map) — generated
+with the model Magnific One through the Magnific service on 2026-12-11 (paid Plus subscription), dedicated to the public
+domain under CC0 1.0; accepted by the lead on the customer's charge of 2026-12-12. Made into webp of 256 x 256 by
+`tools/art.mjs`.
+
 `src/ui/signs/`: `book.webp`, `close.webp`, `crystal.webp`, `shop-dress.webp`, `star.webp`, `trophy.webp` (the model Magnific
 One) and `back.webp`, `check.webp`, `forward.webp`, `heart.webp`, `hint.webp`, `key.webp`, `paw.webp`,
 `puzzle.webp`, `scroll.webp`, `shop-crown.webp`, `shop-hair.webp`, `shop-pet.webp`, `shop-potion.webp`, `shop-shoe.webp`,

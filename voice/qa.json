@@ -7829,5 +7829,29 @@
   "style": "warm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/polosatik_flowers_ask@Leda": {
+  "text": "Настала весна! Допоможи посадити льодяникові квіти: кожну — на свою клумбу.",
+  "heard": "Настала весна! Допоможи посадити льодяникові квіти, кожну на свою клумбу.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/polosatik_flowers_thanks@Leda": {
+  "text": "Яка гарна клумба вийшла! Дякую тобі!",
+  "heard": "Яка гарна клумба вийшла, дякую тоді!",
+  "score": 0.971,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/sweet_spring": {
+  "text": "Дивись, у Солодкій країні зацвіли льодяники!",
+  "heard": "Дивись, у солодкій країні зацвіли льодяники!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

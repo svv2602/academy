@@ -30,7 +30,12 @@ import { BRIDGE, CAVE, EASEL, HALF, HOUSE_DOOR, LANDMARKS, MILLSTONE, MYSTERY_SP
 import { buildScenery } from './scenery';
 import { dressSweetWinter } from './winter-look';
 import { buildSweetWinterPack } from './winter-pack';
-import { isWinter } from '../../game/season';
+import { dressSweetSpring } from './spring-look';
+import { buildSweetSpringPack } from './spring-pack';
+import { isWinter, season, seasonAsked } from '../../game/season';
+import { generate as generateSort, generateTwo } from '../../game/tasks/sort';
+import { ladder } from '../../game/tasks/types';
+import { showSortInWorld } from '../../game/worldtasks/sort';
 import { seasonsHere } from '../../game/season-pack';
 import { generateHalf, showHalfInWorld } from '../../game/worldtasks/half-show';
 import { strings } from './strings';
@@ -376,32 +381,55 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
   const tasks: Record<string, WorldTask> = { part, [HOUSE_STEP]: house, [SCALES_STEP]: scales, [BRIDGE_STEP]: bridge };
   const wrongTasks = worldTaskProblems(sweet.worldTasks, tasks);
   if (wrongTasks.length) throw new Error(`the Sweet Land: ${wrongTasks.join('; ')}`);
-  // the request of the winter (WORLD-31 step 4, docs/worlds/seasons.md «Цукрові сніжинки»): the second half of a sugar
-  // snowflake before Pastila, the mirror of the first across an upright axis, to the level of «Patterns»
+  // the requests of the seasons (WORLD-31, docs/worlds/seasons.md «Просьбы жителей»): a task in the world before its
+  // resident, to her level. The player stands her beside it, where a phone cuts her at the edge of the frame: she
+  // watches from behind the camera meanwhile (`away` m from the task, out from the resident) and is back once it is over
+  const watching = <T,>(at: { x: number; z: number }, h: number, away: number, played: Promise<T>) => {
+    const beside = hero.root.position.clone(), x = at.x + Math.sin(h) * away, z = at.z + Math.cos(h) * away;
+    hero.root.position.set(x, groundY(x, z), z);
+    return played.finally(() => { hero.root.position.copy(beside); });
+  };
+  const reach = () => (g.touch ? 80 : 56);
+  // the winter, «Цукрові сніжинки»: the second half of a sugar snowflake before Pastila, the mirror of the first across
+  // an upright axis, to the level of «Patterns»
   const snowflakeStep = {
     skill: 'pattern' as const,
     run: (n: Npc, level: number) => {
       const h = n.def.heading;
       const at = { x: n.pos.x + Math.sin(h) * SNOWFLAKE_AT, z: n.pos.z + Math.cos(h) * SNOWFLAKE_AT, facing: h + Math.PI };
       const spec = generateHalf(level, g.rng, { prompt: 'pastila_snow_ask' as SpokenKey, way: 'sweet_snow_hint_1' as SpokenKey, together: 'sweet_snow_hint_2' as SpokenKey });
-      const played = player.play(showHalfInWorld(scene, spec, at, g.hooksFor(n.def.emoji), { groundY, reach: g.touch ? 80 : 56, scope, upright: (g.camera?.aspect ?? 1) < 1, look: 'snow' }));
-      // the player stood her beside the task, where a phone cut her at the edge of the frame: she watches from behind the
-      // camera meanwhile, and is back at that place once it is over
-      const beside = hero.root.position.clone(), x = at.x + Math.sin(h) * SNOWFLAKE_AWAY, z = at.z + Math.cos(h) * SNOWFLAKE_AWAY;
-      hero.root.position.set(x, groundY(x, z), z);
-      return played.finally(() => { hero.root.position.copy(beside); });
+      return watching(at, h, SNOWFLAKE_AWAY, player.play(showHalfInWorld(scene, spec, at, g.hooksFor(n.def.emoji), { groundY, reach: reach(), scope, upright: (g.camera?.aspect ?? 1) < 1, look: 'snow' })));
     },
   };
-  const season = { pastila: { key: WINTER_KEY, on: () => isWinter() && seasonsHere(), task: snowflakeStep, top: 5, thanks: 'pastila_snow_thanks' } } as const;
-  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES, wings: WINGS, season });
-  // the cat's word of the powder, once a winter of the land, as soon as the pack of the seasons is here
-  let winterAsked = !isWinter() || save.year?.said?.[WINTER_KEY] === true;
-  const winterWord = () => {
-    if (winterAsked || !seasonsHere()) return;
-    winterAsked = true;
-    g.speech.later('sweet_winter' as SpokenKey, 2500, {
+  // the spring, «Клумба»: candy flowers to their beds before Polosatik - by two features (colour and shape) from level 4
+  // of «Classification», by colour below it
+  const flowersStep = {
+    skill: 'classify' as const,
+    run: (n: Npc, level: number) => {
+      const h = n.def.heading;
+      const at = { x: n.pos.x + Math.sin(h) * FLOWERS_AT, z: n.pos.z + Math.cos(h) * FLOWERS_AT, facing: h };
+      const spec = {
+        ...(level >= 4 ? generateTwo(level, g.rng) : generateSort(level, g.rng)),
+        prompt: 'polosatik_flowers_ask' as SpokenKey,
+        hint: ladder('sweet_flowers_hint_1' as SpokenKey, { key: 'sweet_flowers_hint_2' as SpokenKey, steps: [{ do: 'tryBaskets' }] }, [{ do: 'pulseNext' }]),
+      };
+      return watching(at, h, SNOWFLAKE_AWAY, player.play(showSortInWorld(scene, spec, at, g.hooksFor(n.def.emoji), { groundY, reach: reach(), scope, look: 'flowers' })));
+    },
+  };
+  const asks = {
+    pastila: { key: WINTER_KEY, on: () => season.now === 'winter' && seasonsHere() && seasonAsked(), task: snowflakeStep, top: 5, thanks: 'pastila_snow_thanks' },
+    polosatik: { key: SPRING_KEY, on: () => season.now === 'spring' && seasonsHere() && seasonAsked(), task: flowersStep, top: 5, thanks: 'polosatik_flowers_thanks' },
+  } as const;
+  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES, wings: WINGS, season: asks });
+  // the cat's word of the season, once a season of the land, as soon as the pack of the seasons is here
+  const word = season.now === 'winter' ? { key: WINTER_KEY, line: 'sweet_winter' } : season.now === 'spring' ? { key: SPRING_KEY, line: 'sweet_spring' } : null;
+  let wordAsked = !word || save.year?.said?.[word.key] === true;
+  const seasonWord = () => {
+    if (wordAsked || !word || !seasonsHere()) return;
+    wordAsked = true;
+    g.speech.later(word.line as SpokenKey, 2500, {
       life: Infinity,
-      then: (said) => { if (!said) { winterAsked = false; return; } const year = save.year ??= {}; year.said = { ...year.said, [WINTER_KEY]: true }; g.persist(); },
+      then: (said) => { if (!said) { wordAsked = false; return; } const year = save.year ??= {}; year.said = { ...year.said, [word.key]: true }; g.persist(); },
     });
   };
   stepDone = dialogue.stepDone;
@@ -461,6 +489,11 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
     const living = new Set<THREE.Object3D>([hero.root, g.cat.root, ...npcs.map((n) => n.actor.root)]);
     dressSweetWinter(scene, sky.sun, (o) => living.has(o));
     buildSweetWinterPack(scene, { groundY: g.groundY, made: save.year?.stickers?.[WINTER_KEY] === true });
+  }
+  // the spring of the land (./spring-look.ts) and its blossom in one draw call (./spring-pack.ts)
+  if (season.now === 'spring') {
+    dressSweetSpring(scene, sky.sun);
+    buildSweetSpringPack(scene, { groundY: g.groundY, made: save.year?.stickers?.[SPRING_KEY] === true });
   }
   return {
     frame: {
@@ -539,7 +572,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         whole.rotation.y = time;
         scenery.flame.visible = ws.final;
         scenery.flame.scale.setScalar(1 + Math.sin(time * 9) * 0.08);
-        winterWord();
+        seasonWord();
         creatures.update(dt);
         critters.update(dt);
         // the magic: the colours, the light, the river and the carousel, the butterflies, the sugar, the dance
@@ -573,6 +606,10 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
           // indoors no powder: Imbir's room
           { name: 'season-winter-room', where: 'the room', x: room.doorIn.x, z: room.doorIn.z, budget: false },
         ] },
+        // the other seasons of the land, checked the same way: the season, its pack's mesh, its request's resident and task
+        seasonChecks: { spring: { key: SPRING_KEY, resident: 'polosatik', task: 'sort', spots: [
+          { name: 'season-spring-fountain', where: 'the fountain and the figurine', x: ZONES.square.x - 4, z: ZONES.square.z + 10 },
+        ] } },
         // the map as the measurements of the grey build read it (tools/sweet-grey.mjs): its stretch, zones, ways,
         // landmarks, the route, the river and its bridge
         sweetMap: { scale: SCALE, zones: ZONES, paths: PATHS, landmarks: LANDMARKS, route: ROUTE, river: RIVER, bridge: BRIDGE, ground: (x: number, z: number) => groundY(x, z) },
@@ -646,7 +683,10 @@ export const sweet: WorldDef<SweetLoads, WorldSky> = {
 
 /** The key of the winter of the Sweet Land in the map of the year (`save.year`): its sticker, the cat's word said. */
 export const WINTER_KEY = 'sweet:winter';
+export const SPRING_KEY = 'sweet:spring';
 /** m from Pastila to the hinge of the snowflake before her. */
 const SNOWFLAKE_AT = 2.6;
+/** m from Polosatik to the middle of the flower beds before him. */
+const FLOWERS_AT = 2.8;
 /** m from the snowflake's hinge, away from Pastila: where she waits, out of the task's frame. */
 const SNOWFLAKE_AWAY = 7;

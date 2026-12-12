@@ -50,7 +50,7 @@ describe('the winter of the Sweet Land (WORLD-31)', () => {
   it('the ground is powdered in the winter: lighter and cooler than the sugar of the other seasons', () => {
     const off = { x: ZONES.square.x - 4, z: ZONES.square.z + 9 };
     expect(pathDist(off.x, off.z)).toBeGreaterThan(2);
-    const c = (winter: boolean) => groundColor(off.x, off.z, new THREE.Color(), winter);
+    const c = (winter: boolean) => groundColor(off.x, off.z, new THREE.Color(), winter ? 'winter' : 'summer');
     expect(c(true).b).toBeGreaterThan(c(false).b);
     expect(c(true).b).toBeGreaterThan(c(true).r);
   });

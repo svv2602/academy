@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { isWinter } from '../../game/season';
+import { season } from '../../game/season';
 import { mulberry32, vnoise } from '../../core/util';
-import { cloudPack, grassTufts, motes, type MotesLook, type TuftLook } from '../../game/meadow/meadow';
+import { cloudPack, grassTufts, motes, type MotesLook, type TuftLook, SEASON_MOTES } from '../../game/meadow/meadow';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { TASK_CLEAR, TASK_SPOTS, shape, type Bit } from './creatures';
 import { BIG_CAKES, PIP_PLACE } from './en-places';
@@ -209,6 +209,9 @@ export function buildSweetGrass(scene: THREE.Scene, blocked: readonly Collider[]
 export const MOTES = { base: 300, full: 600 };
 export const MOTES_LOOK: MotesLook = { color: [1, 0.72, 0.86], second: { color: [1, 0.86, 0.45], share: 0.4 }, size: [0.09, 0.09], height: [0.3, 4], seed: 71 };
 
+/** The motes in the spring (WORLD-31 step 5): petals of the blossom. */
+export const PETAL_LOOK: MotesLook = { ...SEASON_MOTES.spring, seed: 71 };
+
 /** The motes in the winter (WORLD-31 step 4): flakes of powder falling slowly round her. */
 export const POWDER_LOOK: MotesLook = { color: [1, 1, 1], size: [0.07, 0.07], height: [0, 9], night: 0, fall: 0.7, seed: 71 };
 
@@ -222,7 +225,8 @@ export interface SweetAir {
 
 export function buildSweetAir(scene: THREE.Scene): SweetAir {
   const before = new Set(scene.children);
-  const m = motes(scene, MOTES.base, MOTES.full / MOTES.base - 1, isWinter() ? POWDER_LOOK : MOTES_LOOK);
+  const look = season.now === 'winter' ? POWDER_LOOK : season.now === 'spring' ? PETAL_LOOK : MOTES_LOOK;
+  const m = motes(scene, MOTES.base, MOTES.full / MOTES.base - 1, look);
   const points = scene.children.find((o): o is THREE.Points => o instanceof THREE.Points && !before.has(o))!;
   points.name = 'sweet-motes';
   return {

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { cloudShade } from '../../game/cloud-shade';
-import { isWinter } from '../../game/season';
+import { season, type Season } from '../../game/season';
 import { fbm, smoothstep } from '../../core/util';
 import type { WorldGround } from '../../game/world';
 import type { PrintGround } from '../../game/hero-prints';
@@ -67,10 +67,14 @@ const C = (hex: string) => new THREE.Color(hex);
 const sugar = C('#f6dde6'), sugar2 = C('#f2e6d0'), way = C('#e8b070'), choc = C('#6b4226'), cream = C('#fff4ea');
 // the winter (WORLD-31 step 4): powder on the sugar, the caramel of the ways under a dusting of it
 const powder = C('#d0d0ea'), powder2 = C('#bfc3e4'), wayPowder = C('#cfa391');
+// the spring (WORLD-31 step 5): mint sprinkled among the pink sugar
+const mint = C('#8ccc7c'), mint2 = C('#eebfd4');
+const SUGAR: Readonly<Partial<Record<Season, readonly [THREE.Color, THREE.Color, THREE.Color]>>> = { winter: [powder, powder2, wayPowder], spring: [mint, mint2, way] };
 /** The colour of the ground: pink and cream sugar, the ways caramel, the river chocolate, the rim whipped cream (grey build). */
-export function groundColor(x: number, z: number, out: THREE.Color, winter = isWinter()): THREE.Color {
-  out.copy(winter ? powder : sugar).lerp(winter ? powder2 : sugar2, smoothstep(0.35, 0.7, fbm(x * 0.08, z * 0.08, 2)));
-  out.lerp(winter ? wayPowder : way, 1 - smoothstep(0.9, 1.8, pathDist(x, z)));
+export function groundColor(x: number, z: number, out: THREE.Color, look: Season = season.now): THREE.Color {
+  const [first, second, ways] = SUGAR[look] ?? [sugar, sugar2, way];
+  out.copy(first).lerp(second, smoothstep(0.35, 0.7, fbm(x * 0.08, z * 0.08, 2)));
+  out.lerp(ways, 1 - smoothstep(0.9, 1.8, pathDist(x, z)));
   if (!onBridge(x, z)) out.lerp(choc, 1 - smoothstep(RIVER_HALF * 0.7, RIVER_HALF + 0.4, riverDist(x, z)));
   return out.lerp(cream, smoothstep(HALF, HALF + 16, Math.hypot(x, z)));
 }

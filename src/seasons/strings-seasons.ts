@@ -6,7 +6,7 @@
  *
  * A line a character says is in `cast`: it is recorded in that character's voice alone (src/ui/strings.ts
  * `recordingList`). Only `import type` here, like a world's strings.ts (tools/sync_phrases.mjs loads this file in Node).
- * Texts accepted by the customer on 2026-12-11 («ок, принимается»).
+ * Texts accepted by the customer on 2026-12-11 («ок, принимается»); those of the spring are not yet shown to them.
  */
 import type { VoiceStyle } from '../ui/strings';
 import type { PackStrings } from '../game/pack';
@@ -42,12 +42,20 @@ const uk = {
   // --- the amulet «Колесо року» (step 3): the Queen gives it, the cat tells of the stones (src/worlds/hub/amulet-gift.ts)
   queen_amulet: 'Зірка часу дарує тобі свій промінчик — амулет «Колесо року». Тепер ти сама обиратимеш пору року у світах!',
   hub_amulet: 'Біля кожної арки зʼявилися чотири камінці. Торкнись камінця, що світиться, — і світ зустріне тебе в його пору року!',
+  // --- the spring of the Sweet Land (step 5): Polosatik's flower bed - his ask is the task's own question too -, the
+  // cat's word of the blossom and its hints of the sorting
+  polosatik_flowers_ask: 'Настала весна! Допоможи посадити льодяникові квіти: кожну — на свою клумбу.',
+  polosatik_flowers_thanks: 'Яка гарна клумба вийшла! Дякую тобі!',
+  sweet_spring: 'Дивись, у Солодкій країні зацвіли льодяники!',
+  sweet_flowers_hint_1: 'Подивись на колір і на форму квітки.',
+  sweet_flowers_hint_2: 'Спершу знайди клумби такого кольору, а потім — такої форми.',
 };
 
 const spoken = {
   fox_snow_ask: 'joy', fox_snow_thanks: 'joy', fairy_winter: 'joy', sea_winter_word: 'joy', sea_winter_ask: 'joy', sea_winter_thanks: 'joy', hub_first_star: 'warm', hub_carols: 'joy', queen_amulet: 'warm', hub_amulet: 'joy', hub_winter: 'joy', fairy_spring: 'joy', fairy_autumn: 'joy',
   pastila_snow_ask: 'joy', pastila_snow_thanks: 'joy', sweet_winter: 'joy', sweet_snow_hint_1: 'warm', sweet_snow_hint_2: 'warm',
   shustrik_snow_ask: 'joy', shustrik_whose_ask: 'joy', shustrik_snow_thanks: 'joy', forest_winter: 'joy',
+  polosatik_flowers_ask: 'joy', polosatik_flowers_thanks: 'joy', sweet_spring: 'joy', sweet_flowers_hint_1: 'warm', sweet_flowers_hint_2: 'warm',
 } as const satisfies Record<keyof typeof uk, VoiceStyle>;
 
 /** The lines the residents say, each in its own voice. */
@@ -58,6 +66,7 @@ const cast = {
   shustrik_snow_ask: { world: 'forest', who: 'shustrik' }, shustrik_whose_ask: { world: 'forest', who: 'shustrik' },
   shustrik_snow_thanks: { world: 'forest', who: 'shustrik' },
   queen_amulet: { world: 'fairy', who: 'queen' },
+  polosatik_flowers_ask: { world: 'sweet', who: 'polosatik' }, polosatik_flowers_thanks: { world: 'sweet', who: 'polosatik' },
 } as const satisfies Partial<Record<keyof typeof uk, { world: string; who: string }>>;
 
 /** A key of the pack's texts. */

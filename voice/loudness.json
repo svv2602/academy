@@ -3694,6 +3694,16 @@
   "tp": -5.11,
   "sha256": "c2aeb63ca8571b71bbfc34d107aef95a6603c665c27430c93eab9531bc7818c4"
  },
+ "worlds-data/seasons/voice/seasons/polosatik_flowers_ask@Leda.mp3": {
+  "lufs": -18.0,
+  "tp": -5.57,
+  "sha256": "cc49aae93f53bc538061ba70dc3ae6f71b3d4331676047e45e3d11dd96835c4f"
+ },
+ "worlds-data/seasons/voice/seasons/polosatik_flowers_thanks@Leda.mp3": {
+  "lufs": -18.0,
+  "tp": -5.36,
+  "sha256": "24a63530c14b68cd3785025f722ebd96a94c0ac7434ff5944bf776eac651c120"
+ },
  "worlds-data/seasons/voice/seasons/sea_winter_ask@Leda.mp3": {
   "lufs": -18.23,
   "tp": -1.97,
@@ -3733,6 +3743,11 @@
   "lufs": -18.06,
   "tp": -2.26,
   "sha256": "e21561f1e94e7a545aeed7231a5c87918e4756c3e64f48e5396a4d147fc2a1f7"
+ },
+ "worlds-data/seasons/voice/seasons/sweet_spring.mp3": {
+  "lufs": -18.0,
+  "tp": -3.89,
+  "sha256": "5ff1caf70d81a99acc109317b61d464d6af01418be3b74d77286c74d57656f2b"
  },
  "worlds-data/seasons/voice/seasons/sweet_winter.mp3": {
   "lufs": -18.0,

@@ -971,5 +971,10 @@
  "shustrik_snow_ask@Leda": ["Ой-ой! Я сховав горішки, а сніг усе замів! Піди моїми слідами — знайди їх!", "joy", "shustrik", "seasons"],
  "shustrik_whose_ask@Leda": ["А тут ще чиїсь сліди. Не мої! Чиї це сліди?", "joy", "shustrik", "seasons"],
  "shustrik_snow_thanks@Leda": ["Усі горішки знайшлися! Дякую! Тепер мені вистачить на всю зиму.", "joy", "shustrik", "seasons"],
- "forest_winter": ["Ліс під снігом! Подивись — на снігу видно сліди.", "joy", "cat", "seasons"]
+ "forest_winter": ["Ліс під снігом! Подивись — на снігу видно сліди.", "joy", "cat", "seasons"],
+ "polosatik_flowers_ask@Leda": ["Настала весна! Допоможи посадити льодяникові квіти: кожну — на свою клумбу.", "joy", "polosatik", "seasons"],
+ "polosatik_flowers_thanks@Leda": ["Яка гарна клумба вийшла! Дякую тобі!", "joy", "polosatik", "seasons"],
+ "sweet_spring": ["Дивись, у Солодкій країні зацвіли льодяники!", "joy", "cat", "seasons"],
+ "sweet_flowers_hint_1": ["Подивись на колір і на форму квітки.", "warm", "cat", "seasons"],
+ "sweet_flowers_hint_2": ["Спершу знайди клумби такого кольору, а потім — такої форми.", "warm", "cat", "seasons"]
 }

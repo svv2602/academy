@@ -27,6 +27,26 @@ export interface WorldSortOptions {
   reach: number;
   /** The world's scope: the task's timer goes with the world (src/game/scope.ts). */
   scope: WorldScope;
+  /**
+   * The look (WORLD-31): 'flowers' - round beds of white icing with the figure of their basket lying on each, and in place
+   * of the crystal a candy flower on its stick, a figure of its colour and shape turned to the child. The keys of the
+   * description may then be figures ("red triangle": two features); a key with a colour alone takes the shape of its
+   * basket's place, so that there is a colour and a shape to look at. The rule is the same.
+   */
+  look?: 'flowers';
+}
+
+/** The colour and the shape a key of the description names ("red", "red triangle"). */
+function figureOf(key: string, place: number): { color: string; shape: 'circle' | 'triangle' | 'square' } {
+  const [color, shape] = key.split(' ');
+  const shapes = ['circle', 'triangle', 'square'] as const;
+  return { color: SORT_COLORS[color] ?? '#ffffff', shape: shape === 'circle' || shape === 'triangle' || shape === 'square' ? shape : shapes[Math.max(0, place) % shapes.length] };
+}
+
+/** A figure as a slab `t` thick standing in the XY plane, its face to +z; a triangle's point up. */
+function slab(shape: 'circle' | 'triangle' | 'square', r: number, t: number): THREE.BufferGeometry {
+  const [sides, from] = shape === 'circle' ? [28, 0] : shape === 'triangle' ? [3, Math.PI] : [4, Math.PI / 4];
+  return new THREE.CylinderGeometry(r, r, t, sides, 1, false, from).rotateX(Math.PI / 2);
 }
 
 export interface WorldSort extends WorldTaskShow {
@@ -52,6 +72,12 @@ export function showSortInWorld(scene: THREE.Scene, spec: SortSpec, at: SortPlac
   const center = new THREE.Vector3(cx, o.groundY(cx, cz), cz);
   const geo = new THREE.CylinderGeometry(PEDESTAL_R, 0.4, TOP, 20);
   geo.translate(0, TOP / 2, 0);
+  const owned: { dispose(): void }[] = [];
+  const figureMat = (color: string) => {
+    const m = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.15, roughness: 0.5 });
+    owned.push(m);
+    return m;
+  };
   const gemGeo = new THREE.OctahedronGeometry(0.22);
   const shake = new Map<THREE.Mesh, number>();
   let pulse: THREE.Mesh | null = null;
@@ -61,26 +87,53 @@ export function showSortInWorld(scene: THREE.Scene, spec: SortSpec, at: SortPlac
   const pedestals = colors.map((color, i) => {
     const a = at.facing + (i - (colors.length - 1) / 2) * STEP;
     const x = cx + Math.sin(a) * RADIUS, z = cz + Math.cos(a) * RADIUS;
-    const mat = new THREE.MeshStandardMaterial({ color: SORT_COLORS[color] ?? '#ffffff', emissive: SORT_COLORS[color] ?? '#ffffff', emissiveIntensity: 0.15, roughness: 0.5 });
+    // a flower bed is soil in a ring of white icing: the figure on it is read against the dark
+    const tint = o.look === 'flowers' ? '#8a5a3c' : SORT_COLORS[color] ?? '#ffffff';
+    const mat = new THREE.MeshStandardMaterial({ color: tint, emissive: o.look === 'flowers' ? '#a0602c' : tint, emissiveIntensity: 0.15, roughness: 0.5 });
     const p = new THREE.Mesh(geo, mat);
     p.position.set(x, o.groundY(x, z), z);
     p.userData = { color, x, sorted: 0 };
+    if (o.look === 'flowers') {
+      // the figure of its basket lying on the bed, its point away from the child
+      const f = figureOf(color, i), top = new THREE.Mesh(slab(f.shape, 0.24, 0.04), figureMat(f.color));
+      top.geometry.rotateX(-Math.PI / 2).rotateY(at.facing);
+      top.position.y = TOP + 0.02;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(PEDESTAL_R, 0.05, 8, 24).rotateX(Math.PI / 2), figureMat('#fff1e2'));
+      rim.position.y = TOP;
+      p.add(top, rim);
+    }
     group.add(p);
     return p;
   });
 
-  const crystalMat = new THREE.MeshStandardMaterial({ roughness: 0.25, emissiveIntensity: 0.5 });
-  const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.34), crystalMat);
+  // a flower is flat and faces her: lit as much as a crystal it would be washed out
+  const glow = o.look === 'flowers' ? 0.15 : 0.5;
+  const crystalMat = new THREE.MeshStandardMaterial({ roughness: 0.25, emissiveIntensity: glow });
+  const crystal = new THREE.Mesh(o.look === 'flowers' ? new THREE.BufferGeometry() : new THREE.OctahedronGeometry(0.34), crystalMat);
+  // the figures of the flowers, one geometry a key, made as each comes
+  const blooms = new Map<string, THREE.BufferGeometry>();
+  const bloom = (key: string) => {
+    let b = blooms.get(key);
+    if (!b) { b = slab(figureOf(key, colors.indexOf(key)).shape, 0.36, 0.12).rotateX(-0.6).rotateY(at.facing); blooms.set(key, b); owned.push(b); }
+    return b;
+  };
   // The crystal floats over the middle of the pedestals (not over the arc's centre behind them, where the character stands
   // and it would look carried on its back).
   const over = pedestals.reduce((v, p) => v.add(p.position), new THREE.Vector3()).divideScalar(pedestals.length).setY(center.y);
-  crystal.position.copy(over).y += 1.5;
+  // a flower hangs lower than a crystal: it is larger, and the question's scroll is over the top of the screen
+  const float = o.look === 'flowers' ? 1.2 : 1.5;
+  crystal.position.copy(over).y += float;
   group.add(crystal);
+  if (o.look === 'flowers') crystal.add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.5, 6).translate(0, -0.55, 0), figureMat('#6fbf6a')));
   const showCrystal = () => {
     const color = queue[st.pos] ?? null;
     crystal.userData = { color };
     crystal.visible = color !== null;
-    if (color) { crystalMat.color.set(SORT_COLORS[color] ?? '#ffffff'); crystalMat.emissive.set(SORT_COLORS[color] ?? '#ffffff'); }
+    if (color) {
+      const paint = o.look === 'flowers' ? figureOf(color, colors.indexOf(color)).color : SORT_COLORS[color] ?? '#ffffff';
+      crystalMat.color.set(paint); crystalMat.emissive.set(paint);
+      if (o.look === 'flowers') crystal.geometry = bloom(color);
+    }
   };
   showCrystal();
   // where a frame looks: the middle of the pedestals, at half the height of the crystal over them
@@ -97,6 +150,8 @@ export function showSortInWorld(scene: THREE.Scene, spec: SortSpec, at: SortPlac
     pulse = null; trying = null; own = null;
     scene.remove(group);
     geo.dispose(); gemGeo.dispose(); crystal.geometry.dispose();
+    for (const x of owned) x.dispose();
+    group.traverse((x) => { if (o.look === 'flowers' && x !== crystal) (x as THREE.Mesh).geometry?.dispose(); });
   });
 
   function pick(p: THREE.Mesh) {
@@ -110,10 +165,11 @@ export function showSortInWorld(scene: THREE.Scene, spec: SortSpec, at: SortPlac
       return;
     }
     // The crystal lands on its pedestal, the next one shows up.
-    const gem = new THREE.Mesh(gemGeo, crystalMat.clone());
+    const gem = new THREE.Mesh(o.look === 'flowers' ? bloom(queue[st.pos - 1]) : gemGeo, crystalMat.clone());
+    if (o.look === 'flowers') gem.scale.setScalar(0.5);
     gem.position.set(0, TOP + 0.2 + 0.3 * (p.userData.sorted as number)++, 0);
     p.add(gem);
-    pulse = null; trying = null; own = null; crystalMat.emissiveIntensity = 0.5;
+    pulse = null; trying = null; own = null; crystalMat.emissiveIntensity = glow;
     hooks.good();
     showCrystal();
     if (out === 'right') core.solve(700);     // the last crystal lands, then the task ends
@@ -150,8 +206,8 @@ export function showSortInWorld(scene: THREE.Scene, spec: SortSpec, at: SortPlac
     progress: () => [],
     resume: () => {},
     update: (time) => {
-      crystal.position.y = over.y + 1.5 + Math.sin(time * 2.4) * 0.08;
-      crystal.rotation.y = time * 1.5;
+      crystal.position.y = over.y + float + Math.sin(time * 2.4) * 0.08;
+      if (o.look !== 'flowers') crystal.rotation.y = time * 1.5;     // a flat figure turned would be lost edge on
       if (trying?.from === -1) trying.from = time;
       const at = trying ? Math.floor((time - trying.from) / 0.6) : -1;
       if (trying && at >= pedestals.length) { trying = null; own = pedestals.find((p) => p.userData.color === queue[st.pos]) ?? null; }
