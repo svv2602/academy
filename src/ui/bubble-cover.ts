@@ -25,24 +25,28 @@ export function bubbleOver(b: Box, under: Box): boolean {
  * The bubble kept off what a panel shows at its top (`top()`: the element, null - none now): on a low window a hint of
  * a high rung of the task (two, three lines of the bubble) reached down over the line of the condition (the runner,
  * 2026-12-12: 70 px at 832x384, its bottom at 84, the condition at 80.6) - however long the line, and whatever the
- * font of the machine, it is put out of sight while it would lie over it (`visibility`: still measured as it grows and
- * shrinks), its line said on. Watched by the sizes of both (ResizeObserver: after the layout, before the paint) and of
- * the window. Returns the stop: the bubble as it was.
+ * font of the machine, it is put out of sight while it would lie over it (`visibility`: still measured as it grows,
+ * shrinks and moves), its line said on. Looked at before every frame is drawn (the bubble moves as well as grows: the
+ * sizes alone did not see it, the walkthrough of 2026-12-12) and at once on a change of its text or of the window.
+ * Returns the stop: the bubble as it was.
  */
 export function keepBubbleOff(top: () => Element | null): () => void {
   const b = document.getElementById('bubble');
-  if (!b || typeof ResizeObserver === 'undefined') return () => {};
-  let watched: Element | null = null;
+  if (!b) return () => {};
+  let on = true, frame = 0;
   const check = () => {
+    if (!on) return;
     const t = top();
-    if (t !== watched) { if (watched) ro.unobserve(watched); watched = t; if (t) ro.observe(t); }
     b.style.visibility = t && bubbleOver(b.getBoundingClientRect(), t.getBoundingClientRect()) ? 'hidden' : '';
   };
-  const ro = new ResizeObserver(check);
-  ro.observe(b);
-  const text = new MutationObserver(check);
-  text.observe(b, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true, characterData: true });
+  const loop = () => { check(); if (on && typeof requestAnimationFrame === 'function') frame = requestAnimationFrame(loop); };
+  const text = typeof MutationObserver === 'function' ? new MutationObserver(check) : null;
+  text?.observe(b, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true, characterData: true });   // not its style: it writes that
   addEventListener('resize', check);
-  check();
-  return () => { ro.disconnect(); text.disconnect(); removeEventListener('resize', check); b.style.visibility = ''; };
+  loop();
+  return () => {
+    on = false; text?.disconnect(); removeEventListener('resize', check);
+    if (frame && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame);
+    b.style.visibility = '';
+  };
 }

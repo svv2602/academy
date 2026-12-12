@@ -544,6 +544,15 @@ try {
   // On the picture of a hint: with the voice the bubble shows the hint the cat says; without the voice it still shows
   // the question, with the same text as before the mistake. "Watch and repeat" has two questions and replays its
   // show after the hint, the butterflies get their question back after the cat's count: there both are right with the voice.
+  // the cat's bubble of rung 3 against the line of the condition (src/ui/bubble-cover.ts keepBubbleOff): where both
+  // stand, and whether the bubble is out of sight over it - the layout check of the picture holds the rest
+  const rung3Bubble = async (name) => {
+    const m = await g(() => {
+      const b = document.getElementById('bubble'), t = document.getElementById('taskCond'), r = (e) => { const x = e.getBoundingClientRect(); return `${Math.round(x.width)}x${Math.round(x.height)} at ${Math.round(x.left)},${Math.round(x.top)}`; };
+      return { bubble: b.classList.contains('hidden') ? 'none' : r(b), off: b.style.visibility === 'hidden', cond: t && !t.classList.contains('hidden') ? r(t) : 'none' };
+    });
+    console.log(`hint step 3: ${mode} ${name}: the bubble ${m.bubble}${m.off ? ' (out of sight: over the condition)' : ''}, the condition ${m.cond}`);
+  };
   const checkHint = async (type) => {
     const b = await bubbleNow(), was = asked[type], name = `${mode} hint-${type}`;
     if (!b.shown || !b.text) { errors.push(`question: ${name}: the bubble is not shown`); return; }
@@ -5666,6 +5675,7 @@ try {
                 return { n: p.length, right: !!right && p.length === 1 && (p[0] === right || p[0].contains(right)), text: p[0]?.textContent };
               });
               if (!lit.right || lit.text !== read.answer) errors.push(`hint step 3: ${mode} ${type}: after the third mistake ${lit.n} element(s) pulse ("${lit.text}"), not the right answer ${read.answer} alone`);
+              await rung3Bubble(type);
               await shot(`hint3-${type}`);
             }
           }
@@ -6902,6 +6912,7 @@ try {
                 return { n: p.length, right: !!right && p.length === 1 && (p[0] === right || p[0].contains(right)), text: p[0]?.textContent };
               });
               if (!lit.right || Number(lit.text) !== answer) errors.push(`hint step 3: ${mode} ${c.name}: after the third mistake ${lit.n} element(s) pulse ("${lit.text}"), not the right answer ${answer} alone`);
+              await rung3Bubble(c.name);
               await shot(`hint3-${c.name}`);
             }
           }
