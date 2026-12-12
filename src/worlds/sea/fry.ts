@@ -161,13 +161,13 @@ export function clearAbout(scene: THREE.Scene, at: { x: number; z: number }, r: 
 }
 
 /** The schools of fry of the spring about the sea, one mesh (a draw call); `update` swims them. */
-export function buildSwimmingFry(scene: THREE.Scene, swims: readonly Swim[], name: string, groundY: (x: number, z: number) => number) {
+export function buildSwimmingFry(scene: THREE.Scene, swims: readonly Swim[], name: string, groundY: (x: number, z: number) => number,
+  shape: () => THREE.BufferGeometry = () => fryGeometry(0), tints: readonly THREE.Color[] = [new THREE.Color(1, 1, 1), new THREE.Color(0.75, 0.9, 1.4)]) {
   const total = swims.reduce((a, s) => a + s.n, 0);
-  const geometry = fryGeometry(0), material = fryMaterial();
+  const geometry = shape(), material = fryMaterial();
   const mesh = new THREE.InstancedMesh(geometry, material, total);
   mesh.name = name; mesh.castShadow = false;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), size = new THREE.Vector3();
-  const tints = [new THREE.Color(1, 1, 1), new THREE.Color(0.75, 0.9, 1.4)];
   const floors = swims.map((s) => groundY(s.x, s.z));
   const update = (t: number) => {
     let k = 0;
@@ -181,7 +181,7 @@ export function buildSwimmingFry(scene: THREE.Scene, swims: readonly Swim[], nam
     mesh.instanceMatrix.needsUpdate = true;
   };
   let k = 0;
-  swims.forEach((s, j) => { for (let i = 0; i < s.n; i++) mesh.setColorAt(k++, tints[j % 2]); });
+  swims.forEach((s, j) => { for (let i = 0; i < s.n; i++) mesh.setColorAt(k++, tints[j % tints.length]); });
   update(0);
   mesh.computeBoundingSphere();
   if (mesh.boundingSphere) mesh.boundingSphere.radius += 1;

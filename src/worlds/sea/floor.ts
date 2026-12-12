@@ -78,7 +78,7 @@ export function placeFloorBits(seed = 37) {
 const AUTUMN_TUFT: TuftLook = { ...SEA_TUFT, base: '#7a5a22', tip: '#f0c860', hue: [0.11, 0.04], sat: 0.6 };
 const SILT_LOOK: MotesLook = { ...PLANKTON_LOOK, color: '#d9c08a', size: [0.09, 0.09], height: [0.2, 4], second: { color: '#b8a27a', share: 0.4 } };
 
-export function buildFloorLife(scene: THREE.Scene, silt = false) {
+export function buildFloorLife(scene: THREE.Scene, silt = false, more: readonly THREE.InstancedMesh[] = []) {
   const grass = grassTufts(scene, SEAGRASS, { ground: height, radius: HALF - 3, skip: bare, seed: 9, look: silt ? AUTUMN_TUFT : SEA_TUFT, range: 'one', density: () => 0.8 });
   for (const m of grass) m.name = 'sea-grass';
   const puts = placeFloorBits();
@@ -93,7 +93,7 @@ export function buildFloorLife(scene: THREE.Scene, silt = false) {
   // the copies there go under the floor while it is open, and come back after (a copy of no size would still stand there).
   // A copy is judged as the check judges it: the middle of its box, not its foot (a tuft leans off its foot), and at any
   // height (the floor under the place may lie a metre below its middle)
-  const packs = [...grass, bits].map((m) => ({ m, rest: Float32Array.from(m.instanceMatrix.array as Float32Array) }));
+  const packs = [...grass, bits, ...more].map((m) => ({ m, rest: Float32Array.from(m.instanceMatrix.array as Float32Array) }));
   let was: WorldTaskShow | null = null;
   const m4 = new THREE.Matrix4(), q = new THREE.Vector3(), box = new THREE.Box3();
   const keepOff = (task: WorldTaskShow | null) => {

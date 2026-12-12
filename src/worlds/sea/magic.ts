@@ -86,7 +86,8 @@ export function seaLook(m: number, characters = 5) {
 const PALED = (name: string) => name.startsWith('reef-') || name.startsWith('corals-') || name === 'anemones';
 
 /** The magic of the sea: built after the scenery, the shafts, the creatures and the bubbles. */
-export function createSeaMagic(g: Pick<Game, 'scene' | 'ws'>, scope: WorldScope, o: { creatures: SeaCreatures; bubbles: ReturnType<typeof buildBubbles>; characters: readonly CharacterDef[]; sunColours?: readonly [string, string, string] }): Magic {
+export function createSeaMagic(g: Pick<Game, 'scene' | 'ws'>, scope: WorldScope, o: { creatures: SeaCreatures; bubbles: ReturnType<typeof buildBubbles>; characters: readonly CharacterDef[]; sunColours?: readonly [string, string, string];
+  /** How much stronger the caustics on the sand are (the summer's, ./summer-things.ts). */ caustics?: number }): Magic {
   const { scene, ws } = g;
   const castle = scene.getObjectByName('castle') as THREE.Mesh | undefined;
   const shafts = scene.getObjectByName('light-shafts') as THREE.Mesh | undefined;
@@ -131,7 +132,7 @@ export function createSeaMagic(g: Pick<Game, 'scene' | 'ws'>, scope: WorldScope,
     o.creatures.life(l.life);
     o.bubbles.share(l.bubbles);
     uKelpSway.value = l.sway;
-    uCaustic.value = l.caustics;
+    uCaustic.value = l.caustics * (o.caustics ?? 1);
     uMute.value = l.mute;
     if (sun) { sun.intensity = l.sun; sun.color.copy(cold).lerp(taken, Math.min(1, l.warmth)).lerp(warm, Math.max(0, l.warmth - 1)); }
     if (hemi) hemi.intensity = l.hemi;

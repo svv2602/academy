@@ -36,6 +36,7 @@ import { STORM_TOP, buildCrabShelf, buildStormLeaves, buildStormLitter, generate
 import { FRY_TOP, buildSwimmingFry, clearAbout, fryThings, generateFry, type Swim } from './fry';
 import { showNumberBubblesInWorld } from './number-bubbles';
 import { bare, buildFloorLife } from './floor';
+import { CLEAR, SUMMER_CAUSTICS, SUMMER_RAY_COLOUR, SUMMER_RAY_GAIN, beachPlaces, buildBeach, butterflyGeometry } from './summer-things';
 import { buildBigOnes } from './big';
 import { LOCK, createLock } from './lock';
 import { CORALS, createCoralsSearch } from './corals';
@@ -105,6 +106,21 @@ export const SPRING_FRY: readonly Swim[] = [
   { x: ZONES.grotto.x + 4, y: 1.5, z: ZONES.grotto.z + 3, r: 2.4, n: 10 },
   { x: ZONES.trench.x + 1, y: 1.6, z: ZONES.trench.z + 1, r: 2.6, n: 12, size: 1.8 },
 ];
+/** The schools of butterfly fish of the summer (./summer-things.ts): two before her as she comes in, then about the zones. */
+export const SUMMER_FISH: readonly Swim[] = [
+  { ...before(5, -3.5), y: 1.5, r: 1.5, n: 6, size: 1.6 },
+  { ...before(9, 2.5), y: 2.1, r: 2, n: 7, size: 1.6 },
+  { x: ZONES.reef.x + 4, y: 1.6, z: ZONES.reef.z + 3, r: 2.4, n: 6, size: 1.4 },
+  { x: ZONES.trench.x - 3, y: 1.8, z: ZONES.trench.z + 4, r: 2.4, n: 6, size: 1.4 },
+  { x: ZONES.ship.x - 8, y: 1.7, z: ZONES.ship.z + 6, r: 2.4, n: 6, size: 1.4 },
+  { x: ZONES.garden.x + 4, y: 1.5, z: ZONES.garden.z - 3, r: 2.2, n: 6, size: 1.4 },
+  { x: ZONES.grotto.x - 5, y: 1.6, z: ZONES.grotto.z + 4, r: 2.2, n: 6, size: 1.4 },
+];
+/** Where Khvylia's heaps are laid: before her. */
+const heapsPlace = () => {
+  const d = FRIENDS.find((c) => c.id === 'khvylia')!;
+  return { x: d.x + Math.sin(d.heading) * HEAPS_AT, z: d.z + Math.cos(d.heading) * HEAPS_AT };
+};
 /** Where the leaves of the autumn drift: thick just past the way in, then about the zones. */
 const STORM_LEAVES = [
   { ...before(6, 0), r: 8, n: 60 },
@@ -340,7 +356,14 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   const leaves = autumn ? buildStormLeaves(scene, STORM_LEAVES, groundY, inStorm) : null;
   if (leaves) scope.own(leaves.dispose);
   // the open floor brought to life (./floor.ts): sea grass, small things on the sand, plankton round her - after the scenery's colliders
-  const floorLife = buildFloorLife(scene, autumn);
+  // the summer's starfish and shells on the sand (./summer-things.ts): none where Khvylia's heaps are laid
+  const summer = seasonOfPlace.now === 'summer';
+  const beach = summer ? buildBeach(scene, beachPlaces([...FRIENDS.map((d) => ({ x: d.x, z: d.z, r: CLEAR.friend })), { ...heapsPlace(), r: CLEAR_R }]), groundY) : null;
+  if (beach) scope.own(beach.dispose);
+  const floorLife = buildFloorLife(scene, autumn, beach ? [beach.mesh] : []);
+  // the schools of butterfly fish of the summer
+  const butterflies = summer ? buildSwimmingFry(scene, SUMMER_FISH, 'sea-summer-butterflies', groundY, butterflyGeometry, [new THREE.Color(1, 1, 1)]) : null;
+  if (butterflies) scope.own(butterflies.dispose);
   // the autumn of the sea (WORLD-31): what the storm has left over the floor, none where his request is played
   if (autumn) scope.own(buildStormLitter(scene, HALF - 6, groundY, (x, z) => bare(x, z) || inStorm(x, z)).dispose);
   // the turtles and the manta ray swimming wide rounds over the floor (./big.ts): met up high, a tap makes one roll over
@@ -353,7 +376,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   scene.add(chest.root);
   g.ground.block(CHEST.x, CHEST.z, 0.6);
   // the light from above (./sea-light.ts): rays round her, the surface over her seen from below
-  const shafts = buildRays(scene, () => hero.root.position, winter ? WINTER_RAY_COLOUR : undefined);
+  const shafts = buildRays(scene, () => hero.root.position, winter ? WINTER_RAY_COLOUR : summer ? SUMMER_RAY_COLOUR : undefined, summer ? SUMMER_RAY_GAIN : 1);
   const surface = buildSurface(scene, () => hero.root.position, () => groundY(hero.root.position.x, hero.root.position.z), sky.sunOffset, winter);
   // the secrets (PLAY-07, ./secrets.ts): the chest, the bubble lift, the echo shells, the whale from the lookout
   // the hold behind the cabin's door, open once Pantsyr's pearl is back (./hold.ts); the chest in it with it
@@ -381,7 +404,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
   const nest = createYardShell(g);
   const bubbles = buildBubbles(scene);
   // the magic of the sea (WORLD-09): from the pearls in the save; after everything it touches
-  const magic = createSeaMagic(g, scope, { creatures, bubbles, characters: FRIENDS, sunColours: winter ? WINTER_SUN_COLOUR : undefined });
+  const magic = createSeaMagic(g, scope, { creatures, bubbles, characters: FRIENDS, sunColours: winter ? WINTER_SUN_COLOUR : undefined, caustics: summer ? SUMMER_CAUSTICS : 1 });
   // In the water her wand and petals are hidden (src/game/gear.ts).
   const gear = createGear(g.heroRig, g.heroRig.gear, [], g.sparks, () => swimming(g));
   const point = (p: { x: number; z: number }, y = 0) => new THREE.Vector3(p.x, groundY(p.x, p.z) + y, p.z);
@@ -546,7 +569,6 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
     },
   };
   // the request of the summer: which heap of shells is bigger, and by how many; done, a ring of shells lies about her
-  const summer = seasonOfPlace.now === 'summer';
   const ring = () => {
     const d = FRIENDS.find((c) => c.id === 'khvylia')!;
     scope.own(buildShellRing(scene, d, groundY).dispose);
@@ -718,6 +740,7 @@ function buildSea(g: Game, L: SeaLoads, sky: WorldSky, scope: WorldScope): Built
         wayside.update(dt); nest.update(dt);
         magic.update(dt);
         fry?.update(time);
+        if (butterflies) { butterflies.mesh.visible = !g.camTask; butterflies.update(time); }
         leaves?.update(time);
         stayed?.update(time);
         pearlOfDeep.rotation.y = time;

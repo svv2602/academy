@@ -26,7 +26,7 @@ const RAY_VERTEX = (vs: string) => 'varying vec2 vRay;\nvarying vec3 vRayW;\nvar
   '#include <begin_vertex>\n  vRay = uv;\n  vRayK = rayK;\n  vRayW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;');
 
 /** The rays: `n` instances, re-laid each frame round `at()`; `sway(time)` moves and breathes them. */
-export function buildRays(scene: THREE.Scene, at: () => THREE.Vector3, colour = '#fff6dc') {
+export function buildRays(scene: THREE.Scene, at: () => THREE.Vector3, colour = '#fff6dc', gain = 1) {
   // two sheets crossed, each from the floor (v 0) up to the surface (v 1), wider up
   const sheet = (turn: number) => {
     const g = new THREE.BufferGeometry();
@@ -53,10 +53,10 @@ export function buildRays(scene: THREE.Scene, at: () => THREE.Vector3, colour = 
   float across = pow(sin(3.14159 * vRay.x), 2.0);
   float up = smoothstep(0.0, 0.35, vRay.y) * mix(0.45, 1.0, vRay.y);
   float near = smoothstep(${RAY_NEAR.toFixed(1)}, ${(RAY_NEAR * 2.2).toFixed(1)}, distance(vRayW, cameraPosition));
-  diffuseColor.a *= ${RAY_GAIN.toFixed(2)} * across * up * near * vRayK;
+  diffuseColor.a *= ${(RAY_GAIN * gain).toFixed(2)} * across * up * near * vRayK;
   #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'sea-rays';
+  mat.customProgramCacheKey = () => `sea-rays-${gain}`;
   const mesh = new THREE.InstancedMesh(geo, mat, n);
   mesh.name = 'light-shafts'; mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false;
   scene.add(mesh);
