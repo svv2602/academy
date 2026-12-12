@@ -66,7 +66,7 @@ export async function treeFinal(browser, url, shots, { slow = false, phoneOpen =
     const g = (fn, arg) => page.evaluate(fn, arg);
     const until = (fn, arg, what, ms = 120000) => page.waitForFunction(fn, arg, { timeout: T(ms), polling: 200 }).catch(async () => { /* clock: helper */
       await page.screenshot({ path: join(shots, `stuck-${name.replace(/\W+/g, '-')}.png`) }).catch(() => {});
-      throw new Error(`${name}: ${what}: ${JSON.stringify(await g(() => ({ world: __game.world, busy: __game.busy, transitioning: __game.transitioning, line: __game.line, button: document.querySelector('#btnAct')?.classList.contains('hidden') ? null : document.querySelector('#btnAct')?.textContent, at: [+__game.hero.root.position.x.toFixed(1), +__game.hero.root.position.z.toFixed(1)], notice: document.querySelector('#notice:not(.hidden), .notice:not(.hidden)')?.textContent ?? null, final: __game.final?.state?.() ?? null })).catch(() => null))}`);
+      throw new Error(`${name}: ${what}: ${JSON.stringify(await g(() => ({ world: __game.world, busy: __game.busy, transitioning: __game.transitioning, line: __game.line, button: document.querySelector('#btnAct')?.classList.contains('hidden') ? null : document.querySelector('#btnAct')?.textContent, at: [+__game.hero.root.position.x.toFixed(1), +__game.hero.root.position.z.toFixed(1)], notice: document.querySelector('#notice:not(.hidden), .notice:not(.hidden)')?.textContent ?? null, final: __game.final?.state?.() ?? null, amulet: { gift: __game.hub?.amulet?.().gift ?? null, saved: __game.save.amulet ?? null, fanfare: !document.querySelector('#fanfare')?.classList.contains('hidden'), ach: !!__game.ach?.scene } })).catch(() => null))}`);
     });
     // a world's scene and tour are skipped, an achievement's card closed, as the measurements do; on a slow runner the
     // chapter runs at once as soon as it is there
@@ -139,11 +139,14 @@ export async function treeFinal(browser, url, shots, { slow = false, phoneOpen =
       return shown && !__game.busy;
     }, null, 'the card of the achievement «Дерево розквітло» was not shown', 120000);
     // the amulet «Колесо року» (WORLD-31 step 3, src/worlds/hub/amulet-gift.ts): the Queen gives it right after the chapter
-    await p.until(() => {
+    // on a slow runner its walks and waits go at once, as the chapter's (`quick`): the part may have begun in another
+    // world, whose settle had no hub to tell (red 2026-12-12: at about a frame a second its game time outlasted the wait)
+    await p.until((q) => {
       if (!document.querySelector('#fanfare').classList.contains('hidden')) document.querySelector('#fanfareOk')?.click();
+      if (q) __game.hub.amuletQuick?.(true);
       const gift = __game.hub.amulet?.().gift;
       return (!gift || gift.phase === 'done') && !__game.busy;
-    }, null, 'the gift of the amulet after the chapter did not end', 180000);
+    }, slow, 'the gift of the amulet after the chapter did not end', 180000);
     if (await p.g(() => __game.save.amulet !== true)) problems.push(`${name}: after the chapter the amulet was not given (save.amulet ${await p.g(() => __game.save.amulet ?? null)})`);
     const free = await p.g(() => ({ mark: __game.save.worlds.hub?.marks?.tree?.v ?? null, flag: __game.save.worlds.hub?.flags?.bloomed ?? null, arches: __game.hub.portals().map((a) => a.world), stage: __game.final.stage(), busy: __game.busy }));
     if (free.mark !== 'bloomed' || free.flag !== true) problems.push(`${name}: the hub keeps ${JSON.stringify({ mark: free.mark, flag: free.flag })}, not the mark tree: bloomed and the flag`);
