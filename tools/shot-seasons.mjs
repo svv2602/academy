@@ -59,8 +59,9 @@ export async function seasonsBlock(x) {
     if (hers.length < 2 || !st.prints.every((p) => p.ground === 'snow') || !st.shown) errors.push(`seasons: ${mode}: a run in the snow left ${hers.length} print(s) (${[...new Set(st.prints.map((p) => p.ground))].join(', ')}), the mesh ${st.shown ? 'shown' : 'hidden'}`);
     if (paws.length < 4) errors.push(`seasons: ${mode}: the cat beside her left ${paws.length} paw print(s) in the snow`);
     await g(() => __game.heroPrints.age(120));
-    const gone = await g(() => __game.heroPrints.state());
-    if (gone.count || gone.shown) errors.push(`seasons: ${mode}: the prints in the snow did not melt in 120 s: ${gone.count} lie`);
+    // the old ones only: the cat still coming up to her may lay a fresh paw after the lever
+    const gone = (await g(() => __game.heroPrints.state())).prints.filter((p) => p.age >= 100);
+    if (gone.length) errors.push(`seasons: ${mode}: the prints in the snow did not melt in 120 s: ${gone.length} lie`);
     console.log(`seasons: her prints in the snow - ${hers.length}, the feet ${sides}; the cat's paws ${paws.length}; melted away`);
   }
 
