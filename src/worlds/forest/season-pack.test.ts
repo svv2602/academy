@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { OAK, ZONES } from './layout';
-import { SPRING, entryClumps, springParts } from './season-pack';
+import { ENTRY_OFF, SPRING, entryClumps, springParts } from './season-pack';
 import { pathDist } from './terrain';
 
 const tris = (parts: { getAttribute(n: string): { count: number } }[]) => parts.reduce((n, p) => n + p.getAttribute('position').count / 3, 0);
@@ -19,10 +19,11 @@ describe('the spring of the forest in one pack', () => {
     expect(withRing).toBeGreaterThan(without);
   });
 
-  it('clumps of snowdrops by the path where she comes in, beside it and not on it', () => {
+  it('clumps of snowdrops at the edge of the path where she comes in, not on its trodden middle (0.9 m)', () => {
     const at = entryClumps();
-    expect(at.length).toBeGreaterThanOrEqual(4);
-    for (const c of at) { expect(pathDist(c.x, c.z)).toBeGreaterThanOrEqual(1.1); expect(pathDist(c.x, c.z)).toBeLessThanOrEqual(2.2); }
+    expect(at.length).toBeGreaterThanOrEqual(6);
+    expect(ENTRY_OFF[0]).toBeGreaterThan(0.9);
+    for (const c of at) { expect(pathDist(c.x, c.z)).toBeGreaterThanOrEqual(ENTRY_OFF[0]); expect(pathDist(c.x, c.z)).toBeLessThanOrEqual(ENTRY_OFF[1]); }
   });
 
   it('the catkins hang under the Oak\'s crown, round its trunk', () => {

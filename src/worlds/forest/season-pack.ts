@@ -17,12 +17,17 @@ import { colliders, pathDist } from './terrain';
 import { placeDrifts } from './winter-pack';
 
 /** The colours of a snowdrop: its white bell (under the bloom's threshold lit), its green tip, stem and leaves. */
-export const SNOWDROP = { bell: '#e6ebe4', tip: '#8fc45a', stem: '#4f9a48', leaf: '#5aa650' } as const;
+export const SNOWDROP = { bell: '#f3f6f0', tip: '#8fc45a', stem: '#4f9a48', leaf: '#5aa650' } as const;
 const CATKIN = '#c8c25a', CATKIN_DARK = '#a9a443';
 /** m: how long a catkin hangs, the shortest and the longest. */
 export const CATKIN_HANG = [1.6, 2.6] as const;
 /** How many snowdrops a clump at the roots, the most catkins on the Oak, the ring round Yasen. */
-export const SPRING = { clump: 5, catkins: 36, ring: 14, ringR: 2.2, entry: 2 } as const;
+export const SPRING = { clump: 5, catkins: 36, ring: 14, ringR: 2.2, entry: 3, entryClump: 7 } as const;
+/**
+ * How much bigger a snowdrop's head is by the path where she comes in: the clumps there read as grass with flowers at
+ * first (the lead's word of 2026-12-12: «Білі головки крупніше»); m from the path's middle a clump there lies.
+ */
+export const ENTRY_BELL = 1.9, ENTRY_OFF = [1.0, 1.6] as const;
 
 /**
  * Where she comes into the forest (from the hub, at the first time) and the lanterns nearest to the way in: the spring is
@@ -36,8 +41,8 @@ export function entryClumps(): Place[] {
     for (let k = 0; k < 24 && got < SPRING.entry; k++) {
       const a = (k / 24) * Math.PI * 2 + 0.3, d = 1.4 + (k % 3) * 0.5, x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d;
       const off = pathDist(x, z);
-      // beside the trodden path, not on it; off what stands and off another clump
-      if (off < 1.1 || off > 2.2 || colliders.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 0.4)) continue;
+      // at the edge of the trodden path, not on it; off what stands and off another clump
+      if (off < ENTRY_OFF[0] || off > ENTRY_OFF[1] || colliders.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 0.4)) continue;
       if (out.some((q) => Math.hypot(q.x - x, q.z - z) < 1.2)) continue;
       out.push({ x, z }); got++;
     }
@@ -45,12 +50,17 @@ export function entryClumps(): Place[] {
   return out;
 }
 
-/** A snowdrop at x, z on the ground y, its bell turned `a`: a stem, a hanging white bell, two leaves - 26 triangles, open ends. */
-function snowdrop(out: THREE.BufferGeometry[], x: number, y: number, z: number, a: number, s = 1) {
-  const h = 0.26 * s;
+/**
+ * A snowdrop at x, z on the ground y, its bell turned `a`: a stem, a hanging white bell, two leaves - 28 triangles, open
+ * ends; `bell` - how much bigger its head is than its size `s` gives (ENTRY_BELL by the way in).
+ */
+function snowdrop(out: THREE.BufferGeometry[], x: number, y: number, z: number, a: number, s = 1, bell = 1) {
+  const h = 0.26 * s, b = s * bell;
   out.push(part(new THREE.CylinderGeometry(0.008, 0.01, h, 4, 1, true).translate(0, h / 2, 0), SNOWDROP.stem, m4(x, y, z, a)));
-  out.push(part(new THREE.ConeGeometry(0.035 * s, 0.07 * s, 6, 1, true).rotateX(Math.PI).translate(0.03 * s, h - 0.04 * s, 0), SNOWDROP.bell, m4(x, y, z, a)));
-  out.push(part(new THREE.OctahedronGeometry(0.014 * s, 0).translate(0.03 * s, h, 0), SNOWDROP.tip, m4(x, y, z, a)));
+  // the head a closed drop (an octahedron drawn out down), its upper faces to the sun: an open cone turned down showed
+  // its shaded outside, grey at the entry (the lead's word of 2026-12-12)
+  out.push(part(new THREE.OctahedronGeometry(0.04 * b, 0).scale(1, 1.4, 1).translate(0.03 * b, h - 0.045 * b, 0), SNOWDROP.bell, m4(x, y, z, a)));
+  out.push(part(new THREE.OctahedronGeometry(0.014 * b, 0).translate(0.03 * b, h, 0), SNOWDROP.tip, m4(x, y, z, a)));
   for (const k of [-1, 1]) out.push(part(new THREE.PlaneGeometry(0.03 * s, 0.2 * s).translate(0, 0.1 * s, 0), SNOWDROP.leaf, m4(x + k * 0.02, y, z, a + k * 0.5, 1, 1, 1, k * 0.25)));
 }
 
@@ -75,9 +85,9 @@ export function springParts(p: SpringPackPlaces): THREE.BufferGeometry[] {
   }
   // clumps by the path where she comes in
   for (const c of entryClumps()) {
-    for (let i = 0; i < SPRING.clump; i++) {
-      const a = rnd() * Math.PI * 2, d = 0.06 + rnd() * 0.2, x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d;
-      snowdrop(out, x, p.groundY(x, z), z, rnd() * Math.PI * 2, 1.5 + rnd() * 0.4);
+    for (let i = 0; i < SPRING.entryClump; i++) {
+      const a = rnd() * Math.PI * 2, d = 0.06 + rnd() * 0.26, x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d;
+      snowdrop(out, x, p.groundY(x, z), z, rnd() * Math.PI * 2, 1.5 + rnd() * 0.4, ENTRY_BELL);
     }
   }
   // the Oak's catkins: tassels hanging from under its crown (an icosahedron squashed to 0.8 at OAK.crownY)
