@@ -20,6 +20,8 @@ export async function prologueBlock({ browser, ctxOptions, url, T, errors, mode,
   const open = async (name) => {
     const ctx = await browser.newContext(ctxOptions);
     contexts.push(ctx);
+    // beside the walkthrough's own page (3-4 fps on the slow runner) a tap or a load takes longer than Playwright's 30 s
+    ctx.setDefaultTimeout(T(90000)); /* clock: input-event */
     await useFont(ctx, font);
     await ctx.route((u) => !own(u.href), (route) => route.abort());
     const p = await ctx.newPage();
@@ -30,7 +32,7 @@ export async function prologueBlock({ browser, ctxOptions, url, T, errors, mode,
     p.on('requestfailed', (r) => console.log(`prologue (${name}): request failed: ${r.url()} ${r.failure()?.errorText ?? ''}`));
     const until = (fn, arg, what, ms = 60000) => p.waitForFunction(fn, arg, { timeout: T(ms), polling: 200 }).catch(() => fail(`${name}: ${what}`)); /* clock: helper */
     const load = async (flag) => {
-      await p.goto(`${url}?debug${q}${flag ? '&hero=new' : ''}`);
+      await p.goto(`${url}?debug${q}${flag ? '&hero=new' : ''}`, { waitUntil: 'domcontentloaded', timeout: T(90000) }); /* clock: page-load */
       await p.waitForSelector('#play', { state: 'visible', timeout: T(90000) }); /* clock: page-load */
       await p.evaluate(() => { __game.ach.hold(); });
     };
