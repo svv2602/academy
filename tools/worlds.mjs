@@ -333,6 +333,11 @@ export const EPISODES_SLOWEST_S = {
  * hold BUDGET on q2 (tools/grey-route.mjs). The first world holds its own, in the walkthroughs (docs/perf.md).
  */
 export const BUDGET_WORLDS = ['forest', 'sea', 'sweet', 'sky'];
+/**
+ * The seasons each world of BUDGET_WORLDS is measured in (WORLD-31: a season draws other things - the budget holds in
+ * each; the world's grey tool takes --season): the summer when not named.
+ */
+export const BUDGET_SEASONS = { forest: ['summer', 'winter'] };
 /** ms: the limit of one world's measure in the part "budget" (the runner draws a frame in about a second). */
 export const BUDGET_WORLD_MS = 8 * 60000;
 /** The parts of the grey build (`--mode grey`, dist-grey/): they need neither the published build nor the probe one. */
@@ -1166,12 +1171,13 @@ async function main() {
   // with --budget (the draw of its points only, a few frames each) in the grey build made once; a point over fails.
   if (play('budget')) try {
     await greyBuild();
-    for (const id of BUDGET_WORLDS) {
+    for (const id of BUDGET_WORLDS) for (const season of BUDGET_SEASONS[id] ?? ['summer']) {
       const t0 = Date.now(), port = await freePort(); /* clock: log-time */
-      const { code, signal, timedOut } = await run(process.execPath, [join(root, 'tools', `${id}-grey.mjs`), '--budget', '--built'], BUDGET_WORLD_MS, { ...process.env, E2E_PORT: String(port) }); /* clock: ceiling */
+      const of = season === 'summer' ? id : `${id} (${season})`, extra = season === 'summer' ? [] : ['--season', season];
+      const { code, signal, timedOut } = await run(process.execPath, [join(root, 'tools', `${id}-grey.mjs`), '--budget', '--built', ...extra], BUDGET_WORLD_MS, { ...process.env, E2E_PORT: String(port) }); /* clock: ceiling */
       const took = `${Math.round((Date.now() - t0) / 1000)} s`; /* clock: log-time */
-      if (code === 0) console.log(`[worlds] the budget of ${id}: every point within it (${took})`);
-      else fail(`the budget of ${id}: tools/${id}-grey.mjs --budget ${timedOut ? `was killed after ${BUDGET_WORLD_MS} ms` : `exited with ${signal ?? `code ${code}`}`} (${took}): a point over BUDGET or a measure that failed - its lines above`);
+      if (code === 0) console.log(`[worlds] the budget of ${of}: every point within it (${took})`);
+      else fail(`the budget of ${of}: tools/${id}-grey.mjs --budget ${extra.join(' ')} ${timedOut ? `was killed after ${BUDGET_WORLD_MS} ms` : `exited with ${signal ?? `code ${code}`}`} (${took}): a point over BUDGET or a measure that failed - its lines above`);
     }
   } catch (e) { fail(e.message); }
   // ---- the part "forest": the walkthrough of the published forest in the published build (tools/forest-pass.mjs) ----
