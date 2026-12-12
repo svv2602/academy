@@ -92,7 +92,7 @@ import { gameWaits } from './game-wait.mjs';
 import { createHash } from 'crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { inflateRawSync } from 'zlib';
-import { ACH_WHOLE, GROUPS, PIECES_ONLY, WORLD_DONE, parentsData, startSave } from './e2e-saves.mjs';
+import { ACH_WHOLE, GROUPS, PIECES_ONLY, PROLOGUE_ID, PROLOGUE_WORLD, WORLD_DONE, parentsData, startSave } from './e2e-saves.mjs';
 import { FOX_TYPES, prepareReplay } from './replay-prep.mjs';
 import { playWorld } from './world-pass.mjs';
 import { hoursOfDay } from './world-pass.mjs';
@@ -1551,18 +1551,20 @@ try {
       // The composition of a number has no levels 1-2: it would play them as its 3, the missing addend, which the phone
       // sizes play already. A run that fixes 1 or 2 (the tall desktop, tools/e2e.mjs) plays its house (level 4) instead.
       if (level && Number(level) < 3) await page.evaluate(() => { __game.save.fixed.compose = 4; });
-      // A new save sees the prologue «Ліра» first (src/game/prologue.ts; the block `prologue`, tools/shot-prologue.mjs,
-      // plays it whole): its pack comes at "Play" over the network, its skip button closes it, the introduction follows.
-      // Without network its pack is not here (nothing brought it): the game goes on to the introduction at once.
-      if (!groupSave && !networkOff) {
+      // A save that has not seen the prologue «Ліра» (a new one, the group `prologue`'s) sees it first (src/game/prologue.ts;
+      // the block `prologue`, tools/shot-prologue.mjs, plays it whole): its pack comes at "Play" over the network, its skip
+      // button closes it, the game goes on (a new save to its introduction). Without network its pack is not here (nothing
+      // brought it): the game goes on at once.
+      const prologueDue = !(groupSave && JSON.parse(groupSave).worlds?.[PROLOGUE_WORLD]?.flags?.[PROLOGUE_ID] === true);
+      if (prologueDue && !networkOff) {
         await page.waitForFunction(() => { const pl = __game.prologue.player(); return pl?.active === true && pl.index === 0 && !pl.fading; }, null, { timeout: T(60000), polling: 200 }) /* clock: page-load */
-          .catch(async () => { throw new Error(`a new save: no prologue after "Play" (its pack ${await g(() => `${__game.prologuePack.state()}, ${__game.prologuePack.why()}`)})`); });
-        await tapOn('#storySkip').catch((e) => { throw new Error(`a new save: the prologue's skip button cannot be pressed: ${why(e)}`); });
+          .catch(async () => { throw new Error(`a save that has not seen it: no prologue after "Play" (its pack ${await g(() => `${__game.prologuePack.state()}, ${__game.prologuePack.why()}`)})`); });
+        await tapOn('#storySkip').catch((e) => { throw new Error(`the prologue's skip button cannot be pressed: ${why(e)}`); });
         await page.waitForFunction(() => __game.prologue.player() === null, null, { timeout: T(60000), polling: 200 }) /* clock: input-event */
-          .catch(() => { throw new Error('a new save: the skip button did not close the prologue'); });
+          .catch(() => { throw new Error('the skip button did not close the prologue'); });
         const seen = await g(() => ({ ended: __game.prologue.ended(), seen: __game.prologue.seen() }));
-        if (seen.ended !== 'skip' || !seen.seen) throw new Error(`a new save: the prologue closed by its skip button: ${JSON.stringify(seen)}`);
-        console.log('the prologue: a new save sees it at "Play", its skip button closes it');
+        if (seen.ended !== 'skip' || !seen.seen) throw new Error(`the prologue closed by its skip button: ${JSON.stringify(seen)}`);
+        console.log(`the prologue: ${groupSave ? 'the save' : 'a new save'} sees it at "Play", its skip button closes it`);
       }
       // A new save starts with its introduction (WORLD-13): its frames wait for a tap, its subtitle is its own.
       await gameFor(() => !document.querySelector('#bubble').classList.contains('hidden') || !!window.__game.story?.active, null, 20);
@@ -9007,11 +9009,13 @@ try {
         };
         if (!(await visible('#book'))) { await openBook(); await calm(); }
         const b = await g(() => ({ buttons: [...document.querySelectorAll('#book .story-again')].map((e) => e.dataset.story),
-          seen: __game.story.stories.map((s) => s.id).filter((id) => __game.save.worlds.fairy.flags?.[id] === true), flags: JSON.stringify(__game.save.worlds.fairy.flags) }));
+          // the prologue first once seen (src/game/prologue.ts prologueInBook), then the world's scenes seen
+          seen: [...[__game.prologue.book()?.id].filter(Boolean), ...__game.story.stories.map((s) => s.id).filter((id) => __game.save.worlds.fairy.flags?.[id] === true)], flags: JSON.stringify(__game.save.worlds.fairy.flags) }));
         if (JSON.stringify(b.buttons) !== JSON.stringify(b.seen)) storyFail(`the book offers ${b.buttons.join(', ') || 'no scene'}, the save has seen ${b.seen.join(', ') || 'none'}`);
         if (!b.seen.length) storyFail('the book has no scene to show again');
         await shot('30-book-stories');
         const id = b.seen[b.seen.length - 1];
+        if (id === 'story_prologue') storyFail('the book has no scene of the world to show again');
         await tapOn(`#book .story-again[data-story=${id}]`).catch((e) => storyFail(`the button of "${id}" in the book cannot be pressed: ${why(e)}`));
         await gameFor((id) => __game.story.active && __game.story.id === id, id, 10).catch(() => storyFail(`the book did not show "${id}" again`));
         if (await visible('#book')) storyFail('the book stays open over the scene');
