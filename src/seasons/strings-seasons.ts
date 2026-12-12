@@ -19,15 +19,24 @@ const uk = {
   // --- the winter of the hub (step 2): the cat's word of the first star and of the carollers (src/worlds/hub/carols.ts)
   hub_first_star: 'Глянь на небо — засяяла перша зірка! На Святвечір вечеряти сідають, коли вона засяє.',
   hub_carols: 'Чуєш? Колядники йдуть із зіркою! Вони співають пісні-побажання.',
+  // --- the winter of the Sweet Land (step 4): Pastila's sugar snowflake - her ask is the task's own question too -, the
+  // cat's word of the powder and its hints of the second half
+  pastila_snow_ask: 'Ой, цукрова сніжинка розламалася навпіл! Знайди половинку, щоб вона стала цілою.',
+  pastila_snow_thanks: 'Ціла сніжинка! Дякую, сонечко!',
+  sweet_winter: 'Дивись, Солодку країну присипало цукровою пудрою!',
+  sweet_snow_hint_1: 'Друга половинка має бути, як у дзеркалі.',
+  sweet_snow_hint_2: 'Дивись, я покажу, як візерунок відбивається.',
 };
 
 const spoken = {
   fox_snow_ask: 'joy', fox_snow_thanks: 'joy', fairy_winter: 'joy', hub_first_star: 'warm', hub_carols: 'joy',
+  pastila_snow_ask: 'joy', pastila_snow_thanks: 'joy', sweet_winter: 'joy', sweet_snow_hint_1: 'warm', sweet_snow_hint_2: 'warm',
 } as const satisfies Record<keyof typeof uk, VoiceStyle>;
 
 /** The lines the residents say, each in its own voice. */
 const cast = {
   fox_snow_ask: { world: 'fairy', who: 'fox' }, fox_snow_thanks: { world: 'fairy', who: 'fox' },
+  pastila_snow_ask: { world: 'sweet', who: 'pastila' }, pastila_snow_thanks: { world: 'sweet', who: 'pastila' },
 } as const satisfies Partial<Record<keyof typeof uk, { world: string; who: string }>>;
 
 /** A key of the pack's texts. */

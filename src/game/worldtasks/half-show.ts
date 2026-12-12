@@ -10,6 +10,7 @@
  * It draws no random numbers; the world opens it, wires its close button and calls `update` in its frame.
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { SpokenKey } from '../../ui/strings';
 import type { WorldScope } from '../scope';
 import type { FigColor } from '../tasks/odd';
@@ -40,6 +41,12 @@ export interface WorldHalfOptions {
    * (src/game/worldtasks/frames.test.ts; the lead's decision of 2026-12-03).
    */
   upright?: boolean;
+  /**
+   * The look of the valves (WORLD-31, the Sweet Land's winter): 'snow' - halves of a sugar snowflake, a disc of ice with a
+   * lace edge and three rays of frost in place of a shell; the figures on them, the rule, are the same. One geometry a
+   * valve: no draw call more than the shell's.
+   */
+  look?: 'snow';
 }
 
 export interface WorldHalf extends WorldTaskShow {
@@ -69,14 +76,37 @@ function figureGeometry(shape: HalfFigure['shape']): THREE.BufferGeometry {
  * A valve: a half disc on the floor, its straight edge the hinge at the group's origin, its cells going out along
  * `side` (+1: to the right, -1: to the left); its figures lie on it.
  */
-function valve(p: HalfPattern, side: 1 | -1, geos: THREE.BufferGeometry[], mats: THREE.Material[], ghost = false): THREE.Group {
+/**
+ * The half of a sugar snowflake, flat on the floor, its cut edge the hinge and its arc towards +x: a disc of ice, a lace
+ * of little rounds along the arc and three rays of frost from the middle of the hinge, coloured by vertex.
+ */
+function snowHalf(): THREE.BufferGeometry {
+  const paint = (geo: THREE.BufferGeometry, hex: string, y: number) => {
+    geo.rotateX(-Math.PI / 2).translate(0, y, 0);
+    const c = new THREE.Color(hex), n = geo.getAttribute('position').count, col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3);
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    return geo;
+  };
+  const parts = [paint(new THREE.CircleGeometry(R, 24, -Math.PI / 2, Math.PI), '#c6d9ff', 0)];
+  for (let k = -3; k <= 3; k++) {
+    const a = (k / 7) * Math.PI;
+    parts.push(paint(new THREE.CircleGeometry(R * 0.14, 10).translate(Math.cos(a) * R, Math.sin(a) * R, 0), '#6f8fe0', -0.004));
+  }
+  for (const a of [-Math.PI / 3, 0, Math.PI / 3]) parts.push(paint(new THREE.PlaneGeometry(R * 0.9, 0.028).translate(R * 0.45, 0, 0).rotateZ(a), '#8aa6ea', 0.004));
+  const out = mergeGeometries(parts)!;
+  for (const p of parts) p.dispose();
+  return out;
+}
+
+function valve(p: HalfPattern, side: 1 | -1, geos: THREE.BufferGeometry[], mats: THREE.Material[], ghost = false, look?: 'snow'): THREE.Group {
   const g = new THREE.Group();
   if (!ghost) {
-    const shellGeo = new THREE.CircleGeometry(R, 24, -Math.PI / 2, Math.PI);
-    shellGeo.rotateX(-Math.PI / 2);
+    const shellGeo = look === 'snow' ? snowHalf() : new THREE.CircleGeometry(R, 24, -Math.PI / 2, Math.PI);
+    if (look !== 'snow') shellGeo.rotateX(-Math.PI / 2);
     if (side < 0) shellGeo.rotateY(Math.PI);
     geos.push(shellGeo);
-    const m = new THREE.MeshStandardMaterial({ color: '#f3e4d0', roughness: 0.6, emissive: '#ffd27a', emissiveIntensity: 0, side: THREE.DoubleSide });
+    const m = new THREE.MeshStandardMaterial({ color: look === 'snow' ? '#ffffff' : '#f3e4d0', vertexColors: look === 'snow', roughness: 0.6, emissive: '#ffd27a', emissiveIntensity: 0, side: THREE.DoubleSide });
     mats.push(m);
     g.add(new THREE.Mesh(shellGeo, m));
   }
@@ -101,7 +131,7 @@ export function showHalfInWorld(scene: THREE.Scene, spec: HalfSpec, at: HalfPlac
   const turn = at.facing;      // the valves turn with the place: their "right" is the child's right
 
   // the open valve at the hinge, its pattern going out to the left
-  const open = valve(body.given, -1, geos, mats);
+  const open = valve(body.given, -1, geos, mats, false, o.look);
   open.position.set(at.x, y(at.x, at.z), at.z); open.rotation.y = turn;
   group.add(open);
   const hinge = open.position.clone();
@@ -115,7 +145,7 @@ export function showHalfInWorld(scene: THREE.Scene, spec: HalfSpec, at: HalfPlac
   // upright and more than three: two rows (the first half, then the rest nearer the child), each as the one row is
   const rows = o.upright && n > 3 ? 2 : 1, per = Math.ceil(n / rows);
   const valves = body.options.map((p, i) => {
-    const v = valve(p, 1, geos, mats);
+    const v = valve(p, 1, geos, mats, false, o.look);
     const row = Math.floor(i / per), inRow = Math.min(per, n - row * per), k = i - row * per;
     const off = (k - (inRow - 1) / 2) * w - R / 2;      // their hinges in a row, each valve going out to the right of its own
     const front = FRONT + row * (R + GAP);

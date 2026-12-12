@@ -28,6 +28,11 @@ import { arriveFrom, createHubWay } from './hub-way';
 import { COLLECT, DAILY_PLACES } from './collect';
 import { BRIDGE, CAVE, EASEL, HALF, HOUSE_DOOR, LANDMARKS, MILLSTONE, MYSTERY_SPOTS, PATHS, RIVER, ROUTE, SCALE, SHRINE, SPAWN, ZONES } from './layout';
 import { buildScenery } from './scenery';
+import { dressSweetWinter } from './winter-look';
+import { buildSweetWinterPack } from './winter-pack';
+import { isWinter } from '../../game/season';
+import { seasonsHere } from '../../game/season-pack';
+import { generateHalf, showHalfInWorld } from '../../game/worldtasks/half-show';
 import { strings } from './strings';
 import { SWEET_STORIES } from './story';
 import { voices } from './voices';
@@ -371,7 +376,29 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
   const tasks: Record<string, WorldTask> = { part, [HOUSE_STEP]: house, [SCALES_STEP]: scales, [BRIDGE_STEP]: bridge };
   const wrongTasks = worldTaskProblems(sweet.worldTasks, tasks);
   if (wrongTasks.length) throw new Error(`the Sweet Land: ${wrongTasks.join('; ')}`);
-  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES, wings: WINGS });
+  // the request of the winter (WORLD-31 step 4, docs/worlds/seasons.md «Цукрові сніжинки»): the second half of a sugar
+  // snowflake before Pastila, the mirror of the first across an upright axis, to the level of «Patterns»
+  const snowflakeStep = {
+    skill: 'pattern' as const,
+    run: (n: Npc, level: number) => {
+      const h = n.def.heading;
+      const at = { x: n.pos.x + Math.sin(h) * SNOWFLAKE_AT, z: n.pos.z + Math.cos(h) * SNOWFLAKE_AT, facing: h + Math.PI };
+      const spec = generateHalf(level, g.rng, { prompt: 'pastila_snow_ask' as SpokenKey, way: 'sweet_snow_hint_1' as SpokenKey, together: 'sweet_snow_hint_2' as SpokenKey });
+      return player.play(showHalfInWorld(scene, spec, at, g.hooksFor(n.def.emoji), { groundY, reach: g.touch ? 80 : 56, scope, upright: (g.camera?.aspect ?? 1) < 1, look: 'snow' }));
+    },
+  };
+  const season = { pastila: { key: WINTER_KEY, on: () => isWinter() && seasonsHere(), task: snowflakeStep, top: 5, thanks: 'pastila_snow_thanks' } } as const;
+  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES, wings: WINGS, season });
+  // the cat's word of the powder, once a winter of the land, as soon as the pack of the seasons is here
+  let winterAsked = !isWinter() || save.year?.said?.[WINTER_KEY] === true;
+  const winterWord = () => {
+    if (winterAsked || !seasonsHere()) return;
+    winterAsked = true;
+    g.speech.later('sweet_winter' as SpokenKey, 2500, {
+      life: Infinity,
+      then: (said) => { if (!said) { winterAsked = false; return; } const year = save.year ??= {}; year.said = { ...year.said, [WINTER_KEY]: true }; g.persist(); },
+    });
+  };
   stepDone = dialogue.stepDone;
 
   // ----- the cut-scenes, the tour, the finale -----
@@ -424,6 +451,12 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
   }).then(() => playStory(g, 'story_ruby')).then(() => g.speech.line('sweet_free', 'hint', 6000));
   const rubySpots = rubies.map((r): Spot => ({ pos: point(r.spot), r: RUBY_R, label: r.label, on: () => waiting(r), run: () => take(r) }));
 
+  // the winter of the land (./winter-look.ts), once everything stands, and its things in one draw call (./winter-pack.ts)
+  if (isWinter()) {
+    const living = new Set<THREE.Object3D>([hero.root, g.cat.root, ...npcs.map((n) => n.actor.root)]);
+    dressSweetWinter(scene, sky.sun, (o) => living.has(o));
+    buildSweetWinterPack(scene, { groundY: g.groundY, made: save.year?.stickers?.[WINTER_KEY] === true });
+  }
   return {
     frame: {
       spots: [
@@ -501,6 +534,7 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
         whole.rotation.y = time;
         scenery.flame.visible = ws.final;
         scenery.flame.scale.setScalar(1 + Math.sin(time * 9) * 0.08);
+        winterWord();
         creatures.update(dt);
         critters.update(dt);
         // the magic: the colours, the light, the river and the carousel, the butterflies, the sugar, the dance
@@ -527,6 +561,13 @@ function buildSweet(g: Game, L: SweetLoads, sky: WorldSky, scope: WorldScope): B
       // the tour as the first world's: played without a mark, its points with the moment each is passed, its player
       // the cut-scenes' player (./story.ts): the tools skip a scene on the way (tools/sweet-grey.mjs)
       more: { pip: pip.debug, grandpa: grandpa.debug, sign: sign.debug, dance: dance.debug, episodes: [signEpisode(sign, npcs.find((n) => n.def.id === 'imbir')!), freeScalesEpisode(freeScales), danceEpisode(dance), hideEpisode(hide), figureEpisode(figurine, groundY), fenceEpisode(fence)], story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SWEET_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+        // what the walkthrough checks of the winter (tools/world-pass.mjs 5c)
+        winterCheck: { key: WINTER_KEY, resident: 'pastila', task: 'half', spots: [
+          // the heaviest of the land in the plan of the seasons: the square with the fountain and the figurine in the frame
+          { name: 'season-winter-fountain', where: 'the fountain and the figurine', x: ZONES.square.x - 4, z: ZONES.square.z + 10 },
+          // indoors no powder: Imbir's room
+          { name: 'season-winter-room', where: 'the room', x: room.doorIn.x, z: room.doorIn.z, budget: false },
+        ] },
         // the map as the measurements of the grey build read it (tools/sweet-grey.mjs): its stretch, zones, ways,
         // landmarks, the route, the river and its bridge
         sweetMap: { scale: SCALE, zones: ZONES, paths: PATHS, landmarks: LANDMARKS, route: ROUTE, river: RIVER, bridge: BRIDGE, ground: (x: number, z: number) => groundY(x, z) },
@@ -597,3 +638,8 @@ export const sweet: WorldDef<SweetLoads, WorldSky> = {
   // PLAY-09: Zheleyka, between the garden's lollipops once Tyanuchka's chain is done and he has asked for him
   pet: { species: 'zheleyka', at: ZHELEYKA, after: 'tyanuchka', found: 'sweet_pet_found', follow: 'sweet_pet_follow' },
 };
+
+/** The key of the winter of the Sweet Land in the map of the year (`save.year`): its sticker, the cat's word said. */
+export const WINTER_KEY = 'sweet:winter';
+/** m from Pastila to the hinge of the snowflake before her. */
+const SNOWFLAKE_AT = 2.6;

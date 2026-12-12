@@ -76,8 +76,11 @@ export interface SeasonAsk {
   /** The task played in the world (`run`); its skill's level, no higher than `top`. */
   readonly task: WorldTask & { run(n: Npc, level: number): Promise<TaskResult> };
   readonly top: number;
-  /** The resident's words asking it and thanking for it (lines of the pack of the seasons, src/seasons/strings-seasons.ts). */
-  readonly ask: SeasonsKey; readonly thanks: SeasonsKey;
+  /**
+   * The resident's words asking it and thanking for it (lines of the pack of the seasons, src/seasons/strings-seasons.ts);
+   * no `ask` - the task's own question asks it (a line said once, not twice).
+   */
+  readonly ask?: SeasonsKey; readonly thanks: SeasonsKey;
 }
 
 /**
@@ -242,7 +245,7 @@ export function createDialogue(g: Game, stage: Stage, world: DialogueWorld): Dia
         // the request of its season (WORLD-31), until it is done
         const sa = world.season?.[q.id];
         if (sa && sa.on() && save.year?.stickers?.[sa.key] !== true) {
-          await line(sa.ask as SpokenKey, 'story', 0, q.emoji);
+          if (sa.ask) await line(sa.ask as SpokenKey, 'story', 0, q.emoji);
           const skill = sa.task.skill, level = Math.min(levelFor(save, skill), sa.top);
           const res = await task(() => sa.task.run(n, level));
           cam.focus = above(n.pos, 1.1);

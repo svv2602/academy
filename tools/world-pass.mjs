@@ -3315,6 +3315,74 @@ export async function playWorld(h, o = {}) {
     console.log(`rounds: ${TRAVEL_ROUNDS} times to the hub and back, in the world after each: ${rows.map((r) => `${r.geometries}g/${r.textures}t`).join(', ')}; a pet after her: ${rows.at(-1).pet ? 'yes' : 'no'}`);
   }
 
+  // ---- 5c. the winter of a world that says what to check of it (`__game.winterCheck`, WORLD-31): the season pinned, the
+  // world entered again through the hub - snow on it, its cat's word, the resident's request (`task`, a wrong move, then
+  // solved: the stars and the sticker), and again: what was made stands in the pack; the draw calls at its points within
+  // the budget; the summer pinned back. `winterCheck`: { key, resident, task, spots: [{ name, where, x, z, budget? }] } ----
+  const winter = await g(() => window.__game.winterCheck ?? null);
+  if (winter) {
+    const enter = async () => {
+      for (const w of ['hub', worldId]) {
+        if ((await g((w) => window.__game.travel(w), w)) !== true) fail(`winter: the change of world to "${w}" was refused`);
+        if (!(await gameUntil(() => { const x = window.__game; if (x.story?.active) x.story.skip?.(); if (x.flyoverPlayer?.active) x.flyoverPlayer.skip(); return !x.busy && !x.story?.active && !x.flyoverPlayer?.active; }, null, 60))) fail(`winter: in "${w}" the game holds the controls after the change of world`);
+        await gameSeconds(1);
+      }
+    };
+    const rest = async (what) => {
+      if (!(await comesClosingCards(() => !window.__game.busy && !window.__game.inTask && !window.__game.speaking && !window.__game.worldTask?.state, null, 90, `winter, ${what}`))) fail(`winter: ${what}: the game did not come to rest: ${JSON.stringify(await g(SCREEN_NOW))}`);
+    };
+    const info = () => g(() => ({ calls: window.__game.renderer.info.render.calls, triangles: window.__game.renderer.info.render.triangles }));
+    const seen = [];
+    const budget = async (where) => {
+      const r = await info();
+      seen.push(`${where} ${r.calls} calls / ${Math.round(r.triangles / 1000)}k`);
+      if (r.calls > 140 || r.triangles > 650000) errors.push(`winter: ${mode} ${worldId}: ${where}: ${r.calls} draw calls, ${r.triangles} triangles, at most 140 and 650000`);
+    };
+    const pack = await g(async () => (window.__game.seasonPack ? await window.__game.seasonPack.ensure() : 'no __game.seasonPack'));
+    if (pack !== 'ready') fail(`winter: the pack of the seasons is not here: ${pack}`);
+    const vertices = () => g(() => window.__game.scene.getObjectByName('winter-pack')?.geometry.attributes.position.count ?? 0);
+    const stars0 = await g(() => window.__game.save.stars);
+    await g(() => window.__game.season.set('winter'));
+    try {
+      await enter();
+      const s = await g(() => window.__game.season.state);
+      if (s.now !== 'winter' || !(s.snow > 0)) fail(`winter: the world shows "${s.now}" with ${s.snow} materials under snow`);
+      const plain = await vertices();
+      if (!plain) fail('winter: no "winter-pack" in the scene');
+      if (!(await gameUntil(() => window.__game.save.year?.said?.[window.__game.winterCheck.key] === true, null, 40))) fail('winter: the cat\'s word of the winter was not said in 40 s of game time');
+      await rest('the cat\'s word');
+      await gameSeconds(1.5); await shot('season-winter'); await budget('at the entry');
+      for (const at of winter.spots) {
+        // the camera glides after her: the picture only once it is there (in a room it sees a few metres, the way is blank)
+        await stand(at); await gameSeconds(1.5); await shot(at.name); if (at.budget !== false) await budget(at.where);
+      }
+      // the way to the resident: before them, then their ask
+      const beside = async (dx, dz) => stand(await g(([id, x, z]) => { const f = window.__game.npcs.find((n) => n.def.id === id); return { x: f.pos.x + x, z: f.pos.z + z }; }, [winter.resident, dx, dz]));
+      await beside(2, 2);
+      await g((id) => window.__game.talk(id), winter.resident);
+      if (!(await gameUntil((k) => window.__game.worldTask?.state?.kind === k, winter.task, 60))) fail(`winter: talking to ${winter.resident} opened no task "${winter.task}": ${JSON.stringify(await g(SCREEN_NOW))}`);
+      await gameUntil(() => window.__game.worldTask.state?.phase === 'input', null, 30);
+      await gameSeconds(2); await shot('season-task'); await budget('the task');
+      for (const b of blockerProblems(await g(() => window.__game.worldTask.blockers?.() ?? null))) errors.push(`winter: ${mode} ${worldId}: the task not seen whole: ${b}`);
+      if (!(await g(() => window.__game.worldTask.wrong()))) fail('winter: the door made no wrong move');
+      if (!(await gameUntil(() => window.__game.worldTask.state?.wrongs === 1 && window.__game.worldTask.state?.phase === 'input', null, 30))) fail(`winter: a wrong move was not counted: ${JSON.stringify(await g(() => window.__game.worldTask.state))}`);
+      const how = await g(() => window.__game.cheat());
+      if (how !== 'world task') fail(`winter: __game.cheat() did "${how}", not the task in the world`);
+      await rest('the request done');
+      const won = await g((k) => ({ stars: window.__game.save.stars, mem: window.__game.save.year?.stickers?.[k] ?? null, stored: JSON.parse(localStorage.getItem('amw-save') || '{}').year?.stickers?.[k] ?? null }), winter.key);
+      if (won.stars - stars0 !== 3 || won.mem !== true || won.stored !== true) fail(`winter: the request gave ${won.stars - stars0} stars, the sticker ${JSON.stringify(won)}: 3 stars, kept, expected`);
+      await enter();
+      const made = await vertices();
+      if (!(made > plain)) fail(`winter: entered again, the pack has ${made} vertices, as many as with nothing made (${plain})`);
+      await beside(2.5, 6);
+      await gameSeconds(1.5); await shot('season-kept'); await budget('by the resident');
+      console.log(`winter: ${mode} ${worldId}: ${s.snow} materials under snow, the request done (+3 stars, kept), in the pack after (${plain} -> ${made} vertices); ${seen.join(', ')}`);
+    } finally {
+      await g(() => window.__game.season.set(null)).catch(() => {});
+    }
+    await enter();
+  }
+
   // the labels of its tasks on a canvas, in the game's font (tools/canvas-text.mjs) - before the reload resets the count
   await checkCanvasText(g, errors, `${mode} ${worldId}`);
 

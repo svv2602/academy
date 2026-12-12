@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { cloudShade } from '../../game/cloud-shade';
+import { isWinter } from '../../game/season';
 import { fbm, smoothstep } from '../../core/util';
 import type { WorldGround } from '../../game/world';
 import { BRIDGE, EDGE, HALF, PATHS, RIVER, RIVER_HALF, ROOM, type Place } from './layout';
@@ -63,10 +64,12 @@ export function height(x: number, z: number): number {
 const C = (hex: string) => new THREE.Color(hex);
 // pastel even with no ruby back (docs/worlds/world-4.md: light and sweet at the magic 0, only quiet)
 const sugar = C('#f6dde6'), sugar2 = C('#f2e6d0'), way = C('#e8b070'), choc = C('#6b4226'), cream = C('#fff4ea');
+// the winter (WORLD-31 step 4): powder on the sugar, the caramel of the ways under a dusting of it
+const powder = C('#e3e5f7'), powder2 = C('#d6dcf4'), wayPowder = C('#d9b9a6');
 /** The colour of the ground: pink and cream sugar, the ways caramel, the river chocolate, the rim whipped cream (grey build). */
-export function groundColor(x: number, z: number, out: THREE.Color): THREE.Color {
-  out.copy(sugar).lerp(sugar2, smoothstep(0.35, 0.7, fbm(x * 0.08, z * 0.08, 2)));
-  out.lerp(way, 1 - smoothstep(0.9, 1.8, pathDist(x, z)));
+export function groundColor(x: number, z: number, out: THREE.Color, winter = isWinter()): THREE.Color {
+  out.copy(winter ? powder : sugar).lerp(winter ? powder2 : sugar2, smoothstep(0.35, 0.7, fbm(x * 0.08, z * 0.08, 2)));
+  out.lerp(winter ? wayPowder : way, 1 - smoothstep(0.9, 1.8, pathDist(x, z)));
   if (!onBridge(x, z)) out.lerp(choc, 1 - smoothstep(RIVER_HALF * 0.7, RIVER_HALF + 0.4, riverDist(x, z)));
   return out.lerp(cream, smoothstep(HALF, HALF + 16, Math.hypot(x, z)));
 }
