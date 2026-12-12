@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultSave, defaultWorld, type Save } from '../core/save';
 import { markSolved } from './mystery-stars';
 import PARTS from '../../tools/hero/parts.json';
-import { ALL_WORLDS_DRESS, BOW_FINDS, DRESSES, HAIRDOS, SHOES, WEAR_PRICE, WEAR_TRADE, WINGED_GOLD, WORLD_DRESS, isWorldDress, countGold, earned, giveWear, grantEarned, putCloset, takeNews, hasWear, outfitOf, setShoeColor, wear } from './wardrobe';
+import { ALL_WORLDS_DRESS, BOW_FINDS, DRESSES, HAIRDOS, SHOES, WEAR_PRICE, WEAR_TRADE, WINGED_GOLD, WORLD_DRESS, dressWorld, isWorldDress, countGold, earned, giveWear, grantEarned, putCloset, takeNews, hasWear, outfitOf, setShoeColor, wear } from './wardrobe';
 
 const fresh = (): Save => defaultSave();
 
@@ -56,8 +56,16 @@ describe('the wardrobe in the save', () => {
   });
 
   it('names every dress and hairdo of her model (tools/hero/parts.json), and her own first', () => {
-    expect(DRESSES).toEqual(['cut-own', ...PARTS.dresses.map((d) => `cut-${d.id}`)]);
+    expect([...DRESSES].sort()).toEqual(['cut-own', ...PARTS.dresses.map((d) => `cut-${d.id}`)].sort());
+    expect(DRESSES[0]).toBe('cut-own');
     expect(HAIRDOS).toEqual(['hair-own', ...PARTS.hair.map((h) => `hair-${h.id}`)]);
+  });
+
+  it('shows the dresses in the order of the worlds\' road: hers, each world\'s gift, the one of all five, the trade\'s (the lead 2026-12-12)', () => {
+    expect(DRESSES).toEqual(['cut-own', ...Object.values(WORLD_DRESS), ALL_WORLDS_DRESS, ...WEAR_TRADE.filter((id) => id.startsWith('cut-'))]);
+    expect(Object.keys(WORLD_DRESS)).toEqual(['fairy', 'forest', 'sea', 'sweet', 'sky']);
+    expect(Object.entries(WORLD_DRESS).map(([w, id]) => dressWorld(id) === w)).toEqual([true, true, true, true, true]);
+    expect([dressWorld(ALL_WORLDS_DRESS), dressWorld('cut-vyshyvanka'), dressWorld('cut-own')]).toEqual(['all', null, null]);
   });
 
   it('the colour of the shoes: a colour or white again (null); anything else is refused', () => {

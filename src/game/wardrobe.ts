@@ -16,7 +16,9 @@ export type ShoesId = (typeof SHOES)[number];
  * `cut-own` and `hair-own` are the dress and the ponytail she came in; the other dresses are the worlds' gifts
  * (`WORLD_DRESS`) and the trade's (`WEAR_TRADE`), the other hairdos sold in the shop (`WEAR_PRICE`).
  */
-export const DRESSES = ['cut-own', 'cut-lavender', 'cut-mint', 'cut-peach', 'cut-blue', 'cut-yellow', 'cut-pink', 'cut-vyshyvanka'] as const;
+// (in the order of the worlds' road, the lead 2026-12-12: hers, the fairies', the forest's, the sea's, the Sweet Land's, the sky's,
+// the one of all five, the trade's; the parts of her model are found by name, not by this order)
+export const DRESSES = ['cut-own', 'cut-pink', 'cut-mint', 'cut-blue', 'cut-peach', 'cut-lavender', 'cut-yellow', 'cut-vyshyvanka'] as const;
 export type CutId = (typeof DRESSES)[number];
 export const HAIRDOS = ['hair-own', 'hair-ponytail', 'hair-braids', 'hair-bob-daisy', 'hair-curls', 'hair-buns', 'hair-chestnut-bob'] as const;
 export type HairdoId = (typeof HAIRDOS)[number];
@@ -115,7 +117,7 @@ export const TINTLESS: readonly CutId[] = ['cut-vyshyvanka'];
  * The colour of the dress or the hairdo she wears (`#rrggbb` of the palette), or null for its own; false for a wardrobe
  * of a later version, a bad colour, or a dress of TINTLESS.
  */
-export function setWearColor(s: Save, slot: 'cut' | 'hair', color: string | null): boolean {
+export function setWearColor(s: Pick<Save, 'wardrobe'>, slot: 'cut' | 'hair', color: string | null): boolean {
   if (color !== null && !HEX.test(color)) return false;
   if (slot === 'cut' && color !== null && TINTLESS.includes(outfitOf(s).cut)) return false;
   const key = slot === 'cut' ? 'cutColor' : 'hairColor', w = ours(s);
@@ -151,6 +153,11 @@ export const WORLD_DRESS: Readonly<Record<string, CutId>> = { fairy: 'cut-pink',
 export const ALL_WORLDS_DRESS: CutId = 'cut-yellow';
 /** Whether `id` is a dress a world gives (WORLD_DRESS, ALL_WORLDS_DRESS). */
 export const isWorldDress = (id: unknown): boolean => id === ALL_WORLDS_DRESS || Object.values(WORLD_DRESS).includes(id as CutId);
+/** The world that gives the dress `id` ('all' - all five: ALL_WORLDS_DRESS); null - not a world's dress. */
+export function dressWorld(id: string): string | null {
+  if (id === ALL_WORLDS_DRESS) return 'all';
+  return Object.keys(WORLD_DRESS).find((w) => WORLD_DRESS[w] === id) ?? null;
+}
 /** The finds found (all worlds' `found`) the shoes with a bow come for. */
 export const BOW_FINDS = 10;
 /** The golden stars solved (`wardrobe.gold`, counted from step 1в on) the winged shoes come for (the lead 2026-12-10: 3). */

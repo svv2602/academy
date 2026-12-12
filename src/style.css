@@ -530,6 +530,8 @@ button.it { min-width: 44px; min-height: 44px; }
 .shop-items .tile { position: relative; } .tile .have { position: absolute; top: 2px; right: 3px; min-width: 20px; padding: 1px 5px; border-radius: 999px;
   background: #a56bff; color: #fff; font-size: 12px; font-weight: 800; line-height: 1.3; }
 .tile.sil .ic { filter: brightness(0); opacity: .3; } .tile.sil { width: 100px; }
+/* a world's dress not hers yet: its picture a silhouette (as .sil), the tile as wide as the others (its caption is a short name) */
+#shopItems .tile.shut .wear { filter: brightness(0); opacity: .3; }
 .shop-items .swatches { flex-wrap: wrap; justify-content: center; }
 .swatches button.own { background: #f6eefc; color: #8a6bb0; font-size: 24px; font-weight: 800; line-height: 1; }   /* «↻» - the new heroine's wear in its own colour */
 .shop-act { min-height: 52px; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; color: #8a6bb0; font-size: 18px; }
