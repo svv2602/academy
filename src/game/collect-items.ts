@@ -13,6 +13,7 @@ import {
 } from './collections';
 import { OWN_CEILING, ceilingOf } from './flight-wings';
 import { tellOnce } from './pip-told';
+import { worldTaskOf, type WorldTaskShow } from './worldtasks/core';
 
 /**
  * The finds of the collections in the world played (./collections.ts is the rule): one instanced mesh a kind, the shapes
@@ -35,6 +36,25 @@ export interface CollectInWorld {
   daily(): { kind: CollectKind; x: number; y: number; z: number } | null;
   /** The finds grown again today (src/game/regrow.ts, PLAY-40): each with its number of the day, kind, place and whether taken. */
   regrown(): { n: number; kind: CollectKind; x: number; y: number; z: number; taken: boolean }[];
+}
+
+/**
+ * How far round an open task in the world (its `extent` round `center`) a find is not drawn, in m; towards the camera
+ * (behind the child, against `facing`) TASK_CLEAR_NEAR more: a find there stands over the tokens on the screen.
+ */
+export const TASK_CLEAR = 1, TASK_CLEAR_NEAR = 2;
+
+/**
+ * Whether a find at `p` stands on an open task in the world or between it and the camera: while the task is open it is
+ * not drawn and not taken there (a find covered a token of the winter feeder on an upright phone, 2026-12-12); it is back
+ * as it was once the task is over - found no more than before.
+ */
+export function onTask(show: Pick<WorldTaskShow, 'center' | 'facing' | 'extent'>, p: { x: number; z: number }): boolean {
+  const dx = p.x - show.center.x, dz = p.z - show.center.z;
+  const along = dx * Math.sin(show.facing) + dz * Math.cos(show.facing);     // + away from the camera
+  const across = dx * Math.cos(show.facing) - dz * Math.sin(show.facing);
+  const { side, depth } = show.extent;
+  return Math.abs(across) <= side + TASK_CLEAR && along <= depth + TASK_CLEAR && along >= -(depth + TASK_CLEAR + TASK_CLEAR_NEAR);
 }
 
 export type CollectHost = Pick<Game, 'scene' | 'save' | 'ws' | 'world' | 'ground' | 'groundY' | 'hero' | 'speech' | 'sparks' | 'addStars' | 'above' | 'persist'>;
@@ -427,10 +447,11 @@ export function createCollections(g: CollectHost): CollectInWorld {
         mesh.visible = near.length > 0;
         if (near.length) mesh.boundingSphere!.setFromPoints(near).radius += 1 + (kind === 'butterfly' ? CHASE.ring : 0);
       }
+      const task = worldTaskOf(g);
       for (const it of items) {
         const mesh = meshes.get(it.kind)!;
-        // taken, or not out now: drawn as nothing (one not out comes back at rest once it is out)
-        if (it.taken || !isOut(it)) { if (it.posed !== 'gone') { mesh.setMatrixAt(it.slot, m4.makeScale(0, 0, 0)); it.posed = 'gone'; dirty.add(mesh); } continue; }
+        // taken, or not out now, or on an open task: drawn as nothing (it comes back at rest once out, the task over)
+        if (it.taken || !isOut(it) || (task && onTask(task, it.pos))) { if (it.posed !== 'gone') { mesh.setMatrixAt(it.slot, m4.makeScale(0, 0, 0)); it.posed = 'gone'; dirty.add(mesh); } continue; }
         // far from her a find stands still at rest, drawn as it was laid: no matrix of it to send each frame (the
         // desktop walkthrough of world2 ran a quarter longer with all of them moving)
         if (Math.hypot(it.pos.x - hp.x, it.pos.z - hp.z) > LIVE) {
@@ -464,7 +485,7 @@ export function createCollections(g: CollectHost): CollectInWorld {
       // day a world, when she first comes near one
       for (const r of grown) {
         const mesh = meshes.get(r.kind)!;
-        if (r.taken) { if (r.posed !== 'gone') { mesh.setMatrixAt(r.slot, m4.makeScale(0, 0, 0)); r.posed = 'gone'; dirty.add(mesh); } continue; }
+        if (r.taken || (task && onTask(task, r.pos))) { if (r.posed !== 'gone') { mesh.setMatrixAt(r.slot, m4.makeScale(0, 0, 0)); r.posed = 'gone'; dirty.add(mesh); } continue; }
         const d = Math.hypot(r.pos.x - hp.x, r.pos.z - hp.z), k = SIZE[r.kind];
         if (d > LIVE) {
           if (r.posed !== 'rest') { mesh.setMatrixAt(r.slot, m4.compose(r.pos, q.identity(), s.setScalar(k))); r.posed = 'rest'; dirty.add(mesh); }

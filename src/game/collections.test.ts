@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { defaultSave, worldState } from '../core/save';
 import { GRAVITY, tuning } from '../core/tuning';
 import { loadWorlds } from '../worlds';
-import { createCollections, type CollectHost } from './collect-items';
+import { TASK_CLEAR, TASK_CLEAR_NEAR, createCollections, onTask, type CollectHost } from './collect-items';
+import { setWorldTask } from './worldtasks/core';
 import { dailyState } from './daily-find';
 import { REGROW_MAX } from './regrow';
 import {
@@ -196,6 +197,39 @@ describe('the finds in the world (src/game/collect-items.ts)', () => {
     expect(meshes(h.g.scene).map((m) => m.count)).toEqual([6, 6]);
     expect(again.unfound()).toHaveLength(6);
     expect(createCollections(host(undefined).g).items).toHaveLength(0);
+  });
+
+  it('a find on an open task in the world is not drawn nor taken; the task over, it is back and is taken as before', () => {
+    const h = host(def), c = createCollections(h.g);
+    const mush = meshes(h.g.scene).find((m) => m.name === 'collect-mushroom')!;
+    const size = () => { const m = new THREE.Matrix4(); mush.getMatrixAt(0, m); return new THREE.Vector3().setFromMatrixColumn(m, 0).length(); };
+    at(h, 3, 0, 0); c.update(0.016, 0, true);
+    expect(size()).toBeGreaterThan(0);
+    // a task of 1.5 m by 1 m looked at along +z, its middle 1 m beyond the find: the find is on its near side
+    const show = { center: new THREE.Vector3(0, 0, 1), facing: 0, extent: { side: 1.5, depth: 1 } } as never;
+    setWorldTask(h.g, show);
+    c.update(0.016, 0, true);
+    expect(size()).toBe(0);
+    at(h, 0.5, 0, 0); c.update(0.016, 0, true);
+    expect(h.ws.found ?? []).toEqual([]);                  // not taken while hidden
+    expect(c.unfound()).toHaveLength(12);
+    setWorldTask(h.g, null);
+    at(h, 3, 0, 0); c.update(0.016, 0, true);
+    expect(size()).toBeGreaterThan(0);                     // back where it was
+    at(h, 0.5, 0, 0); c.update(0.016, 0, true);
+    expect(h.ws.found).toEqual([0]);
+  });
+
+  it('onTask: the task and its margin, more of it towards the camera; beside or far beyond - off it', () => {
+    const show = { center: new THREE.Vector3(5, 0, 5), facing: Math.PI / 2, extent: { side: 1.6, depth: 1.2 } };
+    // facing +x: along is x, across is -z; the camera is towards -x
+    expect(onTask(show, { x: 5, z: 5 })).toBe(true);
+    expect(onTask(show, { x: 5 + 1.2 + TASK_CLEAR - 0.05, z: 5 })).toBe(true);
+    expect(onTask(show, { x: 5 + 1.2 + TASK_CLEAR + 0.05, z: 5 })).toBe(false);
+    expect(onTask(show, { x: 5 - (1.2 + TASK_CLEAR + TASK_CLEAR_NEAR) + 0.05, z: 5 })).toBe(true);
+    expect(onTask(show, { x: 5 - (1.2 + TASK_CLEAR + TASK_CLEAR_NEAR) - 0.05, z: 5 })).toBe(false);
+    expect(onTask(show, { x: 5, z: 5 + 1.6 + TASK_CLEAR + 0.05 })).toBe(false);
+    expect(onTask(show, { x: 5, z: 5 - 1.6 - TASK_CLEAR + 0.05 })).toBe(true);
   });
 
   it('walked into: a star, kept; a whole set five more and the cat says so; the first of a kind - its own line', () => {
