@@ -30,7 +30,7 @@ describe('the map of the year', () => {
     expect(customsOpen(s as never)).toEqual(['koliadky']);
     expect(yearShown(s as never)).toBe(true);
     expect(yearShown({ year: { stickers: { 'fairy:winter': true } } } as never)).toBe(true);
-    expect(CUSTOMS.map((c) => c.id)).toEqual(['koliadky', 'sviatvechir', 'oak_spring']);
+    expect(CUSTOMS.map((c) => c.id)).toEqual(['koliadky', 'sviatvechir', 'oak_spring', 'oak_autumn']);
   });
 
   it('the save keeps the customs met by their ids and drops what is not one', () => {

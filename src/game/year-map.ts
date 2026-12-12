@@ -54,6 +54,7 @@ export const CUSTOMS: readonly { id: string; season: Season; emoji: string }[] =
   { id: 'sviatvechir', season: 'winter', emoji: '🌟' },
   // the Old Oak of the forest in its season (B1): met at its foot (src/worlds/forest/index.ts)
   { id: 'oak_spring', season: 'spring', emoji: '🌳' },
+  { id: 'oak_autumn', season: 'autumn', emoji: '🌳' },
 ];
 export const customArt = (id: string): string => `year-custom-${id}`;
 

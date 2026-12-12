@@ -248,6 +248,11 @@ generated with the model Seedream 5.5 through the Magnific service on 2026-12-11
 public domain under CC0 1.0, made on the customer's charge of 2026-12-11 for the pictures of the seasons and given to the
 forest's spring by the lead on 2026-12-12. Made into webp of 640 x 640 by `tools/art.mjs`.
 
+`year-custom-oak_autumn.webp` (the card «Дуб восени» of the same map, the Old Oak of the forest in golden autumn leaf with
+acorns) — generated with the model Seedream 5.5 through the Magnific service on 2026-12-11 (paid Plus subscription),
+dedicated to the public domain under CC0 1.0, made on the customer's charge of 2026-12-11 for the pictures of the seasons
+and given to the forest's autumn by the lead on 2026-12-12. Made into webp of 640 x 640 by `tools/art.mjs`.
+
 `year-sticker-sugar-snowflake.webp` (the sticker of Pastila's sugar snowflake, the winter of the Sweet Land, the same map) —
 generated with the model Magnific One through the Magnific service on 2026-12-11 (paid Plus subscription), dedicated to the
 public domain under CC0 1.0; accepted by the lead on the customer's charge of 2026-12-12. Made into webp of 256 x 256 by

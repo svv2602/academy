@@ -57,6 +57,12 @@ const uk = {
   chirika_feed_ask: 'Цвірінь! Узимку пташкам голодно. Допоможи насипати зерна в годівничку!',
   chirika_feed_thanks: 'Тепер зернят вистачить усім пташкам! Цвірінь, дякую!',
   sky_winter: 'Острови вкрив сніг! А вночі над ними сяє північне сяйво.',
+  // --- the autumn of the forest (step 7): Shustrik's «Жолуді» - his ask is the task's own question too, its first hint
+  // his (the second the core's h2_tens) - and the cat's word
+  shustrik_acorns_ask: 'Під дубом нападало жолудів! Я склав їх у коробочки по десять. Скільки жолудів тут усього?',
+  shustrik_acorns_thanks: 'Дякую! Тепер у мене запас на всю осінь.',
+  forest_acorns_hint_1: 'Спершу полічи коробочки: десять, двадцять, тридцять… А потім додай окремі жолуді.',
+  forest_autumn: 'Осінь у лісі! Листя руде й жовте, а під дубом — жолуді.',
   // --- the amulet «Колесо року» (step 3): the Queen gives it, the cat tells of the stones (src/worlds/hub/amulet-gift.ts)
   queen_amulet: 'Зірка часу дарує тобі свій промінчик — амулет «Колесо року». Тепер ти сама обиратимеш пору року у світах!',
   hub_amulet: 'Біля кожної арки зʼявилися чотири камінці. Торкнись камінця, що світиться, — і світ зустріне тебе в його пору року!',
@@ -88,7 +94,8 @@ const spoken = {
   tyanuchka_fair_ask: 'joy', tyanuchka_fair_thanks: 'joy', sweet_autumn: 'joy',
   kakao_harvest_ask: 'joy', kakao_harvest_thanks: 'joy', sweet_harvest_hint_1: 'warm', sweet_harvest_hint_2: 'warm',
   chirika_feed_ask: 'joy', chirika_feed_thanks: 'joy', sky_winter: 'joy',
-  yasen_snowdrops_ask: 'warm', yasen_snowdrops_thanks: 'warm', forest_spring: 'joy',
+  yasen_snowdrops_ask: 'warm', yasen_snowdrops_thanks: 'warm', forest_spring: 'joy', forest_autumn: 'joy',
+  shustrik_acorns_ask: 'joy', shustrik_acorns_thanks: 'joy', forest_acorns_hint_1: 'warm',
 } as const satisfies Record<keyof typeof uk, VoiceStyle>;
 
 /** The lines the residents say, each in its own voice. */
@@ -100,6 +107,8 @@ const cast = {
   shustrik_snow_thanks: { world: 'forest', who: 'shustrik' },
   chirika_feed_ask: { world: 'sky', who: 'chirika' }, chirika_feed_thanks: { world: 'sky', who: 'chirika' },
   yasen_snowdrops_ask: { world: 'forest', who: 'yasen' }, yasen_snowdrops_thanks: { world: 'forest', who: 'yasen' },
+  shustrik_acorns_ask: { world: 'forest', who: 'shustrik' }, shustrik_acorns_thanks: { world: 'forest', who: 'shustrik' },
+  forest_acorns_hint_1: { world: 'forest', who: 'shustrik' },
   queen_amulet: { world: 'fairy', who: 'queen' },
   polosatik_flowers_ask: { world: 'sweet', who: 'polosatik' }, polosatik_flowers_thanks: { world: 'sweet', who: 'polosatik' },
   tyanuchka_fair_ask: { world: 'sweet', who: 'tyanuchka' }, tyanuchka_fair_thanks: { world: 'sweet', who: 'tyanuchka' },

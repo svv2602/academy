@@ -5,8 +5,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { OAK, ZONES } from './layout';
-import { ENTRY_OFF, SPRING, entryClumps, springParts } from './season-pack';
-import { pathDist } from './terrain';
+import { ACORNS, ENTRY_OFF, SPRING, autumnParts, entryClumps, placeAcorns, springParts } from './season-pack';
+import { colliders, pathDist } from './terrain';
 
 const tris = (parts: { getAttribute(n: string): { count: number } }[]) => parts.reduce((n, p) => n + p.getAttribute('position').count / 3, 0);
 const ground = () => 0;
@@ -37,5 +37,26 @@ describe('the spring of the forest in one pack', () => {
       // their tips below the crown's bottom: seen from the ground
       expect(b.min.y).toBeLessThan(OAK.crownY - OAK.crownR * 0.8);
     }
+  });
+});
+
+describe('the autumn of the forest in one pack', () => {
+  it('within the spring\'s 7000 triangles', () => {
+    const n = tris(autumnParts({ groundY: ground, clear: [] }));
+    expect(n).toBeGreaterThan(1000);
+    expect(n).toBeLessThanOrEqual(7000);
+  });
+
+  it('acorns round the Old Oak, off its trunk, its path and what stands', () => {
+    const at = placeAcorns();
+    expect(at).toHaveLength(ACORNS.n);
+    for (const a of at) {
+      const d = Math.hypot(a.x - ZONES.oak.x, a.z - ZONES.oak.z);
+      expect(d).toBeGreaterThan(OAK.trunkR);
+      expect(d).toBeLessThanOrEqual(ACORNS.at[1]);
+      expect(pathDist(a.x, a.z)).toBeGreaterThanOrEqual(ACORNS.path);
+      for (const c of colliders) expect(Math.hypot(c.x - a.x, c.z - a.z)).toBeGreaterThan(c.r);
+    }
+    expect(placeAcorns()).toEqual(at);
   });
 });

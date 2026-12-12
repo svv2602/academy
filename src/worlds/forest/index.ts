@@ -49,7 +49,7 @@ import { FIND_CLEAR, FLOWERS, PLANTS, buildUndergrowth, loadUndergrowth, placePl
 import { WINTER_KEY, buildWinterPack, winterUnder } from './winter-pack';
 import { createWinterRequest } from './winter-request';
 import { GLADES_CLEAR, SPRING_KEY, createSpringRequest, gladesPlace } from './spring-request';
-import { buildSpringPack } from './season-pack';
+import { buildAutumnPack, buildSpringPack } from './season-pack';
 import { meetCustom } from '../../game/year-map';
 import { seasonsHere } from '../../game/season-pack';
 import type { SpokenKey } from '../../ui/strings';
@@ -276,7 +276,9 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   // everything is placed, so every bush and stone stays where it grew
   // in the spring (step 5) the berries of the bushes are not ripe yet: taken out the same way - their triangles are the
   // spring's pack's (the lead's budget of 2026-12-12, ./season-pack.ts)
-  const winter = isWinter(), under = winterUnder(L.plants.length), spring = seasonNow.now === 'spring';
+  // in the autumn (step 7) no flower blooms: the flowers of the undergrowth and of the paths' edges taken out the same way
+  const winter = isWinter(), under = winterUnder(L.plants.length), spring = seasonNow.now === 'spring', autumn = seasonNow.now === 'autumn';
+  const flowers = new Set([FLOWERS, L.plants.length + KERB_FLOWERS]);
   const unripe = PLANTS.findIndex((p) => p[0] === 'plants/BushBerries_1');
   // and the ground of Yasen's glades of snowdrops is clear of the undergrowth (a bush stood on them): taken out after
   // placing, as the snow does, so every other plant stays where it grew
@@ -284,8 +286,8 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   const glades = spring ? gladesPlace({ pos: { x: ashDef.x, z: ashDef.z }, def: { heading: ashDef.heading } } as never) : null;
   const offGlades = (p: { x: number; z: number }) => !glades || Math.hypot(p.x - glades.x, p.z - glades.z) > GLADES_CLEAR;
   const undergrowth = buildUndergrowth(scene, [...L.plants, ...kerbGeometries()],
-    [...placePlants(undefined, clearOf), ...placeKerb(L.plants.length, clearOf)].filter((p) => (!winter || !under.has(p.k)) && (!spring || p.k !== unripe) && offGlades(p)),
-    new Set([FLOWERS, L.plants.length + KERB_FLOWERS]));
+    [...placePlants(undefined, clearOf), ...placeKerb(L.plants.length, clearOf)].filter((p) => (!winter || !under.has(p.k)) && (!spring || p.k !== unripe) && (!autumn || !flowers.has(p.k)) && offGlades(p)),
+    flowers);
   for (const p of MYSTERY_ROCKS) colliders.push({ x: p.x, z: p.z, r: ROCK_WALL });
   const fireflies = buildFireflies(scene);
   // the grass of the glades and the paths' edges (./grass.ts): a pool of tufts round her, one draw call
@@ -530,9 +532,15 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
     const ash = FRIENDS.find((f) => f.id === 'yasen')!;
     // no clump of snowdrops on Yasen's glades: they are counted there
     buildSpringPack(scene, { groundY, clear: glades ? [...clearOf, { x: glades.x, z: glades.z, r: GLADES_CLEAR }] : clearOf, ring: save.year?.stickers?.[SPRING_KEY] === true ? { x: ash.x, z: ash.z } : null });
+  } else if (autumn) {
+    // the autumn (step 7): the leaves the scenery marked turn yellow and red, the same things passed; the things of the
+    // autumn in one draw call (./season-pack.ts): acorns round the Oak, heaps of leaves and mushrooms, pumpkins by the way in
+    const p = new THREE.Vector3();
+    coverScene(scene, (o) => o === hero.root || o === g.cat.root || (o.getWorldPosition(p), inTreeRoom(p.x, p.z)));
+    buildAutumnPack(scene, { groundY, clear: clearOf });
   }
-  // the card of the Oak in the spring (the map of the year, B1: src/game/year-map.ts CUSTOMS): met at its foot
-  const oakCard = spring ? 'oak_spring' : null;
+  // the card of the Oak in the spring and the autumn (the map of the year, B1 and B2: src/game/year-map.ts CUSTOMS): met at its foot
+  const oakCard = spring ? 'oak_spring' : autumn ? 'oak_autumn' : null;
   const meetOak = () => {
     if (!oakCard || !seasonsHere() || save.year?.customs?.[oakCard] === true) return;
     if (Math.hypot(hero.root.position.x - ZONES.oak.x, hero.root.position.z - ZONES.oak.z) > OAK_MEET) return;

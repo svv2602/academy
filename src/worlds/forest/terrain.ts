@@ -107,10 +107,11 @@ const moss = C('#6f9a5a'), moss2 = C('#86ad62'), path = C('#cdb48a'), water = C(
 const snowA = C('#eef2fa'), snowB = C('#dde5f3'), snowC = C('#e8e0f0'), pathW = C('#dcc7a8'), waterW = C('#5f93a8'), rimW = C('#d6dcef');
 /**
  * The moss of a season (WORLD-31): the spring's first green - fresher and lighter, a yellow-green between (the concept
- * «forest-spring»); the summer's is `moss`, `moss2`.
+ * «forest-spring»); the autumn's an olive gone golden («forest-autumn»); the summer's is `moss`, `moss2`.
  */
 const MOSS: Partial<Record<Season, readonly [THREE.Color, THREE.Color]>> = {
   spring: [C('#79b45a'), C('#a3cf6a')],
+  autumn: [C('#8f9a48'), C('#b89a4a')],
 };
 /** The colour of the ground: moss, the paths sandy, the stream's bed blue-green, the rim grey-green (grey build); in the winter its snow. */
 export function groundColor(x: number, z: number, out: THREE.Color, winter = isWinter(), now: Season = season.now): THREE.Color {

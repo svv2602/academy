@@ -1,5 +1,5 @@
 /**
- * The things of the forest's spring (WORLD-31 step 5; the winter's are ./winter-pack.ts): one pack, one draw call, no
+ * The things of the forest's spring and autumn (WORLD-31 steps 5 and 7; the winter's are ./winter-pack.ts): one pack, one draw call, no
  * shadow (src/game/season-things.ts). The lead's budget of 2026-12-12: the spring's pack within 7 thousand triangles -
  * the berries of the bushes it hides (not ripe in the spring: ./index.ts) give back 7.0 thousand at the heaviest point.
  * - snowdrops at the roots: a clump at each place of a winter's drift (`placeDrifts`: off the paths, the stream, the maze,
@@ -115,3 +115,94 @@ export function springParts(p: SpringPackPlaces): THREE.BufferGeometry[] {
 
 /** The spring's things of the forest as one mesh, `spring-pack`. */
 export const buildSpringPack = (scene: THREE.Scene, p: SpringPackPlaces): THREE.Mesh => buildSeasonPack(scene, springParts(p), 'spring-pack');
+
+/**
+ * The autumn's (the concept «forest-autumn», docs/worlds/seasons.md: red crowns, pumpkins and mushrooms, acorns by the
+ * Oak - the card «Дуб восени», B2). The flowers it hides (none bloom in the autumn: ./index.ts) give back far more than
+ * it takes; it keeps the spring's budget all the same.
+ * - acorns in the grass round the Old Oak, off its path and its roots;
+ * - heaps of fallen leaves and red mushrooms by turns where a drift of the winter lies;
+ * - a pumpkin at every other place of the spring's snowdrops by the way in (`entryClumps`).
+ */
+export const AUTUMN = { acorn: '#b47a3c', acornCap: '#7a5530', heap: ['#e4a52a', '#e06a1e', '#b8361e'], heapCore: '#9a4a1c', pumpkin: '#f08a24', pumpkinDark: '#d86a18', stem: '#6b8a2e', cap: '#d9412e', capDot: '#f4ece0', foot: '#efe3cc' } as const;
+/** How many acorns round the Oak and from how near to how far of its middle (m; its trunk is OAK.trunkR round). */
+export const ACORNS = { n: 32, at: [OAK.trunkR + 0.5, OAK.trunkR + 5] as const, path: 1.0 } as const;
+
+/** An acorn lying on y = 0, `s` its size (1: 5 cm across): a nut drawn out and its cap, 64 triangles. */
+export function acornGeometries(s = 1): { geo: THREE.BufferGeometry; color: string }[] {
+  return [
+    { geo: new THREE.SphereGeometry(0.025 * s, 6, 4).scale(1, 1.35, 1).translate(0, 0.034 * s, 0), color: AUTUMN.acorn },
+    { geo: new THREE.SphereGeometry(0.028 * s, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.052 * s, 0), color: AUTUMN.acornCap },
+  ];
+}
+
+/** A fallen leaf: a flat pointed diamond, 18 cm long, lying flat - 8 triangles. */
+const leafGeo = (s = 1) => new THREE.OctahedronGeometry(0.09 * s, 0).scale(0.7, 0.16, 1.3);
+
+/** A heap of fallen leaves at x, z, `r` round: a low brown mound under a dozen leaves of the three colours. */
+function leafHeap(out: THREE.BufferGeometry[], rnd: () => number, x: number, y: number, z: number, r: number) {
+  out.push(part(new THREE.SphereGeometry(r, 7, 3, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.32, 1), AUTUMN.heapCore, m4(x, y - 0.02, z)));
+  for (let i = 0; i < 12; i++) {
+    const a = rnd() * Math.PI * 2, d = rnd() * r * 0.9, lx = x + Math.cos(a) * d, lz = z + Math.sin(a) * d;
+    const ly = y + r * 0.32 * Math.sqrt(Math.max(0, 1 - (d / r) ** 2)) + 0.01;
+    out.push(part(leafGeo(1.4), AUTUMN.heap[i % 3], m4(lx, ly, lz, rnd() * Math.PI * 2, 1, 1, 1, (rnd() - 0.5) * 0.5)));
+  }
+}
+
+/** Three red mushrooms, two white dots on each cap, at x, z. */
+function mushrooms(out: THREE.BufferGeometry[], rnd: () => number, x0: number, y: number, z0: number) {
+  for (let i = 0; i < 3; i++) {
+    const a = rnd() * Math.PI * 2, d = 0.1 + rnd() * 0.25, x = x0 + Math.cos(a) * d, z = z0 + Math.sin(a) * d, s = 0.8 + rnd() * 0.6;
+    out.push(part(new THREE.CylinderGeometry(0.035 * s, 0.045 * s, 0.16 * s, 6, 1, true).translate(0, 0.08 * s, 0), AUTUMN.foot, m4(x, y, z)));
+    out.push(part(new THREE.SphereGeometry(0.11 * s, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.7, 1).translate(0, 0.15 * s, 0), AUTUMN.cap, m4(x, y, z)));
+    for (let k = 0; k < 2; k++) {
+      const b = k * Math.PI + a;
+      out.push(part(new THREE.OctahedronGeometry(0.018 * s, 0), AUTUMN.capDot, m4(x + Math.cos(b) * 0.06 * s, y + 0.2 * s, z + Math.sin(b) * 0.06 * s)));
+    }
+  }
+}
+
+/** A pumpkin at x, z: a ribbed ball, its stem. */
+function pumpkin(out: THREE.BufferGeometry[], x: number, y: number, z: number, a: number, s = 1) {
+  out.push(part(new THREE.SphereGeometry(0.22 * s, 10, 6).scale(1, 0.72, 1).translate(0, 0.15 * s, 0), AUTUMN.pumpkin, m4(x, y, z, a)));
+  out.push(part(new THREE.TorusGeometry(0.15 * s, 0.05 * s, 3, 10).rotateX(Math.PI / 2).translate(0, 0.2 * s, 0), AUTUMN.pumpkinDark, m4(x, y, z, a)));
+  out.push(part(new THREE.CylinderGeometry(0.02 * s, 0.03 * s, 0.1 * s, 5).translate(0, 0.33 * s, 0), AUTUMN.stem, m4(x, y, z, a, 1, 1, 1, 0.3)));
+}
+
+/** Where the acorns lie round the Oak: off its path and off what stands, deterministic. */
+export function placeAcorns(): Place[] {
+  const rnd = mulberry32(67), out: Place[] = [], ox = ZONES.oak.x, oz = ZONES.oak.z;
+  for (let k = 0; out.length < ACORNS.n && k < ACORNS.n * 20; k++) {
+    const a = rnd() * Math.PI * 2, d = ACORNS.at[0] + rnd() * (ACORNS.at[1] - ACORNS.at[0]), x = ox + Math.cos(a) * d, z = oz + Math.sin(a) * d;
+    if (pathDist(x, z) < ACORNS.path || colliders.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 0.1)) continue;
+    out.push({ x, z });
+  }
+  return out;
+}
+
+export interface AutumnPackPlaces {
+  groundY(x: number, z: number): number;
+  /** Round places no heap may lie on (the residents, the tasks' grounds, the finds). */
+  clear: readonly { x: number; z: number; r: number }[];
+}
+
+/** The parts of the autumn's pack. */
+export function autumnParts(p: AutumnPackPlaces): THREE.BufferGeometry[] {
+  const out: THREE.BufferGeometry[] = [];
+  const rnd = mulberry32(71);
+  for (const { x, z } of placeAcorns()) {
+    const y = p.groundY(x, z), a = rnd() * Math.PI * 2, tilt = 1.2 + rnd() * 0.3;
+    for (const { geo, color } of acornGeometries(1.4)) out.push(part(geo, color, m4(x, y, z, a, 1, 1, 1, tilt)));
+  }
+  placeDrifts(p.clear).forEach(([x, z, r], i) => {
+    const y = p.groundY(x, z);
+    if (i % 2) mushrooms(out, rnd, x, y, z);
+    else leafHeap(out, rnd, x, y, z, Math.min(0.8, r * 0.6));
+  });
+  // a pumpkin at every other place of the spring's clumps by the way in
+  entryClumps().forEach((c, i) => { if (i % 2 === 0) pumpkin(out, c.x, p.groundY(c.x, c.z), c.z, rnd() * Math.PI * 2, 0.9 + rnd() * 0.4); });
+  return out;
+}
+
+/** The autumn's things of the forest as one mesh, `autumn-pack`. */
+export const buildAutumnPack = (scene: THREE.Scene, p: AutumnPackPlaces): THREE.Mesh => buildSeasonPack(scene, autumnParts(p), 'autumn-pack');

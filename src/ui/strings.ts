@@ -158,6 +158,7 @@ const S = {
     year_st_sweet_winter: 'Цукрові сніжинки', year_st_sweet_spring: 'Клумба', year_st_sweet_summer: 'Обжинки', year_st_sweet_autumn: 'Ярмарок',
     year_st_sky_winter: 'Годівничка', year_st_sky_spring: 'Шпаківня', year_st_sky_summer: 'Повітряні змії', year_st_sky_autumn: 'Відліт птахів',
     custom_oak_spring: 'Дуб навесні', custom_oak_spring_f1: 'Навесні з бруньок розпускається листя.', custom_oak_spring_f2: 'Дуб цвіте сережками, а вітер розносить пилок.',
+    custom_oak_autumn: 'Дуб восени', custom_oak_autumn_f1: 'Восени достигають жолуді.', custom_oak_autumn_f2: 'Дуб скидає листя, щоб перезимувати.',
     custom_koliadky: 'Колядки', custom_koliadky_f1: 'Колядники ходять від хати до хати й співають пісні-побажання.', custom_koliadky_f2: 'Колядники носять із собою зірку.',
     custom_sviatvechir: 'Святвечір', custom_sviatvechir_f1: 'Вечеряти на Святвечір сідають, коли на небі засяє перша зірка.',
     custom_sviatvechir_f2: 'На святковому столі — дванадцять пісних страв, і серед них обовʼязково кутя.',
