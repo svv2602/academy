@@ -277,9 +277,9 @@ export const WALK_MINUTES = {
   // desktop without; 6 of 6 green), a job from its start to its end - mobile 3:02-3:09 (the walkthrough 149-165 s),
   // desktop 3:42-4:41 (191-253 s); the mean of each
   'desktop seasons': 4.2, 'mobile seasons': 3.1,
-  // the piece prologue (2026-12-12): not measured on the runner yet - the estimate of its two contexts (taps through ten
-  // frames, five launches each), to be replaced by its trial
-  'desktop prologue': 4, 'mobile prologue': 4,
+  // the piece prologue (2026-12-12): its trial x3 on the runner with network (try 48976240143, 48976243587; 6 of 6 green) -
+  // the jobs mobile 6.5, 8.55, 7.35 min (the walk 351-483 s), desktop 9.0, 10.77, 10.57 min (the walk up to 498 s); the mean of each
+  'desktop prologue': 10.1, 'mobile prologue': 7.5,
   // the piece glade (2026-12-06): its trial x2 on the runner (try 47646531496, 47646531575; 4 of 4 green) - desktop-tall
   // 126 and 103 s (the block build 95 and 77), mobile 155 and 101 s (114 and 73), the longest piece and a minute to set
   // up a job; desktop (offline) not measured, taken as desktop-tall
