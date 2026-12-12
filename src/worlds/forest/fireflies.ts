@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mulberry32 } from '../../core/util';
 import { PATHS, ZONES, type ZoneId } from './layout';
 import { height, pathDist } from './terrain';
+import { uDusk, uNight } from '../../game/daytime';
 
 /**
  * The fireflies of the forest (plan C of its look, 2026-11-21; world-2.md: "the owl's blue fireflies", the evening):
@@ -43,27 +44,36 @@ export function placeFlies(seed = 23): Fly[] {
  * was a large flat yellow plate across the picture (the lead's word of 2026-12-12).
  */
 export const FLY_NEAR = [1.2, 2.5] as const;
+/**
+ * Their size by day, of their own at the evening and the night: a spark of a few pixels - one of its own size over the
+ * path by day was a flat yellow plate bigger than her head (the lead's word of 2026-12-12); the evening's own size by
+ * `max(uDusk, uNight)` (src/game/daytime.ts).
+ */
+export const FLY_DAY = 0.18;
+/** m: the ball's radius at its own size, and the most its pulse grows it. */
+export const FLY_R = 0.1, FLY_PULSE = 1.2;
 
 /**
  * The fireflies in the scene; `update(time, eye?)` moves and pulses them every frame (`eye` - the camera's place: one
- * near it shrinks away, FLY_NEAR). `lit[i]` (0-1, 1 at first) - how much
+ * near it shrinks away, FLY_NEAR; by day a spark, FLY_DAY). `lit[i]` (0-1, 1 at first) - how much
  * of the i-th one is there: the magic of the forest wakes them (./magic.ts); one at 0 has no size.
  */
 export function buildFireflies(scene: THREE.Scene, flies = placeFlies()) {
   const lit = new Float32Array(flies.length).fill(1);
-  const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.1, 6, 4), new THREE.MeshBasicMaterial({ toneMapped: false }), flies.length);
+  const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(FLY_R, 6, 4), new THREE.MeshBasicMaterial({ toneMapped: false }), flies.length);
   mesh.name = 'fireflies'; mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false;
   const warm = new THREE.Color(WARM), blue = new THREE.Color(BLUE), c = new THREE.Color();
   const base = flies.map((f) => height(f.x, f.z));
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3();
   const update = (time: number, eye?: THREE.Vector3) => {
+    const evening = Math.min(1, Math.max(uDusk.value, uNight.value)), size = FLY_DAY + (1 - FLY_DAY) * evening;
     flies.forEach((f, i) => {
       const t = time * 0.6 + f.phase;
       p.set(f.x + Math.cos(t) * f.r, base[i] + f.y + Math.sin(t * 1.7) * 0.25, f.z + Math.sin(t * 0.8) * f.r);
       // a slow pulse: never quite out, so a frame never loses them all
       const glow = 0.55 + 0.45 * Math.sin(time * 2.3 + f.phase * 3);
       const near = eye ? THREE.MathUtils.smoothstep(p.distanceTo(eye), FLY_NEAR[0], FLY_NEAR[1]) : 1;
-      mesh.setMatrixAt(i, m.compose(p, q, s.setScalar((0.7 + 0.5 * glow) * lit[i] * near)));
+      mesh.setMatrixAt(i, m.compose(p, q, s.setScalar((0.7 + 0.5 * glow) * lit[i] * near * size)));
       mesh.setColorAt(i, c.copy(f.blue ? blue : warm).multiplyScalar(0.6 + 0.6 * glow));
     });
     mesh.instanceMatrix.needsUpdate = true;
