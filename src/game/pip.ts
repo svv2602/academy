@@ -9,6 +9,7 @@
  */
 import * as THREE from 'three';
 import type { Rig } from '../core/assets';
+import { disposeRig } from '../core/dispose';
 import type { Save } from '../core/save';
 import { PAGES, meetWord } from '../ui/wordbook';
 import { Actor, shadowFromBody } from './actor';
@@ -117,6 +118,7 @@ export function createPip(scene: THREE.Object3D, rig: Rig, place: PipPlace, grou
     show: (on) => { actor.root.visible = on; if (!on) mark.visible = false; },
     dispose: () => {
       scene.remove(actor.root); scene.remove(mark);
+      disposeRig(actor.root);
       mark.geometry.dispose(); (mark.material as THREE.Material).dispose();
     },
   };

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { disposeMaterial, disposeTree } from './dispose';
+import { disposeMaterial, disposeRig, disposeTree } from './dispose';
 
 // No WebGL here and none needed: `dispose()` of a geometry, a material or a texture only sends the event `dispose`
 // (the renderer listens to it in the game). The tests count those events on real Three.js objects.
@@ -12,6 +12,20 @@ function counter() {
 }
 /** One triangle: the tests must stay light (the heap of the test run is capped). */
 const triangle = () => new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
+
+describe('disposeRig: a figure of rig() made anew at every entry (Pip, his grandpa)', () => {
+  it('frees its own geometry, material and skeleton, not the model\'s texture in the cache', () => {
+    const c = counter();
+    const bone = new THREE.Bone(), skeleton = new THREE.Skeleton([bone]);
+    let bones = 0;
+    skeleton.dispose = () => { bones++; };
+    const body = new THREE.SkinnedMesh(c.watch('geometry', triangle()), c.watch('material', new THREE.MeshStandardMaterial({ map: c.watch('map', new THREE.Texture()) })));
+    body.add(bone); body.bind(skeleton);
+    disposeRig(new THREE.Group().add(new THREE.Group().add(body)));
+    expect(c.sorted()).toEqual(['geometry', 'material']);
+    expect(bones).toBe(1);
+  });
+});
 
 describe('disposeTree (TECH-15)', () => {
   it('frees the geometry, the material and every texture of the material', () => {

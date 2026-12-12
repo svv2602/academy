@@ -15,7 +15,7 @@ import { EN } from '../../s2/strings-en';
 import * as THREE from 'three';
 import { arrivalAt, trunkR } from './layout';
 import { GRANDPA_FACE, grandpaPlace } from '../../game/grandpa-world';
-import { balloonOf, buildAirship, createGrandpa, type GrandpaFigure } from '../../game/grandpa-figure';
+import { balloonOf, buildAirship, createGrandpa, removeAirship, type GrandpaFigure } from '../../game/grandpa-figure';
 import { farewellDue, flyHome, playedDays, visit, visitDue } from '../../game/grandpa';
 import { loadGrandpa } from '../../game/pip-load';
 import { dayKey } from '../../game/playtime';
@@ -115,7 +115,7 @@ function createHubEnds(g: Game, scope: WorldScope, pip: PipPlace, today: string)
   // the airship's place: beside his root, out of the way she comes in (a quarter turn round the Tree from it)
   const a = Math.atan2(pip.x, pip.z) - 0.75, r = Math.hypot(pip.x, pip.z) + 4.5;
   const ship = { x: Math.sin(a) * r, z: Math.cos(a) * r, heading: a + Math.PI / 2 };
-  scope.own(() => { grandpa?.dispose(); if (airship) g.scene.remove(airship); });
+  scope.own(() => { grandpa?.dispose(); if (airship) removeAirship(g.scene, airship); });
   if (farewellDue(save) || visitNow()) {
     void loadGrandpa().then((m) => {
       if (!m || scope.disposed) return;

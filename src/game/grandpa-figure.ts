@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Rig } from '../core/assets';
+import { disposeRig } from '../core/dispose';
 import type { Save } from '../core/save';
 import { BALLOONS, type Balloon } from '../s2/types';
 import { Actor, shadowFromBody } from './actor';
@@ -85,6 +86,12 @@ export function buildAirship(hull: THREE.BufferGeometry, colour: Balloon): THREE
   return g;
 }
 
+/** The airship taken out of `scene` and its own geometry and material freed (made anew at every entry of a world). */
+export function removeAirship(scene: THREE.Object3D, airship: THREE.Group): void {
+  scene.remove(airship);
+  airship.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; m.geometry.dispose(); (m.material as THREE.Material).dispose(); });
+}
+
 /** The balloon's colour changed (she chose another in the book): the airship shows it at once. */
 export function paintBalloon(airship: THREE.Group, colour: Balloon): void {
   const b = airship.getObjectByName('grandpa-airship-body') as THREE.Mesh | undefined;
@@ -134,6 +141,6 @@ export function createGrandpa(scene: THREE.Object3D, rig: Rig, place: PipPlace, 
       actor.update(dt);
     },
     show: (on) => { actor.root.visible = on; },
-    dispose: () => { scene.remove(actor.root); },
+    dispose: () => { scene.remove(actor.root); disposeRig(actor.root); },
   };
 }

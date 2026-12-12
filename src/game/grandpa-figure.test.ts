@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { defaultSave } from '../core/save';
 import { BALLOONS } from '../s2/types';
-import { AIRSHIP, BALLOON_COLOURS, GRANDPA_CLIPS, balloonOf, buildAirship, paintBalloon } from './grandpa-figure';
+import { AIRSHIP, BALLOON_COLOURS, GRANDPA_CLIPS, balloonOf, buildAirship, paintBalloon, removeAirship } from './grandpa-figure';
 
 const hull = () => {
   const g = new THREE.BoxGeometry(0.8, AIRSHIP.hullH, 2).translate(0, AIRSHIP.hullH / 2, 0);
@@ -24,6 +24,17 @@ const colourOf = (g: THREE.Group) => {
 };
 
 describe('the airship of Pip\'s grandpa', () => {
+  it('removed: out of the scene, its own geometry and material freed (it is made anew at every entry of a world)', () => {
+    const scene = new THREE.Scene(), ship = buildAirship(hull(), BALLOONS[0]), freed: string[] = [];
+    const body = ship.getObjectByName('grandpa-airship-body') as THREE.Mesh;
+    body.geometry.addEventListener('dispose', () => freed.push('geometry'));
+    (body.material as THREE.Material).addEventListener('dispose', () => freed.push('material'));
+    scene.add(ship);
+    removeAirship(scene, ship);
+    expect(scene.children).toHaveLength(0);
+    expect(freed.sort()).toEqual(['geometry', 'material']);
+  });
+
   it('a colour for every balloon she may choose; hers, else blue (4а)', () => {
     expect(Object.keys(BALLOON_COLOURS).sort()).toEqual([...BALLOONS].sort());
     const s = defaultSave();

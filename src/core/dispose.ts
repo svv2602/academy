@@ -39,6 +39,22 @@ export function disposeMaterial(mat: THREE.Material, seen: Seen = new Set()): vo
  * A freed resource that is drawn again is simply uploaded again, so freeing something another tree still shows
  * costs time, not a crash. What must not be freed here is told apart by the caller, not by this function.
  */
+/**
+ * Frees what a figure of `rig()` (./assets.ts) holds of its own: its geometries (welded anew with `smooth`), its
+ * materials (each a clone) and the bone textures of its skeletons - but not the textures of those materials, which
+ * are the model's in the cache of models and stay for the next figure of it (2026-12-12: Pip and his grandpa, made
+ * anew at every entry of a world and only taken out of the scene, left a geometry and a bone texture each time).
+ */
+export function disposeRig(root: THREE.Object3D): void {
+  const seen: Seen = new Set();
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.geometry && !seen.has(m.geometry)) { seen.add(m.geometry); m.geometry.dispose(); }
+    if (m.material) for (const mat of Array.isArray(m.material) ? m.material : [m.material]) if (!seen.has(mat)) { seen.add(mat); mat.dispose(); }
+    (o as THREE.SkinnedMesh).skeleton?.dispose();
+  });
+}
+
 export function disposeTree(root: THREE.Object3D, seen: Seen = new Set()): void {
   root.traverse((o) => {
     const m = o as THREE.Mesh;

@@ -20,7 +20,7 @@ import { levelFor, recordTask } from './skills';
 import { enTalkExample, pairsFor } from './tasks/en_talk';
 import { showTask, answerOf } from './taskviews/panel';
 import type { Game } from './context';
-import { GRANDPA_HEIGHT, balloonOf, buildAirship, createGrandpa, type GrandpaFigure } from './grandpa-figure';
+import { GRANDPA_HEIGHT, balloonOf, buildAirship, createGrandpa, removeAirship, type GrandpaFigure } from './grandpa-figure';
 import { STORY_WORD, farewellDue, grandpaShown, isGrandpaWorld, meetGrandpa, meetsGrandpa, mapWhole, nextStory, storyDue, tellStory } from './grandpa';
 import { dayKey } from './playtime';
 import { runStoryTap } from './story-tap';
@@ -86,7 +86,7 @@ export function worldGrandpa(g: Game, scope: WorldScope, pip: PipPlace, voices: 
   let figure: GrandpaFigure | null = null, airship: THREE.Group | null = null, gone = false, loaded = false;
   // the airship's way: down to its place, or up out of sight; null - it stands (or is not there)
   let flight: { from: number; to: number; t: number; s: number; done: () => void } | null = null;
-  scope.own(() => { gone = true; figure?.dispose(); if (airship) g.scene.remove(airship); });
+  scope.own(() => { gone = true; figure?.dispose(); if (airship) removeAirship(g.scene, airship); });
   const ground = (x: number, z: number) => g.groundY(x, z);
   // moored over the sea of clouds it floats at the island's height, a little over it; elsewhere it stands on the ground
   const shipY = () => (mooring ? ground(pip.x, pip.z) + 0.6 : ground(ship.x, ship.z));

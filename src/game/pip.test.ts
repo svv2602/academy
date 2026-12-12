@@ -90,6 +90,15 @@ describe('his figure', () => {
     expect(scene.children).toHaveLength(0);
   });
 
+  it('disposed: his own geometry and material freed - made anew at every entry of a world, they were left before', () => {
+    const rig = stubRig(), freed: string[] = [];
+    const geo = new THREE.BoxGeometry(), mat = new THREE.MeshStandardMaterial();
+    geo.addEventListener('dispose', () => freed.push('geometry')); mat.addEventListener('dispose', () => freed.push('material'));
+    rig.model.add(new THREE.Mesh(geo, mat));
+    createPip(new THREE.Scene(), rig, { x: 0, z: 0, heading: 0 }, () => 0).dispose();
+    expect(freed.sort()).toEqual(['geometry', 'material']);
+  });
+
   it('without a shadow (the worlds): no mesh of his casts one - the loader makes every mesh cast', () => {
     const rig = stubRig();
     const body = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
