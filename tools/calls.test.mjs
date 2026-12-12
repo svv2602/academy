@@ -18,7 +18,7 @@ describe('tools/calls.mjs holds the start', () => {
   });
 
   it('sets them before the page loads, and holds the scenes of the achievements as soon as the game is there', () => {
-    const init = /addInitScript\(([\s\S]*?)\}, \[JSON\.stringify\(save\), START_HOLDS\]\)/.exec(calls);
+    const init = /addInitScript\(([\s\S]*?)\}, \[JSON\.stringify\(save\), START_HOLDS(?:, \w+)*\]\)/.exec(calls);
     expect(init, 'the init script of the page, given START_HOLDS').not.toBeNull();
     expect(init[1]).toMatch(/sessionStorage\.setItem\(k, '1'\)/);
     expect(init[1]).toMatch(/\.ach\.hold\(\)/);
