@@ -2,6 +2,57 @@ import * as THREE from 'three';
 import { mulberry32 } from '../core/util';
 import { uTime } from '../core/materials';
 import { uSnow } from './season';
+import { offTask, TASK_MARGIN } from './worldtasks/blockers';
+import type { WorldTaskShow } from './worldtasks/core';
+
+/** m from the camera a butterfly comes no nearer than: closer, a wing fills the screen (the gate of 2026-12-12). */
+export const EYE_CLEAR = 2;
+/** m of the corridor from the camera to an open task, round the line at the camera (it widens to the task's place). */
+const CORRIDOR_NEAR = 0.6;
+/** m a butterfly keeps off the edge of what it must not cover: about its span. */
+const SPAN = 0.35;
+export type TaskPlace = Pick<WorldTaskShow, 'center' | 'facing' | 'extent'>;
+export interface ClearOf { eye: THREE.Vector3; task: TaskPlace | null }
+
+const along = new THREE.Vector3(), rel = new THREE.Vector3(), shift = new THREE.Vector3();
+/**
+ * Where a butterfly at `p` is drawn (`out`) so that it hides neither the view nor an open task, as the fish of the sea
+ * (src/worlds/sea/creatures.ts): off the task's place (`offTask`), out of the corridor from the camera to that place (a
+ * cone from CORRIDOR_NEAR at the eye to the place's half diagonal at its middle), and no nearer than EYE_CLEAR to the
+ * eye. Its own flight is kept: only where it is drawn moves. `out` is `p` when nothing is in the way.
+ */
+export function clearOf(p: THREE.Vector3, { eye, task }: ClearOf, out: THREE.Vector3): THREE.Vector3 {
+  out.copy(p);
+  if (task) {
+    out.add(offTask(task, out, shift, SPAN));
+    along.subVectors(task.center, eye);
+    const len = along.length();
+    if (len > 1e-3) {
+      along.divideScalar(len);
+      rel.subVectors(out, eye);
+      const s = rel.dot(along);
+      if (s > 0 && s < len) {
+        const far = Math.hypot(task.extent.side, task.extent.depth) + TASK_MARGIN;
+        const r = CORRIDOR_NEAR + (far - CORRIDOR_NEAR) * (s / len) + SPAN;
+        rel.addScaledVector(along, -s);                  // from the line, square to it
+        const d = rel.length();
+        if (d < r) {
+          // out of the cone, square to the line; straight on it - up, over the line of sight
+          if (d < 1e-4) rel.set(0, 1, 0); else rel.divideScalar(d);
+          out.copy(eye).addScaledVector(along, s).addScaledVector(rel, r);
+        }
+      }
+    }
+  }
+  rel.subVectors(out, eye);
+  const e = rel.length();
+  if (e < EYE_CLEAR) {
+    if (e < 1e-4) rel.set(0, 1, 0); else rel.divideScalar(e);
+    out.copy(eye).addScaledVector(rel, EYE_CLEAR);
+  }
+  return out;
+}
+
 
 interface Fly { home: THREE.Vector3; r: number; phase: number; speed: number; pos: THREE.Vector3; heading: number; scale: number; landed: boolean; }
 
@@ -13,6 +64,9 @@ export class Butterflies {
   private q = new THREE.Quaternion();
   private e = new THREE.Euler();
   private rnd = mulberry32(31);
+  private drawn = new THREE.Vector3();
+  /** The camera and the open task now (./context.ts): what the butterflies keep clear of (./clearOf); null - nothing. */
+  clear: (() => ClearOf) | null = null;
 
   constructor(scene: THREE.Scene, capacity: number, private readonly height: (x: number, z: number) => number) {
     // Two wings in the XZ plane, body along Z.
@@ -40,6 +94,7 @@ export class Butterflies {
     this.mesh = new THREE.InstancedMesh(geo, mat, capacity);
     this.mesh.count = 0;
     this.mesh.frustumCulled = false;
+    this.mesh.name = 'butterflies';
     scene.add(this.mesh);
   }
 
@@ -62,6 +117,7 @@ export class Butterflies {
   truncate(n: number) { this.flies.length -= n; this.mesh.count = this.flies.length; }
 
   update(t: number) {
+    const clear = this.clear?.() ?? null;
     for (let i = 0; i < this.flies.length; i++) {
       const f = this.flies[i];
       if (!f.landed) {
@@ -74,7 +130,7 @@ export class Butterflies {
       }
       this.e.set(0.35, f.heading, 0, 'YXZ');
       this.q.setFromEuler(this.e);
-      this.m.compose(f.pos, this.q, new THREE.Vector3(f.scale, f.scale, f.scale));
+      this.m.compose(clear ? clearOf(f.pos, clear, this.drawn) : f.pos, this.q, new THREE.Vector3(f.scale, f.scale, f.scale));
       this.mesh.setMatrixAt(i, this.m);
     }
     this.mesh.instanceMatrix.needsUpdate = true;

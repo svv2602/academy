@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { Butterflies } from './butterflies';
+import { Butterflies, clearOf, EYE_CLEAR } from './butterflies';
 
 /** The world as the game builds it: some butterflies over the flowers, the task ones are added after them. */
 function meadow(ambient: number, capacity = 96) {
@@ -63,5 +63,53 @@ describe('Butterflies.truncate', () => {
     // the removed place is no longer written to
     expect([...flies.mesh.instanceMatrix.array.slice(4 * 16, 5 * 16)]).toEqual([...before]);
     expect(flies.mesh.count).toBe(4);
+  });
+});
+
+describe('the butterflies keep clear of the view (clearOf; the gate of 2026-12-12: a wing filled the frame of a task)', () => {
+  const eye = new THREE.Vector3(0, 4, 8);
+  // a task 8 m before the camera, 1.6 by 1 m (the two glades of the first world)
+  const task = { center: new THREE.Vector3(0, 0, 0), facing: 0, extent: { side: 1.6, depth: 1 } };
+  const out = new THREE.Vector3();
+  /** The least distance from a point to the segment eye - task's middle. */
+  const offLine = (p: THREE.Vector3) => {
+    const d = task.center.clone().sub(eye), s = Math.min(1, Math.max(0, p.clone().sub(eye).dot(d) / d.lengthSq()));
+    return p.distanceTo(eye.clone().addScaledVector(d, s));
+  };
+
+  it(`no nearer than ${EYE_CLEAR} m to the camera, a task open or not`, () => {
+    for (const p of [new THREE.Vector3(0.3, 4.2, 7.5), new THREE.Vector3(0, 4, 8), new THREE.Vector3(-1, 3.5, 7)]) {
+      expect(clearOf(p, { eye, task: null }, out).distanceTo(eye)).toBeGreaterThanOrEqual(EYE_CLEAR - 1e-6);
+      expect(clearOf(p, { eye, task }, out).distanceTo(eye)).toBeGreaterThanOrEqual(EYE_CLEAR - 1e-6);
+    }
+  });
+  it('far from the camera and with no task open: drawn where it flies', () => {
+    const p = new THREE.Vector3(3, 1.5, -2);
+    expect(clearOf(p, { eye, task: null }, out).toArray()).toEqual(p.toArray());
+  });
+  it('a task open: none between the camera and its place, nor over the place; one aside stays where it flies', () => {
+    for (let i = 1; i < 10; i++) {
+      const p = eye.clone().lerp(task.center, i / 10).add(new THREE.Vector3(0.1 * (i % 3), 0.05, 0));
+      expect(offLine(p)).toBeLessThan(0.5);                // on the line of sight
+      const q = clearOf(p, { eye, task }, out).clone();
+      expect(offLine(q), `at ${i / 10} of the way`).toBeGreaterThan(0.6 + (Math.hypot(1.6, 1) + 0.3 - 0.6) * (i / 10));
+    }
+    const over = new THREE.Vector3(0.5, 1.2, 0.2);        // over the place itself
+    const q = clearOf(over, { eye, task }, out);
+    expect(Math.abs(q.x) > 1.6 + 0.3 || Math.abs(q.z) > 1 + 0.3 || offLine(q) > 1).toBe(true);
+    const aside = new THREE.Vector3(9, 1.5, -1);
+    expect(clearOf(aside, { eye, task }, out).toArray()).toEqual(aside.toArray());
+  });
+  it('drawn so by update(), its own flight kept; the mesh named for the checks', () => {
+    const flies = meadow(0);
+    expect(flies.mesh.name).toBe('butterflies');
+    const id = flies.add(0, 4, 0, '#ff4fa3');
+    flies.flies[id].home.set(0, 2, 4);                      // half way between the camera and the task
+    flies.clear = () => ({ eye, task });
+    flies.update(0);
+    const m = new THREE.Matrix4(), at = new THREE.Vector3();
+    flies.mesh.getMatrixAt(id, m); at.setFromMatrixPosition(m);
+    expect(offLine(at)).toBeGreaterThan(1);
+    expect(offLine(flies.flies[id].pos)).toBeLessThan(0.5);  // where it flies is its own
   });
 });

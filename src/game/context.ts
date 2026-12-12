@@ -17,6 +17,7 @@ import type { Stage } from './stage';
 import type { Speech } from './speech';
 import type { TaskHooks, TaskResult } from './taskviews/panel';
 import { Butterflies } from './butterflies';
+import { worldTaskOf } from './worldtasks/core';
 import { createPets, ownPetRigs, type PetsInWorld } from './pets';
 import { createPlanner, type Planner } from './planner';
 import { createMystery, type MysteryInWorld } from './mystery-stars';
@@ -362,6 +363,8 @@ export function createGame(o: {
   mystery = mysteryOf();
   easel = createEasel(g);
   collect = createCollections(g);
+  // the butterflies keep off the camera and off an open task, its corridor from the camera too (./butterflies.ts clearOf)
+  flies.clear = () => ({ eye: o.camera.position, task: worldTaskOf(g) });
   return g;
 }
 

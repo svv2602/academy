@@ -311,9 +311,9 @@ describe('travel: what is the world\'s changes, what is the game\'s stays', () =
     const a = fakeWorld('a'), b = fakeWorld('b');
     const { travel, play, scene, g, ring } = await setup([a, b]);
     const before = { hero: g.hero, root: g.hero.root, cat: g.cat.root, flies: g.flies.mesh, kept: scene.children.filter((c) => !c.name.startsWith('a ')) };
-    expect(names(scene)).toEqual(['a friend', 'a land', 'a sky', 'a sun', 'the tap ring']);
+    expect(names(scene)).toEqual(['a friend', 'a land', 'a sky', 'a sun', 'butterflies', 'the tap ring']);
     await play(travel.go('b'));
-    expect(names(scene)).toEqual(['b friend', 'b land', 'b sky', 'b sun', 'the tap ring']);
+    expect(names(scene)).toEqual(['b friend', 'b land', 'b sky', 'b sun', 'butterflies', 'the tap ring']);
     expect(log).toEqual(expect.arrayContaining(['a sky freed', 'a land freed', 'a friend freed']));
     expect(log.filter((l) => /^(the tap ring|an item of the heroine) freed$/.test(l))).toEqual([]);
     expect(g.hero).toBe(before.hero);
@@ -543,7 +543,7 @@ describe('travel: the load of the new world failed', () => {
     expect(a.builds).toHaveLength(2);
     expect(b.builds).toHaveLength(0);
     expect(travel.built).toBe(a.builds[1].built);
-    expect(names(scene)).toEqual(['a friend', 'a land', 'a sky', 'a sun', 'the tap ring']);
+    expect(names(scene)).toEqual(['a friend', 'a land', 'a sky', 'a sun', 'butterflies', 'the tap ring']);
     expect(g.ws).toBe(save.worlds.a);
     expect(g.worldId).toBe('a');
     expect(g.hero.root.position.toArray()).toEqual([12, 0, -7]);
@@ -574,7 +574,7 @@ describe('travel: the load of the new world failed', () => {
     expect(await play(travel.go('b'))).toBe(false);
     expect(error).toHaveBeenCalledTimes(1);
     expect(String(error.mock.calls[0][0])).toBe('the world "b" could not be opened:');
-    expect(names(scene)).toEqual(['a friend', 'a land', 'a sky', 'a sun', 'the tap ring']);
+    expect(names(scene)).toEqual(['a friend', 'a land', 'a sky', 'a sun', 'butterflies', 'the tap ring']);
     expect(g.ws).toBe(save.worlds.a);
     expect(g.busy).toBe(false);
     expect(g.flies.flies).toHaveLength(2);
@@ -954,7 +954,7 @@ describe('travel: the gate of a world (TECH-09, R07, R12)', () => {
     expect(b.builds).toHaveLength(0);
     expect(log).not.toContain('load b');
     expect(a.builds).toHaveLength(2);
-    expect(names(scene)).toEqual(['a friend', 'a land', 'a sky', 'a sun', 'the tap ring']);
+    expect(names(scene)).toEqual(['a friend', 'a land', 'a sky', 'a sun', 'butterflies', 'the tap ring']);
     expect(g.ws).toBe(save.worlds.a);
     expect(g.hero.root.position.toArray()).toEqual([3, 0, 4]);
     expect(g.busy).toBe(false);
