@@ -18,6 +18,7 @@ import type { Npc } from '../../game/world';
 import type { WorldScope } from '../../game/scope';
 import type { WorldTaskShow } from '../../game/worldtasks/core';
 import { TRAIL_ANIMALS, generateWhose, showWhoseInWorld } from '../../game/worldtasks/whose';
+import { createTracks } from '../../game/prints';
 import { createNutsSearch } from './tracks';
 import { WINTER_KEY } from './winter-pack';
 
@@ -25,6 +26,11 @@ import { WINTER_KEY } from './winter-pack';
 export const WINTER_COUNTED = 'winter_nuts_counted';
 /** m before Shustrik where the cards of «чиї сліди?» stand. */
 export const WHOSE_AT = 3.2;
+/**
+ * The stranger's trail while «чиї сліди?» is open, m in the cards' frame: from `from` to a side and `back` beyond the
+ * cards (away from Shustrik) to `end` behind their middle; its prints at their size, a blue shade under them on the snow.
+ */
+export const STRANGER = { from: 6, back: 2.5, end: 0.9, step: 0.5, side: 0.1, halo: '#9fb4dc' } as const;
 
 export interface WinterRequest {
   /** The dialogue's request of the season (src/game/dialogue.ts `SeasonAsk`). */
@@ -55,7 +61,15 @@ export function createWinterRequest(g: Game, scope: WorldScope, play: (show: Wor
     const animal = TRAIL_ANIMALS[Math.floor(g.rng() * TRAIL_ANIMALS.length)];
     const show = showWhoseInWorld(g.scene, generateWhose(level, animal, g.rng), { x, z, y: g.groundY(x, z), facing: h + Math.PI }, g.hooksFor(n.def.emoji),
       { reach: g.touch ? 70 : 46, scope, prompt: () => {} });
-    return play(show);
+    // the stranger's own prints, at its size, come out of the trees to behind the cards (the print before them is the
+    // shared sample, larger: src/game/worldtasks/whose.ts)
+    const bx = Math.sin(h), bz = Math.cos(h), sx = Math.cos(h), sz = -Math.sin(h);
+    const trail = createTracks(g.scene, g.groundY, animal, { scale: 1, step: STRANGER.step, side: STRANGER.side, halo: STRANGER.halo });
+    trail.lay([[
+      { x: x + sx * STRANGER.from + bx * STRANGER.back, z: z + sz * STRANGER.from + bz * STRANGER.back },
+      { x: x + bx * STRANGER.end, z: z + bz * STRANGER.end },
+    ]]);
+    try { return await play(show); } finally { trail.dispose(); }
   };
 
   const ask: SeasonAsk = {

@@ -3,6 +3,7 @@ import { sfx } from '../../core/audio';
 import type { Game } from '../../game/context';
 import { along, upTo } from '../../game/trail';
 import { createTracks, type Tracks } from '../../game/prints';
+import { isWinter } from '../../game/season';
 import { recordTask, worldLevel } from '../../game/skills';
 import type { CountSpec } from '../../game/tasks/count';
 import { OPTIONS } from '../../game/tasks/count';
@@ -28,6 +29,13 @@ import { PATHS, type Place } from './layout';
 export const nutsFor = (level: number) => (level <= 2 ? 3 : level <= 4 ? 4 : 5);
 /** m: walking this near a nut finds it; a nut lies this far off the tracks, at the end of its branch. */
 export const FIND_R = 1.0, OFF = 3;
+/**
+ * How Shustrik's prints lie (the customer, 2026-12-12: «следы белки чересчур большие - следы должны быть соразмерны со
+ * своими владельцами»): a hop of four feet at the size of his paws, the hops close together along the line (a squirrel
+ * hops, its prints do not go left and right), a blue shade under them on the snow and a darker earth on the summer's path
+ * - the small prints seen from behind her on a phone.
+ */
+export const SQUIRREL_TRACKS = { step: 0.4, side: 0, scale: 1, snow: '#9fb4dc', ground: '#6e5232' } as const;
 /** The thing of the question (the panel draws it as many times as there are nuts). */
 const NUT = '🌰';
 
@@ -51,7 +59,8 @@ function trackLine(from: Place): Place[] {
 
 export function createNutsSearch(g: Game): NutsSearch {
   const { scene, groundY, hero, sparks } = g;
-  const tracks = createTracks(scene, groundY);
+  const { step, side, scale, snow, ground } = SQUIRREL_TRACKS;
+  const tracks = createTracks(scene, groundY, 'squirrel', { step, side, scale, halo: isWinter() ? snow : ground });
   const state: NutsSearch['state'] = { active: false, asking: false, nuts: [] };
   const geo = new THREE.SphereGeometry(0.16, 10, 7).scale(0.85, 1.1, 0.85);
   const mat = new THREE.MeshStandardMaterial({ color: '#b5762f', emissive: '#6b3a10', emissiveIntensity: 0.25, roughness: 0.6 });

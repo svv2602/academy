@@ -9,6 +9,8 @@ const search = vi.hoisted(() => ({
 }));
 const look = vi.hoisted(() => ({ winter: true, pack: true, shown: [] as { x: number; z: number; facing: number }[] }));
 vi.mock('./tracks', () => ({ createNutsSearch: () => search }));
+const trail = vi.hoisted(() => ({ laid: [] as unknown[], disposed: 0 }));
+vi.mock('../../game/prints', () => ({ createTracks: () => ({ lay: (l: unknown) => trail.laid.push(l), dispose: () => { trail.disposed++; }, count: 0 }) }));
 vi.mock('../../game/season', () => ({ isWinter: () => look.winter }));
 vi.mock('../../game/season-pack', () => ({ seasonsHere: () => look.pack }));
 vi.mock('../../game/worldtasks/whose', () => ({
@@ -82,6 +84,9 @@ describe('Shustrik\'s request of the winter, «Сліди на снігу»', ()
     expect(r.solved).toBe(true);
     expect(play).toHaveBeenCalledTimes(1);
     expect(search.start).toHaveBeenCalledTimes(1);
+    // the stranger's trail laid while the cards are open, taken away after
+    expect(trail.laid).toHaveLength(1);
+    expect(trail.disposed).toBe(1);
     // before him along his heading, facing him
     expect(look.shown[0].x).toBeCloseTo(10);
     expect(look.shown[0].z).toBeCloseTo(-4 + WHOSE_AT);
