@@ -128,7 +128,6 @@ export const UNHEARD_OK = {
   reserve_scales_hint_3: 'the third rung of help at the scales: the pass errs at them twice (src/worlds/reserve/words.test.ts holds the rungs)',
   reserve_cam_hint_1: 'a picture put to another kind\'s row: the pass lays every picture right (src/worlds/reserve/camera.test.ts «its words»)',
   reserve_cam_hint_2: 'a wrong answer of the trail camera: the pass answers right (src/worlds/reserve/camera.test.ts «its words»)',
-  reserve_magic_3: 'the third feather given: the pass opens Povilna\'s feeding at once, longer than the quiet the word waits for (QUIET_WAIT, src/game/task-words.ts) - it is let go; the first and the fifth are heard',
 };
 /**
  * Every spoken line of the reserve but UNHEARD_OK started as a clip in the pass (`heard`: the report's clip names,

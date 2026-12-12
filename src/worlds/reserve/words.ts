@@ -11,3 +11,17 @@ export function ownHints(hooks: TaskHooks, keys: readonly SpokenKey[]): TaskHook
   let rung = 0;
   return { ...hooks, hint: () => hooks.hint(keys[Math.min(rung++, keys.length - 1)]) };
 }
+
+/**
+ * The cat's words of the magic of the feathers given back (WORLD-09): at the first, the third and the fifth. Each is about
+ * something that lasts - the birds are back, the fan waits on the roof - so it is not let go after a wait (VOICE-17).
+ */
+export const MAGIC_WORDS: readonly (readonly [number, SpokenKey])[] = [[1, 'reserve_magic_1'], [3, 'reserve_magic_3'], [5, 'reserve_magic_5']];
+
+/**
+ * The words of the magic due when the feathers given back grow from `said` to `given`, in order: every step passed is
+ * spoken, even when two feathers come back in one frame.
+ */
+export function magicWords(said: number, given: number): SpokenKey[] {
+  return MAGIC_WORDS.filter(([n]) => said < n && n <= given).map(([, k]) => k);
+}

@@ -8,7 +8,7 @@ import { declared, marked, ready } from '../../game/describe';
 import { createDialogue } from '../../game/dialogue';
 import { setCast, worldClips } from '../../core/voice';
 import { speaking, willSay } from '../../core/audio';
-import { tellWhenQuiet, wordsAfter } from '../../game/task-words';
+import { wordsAfter } from '../../game/task-words';
 import { flyoverOf, setTour, tour, type FlyoverPath } from '../../game/flyover';
 import { createGear } from '../../game/gear';
 import { loadOwnPets } from '../../game/pets';
@@ -38,6 +38,7 @@ import { CLEAR_DAY, createLandSky } from './land-sky';
 import { createLandSound } from './land-sound';
 import { strings } from './strings';
 import { voices } from './voices';
+import { magicWords } from './words';
 import CLIPS from './clips.json';
 import type { SpokenKey } from '../../ui/strings';
 
@@ -377,12 +378,12 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
         rescue.update();
         magic.update(dt);
         // the magic of the feathers given back (WORLD-09), the cat's word at the first, the third and the fifth: after
-        // the resident's thanks, not over them
+        // the resident's thanks, not over them - each waits for the next calm screen however long the talks and tasks
+        // after it last (./words.ts `magicWords`, VOICE-17), and every step passed is said
         const given = npcs.filter(finished).length;
         if (given > featherSaid) {
-          const key = given >= 5 && featherSaid < 5 ? 'reserve_magic_5' : given >= 3 && featherSaid < 3 ? 'reserve_magic_3' : given >= 1 && featherSaid < 1 ? 'reserve_magic_1' : null;
+          for (const key of magicWords(featherSaid, given)) g.speech.later(key, 5000, { life: Infinity, still: () => true });
           featherSaid = given;
-          if (key) void tellWhenQuiet(g, scope, key, 'hint', 5000);
         }
         secrets.update(dt, time, canMove);
         landSky.update(hero.root.position.x, hero.root.position.z);
