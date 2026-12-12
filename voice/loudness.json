@@ -2594,6 +2594,26 @@
   "tp": -1.78,
   "sha256": "c0f95edca07cb1de63392d481339f2efa28531ccf26d639ba436a37e69ed1402"
  },
+ "worlds-data/reserve/voice/reserve/burmylo_cam_done@Charon.mp3": {
+  "lufs": -18.18,
+  "tp": -2.79,
+  "sha256": "29b913ff6fee16ba8abc9fa8e2129a419562e1b6a56d20d2f865c1b583fa6998"
+ },
+ "worlds-data/reserve/voice/reserve/burmylo_cam_most@Charon.mp3": {
+  "lufs": -18.14,
+  "tp": -2.41,
+  "sha256": "c79d3538c12d8da94d03bad6d2e7de2a635efb73e4a0fd28565867b1195c017b"
+ },
+ "worlds-data/reserve/voice/reserve/burmylo_cam_ready@Charon.mp3": {
+  "lufs": -17.97,
+  "tp": -3.22,
+  "sha256": "ab220d4422c5ec9596c227dd03614336fab2573f9beca44d678babbfe2c2af36"
+ },
+ "worlds-data/reserve/voice/reserve/burmylo_cam_set@Charon.mp3": {
+  "lufs": -18.0,
+  "tp": -2.09,
+  "sha256": "f0685c75f3d358d8f1a81ef39357fdc255805313390ead257a9b37e099acf783"
+ },
  "worlds-data/reserve/voice/reserve/burmylo_done@Charon.mp3": {
   "lufs": -18.13,
   "tp": -2.39,
@@ -2653,6 +2673,31 @@
   "lufs": -18.02,
   "tp": -2.54,
   "sha256": "23c133d9797c8e6d6b96ca8dcf70ca0c28cf573606239a93cede4c91e5f37790"
+ },
+ "worlds-data/reserve/voice/reserve/kovzanchyk_rink_exit@Leda.mp3": {
+  "lufs": -18.13,
+  "tp": -2.95,
+  "sha256": "10d677f880c2b022f2305e753cd53415c4c77dd18e32b1ad53ba3c33347e64ac"
+ },
+ "worlds-data/reserve/voice/reserve/kovzanchyk_rink_go@Leda.mp3": {
+  "lufs": -17.99,
+  "tp": -5.87,
+  "sha256": "619b2ad4223bb3043c7d6ff4a73bfac02da6ec23cb9240d88e603321e9f7824e"
+ },
+ "worlds-data/reserve/voice/reserve/kovzanchyk_rink_ok@Leda.mp3": {
+  "lufs": -17.97,
+  "tp": -2.91,
+  "sha256": "08ff3145682b7702e4936909f7709896a210965f57c4adef8b9e028337e32584"
+ },
+ "worlds-data/reserve/voice/reserve/kovzanchyk_rink_start@Leda.mp3": {
+  "lufs": -18.02,
+  "tp": -2.28,
+  "sha256": "798e4ea2f4ceb2b4b0a12a9cd0972089b0233755754ca7ed3cbb32c71ba6e392"
+ },
+ "worlds-data/reserve/voice/reserve/kovzanchyk_rink_stop@Leda.mp3": {
+  "lufs": -18.02,
+  "tp": -4.54,
+  "sha256": "1b362fa1b431e3541504286f0cb2b9b2a6356dfef573707f1af6380b38cd643b"
  },
  "worlds-data/reserve/voice/reserve/kovzanchyk_t3@Leda.mp3": {
   "lufs": -17.99,
@@ -2719,6 +2764,31 @@
   "tp": -2.58,
   "sha256": "b49377ae4c3d307b947f60b69fd8e5e2c62df02e5d939179b47946d1a87178f8"
  },
+ "worlds-data/reserve/voice/reserve/povilna_clock_exit@Charon.mp3": {
+  "lufs": -18.1,
+  "tp": -2.51,
+  "sha256": "1f20af590c58e2f6a2dcfba42f8d1bad9268b06e608f792da735cc1cdc4e215d"
+ },
+ "worlds-data/reserve/voice/reserve/povilna_clock_resume@Charon.mp3": {
+  "lufs": -17.98,
+  "tp": -3.46,
+  "sha256": "000fdc699cf5727e2a5da7b7c6fc7ddeac33dee1eefe7679572af823df1c5aac"
+ },
+ "worlds-data/reserve/voice/reserve/povilna_clock_step_1@Charon.mp3": {
+  "lufs": -17.83,
+  "tp": -2.55,
+  "sha256": "cb6969001542f8ce6e8070c93bee4319b863bc12cf5eaf7d25612dabe4a06130"
+ },
+ "worlds-data/reserve/voice/reserve/povilna_clock_step_2@Charon.mp3": {
+  "lufs": -18.13,
+  "tp": -2.62,
+  "sha256": "5d4601a6c6bcd11fa33bd5cced813d760dcf85fe5785261ad3e994ec25fefa23"
+ },
+ "worlds-data/reserve/voice/reserve/povilna_clock_step_3@Charon.mp3": {
+  "lufs": -17.99,
+  "tp": -2.49,
+  "sha256": "07b473ce2179b6c034f68e58a1a88499796fcc4053d3448db993d63e3702d5ee"
+ },
  "worlds-data/reserve/voice/reserve/povilna_done@Charon.mp3": {
   "lufs": -18.16,
   "tp": -2.48,
@@ -2739,6 +2809,136 @@
   "tp": -3.08,
   "sha256": "56233c3660da1e8ffccdfe3b98fdf107319c6fda309ecabe875b11c54c8b67a3"
  },
+ "worlds-data/reserve/voice/reserve/reserve_all_feathers.mp3": {
+  "lufs": -17.99,
+  "tp": -3.55,
+  "sha256": "51fcddd249165449ca1deb122bba18d8edc5e83f85513b69adf3d9d61ad999cb"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_cam_hint_1.mp3": {
+  "lufs": -18.04,
+  "tp": -2.14,
+  "sha256": "5188f2bf0b43c5e6ab801122c0cee189feefa40edfb7f9863051bc2e09f2e414"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_cam_hint_2.mp3": {
+  "lufs": -18.04,
+  "tp": -2.83,
+  "sha256": "753808489bbcaf9f16a40acdbf9a6a503b6a52c95f9164b3440c0fbdcf026fc9"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_clock_came.mp3": {
+  "lufs": -17.94,
+  "tp": -4.46,
+  "sha256": "725d56e6b0dae54fb55be5772076cc6e7ff1f4b9021aa513d16c53dc2871ced7"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_clock_hint_1.mp3": {
+  "lufs": -18.09,
+  "tp": -1.75,
+  "sha256": "05458f47a3d63699222c2c5bb85864d837eb9c13f1ed0d3293c2421fef4c7e27"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_clock_hint_2.mp3": {
+  "lufs": -17.96,
+  "tp": -3.45,
+  "sha256": "3ddaeb99a88ab32fd7cc0872da387c61c52934e586764912765bb912e9227bfe"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_clock_hint_3.mp3": {
+  "lufs": -18.14,
+  "tp": -2.2,
+  "sha256": "98b8cab68e30585bf7353aeea23484a384704f271f84385592a5752d28a24fea"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_fan_whole.mp3": {
+  "lufs": -17.96,
+  "tp": -5.46,
+  "sha256": "671a9499d971a60500236703ecc282b569f425712ca0663a8d6d3c4feb19c1d0"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_feather_clock_found.mp3": {
+  "lufs": -18.12,
+  "tp": -2.1,
+  "sha256": "0ff52e81473a0ebf9bf2509bedea06f334983d3fa5b3091c71ce0ff94fb52383"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_feather_rink_found.mp3": {
+  "lufs": -18.02,
+  "tp": -2.25,
+  "sha256": "d0849390b99f2080c4dcf25479fc3d1f74803b7e68a2db4e939d5d4bfb2e359c"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_final_text.mp3": {
+  "lufs": -18.04,
+  "tp": -4.83,
+  "sha256": "b234b56899af0b303bd8673ab84803bffdf6927810295b49bd853d135371841c"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_flyover.mp3": {
+  "lufs": -17.98,
+  "tp": -3.14,
+  "sha256": "dd347c5bd10ba0513b936de71f9e37cb060ecbb1b34ee5537eb3f4be096a3750"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_go_home.mp3": {
+  "lufs": -18.0,
+  "tp": -2.58,
+  "sha256": "9bcc92c4cb54143987e4c8748fd223580132147784d54f166197c3de4a8c55f9"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_magic_1.mp3": {
+  "lufs": -17.94,
+  "tp": -3.8,
+  "sha256": "a794f1422b001bef0d88897ee09336a7c066fe708310eaa20bac9454c10946ad"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_magic_3.mp3": {
+  "lufs": -17.98,
+  "tp": -3.79,
+  "sha256": "2e65851196aead972061e0f9efb92122b36921a5c3ef9d7c058f0871e0111553"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_magic_5.mp3": {
+  "lufs": -18.03,
+  "tp": -3.38,
+  "sha256": "0aeab2f2e872d3aff5de7a9a268123e7bdeb753ef2005ae025dfd04d227061d5"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_pet_follow.mp3": {
+  "lufs": -18.0,
+  "tp": -2.62,
+  "sha256": "d239dcf880bafb60a7862d22c41d3374025d57aee8be3baa197fad7157ab3eaa"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_pet_found.mp3": {
+  "lufs": -18.0,
+  "tp": -2.92,
+  "sha256": "71d34030599ad59061beb36207db70d10aa861b82d2d49f2d1c2b98a349420dc"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_rink_hint_1.mp3": {
+  "lufs": -17.94,
+  "tp": -2.91,
+  "sha256": "3d068021ae9a4ce3e9182c2942ee4ab238c6f6ae2d7d18c8d20ebc1f95d8c45c"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_rink_hint_2.mp3": {
+  "lufs": -18.06,
+  "tp": -2.38,
+  "sha256": "30b76dc5aec7207d4402e894786d6f03ea05769b4a444e789f46cc5bfa2a2434"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_rink_hint_3.mp3": {
+  "lufs": -18.25,
+  "tp": -2.0,
+  "sha256": "12e195be4fdf92be0764c97c40f90dd359691561b344a84dbe6a925906a667f0"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_saved_desert.mp3": {
+  "lufs": -17.97,
+  "tp": -1.93,
+  "sha256": "1f24c43b38ccb26a35eb07b51a761b4113e575ce0bcf612d1fa71efbaf8000f6"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_saved_forest.mp3": {
+  "lufs": -18.12,
+  "tp": -2.42,
+  "sha256": "983e3d104797317bc8c5dba2d02a79f3bf4ff9b4e8832644621d166e8b93cae6"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_saved_polar.mp3": {
+  "lufs": -18.06,
+  "tp": -2.21,
+  "sha256": "493e12f081a05e3db4e4db941858edde70e6defb8cb82d7035a438dc0f424a2f"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_saved_shore.mp3": {
+  "lufs": -18.12,
+  "tp": -1.88,
+  "sha256": "9d38f0b03ebbebd85365a8b464767f100c070e1a0735fddd7c4f81b4e3cfc8d1"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_saved_steppe.mp3": {
+  "lufs": -18.01,
+  "tp": -2.78,
+  "sha256": "52cb4f150c477ffd2e697b66894ef3551391e2bf5f70fe757e87a8e36aa5d4b3"
+ },
  "worlds-data/reserve/voice/reserve/reserve_scales_hint_1.mp3": {
   "lufs": -18.09,
   "tp": -1.79,
@@ -2748,6 +2948,31 @@
   "lufs": -18.01,
   "tp": -2.54,
   "sha256": "f869e36c7f838b3cd514029b23e457e4aa9408ba7dbdab0ae6a45ca31c91eaf9"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_scales_hint_3.mp3": {
+  "lufs": -18.19,
+  "tp": -4.01,
+  "sha256": "b0875bc81114a12a8077c36e1124ab747d6f4214728033019f8d275d880eef0a"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_secret_aurora.mp3": {
+  "lufs": -18.09,
+  "tp": -2.14,
+  "sha256": "d5201e363d9a93a34d3ca3b8f49b70b5a44d1a6e491a55e898badd44da648c03"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_secret_chest.mp3": {
+  "lufs": -18.0,
+  "tp": -3.16,
+  "sha256": "b9414bc11d4197969b8210b20d5108bfe8f0630fb3daea62e438851815a5ef62"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_secret_mirage.mp3": {
+  "lufs": -17.98,
+  "tp": -3.2,
+  "sha256": "d9118f95bd84ef84a124a3679632a43827b52f31ee358415bdd77fc4d6560268"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_secret_nest.mp3": {
+  "lufs": -17.93,
+  "tp": -3.79,
+  "sha256": "34a7642dc0251eac9bf3ac0ff909f6f8d10500ac9f2656411ddde079109f925c"
  },
  "worlds-data/reserve/voice/reserve/reserve_tracks_hint_1.mp3": {
   "lufs": -18.02,
@@ -2763,6 +2988,31 @@
   "lufs": -17.95,
   "tp": -1.83,
   "sha256": "60ffa6d5eabf8e577f964ea1800d7e202c9c36be14ce9f14d811fa519b14ab29"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_zone_desert.mp3": {
+  "lufs": -18.0,
+  "tp": -2.12,
+  "sha256": "efbc2eb01f759ba2f8971940761ef355f0fa2245ef6dc40c8555b086a657153c"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_zone_forest.mp3": {
+  "lufs": -18.18,
+  "tp": -2.43,
+  "sha256": "a54ca990290f27f5ee7d231a8323f320747a04433ea9d1fe02da282ce7e02521"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_zone_polar.mp3": {
+  "lufs": -18.21,
+  "tp": -2.53,
+  "sha256": "d44856fe5241172c1601d72cc48db01ea5657244a9748746e2100e99d3ffa2f2"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_zone_shore.mp3": {
+  "lufs": -18.15,
+  "tp": -2.43,
+  "sha256": "4cb038609226e2104b6cc0527ec6807ed8467407182350b0a452a4a1c32e860a"
+ },
+ "worlds-data/reserve/voice/reserve/reserve_zone_steppe.mp3": {
+  "lufs": -18.03,
+  "tp": -4.51,
+  "sha256": "4966010e856a13ab837299780993c057232caefef5fd3ef7b347577d89d28ce5"
  },
  "worlds-data/reserve/voice/reserve/shustriachka_again_1@Leda.mp3": {
   "lufs": -17.97,
@@ -2793,6 +3043,21 @@
   "lufs": -18.02,
   "tp": -6.11,
   "sha256": "ea084547c3c02b5bb22a29b6228f6a4f76344a9b2d590a1c38a860532ef205b5"
+ },
+ "worlds-data/reserve/voice/reserve/shustriachka_tree_grew@Leda.mp3": {
+  "lufs": -18.01,
+  "tp": -3.94,
+  "sha256": "e3f6de75eb907d8f3a98e2594c941731307ba3679154e1ed23d895d9370ac60e"
+ },
+ "worlds-data/reserve/voice/reserve/shustriachka_tree_plant@Leda.mp3": {
+  "lufs": -17.94,
+  "tp": -4.09,
+  "sha256": "f7047b6af4c844079fe5ff8899149f900ac3047e573f466d5bf623e3a5953287"
+ },
+ "worlds-data/reserve/voice/reserve/shustriachka_tree_shade@Leda.mp3": {
+  "lufs": -17.99,
+  "tp": -5.57,
+  "sha256": "a9a616049fe1af5ba5679aacb8dfede5e89cb5243ecb996f2d2e40d059c5803c"
  },
  "worlds-data/sea/voice/sea/bulk_again_1@Leda.mp3": {
   "lufs": -18.02,

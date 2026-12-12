@@ -7285,5 +7285,429 @@
   "style": "warm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_scales_hint_3": {
+  "text": "Ось ця гиря світиться. Постав її!",
+  "heard": "Ось ця гиря світиться. Постав її.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/povilna_clock_step_1@Charon": {
+  "text": "Перше годування. Постав стрілки, онученько.",
+  "heard": "Перше годування. Постав стрілки, онученько.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/povilna_clock_step_2@Charon": {
+  "text": "Тепер друге — пів на. Велика стрілка дивиться вниз.",
+  "heard": "Тепер, друга, півна. Велика стрілка дивиться вниз.",
+  "score": 0.968,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/povilna_clock_step_3@Charon": {
+  "text": "А останнє — через дві години. Порахуй по циферблату.",
+  "heard": "А остання через дві години. Порахуй по циферблату.",
+  "score": 0.979,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_clock_came": {
+  "text": "Дивись, до годівнички хтось прийшов!",
+  "heard": "Дивись, до годівнички хтось прийшов!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/povilna_clock_exit@Charon": {
+  "text": "Відпочинь. Годинник почекає — я теж умію чекати.",
+  "heard": "Відпочинь, годинник почекає, я теж умію чекати.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/povilna_clock_resume@Charon": {
+  "text": "Повернулася? Продовжимо з того самого місця.",
+  "heard": "Повернулося? Продовжимо з того самого місця.",
+  "score": 0.976,
+  "style": "warm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_clock_hint_1": {
+  "text": "Коротка стрілка показує години, довга — хвилини.",
+  "heard": "Коротка стрілка показує години, довга – хвилини.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_clock_hint_2": {
+  "text": "Коли довга стрілка внизу — це «пів на».",
+  "heard": "Коли довга стрілка внизу – це пів на.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_clock_hint_3": {
+  "text": "Ось ця цифра світиться. Постав на неї стрілку!",
+  "heard": "Ось ця цифра світиться, постав на неї стрілку.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/kovzanchyk_rink_start@Leda": {
+  "text": "Клади стрілки, а я поїду! Тільки врахуй: я зупиняюся аж біля замету.",
+  "heard": "Клади стрілки, а я поїду. Тільки врахуй: я зупиняюся аж біля замету.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/kovzanchyk_rink_go@Leda": {
+  "text": "Готово? Їду-у-у!",
+  "heard": "Готово. Еду!",
+  "score": 0.75,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/kovzanchyk_rink_stop@Leda": {
+  "text": "Ой, не туди! Ха-ха! Повертаюся. Стрілки лишилися на місцях.",
+  "heard": "Ой, не туди! Ха-ха! Повертаєшся, стрілки лишилися на місцях!",
+  "score": 0.972,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/kovzanchyk_rink_ok@Leda": {
+  "text": "Доїхав! Ти найкраща прокладачка шляхів!",
+  "heard": "Доїхав, ти найкраща прокладачка шляхів!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/kovzanchyk_rink_exit@Leda": {
+  "text": "Відпочинь! Я посторожу твої стрілки.",
+  "heard": "Иди відпочинь, я постережу твої стрілки.",
+  "score": 0.889,
+  "style": "warm",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_rink_hint_1": {
+  "text": "Подивись, де замети: біля них Ковзанчик зупиняється.",
+  "heard": "Подивись, де замети? Біля них ковзанчик зупиняється.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_rink_hint_2": {
+  "text": "Простеж шлях пальчиком від Ковзанчика до рибки.",
+  "heard": "Простеж шлях пальчиком від ковзанчика до рибки.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_rink_hint_3": {
+  "text": "Ось ця стрілка світиться. Постав її!",
+  "heard": "Ось ця стрілка світиться. Постав її.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/burmylo_cam_set@Charon": {
+  "text": "Вибери край, де поставимо фотопастку. Завтра подивимося, хто туди приходив.",
+  "heard": "Вибери край, де поставимо фотопастку. Завтра подивимося, хто туди приходив.",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/burmylo_cam_ready@Charon": {
+  "text": "Знімки готові! Розклади звірів рядками — кожного до свого.",
+  "heard": "Знімки готові. Розклади звірів рядками, кожного до свого.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/burmylo_cam_most@Charon": {
+  "text": "А тепер скажи: кого було найбільше?",
+  "heard": "А тепер скажи, кого було найбільше?",
+  "score": 1.0,
+  "style": "calm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/burmylo_cam_done@Charon": {
+  "text": "Чудово! Тепер у журналі є перша діаграма.",
+  "heard": "Чудово, тепер у журналі є перша діаграма.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_cam_hint_1": {
+  "text": "Однакових звірів клади в один рядок.",
+  "heard": "Однакових звірів клади в один рядок.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_cam_hint_2": {
+  "text": "Найдовший рядок — тих, кого найбільше.",
+  "heard": "Найдовший рядок — тих, кого найбільше.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/shustriachka_tree_plant@Leda": {
+  "text": "Копай ямку, клади жолудь і полий! Завтра подивимося!",
+  "heard": "Копай ямку, клади жолудь і полий. Завтра подивимося.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/shustriachka_tree_grew@Leda": {
+  "text": "Дубок підріс! Приклади лінійку: на скільки сантиметрів?",
+  "heard": "Дубок, підріс? Приклади лінійку, на скільки сантиметрів?",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/shustriachka_tree_shade@Leda": {
+  "text": "Є тінь! Переселяюся під дубок!",
+  "heard": "Ї тінь переселяюся під бобок.",
+  "score": 0.893,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_flyover": {
+  "text": "Ось він, заповідник! Ліс, степ, морський берег, пустеля і Полярний край — і всі навколо двору доглядача.",
+  "heard": "Ось він, заповідник: ліс, степ, морський берег, пустеля і полярний край, і всі навколо двору доглядача.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_zone_forest": {
+  "text": "Ліс. Чуєш, як дятел стукає?",
+  "heard": "Ліз, чуєш, як дятел спукає?",
+  "score": 0.917,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_zone_steppe": {
+  "text": "Степ! Тут ковила хвилями, як море.",
+  "heard": "Степ тут ковила хвилями, як море.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_zone_shore": {
+  "text": "Морський берег. Пахне сіллю й водоростями.",
+  "heard": "Морський берег пахне сіллю і водоростями.",
+  "score": 0.975,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_zone_desert": {
+  "text": "Пустеля. Ух, гаряче! Тримаймося ближче до оазису.",
+  "heard": "Пустеля! Ух, гаряче! Тримаймося ближче до оазису.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_zone_polar": {
+  "text": "Полярний край. Брр, лапки мерзнуть!",
+  "heard": "Полярний край. Б-р-р, лапки мерзнуть!",
+  "score": 0.97,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_magic_1": {
+  "text": "Чуєш? Птахи повернулися в заповідник!",
+  "heard": "Чуєш, птахи повернулися в заповідник?",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_magic_3": {
+  "text": "Дивись, зайці, рибки і ящірки повернулися!",
+  "heard": "Дивись, зайці, рибки і ящірки повернулися!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_magic_5": {
+  "text": "Усі п'ять пір'їн удома! Віяло чекає на даху хатинки.",
+  "heard": "Усі п'ять перін у дома: вєло чекає на даху хатинки.",
+  "score": 0.909,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_secret_chest": {
+  "text": "Ого, у норі за пагорбом скриня! А в ній зірочки!",
+  "heard": "Ого, у норі за пагорбом скриня, а в ній зірочки?",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_secret_aurora": {
+  "text": "Постій тихенько… Сяйво яскравішає, а з лунок виглядають тюленята!",
+  "heard": "Ось ці тихенько сяйво яскравішає, а з лунок виглядають тюленята.",
+  "score": 0.952,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_secret_nest": {
+  "text": "Дивись, на знімку гніздо лелеки, а в ньому пташенята!",
+  "heard": "Дивись, на знімку гніздо лелеки, а в ньому пташенята.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_secret_mirage": {
+  "text": "Міраж! Бачиш, у повітрі хатинка доглядача? Її насправді тут немає.",
+  "heard": "Міраж! Бачиш, у повітрі хатинка доглядача. Її насправді тут немає.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_feather_clock_found": {
+  "text": "Перо в годиннику! Бабця Повільна берегла його, поки ми все не встигнемо.",
+  "heard": "Першого годиннику бабця повільно берегла його, поки ми все не встигнемо.",
+  "score": 0.95,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_feather_rink_found": {
+  "text": "Ось воно, перо на дальньому краю ковзанки! Твій шлях не підвів.",
+  "heard": "Ось воно, перо на дальньому краю ковзанки. Твій шлях не підвів!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_all_feathers": {
+  "text": "Усі пʼять пер у нас! Ходімо до хатинки доглядача.",
+  "heard": "Ось і п'ять пар у нас, ходімо до хатинки доглядача!",
+  "score": 0.938,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_fan_whole": {
+  "text": "Пера склалися у віяло! Заповідник знову живий!",
+  "heard": "Тепер склалися у віяло, заповідник знову живий.",
+  "score": 0.966,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_final_text": {
+  "text": "Ти допомогла всім звірям заповідника!",
+  "heard": "Ці допомогла всім звірям заповідника?",
+  "score": 0.944,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_go_home": {
+  "text": "Ходімо додому, на галявину. Малеча на нас чекає.",
+  "heard": "Ходімо додому, на галявину, малеча на нас чекає.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_pet_found": {
+  "text": "Дивись, хтось виглядає з нори! Це братик Шустрячки. Біжить до тебе!",
+  "heard": "Дивись, хтось виглядає з нори. Це братик Шустрячки, біжить до тебе.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_pet_follow": {
+  "text": "Ховрашок гулятиме з тобою. Тепер ви друзі!",
+  "heard": "Ховрашок гулятиме з тобою. Тепер ви друзі.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_saved_forest": {
+  "text": "Зайченя одужало! Воно поїде жити на твою галявину.",
+  "heard": "Зайченя одужало. Воно поїде жити на твою галявину.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_saved_steppe": {
+  "text": "Бабаченя поїде з нами на галявину. Там для нього є місце.",
+  "heard": "Бабаченя поїде з нами на галявину. Там для нього є місце.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_saved_shore": {
+  "text": "Чайченя вже літає! Візьмемо його додому, у вольєр.",
+  "heard": "Чайчиня вжелітає. Візьмемо його додому, у вольєр.",
+  "score": 0.968,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_saved_desert": {
+  "text": "Фенек вушками махає — він згоден переїхати до нас!",
+  "heard": "Фенек вушками махає, він згоден переїхати до нас.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "reserve/reserve_saved_polar": {
+  "text": "Тюленятко їде на галявину! Там зробимо йому ставочок.",
+  "heard": "Тюленятко їде на галявину. Там зробимо йому ставочок.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }
