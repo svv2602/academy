@@ -12,7 +12,7 @@ import { ball, box, coloured, gem, merge, post, type Part } from './parts';
 
 /** The gifts of the winter, by the worlds' order: the first world, the forest, the sea, the Sweet Land, the sky. */
 export const WINTER_GIFTS = ['snowman', 'sled', 'icelamp', 'sugarflake', 'birdtable'] as const;
-export const SPRING_GIFTS = ['wateringcan', 'snowdrops', 'pond', 'lollyflowers', 'starlinghouse'] as const;
+export const SPRING_GIFTS = ['pysanka', 'snowdrops', 'pond', 'lollyflowers', 'starlinghouse'] as const;
 export const SUMMER_GIFTS = ['wreath', 'berrybasket', 'bigshell', 'sheaf', 'kite'] as const;
 export const AUTUMN_GIFTS = ['leafpile', 'bigacorn', 'anchor', 'fairscales', 'storknest'] as const;
 export const SEASON_SHAPES = [...WINTER_GIFTS, ...SPRING_GIFTS, ...SUMMER_GIFTS, ...AUTUMN_GIFTS] as const;
@@ -21,7 +21,7 @@ export type SeasonShape = (typeof SEASON_SHAPES)[number];
 /** The gift of each cell of the map of the year, by its sticker's key `<world>:<season>` (src/game/year-map.ts). */
 export const SEASON_GIFT: Readonly<Record<string, SeasonShape>> = {
   'fairy:winter': 'snowman', 'forest:winter': 'sled', 'sea:winter': 'icelamp', 'sweet:winter': 'sugarflake', 'sky:winter': 'birdtable',
-  'fairy:spring': 'wateringcan', 'forest:spring': 'snowdrops', 'sea:spring': 'pond', 'sweet:spring': 'lollyflowers', 'sky:spring': 'starlinghouse',
+  'fairy:spring': 'pysanka', 'forest:spring': 'snowdrops', 'sea:spring': 'pond', 'sweet:spring': 'lollyflowers', 'sky:spring': 'starlinghouse',
   'fairy:summer': 'wreath', 'forest:summer': 'berrybasket', 'sea:summer': 'bigshell', 'sweet:summer': 'sheaf', 'sky:summer': 'kite',
   'fairy:autumn': 'leafpile', 'forest:autumn': 'bigacorn', 'sea:autumn': 'anchor', 'sweet:autumn': 'fairscales', 'sky:autumn': 'storknest',
 };
@@ -34,12 +34,12 @@ export const SEASON_OF: Readonly<Record<SeasonShape, Season>> = Object.fromEntri
 
 /**
  * What a gift does on the plot (./pieces.ts ROLE): the ice lantern stands as a lantern; the big and solid ones stand in
- * her way as a bench (the snowman, the sled, the watering can, the shell, the sheaf, the acorn, the anchor, the scales); the
+ * her way as a bench (the snowman, the sled, the pysanka, the shell, the sheaf, the acorn, the anchor, the scales); the
  * others in nobody's way (`decor`: low, or up on their posts).
  */
 export const SEASON_ROLE: Readonly<Record<SeasonShape, string>> = {
   snowman: 'bench', sled: 'bench', icelamp: 'lamp', sugarflake: 'decor', birdtable: 'decor',
-  wateringcan: 'bench', snowdrops: 'decor', pond: 'decor', lollyflowers: 'decor', starlinghouse: 'decor',
+  pysanka: 'bench', snowdrops: 'decor', pond: 'decor', lollyflowers: 'decor', starlinghouse: 'decor',
   wreath: 'decor', berrybasket: 'decor', bigshell: 'bench', sheaf: 'bench', kite: 'decor',
   leafpile: 'decor', bigacorn: 'bench', anchor: 'bench', fairscales: 'bench', storknest: 'decor',
 };
@@ -56,7 +56,7 @@ export const isSeasonShape = (s: string): s is SeasonShape => (SEASON_SHAPES as 
 export const requestOf = (kind: string): string | undefined => Object.keys(SEASON_GIFT).find((k) => SEASON_GIFT[k] === kind);
 
 const P = PALETTE;
-const STEM = '#4f9a48', WATER = '#6cb8ea', IRON = '#5b6a7d', STRAW = '#e8c46a', ACORN = '#b8763e', ACORN_CAP = '#7a5234', STRAW_BAND = '#c9a24e';
+const STEM = '#4f9a48', WATER = '#6cb8ea', IRON = '#5b6a7d', STRAW = '#e8c46a', ACORN = '#b8763e', ACORN_CAP = '#7a5234';
 const LIGHT = '#ffd98a', SNOW = '#f4f7ff', SNOW_SHADE = '#dfe6f6', ICE = '#cfe9ff', ICE_DEEP = '#9fcbef', CARROT = '#ff8a3d', COAL = '#3a3040';
 /** A round smoother than the bars' gems (a snowball): an icosahedron split once. */
 const round = (r: number, x: number, y: number, z: number, colour: string, sy = 1) =>
@@ -145,18 +145,15 @@ export function seasonGeometry(shape: SeasonShape): { body: THREE.BufferGeometry
         box(0.08, 0.015, 0.03, 0.02, 1.01, 0.04, '#4f84c4')]) };
     }
     // ---- the spring ----
-    case 'wateringcan': {
-      // a big watering can of the spring by a crate of seedlings: a round can with its spout and a handle over it, the
-      // crate of wood beside it with little green sprouts in its earth
-      const sprouts: Part[] = [];
-      for (let i = 0; i < 6; i++) { const x = 0.06 + (i % 3) * 0.11, z = -0.26 + Math.floor(i / 3) * 0.14; sprouts.push(post(0.012, 0.1, x, 0.16, z, STEM), ball(0.04, x, 0.27, z, i % 2 ? P.moss : P.leaf, 1.6, 0.5, 0.9)); }
-      return { body: merge([
-        coloured(new THREE.CylinderGeometry(0.17, 0.2, 0.42, 10).translate(-0.12, 0.21, 0.02), P.sky),
-        ring(0.17, 0.025, 0.42, '#6aa8e8', 10).translate(-0.12, 0, 0.02),
-        coloured(new THREE.CylinderGeometry(0.03, 0.045, 0.4, 6).rotateX(-0.9).translate(-0.12, 0.38, 0.3), P.sky),
-        coloured(new THREE.CylinderGeometry(0.06, 0.03, 0.05, 8).rotateX(-0.9).translate(-0.12, 0.52, 0.44), '#6aa8e8'),
-        coloured(new THREE.TorusGeometry(0.13, 0.025, 3, 8, Math.PI).translate(-0.12, 0.42, 0.02), '#6aa8e8'),
-        box(0.4, 0.14, 0.3, 0.17, 0, -0.19, P.wood), box(0.36, 0.03, 0.26, 0.17, 0.12, -0.19, '#7a5234'), ...sprouts]) };
+    case 'pysanka': {
+      // a big painted Easter egg on a ring of straw: rose, with bands of gold and lilac and dots between them (bands and
+      // dots only: no cross, no sun nor star on it - the rule of signs in pictures)
+      const cy = 0.47, ry = 0.4, r = 0.3, at = (y: number) => r * Math.sqrt(Math.max(0, 1 - ((y - cy) / ry) ** 2));
+      const dots: Part[] = [];
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; dots.push(gem(0.03, Math.sin(a) * at(cy) * 1.02, cy, Math.cos(a) * at(cy) * 1.02, P.white)); }
+      return { body: merge([ring(0.17, 0.05, 0.05, STRAW, 10), round(r, 0, cy, 0, P.rose, ry / r),
+        ...[cy - 0.2, cy + 0.2].map((y) => ring(at(y) + 0.005, 0.022, y, P.gold)),
+        ...[cy - 0.08, cy + 0.08].map((y) => ring(at(y) + 0.005, 0.018, y, P.lilac)), ...dots]) };
     }
     case 'snowdrops': {
       // a clump of snowdrops in the last of the snow: green stems bent at the top, white bells hanging, long leaves
@@ -199,7 +196,7 @@ export function seasonGeometry(shape: SeasonShape): { body: THREE.BufferGeometry
     }
     // ---- the summer ----
     case 'wreath': {
-      // a little wreath of field flowers on a post: green leaves round, flowers of every colour on it, ribbons hanging below
+      // a wreath of Kupala on a little post: green leaves round, flowers of every colour on it, ribbons hanging below
       const cy = 0.95, fl: Part[] = [];
       for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; fl.push(ball(0.05, Math.cos(a) * 0.26, cy + Math.sin(a) * 0.26, 0.05, [P.rose, P.gold, P.lilac, P.white, P.sky][i % 5], 1, 1, 0.6)); }
       return { body: merge([post(0.03, cy - 0.26, 0, 0, -0.04, P.woodDark), box(0.18, 0.04, 0.18, 0, 0, -0.04, P.woodDark),
@@ -223,12 +220,14 @@ export function seasonGeometry(shape: SeasonShape): { body: THREE.BufferGeometry
         ...ribs, box(0.18, 0.08, 0.1, 0, 0, 0, P.rose), ball(0.07, 0, 0.07, 0.14, P.white), ball(0.12, 0.22, 0.04, 0.12, '#f0e0c0', 1.4, 0.4, 1)]) };
     }
     case 'sheaf': {
-      // a sheaf of the harvest: straws bound in the middle with a twist of straw, the ears on top
+      // a sheaf of the harvest (Обжинки): straws bound in the middle with a red ribbon - a plain band, no sign on it -, the ears
+      // on top, a poppy and a cornflower in it
       const ears: Part[] = [];
       for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, rr = i % 2 ? 0.18 : 0.1; ears.push(ball(0.04, Math.cos(a) * rr, 0.98 + (i % 3) * 0.03, Math.sin(a) * rr, P.gold, 0.8, 1.8, 0.8)); }
       return { body: merge([coloured(new THREE.CylinderGeometry(0.17, 0.12, 0.46, 10).translate(0, 0.69, 0), STRAW),
         coloured(new THREE.CylinderGeometry(0.12, 0.2, 0.46, 10).translate(0, 0.23, 0), STRAW),
-        ring(0.125, 0.04, 0.46, STRAW_BAND, 12), ring(0.13, 0.03, 0.5, STRAW_BAND, 12), ...ears]) };
+        ring(0.125, 0.035, 0.46, '#e0404f', 12), box(0.06, 0.16, 0.02, 0.03, 0.3, 0.13, '#e0404f'), ...ears,
+        ball(0.05, -0.13, 0.86, 0.12, '#e0404f'), ball(0.045, 0.12, 0.88, 0.12, '#4a6bdf')]) };
     }
     case 'kite': {
       // a kite on a stick stuck in the ground, as if it had just come down: a diamond of four colours, its sticks, a tail of bows

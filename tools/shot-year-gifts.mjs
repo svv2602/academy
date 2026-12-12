@@ -40,13 +40,13 @@ export async function yearGiftsBlock(x) {
       const s = __game.save;
       if (s.worlds?.glade) { delete s.worlds.glade.build; delete s.worlds.glade.beds; }
       s.year = { ...(s.year ?? {}), stickers: { ...(s.year?.stickers ?? {}), 'fairy:winter': true, 'forest:winter': true, 'fairy:spring': true } };
-      if (s.parts) { delete s.parts.snowman; delete s.parts.sled; delete s.parts.wateringcan; }
+      if (s.parts) { delete s.parts.snowman; delete s.parts.sled; delete s.parts.pysanka; }
       if (s.worlds?.glade?.flags) for (const k of Object.keys(s.worlds.glade.flags)) if (k.startsWith('gift_told_')) delete s.worlds.glade.flags[k];
       localStorage.setItem('amw-save', JSON.stringify(s));
     });
     let o = await open();
-    const given = await g(() => ({ snowman: __game.save.parts?.snowman ?? 0, sled: __game.save.parts?.sled ?? 0, wateringcan: __game.save.parts?.wateringcan ?? 0, other: __game.save.parts?.icelamp ?? 0 }));
-    if (given.snowman !== 1 || given.sled !== 1 || given.wateringcan !== 1 || given.other !== 0) fail(`loaded, the gifts given: ${JSON.stringify(given)} - the snowman, the sled and the wateringcan once each, nothing else`);
+    const given = await g(() => ({ snowman: __game.save.parts?.snowman ?? 0, sled: __game.save.parts?.sled ?? 0, pysanka: __game.save.parts?.pysanka ?? 0, other: __game.save.parts?.icelamp ?? 0 }));
+    if (given.snowman !== 1 || given.sled !== 1 || given.pysanka !== 1 || given.other !== 0) fail(`loaded, the gifts given: ${JSON.stringify(given)} - the snowman, the sled and the pysanka once each, nothing else`);
     await calmSpot(o); await calm();
     await g(() => __game.gifts.release());
     const shown = [];
@@ -63,9 +63,9 @@ export async function yearGiftsBlock(x) {
       await tapOn('#season_gift_0');
       await gameFor(() => !document.querySelector('#trade:not(.hidden) #seasonGiftCard'), null, 5).catch(() => fail(`the card of ${card.gift} did not go at its tap`));
     }
-    if (shown.slice().sort().join(' ') !== 'sled snowman wateringcan') fail(`the cards showed ${shown.join(', ')}, the snowman, the sled and the wateringcan expected`);
+    if (shown.slice().sort().join(' ') !== 'pysanka sled snowman') fail(`the cards showed ${shown.join(', ')}, the snowman, the sled and the pysanka expected`);
     const told = await g(() => ({ flags: Object.keys(__game.save.worlds.glade?.flags ?? {}).filter((k) => k.startsWith('gift_told_')).sort(), left: __game.gifts.state().season }));
-    if (told.flags.join(' ') !== 'gift_told_sled gift_told_snowman gift_told_wateringcan' || told.left.length) fail(`after the cards: ${JSON.stringify(told)}`);
+    if (told.flags.join(' ') !== 'gift_told_pysanka gift_told_sled gift_told_snowman' || told.left.length) fail(`after the cards: ${JSON.stringify(told)}`);
 
     // 2. loaded again: no card
     o = await open();
@@ -85,9 +85,9 @@ export async function yearGiftsBlock(x) {
     if ((await g(() => document.querySelector('#buildBar [data-group="year"]').textContent)) !== 'Рік') fail('the tab of the gifts of the seasons is not «Рік»');
     await tapAt(tab.x, tab.y);
     const fam = await g(() => [...document.querySelectorAll('#buildBar [data-family]')].map((b) => `${b.dataset.family}:${b.dataset.kinds}`));
-    // a family a season she has a gift of: the winter's five, the spring's five (the watering can given), no summer nor autumn
+    // a family a season she has a gift of: the winter's five, the spring's five (the pysanka given), no summer nor autumn
     const famOf = (f) => fam.find((x) => x.startsWith(`${f}:`))?.slice(f.length + 1).split(' ').sort().join(' ');
-    if (fam.length !== 2 || famOf('winter') !== 'birdtable icelamp sled snowman sugarflake' || famOf('spring') !== 'lollyflowers pond snowdrops starlinghouse wateringcan') fail(`the families of «Рік»: ${fam.join(', ')} - «Зима» and «Весна» with their five gifts each expected`);
+    if (fam.length !== 2 || famOf('winter') !== 'birdtable icelamp sled snowman sugarflake' || famOf('spring') !== 'lollyflowers pond pysanka snowdrops starlinghouse') fail(`the families of «Рік»: ${fam.join(', ')} - «Зима» and «Весна» with their five gifts each expected`);
     if ((await g(() => document.querySelector('#buildBar [data-family="spring"]')?.title)) !== 'Весна') fail('the family of the spring is not titled «Весна»');
     const famAt = await center('#buildBar [data-family="winter"]');
     await tapAt(famAt.x, famAt.y);
@@ -123,7 +123,7 @@ export async function yearGiftsBlock(x) {
     if (!(await gameUntil(() => !__game.build.isOpen && !__game.busy, null, 10))) fail('✅ did not close the building');
     const stored = await g(() => { const s = JSON.parse(localStorage.getItem('amw-save') || '{}'); return { sled: s.parts?.sled ?? 0, snowman: s.parts?.snowman ?? 0 }; });
     if (stored.sled !== 1 || stored.snowman !== 1) fail(`the save on the device after the sled put: ${JSON.stringify(stored)} - one of each given`);
-    console.log(`year-gifts: three requests done before (two of the winter, one of the spring): the snowman, the sled and the watering can given once each, their cards (${shown.join(', ')}) with their pictures at the first entry to the glade, none after a reload; the tab «Рік», the families «Зима» and «Весна» with five each, «Зима» - the three not given dim, a finger on the ice lantern tells its request -, the sled put by a finger, 0 left, still one given in the save`);
+    console.log(`year-gifts: three requests done before (two of the winter, one of the spring): the snowman, the sled and the pysanka given once each, their cards (${shown.join(', ')}) with their pictures at the first entry to the glade, none after a reload; the tab «Рік», the families «Зима» and «Весна» with five each, «Зима» - the three not given dim, a finger on the ice lantern tells its request -, the sled put by a finger, 0 left, still one given in the save`);
   } finally {
     // the save as the blocks before left it, put back in the game's own (its way out writes it to the device)
     if (saved0) await g((t) => { const s = __game.save; for (const k of Object.keys(s)) delete s[k]; Object.assign(s, JSON.parse(t)); localStorage.setItem('amw-save', t); }, saved0);
