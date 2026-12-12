@@ -32,6 +32,7 @@ import { PART_MAGIC, followMagic, partsMagic } from '../../game/magic';
 import { CHEST_FLAG, RESERVE_SECRETS, SECRET_HOW, createReserveSecrets } from './secrets';
 import { buildScenery } from './scenery';
 import { CLEAR_DAY, createLandSky } from './land-sky';
+import { createLandSound } from './land-sound';
 import { strings } from './strings';
 import { t } from '../../ui/strings';
 
@@ -227,6 +228,8 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
   const secrets = createReserveSecrets(g, scope, aurora);
   // the sky by the land she is in (./land-sky.ts): set each frame, the hour's tint over it
   const landSky = createLandSky(scene, sky.sun, CLEAR_DAY);
+  // and the sound of nature by it (./land-sound.ts), the last land's on the ways between
+  const landSound = createLandSound();
   // the creatures busy with their own things (PLAY-11, ./creatures.ts): gulls, larks, hares, fish, lizards
   // the magic of the reserve (WORLD-09, src/game/magic.ts): from the feathers given back and the finale in the save; the
   // creatures come back by it (./creatures.ts FROM_PARTS: the birds with the first feather, the others with the third)
@@ -392,6 +395,8 @@ function buildReserve(g: Game, _L: Record<string, never>, sky: WorldSky, scope: 
       animate: (_dt, time) => { flies.update(time); player.update(time); },
       focusDist: () => 6.5,
       beforeRender: (hp) => { sky.sun.position.copy(hp).add(sky.sunOffset); sky.sun.target.position.copy(hp); },
+      // the sounds of nature of the land she is in (./land-sound.ts, src/core/nature-sets.ts `reserve:*`)
+      natureKey: () => landSound.at(hero.root.position.x, hero.root.position.z),
     },
     debug: {
       npcs,

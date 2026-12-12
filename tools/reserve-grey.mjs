@@ -37,6 +37,8 @@ import { reportProblems } from './world-pass.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /** The id of the world (src/worlds/reserve/index.ts). */
 export const RESERVE = 'reserve';
+/** The place of the sounds of nature in a land of the reserve (src/worlds/reserve/land-sound.ts soundOf). */
+export const soundOf = (land) => `reserve:${land}`;
 /** m from the middle of a land where she has come. */
 export const REACHED = 3.5;
 /**
@@ -364,7 +366,9 @@ async function measure(browser, url, out, q = 2, budget = false) {
       f();
     }), [to, REACHED]);
     await page.keyboard.up('KeyW');
-    legs.push({ from: a, to: b, metres: +len.toFixed(1), byLength: +(len / speed).toFixed(1), walked: +run.s.toFixed(1), reached: run.left < REACHED, stopped: run.left < REACHED ? null : run.at });
+    // the sound of nature of the land come to (src/worlds/reserve/land-sound.ts): its own set, `reserve:<land>`
+    const sound = await page.evaluate(() => __game.nature().place);
+    legs.push({ from: a, to: b, metres: +len.toFixed(1), byLength: +(len / speed).toFixed(1), walked: +run.s.toFixed(1), reached: run.left < REACHED, stopped: run.left < REACHED ? null : run.at, sound });
   }
   // from every land of the route: the next landmark seen, the draw, a picture
   const views = [];
@@ -424,7 +428,7 @@ async function measure(browser, url, out, q = 2, budget = false) {
   const points4 = [...views.map((v) => ({ at: `${v.from} -> ${v.to}`, calls: v.calls, tris: v.tris })), ...tour.map((t) => ({ at: `tour ${t.point}`, calls: t.calls, tris: t.tris })), ...finale.map((f) => ({ at: `finale ${f.at}`, calls: f.calls, tris: f.tris }))];
   const heaviest = [...points4].sort((x, y) => y.tris - x.tris)[0], mostCalls = [...points4].sort((x, y) => y.calls - x.calls)[0];
   console.log(`[grey] top speed ${speed} m/s`);
-  for (const l of legs) console.log(`[grey]   ${l.from} -> ${l.to}: ${l.metres} m, ${l.walked} s on foot (${l.byLength} s by its length)${l.reached ? '' : ` - NOT REACHED, stopped at ${l.stopped.x}, ${l.stopped.z}`}`);
+  for (const l of legs) console.log(`[grey]   ${l.from} -> ${l.to}: ${l.metres} m, ${l.walked} s on foot (${l.byLength} s by its length)${l.reached ? '' : ` - NOT REACHED, stopped at ${l.stopped.x}, ${l.stopped.z}`}; its sound ${l.sound}${l.sound === soundOf(l.to) ? '' : ` - WRONG, ${soundOf(l.to)} expected`}`);
   const walked = legs.reduce((n, l) => n + l.walked, 0);
   console.log(`[grey]   the route ${map.route.join(' -> ')}: ${walked.toFixed(0)} s on foot`);
   for (const v of views) console.log(`[grey]   from ${v.from} the landmark of ${v.to} (${v.metres} m): ${v.seen ? 'seen' : `NOT seen - the rays meet ${v.met.join(', ')}`} (${v.rays} rays), ${v.calls} calls, ${Math.round(v.tris / 1000)}k`);
@@ -432,8 +436,8 @@ async function measure(browser, url, out, q = 2, budget = false) {
   console.log(`[grey]   the most triangles: ${heaviest.at}, ${heaviest.calls} calls, ${Math.round(heaviest.tris / 1000)}k; the most calls: ${mostCalls.at}, ${mostCalls.calls}`);
   const over = q === 2 ? overBudget(views, [...tour, ...finale.map((f) => ({ ...f, point: `finale ${f.at}` }))]) : [];
   if (q === 2) console.log(`[grey]   the budget (q2, ${BUDGET.tris / 1000}k triangles, ${BUDGET.calls} calls): ${over.length ? `OVER at ${over.map((p) => `${p.at} (${p.calls} calls, ${Math.round(p.tris / 1000)}k)`).join('; ')}` : 'every point within it'}`);
-  const notReached = legs.filter((l) => !l.reached);
-  return { speed, legs, route: map.route, walked: +walked.toFixed(0), views, tour, finale, heaviest, mostCalls, over, failed: over.length > 0 || notReached.length > 0 };
+  const notReached = legs.filter((l) => !l.reached), wrongSound = legs.filter((l) => l.sound !== soundOf(l.to));
+  return { speed, legs, route: map.route, walked: +walked.toFixed(0), views, tour, finale, heaviest, mostCalls, over, failed: over.length > 0 || notReached.length > 0 || wrongSound.length > 0 };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
