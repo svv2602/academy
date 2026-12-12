@@ -8,7 +8,9 @@
  * (`stepFoot`: a step's length, then the foot that stands lowest, the other one than the last print's) it leaves one,
  * turned as she goes. None in a jump, in flight, while she stands or turns on the spot, on a support.
  *
- * All the prints are one InstancedMesh of a pool of POOL: one draw call while any is seen, none when the pool is empty
+ * The cat's paws too (the customer, 2026-12-12: «и добавить следы кота»): a pad and four toes, by the way it goes.
+ *
+ * All the prints, hers and the cat's, are one InstancedMesh of a pool of POOL: one draw call while any is seen, none when the pool is empty
  * (the mesh is hidden) and none in a world without such ground. Each fades by itself (`aFade`, an attribute of the
  * instance, its shader's own) after FULL of its life - the snow keeps them longest.
  * A new print takes the place of the oldest. A change of world empties the pool.
@@ -23,8 +25,8 @@ export type PrintGround = 'snow' | 'sand' | 'mud';
 export const LIFE: Readonly<Record<PrintGround, number>> = { snow: 40, sand: 25, mud: 15 };
 /** The part of its life a print is whole; then it fades to nothing. */
 export const FULL = 0.6;
-/** How many prints at most: some 32 steps behind her. */
-export const POOL = 64;
+/** How many prints at most: hers (a step of ~1 m) and the cat's (a paw every CAT_STRIDE) some 10 m behind them. */
+export const POOL = 128;
 /**
  * Each ground's print: its colour (a shade of the ground pressed down) and how much of it shows at its middle (its rim
  * fades to nothing, `aEdge`). The customer's «следы - поправить» (2026-12-12, on dark patches): the snow's a light
@@ -80,8 +82,26 @@ export function stepFoot(g: Gait, moved: number, y: readonly [number, number]): 
   return low;
 }
 
+/**
+ * m of the cat's way between two of its paws' prints, its paws in turn left and right (the customer's «и добавить следы
+ * кота», 2026-12-12): a paw by the way it goes, as its legs swing too fast to follow on a phone.
+ */
+export const CAT_STRIDE = 0.24;
+/** m: a paw's print from the middle of its way, to its side. */
+export const CAT_SIDE = 0.07;
+/** Which of the cat's paws leaves its print now (null - none): every CAT_STRIDE of its way, left and right in turn. */
+export function catPaw(g: Gait, moved: number): 0 | 1 | null {
+  g.since += moved;
+  if (g.since < CAT_STRIDE) return null;
+  g.since = 0;
+  g.side = g.side === 0 ? 1 : 0;
+  return g.side;
+}
+
 /** One print of the pool. */
-export interface Print { x: number; y: number; z: number; yaw: number; side: 0 | 1; ground: PrintGround; life: number; age: number }
+/** Who left a print: she (a sole and a heel) or the cat (a paw). */
+export type PrintWho = 'hero' | 'cat';
+export interface Print { x: number; y: number; z: number; yaw: number; side: 0 | 1; who: PrintWho; ground: PrintGround; life: number; age: number }
 
 /** The pool of prints: a new one takes the place of the oldest. */
 export class PrintPool {
@@ -110,34 +130,56 @@ export class PrintPool {
 
 /** Points round each oval of the sole: smooth at the size it is seen. */
 const ROUND = 16;
-/**
- * The sole: an oval of the forefoot and a smaller one of the heel behind it, a gap between (a shoe's print), flat on
- * the ground (y up), the toe to +z, the middle at the origin. Each oval is a fan: its middle and an inner ring are full
- * (`aEdge` 1), its rim nothing (0) - a dent with a soft edge, not a patch cut out.
- */
-export function soleGeometry(): THREE.BufferGeometry {
-  const L = SOLE.length, W = SOLE.width / 2;
-  // [middle along, half length, half width] of the forefoot and the heel
-  const ovals: [number, number, number][] = [[L * 0.17, L * 0.33, W], [-L * 0.33, L * 0.17, W * 0.78]];
+/** An oval fan: its middle and an inner ring full (`aEdge` 1), its rim nothing (0), `[middle x, middle z, half x, half z]`. */
+function ovals(list: readonly (readonly [number, number, number, number])[], round: number, part: number) {
   const pos: number[] = [], edge: number[] = [], index: number[] = [];
-  for (const [mz, hl, hw] of ovals) {
+  for (const [mx, mz, hw, hl] of list) {
     const c = pos.length / 3;
-    pos.push(0, 0, mz); edge.push(1);
+    pos.push(mx, 0, mz); edge.push(1);
     for (const [k, e] of [[0.7, 1], [1, 0]] as const) {
-      for (let i = 0; i < ROUND; i++) {
-        const a = (i / ROUND) * Math.PI * 2;
-        pos.push(Math.sin(a) * hw * k, 0, mz + Math.cos(a) * hl * k); edge.push(e);
+      for (let i = 0; i < round; i++) {
+        const a = (i / round) * Math.PI * 2;
+        pos.push(mx + Math.sin(a) * hw * k, 0, mz + Math.cos(a) * hl * k); edge.push(e);
       }
     }
-    for (let i = 0; i < ROUND; i++) {
-      const n = (i + 1) % ROUND, in0 = c + 1 + i, in1 = c + 1 + n, out0 = c + 1 + ROUND + i, out1 = c + 1 + ROUND + n;
+    for (let i = 0; i < round; i++) {
+      const n = (i + 1) % round, in0 = c + 1 + i, in1 = c + 1 + n, out0 = c + 1 + round + i, out1 = c + 1 + round + n;
       index.push(c, in0, in1, in0, out0, out1, in0, out1, in1);
     }
+  }
+  return { pos, edge, index, part: pos.map(() => part).slice(0, pos.length / 3) };
+}
+
+/**
+ * The sole: an oval of the forefoot and a smaller one of the heel behind it, a gap between (a shoe's print), flat on
+ * the ground (y up), the toe to +z, the middle at the origin - a dent with a soft edge, not a patch cut out.
+ */
+function soleOvals() {
+  const L = SOLE.length, W = SOLE.width / 2;
+  return ovals([[0, L * 0.17, W, L * 0.33], [0, -L * 0.33, W * 0.78, L * 0.17]], ROUND, 0);
+}
+/** The cat's paw: a pad and four toes in an arc before it, the toes to +z (m at the cat's size). */
+export const PAW = { pad: 0.05, toe: 0.02, reach: 0.075 } as const;
+function pawOvals() {
+  const toes = [-0.62, -0.21, 0.21, 0.62].map((a) => [Math.sin(a) * PAW.reach, Math.cos(a) * PAW.reach * 0.9, PAW.toe, PAW.toe * 1.15] as const);
+  return ovals([[0, -0.01, PAW.pad, PAW.pad * 0.85], ...toes], 8, 1);
+}
+/**
+ * The geometry of every print: her sole (`aPart` 0) and the cat's paw (1) in one, so both are one draw call; an
+ * instance shows the part of its `aKind` only (the other is drawn to a point, src: printMaterial).
+ */
+export function printsGeometry(): THREE.BufferGeometry {
+  const parts = [soleOvals(), pawOvals()];
+  const pos: number[] = [], edge: number[] = [], part: number[] = [], index: number[] = [];
+  for (const o of parts) {
+    const base = pos.length / 3;
+    pos.push(...o.pos); edge.push(...o.edge); part.push(...o.part); index.push(...o.index.map((k) => k + base));
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
   g.setAttribute('aEdge', new THREE.Float32BufferAttribute(edge, 1));
+  g.setAttribute('aPart', new THREE.Float32BufferAttribute(part, 1));
   g.setIndex(index);
   return g;
 }
@@ -152,8 +194,9 @@ export function printMaterial(): THREE.MeshStandardMaterial {
   m.userData.noSnow = true;
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aFade;\nattribute float aEdge;\nvarying float vFade;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFade = aFade * aEdge;');
+      .replace('#include <common>', '#include <common>\nattribute float aFade;\nattribute float aEdge;\nattribute float aPart;\nattribute float aKind;\nvarying float vFade;')
+      // the part of the other kind of print (a paw under her sole, a sole under its paw) drawn to a point
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFade = aFade * aEdge;\nif (abs(aPart - aKind) > 0.5) transformed = vec3(0.0);');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vFade;')
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a *= vFade;');
@@ -165,7 +208,7 @@ export function printMaterial(): THREE.MeshStandardMaterial {
 /** What `state()` shows the walkthrough: the prints alive, by side and ground, where they lie, the mesh shown. */
 export interface PrintsState {
   count: number; shown: boolean; inScene: boolean;
-  prints: { x: number; z: number; side: 0 | 1; ground: PrintGround; age: number; fade: number }[];
+  prints: { x: number; z: number; side: 0 | 1; who: PrintWho; ground: PrintGround; age: number; fade: number }[];
 }
 
 export interface Prints {
@@ -182,10 +225,13 @@ export const heroPrintsOf = (g: Game): Prints | undefined => installed.get(g);
 
 export function installHeroPrints(g: Game): Prints {
   const pool = new PrintPool();
-  const geo = soleGeometry(), material = printMaterial();
+  const geo = printsGeometry(), material = printMaterial();
   const fade = new THREE.InstancedBufferAttribute(new Float32Array(POOL), 1);
   fade.setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('aFade', fade);
+  const kind = new THREE.InstancedBufferAttribute(new Float32Array(POOL), 1);
+  kind.setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute('aKind', kind);
   const mesh = new THREE.InstancedMesh(geo, material, POOL);
   mesh.name = 'hero-prints';
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -198,7 +244,8 @@ export function installHeroPrints(g: Game): Prints {
   for (let i = 0; i < POOL; i++) { mesh.setMatrixAt(i, hidden); mesh.setColorAt(i, white); }
   g.scene.add(mesh);
 
-  const gait: Gait = { side: -1, since: 0 };
+  const gait: Gait = { side: -1, since: 0 }, paws: Gait = { side: -1, since: 0 };
+  let catAt: THREE.Vector3 | null = null;
   const feet = [new THREE.Vector3(), new THREE.Vector3()] as const;
   let bones: (THREE.Object3D | null)[] = [null, null];
   let bodyAt: THREE.Vector3 | null = null;
@@ -213,7 +260,7 @@ export function installHeroPrints(g: Game): Prints {
   };
 
   const reset = () => {
-    pool.clear(); gait.side = -1; gait.since = 0; bodyAt = null;
+    pool.clear(); gait.side = -1; gait.since = 0; bodyAt = null; paws.side = -1; paws.since = 0; catAt = null;
     for (let i = 0; i < POOL; i++) mesh.setMatrixAt(i, hidden);
     mesh.instanceMatrix.needsUpdate = true; mesh.visible = false;
   };
@@ -224,11 +271,20 @@ export function installHeroPrints(g: Game): Prints {
     return n.set(h(x - e, z) - h(x + e, z), 2 * e, h(x, z - e) - h(x, z + e)).normalize();
   };
   const place = (i: number, p: Print) => {
-    const s = g.hero.root.scale.y || 1;
+    const s = p.who === 'hero' ? g.hero.root.scale.y || 1 : 1;
     q.setFromUnitVectors(up, normalAt(p.x, p.z)).multiply(qy.setFromAxisAngle(up, p.yaw));
-    m4.compose(at.set(p.x, p.y + LIFT, p.z), q, sc.set(p.side ? -s : s, 1, s));
+    m4.compose(at.set(p.x, p.y + LIFT, p.z), q, sc.set(p.side && p.who === 'hero' ? -s : s, 1, s));
     mesh.setMatrixAt(i, m4);
     mesh.setColorAt(i, colour.set(SHADE[p.ground].color));
+    (kind.array as Float32Array)[i] = p.who === 'cat' ? 1 : 0;
+    kind.needsUpdate = true;
+  };
+  const put = (p: Omit<Print, 'age'>) => {
+    const i = pool.add(p);
+    place(i, pool.items[i]!);
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.computeBoundingSphere();
   };
 
   const lay = (side: 0 | 1, foot: THREE.Vector3) => {
@@ -237,12 +293,15 @@ export function installHeroPrints(g: Game): Prints {
     const s = g.hero.root.scale.y || 1, yaw = g.hero.heading;
     const x = foot.x + Math.sin(yaw) * SOLE_AHEAD * s, z = foot.z + Math.cos(yaw) * SOLE_AHEAD * s;
     if (g.ground.support?.(x, z, g.hero.root.position.y) != null) return;
-    const life = LIFE[print];
-    const i = pool.add({ x, y: g.ground.height(x, z), z, yaw, side, ground: print, life });
-    place(i, pool.items[i]!);
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    mesh.computeBoundingSphere();
+    put({ x, y: g.ground.height(x, z), z, yaw, side, who: 'hero', ground: print, life: LIFE[print] });
+  };
+  /** The cat's paw: on its way, to the side of the paw, turned as it goes; none off such ground, on a support, lifted. */
+  const layPaw = (side: 0 | 1, yaw: number) => {
+    const c = g.cat.root.position, off = side ? CAT_SIDE : -CAT_SIDE;
+    const x = c.x + Math.cos(yaw) * off, z = c.z - Math.sin(yaw) * off;
+    const print = g.ground.print?.(x, z) ?? null;
+    if (!print || g.ground.support?.(x, z, c.y) != null) return;
+    put({ x, y: g.ground.height(x, z), z, yaw, side, who: 'cat', ground: print, life: LIFE[print] });
   };
 
   const refresh = () => {
@@ -273,13 +332,23 @@ export function installHeroPrints(g: Game): Prints {
         const side = stepFoot(gait, moved, [feet[0].y, feet[1].y]);
         if (side !== null) lay(side, feet[side]);
       } else if (!onGround) gait.since = 0;
+      // the cat: by the way it goes on the ground (not in its bubble under water, not carried; src/game/companion.ts)
+      const c = g.cat.root.position;
+      const catMoved = catAt ? Math.hypot(c.x - catAt.x, c.z - catAt.z) : 0;
+      const catYaw = catAt && catMoved > 1e-4 ? Math.atan2(c.x - catAt.x, c.z - catAt.z) : 0;
+      (catAt ??= new THREE.Vector3()).copy(c);
+      const catOn = !!g.ground.print && g.world.move?.kind !== 'swim' && g.started() && !g.paused && c.y - g.ground.height(c.x, c.z) < 0.05;
+      if (catOn && catMoved > 1e-4 && catMoved < 2) {
+        const side = catPaw(paws, catMoved);
+        if (side !== null) layPaw(side, catYaw);
+      } else if (!catOn) paws.since = 0;
       if (pool.count) { pool.tick(dt); refresh(); }
       else if (mesh.visible) refresh();
     },
     state() {
       return {
         count: pool.count, shown: mesh.visible, inScene: !!mesh.parent,
-        prints: pool.items.filter((p): p is Print => !!p).map((p) => ({ x: p.x, z: p.z, side: p.side, ground: p.ground, age: p.age, fade: fadeOf(p.age, p.life) })),
+        prints: pool.items.filter((p): p is Print => !!p).map((p) => ({ x: p.x, z: p.z, side: p.side, who: p.who, ground: p.ground, age: p.age, fade: fadeOf(p.age, p.life) })),
       };
     },
     age(s) { pool.tick(s); refresh(); },

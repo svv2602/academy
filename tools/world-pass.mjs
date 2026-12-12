@@ -3211,16 +3211,23 @@ export async function playWorld(h, o = {}) {
       const where = 'her footprints';
       // a straight run of RUN m that is all such ground, the nearest to the spawn found on rings round it
       const RUN = 7;
+      // the cat keeps 0.9 m to her side (src/game/companion.ts): a run whose cat's line is such ground too is looked for
+      // first, then hers alone (a narrow bank) - and then the cat's paws are not asked for
       const run = await g((run) => {
         const p = window.__game.heroPrints, s = window.__game.hero.root.position;
-        for (let r = 0; r <= 60; r += 3) {
-          for (let a = 0; a < 16; a++) {
-            const x = s.x + Math.sin((a / 16) * Math.PI * 2) * r, z = s.z + Math.cos((a / 16) * Math.PI * 2) * r;
-            for (let d = 0; d < 8; d++) {
-              const yaw = (d / 8) * Math.PI * 2, dx = Math.sin(yaw), dz = Math.cos(yaw);
-              let ok = true;
-              for (let t = -1; t <= run + 1 && ok; t += 0.5) ok = !!p.ground(x + dx * t, z + dz * t);
-              if (ok) return { x, z, yaw, ground: p.ground(x, z) };
+        for (const both of [true, false]) {
+          for (let r = 0; r <= 60; r += 3) {
+            for (let a = 0; a < 16; a++) {
+              const x = s.x + Math.sin((a / 16) * Math.PI * 2) * r, z = s.z + Math.cos((a / 16) * Math.PI * 2) * r;
+              for (let d = 0; d < 8; d++) {
+                const yaw = (d / 8) * Math.PI * 2, dx = Math.sin(yaw), dz = Math.cos(yaw);
+                let ok = true;
+                for (let t = -1; t <= run + 1 && ok; t += 0.5) {
+                  ok = !!p.ground(x + dx * t, z + dz * t);
+                  for (const side of both ? [0.75, 0.9, 1.05] : []) ok &&= !!p.ground(x + dx * t + dz * side, z + dz * t - dx * side);
+                }
+                if (ok) return { x, z, yaw, ground: p.ground(x, z), cat: both };
+              }
             }
           }
         }
@@ -3245,7 +3252,7 @@ export async function playWorld(h, o = {}) {
         await gameSeconds(0.6);
         const st = await g(() => window.__game.heroPrints.state());
         const went = await g((f) => +Math.hypot(window.__game.hero.root.position.x - f.x, window.__game.hero.root.position.z - f.z).toFixed(2), from);
-        const laid = st.prints.slice().sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z));
+        const laid = st.prints.filter((p) => p.who === 'hero').sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z));
         const gaps = laid.slice(1).map((p, i) => +Math.hypot(p.x - laid[i].x, p.z - laid[i].z).toFixed(2));
         const sides = laid.map((p) => p.side).join('');
         const problems = [];
@@ -3253,6 +3260,14 @@ export async function playWorld(h, o = {}) {
         if (/00|11/.test(sides)) problems.push(`the feet ${sides} - one foot twice in a row`);
         if (gaps.some((d) => d < 0.3 || d > 2.4)) problems.push(`prints ${gaps.join(', ')} m apart, a stride is 0.3-2.4 m`);
         if (laid.some((p) => p.ground !== run.ground)) problems.push(`prints in ${[...new Set(laid.map((p) => p.ground))].join(', ')}, the ground is ${run.ground}`);
+        // the cat's paws beside hers (the customer's «и добавить следы кота», 2026-12-12)
+        const paws = st.prints.filter((p) => p.who === 'cat');
+        const pawSides = paws.map((p) => p.side).join('');
+        const nearest = paws.length && laid.length ? Math.min(...paws.map((c) => Math.min(...laid.map((h) => Math.hypot(c.x - h.x, c.z - h.z))))) : Infinity;
+        if (run.cat) {
+          if (paws.length < 6) problems.push(`${paws.length} paw print(s) of the cat beside her ${laid.length}`);
+          else if (nearest > 2) problems.push(`the cat's paws ${nearest.toFixed(2)} m from her prints at the nearest`);
+        }
         if (!st.shown || !st.inScene) problems.push(`the mesh is ${st.inScene ? '' : 'not in the scene and '}${st.shown ? 'shown' : 'hidden'}`);
         // look back along them, from the side
         await g((yaw) => { const c = window.__game.cam; c.yaw = yaw - 0.6; }, run.yaw);
@@ -3262,7 +3277,7 @@ export async function playWorld(h, o = {}) {
         const after = await g(() => window.__game.heroPrints.state());
         if (after.count || after.shown) problems.push(`aged 120 s, ${after.count} still lie, the mesh ${after.shown ? 'shown' : 'hidden'}`);
         if (problems.length) errors.push(`prints: ${mode} ${worldId}: walking ${went} m on ${run.ground} at ${run.x.toFixed(1)}, ${run.z.toFixed(1)}: ${problems.join('; ')}`);
-        console.log(`prints: «${worldId}» on ${run.ground}: ${went} m - ${laid.length} prints, the feet ${sides}, ${gaps.join(', ')} m apart; melted away in 120 s`);
+        console.log(`prints: «${worldId}» on ${run.ground}: ${went} m - ${laid.length} prints, the feet ${sides}, ${gaps.join(', ')} m apart; the cat ${run.cat ? `${paws.length} paws (${pawSides}), ${nearest.toFixed(2)} m from hers` : `not asked (its line is off such ground): ${paws.length} paws`}; melted away in 120 s`);
       }
     }
   }

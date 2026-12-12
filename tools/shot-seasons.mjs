@@ -54,12 +54,14 @@ export async function seasonsBlock(x) {
     await page.keyboard.down('KeyW');
     try { await gameUntil((f) => Math.hypot(__game.hero.root.position.x - f.x, __game.hero.root.position.z - f.z) > 4, from, 6); } finally { await page.keyboard.up('KeyW'); }
     const st = await g(() => __game.heroPrints.state());
-    const sides = st.prints.map((p) => p.side).join('');
-    if (st.prints.length < 2 || !st.prints.every((p) => p.ground === 'snow') || !st.shown) errors.push(`seasons: ${mode}: a run in the snow left ${st.prints.length} print(s) (${[...new Set(st.prints.map((p) => p.ground))].join(', ')}), the mesh ${st.shown ? 'shown' : 'hidden'}`);
+    const hers = st.prints.filter((p) => p.who === 'hero'), paws = st.prints.filter((p) => p.who === 'cat');
+    const sides = hers.map((p) => p.side).join('');
+    if (hers.length < 2 || !st.prints.every((p) => p.ground === 'snow') || !st.shown) errors.push(`seasons: ${mode}: a run in the snow left ${hers.length} print(s) (${[...new Set(st.prints.map((p) => p.ground))].join(', ')}), the mesh ${st.shown ? 'shown' : 'hidden'}`);
+    if (paws.length < 4) errors.push(`seasons: ${mode}: the cat beside her left ${paws.length} paw print(s) in the snow`);
     await g(() => __game.heroPrints.age(120));
     const gone = await g(() => __game.heroPrints.state());
     if (gone.count || gone.shown) errors.push(`seasons: ${mode}: the prints in the snow did not melt in 120 s: ${gone.count} lie`);
-    console.log(`seasons: her prints in the snow - ${st.prints.length}, the feet ${sides}; melted away`);
+    console.log(`seasons: her prints in the snow - ${hers.length}, the feet ${sides}; the cat's paws ${paws.length}; melted away`);
   }
 
   // 3. the fox's snowman

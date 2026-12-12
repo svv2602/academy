@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { FEET, FULL, LIFE, POOL, PrintPool, SHADE, fadeOf, printMaterial, soleGeometry, stepFoot, STRIDE, type Gait } from './hero-prints';
+import { FEET, FULL, LIFE, POOL, PrintPool, SHADE, fadeOf, CAT_STRIDE, PAW, SOLE, catPaw, printMaterial, printsGeometry, stepFoot, STRIDE, type Gait } from './hero-prints';
 import { printAt as fairyPrint } from '../worlds/fairy/terrain';
 import { POND, CASTLE } from '../worlds/fairy/layout';
 import { printAt as forestPrint } from '../worlds/forest/terrain';
@@ -46,31 +46,48 @@ describe('her footprints (src/game/hero-prints.ts)', () => {
 
   it('the pool lays a new print in the place of the oldest and frees what melted', () => {
     const pool = new PrintPool(4);
-    const p = (x: number) => ({ x, y: 0, z: 0, yaw: 0, side: (x % 2) as 0 | 1, ground: 'snow' as const, life: 10 });
+    const p = (x: number) => ({ x, y: 0, z: 0, yaw: 0, side: (x % 2) as 0 | 1, who: 'hero' as const, ground: 'snow' as const, life: 10 });
     for (let i = 0; i < 6; i++) pool.add(p(i));
     expect(pool.count).toBe(4);
     expect(pool.items.map((q) => q!.x).sort()).toEqual([2, 3, 4, 5]);
     pool.tick(9.9); expect(pool.count).toBe(4);
     pool.tick(0.2); expect(pool.count).toBe(0);
-    expect(POOL).toBe(64);
+    expect(POOL).toBe(128);   // hers and the cat's, some 10 m behind them
   });
 
-  it('a hundred prints are one geometry and one material: one draw call, a few triangles', () => {
-    const geo = soleGeometry(), m = printMaterial();
+  it('a hundred prints, hers and the cat\'s, are one geometry and one material: one draw call, a few triangles', () => {
+    const geo = printsGeometry(), m = printMaterial();
     const mesh = new THREE.InstancedMesh(geo, m, 100);
     expect(mesh.geometry).toBe(geo);
-    expect((geo.index?.count ?? geo.getAttribute('position').count) / 3).toBeLessThanOrEqual(100);   // two soft ovals
+    expect((geo.index?.count ?? geo.getAttribute('position').count) / 3).toBeLessThanOrEqual(240);   // two soft ovals and five small ones
     // the rim fades to nothing, the middle is full
     const e = [...(geo.getAttribute('aEdge').array as Float32Array)];
     expect(Math.min(...e)).toBe(0); expect(Math.max(...e)).toBe(1);
     expect(m.transparent && !m.depthWrite && m.polygonOffset).toBe(true);
     expect(m.userData.noSnow).toBe(true);
-    // the sole lies flat, its toe to +z
-    geo.computeBoundingBox();
-    const b = geo.boundingBox!;
-    expect(b.max.y - b.min.y).toBeLessThan(1e-6);
-    expect(b.max.z - b.min.z).toBeGreaterThan(b.max.x - b.min.x);
+    // two parts: the sole (0), its toe to +z, longer than wide; the paw (1), a pad and four toes ahead of it, small
+    const pos = geo.getAttribute('position'), part = geo.getAttribute('aPart');
+    const box = (k: number) => { const b = new THREE.Box3(); for (let i = 0; i < pos.count; i++) if (part.getX(i) === k) b.expandByPoint(new THREE.Vector3().fromBufferAttribute(pos, i)); return b; };
+    const sole = box(0), paw = box(1);
+    expect(sole.max.y - sole.min.y).toBeLessThan(1e-6);
+    expect(sole.max.z - sole.min.z).toBeCloseTo(SOLE.length, 2);
+    expect(sole.max.z - sole.min.z).toBeGreaterThan(sole.max.x - sole.min.x);
+    expect(paw.max.z).toBeGreaterThan(PAW.reach * 0.8);                          // the toes before the pad
+    expect(paw.max.x - paw.min.x).toBeLessThan(SOLE.width);                      // smaller than her sole
+    // the shader draws an instance's other part to a point
+    const sh = { vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>' } as unknown as THREE.WebGLProgramParametersWithUniforms;
+    m.onBeforeCompile(sh, {} as THREE.WebGLRenderer);
+    expect(sh.vertexShader).toMatch(/abs\(aPart - aKind\) > 0\.5\) transformed = vec3\(0\.0\)/);
     for (const k of Object.keys(SHADE)) expect(SHADE[k as keyof typeof SHADE].alpha).toBeLessThanOrEqual(0.6);   // a dent, not a patch: the ground shows through (the customer, 2026-12-12)
+  });
+
+  it('the cat leaves a paw every CAT_STRIDE of its way, left and right in turn, none standing', () => {
+    const paws: Gait = { side: -1, since: 0 };
+    const sides = Array.from({ length: 50 }, () => catPaw(paws, 0.05)).filter((x) => x !== null);
+    expect(sides.length).toBe(Math.floor((50 * 0.05) / CAT_STRIDE + 1e-9));
+    sides.forEach((x, i) => { if (i) expect(x).not.toBe(sides[i - 1]); });
+    const still: Gait = { side: -1, since: 0 };
+    expect(Array.from({ length: 50 }, () => catPaw(still, 0)).some((x) => x !== null)).toBe(false);
   });
 
   it('both heroines have the bones of the feet it follows (the old model and the new one of ?hero=new)', () => {
