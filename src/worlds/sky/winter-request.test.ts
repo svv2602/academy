@@ -48,6 +48,11 @@ describe('the feeders of the task before Chirika', () => {
     // the grains lie on the tray's floor, inside its rim
     expect(FEEDER_LOOK.top).toBeCloseTo(FEEDER.h - FEEDER.rim, 5);
     expect(FEEDER_LOOK.r * 1.5 / 2).toBeLessThan(FEEDER.w / 2);
+    // a grain big enough to count on a phone held upright, smaller than the step between two in a row of four
+    const seed = FEEDER_LOOK.item(); seed.computeBoundingBox();
+    const long = seed.boundingBox!.max.x - seed.boundingBox!.min.x;
+    expect(long).toBeGreaterThan(0.18);
+    expect(long).toBeLessThan((FEEDER_LOOK.r * 1.5) / 3);
   });
 });
 

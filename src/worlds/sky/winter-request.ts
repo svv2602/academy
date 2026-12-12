@@ -47,9 +47,14 @@ export function feederGeometry(): THREE.BufferGeometry {
   return geo;
 }
 
-/** A grain: a sunflower seed, a dark faceted drop lying on its side, about 0.16 m long (seen from the camera's height). */
+/**
+ * A grain: a sunflower seed, a dark faceted drop lying on its side, about 0.19 m long - nine of the top level counted
+ * one by one on a phone held upright (0.14 m read as specks there, 2026-12-12), yet apart in a row of four (./compose.ts).
+ */
 export function grainGeometry(): THREE.BufferGeometry {
-  return painted(new THREE.IcosahedronGeometry(0.06, 0).scale(1.4, 0.7, 0.9).translate(0, 0.04, 0), GRAIN);
+  const seed = new THREE.IcosahedronGeometry(0.08, 0).scale(1.4, 0.7, 0.9);
+  seed.computeBoundingBox();
+  return painted(seed.translate(0, -seed.boundingBox!.min.y, 0), GRAIN);
 }
 
 /** The feeders and the grains of the show; the tokens on little clouds. */
