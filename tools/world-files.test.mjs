@@ -1,7 +1,7 @@
 // Runs in `npm test`: which part of the build a file belongs to (tools/world-files.mjs) - the groups the size budget
 // of tools/dist-size.mjs is counted by.
 import { describe, expect, it } from 'vitest';
-import { CORE, EN, HERO_NEW, HERO_SEASON, PIP, WORLD_FOLDERS, groupOf, isEn, isHeroNew, isHeroSeason, isPip, isVoice, worldGroup, worldOf } from './world-files.mjs';
+import { CORE, EN, HERO_SEASON, PIP, WORLD_FOLDERS, groupOf, isEn, isHeroNew, isHeroSeason, isPip, isVoice, worldGroup, worldOf } from './world-files.mjs';
 
 describe('the part of the build a file belongs to', () => {
   it('gives a next world the files inside its own folders of models, voice, story frames and code (TECH-09)', () => {
@@ -59,9 +59,8 @@ describe('the part of the build a file belongs to', () => {
     expect([isPip('models/pip/pip.glb'), isPip('models/pipe/x.glb'), isPip('pip/x.glb')]).toEqual([true, false, false]);
   });
 
-  it('keeps the new heroine (models/hero-new/, ?hero=new) apart from the core: a lazy folder of its own', () => {
-    expect(HERO_NEW).toBe('hero-new');
-    expect([groupOf('models/hero-new/child.glb', ['probe']), groupOf('models/hero-new/tex/x.webp', [])]).toEqual([HERO_NEW, HERO_NEW]);
+  it('counts the heroine (models/hero-new/) in the core: she is the only one and part of the installation (2026-12-12)', () => {
+    expect([groupOf('models/hero-new/child.glb', ['probe']), groupOf('models/hero-new/tex/x.webp', [])]).toEqual([CORE, CORE]);
     // the heroine of the core and a model merely named so stay the core's
     expect([groupOf('models/hero/child.glb', []), groupOf('models/hero-new.glb', [])]).toEqual([CORE, CORE]);
     expect([isHeroNew('models/hero-new/child.glb'), isHeroNew('hero-new/child.glb')]).toEqual([true, false]);

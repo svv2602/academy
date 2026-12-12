@@ -16,7 +16,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ART, CORE, EN, HERO_NEW, HERO_SEASON, PACK_IDS, PIP, groupOf, isArt, isEn, isGrandpa, isHeroNew, isHeroSeason, isPip, isVoice, worldGroup, worldOf } from './world-files.mjs';
+import { ART, CORE, EN, HERO_SEASON, PACK_IDS, PIP, groupOf, isArt, isEn, isGrandpa, isHeroNew, isHeroSeason, isPip, isVoice, worldGroup, worldOf } from './world-files.mjs';
 
 /**
  * Bytes, as in docs/15-tech.md (13.5 MB and 1 MB, decimal - the same unit as tools/assets.mjs). It was 12.5 MB for a while
@@ -58,14 +58,10 @@ export const MAX_ART_FILE = 120_000;
  */
 export const MAX_PIP = 1_100_000;
 /**
- * The new heroine's model (dist/models/hero-new/: her .glb and its texture), while she is behind ?hero=new: out of the
- * first load and never precached (the lead, 2026-12-11: "держи вне ядра, докачкой, пока флаг ?hero=new"), a limit of
- * its own. tools/assets.mjs holds public/models/hero-new/ to it too.
- */
-export const MAX_HERO_NEW = 2_500_000;
-/**
- * One file of that folder, bytes, above MAX_DIST_FILE (the lead, 2026-12-11, variant (а)): one skinned mesh with every
- * dress and hairdo, swapped by index; lazy, out of the first load. Every other file keeps MAX_DIST_FILE.
+ * One file of the heroine's folder (dist/models/hero-new/), bytes, above MAX_DIST_FILE (the lead, 2026-12-11, variant
+ * (а)): one skinned mesh with every dress and hairdo, swapped by index. Every other file keeps MAX_DIST_FILE. Her folder
+ * is part of the core and of the installation since she is the only heroine (2026-12-12, MAX_DIST); before that it
+ * was a lazy folder with a limit of its own of 2.5 MB.
  */
 export const MAX_HERO_NEW_FILE = 2_200_000;
 /**
@@ -135,7 +131,7 @@ const sum = (files) => files.reduce((s, f) => s + f.size, 0);
  * next worlds (the first one, if listed, is not a next world); left out, both come from the sources (`sourceWorlds`).
  */
 export function checkDistSize(dir, maxTotal = MAX_DIST, maxFile = MAX_DIST_FILE, maxVoice = MAX_VOICE, layout = {}) {
-  const { maxWorld = MAX_WORLD, maxWorldVoice = MAX_WORLD_VOICE, maxEn = MAX_EN, maxArt = MAX_ART, maxArtFile = MAX_ART_FILE, maxPip = MAX_PIP, maxHeroNew = MAX_HERO_NEW, maxHeroNewFile = MAX_HERO_NEW_FILE, maxHeroSeason = MAX_HERO_SEASON, maxHeroSeasonFile = MAX_HERO_SEASON_FILE, maxGrandpa = MAX_GRANDPA, maxPack = MAX_PACK, maxPackVoice = MAX_PACK_VOICE, maxPackStory = MAX_PACK_STORY } = layout;
+  const { maxWorld = MAX_WORLD, maxWorldVoice = MAX_WORLD_VOICE, maxEn = MAX_EN, maxArt = MAX_ART, maxArtFile = MAX_ART_FILE, maxPip = MAX_PIP, maxHeroNewFile = MAX_HERO_NEW_FILE, maxHeroSeason = MAX_HERO_SEASON, maxHeroSeasonFile = MAX_HERO_SEASON_FILE, maxGrandpa = MAX_GRANDPA, maxPack = MAX_PACK, maxPackVoice = MAX_PACK_VOICE, maxPackStory = MAX_PACK_STORY } = layout;
   // the packs of the build (`layout.packs`: their ids; left out - the ones the tools name)
   const packs = [...new Set(layout.packs ?? PACK_IDS)];
   const { first, worlds: listed } = layout.worlds ? { first: layout.first ?? null, worlds: layout.worlds }
@@ -148,7 +144,6 @@ export function checkDistSize(dir, maxTotal = MAX_DIST, maxFile = MAX_DIST_FILE,
   const core = of(CORE), game = core.filter((f) => !isVoice(f.path)), clips = core.filter((f) => isVoice(f.path));
   const english = of(EN), en = sum(english), bird = of(PIP), pip = sum(bird);
   const pictures = of(ART), art = sum(pictures);
-  const heroine = of(HERO_NEW), heroNew = sum(heroine);
   const wear = of(HERO_SEASON), heroSeason = sum(wear);
   const total = sum(game), voice = sum(clips);
   const parts = next.map((id) => {
@@ -178,7 +173,6 @@ export function checkDistSize(dir, maxTotal = MAX_DIST, maxFile = MAX_DIST_FILE,
   for (const f of pictures.filter((x) => x.size > maxArtFile)) problems.push(`${f.path}: ${f.size} bytes, the limit for one picture is ${maxArtFile}`);
   if (en > maxEn) problems.push(`the English clips (en/): ${en} bytes in ${english.length} files, the limit is ${maxEn}`);
   if (pip > maxPip) problems.push(`Pip's model (models/pip/): ${pip} bytes in ${bird.length} files, the limit is ${maxPip}`);
-  if (heroNew > maxHeroNew) problems.push(`the new heroine's model (models/hero-new/): ${heroNew} bytes in ${heroine.length} files, the limit is ${maxHeroNew}`);
   if (heroSeason > maxHeroSeason) problems.push(`the new heroine's season wear (models/hero-season/): ${heroSeason} bytes in ${wear.length} files, the limit is ${maxHeroSeason}`);
   const old = bird.filter((f) => isGrandpa(f.path)), grandpa = sum(old);
   if (grandpa > maxGrandpa) problems.push(`Pip's grandpa and his airship (models/pip/): ${grandpa} bytes in ${old.length} files, the limit is ${maxGrandpa}`);
@@ -192,8 +186,10 @@ export function checkDistSize(dir, maxTotal = MAX_DIST, maxFile = MAX_DIST_FILE,
   if (artCached) problems.push(`sw.js precaches ${artCached} files of art/: the pictures are not part of the first load (vite.config.ts globIgnores)`);
   const pipCached = precached.filter((url) => isPip(url)).length;
   if (pipCached) problems.push(`sw.js precaches ${pipCached} files of models/pip/: Pip's model is not part of the first load (vite.config.ts globIgnores)`);
-  const heroCached = precached.filter((url) => isHeroNew(url)).length;
-  if (heroCached) problems.push(`sw.js precaches ${heroCached} files of models/hero-new/: the new heroine is not part of the first load (vite.config.ts globIgnores)`);
+  // The heroine is the other way round: part of the installation, so that the game starts without network.
+  const herOwn = files.filter((f) => isHeroNew(f.path)).map((f) => f.path);
+  const herMissing = existsSync(sw) ? herOwn.filter((p) => !precached.includes(p)) : [];
+  if (herMissing.length) problems.push(`sw.js does not precache ${herMissing.length} files of models/hero-new/ (${herMissing.slice(0, 3).join(', ')}): the heroine is part of the first load, without her the game does not start offline`);
   const wearCached = precached.filter((url) => isHeroSeason(url)).length;
   if (wearCached) problems.push(`sw.js precaches ${wearCached} files of models/hero-season/: her season wear is not part of the first load (vite.config.ts globIgnores)`);
   // The same for a next world (TECH-09): it has a budget of its own only while the installation does not download it

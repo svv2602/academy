@@ -1,18 +1,19 @@
 /**
- * The new heroine's folder (public/models/hero-new/, ?hero=new) is not part of the first load: out of the service
- * worker's list (vite.config.ts globIgnores) and out of the core's budget (tools/dist-size.mjs MAX_HERO_NEW). Online the
- * game asks for her model where it needs it (src/game/hero.ts), the shop for the pictures of her wear (src/ui/shop.ts);
- * without network those requests are answered by the service worker's route from the cache `heroNewCache(revision)`
- * (tools/vite-worlds.mjs HERO_NEW_ROUTE). That cache is filled here: once her model is built, the page brings every file
- * of her folder into it in the background, so that the next launch without network finds her whole.
+ * The heroine's season wear (public/models/hero-season/: coats, hats, boots) is not part of the first load: out of the
+ * service worker's list (vite.config.ts globIgnores), with a limit of its own (tools/dist-size.mjs MAX_HERO_SEASON). Online
+ * the game asks for it where it needs it (src/game/hero-season.ts), the shop for its pictures; without network those
+ * requests are answered by the service worker's route from the cache `heroSeasonCache(revision)` (tools/vite-worlds.mjs
+ * HERO_SEASON_ROUTE). That cache is filled here: once her model is built, the page brings every file of the folder into it
+ * in the background, so that the next launch without network finds it whole.
  *
- * Her files are the same at every address of every build, so the cache is named by their revision (__HERO_NEW__.rev,
- * tools/vite-worlds.mjs `heroNewFolder`; Pip's model the same way, src/game/pip-load.ts): a new model gets a new cache,
- * and the older ones are dropped once the current one is whole. Nothing here throws or writes to the console; a download
- * that did not finish is tried again at the next launch. Offline, a file the cache lacks is not asked for at all.
+ * The files are the same at every address of every build, so the cache is named by their revision (__HERO_SEASON__.rev,
+ * tools/vite-worlds.mjs `heroSeasonFolder`; Pip's model the same way, src/game/pip-load.ts): a new revision gets a new
+ * cache, and the older ones are dropped once the current one is whole. Nothing here throws or writes to the console; a
+ * download that did not finish is tried again at the next launch. Offline, a file the cache lacks is not asked for at all.
  *
- * Her season wear (public/models/hero-season/: coats, hats, boots) is a lazy folder of its own beside hers, with its own
- * limit, revision, route and cache `heroSeasonCache(revision)` (the lead, 2026-12-11): brought the same way, after hers.
+ * Her own folder (public/models/hero-new/) was lazy the same way while she was behind ?hero=new; since she is the only
+ * heroine (2026-12-12) it is part of the installation, and the caches "hero-new-<revision>" it was kept in are dropped
+ * here (`dropHeroNewCaches`).
  */
 
 /** The cache of her files for the revision `rev`; the service worker's route writes the same (tools/vite-worlds.mjs). */
@@ -40,19 +41,28 @@ export interface HeroNewEnv {
 
 type Folder = { readonly rev: string; readonly files: readonly string[] };
 const none: Folder = { rev: 'none', files: [] };
-/** Her folders as the build tells them (vite.config.ts `define`); the tests and a page outside the build have none. */
-const folders = (): [Folder, Folder] => [
-  typeof __HERO_NEW__ === 'object' ? __HERO_NEW__ : none,
-  typeof __HERO_SEASON__ === 'object' ? __HERO_SEASON__ : none,
-];
+/** Her wear's folder as the build tells it (vite.config.ts `define`); the tests and a page outside the build have none. */
+const wearFolder = (): Folder => (typeof __HERO_SEASON__ === 'object' ? __HERO_SEASON__ : none);
 
 function pageEnv(): HeroNewEnv[] {
-  const [hers, wear] = folders();
-  const of = ({ rev, files }: Folder, cache: (rev: string) => string): HeroNewEnv => ({
+  const { rev, files } = wearFolder();
+  return [{
     fetch: (url, signal) => fetch(url, { signal }), caches: 'caches' in globalThis ? caches : undefined, base: document.baseURI,
-    rev, files, cache, online: () => navigator.onLine !== false, fetchMs: HERO_NEW_FETCH_MS,
-  });
-  return [of(hers, heroNewCache), of(wear, heroSeasonCache)];
+    rev, files, cache: heroSeasonCache, online: () => navigator.onLine !== false, fetchMs: HERO_NEW_FETCH_MS,
+  }];
+}
+
+/**
+ * Drops the caches her own folder was kept in while it was lazy ("hero-new-<revision>"): the installation holds her now.
+ * Never rejects; resolves with how many were dropped.
+ */
+export async function dropHeroNewCaches(store: CacheStorage | undefined = 'caches' in globalThis ? caches : undefined): Promise<number> {
+  if (!store) return 0;
+  let n = 0;
+  try {
+    for (const name of await store.keys()) if (name.startsWith(heroNewCache(''))) { await store.delete(name); n++; }
+  } catch { /* stays for next time */ }
+  return n;
 }
 
 /**
@@ -92,14 +102,16 @@ export async function bringHeroNew(x: HeroNewEnv): Promise<boolean> {
 
 let brought: Promise<boolean> | null = null;
 /**
- * Her folders into their caches in the background, hers first, then her wear's (src/main.ts, once her model is built;
- * only with ?hero=new): once per page, a second call returns the first one's answer - whether both are whole. Never rejects.
+ * Her wear's folder into its cache in the background (src/main.ts, once her model is built), and her old lazy caches
+ * dropped: once per page, a second call returns the first one's answer - whether every folder is whole. Never rejects.
  */
 export function prefetchHeroNew(env: () => HeroNewEnv | HeroNewEnv[] = pageEnv): Promise<boolean> {
   return (brought ??= (async () => {
     try {
       let whole = true;
-      for (const x of [env()].flat()) whole = (await bringHeroNew(x)) && whole;
+      const all = [env()].flat();
+      for (const x of all) whole = (await bringHeroNew(x)) && whole;
+      if (env === pageEnv) await dropHeroNewCaches();
       return whole;
     } catch { return false; }
   })());

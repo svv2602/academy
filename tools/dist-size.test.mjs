@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { MAX_ART, MAX_ART_FILE, MAX_DIST, MAX_DIST_FILE, MAX_EN, MAX_GRANDPA, MAX_HERO_NEW, MAX_HERO_NEW_FILE, MAX_HERO_SEASON, MAX_HERO_SEASON_FILE, MAX_PACK, MAX_PACK_VOICE, MAX_PIP, MAX_VOICE, MAX_WORLD, MAX_WORLD_VOICE, checkDistSize, installedWorlds, packListProblems, sizeSummary, sourceWorlds } from './dist-size.mjs';
+import { MAX_ART, MAX_ART_FILE, MAX_DIST, MAX_DIST_FILE, MAX_EN, MAX_GRANDPA, MAX_HERO_NEW_FILE, MAX_HERO_SEASON, MAX_HERO_SEASON_FILE, MAX_PACK, MAX_PACK_VOICE, MAX_PIP, MAX_VOICE, MAX_WORLD, MAX_WORLD_VOICE, checkDistSize, installedWorlds, packListProblems, sizeSummary, sourceWorlds } from './dist-size.mjs';
 
 const dirs = [];
 afterAll(() => { for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
@@ -95,20 +95,31 @@ describe('the size budget of the build', () => {
     expect(full.problems).toEqual([`Pip's model (models/pip/): 1200000 bytes in 1 files, the limit is ${MAX_PIP}`]);
   });
 
-  it('lets one file of the new heroine\'s folder (models/hero-new/) be up to 2.2 MB and the folder 2.5 MB; no other file (the lead, 2026-12-11)', () => {
-    expect([MAX_HERO_NEW_FILE, MAX_HERO_NEW]).toEqual([2_200_000, 2_500_000]);
-    const layout = { worlds: [], first: null, maxHeroNewFile: 1500, maxHeroNew: 2000 };
-    expect(checkDistSize(folder({ 'a.glb': 900, 'models/hero-new/child.glb': 1500 }), 1000, 1000, 1000, layout).problems).toEqual([]);
-    expect(checkDistSize(folder({ 'a.glb': 900, 'models/hero-new/child.glb': 1501 }), 1000, 1000, 1000, layout).problems)
+  it('lets one file of the heroine\'s folder (models/hero-new/) be up to 2.2 MB; no other file (the lead, 2026-12-11)', () => {
+    expect(MAX_HERO_NEW_FILE).toBe(2_200_000);
+    const layout = { worlds: [], first: null, maxHeroNewFile: 1500 };
+    expect(checkDistSize(folder({ 'a.glb': 900, 'models/hero-new/child.glb': 1500 }), 3000, 1000, 1000, layout).problems).toEqual([]);
+    expect(checkDistSize(folder({ 'a.glb': 900, 'models/hero-new/child.glb': 1501 }), 3000, 1000, 1000, layout).problems)
       .toEqual(['models/hero-new/child.glb: 1501 bytes, the limit for one file is 1500']);
-    expect(checkDistSize(folder({ 'a.glb': 1001, 'models/hero-new/child.glb': 900 }), 2000, 1000, 1000, layout).problems)
+    expect(checkDistSize(folder({ 'a.glb': 1001, 'models/hero-new/child.glb': 900 }), 3000, 1000, 1000, layout).problems)
       .toEqual(['a.glb: 1001 bytes, the limit for one file is 1000']);
+  });
+
+  it('counts the heroine\'s folder in the core and wants it precached: the game starts without network (2026-12-12)', () => {
+    const layout = { worlds: [], first: null, maxHeroNewFile: 2000 };
+    const r = checkDistSize(folder({ 'a.glb': 900, 'models/hero-new/child.glb': 1500 }), 2000, 1000, 1000, layout);
+    expect([r.total, r.problems]).toEqual([2400, ['dist/ without voice/: 2400 bytes in 2 files, the limit is 2000']]);
+    const dir = folder({ 'a.glb': 100, 'models/hero-new/child.glb': 100, 'models/hero-new/icons/cut-own.webp': 10 });
+    writeFileSync(join(dir, 'sw.js'), 'define(["./workbox-1"],(function(e){e.precacheAndRoute([{url:"a.glb",revision:"1"},{url:"models/hero-new/child.glb",revision:"2"}])}));');
+    expect(checkDistSize(dir, 2000, 1000, 1000, layout).problems).toEqual(['sw.js does not precache 1 files of models/hero-new/ (models/hero-new/icons/cut-own.webp): the heroine is part of the first load, without her the game does not start offline']);
+    writeFileSync(join(dir, 'sw.js'), 'define(["./workbox-1"],(function(e){e.precacheAndRoute([{url:"a.glb",revision:"1"},{url:"models/hero-new/child.glb",revision:"2"},{url:"models/hero-new/icons/cut-own.webp",revision:"3"}])}));');
+    expect(checkDistSize(dir, 2000, 1000, 1000, layout).problems).toEqual([]);
   });
 
   it('holds her season wear (models/hero-season/) to 1.3 MB a file and 1.5 MB the folder, apart from hers (the lead, 2026-12-11)', () => {
     expect([MAX_HERO_SEASON_FILE, MAX_HERO_SEASON]).toEqual([1_300_000, 1_500_000]);
-    const layout = { worlds: [], first: null, maxHeroSeasonFile: 1500, maxHeroSeason: 2000, maxHeroNew: 2000, maxHeroNewFile: 2000 };
-    expect(checkDistSize(folder({ 'a.glb': 900, 'models/hero-new/child.glb': 2000, 'models/hero-season/season.glb': 1500 }), 1000, 1000, 1000, layout).problems).toEqual([]);
+    const layout = { worlds: [], first: null, maxHeroSeasonFile: 1500, maxHeroSeason: 2000, maxHeroNewFile: 2000 };
+    expect(checkDistSize(folder({ 'a.glb': 900, 'models/hero-new/child.glb': 2000, 'models/hero-season/season.glb': 1500 }), 3000, 1000, 1000, layout).problems).toEqual([]);
     expect(checkDistSize(folder({ 'a.glb': 900, 'models/hero-season/season.glb': 1501 }), 1000, 1000, 1000, layout).problems)
       .toEqual(['models/hero-season/season.glb: 1501 bytes, the limit for one file is 1500']);
     expect(checkDistSize(folder({ 'a.glb': 900, 'models/hero-season/season.glb': 1500, 'models/hero-season/tex/t.webp': 501 }), 1000, 1000, 1000, layout).problems)

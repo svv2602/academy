@@ -8,7 +8,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { MAX_HERO_NEW, MAX_HERO_NEW_FILE, MAX_HERO_SEASON, MAX_HERO_SEASON_FILE, MAX_PIP, MAX_WORLD } from './dist-size.mjs';
+import { MAX_DIST, MAX_HERO_NEW_FILE, MAX_HERO_SEASON, MAX_HERO_SEASON_FILE, MAX_PIP, MAX_WORLD } from './dist-size.mjs';
 import {
   FIT, LAZY_HERO_NEW, LAZY_HERO_SEASON, LAZY_PIP, MAX_FILE, MAX_HERO_NEW_TEXTURE, MAX_TEXTURE, maxFileOf, maxTextureOf, MAX_TOTAL, OUT_DIR, PROVENANCE, ROOT, SRC_DIR, WORLDS_DATA,
   createIO, encodeTexture, isIcon, listIcons, listShipped, listSources, modelTextures, overBudget, readGlb, shippedPath, webpSize, worldOfModel,
@@ -91,7 +91,7 @@ describe('asset budget (docs/15-tech.md)', () => {
   it('keeps Pip\'s lazy folder (pip/) out of MAX_TOTAL and holds it to MAX_PIP of its own (decision 2026-11-28)', () => {
     expect(LAZY_PIP).toBe('pip/');
     // the core full to the byte: Pip beside it does not tip it over
-    const core = Array.from({ length: 10 }, (_, i) => ({ path: `extra/${i}.glb`, size: MAX_TOTAL / 10 }));
+    const core = Array.from({ length: 23 }, (_, i) => ({ path: `extra/${i}.glb`, size: MAX_TOTAL / 23 }));
     const pip = [{ path: 'pip/pip.glb', size: MAX_PIP - 100_000 }, { path: 'pip/tex/pip.webp', size: 100_000 }];
     expect(overBudget([...core, ...pip], [])).toEqual([]);
     // the core one byte over fails on its own, Pip not named in its sum
@@ -106,19 +106,20 @@ describe('asset budget (docs/15-tech.md)', () => {
     expect(own.reduce((s, f) => s + statSync(at(f)).size, 0)).toBeLessThanOrEqual(MAX_PIP);
   });
 
-  it('keeps the new heroine\'s lazy folder (hero-new/) out of MAX_TOTAL and holds it to MAX_HERO_NEW (the lead, 2026-12-11)', () => {
+  it('counts the heroine\'s folder (hero-new/) in MAX_TOTAL: part of the core since 2026-12-12, 11.5 MB of the 13.5', () => {
     expect(LAZY_HERO_NEW).toBe('hero-new/');
-    const core = Array.from({ length: 10 }, (_, i) => ({ path: `extra/${i}.glb`, size: MAX_TOTAL / 10 }));
-    const her = [{ path: 'hero-new/child.glb', size: MAX_HERO_NEW - 600_000 }, { path: 'hero-new/tex/T.webp', size: 600_000 }];
+    expect([MAX_TOTAL, MAX_DIST]).toEqual([11_500_000, 13_500_000]);
+    const core = Array.from({ length: 23 }, (_, i) => ({ path: `extra/${i}.glb`, size: MAX_TOTAL / 23 - 100 }));
+    const her = [{ path: 'hero-new/child.glb', size: 1300 }, { path: 'hero-new/tex/T.webp', size: 1000 }];
     expect(overBudget([...core, ...her], [])).toEqual([]);
-    expect(overBudget([...her, { path: 'hero-new/tex/more.webp', size: 1 }], [])).toEqual([`${OUT_DIR}/hero-new/: ${MAX_HERO_NEW + 1} bytes in total, the limit is ${MAX_HERO_NEW} (the new heroine, out of the first load)`]);
+    expect(overBudget([...core, ...her, { path: 'hero-new/tex/more.webp', size: 1 }], [])).toEqual([`${OUT_DIR}: ${MAX_TOTAL + 1} bytes in total, the limit is ${MAX_TOTAL}`]);
   });
 
   it('keeps her season wear (hero-season/) in a lazy folder of its own, held to MAX_HERO_SEASON and MAX_HERO_SEASON_FILE (the lead, 2026-12-11)', () => {
     expect(LAZY_HERO_SEASON).toBe('hero-season/');
     expect([MAX_HERO_SEASON_FILE, MAX_HERO_SEASON]).toEqual([1_300_000, 1_500_000]);
-    const core = Array.from({ length: 10 }, (_, i) => ({ path: `extra/${i}.glb`, size: MAX_TOTAL / 10 }));
-    const her = [{ path: 'hero-new/child.glb', size: MAX_HERO_NEW_FILE }, { path: 'hero-new/tex/T.webp', size: MAX_HERO_NEW - MAX_HERO_NEW_FILE }];
+    const core = Array.from({ length: 23 }, (_, i) => ({ path: `extra/${i}.glb`, size: MAX_TOTAL / 23 - 200_000 }));
+    const her = [{ path: 'hero-new/child.glb', size: MAX_HERO_NEW_FILE }, { path: 'hero-new/tex/T.webp', size: 300_000 }];
     const wear = [{ path: 'hero-season/season.glb', size: MAX_HERO_SEASON_FILE }, { path: 'hero-season/tex/T.webp', size: MAX_HERO_SEASON - MAX_HERO_SEASON_FILE }];
     expect(overBudget([...core, ...her, ...wear], [])).toEqual([]);
     expect(overBudget([...wear, { path: 'hero-season/tex/more.webp', size: 1 }], [])).toEqual([`${OUT_DIR}/hero-season/: ${MAX_HERO_SEASON + 1} bytes in total, the limit is ${MAX_HERO_SEASON} (her season wear, out of the first load)`]);
@@ -135,7 +136,7 @@ describe('asset budget (docs/15-tech.md)', () => {
   });
 
   it('lets only the new heroine\'s folder have a file above MAX_FILE and a texture above MAX_TEXTURE (the lead, 2026-12-11)', () => {
-    expect([MAX_HERO_NEW_FILE, MAX_HERO_NEW, MAX_HERO_NEW_TEXTURE]).toEqual([2_200_000, 2_500_000, 2048]);
+    expect([MAX_HERO_NEW_FILE, MAX_HERO_NEW_TEXTURE]).toEqual([2_200_000, 2048]);
     expect([maxFileOf('hero-new/child.glb'), maxFileOf('hero/child.glb'), maxFileOf('pip/pip.glb')]).toEqual([MAX_HERO_NEW_FILE, MAX_FILE, MAX_FILE]);
     expect([maxTextureOf('hero-new/child.glb'), maxTextureOf('hero/child.glb')]).toEqual([MAX_HERO_NEW_TEXTURE, MAX_TEXTURE]);
     expect(overBudget([{ path: 'hero-new/child.glb', size: MAX_HERO_NEW_FILE }], [])).toEqual([]);
@@ -150,7 +151,7 @@ describe('asset budget (docs/15-tech.md)', () => {
     expect(shippedPath('forest/tex/borovik.webp', ['forest'])).toBe(`${WORLDS_DATA}/forest/models/forest/tex/borovik.webp`);
     expect(shippedPath('extra/cat.glb', ['forest'])).toBe(`${OUT_DIR}/extra/cat.glb`);
     // the core full and a world beside it: neither counts the other's bytes
-    const core = Array.from({ length: 10 }, (_, i) => ({ path: `extra/${i}.glb`, size: MAX_TOTAL / 10 }));
+    const core = Array.from({ length: 23 }, (_, i) => ({ path: `extra/${i}.glb`, size: MAX_TOTAL / 23 }));
     const world = Array.from({ length: 8 }, (_, i) => ({ path: `forest/${i}.glb`, size: MAX_WORLD / 8 }));
     expect(overBudget([...core, ...world], ['forest'])).toEqual([]);
     expect(overBudget([...core, ...world, { path: 'forest/more.glb', size: 1 }], ['forest']).join()).toContain(`${WORLDS_DATA}/forest/models: ${MAX_WORLD + 1} bytes`);

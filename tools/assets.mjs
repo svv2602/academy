@@ -30,7 +30,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, join, posix, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { MAX_GRANDPA, MAX_HERO_NEW, MAX_HERO_NEW_FILE, MAX_HERO_SEASON, MAX_HERO_SEASON_FILE, MAX_PIP, MAX_WORLD, installedWorlds, sourceWorlds } from './dist-size.mjs';
+import { MAX_GRANDPA, MAX_HERO_NEW_FILE, MAX_HERO_SEASON, MAX_HERO_SEASON_FILE, MAX_PIP, MAX_WORLD, installedWorlds, sourceWorlds } from './dist-size.mjs';
 import { isGrandpa } from './world-files.mjs';
 import { WORLDS_DATA } from './vite-worlds.mjs';
 
@@ -45,15 +45,18 @@ export const MAX_TEXTURE = 1024;
 export const FIT = { width: MAX_TEXTURE, height: MAX_TEXTURE, fit: 'inside', withoutEnlargement: true };
 /** One shipped file, bytes (docs/15-tech.md, "Бюджет": one file up to 1 MB). */
 export const MAX_FILE = 1_000_000;
-/** All of public/models (the core with the first world), bytes: the 12 MB first-load budget minus code, voice and headroom for both. */
-export const MAX_TOTAL = 10_000_000;
+/**
+ * All of public/models (the core with the first world), bytes: the first-load budget (tools/dist-size.mjs MAX_DIST) minus
+ * code and headroom. 10 MB of 12 until 2026-12-12; 11.5 MB of 13.5 since, with the heroine's folder (hero-new/) in it.
+ */
+export const MAX_TOTAL = 11_500_000;
 /**
  * The folder of public/models/ that is not part of the first load: Pip's model (decision of 2026-11-28, variant (а);
  * src/game/pip-load.ts brings it in the background). It ships under public/models/ like the core's models, but the
  * service worker does not precache it (vite.config.ts globIgnores) and it is held to MAX_PIP instead of MAX_TOTAL.
  */
 export const LAZY_PIP = 'pip/';
-/** The new heroine's folder of public/models/ (?hero=new): out of the first load like Pip's, held to MAX_HERO_NEW. */
+/** The heroine's folder of public/models/: part of the core and of MAX_TOTAL since 2026-12-12; its file and texture limits are its own. */
 export const LAZY_HERO_NEW = 'hero-new/';
 /** Her season wear's folder of public/models/: lazy as hers, held to MAX_HERO_SEASON (the lead, 2026-12-11). */
 export const LAZY_HERO_SEASON = 'hero-season/';
@@ -341,16 +344,14 @@ export function listShipped(worlds = nextWorlds(), root = ROOT) {
 export function overBudget(files, worlds = nextWorlds()) {
   const problems = files.filter((f) => f.size > maxFileOf(f.path)).map((f) => `${f.path}: ${f.size} bytes, the limit for one file is ${maxFileOf(f.path)}`);
   const parts = new Map();
-  let pip = 0, grandpa = 0, heroNew = 0, heroSeason = 0;
+  let pip = 0, grandpa = 0, heroSeason = 0;
   for (const f of files) {
-    if (f.path.startsWith(LAZY_HERO_NEW)) { heroNew += f.size; continue; }
     if (f.path.startsWith(LAZY_HERO_SEASON)) { heroSeason += f.size; continue; }
     if (f.path.startsWith(LAZY_PIP)) { pip += f.size; if (isGrandpa(f.path)) grandpa += f.size; continue; }
     const id = worldOfModel(f.path, worlds); parts.set(id, (parts.get(id) ?? 0) + f.size);
   }
   if (pip > MAX_PIP) problems.push(`${posix.join(OUT_DIR, LAZY_PIP)}: ${pip} bytes in total, the limit is ${MAX_PIP} (Pip's model, out of the first load)`);
   if (grandpa > MAX_GRANDPA) problems.push(`${posix.join(OUT_DIR, LAZY_PIP)}: Pip's grandpa and his airship ${grandpa} bytes, the limit is ${MAX_GRANDPA}`);
-  if (heroNew > MAX_HERO_NEW) problems.push(`${posix.join(OUT_DIR, LAZY_HERO_NEW)}: ${heroNew} bytes in total, the limit is ${MAX_HERO_NEW} (the new heroine, out of the first load)`);
   if (heroSeason > MAX_HERO_SEASON) problems.push(`${posix.join(OUT_DIR, LAZY_HERO_SEASON)}: ${heroSeason} bytes in total, the limit is ${MAX_HERO_SEASON} (her season wear, out of the first load)`);
   for (const [id, total] of parts) {
     const max = id === null ? MAX_TOTAL : MAX_WORLD;
@@ -371,15 +372,13 @@ async function main() {
 
   const sizes = [...files].map(([path, bytes]) => ({ path, size: bytes.length }));
   const total = sizes.reduce((s, f) => s + f.size, 0), heaviest = sizes.reduce((a, b) => (b.size > a.size ? b : a));
-  const lazy = (f) => f.path.startsWith(LAZY_PIP) || f.path.startsWith(LAZY_HERO_NEW) || f.path.startsWith(LAZY_HERO_SEASON);
+  const lazy = (f) => f.path.startsWith(LAZY_PIP) || f.path.startsWith(LAZY_HERO_SEASON);
   const part = (id) => sizes.filter((f) => !lazy(f) && worldOfModel(f.path) === id).reduce((s, f) => s + f.size, 0);
   const pip = sizes.filter((f) => f.path.startsWith(LAZY_PIP)).reduce((s, f) => s + f.size, 0);
-  const heroNew = sizes.filter((f) => f.path.startsWith(LAZY_HERO_NEW)).reduce((s, f) => s + f.size, 0);
   const heroSeason = sizes.filter((f) => f.path.startsWith(LAZY_HERO_SEASON)).reduce((s, f) => s + f.size, 0);
   const grandpa = sizes.filter((f) => lazy(f) && isGrandpa(f.path)).reduce((s, f) => s + f.size, 0);
   const own = nextWorlds().filter((id) => part(id) > 0).map((id) => `, ${WORLDS_DATA}/${id}: ${(part(id) / 1e6).toFixed(2)} MB`).join('')
     + (pip ? `, ${posix.join(OUT_DIR, LAZY_PIP)} (lazy): ${(pip / 1e6).toFixed(2)} MB, of it the grandpa and the airship ${(grandpa / 1e6).toFixed(2)} MB` : '')
-    + (heroNew ? `, ${posix.join(OUT_DIR, LAZY_HERO_NEW)} (lazy): ${(heroNew / 1e6).toFixed(2)} MB` : '')
     + (heroSeason ? `, ${posix.join(OUT_DIR, LAZY_HERO_SEASON)} (lazy): ${(heroSeason / 1e6).toFixed(2)} MB` : '');
   console.log(`\n${SRC_DIR}: ${(before / 1e6).toFixed(2)} MB -> ${(total / 1e6).toFixed(2)} MB in ${sizes.length} files (${OUT_DIR}: ${(part(null) / 1e6).toFixed(2)} MB${own}); `
     + `heaviest: ${heaviest.path}, ${(heaviest.size / 1e6).toFixed(2)} MB`);

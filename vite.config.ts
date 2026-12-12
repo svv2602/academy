@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { HERO_NEW_ROUTE, HERO_SEASON_ROUTE, PACKS_CACHE, PIP_ROUTE, WORLDS_CACHE, buildWorlds, heroNewCache, heroNewFolder, heroSeasonCache, heroSeasonFolder, packList, pipCache, pipRevision, extraFiles, greyWorldFiles, worldChunkFile, worldGlobs, worldList, worldRoute } from './tools/vite-worlds.mjs';
+import { HERO_SEASON_ROUTE, PACKS_CACHE, PIP_ROUTE, WORLDS_CACHE, buildWorlds, heroSeasonCache, heroSeasonFolder, packList, pipCache, pipRevision, extraFiles, greyWorldFiles, worldChunkFile, worldGlobs, worldList, worldRoute } from './tools/vite-worlds.mjs';
 import { PACK_IDS } from './tools/world-files.mjs';
 import { ART_BANK, artRevisions, artRoute, clipRevisions, clipRoute } from './tools/clip-revisions.mjs';
 
@@ -86,8 +86,7 @@ export default defineConfig(({ mode }) => {
   const packs = packList(PACK_IDS);
   const packRoute = worldRoute(PACK_IDS);
   const pipRev = pipRevision();
-  // The new heroine's folder (?hero=new), lazy the same way: its revision names her cache, its files are the loader's list.
-  const heroNew = heroNewFolder();
+  // Her season wear's folder, lazy the same way: its revision names its cache, its files are the loader's list.
   const heroSeason = heroSeasonFolder();
   // The revisions of the clips of the English clips, in their addresses (tools/clip-revisions.mjs: why).
   const enRev = clipRevisions('public/en');
@@ -95,7 +94,7 @@ export default defineConfig(({ mode }) => {
   const artRev = artRevisions('public/art');
   return {
     base: './',
-    define: { __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)), __BUILD_COMMIT__: JSON.stringify(commit()), __PIP_REV__: JSON.stringify(pipRev), __HERO_NEW__: JSON.stringify(heroNew), __HERO_SEASON__: JSON.stringify(heroSeason),
+    define: { __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)), __BUILD_COMMIT__: JSON.stringify(commit()), __PIP_REV__: JSON.stringify(pipRev), __HERO_SEASON__: JSON.stringify(heroSeason),
       __EN_REV__: JSON.stringify(enRev), __ART_REV__: JSON.stringify(artRev) },
     // Three.js goes into a chunk of its own: with the game's code in one file that file neared the limit of 1 MB a
     // file (tools/dist-size.mjs), and the library changes far less often than the game - an update of the game leaves
@@ -139,8 +138,9 @@ export default defineConfig(({ mode }) => {
         // The pictures (public/art/, src/core/art.ts) are a lazy bank the same way: out of the list, fetched when first shown,
         // kept in the cache "art" at <art>/<name>.webp?h=<revision>.
         // Pip's model (models/pip/) is lazy too: out of the list, kept in the cache "pip-<revision>" (see above).
-        // The new heroine (models/hero-new/, ?hero=new) is lazy too: out of the list, kept in the cache "hero-new-<revision>".
-        workbox: { globPatterns: ['**/*.{js,css,html,glb,mp3,svg,png,webp,woff2}'], globIgnores: ['en/**', `${ART_BANK}/**`, 'models/pip/**', 'models/hero-new/**', 'models/hero-season/**', ...worldGlobs(apart)], maximumFileSizeToCacheInBytes: 4_000_000,
+        // The heroine (models/hero-new/) is in the list: part of the installation, the game does not start without her.
+        // Her season wear (models/hero-season/) is lazy: out of the list, kept in the cache "hero-season-<revision>".
+        workbox: { globPatterns: ['**/*.{js,css,html,glb,mp3,svg,png,webp,woff2}'], globIgnores: ['en/**', `${ART_BANK}/**`, 'models/pip/**', 'models/hero-season/**', ...worldGlobs(apart)], maximumFileSizeToCacheInBytes: 4_000_000,
           clientsClaim: true, skipWaiting: false,
           manifestTransforms: [list.api.precache, packs.api.precache],
           runtimeCaching: [{
@@ -157,12 +157,8 @@ export default defineConfig(({ mode }) => {
             urlPattern: PIP_ROUTE, handler: 'CacheFirst',
             options: { cacheName: pipCache(pipRev), cacheableResponse: { statuses: [200] } },
           }, {
-            // The new heroine's model, its texture and the shop's pictures of her wear, the same way as Pip's: the page
-            // fills this very cache (src/game/hero-new-load.ts `heroNewCache`) with its own download (?v=, past the route).
-            urlPattern: HERO_NEW_ROUTE, handler: 'CacheFirst',
-            options: { cacheName: heroNewCache(heroNew.rev), cacheableResponse: { statuses: [200] } },
-          }, {
-            // Her season wear, a folder of its own, the same way (src/game/hero-new-load.ts `heroSeasonCache`).
+            // Her season wear, the same way as Pip's: the page fills this very cache (src/game/hero-new-load.ts
+            // `heroSeasonCache`) with its own download (?v=, past the route).
             urlPattern: HERO_SEASON_ROUTE, handler: 'CacheFirst',
             options: { cacheName: heroSeasonCache(heroSeason.rev), cacheableResponse: { statuses: [200] } },
           }, ...(route ? [{

@@ -14,8 +14,6 @@ export const EN = 'en';
  * 2026-11-28) - the game brings it in the background once the first world is finished, into a cache of its own.
  */
 export const PIP = 'pip';
-/** The group of the new heroine's model (models/hero-new/), out of the first load while she is behind ?hero=new. */
-export const HERO_NEW = 'hero-new';
 /** The group of her season's wear (models/hero-season/: coats, hats, boots), a lazy folder of its own beside hers. */
 export const HERO_SEASON = 'hero-season';
 /**
@@ -49,8 +47,9 @@ export const isArt = (path) => path.startsWith('art/');
 /** A file of Pip's model: the folder models/pip/ (his .glb and its tex/). */
 export const isPip = (path) => path.startsWith('models/pip/');
 /**
- * A file of the new heroine's model (src/game/hero.ts, ?hero=new): the folder models/hero-new/ (her .glb and its tex/).
- * Out of the first load and never precached while she is only behind the flag (the lead, 2026-12-11).
+ * A file of the heroine's model (src/game/hero.ts): the folder models/hero-new/ (her .glb, its tex/ and the shop's
+ * icons/). Part of the core and of the installation since she is the only heroine (the customer, 2026-12-12: the core's
+ * limit 13.5 MB); one of its files has a limit above one file's (tools/dist-size.mjs MAX_HERO_NEW_FILE).
  */
 export const isHeroNew = (path) => path.startsWith('models/hero-new/');
 /**
@@ -75,12 +74,11 @@ export function worldOf(path, worlds = []) {
   return inside !== undefined && WORLD_FOLDERS.includes(folder) && worlds.includes(id) ? id : null;
 }
 
-/** The group of a file of the build: EN, ART, PIP, HERO_NEW, HERO_SEASON, `world:<id>` for a file of one of the next `worlds`, CORE for the rest. */
+/** The group of a file of the build: EN, ART, PIP, HERO_SEASON, `world:<id>` for a file of one of the next `worlds`, CORE for the rest. */
 export function groupOf(path, worlds = []) {
   if (isEn(path)) return EN;
   if (isArt(path)) return ART;
   if (isPip(path)) return PIP;
-  if (isHeroNew(path)) return HERO_NEW;
   if (isHeroSeason(path)) return HERO_SEASON;
   const id = worldOf(path, worlds);
   return id === null ? CORE : worldGroup(id);

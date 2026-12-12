@@ -87,36 +87,22 @@ function folderRevision(dir) {
 }
 
 /**
- * The new heroine's model (models/hero-new/, ?hero=new): a lazy folder the same way as Pip's (tools/world-files.mjs
- * HERO_NEW, tools/dist-size.mjs MAX_HERO_NEW) - out of the service worker's list, kept by its route in the cache
- * `heroNewCache(revision)`, which the page fills in the background while she is played (src/game/hero-new-load.ts), so
- * that she is there without network too. Why the revision names the cache and not the addresses: as for Pip, above.
+ * The heroine's folder (models/hero-new/) is no lazy folder: since she is the only heroine (2026-12-12) it is part of the
+ * installation like the rest of the core - precached, no route and no cache of its own (tools/dist-size.mjs checks it).
  */
 export const HERO_NEW_DIR = 'public/models/hero-new';
-/** The cache of her files for the revision `rev`. src/game/hero-new-load.ts names it the same way. */
-export const heroNewCache = (rev) => `hero-new-${rev}`;
-/** The service worker's route into that cache: her files at their plain addresses; one with a query goes past it. */
-export const HERO_NEW_ROUTE = /\/models\/hero-new\/[\w/-]+\.(?:glb|webp)$/;
-/**
- * What the page is told of her folder (`__HERO_NEW__`): its revision and its files, relative to the page
- * (models/hero-new/…), sorted - the model, its texture and the shop's pictures, every file the loader brings.
- */
-export function heroNewFolder(root = '.') {
-  const dir = join(root, HERO_NEW_DIR);
-  return { rev: folderRevision(dir), files: filesOf(dir).map((f) => relative(join(root, 'public'), f).split(sep).join('/')) };
-}
 
 /**
- * Her season wear (models/hero-season/, ?hero=new): a lazy folder of its own beside hers, with a cache and a route of
- * its own the same way (tools/dist-size.mjs MAX_HERO_SEASON; the lead, 2026-12-11: "своя папка ... подключи её к той же
- * докачке"). src/game/hero-new-load.ts brings it after her folder.
+ * Her season wear (models/hero-season/): a lazy folder of its own, with a cache and a route of
+ * its own as Pip's (tools/dist-size.mjs MAX_HERO_SEASON; the lead, 2026-12-11: "своя папка ... подключи её к той же
+ * докачке"). src/game/hero-new-load.ts brings it in the background.
  */
 export const HERO_SEASON_DIR = 'public/models/hero-season';
 /** The cache of her wear's files for the revision `rev`. src/game/hero-new-load.ts names it the same way. */
 export const heroSeasonCache = (rev) => `hero-season-${rev}`;
 /** The service worker's route into that cache: the wear's files at their plain addresses. */
 export const HERO_SEASON_ROUTE = /\/models\/hero-season\/[\w/-]+\.(?:glb|webp)$/;
-/** What the page is told of her wear's folder (`__HERO_SEASON__`): as `heroNewFolder`. */
+/** What the page is told of her wear's folder (`__HERO_SEASON__`): its revision and its files, relative to the page, sorted. */
 export function heroSeasonFolder(root = '.') {
   const dir = join(root, HERO_SEASON_DIR);
   return { rev: folderRevision(dir), files: filesOf(dir).map((f) => relative(join(root, 'public'), f).split(sep).join('/')) };
