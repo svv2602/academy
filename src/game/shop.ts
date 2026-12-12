@@ -77,7 +77,6 @@ export const CATALOG: readonly Item[] = [
   // (the crown, the hat with stars, the star and crystal wands) stay in the shop and the rewards.
   { id: 'tiara', slot: 'head', free: true, look: true },
   { id: 'wizard_cap', slot: 'head', free: true, look: true },
-  { id: 'elf_ears', slot: 'head', free: true, look: true },
   { id: 'wand_flower', slot: 'wand', free: true, look: true },
   { id: 'wand_moon', slot: 'wand', free: true, look: true },
   { id: 'wand_leaf', slot: 'wand', free: true, look: true },

@@ -1956,7 +1956,7 @@ try {
       if (has('heroine')) {
         const fail = (what) => { throw new Error(`the heroine: ${what}`); };
         const FEET = 0.03;
-        const GEAR_FITTED = false;
+        const GEAR_FITTED = true;
         const body = await g(async (feet) => {
           const THREE = __game.THREE, { model, root } = __game.hero, meshes = [], bones = {};
           // the pivots of the shapes on her shoes (src/game/hero-feet.ts, hero-bow-l and the rest) are no bones of the game skeleton
@@ -2242,7 +2242,7 @@ try {
           // and the satchel on her side (PLAY-61): given with the first whole set, never sold; the key clip of the niche by
           // the fairies' waterfall (PLAY-56): what lies in it; the wand of the fireflies at the tree of the drawing (PLAY-57);
           // the wings of the worlds 2-5, a resident's for its world's potion and stars (src/game/world-wings.ts)
-          const want = ['acorn_cap', 'crown', 'earrings_star', 'elf_ears', 'fairy_flower_clip', 'feather_crown', 'key_clip', 'mushroom_hat', 'satchel', 'shell_tiara', 'sugar_wreath', 'tiara', 'wand_cloudpeach', 'wand_crystal', 'wand_firefly', 'wand_flower', 'wand_leaf', 'wand_moon', 'wand_seaberry', 'wand_star', 'wings_butterfly', 'wings_caramel', 'wings_cloud', 'wings_fin', 'wings_leaf', 'wizard_cap', 'wizard_hat', 'wreath'];
+          const want = ['acorn_cap', 'crown', 'earrings_star', 'fairy_flower_clip', 'feather_crown', 'key_clip', 'mushroom_hat', 'satchel', 'shell_tiara', 'sugar_wreath', 'tiara', 'wand_cloudpeach', 'wand_crystal', 'wand_firefly', 'wand_flower', 'wand_leaf', 'wand_moon', 'wand_seaberry', 'wand_star', 'wings_butterfly', 'wings_caramel', 'wings_cloud', 'wings_fin', 'wings_leaf', 'wizard_cap', 'wizard_hat', 'wreath'];
           if (Object.keys(gear.parts).sort().join() !== want.join()) out.errors.push(`the items on her: ${Object.keys(gear.parts).sort().join(', ')}, not ${want.join(', ')}`);
           let mesh; const B = {};
           model.traverse((o) => { if (o.isSkinnedMesh) mesh = o; if (o.isBone) B[o.name] = o; });
@@ -10298,7 +10298,7 @@ try {
         const LOOK = {
           fairy: { dress: '#5cc8ff', hair: '#f5d16b', wings: 'wings_petals', wingColor: '#ffd1ec', head: null, wand: 'wand_flower' },
           princess: { dress: '#ff7eb6', hair: '#f5d16b', wings: null, wingColor: '#fff3b8', head: 'tiara', wand: null },
-          elf: { dress: '#6ee7a8', hair: '#ff8a5c', wings: null, wingColor: '#c9ffe0', head: 'elf_ears', wand: 'wand_leaf' },
+          elf: { dress: '#6ee7a8', hair: '#ff8a5c', wings: null, wingColor: '#c9ffe0', head: null, wand: 'wand_leaf' },
           witch: { dress: '#b388ff', hair: '#3b2a3a', wings: null, wingColor: '#e6d4ff', head: 'wizard_cap', wand: 'wand_moon' },
         };
         const KEYS = ['dress', 'hair', 'wings', 'wingColor', 'head', 'wand'];

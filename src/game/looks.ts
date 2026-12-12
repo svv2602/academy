@@ -8,6 +8,7 @@
  * src/ui/shop.ts WING_COLORS), so that the fitting room shows them chosen; looks.test.ts holds them to it.
  */
 import type { Save } from '../core/save';
+import { TINTLESS, outfitOf, setWearColor } from './wardrobe';
 
 export type LookId = 'fairy' | 'princess' | 'elf' | 'witch';
 
@@ -29,7 +30,7 @@ export interface Look {
 export const LOOKS: readonly Look[] = [
   { id: 'fairy', icon: '🧚', dress: '#5cc8ff', hair: '#f5d16b', wings: 'wings_petals', wingColor: '#ffd1ec', head: null, wand: 'wand_flower' },
   { id: 'princess', icon: '👸', dress: '#ff7eb6', hair: '#f5d16b', wings: null, wingColor: '#fff3b8', head: 'tiara', wand: null },
-  { id: 'elf', icon: '🧝', dress: '#6ee7a8', hair: '#ff8a5c', wings: null, wingColor: '#c9ffe0', head: 'elf_ears', wand: 'wand_leaf' },
+  { id: 'elf', icon: '🧝', dress: '#6ee7a8', hair: '#ff8a5c', wings: null, wingColor: '#c9ffe0', head: null, wand: 'wand_leaf' },
   { id: 'witch', icon: '🧙', dress: '#b388ff', hair: '#3b2a3a', wings: null, wingColor: '#e6d4ff', head: 'wizard_cap', wand: 'wand_moon' },
 ];
 
@@ -49,11 +50,15 @@ export function applyLook(s: Save, id: string): boolean {
   s.gear.wings = l.wings;
   s.gear.head = l.head;
   s.gear.wand = l.wand;
+  // the new heroine is painted from her wardrobe's colours (src/game/hero.ts setLook): the look's colours go there too
+  // (her embroidery keeps its own)
+  setWearColor(s, 'cut', l.dress); setWearColor(s, 'hair', l.hair);
   return true;
 }
 
 /** The look the save wears as it is, or null once any of its choices has been changed. */
 export function lookOf(s: Save): LookId | null {
-  return LOOKS.find((l) => l.dress === s.dress && l.hair === s.hair && l.wingColor === s.wingColor
+  const o = outfitOf(s), tinted = (l: Look) => (o.cutColor === l.dress || TINTLESS.includes(o.cut)) && o.hairColor === l.hair;
+  return LOOKS.find((l) => l.dress === s.dress && l.hair === s.hair && tinted(l) && l.wingColor === s.wingColor
     && l.wings === s.gear.wings && l.head === s.gear.head && l.wand === s.gear.wand)?.id ?? null;
 }

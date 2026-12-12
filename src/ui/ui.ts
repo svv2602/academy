@@ -14,6 +14,7 @@ import { dayKey, lastDays } from '../game/playtime';
 import { HELPER_IDS, dealOf } from '../game/shop';
 import { breakMinutes } from '../game/session';
 import { stopPoint } from '../game/stops';
+import { setWearColor } from '../game/wardrobe';
 import { hardest } from '../game/planner';
 import { LEVELS, SEASON2_SKILLS, applyBand, isOpen, levelFor, shownSkills, statOf, withinLevels, type SkillId } from '../game/skills';
 import { SUBJECTS, type Share } from '../s2/types';
@@ -222,7 +223,7 @@ export const HAIR = ['#8a5a3a', '#f5d16b', '#3b2a3a', '#ff8a5c', '#ff9ed2', '#9b
 /** The new heroine's name as the lines call her (the vocative of «Ліра»): «Привіт, Ліро!» (src/ui/strings.ts `{, name}`). */
 export const HERO_VOC = 'Ліро';
 
-export function initStart(sel: { dress: string; hair: string; name: string }, hasSave: boolean, onChange: () => void) {
+export function initStart(sel: Pick<Save, 'dress' | 'hair' | 'name' | 'wardrobe'>, hasSave: boolean, onChange: () => void) {
   installJuice();
   const applyText = () => {
     $('title').textContent = t('title'); $('subtitle').textContent = t('subtitle');
@@ -245,6 +246,7 @@ export function initStart(sel: { dress: string; hair: string; name: string }, ha
       b.classList.toggle('sel', sel[key] === c);
       b.addEventListener('click', () => {
         sel[key] = c;
+        setWearColor(sel, key === 'dress' ? 'cut' : 'hair', c);   // the new heroine is painted from her wardrobe
         box.querySelectorAll('button').forEach((x) => x.classList.toggle('sel', x === b));
         onChange(); cheer();   // her nod at the choice (src/game/hero-acts.ts)
       });

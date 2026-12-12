@@ -21,7 +21,7 @@ SHOP, LOOKS = Path(ARGS[0]), Path(ARGS[1])
 SHOP.mkdir(parents=True, exist_ok=True)
 LOOKS.mkdir(parents=True, exist_ok=True)
 # Items of the looks (PLAY-06): built, but not loaded by the game yet.
-LOOK_ITEMS = {'tiara', 'wizard_cap', 'elf_ears', 'wand_flower', 'wand_moon', 'wand_leaf'}
+LOOK_ITEMS = {'tiara', 'wizard_cap', 'wand_flower', 'wand_moon', 'wand_leaf'}
 
 GOLD, PINK, LILAC, GREEN, LEAF, WHITE, CYAN, SKIN, PURPLE, YELLOW, BROWN = (
     (1.0, 0.78, 0.25), (1.0, 0.55, 0.75), (0.75, 0.6, 1.0), (0.45, 0.78, 0.4), (0.35, 0.7, 0.3), (1, 1, 1),
@@ -207,9 +207,7 @@ cap = [cyl(CAP_R, LOW_H, (0, 0.03, CAP_Z + LOW_H / 2), m=mat(LILAC, 0, 0.6), ver
        ball(0.04, (bx * TOP_H, 0.03, jz + bz * TOP_H), m=mat(YELLOW, 0, 0.4, emit=0.3))]
 export('wizard_cap', 'Head', 'Маленький колпачок (образ)', 'head', cap)
 
-skin = mat(SKIN, 0, 0.6)
-ears = [cone(0.03, 0.09, (s * 0.31, 0.04, 0.95), (math.radians(-25), s * math.radians(-55), 0), m=skin, verts=10) for s in (1, -1)]
-export('elf_ears', 'Head', 'Ушки эльфийки (образ)', 'head', ears)
+# (the elf's ears are gone: on the heroine of 2026-12-12 they read as little horns by her round ears - the lead 2026-12-12)
 
 rings = [star(0.04, 0.012, (s * 0.29, -0.03, 0.8), m=mat(GOLD, 0.6, 0.3, emit=0.4)) for s in (1, -1)]
 export('earrings_star', 'Head', 'Серёжки-звёздочки', 'head', rings)

@@ -33,7 +33,6 @@ export const GEAR = {
   // The things of the four looks (PLAY-06, src/game/looks.ts): simple, free versions, never sold.
   tiara: { slot: 'head', bone: 'Head' },
   wizard_cap: { slot: 'head', bone: 'Head' },
-  elf_ears: { slot: 'head', bone: 'Head' },
   wand_flower: { slot: 'wand', bone: 'hand_r' },
   wand_moon: { slot: 'wand', bone: 'hand_r' },
   wand_leaf: { slot: 'wand', bone: 'hand_r' },
@@ -65,6 +64,46 @@ export const MODEL_IDS = (Object.keys(GEAR) as GearId[]).filter((id) => GEAR[id]
 /** What the heroine wears when nothing has been chosen: the petals, nothing else (she looks as she always did). */
 export const DEFAULT_GEAR: Readonly<Record<GearSlot, GearId | null>> = { head: null, wand: null, wings: 'wings_petals', trail: null, side: null };
 
+/**
+ * The items are modelled on the heroine before 2026-12-12 (hero/child.glb, 1.2 m; tools/items/items.py, ./gear-shapes.ts):
+ * the rest places of her bones there, in model space. Hers has the same UAL skeleton with the same rest turns, placed
+ * and sized otherwise (1.0 m, a smaller head): an item goes from the old bone to hers and is sized about it by FIT.
+ */
+export const OLD_REST: Readonly<Record<string, readonly [number, number, number]>> = {
+  Head: [0.0052, 0.7413, 0.0108], hand_r: [-0.3443, 0.6414, 0.0129], spine_03: [0.0039, 0.6657, 0.0157], spine_01: [0.003, 0.5672, 0.0219],
+};
+/** Her size by the old heroine's about each bone: the head by its height over the head bone, the rest by her height. */
+export const FIT: Readonly<Record<string, number>> = { Head: 0.71, hand_r: 0.83, spine_03: 0.83, spine_01: 0.83 };
+/** An item's own correction after FIT, found by its picture on her: m of her model space (y up, she faces +z), and size. */
+export const FIT_ITEM: Readonly<Partial<Record<ModelId, { at?: readonly [number, number, number]; size?: number }>>> = {
+  // her ears are nearer her head's middle than the old heroine's under her wide bob: the pair drawn in to them
+  earrings_star: { size: 0.68, at: [0, 0.045, 0] },
+  // the clips on her hair, not beside it
+  fairy_flower_clip: { at: [-0.06, 0, -0.02] }, key_clip: { at: [-0.06, 0, -0.02] },
+  // what stands on her head, down onto her hair (her crown of hair is lower round its middle than the old bob's); the
+  // rings round it narrower (her head is narrower than the old bob)
+  crown: { at: [0, -0.02, -0.01] }, wizard_hat: { at: [0, -0.06, 0] }, wizard_cap: { at: [0, -0.05, 0] },
+  acorn_cap: { at: [0, -0.02, 0] }, mushroom_hat: { at: [0, -0.02, 0] },
+  wreath: { size: 0.9 }, sugar_wreath: { size: 0.9 }, feather_crown: { size: 0.9 }, shell_tiara: { size: 0.9 }, tiara: { size: 0.9 },
+  // the satchel out of her wide skirt, at her waist
+  satchel: { at: [0.05, 0.03, -0.03] },
+};
+/**
+ * The things on her head that stand on top of it - hats, crowns, wreaths: kept upright as her root stands, not leant
+ * with her head (the idle leans her some 25°: a crown fixed to the bone sat over her eyes - ./regalia.ts). Each stands on
+ * its point on her head (the middle of its base) that follows the bone. What is on the sides of her head - the ears, the
+ * clips, the earrings - turns with it.
+ */
+export const UPRIGHT: ReadonlySet<ModelId> = new Set<ModelId>(['wreath', 'crown', 'wizard_hat', 'feather_crown', 'acorn_cap', 'mushroom_hat', 'shell_tiara', 'sugar_wreath', 'tiara', 'wizard_cap']);
+
+/**
+ * The way a wand points from her hand, in her model's axes (y up, she faces +z, her right is -x): up, some 25° forward
+ * and 20° out from her side (the lead 2026-12-12: her arms hang behind her wide skirt in the idle, a wand along
+ * her hand stuck out of the skirt sideways; held so its top is at her shoulder or higher, beside her). The grip
+ * follows her hand; the wand keeps this way as her root stands.
+ */
+export const WAND_AIM: readonly [number, number, number] = [-0.35, 0.85, 0.42];
+
 /** A modelled item hung under its bone (hidden until worn), and that bone. */
 export interface GearPart { readonly object: THREE.Object3D; readonly bone: THREE.Bone }
 export type GearModels = Readonly<Record<ModelId, GearPart>>;
@@ -94,13 +133,64 @@ export async function loadGear(rig: Rig): Promise<GearModels> {
       const mat = m.material as THREE.MeshStandardMaterial;
       if (mat.transparent) { mat.depthWrite = false; mat.side = THREE.DoubleSide; }
     });
-    object.applyMatrix4(toModel.clone().multiply(bone.matrixWorld).invert());   // inverse rest matrix of the bone in model space
-    object.visible = false;
+    // from the old heroine's bone to hers, sized about it (OLD_REST, FIT, FIT_ITEM): in her model space
+    const rest = toModel.clone().multiply(bone.matrixWorld), at = new THREE.Vector3().setFromMatrixPosition(rest);
+    const own = FIT_ITEM[id], k = (FIT[GEAR[id].bone] ?? 1) * (own?.size ?? 1), old = OLD_REST[GEAR[id].bone];
+    const fit = new THREE.Matrix4().makeTranslation(at.x + (own?.at?.[0] ?? 0), at.y + (own?.at?.[1] ?? 0), at.z + (own?.at?.[2] ?? 0))
+      .multiply(new THREE.Matrix4().makeScale(k, k, k))
+      .multiply(old ? new THREE.Matrix4().makeTranslation(-old[0], -old[1], -old[2]) : new THREE.Matrix4().makeTranslation(-at.x, -at.y, -at.z));
+    object.applyMatrix4(fit);
     object.name = id;
-    bone.add(object);
+    const wand = GEAR[id].slot === 'wand';
+    if (UPRIGHT.has(id) || wand) {
+      // the point that follows the bone, in her model space - a hat's base's middle, a wand's grip (its lowest end) -;
+      // the item hangs from it in her model's axes; a wand turned about its grip to WAND_AIM
+      object.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(object);
+      let base = new THREE.Vector3((box.min.x + box.max.x) / 2, box.min.y, (box.min.z + box.max.z) / 2);
+      if (wand) {
+        const pts: THREE.Vector3[] = [];
+        object.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const pos = m.geometry.getAttribute('position'); for (let i = 0; i < pos.count; i++) pts.push(new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld)); });
+        const grip = pts.reduce((a, b) => (b.y < a.y ? b : a));
+        const tip = pts.reduce((a, b) => (b.distanceTo(grip) > a.distanceTo(grip) ? b : a));
+        const turn = new THREE.Quaternion().setFromUnitVectors(tip.clone().sub(grip).normalize(), new THREE.Vector3(...WAND_AIM).normalize());
+        object.applyMatrix4(new THREE.Matrix4().makeTranslation(-grip.x, -grip.y, -grip.z));
+        object.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(turn));
+        object.applyMatrix4(new THREE.Matrix4().makeTranslation(grip.x, grip.y, grip.z));
+        base = grip;
+      }
+      object.position.sub(base);
+      const holder = new THREE.Group();
+      holder.name = `${id}-upright`;
+      holder.position.copy(base).applyMatrix4(rest.clone().invert());
+      holder.add(object);
+      object.visible = false;   // (the holder stays shown: the item's own visibility is the worn flag)
+      bone.add(holder);
+      holdUpright(holder, bone, model, object);
+    } else {
+      object.applyMatrix4(rest.clone().invert());   // inverse rest matrix of the bone in model space
+      object.visible = false;
+      bone.add(object);
+    }
     parts[id] = { object, bone };
   });
   return parts;
+}
+
+/**
+ * Turns `holder` (under `bone`) every frame before its item is drawn so that the item stands in `model`'s axes: the
+ * bone's turn taken off, her root's kept; its scale the model's, not the bone's.
+ */
+function holdUpright(holder: THREE.Object3D, bone: THREE.Object3D, model: THREE.Object3D, item: THREE.Object3D): void {
+  const qBone = new THREE.Quaternion(), qModel = new THREE.Quaternion(), sBone = new THREE.Vector3(), sModel = new THREE.Vector3();
+  const hold = () => {
+    bone.getWorldQuaternion(qBone).invert(); model.getWorldQuaternion(qModel);
+    bone.getWorldScale(sBone); model.getWorldScale(sModel);
+    holder.quaternion.copy(qBone.multiply(qModel));
+    holder.scale.copy(sModel).divide(sBone);
+    holder.updateMatrixWorld(true);
+  };
+  item.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.onBeforeRender = hold; });
 }
 
 export interface Gear {

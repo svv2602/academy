@@ -26,7 +26,7 @@ describe('the catalog of the first shop (PLAY-04, decisions of 2026-11-15)', () 
       wand_star: ['wand', 10], wings_butterfly: ['wings', 15], wreath: ['head', 15], crown: ['head', 30],
       wizard_hat: ['head', 30], trail_sparkle: ['trail', 40],
       wand_crystal: ['wand', 'crystal'], earrings_star: ['head', 'three_secrets'], wings_petals: ['wings', 'free'],
-      tiara: ['head', 'free'], wizard_cap: ['head', 'free'], elf_ears: ['head', 'free'],
+      tiara: ['head', 'free'], wizard_cap: ['head', 'free'],
       wand_flower: ['wand', 'free'], wand_moon: ['wand', 'free'], wand_leaf: ['wand', 'free'],
       // the gifts of the characters for a trade (PLAY-28, the customer's word of 2026-11-21)
       feather_crown: ['head', 'trade'], acorn_cap: ['head', 'trade'],
@@ -223,7 +223,7 @@ describe('wearing (PLAY-05)', () => {
 });
 
 describe('the things of the looks (PLAY-06, R27: simple free versions, the full ones stay in the shop)', () => {
-  const LOOK_THINGS = ['tiara', 'wizard_cap', 'elf_ears', 'wand_flower', 'wand_moon', 'wand_leaf'];
+  const LOOK_THINGS = ['tiara', 'wizard_cap', 'wand_flower', 'wand_moon', 'wand_leaf'];
 
   it('are free, marked as things of a look, have no price and no reward, and hang on a bone', () => {
     expect(CATALOG.filter((i) => i.look).map((i) => i.id).sort()).toEqual([...LOOK_THINGS].sort());

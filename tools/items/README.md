@@ -14,7 +14,7 @@
 | `wand_star`, `wand_crystal` | `hand_r` | `models-src/items/` |
 | `wreath`, `crown`, `wizard_hat`, `earrings_star` | `Head` | `models-src/items/` |
 | `wings_butterfly` (два узла `wing_l`, `wing_r` с шарниром у позвоночника — машут) | `spine_03` | `models-src/items/` |
-| `tiara`, `wizard_cap`, `elf_ears` (образы, PLAY-06) | `Head` | `models-src/items/` |
+| `tiara`, `wizard_cap` (образы, PLAY-06) | `Head` | `models-src/items/` |
 | `wand_flower`, `wand_moon`, `wand_leaf` (образы, PLAY-06) | `hand_r` | `models-src/items/` |
 
 ## Как вещь держится на героине

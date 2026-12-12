@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultSave, type Save } from '../core/save';
 import { LOOKS, applyLook, look, lookOf } from './looks';
 import { equip, has, item } from './shop';
+import { giveWear, outfitOf, setWearColor, wear } from './wardrobe';
 
 const copy = (s: Save) => JSON.parse(JSON.stringify(s)) as Save;
 /** The parameters of a look as the save holds them (R26: what the screenshots show). */
@@ -50,10 +51,15 @@ describe('the four looks of the start screen (PLAY-06, R24)', () => {
     for (const l of LOOKS) {
       const before = copy(s);
       applyLook(s, l.id);
-      const { dress, hair, wingColor, gear, ...rest } = s;
-      const { dress: d0, hair: h0, wingColor: w0, gear: g0, ...rest0 } = before;
+      const { dress, hair, wingColor, gear, wardrobe, ...rest } = s;
+      const { dress: d0, hair: h0, wingColor: w0, gear: g0, wardrobe: r0, ...rest0 } = before;
       void dress; void hair; void wingColor; void d0; void h0; void w0;
       expect(rest).toEqual(rest0);
+      // of her wardrobe only the two colours change
+      const { cutColor, hairColor, ...wr } = wardrobe ?? { v: 1 };
+      const { cutColor: c0, hairColor: hc0, ...wr0 } = r0 ?? { v: 1 };
+      void cutColor; void hairColor; void c0; void hc0;
+      expect(wr).toEqual(wr0);
       expect(gear.trail).toBe(g0.trail);
       expect(s.owned).toEqual(['trail_sparkle', 'crown']);
       expect(s.stars).toBe(17);
@@ -110,5 +116,26 @@ describe('after a look every choice changes on its own (R25)', () => {
       expect(differ, key).toEqual([key]);
       expect(lookOf(s), key).toBeNull();
     }
+  });
+});
+
+describe('the new heroine wears the look (she is painted from her wardrobe, src/game/hero.ts setLook)', () => {
+  it('a look paints her dress and hair in its colours', () => {
+    for (const l of LOOKS) {
+      const s = defaultSave();
+      applyLook(s, l.id);
+      expect(outfitOf(s), l.id).toMatchObject({ cutColor: l.dress, hairColor: l.hair });
+    }
+  });
+
+  it('a colour changed in the fitting room unlights the look; her embroidery keeps its own colours and the look', () => {
+    const s = defaultSave();
+    applyLook(s, 'fairy');
+    expect(setWearColor(s, 'cut', '#ffd54f')).toBe(true);
+    expect(lookOf(s)).toBeNull();
+    expect(giveWear(s, 'cut-vyshyvanka') && wear(s, 'cut-vyshyvanka')).toBe(true);
+    applyLook(s, 'witch');
+    expect(outfitOf(s)).toMatchObject({ cut: 'cut-vyshyvanka', cutColor: null, hairColor: '#3b2a3a' });
+    expect(lookOf(s)).toBe('witch');
   });
 });

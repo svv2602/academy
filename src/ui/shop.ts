@@ -55,7 +55,7 @@ export const ICON: Record<string, string> = {
   cat_collar: '📿', cat_bow: '🎀', cat_hat: '🧙', cat_gold_bell: '🔔',
   fawn_wreath: '💐', fawn_ribbon: '🎀', fawn_bell: '🔔', fawn_star_crown: '👑', fawn_leaf_bow: '🍂', owlet_leaf_scarf: '🧣', owlet_berry_beret: '🍓',
   fairy_flower_clip: '🌸', sugar_wreath: '🌼', key_clip: '🗝️', wand_firefly: '💫', wand_seaberry: '🍇', wand_cloudpeach: '🍑', bulchik_coral_necklace: '📿',
-  tiara: '👸', wizard_cap: '🎩', elf_ears: '🧝', wand_flower: '🌼', wand_moon: '🌙', wand_leaf: '🍃',
+  tiara: '👸', wizard_cap: '🎩', wand_flower: '🌼', wand_moon: '🌙', wand_leaf: '🍃',
 };
 /**
  * The picture over a wardrobe tile (src/game/wardrobe.ts): the patterns drawn by style.css `.wear-<id>` add a sign where

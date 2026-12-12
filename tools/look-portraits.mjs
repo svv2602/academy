@@ -53,7 +53,7 @@ for (const id of looks) {
     scene.background = new THREE.Color('#f3ecfa'); scene.fog = null;
     const face = new THREE.Vector3(Math.sin(hero.root.rotation.y), 0, Math.cos(hero.root.rotation.y));
     const cam = camera.clone(); cam.aspect = 1; cam.fov = 30; cam.updateProjectionMatrix();
-    cam.position.copy(at).addScaledVector(face, 3.1).add(new THREE.Vector3(0, 0.36, 0)); cam.lookAt(at.x, at.y + 0.3, at.z);
+    cam.position.copy(at).addScaledVector(face, 2.6).add(new THREE.Vector3(0, 0.26, 0)); cam.lookAt(at.x, at.y + 0.18, at.z);
     const size = renderer.getSize(new THREE.Vector2());
     renderer.render(scene, cam);
     const url = renderer.domElement.toDataURL('image/png');
