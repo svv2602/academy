@@ -71,12 +71,15 @@ function instancedCell(scene: THREE.Scene, height: Height, geo: THREE.BufferGeom
 /**
  * `saturation` below 1 greys the parts' colours toward their brightness (WORLD-10: a plant whose colour is louder than
  * the stars and the friends it would take the eye from). `range: 'one'` - no cells: one pack of each part for all the
- * placements (a small place, «Моя галявина»: its cells would only add draw calls).
+ * placements (a small place, «Моя галявина»: its cells would only add draw calls). `kind` - the parts get materials of
+ * their own, not shared with the other models of the same texture (the spruces of a world, whose needles keep their
+ * green while the leaves of its other trees turn in the autumn, src/game/snow.ts markLeafCards): no call more, the
+ * same program.
  */
-export function instancedParts(scene: THREE.Scene, height: Height, parts: Part[], items: Placement[], sway: number, shadow: boolean, range: number | 'one' = 0, saturation = 1): Cell[] {
+export function instancedParts(scene: THREE.Scene, height: Height, parts: Part[], items: Placement[], sway: number, shadow: boolean, range: number | 'one' = 0, saturation = 1, kind = ''): Cell[] {
   const out: Cell[] = [];
   for (const p of parts) {
-    const key = `${p.map?.uuid}|${p.cutout}|${sway}|${saturation}`;
+    const key = `${p.map?.uuid}|${p.cutout}|${sway}|${saturation}|${kind}`;
     let mat = partMats.get(key);
     if (!mat) {
       mat = propMaterial(sway, { vertexColors: false, map: p.map, alphaTest: p.cutout ? 0.5 : 0, side: p.cutout ? THREE.DoubleSide : THREE.FrontSide, roughness: 0.9, color: p.map ? '#ffffff' : '#63c356' });

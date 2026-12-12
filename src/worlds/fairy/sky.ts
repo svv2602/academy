@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { uTime } from '../../core/materials';
-import { SKY, clouds, motes, skyDome, type MotesLook } from '../../game/meadow/meadow';
+import { SEASON_MOTES, SKY, clouds, motes, skyDome } from '../../game/meadow/meadow';
 import { RING_LIFE, RING_SPEED, RIPPLES, SHORE_R, pondRipples } from './pond';
 import { POND, WATER_Y, height } from './terrain';
-import { isWinter } from '../../game/season';
+import { isWinter, season } from '../../game/season';
 
 /**
  * The sky, the haze and the light of the kingdom with no magic back (as it always looked before the crystal was whole)
@@ -161,10 +161,7 @@ export const MAGIC_MOTES = 0.7;
  * Floating motes of light that always surround the player (../../game/meadow/meadow.ts): `count` of them with no magic, the
  * buffer MAGIC_MOTES times more after them, drawn as the magic comes back.
  */
-export const buildMotes = (scene: THREE.Scene, count: number) => motes(scene, count, MAGIC_MOTES, isWinter() ? SNOWFALL : {});
-
-/** The motes in the winter (WORLD-31 step 1): soft snowflakes falling slowly round her, no fireflies at night. */
-export const SNOWFALL: MotesLook = { color: [1, 1, 1], size: [0.07, 0.07], height: [0, 9], night: 0, fall: 0.7 };
+export const buildMotes = (scene: THREE.Scene, count: number) => motes(scene, count, MAGIC_MOTES, SEASON_MOTES[season.now] ?? {});
 
 /** Drifting clouds; returns an updater (../../game/meadow/meadow.ts). */
 export const buildClouds = clouds;

@@ -78,6 +78,19 @@ describe('forgetPartMaterials (TECH-15): a freed material is not handed out agai
     instancedParts(scene, () => 0, [tree], items, 0, false);
     expect(last(scene)).toBe(fresh);
   });
+
+  it('a kind of its own gets materials of its own for the same texture (the spruces, whose needles keep their green)', () => {
+    const scene = new THREE.Scene(), map = new THREE.Texture();
+    const leaf = (name: string): Part => ({ geo: triangle(), name, map, cutout: true });
+    instancedParts(scene, () => 0, [leaf('oak')], items, 0.0035, false);
+    const oak = last(scene);
+    instancedParts(scene, () => 0, [leaf('spruce')], items, 0.0035, false, 0, 1, 'spruce');
+    const spruce = last(scene);
+    instancedParts(scene, () => 0, [leaf('birch')], items, 0.0035, false);
+    expect(spruce).not.toBe(oak);
+    expect(last(scene), 'the other trees of the texture still share one').toBe(oak);
+    expect(spruce.customProgramCacheKey(), 'the same program').toBe(oak.customProgramCacheKey());
+  });
 });
 
 describe('NEAR_FADE: a part of the scenery by the camera dissolves, the camera keeps its place', () => {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Season } from '../season';
 import { uDawn, uDusk, uNight } from '../daytime';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { staticGeo } from '../../core/assets';
@@ -150,7 +151,26 @@ export interface MotesLook {
    * white on the snow still seen; 0 (when not said): they float.
    */
   readonly fall?: number;
+  /**
+   * m: how far a falling one swings to the sides as it falls (a petal, a leaf; 0 when not said - the snow's drift only).
+   */
+  readonly sway?: number;
+  /**
+   * Its shape: round (when not said); 'petal' - a little oval; 'leaf' - a long one that turns over as it falls.
+   */
+  readonly shape?: 'round' | 'petal' | 'leaf';
 }
+/**
+ * The motes of a season (WORLD-31, docs/worlds/seasons.md: what falls is the motes in another shape and colour, 0 calls):
+ * soft snowflakes in the winter, petals in the spring, leaves in the autumn - falling slowly round her, no fireflies at
+ * night. The summer has none: a world keeps its own motes. A world may give its own instead (the sea's, the sky's).
+ */
+export const SEASON_MOTES: Readonly<Partial<Record<Season, MotesLook>>> = {
+  winter: { color: [1, 1, 1], size: [0.07, 0.07], height: [0, 9], night: 0, fall: 0.7 },
+  spring: { color: '#f7b3cb', second: { color: '#fff1f5', share: 0.35 }, size: [0.09, 0.06], height: [0, 9], night: 0, fall: 0.45, sway: 0.5, shape: 'petal' },
+  autumn: { color: '#e6a12c', second: { color: '#d4552a', share: 0.45 }, size: [0.12, 0.08], height: [0, 9], night: 0, fall: 0.55, sway: 0.9, shape: 'leaf' },
+};
+
 /** The fireflies' colour, as the shader writes it. */
 export const FIREFLY = [0.78, 1, 0.32] as const;
 /**
@@ -166,7 +186,7 @@ export const MOTES = { color: [1, 0.95, 0.7] as MoteColour, size: [0.1, 0.1] as 
  * drawn with no magic; the buffer holds `extra` times more after them, drawn as the magic comes back.
  */
 export function motes(scene: THREE.Scene, count: number, extra: number, look: MotesLook = {}) {
-  const { color = MOTES.color, size = MOTES.size, height = MOTES.height, seed: seedOf = MOTES.seed, second = null, night = 1, fall = 0 } = look;
+  const { color = MOTES.color, size = MOTES.size, height = MOTES.height, seed: seedOf = MOTES.seed, second = null, night = 1, fall = 0, sway = 0, shape = 'round' } = look;
   const rnd = mulberry32(seedOf);
   const all = count + Math.round(count * extra);
   const pos = new Float32Array(all * 3), seed = new Float32Array(all);
@@ -179,18 +199,31 @@ export function motes(scene: THREE.Scene, count: number, extra: number, look: Mo
   const uCenter = { value: new THREE.Vector3() };
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: fall > 0 ? THREE.NormalBlending : THREE.AdditiveBlending, fog: false,
-    defines: fall > 0 ? { FALL: fall.toFixed(3), FALL_H: height[1].toFixed(3) } : {},
+    defines: {
+      ...(fall > 0 ? { FALL: fall.toFixed(3), FALL_H: height[1].toFixed(3) } : {}),
+      ...(fall > 0 && sway > 0 ? { SWAY: sway.toFixed(3) } : {}),
+      ...(shape === 'round' ? {} : { SHAPE: shape === 'leaf' ? '2.4' : '1.5' }),
+    },
     uniforms: { uTime, uCenter, uScale: { value: 1 }, uColor: { value: moteColour(color) }, uColor2: { value: moteColour(second?.color ?? color) },
       uShare: { value: second?.share ?? 0 }, uSize: { value: new THREE.Vector2(size[0], size[1]) },
       uNight, uDusk, uFlyK: { value: night }, uFly: { value: new THREE.Color(FIREFLY[0], FIREFLY[1], FIREFLY[2]) } },
     vertexShader: `
       uniform float uTime; uniform vec3 uCenter; uniform float uScale; uniform float uShare; uniform vec2 uSize; attribute float aSeed; varying float vA; varying float vB;
       uniform float uNight; uniform float uDusk; uniform float uFlyK; varying float vF;
+      #ifdef SHAPE
+        varying float vSeed;
+      #endif
       void main(){
+        #ifdef SHAPE
+          vSeed = aSeed;
+        #endif
         vec3 p = position;
         p.x += sin(uTime * 0.3 + aSeed) * 1.5; p.z += cos(uTime * 0.23 + aSeed * 1.3) * 1.5;
         #ifdef FALL
           p.y = ${height[0].toFixed(3)} + mod(p.y - ${height[0].toFixed(3)} - uTime * FALL * (0.8 + 0.4 * fract(aSeed * 1.7)), FALL_H);
+          #ifdef SWAY
+            p.x += sin(uTime * 1.3 + aSeed * 3.1) * SWAY; p.z += cos(uTime * 1.1 + aSeed * 2.3) * SWAY * 0.6;
+          #endif
         #else
           p.y += sin(uTime * 0.5 + aSeed * 2.0) * 0.6;
         #endif
@@ -208,8 +241,18 @@ export function motes(scene: THREE.Scene, count: number, extra: number, look: Mo
       }`,
     fragmentShader: `
       uniform vec3 uColor; uniform vec3 uColor2; uniform vec3 uFly; varying float vA; varying float vB; varying float vF;
+      #ifdef SHAPE
+        uniform float uTime; varying float vSeed;
+      #endif
       void main(){
-        float d = length(gl_PointCoord - 0.5);
+        #ifdef SHAPE
+          // an oval turning as it falls: across its long side it is SHAPE times thinner
+          float t = uTime * 1.7 + vSeed * 4.0, ct = cos(t), st = sin(t);
+          vec2 q = mat2(ct, st, -st, ct) * (gl_PointCoord - 0.5);
+          float d = length(q * vec2(1.0, SHAPE));
+        #else
+          float d = length(gl_PointCoord - 0.5);
+        #endif
         float a = smoothstep(0.5, 0.0, d);
         #ifdef FALL
           gl_FragColor = vec4(mix(uColor, uColor2, vB), a * vA);

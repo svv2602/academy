@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { uSnow } from './season';
-import { FLOWER_FROST, coverScene, snowCover, snowState, snowless } from './snow';
+import { uSeason, uSnow, uSnowTint } from './season';
+import { FLOWER_FROST, coverScene, markLeafCards, markLeafy, snowCover, snowState, snowless } from './snow';
 
 const compile = (m: THREE.Material) => {
   const sh = {
@@ -71,5 +71,44 @@ describe('the snow on the things of a world in its winter (WORLD-31)', () => {
     expect(roof.material.customProgramCacheKey()).toMatch(/\|snow1$/);
     for (const m of [shared, marked.material, red.material, (bone.children[0] as THREE.Mesh).material])
       expect((m as THREE.Material).customProgramCacheKey()).not.toMatch(/snow/);
+  });
+
+  it('reads the season and the colour of the place\'s snow; a thing not leafy has no spring and no autumn', () => {
+    const sh = compile(snowCover(new THREE.MeshStandardMaterial()));
+    expect([sh.uniforms.uSeason, sh.uniforms.uSnowTint]).toEqual([uSeason, uSnowTint]);
+    expect(sh.fragmentShader).toContain('mix(diffuseColor.rgb, uSnowTint, up * 1.00)');
+    expect(sh.fragmentShader).not.toContain('uSeason > 1.5');
+  });
+
+  it('the leaves: marked by the names of a tree\'s materials, never a roof or a dress; their key and their shader', () => {
+    const geo = new THREE.BoxGeometry();
+    const named = (n: string) => { const m = new THREE.MeshStandardMaterial(); m.name = n; return m; };
+    const tree = new THREE.Group(), leaves = named('Leaves'), dark = named('DarkGreen'), trunk = named('Wood');
+    tree.add(new THREE.Mesh(geo, leaves), new THREE.Mesh(geo, dark), new THREE.Mesh(geo, trunk));
+    const roof = new THREE.Mesh(geo, named('Green')), dress = new THREE.SkinnedMesh(geo, named('Green'));
+    const fern = new THREE.Mesh(geo, named('Fern')); fern.userData.leafK = 0.5;
+    expect(markLeafy(tree)).toBe(2);
+    expect(markLeafy(tree)).toBe(0);
+    const root = new THREE.Group(); root.add(tree, roof, dress, fern);
+    coverScene(root);
+    expect(leaves.customProgramCacheKey()).toMatch(/\|snow1\|leaf1$/);
+    expect(trunk.customProgramCacheKey()).toMatch(/\|snow1$/);
+    expect(roof.material.customProgramCacheKey()).toMatch(/\|snow1$/);
+    expect((dress.material as THREE.Material).customProgramCacheKey()).not.toMatch(/snow|leaf/);
+    expect(fern.material.customProgramCacheKey()).toMatch(/\|leaf0\.5$/);
+    const f = compile(leaves).fragmentShader;
+    expect(f).toContain('else if (uSeason > 1.5)');
+    // only the green of its colour changes: a trunk in the same texture stays a trunk
+    expect(f).toContain('float green = smoothstep(0.0, 0.05, lc.g - max(lc.r, lc.b));');
+    const all = new THREE.Group(); all.add(new THREE.Mesh(geo, named('Bush')));
+    expect(markLeafy(all, true)).toBe(1);
+  });
+
+  it('the leaf cards of instanced trees: the parts cut out by alpha, not their trunk', () => {
+    const geo = new THREE.BoxGeometry();
+    const card = new THREE.MeshStandardMaterial({ alphaTest: 0.5 }), bark = new THREE.MeshStandardMaterial();
+    const cells = [{ mesh: new THREE.Mesh(geo, card) }, { mesh: new THREE.Mesh(geo, bark) }, { mesh: new THREE.Mesh(geo, card) }];
+    expect(markLeafCards(cells)).toBe(1);
+    expect([card.userData.leafy, bark.userData.leafy]).toEqual([true, undefined]);
   });
 });

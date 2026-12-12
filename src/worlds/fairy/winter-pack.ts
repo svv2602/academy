@@ -5,8 +5,7 @@
  * entry into the winter. Its colours are its own: no snow of the shader on it (src/game/snow.ts).
  */
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { mat } from '../../core/style';
+import { buildSeasonPack, placeAt as m4, seasonPart as part } from '../../game/season-things';
 import { QUESTS } from './quests';
 
 /** m from the fox to the balls of her snowman (they lie before her; the snowman grows between them and her). */
@@ -38,18 +37,6 @@ export const DRIFTS: readonly (readonly [number, number, number, number])[] = [
 export const SLED = { x: -3.2, z: 11.6, facing: 0.6 };
 
 const SNOW = '#f4f7fc', WOOD = '#b0703c', RUNNER = '#c0395a', COAL = '#2b2b33', CARROT = '#ff8a2a', HAT = '#3d6fd6';
-
-function part(geo: THREE.BufferGeometry, color: string, at: THREE.Matrix4): THREE.BufferGeometry {
-  const g = (geo.index ? geo.toNonIndexed() : geo.clone()).applyMatrix4(at);
-  g.deleteAttribute('uv');
-  const c = new THREE.Color(color), n = g.getAttribute('position').count, col = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3);
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  geo.dispose();
-  return g;
-}
-const m4 = (x: number, y: number, z: number, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0) =>
-  new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, 0)), new THREE.Vector3(sx, sy, sz));
 
 /** The parts of a snowman of three balls at x, z on the ground y, looking `facing`. */
 function snowmanParts(x: number, y: number, z: number, facing: number): THREE.BufferGeometry[] {
@@ -88,16 +75,5 @@ export function buildWinterPack(scene: THREE.Scene, p: WinterPackPlaces): THREE.
     parts.push(part(new THREE.BoxGeometry(0.62, 0.05, 0.95), WOOD, m4(x, y + 0.22, z, facing)));
   }
   if (p.snowman) parts.push(...snowmanParts(p.snowman.x, p.groundY(p.snowman.x, p.snowman.z), p.snowman.z, p.snowman.facing));
-  const geo = mergeGeometries(parts);
-  for (const g of parts) g.dispose();
-  geo.computeBoundingSphere();
-  const material = mat.own('cloth', '#ffffff');
-  (material as THREE.MeshStandardMaterial).vertexColors = true;
-  material.userData.noSnow = true;
-  const mesh = new THREE.Mesh(geo, material);
-  mesh.name = 'winter-pack';
-  mesh.userData.noSnow = true;
-  mesh.receiveShadow = true;     // casts none: a shadow would be a draw call more in the sun's pass
-  scene.add(mesh);
-  return mesh;
+  return buildSeasonPack(scene, parts, 'winter-pack');
 }

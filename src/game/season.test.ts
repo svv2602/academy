@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { READY, SEASONS, enterSeason, isWinter, placeSeason, realSeason, season, seasonOfMonth, seasonState, uSnow } from './season';
+import { READY, SEASONS, SNOW_TINT, SNOW_WHITE, enterSeason, isWinter, placeSeason, realSeason, season, seasonOfMonth, seasonState, uSeason, uSnow, uSnowTint } from './season';
 
 const day = (m: number) => new Date(2026, m, 15);
 
@@ -34,5 +34,19 @@ describe('the seasons of the worlds (WORLD-31)', () => {
     expect([season.place, isWinter(), uSnow.value]).toEqual(['fairy', true, 1]);
     enterSeason('sea', {}, day(0));
     expect([season.now, isWinter(), uSnow.value]).toEqual(['summer', false, 0]);
+  });
+
+  it('gives the shaders the season of the place entered, and the colour of its snow (its own line, else the white)', () => {
+    const tint = uSnowTint.value;
+    enterSeason('fairy', {}, day(0));
+    expect([uSeason.value, [...uSnowTint.value]]).toEqual([1, [...SNOW_WHITE]]);
+    (SNOW_TINT as Record<string, readonly [number, number, number]>).fairy = [0.7, 0.72, 0.8];
+    try {
+      enterSeason('fairy', {}, day(0));
+      expect([...uSnowTint.value]).toEqual([0.7, 0.72, 0.8]);
+      expect(uSnowTint.value).toBe(tint);   // changed in place: the programs hold this array
+    } finally { delete (SNOW_TINT as Record<string, unknown>).fairy; }
+    enterSeason('sea', {}, day(0));
+    expect([uSeason.value, [...uSnowTint.value]]).toEqual([0, [...SNOW_WHITE]]);
   });
 });

@@ -57,6 +57,23 @@ export function placeSeason(place: string, save: Pick<Save, 'season'>, now: Date
 /** How much snow the shaders lay (0 or 1): the winter of the world entered (src/game/snow.ts). */
 export const uSnow = { value: 0 };
 
+/**
+ * The season of the world entered for the shaders of its things (src/game/snow.ts): 0 its summer (nothing changes), 1 the
+ * winter (snow), 2 the spring (blossom on the crowns), 3 the autumn (the leaves yellow and red).
+ */
+export const uSeason = { value: 0 };
+const SEASON_CODE: Readonly<Record<Season, number>> = { summer: 0, winter: 1, spring: 2, autumn: 3 };
+
+/**
+ * The colour of the snow (linear, under the bloom's threshold - src/game/snow.ts) of a place whose snow is not the white
+ * of every other: one line a place, its world's own (a request of the Sweet Land: a powder of sugar, a touch colder than
+ * the white). A place not listed takes `SNOW_WHITE`.
+ */
+export const SNOW_WHITE: readonly [number, number, number] = [0.66, 0.7, 0.78];
+export const SNOW_TINT: Readonly<Record<string, readonly [number, number, number]>> = {};
+/** The snow's colour of the world entered (a vec3 of the shaders; its array is changed in place, never replaced). */
+export const uSnowTint = { value: [...SNOW_WHITE] as number[] };
+
 /** The season of the world being built and played. */
 export const season: { now: Season; place: string } = { now: 'summer', place: '' };
 
@@ -65,6 +82,9 @@ export function enterSeason(place: string, save: Pick<Save, 'season'>, now: Date
   season.now = placeSeason(place, save, now);
   season.place = place;
   uSnow.value = season.now === 'winter' ? 1 : 0;
+  uSeason.value = SEASON_CODE[season.now];
+  const tint = SNOW_TINT[place] ?? SNOW_WHITE;
+  for (let i = 0; i < 3; i++) uSnowTint.value[i] = tint[i];
   return season.now;
 }
 
