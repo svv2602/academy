@@ -15,6 +15,7 @@ import { addToStash } from './stash';
 import { sowFirst } from './garden';
 import type { Game } from './context';
 import { perform } from './hero-acts';
+import { onTask, worldTaskOf } from './worldtasks/core';
 
 /** A world's places for its find of the day (the map's metres). */
 export interface DailyDef { readonly places: readonly { readonly x: number; readonly z: number }[] }
@@ -96,6 +97,10 @@ export function createDaily(g: DailyHost, shapeOf: (kind: CollectKind) => THREE.
       }
       pos.set(today.x, g.groundY(today.x, today.z) + 0.3 + Math.sin(time * 1.6) * 0.05, today.z);
       mesh.position.copy(pos); mesh.rotation.y = time * 0.8;
+      // on an open task in the world: not drawn, not taken, no sparkle - back as it was once the task is over (./worldtasks/core.ts onTask)
+      const task = worldTaskOf(g);
+      mesh.visible = !(task && onTask(task, pos));
+      if (!mesh.visible) return;
       // a special find (PLAY-41) sparkles gold twice a second: the shared sparks, no draw call of its own
       if (specialOf(g.world.id) === kind) {
         if (Math.floor(time * 2) !== twinkled) { twinkled = Math.floor(time * 2); g.sparks.burst(pos.clone(), '#ffd95e', 4, 0.9); }

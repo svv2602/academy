@@ -197,6 +197,25 @@ export function taskFrame(show: Pick<WorldTaskShow, 'center' | 'facing' | 'exten
   return { cam: { target, yaw: show.facing + Math.PI, pitch: FRAME_PITCH, dist, catAt }, stand: { ...stand, facing } };
 }
 
+/**
+ * How far round an open task in the world (its `extent` round `center`) a find is not drawn, in m; towards the camera
+ * (behind the child, against `facing`) TASK_CLEAR_NEAR more: a find there stands over the tokens on the screen.
+ */
+export const TASK_CLEAR = 1, TASK_CLEAR_NEAR = 2;
+
+/**
+ * Whether a find at `p` stands on an open task in the world or between it and the camera: while the task is open it is
+ * not drawn and not taken there (src/game/collect-items.ts, src/game/daily-find.ts; a find covered a token of the winter feeder on an upright phone, 2026-12-12); it is back
+ * as it was once the task is over - found no more than before.
+ */
+export function onTask(show: Pick<WorldTaskShow, 'center' | 'facing' | 'extent'>, p: { x: number; z: number }): boolean {
+  const dx = p.x - show.center.x, dz = p.z - show.center.z;
+  const along = dx * Math.sin(show.facing) + dz * Math.cos(show.facing);     // + away from the camera
+  const across = dx * Math.cos(show.facing) - dz * Math.sin(show.facing);
+  const { side, depth } = show.extent;
+  return Math.abs(across) <= side + TASK_CLEAR && along <= depth + TASK_CLEAR && along >= -(depth + TASK_CLEAR + TASK_CLEAR_NEAR);
+}
+
 /** The task open in the world now, for the debug door (one at a time: a scene holds the heroine meanwhile). */
 const open = new WeakMap<object, WorldTaskShow>();
 

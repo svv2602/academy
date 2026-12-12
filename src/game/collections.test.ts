@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { defaultSave, worldState } from '../core/save';
 import { GRAVITY, tuning } from '../core/tuning';
 import { loadWorlds } from '../worlds';
-import { TASK_CLEAR, TASK_CLEAR_NEAR, createCollections, onTask, type CollectHost } from './collect-items';
-import { setWorldTask } from './worldtasks/core';
+import { createCollections, type CollectHost } from './collect-items';
+import { TASK_CLEAR, TASK_CLEAR_NEAR, onTask, setWorldTask } from './worldtasks/core';
 import { dailyState } from './daily-find';
 import { REGROW_MAX } from './regrow';
 import {

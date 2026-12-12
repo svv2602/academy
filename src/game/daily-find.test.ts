@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { defaultSave, worldState } from '../core/save';
 import { COLLECT, DAILY_PLACES } from '../worlds/fairy/collect';
 import { createDaily, dailyOf, dailyState, dayNumber } from './daily-find';
+import { setWorldTask } from './worldtasks/core';
 
 vi.mock('../core/audio', async (orig) => ({ ...(await orig<object>()), sfx: vi.fn() }));
 
@@ -42,6 +43,27 @@ describe('in the scene', () => {
     return g;
   }
   const shape = () => new THREE.BoxGeometry(0.2, 0.2, 0.2);
+
+  it('on an open task in the world: not drawn, not taken; the task over, it is back and taken as before', () => {
+    dailyState.day = '2026-11-21';
+    const g = host(), d = createDaily(g as never, shape, () => 2, () => new THREE.MeshBasicMaterial());
+    d.update(0.016, 0, true);
+    const at = d.at()!;
+    const mesh = () => g.scene.getObjectByName('daily-find')!;
+    expect(mesh().visible).toBe(true);
+    setWorldTask(g, { center: new THREE.Vector3(at.x, 0, at.z + 1), facing: 0, extent: { side: 1.5, depth: 1 } } as never);
+    d.update(0.016, 0, true);
+    expect(mesh().visible).toBe(false);
+    g.hero.root.position.set(at.x, 0, at.z);
+    d.update(0.016, 0, true);
+    expect(g.save.stash).toBeUndefined();
+    expect(g.ws.daily).toBeUndefined();
+    setWorldTask(g, null);
+    d.update(0.016, 0, true);
+    expect(g.save.stash).toEqual({ [at.kind]: 1 });
+    d.dispose();
+    dailyState.day = null;
+  });
 
   it('walked into while she is free: one into the stash, the day kept, nothing in the book; gone till tomorrow', () => {
     dailyState.day = '2026-11-21';
