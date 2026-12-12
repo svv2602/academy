@@ -609,9 +609,16 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
       // gear: the heroine's items (src/game/gear.ts), put on by the pictures of the trade's gifts as in the first world
       // burrow: the place of the forest's potion (./burrow.ts, part C2b of the cauldron) - where, its mouth's heading
       // episodes: the world's (tools/world-pass.mjs step 4e) - hide-and-seek with the owlet (PLAY-60); fork: the fork's wonder (./fork.ts)
-      more: { winterTracks: winterAsk, episodes: [owletEpisode(owletPlay), sproutsEpisode(sprouts, FRIENDS.find((f) => f.id === 'shustrik')!)], sprouts: sprouts.debug, fork: fork.debug, gear, burrow: { ...BURROW, shown: () => burrow.group.visible, colour: () => burrow.colour(), looking: () => burrow.looking(), mouth: { x: burrow.mouth.x, z: burrow.mouth.z }, peek: [PEEK_NEAR, PEEK_FAR], goal: () => burrowWaits() && firefliesHers() }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: FOREST_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
+      more: { episodes: [owletEpisode(owletPlay), sproutsEpisode(sprouts, FRIENDS.find((f) => f.id === 'shustrik')!)], sprouts: sprouts.debug, fork: fork.debug, gear, burrow: { ...BURROW, shown: () => burrow.group.visible, colour: () => burrow.colour(), looking: () => burrow.looking(), mouth: { x: burrow.mouth.x, z: burrow.mouth.z }, peek: [PEEK_NEAR, PEEK_FAR], goal: () => burrowWaits() && firefliesHers() }, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: FOREST_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // Pip (Season 2, src/game/pip-world.ts): shown, his mark, the step of his request, the pieces; start() taps him
         pip: pip.debug,
+        // the winter's step of the pass (tools/world-pass.mjs 5c): Shustrik's request in two talks - the nuts by the prints
+        // and «скільки?» first (`first`), then «чиї сліди?» in the world; the heaviest point of the plan of the seasons
+        // (the centre looking at the village) and the frozen stream
+        winterCheck: { key: WINTER_KEY, resident: 'shustrik', task: 'whose', first: { state: () => winterAsk.state, cheat: () => winterAsk.cheat() }, spots: [
+          { name: 'season-winter-village', where: 'the centre towards the village', x: ZONES.center.x - 6, z: ZONES.center.z - 1 },
+          { name: 'season-winter-stream', where: 'the frozen stream', x: ZONES.stream.x - 2, z: ZONES.stream.z - 3 },
+        ] },
         // the signpost (LEARN-40, src/game/signpost-world.ts): start(level, id?) sets a post at SIGN_POST, state(), solve/wrong/close
         signpost: signpostDebug(g, scope, SIGN_POST),
         // Pip's notes (src/game/notes-world.ts): shown, found (save.notes), the bookmark waiting, their places; read(id) taps

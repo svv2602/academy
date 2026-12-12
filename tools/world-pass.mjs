@@ -3341,7 +3341,9 @@ export async function playWorld(h, o = {}) {
   // solved: the stars and the sticker), and again: what was made stands in the pack; the draw calls at its points within
   // the budget; the summer pinned back. `winterCheck`: { key, resident, task, spots: [{ name, where, x, z, budget? }],
   // snowless?, mesh? (winterEntryProblems), cards? - `shown` of the task is the card of each thing to tap, in the order of
-  // `targets`: no card stands before another, and the task is played by taps on them instead of the cheat } ----
+  // `targets`: no card stands before another, and the task is played by taps on them instead of the cheat; first? - a
+  // request in two talks (the forest's nuts by the prints): { state(): { searching, counted }, cheat() } - the first talk
+  // lays a search, played through cheat(), its question on the panel answered by __game.cheat() } ----
   const winter = await g(() => window.__game.winterCheck ?? null);
   if (winter) {
     const enter = async () => {
@@ -3392,6 +3394,21 @@ export async function playWorld(h, o = {}) {
       // the way to the resident: before them, then their ask
       const beside = async (dx, dz) => stand(await g(([id, x, z]) => { const f = window.__game.npcs.find((n) => n.def.id === id); return { x: f.pos.x + x, z: f.pos.z + z }; }, [winter.resident, dx, dz]));
       await beside(2, 2);
+      if (winter.first) {
+        // the first talk: the search begins, nothing given yet; every place of it found as she would, by standing at it
+        await g((id) => window.__game.talk(id), winter.resident);
+        if (!(await gameUntil(() => window.__game.winterCheck.first.state().searching === true, null, 60))) fail(`winter: the first talk to ${winter.resident} began no search: ${JSON.stringify(await g(SCREEN_NOW))}`);
+        await rest('the search begun');
+        await gameSeconds(1.5); await shot('season-first');
+        if (!(await gameUntil(() => { const x = window.__game; if (x.inTask) return true; x.winterCheck.first.cheat(); return false; }, null, 90))) fail(`winter: the search done, no question on the panel: ${JSON.stringify(await g(() => window.__game.winterCheck.first.state()))}`);
+        const how = await g(() => window.__game.cheat());
+        if (how !== 'panel') fail(`winter: __game.cheat() did "${how}" on the question of the search, not the panel`);
+        if (!(await gameUntil(() => { const s = window.__game.winterCheck.first.state(); return s.counted && !s.searching; }, null, 30))) fail(`winter: the question answered, the search not over: ${JSON.stringify(await g(() => window.__game.winterCheck.first.state()))}`);
+        await rest('the first talk done');
+        const mid = await g((k) => ({ stars: window.__game.save.stars, sticker: window.__game.save.year?.stickers?.[k] ?? null }), winter.key);
+        if (mid.sticker || mid.stars !== stars0) fail(`winter: the first talk already gave the request: ${JSON.stringify(mid)} (${stars0} stars before)`);
+        await beside(2, 2);
+      }
       await g((id) => window.__game.talk(id), winter.resident);
       if (!(await gameUntil((k) => window.__game.worldTask?.state?.kind === k, winter.task, 60))) fail(`winter: talking to ${winter.resident} opened no task "${winter.task}": ${JSON.stringify(await g(SCREEN_NOW))}`);
       await gameUntil(() => window.__game.worldTask.state?.phase === 'input', null, 30);

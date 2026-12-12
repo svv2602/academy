@@ -11,14 +11,10 @@
 //   4. loaded again: the snowman stands by the fox in the pack of the winter (its mesh grows);
 //   5. the hub in its winter evening (18:00 pinned, the first world's artifact back): the first star, then the fox and the
 //      deer walk round the Tree; both cards of the customs open; the book's «Карта року»: twenty cells, the winter's
-//      sticker got, the cards pressed show their line;
-//   6. the forest's winter (src/worlds/forest/winter-request.ts), the forest done: snow and the pack of its winter, the
-//      cat's word of the snow kept; Shustrik's «Сліди на снігу» - his prints to the nuts, «скільки?» answered, then «чиї
-//      сліди?» (cards in the world): +3 stars, the sticker kept; in again - his heap of nuts in the pack.
+//      sticker got, the cards pressed show their line.
 // The summer is pinned back at the end (from the next load); the save keeps what the block won.
 
 import { blockerProblems } from './world-pass.mjs';
-import { WORLD_DONE } from './e2e-saves.mjs';
 
 const KEY = 'fairy:winter';   // src/worlds/fairy/index.ts WINTER_KEY
 
@@ -135,78 +131,7 @@ export async function seasonsBlock(x) {
     await tapOn('#year .yr-season[data-season=winter]'); await calm();
   }
   await closeBook();
-
-  // 6. the forest's winter
-  const forest = await forestWinter({ ...x, fail, rest, state, packMesh });
-
   await g(() => __game.season.set(null));
   if (errors.length) console.log(`seasons: ${mode}: ${errors.length} problem(s) so far`);
-  console.log(`seasons: the pack brought; the summer without snow; the winter pinned - ${s.snow} materials in snow, the cat's word said and kept; the fox's snowman of ${balls} balls - a wrong move (rung ${rung}), solved: +3 stars, the sticker kept; after a reload the snowman in the pack (${plain} -> ${made} vertices); the hub's winter evening - the first star, ${walk.of} carollers, both cards open; the map of the year - 20 cells, ${map.got.length} sticker, both cards; ${forest}`);
-}
-
-const FOREST_KEY = 'forest:winter';   // src/worlds/forest/winter-pack.ts WINTER_KEY
-
-/** Step 6: the forest's winter and Shustrik's request, the forest done (its chains finished); back to the first world. */
-async function forestWinter(x) {
-  const { g, gameFor, gameUntil, shot, calm, cameraRests, controlsBack, fail, rest, state, packMesh } = x;
-  const go = async (w) => {
-    if ((await g((w) => __game.travel(w), w)) !== true) fail(`the change of world to "${w}" was refused`);
-    if (!(await gameUntil((w) => { const x = __game; if (x.story?.active) x.story.skip?.(); if (x.flyoverPlayer?.active) x.flyoverPlayer.skip();
-      return x.world === w && !x.transitioning && !x.busy && !x.story?.active && !x.flyoverPlayer?.active; }, w, 90))) fail(`not in "${w}" after 90 s of game time`);
-  };
-  const forest = WORLD_DONE.forest().worlds.forest;
-  await g((f) => { __game.save.worlds.forest = f; }, forest);
-  await go('forest');
-  const s = await state();
-  if (s.now !== 'winter' || !(s.snow > 0)) fail(`the forest in the winter pinned: ${JSON.stringify(s)}`);
-  const plain = await packMesh();
-  if (!plain) fail('no pack of the forest\'s winter ("winter-pack") in the scene');
-  if (!(await gameUntil((k) => __game.save.year?.said?.[k] === true, FOREST_KEY, 40))) fail(`the cat's word of the forest's snow (forest_winter) was not said in 40 s of game time: ${JSON.stringify((await state()).year)}`);
-  await rest('the cat\'s word of the forest\'s snow');
-  const stars0 = await g(() => __game.save.stars);
-  const near = () => g(() => { const n = __game.npcs.find((n) => n.def.id === 'shustrik'); const h = n.def.heading ?? 0; __game.teleport(n.pos.x + Math.sin(h) * 6, n.pos.z + Math.cos(h) * 6); });
-  await near(); await cameraRests(); await calm(); await shot('season-forest-winter');
-
-  // the first talk: the prints over the snow to the nuts
-  await g(() => __game.talk('shustrik'));
-  await gameFor(() => __game.winterTracks?.state.searching === true, null, 60)
-    .catch(async () => fail(`talking to Shustrik began no search of the nuts in 60 s of game time: ${JSON.stringify(await g(() => ({ w: __game.winterTracks?.state ?? null, line: __game.line })))}`));
-  await rest('the search of the nuts begun');
-  await shot('season-forest-tracks');
-  // every nut found as she would, by standing at it; the last brings the question «скільки?» on the panel
-  if (!(await gameUntil(() => { if (__game.inTask) return true; __game.winterTracks.cheat(); return false; }, null, 90)))
-    fail(`the nuts found, no question of counting in 90 s of game time: ${JSON.stringify(await g(() => __game.winterTracks.state))}`);
-  await calm();
-  const how = await g(() => __game.cheat());
-  if (how !== 'panel') fail(`__game.cheat() did "${how}" on the question of counting, not the panel`);
-  await gameFor(() => __game.winterTracks.state.counted === true && !__game.winterTracks.state.searching, null, 30)
-    .catch(async () => fail(`the nuts counted, the search not over: ${JSON.stringify(await g(() => __game.winterTracks.state))}`));
-  await controlsBack(60, 'the nuts counted');
-  await rest('the nuts counted');
-  const counted = await g(() => ({ stars: __game.save.stars, sticker: __game.save.year?.stickers?.['forest:winter'] ?? null }));
-  if (counted.stars !== stars0 || counted.sticker) fail(`the first talk already gave the request: ${JSON.stringify(counted)} (${stars0} stars before)`);
-
-  // the second: whose prints, three cards in the world before him
-  await near();
-  await g(() => __game.talk('shustrik'));
-  await gameFor(() => __game.worldTask?.state?.kind === 'whose', null, 60)
-    .catch(async () => fail(`the second talk to Shustrik opened no «чиї сліди?» in 60 s of game time: ${JSON.stringify(await g(() => ({ task: __game.worldTask?.state ?? null, line: __game.line })))}`));
-  await gameFor(() => __game.worldTask.state?.phase === 'input', null, 30).catch(() => {});
-  await cameraRests(); await calm(); await shot('season-forest-whose');
-  for (const b of blockerProblems(await g(() => __game.worldTask.blockers?.() ?? null))) x.errors.push(`seasons: ${x.mode}: the cards of «чиї сліди?» not seen whole: ${b}`);
-  const done = await g(() => __game.cheat());
-  if (done !== 'world task') fail(`__game.cheat() did "${done}", not the task in the world`);
-  await controlsBack(60, 'whose prints');
-  await rest('whose prints');
-  const won = await g((k) => ({ stars: __game.save.stars, mem: __game.save.year?.stickers?.[k] ?? null, stored: JSON.parse(localStorage.getItem('amw-save') || '{}').year?.stickers?.[k] ?? null }), FOREST_KEY);
-  if (won.stars - stars0 !== 3) fail(`Shustrik's request gave ${won.stars - stars0} stars, 3 expected`);
-  if (won.mem !== true || won.stored !== true) fail(`the sticker of the forest's winter: ${JSON.stringify(won)}, kept in the save and the page's storage expected`);
-
-  // in again: his heap of nuts in the pack, no second request
-  await go('hub'); await go('forest');
-  const heap = await packMesh();
-  if (!(heap > plain)) fail(`in the forest again the pack of its winter has ${heap} vertices, as many as with no heap of nuts (${plain})`);
-  await near(); await cameraRests(); await calm(); await shot('season-forest-nuts');
-  await go('fairy');
-  return `the forest's winter - snow, the cat's word kept; Shustrik's nuts found and counted, whose prints solved: +3 stars, the sticker kept; in again the heap of nuts in the pack (${plain} -> ${heap} vertices)`;
+  console.log(`seasons: the pack brought; the summer without snow; the winter pinned - ${s.snow} materials in snow, the cat's word said and kept; the fox's snowman of ${balls} balls - a wrong move (rung ${rung}), solved: +3 stars, the sticker kept; after a reload the snowman in the pack (${plain} -> ${made} vertices); the hub's winter evening - the first star, ${walk.of} carollers, both cards open; the map of the year - 20 cells, ${map.got.length} sticker, both cards`);
 }
