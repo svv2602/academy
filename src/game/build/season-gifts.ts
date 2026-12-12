@@ -230,12 +230,13 @@ export function seasonGeometry(shape: SeasonShape): { body: THREE.BufferGeometry
         ball(0.05, -0.13, 0.86, 0.12, '#e0404f'), ball(0.045, 0.12, 0.88, 0.12, '#4a6bdf')]) };
     }
     case 'kite': {
-      // a kite on a stick stuck in the ground, as if it had just come down: a diamond of four colours, its sticks, a tail of bows
+      // a kite on a stick stuck in the ground, as if it had just come down: a diamond of two halves, rose and sky, split along
+      // its one long stick (no cross stick and no quarters: their lines would draw a cross - the rule of signs), a tail of bows
       const cy = 1.25, k = 0.3;
-      const tri = (a: number, c: string) => coloured(new THREE.CylinderGeometry(k, k, 0.02, 1, 1, false, a, Math.PI / 2).rotateX(Math.PI / 2).translate(0, cy, 0), c);
+      const half = (a: number, c: string) => coloured(new THREE.CylinderGeometry(k, k, 0.02, 2, 1, false, a, Math.PI).rotateX(Math.PI / 2).translate(0, cy, 0), c);
       return { body: merge([post(0.02, 1.0, 0, 0, -0.03, P.woodDark), box(0.14, 0.04, 0.14, 0, 0, -0.03, P.woodDark),
-        tri(0, P.rose), tri(Math.PI / 2, P.gold), tri(Math.PI, P.sky), tri(Math.PI * 1.5, P.lilac),
-        box(0.015, k * 2, 0.015, 0, cy - k, 0.015, P.woodDark), box(k * 2, 0.015, 0.015, 0, cy, 0.015, P.woodDark),
+        half(0, P.rose), half(Math.PI, P.sky),
+        box(0.015, k * 2, 0.015, 0, cy - k, 0.015, P.woodDark),
         ...[0, 1, 2, 3].flatMap((i) => [bar(0.03 * (i % 2 ? 1 : -1), cy - k - 0.14 * i, 0.03 * (i % 2 ? -1 : 1), cy - k - 0.14 * (i + 1), 0.02, 0.012, P.ink),
           gem(0.035, 0, cy - k - 0.14 * (i + 1), 0.02, [P.rose, P.gold, P.sky, P.lilac][i])])]) };
     }
