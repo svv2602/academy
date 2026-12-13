@@ -392,7 +392,7 @@ export function episodesPassProblems(report, id, ids = null) {
  * `seasons`: every one the world must have played.
  */
 export const SEASONS_PASSES = [
-  { part: 'forest-seasons', world: 'forest', seasons: ['winter', 'spring', 'autumn'] },
+  { part: 'forest-seasons', world: 'forest', seasons: ['winter', 'spring', 'summer', 'autumn'] },
   { part: 'sea-seasons', world: 'sea', seasons: ['winter', 'spring', 'summer', 'autumn'] },
   { part: 'sweet-seasons', world: 'sweet', seasons: ['winter', 'spring', 'summer', 'autumn'] },
 ];
