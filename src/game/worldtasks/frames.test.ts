@@ -25,6 +25,7 @@ import { fryThings, generateFry } from '../../worlds/sea/fry';
 import { showNumberBubblesInWorld } from '../../worlds/sea/number-bubbles';
 import { drawScales } from '../../worlds/sweet/scales';
 import { ACORNS_LOOK } from '../../worlds/forest/autumn-request';
+import { BERRY_LOOK } from '../../worlds/forest/summer-request';
 import { createWorldScope } from '../scope';
 import { generate as compare } from '../tasks/compare';
 import { generate as order } from '../tasks/order';
@@ -132,6 +133,8 @@ const KINDS: Record<string, (level: number, upright: boolean) => Framed> = {
 const LOOKS: Record<string, (level: number, upright: boolean) => Framed> = {
   // the forest's boxes of acorns (src/worlds/forest/autumn-request.ts): lower than the sheaves, the frame nearer
   'showHarvestInWorld/acorns': (l, upright) => showHarvestInWorld(new THREE.Scene(), generateHarvest(l, createRng(`f-acorns-${l}`), { ask: 'shustrik_acorns_ask' as never, tens: 'forest_acorns_hint_1' as never, together: 'h2_tens' }, ACORNS_LOOK), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope(), upright, look: ACORNS_LOOK }),
+  // the forest's baskets of berries (src/worlds/forest/summer-request.ts)
+  'showComposeInWorld/berries': (l) => showComposeInWorld(new THREE.Scene(), generateCompose(l, createRng(`f-berries-${l}`)), { x: 0, z: 0, facing: 0 }, hooks, { groundY: flat, reach: 60, scope: scope(), look: BERRY_LOOK }),
 };
 /** Shows of a test world, not played by a child: the probe world's tally (src/worlds/probe). */
 const NOT_A_CHILDS = ['showTallyInWorld'];

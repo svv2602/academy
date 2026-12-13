@@ -20,12 +20,14 @@ const LEAF_COLOURS = ['#e0a040', '#e08a3c', '#c8553d', '#d9b65a'];
 export const PETAL_COLOURS = ['#f6c6d6', '#f2dbe4', '#e9a8c0', '#efe6ea'];
 
 /** The falling leaves: points that fall and sway, wrapped round `uCenter` in the shader. */
-/** m: a leaf's size, a spring's petal's (smaller: a petal of the blossom, the lead's word of 2026-12-12). */
-export const LEAF_SIZE = 0.16, PETAL_SIZE = 0.07;
+/** The summer's own (`summerThings`, src/game/season.ts): the fluff of dandelions and poplars, white and cream, in place of the leaves. */
+export const FLUFF_COLOURS = ['#fbfaf3', '#f4f0e2', '#ffffff', '#efeadb'];
+/** m: a leaf's size, a spring's petal's (smaller: a petal of the blossom, the lead's word of 2026-12-12), a summer's fluff's. */
+export const LEAF_SIZE = 0.16, PETAL_SIZE = 0.07, FLUFF_SIZE = 0.09;
 /** m from the camera within which a falling one fades out (none drawn as a plate across the lens). */
 export const LEAF_NEAR = [1.2, 2.5] as const;
 
-export function fallingLeaves(scene: THREE.Scene, n = LEAVES_N, seed = 29, colours: readonly string[] = LEAF_COLOURS, size = LEAF_SIZE) {
+export function fallingLeaves(scene: THREE.Scene, n = LEAVES_N, seed = 29, colours: readonly string[] = LEAF_COLOURS, size = LEAF_SIZE, fluff = false) {
   const rnd = mulberry32(seed);
   const pos = new Float32Array(n * 3), aSeed = new Float32Array(n), col = new Float32Array(n * 3);
   const c = new THREE.Color();
@@ -49,8 +51,12 @@ export function fallingLeaves(scene: THREE.Scene, n = LEAVES_N, seed = 29, colou
       void main(){
         vec3 p = position;
         // falls about 0.5 m a second, sways side to side as a leaf does, from the top again when down
-        p.y = mod(p.y - uTime * (0.4 + fract(aSeed) * 0.3), uTop);
-        p.x += sin(uTime * 1.3 + aSeed) * 0.6; p.z += cos(uTime * 1.1 + aSeed * 1.7) * 0.6;
+        ${fluff
+    // a fluff sinks slowly and drifts far on the air, rising now and then
+    ? `p.y = mod(p.y - uTime * (0.12 + fract(aSeed) * 0.1) + sin(uTime * 0.5 + aSeed) * 0.4, uTop);
+        p.x += sin(uTime * 0.35 + aSeed) * 2.0; p.z += cos(uTime * 0.3 + aSeed * 1.7) * 2.0;`
+    : `p.y = mod(p.y - uTime * (0.4 + fract(aSeed) * 0.3), uTop);
+        p.x += sin(uTime * 1.3 + aSeed) * 0.6; p.z += cos(uTime * 1.1 + aSeed * 1.7) * 0.6;`}
         p.xz = uCenter.xz + mod(p.xz - uCenter.xz + uBox * 0.5, uBox) - uBox * 0.5;
         p.y += uCenter.y;
         vec4 mv = viewMatrix * vec4(p, 1.0);
@@ -66,8 +72,15 @@ export function fallingLeaves(scene: THREE.Scene, n = LEAVES_N, seed = 29, colou
     fragmentShader: `
       varying vec3 vColor; varying float vA; varying float vTurn;
       void main(){
-        // a leaf: a pointed oval, turning as it falls (its width with the cosine of its turn)
         vec2 q = gl_PointCoord - 0.5;
+        ${fluff
+    // a fluff: a soft round tuft, brightest at its seed
+    ? `float f = length(q) * 2.0;
+        if (f > 1.0) discard;
+        gl_FragColor = vec4(vColor, vA * (1.0 - f * f) * 0.9);
+        return;`
+    : ''}
+        // a leaf: a pointed oval, turning as it falls (its width with the cosine of its turn)
         float s = sin(vTurn), c = cos(vTurn);
         q = vec2(c * q.x - s * q.y, s * q.x + c * q.y);
         q.x /= max(0.25, abs(cos(vTurn * 0.7)));
@@ -89,13 +102,15 @@ export function fallingLeaves(scene: THREE.Scene, n = LEAVES_N, seed = 29, colou
 export const FOREST_SNOWFALL: MotesLook = { color: [1, 1, 1], size: [0.07, 0.07], height: [0, 9], night: 0, fall: 0.7, seed: 17 };
 
 /**
- * The motes and the leaves in the scene (in the winter the snowflakes alone, in the spring petals in place of the leaves);
+ * The motes and the leaves in the scene (in the winter the snowflakes alone, in the spring petals in place of the leaves,
+ * in a summer of its own - `ownSummer`, the real summer: src/game/season.ts `summerThings` - fluff);
  * `update` every frame: where she is, the screen's scale of a point.
  */
-export function buildAir(scene: THREE.Scene, season: Season = 'summer') {
+export function buildAir(scene: THREE.Scene, season: Season = 'summer', ownSummer = false) {
   const winter = season === 'winter';
   const m = motes(scene, MOTES_N, 0, winter ? FOREST_SNOWFALL : FOREST_MOTES);
-  const l = winter ? null : (season === 'spring' ? fallingLeaves(scene, LEAVES_N, 29, PETAL_COLOURS, PETAL_SIZE) : fallingLeaves(scene));
+  const l = winter ? null : season === 'spring' ? fallingLeaves(scene, LEAVES_N, 29, PETAL_COLOURS, PETAL_SIZE)
+    : ownSummer ? fallingLeaves(scene, LEAVES_N, 29, FLUFF_COLOURS, FLUFF_SIZE, true) : fallingLeaves(scene);
   return {
     leaves: l?.pts ?? null,
     update(at: THREE.Vector3, renderer: { domElement: { height: number } }, camera: THREE.PerspectiveCamera) {

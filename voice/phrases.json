@@ -1016,6 +1016,8 @@
  "shustrik_acorns_ask@Leda": ["Під дубом нападало жолудів! Я склав їх у коробочки по десять. Скільки жолудів тут усього?", "joy", "shustrik", "seasons"],
  "shustrik_acorns_thanks@Leda": ["Дякую! Тепер у мене запас на всю осінь.", "joy", "shustrik", "seasons"],
  "forest_acorns_hint_1@Leda": ["Спершу полічи коробочки: десять, двадцять, тридцять… А потім додай окремі жолуді.", "warm", "shustrik", "seasons"],
+ "kolyuchka_berries_ask@Leda": ["Пирх! Я назбирав суниць для своїх їжачат. Допоможи докласти ягідок у кошик!", "joy", "kolyuchka", "seasons"],
+ "kolyuchka_berries_thanks@Leda": ["Пирх! Тепер суниць вистачить усім моїм їжачатам. Дякую!", "joy", "kolyuchka", "seasons"],
  "mertsal_birds_ask@Charon": ["Пташки відлітають у вирій! Деякі сядуть перепочити на жердинку, а решта полетить далі.", "joy", "mertsal", "seasons"],
  "mertsal_birds_q@Charon": ["Скільки пташок полетіло далі?", "warm", "mertsal", "seasons"],
  "mertsal_birds_thanks@Charon": ["Правильно! Хай їм щастить у дорозі — навесні повернуться.", "warm", "mertsal", "seasons"],

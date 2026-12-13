@@ -41,11 +41,12 @@ export const GLADES_FREE = 0.6;
  * `o.at` - the distances to try (GLADES_AT); `o.view` - [from, to] m behind the middle, on the child's side: the way the
  * task's camera looks along (src/game/worldtasks/core.ts taskFrame, 3-4 m up), no trunk within GLADES_FREE + `o.crown` m
  * of it (a crown's reach: the camera stood in one, its leaves before the cards); `o.round` - every turn round him, not
- * only the half before him; `o.avoid` - round places the whole footprint keeps out of (another's call to play).
+ * only the half before him; `o.avoid` - round places the whole footprint keeps out of (another's call to play); `o.free` - a
+ * margin of the world's own (negative - not there), for the footprint and the camera's way (a hedge not yet a collider).
  */
-export function gladesPlace(n: Pick<Npc, 'pos'> & { def: Pick<Npc['def'], 'heading'> }, o: { at?: readonly number[]; view?: readonly [number, number]; crown?: number; round?: boolean; avoid?: readonly { x: number; z: number; r: number }[]; edge?: number } = {}): GladesPlace {
+export function gladesPlace(n: Pick<Npc, 'pos'> & { def: Pick<Npc['def'], 'heading'> }, o: { at?: readonly number[]; view?: readonly [number, number]; crown?: number; round?: boolean; avoid?: readonly { x: number; z: number; r: number }[]; edge?: number; free?: (x: number, z: number) => number } = {}): GladesPlace {
   const margin = (x: number, z: number) => Math.min(pathDist(x, z) - 2.2, streamDist(x, z) - STREAM_HALF - 1.2,
-    ...colliders.map((c) => Math.hypot(x - c.x, z - c.z) - c.r - 1.2), ...(o.avoid ?? []).map((c) => Math.hypot(x - c.x, z - c.z) - c.r));
+    ...colliders.map((c) => Math.hypot(x - c.x, z - c.z) - c.r - 1.2), ...(o.avoid ?? []).map((c) => Math.hypot(x - c.x, z - c.z) - c.r), o.free?.(x, z) ?? Infinity);
   const crown = o.crown ?? 1;
   const trunks = (x: number, z: number) => Math.min(Infinity, ...colliders.map((c) => Math.hypot(x - c.x, z - c.z) - c.r - crown));
   const dists = o.at ?? GLADES_AT;
@@ -59,7 +60,7 @@ export function gladesPlace(n: Pick<Npc, 'pos'> & { def: Pick<Npc['def'], 'headi
       let m = Infinity;
       for (const s of [-2.4, -1.2, 0, 1.2, 2.4]) for (const t of [-1, 0, 1]) m = Math.min(m, margin(x + sx * s + Math.sin(a) * t, z + sz * s + Math.cos(a) * t));
       // the camera's way: away from him (the child's side), as wide as the cards
-      if (o.view) for (let t = o.view[0]; t <= o.view[1]; t += 0.75) for (const s of [-1.2, 0, 1.2]) { const px = x + sx * s + Math.sin(a) * t, pz = z + sz * s + Math.cos(a) * t; m = Math.min(m, trunks(px, pz), rim(px, pz)); }
+      if (o.view) for (let t = o.view[0]; t <= o.view[1]; t += 0.75) for (const s of [-1.2, 0, 1.2]) { const px = x + sx * s + Math.sin(a) * t, pz = z + sz * s + Math.cos(a) * t; m = Math.min(m, trunks(px, pz), rim(px, pz), o.free?.(px, pz) ?? Infinity); }
       if (m > bm) { bm = m; best = { x, z, facing: a + Math.PI }; }
     }
     if (best) return best;

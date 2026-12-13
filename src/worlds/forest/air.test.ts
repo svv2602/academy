@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { FOREST_SNOWFALL, LEAVES_N, MOTES_N, PETAL_COLOURS, PETAL_SIZE, buildAir } from './air';
+import { FLUFF_COLOURS, FLUFF_SIZE, FOREST_SNOWFALL, LEAVES_N, MOTES_N, PETAL_COLOURS, PETAL_SIZE, buildAir } from './air';
 
 describe('the air of the forest', () => {
   it('motes and falling leaves: two draws of points round her, no triangles, no shadow; they follow her', () => {
@@ -37,5 +37,19 @@ describe('the air of the forest', () => {
     const m = air.leaves!.material as THREE.ShaderMaterial;
     expect(m.uniforms.uSize.value).toBe(PETAL_SIZE);
     expect(m.vertexShader).toContain('-mv.z);');
+  });
+
+  it('in a summer of its own: fluff in place of the leaves - the same pool, white, slow and round; the usual summer keeps its leaves', () => {
+    const scene = new THREE.Scene(), air = buildAir(scene, 'summer', true);
+    expect(scene.children.filter((c) => (c as THREE.Points).isPoints)).toHaveLength(2);
+    const col = air.leaves!.geometry.getAttribute('aColor'), want = new THREE.Color(FLUFF_COLOURS[0]);
+    expect([col.getX(0), col.getY(0), col.getZ(0)].map((v) => +v.toFixed(4))).toEqual([want.r, want.g, want.b].map((v) => +v.toFixed(4)));
+    const m = air.leaves!.material as THREE.ShaderMaterial;
+    expect(m.uniforms.uSize.value).toBe(FLUFF_SIZE);
+    expect(m.fragmentShader).toContain('length(q)');
+    expect(m.vertexShader).toContain('-mv.z);');
+    const plain = buildAir(new THREE.Scene(), 'summer').leaves!.material as THREE.ShaderMaterial;
+    expect(plain.fragmentShader).not.toContain('length(q)');
+    expect(plain.uniforms.uSize.value).not.toBe(FLUFF_SIZE);
   });
 });

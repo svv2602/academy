@@ -62,6 +62,8 @@ describe('the seasons of the worlds (WORLD-31)', () => {
 
   it('the summer of a place made for it is its own (4); every other place keeps the summer it had (0)', () => {
     expect(SUMMER_LOOK.has('fairy')).toBe(true);
+    // the forest's summer of its own (its leaves a deeper green), with Kolyuchka's «Ягоди» (src/worlds/forest/summer-request.ts)
+    expect(SUMMER_LOOK.has('forest')).toBe(true);
     expect(enterSeason('fairy', {}, day(6))).toBe('summer');
     expect(uSeason.value).toBe(4);
     expect(enterSeason('reserve', {}, day(6))).toBe('summer');

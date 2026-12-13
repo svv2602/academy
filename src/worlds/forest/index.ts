@@ -50,11 +50,13 @@ import { WINTER_KEY, buildWinterPack, winterUnder } from './winter-pack';
 import { createWinterRequest } from './winter-request';
 import { ACORNS_CLEAR, AUTUMN_KEY, acornsPlace, createAutumnRequest } from './autumn-request';
 import { GLADES_CLEAR, SPRING_KEY, createSpringRequest, gladesPlace } from './spring-request';
+import { BERRIES_CLEAR, SUMMER_KEY, berriesPlace, createSummerRequest } from './summer-request';
+import { SUMMER_MADE, buildBerryBaskets, buildDragonflies, buildStrawberries, basketsBeside, strawberryPlaces } from './summer-things';
 import { buildAutumnPack, buildSpringPack } from './season-pack';
 import { meetCustom } from '../../game/year-map';
 import { seasonsHere } from '../../game/season-pack';
 import type { SpokenKey } from '../../ui/strings';
-import { isWinter, season as seasonNow } from '../../game/season';
+import { isWinter, season as seasonNow, summerThings } from '../../game/season';
 import { coverScene } from '../../game/snow';
 import { KERB_FLOWERS, kerbGeometries, placeKerb } from './kerb';
 import { buildCritters } from './critters';
@@ -278,7 +280,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   // in the spring (step 5) the berries of the bushes are not ripe yet: taken out the same way - their triangles are the
   // spring's pack's (the lead's budget of 2026-12-12, ./season-pack.ts)
   // in the autumn (step 7) no flower blooms: the flowers of the undergrowth and of the paths' edges taken out the same way
-  const winter = isWinter(), under = winterUnder(L.plants.length), spring = seasonNow.now === 'spring', autumn = seasonNow.now === 'autumn';
+  const winter = isWinter(), under = winterUnder(L.plants.length), spring = seasonNow.now === 'spring', autumn = seasonNow.now === 'autumn', summer = seasonNow.now === 'summer';
   const flowers = new Set([FLOWERS, L.plants.length + KERB_FLOWERS]);
   const unripe = PLANTS.findIndex((p) => p[0] === 'plants/BushBerries_1');
   // and the ground of Yasen's glades of snowdrops is clear of the undergrowth (a bush stood on them): taken out after
@@ -290,8 +292,12 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   // where Shustrik's stash stands once «Жолуді» is done: before him on his left, turned as he is
   const stashAt = { x: squirrelDef.x + Math.sin(squirrelDef.heading) * 1.4 + Math.cos(squirrelDef.heading) * 1.3, z: squirrelDef.z + Math.cos(squirrelDef.heading) * 1.4 - Math.sin(squirrelDef.heading) * 1.3, facing: squirrelDef.heading };
   const acorns = autumn ? acornsPlace({ pos: { x: squirrelDef.x, z: squirrelDef.z }, def: { heading: squirrelDef.heading } } as never) : null;
+  // in the summer the ground of Kolyuchka's baskets of berries, the same way (off the maze he guards)
+  const hedgehogDef = FRIENDS.find((f) => f.id === 'kolyuchka')!;
+  const berries = summer ? berriesPlace({ pos: { x: hedgehogDef.x, z: hedgehogDef.z }, def: { heading: hedgehogDef.heading } } as never) : null;
   const offGlades = (p: { x: number; z: number }) => (!glades || Math.hypot(p.x - glades.x, p.z - glades.z) > GLADES_CLEAR)
-    && (!acorns || Math.hypot(p.x - acorns.x, p.z - acorns.z) > ACORNS_CLEAR);
+    && (!acorns || Math.hypot(p.x - acorns.x, p.z - acorns.z) > ACORNS_CLEAR)
+    && (!berries || Math.hypot(p.x - berries.x, p.z - berries.z) > BERRIES_CLEAR);
   const undergrowth = buildUndergrowth(scene, [...L.plants, ...kerbGeometries()],
     [...placePlants(undefined, clearOf), ...placeKerb(L.plants.length, clearOf)].filter((p) => (!winter || !under.has(p.k)) && (!spring || p.k !== unripe) && (!autumn || !flowers.has(p.k)) && offGlades(p)),
     flowers);
@@ -302,7 +308,14 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   const grass = buildGrass(scene, winter ? [] : placeGrass(clearOf));
   grass.mesh.visible = !winter;
   // the motes of light and the falling leaves round her (./air.ts): points, wrapped in the shader; in the winter snowflakes
-  const air = buildAir(scene, seasonNow.now);
+  const air = buildAir(scene, seasonNow.now, summerThings());
+  // the summer's own things (./summer-things.ts), in the real summer only: wild strawberries in the grass by the paths -
+  // none near Kolyuchka's baskets nor in the frame of their task (their berries are counted) - and dragonflies over the
+  // stream, hidden while a task of the world is played
+  const strawberries = summerThings() ? buildStrawberries(scene, strawberryPlaces(berries), groundY) : null;
+  const dragonflies = summerThings() ? buildDragonflies(scene, groundY) : null;
+  if (strawberries) scope.own(strawberries.dispose);
+  if (dragonflies) scope.own(dragonflies.dispose);
   // the robins on the crowns round the glades and the squirrels between the trees' feet (./critters.ts): no task's
   const critters = buildCritters(g, leafyTrees());
   // butterflies over the glades with no magic too (the liveliness of worlds 2-5): the game's one flock, no draw of their
@@ -485,7 +498,17 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
   const springAsk = createSpringRequest(g, scope, (show) => player.play(show), glades);
   // Shustrik's request of the autumn, «Жолуді» (./autumn-request.ts): boxes of ten acorns before him; the winter's in the winter
   const autumnAsk = createAutumnRequest(g, scope, (show) => player.play(show), acorns);
-  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES, wings: WINGS, season: { shustrik: autumn ? autumnAsk : winterAsk.ask, yasen: springAsk } });
+  // Kolyuchka's request of the summer, «Ягоди» (./summer-request.ts): how many berries go into the second basket; solved,
+  // his two full baskets stand by him (./summer-things.ts) - at once and at every entry of the summer after
+  const basketsAt = basketsBeside(hedgehogDef);
+  const baskets = () => {
+    scope.own(buildBerryBaskets(scene, basketsAt, groundY).dispose);
+    for (const b of basketsAt) colliders.push({ x: b.x, z: b.z, r: 0.45 });
+    return true;
+  };
+  let basketed = summer && save.year?.stickers?.[SUMMER_KEY] === true && baskets();
+  const summerAsk = createSummerRequest(g, scope, (show) => player.play(show), berries, () => { basketed ||= baskets(); });
+  const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES, wings: WINGS, season: { shustrik: autumn ? autumnAsk : winterAsk.ask, yasen: springAsk, kolyuchka: summerAsk } });
   stepDone = dialogue.stepDone;
 
   // ----- the tour, the finale -----
@@ -653,7 +676,7 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
       }),
       animate: (dt, time) => { clouds.update(dt); flies.update(time); player.update(time); hubWay.update(time); secrets.animate(dt); },
       focusDist: () => 6.5,
-      beforeRender: (hp) => { sky.sun.position.copy(hp).add(sky.sunOffset); sky.sun.target.position.copy(hp); scenery.shadows(hp.x, hp.z); undergrowth.near(hp.x, hp.z); grass.near(hp.x, hp.z, worldTaskOf(g)); air.update(hp, g.renderer, g.camera); },
+      beforeRender: (hp) => { sky.sun.position.copy(hp).add(sky.sunOffset); sky.sun.target.position.copy(hp); scenery.shadows(hp.x, hp.z); undergrowth.near(hp.x, hp.z); grass.near(hp.x, hp.z, worldTaskOf(g)); air.update(hp, g.renderer, g.camera); if (dragonflies) dragonflies.mesh.visible = !worldTaskOf(g); },
     },
     debug: {
       npcs,
@@ -686,6 +709,14 @@ function buildForest(g: Game, L: ForestModels, sky: WorldSky, scope: WorldScope)
             kept: { x: stashAt.x + Math.sin(stashAt.facing) * 3, z: stashAt.z + Math.cos(stashAt.facing) * 3, look: { x: stashAt.x, z: stashAt.z } }, spots: [
             { name: 'season-autumn-village', where: 'the centre towards the village', x: ZONES.center.x - 6, z: ZONES.center.z - 1 },
             { name: 'season-autumn-oak', where: 'the Old Oak and its acorns', x: ZONES.oak.x, z: ZONES.oak.z + OAK_MEET + 3, look: ZONES.oak },
+          ] },
+          // the summer - the forest's usual season, no word of the cat: Kolyuchka's baskets of berries in the world (to the
+          // top level of «Склад числа»), the heaviest point, the Old Oak; what was made - his two full baskets, a mesh of
+          // their own, seen from 3 m before him
+          summer: { key: SUMMER_KEY, resident: 'kolyuchka', task: 'compose', word: false, mesh: SUMMER_MADE,
+            kept: { x: hedgehogDef.x + Math.sin(hedgehogDef.heading) * 3, z: hedgehogDef.z + Math.cos(hedgehogDef.heading) * 3, look: { x: hedgehogDef.x, z: hedgehogDef.z } }, spots: [
+            { name: 'season-summer-village', where: 'the centre towards the village', x: ZONES.center.x - 6, z: ZONES.center.z - 1 },
+            { name: 'season-summer-oak', where: 'the Old Oak', x: ZONES.oak.x, z: ZONES.oak.z + OAK_MEET + 3, look: ZONES.oak },
           ] },
         },
         // the signpost (LEARN-40, src/game/signpost-world.ts): start(level, id?) sets a post at SIGN_POST, state(), solve/wrong/close

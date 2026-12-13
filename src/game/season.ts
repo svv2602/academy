@@ -89,7 +89,7 @@ const SEASON_CODE: Readonly<Record<Season, number>> = { summer: 0, winter: 1, sp
  * осени - можно менять лето»): their leaves take the summer's deeper green (`uSeason` 4, src/game/snow.ts). Every other
  * place keeps the summer it always had (0).
  */
-export const SUMMER_LOOK: ReadonlySet<string> = new Set(['fairy', 'hub', 'glade']);
+export const SUMMER_LOOK: ReadonlySet<string> = new Set(['fairy', 'hub', 'glade', 'forest']);
 const SUMMER_OWN = 4;
 /** The place entered shows a summer of its own (`SUMMER_LOOK`): its leaves are of the summer (in a season it is not made for too). */
 export const ownSummer = () => season.now === 'summer' && SUMMER_LOOK.has(season.place);

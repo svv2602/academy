@@ -63,6 +63,9 @@ const uk = {
   shustrik_acorns_thanks: 'Дякую! Тепер у мене запас на всю осінь.',
   forest_acorns_hint_1: 'Спершу полічи коробочки: десять, двадцять, тридцять… А потім додай окремі жолуді.',
   forest_autumn: 'Осінь у лісі! Листя руде й жовте, а під дубом — жолуді.',
+  // --- the summer of the forest: Kolyuchka's «Ягоди» (src/worlds/forest/summer-request.ts); no word of the cat in the summer
+  kolyuchka_berries_ask: 'Пирх! Я назбирав суниць для своїх їжачат. Допоможи докласти ягідок у кошик!',
+  kolyuchka_berries_thanks: 'Пирх! Тепер суниць вистачить усім моїм їжачатам. Дякую!',
   // --- the autumn of the Sky Islands (step 7): Mertsal's «Відліт птахів» (src/worlds/sky/autumn-request.ts), the cat's word
   mertsal_birds_ask: 'Пташки відлітають у вирій! Деякі сядуть перепочити на жердинку, а решта полетить далі.',
   mertsal_birds_q: 'Скільки пташок полетіло далі?',
@@ -106,6 +109,7 @@ const spoken = {
   chirika_feed_ask: 'joy', chirika_feed_thanks: 'joy', sky_winter: 'joy',
   yasen_snowdrops_ask: 'warm', yasen_snowdrops_thanks: 'warm', forest_spring: 'joy', forest_autumn: 'joy',
   shustrik_acorns_ask: 'joy', shustrik_acorns_thanks: 'joy', forest_acorns_hint_1: 'warm',
+  kolyuchka_berries_ask: 'joy', kolyuchka_berries_thanks: 'joy',
   mertsal_birds_ask: 'joy', mertsal_birds_q: 'warm', mertsal_birds_thanks: 'warm', sky_autumn: 'joy',
   veterok_birds_ask: 'joy', veterok_birds_q: 'warm', veterok_birds_thanks: 'joy', sky_spring: 'joy',
 } as const satisfies Record<keyof typeof uk, VoiceStyle>;
@@ -121,6 +125,7 @@ const cast = {
   yasen_snowdrops_ask: { world: 'forest', who: 'yasen' }, yasen_snowdrops_thanks: { world: 'forest', who: 'yasen' },
   shustrik_acorns_ask: { world: 'forest', who: 'shustrik' }, shustrik_acorns_thanks: { world: 'forest', who: 'shustrik' },
   forest_acorns_hint_1: { world: 'forest', who: 'shustrik' },
+  kolyuchka_berries_ask: { world: 'forest', who: 'kolyuchka' }, kolyuchka_berries_thanks: { world: 'forest', who: 'kolyuchka' },
   mertsal_birds_ask: { world: 'sky', who: 'mertsal' }, mertsal_birds_q: { world: 'sky', who: 'mertsal' }, mertsal_birds_thanks: { world: 'sky', who: 'mertsal' },
   veterok_birds_ask: { world: 'sky', who: 'veterok' }, veterok_birds_q: { world: 'sky', who: 'veterok' }, veterok_birds_thanks: { world: 'sky', who: 'veterok' },
   queen_amulet: { world: 'fairy', who: 'queen' },

@@ -1,0 +1,76 @@
+// @vitest-environment happy-dom
+/**
+ * The summer's own things of the forest (./summer-things.ts): the wild strawberries in the grass - none near Kolyuchka's
+ * baskets of «Ягоди» nor in their frame -, and the dragonflies over the stream.
+ */
+import { afterEach, describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { MAZE_IN, inMaze } from './layout';
+import { placeTrees } from './scenery';
+import { berriesPlace } from './summer-request';
+import { DRAGONFLIES_N, STRAWBERRIES_N, STRAWBERRIES_OFF, buildDragonflies, buildStrawberries, dragonflyHomes, inBerriesFrame, strawberryGeometry, strawberryPlaces } from './summer-things';
+import { colliders, pathDist, streamDist } from './terrain';
+
+const hedgehog = { pos: { x: MAZE_IN.x + 3.25, z: MAZE_IN.z - 2 }, def: { heading: -1.6 } };
+const trees = () => { const { trees } = placeTrees(); for (const t of trees) colliders.push({ x: t.x, z: t.z, r: 0.45 * t.s }); return trees; };
+
+afterEach(() => { colliders.length = 0; });
+
+describe('the wild strawberries in the grass', () => {
+  it('grow by the paths, off the trunks and the maze; none near the baskets of «Ягоди» nor in their frame', () => {
+    const ts = trees(), at = berriesPlace(hedgehog as never), places = strawberryPlaces(at);
+    expect(places.length).toBeGreaterThan(STRAWBERRIES_N * 0.8);
+    for (const p of places) {
+      expect(Math.hypot(p.x - at.x, p.z - at.z)).toBeGreaterThanOrEqual(STRAWBERRIES_OFF);
+      expect(inBerriesFrame(p.x, p.z, at)).toBe(false);
+      expect(inMaze(p.x, p.z)).toBe(false);
+      expect(pathDist(p.x, p.z)).toBeLessThan(6);
+      expect(streamDist(p.x, p.z)).toBeGreaterThan(1.5);
+      for (const c of ts) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(0.45 * c.s);
+    }
+  });
+
+  it('the frame of the task is the camera\'s: before it, not behind it nor far aside', () => {
+    const at = { x: 0, z: 0, facing: 0 };
+    expect(inBerriesFrame(0, 4, at)).toBe(true);     // past the baskets, in the picture
+    expect(inBerriesFrame(3, 6, at)).toBe(true);
+    expect(inBerriesFrame(0, -10, at)).toBe(false);  // behind the camera
+    expect(inBerriesFrame(20, -3, at)).toBe(false);  // far aside
+  });
+
+  it('a clump is low and light, one instanced mesh for all', () => {
+    const g = strawberryGeometry();
+    g.computeBoundingBox();
+    expect(g.boundingBox!.max.y).toBeLessThan(0.3);
+    expect(g.getAttribute('position').count / 3).toBeLessThan(400);
+    const scene = new THREE.Scene(), s = buildStrawberries(scene, strawberryPlaces(null), () => 0);
+    expect(scene.children).toEqual([s.mesh]);
+    expect(s.mesh.count).toBeGreaterThan(STRAWBERRIES_N * 0.8);
+    s.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+});
+
+describe('the dragonflies', () => {
+  it('keep over the stream, far from Kolyuchka\'s task', () => {
+    trees();
+    const at = berriesPlace(hedgehog as never), homes = dragonflyHomes();
+    expect(homes).toHaveLength(DRAGONFLIES_N);
+    for (const h of homes) {
+      expect(streamDist(h.x, h.z)).toBeLessThan(0.1);
+      expect(h.y).toBeGreaterThan(0.4);
+      expect(Math.hypot(h.x - at.x, h.z - at.z)).toBeGreaterThan(25);
+    }
+  });
+
+  it('are one instanced mesh moved in the shader by the game\'s time', () => {
+    const scene = new THREE.Scene(), d = buildDragonflies(scene, () => 0);
+    expect(scene.children).toEqual([d.mesh]);
+    expect(d.mesh.count).toBe(DRAGONFLIES_N);
+    const sh = { uniforms: {} as Record<string, unknown>, vertexShader: '#include <begin_vertex>', fragmentShader: '' };
+    (d.mesh.material as THREE.MeshStandardMaterial).onBeforeCompile(sh as never, null as never);
+    expect(sh.uniforms.uTime).toBeTruthy();
+    expect(sh.vertexShader).toContain('aSeed');
+    d.dispose();
+  });
+});
