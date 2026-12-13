@@ -7925,5 +7925,85 @@
   "style": "warm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/sea_spring_word": {
+  "text": "Весна прийшла й під воду! Дивись, скільки мальків!",
+  "heard": "Весна прийшла й під воду, дивись скільки мальків!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/sea_spring_ask@Leda": {
+  "text": "Бульк! Мальки так швидко плавають! Допоможи порахувати, скільки їх.",
+  "heard": "Бульк! Мальки так швидко плавають. Допоможе порахувати, скільки їх?",
+  "score": 0.984,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/sea_spring_thanks@Leda": {
+  "text": "Бульк-бульк! Тепер жоден не загубиться. Дякую!",
+  "heard": "Бульк-бульк, тепер жоден не загубиться. Дякую!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/sea_autumn_word": {
+  "text": "Ой, був шторм! Дивись, усе дно в мушлях і речах.",
+  "heard": "Ой, буршторм! Дивись, усе дно в мушлях і речах!",
+  "score": 0.966,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/sea_autumn_ask@Orus": {
+  "text": "Клац! Шторм розкидав мої речі. Знайди їх, будь ласка!",
+  "heard": "Клац! Шторм розкидав мої речі, знайди їх, будь ласка.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/sea_autumn_more@Orus": {
+  "text": "А скільки речей ще треба знайти?",
+  "heard": "А скільки речей ще треба знайти!",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/sea_autumn_thanks@Orus": {
+  "text": "Оце порядок! Дякую тобі!",
+  "heard": "Отсе поряадок, дякую тобі.",
+  "score": 0.913,
+  "style": "joy",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/sea_summer_ask@Sulafat": {
+  "text": "Я зібрала мушлі у дві купки. Покажи, де їх більше.",
+  "heard": "Я зібрала мушлі у дві кубки. Покажи, де їх більше?",
+  "score": 0.979,
+  "style": "warm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/sea_summer_more@Sulafat": {
+  "text": "А на скільки більше? Обери число.",
+  "heard": "А наскільки більше? Обери число.",
+  "score": 0.984,
+  "style": "warm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/sea_summer_thanks@Sulafat": {
+  "text": "Яка ти уважна, мила. Дякую!",
+  "heard": "Яка ти уважна, мила. Дякую.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

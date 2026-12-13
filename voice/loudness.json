@@ -3779,6 +3779,56 @@
   "tp": -2.46,
   "sha256": "bf1464649d45068f92615d1a0d972c31bf944e5773f9e954f208acfcdae33ac5"
  },
+ "worlds-data/seasons/voice/seasons/sea_autumn_ask@Orus.mp3": {
+  "lufs": -18.03,
+  "tp": -1.99,
+  "sha256": "d5cae4bd2a719904a3e811467ff50e60e7d06e26949c7c03493b90ff8bf7cda4"
+ },
+ "worlds-data/seasons/voice/seasons/sea_autumn_more@Orus.mp3": {
+  "lufs": -18.27,
+  "tp": -3.16,
+  "sha256": "e06d21a849a5152e67ec65b3b3344995ecbc06c742ee6b1868fb2c3fecb706e3"
+ },
+ "worlds-data/seasons/voice/seasons/sea_autumn_thanks@Orus.mp3": {
+  "lufs": -18.01,
+  "tp": -2.74,
+  "sha256": "e432abd5ab73f2f276dda18b2cbd40fb9e1697556e65aa3cd9e7242da4161f38"
+ },
+ "worlds-data/seasons/voice/seasons/sea_autumn_word.mp3": {
+  "lufs": -18.05,
+  "tp": -2.1,
+  "sha256": "a469baf5473635480a0c51008fddefa4badf99c2737ee4cbf764c8f4f5b90054"
+ },
+ "worlds-data/seasons/voice/seasons/sea_spring_ask@Leda.mp3": {
+  "lufs": -18.01,
+  "tp": -2.99,
+  "sha256": "a5981225b11d69de530d29d0a325f1718517bf3678dda41181a35b58ffb35d94"
+ },
+ "worlds-data/seasons/voice/seasons/sea_spring_thanks@Leda.mp3": {
+  "lufs": -17.99,
+  "tp": -4.4,
+  "sha256": "2575056916bd9638305977fd0522bb2995523e90db73282e2167ff296873b235"
+ },
+ "worlds-data/seasons/voice/seasons/sea_spring_word.mp3": {
+  "lufs": -17.97,
+  "tp": -2.99,
+  "sha256": "4873e127f38c74bbbef64d64aea9e84aaee109c1efef9f2da246f3fbddc77c91"
+ },
+ "worlds-data/seasons/voice/seasons/sea_summer_ask@Sulafat.mp3": {
+  "lufs": -18.0,
+  "tp": -2.56,
+  "sha256": "cbb79accd4de9ce6cadd7ce13084ae045436d141201759d7fc4ca7ae22208961"
+ },
+ "worlds-data/seasons/voice/seasons/sea_summer_more@Sulafat.mp3": {
+  "lufs": -18.03,
+  "tp": -4.41,
+  "sha256": "6a94e19996e29f0cc83fa184ff1d4541f91257b5617ab82e2cd506fbbbe4ce28"
+ },
+ "worlds-data/seasons/voice/seasons/sea_summer_thanks@Sulafat.mp3": {
+  "lufs": -17.97,
+  "tp": -3.17,
+  "sha256": "740c2abe3b46821050a815e7c3042c074d3e08c6ca568aa01ce6b3d4c72372b8"
+ },
  "worlds-data/seasons/voice/seasons/sea_winter_ask@Leda.mp3": {
   "lufs": -18.23,
   "tp": -1.97,
