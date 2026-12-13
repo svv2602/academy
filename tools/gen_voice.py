@@ -133,7 +133,9 @@ SAY_AS = {'npc_harder': 'Оце так! А складніше — зможеш?'
           # the name said apart and stressed, a plain apostrophe and the stress in «памʼятає». Read so, it is heard back in
           # Latin letters (0.11) - the stress marks lead the transcription off Ukrainian; the customer took it by ear
           # (tools/gen_voice.test.mjs ACCEPTED_BY_EAR)
-          'hub_pet_dance': 'Желе\u0301йка — пам\'ята\u0301є ваш та\u0301нець!'}
+          'hub_pet_dance': 'Желе\u0301йка — пам\'ята\u0301є ваш та\u0301нець!',
+          # «хвоста́», not «хво́ста» (the customer's ear, 2026-12-13): the stress mark on its last syllable
+          'lazur_kite_ask': 'Мій повітряний змій без хвоста\u0301! Допоможи доплести бантики по порядку.'}
 # A word for the model to say before the line, cut out of the clip (LEARN-33). The model may give the very first sound
 # of its audio eaten: «Прочитай…» came with no «П», «Ось…» with its «О» begun from the middle (the customer's ear,
 # 2026-12-01, twice; the transcription heard both as their text - it fills a word in). So the first sound of the audio
