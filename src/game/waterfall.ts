@@ -63,7 +63,7 @@ export interface FallLook {
    */
   iceFoot?: number;
 }
-/** Clear water: the forest's curtain, the first world's glade. */
+/** Clear water: the forest's curtain (the first world's glade has its own lighter look, src/worlds/fairy/secrets.ts GLADE_WATER). */
 export const WATER: FallLook = { deep: [0.03, 0.22, 0.42], light: [0.18, 0.6, 0.76], foam: [0.74, 0.86, 0.88], spray: [0.42, 0.62, 0.7] };
 /** The ice of a frozen sheet. */
 export const ICE = { deep: [0.34, 0.5, 0.62] as Rgb, light: [0.66, 0.78, 0.84] as Rgb };

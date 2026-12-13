@@ -76,3 +76,27 @@ describe('out of the fairy\'s room', () => {
     }
   });
 });
+
+describe('the curtain of the glade (src/game/waterfall.ts)', () => {
+  it('is the shared waterfall in the first world\'s colours: one sheet and no spray - the draw call of the flat curtain it replaced', async () => {
+    const { GLADE_WATER } = await import('./secrets');
+    const { createWaterfall, WATER } = await import('../../game/waterfall');
+    expect(GLADE_WATER.spray).toBeNull();   // ./pond.ts throws the mist and the spray at its foot
+    const fall = createWaterfall({ width: 2.5, height: 4 }, GLADE_WATER);
+    const drawn: string[] = [];
+    fall.root.traverse((o) => { if ((o as { isMesh?: boolean }).isMesh || (o as { isPoints?: boolean }).isPoints) drawn.push(o.type); });
+    expect(drawn).toEqual(['Mesh']);
+    // lighter and bluer than the forest's water, its foam under the bloom's threshold (0.9)
+    for (const k of ['deep', 'light'] as const) for (let i = 0; i < 3; i++) expect(GLADE_WATER[k][i]).toBeGreaterThan(WATER[k][i]);
+    expect(Math.max(...GLADE_WATER.foam)).toBeLessThan(0.9);
+    // frozen in the winter, as the forest's and the pond
+    expect(GLADE_WATER.winter ?? 'ice').toBe('ice');
+  });
+
+  it('the glade builds its curtain with the shared waterfall, not a sheet of its own', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('./secrets.ts', import.meta.url), 'utf8');
+    expect(src).toMatch(/createWaterfall\(\{[^}]*\}, GLADE_WATER\)/);
+    expect(src).not.toMatch(/ShaderMaterial/);
+  });
+});

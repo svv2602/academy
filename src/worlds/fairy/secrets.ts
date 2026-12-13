@@ -6,6 +6,7 @@ import type { Game } from '../../game/context';
 import { petPlace } from '../../game/pets';
 import type { Spot } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
+import { createWaterfall, type FallLook } from '../../game/waterfall';
 import { dressGlade, dressRoom, type GladeLook } from './secret-look';
 import { GLADE, HOUSE, ROOM } from './layout';
 import { BOULDERS, GLADE_FACE, GLADE_RING_R, gladeRocks } from './hiding';
@@ -67,23 +68,12 @@ export interface Secrets {
 }
 
 
-/** A curtain of falling water: stripes that run down, lighter at the edges, never fully opaque. */
-function waterMaterial() {
-  return new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    uniforms: { uTime: { value: 0 } },
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform float uTime; varying vec2 vUv;
-      void main() {
-        float s = sin(vUv.x * 41.0 + sin(vUv.x * 13.0) * 2.0) * 0.5 + 0.5;
-        float run = fract(vUv.y * 3.0 + uTime * 1.6 + s * 0.35);
-        float streak = smoothstep(0.0, 0.25, run) * (1.0 - smoothstep(0.55, 1.0, run));
-        vec3 col = mix(vec3(0.55, 0.82, 0.98), vec3(0.95, 0.99, 1.0), streak * 0.8 + (1.0 - vUv.y) * 0.25);
-        float edge = smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
-        gl_FragColor = vec4(col, (0.55 + streak * 0.3) * edge);
-      }`,
-  });
-}
+/**
+ * The water of the glade's curtain (src/game/waterfall.ts): lighter and bluer than the forest's (`WATER`), as the first
+ * world's sky and pond are; no spray of its own - ./pond.ts throws the mist and the spray at its foot. In the winter it
+ * stands frozen down to the ground as the forest's does, and she walks through the ice as through the water.
+ */
+export const GLADE_WATER: FallLook = { deep: [0.12, 0.42, 0.68], light: [0.42, 0.78, 0.94], foam: [0.8, 0.88, 0.89], spray: null };
 
 export function createSecrets(g: Game, scope: WorldScope): Secrets {
   const { scene, ws, groundY, ground, hero, cat } = g;
@@ -131,13 +121,16 @@ export function createSecrets(g: Game, scope: WorldScope): Secrets {
   moss.position.set(ex, ey + 4.55, ez); moss.scale.set(2.2, 0.35, 1.1); moss.rotation.y = face;
   group.add(moss);
 
-  const water = waterMaterial();
-  const curtain = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 4), water);
-  curtain.position.set(ex, ey + 2, ez); curtain.rotation.y = face;
-  curtain.renderOrder = 3;
-  group.add(curtain);
+  // the curtain (the draw call of the flat sheet it replaced: no spray)
+  const curtain = createWaterfall({ width: 2.5, height: 4, bulge: 0.25 }, GLADE_WATER);
+  curtain.root.position.set(ex, ey, ez); curtain.root.rotation.y = face;
+  curtain.sheet.renderOrder = 3;
+  group.add(curtain.root);
   // the pool at its foot, and its foam
-  const pool = new THREE.Mesh(new THREE.CircleGeometry(1.7, 20), new THREE.MeshStandardMaterial({ color: '#7cc8e8', roughness: 0.2, transparent: true, opacity: 0.85 }));
+  const POOL_WATER = '#7cc8e8', POOL_ICE = '#b9dcea';
+  const poolMat = new THREE.MeshStandardMaterial({ color: POOL_WATER, roughness: 0.2, transparent: true, opacity: 0.85 });
+  let poolIce = false;
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(1.7, 20), poolMat);
   pool.rotation.x = -Math.PI / 2;
   pool.position.set(ex + Math.sin(face) * 0.6, ey + 0.04, ez + Math.cos(face) * 0.6);
   group.add(pool);
@@ -256,8 +249,11 @@ export function createSecrets(g: Game, scope: WorldScope): Secrets {
     spots, doorOut, doorIn, inRoom,
     gladeAt: { x: GLADE.x, z: GLADE.z }, boxAt,
     update(dt, time, canMove) {
-      water.uniforms.uTime.value = time;
-      foam.scale.setScalar(1 + Math.sin(time * 6) * 0.12);
+      // a frozen curtain churns no foam, and the pool at its foot is ice as the pond is (./sky.ts)
+      const frozen = curtain.frozen();
+      foam.visible = !frozen;
+      if (frozen !== poolIce) { poolIce = frozen; poolMat.color.set(frozen ? POOL_ICE : POOL_WATER); poolMat.roughness = frozen ? 0.45 : 0.2; }
+      if (!frozen) foam.scale.setScalar(1 + Math.sin(time * 6) * 0.12);
       // the room is drawn only with her in it or at its door inside: from the valley it lay in the camera's view far beyond
       // the fog and cost its draw calls at the shrine and the mushroom king (tools/calls.mjs)
       const near = Math.abs(hero.root.position.x - ROOM.x) < ROOM.half + 8 && Math.abs(hero.root.position.z - ROOM.z) < ROOM.half + 8;

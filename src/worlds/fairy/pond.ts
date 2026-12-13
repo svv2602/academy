@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { uTime } from '../../core/materials';
+import { uSnow } from '../../game/season';
 import { mulberry32 } from '../../core/util';
 import type { Game } from '../../game/context';
 import type { Creatures } from '../../game/meadow/creatures';
@@ -240,7 +241,8 @@ export function createPond(g: Game, creatures: Creatures | null): Pond {
     update(dt) {
       const cam = g.camera.position;
       near.pebbles = near.vines = cam.distanceTo(pondAt) < NEAR_POND;
-      near.mist = cam.distanceTo(footAt) < NEAR;
+      // a frozen curtain (the winter, ./secrets.ts) throws no mist and no spray
+      near.mist = cam.distanceTo(footAt) < NEAR && uSnow.value < 0.5;
       pebbles.visible = near.pebbles; vines.visible = near.vines;
       for (const o of mist) o.visible = near.mist;
       for (const f of fish) {
