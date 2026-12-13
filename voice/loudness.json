@@ -54,6 +54,11 @@
   "tp": -4.13,
   "sha256": "a96eb68bc943a31e294752e6dce2a05d31a892aae2fb80c819cdb5af4533c193"
  },
+ "public/voice/ach_lanterns.mp3": {
+  "lufs": -18.0,
+  "tp": -5.04,
+  "sha256": "2c5bde8efaf5ec620e24eef8d55eab4b277d4531b6172f5d7226aeefe2b77563"
+ },
  "public/voice/ach_secret_chest.mp3": {
   "lufs": -17.96,
   "tp": -2.82,
@@ -1038,6 +1043,31 @@
   "lufs": -17.96,
   "tp": -2.45,
   "sha256": "27f656d2c970cac58a97a2561b2017ce82bb736b6ae767297c4dab633789ad24"
+ },
+ "public/voice/lanterns_all.mp3": {
+  "lufs": -17.97,
+  "tp": -3.48,
+  "sha256": "e4cc45608f34eafa692939cab948b908a8d7f1a3e0ef7c1250a32ff9d4efbc3e"
+ },
+ "public/voice/lanterns_ask.mp3": {
+  "lufs": -17.96,
+  "tp": -2.33,
+  "sha256": "2c78b80d202ede97bbfd686038ddc0fdf1b69d013c8865eeb65e45a23bf91f0c"
+ },
+ "public/voice/lanterns_call.mp3": {
+  "lufs": -17.99,
+  "tp": -2.57,
+  "sha256": "2fd2a698e60bc2871e4dd05324a2be55832aab5c3be6069d02e518ae6a36e995"
+ },
+ "public/voice/lanterns_first.mp3": {
+  "lufs": -17.96,
+  "tp": -4.48,
+  "sha256": "8c5897d38898004bda84449128abfcc0300704e8f1542125b166ebf4c6a87816"
+ },
+ "public/voice/lanterns_lotus.mp3": {
+  "lufs": -18.08,
+  "tp": -2.35,
+  "sha256": "bfebba3cd8c858dbdd838c107928584ea24eb88ba12a076133f55e4c8db7599f"
  },
  "public/voice/left_after_artifact.mp3": {
   "lufs": -18.05,

@@ -1,5 +1,5 @@
 /**
- * Achievements (PLAY-08): the twelve of the customer's decision of 2026-11-15 (R42) and the collector of PLAY-25 (2026-11-20), the explorer of PLAY-36 (2026-11-28) and the Tree in bloom of WORLD-06 (2026-12-05), for exploring, for trying and for
+ * Achievements (PLAY-08): the twelve of the customer's decision of 2026-11-15 (R42) and the collector of PLAY-25 (2026-11-20), the explorer of PLAY-36 (2026-11-28), the Tree in bloom of WORLD-06 (2026-12-05) and the feast of the lanterns (2026-12-13), for exploring, for trying and for
  * keeping at it. Each condition is a pure function of the save and of what the open worlds are made of (`AchContext`);
  * none reads the time of an answer, a frame count or the length of a session (R04). A received achievement is written
  * into `save.achievements` for ever (R51): nothing here removes one, and a mistake moves no counter but the current run
@@ -19,7 +19,7 @@ import { bloomed } from './bloom';
 export type AchievementId =
   | 'first_shard' | 'secret_chest' | 'all_world_stars' | 'first_artifact' | 'three_secrets'
   | 'first_task' | 'try_again' | 'all_skills' | 'fifty_tasks'
-  | 'clean_ten' | 'days_3' | 'days_5' | 'collector' | 'explorer' | 'tree_bloom';
+  | 'clean_ten' | 'days_3' | 'days_5' | 'collector' | 'explorer' | 'tree_bloom' | 'lanterns';
 
 /** What a world is made of, as the conditions need it; the world gives it (no world's names in this file). */
 export interface WorldFacts {
@@ -64,6 +64,9 @@ const flag = (w: Partial<WorldState>, name: string) => w.flags?.[name] === true;
 const solved = (s: Save) => Object.values(s.skills).reduce((n, k) => n + (k.tasks || 0), 0);
 const afterMistake = (s: Save) => Object.values(s.skills).reduce((n, k) => n + Math.max(0, (k.tasks || 0) - (k.first || 0)), 0);
 
+/** The world flag of a feast of the lanterns whole: the world that keeps the feast raises it. */
+export const LANTERNS_ALL = 'lanterns_all';
+
 /** The twelve in the order of the texts (e4-texts.md §1): exploring, trying, keeping at it; then the collector. */
 export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'first_shard', group: 'explore', icon: '💎',
@@ -93,6 +96,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   // WORLD-06 (the final chapter at the Tree, the customer's word of 2026-12-05): the Tree in bloom - all five artifacts
   // back and the chapter played to its end (./bloom.ts)
   { id: 'tree_bloom', group: 'explore', icon: '🌸', test: (s) => bloomed(s) },
+  // the feast of the lanterns whole (src/game/lanterns.ts; the customer's word of 2026-12-13): the world's flag
+  { id: 'lanterns', group: 'explore', icon: '🏮', test: (s, ctx) => anyWorld(ctx, s, (w) => flag(w, LANTERNS_ALL)) },
 ];
 
 /** The achievements whose condition is met and that the save does not hold yet, in the order of ACHIEVEMENTS. */

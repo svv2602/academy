@@ -1087,6 +1087,14 @@ describe('recorded clips', () => {
       date: '2026-12-12', word: '«1- оставить»', why: 'the slow granny\'s line heard back in a Belarusian way ("Пасыць у цені. Пясок гарачы…"), 0.74',
       text: 'Посидь у тіні. Пісок гарячий, а тут — прохолодно.',
     },
+    ach_lanterns: {
+      date: '2026-12-13', word: '«все клипы - ок»', why: 'a short line heard back in a Belarusian way ("Свята ліхтарыкаў!"), 0.75',
+      text: 'Свято ліхтариків!',
+    },
+    lanterns_ask: {
+      date: '2026-12-13', word: '«все клипы - ок»', why: 'heard back in a Belarusian way ("Скількі ліхтарыкаў у небе?"), 0.848',
+      text: 'Скільки ліхтариків у небі? Порахуй!',
+    },
   };
 
   it('every clip was heard back as its text (voice/qa.json has no score below 0.85), but those the customer took by ear', () => {

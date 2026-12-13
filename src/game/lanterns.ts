@@ -127,18 +127,28 @@ ${WAVES.map(({ k, c, w, f }) => `  o += ${g3(c)} * cos(dot(${g3(k)}, p) + ${w.to
 export const SKY_MAX = 24;
 /** s a sky lantern lives: it rises, drifts and fades high over the valley. */
 export const SKY_LIFE = 40;
-/** m/s it rises at, once warm (it starts slowly: RISE_WARM s to reach it). */
-export const RISE = 0.85, RISE_WARM = 4;
-/** m it has risen `a` s after it was let go (the shader's same formula). */
-export const riseAt = (a: number): number => RISE * (a - RISE_WARM * (1 - Math.exp(-a / RISE_WARM)));
+/**
+ * m/s it rises at, once warm (it starts slowly: RISE_WARM s to reach it) - slowly, so that the breeze carries it over the
+ * pond low enough to be seen and counted; after CLIMB_AFTER s it climbs faster and faster (CLIMB m/s²·½) out of sight.
+ */
+export const RISE = 0.22, RISE_WARM = 4, CLIMB_AFTER = 22, CLIMB = 0.06;
+/** m it has risen `a` s after it was let go (the shader's same formula, RISE_GLSL). */
+export const riseAt = (a: number): number =>
+  RISE * (a - RISE_WARM * (1 - Math.exp(-a / RISE_WARM))) + CLIMB * Math.max(0, a - CLIMB_AFTER) ** 2;
+const RISE_GLSL = `${RISE.toFixed(3)} * (a - ${RISE_WARM.toFixed(1)} * (1.0 - exp(-a / ${RISE_WARM.toFixed(1)}))) + ${CLIMB.toFixed(3)} * pow(max(0.0, a - ${CLIMB_AFTER.toFixed(1)}), 2.0)`;
 
 export interface LanternLook {
   /** The paper by day, and its glow (linear 0..1). */
   paper: V3;
   glow: V3;
 }
+/** The sky's lanterns are drawn this much larger than the shared figure: far over the pond they stay lanterns, not specks. */
+export const SKY_SCALE = 1.4;
+/** At night: the top of the paper and its bottom over the flame (linear; the bottom's luminance under the bloom's 0.9). */
+export const NIGHT_TOP: V3 = [0.45, 0.09, 0.015], NIGHT_FIRE: V3 = [1.1, 0.68, 0.24];
+const v3 = (c: V3) => `vec3(${c.map((x) => x.toFixed(3)).join(', ')})`;
 /** Warm paper lanterns. */
-export const PAPER: LanternLook = { paper: [0.86, 0.5, 0.26], glow: [1.0, 0.62, 0.24] };
+export const PAPER: LanternLook = { paper: [0.9, 0.2, 0.04], glow: [1.0, 0.32, 0.06] };
 
 /**
  * A paper lantern: a body a little wider at the top, open below, 0.36 m high from its foot at 0 (the flame inside lights
@@ -162,18 +172,23 @@ ${AIR_FLOW}
 void main() {
   float a = uTime - aStart.w;
   float alive = step(0.0, aStart.w) * step(0.0, a) * step(a, ${SKY_LIFE.toFixed(1)});
-  float h = ${RISE.toFixed(3)} * (a - ${RISE_WARM.toFixed(1)} * (1.0 - exp(-a / ${RISE_WARM.toFixed(1)})));
-  // the wind takes it more as it rises out of the shelter of the ground, and a breeze carries it off slowly
-  vec3 q = aStart.xyz * 0.07 + vec3(0.0, h * 0.05, 0.0);
+  float h = ${RISE_GLSL};
+  // the wind takes it more once it is clear of her hands, and a breeze carries it off over the pond
+  // each its own way through the wind (a seed from the moment it was let go), and the breeze off the valley's north
+  vec2 seed = vec2(sin(aStart.w * 17.3), cos(aStart.w * 23.9));
+  vec3 q = aStart.xyz * 0.07 + vec3(seed.x * 2.0, h * 0.05, seed.y * 2.0);
   vec3 wind = airFlow(q, a * 0.35 + aStart.w * 0.01);
-  float free = smoothstep(0.5, 6.0, h);
-  vec3 off = vec3(wind.x * 9.0, wind.y * 2.0, wind.z * 9.0) * free + vec3(0.12, 0.0, -0.07) * a * free;
+  float free = smoothstep(1.0, 8.0, a);
+  vec2 breeze = vec2(0.12 + 0.1 * seed.x, -0.42 + 0.08 * seed.y);
+  // the eddies weaker low down (a third), whole once it is over her head: it spreads, but does not wander back round her
+  float high = 0.35 + 0.65 * smoothstep(1.0, 4.0, h);
+  vec3 off = vec3(wind.x * 9.0, wind.y * 2.0, wind.z * 9.0) * free * high + vec3(breeze.x, 0.0, breeze.y) * a * free;
   float grow = smoothstep(0.0, 0.5, a) * (1.0 - smoothstep(${(SKY_LIFE - 4).toFixed(1)}, ${SKY_LIFE.toFixed(1)}, a)) * alive;
   // a little sway, as the wind turns it
   float sway = 0.12 * sin(a * 1.3 + aStart.w);
   vec3 p = position;
   p.x += p.y * sway;
-  vec3 world = aStart.xyz + vec3(0.0, h, 0.0) + off + p * grow;
+  vec3 world = aStart.xyz + vec3(0.0, h, 0.0) + off + p * grow * ${SKY_SCALE.toFixed(2)};
   vH = position.y / 0.36;
   vGlow = grow * (1.0 - 0.35 * smoothstep(20.0, ${SKY_LIFE.toFixed(1)}, a));
   vec4 mvPosition = viewMatrix * vec4(world, 1.0);
@@ -188,8 +203,12 @@ varying float vH, vGlow;
 #include <fog_pars_fragment>
 void main() {
   // the flame inside lights the paper from below: brightest at its open bottom, dimmer at the top
-  float fire = (1.0 - 0.6 * vH) * vGlow;
-  vec3 col = mix(uPaper, uGlow, 0.55 + 0.45 * fire) * (0.75 + fire * (0.35 + 0.6 * uLamps));
+  // by day the paper, warmer below; at night the flame inside: the bottom bright and warm, the top a dark orange - kept
+  // under the bloom's threshold (0.9 of luminance), so it glows as a light and does not blur into a white spot
+  float fire = 1.0 - vH;
+  vec3 day = mix(uPaper, uGlow, 0.35 + 0.5 * fire) * (0.8 + 0.2 * fire);
+  vec3 night = mix(${v3(NIGHT_TOP)}, ${v3(NIGHT_FIRE)}, pow(fire, 1.4));
+  vec3 col = mix(day, night, uLamps) * (0.4 + 0.6 * vGlow);
   gl_FragColor = vec4(min(col, vec3(1.6)), 1.0);
   #include <fog_fragment>
 }`;
@@ -256,19 +275,21 @@ export function createSkyLanterns(scene: THREE.Scene, look: LanternLook = PAPER)
 export const FLOAT_MAX = 7;
 /** s a light on the water burns before it goes out. */
 export const FLOAT_LIFE = 120;
+/** How much larger the winter's candle stands on the ice than the lotus's (no petals round it). */
+export const WINTER_CANDLE = 1.6;
 
 /** The parts of a lotus light (attribute `aPart`): 0 the candle, 1 the flame, 2 the petals, 3 the leaf. */
 function floatGeometry(): THREE.BufferGeometry {
   const parts: [THREE.BufferGeometry, number][] = [];
-  const candle = new THREE.CylinderGeometry(0.05, 0.055, 0.12, 6).translate(0, 0.06, 0);
-  const flame = new THREE.ConeGeometry(0.03, 0.09, 5).translate(0, 0.165, 0);
+  const candle = new THREE.CylinderGeometry(0.07, 0.075, 0.16, 6).translate(0, 0.08, 0);
+  const flame = new THREE.ConeGeometry(0.05, 0.16, 5).translate(0, 0.24, 0);
   parts.push([candle, 0], [flame, 1]);
   // six petals round the candle, leaning out, and a round leaf under them
   for (let i = 0; i < 6; i++) {
-    const petal = new THREE.ConeGeometry(0.06, 0.2, 4).scale(1, 1, 0.35).rotateX(0.6).translate(0, 0.06, 0.1).rotateY((i / 6) * Math.PI * 2);
+    const petal = new THREE.ConeGeometry(0.1, 0.32, 4).scale(1, 1, 0.35).rotateX(0.6).translate(0, 0.09, 0.16).rotateY((i / 6) * Math.PI * 2);
     parts.push([petal, 2]);
   }
-  parts.push([new THREE.CircleGeometry(0.26, 9).rotateX(-Math.PI / 2).translate(0, 0.005, 0), 3]);
+  parts.push([new THREE.CircleGeometry(0.42, 9).rotateX(-Math.PI / 2).translate(0, 0.005, 0), 3]);
   const flat = parts.map(([g, part]) => {
     const n = g.toNonIndexed();
     g.dispose();
@@ -286,7 +307,7 @@ const FLOAT_VERTEX = `
 uniform float uTime, uSnow, uY;
 attribute vec4 aFloat;      // x, z where it was set on the water, the game time it was set (< 0: none), a seed
 attribute float aPart;
-varying float vPart, vGlow;
+varying float vPart, vGlow, vY;
 ${AIR_FLOW}
 #include <fog_pars_vertex>
 void main() {
@@ -298,9 +319,10 @@ void main() {
   vec3 wind = airFlow(vec3(aFloat.x, 0.0, aFloat.y) * 0.15, a * 0.25 + aFloat.w * 10.0);
   vec2 drift = (1.0 - ice) * vec2(wind.x, wind.z) * 2.2 * smoothstep(0.0, 8.0, a);
   float bob = (1.0 - ice) * 0.015 * sin(a * 2.1 + aFloat.w * 6.28);
-  // the winter's candle has no petals and no leaf
-  float keep = aPart > 1.5 ? 1.0 - ice : 1.0;
+  // the winter's candle has no petals and no leaf, and stands larger on the ice
+  float keep = aPart > 1.5 ? 1.0 - ice : 1.0 + ${(WINTER_CANDLE - 1).toFixed(2)} * ice;
   vec3 p = position * grow * keep;
+  vY = position.y;
   float turn = aFloat.w * 6.28 + (1.0 - ice) * 0.05 * a;
   p.xz = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * p.xz;
   vec3 world = vec3(aFloat.x + drift.x, uY + bob, aFloat.y + drift.y) + p;
@@ -314,21 +336,22 @@ void main() {
 const FLOAT_FRAGMENT = `
 uniform vec3 uPetal, uLeaf, uWax, uFlame;
 uniform float uLamps;
-varying float vPart, vGlow;
+varying float vPart, vGlow, vY;
 #include <fog_pars_fragment>
 void main() {
   vec3 col;
   if (vPart > 2.5) col = uLeaf * (0.8 + 0.2 * uLamps * vGlow);
-  else if (vPart > 1.5) col = uPetal * (0.8 + 0.35 * uLamps * vGlow);
-  else if (vPart > 0.5) col = uFlame * (1.0 + 0.8 * uLamps) * vGlow;
-  else col = uWax * (0.85 + 0.3 * uLamps * vGlow);
+  // the petals lit by the candle from inside: warm gold low in the cup, the petal's own pink at the tips
+  else if (vPart > 1.5) col = mix(uFlame * (0.8 + 0.3 * uLamps), uPetal * (0.85 + 0.3 * uLamps), smoothstep(0.02, 0.2, vY)) * vGlow;
+  else if (vPart > 0.5) col = uFlame * (1.0 + 0.3 * uLamps) * vGlow;
+  else col = mix(uWax, uFlame, 0.35 + 0.35 * uLamps) * vGlow;
   gl_FragColor = vec4(min(col, vec3(1.6)), 1.0);
   #include <fog_fragment>
 }`;
 
 export interface FloatLook { petal: V3; leaf: V3; wax: V3; flame: V3 }
 /** Pink lotuses with a white candle. */
-export const LOTUS: FloatLook = { petal: [0.95, 0.55, 0.7], leaf: [0.2, 0.5, 0.25], wax: [0.92, 0.88, 0.8], flame: [1.0, 0.72, 0.3] };
+export const LOTUS: FloatLook = { petal: [0.95, 0.55, 0.62], leaf: [0.2, 0.5, 0.25], wax: [0.92, 0.88, 0.8], flame: [1.0, 0.5, 0.12] };
 
 export interface FloatLights {
   readonly mesh: THREE.InstancedMesh;

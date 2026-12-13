@@ -462,3 +462,8 @@ assets of its days are not taken.
 The round door of the castle (`src/worlds/fairy/castle-door.ts`) opens as an iris diaphragm, after
 `src/lib/diaphragm.js` of "GlassWorks Cameras" (https://github.com/TrondW/glassworks-cameras, MIT, Copyright (c) 2026
 Trond Wuellner and GlassWorks contributors, read 2026-12-13); the leaves here are drawn anew, its code is not taken.
+
+The wind that carries the lanterns of the feast and rocks the lights on the pond (`src/game/lanterns.ts`, `airFlow`: the
+curl of a vector potential made of drifting plane waves) follows `airFlow` of «codevember-2026»
+(https://github.com/spite/codevember-2026, `23/embers.js`, MIT, Copyright (c) 2026 Jaume Sanchez, read 2026-12-13),
+rewritten with the same table of waves; the license's text is in the file. Nothing else of it is taken.

@@ -8141,5 +8141,53 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "ach_lanterns": {
+  "text": "Свято ліхтариків!",
+  "heard": "Свята ліхтарыкаў!",
+  "score": 0.75,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "lanterns_call": {
+  "text": "Сьогодні Свято ліхтариків! Ходімо до ставка — там кошик із ліхтариками.",
+  "heard": "Сьогодні свято ліхтариків! Ходімо до ставка, там кошик із ліхтариками.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "lanterns_first": {
+  "text": "Дивись, як високо полетів! Запусти ще.",
+  "heard": "Дивись, як високо полетів, запусти ще!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "lanterns_lotus": {
+  "text": "Торкнися ставка — і на ньому засвітиться вогник.",
+  "heard": "Торкнися ставка, і на ньому засвітиться вогник.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "lanterns_ask": {
+  "text": "Скільки ліхтариків у небі? Порахуй!",
+  "heard": "Скількі ліхтарыкаў у небе? Порахуй.",
+  "score": 0.848,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "lanterns_all": {
+  "text": "Сім ліхтариків у небі! Гарне свято вийшло.",
+  "heard": "Сім ліхтариків у небі, гарне свято вийшло.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

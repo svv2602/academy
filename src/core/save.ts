@@ -55,6 +55,12 @@ export interface WorldState {
   /** Who traded today (src/game/trade.ts, PLAY-28): the day (dayKey) and the characters' ids; absent until the first trade, mended where read. */
   trade?: { day: string; done: string[] };
   /**
+   * The feast of the lanterns (src/game/lanterns.ts; the first world's pond): the evening of the last feast (dayKey of
+   * the evening), the lanterns sent then and whether the counting question was asked then; absent until the first feast,
+   * mended where read.
+   */
+  lanterns?: { day: string; sent: number; asked?: true };
+  /**
    * The middle of a task in the world closed before its end (docs/worlds/common.md, part 2, item 8; the maze of the
    * forest: the last fork passed), by the step of its chain: the list `progress()` of src/game/worldtasks/ gave. No new
    * version: an optional field, mended where read (src/game/worldtasks/kept.ts); a task solved takes its step away.

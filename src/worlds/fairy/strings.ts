@@ -114,6 +114,13 @@ const uk = {
   queen_giggle: 'Хі-хі-хі! Ой… це я сама себе видала.',
   queen_won: 'Найкращі хованки за триста років! Ніхто жодного разу не вклонився.',
   fairy_crown_stump: 'Корона на пеньку… Королева знову десь сховалася!',
+  // --- the feast of the lanterns at the pond (./lanterns.ts): the action button by the basket (not spoken), the cat's words
+  lanterns_send: '🏮 Запустити',
+  lanterns_call: 'Сьогодні Свято ліхтариків! Ходімо до ставка — там кошик із ліхтариками.',
+  lanterns_first: 'Дивись, як високо полетів! Запусти ще.',
+  lanterns_lotus: 'Торкнися ставка — і на ньому засвітиться вогник.',
+  lanterns_ask: 'Скільки ліхтариків у небі? Порахуй!',
+  lanterns_all: 'Сім ліхтариків у небі! Гарне свято вийшло.',
 };
 
 // Exactly the keys of uk: a missing translation or a key of one language only fails `tsc` right here.
@@ -132,6 +139,7 @@ const spoken = {
   unicorn_cat_hi: 'warm', unicorn_cat_where: 'joy', unicorn_cat_branch: 'warm', unicorn_cocoon: 'calm', unicorn_butterfly: 'joy', unicorn_again_butterfly: 'warm',
   queen_hide_ask: 'warm', queen_crown_give: 'joy', fox_stump_bow: 'joy', deer_crown: 'warm', fox_deer_bow: 'joy', deer_crown_off: 'warm',
   queen_count: 'joy', queen_giggle: 'joy', queen_won: 'joy', fairy_crown_stump: 'warm',
+  lanterns_call: 'joy', lanterns_first: 'joy', lanterns_lotus: 'warm', lanterns_ask: 'warm', lanterns_all: 'joy',
 } as const satisfies Partial<Record<keyof typeof uk, VoiceStyle>>;
 
 export const strings = { id: 'fairy', table: { uk }, spoken } satisfies WorldStrings;

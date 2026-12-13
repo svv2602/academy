@@ -207,7 +207,11 @@ export interface Pond {
   readonly debug: { rings: () => { x: number; z: number; age: number; strength: number }[]; near: () => Record<string, boolean>; ring: (x: number, z: number) => boolean };
 }
 
-export function createPond(g: Game, creatures: Creatures | null): Pond {
+/**
+ * `onTap` hears where a tap rang the water (the feast of the lanterns sets a light there, ./lanterns.ts); it never takes
+ * the tap either.
+ */
+export function createPond(g: Game, creatures: Creatures | null, onTap?: (x: number, z: number) => void): Pond {
   const { scene } = g;
   // the pebbles of the bed, a colour each
   const spots = pebbleSpots();
@@ -264,6 +268,7 @@ export function createPond(g: Game, creatures: Creatures | null): Pond {
       const bx = best.x, bz = best.z;
       for (let x = -0.75; x <= 0.75; x += 0.25) for (let z = -0.75; z <= 0.75; z += 0.25) look(bx + x, bz + z);
       addRipple(best.x, best.z, 1);
+      onTap?.(best.x, best.z);
       return false;
     },
     debug: {

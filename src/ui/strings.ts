@@ -222,6 +222,7 @@ const S = {
     ach_collector_t: 'Збирачка', ach_collector_d: 'Збери всі колекції одного світу.',
     ach_explorer_t: 'Дослідниця', ach_explorer_d: 'Досліди один світ повністю.',
     ach_tree_bloom_t: 'Дерево розквітло', ach_tree_bloom_d: 'Поверни світло всім пʼяти світам.',
+    ach_lanterns_t: 'Свято ліхтариків', ach_lanterns_d: 'Запусти сім ліхтариків у небо на святі.',
     // --- the cat's lines of the achievements' scenes, of the pet found and chosen (PLAY-08, PLAY-09): spoken
     ach_first_shard: 'Перша частинка вдома! Магія вже повертається.',
     ach_secret_chest: 'Ти знайшла таємну скриню! Справжня дослідниця!',
@@ -238,6 +239,7 @@ const S = {
     ach_collector: 'Усі колекції світу в твоїй книзі! Ти справжня збирачка.',
     ach_explorer: 'Цілий світ досліджено! Ти справжня дослідниця.',
     ach_tree_bloom: 'Дерево розквітло!',
+    ach_lanterns: 'Свято ліхтариків!',
     pet_found: 'Ой, оленятко! Тепер воно гулятиме з нами.',
     pet_chosen: 'Твій улюбленець іде з нами!',
     // --- the cat's lines of the break and of the welcome of a new day (PLAY-20, PLAY-21): spoken
@@ -468,7 +470,7 @@ export const isSharedKey = (k: string): k is Key => k in S.uk;
 const SPOKEN = {
   welcome_back: 'joy',
   // PLAY-08, PLAY-09, PLAY-07: the achievements' scenes, the pet, the shelf (batch 1 of stage 4)
-  ach_first_shard: 'joy', ach_secret_chest: 'joy', ach_all_world_stars: 'joy', ach_first_artifact: 'joy', ach_three_secrets: 'joy', ach_first_task: 'joy', ach_try_again: 'joy', ach_all_skills: 'joy', ach_fifty_tasks: 'joy', ach_clean_ten: 'joy', ach_days_3: 'joy', ach_days_5: 'joy', ach_collector: 'joy', ach_explorer: 'joy', ach_tree_bloom: 'joy',
+  ach_first_shard: 'joy', ach_secret_chest: 'joy', ach_all_world_stars: 'joy', ach_first_artifact: 'joy', ach_three_secrets: 'joy', ach_first_task: 'joy', ach_try_again: 'joy', ach_all_skills: 'joy', ach_fifty_tasks: 'joy', ach_clean_ten: 'joy', ach_days_3: 'joy', ach_days_5: 'joy', ach_collector: 'joy', ach_explorer: 'joy', ach_tree_bloom: 'joy', ach_lanterns: 'joy',
   pet_found: 'joy', pet_chosen: 'warm', shelf_first: 'warm',
   // PLAY-20, PLAY-21: the break and the welcome of a new day (batch 2 of stage 4)
   cat_night_yawn: 'calm', cat_good_morning: 'joy', break_1: 'warm', break_2: 'calm', break_3: 'warm', break_4: 'calm', break_5: 'warm', break_more_1: 'warm', break_more_2: 'joy', break_more_3: 'joy', break_bye_1: 'warm', break_bye_2: 'warm',

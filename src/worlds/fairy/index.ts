@@ -56,6 +56,7 @@ import { TRADES } from './trade';
 import { createChestStars } from './chest-stars';
 import { createCreatures } from './creatures';
 import { createPond } from './pond';
+import { createFairyLanterns } from './lanterns';
 import { FAIRY_FLYOVER } from './flyover-path';
 import { HOUSE, MYSTERY_SPOTS, ROOM, SHOP_SIGN, EASEL, FROM_GLADE, GLADE_WICKET } from './layout';
 import { buildWicket } from '../../game/meadow/wicket';
@@ -163,7 +164,9 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
   // The creatures of no task (PLAY-11, PLAY-12): fairies, birds, fish - after everything above, so the trees are there.
   const creatures = createCreatures(g, L.creatureModels);
   // the pond alive (2026-12-07): rings on its water, pebbles on its bed, vines over its bank, the waterfall's mist (./pond.ts)
-  const pond = createPond(g, creatures);
+  // the feast of the lanterns at the pond (./lanterns.ts): a tap on the water sets a light there on a feast evening
+  const lanterns = createFairyLanterns(g, ws, scope);
+  const pond = createPond(g, creatures, (x, z) => lanterns.onWater(x, z));
 
   // ---------- game state ----------
   const starSearch = createStarSearch(g, starGeo, starMat);
@@ -335,6 +338,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     ...castleDoor.spots,
     ...niche.spots,
     ...stones.spots,
+    ...lanterns.spots,
   ];
 
   // Pip's command she walks to leads over everything else while it runs (its sparkles only at its last rung)
@@ -379,7 +383,9 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     spots,
     // While the butterflies are counted every tap is theirs, even one that hits none: the heroine stays at the bed.
     // A tap no task took may be a creature's (its reaction; nothing recorded).
-    tap: (screenDist) => butterflies.tap(screenDist) || player.tap(screenDist) || drawing.tap(screenDist) || creatures.tap(screenDist) || pond.tap(screenDist),
+    // The pond never takes a tap (a ring, and a light on a feast evening): asked before the creatures, so that a tap on
+    // the water by a fish rings it too.
+    tap: (screenDist) => butterflies.tap(screenDist) || player.tap(screenDist) || drawing.tap(screenDist) || pond.tap(screenDist) || creatures.tap(screenDist),
     afterMove: (time, grounded) => characters.wings(time, grounded),
     // The characters, then the collectibles, then the shrine: the order they were always updated in.
     update: (dt, time, canMove) => {
@@ -405,6 +411,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
       crown.update(dt, time);
       castleDoor.update(dt);
       stones.update(dt);
+      lanterns.update(dt, canMove);
       magic.update(dt);
       bridge.update(dt, time);
       earlyBed.update(dt);
@@ -446,7 +453,7 @@ export function buildFairy(g: Game, L: FairyLoads, sky: FairySky, scope: WorldSc
     // treeWayOpen: the way to the Great Tree is open (./tree-way.ts) - the walkthrough after the finale follows it or "free"
     // a place to sit (src/game/perch.ts; the customer's «1,2,3,4 - да» of 2026-12-09): the first rock of the waterfall glade's
     // ring; the walkthrough's block perch (tools/shot.mjs) puts her there
-    more: { perchAt: (() => { const k = rockTops()[0]; return { x: k.x, z: k.z, y: k.top }; })(), earlyBed: earlyBed.levers, treeWayOpen: TREE_WAY_OPEN, bridge: bridge.state, search, bf, bed: bed.debug, drawing: drawing.debug, foxCache: foxCache.debug, niche: niche.debug, firefly: firefly.debug, caterpillar: caterpillar.debug, crown: crown.debug, castleDoor: castleDoor.debug, stones: stones.debug, sorting, gear: characters.gear, worldSort: () => { void worldSort(); }, shopSign: sign, creatures: creatures.herd.all, pond: pond.debug,
+    more: { perchAt: (() => { const k = rockTops()[0]; return { x: k.x, z: k.z, y: k.top }; })(), earlyBed: earlyBed.levers, treeWayOpen: TREE_WAY_OPEN, bridge: bridge.state, search, bf, bed: bed.debug, drawing: drawing.debug, foxCache: foxCache.debug, niche: niche.debug, firefly: firefly.debug, caterpillar: caterpillar.debug, crown: crown.debug, castleDoor: castleDoor.debug, stones: stones.debug, sorting, gear: characters.gear, worldSort: () => { void worldSort(); }, shopSign: sign, creatures: creatures.herd.all, pond: pond.debug, lanterns: lanterns.debug,
       // holds creature `i` calm at [x, y, z] until a tap (null lets it go): the walkthrough taps it there
       // creatureBody(i): m above creature i's position where its drawn body's middle is - the point a tap is measured from
       creatureBody: (i: number) => creatures.bodyOf(creatures.herd.all[i]),

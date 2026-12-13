@@ -4041,7 +4041,7 @@ try {
         });
         const lit = b.places.filter((p) => p.state === 'found').length;
         if (lit !== want) left.push(`${lit} places lit, not ${want}`);
-        if (b.ach.length !== 15) left.push(`${b.ach.length} achievements, not 15`);   // the twelve, the collector, the explorer (PLAY-36), the Tree in bloom (WORLD-06)
+        if (b.ach.length !== 16) left.push(`${b.ach.length} achievements, not 16`);   // the twelve, the collector, the explorer (PLAY-36), the Tree in bloom (WORLD-06), the feast of the lanterns
         for (const a of b.ach) if (a.got !== b.earned.includes(a.id) || a.got === a.sil) left.push(`the achievement ${a.id}: ${a.got ? 'shown received' : 'a silhouette'}, the save ${b.earned.includes(a.id) ? 'has' : 'has not'} it`);
         for (const x of b.secrets) if (x.got !== (b.flags[x.k] === true)) left.push(`the secret ${x.k}: ${x.got ? 'found' : 'a silhouette'}, the flag is ${b.flags[x.k]}`);
         if (left.length) fail(left.join('; '));
@@ -8967,6 +8967,64 @@ try {
         } finally {
           await g((w) => { __game.daytime.words(false); __game.daytime.set(null); if (w) __game.save.daytimeSaid = w; else delete __game.save.daytimeSaid; }, saidWas);
         }
+      }
+      // ---- the feast of the lanterns at the pond (src/worlds/fairy/lanterns.ts; the customer's word of 2026-12-13): held
+      // under ?debug, let go here at 21:00 - the basket by the pond, the cat calls her there on a calm screen, the button
+      // «🏮 Запустити» lets seven go (the fifth brings the count of the sky, answered right), the seventh raises the
+      // flag of the book's row; a real tap on the water sets a light there. Then noon, the lever held and the save as it was.
+      if (has('lanterns')) {
+        const fail = (what) => { throw new Error(`the feast of the lanterns: ${what}`); };
+        const st = () => g(() => __game.lanterns.state());
+        const label = '🏮 Запустити';   // src/worlds/fairy/strings.ts lanterns_send
+        const was = await g(() => { const f = __game.save.worlds.fairy; return { rec: f.lanterns ?? null, flag: f.flags.lanterns_all ?? null, ach: __game.save.achievements.lanterns ?? null }; });
+        await holdAchDuring(async () => {
+          try {
+            await calm();
+            const { basket } = await g(() => __game.lanterns.places());
+            await g(() => { __game.daytime.set(21); __game.lanterns.release(); });
+            if (!(await gameUntil(() => __game.lanterns.state().feast, null, 3))) fail(`no feast at 21:00 with the lever let go: ${JSON.stringify(await st())}`);
+            // she stands on the bank beyond the basket, the pond before her
+            await g(([b]) => { __game.teleport(b.x - 0.4, b.z + 0.9); const yaw = Math.atan2(-(15 - b.x), -(-19 - b.z)); __game.cam.yaw = yaw; __game.hero.heading = yaw + Math.PI; }, [basket]);
+            if (!(await gameUntil(() => __game.line === 'lanterns_call', null, 15))) fail(`the cat did not call her to the feast: line ${await g(() => __game.line)}, ${JSON.stringify(await st())}`);
+            if (!(await gameUntil((l) => !document.getElementById('btnAct').classList.contains('hidden') && document.getElementById('btnAct').textContent === l, label, 10))) {
+              fail(`no action button «${label}» by the basket: ${JSON.stringify(await g(() => { const e = document.getElementById('btnAct'); return e.classList.contains('hidden') ? null : e.textContent; }))}, ${JSON.stringify(await st())}`);
+            }
+            if (!(await st()).basket) fail('the basket is not drawn by her');
+            for (let i = 1; i <= 7; i++) {
+              await act();
+              if (!(await gameUntil((n) => __game.lanterns.state().record?.sent === n, i, 5))) fail(`lantern ${i} did not go: ${JSON.stringify(await st())}`);
+              if (i === 5) {
+                // the count of the sky: the panel's count task of the lanterns aloft, answered right
+                if (!(await gameUntil(() => !document.querySelector('#task').classList.contains('hidden') && !!document.querySelector('#taskOpts button'), null, 20))) fail(`no count of the sky after the fifth: ${JSON.stringify(await st())}`);
+                const n = await g(() => __game.lanterns.state().aloft);
+                // marked by an attribute: tapOn's wait reads the selector with querySelector, which knows no Playwright `>> nth=`
+                const pick = await g((n) => { const b = [...document.querySelectorAll('#taskOpts button')].find((x) => Number(x.textContent) === n); b?.setAttribute('data-e2e-pick', ''); return !!b; }, n);
+                if (!pick) fail(`the count of the sky has no answer ${n}`);
+                await tapOn('#taskOpts button[data-e2e-pick]').catch((e) => fail(`the answer ${n} cannot be pressed: ${why(e)}`));
+                if (!(await gameUntil(() => document.querySelector('#task').classList.contains('hidden') && !__game.lanterns.state().asking, null, 20))) fail('the count of the sky did not end after the right answer');
+                if (!(await st()).record?.asked) fail('the count of the sky is not kept as asked');
+              } else await gameSeconds(0.3);
+            }
+            const s7 = await st();
+            if (!s7.all || s7.aloft !== 7) fail(`after the seventh: ${JSON.stringify(s7)}, the flag and 7 aloft expected`);
+            // a real tap on the water before her: a light where the ring runs out
+            const at = await g(() => { const v = __game.camera.position.clone().set(14.5, 0, -15).project(__game.camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; });
+            await (touch ? page.touchscreen.tap(at.x, at.y) : page.mouse.click(at.x, at.y));
+            if (!(await gameUntil(() => __game.lanterns.state().floating >= 1, null, 5))) fail(`a tap on the water set no light: ${JSON.stringify(await st())}`);
+            await shot('lanterns');
+            console.log(`the feast of the lanterns: called, seven let go, the sky counted (${s7.aloft}), the flag, a light on the water`);
+          } finally {
+            await g((w) => {
+              __game.lanterns.hold(); __game.daytime.set(null);
+              const f = __game.save.worlds.fairy;
+              if (w.rec === null) delete f.lanterns; else f.lanterns = w.rec;
+              if (w.flag === null) delete f.flags.lanterns_all; else f.flags.lanterns_all = w.flag;
+              if (w.ach === null) delete __game.save.achievements.lanterns; else __game.save.achievements.lanterns = w.ach;
+              localStorage.setItem('amw-save', JSON.stringify(__game.save));
+            }, was);
+            await gameFor(() => !__game.speaking, null, 10).catch(() => {});
+          }
+        });
       }
       if (has('context-loss')) {
         const fail = (what) => { throw new Error(`context loss: ${what}`); };
