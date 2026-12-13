@@ -1507,6 +1507,7 @@ try {
       if (listed('seasons') || worldId === 'sea') await cachePack('seasons');   // the sea's winter (step 4h) plays it
       // the pack of the prologue (src/game/prologue.ts) the same way: the game asks for it on the page loaded with network
       // (a download the switch below would cut), the book shows it again; a first launch without network is the block prologue's
+      await g(() => __game.prologuePack.ensure());   // the start screen's own ask (src/game/prologue.ts) ended first, not cut
       await cachePack('prologue');
       // the last request of this page that may reach the server: what is asked for after it was asked without network
       if (offlineMark) await g((path) => fetch(path, { cache: 'no-store' }).then((r) => r.status), offlineMark).catch((e) => { throw new Error(`offline: the mark ${offlineMark} could not be asked for: ${why(e)}`); });

@@ -43,3 +43,28 @@ describe('the prologue at "Play"', () => {
     expect(m.prologueInBook(game({ story_prologue: true }))?.id).toBe('story_prologue');
   });
 });
+
+describe('the pack of the prologue asked for as the start screen shows', () => {
+  it('a save that has not seen it asks at once; one that has, or the data saver, asks for nothing', async () => {
+    const m = await load();
+    const bring = vi.fn(async () => 'ready');
+    expect(m.bringPrologueEarly(game().save, bring, () => true)).toBe(true);
+    expect(bring).toHaveBeenCalledTimes(1);
+    expect(m.bringPrologueEarly(game({ [m.PROLOGUE_ID]: true }).save, bring, () => true)).toBe(false);
+    expect(m.bringPrologueEarly(game().save, bring, () => false)).toBe(false);
+    expect(bring).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failed download says nothing: the game goes on, "Play" asks again', async () => {
+    const m = await load();
+    const bring = vi.fn(() => Promise.reject(new Error('no network')));
+    expect(m.bringPrologueEarly(game().save, bring, () => true)).toBe(true);
+    await Promise.resolve();
+  });
+
+  it('src/main.ts asks for it once the save is read, with the loader of the pack and the data saver', async () => {
+    const MAIN = (import.meta.glob('../main.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)['../main.ts'];
+    expect(MAIN).toContain('bringPrologueEarly(save, bringPrologue, () => mayDownload());');
+    expect(MAIN.indexOf('const save = loadSave();')).toBeLessThan(MAIN.indexOf('bringPrologueEarly(save'));
+  });
+});

@@ -27,7 +27,7 @@ import { freeScreen } from './game/relaunch';
 import { stagesFrom } from './game/pack';
 import { PACK_LIST, createPackLoader } from './game/pack-load';
 import { SEASONS_PACK, joinSeasons, type SeasonsPack } from './game/season-pack';
-import { PROLOGUE_PACK, joinPrologue, prologueDebug, type ProloguePack } from './game/prologue';
+import { PROLOGUE_PACK, bringPrologueEarly, joinPrologue, prologueDebug, type ProloguePack } from './game/prologue';
 import { stageOf } from './game/skills';
 import { startLoop } from './game/loop';
 import { installExploreLead } from './game/explore-lead';
@@ -90,13 +90,14 @@ const seasonPack = createPackLoader<SeasonsPack>({
   cache: packCache, load: async () => (await import('./seasons')).pack, id: SEASONS_PACK, join: joinSeasons,
   online: () => navigator.onLine !== false, mayDownload: () => mayDownload(),
 });
-// The pack of the prologue «Ліра» (src/game/prologue.ts): its pictures, texts and voice, brought at "Play" while
-// the prologue is not yet seen.
+// The pack of the prologue «Ліра» (src/game/prologue.ts): its pictures, texts and voice, brought as soon as the start
+// screen shows (and at "Play") while the prologue is not yet seen.
 const prologuePack = createPackLoader<ProloguePack>({
   cache: packCache, load: async () => (await import('./prologue')).pack, id: PROLOGUE_PACK, join: joinPrologue,
   online: () => navigator.onLine !== false, mayDownload: () => mayDownload(),
 });
 const bringPrologue = () => prologuePack.ensure();
+bringPrologueEarly(save, bringPrologue, () => mayDownload());   // the start screen gives it the time "Play" would not
 // a first launch without network: the network back, the pack comes in the background for the next launch
 addEventListener('online', () => { if (save.played) void bringPrologue(); });
 const bringPacks = () => Promise.all([bringPrologue(), packs.ensure(), seasonPack.ensure()]);

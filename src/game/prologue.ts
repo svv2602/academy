@@ -8,7 +8,8 @@
  * the entry into the world (./start.ts); it is marked seen in the first world's part of the save
  * (`worlds.fairy.flags.story_prologue`, the format of the save does not change), and the book shows it again. When
  * the pack is not here at "Play" (no network at the first launch, a slow one) the game goes on as it is: the prologue
- * waits for the next launch with the pack in place. Nothing waits for it longer than PACK_WAIT_MS.
+ * waits for the next launch with the pack in place. Nothing waits for it longer than PACK_WAIT_MS. The pack is asked
+ * for as soon as the start screen shows (`bringPrologueEarly`), so that it is here by "Play".
  */
 import * as THREE from 'three';
 import { packClips } from '../core/voice';
@@ -82,6 +83,18 @@ export async function prologueAtPlay(g: Game, bring: () => Promise<unknown>): Pr
   markSeen(g.save); g.persist();
   const how = await show(g);
   return how === 'end' || how === 'skip';
+}
+
+/**
+ * As soon as the start screen shows (src/main.ts): a save that has not seen the prologue has its pack brought at once,
+ * so that "Play" finds it here - PACK_WAIT_MS alone gave a slow phone too little time, and the first launch decides
+ * whether a child goes on (the lead's word of 2026-12-13: «Первый запуск у ребёнка решает, пролог должен прийти
+ * сразу»). A save that has seen it asks for nothing, nor does the data saver (`mayDownload`). True when it was asked.
+ */
+export function bringPrologueEarly(save: SaveFlags, bring: () => Promise<unknown>, mayDownload: () => boolean): boolean {
+  if (prologueSeen(save) || !mayDownload()) return false;
+  void bring().catch(() => {});
+  return true;
 }
 
 /** The book's entry of the prologue: only once she has seen it and the pack is here. */

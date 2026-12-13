@@ -158,17 +158,30 @@ export async function prologueBlock({ browser, ctxOptions, url, T, errors, mode,
     // ---- 2. a first launch without network, then a save already played ----
     {
       const s = await open('the first launch without network');
-      // the game installed (its service worker holds the core: a launch without network is one of an installed game),
-      // its pack not brought - nothing asks for it before "Play"
+      // the game installed (its service worker holds the core: a launch without network is one of an installed game)
       await s.load();
       await s.p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
       await s.load();
       if (!(await s.p.evaluate(() => !!navigator.serviceWorker.controller))) fail('the first launch without network: the service worker does not hold the page after a reload');
-      if (await s.p.evaluate(() => __game.prologuePack.state() !== 'absent')) fail('the pack is brought before "Play"');
+      // with network the start screen brings the pack of a save that has not seen it, before "Play" (src/game/prologue.ts
+      // bringPrologueEarly)
+      await s.until(() => __game.prologuePack.state() === 'ready', null, 'the start screen did not bring the pack of a save that has not seen it', 120000);
       // the network goes once the page asks for nothing: the background download of her folder, cut halfway, printed
       // «Failed to load resource» (a local swiftshader run, 2026-12-12) - a launch without network asks for none of it
       await s.settled();
+      // a first launch without network: the installed game, its pack in no cache - its files taken out of every cache,
+      // the network off, the page loaded again: the start screen asks for the pack and is refused at once, asking nothing
+      await s.p.evaluate(async () => {
+        for (const n of await caches.keys()) {
+          const c = await caches.open(n);
+          for (const r of await c.keys()) if (/\/(code|voice|story)\/prologue\//.test(new URL(r.url).pathname)) await c.delete(r);
+        }
+      });
       await s.ctx.setOffline(true);
+      await s.load();
+      await s.until(() => __game.prologuePack.state() === 'absent', null, 'without network the start screen did not end its ask for the pack');
+      const early = await s.p.evaluate(() => __game.prologuePack.why());
+      if (early !== 'network') fail(`without network the start screen's ask for the pack ended by "${early}", not "network"`);
       await s.play();
       await s.none('without network, its pack not here');
       const off = await s.p.evaluate(() => ({ seen: __game.prologue.seen(), state: __game.prologuePack.state(), why: __game.prologuePack.why(), played: __game.save.played }));
