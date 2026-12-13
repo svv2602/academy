@@ -8029,5 +8029,61 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/yasen_snowdrops_ask@Charon": {
+  "text": "Навесні першими прокидаються підсніжники! Поглянь на мої галявинки.",
+  "heard": "Навесні першими прокидаються підсніжники. Поглянь на мої галявинки!",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/yasen_snowdrops_thanks@Charon": {
+  "text": "Дякую! Які гарні підсніжники цієї весни!",
+  "heard": "Дякую, які гарні підсніжники цієї весни!",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/forest_spring": {
+  "text": "Ліс прокинувся! Дерева цвітуть, а біля коріння — підсніжники.",
+  "heard": "Ліс прокинувся, дерева цвітуть, а біля коріння – підсніжники.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/forest_autumn": {
+  "text": "Осінь у лісі! Листя руде й жовте, а під дубом — жолуді.",
+  "heard": "Осінь у лісі, листя руде і жовте, а під дубом жолуді.",
+  "score": 0.98,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/shustrik_acorns_ask@Leda": {
+  "text": "Під дубом нападало жолудів! Я склав їх у коробочки по десять. Скільки жолудів тут усього?",
+  "heard": "Під дубом нападало жолудів. Я склав їх у коробочки по 10. Скільки жолудів тут усього?",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/shustrik_acorns_thanks@Leda": {
+  "text": "Дякую! Тепер у мене запас на всю осінь.",
+  "heard": "Дякую, тепер у мене запас на всю осінь.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/forest_acorns_hint_1@Leda": {
+  "text": "Спершу полічи коробочки: десять, двадцять, тридцять… А потім додай окремі жолуді.",
+  "heard": "Спершу полічі коробочки: десять, двадцять, тридцять. А потім додай окремі жолуді.",
+  "score": 0.987,
+  "style": "warm",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

@@ -3709,6 +3709,21 @@
   "tp": -2.54,
   "sha256": "9c2d193a05ff99bf65e4bde2d9555ecfc1b54321fd09f109da2d437ae838306d"
  },
+ "worlds-data/seasons/voice/seasons/forest_acorns_hint_1@Leda.mp3": {
+  "lufs": -18.08,
+  "tp": -3.55,
+  "sha256": "882d7d43f8c375269d3f8770913da3b1b0b187938e4ef77a05a3f916966078d3"
+ },
+ "worlds-data/seasons/voice/seasons/forest_autumn.mp3": {
+  "lufs": -18.01,
+  "tp": -3.65,
+  "sha256": "882ba802602ed98e7d73b74c23f7cccec694208ad0f2946a8fc256ba4a7fe425"
+ },
+ "worlds-data/seasons/voice/seasons/forest_spring.mp3": {
+  "lufs": -18.23,
+  "tp": -2.52,
+  "sha256": "aea20e04d1fba3751fbbc8bfe50f80eb91f003950ae52b26434f0107f445f6ca"
+ },
  "worlds-data/seasons/voice/seasons/forest_winter.mp3": {
   "lufs": -18.14,
   "tp": -2.44,
@@ -3844,6 +3859,16 @@
   "tp": -4.94,
   "sha256": "13743c521bb400930877b8785f2fbc6f2bfafa9de69c43c9831850101320d236"
  },
+ "worlds-data/seasons/voice/seasons/shustrik_acorns_ask@Leda.mp3": {
+  "lufs": -18.05,
+  "tp": -5.45,
+  "sha256": "9bc262d35b59777adb03ec6d4796067b20868925bfd6af163c9c11ce3e2a1399"
+ },
+ "worlds-data/seasons/voice/seasons/shustrik_acorns_thanks@Leda.mp3": {
+  "lufs": -17.97,
+  "tp": -3.56,
+  "sha256": "726293623c49a7ed10c4cac8158e344a5838974ec0348132ad084557383863e9"
+ },
  "worlds-data/seasons/voice/seasons/shustrik_snow_ask@Leda.mp3": {
   "lufs": -17.91,
   "tp": -5.28,
@@ -3913,6 +3938,16 @@
   "lufs": -17.98,
   "tp": -3.09,
   "sha256": "04ca0c256371867005ba70cc16992b52fa4da0400e188830ee6ca6b9b67361dc"
+ },
+ "worlds-data/seasons/voice/seasons/yasen_snowdrops_ask@Charon.mp3": {
+  "lufs": -18.02,
+  "tp": -2.23,
+  "sha256": "095135ad68bc95749ce1318747294e68947bf76600aad3d698033760ad6060bd"
+ },
+ "worlds-data/seasons/voice/seasons/yasen_snowdrops_thanks@Charon.mp3": {
+  "lufs": -18.09,
+  "tp": -1.78,
+  "sha256": "eaecb8f62db4f79b941505c9bccb78598331494e6a934ffc84e3eb5c4ddd7775"
  },
  "worlds-data/sky/voice/sky/chirika_again_1@Leda.mp3": {
   "lufs": -18.05,
