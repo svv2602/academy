@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { facets } from '../../../core/style';
 import { mulberry32 } from '../../../core/util';
-import { LANDS, RINK, RINK_FAR, RINK_HALF } from '../layout';
+import { LANDS, RINK, RINK_FAR, RINK_HALF, SCALES_AT } from '../layout';
 import type { Batch } from './batch';
 import { POOL, SEA } from './ground';
 import { scatter } from './places';
@@ -125,6 +125,7 @@ export function shore(b: Batch, block: Block): void {
   for (let i = 0; i < 34; i++) {
     const a = 0.9 + (i / 34) * 3.0, r = SEA.r + 0.5 + rnd() * 1.1, x = SEA.x + Math.cos(a) * r, z = SEA.z + Math.sin(a) * r;
     if (i % 11 > 6) continue;   // gaps: she comes to the water between the reeds
+    if (Math.hypot(x - SCALES_AT.x, z - SCALES_AT.z) < 4.6) continue;   // none on the place of Leleka's scales
     const h = 0.8 + rnd() * 0.7, lx = (rnd() - 0.5) * 0.2;
     b.add(bar([0, 0, 0], [lx, h, 0], 0.028, 0.016, 4), '#7a9a48', x, 0, z);
     b.add(bar([0.1, 0, 0.05], [0.28, h * 0.7, 0.1], 0.024, 0.006, 3), '#8fae55', x, 0, z);
