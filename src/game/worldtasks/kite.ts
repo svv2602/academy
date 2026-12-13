@@ -46,6 +46,9 @@ const FRONT = 1.6;        // m from the tail to the row of choices, toward the c
 const TAIL_Y = 1.25;      // m: the tail over the ground
 const SAG = 0.25;         // m: how low the middle of the tail hangs
 const LABEL = 0.6;        // m: the number over a knot (the hint of level 4)
+const KITE_SCALE = 0.8;   // the kite of the show, of `kiteGeometry`'s size
+/** Of `kiteGeometry`'s: its height, the height of its cross. */
+const KITE_H = 1.25, KITE_CROSS = KITE_H * 0.65;
 
 /** What a place of the tail holds: bows of a paint and a shape. */
 export interface Bows { paint: string; shape: 'bow' | 'circle' | 'triangle' | 'square'; n: number }
@@ -87,7 +90,7 @@ function bowsGeometry(b: Bows): THREE.BufferGeometry {
 
 /** The kite: a diamond of two colours with its cross of sticks, standing up facing +z, its bottom corner at the origin. */
 export function kiteGeometry(): THREE.BufferGeometry {
-  const W = 0.8, H = 1.25, d = 0.04, low = H * 0.65;
+  const W = 0.8, H = KITE_H, d = 0.04, low = KITE_CROSS;
   const half = (side: number, paint: string) => {
     const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(side * W, low); s.lineTo(0, H); s.lineTo(0, 0);
     return painted(new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2), paint);
@@ -125,10 +128,14 @@ export function showKiteInWorld(scene: THREE.Scene, spec: PatternSpec, at: Clock
   const sag = (u: number) => -SAG * (1 - (2 * u / Math.max(1e-6, (n - 1) * pitch)) ** 2);
   const local = (i: number) => new THREE.Vector3(along(i), TAIL_Y + sag(along(i)), 0);
   const world = (p: THREE.Vector3) => new THREE.Vector3(at.x + sx * p.x - fx * p.z, at.y + p.y, at.z + sz * p.x - fz * p.z);
-  // the kite over the start of the tail, up and a little back: within the frame the row takes
-  const kiteAt = new THREE.Vector3(along(0) - 0.3, TAIL_Y + 0.35, -0.25);
-  const pieces: THREE.BufferGeometry[] = [kiteGeometry().scale(small, small, small).translate(kiteAt.x, kiteAt.y, kiteAt.z)];
-  let prev = kiteAt.clone();
+  // the kite before the start of the tail, its cross a little over the string: no higher than the row's own height over
+  // it (over the start of the tail it stood under the stars' bar on a phone, the lead's word of 2026-12-13); the tail
+  // hangs from its right corner
+  const k = KITE_SCALE * small, KW = 0.8 * k, cross = KITE_CROSS * k;
+  // (upright the screen is narrow and tall: the kite over the start of the tail, as it was)
+  const kiteAt = o.upright ? new THREE.Vector3(along(0) - 0.3, TAIL_Y + 0.3, -0.1) : new THREE.Vector3(along(0) - pitch * 0.7 - KW, TAIL_Y - cross + 0.1, -0.1);
+  const pieces: THREE.BufferGeometry[] = [kiteGeometry().scale(k, k, k).translate(kiteAt.x, kiteAt.y, kiteAt.z)];
+  let prev = o.upright ? kiteAt.clone() : new THREE.Vector3(kiteAt.x + KW, kiteAt.y + cross, kiteAt.z);
   for (let i = 0; i < n; i++) {
     const p = local(i);
     pieces.push(stringGeometry(prev, p));
@@ -204,5 +211,10 @@ export function showKiteInWorld(scene: THREE.Scene, spec: PatternSpec, at: Clock
         light.position.copy(world(local(first)).add(world(local(last))).multiplyScalar(0.5));
         light.scale.x = (last - first) * pitch + BOW.w * 2.4 * small;
       }
-    }, small, () => row.map((_, i) => ({ pos: world(local(i)), r: BOW.w * small })));
+    }, small, () => [
+      ...row.map((_, i) => ({ pos: world(local(i)), r: BOW.w * small })),
+      // the kite: its top and its left corner seen too (the frame keeps it whole: ./frames.test.ts)
+      { pos: world(new THREE.Vector3(kiteAt.x, kiteAt.y + KITE_H * k, kiteAt.z)), r: 0.25 },
+      { pos: world(new THREE.Vector3(kiteAt.x - KW, kiteAt.y + cross, kiteAt.z)), r: 0.25 },
+    ]);
 }

@@ -155,7 +155,7 @@ function measure(show: Framed, w: number, h: number) {
   const across = (p: THREE.Vector3, r: number) => 2 * px(p).distanceTo(px(p.clone().addScaledVector(right, r)));
   return {
     taps: show.targets().map((t) => ({ px: t.r === undefined || t.r === null ? null : across(t.pos, t.r), inside: inside(t.pos) })),
-    shown: (show.shown?.() ?? []).map((t) => ({ px: across(t.pos, t.r), inside: inside(t.pos) })),
+    shown: (show.shown?.() ?? []).map((t) => ({ px: across(t.pos, t.r), inside: inside(t.pos), top: (1 - t.pos.clone().project(cam).y) / 2 * h })),
   };
 }
 
@@ -176,6 +176,21 @@ function showsInSources(): string[] {
 describe('every task in the world in its frame, in the four sizes', () => {
   it('every kind of the sources has its row here', () => {
     expect(showsInSources().filter((n) => !NOT_A_CHILDS.includes(n))).toEqual(Object.keys(KINDS).sort());
+  });
+
+  // the kite of «Хвіст змія» (./kite.ts) beside its tail, lying: its top clear of the bar under the stars (the lead's word
+  // of 2026-12-13: a gap, not a touch - the bar ends at about a fifth of the height on a phone held sideways)
+  it('the kite of the tail under the bar of the stars, lying: its top a quarter of the height under the top at least', () => {
+    const bad: string[] = [];
+    for (const level of LEVELS) {
+      for (const [size, [w, h]] of Object.entries(SIZES)) {
+        if (w < h) continue;
+        const { shown } = measure(KINDS.showKiteInWorld(level, false), w, h);
+        const top = shown[shown.length - 2].top;
+        if (top < h / 4) bad.push(`level ${level} ${size}: the kite's top ${Math.round(top)} px of ${h}`);
+      }
+    }
+    expect(bad).toEqual([]);
   });
 
   it(`each thing to tap in the picture and at least ${MIN_TAP_PX} px across with ${Math.round((TAP_ROOM - 1) * 100)} % of room, at every level, in every size`, () => {
