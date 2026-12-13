@@ -86,8 +86,8 @@ describe('the flock in the world', () => {
     w.update(0);
     const before = ys();
     play(w, 0, 10);
-    expect(before).toBeGreaterThan(2.5);
-    expect(ys()).toBeLessThan(2.5);
+    expect(before).toBeGreaterThan(1.7);
+    expect(ys()).toBeLessThan(1.45);
   });
 
   it('a wrong token: rocks, stays, the mistake goes its course; the task waits for the right one', async () => {

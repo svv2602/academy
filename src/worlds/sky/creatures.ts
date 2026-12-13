@@ -48,6 +48,12 @@ export const REACTION_TIME = { bird: 1.3, drakey: 1.5, lamb: 1.4 } as const;
  * the windmill island, the pier), the birds of the flight from island to island over the bridges (WORLD-30: more life).
  */
 export const COUNTS = { birdsPerRing: 4, pairs: 2, flocks: [4, 3, 3], flight: 5 } as const;
+/**
+ * The autumn's flight (WORLD-31, docs/worlds/seasons.md «Облик по местам»: `sky-autumn-birds`, a wedge of birds leaving
+ * for the warm lands): more birds, in a wedge along their way - the leader ahead, the others behind it on two arms, WEDGE_GAP
+ * m back and aside each. Same mesh, no draw call more.
+ */
+export const WEDGE = { birds: 9, gap: 1.1 } as const;
 
 export interface SkyCreature {
   readonly kind: SkyKind;
@@ -129,7 +135,8 @@ export const FLY_MAX = 15;
 
 const ease = (k: number) => k * k * (3 - 2 * k);
 
-export function createSkyHerd(h: SkyHabitat, seed = 61): SkyHerd {
+/** `wedge` - the autumn: the flight's birds in a wedge (WEDGE). */
+export function createSkyHerd(h: SkyHabitat, seed = 61, wedge = false): SkyHerd {
   const rnd = mulberry32(seed);
   const range = (lo: number, hi: number) => lo + rnd() * (hi - lo);
   const all: SkyCreature[] = [];
@@ -141,15 +148,17 @@ export function createSkyHerd(h: SkyHabitat, seed = 61): SkyHerd {
   // the birds: each its own phase and pace round its ring
   const pace = new Map<SkyCreature, { phase: number; speed: number }>();
   const curves = new Map<number, { curve: THREE.CatmullRomCurve3; length: number }>();
-  const flock = new Map<SkyCreature, THREE.Vector3>();
+  const flock = new Map<SkyCreature, THREE.Vector3>(), tan = new THREE.Vector3();
   h.rings.forEach((r, ring) => {
     if (r.path) { const curve = new THREE.CatmullRomCurve3([...r.path], true, 'centripetal'); curves.set(ring, { curve, length: curve.getLength() }); }
-    const n = r.path ? COUNTS.flight : COUNTS.birdsPerRing;
+    const n = r.path ? (wedge ? WEDGE.birds : COUNTS.flight) : COUNTS.birdsPerRing;
     for (let i = 0; i < n; i++) {
       const c = make('bird', r.centre, 'circle', ring); c.dur = range(4, 10); c.act = 1;
-      // a flight's birds keep together: one phase, each its own place in the flock
-      if (r.path) flock.set(c, new THREE.Vector3(range(-1, 1), range(-0.6, 0.6), range(-1, 1)));
-      pace.set(c, r.path ? { phase: i * 0.0015, speed: FLIGHT_SPEED } : { phase: (i / n) * Math.PI * 2 + rnd() * 0.8, speed: BIRD_SPIN * (0.85 + rnd() * 0.3) * r.dir });
+      // a flight's birds keep together: one phase, each its own place in the flock - in the wedge (x across, z back,
+      // turned along the way as it flies: `ringAt`) or about the flock's middle
+      if (r.path && wedge) { const arm = Math.ceil(i / 2), side = i % 2 ? 1 : -1; flock.set(c, new THREE.Vector3(side * arm * WEDGE.gap, range(-0.15, 0.15), arm * WEDGE.gap)); }
+      else if (r.path) flock.set(c, new THREE.Vector3(range(-1, 1), range(-0.6, 0.6), range(-1, 1)));
+      pace.set(c, r.path ? { phase: wedge ? 0 : i * 0.0015, speed: FLIGHT_SPEED } : { phase: (i / n) * Math.PI * 2 + rnd() * 0.8, speed: BIRD_SPIN * (0.85 + rnd() * 0.3) * r.dir });
       ringAt(c, c.pos);
       all.push(c);
     }
@@ -171,7 +180,14 @@ export function createSkyHerd(h: SkyHabitat, seed = 61): SkyHerd {
     const r = h.rings[c.group], p = pace.get(c)!, a = p.phase + clock * p.speed, way = curves.get(c.group);
     if (way) {
       const k = (((p.phase + (clock * p.speed) / way.length) % 1) + 1) % 1;
-      way.curve.getPointAt(k, out).add(flock.get(c)!);
+      way.curve.getPointAt(k, out);
+      const f = flock.get(c)!;
+      if (wedge) {
+        // the wedge's place turned along the way: back against the way's direction, aside across it
+        way.curve.getTangentAt(k, tan);
+        const len = Math.hypot(tan.x, tan.z) || 1, ax = tan.x / len, az = tan.z / len;
+        out.x += -ax * f.z + az * f.x; out.z += -az * f.z - ax * f.x; out.y += f.y;
+      } else out.add(f);
       return out.setY(out.y + Math.sin(clock * 2.1 + p.phase * 900) * 0.2);
     }
     return out.set(r.centre.x + Math.sin(a) * r.r, r.centre.y + Math.sin(a * 2.7 + p.phase) * 0.3, r.centre.z + Math.cos(a) * r.r);
@@ -613,9 +629,10 @@ export interface SkyCreatures {
 }
 
 /** `drakey` - the Dragon's model (./props.ts) the little dragons are made of. */
-export function createSkyCreatures(g: Pick<Game, 'scene' | 'sparks' | 'busy' | 'started' | 'touch'>, _scope: WorldScope, drakey: SkyProps['drakey'], habitat: SkyHabitat = skyHabitat()): SkyCreatures {
+/** `wedge` - the autumn's flight in a wedge (WEDGE). */
+export function createSkyCreatures(g: Pick<Game, 'scene' | 'sparks' | 'busy' | 'started' | 'touch'>, _scope: WorldScope, drakey: SkyProps['drakey'], habitat: SkyHabitat = skyHabitat(), wedge = false): SkyCreatures {
   const { scene } = g;
-  const herd = createSkyHerd(habitat);
+  const herd = createSkyHerd(habitat, 61, wedge);
   const kinds: { kind: Exclude<SkyKind, 'drakey'>; list: SkyCreature[]; mesh: THREE.InstancedMesh; act: THREE.InstancedBufferAttribute }[] = [];
   const add = (kind: Exclude<SkyKind, 'drakey'>, geo: THREE.BufferGeometry, mat: THREE.MeshStandardMaterial, colours: readonly string[]) => {
     const list = herd.all.filter((c) => c.kind === kind), n = Math.max(1, list.length);

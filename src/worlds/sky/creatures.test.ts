@@ -13,7 +13,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createWorldScope } from '../../game/scope';
 import {
-  COUNTS, DRAKEY_CLIP, FLIGHT_UP, DRAKEY_LONG, FLY_MAX, LAMB_ROAM, REACTION_TIME, SKY_ACTIONS, SKY_CALM, SKY_REACTION, VANE_H,
+  COUNTS, WEDGE, DRAKEY_CLIP, FLIGHT_UP, DRAKEY_LONG, FLY_MAX, LAMB_ROAM, REACTION_TIME, SKY_ACTIONS, SKY_CALM, SKY_REACTION, VANE_H,
   birdGeometry, createSkyCreatures, flightPath, createSkyHerd, drakeyModel, freeSpot, lambGeometry, roofTips, skyHabitat, vaneGeometry,
   type SkyHabitat, type SkyKind,
 } from './creatures';
@@ -49,6 +49,23 @@ describe('the creatures of the Sky Islands (PLAY-11)', () => {
     hab = skyHabitat(blocked);
   });
   afterAll(() => { colliders.length = 0; });
+
+  it('the autumn (WEDGE): the flight is a wedge of more birds - the leader ahead along its way, the others behind it on two arms', () => {
+    const herd = createSkyHerd(hab, 61, true);
+    const flight = herd.all.filter((c) => c.kind === 'bird' && c.group === 2);
+    expect(flight).toHaveLength(WEDGE.birds);
+    expect(herd.all.filter((c) => c.kind === 'bird')).toHaveLength(2 * COUNTS.birdsPerRing + WEDGE.birds);
+    for (let t = 0; t < 1.5; t += 0.05) herd.update(0.05);
+    const lead = flight[0].pos.clone();
+    herd.update(0.05);
+    const way = flight[0].pos.clone().sub(lead).setY(0).normalize();
+    const behind = flight.slice(1).map((c) => c.pos.clone().sub(flight[0].pos).setY(0).dot(way));
+    expect(Math.max(...behind)).toBeLessThan(-0.5);
+    // two arms: as many to each side of the way
+    const side = new THREE.Vector3(way.z, 0, -way.x);
+    const sides = flight.slice(1).map((c) => Math.sign(c.pos.clone().sub(flight[0].pos).setY(0).dot(side)));
+    expect(sides.filter((x) => x > 0)).toHaveLength(sides.filter((x) => x < 0).length);
+  });
 
   it('three kinds in their numbers: a ring of birds over the castle and one over the windmills, a flight over the bridges, two pairs of little dragons, a flock of lambs on three islands', () => {
     const herd = createSkyHerd(hab);

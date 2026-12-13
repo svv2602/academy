@@ -63,6 +63,10 @@ const uk = {
   shustrik_acorns_thanks: 'Дякую! Тепер у мене запас на всю осінь.',
   forest_acorns_hint_1: 'Спершу полічи коробочки: десять, двадцять, тридцять… А потім додай окремі жолуді.',
   forest_autumn: 'Осінь у лісі! Листя руде й жовте, а під дубом — жолуді.',
+  // --- the autumn of the Sky Islands (step 7): Mertsal's «Відліт птахів» (src/worlds/sky/autumn-request.ts), the cat's word
+  mertsal_birds_ask: 'Пташки відлітають у вирій! Деякі сіли перепочити. Порахуй, скільки ще летить у небі.',
+  mertsal_birds_thanks: 'Правильно! Хай їм щастить у дорозі — навесні повернуться.',
+  sky_autumn: 'Ого, крони на островах стали руді! Прийшла осінь!',
   // --- the amulet «Колесо року» (step 3): the Queen gives it, the cat tells of the stones (src/worlds/hub/amulet-gift.ts)
   queen_amulet: 'Зірка часу дарує тобі свій промінчик — амулет «Колесо року». Тепер ти сама обиратимеш пору року у світах!',
   hub_amulet: 'Біля кожної арки зʼявилися чотири камінці. Торкнись камінця, що світиться, — і світ зустріне тебе в його пору року!',
@@ -96,6 +100,7 @@ const spoken = {
   chirika_feed_ask: 'joy', chirika_feed_thanks: 'joy', sky_winter: 'joy',
   yasen_snowdrops_ask: 'warm', yasen_snowdrops_thanks: 'warm', forest_spring: 'joy', forest_autumn: 'joy',
   shustrik_acorns_ask: 'joy', shustrik_acorns_thanks: 'joy', forest_acorns_hint_1: 'warm',
+  mertsal_birds_ask: 'joy', mertsal_birds_thanks: 'warm', sky_autumn: 'joy',
 } as const satisfies Record<keyof typeof uk, VoiceStyle>;
 
 /** The lines the residents say, each in its own voice. */
@@ -109,6 +114,7 @@ const cast = {
   yasen_snowdrops_ask: { world: 'forest', who: 'yasen' }, yasen_snowdrops_thanks: { world: 'forest', who: 'yasen' },
   shustrik_acorns_ask: { world: 'forest', who: 'shustrik' }, shustrik_acorns_thanks: { world: 'forest', who: 'shustrik' },
   forest_acorns_hint_1: { world: 'forest', who: 'shustrik' },
+  mertsal_birds_ask: { world: 'sky', who: 'mertsal' }, mertsal_birds_thanks: { world: 'sky', who: 'mertsal' },
   queen_amulet: { world: 'fairy', who: 'queen' },
   polosatik_flowers_ask: { world: 'sweet', who: 'polosatik' }, polosatik_flowers_thanks: { world: 'sweet', who: 'polosatik' },
   tyanuchka_fair_ask: { world: 'sweet', who: 'tyanuchka' }, tyanuchka_fair_thanks: { world: 'sweet', who: 'tyanuchka' },

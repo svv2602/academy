@@ -48,8 +48,15 @@ const islandList = Object.entries(ISLANDS) as [ZoneId, Island][];
  */
 export const BLOSSOM = ['#ffb9d6', '#d4bcff', '#fff0f7', '#ffe39a'] as const;
 const BLOSSOM_LIFT = 1.75, BARK = '#e6d6c4', BUSH_TINT = '#e8f6d6';
+/**
+ * The leaves of the autumn (WORLD-31, docs/worlds/seasons.md «Облик по местам»: rusty crowns): the same trees in orange,
+ * copper, gold and red, each tree its own by its place in the list as the blossom; lifted less - they are darker.
+ */
+export const AUTUMN_CROWNS = ['#ff9b4a', '#e2683a', '#ffc455', '#d2503c'] as const;
+const AUTUMN_LIFT = 1.45;
 /** The trees and the bushes of the islands drawn by the kit's textured models: a pack a kind and a part, no cells. */
-function blossomTrees(scene: THREE.Scene, flora: SkyFlora, trees: readonly Put[], bushes: readonly Put[]) {
+function blossomTrees(scene: THREE.Scene, flora: SkyFlora, trees: readonly Put[], bushes: readonly Put[], autumn = false) {
+  const crowns: readonly string[] = autumn ? AUTUMN_CROWNS : BLOSSOM, lift = autumn ? AUTUMN_LIFT : BLOSSOM_LIFT;
   const put = (t: Put): Placement => ({ x: t.x, z: t.z, s: t.s, rot: t.rot ?? 0 });
   const tinted = (cells: Cell[], colour: (j: number) => THREE.Color) => { for (const c of cells) c.idx.forEach((j, n) => c.mesh.setColorAt(n, colour(j))); };
   const jitter = (j: number, hex: string, lift: number) => { const r = mulberry32(700 + j); return new THREE.Color(hex).offsetHSL((r() - 0.5) * 0.03, 0, (r() - 0.5) * 0.08).multiplyScalar(lift); };
@@ -58,7 +65,7 @@ function blossomTrees(scene: THREE.Scene, flora: SkyFlora, trees: readonly Put[]
     const n0 = trees.indexOf(mine[0]);
     tinted(instancedParts(scene, height, parts.filter((p) => !p.cutout), at, 0.004, true, 'one'), (j) => jitter(n0 + j, BARK, 1));
     // the blossom of each tree its own of BLOSSOM, by its place in the list (the same tree, the same colour)
-    tinted(instancedParts(scene, height, parts.filter((p) => p.cutout), at, 0.004, true, 'one', 0), (j) => jitter(j, BLOSSOM[(trees.indexOf(mine[j]) * 3 + k) % BLOSSOM.length], BLOSSOM_LIFT));
+    tinted(instancedParts(scene, height, parts.filter((p) => p.cutout), at, 0.004, true, 'one', 0), (j) => jitter(j, crowns[(trees.indexOf(mine[j]) * 3 + k) % crowns.length], lift));
   });
   flora.bushes.forEach((parts, k) => {
     const at = bushes.filter((_, i) => i % flora.bushes.length === k).map(put);
@@ -261,7 +268,8 @@ export function windmill(model: THREE.Object3D): { tower: THREE.BufferGeometry; 
 }
 
 /** The Sky Islands in the scene, and their colliders; `props` - the models of ./props.ts (the grey build's shapes without). */
-export function buildScenery(scene: THREE.Scene, props?: Pick<SkyProps, 'airship' | 'windmill' | 'flora'>): Scenery {
+/** `autumn` - the trees in the leaves of the autumn (AUTUMN_CROWNS). */
+export function buildScenery(scene: THREE.Scene, props?: Pick<SkyProps, 'airship' | 'windmill' | 'flora'>, autumn = false): Scenery {
   const rails = placeRails(), { trees, bushes } = placeTrees();
   for (const t of trees) colliders.push({ x: t.x, z: t.z, r: 0.5 * t.s });
 
@@ -318,7 +326,7 @@ export function buildScenery(scene: THREE.Scene, props?: Pick<SkyProps, 'airship
   // ----- the trees and bushes of the islands -----
   // with the models: blossom trees and bushes of the core's kit (blossomTrees); the unit tests build the grey shapes
   const flora = props?.flora;
-  if (flora) blossomTrees(scene, flora, trees, bushes);
+  if (flora) blossomTrees(scene, flora, trees, bushes, autumn);
   else instances(scene, 'trees', paint([
     [new THREE.CylinderGeometry(0.18, 0.25, 2.2, 6).translate(0, 1.1, 0), '#8a6a4a'],
     [new THREE.IcosahedronGeometry(1.4, 0).translate(0, 3, 0), '#8fcf7a'],

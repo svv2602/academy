@@ -51,6 +51,8 @@ export const GRASS = 5000;
  * islands bare (pictures of 2026-12-06); this green is half way between the two.
  */
 export const GRASS_LOOK: TuftLook = { base: '#8cc77c', tip: '#e0f3bc', height: [0.12, 0.14], width: 0.035, hue: [0.25, 0.07], sat: 0.24, light: [0.8, 0.12], sway: 5.5 };
+/** The grass of the autumn (WORLD-31): gone gold - straw to ochre, the same tufts. */
+export const AUTUMN_GRASS: Pick<TuftLook, 'base' | 'tip' | 'hue' | 'sat' | 'light'> = { base: '#c4a050', tip: '#f2dc9c', hue: [0.1, 0.04], sat: 0.45, light: [0.72, 0.12] };
 /** The tufts' sizes: the smallest and how much larger one may be. */
 export const GRASS_SIZE: readonly [number, number] = [0.6, 0.6];
 /** m off a way's middle line: the band by its edge, and the thickness there and elsewhere - the same, as in a field. */
@@ -77,8 +79,9 @@ export function placeSkyGrass(blocked: readonly Collider[] = colliders): Placeme
   return items;
 }
 
-export function buildSkyGrass(scene: THREE.Scene, blocked: readonly Collider[] = colliders): THREE.InstancedMesh | null {
-  const L = { ...TUFT, ...GRASS_LOOK }, rnd = mulberry32(80);
+/** `autumn` - the grass gone gold (AUTUMN_GRASS): the tints of the tufts, the same tufts. */
+export function buildSkyGrass(scene: THREE.Scene, blocked: readonly Collider[] = colliders, autumn = false): THREE.InstancedMesh | null {
+  const L = { ...TUFT, ...GRASS_LOOK, ...(autumn ? AUTUMN_GRASS : {}) }, rnd = mulberry32(80);
   const { geo, mat } = tuftParts(L, rnd);
   const items = placeSkyGrass(blocked);
   const tints = items.map((t) => new THREE.Color().setHSL(L.hue[0] + fbm(t.x * 0.06, t.z * 0.06, 2) * L.hue[1], L.sat, L.light[0] + rnd() * L.light[1]));

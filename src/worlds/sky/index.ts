@@ -32,10 +32,13 @@ import { WINDS_STEP, createWinds, flightSeconds } from './ship';
 import { createSkyCreatures } from './creatures';
 import { SKY_DOME_NAME, SKY_STEPS, createSkyMagic } from './magic';
 import { SEASON_MOTES, skyDome, uAurora, type SkyLook } from '../../game/meadow/meadow';
-import { isWinter } from '../../game/season';
+import { isWinter, season as seasonOfPlace } from '../../game/season';
 import { dressSkyWinter } from './winter-look';
 import { buildSkyWinterPack } from './winter-pack';
 import { WINTER_KEY, createWinterRequest } from './winter-request';
+import { dressSkyAutumn } from './autumn-look';
+import { buildSkyAutumnPack } from './autumn-pack';
+import { AUTUMN_KEY, createAutumnRequest } from './autumn-request';
 import { seasonsHere } from '../../game/season-pack';
 import { buildSkyAir, buildSkyClouds, buildSkyFlowers, buildSkyGrass, buildSkyStones } from './life';
 import { loadSkyProps, type SkyProps } from './props';
@@ -279,8 +282,10 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   scope.own(worldClips('sky', CLIPS));
   // the winter (WORLD-31): the ground in its own colours of snow (./terrain.ts groundColor), the rest by ./winter-look.ts
   const winter = isWinter();
+  // the autumn (WORLD-31): rusty crowns (./scenery.ts AUTUMN_CROWNS), gold grass, a wedge of birds; the rest by ./autumn-look.ts
+  const autumn = seasonOfPlace.now === 'autumn';
   scene.add(buildGround(undefined, undefined, winter));
-  const scenery = buildScenery(scene, L.props);
+  const scenery = buildScenery(scene, L.props, autumn);
   // the arch back to the Great Tree on the castle island (./hub-way.ts): she comes out of it from the hub
   const hubWay = createHubWay(g);
   const gear = createGear(g.heroRig, g.heroRig.gear, [], g.sparks);
@@ -334,7 +339,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
 
 
   // the creatures busy with their own things (PLAY-11, ./creatures.ts): birds, little dragons, cloud lambs
-  const creatures = createSkyCreatures(g, scope, L.props.drakey);
+  const creatures = createSkyCreatures(g, scope, L.props.drakey, undefined, autumn);
   // the secrets (PLAY-07, ./secrets.ts): the chest on the nook behind the dragon island, the rainbow slide, the clouds
   // that turn into animals, the little dragons' nest
   const secrets = createSkySecrets(g, scope);
@@ -352,13 +357,13 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   const chirika = FRIENDS.find((c) => c.id === 'chirika')!;
   const letter = createSkyLetter(g, scope, () => (ws.quests.chirika ?? 0) >= chirika.steps.length);
   // the life of the islands (WORLD-30, ./life.ts): grass on their tops, the fluff and the star-fireflies round her
-  buildSkyGrass(scene);
+  buildSkyGrass(scene, undefined, autumn);
   // the pebbles and the little star-crystals by the ways' edges and the rails (K7)
   buildSkyStones(scene);
   // the drifts of flowers in the sky's colours, more with the magic (K4)
   const flowers = buildSkyFlowers(scene);
-  // the winter (WORLD-31): the snowflakes fall in place of the fluff and the star-fireflies
-  const air = buildSkyAir(scene, winter ? { ...SEASON_MOTES.winter, seed: 83 } : undefined);
+  // the winter (WORLD-31): the snowflakes fall in place of the fluff and the star-fireflies; the autumn: the leaves
+  const air = buildSkyAir(scene, winter ? { ...SEASON_MOTES.winter, seed: 83 } : autumn ? { ...SEASON_MOTES.autumn!, seed: 83 } : undefined);
   // the clouds drifting with the wind between the islands and over them, the cloud mountains far away (K2)
   const clouds = buildSkyClouds(scene);
   // the islands come alive with the rays (WORLD-09, ./magic.ts): it turns the windmills' sails too
@@ -399,19 +404,21 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   const tasks: Record<string, WorldTask> = { part, [CLOUD_STEP]: bridge, [CLOCK_STEP]: clock, [WINDS_STEP]: winds };
   const wrongTasks = worldTaskProblems(WORLD_TASKS, tasks);
   if (wrongTasks.length) throw new Error(`the Sky Islands: ${wrongTasks.join('; ')}`);
-  // Chirika's request of the winter, «Годівничка» (./winter-request.ts): two feeders, how many grains go into the other
-  const season = { chirika: createWinterRequest(g, scope, (show) => player.play(show)) };
+  // Chirika's request of the winter, «Годівничка» (./winter-request.ts): two feeders, how many grains go into the other;
+  // Mertsal's of the autumn, «Відліт птахів» (./autumn-request.ts): a flock, some of it resting on a perch - how many fly
+  const season = { chirika: createWinterRequest(g, scope, (show) => player.play(show)), mertsal: createAutumnRequest(g, scope, (show) => player.play(show)) };
   const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES, wings: WINGS, season });
   stepDone = dialogue.stepDone;
-  // the cat's word of the snow, once a winter of the islands, as soon as the pack of the seasons is here (its text and
-  // clip are the pack's): a word of an event (a quiet moment), kept said in the save
-  let winterAsked = !winter || save.year?.said?.[WINTER_KEY] === true;
-  const winterWord = () => {
-    if (winterAsked || !seasonsHere()) return;
-    winterAsked = true;
-    g.speech.later('sky_winter' as SpokenKey, 2500, {
+  // the cat's word of the snow, once a winter of the islands - of the rusty crowns, once an autumn -, as soon as the pack
+  // of the seasons is here (its text and clip are the pack's): a word of an event (a quiet moment), kept said in the save
+  const word = winter ? { key: WINTER_KEY, line: 'sky_winter' } : autumn ? { key: AUTUMN_KEY, line: 'sky_autumn' } : null;
+  let seasonSaid = !word || save.year?.said?.[word.key] === true;
+  const seasonWord = () => {
+    if (seasonSaid || !word || !seasonsHere()) return;
+    seasonSaid = true;
+    g.speech.later(word.line as SpokenKey, 2500, {
       life: Infinity,
-      then: (said) => { if (!said) { winterAsked = false; return; } const year = save.year ??= {}; year.said = { ...year.said, [WINTER_KEY]: true }; g.persist(); },
+      then: (said) => { if (!said) { seasonSaid = false; return; } const year = save.year ??= {}; year.said = { ...year.said, [word.key]: true }; g.persist(); },
     });
   };
 
@@ -474,6 +481,12 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
     uAurora.value = 1;
     scope.own(() => { uAurora.value = 0; });
   }
+  // the autumn of the islands (./autumn-look.ts): the flowers faded, its things in one draw call in their place
+  // (./autumn-pack.ts) - the perch by Mertsal once his «Відліт птахів» is done
+  if (autumn) {
+    dressSkyAutumn(scene);
+    buildSkyAutumnPack(scene, { groundY, perch: save.year?.stickers?.[AUTUMN_KEY] === true ? { x: mertsal.x, z: mertsal.z, heading: mertsal.heading } : null });
+  }
 
   return {
     frame: {
@@ -508,7 +521,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
         bridge.update(dt, time, canMove);
         clock.update(dt, time, canMove);
         winds.update(dt, time, canMove);
-        winterWord();
+        seasonWord();
         // over the gap the camera keeps to the step ahead: the cloud bridge's middle moves with her (clouds.ts `center`);
         // and it looks lower than a task's frame on the ground: from above it would see the white sea of clouds under
         // the gap, and the sunlit tops of everything washed out on it - lower, the clouds and their numbers stand against the sky
@@ -603,12 +616,19 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
       more: { episodes: [ledgeEpisode(ledge), flightEpisode(flight), postcardEpisode(postcard)], perchAt: { x: ISLANDS.pier.x + ISLANDS.pier.r - RAIL - 0.4, z: ISLANDS.pier.z, y: height(ISLANDS.pier.x + ISLANDS.pier.r - RAIL - 0.4, ISLANDS.pier.z) }, pip: pip.debug, grandpa: grandpa.debug, letter: letter.debug, signpost: signpostDebug(g, scope, SIGN_POST), story, flyoverPlayer: flyover, flyover: () => { void tour(g, { record: false }); }, flyoverPoints: SKY_FLYOVER.points.map((p, i) => ({ ...p, t: flyover.times[i] })),
         // the map as the measurements of the grey build read it (tools/sky-grey.mjs): its stretch, zones, ways,
         // landmarks, the route, the islands and the bridges, the airship's stand-in
-        // the winter's step of the pass (tools/world-pass.mjs 5c, the part sky-late): Chirika's «Годівничка» in the world;
-        // the windmill island towards the castle (the heaviest of the islands) and the castle island by the way in
-        winterCheck: { key: WINTER_KEY, resident: 'chirika', task: 'compose', spots: [
-          { name: 'season-winter-mills', where: 'the windmill island towards the castle', x: ISLANDS.mills.x - 6, z: ISLANDS.mills.z - 2 },
-          { name: 'season-winter-castle', where: 'the castle island', x: SPAWN.x + 2, z: SPAWN.z + 2 },
-        ] },
+        // the seasons' step of the pass (tools/world-pass.mjs 5c, the part sky-late): the winter's Chirika's «Годівничка» in
+        // the world, the autumn's Mertsal's «Відліт птахів»; the windmill island towards the castle (the heaviest of the
+        // islands) and the castle island by the way in
+        seasonChecks: {
+          winter: { key: WINTER_KEY, resident: 'chirika', task: 'compose', spots: [
+            { name: 'season-winter-mills', where: 'the windmill island towards the castle', x: ISLANDS.mills.x - 6, z: ISLANDS.mills.z - 2 },
+            { name: 'season-winter-castle', where: 'the castle island', x: SPAWN.x + 2, z: SPAWN.z + 2 },
+          ] },
+          autumn: { key: AUTUMN_KEY, resident: 'mertsal', task: 'flock', snowless: true, spots: [
+            { name: 'season-autumn-mills', where: 'the windmill island towards the castle', x: ISLANDS.mills.x - 6, z: ISLANDS.mills.z - 2 },
+            { name: 'season-autumn-castle', where: 'the castle island', x: SPAWN.x + 2, z: SPAWN.z + 2 },
+          ] },
+        },
         skyMap: { scale: SCALE, zones: ZONES, paths: PATHS, landmarks: LANDMARKS, route: ROUTE, islands: ISLANDS, bridges: BRIDGES, gangway: GANGWAY, landing: LANDING, ground: (x: number, z: number) => groundY(x, z) },
         // the airship's stand-in by the debug door: to the far islet (true) or back to the pier (false)
         // the airship (WORLD-05): its flight by the debug door - made flying, then there (true) or back; it settles with

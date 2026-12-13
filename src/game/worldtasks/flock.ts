@@ -91,20 +91,22 @@ export interface WorldFlock extends WorldTaskShow {
 }
 
 export const ROW = 5;          // birds on a rail, in a row of the air
-const SCALE = 1.7;             // a bird of the look, bigger: 18 of them counted one by one on a phone held upright
-const STEP = 0.66;             // m between two birds of a row
+const SCALE = 2.2;             // a bird of the look, bigger: 18 of them counted one by one on a phone held upright
+const STEP = 0.8;              // m between two birds of a row
 const RAIL_BACK = 0.62;        // m between two rails, away from the child
 const RAIL_UP = 0.3;           // m one rail stands over the one before it
 const RAIL_H = 0.35;           // m: the first rail over the ground
-const AIR_UP = 2.4;            // m: the first row of the air over the first rail
-const AIR_BACK = 0.75;         // m between two rows of the air
-const AIR_RISE = 0.25;         // m one row of the air flies over the one before it
+const AIR_UP = 1.0;            // m: the first row of the air over the first rail (higher, it went under the question's
+                               // scroll at the top of the screen - 2026-12-13)
+const AIR_OFF = 1.0;           // m behind the last rail where the first row of the air flies
+const AIR_BACK = 0.35;         // m between two rows of the air (they stack up more than back: a deep show leaves its tokens out of the frame)
+const AIR_RISE = 0.5;          // m one row of the air flies over the one before it
 const WEDGE = 0.22;            // m a bird of a row of the air flies behind its neighbour nearer the middle
 const FRONT = 1.9;             // m from the first rail to the tokens, toward the child
 const GAP = 1.2;               // m between two tokens
 const LABEL = 0.7;             // m: the size of a token's number
 const COUNT_LABEL = 0.42;      // m: a number of the count over a bird
-const TOKEN = 0.45;            // m: the radius of a token's mat
+const TOKEN = 0.52;            // m: the radius of a token's mat
 const TOKEN_UP = 0.62;         // m: its number over the ground
 const TAP_UP = 0.35;           // m over a token's foot where a tap on it is measured from
 const HOP = 0.5;               // s a token takes to hop onto the perch
@@ -138,10 +140,13 @@ export function showFlockInWorld(scene: THREE.Scene, spec: FlockSpec, at: FlockP
     return new THREE.Matrix4().compose(p, q, new THREE.Vector3(s, s, s));
   };
 
+  // the rails of the perch: as many as the birds on it at the end need; the air flies behind the last of them
+  const rails = Math.min(RAILS, Math.max(1, Math.ceil((isAdd ? total : moving) / ROW)));
+  const airFrom = (rails - 1) * RAIL_BACK + AIR_OFF, airRows = Math.ceil(inAir / ROW);
   // the seats: on the rails, row by row from the front; in the air, row by row from the front, each row a little wedge
   const across = (i: number) => (i - (ROW - 1) / 2) * STEP;
   const seat = (k: number) => { const r = Math.floor(k / ROW), i = k % ROW; return point(across(i), r * RAIL_BACK, RAIL_H + r * RAIL_UP); };
-  const wing = (k: number) => { const r = Math.floor(k / ROW), i = k % ROW; return point(across(i), r * AIR_BACK + Math.abs(i - (ROW - 1) / 2) * WEDGE, RAIL_H + AIR_UP + r * AIR_RISE); };
+  const wing = (k: number) => { const r = Math.floor(k / ROW), i = k % ROW; return point(across(i), airFrom + r * AIR_BACK + Math.abs(i - (ROW - 1) / 2) * WEDGE, RAIL_H + AIR_UP + r * AIR_RISE); };
 
   // the templates
   const birdT = template(o.look.bird()), otherT = tinted(birdT, o.look.other);
@@ -153,8 +158,7 @@ export function showFlockInWorld(scene: THREE.Scene, spec: FlockSpec, at: FlockP
 
   const parts: Part[] = [];
   const addPart = (t: Template, m: THREE.Matrix4, on = true): Part => { const p = { t, m, bright: 1, on }; parts.push(p); return p; };
-  // the perch: as many rails as the birds on it at the end need, each on two posts
-  const rails = Math.min(RAILS, Math.max(1, Math.ceil((isAdd ? total : moving) / ROW)));
+  // the perch: its rails, each on two posts
   for (let r = 0; r < rails; r++) {
     const y = RAIL_H + r * RAIL_UP, mid = point(0, r * RAIL_BACK, y);
     addPart(railT, mat4(mid));
@@ -189,7 +193,12 @@ export function showFlockInWorld(scene: THREE.Scene, spec: FlockSpec, at: FlockP
   scene.add(mesh);
 
   // where the camera looks: between the tokens and the perch, a little over it (the air above it in sight too)
-  const center = onGround(0, FRONT / 2 - (rails * RAIL_BACK) / 2).add(new THREE.Vector3(0, 0.8, 0));
+  // where the camera looks: midway between the tokens and the top of the show (the air's last row, or the last rail);
+  // the height counts in the depth as the camera sees it, looking down at the task (./core.ts FRAME_PITCH)
+  const near = onGround(0, FRONT);
+  const top = inAir ? point(0, airFrom + (airRows - 1) * AIR_BACK, RAIL_H + AIR_UP + (airRows - 1) * AIR_RISE + 0.5) : point(0, (rails - 1) * RAIL_BACK, RAIL_H + (rails - 1) * RAIL_UP + 0.5);
+  const center = near.clone().lerp(top, 0.5);
+  const reachDepth = (Math.hypot(top.x - near.x, top.z - near.z) + (top.y - near.y) * 0.8) / 2;
   hooks.prompt(spec.prompt);
 
   const hops = new Map<(typeof tokens)[number], { from: THREE.Vector3; to: THREE.Vector3; t: number }>();
@@ -238,9 +247,9 @@ export function showFlockInWorld(scene: THREE.Scene, spec: FlockSpec, at: FlockP
     counted: () => [...shownCount],
     extent: {
       side: Math.max((ROW * STEP) / 2 + 0.4, ((options.length - 1) / 2) * GAP + TOKEN) + 0.3,
-      depth: FRONT / 2 + TOKEN + 0.6 + (rails * RAIL_BACK) / 2,
+      depth: reachDepth + TOKEN + 0.3,
     },
-    lookUp: 0.9,
+    lookUp: 0,
     own: [mesh],
     tap: (screenDist) => {
       if (!core.alive) return false;
@@ -262,7 +271,7 @@ export function showFlockInWorld(scene: THREE.Scene, spec: FlockSpec, at: FlockP
     reach: o.reach,
     targets: () => (core.alive ? tokens.filter((k) => !k.placed).map((k) => ({ pos: tapPoint(k), right: k.n === answer, r: Math.max(TOKEN, LABEL / 2), lit: k === pulsing })) : []),
     // the flock in the air: the cat's bubble must not lie over it
-    shown: () => (airBirds.length ? [{ pos: wing(0).add(new THREE.Vector3(0, 0, Math.ceil(airBirds.length / ROW) * AIR_BACK / 2)), r: 0.5 + Math.ceil(airBirds.length / ROW) * AIR_RISE }] : []),
+    shown: () => airBirds.map((b) => ({ pos: b.pos.clone().add(new THREE.Vector3(0, 0.3, 0)), r: 0.35 })),
     progress: () => [],
     resume: () => {},
     update: (t) => {

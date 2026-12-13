@@ -1003,5 +1003,8 @@
  "forest_autumn": ["Осінь у лісі! Листя руде й жовте, а під дубом — жолуді.", "joy", "cat", "seasons"],
  "shustrik_acorns_ask@Leda": ["Під дубом нападало жолудів! Я склав їх у коробочки по десять. Скільки жолудів тут усього?", "joy", "shustrik", "seasons"],
  "shustrik_acorns_thanks@Leda": ["Дякую! Тепер у мене запас на всю осінь.", "joy", "shustrik", "seasons"],
- "forest_acorns_hint_1@Leda": ["Спершу полічи коробочки: десять, двадцять, тридцять… А потім додай окремі жолуді.", "warm", "shustrik", "seasons"]
+ "forest_acorns_hint_1@Leda": ["Спершу полічи коробочки: десять, двадцять, тридцять… А потім додай окремі жолуді.", "warm", "shustrik", "seasons"],
+ "mertsal_birds_ask@Charon": ["Пташки відлітають у вирій! Деякі сіли перепочити. Порахуй, скільки ще летить у небі.", "joy", "mertsal", "seasons"],
+ "mertsal_birds_thanks@Charon": ["Правильно! Хай їм щастить у дорозі — навесні повернуться.", "warm", "mertsal", "seasons"],
+ "sky_autumn": ["Ого, крони на островах стали руді! Прийшла осінь!", "joy", "cat", "seasons"]
 }
