@@ -14,6 +14,11 @@ describe('the map of the year', () => {
     for (const r of YEAR_REQUESTS) expect(keys).toContain(r);
   });
 
+  it('the forest\'s spring and autumn requests wait on the map once the forest is done (they were clouds)', () => {
+    // src/worlds/forest/spring-request.ts SPRING_KEY, autumn-request.ts AUTUMN_KEY
+    for (const key of ['forest:spring', 'forest:autumn']) expect(YEAR_REQUESTS).toContain(key);
+  });
+
   it('a cell: got once its sticker is in the save; waits once its request is made and its world done; else a cloud', () => {
     expect(cellState(save(), 'fairy', 'winter')).toBe('cloud');
     expect(cellState(save({}, true), 'fairy', 'winter')).toBe('waits');
