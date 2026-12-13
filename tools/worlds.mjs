@@ -151,6 +151,8 @@
 //      done, which part 15 leaves to it. Pictures shots-e2e/worlds-published/seasons-sweet/.
 //  15c. The part "sea-seasons": the same for the sea, which its part "sea" leaves to it. Pictures
 //      shots-e2e/worlds-published/seasons-sea/.
+//  15d. The part "forest-seasons": the same for the forest, which its part "forest" leaves to it. Pictures
+//      shots-e2e/worlds-published/seasons-forest/.
 //  16. The part "sky" (tools/sky-pass.mjs `passEnv`, `passProblems`): the same for the published Sky Islands
 //      (2026-11-27): their chains with the three tasks in the world (the cloud bridge, the clock, the route of the winds)
 //      and the two rays in it, the tour, Pushok, their four secrets, the finale. Their grey walkthrough (part 11)
@@ -239,7 +241,7 @@ export const PROBE_ARRIVAL_FACING = Math.atan2(7 - 0, 3 - 6);
  * and a part stays within 80 % of its limit there.
  */
 export const PART_TIMEOUT_MS = 40 * 60000;
-export const PARTS = ['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'reserve-grey', 'hub-forest', 'forest', 'sea', 'sea-seasons', 'sweet', 'sweet-seasons', 'sky', 'sky-late', 'budget', 'sweet-episodes', 'episodes', 'episodes-2', 'tree-final', 'glade'];
+export const PARTS = ['walk', 'cache', 'transition', 'travel', 'hub', 'hub-grey', 'sweet-grey', 'sky-grey', 'reserve-grey', 'hub-forest', 'forest', 'forest-seasons', 'sea', 'sea-seasons', 'sweet', 'sweet-seasons', 'sky', 'sky-late', 'budget', 'sweet-episodes', 'episodes', 'episodes-2', 'tree-final', 'glade'];
 /**
  * The worlds whose episodes the parts of episodes play (each world with `episodes` in its debug.more - the unit test
  * reads the sources): every one needs its save done in tools/e2e-saves.mjs WORLD_DONE.
@@ -384,16 +386,22 @@ export function episodesPassProblems(report, id, ids = null) {
 }
 /**
  * The parts that play the seasons of a world apart from its walkthrough (WORLD-31; the walkthrough leaves them by
- * E2E_WORLD_SEASONS=apart, tools/sweet-pass.mjs and tools/sea-pass.mjs): the Sweet Land's walkthrough with its winter
+ * E2E_WORLD_SEASONS=apart, tools/sweet-pass.mjs, tools/sea-pass.mjs and tools/forest-pass.mjs): the Sweet Land's walkthrough with its winter
  * took 25 of the 40 min of a part (CI 48956805695), and three more seasons come; the sea's with all four ran past its
- * 28 min (CI 49094352418). `seasons`: every one the world must have played.
+ * 28 min (CI 49094352418); the forest's with three ran past its 35 min on a slow runner (CI 49099705988).
+ * `seasons`: every one the world must have played.
  */
 export const SEASONS_PASSES = [
+  { part: 'forest-seasons', world: 'forest', seasons: ['winter', 'spring', 'autumn'] },
   { part: 'sea-seasons', world: 'sea', seasons: ['winter', 'spring', 'summer', 'autumn'] },
   { part: 'sweet-seasons', world: 'sweet', seasons: ['winter', 'spring', 'summer', 'autumn'] },
 ];
-/** The limit of one pass of seasons: ms (to be set from its times on the runner). */
-export const SEASONS_PASS_MS = 20 * 60000;
+/**
+ * The limit of one pass of seasons: ms. The forest's three took 460 s of its walkthrough on a fast runner (CI
+ * 49096272775: 131, 190, 139); with the start and a fourth season some 11 min, times 1.65 of a slow runner some
+ * 18 min - within 80 % of 25 min.
+ */
+export const SEASONS_PASS_MS = 25 * 60000;
 /** What is wrong with the report of the seasons of the world `id` (E2E_WORLD_OUT of tools/world-pass.mjs): [] when they were played. */
 export function seasonsPassProblems(report, id, seasons) {
   if (!report) return ['no report: the pass ended before its seasons were played'];
@@ -406,7 +414,7 @@ export function seasonsPassProblems(report, id, seasons) {
   return out;
 }
 /** The parts that need no probe build (dist-probe/): the grey build's, and the way to the forest and the walkthroughs of the published worlds in the published one. */
-export const NO_PROBE_PARTS = [...GREY_PARTS, 'hub-forest', 'forest', 'sea', 'sea-seasons', 'sweet', 'sweet-seasons', 'sky', 'sky-late', 'budget', ...EPISODES_PARTS, 'tree-final', 'glade'];
+export const NO_PROBE_PARTS = [...GREY_PARTS, 'hub-forest', 'forest', 'forest-seasons', 'sea', 'sea-seasons', 'sweet', 'sweet-seasons', 'sky', 'sky-late', 'budget', ...EPISODES_PARTS, 'tree-final', 'glade'];
 /**
  * A request of the hub's part that failed only because the browser dropped a clip it no longer needed: a clip of the
  * voice (voice/) cut off by the next line or by a reload while it was still loading is cancelled by the browser
@@ -1242,7 +1250,7 @@ async function main() {
     await worldPass('the Sweet Land', dist, join('shots-e2e', 'worlds-published', 'sweet'), (out) => sweetPubPassEnv(process.env, out), sweetPubPassTimeoutMs(process.env), sweetPubPassProblems,
       'the Sweet Land of the published build: played by its description from its entry to its finale, its six secrets found');
   } catch (e) { fail(e.message); }
-  // ---- the parts "sea-seasons" and "sweet-seasons": the seasons of a published world, from its save done ----
+  // ---- the parts "forest-seasons", "sea-seasons" and "sweet-seasons": the seasons of a published world, from its save done ----
   const seasonsPart = async (part) => {
     await publishedBuild();
     const p = SEASONS_PASSES.find((x) => x.part === part);
@@ -1252,6 +1260,9 @@ async function main() {
       process.env.E2E_RUN_TIMEOUT_MS ? Number(process.env.E2E_RUN_TIMEOUT_MS) : SEASONS_PASS_MS, (r) => seasonsPassProblems(r, p.world, p.seasons),
       `the seasons ${p.seasons.join(', ')} of "${p.world}" in the published build: played from its save done`);
   };
+  if (play('forest-seasons')) try {
+    await seasonsPart('forest-seasons');
+  } catch (e) { fail(e.message); }
   if (play('sea-seasons')) try {
     await seasonsPart('sea-seasons');
   } catch (e) { fail(e.message); }

@@ -43,9 +43,12 @@ export function passTimeoutMs(env) {
   return env.E2E_RUN_TIMEOUT_MS ? Number(env.E2E_RUN_TIMEOUT_MS) : PASS_TIMEOUT_MS;
 }
 
-/** The environment of tools/shot.mjs for the forest's walkthrough in the phone size, its report written to `out`. */
+/**
+ * The environment of tools/shot.mjs for the forest's walkthrough in the phone size, its report written to `out`. The
+ * seasons are the part "forest-seasons"'s (tools/worlds.mjs SEASONS_PASSES).
+ */
 export function passEnv(base, out) {
-  return { ...base, E2E_WORLD: FOREST, E2E_WORLD_NEED: NEED, E2E_WORLD_OUT: out, E2E_ONLY: '', E2E_MUTE: '0' };
+  return { ...base, E2E_WORLD: FOREST, E2E_WORLD_NEED: NEED, E2E_WORLD_OUT: out, E2E_ONLY: '', E2E_MUTE: '0', E2E_WORLD_SEASONS: 'apart' };
 }
 
 /**
