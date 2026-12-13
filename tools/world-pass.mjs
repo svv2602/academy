@@ -2942,6 +2942,9 @@ export async function playWorld(h, o = {}) {
     const easel = (await itemsNow()).find((i) => i.kind === 'easel');
     if (easel) {
       const where = itemName(easel);
+      // as a child comes to it: the lines on their way said - a save of the world done brings its achievements' cards at
+      // "play", and the easel's own word (easel_hi, a hint) is turned away while their line still sounds
+      if (!(await gameUntil(() => !window.__game.speaking && window.__game.waiting.length === 0, null, 40))) fail(`${where}: the lines before the easel did not end`);
       await stand(easel.at);
       if (!(await button())) fail(`${where}: no action button at its place`);
       await act();

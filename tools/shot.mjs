@@ -107,7 +107,7 @@ import { seasonsBlock } from './shot-seasons.mjs';
 import { yearGiftsBlock } from './shot-year-gifts.mjs';
 import { dominoBlock } from './shot-domino.mjs';
 import { passPrologue, prologueBlock } from './shot-prologue.mjs';
-import { SHELF_SILHOUETTES, SHELF_WITH_CHANGES, shelfRowOk } from './shelf-pages.mjs';
+import { SHELF_SILHOUETTES, SHELF_WITH_CHANGES, shelfRowOk, shelfRows } from './shelf-pages.mjs';
 import { PHONE_REQUESTS, clockOf, connectPhone } from './phone.mjs';
 import { preloadWatch } from './preload-unused.mjs';
 import { heroSeasonFolder } from './vite-worlds.mjs';
@@ -5839,12 +5839,14 @@ try {
         };
         const glows = () => g(() => document.querySelector('#shelfPages [data-page=changes]')?.classList.contains('fresh') ?? null);
         const close = async () => { if (await visible('#book')) { await tap('#bookClose'); await until(() => document.getElementById('book').classList.contains('hidden') && !__game.busy, null, 'the book did not close'); } };
-        // the book opened on the shelf, its two pages there; then the page of the changes
+        // a tale solved by an earlier block of a whole session has a page of its own on the shelf (./shelf-pages.mjs)
+        const solved = () => g(() => Object.keys(__game.save.riddlesSolved ?? {}).length > 0);
+        // the book opened on the shelf, its pages there; then the page of the changes
         const openChanges = async () => {
           await tap('#btnBook');
           // the shelf and the changes; the seasons' map of the year besides, by name (./shelf-pages.mjs) - no other page
           await until((ok) => !document.getElementById('book').classList.contains('hidden') && document.getElementById('bookShelf').dataset.page === 'shelf'
-            && ok.includes([...document.querySelectorAll('#shelfPages button')].map((b) => b.dataset.page).join(' ')), SHELF_WITH_CHANGES,
+            && ok.includes([...document.querySelectorAll('#shelfPages button')].map((b) => b.dataset.page).join(' ')), shelfRows(SHELF_WITH_CHANGES, await solved()),
           'the book did not open on the shelf with its pages: the shelf, the changes (and the map of the year)');
           const glow = await glows();
           await tap('#shelfPages [data-page=changes]');
@@ -5867,7 +5869,7 @@ try {
           // no button of the page of the changes: no buttons at all, or - a whole session, the block seasons before - the shelf
           // and the map of the year by name (its sticker kept, src/game/year-map.ts yearShown)
           const pages0 = await g(() => [...document.querySelectorAll('#shelfPages button')].map((b) => b.dataset.page));
-          if (!shelfRowOk(pages0, SHELF_SILHOUETTES)) fail(`with silhouettes only the shelf has the buttons of its pages ${pages0.join(' ')}, not none or the shelf and the map of the year (marks: ${await g(() => JSON.stringify(Object.fromEntries(Object.entries(__game.save.worlds).filter(([, w]) => w?.marks).map(([id, w]) => [id, w.marks]))))})`);
+          if (!shelfRowOk(pages0, shelfRows(SHELF_SILHOUETTES, await solved()))) fail(`with silhouettes only the shelf has the buttons of its pages ${pages0.join(' ')}, not none or the shelf and the map of the year (marks: ${await g(() => JSON.stringify(Object.fromEntries(Object.entries(__game.save.worlds).filter(([, w]) => w?.marks).map(([id, w]) => [id, w.marks]))))})`);
           await close();
           await g((m) => { if (m) __game.save.worlds.fairy.marks = JSON.parse(m); }, fairyMarks);
           await marksBack(['sweet', 'forest', 'fairy']);
