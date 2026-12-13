@@ -30,7 +30,7 @@ describe('tools/sweet-grey.mjs', () => {
   });
 
   it('plays the Sweet Land by its description as a grey build, online, with the voice', () => {
-    expect(passEnv({ KEEP: '1' }, '/r.json')).toEqual({ KEEP: '1', E2E_WORLD: 'sweet', E2E_WORLD_NEED: 'grey', E2E_WORLD_OUT: '/r.json', E2E_ONLY: '', E2E_MUTE: '0' });
+    expect(passEnv({ KEEP: '1' }, '/r.json')).toEqual({ KEEP: '1', E2E_WORLD: 'sweet', E2E_WORLD_NEED: 'grey', E2E_WORLD_OUT: '/r.json', E2E_ONLY: '', E2E_MUTE: '0', E2E_WORLD_SEASONS: 'apart' });
     // every kind a grey build must have is one the pass must have done itself, but the parts it takes inside the chains;
     // and the secrets, the cut-scenes and the pet the Sweet Land has (PLAY-07, WORLD-13, PLAY-09), as the sea's
     expect([...PASS_KINDS.filter((k) => !['secret', 'scene', 'pet'].includes(k)), 'part'].sort()).toEqual(Object.entries(GREY_BUILD).filter(([, n]) => n > 0).map(([k]) => k).sort());

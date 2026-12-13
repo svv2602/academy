@@ -130,9 +130,13 @@ export function passTimeoutMs(env) {
   return env.E2E_RUN_TIMEOUT_MS ? Number(env.E2E_RUN_TIMEOUT_MS) : PASS_TIMEOUT_MS;
 }
 
-/** The environment of the walkthrough of the Sweet Land by its description (tools/shot.mjs): `base` and the file of its report. */
+/**
+ * The environment of the walkthrough of the Sweet Land by its description (tools/shot.mjs): `base` and the file of its
+ * report. The seasons are the part "sweet-seasons"'s (tools/worlds.mjs): with the four of them here the pass ran past
+ * PASS_TIMEOUT_MS on the runner (CI 49089863317).
+ */
 export function passEnv(base, out) {
-  return { ...base, E2E_WORLD: SWEET, E2E_WORLD_NEED: 'grey', E2E_WORLD_OUT: out, E2E_ONLY: '', E2E_MUTE: '0' };
+  return { ...base, E2E_WORLD: SWEET, E2E_WORLD_NEED: 'grey', E2E_WORLD_OUT: out, E2E_ONLY: '', E2E_MUTE: '0', E2E_WORLD_SEASONS: 'apart' };
 }
 
 /** What is wrong with the report of the walkthrough (`report`: the parsed E2E_WORLD_OUT, null - none): [] when it came to its end, online, every kind done. */
