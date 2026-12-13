@@ -2584,6 +2584,56 @@
   "tp": -2.2,
   "sha256": "1ca37342b973342363d762a607d64914cde26d23c5cea882f7cbd1a2774036dc"
  },
+ "worlds-data/prologue/voice/prologue/prologue_10.mp3": {
+  "lufs": -18.1,
+  "tp": -2.35,
+  "sha256": "ecd337125233ce834fa59e8434defcfd0a4a3485a8d5ad17344ff20c76eafb4e"
+ },
+ "worlds-data/prologue/voice/prologue/prologue_1@Gacrux.mp3": {
+  "lufs": -18.01,
+  "tp": -3.44,
+  "sha256": "5d338334964fbd3d9197363e22a7025fa3658833d5dec35c6eae90492315bd3e"
+ },
+ "worlds-data/prologue/voice/prologue/prologue_2@Gacrux.mp3": {
+  "lufs": -18.0,
+  "tp": -3.34,
+  "sha256": "601b7921ef2e5b4a2dcc762424c0c0fa28f6396011244da89c11faace08ec6ef"
+ },
+ "worlds-data/prologue/voice/prologue/prologue_3@Gacrux.mp3": {
+  "lufs": -18.0,
+  "tp": -2.94,
+  "sha256": "3c37937c025f98aed6c0af18b76d7086a82e7848a43da7487c2917d260851c79"
+ },
+ "worlds-data/prologue/voice/prologue/prologue_4@Gacrux.mp3": {
+  "lufs": -18.05,
+  "tp": -3.53,
+  "sha256": "03b4713f09f1f8327d76e6b4988e4f18ca30e4239683bbfccfe44bf4cd6a82d1"
+ },
+ "worlds-data/prologue/voice/prologue/prologue_5@Gacrux.mp3": {
+  "lufs": -18.05,
+  "tp": -2.28,
+  "sha256": "13503fca89fefe952fd6396ab5078ce8c931ffe5e93b72ce187e525c9104ebca"
+ },
+ "worlds-data/prologue/voice/prologue/prologue_6@Gacrux.mp3": {
+  "lufs": -17.99,
+  "tp": -3.48,
+  "sha256": "afa501ad6f89d97777d5cdef17e4d49e0bd111ff23e72f1cacd9687dc4bb1dd8"
+ },
+ "worlds-data/prologue/voice/prologue/prologue_7.mp3": {
+  "lufs": -17.99,
+  "tp": -2.26,
+  "sha256": "b402a88f8bc0748bd6267c964c01e76a16ae63fb637518c6294a440499365d9e"
+ },
+ "worlds-data/prologue/voice/prologue/prologue_8@Gacrux.mp3": {
+  "lufs": -17.98,
+  "tp": -4.15,
+  "sha256": "07bab59d50c4355966274c3e1e0ab18329f39aac521ff5c8433ee6bc1dc62b6f"
+ },
+ "worlds-data/prologue/voice/prologue/prologue_9.mp3": {
+  "lufs": -18.04,
+  "tp": -3.51,
+  "sha256": "e17264d79f2eafdb1c3d4902a30f15cd480c6e9d67df430a9ef6096baa63be43"
+ },
  "worlds-data/reserve/voice/reserve/burmylo_again_1@Charon.mp3": {
   "lufs": -18.03,
   "tp": -2.09,
@@ -3674,6 +3724,11 @@
   "tp": -6.61,
   "sha256": "5aab33fe7f5d8868dac70acf27a6726ea53321f8413da974bdf25ca7cef359c3"
  },
+ "worlds-data/seasons/voice/seasons/hub_amulet.mp3": {
+  "lufs": -17.96,
+  "tp": -2.6,
+  "sha256": "cb7d556260cc26174a1662c63d4da3e5086d76cce5c18b53355da16eb4a339de"
+ },
  "worlds-data/seasons/voice/seasons/hub_carols.mp3": {
   "lufs": -18.0,
   "tp": -4.33,
@@ -3683,6 +3738,21 @@
   "lufs": -18.15,
   "tp": -2.57,
   "sha256": "b0d12bd6ac13f3d945b1249c2402025981e4f745a5bbbb56a544c2676bba7d78"
+ },
+ "worlds-data/seasons/voice/seasons/hub_winter.mp3": {
+  "lufs": -18.03,
+  "tp": -2.73,
+  "sha256": "f479be49ba5f5cd7fa1d7ac64fdb4edcbd002d54bdd0220518486f95f4d58db9"
+ },
+ "worlds-data/seasons/voice/seasons/kakao_harvest_ask@Charon.mp3": {
+  "lufs": -18.19,
+  "tp": -2.54,
+  "sha256": "f331172c37b8a7d72de2d9e6edc075bff4977229a89fe2ed78864cea5df6ef3f"
+ },
+ "worlds-data/seasons/voice/seasons/kakao_harvest_thanks@Charon.mp3": {
+  "lufs": -17.98,
+  "tp": -2.26,
+  "sha256": "78b371bd587585416d23a114689fae92e890751231acc0529ee2c6259fbaab1f"
  },
  "worlds-data/seasons/voice/seasons/pastila_snow_ask@Sulafat.mp3": {
   "lufs": -18.0,
@@ -3700,9 +3770,14 @@
   "sha256": "cc49aae93f53bc538061ba70dc3ae6f71b3d4331676047e45e3d11dd96835c4f"
  },
  "worlds-data/seasons/voice/seasons/polosatik_flowers_thanks@Leda.mp3": {
-  "lufs": -18.0,
-  "tp": -5.36,
-  "sha256": "24a63530c14b68cd3785025f722ebd96a94c0ac7434ff5944bf776eac651c120"
+  "lufs": -18.06,
+  "tp": -3.7,
+  "sha256": "471069d288937b38229aeeb3e0eddb5aaf5a87995d7bf4f187a00c4af2063ac7"
+ },
+ "worlds-data/seasons/voice/seasons/queen_amulet@Sulafat.mp3": {
+  "lufs": -18.14,
+  "tp": -2.46,
+  "sha256": "bf1464649d45068f92615d1a0d972c31bf944e5773f9e954f208acfcdae33ac5"
  },
  "worlds-data/seasons/voice/seasons/sea_winter_ask@Leda.mp3": {
   "lufs": -18.23,
@@ -3734,6 +3809,31 @@
   "tp": -4.04,
   "sha256": "498612d98eeb425fd9a10b59a43839fa62f6f1a49b48923b7e67c533b184571f"
  },
+ "worlds-data/seasons/voice/seasons/sweet_autumn.mp3": {
+  "lufs": -17.98,
+  "tp": -3.62,
+  "sha256": "567b6fd0a2d6df71a710a935b2a23f52dcb445f85a459d69c7d45e7c589c3aab"
+ },
+ "worlds-data/seasons/voice/seasons/sweet_flowers_hint_1.mp3": {
+  "lufs": -18.05,
+  "tp": -2.49,
+  "sha256": "1f06fe9fea6e0eefb5ac5bed1efe00069456e894032ab884f1eb1b0d263f4869"
+ },
+ "worlds-data/seasons/voice/seasons/sweet_flowers_hint_2.mp3": {
+  "lufs": -18.1,
+  "tp": -1.85,
+  "sha256": "5b9f1ad63660f6d989305c549522db2cb95dd944a826f815c633c34849a3f639"
+ },
+ "worlds-data/seasons/voice/seasons/sweet_harvest_hint_1.mp3": {
+  "lufs": -18.02,
+  "tp": -2.64,
+  "sha256": "d99faab122074ea020871d1d66e8a8815f1ef58c067ee42f0aa392af6797d37c"
+ },
+ "worlds-data/seasons/voice/seasons/sweet_harvest_hint_2.mp3": {
+  "lufs": -18.06,
+  "tp": -2.77,
+  "sha256": "0be6e2629a7aae07ff1d04ff296da7f1a84041b2270a4d345ef0b26207561c53"
+ },
  "worlds-data/seasons/voice/seasons/sweet_snow_hint_1.mp3": {
   "lufs": -18.16,
   "tp": -2.29,
@@ -3753,6 +3853,16 @@
   "lufs": -18.0,
   "tp": -2.57,
   "sha256": "0885863addae670650e5965d9b8995a3123fd33d12f6361edf7cf9e4de881814"
+ },
+ "worlds-data/seasons/voice/seasons/tyanuchka_fair_ask@Orus.mp3": {
+  "lufs": -17.99,
+  "tp": -2.62,
+  "sha256": "d99b264c9fe37b80645791f6795473452ed7543ab538b89dbacf70ef19c75f68"
+ },
+ "worlds-data/seasons/voice/seasons/tyanuchka_fair_thanks@Orus.mp3": {
+  "lufs": -17.98,
+  "tp": -3.09,
+  "sha256": "04ca0c256371867005ba70cc16992b52fa4da0400e188830ee6ca6b9b67361dc"
  },
  "worlds-data/sky/voice/sky/chirika_again_1@Leda.mp3": {
   "lufs": -18.05,
@@ -4813,70 +4923,5 @@
   "lufs": -18.47,
   "tp": -2.15,
   "sha256": "db97c6f3c5cebb13b89755ef482d3c0e58c1d61d837c2bba35b7c6fb4f557df3"
- },
- "worlds-data/seasons/voice/seasons/hub_amulet.mp3": {
-  "lufs": -17.96,
-  "tp": -2.6,
-  "sha256": "cb7d556260cc26174a1662c63d4da3e5086d76cce5c18b53355da16eb4a339de"
- },
- "worlds-data/seasons/voice/seasons/hub_winter.mp3": {
-  "lufs": -18.03,
-  "tp": -2.73,
-  "sha256": "f479be49ba5f5cd7fa1d7ac64fdb4edcbd002d54bdd0220518486f95f4d58db9"
- },
- "worlds-data/seasons/voice/seasons/queen_amulet@Sulafat.mp3": {
-  "lufs": -18.14,
-  "tp": -2.46,
-  "sha256": "bf1464649d45068f92615d1a0d972c31bf944e5773f9e954f208acfcdae33ac5"
- },
- "worlds-data/prologue/voice/prologue/prologue_10.mp3": {
-  "lufs": -18.1,
-  "tp": -2.35,
-  "sha256": "ecd337125233ce834fa59e8434defcfd0a4a3485a8d5ad17344ff20c76eafb4e"
- },
- "worlds-data/prologue/voice/prologue/prologue_1@Gacrux.mp3": {
-  "lufs": -18.01,
-  "tp": -3.44,
-  "sha256": "5d338334964fbd3d9197363e22a7025fa3658833d5dec35c6eae90492315bd3e"
- },
- "worlds-data/prologue/voice/prologue/prologue_2@Gacrux.mp3": {
-  "lufs": -18.0,
-  "tp": -3.34,
-  "sha256": "601b7921ef2e5b4a2dcc762424c0c0fa28f6396011244da89c11faace08ec6ef"
- },
- "worlds-data/prologue/voice/prologue/prologue_3@Gacrux.mp3": {
-  "lufs": -18.0,
-  "tp": -2.94,
-  "sha256": "3c37937c025f98aed6c0af18b76d7086a82e7848a43da7487c2917d260851c79"
- },
- "worlds-data/prologue/voice/prologue/prologue_4@Gacrux.mp3": {
-  "lufs": -18.05,
-  "tp": -3.53,
-  "sha256": "03b4713f09f1f8327d76e6b4988e4f18ca30e4239683bbfccfe44bf4cd6a82d1"
- },
- "worlds-data/prologue/voice/prologue/prologue_5@Gacrux.mp3": {
-  "lufs": -18.05,
-  "tp": -2.28,
-  "sha256": "13503fca89fefe952fd6396ab5078ce8c931ffe5e93b72ce187e525c9104ebca"
- },
- "worlds-data/prologue/voice/prologue/prologue_6@Gacrux.mp3": {
-  "lufs": -17.99,
-  "tp": -3.48,
-  "sha256": "afa501ad6f89d97777d5cdef17e4d49e0bd111ff23e72f1cacd9687dc4bb1dd8"
- },
- "worlds-data/prologue/voice/prologue/prologue_7.mp3": {
-  "lufs": -17.99,
-  "tp": -2.26,
-  "sha256": "b402a88f8bc0748bd6267c964c01e76a16ae63fb637518c6294a440499365d9e"
- },
- "worlds-data/prologue/voice/prologue/prologue_8@Gacrux.mp3": {
-  "lufs": -17.98,
-  "tp": -4.15,
-  "sha256": "07bab59d50c4355966274c3e1e0ab18329f39aac521ff5c8433ee6bc1dc62b6f"
- },
- "worlds-data/prologue/voice/prologue/prologue_9.mp3": {
-  "lufs": -18.04,
-  "tp": -3.51,
-  "sha256": "e17264d79f2eafdb1c3d4902a30f15cd480c6e9d67df430a9ef6096baa63be43"
  }
 }

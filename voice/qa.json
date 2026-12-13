@@ -7840,8 +7840,8 @@
  },
  "seasons/polosatik_flowers_thanks@Leda": {
   "text": "Яка гарна клумба вийшла! Дякую тобі!",
-  "heard": "Яка гарна клумба вийшла, дякую тоді!",
-  "score": 0.971,
+  "heard": "Яка гарна клумба вийшла! Дякую тобі!",
+  "score": 1.0,
   "style": "joy",
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
@@ -7851,6 +7851,78 @@
   "heard": "Дивись, у солодкій країні зацвіли льодяники!",
   "score": 1.0,
   "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/sweet_flowers_hint_1": {
+  "text": "Подивись на колір і на форму квітки.",
+  "heard": "Подивись на колір і на форму квітки.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/sweet_flowers_hint_2": {
+  "text": "Спершу знайди клумби такого кольору, а потім — такої форми.",
+  "heard": "Спершу знайди клумби такого кольору, а потім такої форми.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/tyanuchka_fair_ask@Orus": {
+  "text": "Сьогодні ярмарок! Яка гиря врівноважить терези?",
+  "heard": "Сьогодні ярмарок, яка гиря врівноважить терези?",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/tyanuchka_fair_thanks@Orus": {
+  "text": "Рівно-рівно! Приходь ще на ярмарок!",
+  "heard": "Рівно-рівно, приходь ще на ярмарок!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Orus",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/sweet_autumn": {
+  "text": "Дивись, у Солодкій країні ярмарок: прапорці й кульки!",
+  "heard": "Дивись, у солодкій країні ярмарок, прапорці і кульки!",
+  "score": 0.98,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/kakao_harvest_ask@Charon": {
+  "text": "Жнива! У кожному снопі десять колосків. Скільки колосків тут усього?",
+  "heard": "Жнива: у кожному снопі десять колосків. Скільки колосків тут усього?",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/kakao_harvest_thanks@Charon": {
+  "text": "Усе полічено! Буде борошно на пироги. Дякую!",
+  "heard": "Усе полічено, буде борошно на пироги. Дякую.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/sweet_harvest_hint_1": {
+  "text": "Спочатку полічи снопи десятками.",
+  "heard": "Спочатку полічив снопи десятками.",
+  "score": 0.984,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/sweet_harvest_hint_2": {
+  "text": "Десять, двадцять, тридцять — а потім додай окремі колоски.",
+  "heard": "Десять, двадцять, тридцять, а потім додай окремі колоски.",
+  "score": 1.0,
+  "style": "warm",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
  }
