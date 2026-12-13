@@ -42,6 +42,7 @@ import { AUTUMN_KEY, createAutumnRequest } from './autumn-request';
 import { SPRING_PETALS, dressSkySpring } from './spring-look';
 import { buildSkySpringPack } from './spring-pack';
 import { SPRING_KEY, createSpringRequest } from './spring-request';
+import { KITE_MADE, SUMMER_KEY, buildKite, createSummerRequest } from './summer-request';
 import { seasonsHere } from '../../game/season-pack';
 import { buildSkyAir, buildSkyClouds, buildSkyFlowers, buildSkyGrass, buildSkyStones } from './life';
 import { loadSkyProps, type SkyProps } from './props';
@@ -289,6 +290,8 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   const autumn = seasonOfPlace.now === 'autumn';
   // the spring (WORLD-31): fresh grass (./life.ts SPRING_GRASS), petals in the air; the rest by ./spring-look.ts
   const spring = seasonOfPlace.now === 'spring';
+  // the summer: the islands' usual look; Lazur's kite over her once her «Повітряні змії» is done (./summer-request.ts)
+  const summer = seasonOfPlace.now === 'summer';
   scene.add(buildGround(undefined, undefined, winter, spring));
   const scenery = buildScenery(scene, L.props, autumn, spring);
   // the arch back to the Great Tree on the castle island (./hub-way.ts): she comes out of it from the hub
@@ -413,7 +416,13 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   // Chirika's request of the winter, «Годівничка» (./winter-request.ts): two feeders, how many grains go into the other;
   // Mertsal's of the autumn, «Відліт птахів» (./autumn-request.ts): a flock, some of it resting on a perch - how many fly
   // Veterok's of the spring, «Шпаківня» (./spring-request.ts): a wedge into a birdhouse, more on a perch - how many came
-  const season = { chirika: createWinterRequest(g, scope, (show) => player.play(show)), mertsal: createAutumnRequest(g, scope, (show) => player.play(show)), veterok: createSpringRequest(g, scope, (show) => player.play(show)) };
+  // Lazur's of the summer, «Повітряні змії» (./summer-request.ts): which bow comes next on her kite's tail - solved, her
+  // kite flies over her at once, and at every entry of the summer after
+  let kite: ReturnType<typeof buildKite> | null = null;
+  const flyKite = () => { if (!kite && summer) kite = buildKite(scene, { x: lazur.x, y: groundY(lazur.x, lazur.z), z: lazur.z, heading: lazur.heading }); };
+  if (summer && save.year?.stickers?.[SUMMER_KEY] === true) flyKite();
+  const season = { chirika: createWinterRequest(g, scope, (show) => player.play(show)), mertsal: createAutumnRequest(g, scope, (show) => player.play(show)), veterok: createSpringRequest(g, scope, (show) => player.play(show)),
+    lazur: createSummerRequest(g, scope, (show) => player.play(show), flyKite) };
   const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES, wings: WINGS, season });
   stepDone = dialogue.stepDone;
   // the cat's word of the snow, once a winter of the islands - of the rusty crowns, once an autumn -, as soon as the pack
@@ -595,6 +604,7 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
         grandpa.update(dt, time);
         letter.update(canMove);
         creatures.update(dt);
+        kite?.update(time);
         // the magic: the sky, the light, the clouds' drift, the sails, the glow (WORLD-09)
         magic.update(dt);
         air.grow(magic.value);
@@ -640,6 +650,11 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
           spring: { key: SPRING_KEY, resident: 'veterok', task: 'flock', snowless: true, spots: [
             { name: 'season-spring-mills', where: 'the windmill island towards the castle', x: ISLANDS.mills.x - 6, z: ISLANDS.mills.z - 2 },
             { name: 'season-spring-castle', where: 'the castle island', x: SPAWN.x + 2, z: SPAWN.z + 2 },
+          ] },
+          // the summer - the islands' usual season, no word of the cat: Lazur's kite over her after (a mesh of its own)
+          summer: { key: SUMMER_KEY, resident: 'lazur', task: 'kite', word: false, mesh: KITE_MADE, spots: [
+            { name: 'season-summer-mills', where: 'the windmill island towards the castle', x: ISLANDS.mills.x - 6, z: ISLANDS.mills.z - 2 },
+            { name: 'season-summer-castle', where: 'the castle island', x: SPAWN.x + 2, z: SPAWN.z + 2 },
           ] },
           autumn: { key: AUTUMN_KEY, resident: 'mertsal', task: 'flock', snowless: true, spots: [
             { name: 'season-autumn-mills', where: 'the windmill island towards the castle', x: ISLANDS.mills.x - 6, z: ISLANDS.mills.z - 2 },

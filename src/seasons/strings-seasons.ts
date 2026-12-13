@@ -74,6 +74,9 @@ const uk = {
   veterok_birds_q: 'Скільки всього пташок прилетіло?',
   veterok_birds_thanks: 'Дякую! Тепер я знаю, скільки пташок повернулося додому!',
   sky_spring: 'Дивись, острови зазеленіли, і пташки повернулися! Прийшла весна!',
+  // --- the summer of the Sky Islands: Lazur's «Повітряні змії» (src/worlds/sky/summer-request.ts); no word of the cat in the summer
+  lazur_kite_ask: 'Мій повітряний змій без хвоста! Допоможи доплести бантики по порядку.',
+  lazur_kite_thanks: 'Який гарний хвіст! Тепер змій полетить аж до хмар!',
   mertsal_birds_thanks: 'Правильно! Хай їм щастить у дорозі — навесні повернуться.',
   sky_autumn: 'Ого, крони на островах стали руді! Прийшла осінь!',
   // --- the amulet «Колесо року» (step 3): the Queen gives it, the cat tells of the stones (src/worlds/hub/amulet-gift.ts)
@@ -112,6 +115,7 @@ const spoken = {
   kolyuchka_berries_ask: 'joy', kolyuchka_berries_thanks: 'joy',
   mertsal_birds_ask: 'joy', mertsal_birds_q: 'warm', mertsal_birds_thanks: 'warm', sky_autumn: 'joy',
   veterok_birds_ask: 'joy', veterok_birds_q: 'warm', veterok_birds_thanks: 'joy', sky_spring: 'joy',
+  lazur_kite_ask: 'warm', lazur_kite_thanks: 'joy',
 } as const satisfies Record<keyof typeof uk, VoiceStyle>;
 
 /** The lines the residents say, each in its own voice. */
@@ -128,6 +132,7 @@ const cast = {
   kolyuchka_berries_ask: { world: 'forest', who: 'kolyuchka' }, kolyuchka_berries_thanks: { world: 'forest', who: 'kolyuchka' },
   mertsal_birds_ask: { world: 'sky', who: 'mertsal' }, mertsal_birds_q: { world: 'sky', who: 'mertsal' }, mertsal_birds_thanks: { world: 'sky', who: 'mertsal' },
   veterok_birds_ask: { world: 'sky', who: 'veterok' }, veterok_birds_q: { world: 'sky', who: 'veterok' }, veterok_birds_thanks: { world: 'sky', who: 'veterok' },
+  lazur_kite_ask: { world: 'sky', who: 'lazur' }, lazur_kite_thanks: { world: 'sky', who: 'lazur' },
   queen_amulet: { world: 'fairy', who: 'queen' },
   polosatik_flowers_ask: { world: 'sweet', who: 'polosatik' }, polosatik_flowers_thanks: { world: 'sweet', who: 'polosatik' },
   tyanuchka_fair_ask: { world: 'sweet', who: 'tyanuchka' }, tyanuchka_fair_thanks: { world: 'sweet', who: 'tyanuchka' },

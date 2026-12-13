@@ -1025,5 +1025,7 @@
  "veterok_birds_ask@Leda": ["Пташки повертаються з вирію! Спершу зграйка залетить у шпаківню, а потім прилетять ще.", "joy", "veterok", "seasons"],
  "veterok_birds_q@Leda": ["Скільки всього пташок прилетіло?", "warm", "veterok", "seasons"],
  "veterok_birds_thanks@Leda": ["Дякую! Тепер я знаю, скільки пташок повернулося додому!", "joy", "veterok", "seasons"],
- "sky_spring": ["Дивись, острови зазеленіли, і пташки повернулися! Прийшла весна!", "joy", "cat", "seasons"]
+ "sky_spring": ["Дивись, острови зазеленіли, і пташки повернулися! Прийшла весна!", "joy", "cat", "seasons"],
+ "lazur_kite_ask@Sulafat": ["Мій повітряний змій без хвоста! Допоможи доплести бантики по порядку.", "warm", "lazur", "seasons"],
+ "lazur_kite_thanks@Sulafat": ["Який гарний хвіст! Тепер змій полетить аж до хмар!", "joy", "lazur", "seasons"]
 }
