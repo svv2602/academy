@@ -32,7 +32,7 @@ describe('tools/sky-grey.mjs', () => {
   });
 
   it('plays the islands by their description as a grey build, online, with the voice', () => {
-    expect(passEnv({ KEEP: '1' }, '/r.json')).toEqual({ KEEP: '1', E2E_WORLD: 'sky', E2E_WORLD_NEED: 'grey', E2E_WORLD_OUT: '/r.json', E2E_ONLY: '', E2E_MUTE: '0' });
+    expect(passEnv({ KEEP: '1' }, '/r.json')).toEqual({ KEEP: '1', E2E_WORLD: 'sky', E2E_WORLD_NEED: 'grey', E2E_WORLD_OUT: '/r.json', E2E_ONLY: '', E2E_MUTE: '0', E2E_WORLD_ONLY: '', E2E_WORLD_SKIP: 'late' });
     // every kind a grey build must have is one the pass must have done itself, but the parts it takes inside the chains;
     // and the secrets and the pet the islands have (PLAY-07, PLAY-09), as the Sweet Land's
     expect([...PASS_KINDS.filter((k) => !['secret', 'scene', 'pet'].includes(k)), 'part'].sort()).toEqual(Object.entries(GREY_BUILD).filter(([, n]) => n > 0).map(([k]) => k).sort());
@@ -47,8 +47,11 @@ describe('tools/sky-grey.mjs', () => {
       ...SECRETS.map((id) => ({ id, kind: 'secret' })), { id: 'pet', kind: 'pet' }, { id: 'final', kind: 'finale' },
       { id: 'story_intro', kind: 'scene' }, { id: 'story_star', kind: 'scene' }];
     // the rays are taken inside the chains: not in the order of the items done by the pass itself
-    const report = { world: SKY, size: 'mobile', online: true, items, order: ['story_intro', 'toured', 'lazur', 'pet', ...SECRETS, 'final', 'story_star'], worldTasks: Object.keys(WORLD_SKILLS), worldSkills: { ...WORLD_SKILLS } };
+    const report = { world: SKY, size: 'mobile', online: true, items, order: ['story_intro', 'toured', 'lazur', 'pet', ...SECRETS, 'final', 'story_star'], worldTasks: Object.keys(WORLD_SKILLS), worldSkills: { ...WORLD_SKILLS }, skipped: 'late', late: [] };
     expect(passProblems(report)).toEqual([]);
+    // the late steps are the part "sky-late"'s: a pass that did not leave them, or played one, is wrong
+    expect(passProblems({ ...report, skipped: undefined })).toEqual(['the walkthrough did not leave its late steps to the part "sky-late" (E2E_WORLD_SKIP=late)']);
+    expect(passProblems({ ...report, late: ['rounds', 'season:winter'] })).toEqual(['the walkthrough played the late steps rounds, season:winter: they are the part "sky-late"\'s']);
     expect(passProblems(null)).toHaveLength(1);
     expect(passProblems({ ...report, order: ['story_intro', 'lazur', 'toured', 'pet', ...SECRETS] })).toEqual(['no item of kind "finale" was done by the pass']);
     // Pushok (PLAY-09): a pass that never found him is wrong

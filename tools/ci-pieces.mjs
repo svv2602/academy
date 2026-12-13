@@ -332,7 +332,9 @@ export const PART_MINUTES = {
   // of its 35): of those 25.3 the steps now in "sky-late" took 6.1 (the easel, the potion, the ask, the wings 1.6, the
   // letter 0.6, the time of day, the place to sit and the rounds 3.6, a start 0.3) - the 14.7 of 2026-12-04 shared by
   // the same parts, a start of "sky-late" (1 min) besides; its seasons are added by their own measure
-  forest: 17.6, sweet: 14.8, 'sweet-grey': 16.9, 'sky-grey': 16.3, sky: 11.2, 'sky-late': 4.5, sea: 13.4, hub: 7.8, 'hub-forest': 6.3,
+  // sky-grey: its late steps left to "sky-late" (2026-12-13; in the gate 49043288046 killed at 35.1 min, 9.1 of them those
+  // steps, 26 %): the 16.3 of 2026-12-04 less that share, until its own runs give its minutes
+  forest: 17.6, sweet: 14.8, 'sweet-grey': 16.9, 'sky-grey': 12.1, sky: 11.2, 'sky-late': 4.5, sea: 13.4, hub: 7.8, 'hub-forest': 6.3,
   travel: 5.3, 'hub-grey': 4.8, walk: 5.9, budget: 3.3, transition: 2.5, cache: 0.7,
   // the episodes of the worlds (tools/worlds.mjs EPISODES_PASSES), the sum of their passes: the Sweet Land's two
   // (265 + 250 s and 303 + 290 s); the sea's (224 s, 266 s) and the forest's (338 s, one run); the sky's (PLAY-62: 87 s,

@@ -120,8 +120,8 @@
 //  11. (The part "sea-grey" played the sea's walkthrough in the grey build until the sea was published: now part 14.)
 //  11b. The part "sky-grey" (tools/sky-grey.mjs `passEnv`, `passProblems`): the walkthrough of the Sky Islands by their
 //      description in the same grey build, the phone size (E2E_WORLD=sky E2E_WORLD_NEED=grey): their chains, the two
-//      rays in the world (ray 4 on the far islet, where the airship's stand-in takes her), the tour, the finale.
-//      Pictures shots-e2e/worlds-grey/sky/. A job of ci.yml only, as "hub-grey".
+//      rays in the world (ray 4 on the far islet, where the airship's stand-in takes her), the tour, the finale; its late
+//      steps left to part 22 (E2E_WORLD_SKIP=late, 2026-12-13). Pictures shots-e2e/worlds-grey/sky/. A job of ci.yml only, as "hub-grey".
 //  11c. The part "reserve-grey" (tools/reserve-grey.mjs `passEnv`, `passProblems`): the walkthrough of «Заповідник»
 //      (world 6) by its description in the same grey build, the phone size (E2E_WORLD=reserve E2E_WORLD_NEED=grey): its
 //      chains, the two feathers in the world (in the feeding clock, on the rink's far edge), the tour, the finale.

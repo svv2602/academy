@@ -130,9 +130,15 @@ export function passTimeoutMs(env) {
   return env.E2E_RUN_TIMEOUT_MS ? Number(env.E2E_RUN_TIMEOUT_MS) : PASS_TIMEOUT_MS;
 }
 
-/** The environment of the walkthrough of the Sky Islands by its description (tools/shot.mjs): `base` and the file of its report. */
+/**
+ * The environment of the walkthrough of the Sky Islands by its description (tools/shot.mjs): `base` and the file of its report.
+ * Its late steps (tools/sky-pass.mjs LATE_STEPS: the easel, the potion, the ask, the wings, the letter, the time of day,
+ * the place to sit, the rounds) are left to the part "sky-late", as the part "sky" leaves them (2026-12-13: this part came
+ * to 33-35.1 min of its 35 in the gates of f6312ed7 and a3c2060b, 9.1 of them those steps; the grey build differs from the
+ * published one by «Заповідник» in the registry only, the islands' code is one).
+ */
 export function passEnv(base, out) {
-  return { ...base, E2E_WORLD: SKY, E2E_WORLD_NEED: 'grey', E2E_WORLD_OUT: out, E2E_ONLY: '', E2E_MUTE: '0' };
+  return { ...base, E2E_WORLD: SKY, E2E_WORLD_NEED: 'grey', E2E_WORLD_OUT: out, E2E_ONLY: '', E2E_MUTE: '0', E2E_WORLD_ONLY: '', E2E_WORLD_SKIP: 'late' };
 }
 
 /**
@@ -142,7 +148,11 @@ export function passEnv(base, out) {
  */
 export function passProblems(report, size = 'mobile') {
   // the cloud bridge, the clock and the winds are played in the world (WORLD-25, 24, 23): the pass must have met them there
-  return worldPassProblems(report, { world: SKY, kinds: PASS_KINDS, parts: PARTS_IN_WORLD, secrets: SECRETS, skills: WORLD_SKILLS }, size);
+  const out = worldPassProblems(report, { world: SKY, kinds: PASS_KINDS, parts: PARTS_IN_WORLD, secrets: SECRETS, skills: WORLD_SKILLS }, size);
+  // its late steps are the part "sky-late"'s (passEnv): none of them played here, or it costs their time twice
+  if (report && report.skipped !== 'late') out.push('the walkthrough did not leave its late steps to the part "sky-late" (E2E_WORLD_SKIP=late)');
+  if (report?.late?.length) out.push(`the walkthrough played the late steps ${report.late.join(', ')}: they are the part "sky-late"'s`);
+  return out;
 }
 
 /** The time of the route from the legs walked: the route walks some ways twice, so it sums over the route, not the legs. */
