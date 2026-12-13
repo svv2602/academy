@@ -39,6 +39,9 @@ import { WINTER_KEY, createWinterRequest } from './winter-request';
 import { dressSkyAutumn } from './autumn-look';
 import { buildSkyAutumnPack } from './autumn-pack';
 import { AUTUMN_KEY, createAutumnRequest } from './autumn-request';
+import { dressSkySpring } from './spring-look';
+import { buildSkySpringPack } from './spring-pack';
+import { SPRING_KEY, createSpringRequest } from './spring-request';
 import { seasonsHere } from '../../game/season-pack';
 import { buildSkyAir, buildSkyClouds, buildSkyFlowers, buildSkyGrass, buildSkyStones } from './life';
 import { loadSkyProps, type SkyProps } from './props';
@@ -284,6 +287,8 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   const winter = isWinter();
   // the autumn (WORLD-31): rusty crowns (./scenery.ts AUTUMN_CROWNS), gold grass, a wedge of birds; the rest by ./autumn-look.ts
   const autumn = seasonOfPlace.now === 'autumn';
+  // the spring (WORLD-31): fresh grass (./life.ts SPRING_GRASS), petals in the air; the rest by ./spring-look.ts
+  const spring = seasonOfPlace.now === 'spring';
   scene.add(buildGround(undefined, undefined, winter));
   const scenery = buildScenery(scene, L.props, autumn);
   // the arch back to the Great Tree on the castle island (./hub-way.ts): she comes out of it from the hub
@@ -357,13 +362,13 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   const chirika = FRIENDS.find((c) => c.id === 'chirika')!;
   const letter = createSkyLetter(g, scope, () => (ws.quests.chirika ?? 0) >= chirika.steps.length);
   // the life of the islands (WORLD-30, ./life.ts): grass on their tops, the fluff and the star-fireflies round her
-  buildSkyGrass(scene, undefined, autumn);
+  buildSkyGrass(scene, undefined, autumn ? 'autumn' : spring ? 'spring' : null);
   // the pebbles and the little star-crystals by the ways' edges and the rails (K7)
   buildSkyStones(scene);
   // the drifts of flowers in the sky's colours, more with the magic (K4)
   const flowers = buildSkyFlowers(scene);
   // the winter (WORLD-31): the snowflakes fall in place of the fluff and the star-fireflies; the autumn: the leaves
-  const air = buildSkyAir(scene, winter ? { ...SEASON_MOTES.winter, seed: 83 } : autumn ? { ...SEASON_MOTES.autumn!, seed: 83 } : undefined);
+  const air = buildSkyAir(scene, winter ? { ...SEASON_MOTES.winter, seed: 83 } : autumn ? { ...SEASON_MOTES.autumn!, seed: 83 } : spring ? { ...SEASON_MOTES.spring!, seed: 83 } : undefined);
   // the clouds drifting with the wind between the islands and over them, the cloud mountains far away (K2)
   const clouds = buildSkyClouds(scene);
   // the islands come alive with the rays (WORLD-09, ./magic.ts): it turns the windmills' sails too
@@ -406,12 +411,13 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   if (wrongTasks.length) throw new Error(`the Sky Islands: ${wrongTasks.join('; ')}`);
   // Chirika's request of the winter, «Годівничка» (./winter-request.ts): two feeders, how many grains go into the other;
   // Mertsal's of the autumn, «Відліт птахів» (./autumn-request.ts): a flock, some of it resting on a perch - how many fly
-  const season = { chirika: createWinterRequest(g, scope, (show) => player.play(show)), mertsal: createAutumnRequest(g, scope, (show) => player.play(show)) };
+  // Veterok's of the spring, «Шпаківня» (./spring-request.ts): a wedge into a birdhouse, more on a perch - how many came
+  const season = { chirika: createWinterRequest(g, scope, (show) => player.play(show)), mertsal: createAutumnRequest(g, scope, (show) => player.play(show)), veterok: createSpringRequest(g, scope, (show) => player.play(show)) };
   const dialogue = createDialogue(g, stage, { characters: FRIENDS, lines: LINES, tasks, trades: TRADES, wings: WINGS, season });
   stepDone = dialogue.stepDone;
   // the cat's word of the snow, once a winter of the islands - of the rusty crowns, once an autumn -, as soon as the pack
   // of the seasons is here (its text and clip are the pack's): a word of an event (a quiet moment), kept said in the save
-  const word = winter ? { key: WINTER_KEY, line: 'sky_winter' } : autumn ? { key: AUTUMN_KEY, line: 'sky_autumn' } : null;
+  const word = winter ? { key: WINTER_KEY, line: 'sky_winter' } : autumn ? { key: AUTUMN_KEY, line: 'sky_autumn' } : spring ? { key: SPRING_KEY, line: 'sky_spring' } : null;
   let seasonSaid = !word || save.year?.said?.[word.key] === true;
   const seasonWord = () => {
     if (seasonSaid || !word || !seasonsHere()) return;
@@ -486,6 +492,12 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
   if (autumn) {
     dressSkyAutumn(scene);
     buildSkyAutumnPack(scene, { groundY, perch: save.year?.stickers?.[AUTUMN_KEY] === true ? { x: mertsal.x, z: mertsal.z, heading: mertsal.heading } : null });
+  }
+  // the spring of the islands (./spring-look.ts): the pebbles hidden, birdhouses and nests in one draw call in their place
+  // (./spring-pack.ts) - Veterok's own birdhouse by him once his «Шпаківня» is done
+  if (spring) {
+    dressSkySpring(scene);
+    buildSkySpringPack(scene, { groundY, house: save.year?.stickers?.[SPRING_KEY] === true ? { x: veterok.x, z: veterok.z, heading: veterok.heading } : null });
   }
 
   return {
@@ -623,6 +635,10 @@ function buildIslands(g: Game, L: SkyLoads, sky: WorldSky, scope: WorldScope): B
           winter: { key: WINTER_KEY, resident: 'chirika', task: 'compose', spots: [
             { name: 'season-winter-mills', where: 'the windmill island towards the castle', x: ISLANDS.mills.x - 6, z: ISLANDS.mills.z - 2 },
             { name: 'season-winter-castle', where: 'the castle island', x: SPAWN.x + 2, z: SPAWN.z + 2 },
+          ] },
+          spring: { key: SPRING_KEY, resident: 'veterok', task: 'flock', snowless: true, spots: [
+            { name: 'season-spring-mills', where: 'the windmill island towards the castle', x: ISLANDS.mills.x - 6, z: ISLANDS.mills.z - 2 },
+            { name: 'season-spring-castle', where: 'the castle island', x: SPAWN.x + 2, z: SPAWN.z + 2 },
           ] },
           autumn: { key: AUTUMN_KEY, resident: 'mertsal', task: 'flock', snowless: true, spots: [
             { name: 'season-autumn-mills', where: 'the windmill island towards the castle', x: ISLANDS.mills.x - 6, z: ISLANDS.mills.z - 2 },

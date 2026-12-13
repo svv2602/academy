@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GREY_PARTS, PARTS, PUBLISH_PARTS } from './worlds.mjs';
 import { GREY_BUILD } from './world-pass.mjs';
-import { LANDMARK_NAMES, LEG_TARGET, PARTS_IN_WORLD, PASS_KINDS, PASS_TIMEOUT_MS, SECRETS, SKY, WORLD_SKILLS, passEnv, passProblems, passTimeoutMs, readArgs, routeSeconds, skyAutumnProblems, skyWinterProblems, SKY_SEASONS } from './sky-grey.mjs';
+import { LANDMARK_NAMES, LEG_TARGET, PARTS_IN_WORLD, PASS_KINDS, PASS_TIMEOUT_MS, SECRETS, SKY, WORLD_SKILLS, passEnv, passProblems, passTimeoutMs, readArgs, routeSeconds, skyAutumnProblems, skySpringProblems, skyWinterProblems, SKY_SEASONS } from './sky-grey.mjs';
 
 describe('tools/sky-grey.mjs', () => {
   it('has a limit of its own, twice the shared limit of a walkthrough, unless a run asks its own', () => {
@@ -27,7 +27,8 @@ describe('tools/sky-grey.mjs', () => {
     // the season of the measures (WORLD-31): the summer when not named
     expect(readArgs([]).season).toBe('summer');
     expect(readArgs(['--season', 'winter']).season).toBe('winter');
-    expect(readArgs(['--season', 'spring']).error).toContain('--season');
+    expect(readArgs(['--season', 'spring']).season).toBe('spring');
+    expect(readArgs(['--season', 'monsoon']).error).toContain('--season');
     expect(SKY_SEASONS[0]).toBe('summer');
   });
 
@@ -110,5 +111,12 @@ describe('the autumn of the islands as the measure sees it', () => {
     expect(skyAutumnProblems({ autumnPack: true, shown: ['sky-grass'] })).toEqual([]);
     expect(skyAutumnProblems({ autumnPack: false, shown: ['sky-flowers', 'sky-grass'] })).toEqual(['no "autumn-pack" in the scene', '"sky-flowers" shows in the autumn']);
     expect(readArgs(['--season', 'autumn']).season).toBe('autumn');
+  });
+});
+
+describe('the spring of the islands as the measure sees it', () => {
+  it('wants its pack and the pebbles hidden', () => {
+    expect(skySpringProblems({ springPack: true, stones: false })).toEqual([]);
+    expect(skySpringProblems({ springPack: false, stones: true })).toEqual(['no "spring-pack" in the scene', '"sky-stones" shows in the spring']);
   });
 });

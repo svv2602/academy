@@ -350,7 +350,7 @@ export const BUDGET_WORLDS = ['forest', 'sea', 'sweet', 'sky'];
  * The seasons each world of BUDGET_WORLDS is measured in (WORLD-31: a season draws other things - the budget holds in
  * each; the world's grey tool takes --season): the summer when not named.
  */
-export const BUDGET_SEASONS = { forest: ['summer', 'winter'], sky: ['summer', 'winter', 'autumn'] };
+export const BUDGET_SEASONS = { forest: ['summer', 'winter'], sky: ['summer', 'winter', 'spring', 'autumn'] };
 /** ms: the limit of one world's measure in the part "budget" (the runner draws a frame in about a second). */
 export const BUDGET_WORLD_MS = 8 * 60000;
 /** The parts of the grey build (`--mode grey`, dist-grey/): they need neither the published build nor the probe one. */

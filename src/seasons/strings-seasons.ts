@@ -66,6 +66,11 @@ const uk = {
   // --- the autumn of the Sky Islands (step 7): Mertsal's «Відліт птахів» (src/worlds/sky/autumn-request.ts), the cat's word
   mertsal_birds_ask: 'Пташки відлітають у вирій! Деякі сядуть перепочити на жердинку, а решта полетить далі.',
   mertsal_birds_q: 'Скільки пташок полетіло далі?',
+  // --- the spring of the Sky Islands: Veterok's «Шпаківня» (src/worlds/sky/spring-request.ts), the cat's word
+  veterok_birds_ask: 'Пташки повертаються з вирію! Спершу зграйка залетить у шпаківню, а потім прилетять ще.',
+  veterok_birds_q: 'Скільки всього пташок прилетіло?',
+  veterok_birds_thanks: 'Дякую! Тепер я знаю, скільки пташок повернулося додому!',
+  sky_spring: 'Дивись, острови зазеленіли, і пташки повернулися! Прийшла весна!',
   mertsal_birds_thanks: 'Правильно! Хай їм щастить у дорозі — навесні повернуться.',
   sky_autumn: 'Ого, крони на островах стали руді! Прийшла осінь!',
   // --- the amulet «Колесо року» (step 3): the Queen gives it, the cat tells of the stones (src/worlds/hub/amulet-gift.ts)
@@ -102,6 +107,7 @@ const spoken = {
   yasen_snowdrops_ask: 'warm', yasen_snowdrops_thanks: 'warm', forest_spring: 'joy', forest_autumn: 'joy',
   shustrik_acorns_ask: 'joy', shustrik_acorns_thanks: 'joy', forest_acorns_hint_1: 'warm',
   mertsal_birds_ask: 'joy', mertsal_birds_q: 'warm', mertsal_birds_thanks: 'warm', sky_autumn: 'joy',
+  veterok_birds_ask: 'joy', veterok_birds_q: 'warm', veterok_birds_thanks: 'joy', sky_spring: 'joy',
 } as const satisfies Record<keyof typeof uk, VoiceStyle>;
 
 /** The lines the residents say, each in its own voice. */
@@ -116,6 +122,7 @@ const cast = {
   shustrik_acorns_ask: { world: 'forest', who: 'shustrik' }, shustrik_acorns_thanks: { world: 'forest', who: 'shustrik' },
   forest_acorns_hint_1: { world: 'forest', who: 'shustrik' },
   mertsal_birds_ask: { world: 'sky', who: 'mertsal' }, mertsal_birds_q: { world: 'sky', who: 'mertsal' }, mertsal_birds_thanks: { world: 'sky', who: 'mertsal' },
+  veterok_birds_ask: { world: 'sky', who: 'veterok' }, veterok_birds_q: { world: 'sky', who: 'veterok' }, veterok_birds_thanks: { world: 'sky', who: 'veterok' },
   queen_amulet: { world: 'fairy', who: 'queen' },
   polosatik_flowers_ask: { world: 'sweet', who: 'polosatik' }, polosatik_flowers_thanks: { world: 'sweet', who: 'polosatik' },
   tyanuchka_fair_ask: { world: 'sweet', who: 'tyanuchka' }, tyanuchka_fair_thanks: { world: 'sweet', who: 'tyanuchka' },

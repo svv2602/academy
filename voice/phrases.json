@@ -1016,5 +1016,9 @@
  "mertsal_birds_ask@Charon": ["Пташки відлітають у вирій! Деякі сядуть перепочити на жердинку, а решта полетить далі.", "joy", "mertsal", "seasons"],
  "mertsal_birds_q@Charon": ["Скільки пташок полетіло далі?", "warm", "mertsal", "seasons"],
  "mertsal_birds_thanks@Charon": ["Правильно! Хай їм щастить у дорозі — навесні повернуться.", "warm", "mertsal", "seasons"],
- "sky_autumn": ["Ого, крони на островах стали руді! Прийшла осінь!", "joy", "cat", "seasons"]
+ "sky_autumn": ["Ого, крони на островах стали руді! Прийшла осінь!", "joy", "cat", "seasons"],
+ "veterok_birds_ask@Leda": ["Пташки повертаються з вирію! Спершу зграйка залетить у шпаківню, а потім прилетять ще.", "joy", "veterok", "seasons"],
+ "veterok_birds_q@Leda": ["Скільки всього пташок прилетіло?", "warm", "veterok", "seasons"],
+ "veterok_birds_thanks@Leda": ["Дякую! Тепер я знаю, скільки пташок повернулося додому!", "joy", "veterok", "seasons"],
+ "sky_spring": ["Дивись, острови зазеленіли, і пташки повернулися! Прийшла весна!", "joy", "cat", "seasons"]
 }
