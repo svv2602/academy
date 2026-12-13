@@ -6,6 +6,7 @@ import { staticGeo } from '../../core/assets';
 import { fbm, mulberry32, vnoise } from '../../core/util';
 import { instanced, instancedPack, type Cell, type Placement } from '../../core/instancing';
 import { propMaterial, uTier, uTime } from '../../core/materials';
+import { HASH_GLSL } from '../../core/shader-hash';
 import { NIGHT_SKY_GLSL, litShare, phaseNow } from './moon';
 
 /**
@@ -468,8 +469,8 @@ function dewy(m: THREE.MeshStandardMaterial, sway: number): THREE.MeshStandardMa
   #else
     vDewW = (modelMatrix * vec4(transformed, 1.0)).xyz;
   #endif`);
-    sh.fragmentShader = 'uniform float uDewDawn;\nuniform float uDewTime;\nvarying vec3 vDewW;\nvarying float vDewH;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `if (uDewDawn > 0.0) {
-    float r = fract(sin(dot(floor(vDewW * 14.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+    sh.fragmentShader = 'uniform float uDewDawn;\nuniform float uDewTime;\nvarying vec3 vDewW;\nvarying float vDewH;\n' + HASH_GLSL + sh.fragmentShader.replace('#include <opaque_fragment>', `if (uDewDawn > 0.0) {
+    float r = pcg13(vDewW * 14.0);   // a drop's cell: the integer hash (src/core/shader-hash.ts)
     float twinkle = 0.5 + 0.5 * sin(uDewTime * 3.0 + r * 40.0);
     outgoingLight += vec3(0.9, 0.95, 1.0) * step(0.982, r) * twinkle * uDewDawn * smoothstep(0.12, 0.3, vDewH) * 0.9;
   }

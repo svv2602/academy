@@ -17,6 +17,7 @@
  */
 import * as THREE from 'three';
 import { uSeason, uSnow, uSnowTint } from './season';
+import { HASH_GLSL } from '../core/shader-hash';
 
 /**
  * The snow's colour (linear): a white a touch blue, so it reads as snow next to white walls - and under the bloom's
@@ -71,8 +72,9 @@ export function markLeafy(root: THREE.Object3D, all = false): number {
  */
 export const FLOWER_FROST = 0.22;
 
-const NOISE = `
-float snowHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+const NOISE = `${HASH_GLSL}
+// the corners of the lattice: the integer hash (src/core/shader-hash.ts), the same on every GPU
+float snowHash(vec2 p) { return pcg12(p); }
 float snowNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   vec2 u = f * f * (3.0 - 2.0 * f);

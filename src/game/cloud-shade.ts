@@ -15,6 +15,7 @@
  */
 import type * as THREE from 'three';
 import { uTier, uTime } from '../core/materials';
+import { HASH_GLSL } from '../core/shader-hash';
 import { uDusk, uNight } from './daytime';
 
 /** A world's patches: the share of the direct light a patch takes at its darkest, its size (m), the wind (m/s, x and z). */
@@ -40,8 +41,9 @@ export const cloudShadeState = {
 };
 
 /** The patch of the shadow at a point: two layers of value noise, a soft edge (0 - sun, 1 - the darkest of a patch). */
-const NOISE = `
-float cloudHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+const NOISE = `${HASH_GLSL}
+// the corners of the lattice: the integer hash (src/core/shader-hash.ts), the same on every GPU
+float cloudHash(vec2 p) { return pcg12(p); }
 float cloudNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   vec2 u = f * f * (3.0 - 2.0 * f);
