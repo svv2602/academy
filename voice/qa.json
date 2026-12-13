@@ -8261,5 +8261,21 @@
   "style": "joy",
   "voice": "Leda",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/lazur_kite_ask@Sulafat": {
+  "text": "Мій повітряний змій без хвоста! Допоможи доплести бантики по порядку.",
+  "heard": "Мій повітряний змій без хвоста. Допоможи доплести бантики по порядку.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/lazur_kite_thanks@Sulafat": {
+  "text": "Який гарний хвіст! Тепер змій полетить аж до хмар!",
+  "heard": "Який гарний хвіст! Тепер змій полетить аж до хмар!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Sulafat",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }

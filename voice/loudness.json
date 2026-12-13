@@ -3849,6 +3849,16 @@
   "tp": -2.88,
   "sha256": "735b4584aa9b954b712033d20c67683e4ef1301c525224c90c7911bb8a3fbd25"
  },
+ "worlds-data/seasons/voice/seasons/lazur_kite_ask@Sulafat.mp3": {
+  "lufs": -18.04,
+  "tp": -4.49,
+  "sha256": "aa5571dc51729f3048e4e245becf3b305f6b81ba301cccd04b5420c25ea6da8a"
+ },
+ "worlds-data/seasons/voice/seasons/lazur_kite_thanks@Sulafat.mp3": {
+  "lufs": -18.02,
+  "tp": -2.98,
+  "sha256": "6240d59f2e744bda3b953f7ddc973a4b8079f00928a63919fc714154b485b87a"
+ },
  "worlds-data/seasons/voice/seasons/mertsal_birds_ask@Charon.mp3": {
   "lufs": -17.98,
   "tp": -2.2,
