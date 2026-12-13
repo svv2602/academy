@@ -21,6 +21,7 @@ import { camDistance } from '../../core/tuning';
 import type { WorldState } from '../../core/save';
 import type { Game } from '../../game/context';
 import { lamp } from '../../game/daytime';
+import { lanternGeometry } from '../../game/lanterns';
 import { markOf, setMark } from '../../game/marks';
 import type { Spot } from '../../game/player';
 import { dayKey } from '../../game/playtime';
@@ -235,8 +236,8 @@ export function createCastleDoor(host: CastleDoorHost, scope: WorldScope): Castl
   leaves.position.set(D.x, cy, D.front - 0.06);
 
   // ---- the lanterns: [0] the one in the niche, the rest the garland's ----
-  // TODO the figure is a stand-in: the shared lanternGeometry() of ../../game/lanterns.ts takes its place once that lands
-  const lanternGeo = new THREE.CylinderGeometry(0.2, 0.14, 0.36, 8, 1, true);
+  // the game's one paper lantern (its foot at 0): brought down by half its height, so each place is its middle
+  const lanternGeo = lanternGeometry().translate(0, -0.18, 0);
   const glow = lamp(mat.own('glow', '#ffc46b', 0.05), 1);
   glow.side = THREE.DoubleSide;
   const lanterns = new THREE.InstancedMesh(lanternGeo, glow, 1 + places.length);
