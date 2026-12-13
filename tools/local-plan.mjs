@@ -28,7 +28,7 @@ export const LOCAL_WORLDS = {
   hub: { files: nextWorld('hub'), groups: [], parts: ['travel', 'hub', 'hub-grey', 'hub-forest', 'tree-final'] },
   probe: { files: ['src/worlds/probe/', 'worlds-test/probe/'], groups: [], parts: ['walk', 'cache', 'transition', 'travel'] },
   forest: { files: nextWorld('forest'), groups: [], parts: ['hub-forest', 'forest', 'budget', 'episodes', 'episodes-2'] },
-  sea: { files: nextWorld('sea'), groups: [], parts: ['sea', 'budget', 'episodes'] },
+  sea: { files: nextWorld('sea'), groups: [], parts: ['sea', 'sea-seasons', 'budget', 'episodes'] },
   sweet: { files: nextWorld('sweet'), groups: [], parts: ['sweet-grey', 'sweet', 'sweet-seasons', 'budget', 'sweet-episodes'] },
   sky: { files: nextWorld('sky'), groups: [], parts: ['sky-grey', 'sky', 'sky-late', 'budget', 'episodes-2', 'tree-final'] },
   reserve: { files: nextWorld('reserve'), groups: [], parts: ['reserve-grey'] },

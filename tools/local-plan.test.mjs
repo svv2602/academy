@@ -110,7 +110,7 @@ describe('tools/local-plan.mjs: the plan', () => {
   it('plays the named pieces and the parts of a changed world together', () => {
     const plan = localPlan(['src/game/shop.ts', 'src/worlds/sea/index.ts'], ['shop', 'collect']);
     expect(plan.groups).toEqual(['shop', 'collect']);
-    expect(plan.parts).toEqual(['sea', 'budget', 'episodes']);
+    expect(plan.parts).toEqual(['sea', 'sea-seasons', 'budget', 'episodes']);
   });
 
   it('keeps a named group that is no piece of the world', () => {
@@ -175,7 +175,7 @@ describe('tools/local-plan.mjs: the lanes of --parallel', () => {
     const lanes = lanesOf(PARTS);
     expect(lanes).toEqual([
       ['hub-grey', 'sweet-grey', 'sky-grey', 'reserve-grey', 'budget'],
-      ['hub-forest'], ['forest'], ['sea'], ['sweet'], ['sweet-seasons'], ['sky'], ['sky-late'], ['sweet-episodes'], ['episodes'], ['episodes-2'], ['tree-final'], ['glade'],
+      ['hub-forest'], ['forest'], ['sea'], ['sea-seasons'], ['sweet'], ['sweet-seasons'], ['sky'], ['sky-late'], ['sweet-episodes'], ['episodes'], ['episodes-2'], ['tree-final'], ['glade'],
       ['walk', 'cache', 'transition', 'travel', 'hub'],
     ]);
   });

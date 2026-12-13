@@ -20,7 +20,7 @@ function report() {
 
 describe('tools/sea-pass.mjs', () => {
   it('plays the sea in the phone size with the network and the voice, its report where it is asked', () => {
-    expect(passEnv({ E2E_GL: 'gl', E2E_ONLY: 'shop' }, '/x/pass.json')).toEqual({ E2E_GL: 'gl', E2E_WORLD: 'sea', E2E_WORLD_NEED: 'template', E2E_WORLD_OUT: '/x/pass.json', E2E_ONLY: '', E2E_MUTE: '0' });
+    expect(passEnv({ E2E_GL: 'gl', E2E_ONLY: 'shop' }, '/x/pass.json')).toEqual({ E2E_GL: 'gl', E2E_WORLD: 'sea', E2E_WORLD_NEED: 'template', E2E_WORLD_OUT: '/x/pass.json', E2E_ONLY: '', E2E_MUTE: '0', E2E_WORLD_SEASONS: 'apart' });
   });
 
   it('a walkthrough that came to its end has nothing wrong', () => {

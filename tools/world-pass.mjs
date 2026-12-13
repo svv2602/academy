@@ -874,7 +874,7 @@ export async function playWorld(h, o = {}) {
   const late = (o.only ?? process.env.E2E_WORLD_ONLY ?? '') === 'late';
   const skipLate = (o.skip ?? process.env.E2E_WORLD_SKIP ?? '') === 'late';
   if (late && skipLate) fail('E2E_WORLD_ONLY=late and E2E_WORLD_SKIP=late: the pass would play nothing');
-  /** E2E_WORLD_ONLY=seasons (the part "sweet-seasons"): the world starts done, only its seasons are played (step 5c). */
+  /** E2E_WORLD_ONLY=seasons (the parts "sea-seasons", "sweet-seasons"): the world starts done, only its seasons are played (step 5c). */
   const seasonsOnly = (o.only ?? process.env.E2E_WORLD_ONLY ?? '') === 'seasons';
   /** E2E_WORLD_SEASONS=apart: the seasons of this world have a part of their own, a whole walkthrough leaves step 5c to it. */
   const seasonsApart = process.env.E2E_WORLD_SEASONS === 'apart';
