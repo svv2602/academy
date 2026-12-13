@@ -291,7 +291,9 @@ export const WALK_MINUTES = {
   // its start to its end - mobile glade 557 and 983 s (build 395 and 721, gifts 137 and 230), desktop 422 and 428 s (build
   // skipped offline, gifts 371-372, a start of 51-56 s); the block's mean, a start and the job's setup (~1 min) each, and
   // ~3 min more on build for the garden of 2026-12-09
-  'mobile glade': 13.5, 'mobile glade-gifts': 4.6, 'desktop glade': 2, 'desktop glade-gifts': 8.1,
+  // the block domino (2026-12-13) went to glade-gifts: in glade it ran out the slow runner's 1800 s (gate 49124184226, build
+  // 1062 s, domino begun at 1716 s); locally 14 s of 175 of glade - the runner's ×10 of that piece, some 2.5 min more
+  'mobile glade': 13.5, 'mobile glade-gifts': 7.1, 'desktop glade': 2, 'desktop glade-gifts': 8.1,
   // collect split in two (collect, wide; 2026-12-06), no job of its own yet: the six green gates of collect 47679510234-
   // 47691814061 (its jobs 13.3-18.3 min, the walkthrough 615-1230 s), the mean of each piece's blocks there, its start
   // before the first block and the job's setup beside the walkthrough (desktop-tall: 11.2 and 8 min)

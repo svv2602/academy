@@ -103,7 +103,7 @@ export const BLOCKS = [
   'looks',          // the four looks of the start screen, then the hair alone in the fitting room (PLAY-06)
   'build',          // the building of «Моя галявина» on its own plot (PLAY-64, PLAY-68): taps, budget, walls and door, reload, ripe beds
   'farm',           // the garden of the glade (2026-12-09): the first carrot ripe in a visit, the card of the seeds, the picked bed left empty, a treat cooked at the table
-  'domino',         // «Ланцюжок доміно» (src/game/build/domino.ts): the first set of ten on load, a snake of six with a corner and a chain with a gap by the levers, «Штовхнути» by her finger - in order, a hit apart, the record, up again; the plot's calls the same with one and nine
+  'domino',         // (piece glade-gifts) «Ланцюжок доміно» (src/game/build/domino.ts): the first set of ten on load, a snake of six with a corner and a chain with a gap by the levers, «Штовхнути» by her finger - in order, a hit apart, the record, up again; the plot's calls the same with one and nine
   'year-gifts',     // the gifts of the seasons (WORLD-31): two winter stickers and a spring one before the gifts came - the snowman, the sled and the pysanka given once, their cards at the glade, none after a reload; the tab «Рік» with «Зима» and «Весна», the sled put by a finger
   'north',          // the second plot of the glade (2026-12-09): one «Будувати» by the seam, the nearer plot's; stored in worlds.glade.north, the first untouched; both built alike (the yard's pieces too) within 60 calls; a reload
   'gifts',          // the gifts of tasks (PLAY-65): the problem of the day solved owes the card of three, a gift taken and stored, ✕, the book takes it away, the seed of an empty bed, the longest words in uk and ru
@@ -377,9 +377,9 @@ export const GROUPS = {
   // with Khovrashok of the reserve found and walking after her (a figure of our own, src/game/pet-shape.ts) and its five
   // babies saved with their pen given (src/game/rescued.ts): the glade and the hub of a build with no reserve in its
   // registry show them with no warning and no empty place (the lead, 2026-12-12)
-  glade: { save: () => withReserve(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true })), friends: [], blocks: ['build', 'farm', 'north', 'year-gifts', 'domino'] },
+  glade: { save: () => withReserve(played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true })), friends: [], blocks: ['build', 'farm', 'north', 'year-gifts'] },
   // the gifts of tasks (PLAY-65) from glade's save: the card needs the glade open - the first world played, as this save has it
-  'glade-gifts': { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['gifts'] },
+  'glade-gifts': { save: () => played({ done: FRIENDS, stars: 52, tasks: PIP_TASKS, final: true }), friends: [], blocks: ['gifts', 'domino'] },
   // the collections (PLAY-25), a piece of their own: in world1 the desktop run went past its 1080 s with them, and the
   // shop's on desktop has no room either (it came to them at 976 s). The unicorn's chain done, as in world2's save: "Play"
   // is a stop point and earns its achievements there; then no friend to play, the finds alone.
