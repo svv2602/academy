@@ -120,7 +120,7 @@ export interface LayerRenderer {
  * over the finished frame (after the bloom and the tone curve); outside a transition nothing is drawn at all.
  */
 export function createTransition() {
-  let s: Timeline = IDLE, ready = false, progress = 0, drawnClosed = false, frames = 0;
+  let s: Timeline = IDLE, ready = false, progress = 0, drawnClosed = false, frames = 0, hidden = false;
   let frozen: { k: number; progress: number } | null = null;
   const center = { x: 0.5, y: 0.5 };
   const waiters = { closed: [] as (() => void)[], done: [] as (() => void)[] };
@@ -150,6 +150,7 @@ export function createTransition() {
     drawnClosed = s.phase === 'hold';
     if (drawnClosed) flush(waiters.closed);
     if (s.phase !== 'idle') return viewOf(s);
+    hidden = false;
     flush(waiters.done);
     return null;
   }
@@ -180,6 +181,20 @@ export function createTransition() {
     get active(): boolean { return s.phase !== 'idle' || !!frozen; },
     /** The last drawn frame was fully closed: the world behind it may change unseen. */
     get closed(): boolean { return s.phase === 'hold' && drawnClosed; },
+    /**
+     * A world is taken out and another built behind the closed frame (src/game/travel.ts): while it is, the renderer
+     * draws no scene under the frame (`hidesWorld`). A world half built is never drawn: its things would be compiled
+     * before the world gives them their look (the snow of the winter, the green of the summer: src/game/snow.ts
+     * `coverScene`) and once more after it - twelve programs of the first world twice on a return, and the kinds of
+     * the rounds of tools/worlds.mjs swinging by them. The loading ring alone is cheap, too. Taken off by the end of
+     * the transition at the latest.
+     */
+    hideWorld(on: boolean): void { hidden = on; },
+    /**
+     * The scene is not drawn this frame: the world is hidden (`hideWorld`), the last frame drawn was fully closed and the
+     * world is not ready - a ready frame may open in this very frame, and its hole must show the world drawn.
+     */
+    get hidesWorld(): boolean { return hidden && !ready && !frozen && s.phase === 'hold' && drawnClosed; },
     /** How many frames the layer has been drawn in. */
     get frames(): number { return frames; },
     /** Resolves when a fully closed frame has been drawn (at once when it already has). */

@@ -140,7 +140,8 @@ export function createQuality(o: {
 
   function render(dt: number) {
     renderer.info.reset();
-    if (composer) composer.render(dt); else renderer.render(scene, camera);
+    // behind the fully closed frame a world is taken out and another built: only the layer is drawn (transition.hideWorld)
+    if (!transition.hidesWorld) { if (composer) composer.render(dt); else renderer.render(scene, camera); }
     // The transition between worlds (TECH-15), over the finished frame of either path: straight into the canvas, after
     // the bloom and the tone curve. Outside a transition it draws nothing - the count of calls stays as it was.
     transition.render(renderer, dt);

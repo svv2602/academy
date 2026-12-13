@@ -217,3 +217,58 @@ describe('the resolution before the tier (src/core/quality.ts res)', () => {
     expect(res.s).toBe(100);
   });
 });
+
+describe('the world behind the closed frame (src/game/transition.ts hideWorld)', () => {
+  it('a world taken out and built behind the fully closed frame is not drawn, the layer is; drawn again once shown', async () => {
+    vi.resetModules();
+    const [{ createQuality }, { transition }] = await Promise.all([import('./renderer'), import('../game/transition')]);
+    const renderer = fakeRenderer(), scene = new THREE.Scene(), sun = new THREE.DirectionalLight();
+    scene.add(sun);
+    const save = { tier: 0, launches: 1, pinTier: null } as unknown as Save;
+    const q = createQuality({ renderer, scene, camera: new THREE.PerspectiveCamera(), sun, save, param: '0', touch: true, debug: false, resAuto: false });
+    q.apply();
+    const drawn = () => (renderer.render as ReturnType<typeof vi.fn>).mock.calls.filter((c) => c[0] === scene).length;
+    const layers = () => (renderer.render as ReturnType<typeof vi.fn>).mock.calls.filter((c) => c[0] !== scene).length;
+    const step = (n: number) => { for (let i = 0; i < n; i++) q.render(0.05); };
+    transition.start();
+    transition.hideWorld(true);                 // told while closing: the world still shows through the iris
+    step(5);
+    expect(transition.phase).toBe('closing');
+    expect(drawn()).toBe(5);
+    step(40);                                   // closed and held: the first closed frame drawn over the world, then only the layer
+    expect(transition.closed).toBe(true);
+    const before = drawn();
+    step(20);
+    expect(drawn()).toBe(before);
+    expect(layers()).toBe(65);
+    transition.hideWorld(false);                // built: drawn behind the closed frame before it opens
+    step(1);
+    expect(drawn()).toBe(before + 1);
+    transition.hideWorld(true); transition.ready();   // ready: whatever it is told, the world is drawn - the frame may open in it
+    let n = 0;
+    while (transition.phase === 'hold' && n < 40) { step(1); n++; }
+    expect(transition.phase).toBe('opening');
+    expect(drawn()).toBe(before + 1 + n);
+    step(40);
+    expect(transition.active).toBe(false);
+    expect(transition.hidesWorld).toBe(false);
+    // the end of the transition takes the hiding off: the next closed frame draws the world again until told
+    transition.start(); step(40);
+    expect(transition.closed).toBe(true);
+    const again = drawn(); step(3);
+    expect(drawn()).toBe(again + 3);
+  });
+
+  it('the debug stop of the layer draws the world under it', async () => {
+    vi.resetModules();
+    const { createTransition } = await import('../game/transition');
+    const t = createTransition();
+    t.start(); t.hideWorld(true);
+    for (let i = 0; i < 40; i++) t.frame(0.05);
+    expect(t.hidesWorld).toBe(true);
+    t.freeze(1);
+    expect(t.hidesWorld).toBe(false);
+    t.freeze(null);
+    expect(t.hidesWorld).toBe(true);
+  });
+});

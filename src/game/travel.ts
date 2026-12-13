@@ -334,6 +334,7 @@ export function createTravel(host: TravelHost): Travel {
     current = null;
     host.setFrame(NO_WORLD);
     close(was.opening, was.undo);
+    transition.hideWorld(true);                  // the scene unseen and not drawn until the new world is built (./transition.ts)
     // ---- 5. the new world under the loading ring (downloaded first when it comes from the network); if it cannot
     // be had or opened, the world left again ----
     loadingGuard.mark(id, save.tier ?? 2);           // its build marked until it has been played a while (src/core/crash-guard.ts)
@@ -365,6 +366,7 @@ export function createTravel(host: TravelHost): Travel {
       // Neither world could be opened (no network and nothing in the cache): the game says so, with "try again".
       endTask();
       active = false;
+      transition.hideWorld(false);
       loadingGuard.clear();                      // nothing was built: no fall to remember
       el.start.classList.remove('hidden');
       showNotice('load_failed', () => location.reload());
@@ -376,6 +378,7 @@ export function createTravel(host: TravelHost): Travel {
     host.show(now.built, now.opening.sky);
     host.setFrame(now.built.frame);
     g.refreshHud();
+    transition.hideWorld(false);                 // the built world is drawn again, still behind the closed frame
     warm.pending = true;                         // that frame warms the world up: what it shows later drawn once (src/core/warm.ts)
     await host.drawn();                          // one frame of the new world behind the closed frame
     quiet();                                     // what a scene of the world left started meanwhile; the planner is free again

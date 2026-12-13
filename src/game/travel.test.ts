@@ -296,6 +296,23 @@ describe('travel: the order of a change of world (TECH-15)', () => {
     expect(transition.phase).toBe('idle');
   });
 
+  it('behind the closed frame the scene is not drawn from the world left taken out until the new one is built', async () => {
+    const a = fakeWorld('a'), b = fakeWorld('b');
+    const load = b.load.bind(b);                // a load of some frames: the frames behind the closed frame meanwhile
+    b.load = async (...x: Parameters<typeof load>) => { const L = await load(...x); for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)); return L; };
+    const { travel, play, transition, scene } = await setup([a, b]);
+    const seen: { phase: string; hides: boolean; friend: string[] }[] = [];
+    await play(travel.go('b'), () => seen.push({ phase: transition.phase, hides: transition.hidesWorld, friend: names(scene).filter((n) => n.endsWith('friend')) }));
+    // a world half built is never drawn (./transition.ts hideWorld): its things would be compiled before it gives them their look
+    const hidden = seen.filter((x) => x.hides);
+    expect(hidden.length).toBeGreaterThan(0);
+    for (const x of hidden) expect(x.friend).toEqual([]);
+    // the world built is drawn behind the closed frame before it opens, and through every frame of the opening
+    for (const x of seen.filter((y) => y.friend.includes('b friend'))) expect(x.hides).toBe(false);
+    expect(seen.some((x) => x.phase === 'hold' && x.friend.includes('b friend'))).toBe(true);
+    expect(transition.hidesWorld).toBe(false);
+  });
+
   it('the loading ring follows the load of the new world, counted from zero', async () => {
     const a = fakeWorld('a'), b = fakeWorld('b');
     const { travel, play, transition } = await setup([a, b]);
