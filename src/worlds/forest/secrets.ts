@@ -16,6 +16,7 @@ import { createTreeRoom, roomOf, treeDoorOf } from './tree-room';
 import { colliders, height, tops } from './terrain';
 import { perform } from '../../game/hero-acts';
 import { lamp } from '../../game/daytime';
+import { createWaterfall, WATER } from '../../game/waterfall';
 
 /**
  * The secrets of the Enchanted Forest (PLAY-10, docs/worlds/world-2.md «Секреты»): optional, not needed by the story,
@@ -145,24 +146,6 @@ function painted(parts: readonly [THREE.BufferGeometry, string][]): THREE.Buffer
 }
 const colourMat = (o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true, ...o });
 
-/** A curtain of falling water (as the first world's glade): stripes that run down, never fully opaque. */
-function waterMaterial() {
-  return new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    uniforms: { uTime: { value: 0 } },
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform float uTime; varying vec2 vUv;
-      void main() {
-        float s = sin(vUv.x * 41.0 + sin(vUv.x * 13.0) * 2.0) * 0.5 + 0.5;
-        float run = fract(vUv.y * 3.0 + uTime * 1.6 + s * 0.35);
-        float streak = smoothstep(0.0, 0.25, run) * (1.0 - smoothstep(0.55, 1.0, run));
-        vec3 col = mix(vec3(0.55, 0.82, 0.98), vec3(0.95, 0.99, 1.0), streak * 0.8 + (1.0 - vUv.y) * 0.25);
-        float edge = smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
-        gl_FragColor = vec4(col, (0.55 + streak * 0.3) * edge);
-      }`,
-  });
-}
-
 /** The cave's mound: rocks in a horseshoe round its middle, open to `face`, with the lintel over the opening. */
 export function caveRocks(): { x: number; z: number; r: number; h: number; spin: number }[] {
   const out: { x: number; z: number; r: number; h: number; spin: number }[] = [];
@@ -232,11 +215,13 @@ export function createForestSecrets(g: Game, scope: WorldScope, chestRig: Rig, o
   rocks.castShadow = true; rocks.receiveShadow = true;
   rocks.computeBoundingSphere();
   cave.add(rocks);
-  const water = waterMaterial();
-  const curtain = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 3.1), water);
-  curtain.position.set(ex, ey + 1.55, ez); curtain.rotation.y = CAVE.face;
-  curtain.renderOrder = 3;
-  cave.add(curtain);
+  // the curtain of falling water over the opening (src/game/waterfall.ts); in the winter it stands frozen down to the
+  // ground and keeps the cave's secret as the water does (icicles over an open way showed the chest from afar); she goes
+  // through it as through the water
+  const curtain = createWaterfall({ width: 2.2, height: 3.1, bulge: 0.3 }, WATER);
+  curtain.root.position.set(ex, ey, ez); curtain.root.rotation.y = CAVE.face;
+  curtain.sheet.renderOrder = 3;
+  cave.add(curtain.root);
   const chest = new Actor(chestRig);
   shadowFromBody(chest.root);
   const cx = CAVE.x - Math.sin(CAVE.face + CHEST_SIDE) * CHEST_BACK, cz = CAVE.z - Math.cos(CAVE.face + CHEST_SIDE) * CHEST_BACK;
@@ -489,7 +474,6 @@ export function createForestSecrets(g: Game, scope: WorldScope, chestRig: Rig, o
         give(ROOTS_FLAG, false, stoneAt);
         tell('forest_secret_roots');
       }
-      water.uniforms.uTime.value = time;
       // the trampoline: the cat's word the first time she bounces on it (the find is on the roof)
       if (!bounceTold && !found(BOUNCE_FLAG) && hp.y > tY + TRAMPOLINE.top + 1.2 && here(tAt, TRAMPOLINE.out + 1)) { bounceTold = true; tell('forest_secret_bounce'); }
       if (lantern.visible) {

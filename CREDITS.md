@@ -406,3 +406,7 @@ The cloth of the flag on the ledge by the pier (`src/worlds/sky/cloth.ts`: a gri
 a fixed step of 1/60 s, the edge on the pole pinned, a gusting wind) follows `XPBDCloth` of "Neon Frontier Bench 2026"
 (https://github.com/hobby-programmer-5000/neon-frontier-bench-2026, `works/track-5-kinetic-cloth/xpbd-cloth.js`, MIT,
 read 2026-12-13), written anew and smaller. Nothing else of it is taken.
+The waterfall (`src/game/waterfall.ts`: one path from the lip down that bends the sheet and carries the spray, the
+streams, lace and rim foam of the sheet from layers of noise) follows `cascade()` and the sheet's shader of "4elements"
+(https://github.com/TheOrcDev/4elements, `apps/gpt-6.3-astra/src/water.js`, MIT, Copyright (c) 2026 ElementBench
+contributors, read 2026-12-13), rewritten for this game; the license's text is in the file.
