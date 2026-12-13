@@ -3959,6 +3959,11 @@
   "tp": -3.34,
   "sha256": "729361fde465eaf823a2c345b27ea1aa9d7fafb7a30b78fc674d2ddb19082a74"
  },
+ "worlds-data/seasons/voice/seasons/sky_spring.mp3": {
+  "lufs": -18.01,
+  "tp": -3.24,
+  "sha256": "c33d889a4232968a6ebc94ca74b133c23a6522c3c821fd7ffb1782a4ad8b2ad8"
+ },
  "worlds-data/seasons/voice/seasons/sky_winter.mp3": {
   "lufs": -18.0,
   "tp": -5.18,
@@ -4018,6 +4023,21 @@
   "lufs": -17.98,
   "tp": -3.09,
   "sha256": "04ca0c256371867005ba70cc16992b52fa4da0400e188830ee6ca6b9b67361dc"
+ },
+ "worlds-data/seasons/voice/seasons/veterok_birds_ask@Leda.mp3": {
+  "lufs": -17.98,
+  "tp": -2.99,
+  "sha256": "284c4ad49e84514e60e6ea397ebcf76a23c095569f2646eb8024aca794bc85e7"
+ },
+ "worlds-data/seasons/voice/seasons/veterok_birds_q@Leda.mp3": {
+  "lufs": -17.97,
+  "tp": -6.27,
+  "sha256": "06aa31c0d753f78ef87bfc992cb981cda2680329b6b086ada26d6260935f5a24"
+ },
+ "worlds-data/seasons/voice/seasons/veterok_birds_thanks@Leda.mp3": {
+  "lufs": -17.94,
+  "tp": -3.99,
+  "sha256": "d0b74989ac09d93e2f6b0ed0ebc1f796b84dc308f4e9a51bb56174d8088d8213"
  },
  "worlds-data/seasons/voice/seasons/yasen_snowdrops_ask@Charon.mp3": {
   "lufs": -18.02,

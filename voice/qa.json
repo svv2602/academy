@@ -8189,5 +8189,37 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/veterok_birds_ask@Leda": {
+  "text": "Пташки повертаються з вирію! Спершу зграйка залетить у шпаківню, а потім прилетять ще.",
+  "heard": "Пташки повертаються з вирію. Спершу зграйка залетить у шпаківню, а потім прилетять ще.",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/veterok_birds_q@Leda": {
+  "text": "Скільки всього пташок прилетіло?",
+  "heard": "Скільки всього пташек прилетіло?",
+  "score": 0.968,
+  "style": "warm",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/veterok_birds_thanks@Leda": {
+  "text": "Дякую! Тепер я знаю, скільки пташок повернулося додому!",
+  "heard": "Дякую, тепер я знаю, скільки пташок повернулося додому!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Leda",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "seasons/sky_spring": {
+  "text": "Дивись, острови зазеленіли, і пташки повернулися! Прийшла весна!",
+  "heard": "Дивись, острови зазеленіли, і пташки повернулися, прийшла весна!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }
