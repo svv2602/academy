@@ -47,6 +47,8 @@ describe('the air of the forest', () => {
     const m = air.leaves!.material as THREE.ShaderMaterial;
     expect(m.uniforms.uSize.value).toBe(FLUFF_SIZE);
     expect(m.fragmentShader).toContain('length(q)');
+    // faded in farther from the lens than a leaf
+    expect(m.vertexShader).toContain('smoothstep(3.00, 6.00, -mv.z)');
     expect(m.vertexShader).toContain('-mv.z);');
     const plain = buildAir(new THREE.Scene(), 'summer').leaves!.material as THREE.ShaderMaterial;
     expect(plain.fragmentShader).not.toContain('length(q)');

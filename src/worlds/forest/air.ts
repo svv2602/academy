@@ -21,9 +21,11 @@ export const PETAL_COLOURS = ['#f6c6d6', '#f2dbe4', '#e9a8c0', '#efe6ea'];
 
 /** The falling leaves: points that fall and sway, wrapped round `uCenter` in the shader. */
 /** The summer's own (`summerThings`, src/game/season.ts): the fluff of dandelions and poplars, white and cream, in place of the leaves. */
-export const FLUFF_COLOURS = ['#fbfaf3', '#f4f0e2', '#ffffff', '#efeadb'];
+export const FLUFF_COLOURS = ['#e8e6dc', '#e2ddcc', '#ecebe4', '#ddd8c6'];
+/** m from the camera a fluff fades in over: farther than a leaf's (round and pale, near the lens it was a blot - the forest's pass 2026-12-13). */
+export const FLUFF_NEAR = [3, 6] as const;
 /** m: a leaf's size, a spring's petal's (smaller: a petal of the blossom, the lead's word of 2026-12-12), a summer's fluff's. */
-export const LEAF_SIZE = 0.16, PETAL_SIZE = 0.07, FLUFF_SIZE = 0.03;
+export const LEAF_SIZE = 0.16, PETAL_SIZE = 0.07, FLUFF_SIZE = 0.02;
 /** m from the camera within which a falling one fades out (none drawn as a plate across the lens). */
 export const LEAF_NEAR = [1.2, 2.5] as const;
 
@@ -63,7 +65,7 @@ export function fallingLeaves(scene: THREE.Scene, n = LEAVES_N, seed = 29, colou
         // gone near the box's edges, near the ground and at the top (no leaf pops in or out)
         float r = length(p.xz - uCenter.xz);
         vA = smoothstep(uBox * 0.5, uBox * 0.3, r) * smoothstep(0.0, 0.6, p.y - uCenter.y) * smoothstep(uTop, uTop - 1.5, p.y - uCenter.y)
-          * smoothstep(${LEAF_NEAR[0].toFixed(2)}, ${LEAF_NEAR[1].toFixed(2)}, -mv.z);
+          * smoothstep(${(fluff ? FLUFF_NEAR : LEAF_NEAR)[0].toFixed(2)}, ${(fluff ? FLUFF_NEAR : LEAF_NEAR)[1].toFixed(2)}, -mv.z);
         vColor = aColor;
         vTurn = uTime * (1.5 + fract(aSeed * 3.1) * 2.0) + aSeed;
         gl_PointSize = uScale * uSize / -mv.z;
