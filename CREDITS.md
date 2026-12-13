@@ -402,3 +402,7 @@ The pattern of the sea of clouds under the Sky Islands (`src/worlds/sky/cloud-se
 waves, drifting bands of shade, glints on the way to the sun) follows `cloudSeaMat` of "Star Cat Skatepark"
 (https://github.com/fanhhh1103/star-cat-skatepark, `src/world/skyOcean.js`, MIT, Copyright (c) 2026 Evan, read 2026-12-13),
 written anew over our floor's own material. Its models, posters and other code are not taken.
+The cloth of the flag on the ledge by the pier (`src/worlds/sky/cloth.ts`: a grid of points held by stiff links, XPBD,
+a fixed step of 1/60 s, the edge on the pole pinned, a gusting wind) follows `XPBDCloth` of "Neon Frontier Bench 2026"
+(https://github.com/hobby-programmer-5000/neon-frontier-bench-2026, `works/track-5-kinetic-cloth/xpbd-cloth.js`, MIT,
+read 2026-12-13), written anew and smaller. Nothing else of it is taken.

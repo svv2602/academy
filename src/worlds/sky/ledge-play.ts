@@ -6,7 +6,8 @@
  * shown` (src/game/marks.ts) keeps it: the sail stands spread on later visits; the book's page of what changed reads it.
  * No timer, no score, no stars, no skill, nothing to get wrong.
  *
- * Drawn only near the pier (./ledge.ts SHOW_R): the ledge with its flag, one mesh; its cloud, one; the sail, one - the
+ * Drawn only near the pier (./ledge.ts SHOW_R): the ledge and its pole, one mesh; the flag's cloth in the wind, one; its
+ * cloud, one; the sail, one - the
  * views from the castle and the other islands never draw them (tools/sky-grey.mjs --budget).
  */
 import * as THREE from 'three';
@@ -18,6 +19,8 @@ import { dayKey } from '../../game/playtime';
 import type { Spot } from '../../game/player';
 import type { WorldScope } from '../../game/scope';
 import { t } from '../../ui/strings';
+import { uTier } from '../../core/materials';
+import { createCloth } from './cloth';
 import { DECK, paint, paintMaterial } from './landmarks';
 import { ISLANDS, SHIP } from './layout';
 import { BUTTON_R, LEDGE, SHOW_R, VIEW, cloudStep, isOpen, type CloudPhase } from './ledge';
@@ -30,6 +33,8 @@ const LOOK_S = 4, SPREAD_S = 1.2;
 /** m: the flag's pole over the ledge, the flag's height (its middle is the point the walkthrough looks at). */
 export const POLE_H = 3.4, FLAG_H = 0.75;
 const STONE = '#b9a7d6', POLE = '#6a4a2a', FLAG = '#ff6a3c', SAIL = '#ffe6a8';
+/** m: the flag's length from the pole; the points of its cloth along it and down it. */
+export const FLAG_W = 1.1, CLOTH_GRID = [10, 7] as const;
 
 export interface LedgePlayHost {
   readonly g: Game;
@@ -48,9 +53,18 @@ export function createLedgePlay(host: LedgePlayHost, scope: WorldScope) {
   const ledge = new THREE.Mesh(paint([
     [new THREE.CylinderGeometry(1.1, 0.6, 0.5, 8).scale(1, 1, 0.8).translate(0, -0.25, 0), STONE],
     [new THREE.CylinderGeometry(0.05, 0.06, POLE_H, 5).translate(0, POLE_H / 2, 0), POLE],
-    [new THREE.BoxGeometry(0.06, FLAG_H, 1.1).translate(0, POLE_H - FLAG_H / 2 - 0.05, 0.56), FLAG],
   ]), paintMaterial());
   ledge.name = 'ledge-flag';
+  // the flag itself: a cloth in the wind on the pole (./cloth.ts), its own mesh drawn only with the ledge - one call more
+  // there and only there; it moves only while it is seen and not on the lowest tier, where it hangs flat as laid out
+  const flagMat = new THREE.MeshStandardMaterial({ color: FLAG, roughness: 0.85, side: THREE.DoubleSide });
+  const flag = createCloth(FLAG_W, FLAG_H, CLOTH_GRID[0], CLOTH_GRID[1], flagMat);
+  flag.mesh.name = 'ledge-cloth';
+  // a cloth on the wind takes no snow (src/game/snow.ts): it would whiten what faces up as it flaps
+  flag.mesh.userData.noSnow = true;
+  flag.mesh.position.set(0, POLE_H - 0.05, 0.06);
+  ledge.add(flag.mesh);
+  let flagTime = 0, flagStill = true;
   // the flag across the look from the edge (north-south): its face to her, not its edge (2026-12-04, the first pictures)
   ledge.position.set(LEDGE.x, ly, LEDGE.z);
   // its cloud: a few puffs over it, thinning (its own material: the shared one never fades)
@@ -80,6 +94,7 @@ export function createLedgePlay(host: LedgePlayHost, scope: WorldScope) {
     g.scene.remove(ledge, cloud); ship.remove(sail);
     for (const m of [ledge, cloud, sail]) m.geometry.dispose();
     cloudMat.dispose(); (sail.material as THREE.Material).dispose();
+    flag.dispose(); flagMat.dispose();
   });
 
   let c: { k: number; phase: CloudPhase } = { k: 0, phase: 'thick' };
@@ -112,6 +127,9 @@ export function createLedgePlay(host: LedgePlayHost, scope: WorldScope) {
       free = canMove && !g.busy;
       c = cloudStep(c, dt, { x: hp.x, z: hp.z }, due() && free);
       ledge.visible = near && due();
+      // the flag in the wind while it is seen, above the lowest tier; else back to flat once
+      if (ledge.visible && uTier.value > 0) { flagTime += dt; flag.step(dt, flagTime); flagStill = false; }
+      else if (!flagStill) { flag.rest(); flagStill = true; }
       cloud.visible = near && due() && c.k < 0.98;
       cloudMat.opacity = 1 - c.k * 0.97;
       cloudMat.depthWrite = c.k < 0.3;
