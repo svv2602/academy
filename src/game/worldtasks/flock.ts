@@ -3,8 +3,9 @@
  * the autumn's «Відліт птахів» - one show, the one the other way round). A perch before the child - rails one behind and
  * over another, five birds on each - and a flock over it in the air, its rows of five each a little wedge.
  *
- * - `add` (the spring): `a` birds sit on the perch; `b` come from the air and land on it, one after another, in a colour
- *   of their own - how many sit on it now?
+ * - `add` (the spring): a wedge of `a` birds flies in, counted aloud, and goes into the birdhouse by the perch, its
+ *   number left on a card over it; then `b` more come from afar and land on the perch, one after another, in a colour
+ *   of their own - how many came in all? The answer is never a group in sight (the `a` are in the house).
  * - `sub` (the autumn): a wedge of `total` birds flies over it, counted aloud, its number left on a card where it flew;
  *   the last `gone` come down and land on the perch, the rest fly on, out of sight - how many flew on? The answer is
  *   never a number in sight: the birds that flew on are gone, and as many never land as fly on (the lead's check of
@@ -16,8 +17,9 @@
  *
  * The description is the panel's (`tasks/add.ts`, `tasks/sub.ts`), levels 1-5 (the numbers to 100 of levels 6-8 are no
  * birds to count one by one: they are played as level 5). Its hint is that task's: the line of the rung, then its steps -
- * a number over each bird of the count, one a step (the panel's 750 ms), the number said: all on the perch (`add`,
- * `countAloud`), the newcomers on from `a` (`countOn`, `fillTen`); in the autumn the birds that flew on come back to their
+ * a number over each bird of the count, one a step (the panel's 750 ms), the number said: in the spring the birds of the
+ * house come out to their places in the wedge and all are counted (`countAloud`), or the newcomers on from `a` (`countOn`,
+ * `fillTen`); in the autumn the birds that flew on come back to their
  * places in the wedge and are counted - from 1 (`countAloud`), on from those on the perch (`countOn`, `takeToTen`); the
  * last rung - the right token glows.
  *
@@ -46,6 +48,7 @@ export type FlockSpec = AddSpec | SubSpec;
 
 /** A task of the show at the child's `level` of «Додавання» or «Віднімання»: the panel's, levels over 5 played as 5. */
 export function generateFlock(kind: FlockKind, level: number, rng: Rng): FlockSpec {
+  // (the spring's `a` and `b` are at least 1 at every level: the house and the perch are never empty)
   const l = Math.min(FLOCK_TOP_LEVEL, Math.max(1, Math.round(level)));
   if (kind === 'add') return generateAdd(l, rng);
   // as many landing as flying on would let the perch's birds tell the answer: another task of the level
@@ -62,6 +65,8 @@ export interface FlockLook {
   readonly rail: string;
   /** The colour of the round mat a token stands on. */
   readonly mat: string;
+  /** The spring's birdhouse: its walls and its roof (none - a plain wood and red). */
+  readonly house?: { readonly wall: string; readonly roof: string };
 }
 
 /** A plain look (a blue cone for a bird): the unit tests', and a world's until it has its own. */
@@ -88,7 +93,7 @@ export interface WorldFlockOptions {
 
 export interface WorldFlock extends WorldTaskShow {
   readonly mesh: THREE.Mesh;
-  /** How many birds end on the perch and how many in the air (the autumn's: fly on, out of sight). */
+  /** How many birds end on the perch and how many out of sight (the spring's in the house, the autumn's flown on). */
   counts(): { perch: number; air: number };
   /** How many birds are drawn now. */
   inSight(): number;
@@ -131,13 +136,18 @@ const TOTAL_LABEL = 0.6;       // m: the card of the wedge's number
 const COUNT_STEP = 0.75;       // s between two numbers of the count (the panel's 750 ms)
 const LEAN = 0.35;             // rad a number's card leans back: the camera looks down at the task
 const RAILS = 4;               // rails of the perch: 20 birds at most (levels 4 and 5: 19)
+const INTO = 1.2;              // s a bird of the spring's wedge takes to the hole of the house
+const INTO_NEXT = 0.15;        // s between two of them setting off
+const HOUSE_SIDE = 0.4;        // m the birdhouse stands beyond the right end of the perch
+const HOUSE_POST = 0.75;       // m: its post; the box over it
+const HOUSE = { w: 0.5, h: 0.5, d: 0.45 };
+const COME = 8;                // m afar, behind and over the wedge, a newcomer of the spring comes from
 
 export function showFlockInWorld(scene: THREE.Scene, spec: FlockSpec, at: FlockPlace, hooks0: Pick<TaskHooks, 'prompt' | 'wrong' | 'hint' | 'good' | 'number'>, o: WorldFlockOptions): WorldFlock {
   const isAdd = spec.type === 'add';
   const { options, answer } = spec.body;
-  // the birds of the start on the perch and in the air, and how many go from one to the other
-  const [onPerch, inAir, moving] = isAdd ? [spec.body.a, spec.body.b, spec.body.b] : [0, spec.body.total, spec.body.gone];
-  const total = onPerch + inAir;
+  // the wedge counted first in the air (the autumn's whole flock, the spring's `a`) and the birds that end on the perch
+  const inAir = isAdd ? spec.body.a : spec.body.total, moving = isAdd ? spec.body.b : spec.body.gone;
   let rung = 0;
   const hooks = o.hints?.length ? { ...hooks0, hint: () => hooks0.hint(o.hints![Math.min(rung++, o.hints!.length - 1)]) } : hooks0;
   const fx = Math.sin(at.facing), fz = Math.cos(at.facing);          // away from the child, toward the perch
@@ -156,7 +166,7 @@ export function showFlockInWorld(scene: THREE.Scene, spec: FlockSpec, at: FlockP
   };
 
   // the rails of the perch: as many as the birds on it at the end need; the air flies behind the last of them
-  const rails = Math.min(RAILS, Math.max(1, Math.ceil((isAdd ? total : moving) / ROW)));
+  const rails = Math.min(RAILS, Math.max(1, Math.ceil(moving / ROW)));
   const airFrom = (rails - 1) * RAIL_BACK + AIR_OFF, airRows = Math.ceil(inAir / ROW);
   // the seats: on the rails, row by row from the front; in the air, row by row from the front, each row a little wedge
   const across = (i: number) => (i - (ROW - 1) / 2) * STEP;
@@ -180,27 +190,44 @@ export function showFlockInWorld(scene: THREE.Scene, spec: FlockSpec, at: FlockP
     for (const s of [-1, 1]) { const foot = point(s * (ROW * STEP) / 2, r * RAIL_BACK, 0); addPart(postT(y), mat4(foot)); }
   }
 
-  // the birds: where each sits now and where it goes; the ones that move are the last of the air
-  // `away`: the autumn's birds flying on, out of sight; `t0` counts from the moment the birds set off (`go`)
-  interface Bird { part: Part; from: THREE.Vector3; to: THREE.Vector3; pos: THREE.Vector3; t0: number; perch: boolean; moves: boolean; away: boolean; back: boolean }
+  // the spring's birdhouse beyond the right end of the perch, its hole toward the child
+  const houseSide = (ROW * STEP) / 2 + HOUSE_SIDE + HOUSE.w / 2;
+  const hole = point(houseSide, -HOUSE.d / 2 - 0.01, HOUSE_POST + HOUSE.h * 0.55);
+  if (isAdd) {
+    const wall = o.look.house?.wall ?? '#d9b48a', roof = o.look.house?.roof ?? '#c0604a';
+    addPart(template(painted(new THREE.BoxGeometry(HOUSE.w, HOUSE.h, HOUSE.d).translate(0, HOUSE.h / 2, 0), wall)), mat4(point(houseSide, 0, HOUSE_POST)));
+    addPart(template(painted(new THREE.ConeGeometry(HOUSE.w * 0.85, 0.32, 4).rotateY(Math.PI / 4).translate(0, 0.16, 0), roof)), mat4(point(houseSide, 0, HOUSE_POST + HOUSE.h)));
+    addPart(template(painted(new THREE.CylinderGeometry(0.09, 0.09, 0.02, 12).rotateX(Math.PI / 2), '#3a2a24')), mat4(hole));
+    addPart(postT(HOUSE_POST), mat4(point(houseSide, 0, 0)));
+  }
+
+  // the birds: where each is at the start and where it goes; `t0` counts from the moment the wedge, counted, sets off (`go`)
+  // - `moves`: ends on the perch (the autumn's last of the wedge, the spring's newcomers - `late`: come from afar after);
+  // - `away`: the autumn's rest, flying on out of sight; `into`: the spring's wedge, into the house; `back`: shown again
+  //   in its place of the wedge for a hint
+  interface Bird { part: Part; from: THREE.Vector3; to: THREE.Vector3; pos: THREE.Vector3; t0: number; perch: boolean; moves: boolean; away: boolean; into: boolean; late: boolean; back: boolean }
   const birds: Bird[] = [];
-  for (let k = 0; k < onPerch; k++) { const p = seat(k); birds.push({ part: addPart(birdT, mat4(p, SCALE)), from: p, to: p, pos: p.clone(), t0: 0, perch: true, moves: false, away: false, back: false }); }
   for (let k = 0; k < inAir; k++) {
-    const p = wing(k), moves = k >= inAir - moving, order = k - (inAir - moving), away = !isAdd && !moves;
-    const to = moves ? seat(isAdd ? onPerch + order : order) : away ? p.clone().add(new THREE.Vector3(fx * AWAY_BACK + sx * across(k % ROW) * 0.5, AWAY_UP, fz * AWAY_BACK + sz * across(k % ROW) * 0.5)) : p;
-    const t0 = moves ? START + order * NEXT : away ? START + 0.4 + k * 0.12 : 0;
-    // the autumn's wedge is one colour while it is counted: those landing take theirs as they set off (same template size)
-    birds.push({ part: addPart(moves && isAdd ? otherT : birdT, mat4(p, SCALE)), from: p, to, pos: p.clone(), t0, perch: moves, moves, away, back: false });
+    const p = wing(k), moves = !isAdd && k >= inAir - moving, order = k - (inAir - moving), away = !isAdd && !moves, into = isAdd;
+    const to = moves ? seat(order) : away ? p.clone().add(new THREE.Vector3(fx * AWAY_BACK + sx * across(k % ROW) * 0.5, AWAY_UP, fz * AWAY_BACK + sz * across(k % ROW) * 0.5)) : hole.clone();
+    const t0 = moves ? START + order * NEXT : away ? START + 0.4 + k * 0.12 : k * INTO_NEXT;
+    // the wedge is one colour while it is counted: the autumn's landing ones take theirs as they set off (same template size)
+    birds.push({ part: addPart(birdT, mat4(p, SCALE)), from: p, to, pos: p.clone(), t0, perch: moves, moves, away, into, late: false, back: false });
+  }
+  const housed = (inAir - 1) * INTO_NEXT + INTO;
+  for (let k = 0; isAdd && k < moving; k++) {
+    const from = wing(k).add(new THREE.Vector3(fx * COME, COME * 0.4, fz * COME)), to = seat(k);
+    birds.push({ part: addPart(otherT, mat4(from, SCALE), false), from, to, pos: from.clone(), t0: housed + 0.3 + k * NEXT, perch: true, moves: true, away: false, into: false, late: true, back: false });
   }
   // `perch` is where a bird is at the end: the spring's newcomers and the autumn's landed ones are on the perch
   const perchBirds = birds.filter((b) => b.perch), airBirds = birds.filter((b) => !b.perch);
-  const movers = birds.filter((b) => b.moves), flyers = birds.filter((b) => b.away);
-  const wedge = birds.filter((b) => !isAdd || !b.perch);
+  const movers = birds.filter((b) => b.moves), flyers = birds.filter((b) => b.away), inHouse = birds.filter((b) => b.into);
+  const wedge = birds.filter((b) => !b.late);
 
   // the numbers of the count of the hint: one card each, put over the bird it counts
   const countCards: Part[] = Array.from({ length: TOP_NUMBER }, (_, i) => addPart(card(i + 1), new THREE.Matrix4(), false));
-  // the autumn's wedge: its number, left where it flew once it is counted
-  const totalCard = isAdd ? null : addPart(card(inAir), new THREE.Matrix4(), false);
+  // the wedge's number, left once it is counted: where the autumn's flew, over the spring's house
+  const totalCard = addPart(card(inAir), new THREE.Matrix4(), false);
 
   // the tokens: a round mat, a stake, a number over it
   const tokens = options.map((n, i) => {
@@ -227,24 +254,24 @@ export function showFlockInWorld(scene: THREE.Scene, spec: FlockSpec, at: FlockP
   const rock = new Map<(typeof tokens)[number], number>();
   let counting: { t: number; list: Bird[]; from: number; said: number } | null = null;
   let time = 0, began = -1, dirty = false, pulsing: (typeof tokens)[number] | null = null;
-  // the autumn: the wedge is counted once the question is said, then the birds set off (`go`); the spring's go at once
-  let heard = isAdd || !asked, wedgeAt = -1, go = isAdd ? 0 : -1;
+  // the wedge is counted once the question is said, then the birds set off (`go`)
+  let heard = !asked, wedgeAt = -1, go = -1;
   if (!heard) void Promise.resolve(asked).then(() => { heard = true; }, () => { heard = true; });
   const shownCount: number[] = [];
   const rightToken = () => tokens.find((k) => k.n === answer)!;
   const tapPoint = (k: (typeof tokens)[number]) => k.foot.clone().setY(k.foot.y + TAP_UP);
   const count = (list: Bird[], from: number) => { counting = { t: time, list, from, said: 0 }; dirty = true; };
   const hint: ShownHint | null = hintOf(spec.hint, () => { pulsing = rightToken(); dirty = true; }, isAdd ? {
-    countAloud: () => count(perchBirds, 0),
-    countOn: () => count(movers, onPerch),
-    fillTen: () => count(movers, onPerch),
+    countAloud: () => { comeBack(inHouse); count([...inHouse, ...movers], 0); },
+    countOn: () => count(movers, inAir),
+    fillTen: () => count(movers, inAir),
   } : {
-    countAloud: () => { comeBack(); count(flyers, 0); },
-    countOn: () => { comeBack(); count(flyers, moving); },
-    takeToTen: () => { comeBack(); count(flyers, moving); },
+    countAloud: () => { comeBack(flyers); count(flyers, 0); },
+    countOn: () => { comeBack(flyers); count(flyers, moving); },
+    takeToTen: () => { comeBack(flyers); count(flyers, moving); },
   });
-  /** The hint of the autumn: the birds that flew on come back to their places in the wedge, to be counted. */
-  function comeBack() { for (const b of flyers) { b.back = true; b.part.on = true; b.pos.copy(b.from); } dirty = true; }
+  /** A hint: the birds out of sight (the autumn's flown on, the spring's in the house) come back to their places in the wedge, to be counted. */
+  function comeBack(list: Bird[]) { for (const b of list) { b.back = true; b.part.on = true; b.pos.copy(b.from); } dirty = true; }
   const core = taskCore(o.scope, hooks, hint, () => {
     counting = null;
     scene.remove(mesh);
@@ -265,7 +292,7 @@ export function showFlockInWorld(scene: THREE.Scene, spec: FlockSpec, at: FlockP
     core.solve(HOP * 1000 + 400);
   }
 
-  const settled = () => go >= 0 && movers.every((b) => time - go >= b.t0 + FLY) && flyers.every((b) => time - go >= b.t0 + AWAY);
+  const settled = () => go >= 0 && movers.every((b) => time - go >= b.t0 + FLY) && flyers.every((b) => time - go >= b.t0 + AWAY) && inHouse.every((b) => time - go >= b.t0 + INTO);
   return {
     kind: 'flock', done: core.done, center, facing: at.facing, mesh,
     counts: () => ({ perch: perchBirds.length, air: airBirds.length }),
@@ -274,7 +301,7 @@ export function showFlockInWorld(scene: THREE.Scene, spec: FlockSpec, at: FlockP
     choices: () => tokens.map((k) => ({ n: k.n, pos: tapPoint(k), glow: k.mat.bright, placed: k.placed })),
     counted: () => [...shownCount],
     extent: {
-      side: Math.max((ROW * STEP) / 2 + 0.4, ((options.length - 1) / 2) * GAP + TOKEN) + 0.3,
+      side: Math.max((ROW * STEP) / 2 + 0.4, isAdd ? houseSide + HOUSE.w / 2 : 0, ((options.length - 1) / 2) * GAP + TOKEN) + 0.3,
       depth: reachDepth + TOKEN + 0.3,
     },
     lookUp: 0,
@@ -304,7 +331,7 @@ export function showFlockInWorld(scene: THREE.Scene, spec: FlockSpec, at: FlockP
     resume: () => {},
     update: (t) => {
       time = t;
-      if (began < 0) { began = t; if (isAdd) go = t; }
+      if (began < 0) began = t;
       // the autumn's wedge counted aloud, a number a step over the next bird; its number then stays on its card where
       // the wedge flew, and the birds set off
       if (go < 0 && heard) {
@@ -317,10 +344,10 @@ export function showFlockInWorld(scene: THREE.Scene, spec: FlockSpec, at: FlockP
         }
         if (t - wedgeAt >= wedge.length * WEDGE_STEP) {
           for (const c of countCards) c.on = false;
-          totalCard!.on = true;
+          totalCard.on = true;
           for (const b of movers) b.part.t = otherT;
-          // where the wedge flew: in the middle of its first row
-          totalCard!.m = mat4(point(0, airFrom, RAIL_H + AIR_UP + 0.3), TOTAL_LABEL, 0, -LEAN);
+          // over the spring's house; where the autumn's wedge flew, in the middle of its first row
+          totalCard.m = mat4(isAdd ? hole.clone().add(new THREE.Vector3(0, HOUSE.h + 0.45, 0)) : point(0, airFrom, RAIL_H + AIR_UP + 0.3), TOTAL_LABEL, 0, -LEAN);
           go = t;
         }
         dirty = true;
@@ -328,6 +355,8 @@ export function showFlockInWorld(scene: THREE.Scene, spec: FlockSpec, at: FlockP
       // the birds on their way: a glide from the air down to the perch, a little hop over it at the end
       for (const b of movers) {
         const q = go < 0 ? 0 : Math.min(1, Math.max(0, (t - go - b.t0) / FLY));
+        // a newcomer of the spring is drawn from the moment it sets off
+        if (b.late && !b.part.on && q > 0) { b.part.on = true; dirty = true; }
         const e = q * q * (3 - 2 * q);
         const next = b.pos.clone().lerpVectors(b.from, b.to, e);
         next.y += Math.sin(q * Math.PI) * 0.4;
@@ -341,9 +370,17 @@ export function showFlockInWorld(scene: THREE.Scene, spec: FlockSpec, at: FlockP
         if (q >= 1 && b.part.on) b.part.on = false;
         dirty = true;
       }
+      // the spring's wedge into the house: a glide to its hole, then not drawn (back in their places for a hint)
+      for (const b of inHouse) {
+        if (b.back || go < 0) continue;
+        const q = Math.min(1, Math.max(0, (t - go - b.t0) / INTO)), e = q * q * (3 - 2 * q);
+        b.pos.lerpVectors(b.from, b.to, e);
+        if (q >= 1 && b.part.on) b.part.on = false;
+        dirty = true;
+      }
       // the birds of the air flap: a slow bob, each its own
       for (const b of airBirds) {
-        const still = !b.away || b.back || go < 0 || t - go < b.t0;
+        const still = b.back || go < 0 || t - go < b.t0;
         if (still) { b.pos.y = b.from.y + Math.sin(t * 2.2 + b.from.x * 3 + b.from.z) * 0.06; dirty = true; }
       }
       for (const [k, h] of hops) {

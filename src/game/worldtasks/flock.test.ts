@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 /**
  * "The flock" in the world (./flock.ts, WORLD-31: the sky's spring «Шпаківня» and autumn «Відліт птахів»): the panel's
- * addition and taking away at levels 1-5 (6-8 as 5); ONE mesh whatever happens; the spring's newcomers land on the
- * perch; the autumn's wedge is counted, its landed ones sit on the perch and the rest fly on out of sight - the right token
+ * addition and taking away at levels 1-5 (6-8 as 5); ONE mesh whatever happens; the spring's wedge is counted and goes
+ * into the birdhouse, then its newcomers land on the perch; the autumn's wedge is counted, its landed ones sit on the perch and the rest fly on out of sight - the right token
  * is a number never in sight; the hint's count goes over the very birds of the panel's step (the autumn's come back for
  * it); nothing left once closed.
  */
@@ -65,20 +65,19 @@ describe('the flock in the world', () => {
     const scene = new THREE.Scene(), spec = generateFlock(kind, level, createRng(`flock-show-${kind}-${level}`)), { hooks, heard } = listen();
     const w = open(spec, hooks, { scene });
     expect(heard.prompts).toEqual([spec.prompt]);
-    expect(w.inSight()).toBe(spec.type === 'add' ? spec.body.a + spec.body.b : spec.body.total);
+    expect(w.inSight()).toBe(spec.type === 'add' ? spec.body.a : spec.body.total);
     expect(meshesOf(scene)).toBe(1);
     expect(w.mesh.castShadow).toBe(false);
     expect(w.choices().map((c) => c.n)).toEqual(spec.body.options);
     const b = spec.body as AddSpec['body'] & SubSpec['body'];
-    expect(w.counts()).toEqual(kind === 'add' ? { perch: b.a + b.b, air: 0 } : { perch: b.gone, air: b.total - b.gone });
+    expect(w.counts()).toEqual(kind === 'add' ? { perch: b.b, air: b.a } : { perch: b.gone, air: b.total - b.gone });
     expect(w.settled()).toBe(false);
     play(w, 0, 20);
     expect(w.settled()).toBe(true);
     // the autumn: only the birds on the perch in sight, the wedge's number on its card; the answer is neither
-    if (kind === 'sub') {
-      expect(w.inSight()).toBe(b.gone);
-      expect(heard.numbers).toEqual(Array.from({ length: b.total }, (_, i) => i + 1));
-    } else expect(w.inSight()).toBe(b.a + b.b);
+    // in sight: the birds on the perch only (the spring's wedge in the house, the autumn's flown on), the wedge counted aloud
+    expect(w.inSight()).toBe(kind === 'add' ? b.b : b.gone);
+    expect(heard.numbers).toEqual(Array.from({ length: kind === 'add' ? b.a : b.total }, (_, i) => i + 1));
     expect(tapOn(w, spec.body.answer)).toBe(true);
     play(w, 20, 21);
     expect(meshesOf(scene)).toBe(1);
@@ -88,15 +87,19 @@ describe('the flock in the world', () => {
     expect(meshesOf(scene)).toBe(0);
   });
 
-  it('the spring: the newcomers land on the perch beside those already there, high in the air before', () => {
-    const spec = generateFlock('add', 2, createRng('flock-land')), { hooks } = listen();
-    const w = open(spec, hooks);
-    const ys = () => { const p = w.mesh.geometry.getAttribute('position') as THREE.BufferAttribute; let top = -Infinity; for (let i = 0; i < p.count; i++) top = Math.max(top, p.getY(i)); return top; };
-    w.update(0);
-    const before = ys();
-    play(w, 0, 10);
-    expect(before).toBeGreaterThan(1.7);
-    expect(ys()).toBeLessThan(1.45);
+  it('the spring: the wedge is counted, goes into the house; only then the newcomers come and land on the perch', () => {
+    const spec = find('add', 3, (s) => s.type === 'add' && s.body.a >= 2), { hooks } = listen();
+    const w = open(spec, hooks), b = spec.body as AddSpec['body'];
+    const counted = b.a * 0.5, housed = (b.a - 1) * 0.15 + 1.2;
+    play(w, 0, counted - 0.2);
+    expect(w.inSight()).toBe(b.a);
+    play(w, counted - 0.15, counted + housed + 0.15);
+    // all in the house, no newcomer yet: no bird to count
+    expect(w.inSight()).toBe(0);
+    expect(w.settled()).toBe(false);
+    play(w, counted + housed + 0.2, counted + housed + 20);
+    expect(w.inSight()).toBe(b.b);
+    expect(w.settled()).toBe(true);
   });
 
   it('the autumn: the wedge is counted first, then the landed ones go down and the rest fly up and away', () => {
