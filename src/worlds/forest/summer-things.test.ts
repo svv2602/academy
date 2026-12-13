@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { MAZE_IN, inMaze } from './layout';
 import { placeTrees } from './scenery';
 import { berriesPlace } from './summer-request';
-import { DART_REACH, DRAGONFLIES_N, DRAGONFLY_SCALE, STRAWBERRIES_N, STRAWBERRIES_OFF, buildDragonflies, buildStrawberries, dragonflyHomes, inBerriesFrame, strawberryGeometry, strawberryPlaces } from './summer-things';
+import { DART_REACH, DRAGONFLIES_N, DRAGONFLY_SCALE, GRASS_BERRY, hangingBerryGeometry, STRAWBERRIES_N, STRAWBERRIES_OFF, buildDragonflies, buildStrawberries, dragonflyHomes, inBerriesFrame, strawberryGeometry, strawberryPlaces } from './summer-things';
 import { WATER_Y, colliders, pathDist, streamDist } from './terrain';
 
 const hedgehog = { pos: { x: MAZE_IN.x + 3.25, z: MAZE_IN.z - 2 }, def: { heading: -1.6 } };
@@ -36,6 +36,23 @@ describe('the wild strawberries in the grass', () => {
     expect(inBerriesFrame(3, 6, at)).toBe(true);
     expect(inBerriesFrame(0, -10, at)).toBe(false);  // behind the camera
     expect(inBerriesFrame(20, -3, at)).toBe(false);  // far aside
+  });
+
+  it('a berry of the grass hangs on its stalk, its point down and out; its calyx small, on its top only', () => {
+    const g = hangingBerryGeometry(), pos = g.getAttribute('position'), col = g.getAttribute('color'), red = new THREE.Color('#d8323a'), green = new THREE.Color('#3f8f3a');
+    const of = (c: THREE.Color) => { const out: THREE.Vector3[] = []; for (let i = 0; i < pos.count; i++) if (Math.abs(col.getX(i) - c.r) < 1e-3 && Math.abs(col.getY(i) - c.g) < 1e-3 && Math.abs(col.getZ(i) - c.b) < 1e-3) out.push(new THREE.Vector3().fromBufferAttribute(pos, i)); return out; };
+    const berry = of(red), calyx = of(green);
+    expect(berry.length).toBeGreaterThan(0);
+    expect(calyx.length).toBeGreaterThan(0);
+    // its point: the red vertex farthest out (+x) is also the lowest - down and out, its side to the camera above
+    const tip = berry.reduce((a, b) => (b.x > a.x ? b : a));
+    expect(tip.y).toBeCloseTo(Math.min(...berry.map((v) => v.y)), 3);
+    const cy = calyx.reduce((s, v) => s + v.y, 0) / calyx.length, cx = calyx.reduce((s, v) => s + v.x, 0) / calyx.length;
+    expect(cy).toBeGreaterThan(tip.y + GRASS_BERRY.h * 0.4);
+    expect(cx).toBeLessThan(tip.x);
+    // no wider than the berry
+    const span = (vs: THREE.Vector3[]) => Math.max(...vs.map((a) => Math.max(...vs.map((b) => a.distanceTo(b)))));
+    expect(span(calyx)).toBeLessThanOrEqual(GRASS_BERRY.r * 2 + 1e-6);
   });
 
   it('a clump is low and light, one instanced mesh for all', () => {

@@ -96,8 +96,41 @@ export function strawberryPlaces(berries: { x: number; z: number; facing: number
 }
 
 const LEAF = '#4f9a3e', LEAF_DARK = '#3c7a32', BLOSSOM = '#fbf6e8', HEART = '#f0c419';
+const CALYX_SMALL = '#3f8f3a', RED = '#d8323a', SEED = '#f2d98a', STALK = '#5b8a3a';
+/** m: a berry of the grass - its width, its length (point to calyx). */
+export const GRASS_BERRY = { r: 0.052, h: 0.11 } as const;
 
-/** A clump: five leaves of three round leaflets low over the ground (flat, seen from above), three berries hanging out, a white flower. */
+/**
+ * A berry of the grass, hanging (the lead 2026-12-13: seen from above the task's berry read as a red cup with greens in
+ * it): a red cone on a stalk, its point down and out (+x), so its side is what is seen; a small calyx on its top only,
+ * no wider than the berry; light seeds on its side. Its stalk starts at the origin (the clump's middle, under the leaves).
+ */
+export function hangingBerryGeometry(): THREE.BufferGeometry {
+  const { r, h } = GRASS_BERRY, tilt = 1.0;                 // rad from hanging straight down
+  const top = new THREE.Vector3(0.12, 0.11, 0);             // where the stalk meets the berry
+  const along = new THREE.Vector3(Math.sin(tilt), -Math.cos(tilt), 0);   // from its calyx to its point
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), along);
+  const place = (g: THREE.BufferGeometry) => g.applyQuaternion(q).translate(top.x, top.y, top.z);
+  const parts = [
+    // the berry: its point down along -y before it is turned, its calyx end at the origin
+    place(painted(new THREE.ConeGeometry(r, h, 7).rotateX(Math.PI).translate(0, -h / 2, 0), RED)),
+    place(painted(new THREE.ConeGeometry(r * 0.75, 0.012, 5).translate(0, 0.004, 0), CALYX_SMALL)),
+  ];
+  // the seeds: small light flecks on the berry's side, half way down and lower
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + (i % 2) * 0.5, y = -h * (0.35 + (i % 3) * 0.17), rr = r * (1 + y / h) + 0.002;
+    parts.push(place(painted(new THREE.TetrahedronGeometry(0.009).translate(Math.cos(a) * rr, y, Math.sin(a) * rr), SEED)));
+  }
+  // the stalk: from the clump's middle up and out to the calyx
+  const len = top.length(), stalk = new THREE.CylinderGeometry(0.006, 0.006, len, 4).translate(0, len / 2, 0);
+  stalk.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().normalize()));
+  parts.push(painted(stalk, STALK));
+  const geo = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)))!;
+  for (const p of parts) p.dispose();
+  return geo;
+}
+
+/** A clump: five leaves of three round leaflets low over the ground (flat, seen from above), three berries hanging out on their stalks, a white flower. */
 export function strawberryGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 5; i++) {
@@ -107,8 +140,8 @@ export function strawberryGeometry(): THREE.BufferGeometry {
         .translate(0, 0.1 + (i % 2) * 0.03, 0).rotateY(a).translate(Math.sin(a) * d, 0, Math.cos(a) * d), i % 2 ? LEAF : LEAF_DARK));
     }
   }
-  const berry = berryGeometry().scale(0.55, 0.55, 0.55);
-  for (const [a, d] of [[0.6, 0.27], [2.5, 0.3], [4.4, 0.24]]) parts.push(berry.clone().rotateX(0.5).rotateY(a).translate(Math.sin(a) * d, 0.01, Math.cos(a) * d));
+  const berry = hangingBerryGeometry();
+  for (const [a, d] of [[0.6, 0.2], [2.5, 0.22], [4.4, 0.18]]) parts.push(berry.clone().rotateY(a - Math.PI / 2).translate(Math.sin(a) * d, 0, Math.cos(a) * d));
   berry.dispose();
   parts.push(painted(new THREE.CylinderGeometry(0.05, 0.035, 0.01, 5).translate(-0.05, 0.2, 0.02), BLOSSOM));
   parts.push(painted(new THREE.CylinderGeometry(0.015, 0.015, 0.012, 5).translate(-0.05, 0.206, 0.02), HEART));
