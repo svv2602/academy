@@ -2489,6 +2489,21 @@
   "tp": -4.05,
   "sha256": "ab5b54e54d238e431b293d0124459521aca9608c76468723df06a7e2ed6c8909"
  },
+ "worlds-data/glade/voice/glade/glade_domino_all.mp3": {
+  "lufs": -18.01,
+  "tp": -3.93,
+  "sha256": "f5b71266a637fb78cb18f0bbddb9b7054bd1f44f55a802a9869c8f27b614f8ae"
+ },
+ "worlds-data/glade/voice/glade/glade_domino_intro.mp3": {
+  "lufs": -18.07,
+  "tp": -2.84,
+  "sha256": "e55bf61f74a34559e2a92f858b3a03a4298df6fbe1664edc7a62851f015d095f"
+ },
+ "worlds-data/glade/voice/glade/glade_domino_record.mp3": {
+  "lufs": -18.08,
+  "tp": -2.37,
+  "sha256": "11739737e4df6a68194497ea02e675b6aa32dd4fb4a16a1c99c45aebc2a1f0e5"
+ },
  "worlds-data/glade/voice/glade/glade_door.mp3": {
   "lufs": -17.95,
   "tp": -1.77,

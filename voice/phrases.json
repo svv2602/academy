@@ -490,7 +490,7 @@
  "glade_closet_hello": ["Ось твоя шафа! Тут сукні й черевички.", "joy", "cat", "glade"],
  "glade_closet_dress": ["У шафі нова сукня!", "joy", "cat", "glade"],
  "glade_closet_shoes": ["Нові черевички вже в шафі!", "joy", "cat", "glade"],
- "glade_domino_intro": ["Розстав доміно в ряд і штовхни першу!", "warm", "cat", "glade"],
+ "glade_domino_intro": ["Розстав доміно в ряд і штовхни перше!", "warm", "cat", "glade"],
  "glade_domino_all": ["Усі впали! Штовхнемо ще раз?", "joy", "cat", "glade"],
  "glade_domino_record": ["Новий рекорд! Така довга доріжка!", "joy", "cat", "glade"],
  "hub_tour": ["Це Велике Дерево! Світло Кристала вже тут. Але дивись: ще чотири гнізда порожні. Їхні світи поки сплять.", "joy", "cat", "hub"],

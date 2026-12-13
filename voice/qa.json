@@ -8221,5 +8221,29 @@
   "style": "joy",
   "voice": "Puck",
   "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_domino_intro": {
+  "text": "Розстав доміно в ряд і штовхни перше!",
+  "heard": "Розстав доміно в ряд і штовхни перше.",
+  "score": 1.0,
+  "style": "warm",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_domino_all": {
+  "text": "Усі впали! Штовхнемо ще раз?",
+  "heard": "Усі впали? Штовхнемо ще раз?",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
+ },
+ "glade/glade_domino_record": {
+  "text": "Новий рекорд! Така довга доріжка!",
+  "heard": "Новий рекорд! Така довга доріжка!",
+  "score": 1.0,
+  "style": "joy",
+  "voice": "Puck",
+  "model": "gemini-2.5-flash-preview-tts"
  }
 }
